@@ -1,486 +1,338 @@
-# Architecture Patterns: v1.11 Arch Wave 16 (Phases 85-91, ARCH-132..138)
+# Architecture Research: v1.12 Arch Wave 17 (Phases 92-99, ARCH-139..146)
 
-**Domain:** internal architecture-deepening wave of an existing Effect v4 monorepo (Qadi)
-**Researched:** 2026-11-25 (base `main` at `ac7578f3`, branch `arch-wave-16`)
-**Overall confidence:** HIGH for integration points, file lists, ADR quotes and the cycle analysis (read from source; madge graph run read-only). MEDIUM for the exact shape of Phase 87 and Phase 90 (several valid shapes, one recommended, flagged below).
+**Domain:** eight internal architecture deepenings of an existing Effect v4 authorization monorepo (Qadi)
+**Researched:** 2026-11-27 (base `main` at `866622ef`, branch `arch-wave-17`; every line number re-read at that commit)
+**Confidence:** HIGH for integration points, file lists, importer lists and every madge verdict (each acyclicity or cycle claim below was run, see "Madge verdicts"). MEDIUM for the exact interface shape of Phases 93, 95, 97 and 98 (several valid shapes, one recommended; the planner's discuss step decides). Phase 98's go/no-go is open by design (D5).
 
-Method note. Every ADR sentence quoted below was read from `spec/decisions/*.md` in this checkout. Cycle verdicts come from `pnpm exec madge --json --extensions ts,tsx packages/<pkg>/src` (the same invocation as `pnpm circular`, which is clean today: "No circular dependency found", 245 files). Each proposed fold was simulated by merging the two nodes in that graph and re-running a cycle search. Nothing in the repo was edited; the scratch graphs are in the session scratchpad.
+No source was edited. Scratch experiments ran on copies of `packages/*/src` under the session scratchpad; `git status` shows no source change from this research.
 
----
+## How to read this
 
-## 0. Cross-cutting results (read these first)
+Each phase section answers, in order: the new interface shape (described, not final code), what moves where, which callers and tests change, the import graph before and after with the madge verdict, what stays behind the seam, and the build order inside the phase (characterise, move, delete). The cross-phase file-overlap table and the D3 verdict come after the eight sections.
 
-### 0.1 Three findings that change what a phase may promise
+## Wave-wide integration facts (apply to every phase)
 
-| # | Finding | Phase | Consequence |
-|---|---------|-------|-------------|
-| F1 | `Hydration.ts` (react) **cannot** fold into `HydrationEngine.ts`. `QadiAtoms.ts` imports `HydrationEngine.ts`, and `Hydration.ts` is the one file that imports `QadiAtoms` (for `hydrateDecisions(atoms: QadiAtoms, ...)`). Merged, `HydrationEngine.ts > QadiAtoms.ts > HydrationEngine.ts` is a cycle (madge counts type-only edges, ADR-QD-037). `Hydration.ts` **is** an ADR-QD-037 cycle-breaker. | 91 | Either keep `Hydration.ts` and record why, or make `hydrateDecisions` take a structural parameter declared in `HydrationEngine.ts` (see 91.4). Recommended: structural parameter, because it makes the fold real instead of recorded. The phase text already says "folds only where the madge graph proves no cycle returns", so this is the rule working, not a deviation. |
-| F2 | `PortName` cannot be derived **from the registry** and stay a leaf. `PortName -> Ports.ts` closes `Admission > LeafNeeds > DecisionHistory > PortDerivation > PortDefault > PortName > Ports > AttributeResolver > PortDerivation`. `PortMetrics` needs the names at module load (`preregisteredWords`). | 90 | `PortName.ts` stays the one leaf. It shrinks to one hand-written name list; the type is derived from it, and everything else per-port (span, serving declaration, fixture data) moves onto the description. "PortName derived" means "derived from the one list, not from a second table". |
-| F3 | `String(exit.cause)` at `SimulationSession.ts:418` does **not throw** (probed: `String(Cause.die(hostileValue))` returns `Cause([Die([toString threw])])`; `Cause.pretty` is the one that throws). ADR-QD-182 decision 11 explicitly leaves `String(cause)` alone at three core sites. The divergence is **text**, not totality: `Cause([Die(Error: boom)])` versus `causeMessage`'s pretty trace. | 87 | The opening RED test must assert text equality with `causeMessage(cause)` (and the hostile-value placeholder), not "does not throw". Do not describe it as a defect in the ADR; describe it as the one devtools site decision 10 did not list. |
+- **Baseline:** `pnpm circular` is clean on `866622ef` (246 files, 68 resolver warnings, "No circular dependency found").
+- **madge counts `import type` edges.** Run and confirmed on a two-file scratch pair: a type-only A-to-B-to-A pair is reported as a cycle. So "it is only a type import" never clears a move. This is the same fact ADR-QD-037 records and the reason `SignatureMatch.ts`, `ScopedLeaf.ts`, `UnwrittenRow.ts` and `CodecMade.ts` exist at all (each is a cycle-dodge leaf, see Phases 94 and 97).
+- **Package-private is enforced by the closed `exports` map (ADR-QD-099).** Exporting a new name from a part-public module (`HydrationEngine.ts`, `AuditEntry.ts`, `Gates.ts`) does not make it public unless the root barrel names it. The named-barrel rule governs the barrels of `@qadi/core`, `@qadi/react`, `@qadi/audit` and `@qadi/devtools`; a move of a *public* name between modules re-groups the barrel line (one value group, then one type group, per module, in module-path then name order, ASCII) and must update the `Source` cell of its `spec/overview.md` row (gate 13, INV-QD-427).
+- **Mutation scope decides how much a test change can hurt (XC-05).** `stryker.devtools.mjs` mutates `packages/devtools/src/model/**` (so Phases 92, 95 and the model half of 99 are measured; `src/react/**` is not). `stryker.react.mjs` mutates only six react files, of which `HydrationEvent.ts` is the only one these phases touch (`HydrationEngine.ts`, `GateWriter.ts`, `useGate.ts` are NOT mutated). `stryker.audit.mjs` and `stryker.config.mjs` mutate all of `packages/audit/src` and `packages/core/src`.
+- **Budgets to touch in the same task as the change** (`scripts/check-house-style.mjs` + the AGENTS.md table, exact counts both ways): `NOT_CALLABLE_PIN_BUDGET` if a `.tst.ts` negative callable pin is added or removed (Phase 98's `PortAccess.tst.ts` row is 6, Phase 94's `AuditWriteOutcome.tst.ts` row is 3); `UNTRACED_BUDGET` is untouched unless a phase wrongly reaches for `Effect.fnUntraced` (none should); `SWITCH_BUDGET` is untouched (every new dispatch below is `Match`); `MODULE_STATE_BUDGET` counts `let`/`var` at module scope only, so a `const WeakSet` folded into `AuditEntry.ts` costs nothing.
+- **Reserved numbering** (never run `scripts/next-id.mjs`): 92 = ARCH-139/ADR-205/CCR-484/BEH-796..800/INV-429..430, through 99 = ARCH-146/ADR-212/CCR-491/BEH-831..835/INV-443..444, as in `_WAVE17-CONTEXT.md`.
 
-### 0.2 Fold and cycle verdicts (madge graph simulation)
+## Madge verdicts (all run, scratch copies, this session)
 
-| Proposed fold | Verdict | Evidence |
-|---------------|---------|----------|
-| `PortSpanDecode.ts` into `PortSpanEncode.ts` | **acyclic** | `PortSpanDecode -> PortSpan, PortSpanEncode`; only `index.ts` imports Decode; Encode never imports Decode. |
-| `PortSpanDecode.ts` into `PortSpan.ts` | **CYCLE** | `PortSpan > PortSpanEncode > PortSpan` (confirms the review's caveat). |
-| `PortInterpreter.ts` into `PortSpan.ts` | **acyclic** | `PortInterpreter` has no imports; importers are `PortSpan` and `PortSpanEncode`; Encode already imports PortSpan. |
-| `PortInterpreter.ts` into `PortSpanEncode.ts` | **CYCLE** | `PortSpan.ts` must import the type from Encode while Encode imports PortSpan. |
-| `GateRegistry.ts` into `GateWriter.ts` (react) | **acyclic** | `GateWriter.ts` imports nothing in-package; `GateRegistry` adds `DeveloperSignals.ts`, which does not import `GateWriter`. |
-| `SequenceIntegrity.ts` into `ArchiveFacts.ts` (audit) | **acyclic** | `SequenceIntegrity` imports only `ArchiveFacts`; it is imported only by `index.ts`. |
-| `Hydration.ts` into `HydrationEngine.ts` (react) | **CYCLE** | See F1. |
-| `PortName.ts` into `PortDescription.ts` | **CYCLE** | `PortDefault > PortDescription > PortDefault`. |
-| `PortName.ts` importing `Ports.ts` (derive from registry) | **CYCLE** | See F2. |
-| `PortAccess.ts` importing `LeafNeeds.ts` (Phase 90 routing) | **acyclic** | `LeafNeeds` reaches 46 modules, none of them `PortAccess` or `Ports`; `LeafNeeds` is imported by `Admission`, `Predicate`, `Walk`. |
+| # | Experiment (scratch copy of `packages/<p>/src`) | Result | Meaning |
+|---|---|---|---|
+| 0 | `pnpm circular` on the real tree | clean, 246 files | baseline |
+| 1 | two-file type-only pair | cycle reported | `import type` counts |
+| 2 | Phase 92: `Gates.ts` imports `type GatesSnapshot` from `GatesFeed.ts` | **2 cycles**: `Gates.ts > GatesFeed.ts` and `Diagnostics.ts > Gates.ts > GatesFeed.ts` | the join cannot read the feed's unions by importing them from the feed |
+| 3 | Phase 92: the three types declared in `Gates.ts`, `GatesFeed.ts` imports them from `Gates.ts` | clean | the move that works |
+| 4 | Phase 94: `CodecMade.ts` and `UnwrittenRow.ts` deleted, their importers re-pointed at `AuditEntry.ts`, `HostBatch.ts`, `AuditWriteOutcome.ts` | clean (22 files) | both folds are acyclic; no new edge is added, only edges removed |
+| 5 | Phase 97: `SignatureHistory.ts` imports `LEAF_VERDICTS` from `LeafNeeds.ts` | **cycle** `LeafNeeds.ts > SignatureHistory.ts` | a port module cannot compute a leaf outcome through `LeafNeeds` |
+| 6 | Phase 97: outcome type and row in leaf `SignatureMatch.ts`; `LeafNeeds.ts` imports it and stops importing `SignatureHistory.ts` | clean | the shape that works for the signature row |
+| 7 | Phase 97 acted twin: new leaf `ActedMatch.ts` holding `ActedResult`, `ActedOutcome`, `actedRow`; `LeafNeeds.ts` and `DecisionHistory.ts` import it | clean | the acted row can follow, if it is in scope |
+| 8 | Phase 99: `HydrationEvent.ts` stops importing `DeveloperSignals.ts`; `DeveloperSignals.ts` imports the moved hydration vocabulary types from `HydrationEvent.ts`; `HydrationSeedLookup` declared in `SeededQuestion.ts` | clean (20 files) | the vocabulary consolidation is acyclic in the direction `DeveloperSignals -> HydrationEvent` only |
 
-### 0.3 File-overlap matrix (src files edited per phase; T = test/spec/script surface)
-
-| File / surface | 85 | 86 | 87 | 88 | 89 | 90 | 91 |
-|----------------|----|----|----|----|----|----|----|
-| `devtools/src/react/DevtoolsDock.tsx` (DockFrame 110-115, Screen 258) | **edit** | | | **edit** | | | |
-| `devtools/src/model/DockModel.ts` | **edit** | | | | | | |
-| `devtools/src/model/DiagnosticsFeed.ts` | read (`isUnsampled`) | | **edit** | | | | |
-| `devtools/src/model/TimelineFeed.ts`, `GatesFeed.ts`, `SimulationSession.ts`, `ExternalStore.ts` | | | **edit** | | | | |
-| `devtools/src/react/QuestionsPanel.tsx`, `useStoreSnapshot.ts` | **edit** | | | | | | |
-| `devtools/src/react/StoppedBox.tsx`, `TimelineNotice.tsx`, `DiagnosticsNotice.tsx`, `useStopNotice.ts` | | | | **edit** | | | |
-| `react/src/QadiProvider.tsx` | | **edit** | | | | | **edit** (import lines only) |
-| `react/src/RegistryLease.ts` | | internal seam (unchanged file) | | | | | |
-| `stryker.react.mjs` | | **edit** (add owner) | | | | | |
-| `audit/src/ArchiveFacts.ts` | | | | | **edit** | | **edit** (absorbs `SequenceIntegrity.ts`) |
-| `audit/src/AuditArchive.ts`, `Retention.ts`, `CodecMade.ts` | | | | | **edit** | | |
-| `core/src/PortName.ts`, `Ports.ts`, `PortServing.ts`, `PortMetrics.ts`, `PortDescription.ts`, `PortDerivation.ts`, `PortAccess.ts`, `LeafNeeds.ts`, five port modules | | | | | | **edit** | barrel names these |
-| `core/src/PortSpan.ts`, `PortSpanEncode.ts`, `PortSpanDecode.ts`, `PortInterpreter.ts` | | | | | | not touched | **edit** (folds) |
-| `*/src/index.ts` (core, react, audit) | | | | | | | **edit** |
-| `scripts/check-house-style.mjs`, `AGENTS.md` §9, `spec/overview.md` | | | | | | rows only | **edit** |
-| `spec/behaviors/28-devtools-screens.md` | BEH-700 + new | | new | new | | | |
-| `devtools/test/model/DockModel.test.ts` (store list), `ConfigureRule.test.ts` (sweep of all stores) | **edit** | | | | | | |
-| `devtools/test/helpers.ts`, `builtFeeds.ts` | | | **edit** | **edit** | | | |
-
-### 0.4 Order verdict: 85 -> 91 is right; keep it strictly serial
-
-- **91 must be last and must follow 89 and 90.** It names every export of every module in the three barrels, so it must see the final export set of `PortName.ts`/`Ports.ts`/`PortServing.ts` (Phase 90 moves `PortServing` and `PortFixtureData` to derived types) and the final `ArchiveFacts.ts` (Phase 89 splits it before 91 absorbs `SequenceIntegrity.ts`). It also edits the import lines of `QadiProvider.tsx` after Phase 86 has rewritten that file's body.
-- **85 before 88.** Both edit `DevtoolsDock.tsx` lines 110-115. Phase 85 rewrites line 112 (status-only read) and 258 (hydration prop leaves); Phase 88 then rewrites the two `useStopNotice` calls on 113 and 115 and the `StopNoticeProps` shape. The reverse order forces 85 to rebase over a changed ledger type.
-- **87 before 88.** The notices import `TimelineStatus` and `DiagnosticsStatus` from the feeds. 87 keeps both unions as they are (recommended), so 88 has no dependency on 87's shape, but 87 touching the feed files first keeps a single reviewer context for "what a stop is".
-- **86 is independent** of 85/87/88 (different package) and of 89/90. Its only forward constraint is 91. Its position at 86 is by review rank, not dependency. Do not move it after 91: 91 edits `QadiProvider.tsx` imports.
-- **89 is independent** of everything but 91.
-- **No overlap forces a different order.** The only same-file overlaps are 85/88 (`DevtoolsDock.tsx`), 89/91 (`ArchiveFacts.ts`), 86/91 (`QadiProvider.tsx`), 90/91 (names). Each already has the earlier phase first.
-
-### 0.5 Id allocation (reserved; do not run `next-id.mjs`)
-
-| Phase | ADR | CCR | BEH | INV |
-|-------|-----|-----|-----|-----|
-| 85 | ADR-QD-198 | CCR-QD-477 | BEH-QD-761..765 | INV-QD-415, 416 |
-| 86 | ADR-QD-199 | CCR-QD-478 | BEH-QD-766..770 | INV-QD-417, 418 |
-| 87 | ADR-QD-200 | CCR-QD-479 | BEH-QD-771..775 | INV-QD-419, 420 |
-| 88 | ADR-QD-201 | CCR-QD-480 | BEH-QD-776..780 | INV-QD-421, 422 |
-| 89 | ADR-QD-202 | CCR-QD-481 | BEH-QD-781..785 | INV-QD-423, 424 |
-| 90 | ADR-QD-203 | CCR-QD-482 | BEH-QD-786..790 | INV-QD-425, 426 |
-| 91 | ADR-QD-204 | CCR-QD-483 | BEH-QD-791..795 | INV-QD-427, 428 |
-
-Existing ADRs that take a **dated amendment note** (never a rewrite; AGENTS.md section 15 keeps history): 85 -> ADR-QD-185, 168; 86 -> ADR-QD-195, 148 (one line: the lease still never touches the sweep); 87 -> ADR-QD-150, 182, 192, 194; 88 -> ADR-QD-197; 89 -> ADR-QD-190; 90 -> ADR-QD-094, 114 (not in the milestone list; see 90.5), 134, 163; 91 -> ADR-QD-037, 047, 099, plus AGENTS.md section 9.
+Phases 93, 95, 96 add no import edge (93 exports in place, 95 moves state between functions, 96 moves a const within an existing edge `useGate.ts -> GateWriter.ts`), so no experiment was needed; the planner still runs `pnpm circular` as each phase's last verify.
 
 ---
 
-## Phase 85: The dock's hydration block is a model row (devtools; ARCH-132)
+## Phase 92 (ARCH-139, devtools): the gates join reads the feed's closed unions
 
-### Constraining ADRs (quoted)
+### Today
+`GatesFeed.ts` owns `RegistryRead` (Unwatched | Read | Failed), `AskedRead` (Unhanded | Read | Failed) and `GatesSnapshot { registry, asked }`. `DockModel.ts` (lines 264-310) flattens them with two `Match.type` projections (`registryInput`, `askedInput`) into the optional-field `JoinInput` that `Gates.ts` (305-372) defines: `gates?`, `failed?` ("when set it wins, and `gates` is ignored"), `questions`, `questionsFailed`, `unsampled`. `joinQuestions` re-checks `input.failed === undefined` twice. The invalid state "both `gates` and `failed`" is representable and documented rather than excluded.
 
-- **ADR-QD-168** (a port card is a model row). Decision 7: "`DockModel.services` is the dock model's ninth store (D-03 as amended). It holds the `ServicesView` and is recomputed only when the wiring read, the activity, the call log or the unsampled flag changes identity, the way `questions` is." Decision 8: "The panel renders the store and computes nothing ... The fixed prose stays in the view because it is text and not a rule ... Every word and `data-testid` is byte-identical to the base (D-09)." Decision 1: `portCards` is "one pure function in `PortCards.ts`, package-private (ADR-QD-099)". Decision 2: `Withheld` "(no layer handed and no sample yet, which the panel renders as nothing ...)". Its 2026-11-22 note: "`services` is a derived store, and the count is BEH-QD-700's, listed once."
-- **ADR-QD-185** (computed stores are derived stores). Decision 11: "**The model, not a panel `useMemo`, is where a computed view lives** ... A computed store belongs to the model and is built as a derived store." Decision 10: "**The store count is stated once, in BEH-QD-700**, as the list of `DockModel` members that have `subscribe` and `getSnapshot`. A test of a built model lists the members that have both and fails when one is added or removed." Decision 9 fixes build order: shown reading, then `questions`, then `services`. Its CCR-QD-473 note already records the precedent for growing the count: "the sightings rail is the fourth derived store ... It is internal."
-- **BEH-QD-700**: "The dock model's stores MUST be exactly the members of `DockModel` that have `subscribe` and `getSnapshot`: `timeline`, `dock`, `explorer`, `roles`, `simulation`, `diagnostics`, `timelineStatus`, `questions`, `services` and `lens`; `sightings` is a thunk and not a store." It says "ten of them, in no particular order" and is "kept equal by review, not by a gate".
+### New interface shape
+- `joinQuestions` takes the feed's snapshot, not a flattened record: one argument naming `{ feed: GatesSnapshot, supplied, unsampled }` (names are the planner's). Inside, `gatesViewOf` and the instances/`asking` decision are one `Match.type<RegistryRead>()` (`tagsExhaustive`, module scope, three arms), `questionsViewOf` one `Match.type<AskedRead>()` plus the supplied/unsampled precedence it already has (read, then failed, then unsampled, then absent). The "failed registry means no instances and `asking: undefined`" fact is then the `Failed` arm's, written once.
+- `JoinInput`, `registryInput`, `askedInput`, `joinInputOf` are deleted. `JoinKey` stays in `DockModel.ts` (it is the derived store's identity key).
+- **Keep `unsampled` folded in the key.** `makeDerivedStore` compares key fields by identity and `joinQuestions` returns a fresh object, so an unfolded flag would recompute and republish a new snapshot on every status flip while supplied questions exist. The rule "unsampled only matters with no supplied questions" is computed once (`DockModel.ts` ~409) and consumed by the join; to make it genuinely one statement, export the fold from `Gates.ts` (a one-line pure function the key calls) rather than restating it. The planner confirms with a characterisation test that a status flip with supplied questions publishes nothing.
 
-### Answer to "fifth derived store vs riding the questions store"
+### What moves where
+- `RegistryRead`, `AskedRead`, `GatesSnapshot` move from `GatesFeed.ts` into **`Gates.ts`** (type-level move; `Data.taggedEnum` constructors move with them). `GatesFeed.ts` then imports them from `Gates.ts`, which it already does for `AskedQuestionLike`, `GateInstanceLike`, `GateRegistryLike`. `GatesFeedInputs`, `completeGatesInputs`, `GatesFeed`, `makeGatesFeed` stay.
+- Alternative considered and not recommended: a new leaf `GatesRead.ts`. Equally acyclic, but `Gates.ts` already owns the vocabulary types these unions mention and is their only consumer besides the feed. Choose it only if `Gates.ts` is judged too large (372 lines today).
+- `packages/devtools/src/index.ts` lines 52-53: `AskedRead`, `RegistryRead` (value group) and `GatesSnapshot` (type group) are re-grouped under `./model/Gates.ts`; `makeGatesFeed`, `GatesFeed`, `GatesFeedInputs` stay under `./model/GatesFeed.ts`. `spec/overview.md` rows 923-924 change their `Source` module (gate 13).
 
-**Build a fifth derived store, `hydration`.** It is the eleventh member listed by BEH-QD-700, and the fifth `makeDerivedStore` in `makeDockModel` (rail, shown reading, `questions`, `services`, `hydration`). Reasons, each checked in source:
+### Callers and tests that change
+- Src: `Gates.ts`, `GatesFeed.ts`, `DockModel.ts`, `index.ts`. `PortCards.ts` only mentions `joinQuestions` in a comment.
+- Tests: `test/model/Gates.test.ts` (21 `joinQuestions` references: build inputs through one helper that makes a `GatesSnapshot`), `test/react/Lens.adapter.test.tsx` (2), `test/react/Lens.questions.characterisation.test.tsx` (2). `test/react/questionsPanelInput.ts` deliberately does not call the join (unchanged). `test/surface.tst.ts` line 176 pins `joinQuestions` as NOT exported (unchanged and still true). `GatesFeed.test.ts`, `ConfigureRule.test.ts`, `DockModel.test.ts` import `RegistryRead`/`AskedRead` through the index or `GatesFeed.ts`; re-point any `../../src/model/GatesFeed.ts` type import.
+- Spec: ADR-QD-162 and ADR-QD-169 D6-7 are amended by ADR-QD-205 (neither decided the record's shape).
 
-1. **Different key, different rule.** `questions`' key is `{ feed, supplied, unsampled }` where `unsampled: supplied === undefined && isUnsampled(status)` (`DockModel.ts:386-392`). Hydration's rule is the **plain** `isUnsampled(status)` with no `supplied` qualifier (today `QuestionsPanel.tsx:112`). Riding the questions store would either import the qualifier into the hydration rule (changing behavior) or carry two `unsampled` booleans in one key.
-2. **Recompute coupling.** Adding the hydration field to `JoinKey` makes `joinQuestions` (an O(guards x questions) join) recompute whenever a metric count moves. `useLens` subscribes to the questions store (ADR-QD-197 decision 3), so a count change would also re-notify the lens adapter.
-3. **Precedent and the stated rule.** ADR-QD-185 decision 11 and ADR-QD-168 both say a computed view is its own model store; the Services tab is the same shape. The "count stated once" rule exists precisely so a new store costs one sentence (BEH-QD-700), not five.
-4. **The cost is small and already paid for.** `ConfigureRule.test.ts` sweeps "all ten stores" and `DockModel.test.ts` holds a store-list test; both are the intended tripwires and are edited, not redesigned.
+### Import graph
+Before: `Gates.ts` -> {Catalogue, Verdict}; `GatesFeed.ts` -> {ConfigurePrologue, Diagnostics, ExternalStore, Gates (types), SupersedingRun}; `Diagnostics.ts` -> `Gates.ts` (type); `DockModel.ts` -> {Gates, GatesFeed, ...}. After: `Gates.ts` gains nothing (the unions need only `Data`, already imported, and `GateInstanceLike` etc. declared in the same file); `GatesFeed.ts` keeps its edge to `Gates.ts`. **Verdict: acyclic (experiment 3). The tempting variant, `Gates.ts` importing `GatesSnapshot` from the feed, is a cycle (experiment 2, two of them, one through `Diagnostics.ts`).**
 
-**Rejected: a sixth store for the diagnostics status** to stop `DockFrame` re-rendering (see data flow). A selector in the one hook is enough and has precedent (`usePaused`).
+### What stays behind the seam
+Host-code guarding, `stated`/`UNREADABLE_KEY`, the cadence and the registry watch stay in `GatesFeed.ts`. `QuestionsSnapshot`, `GatesView`, `QuestionsView`, `QuestionRow`, `gateGroups`, `instancesAsking` stay in `Gates.ts`. `joinQuestions` remains package-private.
 
-### Integration points
-
-- Parent: `shownReading` (the merged `{status, reading}` store, `DockModel.ts:368-375`). Key: `{ hydration: reading.hydration, unsampled }`, compared by identity per field by `sameFields` (ADR-QD-185 decision 2). Compute: the new pure view function. Build position: after `services` (ADR-QD-185 decision 9 lists the order; add one name).
-- Consumer: `QuestionsPanel` gets `hydration: ReadableStore<HydrationView>` beside `questions`/`lens`, reads it with `useStoreSnapshot`, and maps tags to JSX through a hoisted `Match.type<HydrationView>()` (ADR-QD-168 decision 8's shape).
-- `DevtoolsDock.tsx`: `Screen` stops taking `shown` (line 229) and stops passing `props.shown.hydration` (line 258). `DockFrame` stops destructuring `reading: shown` (line 112).
-- The "unsampled rule decided once": `isUnsampled` is already one function (`DiagnosticsFeed.ts:87`). The defect is three **call sites** with a fourth coming. Decide once by one module-scope key reader in `DockModel.ts`, `shownInput(shown) => { reading, unsampled }`, used by `services` and `hydration`; `questions` keeps its `supplied`-qualified variant but calls the same `isUnsampled`. `QuestionsPanel.tsx:29` stops importing `isUnsampled`. That leaves exactly one place that spells "no sample taken yet means withhold".
-
-### New vs modified
-
-| Kind | Module | Notes |
-|------|--------|-------|
-| **New** | `packages/devtools/src/model/HydrationView.ts` | Pure, package-private (ADR-QD-099). `HydrationView = Data.TaggedEnum<{ Pending: {}; Unwired: {}; Counts: {...} }>` and `hydrationView(input: { hydration: HydrationActivity \| undefined; unsampled: boolean }): HydrationView`. Beside `PortCards.ts`; inside the `src/model/**` mutation glob. |
-| **New** | `packages/devtools/test/model/HydrationView.test.ts` (+ `.tst.ts` for the closed union) | The table test that replaces 20 test-id assertions across 5 React test files (review). Order of arms: `hydration === undefined` -> `unsampled ? Pending : Unwired`, else `Counts`. |
-| Modified | `model/DockModel.ts` | New store; `DockModel.hydration: ReadableStore<HydrationView>`; header comment "four derived stores" -> five; shared key reader. |
-| Modified | `react/QuestionsPanel.tsx` | `Hydration` and `Counts` components become tag renderers. Deletes `unaccountedEntries` import, `raised` filter, rate sentence, scope sentence. |
-| Modified | `react/DevtoolsDock.tsx`, `react/useStoreSnapshot.ts` | Status-only read in `DockFrame` (below). |
-| Unchanged | `model/Hydration.ts` | Stays the passive reader; `hasHydrated`, `hydrationActivity`, `unaccountedEntries` remain root exports (`src/index.ts:53`). `unaccountedEntries` is now called by the view. |
-| Spec | BEH-QD-700 (list + "eleven"), ADR-QD-185 and ADR-QD-168 dated notes, new ADR-QD-198, BEH-QD-761..765, INV-QD-415/416 | Keep the "Noted 2026-11-22" ordinal-history style: older counts stay as written. |
-
-`Counts` carries words, not numbers to be formatted by the panel: the four counts, `rate: string | undefined` ("N of M re-checked question(s) disagreed with the server." only when `rechecked > 0`), `drops: DropsView` (`None { watched: number }` | `Raised { rows }` with reason, count, meaning), and `scope: string` (the "Process-wide totals, not this page's." sentence with the `unaccountedEntries` branch). The panel's fixed JSX prose (the `Unwired` sentence containing `<code>` elements, `NO_COUNTS_YET`) stays in the panel, as ADR-QD-168 decision 8 allows for text that is not a rule. Every `data-testid` and word stays byte-identical; write the characterisation on the base first, as ADR-QD-168 decision 9 did.
-
-### Data flow change
-
-```
-before: shownReading --(whole snapshot)--> DockFrame --shown.hydration--> Screen --> QuestionsPanel (isUnsampled x3, rate/drops/scope text in JSX)
-after : shownReading --key{hydration, unsampled}--> hydration store --> QuestionsPanel (renders a tag)
-        shownReading.status ----------------------> DockFrame (notice only)
-```
-
-`DockFrame` today calls `useStoreSnapshot(model.diagnostics)` and re-renders on every reading change to forward one field. After the move the frame needs only `status`. **Recommended:** give `useStoreSnapshot` an optional selector (`useStoreSnapshot(store, select)`) and read `statusOf` at module scope; React compares `Object.is` on the selected value, and `Live`'s identity is kept across unchanged samples (`DiagnosticsFeed.ts:192-195`), so a count change no longer re-renders the frame. Precedent: `usePaused` reads a derived boolean through the same hook. **Rejected:** a status-only derived store (a sixth store and another BEH-QD-700 edit to solve a React concern).
-
-### Risks / flags
-
-- ADR-QD-168's own text warns the model's store notifies twice `Off -> Live` (Starting is published between); the same holds for `hydration`. BEH should state the rule as identity of the key fields, as BEH-QD-615 does, not as a transition promise.
-- Hydration counts are process-wide and read passively (the registry key note in `Hydration.ts`); the key field is the `HydrationActivity` object whose identity `foldReading`'s `keep` already preserves. Verify with a test that an unchanged sample publishes nothing from the new store (the M54-style pin).
+### Build order
+1. **Characterise:** a table test over the DockModel `questions` store covering registry read (3) x asked read (3) x supplied (2) x unsampled (2) = 36 cells, asserting the current `QuestionsSnapshot` (views, `instances` identity, each row's `asking`). Written and green on the old code.
+2. **Move:** the three types into `Gates.ts`, re-point `GatesFeed.ts`, `DockModel.ts`, `index.ts`, overview rows. Typecheck, `pnpm circular`.
+3. **Change:** new `joinQuestions` signature with the two `Match.type`s; `DockModel.ts` key calls it; delete `JoinInput`, `registryInput`, `askedInput`, `joinInputOf`. Re-point the 25 test call sites; the 36-cell table stays green unchanged.
+4. **Delete:** the "failed wins, `gates` ignored" doc and the two `failed === undefined` re-checks fall away with the old shape.
 
 ---
 
-## Phase 86: One React-free owner for the provider registry's lifetime (react; ARCH-133)
+## Phase 93 (ARCH-140, react): hydration is tested through its plan
 
-### Constraining ADRs (quoted)
+### Today
+`planDehydration` (HydrationEngine.ts 437) and `planHydration` (603) are pure and module-private; `dehydrateWith` (493) and `hydrateWith` (714) run a plan, then `emitAll(plan.events, hooks)`. `dehydrateDecisions` (737) is `dehydrateWith` under another name. Both planners return `ReadonlyArray<HydrationEvent>` (the full six-tag union), and `HydrationHooks` (`HydrationEvent.ts` 148) is `{ leftOut?, dropped?, mismatch? }`, so a wrong-side event compiles, is counted by `project`, and is never reported. Twelve `Hydration*` test files (4445 lines in `Hydration*.test*`) assert through metric deltas of the default registry.
 
-- **ADR-QD-195** decision 1: "**One registry per provider, built in render, kept for the provider's life.** It is built lazily in a ref exactly as before, with the subject and `initialValues` as its `initialValues`, so a server render and the first client render have the subject with no pending frame. The ref is never cleared and nothing builds a second registry ... The registry is never disposed: `dispose()` is terminal."
-- Decision 2: "`RegistryLease.ts` decides when the registry is recycled, and only that. `makeRegistryLease(recycle, defer)` is package-private, out of the barrel, imports neither React nor the provider ... Its state is a closed union of three, `Unheld`, `Held` and `Releasing` ... A release from `Held` defers one recycle by one macrotask (`setTimeout(..., 0)`, injectable); a hold during `Releasing` cancels it ... `cancel` is the only cancellation: there is no second guard inside the deferred run."
-- Decision 3: "The provider only holds and releases. One effect, declared last, calls `lease.hold()` in its setup and returns `() => lease.release()`." Decision 4: "The recycle is `registry.reset()`, then the latest committed subject written back ... from a ref the provider writes in an effect on `[atoms, subject]` ... The subject is written in a `finally`." Decision 5: "Neither `initialValues` nor a hydration seed is written back." Decision 6: "The lease never touches the sweep ... never reads the registry's disposed state." Decision 7: "The lease's matchers are built once per lease, not at module scope ... The lease is in `stryker.react.mjs`'s `mutate` list."
-- The alternatives ADR-QD-195 rejected (rebuild in an effect or hold in state; the `useScoped` shape; a registry proxy; dispose only on true unmount; never release; `dispose()` for `reset()`; re-apply seeds; write the subject in render; a second guard in the deferred run) all remain rejected. The review is right that **none of them was "an owner module"**.
-- **ADR-QD-148** (atom set owns its sweep): "**The provider forks nothing.** `QadiProvider` owns a registry and nothing else; it takes no sweep interval." Its 2026-11-25 amendment: "`reset()` starts no pressure episode of its own and forks nothing."
-- **ADR-QD-080**: the writer is resolved once by the provider (`gateWriterFor`); that memo is **not** registry lifetime and stays in the component.
+### New interface shape
+- `planDehydration` and `planHydration` are exported from `HydrationEngine.ts` (not from the barrel; unreachable from outside the package by ADR-QD-099), returning `{ value, events }` with per-side event types: the dehydrate side `Dehydrated | LeftOut`, the hydrate side `PayloadRefused | EntriesDropped | Seeded`, the re-check side `Rechecked`. Derive them from the existing enum (`Extract<HydrationEvent, { _tag: ... }>`) so `HydrationEvent` stays the closed union and `project` stays one exhaustive `Match.type` (ADR-QD-183 buckets and ARCH-60's projection table are kept).
+- `HydrationHooks` splits by side so the hook for an event is a required (possibly `undefined`) slot of that side's hooks, and emit is per side (`emitDehydration`, `emitHydrate`, `emitRecheck`) over the one `project`. A wrong-side event, or a side called without its reporter slot, no longer compiles (closed-union preference, no widening).
+- `dehydrateWith` is deleted; `dehydrateDecisions` is the one entry point (three test files use the private name; the `features/` step file's `hydrateWith` is its own local `Effect.fn`, unrelated). `hydrateWith` stays: it is the atom set's closure-fed runner and `QadiAtoms.hydrate` calls it.
 
-### Decision: `RegistryLease` is an internal seam, not absorbed
+### What moves where
+Nothing changes module. `HydrationEvent.ts` gains the narrowed types and per-side emitters; `HydrationEngine.ts` gains `export` on two consts and loses `dehydrateWith`; `SeededQuestion.ts` (line 231, `emitHydration(HydrationEvent.Rechecked(...), { mismatch })`) calls `emitRecheck`. `HydrationBuckets.ts` is untouched (it types buckets with `DecisionEntry`, `EntryDropReason`).
 
-Keep `RegistryLease.ts` unchanged and have the new owner **compose** it. Reasons:
+### Callers and tests that change
+- Src: `HydrationEvent.ts`, `HydrationEngine.ts`, `SeededQuestion.ts`.
+- Tests: new `HydrationPlan.test.ts` asserting `events` and `value` directly (no registry, no reporter); `HydrationEngine.test.ts` (17 refs to the private names), `HydrationDropEvents.test.ts` (8), `HydrationSeedFields.test.ts` (4) move to the plan or to `dehydrateDecisions`; a compile pin (`Hydration.tst.ts` or a new `.tst`) that a wrong-side event is refused. Keep one thin metric-delta layer (`HydrationCounts.test.ts`, `HydrationEvent.test.ts`) that proves count-then-report per tag, because `stryker.react.mjs` mutates `HydrationEvent.ts` and its mutants are killed there, not by plan tests. Delete the delta assertions the plan test now covers (the `HydrationDropEvents.test.ts` header "a test cannot scope" is the cost being removed).
+- Spec: ADR-QD-206 reopens ADR-QD-078 / ARCH-51 ("private so a second caller cannot skip the report"); the answer is ADR-QD-099 plus, optionally, a one-line house-style rule that only `HydrationEngine.ts` may call the planners in `packages/*/src` (the repo's pattern for "exempt files only" rules). The planner decides whether that rule earns a budget.
 
-1. Decision 2 and decision 7 make the lease a pure state machine over an injected `recycle` and `defer`, mutation-measured on its own (`stryker.react.mjs` lists it; `RegistryLease.test.ts` kills every mutant by itself). Absorbing it merges two concerns with different test seams: *when* (three-state machine) and *what* (reset then write back).
-2. The lease knows nothing about registries, subjects or seeds. Absorption would buy no locality: the bug locus ADR-QD-195 describes was the red wiring in the component, not the lease.
-3. Composition gives the review's goal exactly: the owner is tested with a fake `defer`, the lease with its own table, and no render in either.
+### Import graph
+No edge added or removed. `HydrationEngine.ts` -> {DeveloperSignals, HydrationBuckets, HydrationEvent, SeededDecision, SeededQuestion}; `HydrationEvent.ts` -> {DeveloperSignals}; unchanged. **Verdict: acyclic by construction.** Do not move the planners to a new `HydrationPlan.ts`: they need `HydrationSeedLookup` and the codec helpers declared in the engine, and the engine's header records that it imports nothing from `QadiAtoms.ts` or `QadiProvider.tsx` to stay cycle-free. Exporting in place is the zero-risk shape.
 
-### Integration points: which refs and effects move behind the owner
+### What stays behind the seam
+The codec (`decodeEnvelope`, `decodeEntry`, `decodePolicy`), the bucket derivation, `reporterFor` resolution inside `dehydrateDecisions`/`hydrateWith`, the seed slot, and `hydrateDecisions -> atoms.hydrate -> hydrateWith` (listed "earns its keep, do not reopen"). The planners stay un-barreled, so the public surface (`spec/overview.md`) does not change.
 
-`QadiProvider.tsx` today: refs `registryRef` (238), `latestRef` (269), `leaseRef` (281), `atomsIdentityRef` (259), plus `signalRef` (228) and `reportedInstrumented` (314); seven effects (260, 270, 304, 315, 326, 336 and none other, counting by line).
-
-| Today | Moves to owner? | New home |
-|-------|-----------------|----------|
-| `registryRef` + `AtomRegistry.make({ initialValues: [[atoms.subject, subject], ...initialValues] })` (238-244) | **yes** | owner construction |
-| `latestRef` + effect writing it (269-272) | **yes** | owner's `commit` |
-| `leaseRef` + the recycle body `reset()` then `finally { registry.set(latest.atoms.subject, latest.subject) }` (281-288) | **yes** | owner composes `makeRegistryLease(recycle, defer)` |
-| subject effect `if (registry.get(atoms.subject) !== subject) registry.set(...)` (304-308) | **yes** | owner's `commit` |
-| `atomsIdentityRef` + `AtomsReplaced` effect (259-263) | **yes (detection)**; reporting stays in the component | owner's `commit` returns whether the atom set changed identity since the previous commit; the component reports through `signalRef`. The owner holds `latest.atoms`, so a second ref for the same datum is deleted. |
-| `signalRef`, `report`, `reportedInstrumented`, the two instrumentation effects (315-330) | no | developer-signal concerns, not registry lifetime |
-| `writer` memo, `value`/`gateScope` memos, context providers | no | ADR-QD-080 / context identity |
-| last effect `lease.hold()` / `lease.release()` (336-339) | **forwarded** | `owner.hold`, `owner.release` |
-
-Result: the component keeps **one lifetime ref** (the owner) plus the signal refs, and four effects: commit (atoms replaced + latest + subject, one effect on `[owner, atoms, subject]`), the two instrumentation signals, and hold/release **last**. ADR-QD-195 decision 3's ordering invariant (the hold is the provider's last passive effect, so on a reveal it runs after every consumer subscribed and after the subject effect) is preserved by effect declaration order, and the owner makes the order testable as "`commit` before `hold`".
-
-### New vs modified
-
-| Kind | Module | Notes |
-|------|--------|-------|
-| **New** | `packages/react/src/ProviderRegistry.ts` | `makeProviderRegistry({ atoms, subject, initialValues, defer? }): ProviderRegistry` with `{ registry, commit(atoms, subject): boolean, hold(), release() }`. Imports neither React nor `QadiProvider`. Package-private, out of the barrel (ADR-QD-099). Name is a suggestion; keep the `Provider*` prefix so it sorts with its one caller. |
-| **New** | `packages/react/test/ProviderRegistry.test.ts` | Fake `defer` and a real `AtomRegistry`: construction seeds subject then `initialValues`; recycle resets, writes the **latest committed** subject in a `finally` (RL7), does not re-apply `initialValues`; `commit` is idempotent; `hold` after `release` within the deferral cancels. Pins LT16-LT18 headlessly. |
-| Modified | `react/src/QadiProvider.tsx` | As in the table. File header comment ("The registry's lifetime is decided in `RegistryLease.ts`, once") is updated to name the owner. |
-| Modified | `stryker.react.mjs` | Add `packages/react/src/ProviderRegistry.ts` to `mutate` and to the covering-tests comment. |
-| Unchanged | `react/src/RegistryLease.ts`, `RegistryLease.test.ts` | Internal seam. |
-| Reduced | `QadiProvider.lifetime.test.tsx`, `.subject.test.tsx`, `.seed.test.tsx`, `.sweep.test.tsx` | Keep the StrictMode and `<Activity>` smoke cases (the order React runs effects in is evidence only a render can give); move pure lifetime assertions to the owner test. Add before deleting (XC-05: never lower a touched file's Stryker score). |
-
-### Data flow change
-
-None observable. Before: render builds registry in the component; four refs and three effects cooperate. After: render calls `makeProviderRegistry` once (lazy ref), the commit effect forwards `(atoms, subject)`, the last effect forwards hold/release; the owner's lease defers `recycle` through the injected `defer`.
-
-### Risks / flags
-
-- **Keep the commit effect before the hold effect** and keep it keyed so a StrictMode double effect and an Activity reveal re-run it (ADR-QD-195's observed order is the evidence). A characterisation of the observed `ORDER` lines (mount, long hide, reveal) should be re-taken after the move; the existing LT tests already do this.
-- `AtomsReplaced` must keep firing exactly once on a changed atom set and never on the reveal's re-run (`LT8`).
-- ADR-QD-195 decision 2's sentence "imports neither React nor the provider" extends to the owner; say so in the amendment.
+### Build order
+1. **Characterise:** export the two planners (additive); write `HydrationPlan.test.ts` mirroring each existing delta assertion as a plan assertion, green against the unchanged planners.
+2. **Narrow:** per-side event types and hooks; compile pins; migrate `SeededQuestion.ts` to `emitRecheck`.
+3. **Collapse:** delete `dehydrateWith`, move the three test files, delete the delta assertions now duplicated.
+4. **Verify:** react Stryker score for `HydrationEvent.ts` does not drop (XC-05); `pnpm circular`.
 
 ---
 
-## Phase 87: One "scoped run that states its stop" above `SupersedingRun` (devtools; ARCH-134)
+## Phase 94 (ARCH-141, audit): fold the cycle-dodge files
 
-### Constraining ADRs (quoted)
+### Today
+`CodecMade.ts` (59 lines) exports `markCodecMade`, `RowsRefusalCases` (type) and `isCodecMade(entry: unknown): boolean`, because it cannot name `AuditEntry` (`AuditEntry.ts` imports it to fill the record). `HostBatch.ts` therefore adds a second guard `isCodecMadeRow(entry): entry is AuditEntry` and builds the `RowsRefusalCases` values beside `NowRefusalCases`. `UnwrittenRow.ts` (40 lines) restates `UnwrittenStaging`'s three tags structurally as `UnwrittenTag` because `AuditWriteOutcome.ts` imports `UnwrittenRow.ts`.
 
-- **ADR-QD-150** decision 2: "The interface is two steps. `begin()` supersedes the current run and returns a token; the store then publishes whatever it shows while a run starts; `fork(token, effect, hooks?)` runs the effect only while the token is still current and says whether it did ... **A one-call `run(effect)` was rejected because each store publishes between the bump and the fork, and that gap is where the first defect lives.**" Its alternatives: "**A one-call `run(effect)`.** Rejected (point 2). It cannot let a store publish between the bump and the fork, which is where each store's `Starting`, `Reading` or `Running` is written." Decision 6: "`ForkHooks.onFailure(cause)` is called only for the current run's failure that is not interrupt-only ... The session passes none: its `land` keeps mapping every non-success exit of a current run to `Broke`, a self-interrupt included, because an interruption must never read as `Stopped` (INV-QD-313)." Decision 10: "A `begin` is paired with a `fork` or a `stop` ... the session's 'Running is announced, the old run keeps going until the fork' window depends on it."
-- **ADR-QD-182** decision 10: "The devtools timeline feed, diagnostics feed, diagnostics wiring read and policy explorer render a run's cause with `causeMessage`, and the gates feed does too." Decision 11: "The `String(cause)` calls on an Effect `Cause` (`DecisionSinkForwarding.ts`, `EncodeRefusalReport.ts`, `SinkReport.ts`) were checked and are left alone: Effect already guards that string form." The session's `Broke` message is in neither list.
-- **ADR-QD-192** decision 2: "`sameFields` ... every feed applies it to its inputs; the dock applies it through its feeds ... `sameFieldsOrAbsent(a, b)` ... for an input that may be absent." Decision 5: "The gates feed's retry of a failed watch is the rule's one stated exception ... `GatesFeed`'s `configure` returns early on `sameFields(held, wanted) && watchFailure === undefined`."
-- **ADR-QD-194** decision 5: "The window between a status and its fork is closed: the work a status announces starts whatever a listener throws on it, and the throw is rethrown after it started. At the three publish-then-fork sites ... the two calls are `try { publish } finally { fork }`, not `callAll`." The module below becomes the only site that writes that sentence as code.
-- **ADR-QD-197** (the status unions the notices read) is a Phase 88 constraint; 87 keeps `TimelineStatus` and `DiagnosticsStatus` unchanged so 88 inherits them.
+### New interface shape
+- `AuditEntry.ts` owns the `WeakSet` (module-private `const`), `markCodecMade` becomes private (only the two codec builders call it), and exports `isCodecMade(entry: unknown): entry is AuditEntry`, the one guard. `HostBatch.ts` loses `isCodecMadeRow`.
+- `RowsRefusalCases` moves to `HostBatch.ts` beside `NowRefusalCases` (the file that builds its values). `ArchiveFacts.ts`, `Retention.ts` and `test/HostBatch.tst.ts` import it from `HostBatch.ts` (the first two already import `HostBatch.ts`).
+- `UnwrittenRow`, `LostWord` and `unwrittenRow` move into `AuditWriteOutcome.ts` beside `UnwrittenStaging`, and `unwrittenRow` is typed by `UnwrittenStaging` directly; `UnwrittenTag` is deleted. `AuditWriteReport.ts` imports them from `AuditWriteOutcome.ts` (it already imports `AuditWriteOutcome`, `UnwrittenStaging`).
 
-### Does a publish callback answer ADR-QD-150 point 2? Yes, and it should be recorded as applying 150, not reopening it
+### What moves where
+`CodecMade.ts` and `UnwrittenRow.ts` are deleted. Public barrel: `AuditEntry.ts` is part-public (`decodeAuditEntry`, `encodeAuditEntry`, type `AuditEntry` only), so `isCodecMade` stays unimportable; `AuditWriteOutcome.ts` likewise names its public exports, so `unwrittenRow`, `UnwrittenRow`, `LostWord` need no barrel line and no overview row (they are not currently listed).
 
-Point 2 rejects a one-call `run(effect)` on one ground: the store cannot publish between the bump and the fork. A launch that takes `publish` as a **callback** and calls it between `begin` and `fork` keeps that gap, and moves ownership of its order into the module. The two-step `SupersedingRun` interface is not touched (it stays "underneath", exactly as the review draws it), decision 10's pairing becomes internal to the module, and decision 4's finalizer order is untouched. So 150 stands and is **applied**; a new ADR-QD-200 must say so in its first paragraph (the review's own warning) and add one amendment note to ADR-QD-150's Consequences pointing at it. It also takes over ADR-QD-194 decision 5's "three sites" (now one).
+### Callers and tests that change
+- Src: `AuditEntry.ts`, `HostBatch.ts`, `ArchiveFacts.ts`, `Retention.ts`, `AuditWriteOutcome.ts`, `AuditWriteReport.ts`; two deletions.
+- Tests: `test/HostBatch.tst.ts` (import line), `test/UnwrittenRow.test.ts` (import), `test/UnwrittenRow.tst.ts` (imports; its structural "Reader" pin becomes "the parameter is exactly `UnwrittenStaging`"; it has no negative callable pin, so `NOT_CALLABLE_PIN_BUDGET` is unaffected; `AuditWriteOutcome.tst.ts` keeps its 3). No test imports `CodecMade.ts` directly.
+- Docs naming the deleted files: `spec/behaviors/33-audit-pipeline.md` (3 places), `spec/invariants.md` (4629/4641 neighbourhood), ADR-QD-161 D3, ADR-QD-190, ADR-QD-202 D1 ("CodecMade stays a leaf", amended by ADR-QD-207), ADR-QD-204's fold table. Comments in `AuditArchive.ts` (154), `ArchiveFacts.ts` (27, 137, 144), `Retention.ts` (47, 51), `AuditEntry.ts` (68), `AuditWriteOutcome.ts` (106) name the old files.
 
-### Recommended shape
+### Import graph
+Before: `AuditEntry -> CodecMade`; `HostBatch -> {AuditEntry, CodecMade}`; `ArchiveFacts -> {AuditEntry, CodecMade, HostBatch}`; `Retention -> {AuditArchive, AuditEntry, CodecMade, HostBatch}`; `AuditWriteOutcome -> {AuditEntry, AuditStagingPort, UnwrittenRow}`; `AuditWriteReport -> {AuditStagingPort, AuditWriteOutcome, UnwrittenRow}`. After: the same graph minus every edge to the two deleted files; no edge is added (all re-pointed imports already exist). **Verdict: acyclic (experiment 4).**
 
-New package-private module (name suggestion `StatedRun.ts`, `makeStatedRun`), unnamed `Effect.fn(function* ...)` returning `Effect<..., never, Scope.Scope>`, as `makeSupersedingRun` is (no child span on a store build; ADR-QD-150 decision 1). It builds `makeSupersedingRun` itself. Surface:
+### What stays behind the seam
+The WeakSet's identity semantics (one record per loaded copy of the module, ADR-QD-190's stated limit) and the freeze-on-make behaviour are unchanged, only their home changes. `admitRows`/`admitBatch`, `AdmittedRows`, the admission order, `AuditWriteReport`, `durabilityOf` and `CircuitBreaker` are listed "earns its keep".
 
-- `admit(raw, extra?) => { wanted, before } | undefined`: the **configure prologue** written once: closed guard, one normaliser (`complete`), per-field gate (`sameFields`, or `sameFieldsOrAbsent` for diagnostics' absent options), commit to `held`. `extra` is the one stated exception hook GatesFeed needs (retry of a failed watch), which keeps ADR-QD-192 decision 5 true without a sentinel.
-- `held()`, `closed()`.
-- `start()` / `restart()`: build a `Launch` from the held inputs through a factory given at construction, then `begin -> try { launch.publish?.() } finally { fork(token, launch.engine(live), { onFailure: cause => launch.stopped?.(causeMessage(cause)) }) }`. `restart` is closed-guarded and does nothing when the factory answers `undefined` (diagnostics off). A factory answer of `undefined` on `start` is `stop()`, which is what `cadence()` and `off()` do today.
-- `Live` handed to the engine: `isCurrent()` and `guard(write)`. `guard` is the token-guarded sink both feeds write by hand (`TimelineFeed.ts:175-180`, `DiagnosticsFeed.ts:186-199`): the write runs only while this run is current.
-- `Readout<S>` type and `idleReadout(snapshot)`: the shared `{ subscribe, getSnapshot, restart }` with the ADR-QD-194 rethrow documentation written once (replaces the two near-identical doc blocks at `TimelineFeed.ts:62-73` and `DiagnosticsFeed.ts:97-111`, and the `idle()` helper vs `idleTimelineStatus` duplication). Place it in `ExternalStore.ts` beside `ReadableStore`.
-
-### What each consumer supplies (and honestly what each cannot give up)
-
-| Consumer | Supplies | Stays in the consumer | Notes |
-|----------|----------|-----------------------|-------|
-| `TimelineFeed` | `complete: completeTimelineInputs`, engine `runSource(marking, source ?? NO_SOURCE)` with `marking.accept = live.guard(timeline.accept)`, `publish: () => status.set(READING)`, `stopped: m => status.set(Stopped({ reason: m }))` | the `resize` step before the read (`callAll([resize, start])`, ADR-QD-194 decision 4), the timeline store | `restart` with a bare feed currently forks the empty source; keep it (characterise) rather than "nothing held". |
-| `DiagnosticsFeed` | `complete`, engine `runDiagnostics(sink, next)` with the guarded `accept`, `publish: () => show(Starting, reading)`, `stopped: m => show(Stopped({ reason: m, sampled }), reading)` | `Off`, the `sampled` flag, `show`'s dedupe, `view` store | `Off` is `start()` with an `undefined` factory answer, then the reset. `sampled` is read by the stopped callback at stop time, so the closure stays correct. |
-| `GatesFeed` | **the prologue only** through `admit(next, { retry: watchFailure !== undefined })`, and `start()` for the cadence (publish and stopped omitted) | watch/release, `readRegistry`, `readAsked`, `publish`, keys | The review's "GatesFeed shares the prologue" is exactly this. It has no stopped state. |
-| `SimulationSession` | `publish: commit`, `engine: live => land(live, ...)` through the same publish-then-fork; and `Broke.message = causeMessage(exit.cause)` | all of its state machine: draft, choice, `Refused` path, `stale`, and **`land`'s own exit mapping** | **Do not overclaim.** The review says the session "supplies only its engine and states". It cannot adopt `onFailure`: ADR-QD-150 decision 6 keeps mapping every non-success exit of a current run to `Broke`, a self-interrupt included (INV-QD-313), whereas `onFailure` skips interrupt-only causes. If it did, a self-interrupted run would stay `Running` forever. So the session shares publish-then-fork and the message rule, and has no held-inputs gate (its commands are many) and no `restart`. |
-
-### Opens with a RED test (per the phase text)
-
-`SimulationSession.characterisation`-style test: a run whose program dies with `new Error("boom")` yields `Broke.message === causeMessage(Cause.die(new Error("boom")))` (pretty trace). RED on base: it is `Cause([Die(Error: boom)])`. Second row: a hostile value (a `toString` that throws) reads as ADR-QD-182's placeholder `a value that could not be described`, RED on base for the same reason (see F3: text, not a throw). Place it beside `SimulationSession.runs.test.ts`.
-
-### New vs modified
-
-| Kind | Module |
-|------|--------|
-| **New** | `devtools/src/model/StatedRun.ts` (package-private, in the `src/model/**` mutation glob), `test/model/StatedRun.test.ts` (ordering property once: publish before fork, a publish that throws still forks and is rethrown, a publish that restarts leaves the newest live, failure states the stop with `causeMessage`, interrupt states nothing, closed guard, restart-after-close does nothing, gate on equal fields) |
-| Modified | `TimelineFeed.ts`, `DiagnosticsFeed.ts`, `GatesFeed.ts`, `SimulationSession.ts`, `ExternalStore.ts` (`Readout`, `idleReadout`), `test/builtFeeds.ts` (if the constructors' signatures are touched; they should not be) |
-| Unchanged | `SupersedingRun.ts` and its test (the interface under it), `useConfigured.ts`, the feeds' public exports |
-| Spec | new ADR-QD-200; dated notes on ADR-QD-150, 182 (the session's `Broke` is now under decision 10), 192, 194; BEH-QD-771..775; INV-QD-419/420 |
-
-### Data flow change
-
-Per feed, `configure -> admit -> (steps) -> start` and `restart -> start`; `start` is `begin -> publish -> fork`. The `causeMessage` import leaves the two feeds (the module applies it once). `String(exit.cause)` leaves `SimulationSession`.
-
-### Risks / flags
-
-- **Reentrancy.** ADR-QD-150 decisions 7-9 (re-check the token before forking; held fork when a start is in progress; synchronous prefix) must still hold with `publish` inside the module. The six existing RED cases (TF21-23, F28, F29, SR5) must stay green unchanged; run them first on the new module.
-- **Mutation.** The module's matchers (if any `Match`) follow ADR-QD-195 decision 7's per-instance lesson (module-scope arms are unjudged by `ignoreStatic`); keep arms inside the constructor.
-- **House-style.** Unnamed `Effect.fn` (as `makeSupersedingRun`) is not in `UNTRACED_BUDGET`; do not use `Effect.fnUntraced`. No `switch` (SWITCH_BUDGET is exact).
-- Whether `restart` on a bare timeline feed stays an empty read or becomes a no-op is an observable-looking detail; characterise before choosing (recommendation: keep behavior).
+### Build order
+1. **Characterise:** keep `HostBatch.test.ts` and `AuditEntry*.test.ts` green; add a `.tst` pin that `isCodecMade` narrows to `AuditEntry` (it is `boolean` today) and a test that a prototype-forged or `Object.create` row is refused (membership is identity, not `instanceof`), so the mutants of `Predicate.isObjectKeyword(entry) && codecMade.has(entry)` stay killed once the module is audited under the same Stryker config.
+2. **Move:** `RowsRefusalCases` to `HostBatch.ts`; fold the WeakSet into `AuditEntry.ts`; delete `isCodecMadeRow` and `CodecMade.ts`.
+3. **Move and delete:** `UnwrittenRow` into `AuditWriteOutcome.ts`; delete `UnwrittenTag` and `UnwrittenRow.ts`; re-point the two tests.
+4. `pnpm circular`, audit Stryker score non-decreasing, spec Source lines updated.
 
 ---
 
-## Phase 88: `StoppedBox` keys itself and owns the announce-once ledger (devtools react; ARCH-135)
+## Phase 95 (ARCH-142, devtools): the configure prologue owns the held input
 
-### Constraining ADR (quoted)
+### Today
+`ConfigurePrologue.ts` (49 lines): `makeConfigure(rule, steps)` with `rule = { closed, complete, held, same, hold }`. Each feed keeps its own `let held` and passes the two cell callbacks (`held: () => held`, `hold: (w) => { held = w }`) plus `closed: runs.closed`: `TimelineFeed.ts` 190-199, `DiagnosticsFeed.ts` 208-218, `GatesFeed.ts` 281-291. "An unchanged two-field snapshot publishes nothing" is hand-written in `DiagnosticsFeed.show` (179-183) and `GatesFeed.publish` (223-227) although `ExternalStore.ts` `sameFields` states it and `makeExternalStore.set` compares by reference only. `GatesFeed.readRegistry`/`readAsked` (180-221) repeat "keep the previous value when the failure key is unchanged" with two key variables.
 
-**ADR-QD-197** decision 4: "**One hook holds a stop ledger, and one props type states a notice's props.** `useStopNotice<S>(status, onRestart): StopNoticeProps<S>` in `useStopNotice.ts` holds its own `useRef<StopLedger<S>>(noStops)` and returns a `useMemo` of `{ status, onRestart, announced }` keyed on `[status, onRestart]`. `DockFrame` calls it once per feed, so each feed has its own ledger, owned by the frame so it outlives every screen ... `StopNoticeProps<S>` is declared once in `StoppedBox.tsx` beside `StopLedger<S>`." Alternatives it rejected: "One ref holding both ledgers" (couples two stop histories), "A memo keyed on `status` alone" (a rebuilt model's `restart` would be lost). AGENTS.md section 13: the ledger "records only which stop was announced, never what the status says".
+### New interface shape
+- The prologue owns the held cell: `makeConfigure(rule, steps)` returns the `configure` function **and** a `held()` reader (or a small `{ configure, held }` record), with the rule reduced to `{ initial, closed, complete, same }`. `hold` disappears (the prologue writes the cell between `same` and the steps, the order it already documents). Steps and the feed's other code read `held()` when they run, preserving ADR-QD-192's nested-configure rule (a configure inside a listener decides). The diagnostics feed's `Held` is `Required<DiagnosticsOptions> | undefined` and its `same` stays `sameFieldsOrAbsent`; the gates feed's `same` still closes over `watchFailure` (the rule's stated exception) and `registryNow` stays the feed's own variable (it is the registry actually watched, which differs from `held.gates` after a failed watch).
+- `ExternalStore.ts` gains one helper for "set only if the fields moved" (a function `setIfFieldsMoved(store, next)` or a store option); `DiagnosticsFeed.show` and `GatesFeed.publish` call it. Perf note: `sameFields` allocates (`Object.entries`, a `Map`) while the hand-written compare does not, but both feeds publish at poll/tick cadence (seconds), so this is not a hot path; state it in the ADR.
+- `GatesFeed.ts` gets one local helper for "previous value kept when the failure key is the same" used by both reads; do not generalise it beyond that file.
 
-### Integration points
+### What moves where
+State, not code: the three `let held` declarations and their `held`/`hold` closures disappear into the prologue. `ConfigurePrologue.ts` and `ExternalStore.ts` (model) are the only shared files edited; the three feeds shrink.
 
-Today both notices compute the key in render from the ref: `TimelineNotice.tsx:33` and `DiagnosticsNotice.tsx:85` call `stoppedKey(announced.current, status)` and pass it as the `key` prop of `StoppedBox`; `StoppedBox` separately reads the same ref in a `useState` initializer (`alert`) and writes it in a layout effect. One concept (which stop is this, and has it been announced) is written in three places.
+### Callers and tests that change
+- Src: `ConfigurePrologue.ts`, `ExternalStore.ts`, `TimelineFeed.ts`, `DiagnosticsFeed.ts`, `GatesFeed.ts`. `DockModel.ts` does not use the prologue (ADR-QD-200 D4: "one prologue, not this interface") and is untouched.
+- Tests: `test/model/ConfigurePrologue.test.ts` (161 lines, currently pins the call order of `held`/`same`/`hold`; re-pin as: complete, then closed-guard first, then `same(before, wanted)`, then the cell is written before steps run, then steps), `test/model/ConfigureRule.test.ts` and `ConfigureInputs.tst.ts` (rule shape), `TimelineFeed.test.ts`, `DiagnosticsFeed.test.ts`, `GatesFeed.test.ts` (behaviour pins stay; they are the characterisation).
+- Mutation: `ConfigurePrologue.ts`, `ExternalStore.ts` and all three feeds are under the devtools Stryker scope; the cell logic must be covered before the old callbacks are deleted.
+- Spec: ADR-QD-208 amends ADR-QD-192 D2 and builds on ADR-QD-200 D4; BEH-QD-636 (closed-first) and INV-QD-384/403/404/408 name `ConfigurePrologue.ts` and need their Source/Enforcement lines checked.
 
-### Recommended shape
+### Import graph
+No new edge: all three feeds already import `ConfigurePrologue.ts` and `ExternalStore.ts`. **Verdict: acyclic by construction.**
 
-- A React `key` cannot be set from inside the component it keys, so split `StoppedBox.tsx` into the exported **`StoppedBox`** (outer: computes `stoppedKey` and renders the keyed inner section) and a module-private inner component holding today's body. Callers stop passing `key`, stop importing `stoppedKey`, and stop reading `announced.current`. The one render-time read of the ledger lives in one place, with the comment that explains why (the key must differ for a second stop so the alert is fixed at mount).
-- Make the ledger **opaque**: `StopNoticeProps.announced` stops being a `RefObject<StopLedger<S>>` that a caller could read. It becomes a small closure object created by `useStopNotice` (`keyOf(status)`, `announced(status)`, `record(status)`), so no caller or test can reach `.current`. `noStops` and `stoppedKey` become module-private.
-- `useStopNotice` keeps its role (hold the ledger per feed in `DockFrame`) because the ledger must outlive every screen; the box owns its **rules** (key, alert decision, write), the hook owns **where it is held**. Do not fold the hook into `StoppedBox.tsx` (the `react/use*.ts` convention and the "a hook and not a plain helper" reason in ADR-QD-197 still stand).
+### What stays behind the seam
+Each feed's steps, its `complete` normaliser, its `same` meaning, `makeStatedRun`/`makeSupersedingRun`, `StopLedger`, `callAll`, `makeDerivedStore` (all "earn their keep").
 
-### New vs modified
-
-| Kind | Module |
-|------|--------|
-| **New** | none (an inner component inside `StoppedBox.tsx`) |
-| Modified | `react/StoppedBox.tsx`, `TimelineNotice.tsx`, `DiagnosticsNotice.tsx`, `useStopNotice.ts`, `test/helpers.ts` (it builds notice props; ADR-QD-197 says it "keeps its names"), the StoppedBox/notice tests |
-| Spec | new ADR-QD-201 amending ADR-QD-197 decision 4 (dated note), BEH-QD-776..780, INV-QD-421/422 |
-
-### Data flow change
-
-`DockFrame -> useStopNotice (ledger per feed) -> notice -> StoppedBox(status, announced)`; the key and the alert decision are computed inside `StoppedBox` from the same ledger. Observable behavior (one alert per distinct stop; a tab switch remounts without re-announcing; two feeds independent) is unchanged and is pinned by the existing notice tests, which keep passing as the characterisation.
-
-### Risks / flags
-
-- This is the review's "speculative" item; its own caveat applies: ADR-QD-197 "just consolidated this area". It is cheap once 85 has already edited `DevtoolsDock.tsx`; do not widen it.
-- Reading a ref during render is the thing being centralised, not removed. If the owner wants it removed entirely, the alternative (an identity-to-ordinal `WeakMap` per ledger) changes what "announced" means for a stop whose box never mounted, so it is **not** recommended here.
+### Build order
+1. **Characterise:** existing feed tests plus two new pins: a nested configure from a listener reads the newer held value, and a `configure` after close neither reads nor holds (BEH-QD-636).
+2. **Add** the `ExternalStore` helper; migrate `show` and `publish`; delete the two hand-written compares.
+3. **Change** the prologue interface; migrate the three feeds one at a time (Timeline, Diagnostics, Gates); delete `held`/`hold` from `ConfigureRule` and the rule tests' use of them.
+4. **Extract** the failure-key helper in `GatesFeed.ts`. Order inside the phase puts `GatesFeed.ts` last because Phase 92 has already reshaped its head (see overlap table).
 
 ---
 
-## Phase 89: One admission step for a host's audit batch (audit; ARCH-136)
+## Phase 96 (ARCH-143, react): gate-kind facts beside `GateKind`
 
-### Constraining ADR (quoted)
+### Today
+`GateWriter.ts`: `GateKind` (32), `GateIdentity.wraps` (308), `sameIdentity` compares `kind`, `atom`, `wraps`, `marker` (323), `reconcile` reads `identity.wraps` (388). `useGate.ts`: `KIND_FACTS` (51-61, `wraps` and `grouped` per kind, a `Record<GateKind, ...>` so a ninth kind fails to compile), and `useGates` passes `wraps` into the identity in two places (245, 251). `wraps` is a pure function of `kind`, so comparing both is redundant and the test "re-registers when only wraps changed" (`GateWriter.reconcile.test.ts` ~337) pins a state production cannot reach.
 
-**ADR-QD-190** shares the row refusals through `RowsRefusalCases` ("`ArchiveInputRefusal` and `RetentionInputRefusal` each add the members of their own inputs to these, so a row is refused in one place and by one reading of 'a row the codec made'", `CodecMade.ts`) and rejected restating them with a mapping. Decision 4: "`planRetention` still refuses a non-finite `now` and a NaN or negative `maxAgeMs`. `RetentionInputInvalid` is unchanged"; "`verifySequenceIntegrity` and `archiveAuditTrail` fail `SequenceIntegrityError` for the sequence alone". ADR-QD-110 (via `ArchiveFacts.ts`): "The span keeps the name it had before the facts were gathered here, so a trace shows the same span under `archiveAuditTrail` and under the public check", and the test `AuditArchive.test.ts:60` pins "a span named qadi.audit.verifySequenceIntegrity" for `verifySequenceIntegrity`.
+### New interface shape
+- `KIND_FACTS` moves into `GateWriter.ts` next to `GateKind`, exported package-private (named for what it is, e.g. a per-kind facts record). Its one writer-side reader is `reconcile` (`element: facts[identity.kind].wraps ? marker.current ?? undefined : undefined`); its one hook-side reader is `useGates` (`grouped`, `wraps` for the ref).
+- `GateIdentity.wraps` is deleted and `sameIdentity` compares `kind`, `atom`, `marker`. The `GateInstance.element` doc's third statement of the "only `Can`/`Cannot`" rule is replaced by a link to the facts record.
+- Keep it React-free: the record imports nothing, so ADR-QD-140 (React-free below the atom set) holds and `reconcile` stays testable against a fake writer.
 
-### Today (verified)
+### What moves where
+One const (with its doc) from `useGate.ts` to `GateWriter.ts`; one field deleted from one interface; one comparison term deleted.
 
-| Entry point | Check order | Where |
-|-------------|-------------|-------|
-| `archiveAuditTrail` | `now` -> `keyMaterial` -> rows -> sequence | `AuditArchive.ts:184-193`, then `verifiedArchiveFacts` |
-| `planRetention` | `now` -> `maxAgeMs` -> rows | `Retention.ts:101-114` |
-| `planPurge` | `planRetention`'s order, then archive membership | `Retention.ts:165-` (no admission of its own; `VerifiedArchive` is nominal) |
-| `verifiedArchiveFacts` / `verifySequenceIntegrity` | rows -> sequence | `ArchiveFacts.ts:176-` |
+### Callers and tests that change
+- Src: `GateWriter.ts`, `useGate.ts`. Nothing else reads `wraps` (grep over `packages/*/src` and `features/`).
+- Tests: `test/GateWriter.reconcile.test.ts` (default identity `{ kind: "useCan", wraps: false }` at ~52 loses `wraps`; the three `identity({ wraps: true, ... })` cases at 135/142/150 become `kind: "Can"` / `kind: "useCan"`; delete the `["wraps", { wraps: true }]` row at 337 and rename the 344 title), `test/GateWriter.reconcile.tst.ts` (the `Pick<..., "kind" | "atom" | "wraps" | ...>` key list at 87, plus `wraps: true` literals at 63 and 75), `test/GateWriter.test.tsx` (27). `GateWriter.kinds.test.tsx` is the characterisation of per-kind `element` and `grouped` behaviour and should stay green untouched.
+- Spec: ADR-QD-209 amends ADR-QD-186 D3 (compared fields) and records that it moves ADR-QD-111's `KIND_FACTS`; the `GateInstance.element` doc.
 
-`NowNotFinite` is declared in two refusal types (`ArchiveFacts.ts:141`, `Retention.ts:51`). The shared step is therefore the ordered triple **now, the entry point's own terms, rows**; `planPurge` inherits it through `planRetention` and needs no code of its own (say so; the review lists it only as a consumer).
+### Import graph
+`useGate.ts -> GateWriter.ts` exists already; `GateWriter.ts -> DeveloperSignals.ts` only. **Verdict: acyclic by construction.** (`useGate.ts` is `"use client"` and `GateWriter.ts` is not; the value import already exists via `reconcile`.)
 
-### Recommended shape
+### What stays behind the seam
+`reconcile`'s keyed algorithm, the handle's `update` equality, `buildGateRegistry`, `RegistryLease`/`RegistryOwner`.
 
-- **New** package-private `packages/audit/src/HostBatch.ts` (out of the barrel; the audit mutation config mutates all of `packages/audit/src/**`, so no config edit): `BatchRefusalCases = RowsRefusalCases & { NowNotFinite: { value: unknown } }` (stated once; `RowsRefusalCases` stays in `CodecMade.ts` as ADR-QD-190 requires, not restated), and `admitBatch({ now?, terms?, rows })` returning `Result<Admitted<T>, ...>` with the order fixed in one body. `terms` is a thunk returning the entry point's own check **and its snapshot** (key material is read once and the snapshot is what is written, `AuditArchive.ts:178-181`; `maxAgeMs` is just checked).
-- The public refusals keep their exact shapes: `ArchiveInputRefusal = TaggedEnum<BatchRefusalCases & { KeyMaterialNotAList; KeyMaterialItemRefused }>`, `RetentionInputRefusal = TaggedEnum<BatchRefusalCases & { MaxAgeInvalid }>`. Same members, same tags, so **not Breaking** (confirm with the existing `.tst.ts` pins: `AuditRefusal.tst.ts`, `Retention.tst.ts`).
-- **Admitted rows are a type, not a duty.** `admitBatch` returns the rows branded as admitted (the idiom is core's `Admitted` and `AuditEntry`'s nominal field, ADR-QD-190 decision 1). `archiveFacts` and the sequence step take the admitted type, so "facts without admission" no longer compiles, which also removes the double check (`archiveAuditTrail` today runs `rowsRefusal` once inside `verifiedArchiveFacts` only; with `admitBatch` it would run twice if left unstructured).
-- **Span.** Keep one span named `qadi.audit.verifySequenceIntegrity` for the sequence step, taking admitted rows; `archiveAuditTrail` calls it as a child (unchanged trace), and the public `verifySequenceIntegrity` admits rows first and then runs it. The one observable trace change is that a **refused** public verify call no longer opens that span (admission precedes it). That is a change to record in the ADR and pin with a test; if the owner wants the span to cover admission, wrap admission inside the named function and accept a harmless second `rowsRefusal` in the archive path (equivalent-mutant risk, ADR-QD-195 decision 7's lesson). Recommended: admission before the span.
-
-### New vs modified
-
-| Kind | Module |
-|------|--------|
-| **New** | `audit/src/HostBatch.ts`, `audit/test/HostBatch.test.ts` (the check-order table once: for each combination of bad `now`/terms/rows, which refusal wins, per entry point), `HostBatch.tst.ts` if the admitted brand is added |
-| Modified | `ArchiveFacts.ts` (drops its `NowNotFinite` member, `verifiedArchiveFacts` takes admitted rows), `AuditArchive.ts` (calls `admitBatch`; `snapshotKeyMaterial` becomes the `terms` thunk), `Retention.ts` (calls `admitBatch`), `CodecMade.ts` (doc only, if the cases type moves) |
-| Reduced | `test/ForeignRows.test.ts` (468 lines): the per-entry-point order tests collapse to `HostBatch.test.ts`; each entry point keeps one "wires it" case |
-| Spec | `spec/behaviors/33-audit-pipeline.md` (BEH at 733, 1215-1229, 1279 restated), new ADR-QD-202 (dated note on ADR-QD-190), BEH-QD-781..785, INV-QD-423/424 |
-
-### Data flow
-
-`host batch -> admitBatch (now, terms, rows) -> admitted rows + terms snapshot -> pure facts / age rule -> archive | plan`. No wire format, no `UNTRUSTED_DECODE_BUDGET` token added (no `decode*`, `JSON.parse`, `onExcessProperty`).
-
-### Risks / flags
-
-- The review rates this "speculative"; the real gain is the type-level "no facts without admission" plus one `NowNotFinite`. Do not let the phase grow a general validation framework.
-- `archiveFacts` is documented as `Pure` and tested in `ArchiveFacts.test.ts`; keep a pure unbranded core for the property tests if the brand complicates them.
+### Build order
+1. **Characterise:** run `GateWriter.kinds.test.tsx`, `GateRegistration.characterisation.test.tsx` and the reconcile tests as the net; add one reconcile test "a kept `Can` identity attaches the marker element, a kept `useCan` identity does not" driven by `kind` alone.
+2. **Move** the record, re-point `useGate.ts`.
+3. **Delete** `wraps` from the identity and the comparison, then fix the three test files.
 
 ---
 
-## Phase 90: Remaining per-port facts onto the description (core; ARCH-137)
+## Phase 97 (ARCH-144, core + devtools): the signature answer goes into the one verdict row
 
-### Constraining ADRs (quoted)
+### Today
+`askSignature` (`PortAccess.ts` 594-606) reads the signature list and turns it into the public-typed `SignatureAnswer { matched, onFile }` with `signatureAnswerOf`; the span's `disclose` (`SignatureHistory.ts`) separately calls `signatureMatches`. `LEAF_VERDICTS.HasSignature` (`LeafNeeds.ts` 386) maps that to `Held | NoneOnFile | NoneMatching`. The public fixture judgement `signatureAnswerFromSignatures` (`SignatureHistory.ts` ~484) returns the same `{ matched, onFile }`, and `Remedies.ts` (~605 for acted, ~635 for signature) re-decides "held" from it (`answer === "Acted"`, `answer.matched`), a third reader outside INV-QD-353's "one row both interpreters read". `SignatureAnswer` and `signatureAnswerFromSignatures` are public (`index.ts` 563/571; `spec/overview.md` rows ~279 and ~292), and ADR-QD-189 states they are what Remedies asks core.
 
-- **ADR-QD-094**: "**Each port module declares one description beside its service. Every wrapper, the named fail-closed default, the scriptable doubles, the five-port environment type and the environment builders are derived from the descriptions.**" D-10-k: "span names | In the description (`span: PortSpanName`); `PortAccess.ts` and devtools' collector read them there". D-10-b: "the closed registry in `Ports.ts`". A new port "is a description, a `PortName` member and its registry lines; the compiler asks for the rest" (AGENTS.md section 3).
-- **ADR-QD-133**: "**A derived port states no key and no defect.** A package-private builder, `makePortDescription` in `PortDerivation.ts`, takes a description minus `wire`, `key` and `defect`" (the builder gains the new facts; the derivation of key and defect from the wire question is untouched).
-- **ADR-QD-134**: `readScoped` is "generic over a closed, written-out `ScopedPort = "DecisionHistory" | "RelationshipResolver" | "SignatureHistory"`", and owns "the one missing-id test in the module".
-- **ADR-QD-160**: the port's default is "a mark its service carries ... it holds the `PortName` the default belongs to" (keeps working: `PortDefault.ts -> PortName.ts` stays a leaf edge).
-- **ADR-QD-163 D-06**: "**`readScoped` stays the one resource-id enforcement point** (D-06). The table says which leaves ask about one resource; it does not enforce it. `readScoped` records the question on the port's own span first and then fails with `MissingResourceId` built through `errorOf` ... A test ties each row's `resourceId` to what `readScoped` does." Phase 90 amends the second sentence.
-- **ADR-QD-037** (cycles are gated): `PortName.ts`'s own header states it is "A leaf: no imports, no metric. `PortMetrics.ts` imports the name type from here, never the reverse, so a metric's registry key (ADR-QD-052) cannot move with a port's identity." F2 is that sentence, proven.
-- **ADR-QD-114** (not in the phase's list, but constraining): "**`PortServing` stays the hand-written public declaration**, moved to `PortServing.ts` (a leaf that imports only `Policy` and `PortName`, as types) so that a description can be typed by it without the import cycle `PortRemote.ts` closed." Phase 90's "serving shape onto the description" reverses this; it needs a dated note, see 90.5.
+### New interface shape (recommended)
+- **The outcome and the row live in the leaf `SignatureMatch.ts`** (it already imports only `Signature.ts`): `SignatureOutcome` (`Held | NoneOnFile | NoneMatching`) and one function from `(signatures, leaf)` to that outcome, built on the existing `signatureMatches`. `LEAF_VERDICTS.HasSignature` becomes a reference to it (precedent: `HasAttribute` references `judgeMatcher` from `Matcher.ts`), so the table is still the one statement INV-QD-353 names and still `satisfies LeafVerdicts`. `LeafNeeds.ts` re-exports or imports the outcome type from the leaf, and drops its `SignatureAnswer` import from `SignatureHistory.ts`.
+- `askSignature` returns the port's own answer, the signature list (as `askActed` returns `ActedResult` and `askRelationship` a `RelatedResult`), and `evaluateHasSignature` (`Walk.ts` 278) applies the row to it. That is also the uniform shape Phase 98 wants. `signatureAnswerOf` and the `SignatureAnswer` interface are deleted.
+- The fixture judgement returns the **outcome**, not the answer (rename to match, e.g. `signatureOutcomeFromSignatures`), and Remedies asks one core-exported test of an outcome (`isHeld` or a purpose-named equivalent; `isHeld` is not on the barrel today) instead of reading `.matched`. This is **Breaking** for `@qadi/core` (public `SignatureAnswer`, public judgement's return type and name) and a patch for `@qadi/devtools`: a Breaking changeset, an upgrade-guide entry, and the `surface.test.ts` value list plus overview rows updated.
+- **Acted twin (scope decision for discuss; recommended in, per "prefer complete"):** Remedies' `Acted` arm re-decides the same way (`answer === "Acted"`). The same cycle blocks it (`LeafNeeds -> DecisionHistory` for `ActedResult`), solved the same way: a leaf `ActedMatch.ts` holding `ActedResult`, `ActedOutcome` and `actedRow` (experiment 7, acyclic); `DecisionHistory.ts` re-points its `ActedResult` and its judgement `actedAnswerFromEvents` returns the outcome. If the planner records a rejection for acted instead, the ADR must say why one third reader is fixed and the other left.
 
-### The seven per-port tables today (verified in source)
+### What moves where
+`signatureAnswerOf`, `SignatureAnswer` out; the outcome type and the row into `SignatureMatch.ts`; `SignatureMatch.ts` keeps `signatureMatches` for the span's `disclose`. The doc paragraph in `SignatureMatch.ts` that says it exists because of a cycle stays true and gains the row.
 
-| # | Table | Where | Keyed by | After |
-|---|-------|-------|----------|-------|
-| 1 | `PortSpans` (name -> span literal) | `PortName.ts` | name | **deleted**; the description's `span` literal is the one statement. `PortSpanName` is derived from the registry (`PortTypes[PortName]["span"]`). |
-| 2 | `PortName` union | `PortName.ts` (`keyof PortSpans`) | | `PortName.ts` keeps **one** `PORT_NAMES` tuple; `PortName = (typeof PORT_NAMES)[number]` |
-| 3 | `PORT_NAMES_BY_NAME` (`Record<PortName, true>`) | `PortMetrics.ts` | name | **deleted**; `preregisteredWords` reads `PORT_NAMES` from the leaf (order preserved: AttributeResolver, DecisionHistory, RelationshipResolver, CustomPredicate, SignatureHistory, so registry keys do not move, ADR-QD-052) |
-| 4 | `PortTypes` + `PORTS` | `Ports.ts` | name | stay (they are the registry; AGENTS.md says a new port is "its registry lines") |
-| 5 | `PortFixtureData` + `PORT_FIXTURES` | `Ports.ts` | name | the description gains a `fixture` facet `{ layer: (data: Data) => Layer<Self> }`; `PortFixtureData[K]` derives from it; `PORT_FIXTURES` and the inline `CustomPredicate` builder in `Ports.ts` move onto the descriptions |
-| 6 | `PortServing` interface (the host's declaration, per-name slot types) | `PortServing.ts` | name | `PortServingFacet` gains the declaration type; `PortServing` becomes a mapped type over the registry (public name unchanged). **Reverses ADR-QD-114's "stays hand-written".** |
-| 7 | `ScopedPort` union + `completeRequest` | `PortAccess.ts:222-247` | name | `ScopedPort` becomes `keyof typeof completeRequest` (one list); routing reads `LEAF_NEEDS` |
+### Callers and tests that change
+- Src: `SignatureMatch.ts`, `SignatureHistory.ts` (judgement, `disclose` unchanged), `LeafNeeds.ts`, `PortAccess.ts` (`askSignature`), `Walk.ts` (`evaluateHasSignature`), `index.ts` (drop `SignatureAnswer`, rename the judgement), `Remedies.ts` (both arms), and with the acted twin `DecisionHistory.ts` plus the new leaf.
+- Tests: `LeafNeeds.test.ts` and `LeafNeeds.tst.ts` (row signature), `LeafVerdict.test.ts` (end-to-end, the net), `SignatureHistory.test.ts` (agreement with `askSignature` over the fixture layer), `PortAccess.test.ts`/`PortAccess.tst.ts` (return type of `askSignature`), `DecisionHistory.test.ts` if acted, devtools `Remedies*.test.ts`, `packages/core/test/surface.test.ts`, `features/` port-call steps if they read the answer.
+- Spec: ADR-QD-210 amends ADR-QD-167 (row inputs) and ADR-QD-189 (judgement return types); INV-QD-353's Source line and the overview rows.
 
-### The `readScoped` / `LEAF_NEEDS.resourceId` change
+### Import graph
+Before: `LeafNeeds -> {DecisionHistory, RelationshipResolver, SignatureHistory, ...}`; `PortAccess -> {LeafNeeds, SignatureHistory, SignatureMatch, ...}`; `SignatureHistory -> {SignatureMatch, ScopedLeaf, ...}`. After: `LeafNeeds -> SignatureMatch` replaces `LeafNeeds -> SignatureHistory`; `PortAccess -> SignatureMatch` stays only if it still needs it (it would not). **Verdict: acyclic (experiment 6; with the acted leaf, experiment 7).** The obvious shortcut, the judgement importing `LEAF_VERDICTS` from `LeafNeeds.ts`, is a cycle (experiment 5), which is exactly why the row must live in the leaf.
 
-`LEAF_NEEDS.resourceId` is `"Never" | "Always" | "ByScope"` per leaf and is "read only by a test" (`LeafNeeds.test.ts:133`). Today `askActed`, `askRelationship` and `askSignature` each re-decide the route by hand (`isResourceScoped(leaf) ? readScoped : readPort`, `PortAccess.ts` ~397 and ~496). Recommended: one `readLeaf(d, interpreter, leaf, request)` in `PortAccess.ts` that reads `LEAF_NEEDS[leaf._tag].resourceId` (`Always` -> `readScoped`; `ByScope` -> `isResourceScoped(leaf) ? readScoped : readPort`; `Never` -> `readPort`). `readScoped` still records the question on the port's own span first and fails `MissingResourceId` through `errorOf`, so BEH-QD-227/445 (a missing id leaves the port's span and nothing else) are untouched. `PortAccess.ts -> LeafNeeds.ts` is acyclic (0.2). The test that "ties each row's `resourceId` to what `readScoped` does" becomes a true equivalence test of the route, not a tying test (the review's "removes the tying test"). ADR-QD-163 D-06 gets the dated note: the table now **routes**; `readScoped` remains the one place the id check and its error are made (the `ScopedLeaf.ts` header's reason for `requireResourceId` living outside `LeafNeeds.ts` still holds: port modules import `ScopedLeaf`, and `LeafNeeds` imports port modules).
+### What stays behind the seam
+`signatureMatches` and the span's `disclose` (the `qadi.matched` attribute is unchanged, and `onFile` stays off the span, ADR-QD-109), `ScopedLeaf.ts`'s `requireResourceId`, `signatureLookup`/key refusal, fail-closed `NO_SIGNATURES`, the `LeafNeeds` tables, and `Predicate.ts` (it never reads the signature row: `toPredicate` refuses `HasSignature`).
 
-### New vs modified
-
-| Kind | Module |
-|------|--------|
-| **New** | none required. (`HostBatch`-style helper files are not needed; the facts live on the descriptions.) |
-| Modified | `core/src/PortName.ts` (one list; leaf kept), `PortDescription.ts` (generics: the span becomes a literal parameter; the fixture and serving declaration types are added, defaulted like `Span`/`Asks`), `PortDerivation.ts` (`makePortDescription` accepts the new facets), the five port modules (`AttributeResolver.ts`, `RelationshipResolver.ts`, `DecisionHistory.ts`, `CustomPredicate.ts`, `SignatureHistory.ts`: each states its `fixture` and its serving declaration type), `Ports.ts` (drops tables 5; `DescriptionOf`/`SpanOf` re-spelled), `PortServing.ts` (facet generic over the declaration; `PortServing` derived), `PortMetrics.ts`, `PortAccess.ts`, `LeafNeeds.ts` (doc only), `PortRemote.ts` (`servingFor` reads the derived `PortServing`), `PortDoubles.ts` if it names the tables |
-| Downstream, mechanical | devtools `SimulationFields.ts` / `SimulationSource.ts` (read `PortFixtureData`), `@qadi/testing`'s `PortSetup` (assignable to `PortFixtures` as it stands) |
-| Tests | `Ports.test.ts` (metric description pins: do not touch the description strings), `PortServing.tst.ts` (the shape pin: "unchanged, pinned by `PortServing.tst.ts`" per ADR-QD-114; **it must still pass unedited**, which is the proof the derived type equals the hand-written one), `PortConformance.test.ts`, `LeafNeeds.test.ts`, a new compile-error pin for a port missing a facet |
-| Spec | new ADR-QD-203; dated notes on ADR-QD-094 (D-10-k), 114, 134, 163 (D-06); `spec/overview.md` rows for any moved type; BEH-QD-786..790; INV-QD-425/426 |
-
-### Data flow change
-
-Compile-time only, plus one runtime route: a leaf read goes `evaluateNode -> askX -> readLeaf -> LEAF_NEEDS lookup -> readScoped | readPort`. One extra object-property read per port read on the evaluation path.
-
-### Risks / flags (the highest-risk phase)
-
-1. **Hot path.** ADR-QD-163 gated its table with `bench/ab.sh` (median of per-run minima, band `max(10%, base spread)`). `readLeaf` adds a lookup on every port read; run the same gate (`packages/core/bench/Evaluate.bench.ts`, 35 workloads).
-2. **Generic arity.** `PortDescription` already has nine type parameters; the span literal, the serving declaration and the fixture data type add three more. Options: add them defaulted (consistent with `Span`/`Asks`), or drop the explicit `PortDescription<...>` annotation on the five constants and let the literal type flow (`satisfies`), which shrinks `DescriptionOf`. Decide in plan; both keep tables out of `Ports.ts`.
-3. **Loss of one compile check.** Today `PortSpanOf<N>` stops `attributeResolverPort` claiming `"qadi.acted"`. With the table gone nothing cross-checks the literal; the registry-derived `PortSpanName` stays closed. If the owner wants the old guarantee, add a type-level pairwise-distinct check on `PortTypes`' spans in `Ports.ts` (cheap, no cycle).
-4. **ADR-QD-114 reversal** must be an explicit dated note, not silent; the `PortServing.tst.ts` shape pin is the guard.
-5. **ADR-QD-163 D-06 was a deliberate "table that describes and doesn't enforce"**; the review itself says "Low gain, since the compiler already catches every gap". The recommendation above does it because the owner asked for the most complete design, but the benefit is small and the plan should say what is **not** deleted (`ScopedPort`'s `completeRequest` stays: the relationship port needs it).
+### Build order
+1. **Characterise:** an agreement property over (signature list x leaf with and without `signerRole`): `evaluate`'s verdict, the judgement's outcome and Remedies' met/unmet decision agree for every case, including the empty list (`NoneOnFile`) and the refusal paths. Written on the old code through the old answer.
+2. **Move:** the outcome and the row into `SignatureMatch.ts`; `LEAF_VERDICTS.HasSignature` references it (additive; `SignatureAnswer` still exists). Madge.
+3. **Change:** `askSignature` and the judgement return the new shapes; `Walk.ts`, `Remedies.ts` and the barrel follow. Acted twin as a second sub-plan.
+4. **Delete:** `signatureAnswerOf`, `SignatureAnswer`, `LeafNeeds -> SignatureHistory`, the "return type written out because of madge" comment.
 
 ---
 
-## Phase 91: Named barrels for core, react and audit; fold visibility-only files (ARCH-138)
+## Phase 98 (ARCH-145, core): one leaf read keyed by leaf tag (spike first, D5)
 
-### Constraining ADRs and rules (quoted)
+### Today
+Five reads in `PortAccess.ts`, each its own `Effect.fn(port.span)`: `resolveAttribute`/`readAttribute` (439-467), `readActed` + `askActed` (two overloads, 497-540), `askRelationship` (552), `askCustom` (568), `askSignature` (594). Each builds `port.asks[tag](leaf, { subject, resource })` and hands it to `readScoped` or `readUnscoped`. The name `MissingResourceId` carries (`leaf.event` / `leaf.relation` / `leaf.meaning`) is passed by hand at three sites here and again in the fixture judgements (`DecisionHistory.ts` ~397, `SignatureHistory.ts` ~491). `Walk.ts` has four port arms (`evaluateActed` 185, `evaluateHasRelationship` 242, `evaluateHasCustom` 260, `evaluateHasSignature` 278) plus the attribute arms; `Predicate.ts` calls only `readAttribute("toPredicate", ...)` and `askActed("toPredicate", ..., AnyActedLeaf, ...)`.
 
-- **AGENTS.md section 9**: "`export * from "./File.ts"`, alphabetical. A package whose interface is narrower than its modules names its exports per module (`export { ... } from`, `export type { ... } from`), grouped by module path; `@qadi/devtools` is the one today (ARCH-40, ADR-QD-047), and the `devtools-named-barrel` house-style rule refuses an `export *` in its two barrels." And: "**Out of the barrel means not importable** (ADR-QD-099). A package's `exports` map is a closed list."
-- **ADR-QD-099**, amendment 2026-10-08 (CCR-QD-321): "A package whose interface is *narrower than its modules* (a module part-public, part-private) names its exports per module instead ... The list is then the interface, in one reviewable file, and a module's other names are package-private by the same rule as an unbarreled module. `@qadi/devtools` is the one today ... Gate 13 (`scripts/check-api-surface.mjs`) reads the form, wrapped over several lines as well as on one, and the house-style rule `devtools-named-barrel` forbids `export *` in those two barrels and keeps their groups in module-path order." Phase 91 **generalises an existing, already-accepted mechanism**; it adds no entry point and no "Entry points" row.
-- **ADR-QD-037**: gate 5 is `madge --circular --extensions ts,tsx packages/*/src`, run in `pnpm check`; "madge counts a type-only edge" (cited from `SignatureLedger.ts`, `SinkWire.ts`, `QadiProvider.tsx`). Many other files are cycle-breakers by the same ADR (`SinkWire.ts`, `JsonRefusal.ts`, `SinkRecordFields.ts`, `MissingQadiProviderError.ts`, ...); **only the four named in the phase are in scope**.
-- **ADR-QD-047** amendment (CCR-QD-321): the devtools barrel's list "is the interface"; adding a name is "a line here, a row in `spec/overview.md` and a line in `test/surface.test.ts`".
+### New interface shape (if the spike says go)
+A module-scope table keyed by the port-reading leaf tag, `{ HasAttribute, HasActed, HasNotActed, HasRelationship, HasCustom, HasSignature }`, each entry a pre-built traced `Effect.fn(port.span)` (built once at module load, so no per-call construction), plus one accessor the walk arms call. Hard constraints the shape must keep, all already enforced:
+- AGENTS.md section 5: port reads stay traced `Effect.fn`, not `fnUntraced`, and not in `UNTRACED_BUDGET`; `Effect.withSpan(d.span)` (what `servePortRead` uses) is a different mechanism and needs the spike to show it is equivalent in span content and cost.
+- Interpreter typing: relationship, custom and signature never accept `"toPredicate"`. A single uniform signature that takes `Interpreter` would widen that and is the main type-level risk; the table's entries must keep per-tag parameter types.
+- ADR-QD-203's bench gate stands.
+- The `MissingResourceId` name should come from a per-port description fact, not from `serving.asked`: `serving.asked` is what a port *declares as served* and signature's is deliberately `() => undefined` (`SignatureHistory.ts` 202), so reusing it would change signature's meaning or its disclosure.
 
-### 91.1 The mechanical part
+### The spike (first plan; D5)
+Use the repo's A/B harness exactly as ADR-QD-203's bench gate of record did: `scripts/bench/ab.sh <patch> <out> 4 base candidate packages/core/bench/Evaluate.bench.ts .` then `node scripts/bench/analyze.mjs <out> base candidate <workloads>`. The two workloads that exercise these reads are the `resolver miss` workload (the attribute port path) and the two `scoped-heavy` workloads (`allOf` of 8 history/relationship/signature leaves). The candidate is a patch, not a landed change. Gate: no workload outside noise slower; run-to-run noise is about 30% in absolute throughput, so use the harness's paired analysis, not a single `pnpm bench`. Outcomes: (a) go, landing as below; (b) a recorded rejection (ADR-QD-211 + CCR-QD-490, no code change), an accepted outcome per D5.
 
-`scripts/check-house-style.mjs` already has: `barrel-order` (pure `export *` barrels, alphabetical), and `DEVTOOLS_BARRELS` + `STAR_EXPORT` + `NAMED_EXPORT` (`devtools-named-barrel`: no `export *`, groups in module-path order). Phase 91 changes `DEVTOOLS_BARRELS` into a list of all named barrels (the two devtools ones plus `packages/core/src/index.ts`, `packages/react/src/index.ts`, `packages/audit/src/index.ts`) and renames the rule; `barrel-order` then skips them automatically (it only checks pure barrels). Gate 13 already reads the named form. Sizes (declaration lines in the barreled modules, approximate): core ~570, react ~50, audit ~77. **Core's list is large**; a mechanical generator over the current export set (checked against `spec/overview.md`'s 942 documented exports) is safer than hand-typing, and `check-api-surface` is the only verification that matters because a dropped name fails as `[missing]` and an extra one as `STALE`.
+### What moves where (go case)
+The five reads collapse into the table in `PortAccess.ts` (or a sibling the table lives in if the file is judged too large at 632 lines); `readScoped`/`readUnscoped`/`scopedCall` stay (ADR-QD-203, benchmark-gated, "do not reopen"). `askActed`'s overloads and `AnyActedLeaf` stay in some form because `Predicate.ts` depends on the `Any`-scoped-cannot-miss-an-id type. `requireResourceId`'s `relation` argument at the two fixture judgements reads the new description fact.
 
-Decide in plan whether to add a `test/surface.test.ts` for each of the three packages (devtools has one: `test/surface.test.ts` + `surface.tst.ts`). Recommended: yes for core and audit (cheap), because a named list has no other reader than gate 13 and `tsc`.
+### Callers and tests that change
+- Src: `PortAccess.ts`, `Walk.ts` (four arms), `Predicate.ts` (two call sites), `DecisionHistory.ts` and `SignatureHistory.ts` (the judgements' name argument), and the port descriptions if the name becomes a description fact (`DecisionHistory.ts`, `SignatureHistory.ts`, `RelationshipResolver.ts`, `PortDescription.ts`; a new description member is a compile error in every description until stated, which is the point).
+- Tests: `PortAccess.test.ts` (25 per-read cases a leaf-tag table can drive), `PortAccess.tst.ts` (**6 negative callable pins counted in `NOT_CALLABLE_PIN_BUDGET`; any change to them edits the budget and the AGENTS.md table together**), `Evaluate.test.ts`, `PortFacts.characterisation.test.ts`, `PortRemote.test.ts`, `features/features/port-calls/port-calls.steps.test.ts`.
+- Spec: ADR-QD-211 (decision or rejection) cites ADR-QD-109, 134, 203; BEH/INV only in the go case.
 
-### 91.2 The folds, one by one
+### Import graph
+No new edge expected: `PortAccess.ts` already imports every port module, `LeafNeeds.ts`, `ScopedLeaf.ts`, `SignatureMatch.ts`. A description-side fact adds none (the descriptions already import `PortDescription.ts`). Phase 97 removes `PortAccess -> SignatureMatch` and `LeafNeeds -> SignatureHistory`, which only helps. **Verdict: acyclic expected; run `pnpm circular` after any table placed in a new file** (a sibling that `PortAccess.ts` imports and that imports back `readScoped` would be the one way to make a cycle).
 
-| Fold | Verdict | Files edited | Notes |
-|------|---------|--------------|-------|
-| `PortSpanDecode.ts` -> `PortSpanEncode.ts` | **do** (acyclic) | `PortSpanEncode.ts` gains `decodePortSpan`; delete `PortSpanDecode.ts`; core barrel names `decodePortSpan` from the Encode module | Encode has 13 importers (`AttributeResolver`, `CustomPredicate`, `DecisionHistory`, `EvaluationSpan`, `GuardHealthCheck`, `Lifecycle`, `PortAccess`, `PortDerivation`, `Predicate`, `RelationshipResolver`, `SignatureHistory`, `SubjectSet`, previously `PortSpanDecode`); they load a few more lines, no new edge. |
-| `PortInterpreter.ts` -> `PortSpan.ts` | **do, into `PortSpan.ts`, not into `PortSpanEncode.ts`** | `PortSpan.ts` gains `portInterpreter`/`PortInterpreter`; Encode re-points its import | The Encode target is a cycle (0.2). `PortInterpreter.ts` is "Package-private: the type is public through `PortSpan.ts`, the schema is not", so after the fold the barrel names only the type from `PortSpan.ts`. |
-| `PortSpanDecode.ts` -> `PortSpan.ts` | **no** (cycle) | | The review's caveat, confirmed. |
-| `GateRegistry.ts` -> `GateWriter.ts` (react) | **do** (acyclic) | `GateWriter.ts` gains `makeGateRegistry`, `GateRegistryOptions` and the `DeveloperSignals` import; the barrel names `makeGateRegistry`, `GateRegistryOptions`, `GateInstance`, `GateKind`, `GateRegistry`, `GateRenderState`; `DevtoolsFeed.ts`, `QadiAtoms.ts`, `QadiProvider.tsx`, `hooks.ts` re-point type imports | `GateWriter.ts` is currently a zero-import leaf; after the fold it imports `DeveloperSignals.ts` only. ADR-QD-080's "side table keyed on the registry object (`GateWriter.ts`, out of the barrel)" holds: `gateWriterFor` and `buildGateRegistry` stay package-private by simply not being named. |
-| `SequenceIntegrity.ts` -> `ArchiveFacts.ts` (audit) | **do** (acyclic) | delete `SequenceIntegrity.ts`; the barrel names `SequenceIntegrityError`, `verifySequenceIntegrity` from `ArchiveFacts.ts` | Its long disclaimer comment (not-tamper-evidence; cited by the README, `spec/urs.md`, `spec/models/17-purpose.md`, ADR-QD-009) must move with it, and those four citations re-point (gate: `check-doc-examples`/claims scripts do not read it, but the citations would silently dangle). Must come **after** Phase 89 rewrites `ArchiveFacts.ts`. |
-| `Hydration.ts` -> `HydrationEngine.ts` (react) | **blocked as written (F1)** | | Three ways out, in order of preference. (a) **Structural parameter**: declare `interface HydratesDecisions { readonly hydrate: (...) => InitialValues }` in `HydrationEngine.ts`, type `hydrateDecisions`' first parameter by it (`QadiAtoms` is assignable), delete the `QadiAtoms` import; then the fold is acyclic and `dehydrateDecisions`/`hydrateDecisions` live beside the engine. Public declaration text changes from `atoms: QadiAtoms` to the interface; that is an api-surface and `.d.ts` change (TS2883 care) and needs a changeset line, though no call site breaks. (b) Fold only `dehydrateDecisions` (it needs no `QadiAtoms`) and leave a one-function `Hydration.ts`: not recommended, a file whose only reason is one wrapper fails the deletion test. (c) Keep `Hydration.ts` and record it as a cycle-breaker in ADR-QD-204. Recommend (a); fall back to (c) if the owner will not widen the parameter type. |
+### What stays behind the seam
+`readPort`, `readScoped`, `readUnscoped`, `scopedCall`, `servePortRead`, `PortDerivation`, the `LeafNeeds` tables, `AnyActedLeaf`/`isAnyActedLeaf` semantics.
 
-Each fold must be gated by a **pre-fold simulation** (the plan's first task for the phase): re-run `madge --json` and the merge-and-search check used here, so "proves no cycle returns" is a recorded fact (and `pnpm circular` is the final proof). Do not fold any other ADR-QD-037 cycle-breaker.
-
-### 91.3 Integration with other gates
-
-- Gate 13 (`check-api-surface.mjs`): unchanged logic; the overview rows must still cover all 942 exports (a fold that moves a name between modules changes nothing there).
-- Gate 14 (`check-package-install.mjs`): the packed `.d.ts` must still name everything; `Re-export internal types explicitly where .d.ts emission needs to name them (TS2883)` is the AGENTS.md section 9 rule that the named barrel makes more important, not less.
-- Mutation lists: `stryker.react.mjs` names files explicitly; Phase 86's `ProviderRegistry.ts` and `RegistryLease.ts` are unaffected by the folds (`GateWriter.ts`, `GateRegistry.ts`, `Hydration*.ts` are not in the list). `stryker.audit.mjs` globs all of `src`, so deleting `SequenceIntegrity.ts` needs no edit.
-- AGENTS.md section 9 text: amend "alphabetical `export *`" to "named per module, in module-path order, for core, react, audit and devtools; a pure `export *` barrel remains only where every module is wholly public", and keep "Shared scaffolding stays out of the barrel".
-
-### 91.4 New vs modified
-
-| Kind | Module |
-|------|--------|
-| **New** | optional `core/test/surface.test.ts`, `audit/test/surface.test.ts` |
-| Modified | `core/src/index.ts`, `react/src/index.ts`, `audit/src/index.ts` (rewritten), `PortSpan.ts`, `PortSpanEncode.ts`, `GateWriter.ts`, `ArchiveFacts.ts`, and (if 91.2 option (a)) `HydrationEngine.ts`; importers of the deleted files (`QadiProvider.tsx`, `QadiAtoms.ts`, `DevtoolsFeed.ts`, `hooks.ts`, `useGate.ts`, `AuditArchive.ts`, the port modules, `EvaluationSpan.ts`, `PortAccess.ts`, ...) |
-| **Deleted** | `PortSpanDecode.ts`, `PortInterpreter.ts`, `GateRegistry.ts`, `SequenceIntegrity.ts`, and `Hydration.ts` under option (a) (five files; the review said "~6") |
-| Modified (rules) | `scripts/check-house-style.mjs` (rename and widen `devtools-named-barrel`), `AGENTS.md` section 9, `CONTRIBUTING.md` if it indexes section 9, `spec/overview.md` only if a public type's home module is described there |
-| Spec | new ADR-QD-204; dated notes on ADR-QD-037 (which edges are still cycle-breakers), 047, 099 (the amendment gains the three packages); BEH-QD-791..795; INV-QD-427/428 |
-
-### 91.5 Risks / flags
-
-- It is "a house-rule decision only the owner can make" (review). It was chosen on 2026-11-25 (PROJECT.md). The named list is now the *only* statement of "public", so it must be generated and then checked by gate 13, not hand-maintained.
-- A named barrel makes every previously barreled module part-public by default; no module becomes less private. Verify no module's non-listed exports were accidentally relied on by a sibling package (they could not be: a sibling imports `@qadi/core` root, and the root exports only what `export *` exposed; the generator must reproduce that set exactly).
-- Biggest single diff of the wave; keep it behavior-free and last so every earlier phase lands on the file layout it was reviewed against (the milestone's own stated reason).
+### Build order
+1. **Characterise and measure first:** capture the baseline A/B on the two workloads; write the leaf-tag table test (every port leaf x scope x resource presence x interpreter) against the current five reads so the equivalence is a test, not a belief.
+2. **Spike:** candidate patch, 4-run A/B, `analyze.mjs`, record numbers in the phase evidence file.
+3. **Decide:** ADR-QD-211. If rejected, stop (docs, ADR, CCR, no code). If go, **Move:** introduce the table beside the old reads, route one arm at a time through it (Walk arms, then Predicate), keeping both green.
+4. **Delete:** the five bespoke reads and the hand-passed name arguments; fix the tstyche pins and the budget in the same task.
 
 ---
 
-## Patterns to Follow (reused across the wave)
+## Phase 99 (ARCH-146, devtools + react): the review's small finds
 
-### Pattern 1: Pure view next to a derived store (85; ADR-QD-168/185)
-**What:** a pure `fooView(input)` returning a closed `Data.TaggedEnum` whose members carry the words; a `makeDerivedStore` with a typed key; the panel maps tags with a hoisted `Match.type<View>().pipe(Match.tagsExhaustive(...))`.
-**When:** any dock screen whose state or text is decided in JSX today.
+Four independent sub-items; plan them as four sub-plans, each with its own characterisation.
 
-### Pattern 2: Owner module with an injected clock/defer (86, 87)
-**What:** a React-free constructor taking its side effects (`defer`, the run) as parameters, so a test drives it with a fake and renders nothing. `makeRegistryLease(recycle, defer)` is the model; `makeProviderRegistry` and `makeStatedRun` follow it. Per-instance matchers (ADR-QD-195 decision 7).
+### 99a Pre-build placeholders (devtools)
+**Today:** `DiagnosticsFeed.ts` 122-137 `idleDiagnostics(options)` restates "options present means `Starting`" (the coupling that produced the `Starting, Off, Starting` bug ADR-QD-192 records); `TimelineFeed.ts` 142-157 `idleTimeline` (a seven-member inert `TimelineStore` copy) and `idleTimelineStatus`; `QuestionsPanel.tsx` 94 `NO_HYDRATION`; `useSimulationSession.ts` 39-45 (`noSubscription` plus a wrapper store). **New shape:** each feed publishes the one constant its bare state shows, and the idle readout is derived from the feed's own initial snapshot, not restated (ADR-QD-173 D5 keeps placeholders private, so nothing is exported to hosts); a shared inert-store builder in `ExternalStore.ts` (or the feeds) replaces the hand-copied member lists. **Edits** model files that Phase 95 also edits (`DiagnosticsFeed.ts`, `TimelineFeed.ts`, possibly `ExternalStore.ts`), hence the order. Tests: `DiagnosticsFeed.test.ts` 518-521, `TimelineFeed.test.ts` 204-218 and 840-849; `surface.tst.ts` 258-264 pins the three as not exported. Model files are under devtools Stryker scope.
 
-### Pattern 3: Admission as a type (89)
-**What:** a nominal brand only the admitting function can mint (`AuditEntry` in ADR-QD-190, core's `Admitted`), so a downstream function cannot be called without the check.
+### 99b Hydration vocabulary (react)
+**Today:** `HydrationDrop`, `HydrationDropReporter`, `HydrationMismatch`, `HydrationMismatchReporter` are declared in `DeveloperSignals.ts`; `DecisionEntry` in `HydrationEvent.ts`; `HydrationSeedLookup` in the engine (721) though it returns `SeedSlot` from `SeededQuestion.ts`; names reach the barrel through a re-export chain (Engine 79-80 to `QadiAtoms.ts` 40 to `index.ts` 20, 38, 42-43); two comments still say "`DeveloperSignals.ts` stays out of the barrel" (Engine ~77, QadiAtoms ~38). **New shape:** the four reporter/drop/mismatch types move into `HydrationEvent.ts` (the one hydration vocabulary module, after Phase 93 has narrowed its hooks), `DeveloperSignals.ts` imports them as types, and `HydrationSeedLookup` moves into `SeededQuestion.ts` beside `SeedSlot`; the re-export chain is deleted and `index.ts` names each export once at its home module. **Direction matters:** `DeveloperSignals -> HydrationEvent` is acyclic only because `HydrationEvent.ts` then imports nothing from `DeveloperSignals.ts` (experiment 8); the reverse is the cycle the file's own header warns about. `SeededQuestion.ts` already imports both. **Edits** `HydrationEvent.ts` and `HydrationEngine.ts` (Phase 93's files) and `index.ts`/`spec/overview.md` Source cells (INV-QD-427). Mutation: `HydrationEvent.ts` is Stryker-measured; moving types adds no mutants.
 
-### Pattern 4: Fact on the description, table derived (90; ADR-QD-094)
-**What:** state a per-port fact once in the description and derive the registry-keyed type by `infer` from `PortTypes[K]` (as `SpanOf`, `AskedOf`, `ErrorOf` already do), never a second `Record<PortName, ...>`.
+### 99c `EntryFacts.resolved` (react)
+**Today:** `DeveloperSignals.ts` 293-299 `EntryFacts { option, resolved }` with `Resolution` is filled on all `SIGNALS` rows (406-451) and never read (only `.often` ~490 and `.entries[entry].option` ~508 are); `test/DeveloperSignals.test.ts` ~137 admits it. **New shape:** delete `resolved` and `Resolution`, and the `satisfies SignalTable` rows lose the field; ADR-QD-184 D1 is amended. A pure deletion, the cheapest item of the wave. Tests: `DeveloperSignals.test.ts`, `DeveloperSignals.tst.ts`, `DeveloperSignalReporters.test.tsx`.
 
-## Anti-Patterns to Avoid
+### 99d `StoppedBox` (devtools react)
+**Today:** `StoppedBox.tsx` takes eight props; its `FEEDS` table (55-60) keys only the test-id prefix and focus target while `lead`, `body`, labels come from `TimelineNotice.tsx` (47 lines) and `DiagnosticsNotice.tsx` (108 lines); the header comment (~7) is half wrong. **New shape (for discuss):** one per-feed facts row owns prefix, focus target and the copy, so a notice supplies the stop, its restart and the ledger, and the box looks the rest up by the closed `StoppedFeed` key. **Edits** `StoppedBox.tsx`, both notices, `useStopNotice.ts`; tests `useStopNotice.test.tsx`, `TimelineNotice.test.tsx`, `Simulator.broke.test.tsx`. These files are in `src/react/`, outside the devtools Stryker scope, so lean on the existing behaviour tests (ADR-QD-197, ADR-QD-201: alert rule, announce-once). **No earlier phase edits these four files** (see D3 verdict).
 
-### One-call `run(effect)` with no publish seam
-**Why bad:** ADR-QD-150 point 2: "that gap is where the first defect lives." **Instead:** publish through a callback the module calls between `begin` and `fork`.
+### Import graph (Phase 99)
+99a and 99d add no edge. 99b changes edges as in experiment 8. **Verdict: acyclic only in the stated direction; run `pnpm circular` after the move and before deleting the old declarations.**
 
-### Folding a cycle-breaker because it looks pass-through
-**Why bad:** `Hydration.ts` looks like two one-line wrappers and is the only importer of `QadiAtoms` on the engine side. **Instead:** simulate the fold on the madge graph first (0.2).
+### Build order
+Do 99c first (pure deletion, shrinks `DeveloperSignals.ts` before 99b touches the same file), then 99b, then 99a (after confirming Phase 95's feed bodies settled), then 99d. Each sub-plan: characterise, move, delete.
 
-### Deriving a leaf from the thing that imports it
-**Why bad:** F2. **Instead:** keep the one list in the leaf and derive everything else from the description.
+---
 
-### Inventing a status-only store for a React re-render
-**Why bad:** a sixth derived store and a BEH-QD-700 edit to fix a hook concern. **Instead:** a selector in `useStoreSnapshot` (precedent `usePaused`).
+## File-overlap table and the D3 order
 
-## Scalability / Gate Considerations
+Files each phase edits (src, plus the shared edited-by-both set in bold):
 
-| Concern | After this wave |
-|---------|-----------------|
-| Store count | `DockModel` has eleven stores and five derived stores; BEH-QD-700 is the one place that says so |
-| Port family | a sixth port edits the name list, one description (span, fixture, serving declaration included) and one registry line; the compiler names the rest |
-| Barrels | three more packages list their interface in one reviewable file; gate 13 is the checker |
-| Budgets | none of `UNTRACED`, `SWITCH`, `ANY`, `SCHEMA_ERROR`, `HAS_CUSTOM`, `PORT_DOUBLE`, `MODULE_STATE`, `UNTRUSTED_DECODE`, `NOT_CALLABLE_PIN` should move; the only house-style script edit is the barrel rule (91). Any new `.tst.ts` negative pin in 87/89/90 is a counted row in `NOT_CALLABLE_PIN_BUDGET` and AGENTS.md section 6's table; prefer `@ts-expect-error` beside an accepted twin, as ADR-QD-197 did. |
-| Mutation | new files in `devtools/src/model/**` and `audit/src/**` are in the globs; `stryker.react.mjs` needs `ProviderRegistry.ts` (86). Re-measure each touched file after the review iterations, as the last two milestones did. |
+| Phase | Src files edited (devtools = `packages/devtools/src`, react = `packages/react/src`, core, audit) |
+|---|---|
+| 92 | devtools `model/Gates.ts`, **`model/GatesFeed.ts`**, `model/DockModel.ts`, `index.ts` |
+| 93 | react **`HydrationEvent.ts`**, **`HydrationEngine.ts`**, `SeededQuestion.ts` |
+| 94 | audit `CodecMade.ts` (del), `UnwrittenRow.ts` (del), `AuditEntry.ts`, `HostBatch.ts`, `ArchiveFacts.ts`, `Retention.ts`, `AuditWriteOutcome.ts`, `AuditWriteReport.ts` |
+| 95 | devtools `model/ConfigurePrologue.ts`, `model/ExternalStore.ts`, **`model/TimelineFeed.ts`**, **`model/DiagnosticsFeed.ts`**, **`model/GatesFeed.ts`** |
+| 96 | react `GateWriter.ts`, `useGate.ts` |
+| 97 | core **`PortAccess.ts`**, `SignatureMatch.ts`, **`SignatureHistory.ts`**, `LeafNeeds.ts`, **`Walk.ts`**, `index.ts`, (acted twin: `DecisionHistory.ts`, new `ActedMatch.ts`); devtools `model/Remedies.ts` |
+| 98 | core **`PortAccess.ts`**, **`Walk.ts`**, `Predicate.ts`, **`SignatureHistory.ts`**, `DecisionHistory.ts`, port descriptions if the name fact lands |
+| 99 | devtools `model/DiagnosticsFeed.ts`, `model/TimelineFeed.ts`, (`model/ExternalStore.ts`), `react/QuestionsPanel.tsx`, `react/useSimulationSession.ts`, `react/StoppedBox.tsx`, `react/TimelineNotice.tsx`, `react/DiagnosticsNotice.tsx`, `react/useStopNotice.ts`; react `HydrationEvent.ts`, `HydrationEngine.ts`, `DeveloperSignals.ts`, `QadiAtoms.ts`, `SeededQuestion.ts`, `index.ts` |
 
-## Sources
+Overlaps (real, by file):
+1. **92 and 95: `GatesFeed.ts`.** 92 edits the head (the two unions and `GatesSnapshot` leave; one import line changes), 95 edits the body (`readRegistry`/`readAsked`, `publish`, `configure`). Different regions but the same file: **92 before 95 confirmed.**
+2. **93 and 99: `HydrationEvent.ts`, `HydrationEngine.ts`, `SeededQuestion.ts`.** 93 narrows the event and hook types; 99b moves the vocabulary those types are built from and re-points imports. 99 must see 93's final types: **93 before 99 confirmed.**
+3. **95 and 99: `DiagnosticsFeed.ts`, `TimelineFeed.ts`** (and `ExternalStore.ts` if both add a helper). 95 rewrites their configure wiring and publish; 99a rewrites the idle placeholders beside the same declarations. **95 before 99 confirmed.**
+4. **97 and 98: `PortAccess.ts` (`askSignature`), `SignatureHistory.ts` (the judgement, one line apart: 97 changes the `return` line, 98 changes the `requireResourceId(..., leaf.meaning)` line directly above it), `Walk.ts` (`evaluateHasSignature` vs the four port arms).** 98's uniform read wants the post-97 `askSignature` shape (the raw port answer). **97 before 98 confirmed**, and it is stronger than the context file states: it is three files, not one function.
+5. No file overlap involves 94 or 96 with any other phase. 94 (audit) and 96 (react gates) are independent of everything else and could run anywhere; the D3 rank order costs nothing for them. Their only shared surface is `spec/` registers, which is the stated reason for strict serial order.
 
-- `.planning/PROJECT.md` (v1.11 section), `AGENTS.md`, `.planning/phases/_SHARED-CONTEXT.md`, `spec/decisions/` ADR-QD-037, 047, 080, 094, 099, 110, 114, 133, 134, 148, 150, 160, 163, 168, 182, 185, 190, 192, 194, 195, 197 (read in full where quoted), `spec/behaviors/28-devtools-screens.md` BEH-QD-700.
-- Source read: `packages/devtools/src/model/{DockModel,DiagnosticsFeed,TimelineFeed,GatesFeed,SupersedingRun,SimulationSession,Hydration}.ts`, `react/{QuestionsPanel,DevtoolsDock,StoppedBox,TimelineNotice,DiagnosticsNotice,useStopNotice,useStoreSnapshot}.tsx`; `packages/react/src/{QadiProvider.tsx,RegistryLease.ts,Hydration.ts,GateRegistry.ts,GateWriter.ts,HydrationEngine.ts,index.ts}`; `packages/audit/src/{ArchiveFacts,AuditArchive,Retention,CodecMade,SequenceIntegrity,index}.ts`; `packages/core/src/{PortName,Ports,PortServing,PortMetrics,PortDescription,PortSpanDecode,PortInterpreter,PortAccess,LeafNeeds,ScopedLeaf,AttributeResolver,index}.ts`; `scripts/check-house-style.mjs` (barrel rules), `stryker.react.mjs`, `stryker.audit.mjs`.
-- Tools: `pnpm exec madge --circular --extensions ts,tsx packages/*/src` (clean); `madge --json` per package plus a node merge-and-cycle simulation; a node probe of `String(Cause.die(...))` versus `Cause.pretty` (effect 4.1.2).
+**Challenge to D3's stated justification for "99 last".** The context says 99 edits files 93 and 95 settle: `DiagnosticsFeed.ts`, `TimelineFeed.ts`, `HydrationEvent.ts`, `DeveloperSignals.ts`, `StoppedBox.tsx`. Checked against the edit sets above: the first three are right (95, 95, 93). **`DeveloperSignals.ts` is not edited by 92-98** (Phase 93's changes are in `HydrationEvent.ts`; `GateWriter.ts` in 96 only imports `reporterFor`/`SIGNALS`), and **`StoppedBox.tsx` is not edited by any earlier phase.** So "99 last" is fully justified by 93 and 95, and those two items do not add constraints; 99c (`EntryFacts.resolved`) and 99d (`StoppedBox`) could be done at any time. The order stands; the planner should not cite those two files as dependencies.
+
+**Order verdict: 92 -> 93 -> 94 -> 95 -> 96 -> 97 -> 98 -> 99 is valid.** One non-binding refinement: 94 and 96 are independent, so if a phase slips or a human decision blocks (Phase 98's spike is the likeliest), they are the natural phases to run ahead. Phase 98 should stay after 97 whatever else moves.
+
+## Cross-phase integration risks worth a planning note
+
+| Risk | Where | Mitigation |
+|---|---|---|
+| A type-only import closes a cycle that `pnpm circular` reports | 92 (`Gates.ts` reading the feed), 97 (a port module reading `LeafNeeds`), 99b (hydration vocabulary direction) | Each phase's verify runs `pnpm circular` after the move and before the delete; the three safe shapes above were each run |
+| The derived-store key folding `unsampled` is load-bearing | 92 | Characterise "a status flip with supplied questions publishes nothing" before changing the join |
+| A public break hidden as a "package-private fold" | 97 (`SignatureAnswer`, judgement name/return), possibly the acted twin | Breaking changeset for `@qadi/core`, patch for `@qadi/devtools`, upgrade-guide entry; every other phase is package-private (no changeset under the wave policy) |
+| Mutation score regression after test consolidation | 93 (react `HydrationEvent.ts`), 94 (audit, all src), 95 and 92 (devtools model), 97/98 (core) | XC-05: record per-file scores at the phase base, move tests to the new seam before deleting old ones |
+| A negative type pin changes a counted budget | 98 (`PortAccess.tst.ts` = 6), 94 (`AuditWriteOutcome.tst.ts` = 3, untouched if the fold keeps it) | Edit `NOT_CALLABLE_PIN_BUDGET` and the AGENTS.md table in the same task |
+| Spec cites a deleted file or moved export | 92 (overview rows 923-924), 94 (6 spec files name `CodecMade.ts`, 5 name `UnwrittenRow.ts`), 99b (Source cells) | Gates 10-13 and `spec:verify:strict` catch it; update Source cells and ADR text in the records plan of the same phase |
+| A benchmark-gated surface moves without a measurement | 98 | The spike is plan 1; no code lands before ADR-QD-211 |
+
+## Sources (all read at `866622ef`; confidence HIGH unless stated)
+
+- Files read for this document: `.planning/phases/_WAVE17-CONTEXT.md`, `.planning/phases/_SHARED-CONTEXT.md`, `AGENTS.md`; devtools `model/{GatesFeed,Gates,DockModel,ConfigurePrologue,TimelineFeed,DiagnosticsFeed,ExternalStore,SupersedingRun}.ts`, `react/{StoppedBox,QuestionsPanel,useDiagnostics,useTimeline,useSimulationSession}.ts*`, `index.ts`; react `{HydrationEngine,HydrationEvent,DeveloperSignals,GateWriter,useGate,index}.ts`; core `{PortAccess,LeafNeeds,SignatureMatch,SignatureHistory,DecisionHistory,ScopedLeaf,Walk,PortDescription}.ts`; audit `{CodecMade,HostBatch,UnwrittenRow,AuditEntry,AuditWriteOutcome,AuditWriteReport}.ts`; `stryker.*.mjs`; `spec/decisions/{189,203}-*.md`, `spec/invariants.md` INV-QD-353/354, `spec/overview.md` rows for the touched exports.
+- Madge runs: `pnpm circular` and `npx madge --circular --extensions ts,tsx <scratch copy>` as tabulated above (madge 8, the repo's own invocation).
+- MEDIUM-confidence items: the exact names and argument shapes of every "new interface" (the planner decides at discuss), the acted-twin scope in Phase 97, whether `isHeld` or a purpose-named function is exported, and Phase 98's outcome (open by design).
