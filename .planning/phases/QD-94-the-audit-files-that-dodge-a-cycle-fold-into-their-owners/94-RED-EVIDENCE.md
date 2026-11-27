@@ -984,3 +984,16 @@ packages/audit/src/AuditWriteReport.ts re-exports LostWord
 ```
 packages/audit/src/AuditWriteReport.ts:279 names UnwrittenRow.ts: // The row once lived in UnwrittenRow.ts.
 ```
+
+## Plan 18
+
+### scan-ids: a Change History row's newest entry names a decision number
+- scratch: v-scan-history at 41757bf6ce
+- edit: a committed newest Change History entry of spec/README.md naming a decision number
+- command: node .planning/phases/QD-94-the-audit-files-that-dodge-a-cycle-fold-into-their-owners/94-check.mjs scan-ids
+- diff: 3d4ed487eaf738a36c18759607ddf4f03fb6f880b88655d5f6c576b2b928cc0a (1 files, +1 -1)
+- exit: 1
+- result: seen failing
+```
+spec/README.md:13 names a decision number: > | Change History | 1.420 (2026-11-27): kept D-05 in the CCR-QD-486 row, naming the documents it revises so far (CCR-QD-486)
+```

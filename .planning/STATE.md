@@ -5,16 +5,16 @@ milestone_name: Arch Wave 17
 current_phase: 94
 current_phase_name: The audit files that dodge a cycle fold into their owners
 status: executing
-stopped_at: Completed 94-17-PLAN.md
-last_updated: "2026-11-27T14:32:32.642Z"
+stopped_at: Completed 94-18-PLAN.md
+last_updated: "2026-11-27T14:47:24.639Z"
 last_activity: 2026-11-27
 last_activity_desc: Phase 94 execution started
-state_head: 1e2bd977a3efdd97a934e435d3e0113be9dc2809
+state_head: 55e1749460b8faaff5f955e317e324e961a53eca
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 56
-  completed_plans: 51
+  completed_plans: 52
   percent: 25
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 ## Current Position
 
 Phase: 94 (The audit files that dodge a cycle fold into their owners) — EXECUTING
-Plan: 18 of 22
+Plan: 19 of 22
 Status: Ready to execute
 Last activity: 2026-11-27 — Phase 94 execution started
 
@@ -791,6 +791,7 @@ Progress: [███░░░░░░░] 25%
 | Phase 94 P11 | 15 min | 2 tasks | 3 files |
 | Phase 94 P13 | 14 min | 2 tasks | 8 files |
 | Phase 94 P14 | 10 min | 2 tasks | 1 files |
+| Phase 94 P18 | 20 min | 2 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -1424,6 +1425,7 @@ Progress: [███░░░░░░░] 25%
 - [Phase 94]: Plan 09: the Phase 93 records row is computed on the decision and behaviours commits with exact versions; every copy is judged complete before any run (decided autonomously)
 - [Phase 94]: 94-10: held-file defect redone on ArchiveRoundTrip.test.ts, since RowListAdmission.test.ts is not held by 89-pinned-check (decided autonomously)
 - [Phase 94]: 94-11: the foreign-row block restates retentionInvalid and rowRefused inside its own describe so no base line changes (decided autonomously)
+- [Phase 94]: scan-ids reads a spec Change History row by the entry a bump adds (decided autonomously)
 
 ### Pending Todos
 
@@ -1514,8 +1516,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T14:32:32.579Z
-Stopped at: Completed 94-17-PLAN.md
+Last session: 2026-11-27T14:47:19.269Z
+Stopped at: Completed 94-18-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
