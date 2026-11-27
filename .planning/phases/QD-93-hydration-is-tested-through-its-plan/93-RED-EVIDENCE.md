@@ -1166,3 +1166,32 @@ The two plan 11 test commits and the fold each have their madge verdict recorded
 ### Surface compare after the fold
 
 barrel: the react barrel is the base's, the built surface equals the base snapshot and gate 13 documents 943
+
+## Review fix 1
+
+The two rows that count a whole-payload refusal for a payload nested past the bound, and the house-style check that reads each entry point's own body, each seen failing on a scratch clone at the head its fix landed on.
+
+### conformance: conf-too-deep-payload-uncounted
+- scratch: v93r1 at 8152c98488
+- edit: projectHydrate's PayloadRefused arm skips the count when the reason is PayloadTooDeep (the arm is no longer reason-agnostic)
+- diff: 0650240403b8706226a36710f835dbf0bcdd4b69e3d5acebb02796698965ed95 (1 files, +1 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationEvent.test.ts packages/react/test/HydrationConformance.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationConformance.test.ts :: hydrateWith: a plan becomes counts and reports PayloadRefused a payload whose subject is nested past the bound counts one drop and hands the entry back
+- seen failing: packages/react/test/HydrationEvent.test.ts :: HydrationEvent PayloadRefused counts a payload nested past the bound against its own key
+- failing text: AssertionError: expected { dehydrated: +0, seeded: +0, …(3) } to deeply equal { dehydrated: +0, seeded: +0, …(3) }
+- failing text: AssertionError: expected { dehydrated: +0, seeded: +0, …(3) } to deeply equal { dehydrated: +0, seeded: +0, …(3) }
+
+### hydration-seam: conf-emit-moved-out-of-hydrateWith (calls)
+- scratch: v93r2 at 0f8854345c
+- edit: hydrateWith's emitHydrate call moves into a helper declared after it, so the file's token count stays 8 and the library source still compiles
+- diff: 4e74ba1d6fb6e3ff95c8baac29139bcd544c5da3ce8faab118297f34dfbad5b3 (1 files, +5 -1)
+- run: house-style
+- exit: 1
+- result: seen failing
+- failing text: packages/react/src/HydrationEngine.ts  [hydration-seam-calls] `hydrateWith` does not call `emitHydrate`.
+- failing text:     An entry point calls its planner and then its emitter itself; a call moved elsewhere in the file keeps the count and loses the report.
+- failing text: 1 house-style violation(s). See AGENTS.md.
+
+The variant of the entry-point check was type-checked before its run with `pnpm exec tsc -p packages/react/tsconfig.src.json --noEmit` in its clone (the built `packages/core/lib` copied in) and exited 0, so the check turned red with the library source still compiling and the file's token count unchanged (the run reports the one violation).
