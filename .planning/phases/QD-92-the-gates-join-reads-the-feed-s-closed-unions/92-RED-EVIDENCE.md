@@ -488,3 +488,17 @@ The type pins of the join and the budget and surface pins around them, each seen
 - result: seen failing
 - failing text: packages/devtools/test/surface.tst.ts(181,1): error TS2578: Unused '@ts-expect-error' directive.
 - tsc: packages/devtools/test/surface.tst.ts TS2578 x1
+
+## Plan 15
+
+The test that kills the one new open mutant of the mutation close, seen failing on a scratch clone at the head the plan ran on.
+
+### sources-flag-kept
+- scratch: v15a at 25541118d4
+- edit: joinSourcesOf hands the join unsampled: true when a list is supplied (the open mutant at Gates.ts line 372, BooleanLiteral false to true)
+- diff: e87286fdb069d1b92016605622d9bd640bbb48419b90ec5b90577625fdc8936a (2 files, +25 -1)
+- run: vitest --project devtools packages/devtools/test/model/Gates.join.mutation.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/devtools/test/model/Gates.join.mutation.test.ts :: joinSourcesOf: the poll's lack of a sample reaches the join only when nothing is supplied drops the flag when a list is supplied, empty or not
+- failing text: AssertionError: expected true to equal false
