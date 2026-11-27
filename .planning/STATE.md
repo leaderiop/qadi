@@ -5,16 +5,16 @@ milestone_name: Arch Wave 17
 current_phase: 93
 current_phase_name: Hydration is tested through its plan
 status: executing
-stopped_at: Completed 93-03-PLAN.md
-last_updated: "2026-11-27T07:18:20.728Z"
+stopped_at: Completed 93-04-PLAN.md
+last_updated: "2026-11-27T07:37:22.725Z"
 last_activity: 2026-11-27
 last_activity_desc: Phase 93 execution started
-state_head: bcc9ed504a578d5cdd65046d841f5faec663f6a5
+state_head: db15e193802006e7f7bca8d137c5978919626b3c
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 34
-  completed_plans: 19
+  completed_plans: 20
   percent: 13
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 ## Current Position
 
 Phase: 93 (Hydration is tested through its plan) — EXECUTING
-Plan: 4 of 18
+Plan: 5 of 18
 Status: Ready to execute
 Last activity: 2026-11-27 — Phase 93 execution started
 
@@ -765,6 +765,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase 93 P01 | 12 min | 2 tasks | 4 files |
 | Phase 93 P02 | one session | 2 tasks | 2 files |
 | Phase 93 P03 | one session | 2 tasks | 2 files |
+| Phase 93 P04 | 50 min | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -1376,6 +1377,8 @@ Progress: [█░░░░░░░░░] 13%
 - [Phase 93]: 93-01: the scorer prints the earlier waves' figures beside the re-taken ones and judges none (each predates the file's last change); a new Ignored mutant passes only on an added module-scope line named by a STATIC_PROVEN entry with a reason (decided autonomously)
 - [Phase 93]: 93-02: PHASE_COMMITS is parsed from the first plan's subject table, and the export judge compares whitespace-collapsed expected text (decided autonomously)
 - [Phase 93]: 93-03: the rows ledger table carries a File column and variant labels start with the mode name, because the rows judge and the close's judgeEvidence read them so (decided autonomously)
+- [Phase 93]: 93-04: pinned checks 86 and 91 hold the react tests the phase edits, so three earlier-phase ledger rows are computed on narrow, retarget and retire (decided autonomously)
+- [Phase 93]: 93-04: Phase 92's pins mode is kept in the earlier-phase ledger because the history it reads is an ancestor of this branch (decided autonomously)
 
 ### Pending Todos
 
@@ -1465,8 +1468,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T07:18:20.681Z
-Stopped at: Completed 93-03-PLAN.md
+Last session: 2026-11-27T07:37:22.675Z
+Stopped at: Completed 93-04-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
