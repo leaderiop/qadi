@@ -5,16 +5,16 @@ milestone_name: Arch Wave 17
 current_phase: 94
 current_phase_name: The audit files that dodge a cycle fold into their owners
 status: executing
-stopped_at: Completed 94-10-PLAN.md
-last_updated: "2026-11-27T14:02:32.120Z"
+stopped_at: Completed 94-11-PLAN.md
+last_updated: "2026-11-27T14:07:38.231Z"
 last_activity: 2026-11-27
 last_activity_desc: Phase 94 execution started
-state_head: 68bf72a9b12af0d0791f931d5146c655d537e258
+state_head: ba1248d626f5bb6a0786853ad415895bb4d0528c
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 56
-  completed_plans: 44
+  completed_plans: 45
   percent: 25
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 ## Current Position
 
 Phase: 94 (The audit files that dodge a cycle fold into their owners) — EXECUTING
-Plan: 11 of 22
+Plan: 12 of 22
 Status: Ready to execute
 Last activity: 2026-11-27 — Phase 94 execution started
 
@@ -788,6 +788,7 @@ Progress: [███░░░░░░░] 25%
 | Phase 94 P06 | 25 min | 2 tasks | 1 files |
 | Phase 94 P07 | 20 min | 2 tasks | 1 files |
 | Phase 94 P09 | 20 min | 2 tasks | 1 files |
+| Phase 94 P11 | 15 min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -1420,6 +1421,7 @@ Progress: [███░░░░░░░] 25%
 - [Phase 94]: Plan 05: the evidence mode is shown failing by an empty file and by a block under another plan; the variant over a block reading the not-evidence phrase is left unrecorded because its judge message repeats the phrase and would fail the final evidence check (decided autonomously)
 - [Phase 94]: Plan 09: the Phase 93 records row is computed on the decision and behaviours commits with exact versions; every copy is judged complete before any run (decided autonomously)
 - [Phase 94]: 94-10: held-file defect redone on ArchiveRoundTrip.test.ts, since RowListAdmission.test.ts is not held by 89-pinned-check (decided autonomously)
+- [Phase 94]: 94-11: the foreign-row block restates retentionInvalid and rowRefused inside its own describe so no base line changes (decided autonomously)
 
 ### Pending Todos
 
@@ -1510,8 +1512,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T14:02:31.879Z
-Stopped at: Completed 94-10-PLAN.md
+Last session: 2026-11-27T14:07:38.086Z
+Stopped at: Completed 94-11-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

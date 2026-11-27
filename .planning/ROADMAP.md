@@ -633,7 +633,7 @@ Plans:
   5. ADR-QD-207 (or the existing ADRs amended with 207 named unused) records the folds, ADR-QD-161 D3, ADR-QD-190 and ADR-QD-202 D1 are amended, ADR-QD-204's fold table gains the rows, and every spec cell and code comment naming a deleted file is re-pointed (AFOLD-05).
 
 **Planning notes**: Standard patterns (skip research-phase): acyclicity is measured, so the work is spec re-pointing and holding the mutation score. Plan order: the foreign-row characterisation on the base, then each fold as its own commit (the mark into `AuditEntry.ts`; `RowsRefusalCases`; `unwrittenRow` with `LostWord`), with `pnpm circular`, `pnpm build` and `pnpm spec:package` after each, then the records. Constraints that are findings: the guard is `WeakSet.has` identity membership and never `instanceof`; the one-copy-per-loaded-module limit is stated once, beside the `WeakSet`; leave no type re-export behind (INV-QD-427); keep the `LostWord`-equals-`LostLabel["staging"]` row; `AuditWriteOutcome.tst.ts` keeps its 3 callable pins; a file rename edits `traceability.md` and the callable-pin table together; `.d.ts` naming (TS2883) and gate 14 check 3c apply to every fold. Stryker: `stryker.audit.mjs` measures every touched file; deleted-file mutants vanish under the removed-mutant rule, a new open mutant never passes, and the one static mutant of `CodecMade.ts` that ADR-QD-202 killed by hand must have its kill moved to `AuditEntry.ts`.
-**Plans**: 10/22 plans executed
+**Plans**: 11/22 plans executed
 **Wave 1**
 - [x] 94-01-PLAN.md — the phase base: the scorer and the mutation base over the nine touched audit files
 
@@ -665,7 +665,7 @@ Plans:
 - [x] 94-10-PLAN.md — every predicted ledger move rehearsed, and the earlier checks seen failing
 
 **Wave 11** *(blocked on Wave 10 completion)*
-- [ ] 94-11-PLAN.md — a row's prototype, its imitation and its structured clone refused by all five readers, on the base
+- [x] 94-11-PLAN.md — a row's prototype, its imitation and its structured clone refused by all five readers, on the base
 
 **Wave 12** *(blocked on Wave 11 completion)*
 - [ ] 94-12-PLAN.md — fold 1: `RowsRefusalCases` beside `NowRefusalCases` in `HostBatch.ts`, with its proof
@@ -830,7 +830,7 @@ Phases execute in numeric order: 92 → 93 → 94 → 95 → 96 → 97 → 98 �
 |-------|----------------|--------|-----------|
 | 92. The gates join reads the feed's closed unions | 16/16 | Complete    | 2026-11-27 |
 | 93. Hydration is tested through its plan | 18/18 | Complete    | 2026-11-27 |
-| 94. The audit files that dodge a cycle fold into their owners | 10/22 | In Progress | - |
+| 94. The audit files that dodge a cycle fold into their owners | 11/22 | In Progress | - |
 | 95. The configure prologue owns the held input | 0/TBD | Not started | - |
 | 96. Gate-kind facts live beside `GateKind` | 0/TBD | Not started | - |
 | 97. The signature answer goes into the one verdict row | 0/TBD | Not started | - |
