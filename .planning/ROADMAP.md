@@ -528,7 +528,8 @@ So the low-conflict order is **100, 101, 102, 105, 107 first**, then rebase onto
 **Goal**: A rule whose `effect` is outside its union is a Deny, and a leaf whose `scope` is outside its union is read as "this resource", and `evaluate`, `toPredicate` and `explain` read the same normalised fact instead of each comparing the raw value.
 **Live defect**: yes. `Walk.ts:831` treats anything that is not `"Deny"` as Permit and `ScopedLeaf.ts:37` treats anything that is not `"Resource"` as Any, so an unknown effect allows; `toPredicate` (`Predicate.ts:525-545`) and `explain` (`Explanation.ts:690`, `:395`, `:402`, `:418`) disagree with `evaluate`. Unknown `combining` and `fieldStrategy` values already fail closed (`ShortCircuit.ts:93`, `FieldLattice.ts:353`).
 **Breaking**: no (`@qadi/core` patch; `@qadi/devtools` patch if `Remedies.ts` and `PortReading.ts` change).
-**Depends on**: Nothing in v1.13 (first phase). It lands the normaliser that Phase 101's `step` reads.
+**Depends on**: Nothing (first phase of v1.13).
+**Order note**: It lands the normaliser that Phase 101's `step` reads.
 **Requirements**: EFFX-01, EFFX-02, EFFX-03, EFFX-04. Cross-cutting: AX-01, AX-02, AX-03, AX-04, AX-05, AX-06, AX-07, AX-08
 **Packages**: `@qadi/core` (`ShortCircuit.ts`, `Walk.ts`, `Predicate.ts`, `Explanation.ts`, `ScopedLeaf.ts`, their tests), `@qadi/devtools` (`Remedies.ts`, `PortReading.ts`), `spec/behaviors`, a changeset per edited package. `PortAccess.ts` is not edited (v1.12 Phases 97 and 98 own it).
 **Records**: the first reserved ids (ADR-QD-213 new or named Unused, CCR-QD-492, INV-QD-445, BEH-QD-836 onward).
@@ -588,7 +589,8 @@ So the low-conflict order is **100, 101, 102, 105, 107 first**, then rebase onto
 **Goal**: A server-rendered seed made for subject X is never shown to a provider whose subject is Y, nor to nobody after a logout, and once spent it never comes back.
 **Live defect**: yes. `SeededQuestion.ts:236-239`: `read` never compares `seeded.subjectId` with `get(subject)`, and `hydrate` checks the payload against the subject passed to `hydrate`, never the provider's. A page SSR'd for X with a seeded allow, then a subject change to Y (or to `undefined` on logout) before X's first browser-side check finishes, still serves the seed because the result is `Initial`; with `undefined` the check is `Effect.never`, so the stale allow stays up for good. It breaks INV-QD-022.
 **Breaking**: no (`@qadi/react` patch).
-**Depends on**: Nothing hard in v1.13 (serial order after Phase 102). It opens the subject-change test harness that Phase 104 reuses. High v1.12 conflict surface (Phases 93 and 99).
+**Depends on**: Phase 102 (serial order only; nothing hard).
+**Order note**: It opens the subject-change test harness that Phase 104 reuses. High v1.12 conflict surface (v1.12's Phases 93 and 99).
 **Requirements**: SEED-01, SEED-02, SEED-03, SEED-04. Cross-cutting: AX-01, AX-02, AX-03, AX-04, AX-05, AX-06, AX-07, AX-08
 **Packages**: `@qadi/react` (`SeededQuestion.ts`, `stryker.react.mjs`, `packages/react/test`, `spec/behaviors/09-react.md`), a changeset.
 **Records**: new ids from `node scripts/next-id.mjs` at the phase's start; INV-QD-022 and BEH-QD-151 restated.
@@ -609,7 +611,8 @@ So the low-conflict order is **100, 101, 102, 105, 107 first**, then rebase onto
 **Goal**: From the render in which the provider's `subject` prop changes until the registry holds the new subject, no surface shows the previous subject's outcome, so a child that mounts in that render cannot act on it.
 **Live defect**: yes. `QadiProvider.tsx:272-274` writes the subject to the registry in the provider's `useEffect`, and child effects run first: a child that mounts in the same render as a subject change from X to Y reads `useCan(adminPolicy) === true` from X, and its own `useEffect` runs before Y is committed.
 **Breaking**: no (`@qadi/react` patch).
-**Depends on**: Phase 103 (soft: the shared subject-change harness and `09-react.md`; the mapping must not re-serve a seed during the pending window). High v1.12 conflict surface on `useGate.ts` (Phase 96).
+**Depends on**: Phase 103 (soft: the shared subject-change harness and `09-react.md`; the mapping must not re-serve a seed during the pending window).
+**Order note**: High v1.12 conflict surface on `useGate.ts` (v1.12's Phase 96).
 **Requirements**: SUBJ-01, SUBJ-02, SUBJ-03, SUBJ-04. Cross-cutting: AX-01, AX-02, AX-03, AX-04, AX-05, AX-06, AX-07, AX-08
 **Packages**: `@qadi/react` (`QadiProvider.tsx`, `useGate.ts`, `DecisionOutcome.ts`, the gate scope, the surfaces named below), `examples/newsroom`, `spec/behaviors/09-react.md`, a changeset.
 **Records**: new ids from `node scripts/next-id.mjs` at the phase's start; BEH-QD-067's "accepted one-frame window" text rewritten; INV-QD-094, 046 and 028 restated.
@@ -630,7 +633,8 @@ So the low-conflict order is **100, 101, 102, 105, 107 first**, then rebase onto
 **Goal**: The breaker's transition function is correct whatever the configuration: a claimed probe is not aged out before the probe's own bound, so a healthy store that answers slowly can close the breaker.
 **Live defect**: yes. `packages/audit/src/CircuitBreaker.ts:226-227`: the half-open age-out ignores `probeClaimed`, and a probe can run up to 2 × `storeCallTimeout` (`AuditDecisionSinkLive.ts:204`, `:231`). With `resetTimeoutMs: 5000` and a store that answers in about 3 s per stage and per write, the breaker ages out while the probe is still running and drops the probe's late `Success(oldGeneration)` (`:317`), forever, and every record is `Skipped`.
 **Breaking**: no (`@qadi/audit` patch).
-**Depends on**: Nothing hard (pure; no v1.12 conflict). Phase 106 depends on it. Serial order after Phase 104.
+**Depends on**: Phase 104 (serial order only; nothing hard: pure, no v1.12 conflict).
+**Order note**: Phase 106 depends on it.
 **Requirements**: PROBE-01, PROBE-02, PROBE-03, PROBE-04. Cross-cutting: AX-01, AX-02, AX-03, AX-04, AX-05, AX-06, AX-07, AX-08
 **Packages**: `@qadi/audit` (`CircuitBreaker.ts`, `AuditDecisionSinkLive.ts`, `stryker.audit.mjs`, `packages/audit/test`), `spec` (ADR-QD-158 amended, INV-QD-052, BEH-QD-251), a changeset.
 **Records**: new ids from `node scripts/next-id.mjs` at the phase's start; ADR-QD-158 amended (its new ADR number named Unused if so).
@@ -649,7 +653,8 @@ So the low-conflict order is **100, 101, 102, 105, 107 first**, then rebase onto
 **Goal**: A hung staging store cannot slow every decision: stage and commit run under their own breaker instance, outside the trail permit, and a record is never silently dropped.
 **Live defect**: yes. `AuditDecisionSinkLive.ts:225`: `stageEntry` runs before the permit check, with no breaker, and `:133` awaits `commit` after the write. With a hung staging store every decision waits `storeCallTimeout` (5 s) on stage and again on commit, and an open trail breaker sheds none of it.
 **Breaking**: yes (`@qadi/audit` minor, with an upgrade-guide entry). The closed outcome unions gain `StageShed` (on `WrittenStaging` and `UnwrittenStaging`) and `CommitShed` (on `WrittenStaging`), a new `UnwrittenRow` word, new `StagingLabel` words and a second breaker metric; `onOutcome` consumers match them exhaustively.
-**Depends on**: Phase 105 (hard: it reuses the fixed transition function; the probe bound is a parameter). High v1.12 conflict surface (Phase 94 folds `unwrittenRow` into `AuditWriteOutcome.ts`): schedule after Phase 94 lands or accept that 94 rebases over the new variants.
+**Depends on**: Phase 105 (hard: it reuses the fixed transition function; the probe bound is a parameter).
+**Order note**: High v1.12 conflict surface (v1.12's Phase 94 folds `unwrittenRow` into `AuditWriteOutcome.ts`): schedule after that lands or accept that it rebases over the new variants.
 **Requirements**: STAGE-01, STAGE-02, STAGE-03, STAGE-04. Cross-cutting: AX-01, AX-02, AX-03, AX-04, AX-05, AX-06, AX-07, AX-08
 **Packages**: `@qadi/audit` (`AuditDecisionSinkLive.ts`, `CircuitBreaker.ts`, `AuditWriteOutcome.ts`, `UnwrittenRow.ts`, `AuditWriteReport.ts`, its metric, `AuditLostAgreement.test.ts`, `SinkOptionChecks.ts` if an option is added), `spec/behaviors/25-inspection.md` (a metric row), BEH-QD-251, 252, 578-580, INV-QD-051, 052, 335, 341, ADR-QD-056, 126, 158 and 161, `spec/overview.md`, an upgrade guide, a changeset.
 **Records**: new ids from `node scripts/next-id.mjs` at the phase's start.
