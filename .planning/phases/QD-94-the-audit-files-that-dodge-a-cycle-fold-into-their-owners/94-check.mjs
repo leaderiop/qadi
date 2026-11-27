@@ -138,7 +138,12 @@ const EVIDENCE_LABELS = [
  * The plan-subject commits that are not a row of the table and still touch a path a row names, each with the paths it may touch
  * and why: the phase's own tooling corrected where a run of it found it wrong. Added by subject, with its reason.
  */
-const STRAY_EXPLAINED = [];
+const STRAY_EXPLAINED = [
+  {
+    subject: "chore(94-18): read a Change History row by its newest entry in scan-ids",
+    paths: [`${D}94-check.mjs`],
+  },
+];
 
 // ---- the phase table, the commit judge ----
 
@@ -534,7 +539,10 @@ const PHRASE_EXEMPT = (file) => file.startsWith(".changeset/");
 const judgeIds = (entries, known = () => false) => {
   const bad = [];
   for (const entry of entries) {
-    for (const { n, line } of addedOf(entry)) {
+    for (const { n, line: whole } of addedOf(entry)) {
+      // A spec document keeps its history in the Document Control row too, one line spanning every older entry: a bump adds
+      // one entry, the one before the first `<br>`, and the older entries are history that is not added text.
+      const line = entry.file.startsWith("spec/") && whole.startsWith("> | Change History |") ? whole.split("<br>")[0] : whole;
       const ids = ID_TOKENS.filter(([re]) => re.test(line));
       const phrase = !PHRASE_EXEMPT(entry.file) && PHRASE.test(line);
       if ((ids.length > 0 || phrase) && known(entry.file, line)) continue;
@@ -2494,6 +2502,10 @@ const selfTest = () => {
   eq("a line the base already holds is not an addition", ids('it("kept (ARCH-95, D-05)", () => {});', "packages/audit/test/A.test.ts", () => true), []);
   has("a line the base does not hold is an addition", ids('it("moved (ARCH-95, D-05)", () => {});', "packages/audit/test/A.test.ts", () => false), "a decision number");
   eq("only added lines are read", judgeIds([ent("packages/audit/src/A.ts", "// D-12\n// fine", new Set([2]))]), []);
+  const bumped = (...entries) => `> | Change History | ${entries.join("<br>")} |`;
+  eq("a bumped Change History row is read by its newest entry, the older ones being history", ids(bumped("1.4 (2026-11-27): a row (CCR-QD-486)", "1.3 (2026-11-26): kept D-05, no longer a guard (ARCH-95)"), "spec/README.md"), []);
+  has("the newest entry of a Change History row is judged", ids(bumped("1.4 (2026-11-27): kept D-05", "1.3 (2026-11-26): a row"), "spec/README.md"), "a decision number");
+  has("a Change History row of a file outside spec is read whole", ids(bumped("1.4 (2026-11-27): a row", "1.3 (2026-11-26): see D-05"), "packages/audit/src/A.ts"), "a decision number");
   eq("the lines are reported by file and line", judgeIds([ent("b.ts", "D-1\nD-2"), ent("a.ts", "D-3")]).map((t) => t.split(" ")[0]), ["a.ts:1", "b.ts:1", "b.ts:2"]);
 
   // scan-forbidden: each form, and what is not one.
