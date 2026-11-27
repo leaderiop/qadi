@@ -23,8 +23,9 @@ import type * as Layer from "effect/Layer";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as FastCheck from "fast-check";
-import type { Trace } from "../src/Decision.ts";
-import { TraceSchema, isAllowed } from "../src/Decision.ts";
+import { attributeResolverFromRecord } from "../src/AttributeResolver.ts";
+import type { Decision, Trace } from "../src/Decision.ts";
+import { TraceSchema, isAllowed, renderTrace } from "../src/Decision.ts";
 import { decisionHistoryPort } from "../src/DecisionHistory.ts";
 import { evaluate } from "../src/Evaluate.ts";
 import { explain, renderExplanation } from "../src/Explanation.ts";
@@ -39,6 +40,7 @@ import { scriptedPort } from "../src/PortDoubles.ts";
 import { evaluatePredicate, toPredicate } from "../src/Predicate.ts";
 import { relationshipResolverPort } from "../src/RelationshipResolver.ts";
 import type { Resource } from "../src/Resource.ts";
+import { diffTraces } from "../src/TraceDiff.ts";
 import {
   answerWorldArbitrary,
   answerWorldLayer,
@@ -53,6 +55,10 @@ const member = subjectWith({ id: "u-1", roles: ["member"] });
 
 /** Applies to a member: the permit row every table here ends on. */
 const memberPermit = P.permitWhen(P.hasRole("member"));
+
+/** A deny row over `condition`, then the member permit: where a refusal that cannot be established shows. */
+const memberTable = (condition: P.Policy, combining: P.Combining = "DenyOverrides") =>
+  P.rules([P.denyWhen(condition), memberPermit], { combining });
 
 const resourceAt = (level: unknown): Resource => ({ id: "r1", ownerId: "u-2", level });
 
@@ -652,13 +658,22 @@ const permitsUnder: Record<P.Combining, (rows: ReadonlyArray<AppliedRow>) => boo
   FirstApplicable: (rows) => rows.find((r) => r.applies)?.effect === "Permit",
 };
 
+/** The walk before ADR-QD-214: an open answer is false at every polarity, so nothing hangs on it. */
+const openIsFalse = (answer: Answer): Reading => () => answer === "T";
+
 /**
  * The polarity reference. Each leaf's answer is read from the world with the production leaf
  * table, and the combinators are folded two-valued with today's combining rules. Polarity
- * starts positive and flips inside a Deny row's condition (and under `Not`, which the samples
- * never contain: a `Not` of a marked denial allows, so the mark is not monotone there).
+ * starts positive and flips inside a Deny row's condition and under `Not`, which is read
+ * Kleene: the negation of an open answer is open (ADR-QD-215), so `Not` is monotone like every
+ * other node. `reading` says how a leaf's answer is read, `leafReading` by default; passing
+ * `openIsFalse` gives the walk before ADR-QD-214 for the same policy and world.
  */
-const readingOf = (policy: P.Policy, world: AnswerWorld): Reading => {
+const readingOf = (
+  policy: P.Policy,
+  world: AnswerWorld,
+  leaf: (answer: Answer) => Reading = leafReading,
+): Reading => {
   const subject = subjectWith({
     id: "u1",
     roles: ["member"],
@@ -672,10 +687,10 @@ const readingOf = (policy: P.Policy, world: AnswerWorld): Reading => {
     action: "read",
   };
   return P.foldPolicyCases<Reading>(policy, {
-    HasRole: (p) => leafReading(answerOf(LEAF_VERDICTS.HasRole(p, subject))),
-    HasPermission: (p) => leafReading(answerOf(LEAF_VERDICTS.HasPermission(p, subject))),
+    HasRole: (p) => leaf(answerOf(LEAF_VERDICTS.HasRole(p, subject))),
+    HasPermission: (p) => leaf(answerOf(LEAF_VERDICTS.HasPermission(p, subject))),
     HasAttribute: (p) =>
-      leafReading(
+      leaf(
         answerOf(
           LEAF_VERDICTS.HasAttribute(
             p,
@@ -685,13 +700,13 @@ const readingOf = (policy: P.Policy, world: AnswerWorld): Reading => {
         ),
       ),
     HasResourceAttribute: (p) =>
-      leafReading(answerOf(LEAF_VERDICTS.HasResourceAttribute(p, resource[p.attribute], context))),
-    HasRelationship: () => leafReading(answerOf(LEAF_VERDICTS.HasRelationship(world.related))),
-    HasAction: (p) => leafReading(answerOf(LEAF_VERDICTS.HasAction(p, "read"))),
-    HasActed: () => leafReading(answerOf(LEAF_VERDICTS.HasActed(world.acted))),
-    HasNotActed: () => leafReading(answerOf(LEAF_VERDICTS.HasNotActed(world.acted))),
-    HasCustom: () => leafReading("F"),
-    HasSignature: () => leafReading(answerOf(LEAF_VERDICTS.HasSignature({ matched: false, onFile: 0 }))),
+      leaf(answerOf(LEAF_VERDICTS.HasResourceAttribute(p, resource[p.attribute], context))),
+    HasRelationship: () => leaf(answerOf(LEAF_VERDICTS.HasRelationship(world.related))),
+    HasAction: (p) => leaf(answerOf(LEAF_VERDICTS.HasAction(p, "read"))),
+    HasActed: () => leaf(answerOf(LEAF_VERDICTS.HasActed(world.acted))),
+    HasNotActed: () => leaf(answerOf(LEAF_VERDICTS.HasNotActed(world.acted))),
+    HasCustom: () => leaf("F"),
+    HasSignature: () => leaf(answerOf(LEAF_VERDICTS.HasSignature({ matched: false, onFile: 0 }))),
     AllOf: (_, children) => (positive, optimistic) => children.every((c) => c(positive, optimistic)),
     AnyOf: (_, children) => (positive, optimistic) => children.some((c) => c(positive, optimistic)),
     Rules: (p, rows) => (positive, optimistic) =>
@@ -707,13 +722,16 @@ const readingOf = (policy: P.Policy, world: AnswerWorld): Reading => {
   });
 };
 
-/** A policy the reference cannot soundly judge: a `Not` (not monotone) or a custom predicate (none registered). */
+/** A policy the reference cannot judge: one with a custom predicate, because none is registered here. */
 const outsideReference = (policy: P.Policy): boolean =>
-  P.foldPolicy(
-    policy,
-    (node, children) =>
-      node._tag === "Not" || node._tag === "HasCustom" || children.some((hit) => hit),
-  );
+  P.foldPolicy(policy, (node, children) => node._tag === "HasCustom" || children.some((hit) => hit));
+
+/** The operand of every `Not` in a policy. */
+const operandsOfNot = (policy: P.Policy): ReadonlyArray<P.Policy> =>
+  P.foldPolicy<ReadonlyArray<P.Policy>>(policy, (node, children) => [
+    ...(node._tag === "Not" ? [node.policy] : []),
+    ...children.flat(),
+  ]);
 
 describe("the mark over-approximates three-valued logic (ADR-QD-214)", () => {
   const base = policyArbitrary({ draws: "answers", maxDepth: 3 });
@@ -734,6 +752,7 @@ describe("the mark over-approximates three-valued logic (ADR-QD-214)", () => {
     leafPool,
     FastCheck.tuple(leafPool, leafPool).map(([a, b]) => P.allOf([a, b])),
     FastCheck.tuple(leafPool, leafPool).map(([a, b]) => P.anyOf([a, b])),
+    leafPool.map(P.not),
   );
   const underRow = (row: (condition: P.Policy) => P.Rule) =>
     shallow.chain((condition) =>
@@ -741,11 +760,16 @@ describe("the mark over-approximates three-valued logic (ADR-QD-214)", () => {
         P.rules([row(condition), memberPermit], { combining }),
       ),
     );
-  /** Most samples sit in a table under a deny or a permit row, so open rows are common. */
+  /**
+   * Most samples sit in a table under a deny or a permit row, so open rows are common. A `Not`
+   * is drawn over an open leaf and over such a table: the shapes that read a refusal as a yes.
+   */
   const samples = FastCheck.oneof(
     { weight: 1, arbitrary: base },
     { weight: 3, arbitrary: underRow(P.denyWhen) },
     { weight: 2, arbitrary: underRow(P.permitWhen) },
+    { weight: 1, arbitrary: leafPool.map(P.not) },
+    { weight: 2, arbitrary: underRow(P.denyWhen).map(P.not) },
   ).filter((policy) => !outsideReference(policy));
   const asked = FastCheck.tuple(samples, answerWorldArbitrary);
   const isOpen = ([policy, world]: readonly [P.Policy, AnswerWorld]): boolean => {
@@ -757,7 +781,7 @@ describe("the mark over-approximates three-valued logic (ADR-QD-214)", () => {
 
   it.effect("an open question refuses, an allow survives the worst reading, an unmarked denial the best", () =>
     Effect.gen(function* () {
-      const seen = { open: 0 };
+      const seen = { open: 0, negatedOpen: 0 };
       yield* Effect.promise(() =>
         FastCheck.assert(
           FastCheck.asyncProperty(draws, ([policy, world]) =>
@@ -773,6 +797,20 @@ describe("the mark over-approximates three-valued logic (ADR-QD-214)", () => {
                 const reading = readingOf(policy, world);
                 const optimistic = reading(true, true);
                 const pessimistic = reading(true, false);
+                if (
+                  operandsOfNot(policy).some((operand) => {
+                    const inner = readingOf(operand, world);
+                    return inner(true, true) !== inner(true, false);
+                  })
+                ) {
+                  seen.negatedOpen += 1;
+                }
+                if (isAllowed(decision)) {
+                  assert.isTrue(
+                    readingOf(policy, world, openIsFalse)(true, true),
+                    "the walk never allows more than it did before an open answer refused",
+                  );
+                }
                 if (optimistic !== pessimistic) {
                   seen.open += 1;
                   assert.isFalse(isAllowed(decision), "an open question never permits");
@@ -790,14 +828,12 @@ describe("the mark over-approximates three-valued logic (ADR-QD-214)", () => {
         ),
       );
       assert.isAtLeast(seen.open, 200, "the property saw at least 200 policies with an open question");
+      assert.isAtLeast(seen.negatedOpen, 100, "the property saw at least 100 policies with a not over an open question");
     }),
   );
 });
 
 describe("what the mark means under not, null and order (ADR-QD-214)", () => {
-  const memberTable = (condition: P.Policy, combining: P.Combining = "DenyOverrides") =>
-    P.rules([P.denyWhen(condition), memberPermit], { combining });
-
   it.effect("not over a refusal that could not be established allows and carries no mark", () =>
     Effect.gen(function* () {
       const decision = yield* decide(P.not(memberTable(P.hasRelationship("blocked"))));
@@ -1013,6 +1049,370 @@ describe("a marked refusal keeps its node and its child's sentence (ADR-QD-214)"
       assert.strictEqual(beatable.trace.policyTag, "Rules");
       assert.strictEqual(beatable.trace.reason, "rules[1] denied");
       assert.isTrue(beatable.trace.undetermined === true);
+    }),
+  );
+});
+
+const NEGATED = "negated policy could not be established";
+
+/** A `Not` that refused: denied under the negation's own reason, marked at the root and on its operand. */
+const assertNegatedRefusal = (decision: Decision, label: string): void => {
+  assert.isFalse(isAllowed(decision), `${label}: verdict`);
+  assert.strictEqual(decision.trace.reason, NEGATED, `${label}: reason`);
+  assert.isTrue(decision.trace.undetermined === true, `${label}: root mark`);
+  assert.isTrue(decision.trace.children[0]?.undetermined === true, `${label}: operand mark`);
+  assertMarkShape(decision.trace);
+};
+
+/** The environment a test names: the member, with the ports it overrides. */
+const answering = (overrides: Parameters<typeof testLayer>[1]) => testLayer(member, overrides);
+
+const relatedAs = (answer: "Related" | "Unrelated" | "Unknown") =>
+  answering({
+    RelationshipResolver: scriptedPort(relationshipResolverPort, () => PortReply.answer(answer))
+      .layer,
+  });
+
+const actedAs = (answer: "Acted" | "NotActed" | "Unknown") =>
+  answering({
+    DecisionHistory: scriptedPort(decisionHistoryPort, () => PortReply.answer(answer)).layer,
+  });
+
+describe("a negation of a condition that cannot be established refuses (ADR-QD-215)", () => {
+  const translate = (policy: P.Policy, layer: Layer.Layer<QadiServices> = testLayer(member)) =>
+    toPredicate(policy).pipe(Effect.provide(layer));
+
+  for (const cell of CELLS) {
+    for (const combining of OVERRIDING) {
+      it.effect(`not over a table whose deny row is ${cell.name} refuses under ${combining}`, () =>
+        Effect.gen(function* () {
+          const decision = yield* decide(P.not(memberTable(cell.condition, combining)), cell.resource);
+          assertNegatedRefusal(decision, `${cell.name} under ${combining}`);
+        }),
+      );
+    }
+
+    it.effect(`not over ${cell.name} refuses`, () =>
+      Effect.gen(function* () {
+        const decision = yield* decide(P.not(cell.condition), cell.resource);
+        assertNegatedRefusal(decision, cell.name);
+      }),
+    );
+  }
+
+  it.effect("a permit row over a negation of an open condition does not apply", () =>
+    Effect.gen(function* () {
+      const open = P.not(P.hasRelationship("banned"));
+      const alone = yield* decide(P.rules([P.permitWhen(open)]));
+      assert.isFalse(isAllowed(alone));
+      assert.strictEqual(alone.trace.reason, "no rule applied");
+      assert.isTrue(alone.trace.undetermined === true, "root mark");
+
+      const next = yield* decide(P.rules([P.permitWhen(open), memberPermit], { combining: "FirstApplicable" }));
+      assert.isTrue(isAllowed(next));
+      assert.strictEqual(next.trace.reason, "rules[1] permitted");
+    }),
+  );
+
+  it.effect("a deny row over a negation of an open condition applies, and is marked", () =>
+    Effect.gen(function* () {
+      const decision = yield* decide(
+        P.rules([P.denyWhen(P.not(P.hasRelationship("approved"))), memberPermit], {
+          combining: "DenyOverrides",
+        }),
+      );
+      assert.isFalse(isAllowed(decision));
+      assert.strictEqual(decision.trace.reason, "rules[0] could not be established");
+      assert.isTrue(decision.trace.undetermined === true, "root mark");
+      assertMarkShape(decision.trace);
+    }),
+  );
+
+  it.effect("not over not over an open condition refuses, marked at the root", () =>
+    Effect.gen(function* () {
+      const decision = yield* decide(P.not(P.not(P.hasRelationship("blocked"))));
+      assertNegatedRefusal(decision, "not(not(blocked))");
+    }),
+  );
+
+  it.effect("a negation over a history that is not available folds to False", () =>
+    Effect.gen(function* () {
+      const predicate = yield* translate(P.not(P.hasActed("flagged", { scope: "Any" })));
+      assert.deepStrictEqual(predicate, { _tag: "False" });
+    }),
+  );
+
+  it.effect("a negation over a column that is not comparable admits no such row, and agrees with evaluate", () =>
+    Effect.gen(function* () {
+      const policy = P.not(P.hasResourceAttribute("level", M.gte(3)));
+      const predicate = yield* translate(policy);
+      const rows: ReadonlyArray<{ readonly name: string; readonly row: Resource; readonly admits: boolean }> = [
+        { name: "level null", row: resourceAt(null), admits: false },
+        { name: 'level "3"', row: resourceAt("3"), admits: false },
+        { name: "level NaN", row: resourceAt(Number.NaN), admits: false },
+        { name: "level 4", row: resourceAt(4), admits: false },
+        { name: "level 1", row: resourceAt(1), admits: true },
+        { name: "no level key", row: withoutLevel, admits: true },
+      ];
+      for (const { name, row, admits } of rows) {
+        assert.strictEqual(evaluatePredicate(predicate, row), admits, `predicate on ${name}`);
+        assert.strictEqual(isAllowed(yield* decide(policy, row)), admits, `evaluate on ${name}`);
+      }
+    }),
+  );
+
+  it.effect("the explanation says a negation does not allow when its operand cannot be established", () =>
+    Effect.sync(() => {
+      assert.strictEqual(
+        renderExplanation(explain(P.not(P.hasRole("a")))),
+        "does not hold that requires role `a`, and does not allow when that cannot be established",
+      );
+    }),
+  );
+
+  it.effect("a rendered trace names the refusal on the negation's own line", () =>
+    Effect.gen(function* () {
+      const decision = yield* decide(P.not(P.hasRelationship("blocked")));
+      assert.strictEqual(
+        renderTrace(decision.trace).split("\n")[0],
+        `✗ Not (could not be established) — ${NEGATED}`,
+      );
+    }),
+  );
+
+  it.effect("a diff reports the mark moving at a negation's root once the question is answered", () =>
+    Effect.gen(function* () {
+      const policy = P.not(P.not(P.hasRelationship("blocked")));
+      const before = (yield* decide(policy)).trace;
+      const after = (yield* decide(policy, resourceAt(4), relatedAs("Unrelated"))).trace;
+      assert.isTrue(
+        diffTraces(before, after).some(
+          (change) =>
+            change._tag === "UndeterminedChanged" &&
+            change.path.length === 0 &&
+            change.before &&
+            !change.after,
+        ),
+      );
+    }),
+  );
+});
+
+describe("a composite matcher carries out an answer it cannot get (ADR-QD-215)", () => {
+  interface Composite {
+    readonly name: string;
+    readonly condition: P.Policy;
+    readonly resource: Resource;
+  }
+  const carried = (key: string, matcher: M.Matcher, value: unknown): Omit<Composite, "name"> => ({
+    condition: P.hasResourceAttribute(key, matcher),
+    resource: { id: "r1", ownerId: "u-2", [key]: value },
+  });
+  const manager = M.eq(M.subject("manager"));
+  const COMPOSITES: ReadonlyArray<Composite> = [
+    { name: "fieldMatch over a reference the subject does not carry", ...carried("meta", M.fieldMatch("ownerId", manager), { ownerId: "u-2" }) },
+    { name: "fieldMatch over a null field", ...carried("meta", M.fieldMatch("level", M.gte(3)), { level: null }) },
+    { name: "someMatch over a reference the subject does not carry", ...carried("tags", M.someMatch(manager), ["a"]) },
+    { name: "everyMatch over a reference the subject does not carry", ...carried("tags", M.everyMatch(manager), ["a"]) },
+    { name: "size over a reference the subject does not carry", ...carried("tags", M.size(manager), ["a"]) },
+    { name: "someMatch over an array with a null and no holding element", ...carried("levels", M.someMatch(M.gte(3)), [1, null]) },
+    { name: "everyMatch over an array with a text element after a holding one", ...carried("levels", M.everyMatch(M.gte(3)), [4, "3"]) },
+    { name: "size against a bound that is not a number", ...carried("tags", M.size(M.gte(Number.NaN)), ["a"]) },
+  ];
+
+  for (const composite of COMPOSITES) {
+    for (const combining of OVERRIDING) {
+      it.effect(`${composite.name} refuses in a deny row under ${combining}`, () =>
+        Effect.gen(function* () {
+          const decision = yield* decide(memberTable(composite.condition, combining), composite.resource);
+          assert.isFalse(isAllowed(decision), "verdict");
+          assert.strictEqual(decision.trace.reason, "rules[0] could not be established", "reason");
+          assert.isTrue(decision.trace.undetermined === true, "root mark");
+          assertMarkShape(decision.trace);
+        }),
+      );
+    }
+  }
+
+  const subjectWithTags = (attributes: Readonly<Record<string, unknown>>) =>
+    answering({ AttributeResolver: attributeResolverFromRecord(attributes) });
+
+  it.effect("a subject-side composite names the reference it could not read", () =>
+    Effect.gen(function* () {
+      const decision = yield* decide(
+        P.hasAttribute("tags", M.someMatch(M.eq(M.subject("missing")))),
+        resourceAt(4),
+        subjectWithTags({ tags: ["a", "b"] }),
+      );
+      assert.isFalse(isAllowed(decision));
+      assert.strictEqual(
+        decision.trace.reason,
+        "subject attribute 'tags' has no reference value to compare against",
+      );
+      assert.isTrue(decision.trace.undetermined === true, "root mark");
+    }),
+  );
+
+  it.effect("a subject-side composite names the element it could not compare", () =>
+    Effect.gen(function* () {
+      const decision = yield* decide(
+        P.hasAttribute("scores", M.someMatch(M.gte(3))),
+        resourceAt(4),
+        subjectWithTags({ scores: [1, "x"] }),
+      );
+      assert.isFalse(isAllowed(decision));
+      assert.strictEqual(
+        decision.trace.reason,
+        "subject attribute 'scores' is not a value this matcher can compare",
+      );
+      assert.isTrue(decision.trace.undetermined === true, "root mark");
+    }),
+  );
+
+  it.effect("the first open element in order decides which reason is read", () =>
+    Effect.gen(function* () {
+      const policy = P.hasResourceAttribute("items", M.someMatch(M.fieldMatch("x", manager)));
+      const reasonOf = (items: ReadonlyArray<unknown>) =>
+        decide(policy, { id: "r1", ownerId: "u-2", items }).pipe(
+          Effect.map((decision) => {
+            assert.isFalse(isAllowed(decision));
+            assert.isTrue(decision.trace.undetermined === true, "root mark");
+            return decision.trace.reason;
+          }),
+        );
+      assert.strictEqual(
+        yield* reasonOf(["a", { x: 1 }]),
+        "resource attribute 'items' is not a value this matcher can compare",
+      );
+      assert.strictEqual(
+        yield* reasonOf([{ x: 1 }, "a"]),
+        "resource attribute 'items' has no reference value to compare against",
+      );
+    }),
+  );
+
+  it.effect("a subject-side composite in a deny row folds a table to False in toPredicate", () =>
+    Effect.gen(function* () {
+      const table = P.rules(
+        [P.denyWhen(P.hasAttribute("tags", M.someMatch(M.eq(M.subject("missing"))))), memberPermit],
+        { combining: "DenyOverrides" },
+      );
+      const predicate = yield* toPredicate(table).pipe(
+        Effect.provide(subjectWithTags({ tags: ["a", "b"] })),
+      );
+      assert.deepStrictEqual(predicate, { _tag: "False" });
+    }),
+  );
+});
+
+describe("what an answer under a negation or inside a composite already meant is kept (ADR-QD-215)", () => {
+  it.effect("not over a condition that does not hold allows", () =>
+    Effect.gen(function* () {
+      assert.isTrue(isAllowed(yield* decide(P.not(P.hasRole("admin")))));
+      assert.isTrue(isAllowed(yield* decide(P.not(P.rules([P.denyWhen(P.hasRole("member"))])))));
+    }),
+  );
+
+  it.effect("not over an allow denies, and the denial is established", () =>
+    Effect.gen(function* () {
+      const decision = yield* decide(P.not(memberTable(P.hasRole("guest"))));
+      assert.isFalse(isAllowed(decision));
+      assert.strictEqual(decision.trace.reason, "negated policy allowed");
+      assert.isFalse(Object.hasOwn(decision.trace, "undetermined"));
+    }),
+  );
+
+  it.effect("not over a relationship answered unrelated allows", () =>
+    Effect.gen(function* () {
+      const decision = yield* decide(P.not(P.hasRelationship("blocked")), resourceAt(4), relatedAs("Unrelated"));
+      assert.isTrue(isAllowed(decision));
+    }),
+  );
+
+  it.effect("hasNotActed refuses while no history is wired and allows once it answers not acted", () =>
+    Effect.gen(function* () {
+      const policy = P.hasNotActed("cleared", { scope: "Any" });
+      const unwired = yield* decide(policy);
+      assert.isFalse(isAllowed(unwired));
+      assert.strictEqual(unwired.trace.reason, "no history is available for 'cleared'");
+      assert.isTrue(unwired.trace.undetermined === true);
+      assert.isTrue(isAllowed(yield* decide(policy, resourceAt(4), actedAs("NotActed"))));
+    }),
+  );
+
+  /** Under every combining a deny row over `condition` does not apply, so the member permit decides. */
+  const doesNotApply = (condition: P.Policy, resource: Resource) =>
+    Effect.gen(function* () {
+      for (const combining of COMBININGS) {
+        const decision = yield* decide(memberTable(condition, combining), resource);
+        assert.isTrue(isAllowed(decision), `under ${combining}`);
+        assert.strictEqual(decision.trace.reason, "rules[1] permitted", `under ${combining}`);
+      }
+    });
+
+  /** A deny row over `condition` applies, established: refusing where it decides, and no permit beats it. */
+  const appliesEstablished = (condition: P.Policy, resource: Resource) =>
+    Effect.gen(function* () {
+      for (const combining of OVERRIDING) {
+        const decision = yield* decide(memberTable(condition, combining), resource);
+        assert.isFalse(isAllowed(decision), `under ${combining}`);
+        assert.strictEqual(decision.trace.reason, "rules[0] denied", `under ${combining}`);
+        assert.isFalse(Object.hasOwn(decision.trace, "undetermined"), `under ${combining}`);
+      }
+      const permit = yield* decide(memberTable(condition, "PermitOverrides"), resource);
+      assert.isTrue(isAllowed(permit), "under PermitOverrides");
+      assert.strictEqual(permit.trace.reason, "rules[1] permitted", "under PermitOverrides");
+    });
+
+  const at = (key: string, value: unknown): Resource => ({ id: "r1", ownerId: "u-2", [key]: value });
+  const one = M.eq(M.literal(1));
+
+  it.effect("a value that is missing inside a composite does not apply", () =>
+    Effect.gen(function* () {
+      yield* doesNotApply(
+        P.hasResourceAttribute("meta", M.fieldMatch("missing", one)),
+        at("meta", { ownerId: "u-2" }),
+      );
+      yield* doesNotApply(
+        P.hasResourceAttribute("items", M.someMatch(M.fieldMatch("x", one))),
+        at("items", [{ y: 1 }]),
+      );
+    }),
+  );
+
+  it.effect("a composite whose own attribute is missing does not apply", () =>
+    Effect.gen(function* () {
+      for (const matcher of [M.fieldMatch("x", one), M.someMatch(one), M.everyMatch(one), M.size(one)]) {
+        yield* doesNotApply(P.hasResourceAttribute("absent", matcher), withoutLevel);
+      }
+    }),
+  );
+
+  it.effect("a composite over a value of the wrong shape keeps refusing", () =>
+    Effect.gen(function* () {
+      for (const combining of OVERRIDING) {
+        const decision = yield* decide(
+          memberTable(P.hasResourceAttribute("tags", M.someMatch(one)), combining),
+          at("tags", 42),
+        );
+        assert.isFalse(isAllowed(decision), `under ${combining}`);
+        assert.strictEqual(decision.trace.reason, "rules[0] could not be established", `under ${combining}`);
+        assert.isTrue(decision.trace.undetermined === true, `under ${combining}`);
+      }
+    }),
+  );
+
+  it.effect("someMatch over no element does not apply, and everyMatch over none applies", () =>
+    Effect.gen(function* () {
+      yield* doesNotApply(P.hasResourceAttribute("levels", M.someMatch(M.gte(3))), at("levels", []));
+      yield* appliesEstablished(P.hasResourceAttribute("levels", M.everyMatch(M.gte(3))), at("levels", []));
+    }),
+  );
+
+  it.effect("an element that cannot be compared does not move an answer the others already gave", () =>
+    Effect.gen(function* () {
+      yield* doesNotApply(P.hasResourceAttribute("levels", M.everyMatch(M.gte(3))), at("levels", [1, null]));
+      yield* appliesEstablished(P.hasResourceAttribute("levels", M.someMatch(M.gte(3))), at("levels", [4, null]));
     }),
   );
 });
