@@ -1,15 +1,15 @@
 {
-  "close_head": "9dec31bd4c2be485ddfc1c547ed8bf185144c586",
+  "close_head": "41ddfaea133641836b8f36ad40b5760cca843b98",
   "files": {
     "packages/core/src/Walk.ts": {
-      "Killed": 325,
+      "Killed": 326,
       "Timeout": 0,
       "Survived": 13,
       "NoCoverage": 2,
       "Ignored": 30,
       "CompileError": 0,
       "RuntimeError": 0,
-      "score": 95.59,
+      "score": 95.6,
       "open": [
         {
           "status": "NoCoverage",
@@ -27,13 +27,13 @@
           "status": "Survived",
           "mutatorName": "ArithmeticOperator",
           "replacement": "depth - 1",
-          "line": 450
+          "line": 435
         },
         {
           "status": "Survived",
           "mutatorName": "ArithmeticOperator",
           "replacement": "depth - 1",
-          "line": 435
+          "line": 450
         },
         {
           "status": "Survived",
@@ -69,6 +69,12 @@
           "status": "Survived",
           "mutatorName": "ArithmeticOperator",
           "replacement": "depth - 1",
+          "line": 863
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "depth - 1",
           "line": 730
         },
         {
@@ -79,20 +85,14 @@
         },
         {
           "status": "Survived",
-          "mutatorName": "ArithmeticOperator",
-          "replacement": "depth - 1",
-          "line": 863
+          "mutatorName": "EqualityOperator",
+          "replacement": "firstUndeterminedPermit <= decidingRule.index",
+          "line": 902
         },
         {
           "status": "Survived",
           "mutatorName": "ConditionalExpression",
           "replacement": "true",
-          "line": 902
-        },
-        {
-          "status": "Survived",
-          "mutatorName": "EqualityOperator",
-          "replacement": "firstUndeterminedPermit <= decidingRule.index",
           "line": 902
         },
         {
@@ -115,44 +115,44 @@
       "open": []
     },
     "packages/core/src/Decision.ts": {
-      "Killed": 165,
+      "Killed": 172,
       "Timeout": 2,
       "Survived": 5,
       "NoCoverage": 0,
-      "Ignored": 17,
+      "Ignored": 18,
       "CompileError": 0,
       "RuntimeError": 0,
-      "score": 97.09,
+      "score": 97.21,
       "open": [
         {
           "status": "Survived",
           "mutatorName": "ConditionalExpression",
           "replacement": "true",
-          "line": 360
+          "line": 376
         },
         {
           "status": "Survived",
           "mutatorName": "BooleanLiteral",
           "replacement": "false",
-          "line": 365
+          "line": 380
         },
         {
           "status": "Survived",
           "mutatorName": "BooleanLiteral",
           "replacement": "false",
-          "line": 364
+          "line": 381
         },
         {
           "status": "Survived",
           "mutatorName": "ConditionalExpression",
           "replacement": "true",
-          "line": 582
+          "line": 598
         },
         {
           "status": "Survived",
           "mutatorName": "ArithmeticOperator",
           "replacement": "node.children.length + 1",
-          "line": 580
+          "line": 596
         }
       ]
     },
@@ -210,14 +210,14 @@
       "open": []
     },
     "packages/core/src/TraceDiff.ts": {
-      "Killed": 112,
+      "Killed": 103,
       "Timeout": 1,
       "Survived": 6,
       "NoCoverage": 0,
-      "Ignored": 1,
+      "Ignored": 2,
       "CompileError": 0,
       "RuntimeError": 0,
-      "score": 94.96,
+      "score": 94.55,
       "open": [
         {
           "status": "Survived",
@@ -227,33 +227,33 @@
         },
         {
           "status": "Survived",
-          "mutatorName": "ConditionalExpression",
-          "replacement": "true",
-          "line": 312
+          "mutatorName": "LogicalOperator",
+          "replacement": "child !== undefined || other !== undefined",
+          "line": 320
         },
         {
           "status": "Survived",
-          "mutatorName": "LogicalOperator",
-          "replacement": "child !== undefined || other !== undefined",
-          "line": 312
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 320
         },
         {
           "status": "Survived",
           "mutatorName": "ArithmeticOperator",
           "replacement": "a.children.length + 1",
-          "line": 305
+          "line": 313
         },
         {
           "status": "Survived",
           "mutatorName": "ConditionalExpression",
           "replacement": "true",
-          "line": 312
+          "line": 320
         },
         {
           "status": "Survived",
           "mutatorName": "ConditionalExpression",
           "replacement": "true",
-          "line": 312
+          "line": 320
         }
       ]
     },
