@@ -27,3 +27,14 @@ block with every step at exit 0.
 - surface-snapshot: exit 0 | surface-diff: 948 exports over 10 entries, written to /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd95/surface-950e3356.json
 - surface-compare: exit 0 | surface-diff: equal, 948 exports over 10 entries
 - circular: exit 0 | circular: refactor(95-11): state the unchanged-pair rule once as a writer over the parts: no circular dependency found in 244 files (a clone of its own sha), recorded in .planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-RED-EVIDENCE.md
+
+## a615307ac7d66c9edb7d1ab3a260573d8e6c716f refactor(95-12): move each feed's held inputs and closed guard into the configure prologue
+- typecheck: exit 0 | > tsc -b tsconfig.json && tsc -p tsconfig.test.json
+- build: exit 0 | > tsc -b tsconfig.build.json
+- house-style: exit 0 | house-style: 654 file(s) clean (3 declared switch(es), 86 type-test file(s))
+- vitest: exit 0 | Tests  2113 passed (2113)
+- tstyche: exit 0 | Tests:      75 passed, 75 total
+- api-surface: exit 0 | api-surface: 943 export(s) documented across 9 package(s)
+- surface-snapshot: exit 0 | surface-diff: 948 exports over 10 entries, written to /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd95/surface-a615307a.json
+- surface-compare: exit 0 | surface-diff: equal, 948 exports over 10 entries
+- circular: exit 0 | circular: refactor(95-12): move each feed's held inputs and closed guard into the configure prologue: no circular dependency found in 244 files (a clone of its own sha), recorded in .planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-RED-EVIDENCE.md

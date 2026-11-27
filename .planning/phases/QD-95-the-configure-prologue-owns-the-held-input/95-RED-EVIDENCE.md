@@ -415,3 +415,7 @@ Error: Unused '@ts-expect-error' directive. ts(2578)
 ```
 - result: seen failing
 - reach: the file ran 7 tests and failed 2: the refusal of a snapshot with a third field (its `@ts-expect-error` is unused, TS2578) and the refusal of one key named twice (the repeated key is no longer refused, and its writer is typed from the wider key); the accepted twin and the four base tests stay green. The vitest rows are untouched by a type-only change.
+
+## Plan 12
+
+- circular: refactor(95-12): move each feed's held inputs and closed guard into the configure prologue | a615307ac7d66c9edb7d1ab3a260573d8e6c716f | 244 files, no cycle
