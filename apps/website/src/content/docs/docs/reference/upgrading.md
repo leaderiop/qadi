@@ -7,7 +7,9 @@ description: 0.11 reads and writes one wire format. What that breaks, and the mi
 record is read only as wire version 2, a decision stream is read only as
 stored-record envelopes, and a hydration payload is read only as `version: 2`.
 0.10 already writes all three, so a deployment that is entirely on 0.10 has
-nothing to migrate except **audit rows written before 0.10**.
+nothing to migrate except **audit rows written before 0.10**. (0.13 later moved
+the record wire and the hydration payload to version 3: see
+[0.13: a deny rule that cannot get an answer refuses](#013-a-deny-rule-that-cannot-get-an-answer-refuses).)
 
 Nothing older is upgraded or guessed at. Each one is refused, and each refusal
 is reported with its own reason, so nothing is lost without a trace.
@@ -82,7 +84,8 @@ Each refusal is reported, not swallowed:
 
 ## Hydration payloads from older servers
 
-`hydrateDecisions` reads `version: 2` payloads only. A payload without a
+`hydrateDecisions` reads `version: 2` payloads only (0.13 reads version 3 only; see
+[0.13: a deny rule that cannot get an answer refuses](#013-a-deny-rule-that-cannot-get-an-answer-refuses)). A payload without a
 `version` key is what `@qadi/react` 0.9 and earlier wrote, and 0.10 read it for
 one release. 0.11 drops such a payload whole as `UnsupportedPayloadVersion`,
 the same reason a newer version gets. The drop is counted and reported, and the
@@ -109,7 +112,7 @@ new Allow({ ...stamp, trace: { ...allowingTrace, visibleFields: ["id"] } });
 | - | - | - |
 | `@qadi/core` | `DecodeStoredRecordOptions`, and the `options` argument of `decodeStoredRecord`/`decodeStoredRecordString` | an envelope is the only input read |
 | `@qadi/core` | version-1 bytes as a member of `SinkRecordJson` | `SinkRecordJson` is version 2 |
-| `@qadi/core` | `1` in `WireVersion`/`WIRE_VERSIONS` | `WireVersion` is `2`, `WIRE_VERSIONS` is `[2]` |
+| `@qadi/core` | `1` in `WireVersion`/`WIRE_VERSIONS` | `WireVersion` is `2`, `WIRE_VERSIONS` is `[2]` (0.13: `3` and `[2, 3]`, see [the 0.13 section](#013-a-deny-rule-that-cannot-get-an-answer-refuses)) |
 | `@qadi/devtools` | `sourceFromEventSource`'s `legacyEnvironment` | — |
 | `@qadi/react` | `DehydratedPayload`, `DehydratedDecisionsV1`, `DehydratedEntryV1` | `DehydratedDecisions` |
 | `@qadi/audit` | version-1 rows in `AuditEntry.record` | migrate them with 0.10.x, above |
@@ -1463,3 +1466,75 @@ export const names: ReadonlyArray<PortName> = PORT_NAMES;
 A port added to the registry whose span overlaps another port's, or whose span is not one literal (a pattern or a union of names), is a compile error where the registry is built. A description without `fixture` does not compile, as a registry row without a fixture row did.
 
 The decision is [ADR-QD-203](https://github.com/leaderiop/qadi/blob/main/spec/decisions/203-the-remaining-per-port-facts-live-on-the-port-description.md).
+
+## 0.13: a deny rule that cannot get an answer refuses
+
+A `Deny` row of a rule table whose condition cannot be established now applies, so the table refuses. Before, such a row was read as "does not apply", and a later `Permit` row won. A condition cannot be established when:
+
+- `hasRelationship`, `hasActed` or `hasNotActed` is asked and nothing can answer it: no resolver or history is wired (`RelationshipResolverNever`, `DecisionHistoryUnknown`), or the one that is wired answers `"Unknown"`. Both polarities of an acted leaf refuse, because `"Unknown"` is neither answer.
+- `hasAttribute` or `hasResourceAttribute` compares against a reference that resolved to nothing (a value reference whose source is absent).
+- a comparison's value is present and has no order against the bound, as a string against `gte(3)`, or a `null` cell.
+
+This is the member example, and it is the one that changes. With no relationship resolver wired, the row asks a question nobody can answer:
+
+```typescript
+import { denyWhen, hasRelationship, hasRole, permitWhen, rules } from "@qadi/core";
+
+export const memberUnlessBlocked = rules(
+  [denyWhen(hasRelationship("blocked")), permitWhen(hasRole("member"))],
+  { combining: "DenyOverrides" },
+);
+// 0.12: a member is allowed. The relationship answers "Unknown", the Deny row is
+//       skipped, and the Permit row wins.
+// 0.13: a Deny, with the reason `rules[0] could not be established`, and the
+//       trace's root carries `undetermined: true`.
+```
+
+The reason names the row and never a cause: the library cannot know whether a port is unwired, down or answering `"Unknown"`. `DenyOverrides` and `FirstApplicable` stop at that row; under `PermitOverrides` an applying `Permit` row anywhere still wins, and when none applies the denial names the undetermined row instead of "no rule applied". An undetermined `Permit` row still does not apply, a refusal carries no fields or obligations, and a lookup that *fails* still fails the table instead of denying it.
+
+What does not change: a missing attribute and nothing on file are answers, and both still mean the row does not apply. `denyWhen(hasAttribute("locked", eq(literal(true))))` on a resource with no `locked` attribute is skipped, as is `denyWhen(hasSignature("legal-review"))` when nothing is signed. The [rule tables](/docs/concepts/rule-tables/) page states the rule.
+
+### Keeping the old reading
+
+If "unknown means allow" is what the policy means, say it in a `permitWhen(not(...))`-shaped row, one that holds when the lookup cannot answer, and do not widen the table. `not(...)` over a question nobody can answer is established, as it was, so one permit row carries the old reading:
+
+```typescript
+import { allOf, hasRelationship, hasRole, not, permitWhen, rules } from "@qadi/core";
+
+export const memberUnlessBlockedOldReading = rules(
+  [permitWhen(allOf([not(hasRelationship("blocked")), hasRole("member")]))],
+  { combining: "DenyOverrides" },
+);
+// A member is allowed unless `blocked` is answered "Related"; an unanswered
+// relationship allows, as in 0.12. Say this only where that is the intent.
+```
+
+The other way is to give the question an answer, so the `Deny` row is read on what the store says and not on what it could not say:
+
+```typescript
+import { relationshipResolverFromEdges } from "@qadi/core";
+
+// Wire the relationship port; "blocked" is then answered "Related" or "Unrelated".
+export const resolver = relationshipResolverFromEdges([
+  { subjectId: "u2", relation: "blocked", resourceId: "doc-1" },
+]);
+```
+
+### What else moved
+
+- `Trace` gains `undetermined`, an optional `true` present only on a denying node whose answer could not be established. An established trace is byte-identical to what it was.
+- The sink wire writes **version 3** and reads versions 2 and 3. A retained version-2 audit row still decodes (as established, with no mark) and is written back as version 3. A reader of the previous release refuses a version-3 record as `UnsupportedVersion`, so upgrade readers before writers. `WIRE_VERSION` is `3` and `WIRE_VERSIONS` is `[2, 3]`.
+- The hydration payload is **version 3**, and `hydrateDecisions` reads only version 3. A page rendered by a version-2 server and hydrated by a version-3 client (or the reverse) drops its payload as `UnsupportedPayloadVersion` and the client re-decides, so deploy the server and the client together.
+- The `@qadi/http` response body for a refusal is still `AccessDeniedPublic`, which carries no trace, so the mark never reaches an HTTP caller.
+- `diffTraces` gains `UndeterminedChanged`, for a change of the mark alone, and `renderTrace` writes "could not be established" on a marked node. `renderExplanation` adds one sentence to a table that has a `Deny` row: a `Deny` row whose condition cannot be established applies. A test that pins the old explanation text moves with it.
+- `toPredicate` and the SQL and Prisma renderers agree with `evaluate`. One shape is refused instead: a Prisma query that asks whether a `NOT NULL` column is present, for a reference that resolved absent, is `PredicateNotRenderable` with the reason `NullOnNonNullableColumn`.
+- `@qadi/audit`'s `archiveVersion` stays `"1"`: it is the bundle's format, not the wire version of its entries.
+
+### Consequences to read before you upgrade
+
+- **`not(rules(...))` can newly allow.** `not(rules([denyWhen(U), permitWhen(P)]))`, where `U` cannot be established, used to deny: the table allowed through its `Permit` row and `not` inverted that. Now the table refuses and `not` inverts the refusal, so it allows. `not(U)` on its own is unchanged and established. The change is monotone (it never allows more than before) only for policies with no `not`.
+- **A `null` cell is not a missing key.** On `gte` and `lt`, a resource whose `level` is `null` has no order against the bound, so a `Deny` row on `level >= 3` refuses; a resource with no `level` key is a missing attribute and the row does not apply. A SQL `NULL` reads as `null`, so the renderers agree.
+- **`denyWhen(hasSignature(...))` with no signature store wired does not apply.** Nothing on file is an answer, and the row is skipped. A policy that must refuse when signatures cannot be read wires the store, or states the requirement as a `Permit` row.
+- **The mark is order-dependent under `allOf`.** An `allOf` that stops at an undetermined child is marked, where a later child that would have settled it false is never evaluated. It refuses more, in the safe direction, and spends no extra lookup.
+
+The decision is [ADR-QD-214](https://github.com/leaderiop/qadi/blob/main/spec/decisions/214-a-deny-rule-that-cannot-get-an-answer-refuses.md).
