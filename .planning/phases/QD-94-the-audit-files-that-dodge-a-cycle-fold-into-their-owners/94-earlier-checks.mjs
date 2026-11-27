@@ -1,32 +1,38 @@
-// Re-runs the tree-judging modes and the `--self-test` of Phase 85's to Phase 92's checks from scratch copies and compares each
+// Re-runs the tree-judging modes and the `--self-test` of Phase 85's to Phase 93's checks from scratch copies and compares each
 // run with a ledger measured on a clone of the repository at this phase's `phase_base`.
 //
 // The earlier phases' directories are only read: the scripts they run (`NN-check.mjs`, `NN-pinned-check.mjs`, `NN-mutation.mjs`,
 // `NN-earlier-checks.mjs` and the files each reads from its own directory, listed in `COPIED`) are copied to `<scratch>/earlier/p85/`
-// to `<scratch>/earlier/p92/`, because each derives its own directory from its location and must neither write into, nor be run
+// to `<scratch>/earlier/p93/`, because each derives its own directory from its location and must neither write into, nor be run
 // from, `.planning/milestones/` or the earlier phases' directories. No earlier file is edited, moved or staged, and no path
-// constant of an earlier script is changed. A directory is found by its name prefix (`QD-85-` to `QD-92-`) under `.planning/phases/`
+// constant of an earlier script is changed. A directory is found by its name prefix (`QD-85-` to `QD-93-`) under `.planning/phases/`
 // or `.planning/milestones/*-phases/`, so the script keeps working when a phase is archived. The repository root is the working
 // directory (refused unless it holds `.planning/phases`), and this phase's own directory is found by its prefix `QD-94-`.
 // `85-earlier-checks.mjs` to `92-earlier-checks.mjs` compute the repository root from their own location, which a copy breaks, so only
-// their `--self-test` runs. Phase 93's own runs are added to this script by a later plan of this phase; Phases 85 to 92 are here.
+// their `--self-test` runs. Phase 93's runs come last.
 //
-// Phase 90's, Phase 91's and Phase 92's scripts name their own directory in a repository path (`D`) and, for 90 and 91, import
+// Phase 90's, Phase 91's, Phase 92's and Phase 93's scripts name their own directory in a repository path (`D`) and, for 90 and 91, import
 // `scripts/lib` by a relative path, so each copy is a small repository of its own: `p9N/.planning/phases/QD-9N-earlier/` holds the
 // copied files (and, for Phase 90, `bench/`, for Phase 91, `spike/`), `p9N/scripts/lib/` the one library module the pinned check of
 // 90 and 91 imports (Phase 92's scripts import none, so its copy holds none), `p9N/node_modules` is a link to the repository's, and
-// `p9N` is a `git init`. Phase 92's `92-check.mjs` also refuses unless its directory name starts with `QD-92-`, and reads its own
+// `p9N` is a `git init`. Phase 93's copy is the same shape and holds the library of neither (`93-check.mjs`, `93-mutation.mjs` and
+// `93-earlier-checks.mjs` import only `node:` modules, found by grep). Phase 92's `92-check.mjs` also refuses unless its directory name starts with `QD-92-`, and reads its own
 // `92-01-PLAN.md` (the subject table it checks itself against), `92-mutation-base.json` (its `phase_base`) and `92-ROWS.md` from
-// that directory, so the copy keeps that prefix and holds those three beside the scripts. The runs that judge the real tree run from
-// the repository root, with that copy's path; the `--self-test`s of 90, 91 and 92 run from their copy, where the script's directory
-// is the one relative path its planted clone expects.
+// that directory, so the copy keeps that prefix and holds those three beside the scripts. Phase 93's `93-check.mjs` refuses unless
+// its directory name starts with `QD-93-` and reads beside itself its plan (`93-01-PLAN.md`, the subject table), its base record
+// (`93-mutation-base.json`, whose `phase_base`, `a79258fa`, is an ancestor of this branch: Phase 93 is not squashed), its rows ledger
+// and its evidence, and `93-mutation.mjs` its three mutation records and its surface base, so `P93_COPIED` lists those twelve files
+// and the copy keeps the `QD-93-` prefix. A copy that lacks one of them is refused before any run, naming the file, because a run
+// from it would refuse or read nothing and its row would record that as a judgement; the other copies are checked the same way.
+// The runs that judge the real tree run from the repository root, with that copy's path; the `--self-test`s of 90, 91, 92 and 93
+// run from their copy, where the script's directory is the one relative path its planted clone expects.
 //
 // One line of an earlier script is rewritten in its copy, and only one: Phase 90's and Phase 91's `check` script pin the branch
 // they ran on (`const BRANCH = "arch-wave-16";`) and refuse every mode on any other. This phase runs on `arch-wave-17`, so the
 // copy's pin is replaced by this script's `BRANCH`, exactly once per script (a script with none or two such lines is a finding).
 // The pin states where the earlier phase worked and judges nothing the check reads, so rewriting it keeps every mode that reads
-// the tree answerable. Phase 92 worked on `arch-wave-17` too, so its copy needs no rewrite and none is made. Nothing else is
-// rewritten.
+// the tree answerable. Phases 92 and 93 worked on `arch-wave-17` too: `93-check.mjs` states `BRANCH = "arch-wave-17"` and checks it
+// only in `base`, which is not run, so their copies need no rewrite and none is made. Nothing else is rewritten.
 //
 // What is not run, and why. The ledger would otherwise record a refusal, not a judgement.
 //   History of Phases 85 to 91: every mode that reads `git log <phase_base>..HEAD` or demands the phase's `phase_base` as an
@@ -51,6 +57,19 @@
 //     `shape`, `pins`, `records` and the three `--self-test`s (`92-check.mjs`, `92-mutation.mjs`, `92-earlier-checks.mjs`).
 //     `golden-held` and `pins` read `git log` and `git show` of Phase 92's own range (`73dc1a62..HEAD`); that range is an
 //     ancestor of this branch, so both answer and both are kept.
+//
+//   Phase 93's modes that are not run: `base`, `commit`, `unchanged`, `trailers`, `scan-ids`, `scan-forbidden`, `changesets`,
+//     `records --close` and `close` (they would judge this phase's commits by Phase 93's rules: its subject table, its paths, its ids,
+//     its trailers and its changeset; this phase's own `94-check.mjs` states those rules over this phase's commits, and `close` runs
+//     them all), `rows` (the ledger of the four hydration test files' base titles, which only Phase 93's own commits change),
+//     `circular` and `barrel` (they run `pnpm` or a build; this phase's own `circular` and `barrel` state those checks), and
+//     `scratch`, `scratch-clean`, `variant` and `seen-failing` (they clone, write or run vitest). `pins` is not a mode of Phase 93's
+//     check. Run: `plan-golden-held`, `shape`, `seam`, `stryker`, `records` (plain) and `export-only`, and the three `--self-test`s
+//     (`93-check.mjs`, `93-mutation.mjs`, `93-earlier-checks.mjs`, the last from its copy as 85 to 92's are). Phase 93's `phase_base`
+//     is an ancestor of this branch, so `plan-golden-held` (`git log --diff-filter=A <base>..HEAD` over the golden) and `export-only`
+//     (the commit with the planner export's subject, which exists once) answer, and both are kept on Phase 92's `pins` precedent:
+//     what they read is reachable and no commit of this phase touches it. Each kept run was confirmed on a clone to answer from its
+//     copy, none refuses.
 //
 // A run removes its copies when it ends, and also when a refusal ends it before they are all made (an exit handler removes the
 // copies, and the scratch root when they were all it held), so `94-check.mjs scratch-clean --check`, the last line of the phase's
@@ -83,11 +102,13 @@
 // `test(93-11)` and its retirement have landed in this phase's base, so they print `HydrationEvent.test.ts`,
 // `HydrationEngine.test.ts`, `HydrationSeedFields.test.ts` and `HydrationDropEvents.test.ts` as measured, and are fixed here. Every other
 // row of Phases 85 to 92 equals the row `93-earlier-checks.mjs` states (compared by label and by set, no line differs), so no row
-// moved for a reason that is not Phase 93's, and none was widened.
+// moved for a reason that is not Phase 93's, and none was widened. Phase 93's own nine rows were measured on the same clone: every
+// one exits 0 at `phase_base` (six tree-reading modes and three self-tests, `487`, `140` and `62` passed), and `93-check.mjs records`
+// is the one this phase moves.
 //
 // What the eight names found in the copied scripts say, and which commit of this phase moves what each reads. The names are
 // `CodecMade`, `UnwrittenRow`, `HostBatch`, `AuditEntry`, `AuditWriteOutcome`, `ForeignRows`, `packages/audit` and `stryker.audit`,
-// searched with `grep -nE` over every `.mjs` of Phases 85 to 92 (85 to 88 and 90 hold none outside one ledger line; the rest are
+// searched with `grep -nE` over every `.mjs` of Phases 85 to 93 (85 to 88 and 90 hold none outside one ledger line; the rest are
 // below). A hit is either text a mode reads off the tree, text a `--self-test` plants, or a ledger row's own wording.
 //   89-check.mjs (88 hits)     `entry-points-first` reads the first statement of `archiveAuditTrail`, `verifySequenceIntegrity`,
 //       `planRetention`, `planPurge` and `verifiedArchiveFacts` in `AuditArchive.ts`, `ArchiveFacts.ts` and `Retention.ts` (lines 524-533,
@@ -124,9 +145,26 @@
 //         `rowsFold`        `HostBatch.tst.ts` differs from its base.
 //         `markFold`        `AuditEntry.tst.ts` differs from its base.
 //         `unwrittenFold`   `UnwrittenRow.test.ts` and `UnwrittenRow.tst.ts` differ from their base.
+//   93-check.mjs, 93-mutation.mjs (0 hits), 93-earlier-checks.mjs (24)   the first two name none of the eight; the third names them only
+//       in the wording of its own pinned ledger rows (lines 265-321, 442-451, the audit tests its base set holds) and plants them in its
+//       `--self-test`, which reads no file of the tree but the plan beside it. No commit moves it. `93-check.mjs` instead reads what
+//       its own phase edited: `records` reads every `spec` document that differs from Phase 93's base and counts the Change History
+//       entries each gained, `seam` runs `scripts/check-house-style.mjs` over the tree, `stryker` `stryker.react.mjs` and the
+//       definitions of done, `shape` `packages/react` and the hydration features, and `plan-golden-held` and `export-only` Phase 93's
+//       own commits. Predicted move, measured on planted commits that carry the exact subjects (`spec-revise.mjs` bumps the minor
+//       version, `1.419` to `1.420`):
+//         `decision`     `spec/README.md` and `spec/traceability.md`, which Phase 93 revised, gain a second Change History entry, so
+//                        `records` exits 1 and prints one line for each (`gained 2 Change History entries since phase_base, not one`).
+//         `behaviours`   `spec/invariants.md`, which Phase 93 revised, gains a second entry, one line.
+//       Not moved: the born decision and the four it amends (`amendments`) gain one entry each, `spec/behaviors/33-audit-pipeline.md`
+//       gains one, and `spec/decisions/index.yaml` carries no revision, which is the one the check allows. `seam`, `stryker`, `shape`,
+//       `plan-golden-held` and `export-only` read nothing this phase edits (the house-style script, `AGENTS.md` and the react package are
+//       held by `unchanged`), so they are fixed rows. The house-style script judges every file of the tree, so a defect a commit of this
+//       phase introduced would fail `seam` as a finding about that commit, never a row to widen.
 //   The subjects that move no row stay in `SUBJECT` so a commit that carries one of them twice is still found, and so the table
-//   stays read whole: `changeset` (`.changeset/`, read by no kept run), `decision` and `amendments` (spec decisions, read by the
-//   `records` modes only through pinned-by lists, which they leave naming tests that exist) and `behaviours` (see 89-check.mjs above).
+//   stays read whole: `changeset` (`.changeset/`, read by no kept run) and `amendments` (spec decisions, read by the `records` modes
+//   only through pinned-by lists, which they leave naming tests that exist, and by `93-check.mjs records` only for their own one entry).
+//   `decision` and `behaviours` move the pinned rows of no earlier phase; they move `93-check.mjs records`, as above.
 //
 // The optional kill commit of the mutation close (`test(94-20): kill the open mutants of the folded audit modules`) is not predicted:
 // the test files it adds are unknown until the mutation close, and it exists only when the close finds an open mutant. A row it
@@ -166,17 +204,19 @@ const P90_COPIED = ["90-check.mjs", "90-pinned-check.mjs", "90-mutation.mjs", "9
 /** What the four scripts of Phase 91 read from their own directory. */
 const P91_COPIED = ["91-check.mjs", "91-pinned-check.mjs", "91-mutation.mjs", "91-earlier-checks.mjs", "91-BARRELS.md", "91-FOLDS.md", "91-SPIKE.md", "91-SURFACE.md", "91-SWEEP.md", "91-RED-EVIDENCE.md", "91-mutation-base.json", "91-mutation-close.json", "91-coverage-base.json", "91-coverage-close.json", "91-surface-base.json"];
 /** The directories of Phases 90 and 91 their modes read (the bench analyses of 90, the spike patches and outputs of 91). */
-const DIRECTORIES = { p90: ["bench"], p91: ["spike"], p92: [] };
+const DIRECTORIES = { p90: ["bench"], p91: ["spike"], p92: [], p93: [] };
 /** The library module the pinned checks of Phases 90 and 91 import by a relative path out of their own directory. */
-const LIBRARY = { p90: ["scripts/lib/typescript-server-child.mjs"], p91: ["scripts/lib/typescript-server-child.mjs"], p92: [] };
+const LIBRARY = { p90: ["scripts/lib/typescript-server-child.mjs"], p91: ["scripts/lib/typescript-server-child.mjs"], p92: [], p93: [] };
 /** What the scripts of Phase 92 read from their own directory: its plan (the subject table), its base record and its ledger. */
 const P92_COPIED = ["92-check.mjs", "92-mutation.mjs", "92-earlier-checks.mjs", "92-01-PLAN.md", "92-mutation-base.json", "92-mutation-close.json", "92-coverage-base.json", "92-coverage-close.json", "92-surface-base.json", "92-ROWS.md", "92-RED-EVIDENCE.md"];
-const COPIED = { p85: P85_COPIED, p86: P86_COPIED, p87: P87_COPIED, p88: P88_COPIED, p89: P89_COPIED, p90: P90_COPIED, p91: P91_COPIED, p92: P92_COPIED };
-const PHASE_PREFIX = { p85: "QD-85-", p86: "QD-86-", p87: "QD-87-", p88: "QD-88-", p89: "QD-89-", p90: "QD-90-", p91: "QD-91-", p92: "QD-92-" };
+/** What the scripts of Phase 93 read from their own directory: its plan (the subject table), its base and close records, its coverage records, its surface base, its rows ledger and its evidence. */
+const P93_COPIED = ["93-check.mjs", "93-mutation.mjs", "93-earlier-checks.mjs", "93-01-PLAN.md", "93-mutation-base.json", "93-mutation-close.json", "93-mutation-full.json", "93-coverage-base.json", "93-coverage-close.json", "93-surface-base.json", "93-ROWS.md", "93-RED-EVIDENCE.md"];
+const COPIED = { p85: P85_COPIED, p86: P86_COPIED, p87: P87_COPIED, p88: P88_COPIED, p89: P89_COPIED, p90: P90_COPIED, p91: P91_COPIED, p92: P92_COPIED, p93: P93_COPIED };
+const PHASE_PREFIX = { p85: "QD-85-", p86: "QD-86-", p87: "QD-87-", p88: "QD-88-", p89: "QD-89-", p90: "QD-90-", p91: "QD-91-", p92: "QD-92-", p93: "QD-93-" };
 /** Where in its copy a phase's scripts sit: the empty string is the copy root, Phases 90 and 91 sit in a repository-shaped tree. */
-const SUBDIRECTORY = { p90: ".planning/phases/QD-90-earlier", p91: ".planning/phases/QD-91-earlier", p92: ".planning/phases/QD-92-earlier" };
+const SUBDIRECTORY = { p90: ".planning/phases/QD-90-earlier", p91: ".planning/phases/QD-91-earlier", p92: ".planning/phases/QD-92-earlier", p93: ".planning/phases/QD-93-earlier" };
 /** The copies that are a repository of their own, and the check script of each that pins its branch. */
-const REPOSITORY = ["p90", "p91", "p92"];
+const REPOSITORY = ["p90", "p91", "p92", "p93"];
 const BRANCH_PIN = { p90: "90-check.mjs", p91: "91-check.mjs" };
 
 
@@ -388,11 +428,36 @@ const MOVES_89 = [
   after(DIFFERS("UnwrittenRow.tst.ts"), SUBJECT.unwrittenFold),
 ];
 
+/** What `93-check.mjs records` prints on the base: it exits 0 and says so. */
+const RECORDS_93 = "records: every dated note is one of the two shapes and dated as its document's revision";
+/**
+ * What it prints for a spec document that Phase 93 revised and a later commit revises once more: the document gained two Change
+ * History entries since Phase 93's base, the new version then Phase 93's. `spec-revise.mjs` bumps the minor version, so the new
+ * version is Phase 93's plus one, measured on planted commits (1.419 to 1.420, 1.338 to 1.339, 1.238 to 1.239).
+ */
+const GAINED_TWICE = (file, now, was) => `${file} gained 2 Change History entries since phase_base, not one: ${now}, ${was}`;
+/**
+ * The two documents the decision commit bumps that Phase 93 bumped (the index and the traceability matrix), and the one the
+ * behaviours commit does (the invariants). The decision's own born document, the four it amends and the audit pipeline behaviour
+ * document gain one entry each since Phase 93's base, which is what the check allows, so they print nothing.
+ */
+const MOVES_93 = [
+  after(GAINED_TWICE("spec/README.md", "1.420", "1.419"), SUBJECT.decision),
+  after(GAINED_TWICE("spec/traceability.md", "1.339", "1.338"), SUBJECT.decision),
+  after(GAINED_TWICE("spec/invariants.md", "1.239", "1.238"), SUBJECT.behaviours),
+];
+/** The row of a run that exits 0 at the base: its line, and, once any of its moves exists, exit 1 with the moved lines alone. */
+const records93 = (have) => {
+  const moved = MOVES_93.filter(({ present }) => present(have)).map(({ line }) => line);
+  return moved.length === 0 ? { exit: 0, line: RECORDS_93 } : { exit: 1, reasons: true, set: moved };
+};
+
 /** The computations a `computed` row names: the row each expects of the subjects that exist. */
 const COMPUTED = {
   pinned89: (have) => rowWith(PINNED_89, MOVES_89, have),
   pinned91: (have) => rowWith(PINNED_91, MOVES_91, have),
   pinned91All: (have) => rowWith(PINNED_91, MOVES_91, have),
+  records93,
 };
 
 /** The ledger with each computed row replaced by what its computation expects of `have`, the subjects that exist. */
@@ -434,6 +499,8 @@ const RUNS = [
   ...["91-check.mjs", "91-pinned-check.mjs", "91-mutation.mjs", "91-earlier-checks.mjs"].map((f) => mk("p91", f, "--self-test")),
   ...["golden-held", "gatesfeed-body-held", "shape", "pins", "records"].map((m) => mk("p92", "92-check.mjs", m)),
   ...["92-check.mjs", "92-mutation.mjs", "92-earlier-checks.mjs"].map((f) => mk("p92", f, "--self-test")),
+  ...["plan-golden-held", "shape", "seam", "stryker", "records", "export-only"].map((m) => mk("p93", "93-check.mjs", m)),
+  ...["93-check.mjs", "93-mutation.mjs", "93-earlier-checks.mjs"].map((f) => mk("p93", f, "--self-test")),
 ];
 
 /** What each run must print, keyed by its label. */
@@ -574,6 +641,15 @@ const LEDGER = [
   { label: "92-check.mjs --self-test", exit: 0, line: "self-test: 468 passed" },
   { label: "92-mutation.mjs --self-test", exit: 0, line: "self-test: 139 passed" },
   { label: "92-earlier-checks.mjs --self-test", exit: 0, line: "self-test: 63 passed" },
+  { label: "93-check.mjs plan-golden-held", exit: 0, line: "plan-golden-held: the plan golden outside its import block and its adapter is its birth commit's text" },
+  { label: "93-check.mjs shape", exit: 0, line: "shape: the hydration modules have the phase's shape, over 20 source files" },
+  { label: "93-check.mjs seam", exit: 0, line: "seam: the budget, its token, its AGENTS.md table and the house-style script agree, and the rule follows the export" },
+  { label: "93-check.mjs stryker", exit: 0, line: "stryker: the react list names the engine and not the seeded question, and the DoD row follows" },
+  { label: "93-check.mjs records", computed: "records93" },
+  { label: "93-check.mjs export-only", exit: 0, line: "export-only: the export commit's diff of the engine is exactly the export lines" },
+  { label: "93-check.mjs --self-test", exit: 0, line: "self-test: 487 passed" },
+  { label: "93-mutation.mjs --self-test", exit: 0, line: "self-test: 140 passed" },
+  { label: "93-earlier-checks.mjs --self-test", exit: 0, line: "self-test: 62 passed" },
 ];
 
 /** The line a run is judged by: see the header. */
@@ -644,12 +720,20 @@ const pinBranch = (text, branch) => {
   return { text: text.replace(/^const BRANCH = "[^"]*";$/m, `const BRANCH = "${branch}";`), reasons: pins === 1 ? [] : [`${pins} lines pin the branch, not one`] };
 };
 
+/** The files of `files` that `directory` does not hold: a copy that lacks one would make a run refuse or read nothing, and its row would record that as a judgement. */
+const missingIn = (directory, files) => files.filter((f) => !existsSync(join(directory, f)));
+
+/** The reasons a copy of an earlier phase is incomplete, one per missing file, naming the copy and the file. */
+const judgeCopy = (name, missing) => missing.map((f) => `the ${name} copy lacks ${f}`);
+
 /** The modes of the earlier checks that read the history of their own phase, or clone, or run `pnpm` or a build: none is run (see the header). */
 const HISTORY_MODES = ["base", "scan-ids", "scan-forbidden", "trailers", "homes", "changesets", "admission-step", "port-facts", "commit", "unchanged", "scratch", "scratch-clean", "variant", "madge-probe", "seen-failing", "rows", "circular", "barrel", "surface", "close"];
 /** The runs a subject moves: the pinned checks that hold the audit tests. */
 const PINNED_LABELS = ["89-pinned-check.mjs", "91-pinned-check.mjs", "91-pinned-check.mjs --all-applied"];
 /** The pinned checks of Phase 91: the commit line of a file Phase 89 holds is theirs alone. */
 const PINNED_91_LABELS = PINNED_LABELS.slice(1);
+/** The one run of Phase 93's that the two records commits move. */
+const RECORDS_LABEL = "93-check.mjs records";
 /** The runs each subject moves: every row that prints differently once exactly that subject exists is named here, and no other. */
 const MOVES_BY_SUBJECT = {
   foreign: PINNED_91_LABELS,
@@ -657,9 +741,9 @@ const MOVES_BY_SUBJECT = {
   markFold: PINNED_LABELS,
   unwrittenFold: PINNED_LABELS,
   changeset: [],
-  decision: [],
+  decision: [RECORDS_LABEL],
   amendments: [],
-  behaviours: [],
+  behaviours: [RECORDS_LABEL],
 };
 
 const selfTest = () => {
@@ -700,6 +784,17 @@ const selfTest = () => {
   mkdirSync(join(tmp, "qd94", "clone"), { recursive: true });
   removeCopies(copies);
   const siblingKept = !existsSync(copies) && existsSync(join(tmp, "qd94", "clone"));
+  // A copy of Phase 93 with every file, and each copy with one of them left out.
+  const whole = join(tmp, "whole");
+  mkdirSync(whole);
+  for (const f of P93_COPIED) writeFileSync(join(whole, f), "x");
+  const wholeMissing = missingIn(whole, P93_COPIED);
+  const leftOut = P93_COPIED.map((f) => {
+    const dir = join(tmp, `without-${f}`);
+    cpSync(whole, dir, { recursive: true });
+    rmSync(join(dir, f));
+    return [f, judgeCopy("p93", missingIn(dir, P93_COPIED))];
+  });
   rmSync(tmp, { recursive: true, force: true });
   const pinned86 = index("86-pinned-check.mjs");
   const plannedTable = "| Plan | Subject | Paths |\n| ---- | ------- | ----- |\n| 01 | `docs(94-01): record the mutation base` | `<D>94-mutation.mjs` |\n| 11 | `test(94-11): a b` | `x`, `y` |\nsome text | `not a row`\n";
@@ -739,7 +834,7 @@ const selfTest = () => {
     ["a directory under .planning/milestones/*-phases resolves, and a longer number does not match", found[1].join() === ".planning/milestones/v9-phases/QD-2-b"],
     ["a directory under a milestone folder that does not end in -phases is not found", found[2].length === 0],
     ["a root that holds .planning/phases is accepted and one that holds none is refused, naming it", rooted[0].length === 0 && rooted[1].length === 1 && rooted[1][0].endsWith("holds no .planning/phases: run this from the repository root")],
-    ["a self-test of Phase 90, 91 or 92 runs from its copy, and every other run from the root", ["p90", "p91", "p92"].every((c) => cwdOf({ copy: c, args: ["--self-test"] }, "/r") === join(OUT, c) && cwdOf({ copy: c, args: ["base"] }, "/r") === "/r") && cwdOf({ copy: "p89", args: ["--self-test"] }, "/r") === "/r"],
+    ["a self-test of Phase 90, 91, 92 or 93 runs from its copy, and every other run from the root", ["p90", "p91", "p92", "p93"].every((c) => cwdOf({ copy: c, args: ["--self-test"] }, "/r") === join(OUT, c) && cwdOf({ copy: c, args: ["base"] }, "/r") === "/r") && cwdOf({ copy: "p89", args: ["--self-test"] }, "/r") === "/r"],
     // The branch pin of a copy.
     ["a script with one branch pin has it rewritten, and nothing else", pinBranch('a\nconst BRANCH = "arch-wave-16";\nb "arch-wave-16"\n', "x") .text === 'a\nconst BRANCH = "x";\nb "arch-wave-16"\n' && pinBranch('const BRANCH = "arch-wave-16";\n', "x").reasons.length === 0],
     ["a script with no branch pin, or two, is refused, naming the count", pinBranch("a\n", "x").reasons.join() === "0 lines pin the branch, not one" && pinBranch('const BRANCH = "a";\nconst BRANCH = "b";\n', "x").reasons.join() === "2 lines pin the branch, not one"],
@@ -762,17 +857,17 @@ const selfTest = () => {
     // The shape of the ledger.
     ["every run names a copy the script makes", RUNS.every((r) => Object.hasOwn(COPIED, r.copy) && COPIED[r.copy].includes(r.file))],
     ["every run has one row and every row one run, under the same label, in the same order", RUNS.length === LEDGER.length && RUNS.every((r, i) => r.label === LEDGER[i].label) && new Set(RUNS.map((r) => r.label)).size === RUNS.length],
-    ["the runs number 73, Phases 90 and 91 each run their four self-tests and Phase 92 its three", RUNS.length === 73 && ["p90", "p91"].every((c) => RUNS.filter((r) => r.copy === c && r.args.includes("--self-test")).length === 4) && RUNS.filter((r) => r.copy === "p92" && r.args.includes("--self-test")).map((r) => r.file).join() === "92-check.mjs,92-mutation.mjs,92-earlier-checks.mjs"],
+    ["the runs number 82, Phases 90 and 91 each run their four self-tests and Phases 92 and 93 their three", RUNS.length === 82 && ["p90", "p91"].every((c) => RUNS.filter((r) => r.copy === c && r.args.includes("--self-test")).length === 4) && ["p92", "p93"].every((c, i) => RUNS.filter((r) => r.copy === c && r.args.includes("--self-test")).map((r) => r.file).join() === [`9${i + 2}-check.mjs`, `9${i + 2}-mutation.mjs`, `9${i + 2}-earlier-checks.mjs`].join())],
     ["Phase 92 runs its five tree-reading modes, and none of the modes the header drops", RUNS.filter((r) => r.copy === "p92" && r.file === "92-check.mjs" && !r.args.includes("--self-test")).map((r) => r.args.join(" ")).join() === "golden-held,gatesfeed-body-held,shape,pins,records"],
     ["Phase 89 runs entry-points-first, records, its pinned check and four self-tests", RUNS.filter((r) => r.copy === "p89").map((r) => r.label).join() === "89-check.mjs entry-points-first,89-check.mjs records,89-pinned-check.mjs,89-check.mjs --self-test,89-pinned-check.mjs --self-test,89-mutation.mjs --self-test,89-earlier-checks.mjs --self-test"],
     ["no history mode is run: no run is a base, a scan, a trailer, a clone or a close, but the two plain closes of 85 and 86", RUNS.every((r) => !HISTORY_MODES.some((m) => r.args.includes(m))) && RUNS.filter((r) => r.args.includes("--close")).map((r) => r.label).join() === "85-check.mjs records --close,86-check.mjs records --close"],
     ["every row states its judge once: a line, a reason set or a computation", LEDGER.every((r) => [r.line, r.reasons === true ? r.set : undefined, r.computed].filter((x) => x !== undefined).length === 1)],
     ["every computed row names a computation the script has, and every computation is named", LEDGER.filter((r) => r.computed !== undefined).every((r) => Object.hasOwn(COMPUTED, r.computed)) && Object.keys(COMPUTED).every((name) => LEDGER.some((r) => r.computed === name))],
-    ["the computed rows are the three pinned rows that hold the audit tests", LEDGER.filter((r) => r.computed !== undefined).map((r) => r.label).join() === PINNED_LABELS.join()],
+    ["the computed rows are the three pinned rows that hold the audit tests and the records row of Phase 93", LEDGER.filter((r) => r.computed !== undefined).map((r) => r.label).join() === [...PINNED_LABELS, RECORDS_LABEL].join()],
     ["every label is unique, and with no subject the rows at exit 1 are 85's three-predicates and the pinned rows", new Set(LEDGER.map((r) => r.label)).size === LEDGER.length && ledger.filter((r) => r.exit === 1).map((r) => r.label).join() === `${three},86-pinned-check.mjs,87-pinned-check.mjs,88-pinned-check.mjs,89-pinned-check.mjs,90-pinned-check.mjs,90-pinned-check.mjs --all-applied,91-pinned-check.mjs,91-pinned-check.mjs --all-applied`],
     ["the rows read in the order RUNS lists in every state, so two runs on one tree print the same text", [none, [SUBJECT.markFold], every].every((have) => at(have).map((r) => r.label).join() === RUNS.map((r) => r.label).join())],
     // What each subject moves.
-    ["each subject moves exactly the rows it explains, and the four that explain none move none", Object.keys(SUBJECT).every((key) => moved(SUBJECT[key]).join("|") === MOVES_BY_SUBJECT[key].join("|")) && Object.keys(MOVES_BY_SUBJECT).join() === Object.keys(SUBJECT).join() && Object.values(MOVES_BY_SUBJECT).filter((labels) => labels.length === 0).length === 4],
+    ["each subject moves exactly the rows it explains, and the two that explain none move none", Object.keys(SUBJECT).every((key) => moved(SUBJECT[key]).join("|") === MOVES_BY_SUBJECT[key].join("|")) && Object.keys(MOVES_BY_SUBJECT).join() === Object.keys(SUBJECT).join() && Object.values(MOVES_BY_SUBJECT).filter((labels) => labels.length === 0).length === 2],
     ["85's three-predicates row is fixed: no subject of this phase moves it, and it holds its two reasons", exitAt(three, none) === 1 && ledger[index(three)].set.length === 2 && ledger[index(three)].set.every((r) => r.startsWith("packages/devtools/src/model/DockModel.ts:")) && every.every((s) => JSON.stringify(at([s])[index(three)]) === JSON.stringify(ledger[index(three)]))],
     // The pinned rows.
     ["with no subject each pinned row is its measured base set: 10 lines for 89, 73 for 91 plain and with --all-applied, and 25 for the fixed 86", PINNED_LABELS.every((l) => exitAt(l, none) === 1) && size("89-pinned-check.mjs", none) === 10 && size("91-pinned-check.mjs", none) === 73 && size("91-pinned-check.mjs --all-applied", none) === 73 && size("86-pinned-check.mjs", none) === 25],
@@ -789,6 +884,16 @@ const selfTest = () => {
     ["a commit line of another subject is not the foreign rows line: the subject in it is the exact one", about(judgeLedger(at([SUBJECT.foreign]).map((r) => (r.label === "91-pinned-check.mjs" ? { ...toRun(r), set: toRun(r).set.map((l) => l.replace(SUBJECT.foreign, "test(94-11): another")) } : toRun(r))), at([SUBJECT.foreign])), "91-pinned-check.mjs").length === 2],
     ["the plain and all-applied pinned rows of 91 are one set in every state", [none, [SUBJECT.foreign], [SUBJECT.rowsFold], [SUBJECT.markFold], [SUBJECT.unwrittenFold], every].every((have) => setAt("91-pinned-check.mjs", have) === setAt("91-pinned-check.mjs --all-applied", have))],
     ["none of the audit files this phase edits or deletes differs in a base set, and the codec record is in none, but ForeignRows.test.ts, which already differs there", PINNED_LABELS.every((l) => ["HostBatch.tst.ts", "AuditEntry.tst.ts", "UnwrittenRow.test.ts", "UnwrittenRow.tst.ts"].every((f) => !rowAt(l, none).set.some((r) => r.startsWith(`${AUDIT_TEST}/${f}: differs`))) && !rowAt(l, none).set.some((r) => r.includes("/CodecMade.ts"))) && rowAt("91-pinned-check.mjs", none).set.some((r) => r.startsWith(`${AUDIT_TEST}/ForeignRows.test.ts: differs`)) && rowAt("89-pinned-check.mjs", none).set.some((r) => r.startsWith(`${AUDIT_TEST}/ForeignRows.test.ts: the text between regions`)) && rowAt("91-pinned-check.mjs", none).set.some((r) => r.includes("changed by bbd3a5c5e7"))],
+    // Phase 93's copy and its records row.
+    ["Phase 93's copy is a repository of its own that keeps its QD-93- prefix, holds the twelve files its scripts read beside them, needs no library and is not rewritten", REPOSITORY.includes("p93") && SUBDIRECTORY.p93 === ".planning/phases/QD-93-earlier" && PHASE_PREFIX.p93 === "QD-93-" && P93_COPIED.length === 12 && ["93-check.mjs", "93-mutation.mjs", "93-earlier-checks.mjs", "93-01-PLAN.md", "93-mutation-base.json", "93-mutation-close.json", "93-mutation-full.json", "93-coverage-base.json", "93-coverage-close.json", "93-surface-base.json", "93-ROWS.md", "93-RED-EVIDENCE.md"].every((f) => P93_COPIED.includes(f)) && LIBRARY.p93.length === 0 && DIRECTORIES.p93.length === 0 && !Object.hasOwn(BRANCH_PIN, "p93")],
+    ["Phase 93 runs its six tree-reading modes, and none of the modes the header drops", RUNS.filter((r) => r.copy === "p93" && r.file === "93-check.mjs" && !r.args.includes("--self-test")).map((r) => r.args.join(" ")).join() === "plan-golden-held,shape,seam,stryker,records,export-only"],
+    ["a copy that holds every file is complete, and the one that lacks one is refused before any run, naming that copy and that file", wholeMissing.length === 0 && judgeCopy("p93", wholeMissing).length === 0 && leftOut.length === 12 && leftOut.every(([f, reasons]) => reasons.join() === `the p93 copy lacks ${f}`) && judgeCopy("p93", ["a", "b"]).join() === "the p93 copy lacks a,the p93 copy lacks b"],
+    ["the records row of Phase 93 is the base line with no commit, and exit 1 with the moved lines alone once one of the two records commits exists", rowAt(RECORDS_LABEL, none).exit === 0 && rowAt(RECORDS_LABEL, none).line === RECORDS_93 && exitAt(RECORDS_LABEL, [SUBJECT.decision]) === 1 && exitAt(RECORDS_LABEL, [SUBJECT.behaviours]) === 1 && exitAt(RECORDS_LABEL, [SUBJECT.decision]) === exitAt(RECORDS_LABEL, every) && rowAt(RECORDS_LABEL, [SUBJECT.decision]).line === undefined],
+    ["the decision commit adds the index and the traceability matrix, the behaviours commit the invariants, and nothing else adds a line", size(RECORDS_LABEL, [SUBJECT.decision]) === 2 && has(RECORDS_LABEL, [SUBJECT.decision], GAINED_TWICE("spec/README.md", "1.420", "1.419")) && has(RECORDS_LABEL, [SUBJECT.decision], GAINED_TWICE("spec/traceability.md", "1.339", "1.338")) && size(RECORDS_LABEL, [SUBJECT.behaviours]) === 1 && has(RECORDS_LABEL, [SUBJECT.behaviours], GAINED_TWICE("spec/invariants.md", "1.239", "1.238")) && size(RECORDS_LABEL, every) === 3 && [SUBJECT.changeset, SUBJECT.amendments].every((s) => rowAt(RECORDS_LABEL, [s]).exit === 0 && rowAt(RECORDS_LABEL, [s]).line === RECORDS_93)],
+    ["a document gained twice is printed as the records mode prints it, the new version then Phase 93's", GAINED_TWICE("a.md", "2.1", "2.0") === "a.md gained 2 Change History entries since phase_base, not one: 2.1, 2.0" && GAINED_TWICE("spec/README.md", "1.420", "1.419").startsWith("spec/README.md gained 2 Change History entries since phase_base, not one: ")],
+    ["the records row run before a commit and judged after it fails, run after and judged before it fails, and each of its states passes", [SUBJECT.decision, SUBJECT.behaviours].every((s) => about(judgedAt(none, [s]), RECORDS_LABEL).length === 1 && about(judgedAt([s], none), RECORDS_LABEL).length === 1) && [none, [SUBJECT.decision], [SUBJECT.behaviours], [SUBJECT.decision, SUBJECT.behaviours], every].every((have) => about(judgedAt(have, have), RECORDS_LABEL).length === 0)],
+    ["the records row is not widened: a document of the amendments or the born decision in its set fails, and so does a dropped line", about(judgeLedger(at(every).map((r) => (r.label === RECORDS_LABEL ? { ...toRun(r), set: [...toRun(r).set, "spec/decisions/161-x.md gained 2 Change History entries since phase_base, not one: 1.7, 1.6"] } : toRun(r))), at(every)), RECORDS_LABEL).length === 1 && about(judgeLedger(at(every).map((r) => (r.label === RECORDS_LABEL ? { ...toRun(r), set: toRun(r).set.slice(1) } : toRun(r))), at(every)), RECORDS_LABEL).length === 1],
+    ["Phase 93's three self-test rows and its five fixed mode rows are fixed: no subject moves them", ledger.filter((r) => r.label.startsWith("93-") && r.label !== RECORDS_LABEL).length === 8 && ledger.filter((r) => r.label.startsWith("93-") && r.label !== RECORDS_LABEL).every((r) => r.exit === 0 && every.every((s) => JSON.stringify(rowAt(r.label, [s])) === JSON.stringify(r)))],
   ];
   const failed = cases.filter(([, passed]) => !passed).map(([name]) => name);
   if (failed.length > 0) fail([`self-test failed: ${failed.join("; ")}`]);
@@ -804,7 +909,9 @@ const makeCopies = (root) => {
     rmSync(join(OUT, name), { recursive: true, force: true });
     const to = join(OUT, name, SUBDIRECTORY[name] ?? "");
     mkdirSync(to, { recursive: true });
-    for (const file of files) copyFileSync(join(from, file), join(to, file));
+    for (const file of files) if (existsSync(join(from, file))) copyFileSync(join(from, file), join(to, file));
+    const incomplete = judgeCopy(name, missingIn(to, files));
+    if (incomplete.length > 0) fail(incomplete);
     if (BRANCH_PIN[name] !== undefined) {
       const path = join(to, BRANCH_PIN[name]);
       const pinned = pinBranch(readFileSync(path, "utf8"), BRANCH);
