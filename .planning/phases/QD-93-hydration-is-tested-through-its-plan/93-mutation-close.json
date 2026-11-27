@@ -1,0 +1,529 @@
+{
+ "phase": "93",
+ "phase_base": "a79258fa533ee4dbf8e249d06378d1b60444eb8b",
+ "groups": {
+  "react": {
+   "head": "6c18314485a0b6e8f9734f1bb9fc53ad044b2857",
+   "invocation": "pnpm exec stryker run stryker.react.mjs --mutate packages/react/src/HydrationEngine.ts,packages/react/src/HydrationEvent.ts,packages/react/src/SeededQuestion.ts",
+   "files": {
+    "packages/react/src/HydrationEngine.ts": {
+     "killed": 126,
+     "timeout": 0,
+     "survived": 0,
+     "noCoverage": 0,
+     "ignored": 43,
+     "detected": 126,
+     "valid": 126,
+     "open": [],
+     "ignoredMutants": [
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 99,
+       "column": 40,
+       "lineText": "const AllowEntry = Schema.TaggedStruct(\"Allow\", AllowSeedFields.fields);"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 101,
+       "column": 39,
+       "lineText": "const DenyEntry = Schema.TaggedStruct(\"Deny\", DenySeedFields.fields);"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 113,
+       "column": 43,
+       "lineText": "const DehydratedEntryWire = Schema.Struct({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrayDeclaration",
+       "replacement": "[]",
+       "line": 116,
+       "column": 26,
+       "lineText": "decision: Schema.Union([AllowEntry, DenyEntry]),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 125,
+       "column": 47,
+       "lineText": "const DehydratedDecisionsWire = Schema.Struct({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 154,
+       "column": 17,
+       "lineText": "Struct.assign({ entries: Schema.Array(Schema.Unknown) }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 182,
+       "column": 53,
+       "lineText": "const decodePolicy = untrustedDecoder(PolicySchema, { unknownKeys: \"refuse\" }).decode;"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 182,
+       "column": 68,
+       "lineText": "const decodePolicy = untrustedDecoder(PolicySchema, { unknownKeys: \"refuse\" }).decode;"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 200,
+       "column": 22,
+       "lineText": "const checkVersion = (input: unknown): Result.Result<unknown, PayloadVersionRefusal> =>"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 211,
+       "column": 51,
+       "lineText": "const decodeEnvelope = untrustedDecoder(Envelope, {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 212,
+       "column": 16,
+       "lineText": "unknownKeys: \"refuse\","
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrayDeclaration",
+       "replacement": "[]",
+       "line": 213,
+       "column": 13,
+       "lineText": "unwalked: [\"entries\"],"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 213,
+       "column": 14,
+       "lineText": "unwalked: [\"entries\"],"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 245,
+       "column": 34,
+       "lineText": "export const PAYLOAD_PRODUCERS = {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 246,
+       "column": 27,
+       "lineText": "PayloadSubjectMismatch: \"SubjectCheck\","
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 247,
+       "column": 30,
+       "lineText": "UnsupportedPayloadVersion: \"UnsupportedPayloadVersion\","
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 248,
+       "column": 21,
+       "lineText": "MalformedPayload: \"Malformed\","
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 249,
+       "column": 19,
+       "lineText": "PayloadTooDeep: \"TooDeep\","
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 287,
+       "column": 88,
+       "lineText": "export const PAYLOAD_REASONS: { readonly [P in PayloadProducer]: ReasonRaisedBy<P> } = {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 288,
+       "column": 12,
+       "lineText": "TooDeep: \"PayloadTooDeep\","
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 289,
+       "column": 14,
+       "lineText": "Malformed: \"MalformedPayload\","
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 290,
+       "column": 30,
+       "lineText": "UnsupportedPayloadVersion: \"UnsupportedPayloadVersion\","
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 291,
+       "column": 17,
+       "lineText": "SubjectCheck: \"PayloadSubjectMismatch\","
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 294,
+       "column": 59,
+       "lineText": "const decodeEntry = untrustedDecoder(DehydratedEntryWire, { unknownKeys: \"refuse\" }).decode;"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 294,
+       "column": 74,
+       "lineText": "const decodeEntry = untrustedDecoder(DehydratedEntryWire, { unknownKeys: \"refuse\" }).decode;"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 302,
+       "column": 25,
+       "lineText": "const entryDropReason = (refusal: UntrustedValueRefusal, malformed: EntryDropReason): EntryDropReason =>"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 368,
+       "column": 59,
+       "lineText": "const VERDICTS: { readonly [V in WireVerdict]: Row<V> } = {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 369,
+       "column": 10,
+       "lineText": "Allow: {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 370,
+       "column": 12,
+       "lineText": "entry: (wire, includeTrace) => ({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 374,
+       "column": 11,
+       "lineText": "seed: (entry, subjectId) => new SeededAllow({ ...entry, subjectId }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 375,
+       "column": 12,
+       "lineText": "claim: (entry) => ({ verdict: \"Allow\", visibleFields: entry.visibleFields, obligations: entry.obligations }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 377,
+       "column": 9,
+       "lineText": "Deny: {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 378,
+       "column": 12,
+       "lineText": "entry: (wire, includeTrace) => ({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 384,
+       "column": 11,
+       "lineText": "seed: (entry, subjectId) => new SeededDeny({ ...entry, subjectId }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 385,
+       "column": 12,
+       "lineText": "claim: (_entry, disclosure) => ({ verdict: \"Deny\", reason: disclosure.reason, obligations: [] }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 390,
+       "column": 15,
+       "lineText": "const rowOf = <V extends WireVerdict>(tag: V): Row<V> => VERDICTS[tag];"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 392,
+       "column": 17,
+       "lineText": "const entryOf = <V extends WireVerdict>(wire: WireOf[V] & { readonly _tag: V }, includeTrace: boolean): EntryOf[V] =>"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 395,
+       "column": 16,
+       "lineText": "const seedOf = <V extends WireVerdict>(entry: EntryOf[V] & { readonly _tag: V }, subjectId: SubjectId): SeedOf[V] =>"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 398,
+       "column": 17,
+       "lineText": "const claimOf = <V extends WireVerdict>("
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 403,
+       "column": 27,
+       "lineText": "const dehydrateDecision = (decision: Decision, includeTrace: boolean): DehydratedEntry[\"decision\"] =>"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 413,
+       "column": 24,
+       "lineText": "const dehydrateEntry = (entry: DecisionEntry, includeTrace: boolean): Option.Option<DehydratedEntry> =>"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 477,
+       "column": 17,
+       "lineText": "const rebuild = (entry: DehydratedEntry, subjectId: SubjectId): SeededDecision =>"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 772,
+       "column": 33,
+       "lineText": "export const hydrateDecisions = ("
+      }
+     ]
+    },
+    "packages/react/src/HydrationEvent.ts": {
+     "killed": 36,
+     "timeout": 1,
+     "survived": 0,
+     "noCoverage": 0,
+     "ignored": 10,
+     "detected": 37,
+     "valid": 37,
+     "open": [],
+     "ignoredMutants": [
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 242,
+       "column": 26,
+       "lineText": "Match.tagsExhaustive({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 244,
+       "column": 9,
+       "lineText": "({ count }) =>"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 249,
+       "column": 9,
+       "lineText": "({ reason, entries }) =>"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 267,
+       "column": 24,
+       "lineText": "Match.tagsExhaustive({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 269,
+       "column": 7,
+       "lineText": "({ reason, entries }) =>"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 275,
+       "column": 7,
+       "lineText": "({ reason, entries }) =>"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 281,
+       "column": 7,
+       "lineText": "({ count }) =>"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 298,
+       "column": 24,
+       "lineText": "Match.tagsExhaustive({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 300,
+       "column": 7,
+       "lineText": "({ mismatch }) =>"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 331,
+       "column": 28,
+       "lineText": "export const emitRecheck = (event: RecheckEvent, hooks: RecheckHooks): void => projectRecheck(event)(hooks);"
+      }
+     ]
+    },
+    "packages/react/src/SeededQuestion.ts": {
+     "killed": 57,
+     "timeout": 0,
+     "survived": 5,
+     "noCoverage": 0,
+     "ignored": 2,
+     "detected": 57,
+     "valid": 62,
+     "open": [
+      {
+       "status": "Survived",
+       "mutator": "LogicalOperator",
+       "replacement": "Option.isSome(held) || held.value instanceof SeedGrant",
+       "line": 165,
+       "column": 12,
+       "lineText": "return Option.isSome(held) && held.value instanceof SeedGrant ? seeds.get(held.value) : undefined;"
+      },
+      {
+       "status": "Survived",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 73,
+       "column": 19,
+       "lineText": "readonly kind = \"SeedGrant\";"
+      },
+      {
+       "status": "Survived",
+       "mutator": "ConditionalExpression",
+       "replacement": "true",
+       "line": 165,
+       "column": 12,
+       "lineText": "return Option.isSome(held) && held.value instanceof SeedGrant ? seeds.get(held.value) : undefined;"
+      },
+      {
+       "status": "Survived",
+       "mutator": "ConditionalExpression",
+       "replacement": "false",
+       "line": 186,
+       "column": 13,
+       "lineText": "...(resource === undefined ? {} : { resource }),"
+      },
+      {
+       "status": "Survived",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 196,
+       "column": 36,
+       "lineText": "const created: AnnounceState = { announced: false };"
+      }
+     ],
+     "ignoredMutants": [
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 50,
+       "column": 20,
+       "lineText": "const isMismatch = (seeded: SeededDecision, decided: Decision): boolean =>"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 98,
+       "column": 30,
+       "lineText": "export const DECISIONS_KEY = \"qadi/decisions\";"
+      }
+     ]
+    }
+   }
+  }
+ }
+}
