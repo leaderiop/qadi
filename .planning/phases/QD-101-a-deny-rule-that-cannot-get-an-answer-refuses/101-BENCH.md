@@ -118,4 +118,17 @@ claim that the phase made evaluation faster. The determined path is not slower o
 # gate: pass
 ```
 
+## Close
+
+The scans of the closing plan, on the final tree after every other plan's commits (the SUMMARY lists them under `scans:`):
+`switch (` in `Walk.ts` 2 and in `Matcher.ts` 2, equal to the base's; `Effect.fnUntraced` 7 and `as const` 31 in
+`packages/core/src`, equal to the base's; no `as` assertion, `any`, non-null assertion, module-scope `let`,
+`Record<string, unknown>` or `Stryker disable` among the added `packages/*/src` lines (three prose comments mention
+"as Deny" and "any applying", and are read by hand); `PortAccess.ts`, `PortReading.ts` and `AGENTS.md` have an empty diff
+against the phase base; nothing under `.planning/milestones` is in a phase commit; every one of the phase's commits ends with
+exactly one `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` line; the sealed-row describe of `Predicate.test.ts`
+(108 lines at the base) is byte-identical, and `PredicateWhenSteps.ts` and `predicates.feature` have an empty diff; the
+SUMMARYs of 101-04, 101-09 and 101-10 exist, so no RED key is open, and no `.skip`, `.only` or `.todo` was added to any test.
+`pnpm check:pr` (18 of the 19 steps of `pnpm check`, the mutation step being run by hand above) and `pnpm spec:package` exit 0.
+
 gate: pass
