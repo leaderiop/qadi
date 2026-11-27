@@ -314,3 +314,20 @@ The golden of plan 06 and the quiet row of this plan, each seen failing on a scr
 - result: seen failing
 - seen failing: packages/devtools/test/model/Gates.join.characterisation.test.ts :: the join's inputs a registry that is absent or could not be read hands over one shared empty list, and a read registry its own array
 - failing text: AssertionError: expected [] to equal []
+
+## Plan 08
+
+The move of the gates feed's two reads and its snapshot into the join's module, and the barrel regroup, in commit 5829b7dc. The graph verdict is the first block below; the surface compare is the second.
+
+### circular: refactor(92-08): declare the gates feed's two reads and its snapshot beside the join
+- commit: 5829b7dca2d2c350db3b443823648e2bf3c118a6
+- head: 5829b7dca2d2c350db3b443823648e2bf3c118a6
+- run: pnpm circular
+- exit: 0
+- madge: Processed 246 files (816ms) (68 warnings)
+
+### surface compare and api-surface: refactor(92-08): declare the gates feed's two reads and its snapshot beside the join
+- commit: 5829b7dca2d2c350db3b443823648e2bf3c118a6
+- run: node 92-check.mjs barrel (builds, then compares the built declarations with 92-surface-base.json by name and kind)
+- exit: 0
+- result: barrel: the four lines are in place, the built surface equals the base and gate 13 documents 943
