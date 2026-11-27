@@ -11,7 +11,8 @@
  * `asks` reads the id through {@link scopedResourceIdOf} and the read routes on
  * its port's `"ByScope"` need through {@link isResourceScoped}, which the first
  * calls: the request's id and the route cannot disagree on the leaf's `scope`
- * (INV-QD-288, ADR-QD-134).
+ * (INV-QD-288, ADR-QD-134). `"Any"` is the one wide value; any other value, in the
+ * closed union or outside it, is a resource-scoped question (ADR-QD-213).
  * {@link requireResourceId} is the check that a resource-scoped request has its id:
  * `readScoped` (`PortAccess.ts`) and both judgements (`actedAnswerFromEvents`,
  * `signatureAnswerFromSignatures`) call it, so the three cannot disagree on when a
@@ -60,9 +61,9 @@ export const isHistoryScope = (value: unknown): value is ScopedLeaf["scope"] =>
   typeof value === "string" && Object.hasOwn(HISTORY_SCOPES, value);
 
 /**
- * The id a leaf's request carries: the site's resource id for a `Resource`-scoped
- * leaf (`undefined` when the site has none, which the read refuses) and none for
- * an `Any`-scoped one.
+ * The id a leaf's request carries: the site's resource id for a leaf whose scope is
+ * not `"Any"` (a `"Resource"` leaf and any out-of-union value; `undefined` when the
+ * site has none, which the read refuses) and none for an `"Any"` one.
  */
 export const scopedResourceIdOf = (
   leaf: ScopedLeaf,
@@ -73,10 +74,10 @@ export const scopedResourceIdOf = (
  * The id a request about the leaf's resource carries, or `MissingResourceId` for
  * `relation` when the leaf asks about one resource and the request has none.
  *
- * An `Any`-scoped leaf asks about the subject alone, so it needs no id and the
- * answer is `undefined`; for a leaf whose `scope` is `"Resource"` the answer is the
- * id, so a caller holding one such leaf (`readScoped`) has it without a second
- * test. `relation` is the event, the relation or the meaning the leaf asks.
+ * The `"Any"`-scoped leaf asks about the subject alone, so it needs no id and the
+ * answer is `undefined`; every other leaf needs one, and for a leaf whose `scope` is
+ * `"Resource"` the answer is the id, so a caller holding one such leaf (`readScoped`)
+ * has it without a second test. `relation` is the event, the relation or the meaning the leaf asks.
  */
 export function requireResourceId(
   leaf: { readonly scope: "Resource" },

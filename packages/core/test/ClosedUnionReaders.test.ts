@@ -24,7 +24,7 @@ import * as M from "../src/Matcher.ts";
 import * as P from "../src/Policy.ts";
 import { isAnyActedLeaf } from "../src/PortAccess.ts";
 import { evaluatePredicate, toPredicate } from "../src/Predicate.ts";
-import { isResourceScoped } from "../src/ScopedLeaf.ts";
+import { isHistoryScope, isResourceScoped } from "../src/ScopedLeaf.ts";
 import { signatureHistoryFromSignatures } from "../src/SignatureHistory.ts";
 import { leafOf, OUTSIDE_UNION, subjectWith, testLayer } from "./helpers.ts";
 import type { OutsideUnion } from "./helpers.ts";
@@ -384,6 +384,29 @@ describe("isRuleEffect admits exactly Permit and Deny, and effectiveEffect reads
     assert.strictEqual(P.effectiveEffect("Deny"), "Deny");
     for (const entry of EFFECTS) {
       assert.strictEqual(P.effectiveEffect(effectOf(entry.value)), "Deny", named(entry));
+    }
+  });
+});
+
+describe("isHistoryScope admits exactly Resource and Any, and isResourceScoped reads every other value as Resource (ADR-QD-213)", () => {
+  const stringifies = { toString: () => "Any" };
+  const VALUES: ReadonlyArray<OutsideUnion> = [...SCOPES, entryOf('"Any"'), entryOf('"Resource"')];
+
+  it("isHistoryScope is true for the two members only", () => {
+    assert.isTrue(isHistoryScope("Resource"));
+    assert.isTrue(isHistoryScope("Any"));
+    for (const entry of SCOPES) assert.isFalse(isHistoryScope(entry.value), named(entry));
+    assert.isFalse(isHistoryScope(Symbol("Any")));
+    assert.isFalse(isHistoryScope(stringifies));
+  });
+
+  it("isResourceScoped is false for Any only", () => {
+    for (const entry of VALUES) {
+      assert.strictEqual(
+        isResourceScoped(leafOf("HasActed", scopedLeaf("HasActed", entry.value))),
+        entry.value !== "Any",
+        named(entry),
+      );
     }
   });
 });
