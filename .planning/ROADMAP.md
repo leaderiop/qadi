@@ -512,7 +512,7 @@ So the low-conflict order is **100, 101, 102, 105, 107 first**, then rebase onto
 
 ### Phases
 
-- [ ] **Phase 100: A rule effect or leaf scope outside its union fails closed** - One normaliser per fact, in the pattern of `effectiveCombining`, makes an effect other than `"Permit"` a Deny and a scope other than `"Any"` Resource, and `evaluate`, `toPredicate` and `explain` read it alike (F4, core)
+- [x] **Phase 100: A rule effect or leaf scope outside its union fails closed** - One normaliser per fact, in the pattern of `effectiveCombining`, makes an effect other than `"Permit"` a Deny and a scope other than `"Any"` Resource, and `evaluate`, `toPredicate` and `explain` read it alike (F4, core) (completed 2026-11-27)
 - [ ] **Phase 101: A deny rule that cannot get an answer refuses** - A Deny row whose condition is undetermined refuses in `evaluate`, and `toPredicate`, `explain` and the SQL and Prisma renderers agree; opens on a decision record and a spike (F1, core; Breaking)
 - [ ] **Phase 102: The decision cache is keyed on a snapshot** - `DecisionCache` and `SharedComputation` key on a `canonicalKey` string in a native `Map`, so an object changed in place cannot serve a stale Allow and colliding keys cannot slow a lookup; opens on a bench (F2, core)
 - [ ] **Phase 103: A hydration seed is never served to another subject** - `read` spends the seed on a subject change to a different id and on defined to `undefined`, and a seed for X never reaches Y (F3, react)
@@ -541,7 +541,7 @@ So the low-conflict order is **100, 101, 102, 105, 107 first**, then rebase onto
   4. The two normalisers are written once (`effectiveEffect` in `Policy.ts`, exported; `isResourceScoped` in `ScopedLeaf.ts`), and a scan of the named readers (`Walk.ts` `step` and its deciding branch, `Predicate.ts` `compileTree` and `formulaFor`, `Explanation.ts`, devtools `Remedies.ts`, `ScopedLeaf.ts`) finds no comparison of its own against `"Permit"`, `"Deny"`, `"Resource"` or `"Any"` outside the normalisers (EFFX-02, EFFX-03). `PortReading.ts` reads a span-derived closed literal and is unchanged.
 
 **Planning notes**: Standard pattern (the closed-table idiom `ShortCircuit.ts` already uses); no phase research. Normalise per row, once, so an unknown-effect row under `DenyOverrides` is decisive. `Schema.is` was considered and rejected (hot path; the rule is `!== "Permit"`, not membership). No new `switch` (`SWITCH_BUDGET`). `isResourceScoped` becomes `!== "Any"` and `Explanation.ts` `:395`, `:402`, `:418` use the same predicate, where today `isResourceScoped` and `isAnyActedLeaf` differ. This phase sets the three-reader test pattern Phase 101 reuses. Re-read every file at the Phase 100 base, not the audit's line numbers.
-**Plans**: 6/6 plans executed
+**Plans**: 6/6 plans complete
 
 Plans:
 - [x] 100-01 (W1): Record the mutation base of the six touched files first, then write the regressions (one per out-of-union value per reader, the twin properties, the devtools readers) and record their failing text on the unchanged source.
@@ -702,7 +702,7 @@ Phases execute in numeric order: 100 → 101 → 102 → 103 → 104 → 105 →
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 100. A rule effect or leaf scope outside its union fails closed | 6/6 | In Progress | - |
+| 100. A rule effect or leaf scope outside its union fails closed | 6/6 | Complete    | 2026-11-27 |
 | 101. A deny rule that cannot get an answer refuses | 0/TBD | Not started | - |
 | 102. The decision cache is keyed on a snapshot | 0/TBD | Not started | - |
 | 103. A hydration seed is never served to another subject | 0/TBD | Not started | - |
