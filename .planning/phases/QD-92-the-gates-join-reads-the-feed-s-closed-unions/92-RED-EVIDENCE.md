@@ -263,3 +263,54 @@ The rows the earlier-phase checks predict this phase moves were rehearsed on a c
 - failing text: unexpected run: 86-check.mjs owner-shape --again
 - failing text: 85-check.mjs no-react-in-model: exit 0: no-react-in-model: the hydration view is pure, and no model file imports React
 - failing text: 85-check.mjs three-predicates: exit 0: three-predicates: the questions guard, the one shared reader and the hydration key stay distinct
+
+## Plan 07
+
+The golden of plan 06 and the quiet row of this plan, each seen failing on a scratch clone at the head the plan ran on. A variant's block quotes the first failure its test stops at; the cells below are the full set, found by running the same scratch clone with the golden's loop collecting every failing cell instead of stopping at the first (the collecting edit is scratch only and is not in the variant's diff).
+
+- golden-precedence fails on 4 cells, one per registry state, all `asked=Failed supplied=absent poll=unsampled`: the thunk's failure is shadowed by the unsampled flag, so the questions view reads `Unsampled` where `Failed: thunk threw` is expected.
+- golden-registry-claim fails on 9 cells, all `registry=Failed`: every cell with rows (`supplied=listed` with each of the four asked states and both poll states, and `asked=Listed supplied=absent poll=sampled`), where each row's `asking` is a list where `undefined` is expected.
+- golden-shared-empty (a fourth variant, taken so the golden's second title is seen failing too) fails the second test: a registry that is absent or failed no longer hands over one shared empty list.
+- quiet-raw-flag fails both the new row and M34: with the fold dropped, a Starting to Live flip with supplied questions changes the snapshot reference. The row's own assertion on the reference fails before its heard count is returned.
+
+### golden-precedence
+- scratch: v07 at 479484f249
+- edit: in Gates.ts's questionsViewOf, tested input.unsampled before input.questionsFailed (the thunk's failure and the unsampled flag swap precedence)
+- diff: 8ec76fc11fbc9030ced3b9c560e345b131539f5690f65f0ac7872313fc62c5ce (1 files, +4 -4)
+- run: vitest --project devtools packages/devtools/test/model/Gates.join.characterisation.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/devtools/test/model/Gates.join.characterisation.test.ts :: the join's inputs every combination of the two reads, the supplied questions and the poll's flag decides the same two views and rows
+- failing text: AssertionError: registry=Unwatched asked=Failed supplied=absent poll=unsampled: expected { gates: 'Absent', …(4) } to deeply equal { gates: 'Absent', …(4) }
+
+### golden-registry-claim
+- scratch: v07b at 479484f249
+- edit: in Gates.ts's joinQuestions, computed asking with instancesAsking even when input.failed is set (a failed registry read still claims who asks)
+- diff: 1178fb9a03a9a737f9c3afad5d0b4a1a1d2167474cbdf3a08cc4a0ab86c4e5fd (1 files, +1 -2)
+- run: vitest --project devtools packages/devtools/test/model/Gates.join.characterisation.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/devtools/test/model/Gates.join.characterisation.test.ts :: the join's inputs every combination of the two reads, the supplied questions and the poll's flag decides the same two views and rows
+- failing text: AssertionError: registry=Failed asked=Unhanded supplied=listed poll=unsampled: expected { …(5) } to deeply equal { …(5) }
+
+### quiet-raw-flag
+- scratch: v07c at 479484f249
+- edit: in DockModel.ts's questions key, set unsampled to isUnsampled(status) with the supplied === undefined fold dropped
+- diff: 99c515515281f3d4bb0598c8ad745a1a15bf9896fd68e8d19fb04b37ea248235 (1 files, +1 -1)
+- run: vitest --project devtools packages/devtools/test/model/DockModel.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/devtools/test/model/DockModel.test.ts :: the questions store (M32, M32 b, M34, M36, M47, P2) M34: a supplied question list keeps one snapshot while the poll goes from Starting to Live
+- seen failing: packages/devtools/test/model/DockModel.test.ts :: the questions store (M32, M32 b, M34, M36, M47, P2) the questions store moves once per key field
+- failing text: AssertionError: expected { gates: { _tag: 'Absent' }, …(2) } to equal { gates: { _tag: 'Absent' }, …(2) }
+- failing text: AssertionError: a status flip with supplied questions keeps the snapshot: expected { gates: { _tag: 'Absent' }, …(2) } to equal { gates: { _tag: 'Absent' }, …(2) }
+
+### golden-shared-empty
+- scratch: v07d at 479484f249
+- edit: in Gates.ts's joinQuestions, replaced the shared NO_INSTANCES with a fresh empty array per call (a registry that is absent or failed no longer hands over one shared list)
+- diff: 5235610f5ae025f03621394a21a28b437ae65f1956d840fd9e599a749bf43627 (1 files, +1 -1)
+- run: vitest --project devtools packages/devtools/test/model/Gates.join.characterisation.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/devtools/test/model/Gates.join.characterisation.test.ts :: the join's inputs a registry that is absent or could not be read hands over one shared empty list, and a read registry its own array
+- failing text: AssertionError: expected [] to equal []
