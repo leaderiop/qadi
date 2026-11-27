@@ -128,6 +128,7 @@ const TYPE_ONLY_PROBES = [
   "PortDescription",
   "PortFixtureData",
   "PortSpanName",
+  "UndeterminedChanged",
 ];
 
 /**
@@ -139,7 +140,7 @@ const TYPE_ONLY_PROBES = [
  * reads a property of it, so deleting the probe, or leaving it in code that
  * never runs, fails the gate.
  */
-const RUNTIME_PROBES = ["PORT_NAMES", "effectiveEffect", "tabulatePorts"];
+const RUNTIME_PROBES = ["PORT_NAMES", "WIRE_VERSIONS", "diffTraces", "effectiveEffect", "tabulatePorts"];
 
 /**
  * The `@qadi/react` calls check 4's consumer must make when it runs, each a function name
@@ -584,6 +585,8 @@ import {
   type DecisionCacheShape,
   DecisionHistoryUnknown,
   DecisionRecord,
+  denyWhen,
+  diffTraces,
   effectiveEffect,
   type ErrorOf,
   evaluate,
@@ -594,9 +597,12 @@ import {
   hasActed,
   hasAttribute,
   hasPermission,
+  hasRelationship,
+  hasRole,
   hasSignature,
   type LeafRequests,
   permission,
+  permitWhen,
   PORT_FIXTURES,
   PORT_NAMES,
   type PortDescription,
@@ -606,6 +612,7 @@ import {
   type PortSpanOf,
   RelationshipResolverNever,
   role,
+  rules,
   type ServiceOf,
   type ShapeOf,
   signatureAnswerFromSignatures,
@@ -615,6 +622,9 @@ import {
   tabulatePorts,
   thrownMessage,
   toPredicate,
+  type UndeterminedChanged,
+  WIRE_VERSION,
+  WIRE_VERSIONS,
 } from "@qadi/core";
 import { makeQadi } from "@qadi/promise";
 import { qadiTestLayer } from "@qadi/testing";
@@ -632,6 +642,7 @@ import {
   type GateInstanceLike,
   type GateRegistryLike,
   ingest,
+  inspect,
   makeDiagnosticsFeed,
   makeGatesFeed,
   makeTimelineFeed,
@@ -1015,6 +1026,35 @@ expect("each port opens its own span", new Set(PORT_NAMES.map((name) => PORTS[na
 // The published walk, translation and rendering read this normaliser (ADR-QD-213).
 expect("rule effect outside the union reads as Deny", effectiveEffect(JSON.parse('"Xor"')), "Deny");
 expect("Permit reads as Permit", effectiveEffect("Permit"), "Permit");
+
+// A deny row whose condition cannot be established refuses: alice holds the role the permit row names, yet the
+// relationship the deny row asks has no resolver wired (RelationshipResolverNever), so the table is a Deny that
+// says so. The mark crosses the packed core, the sink wire's versions, the trace diff, the facade and the inspector.
+const memberTable = rules([denyWhen(hasRelationship("blocked")), permitWhen(hasRole("editor"))], { combining: "DenyOverrides" });
+const refused = await Effect.runPromise(
+  evaluate(memberTable, { resource: { id: "r1" } }).pipe(
+    Effect.provide(currentSubjectLayer(alice)),
+    Effect.provide(services),
+  ),
+);
+expect("deny row that cannot be established refuses", refused._tag, "Deny");
+expect("the refusal names the row", refused.trace.reason, "rules[0] could not be established");
+expect("the refusal carries the mark", refused.trace.undetermined, true);
+expect("the sink wire writes version 3", WIRE_VERSION, 3);
+expect("the sink wire reads versions 2 and 3", WIRE_VERSIONS.join(","), "2,3");
+const { undetermined: refusedMark, ...unmarked } = refused.trace;
+const markDiffs = diffTraces(refused.trace, unmarked);
+expect("a mark-only change is one difference", markDiffs.map((difference) => difference._tag).join(","), "UndeterminedChanged");
+const markFound = markDiffs.find(
+  (difference): difference is UndeterminedChanged => difference._tag === "UndeterminedChanged",
+);
+if (markFound === undefined) throw new Error("consumer: the diff holds no UndeterminedChanged");
+const markChange: UndeterminedChanged = markFound;
+expect("the diff says the mark was present before", markChange.before === refusedMark, true);
+const memberFacade = makeQadi(services);
+expect("the promise facade resolves false for a refusal", await memberFacade.check(alice, memberTable, { resource: { id: "r1" } }), false);
+await memberFacade.dispose();
+expect("the inspector shows the mark at the root", inspect(memberTable, refused.trace).undetermined, true);
 
 // The fixture overload of tabulatePorts: one builder per port, each from that port's own data, which only that
 // overload types, so each call below compiles only through it.
