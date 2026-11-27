@@ -5,16 +5,16 @@ milestone_name: Arch Wave 17
 current_phase: 93
 current_phase_name: Hydration is tested through its plan
 status: executing
-stopped_at: Completed 93-05-PLAN.md
-last_updated: "2026-11-27T07:54:00.484Z"
+stopped_at: Completed 93-06-PLAN.md
+last_updated: "2026-11-27T07:59:01.810Z"
 last_activity: 2026-11-27
 last_activity_desc: Phase 93 execution started
-state_head: b708cf9474ed6b00202b8a56479ae82a853f15bc
+state_head: 5c76cee3a68ed1af0473845486fd48c1d6330a93
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 34
-  completed_plans: 21
+  completed_plans: 22
   percent: 13
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 ## Current Position
 
 Phase: 93 (Hydration is tested through its plan) — EXECUTING
-Plan: 6 of 18
+Plan: 7 of 18
 Status: Ready to execute
 Last activity: 2026-11-27 — Phase 93 execution started
 
@@ -767,6 +767,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase 93 P03 | one session | 2 tasks | 2 files |
 | Phase 93 P04 | 50 min | 2 tasks | 1 files |
 | Phase 93 P05 | 40min | 2 tasks | 2 files |
+| Phase 93 P06 | 25 min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -1382,6 +1383,7 @@ Progress: [█░░░░░░░░░] 13%
 - [Phase 93]: 93-04: Phase 92's pins mode is kept in the earlier-phase ledger because the history it reads is an ancestor of this branch (decided autonomously)
 - [Phase 93]: 93-05: no correction commit; every earlier-phase ledger prediction held on the planted rehearsal (decided autonomously)
 - [Phase 93]: 93-05: the retire row is not widened to accept git's moved-to wording; the pairing risk is measured and recorded as the earlier-pair block (decided autonomously)
+- [Phase 93]: Seam budget first-landing counts are 6, 1 and 2; the planners are guarded in source by a counted house-style rule and kept out of the barrel (decided autonomously)
 
 ### Pending Todos
 
@@ -1471,8 +1473,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T07:54:00.435Z
-Stopped at: Completed 93-05-PLAN.md
+Last session: 2026-11-27T07:58:53.758Z
+Stopped at: Completed 93-06-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
