@@ -5,16 +5,16 @@ milestone_name: Arch Wave 17
 current_phase: 94
 current_phase_name: The audit files that dodge a cycle fold into their owners
 status: executing
-stopped_at: Completed 94-04-PLAN.md
-last_updated: "2026-11-27T12:53:35.004Z"
+stopped_at: Completed 94-05-PLAN.md
+last_updated: "2026-11-27T13:00:36.441Z"
 last_activity: 2026-11-27
 last_activity_desc: Phase 94 execution started
-state_head: 3f14735f5de838c35aba649652afcff394911f84
+state_head: ee1cb3184732cd8ab096b0e6d4d71728e0c5f421
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 56
-  completed_plans: 38
+  completed_plans: 39
   percent: 25
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 ## Current Position
 
 Phase: 94 (The audit files that dodge a cycle fold into their owners) — EXECUTING
-Plan: 5 of 22
+Plan: 6 of 22
 Status: Ready to execute
 Last activity: 2026-11-27 — Phase 94 execution started
 
@@ -784,6 +784,7 @@ Progress: [███░░░░░░░] 25%
 | Phase 94 P02 | 6 min | 2 tasks | 3 files |
 | Phase 94 P03 | 35 min | 2 tasks | 2 files |
 | Phase 94 P04 | 3 sessions | 2 tasks | 1 files |
+| Phase 94 P05 | 30 min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -1413,6 +1414,7 @@ Progress: [███░░░░░░░] 25%
 - [Phase 94]: 94-01: the phase scorer locates coverage-base, surface-base, close and coverage-close commits by exact subject and order, not position (decided autonomously)
 - [Phase 94]: seen-failing lines are file-qualified; scan-ids exempts only a line the base already holds in the same file (or the same package's tests); a variant script run refuses a clone with no copy of the script
 - [Phase 94]: 94-04: the phase modes write only the folds file, a surface snapshot and their own run directories; close runs evidence once per plan, and only plan 05's list names circular
+- [Phase 94]: Plan 05: the evidence mode is shown failing by an empty file and by a block under another plan; the variant over a block reading the not-evidence phrase is left unrecorded because its judge message repeats the phrase and would fail the final evidence check (decided autonomously)
 
 ### Pending Todos
 
@@ -1503,8 +1505,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T12:53:34.946Z
-Stopped at: Completed 94-04-PLAN.md
+Last session: 2026-11-27T13:00:36.384Z
+Stopped at: Completed 94-05-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
