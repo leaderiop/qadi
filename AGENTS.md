@@ -626,6 +626,30 @@ reviewed edit to the budget and this table together.
 | ------------------ | ----- | --- |
 | `packages/react/src/DeveloperSignals.ts` | 1 | `warnedInstrumentedInProduction`: the production-instrumentation line is printed once per process however many providers mount, and an atom set or a provider is narrower than a process (ADR-QD-184). |
 
+**The audit codec's record of the rows it made has one writer and one reader:
+`AUDIT_ROW_RECORD_BUDGET`** (ADR-QD-207). A row is a value only its codec makes
+(ADR-QD-190), and a store client returns rows as `any`, so the codec records each row it
+makes in one `const` `WeakSet` and the admission step asks the one guard that reads it, by
+identity. The record protects only while nothing else can write it, and the guard only
+while nothing else narrows a value to a row, so in `packages/audit/src` these tokens are
+counted per file and allowed only in the files below, checked in both directions
+(`[audit-row-record]`): `new WeakSet`, `codecMade`, `isCodecMade`, `is AuditEntry`, and
+`instanceof`, `globalThis` and `Symbol.for`, none of which a budgeted file holds (a class
+check is answered by a prototype, and a registry shared by every loaded copy would let a
+host record a row of its own). A new one fails, and so does a count silently moving. The
+tokens are read with comments and strings stripped, so a doc comment may name them. A count
+is per file, so `[audit-row-record-calls]` also reads the body of `madeByCodec` for the one
+write, of `isCodecMade` for the one read and of `admitRows` for the one call of the guard,
+and requires `codecMade` to be a top-level `const` that is not exported. The names are
+checked to exist (`[audit-row-record-names]`), and this table is checked against the budget
+(`[audit-row-record-table]`). Test scope is exempt, because a test builds a foreign row on
+purpose. A new row is a reviewed edit to the budget and this table together.
+
+| Audit row record | Count | Why |
+| ---------------- | ----- | --- |
+| `packages/audit/src/AuditEntry.ts` | 6 | The record's declaration (`new WeakSet`, `codecMade`), its one write in `madeByCodec`, the guard's signature (`isCodecMade`, `is AuditEntry`) and its one read in the guard's body. |
+| `packages/audit/src/HostBatch.ts` | 2 | The guard's import and its one call in `admitRows`, the admission step. |
+
 ## 7. Schema
 
 Domain types are ordinarily **hand-written interfaces** with template-literal

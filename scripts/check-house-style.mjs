@@ -62,6 +62,12 @@
  * payload or seeds without its report (ADR-QD-206, AGENTS.md section 13). A count
  * is per file, so `[hydration-seam-calls]` also reads each entry point's own body
  * for its planner call and its emitter call.
+ * The fifteenth, `AUDIT_ROW_RECORD_BUDGET`, is `packages/audit/src` only: the record
+ * of the rows the audit codec made has one declaration, one write and one read, and
+ * only the admission step asks the guard that reads it, so no host can record a row of
+ * its own (ADR-QD-207, AGENTS.md section 6). Its counts are per file, so
+ * `[audit-row-record-calls]` also reads the body of each function that writes, reads
+ * or asks the record.
  *
  * The three whole-file, cross-line-break checks below (`no-prefixed-error-tag`,
  * `no-catchtags-object-form`, `no-named-effect-submodule-import`) already run
@@ -752,6 +758,65 @@ const HYDRATION_SEAM_TOKEN = /\bplanDehydration\b|\bplanHydration\b|\bemitDehydr
 const HYDRATION_SEAM_LINES = new Map();
 
 /**
+ * The audit package's record of the rows its codec made, by file and exact token count
+ * (ADR-QD-207, AGENTS.md section 6).
+ *
+ * A row is a value only the codec makes (ADR-QD-190). The type refuses a literal, but a store
+ * client hands rows back as `any`, so the codec records each row it makes in one `WeakSet`,
+ * and the admission step asks the one guard that reads it, by identity. The record is useful
+ * only while nobody else can write it, and the guard only while nothing else narrows a value
+ * to a row, so in `packages/audit/src` each token below is counted per file: `new WeakSet`
+ * (one record, in the row's module), `codecMade` (its declaration, its one write and its one
+ * read), `isCodecMade` (the guard's declaration, and the admission step's import and call),
+ * `is AuditEntry` (the one predicate that narrows to a row), and `instanceof`, `globalThis`
+ * and `Symbol.for`, which count nothing in a budgeted file because a class check is answered
+ * by a prototype and a registry shared by every loaded copy would let a host record a row.
+ * Checked in both directions, with a names guard, a check that AGENTS.md section 6's table
+ * lists exactly these files, and, because a count is per file, a read of the body of the
+ * function that writes the record, the one that reads it and the one that asks the guard.
+ * Test scope is exempt: a test builds a foreign row on purpose.
+ *
+ * @type {Readonly<Record<string, number>>}
+ */
+const AUDIT_ROW_RECORD_BUDGET = {
+  // `new WeakSet` and `codecMade` in the declaration, `codecMade.add` in `madeByCodec`, `isCodecMade` and `is AuditEntry` in the guard's signature, `codecMade.has` in its body.
+  "packages/audit/src/AuditEntry.ts": 6,
+  // The guard's import and its one call in `admitRows`.
+  "packages/audit/src/HostBatch.ts": 2,
+};
+
+/**
+ * The declaration each `AUDIT_ROW_RECORD_BUDGET` file's tokens belong to, checked to exist verbatim
+ * (the rename guard `UNTRUSTED_DECODE_BUDGET_NAMES` gives its table).
+ *
+ * @type {Readonly<Record<string, ReadonlyArray<string>>>}
+ */
+const AUDIT_ROW_RECORD_BUDGET_NAMES = {
+  "packages/audit/src/AuditEntry.ts": ["codecMade", "madeByCodec", "isCodecMade"],
+  "packages/audit/src/HostBatch.ts": ["admitRows"],
+};
+
+/**
+ * The call each function of the record makes, in the file that declares it. The count above cannot see
+ * a write moved to another function of the same file, because the file's total stays the same, so the
+ * body of each is read (`[audit-row-record-calls]`). A body runs from its declaration to the next
+ * top-level declaration, read on comment-blanked text.
+ *
+ * @type {ReadonlyArray<{ readonly file: string, readonly fn: string, readonly call: string }>}
+ */
+const AUDIT_ROW_RECORD_CALLS = [
+  { file: "packages/audit/src/AuditEntry.ts", fn: "madeByCodec", call: "codecMade.add" },
+  { file: "packages/audit/src/AuditEntry.ts", fn: "isCodecMade", call: "codecMade.has" },
+  { file: "packages/audit/src/HostBatch.ts", fn: "admitRows", call: "isCodecMade" },
+];
+
+/** What names the audit row record: global, so a line with two tokens counts two. */
+const AUDIT_ROW_RECORD_TOKEN = /\bnew\s+WeakSet\b|\bcodecMade\b|\bisCodecMade\b|\bis\s+AuditEntry\b|\binstanceof\b|\bglobalThis\b|\bSymbol\s*\.\s*for\b/g;
+
+/** @type {Map<string, number[]>} */
+const AUDIT_ROW_RECORD_LINES = new Map();
+
+/**
  * Module-scope `let` and `var` bindings in library source, by file and exact count
  * (ADR-QD-184).
  *
@@ -1402,6 +1467,15 @@ for (const file of sources) {
         HYDRATION_SEAM_LINES.set(rel, found);
       }
     }
+    // The audit package's source only, like the scans above: a test builds a foreign row on purpose.
+    if (!isTestFile && rel.startsWith("packages/audit/src/")) {
+      const matches = line.match(AUDIT_ROW_RECORD_TOKEN) ?? [];
+      if (matches.length > 0) {
+        const found = AUDIT_ROW_RECORD_LINES.get(rel) ?? [];
+        for (let i = 0; i < matches.length; i += 1) found.push(index + 1);
+        AUDIT_ROW_RECORD_LINES.set(rel, found);
+      }
+    }
     // Library source only: the sink is read in one place (`SinkEmit.ts`), so
     // "an observer can never deny" (INV-QD-035) has locality. A presence read
     // for reporting, not an emission, is allowlisted by file.
@@ -1980,6 +2054,107 @@ for (const [rel, names] of Object.entries(HYDRATION_SEAM_BUDGET_NAMES)) {
     if (listed.has(rel)) continue;
     failures += 1;
     console.error(`AGENTS.md  [hydration-seam-table] ${rel} is in HYDRATION_SEAM_BUDGET with no row in section 13's table.`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// AGENTS.md section 6 / ADR-QD-207 — the audit codec's record of the rows it made has one
+// declaration, one write and one read, and only the admission step asks the guard that reads
+// it. Checked in both directions like the budgets above: a second writer, reader or predicate
+// is a way for a host to record or claim a row, and a budgeted count moving means the table
+// describes code that changed.
+// ---------------------------------------------------------------------------
+
+for (const [rel, budget] of Object.entries(AUDIT_ROW_RECORD_BUDGET)) {
+  const found = AUDIT_ROW_RECORD_LINES.get(rel) ?? [];
+  if (found.length !== budget) {
+    failures += 1;
+    console.error(
+      `${rel}  [audit-row-record] declares ${budget} audit row record token(s), found ${found.length}` +
+        `${found.length > 0 ? ` at line(s) ${found.join(", ")}` : ""}.\n` +
+        `    The record has one declaration, one write and one read; update AUDIT_ROW_RECORD_BUDGET and AGENTS.md section 6's table together.`,
+    );
+  }
+}
+
+for (const [rel, found] of AUDIT_ROW_RECORD_LINES) {
+  if (rel in AUDIT_ROW_RECORD_BUDGET) continue;
+  failures += 1;
+  console.error(
+    `${rel}:${found.join(", ")}  [audit-row-record] The audit row record, its guard, a predicate that narrows to a row, \`instanceof\`, \`globalThis\` or \`Symbol.for\` outside the row's module and the admission step.\n` +
+      `    Only the codec records a row and only the admission step asks the guard; update AUDIT_ROW_RECORD_BUDGET and AGENTS.md section 6's table together.`,
+  );
+}
+
+for (const [rel, names] of Object.entries(AUDIT_ROW_RECORD_BUDGET_NAMES)) {
+  const content = readFileSync(join(ROOT, rel), "utf8");
+  for (const name of names) {
+    if (new RegExp(`\\b(?:const|function)\\s+${name}\\b`).test(content)) continue;
+    failures += 1;
+    console.error(
+      `${rel}  [audit-row-record-names] AUDIT_ROW_RECORD_BUDGET_NAMES names \`${name}\`, but no ` +
+        `such declaration appears in this file: it was renamed without the budget's names following.`,
+    );
+  }
+}
+
+// A count is per file, so a call moved to another function of the file keeps it. Each function's own body must hold its call,
+// and the record itself is a `const` that is not exported.
+{
+  const nextDeclaration = /^(?:export\s+)?(?:const|function|interface|type|class)\b/m;
+  for (const { file, fn, call } of AUDIT_ROW_RECORD_CALLS) {
+    const code = blankCode(readFileSync(join(ROOT, file), "utf8").replace(/\r\n/g, "\n"));
+    const at = code.search(new RegExp(`^(?:export\\s+)?const\\s+${fn}\\b`, "m"));
+    if (at === -1) {
+      failures += 1;
+      console.error(`${file}  [audit-row-record-calls] no top-level declaration of \`${fn}\` was found.`);
+      continue;
+    }
+    const rest = code.slice(at + 1);
+    const next = rest.search(nextDeclaration);
+    const body = next === -1 ? rest : rest.slice(0, next);
+    if (new RegExp(`\\b${call.replace(".", "\\.")}\\(`).test(body)) continue;
+    failures += 1;
+    console.error(
+      `${file}  [audit-row-record-calls] \`${fn}\` does not call \`${call}\`.\n` +
+        `    The record is written only by the codec's own function and read only by the guard; a call moved elsewhere in the file keeps the count and loses the rule.`,
+    );
+  }
+  const entry = blankCode(readFileSync(join(ROOT, "packages/audit/src/AuditEntry.ts"), "utf8").replace(/\r\n/g, "\n"));
+  if (!/^const\s+codecMade\s*=\s*new\s+WeakSet\b/m.test(entry)) {
+    failures += 1;
+    console.error(
+      "packages/audit/src/AuditEntry.ts  [audit-row-record-calls] `codecMade` is not declared as a top-level `const` that is not exported.\n" +
+        "    The record is module-private: an exported or rebound record lets a host record a row of its own.",
+    );
+  }
+}
+
+// AGENTS.md section 6's table is the budget stated for readers: its file column must be exactly the budget's keys, with the same counts.
+{
+  const agents = readFileSync(join(ROOT, "AGENTS.md"), "utf8").replace(/\r\n/g, "\n").split("\n");
+  const header = agents.findIndex((l) => /^\|\s*Audit row record\s*\|\s*Count\s*\|\s*Why\s*\|/.test(l));
+  /** @type {Map<string, number>} */
+  const listed = new Map();
+  if (header !== -1) {
+    for (let i = header + 2; i < agents.length && agents[i].startsWith("|"); i += 1) {
+      const m = /^\|\s*`([^`]+)`\s*\|\s*(\d+)\s*\|/.exec(agents[i]);
+      if (m !== null) listed.set(m[1], Number(m[2]));
+    }
+  }
+  if (header === -1) {
+    failures += 1;
+    console.error("AGENTS.md  [audit-row-record-table] the section 6 `| Audit row record | Count | Why |` table was not found.");
+  }
+  for (const [rel, count] of listed) {
+    if (rel in AUDIT_ROW_RECORD_BUDGET && AUDIT_ROW_RECORD_BUDGET[rel] === count) continue;
+    failures += 1;
+    console.error(`AGENTS.md  [audit-row-record-table] section 6 lists ${rel} (${count}), which AUDIT_ROW_RECORD_BUDGET does not match.`);
+  }
+  for (const rel of Object.keys(AUDIT_ROW_RECORD_BUDGET)) {
+    if (listed.has(rel)) continue;
+    failures += 1;
+    console.error(`AGENTS.md  [audit-row-record-table] ${rel} is in AUDIT_ROW_RECORD_BUDGET with no row in section 6's table.`);
   }
 }
 
