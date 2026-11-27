@@ -87,13 +87,13 @@ expands into 12 tests (vitest ran 15 = 3 + 12); the three `.tst.ts` files hold 5
 
 ## packages/audit/test/UnwrittenRow.test.ts
 
-- one row per unwritten staging decides lost-ness (ARCH-95, D-05) — retargeted
+- one row per unwritten staging decides lost-ness (ARCH-95, D-05) — renamed → one row per unwritten staging decides lost-ness
 - NotWired: lost, named not_wired — retargeted
 - Staged: staging only, with no word — retargeted
 - StageFailed: lost, named failed — retargeted
-- durabilityOf and the lost label read the row (D-05) — retargeted
+- durabilityOf and the lost label read the row (D-05) — renamed → durabilityOf and the lost label read the row
 - ${c.name}.${s.name}: durability and lost label are the row's — retargeted
-- the unwritten line warns exactly when the row says lost (D-05a) — retargeted
+- the unwritten line warns exactly when the row says lost (D-05a) — renamed → the unwritten line warns exactly when the row says lost
 - ${c.name}.${s.name}: Warn when lost, Info when staged — retargeted
 
 ## packages/audit/test/UnwrittenRow.tst.ts

@@ -26,7 +26,7 @@ const cases = [
   { name: "Skipped", after: "skipped_open", make: AuditWriteOutcome.Skipped },
 ] as const;
 
-describe("one row per unwritten staging decides lost-ness (ARCH-95, D-05)", () => {
+describe("one row per unwritten staging decides lost-ness", () => {
   it("NotWired: lost, named not_wired", () => {
     assert.deepStrictEqual(unwrittenRow(UnwrittenStaging.NotWired()), { durability: "Lost", lost: "not_wired" });
   });
@@ -40,7 +40,7 @@ describe("one row per unwritten staging decides lost-ness (ARCH-95, D-05)", () =
   });
 });
 
-describe("durabilityOf and the lost label read the row (D-05)", () => {
+describe("durabilityOf and the lost label read the row", () => {
   for (const c of cases) {
     for (const s of stagings) {
       it(`${c.name}.${s.name}: durability and lost label are the row's`, () => {
@@ -56,7 +56,7 @@ describe("durabilityOf and the lost label read the row (D-05)", () => {
   }
 });
 
-describe("the unwritten line warns exactly when the row says lost (D-05a)", () => {
+describe("the unwritten line warns exactly when the row says lost", () => {
   for (const c of cases) {
     for (const s of stagings) {
       it(`${c.name}.${s.name}: Warn when lost, Info when staged`, () => {

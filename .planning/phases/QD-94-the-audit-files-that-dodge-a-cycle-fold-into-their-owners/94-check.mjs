@@ -204,6 +204,12 @@ const STRAY_EXPLAINED = [
     subject: "docs(94): name the unwritten row in the module header of AuditWriteOutcome.ts",
     paths: ["packages/audit/src/AuditWriteOutcome.ts", `${D}94-check.mjs`],
   },
+  {
+    // The review found a ticket id and plan-decision numbers in three describe titles of a test file the phase edited; the ledger
+    // records the renames, so this commit also touches the rows file.
+    subject: "test(94): drop the ticket and decision ids from the unwritten row titles",
+    paths: ["packages/audit/test/UnwrittenRow.test.ts", `${D}94-ROWS.md`, `${D}94-check.mjs`],
+  },
 ];
 
 // ---- the phase table, the commit judge ----
