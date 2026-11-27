@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-18                                    |
-> | Revision       | 1.12                                            |
+> | Revision       | 1.13                                            |
 > | Effective Date | 2026-10-07                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.12 (2026-11-16): BEH-QD-593: a tag outside the union now throws a TypeError, not Match's absurd error; the class is not to be relied on (ARCH-98, review iteration 2 IN-01)<br>1.11 (2026-11-16): BEH-QD-593: a tag outside the union throws before any child's arm runs (ARCH-98, review iteration 1 IN-02)<br>1.10 (2026-11-16): BEH-QD-593 and BEH-QD-595: foldTrace reads the arity record; renderTrace and diffTraces read no arity (ARCH-98, CCR-QD-442)<br>1.9 (2026-11-14): BEH-QD-542: explain reads literals through valueLabel; an unwalkable list is the fixed words (ARCH-88, CCR-QD-432)<br>1.8 (2026-11-14): BEH-QD-542: a literal with no JSON form is explained by a fixed rule, and never throws (ARCH-88, CCR-QD-432)<br>1.7 (2026-10-07): BEH-QD-144 — `renderTrace` is stack-safe and caps indentation (`indentLimit`); BEH-QD-319 added — `foldAligned` and `foldTrace` (ADR-QD-101, CCR-QD-191)<br>1.6 (2026-10-07): BEH-QD-303 gains `foldExplanationCases`, `ExplanationCases` and `RowResult`; `explain` and `renderExplanation` fold case-wise (ADR-QD-090 amendment, CCR-QD-190)<br>1.5 (2026-10-06): BEH-QD-139 — a `fieldStrategy` or `combining` outside its closed union MUST appear verbatim with what it is evaluated as; BEH-QD-141 — `renderExplanation` MUST NOT throw on one; BEH-QD-137 — an empty `All` carrying one is not atomic (ADR-QD-092 amendment, CCR-QD-183)<br>1.4 (2026-10-04): BEH-QD-141 — `explain` and `renderExplanation` MUST NOT exhaust the call stack, matchers included; BEH-QD-303 added (`foldExplanation`) (ADR-QD-090, CCR-QD-170)<br>1.3 (2026-09-07): BEH-QD-139 gains an explicit requirement that `fieldStrategy` and `HasRelationship.depth` appear when non-default; `depth` was missing from the rendering entirely (INV-QD-031, issue 45, CCR-QD-114)<br>1.2 (2026-08-23): BEH-QD-137 — a rendering denotes exactly one policy; composite children are parenthesised (ADR-QD-042, INV-QD-031, CCR-QD-057)<br>1.1 (2026-08-23): BEH-QD-144 — `renderTrace`, the decision-side counterpart to `renderExplanation` (ADR-QD-039, CCR-QD-053)<br>1.0 (2026-07-26): Initial release (CCR-QD-028) |
+> | Change History | 1.13 (2026-11-27): BEH-QD-141 extends rendering totality to a rule effect and a leaf scope; BEH-QD-319 says a position's effect is the effect the row is evaluated as (ADR-QD-213, CCR-QD-492)<br>1.12 (2026-11-16): BEH-QD-593: a tag outside the union now throws a TypeError, not Match's absurd error; the class is not to be relied on (ARCH-98, review iteration 2 IN-01)<br>1.11 (2026-11-16): BEH-QD-593: a tag outside the union throws before any child's arm runs (ARCH-98, review iteration 1 IN-02)<br>1.10 (2026-11-16): BEH-QD-593 and BEH-QD-595: foldTrace reads the arity record; renderTrace and diffTraces read no arity (ARCH-98, CCR-QD-442)<br>1.9 (2026-11-14): BEH-QD-542: explain reads literals through valueLabel; an unwalkable list is the fixed words (ARCH-88, CCR-QD-432)<br>1.8 (2026-11-14): BEH-QD-542: a literal with no JSON form is explained by a fixed rule, and never throws (ARCH-88, CCR-QD-432)<br>1.7 (2026-10-07): BEH-QD-144 — `renderTrace` is stack-safe and caps indentation (`indentLimit`); BEH-QD-319 added — `foldAligned` and `foldTrace` (ADR-QD-101, CCR-QD-191)<br>1.6 (2026-10-07): BEH-QD-303 gains `foldExplanationCases`, `ExplanationCases` and `RowResult`; `explain` and `renderExplanation` fold case-wise (ADR-QD-090 amendment, CCR-QD-190)<br>1.5 (2026-10-06): BEH-QD-139 — a `fieldStrategy` or `combining` outside its closed union MUST appear verbatim with what it is evaluated as; BEH-QD-141 — `renderExplanation` MUST NOT throw on one; BEH-QD-137 — an empty `All` carrying one is not atomic (ADR-QD-092 amendment, CCR-QD-183)<br>1.4 (2026-10-04): BEH-QD-141 — `explain` and `renderExplanation` MUST NOT exhaust the call stack, matchers included; BEH-QD-303 added (`foldExplanation`) (ADR-QD-090, CCR-QD-170)<br>1.3 (2026-09-07): BEH-QD-139 gains an explicit requirement that `fieldStrategy` and `HasRelationship.depth` appear when non-default; `depth` was missing from the rendering entirely (INV-QD-031, issue 45, CCR-QD-114)<br>1.2 (2026-08-23): BEH-QD-137 — a rendering denotes exactly one policy; composite children are parenthesised (ADR-QD-042, INV-QD-031, CCR-QD-057)<br>1.1 (2026-08-23): BEH-QD-144 — `renderTrace`, the decision-side counterpart to `renderExplanation` (ADR-QD-039, CCR-QD-053)<br>1.0 (2026-07-26): Initial release (CCR-QD-028) |
 
 _Previous: [17 — Concurrent Evaluation](./17-concurrency.md)_
 
@@ -194,8 +194,17 @@ REQUIREMENT: Every `Policy` variant, every `Matcher` and every `ValueRef` MUST
 REQUIREMENT: `explain` MUST NOT fail and MUST NOT refuse a policy.
              `renderExplanation` MUST NOT throw for any explanation `explain`
              returns — including one built from a policy assembled in code
-             whose `fieldStrategy` or `combining` is outside its closed union.
+             whose `fieldStrategy`, `combining`, a rule's `effect` or a leaf's
+             `scope` is outside its closed union.
 ```
+
+> **Extended in CCR-QD-492.** The totality requirement covers a rule `effect` and
+> a leaf `scope` too. A rule whose `effect` is outside `"Permit" | "Deny"` is
+> rendered with the written value and the effect it is evaluated as (`Deny`), and
+> a history or signature leaf whose `scope` is outside `"Resource" | "Any"` with
+> the written value and the `"Resource"` reading, neither throwing for a
+> non-string value.
+> [ADR-QD-213](../decisions/213-a-closed-union-policy-field-read-in-process-fails-closed.md)
 
 > **Extended in CCR-QD-183.** `explain` itself never threw on such a policy;
 > `renderExplanation` did, through a `Match.exhaustive` over the closed union,
@@ -430,7 +439,7 @@ export interface AlignedNode {
   readonly explanation: Explanation;
   readonly trace: Trace | undefined;
   readonly key: string;
-  readonly effect: Row["effect"] | undefined;
+  readonly effect: RuleEffect | undefined;
 }
 
 export const foldAligned: <R>(
@@ -464,8 +473,9 @@ REQUIREMENT: `foldAligned` MUST call `combine` once per position of the explanat
 REQUIREMENT: A position's `trace` MUST be the `i`th child of its parent's trace, and
              `undefined` when the parent has no `i`th child or has no trace. Its `key`
              MUST equal `tracePathKey` of the path that reaches it, and its `effect`
-             MUST be the row's effect for a `Table` row's condition and `undefined`
-             elsewhere.
+             MUST be the effect the row is evaluated as (`effectiveEffect` of the
+             row's effect) for a `Table` row's condition and `undefined` elsewhere.
+             The written value stays on the explanation's row.
 ```
 
 ```

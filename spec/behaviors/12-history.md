@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-12                                    |
-> | Revision       | 1.6                                            |
+> | Revision       | 1.7                                            |
 > | Effective Date | 2026-07-26                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.6 (2026-11-23): BEH-QD-093: a member is absent when the request's value is unreadable or not admitted by its schema (code review iteration 2 IN-02, ADR-QD-189, CCR-QD-468)<br>1.5 (2026-11-23): BEH-QD-093: the event is absent whenever its schema refuses the value, and the cause is the store's own when the key admits it (code review WR-02, ADR-QD-189, CCR-QD-468)<br>1.4 (2026-11-23): BEH-QD-093: a row that cannot be read fails typed, and its pinning rows (code review WR-01, ADR-QD-189, CCR-QD-468)<br>1.3 (2026-11-23): BEH-QD-093: the event is optional, and the fixture fails a row or request the key refuses (ARCH-123, ADR-QD-189, CCR-QD-468)<br>1.2 (2026-11-18): BEH-QD-607 (ARCH-101, CCR-QD-445)<br>1.1 (2026-11-10): BEH-QD-092 — HasSignature reads "Any" narrower than history does: signatures on file subject-wide, and a discharge on a resource without a string id is refused (ARCH-59, ADR-QD-117, CCR-QD-395)<br>1.0 (2026-07-26): Initial release (CCR-QD-016) |
+> | Change History | 1.7 (2026-11-27): BEH-QD-092 — a leaf scope outside the union is read as Resource by every reader (ADR-QD-213, CCR-QD-492)<br>1.6 (2026-11-23): BEH-QD-093: a member is absent when the request's value is unreadable or not admitted by its schema (code review iteration 2 IN-02, ADR-QD-189, CCR-QD-468)<br>1.5 (2026-11-23): BEH-QD-093: the event is absent whenever its schema refuses the value, and the cause is the store's own when the key admits it (code review WR-02, ADR-QD-189, CCR-QD-468)<br>1.4 (2026-11-23): BEH-QD-093: a row that cannot be read fails typed, and its pinning rows (code review WR-01, ADR-QD-189, CCR-QD-468)<br>1.3 (2026-11-23): BEH-QD-093: the event is optional, and the fixture fails a row or request the key refuses (ARCH-123, ADR-QD-189, CCR-QD-468)<br>1.2 (2026-11-18): BEH-QD-607 (ARCH-101, CCR-QD-445)<br>1.1 (2026-11-10): BEH-QD-092 — HasSignature reads "Any" narrower than history does: signatures on file subject-wide, and a discharge on a resource without a string id is refused (ARCH-59, ADR-QD-117, CCR-QD-395)<br>1.0 (2026-07-26): Initial release (CCR-QD-016) |
 
 _Previous: [11 — Obligations](./11-obligations.md)_
 
@@ -123,6 +123,21 @@ REQUIREMENT: `scope: "Resource"` without `resource.id` MUST fail with
              `MissingResourceId`. It is a wiring error, not a decision — the
              same rule `HasRelationship` already follows, and the same error.
 ```
+
+```
+REQUIREMENT: A `scope` value outside the union, on a history or a signature leaf,
+             MUST be read as `"Resource"` by every reader, so it asks about this
+             resource and fails `MissingResourceId` without one. `"Any"` is the
+             one value read subject-wide.
+```
+
+Decode rejects such a value, so only a leaf built in process carries one. It used to
+be read subject-wide, so a resource-scoped `hasActed` could allow on any resource.
+`"Resource"` is the narrower question: for `hasActed` and `hasSignature` that only
+denies more, and for `hasNotActed` it can allow where a subject-wide reading denied
+(the subject acted on another resource but not this one), which is accepted because
+no decoded policy carries such a value
+([ADR-QD-213](../decisions/213-a-closed-union-policy-field-read-in-process-fails-closed.md)).
 
 ## BEH-QD-093: Unknown is a denial; unavailable is a failure
 

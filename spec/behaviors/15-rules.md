@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-15                                    |
-> | Revision       | 1.1                                            |
+> | Revision       | 1.2                                            |
 > | Effective Date | 2026-07-26                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.1 (2026-10-05): BEH-QD-112 — a `combining` outside the union decides as `DenyOverrides` in both interpreters (ADR-QD-092, CCR-QD-174)<br>1.0 (2026-07-26): Initial release (CCR-QD-019) |
+> | Change History | 1.2 (2026-11-27): BEH-QD-111 — a rule effect outside the union decides as Deny in both interpreters and is rendered named (ADR-QD-213, CCR-QD-492)<br>1.1 (2026-10-05): BEH-QD-112 — a `combining` outside the union decides as `DenyOverrides` in both interpreters (ADR-QD-092, CCR-QD-174)<br>1.0 (2026-07-26): Initial release (CCR-QD-019) |
 
 _Previous: [14 — Subject Sets](./14-subject-sets.md)_
 
@@ -18,7 +18,8 @@ _Previous: [14 — Subject Sets](./14-subject-sets.md)_
 
 ## BEH-QD-111: A rule carries an effect of its own
 
-> **See:** [ADR-QD-023](../decisions/023-combining-algorithms.md)
+> **See:** [ADR-QD-023](../decisions/023-combining-algorithms.md),
+> [ADR-QD-213](../decisions/213-a-closed-union-policy-field-read-in-process-fails-closed.md)
 
 ```ts
 export type Combining = "FirstApplicable" | "DenyOverrides" | "PermitOverrides";
@@ -42,6 +43,22 @@ REQUIREMENT: A rule's `condition` is evaluated for APPLICABILITY, not outcome.
              Allowing means "this rule applies"; `effect` says what applying
              means.
 ```
+
+```
+REQUIREMENT: An `effect` value outside the union MUST decide as `Deny`, in
+             `evaluate` and `toPredicate` alike, and `explain` MUST render it
+             named, with the effect it is evaluated as.
+```
+
+Decode rejects such a value, so only a rule built in process carries one. Every
+interpreter reads a rule's effect through `effectiveEffect`, which answers `Permit`
+for `"Permit"` and `Deny` for anything else, so the walk, the predicate's plan, the
+rendering and the aligned tree cannot disagree about which rows permit. It used to
+walk as `Permit`, to appear in neither formula list of `toPredicate`, and to make
+`renderExplanation` throw on a non-string value. `Deny` is the one fallback that
+cannot permit what the author's lost effect would have refused
+([ADR-QD-213](../decisions/213-a-closed-union-policy-field-read-in-process-fails-closed.md),
+[INV-QD-445](../invariants.md#inv-qd-445-a-closed-union-policy-field-outside-its-union-is-read-as-the-member-that-fails-closed)).
 
 That second bit is the whole of E3. Boolean composition has one bit per child, so
 under `anyOf` a child that denies and a child that is irrelevant are the same
