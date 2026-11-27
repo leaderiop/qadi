@@ -27,6 +27,7 @@ import { decisionHistoryPort } from "../src/DecisionHistory.ts";
 import { evaluate } from "../src/Evaluate.ts";
 import { explain, renderExplanation } from "../src/Explanation.ts";
 import * as M from "../src/Matcher.ts";
+import { permission } from "../src/Permission.ts";
 import * as P from "../src/Policy.ts";
 import { PortReply } from "../src/PortDescription.ts";
 import { scriptedPort } from "../src/PortDoubles.ts";
@@ -353,6 +354,93 @@ describe("the mark is set at the leaf and travels on the trace (ADR-QD-214)", ()
       const { trace } = yield* decide(P.hasAttribute("clearance", M.gte(3)));
       assert.isFalse(trace.allowed);
       assert.isFalse(Object.hasOwn(trace, "undetermined"));
+    }),
+  );
+
+  /** Whether a leaf's denial carries the mark: `true`, or "absent" for no own key at all. */
+  const markOf = (policy: P.Policy, resource?: Resource) =>
+    decide(policy, resource).pipe(
+      Effect.map(({ trace }) => {
+        assert.isFalse(trace.allowed);
+        return Object.hasOwn(trace, "undetermined") ? trace.undetermined : "absent";
+      }),
+    );
+
+  it.effect("an acted history that is not available marks both polarities", () =>
+    Effect.gen(function* () {
+      assert.isTrue(yield* markOf(P.hasActed("flagged", { scope: "Any" })));
+      assert.isTrue(yield* markOf(P.hasNotActed("flagged", { scope: "Any" })));
+    }),
+  );
+
+  it.effect("a null, a text and a non-finite cell are incomparable and mark, a missing key does not", () =>
+    Effect.gen(function* () {
+      const gte = P.hasResourceAttribute("level", M.gte(3));
+      assert.isTrue(yield* markOf(gte, resourceAt(null)));
+      assert.isTrue(yield* markOf(gte, resourceAt("3")));
+      assert.isTrue(yield* markOf(gte, resourceAt(Number.NaN)));
+      assert.strictEqual(yield* markOf(gte, withoutLevel), "absent");
+    }),
+  );
+
+  it.effect("a reference the subject does not carry marks, a cell that only differs does not", () =>
+    Effect.gen(function* () {
+      const owner = P.hasResourceAttribute("ownerId", M.eq(M.subject("manager")));
+      assert.isTrue(yield* markOf(owner));
+      const literal = P.hasResourceAttribute("ownerId", M.eq(M.literal("u-9")));
+      assert.strictEqual(yield* markOf(literal), "absent");
+    }),
+  );
+
+  it.effect("no signature on file is an answer and does not mark", () =>
+    Effect.gen(function* () {
+      assert.strictEqual(yield* markOf(P.hasSignature("approved", { scope: "Any" })), "absent");
+    }),
+  );
+
+  it.effect("the binary leaves never mark", () =>
+    Effect.gen(function* () {
+      assert.strictEqual(yield* markOf(P.hasRole("admin")), "absent");
+      assert.strictEqual(yield* markOf(P.hasPermission(permission("doc", "write"))), "absent");
+    }),
+  );
+
+  it.effect("an empty composite or rule table carries no mark", () =>
+    Effect.gen(function* () {
+      assert.isTrue(isAllowed(yield* decide(P.allOf([]))));
+      assert.strictEqual(yield* markOf(P.anyOf([])), "absent");
+      assert.strictEqual(yield* markOf(P.rules([])), "absent");
+    }),
+  );
+
+  it.effect("a marked and an unmarked trace encode, decode and encode again to the same text", () =>
+    Effect.gen(function* () {
+      const stringify = Schema.encodeUnknownSync(Schema.fromJsonString(TraceSchema));
+      for (const policy of [P.hasRelationship("blocked"), P.hasRole("admin")]) {
+        const { trace } = yield* decide(policy);
+        const first = stringify(trace);
+        const second = stringify(decodeStrict(JSON.parse(first)));
+        assert.strictEqual(second, first);
+      }
+    }),
+  );
+
+  it.effect("an unmarked trace has no mark key on the wire, and a marked one has it", () =>
+    Effect.gen(function* () {
+      const unmarked = encode((yield* decide(P.hasRole("admin"))).trace);
+      assert.isFalse(Object.hasOwn(unmarked, "undetermined"));
+      const marked = encode((yield* decide(P.hasRelationship("blocked"))).trace);
+      assert.isTrue(marked.undetermined);
+    }),
+  );
+
+  it.effect("a decoded mark that is not true is refused", () =>
+    Effect.gen(function* () {
+      const { trace } = yield* decide(P.hasRelationship("blocked"));
+      const wire = encode(trace);
+      for (const bad of [false, "yes", null]) {
+        assert.throws(() => decodeStrict({ ...wire, undetermined: bad }));
+      }
     }),
   );
 });

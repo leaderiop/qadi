@@ -26,6 +26,7 @@ import {
   holdsPermission,
   holdsRole,
   isHeld,
+  isUndetermined,
 } from "../src/LeafNeeds.ts";
 import type { LeafOutcome } from "../src/LeafNeeds.ts";
 import * as M from "../src/Matcher.ts";
@@ -397,6 +398,34 @@ describe("LEAF_VERDICTS", () => {
   });
 });
 
+describe("isUndetermined (ADR-QD-214)", () => {
+  it("has one row per outcome, and exactly the three that leave a question open are true", () => {
+    assert.deepStrictEqual(Object.keys(isUndetermined).sort(), [
+      "Held",
+      "Incomparable",
+      "NoneMatching",
+      "NoneOnFile",
+      "NotHeld",
+      "NotPerformed",
+      "Performed",
+      "ReferenceAbsent",
+      "Unknown",
+      "Unrelated",
+      "ValueAbsent",
+    ]);
+    const open = Object.entries(isUndetermined)
+      .filter(([, undetermined]) => undetermined)
+      .map(([outcome]) => outcome)
+      .sort();
+    assert.deepStrictEqual(open, ["Incomparable", "ReferenceAbsent", "Unknown"]);
+  });
+
+  it("reads a missing attribute and nothing on file as answers, not gaps (the owner rule)", () => {
+    assert.isFalse(isUndetermined.ValueAbsent);
+    assert.isFalse(isUndetermined.NoneOnFile);
+  });
+});
+
 describe("the barrel", () => {
   it("does not export the table, the check or the judgements (ADR-QD-099)", () => {
     for (const name of [
@@ -408,6 +437,7 @@ describe("the barrel", () => {
       "holdsAction",
       "LEAF_VERDICTS",
       "isHeld",
+      "isUndetermined",
     ]) {
       assert.isFalse(Object.hasOwn(Core, name), name);
     }
