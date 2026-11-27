@@ -1826,7 +1826,7 @@ const circularMode = (args) => {
   if (args.length === 0) return done(judgeCircular(r.code, output), `circular: ${madgeFilesOf(output) ?? "?"} files, no circular dependency found`);
   if (args.length !== 2 || args[0] !== "--record") return fail(['usage: circular [--record "<subject>"]']);
   const subject = args[1];
-  if (PHASE_COMMITS.every((row) => row.subject !== subject)) return fail([`${subject} is not a subject of the phase table`]);
+  // A subject need not be a row of the phase table: the commits of a review fix are recorded the same way.
   const hits = commitsSince(readBase()).filter((c) => c.subject === subject);
   if (hits.length !== 1) return fail([`${hits.length} commits since phase_base have the subject: ${subject}`]);
   const summary = output.split("\n").map((l) => stripAnsi(l).trim()).find((l) => /Processed \d+ files/.test(l)) ?? lastLine(r);
