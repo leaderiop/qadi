@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 101
 current_phase_name: A deny rule that cannot get an answer refuses
 status: executing
-stopped_at: Completed 101-05-PLAN.md
-last_updated: "2026-11-27T10:24:57.249Z"
+stopped_at: Completed 101-06-PLAN.md
+last_updated: "2026-11-27T10:29:10.017Z"
 last_activity: 2026-11-27
 last_activity_desc: Phase 101 execution started
-state_head: 2433416e33565a2180500391fe7339326cc4652e
+state_head: 177f0f0114f71ae015d9ffff7719b02dfcd6848c
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 21
-  completed_plans: 11
+  completed_plans: 12
   percent: 13
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 ## Current Position
 
 Phase: 101 (A deny rule that cannot get an answer refuses) — EXECUTING
-Plan: 6 of 15
+Plan: 7 of 15
 Status: Ready to execute
 Last activity: 2026-11-27 — Phase 101 execution started
 
@@ -757,6 +757,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase QD-101 P03 | 20min | 2 tasks | 5 files |
 | Phase QD-101 P04 | 25 min | 3 tasks | 2 files |
 | Phase QD-101 P05 | 25 min | 2 tasks | 13 files |
+| Phase QD-101 P06 | 12min | 2 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -1365,6 +1366,7 @@ Progress: [█░░░░░░░░░] 13%
 - [Phase QD-101]: 101-04: an undetermined Deny row applies in the rules walk like an applying Deny (same stop points); an undetermined Permit row never applies and is remembered by lowest index so a refusal it could have beaten is marked
 - [Phase QD-101]: 101-05: one wire struct reads version as Schema.Literals(WIRE_VERSIONS); no per-version struct and no per-version mark check, a version-2 record carrying a mark is read as written (rejected: a second TraceSchema without the field)
 - [Phase QD-101]: 101-05: retained version-2 goldens are checked against the writer through asV3 and only four version-3 fixtures are hand-written (rejected: duplicating all eight V2 literals)
+- [Phase QD-101]: 101-06: hydration PAYLOAD_VERSION is 3 and read alone; versions 2, 4 and none refused as UnsupportedPayloadVersion (a payload is written and read by the same release). Rejected: keeping 2 readable.
 
 ### Pending Todos
 
@@ -1454,8 +1456,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T10:24:57.164Z
-Stopped at: Completed 101-05-PLAN.md
+Last session: 2026-11-27T10:29:09.922Z
+Stopped at: Completed 101-06-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
