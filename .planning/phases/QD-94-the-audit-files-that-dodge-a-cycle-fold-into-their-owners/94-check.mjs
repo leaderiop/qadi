@@ -185,6 +185,12 @@ const STRAY_EXPLAINED = [
     subject: "test(94): pin that a second loaded copy of the entry module refuses the first copy's rows",
     paths: ["packages/audit/test/AuditEntry.test.ts", `${D}94-check.mjs`],
   },
+  {
+    // The review found the foreign-row block's claim that a refusal records nothing unasserted. The block is the one the foreign-held
+    // mode holds, so this commit also teaches that mode that a later explained commit may edit inside the block.
+    subject: "test(94): assert that a good row is still admitted after a refusal",
+    paths: ["packages/audit/test/ForeignRows.test.ts", `${D}94-check.mjs`],
+  },
 ];
 
 // ---- the phase table, the commit judge ----
@@ -1228,22 +1234,25 @@ const judgeComments = ({ stage, files, specs }) => {
 
 const ls = (text) => text.replace(/\n$/, "").split("\n");
 /**
- * Reasons the foreign-row block is not the one commit that appends it: no commit touches the file, more than one does, the commit
- * removes or moves a line of the base's text or adds none after its last line, it appends no describe titled FOREIGN_DESCRIBE, or
- * HEAD's text differs from the commit's. `commits` are the `{ sha, after }` of each commit that touches the file since the base.
+ * Reasons the foreign-row block is not held: no commit touches the file, a commit after the first is not an explained one, the
+ * first removes or moves a line of the base's text or adds none after its last line, any commit does either of the first two to
+ * the base's lines or leaves no describe titled FOREIGN_DESCRIBE among the lines after them, or HEAD's text differs from the last
+ * commit's. `commits` are the `{ sha, subject, after }` of each commit that touches the file since the base, in order: the first
+ * appends the block, and a later one is a review commit that edits inside it, named in `explained`.
  */
-const judgeForeignHeld = ({ baseText, commits, headText }) => {
+const judgeForeignHeld = ({ baseText, commits, headText, explained = STRAY_EXPLAINED.map((e) => e.subject) }) => {
   if (baseText === undefined) return [`${FOREIGN} does not exist at phase_base`];
   if (commits.length === 0) return [`no commit since phase_base touches ${FOREIGN}`];
-  const bad = commits.length > 1 ? [`${commits.length} commits since phase_base touch ${FOREIGN}, not one`] : [];
-  const [c] = commits;
-  if (c.after === undefined) return [...bad, `${c.sha.slice(0, 8)} deletes ${FOREIGN}`];
+  const bad = commits.slice(1).filter((c) => !explained.includes(c.subject)).map((c) => `${c.sha.slice(0, 8)} touches ${FOREIGN} after the commit that appends the foreign rows and is not an explained commit`);
   const was = ls(baseText);
-  const now = ls(c.after);
-  if (now.length <= was.length) bad.push(`${c.sha.slice(0, 8)} adds no line after the last line of the base's ${FOREIGN}`);
-  if (was.some((l, i) => now[i] !== l)) bad.push(`${c.sha.slice(0, 8)} removes or moves a line of the base's ${FOREIGN}: lines may be added only after its last line`);
-  else if (!titleHits(blank(now.slice(was.length).join("\n"), true), "describe(?:\\.\\w+)?").some((h) => h.title === FOREIGN_DESCRIBE)) bad.push(`the lines the commit appends hold no describe titled ${FOREIGN_DESCRIBE}`);
-  if (headText !== c.after) bad.push(`HEAD's text of ${FOREIGN} differs from the commit's`);
+  for (const [i, c] of commits.entries()) {
+    if (c.after === undefined) return [...bad, `${c.sha.slice(0, 8)} deletes ${FOREIGN}`];
+    const now = ls(c.after);
+    if (i === 0 && now.length <= was.length) bad.push(`${c.sha.slice(0, 8)} adds no line after the last line of the base's ${FOREIGN}`);
+    if (was.some((l, j) => now[j] !== l)) bad.push(`${c.sha.slice(0, 8)} removes or moves a line of the base's ${FOREIGN}: lines may be added only after its last line`);
+    else if (!titleHits(blank(now.slice(was.length).join("\n"), true), "describe(?:\\.\\w+)?").some((h) => h.title === FOREIGN_DESCRIBE)) bad.push(`the lines ${c.sha.slice(0, 8)} leaves after the base's hold no describe titled ${FOREIGN_DESCRIBE}`);
+  }
+  if (headText !== commits.at(-1).after) bad.push(`HEAD's text of ${FOREIGN} differs from the last commit's`);
   return bad;
 };
 
@@ -1782,7 +1791,7 @@ const stageOf = (args, allowed, form) => {
 const foreignHeldMode = () => {
   const base = readBase();
   const shas = lines(git("log", "--reverse", "--format=%H", `${base}..HEAD`, "--", FOREIGN));
-  return done(judgeForeignHeld({ baseText: showAt(base, FOREIGN), commits: shas.map((sha) => ({ sha, after: showAt(sha, FOREIGN) })), headText: showAt("HEAD", FOREIGN) }), `foreign-held: one commit appends the foreign rows to ${FOREIGN} after its last line, and HEAD holds that text`);
+  return done(judgeForeignHeld({ baseText: showAt(base, FOREIGN), commits: shas.map((sha) => ({ sha, subject: git("log", "-1", "--format=%s", sha).trim(), after: showAt(sha, FOREIGN) })), headText: showAt("HEAD", FOREIGN) }), `foreign-held: one commit appends the foreign rows to ${FOREIGN} after its last line, any later commit is an explained one, and HEAD holds that text`);
 };
 const shapeMode = (args) => {
   const { stage } = stageOf(args, ["rows", "mark"], "shape [--stage rows|mark]");
@@ -2052,7 +2061,14 @@ const phaseSelfTest = (eq, has) => {
   const held = (after, over = {}) => judgeForeignHeld({ baseText: FBASE, commits: [{ sha: hex("c"), after }], headText: after, ...over });
   eq("one commit that appends the describe after the last line passes", held(FADD), []);
   has("no commit fails", held(FADD, { commits: [] }), "no commit since phase_base");
-  has("two commits fail", held(FADD, { commits: [{ sha: hex("c"), after: FADD }, { sha: hex("d"), after: FADD }] }), "not one");
+  has("a second commit that is not explained fails", held(FADD, { commits: [{ sha: hex("c"), after: FADD }, { sha: hex("d"), subject: "wip: more", after: FADD }] }), "not an explained commit");
+  const FEDIT = FADD.replace("() => {}", "() => { x; }");
+  const later = (after, over = {}) => held(after, { commits: [{ sha: hex("c"), after: FADD }, { sha: hex("d"), subject: "fix(94): edit", after }], headText: after, explained: ["fix(94): edit"], ...over });
+  eq("a later explained commit that edits inside the block passes", later(FEDIT), []);
+  has("a later explained commit that removes a base line fails", later(`a\n${FEDIT.slice(4)}`), "removes or moves");
+  has("a later explained commit that drops the foreign describe fails", later(`${FBASE}const x = 1;\n`), "hold no describe titled");
+  has("a later explained commit that deletes the file fails", later(undefined, { headText: undefined }), "deletes");
+  has("a HEAD that is not the last commit's text fails", later(FEDIT, { headText: FADD }), "HEAD's text");
   has("a removed line fails", held(`a\n${FADD.slice(4)}`), "removes or moves");
   has("a line inserted before the base's end fails", held(`a\nx\nb\n${FADD.slice(4)}`), "removes or moves");
   has("a commit that adds no line fails", held(FBASE), "adds no line");

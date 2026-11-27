@@ -551,6 +551,7 @@ describe("a row's prototype or its structured clone is refused by every function
         reader.refuses([foreign.row], 0);
         reader.refuses([good, foreign.row], 1);
         reader.refuses([foreign.row], 0);
+        assert.isTrue(Result.isSuccess(admitRows([good])));
       });
     }
   }
