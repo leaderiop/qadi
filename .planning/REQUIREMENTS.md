@@ -42,11 +42,11 @@
 - [x] **DENY-02**: Regression tests on the phase base are RED.
   - `rules([denyWhen(hasRelationship("blocked")), permitWhen(hasRole("member"))], { combining: "DenyOverrides" })` with the default `RelationshipResolverNever` allows a member today.
   - The same holds for `denyWhen(hasActed(…, { scope: "Any" }))` under `DecisionHistoryUnknown`, and for an undetermined `ReferenceAbsent`/`Incomparable` comparison.
-- [ ] **DENY-03**: In `evaluate`, under `DenyOverrides` and `FirstApplicable`, an undetermined Deny row refuses.
+- [x] **DENY-03**: In `evaluate`, under `DenyOverrides` and `FirstApplicable`, an undetermined Deny row refuses.
   - `PermitOverrides` keeps its outcome, but the reason names the undetermined row rather than "no rule applied".
   - An undetermined Permit row stays "not applying".
   - The sequential and concurrent rules paths give identical traces (a matrix of combining × {deny, permit} × {undetermined, applies}).
-- [ ] **DENY-04**: Within a Deny row, a missing attribute and "nothing on file" still mean "does not apply". Tests pin both, including the `15-rules.md:220` example, the website rule-tables page, the `sealedRows` BDD steps and the `Predicate.test.ts` sealed-row cases, all unchanged.
+- [x] **DENY-04**: Within a Deny row, a missing attribute and "nothing on file" still mean "does not apply". Tests pin both, including the `15-rules.md:220` example, the website rule-tables page, the `sealedRows` BDD steps and the `Predicate.test.ts` sealed-row cases, all unchanged.
 - [ ] **DENY-05**: `explain` shows an undetermined Deny row as "could not be established", in its wording and its aligned trace, without the inspector parsing `reason`.
   - `Simplify.ts` never turns an undetermined Deny condition into an established false.
   - INV-QD-024 is restated over (allowed, undetermined).
@@ -189,8 +189,8 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | EFFX-04 | Phase 100 | Complete |
 | DENY-01 | Phase 101 | Complete |
 | DENY-02 | Phase 101 | Complete |
-| DENY-03 | Phase 101 | Pending |
-| DENY-04 | Phase 101 | Pending |
+| DENY-03 | Phase 101 | Complete |
+| DENY-04 | Phase 101 | Complete |
 | DENY-05 | Phase 101 | Pending |
 | DENY-06 | Phase 101 | Pending |
 | DENY-07 | Phase 101 | Complete |
