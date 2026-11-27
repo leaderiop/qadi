@@ -12,6 +12,9 @@
  * Changed in ARCH-45 T4 on purpose: field equality is the lattice's
  * (`sameVisibleFields`), not text, so two spellings of one set are not a
  * difference. Everything else is as it stood.
+ *
+ * Changed on 2026-11-27 on purpose (ADR-QD-214): the walkers read the
+ * undetermined mark; everything else is as it stood.
  */
 import * as Equal from "effect/Equal";
 import * as FastCheck from "fast-check";
@@ -101,6 +104,15 @@ export const oracleDiffTraces = (before: Trace, after: Trace): ReadonlyArray<Tra
         after: b.reason,
       });
     }
+    if (a.allowed === b.allowed && (a.undetermined === true) !== (b.undetermined === true)) {
+      out.push({
+        _tag: "UndeterminedChanged",
+        path,
+        policyTag: b.policyTag,
+        before: a.undetermined === true,
+        after: b.undetermined === true,
+      });
+    }
     if (!sameVisibleFields(a.visibleFields, b.visibleFields)) {
       out.push({
         _tag: "FieldsChanged",
@@ -159,11 +171,15 @@ export const traceArbitrary = (maxDepth: number): FastCheck.Arbitrary<Trace> => 
       policyTag: FastCheck.constantFrom("AllOf", "AnyOf", "Not", "Labeled", "HasRole", "Rules"),
       label: FastCheck.option(FastCheck.constantFrom("l1", "l2"), { nil: undefined }),
       allowed: FastCheck.boolean(),
+      marked: FastCheck.boolean(),
       reason: FastCheck.option(FastCheck.constantFrom("r1", "r2"), { nil: undefined }),
       children,
       visibleFields: fieldsChoice,
       obligations: obligationsChoice,
-    });
+    }).map(
+      ({ marked, ...rest }): Trace =>
+        !rest.allowed && marked ? { ...rest, undetermined: true } : rest,
+    );
   return FastCheck.letrec<{ trace: Trace }>((tie) => ({
     trace: FastCheck.oneof(
       { maxDepth, depthSize: "small" },
@@ -197,6 +213,12 @@ export const tracePairArbitrary = (
       if (roll === 1) return { ...t, children, reason: t.reason === undefined ? "r3" : undefined };
       if (roll === 2) return { ...t, children: children.slice(0, -1) };
       if (roll === 3) return { ...t, children, label: t.label === undefined ? "l3" : undefined };
+      if (roll === 4 && !t.allowed) {
+        const { undetermined: _marked, ...unmarked } = t;
+        return t.undetermined === true
+          ? { ...unmarked, children }
+          : { ...t, children, undetermined: true };
+      }
       return { ...t, children };
     };
     return [a, perturb(a)] as const;

@@ -625,6 +625,7 @@ export type {
   ReasonChanged,
   TraceDifference,
   TracePath,
+  UndeterminedChanged,
   VerdictChanged,
 } from "./TraceDiff.ts";
 export {
