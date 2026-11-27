@@ -479,3 +479,79 @@ describe("a row the codec made cannot be changed afterwards", () => {
     assert.strictEqual(archive.holds(again), 1);
   });
 });
+
+/**
+ * A row a host built from a real row's prototype, with or without its fields, or a structured
+ * clone of a real row, is not a row the codec made. Each function that takes rows refuses it
+ * at its index, alone and after a row the codec made, and asking again changes nothing the
+ * next question reads: a refusal records nothing.
+ */
+describe("a row's prototype or its structured clone is refused by every function that takes rows", () => {
+  const retentionInvalid = (error: { readonly _tag: string }, refusal: RetentionInputRefusal) => {
+    assert.deepStrictEqual({ ...error }, { _tag: "RetentionInputInvalid", refusal });
+  };
+  const rowRefused = (index: number) => RetentionInputRefusal.EntryNotMadeByCodec({ index });
+
+  const purgeFailure = (entries: ReadonlyArray<AuditEntry>) => {
+    const archive = Result.getOrThrow(
+      readAuditArchive(JSON.parse(JSON.stringify(Effect.runSync(archiveAuditTrail([good], 0))))),
+    );
+    const result = planPurge(entries, { maxAgeMs: 10 }, 100_000, archive);
+    return Result.isFailure(result)
+      ? result.failure
+      : assert.fail("the purge took a row the codec did not make");
+  };
+
+  const barePrototype: AuditEntry = Object.create(Object.getPrototypeOf(good));
+  const withFields: AuditEntry = Object.create(
+    Object.getPrototypeOf(good),
+    Object.getOwnPropertyDescriptors(good),
+  );
+  const cloned: AuditEntry = structuredClone(good);
+
+  const FOREIGN: ReadonlyArray<{ readonly name: string; readonly row: AuditEntry }> = [
+    { name: "a row's bare prototype", row: barePrototype },
+    { name: "a row's prototype with its fields", row: withFields },
+    { name: "a row's structured clone", row: cloned },
+  ];
+
+  const READERS: ReadonlyArray<{
+    readonly name: string;
+    readonly refuses: (entries: ReadonlyArray<AuditEntry>, index: number) => void;
+  }> = [
+    {
+      name: "admitRows",
+      refuses: (entries, index) => {
+        const result = admitRows(entries);
+        if (!Result.isFailure(result)) return assert.fail("the step admitted the rows");
+        assert.deepStrictEqual({ ...result.failure }, { _tag: "EntryNotMadeByCodec", index });
+      },
+    },
+    {
+      name: "archiveAuditTrail",
+      refuses: (entries, index) => archiveInvalid(writerFailure(entries), notMade(index)),
+    },
+    {
+      name: "verifySequenceIntegrity",
+      refuses: (entries, index) => archiveInvalid(verifyFailure(entries), notMade(index)),
+    },
+    {
+      name: "planRetention",
+      refuses: (entries, index) => retentionInvalid(planFailure(entries), rowRefused(index)),
+    },
+    {
+      name: "planPurge",
+      refuses: (entries, index) => retentionInvalid(purgeFailure(entries), rowRefused(index)),
+    },
+  ];
+
+  for (const reader of READERS) {
+    for (const foreign of FOREIGN) {
+      it(`${reader.name} refuses ${foreign.name} at its index`, () => {
+        reader.refuses([foreign.row], 0);
+        reader.refuses([good, foreign.row], 1);
+        reader.refuses([foreign.row], 0);
+      });
+    }
+  }
+});

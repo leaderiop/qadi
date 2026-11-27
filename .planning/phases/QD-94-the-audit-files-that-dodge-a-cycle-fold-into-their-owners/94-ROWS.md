@@ -24,53 +24,58 @@ expands into 12 tests (vitest ran 15 = 3 + 12); the three `.tst.ts` files hold 5
 
 ## packages/audit/test/ForeignRows.test.ts
 
-- archiveAuditTrail refuses a row the codec did not make — open
-- a parsed row with a null at and an extra key is ArchiveInputInvalid naming entries and its index — open
-- two plain rows numbered 1.5 and 2.5 are ArchiveInputInvalid, not a verified sequence — open
-- the index is the first row refused, after rows the codec made — open
-- a row with the codec's own bytes, parsed back, is still not one the codec made — open
-- an object with a real row's prototype and fields is not a row the codec made — open
-- null and a string in the list are refused by index — open
-- the rows are refused before a sequence break among them is looked for — open
-- rows the codec made are archived and read back, with no rows too — open
-- verifySequenceIntegrity refuses a row the codec did not make — open
-- two plain rows numbered 1.5 and 2.5 are ArchiveInputInvalid naming entries and its index — open
-- rows the codec made pass, and a sequence break is still SequenceIntegrityError — open
-- planRetention and planPurge refuse a row the codec did not make — open
-- planRetention names entries and the index of the first row refused — open
-- planRetention takes rows the codec made — open
-- planPurge refuses through the same rule, and its archive holds none of a plain copy — open
-- every function that takes rows refuses entries that are not a list — open
-- archiveAuditTrail fails ArchiveInputInvalid carrying the value given — open
-- verifySequenceIntegrity fails ArchiveInputInvalid carrying the value given — open
-- planRetention fails RetentionInputInvalid carrying the value given — open
-- planPurge fails the same way, before the archive is asked — open
-- a list is read as before: rows the codec made, and none — open
-- a refusal is read by its member, and each member carries only what it names — open
-- each archive refusal is one member with its own field — open
-- each retention refusal is one member with its own field — open
-- the refusals the functions give are the ones read: a writer failure and a plan failure — open
-- archiveAuditTrail refuses a keyMaterial its reader would refuse — open
-- a number keyId is refused by index, not archived for the reader to refuse — open
-- the index is the first item refused, after items the reader reads — open
-- a null item and a string item are refused by index — open
-- an item with a missing field or a non-string field is refused by index — open
-- a hole in the list is an item that is not key material — open
-- a value that is not a list is refused with the value given — open
-- a keyMaterial list is read once, so what is checked is what is written — open
-- an item field is read once, so a value that changes after the check is never archived — open
-- an item whose fields are accessors on its class is archived as its three fields — open
-- key material the reader reads is archived, with an extra key dropped — open
-- each function that takes a batch refuses what the admission step refuses — open
-- archiveAuditTrail refuses each batch as the admission step refuses it — open
-- verifySequenceIntegrity refuses each rows list as the admission step refuses it — open
-- planRetention refuses each batch as the admission step refuses it — open
-- planPurge refuses each batch as the admission step refuses it — open
-- a row the codec made cannot be changed afterwards — open
-- a write to sequenceNumber or to record throws and leaves the row as it was — open
-- a write to the row's record throws and leaves its at as it was — open
-- the codec freezes the record it built, not the object a host handed it — open
-- a frozen row equals its twin, hashes alike and is held by an archive — open
+- archiveAuditTrail refuses a row the codec did not make — kept
+- a parsed row with a null at and an extra key is ArchiveInputInvalid naming entries and its index — kept
+- two plain rows numbered 1.5 and 2.5 are ArchiveInputInvalid, not a verified sequence — kept
+- the index is the first row refused, after rows the codec made — kept
+- a row with the codec's own bytes, parsed back, is still not one the codec made — kept
+- an object with a real row's prototype and fields is not a row the codec made — kept
+- null and a string in the list are refused by index — kept
+- the rows are refused before a sequence break among them is looked for — kept
+- rows the codec made are archived and read back, with no rows too — kept
+- verifySequenceIntegrity refuses a row the codec did not make — kept
+- two plain rows numbered 1.5 and 2.5 are ArchiveInputInvalid naming entries and its index — kept
+- rows the codec made pass, and a sequence break is still SequenceIntegrityError — kept
+- planRetention and planPurge refuse a row the codec did not make — kept
+- planRetention names entries and the index of the first row refused — kept
+- planRetention takes rows the codec made — kept
+- planPurge refuses through the same rule, and its archive holds none of a plain copy — kept
+- every function that takes rows refuses entries that are not a list — kept
+- archiveAuditTrail fails ArchiveInputInvalid carrying the value given — kept
+- verifySequenceIntegrity fails ArchiveInputInvalid carrying the value given — kept
+- planRetention fails RetentionInputInvalid carrying the value given — kept
+- planPurge fails the same way, before the archive is asked — kept
+- a list is read as before: rows the codec made, and none — kept
+- a refusal is read by its member, and each member carries only what it names — kept
+- each archive refusal is one member with its own field — kept
+- each retention refusal is one member with its own field — kept
+- the refusals the functions give are the ones read: a writer failure and a plan failure — kept
+- archiveAuditTrail refuses a keyMaterial its reader would refuse — kept
+- a number keyId is refused by index, not archived for the reader to refuse — kept
+- the index is the first item refused, after items the reader reads — kept
+- a null item and a string item are refused by index — kept
+- an item with a missing field or a non-string field is refused by index — kept
+- a hole in the list is an item that is not key material — kept
+- a value that is not a list is refused with the value given — kept
+- a keyMaterial list is read once, so what is checked is what is written — kept
+- an item field is read once, so a value that changes after the check is never archived — kept
+- an item whose fields are accessors on its class is archived as its three fields — kept
+- key material the reader reads is archived, with an extra key dropped — kept
+- each function that takes a batch refuses what the admission step refuses — kept
+- archiveAuditTrail refuses each batch as the admission step refuses it — kept
+- verifySequenceIntegrity refuses each rows list as the admission step refuses it — kept
+- planRetention refuses each batch as the admission step refuses it — kept
+- planPurge refuses each batch as the admission step refuses it — kept
+- a row the codec made cannot be changed afterwards — kept
+- a write to sequenceNumber or to record throws and leaves the row as it was — kept
+- a write to the row's record throws and leaves its at as it was — kept
+- the codec freezes the record it built, not the object a host handed it — kept
+- a frozen row equals its twin, hashes alike and is held by an archive — kept
+
+### added
+
+- a row's prototype or its structured clone is refused by every function that takes rows
+- ${reader.name} refuses ${foreign.name} at its index
 
 ## packages/audit/test/HostBatch.tst.ts
 
