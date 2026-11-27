@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-214                                   |
-> | Revision       | 1.0                                            |
+> | Revision       | 1.1                                            |
 > | Effective Date | 2026-11-27                                     |
 > | Status         | Accepted — amends ADR-QD-023, ADR-QD-020 and ADR-QD-096 |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.0 (2026-11-27): born (CCR-QD-493)            |
+> | Change History | 1.1 (2026-11-27): the AccessDenied response body is AccessDeniedPublic and carries no mark; INV-QD-446 and BEH-QD-837 to BEH-QD-839 linked (CCR-QD-493)<br>1.0 (2026-11-27): born (CCR-QD-493)            |
 
 ---
 
@@ -136,9 +136,12 @@ rule for the future says a change to the trace needs a new version, so:
 - The hydration payload's own version becomes 3 with its own compatibility statement
   ([ADR-QD-078](./078-a-seed-is-its-own-type-and-the-payload-is-versioned.md)): a payload carries a
   trace only when the disclosure allows it.
-- `AccessDenied`'s response body takes the field through the shared `TraceSchema`
-  ([ADR-QD-072](./072-schema-taggederror-for-accessdenied-and-undischargedobligation.md)), and
-  `AccessDeniedPublic` still carries no trace, so the mark does not reach a caller who gets no trace.
+- The `AccessDenied` class schema
+  ([ADR-QD-072](./072-schema-taggederror-for-accessdenied-and-undischargedobligation.md)) carries the
+  field through the shared `TraceSchema`. The `@qadi/http` response body is `AccessDeniedPublic`
+  (`ENFORCEMENT_ERROR_WIRE.AccessDenied`), which carries no trace, so no response body carries the
+  mark and it never reaches an HTTP caller. *Amended in Revision 1.1: Revision 1.0 said the response
+  body takes the field through `TraceSchema`, which it does not.*
 - `@qadi/audit`'s `archiveVersion` does not move: it is the bundle's own format version, not the
   version of its entries' wire.
 - Version 3 carries only this field. ADR-QD-096's commitment that the next version omits the
@@ -243,10 +246,15 @@ undetermined answers.
   applies.** The outcome is the same refusal; the deciding row is the first by index.
 - `SWITCH_BUDGET`, `UNTRACED_BUDGET` and the other budgets are unchanged: the table is a `Record`, the
   walk's functions keep their forms, and no `Predicate` tag is added.
-- The invariant that an undetermined `Deny` row refuses in every reader (INV-QD-446), and the three
-  behaviours for the combining rule, the `explain` rendering and the `toPredicate` agreement
-  (BEH-QD-837, BEH-QD-838 and BEH-QD-839), are added by CCR-QD-493 and are named here without links
-  until they are written.
+- The invariant that an undetermined `Deny` row refuses in every reader
+  ([INV-QD-446](../invariants.md#inv-qd-446-a-deny-row-whose-condition-cannot-be-established-refuses-in-every-reader)),
+  and the three behaviours for the combining rule, the `explain` rendering and the `toPredicate`
+  agreement
+  ([BEH-QD-837](../behaviors/15-rules.md#beh-qd-837-a-deny-row-whose-condition-cannot-be-established-applies),
+  [BEH-QD-838](../behaviors/18-explanation.md#beh-qd-838-the-explanation-and-the-inspector-show-a-deny-row-that-cannot-be-established)
+  and
+  [BEH-QD-839](../behaviors/31-predicate-compilation.md#beh-qd-839-topredicate-and-the-renderers-agree-with-evaluate-on-a-deny-row-that-cannot-be-established)),
+  are added by CCR-QD-493.
 
 ---
 
