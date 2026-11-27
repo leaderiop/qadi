@@ -24,7 +24,7 @@ const decision = {
 };
 const entry = { policy, decision };
 const payloadOf = (entries: ReadonlyArray<unknown>, extra: Record<string, unknown> = {}) => ({
-  version: 2,
+  version: 3,
   subjectId: "u1",
   entries,
   ...extra,
@@ -83,8 +83,8 @@ describe("hydrateDecisions", () => {
     expect(hydrate([])).toEqual({ seeded: 0, reasons: ["MalformedPayload"] });
   });
 
-  it("version 3 -> UnsupportedPayloadVersion", () => {
-    expect(hydrate({ ...payloadOf([entry]), version: 3 })).toEqual({
+  it("version 4 -> UnsupportedPayloadVersion", () => {
+    expect(hydrate({ ...payloadOf([entry]), version: 4 })).toEqual({
       seeded: 0,
       reasons: ["UnsupportedPayloadVersion"],
     });
@@ -107,8 +107,8 @@ describe("hydrateDecisions", () => {
     expect(hydrate([nested(OVER)])).toEqual({ seeded: 0, reasons: ["PayloadTooDeep"] });
   });
 
-  it("nested past the bound and version 3 -> PayloadTooDeep, the guard first", () => {
-    expect(hydrate({ ...payloadOf([], { sneaky: nested(OVER) }), version: 3 })).toEqual({
+  it("nested past the bound and version 4 -> PayloadTooDeep, the guard first", () => {
+    expect(hydrate({ ...payloadOf([], { sneaky: nested(OVER) }), version: 4 })).toEqual({
       seeded: 0,
       reasons: ["PayloadTooDeep"],
     });
@@ -126,7 +126,7 @@ describe("hydrateDecisions", () => {
   });
 
   it("a payload with no entries key -> MalformedPayload", () => {
-    expect(hydrate({ version: 2, subjectId: "u1" })).toEqual({ seeded: 0, reasons: ["MalformedPayload"] });
+    expect(hydrate({ version: 3, subjectId: "u1" })).toEqual({ seeded: 0, reasons: ["MalformedPayload"] });
   });
 
   it("the subjectId of another subject -> PayloadSubjectMismatch", () => {

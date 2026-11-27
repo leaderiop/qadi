@@ -166,7 +166,7 @@ describe("counting what crosses the network", () => {
       { policy: isAdmin, decision: serverAllow("u1", "e2") },
     ]);
     const payload: DehydratedDecisions = {
-      version: 2,
+      version: 3,
       subjectId: "u1",
       entries: [...good.entries, { policy: { _tag: "NotAPolicy" }, decision: withheldAllow("e3") }],
     };
@@ -219,7 +219,7 @@ describe("counting what crosses the network", () => {
 
 describe("a payload that seeds nothing says so", () => {
   const undecodable: DehydratedDecisions = {
-    version: 2,
+    version: 3,
     subjectId: "u1",
     entries: [{ policy: { _tag: "NotAPolicy" }, decision: withheldAllow("e1") }],
   };
@@ -246,7 +246,7 @@ describe("a payload that seeds nothing says so", () => {
     // A payload arrives as JSON in a page, and `JSON.parse` yields `any`.
     const seeded = hydrateDecisions(
       atoms,
-      JSON.parse('{"version":3,"subjectId":"u1","entries":[]}'),
+      JSON.parse('{"version":4,"subjectId":"u1","entries":[]}'),
       alice,
       { onDropped: (drop) => drops.push(drop) },
     );
@@ -283,7 +283,7 @@ describe("a payload that seeds nothing says so", () => {
     // reporting would bury a page's other output under a payload's worth of
     // identical lines.
     const many: DehydratedDecisions = {
-      version: 2,
+      version: 3,
       subjectId: "u1",
       entries: [
         ...undecodable.entries,
@@ -303,7 +303,7 @@ describe("a payload that seeds nothing says so", () => {
     // The undecodable ones are dropped; the rest are not held hostage to them.
     const good = dehydrateDecisions([{ policy: canRead, decision: serverAllow("u1", "e1") }]);
     const mixed: DehydratedDecisions = {
-      version: 2,
+      version: 3,
       subjectId: "u1",
       entries: [...undecodable.entries, ...good.entries],
     };
@@ -328,7 +328,7 @@ describe("a payload that seeds nothing says so", () => {
     expect(
       dropped("UnsupportedPayloadVersion", () =>
         quietly(() =>
-          hydrateDecisions(atoms, JSON.parse('{"version":3,"subjectId":"u1","entries":[]}'), alice),
+          hydrateDecisions(atoms, JSON.parse('{"version":4,"subjectId":"u1","entries":[]}'), alice),
         ),
       ),
     ).toBe(1);
@@ -348,7 +348,7 @@ describe("a payload that seeds nothing says so", () => {
     let policy: unknown = { _tag: "HasRole", role: "x" };
     for (let i = 0; i < MAX_DECODE_DEPTH + 10; i++) policy = { _tag: "Not", policy };
     const tooDeep: DehydratedDecisions = {
-      version: 2,
+      version: 3,
       subjectId: "u1",
       entries: [{ policy, decision: withheldAllow("e") }],
     };
@@ -378,7 +378,7 @@ describe("a payload that seeds nothing says so", () => {
     try {
       const payload = dehydrateDecisions([{ policy: canRead, decision: serverAllow("u1", "e1") }]);
       hydrateDecisions(atoms, payload, bob);
-      hydrateDecisions(atoms, JSON.parse('{"version":3,"subjectId":"u1","entries":[]}'), alice);
+      hydrateDecisions(atoms, JSON.parse('{"version":4,"subjectId":"u1","entries":[]}'), alice);
 
       const messages = warn.mock.calls.map((call) => String(call[0]));
       expect(messages[0]).toContain("different subject");
@@ -391,7 +391,7 @@ describe("a payload that seeds nothing says so", () => {
   it("a refused payload says the payload was refused, not that zero decisions were lost", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
-      hydrateDecisions(atoms, JSON.parse('{"version":3,"subjectId":"u1","entries":[]}'), alice);
+      hydrateDecisions(atoms, JSON.parse('{"version":4,"subjectId":"u1","entries":[]}'), alice);
       hydrateDecisions(atoms, JSON.parse("42"), alice);
 
       const messages = warn.mock.calls.map((call) => String(call[0]));

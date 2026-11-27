@@ -98,7 +98,7 @@ const disagreeing: unknown = JSON.parse(
   ),
 );
 
-const envelope = (entries: ReadonlyArray<unknown>) => ({ version: 2, subjectId: "u1", entries });
+const envelope = (entries: ReadonlyArray<unknown>) => ({ version: 3, subjectId: "u1", entries });
 
 const dropCount = (reason: HydrationDropReason): number =>
   hydrationDroppedTotal.valueUnsafe(registry).occurrences.get(reason) ?? 0;
@@ -385,8 +385,8 @@ const payloadRows: ReadonlyArray<HydrateRow> = [
     seeded: 0,
   },
   {
-    title: "version 3 is UnsupportedPayloadVersion with every entry it carried",
-    payload: { version: 3, subjectId: "u1", entries: [g1, g2] },
+    title: "version 4 is UnsupportedPayloadVersion with every entry it carried",
+    payload: { version: 4, subjectId: "u1", entries: [g1, g2] },
     calls: [refused("UnsupportedPayloadVersion", g1, g2)],
     drops: [["UnsupportedPayloadVersion", 2]],
     seeded: 0,
@@ -400,35 +400,35 @@ const payloadRows: ReadonlyArray<HydrateRow> = [
   },
   {
     title: "a subjectId nested past the bound is PayloadTooDeep",
-    payload: { version: 2, subjectId: nested(OVER), entries: [g1] },
+    payload: { version: 3, subjectId: nested(OVER), entries: [g1] },
     calls: [refused("PayloadTooDeep", g1)],
     drops: [["PayloadTooDeep", 1]],
     seeded: 0,
   },
   {
     title: "another subject is PayloadSubjectMismatch with every entry, malformed ones included",
-    payload: { version: 2, subjectId: "u2", entries: [g1, m1] },
+    payload: { version: 3, subjectId: "u2", entries: [g1, m1] },
     calls: [refused("PayloadSubjectMismatch", g1, m1)],
     drops: [["PayloadSubjectMismatch", 2]],
     seeded: 0,
   },
   {
     title: "another subject with no entries is PayloadSubjectMismatch and counts one",
-    payload: { version: 2, subjectId: "u2", entries: [] },
+    payload: { version: 3, subjectId: "u2", entries: [] },
     calls: [refused("PayloadSubjectMismatch")],
     drops: [["PayloadSubjectMismatch", 1]],
     seeded: 0,
   },
   {
     title: "entries with no subject are PayloadSubjectMismatch",
-    payload: { version: 2, entries: [g1] },
+    payload: { version: 3, entries: [g1] },
     calls: [refused("PayloadSubjectMismatch", g1)],
     drops: [["PayloadSubjectMismatch", 1]],
     seeded: 0,
   },
   {
     title: "an empty payload with no subject reports and counts nothing",
-    payload: { version: 2, entries: [] },
+    payload: { version: 3, entries: [] },
     calls: [],
     drops: [],
     seeded: 0,
@@ -478,7 +478,7 @@ const runDehydrate = (run: DehydrateRun): void => {
   assertCalls(watched.observed, run.calls);
   assertDeltas(watched.dropDeltas(), run.drops);
   assert.strictEqual(watched.movedDelta(), run.dehydrated);
-  assert.strictEqual(payload.version, 2);
+  assert.strictEqual(payload.version, 3);
   assert.strictEqual(payload.subjectId, run.subjectId);
   assert.deepStrictEqual(
     payload.entries.map((entry) => entry.decision.evaluationId),

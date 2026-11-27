@@ -419,7 +419,7 @@ describe("a disclosed trace keeps the undetermined mark (ADR-QD-214)", () => {
       { ...payload, version: 4 },
       { ...payload, version: undefined },
     ]) {
-      const drops: Array<HydrationDrop<unknown, unknown>> = [];
+      const drops: Array<HydrationDrop<unknown>> = [];
       const pairs = [
         ...hydrateWith(seedLookup, JSON.parse(JSON.stringify(stale)), alice, {
           onDropped: (drop) => drops.push(drop),
