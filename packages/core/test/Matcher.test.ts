@@ -319,7 +319,9 @@ describe("a hole in a sparse array is not an element", () => {
 
 describe("a composite judges each element of an array once", () => {
   // The reference an element is compared against is read when the element is judged, so a
-  // reader that counts those reads sees how many elements a composite looked at.
+  // reader that counts those reads sees how many elements a composite looked at. This leans on
+  // `Eq` resolving its reference once per element; the cases further down count the reads of the
+  // elements themselves, which does not.
   const readsOver = (matcher: (inner: M.Matcher) => M.Matcher, elements: ReadonlyArray<unknown>) => {
     let reads = 0;
     const subject = {
@@ -347,6 +349,37 @@ describe("a composite judges each element of an array once", () => {
 
   it("everyMatch stops at the first established element that does not hold", () => {
     assert.deepStrictEqual(readsOver(M.everyMatch, [1, 2, 1]), { verdict: "NotHeld", reads: 2 });
+  });
+});
+
+describe("an open element does not stop the scan of an array", () => {
+  // An element whose `v` is read when it is judged, so the reads are how far the scan went.
+  const scan = (matcher: (inner: M.Matcher) => M.Matcher, values: ReadonlyArray<unknown>) => {
+    let reads = 0;
+    const elements = values.map((v) => ({
+      get v() {
+        reads += 1;
+        return v;
+      },
+    }));
+    const verdict = judge(matcher(M.fieldMatch("v", M.gte(3))), elements);
+    return { verdict, reads };
+  };
+
+  it("someMatch goes on past an Incomparable element and holds at a later one", () => {
+    assert.deepStrictEqual(scan(M.someMatch, ["x", 4, 5]), { verdict: "Held", reads: 2 });
+  });
+
+  it("someMatch past an open element with none holding reads them all and reports the open one", () => {
+    assert.deepStrictEqual(scan(M.someMatch, ["x", 1, 2]), { verdict: "Incomparable", reads: 3 });
+  });
+
+  it("everyMatch goes on past an Incomparable element and stops at a later one that does not hold", () => {
+    assert.deepStrictEqual(scan(M.everyMatch, ["x", 4, 1, 5]), { verdict: "NotHeld", reads: 3 });
+  });
+
+  it("everyMatch past an open element with all the rest holding reads them all and reports the open one", () => {
+    assert.deepStrictEqual(scan(M.everyMatch, ["x", 4, 5]), { verdict: "Incomparable", reads: 3 });
   });
 });
 
