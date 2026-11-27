@@ -3,10 +3,10 @@ gsd_state_version: "1.0"
 milestone: v1.12
 milestone_name: Arch Wave 17
 status: planning
-last_updated: "2026-11-27T00:37:38.046Z"
+last_updated: "2026-11-27T01:25:00.000Z"
 last_activity: 2026-11-27
 progress:
-  total_phases: 0
+  total_phases: 8
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -20,14 +20,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-27)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Planning next milestone (v1.11 Arch Wave 16 completed and archived 2026-11-27; not merged, not released)
+**Current focus:** Phase 92, The gates join reads the feed's closed unions (v1.12 Arch Wave 17, Phases 92-99; roadmap created 2026-11-27; v1.11 merged as #166, nothing released)
 
 ## Current Position
 
-Phase: Not started (defining requirements)
+Phase: 92 of 99 (The gates join reads the feed's closed unions) — not started
 Plan: —
-Status: Defining requirements
-Last activity: 2026-11-27 — Milestone v1.12 started
+Status: Roadmap created; ready to discuss Phase 92
+Last activity: 2026-11-27 — Roadmap created for milestone v1.12 (Phases 92-99, ARCH-139…146; 47 of 47 requirements mapped)
+
+Progress: [░░░░░░░░░░] 0%
 
 
 ## Performance Metrics
@@ -1407,6 +1409,7 @@ Last activity: 2026-11-27 — Milestone v1.12 started
 - v1.9 completed 2026-11-24: Phases 77-80 archived to `.planning/milestones/v1.9-phases/`; audit `passed` (28/28, 9/9, 4/4)
 - v1.10 roadmap created 2026-11-24: Phases 81-84, one per review candidate (ARCH-128 to ARCH-131), strictly serial (decision D2); 27 of 27 requirements mapped (20 phase-specific, 7 cross-cutting WX-01 to WX-07 on every phase); research flag on 82
 - v1.11 roadmap created 2026-11-25: Phases 85-91, one per review candidate (ARCH-132 to ARCH-138), strictly serial (decision D4); 41 of 41 requirements mapped (34 phase-specific, 7 cross-cutting WX-01 to WX-07 on every phase); research flags (spike or research as plan 1) on 87, 90 and 91
+- v1.12 roadmap created 2026-11-27: Phases 92-99, one per review candidate (ARCH-139 to ARCH-146), strictly serial (decision D3); 47 of 47 requirements mapped (40 phase-specific, 7 cross-cutting WX-01 to WX-07 on every phase); Phase 97 Breaking (`@qadi/core`); research flags on 92, 93, 95 and 97 (characterisation first) and 98 (benchmark spike first; a recorded rejection is an acceptable outcome); 94 and 96 standard patterns
 
 ## Deferred Items
 
@@ -1420,7 +1423,7 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 ## Session Continuity
 
 Last session: 2026-11-26T21:31:31.792Z
-Stopped at: Phase 91 complete — all phases complete
+Stopped at: Roadmap created for v1.12 — next: discuss Phase 92
 Resume file: None
 
 ## Operator Next Steps
@@ -1428,4 +1431,4 @@ Resume file: None
 
 
 
-- Start the next milestone with /gsd-new-milestone
+- Discuss Phase 92 with /gsd-discuss-phase 92, then /gsd-plan-phase 92

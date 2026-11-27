@@ -107,16 +107,63 @@
 
 ## Traceability
 
-Which phases cover which requirements. Updated during roadmap creation.
+Which phases cover which requirements. Each phase-specific requirement maps to exactly one of Phases 92 to 99; the seven cross-cutting requirements (WX-01..07) apply to every phase and are listed under each phase in the roadmap as "Cross-cutting".
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
+| GJOIN-01 | Phase 92 | Pending |
+| GJOIN-02 | Phase 92 | Pending |
+| GJOIN-03 | Phase 92 | Pending |
+| GJOIN-04 | Phase 92 | Pending |
+| GJOIN-05 | Phase 92 | Pending |
+| HPLAN-01 | Phase 93 | Pending |
+| HPLAN-02 | Phase 93 | Pending |
+| HPLAN-03 | Phase 93 | Pending |
+| HPLAN-04 | Phase 93 | Pending |
+| HPLAN-05 | Phase 93 | Pending |
+| AFOLD-01 | Phase 94 | Pending |
+| AFOLD-02 | Phase 94 | Pending |
+| AFOLD-03 | Phase 94 | Pending |
+| AFOLD-04 | Phase 94 | Pending |
+| AFOLD-05 | Phase 94 | Pending |
+| CPRO-01 | Phase 95 | Pending |
+| CPRO-02 | Phase 95 | Pending |
+| CPRO-03 | Phase 95 | Pending |
+| CPRO-04 | Phase 95 | Pending |
+| CPRO-05 | Phase 95 | Pending |
+| GKIND-01 | Phase 96 | Pending |
+| GKIND-02 | Phase 96 | Pending |
+| GKIND-03 | Phase 96 | Pending |
+| GKIND-04 | Phase 96 | Pending |
+| GKIND-05 | Phase 96 | Pending |
+| SROW-01 | Phase 97 | Pending |
+| SROW-02 | Phase 97 | Pending |
+| SROW-03 | Phase 97 | Pending |
+| SROW-04 | Phase 97 | Pending |
+| SROW-05 | Phase 97 | Pending |
+| LREAD-01 | Phase 98 | Pending |
+| LREAD-02 | Phase 98 | Pending |
+| LREAD-03 | Phase 98 | Pending |
+| LREAD-04 | Phase 98 | Pending |
+| LREAD-05 | Phase 98 | Pending |
+| FINDS-01 | Phase 99 | Pending |
+| FINDS-02 | Phase 99 | Pending |
+| FINDS-03 | Phase 99 | Pending |
+| FINDS-04 | Phase 99 | Pending |
+| FINDS-05 | Phase 99 | Pending |
+| WX-01 | Phases 92–99 (every phase) | Pending |
+| WX-02 | Phases 92–99 (every phase) | Pending |
+| WX-03 | Phases 92–99 (every phase) | Pending |
+| WX-04 | Phases 92–99 (every phase) | Pending |
+| WX-05 | Phases 92–99 (every phase) | Pending |
+| WX-06 | Phases 92–99 (every phase) | Pending |
+| WX-07 | Phases 92–99 (every phase) | Pending |
 
 **Coverage:**
 - v1.12 requirements: 47 total (40 phase-specific + 7 cross-cutting)
-- Mapped to phases: 0 (filled by the roadmap)
-- Unmapped: 47 ⚠️
+- Mapped to phases: 47 (40 phase-specific, each to exactly one of Phases 92 to 99: Phase 92 5, Phase 93 5, Phase 94 5, Phase 95 5, Phase 96 5, Phase 97 5, Phase 98 5, Phase 99 5; 7 cross-cutting, each applying to all eight)
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-11-27*
-*Last updated: 2026-11-27 after definition*
+*Last updated: 2026-11-27 after roadmap creation (traceability filled)*
