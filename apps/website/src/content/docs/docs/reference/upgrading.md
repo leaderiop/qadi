@@ -1522,7 +1522,8 @@ export const resolver = relationshipResolverFromEdges([
 
 ### What else moved
 
-- `Trace` gains `undetermined`, an optional `true` present only on a denying node whose answer could not be established. An established trace is byte-identical to what it was.
+- `Trace` gains `undetermined`, an optional `true` present only on a denying node whose answer could not be established. An established trace is byte-identical to what it was, and a decoded trace whose allowing node carries the mark is refused as malformed.
+- The public `DecisionWire` and `encodeDecision` carry the same optional `undetermined` field with no version of their own, so a reader that decodes them strictly must upgrade before a writer.
 - The sink wire writes **version 3** and reads versions 2 and 3. A retained version-2 audit row still decodes (as established, with no mark) and is written back as version 3. A reader of the previous release refuses a version-3 record as `UnsupportedVersion`, so upgrade readers before writers. `WIRE_VERSION` is `3` and `WIRE_VERSIONS` is `[2, 3]`.
 - The hydration payload is **version 3**, and `hydrateDecisions` reads only version 3. A page rendered by a version-2 server and hydrated by a version-3 client (or the reverse) drops its payload as `UnsupportedPayloadVersion` and the client re-decides, so deploy the server and the client together.
 - The `@qadi/http` response body for a refusal is still `AccessDeniedPublic`, which carries no trace, so the mark never reaches an HTTP caller.
