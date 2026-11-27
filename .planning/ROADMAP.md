@@ -515,7 +515,7 @@ So the low-conflict order is **100, 101, 102, 105, 107 first**, then rebase onto
 
 - [x] **Phase 100: A rule effect or leaf scope outside its union fails closed** - One normaliser per fact, in the pattern of `effectiveCombining`, makes an effect other than `"Permit"` a Deny and a scope other than `"Any"` Resource, and `evaluate`, `toPredicate` and `explain` read it alike (F4, core) (completed 2026-11-27)
 - [x] **Phase 101: A deny rule that cannot get an answer refuses** - A Deny row whose condition is undetermined refuses in `evaluate`, and `toPredicate`, `explain` and the SQL and Prisma renderers agree; opens on a decision record and a spike (F1, core; Breaking) (completed 2026-11-27)
-- [ ] **Phase 101.1: `not(...)` and a composite matcher keep a Deny row's "can't answer"** - `not` over an undetermined Deny row refuses instead of inverting it, and `fieldMatch`/`someMatch`/`everyMatch`/`size` carry an inner absent reference or incomparable value out as undetermined; the Phase 101 review's WR-01 and WR-02 (core; Breaking; INSERTED 2026-11-27)
+- [x] **Phase 101.1: `not(...)` and a composite matcher keep a Deny row's "can't answer"** - `not` over an undetermined Deny row refuses instead of inverting it, and `fieldMatch`/`someMatch`/`everyMatch`/`size` carry an inner absent reference or incomparable value out as undetermined; the Phase 101 review's WR-01 and WR-02 (core; Breaking; INSERTED 2026-11-27) (completed 2026-11-28)
 - [ ] **Phase 102: The decision cache is keyed on a snapshot** - `DecisionCache` and `SharedComputation` key on a `canonicalKey` string in a native `Map`, so an object changed in place cannot serve a stale Allow and colliding keys cannot slow a lookup; opens on a bench (F2, core)
 - [ ] **Phase 103: A hydration seed is never served to another subject** - `read` spends the seed on a subject change to a different id and on defined to `undefined`, and a seed for X never reaches Y (F3, react)
 - [ ] **Phase 104: Children see `Rechecking` while a subject change is pending** - While the provider's subject prop and the registry's subject differ, every surface reports `Rechecking`, with no render-phase write (F7, react)
@@ -608,7 +608,7 @@ Plans:
   4. The spec chain, the changeset and the upgrade-section entries move in the same phase (UNDT-04).
 
 **Planning notes**: Re-read `Walk.ts` (`Not` arm), `Matcher.ts` (`judgeMatcher`'s composite arms, under `SWITCH_BUDGET`) and `Predicate.ts`'s `Judged` pass at the phase base. Exact Kleene composition stays future work; the record decides whether `not` refuses only on a marked child or needs more. No new `switch`, `fnUntraced` or `Predicate` tag. A/B the determined path against the phase base with `ab.sh`.
-**Plans**: 10/10 plans executed
+**Plans**: 10/10 plans complete
 
 Plans:
 - [x] 101.1-01 (W1): Mutation base of the eight core files first, the three composite bench workloads, and generators that draw `not` over open answers and composites over absent, incomparable and mixed values.
@@ -754,7 +754,7 @@ Phases execute in numeric order: 100 → 101 → 101.1 → 102 → 103 → 104 �
 |-------|----------------|--------|-----------|
 | 100. A rule effect or leaf scope outside its union fails closed | 6/6 | Complete    | 2026-11-27 |
 | 101. A deny rule that cannot get an answer refuses | 15/15 | Complete    | 2026-11-27 |
-| 101.1. `not(...)` and a composite matcher keep a Deny row's "can't answer" | 10/10 | In Progress | - |
+| 101.1. `not(...)` and a composite matcher keep a Deny row's "can't answer" | 10/10 | Complete    | 2026-11-28 |
 | 102. The decision cache is keyed on a snapshot | 0/TBD | Not started | - |
 | 103. A hydration seed is never served to another subject | 0/TBD | Not started | - |
 | 104. Children see `Rechecking` while a subject change is pending | 0/TBD | Not started | - |

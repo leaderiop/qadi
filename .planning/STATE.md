@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.13
 milestone_name: Audit Fixes
-current_phase: "101.1"
-current_phase_name: "`not(...)` and a composite matcher keep a Deny row's \"can't answer\""
-status: verifying
-stopped_at: Completed 101.1-10-PLAN.md
-last_updated: "2026-11-27T22:29:02.734Z"
-last_activity: 2026-11-27
-last_activity_desc: Phase 101.1 execution started
-state_head: 2dbd2175dde3d37457d5e67c36c8a41f708c7311
+current_phase: 102
+current_phase_name: The decision cache is keyed on a snapshot
+status: planning
+stopped_at: Phase QD-101.1 complete, ready to plan Phase 102
+last_updated: "2026-11-27T23:02:31.663Z"
+last_activity: 2026-11-28
+last_activity_desc: Phase QD-101.1 complete, transitioned to Phase 102
+state_head: a6d5a85bd366b648a018ebae8597e01fe2eec234
 progress:
   total_phases: 9
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 31
   completed_plans: 31
-  percent: 22
+  percent: 33
 ---
 
 # Project State
@@ -29,18 +29,18 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 
 ## Current Position
 
-Phase: 101.1 (`not(...)` and a composite matcher keep a Deny row's "can't answer") — EXECUTING
-Plan: 10 of 10
-Status: Phase complete — ready for verification
-Last activity: 2026-11-27 — Phase 101.1 execution started
+Phase: 102 — The decision cache is keyed on a snapshot
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-11-28 — Phase QD-101.1 complete, transitioned to Phase 102
 
-Progress: [██░░░░░░░░] 22%
+Progress: [███░░░░░░░] 33%
 
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 644
+- Total plans completed: 654
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -132,6 +132,7 @@ Progress: [██░░░░░░░░] 22%
 | 91 | 21 | - | - |
 | 100 | 6 | - | - |
 | 101 | 15 | - | - |
+| QD-101.1 | 10 | - | - |
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -1497,7 +1498,7 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 ## Session Continuity
 
 Last session: 2026-11-27T22:29:02.449Z
-Stopped at: Completed 101.1-10-PLAN.md
+Stopped at: Phase QD-101.1 complete, ready to plan Phase 102
 Resume file: None
 
 ## Operator Next Steps
