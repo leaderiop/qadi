@@ -5,16 +5,16 @@ milestone_name: Arch Wave 17
 current_phase: 93
 current_phase_name: Hydration is tested through its plan
 status: executing
-stopped_at: Completed 93-10-PLAN.md
-last_updated: "2026-11-27T08:30:47.752Z"
+stopped_at: Completed 93-11-PLAN.md
+last_updated: "2026-11-27T08:36:32.949Z"
 last_activity: 2026-11-27
 last_activity_desc: Phase 93 execution started
-state_head: 4df66c816cefb349b96b8aa15d4cf5ffbac0e31d
+state_head: c377ec2585d0184b3103e010276f1ac8fae6717f
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 34
-  completed_plans: 26
+  completed_plans: 27
   percent: 13
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 ## Current Position
 
 Phase: 93 (Hydration is tested through its plan) — EXECUTING
-Plan: 11 of 18
+Plan: 12 of 18
 Status: Ready to execute
 Last activity: 2026-11-27 — Phase 93 execution started
 
@@ -772,6 +772,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase 93 P08 | 8 min | 2 tasks | 2 files |
 | Phase 93 P09 | 25 min | 2 tasks | 9 files |
 | Phase 93 P10 | 12 min | 2 tasks | 2 files |
+| Phase 93 P11 | 25 min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -1392,6 +1393,7 @@ Progress: [█░░░░░░░░░] 13%
 - [Phase 93]: Plan 08: conformance re-check rows read the seeded question synchronously and assert the settled outcome through outcomeOf; delta drop reasons come from a test-local list of all nine reasons (decided autonomously)
 - [Phase 93]: Plan 09: each hydration side declared as its own closed union with one required hook slot, one hoisted Match projection and one emitter; the seam budget moved to 8/3/2 (decided autonomously)
 - [Phase 93]: Plan 10: the per-side pins also refuse every plan-side and re-check emitter parameter against every foreign side, each block with its own variant (decided autonomously)
+- [Phase 93]: 93-11: each drop-event row moves to the plan golden under its verbatim title, or is deleted with the plan row and the conformance row named as holders; the SeedFields rows are retargeted only where the body calls dehydrateDecisions
 
 ### Pending Todos
 
@@ -1481,8 +1483,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T08:30:47.705Z
-Stopped at: Completed 93-10-PLAN.md
+Last session: 2026-11-27T08:36:27.886Z
+Stopped at: Completed 93-11-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
