@@ -434,10 +434,10 @@ const emitAll = (events: ReadonlyArray<HydrationEvent>, hooks: HydrationHooks): 
  * `LeftOut` per non-empty reason, then `Dehydrated` for what was written. The
  * left-out events come from the side's bucket record.
  */
-const planDehydration = (
+export const planDehydration = (
   entries: ReadonlyArray<DecisionEntry>,
   includeTrace: boolean,
-): { readonly payload: DehydratedDecisions; readonly events: ReadonlyArray<HydrationEvent> } => {
+): DehydrationPlan => {
   // `undefined`, not `""` (EC-06): an empty `entries` names no subject at
   // all, and `""` is not a value `SubjectId` can actually hold, so it read as
   // data rather than as "nothing here." `subjectId` is `undefined` only when
@@ -584,8 +584,14 @@ export interface HydrationTarget {
   ) => InitialValues;
 }
 
+/** What a dehydration writes, and the events it implies. */
+export interface DehydrationPlan {
+  readonly payload: DehydratedDecisions;
+  readonly events: ReadonlyArray<HydrationEvent>;
+}
+
 /** What a hydration seeds, and the events it implies. */
-interface HydrationPlan {
+export interface HydrationPlan {
   readonly initialValues: InitialValues;
   readonly events: ReadonlyArray<HydrationEvent>;
 }
@@ -600,7 +606,7 @@ interface HydrationPlan {
  * `PayloadRefused` event, raised under the reason its producer's row names
  * (`PAYLOAD_REASONS`), with no bucket.
  */
-const planHydration = (seedFor: HydrationSeedLookup, payload: unknown, subject: AuthSubject): HydrationPlan => {
+export const planHydration = (seedFor: HydrationSeedLookup, payload: unknown, subject: AuthSubject): HydrationPlan => {
   // The count rule — a refused payload is at least one drop — is the
   // `PayloadRefused` arm's, not this function's (INV-QD-045).
   const refuse = (reason: PayloadRefusalReason, entries: ReadonlyArray<unknown>): HydrationPlan => ({
