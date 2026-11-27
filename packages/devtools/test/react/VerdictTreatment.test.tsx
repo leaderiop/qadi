@@ -7,7 +7,9 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import { render, screen } from "@testing-library/react";
-import { hasPermission, permission } from "@qadi/core";
+import { hasPermission, permission, rules } from "@qadi/core";
+import type { RuleEffect } from "@qadi/core";
+import { inspect } from "../../src/model/Inspect.ts";
 import type { InspectNode } from "../../src/model/Inspect.ts";
 import type { DisplayState } from "../../src/model/Verdict.ts";
 import { PolicyTree } from "../../src/react/PolicyTree.tsx";
@@ -63,6 +65,49 @@ describe("PolicyTree", () => {
   it("marks each node with the state its treatment came from", () => {
     const { container } = render(<PolicyTree node={node("NeverResolved")} showStatus />);
     assert.strictEqual(markOf(container)?.dataset["treatment"], "NotReached");
+  });
+
+  /**
+   * Every value outside the closed union a rule's effect can hold in process, as JSON text, or
+   * `undefined` for one left out, each built through `JSON.parse` (ADR-QD-006 rejects them all
+   * on decode, so only a policy built in code carries one).
+   */
+  const OUTSIDE_EFFECTS: ReadonlyArray<string | undefined> = [
+    '"Xor"',
+    '"deny"',
+    '""',
+    '"toString"',
+    '"constructor"',
+    '"__proto__"',
+    '"hasOwnProperty"',
+    "42",
+    "true",
+    "{}",
+    "null",
+    undefined,
+    '"permit"',
+  ];
+
+  const effectFrom = (json: string | undefined): RuleEffect => {
+    const held: { readonly effect: RuleEffect } = JSON.parse(
+      json === undefined ? "{}" : `{"effect":${json}}`,
+    );
+    return held.effect;
+  };
+
+  it("a rule effect outside its closed union renders as deny when, and never throws", () => {
+    for (const json of OUTSIDE_EFFECTS) {
+      const policy = rules([
+        { condition: hasPermission(permission("doc", "read")), effect: effectFrom(json) },
+      ]);
+      const { container, unmount } = render(
+        <PolicyTree node={inspect(policy, undefined)} showStatus={false} />,
+      );
+      const text = container.textContent ?? "";
+      assert.include(text, "deny when", json ?? "undefined");
+      assert.notInclude(text, "xor when", json ?? "undefined");
+      unmount();
+    }
   });
 });
 

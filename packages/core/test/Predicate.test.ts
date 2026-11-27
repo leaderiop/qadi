@@ -12,7 +12,11 @@ import { AttributeResolver, attributeResolverPort } from "../src/AttributeResolv
 import type { Decision } from "../src/Decision.ts";
 import { isAllowed } from "../src/Decision.ts";
 import type { ActedResult } from "../src/DecisionHistory.ts";
-import { DecisionHistory, decisionHistoryPort } from "../src/DecisionHistory.ts";
+import {
+  DecisionHistory,
+  decisionHistoryFromEvents,
+  decisionHistoryPort,
+} from "../src/DecisionHistory.ts";
 import {
   AttributeResolveError,
   DecisionHistoryUnavailable,
@@ -33,12 +37,14 @@ import {
   chain,
   collectingTracer,
   isolatedMetrics,
+  OUTSIDE_UNION,
   subjectWith,
   testLayer,
 } from "./helpers.ts";
 import { scriptedPort } from "../src/PortDoubles.ts";
 import { PortReply } from "../src/PortDescription.ts";
 import { encodeSpan } from "../src/PortSpanEncode.ts";
+import { signatureHistoryFromSignatures } from "../src/SignatureHistory.ts";
 
 const tenant = subjectWith({
   id: "u-1",
@@ -978,6 +984,28 @@ describe("INV-QD-018: a predicate admits exactly the rows the evaluator allows",
     ),
   );
 
+  /** An `effect` of the type, from any value: an absent value stays absent. Built through `JSON.parse`, never a cast. */
+  const effectOf = (value: unknown): P.RuleEffect => {
+    const held: { readonly effect: P.RuleEffect } = JSON.parse(JSON.stringify({ effect: value }));
+    return held.effect;
+  };
+
+  /** Every value an effect is drawn from outside the union (ADR-QD-213): the shared list, as rows. */
+  const OUTSIDE_EFFECTS: ReadonlyArray<P.RuleEffect> = OUTSIDE_UNION.map(({ value }) =>
+    effectOf(value),
+  );
+
+  /**
+   * A rule row's effect: the two members half the time, a value outside the union the other
+   * half, so the property meets the shape a rule table can hold in process and not only
+   * the one decode admits (INV-QD-018 was broken three times by a generator that did not
+   * draw the failing shape).
+   */
+  const ruleEffect: FastCheck.Arbitrary<P.RuleEffect> = FastCheck.oneof(
+    FastCheck.constantFrom<P.RuleEffect>("Permit", "Deny"),
+    FastCheck.constantFrom(...OUTSIDE_EFFECTS),
+  );
+
   const tree: FastCheck.Arbitrary<P.Policy> = FastCheck.letrec<{ node: P.Policy }>((tie) => ({
     node: FastCheck.oneof(
       { maxDepth: 4, withCrossShrink: true },
@@ -992,9 +1020,10 @@ describe("INV-QD-018: a predicate admits exactly the rows the evaluator allows",
       tie("node").map((p) => P.labeled("l", p)),
       FastCheck.tuple(
         FastCheck.array(
-          FastCheck.tuple(tie("node"), FastCheck.boolean()).map(([c, permits]) =>
-            permits ? P.permitWhen(c) : P.denyWhen(c),
-          ),
+          FastCheck.tuple(tie("node"), ruleEffect).map(([condition, effect]): P.Rule => ({
+            condition,
+            effect,
+          })),
           { maxLength: 3 },
         ),
         FastCheck.constantFrom(
@@ -1031,6 +1060,177 @@ describe("INV-QD-018: a predicate admits exactly the rows the evaluator allows",
     }),
     60_000,
   );
+
+  describe("an out-of-union value reads as the member that permits least (ADR-QD-213)", () => {
+    /** A policy as written and the policy the written one must not be told apart from. */
+    type Pair = readonly [P.Policy, P.Policy];
+    type RowEffects = readonly [P.RuleEffect, P.RuleEffect];
+
+    const same = (policy: P.Policy): Pair => [policy, policy];
+
+    /**
+     * Pairs of a written tree and its twin, built together so the two have one shape. The
+     * twin values are written out where the pair is drawn, not computed from the code
+     * under test: the test states the rule, `Deny` for an effect and `Resource` for a scope.
+     */
+    const pairs = (
+      edge: FastCheck.Arbitrary<Pair>,
+      rowEffects: FastCheck.Arbitrary<RowEffects>,
+    ): FastCheck.Arbitrary<Pair> =>
+      FastCheck.letrec<{ node: Pair }>((tie) => ({
+        node: FastCheck.oneof(
+          { maxDepth: 4, withCrossShrink: true },
+          edge,
+          FastCheck.array(tie("node"), { maxLength: 3 }).map((ps): Pair => [
+            P.allOf(ps.map(([written]) => written)),
+            P.allOf(ps.map(([, twin]) => twin)),
+          ]),
+          FastCheck.array(tie("node"), { maxLength: 3 }).map((ps): Pair => [
+            P.anyOf(ps.map(([written]) => written)),
+            P.anyOf(ps.map(([, twin]) => twin)),
+          ]),
+          tie("node").map(([written, twin]): Pair => [P.not(written), P.not(twin)]),
+          tie("node").map(([written, twin]): Pair => [P.labeled("l", written), P.labeled("l", twin)]),
+          FastCheck.tuple(
+            FastCheck.array(FastCheck.tuple(tie("node"), rowEffects), { maxLength: 3 }),
+            FastCheck.constantFrom<P.Combining>("FirstApplicable", "DenyOverrides", "PermitOverrides"),
+          ).map(([rs, combining]): Pair => [
+            P.rules(
+              rs.map(([[condition], [effect]]): P.Rule => ({ condition, effect })),
+              { combining },
+            ),
+            P.rules(
+              rs.map(([[, condition], [, effect]]): P.Rule => ({ condition, effect })),
+              { combining },
+            ),
+          ]),
+        ),
+      })).node;
+
+    const memberEffects: FastCheck.Arbitrary<RowEffects> = FastCheck.constantFrom<RowEffects>(
+      ["Permit", "Permit"],
+      ["Deny", "Deny"],
+    );
+    const outsideEffects: FastCheck.Arbitrary<RowEffects> = FastCheck.constantFrom(
+      ...OUTSIDE_EFFECTS.map((written): RowEffects => [written, "Deny"]),
+    );
+
+    type ScopedTag = "HasActed" | "HasNotActed" | "HasSignature";
+    type ScopePair = readonly [unknown, unknown];
+
+    /** A scoped leaf with `scope` as given: an absent value leaves the key out. */
+    const scopedLeaf = (tag: ScopedTag, asked: string, scope: unknown): P.Policy =>
+      JSON.parse(
+        JSON.stringify({
+          _tag: tag,
+          ...(tag === "HasSignature" ? { meaning: asked } : { event: asked }),
+          scope,
+        }),
+      );
+
+    const scopePairs: FastCheck.Arbitrary<ScopePair> = FastCheck.oneof(
+      FastCheck.constantFrom<ScopePair>(["Any", "Any"], ["Resource", "Resource"]),
+      FastCheck.constantFrom(...OUTSIDE_UNION.map(({ value }): ScopePair => [value, "Resource"])),
+    );
+
+    const scopedLeafPairs: FastCheck.Arbitrary<Pair> = FastCheck.tuple(
+      FastCheck.constantFrom<readonly [ScopedTag, string]>(
+        ["HasActed", "onboarded"],
+        ["HasActed", "never"],
+        ["HasNotActed", "onboarded"],
+        ["HasNotActed", "never"],
+        ["HasSignature", "approved"],
+        ["HasSignature", "never"],
+      ),
+      scopePairs,
+    ).map(([[tag, asked], [written, twin]]): Pair => [
+      scopedLeaf(tag, asked, written),
+      scopedLeaf(tag, asked, twin),
+    ]);
+
+    const environment = testLayer(tenant, {
+      AttributeResolver: resolving,
+      DecisionHistory: decisionHistoryFromEvents([
+        { subjectId: "u-1", event: "onboarded", resourceId: "r1" },
+      ]),
+      SignatureHistory: signatureHistoryFromSignatures([
+        { subjectId: "u-1", meaning: "approved" },
+        { subjectId: "u-1", resourceId: "r2", meaning: "approved" },
+      ]),
+    });
+
+    const base = { tenantId: "t-1", ownerId: "u-1", level: 3, tag: "red" };
+    const TWIN_ROWS: ReadonlyArray<Row> = [
+      { id: "r1", ...base, sealed: false },
+      { id: "r2", ...base, sealed: true },
+      { ...base, sealed: true },
+    ];
+
+    const translation = (policy: P.Policy) =>
+      Effect.map(Effect.result(toPredicate(policy).pipe(Effect.provide(environment))), (r) =>
+        r._tag === "Failure"
+          ? `refused:${r.failure._tag}:${
+              r.failure instanceof PolicyNotTranslatable
+                ? `${r.failure.policyTag}:${r.failure.reason}`
+                : ""
+            }`
+          : JSON.stringify(r.success),
+      );
+
+    const evaluation = (policy: P.Policy, row: Row) =>
+      Effect.map(
+        Effect.result(evaluate(policy, { resource: row }).pipe(Effect.provide(environment))),
+        (r) =>
+          r._tag === "Failure"
+            ? `failed:${r.failure._tag}`
+            : `${isAllowed(r.success)}:${JSON.stringify(r.success.trace)}`,
+      );
+
+    /**
+     * Samples `arbitrary`, asserts the sample holds enough pairs that differ in the value
+     * under test, and compares both interpreters on each pair.
+     */
+    const indistinguishable = (
+      arbitrary: FastCheck.Arbitrary<Pair>,
+      sampling: { readonly numRuns: number; readonly seed: number },
+    ) =>
+      Effect.gen(function* () {
+        const sample = FastCheck.sample(arbitrary, sampling);
+        const differing = sample.filter(([written, twin]) => show(written) !== show(twin));
+        assert.isAtLeast(differing.length, 20, "the sample carries too few out-of-union pairs");
+        for (const [written, twin] of sample) {
+          const shown = `${show(written)} against ${show(twin)}`;
+          assert.strictEqual(yield* translation(written), yield* translation(twin), `translation of ${shown}`);
+          for (const row of TWIN_ROWS) {
+            assert.strictEqual(
+              yield* evaluation(written, row),
+              yield* evaluation(twin, row),
+              `evaluation of ${shown} on ${show(row)}`,
+            );
+          }
+        }
+      });
+
+    it.effect(
+      "PROPERTY: a rule effect outside its closed union is indistinguishable from Deny, to both interpreters",
+      () =>
+        indistinguishable(pairs(leaf.map(same), FastCheck.oneof(memberEffects, outsideEffects)), {
+          numRuns: 150,
+          seed: 213,
+        }),
+      60_000,
+    );
+
+    it.effect(
+      "PROPERTY: a leaf scope outside its closed union is indistinguishable from Resource, to both interpreters",
+      () =>
+        indistinguishable(pairs(FastCheck.oneof(leaf.map(same), scopedLeafPairs), memberEffects), {
+          numRuns: 150,
+          seed: 213,
+        }),
+      60_000,
+    );
+  });
 
   // OPND-01, T-53-04: `row[p.column]` read an inherited member, so a column
   // named after one made the predicate admit a row `evaluate` denies. The

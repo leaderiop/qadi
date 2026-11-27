@@ -502,3 +502,64 @@ Passing on the unchanged source:
 - `what a closed-union value already meant is kept (ADR-QD-213) decode refuses every effect outside the union`
 - `what a closed-union value already meant is kept (ADR-QD-213) decode refuses every scope outside the union`
 - `what a closed-union value already meant is kept (ADR-QD-213) toPredicate refuses a history leaf of any scope but Any, with Resource's own reason`
+
+## Command 2
+
+`pnpm vitest run packages/core/test/Predicate.test.ts < /dev/null` exits 1: the rest of the file stays green, and the four tests below fail
+on the unfixed readers. The two twin properties each first assert, and pass, that their 150-policy sample holds at least 20 pairs whose
+written and twin policies differ (seed 213), so the failure is a disagreement and not an empty sample.
+
+### packages/core/test/Predicate.test.ts
+
+- `INV-QD-018: a predicate admits exactly the rows the evaluator allows PROPERTY: the two interpreters agree, row by row`
+  - AssertionError: disagreement on {"policy":{"_tag":"Labeled","label":"l","policy":{"_tag":"Rules","rules":[{"condition":{"_tag":"AllOf","policies":[],"fieldStrategy":"Intersection"},"effect":42}],"combining":"DenyOverrides"}},"row":{"tenantId":"t-1","ownerId":"u-2","level":null,"tag":"blue","sealed":true},"predicate":{"
+- `INV-QD-018: a predicate admits exactly the rows the evaluator allows an out-of-union value reads as the member that permits least (ADR-QD-213) PROPERTY: a rule effect outside its closed union is indistinguishable from Deny, to both interpreters`
+  - AssertionError: evaluation of {"_tag":"AllOf","policies":[{"_tag":"Rules","rules":[{"condition":{"_tag":"HasPermission","permission":{"resource":"doc","action":"delete"}},"effect":true},{"condition":{"_tag":"Not","policy":{"_tag":"Rules","rules":[{"condition":{"_tag":"HasResourceAttribute","attribute":"tag","matcher":{
+- `INV-QD-018: a predicate admits exactly the rows the evaluator allows an out-of-union value reads as the member that permits least (ADR-QD-213) PROPERTY: a leaf scope outside its closed union is indistinguishable from Resource, to both interpreters`
+  - AssertionError: evaluation of {"_tag":"AllOf","policies":[{"_tag":"Rules","rules":[{"condition":{"_tag":"HasRole","role":"editor"},"effect":"Deny"},{"condition":{"_tag":"Rules","rules":[{"condition":{"_tag":"AnyOf","policies":[{"_tag":"HasActed","event":"never","scope":"Any"}],"fieldStrategy":"First"},"effect":"Deny"},
+- `INV-QD-018: a predicate admits exactly the rows the evaluator allows PROPERTY: a translation that succeeds agrees with the evaluator on every row, and a failure is typed`
+  - AssertionError: disagreement on {"policy":{"_tag":"Rules","rules":[{"condition":{"_tag":"AnyOf","policies":[{"_tag":"Rules","rules":[{"condition":{"_tag":"HasResourceAttribute","attribute":"ownerId","matcher":{"_tag":"Neq","ref":{"_tag":"SubjectIdRef"}}},"effect":"Deny"},{"condition":{"_tag":"HasResourceAttribute","att
+
+4 failed, 103 passed of 107.
+
+The row-by-row agreement property now draws rule effects from `Permit`, `Deny` and every out-of-union value (half and half) and fails on the base;
+`PROPERTY: a translation that succeeds agrees with the evaluator on every row, and a failure is typed` reads the same generator and fails with it.
+
+## Command 3
+
+`pnpm vitest run packages/devtools/test/model/Inspect.test.ts packages/devtools/test/react/VerdictTreatment.test.tsx packages/devtools/test/model/Remedies.test.ts < /dev/null` exits 1.
+
+### packages/devtools
+
+- `a rule effect outside its closed union is shown as Deny (ADR-QD-213) a row whose effect is "Xor" is shown as the Deny the walk decided it as`
+  - AssertionError: expected 'Xor' to equal 'Deny'
+- `a rule effect outside its closed union is shown as Deny (ADR-QD-213) a row whose effect is "deny" is shown as the Deny the walk decided it as`
+  - AssertionError: expected 'deny' to equal 'Deny'
+- `a rule effect outside its closed union is shown as Deny (ADR-QD-213) a row whose effect is "" is shown as the Deny the walk decided it as`
+  - AssertionError: expected '' to equal 'Deny'
+- `a rule effect outside its closed union is shown as Deny (ADR-QD-213) a row whose effect is "toString" is shown as the Deny the walk decided it as`
+  - AssertionError: expected 'toString' to equal 'Deny'
+- `a rule effect outside its closed union is shown as Deny (ADR-QD-213) a row whose effect is "constructor" is shown as the Deny the walk decided it as`
+  - AssertionError: expected 'constructor' to equal 'Deny'
+- `a rule effect outside its closed union is shown as Deny (ADR-QD-213) a row whose effect is "__proto__" is shown as the Deny the walk decided it as`
+  - AssertionError: expected '__proto__' to equal 'Deny'
+- `a rule effect outside its closed union is shown as Deny (ADR-QD-213) a row whose effect is "hasOwnProperty" is shown as the Deny the walk decided it as`
+  - AssertionError: expected 'hasOwnProperty' to equal 'Deny'
+- `a rule effect outside its closed union is shown as Deny (ADR-QD-213) a row whose effect is 42 is shown as the Deny the walk decided it as`
+  - AssertionError: expected 42 to equal 'Deny'
+- `a rule effect outside its closed union is shown as Deny (ADR-QD-213) a row whose effect is true is shown as the Deny the walk decided it as`
+  - AssertionError: expected true to equal 'Deny'
+- `a rule effect outside its closed union is shown as Deny (ADR-QD-213) a row whose effect is {} is shown as the Deny the walk decided it as`
+  - AssertionError: expected {} to equal 'Deny'
+- `a rule effect outside its closed union is shown as Deny (ADR-QD-213) a row whose effect is null is shown as the Deny the walk decided it as`
+  - AssertionError: expected null to equal 'Deny'
+- `a rule effect outside its closed union is shown as Deny (ADR-QD-213) a row whose effect is undefined is shown as the Deny the walk decided it as`
+  - AssertionError: expected undefined to equal 'Deny'
+- `a rule effect outside its closed union is shown as Deny (ADR-QD-213) a row whose effect is "permit" is shown as the Deny the walk decided it as`
+  - AssertionError: expected 'permit' to equal 'Deny'
+- `PolicyTree a rule effect outside its closed union renders as deny when, and never throws`
+  - AssertionError: "Xor": expected 'rules(FirstApplicable)xor whendoc:rea…' to include 'deny when'
+
+Passing on the unchanged source (a pin, green today and after):
+
+- `remedyEdits — walking the tree offers no remedy for a rule effect outside its closed union, as for a Deny row`

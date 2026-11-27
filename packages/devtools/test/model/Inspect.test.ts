@@ -38,7 +38,15 @@ import {
   role,
   rules,
 } from "@qadi/core";
-import type { Combining, Decision, FieldStrategy, ObligationOutcome, Policy, Trace } from "@qadi/core";
+import type {
+  Combining,
+  Decision,
+  FieldStrategy,
+  ObligationOutcome,
+  Policy,
+  RuleEffect,
+  Trace,
+} from "@qadi/core";
 import {
   describeTracePath,
   flattenTree,
@@ -602,4 +610,43 @@ describe("describeTracePath (ARCH-22 D-22-c)", () => {
     assert.strictEqual(describeTracePath([]), "the root");
     assert.strictEqual(describeTracePath([1, 0]), "$.1.0");
   });
+});
+
+/**
+ * Every value outside the closed union a rule's effect can hold in process, as JSON text, or
+ * `undefined` for one left out. Decode rejects each of them (ADR-QD-006), so only a policy built
+ * in code carries one; each is built through `JSON.parse`, never a cast.
+ */
+const OUTSIDE_EFFECTS: ReadonlyArray<string | undefined> = [
+  '"Xor"',
+  '"deny"',
+  '""',
+  '"toString"',
+  '"constructor"',
+  '"__proto__"',
+  '"hasOwnProperty"',
+  "42",
+  "true",
+  "{}",
+  "null",
+  undefined,
+  '"permit"',
+];
+
+const effectFrom = (json: string | undefined): RuleEffect => {
+  const held: { readonly effect: RuleEffect } = JSON.parse(
+    json === undefined ? "{}" : `{"effect":${json}}`,
+  );
+  return held.effect;
+};
+
+describe("a rule effect outside its closed union is shown as Deny (ADR-QD-213)", () => {
+  for (const json of OUTSIDE_EFFECTS) {
+    it(`a row whose effect is ${json ?? "undefined"} is shown as the Deny the walk decided it as`, async () => {
+      const tree = await treeOf(
+        rules([{ condition: hasPermission(read), effect: effectFrom(json) }]),
+      );
+      assert.strictEqual(tree.children[0]?.effect, "Deny");
+    });
+  }
 });
