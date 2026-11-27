@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: "101.1"
 current_phase_name: "`not(...)` and a composite matcher keep a Deny row's \"can't answer\""
 status: executing
-stopped_at: Completed 101.1-04-PLAN.md
-last_updated: "2026-11-27T21:18:49.393Z"
+stopped_at: Completed 101.1-05-PLAN.md
+last_updated: "2026-11-27T21:26:58.103Z"
 last_activity: 2026-11-27
 last_activity_desc: Phase 101.1 execution started
-state_head: a66860e3d05cb9f0ad1f93c4c4f132b82be3cbbb
+state_head: 3488180ece4ad611e01f697a56be93cf8b091677
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 31
-  completed_plans: 25
+  completed_plans: 26
   percent: 22
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 ## Current Position
 
 Phase: 101.1 (`not(...)` and a composite matcher keep a Deny row's "can't answer") — EXECUTING
-Plan: 5 of 10
+Plan: 6 of 10
 Status: Ready to execute
 Last activity: 2026-11-27 — Phase 101.1 execution started
 
@@ -772,6 +772,7 @@ Progress: [██░░░░░░░░] 22%
 | Phase QD-101.1 P02 | 15min | 2 tasks | 6 files |
 | Phase QD-101.1 P03 | 25 min | 2 tasks | 3 files |
 | Phase QD-101.1 P04 | 20min | 2 tasks | 7 files |
+| Phase QD-101.1 P05 | 25min | 3 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -1395,6 +1396,7 @@ Progress: [██░░░░░░░░] 22%
 - [Phase QD-101.1]: ADR-QD-215: Not over a marked denial denies marked; composites carry inner ReferenceAbsent/Incomparable out; VERDICT_UNDETERMINED lives in Compare.ts; no policy spelling restores unknown-means-allow
 - [Phase QD-101.1]: 101.1-03: the over-approximation property's floor for a Not over an open question is 100 of 600 samples (220 measured with assertions skipped)
 - [Phase QD-101.1]: 101.1-04: the verdict half of the undetermined fact is VERDICT_UNDETERMINED in Compare.ts, read by the composite arms and spread into LEAF_UNDETERMINED; composites carry inner ReferenceAbsent/Incomparable out, inner ValueAbsent reads NotHeld
+- [Phase QD-101.1]: 101.1-05: Not carries a marked child as a marked denial (negated policy could not be established); toPredicate Negation is { holds: and([negate(holds), negate(cannot)]), cannot }; Simplify unchanged (INV-QD-024 property passes)
 
 ### Pending Todos
 
@@ -1484,8 +1486,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T21:18:49.023Z
-Stopped at: Completed 101.1-04-PLAN.md
+Last session: 2026-11-27T21:26:57.933Z
+Stopped at: Completed 101.1-05-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
