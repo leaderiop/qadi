@@ -512,3 +512,19 @@ The test that kills the one new open mutant of the mutation close, seen failing 
 - result: seen failing
 - seen failing: packages/devtools/test/model/Gates.join.mutation.test.ts :: joinSourcesOf: the poll's lack of a sample reaches the join only when nothing is supplied carries the flag through when nothing is supplied
 - failing text: AssertionError: expected false to equal true
+
+## Review fix 1
+
+The row that holds a forged registry failure through the join, seen failing on a scratch clone at the head the fix landed on.
+
+### failed-registry-forged-reads-guards
+- scratch: v92r1 at 9acde650ba
+- edit: in Gates.ts's fromRegistry, the Failed arm lists the guards a forged read carries (instances read off the read, and every row asked through listing) instead of the shared empty constant and an asking of undefined
+- diff: c69d29980737fe767b102d4dec60669c7b5971428002b1b148b24fe1647dd018 (1 files, +2 -5)
+- run: vitest --project devtools packages/devtools/test/model/Gates.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/devtools/test/model/Gates.test.ts :: joinQuestions: the panel's rows, decided once a registry that could not be read is Failed with its reason, lists no guard and makes no claim in any row
+- seen failing: packages/devtools/test/model/Gates.test.ts :: joinQuestions: the panel's rows, decided once a failed registry read forged to carry guards still lists none and makes no claim in any row
+- failing text: AssertionError: expected [ [] ] to deeply equal [ undefined ]
+- failing text: AssertionError: expected [ { kind: 'Can', …(3) } ] to deeply equal []
