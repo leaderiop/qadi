@@ -583,3 +583,7 @@ AssertionError: the writer archived the list
 ## Plan 12
 
 - circular: refactor(94-12): state the rows refusal fragment beside the now fragment 56f617563843aebb015372a0e82b1af50b5e0384 none; 246 files
+
+## Plan 13
+
+- circular: refactor(94-13): keep the codec-made record and its one guard in the row's module 8e03b446982ae135b4ecae745ef199c0c06582b0 none; 245 files

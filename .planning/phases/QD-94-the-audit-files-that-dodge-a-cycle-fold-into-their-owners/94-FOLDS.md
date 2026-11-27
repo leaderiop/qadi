@@ -37,3 +37,15 @@ order recorded it; the mark and the unwritten row run `vitest run --project audi
 - api-surface: ok 943 exports
 - vitest: ok 749/749
 - tstyche: ok exit 0: Duration:   17.8s
+
+### refactor(94-13): keep the codec-made record and its one guard in the row's module
+- commit: 8e03b446982ae135b4ecae745ef199c0c06582b0
+- circular: ok none; 245 files
+- build: ok exit 0: > tsc -b tsconfig.build.json
+- typecheck: ok exit 0: > tsc -b tsconfig.json && tsc -p tsconfig.test.json
+- house-style: ok exit 0: house-style: 652 file(s) clean (3 declared switch(es), 85 type-test file(s))
+- spec-package: ok exit 0: package-install: 9 package(s) pack, resolve and authorize (528 runtime export(s))
+- surface: ok surface-diff: equal, 948 exports over 10 entries
+- api-surface: ok 943 exports
+- vitest: ok 749/749
+- tstyche: ok exit 0: Duration:   16.5s
