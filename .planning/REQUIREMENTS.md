@@ -13,7 +13,7 @@
 - [ ] **GJOIN-02**: `joinQuestions` takes the feed's snapshot (with the supplied questions and the folded unsampled flag) and decides `RegistryRead` and `AskedRead` with exhaustive module-scope matchers; `registryInput`, `askedInput`, `joinInputOf` and the optional-field `JoinInput` with its "failed wins" precedence are deleted.
 - [ ] **GJOIN-03**: The impossible "registry guards and registry failure together" input can no longer be written: the `Gates.test.ts` row that builds it becomes a type pin that the state does not compile, and its sibling failure rows keep their meaning as `RegistryRead.Failed` rows. The rule "unsampled matters only with nothing supplied, and withholds the thunk's read but not its failure" is stated once.
 - [ ] **GJOIN-04**: `pnpm circular` stays clean: the join never imports `GatesFeed.ts` from `Gates.ts`; the unions' home (moved into `Gates.ts`, or a join module importing both) is decided at discuss with its madge verdict recorded. The `DockModel` derived-store key keeps no optional field and the same snapshot reference when nothing moved.
-- [ ] **GJOIN-05**: ADR-QD-205 records the phase (or ADR-QD-162/169 are amended and 205 named unused); INV-QD-343/357/358, the affected BEH entries, the overview rows and named-barrel groups move with it.
+- [x] **GJOIN-05**: ADR-QD-205 records the phase (or ADR-QD-162/169 are amended and 205 named unused); INV-QD-343/357/358, the affected BEH entries, the overview rows and named-barrel groups move with it.
 
 ### Hydration is tested through its plan (Phase 93, ARCH-140, react)
 
@@ -74,8 +74,8 @@
 ### Cross-cutting (every v1.12 phase)
 
 - [ ] **WX-01**: `pnpm check:pr < /dev/null` is green at the end of each phase.
-- [ ] **WX-02**: Each phase records its ADR (or names it "Unused" in its CCR row), its CCR row, and its BEH/INV/traceability changes, using only its reserved numbers (ADR-QD-205..212, CCR-QD-484..491, BEH-QD-796..835, INV-QD-429..444; per phase in order: one ADR, one CCR, five BEH, two INV). `node scripts/next-id.mjs` is never run.
-- [ ] **WX-03**: `spec/overview.md` names every added export and drops every removed one (gate 13). Gate 14 probes every changed public signature. The changeset policy carried from v1.11 applies: a patch per edited public package, none for package-private moves, a Breaking minor plus upgrade-guide entry for a Breaking change.
+- [x] **WX-02**: Each phase records its ADR (or names it "Unused" in its CCR row), its CCR row, and its BEH/INV/traceability changes, using only its reserved numbers (ADR-QD-205..212, CCR-QD-484..491, BEH-QD-796..835, INV-QD-429..444; per phase in order: one ADR, one CCR, five BEH, two INV). `node scripts/next-id.mjs` is never run.
+- [x] **WX-03**: `spec/overview.md` names every added export and drops every removed one (gate 13). Gate 14 probes every changed public signature. The changeset policy carried from v1.11 applies: a patch per edited public package, none for package-private moves, a Breaking minor plus upgrade-guide entry for a Breaking change.
 - [ ] **WX-04**: Nothing new is added from this list: `as`, `!`, `any`, `switch`, `Effect.fnUntraced`, `async`/`await` in src, ambient `console`/`process.env`/clock, `Record<string, unknown>`, `// Stryker disable`, a module-scope `let`. A budget changes only together with its AGENTS.md table, in one commit.
 - [ ] **WX-05**: Coverage thresholds hold (core at least 95%, the others at least 90%). The Stryker score of touched files does not fall: re-taken per phase in `NN-mutation-base.json` at the phase base and at close with the same invocation (a `RENAMED` map for folds). A drop is closed with a test, never re-baselined. Unmeasured files are listed per phase.
 - [ ] **WX-06**: Every behaviour change is preceded by a characterisation or regression test written on the phase base: RED for a change, green for preserved behaviour. Every new check is shown failing once, with the scratch variant and failing text recorded. Every move records its `pnpm circular` verdict.
@@ -115,7 +115,7 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | GJOIN-02 | Phase 92 | Pending |
 | GJOIN-03 | Phase 92 | Pending |
 | GJOIN-04 | Phase 92 | Pending |
-| GJOIN-05 | Phase 92 | Pending |
+| GJOIN-05 | Phase 92 | Complete |
 | HPLAN-01 | Phase 93 | Pending |
 | HPLAN-02 | Phase 93 | Pending |
 | HPLAN-03 | Phase 93 | Pending |
@@ -152,8 +152,8 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | FINDS-04 | Phase 99 | Pending |
 | FINDS-05 | Phase 99 | Pending |
 | WX-01 | Phases 92–99 (every phase) | Pending |
-| WX-02 | Phases 92–99 (every phase) | Pending |
-| WX-03 | Phases 92–99 (every phase) | Pending |
+| WX-02 | Phases 92–99 (every phase) | Complete |
+| WX-03 | Phases 92–99 (every phase) | Complete |
 | WX-04 | Phases 92–99 (every phase) | Pending |
 | WX-05 | Phases 92–99 (every phase) | Pending |
 | WX-06 | Phases 92–99 (every phase) | Pending |
