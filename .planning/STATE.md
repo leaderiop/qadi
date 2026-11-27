@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 101
 current_phase_name: A deny rule that cannot get an answer refuses
 status: executing
-stopped_at: Completed 101-06-PLAN.md
-last_updated: "2026-11-27T10:29:10.017Z"
+stopped_at: Completed 101-07-PLAN.md
+last_updated: "2026-11-27T10:33:19.564Z"
 last_activity: 2026-11-27
 last_activity_desc: Phase 101 execution started
-state_head: 177f0f0114f71ae015d9ffff7719b02dfcd6848c
+state_head: 1083372ff0fe1e9e2ff8e0f463cb31e38724c75c
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 21
-  completed_plans: 12
+  completed_plans: 13
   percent: 13
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 ## Current Position
 
 Phase: 101 (A deny rule that cannot get an answer refuses) — EXECUTING
-Plan: 7 of 15
+Plan: 8 of 15
 Status: Ready to execute
 Last activity: 2026-11-27 — Phase 101 execution started
 
@@ -758,6 +758,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase QD-101 P04 | 25 min | 3 tasks | 2 files |
 | Phase QD-101 P05 | 25 min | 2 tasks | 13 files |
 | Phase QD-101 P06 | 12min | 2 tasks | 11 files |
+| Phase QD-101 P07 | 6min | 2 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -1367,6 +1368,7 @@ Progress: [█░░░░░░░░░] 13%
 - [Phase QD-101]: 101-05: one wire struct reads version as Schema.Literals(WIRE_VERSIONS); no per-version struct and no per-version mark check, a version-2 record carrying a mark is read as written (rejected: a second TraceSchema without the field)
 - [Phase QD-101]: 101-05: retained version-2 goldens are checked against the writer through asV3 and only four version-3 fixtures are hand-written (rejected: duplicating all eight V2 literals)
 - [Phase QD-101]: 101-06: hydration PAYLOAD_VERSION is 3 and read alone; versions 2, 4 and none refused as UnsupportedPayloadVersion (a payload is written and read by the same release). Rejected: keeping 2 readable.
+- [Phase QD-101]: 101-07: UndeterminedChanged fires only when the verdict held and the mark alone differs; an Allow claim over a marked root is the existing Verdict disagreement (no new DecisionDisagreement member); the oracle render change travels with Decision.ts in one commit (decided autonomously)
 
 ### Pending Todos
 
@@ -1456,8 +1458,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T10:29:09.922Z
-Stopped at: Completed 101-06-PLAN.md
+Last session: 2026-11-27T10:33:19.484Z
+Stopped at: Completed 101-07-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
