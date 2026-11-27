@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.12
 milestone_name: Arch Wave 17
-current_phase: 94
-current_phase_name: The audit files that dodge a cycle fold into their owners
-status: verifying
-stopped_at: Completed 94-22-PLAN.md
-last_updated: "2026-11-27T15:24:55.349Z"
+current_phase: 95
+current_phase_name: The configure prologue owns the held input
+status: planning
+stopped_at: Phase 94 complete, ready to plan Phase 95
+last_updated: "2026-11-27T18:44:00.163Z"
 last_activity: 2026-11-27
-last_activity_desc: Phase 94 execution started
-state_head: 79bd974c43af806c60f9432a9494c220d8c8bfcd
+last_activity_desc: Phase 94 complete, transitioned to Phase 95
+state_head: f5c41ed7388b286c5efab118df26614a0b1d86df
 progress:
   total_phases: 8
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 56
   completed_plans: 56
-  percent: 25
+  percent: 38
 ---
 
 # Project State
@@ -25,22 +25,22 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-27)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase 94 — The audit files that dodge a cycle fold into their owners
+**Current focus:** Phase 95 — The configure prologue owns the held input
 
 ## Current Position
 
-Phase: 94 (The audit files that dodge a cycle fold into their owners) — EXECUTING
-Plan: 22 of 22
-Status: Phase complete — ready for verification
-Last activity: 2026-11-27 — Phase 94 execution started
+Phase: 95 — The configure prologue owns the held input
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-11-27 — Phase 94 complete, transitioned to Phase 95
 
-Progress: [███░░░░░░░] 25%
+Progress: [████░░░░░░] 38%
 
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 657
+- Total plans completed: 679
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -132,6 +132,7 @@ Progress: [███░░░░░░░] 25%
 | 91 | 21 | - | - |
 | 92 | 16 | - | - |
 | 93 | 18 | - | - |
+| 94 | 22 | - | - |
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -1501,6 +1502,7 @@ Progress: [███░░░░░░░] 25%
 - [Phase 86] Review (86-REVIEW-DISPOSITION.md): 0 critical, 0 warning; IN-01, IN-03, IN-04, IN-05 fixed in e435ee33 (owner interface doc, provider comment, test defer honours an in-batch cancel, refresh edge scoped in the changeset and owner header); IN-02 (`RegistryLease.ts` header names the provider) deferred, the file held byte for byte. Verification passed 9/9; VALIDATION validated; SECURITY 24/24 closed; `check:pr` green on f51b72b5. `phase.complete` left PREG-05 unticked (ticked by hand) and ticked WX-01..07 (returned to Pending).
 - [Phase 92] Review (92-REVIEW-DISPOSITION.md): 0 critical, 0 open; one fix round, 4 findings fixed (WR-01 the records said the fold decides supplied-wins, now `joinQuestions`' own branch, bec99a42; WR-02 "cannot be written" restated as a fresh-literal refusal plus a runtime row pinning a forged `Failed`, 9acde650; IN-01 two titles renamed with a `renamed` fate in `92-check.mjs rows`, 82380447; IN-02 the `JoinSources` comment, 301bfc16); re-review clean. `phase.complete` marked the cross-cutting WX-01..07 complete with the first phase; reset to Pending by hand (79bffcd7), and a plan-14 executor's premature marks were reverted (25541118). v1.11's squash merge means earlier phases' history-reading checks cannot run from this branch (92-04); keep the local `arch-wave-16` branch, which the pinned rows read.
 - [Phase 93] Review (93-REVIEW-DISPOSITION.md): 0 critical, 0 open; two fix rounds, 10 findings fixed (WR-01 `PayloadTooDeep` counted again, 8152c984; WR-02 the conformance reason list total by type, f71c9d79; WR-03/IN-01 BEH-QD-803 and INV-QD-045 scoped to exits that write, seed, drop or refuse, 28a4f46e; IN-02 `[hydration-seam-calls]`, 0f885434; IN-03..IN-06 fixture literal, counts and ADR status lines, shared test support, tooling messages; round 2 ADR-QD-078's index status, fbf60dcf); re-review clean. `check:pr` green at cb7fb4fc; verification 5/5. `phase.complete` left HPLAN-05 unticked (ticked by hand) and ticked WX-01..07 (returned to Pending). `QuestionBook.ts` keeps 3 Stryker survivors (lines 109, 170) in a file no phase touched: backlog, not a phase-93 gap.
+- [Phase 94] Review (94-REVIEW-DISPOSITION.md): 0 critical, 0 open; three rounds (the --auto cap), 13 findings, 12 fixed, 1 skipped by design (every commit held to its explanation). WR-01 moved the codec record's one-writer/one-reader rule into the merge gate as `AUDIT_ROW_RECORD_BUDGET`, later read from the syntax tree (35136fa7, 631c252a); WR-02 pinned the `qadi.audit.encodeAuditEntry` span name (027b5d31). Regression at 70fd1459: `pnpm check:pr` 18/19 green (7029 tests), `94-check.mjs close` 53; verification passed 5/5; security 31/31 closed; validation nyquist-compliant.
 
 ### Roadmap Evolution
 
@@ -1524,7 +1526,7 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 ## Session Continuity
 
 Last session: 2026-11-27T15:24:55.282Z
-Stopped at: Completed 94-22-PLAN.md
+Stopped at: Phase 94 complete, ready to plan Phase 95
 Resume file: None
 
 ## Operator Next Steps
@@ -1532,4 +1534,4 @@ Resume file: None
 
 
 
-- Discuss Phase 94 with /gsd-discuss-phase 94, then /gsd-plan-phase 94
+- Discuss Phase 95 with /gsd-discuss-phase 95, then /gsd-plan-phase 95

@@ -523,7 +523,7 @@ Order: the gates join (92), hydration's plan (93), the audit folds (94), the con
 
 - [x] **Phase 92: The gates join reads the feed's closed unions** - `joinQuestions` takes the feed's snapshot and decides each read with an exhaustive matcher, so `JoinInput` and its "failed wins" precedence go, the impossible registry-guards-and-failure state cannot be written, and "unsampled" is stated once (ARCH-139, devtools; opens with a golden over the full input space) (completed 2026-11-27)
 - [x] **Phase 93: Hydration is tested through its plan** - Each side has its own closed event union and a required hook, so a wrong-side event fails to compile; the planners are the package-private test surface and events are asserted as values, with one conformance table per side keeping the counter side (ARCH-140, react) (completed 2026-11-27)
-- [ ] **Phase 94: The audit files that dodge a cycle fold into their owners** - The codec-made mark becomes module-private to `AuditEntry.ts`, `RowsRefusalCases` moves beside `HostBatch`'s builder and `unwrittenRow` into `AuditWriteOutcome.ts`, each fold proven acyclic by `pnpm circular` (ARCH-141, audit)
+- [x] **Phase 94: The audit files that dodge a cycle fold into their owners** - The codec-made mark becomes module-private to `AuditEntry.ts`, `RowsRefusalCases` moves beside `HostBatch`'s builder and `unwrittenRow` into `AuditWriteOutcome.ts`, each fold proven acyclic by `pnpm circular` (ARCH-141, audit) (completed 2026-11-27)
 - [ ] **Phase 95: The configure prologue owns the held input** - `makeConfigure` owns the held cell and the closed guard, "an unchanged two-field snapshot publishes nothing" reuses `ExternalStore`'s `sameFields`, and `GatesFeed`'s two failure-key memos are one helper (ARCH-142, devtools)
 - [ ] **Phase 96: Gate-kind facts live beside `GateKind`** - One closed React-free record keyed by `GateKind`, `GateIdentity.wraps` derived from `kind` and no longer stored or compared, and the unreachable "only wraps changed" rows gone (ARCH-143, react)
 - [ ] **Phase 97: The signature answer goes into the one verdict row** - The row takes `(leaf, signatures)`, `SignatureAnswer` stops being a pass-through, and core's fixture judgements hand devtools' `Remedies` the row's outcome, so nothing outside the row decides "held" (ARCH-144, core + devtools; Breaking)
@@ -633,7 +633,7 @@ Plans:
   5. ADR-QD-207 (or the existing ADRs amended with 207 named unused) records the folds, ADR-QD-161 D3, ADR-QD-190 and ADR-QD-202 D1 are amended, ADR-QD-204's fold table gains the rows, and every spec cell and code comment naming a deleted file is re-pointed (AFOLD-05).
 
 **Planning notes**: Standard patterns (skip research-phase): acyclicity is measured, so the work is spec re-pointing and holding the mutation score. Plan order: the foreign-row characterisation on the base, then each fold as its own commit (the mark into `AuditEntry.ts`; `RowsRefusalCases`; `unwrittenRow` with `LostWord`), with `pnpm circular`, `pnpm build` and `pnpm spec:package` after each, then the records. Constraints that are findings: the guard is `WeakSet.has` identity membership and never `instanceof`; the one-copy-per-loaded-module limit is stated once, beside the `WeakSet`; leave no type re-export behind (INV-QD-427); keep the `LostWord`-equals-`LostLabel["staging"]` row; `AuditWriteOutcome.tst.ts` keeps its 3 callable pins; a file rename edits `traceability.md` and the callable-pin table together; `.d.ts` naming (TS2883) and gate 14 check 3c apply to every fold. Stryker: `stryker.audit.mjs` measures every touched file; deleted-file mutants vanish under the removed-mutant rule, a new open mutant never passes, and the one static mutant of `CodecMade.ts` that ADR-QD-202 killed by hand must have its kill moved to `AuditEntry.ts`.
-**Plans**: 22/22 plans executed
+**Plans**: 22/22 plans complete
 **Wave 1**
 - [x] 94-01-PLAN.md — the phase base: the scorer and the mutation base over the nine touched audit files
 
@@ -830,7 +830,7 @@ Phases execute in numeric order: 92 → 93 → 94 → 95 → 96 → 97 → 98 �
 |-------|----------------|--------|-----------|
 | 92. The gates join reads the feed's closed unions | 16/16 | Complete    | 2026-11-27 |
 | 93. Hydration is tested through its plan | 18/18 | Complete    | 2026-11-27 |
-| 94. The audit files that dodge a cycle fold into their owners | 22/22 | In Progress | - |
+| 94. The audit files that dodge a cycle fold into their owners | 22/22 | Complete    | 2026-11-27 |
 | 95. The configure prologue owns the held input | 0/TBD | Not started | - |
 | 96. Gate-kind facts live beside `GateKind` | 0/TBD | Not started | - |
 | 97. The signature answer goes into the one verdict row | 0/TBD | Not started | - |

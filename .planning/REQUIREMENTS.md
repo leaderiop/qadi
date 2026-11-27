@@ -25,11 +25,11 @@
 
 ### Fold the audit files that exist only to dodge a cycle (Phase 94, ARCH-141, audit)
 
-- [ ] **AFOLD-01**: The foreign-row characterisations stay green and unedited across the phase; rows for `Object.create(AuditEntry.prototype)` and `structuredClone(row)` are added on the base if absent.
-- [ ] **AFOLD-02**: The codec-made mark is module-private to `AuditEntry.ts` (a `const` `WeakSet`, membership by `has`, never `instanceof`, no `let`, no `globalThis`); `markCodecMade` is no longer exported, one exported guard narrows to `AuditEntry`, and `HostBatch.ts`'s second guard `isCodecMadeRow` is deleted. A scratch variant swapping `has` for `instanceof` turns a test red.
-- [ ] **AFOLD-03**: `RowsRefusalCases` moves beside `NowRefusalCases` in `HostBatch.ts` (importers `ArchiveFacts.ts`, `Retention.ts`, `HostBatch.tst.ts` re-pointed); `unwrittenRow`, `UnwrittenRow` and `LostWord` move into `AuditWriteOutcome.ts` over the real `UnwrittenStaging`, and `UnwrittenTag` is deleted. `CodecMade.ts` and `UnwrittenRow.ts` are deleted.
-- [ ] **AFOLD-04**: Each fold is its own commit with `pnpm circular` clean, `pnpm build` and gate 14 green, and the public surface identical (`surface-diff`); the `UnwrittenRow` type pin is made non-tautological.
-- [ ] **AFOLD-05**: ADR-QD-207 records the folds (or the existing ADRs are amended and 207 named unused); ADR-QD-161 D3, ADR-QD-190 and ADR-QD-202 D1 are amended, ADR-QD-204's fold table gains the rows, and every spec cell naming the deleted files is re-pointed.
+- [x] **AFOLD-01**: The foreign-row characterisations stay green and unedited across the phase; rows for `Object.create(AuditEntry.prototype)` and `structuredClone(row)` are added on the base if absent.
+- [x] **AFOLD-02**: The codec-made mark is module-private to `AuditEntry.ts` (a `const` `WeakSet`, membership by `has`, never `instanceof`, no `let`, no `globalThis`); `markCodecMade` is no longer exported, one exported guard narrows to `AuditEntry`, and `HostBatch.ts`'s second guard `isCodecMadeRow` is deleted. A scratch variant swapping `has` for `instanceof` turns a test red.
+- [x] **AFOLD-03**: `RowsRefusalCases` moves beside `NowRefusalCases` in `HostBatch.ts` (importers `ArchiveFacts.ts`, `Retention.ts`, `HostBatch.tst.ts` re-pointed); `unwrittenRow`, `UnwrittenRow` and `LostWord` move into `AuditWriteOutcome.ts` over the real `UnwrittenStaging`, and `UnwrittenTag` is deleted. `CodecMade.ts` and `UnwrittenRow.ts` are deleted.
+- [x] **AFOLD-04**: Each fold is its own commit with `pnpm circular` clean, `pnpm build` and gate 14 green, and the public surface identical (`surface-diff`); the `UnwrittenRow` type pin is made non-tautological.
+- [x] **AFOLD-05**: ADR-QD-207 records the folds (or the existing ADRs are amended and 207 named unused); ADR-QD-161 D3, ADR-QD-190 and ADR-QD-202 D1 are amended, ADR-QD-204's fold table gains the rows, and every spec cell naming the deleted files is re-pointed.
 
 ### The configure prologue owns the held input (Phase 95, ARCH-142, devtools)
 
@@ -121,11 +121,11 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | HPLAN-03 | Phase 93 | Complete |
 | HPLAN-04 | Phase 93 | Complete |
 | HPLAN-05 | Phase 93 | Complete |
-| AFOLD-01 | Phase 94 | Pending |
-| AFOLD-02 | Phase 94 | Pending |
-| AFOLD-03 | Phase 94 | Pending |
-| AFOLD-04 | Phase 94 | Pending |
-| AFOLD-05 | Phase 94 | Pending |
+| AFOLD-01 | Phase 94 | Complete |
+| AFOLD-02 | Phase 94 | Complete |
+| AFOLD-03 | Phase 94 | Complete |
+| AFOLD-04 | Phase 94 | Complete |
+| AFOLD-05 | Phase 94 | Complete |
 | CPRO-01 | Phase 95 | Pending |
 | CPRO-02 | Phase 95 | Pending |
 | CPRO-03 | Phase 95 | Pending |
