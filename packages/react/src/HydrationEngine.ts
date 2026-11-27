@@ -1,10 +1,12 @@
 /**
  * The hydration payload codec, in both directions, and the two entry points over it.
  *
- * That is `dehydrateWith` and `hydrateWith`, then `dehydrateDecisions` and
- * `hydrateDecisions`, which a consumer calls. Each direction is a module-private
- * planner returning the `HydrationEvent`s a call implies, and `HydrationEvent.ts`
- * is the one place those become counts and reports (ARCH-60). The seed slot a
+ * That is `dehydrateDecisions` and `hydrateDecisions`, which a consumer calls
+ * (the latter through the atom set's `hydrateWith`). Each direction is a pure
+ * planner, exported for tests and kept out of the barrel, that returns the
+ * `HydrationEvent`s a call implies, and its entry point is its only caller in
+ * package source. `HydrationEvent.ts` is the one place those events become counts
+ * and reports (ARCH-60). The seed slot a
  * question keeps its seeds in, the rule that the client's own answer wins
  * ([INV-QD-028](../../../spec/invariants.md)) and the once-per-registry
  * announcement of a disagreement are `SeededQuestion.ts`'s (ADR-QD-155); this
@@ -406,7 +408,7 @@ const dehydrateDecision = (decision: Decision, includeTrace: boolean): Dehydrate
  *
  * Derived from `encodeDecision`, so the fields a decision ships are the ones
  * `@qadi/core` says it has. The trace, and a denial's reason, ship only under
- * `includeTrace`. Reached only through {@link dehydrateWith}.
+ * `includeTrace`. Reached only through {@link dehydrateDecisions}.
  */
 const dehydrateEntry = (entry: DecisionEntry, includeTrace: boolean): Option.Option<DehydratedEntry> =>
   Option.map(encodePolicy(entry.policy), (policy) => ({
@@ -416,11 +418,14 @@ const dehydrateEntry = (entry: DecisionEntry, includeTrace: boolean): Option.Opt
   }));
 
 /**
- * What {@link dehydrateWith} produces, and the events it implies.
+ * What {@link dehydrateDecisions} produces, and the events it implies.
  *
- * Pure: writes no metric and calls no reporter. Private on purpose: were it
- * exported, a second caller could build a payload that skipped the subject
- * filter, its count or its report (ARCH-51, ADR-QD-078).
+ * A plan is pure: it writes no metric and calls no reporter. `dehydrateDecisions`
+ * is its one caller in the package, which `HYDRATION_SEAM_BUDGET` in
+ * `scripts/check-house-style.mjs` holds, so no payload is built that skips the
+ * subject filter, its count or its report (ARCH-51, ADR-QD-078). Consumers cannot
+ * reach it, because the package's `exports` map is a closed list and the barrel
+ * does not name it (ADR-QD-099).
  *
  * The first entry's `subjectId` names the payload and any entry disagreeing with
  * it is **dropped**, because a payload mixing subjects is a bug whose only safe
@@ -467,32 +472,6 @@ export const planDehydration = (
   ];
 
   return { payload: { version: PAYLOAD_VERSION, subjectId, entries: written }, events };
-};
-
-/**
- * Projects decisions into a version-2 payload bound to one subject, dropping,
- * counting and reporting every entry decided for another or whose policy does
- * not encode. Never throws.
- *
- * The mirror of {@link hydrateWith}. It owns both the subject filter and the
- * envelope, so a payload cannot be built from unfiltered entries (ARCH-51,
- * ADR-QD-078). Counts go to the default registry and the default warning to the
- * console, both through `HydrationEvent.ts` (ADR-QD-052, ADR-QD-041), after the
- * payload is built.
- */
-export const dehydrateWith = (
-  entries: ReadonlyArray<DecisionEntry>,
-  options?: DehydrateOptions,
-): DehydratedDecisions => {
-  const plan = planDehydration(entries, options?.includeTrace ?? false);
-  emitDehydrate(plan.events, {
-    leftOut: reporterFor(
-      SIGNALS.DehydrationDropped,
-      "dehydrateDecisions",
-      options?.onDropped,
-    ),
-  });
-  return plan.payload;
 };
 
 const rebuild = (entry: DehydratedEntry, subjectId: SubjectId): SeededDecision =>
@@ -594,9 +573,12 @@ export interface HydrationPlan {
 /**
  * What {@link hydrateWith} seeds, and the events it implies.
  *
- * Pure: writes no metric and calls no reporter, so nothing a reporter does can
- * stop an entry being seeded or counted. Private, like {@link planDehydration}.
- * Every refused entry is collected in the entry bucket record, and the
+ * A plan is pure: it writes no metric and calls no reporter, so nothing a
+ * reporter does can stop an entry being seeded or counted. `hydrateWith` is its
+ * one caller in the package, which `HYDRATION_SEAM_BUDGET` in
+ * `scripts/check-house-style.mjs` holds; consumers cannot reach it, because the
+ * package's `exports` map is a closed list and the barrel does not name it
+ * (ADR-QD-099). Every refused entry is collected in the entry bucket record, and the
  * entry-drop events come from that record alone; a refused payload is one
  * `PayloadRefused` event, raised under the reason its producer's row names
  * (`PAYLOAD_REASONS`), with no bucket.
@@ -703,6 +685,8 @@ export const planHydration = (seedFor: HydrationSeedLookup, payload: unknown, su
  * `seedFor` is the atom set's own closure over its families
  * (`QadiAtoms.hydrate`), so the seed slots stay unreachable from outside it
  * (ADR-QD-039) without a module-scope side table keyed on the atom set.
+ *
+ * The mirror of {@link dehydrateDecisions}.
  */
 export const hydrateWith = (
   seedFor: HydrationSeedLookup,
@@ -734,11 +718,27 @@ export type HydrationSeedLookup = (policy: Policy, resource: Resource | undefine
  * Every entry left out — for another subject, or for a policy the schema cannot
  * carry — is counted and reported to `onDropped` as a `HydrationDrop`, once per
  * reason.
+ *
+ * The mirror of {@link hydrateWith}. It owns both the subject filter and the
+ * envelope, so a payload cannot be built from unfiltered entries (ARCH-51,
+ * ADR-QD-078). Counts go to the default registry and the default warning to the
+ * console, both through `HydrationEvent.ts` (ADR-QD-052, ADR-QD-041), after the
+ * payload is built.
  */
 export const dehydrateDecisions = (
   entries: ReadonlyArray<DecisionEntry>,
   options?: DehydrateOptions,
-): DehydratedDecisions => dehydrateWith(entries, options);
+): DehydratedDecisions => {
+  const plan = planDehydration(entries, options?.includeTrace ?? false);
+  emitDehydrate(plan.events, {
+    leftOut: reporterFor(
+      SIGNALS.DehydrationDropped,
+      "dehydrateDecisions",
+      options?.onDropped,
+    ),
+  });
+  return plan.payload;
+};
 
 /**
  * Turns a payload into `initialValues` for `QadiProvider`.

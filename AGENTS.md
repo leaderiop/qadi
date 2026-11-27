@@ -858,7 +858,7 @@ state-management layer of its own. The rules that keep it that way:
 
 | Hydration seam | Count | Why |
 | -------------- | ----- | --- |
-| `packages/react/src/HydrationEngine.ts` | 8 | The two planner declarations, each planner's one call in its entry point, the two emitters' names on the import line, and each emitter's one call. |
+| `packages/react/src/HydrationEngine.ts` | 8 | The two planner declarations, each planner's one call in its entry point (`dehydrateDecisions` and `hydrateWith`), the two emitters' names on the import line, and each emitter's one call. |
 | `packages/react/src/HydrationEvent.ts` | 3 | The three emitters' declarations, one per side. |
 | `packages/react/src/SeededQuestion.ts` | 2 | The re-check's import of its emitter and its one call. |
 

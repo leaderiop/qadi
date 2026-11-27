@@ -725,7 +725,7 @@ const HYDRATION_SEAM_BUDGET = {
  * @type {Readonly<Record<string, ReadonlyArray<string>>>}
  */
 const HYDRATION_SEAM_BUDGET_NAMES = {
-  "packages/react/src/HydrationEngine.ts": ["planDehydration", "planHydration", "dehydrateWith", "hydrateWith"],
+  "packages/react/src/HydrationEngine.ts": ["planDehydration", "planHydration", "dehydrateDecisions", "hydrateWith"],
   "packages/react/src/HydrationEvent.ts": ["emitDehydrate", "emitHydrate", "emitRecheck"],
   "packages/react/src/SeededQuestion.ts": ["makeSeededQuestion"],
 };
