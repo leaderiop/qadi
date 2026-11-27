@@ -146,3 +146,106 @@ the run exited 0: nothing failed
 no failed test matches "CP3"
 ```
 - result: seen failing
+
+## Plan 06
+
+Each phase mode of the phase check, seen failing once: on the unchanged tree where the property is not yet true, or on a scratch clone where a planted
+edit breaks a property that holds. A block below is appended by `variant`.
+
+### shape: the four stages of shape each fail on the unchanged tree
+- variant: none: the unchanged tree
+- command: bash -c n=0; out=""; for s in pair prologue publish memo; do case $s in pair) p=makePairWriter;; prologue) p=ConfigurePrologue;; publish) p="const publish";; memo) p=makeFailureMemo;; esac; r=$(node .planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-check.mjs shape --stage $s < /dev/null 2>&1) && continue; n=$((n+1)); out="$out$s: $(printf "%s\n" "$r" | /usr/bin/grep -m1 -- "$p") || "; done; echo "$out"; [ $n -ne 4 ]
+```
+pair: packages/devtools/src/model/ExternalStore.ts does not declare makePairWriter exactly once as an exported const || prologue: packages/devtools/src/model/ConfigurePrologue.ts names hold: only configure writes the cell || publish: packages/devtools/src/model/GatesFeed.ts does not declare const publish = makePairWriter(store, "registry", "asked", snapshotOf) exactly once || memo: makeFailureMemo is declared 0 times under packages/devtools/src/model, not once ||
+```
+- result: seen failing
+
+### comments: comments at the prologue and memo stages each fail on the unchanged tree
+- variant: none: the unchanged tree
+- command: bash -c n=0; out=""; for s in prologue memo; do case $s in prologue) p="ConfigurePrologue.ts.*rule.held";; memo) p="GatesFeed.ts.*registryKey";; esac; r=$(node .planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-check.mjs comments --stage $s < /dev/null 2>&1) && continue; n=$((n+1)); out="$out$s: $(printf "%s\n" "$r" | /usr/bin/grep -m1 -- "$p") || "; done; echo "$out"; [ $n -ne 2 ]
+```
+prologue: packages/devtools/src/model/ConfigurePrologue.ts:45 names rule.held, which a commit of the phase removes || memo: packages/devtools/src/model/GatesFeed.ts:130 names registryKey, which a commit of the phase removes ||
+```
+- result: seen failing
+
+### base-pins-held: the base pins are absent before the base-pins commit
+- variant: none: the unchanged tree
+- command: node .planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-check.mjs base-pins-held
+```
+packages/devtools/test/model/ConfigureHeld.characterisation.test.ts is absent: no commit since phase_base adds it
+packages/devtools/test/model/GatesFeed.failures.test.ts is absent: no commit since phase_base adds it
+```
+- result: seen failing
+
+### net-held: an edited net test file is refused
+- variant: one character of packages/devtools/test/model/ConfigureRule.test.ts edited and committed in the clone
+- command: node .planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-check.mjs net-held
+```
+packages/devtools/test/model/ConfigureRule.test.ts differs from phase_base (M)
+```
+- result: seen failing
+
+### rows: a base title edited with no ledger change is refused as open in a changed file
+- variant: the CP3 title of ConfigurePrologue.test.ts edited and committed in the clone with no change to the rows ledger
+- command: node .planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-check.mjs rows
+```
+the row of ConfigurePrologue.test.ts: the configure prologue is open and ConfigurePrologue.test.ts differs from phase_base
+the row of ConfigurePrologue.test.ts: CP1 a configure after close calls nothing past the closed guard, even for input the normaliser would refuse is open and ConfigurePrologue.test.ts differs from phase_base
+the row of ConfigurePrologue.test.ts: CP2 a refused input throws from the normaliser before the held value is read, compared, held or stepped is open and ConfigurePrologue.test.ts differs from phase_base
+```
+- result: seen failing
+
+### proof: a code commit with no proof block is refused
+- variant: a clone commit appending a comment line to packages/devtools/src/model/ExternalStore.ts, with no 95-COMMITS.md block
+- command: node .planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-check.mjs proof
+```
+.planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-COMMITS.md holds 0 blocks for b108959e probe: edit a net test file, not one
+.planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-COMMITS.md holds 0 blocks for 62a73a08 probe: edit a CP3 title, not one
+.planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-COMMITS.md holds 0 blocks for ed055be9 probe: touch the store, not one
+```
+- result: seen failing
+
+### barrel: a barrel that is not the base's fails on the byte comparison before any build
+- variant: a comment line added to packages/devtools/src/index.ts and committed in the clone
+- command: node .planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-check.mjs barrel
+```
+packages/devtools/src/index.ts differs from phase_base
+```
+- result: seen failing
+
+### stryker: a stryker configuration that is not the base's is refused
+- variant: one character of stryker.devtools.mjs changed (timeoutMS 20000 to 20001) and committed in the clone
+- command: node .planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-check.mjs stryker
+```
+stryker.devtools.mjs differs from phase_base
+```
+- result: seen failing
+
+### changesets: a second changeset and a minor one are refused
+- variant: two changesets added and committed in the clone, the named one reading minor
+- command: node .planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-check.mjs changesets
+```
+2 changesets are added since phase_base, not one
+.changeset/probe-second.md is not .changeset/devtools-configure-prologue-owns-held-input.md
+.changeset/devtools-configure-prologue-owns-held-input.md front matter is not exactly "@qadi/devtools": patch
+```
+- result: seen failing
+
+### records: a note dated before its document's revision and an edited kept invariant are refused
+- variant: a first-shape note dated 2026-11-26 added to spec/decisions/200-one-scoped-run-that-states-its-stop.md after one spec-revise bump dated 2026-11-27, and one line of INV-QD-419's section changed, committed in the clone
+- command: node .planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-check.mjs records
+```
+spec/decisions/200-one-scoped-run-that-states-its-stop.md:183: the note is dated 2026-11-26, the revision 1.1 is dated 2026-11-27
+the INV-QD-419 section of spec/invariants.md differs from phase_base: it is re-read and left unchanged
+```
+- result: seen failing
+
+### close: close refuses while a required table commit is missing and names the first
+- variant: none: the unchanged tree
+- command: node .planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-check.mjs close
+```
+close: 21 required table commits have no commit since phase_base, the first is docs(95-06): record the phase check's phase modes seen failing
+  docs(95-06): record the phase check's phase modes seen failing
+  chore(95-07): add the earlier-phase checks
+```
+- result: seen failing
