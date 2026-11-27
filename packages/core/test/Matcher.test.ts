@@ -297,6 +297,39 @@ describe("judgeMatcher: the verdict a matcher reports (BEH-QD-305)", () => {
   });
 });
 
+describe("a composite judges each element of an array once", () => {
+  // The reference an element is compared against is read when the element is judged, so a
+  // reader that counts those reads sees how many elements a composite looked at.
+  const readsOver = (matcher: (inner: M.Matcher) => M.Matcher, elements: ReadonlyArray<unknown>) => {
+    let reads = 0;
+    const subject = {
+      get tier() {
+        reads += 1;
+        return 1;
+      },
+    };
+    const verdict = M.judgeMatcher(matcher(M.eq(M.subject("tier"))), elements, { ...ctx, subject });
+    return { verdict, reads };
+  };
+
+  it("someMatch judges every element and no more when none holds", () => {
+    assert.deepStrictEqual(readsOver(M.someMatch, [2, 3, 4]), { verdict: "NotHeld", reads: 3 });
+    assert.deepStrictEqual(readsOver(M.someMatch, []), { verdict: "NotHeld", reads: 0 });
+  });
+
+  it("someMatch stops at the first element that holds", () => {
+    assert.deepStrictEqual(readsOver(M.someMatch, [2, 1, 3]), { verdict: "Held", reads: 2 });
+  });
+
+  it("everyMatch judges every element and no more when all hold", () => {
+    assert.deepStrictEqual(readsOver(M.everyMatch, [1, 1, 1]), { verdict: "Held", reads: 3 });
+  });
+
+  it("everyMatch stops at the first established element that does not hold", () => {
+    assert.deepStrictEqual(readsOver(M.everyMatch, [1, 2, 1]), { verdict: "NotHeld", reads: 2 });
+  });
+});
+
 describe("empty-collection boundaries", () => {
   // None of this is a bug: it is standard JS `Array.prototype.every`/`.some`
   // semantics, applied to a matcher whose input array can itself be absent.
