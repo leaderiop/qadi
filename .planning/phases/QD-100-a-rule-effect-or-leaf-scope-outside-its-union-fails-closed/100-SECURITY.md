@@ -82,3 +82,11 @@ created: "2026-11-27"
 **Approval:** verified 2026-11-27
 
 Informational (no threat open): the comment near `PortAccess.ts:339` still describes the old scope rule; ADR-QD-213 (e) records it and defers the edit to milestone v1.12, which owns that file.
+
+## Security Audit 2026-11-27
+
+| Metric | Count |
+|---|---|
+| Threats found | 17 |
+| Closed | 17 |
+| Open | 0 |
