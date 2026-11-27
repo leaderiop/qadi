@@ -273,16 +273,42 @@ type LeafTag = Exclude<P.Policy["_tag"], "AllOf" | "AnyOf" | "Rules" | "Not" | "
  * nobody confirms, an acted question with no history, a reference the subject does not carry
  * and a cell that is `null`, text or not finite. Every leaf names an attribute, event or
  * relation that {@link answerWorldLayer} answers.
+ *
+ * The attribute leaves also draw the composite matchers (`someMatch`, `everyMatch`, `size`,
+ * `fieldMatch`) over the arrays and the object a world holds. A composite is where an inner
+ * answer can be lost: an inner reference the subject does not carry, or an element that cannot
+ * be compared, is read by the composite and not by the leaf that holds it (ADR-QD-214's
+ * Consequences), so a generator that drew none would never meet the case.
  */
 const answerLeaves: Record<LeafTag, FastCheck.Arbitrary<P.Policy>> = {
   HasRole: FastCheck.constantFrom("member", "admin").map((r) => P.hasRole(r)),
   HasPermission: FastCheck.constant(P.hasPermission(permission("doc", "read"))),
-  HasAttribute: FastCheck.constant(P.hasAttribute("clearance", M.gte(3))),
+  HasAttribute: FastCheck.oneof(
+    FastCheck.constant(P.hasAttribute("clearance", M.gte(3))),
+    FastCheck.constantFrom(
+      M.someMatch(M.gte(3)),
+      M.everyMatch(M.gte(3)),
+      M.someMatch(M.eq(M.subject("manager"))),
+      M.everyMatch(M.eq(M.subject("manager"))),
+      M.size(M.eq(M.subject("manager"))),
+      M.size(M.gte(2)),
+    ).map((m) => P.hasAttribute("clearance", m)),
+  ),
   HasResourceAttribute: FastCheck.oneof(
     FastCheck.constantFrom(M.gte(3), M.lt(3)).map((m) => P.hasResourceAttribute("level", m)),
     FastCheck.constantFrom(M.eq(M.subject("manager")), M.eq(M.subjectId())).map((m) =>
       P.hasResourceAttribute("ownerId", m),
     ),
+    FastCheck.constantFrom(
+      M.someMatch(M.gte(3)),
+      M.everyMatch(M.lt(3)),
+      M.someMatch(M.eq(M.subject("manager"))),
+      M.size(M.eq(M.subject("manager"))),
+    ).map((m) => P.hasResourceAttribute("scores", m)),
+    FastCheck.constantFrom(
+      M.fieldMatch("ownerId", M.eq(M.subject("manager"))),
+      M.fieldMatch("ownerId", M.gte(3)),
+    ).map((m) => P.hasResourceAttribute("meta", m)),
   ),
   HasRelationship: FastCheck.constant(P.hasRelationship("blocked")),
   HasAction: FastCheck.constant(P.hasAction("read")),
@@ -326,23 +352,40 @@ type Cell = number | string | null;
  * An absent value is a property that is missing, never one written as `undefined`: a
  * missing `manager` is a subject that does not carry one, and a missing `level` is a
  * resource with no `level` key, which is not the same as `level: null`.
+ *
+ * `clearance` is a cell or an array of cells, so the composite matchers meet elements that
+ * hold, elements that do not, `null`, text and no element at all. `scores` (an array of cells)
+ * and `meta` (an object whose `ownerId` is a cell or missing) are the resource's own keys for
+ * the same reason, and `answerWorldResource` spreads them when present.
  */
 export interface AnswerWorld {
   readonly related: RelatedResult;
   readonly acted: ActedResult;
-  readonly clearance?: Cell;
+  readonly clearance?: Cell | ReadonlyArray<Cell>;
   readonly level?: Cell;
   readonly manager?: string;
+  readonly scores?: ReadonlyArray<Cell>;
+  readonly meta?: { readonly ownerId?: Cell };
 }
+
+/** Arrays that mix passing, failing, `null` and text elements, and the empty one. */
+const cellArrays: FastCheck.Arbitrary<ReadonlyArray<Cell>> = FastCheck.constantFrom<
+  ReadonlyArray<Cell>
+>([4, 1], [4, 4], [1, null], ["3", 4], [1, 1], []);
 
 /** Every answer a world can give, with each optional value drawn present or absent. */
 export const answerWorldArbitrary: FastCheck.Arbitrary<AnswerWorld> = FastCheck.record(
   {
     related: FastCheck.constantFrom<RelatedResult>("Related", "Unrelated", "Unknown"),
     acted: FastCheck.constantFrom<ActedResult>("Acted", "NotActed", "Unknown"),
-    clearance: FastCheck.constantFrom<Cell>(4, 1, null, "3"),
+    clearance: FastCheck.oneof(FastCheck.constantFrom<Cell>(4, 1, null, "3"), cellArrays),
     level: FastCheck.constantFrom<Cell>(4, 1, null, "3", Number.NaN),
     manager: FastCheck.constant("u-2"),
+    scores: cellArrays,
+    meta: FastCheck.record(
+      { ownerId: FastCheck.constantFrom<Cell>("u-2", 4, null, "3") },
+      { requiredKeys: [] },
+    ),
   },
   { requiredKeys: ["related", "acted"] },
 );
@@ -369,11 +412,16 @@ export const answerWorldLayer = (world: AnswerWorld): Layer.Layer<QadiServices> 
     },
   );
 
-/** The resource a world describes: `r1`, owned by `u-2`, with a `level` only when the world has one. */
+/**
+ * The resource a world describes: `r1`, owned by `u-2`, with a `level`, `scores` and `meta`
+ * only when the world has one.
+ */
 export const answerWorldResource = (world: AnswerWorld): Resource => ({
   id: "r1",
   ownerId: "u-2",
   ...(world.level === undefined ? {} : { level: world.level }),
+  ...(world.scores === undefined ? {} : { scores: world.scores }),
+  ...(world.meta === undefined ? {} : { meta: world.meta }),
 });
 
 /**

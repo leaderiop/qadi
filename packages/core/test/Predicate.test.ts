@@ -50,7 +50,15 @@ const tenant = subjectWith({
   id: "u-1",
   roles: ["editor"],
   permissions: ["doc:read"],
-  attributes: { tenantId: "t-1", seniority: 4 },
+  // `scores` holds and `mixed` carries an element that cannot be compared (`null`): the arrays and the
+  // object the INV-QD-018 property reads with the composite matchers.
+  attributes: {
+    tenantId: "t-1",
+    seniority: 4,
+    scores: [4, 5],
+    mixed: [1, null],
+    profile: { level: 4 },
+  },
 });
 
 /** Resolved rather than held, so translation has to reach the resolver. */
@@ -984,7 +992,51 @@ describe("INV-QD-018: a predicate admits exactly the rows the evaluator allows",
     FastCheck.constantFrom("onboarded", "never").map((e) =>
       P.hasActed(e, { scope: "Any" }),
     ),
+    // Composites over the subject's own arrays and object, whose inner answer is open: the
+    // `tenant` carries no `manager` (a reference that cannot be resolved), and `mixed` holds a
+    // `null` that `gte` cannot compare. These are what a composite can lose from the leaf
+    // that holds it. They are weighted up, because a policy drawn from them is rare otherwise.
+    {
+      weight: 6,
+      arbitrary: FastCheck.constantFrom(
+        P.hasAttribute("scores", M.someMatch(M.gte(3))),
+        P.hasAttribute("scores", M.everyMatch(M.gte(5))),
+        P.hasAttribute("mixed", M.someMatch(M.gte(3))),
+        P.hasAttribute("mixed", M.everyMatch(M.gte(0))),
+        P.hasAttribute("scores", M.someMatch(M.eq(M.subject("manager")))),
+        P.hasAttribute("scores", M.size(M.eq(M.subject("manager")))),
+        P.hasAttribute("profile", M.fieldMatch("level", M.eq(M.subject("manager")))),
+      ),
+    },
   );
+
+  /** What the sampled policies hold, so a generator that stops drawing a shape fails the property. */
+  interface Shape {
+    /** The subtree holds an attribute leaf, which a row or a subject can leave without an answer. */
+    readonly open: boolean;
+    /** The subtree holds a composite matcher leaf. */
+    readonly composite: boolean;
+    /** Some `Not` has an attribute leaf under it. */
+    readonly notOverOpen: boolean;
+    /** Some `Not` has a composite matcher leaf under it. */
+    readonly notOverComposite: boolean;
+  }
+  const COMPOSITE_TAGS: ReadonlySet<string> = new Set(["FieldMatch", "SomeMatch", "EveryMatch", "Size"]);
+  const shapeOf = (policy: P.Policy): Shape =>
+    P.foldPolicy<Shape>(policy, (node, children) => {
+      const attribute = node._tag === "HasAttribute" || node._tag === "HasResourceAttribute";
+      const open = attribute || children.some((c) => c.open);
+      const composite =
+        ((node._tag === "HasAttribute" || node._tag === "HasResourceAttribute") &&
+          COMPOSITE_TAGS.has(node.matcher._tag)) ||
+        children.some((c) => c.composite);
+      return {
+        open,
+        composite,
+        notOverOpen: (node._tag === "Not" && open) || children.some((c) => c.notOverOpen),
+        notOverComposite: (node._tag === "Not" && composite) || children.some((c) => c.notOverComposite),
+      };
+    });
 
   /** An `effect` of the type, from any value: an absent value stays absent. Built through `JSON.parse`, never a cast. */
   const effectOf = (value: unknown): P.RuleEffect => {
@@ -1044,6 +1096,11 @@ describe("INV-QD-018: a predicate admits exactly the rows the evaluator allows",
       // because the predicate is executable (ADR-QD-024).
       const policies = FastCheck.sample(tree, { numRuns: 120, seed: 1024 });
       const sample = FastCheck.sample(rows, { numRuns: 12, seed: 1024 });
+      const shapes = policies.map(shapeOf);
+      const notOverOpen = shapes.filter((shape) => shape.notOverOpen).length;
+      const notOverComposite = shapes.filter((shape) => shape.notOverComposite).length;
+      assert.isAtLeast(notOverOpen, 15, "at least 15 sampled policies hold a not over a leaf that can be undetermined");
+      assert.isAtLeast(notOverComposite, 5, "at least 5 sampled policies hold a not over a composite matcher");
 
       for (const policy of policies) {
         const predicate = yield* translate(policy);

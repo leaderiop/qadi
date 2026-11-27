@@ -513,15 +513,26 @@ describe("INV-QD-024 over (allowed, undetermined) (ADR-QD-214)", () => {
   // of a simplified policy must agree with `evaluate` of the original on the verdict and on
   // the root's mark. The policies draw leaves whose answers a world can leave open.
   const base = policyArbitrary({ draws: "answers", maxDepth: 3 });
-  const leafPool = FastCheck.constantFrom(
-    P.hasRelationship("blocked"),
-    P.hasActed("flagged", { scope: "Any" }),
-    P.hasNotActed("cleared", { scope: "Any" }),
-    P.hasAttribute("clearance", M.gte(3)),
-    P.hasResourceAttribute("level", M.gte(3)),
-    P.hasResourceAttribute("ownerId", M.eq(M.subject("manager"))),
-    P.hasRole("member"),
-    P.hasRole("admin"),
+  /** Leaves that read inside an array or an object, where an inner answer can be lost. */
+  const compositePool = FastCheck.constantFrom(
+    P.hasAttribute("clearance", M.someMatch(M.gte(3))),
+    P.hasAttribute("clearance", M.everyMatch(M.eq(M.subject("manager")))),
+    P.hasAttribute("clearance", M.size(M.eq(M.subject("manager")))),
+    P.hasResourceAttribute("scores", M.someMatch(M.gte(3))),
+    P.hasResourceAttribute("meta", M.fieldMatch("ownerId", M.eq(M.subject("manager")))),
+  );
+  const leafPool = FastCheck.oneof(
+    FastCheck.constantFrom(
+      P.hasRelationship("blocked"),
+      P.hasActed("flagged", { scope: "Any" }),
+      P.hasNotActed("cleared", { scope: "Any" }),
+      P.hasAttribute("clearance", M.gte(3)),
+      P.hasResourceAttribute("level", M.gte(3)),
+      P.hasResourceAttribute("ownerId", M.eq(M.subject("manager"))),
+      P.hasRole("member"),
+      P.hasRole("admin"),
+    ),
+    compositePool,
   );
   /** Rows over one or two leaves, so an open answer usually sits in a row that decides. */
   const condition = FastCheck.oneof(
@@ -539,7 +550,7 @@ describe("INV-QD-024 over (allowed, undetermined) (ADR-QD-214)", () => {
     FastCheck.constantFrom<P.Combining>("FirstApplicable", "PermitOverrides", "DenyOverrides"),
   ).map(([rs, combining]) => P.rules(rs, { combining }));
   /** The shapes `simplify` rewrites (single-child and same-kind nesting) around such a table. */
-  const wrapped = FastCheck.tuple(table, leafPool).chain(([t, leaf]) =>
+  const wrapped = FastCheck.tuple(table, leafPool, compositePool).chain(([t, leaf, composite]) =>
     FastCheck.constantFrom(
       t,
       P.allOf([t]),
@@ -548,6 +559,8 @@ describe("INV-QD-024 over (allowed, undetermined) (ADR-QD-214)", () => {
       P.anyOf([P.anyOf([leaf, t])]),
       P.labeled("l", P.allOf([t, leaf])),
       P.not(P.allOf([t])),
+      P.not(leaf),
+      P.allOf([P.not(composite), t]),
     ),
   );
   const answers = FastCheck.oneof(
@@ -563,6 +576,37 @@ describe("INV-QD-024 over (allowed, undetermined) (ADR-QD-214)", () => {
     }),
   );
   const marked = (trace: Trace): boolean => trace.undetermined === true;
+  /** The leaves whose answer a world can leave open: everything that reads a port or a value that may be absent. */
+  const OPEN_TAGS: ReadonlySet<string> = new Set([
+    "HasRelationship",
+    "HasActed",
+    "HasNotActed",
+    "HasAttribute",
+    "HasResourceAttribute",
+    "HasSignature",
+  ]);
+  const COMPOSITE_TAGS: ReadonlySet<string> = new Set(["FieldMatch", "SomeMatch", "EveryMatch", "Size"]);
+  interface Shape {
+    /** The subtree holds a leaf that can be undetermined. */
+    readonly open: boolean;
+    /** Some `Not` in the subtree has such a leaf under it. */
+    readonly notOverOpen: boolean;
+    /** The subtree holds a composite matcher leaf. */
+    readonly composite: boolean;
+  }
+  const shapeOf = (policy: P.Policy): Shape =>
+    P.foldPolicy<Shape>(policy, (node, children) => {
+      const open = OPEN_TAGS.has(node._tag) || children.some((c) => c.open);
+      return {
+        open,
+        notOverOpen:
+          (node._tag === "Not" && open) || children.some((c) => c.notOverOpen),
+        composite:
+          ((node._tag === "HasAttribute" || node._tag === "HasResourceAttribute") &&
+            COMPOSITE_TAGS.has(node.matcher._tag)) ||
+          children.some((c) => c.composite),
+      };
+    });
   /** Whether any node of the trace is marked, found without recursion. */
   const holdsMark = (trace: Trace): boolean => {
     const stack: Array<Trace> = [trace];
@@ -575,12 +619,15 @@ describe("INV-QD-024 over (allowed, undetermined) (ADR-QD-214)", () => {
 
   it.effect("simplify preserves the verdict and the mark", () =>
     Effect.gen(function* () {
-      const seen = { marked: 0, rootMarked: 0, rewritten: 0 };
+      const seen = { marked: 0, rootMarked: 0, rewritten: 0, notOverOpen: 0, composite: 0 };
       yield* Effect.promise(() =>
         FastCheck.assert(
           FastCheck.asyncProperty(answers, worlds, (policy, world) =>
             Effect.runPromise(
               Effect.gen(function* () {
+                const shape = shapeOf(policy);
+                if (shape.notOverOpen) seen.notOverOpen += 1;
+                if (shape.composite) seen.composite += 1;
                 const simplified = simplify(policy);
                 if (JSON.stringify(simplified) !== JSON.stringify(policy)) seen.rewritten += 1;
                 const run = (p: P.Policy) =>
@@ -620,6 +667,8 @@ describe("INV-QD-024 over (allowed, undetermined) (ADR-QD-214)", () => {
       assert.isAtLeast(seen.marked, 300, "at least 300 samples hold a marked node");
       assert.isAtLeast(seen.rootMarked, 100, "and at least 100 are marked at the root");
       assert.isAbove(seen.rewritten, 0, "and simplify rewrote some of them");
-    }),
+      assert.isAtLeast(seen.notOverOpen, 100, "at least 100 samples hold a not over a leaf that can be undetermined");
+      assert.isAtLeast(seen.composite, 250, "at least 250 samples hold a composite matcher leaf");
+          }),
   );
 });
