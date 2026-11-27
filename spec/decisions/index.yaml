@@ -650,3 +650,7 @@ entries:
     file: "213-a-closed-union-policy-field-read-in-process-fails-closed.md"
     title: "A closed-union policy field read in process fails closed"
     status: "Accepted — extends CCR-QD-174 and ADR-QD-092 to the rule effect and the leaf scope"
+  - id: "ADR-QD-214"
+    file: "214-a-deny-rule-that-cannot-get-an-answer-refuses.md"
+    title: "A deny rule that cannot get an answer refuses"
+    status: "Accepted — amends ADR-QD-023, ADR-QD-020 and ADR-QD-096"
