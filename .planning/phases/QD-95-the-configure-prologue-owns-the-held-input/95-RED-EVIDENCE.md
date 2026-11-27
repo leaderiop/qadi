@@ -38,3 +38,111 @@ typing, and not on speed.
 
 The modes born in this plan (`base`, `commit`, `unchanged`, `trailers`, `stray`, `scratch`, `scratch-clean`, `variant`, `seen-failing`,
 `evidence`, `circular`, `scan-ids`, `scan-forbidden`) are seen failing under `## Plan 05`.
+
+## Plan 05
+
+Each shared mode of the phase check, seen failing once on a scratch clone or a planted state. A block below is appended by
+`variant`, or written by hand for the two modes whose refusal is the run itself.
+
+### base: a phase_base that is not an ancestor of HEAD is refused
+- variant: the clone's 95-mutation-base.json phase_base set to arch-wave-16's tip
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd95/shared/repo/.planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-check.mjs base
+```
+phase_base does not descend from e3baa5d3
+phase_base is not an ancestor of HEAD
+.changeset/audit-cycle-dodge-files-folded.md differs between e3baa5d3 and phase_base outside .planning
+```
+- result: seen failing
+
+### commit: a subject no commit has is refused
+- variant: none: the subject names no commit of the clone
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd95/shared/repo/.planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-check.mjs commit docs(95-05): no such subject .planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-ROWS.md
+```
+docs(95-05): no such subject is not a subject of the phase table
+```
+- result: seen failing
+
+### unchanged: an edit to a file the phase leaves alone is refused
+- variant: a comment line added to packages/devtools/src/model/Gates.ts and committed in the clone
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd95/shared/repo/.planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-check.mjs unchanged
+```
+packages/devtools/src/model/Gates.ts differs from phase_base
+```
+- result: seen failing
+
+### trailers: a commit without the one trailer is refused
+- variant: the clone's commit c569d4ee carries no Co-Authored-By line
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd95/shared/repo/.planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-check.mjs trailers
+```
+c569d4ee chore(95-05): plant: the message has 0 Co-Authored-By lines, not one
+```
+- result: seen failing
+
+### stray: a commit with an unknown subject touching the ledger is refused
+- variant: a clone commit, subject chore(95-05): an unknown subject, appends a blank line to 95-ROWS.md
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd95/shared/repo/.planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-check.mjs stray
+```
+c569d4ee chore(95-05): plant touches packages/devtools/src/model/Gates.ts and has no explanation: its subject is no row of the phase table; it touches packages/devtools/src/model/Gates.ts, outside .planning/, so it is no metadata commit; no row of the disposition table names its sha; no STRAY_EXPLAINED entry names its sha
+c65d3b7e chore(95-05): an unknown subject touches .planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-ROWS.md and has no explanation: its subject is no row of the phase table; it touches .planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-ROWS.md, a judge or ledger, so it is no metadata commit; a review fix may touch no judge or ledger; no STRAY_EXPLAINED entry names its sha
+```
+- result: seen failing
+
+### scan-ids: an added comment naming a decision number is refused
+- variant: a clone commit adds the comment line '// held first, as D-12 says' to ExternalStore.ts
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd95/shared/repo/.planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-check.mjs scan-ids
+```
+packages/devtools/src/model/ExternalStore.ts:1 names a decision number: // held first, as D-12 says
+```
+- result: seen failing
+
+### scan-forbidden: an added as cast in a model file is refused
+- variant: a clone commit appends 'const x = y as number;' to packages/devtools/src/model/TimelineFeed.ts
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd95/shared/repo/.planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-check.mjs scan-forbidden
+```
+packages/devtools/src/model/TimelineFeed.ts:208 uses an as cast: const x = y as number;
+```
+- result: seen failing
+
+### circular: a code commit with no madge line is refused
+- variant: the clone's comment commit to ExternalStore.ts has no '- circular:' line in the evidence file
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd95/shared/repo/.planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-check.mjs circular
+```
+the evidence holds 0 - circular: lines for c569d4ee chore(95-05): plant, not one
+the evidence holds 0 - circular: lines for 19aeb621 chore(95-05): plant an id, not one
+the evidence holds 0 - circular: lines for f95e811f chore(95-05): plant a cast, not one
+```
+- result: seen failing
+
+### evidence: a token with no block is refused
+- variant: none: the token nosuchtoken has no heading under ## Plan 05
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd95/shared/repo/.planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-check.mjs evidence --plan 05 nosuchtoken
+```
+the evidence holds no ### nosuchtoken: block reading seen failing under ## Plan 05
+```
+- result: seen failing
+
+### scratch-clean: scratch-clean --check while the scratch directory exists is refused
+- variant: none: the scratch directory shared still exists
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd95/shared/repo/.planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-check.mjs scratch-clean --check
+```
+/private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd95 still has coverage-base-devtools
+/private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd95 still has phase_base
+/private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd95 still has shared
+```
+- result: seen failing
+### variant: a command that exits 0 is refused and nothing is recorded
+- variant: none: the command is `node -e ""`, which exits 0 on the clone
+- command: node .planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-check.mjs variant --plan 05 --label variant --what x --clone <S>/shared/repo --edit none -- node -e ""
+```
+the command passed: a run that passed is not evidence, and nothing is recorded
+```
+- result: seen failing
+
+### seen-failing: a title that stays green on the clone is refused
+- variant: none: `-t CP3` names a title that passes on the clone, so no run of it failed
+- command: node .planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-check.mjs seen-failing --clone <S>/shared/repo -- packages/devtools/test/model/ConfigurePrologue.test.ts -t CP3
+```
+the run exited 0: nothing failed
+no failed test matches "CP3"
+```
+- result: seen failing
