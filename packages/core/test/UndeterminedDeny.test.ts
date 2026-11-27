@@ -293,6 +293,26 @@ describe("what an established answer already meant is kept (ADR-QD-214)", () => 
     permitsAtOne(P.hasSignature("revoked", { scope: "Any" })),
   );
 
+  it.effect("a composite matcher reads an inner reference nobody carries as not holding, so its deny row does not apply", () =>
+    Effect.gen(function* () {
+      // Unchanged in this release: `fieldMatch` turns its inner `ReferenceAbsent` into a plain
+      // "does not hold", where the same comparison unwrapped is undetermined and refuses.
+      const nested: Resource = { id: "r1", ownerId: "u-2", meta: { ownerId: "u-2" } };
+      yield* permitsAtOne(
+        P.hasResourceAttribute("meta", M.fieldMatch("ownerId", M.eq(M.subject("managerId")))),
+        nested,
+      );
+      const unwrapped = yield* decide(
+        P.rules([P.denyWhen(P.hasResourceAttribute("ownerId", M.eq(M.subject("managerId")))), memberPermit], {
+          combining: "DenyOverrides",
+        }),
+        nested,
+      );
+      assert.isFalse(isAllowed(unwrapped));
+      assert.isTrue(unwrapped.trace.undetermined);
+    }),
+  );
+
   it.effect("an undetermined permit row does not apply, so the next row decides", () =>
     Effect.gen(function* () {
       const decision = yield* decide(
