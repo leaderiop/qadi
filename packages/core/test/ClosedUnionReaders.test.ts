@@ -189,7 +189,8 @@ describe("a rule effect outside its closed union is a Deny (ADR-QD-213)", () => 
       assert.deepStrictEqual(explanation.rows[0]?.effect, written, named(entry));
       assert.strictEqual(
         renderExplanation(explanation),
-        "a rule table where the first row that applies decides: " +
+        "a rule table where the first row that applies decides, " +
+          "and a deny row whose condition cannot be established applies: " +
           `[0] deny (the effect ${entry.shown} is outside the closed union and is evaluated as Deny) ` +
           "when requires role `editor`",
         named(entry),

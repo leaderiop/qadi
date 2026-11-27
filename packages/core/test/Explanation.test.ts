@@ -411,9 +411,22 @@ describe("explain", () => {
     );
     assert.strictEqual(
       renderExplanation(explain(policy)),
-      "a rule table where any applying deny row wins: " +
+      "a rule table where any applying deny row wins, " +
+        "and a deny row whose condition cannot be established applies: " +
         "[0] deny when requires role `suspended`; [1] permit when requires role `editor`",
     );
+  });
+
+  it("a table with no deny row reads as before, whatever its algorithm (ADR-QD-214)", () => {
+    for (const combining of ["FirstApplicable", "DenyOverrides", "PermitOverrides"] as const) {
+      assert.notInclude(
+        renderExplanation(
+          explain(P.rules([P.permitWhen(P.hasRole("a")), P.permitWhen(P.hasRole("b"))], { combining })),
+        ),
+        "cannot be established",
+        combining,
+      );
+    }
   });
 
   it("renders all three combining algorithms", () => {
@@ -779,7 +792,8 @@ describe("a fieldStrategy or combining value outside its closed union (ADR-QD-09
       assert.strictEqual(
         render(P.rules([P.permitWhen(a), P.denyWhen(b)], { combining: c })),
         `a rule table where the combining algorithm ${JSON.stringify(raw)} is outside the closed ` +
-          `union and is evaluated under DenyOverrides, so any applying deny row wins: ` +
+          `union and is evaluated under DenyOverrides, so any applying deny row wins, ` +
+          `and a deny row whose condition cannot be established applies: ` +
           `[0] permit when ${A}; [1] deny when ${B}`,
         raw,
       );

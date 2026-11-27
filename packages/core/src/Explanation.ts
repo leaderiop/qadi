@@ -734,11 +734,21 @@ const renderCases = (context: RenderContext): ExplanationCases<Piece> => {
       atomic: isAtomic(e),
     }),
 
+    // A table with a row evaluated as Deny states the rule that row is read under: a deny
+    // row whose condition cannot be established applies and refuses (INV-QD-031: a
+    // rendering states the policy the evaluator runs; ADR-QD-214). The sentence is chosen by
+    // `effectiveEffect`, so a written effect outside the closed union, evaluated as Deny,
+    // earns it too. Leaf sentences are unchanged: they already say what could not be
+    // confirmed. A table with no Deny row reads as it always did.
     Table: (e, rows) => ({
       text:
         rows.length === 0
           ? "never allows (an empty rule table)"
-          : `a rule table where ${combiningText(e.combining)}: ${rows
+          : `a rule table where ${combiningText(e.combining)}${
+              rows.some(({ row }) => effectiveEffect(row.effect) === "Deny")
+                ? ", and a deny row whose condition cannot be established applies"
+                : ""
+            }: ${rows
               .map(({ row, result }, i) => `[${i}] ${effectText(row.effect)} when ${embed(result)}`)
               .join("; ")}`,
       atomic: isAtomic(e),
