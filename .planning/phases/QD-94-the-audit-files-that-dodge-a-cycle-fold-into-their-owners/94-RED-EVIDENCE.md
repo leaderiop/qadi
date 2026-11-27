@@ -467,3 +467,115 @@ spec/README.md:533 opens a dated note that is not exactly its record shape: > **
 88-pinned-check.mjs: exit 1: packages/devtools/test/model/ConfigureRule.test.ts: differs from its base text at line 27
 88-check.mjs --self-test: exit 0: self-test: 302 passed
 ```
+
+## Plan 11
+
+- circular: test(94-11): pin that a row's prototype or its structured clone is refused by every reader of rows 852d3e60a74b363d723491d068c402d9f0d3cee8 none; 246 files
+
+### foreign-rows: variant A, the guard accepts any object
+- scratch: variant-a at 852d3e60a7
+- edit: isCodecMade answers Predicate.isObjectKeyword(entry) alone
+- command: pnpm exec vitest run --project audit packages/audit/test/ForeignRows.test.ts packages/audit/test/RowListAdmission.test.ts
+- diff: 19c1b8671b5a84633477de591ee907e6f9ac9b6b496161e9b788ea5c2aa0a311 (1 files, +1 -1)
+- exit: 1
+- result: seen failing
+- seen failing: packages/audit/test/ForeignRows.test.ts :: archiveAuditTrail refuses a row the codec did not make a parsed row with a null at and an extra key is ArchiveInputInvalid naming entries and its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: archiveAuditTrail refuses a row the codec did not make two plain rows numbered 1.5 and 2.5 are ArchiveInputInvalid, not a verified sequence
+- seen failing: packages/audit/test/ForeignRows.test.ts :: archiveAuditTrail refuses a row the codec did not make the index is the first row refused, after rows the codec made
+- seen failing: packages/audit/test/ForeignRows.test.ts :: archiveAuditTrail refuses a row the codec did not make a row with the codec's own bytes, parsed back, is still not one the codec made
+- seen failing: packages/audit/test/ForeignRows.test.ts :: archiveAuditTrail refuses a row the codec did not make an object with a real row's prototype and fields is not a row the codec made
+- seen failing: packages/audit/test/ForeignRows.test.ts :: archiveAuditTrail refuses a row the codec did not make the rows are refused before a sequence break among them is looked for
+- seen failing: packages/audit/test/ForeignRows.test.ts :: verifySequenceIntegrity refuses a row the codec did not make two plain rows numbered 1.5 and 2.5 are ArchiveInputInvalid naming entries and its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: planRetention and planPurge refuse a row the codec did not make planRetention names entries and the index of the first row refused
+- seen failing: packages/audit/test/ForeignRows.test.ts :: planRetention and planPurge refuse a row the codec did not make planPurge refuses through the same rule, and its archive holds none of a plain copy
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a refusal is read by its member, and each member carries only what it names the refusals the functions give are the ones read: a writer failure and a plan failure
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows admitRows refuses a row's bare prototype at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows admitRows refuses a row's prototype with its fields at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows admitRows refuses a row's structured clone at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows archiveAuditTrail refuses a row's bare prototype at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows archiveAuditTrail refuses a row's prototype with its fields at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows archiveAuditTrail refuses a row's structured clone at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows verifySequenceIntegrity refuses a row's bare prototype at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows verifySequenceIntegrity refuses a row's prototype with its fields at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows verifySequenceIntegrity refuses a row's structured clone at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows planRetention refuses a row's bare prototype at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows planRetention refuses a row's prototype with its fields at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows planRetention refuses a row's structured clone at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows planPurge refuses a row's bare prototype at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows planPurge refuses a row's prototype with its fields at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows planPurge refuses a row's structured clone at its index
+- seen failing: packages/audit/test/RowListAdmission.test.ts :: a rows list is checked as it is read, and the read stops at the first refused index X3 admitRows stops a long sparse list at its first hole, and a long list at its first foreign entry, having read two indexes
+- seen failing: packages/audit/test/RowListAdmission.test.ts :: a rows list is checked as it is read, and the read stops at the first refused index X4 each entry point stops a long sparse list at its first hole, and a long list at its first foreign entry, having read two indexes
+```
+AssertionError: the writer archived the rows
+AssertionError: the writer archived the rows
+AssertionError: the writer archived the rows
+AssertionError: the writer archived the rows
+AssertionError: the writer archived the rows
+AssertionError: expected { expectedSequence: 2, …(2) } to deeply equal { _tag: 'ArchiveInputInvalid', …(1) }
+AssertionError: the check passed the rows
+AssertionError: the plan took the rows
+AssertionError: the purge took a row the codec did not make
+AssertionError: the writer archived the rows
+AssertionError: the step admitted the rows
+AssertionError: the step admitted the rows
+AssertionError: the step admitted the rows
+AssertionError: the writer archived the rows
+AssertionError: the writer archived the rows
+AssertionError: the writer archived the rows
+AssertionError: the check passed the rows
+AssertionError: the check passed the rows
+AssertionError: the check passed the rows
+TypeError: Cannot read properties of undefined (reading 'at')
+AssertionError: the plan took the rows
+AssertionError: the plan took the rows
+TypeError: Cannot read properties of undefined (reading 'at')
+AssertionError: the purge took a row the codec did not make
+AssertionError: the purge took a row the codec did not make
+AssertionError: expected 'admitted' to deeply equal 1
+AssertionError: the writer archived the list
+```
+
+### foreign-rows: variant C, the guard checks the two fields
+- scratch: variant-c at 852d3e60a7
+- edit: isCodecMade answers Predicate.hasProperty(entry, "record") && Predicate.hasProperty(entry, "sequenceNumber")
+- command: pnpm exec vitest run --project audit packages/audit/test/ForeignRows.test.ts packages/audit/test/RowListAdmission.test.ts
+- diff: 09f9142eb396350b7d839e1add8d414f1d338fc9979d5f6b57d5f75f95302baf (1 files, +1 -1)
+- exit: 1
+- result: seen failing
+- seen failing: packages/audit/test/ForeignRows.test.ts :: archiveAuditTrail refuses a row the codec did not make two plain rows numbered 1.5 and 2.5 are ArchiveInputInvalid, not a verified sequence
+- seen failing: packages/audit/test/ForeignRows.test.ts :: archiveAuditTrail refuses a row the codec did not make an object with a real row's prototype and fields is not a row the codec made
+- seen failing: packages/audit/test/ForeignRows.test.ts :: archiveAuditTrail refuses a row the codec did not make the rows are refused before a sequence break among them is looked for
+- seen failing: packages/audit/test/ForeignRows.test.ts :: verifySequenceIntegrity refuses a row the codec did not make two plain rows numbered 1.5 and 2.5 are ArchiveInputInvalid naming entries and its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: planRetention and planPurge refuse a row the codec did not make planRetention names entries and the index of the first row refused
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows admitRows refuses a row's prototype with its fields at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows admitRows refuses a row's structured clone at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows archiveAuditTrail refuses a row's prototype with its fields at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows archiveAuditTrail refuses a row's structured clone at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows verifySequenceIntegrity refuses a row's prototype with its fields at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows verifySequenceIntegrity refuses a row's structured clone at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows planRetention refuses a row's prototype with its fields at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows planRetention refuses a row's structured clone at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows planPurge refuses a row's prototype with its fields at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows planPurge refuses a row's structured clone at its index
+- seen failing: packages/audit/test/RowListAdmission.test.ts :: a rows list is checked as it is read, and the read stops at the first refused index X3 admitRows stops a long sparse list at its first hole, and a long list at its first foreign entry, having read two indexes
+- seen failing: packages/audit/test/RowListAdmission.test.ts :: a rows list is checked as it is read, and the read stops at the first refused index X4 each entry point stops a long sparse list at its first hole, and a long list at its first foreign entry, having read two indexes
+```
+AssertionError: the writer archived the rows
+AssertionError: the writer archived the rows
+AssertionError: expected { expectedSequence: 2, …(2) } to deeply equal { _tag: 'ArchiveInputInvalid', …(1) }
+AssertionError: the check passed the rows
+AssertionError: the plan took the rows
+AssertionError: the step admitted the rows
+AssertionError: the step admitted the rows
+AssertionError: the writer archived the rows
+AssertionError: the writer archived the rows
+AssertionError: the check passed the rows
+AssertionError: the check passed the rows
+AssertionError: the plan took the rows
+AssertionError: the plan took the rows
+AssertionError: the purge took a row the codec did not make
+AssertionError: the purge took a row the codec did not make
+AssertionError: expected 'admitted' to deeply equal 1
+AssertionError: the writer archived the list
+```
