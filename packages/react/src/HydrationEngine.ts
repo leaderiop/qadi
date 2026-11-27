@@ -2,11 +2,11 @@
  * The hydration payload codec, in both directions, and the two entry points over it.
  *
  * That is `dehydrateDecisions` and `hydrateDecisions`, which a consumer calls
- * (the latter through the atom set's `hydrateWith`). Each direction is a pure
+ * (the latter through the atom set's `hydrateWith`). Each direction is a
  * planner, exported for tests and kept out of the barrel, that returns the
- * `HydrationEvent`s a call implies, and its entry point is its only caller in
- * package source. `HydrationEvent.ts` is the one place those events become counts
- * and reports (ARCH-60). The seed slot a
+ * `HydrationEvent`s a call implies and writes no count and calls no reporter, and
+ * its entry point is its only caller in package source. `HydrationEvent.ts` is
+ * the one place those events become counts and reports (ARCH-60). The seed slot a
  * question keeps its seeds in, the rule that the client's own answer wins
  * ([INV-QD-028](../../../spec/invariants.md)) and the once-per-registry
  * announcement of a disagreement are `SeededQuestion.ts`'s (ADR-QD-155); this
@@ -573,8 +573,10 @@ export interface HydrationPlan {
 /**
  * What {@link hydrateWith} seeds, and the events it implies.
  *
- * A plan is pure: it writes no metric and calls no reporter, so nothing a
- * reporter does can stop an entry being seeded or counted. `hydrateWith` is its
+ * A plan writes no metric and calls no reporter, so nothing a reporter does can
+ * stop an entry being seeded or counted. It does hand each seed to the lookup it is
+ * given, and the library's lookup keeps what it is handed, so planning a payload
+ * twice plants two seeds: a plan is not a read. `hydrateWith` is its
  * one caller in the package, which `HYDRATION_SEAM_BUDGET` in
  * `scripts/check-house-style.mjs` holds; consumers cannot reach it, because the
  * package's `exports` map is a closed list and the barrel does not name it

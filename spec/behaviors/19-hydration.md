@@ -1352,7 +1352,7 @@ through the one emitter and the one slot.
 Pinned by `packages/react/test/HydrationConformance.test.ts` (one table per side, each row
 stating the exact events, the delta on all five metrics and the exact hook calls: "dehydrateDecisions: a plan becomes counts and reports", "hydrateWith: a plan becomes counts and reports", "a seeded question read by the client: a re-check becomes counts and a report", and one throwing-reporter row in each: "a throwing reporter changes neither the payload nor a count, and is named under onDropped once", "a throwing reporter changes neither the seeds nor a count, and is named under onDropped once" and "a throwing reporter changes neither the client's answer nor a count, and is named under onHydrationMismatch once"), `packages/react/test/HydrationEvent.test.ts` ("counts before it announces", "an event with no hook still counts") and `packages/react/test/HydrationEvent.tst.ts` ("each side's hooks name exactly one slot", "a type with no reporter slot is not a side's hooks, and a slot set to undefined is").
 
-## BEH-QD-803: A plan holds a call's whole outcome and writes nothing
+## BEH-QD-803: A plan holds a call's whole outcome and writes no count and calls no reporter
 
 > **Decision:** [ADR-QD-206](../decisions/206-hydration-is-tested-through-its-plan.md)
 > **Invariant:** [INV-QD-045](../invariants.md#inv-qd-045-no-entry-leaves-hydration-unaccounted-for), [INV-QD-432](../invariants.md#inv-qd-432-only-the-hydration-engine-calls-the-planners-and-only-each-sides-entry-point-calls-its-emitter)
@@ -1362,15 +1362,24 @@ REQUIREMENT: `planDehydration` MUST return the payload a call writes and the eve
              it implies, and `planHydration` the seeds a call plants and the events
              it implies. A planner MUST write no metric and call no reporter, so
              nothing a reporter does can stop an entry being written, seeded or
-             counted, and every exit of a call MUST be an event of its plan.
+             counted, and every exit of a call that writes, seeds, drops or refuses an
+             entry MUST be an event of its plan. A payload that names no subject and
+             carries no entries MUST be an empty plan, with no event.
 ```
 
 An entry that is foreign, unencodable, malformed, undecodable, too deep or seeded, and a
 payload refused whole, are each an event of the plan the call builds, so the whole outcome of a
 call is one value that a test can compare with a literal, with no registry, no hook and no
 spy. The rows of the plan golden are one per exit: each reason alone, every pair and all three,
-the whole-payload reasons, the entries that disagree with their policy, and the order of the
-events within a call.
+the whole-payload reasons, the entries that disagree with their policy, the order of the
+events within a call, and the payload that names no subject and carries no entries, which is the
+one exit with no event, because a genuinely empty payload lands in neither bin
+([INV-QD-045](../invariants.md#inv-qd-045-no-entry-leaves-hydration-unaccounted-for)).
+
+A plan is not a read of the lookup it is given. A planner writes no count and calls no reporter,
+and `planDehydration` touches nothing else, but `planHydration` hands each seed to the
+`HydrationSeedLookup` it is given, whose slot in the library is the question's own and keeps what it
+holds, so planning the same payload twice plants two seeds. The plan golden gives it a recording lookup.
 
 Pinned by `packages/react/test/HydrationPlan.test.ts` ("planDehydration returns the payload and each left-out entry once, in declared order", "planHydration returns each entry drop once, in declared order, and the seeds", "planHydration refuses a payload whole with exactly one event and no seeds", "each plan collects into its own buckets").
 

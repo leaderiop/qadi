@@ -1944,7 +1944,9 @@ including a payload that carried no entries. Neither function loses one silently
 and neither throws.
 
 **Source**: `packages/react/src/HydrationEngine.ts` — `planDehydration` and `planHydration` plan every
-exit as one event of their side's closed union (`DehydrateEvent`, `HydrateEvent`) and write nothing,
+exit that writes, seeds, drops or refuses an entry as one event of their side's closed union
+(`DehydrateEvent`, `HydrateEvent`), a payload that names no subject and carries no entries being an
+empty plan, and write no metric and call no reporter,
 and `dehydrateDecisions` and `hydrateWith` (the second reached through `hydrateDecisions`, which is
 declared there) each call their planner and then emit its events; and
 `packages/react/src/HydrationEvent.ts` — `emitDehydrate`, `emitHydrate` and `emitRecheck`, one per
@@ -5103,4 +5105,4 @@ In `@qadi/react`'s package source, `planDehydration` and `planHydration` are cal
 
 **Enforcement**: `HYDRATION_SEAM_BUDGET` in `scripts/check-house-style.mjs`, with its three checks `[hydration-seam]` (a file's count of the planner and emitter names, per file, in both directions), `[hydration-seam-names]` (the declaration each file's tokens belong to exists) and `[hydration-seam-table]` (the budget and AGENTS.md §13's `| Hydration seam | Count | Why |` table agree), checked in `packages/*/src` only and exempt in test scope, where `packages/react/test/HydrationPlan.test.ts` calls the planners on purpose; and ADR-QD-099's closed `exports` map with the named barrel, which `scripts/check-api-surface.mjs` and `scripts/check-package-install.mjs` check and which keep the planners out of a consumer's reach.
 
-**Related**: [ADR-QD-206](decisions/206-hydration-is-tested-through-its-plan.md), [ADR-QD-099](decisions/099-entry-points-are-a-closed-list.md), [ADR-QD-078](decisions/078-a-seed-is-its-own-type-and-the-payload-is-versioned.md), [INV-QD-045](#inv-qd-045-no-entry-leaves-hydration-unaccounted-for), [BEH-QD-803](behaviors/19-hydration.md#beh-qd-803-a-plan-holds-a-calls-whole-outcome-and-writes-nothing), [BEH-QD-804](behaviors/19-hydration.md#beh-qd-804-dehydratedecisions-is-the-one-dehydrate-entry-point).
+**Related**: [ADR-QD-206](decisions/206-hydration-is-tested-through-its-plan.md), [ADR-QD-099](decisions/099-entry-points-are-a-closed-list.md), [ADR-QD-078](decisions/078-a-seed-is-its-own-type-and-the-payload-is-versioned.md), [INV-QD-045](#inv-qd-045-no-entry-leaves-hydration-unaccounted-for), [BEH-QD-803](behaviors/19-hydration.md#beh-qd-803-a-plan-holds-a-calls-whole-outcome-and-writes-no-count-and-calls-no-reporter), [BEH-QD-804](behaviors/19-hydration.md#beh-qd-804-dehydratedecisions-is-the-one-dehydrate-entry-point).
