@@ -62,7 +62,6 @@ import {
 } from "../src/HydrationEngine.ts";
 import type { DehydrateEvent, HydrateEvent, RecheckEvent } from "../src/HydrationEvent.ts";
 import { makeQadiAtoms } from "../src/QadiAtoms.ts";
-import { saying } from "./support/environment.ts";
 import {
   alice,
   entriesOf,
@@ -79,6 +78,7 @@ import {
 } from "./support/hydrationPlan.ts";
 import type { EventRecord } from "./support/hydrationPlan.ts";
 import { threw } from "./support/reporterThrew.ts";
+import { saying } from "./support/saying.ts";
 
 // ---------------------------------------------------------------------------
 // The sides, and the metrics

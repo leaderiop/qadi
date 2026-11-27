@@ -21,8 +21,8 @@ import { dehydrateDecisions, hydrateWith } from "../src/HydrationEngine.ts";
 import type { DecisionEntry } from "../src/HydrationEngine.ts";
 import type { SeededDecision } from "../src/SeededDecision.ts";
 import { SeededAllow, SeededDeny } from "../src/SeededDecision.ts";
-import { saying } from "./support/environment.ts";
 import { recordingLookup, serverAllow } from "./support/hydrationPlan.ts";
+import { saying } from "./support/saying.ts";
 
 const denyTrace: DenyingTrace = {
   policyTag: "HasRole",
