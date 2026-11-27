@@ -230,6 +230,13 @@ const STRAY_EXPLAINED = [
     subject: "chore(94): reconcile the earlier-phase ledger with the review's test commits",
     paths: [`${D}94-earlier-checks.mjs`, `${D}94-check.mjs`],
   },
+  {
+    // The invariants, the decision and the traceability rows said the counts and the single caller were a check of the change and
+    // not a standing gate; the rule is a standing budget now, so each of them names it, in place within the revision each
+    // already holds. The README row of the change names the budget too.
+    subject: "docs(94): state the audit row record rule where the invariants and the decision cite it",
+    paths: ["spec/decisions/207-the-audit-files-that-dodge-a-cycle-fold-into-their-owners.md", "spec/invariants.md", "spec/traceability.md", "spec/README.md", `${D}94-check.mjs`],
+  },
 ];
 
 // ---- the phase table, the commit judge ----

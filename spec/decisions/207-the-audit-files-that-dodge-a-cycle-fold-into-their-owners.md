@@ -158,18 +158,29 @@ These run in `pnpm check`:
 - **The guard narrows to the row type and to nothing else** is decided by the signature of `isCodecMade`, and is pinned by
   `packages/audit/test/AuditEntry.tst.ts`: `expect(Row.isCodecMade).type.toBe<(entry: unknown) => entry is AuditEntry>()`,
   seen failing on a guard annotated `: boolean` and on one that narrows to `object`.
+- **A second loaded copy of the module refuses the first copy's rows, and the first refuses the second's** is pinned by the
+  last row of `packages/audit/test/AuditEntry.test.ts`, which resets the module registry, imports the entry and batch
+  modules again, and asks each copy's `admitRows` about a row of each. A registry shared across copies would admit both, so
+  the row fails the day one is added.
+- **The record has one declaration, one write, one read and one caller of the guard** is decided by
+  `AUDIT_ROW_RECORD_BUDGET` in `scripts/check-house-style.mjs`, with the table in AGENTS.md section 6. It counts, per file in
+  `packages/audit/src`, `new WeakSet`, `codecMade`, `isCodecMade`, `is AuditEntry`, `instanceof`, `globalThis` and
+  `Symbol.for` (`[audit-row-record]`: six in `AuditEntry.ts`, two in `HostBatch.ts`, none elsewhere); reads the body of
+  `madeByCodec` for the one `add`, of `isCodecMade` for the one `has` and of `admitRows` for the one call of the guard,
+  and requires `codecMade` to be a top-level `const` that is not exported (`[audit-row-record-calls]`); and checks the
+  table against the budget (`[audit-row-record-table]`). A second importer of the guard, a second `WeakSet`, a
+  `codecMade.delete`, a second predicate that narrows to `AuditEntry` or a registry on `globalThis` fails it. It was seen
+  refusing a planted violation of each kind on a scratch clone.
 - **The reader takes exactly the staging variants** is decided by `Match.tagsExhaustive` over `UnwrittenStaging` inside
   `unwrittenRow`, and is pinned by the identity row and row 2 of `packages/audit/test/UnwrittenRow.tst.ts`.
 - **No fold leaves a cycle** is decided by `pnpm circular`, which `pnpm check` runs, and no public name or path moved is
   decided by `node scripts/check-package-install.mjs` (gate 14) over the packed tarball.
 
-What the change's own check script asserted when the change closed, with its `shape` mode, is a check of the change and not a
-standing gate: exactly one `new WeakSet` in `packages/audit/src`, two references to `codecMade` besides its declaration (the
-`add` in `madeByCodec` and the `has` in `isCodecMade`), no `instanceof`, `globalThis` or `Symbol.for` in the package's source,
-exactly one predicate narrowing to `AuditEntry`, and `isCodecMade` called only in `HostBatch.ts`. The standing check of the
-guard is its type pin and the foreign-row tests. A house-style rule that counts the predicates is deferred: an extra caller of
-a pure predicate cannot weaken admission, because every entry point that takes a batch calls `admitBatch` first, and that is
-pinned by the admission order tests.
+The rule that the guard is asked in one place does not change what admission refuses: an extra caller of a pure predicate
+cannot weaken admission, because every entry point that takes a batch calls `admitBatch` first, and the admission order
+tests pin that. The budget counts it all the same. A normative invariant that rests on a script run by one change, and by
+no gate, is a convention that holds until the next edit, and a reader of `AuditEntry.ts` relies on the claim that the record
+is written and read in one place.
 
 Each static mutant on a line the change added or moved, which `ignoreStatic` hides from the standing mutation run, was run by
 hand with static mutants on over `AuditEntry.ts` and `AuditWriteOutcome.ts`: the arrow of `isCodecMade`, the arrow of
@@ -185,8 +196,10 @@ gate. `pnpm mutation` breaks only when the audit package as a whole scores below
   test fails if the reader is widened to avoid it.
 - **The audit package has two files fewer.** The module graph is 244 files and still has no cycle.
 - **No export changed.** The audit package's barrel, its `exports` map and every public name, kind and signature are as they
-  were (943 names, and the built-surface comparison reports equal), `spec/overview.md`, `AGENTS.md` and the budget tables are
-  unchanged, and a patch changeset says so for the packed tarball, which loses two modules and gains declarations in two.
+  were (943 names, and the built-surface comparison reports equal), `spec/overview.md` and every budget table but the new one
+  are unchanged, and a patch changeset says so for the packed tarball, which loses two modules and gains declarations in two.
+- **One budget is new.** `AUDIT_ROW_RECORD_BUDGET` in `scripts/check-house-style.mjs` and its table in AGENTS.md section 6
+  are the standing form of the rules the invariants state, so they are a reviewed edit to both together.
 - **No behaviour moved.** A row is refused by the same rule, at the same index, with the same refusal, and the lost-entry
   report reads the same row.
 - **The one-copy limit is unchanged.** It is stated beside the set instead of in a module of its own.
