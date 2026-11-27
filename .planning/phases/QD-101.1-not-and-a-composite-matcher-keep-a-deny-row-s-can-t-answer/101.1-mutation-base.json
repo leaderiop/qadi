@@ -1,0 +1,248 @@
+{
+  "phase_base": "5d6f7d80022410b8b03b1e155115655a337f1a64",
+  "files": {
+    "packages/core/src/Matcher.ts": {
+      "Killed": 194,
+      "Timeout": 0,
+      "Survived": 5,
+      "NoCoverage": 0,
+      "Ignored": 93,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 97.49,
+      "open": [
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 327
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "BlockStatement",
+          "replacement": "{}",
+          "line": 389
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "default:",
+          "line": 389
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "EqualityOperator",
+          "replacement": "depth >= deepest",
+          "line": 581
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 581
+        }
+      ]
+    },
+    "packages/core/src/Compare.ts": {
+      "Killed": 92,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 10,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    },
+    "packages/core/src/LeafNeeds.ts": {
+      "Killed": 73,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 35,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    },
+    "packages/core/src/Walk.ts": {
+      "Killed": 326,
+      "Timeout": 0,
+      "Survived": 13,
+      "NoCoverage": 2,
+      "Ignored": 30,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 95.6,
+      "open": [
+        {
+          "status": "NoCoverage",
+          "mutatorName": "StringLiteral",
+          "replacement": "\"\"",
+          "line": 462
+        },
+        {
+          "status": "NoCoverage",
+          "mutatorName": "StringLiteral",
+          "replacement": "\"\"",
+          "line": 519
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "depth - 1",
+          "line": 450
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "depth - 1",
+          "line": 435
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "depth - 1",
+          "line": 468
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "depth - 1",
+          "line": 609
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "depth - 1",
+          "line": 744
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ObjectLiteral",
+          "replacement": "{}",
+          "line": 745
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "depth - 1",
+          "line": 589
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "depth - 1",
+          "line": 730
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "depth - 1",
+          "line": 863
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ObjectLiteral",
+          "replacement": "{}",
+          "line": 867
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 902
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "EqualityOperator",
+          "replacement": "firstUndeterminedPermit <= decidingRule.index",
+          "line": 902
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "depth - 1",
+          "line": 840
+        }
+      ]
+    },
+    "packages/core/src/Predicate.ts": {
+      "Killed": 359,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 26,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    },
+    "packages/core/src/Explanation.ts": {
+      "Killed": 235,
+      "Timeout": 0,
+      "Survived": 2,
+      "NoCoverage": 0,
+      "Ignored": 74,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 99.16,
+      "open": [
+        {
+          "status": "Survived",
+          "mutatorName": "StringLiteral",
+          "replacement": "\"\"",
+          "line": 589
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "StringLiteral",
+          "replacement": "\"\"",
+          "line": 719
+        }
+      ]
+    },
+    "packages/core/src/Policy.ts": {
+      "Killed": 158,
+      "Timeout": 0,
+      "Survived": 2,
+      "NoCoverage": 0,
+      "Ignored": 148,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 98.75,
+      "open": [
+        {
+          "status": "Survived",
+          "mutatorName": "EqualityOperator",
+          "replacement": "value >= max",
+          "line": 1318
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "StringLiteral",
+          "replacement": "\"\"",
+          "line": 847
+        }
+      ]
+    },
+    "packages/core/src/Simplify.ts": {
+      "Killed": 50,
+      "Timeout": 0,
+      "Survived": 1,
+      "NoCoverage": 0,
+      "Ignored": 10,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 98.04,
+      "open": [
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "line": 62
+        }
+      ]
+    }
+  }
+}
