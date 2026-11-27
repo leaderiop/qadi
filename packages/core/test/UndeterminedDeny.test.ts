@@ -1421,4 +1421,39 @@ describe("what an answer under a negation or inside a composite already meant is
       yield* appliesEstablished(P.hasResourceAttribute("levels", M.someMatch(M.gte(3))), at("levels", [4, null]));
     }),
   );
+
+  /** What `toPredicate` says of `policy` for this subject, which must agree with `evaluate` on `resource`. */
+  const agrees = (policy: P.Policy, expected: boolean, layer: Layer.Layer<QadiServices> = testLayer(member)) =>
+    Effect.gen(function* () {
+      const predicate = yield* toPredicate(policy).pipe(Effect.provide(layer));
+      assert.deepStrictEqual(predicate, { _tag: expected ? "True" : "False" });
+      assert.strictEqual(isAllowed(yield* decide(policy, resourceAt(4), layer)), expected);
+    });
+
+  it.effect("not over an empty allOf denies established, and over an empty anyOf allows, in both readers", () =>
+    Effect.gen(function* () {
+      yield* agrees(P.not(P.allOf([])), false);
+      yield* agrees(P.not(P.anyOf([])), true);
+      const denied = yield* decide(P.not(P.allOf([])));
+      assert.strictEqual(denied.trace.reason, "negated policy allowed");
+      assert.isFalse(Object.hasOwn(denied.trace, "undetermined"));
+    }),
+  );
+
+  it.effect("not over a subject-side someMatch over no element allows, in both readers", () =>
+    Effect.gen(function* () {
+      const withNoTags = testLayer(subjectWith({ id: "u-1", roles: ["member"], attributes: { tags: [] } }));
+      yield* agrees(P.not(P.hasAttribute("tags", M.someMatch(M.eq(M.literal("a"))))), true, withNoTags);
+    }),
+  );
+
+  it.effect("not over a not over a question that cannot be answered refuses, marked at the root", () =>
+    Effect.gen(function* () {
+      const policy = P.not(P.not(P.hasActed("flagged", { scope: "Any" })));
+      yield* agrees(policy, false);
+      const decision = yield* decide(policy);
+      assert.strictEqual(decision.trace.reason, "negated policy could not be established");
+      assert.isTrue(decision.trace.undetermined === true);
+    }),
+  );
 });
