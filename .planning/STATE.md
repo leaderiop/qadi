@@ -4,12 +4,12 @@ milestone: v1.12
 milestone_name: Arch Wave 17
 current_phase: 92
 current_phase_name: The gates join reads the feed's closed unions
-status: planning
+status: executing
 stopped_at: "Roadmap created for v1.12 — next: discuss Phase 92"
-last_updated: "2026-11-27T02:49:07.269Z"
+last_updated: "2026-11-27T02:52:15.085Z"
 last_activity: 2026-11-27
-last_activity_desc: Roadmap created for milestone v1.12 (Phases 92-99, ARCH-139…146; 47 of 47 requirements mapped)
-state_head: 920788ff759abb24f8d4758b247b46bdef4daebf
+last_activity_desc: Phase 92 execution started
+state_head: 30f2734dd21c6fc7ccfb9ea92834774fadb9b95a
 progress:
   total_phases: 8
   completed_phases: 0
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-27)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase 92, The gates join reads the feed's closed unions (v1.12 Arch Wave 17, Phases 92-99; roadmap created 2026-11-27; v1.11 merged as #166, nothing released)
+**Current focus:** Phase 92 — The gates join reads the feed's closed unions
 
 ## Current Position
 
-Phase: 92 (The gates join reads the feed's closed unions) — READY TO EXECUTE
-Plan: —
-Status: Roadmap created; ready to discuss Phase 92
-Last activity: 2026-11-27 — Roadmap created for milestone v1.12 (Phases 92-99, ARCH-139…146; 47 of 47 requirements mapped)
+Phase: 92 (The gates join reads the feed's closed unions) — EXECUTING
+Plan: 1 of 16
+Status: Executing Phase 92
+Last activity: 2026-11-27 — Phase 92 execution started
 
 Progress: [░░░░░░░░░░] 0%
 
