@@ -439,11 +439,16 @@ export const evaluateNode = (
         (child) =>
           child.allowed
             ? deny("Not", "negated policy allowed", [child])
-            : // Negation carries no field visibility of its own: knowing a
-              // policy did *not* hold says nothing about which fields are safe.
-              // It carries no obligations either, and needs no rule to say so:
-              // the child denied, so it contributed none (ADR-QD-019).
-              allow("Not", undefined, [child]),
+            : child.undetermined === true
+              ? // A refusal that could not be established is no "did not hold": not(U)
+                // is U, so the mark is carried, never inverted into an allow
+                // (ADR-QD-215).
+                denyMarked("Not", "negated policy could not be established", [child])
+              : // Negation carries no field visibility of its own: knowing a
+                // policy did *not* hold says nothing about which fields are safe.
+                // It carries no obligations either, and needs no rule to say so:
+                // the child denied, so it contributed none (ADR-QD-019).
+                allow("Not", undefined, [child]),
       );
 
     case "Obliged":

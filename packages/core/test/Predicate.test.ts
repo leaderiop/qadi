@@ -2230,15 +2230,15 @@ describe("translation carries a deny row that cannot be established (ADR-QD-214)
       assert.deepStrictEqual(predicate, { _tag: "True" });
     }));
 
-  it.effect("not over an unestablished answer stays established: it permits, as evaluate does", () =>
+  it.effect("not over an unestablished answer stays unestablished: it refuses, as evaluate does", () =>
     Effect.gen(function* () {
       const table = P.rules([P.permitWhen(P.not(flagged))]);
       const predicate = yield* translated(table);
-      assert.deepStrictEqual(predicate, { _tag: "True" });
+      assert.deepStrictEqual(predicate, { _tag: "False" });
       const decision = yield* evaluate(table, { resource: { id: "r1" } }).pipe(
         Effect.provide(testLayer(member)),
       );
-      assert.isTrue(isAllowed(decision));
+      assert.isFalse(isAllowed(decision));
     }));
 
   /** A history that records every question it is asked and answers `Unknown`. */

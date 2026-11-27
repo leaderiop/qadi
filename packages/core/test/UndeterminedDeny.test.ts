@@ -339,15 +339,15 @@ describe("what an established answer already meant is kept (ADR-QD-214)", () => 
     }),
   );
 
-  it.effect("not over an unwired relationship still permits", () =>
+  it.effect("not over an unwired relationship in a permit row does not apply", () =>
     Effect.gen(function* () {
       const decision = yield* decide(P.rules([P.permitWhen(P.not(P.hasRelationship("banned")))]));
-      assert.isTrue(isAllowed(decision));
-      assert.strictEqual(decision.trace.reason, "rules[0] permitted");
+      assert.isFalse(isAllowed(decision));
+      assert.strictEqual(decision.trace.reason, "no rule applied");
     }),
   );
 
-  it.effect("not over an unwired relationship in a deny row still refuses", () =>
+  it.effect("not over an unwired relationship in a deny row refuses, marked", () =>
     Effect.gen(function* () {
       const decision = yield* decide(
         P.rules([P.denyWhen(P.not(P.hasRelationship("approved"))), memberPermit], {
@@ -355,15 +355,17 @@ describe("what an established answer already meant is kept (ADR-QD-214)", () => 
         }),
       );
       assert.isFalse(isAllowed(decision));
-      assert.strictEqual(decision.trace.reason, "rules[0] denied");
+      assert.strictEqual(decision.trace.reason, "rules[0] could not be established");
+      assert.isTrue(decision.trace.undetermined === true);
     }),
   );
 
-  it.effect("not over a table whose deny row cannot be established allows, in evaluate and toPredicate alike", () =>
+  it.effect("not over a table whose deny row cannot be established refuses, in evaluate and toPredicate alike", () =>
     Effect.gen(function* () {
-      // The one shape this change turns from refusing to allowing: the table now refuses
-      // where its permit row used to win, and `not` reads that refusal as established and
-      // inverts it (ADR-QD-020). Under PermitOverrides the member permit still wins inside.
+      // The table refuses, marked, where its permit row used to win, and `not` keeps that
+      // refusal instead of inverting it (ADR-QD-215). Under PermitOverrides the member permit
+      // wins inside, so `not` denies it as an allow. Only a row whose deny condition is
+      // established as held (level 4) still reads as an established denial `not` may allow.
       const allowsUnder: Record<P.Combining, boolean> = {
         DenyOverrides: true,
         FirstApplicable: true,
@@ -375,19 +377,22 @@ describe("what an established answer already meant is kept (ADR-QD-214)", () => 
       for (const combining of COMBININGS) {
         const unanswered = negated(P.hasActed("flagged", { scope: "Any" }), combining);
         const decision = yield* decide(unanswered);
-        assert.strictEqual(isAllowed(decision), allowsUnder[combining], `history, evaluate, ${combining}`);
-        assert.isFalse(decision.trace.undetermined === true, `history, root mark, ${combining}`);
+        assert.isFalse(isAllowed(decision), `history, evaluate, ${combining}`);
         assert.strictEqual(
+          decision.trace.undetermined === true,
+          OVERRIDING.includes(combining),
+          `history, root mark, ${combining}`,
+        );
+        assert.isFalse(
           evaluatePredicate(yield* translate(unanswered), resourceAt(4)),
-          allowsUnder[combining],
           `history, predicate, ${combining}`,
         );
 
         const column = negated(P.hasResourceAttribute("level", M.gte(3)), combining);
         const predicate = yield* translate(column);
         const rows: ReadonlyArray<{ readonly name: string; readonly row: Resource; readonly admits: boolean }> = [
-          { name: "level null", row: resourceAt(null), admits: allowsUnder[combining] },
-          { name: 'level "3"', row: resourceAt("3"), admits: allowsUnder[combining] },
+          { name: "level null", row: resourceAt(null), admits: false },
+          { name: 'level "3"', row: resourceAt("3"), admits: false },
           { name: "level 4", row: resourceAt(4), admits: allowsUnder[combining] },
           { name: "level 1", row: resourceAt(1), admits: false },
           { name: "no level key", row: withoutLevel, admits: false },
@@ -834,11 +839,12 @@ describe("the mark over-approximates three-valued logic (ADR-QD-214)", () => {
 });
 
 describe("what the mark means under not, null and order (ADR-QD-214)", () => {
-  it.effect("not over a refusal that could not be established allows and carries no mark", () =>
+  it.effect("not over a refusal that could not be established refuses and carries the mark", () =>
     Effect.gen(function* () {
       const decision = yield* decide(P.not(memberTable(P.hasRelationship("blocked"))));
-      assert.isTrue(isAllowed(decision));
-      assert.isFalse(Object.hasOwn(decision.trace, "undetermined"));
+      assert.isFalse(isAllowed(decision));
+      assert.strictEqual(decision.trace.reason, "negated policy could not be established");
+      assert.isTrue(decision.trace.undetermined === true);
       assert.isTrue(decision.trace.children[0]?.undetermined === true);
     }),
   );

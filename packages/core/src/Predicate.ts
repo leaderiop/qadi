@@ -128,9 +128,10 @@ const negate = (predicate: Predicate): Predicate => {
  *
  * Two formulas rather than one, because the walk reads them differently (ADR-QD-214):
  * a `Deny` row applies when its condition holds *or* cannot be established, while `Not`
- * reads only `holds`, so a denial that could not be established still permits under
- * negation. `cannot` is a formula of its own and never a `False` constant that `negate`
- * could turn into an allow. Private to this module and out of the barrel (AGENTS.md §9).
+ * keeps a denial that could not be established undetermined, so it still denies
+ * (ADR-QD-215). `cannot` is a formula of its own and never a `False` constant that
+ * `negate` could turn into an allow. Private to this module and out of the barrel
+ * (AGENTS.md §9).
  */
 interface Judged {
   readonly holds: Predicate;
@@ -673,9 +674,9 @@ const formulaFor = (combining: Combining, rows: ReadonlyArray<TableRow>): Judged
  * evaluator stops.
  *
  * Answers a {@link Judged} pair, built from existing `Predicate` tags only: a leaf the
- * walk could not ask is `{ holds: False, cannot: True }`, and `Not` reads `holds` alone,
- * so an unestablished denial still permits under negation, as `evaluate` allows
- * (ADR-QD-214). `toPredicate` returns the root's `holds`.
+ * walk could not ask is `{ holds: False, cannot: True }`, and `Not` reads both, so a
+ * negated unestablished denial stays undetermined and denies, as `evaluate` does
+ * (ADR-QD-215). `toPredicate` returns the root's `holds`.
  *
  * A composite stops at the first child that runs to a *constant* that settles it
  * under the evaluator's own rule (`ShortCircuit.ts`): a `False` `holds` for `allOf`
@@ -724,9 +725,12 @@ const run = (
       // Suspended: building the child eagerly recursed natively once per `Not`
       // level, so a deep chain under a large `maxDepth` overflowed the stack.
       Negation: (p) =>
-        Effect.map(Effect.suspend(() => run(p.plan, subject, context)), ({ holds }) =>
-          established(negate(holds)),
-        ),
+        // `cannot` implies `negate(holds)`, so a child that cannot be established stays
+        // undetermined and denies, and an established denial still allows (ADR-QD-215).
+        Effect.map(Effect.suspend(() => run(p.plan, subject, context)), ({ holds, cannot }) => ({
+          holds: and([negate(holds), negate(cannot)]),
+          cannot,
+        })),
       Conjunction: (p) =>
         Effect.gen(function* () {
           const holding: Array<Predicate> = [];
