@@ -24,12 +24,20 @@ import type { Matcher, MatcherCases, ValueRef } from "./Matcher.ts";
 import type { Obligation } from "./Obligation.ts";
 import { permissionKey } from "./Permission.ts";
 import { defaultFieldStrategy, effectiveEffect, foldPolicyCases, isRuleEffect } from "./Policy.ts";
+import { isHistoryScope, isResourceScoped } from "./ScopedLeaf.ts";
 import { effectiveCombining, isCombining } from "./ShortCircuit.ts";
 import { childKey } from "./TraceKey.ts";
 import { foldTree, foldTreeBy } from "./TreeFold.ts";
 import { valueLabel, valueText } from "./ValueText.ts";
 import { defaultTerm, fieldsClause } from "./Wording.ts";
-import type { Combining, FieldStrategy, Policy, PolicyCases, RuleEffect } from "./Policy.ts";
+import type {
+  Combining,
+  FieldStrategy,
+  HistoryScope,
+  Policy,
+  PolicyCases,
+  RuleEffect,
+} from "./Policy.ts";
 
 /** What kind of leaf a {@link Requirement} came from. */
 export type RequirementKind =
@@ -397,14 +405,14 @@ const explainCases: PolicyCases<Explanation> = {
   HasActed: (p) =>
     requirement(
       "history",
-      `the subject has ${p.event} ${p.scope === "Any" ? "anything" : "this resource"}`,
+      `the subject has ${p.event} ${scopeText(p, "anything", "this resource")}`,
       p.fields,
     ),
 
   HasNotActed: (p) =>
     requirement(
       "history",
-      `the subject has not ${p.event} ${p.scope === "Any" ? "anything" : "this resource"}`,
+      `the subject has not ${p.event} ${scopeText(p, "anything", "this resource")}`,
       p.fields,
     ),
 
@@ -420,7 +428,7 @@ const explainCases: PolicyCases<Explanation> = {
       `the subject has a signature meaning '${p.meaning}'` +
         (p.signerRole === undefined ? "" : ` from a '${p.signerRole}'`) +
         // A signature's "Any" is the subject-wide record, not HasActed's "any resource".
-        (p.scope === "Any" ? " on file subject-wide, not for a resource" : " for this resource"),
+        scopeText(p, " on file subject-wide, not for a resource", " for this resource"),
       p.fields,
     ),
 
@@ -532,6 +540,22 @@ const effectText = (effect: RuleEffect): string => {
     `union and is evaluated as ${evaluated})`
   );
 };
+
+/**
+ * A history leaf's scope in words: `wide` for `"Any"`, `narrow` for `"Resource"`, and,
+ * for a value outside the closed union, `narrow` with that value verbatim and what it
+ * is read as.
+ *
+ * Decode rejects such a value (ADR-QD-006), so only a policy built in code carries
+ * one. It is named, not folded into `"Resource"`, because a rendering denotes exactly
+ * one policy (INV-QD-031, BEH-QD-141), as {@link effectText} does.
+ */
+const scopeText = (leaf: { readonly scope: HistoryScope }, wide: string, narrow: string): string =>
+  !isResourceScoped(leaf)
+    ? wide
+    : isHistoryScope(leaf.scope)
+      ? narrow
+      : `${narrow} (the scope ${verbatim(leaf.scope)} is outside the closed union and is read as "Resource")`;
 
 /**
  * How a composite's `fieldStrategy` merges its parts' visible fields — the

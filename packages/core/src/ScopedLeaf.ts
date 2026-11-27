@@ -33,8 +33,31 @@ interface ScopedLeaf {
   readonly scope: "Resource" | "Any";
 }
 
-/** Whether a leaf's question is about one resource (`scope: "Resource"`). */
-export const isResourceScoped = (leaf: ScopedLeaf): boolean => leaf.scope === "Resource";
+/**
+ * Whether a leaf's question is about one resource: every `scope` but `"Any"`.
+ *
+ * `"Any"` is the one wide value. A value outside the closed union (only a policy
+ * built in code carries one; decode refuses it, ADR-QD-006) is read as the narrower
+ * `"Resource"`, which needs an id, so it cannot widen a question (ADR-QD-213).
+ * `isAnyActedLeaf` (`PortAccess.ts`) is its negation for history leaves, pinned by
+ * a test.
+ */
+export const isResourceScoped = (leaf: ScopedLeaf): boolean => leaf.scope !== "Any";
+
+/** The closed table {@link isHistoryScope} reads: one row per member of the union. */
+const HISTORY_SCOPES: Record<ScopedLeaf["scope"], true> = { Resource: true, Any: true };
+
+/**
+ * Whether a value is a member of the leaf scope's closed union.
+ *
+ * Membership is a separate question from {@link isResourceScoped}: `Explanation.ts`
+ * reads it to name an out-of-union scope. A string check comes first, because
+ * `Object.hasOwn` coerces its key and an object whose `toString` returns `"Any"`
+ * would otherwise be a member (CCR-QD-174). Typed through `ScopedLeaf["scope"]`, so
+ * this module imports nothing from the policy module.
+ */
+export const isHistoryScope = (value: unknown): value is ScopedLeaf["scope"] =>
+  typeof value === "string" && Object.hasOwn(HISTORY_SCOPES, value);
 
 /**
  * The id a leaf's request carries: the site's resource id for a `Resource`-scoped
