@@ -86,3 +86,11 @@ All phase behaviors have automated verification. EFFX-02 ("one normaliser per fa
 | Gaps found | Resolved | Escalated |
 |------------|----------|-----------|
 | 0 | 0 | 0 |
+
+## Validation Audit 2026-11-27
+
+| Metric | Count |
+|---|---|
+| Gaps found | 0 |
+| Resolved | 0 |
+| Escalated | 0 |
