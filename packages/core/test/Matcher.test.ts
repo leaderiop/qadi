@@ -200,6 +200,59 @@ describe("judgeMatcher: the verdict a matcher reports (BEH-QD-305)", () => {
     }
   });
 
+  it("a composite's verdict is the rule over its elements, for every nesting and value", () => {
+    const open = (verdict: M.Verdict): boolean => verdict === "ReferenceAbsent" || verdict === "Incomparable";
+    // The inner verdict as the composite reads it: an open one carries out, and `ValueAbsent` is an answer.
+    const answered = (verdict: M.Verdict): M.Verdict => (open(verdict) || verdict === "Held" ? verdict : "NotHeld");
+    const firstOpen = (verdicts: ReadonlyArray<M.Verdict>): M.Verdict | undefined => verdicts.find(open);
+    const referenceComposite = (matcher: M.Matcher, value: unknown): M.Verdict => {
+      if (
+        matcher._tag !== "FieldMatch" &&
+        matcher._tag !== "SomeMatch" &&
+        matcher._tag !== "EveryMatch" &&
+        matcher._tag !== "Size"
+      ) {
+        return judge(matcher, value);
+      }
+      if (value === undefined) return "ValueAbsent";
+      const inner = (v: unknown): M.Verdict => referenceComposite(matcher.matcher, v);
+      if (matcher._tag === "FieldMatch") {
+        if (typeof value !== "object" || value === null) return "Incomparable";
+        return answered(inner(Object.hasOwn(value, matcher.field) ? Reflect.get(value, matcher.field) : undefined));
+      }
+      if (matcher._tag === "Size") {
+        if (typeof value !== "string" && !Array.isArray(value)) return "Incomparable";
+        return answered(inner(value.length));
+      }
+      if (!Array.isArray(value)) return "Incomparable";
+      const verdicts = value.map(inner);
+      if (matcher._tag === "SomeMatch") {
+        return verdicts.includes("Held") ? "Held" : (firstOpen(verdicts) ?? "NotHeld");
+      }
+      // `everyMatch`: an established non-holding element decides before any open one does.
+      return verdicts.some((v) => !open(v) && v !== "Held") ? "NotHeld" : (firstOpen(verdicts) ?? "Held");
+    };
+    const elements: ReadonlyArray<unknown> = [4, 1, null, "3", undefined, { a: 4 }, { a: 1 }, { a: null }, {}];
+    const arrays: ReadonlyArray<unknown> = [
+      [],
+      ...elements.map((e) => [e]),
+      ...elements.flatMap((e) => elements.map((f) => [e, f])),
+    ];
+    const values: ReadonlyArray<unknown> = [...elements, ...arrays, "abc", 42, true];
+    const matchers = FastCheck.sample(matcherArbitrary(3), { numRuns: 300, seed: 11 });
+    const seen = new Set<M.Verdict>();
+    for (const matcher of matchers) {
+      for (const value of values) {
+        const verdict = judge(matcher, value);
+        assert.strictEqual(verdict, referenceComposite(matcher, value), `${JSON.stringify(matcher)} over ${JSON.stringify(value)}`);
+        assert.strictEqual(run(matcher, value), verdict === "Held", JSON.stringify(matcher));
+        if (matcher._tag !== "Eq" && matcher._tag !== "Neq") seen.add(verdict);
+      }
+    }
+    // Not vacuous: the draws reach every verdict, the two open ones included.
+    assert.sameMembers([...seen], ["Held", "NotHeld", "ValueAbsent", "ReferenceAbsent", "Incomparable"]);
+  });
+
   it("a leaf reports the comparison's verdict, from Compare.ts", () => {
     assert.strictEqual(judge(M.gte(3), 5), "Held");
     assert.strictEqual(judge(M.gte(3), 2), "NotHeld");

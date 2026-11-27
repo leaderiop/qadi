@@ -141,12 +141,14 @@ const denyFor = (policyTag: Policy["_tag"], outcome: LeafOutcome, reason: string
  * would claim the opposite of what happened; it reads "matched an excluded
  * value" instead (`Qadi.guard`'s INV-QD-032 test exercises that shape).
  *
- * **A composite speaks for itself.** `matcher` is what `HasAttribute`/
- * `HasResourceAttribute` was given, and `judgeMatcher` reports a composite's own
- * absence and shape, never its inner matcher's (D-08-b): `someMatch(neq(…))` or
- * `fieldMatch("f", eq(subject("missing")))` that denies reads "did not match",
- * which is true of the composite over its elements. That imprecision is known
- * and pinned in `Evaluate.test.ts`.
+ * **A composite carries an inner open answer out.** `matcher` is what
+ * `HasAttribute`/`HasResourceAttribute` was given, and `judgeMatcher` reports a
+ * composite's own absence and shape, and otherwise an inner `ReferenceAbsent` or
+ * `Incomparable` as its own verdict (ADR-QD-215): `someMatch(eq(subject("missing")))`
+ * that denies reads "has no reference value to compare against". The sentence
+ * names only the leaf's attribute, never the inner reference, which the composite
+ * did not resolve for every element (INV-QD-029). An inner `ValueAbsent` is an
+ * answer and still reads "did not match".
  *
  * History: before CCR-QD-112 `Neq`'s absent-operand case matched rather than
  * failed; after it, the reason re-derived which operand was absent from the
