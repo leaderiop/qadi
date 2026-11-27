@@ -42,7 +42,8 @@ export const oracleRenderTrace = (
   const go = (node: Trace, depth: number): ReadonlyArray<string> => {
     const mark = node.allowed ? "✓" : "✗";
     const named =
-      node.label === undefined ? node.policyTag : `${node.policyTag} (${term(node.label)})`;
+      (node.label === undefined ? node.policyTag : `${node.policyTag} (${term(node.label)})`) +
+      (!node.allowed && node.undetermined === true ? " (could not be established)" : "");
     const because = node.reason === undefined ? "" : ` — ${node.reason}`;
     const head = `${indent.repeat(depth)}${mark} ${named}${because}${fieldsText(
       node.visibleFields,

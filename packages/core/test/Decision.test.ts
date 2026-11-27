@@ -146,6 +146,21 @@ describe("foldTrace (ARCH-22 D-22-a)", () => {
     assert.strictEqual(foldTrace(tree, describing), "all(not(role),rules(perm,act),any(),labeled(-))");
   });
 
+  it("hands a denying node's case the node with its undetermined mark (ADR-QD-214)", () => {
+    const marked: Trace = { ...node("HasRelationship"), allowed: false, undetermined: true };
+    assert.strictEqual(
+      foldTrace(marked, { ...describing, HasRelationship: (n) => String(n.undetermined) }),
+      "true",
+    );
+    assert.strictEqual(
+      foldTrace(
+        { ...marked, undetermined: undefined },
+        { ...describing, HasRelationship: (n) => String(n.undetermined) },
+      ),
+      "undefined",
+    );
+  });
+
   it("does not walk a leaf's children, and a wrapper's walk is its first child", () => {
     const seen: Array<string> = [];
     const record = (name: string) => (): string => {

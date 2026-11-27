@@ -252,8 +252,12 @@ const claimDisagreement: (
   claim: DecisionClaim,
 ) => (trace: Trace) => DecisionDisagreement | undefined = Match.type<DecisionClaim>().pipe(
   Match.discriminatorsExhaustive("verdict")({
+    // A marked root is a denial whose answer could not be established, so an allow
+    // claimed over it is a contradiction, not a field mismatch (ADR-QD-214). It is
+    // checked before the fields so the fixed order (verdict, fields, obligations,
+    // reason) holds.
     Allow: (claim) => (trace: Trace) =>
-      !trace.allowed
+      !trace.allowed || trace.undetermined === true
         ? "Verdict"
         : !sameFields(claim.visibleFields, trace.visibleFields)
           ? "VisibleFields"
@@ -558,9 +562,10 @@ export const renderTrace = (
     const { node, depth } = next;
     const mark = node.allowed ? "✓" : "✗";
     const named =
-      node.label === undefined
+      (node.label === undefined
         ? node.policyTag
-        : `${node.policyTag} (${term(node.label)})`;
+        : `${node.policyTag} (${term(node.label)})`) +
+      (!node.allowed && node.undetermined === true ? " (could not be established)" : "");
     const because = node.reason === undefined ? "" : ` — ${node.reason}`;
     // Past the limit a line keeps `limit` levels of indent and says its depth,
     // so output grows with the node count, not its square (ARCH-22 N3).
