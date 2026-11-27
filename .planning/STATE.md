@@ -5,16 +5,16 @@ milestone_name: Arch Wave 17
 current_phase: 92
 current_phase_name: The gates join reads the feed's closed unions
 status: executing
-stopped_at: Completed 92-11-PLAN.md
-last_updated: "2026-11-27T04:28:25.468Z"
+stopped_at: Completed 92-12-PLAN.md
+last_updated: "2026-11-27T04:37:24.414Z"
 last_activity: 2026-11-27
 last_activity_desc: Phase 92 execution started
-state_head: f89953e783478d9d0eb48e10f912c9164a9d8fef
+state_head: 7d4a155c85ad52a946300f6aa36f443de12d2f2b
 progress:
   total_phases: 8
   completed_phases: 0
   total_plans: 16
-  completed_plans: 11
+  completed_plans: 12
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 ## Current Position
 
 Phase: 92 (The gates join reads the feed's closed unions) — EXECUTING
-Plan: 12 of 16
+Plan: 13 of 16
 Status: Ready to execute
 Last activity: 2026-11-27 — Phase 92 execution started
 
@@ -756,6 +756,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 92 P09 | 15 min | 2 tasks | 7 files |
 | Phase QD-92 P10 | 12 min | 1 tasks | 2 files |
 | Phase QD-92 P11 | 12 min | 2 tasks | 5 files |
+| Phase 92 P12 | 14 min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -1359,6 +1360,7 @@ Progress: [░░░░░░░░░░] 0%
 - [Phase QD-92]: Plan 07: a fourth scratch variant (golden-shared-empty) was added so the golden's second title is seen failing; decided autonomously
 - [Phase 92]: 92-08: GatesFeed.ts imports three types from Gates.ts (not four): GateInstanceLike is unused there after the move and noUnusedLocals rejects it (decided autonomously)
 - [Phase 92]: 92-09: fromRegistry's Unwatched and Read arms share one listing helper; Failed answers every row's askingOf with undefined (decided autonomously)
+- [Phase 92]: ADR-QD-205 records the gates join over the feed's closed unions; ADR-QD-185 and ADR-QD-198 are amended beyond the two named, and the dated notes open 'Note (2026-11-27, ADR-QD-205, CCR-QD-484)', decided autonomously
 
 ### Pending Todos
 
@@ -1447,8 +1449,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T04:28:25.430Z
-Stopped at: Completed 92-11-PLAN.md
+Last session: 2026-11-27T04:37:24.376Z
+Stopped at: Completed 92-12-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
