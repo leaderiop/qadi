@@ -20,16 +20,17 @@
 - [ ] **EFFX-01**: A regression test on the phase base is RED.
   - It shows `rules([{ condition, effect: <out of union> }])` allows today. Values: `"deny"`, `"Xor"`, `"toString"`, `"__proto__"`, a number, `undefined`, each built without `as`.
   - It shows a `HasActed`/`HasSignature` leaf with an out-of-union `scope` is read as subject-wide by `evaluate` but as "this resource" by `explain`.
-- [ ] **EFFX-02**: One normaliser per fact, written once beside `ShortCircuit.ts`'s `effectiveCombining`:
-  - an effect other than `"Permit"` is Deny;
-  - a scope other than `"Any"` is Resource.
+- [ ] **EFFX-02**: One normaliser per fact, written once, in the pattern of `ShortCircuit.ts`'s `isCombining`/`effectiveCombining`:
+  - an effect other than `"Permit"` is Deny: `effectiveEffect` in `Policy.ts` beside `RuleEffect`, exported from `@qadi/core` so devtools reads the same fact (refined at the Phase 100 discuss, 2026-11-27: `ShortCircuit.ts` is package-private);
+  - a scope other than `"Any"` is Resource: `isResourceScoped` in `ScopedLeaf.ts`.
 - [ ] **EFFX-03**: Every reader goes through it, and none keeps its own comparison:
   - `Walk.ts`: `step`'s decisive test and the deciding branch;
   - `Predicate.ts`: `compileTree` and `formulaFor`;
   - `Explanation.ts`: it names an out-of-union effect verbatim and never throws on a non-string;
-  - devtools `Remedies.ts` and `PortReading.ts`;
+  - devtools `Remedies.ts`, and the aligned-tree readers (`Inspect.ts`, `PolicyTree.tsx`) through `foldAligned`, whose `effect` becomes the effect a row is evaluated as;
   - `ScopedLeaf.ts`.
-  - `PortAccess.ts` is not edited.
+  - `PortAccess.ts` is not edited; a test pins `isAnyActedLeaf` to the negation of `isResourceScoped`.
+  - devtools `PortReading.ts` is unchanged: it reads a recorded port call's `scope`, which the span derives from the request and decodes as a closed literal, not a policy leaf (refined at the Phase 100 discuss, 2026-11-27).
 - [ ] **EFFX-04**: `evaluate`, `toPredicate` and `explain` agree on every out-of-union value. A test covers each value in each reader.
 
 ### A deny rule that cannot get an answer refuses (F1, core, Breaking minor)

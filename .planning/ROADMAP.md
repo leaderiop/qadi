@@ -482,7 +482,7 @@ Sources: `.planning/milestones/v1.13-CONTEXT.md` (findings, decisions, rejected 
 
 | Phase | Files at risk | v1.12 phases | Conflict |
 |-------|---------------|--------------|----------|
-| 100 | `Walk.ts` `step`, `ShortCircuit.ts`, `Predicate.ts`, `Explanation.ts`, `ScopedLeaf.ts`, devtools `Remedies.ts` and `PortReading.ts`; `PortAccess.ts` is not edited | 97, 98 (leaf arms, `PortAccess.ts`) | low |
+| 100 | `Walk.ts` `step`, `Policy.ts`, `Predicate.ts`, `Explanation.ts`, `ScopedLeaf.ts`, devtools `Remedies.ts`; `PortAccess.ts` is not edited | 97, 98 (leaf arms, `PortAccess.ts`) | low |
 | 101 | `Walk.ts` leaf arms (`deny` becomes `denyFor`), `LeafNeeds.ts`, `Predicate.ts`, `Explanation.ts`, `Simplify.ts`, `Trace` | 97, 98 | high but mechanical: land the leaf-arm edits as one commit so the rebase resolves in one place |
 | 102 | `DecisionCache.ts`, `SharedComputation.ts`, `Question.ts` | none | none |
 | 103 | `SeededQuestion.ts` (`read`, `AnnounceState`) | 93, 99 | HIGH: keep the diff inside `read` and `AnnounceState`, no signature change |
@@ -512,7 +512,7 @@ So the low-conflict order is **100, 101, 102, 105, 107 first**, then rebase onto
 
 ### Phases
 
-- [ ] **Phase 100: A rule effect or leaf scope outside its union fails closed** - One normaliser per fact beside `effectiveCombining` makes an effect other than `"Permit"` a Deny and a scope other than `"Any"` Resource, and `evaluate`, `toPredicate` and `explain` read it alike (F4, core)
+- [ ] **Phase 100: A rule effect or leaf scope outside its union fails closed** - One normaliser per fact, in the pattern of `effectiveCombining`, makes an effect other than `"Permit"` a Deny and a scope other than `"Any"` Resource, and `evaluate`, `toPredicate` and `explain` read it alike (F4, core)
 - [ ] **Phase 101: A deny rule that cannot get an answer refuses** - A Deny row whose condition is undetermined refuses in `evaluate`, and `toPredicate`, `explain` and the SQL and Prisma renderers agree; opens on a decision record and a spike (F1, core; Breaking)
 - [ ] **Phase 102: The decision cache is keyed on a snapshot** - `DecisionCache` and `SharedComputation` key on a `canonicalKey` string in a native `Map`, so an object changed in place cannot serve a stale Allow and colliding keys cannot slow a lookup; opens on a bench (F2, core)
 - [ ] **Phase 103: A hydration seed is never served to another subject** - `read` spends the seed on a subject change to a different id and on defined to `undefined`, and a seed for X never reaches Y (F3, react)
@@ -527,18 +527,18 @@ So the low-conflict order is **100, 101, 102, 105, 107 first**, then rebase onto
 
 **Goal**: A rule whose `effect` is outside its union is a Deny, and a leaf whose `scope` is outside its union is read as "this resource", and `evaluate`, `toPredicate` and `explain` read the same normalised fact instead of each comparing the raw value.
 **Live defect**: yes. `Walk.ts:831` treats anything that is not `"Deny"` as Permit and `ScopedLeaf.ts:37` treats anything that is not `"Resource"` as Any, so an unknown effect allows; `toPredicate` (`Predicate.ts:525-545`) and `explain` (`Explanation.ts:690`, `:395`, `:402`, `:418`) disagree with `evaluate`. Unknown `combining` and `fieldStrategy` values already fail closed (`ShortCircuit.ts:93`, `FieldLattice.ts:353`).
-**Breaking**: no (`@qadi/core` patch; `@qadi/devtools` patch if `Remedies.ts` and `PortReading.ts` change).
+**Breaking**: no (`@qadi/core` patch with one new export, `effectiveEffect`; `@qadi/devtools` patch for `Remedies.ts` and the aligned-tree readers).
 **Depends on**: Nothing (first phase of v1.13).
 **Order note**: It lands the normaliser that Phase 101's `step` reads.
 **Requirements**: EFFX-01, EFFX-02, EFFX-03, EFFX-04. Cross-cutting: AX-01, AX-02, AX-03, AX-04, AX-05, AX-06, AX-07, AX-08
-**Packages**: `@qadi/core` (`ShortCircuit.ts`, `Walk.ts`, `Predicate.ts`, `Explanation.ts`, `ScopedLeaf.ts`, their tests), `@qadi/devtools` (`Remedies.ts`, `PortReading.ts`), `spec/behaviors`, a changeset per edited package. `PortAccess.ts` is not edited (v1.12 Phases 97 and 98 own it).
+**Packages**: `@qadi/core` (`Policy.ts`, `Walk.ts`, `Predicate.ts`, `Explanation.ts`, `ScopedLeaf.ts`, `index.ts`, their tests), `@qadi/devtools` (`Remedies.ts`, aligned-tree readers), `spec/behaviors`, a changeset per edited package. `PortAccess.ts` is not edited (v1.12 Phases 97 and 98 own it).
 **Records**: the first reserved ids (ADR-QD-213 new or named Unused, CCR-QD-492, INV-QD-445, BEH-QD-836 onward).
 
 **Success Criteria** (what must be TRUE):
   1. A regression written on the phase base is RED: `rules([{ condition, effect: <out of union> }])` allows today for each of `"deny"`, `"Xor"`, `"toString"`, `"__proto__"`, a number and `undefined`, each value built without `as` (for example through `JSON.parse`), and a `HasActed` or `HasSignature` leaf with an out-of-union `scope` is read subject-wide by `evaluate` but as "this resource" by `explain`; the failing text is recorded (EFFX-01).
   2. After the phase, `evaluate` denies every row whose effect is not `"Permit"` (an unknown-effect row is decisive under each combining algorithm) and reads every scope other than `"Any"` as Resource (EFFX-02, EFFX-03).
   3. `toPredicate` and `explain` agree with `evaluate` on every out-of-union value: one test per value in each of the three readers, and `explain` names an out-of-union effect verbatim and never throws on a non-string (EFFX-03, EFFX-04).
-  4. The two normalisers are written once beside `effectiveCombining`, and a scan of the named readers (`Walk.ts` `step` and its deciding branch, `Predicate.ts` `compileTree` and `formulaFor`, `Explanation.ts`, devtools `Remedies.ts` and `PortReading.ts`, `ScopedLeaf.ts`) finds no comparison of its own against `"Permit"`, `"Deny"`, `"Resource"` or `"Any"` (EFFX-02, EFFX-03).
+  4. The two normalisers are written once (`effectiveEffect` in `Policy.ts`, exported; `isResourceScoped` in `ScopedLeaf.ts`), and a scan of the named readers (`Walk.ts` `step` and its deciding branch, `Predicate.ts` `compileTree` and `formulaFor`, `Explanation.ts`, devtools `Remedies.ts`, `ScopedLeaf.ts`) finds no comparison of its own against `"Permit"`, `"Deny"`, `"Resource"` or `"Any"` outside the normalisers (EFFX-02, EFFX-03). `PortReading.ts` reads a span-derived closed literal and is unchanged.
 
 **Planning notes**: Standard pattern (the closed-table idiom `ShortCircuit.ts` already uses); no phase research. Normalise per row, once, so an unknown-effect row under `DenyOverrides` is decisive. `Schema.is` was considered and rejected (hot path; the rule is `!== "Permit"`, not membership). No new `switch` (`SWITCH_BUDGET`). `isResourceScoped` becomes `!== "Any"` and `Explanation.ts` `:395`, `:402`, `:418` use the same predicate, where today `isResourceScoped` and `isAnyActedLeaf` differ. This phase sets the three-reader test pattern Phase 101 reuses. Re-read every file at the Phase 100 base, not the audit's line numbers.
 **Plans**: TBD
