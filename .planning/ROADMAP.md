@@ -592,7 +592,7 @@ Plans:
   5. ADR-QD-206 records the phase (ADR-QD-078 amended, ADR-QD-183's buckets kept), INV-QD-045, 385 and 386, the affected BEH entries and traceability move with it, and whether `HydrationEngine.ts` joins `stryker.react.mjs` is decided and recorded (HPLAN-05).
 
 **Planning notes**: Research flag (moderate): plan 1 is a characterisation, the planner events mirrored as value assertions green on the unchanged planners plus the counter conformance tables. The discuss step decides the closed-union shape (a full union per side, per the owner's closed-union preference), a phase-script scan vs a standing house-style rule for "only the engine calls the planners", and whether `HydrationEngine.ts` joins the Stryker config (it costs run time and lowers the floor on a 777-line file). Constraints that are findings: a "required" hook is still `| undefined`, so pin that every tag of a side reaches its slot; a hydrate-side set must not claim `Rechecked`; read deltas only, never a fresh `MetricRegistry`, and no `it.concurrent`; no metric re-declaration or id literal in tests (`METRIC_ID_LITERAL_BUDGET` rows in `HydrationMetrics.test.ts` stay); `HydrationCounts.test.ts` and `HydrationEvent.test.ts` keep the counter side and kill `HydrationEvent.ts` mutants, so they stay intact; scratch variants for the conformance rows: drop one `updateUnsafe`, swap `Math.max(1, entries.length)`, announce before counting; `hydrateDecisions → atoms.hydrate → hydrateWith` is untouched (ADR-QD-039/080); the BDD `hydration-counts` feature imports only the public barrel. The planners do not move to a new `HydrationPlan.ts`, which would need the engine-private `HydrationSeedLookup`. Stryker: `stryker.react.mjs` covers six files and `HydrationEvent.ts` is among them; `HydrationEngine.ts` and `SeededQuestion.ts` are unmeasured, so list them and prove them with scratch variants.
-**Plans**: 13/18 plans executed
+**Plans**: 14/18 plans executed
 - [x] 93-01-PLAN.md
 - [x] 93-02-PLAN.md
 - [x] 93-03-PLAN.md
@@ -606,7 +606,7 @@ Plans:
 - [x] 93-11-PLAN.md
 - [x] 93-12-PLAN.md
 - [x] 93-13-PLAN.md
-- [ ] 93-14-PLAN.md
+- [x] 93-14-PLAN.md
 - [ ] 93-15-PLAN.md
 - [ ] 93-16-PLAN.md
 - [ ] 93-17-PLAN.md
@@ -760,7 +760,7 @@ Phases execute in numeric order: 92 → 93 → 94 → 95 → 96 → 97 → 98 �
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 92. The gates join reads the feed's closed unions | 16/16 | Complete    | 2026-11-27 |
-| 93. Hydration is tested through its plan | 13/18 | In Progress | - |
+| 93. Hydration is tested through its plan | 14/18 | In Progress | - |
 | 94. The audit files that dodge a cycle fold into their owners | 0/TBD | Not started | - |
 | 95. The configure prologue owns the held input | 0/TBD | Not started | - |
 | 96. Gate-kind facts live beside `GateKind` | 0/TBD | Not started | - |
