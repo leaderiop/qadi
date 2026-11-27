@@ -1195,3 +1195,17 @@ The two rows that count a whole-payload refusal for a payload nested past the bo
 - failing text: 1 house-style violation(s). See AGENTS.md.
 
 The variant of the entry-point check was type-checked before its run with `pnpm exec tsc -p packages/react/tsconfig.src.json --noEmit` in its clone (the built `packages/core/lib` copied in) and exited 0, so the check turned red with the library source still compiling and the file's token count unchanged (the run reports the one violation).
+
+- circular: test(93): count a too-deep payload through the arm and the conformance table 8152c9848810b587c760cbbbd6e7a76bcc17b51b Processed 246 files (766ms) (68 warnings)
+
+- circular: test(93): make the conformance drop-reason list total by type f71c9d79b85eefaa3624f3771d27ab65ddfbe706 Processed 246 files (753ms) (68 warnings)
+
+- circular: docs(93): state what a plan does and does not write, and the one exit with no event 28a4f46e3b32e402b5ec0a7fc35b491457e2eb70 Processed 246 files (766ms) (68 warnings)
+
+- circular: chore(93): read each hydration entry point's body for its planner and emitter calls 0f8854345ce1ae7cebd69468ebd4696d2db88ffc Processed 246 files (757ms) (68 warnings)
+
+- circular: test(93): write the self-disagreeing entry as a literal instead of building it with the planner f05be964118d92757df684584f5f93787a3e38da Processed 246 files (757ms) (68 warnings)
+
+- circular: test(93): share the allow builder, the recording lookup and the console spy across the hydration tests 1d95c0c15a6c91856cd5f6c2b8d0be5e8c8bc937 Processed 246 files (799ms) (68 warnings)
+
+- circular: test(93): give the value-returning console spy its own support file 67179b61d56acb6a96a3b0ad6168aa1f9a19ed6f Processed 246 files (758ms) (68 warnings)
