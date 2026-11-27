@@ -3,10 +3,10 @@ gsd_state_version: "1.0"
 milestone: v1.13
 milestone_name: Audit Fixes
 status: planning
-last_updated: "2026-11-27T05:42:13.294Z"
+last_updated: "2026-11-27T07:30:00.000Z"
 last_activity: 2026-11-27
 progress:
-  total_phases: 0
+  total_phases: 8
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -20,14 +20,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-27)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** v1.13 Audit Fixes — defining requirements (runs in parallel with v1.12 on `arch-wave-17`; phases start at 100)
+**Current focus:** Phase 100, A rule effect or leaf scope outside its union fails closed (v1.13 Audit Fixes, Phases 100-107; roadmap created 2026-11-27; worktree `audit-fixes` off `origin/main` at `d2cc3e06`; runs in parallel with v1.12, Phases 92-99 on `arch-wave-17`; nothing released)
 
 ## Current Position
 
-Phase: Not started (defining requirements)
+Phase: 100 of 107 (A rule effect or leaf scope outside its union fails closed) — not started
 Plan: —
-Status: Defining requirements
-Last activity: 2026-11-27 — Milestone v1.13 started
+Status: Roadmap created; ready to discuss Phase 100
+Last activity: 2026-11-27 — Roadmap created for milestone v1.13 (Phases 100-107, findings F1-F8; 43 of 43 requirements mapped)
+
+Progress: [░░░░░░░░░░] 0%
 
 
 ## Performance Metrics
@@ -1335,6 +1337,7 @@ Last activity: 2026-11-27 — Milestone v1.13 started
 
 ### Pending Todos
 
+- v1.13: Phases 100-107 (numbered from 100 because 92-99 are v1.12's on `arch-wave-17`; never touch that worktree), serial in numeric order unless the owner reorders for the v1.12 rebase (low-conflict first: 100, 101, 102, 105, 107, then 103, 104, 106 after rebasing onto v1.12; hard edges 100 before 101, 105 before 106, 103 before 104 soft). First reserved ids ADR-QD-213, CCR-QD-492, INV-QD-445, BEH-QD-836 (Phase 100 starts from them); every later phase reserves its own with `node scripts/next-id.mjs` at its start. Phases 101 (`@qadi/core` minor) and 106 (`@qadi/audit` minor) are **Breaking**, each with an upgrade-guide entry. Every phase is a live defect or fail-open and opens with a regression test seen RED on its phase base (failing text recorded). Owner decision 2026-11-27: in a Deny row `ValueAbsent` and `NoneOnFile` mean the rule does not apply; only relationship `Unknown`, acted `Unknown`, `ReferenceAbsent` and `Incomparable` refuse. Research flags: 101 decision record plus a `toPredicate` spike before code; 102 bench (`ab.sh`) first; 105 pick design A or B at discuss; 106 commit-leg and metric design at discuss; 107 a RED prelude test decides sliding-only vs the pull-based fallback. `research/SUMMARY.md` "Corrections to v1.13-CONTEXT.md" overrides the context file. `stryker.react.mjs` does not mutate `SeededQuestion.ts` (Phase 103). Evidence: `.planning/milestones/v1.13-CONTEXT.md`, `.planning/research/`.
 - v1.10: strictly serial, 81 then 82 through 84; ids reserved (ADR-QD-194 to 197, CCR-QD-473 to 476, BEH-QD-741 to 760, INV-QD-407 to 414), never run `node scripts/next-id.mjs`. Phases 81 (`@qadi/devtools`) and 82 (`@qadi/react`) are live defects, each opening with a regression test seen RED on its phase base; Phase 81's first plan commits the `DockModel.ts` and `ExternalStore.ts` Stryker baselines alone and records how the archived `79-`/`80-pinned-check.mjs` run from a scratch copy; Phase 82 needs a pre-plan spike first (`/gsd-plan-phase --research-phase 82`); Phase 83 is Breaking only if `Diagnostics.questions` is removed; Phase 84 has no defect, so it opens on green characterisations. Every grey area is decided autonomously at its discuss step (`_WAVE15-CONTEXT.md`, `research/SUMMARY.md`).
 - v1.9: strictly serial, 77 then 78 through 80; ids reserved (ADR-QD-190 to 193, CCR-QD-469 to 472, BEH-QD-721 to 740, INV-QD-399 to 406), never run `node scripts/next-id.mjs`. Phase 77 (`@qadi/audit`, live defect, **Breaking**) opens with a RED regression test written without `as` on its phase base, and needs a pre-plan probe first (`/gsd-plan-phase --research-phase 77`: the brand form's `Equal`/`Hash`/`JSON.stringify`, and the whole-archive writer inputs `entries`, `now`, `keyMaterial`). Phase 78 (`TimelineStore.resize`) is standard, no research. Phase 79 (**Breaking**, `@qadi/devtools`) opens with a first-render characterisation test, plain and under StrictMode, and needs a render-sequence spike first (`/gsd-plan-phase --research-phase 79`); 78 hard-precedes 79. Phase 80 (`LensSession`, `instrument`) is standard, no research; its tab-switch persistence and `instrument` removal are decided once at the discuss step. Soft edge 79 to 80 (`DockModel.ts`, `DevtoolsDock.tsx`); the milestone close re-verifies 77 to 79. Evidence: `.planning/phases/_WAVE14-CONTEXT.md` and `.planning/research/`.
 - v1.8: Phases 69, 70 and 71 are live defects, each opening with a regression test seen RED on its phase base; Phase 70 asks its payload-path question at the discuss step; Phase 75 opens on a human checkpoint (the outcome key and whether the old keys stay; visible to tracers; `@qadi/core` changeset); Phase 76 is speculative and may end in a recorded rejection (ADR-QD-189 and CCR-QD-468, no code change); strictly serial, 69 then 70 through 76; ids reserved (ADR-QD-182 to 189, CCR-QD-461 to 468, BEH-QD-681 to 720, INV-QD-383 to 398), never run `node scripts/next-id.mjs`; soft edges 70 to 71 (`HydrationEngine.ts`), 71 to 73 (`GateRegistry.ts`), 72 to 74 (`DockModel.test.ts`). Evidence: `.planning/phases/_WAVE13-CONTEXT.md`.
@@ -1407,6 +1410,7 @@ Last activity: 2026-11-27 — Milestone v1.13 started
 - v1.9 completed 2026-11-24: Phases 77-80 archived to `.planning/milestones/v1.9-phases/`; audit `passed` (28/28, 9/9, 4/4)
 - v1.10 roadmap created 2026-11-24: Phases 81-84, one per review candidate (ARCH-128 to ARCH-131), strictly serial (decision D2); 27 of 27 requirements mapped (20 phase-specific, 7 cross-cutting WX-01 to WX-07 on every phase); research flag on 82
 - v1.11 roadmap created 2026-11-25: Phases 85-91, one per review candidate (ARCH-132 to ARCH-138), strictly serial (decision D4); 41 of 41 requirements mapped (34 phase-specific, 7 cross-cutting WX-01 to WX-07 on every phase); research flags (spike or research as plan 1) on 87, 90 and 91
+- v1.13 roadmap created 2026-11-27: Phases 100-107, one per audit finding (F4, F1, F2, F3, F7, F5, F6, F8), serial in that order; 43 of 43 requirements mapped (35 phase-specific, 8 cross-cutting AX-01 to AX-08 on every phase); runs in parallel with v1.12 in the `audit-fixes` worktree
 
 ## Deferred Items
 
@@ -1419,8 +1423,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-26T21:31:31.792Z
-Stopped at: Phase 91 complete — all phases complete
+Last session: 2026-11-27T07:30:00.000Z
+Stopped at: Roadmap created for v1.13 — next: discuss Phase 100
 Resume file: None
 
 ## Operator Next Steps
@@ -1428,4 +1432,4 @@ Resume file: None
 
 
 
-- Start the next milestone with /gsd-new-milestone
+- Discuss Phase 100 with /gsd-discuss-phase 100, then /gsd-plan-phase 100

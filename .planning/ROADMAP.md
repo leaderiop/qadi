@@ -14,6 +14,7 @@
 - ✅ **v1.9 Arch Wave 14** — Phases 77-80 (completed 2026-11-24; not released) — [archive](milestones/v1.9-ROADMAP.md)
 - ✅ **v1.10 Arch Wave 15** — Phases 81-84 (completed 2026-11-25; not released) — [archive](milestones/v1.10-ROADMAP.md)
 - ✅ **v1.11 Arch Wave 16** — Phases 85-91 (completed 2026-11-27; not released) — [archive](milestones/v1.11-ROADMAP.md)
+- 🚧 **v1.13 Audit Fixes** — Phases 100-107 (in progress; worktree `audit-fixes` off `origin/main` at `d2cc3e06`; runs in parallel with v1.12, Phases 92-99 on `arch-wave-17`)
 
 ## Phases
 
@@ -452,3 +453,247 @@ Full details: [milestones/v1.11-ROADMAP.md](milestones/v1.11-ROADMAP.md) · requ
 [milestones/v1.11-MILESTONE-AUDIT.md](milestones/v1.11-MILESTONE-AUDIT.md)
 
 </details>
+
+## 🚧 v1.13 Audit Fixes (Phases 100-107)
+
+### Overview
+
+Milestone v1.13 fixes the eight findings of the 2026-11-27 whole-repo audit, one phase each (F1 to F8). Every finding is a live defect or a fail-open, so every phase opens with a regression test written on its phase base and seen RED (the failing text recorded), then makes it green; a case that must not change is pinned by a test that is green on the base and after. Phases are numbered from **100**: Phases 92-99 belong to v1.12 (Arch Wave 17) on `arch-wave-17` and are never used here. The order is `research/SUMMARY.md`'s: 100 a rule `effect` or leaf `scope` outside its union fails closed (F4, core); 101 a deny rule that cannot get an answer refuses (F1, core, **Breaking**); 102 the decision cache is keyed on a snapshot (F2, core); 103 a hydration seed is never served to another subject (F3, react); 104 children see `Rechecking` while a subject change is pending (F7, react); 105 the audit circuit breaker never abandons a live probe (F5, audit); 106 audit staging has its own breaker (F6, audit, **Breaking**); 107 `decodeDecisionStream` buffers with a bound (F8, core and devtools). F4 goes before F1 because F1's `step` reads F4's normaliser (one rewrite of the same lines, not two); F5 goes before F6 because F6 reuses F5's fixed transition function; F3 goes before F7 because both change the provider's subject handling and F7's mapping must not re-serve a seed during the pending window. F5 and F6 are kept apart on purpose (F6 is Breaking, F5 is a pure patch).
+
+Sources: `.planning/milestones/v1.13-CONTEXT.md` (findings, decisions, rejected options) and `.planning/research/` (STACK, FEATURES, ARCHITECTURE, PITFALLS, SUMMARY). Where they disagree, `SUMMARY.md`'s "Corrections to v1.13-CONTEXT.md" wins: F6 is Breaking (CONTEXT said F1 only); F2 also replaces `SharedComputation`'s in-flight `HashMap`; F8's sliding buffer can eat the backlog prelude, so only the live half is bounded; F3's enforcement point is `read`, not `hydrate`; F7 compares with `subjectEquivalence`, never `===`. `REQUIREMENTS.md` is the contract: 35 phase-specific requirements plus 8 cross-cutting.
+
+**Where it runs.** Worktree `audit-fixes` (branch `audit-fixes`) off `origin/main` at `d2cc3e06`, in parallel with v1.12 (Phases 92-99 on `arch-wave-17`, a different worktree that is never touched from here). No dependency or version changes: every API the milestone needs is installed (effect 4.1.2, react-dom 19.3.1, fast-check 4.10.2). Nothing is released, published, pushed or merged, and no version-packages PR is merged.
+
+**Owner decisions (2026-11-27)**, recorded in `REQUIREMENTS.md`:
+
+| Decision | Phase | What it fixes |
+|----------|-------|---------------|
+| D1 | all | All eight findings are in scope, one phase each, numbered from 100 (92-99 are v1.12's) |
+| D2 | 101 | In a Deny row, `ValueAbsent` (a missing attribute) and `NoneOnFile` mean **the rule does not apply**. Only a real "can't answer" refuses: relationship `Unknown`, acted `Unknown`, `ReferenceAbsent`, `Incomparable`. This closes the one open owner decision in `SUMMARY.md`, so F1 is unblocked and `denyWhen(hasAttribute("status", eq("suspended")))` keeps its documented meaning |
+| D3 | 101, 102, 103, 107 | Four should-have parts are in scope: F1's column leaves in `toPredicate` and the SQL and Prisma renderers; F3's provider-side refusal (enforced in `read`); F2's bench and `ab.sh` A/B; F8's `@qadi/devtools` `Source.ts` queue and `early` array |
+| D4 | all | Prefer an Effect-native module over new code (AX-03); the cleanest, most complete design wins; Breaking changes are fine (the project is not in production), so compatibility is never the tiebreaker |
+| D5 | all | Every other choice is decided at its phase's discuss step and recorded there as decided, with the rejected options |
+
+**Breaking phases:** 101 (`@qadi/core` minor: a Deny row that could not be established used to be skipped and now refuses; the undetermined mark may widen `Trace`'s wire form; upgrade-guide entry) and 106 (`@qadi/audit` minor: `StageShed` and `CommitShed` join closed outcome unions that `onOutcome` consumers match exhaustively, plus a new `UnwrittenRow` word and a second breaker metric; upgrade-guide entry). Phases 100, 102, 103, 104, 105 and 107 are patches.
+
+**Execution order: phases run strictly one at a time, in numeric order (100 → 107)** unless the owner reorders for the v1.12 rebase (see Sequencing below). Every records plan edits the same spec registers (CCR tail, invariants, traceability, `index.yaml`, `overview.md`, behaviour docs, `.changeset/`) and `use_worktrees` is false, so each phase depends on the previous one operationally. Hard edges that any reorder keeps: 100 before 101, 105 before 106, and 103 before 104 (soft).
+
+**Sequencing against v1.12.** Five of the eight phases edit files v1.12 is rewriting. The shared spec registers conflict textually whatever the order.
+
+| Phase | Files at risk | v1.12 phases | Conflict |
+|-------|---------------|--------------|----------|
+| 100 | `Walk.ts` `step`, `ShortCircuit.ts`, `Predicate.ts`, `Explanation.ts`, `ScopedLeaf.ts`, devtools `Remedies.ts` and `PortReading.ts`; `PortAccess.ts` is not edited | 97, 98 (leaf arms, `PortAccess.ts`) | low |
+| 101 | `Walk.ts` leaf arms (`deny` becomes `denyFor`), `LeafNeeds.ts`, `Predicate.ts`, `Explanation.ts`, `Simplify.ts`, `Trace` | 97, 98 | high but mechanical: land the leaf-arm edits as one commit so the rebase resolves in one place |
+| 102 | `DecisionCache.ts`, `SharedComputation.ts`, `Question.ts` | none | none |
+| 103 | `SeededQuestion.ts` (`read`, `AnnounceState`) | 93, 99 | HIGH: keep the diff inside `read` and `AnnounceState`, no signature change |
+| 104 | `QadiProvider.tsx`, `useGate.ts`, `DecisionOutcome.ts` | 96 (`useGate.ts`) | HIGH |
+| 105 | `CircuitBreaker.ts` | none | none |
+| 106 | `AuditDecisionSinkLive.ts`, `AuditWriteOutcome.ts`, `UnwrittenRow.ts`, `AuditWriteReport.ts` | 94 (folds `unwrittenRow` into `AuditWriteOutcome.ts`) | HIGH |
+| 107 | `DecisionStream.ts`, devtools `Source.ts` | none | none |
+
+So the low-conflict order is **100, 101, 102, 105, 107 first**, then rebase onto v1.12 before **103, 104, 106**; if v1.12 will not merge soon, run those three last and expect conflicts in `SeededQuestion.ts`, `useGate.ts` and `AuditWriteOutcome.ts`. The owner chooses; the numeric order is the default.
+
+**Numbering.** The first ids of this milestone are already reserved: **ADR-QD-213, CCR-QD-492, INV-QD-445, BEH-QD-836** (v1.12 holds up to 212, 491, 444, 835). Phase 100 starts from them (a phase that needs no ADR names its ADR "Unused" in its CCR row, AX-02). Every later phase reserves its own ids with `node scripts/next-id.mjs` at the phase's start; it reads every worktree, so v1.12's ids are never reused, and a gap is tolerated while a duplicate is not. The roadmap step itself runs no `next-id`.
+
+**Research flags** (a spike or a measurement decides the design before it is committed; every phase also opens with its RED test):
+
+| Phase | Flag |
+|-------|------|
+| 101 | **Spike first** for `toPredicate`'s column leaves: carry "undetermined" into the compiled filter (a `Judged { holds, cannot }` pair, no new `Predicate` member) or refuse such Deny rows with a new `PolicyNotTranslatable` reason, rendered through `predicate-sql` and `predicate-prisma` and checked by a differential property. **Decision record before any code** (the per-outcome table, the propagation rule through `AllOf`/`AnyOf`/`Labeled`/`Obliged`/nested `Rules`, where the undetermined mark lives and its wire-version consequence) |
+| 102 | **Bench first**: `DecisionCache.bench.ts` hit rows and `scripts/bench/ab.sh` plus `analyze.mjs` on the phase base decide whether the policy part of the key is memoised in a `const WeakMap` (no workload above +5%, geometric mean at most +2%) |
+| 105 | Pick design A (no age-out while a probe is claimed, release on every exit) or B (a claimed probe ages out only at its own bound, derived inside the sink) at discuss. Research recommends B, because an uninterruptible store call outlives `timeoutOption` and a probe that never settles must still be released |
+| 106 | Commit-leg and metric design at discuss: the commit as its own attempt on the staging breaker, the metric shape (`qadi_audit_staging_circuit_breaker_transitions_total`, declared once, a row in `25-inspection.md`), and whether any public staging option is added |
+| 107 | A RED test with a prelude larger than the planned capacity decides sliding-only against the pull-based fallback (`Stream.toPull` or `Stream.peel` for the prelude); whether a drop is counted or silent is decided at discuss (`Queue` has no drop hook in 4.1.2) |
+| 100, 103, 104 | Standard patterns, no phase research (100 follows `effectiveCombining`; 103 and 104 follow once the subject-change harness exists, after the render-sequence and lifecycle suites are run first) |
+
+**Every phase** carries the eight cross-cutting requirements (AX-01, AX-02, AX-03, AX-04, AX-05, AX-06, AX-07, AX-08): `pnpm check:pr < /dev/null` green at the end of each phase; its ids reserved and its ADR (or "Unused" in its CCR row), CCR, BEH, INV and traceability records written; the installed effect 4.1.2 checked for a native module before new code is written, named with `file:line` or dismissed in one line; no new `as`, `!`, `any`, `switch`, `Effect.fnUntraced`, `async`/`await` in src, ambient `console`/`process.env`/clock, `Record<string, unknown>`, `// Stryker disable` or module-scope `let`, and a budget changes only together with its AGENTS.md table in one commit; coverage held (core at least 95 percent, the others at least 90) and the Stryker score of every touched file re-taken at the phase base and at close with the same invocation (a drop closed with a test, never re-baselined); a regression test written on the phase base (RED for the change, green for preserved behaviour, under `TestClock` where time matters, the failing text recorded); `spec/overview.md` naming every added export and dropping every removed one (gate 13), gate 14 probing every changed public signature, and a changeset per edited public package (a patch, a minor for 101 and 106); no D-numbers, plan-local ids or phase numbers in shipped source, test titles or BDD scenarios, and nothing released, published, pushed or merged, nothing under `.planning/milestones` staged with `git add -A`, and the `arch-wave-17` worktree never touched. House rules are `AGENTS.md`; a record's plan is the phase's last plan.
+
+**Out of scope** (recorded, not planned): refusing a Deny row on a missing attribute or `NoneOnFile` (owner decision D2); a per-rule strictness option on `denyWhen`; `Cache`, `RcMap`, `HashMap` or `Data.Class` as the F2 store (they key by Effect's identity-cached, unseeded `Hash`, which keeps the defect); deep-freezing or `structuredClone` in `questionOf`; only refusing `resetTimeoutMs < 2 × storeCallTimeout`; skipping staging while the trail breaker is open (it is the recovery path); upgrading any dependency; formatting with `oxfmt` (AGENTS.md §17); merge, release or publish. Carried forward as future work: exact Kleene three-valued composition if F1's record chooses first-denial provenance; `not(...)` laundering undeterminedness (ADR-QD-020, pinned by a test, not changed); the O(N³) obligation merge; `subject(...)` references ignoring `AttributeResolver`; audits of `@qadi/devtools`, `@qadi/testing`, `examples/`, `apps/` and `scripts/`, which the audit did not read.
+
+### Phases
+
+- [ ] **Phase 100: A rule effect or leaf scope outside its union fails closed** - One normaliser per fact beside `effectiveCombining` makes an effect other than `"Permit"` a Deny and a scope other than `"Any"` Resource, and `evaluate`, `toPredicate` and `explain` read it alike (F4, core)
+- [ ] **Phase 101: A deny rule that cannot get an answer refuses** - A Deny row whose condition is undetermined refuses in `evaluate`, and `toPredicate`, `explain` and the SQL and Prisma renderers agree; opens on a decision record and a spike (F1, core; Breaking)
+- [ ] **Phase 102: The decision cache is keyed on a snapshot** - `DecisionCache` and `SharedComputation` key on a `canonicalKey` string in a native `Map`, so an object changed in place cannot serve a stale Allow and colliding keys cannot slow a lookup; opens on a bench (F2, core)
+- [ ] **Phase 103: A hydration seed is never served to another subject** - `read` spends the seed on a subject change to a different id and on defined to `undefined`, and a seed for X never reaches Y (F3, react)
+- [ ] **Phase 104: Children see `Rechecking` while a subject change is pending** - While the provider's subject prop and the registry's subject differ, every surface reports `Rechecking`, with no render-phase write (F7, react)
+- [ ] **Phase 105: The audit circuit breaker never abandons a live probe** - The transition function does not age out a claimed probe before the probe's own bound, whatever the config, and a probe that never settles is still released (F5, audit)
+- [ ] **Phase 106: Audit staging has its own breaker** - Stage and commit run under their own breaker instance, outside the trail permit, with shed outcomes and a never-silent guarantee (F6, audit; Breaking)
+- [ ] **Phase 107: `decodeDecisionStream` buffers with a bound** - The backlog prelude is drained whole and the live half goes through a sliding bounded queue, in core and in devtools' `Source.ts` (F8, core and devtools)
+
+### Phase Details
+
+### Phase 100: A rule effect or leaf scope outside its union fails closed
+
+**Goal**: A rule whose `effect` is outside its union is a Deny, and a leaf whose `scope` is outside its union is read as "this resource", and `evaluate`, `toPredicate` and `explain` read the same normalised fact instead of each comparing the raw value.
+**Live defect**: yes. `Walk.ts:831` treats anything that is not `"Deny"` as Permit and `ScopedLeaf.ts:37` treats anything that is not `"Resource"` as Any, so an unknown effect allows; `toPredicate` (`Predicate.ts:525-545`) and `explain` (`Explanation.ts:690`, `:395`, `:402`, `:418`) disagree with `evaluate`. Unknown `combining` and `fieldStrategy` values already fail closed (`ShortCircuit.ts:93`, `FieldLattice.ts:353`).
+**Breaking**: no (`@qadi/core` patch; `@qadi/devtools` patch if `Remedies.ts` and `PortReading.ts` change).
+**Depends on**: Nothing in v1.13 (first phase). It lands the normaliser that Phase 101's `step` reads.
+**Requirements**: EFFX-01, EFFX-02, EFFX-03, EFFX-04. Cross-cutting: AX-01, AX-02, AX-03, AX-04, AX-05, AX-06, AX-07, AX-08
+**Packages**: `@qadi/core` (`ShortCircuit.ts`, `Walk.ts`, `Predicate.ts`, `Explanation.ts`, `ScopedLeaf.ts`, their tests), `@qadi/devtools` (`Remedies.ts`, `PortReading.ts`), `spec/behaviors`, a changeset per edited package. `PortAccess.ts` is not edited (v1.12 Phases 97 and 98 own it).
+**Records**: the first reserved ids (ADR-QD-213 new or named Unused, CCR-QD-492, INV-QD-445, BEH-QD-836 onward).
+
+**Success Criteria** (what must be TRUE):
+  1. A regression written on the phase base is RED: `rules([{ condition, effect: <out of union> }])` allows today for each of `"deny"`, `"Xor"`, `"toString"`, `"__proto__"`, a number and `undefined`, each value built without `as` (for example through `JSON.parse`), and a `HasActed` or `HasSignature` leaf with an out-of-union `scope` is read subject-wide by `evaluate` but as "this resource" by `explain`; the failing text is recorded (EFFX-01).
+  2. After the phase, `evaluate` denies every row whose effect is not `"Permit"` (an unknown-effect row is decisive under each combining algorithm) and reads every scope other than `"Any"` as Resource (EFFX-02, EFFX-03).
+  3. `toPredicate` and `explain` agree with `evaluate` on every out-of-union value: one test per value in each of the three readers, and `explain` names an out-of-union effect verbatim and never throws on a non-string (EFFX-03, EFFX-04).
+  4. The two normalisers are written once beside `effectiveCombining`, and a scan of the named readers (`Walk.ts` `step` and its deciding branch, `Predicate.ts` `compileTree` and `formulaFor`, `Explanation.ts`, devtools `Remedies.ts` and `PortReading.ts`, `ScopedLeaf.ts`) finds no comparison of its own against `"Permit"`, `"Deny"`, `"Resource"` or `"Any"` (EFFX-02, EFFX-03).
+
+**Planning notes**: Standard pattern (the closed-table idiom `ShortCircuit.ts` already uses); no phase research. Normalise per row, once, so an unknown-effect row under `DenyOverrides` is decisive. `Schema.is` was considered and rejected (hot path; the rule is `!== "Permit"`, not membership). No new `switch` (`SWITCH_BUDGET`). `isResourceScoped` becomes `!== "Any"` and `Explanation.ts` `:395`, `:402`, `:418` use the same predicate, where today `isResourceScoped` and `isAnyActedLeaf` differ. This phase sets the three-reader test pattern Phase 101 reuses. Re-read every file at the Phase 100 base, not the audit's line numbers.
+**Plans**: TBD
+
+### Phase 101: A deny rule that cannot get an answer refuses
+
+**Goal**: A Deny row whose condition cannot be established refuses, instead of being read as "not applying" so that a later Permit row wins, in `evaluate`, `toPredicate` and `explain` alike, with a missing attribute and "nothing on file" still meaning "the rule does not apply".
+**Live defect**: yes (the most severe finding). `Walk.ts:768-780`: `step` returns `false` whenever `!trace.allowed`, so `rules([denyWhen(hasRelationship("blocked")), permitWhen(hasRole("member"))], { combining: "DenyOverrides" })` under the default `RelationshipResolverNever` allows a member; `hasActed` and `hasSignature` behave the same with no history wired. It contradicts ADR-QD-023 line 199 ("A `Deny` rule denies because it applied, never because something under it was unavailable"), `spec/models/09-acl.md:174-181` and `spec/behaviors/15-rules.md:52-56`, and no test in `Rules.test.ts` puts an unknown answer inside a deny row.
+**Breaking**: yes (`@qadi/core` minor, with an upgrade-guide entry; `@qadi/predicate-sql` and `@qadi/predicate-prisma` patches if their renderers change). A policy that was allowed because a Deny row's condition was undetermined is now refused, and the undetermined mark may add an optional field to `Trace`'s wire form.
+**Depends on**: Phase 100 (hard: `effectOf` lands first, so `step` is rewritten once). Owner decision D2 is applied, so nothing is blocked.
+**Requirements**: DENY-01, DENY-02, DENY-03, DENY-04, DENY-05, DENY-06, DENY-07. Cross-cutting: AX-01, AX-02, AX-03, AX-04, AX-05, AX-06, AX-07, AX-08
+**Packages**: `@qadi/core` (`Walk.ts`, `LeafNeeds.ts`, `Trace` and its schema, `Explanation.ts`, `Simplify.ts`, `Predicate.ts`, and, if the mark travels, the trace oracle, diff, key and renderer), `@qadi/predicate-sql`, `@qadi/predicate-prisma`, `@qadi/devtools` (any reader of `Trace`), `spec/` (ADR-QD-023 amended, a note in ADR-QD-020, `15-rules.md`, `09-acl.md`, `16-predicates.md`, `31-predicate-compilation.md`, `18-explanation.md`, INV-QD-017, 018, 020, 024, 029, 031, 040, 058, traceability), docs and the newsroom example sweep, an upgrade guide, a changeset.
+**Records**: new ids from `node scripts/next-id.mjs` at the phase's start; a new ADR (the per-outcome table) and the ADR-QD-023 amendment; INV-QD-024 restated over (allowed, undetermined).
+**Evidence** (audit, re-read at the phase base): the leaf results already separate the answers (`Unknown`, `ValueAbsent`, `ReferenceAbsent`, `Incomparable`, `NoneOnFile`); `Exists`'s `ValueAbsent` is its answer (`Matcher.ts:681-682`). Passing tests that must stay unchanged: `15-rules.md:220`, the website `rule-tables` page (`locked`), `sealedRows` in `features/step-definitions/PredicateWhenSteps.ts:44`, `Predicate.test.ts:781-870`.
+
+**Success Criteria** (what must be TRUE):
+  1. A decision record is written before any code, and the spec chain moves in the same phase: the per-outcome table (undetermined for a Deny row: relationship `Unknown`, acted `Unknown`, `ReferenceAbsent`, `Incomparable`; not undetermined: `ValueAbsent`, `NoneOnFile`), the propagation rule through `AllOf`/`AnyOf`/`Labeled`/`Obliged`/nested `Rules`, `not(...)` unchanged, where the mark lives with its wire-version consequence; ADR-QD-023 amended so its "never because something under it was unavailable" claim is true, the note in ADR-QD-020, the behaviour docs, the invariants and traceability, a `@qadi/core` minor changeset with an upgrade-guide entry, and the docs and example swept (DENY-01, DENY-07).
+  2. The two RED regressions written on the phase base pass after the change: under `DenyOverrides` the member policy above is refused with `RelationshipResolverNever` and the `hasActed(…, { scope: "Any" })` deny row is refused under `DecisionHistoryUnknown`, as is an undetermined `ReferenceAbsent` or `Incomparable` comparison; `FirstApplicable` stops at an undetermined Deny row; `PermitOverrides` keeps its outcome but its reason names the undetermined row, not "no rule applied"; an undetermined Permit row stays "not applying"; and the sequential and concurrent rules paths give identical traces over combining × {deny, permit} × {undetermined, applies} (DENY-02, DENY-03).
+  3. Within a Deny row a missing attribute and "nothing on file" still mean "does not apply": tests pin both, and the `15-rules.md:220` example, the website rule-tables page, the `sealedRows` BDD steps and the `Predicate.test.ts` sealed-row cases pass unchanged (DENY-04).
+  4. `explain` shows an undetermined Deny row as "could not be established", in its wording and its aligned trace, without the inspector parsing `reason`, and `Simplify.ts` never turns an undetermined Deny condition into an established false (DENY-05).
+  5. `toPredicate`, `@qadi/predicate-sql` and `@qadi/predicate-prisma` agree with `evaluate`: a spike has decided between carrying "undetermined" into the compiled filter and refusing such Deny rows with `PolicyNotTranslatable`, undetermined is never encoded as a constant that `negate` could turn into an allow, and a differential property over generators that draw undetermined answers inside Deny rows holds (`effect/Arbitrary` if it covers the leaves, otherwise fast-check) (DENY-06).
+
+**Planning notes**: **Research flag: opens with the decision record and the `toPredicate` spike** (`/gsd-plan-phase --research-phase 101`). Suggested split: plan 1 the decision record and the RED regressions, plan 2 the walk, plan 3 `explain` and `Simplify`, plan 4 `toPredicate` and the renderers (gated on the spike), plan 5 the spec and docs sweep. Make the leaf-arm `deny` to `denyFor` edits one mechanical commit so the v1.12 Phase 97 and 98 rebase resolves in one place. Research recommends the undetermined mark lives on `Trace` as an optional, omitted-when-absent field (a walk-private return allocates per node on the hottest path, and `makeDecision` copies the root, so a `WeakSet<Trace>` side table cannot work); then the `PAYLOAD_VERSION` and `WIRE_VERSION` statement, `TraceOracle.ts` ("do not improve"), `TraceDiff`, `TraceKey` and `renderTrace` move in the same phase. The propagation rule is conservative first-denial provenance (never evaluate past a child: exact Kleene would spend port calls INV-QD-005 forbids and break `toPredicate`'s "asks no port the evaluator would not" rule); decide it in the record. Constraints that are findings: a `FALSE` constant for undetermined flips to `TRUE` under `negate` and re-opens the fail-open in SQL; no new `Predicate` tag (breaks both renderers); `HasRelationship`, `HasSignature`, `HasCustom` and `Obliged` are already refused by `compileTree`, so `toPredicate` work concerns attribute, unscoped acted and column leaves; a SQL `NULL` arrives as `null`, which `Compare.ts` treats as present; generators must draw undetermined answers or the agreement properties never exercise the fix (INV-QD-018 was broken three times that way); the determined path must stay free, so A/B against the phase base with `ab.sh`, not one noisy `pnpm bench`; no new `switch` (`SWITCH_BUDGET`) or `fnUntraced` (`UNTRACED_BUDGET`). Re-read every file at the Phase 101 base.
+**Plans**: TBD
+
+### Phase 102: The decision cache is keyed on a snapshot
+
+**Goal**: `DecisionCache` and `SharedComputation`'s in-flight table are keyed on a string snapshot taken at lookup, so an object changed in place cannot serve an old answer and a flood of colliding keys cannot make a lookup slow.
+**Live defect**: yes. `Question.ts:180-190` keeps the resource and subject by reference and `DecisionCache.ts:254-257` uses that live `Question` as the `HashMap` key, while Effect's `Hash.hash` caches each object's hash by identity: an Allow cached for `doc = {id:"d1", ownerId:"alice"}` is served again after `doc.ownerId = "bob"`, and a reused `AuthSubject` whose `attributes` change behaves the same. On an app-wide cache, Effect's string hash has no random seed, so client-controlled fields can all hash alike and make each lookup O(N).
+**Breaking**: no (`@qadi/core` patch; the closed `CacheOutcome` wire schema is unchanged).
+**Depends on**: Nothing hard (independent of `Walk.ts`; no v1.12 conflict). Serial order after Phase 101.
+**Requirements**: CKEY-01, CKEY-02, CKEY-03, CKEY-04, CKEY-05. Cross-cutting: AX-01, AX-02, AX-03, AX-04, AX-05, AX-06, AX-07, AX-08
+**Packages**: `@qadi/core` (`DecisionCache.ts`, `SharedComputation.ts`, `Question.ts` doc, a `questionKey` over `canonicalKey`, `DecisionCache.bench.ts`), `spec/behaviors/21-decision-cache.md`, a changeset.
+**Records**: new ids from `node scripts/next-id.mjs` at the phase's start; INV-QD-030 (and 025, 033 if they move) restated; `Question.ts`'s INV-QD-030 paragraph replaced by the snapshot rule.
+
+**Success Criteria** (what must be TRUE):
+  1. Regressions written on the phase base are RED and green after: an Allow cached for `doc`, then `doc.ownerId` changed in place, misses and is re-evaluated; the same through a reused `AuthSubject` whose `attributes` change; and a set of colliding string keys no longer makes each lookup do O(N) structural compares (CKEY-01).
+  2. `DecisionCache` and `SharedComputation`'s in-flight table are both keyed on a string built from `canonicalKey(question)` in a native `Map`: the `insertionOrder` `Chunk` is deleted and no Effect `HashMap` or `Hash` stays on the key path (CKEY-02).
+  3. A question `canonicalKey` refuses (for example a class instance) runs uncached and uncoalesced and is reported as the existing `"miss"` outcome, and the closed `CacheOutcome` wire schema is byte-identical (CKEY-03).
+  4. The key's cost is measured on the phase base and after with `scripts/bench/ab.sh` and `analyze.mjs`: no workload above +5 percent and a geometric mean of at most +2 percent, each policy's key memoised in a `const WeakMap` so cache hits do not get slower (CKEY-04).
+  5. `Question.ts`'s INV-QD-030 paragraph and `21-decision-cache.md` state the snapshot rule and that mutating an object during an evaluation is out of contract, and the affected invariants and traceability move (CKEY-05).
+
+**Planning notes**: **Research flag: bench first** (`DecisionCache.bench.ts` hit rows, `ab.sh`, `analyze.mjs`; one `pnpm bench` is not a measurement, about 30 percent run to run). Take the key once and synchronously at the top of `getOrCompute`. Constraints that are findings: `canonicalKey` (`PortKey.ts:144`) is injective, never throws and returns `Result<string, KeyRefusal>`, and it refuses every class instance (ORM entities, `URL`), so "do not cache" is common for hosts that pass entities and must keep the closed `CacheOutcome`; `Cache`, `RcMap`, `HashMap`, `MutableHashMap`, `Data.Class` and `Equal.byReference` all key by `Hash` or `Equal` and keep both bugs; the key is exponential for shared sub-trees (`allOf([x, x, x])`), so test a depth-20 shared node bounded, and a size cap yields refusal; the memo is a `const WeakMap` (`MODULE_STATE_BUDGET` stays unaffected); `SharedComputation`'s `HashMap` at `:159`, `:165`, `:434`, `:447` must also become a native `Map` or the flood survives. Re-read at the Phase 102 base.
+**Plans**: TBD
+
+### Phase 103: A hydration seed is never served to another subject
+
+**Goal**: A server-rendered seed made for subject X is never shown to a provider whose subject is Y, nor to nobody after a logout, and once spent it never comes back.
+**Live defect**: yes. `SeededQuestion.ts:236-239`: `read` never compares `seeded.subjectId` with `get(subject)`, and `hydrate` checks the payload against the subject passed to `hydrate`, never the provider's. A page SSR'd for X with a seeded allow, then a subject change to Y (or to `undefined` on logout) before X's first browser-side check finishes, still serves the seed because the result is `Initial`; with `undefined` the check is `Effect.never`, so the stale allow stays up for good. It breaks INV-QD-022.
+**Breaking**: no (`@qadi/react` patch).
+**Depends on**: Nothing hard in v1.13 (serial order after Phase 102). It opens the subject-change test harness that Phase 104 reuses. High v1.12 conflict surface (Phases 93 and 99).
+**Requirements**: SEED-01, SEED-02, SEED-03, SEED-04. Cross-cutting: AX-01, AX-02, AX-03, AX-04, AX-05, AX-06, AX-07, AX-08
+**Packages**: `@qadi/react` (`SeededQuestion.ts`, `stryker.react.mjs`, `packages/react/test`, `spec/behaviors/09-react.md`), a changeset.
+**Records**: new ids from `node scripts/next-id.mjs` at the phase's start; INV-QD-022 and BEH-QD-151 restated.
+
+**Success Criteria** (what must be TRUE):
+  1. Regressions written on the phase base are RED and green after: a seed made for X is served after the subject becomes Y while X's first check is pending, and it is served indefinitely after the subject becomes `undefined` (SEED-01).
+  2. `read` spends the seed when the current subject is defined and its id differs from `seeded.subjectId`, and when the subject goes from defined to `undefined`; a subject that is `undefined` from mount still serves the seed until it is defined; X to Y to X never brings the seed back (SEED-02).
+  3. An end-to-end test through `QadiProvider` shows that a seed hydrated for one subject is never shown to a provider whose subject differs, and the render-sequence tests in `QadiProvider.test.tsx` pass unchanged (SEED-03).
+  4. The pure spend rule sits in a file the React mutation gate measures, or that gate's file list is extended, and the touched files' Stryker scores do not fall (SEED-03).
+  5. INV-QD-022 and BEH-QD-151 are restated, and `DECISION_READ_BUDGET` is unchanged (SEED-04).
+
+**Planning notes**: Standard pattern once the harness exists; run the render-sequence and lifecycle suites first. Keep the diff inside `read` and `AnnounceState`, with no signature change, to limit the v1.12 conflict. The enforcement point is `read`: `hydrate` cannot see the provider's subject (it is not an argument, and `initialValues` are opaque on purpose, ADR-QD-039 and ADR-QD-149), so the `read` rule is what makes "hydrate against a differing provider is refused" true, shown by the one provider test; confirm at discuss. A `spent` flag goes in the existing per-registry `AnnounceState`; whether a registry recycle clears it is decided at discuss (spent-forever is the safe reading). Add no `AsyncResult` tokens (`DECISION_READ_BUDGET`). A naive `get(subject)` breaks the first frame when the subject is initially `undefined`. `stryker.react.mjs` lists files by name and does not mutate `SeededQuestion.ts`: put the pure rule in a mutated file or extend the list, and list unmeasured files with scratch variants. `effect/reactivity/Hydration` has no subject binding and no untrusted decode, so it does not replace the module (ADR-QD-039).
+**Plans**: TBD
+**UI hint**: no (no markup, copy or test id changes; the seed rule and its provider test only)
+
+### Phase 104: Children see `Rechecking` while a subject change is pending
+
+**Goal**: From the render in which the provider's `subject` prop changes until the registry holds the new subject, no surface shows the previous subject's outcome, so a child that mounts in that render cannot act on it.
+**Live defect**: yes. `QadiProvider.tsx:272-274` writes the subject to the registry in the provider's `useEffect`, and child effects run first: a child that mounts in the same render as a subject change from X to Y reads `useCan(adminPolicy) === true` from X, and its own `useEffect` runs before Y is committed.
+**Breaking**: no (`@qadi/react` patch).
+**Depends on**: Phase 103 (soft: the shared subject-change harness and `09-react.md`; the mapping must not re-serve a seed during the pending window). High v1.12 conflict surface on `useGate.ts` (Phase 96).
+**Requirements**: SUBJ-01, SUBJ-02, SUBJ-03, SUBJ-04. Cross-cutting: AX-01, AX-02, AX-03, AX-04, AX-05, AX-06, AX-07, AX-08
+**Packages**: `@qadi/react` (`QadiProvider.tsx`, `useGate.ts`, `DecisionOutcome.ts`, the gate scope, the surfaces named below), `examples/newsroom`, `spec/behaviors/09-react.md`, a changeset.
+**Records**: new ids from `node scripts/next-id.mjs` at the phase's start; BEH-QD-067's "accepted one-frame window" text rewritten; INV-QD-094, 046 and 028 restated.
+
+**Success Criteria** (what must be TRUE):
+  1. A regression written on the phase base is RED and green after: a child that mounts in the same render as a subject change from X to Y reads `Rechecking`, not X's Allow, and so does not act on it in its own `useEffect` (SUBJ-01).
+  2. While the provider's `subject` prop and the registry's subject differ, every surface reports `Rechecking` for every outcome other than `Pending`: `<Can>` and `<Cannot>`, `useCan`, `useProjected`, `useCans`, `useQuestions`, `useDecisionSuspense`, and the gate registry state (SUBJ-02).
+  3. Subjects are compared with `subjectEquivalence`, never `===`: an inline subject recreated on every render does not flicker, and the registry's subject is read with a subscribed `useAtomValue`, with no render-phase write (SUBJ-02, SUBJ-03).
+  4. The mapping lives beside `outcomeOf` in `DecisionOutcome.ts`, holds under StrictMode, `<Activity>` and SSR, and the newsroom example still passes `pnpm example` (SUBJ-03).
+  5. The "accepted one-frame window" text in BEH-QD-067 (`09-react.md`) and the affected invariants are rewritten (SUBJ-04).
+
+**Planning notes**: Standard pattern once Phase 103's harness exists. Hold the prop in a stable holder in `gateScope`. Map every non-`Pending` outcome to `Rechecking` while pending (the old subject's `Denied` and `Failed` are equally invalid). `awaitingSubject(outcome)` lives in `DecisionOutcome.ts`, the budgeted file also mutated by `stryker.react.mjs`; `DECISION_READ_BUDGET` is unchanged. `useAtomValue(atoms.subject)` (`@effect/atom-react`, a `useSyncExternalStore` snapshot) is the render-phase read; ticket 34 reverted a render-phase write and bisected the newsroom e2e, so run it. Tests need StrictMode, `<Activity>`, SSR and an inline-subject case, or they cannot fail. Re-read at the Phase 104 base.
+**Plans**: TBD
+**UI hint**: no (no markup, copy or test id changes; outcome mapping only)
+
+### Phase 105: The audit circuit breaker never abandons a live probe
+
+**Goal**: The breaker's transition function is correct whatever the configuration: a claimed probe is not aged out before the probe's own bound, so a healthy store that answers slowly can close the breaker.
+**Live defect**: yes. `packages/audit/src/CircuitBreaker.ts:226-227`: the half-open age-out ignores `probeClaimed`, and a probe can run up to 2 × `storeCallTimeout` (`AuditDecisionSinkLive.ts:204`, `:231`). With `resetTimeoutMs: 5000` and a store that answers in about 3 s per stage and per write, the breaker ages out while the probe is still running and drops the probe's late `Success(oldGeneration)` (`:317`), forever, and every record is `Skipped`.
+**Breaking**: no (`@qadi/audit` patch).
+**Depends on**: Nothing hard (pure; no v1.12 conflict). Phase 106 depends on it. Serial order after Phase 104.
+**Requirements**: PROBE-01, PROBE-02, PROBE-03, PROBE-04. Cross-cutting: AX-01, AX-02, AX-03, AX-04, AX-05, AX-06, AX-07, AX-08
+**Packages**: `@qadi/audit` (`CircuitBreaker.ts`, `AuditDecisionSinkLive.ts`, `stryker.audit.mjs`, `packages/audit/test`), `spec` (ADR-QD-158 amended, INV-QD-052, BEH-QD-251), a changeset.
+**Records**: new ids from `node scripts/next-id.mjs` at the phase's start; ADR-QD-158 amended (its new ADR number named Unused if so).
+
+**Success Criteria** (what must be TRUE):
+  1. A pure regression over the breaker's transition function takes a clock argument, `resetTimeoutMs: 5000` and a probe still running at 5 s: it is RED on the phase base (the breaker re-opens and drops the late success, so it never closes) and green after (PROBE-01).
+  2. The transition function stays correct whatever the configuration: a claimed probe is not aged out before the probe's own bound, an unclaimed half-open window still ages out, and a probe that never settles is still released, so the breaker cannot wedge half-open; the bound comes from one place inside the sink and is never a new user setting (PROBE-02).
+  3. The `Duration.infinity` behaviour is stated and tested, exact-boundary table rows kill the mutants, and `stryker.audit.mjs` is re-taken with no touched file's score lower (PROBE-03).
+  4. ADR-QD-158 is amended and INV-QD-052 and BEH-QD-251 are restated (PROBE-04).
+
+**Planning notes**: Standard pattern (a pure `step` needs no `TestClock` for the table rows). **Decide at discuss between design A** (no age-out while a probe is claimed, plus a release on every exit of `withPermit`, not only `Exit.isFailure`, relying on `bounded`'s `storeCallTimeout`) **and design B** (`StateHalfOpen` gains a closed `Unclaimed | Claimed { at }` and `Rules` gains a `probeBoundMillis` derived inside the sink from `storeCallTimeout`; a claimed probe ages out at `now - claimedAt >= probeBoundMillis`). Research recommends B: an uninterruptible adapter outlives `timeoutOption` (1503 ms for a 100 ms timeout in a probe), and a probe that never settles must still be released or the breaker wedges half-open, with the same symptom and another cause. Either way: no `Infinity - x` arithmetic for `Duration.infinity` (no claimed age-out; the finalizer is the only release), rewrite the module header and `withPermit` docs, and pass the bound as a parameter so Phase 106 can change what a probe contains. Rejected in CONTEXT: only refusing `resetTimeoutMs < 2 × storeCallTimeout` at layer build (leaves the state machine wrong by itself).
+**Plans**: TBD
+
+### Phase 106: Audit staging has its own breaker
+
+**Goal**: A hung staging store cannot slow every decision: stage and commit run under their own breaker instance, outside the trail permit, and a record is never silently dropped.
+**Live defect**: yes. `AuditDecisionSinkLive.ts:225`: `stageEntry` runs before the permit check, with no breaker, and `:133` awaits `commit` after the write. With a hung staging store every decision waits `storeCallTimeout` (5 s) on stage and again on commit, and an open trail breaker sheds none of it.
+**Breaking**: yes (`@qadi/audit` minor, with an upgrade-guide entry). The closed outcome unions gain `StageShed` (on `WrittenStaging` and `UnwrittenStaging`) and `CommitShed` (on `WrittenStaging`), a new `UnwrittenRow` word, new `StagingLabel` words and a second breaker metric; `onOutcome` consumers match them exhaustively.
+**Depends on**: Phase 105 (hard: it reuses the fixed transition function; the probe bound is a parameter). High v1.12 conflict surface (Phase 94 folds `unwrittenRow` into `AuditWriteOutcome.ts`): schedule after Phase 94 lands or accept that 94 rebases over the new variants.
+**Requirements**: STAGE-01, STAGE-02, STAGE-03, STAGE-04. Cross-cutting: AX-01, AX-02, AX-03, AX-04, AX-05, AX-06, AX-07, AX-08
+**Packages**: `@qadi/audit` (`AuditDecisionSinkLive.ts`, `CircuitBreaker.ts`, `AuditWriteOutcome.ts`, `UnwrittenRow.ts`, `AuditWriteReport.ts`, its metric, `AuditLostAgreement.test.ts`, `SinkOptionChecks.ts` if an option is added), `spec/behaviors/25-inspection.md` (a metric row), BEH-QD-251, 252, 578-580, INV-QD-051, 052, 335, 341, ADR-QD-056, 126, 158 and 161, `spec/overview.md`, an upgrade guide, a changeset.
+**Records**: new ids from `node scripts/next-id.mjs` at the phase's start.
+
+**Success Criteria** (what must be TRUE):
+  1. A regression written on the phase base is RED (with a hung staging store every decision waits `storeCallTimeout` on stage and again on commit, even while the trail breaker is open) and green after: once the staging breaker is open, decisions no longer wait on staging (STAGE-01).
+  2. Staging (stage and commit) runs under its own breaker instance, with the same transition function and its own permit, outside the trail permit, and reports its own transitions metric, declared once with a row in `25-inspection.md` (STAGE-02).
+  3. The closed outcome unions gain full `StageShed` and `CommitShed` variants with their `UnwrittenRow` and report words, and a record is never silently dropped: trail shed plus staging shed is `Lost`, reported, with the entry passed to `onOutcome`; a breaker-state matrix test and the never-silent property cover every combination (STAGE-03).
+  4. A `@qadi/audit` minor changeset with an upgrade-guide entry ships, and the affected BEH, INV, ADR-QD-056, 126, 158 and 161 entries and the traceability move (STAGE-04).
+
+**Planning notes**: **Research flag: commit-leg and metric design at discuss.** Reuse the same `makeCircuitBreaker` and `Effect.timeoutOrElse`/`timeoutOption`/`Effect.exit`; `Data.taggedEnum` for the new variants (the full closed union, never a widened one). A probe spans stage plus write today (2 × `storeCallTimeout`); moving stage out of the trail permit drops the trail bound to 1 × `storeCallTimeout`, so derive each bound in one place. Declare the second breaker's metric once, with its own id and description: a label on the existing metric was rejected, and a second `Metric.frequency` with the same id and another description reads zero. A leaked staging probe wedges staging half-open, so release on every exit. `Semaphore.withPermitsIfAvailable` is a bulkhead with no Open state (use it only if a staging concurrency cap is wanted). Tests script broken ports with `AuditTrailPortTest` and `AuditStagingPortTest` (`PORT_DOUBLE_BUDGET`, `AUDIT_HAND_LAYER_BUDGET`); `METRIC_ID_LITERAL_BUDGET` and `[metric-table]` apply; re-take mutation for the touched files. Rejected in CONTEXT: skipping `stage` while the trail breaker is open (staging is the recovery path in exactly that case).
+**Plans**: TBD
+
+### Phase 107: `decodeDecisionStream` buffers with a bound
+
+**Goal**: A reader that never drains cannot grow the decision stream's queue without bound, and the backlog and its `synced` marker are never truncated by the bound.
+**Live defect**: yes (availability). `packages/core/src/DecisionStream.ts:255` is `Stream.toQueue(..., { capacity: "unbounded" })`, and `@qadi/devtools` `Source.ts` has its own `Queue.unbounded` (`:167-170`) and an unbounded `early` array; the server side is bounded with `PubSub.sliding` (`DecisionLog.ts:207`).
+**Breaking**: no (`@qadi/core` patch with an optional validated `capacity`; `@qadi/devtools` patch).
+**Depends on**: Nothing hard (additive; no file overlap with v1.12). Last by design: it is the lowest severity, and the prelude fallback may take its own time.
+**Requirements**: FEED-01, FEED-02, FEED-03. Cross-cutting: AX-01, AX-02, AX-03, AX-04, AX-05, AX-06, AX-07, AX-08
+**Packages**: `@qadi/core` (`DecisionStream.ts`), `@qadi/devtools` (`Source.ts`), `spec` (BEH-QD-201, 203, 314, 349, `26-decision-stream.md`), changesets.
+**Records**: new ids from `node scripts/next-id.mjs` at the phase's start.
+
+**Success Criteria** (what must be TRUE):
+  1. Regressions written on the phase base: one RED (a reader that never drains grows its queue without bound), and one that pins that a prelude larger than the planned capacity, arriving in one chunk, never has its backlog or its `synced` marker truncated (FEED-01).
+  2. Only the live half is bounded: the backlog prelude up to `synced` is drained whole, then live frames go through `Stream.toQueue` with `{ capacity, strategy: "sliding" }`, matching the server's `PubSub.sliding`, and the capacity is validated as a positive integer (FEED-02).
+  3. `@qadi/devtools` `Source.ts`'s own unbounded queue and its `early` array are bounded by the same rule, with the drop counted or silent as decided at discuss (FEED-03).
+  4. BEH-QD-201, 203, 314 and 349 and `26-decision-stream.md` are restated (FEED-03).
+
+**Planning notes**: **Research flag: a RED reproduction of the prelude hazard decides the design.** `{ capacity: n }` alone is `"suspend"` (back-pressure), not a bound on loss, so the strategy must be `"sliding"` (`Stream.ts:21112`); sliding evicts the oldest, which before `synced` is the backlog (up to `DEFAULT_LOG_CAPACITY` = 500, then `synced`), so write the test with `capacity + k` backlog frames in one chunk before choosing sliding-only or the pull-based fallback (`Stream.toPull` or `Stream.peel` for the prelude, then the live half through the sliding queue). Whether a drop is silent (parity with the server) or counted is decided at discuss; `Queue` has no drop hook in 4.1.2. Tests must not assert wall-clock time (`TestClock`). The audit did not read `@qadi/devtools`, so grep every changed symbol and run the devtools tests. Re-read at the Phase 107 base.
+**Plans**: TBD
+
+### Progress (v1.13)
+
+**Execution Order:**
+Phases execute in numeric order: 100 → 101 → 102 → 103 → 104 → 105 → 106 → 107 (the owner may reorder for the v1.12 rebase; see Sequencing)
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 100. A rule effect or leaf scope outside its union fails closed | 0/TBD | Not started | - |
+| 101. A deny rule that cannot get an answer refuses | 0/TBD | Not started | - |
+| 102. The decision cache is keyed on a snapshot | 0/TBD | Not started | - |
+| 103. A hydration seed is never served to another subject | 0/TBD | Not started | - |
+| 104. Children see `Rechecking` while a subject change is pending | 0/TBD | Not started | - |
+| 105. The audit circuit breaker never abandons a live probe | 0/TBD | Not started | - |
+| 106. Audit staging has its own breaker | 0/TBD | Not started | - |
+| 107. `decodeDecisionStream` buffers with a bound | 0/TBD | Not started | - |

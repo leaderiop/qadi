@@ -178,15 +178,59 @@
 
 ## Traceability
 
-Which phases cover which requirements. Each phase-specific requirement maps to exactly one of Phases 100 to 107. The cross-cutting requirements (AX-01..08) apply to every phase.
+Which phases cover which requirements. Each phase-specific requirement maps to exactly one of Phases 100 to 107; the eight cross-cutting requirements (AX-01..08) apply to every phase and are listed under each phase in the roadmap as "Cross-cutting".
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
+| EFFX-01 | Phase 100 | Pending |
+| EFFX-02 | Phase 100 | Pending |
+| EFFX-03 | Phase 100 | Pending |
+| EFFX-04 | Phase 100 | Pending |
+| DENY-01 | Phase 101 | Pending |
+| DENY-02 | Phase 101 | Pending |
+| DENY-03 | Phase 101 | Pending |
+| DENY-04 | Phase 101 | Pending |
+| DENY-05 | Phase 101 | Pending |
+| DENY-06 | Phase 101 | Pending |
+| DENY-07 | Phase 101 | Pending |
+| CKEY-01 | Phase 102 | Pending |
+| CKEY-02 | Phase 102 | Pending |
+| CKEY-03 | Phase 102 | Pending |
+| CKEY-04 | Phase 102 | Pending |
+| CKEY-05 | Phase 102 | Pending |
+| SEED-01 | Phase 103 | Pending |
+| SEED-02 | Phase 103 | Pending |
+| SEED-03 | Phase 103 | Pending |
+| SEED-04 | Phase 103 | Pending |
+| SUBJ-01 | Phase 104 | Pending |
+| SUBJ-02 | Phase 104 | Pending |
+| SUBJ-03 | Phase 104 | Pending |
+| SUBJ-04 | Phase 104 | Pending |
+| PROBE-01 | Phase 105 | Pending |
+| PROBE-02 | Phase 105 | Pending |
+| PROBE-03 | Phase 105 | Pending |
+| PROBE-04 | Phase 105 | Pending |
+| STAGE-01 | Phase 106 | Pending |
+| STAGE-02 | Phase 106 | Pending |
+| STAGE-03 | Phase 106 | Pending |
+| STAGE-04 | Phase 106 | Pending |
+| FEED-01 | Phase 107 | Pending |
+| FEED-02 | Phase 107 | Pending |
+| FEED-03 | Phase 107 | Pending |
+| AX-01 | Phases 100–107 (every phase) | Pending |
+| AX-02 | Phases 100–107 (every phase) | Pending |
+| AX-03 | Phases 100–107 (every phase) | Pending |
+| AX-04 | Phases 100–107 (every phase) | Pending |
+| AX-05 | Phases 100–107 (every phase) | Pending |
+| AX-06 | Phases 100–107 (every phase) | Pending |
+| AX-07 | Phases 100–107 (every phase) | Pending |
+| AX-08 | Phases 100–107 (every phase) | Pending |
 
 **Coverage:**
-- v1.13 requirements: 35 phase-specific + 8 cross-cutting
-- Mapped to phases: filled by the roadmap
+- v1.13 requirements: 43 total (35 phase-specific + 8 cross-cutting)
+- Mapped to phases: 43 (35 phase-specific, each to exactly one of Phases 100 to 107: Phase 100 4, Phase 101 7, Phase 102 5, Phase 103 4, Phase 104 4, Phase 105 4, Phase 106 4, Phase 107 3; 8 cross-cutting, each applying to all eight)
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-11-27*
-*Last updated: 2026-11-27 after initial definition*
+*Last updated: 2026-11-27 after roadmap creation (traceability filled)*
