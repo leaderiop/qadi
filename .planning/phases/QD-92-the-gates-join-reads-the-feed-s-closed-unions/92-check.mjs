@@ -1002,12 +1002,12 @@ export const joinDescribeTitles = (text) => {
   const end = closeOf(blank(text), open);
   return end < 0 ? undefined : titlesOf(text.slice(open, end));
 };
-const ROW_FATES = ["kept", "input rewritten", "split", "removed"];
+const ROW_FATES = ["kept", "input rewritten", "renamed", "split", "removed"];
 const plain = (s) => s.replace(/`/g, "").trim();
 /**
  * Reasons the rows ledger is not the base's titles with their fates. `baseTitles` and `headTitles` are the titles of the
- * `joinQuestions` describe at phase_base and at HEAD. A title absent at HEAD is `removed`, and a `split` or `removed` row names
- * the refusing pin as `Gates.tst.ts: <title>`.
+ * `joinQuestions` describe at phase_base and at HEAD. A title absent at HEAD is `removed` or `renamed`, a `split` or `removed` row
+ * names the refusing pin as `Gates.tst.ts: <title>`, and a `renamed` row names the HEAD title as `renamed to <title>`.
  */
 export const judgeRows = (md, baseTitles, headTitles) => {
   if (md === undefined) return [`${ROWS_MD} does not exist`];
@@ -1029,8 +1029,13 @@ export const judgeRows = (md, baseTitles, headTitles) => {
     }
     const [r] = mine;
     const present = head.includes(t);
-    if (r.fate === "removed" ? present : !present) bad.push(`the row of "${t}" says ${r.fate} and the title is ${present ? "still" : "not"} in the HEAD describe`);
+    if (r.fate === "removed" || r.fate === "renamed" ? present : !present) bad.push(`the row of "${t}" says ${r.fate} and the title is ${present ? "still" : "not"} in the HEAD describe`);
     if ((r.fate === "split" || r.fate === "removed") && !/Gates\.tst\.ts: \S/.test(r.note)) bad.push(`the row of "${t}" says ${r.fate} and names no refusing pin as Gates.tst.ts: <title>`);
+    if (r.fate === "renamed") {
+      const to = /renamed to `([^`]+)`/.exec(r.note)?.[1];
+      if (to === undefined) bad.push(`the row of "${t}" says renamed and names no title as renamed to \`<title>\``);
+      else if (!head.includes(plain(to))) bad.push(`the row of "${t}" says renamed to "${to}", which is not in the HEAD describe`);
+    }
   }
   const base = baseTitles.map(plain);
   for (const r of rows) if (!base.includes(r.title)) bad.push(`${ROWS_MD} has a row for "${r.title}", which is not a base title`);
@@ -2288,6 +2293,11 @@ it("has \\"quotes\\"", () => {});`;
   has("a removed title still present fails", judgeRows(rowsMd(), base3, ["first row", "second row", "both set"]), "says removed and the title is still in the HEAD describe");
   has("a removed row naming no pin fails", judgeRows(rowsMd().replace(/refused by .*\|\n/, "refused |\n"), base3, ["first row", "second row"]), "names no refusing pin");
   has("a split row naming no pin fails", judgeRows(rowsMd().replace("| first row | kept | |", "| first row | split | |"), base3, ["first row", "second row"]), 'the row of "first row" says split and names no refusing pin');
+  const renamedMd = rowsMd().replace("| first row | kept | |", "| first row | renamed | renamed to `first row, restated` |");
+  eq("a renamed row naming the title the HEAD describe holds passes", judgeRows(renamedMd, base3, ["first row, restated", "second row"]), []);
+  has("a renamed title still present at HEAD fails", judgeRows(renamedMd, base3, ["first row", "first row, restated", "second row"]), 'says renamed and the title is still in the HEAD describe');
+  has("a renamed row naming no new title fails", judgeRows(rowsMd().replace("| first row | kept | |", "| first row | renamed | |"), base3, ["first row, restated", "second row"]), "names no title as renamed to");
+  has("a renamed row naming a title the HEAD describe lacks fails", judgeRows(renamedMd, base3, ["first row restated", "second row"]), 'says renamed to "first row, restated", which is not in the HEAD describe');
   has("a stated base count that is wrong fails", judgeRows(rowsMd().replace("base titles: 3", "base titles: 4"), base3, ["first row", "second row"]), "states base titles 4");
   has("a stated head count that is wrong fails", judgeRows(rowsMd().replace("head titles: 2", "head titles: 3"), base3, ["first row", "second row"]), "states head titles 3");
   has("a ledger stating no count fails", judgeRows(rowsMd().replace("head titles: 2\n", ""), base3, ["first row", "second row"]), "states head titles nothing");

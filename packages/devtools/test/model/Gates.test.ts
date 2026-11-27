@@ -386,7 +386,7 @@ describe("joinQuestions: the panel's rows, decided once", () => {
     assert.deepStrictEqual(askingIds(snapshot), [undefined]);
   });
 
-  it("a failed read keeps the questions view as it is", () => {
+  it("a failed registry read leaves the questions view alone", () => {
     const registry = RegistryRead.Failed({ reason: "boom" });
 
     assert.strictEqual(joinQuestions(sourcesWith({ registry })).questions._tag, "Absent");
@@ -404,7 +404,7 @@ describe("joinQuestions: the panel's rows, decided once", () => {
     }
   });
 
-  it("questions read win over a thunk's failure", () => {
+  it("supplied questions win over a thunk's failure, which is then not stated", () => {
     const asked = AskedRead.Failed({ reason: "boom" });
 
     // The failure alone is stated, so the two reads below are won by the questions and not by its absence.
