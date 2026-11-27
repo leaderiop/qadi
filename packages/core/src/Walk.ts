@@ -469,7 +469,7 @@ export const evaluateNode = (
         ),
         (child): Trace => {
           const labeled: Trace = {
-            policyTag: "Labeled" as const,
+            policyTag: "Labeled",
             label: policy.label,
             allowed: child.allowed,
             reason: child.reason,
