@@ -9,11 +9,11 @@
 
 ### The gates join reads the feed's closed unions (Phase 92, ARCH-139, devtools)
 
-- [ ] **GJOIN-01**: A golden written on the phase base, green there and after, pins `joinQuestions`' output for every combination of registry read, asked read, supplied questions and unsampled (size decided at discuss; it must separate a registry `Read` that is empty from one that lists guards, and supplied `[]` from absent), asserting both views' tags, the row count, each row's `asking` and the `instances` identity. A second base test pins that a `Starting → Live` status flip with supplied questions publishes nothing.
-- [ ] **GJOIN-02**: `joinQuestions` takes the feed's snapshot (with the supplied questions and the folded unsampled flag) and decides `RegistryRead` and `AskedRead` with exhaustive module-scope matchers; `registryInput`, `askedInput`, `joinInputOf` and the optional-field `JoinInput` with its "failed wins" precedence are deleted.
-- [ ] **GJOIN-03**: The impossible "registry guards and registry failure together" input can no longer be written: the `Gates.test.ts` row that builds it becomes a type pin that the state does not compile, and its sibling failure rows keep their meaning as `RegistryRead.Failed` rows. The rule "unsampled matters only with nothing supplied, and withholds the thunk's read but not its failure" is stated once.
-- [ ] **GJOIN-04**: `pnpm circular` stays clean: the join never imports `GatesFeed.ts` from `Gates.ts`; the unions' home (moved into `Gates.ts`, or a join module importing both) is decided at discuss with its madge verdict recorded. The `DockModel` derived-store key keeps no optional field and the same snapshot reference when nothing moved.
-- [ ] **GJOIN-05**: ADR-QD-205 records the phase (or ADR-QD-162/169 are amended and 205 named unused); INV-QD-343/357/358, the affected BEH entries, the overview rows and named-barrel groups move with it.
+- [x] **GJOIN-01**: A golden written on the phase base, green there and after, pins `joinQuestions`' output for every combination of registry read, asked read, supplied questions and unsampled (size decided at discuss; it must separate a registry `Read` that is empty from one that lists guards, and supplied `[]` from absent), asserting both views' tags, the row count, each row's `asking` and the `instances` identity. A second base test pins that a `Starting → Live` status flip with supplied questions publishes nothing.
+- [x] **GJOIN-02**: `joinQuestions` takes the feed's snapshot (with the supplied questions and the folded unsampled flag) and decides `RegistryRead` and `AskedRead` with exhaustive module-scope matchers; `registryInput`, `askedInput`, `joinInputOf` and the optional-field `JoinInput` with its "failed wins" precedence are deleted.
+- [x] **GJOIN-03**: The impossible "registry guards and registry failure together" input can no longer be written: the `Gates.test.ts` row that builds it becomes a type pin that the state does not compile, and its sibling failure rows keep their meaning as `RegistryRead.Failed` rows. The rule "unsampled matters only with nothing supplied, and withholds the thunk's read but not its failure" is stated once.
+- [x] **GJOIN-04**: `pnpm circular` stays clean: the join never imports `GatesFeed.ts` from `Gates.ts`; the unions' home (moved into `Gates.ts`, or a join module importing both) is decided at discuss with its madge verdict recorded. The `DockModel` derived-store key keeps no optional field and the same snapshot reference when nothing moved.
+- [x] **GJOIN-05**: ADR-QD-205 records the phase (or ADR-QD-162/169 are amended and 205 named unused); INV-QD-343/357/358, the affected BEH entries, the overview rows and named-barrel groups move with it.
 
 ### Hydration is tested through its plan (Phase 93, ARCH-140, react)
 
@@ -111,11 +111,11 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| GJOIN-01 | Phase 92 | Pending |
-| GJOIN-02 | Phase 92 | Pending |
-| GJOIN-03 | Phase 92 | Pending |
-| GJOIN-04 | Phase 92 | Pending |
-| GJOIN-05 | Phase 92 | Pending |
+| GJOIN-01 | Phase 92 | Complete |
+| GJOIN-02 | Phase 92 | Complete |
+| GJOIN-03 | Phase 92 | Complete |
+| GJOIN-04 | Phase 92 | Complete |
+| GJOIN-05 | Phase 92 | Complete |
 | HPLAN-01 | Phase 93 | Pending |
 | HPLAN-02 | Phase 93 | Pending |
 | HPLAN-03 | Phase 93 | Pending |
