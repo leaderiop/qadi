@@ -16,3 +16,14 @@ block with every step at exit 0.
 - surface-snapshot: exit 0 | surface-diff: 948 exports over 10 entries, written to /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd95/surface-97d00cbb.json
 - surface-compare: exit 0 | surface-diff: equal, 948 exports over 10 entries
 - circular: exit 0 | circular: test(95-09): pin what each feed holds after a nested or a closed configure, and each gates source's kept failure: no circular dependency found in 244 files (a clone of its own sha), recorded in .planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-RED-EVIDENCE.md
+
+## 950e33568729e30c1e1addd5e5ad8b5e458cdce9 refactor(95-11): state the unchanged-pair rule once as a writer over the parts
+- typecheck: exit 0 | > tsc -b tsconfig.json && tsc -p tsconfig.test.json
+- build: exit 0 | > tsc -b tsconfig.build.json
+- house-style: exit 0 | house-style: 654 file(s) clean (3 declared switch(es), 85 type-test file(s))
+- vitest: exit 0 | Tests  2113 passed (2113)
+- tstyche: exit 0 | Tests:      68 passed, 68 total
+- api-surface: exit 0 | api-surface: 943 export(s) documented across 9 package(s)
+- surface-snapshot: exit 0 | surface-diff: 948 exports over 10 entries, written to /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd95/surface-950e3356.json
+- surface-compare: exit 0 | surface-diff: equal, 948 exports over 10 entries
+- circular: exit 0 | circular: refactor(95-11): state the unchanged-pair rule once as a writer over the parts: no circular dependency found in 244 files (a clone of its own sha), recorded in .planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-RED-EVIDENCE.md

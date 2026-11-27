@@ -367,3 +367,51 @@ Error: name threw
 ```
 - result: seen failing
 - reach: the whole of GatesFeed.failures.test.ts on the clone failed GF4 and GF8 only (`Error: name threw` out of the read); GF1, GF2, GF3, GF5, GF6 and GF7 stay green, their throws all being `Error`s whose name reads.
+
+## Plan 11
+
+- circular: refactor(95-11): state the unchanged-pair rule once as a writer over the parts | 950e33568729e30c1e1addd5e5ad8b5e458cdce9 | 244 files, no cycle
+
+### pair-always-builds: the writer builds and sets on every call, so an unchanged pair builds a snapshot; PW1 fails
+- variant: in the clone's ExternalStore.ts the line 'if (current[first] === a && current[second] === b) return;' deleted
+- command: pnpm exec vitest run --project devtools packages/devtools/test/model/ExternalStore.pairWriter.test.ts
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |devtools| test/model/ExternalStore.pairWriter.test.ts > makePairWriter > PW1 an unchanged pair notifies no listener, keeps the snapshot and builds nothing
+AssertionError: expected { Object (status, reading) } to equal { Object (status, reading) }
+```
+- result: seen failing
+- reach: PW1 is the one pair-writer row red (the unchanged pair builds once, replaces the snapshot and notifies once); PW2 to PW7 stay green, since each of them moves a part. The whole devtools project on the clone ran 2113 tests and failed 12: PW1, DiagnosticsFeed.test.ts F8, F9, F19, F27 and F33, DiagnosticsFeed.characterisation.test.ts FC3, FC4 and FC9, DiagnosticsFeed.superseded.test.ts SR1, DockModel.test.ts M21 and StatedRun.characterisation.test.ts SC5, the diagnostics feed rows that count a publish.
+
+### pair-first-only: only the first part is compared, so a moved second part sets nothing; PW3 and PW5 fail
+- variant: in the clone's ExternalStore.ts the guard 'current[first] === a && current[second] === b' reduced to 'current[first] === a'
+- command: pnpm exec vitest run --project devtools packages/devtools/test/model/ExternalStore.pairWriter.test.ts
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |devtools| test/model/ExternalStore.pairWriter.test.ts > makePairWriter > PW3 a moved second part sets once and builds once with the two parts
+AssertionError: expected { Object (status, reading) } to deeply equal { Object (status, reading) }
+```
+- result: seen failing
+- reach: PW3 and PW5 are the pair-writer rows red (a moved second part, and a fresh second part equal by value, set nothing); PW1, PW2, PW4, PW6 and PW7 stay green, since each of them keeps the second part or moves the first. The whole devtools project on the clone ran 2113 tests and failed 6: PW3, PW5, DiagnosticsFeed.test.ts F21, DiagnosticsFeed.characterisation.test.ts FC4, DockModel.test.ts (the diagnostics store moves once per key field) and DockModel.characterisation.test.ts (a collector answer that moves under a supplied activity), the diagnostics rows where only the reading moves.
+
+### pair-publish: the writer publishes in place of setting, so a build that returns the held snapshot notifies; PW7 fails
+- variant: in the clone's ExternalStore.ts makePairWriter's 'store.set(build(a, b))' replaced by 'store.publish(build(a, b))'
+- command: pnpm exec vitest run --project devtools packages/devtools/test/model/ExternalStore.pairWriter.test.ts
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |devtools| test/model/ExternalStore.pairWriter.test.ts > makePairWriter > PW7 a build that returns the held snapshot notifies no listener, since the write goes through set
+AssertionError: expected 1 to equal +0
+```
+- result: seen failing
+- reach: PW7 is the one row red in the whole devtools project (2113 tests, 1 failed): a build that returns the held snapshot is dropped by `set` and notified by `publish`. PW1 stays green under this variant, because the early return on an unchanged pair runs before the write, so the property the plan expected the reference row to pin is pinned by PW7, a row this plan added for it.
+
+### pair-key-unconstrained: the second key is any key of the snapshot, so a third field and a repeated key compile and the two refusals fail
+- variant: in the clone's ExternalStore.ts makePairWriter's 'Second extends Exclude<keyof S, First>' replaced by 'Second extends keyof S' and the second parameter's conditional type by 'Second'
+- command: pnpm test:tstyche packages/devtools/test/model/ExternalStore.tst.ts
+```
+Error: Unused '@ts-expect-error' directive. ts(2578)
+  120 |     threeParts,
+  121 |     "status",
+```
+- result: seen failing
+- reach: the file ran 7 tests and failed 2: the refusal of a snapshot with a third field (its `@ts-expect-error` is unused, TS2578) and the refusal of one key named twice (the repeated key is no longer refused, and its writer is typed from the wider key); the accepted twin and the four base tests stay green. The vitest rows are untouched by a type-only change.
