@@ -721,7 +721,11 @@ export const hasActed = (event: string, options?: HistoryOptions): Policy => ({
  *
  * **This is not `not(hasActed(e))`, and the difference is a security one.** The
  * port is three-valued: an unwired one answers `"Unknown"`, under which
- * `hasActed` denies — so `not(hasActed(e))` *allows*. This denies. Anyone
+ * `hasActed`, `hasNotActed` and `not(hasActed(e))` all refuse, the last because
+ * `not` keeps a refusal that could not be established
+ * ([ADR-QD-215](../../../spec/decisions/215-not-and-a-composite-matcher-keep-an-open-answer-open.md)).
+ * This is the negative question's own node, so its trace and reason name what
+ * was asked, and it is not to be rewritten as `not(hasActed(e))`. Anyone
  * tempted to collapse the two should read
  * [ADR-QD-020](../../../spec/decisions/020-decision-history-port.md) first.
  */
@@ -880,6 +884,10 @@ export const rules = (
 
 /**
  * Inverts a decision. Carries no field visibility of its own.
+ *
+ * A child that was refused because its condition could not be established is not
+ * inverted: `not` refuses too, marked, with `negated policy could not be established`
+ * ([ADR-QD-215](../../../spec/decisions/215-not-and-a-composite-matcher-keep-an-open-answer-open.md)).
  *
  * `not` is a verdict inverter, not a lattice operation: it flips
  * allow/deny and drops everything else the child carried, so `not(not(p))`

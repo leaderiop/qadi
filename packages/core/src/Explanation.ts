@@ -720,7 +720,14 @@ const renderCases = (context: RenderContext): ExplanationCases<Piece> => {
       atomic: isAtomic(e),
     }),
 
-    Negated: (e, part) => ({ text: `does not hold that ${embed(part)}`, atomic: isAtomic(e) }),
+    // A negation does not allow over an operand that cannot be established
+    // (ADR-QD-215), and `explain` takes no subject and no trace to know whether any
+    // can, so the clause is unconditional: a rendering states the policy the
+    // evaluator runs (INV-QD-031), not "holds whenever its operand does not".
+    Negated: (e, part) => ({
+      text: `does not hold that ${embed(part)}, and does not allow when that cannot be established`,
+      atomic: isAtomic(e),
+    }),
 
     Named: (e, part) => ({
       text: `${embed(part)} (${term(e.label)})`,
