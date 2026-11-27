@@ -129,8 +129,9 @@ export interface AuditArchive {
  * The bundle's own format version, not the wire version of its entries.
  *
  * It stays `"1"` across ADR-QD-096: each entry's `record` says its own wire
- * version (`version: 2`), and the bundle's shape did not change. An archive
- * bundled before 0.10 holds version-1 entries (no `version` key), which
+ * version (`version: 2` or `3`; the writer writes 3 since ADR-QD-214), and the
+ * bundle's shape did not change. An archive bundled before 0.10 holds version-1
+ * entries (no `version` key), which
  * `decodeAuditEntry` refuses since 0.11.0; its entries are re-encoded with
  * 0.10.x like any other pre-0.10 row, and the bundle format needs no bump.
  */

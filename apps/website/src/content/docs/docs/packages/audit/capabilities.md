@@ -32,9 +32,12 @@ forwarding emit for that record (`encodeSinkRecord`'s output), so a store persis
 depth-guarded reader, which is also the one route a store's sequence number
 reaches a row: `decodeAuditEntry({ record, sequenceNumber })`.
 
-Rows are versioned. A row's `record` is wire version 2, with `version: 2` and
-the decision's outcome as one tagged `outcome`. It is the only version 0.11
-reads or writes. A row written before 0.10 is wire version 1: it has no
+Rows are versioned. A row's `record` carries a `version` and the decision's
+outcome as one tagged `outcome`. 0.13 writes wire version 3 (the trace may carry
+`undetermined`) and reads versions 2 and 3, so a retained version-2 row still
+decodes, as established, and is written back as version 3
+([Upgrading to 0.13](/docs/reference/upgrading/#013-a-deny-rule-that-cannot-get-an-answer-refuses)).
+A row written before 0.10 is wire version 1: it has no
 `version` key, and `decodeAuditEntry` refuses it as `UnsupportedVersion`.
 Re-encode such rows with 0.10.x before upgrading; see
 [Upgrading to 0.11](/docs/reference/upgrading/#audit-rows-written-before-010).

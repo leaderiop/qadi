@@ -97,7 +97,8 @@ export const source = sourceFromEventSource({
 
 The environment label is stated once, where the log is made; over SSE it
 travels inside each frame, so `sourceFromEventSource` states none. A frame must
-be a `{ environment, record }` envelope whose record is wire version 2. A bare
+be a `{ environment, record }` envelope whose record is wire version 3 or 2 (0.13
+writes 3 and still reads 2). A bare
 record from a server older than 0.10 is reported as a `Malformed` refusal, and a
 version-1 record as `UnsupportedVersion`; see
 [Upgrading to 0.11](/docs/reference/upgrading/#peers-on-09-or-earlier).
