@@ -331,3 +331,18 @@ The move of the gates feed's two reads and its snapshot into the join's module, 
 - run: node 92-check.mjs barrel (builds, then compares the built declarations with 92-surface-base.json by name and kind)
 - exit: 0
 - result: barrel: the four lines are in place, the built surface equals the base and gate 13 documents 943
+
+## Plan 09
+
+The join pin pair of the input type, planted on a scratch clone at the head this plan started on, before the join changes. The positive twin fails there because the base input does not accept the new input; the registry pair passes on the base because it pins a refusal the base already makes.
+
+### join-pin-red
+- scratch: red-join at 3be79a288e
+- edit: the type pins planted before the join's input changes
+- diff: 8dd797008d7a986d79fed05c50d1901b14b43e7f70eaf40515a024e25d8f1fa2 (1 files, +23 -0)
+- run: tstyche packages/devtools/test/model/Gates.tst.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/devtools/test/model/Gates.tst.ts :: the join's input cannot carry supplied questions and an unsampled flag together
+- failing text: Error: Expression is not callable with the given argument.
+- failing text: Error: Expression is not callable with the given argument.
