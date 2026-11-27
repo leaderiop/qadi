@@ -1955,6 +1955,22 @@ describe("wire version 3 carries the undetermined mark", () => {
     assert.strictEqual(refusalOfText(text)?._tag, "Malformed");
   });
 
+  it("an allowing node that carries the mark is Malformed, nested or not", () => {
+    const strayChild = V3.V3_DECIDED_DENY_UNDETERMINED.replace(
+      '"policyTag":"HasRelationship","allowed":false,"undetermined":true',
+      '"policyTag":"HasRelationship","allowed":true,"undetermined":true',
+    );
+    assert.notStrictEqual(strayChild, V3.V3_DECIDED_DENY_UNDETERMINED);
+    const result = decodeSinkRecord(JSON.parse(strayChild));
+    assert.isTrue(Result.isFailure(result));
+    if (Result.isSuccess(result)) return;
+    assert.strictEqual(result.failure.refusal._tag, "Malformed");
+
+    const strayRoot = V3.V3_DECIDED_ALLOW.replace('"allowed":true', '"allowed":true,"undetermined":true');
+    assert.notStrictEqual(strayRoot, V3.V3_DECIDED_ALLOW);
+    assert.strictEqual(refusalOfText(strayRoot)?._tag, "Malformed");
+  });
+
   it("each retained version-2 golden decodes to a record with no mark anywhere, and re-encodes as version 3", () => {
     for (const v2 of [
       V2.V2_DECIDED_ALLOW,

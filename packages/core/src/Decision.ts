@@ -96,7 +96,16 @@ export const TraceSchema: Schema.Codec<Trace> = Schema.suspend(
       children: Schema.Array(TraceSchema),
       visibleFields: Schema.optional(Schema.Array(Schema.String)),
       obligations: Schema.Array(Obligation),
-    }),
+    }).check(
+      // The mark means something only on a denying node (ADR-QD-214), so an
+      // allowing node that carries it is refused, not left for every reader to
+      // second-guess.
+      Schema.makeFilter((node) =>
+        node.allowed && node.undetermined === true
+          ? "an allowing node carries no undetermined mark"
+          : undefined,
+      ),
+    ),
 );
 
 /**
