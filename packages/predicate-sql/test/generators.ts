@@ -14,13 +14,19 @@ import {
   anyOf,
   denyWhen,
   eq,
+  everyMatch,
+  fieldMatch,
+  foldPolicy,
   gte,
+  hasAttribute,
   hasResourceAttribute,
   hasRole,
   lt,
   not,
   permitWhen,
   rules,
+  size,
+  someMatch,
   subject,
 } from "@qadi/core";
 import type { Policy, Predicate } from "@qadi/core";
@@ -112,7 +118,47 @@ const undeterminedLeaf: FastCheck.Arbitrary<Policy> = FastCheck.oneof(
   FastCheck.integer({ min: 0, max: 5 }).map((n) => hasResourceAttribute("level", lt(n))),
   // A reference some subjects do not carry: every row's comparison has no answer for them.
   FastCheck.constant(hasResourceAttribute("tenantId", eq(subject("manager")))),
+  // Composites over the caller's own array and object (`undeterminedSubjects`): the inner reference
+  // is answered for the caller that carries a `manager` and cannot be established for the others,
+  // and `mixed` holds an element `gte` cannot compare for one caller. A resource-side composite is
+  // refused by `toPredicate`, so only the subject side is drawn.
+  {
+    weight: 3,
+    arbitrary: FastCheck.constantFrom(
+      hasAttribute("scores", someMatch(eq(subject("manager")))),
+      hasAttribute("scores", everyMatch(gte(3))),
+      hasAttribute("scores", size(eq(subject("manager")))),
+      hasAttribute("mixed", someMatch(gte(3))),
+      hasAttribute("mixed", everyMatch(gte(0))),
+      hasAttribute("profile", fieldMatch("level", eq(subject("manager")))),
+    ),
+  },
 );
+
+/**
+ * The attributes the composite leaves above read, and who carries what: only `u-1` has a
+ * `manager`, and only `u-2` has an element in `mixed` that cannot be compared.
+ */
+export const undeterminedAttributes = {
+  "u-1": { manager: "t-1", scores: [4, 5], mixed: [1, 5], profile: { level: 4 } },
+  "u-2": { scores: [4, 5], mixed: [1, null], profile: { level: 4 } },
+  "u-3": { scores: [4, 5], mixed: [1, 5], profile: { level: 4 } },
+} as const;
+
+const COMPOSITE_TAGS: ReadonlySet<string> = new Set(["FieldMatch", "SomeMatch", "EveryMatch", "Size"]);
+
+/** Whether the policy holds a `Not`, so a sample that stops drawing one fails its floor. */
+export const holdsNot = (policy: Policy): boolean =>
+  foldPolicy<boolean>(policy, (node, children) => node._tag === "Not" || children.some((hit) => hit));
+
+/** Whether the policy holds a composite matcher leaf. */
+export const holdsComposite = (policy: Policy): boolean =>
+  foldPolicy<boolean>(
+    policy,
+    (node, children) =>
+      (node._tag === "HasAttribute" && COMPOSITE_TAGS.has(node.matcher._tag)) ||
+      children.some((hit) => hit),
+  );
 
 const undeterminedCondition: FastCheck.Arbitrary<Policy> = FastCheck.letrec<{ node: Policy }>(
   (tie) => ({

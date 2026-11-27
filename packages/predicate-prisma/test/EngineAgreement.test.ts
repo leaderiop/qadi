@@ -24,7 +24,14 @@ import {
   PredicateNotRenderable,
 } from "../src/index.ts";
 import { Prisma } from "../prisma/generated/index.js";
-import { leaf, treeOf, undeterminedPolicyArbitrary } from "./generators.ts";
+import {
+  holdsComposite,
+  holdsNot,
+  leaf,
+  treeOf,
+  undeterminedAttributes,
+  undeterminedPolicyArbitrary,
+} from "./generators.ts";
 import { EngineRefused, PrismaEngine, PrismaEngineTest, ROWS } from "./prismaEngine.ts";
 
 /**
@@ -339,10 +346,14 @@ layer(PrismaEngineTest, { timeout: "60 seconds" })(
       Effect.gen(function* () {
         const engine = yield* PrismaEngine;
         const subjects = [
-          subjectWith({ id: "u-1", roles: ["member"], attributes: { manager: "t-1" } }),
-          subjectWith({ id: "u-2", roles: ["member"] }),
-          subjectWith({ id: "u-3", roles: ["admin"] }),
+          subjectWith({ id: "u-1", roles: ["member"], attributes: undeterminedAttributes["u-1"] }),
+          subjectWith({ id: "u-2", roles: ["member"], attributes: undeterminedAttributes["u-2"] }),
+          subjectWith({ id: "u-3", roles: ["admin"], attributes: undeterminedAttributes["u-3"] }),
         ];
+        const withNot = undeterminedPolicies.filter(holdsNot).length;
+        const withComposite = undeterminedPolicies.filter(holdsComposite).length;
+        assert.isAtLeast(withNot, 100, "at least 100 of the sampled policies hold a not");
+        assert.isAtLeast(withComposite, 100, "at least 100 of the sampled policies hold a composite matcher leaf");
         let unestablished = 0;
         let refused = 0;
         for (const policy of undeterminedPolicies) {

@@ -20,7 +20,14 @@ import {
 } from "@qadi/core";
 import { qadiTestLayer, subjectWith } from "@qadi/testing";
 import { compileSql } from "../src/index.ts";
-import { leaf, treeOf, undeterminedPolicyArbitrary } from "./generators.ts";
+import {
+  holdsComposite,
+  holdsNot,
+  leaf,
+  treeOf,
+  undeterminedAttributes,
+  undeterminedPolicyArbitrary,
+} from "./generators.ts";
 import {
   EngineRefused,
   PgliteEngine,
@@ -302,10 +309,14 @@ layer(Layer.mergeAll(PgliteEngineTest, SqliteEngineTest), { timeout: "120 second
         const pg = yield* PgliteEngine;
         const lite = yield* SqliteEngine;
         const subjects = [
-          subjectWith({ id: "u-1", roles: ["member"], attributes: { manager: "t-1" } }),
-          subjectWith({ id: "u-2", roles: ["member"] }),
-          subjectWith({ id: "u-3", roles: ["admin"] }),
+          subjectWith({ id: "u-1", roles: ["member"], attributes: undeterminedAttributes["u-1"] }),
+          subjectWith({ id: "u-2", roles: ["member"], attributes: undeterminedAttributes["u-2"] }),
+          subjectWith({ id: "u-3", roles: ["admin"], attributes: undeterminedAttributes["u-3"] }),
         ];
+        const withNot = undeterminedPolicies.filter(holdsNot).length;
+        const withComposite = undeterminedPolicies.filter(holdsComposite).length;
+        assert.isAtLeast(withNot, 100, "at least 100 of the sampled policies hold a not");
+        assert.isAtLeast(withComposite, 100, "at least 100 of the sampled policies hold a composite matcher leaf");
         let unestablished = 0;
         for (const policy of undeterminedPolicies) {
           for (const caller of subjects) {
