@@ -889,7 +889,7 @@ const SIDES = ["DehydrateEvent", "HydrateEvent", "RecheckEvent"];
 const HOOKS = [["DehydrateHooks", "leftOut"], ["HydrateHooks", "dropped"], ["RecheckHooks", "mismatch"]];
 const PLAN_NAMES = ["planDehydration", "planHydration", "DehydrationPlan", "HydrationPlan"];
 /** The specifiers of a feature file's imports that the BDD hydration feature may not have: anything but the public barrel, core, effect, test tooling and its own relative files. */
-const featureImportBad = (spec) => !(/^@qadi\/(?:react|core)$/.test(spec) || /^(?:effect(?:\/|$)|@effect\/|vitest$|@cucumber\/|@amiceli\/|node:)/.test(spec) || (spec.startsWith("./") && !spec.includes("/src/")));
+const featureImportBad = (spec) => !(/^@qadi\/(?:react|core|devtools)$/.test(spec) || /^(?:effect(?:\/|$)|@effect\/|@effect-cucumber\/|vitest$|@cucumber\/|@amiceli\/|node:)/.test(spec) || (spec.startsWith("./") && !spec.includes("/src/")));
 /**
  * Reasons the hydration modules are not shaped as the phase leaves them. `ctx` is `{ stage, srcFiles, testFiles, event,
  * engine, index, seeded, seededBase, seededDiff, atoms, atomsBase, featureFiles }`: the texts (`{ file, text }` lists for the

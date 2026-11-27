@@ -5,16 +5,16 @@ milestone_name: Arch Wave 17
 current_phase: 93
 current_phase_name: Hydration is tested through its plan
 status: executing
-stopped_at: Completed 93-08-PLAN.md
-last_updated: "2026-11-27T08:16:53.092Z"
+stopped_at: Completed 93-09-PLAN.md
+last_updated: "2026-11-27T08:24:28.442Z"
 last_activity: 2026-11-27
 last_activity_desc: Phase 93 execution started
-state_head: 69532ee75898a5486103a20c9e3ecd041a84f242
+state_head: e0cd27b39309117d1341bcde4bfe356d0d90b577
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 34
-  completed_plans: 24
+  completed_plans: 25
   percent: 13
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 ## Current Position
 
 Phase: 93 (Hydration is tested through its plan) — EXECUTING
-Plan: 9 of 18
+Plan: 10 of 18
 Status: Ready to execute
 Last activity: 2026-11-27 — Phase 93 execution started
 
@@ -770,6 +770,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase 93 P06 | 25 min | 3 tasks | 4 files |
 | Phase 93 P07 | 35min | 2 tasks | 4 files |
 | Phase 93 P08 | 8 min | 2 tasks | 2 files |
+| Phase 93 P09 | 25 min | 2 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -1388,6 +1389,7 @@ Progress: [█░░░░░░░░░] 13%
 - [Phase 93]: Seam budget first-landing counts are 6, 1 and 2; the planners are guarded in source by a counted house-style rule and kept out of the barrel (decided autonomously)
 - [Phase 93]: Plan 07: the plan golden's serializer is a planRecord object over the full event union, a recorded seed is its index, tag, subject, policy tag and resource, and variants run through the vitest kind with an added --project react (decided autonomously)
 - [Phase 93]: Plan 08: conformance re-check rows read the seeded question synchronously and assert the settled outcome through outcomeOf; delta drop reasons come from a test-local list of all nine reasons (decided autonomously)
+- [Phase 93]: Plan 09: each hydration side declared as its own closed union with one required hook slot, one hoisted Match projection and one emitter; the seam budget moved to 8/3/2 (decided autonomously)
 
 ### Pending Todos
 
@@ -1477,8 +1479,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T08:16:53.043Z
-Stopped at: Completed 93-08-PLAN.md
+Last session: 2026-11-27T08:24:28.395Z
+Stopped at: Completed 93-09-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
