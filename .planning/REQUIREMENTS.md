@@ -17,11 +17,11 @@
 
 ### Hydration is tested through its plan (Phase 93, ARCH-140, react)
 
-- [ ] **HPLAN-01**: Each side's events form a full closed union (dehydrate, hydrate, and the re-check side `SeededQuestion` emits), and each side's emitter takes a required hook slot, so an event from another side fails to compile (pinned with `not.toBeAssignableTo` under both tstyche passes).
-- [ ] **HPLAN-02**: `planDehydration` (`{ payload, events }`) and `planHydration` (`{ initialValues, events }`) are exported from `HydrationEngine.ts` for tests and stay unreachable through the barrel and the `exports` map; a scan proves only the engine calls them in `src`. ADR-QD-078's "private so a second caller can't skip the report" is amended, not weakened.
-- [ ] **HPLAN-03**: Tests assert plan events as values; one conformance table per side keeps the counter side, read as deltas of the default registry (never a fresh `MetricRegistry`), including an emission-order row ("counted before announced") and a throwing-reporter row, each shown failing once by a scratch variant.
-- [ ] **HPLAN-04**: The internal `dehydrateWith` is deleted and its three test importers retarget; the public `dehydrateDecisions`, its TSDoc contract and its `reporterFor` entry stay; `hydrateWith` stays distinct from `hydrateDecisions`.
-- [ ] **HPLAN-05**: ADR-QD-206 records the phase; ADR-QD-078 is amended, ADR-QD-183's buckets are kept; INV-QD-045/385/386, the affected BEH entries and traceability move with it. Whether `HydrationEngine.ts` joins `stryker.react.mjs` is decided at discuss and recorded.
+- [x] **HPLAN-01**: Each side's events form a full closed union (dehydrate, hydrate, and the re-check side `SeededQuestion` emits), and each side's emitter takes a required hook slot, so an event from another side fails to compile (pinned with `not.toBeAssignableTo` under both tstyche passes).
+- [x] **HPLAN-02**: `planDehydration` (`{ payload, events }`) and `planHydration` (`{ initialValues, events }`) are exported from `HydrationEngine.ts` for tests and stay unreachable through the barrel and the `exports` map; a scan proves only the engine calls them in `src`. ADR-QD-078's "private so a second caller can't skip the report" is amended, not weakened.
+- [x] **HPLAN-03**: Tests assert plan events as values; one conformance table per side keeps the counter side, read as deltas of the default registry (never a fresh `MetricRegistry`), including an emission-order row ("counted before announced") and a throwing-reporter row, each shown failing once by a scratch variant.
+- [x] **HPLAN-04**: The internal `dehydrateWith` is deleted and its three test importers retarget; the public `dehydrateDecisions`, its TSDoc contract and its `reporterFor` entry stay; `hydrateWith` stays distinct from `hydrateDecisions`.
+- [x] **HPLAN-05**: ADR-QD-206 records the phase; ADR-QD-078 is amended, ADR-QD-183's buckets are kept; INV-QD-045/385/386, the affected BEH entries and traceability move with it. Whether `HydrationEngine.ts` joins `stryker.react.mjs` is decided at discuss and recorded.
 
 ### Fold the audit files that exist only to dodge a cycle (Phase 94, ARCH-141, audit)
 
@@ -116,11 +116,11 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | GJOIN-03 | Phase 92 | Complete |
 | GJOIN-04 | Phase 92 | Complete |
 | GJOIN-05 | Phase 92 | Complete |
-| HPLAN-01 | Phase 93 | Pending |
-| HPLAN-02 | Phase 93 | Pending |
-| HPLAN-03 | Phase 93 | Pending |
-| HPLAN-04 | Phase 93 | Pending |
-| HPLAN-05 | Phase 93 | Pending |
+| HPLAN-01 | Phase 93 | Complete |
+| HPLAN-02 | Phase 93 | Complete |
+| HPLAN-03 | Phase 93 | Complete |
+| HPLAN-04 | Phase 93 | Complete |
+| HPLAN-05 | Phase 93 | Complete |
 | AFOLD-01 | Phase 94 | Pending |
 | AFOLD-02 | Phase 94 | Pending |
 | AFOLD-03 | Phase 94 | Pending |
