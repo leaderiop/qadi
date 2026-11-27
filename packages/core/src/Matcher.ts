@@ -742,8 +742,9 @@ const carryOut = (inner: Verdict): Verdict =>
  */
 const someVerdict = (matcher: Matcher, values: ReadonlyArray<unknown>, context: MatcherContext): Verdict => {
   let open: Verdict = "NotHeld";
+  // No hole guard: a hole reads `undefined`, every arm answers that `ValueAbsent`, and
+  // `ValueAbsent` neither holds nor opens, so a hole is skipped as `Array.prototype.some` did.
   for (let i = 0; i < values.length; i++) {
-    if (!(i in values)) continue; // a hole is not an element: `Array.prototype.some` skipped it
     const verdict = judgeMatcher(matcher, values[i], context);
     if (holdsLocal(verdict)) return "Held";
     if (open === "NotHeld" && undeterminedLocal[verdict]) open = verdict;
@@ -758,7 +759,9 @@ const someVerdict = (matcher: Matcher, values: ReadonlyArray<unknown>, context: 
  */
 const everyVerdict = (matcher: Matcher, values: ReadonlyArray<unknown>, context: MatcherContext): Verdict => {
   let open: Verdict = "Held";
-  for (let i = 0; i < values.length; i++) {
+  // `!==` and not `<`: behind the hole guard, a bound of `<=` would read one index past
+  // the end as a hole and skip it, a change no test could see.
+  for (let i = 0; i !== values.length; i++) {
     if (!(i in values)) continue; // a hole is not an element: `Array.prototype.every` skipped it
     const verdict = judgeMatcher(matcher, values[i], context);
     if (undeterminedLocal[verdict]) {

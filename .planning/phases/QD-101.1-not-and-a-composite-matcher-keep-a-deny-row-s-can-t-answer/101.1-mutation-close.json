@@ -1,15 +1,15 @@
 {
-  "close_head": "fb42cb9335d35508d68fbe0f2daca48e0e41fe79",
+  "close_head": "2f742feeb5b926e0c9eff44549717c0539fcd817",
   "files": {
     "packages/core/src/Matcher.ts": {
-      "Killed": 223,
-      "Timeout": 1,
+      "Killed": 224,
+      "Timeout": 2,
       "Survived": 5,
       "NoCoverage": 0,
       "Ignored": 93,
       "CompileError": 0,
       "RuntimeError": 0,
-      "score": 97.82,
+      "score": 97.84,
       "open": [
         {
           "status": "Survived",
@@ -31,14 +31,14 @@
         },
         {
           "status": "Survived",
-          "mutatorName": "ConditionalExpression",
-          "replacement": "true",
+          "mutatorName": "EqualityOperator",
+          "replacement": "depth >= deepest",
           "line": 582
         },
         {
           "status": "Survived",
-          "mutatorName": "EqualityOperator",
-          "replacement": "depth >= deepest",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
           "line": 582
         }
       ]
@@ -97,13 +97,13 @@
           "status": "Survived",
           "mutatorName": "ArithmeticOperator",
           "replacement": "depth - 1",
-          "line": 475
+          "line": 457
         },
         {
           "status": "Survived",
           "mutatorName": "ArithmeticOperator",
           "replacement": "depth - 1",
-          "line": 457
+          "line": 475
         },
         {
           "status": "Survived",
@@ -113,15 +113,15 @@
         },
         {
           "status": "Survived",
-          "mutatorName": "ArithmeticOperator",
-          "replacement": "depth - 1",
-          "line": 751
-        },
-        {
-          "status": "Survived",
           "mutatorName": "ObjectLiteral",
           "replacement": "{}",
           "line": 752
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "depth - 1",
+          "line": 751
         },
         {
           "status": "Survived",
