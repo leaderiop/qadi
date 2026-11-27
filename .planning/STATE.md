@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 101
 current_phase_name: A deny rule that cannot get an answer refuses
 status: executing
-stopped_at: Phase 100 complete, ready to plan Phase 101
-last_updated: "2026-11-27T09:39:45.770Z"
+stopped_at: Completed 101-01-PLAN.md
+last_updated: "2026-11-27T09:53:00.706Z"
 last_activity: 2026-11-27
-last_activity_desc: Phase 100 complete, transitioned to Phase 101
-state_head: 3a84bd35f31af4c1d644a2c52d9136e124a87204
+last_activity_desc: Phase 101 execution started
+state_head: d824f3e0b0121b69d7f8ad4429bdd5406af71b3c
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 21
-  completed_plans: 6
+  completed_plans: 7
   percent: 13
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-27)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase 100 — A rule effect or leaf scope outside its union fails closed
+**Current focus:** Phase 101 — A deny rule that cannot get an answer refuses
 
 ## Current Position
 
-Phase: 101 (A deny rule that cannot get an answer refuses) — READY TO EXECUTE
-Plan: Not started
+Phase: 101 (A deny rule that cannot get an answer refuses) — EXECUTING
+Plan: 2 of 15
 Status: Ready to execute
-Last activity: 2026-11-27 — Phase 100 complete, transitioned to Phase 101
+Last activity: 2026-11-27 — Phase 101 execution started
 
 Progress: [█░░░░░░░░░] 13%
 
@@ -752,6 +752,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase QD-100 P04 | 5min | 2 tasks | 2 files |
 | Phase QD-100 P05 | 25 min | 3 tasks | 10 files |
 | Phase QD-100 P06 | 12min | 2 tasks | 2 files |
+| Phase 101 P01 | 15 min | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -1353,6 +1354,8 @@ Progress: [█░░░░░░░░░] 13%
 - [Phase QD-100]: 100-05: BEH-QD-836 reserved and unused; the closed-union rule amends BEH-QD-111/092/141/319 rather than adding a behaviour (decided autonomously; rejected: minting a behaviour with no requirement of its own)
 - [Phase QD-100]: 100-05: ADR-QD-213 records the hasNotActed consequence of reading an out-of-union scope as Resource as accepted; PortAccess.ts line-339 comment left stale for v1.12
 - [Phase QD-100]: 100-06: effectText reads effectiveEffect's result in both arms so no raw effect is lower-cased (rejected: explaining the guarded lower-casing away)
+- [Phase 101]: D-26 generators: fast-check extending policyArbitrary (draws: answers), not effect/Arbitrary: Arbitrary.schema is not a fast-check arbitrary and draws no port answers
+- [Phase 101]: RED explain describe holds three tests all red on the base; the no-deny-row negative case is folded into a test that first asserts the sentence, since alone it passes on the base
 
 ### Pending Todos
 
@@ -1442,8 +1445,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T07:50:54.590Z
-Stopped at: Phase 100 complete, ready to plan Phase 101
+Last session: 2026-11-27T09:53:00.662Z
+Stopped at: Completed 101-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

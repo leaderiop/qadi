@@ -39,7 +39,7 @@
   - **Undetermined:** relationship `Unknown`, acted `Unknown`, `ReferenceAbsent`, `Incomparable`.
   - **Not undetermined (the rule does not apply):** `ValueAbsent` and `NoneOnFile`.
   - The record also fixes the propagation rule through `AllOf`/`AnyOf`/`Labeled`/`Obliged`/nested `Rules` (first-denial provenance vs Kleene), keeps `not(...)` unchanged (ADR-QD-020), and states where the undetermined mark lives (on `Trace` as an optional field, or walk-internal) together with its wire-version consequence.
-- [ ] **DENY-02**: Regression tests on the phase base are RED.
+- [x] **DENY-02**: Regression tests on the phase base are RED.
   - `rules([denyWhen(hasRelationship("blocked")), permitWhen(hasRole("member"))], { combining: "DenyOverrides" })` with the default `RelationshipResolverNever` allows a member today.
   - The same holds for `denyWhen(hasActed(…, { scope: "Any" }))` under `DecisionHistoryUnknown`, and for an undetermined `ReferenceAbsent`/`Incomparable` comparison.
 - [ ] **DENY-03**: In `evaluate`, under `DenyOverrides` and `FirstApplicable`, an undetermined Deny row refuses.
@@ -188,7 +188,7 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | EFFX-03 | Phase 100 | Complete |
 | EFFX-04 | Phase 100 | Complete |
 | DENY-01 | Phase 101 | Pending |
-| DENY-02 | Phase 101 | Pending |
+| DENY-02 | Phase 101 | Complete |
 | DENY-03 | Phase 101 | Pending |
 | DENY-04 | Phase 101 | Pending |
 | DENY-05 | Phase 101 | Pending |
