@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-19                                    |
-> | Revision       | 1.31                                           |
+> | Revision       | 1.32                                           |
 > | Effective Date | 2026-10-08                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.31 (2026-11-26): BEH-QD-792 new: the hydration entry points live in the hydration engine, and hydrateDecisions takes any value with the hydrate capability (ARCH-138, ADR-QD-204, CCR-QD-483)<br>1.30 (2026-11-25): BEH-QD-231 points to BEH-QD-761 (CCR-QD-477)<br>1.29 (2026-11-22): BEH-QD-695: the table comparison detects a row changed without review (ARCH-118, CCR-QD-463)<br>1.28 (2026-11-22): BEH-QD-695: each reporter is resolved when its row says; the resolver sentence names the one resolver (ARCH-118, ADR-QD-184, CCR-QD-463)<br>1.27 (2026-11-22): BEH-QD-686 and BEH-QD-690's prose is rewrapped to the file's width<br>1.26 (2026-11-22): BEH-QD-686: no type checks that code collects an entry under a reason (ADR-QD-183, CCR-QD-462)<br>1.25 (2026-11-22): BEH-QD-688 and BEH-QD-690: the compiler cannot check that a call site raises a producer, and the characterisation's rows are unchanged, not unedited (ADR-QD-183, CCR-QD-462)<br>1.24 (2026-11-22): BEH-QD-686 to BEH-QD-690: each side's drop events come from one record of buckets, every whole-payload reason has a stated producer, the order is declared once per side and every bucketed entry is counted once (ADR-QD-183, CCR-QD-462)<br>1.23 (2026-11-22): BEH-QD-230 amended: a reporter's thrown value is named through thrownMessage, once, so the containment holds whatever was thrown (ADR-QD-182, CCR-QD-461)<br>1.22 (2026-11-15): BEH-QD-556 added; BEH-QD-148 amended: a seed's fields are the wire's (ADR-QD-157, CCR-QD-435)<br>1.21 (2026-11-14): BEH-QD-151 amended: the announced guard is in SeededQuestion.ts (ADR-QD-155, CCR-QD-433)<br>1.20 (2026-11-14): BEH-QD-517 and BEH-QD-518: Source names SeededQuestion.ts (ADR-QD-155, CCR-QD-433)<br>1.19 (2026-11-14): BEH-QD-230 and BEH-QD-231 amended: each drop reason is a row with its kind; four payload-level reasons (ADR-QD-152, CCR-QD-430)<br>1.18 (2026-11-12): BEH-QD-517 and BEH-QD-518 new; BEH-QD-149, BEH-QD-151 and BEH-QD-152 restated: a seed is held by its question (ADR-QD-149, CCR-QD-427); BEH-QD-151's second requirement reads "a re-check" as the Success(previous, waiting) result of an invalidation, a seed still covering any Initial result until this client answers<br>1.17 (2026-11-12): BEH-QD-230 and BEH-QD-269 decode through untrustedDecoder; BEH-QD-259 restated (exceedsJsonDepth is no longer barrel-reachable); the ninth reason PayloadTooDeep; BEH-QD-488 new (ARCH-78, CCR-QD-421)<br>1.16 (2026-11-10): BEH-QD-146 — dehydrateDecisions never throws: an unencodable policy is left out as UnencodablePolicy; DehydrateOptions.onDropped takes the one HydrationDrop shape; BEH-QD-152 — a throwing onHydrationMismatch is contained; BEH-QD-230 — HydrationDrop gains its reason parameter, eight reasons, a supplied reporter cannot change the outcome (ReporterThrew, every environment); BEH-QD-231 — a refused payload is counted at least once, including with no entries (ARCH-60, CCR-QD-398)<br>1.15 (2026-11-08): BEH-QD-146 — the subject filter, its count, its report and the envelope are one engine function, dehydrateWith, which dehydrateDecisions delegates to; the payload builders are reachable by no other path (ARCH-51, ADR-QD-078 amendment, CCR-QD-390)<br>1.14 (2026-10-08): BEH-QD-151 — a re-check's ports may be remote; links behaviour 34 (ARCH-31, CCR-QD-382)<br>1.13 (2026-10-08): BEH-QD-148 — a `Disclosed` seed that contradicts its own trace (verdict, `visibleFields`, `obligations` or a denial's `reason`) is dropped as `MalformedEntry`, by `@qadi/core's` `decisionDisagreement` (ADR-QD-106, INV-QD-170, CCR-QD-301)<br>1.12 (2026-10-08): BEH-QD-231 — hydration counts are written to and read from the default registry, by construction (ARCH-45, CCR-QD-269)<br>1.11 (2026-10-08): BEH-QD-230 — a refusal of the whole payload is announced as a refusal (`HydrationDrop.wholePayload`), the "two whole-payload refusals" count is corrected to the three it names, and each reason's meaning is `hydrationDropMeaning(reason)`; BEH-QD-231/232 name the panel's sentence as its `summary` (ADR-QD-041 amendment, CCR-QD-203)<br>1.10 (2026-10-06): BEH-QD-268 — the version-1 payload reader is removed as scheduled: only `version: 2` is read, and a payload with no `version` is dropped whole as `UnsupportedPayloadVersion`; `DehydratedDecisionsV1`, `DehydratedEntryV1` and `DehydratedPayload` removed, so BEH-QD-145's `hydrateDecisions` takes `DehydratedDecisions` (ADR-QD-078 amendment, CCR-QD-182)<br>1.9 (2026-10-05): references to `SinkCodec.ts`'s retired `decodeRecordWire`/`decodeSinkRecordWireUnknown` now name `decodeSinkRecord` (ADR-QD-095, CCR-QD-179)<br>1.8 (2026-10-04): ARCH-05 — hydration is one module. BEH-QD-147: withholding is a tagged `Withheld` disclosure on the wire, not a reduced trace and a stand-in "hydrated" reason. BEH-QD-148/149: a hydrated decision is a `SeededAllow`/`SeededDeny`, a type of its own, and a seed reads as a non-`waiting` success holding a `SeededDecision`. BEH-QD-152: `HydrationMismatch.seeded` is a `SeededDecision`; the "stand-in naming nothing" reason for naming the policy from `decided.trace` was wrong (a default payload named the real root) and is replaced by the true one. BEH-QD-230: `UnregisteredAtoms` removed (the atom set owns the capability, so the situation cannot arise), `UnsupportedPayloadVersion` and `MalformedPayload` added, and `hydrateDecisions` never throws. New BEH-QD-268 (the payload is versioned) and BEH-QD-269 (a malformed envelope is dropped, never thrown on). `BEH-QD-145`'s `hydrateDecisions` takes `DehydratedPayload` (CCR-QD-156)<br>1.7 (2026-09-09): BEH-QD-230 gains an explicit requirement that `decodeEntryFields`/`decodePolicy` reject an excess property in an entry or its embedded `Policy` — both called `Schema.decodeUnknownOption` with no `ParseOptions` at all, unlike every one of `Policy.ts`'s own untrusted entry points and `SinkCodec.ts`'s `decodeSinkRecordWireUnknown` (CCR-QD-139); an excess-carrying entry now decodes with `UNTRUSTED_DECODE_OPTIONS` and is refused rather than silently accepted with the extra key dropped (issue #105, CCR-QD-144)<br>1.6 (2026-09-08): BEH-QD-259 — a fifth hydrate-side drop reason, `EntryTooDeep`: `hydrateDecisions` now runs `exceedsJsonDepth` ahead of any recursive `Schema` decode, closing the one recursive decode boundary left unguarded; the total across both ends is six, not five (issue #78, CCR-QD-139)<br>1.5 (2026-09-08): BEH-QD-230 corrected — a fourth hydrate-side silent exit, `MalformedEntry` (a field other than `policy` failing `DehydratedEntry`'s shape check, before `decodePolicy` runs), was missing from the enumeration and the "three" count; the total across both ends is five, not four (CCR-QD-129)<br>1.4 (2026-08-24): BEH-QD-230–232 — hydration's three remaining silent exits announced and every entry counted; INV-QD-045, ADR-QD-052. BEH-QD-146's claim to have closed "the last quiet failure" corrected (CCR-QD-072)<br>1.3 (2026-08-23): BEH-QD-146 — `dehydrateDecisions` reports what it dropped (ADR-QD-041 shape, CCR-QD-057)<br>1.2 (2026-08-23): BEH-QD-152 added — a superseded seed is announced (ADR-QD-041, CCR-QD-056)<br>1.1 (2026-08-23): BEH-QD-151 added — a seed is superseded by this client's own answer; BEH-QD-148 scoped and BEH-QD-149 restated (ADR-QD-039, INV-QD-028, CCR-QD-052)<br>1.0 (2026-07-26): Initial release (CCR-QD-029) |
+> | Change History | 1.32 (2026-11-27): BEH-QD-801 to BEH-QD-804 new: each side's events, its reporter slot, the plan and the one dehydrate entry point; BEH-QD-146, 231, 686 and 690 restated (ARCH-140, ADR-QD-206, CCR-QD-485)<br>1.31 (2026-11-26): BEH-QD-792 new: the hydration entry points live in the hydration engine, and hydrateDecisions takes any value with the hydrate capability (ARCH-138, ADR-QD-204, CCR-QD-483)<br>1.30 (2026-11-25): BEH-QD-231 points to BEH-QD-761 (CCR-QD-477)<br>1.29 (2026-11-22): BEH-QD-695: the table comparison detects a row changed without review (ARCH-118, CCR-QD-463)<br>1.28 (2026-11-22): BEH-QD-695: each reporter is resolved when its row says; the resolver sentence names the one resolver (ARCH-118, ADR-QD-184, CCR-QD-463)<br>1.27 (2026-11-22): BEH-QD-686 and BEH-QD-690's prose is rewrapped to the file's width<br>1.26 (2026-11-22): BEH-QD-686: no type checks that code collects an entry under a reason (ADR-QD-183, CCR-QD-462)<br>1.25 (2026-11-22): BEH-QD-688 and BEH-QD-690: the compiler cannot check that a call site raises a producer, and the characterisation's rows are unchanged, not unedited (ADR-QD-183, CCR-QD-462)<br>1.24 (2026-11-22): BEH-QD-686 to BEH-QD-690: each side's drop events come from one record of buckets, every whole-payload reason has a stated producer, the order is declared once per side and every bucketed entry is counted once (ADR-QD-183, CCR-QD-462)<br>1.23 (2026-11-22): BEH-QD-230 amended: a reporter's thrown value is named through thrownMessage, once, so the containment holds whatever was thrown (ADR-QD-182, CCR-QD-461)<br>1.22 (2026-11-15): BEH-QD-556 added; BEH-QD-148 amended: a seed's fields are the wire's (ADR-QD-157, CCR-QD-435)<br>1.21 (2026-11-14): BEH-QD-151 amended: the announced guard is in SeededQuestion.ts (ADR-QD-155, CCR-QD-433)<br>1.20 (2026-11-14): BEH-QD-517 and BEH-QD-518: Source names SeededQuestion.ts (ADR-QD-155, CCR-QD-433)<br>1.19 (2026-11-14): BEH-QD-230 and BEH-QD-231 amended: each drop reason is a row with its kind; four payload-level reasons (ADR-QD-152, CCR-QD-430)<br>1.18 (2026-11-12): BEH-QD-517 and BEH-QD-518 new; BEH-QD-149, BEH-QD-151 and BEH-QD-152 restated: a seed is held by its question (ADR-QD-149, CCR-QD-427); BEH-QD-151's second requirement reads "a re-check" as the Success(previous, waiting) result of an invalidation, a seed still covering any Initial result until this client answers<br>1.17 (2026-11-12): BEH-QD-230 and BEH-QD-269 decode through untrustedDecoder; BEH-QD-259 restated (exceedsJsonDepth is no longer barrel-reachable); the ninth reason PayloadTooDeep; BEH-QD-488 new (ARCH-78, CCR-QD-421)<br>1.16 (2026-11-10): BEH-QD-146 — dehydrateDecisions never throws: an unencodable policy is left out as UnencodablePolicy; DehydrateOptions.onDropped takes the one HydrationDrop shape; BEH-QD-152 — a throwing onHydrationMismatch is contained; BEH-QD-230 — HydrationDrop gains its reason parameter, eight reasons, a supplied reporter cannot change the outcome (ReporterThrew, every environment); BEH-QD-231 — a refused payload is counted at least once, including with no entries (ARCH-60, CCR-QD-398)<br>1.15 (2026-11-08): BEH-QD-146 — the subject filter, its count, its report and the envelope are one engine function, dehydrateWith, which dehydrateDecisions delegates to; the payload builders are reachable by no other path (ARCH-51, ADR-QD-078 amendment, CCR-QD-390)<br>1.14 (2026-10-08): BEH-QD-151 — a re-check's ports may be remote; links behaviour 34 (ARCH-31, CCR-QD-382)<br>1.13 (2026-10-08): BEH-QD-148 — a `Disclosed` seed that contradicts its own trace (verdict, `visibleFields`, `obligations` or a denial's `reason`) is dropped as `MalformedEntry`, by `@qadi/core's` `decisionDisagreement` (ADR-QD-106, INV-QD-170, CCR-QD-301)<br>1.12 (2026-10-08): BEH-QD-231 — hydration counts are written to and read from the default registry, by construction (ARCH-45, CCR-QD-269)<br>1.11 (2026-10-08): BEH-QD-230 — a refusal of the whole payload is announced as a refusal (`HydrationDrop.wholePayload`), the "two whole-payload refusals" count is corrected to the three it names, and each reason's meaning is `hydrationDropMeaning(reason)`; BEH-QD-231/232 name the panel's sentence as its `summary` (ADR-QD-041 amendment, CCR-QD-203)<br>1.10 (2026-10-06): BEH-QD-268 — the version-1 payload reader is removed as scheduled: only `version: 2` is read, and a payload with no `version` is dropped whole as `UnsupportedPayloadVersion`; `DehydratedDecisionsV1`, `DehydratedEntryV1` and `DehydratedPayload` removed, so BEH-QD-145's `hydrateDecisions` takes `DehydratedDecisions` (ADR-QD-078 amendment, CCR-QD-182)<br>1.9 (2026-10-05): references to `SinkCodec.ts`'s retired `decodeRecordWire`/`decodeSinkRecordWireUnknown` now name `decodeSinkRecord` (ADR-QD-095, CCR-QD-179)<br>1.8 (2026-10-04): ARCH-05 — hydration is one module. BEH-QD-147: withholding is a tagged `Withheld` disclosure on the wire, not a reduced trace and a stand-in "hydrated" reason. BEH-QD-148/149: a hydrated decision is a `SeededAllow`/`SeededDeny`, a type of its own, and a seed reads as a non-`waiting` success holding a `SeededDecision`. BEH-QD-152: `HydrationMismatch.seeded` is a `SeededDecision`; the "stand-in naming nothing" reason for naming the policy from `decided.trace` was wrong (a default payload named the real root) and is replaced by the true one. BEH-QD-230: `UnregisteredAtoms` removed (the atom set owns the capability, so the situation cannot arise), `UnsupportedPayloadVersion` and `MalformedPayload` added, and `hydrateDecisions` never throws. New BEH-QD-268 (the payload is versioned) and BEH-QD-269 (a malformed envelope is dropped, never thrown on). `BEH-QD-145`'s `hydrateDecisions` takes `DehydratedPayload` (CCR-QD-156)<br>1.7 (2026-09-09): BEH-QD-230 gains an explicit requirement that `decodeEntryFields`/`decodePolicy` reject an excess property in an entry or its embedded `Policy` — both called `Schema.decodeUnknownOption` with no `ParseOptions` at all, unlike every one of `Policy.ts`'s own untrusted entry points and `SinkCodec.ts`'s `decodeSinkRecordWireUnknown` (CCR-QD-139); an excess-carrying entry now decodes with `UNTRUSTED_DECODE_OPTIONS` and is refused rather than silently accepted with the extra key dropped (issue #105, CCR-QD-144)<br>1.6 (2026-09-08): BEH-QD-259 — a fifth hydrate-side drop reason, `EntryTooDeep`: `hydrateDecisions` now runs `exceedsJsonDepth` ahead of any recursive `Schema` decode, closing the one recursive decode boundary left unguarded; the total across both ends is six, not five (issue #78, CCR-QD-139)<br>1.5 (2026-09-08): BEH-QD-230 corrected — a fourth hydrate-side silent exit, `MalformedEntry` (a field other than `policy` failing `DehydratedEntry`'s shape check, before `decodePolicy` runs), was missing from the enumeration and the "three" count; the total across both ends is five, not four (CCR-QD-129)<br>1.4 (2026-08-24): BEH-QD-230–232 — hydration's three remaining silent exits announced and every entry counted; INV-QD-045, ADR-QD-052. BEH-QD-146's claim to have closed "the last quiet failure" corrected (CCR-QD-072)<br>1.3 (2026-08-23): BEH-QD-146 — `dehydrateDecisions` reports what it dropped (ADR-QD-041 shape, CCR-QD-057)<br>1.2 (2026-08-23): BEH-QD-152 added — a superseded seed is announced (ADR-QD-041, CCR-QD-056)<br>1.1 (2026-08-23): BEH-QD-151 added — a seed is superseded by this client's own answer; BEH-QD-148 scoped and BEH-QD-149 restated (ADR-QD-039, INV-QD-028, CCR-QD-052)<br>1.0 (2026-07-26): Initial release (CCR-QD-029) |
 
 _Previous: [18 — Policy Explanation](./18-explanation.md)_
 
@@ -163,13 +163,22 @@ REQUIREMENT: `dehydrateDecisions` MUST build its payload only from entries it ha
 Before, both builders were exported from `HydrationEngine.ts`, and "already
 filtered to one subject" was stated only in a doc comment on the envelope builder,
 so a second caller inside `@qadi/react` could have built a payload that skipped
-the filter, its count or its report. Since ARCH-51, the filter, the
-`ForeignSubject` count, the report, `includeTrace` and the envelope are one
-function, `dehydrateWith`, beside `hydrateWith`. The builders are private to it,
-and `dehydrateDecisions` delegates to it
+the filter, its count or its report. The filter, `includeTrace` and the envelope
+are planned by `planDehydration`, beside `hydrateDecisions`' `planHydration`,
+and the `ForeignSubject` count and the report are `emitDehydrate`'s. The
+builders are private to the planner, `dehydrateDecisions` is the planner's one
+caller and the emitter's one caller on this side, and the planners are exported
+for tests and kept out of the barrel
 ([ADR-QD-078](../decisions/078-a-seed-is-its-own-type-and-the-payload-is-versioned.md),
-2026-11-08 amendment). The signature and the bytes it returns are unchanged,
-pinned by tests written before the change.
+2026-11-08 amendment; [BEH-QD-804](#beh-qd-804-dehydratedecisions-is-the-one-dehydrate-entry-point)).
+The signature and the bytes it returns are unchanged, pinned by tests written
+before the change.
+
+> **Amended in CCR-QD-485 (ARCH-140, 2026-11-27).** This paragraph named the one
+> function that held the filter, the count, the report and the envelope. That
+> function is folded into `dehydrateDecisions`: the plan is returned by
+> `planDehydration`, which writes nothing, and the count and the report are the
+> dehydrate emitter's. What the requirement requires is unchanged.
 
 ## BEH-QD-147: The trace is withheld by default
 
@@ -781,7 +790,8 @@ at the page rather than by whoever called the function.
 
 ```ts
 // packages/core/src/HydrationMetrics.ts — written only by
-// packages/react/src/HydrationEvent.ts's `emitHydration`
+// packages/react/src/HydrationEvent.ts's `emitDehydrate`, `emitHydrate`
+// and `emitRecheck`, one per side
 hydrationDehydratedTotal   // counter
 hydrationSeededTotal       // counter
 hydrationDroppedTotal      // frequency, keyed on HydrationDropReason
@@ -814,9 +824,17 @@ REQUIREMENT: A refusal of the whole payload MUST be counted at least once,
 A payload naming another subject with no entries was announced as refused and
 counted zero times, beside a warning that said it had been: the disagreement
 CCR-QD-203 closed for the other two whole-payload reasons. Every exit is now one
-closed `HydrationEvent`, projected once to the counters and the hook
-(`HydrationEvent.ts`), and the rule lives in the projection's `PayloadRefused`
-arm rather than at each call site (CCR-QD-398, ARCH-60).
+event of its side's closed union (`DehydrateEvent`, `HydrateEvent` or
+`RecheckEvent`), projected once to the counters and the hook by that side's
+emitter (`HydrationEvent.ts`), and the rule lives in the hydrate side's projection
+of `PayloadRefused` rather than at each call site (CCR-QD-398, ARCH-60;
+[BEH-QD-801](#beh-qd-801-each-sides-events-form-their-own-closed-union-and-an-event-of-another-side-does-not-compile)).
+
+> **Amended in CCR-QD-485 (ARCH-140, 2026-11-27).** The listing and this paragraph
+> named the one writer of the five metrics and the one six-tag `HydrationEvent`.
+> There are three writers, one per side, each over its own union, and
+> `HydrationEvent` is their sum and a type only. What is counted, and that a
+> refusal counts at least once, is unchanged.
 
 ```
 REQUIREMENT: The counts MUST be readable with no wiring.
@@ -1106,9 +1124,16 @@ each, so a reason given an array and no line compiled, and its entries reached n
 event and no count. A record keyed by the reason union cannot be built without a
 bucket for every reason, and the events are derived from it by one function, so a
 bucket without its event does not exist. No type checks that code collects an entry
-under a reason; `HydrationDropEvents.test.ts` shows it. An entry whose fields
+under a reason; the rows of `HydrationPlan.test.ts` show it, one per reason and per
+combination, and the rows of `HydrationConformance.test.ts` show that each event
+reaches the reporter and the counters. An entry whose fields
 disagree with its policy goes through the same key as any other malformed entry, so
 it is neither a special case nor a second path to the event.
+
+> **Amended in CCR-QD-485 (ARCH-140, 2026-11-27).** This paragraph named the one
+> test file that showed what each reason is collected under, which is retired. The
+> plan rows now hold the events and the conformance rows the counts and the
+> reporter calls. What the requirement requires is unchanged.
 
 ## BEH-QD-687: The dehydrate side reports what it left out from one record of buckets
 
@@ -1185,11 +1210,19 @@ REQUIREMENT: Every entry collected in a bucket MUST be counted exactly once,
 
 The change that collected the drops in records was a refactoring, not a behaviour
 change: a characterisation of every drop event, written against the engine as it
-was, passes on both sides of it, and no existing row of it has had its expected
-values changed. It pins each reason alone, every pair and all three, the entries
+was, passed on both sides of it, and no existing row of it had its expected
+values changed. It pinned each reason alone, every pair and all three, the entries
 that disagree with their policy, each whole-payload reason and each dehydration
 reason alone and together, with the exact events, the reporter calls and the metric
-deltas.
+deltas. That file is retired and each property it held has one seat: the drop events and
+their order are the rows of `HydrationPlan.test.ts`, and the counts and reporter calls
+are the arm rows of `HydrationEvent.test.ts` and the rows of
+`HydrationConformance.test.ts`.
+
+> **Amended in CCR-QD-485 (ARCH-140, 2026-11-27).** This paragraph described the
+> characterisation as one file that passes on both sides of the records change. The
+> characterisation is retired in favour of the plan rows and the conformance rows;
+> what it held is held there, and what the requirement requires is unchanged.
 
 ## BEH-QD-695: Each reporter is resolved when its row says
 
@@ -1258,6 +1291,109 @@ the capability returns `InitialValues` and takes no slot as a parameter
 synchronous ([BEH-QD-145](#beh-qd-145-two-pure-functions-no-react)).
 
 Pinned by `packages/react/test/HydrationTarget.tst.ts` ("hydrateDecisions accepts any value that has the hydrate capability", "an atom set is a hydrate target", "the atom set's hydrate is the written-out signature", "a value holding the written-out hydrate alone is a hydrate target", "a value without hydrate is not a hydrate target", "a value whose hydrate reads another payload is not a hydrate target"), `packages/react/test/Hydration.test.ts` ("a spread copy of the atom set seeds the real questions", "seeds a decision the first render can already read", "REFUSES A PAYLOAD MADE FOR ANOTHER SUBJECT, and does not throw") and `packages/react/test/surface.test.ts` ("exports exactly these runtime values").
+
+## BEH-QD-801: Each side's events form their own closed union, and an event of another side does not compile
+
+> **Decision:** [ADR-QD-206](../decisions/206-hydration-is-tested-through-its-plan.md)
+> **Invariant:** [INV-QD-431](../invariants.md#inv-qd-431-no-event-is-counted-or-announced-on-a-side-it-does-not-belong-to)
+
+```
+REQUIREMENT: Hydration MUST state its events as three closed unions, one per side:
+             `DehydrateEvent` (`Dehydrated`, `LeftOut`), `HydrateEvent` (`Seeded`,
+             `PayloadRefused`, `EntriesDropped`) and `RecheckEvent` (`Rechecked`).
+             `HydrationEvent` MUST be their sum and a type only. `planDehydration`
+             MUST return `DehydrateEvent`s and `planHydration` `HydrateEvent`s, each
+             emitter MUST take only its own side's events, and an event of another
+             side MUST NOT compile where a side's emitter or plan expects its own.
+```
+
+Before, one six-tag `HydrationEvent` and one hooks type covering every side let a hydrate-side
+call hold a re-check and a dehydrate-side call hold a refusal, and the only thing that
+said otherwise was a reader. The refusal is structural, by each member's `_tag` literal, so
+it holds for every value of the type and not for a fresh literal, and a forged event needs
+an `as`, which the house rules forbid. A runtime test cannot observe it: every plan and emitter
+would still count and report the same while an event of another side could reach an emitter
+with no arm for it
+([ADR-QD-206](../decisions/206-hydration-is-tested-through-its-plan.md)).
+
+Pinned by `packages/react/test/HydrationEvent.tst.ts` ("each side's tags are written out", "the full union is the three sides and nothing else", "no dehydrate event is a hydrate or re-check event", "no hydrate event is a dehydrate or re-check event", "a re-check is neither a dehydrate nor a hydrate event", "each planner's events are its own side's", "a plan-side emitter does not take the other plan side's events", "the re-check emitter takes one re-check event and no other side's"), under both compilations of `pnpm test:tstyche`, and by `packages/react/test/HydrationEvent.test.ts`, which drives each arm through its own side's emitter.
+
+## BEH-QD-802: Each side's emitter takes its one reporter slot as a required field, and every announcing tag reaches it
+
+> **Decision:** [ADR-QD-206](../decisions/206-hydration-is-tested-through-its-plan.md)
+> **Invariant:** [INV-QD-431](../invariants.md#inv-qd-431-no-event-is-counted-or-announced-on-a-side-it-does-not-belong-to), [INV-QD-251](../invariants.md#inv-qd-251-a-supplied-reporter-cannot-change-a-hydration-outcome)
+
+```
+REQUIREMENT: Each side's hooks MUST name exactly one reporter slot as a required
+             field whose type is `Reporter | undefined`: `DehydrateHooks.leftOut`,
+             `HydrateHooks.dropped` and `RecheckHooks.mismatch`. A call MUST NOT be
+             able to omit its slot. Each tag that announces MUST reach its side's
+             slot once, with its exact argument, a tag that does not announce MUST
+             call nothing, and every count MUST move before the report is made.
+```
+
+```
+REQUIREMENT: A reporter that throws MUST change neither what the call returns nor a
+             count. It MUST be contained and announced as `ReporterThrew` under the
+             option the caller passed.
+```
+
+A hooks type with three optional slots compiled for a call that left its reporter out. A
+required slot typed `| undefined` says "no reporter" on purpose, because `reporterFor` answers
+`undefined` for it, and that resolution stays the one place a default or a supplied hook is chosen
+([BEH-QD-695](#beh-qd-695-each-reporter-is-resolved-when-its-row-says)). The counts, the order and the
+containment are those of
+[BEH-QD-231](#beh-qd-231-what-crossed-the-network-is-counted-at-both-ends),
+[BEH-QD-690](#beh-qd-690-every-bucketed-entry-is-counted-once-under-its-reason),
+[BEH-QD-689](#beh-qd-689-drop-events-are-emitted-in-an-order-declared-once-per-side) and
+[INV-QD-251](../invariants.md#inv-qd-251-a-supplied-reporter-cannot-change-a-hydration-outcome); this record states the wiring: that each side's plan is emitted after it is built,
+through the one emitter and the one slot.
+
+Pinned by `packages/react/test/HydrationConformance.test.ts` (one table per side, each row
+stating the exact events, the delta on all five metrics and the exact hook calls: "dehydrateDecisions: a plan becomes counts and reports", "hydrateWith: a plan becomes counts and reports", "a seeded question read by the client: a re-check becomes counts and a report", and one throwing-reporter row in each: "a throwing reporter changes neither the payload nor a count, and is named under onDropped once", "a throwing reporter changes neither the seeds nor a count, and is named under onDropped once" and "a throwing reporter changes neither the client's answer nor a count, and is named under onHydrationMismatch once"), `packages/react/test/HydrationEvent.test.ts` ("counts before it announces", "an event with no hook still counts") and `packages/react/test/HydrationEvent.tst.ts` ("each side's hooks name exactly one slot", "a type with no reporter slot is not a side's hooks, and a slot set to undefined is").
+
+## BEH-QD-803: A plan holds a call's whole outcome and writes nothing
+
+> **Decision:** [ADR-QD-206](../decisions/206-hydration-is-tested-through-its-plan.md)
+> **Invariant:** [INV-QD-045](../invariants.md#inv-qd-045-no-entry-leaves-hydration-unaccounted-for), [INV-QD-432](../invariants.md#inv-qd-432-only-the-hydration-engine-calls-the-planners-and-only-each-sides-entry-point-calls-its-emitter)
+
+```
+REQUIREMENT: `planDehydration` MUST return the payload a call writes and the events
+             it implies, and `planHydration` the seeds a call plants and the events
+             it implies. A planner MUST write no metric and call no reporter, so
+             nothing a reporter does can stop an entry being written, seeded or
+             counted, and every exit of a call MUST be an event of its plan.
+```
+
+An entry that is foreign, unencodable, malformed, undecodable, too deep or seeded, and a
+payload refused whole, are each an event of the plan the call builds, so the whole outcome of a
+call is one value that a test can compare with a literal, with no registry, no hook and no
+spy. The rows of the plan golden are one per exit: each reason alone, every pair and all three,
+the whole-payload reasons, the entries that disagree with their policy, and the order of the
+events within a call.
+
+Pinned by `packages/react/test/HydrationPlan.test.ts` ("planDehydration returns the payload and each left-out entry once, in declared order", "planHydration returns each entry drop once, in declared order, and the seeds", "planHydration refuses a payload whole with exactly one event and no seeds", "each plan collects into its own buckets").
+
+## BEH-QD-804: `dehydrateDecisions` is the one dehydrate entry point
+
+> **Decision:** [ADR-QD-206](../decisions/206-hydration-is-tested-through-its-plan.md)
+> **Invariant:** [INV-QD-022](../invariants.md#inv-qd-022-a-hydrated-decision-belongs-to-the-subject-that-hydrates-it), [INV-QD-432](../invariants.md#inv-qd-432-only-the-hydration-engine-calls-the-planners-and-only-each-sides-entry-point-calls-its-emitter)
+
+```
+REQUIREMENT: `dehydrateDecisions` MUST be the one dehydrate entry point: it MUST
+             build the payload through `planDehydration` and then count and report
+             through `emitDehydrate`, and nothing else in the package MUST call
+             either. Its signature, its options, its default reporter and the
+             bytes it returns MUST be those of
+             [BEH-QD-146](#beh-qd-146-a-payload-is-bound-to-one-subject-and-fails-closed).
+```
+
+There was a second function beside it, written so that the entry point could delegate to it;
+with the plan separated from its emission it had nothing left to hold, and an indirection with
+one caller is a place for the two to disagree. The entry point states the rule in the order it
+runs, the plan first and the emitter after it, which is the order the conformance rows hold.
+
+Pinned by `packages/react/test/HydrationEngine.test.ts` ("keeps the first subject's entries, counts and reports the rest, and round-trips", "discloses only when the engine is told to include the trace"), and `packages/react/test/HydrationConformance.test.ts` ("dehydrateDecisions: a plan becomes counts and reports").
 
 ---
 
