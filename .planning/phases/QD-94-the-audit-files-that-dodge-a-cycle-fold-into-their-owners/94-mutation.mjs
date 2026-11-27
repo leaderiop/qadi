@@ -103,9 +103,19 @@ const EQUIVALENT = [];
 /**
  * The record of the hand run with `ignoreStatic: false`, each `{ file, lineText, mutator, replacement, status, killedBy }`: not
  * an allowance, a record that each Ignored mutant of the close on an added line was run and Killed, by the test `killedBy`
- * names. Empty until the close, where `examined <report.json>` prints the entries to copy.
+ * names. `examined <report.json>` prints the entries from the hand run; a mutant whose first recorded killer is a test with a
+ * templated title (which no title list can name) is cited by the plain-titled test the hand-applied mutant was seen to fail.
  */
-const EXAMINED = [];
+const EXAMINED = [
+  {"file":"packages/audit/src/AuditEntry.ts","lineText":"export const isCodecMade = (entry: unknown): entry is AuditEntry =>","mutator":"ArrowFunction","replacement":"() => undefined","status":"Killed","killedBy":"sequenced, unsequenced and mixed entries, in any order, with or without keyMaterial"},
+  {"file":"packages/audit/src/AuditWriteOutcome.ts","lineText":"const lostRow = (lost: LostWord): UnwrittenRow => ({ durability: \"Lost\", lost });","mutator":"ArrowFunction","replacement":"() => undefined","status":"Killed","killedBy":"DecisionSink.record never fails, even when the trail port write fails"},
+  {"file":"packages/audit/src/AuditWriteOutcome.ts","lineText":"const STAGING_ONLY: UnwrittenRow = { durability: \"StagingOnly\" };","mutator":"ObjectLiteral","replacement":"{}","status":"Killed","killedBy":"Staged: staging only, with no word"},
+  {"file":"packages/audit/src/AuditWriteOutcome.ts","lineText":"const STAGING_ONLY: UnwrittenRow = { durability: \"StagingOnly\" };","mutator":"StringLiteral","replacement":"\"\"","status":"Killed","killedBy":"Staged: staging only, with no word"},
+  {"file":"packages/audit/src/AuditWriteOutcome.ts","lineText":"Match.tagsExhaustive({","mutator":"ObjectLiteral","replacement":"{}","status":"Killed","killedBy":"DecisionSink.record never fails, even when the trail port write fails"},
+  {"file":"packages/audit/src/AuditWriteOutcome.ts","lineText":"NotWired: () => lostRow(\"not_wired\"),","mutator":"ArrowFunction","replacement":"() => undefined","status":"Killed","killedBy":"DecisionSink.record never fails, even when the trail port write fails"},
+  {"file":"packages/audit/src/AuditWriteOutcome.ts","lineText":"Staged: () => STAGING_ONLY,","mutator":"ArrowFunction","replacement":"() => undefined","status":"Killed","killedBy":"with staging wired, a write failure leaves the staged entry un-discarded"},
+  {"file":"packages/audit/src/AuditWriteOutcome.ts","lineText":"StageFailed: () => lostRow(\"failed\"),","mutator":"ArrowFunction","replacement":"() => undefined","status":"Killed","killedBy":"while open, a staging failure is a genuine, unrecoverable loss too"},
+];
 /**
  * Ignored mutants a close may hold beyond its base side, each `{ file, mutator, replacement, lineText, reason }`: one entry per
  * mutant, with the reason no test can reach it.
