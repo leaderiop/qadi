@@ -249,6 +249,43 @@ export interface GateRegistryLike {
   readonly subscribe: (listener: () => void) => () => void;
 }
 
+/** What the registry reads as: absent, the registry's own list, or why the read or the watch threw. */
+export type RegistryRead = Data.TaggedEnum<{
+  /** No registry was handed. */
+  Unwatched: {};
+  /** The registry's own array, never copied. */
+  Read: { readonly instances: ReadonlyArray<GateInstanceLike> };
+  /**
+   * `instances` or `subscribe` threw. `reason` is `causeMessage`'s text of the throw, a
+   * `Cause.pretty` trace whenever one renders, for the host's own process: it must not cross
+   * a trust boundary.
+   */
+  Failed: { readonly reason: string };
+}>;
+
+export const RegistryRead = Data.taggedEnum<RegistryRead>();
+
+/** What the questions thunk reads as: absent, its answer, or why it threw. */
+export type AskedRead = Data.TaggedEnum<{
+  /** No thunk was handed. */
+  Unhanded: {};
+  Read: { readonly questions: ReadonlyArray<AskedQuestionLike> };
+  /**
+   * The thunk, or comparing its answer, threw. `reason` is `causeMessage`'s text of the
+   * throw, a `Cause.pretty` trace whenever one renders, for the host's own process: it must
+   * not cross a trust boundary.
+   */
+  Failed: { readonly reason: string };
+}>;
+
+export const AskedRead = Data.taggedEnum<AskedRead>();
+
+/** Both halves, in one value so no reader sees one without the other. */
+export interface GatesSnapshot {
+  readonly registry: RegistryRead;
+  readonly asked: AskedRead;
+}
+
 /**
  * One asked question and the guards asking it right now; none is a real and common state.
  *

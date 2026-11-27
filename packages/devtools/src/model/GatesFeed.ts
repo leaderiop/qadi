@@ -22,7 +22,6 @@
  * Exported from the package root (ADR-QD-173): a shell builds it in a scope it owns.
  */
 import * as Cause from "effect/Cause";
-import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Schedule from "effect/Schedule";
@@ -31,45 +30,14 @@ import { causeMessage } from "@qadi/core";
 import { makeConfigure } from "./ConfigurePrologue.ts";
 import { DEFAULT_DIAGNOSTICS_INTERVAL_MILLIS } from "./Diagnostics.ts";
 import { makeExternalStore, sameFields } from "./ExternalStore.ts";
-import type { AskedQuestionLike, GateInstanceLike, GateRegistryLike } from "./Gates.ts";
+import {
+  AskedRead,
+  RegistryRead,
+  type AskedQuestionLike,
+  type GateRegistryLike,
+  type GatesSnapshot,
+} from "./Gates.ts";
 import { makeSupersedingRun } from "./SupersedingRun.ts";
-
-/** What the registry reads as: absent, the registry's own list, or why the read or the watch threw. */
-export type RegistryRead = Data.TaggedEnum<{
-  /** No registry was handed. */
-  Unwatched: {};
-  /** The registry's own array, never copied. */
-  Read: { readonly instances: ReadonlyArray<GateInstanceLike> };
-  /**
-   * `instances` or `subscribe` threw. `reason` is `causeMessage`'s text of the throw, a
-   * `Cause.pretty` trace whenever one renders, for the host's own process: it must not cross
-   * a trust boundary.
-   */
-  Failed: { readonly reason: string };
-}>;
-
-export const RegistryRead = Data.taggedEnum<RegistryRead>();
-
-/** What the questions thunk reads as: absent, its answer, or why it threw. */
-export type AskedRead = Data.TaggedEnum<{
-  /** No thunk was handed. */
-  Unhanded: {};
-  Read: { readonly questions: ReadonlyArray<AskedQuestionLike> };
-  /**
-   * The thunk, or comparing its answer, threw. `reason` is `causeMessage`'s text of the
-   * throw, a `Cause.pretty` trace whenever one renders, for the host's own process: it must
-   * not cross a trust boundary.
-   */
-  Failed: { readonly reason: string };
-}>;
-
-export const AskedRead = Data.taggedEnum<AskedRead>();
-
-/** Both halves, in one value so no reader sees one without the other. */
-export interface GatesSnapshot {
-  readonly registry: RegistryRead;
-  readonly asked: AskedRead;
-}
 
 /** What a host hands over: a registry to watch and a thunk to read, both its own. */
 export interface GatesFeedInputs {

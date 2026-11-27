@@ -48,9 +48,10 @@ export {
   searchTextOf,
 } from "./model/Filters.ts";
 export type { Filters } from "./model/Filters.ts";
-export type { AskedQuestionLike, GateInstanceLike, GateRegistryLike } from "./model/Gates.ts";
-export { AskedRead, RegistryRead, makeGatesFeed } from "./model/GatesFeed.ts";
-export type { GatesFeed, GatesFeedInputs, GatesSnapshot } from "./model/GatesFeed.ts";
+export { AskedRead, RegistryRead } from "./model/Gates.ts";
+export type { AskedQuestionLike, GateInstanceLike, GateRegistryLike, GatesSnapshot } from "./model/Gates.ts";
+export { makeGatesFeed } from "./model/GatesFeed.ts";
+export type { GatesFeed, GatesFeedInputs } from "./model/GatesFeed.ts";
 export type { HeldChoice } from "./model/HeldChoice.ts";
 export { hasHydrated, hydrationActivity, unaccountedEntries } from "./model/Hydration.ts";
 export type { HydrationActivity, HydrationDrops } from "./model/Hydration.ts";

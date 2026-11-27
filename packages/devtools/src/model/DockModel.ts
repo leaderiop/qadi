@@ -61,17 +61,14 @@ import { callAll, makeDerivedStore, type ReadableStore } from "./ExternalStore.t
 import {
   joinQuestions,
   type AskedQuestionLike,
+  type AskedRead,
   type GateRegistryLike,
+  type GatesSnapshot,
   type JoinInput,
   type QuestionsSnapshot,
-} from "./Gates.ts";
-import {
-  makeGatesFeed,
-  type AskedRead,
-  type GatesFeedInputs,
-  type GatesSnapshot,
   type RegistryRead,
-} from "./GatesFeed.ts";
+} from "./Gates.ts";
+import { makeGatesFeed, type GatesFeedInputs } from "./GatesFeed.ts";
 import { makeHeldChoiceStore, type HeldChoiceStore } from "./HeldChoice.ts";
 import { hydrationView, type HydrationInput, type HydrationView } from "./HydrationView.ts";
 import { makeLensSession, type LensSession } from "./LensSession.ts";
