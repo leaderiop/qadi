@@ -1,4 +1,4 @@
-# Qadi — Architecture Waves (latest: v1.11 Arch Wave 16)
+# Qadi — Architecture Waves (current: v1.12 Arch Wave 17)
 
 ## What This Is
 
@@ -12,6 +12,46 @@ module was a shallow pass-through.
 
 The review is at https://claude.ai/artifact/LH5dLGadz28NyzmZez9jcX, with a local copy at
 `/tmp/claude-1002/-home-yopu-Project-Perso-qadi/588341bb-9f42-4e6e-b1a3-ed991ed47acf/scratchpad/qadi-architecture-review.html`.
+
+## Current Milestone: v1.12 Arch Wave 17
+
+**Goal:** Resolve all eight candidates of the 2026-11-27 architecture review, in the order the review ranked them, each
+by a change or by a recorded decision.
+
+**Target features (Phases 92–99, ARCH-139…146, strictly serial):**
+- 92: The gates join reads the feed's closed unions directly. `joinQuestions` takes the `GatesSnapshot` (and the supplied
+  questions), so `DockModel`'s `registryInput`/`askedInput`/`joinInputOf` and `Gates.ts`'s optional-field `JoinInput` with
+  its "failed wins" precedence go; the impossible `gates`+`failed` state cannot be written; the "unsampled" rule is stated
+  once (devtools; touches ADR-QD-162, ADR-QD-169 D6–7)
+- 93: Hydration is tested through its plan. Each side has its own event set and a required hook (`leftOut`, `dropped`,
+  `mismatch`), so a wrong-side event fails to compile; `planDehydration`/`planHydration` become the package-private test
+  surface and events are asserted as values, with one conformance test keeping the counter side; the duplicate
+  `dehydrateWith`/`dehydrateDecisions` name goes (react; reopens ADR-QD-078, keeps ADR-QD-183)
+- 94: The audit files that exist only to dodge an import cycle fold into the modules that own their concepts. The
+  codec-made mark becomes module-local to `AuditEntry.ts` (no exported `markCodecMade`), `RowsRefusalCases` moves beside
+  `HostBatch`'s builder, `unwrittenRow` moves into `AuditWriteOutcome.ts` over the real union; each fold proven acyclic
+  by `pnpm circular` (audit; amends ADR-QD-161 D3, ADR-QD-190, ADR-QD-202 D1)
+- 95: The configure prologue owns the held input and the closed guard, so the three feeds' `held`/`hold` copies go; the
+  "unchanged two-field snapshot publishes nothing" rule reuses `ExternalStore`'s `sameFields`; `GatesFeed`'s two
+  failure-key memos are stated once (devtools; ADR-QD-192 D2, ADR-QD-200 D4)
+- 96: Gate-kind facts live beside `GateKind` (React-free), and `GateIdentity.wraps` is derived from `kind`, not stored or
+  compared; the unreachable "re-registers when only wraps changed" rows go (react; amends ADR-QD-186 D3, moves
+  ADR-QD-111's `KIND_FACTS`)
+- 97: The signature answer goes straight into the one verdict row: the row takes `(leaf, signatures)`, `SignatureAnswer`
+  stops being a pass-through, and core's fixture judgements hand devtools' `Remedies` the row's outcome, so nothing
+  outside the row decides "held" (core, devtools; ADR-QD-167, ADR-QD-189, INV-QD-353)
+- 98: One leaf read keyed by leaf tag, derived from the descriptions' `asks`, with the missing-resource name stated on the
+  description. Opens with a benchmark spike and may close as a recorded rejection (core; AGENTS.md §5 spans,
+  ADR-QD-203 benchmark gate, ADR-QD-109/134)
+- 99: The review's small finds: each feed's pre-build snapshot is stated once in the feed (`idleDiagnostics`,
+  `idleTimeline`, `NO_HYDRATION`); the hydration vocabulary moves into `HydrationEvent.ts` with its stale comments and
+  two re-export hops; `SIGNALS`' unread `resolved` is deleted or enforced; `StoppedBox`'s copy joins its `FEEDS` table
+  (devtools, react; ADR-QD-173 D5, ADR-QD-184 D1, ADR-QD-201)
+
+**Source review:** `/private/tmp/claude-502/-Users-mohammadalmechkor-Projects-Perso-qadi/3d1453f7-cb7b-4d80-8449-7e5c9c91356e/scratchpad/architecture-review-20261127.html`
+(session-scoped; `.planning/phases/_WAVE17-CONTEXT.md` holds everything a planner needs). Branch `arch-wave-17`, off
+`main` at `866622ef` (v1.11 merged as #166). No merge, no release. Scope (all eight), order and research (run) were
+chosen by the owner on 2026-11-27.
 
 ## Previous Milestone: v1.11 Arch Wave 16 (completed 2026-11-27; not released)
 
@@ -552,7 +592,7 @@ logged, counted or spanned.
 
 ### Active
 
-Next milestone not yet defined (`/gsd-new-milestone`). v1.11's requirements are archived in `.planning/milestones/v1.11-REQUIREMENTS.md`.
+v1.12 Arch Wave 17 (Phases 92–99): see `.planning/REQUIREMENTS.md`. v1.11's requirements are archived in `.planning/milestones/v1.11-REQUIREMENTS.md`.
 
 ### Out of Scope
 
@@ -862,4 +902,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-27 after v1.11 milestone*
+*Last updated: 2026-11-27 after starting v1.12 milestone*
