@@ -13,8 +13,7 @@ import { expect, test } from "tstyche";
 import { verifiedArchiveFacts } from "../src/ArchiveFacts.ts";
 import type { ArchiveInputRefusal } from "../src/ArchiveFacts.ts";
 import type { AuditEntry } from "../src/AuditEntry.ts";
-import type { RowsRefusalCases } from "../src/CodecMade.ts";
-import type { AdmittedRows, NowRefusalCases, admitRows } from "../src/HostBatch.ts";
+import type { AdmittedRows, NowRefusalCases, RowsRefusalCases, admitRows } from "../src/HostBatch.ts";
 import type { RetentionInputRefusal } from "../src/Retention.ts";
 
 /** A class with the shape of `AdmittedRows` and a brand of its own: the same fields, a different declaration. */

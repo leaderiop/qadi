@@ -12,17 +12,26 @@ import * as Data from "effect/Data";
 import * as Result from "effect/Result";
 import type { AuditEntry } from "./AuditEntry.ts";
 import { isCodecMade } from "./CodecMade.ts";
-import type { RowsRefusalCases } from "./CodecMade.ts";
 
 /**
  * Why a `now` is refused: it is not a finite number.
  *
- * Stated once, beside the check that answers it, and shared into both public refusal unions as `RowsRefusalCases` is,
- * so a `now` is refused in one place and by one reading of "finite".
+ * This step states the two refusal fragments every function that takes a batch shares, the `now` fragment and the
+ * rows fragment, beside the checks that answer them. Each is spread into both public refusal unions
+ * (`ArchiveInputRefusal`, `RetentionInputRefusal`), so a `now` and a list of rows are each refused in one place by one
+ * reading.
  */
 export type NowRefusalCases = {
   /** `now` is not a finite number; `value` is what was given. */
   readonly NowNotFinite: { readonly value: unknown };
+};
+
+/** Why a host's rows are refused: `entries` is not a list, or an entry is not a row the codec made. */
+export type RowsRefusalCases = {
+  /** `entries` is not a list; `value` is what was given. */
+  readonly EntriesNotAList: { readonly value: unknown };
+  /** The entry at `index` is not a row the codec made. */
+  readonly EntryNotMadeByCodec: { readonly index: number };
 };
 
 type NowRefusal = Data.TaggedEnum<NowRefusalCases>;

@@ -33,20 +33,6 @@ export const markCodecMade = <Row extends object>(row: Row): Row => {
 };
 
 /**
- * Why a host's rows are refused: the two members every function that takes rows shares.
- *
- * `ArchiveInputRefusal` and `RetentionInputRefusal` each add the members of their own
- * inputs to these, so a row is refused in one place and by one reading of "a row the
- * codec made" (ADR-QD-190).
- */
-export type RowsRefusalCases = {
-  /** `entries` is not a list; `value` is what was given. */
-  readonly EntriesNotAList: { readonly value: unknown };
-  /** The entry at `index` is not a row the codec made. */
-  readonly EntryNotMadeByCodec: { readonly index: number };
-};
-
-/**
  * Whether `entry` is a row the codec made: the question the admission step asks of each
  * entry of a host's rows.
  *

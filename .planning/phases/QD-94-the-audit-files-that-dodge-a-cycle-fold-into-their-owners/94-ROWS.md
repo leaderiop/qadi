@@ -79,11 +79,11 @@ expands into 12 tests (vitest ran 15 = 3 + 12); the three `.tst.ts` files hold 5
 
 ## packages/audit/test/HostBatch.tst.ts
 
-- each public refusal union is its members spelled out — open
-- each public refusal union is its two fragments plus its own members — open
-- the shared members are one type in both unions — open
-- admitted rows are nominal — open
-- verifiedArchiveFacts takes only admitted rows — open
+- each public refusal union is its members spelled out — retargeted
+- each public refusal union is its two fragments plus its own members — retargeted
+- the shared members are one type in both unions — retargeted
+- admitted rows are nominal — retargeted
+- verifiedArchiveFacts takes only admitted rows — retargeted
 
 ## packages/audit/test/UnwrittenRow.test.ts
 
