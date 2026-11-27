@@ -141,7 +141,7 @@
 ### Cross-cutting (every v1.13 phase)
 
 - [ ] **AX-01**: `pnpm check:pr < /dev/null` is green at the end of each phase.
-- [ ] **AX-02**: Spec ids:
+- [x] **AX-02**: Spec ids:
   - Each phase reserves its ids with `node scripts/next-id.mjs` at the phase's start. It reads every worktree, so v1.12's ids are never reused.
   - The first ids are already reserved: ADR-QD-213, CCR-QD-492, INV-QD-445, BEH-QD-836.
   - Each phase records its ADR (or names it "Unused" in its CCR row), its CCR row, and its BEH, INV and traceability changes.
@@ -153,7 +153,7 @@
   - it runs under `TestClock` where time matters;
   - the failing text is recorded.
 - [x] **AX-07**: `spec/overview.md` names every added export and drops every removed one (gate 13), and gate 14 probes every changed public signature. Each edited public package gets a changeset: a patch, or a minor for F1 and F6.
-- [ ] **AX-08**: No D-numbers, plan-local ids or phase numbers enter shipped source, test titles or BDD scenarios. Nothing is released, published, pushed or merged. Nothing under `.planning/milestones` is staged with `git add -A`. The `arch-wave-17` worktree is never touched.
+- [x] **AX-08**: No D-numbers, plan-local ids or phase numbers enter shipped source, test titles or BDD scenarios. Nothing is released, published, pushed or merged. Nothing under `.planning/milestones` is staged with `git add -A`. The `arch-wave-17` worktree is never touched.
 
 ## Future Requirements
 
@@ -219,13 +219,13 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | FEED-02 | Phase 107 | Pending |
 | FEED-03 | Phase 107 | Pending |
 | AX-01 | Phases 100–107 (every phase) | Pending |
-| AX-02 | Phases 100–107 (every phase) | Pending |
+| AX-02 | Phases 100–107 (every phase) | Complete |
 | AX-03 | Phases 100–107 (every phase) | Complete |
 | AX-04 | Phases 100–107 (every phase) | Complete |
 | AX-05 | Phases 100–107 (every phase) | Pending |
 | AX-06 | Phases 100–107 (every phase) | Complete |
 | AX-07 | Phases 100–107 (every phase) | Complete |
-| AX-08 | Phases 100–107 (every phase) | Pending |
+| AX-08 | Phases 100–107 (every phase) | Complete |
 
 **Coverage:**
 - v1.13 requirements: 43 total (35 phase-specific + 8 cross-cutting)

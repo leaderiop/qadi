@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 100
 current_phase_name: A rule effect or leaf scope outside its union fails closed
 status: executing
-stopped_at: Completed QD-100-04-PLAN.md
-last_updated: "2026-11-27T07:32:47.185Z"
+stopped_at: Completed QD-100-05-PLAN.md
+last_updated: "2026-11-27T07:42:11.394Z"
 last_activity: 2026-11-27
 last_activity_desc: Phase 100 execution started
-state_head: 5bd7bfa3b441f155d368ca28e48e7dd9eca54baf
+state_head: 032d4989be76e337daadc2e74449d3b771f5f588
 progress:
   total_phases: 8
   completed_phases: 0
   total_plans: 6
-  completed_plans: 4
+  completed_plans: 5
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 ## Current Position
 
 Phase: 100 (A rule effect or leaf scope outside its union fails closed) — EXECUTING
-Plan: 5 of 6
+Plan: 6 of 6
 Status: Ready to execute
 Last activity: 2026-11-27 — Phase 100 execution started
 
@@ -749,6 +749,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase QD-100 P02 | 15min | 2 tasks | 8 files |
 | Phase 100 P03 | 10min | 2 tasks | 3 files |
 | Phase QD-100 P04 | 5min | 2 tasks | 2 files |
+| Phase QD-100 P05 | 25 min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -1347,6 +1348,8 @@ Progress: [░░░░░░░░░░] 0%
 - [Phase 100]: Row-by-row agreement generator draws rule effects half members, half out-of-union values; rejected a flat constantFrom that starves Permit/Deny rows.
 - [Phase QD-100]: effectiveEffect is public and isRuleEffect package-private; AlignedNode.effect carries the evaluated effect (ADR-QD-213, decided autonomously; rejected: a table-based effectiveEffect, Schema.is on the walk)
 - [Phase 100]: 100-03: isResourceScoped is scope !== Any (out-of-union scope reads as Resource); isHistoryScope is a separate membership test read only by explain; rejected a table normaliser for the scope test
+- [Phase QD-100]: 100-05: BEH-QD-836 reserved and unused; the closed-union rule amends BEH-QD-111/092/141/319 rather than adding a behaviour (decided autonomously; rejected: minting a behaviour with no requirement of its own)
+- [Phase QD-100]: 100-05: ADR-QD-213 records the hasNotActed consequence of reading an out-of-union scope as Resource as accepted; PortAccess.ts line-339 comment left stale for v1.12
 
 ### Pending Todos
 
@@ -1436,8 +1439,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T07:32:47.150Z
-Stopped at: Completed QD-100-04-PLAN.md
+Last session: 2026-11-27T07:42:11.358Z
+Stopped at: Completed QD-100-05-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
