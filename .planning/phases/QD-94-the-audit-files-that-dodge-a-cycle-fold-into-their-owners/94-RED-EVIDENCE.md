@@ -354,3 +354,116 @@ spec/README.md:533 opens a dated note that is not exactly its record shape: > **
 94-check.mjs unchanged: exit 0: unchanged: 15 path(s) equal phase_base
 94-check.mjs commit docs(94-01): record the mutation base: exit 0: commit: docs(94-01): record the mutation base
 ```
+
+## Plan 10
+
+### earlier-ledger-row: a fixed row changed by one word
+- scratch: v-ledger at 905ef38c8d
+- edit: in the clone's copy of 94-earlier-checks.mjs, the 85-check.mjs frame-reads-status row's line reads 'only' where it read 'alone', committed
+- command: node .planning/phases/QD-94-the-audit-files-that-dodge-a-cycle-fold-into-their-owners/94-earlier-checks.mjs
+- diff: 883211615390b09ee732de0c0af525665386ea1eeb379a451cbf1954c5cf7556 (1 files, +1 -1)
+- exit: 1
+- result: seen failing
+```
+85-check.mjs frame-reads-status: expected the line "frame-reads-status: the dock frame reads the poll's status only", got "frame-reads-status: the dock frame reads the poll's status alone"
+85-check.mjs no-react-in-model: exit 0: no-react-in-model: the hydration view is pure, and no model file imports React
+85-check.mjs three-predicates: exit 1: packages/devtools/src/model/DockModel.ts: the questions guard "supplied === undefined && isUnsampled(" appears 0 times, not once
+85-check.mjs panel-decides-nothing: exit 0: panel-decides-nothing: the panel renders the hydration view and decides nothing
+85-check.mjs frame-reads-status: exit 0: frame-reads-status: the dock frame reads the poll's status alone
+85-check.mjs records: exit 0: records: the pinned-by lists name tests that exist
+85-check.mjs records --close: exit 0: records: the pinned-by lists name tests that exist, and every reserved record is written
+86-check.mjs owner-shape: exit 0: owner-shape: the registry's lifetime is kept by one React-free module
+86-check.mjs provider-forwards-only: exit 0: provider-forwards-only: the provider builds the owner once and only forwards to it
+86-check.mjs records: exit 0: records: the pinned-by lists name tests that exist
+86-check.mjs records --close: exit 0: records: the pinned-by lists name tests that exist, and every reserved record is written
+86-pinned-check.mjs: exit 1: packages/react/src/RegistryLease.ts is reported as M against its base, not unchanged
+85-check.mjs --self-test: exit 0: self-test: 245 passed
+85-pinned-check.mjs --self-test: exit 0: self-test: 37 passed
+85-mutation.mjs --self-test: exit 0: self-test: 57 passed
+85-earlier-checks.mjs --self-test: exit 0: self-test: 17 passed
+86-check.mjs --self-test: exit 0: self-test: 262 passed
+86-pinned-check.mjs --self-test: exit 0: self-test: 18 passed
+86-mutation.mjs --self-test: exit 0: self-test: 64 passed
+86-earlier-checks.mjs --self-test: exit 0: self-test: 21 passed
+87-check.mjs stated-run-shape: exit 0: stated-run-shape: StatedRun.ts is the one run that states its stop
+87-check.mjs prologue-shape: exit 0: prologue-shape: ConfigurePrologue.ts is the one configure prologue
+87-check.mjs feeds-supply-only-engine: exit 0: feeds-supply-only-engine: timeline, diagnostics, gates supply only their engine
+87-check.mjs session-stop: exit 0: session-stop: the session starts its runs through the stated run
+87-check.mjs simulator-pre: exit 0: simulator-pre: the broken-run box is a labelled preformatted block
+87-check.mjs onfailure-gone: exit 0: onfailure-gone: no failure hook remains
+87-check.mjs built-feeds-once: exit 0: built-feeds-once: test/builtFeeds.ts builds and configures through one helper
+87-check.mjs records: exit 0: records: the pinned-by lists name tests that exist
+87-pinned-check.mjs: exit 1: packages/devtools/test/helpers.ts: differs from its base text at line 14
+87-check.mjs --self-test: exit 0: self-test: 301 passed
+87-pinned-check.mjs --self-test: exit 0: self-test: 35 passed
+87-mutation.mjs --self-test: exit 0: self-test: 103 passed
+87-earlier-checks.mjs --self-test: exit 0: self-test: 21 passed
+88-check.mjs box-keys-itself: exit 0: box-keys-itself: the stopped box keys itself, decides its alert at mount and records at commit; the notices hand it the notice whole
+88-check.mjs ledger-module: exit 0: ledger-module: the stop ledger is one React-free module holding stop and count, imported in src only by the box and the hook
+88-check.mjs records: exit 0: records: the pinned-by lists name tests that exist
+88-pinned-check.mjs: exit 1: packages/devtools/test/model/ConfigureRule.test.ts: differs from its base text at line 27
+88-check.mjs --self-test: exit 0: self-test: 302 passed
+88-pinned-check.mjs --self-test: exit 0: self-test: 38 passed
+88-mutation.mjs --self-test: exit 0: self-test: 68 passed
+```
+
+### earlier-twice: a keyed subject landed twice
+- scratch: v-twice at b1fdedcf3e
+- edit: two commits in the clone, each appending one line to packages/audit/test/ForeignRows.test.ts, both carrying the foreign rows subject
+- command: node .planning/phases/QD-94-the-audit-files-that-dodge-a-cycle-fold-into-their-owners/94-earlier-checks.mjs
+- diff: 23e4cfe207d552d6d0db4a2c17ec585cee907d7691a45932133b762d550a629f (1 files, +2 -0)
+- exit: 1
+- result: seen failing
+```
+2 commits carry the subject: test(94-11): pin that a row's prototype or its structured clone is refused by every reader of rows
+```
+
+### earlier-held-file: a held audit test gains a line
+- scratch: v-held2 at 965f4317e9
+- edit: one comment line appended to the clone's packages/audit/test/ArchiveRoundTrip.test.ts, a file both 89-pinned-check.mjs and 91-pinned-check.mjs hold byte for byte that no commit of the phase edits, committed
+- command: node .planning/phases/QD-94-the-audit-files-that-dodge-a-cycle-fold-into-their-owners/94-earlier-checks.mjs
+- diff: 1197baa220ceebc3dee6514d4dd004d0a413305104d339c807ae30444548b846 (1 files, +1 -0)
+- exit: 1
+- result: seen failing
+```
+89-pinned-check.mjs: unexpected reason "packages/audit/test/ArchiveRoundTrip.test.ts: differs from its base text at line 454"
+91-pinned-check.mjs: unexpected reason "packages/audit/test/ArchiveRoundTrip.test.ts: differs from its base text at line 454"
+91-pinned-check.mjs --all-applied: unexpected reason "packages/audit/test/ArchiveRoundTrip.test.ts: differs from its base text at line 454"
+85-check.mjs no-react-in-model: exit 0: no-react-in-model: the hydration view is pure, and no model file imports React
+85-check.mjs three-predicates: exit 1: packages/devtools/src/model/DockModel.ts: the questions guard "supplied === undefined && isUnsampled(" appears 0 times, not once
+85-check.mjs panel-decides-nothing: exit 0: panel-decides-nothing: the panel renders the hydration view and decides nothing
+85-check.mjs frame-reads-status: exit 0: frame-reads-status: the dock frame reads the poll's status alone
+85-check.mjs records: exit 0: records: the pinned-by lists name tests that exist
+85-check.mjs records --close: exit 0: records: the pinned-by lists name tests that exist, and every reserved record is written
+86-check.mjs owner-shape: exit 0: owner-shape: the registry's lifetime is kept by one React-free module
+86-check.mjs provider-forwards-only: exit 0: provider-forwards-only: the provider builds the owner once and only forwards to it
+86-check.mjs records: exit 0: records: the pinned-by lists name tests that exist
+86-check.mjs records --close: exit 0: records: the pinned-by lists name tests that exist, and every reserved record is written
+86-pinned-check.mjs: exit 1: packages/react/src/RegistryLease.ts is reported as M against its base, not unchanged
+85-check.mjs --self-test: exit 0: self-test: 245 passed
+85-pinned-check.mjs --self-test: exit 0: self-test: 37 passed
+85-mutation.mjs --self-test: exit 0: self-test: 57 passed
+85-earlier-checks.mjs --self-test: exit 0: self-test: 17 passed
+86-check.mjs --self-test: exit 0: self-test: 262 passed
+86-pinned-check.mjs --self-test: exit 0: self-test: 18 passed
+86-mutation.mjs --self-test: exit 0: self-test: 64 passed
+86-earlier-checks.mjs --self-test: exit 0: self-test: 21 passed
+87-check.mjs stated-run-shape: exit 0: stated-run-shape: StatedRun.ts is the one run that states its stop
+87-check.mjs prologue-shape: exit 0: prologue-shape: ConfigurePrologue.ts is the one configure prologue
+87-check.mjs feeds-supply-only-engine: exit 0: feeds-supply-only-engine: timeline, diagnostics, gates supply only their engine
+87-check.mjs session-stop: exit 0: session-stop: the session starts its runs through the stated run
+87-check.mjs simulator-pre: exit 0: simulator-pre: the broken-run box is a labelled preformatted block
+87-check.mjs onfailure-gone: exit 0: onfailure-gone: no failure hook remains
+87-check.mjs built-feeds-once: exit 0: built-feeds-once: test/builtFeeds.ts builds and configures through one helper
+87-check.mjs records: exit 0: records: the pinned-by lists name tests that exist
+87-pinned-check.mjs: exit 1: packages/devtools/test/helpers.ts: differs from its base text at line 14
+87-check.mjs --self-test: exit 0: self-test: 301 passed
+87-pinned-check.mjs --self-test: exit 0: self-test: 35 passed
+87-mutation.mjs --self-test: exit 0: self-test: 103 passed
+87-earlier-checks.mjs --self-test: exit 0: self-test: 21 passed
+88-check.mjs box-keys-itself: exit 0: box-keys-itself: the stopped box keys itself, decides its alert at mount and records at commit; the notices hand it the notice whole
+88-check.mjs ledger-module: exit 0: ledger-module: the stop ledger is one React-free module holding stop and count, imported in src only by the box and the hook
+88-check.mjs records: exit 0: records: the pinned-by lists name tests that exist
+88-pinned-check.mjs: exit 1: packages/devtools/test/model/ConfigureRule.test.ts: differs from its base text at line 27
+88-check.mjs --self-test: exit 0: self-test: 302 passed
+```
