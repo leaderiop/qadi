@@ -155,6 +155,12 @@ const STRAY_EXPLAINED = [
     subject: "docs(94-22): say the deleted file is gone in the amendment that names it",
     paths: [`${D}94-check.mjs`, "spec/behaviors/33-audit-pipeline.md"],
   },
+  {
+    // The stray rule's own text said an explained subject may touch a path outside `.planning/` that it names and its code
+    // refused one; the code is corrected to its text, and this commit touches only the check.
+    subject: "chore(94-22): read an explained commit's own path outside the planning directory as explained",
+    paths: [`${D}94-check.mjs`],
+  },
 ];
 
 // ---- the phase table, the commit judge ----
@@ -255,8 +261,8 @@ const judgeStrayCommits = (commits, table, explained = STRAY_EXPLAINED) => {
     ...commits
       .filter((c) => PLAN_SUBJECT.test(c.subject) && !subjects.has(c.subject))
       .flatMap((c) => {
-        const outside = c.paths.filter((p) => !p.startsWith(".planning/"));
         const allowed = explained.find((e) => e.subject === c.subject)?.paths ?? [];
+        const outside = c.paths.filter((p) => !p.startsWith(".planning/") && !allowed.includes(p));
         const taken = c.paths.filter((p) => named.has(p) && !allowed.includes(p));
         return outside.length === 0 && taken.length === 0 ? [] : [`${c.sha.slice(0, 8)} ${c.subject} is not a row of the phase table and touches ${[...outside, ...taken].join(", ")}`];
       }),
@@ -2457,6 +2463,8 @@ const selfTest = () => {
   has("a plan-subject commit that touches a path a row names is stray", judgeStrayCommits([c("docs(94-09): stray", [`${D}x.mjs`])], table, []), "touches");
   eq("a commit of a row is not stray", judgeStrayCommits([c(CHECK, checkPaths)], table, []), []);
   eq("an explained subject may touch the path it names", judgeStrayCommits([c("docs(94-09): explained", [`${D}x.mjs`])], table, [{ subject: "docs(94-09): explained", paths: [`${D}x.mjs`] }]), []);
+  eq("an explained subject may touch a path outside .planning that it names", judgeStrayCommits([c("docs(94-09): explained", ["spec/a.md", `${D}x.mjs`])], table, [{ subject: "docs(94-09): explained", paths: ["spec/a.md", `${D}x.mjs`] }]), []);
+  has("an explained subject may not touch another path outside .planning", judgeStrayCommits([c("docs(94-09): explained", ["spec/a.md", "spec/b.md"])], table, [{ subject: "docs(94-09): explained", paths: ["spec/a.md"] }]), "touches spec/b.md");
   has("an explained subject may not touch another path a row names", judgeStrayCommits([c("docs(94-09): explained", [`${D}x.mjs`, `${D}y.md`])], table, [{ subject: "docs(94-09): explained", paths: [`${D}x.mjs`] }]), "touches");
   has("a second commit with an explained subject is a reason of its own", judgeStrayCommits([c("docs(94-09): explained", [`${D}x.mjs`]), c("docs(94-09): explained", [`${D}x.mjs`])], table, [{ subject: "docs(94-09): explained", paths: [`${D}x.mjs`] }]), "covers exactly one");
   eq("a commit with no plan subject is not stray", judgeStrayCommits([c("docs(94): create phase plan", ["a.ts"])], table, []), []);
