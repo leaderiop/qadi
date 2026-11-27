@@ -25,7 +25,7 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-27)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase 92 — The gates join reads the feed's closed unions
+**Current focus:** Phase 93 — Hydration is tested through its plan
 
 ## Current Position
 
@@ -1436,6 +1436,7 @@ Progress: [█░░░░░░░░░] 13%
 - [Phase 84] Review (84-REVIEW-DISPOSITION.md): 0 critical, 0 open; three iterations, 8 findings, all fixed (WR-01 BEH-QD-756 claimed three pinned refusals with one pinned, now pinned; WR-02/WR-03 the records named a "lens group" of `stryker.devtools.mjs`, now the real mutate glob; IN-01..IN-03 iteration 1 wraps, the `Configurable` doc and a `.ts` generic comma; iteration 2 IN-01 the type-test header and IN-02 the property-not-method choice, now pinned by a fourth refusal seen failing under a method signature). The ledger dropped the two iteration-1 IN ids reused in iteration 2; they are recorded in its "Findings dropped by id reuse" section. `LensSession.ts` unchanged since the close (47/47), check:pr and spec:package green at ce02fbc7 after the fixes. Validate 16/16, secure 31/31 (none accepted), verify 5/5.
 - [Phase 85] Review (85-REVIEW-DISPOSITION.md): 0 critical, 0 warning; IN-01 (optional `hydration` prop, fallback reached by tests only) and IN-02 ("1 dehydrated entry have", "All 1 reasons" wording, predates the phase) deferred with reasons. Verification passed 7/7; VALIDATION validated; SECURITY 22/22 closed. `phase.complete` ticks WX-01..07 on every phase close: return them to Pending until the wave ends.
 - [Phase 86] Review (86-REVIEW-DISPOSITION.md): 0 critical, 0 warning; IN-01, IN-03, IN-04, IN-05 fixed in e435ee33 (owner interface doc, provider comment, test defer honours an in-batch cancel, refresh edge scoped in the changeset and owner header); IN-02 (`RegistryLease.ts` header names the provider) deferred, the file held byte for byte. Verification passed 9/9; VALIDATION validated; SECURITY 24/24 closed; `check:pr` green on f51b72b5. `phase.complete` left PREG-05 unticked (ticked by hand) and ticked WX-01..07 (returned to Pending).
+- [Phase 92] Review (92-REVIEW-DISPOSITION.md): 0 critical, 0 open; one fix round, 4 findings fixed (WR-01 the records said the fold decides supplied-wins, now `joinQuestions`' own branch, bec99a42; WR-02 "cannot be written" restated as a fresh-literal refusal plus a runtime row pinning a forged `Failed`, 9acde650; IN-01 two titles renamed with a `renamed` fate in `92-check.mjs rows`, 82380447; IN-02 the `JoinSources` comment, 301bfc16); re-review clean. `phase.complete` marked the cross-cutting WX-01..07 complete with the first phase; reset to Pending by hand (79bffcd7), and a plan-14 executor's premature marks were reverted (25541118). v1.11's squash merge means earlier phases' history-reading checks cannot run from this branch (92-04); keep the local `arch-wave-16` branch, which the pinned rows read.
 
 ### Roadmap Evolution
 
@@ -1467,4 +1468,4 @@ Resume file: None
 
 
 
-- Discuss Phase 92 with /gsd-discuss-phase 92, then /gsd-plan-phase 92
+- Discuss Phase 93 with /gsd-discuss-phase 93, then /gsd-plan-phase 93
