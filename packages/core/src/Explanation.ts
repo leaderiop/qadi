@@ -533,8 +533,8 @@ const combiningText = (self: Combining): string => {
  * what every interpreter reads (ADR-QD-213).
  */
 const effectText = (effect: RuleEffect): string => {
-  if (isRuleEffect(effect)) return effect.toLowerCase();
   const evaluated = effectiveEffect(effect);
+  if (isRuleEffect(effect)) return evaluated.toLowerCase();
   return (
     `${evaluated.toLowerCase()} (the effect ${verbatim(effect)} is outside the closed ` +
     `union and is evaluated as ${evaluated})`
