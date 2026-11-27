@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-214                                   |
-> | Revision       | 1.2                                            |
+> | Revision       | 1.3                                            |
 > | Effective Date | 2026-11-27                                     |
 > | Status         | Accepted — amends ADR-QD-023, ADR-QD-020 and ADR-QD-096 |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.2 (2026-11-27): a composite matcher's inner open answer is recorded as unchanged, the NullOnNonNullableColumn refusal names both renderers, and TraceSchema refuses a marked allowing node (CCR-QD-493)<br>1.1 (2026-11-27): the AccessDenied response body is AccessDeniedPublic and carries no mark; INV-QD-446 and BEH-QD-837 to BEH-QD-839 linked (CCR-QD-493)<br>1.0 (2026-11-27): born (CCR-QD-493)            |
+> | Change History | 1.3 (2026-11-27): its (a) closing sentence, (c) and (g) Not lines and the three Consequences on the old reading, on monotonicity under Not and on composites are amended to name ADR-QD-215 (CCR-QD-494)<br>1.2 (2026-11-27): a composite matcher's inner open answer is recorded as unchanged, the NullOnNonNullableColumn refusal names both renderers, and TraceSchema refuses a marked allowing node (CCR-QD-493)<br>1.1 (2026-11-27): the AccessDenied response body is AccessDeniedPublic and carries no mark; INV-QD-446 and BEH-QD-837 to BEH-QD-839 linked (CCR-QD-493)<br>1.0 (2026-11-27): born (CCR-QD-493)            |
 
 ---
 
@@ -61,7 +61,9 @@ not reopen it.
 A failing lookup is none of these: it stays a failure
 ([INV-QD-006](../invariants.md#inv-qd-006-failure-is-not-denial)) and fails the table, as it did. A
 composite matcher's leaf takes the verdict the leaf already reports, so the mark follows the
-composite's own verdict and nothing inside it is read.
+composite's own verdict. *Amended by [ADR-QD-215](./215-not-and-a-composite-matcher-keep-an-open-answer-open.md): a composite now carries an inner `ReferenceAbsent` or
+`Incomparable` out as its own verdict, so the mark follows what was read inside it; an inner
+`ValueAbsent` stays an answer.*
 
 The table is written once, as a closed `Record<LeafOutcome, boolean>` beside `LEAF_VERDICTS`, and
 every interpreter reads it: the walk's leaf arms, `explain` and `toPredicate`. A missing outcome is a
@@ -89,7 +91,10 @@ evaluates, node by node:
 - `AnyOf` denies only after every child denied, all of them evaluated, and is marked if and only if
   any child is;
 - `Labeled` and `Obliged` copy their child's mark;
-- `Not` is unchanged: a denied child makes it allow, and an allowed child makes it deny, established;
+- `Not` is marked when its child is: a marked child makes it deny, marked, an established denial makes
+  it allow, and an allowed child makes it deny, established. *Amended by [ADR-QD-215](./215-not-and-a-composite-matcher-keep-an-open-answer-open.md): Revisions 1.0 to 1.2
+  said `Not` was unchanged and so allowed over a marked child. The exception is gone and the soundness
+  property below holds for every node.*
 - `Rules` is marked by (d).
 
 Nothing is evaluated past where the walk stops today
@@ -175,8 +180,10 @@ built only from the `Predicate` tags that exist: `holds` is the formula that adm
 - A column leaf is its comparison for `holds`. Its `cannot` is empty for equality, inequality and
   membership, and for `gte` and `lt` is true where the cell is present and satisfies neither bound,
   guarded by a presence test so that a missing key, which is an answer, is not read as undetermined.
-- `Not` reads only `holds` and gives `cannot` as `False`, so a negated undetermined child is
-  established-true, as [ADR-QD-020](./020-decision-history-port.md) keeps it.
+- `Not` reads both formulas: `{ holds: and([negate(holds), negate(cannot)]), cannot }`, so a negated
+  undetermined child stays undetermined. *Amended by [ADR-QD-215](./215-not-and-a-composite-matcher-keep-an-open-answer-open.md): Revisions 1.0 to 1.2 read only `holds` and
+  gave `cannot` as `False`, so a negated undetermined child was established-true, as
+  [ADR-QD-020](./020-decision-history-port.md) kept it.*
 - `AllOf`, `AnyOf` and `Rules` build their pairs by the rules in (c) and (d), over the same
   decisive-row logic, and the translation is the root's `holds`.
 
@@ -227,15 +234,15 @@ undetermined answers.
 ## Consequences
 
 - **A policy that was allowed because a `Deny` row's condition was undetermined is now refused.** This
-  is breaking. The old reading is restored explicitly: write the row as a `permitWhen` over
-  `not(...)` where "unknown means allow" is what is meant, or wire the port so the question has an
-  answer.
-- **The change is not monotone under `Not`.** `not(rules([denyWhen(U), permitWhen(P)]))` used to deny,
-  because the table allowed through its `Permit` row and `not` inverted that, and now allows, because
-  the table refuses and `not` inverts that. [ADR-QD-020](./020-decision-history-port.md) keeps
-  `not(undetermined)` as established-true and that is unchanged. The newsroom shape,
-  `denyWhen(not(hasActed(...)))`, keeps refusing. A property that says the new walk never allows more
-  than the old one holds only for policies with no `Not`.
+  is breaking. The old reading is restored by answering the question: wire the port so it says what is
+  meant. *Amended by [ADR-QD-215](./215-not-and-a-composite-matcher-keep-an-open-answer-open.md): Revisions 1.0 to 1.2 advised a `permitWhen` over `not(...)`, which now
+  refuses, and `hasNotActed` refuses under `Unknown` too, so no policy spelling restores the reading.*
+- **The change is monotone under `Not`.** *Retracted by [ADR-QD-215](./215-not-and-a-composite-matcher-keep-an-open-answer-open.md): Revisions 1.0 to 1.2 said it was not
+  monotone, because `not(rules([denyWhen(U), permitWhen(P)]))` allowed once the table refused and
+  `not` inverted that.* `Not` now keeps a marked child marked, so the new walk never allows more than
+  the walk before this record, for every policy, `Not` included, and
+  [ADR-QD-020](./020-decision-history-port.md)'s `not(undetermined)` is replaced. The newsroom shape,
+  `denyWhen(not(hasActed(...)))`, keeps refusing.
 - **A `null` cell is undetermined on `gte` and `lt`, and a missing key is not.** A resource whose
   `level` is `null` has no order against the bound and reads `Incomparable`, so a `Deny` row on
   `level >= 3` refuses; a resource with no `level` key reads `ValueAbsent` and the row does not apply.
@@ -246,13 +253,12 @@ undetermined answers.
   in the safe direction, and spends no extra lookup.
 - **`denyWhen(hasSignature(...))` with no signature store wired reads `NoneOnFile` and does not
   apply.** That follows from the owner's rule for "nothing on file" and is stated, not hidden.
-- **A composite matcher answers for itself, and this release does not change that.** `fieldMatch`,
-  `someMatch`, `everyMatch` and `size` report an inner reference that is absent, or an inner value
-  that is not comparable, as "does not hold", so a `Deny` row over one is established and does not
-  apply, where the same comparison written directly against the field refuses. `toPredicate` reads a
-  subject-side composite the same way and does not translate a resource-side one.
-  Carrying the inner verdict out of the composite is deferred; where an open question must refuse,
-  compare the field directly. *Added in Revision 1.2.*
+- **A composite matcher carries an inner open answer out.** *Replaced by [ADR-QD-215](./215-not-and-a-composite-matcher-keep-an-open-answer-open.md): Revisions 1.2 and
+  before said `fieldMatch`, `someMatch`, `everyMatch` and `size` answered for themselves and read an
+  inner absent reference or incomparable value as "does not hold", so a `Deny` row over one was
+  established and did not apply.* An inner `ReferenceAbsent` or `Incomparable` is now the composite's
+  verdict and a `Deny` row over one refuses; an inner `ValueAbsent` stays "does not apply".
+  `toPredicate` reads a subject-side composite the same way and does not translate a resource-side one.
 - **Under `PermitOverrides` the reason can name an undetermined row while a determined `Deny` row also
   applies.** The outcome is the same refusal; the deciding row is the first by index.
 - `SWITCH_BUDGET`, `UNTRACED_BUDGET` and the other budgets are unchanged: the table is a `Record`, the
@@ -269,4 +275,4 @@ undetermined answers.
 
 ---
 
-_Related: [ADR-QD-020](./020-decision-history-port.md) · [ADR-QD-023](./023-combining-algorithms.md) · [ADR-QD-026](./026-concurrent-evaluation.md) · [ADR-QD-051](./051-a-span-says-what-was-asked.md) · [ADR-QD-072](./072-schema-taggederror-for-accessdenied-and-undischargedobligation.md) · [ADR-QD-078](./078-a-seed-is-its-own-type-and-the-payload-is-versioned.md) · [ADR-QD-096](./096-the-sink-wire-is-versioned-and-its-outcome-exclusive.md) · [ADR-QD-151](./151-the-sink-wire-version-is-stated-once.md) · [ADR-QD-213](./213-a-closed-union-policy-field-read-in-process-fails-closed.md) · [CCR-QD-493](../README.md) · [INV-QD-005](../invariants.md#inv-qd-005-short-circuit-preservation) · [INV-QD-006](../invariants.md#inv-qd-006-failure-is-not-denial) · [INV-QD-017](../invariants.md#inv-qd-017-a-rule-list-stops-at-the-first-rule-that-cannot-be-overridden) · [INV-QD-018](../invariants.md#inv-qd-018-a-predicate-admits-exactly-the-rows-the-evaluator-allows) · [INV-QD-024](../invariants.md#inv-qd-024-simplification-changes-the-tree-and-nothing-a-caller-can-observe) · [INV-QD-029](../invariants.md#inv-qd-029-a-denial-names-only-what-was-consulted) · [INV-QD-031](../invariants.md#inv-qd-031-a-rendered-explanation-denotes-exactly-one-policy) · [INV-QD-047](../invariants.md#inv-qd-047-a-compiled-sql-fragment-admits-exactly-the-rows-the-predicate-admits)_
+_Related: [ADR-QD-020](./020-decision-history-port.md) · [ADR-QD-215](./215-not-and-a-composite-matcher-keep-an-open-answer-open.md) · [ADR-QD-023](./023-combining-algorithms.md) · [ADR-QD-026](./026-concurrent-evaluation.md) · [ADR-QD-051](./051-a-span-says-what-was-asked.md) · [ADR-QD-072](./072-schema-taggederror-for-accessdenied-and-undischargedobligation.md) · [ADR-QD-078](./078-a-seed-is-its-own-type-and-the-payload-is-versioned.md) · [ADR-QD-096](./096-the-sink-wire-is-versioned-and-its-outcome-exclusive.md) · [ADR-QD-151](./151-the-sink-wire-version-is-stated-once.md) · [ADR-QD-213](./213-a-closed-union-policy-field-read-in-process-fails-closed.md) · [CCR-QD-493](../README.md) · [INV-QD-005](../invariants.md#inv-qd-005-short-circuit-preservation) · [INV-QD-006](../invariants.md#inv-qd-006-failure-is-not-denial) · [INV-QD-017](../invariants.md#inv-qd-017-a-rule-list-stops-at-the-first-rule-that-cannot-be-overridden) · [INV-QD-018](../invariants.md#inv-qd-018-a-predicate-admits-exactly-the-rows-the-evaluator-allows) · [INV-QD-024](../invariants.md#inv-qd-024-simplification-changes-the-tree-and-nothing-a-caller-can-observe) · [INV-QD-029](../invariants.md#inv-qd-029-a-denial-names-only-what-was-consulted) · [INV-QD-031](../invariants.md#inv-qd-031-a-rendered-explanation-denotes-exactly-one-policy) · [INV-QD-047](../invariants.md#inv-qd-047-a-compiled-sql-fragment-admits-exactly-the-rows-the-predicate-admits)_
