@@ -235,3 +235,31 @@ Each variant below is a scratch clone at the head the plan ran on, one edit appl
 - failing text: spec/behaviors/28-devtools-screens.md holds 0 headings ## BEH-QD-796:, not one
 - failing text: spec/behaviors/28-devtools-screens.md holds 0 headings ## BEH-QD-797:, not one
 
+
+## Plan 05
+
+The rows the earlier-phase checks predict this phase moves were rehearsed on a clone at the base with every later subject of the table planted in order, and the script then seen failing twice: once on a moved line before its subject exists, once on a run no row names. Each block names its edit and quotes the failing text.
+
+## The earlier-phase checks seen failing
+
+### earlier-moved-early
+- scratch: earlier-moved-early at d24f5a1b9c
+- edit: in packages/devtools/src/model/DockModel.ts replaced supplied === undefined && isUnsampled(status) with isUnsampled(status), committed in the clone under a subject outside the table, so the join's subject does not exist yet
+- diff: 99c515515281f3d4bb0598c8ad745a1a15bf9896fd68e8d19fb04b37ea248235 (1 files, +1 -1)
+- run: script 92-earlier-checks.mjs
+- exit: 1
+- result: seen failing
+- failing text: 85-check.mjs three-predicates: expected exit 0, got exit 1: packages/devtools/src/model/DockModel.ts: the questions guard "supplied === undefined && isUnsampled(" appears 0 times, not once
+- failing text: 85-check.mjs no-react-in-model: exit 0: no-react-in-model: the hydration view is pure, and no model file imports React
+- failing text: 85-check.mjs three-predicates: exit 1: packages/devtools/src/model/DockModel.ts: the questions guard "supplied === undefined && isUnsampled(" appears 0 times, not once
+
+### earlier-unrowed
+- scratch: earlier-unrowed at 6c32cf46ab
+- edit: added the run mk("p86", "86-check.mjs", "owner-shape", "--again") to RUNS in 92-earlier-checks.mjs with no LEDGER row
+- diff: 10bf5e3e8238fb4907f31e45721aa4176721ec42abaf696f7b85f13c29c7f519 (1 files, +1 -0)
+- run: script 92-earlier-checks.mjs
+- exit: 1
+- result: seen failing
+- failing text: unexpected run: 86-check.mjs owner-shape --again
+- failing text: 85-check.mjs no-react-in-model: exit 0: no-react-in-model: the hydration view is pure, and no model file imports React
+- failing text: 85-check.mjs three-predicates: exit 0: three-predicates: the questions guard, the one shared reader and the hydration key stay distinct
