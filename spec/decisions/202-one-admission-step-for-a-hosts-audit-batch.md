@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-202                                   |
-> | Revision       | 1.0                                            |
+> | Revision       | 1.1                                            |
 > | Effective Date | 2026-11-26                                     |
-> | Status         | Accepted — amends ADR-QD-190 and ADR-QD-110    |
+> | Status         | Accepted — amends ADR-QD-190 and ADR-QD-110; amended 2026-11-27 (ADR-QD-207: the guard is the record's in AuditEntry.ts and RowsRefusalCases is declared beside NowRefusalCases) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.0 (2026-11-26): Initial (ARCH-136, CCR-QD-481) |
+> | Change History | 1.1 (2026-11-27): three dated notes: the guard is the record's in AuditEntry.ts, RowsRefusalCases is declared beside NowRefusalCases, and the guard's static mutant moved (ADR-QD-207, CCR-QD-486)<br>1.0 (2026-11-26): Initial (ARCH-136, CCR-QD-481) |
 
 ---
 
@@ -49,6 +49,13 @@ Each call restated the check, and the restatement had three costs.
    entry as it reads it, and builds both row refusals. `CodecMade.ts` stays a leaf, so the guard that reads its answer
    as the row type, `entry is AuditEntry`, is the step's: the record cannot name the row type, because `AuditEntry.ts`
    imports the record to fill it, and a type-only import back is a cycle `pnpm circular` refuses.
+
+> **Note (2026-11-27, ADR-QD-207, CCR-QD-486).** "`CodecMade.ts` stays a leaf" is superseded: `CodecMade.ts` is deleted and its
+> record and its guard are in `AuditEntry.ts`, which declares `isCodecMade(entry: unknown): entry is AuditEntry`, so the guard
+> that reads the answer as the row type is the record's and not the step's. `HostBatch.ts` imports the value `isCodecMade` and
+> the type `AuditEntry` from `AuditEntry.ts`, asks `isCodecMade` of each entry as it reads it and has no guard of its own,
+> `isCodecMadeRow` being deleted. The module graph is still acyclic, as `pnpm circular` shows at each fold
+> ([ADR-QD-207](./207-the-audit-files-that-dodge-a-cycle-fold-into-their-owners.md)).
 
 2. **The step is a plain function returning a `Result`.** It has no `Effect` and opens no span, so each caller keeps
    the span of its own and wraps the step's answer once: the writer and the verify with
@@ -119,6 +126,10 @@ Each call restated the check, and the restatement had three costs.
    union of those members and is assignable to the caller's enum with no mapping
    ([ADR-QD-190](./190-an-audit-row-is-a-value-only-its-codec-makes.md) decision 5). `NowRefusalCases` is not exported
    from the package.
+
+> **Note (2026-11-27, ADR-QD-207, CCR-QD-486).** `RowsRefusalCases` is declared beside `NowRefusalCases` in `HostBatch.ts`,
+> with its members unchanged, and not in `CodecMade.ts`: both fragments are stated by one doc beside the checks that answer
+> them, and no module re-exports either ([ADR-QD-207](./207-the-audit-files-that-dodge-a-cycle-fold-into-their-owners.md)).
 
 7. **The span rule: the sequence check's span opens only when the check runs, on admitted rows.** A refused input was
    never checked ([ADR-QD-051](./051-a-span-says-what-was-asked.md): a span says what was asked). Admission runs
@@ -227,6 +238,12 @@ two of the direct rows, which assert that `verifiedArchiveFacts` never runs on r
   (38 of 38, none surviving), and its one static mutant, the arrow of the row-type guard, and `CodecMade.ts`'s one, the
   arrow of `isCodecMade`, were each run by hand with static mutants on and killed. That record is the change's, kept
   with its planning, not a merge gate: `pnpm mutation` breaks only when the audit package as a whole scores below 80%.
+
+> **Note (2026-11-27, ADR-QD-207, CCR-QD-486).** The guard's static mutant moved with the guard: it is the arrow of
+> `isCodecMade` in `AuditEntry.ts`, and its hand run with static mutants on is held for that file, not for `CodecMade.ts`. The
+> row-type guard's arrow, the other mutant counted here, does not exist, because `isCodecMadeRow` is deleted
+> ([ADR-QD-207](./207-the-audit-files-that-dodge-a-cycle-fold-into-their-owners.md)).
+
 - **Deferred.** A `planPurge` `archive` that is not a `VerifiedArchive`, from a JavaScript caller, reaches
   `archive.holds` and throws when a row has expired. Refusing it needs a new `RetentionInputRefusal` member, which is
   Breaking, so it is left for a later audit of the Breaking changes.

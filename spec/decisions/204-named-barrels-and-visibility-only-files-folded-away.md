@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-204                                   |
-> | Revision       | 1.0                                            |
+> | Revision       | 1.1                                            |
 > | Effective Date | 2026-11-26                                     |
-> | Status         | Accepted — amends ADR-QD-037, ADR-QD-047 and ADR-QD-099 |
+> | Status         | Accepted — amends ADR-QD-037, ADR-QD-047 and ADR-QD-099; amended 2026-11-27 (ADR-QD-207: three audit folds join the verdict table) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.0 (2026-11-26): Initial (ARCH-138, CCR-QD-483) |
+> | Change History | 1.1 (2026-11-27): a dated note: three audit folds join the verdict table (ADR-QD-207, CCR-QD-486)<br>1.0 (2026-11-26): Initial (ARCH-138, CCR-QD-483) |
 
 ---
 
@@ -89,6 +89,17 @@ exit 0. Each candidate's patch is kept with its SHA-256, and a candidate that cy
 | `e-prime` | `HydrationTarget`, the structural parameter alone | none; 251 files | exit 0 | made | `0d8c82e8` |
 | `e-prime-fold` | `HydrationTarget`, then `Hydration.ts` into `HydrationEngine.ts` | none; 250 files | exit 0 | fold | `b06f18ce` |
 | `f` | `EvaluationSpan.ts` into `PortSpanEncode.ts` (core) | none; 250 files | exit 0 | not folded | none |
+
+> **Note (2026-11-27, ADR-QD-207, CCR-QD-486).** Three more files of the audit package fold, each judged as above on a scratch
+> clone of the unchanged tree (246 files, no cycle) with the folds applied cumulatively in the order given, and again on the
+> tree after each commit, where `pnpm circular`, `pnpm build` and `pnpm typecheck` agreed
+> ([ADR-QD-207](./207-the-audit-files-that-dodge-a-cycle-fold-into-their-owners.md)).
+>
+> | Candidate | What it folds | madge | `tsc` | Verdict | Commit |
+> | --------- | ------------- | ----- | ----- | ------- | ------ |
+> | `g` | `RowsRefusalCases` into `HostBatch.ts` (audit) | none; 246 files | exit 0 | fold | `56f6175` |
+> | `h` | the codec-made record and its guard into `AuditEntry.ts` (audit) | none; 245 files | exit 0 | fold | `8e03b44` |
+> | `i` | the unwritten row into `AuditWriteOutcome.ts` (audit) | none; 244 files | exit 0 | fold | `6fdb878` |
 
 `b-prime` and `b-double-prime` close the same edge from the two directions: types flow from `PortSpan.ts` to
 `PortSpanEncode.ts` and machinery flows back, so the interpreter set belongs with the types and the decoder with the
