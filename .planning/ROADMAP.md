@@ -513,7 +513,7 @@ So the low-conflict order is **100, 101, 102, 105, 107 first**, then rebase onto
 ### Phases
 
 - [x] **Phase 100: A rule effect or leaf scope outside its union fails closed** - One normaliser per fact, in the pattern of `effectiveCombining`, makes an effect other than `"Permit"` a Deny and a scope other than `"Any"` Resource, and `evaluate`, `toPredicate` and `explain` read it alike (F4, core) (completed 2026-11-27)
-- [ ] **Phase 101: A deny rule that cannot get an answer refuses** - A Deny row whose condition is undetermined refuses in `evaluate`, and `toPredicate`, `explain` and the SQL and Prisma renderers agree; opens on a decision record and a spike (F1, core; Breaking)
+- [x] **Phase 101: A deny rule that cannot get an answer refuses** - A Deny row whose condition is undetermined refuses in `evaluate`, and `toPredicate`, `explain` and the SQL and Prisma renderers agree; opens on a decision record and a spike (F1, core; Breaking) (completed 2026-11-27)
 - [ ] **Phase 102: The decision cache is keyed on a snapshot** - `DecisionCache` and `SharedComputation` key on a `canonicalKey` string in a native `Map`, so an object changed in place cannot serve a stale Allow and colliding keys cannot slow a lookup; opens on a bench (F2, core)
 - [ ] **Phase 103: A hydration seed is never served to another subject** - `read` spends the seed on a subject change to a different id and on defined to `undefined`, and a seed for X never reaches Y (F3, react)
 - [ ] **Phase 104: Children see `Rechecking` while a subject change is pending** - While the provider's subject prop and the registry's subject differ, every surface reports `Rechecking`, with no render-phase write (F7, react)
@@ -570,7 +570,7 @@ Plans:
   5. `toPredicate`, `@qadi/predicate-sql` and `@qadi/predicate-prisma` agree with `evaluate`: a spike has decided between carrying "undetermined" into the compiled filter and refusing such Deny rows with `PolicyNotTranslatable`, undetermined is never encoded as a constant that `negate` could turn into an allow, and a differential property over generators that draw undetermined answers inside Deny rows holds (`effect/Arbitrary` if it covers the leaves, otherwise fast-check) (DENY-06).
 
 **Planning notes**: **Research flag: opens with the decision record and the `toPredicate` spike** (`/gsd-plan-phase --research-phase 101`). Suggested split: plan 1 the decision record and the RED regressions, plan 2 the walk, plan 3 `explain` and `Simplify`, plan 4 `toPredicate` and the renderers (gated on the spike), plan 5 the spec and docs sweep. Make the leaf-arm `deny` to `denyFor` edits one mechanical commit so the v1.12 Phase 97 and 98 rebase resolves in one place. Research recommends the undetermined mark lives on `Trace` as an optional, omitted-when-absent field (a walk-private return allocates per node on the hottest path, and `makeDecision` copies the root, so a `WeakSet<Trace>` side table cannot work); then the `PAYLOAD_VERSION` and `WIRE_VERSION` statement, `TraceOracle.ts` ("do not improve"), `TraceDiff`, `TraceKey` and `renderTrace` move in the same phase. The propagation rule is conservative first-denial provenance (never evaluate past a child: exact Kleene would spend port calls INV-QD-005 forbids and break `toPredicate`'s "asks no port the evaluator would not" rule); decide it in the record. Constraints that are findings: a `FALSE` constant for undetermined flips to `TRUE` under `negate` and re-opens the fail-open in SQL; no new `Predicate` tag (breaks both renderers); `HasRelationship`, `HasSignature`, `HasCustom` and `Obliged` are already refused by `compileTree`, so `toPredicate` work concerns attribute, unscoped acted and column leaves; a SQL `NULL` arrives as `null`, which `Compare.ts` treats as present; generators must draw undetermined answers or the agreement properties never exercise the fix (INV-QD-018 was broken three times that way); the determined path must stay free, so A/B against the phase base with `ab.sh`, not one noisy `pnpm bench`; no new `switch` (`SWITCH_BUDGET`) or `fnUntraced` (`UNTRACED_BUDGET`). Re-read every file at the Phase 101 base.
-**Plans**: 15/15 plans executed
+**Plans**: 15/15 plans complete
 
 Plans:
 - [x] 101-01 (W1): Mutation base of the eleven touched files first, then the RED regressions per leaf kind in evaluate, toPredicate and explain, the established-answer pins, and `policyArbitrary` drawing the answers.
@@ -720,7 +720,7 @@ Phases execute in numeric order: 100 → 101 → 102 → 103 → 104 → 105 →
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 100. A rule effect or leaf scope outside its union fails closed | 6/6 | Complete    | 2026-11-27 |
-| 101. A deny rule that cannot get an answer refuses | 15/15 | In Progress | - |
+| 101. A deny rule that cannot get an answer refuses | 15/15 | Complete    | 2026-11-27 |
 | 102. The decision cache is keyed on a snapshot | 0/TBD | Not started | - |
 | 103. A hydration seed is never served to another subject | 0/TBD | Not started | - |
 | 104. Children see `Rechecking` while a subject change is pending | 0/TBD | Not started | - |

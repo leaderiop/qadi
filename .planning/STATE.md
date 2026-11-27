@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.13
 milestone_name: Audit Fixes
-current_phase: 101
-current_phase_name: A deny rule that cannot get an answer refuses
-status: verifying
-stopped_at: Completed QD-101-15-PLAN.md
-last_updated: "2026-11-27T14:58:22.281Z"
+current_phase: 102
+current_phase_name: The decision cache is keyed on a snapshot
+status: planning
+stopped_at: Phase 101 complete, ready to plan Phase 102
+last_updated: "2026-11-27T15:49:17.069Z"
 last_activity: 2026-11-27
-last_activity_desc: Phase 101 execution started
-state_head: f3cadb3bedd3dbb76eec24cbdfcd8b8badfc8b98
+last_activity_desc: Phase 101 complete, transitioned to Phase 102
+state_head: 39214dbdd3e3dc8d63b7f1acef166608ac301494
 progress:
   total_phases: 8
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 21
   completed_plans: 21
-  percent: 13
+  percent: 25
 ---
 
 # Project State
@@ -29,18 +29,18 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 
 ## Current Position
 
-Phase: 101 (A deny rule that cannot get an answer refuses) — EXECUTING
-Plan: 15 of 15
-Status: Phase complete — ready for verification
-Last activity: 2026-11-27 — Phase 101 execution started
+Phase: 102 — The decision cache is keyed on a snapshot
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-11-27 — Phase 101 complete, transitioned to Phase 102
 
-Progress: [█░░░░░░░░░] 13%
+Progress: [███░░░░░░░] 25%
 
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 629
+- Total plans completed: 644
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -131,6 +131,7 @@ Progress: [█░░░░░░░░░] 13%
 | 90 | 16 | - | - |
 | 91 | 21 | - | - |
 | 100 | 6 | - | - |
+| 101 | 15 | - | - |
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -1476,7 +1477,7 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 ## Session Continuity
 
 Last session: 2026-11-27T14:58:22.192Z
-Stopped at: Completed QD-101-15-PLAN.md
+Stopped at: Phase 101 complete, ready to plan Phase 102
 Resume file: None
 
 ## Operator Next Steps
