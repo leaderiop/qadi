@@ -445,8 +445,7 @@ const decoded = (
  *
  * A guard over {@link WIRE_VERSIONS}, the read set, which is a separate idea from
  * {@link WIRE_VERSION}, the version the encoder writes (ADR-QD-151). A `Schema.is`
- * guard because `version` is `unknown`, so `.includes` does not compile, and
- * Stryker's `.some`-to-`.every` mutant is indistinguishable over a one-element set.
+ * guard because `version` is `unknown`, so `.includes` does not compile.
  */
 const isReadVersion = Schema.is(Schema.Literals(WIRE_VERSIONS));
 
@@ -457,7 +456,7 @@ type UnsupportedVersion = Extract<DecodeRefusal, { readonly _tag: "UnsupportedVe
  *
  * It reads the envelope the decoder's `ignore` projection built, so `version` is
  * an own key of a fresh object and a deep unknown key was never in its way
- * (ADR-QD-096, ADR-QD-170). `version: 2` is read; any other value, **or none**,
+ * (ADR-QD-096, ADR-QD-170). Versions 2 and 3 are read; any other value, **or none**,
  * is `UnsupportedVersion` rather than `Malformed` (the same convention ADR-QD-078
  * gives the hydration payload). A value that is not a JSON object passes through
  * unchanged, so the strict decode reports it `Malformed`: it is not a record of
