@@ -67,6 +67,22 @@ export interface Trace {
 }
 
 /**
+ * Refuses an allowing trace node that carries the undetermined mark.
+ *
+ * The mark means something only on a denying node (ADR-QD-214), so a decoded
+ * trace that puts it on an allowing node is refused, not left for every reader
+ * to second-guess. Hoisted to module scope so the check exists once, not once
+ * per forcing of `TraceSchema`'s `suspend`.
+ */
+const refuseMarkedAllow = (node: {
+  readonly allowed: boolean;
+  readonly undetermined?: true | undefined;
+}): string | undefined =>
+  node.allowed && node.undetermined === true
+    ? "an allowing node carries no undetermined mark"
+    : undefined;
+
+/**
  * A `Trace` on the wire. Recursive through `children`, like the policy codec.
  *
  * `policyTag` takes its literals from `POLICY_TAGS`, which `Policy.ts` derives
@@ -96,16 +112,7 @@ export const TraceSchema: Schema.Codec<Trace> = Schema.suspend(
       children: Schema.Array(TraceSchema),
       visibleFields: Schema.optional(Schema.Array(Schema.String)),
       obligations: Schema.Array(Obligation),
-    }).check(
-      // The mark means something only on a denying node (ADR-QD-214), so an
-      // allowing node that carries it is refused, not left for every reader to
-      // second-guess.
-      Schema.makeFilter((node) =>
-        node.allowed && node.undetermined === true
-          ? "an allowing node carries no undetermined mark"
-          : undefined,
-      ),
-    ),
+    }).check(Schema.makeFilter(refuseMarkedAllow)),
 );
 
 /**
