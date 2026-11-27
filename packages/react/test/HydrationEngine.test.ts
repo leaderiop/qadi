@@ -1,7 +1,11 @@
 import type { DehydrationDropReason, DenyingTrace, Policy, Resource } from "@qadi/core";
 import {
   Allow,
+  CurrentSubject,
   Deny,
+  EvaluationServicesNone,
+  denyWhen,
+  evaluate,
   gte,
   hasAttribute,
   hasPermission,
@@ -13,9 +17,11 @@ import {
   makeSubject,
   makeSubjectId,
   permission,
+  rules,
 } from "@qadi/core";
 import { assert, describe, it } from "@effect/vitest";
 import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
 import * as Atom from "effect/reactivity/Atom";
 import { vi } from "vitest";
 import type { HydrationDrop } from "../src/DeveloperSignals.ts";
@@ -104,7 +110,7 @@ describe("dehydrateWith and hydrateWith: both directions through the engine (ARC
     assert.strictEqual(reported[0]?.wholePayload, false);
     assert.strictEqual(reported[0]?.entries.length, 1);
     assert.strictEqual(reported[0]?.entries[0], foreign);
-    assert.strictEqual(payload.version, 2);
+    assert.strictEqual(payload.version, 3);
     assert.strictEqual(payload.subjectId, "u1");
     assert.strictEqual(payload.entries.length, 2);
 
@@ -183,7 +189,7 @@ describe("a refused payload is always counted (INV-QD-045, ARCH-60)", () => {
     const pairs = [
       ...hydrateWith(
         () => ({ hold: (decision) => [Atom.make<SeededDecision | undefined>(undefined), decision] }),
-        { version: 2, subjectId: "u2", entries: [] },
+        { version: 3, subjectId: "u2", entries: [] },
         makeSubject({ id: "u1" }),
         { onDropped: (drop) => drops.push(drop) },
       ),
@@ -353,5 +359,77 @@ describe("dehydrate never throws (INT-03)", () => {
       { reason: "ForeignSubject", entries: [foreign], wholePayload: false },
       { reason: "UnencodablePolicy", entries: [bad], wholePayload: false },
     ]);
+  });
+});
+
+describe("a disclosed trace keeps the undetermined mark (ADR-QD-214)", () => {
+  const alice = makeSubject({ id: "u1" });
+  // The deny row's relationship has no resolver under the default ports, so the row cannot be
+  // asked and the denial is marked; running it through `evaluate` keeps the case on the real walk.
+  const unanswerable = rules([denyWhen(hasRelationship("blocked"))]);
+  const resource = { id: "doc-1" };
+
+  const markedDeny = Effect.runPromise(
+    evaluate(unanswerable, { resource }).pipe(
+      Effect.provideService(CurrentSubject, alice),
+      Effect.provide(EvaluationServicesNone),
+    ),
+  );
+
+  const seedLookup: HydrationSeedLookup = () => ({
+    hold: (held) => [Atom.make<SeededDecision | undefined>(undefined), held],
+  });
+
+  const hydrated = async (includeTrace: boolean) => {
+    const decision = await markedDeny;
+    const payload = dehydrateWith([{ policy: unanswerable, resource, decision }], { includeTrace });
+    const text = JSON.stringify(payload);
+    const drops: Array<unknown> = [];
+    const pairs = [
+      ...hydrateWith(seedLookup, JSON.parse(text), alice, { onDropped: (drop) => drops.push(drop) }),
+    ];
+    return { decision, payload, text, pairs, drops };
+  };
+
+  it("carries the mark through a payload of version 3 and hydrates it", async () => {
+    const { decision, payload, pairs, drops } = await hydrated(true);
+    assert.strictEqual(decision._tag, "Deny");
+    assert.strictEqual(decision.trace.undetermined, true);
+    assert.strictEqual(payload.version, 3);
+    assert.deepStrictEqual(drops, []);
+    const seed = pairs[0]?.[1];
+    assert.isTrue(seed instanceof SeededDeny);
+    if (!(seed instanceof SeededDeny) || seed.disclosure._tag !== "Disclosed") return;
+    assert.strictEqual(seed.disclosure.trace.undetermined, true);
+  });
+
+  it("writes no mark when the trace is withheld", async () => {
+    const { text, pairs } = await hydrated(false);
+    assert.isFalse(text.includes("undetermined"));
+    const seed = pairs[0]?.[1];
+    assert.isTrue(seed instanceof SeededDeny);
+    if (!(seed instanceof SeededDeny)) return;
+    assert.strictEqual(seed.disclosure._tag, "Withheld");
+  });
+
+  it("refuses a payload of version 2, 4 or none, whole", async () => {
+    const { payload } = await hydrated(true);
+    for (const stale of [
+      { ...payload, version: 2 },
+      { ...payload, version: 4 },
+      { ...payload, version: undefined },
+    ]) {
+      const drops: Array<HydrationDrop<unknown, unknown>> = [];
+      const pairs = [
+        ...hydrateWith(seedLookup, JSON.parse(JSON.stringify(stale)), alice, {
+          onDropped: (drop) => drops.push(drop),
+        }),
+      ];
+      assert.strictEqual(pairs.length, 0);
+      assert.deepStrictEqual(
+        drops.map((d) => d.reason),
+        ["UnsupportedPayloadVersion"],
+      );
+    }
   });
 });
