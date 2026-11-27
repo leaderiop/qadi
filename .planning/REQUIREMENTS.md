@@ -50,7 +50,7 @@
 - [ ] **DENY-05**: `explain` shows an undetermined Deny row as "could not be established", in its wording and its aligned trace, without the inspector parsing `reason`.
   - `Simplify.ts` never turns an undetermined Deny condition into an established false.
   - INV-QD-024 is restated over (allowed, undetermined).
-- [ ] **DENY-06**: `toPredicate` agrees with `evaluate`, and so do the `@qadi/predicate-sql` and `@qadi/predicate-prisma` renderers.
+- [x] **DENY-06**: `toPredicate` agrees with `evaluate`, and so do the `@qadi/predicate-sql` and `@qadi/predicate-prisma` renderers.
   - A spike first decides between carrying "undetermined" into the compiled filter and refusing such Deny rows with `PolicyNotTranslatable`.
   - Undetermined is never encoded as a constant that `negate` could turn into an allow.
   - A differential property shows `evaluatePredicate` against `evaluate` on generated policies whose generators draw undetermined answers inside Deny rows. Use `effect/Arbitrary` if it covers the leaves; otherwise use fast-check.
@@ -192,7 +192,7 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | DENY-03 | Phase 101 | Complete |
 | DENY-04 | Phase 101 | Complete |
 | DENY-05 | Phase 101 | Pending |
-| DENY-06 | Phase 101 | Pending |
+| DENY-06 | Phase 101 | Complete |
 | DENY-07 | Phase 101 | Complete |
 | CKEY-01 | Phase 102 | Pending |
 | CKEY-02 | Phase 102 | Pending |

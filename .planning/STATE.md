@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 101
 current_phase_name: A deny rule that cannot get an answer refuses
 status: executing
-stopped_at: Completed 101-09-PLAN.md
-last_updated: "2026-11-27T10:45:16.252Z"
+stopped_at: Completed QD-101-10-PLAN.md
+last_updated: "2026-11-27T13:19:01.268Z"
 last_activity: 2026-11-27
 last_activity_desc: Phase 101 execution started
-state_head: 098d45e32302940bfeb5bfa33805d3363287c322
+state_head: abb35b9c525954667f52e216fdf885cc75e49b94
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 21
-  completed_plans: 15
+  completed_plans: 16
   percent: 13
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 ## Current Position
 
 Phase: 101 (A deny rule that cannot get an answer refuses) — EXECUTING
-Plan: 10 of 15
+Plan: 11 of 15
 Status: Ready to execute
 Last activity: 2026-11-27 — Phase 101 execution started
 
@@ -761,6 +761,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase QD-101 P07 | 6min | 2 tasks | 11 files |
 | Phase 101 P08 | 20 min | 2 tasks | 10 files |
 | Phase QD-101 P09 | 25 min | 3 tasks | 9 files |
+| Phase QD-101 P10 | 75min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -1373,6 +1374,7 @@ Progress: [█░░░░░░░░░] 13%
 - [Phase QD-101]: 101-07: UndeterminedChanged fires only when the verdict held and the mark alone differs; an Allow claim over a marked root is the existing Verdict disagreement (no new DecisionDisagreement member); the oracle render change travels with Decision.ts in one commit (decided autonomously)
 - [Phase 101]: 101-08: the mark is tested through AccessDenied's own schema; the http wire body is AccessDeniedPublic and stays trace-free (rejected: widening the body to carry the trace)
 - [Phase QD-101]: 101-09: the Simplify (allowed, undetermined) property draws a weighted mix (tables over open leaves wrapped in the shapes simplify rewrites, half the worlds with relationship and history unanswered) because the plain generator marked only 128 of 800 samples; no counterexample, Simplify.ts unedited (D-22). The inspector reads the trace mark, never the reason, and NodeStatus stays closed.
+- [Phase QD-101]: 101-10: an absent reference translates to a presence-guarded formula, never a constant False, so a row with no key stays admitted (D-23); the constant-False RED expectation was amended with the owner's approval. Rejected: constant False for an absent reference.
 
 ### Pending Todos
 
@@ -1462,8 +1464,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T10:45:16.174Z
-Stopped at: Completed 101-09-PLAN.md
+Last session: 2026-11-27T13:19:01.190Z
+Stopped at: Completed QD-101-10-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
