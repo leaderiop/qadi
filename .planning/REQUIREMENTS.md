@@ -47,7 +47,7 @@
   - An undetermined Permit row stays "not applying".
   - The sequential and concurrent rules paths give identical traces (a matrix of combining × {deny, permit} × {undetermined, applies}).
 - [x] **DENY-04**: Within a Deny row, a missing attribute and "nothing on file" still mean "does not apply". Tests pin both, including the `15-rules.md:220` example, the website rule-tables page, the `sealedRows` BDD steps and the `Predicate.test.ts` sealed-row cases, all unchanged.
-- [ ] **DENY-05**: `explain` shows an undetermined Deny row as "could not be established", in its wording and its aligned trace, without the inspector parsing `reason`.
+- [x] **DENY-05**: `explain` shows an undetermined Deny row as "could not be established", in its wording and its aligned trace, without the inspector parsing `reason`.
   - `Simplify.ts` never turns an undetermined Deny condition into an established false.
   - INV-QD-024 is restated over (allowed, undetermined).
 - [x] **DENY-06**: `toPredicate` agrees with `evaluate`, and so do the `@qadi/predicate-sql` and `@qadi/predicate-prisma` renderers.
@@ -191,7 +191,7 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | DENY-02 | Phase 101 | Complete |
 | DENY-03 | Phase 101 | Complete |
 | DENY-04 | Phase 101 | Complete |
-| DENY-05 | Phase 101 | Pending |
+| DENY-05 | Phase 101 | Complete |
 | DENY-06 | Phase 101 | Complete |
 | DENY-07 | Phase 101 | Complete |
 | CKEY-01 | Phase 102 | Pending |

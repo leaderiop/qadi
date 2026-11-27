@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 101
 current_phase_name: A deny rule that cannot get an answer refuses
 status: executing
-stopped_at: Completed QD-101-11-PLAN.md
-last_updated: "2026-11-27T13:25:54.200Z"
+stopped_at: Completed 101-12-PLAN.md
+last_updated: "2026-11-27T13:39:11.141Z"
 last_activity: 2026-11-27
 last_activity_desc: Phase 101 execution started
-state_head: b1fcbce583a3b2cc4b03d8d8ad18ae28210377b1
+state_head: 443216eda795eda70ff70da5ef085159c4430a60
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 21
-  completed_plans: 17
+  completed_plans: 18
   percent: 13
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 ## Current Position
 
 Phase: 101 (A deny rule that cannot get an answer refuses) — EXECUTING
-Plan: 12 of 15
+Plan: 13 of 15
 Status: Ready to execute
 Last activity: 2026-11-27 — Phase 101 execution started
 
@@ -763,6 +763,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase QD-101 P09 | 25 min | 3 tasks | 9 files |
 | Phase QD-101 P10 | 75min | 3 tasks | 8 files |
 | Phase QD-101 P11 | 12 min | 2 tasks | 7 files |
+| Phase 101 P12 | 35 min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -1377,6 +1378,8 @@ Progress: [█░░░░░░░░░] 13%
 - [Phase QD-101]: 101-09: the Simplify (allowed, undetermined) property draws a weighted mix (tables over open leaves wrapped in the shapes simplify rewrites, half the worlds with relationship and history unanswered) because the plain generator marked only 128 of 800 samples; no counterexample, Simplify.ts unedited (D-22). The inspector reads the trace mark, never the reason, and NodeStatus stays closed.
 - [Phase QD-101]: 101-10: an absent reference translates to a presence-guarded formula, never a constant False, so a row with no key stays admitted (D-23); the constant-False RED expectation was amended with the owner's approval. Rejected: constant False for an absent reference.
 - [Phase QD-101]: 101-11: each reworded wire/payload requirement keeps its previous text in an Amended-in-CCR-QD-493 note; spec/overview.md revised once per task (autonomous)
+- [Phase 101]: 101-12: ADR-QD-214's response-body line corrected (AccessDenied class schema carries the mark; the body is AccessDeniedPublic, so no HTTP body carries it) with an amended note at Revision 1.1
+- [Phase 101]: 101-12: INV-QD-446 and BEH-QD-837..839 written under the reserved ids; INV-QD-024 restated; all eight named invariants needed an amendment
 
 ### Pending Todos
 
@@ -1466,8 +1469,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T13:25:54.112Z
-Stopped at: Completed QD-101-11-PLAN.md
+Last session: 2026-11-27T13:39:11.061Z
+Stopped at: Completed 101-12-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
