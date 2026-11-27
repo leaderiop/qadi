@@ -17,7 +17,7 @@
 
 ### A rule `effect` or leaf `scope` outside its union fails closed (F4, core)
 
-- [ ] **EFFX-01**: A regression test on the phase base is RED.
+- [x] **EFFX-01**: A regression test on the phase base is RED.
   - It shows `rules([{ condition, effect: <out of union> }])` allows today. Values: `"deny"`, `"Xor"`, `"toString"`, `"__proto__"`, a number, `undefined`, each built without `as`.
   - It shows a `HasActed`/`HasSignature` leaf with an out-of-union `scope` is read as subject-wide by `evaluate` but as "this resource" by `explain`.
 - [ ] **EFFX-02**: One normaliser per fact, written once, in the pattern of `ShortCircuit.ts`'s `isCombining`/`effectiveCombining`:
@@ -148,7 +148,7 @@
 - [ ] **AX-03**: Before writing new code, each phase checks the installed effect 4.1.2 for a native module that does the job. It names the module with `file:line`, or says in one line why the closest one does not fit.
 - [ ] **AX-04**: Nothing new is added from this list: `as`, `!`, `any`, `switch`, `Effect.fnUntraced`, `async`/`await` in src, ambient `console`/`process.env`/clock, `Record<string, unknown>`, `// Stryker disable`, a module-scope `let`. A budget changes only together with its AGENTS.md table, in one commit.
 - [ ] **AX-05**: Coverage thresholds hold (core at least 95%, the others at least 90%). The Stryker score of touched files does not fall: it is re-taken per phase at the phase base and at close with the same invocation. A drop is closed with a test, never re-baselined.
-- [ ] **AX-06**: Each phase opens with a regression test written on the phase base:
+- [x] **AX-06**: Each phase opens with a regression test written on the phase base:
   - RED for the change, green for preserved behaviour;
   - it runs under `TestClock` where time matters;
   - the failing text is recorded.
@@ -183,7 +183,7 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| EFFX-01 | Phase 100 | Pending |
+| EFFX-01 | Phase 100 | Complete |
 | EFFX-02 | Phase 100 | Pending |
 | EFFX-03 | Phase 100 | Pending |
 | EFFX-04 | Phase 100 | Pending |
@@ -223,7 +223,7 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | AX-03 | Phases 100–107 (every phase) | Pending |
 | AX-04 | Phases 100–107 (every phase) | Pending |
 | AX-05 | Phases 100–107 (every phase) | Pending |
-| AX-06 | Phases 100–107 (every phase) | Pending |
+| AX-06 | Phases 100–107 (every phase) | Complete |
 | AX-07 | Phases 100–107 (every phase) | Pending |
 | AX-08 | Phases 100–107 (every phase) | Pending |
 

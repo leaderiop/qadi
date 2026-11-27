@@ -4,17 +4,17 @@ milestone: v1.13
 milestone_name: Audit Fixes
 current_phase: 100
 current_phase_name: A rule effect or leaf scope outside its union fails closed
-status: planning
-stopped_at: "Roadmap created for v1.13 — next: discuss Phase 100"
-last_updated: "2026-11-27T07:09:09.989Z"
+status: executing
+stopped_at: Completed 100-01-PLAN.md
+last_updated: "2026-11-27T07:23:29.253Z"
 last_activity: 2026-11-27
-last_activity_desc: Roadmap created for milestone v1.13 (Phases 100-107, findings F1-F8; 43 of 43 requirements mapped)
-state_head: 6b30a0e3a137fa6f7dde7e1e0bb3b010400e4b63
+last_activity_desc: Phase 100 execution started
+state_head: 420ca507b61fde4c0374c5070bccc0217fa5c5d1
 progress:
   total_phases: 8
   completed_phases: 0
   total_plans: 6
-  completed_plans: 0
+  completed_plans: 1
   percent: 0
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-27)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase 100, A rule effect or leaf scope outside its union fails closed (v1.13 Audit Fixes, Phases 100-107; roadmap created 2026-11-27; worktree `audit-fixes` off `origin/main` at `d2cc3e06`; runs in parallel with v1.12, Phases 92-99 on `arch-wave-17`; nothing released)
+**Current focus:** Phase 100 — A rule effect or leaf scope outside its union fails closed
 
 ## Current Position
 
-Phase: 100 (A rule effect or leaf scope outside its union fails closed) — READY TO EXECUTE
-Plan: —
-Status: Roadmap created; ready to discuss Phase 100
-Last activity: 2026-11-27 — Roadmap created for milestone v1.13 (Phases 100-107, findings F1-F8; 43 of 43 requirements mapped)
+Phase: 100 (A rule effect or leaf scope outside its union fails closed) — EXECUTING
+Plan: 2 of 6
+Status: Ready to execute
+Last activity: 2026-11-27 — Phase 100 execution started
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -745,6 +745,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 91 P19 | 60 min | 3 tasks | 21 files |
 | Phase 91 P20 | 25min | 2 tasks | 1 files |
 | Phase QD-91 P21 | 30min | 3 tasks | 5 files |
+| Phase 100 P01 | 40 min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -1339,6 +1340,8 @@ Progress: [░░░░░░░░░░] 0%
 - [Phase 91]: 91-20: the records close judge reads a required phrase with whitespace collapsed, because the documents it reads wrap by hand (decided autonomously)
 - [Phase QD-91]: 21-mutation-close: every base survivor of PortSpanEncode.ts killed by three rows in PortSpanFold.mutation.test.ts, none labelled equivalent (decided autonomously)
 - [Phase QD-91]: 91-21: EXAMINED stays empty because the four portInterpreter literal mutants sit inside the base side of PortSpan.ts; the examined run is recorded as a comment and in the summary (decided autonomously)
+- [Phase 100]: Stryker for the phase runs with --ignorePatterns .claude (linked-worktree symlinks break the sandbox copy); the close must use the same flag. Rejected: editing stryker config or removing the symlinks.
+- [Phase 100]: Row-by-row agreement generator draws rule effects half members, half out-of-union values; rejected a flat constantFrom that starves Permit/Deny rows.
 
 ### Pending Todos
 
@@ -1428,8 +1431,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T07:30:00.000Z
-Stopped at: Roadmap created for v1.13 — next: discuss Phase 100
+Last session: 2026-11-27T07:23:29.219Z
+Stopped at: Completed 100-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
