@@ -725,7 +725,7 @@ Plans:
   5. ADR-QD-208 records the phase, ADR-QD-192 D2 and ADR-QD-200 D4 are amended, and INV-QD-403, 404, 419 and 420 and the affected BEH entries move with it (CPRO-05).
 
 **Planning notes**: Research flag (light): plan 1 is two new pins on the base (a nested configure reads the newer held value; a configure after close reads and holds nothing) and the failure-memo table, plus measuring `show` per poll sample if `sameFields` is reused. The discuss step decides the `sameFields` reuse (reconcilable: a store helper over the parts that constructs only on change, plus the ADR statement). Constraints that are findings: write-before-steps is preserved, with the prologue writing the cell between `same` and the steps; the gates `same` keeps `sameFields(a, b) && watchFailure === undefined` as a callback and diagnostics keeps `sameFieldsOrAbsent`; feeds still read `held` outside `configure` through the reader; the run's finalizer is not reordered; compare the failure key, never `reason`; the memo is cleared each read, so failure → success → the same failure publishes again; `sameFields` allocates (`Object.entries` and a `Map`), so say so in the ADR; the cadence fork stays in `GatesFeed` (ADR-QD-200 D4, BEH-QD-733); `DockModel.configure` is untouched (seven steps, ADR-QD-191/194); no deep equality. Do `GatesFeed.ts` last inside the phase. Stryker: `stryker.devtools.mjs` measures `ConfigurePrologue.ts`, `ExternalStore.ts` and the three feeds.
-**Plans**: 12/21 plans executed (sequential: one plan per wave, executed on the main tree)
+**Plans**: 13/21 plans executed (sequential: one plan per wave, executed on the main tree)
 
 Plans:
 **Wave 1**
@@ -765,7 +765,7 @@ Plans:
 - [x] 95-12-PLAN.md — the prologue owns the held cell and the closed guard; the three feeds adopt it; CP rows by behaviour
 
 **Wave 13** *(blocked on Wave 12 completion)*
-- [ ] 95-13-PLAN.md — the held-input pins seen failing across the move
+- [x] 95-13-PLAN.md — the held-input pins seen failing across the move
 
 **Wave 14** *(blocked on Wave 13 completion)*
 - [ ] 95-14-PLAN.md — the gates snapshot published through the pair writer
@@ -895,7 +895,7 @@ Phases execute in numeric order: 92 → 93 → 94 → 95 → 96 → 97 → 98 �
 | 92. The gates join reads the feed's closed unions | 16/16 | Complete    | 2026-11-27 |
 | 93. Hydration is tested through its plan | 18/18 | Complete    | 2026-11-27 |
 | 94. The audit files that dodge a cycle fold into their owners | 22/22 | Complete    | 2026-11-27 |
-| 95. The configure prologue owns the held input | 12/21 | In Progress | - |
+| 95. The configure prologue owns the held input | 13/21 | In Progress | - |
 | 96. Gate-kind facts live beside `GateKind` | 0/TBD | Not started | - |
 | 97. The signature answer goes into the one verdict row | 0/TBD | Not started | - |
 | 98. One leaf read keyed by leaf tag | 0/TBD | Not started | - |
