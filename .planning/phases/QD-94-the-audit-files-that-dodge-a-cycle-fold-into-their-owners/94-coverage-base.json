@@ -1,0 +1,180 @@
+{
+ "phase_base": "22967ce93438ee28a4192bb381691d62452d6be0",
+ "head": "22967ce93438ee28a4192bb381691d62452d6be0",
+ "command": "pnpm exec vitest run packages/audit/test --coverage.enabled --coverage.include=packages/audit/src/** --coverage.exclude=packages/audit/src/index.ts --coverage.reporter=json-summary --coverage.reportsDirectory=/private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd94/coverage-base-audit",
+ "packages": {
+  "audit": {
+   "files": 23,
+   "totals": {
+    "lines": 100,
+    "functions": 100,
+    "branches": 100,
+    "statements": 100
+   },
+   "touched": {
+    "packages/audit/src/AuditEntry.ts": {
+     "lines": {
+      "covered": 20,
+      "total": 20
+     },
+     "functions": {
+      "covered": 3,
+      "total": 3
+     },
+     "branches": {
+      "covered": 4,
+      "total": 4
+     },
+     "statements": {
+      "covered": 21,
+      "total": 21
+     }
+    },
+    "packages/audit/src/CodecMade.ts": {
+     "lines": {
+      "covered": 6,
+      "total": 6
+     },
+     "functions": {
+      "covered": 2,
+      "total": 2
+     },
+     "branches": {
+      "covered": 2,
+      "total": 2
+     },
+     "statements": {
+      "covered": 6,
+      "total": 6
+     }
+    },
+    "packages/audit/src/HostBatch.ts": {
+     "lines": {
+      "covered": 27,
+      "total": 27
+     },
+     "functions": {
+      "covered": 4,
+      "total": 4
+     },
+     "branches": {
+      "covered": 12,
+      "total": 12
+     },
+     "statements": {
+      "covered": 29,
+      "total": 29
+     }
+    },
+    "packages/audit/src/ArchiveFacts.ts": {
+     "lines": {
+      "covered": 28,
+      "total": 28
+     },
+     "functions": {
+      "covered": 7,
+      "total": 7
+     },
+     "branches": {
+      "covered": 19,
+      "total": 19
+     },
+     "statements": {
+      "covered": 29,
+      "total": 29
+     }
+    },
+    "packages/audit/src/Retention.ts": {
+     "lines": {
+      "covered": 37,
+      "total": 37
+     },
+     "functions": {
+      "covered": 7,
+      "total": 7
+     },
+     "branches": {
+      "covered": 14,
+      "total": 14
+     },
+     "statements": {
+      "covered": 40,
+      "total": 40
+     }
+    },
+    "packages/audit/src/AuditArchive.ts": {
+     "lines": {
+      "covered": 64,
+      "total": 64
+     },
+     "functions": {
+      "covered": 11,
+      "total": 11
+     },
+     "branches": {
+      "covered": 26,
+      "total": 26
+     },
+     "statements": {
+      "covered": 68,
+      "total": 68
+     }
+    },
+    "packages/audit/src/AuditWriteOutcome.ts": {
+     "lines": {
+      "covered": 9,
+      "total": 9
+     },
+     "functions": {
+      "covered": 5,
+      "total": 5
+     },
+     "branches": {
+      "covered": 0,
+      "total": 0
+     },
+     "statements": {
+      "covered": 10,
+      "total": 10
+     }
+    },
+    "packages/audit/src/UnwrittenRow.ts": {
+     "lines": {
+      "covered": 6,
+      "total": 6
+     },
+     "functions": {
+      "covered": 4,
+      "total": 4
+     },
+     "branches": {
+      "covered": 0,
+      "total": 0
+     },
+     "statements": {
+      "covered": 7,
+      "total": 7
+     }
+    },
+    "packages/audit/src/AuditWriteReport.ts": {
+     "lines": {
+      "covered": 58,
+      "total": 58
+     },
+     "functions": {
+      "covered": 28,
+      "total": 28
+     },
+     "branches": {
+      "covered": 12,
+      "total": 12
+     },
+     "statements": {
+      "covered": 61,
+      "total": 61
+     }
+    }
+   }
+  }
+ }
+}
