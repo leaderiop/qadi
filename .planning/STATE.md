@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 101
 current_phase_name: A deny rule that cannot get an answer refuses
 status: executing
-stopped_at: Completed QD-101-13-PLAN.md
-last_updated: "2026-11-27T13:44:02.338Z"
+stopped_at: Completed QD-101-14-PLAN.md
+last_updated: "2026-11-27T13:49:17.640Z"
 last_activity: 2026-11-27
 last_activity_desc: Phase 101 execution started
-state_head: a2aa2caf65762d0f0b095e66f86a1e5867a6a130
+state_head: b2a79926661dcbe510797cd328d2088975ca6671
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 21
-  completed_plans: 19
+  completed_plans: 20
   percent: 13
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 ## Current Position
 
 Phase: 101 (A deny rule that cannot get an answer refuses) — EXECUTING
-Plan: 14 of 15
+Plan: 15 of 15
 Status: Ready to execute
 Last activity: 2026-11-27 — Phase 101 execution started
 
@@ -765,6 +765,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase QD-101 P11 | 12 min | 2 tasks | 7 files |
 | Phase 101 P12 | 35 min | 3 tasks | 9 files |
 | Phase QD-101 P13 | 25 min | 2 tasks | 5 files |
+| Phase QD-101 P14 | 25 min | 2 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -1382,6 +1383,7 @@ Progress: [█░░░░░░░░░] 13%
 - [Phase 101]: 101-12: ADR-QD-214's response-body line corrected (AccessDenied class schema carries the mark; the body is AccessDeniedPublic, so no HTTP body carries it) with an amended note at Revision 1.1
 - [Phase 101]: 101-12: INV-QD-446 and BEH-QD-837..839 written under the reserved ids; INV-QD-024 restated; all eight named invariants needed an amendment
 - [Phase QD-101]: 101-13: the core changeset says the AccessDenied class schema carries the mark and the @qadi/http body (AccessDeniedPublic) stays trace-free, following ADR-QD-214 rev 1.1 over the plan's older wording — the response body is AccessDeniedPublic and carries no trace; the plan text predates the amendment
+- [Phase QD-101]: 101-14: the upgrade guide restores the old reading with one permitWhen(not(...))-shaped row (101-13's form), and states the hydration payload as version 3 only and the sink wire as 3 written, 2 and 3 read
 
 ### Pending Todos
 
@@ -1471,8 +1473,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T13:44:02.240Z
-Stopped at: Completed QD-101-13-PLAN.md
+Last session: 2026-11-27T13:49:17.555Z
+Stopped at: Completed QD-101-14-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
