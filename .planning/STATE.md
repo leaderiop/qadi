@@ -22,10 +22,10 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-27)
+See: .planning/PROJECT.md (updated 2026-11-28)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase 101.1 — `not(...)` and a composite matcher keep a Deny row's "can't answer"
+**Current focus:** Phase 102 — The decision cache is keyed on a snapshot
 
 ## Current Position
 
@@ -1497,7 +1497,7 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T22:29:02.449Z
+Last session: 2026-11-27T23:03:08Z
 Stopped at: Phase QD-101.1 complete, ready to plan Phase 102
 Resume file: None
 
