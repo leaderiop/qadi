@@ -831,3 +831,7 @@ run-tstyche: pass 2 of 2, tsconfig.test.json (floatingEffect on), skipping "unde
 uses TypeScript 6.0.3 with ./tsconfig.test.json
 fail ./packages/audit/test/AuditEntry.tst.ts
 ```
+
+## Plan 15
+
+- circular: refactor(94-15): read the unwritten row over the staging union it answers 6fdb87804b54f8e33eb6be37bca0171685f1abb5 none; 244 files

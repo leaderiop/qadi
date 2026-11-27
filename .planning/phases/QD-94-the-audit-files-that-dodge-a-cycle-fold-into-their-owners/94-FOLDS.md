@@ -49,3 +49,15 @@ order recorded it; the mark and the unwritten row run `vitest run --project audi
 - api-surface: ok 943 exports
 - vitest: ok 749/749
 - tstyche: ok exit 0: Duration:   16.5s
+
+### refactor(94-15): read the unwritten row over the staging union it answers
+- commit: 6fdb87804b54f8e33eb6be37bca0171685f1abb5
+- circular: ok none; 244 files
+- build: ok exit 0: > tsc -b tsconfig.build.json
+- typecheck: ok exit 0: > tsc -b tsconfig.json && tsc -p tsconfig.test.json
+- house-style: ok exit 0: house-style: 651 file(s) clean (3 declared switch(es), 85 type-test file(s))
+- spec-package: ok exit 0: package-install: 9 package(s) pack, resolve and authorize (528 runtime export(s))
+- surface: ok surface-diff: equal, 948 exports over 10 entries
+- api-surface: ok 943 exports
+- vitest: ok 749/749
+- tstyche: ok exit 0: Duration:   5.7s
