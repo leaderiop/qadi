@@ -105,11 +105,14 @@ expands into 12 tests (vitest ran 15 = 3 + 12); the three `.tst.ts` files hold 5
 
 ## packages/audit/test/AuditEntry.tst.ts
 
-- a literal is not a row — open
-- a spread of an encode-made row with a changed field is not a row — open
-- a spread of a decode-made row with a changed field is not a row — open
-- the writer refuses a plain row — open
-- the row is not a constructor — open
-- the row is not a schema — open
-- retention and purge accept the rows the codec makes — open
+- a literal is not a row — kept
+- a spread of an encode-made row with a changed field is not a row — kept
+- a spread of a decode-made row with a changed field is not a row — kept
+- the writer refuses a plain row — kept
+- the row is not a constructor — kept
+- the row is not a schema — kept
+- retention and purge accept the rows the codec makes — kept
 
+### added
+
+- the codec-made guard narrows an unknown entry to a row
