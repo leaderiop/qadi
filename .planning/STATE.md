@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.13
 milestone_name: Audit Fixes
-current_phase: 102
-current_phase_name: The decision cache is keyed on a snapshot
+current_phase: 101.1
+current_phase_name: not(...) and a composite matcher keep a Deny row's can't answer
 status: planning
-stopped_at: Phase 101 complete, ready to plan Phase 102
+stopped_at: Phase 101.1 inserted (WR-01, WR-02), ready to plan Phase 101.1
 last_updated: "2026-11-27T15:49:17.069Z"
 last_activity: 2026-11-27
 last_activity_desc: Phase 101 complete, transitioned to Phase 102
 state_head: 39214dbdd3e3dc8d63b7f1acef166608ac301494
 progress:
-  total_phases: 8
+  total_phases: 9
   completed_phases: 2
   total_plans: 21
   completed_plans: 21
-  percent: 25
+  percent: 22
 ---
 
 # Project State
@@ -25,16 +25,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-27)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase 101 — A deny rule that cannot get an answer refuses
+**Current focus:** Phase 101.1 — `not(...)` and a composite matcher keep a Deny row's "can't answer"
 
 ## Current Position
 
-Phase: 102 — The decision cache is keyed on a snapshot
+Phase: 101.1 — `not(...)` and a composite matcher keep a Deny row's "can't answer" (INSERTED)
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-11-27 — Phase 101 complete, transitioned to Phase 102
+Last activity: 2026-11-27 — Phase 101.1 inserted from the Phase 101 review (WR-01, WR-02)
 
-Progress: [███░░░░░░░] 25%
+Progress: [██░░░░░░░░] 22%
 
 
 ## Performance Metrics

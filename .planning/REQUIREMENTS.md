@@ -61,6 +61,17 @@
   - a `@qadi/core` minor changeset ships with an upgrade-guide entry;
   - the docs and example are swept.
 
+### `not(...)` and a composite matcher keep a Deny row's "can't answer" (Phase 101 review WR-01, WR-02, core, Breaking minor)
+
+The owner attached these to v1.13 on 2026-11-27, moving them out of Future Requirements. In the same answer (an AskUserQuestion, 2026-11-27) the owner approved flipping the `UndeterminedDeny.test.ts` tests that lock in today's behaviour, in the same commit as the fix.
+
+- [ ] **UNDT-01**: Regression tests on the phase base are RED:
+  - WR-01: `not(rules([denyWhen(U), permitWhen(P)]))` allows today while `U` has no answer (pinned at `UndeterminedDeny.test.ts:367` and `:803`, ADR-QD-020). It must not allow.
+  - WR-02: a Deny row over `fieldMatch`, `someMatch`, `everyMatch` or `size` whose inner reference is absent, or whose inner value is incomparable, reads as "does not hold", so a later Permit row wins (pinned at `UndeterminedDeny.test.ts:296`, ADR-QD-214 Consequences). It must refuse, as the same comparison does on its own.
+- [ ] **UNDT-02**: A decision record comes before any code: an ADR-QD-214 amendment (or a new ADR) and an ADR-QD-020 amendment. It states how `not(...)` reads an undetermined child (it refuses rather than inverts) and how each composite matcher carries an inner `ReferenceAbsent` or `Incomparable` out. `ValueAbsent` and `NoneOnFile` still mean "does not apply" (owner decision D2), inside a composite matcher too.
+- [ ] **UNDT-03**: `evaluate`, `toPredicate`, `explain`, `Simplify` and the `@qadi/predicate-sql` and `@qadi/predicate-prisma` renderers agree. The differential property draws undetermined answers under `not` and inside each composite matcher. Undetermined is never encoded as a constant that `negate` could turn into an allow.
+- [ ] **UNDT-04**: The spec chain moves in the same phase: `15-rules.md`, `16-predicates.md`, `18-explanation.md`, the invariants ADR-QD-214 touched, and traceability. There is a `@qadi/core` changeset, and the 0.13 upgrade section gains the two newly refused shapes.
+
 ### The decision cache is keyed on a snapshot (F2, core)
 
 - [ ] **CKEY-01**: Regression tests on the phase base are RED.
@@ -158,8 +169,6 @@
 ## Future Requirements
 
 - Exact Kleene three-valued composition, if the DENY-01 record chooses first-denial provenance.
-- `not(...)` laundering undeterminedness (ADR-QD-020). Pinned with a test, not changed. Since ADR-QD-214 this is also the one shape that newly allows: `not(rules([denyWhen(U), permitWhen(P)]))` while `U` has no answer (Phase 101 review WR-01).
-- A composite matcher (`fieldMatch`, `someMatch`, `everyMatch`, `size`) reads an inner absent reference or incomparable value as "does not hold", so a Deny row over one is not undetermined and a later Permit row still wins (Phase 101 review WR-02; ADR-QD-214 Consequences; pinned at `UndeterminedDeny.test.ts`). The same fail-open DENY-01 fixed for a bare comparison.
 - The O(N³) obligation merge (a code comment notes the limit).
 - `subject(...)` references ignoring `AttributeResolver` (possibly intended).
 - Audits of `@qadi/devtools`, `@qadi/testing`, `examples/`, `apps/` and `scripts/`, which the 2026-11-27 audit did not read.
@@ -180,7 +189,7 @@
 
 ## Traceability
 
-Which phases cover which requirements. Each phase-specific requirement maps to exactly one of Phases 100 to 107; the eight cross-cutting requirements (AX-01..08) apply to every phase and are listed under each phase in the roadmap as "Cross-cutting".
+Which phases cover which requirements. Each phase-specific requirement maps to exactly one of Phases 100 to 107 or the inserted Phase 101.1; the eight cross-cutting requirements (AX-01..08) apply to every phase and are listed under each phase in the roadmap as "Cross-cutting".
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
@@ -195,6 +204,10 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | DENY-05 | Phase 101 | Complete |
 | DENY-06 | Phase 101 | Complete |
 | DENY-07 | Phase 101 | Complete |
+| UNDT-01 | Phase 101.1 | Pending |
+| UNDT-02 | Phase 101.1 | Pending |
+| UNDT-03 | Phase 101.1 | Pending |
+| UNDT-04 | Phase 101.1 | Pending |
 | CKEY-01 | Phase 102 | Pending |
 | CKEY-02 | Phase 102 | Pending |
 | CKEY-03 | Phase 102 | Pending |
@@ -219,20 +232,20 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | FEED-01 | Phase 107 | Pending |
 | FEED-02 | Phase 107 | Pending |
 | FEED-03 | Phase 107 | Pending |
-| AX-01 | Phases 100–107 (every phase) | Complete |
-| AX-02 | Phases 100–107 (every phase) | Complete |
-| AX-03 | Phases 100–107 (every phase) | Complete |
-| AX-04 | Phases 100–107 (every phase) | Complete |
-| AX-05 | Phases 100–107 (every phase) | Complete |
-| AX-06 | Phases 100–107 (every phase) | Complete |
-| AX-07 | Phases 100–107 (every phase) | Complete |
-| AX-08 | Phases 100–107 (every phase) | Complete |
+| AX-01 | Phases 100–107 and 101.1 (every phase) | Complete |
+| AX-02 | Phases 100–107 and 101.1 (every phase) | Complete |
+| AX-03 | Phases 100–107 and 101.1 (every phase) | Complete |
+| AX-04 | Phases 100–107 and 101.1 (every phase) | Complete |
+| AX-05 | Phases 100–107 and 101.1 (every phase) | Complete |
+| AX-06 | Phases 100–107 and 101.1 (every phase) | Complete |
+| AX-07 | Phases 100–107 and 101.1 (every phase) | Complete |
+| AX-08 | Phases 100–107 and 101.1 (every phase) | Complete |
 
 **Coverage:**
-- v1.13 requirements: 43 total (35 phase-specific + 8 cross-cutting)
-- Mapped to phases: 43 (35 phase-specific, each to exactly one of Phases 100 to 107: Phase 100 4, Phase 101 7, Phase 102 5, Phase 103 4, Phase 104 4, Phase 105 4, Phase 106 4, Phase 107 3; 8 cross-cutting, each applying to all eight)
+- v1.13 requirements: 47 total (39 phase-specific + 8 cross-cutting)
+- Mapped to phases: 47 (39 phase-specific, each to exactly one phase: Phase 100 4, Phase 101 7, Phase 101.1 4, Phase 102 5, Phase 103 4, Phase 104 4, Phase 105 4, Phase 106 4, Phase 107 3; 8 cross-cutting, each applying to all nine)
 - Unmapped: 0
 
 ---
 *Requirements defined: 2026-11-27*
-*Last updated: 2026-11-27 after roadmap creation (traceability filled)*
+*Last updated: 2026-11-27 after attaching UNDT-01..04 (Phase 101.1, from the Phase 101 review)*

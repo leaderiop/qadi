@@ -14,7 +14,7 @@
 - ✅ **v1.9 Arch Wave 14** — Phases 77-80 (completed 2026-11-24; not released) — [archive](milestones/v1.9-ROADMAP.md)
 - ✅ **v1.10 Arch Wave 15** — Phases 81-84 (completed 2026-11-25; not released) — [archive](milestones/v1.10-ROADMAP.md)
 - ✅ **v1.11 Arch Wave 16** — Phases 85-91 (completed 2026-11-27; not released) — [archive](milestones/v1.11-ROADMAP.md)
-- 🚧 **v1.13 Audit Fixes** — Phases 100-107 (in progress; worktree `audit-fixes` off `origin/main` at `d2cc3e06`; runs in parallel with v1.12, Phases 92-99 on `arch-wave-17`)
+- 🚧 **v1.13 Audit Fixes** — Phases 100-107, plus inserted 101.1 (in progress; worktree `audit-fixes` off `origin/main` at `d2cc3e06`; runs in parallel with v1.12, Phases 92-99 on `arch-wave-17`)
 
 ## Phases
 
@@ -454,7 +454,7 @@ Full details: [milestones/v1.11-ROADMAP.md](milestones/v1.11-ROADMAP.md) · requ
 
 </details>
 
-## 🚧 v1.13 Audit Fixes (Phases 100-107)
+## 🚧 v1.13 Audit Fixes (Phases 100-107, plus 101.1)
 
 ### Overview
 
@@ -474,9 +474,9 @@ Sources: `.planning/milestones/v1.13-CONTEXT.md` (findings, decisions, rejected 
 | D4 | all | Prefer an Effect-native module over new code (AX-03); the cleanest, most complete design wins; Breaking changes are fine (the project is not in production), so compatibility is never the tiebreaker |
 | D5 | all | Every other choice is decided at its phase's discuss step and recorded there as decided, with the rejected options |
 
-**Breaking phases:** 101 (`@qadi/core` minor: a Deny row that could not be established used to be skipped and now refuses; the undetermined mark may widen `Trace`'s wire form; upgrade-guide entry) and 106 (`@qadi/audit` minor: `StageShed` and `CommitShed` join closed outcome unions that `onOutcome` consumers match exhaustively, plus a new `UnwrittenRow` word and a second breaker metric; upgrade-guide entry). Phases 100, 102, 103, 104, 105 and 107 are patches.
+**Breaking phases:** 101.1 (`@qadi/core`, folded into the same unreleased 0.13 minor as 101: `not(...)` over an undetermined Deny row, and a Deny row over a composite matcher with an absent or incomparable inner value, now refuse), 101 (`@qadi/core` minor: a Deny row that could not be established used to be skipped and now refuses; the undetermined mark may widen `Trace`'s wire form; upgrade-guide entry) and 106 (`@qadi/audit` minor: `StageShed` and `CommitShed` join closed outcome unions that `onOutcome` consumers match exhaustively, plus a new `UnwrittenRow` word and a second breaker metric; upgrade-guide entry). Phases 100, 102, 103, 104, 105 and 107 are patches.
 
-**Execution order: phases run strictly one at a time, in numeric order (100 → 107)** unless the owner reorders for the v1.12 rebase (see Sequencing below). Every records plan edits the same spec registers (CCR tail, invariants, traceability, `index.yaml`, `overview.md`, behaviour docs, `.changeset/`) and `use_worktrees` is false, so each phase depends on the previous one operationally. Hard edges that any reorder keeps: 100 before 101, 105 before 106, and 103 before 104 (soft).
+**Execution order: phases run strictly one at a time, in numeric order (100 → 101 → 101.1 → 102 … 107)** unless the owner reorders for the v1.12 rebase (see Sequencing below). Every records plan edits the same spec registers (CCR tail, invariants, traceability, `index.yaml`, `overview.md`, behaviour docs, `.changeset/`) and `use_worktrees` is false, so each phase depends on the previous one operationally. Hard edges that any reorder keeps: 100 before 101, 105 before 106, and 103 before 104 (soft).
 
 **Sequencing against v1.12.** Five of the eight phases edit files v1.12 is rewriting. The shared spec registers conflict textually whatever the order.
 
@@ -484,6 +484,7 @@ Sources: `.planning/milestones/v1.13-CONTEXT.md` (findings, decisions, rejected 
 |-------|---------------|--------------|----------|
 | 100 | `Walk.ts` `step`, `Policy.ts`, `Predicate.ts`, `Explanation.ts`, `ScopedLeaf.ts`, devtools `Remedies.ts`; `PortAccess.ts` is not edited | 97, 98 (leaf arms, `PortAccess.ts`) | low |
 | 101 | `Walk.ts` leaf arms (`deny` becomes `denyFor`), `LeafNeeds.ts`, `Predicate.ts`, `Explanation.ts`, `Simplify.ts`, `Trace` | 97, 98 | high but mechanical: land the leaf-arm edits as one commit so the rebase resolves in one place |
+| 101.1 | `Walk.ts` (`Not`), `Matcher.ts` (composite arms), `Predicate.ts`, `Explanation.ts`, `Simplify.ts` | 97, 98 | medium: run it with 101, before the v1.12 rebase |
 | 102 | `DecisionCache.ts`, `SharedComputation.ts`, `Question.ts` | none | none |
 | 103 | `SeededQuestion.ts` (`read`, `AnnounceState`) | 93, 99 | HIGH: keep the diff inside `read` and `AnnounceState`, no signature change |
 | 104 | `QadiProvider.tsx`, `useGate.ts`, `DecisionOutcome.ts` | 96 (`useGate.ts`) | HIGH |
@@ -508,12 +509,13 @@ So the low-conflict order is **100, 101, 102, 105, 107 first**, then rebase onto
 
 **Every phase** carries the eight cross-cutting requirements (AX-01, AX-02, AX-03, AX-04, AX-05, AX-06, AX-07, AX-08): `pnpm check:pr < /dev/null` green at the end of each phase; its ids reserved and its ADR (or "Unused" in its CCR row), CCR, BEH, INV and traceability records written; the installed effect 4.1.2 checked for a native module before new code is written, named with `file:line` or dismissed in one line; no new `as`, `!`, `any`, `switch`, `Effect.fnUntraced`, `async`/`await` in src, ambient `console`/`process.env`/clock, `Record<string, unknown>`, `// Stryker disable` or module-scope `let`, and a budget changes only together with its AGENTS.md table in one commit; coverage held (core at least 95 percent, the others at least 90) and the Stryker score of every touched file re-taken at the phase base and at close with the same invocation (a drop closed with a test, never re-baselined); a regression test written on the phase base (RED for the change, green for preserved behaviour, under `TestClock` where time matters, the failing text recorded); `spec/overview.md` naming every added export and dropping every removed one (gate 13), gate 14 probing every changed public signature, and a changeset per edited public package (a patch, a minor for 101 and 106); no D-numbers, plan-local ids or phase numbers in shipped source, test titles or BDD scenarios, and nothing released, published, pushed or merged, nothing under `.planning/milestones` staged with `git add -A`, and the `arch-wave-17` worktree never touched. House rules are `AGENTS.md`; a record's plan is the phase's last plan.
 
-**Out of scope** (recorded, not planned): refusing a Deny row on a missing attribute or `NoneOnFile` (owner decision D2); a per-rule strictness option on `denyWhen`; `Cache`, `RcMap`, `HashMap` or `Data.Class` as the F2 store (they key by Effect's identity-cached, unseeded `Hash`, which keeps the defect); deep-freezing or `structuredClone` in `questionOf`; only refusing `resetTimeoutMs < 2 × storeCallTimeout`; skipping staging while the trail breaker is open (it is the recovery path); upgrading any dependency; formatting with `oxfmt` (AGENTS.md §17); merge, release or publish. Carried forward as future work: exact Kleene three-valued composition if F1's record chooses first-denial provenance; `not(...)` laundering undeterminedness (ADR-QD-020, pinned by a test, not changed); the O(N³) obligation merge; `subject(...)` references ignoring `AttributeResolver`; audits of `@qadi/devtools`, `@qadi/testing`, `examples/`, `apps/` and `scripts/`, which the audit did not read.
+**Out of scope** (recorded, not planned): refusing a Deny row on a missing attribute or `NoneOnFile` (owner decision D2); a per-rule strictness option on `denyWhen`; `Cache`, `RcMap`, `HashMap` or `Data.Class` as the F2 store (they key by Effect's identity-cached, unseeded `Hash`, which keeps the defect); deep-freezing or `structuredClone` in `questionOf`; only refusing `resetTimeoutMs < 2 × storeCallTimeout`; skipping staging while the trail breaker is open (it is the recovery path); upgrading any dependency; formatting with `oxfmt` (AGENTS.md §17); merge, release or publish. Carried forward as future work: exact Kleene three-valued composition if F1's record chooses first-denial provenance; the O(N³) obligation merge; `subject(...)` references ignoring `AttributeResolver`; audits of `@qadi/devtools`, `@qadi/testing`, `examples/`, `apps/` and `scripts/`, which the audit did not read.
 
 ### Phases
 
 - [x] **Phase 100: A rule effect or leaf scope outside its union fails closed** - One normaliser per fact, in the pattern of `effectiveCombining`, makes an effect other than `"Permit"` a Deny and a scope other than `"Any"` Resource, and `evaluate`, `toPredicate` and `explain` read it alike (F4, core) (completed 2026-11-27)
 - [x] **Phase 101: A deny rule that cannot get an answer refuses** - A Deny row whose condition is undetermined refuses in `evaluate`, and `toPredicate`, `explain` and the SQL and Prisma renderers agree; opens on a decision record and a spike (F1, core; Breaking) (completed 2026-11-27)
+- [ ] **Phase 101.1: `not(...)` and a composite matcher keep a Deny row's "can't answer"** - `not` over an undetermined Deny row refuses instead of inverting it, and `fieldMatch`/`someMatch`/`everyMatch`/`size` carry an inner absent reference or incomparable value out as undetermined; the Phase 101 review's WR-01 and WR-02 (core; Breaking; INSERTED 2026-11-27)
 - [ ] **Phase 102: The decision cache is keyed on a snapshot** - `DecisionCache` and `SharedComputation` key on a `canonicalKey` string in a native `Map`, so an object changed in place cannot serve a stale Allow and colliding keys cannot slow a lookup; opens on a bench (F2, core)
 - [ ] **Phase 103: A hydration seed is never served to another subject** - `read` spends the seed on a subject change to a different id and on defined to `undefined`, and a seed for X never reaches Y (F3, react)
 - [ ] **Phase 104: Children see `Rechecking` while a subject change is pending** - While the provider's subject prop and the registry's subject differ, every surface reports `Rechecking`, with no render-phase write (F7, react)
@@ -588,6 +590,25 @@ Plans:
 - [x] 101-13 (W5): Gate 14 probes through the packed packages; changesets (core minor, react/devtools/audit patch).
 - [x] 101-14 (W5): The 0.13 upgrade section, and the docs and example swept for deny rows and versions.
 - [x] 101-15 (W6): Mutation close, the A/B bench of the determined path, the structural scans, `pnpm check:pr` and gate 14.
+
+### Phase 101.1: `not(...)` and a composite matcher keep a Deny row's "can't answer" (INSERTED)
+
+**Goal**: The two shapes Phase 101's review found still failing open now refuse: `not(...)` over a Deny row that could not be established, and a Deny row whose composite matcher hides an inner "can't answer". `evaluate`, `toPredicate` and `explain` agree on both.
+**Live defect**: yes. WR-01: `not(rules([denyWhen(hasRelationship("blocked")), permitWhen(hasRole("member"))]))` under `RelationshipResolverNever` allows. Since ADR-QD-214 it is the one shape that newly allows (pinned at `UndeterminedDeny.test.ts:367`, `:803`). WR-02: `fieldMatch`, `someMatch`, `everyMatch` and `size` turn an inner `ReferenceAbsent` or `Incomparable` into "does not hold", so their Deny row does not apply and a later Permit row wins. That is the fail-open DENY-01 fixed for a bare comparison (pinned at `UndeterminedDeny.test.ts:296`).
+**Breaking**: yes (`@qadi/core`, folded into the unreleased 0.13 minor Phase 101 opened, with entries added to its upgrade section; `@qadi/predicate-sql` and `@qadi/predicate-prisma` patches if their renderers change).
+**Depends on**: Phase 101 (hard: `Trace.undetermined`, `isUndetermined` and the `Judged { holds, cannot }` pass).
+**Requirements**: UNDT-01, UNDT-02, UNDT-03, UNDT-04. Cross-cutting: AX-01, AX-02, AX-03, AX-04, AX-05, AX-06, AX-07, AX-08
+**Packages**: `@qadi/core` (`Walk.ts`, `Matcher.ts`, `Predicate.ts`, `Explanation.ts`, `Simplify.ts`), `@qadi/predicate-sql`, `@qadi/predicate-prisma`, `spec/` (ADR-QD-214 and ADR-QD-020 amended, `15-rules.md`, `16-predicates.md`, `18-explanation.md`, invariants, traceability), the 0.13 upgrade section, a changeset.
+**Records**: new ids from `node scripts/next-id.mjs` at the phase's start.
+
+**Success Criteria** (what must be TRUE):
+  1. The RED regressions written on the phase base pass after the change. The WR-01 `not(...)` shape is refused under every combining that allowed it, and a Deny row over each composite matcher with an absent or incomparable inner value refuses. The tests at `UndeterminedDeny.test.ts:296`, `:367` and `:803` flip in the fix's commit, as the owner approved on 2026-11-27 (UNDT-01).
+  2. A decision record comes before code: how `not` reads an undetermined child, and how each composite matcher carries the inner answer out. `ValueAbsent` and `NoneOnFile` stay "does not apply" (D2) (UNDT-02).
+  3. `evaluate`, `toPredicate`, `explain`, `Simplify` and both renderers agree, and the differential property draws undetermined answers under `not` and inside composite matchers (UNDT-03).
+  4. The spec chain, the changeset and the upgrade-section entries move in the same phase (UNDT-04).
+
+**Planning notes**: Re-read `Walk.ts` (`Not` arm), `Matcher.ts` (`judgeMatcher`'s composite arms, under `SWITCH_BUDGET`) and `Predicate.ts`'s `Judged` pass at the phase base. Exact Kleene composition stays future work; the record decides whether `not` refuses only on a marked child or needs more. No new `switch`, `fnUntraced` or `Predicate` tag. A/B the determined path against the phase base with `ab.sh`.
+**Plans**: TBD
 
 ### Phase 102: The decision cache is keyed on a snapshot
 
@@ -715,12 +736,13 @@ Plans:
 ### Progress (v1.13)
 
 **Execution Order:**
-Phases execute in numeric order: 100 → 101 → 102 → 103 → 104 → 105 → 106 → 107 (the owner may reorder for the v1.12 rebase; see Sequencing)
+Phases execute in numeric order: 100 → 101 → 101.1 → 102 → 103 → 104 → 105 → 106 → 107 (the owner may reorder for the v1.12 rebase; see Sequencing)
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 100. A rule effect or leaf scope outside its union fails closed | 6/6 | Complete    | 2026-11-27 |
 | 101. A deny rule that cannot get an answer refuses | 15/15 | Complete    | 2026-11-27 |
+| 101.1. `not(...)` and a composite matcher keep a Deny row's "can't answer" | 0/TBD | Not started | - |
 | 102. The decision cache is keyed on a snapshot | 0/TBD | Not started | - |
 | 103. A hydration seed is never served to another subject | 0/TBD | Not started | - |
 | 104. Children see `Rechecking` while a subject change is pending | 0/TBD | Not started | - |
