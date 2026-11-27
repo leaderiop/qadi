@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: "101.1"
 current_phase_name: "`not(...)` and a composite matcher keep a Deny row's \"can't answer\""
 status: executing
-stopped_at: Completed 101.1-07-PLAN.md
-last_updated: "2026-11-27T21:41:33.887Z"
+stopped_at: Completed QD-101.1-08-PLAN.md
+last_updated: "2026-11-27T21:47:30.526Z"
 last_activity: 2026-11-27
 last_activity_desc: Phase 101.1 execution started
-state_head: c94d06f81714d54b4f4cca10d50fad43f2c0d3ec
+state_head: 85a7424e605e7c45bee95561433ce77d54e9738a
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 31
-  completed_plans: 28
+  completed_plans: 29
   percent: 22
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 ## Current Position
 
 Phase: 101.1 (`not(...)` and a composite matcher keep a Deny row's "can't answer") — EXECUTING
-Plan: 8 of 10
+Plan: 9 of 10
 Status: Ready to execute
 Last activity: 2026-11-27 — Phase 101.1 execution started
 
@@ -775,6 +775,7 @@ Progress: [██░░░░░░░░] 22%
 | Phase QD-101.1 P05 | 25min | 3 tasks | 12 files |
 | Phase QD-101.1 P06 | 35min | 3 tasks | 8 files |
 | Phase QD-101.1 P07 | 15min | 2 tasks | 3 files |
+| Phase QD-101.1 P08 | 25min | 2 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -1401,6 +1402,7 @@ Progress: [██░░░░░░░░] 22%
 - [Phase QD-101.1]: 101.1-05: Not carries a marked child as a marked denial (negated policy could not be established); toPredicate Negation is { holds: and([negate(holds), negate(cannot)]), cannot }; Simplify unchanged (INV-QD-024 property passes)
 - [Phase QD-101.1]: Plan 06: BEH-QD-840 (negation) and BEH-QD-841 (composite) written; hasNotActed is not named as a way to say 'unknown means allow' (it refuses under Unknown, INV-QD-014); the reading is expressed only by answering the question
 - [Phase QD-101.1]: 101.1-07: no note claims any spelling (not, permitWhen(not), hasNotActed) restores 'unknown means allow'; the rewrites are wiring the port or comparing the field directly
+- [Phase QD-101.1]: [101.1-08] hasNotActed stays its own variant; reason restated: its trace and reason name the negative question, not(hasActed(e)) refuses under an unwired store too
 
 ### Pending Todos
 
@@ -1490,8 +1492,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T21:41:33.724Z
-Stopped at: Completed 101.1-07-PLAN.md
+Last session: 2026-11-27T21:47:30.366Z
+Stopped at: Completed QD-101.1-08-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
