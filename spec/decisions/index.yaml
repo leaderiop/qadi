@@ -646,3 +646,7 @@ entries:
     file: "204-named-barrels-and-visibility-only-files-folded-away.md"
     title: "Named barrels, and visibility-only files folded away"
     status: "Accepted — amends ADR-QD-037, ADR-QD-047, ADR-QD-099"
+  - id: "ADR-QD-205"
+    file: "205-the-gates-join-reads-the-feeds-closed-unions.md"
+    title: "The gates join reads the feed's closed unions"
+    status: "Accepted — amends ADR-QD-162, ADR-QD-169, ADR-QD-185 and ADR-QD-198"
