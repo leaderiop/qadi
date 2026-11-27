@@ -72,7 +72,13 @@ const MOVED_STATIC = { from: FEED, to: GATES, names: ["RegistryRead", "AskedRead
  */
 const EQUIVALENT = [];
 /** Ignored mutants a close may hold beyond its base, per file and kind, each run by hand with `ignoreStatic: false` and Killed. */
-const EXAMINED = {};
+const EXAMINED = {
+  // The registry join's and the questions join's matcher tables (`fromRegistry`, `fromAsked`): each is built when the module
+  // loads, so its object literal and its arms are static. Run by hand with `ignoreStatic: false` over Gates.ts, all ninety of the
+  // file's mutants are Killed, these eight among them (the two tables' own `{}` and the six arms made `() => undefined`), by
+  // the join's characterisation table and by Gates.test.ts's joinQuestions rows, which read what each arm returns.
+  [GATES]: { "ObjectLiteral {}": 2, "ArrowFunction () => undefined": 6 },
+};
 /** Static code `ignoreStatic` hides from the score, each `{ file, mutator, replacement, count, proof }`; `proof` is a test title. */
 const STATIC_PROVEN = [];
 /** The coverage floor and the touched files. */
