@@ -5,16 +5,16 @@ milestone_name: Arch Wave 17
 current_phase: 92
 current_phase_name: The gates join reads the feed's closed unions
 status: executing
-stopped_at: Completed 92-14-PLAN.md
-last_updated: "2026-11-27T04:47:50.468Z"
+stopped_at: Completed 92-15-PLAN.md
+last_updated: "2026-11-27T04:56:58.865Z"
 last_activity: 2026-11-27
 last_activity_desc: Phase 92 execution started
-state_head: 6d464cd1b03f1dcdbe303e612c77515d154fde21
+state_head: 154535f93282252efdb27fd67f5736473e104206
 progress:
   total_phases: 8
   completed_phases: 0
   total_plans: 16
-  completed_plans: 14
+  completed_plans: 15
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 ## Current Position
 
 Phase: 92 (The gates join reads the feed's closed unions) — EXECUTING
-Plan: 15 of 16
+Plan: 16 of 16
 Status: Ready to execute
 Last activity: 2026-11-27 — Phase 92 execution started
 
@@ -759,6 +759,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 92 P12 | 14 min | 2 tasks | 8 files |
 | Phase QD-92 P13 | 25 min | 1 tasks | 4 files |
 | Phase QD-92 P14 | 6 min | 2 tasks | 3 files |
+| Phase 92 P15 | 10 min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -1365,6 +1366,7 @@ Progress: [░░░░░░░░░░] 0%
 - [Phase 92]: ADR-QD-205 records the gates join over the feed's closed unions; ADR-QD-185 and ADR-QD-198 are amended beyond the two named, and the dated notes open 'Note (2026-11-27, ADR-QD-205, CCR-QD-484)', decided autonomously
 - [Phase QD-92]: 92-13: all seven reserved BEH/INV ids used; the amendment notes of INV-QD-343/357/358 read 'Amended in CCR-QD-484 (ARCH-139, 2026-11-27)' (decided autonomously)
 - [Phase QD-92]: 92-14: GatesSnapshot has a row of its own in the overview (kind type) ahead of the feed's row, rather than joining the reads' row; decided autonomously
+- [Phase 92]: Plan 15: the eight static mutants of Gates.ts's two matcher tables are allowed through EXAMINED after a by-hand run with ignoreStatic false saw every Gates.ts mutant Killed; the one new survivor (joinSourcesOf's flag) was killed by a direct test, decided autonomously
 
 ### Pending Todos
 
@@ -1453,8 +1455,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T04:47:50.428Z
-Stopped at: Completed 92-14-PLAN.md
+Last session: 2026-11-27T04:56:58.827Z
+Stopped at: Completed 92-15-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

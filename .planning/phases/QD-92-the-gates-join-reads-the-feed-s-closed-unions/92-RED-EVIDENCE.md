@@ -502,3 +502,13 @@ The test that kills the one new open mutant of the mutation close, seen failing 
 - result: seen failing
 - seen failing: packages/devtools/test/model/Gates.join.mutation.test.ts :: joinSourcesOf: the poll's lack of a sample reaches the join only when nothing is supplied drops the flag when a list is supplied, empty or not
 - failing text: AssertionError: expected true to equal false
+
+### sources-flag-passed-through
+- scratch: v15b at 154535f932
+- edit: joinSourcesOf hands the join unsampled: false when nothing is supplied (the poll's flag dropped)
+- diff: 6921987a90dd51ab65b5aae9b0b82b9278ca1e089670d76d244595f727eac337 (1 files, +1 -1)
+- run: vitest --project devtools packages/devtools/test/model/Gates.join.mutation.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/devtools/test/model/Gates.join.mutation.test.ts :: joinSourcesOf: the poll's lack of a sample reaches the join only when nothing is supplied carries the flag through when nothing is supplied
+- failing text: AssertionError: expected false to equal true
