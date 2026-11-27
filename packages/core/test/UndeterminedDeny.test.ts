@@ -21,7 +21,8 @@ import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import type * as Layer from "effect/Layer";
 import * as Result from "effect/Result";
-import { isAllowed } from "../src/Decision.ts";
+import * as Schema from "effect/Schema";
+import { TraceSchema, isAllowed } from "../src/Decision.ts";
 import { decisionHistoryPort } from "../src/DecisionHistory.ts";
 import { evaluate } from "../src/Evaluate.ts";
 import { explain, renderExplanation } from "../src/Explanation.ts";
@@ -318,6 +319,40 @@ describe("what an established answer already meant is kept (ADR-QD-214)", () => 
         broken,
       );
       assert.strictEqual(tag, "DecisionHistoryUnavailable");
+    }),
+  );
+});
+
+describe("the mark is set at the leaf and travels on the trace (ADR-QD-214)", () => {
+  /** The strict decode every sink reader runs a trace through. */
+  const decodeStrict = Schema.decodeUnknownSync(TraceSchema, { onExcessProperty: "error" });
+  const encode = Schema.encodeUnknownSync(TraceSchema);
+
+  it.effect("a relationship no resolver could confirm marks its denial", () =>
+    Effect.gen(function* () {
+      const decision = yield* decide(P.hasRelationship("blocked"));
+      assert.isFalse(decision.trace.allowed);
+      assert.isTrue(decision.trace.undetermined);
+      assert.strictEqual(
+        decision.trace.reason,
+        "no relationship resolver could confirm the 'blocked' relation to 'r1'",
+      );
+    }),
+  );
+
+  it.effect("the mark survives the trace codec", () =>
+    Effect.gen(function* () {
+      const { trace } = yield* decide(P.hasRelationship("blocked"));
+      const decoded = decodeStrict(encode(trace));
+      assert.isTrue(decoded.undetermined);
+    }),
+  );
+
+  it.effect("a subject attribute with no answer is established, so its trace has no mark key", () =>
+    Effect.gen(function* () {
+      const { trace } = yield* decide(P.hasAttribute("clearance", M.gte(3)));
+      assert.isFalse(trace.allowed);
+      assert.isFalse(Object.hasOwn(trace, "undetermined"));
     }),
   );
 });

@@ -386,3 +386,33 @@ export const LEAF_VERDICTS = {
   HasSignature: ({ matched, onFile }) =>
     matched ? "Held" : onFile === 0 ? "NoneOnFile" : "NoneMatching",
 } satisfies LeafVerdicts;
+
+/**
+ * Whether a leaf's answer leaves a Deny row's condition undetermined, stated once.
+ *
+ * A Deny row applies when its condition holds, and since ADR-QD-214 also when the
+ * condition could not be established, so the walk, `explain` and `toPredicate` each
+ * need to tell the two denials apart. This table is the one place that says which
+ * outcomes are the second kind: a relationship or history nobody could confirm
+ * (`Unknown`), and a comparison whose reference is absent (`ReferenceAbsent`) or
+ * whose value cannot be compared (`Incomparable`).
+ *
+ * `ValueAbsent` and `NoneOnFile` are answers, not gaps: a missing attribute and
+ * "nothing on file" mean "the rule does not apply" (the owner rule of ADR-QD-214),
+ * so they read `false` here. A closed `Record`, so an outcome added to
+ * {@link LeafOutcome} is TS2741 until it says which kind it is; package-private,
+ * read through the walk and never restated.
+ */
+export const isUndetermined: Record<LeafOutcome, boolean> = {
+  Held: false,
+  NotHeld: false,
+  ValueAbsent: false,
+  ReferenceAbsent: true,
+  Incomparable: true,
+  Unrelated: false,
+  Unknown: true,
+  Performed: false,
+  NotPerformed: false,
+  NoneOnFile: false,
+  NoneMatching: false,
+};

@@ -20,9 +20,10 @@ import { PolicyTooDeep } from "./Errors.ts";
 import type { VisibleFields } from "./FieldLattice.ts";
 import { mergeFields } from "./FieldLattice.ts";
 import type { Matcher, Verdict } from "./Matcher.ts";
-import { LEAF_VERDICTS, absenceOf, errorOf, isHeld } from "./LeafNeeds.ts";
+import { LEAF_VERDICTS, absenceOf, errorOf, isHeld, isUndetermined } from "./LeafNeeds.ts";
 import type {
   ActedOutcome,
+  LeafOutcome,
   RelationshipOutcome,
   SignatureOutcome,
 } from "./LeafNeeds.ts";
@@ -101,6 +102,18 @@ const deny = (
   // A denial permits nothing, so it conditions nothing.
   obligations: NO_OBLIGATIONS,
 });
+
+/** A denial whose condition could not be established: {@link deny}'s shape plus the mark. */
+const denyMarked = (
+  policyTag: Policy["_tag"],
+  reason: string,
+  children: ReadonlyArray<Trace> = NO_CHILDREN,
+  label?: string,
+): Trace => ({ ...deny(policyTag, reason, children, label), undetermined: true });
+
+/** A leaf denial, marked exactly when the table says its outcome leaves the question open. */
+const denyFor = (policyTag: Policy["_tag"], outcome: LeafOutcome, reason: string): Trace =>
+  isUndetermined[outcome] ? denyMarked(policyTag, reason) : deny(policyTag, reason);
 
 /**
  * Why an attribute policy refused, read from the matcher's `Verdict`.
@@ -250,7 +263,7 @@ const evaluateHasRelationship = (
     const outcome = LEAF_VERDICTS.HasRelationship(related);
     return isHeld(outcome)
       ? allow("HasRelationship", policy.fields)
-      : deny("HasRelationship", RELATIONSHIP_DENIAL[outcome](subject, policy, resourceId));
+      : denyFor("HasRelationship", outcome, RELATIONSHIP_DENIAL[outcome](subject, policy, resourceId));
   });
 };
 

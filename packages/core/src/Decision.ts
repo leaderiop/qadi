@@ -29,6 +29,16 @@ export interface Trace {
   readonly label?: string | undefined;
   readonly allowed: boolean;
   /**
+   * Present, and `true`, only on a denying node whose denial an unanswered question
+   * could have turned into an allow (ADR-QD-214); omitted on every other node.
+   *
+   * Read it, never the reason text: the sentence says what could not be confirmed and
+   * is free to change, the mark is what a Deny row's combining, `explain` and the wire
+   * read. Omitted rather than `false`, so an established trace is byte-identical to one
+   * written before the mark existed.
+   */
+  readonly undetermined?: true | undefined;
+  /**
    * The sentence explaining this node's outcome.
    *
    * A denial always carries one. An allow carries one only for `Rules`, which
@@ -81,6 +91,7 @@ export const TraceSchema: Schema.Codec<Trace> = Schema.suspend(
       policyTag: Schema.Literals(POLICY_TAGS),
       label: Schema.optional(Schema.String),
       allowed: Schema.Boolean,
+      undetermined: Schema.optional(Schema.Literal(true)),
       reason: Schema.optional(Schema.String),
       children: Schema.Array(TraceSchema),
       visibleFields: Schema.optional(Schema.Array(Schema.String)),
