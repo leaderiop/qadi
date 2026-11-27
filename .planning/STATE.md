@@ -5,16 +5,16 @@ milestone_name: Arch Wave 17
 current_phase: 92
 current_phase_name: The gates join reads the feed's closed unions
 status: executing
-stopped_at: "Roadmap created for v1.12 — next: discuss Phase 92"
-last_updated: "2026-11-27T02:52:15.085Z"
+stopped_at: Completed 92-01-PLAN.md
+last_updated: "2026-11-27T03:00:59.613Z"
 last_activity: 2026-11-27
 last_activity_desc: Phase 92 execution started
-state_head: 30f2734dd21c6fc7ccfb9ea92834774fadb9b95a
+state_head: 5a6848b004996cc9d485377f80dfe1fecdb191bd
 progress:
   total_phases: 8
   completed_phases: 0
   total_plans: 16
-  completed_plans: 0
+  completed_plans: 1
   percent: 0
 ---
 
@@ -30,8 +30,8 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 ## Current Position
 
 Phase: 92 (The gates join reads the feed's closed unions) — EXECUTING
-Plan: 1 of 16
-Status: Executing Phase 92
+Plan: 2 of 16
+Status: Ready to execute
 Last activity: 2026-11-27 — Phase 92 execution started
 
 Progress: [░░░░░░░░░░] 0%
@@ -745,6 +745,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 91 P19 | 60 min | 3 tasks | 21 files |
 | Phase 91 P20 | 25min | 2 tasks | 1 files |
 | Phase QD-91 P21 | 30min | 3 tasks | 5 files |
+| Phase 92 P01 | 19min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -1339,6 +1340,7 @@ Progress: [░░░░░░░░░░] 0%
 - [Phase 91]: 91-20: the records close judge reads a required phrase with whitespace collapsed, because the documents it reads wrap by hand (decided autonomously)
 - [Phase QD-91]: 21-mutation-close: every base survivor of PortSpanEncode.ts killed by three rows in PortSpanFold.mutation.test.ts, none labelled equivalent (decided autonomously)
 - [Phase QD-91]: 91-21: EXAMINED stays empty because the four portInterpreter literal mutants sit inside the base side of PortSpan.ts; the examined run is recorded as a comment and in the summary (decided autonomously)
+- [Phase 92]: 92-01: moved static mutants are matched across Gates.ts and GatesFeed.ts by kind and line text (none sit in the moved declarations at the base), decided autonomously
 
 ### Pending Todos
 
@@ -1427,8 +1429,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-26T21:31:31.792Z
-Stopped at: Roadmap created for v1.12 — next: discuss Phase 92
+Last session: 2026-11-27T03:00:55.789Z
+Stopped at: Completed 92-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
