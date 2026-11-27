@@ -5,16 +5,16 @@ milestone_name: Arch Wave 17
 current_phase: 92
 current_phase_name: The gates join reads the feed's closed unions
 status: executing
-stopped_at: Completed 92-03-PLAN.md
-last_updated: "2026-11-27T03:26:37.255Z"
+stopped_at: Completed 92-04-PLAN.md
+last_updated: "2026-11-27T03:40:47.891Z"
 last_activity: 2026-11-27
 last_activity_desc: Phase 92 execution started
-state_head: 533c104686dff4d37b9ab1557fd4408e821efab9
+state_head: 16d11169f00528220a868791e160490855116289
 progress:
   total_phases: 8
   completed_phases: 0
   total_plans: 16
-  completed_plans: 3
+  completed_plans: 4
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 ## Current Position
 
 Phase: 92 (The gates join reads the feed's closed unions) — EXECUTING
-Plan: 4 of 16
+Plan: 5 of 16
 Status: Ready to execute
 Last activity: 2026-11-27 — Phase 92 execution started
 
@@ -748,6 +748,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 92 P01 | 19min | 2 tasks | 4 files |
 | Phase 92 P02 | 16min | 1 tasks | 2 files |
 | Phase 92 P03 | 12 min | 2 tasks | 1 files |
+| Phase 92 P04 | 35 min | 1 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -1345,6 +1346,7 @@ Progress: [░░░░░░░░░░] 0%
 - [Phase 92]: 92-01: moved static mutants are matched across Gates.ts and GatesFeed.ts by kind and line text (none sit in the moved declarations at the base), decided autonomously
 - [Phase 92]: 92-02: a seen-failing evidence line names its file as '<file> :: <title>'; the commit table carries optional rows and paths; the feed's ./Gates.ts type imports may omit GateInstanceLike (decided autonomously)
 - [Phase 92]: Probe (a) clean: the three unions are declared in Gates.ts and imported by GatesFeed.ts; probes (b) and (c) cycle as read, so the unions stay out of the feed's and diagnostics' direction (decided autonomously)
+- [Phase 92]: 92-04: earlier-phase history modes not run (v1.11 squash merge left no earlier phase_base an ancestor); the branch pin of 90 and 91 check scripts is rewritten in their scratch copies only (decided autonomously)
 
 ### Pending Todos
 
@@ -1433,8 +1435,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T03:26:37.215Z
-Stopped at: Completed 92-03-PLAN.md
+Last session: 2026-11-27T03:40:47.853Z
+Stopped at: Completed 92-04-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
