@@ -275,3 +275,46 @@ edit of the ledger when the phase closes, never a widened row.
 - failing text: 86-pinned-check.mjs: missing reason "packages/react/test/HydrationDropEvents.test.ts was deleted"
 - failing text: 86-pinned-check.mjs: unexpected reason "packages/react/test/HydrationDropEvents.test.ts moved to packages/react/test/HydrationConformance.test.ts"
 - failing text: 91-pinned-check.mjs: missing reason "packages/react/test/HydrationDropEvents.test.ts was deleted"
+
+## Plan 06
+
+The export commit and the seam rule's commit each record their `pnpm circular` verdict (the two `- circular:` lines below), and the
+rule is seen failing on three planted clones, one per check it adds: `[hydration-seam]`, `[hydration-seam-table]` and
+`[hydration-seam-names]`. Each clone is made with `93-check.mjs scratch` at the commit that carries the rule.
+
+control: in a fourth clone a test file (`packages/react/test/DecisionOutcome.test.ts`) gains `import { planHydration } from "../src/HydrationEngine.ts";` and `void planHydration;`; `node scripts/check-house-style.mjs < /dev/null` exits 0 there. That is the test-scope exemption holding, a control and not evidence.
+
+- circular: refactor(93-06): export the two hydration planners and name their plans 8b0d4259ce078717600a7b299bef6ba5e1b3721d Processed 246 files (767ms) (68 warnings)
+
+- circular: chore(93-06): count the hydration seam's callers in library source 5c69623562fc1abe0f776a74c9892c36f61d46c6 Processed 246 files (782ms) (68 warnings)
+
+### hydration-seam: a second planHydration call in QadiAtoms.ts
+- scratch: seam-second-caller at 5c69623562
+- edit: QadiAtoms.ts imports planHydration from ./HydrationEngine.ts and calls it once beside its hydrateWith call
+- diff: 68eff4497338748845ba695858f69d1055becbaa52b0cdd2dfb8d9c674bcf2ce (1 files, +2 -0)
+- run: house-style
+- exit: 1
+- result: seen failing
+- failing text: packages/react/src/QadiAtoms.ts:28, 336  [hydration-seam] A hydration planner or the event emitter outside the hydration engine, the event module and the seeded question.
+- failing text:     Call the planner only from its entry point; update HYDRATION_SEAM_BUDGET and AGENTS.md section 13's table together.
+- failing text: 1 house-style violation(s). See AGENTS.md.
+
+### hydration-seam: an AGENTS.md row whose count disagrees (table)
+- scratch: seam-table-count at 5c69623562
+- edit: the clone's AGENTS.md row for HydrationEvent.ts says 2, the budget 1
+- diff: e9a302e7d2b83d28aa47e85423222c868adc3ab2fbb9195313a153be42298ca5 (1 files, +1 -1)
+- run: house-style
+- exit: 1
+- result: seen failing
+- failing text: AGENTS.md  [hydration-seam-table] section 13 lists packages/react/src/HydrationEvent.ts (2), which HYDRATION_SEAM_BUDGET does not match.
+- failing text: 1 house-style violation(s). See AGENTS.md.
+
+### hydration-seam: emitAll renamed to emitEach without the names following (names)
+- scratch: seam-renamed at 5c69623562
+- edit: the clone renames emitAll to emitEach in the engine (declaration and both calls) without updating HYDRATION_SEAM_BUDGET_NAMES
+- diff: 0a3ced4b5069c853d96bc46c5684aa2486935be69e7691b1d4f3c71734aee690 (1 files, +3 -3)
+- run: house-style
+- exit: 1
+- result: seen failing
+- failing text: packages/react/src/HydrationEngine.ts  [hydration-seam-names] HYDRATION_SEAM_BUDGET_NAMES names `emitAll`, but no such declaration appears in this file: it was renamed without the budget's names following.
+- failing text: 1 house-style violation(s). See AGENTS.md.
