@@ -268,6 +268,12 @@ const STRAY_EXPLAINED = [
     subject: AMEND_MISSING_SUBJECT,
     paths: ["scripts/check-house-style.mjs", "AGENTS.md", `${D}94-check.mjs`],
   },
+  {
+    // The decision, INV-QD-433 and INV-QD-434 and the traceability row listed the spellings the rule counted; the rule reads the syntax tree
+    // now, so each states what it reads, in place within the revision each already holds.
+    subject: "docs(94): state that the audit row record rule reads the syntax tree where the decision cites it",
+    paths: ["spec/decisions/207-the-audit-files-that-dodge-a-cycle-fold-into-their-owners.md", "spec/invariants.md", "spec/traceability.md", `${D}94-check.mjs`],
+  },
 ];
 
 // ---- the phase table, the commit judge ----

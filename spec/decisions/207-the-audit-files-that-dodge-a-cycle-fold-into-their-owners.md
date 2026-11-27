@@ -163,14 +163,20 @@ These run in `pnpm check`:
   modules again, and asks each copy's `admitRows` about a row of each. A registry shared across copies would admit both, so
   the row fails the day one is added.
 - **The record has one declaration, one write, one read and one caller of the guard** is decided by
-  `AUDIT_ROW_RECORD_BUDGET` in `scripts/check-house-style.mjs`, with the table in AGENTS.md section 6. It counts, per file in
-  `packages/audit/src`, `new WeakSet`, `codecMade`, `isCodecMade`, `is AuditEntry`, `instanceof`, `globalThis` and
-  `Symbol.for` (`[audit-row-record]`: six in `AuditEntry.ts`, two in `HostBatch.ts`, none elsewhere); reads the body of
+  `AUDIT_ROW_RECORD_BUDGET` in `scripts/check-house-style.mjs`, with the table in AGENTS.md section 6. It reads each file in
+  `packages/audit/src` from its syntax tree (`scripts/lib/audit-row-record-scan.mjs`, through `typescript`'s own parse, as
+  the module-state budget does) and not from its text, and counts any type predicate, the name of any weak registry
+  (`WeakSet`, `WeakMap`, `WeakRef`, `FinalizationRegistry`), `codecMade` and `isCodecMade` as an identifier or as the string
+  of an element access, a namespace import, `export *` or dynamic `import()` of the row's module, `instanceof`,
+  `globalThis` and `Symbol.for` (`[audit-row-record]`: six in `AuditEntry.ts`, two in `HostBatch.ts`, none elsewhere), so a
+  line break, an alias or a string key is not a way round it; reads the body of
   `madeByCodec` for the one `add`, of `isCodecMade` for the one `has` and of `admitRows` for the one call of the guard,
   and requires `codecMade` to be a top-level `const` that is not exported (`[audit-row-record-calls]`); and checks the
-  table against the budget (`[audit-row-record-table]`). A second importer of the guard, a second `WeakSet`, a
-  `codecMade.delete`, a second predicate that narrows to `AuditEntry` or a registry on `globalThis` fails it. It was seen
-  refusing a planted violation of each kind on a scratch clone.
+  table against the budget (`[audit-row-record-table]`). A second importer of the guard, a second `WeakSet` or
+  `WeakMap`, a `codecMade.delete`, a second predicate that narrows to `AuditEntry` however it is wrapped or aliased, a guard
+  reached through a namespace import or an element access, or a registry on `globalThis` fails it. It was seen refusing a
+  planted violation of each kind on a scratch clone. A registry that is not weak, a `Set` or a `Map`, is not read: it would
+  hold every row for the process's life, which a review finds.
 - **The reader takes exactly the staging variants** is decided by `Match.tagsExhaustive` over `UnwrittenStaging` inside
   `unwrittenRow`, and is pinned by the identity row and row 2 of `packages/audit/test/UnwrittenRow.tst.ts`.
 - **No fold leaves a cycle** is decided by `pnpm circular`, which `pnpm check` runs, and no public name or path moved is
