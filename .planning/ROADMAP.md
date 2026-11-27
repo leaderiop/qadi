@@ -551,7 +551,20 @@ Order: the gates join (92), hydration's plan (93), the audit folds (94), the con
   5. ADR-QD-205 (or ADR-QD-162 and 169 amended with 205 named unused), INV-QD-343, 357 and 358, the affected BEH entries, the overview rows and the named-barrel groups move together (GJOIN-05).
 
 **Planning notes**: Research flag (light): plan 1 is the golden written green on the base function plus the status-flip recompute-count test, with a scratch-clone madge verdict on the chosen home (`/gsd-plan-phase --research-phase 92`). The discuss step decides the golden's size, the unions' home and where the unsampled fold is exported from (grey-area table); 92 may not touch `GatesFeed.ts`'s body, which 95 owns. Constraints that are findings: the precedence is questions read, then thunk failure, then unsampled, then absent; `AskedRead.Read` is withheld while unsampled but `Failed` is not; a supplied list makes both moot; `JoinKey` keeps `{feed, supplied, unsampled}` with `unsampled` already reduced (a raw status in the key recomputes on every flip); no field is added to the public `Failed` members; the join does not move into `GatesFeed.ts` (ADR-QD-162/169, INV-QD-343/357); moving the unions regroups barrel lines and needs a hand edit of the `spec/overview.md` `Source` cell (gate 13 does not check them). Stryker: `stryker.devtools.mjs` measures `Gates.ts` and `DockModel.ts` (score 1 since v1.8); a new join module, if any, has no base and is held to no `Survived` and no `NoCoverage`.
-**Plans**: TBD
+**Plans**: 11 plans
+
+Plans:
+- [ ] 92-01 (W1): Tracer: measure the phase base end to end — phase_base, the scorer, the mutation base of the three model files, the coverage base and the built surface base.
+- [ ] 92-02 (W2): The phase check with its self-test, the three madge probes on scratch, every kept mode seen failing.
+- [ ] 92-03 (W3): The earlier-phase checks (85 to 91) against a ledger measured at phase_base, seen failing.
+- [ ] 92-04 (W4): The 96-cell golden of the join's inputs and the status-flip quiet row, green on the base and seen failing.
+- [ ] 92-05 (W5): Move the two reads and the snapshot into `Gates.ts` and regroup the barrel, with the madge verdict and surface compare.
+- [ ] 92-06 (W6): The join reads the two reads through two matchers over the folded input; the dock model keyed by the fold; every call site moved.
+- [ ] 92-07 (W7): Type pins for the two impossible input states, the budget and AGENTS.md rows, the surface pins.
+- [ ] 92-08 (W8): ADR-QD-205, its index entry, the CCR-QD-484 row, and dated pointers on ADR-QD-162, 169, 185 and 198.
+- [ ] 92-09 (W9): BEH-QD-796 to 800, INV-QD-429 and 430, the restated invariants, the overview Source cells, the devtools patch changeset.
+- [ ] 92-10 (W10): Mutation and coverage close against the base.
+- [ ] 92-11 (W11): Earlier-checks reconcile, `pnpm check:pr`, and the phase close.
 
 **UI hint**: no (the questions panel renders the same rows; only where the join's input is decided moves)
 
