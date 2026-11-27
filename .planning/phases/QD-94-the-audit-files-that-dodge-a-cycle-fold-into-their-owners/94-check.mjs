@@ -31,9 +31,11 @@
 //   evidence [--plan NN] <token>...          each token heads at least one `### <token>: <what>` block reading `- result: seen failing`
 //                                            (under `## Plan NN` when given) and no `- result: passed, not evidence` line stands outside a
 //                                            code fence below the first `## Plan` heading; a `- circular:` madge line satisfies no token
-//   circular [--record "<subject>"]          `--record`: HEAD is the one commit with that subject, it touches `packages/`, the tree is
+//   circular [--record "<subject>" [--clone]]
+//                                            `--record`: HEAD is the one commit with that subject, it touches `packages/`, the tree is
 //                                            clean outside `.planning/`; runs `pnpm circular` and appends `- circular: <subject> <sha>
-//                                            <none|cycles>; <n> files`. plain: every commit since phase_base touching `packages/` has one
+//                                            <none|cycles>; <n> files`. With `--clone` the commit need not be HEAD: it is read in a scratch
+//                                            clone of its own sha. plain: every commit since phase_base touching `packages/` has one
 //                                            such line with its sha, `none`, and the file count expected at it
 //   stray                                    every commit since phase_base is a table commit, an explained commit (STRAY_EXPLAINED, each
 //                                            with the paths it may touch, and none that no commit has) or a metadata commit
@@ -190,6 +192,12 @@ const STRAY_EXPLAINED = [
     // mode holds, so this commit also teaches that mode that a later explained commit may edit inside the block.
     subject: "test(94): assert that a good row is still admitted after a refusal",
     paths: ["packages/audit/test/ForeignRows.test.ts", `${D}94-check.mjs`],
+  },
+  {
+    // Every commit that touches `packages/` needs a madge line of its own, and the record mode demanded HEAD, so the review's test
+    // commits made before it could not be recorded; the mode reads a commit in a scratch clone of its sha. This commit touches only the check.
+    subject: "chore(94): record a commit's madge verdict from a clone of its own sha",
+    paths: [`${D}94-check.mjs`],
   },
 ];
 
@@ -824,13 +832,17 @@ const dirtOf = (porcelain) =>
   lines(porcelain)
     .map((l) => l.slice(3).replace(/^.* -> /, "").replace(/^"|"$/g, ""))
     .filter((p) => !p.startsWith(".planning/") && !OWNER_PATHS.some((re) => re.test(p)));
-/** Reasons a code commit cannot be recorded: HEAD is not the one commit with that subject, it touches no `packages/` path, or the tree is not clean outside `.planning/`. */
-const judgeCircularRecord = ({ subject, hits, headSubject, touches, dirt, left }) => [
+/**
+ * Reasons a code commit cannot be recorded: it is not the one commit with that subject, it touches no `packages/` path, and, read
+ * in the working tree (no `clone`), HEAD is not that commit or the tree is not clean outside `.planning/`. A commit read in a
+ * scratch clone of its own sha has no working tree to be clean or at HEAD.
+ */
+const judgeCircularRecord = ({ subject, hits, headSubject, touches, dirt, left, clone = false }) => [
   ...(hits === 1 ? [] : [`${hits} commits since phase_base have the subject: ${subject}`]),
-  ...(headSubject === subject ? [] : [`HEAD is ${headSubject}, not the commit to record`]),
+  ...(clone || headSubject === subject ? [] : [`HEAD is ${headSubject}, not the commit to record`]),
   ...(touches ? [] : [`${subject} touches no packages/ path, so it has no madge verdict to record`]),
-  ...dirt.map((p) => `the tree is not clean outside .planning: ${p}`),
-  ...left.map((p) => `${p} is left in the repository`),
+  ...(clone ? [] : dirt.map((p) => `the tree is not clean outside .planning: ${p}`)),
+  ...(clone ? [] : left.map((p) => `${p} is left in the repository`)),
 ];
 
 // ---- scratch clones ----
@@ -1987,7 +1999,8 @@ const MODES = {
     const all = commitsSince(readBase());
     const code = all.filter((c) => c.paths.some((p) => p.startsWith("packages/")));
     if (args.length === 0) return done(judgeCircularLines(maybe(EVIDENCE) ?? "", all, foldSubjectsOf(PHASE_COMMITS)), `circular: ${code.length} code commits since phase_base, each with its madge line`);
-    if (args.length !== 2 || args[0] !== "--record") return fail(['usage: circular [--record "<subject>"]']);
+    const clone = args.length === 3 && args[2] === "--clone";
+    if ((args.length !== 2 && !clone) || args[0] !== "--record") return fail(['usage: circular [--record "<subject>" [--clone]]']);
     const subject = args[1];
     const hits = all.filter((c) => c.subject === subject);
     const bad = judgeCircularRecord({
@@ -1997,9 +2010,10 @@ const MODES = {
       touches: hits.length === 1 && code.includes(hits[0]),
       dirt: dirtOf(git("status", "--porcelain")),
       left: [".stryker-tmp", ".vitest"].filter((p) => existsSync(p)),
+      clone,
     });
     if (bad.length > 0) return fail(bad);
-    const r = run(["pnpm", "circular"], process.cwd());
+    const r = run(["pnpm", "circular"], clone ? makeScratch(`circular-${hits[0].sha.slice(0, 10)}`, hits[0].sha) : process.cwd());
     const output = stripAnsi(`${r.out}\n${r.err}`);
     const verdict = judgeCircular(r.code, output);
     appendFileSync(EVIDENCE, joinBlock(maybe(EVIDENCE) ?? "", `- circular: ${subject} ${hits[0].sha} ${verdict.length === 0 ? "none" : "cycles"}; ${madgeFilesOf(output) ?? "0"} files\n`));
@@ -2757,6 +2771,9 @@ const selfTest = () => {
   has("an edited tracked file outside .planning is refused", judgeCircularRecord({ ...rec, dirt: ["packages/audit/src/A.ts"] }), "not clean outside .planning");
   has("an untracked file outside .planning is refused", judgeCircularRecord({ ...rec, dirt: ["stray.txt"] }), "stray.txt");
   has("a left run directory is refused", judgeCircularRecord({ ...rec, left: [".vitest"] }), ".vitest is left");
+  eq("a commit read in a clone of its own sha need not be HEAD or on a clean tree", judgeCircularRecord({ ...rec, headSubject: "t", dirt: ["stray.txt"], left: [".vitest"], clone: true }), []);
+  has("a commit read in a clone still needs one commit with the subject", judgeCircularRecord({ ...rec, hits: 2, clone: true }), "2 commits since phase_base");
+  has("a commit read in a clone still needs a packages path", judgeCircularRecord({ ...rec, touches: false, clone: true }), "touches no packages/ path");
 
   // Scratch: names, the root, the clone, the clean.
   const tmp = "/tmp/planted";
