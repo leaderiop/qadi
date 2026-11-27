@@ -587,3 +587,247 @@ AssertionError: the writer archived the list
 ## Plan 13
 
 - circular: refactor(94-13): keep the codec-made record and its one guard in the row's module 8e03b446982ae135b4ecae745ef199c0c06582b0 none; 245 files
+
+## Plan 14
+
+### guard-instanceof: the guard asks the class
+- scratch: variant-b at 1982db9888
+- edit: isCodecMade's body becomes entry instanceof AuditEntry
+- command: pnpm exec vitest run --project audit packages/audit/test/ForeignRows.test.ts packages/audit/test/RowListAdmission.test.ts
+- diff: 8aecb330aa32af5f2ca83ac2e73c8e765858f54cfa7b1deb149fbf69da0341bb (1 files, +1 -1)
+- exit: 1
+- result: seen failing
+- seen failing: packages/audit/test/ForeignRows.test.ts :: archiveAuditTrail refuses a row the codec did not make an object with a real row's prototype and fields is not a row the codec made
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows admitRows refuses a row's bare prototype at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows admitRows refuses a row's prototype with its fields at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows archiveAuditTrail refuses a row's bare prototype at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows archiveAuditTrail refuses a row's prototype with its fields at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows verifySequenceIntegrity refuses a row's bare prototype at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows verifySequenceIntegrity refuses a row's prototype with its fields at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows planRetention refuses a row's bare prototype at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows planRetention refuses a row's prototype with its fields at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows planPurge refuses a row's bare prototype at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows planPurge refuses a row's prototype with its fields at its index
+```
+AssertionError: the writer archived the rows
+AssertionError: the step admitted the rows
+AssertionError: the step admitted the rows
+AssertionError: the writer archived the rows
+AssertionError: the writer archived the rows
+AssertionError: the check passed the rows
+AssertionError: the check passed the rows
+TypeError: Cannot read properties of undefined (reading 'at')
+AssertionError: the plan took the rows
+TypeError: Cannot read properties of undefined (reading 'at')
+AssertionError: the purge took a row the codec did not make
+```
+
+### guard-object: the guard accepts any object
+- scratch: variant-a2 at 1982db9888
+- edit: isCodecMade answers Predicate.isObjectKeyword(entry) alone
+- command: pnpm exec vitest run --project audit packages/audit/test/ForeignRows.test.ts packages/audit/test/RowListAdmission.test.ts
+- diff: 57598e2ddd2c2d76cf2539290d3f54d8a8763cd5b840c26081902d09e7aa943b (1 files, +1 -1)
+- exit: 1
+- result: seen failing
+- seen failing: packages/audit/test/ForeignRows.test.ts :: archiveAuditTrail refuses a row the codec did not make a parsed row with a null at and an extra key is ArchiveInputInvalid naming entries and its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: archiveAuditTrail refuses a row the codec did not make two plain rows numbered 1.5 and 2.5 are ArchiveInputInvalid, not a verified sequence
+- seen failing: packages/audit/test/ForeignRows.test.ts :: archiveAuditTrail refuses a row the codec did not make the index is the first row refused, after rows the codec made
+- seen failing: packages/audit/test/ForeignRows.test.ts :: archiveAuditTrail refuses a row the codec did not make a row with the codec's own bytes, parsed back, is still not one the codec made
+- seen failing: packages/audit/test/ForeignRows.test.ts :: archiveAuditTrail refuses a row the codec did not make an object with a real row's prototype and fields is not a row the codec made
+- seen failing: packages/audit/test/ForeignRows.test.ts :: archiveAuditTrail refuses a row the codec did not make the rows are refused before a sequence break among them is looked for
+- seen failing: packages/audit/test/ForeignRows.test.ts :: verifySequenceIntegrity refuses a row the codec did not make two plain rows numbered 1.5 and 2.5 are ArchiveInputInvalid naming entries and its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: planRetention and planPurge refuse a row the codec did not make planRetention names entries and the index of the first row refused
+- seen failing: packages/audit/test/ForeignRows.test.ts :: planRetention and planPurge refuse a row the codec did not make planPurge refuses through the same rule, and its archive holds none of a plain copy
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a refusal is read by its member, and each member carries only what it names the refusals the functions give are the ones read: a writer failure and a plan failure
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows admitRows refuses a row's bare prototype at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows admitRows refuses a row's prototype with its fields at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows admitRows refuses a row's structured clone at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows archiveAuditTrail refuses a row's bare prototype at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows archiveAuditTrail refuses a row's prototype with its fields at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows archiveAuditTrail refuses a row's structured clone at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows verifySequenceIntegrity refuses a row's bare prototype at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows verifySequenceIntegrity refuses a row's prototype with its fields at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows verifySequenceIntegrity refuses a row's structured clone at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows planRetention refuses a row's bare prototype at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows planRetention refuses a row's prototype with its fields at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows planRetention refuses a row's structured clone at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows planPurge refuses a row's bare prototype at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows planPurge refuses a row's prototype with its fields at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows planPurge refuses a row's structured clone at its index
+- seen failing: packages/audit/test/RowListAdmission.test.ts :: a rows list is checked as it is read, and the read stops at the first refused index X3 admitRows stops a long sparse list at its first hole, and a long list at its first foreign entry, having read two indexes
+- seen failing: packages/audit/test/RowListAdmission.test.ts :: a rows list is checked as it is read, and the read stops at the first refused index X4 each entry point stops a long sparse list at its first hole, and a long list at its first foreign entry, having read two indexes
+```
+AssertionError: the writer archived the rows
+AssertionError: the writer archived the rows
+AssertionError: the writer archived the rows
+AssertionError: the writer archived the rows
+AssertionError: the writer archived the rows
+AssertionError: expected { expectedSequence: 2, …(2) } to deeply equal { _tag: 'ArchiveInputInvalid', …(1) }
+AssertionError: the check passed the rows
+AssertionError: the plan took the rows
+AssertionError: the purge took a row the codec did not make
+AssertionError: the writer archived the rows
+AssertionError: the step admitted the rows
+AssertionError: the step admitted the rows
+AssertionError: the step admitted the rows
+AssertionError: the writer archived the rows
+AssertionError: the writer archived the rows
+AssertionError: the writer archived the rows
+AssertionError: the check passed the rows
+AssertionError: the check passed the rows
+AssertionError: the check passed the rows
+TypeError: Cannot read properties of undefined (reading 'at')
+AssertionError: the plan took the rows
+AssertionError: the plan took the rows
+TypeError: Cannot read properties of undefined (reading 'at')
+AssertionError: the purge took a row the codec did not make
+AssertionError: the purge took a row the codec did not make
+AssertionError: expected 'admitted' to deeply equal 1
+AssertionError: the writer archived the list
+```
+
+### guard-structural: the guard checks the two fields
+- scratch: variant-c2 at 1982db9888
+- edit: isCodecMade answers Predicate.hasProperty(entry, "record") && Predicate.hasProperty(entry, "sequenceNumber")
+- command: pnpm exec vitest run --project audit packages/audit/test/ForeignRows.test.ts packages/audit/test/RowListAdmission.test.ts
+- diff: 7fa82dc283fbb8d81c0a593ec3471ad774044f3e98e050df26086a8617feb43d (1 files, +1 -1)
+- exit: 1
+- result: seen failing
+- seen failing: packages/audit/test/ForeignRows.test.ts :: archiveAuditTrail refuses a row the codec did not make two plain rows numbered 1.5 and 2.5 are ArchiveInputInvalid, not a verified sequence
+- seen failing: packages/audit/test/ForeignRows.test.ts :: archiveAuditTrail refuses a row the codec did not make an object with a real row's prototype and fields is not a row the codec made
+- seen failing: packages/audit/test/ForeignRows.test.ts :: archiveAuditTrail refuses a row the codec did not make the rows are refused before a sequence break among them is looked for
+- seen failing: packages/audit/test/ForeignRows.test.ts :: verifySequenceIntegrity refuses a row the codec did not make two plain rows numbered 1.5 and 2.5 are ArchiveInputInvalid naming entries and its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: planRetention and planPurge refuse a row the codec did not make planRetention names entries and the index of the first row refused
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows admitRows refuses a row's prototype with its fields at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows admitRows refuses a row's structured clone at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows archiveAuditTrail refuses a row's prototype with its fields at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows archiveAuditTrail refuses a row's structured clone at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows verifySequenceIntegrity refuses a row's prototype with its fields at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows verifySequenceIntegrity refuses a row's structured clone at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows planRetention refuses a row's prototype with its fields at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows planRetention refuses a row's structured clone at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows planPurge refuses a row's prototype with its fields at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows planPurge refuses a row's structured clone at its index
+- seen failing: packages/audit/test/RowListAdmission.test.ts :: a rows list is checked as it is read, and the read stops at the first refused index X3 admitRows stops a long sparse list at its first hole, and a long list at its first foreign entry, having read two indexes
+- seen failing: packages/audit/test/RowListAdmission.test.ts :: a rows list is checked as it is read, and the read stops at the first refused index X4 each entry point stops a long sparse list at its first hole, and a long list at its first foreign entry, having read two indexes
+```
+AssertionError: the writer archived the rows
+AssertionError: the writer archived the rows
+AssertionError: expected { expectedSequence: 2, …(2) } to deeply equal { _tag: 'ArchiveInputInvalid', …(1) }
+AssertionError: the check passed the rows
+AssertionError: the plan took the rows
+AssertionError: the step admitted the rows
+AssertionError: the step admitted the rows
+AssertionError: the writer archived the rows
+AssertionError: the writer archived the rows
+AssertionError: the check passed the rows
+AssertionError: the check passed the rows
+AssertionError: the plan took the rows
+AssertionError: the plan took the rows
+AssertionError: the purge took a row the codec did not make
+AssertionError: the purge took a row the codec did not make
+AssertionError: expected 'admitted' to deeply equal 1
+AssertionError: the writer archived the list
+```
+
+### guard-pin: the guard answers boolean
+- scratch: pin-boolean at 1982db9888
+- edit: isCodecMade annotated (entry: unknown): boolean, nothing else changed
+- command: pnpm test:tstyche packages/audit/test/AuditEntry.tst.ts
+- diff: 9b61620b34205bc94a5ed8ced6a079deb09a60fd3d9252af983fb5cb7eaf8fbe (1 files, +1 -1)
+- exit: 1
+- result: seen failing
+- seen failing: packages/audit/test/AuditEntry.tst.ts :: the codec-made guard narrows an unknown entry to a row
+```
+Error: Type '(entry: unknown) => boolean' is not the same as type '(entry: unknown) => entry is AuditEntry'.
+  81 |
+  82 | test("the codec-made guard narrows an unknown entry to a row", () => {
+  83 |   expect(Row.isCodecMade).type.toBe<(entry: unknown) => entry is AuditEntry>();
+     |                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  84 | });
+  85 |
+       at ./packages/audit/test/AuditEntry.tst.ts:83:37 ❭ the codec-made guard narrows an unknown entry to a row
+Error: Type '(entry: unknown) => boolean' is not the same as type '(entry: unknown) => entry is AuditEntry'.
+  81 |
+  82 | test("the codec-made guard narrows an unknown entry to a row", () => {
+  83 |   expect(Row.isCodecMade).type.toBe<(entry: unknown) => entry is AuditEntry>();
+     |                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  84 | });
+  85 |
+       at ./packages/audit/test/AuditEntry.tst.ts:83:37 ❭ the codec-made guard narrows an unknown entry to a row
+> qadi-monorepo@0.4.0 test:tstyche /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd94/pin-boolean
+> node scripts/run-tstyche.mjs packages/audit/test/AuditEntry.tst.ts
+run-tstyche: pass 1 of 2, tstyche.json (tsconfig.tstyche.json, floatingEffect off), skipping "under tsconfig.test.json"
+···· TSTyche 7.2.5 at /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd94/pin-boolean
+uses TypeScript 6.0.3 with ./tsconfig.tstyche.json
+fail ./packages/audit/test/AuditEntry.tst.ts
+  + a literal is not a row
+  + a spread of an encode-made row with a changed field is not a row
+  + a spread of a decode-made row with a changed field is not a row
+  + the writer refuses a plain row
+  + the row is not a constructor
+  + the row is not a schema
+  + retention and purge accept the rows the codec makes
+  × the codec-made guard narrows an unknown entry to a row
+Targets:    1 failed, 1 total
+Test files: 1 failed, 1 total
+Tests:      1 failed, 7 passed, 8 total
+Assertions: 1 failed, 10 passed, 11 total
+Suppressed: 6 matched, 6 total
+Duration:   6.7s
+run-tstyche: pass 2 of 2, tsconfig.test.json (floatingEffect on), skipping "under the tstyche tsconfig"
+···· TSTyche 7.2.5 at /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd94/pin-boolean
+uses TypeScript 6.0.3 with ./tsconfig.test.json
+fail ./packages/audit/test/AuditEntry.tst.ts
+```
+
+### guard-pin: the guard narrows to object
+- scratch: pin-object at 1982db9888
+- edit: isCodecMade annotated (entry: unknown): entry is object
+- command: pnpm test:tstyche packages/audit/test/AuditEntry.tst.ts
+- diff: 4c10e2c7c601204d3b10317c5a586cb89e894f1bef1ba257297ff65a8930bad4 (1 files, +1 -1)
+- exit: 1
+- result: seen failing
+- seen failing: packages/audit/test/AuditEntry.tst.ts :: the codec-made guard narrows an unknown entry to a row
+```
+Error: Type '(entry: unknown) => entry is object' is not the same as type '(entry: unknown) => entry is AuditEntry'.
+  81 |
+  82 | test("the codec-made guard narrows an unknown entry to a row", () => {
+  83 |   expect(Row.isCodecMade).type.toBe<(entry: unknown) => entry is AuditEntry>();
+     |                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  84 | });
+  85 |
+       at ./packages/audit/test/AuditEntry.tst.ts:83:37 ❭ the codec-made guard narrows an unknown entry to a row
+Error: Type '(entry: unknown) => entry is object' is not the same as type '(entry: unknown) => entry is AuditEntry'.
+  81 |
+  82 | test("the codec-made guard narrows an unknown entry to a row", () => {
+  83 |   expect(Row.isCodecMade).type.toBe<(entry: unknown) => entry is AuditEntry>();
+     |                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  84 | });
+  85 |
+       at ./packages/audit/test/AuditEntry.tst.ts:83:37 ❭ the codec-made guard narrows an unknown entry to a row
+> qadi-monorepo@0.4.0 test:tstyche /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd94/pin-object
+> node scripts/run-tstyche.mjs packages/audit/test/AuditEntry.tst.ts
+run-tstyche: pass 1 of 2, tstyche.json (tsconfig.tstyche.json, floatingEffect off), skipping "under tsconfig.test.json"
+···· TSTyche 7.2.5 at /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd94/pin-object
+uses TypeScript 6.0.3 with ./tsconfig.tstyche.json
+fail ./packages/audit/test/AuditEntry.tst.ts
+  + a literal is not a row
+  + a spread of an encode-made row with a changed field is not a row
+  + a spread of a decode-made row with a changed field is not a row
+  + the writer refuses a plain row
+  + the row is not a constructor
+  + the row is not a schema
+  + retention and purge accept the rows the codec makes
+  × the codec-made guard narrows an unknown entry to a row
+Targets:    1 failed, 1 total
+Test files: 1 failed, 1 total
+Tests:      1 failed, 7 passed, 8 total
+Assertions: 1 failed, 10 passed, 11 total
+Suppressed: 6 matched, 6 total
+Duration:   7.4s
+run-tstyche: pass 2 of 2, tsconfig.test.json (floatingEffect on), skipping "under the tstyche tsconfig"
+···· TSTyche 7.2.5 at /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd94/pin-object
+uses TypeScript 6.0.3 with ./tsconfig.test.json
+fail ./packages/audit/test/AuditEntry.tst.ts
+```
