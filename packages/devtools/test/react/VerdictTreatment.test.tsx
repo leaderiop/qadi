@@ -7,8 +7,16 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import { render, screen } from "@testing-library/react";
-import { hasPermission, permission, rules } from "@qadi/core";
-import type { RuleEffect } from "@qadi/core";
+import {
+  denyWhen,
+  hasPermission,
+  hasRelationship,
+  hasRole,
+  permission,
+  permitWhen,
+  rules,
+} from "@qadi/core";
+import type { RuleEffect, Trace } from "@qadi/core";
 import { inspect } from "../../src/model/Inspect.ts";
 import type { InspectNode } from "../../src/model/Inspect.ts";
 import type { DisplayState } from "../../src/model/Verdict.ts";
@@ -27,6 +35,7 @@ const node = (status: InspectNode["status"]): InspectNode => ({
   detail: undefined,
   status,
   reason: status === "Denied" ? "missing permission" : undefined,
+  undetermined: false,
   visibleFields: undefined,
   restrictsFields: undefined,
   obligations: [],
@@ -60,6 +69,45 @@ describe("PolicyTree", () => {
     assert.strictEqual(mark?.textContent, "✗");
     assert.notStrictEqual(mark?.style.color, computed(colors.error));
     assert.strictEqual(screen.getByTestId("qadi-node").dataset["status"], "Denied");
+  });
+
+  it("says a denial could not be established beside the marked node only, and only with statuses shown", () => {
+    const memberTable = rules(
+      [denyWhen(hasRelationship("blocked")), permitWhen(hasRole("reader"))],
+      { combining: "DenyOverrides" },
+    );
+    const refusal: Trace = {
+      policyTag: "Rules",
+      allowed: false,
+      reason: "rules[0] could not be established",
+      undetermined: true,
+      children: [
+        {
+          policyTag: "HasRelationship",
+          allowed: false,
+          reason: "no resolver could confirm the relationship",
+          undetermined: true,
+          children: [],
+          obligations: [],
+        },
+      ],
+      obligations: [],
+    };
+    const tree = inspect(memberTable, refusal);
+    const shown = render(<PolicyTree node={tree} showStatus />);
+    const rows = shown.container.querySelectorAll<HTMLElement>("[data-testid='qadi-node']");
+    assert.strictEqual(rows.length, 3);
+    // rows[0] is the table, rows[1] the deny row, rows[2] the permit row that never ran.
+    assert.isNotNull(rows[1]?.querySelector("[data-undetermined='true']"));
+    assert.isNull(rows[2]?.querySelector("[data-undetermined]"));
+    const marks = shown.container.querySelectorAll<HTMLElement>("[data-undetermined]");
+    assert.strictEqual(marks.length, 2);
+    assert.strictEqual(marks[0]?.textContent?.trim(), "could not be established");
+    shown.unmount();
+
+    const hidden = render(<PolicyTree node={tree} showStatus={false} />);
+    assert.isNull(hidden.container.querySelector("[data-undetermined]"));
+    assert.notInclude(hidden.container.textContent ?? "", "could not be established");
   });
 
   it("marks each node with the state its treatment came from", () => {
