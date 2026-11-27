@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-215                                   |
-> | Revision       | 1.1                                            |
+> | Revision       | 1.2                                            |
 > | Effective Date | 2026-11-27                                     |
 > | Status         | Accepted — amends ADR-QD-214 and ADR-QD-020    |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.1 (2026-11-27): links BEH-QD-840 and BEH-QD-841, the behaviours that state it (CCR-QD-494)<br>1.0 (2026-11-27): born (CCR-QD-494)            |
+> | Change History | 1.2 (2026-11-27): (f): a hole in a sparse array is skipped, as before; an explicit undefined stays a missing element (CCR-QD-494)<br>1.1 (2026-11-27): links BEH-QD-840 and BEH-QD-841, the behaviours that state it (CCR-QD-494)<br>1.0 (2026-11-27): born (CCR-QD-494)            |
 
 ---
 
@@ -138,6 +138,8 @@ Per matcher:
 - `size(m)`: `m`'s verdict on the length, so `size(eq(subject("limit")))` with `limit` absent carries
   `ReferenceAbsent` out.
 - Nested composites compose by the same rule.
+- A hole in a sparse array is not an element and is skipped, as `Array.prototype.some` and `.every` skipped it
+  before this record. An explicit `undefined` is an element, and a missing one.
 
 A matcher may read every element because a matcher is pure over values already resolved (the `Matcher.ts`
 doc): reading an element spends no lookup, so INV-QD-005 and

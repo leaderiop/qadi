@@ -46,6 +46,7 @@ import {
   answerWorldLayer,
   answerWorldResource,
   policyArbitrary,
+  sparseArray,
   subjectWith,
   testLayer,
 } from "./helpers.ts";
@@ -1307,6 +1308,26 @@ describe("a composite matcher carries out an answer it cannot get (ADR-QD-215)",
         Effect.provide(subjectWithTags({ tags: ["a", "b"] })),
       );
       assert.deepStrictEqual(predicate, { _tag: "False" });
+    }),
+  );
+
+  // A hole in a sparse array is not an element: `Array.prototype.some` and `.every` skip it, so a
+  // deny row over `everyMatch` keeps denying. An explicit `undefined` is an element, and a missing one.
+  it.effect("a hole in a sparse array is skipped, so a deny row over everyMatch still denies in both readers", () =>
+    Effect.gen(function* () {
+      const table = memberTable(P.hasAttribute("xs", M.everyMatch(M.gte(3))));
+      const cases: ReadonlyArray<{ readonly name: string; readonly xs: ReadonlyArray<unknown>; readonly denies: boolean }> = [
+        { name: "[4]", xs: [4], denies: true },
+        { name: "a hole then 4", xs: sparseArray(2, [[1, 4]]), denies: true },
+        { name: "two holes", xs: sparseArray(2), denies: true },
+        { name: "[undefined, 4]", xs: [undefined, 4], denies: false },
+      ];
+      for (const { name, xs, denies } of cases) {
+        const layer = subjectWithTags({ xs });
+        assert.strictEqual(isAllowed(yield* decide(table, resourceAt(4), layer)), !denies, `evaluate on ${name}`);
+        const predicate = yield* toPredicate(table).pipe(Effect.provide(layer));
+        assert.strictEqual(evaluatePredicate(predicate, resourceAt(4)), !denies, `predicate on ${name}`);
+      }
     }),
   );
 });

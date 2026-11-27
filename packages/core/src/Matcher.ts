@@ -743,6 +743,7 @@ const carryOut = (inner: Verdict): Verdict =>
 const someVerdict = (matcher: Matcher, values: ReadonlyArray<unknown>, context: MatcherContext): Verdict => {
   let open: Verdict = "NotHeld";
   for (let i = 0; i < values.length; i++) {
+    if (!(i in values)) continue; // a hole is not an element: `Array.prototype.some` skipped it
     const verdict = judgeMatcher(matcher, values[i], context);
     if (holdsLocal(verdict)) return "Held";
     if (open === "NotHeld" && undeterminedLocal[verdict]) open = verdict;
@@ -758,6 +759,7 @@ const someVerdict = (matcher: Matcher, values: ReadonlyArray<unknown>, context: 
 const everyVerdict = (matcher: Matcher, values: ReadonlyArray<unknown>, context: MatcherContext): Verdict => {
   let open: Verdict = "Held";
   for (let i = 0; i < values.length; i++) {
+    if (!(i in values)) continue; // a hole is not an element: `Array.prototype.every` skipped it
     const verdict = judgeMatcher(matcher, values[i], context);
     if (undeterminedLocal[verdict]) {
       if (open === "Held") open = verdict;

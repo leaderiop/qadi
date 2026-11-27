@@ -549,3 +549,17 @@ export const OUTSIDE_UNION: ReadonlyArray<OutsideUnion> = [
   { label: "null", value: JSON.parse("null"), shown: "null" },
   { label: undefined, value: JSON.parse("{}").absent, shown: "undefined" },
 ];
+
+/**
+ * An array of `length` with holes everywhere but the listed indexes: not an array of
+ * `undefined`, which `Array.prototype.some` and `.every` do visit.
+ */
+export const sparseArray = (
+  length: number,
+  present: ReadonlyArray<readonly [number, unknown]> = [],
+): ReadonlyArray<unknown> => {
+  const xs: Array<unknown> = [];
+  xs.length = length;
+  for (const [index, value] of present) xs[index] = value;
+  return xs;
+};

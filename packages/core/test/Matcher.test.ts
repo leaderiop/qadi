@@ -4,7 +4,7 @@ import * as Schema from "effect/Schema";
 import * as FastCheck from "fast-check";
 import { makeSubjectId } from "../src/Identity.ts";
 import * as M from "../src/Matcher.ts";
-import { chain, matcherArbitrary } from "./helpers.ts";
+import { chain, matcherArbitrary, sparseArray } from "./helpers.ts";
 import {
   compareLabels,
   isSecurityLabel,
@@ -294,6 +294,26 @@ describe("judgeMatcher: the verdict a matcher reports (BEH-QD-305)", () => {
     assert.strictEqual(judge(M.everyMatch(inner), []), "Held");
     assert.strictEqual(judge(M.someMatch(inner), []), "NotHeld");
     assert.strictEqual(judge(M.fieldMatch("f", M.eq(M.literal("x"))), { f: "x" }), "Held");
+  });
+});
+
+describe("a hole in a sparse array is not an element", () => {
+  // `Array.prototype.some` and `.every` skip a hole, and so does the verdict loop. An explicit
+  // `undefined` is an element, and a missing one.
+  it("everyMatch holds over holes, and over an array whose other elements hold", () => {
+    assert.strictEqual(judge(M.everyMatch(M.gte(3)), sparseArray(2, [[1, 4]])), "Held");
+    assert.strictEqual(judge(M.everyMatch(M.gte(3)), sparseArray(2)), "Held");
+    assert.strictEqual(judge(M.everyMatch(M.gte(3)), sparseArray(3, [[0, 4], [2, 1]])), "NotHeld");
+  });
+
+  it("someMatch holds past a hole, and does not hold over holes alone", () => {
+    assert.strictEqual(judge(M.someMatch(M.gte(3)), sparseArray(2, [[1, 4]])), "Held");
+    assert.strictEqual(judge(M.someMatch(M.gte(3)), sparseArray(2)), "NotHeld");
+  });
+
+  it("an explicit undefined is still a missing element", () => {
+    assert.strictEqual(judge(M.everyMatch(M.gte(3)), [undefined, 4]), "NotHeld");
+    assert.strictEqual(judge(M.someMatch(M.gte(3)), [undefined, 4]), "Held");
   });
 });
 
