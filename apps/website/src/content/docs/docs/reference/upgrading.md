@@ -1496,20 +1496,7 @@ What does not change: a missing attribute and nothing on file are answers, and b
 
 ### Keeping the old reading
 
-If "unknown means allow" is what the policy means, say it in a `permitWhen(not(...))`-shaped row, one that holds when the lookup cannot answer, and do not widen the table. `not(...)` over a question nobody can answer is established, as it was, so one permit row carries the old reading:
-
-```typescript
-import { allOf, hasRelationship, hasRole, not, permitWhen, rules } from "@qadi/core";
-
-export const memberUnlessBlockedOldReading = rules(
-  [permitWhen(allOf([not(hasRelationship("blocked")), hasRole("member")]))],
-  { combining: "DenyOverrides" },
-);
-// A member is allowed unless `blocked` is answered "Related"; an unanswered
-// relationship allows, as in 0.12. Say this only where that is the intent.
-```
-
-The other way is to give the question an answer, so the `Deny` row is read on what the store says and not on what it could not say:
+If "unknown means allow" is what the policy means, say it by giving the question an answer. No spelling of the policy restores it: `not(...)` over a question nobody can answer refuses too (below), and so does `hasNotActed(...)`, because `"Unknown"` is neither answer. Wire the port, so the `Deny` row is read on what the store says and not on what it could not say:
 
 ```typescript
 import { relationshipResolverFromEdges } from "@qadi/core";
@@ -1519,6 +1506,59 @@ export const resolver = relationshipResolverFromEdges([
   { subjectId: "u2", relation: "blocked", resourceId: "doc-1" },
 ]);
 ```
+
+For an attribute, compare the field directly where an absent value is meant to pass, and do not wrap it in a composite matcher that now carries the open answer out.
+
+### not and composite matchers
+
+Two more shapes refuse where they used to allow, for the same reason: a question with no answer was read as an answer.
+
+`not(...)` over a condition that cannot be established refuses, marked, with the reason `negated policy could not be established`. An established denial still allows through `not`, and an allow still denies:
+
+```typescript
+import { denyWhen, hasRelationship, hasRole, not, permitWhen, rules } from "@qadi/core";
+
+export const notBlockedTable = not(
+  rules([denyWhen(hasRelationship("blocked")), permitWhen(hasRole("member"))], {
+    combining: "DenyOverrides",
+  }),
+);
+// 0.12: with no relationship resolver wired, the table refused and `not` read that
+//       refusal as "false", so the policy allowed.
+// 0.13: a Deny, with the reason `negated policy could not be established`, and the
+//       trace's root carries `undetermined: true`.
+```
+
+`not(hasActed(e))` under an unwired history refuses the same way, as `hasActed(e)` and `hasNotActed(e)` do. `permitWhen(not(...))` over such a question is an undetermined `Permit` row, so it does not apply.
+
+A `Deny` row over `fieldMatch`, `someMatch`, `everyMatch` or `size` refuses when the inner reference is absent or the inner value is not comparable:
+
+```typescript
+import {
+  denyWhen,
+  eq,
+  fieldMatch,
+  hasResourceAttribute,
+  hasRole,
+  permitWhen,
+  rules,
+  subject,
+} from "@qadi/core";
+
+export const ownerUnlessManager = rules([
+  denyWhen(hasResourceAttribute("meta", fieldMatch("ownerId", eq(subject("manager"))))),
+  permitWhen(hasRole("member")),
+]);
+// 0.12: for a subject with no `manager` attribute the inner reference is absent, the
+//       Deny row did not apply, and the member permit won.
+// 0.13: a Deny, with the reason `rules[0] could not be established`.
+```
+
+- An inner value that is absent (a field or an element that is missing) is still an answer, and still means the row does not apply.
+- `judgeMatcher` reports `ReferenceAbsent` or `Incomparable` for a composite that carries one. `evaluateMatcher` is unchanged, because neither verdict holds.
+- `renderExplanation`'s negation sentence gains a clause: "does not hold that `<operand>`, and does not allow when that cannot be established". A test that pins the old sentence moves with it.
+
+The decision is [ADR-QD-215](https://github.com/leaderiop/qadi/blob/main/spec/decisions/215-not-and-a-composite-matcher-keep-an-open-answer-open.md).
 
 ### What else moved
 
@@ -1533,10 +1573,10 @@ export const resolver = relationshipResolverFromEdges([
 
 ### Consequences to read before you upgrade
 
-- **`not(rules(...))` can newly allow.** `not(rules([denyWhen(U), permitWhen(P)]))`, where `U` cannot be established, used to deny: the table allowed through its `Permit` row and `not` inverted that. Now the table refuses and `not` inverts the refusal, so it allows. `not(U)` on its own is unchanged and established. The change is monotone (it never allows more than before) only for policies with no `not`.
+- **The change is monotone.** 0.13 never allows a policy 0.12 refused, `not(...)` included: `not(...)` over a question that cannot be established refuses, so a `not(rules(...))` that allowed in 0.12 only because a table refused is a Deny now.
 - **A `null` cell is not a missing key.** On `gte` and `lt`, a resource whose `level` is `null` has no order against the bound, so a `Deny` row on `level >= 3` refuses; a resource with no `level` key is a missing attribute and the row does not apply. A SQL `NULL` reads as `null`, so the renderers agree.
 - **`denyWhen(hasSignature(...))` with no signature store wired does not apply.** Nothing on file is an answer, and the row is skipped. A policy that must refuse when signatures cannot be read wires the store, or states the requirement as a `Permit` row.
-- **A composite matcher answers for itself, unchanged in this release.** `fieldMatch`, `someMatch`, `everyMatch` and `size` report an inner reference that is absent, or an inner value that is not comparable, as "does not hold", so a `Deny` row over one is established and does not apply, where the same comparison written directly against the field refuses. Compare the field directly where an open question must refuse.
+- **A composite matcher carries an inner open answer out.** `fieldMatch`, `someMatch`, `everyMatch` and `size` report an inner reference that is absent, or an inner value that is not comparable, as that open answer, so a `Deny` row over one refuses, as the same comparison written directly against the field does. An inner value that is missing still means the row does not apply.
 - **The mark is order-dependent under `allOf`.** An `allOf` that stops at an undetermined child is marked, where a later child that would have settled it false is never evaluated. It refuses more, in the safe direction, and spends no extra lookup.
 
-The decision is [ADR-QD-214](https://github.com/leaderiop/qadi/blob/main/spec/decisions/214-a-deny-rule-that-cannot-get-an-answer-refuses.md).
+The decisions are [ADR-QD-214](https://github.com/leaderiop/qadi/blob/main/spec/decisions/214-a-deny-rule-that-cannot-get-an-answer-refuses.md) and [ADR-QD-215](https://github.com/leaderiop/qadi/blob/main/spec/decisions/215-not-and-a-composite-matcher-keep-an-open-answer-open.md).
