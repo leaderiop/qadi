@@ -202,15 +202,23 @@ describe("an undetermined deny row refuses in toPredicate (ADR-QD-214)", () => {
     }),
   );
 
-  it.effect("a reference the subject does not carry folds the whole table to False under DenyOverrides", () =>
+  it.effect("a reference the subject does not carry refuses every row that has the column under DenyOverrides", () =>
     Effect.gen(function* () {
-      const predicate = yield* translate(
-        P.rules(
-          [P.denyWhen(P.hasResourceAttribute("ownerId", M.eq(M.subject("manager")))), memberPermit],
-          { combining: "DenyOverrides" },
-        ),
+      const table = P.rules(
+        [P.denyWhen(P.hasResourceAttribute("ownerId", M.eq(M.subject("manager")))), memberPermit],
+        { combining: "DenyOverrides" },
       );
-      assert.deepStrictEqual(predicate, { _tag: "False" });
+      const predicate = yield* translate(table);
+      const rows: ReadonlyArray<{ readonly name: string; readonly row: Resource; readonly admits: boolean }> = [
+        { name: 'ownerId "u-2"', row: { id: "r1", ownerId: "u-2" }, admits: false },
+        { name: "ownerId null", row: { id: "r1", ownerId: null }, admits: false },
+        { name: "no ownerId key", row: { id: "r1" }, admits: true },
+      ];
+      for (const { name, row, admits } of rows) {
+        assert.strictEqual(evaluatePredicate(predicate, row), admits, `predicate on ${name}`);
+        const decision = yield* decide(table, row);
+        assert.strictEqual(isAllowed(decision), admits, `evaluate on ${name}`);
+      }
     }),
   );
 

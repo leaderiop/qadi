@@ -114,3 +114,19 @@ moves the translation.
 `policyArbitrary()`, `policyArbitrary({ maxDepth: 3 })` and `policyArbitrary({ draws: "shapes" })` produce the same 300 policies as the unchanged helper for seeds 1, 99, 1024 and 4096
 (compared as JSON against `git show HEAD:packages/core/test/helpers.ts` in a scratch test, removed before the commit). `policyArbitrary({ draws: "answers" })` reaches all 16
 tags over 2000 samples; `answerWorldArbitrary` draws `level` absent in 90 of 500 worlds, draws `NaN`, and never writes a property as `undefined`.
+
+## Addendum 2026-11-27 (plan 101-10): one RED expectation amended
+
+Case: `an undetermined deny row refuses in toPredicate (ADR-QD-214)`, formerly `a reference the subject does not carry folds the whole table to False under DenyOverrides`, now
+`a reference the subject does not carry refuses every row that has the column under DenyOverrides` (same describe, so the red-window key is unchanged). No other RED case was touched.
+
+Reason: the original expectation was the constant `{ _tag: "False" }`. That conflicts with D-23 ("a missing key is not undetermined"), with INV-QD-018 (a row with no `ownerId` key is
+admitted by `evaluate`, because an absent value is established before an absent reference) and with 101-10's must_have 5 (the same table over a NOT NULL `tenantId` must refuse in
+`compilePrismaWhere` as `NullOnNonNullableColumn`, which a constant `False` would never reach). The orchestrator decided, in autonomous mode, to amend the expected value only: the
+case now asserts, through `evaluatePredicate` and through `evaluate` in the same test, that `ownerId: "u-2"` and `ownerId: null` are refused and a row with no `ownerId` key is admitted.
+
+Still RED on the phase base: the base translation of the table is the one recorded above, `{ _tag: 'Negate', predicate: { …(4) } }`, i.e. `Not(Compare(ownerId, Eq, undefined))`.
+On the row `ownerId: "u-2"` that comparison is `ReferenceAbsent`, which does not hold, so the negation admits the row: the first assertion, `predicate on ownerId "u-2"`, fails with
+`expected true to equal false` against the base. (Reasoned from the recorded base output; it was not re-run on a base checkout.)
+
+Amendment approved by the owner on 2026-11-27.
