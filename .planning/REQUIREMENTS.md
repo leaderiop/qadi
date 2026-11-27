@@ -65,7 +65,7 @@
 
 The owner attached these to v1.13 on 2026-11-27, moving them out of Future Requirements. In the same answer (an AskUserQuestion, 2026-11-27) the owner approved flipping the `UndeterminedDeny.test.ts` tests that lock in today's behaviour, in the same commit as the fix.
 
-- [ ] **UNDT-01**: Regression tests on the phase base are RED:
+- [x] **UNDT-01**: Regression tests on the phase base are RED:
   - WR-01: `not(rules([denyWhen(U), permitWhen(P)]))` allows today while `U` has no answer (pinned at `UndeterminedDeny.test.ts:367` and `:803`, ADR-QD-020). It must not allow.
   - WR-02: a Deny row over `fieldMatch`, `someMatch`, `everyMatch` or `size` whose inner reference is absent, or whose inner value is incomparable, reads as "does not hold", so a later Permit row wins (pinned at `UndeterminedDeny.test.ts:296`, ADR-QD-214 Consequences). It must refuse, as the same comparison does on its own.
 - [x] **UNDT-02**: A decision record comes before any code: an ADR-QD-214 amendment (or a new ADR) and an ADR-QD-020 amendment. It states how `not(...)` reads an undetermined child (it refuses rather than inverts) and how each composite matcher carries an inner `ReferenceAbsent` or `Incomparable` out. `ValueAbsent` and `NoneOnFile` still mean "does not apply" (owner decision D2), inside a composite matcher too.
@@ -204,7 +204,7 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | DENY-05 | Phase 101 | Complete |
 | DENY-06 | Phase 101 | Complete |
 | DENY-07 | Phase 101 | Complete |
-| UNDT-01 | Phase 101.1 | Pending |
+| UNDT-01 | Phase 101.1 | Complete |
 | UNDT-02 | Phase 101.1 | Complete |
 | UNDT-03 | Phase 101.1 | Complete |
 | UNDT-04 | Phase 101.1 | Pending |

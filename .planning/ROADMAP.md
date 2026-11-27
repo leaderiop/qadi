@@ -608,13 +608,13 @@ Plans:
   4. The spec chain, the changeset and the upgrade-section entries move in the same phase (UNDT-04).
 
 **Planning notes**: Re-read `Walk.ts` (`Not` arm), `Matcher.ts` (`judgeMatcher`'s composite arms, under `SWITCH_BUDGET`) and `Predicate.ts`'s `Judged` pass at the phase base. Exact Kleene composition stays future work; the record decides whether `not` refuses only on a marked child or needs more. No new `switch`, `fnUntraced` or `Predicate` tag. A/B the determined path against the phase base with `ab.sh`.
-**Plans**: 3/10 plans executed
+**Plans**: 4/10 plans executed
 
 Plans:
 - [x] 101.1-01 (W1): Mutation base of the eight core files first, the three composite bench workloads, and generators that draw `not` over open answers and composites over absent, incomparable and mixed values.
 - [x] 101.1-02 (W1): The new ADR (three-valued `not`, composites carry the inner answer out), ADR-QD-214 Revision 1.3 and the ADR-QD-020 amendment, the opened CCR row.
 - [x] 101.1-03 (W2): RED regressions on the base for `not` and the composites, the widened over-approximation property, the kept pins, and the red window.
-- [ ] 101.1-04 (W3): Composite tracer: `VERDICT_UNDETERMINED` in `Compare.ts`, `judgeMatcher`'s four arms, the old-reading pins flipped, the reference property.
+- [x] 101.1-04 (W3): Composite tracer: `VERDICT_UNDETERMINED` in `Compare.ts`, `judgeMatcher`'s four arms, the old-reading pins flipped, the reference property.
 - [ ] 101.1-05 (W4): `not` tracer: the walk's `Not` arm and `toPredicate`'s `Negation` together, every old-reading pin flipped (BDD included), the negation sentence, the edge pins.
 - [ ] 101.1-06 (W5): Spec chain: two new BEHs, BEH-QD-305/091/838/839 amended, INV-QD-446/024/014 restated, traceability.
 - [ ] 101.1-07 (W5): The Breaking `@qadi/core` changeset, the Phase 101 changeset corrected, the 0.13 upgrade section's refused shapes and rewrites.
@@ -754,7 +754,7 @@ Phases execute in numeric order: 100 → 101 → 101.1 → 102 → 103 → 104 �
 |-------|----------------|--------|-----------|
 | 100. A rule effect or leaf scope outside its union fails closed | 6/6 | Complete    | 2026-11-27 |
 | 101. A deny rule that cannot get an answer refuses | 15/15 | Complete    | 2026-11-27 |
-| 101.1. `not(...)` and a composite matcher keep a Deny row's "can't answer" | 3/10 | In Progress | - |
+| 101.1. `not(...)` and a composite matcher keep a Deny row's "can't answer" | 4/10 | In Progress | - |
 | 102. The decision cache is keyed on a snapshot | 0/TBD | Not started | - |
 | 103. A hydration seed is never served to another subject | 0/TBD | Not started | - |
 | 104. Children see `Rechecking` while a subject change is pending | 0/TBD | Not started | - |

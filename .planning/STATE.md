@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: "101.1"
 current_phase_name: "`not(...)` and a composite matcher keep a Deny row's \"can't answer\""
 status: executing
-stopped_at: Completed 101.1-03-PLAN.md
-last_updated: "2026-11-27T21:14:48.684Z"
+stopped_at: Completed 101.1-04-PLAN.md
+last_updated: "2026-11-27T21:18:49.393Z"
 last_activity: 2026-11-27
 last_activity_desc: Phase 101.1 execution started
-state_head: 62c13536cc500cf51b5da7f1120e8e2a9abba0ff
+state_head: a66860e3d05cb9f0ad1f93c4c4f132b82be3cbbb
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 31
-  completed_plans: 24
+  completed_plans: 25
   percent: 22
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 ## Current Position
 
 Phase: 101.1 (`not(...)` and a composite matcher keep a Deny row's "can't answer") — EXECUTING
-Plan: 4 of 10
+Plan: 5 of 10
 Status: Ready to execute
 Last activity: 2026-11-27 — Phase 101.1 execution started
 
@@ -771,6 +771,7 @@ Progress: [██░░░░░░░░] 22%
 | Phase 101.1 P01 | 12min | 3 tasks | 12 files |
 | Phase QD-101.1 P02 | 15min | 2 tasks | 6 files |
 | Phase QD-101.1 P03 | 25 min | 2 tasks | 3 files |
+| Phase QD-101.1 P04 | 20min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -1393,6 +1394,7 @@ Progress: [██░░░░░░░░] 22%
 - [Phase 101.1]: Plan 01: generator floors sit well under the fixed-seed counts; the mutation base of eight core files is recorded at 5d6f7d80 before any test, bench or source change
 - [Phase QD-101.1]: ADR-QD-215: Not over a marked denial denies marked; composites carry inner ReferenceAbsent/Incomparable out; VERDICT_UNDETERMINED lives in Compare.ts; no policy spelling restores unknown-means-allow
 - [Phase QD-101.1]: 101.1-03: the over-approximation property's floor for a Not over an open question is 100 of 600 samples (220 measured with assertions skipped)
+- [Phase QD-101.1]: 101.1-04: the verdict half of the undetermined fact is VERDICT_UNDETERMINED in Compare.ts, read by the composite arms and spread into LEAF_UNDETERMINED; composites carry inner ReferenceAbsent/Incomparable out, inner ValueAbsent reads NotHeld
 
 ### Pending Todos
 
@@ -1482,8 +1484,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T21:14:48.574Z
-Stopped at: Completed 101.1-03-PLAN.md
+Last session: 2026-11-27T21:18:49.023Z
+Stopped at: Completed 101.1-04-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
