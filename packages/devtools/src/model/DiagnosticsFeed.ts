@@ -165,7 +165,6 @@ export const makeDiagnosticsFeed = Effect.fn("qadi.devtools.makeDiagnosticsFeed"
   never,
   Scope.Scope
 > {
-  let held: Required<DiagnosticsOptions> | undefined;
   // Whether the reading shown holds an accepted sample: reset only by `Off`.
   let sampled = false;
   const view = makeExternalStore<DiagnosticsSnapshot>(diagnosticsOff);
@@ -205,16 +204,13 @@ export const makeDiagnosticsFeed = Effect.fn("qadi.devtools.makeDiagnosticsFeed"
       ),
   });
 
-  const configure = makeConfigure(
+  const { configure, held } = makeConfigure(
+    runs,
     {
-      closed: runs.closed,
-      complete: (next: DiagnosticsOptions | undefined) =>
+      initial: undefined,
+      complete: (next: DiagnosticsOptions | undefined): Required<DiagnosticsOptions> | undefined =>
         next === undefined ? undefined : completeDiagnosticsOptions(next),
-      held: () => held,
       same: sameFieldsOrAbsent,
-      hold: (wanted) => {
-        held = wanted;
-      },
     },
     (wanted) => {
       if (wanted === undefined) {
@@ -226,7 +222,8 @@ export const makeDiagnosticsFeed = Effect.fn("qadi.devtools.makeDiagnosticsFeed"
   );
 
   const restart = () => {
-    if (held !== undefined) runs.start(plan(held));
+    const now = held();
+    if (now !== undefined) runs.start(plan(now));
   };
 
   return { subscribe: view.subscribe, getSnapshot: view.getSnapshot, configure, restart };

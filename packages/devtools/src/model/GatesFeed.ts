@@ -122,8 +122,7 @@ export const makeGatesFeed = Effect.fn("qadi.devtools.makeGatesFeed")(function* 
   never,
   Scope.Scope
 > {
-  let held = completeGatesInputs({});
-  let registryNow = held.gates;
+  let registryNow: GateRegistryLike | undefined;
   let release = () => {};
   // Why `subscribe` threw, if it did: the registry's changes then may not reach the feed, until `configure` watches again.
   let watchFailure: Stated | undefined;
@@ -169,7 +168,7 @@ export const makeGatesFeed = Effect.fn("qadi.devtools.makeGatesFeed")(function* 
   };
 
   const readAsked = (): AskedRead => {
-    const thunk = held.questions;
+    const thunk = inputs.held().questions;
     const previous = store.getSnapshot().asked;
     const previousKey = askedKey;
     askedKey = undefined;
@@ -229,11 +228,12 @@ export const makeGatesFeed = Effect.fn("qadi.devtools.makeGatesFeed")(function* 
   };
 
   const cadence = () => {
-    if (held.questions === undefined) {
+    const now = inputs.held();
+    if (now.questions === undefined) {
       runs.stop();
       return;
     }
-    const interval = held.intervalMillis ?? DEFAULT_DIAGNOSTICS_INTERVAL_MILLIS;
+    const interval = now.intervalMillis ?? DEFAULT_DIAGNOSTICS_INTERVAL_MILLIS;
     runs.fork(
       runs.begin(),
       Effect.sleep(interval).pipe(
@@ -243,32 +243,27 @@ export const makeGatesFeed = Effect.fn("qadi.devtools.makeGatesFeed")(function* 
     );
   };
 
-  return {
-    subscribe: store.subscribe,
-    getSnapshot: store.getSnapshot,
-    configure: makeConfigure(
-      {
-        closed: runs.closed,
-        complete: completeGatesInputs,
-        held: () => held,
-        // A failed watch is retried by any configure: the rule's one stated exception.
-        same: (a, b) => sameFields(a, b) && watchFailure === undefined,
-        hold: (wanted) => {
-          held = wanted;
-        },
-      },
-      (wanted, before) => {
-        if (wanted.gates !== registryNow || watchFailure !== undefined) {
-          registryNow = wanted.gates;
-          watch(registryNow);
-        }
-        let asked = store.getSnapshot().asked;
-        if (wanted.questions !== before.questions || wanted.intervalMillis !== before.intervalMillis) {
-          asked = readAsked();
-          cadence();
-        }
-        publish(readRegistry(), asked);
-      },
-    ),
-  };
+  const inputs = makeConfigure(
+    runs,
+    {
+      initial: completeGatesInputs({}),
+      complete: completeGatesInputs,
+      // A failed watch is retried by any configure: the rule's one stated exception.
+      same: (a, b) => sameFields(a, b) && watchFailure === undefined,
+    },
+    (wanted, before) => {
+      if (wanted.gates !== registryNow || watchFailure !== undefined) {
+        registryNow = wanted.gates;
+        watch(registryNow);
+      }
+      let asked = store.getSnapshot().asked;
+      if (wanted.questions !== before.questions || wanted.intervalMillis !== before.intervalMillis) {
+        asked = readAsked();
+        cadence();
+      }
+      publish(readRegistry(), asked);
+    },
+  );
+
+  return { subscribe: store.subscribe, getSnapshot: store.getSnapshot, configure: inputs.configure };
 });

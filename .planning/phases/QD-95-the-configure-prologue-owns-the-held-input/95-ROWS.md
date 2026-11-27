@@ -25,15 +25,18 @@ and 8 tests (vitest ran 8, all under `the configure prologue`); `ExternalStore.t
 
 | File | Base title | Fate | Target or reason |
 | ---- | ---------- | ---- | ---------------- |
-| ConfigurePrologue.test.ts | the configure prologue | open | |
-| ConfigurePrologue.test.ts | CP1 a configure after close calls nothing past the closed guard, even for input the normaliser would refuse | open | |
-| ConfigurePrologue.test.ts | CP2 a refused input throws from the normaliser before the held value is read, compared, held or stepped | open | |
-| ConfigurePrologue.test.ts | CP3 an input the gate calls the same returns before hold and the steps | open | |
-| ConfigurePrologue.test.ts | CP4 a changed input is held before the steps run, and the steps receive the wanted and the previous value | open | |
-| ConfigurePrologue.test.ts | CP5 a configure nested in a step decides, because the steps read the held value when they run | open | |
-| ConfigurePrologue.test.ts | CP6 the gate receives the held value first and the wanted value second | open | |
-| ConfigurePrologue.test.ts | CP7 a step that throws reaches the caller after the input was held | open | |
-| ConfigurePrologue.test.ts | CP8 the calls run in the order closed, complete, held, same, hold, steps | open | |
+| ConfigurePrologue.test.ts | the configure prologue | retargeted | the describe holds the same title over rows that assert what a caller observes |
+| ConfigurePrologue.test.ts | CP1 a configure after close calls nothing past the closed guard, even for input the normaliser would refuse | retargeted | asserts the normaliser, the sameness and the steps are reached zero times and `held()` is unchanged |
+| ConfigurePrologue.test.ts | CP2 a refused input throws from the normaliser before the held value is read, compared, held or stepped | retargeted | asserts the refusal is thrown, the sameness and the steps are not reached and `held()` is unchanged |
+| ConfigurePrologue.test.ts | CP3 an input the gate calls the same returns before hold and the steps | retargeted | asserts an input the sameness calls equal runs no step and leaves `held()`, with a positive control |
+| ConfigurePrologue.test.ts | CP4 a changed input is held before the steps run, and the steps receive the wanted and the previous value | renamed | CP4 a changed input is what held() reads inside the steps, and the steps receive it and the one before |
+| ConfigurePrologue.test.ts | CP5 a configure nested in a step decides, because the steps read the held value when they run | retargeted | asserts the nested configure compares against the outer wanted value and `held()` ends as the inner value |
+| ConfigurePrologue.test.ts | CP6 the gate receives the held value first and the wanted value second | retargeted | asserts the sameness receives the held value first and the wanted value second |
+| ConfigurePrologue.test.ts | CP7 a step that throws reaches the caller after the input was held | retargeted | asserts the step's throw reaches the caller and `held()` is the input it was given |
+| ConfigurePrologue.test.ts | CP8 the calls run in the order closed, complete, held, same, hold, steps | renamed | CP8 held() reads the initial value before any configure, the last held value after, and the same inside and outside a step |
+
+CP8 no longer asserts the order of the prologue's calls: that order is held by CP1 to CP4 together (closed before the normaliser,
+the normaliser before the comparison, the comparison before the write, the write before the steps).
 
 ## packages/devtools/test/model/ExternalStore.tst.ts
 

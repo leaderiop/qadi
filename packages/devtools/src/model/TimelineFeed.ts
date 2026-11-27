@@ -167,7 +167,6 @@ export const makeTimelineFeed = Effect.fn("qadi.devtools.makeTimelineFeed")(func
   never,
   Scope.Scope
 > {
-  let held = completeTimelineInputs({});
   const timeline = makeTimelineStore();
 
   const status = makeExternalStore<TimelineStatus>(READING);
@@ -176,32 +175,26 @@ export const makeTimelineFeed = Effect.fn("qadi.devtools.makeTimelineFeed")(func
   const plan = (): RunPlan => ({
     starting: () => status.set(READING),
     engine: ({ guard }) =>
-      runSource({ accept: guard((record) => timeline.accept(record)) }, held.source ?? NO_SOURCE),
+      runSource({ accept: guard((record) => timeline.accept(record)) }, inputs.held().source ?? NO_SOURCE),
   });
   const restart = () => reads.start(plan());
+  // Past the check an input moved, so the read starts again whichever one it was; both
+  // steps run whatever a listener throws on either, and `resize` throws only from its
+  // publish, after it has resized. Each step reads the held inputs when it runs, so a
+  // nested `configure` from a listener decides the capacity and the source.
+  const inputs = makeConfigure(
+    reads,
+    { initial: completeTimelineInputs({}), complete: completeTimelineInputs, same: sameFields },
+    () =>
+      callAll(
+        [() => timeline.resize(inputs.held().capacity), restart],
+        "More than one step of the timeline feed's configure threw.",
+      ),
+  );
 
   return {
     timeline,
     status: { subscribe: status.subscribe, getSnapshot: status.getSnapshot, restart },
-    // Past the check an input moved, so the read starts again whichever one it was; both
-    // steps run whatever a listener throws on either, and `resize` throws only from its
-    // publish, after it has resized. Each step reads the held inputs when it runs, so a
-    // nested `configure` from a listener decides the capacity and the source.
-    configure: makeConfigure(
-      {
-        closed: reads.closed,
-        complete: completeTimelineInputs,
-        held: () => held,
-        same: sameFields,
-        hold: (wanted) => {
-          held = wanted;
-        },
-      },
-      () =>
-        callAll(
-          [() => timeline.resize(held.capacity), restart],
-          "More than one step of the timeline feed's configure threw.",
-        ),
-    ),
+    configure: inputs.configure,
   };
 });
