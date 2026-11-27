@@ -1,0 +1,72 @@
+{
+ "phase_base": "a79258fa533ee4dbf8e249d06378d1b60444eb8b",
+ "head": "58bea1e70f073c0ca08e4629dc3edddf1ece40bd",
+ "command": "pnpm exec vitest run packages/react/test --coverage.enabled --coverage.include=packages/react/src/** --coverage.exclude=packages/react/src/index.ts --coverage.reporter=json-summary --coverage.reportsDirectory=/private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd93/coverage-close-react",
+ "packages": {
+  "react": {
+   "files": 19,
+   "totals": {
+    "lines": 99.5,
+    "functions": 98.68,
+    "branches": 99.04,
+    "statements": 99.54
+   },
+   "touched": {
+    "packages/react/src/HydrationEngine.ts": {
+     "lines": {
+      "covered": 96,
+      "total": 96
+     },
+     "functions": {
+      "covered": 27,
+      "total": 27
+     },
+     "branches": {
+      "covered": 37,
+      "total": 37
+     },
+     "statements": {
+      "covered": 103,
+      "total": 103
+     }
+    },
+    "packages/react/src/HydrationEvent.ts": {
+     "lines": {
+      "covered": 33,
+      "total": 33
+     },
+     "functions": {
+      "covered": 16,
+      "total": 16
+     },
+     "branches": {
+      "covered": 2,
+      "total": 2
+     },
+     "statements": {
+      "covered": 38,
+      "total": 38
+     }
+    },
+    "packages/react/src/SeededQuestion.ts": {
+     "lines": {
+      "covered": 44,
+      "total": 44
+     },
+     "functions": {
+      "covered": 7,
+      "total": 7
+     },
+     "branches": {
+      "covered": 27,
+      "total": 28
+     },
+     "statements": {
+      "covered": 47,
+      "total": 47
+     }
+    }
+   }
+  }
+ }
+}
