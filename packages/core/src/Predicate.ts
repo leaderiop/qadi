@@ -19,7 +19,7 @@ import * as Result from "effect/Result";
 import { admit } from "./Admission.ts";
 import type { Admitted } from "./Admission.ts";
 import type { AttributeResolver } from "./AttributeResolver.ts";
-import { compareVerdict, holds, memberVerdict } from "./Compare.ts";
+import { compareVerdict, holds, isFiniteNumber, memberVerdict } from "./Compare.ts";
 import type { CompareOp } from "./Compare.ts";
 import type { AuthSubject } from "./AuthSubject.ts";
 import { CurrentSubject } from "./CurrentSubject.ts";
@@ -294,6 +294,54 @@ const columnPredicate = (
   );
 };
 
+/**
+ * `cell !== undefined`, written in existing tags: `column = value OR column <> value`.
+ *
+ * `evaluatePredicate` reads an absent key as `ValueAbsent`, which neither comparison
+ * holds for, so only a present cell satisfies it. Without it a missing key would read
+ * as undetermined, and a deny row over a column a row does not carry would refuse
+ * where `evaluate` says the rule does not apply (an absent value is established,
+ * ADR-QD-214). `value` is any literal of the column's type; `null` is the one that
+ * needs no type.
+ */
+const presentWith = (column: string, value: unknown): Predicate =>
+  or([
+    { _tag: "Compare", column, op: "Eq", value },
+    { _tag: "Compare", column, op: "Neq", value },
+  ]);
+
+/**
+ * The answer of a column leaf: when it holds, and for which rows `evaluate` could not
+ * establish it (ADR-QD-214).
+ *
+ * `cannot` mirrors `Compare.ts`'s verdicts for a *present* cell: a reference that
+ * resolved absent, or a range bound that is not finite, makes every present cell
+ * undetermined; a finite range bound does so for a cell that is neither at least nor
+ * below it (a string, `null`, `NaN`, an infinity). `Eq`, `Neq` and membership never are
+ * (`Compare.ts` gives them only `Held` and `NotHeld` for a present cell). The formula
+ * is written with the same two comparisons `evaluatePredicate` applies, so a cell the
+ * reference calls incomparable is exactly one neither comparison holds for.
+ */
+const columnJudged = (leaf: Predicate): Judged => {
+  if (leaf._tag !== "Compare") return established(leaf);
+  const { column, op, value } = leaf;
+  const range = op === "Gte" || op === "Lt";
+  if (value === undefined || (range && !isFiniteNumber(value))) {
+    // Every present cell is `ReferenceAbsent` or `Incomparable`, so the leaf never holds.
+    return { holds: FALSE, cannot: presentWith(column, null) };
+  }
+  return range
+    ? {
+        holds: leaf,
+        cannot: and([
+          presentWith(column, value),
+          negate({ _tag: "Compare", column, op: "Gte", value }),
+          negate({ _tag: "Compare", column, op: "Lt", value }),
+        ]),
+      }
+    : established(leaf);
+};
+
 const isTrue = (value: boolean): boolean => value;
 
 /**
@@ -453,7 +501,7 @@ const compileTree = (admitted: Admitted<"row">): Compiled => {
             "HasResourceAttribute",
             `matcher '${p.matcher._tag}' on column '${p.attribute}' has no predicate form`,
           )
-        : planned({ _tag: "Column", judged: established(column) });
+        : planned({ _tag: "Column", judged: columnJudged(column) });
     },
 
     HasActed: history,

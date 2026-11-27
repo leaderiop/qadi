@@ -2221,4 +2221,102 @@ describe("translation carries a deny row that cannot be established (ADR-QD-214)
         }
       }
     }));
+
+  /** One cell of the `level` column, or no `level` key at all. */
+  const cell = (level: unknown): Readonly<Record<string, unknown>> => ({ id: "r1", ownerId: "u-2", level });
+  const withoutLevel: Readonly<Record<string, unknown>> = { id: "r1", ownerId: "u-2" };
+
+  /** Asserts, per row, that the translation admits exactly what `evaluate` allows and what is written here. */
+  const admitsAs = (
+    policy: P.Policy,
+    expected: ReadonlyArray<readonly [name: string, row: Readonly<Record<string, unknown>>, admits: boolean]>,
+  ) =>
+    Effect.gen(function* () {
+      const predicate = yield* translated(policy);
+      for (const [name, row, admits] of expected) {
+        assert.strictEqual(evaluatePredicate(predicate, row), admits, `predicate on ${name}`);
+        const decision = yield* evaluate(policy, { resource: row }).pipe(Effect.provide(testLayer(member)));
+        assert.strictEqual(isAllowed(decision), admits, `evaluate on ${name}`);
+      }
+    });
+
+  const denyLevel = (matcher: M.Matcher) =>
+    P.rules([P.denyWhen(P.hasResourceAttribute("level", matcher)), memberPermit], {
+      combining: "DenyOverrides",
+    });
+
+  it.effect("a cell that cannot be compared to a finite bound refuses a deny row, and a missing key does not", () =>
+    admitsAs(denyLevel(M.gte(3)), [
+      ["level 1", cell(1), true],
+      ["no level key", withoutLevel, true],
+      ["level 4", cell(4), false],
+      ["level null", cell(null), false],
+      ['level "3"', cell("3"), false],
+      ["level NaN", cell(Number.NaN), false],
+    ]));
+
+  it.effect("the same holds over lt", () =>
+    admitsAs(denyLevel(M.lt(3)), [
+      ["level 1", cell(1), false],
+      ["no level key", withoutLevel, true],
+      ["level 4", cell(4), true],
+      ["level null", cell(null), false],
+      ['level "3"', cell("3"), false],
+      ["level NaN", cell(Number.NaN), false],
+    ]));
+
+  it.effect("no cell is undetermined under eq: a value that differs only does not apply", () =>
+    admitsAs(denyLevel(M.eq(M.literal(3))), [
+      ["level 3", cell(3), false],
+      ["level 4", cell(4), true],
+      ["level null", cell(null), true],
+      ['level "3"', cell("3"), true],
+      ["no level key", withoutLevel, true],
+    ]));
+
+  it.effect("a reference the subject does not carry makes every present cell undetermined", () =>
+    admitsAs(
+      P.rules([P.denyWhen(P.hasResourceAttribute("ownerId", M.eq(M.subject("manager")))), memberPermit], {
+        combining: "DenyOverrides",
+      }),
+      [
+        ["an owner", { id: "r1", ownerId: "u-2" }, false],
+        ["a null owner", { id: "r1", ownerId: null }, false],
+        ["no owner key", { id: "r1" }, true],
+      ],
+    ));
+
+  it.effect("a non-finite bound makes every present cell undetermined", () =>
+    Effect.gen(function* () {
+      for (const matcher of [M.gte(Number.NaN), M.gte(Number.POSITIVE_INFINITY), M.lt(Number.NEGATIVE_INFINITY)]) {
+        yield* admitsAs(denyLevel(matcher), [
+          ["level 1", cell(1), false],
+          ["level null", cell(null), false],
+          ["no level key", withoutLevel, true],
+        ]);
+      }
+    }));
+
+  it.effect("at the bound: a cell equal to gte(3) is held, one equal to lt(3) is not", () =>
+    Effect.gen(function* () {
+      yield* admitsAs(denyLevel(M.gte(3)), [["level 3", cell(3), false]]);
+      yield* admitsAs(denyLevel(M.lt(3)), [["level 3", cell(3), true]]);
+    }));
+
+  it.effect("precision: cells beside the bound agree with evaluate", () =>
+    admitsAs(denyLevel(M.gte(3)), [
+      ["2.9999999", cell(2.9999999), true],
+      ["-0", cell(-0), true],
+      ["Number.MAX_VALUE", cell(Number.MAX_VALUE), false],
+      ["NaN", cell(Number.NaN), false],
+      ["Infinity", cell(Number.POSITIVE_INFINITY), false],
+    ]));
+
+  it.effect("a permit row that cannot be established does not apply, and stays false", () =>
+    admitsAs(P.rules([P.permitWhen(P.hasResourceAttribute("level", M.gte(3)))]), [
+      ["level 4", cell(4), true],
+      ["level 1", cell(1), false],
+      ["level null", cell(null), false],
+      ["no level key", withoutLevel, false],
+    ]));
 });
