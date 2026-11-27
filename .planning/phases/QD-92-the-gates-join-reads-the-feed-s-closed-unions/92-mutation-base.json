@@ -1,0 +1,300 @@
+{
+ "phase": "92",
+ "phase_base": "73dc1a6250883f4b7ab32d1842598f3e5f5ae3cc",
+ "unmeasured_why": {
+  "packages/devtools/src/index.ts": "outside stryker.devtools.mjs's src/model/** glob"
+ },
+ "close_invocation": "pnpm exec stryker run stryker.devtools.mjs --mutate packages/devtools/src/model/Gates.ts,packages/devtools/src/model/DockModel.ts,packages/devtools/src/model/GatesFeed.ts",
+ "groups": {
+  "devtools": {
+   "head": "73dc1a6250883f4b7ab32d1842598f3e5f5ae3cc",
+   "invocation": "pnpm exec stryker run stryker.devtools.mjs --mutate packages/devtools/src/model/Gates.ts,packages/devtools/src/model/DockModel.ts,packages/devtools/src/model/GatesFeed.ts",
+   "files": {
+    "packages/devtools/src/model/Gates.ts": {
+     "killed": 70,
+     "timeout": 0,
+     "survived": 0,
+     "noCoverage": 0,
+     "ignored": 15,
+     "detected": 70,
+     "valid": 70,
+     "open": [],
+     "ignoredMutants": [
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 80,
+       "column": 67,
+       "lineText": "const GATE_DISPLAY: { readonly [K in GateState]: DisplayState } = {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 81,
+       "column": 11,
+       "lineText": "Failed: \"Error\","
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 82,
+       "column": 11,
+       "lineText": "Denied: \"Deny\","
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 83,
+       "column": 15,
+       "lineText": "Rechecking: \"Rechecking\","
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 84,
+       "column": 12,
+       "lineText": "Pending: \"Pending\","
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 85,
+       "column": 12,
+       "lineText": "Allowed: \"Allow\","
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 104,
+       "column": 35,
+       "lineText": "export const displayOfGateState = (state: string): DisplayState =>"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 128,
+       "column": 28,
+       "lineText": "export const isLocatable = (self: GateInstanceLike): boolean =>"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 131,
+       "column": 22,
+       "lineText": "const sameQuestion = (a: GateInstanceLike, b: GateInstanceLike): boolean =>"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 141,
+       "column": 18,
+       "lineText": "const countsOf = (instances: ReadonlyArray<GateInstanceLike>): ReadonlyArray<GateStateCount> =>"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 216,
+       "column": 29,
+       "lineText": "export const locatableIds = ("
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 228,
+       "column": 32,
+       "lineText": "export const instancesAsking = ("
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrayDeclaration",
+       "replacement": "[\"Stryker was here\"]",
+       "line": 316,
+       "column": 55,
+       "lineText": "const NO_INSTANCES: ReadonlyArray<GateInstanceLike> = [];"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 325,
+       "column": 25,
+       "lineText": "const questionsViewOf = (input: JoinInput, rowOf: (question: AskedQuestionLike) => QuestionRow): QuestionsView =>"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 337,
+       "column": 21,
+       "lineText": "const gatesViewOf = (input: JoinInput): GatesView =>"
+      }
+     ]
+    },
+    "packages/devtools/src/model/DockModel.ts": {
+     "killed": 72,
+     "timeout": 0,
+     "survived": 0,
+     "noCoverage": 0,
+     "ignored": 12,
+     "detected": 72,
+     "valid": 72,
+     "open": [],
+     "ignoredMutants": [
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 185,
+       "column": 35,
+       "lineText": "export const completeDockInputs = (inputs: DockModelInputs): Required<DockModelInputs> => ({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 213,
+       "column": 29,
+       "lineText": "export const feedInputsOf = (inputs: Required<DockModelInputs>): FeedInputs => ({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 266,
+       "column": 24,
+       "lineText": "Match.tagsExhaustive({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 267,
+       "column": 16,
+       "lineText": "Unwatched: () => ({}),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 268,
+       "column": 11,
+       "lineText": "Read: ({ instances }) => ({ gates: instances }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 269,
+       "column": 13,
+       "lineText": "Failed: ({ reason }) => ({ failed: reason }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 278,
+       "column": 24,
+       "lineText": "Match.tagsExhaustive({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 279,
+       "column": 15,
+       "lineText": "Unhanded: () => ({}),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 280,
+       "column": 11,
+       "lineText": "Read: ({ questions }) => ({ read: questions }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 281,
+       "column": 13,
+       "lineText": "Failed: ({ reason }) => ({ failed: reason }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrayDeclaration",
+       "replacement": "[\"Stryker was here\"]",
+       "line": 346,
+       "column": 39,
+       "lineText": "const NO_ROLES: ReadonlyArray<Role> = [];"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 355,
+       "column": 40,
+       "lineText": "export const makeDockModel = Effect.fn(\"qadi.devtools.makeDockModel\")(function* (): Effect.fn.Return<"
+      }
+     ]
+    },
+    "packages/devtools/src/model/GatesFeed.ts": {
+     "killed": 121,
+     "timeout": 0,
+     "survived": 0,
+     "noCoverage": 0,
+     "ignored": 4,
+     "detected": 121,
+     "valid": 121,
+     "open": [],
+     "ignoredMutants": [
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 89,
+       "column": 36,
+       "lineText": "export const completeGatesInputs = (inputs: GatesFeedInputs): Required<GatesFeedInputs> => ({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 117,
+       "column": 24,
+       "lineText": "const UNREADABLE_KEY = \"unreadable\";"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 143,
+       "column": 20,
+       "lineText": "const snapshotOf = (registry: RegistryRead, asked: AskedRead): GatesSnapshot => ({ registry, asked });"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 152,
+       "column": 40,
+       "lineText": "export const makeGatesFeed = Effect.fn(\"qadi.devtools.makeGatesFeed\")(function* (): Effect.fn.Return<"
+      }
+     ]
+    }
+   }
+  }
+ }
+}
