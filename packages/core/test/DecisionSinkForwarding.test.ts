@@ -16,6 +16,7 @@ import { permission } from "../src/Permission.ts";
 import * as P from "../src/Policy.ts";
 import { decodeSinkRecord, encodeSinkRecord } from "../src/SinkCodec.ts";
 import * as V2 from "./fixtures/sinkWireV2.ts";
+import { asV3 } from "./fixtures/sinkWireV3.ts";
 import { collectingLogger, subjectWith, testLayer } from "./helpers.ts";
 
 const read = permission("doc", "read");
@@ -55,7 +56,7 @@ describe("decisionSinkForwarding", () => {
       );
     }).pipe(Effect.provide(testLayer(allowed))));
 
-  it.effect("send receives wire-version-2 bytes", () =>
+  it.effect("send receives wire-version-3 bytes", () =>
     Effect.gen(function* () {
       const record = new ObligationRecord({ evaluationId: "g", at: 1, outcome: "Discharged", obligationIds: ["audit.log"] });
       const sent: Array<string> = [];
@@ -66,7 +67,7 @@ describe("decisionSinkForwarding", () => {
         const sink = yield* DecisionSink;
         yield* sink.record(record);
       }).pipe(Effect.provide(forwarding));
-      assert.deepStrictEqual(sent, [V2.V2_OBLIGATIONS]);
+      assert.deepStrictEqual(sent, [asV3(V2.V2_OBLIGATIONS)]);
     }));
 
   it.effect("a send that FAILS cannot change the decision", () =>
