@@ -693,13 +693,14 @@ const UNTRUSTED_DECODE_LINES = new Map();
 
 /**
  * The hydration seam in library source, by file and exact count of the tokens
- * that name a planner or the event emitter (ADR-QD-206, AGENTS.md section 13).
+ * that name a planner or one of the three event emitters (ADR-QD-206, AGENTS.md section 13).
  *
  * The planners are exported from `HydrationEngine.ts` so a test can read a plan
  * as a value, and kept out of the barrel and the `exports` map (ADR-QD-099), so a
  * consumer cannot reach them. In package source this rule holds what their
  * privacy once did: each entry point calls its planner and then its emitter, and
- * a planner or the emitter named anywhere else in `packages/*\/src` fails, so no
+ * a planner or an emitter (`emitDehydrate`, `emitHydrate`, `emitRecheck`) named
+ * anywhere else in `packages/*\/src` fails, so no
  * caller can take a plan's payload or seeds without its report. A budgeted
  * file's count moving fails too. Checked in both directions, with a names guard
  * and a check that AGENTS.md section 13's table lists exactly these files, like
@@ -709,11 +710,11 @@ const UNTRUSTED_DECODE_LINES = new Map();
  * @type {Readonly<Record<string, number>>}
  */
 const HYDRATION_SEAM_BUDGET = {
-  // The two planner declarations, each planner's one call in its entry point, and the emitter's import and its one call.
-  "packages/react/src/HydrationEngine.ts": 6,
-  // The emitter's declaration.
-  "packages/react/src/HydrationEvent.ts": 1,
-  // The re-check's import of the emitter and its one call.
+  // The two planner declarations, each planner's one call in its entry point, the two emitters' names on the import line, and each emitter's one call.
+  "packages/react/src/HydrationEngine.ts": 8,
+  // The three emitters' declarations, one per side.
+  "packages/react/src/HydrationEvent.ts": 3,
+  // The re-check's import of its emitter and its one call.
   "packages/react/src/SeededQuestion.ts": 2,
 };
 
@@ -724,13 +725,13 @@ const HYDRATION_SEAM_BUDGET = {
  * @type {Readonly<Record<string, ReadonlyArray<string>>>}
  */
 const HYDRATION_SEAM_BUDGET_NAMES = {
-  "packages/react/src/HydrationEngine.ts": ["planDehydration", "planHydration", "dehydrateWith", "hydrateWith", "emitAll"],
-  "packages/react/src/HydrationEvent.ts": ["emitHydration"],
+  "packages/react/src/HydrationEngine.ts": ["planDehydration", "planHydration", "dehydrateWith", "hydrateWith"],
+  "packages/react/src/HydrationEvent.ts": ["emitDehydrate", "emitHydrate", "emitRecheck"],
   "packages/react/src/SeededQuestion.ts": ["makeSeededQuestion"],
 };
 
 /** What names the hydration seam: global, so a line with two tokens counts two. */
-const HYDRATION_SEAM_TOKEN = /\bplanDehydration\b|\bplanHydration\b|\bemitHydration\b/g;
+const HYDRATION_SEAM_TOKEN = /\bplanDehydration\b|\bplanHydration\b|\bemitDehydrate\b|\bemitHydrate\b|\bemitRecheck\b/g;
 
 /** @type {Map<string, number[]>} */
 const HYDRATION_SEAM_LINES = new Map();

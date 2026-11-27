@@ -21,29 +21,29 @@ Base titles: 23 (`packages/react/test/HydrationEvent.test.ts`)
 
 | File | Base title | Fate | Detail |
 | ---- | ---------- | ---- | ------ |
-| HydrationEvent.test.ts | HydrationEvent | open | |
-| HydrationEvent.test.ts | HydrationEvent › Dehydrated | open | |
-| HydrationEvent.test.ts | HydrationEvent › Dehydrated › moves the dehydrated counter by its count and nothing else, and announces nothing | open | |
-| HydrationEvent.test.ts | HydrationEvent › LeftOut | open | |
-| HydrationEvent.test.ts | HydrationEvent › LeftOut › counts each entry against its reason and hands the leftOut hook one partial drop | open | |
-| HydrationEvent.test.ts | HydrationEvent › LeftOut › counts an unencodable policy against its own key and announces it to the same hook | open | |
-| HydrationEvent.test.ts | HydrationEvent › LeftOut › counts nothing for no entries: leaving nothing out is not a refusal | open | |
-| HydrationEvent.test.ts | HydrationEvent › PayloadRefused | open | |
-| HydrationEvent.test.ts | HydrationEvent › PayloadRefused › counts a refusal carrying nothing as one, and tells the hook the payload was refused whole | open | |
-| HydrationEvent.test.ts | HydrationEvent › PayloadRefused › counts every entry it carried when it carried more than one | open | |
-| HydrationEvent.test.ts | HydrationEvent › PayloadRefused › counts a refused version against its own key | open | |
-| HydrationEvent.test.ts | HydrationEvent › EntriesDropped | open | |
-| HydrationEvent.test.ts | HydrationEvent › EntriesDropped › counts exactly the entries given, and tells the hook it was not the whole payload | open | |
-| HydrationEvent.test.ts | HydrationEvent › EntriesDropped › counts nothing for no entries | open | |
-| HydrationEvent.test.ts | HydrationEvent › EntriesDropped › counts the other two entry reasons against their own keys | open | |
-| HydrationEvent.test.ts | HydrationEvent › Seeded | open | |
-| HydrationEvent.test.ts | HydrationEvent › Seeded › moves the seeded counter by its count and nothing else, and announces nothing | open | |
-| HydrationEvent.test.ts | HydrationEvent › Rechecked | open | |
-| HydrationEvent.test.ts | HydrationEvent › Rechecked › moves the re-check counter alone for an agreement, and calls no hook | open | |
-| HydrationEvent.test.ts | HydrationEvent › Rechecked › moves both counters for a disagreement and tells the mismatch hook once | open | |
-| HydrationEvent.test.ts | HydrationEvent › order and absence | open | |
-| HydrationEvent.test.ts | HydrationEvent › order and absence › counts before it announces | open | |
-| HydrationEvent.test.ts | HydrationEvent › order and absence › an event with no hook still counts | open | |
+| HydrationEvent.test.ts | HydrationEvent | retargeted | its calls now go through the three per-side emitters (`emitDehydrate`, `emitHydrate`, `emitRecheck`) |
+| HydrationEvent.test.ts | HydrationEvent › Dehydrated | retargeted | now calls `emitDehydrate([DehydrateEvent.Dehydrated(…)], hooks)` |
+| HydrationEvent.test.ts | HydrationEvent › Dehydrated › moves the dehydrated counter by its count and nothing else, and announces nothing | retargeted | now calls `emitDehydrate([DehydrateEvent.Dehydrated(…)], hooks)` |
+| HydrationEvent.test.ts | HydrationEvent › LeftOut | retargeted | now calls `emitDehydrate([DehydrateEvent.LeftOut(…)], hooks)` |
+| HydrationEvent.test.ts | HydrationEvent › LeftOut › counts each entry against its reason and hands the leftOut hook one partial drop | retargeted | now calls `emitDehydrate([DehydrateEvent.LeftOut(…)], hooks)` |
+| HydrationEvent.test.ts | HydrationEvent › LeftOut › counts an unencodable policy against its own key and announces it to the same hook | retargeted | now calls `emitDehydrate([DehydrateEvent.LeftOut(…)], hooks)` |
+| HydrationEvent.test.ts | HydrationEvent › LeftOut › counts nothing for no entries: leaving nothing out is not a refusal | retargeted | now calls `emitDehydrate([DehydrateEvent.LeftOut(…)], hooks)` |
+| HydrationEvent.test.ts | HydrationEvent › PayloadRefused | retargeted | now calls `emitHydrate([HydrateEvent.PayloadRefused(…)], hooks)` |
+| HydrationEvent.test.ts | HydrationEvent › PayloadRefused › counts a refusal carrying nothing as one, and tells the hook the payload was refused whole | retargeted | now calls `emitHydrate([HydrateEvent.PayloadRefused(…)], hooks)` |
+| HydrationEvent.test.ts | HydrationEvent › PayloadRefused › counts every entry it carried when it carried more than one | retargeted | now calls `emitHydrate([HydrateEvent.PayloadRefused(…)], hooks)` |
+| HydrationEvent.test.ts | HydrationEvent › PayloadRefused › counts a refused version against its own key | retargeted | now calls `emitHydrate([HydrateEvent.PayloadRefused(…)], hooks)` |
+| HydrationEvent.test.ts | HydrationEvent › EntriesDropped | retargeted | now calls `emitHydrate([HydrateEvent.EntriesDropped(…)], hooks)` |
+| HydrationEvent.test.ts | HydrationEvent › EntriesDropped › counts exactly the entries given, and tells the hook it was not the whole payload | retargeted | now calls `emitHydrate([HydrateEvent.EntriesDropped(…)], hooks)` |
+| HydrationEvent.test.ts | HydrationEvent › EntriesDropped › counts nothing for no entries | retargeted | now calls `emitHydrate([HydrateEvent.EntriesDropped(…)], hooks)` |
+| HydrationEvent.test.ts | HydrationEvent › EntriesDropped › counts the other two entry reasons against their own keys | retargeted | now calls `emitHydrate([HydrateEvent.EntriesDropped(…)], hooks)` |
+| HydrationEvent.test.ts | HydrationEvent › Seeded | retargeted | now calls `emitHydrate([HydrateEvent.Seeded(…)], hooks)` |
+| HydrationEvent.test.ts | HydrationEvent › Seeded › moves the seeded counter by its count and nothing else, and announces nothing | retargeted | now calls `emitHydrate([HydrateEvent.Seeded(…)], hooks)` |
+| HydrationEvent.test.ts | HydrationEvent › Rechecked | retargeted | now calls `emitRecheck(RecheckEvent.Rechecked(…), hooks)` |
+| HydrationEvent.test.ts | HydrationEvent › Rechecked › moves the re-check counter alone for an agreement, and calls no hook | retargeted | now calls `emitRecheck(RecheckEvent.Rechecked(…), hooks)` |
+| HydrationEvent.test.ts | HydrationEvent › Rechecked › moves both counters for a disagreement and tells the mismatch hook once | retargeted | now calls `emitRecheck(RecheckEvent.Rechecked(…), hooks)` |
+| HydrationEvent.test.ts | HydrationEvent › order and absence | retargeted | its calls now go through the three per-side emitters |
+| HydrationEvent.test.ts | HydrationEvent › order and absence › counts before it announces | retargeted | now calls its side's emitter (`emitHydrate([HydrateEvent.EntriesDropped(…)], { dropped })`, `emitHydrate`/`emitRecheck` with the side's one slot set to `undefined`) |
+| HydrationEvent.test.ts | HydrationEvent › order and absence › an event with no hook still counts | retargeted | now calls its side's emitter (`emitHydrate([HydrateEvent.EntriesDropped(…)], { dropped })`, `emitHydrate`/`emitRecheck` with the side's one slot set to `undefined`) |
 
 ## HydrationDropEvents.test.ts
 

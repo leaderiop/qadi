@@ -60,7 +60,7 @@ import {
   planDehydration,
   planHydration,
 } from "../src/HydrationEngine.ts";
-import type { HydrationEvent } from "../src/HydrationEvent.ts";
+import type { DehydrateEvent, HydrateEvent, RecheckEvent } from "../src/HydrationEvent.ts";
 import { makeQadiAtoms } from "../src/QadiAtoms.ts";
 import {
   alice,
@@ -80,22 +80,6 @@ import { threw } from "./support/reporterThrew.ts";
 // ---------------------------------------------------------------------------
 // The sides, and the metrics
 // ---------------------------------------------------------------------------
-
-/** Which side announces each tag; the tables below are keyed by one side's tags. */
-const SIDE_OF = {
-  Dehydrated: "dehydrate",
-  LeftOut: "dehydrate",
-  PayloadRefused: "hydrate",
-  EntriesDropped: "hydrate",
-  Seeded: "hydrate",
-  Rechecked: "recheck",
-} as const satisfies {
-  readonly [T in HydrationEvent["_tag"]]: "dehydrate" | "hydrate" | "recheck";
-};
-
-type TagsOf<Side extends "dehydrate" | "hydrate" | "recheck"> = {
-  readonly [T in HydrationEvent["_tag"]]: (typeof SIDE_OF)[T] extends Side ? T : never;
-}[HydrationEvent["_tag"]];
 
 const registry = Context.empty();
 
@@ -203,7 +187,7 @@ interface DehydrateRow {
   readonly calls: ReadonlyArray<LeftOutCall>;
 }
 
-const DEHYDRATE: { readonly [T in TagsOf<"dehydrate">]: ReadonlyArray<DehydrateRow> } = {
+const DEHYDRATE: { readonly [T in DehydrateEvent["_tag"]]: ReadonlyArray<DehydrateRow> } = {
   Dehydrated: [
     {
       title: "the entries written are counted as dehydrated and nothing is announced",
@@ -316,7 +300,7 @@ const mixedUndecodable = [undecodable("n1"), good("n2"), undecodable("n3")];
 const tooDeepBoth = [tooDeep("t1"), tooDeep("t2")];
 const seededBoth = [good("s1"), good("s2")];
 
-const HYDRATE: { readonly [T in TagsOf<"hydrate">]: ReadonlyArray<HydrateRow> } = {
+const HYDRATE: { readonly [T in HydrateEvent["_tag"]]: ReadonlyArray<HydrateRow> } = {
   PayloadRefused: [
     {
       title: "a payload that is not an envelope still counts one drop, with no entries",
@@ -555,7 +539,7 @@ const failed: RecheckRow = {
   told: [],
 };
 
-const RECHECK: { readonly [T in TagsOf<"recheck">]: ReadonlyArray<RecheckRow> } = {
+const RECHECK: { readonly [T in RecheckEvent["_tag"]]: ReadonlyArray<RecheckRow> } = {
   Rechecked: [agreeing, disagreeing, failed],
 };
 

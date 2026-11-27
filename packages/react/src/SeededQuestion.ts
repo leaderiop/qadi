@@ -35,7 +35,7 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type { HydrationMismatchReporter } from "./DeveloperSignals.ts";
-import { HydrationEvent, emitHydration } from "./HydrationEvent.ts";
+import { RecheckEvent, emitRecheck } from "./HydrationEvent.ts";
 import type { ClientDecision, SeededDecision } from "./SeededDecision.ts";
 import { permits } from "./SeededDecision.ts";
 
@@ -228,7 +228,7 @@ export const makeSeededQuestion = (input: {
             AsyncResult.isSuccess(result) && isMismatch(seeded, result.value)
               ? { policy, resource, seeded, decided: result.value }
               : undefined;
-          emitHydration(HydrationEvent.Rechecked({ mismatch }), { mismatch: report });
+          emitRecheck(RecheckEvent.Rechecked({ mismatch }), { mismatch: report });
         }
       }
       return result;

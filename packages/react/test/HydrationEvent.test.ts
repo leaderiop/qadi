@@ -25,7 +25,14 @@ import * as Context from "effect/Context";
 import { describe, expect, it } from "vitest";
 import type { HydrationDrop, HydrationMismatch } from "../src/DeveloperSignals.ts";
 import type { DecisionEntry } from "../src/HydrationEvent.ts";
-import { HydrationEvent, emitHydration } from "../src/HydrationEvent.ts";
+import {
+  DehydrateEvent,
+  HydrateEvent,
+  RecheckEvent,
+  emitDehydrate,
+  emitHydrate,
+  emitRecheck,
+} from "../src/HydrationEvent.ts";
 import { SeededAllow } from "../src/SeededDecision.ts";
 
 const registry = Context.empty();
@@ -126,7 +133,7 @@ describe("HydrationEvent", () => {
   describe("Dehydrated", () => {
     it("moves the dehydrated counter by its count and nothing else, and announces nothing", () => {
       const { heard, hooks } = recording();
-      expect(moved(() => emitHydration(HydrationEvent.Dehydrated({ count: 3 }), hooks))).toEqual(
+      expect(moved(() => emitDehydrate([DehydrateEvent.Dehydrated({ count: 3 })], hooks))).toEqual(
         only({ dehydrated: 3 }),
       );
       expect(heard).toEqual(silent);
@@ -138,7 +145,7 @@ describe("HydrationEvent", () => {
       const entries = [entry("u2"), entry("u3")];
       const { heard, hooks } = recording();
       expect(
-        moved(() => emitHydration(HydrationEvent.LeftOut({ reason: "ForeignSubject", entries }), hooks)),
+        moved(() => emitDehydrate([DehydrateEvent.LeftOut({ reason: "ForeignSubject", entries })], hooks)),
       ).toEqual(only({ dropped: [["ForeignSubject", 2]] }));
       expect(heard).toEqual({
         ...silent,
@@ -150,7 +157,7 @@ describe("HydrationEvent", () => {
       const entries = [entry("u1")];
       const { heard, hooks } = recording();
       expect(
-        moved(() => emitHydration(HydrationEvent.LeftOut({ reason: "UnencodablePolicy", entries }), hooks)),
+        moved(() => emitDehydrate([DehydrateEvent.LeftOut({ reason: "UnencodablePolicy", entries })], hooks)),
       ).toEqual(only({ dropped: [["UnencodablePolicy", 1]] }));
       expect(heard).toEqual({
         ...silent,
@@ -160,7 +167,7 @@ describe("HydrationEvent", () => {
 
     it("counts nothing for no entries: leaving nothing out is not a refusal", () => {
       expect(
-        moved(() => emitHydration(HydrationEvent.LeftOut({ reason: "ForeignSubject", entries: [] }), {})),
+        moved(() => emitDehydrate([DehydrateEvent.LeftOut({ reason: "ForeignSubject", entries: [] })], { leftOut: undefined })),
       ).toEqual(only({}));
     });
   });
@@ -170,7 +177,7 @@ describe("HydrationEvent", () => {
       const { heard, hooks } = recording();
       expect(
         moved(() =>
-          emitHydration(HydrationEvent.PayloadRefused({ reason: "PayloadSubjectMismatch", entries: [] }), hooks),
+          emitHydrate([HydrateEvent.PayloadRefused({ reason: "PayloadSubjectMismatch", entries: [] })], hooks),
         ),
       ).toEqual(only({ dropped: [["PayloadSubjectMismatch", 1]] }));
       expect(heard).toEqual({
@@ -181,14 +188,14 @@ describe("HydrationEvent", () => {
 
     it("counts every entry it carried when it carried more than one", () => {
       expect(
-        moved(() => emitHydration(HydrationEvent.PayloadRefused({ reason: "MalformedPayload", entries: [1, 2, 3] }), {})),
+        moved(() => emitHydrate([HydrateEvent.PayloadRefused({ reason: "MalformedPayload", entries: [1, 2, 3] })], { dropped: undefined })),
       ).toEqual(only({ dropped: [["MalformedPayload", 3]] }));
     });
 
     it("counts a refused version against its own key", () => {
       expect(
         moved(() =>
-          emitHydration(HydrationEvent.PayloadRefused({ reason: "UnsupportedPayloadVersion", entries: [1] }), {}),
+          emitHydrate([HydrateEvent.PayloadRefused({ reason: "UnsupportedPayloadVersion", entries: [1] })], { dropped: undefined }),
         ),
       ).toEqual(only({ dropped: [["UnsupportedPayloadVersion", 1]] }));
     });
@@ -199,7 +206,7 @@ describe("HydrationEvent", () => {
       const { heard, hooks } = recording();
       expect(
         moved(() =>
-          emitHydration(HydrationEvent.EntriesDropped({ reason: "UndecodablePolicy", entries: ["a", "b"] }), hooks),
+          emitHydrate([HydrateEvent.EntriesDropped({ reason: "UndecodablePolicy", entries: ["a", "b"] })], hooks),
         ),
       ).toEqual(only({ dropped: [["UndecodablePolicy", 2]] }));
       expect(heard).toEqual({
@@ -210,16 +217,16 @@ describe("HydrationEvent", () => {
 
     it("counts nothing for no entries", () => {
       expect(
-        moved(() => emitHydration(HydrationEvent.EntriesDropped({ reason: "EntryTooDeep", entries: [] }), {})),
+        moved(() => emitHydrate([HydrateEvent.EntriesDropped({ reason: "EntryTooDeep", entries: [] })], { dropped: undefined })),
       ).toEqual(only({}));
     });
 
     it("counts the other two entry reasons against their own keys", () => {
       expect(
-        moved(() => emitHydration(HydrationEvent.EntriesDropped({ reason: "EntryTooDeep", entries: [1] }), {})),
+        moved(() => emitHydrate([HydrateEvent.EntriesDropped({ reason: "EntryTooDeep", entries: [1] })], { dropped: undefined })),
       ).toEqual(only({ dropped: [["EntryTooDeep", 1]] }));
       expect(
-        moved(() => emitHydration(HydrationEvent.EntriesDropped({ reason: "MalformedEntry", entries: [1] }), {})),
+        moved(() => emitHydrate([HydrateEvent.EntriesDropped({ reason: "MalformedEntry", entries: [1] })], { dropped: undefined })),
       ).toEqual(only({ dropped: [["MalformedEntry", 1]] }));
     });
   });
@@ -227,7 +234,7 @@ describe("HydrationEvent", () => {
   describe("Seeded", () => {
     it("moves the seeded counter by its count and nothing else, and announces nothing", () => {
       const { heard, hooks } = recording();
-      expect(moved(() => emitHydration(HydrationEvent.Seeded({ count: 2 }), hooks))).toEqual(only({ seeded: 2 }));
+      expect(moved(() => emitHydrate([HydrateEvent.Seeded({ count: 2 })], hooks))).toEqual(only({ seeded: 2 }));
       expect(heard).toEqual(silent);
     });
   });
@@ -235,7 +242,7 @@ describe("HydrationEvent", () => {
   describe("Rechecked", () => {
     it("moves the re-check counter alone for an agreement, and calls no hook", () => {
       const { heard, hooks } = recording();
-      expect(moved(() => emitHydration(HydrationEvent.Rechecked({ mismatch: undefined }), hooks))).toEqual(
+      expect(moved(() => emitRecheck(RecheckEvent.Rechecked({ mismatch: undefined }), hooks))).toEqual(
         only({ rechecks: 1 }),
       );
       expect(heard).toEqual(silent);
@@ -243,7 +250,7 @@ describe("HydrationEvent", () => {
 
     it("moves both counters for a disagreement and tells the mismatch hook once", () => {
       const { heard, hooks } = recording();
-      expect(moved(() => emitHydration(HydrationEvent.Rechecked({ mismatch }), hooks))).toEqual(
+      expect(moved(() => emitRecheck(RecheckEvent.Rechecked({ mismatch }), hooks))).toEqual(
         only({ rechecks: 1, mismatches: 1 }),
       );
       expect(heard).toEqual({ ...silent, mismatches: [mismatch] });
@@ -255,7 +262,7 @@ describe("HydrationEvent", () => {
       const read = () => hydrationDroppedTotal.valueUnsafe(registry).occurrences.get("UndecodablePolicy") ?? 0;
       const before = read();
       let seenByHook = -1;
-      emitHydration(HydrationEvent.EntriesDropped({ reason: "UndecodablePolicy", entries: [1] }), {
+      emitHydrate([HydrateEvent.EntriesDropped({ reason: "UndecodablePolicy", entries: [1] })], {
         dropped: () => {
           seenByHook = read() - before;
         },
@@ -265,9 +272,9 @@ describe("HydrationEvent", () => {
 
     it("an event with no hook still counts", () => {
       expect(
-        moved(() => emitHydration(HydrationEvent.PayloadRefused({ reason: "MalformedPayload", entries: [] }), {})),
+        moved(() => emitHydrate([HydrateEvent.PayloadRefused({ reason: "MalformedPayload", entries: [] })], { dropped: undefined })),
       ).toEqual(only({ dropped: [["MalformedPayload", 1]] }));
-      expect(moved(() => emitHydration(HydrationEvent.Rechecked({ mismatch }), {}))).toEqual(
+      expect(moved(() => emitRecheck(RecheckEvent.Rechecked({ mismatch }), { mismatch: undefined }))).toEqual(
         only({ rechecks: 1, mismatches: 1 }),
       );
     });

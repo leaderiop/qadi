@@ -1,13 +1,18 @@
 /**
- * A hydration outcome as one value, counted and reported once.
+ * A hydration outcome as one value, counted and reported once, per side.
  *
- * Every exit from `dehydrateDecisions` and `hydrateDecisions` — entries put into
- * a payload, entries left out, a payload refused whole, entries dropped, entries
- * seeded, a seed answered again by this client — is a {@link HydrationEvent}.
- * `HydrationEngine.ts` and `SeededQuestion.ts` build the events a call implies,
- * and {@link emitHydration} is the only thing that writes a hydration counter
- * or calls a hydration reporter: one table, one arm per tag, so a new exit is
- * one compile error in one place.
+ * Hydration has three sides, each with its own closed union of events and its
+ * own emitter. `dehydrateDecisions` raises a {@link DehydrateEvent} (entries put
+ * into a payload, entries left out) and {@link emitDehydrate} emits them;
+ * `hydrateDecisions` raises a {@link HydrateEvent} (a payload refused whole,
+ * entries dropped, entries seeded) and {@link emitHydrate} emits them; and a
+ * seeded question answered again by this client raises a {@link RecheckEvent},
+ * which {@link emitRecheck} emits. {@link HydrationEvent} is only the name for
+ * all three together and has no constructor. `HydrationEngine.ts` and
+ * `SeededQuestion.ts` build the events a call implies, and the three emitters are
+ * the only things that write a hydration counter or call a hydration reporter:
+ * one table per side, one arm per tag, so a new exit is one compile error in one
+ * place, and an event of another side cannot reach a side's emitter.
  *
  * Why (ARCH-60, a port of the lost commit `f27d049`): each exit used to write a counter
  * through `HydrationCounts.ts` and call a reporter resolved in
@@ -104,13 +109,13 @@ export type PayloadRefusalReason = HydrationDropReasonOf<"payload">;
 export type EntryDropReason = HydrationDropReasonOf<"entry">;
 
 /**
- * Everything hydration can tell the world about one call.
+ * What a call to `dehydrateDecisions` can tell the world.
  *
- * Closed, with the reason narrowed per tag so that "a whole-payload reason
- * reported as a partial drop" does not compile, and `wholePayload` is derived
- * by the projection instead of stored beside a reason that already decides it.
+ * Closed, with the reason narrowed per tag so that a reason of another kind does
+ * not compile. Each side is declared as its own union rather than narrowed from
+ * the three together, so a foreign tag is not in it to begin with.
  */
-export type HydrationEvent = Data.TaggedEnum<{
+export type DehydrateEvent = Data.TaggedEnum<{
   /** Entries a server put into a payload. */
   Dehydrated: { readonly count: number };
   /** Entries a server left out of one. */
@@ -118,6 +123,19 @@ export type HydrationEvent = Data.TaggedEnum<{
     readonly reason: DehydrationDropReason;
     readonly entries: ReadonlyArray<DecisionEntry>;
   };
+}>;
+
+/** The constructors of {@link DehydrateEvent}, raised by `dehydrateDecisions`. */
+export const DehydrateEvent = Data.taggedEnum<DehydrateEvent>();
+
+/**
+ * What a call to `hydrateDecisions` can tell the world.
+ *
+ * Closed, with the reason narrowed per tag so that "a whole-payload reason
+ * reported as a partial drop" does not compile, and `wholePayload` is derived
+ * by the projection instead of stored beside a reason that already decides it.
+ */
+export type HydrateEvent = Data.TaggedEnum<{
   /** A payload this client refused whole; `entries` is every entry it carried. */
   PayloadRefused: {
     readonly reason: PayloadRefusalReason;
@@ -130,25 +148,69 @@ export type HydrationEvent = Data.TaggedEnum<{
   };
   /** Entries a client seeded. */
   Seeded: { readonly count: number };
+}>;
+
+/** The constructors of {@link HydrateEvent}, raised by `hydrateDecisions`. */
+export const HydrateEvent = Data.taggedEnum<HydrateEvent>();
+
+/**
+ * What the re-check of a seeded question can tell the world.
+ *
+ * One tag today, and a union of its own so that the re-check's emitter takes
+ * nothing the other two sides raise.
+ */
+export type RecheckEvent = Data.TaggedEnum<{
   /** A seeded question this client answered for itself, and where it disagreed. */
   Rechecked: { readonly mismatch: HydrationMismatch | undefined };
 }>;
 
-export const HydrationEvent = Data.taggedEnum<HydrationEvent>();
+/** The constructors of {@link RecheckEvent}, raised by the re-check of a seeded question. */
+export const RecheckEvent = Data.taggedEnum<RecheckEvent>();
 
 /**
- * The reporters an event is announced to, already resolved by `DeveloperSignals.ts`:
- * the development default, the host's own reporter, or `undefined` for none.
+ * Everything hydration can tell the world, across its three sides.
  *
- * One slot per side, chosen by the event's tag: `LeftOut` is announced to
- * `leftOut`, whose default says `DehydrationDropped`, and `PayloadRefused` and
- * `EntriesDropped` to `dropped`, whose default says `HydrationDropped`. Both take
- * the one `HydrationDrop` shape.
+ * The vocabulary name for every hydration outcome, a type only: an event is
+ * built by its side's constructors and emitted by its side's emitter, so there
+ * is no value of this name to build one from.
  */
-export interface HydrationHooks {
-  readonly leftOut?: HydrationDropReporter<DecisionEntry, DehydrationDropReason> | undefined;
-  readonly dropped?: HydrationDropReporter<unknown> | undefined;
-  readonly mismatch?: HydrationMismatchReporter | undefined;
+export type HydrationEvent = DehydrateEvent | HydrateEvent | RecheckEvent;
+
+/**
+ * The reporter a {@link DehydrateEvent} is announced to, already resolved by
+ * `DeveloperSignals.ts`: the development default, the host's own reporter, or
+ * `undefined` for none.
+ *
+ * `LeftOut` is announced to `leftOut`, whose default says `DehydrationDropped`.
+ * The slot is required, so a call that omits it does not compile; `undefined`
+ * means no reporter.
+ */
+export interface DehydrateHooks {
+  readonly leftOut: HydrationDropReporter<DecisionEntry, DehydrationDropReason> | undefined;
+}
+
+/**
+ * The reporter a {@link HydrateEvent} is announced to, already resolved by
+ * `DeveloperSignals.ts`: the development default, the host's own reporter, or
+ * `undefined` for none.
+ *
+ * `PayloadRefused` and `EntriesDropped` are announced to `dropped`, whose default
+ * says `HydrationDropped`. The slot is required; `undefined` means no reporter.
+ */
+export interface HydrateHooks {
+  readonly dropped: HydrationDropReporter<unknown> | undefined;
+}
+
+/**
+ * The reporter a {@link RecheckEvent} is announced to, already resolved by
+ * `DeveloperSignals.ts`: the development default, the host's own reporter, or
+ * `undefined` for none.
+ *
+ * `Rechecked` is announced to `mismatch` when the two answers disagree. The slot
+ * is required; `undefined` means no reporter.
+ */
+export interface RecheckHooks {
+  readonly mismatch: HydrationMismatchReporter | undefined;
 }
 
 /** The empty context, built once. Resolves every reference to its default. */
@@ -169,39 +231,49 @@ const drop = (reason: HydrationDropReason, count: number): void => {
 };
 
 /**
- * What each event counts and says.
+ * What each dehydrate event counts and says.
  *
- * Built once at module scope (AGENTS.md §5a) and exhaustive, so an event without
- * an arm is a compile error. Each arm counts first and announces second, so
- * whatever a reporter does the count is already written. The count rule lives in
- * the arm: a payload refused whole is **at least one** drop, so a counter moves
- * even when the payload held no entries and a dashboard sees the refusal at all.
- * Both re-check counters move together on a disagreement, so
- * `hydrationMismatchesTotal` is a strict subset of `hydrationRechecksTotal` and
- * the pair reads as a rate rather than as two unrelated numbers.
+ * Built once at module scope (AGENTS.md §5a) and exhaustive over its own union,
+ * so an event without an arm is a compile error. Each arm counts first and
+ * announces second, so whatever a reporter does the count is already written.
  */
-const project: (event: HydrationEvent) => (hooks: HydrationHooks) => void = Match.type<HydrationEvent>().pipe(
+const projectDehydrate: (event: DehydrateEvent) => (hooks: DehydrateHooks) => void =
+  Match.type<DehydrateEvent>().pipe(
+    Match.tagsExhaustive({
+      Dehydrated:
+        ({ count }) =>
+        () => {
+          hydrationDehydratedTotal.updateUnsafe(count, registry);
+        },
+      LeftOut:
+        ({ reason, entries }) =>
+        (hooks: DehydrateHooks) => {
+          drop(reason, entries.length);
+          hooks.leftOut?.({ reason, entries, wholePayload: false });
+        },
+    }),
+  );
+
+/**
+ * What each hydrate event counts and says.
+ *
+ * Built once at module scope and exhaustive over its own union. Each arm counts
+ * first and announces second, so whatever a reporter does the count is already
+ * written. The count rule lives in the arm: a payload refused whole is **at least
+ * one** drop, so a counter moves even when the payload held no entries and a
+ * dashboard sees the refusal at all.
+ */
+const projectHydrate: (event: HydrateEvent) => (hooks: HydrateHooks) => void = Match.type<HydrateEvent>().pipe(
   Match.tagsExhaustive({
-    Dehydrated:
-      ({ count }) =>
-      () => {
-        hydrationDehydratedTotal.updateUnsafe(count, registry);
-      },
-    LeftOut:
-      ({ reason, entries }) =>
-      (hooks: HydrationHooks) => {
-        drop(reason, entries.length);
-        hooks.leftOut?.({ reason, entries, wholePayload: false });
-      },
     PayloadRefused:
       ({ reason, entries }) =>
-      (hooks: HydrationHooks) => {
+      (hooks: HydrateHooks) => {
         drop(reason, Math.max(1, entries.length));
         hooks.dropped?.({ reason, entries, wholePayload: true });
       },
     EntriesDropped:
       ({ reason, entries }) =>
-      (hooks: HydrationHooks) => {
+      (hooks: HydrateHooks) => {
         drop(reason, entries.length);
         hooks.dropped?.({ reason, entries, wholePayload: false });
       },
@@ -210,9 +282,23 @@ const project: (event: HydrationEvent) => (hooks: HydrationHooks) => void = Matc
       () => {
         hydrationSeededTotal.updateUnsafe(count, registry);
       },
+  }),
+);
+
+/**
+ * What the re-check event counts and says.
+ *
+ * Built once at module scope and exhaustive over its own union. Both re-check
+ * counters move together on a disagreement, so `hydrationMismatchesTotal` is a
+ * strict subset of `hydrationRechecksTotal` and the pair reads as a rate rather
+ * than as two unrelated numbers. The counts are written before the reporter is
+ * called.
+ */
+const projectRecheck: (event: RecheckEvent) => (hooks: RecheckHooks) => void = Match.type<RecheckEvent>().pipe(
+  Match.tagsExhaustive({
     Rechecked:
       ({ mismatch }) =>
-      (hooks: HydrationHooks) => {
+      (hooks: RecheckHooks) => {
         hydrationRechecksTotal.updateUnsafe(1, registry);
         if (mismatch === undefined) return;
         hydrationMismatchesTotal.updateUnsafe(1, registry);
@@ -221,5 +307,25 @@ const project: (event: HydrationEvent) => (hooks: HydrationHooks) => void = Matc
   }),
 );
 
-/** Counts one event, then announces it to whichever of `hooks` its tag speaks to. */
-export const emitHydration = (event: HydrationEvent, hooks: HydrationHooks): void => project(event)(hooks);
+/**
+ * Counts a dehydration's events in order, announcing each to `hooks`.
+ *
+ * The plan is emitted after it is built, never interleaved with it, so a
+ * reporter that throws cannot stop an entry being written or counted.
+ */
+export const emitDehydrate = (events: ReadonlyArray<DehydrateEvent>, hooks: DehydrateHooks): void => {
+  for (const event of events) projectDehydrate(event)(hooks);
+};
+
+/**
+ * Counts a hydration's events in order, announcing each to `hooks`.
+ *
+ * The plan is emitted after it is built, never interleaved with it, so a
+ * reporter that throws cannot stop an entry being seeded or counted.
+ */
+export const emitHydrate = (events: ReadonlyArray<HydrateEvent>, hooks: HydrateHooks): void => {
+  for (const event of events) projectHydrate(event)(hooks);
+};
+
+/** Counts one re-check, then announces its disagreement, if any, to `hooks`. */
+export const emitRecheck = (event: RecheckEvent, hooks: RecheckHooks): void => projectRecheck(event)(hooks);

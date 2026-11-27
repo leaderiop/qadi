@@ -68,8 +68,8 @@ import * as Atom from "effect/reactivity/Atom";
 import type { HydrationDropReporter } from "./DeveloperSignals.ts";
 import { reporterFor, SIGNALS } from "./DeveloperSignals.ts";
 import { dehydrationBuckets, dropEvents, entryBuckets } from "./HydrationBuckets.ts";
-import type { DecisionEntry, EntryDropReason, HydrationHooks, PayloadRefusalReason } from "./HydrationEvent.ts";
-import { HydrationEvent, emitHydration } from "./HydrationEvent.ts";
+import type { DecisionEntry, EntryDropReason, PayloadRefusalReason } from "./HydrationEvent.ts";
+import { DehydrateEvent, HydrateEvent, emitDehydrate, emitHydrate } from "./HydrationEvent.ts";
 import type { SeededDecision } from "./SeededDecision.ts";
 import { ALLOW_WITHHELD, AllowSeedFields, DENY_WITHHELD, DenySeedFields, SeededAllow, SeededDeny } from "./SeededDecision.ts";
 import type { SeedSlot } from "./SeededQuestion.ts";
@@ -415,11 +415,6 @@ const dehydrateEntry = (entry: DecisionEntry, includeTrace: boolean): Option.Opt
     decision: dehydrateDecision(entry.decision, includeTrace),
   }));
 
-/** Emits a call's events in order. */
-const emitAll = (events: ReadonlyArray<HydrationEvent>, hooks: HydrationHooks): void => {
-  for (const event of events) emitHydration(event, hooks);
-};
-
 /**
  * What {@link dehydrateWith} produces, and the events it implies.
  *
@@ -464,11 +459,11 @@ export const planDehydration = (
   // and see nothing wrong. And counted: `qadi_hydration_seeded_total` next to the
   // dehydrated count is the difference between "hydration ran" and "hydration
   // ran and did nothing".
-  const events: ReadonlyArray<HydrationEvent> = [
+  const events: ReadonlyArray<DehydrateEvent> = [
     ...dropEvents(drops, (reason, dropped) =>
-      HydrationEvent.LeftOut({ reason, entries: dropped }),
+      DehydrateEvent.LeftOut({ reason, entries: dropped }),
     ),
-    HydrationEvent.Dehydrated({ count: written.length }),
+    DehydrateEvent.Dehydrated({ count: written.length }),
   ];
 
   return { payload: { version: PAYLOAD_VERSION, subjectId, entries: written }, events };
@@ -490,7 +485,7 @@ export const dehydrateWith = (
   options?: DehydrateOptions,
 ): DehydratedDecisions => {
   const plan = planDehydration(entries, options?.includeTrace ?? false);
-  emitAll(plan.events, {
+  emitDehydrate(plan.events, {
     leftOut: reporterFor(
       SIGNALS.DehydrationDropped,
       "dehydrateDecisions",
@@ -587,13 +582,13 @@ export interface HydrationTarget {
 /** What a dehydration writes, and the events it implies. */
 export interface DehydrationPlan {
   readonly payload: DehydratedDecisions;
-  readonly events: ReadonlyArray<HydrationEvent>;
+  readonly events: ReadonlyArray<DehydrateEvent>;
 }
 
 /** What a hydration seeds, and the events it implies. */
 export interface HydrationPlan {
   readonly initialValues: InitialValues;
-  readonly events: ReadonlyArray<HydrationEvent>;
+  readonly events: ReadonlyArray<HydrateEvent>;
 }
 
 /**
@@ -611,7 +606,7 @@ export const planHydration = (seedFor: HydrationSeedLookup, payload: unknown, su
   // `PayloadRefused` arm's, not this function's (INV-QD-045).
   const refuse = (reason: PayloadRefusalReason, entries: ReadonlyArray<unknown>): HydrationPlan => ({
     initialValues: [],
-    events: [HydrationEvent.PayloadRefused({ reason, entries })],
+    events: [HydrateEvent.PayloadRefused({ reason, entries })],
   });
 
   const visible: ReadonlyArray<unknown> =
@@ -674,11 +669,11 @@ export const planHydration = (seedFor: HydrationSeedLookup, payload: unknown, su
     seeded.push(seedFor(decoded.success, fields.success.resource).hold(rebuild(fields.success, subject.id)));
   }
 
-  const events: ReadonlyArray<HydrationEvent> = [
+  const events: ReadonlyArray<HydrateEvent> = [
     ...dropEvents(drops, (reason, dropped) =>
-      HydrationEvent.EntriesDropped({ reason, entries: dropped }),
+      HydrateEvent.EntriesDropped({ reason, entries: dropped }),
     ),
-    HydrationEvent.Seeded({ count: seeded.length }),
+    HydrateEvent.Seeded({ count: seeded.length }),
   ];
 
   return { initialValues: seeded, events };
@@ -717,7 +712,7 @@ export const hydrateWith = (
 ): InitialValues => {
   const plan = planHydration(seedFor, payload, subject);
   // Emitted after the whole plan, never interleaved with it.
-  emitAll(plan.events, {
+  emitHydrate(plan.events, {
     dropped: reporterFor(SIGNALS.HydrationDropped, "hydrateDecisions", options?.onDropped),
   });
   return plan.initialValues;

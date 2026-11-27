@@ -848,18 +848,19 @@ state-management layer of its own. The rules that keep it that way:
   (`planDehydration`, `planHydration`) are exported from `HydrationEngine.ts`
   so a test can read a plan as a value, and kept out of the barrel and the
   `exports` map (ADR-QD-099), so a consumer cannot reach them. Each entry point
-  calls its planner and then its emitter, and nothing else in package source
-  may: `HYDRATION_SEAM_BUDGET` in `scripts/check-house-style.mjs` refuses the
-  planners and the emitter anywhere outside the files below, checked in both
+  calls its planner and then its side's emitter (`emitDehydrate`, `emitHydrate`;
+  the seeded question's re-check calls `emitRecheck`), and nothing else in
+  package source may: `HYDRATION_SEAM_BUDGET` in `scripts/check-house-style.mjs`
+  refuses the planners and the three emitters anywhere outside the files below, checked in both
   directions (a count moving fails too), so no in-package caller takes a plan's
   payload or seeds without its report. Test scope is exempt, because a test
   calls the planners on purpose (ADR-QD-206).
 
 | Hydration seam | Count | Why |
 | -------------- | ----- | --- |
-| `packages/react/src/HydrationEngine.ts` | 6 | The two planner declarations, each planner's one call in its entry point, and the emitter's import and its one call. |
-| `packages/react/src/HydrationEvent.ts` | 1 | The emitter's declaration. |
-| `packages/react/src/SeededQuestion.ts` | 2 | The re-check's import of the emitter and its one call. |
+| `packages/react/src/HydrationEngine.ts` | 8 | The two planner declarations, each planner's one call in its entry point, the two emitters' names on the import line, and each emitter's one call. |
+| `packages/react/src/HydrationEvent.ts` | 3 | The three emitters' declarations, one per side. |
+| `packages/react/src/SeededQuestion.ts` | 2 | The re-check's import of its emitter and its one call. |
 
 - **Atoms are keyed structurally.** The atom set's question book
   (`QuestionBook.ts`, a `MutableHashMap`, which compares with `Equal.equals` as
