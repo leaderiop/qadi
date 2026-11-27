@@ -9,9 +9,8 @@ import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import { encodeAuditEntry } from "../src/AuditEntry.ts";
 import type { AuditEntry } from "../src/AuditEntry.ts";
-import { AuditWriteOutcome, durabilityOf, UnwrittenStaging } from "../src/AuditWriteOutcome.ts";
+import { AuditWriteOutcome, durabilityOf, UnwrittenStaging, unwrittenRow } from "../src/AuditWriteOutcome.ts";
 import { describeAuditWriteOutcome } from "../src/AuditWriteReport.ts";
-import { unwrittenRow } from "../src/UnwrittenRow.ts";
 import { decisionRecord } from "./helpers.ts";
 
 const entry: AuditEntry = Effect.runSync(encodeAuditEntry(decisionRecord({ evaluationId: "ev-row" })));

@@ -6,14 +6,13 @@
  * `expect` states the refusal as a type relation.
  */
 import { expect, test } from "tstyche";
-import type { UnwrittenStaging } from "../src/AuditWriteOutcome.ts";
+import type { LostWord, UnwrittenRow, UnwrittenStaging, unwrittenRow } from "../src/AuditWriteOutcome.ts";
 import type { LostLabel } from "../src/AuditWriteReport.ts";
-import type { LostWord, UnwrittenRow, unwrittenRow } from "../src/UnwrittenRow.ts";
 
 type Reader = Parameters<typeof unwrittenRow>[0];
 
-test("every unwritten staging variant is accepted", () => {
-  expect<UnwrittenStaging>().type.toBeAssignableTo<Reader>();
+test("the reader takes exactly the unwritten staging variants", () => {
+  expect<Reader>().type.toBe<UnwrittenStaging>();
 });
 
 test("a fourth variant is refused", () => {

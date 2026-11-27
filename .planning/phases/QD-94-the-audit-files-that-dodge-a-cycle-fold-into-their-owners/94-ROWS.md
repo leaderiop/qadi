@@ -87,21 +87,21 @@ expands into 12 tests (vitest ran 15 = 3 + 12); the three `.tst.ts` files hold 5
 
 ## packages/audit/test/UnwrittenRow.test.ts
 
-- one row per unwritten staging decides lost-ness (ARCH-95, D-05) — open
-- NotWired: lost, named not_wired — open
-- Staged: staging only, with no word — open
-- StageFailed: lost, named failed — open
-- durabilityOf and the lost label read the row (D-05) — open
-- ${c.name}.${s.name}: durability and lost label are the row's — open
-- the unwritten line warns exactly when the row says lost (D-05a) — open
-- ${c.name}.${s.name}: Warn when lost, Info when staged — open
+- one row per unwritten staging decides lost-ness (ARCH-95, D-05) — retargeted
+- NotWired: lost, named not_wired — retargeted
+- Staged: staging only, with no word — retargeted
+- StageFailed: lost, named failed — retargeted
+- durabilityOf and the lost label read the row (D-05) — retargeted
+- ${c.name}.${s.name}: durability and lost label are the row's — retargeted
+- the unwritten line warns exactly when the row says lost (D-05a) — retargeted
+- ${c.name}.${s.name}: Warn when lost, Info when staged — retargeted
 
 ## packages/audit/test/UnwrittenRow.tst.ts
 
-- every unwritten staging variant is accepted — open
-- a fourth variant is refused — open
-- the row's word is the lost label's staging word — open
-- a Lost row without a word is not a row — open
+- every unwritten staging variant is accepted — renamed → the reader takes exactly the unwritten staging variants
+- a fourth variant is refused — retargeted
+- the row's word is the lost label's staging word — retargeted
+- a Lost row without a word is not a row — retargeted
 
 ## packages/audit/test/AuditEntry.tst.ts
 

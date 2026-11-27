@@ -21,7 +21,6 @@ import * as Match from "effect/Match";
 import type { SinkRecordNotEncodable } from "@qadi/core";
 import type { AuditEntry } from "./AuditEntry.ts";
 import type { AuditStagingError } from "./AuditStagingPort.ts";
-import { unwrittenRow } from "./UnwrittenRow.ts";
 
 /**
  * The staging result of a record whose trail write **succeeded**.
@@ -61,6 +60,35 @@ export type UnwrittenStaging = Data.TaggedEnum<{
 
 /** Constructors and guards for {@link UnwrittenStaging}. */
 export const UnwrittenStaging = Data.taggedEnum<UnwrittenStaging>();
+
+/** The word on `qadi_audit_entries_lost_total`'s `staging` label. */
+export type LostWord = "not_wired" | "failed";
+
+/** What an unwritten entry's staging says: still held by staging, or lost, and named. */
+export type UnwrittenRow =
+  | { readonly durability: "StagingOnly" }
+  | { readonly durability: "Lost"; readonly lost: LostWord };
+
+// Builders, not literals: a `Match` arm returning an object literal infers `string`.
+const lostRow = (lost: LostWord): UnwrittenRow => ({ durability: "Lost", lost });
+const STAGING_ONLY: UnwrittenRow = { durability: "StagingOnly" };
+
+/**
+ * The row for one unwritten staging: whether the entry is still held by staging
+ * or lost, and the word naming why.
+ *
+ * `durabilityOf`, the lost-entry counter's label and the unwritten line's level
+ * and wording all read this one row, so they cannot disagree (ARCH-95,
+ * ADR-QD-161). It is read over the real {@link UnwrittenStaging}, so a fourth
+ * staging variant is a compile error in this reader.
+ */
+export const unwrittenRow: (self: UnwrittenStaging) => UnwrittenRow = Match.type<UnwrittenStaging>().pipe(
+  Match.tagsExhaustive({
+    NotWired: () => lostRow("not_wired"),
+    Staged: () => STAGING_ONLY,
+    StageFailed: () => lostRow("failed"),
+  }),
+);
 
 /**
  * Where one record ended up, with how its staging went.
@@ -103,7 +131,7 @@ const durability = (d: Durability): Durability => d;
 /**
  * Whether an outcome's entry survives, and where.
  *
- * An unwritten entry's answer is its staging's row (`UnwrittenRow.ts`), the same
+ * An unwritten entry's answer is its staging's row (`unwrittenRow`), the same
  * row the lost-entry counter's label and the unwritten line's level and wording
  * read, so they cannot disagree (ARCH-95, ADR-QD-161).
  */
