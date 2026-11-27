@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: "101.1"
 current_phase_name: "`not(...)` and a composite matcher keep a Deny row's \"can't answer\""
 status: executing
-stopped_at: Completed 101.1-05-PLAN.md
-last_updated: "2026-11-27T21:26:58.103Z"
+stopped_at: Completed 101.1-06-PLAN.md
+last_updated: "2026-11-27T21:39:36.474Z"
 last_activity: 2026-11-27
 last_activity_desc: Phase 101.1 execution started
-state_head: 3488180ece4ad611e01f697a56be93cf8b091677
+state_head: fee4979665bd32389c431b060988f4cfe857a48b
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 31
-  completed_plans: 26
+  completed_plans: 27
   percent: 22
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 ## Current Position
 
 Phase: 101.1 (`not(...)` and a composite matcher keep a Deny row's "can't answer") — EXECUTING
-Plan: 6 of 10
+Plan: 7 of 10
 Status: Ready to execute
 Last activity: 2026-11-27 — Phase 101.1 execution started
 
@@ -773,6 +773,7 @@ Progress: [██░░░░░░░░] 22%
 | Phase QD-101.1 P03 | 25 min | 2 tasks | 3 files |
 | Phase QD-101.1 P04 | 20min | 2 tasks | 7 files |
 | Phase QD-101.1 P05 | 25min | 3 tasks | 12 files |
+| Phase QD-101.1 P06 | 35min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -1397,6 +1398,7 @@ Progress: [██░░░░░░░░] 22%
 - [Phase QD-101.1]: 101.1-03: the over-approximation property's floor for a Not over an open question is 100 of 600 samples (220 measured with assertions skipped)
 - [Phase QD-101.1]: 101.1-04: the verdict half of the undetermined fact is VERDICT_UNDETERMINED in Compare.ts, read by the composite arms and spread into LEAF_UNDETERMINED; composites carry inner ReferenceAbsent/Incomparable out, inner ValueAbsent reads NotHeld
 - [Phase QD-101.1]: 101.1-05: Not carries a marked child as a marked denial (negated policy could not be established); toPredicate Negation is { holds: and([negate(holds), negate(cannot)]), cannot }; Simplify unchanged (INV-QD-024 property passes)
+- [Phase QD-101.1]: Plan 06: BEH-QD-840 (negation) and BEH-QD-841 (composite) written; hasNotActed is not named as a way to say 'unknown means allow' (it refuses under Unknown, INV-QD-014); the reading is expressed only by answering the question
 
 ### Pending Todos
 
@@ -1486,8 +1488,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T21:26:57.933Z
-Stopped at: Completed 101.1-05-PLAN.md
+Last session: 2026-11-27T21:39:36.217Z
+Stopped at: Completed 101.1-06-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
