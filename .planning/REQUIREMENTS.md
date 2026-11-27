@@ -20,10 +20,10 @@
 - [x] **EFFX-01**: A regression test on the phase base is RED.
   - It shows `rules([{ condition, effect: <out of union> }])` allows today. Values: `"deny"`, `"Xor"`, `"toString"`, `"__proto__"`, a number, `undefined`, each built without `as`.
   - It shows a `HasActed`/`HasSignature` leaf with an out-of-union `scope` is read as subject-wide by `evaluate` but as "this resource" by `explain`.
-- [ ] **EFFX-02**: One normaliser per fact, written once, in the pattern of `ShortCircuit.ts`'s `isCombining`/`effectiveCombining`:
+- [x] **EFFX-02**: One normaliser per fact, written once, in the pattern of `ShortCircuit.ts`'s `isCombining`/`effectiveCombining`:
   - an effect other than `"Permit"` is Deny: `effectiveEffect` in `Policy.ts` beside `RuleEffect`, exported from `@qadi/core` so devtools reads the same fact (refined at the Phase 100 discuss, 2026-11-27: `ShortCircuit.ts` is package-private);
   - a scope other than `"Any"` is Resource: `isResourceScoped` in `ScopedLeaf.ts`.
-- [ ] **EFFX-03**: Every reader goes through it, and none keeps its own comparison:
+- [x] **EFFX-03**: Every reader goes through it, and none keeps its own comparison:
   - `Walk.ts`: `step`'s decisive test and the deciding branch;
   - `Predicate.ts`: `compileTree` and `formulaFor`;
   - `Explanation.ts`: it names an out-of-union effect verbatim and never throws on a non-string;
@@ -31,7 +31,7 @@
   - `ScopedLeaf.ts`.
   - `PortAccess.ts` is not edited; a test pins `isAnyActedLeaf` to the negation of `isResourceScoped`.
   - devtools `PortReading.ts` is unchanged: it reads a recorded port call's `scope`, which the span derives from the request and decodes as a closed literal, not a policy leaf (refined at the Phase 100 discuss, 2026-11-27).
-- [ ] **EFFX-04**: `evaluate`, `toPredicate` and `explain` agree on every out-of-union value. A test covers each value in each reader.
+- [x] **EFFX-04**: `evaluate`, `toPredicate` and `explain` agree on every out-of-union value. A test covers each value in each reader.
 
 ### A deny rule that cannot get an answer refuses (F1, core, Breaking minor)
 
@@ -145,14 +145,14 @@
   - Each phase reserves its ids with `node scripts/next-id.mjs` at the phase's start. It reads every worktree, so v1.12's ids are never reused.
   - The first ids are already reserved: ADR-QD-213, CCR-QD-492, INV-QD-445, BEH-QD-836.
   - Each phase records its ADR (or names it "Unused" in its CCR row), its CCR row, and its BEH, INV and traceability changes.
-- [ ] **AX-03**: Before writing new code, each phase checks the installed effect 4.1.2 for a native module that does the job. It names the module with `file:line`, or says in one line why the closest one does not fit.
-- [ ] **AX-04**: Nothing new is added from this list: `as`, `!`, `any`, `switch`, `Effect.fnUntraced`, `async`/`await` in src, ambient `console`/`process.env`/clock, `Record<string, unknown>`, `// Stryker disable`, a module-scope `let`. A budget changes only together with its AGENTS.md table, in one commit.
+- [x] **AX-03**: Before writing new code, each phase checks the installed effect 4.1.2 for a native module that does the job. It names the module with `file:line`, or says in one line why the closest one does not fit.
+- [x] **AX-04**: Nothing new is added from this list: `as`, `!`, `any`, `switch`, `Effect.fnUntraced`, `async`/`await` in src, ambient `console`/`process.env`/clock, `Record<string, unknown>`, `// Stryker disable`, a module-scope `let`. A budget changes only together with its AGENTS.md table, in one commit.
 - [ ] **AX-05**: Coverage thresholds hold (core at least 95%, the others at least 90%). The Stryker score of touched files does not fall: it is re-taken per phase at the phase base and at close with the same invocation. A drop is closed with a test, never re-baselined.
 - [x] **AX-06**: Each phase opens with a regression test written on the phase base:
   - RED for the change, green for preserved behaviour;
   - it runs under `TestClock` where time matters;
   - the failing text is recorded.
-- [ ] **AX-07**: `spec/overview.md` names every added export and drops every removed one (gate 13), and gate 14 probes every changed public signature. Each edited public package gets a changeset: a patch, or a minor for F1 and F6.
+- [x] **AX-07**: `spec/overview.md` names every added export and drops every removed one (gate 13), and gate 14 probes every changed public signature. Each edited public package gets a changeset: a patch, or a minor for F1 and F6.
 - [ ] **AX-08**: No D-numbers, plan-local ids or phase numbers enter shipped source, test titles or BDD scenarios. Nothing is released, published, pushed or merged. Nothing under `.planning/milestones` is staged with `git add -A`. The `arch-wave-17` worktree is never touched.
 
 ## Future Requirements
@@ -184,9 +184,9 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | EFFX-01 | Phase 100 | Complete |
-| EFFX-02 | Phase 100 | Pending |
-| EFFX-03 | Phase 100 | Pending |
-| EFFX-04 | Phase 100 | Pending |
+| EFFX-02 | Phase 100 | Complete |
+| EFFX-03 | Phase 100 | Complete |
+| EFFX-04 | Phase 100 | Complete |
 | DENY-01 | Phase 101 | Pending |
 | DENY-02 | Phase 101 | Pending |
 | DENY-03 | Phase 101 | Pending |
@@ -220,11 +220,11 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | FEED-03 | Phase 107 | Pending |
 | AX-01 | Phases 100–107 (every phase) | Pending |
 | AX-02 | Phases 100–107 (every phase) | Pending |
-| AX-03 | Phases 100–107 (every phase) | Pending |
-| AX-04 | Phases 100–107 (every phase) | Pending |
+| AX-03 | Phases 100–107 (every phase) | Complete |
+| AX-04 | Phases 100–107 (every phase) | Complete |
 | AX-05 | Phases 100–107 (every phase) | Pending |
 | AX-06 | Phases 100–107 (every phase) | Complete |
-| AX-07 | Phases 100–107 (every phase) | Pending |
+| AX-07 | Phases 100–107 (every phase) | Complete |
 | AX-08 | Phases 100–107 (every phase) | Pending |
 
 **Coverage:**

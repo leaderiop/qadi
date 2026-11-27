@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 100
 current_phase_name: A rule effect or leaf scope outside its union fails closed
 status: executing
-stopped_at: Completed 100-01-PLAN.md
-last_updated: "2026-11-27T07:23:29.253Z"
+stopped_at: Completed QD-100-02-PLAN.md
+last_updated: "2026-11-27T07:27:36.484Z"
 last_activity: 2026-11-27
 last_activity_desc: Phase 100 execution started
-state_head: 420ca507b61fde4c0374c5070bccc0217fa5c5d1
+state_head: de7036a420abf6ea0a234af50bc4fd5049ba0442
 progress:
   total_phases: 8
   completed_phases: 0
   total_plans: 6
-  completed_plans: 1
+  completed_plans: 2
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 ## Current Position
 
 Phase: 100 (A rule effect or leaf scope outside its union fails closed) — EXECUTING
-Plan: 2 of 6
+Plan: 3 of 6
 Status: Ready to execute
 Last activity: 2026-11-27 — Phase 100 execution started
 
@@ -746,6 +746,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 91 P20 | 25min | 2 tasks | 1 files |
 | Phase QD-91 P21 | 30min | 3 tasks | 5 files |
 | Phase 100 P01 | 40 min | 3 tasks | 10 files |
+| Phase QD-100 P02 | 15min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -1342,6 +1343,7 @@ Progress: [░░░░░░░░░░] 0%
 - [Phase QD-91]: 91-21: EXAMINED stays empty because the four portInterpreter literal mutants sit inside the base side of PortSpan.ts; the examined run is recorded as a comment and in the summary (decided autonomously)
 - [Phase 100]: Stryker for the phase runs with --ignorePatterns .claude (linked-worktree symlinks break the sandbox copy); the close must use the same flag. Rejected: editing stryker config or removing the symlinks.
 - [Phase 100]: Row-by-row agreement generator draws rule effects half members, half out-of-union values; rejected a flat constantFrom that starves Permit/Deny rows.
+- [Phase QD-100]: effectiveEffect is public and isRuleEffect package-private; AlignedNode.effect carries the evaluated effect (ADR-QD-213, decided autonomously; rejected: a table-based effectiveEffect, Schema.is on the walk)
 
 ### Pending Todos
 
@@ -1431,8 +1433,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T07:23:29.219Z
-Stopped at: Completed 100-01-PLAN.md
+Last session: 2026-11-27T07:27:36.448Z
+Stopped at: Completed QD-100-02-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
