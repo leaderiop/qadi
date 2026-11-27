@@ -5,16 +5,16 @@ milestone_name: Arch Wave 17
 current_phase: 93
 current_phase_name: Hydration is tested through its plan
 status: executing
-stopped_at: Completed 93-15-PLAN.md
-last_updated: "2026-11-27T09:03:57.522Z"
+stopped_at: Completed 93-17-PLAN.md
+last_updated: "2026-11-27T09:10:24.021Z"
 last_activity: 2026-11-27
 last_activity_desc: Phase 93 execution started
-state_head: b2a3aa59ceeac2e6f94c5a2a3fa9c0d9291ca1ea
+state_head: 86bea5665f7e1972f1bc99a91e3fc34655de77d8
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 34
-  completed_plans: 32
+  completed_plans: 33
   percent: 13
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 ## Current Position
 
 Phase: 93 (Hydration is tested through its plan) — EXECUTING
-Plan: 17 of 18
+Plan: 18 of 18
 Status: Ready to execute
 Last activity: 2026-11-27 — Phase 93 execution started
 
@@ -777,6 +777,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase 93 P13 | 8 min | 2 tasks | 2 files |
 | Phase 93 P14 | 25 min | 2 tasks | 7 files |
 | Phase 93 P15 | 40 min | 3 tasks | 4 files |
+| Phase 93 P17 | 8 min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -1401,6 +1402,7 @@ Progress: [█░░░░░░░░░] 13%
 - [Phase 93]: 93-12: internal dehydrate name folded into dehydrateDecisions (no alias); spec text naming retired seams left to plans 14/15 (decided autonomously)
 - [Phase 93]: 93-14: ADR-QD-206 traceability row names its BEH and INV ids as plain text until plan 15 creates the anchors (decided autonomously)
 - [Phase 93]: BEH-QD-805 stays unused; the CCR-QD-485 row gives its reason before the Unused marker so the close check does not read BEH-QD-802 as unused (decided autonomously)
+- [Phase 93]: 93-17: the two new Ignored static mutants of HydrationEvent.ts (empty projection arm tables) are allowed through STATIC_PROVEN after an ignoreStatic false run saw all 47 mutants of the file Killed; no kill test needed (decided autonomously)
 
 ### Pending Todos
 
@@ -1490,8 +1492,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T09:02:12.187Z
-Stopped at: Completed 93-15-PLAN.md
+Last session: 2026-11-27T09:10:23.970Z
+Stopped at: Completed 93-17-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
