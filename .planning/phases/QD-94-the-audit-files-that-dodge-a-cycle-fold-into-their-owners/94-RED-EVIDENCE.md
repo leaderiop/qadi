@@ -164,3 +164,193 @@ no seen failing line naming packages/audit/test/UnwrittenRow.test.ts in the evid
 /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd94 still has v-clean
 .stryker-tmp is left in the repository
 ```
+
+## Plan 06
+
+### shape: the rows fragment is still in CodecMade.ts
+- scratch: shape-base at 1dcf6942e1
+- edit: none; the base itself
+- command: node .planning/phases/QD-94-the-audit-files-that-dodge-a-cycle-fold-into-their-owners/94-check.mjs shape --stage rows
+- diff: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 (0 files, +0 -0)
+- exit: 1
+- result: seen failing
+```
+RowsRefusalCases is declared in packages/audit/src/CodecMade.ts, not in packages/audit/src/HostBatch.ts
+RowsRefusalCases is not the declaration directly after NowRefusalCases in packages/audit/src/HostBatch.ts
+the members of RowsRefusalCases differ from the ones it had at phase_base
+packages/audit/src/ArchiveFacts.ts imports RowsRefusalCases from ./CodecMade.ts, not from HostBatch.ts
+packages/audit/src/HostBatch.ts imports RowsRefusalCases from ./CodecMade.ts, not from HostBatch.ts
+packages/audit/src/Retention.ts imports RowsRefusalCases from ./CodecMade.ts, not from HostBatch.ts
+packages/audit/test/HostBatch.tst.ts imports RowsRefusalCases from ../src/CodecMade.ts, not from HostBatch.ts
+```
+
+### comments: ArchiveFacts.ts names CodecMade.ts
+- scratch: comments-base at 1dcf6942e1
+- edit: none; the base itself
+- command: node .planning/phases/QD-94-the-audit-files-that-dodge-a-cycle-fold-into-their-owners/94-check.mjs comments --stage rows
+- diff: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 (0 files, +0 -0)
+- exit: 1
+- result: seen failing
+```
+packages/audit/src/ArchiveFacts.ts:27 names CodecMade.ts: * `HostBatch.ts` admitted, which are rows the codec made (`CodecMade.ts`), so a number
+packages/audit/src/ArchiveFacts.ts:36 names CodecMade.ts: import type { RowsRefusalCases } from "./CodecMade.ts";
+packages/audit/src/ArchiveFacts.ts:137 names CodecMade.ts: *   (`CodecMade.ts`). The compiler refuses such a row where it can, and `any` (a store
+packages/audit/src/ArchiveFacts.ts:144 names CodecMade.ts: * (`CodecMade.ts`) and the `now` fragment (`HostBatch.ts`), each shared with
+packages/audit/src/Retention.ts:29 names CodecMade.ts: import type { RowsRefusalCases } from "./CodecMade.ts";
+packages/audit/src/Retention.ts:47 names CodecMade.ts: *   (`CodecMade.ts`, ADR-QD-190).
+packages/audit/src/Retention.ts:51 names CodecMade.ts: * (`ArchiveFacts.ts`) has too, stated once in `CodecMade.ts`, and `NowNotFinite` is the
+packages/audit/test/HostBatch.tst.ts:16 names CodecMade.ts: import type { RowsRefusalCases } from "../src/CodecMade.ts";
+```
+
+### foreign-held: a blank line inserted near the top of ForeignRows.test.ts
+- scratch: foreign-held at b2b5152fb8
+- edit: a clone commit inserting one blank line at line 2 of packages/audit/test/ForeignRows.test.ts
+- command: node .planning/phases/QD-94-the-audit-files-that-dodge-a-cycle-fold-into-their-owners/94-check.mjs foreign-held
+- diff: 5abef2b57cf671e4d5f5af53612ef1e1144c8eb823186722368b059124f103f8 (1 files, +1 -0)
+- exit: 1
+- result: seen failing
+```
+b2b5152f removes or moves a line of the base's packages/audit/test/ForeignRows.test.ts: lines may be added only after its last line
+```
+
+### fold: the mark row reads 246 files
+- scratch: fold-246 at 1dcf6942e1
+- edit: a clone 94-FOLDS.md whose pre-verdict mark row madge cell reads none; 246 files, not none; 245 files
+- command: node .planning/phases/QD-94-the-audit-files-that-dodge-a-cycle-fold-into-their-owners/94-check.mjs fold
+- diff: f3df2113ef5b52cb8103d8ac31d4cc259396f0fbb001774d422a91cf3ad1109c (1 files, +15 -0)
+- exit: 1
+- result: seen failing
+```
+the pre-verdict Mark madge cell reads none; 246 files, not none; 245 files
+```
+
+### fold: the base line reads another count
+- scratch: fold-245 at 1dcf6942e1
+- edit: a clone 94-FOLDS.md whose ## Base line reads none; 245 files, its pre-verdict rows 246, 245 and 244 files
+- command: node .planning/phases/QD-94-the-audit-files-that-dodge-a-cycle-fold-into-their-owners/94-check.mjs fold
+- diff: b73408e581a2285d2f328593ec2f94aa376439abb216742cd7916d824412fe28 (1 files, +15 -0)
+- exit: 1
+- result: seen failing
+```
+the ## Base line reads none; 245 files, not none; 246 files
+```
+
+### rows: a base title removed from the ledger
+- scratch: rows-title at 1dcf6942e1
+- edit: the third base title line removed from the clone's 94-ROWS.md
+- command: node .planning/phases/QD-94-the-audit-files-that-dodge-a-cycle-fold-into-their-owners/94-check.mjs rows
+- diff: 2887f85c414e87aa3a9ec8ab99b9662c349e9b2ffd99825036cbcfcc9fbc25af (1 files, +0 -1)
+- exit: 1
+- result: seen failing
+```
+.planning/phases/QD-94-the-audit-files-that-dodge-a-cycle-fold-into-their-owners/94-ROWS.md has 0 rows for the base title of ForeignRows.test.ts: two plain rows numbered 1.5 and 2.5 are ArchiveInputInvalid, not a verified sequence
+```
+
+### rows: an empty ledger
+- scratch: rows-empty at 1dcf6942e1
+- edit: the clone's 94-ROWS.md emptied
+- command: node .planning/phases/QD-94-the-audit-files-that-dodge-a-cycle-fold-into-their-owners/94-check.mjs rows
+- diff: 317616fbf63570faf17b28b1b9e7b151a1179c7feffd9d1ec05dcaea83f14ed6 (1 files, +0 -110)
+- exit: 1
+- result: seen failing
+```
+.planning/phases/QD-94-the-audit-files-that-dodge-a-cycle-fold-into-their-owners/94-ROWS.md does not exist or is empty
+```
+
+### barrel: an export line added to the audit barrel
+- scratch: barrel at 5fd2a68366
+- edit: a clone commit appending export * from ./UnwrittenRow.ts to packages/audit/src/index.ts
+- command: node .planning/phases/QD-94-the-audit-files-that-dodge-a-cycle-fold-into-their-owners/94-check.mjs barrel
+- diff: 05279bd7405c6075ef1cf8dd915ea09d5a506f8d2191e84fdee47919ef820381 (1 files, +1 -0)
+- exit: 1
+- result: seen failing
+```
+packages/audit/src/index.ts differs from phase_base
+surface-diff compare exited 1: surface-diff: 4 difference(s)
+check-api-surface exited 1: 74 API-surface drift(s). spec/overview.md must name every export of every public package.
+```
+
+### stryker: the mutate glob narrowed to HostBatch.ts
+- scratch: stryker at f88fec162d
+- edit: a clone commit narrowing the mutate glob of stryker.audit.mjs to packages/audit/src/HostBatch.ts
+- command: node .planning/phases/QD-94-the-audit-files-that-dodge-a-cycle-fold-into-their-owners/94-check.mjs stryker
+- diff: deb2da22efc7f693c11122b0a5db817539287df4ff2ec1ebfa394948b6420c17 (1 files, +1 -1)
+- exit: 1
+- result: seen failing
+```
+stryker.audit.mjs differs from phase_base
+the mutate list of stryker.audit.mjs does not select packages/audit/src/AuditEntry.ts
+the mutate list of stryker.audit.mjs does not select packages/audit/src/AuditWriteOutcome.ts
+```
+
+### changesets: a minor changeset for the audit package
+- scratch: changesets at e297f1ffca
+- edit: a clone commit adding .changeset/x.md with @qadi/audit: minor
+- command: node .planning/phases/QD-94-the-audit-files-that-dodge-a-cycle-fold-into-their-owners/94-check.mjs changesets
+- diff: ce63c21915e31e54172d1993845417440010f55c804b3038e2c083833abfe825 (1 files, +5 -0)
+- exit: 1
+- result: seen failing
+```
+.changeset/x.md is not .changeset/audit-cycle-dodge-files-folded.md
+```
+
+### records: a dated note naming ADR-QD-207 in spec/README.md
+- scratch: records at 3e57f8ff19
+- edit: a clone commit adding the line > **Note (2026-11-27, ADR-QD-207).** to spec/README.md
+- command: node .planning/phases/QD-94-the-audit-files-that-dodge-a-cycle-fold-into-their-owners/94-check.mjs records
+- diff: 07dea38bc1925f8734dc3f94cd4ae05c1bad9b0dc37bbfbac586855f375307a9 (1 files, +2 -0)
+- exit: 1
+- result: seen failing
+```
+spec/README.md:533 opens a dated note that is not exactly its record shape: > **Note (2026-11-27, ADR-QD-207).**
+```
+
+### close: the base has no fold commit
+- scratch: close at 1dcf6942e1
+- edit: none; the base itself, which holds no fold commit
+- command: node .planning/phases/QD-94-the-audit-files-that-dodge-a-cycle-fold-into-their-owners/94-check.mjs close
+- diff: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 (0 files, +0 -0)
+- exit: 1
+- result: seen failing
+```
+94-check.mjs commit docs(94-06): record the phase check's fold, rows and records modes seen failing exited 1
+94-check.mjs commit docs(94-07): record the fold verdicts measured on a clone of the phase base exited 1
+94-check.mjs commit chore(94-08): add the earlier-phase checks exited 1
+94-check.mjs commit chore(94-09): add the hydration phase's checks to the earlier-phase checks exited 1
+94-check.mjs commit docs(94-10): record the earlier-phase checks seen failing exited 1
+94-check.mjs commit test(94-11): pin that a row's prototype or its structured clone is refused by every reader of rows exited 1
+94-check.mjs commit docs(94-11): record the foreign rows seen failing exited 1
+94-check.mjs commit refactor(94-12): state the rows refusal fragment beside the now fragment exited 1
+94-check.mjs commit docs(94-12): record the rows fragment fold's proof exited 1
+94-check.mjs commit refactor(94-13): keep the codec-made record and its one guard in the row's module exited 1
+94-check.mjs commit docs(94-13): record the mark fold's proof exited 1
+94-check.mjs commit docs(94-14): record the codec-made guard seen failing at its new home exited 1
+94-check.mjs commit refactor(94-15): read the unwritten row over the staging union it answers exited 1
+94-check.mjs commit docs(94-15): record the unwritten row fold's proof exited 1
+94-check.mjs commit docs(94-16): record the unwritten row pin and the check's full stages seen failing exited 1
+94-check.mjs commit chore(94-17): add the audit patch changeset exited 1
+94-check.mjs commit docs(94-18): record the cycle-dodge fold decision exited 1
+94-check.mjs commit docs(94-18): amend the decisions the folds make false exited 1
+94-check.mjs commit docs(94-19): state where the codec-made record and the unwritten row live exited 1
+94-check.mjs commit docs(94-20): record the mutation close exited 1
+94-check.mjs commit docs(94-21): record the coverage close exited 1
+94-check.mjs foreign-held exited 1
+94-check.mjs shape exited 1
+94-check.mjs comments exited 1
+94-check.mjs fold exited 1
+94-check.mjs rows --close exited 1
+94-check.mjs changesets exited 1
+94-check.mjs records --close exited 1
+94-check.mjs evidence --plan 06 exited 1
+94-check.mjs evidence --plan 10 exited 1
+94-check.mjs evidence --plan 11 exited 1
+94-check.mjs evidence --plan 14 exited 1
+94-check.mjs evidence --plan 16 exited 1
+94-check.mjs scratch-clean --check exited 1
+94-mutation.mjs landed close exited 1
+94-mutation.mjs landed coverage-close exited 1
+94-check.mjs base: exit 0: 22967ce93438ee28a4192bb381691d62452d6be0
+94-check.mjs trailers: exit 0: trailers: 12 commits since phase_base, each with the one trailer
+94-check.mjs unchanged: exit 0: unchanged: 15 path(s) equal phase_base
+94-check.mjs commit docs(94-01): record the mutation base: exit 0: commit: docs(94-01): record the mutation base
+```
