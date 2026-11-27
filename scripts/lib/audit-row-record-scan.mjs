@@ -61,61 +61,58 @@ try {
         specifier.kind !== SyntaxKind.NoSubstitutionTemplateLiteral) ||
       ROW_MODULE.test(specifier.text);
 
+    const isText = (node) =>
+      node.kind === SyntaxKind.StringLiteral || node.kind === SyntaxKind.NoSubstitutionTemplateLiteral;
+    const symbolFor = (node, member) =>
+      node.expression.kind === SyntaxKind.Identifier && node.expression.text === "Symbol" && member;
+
+    // One reader per kind of node, each returning the kind of token the node is, if any.
+    const readers = new Map([
+      [SyntaxKind.TypePredicate, () => "predicate"],
+      [
+        SyntaxKind.Identifier,
+        (node) =>
+          WEAK.has(node.text) ? "weak" : RECORD.has(node.text) ? "record" : node.text === "globalThis" ? "globalThis" : undefined,
+      ],
+      [SyntaxKind.StringLiteral, (node) => (RECORD.has(node.text) ? "record" : undefined)],
+      [SyntaxKind.NoSubstitutionTemplateLiteral, (node) => (RECORD.has(node.text) ? "record" : undefined)],
+      [
+        SyntaxKind.BinaryExpression,
+        (node) => (node.operatorToken.kind === SyntaxKind.InstanceOfKeyword ? "instanceof" : undefined),
+      ],
+      [
+        SyntaxKind.PropertyAccessExpression,
+        (node) => (symbolFor(node, node.name.text === "for") ? "Symbol.for" : undefined),
+      ],
+      [
+        SyntaxKind.ElementAccessExpression,
+        (node) => (symbolFor(node, isText(node.argumentExpression) && node.argumentExpression.text === "for") ? "Symbol.for" : undefined),
+      ],
+      [
+        SyntaxKind.ImportDeclaration,
+        (node) =>
+          node.importClause?.namedBindings?.kind === SyntaxKind.NamespaceImport && reachesRow(node.moduleSpecifier)
+            ? "module"
+            : undefined,
+      ],
+      [
+        SyntaxKind.ExportDeclaration,
+        (node) =>
+          (node.exportClause === undefined || node.exportClause.kind === SyntaxKind.NamespaceExport) &&
+          reachesRow(node.moduleSpecifier)
+            ? "module"
+            : undefined,
+      ],
+      [
+        SyntaxKind.CallExpression,
+        (node) =>
+          node.expression.kind === SyntaxKind.ImportKeyword && reachesRow(node.arguments[0]) ? "module" : undefined,
+      ],
+    ]);
+
     const visit = (node) => {
-      switch (node.kind) {
-        case SyntaxKind.TypePredicate:
-          add(node, "predicate", node.getText(file));
-          break;
-        case SyntaxKind.Identifier:
-          if (WEAK.has(node.text)) add(node, "weak", node.text);
-          else if (RECORD.has(node.text)) add(node, "record", node.text);
-          else if (node.text === "globalThis") add(node, "globalThis", node.text);
-          break;
-        case SyntaxKind.StringLiteral:
-        case SyntaxKind.NoSubstitutionTemplateLiteral:
-          if (RECORD.has(node.text)) add(node, "record", node.text);
-          break;
-        case SyntaxKind.BinaryExpression:
-          if (node.operatorToken.kind === SyntaxKind.InstanceOfKeyword) {
-            add(node, "instanceof", node.getText(file));
-          }
-          break;
-        case SyntaxKind.PropertyAccessExpression:
-          if (node.expression.kind === SyntaxKind.Identifier && node.expression.text === "Symbol" &&
-              node.name.text === "for") {
-            add(node, "Symbol.for", node.getText(file));
-          }
-          break;
-        case SyntaxKind.ElementAccessExpression: {
-          const argument = node.argumentExpression;
-          if (node.expression.kind === SyntaxKind.Identifier && node.expression.text === "Symbol" &&
-              (argument.kind === SyntaxKind.StringLiteral ||
-                argument.kind === SyntaxKind.NoSubstitutionTemplateLiteral) &&
-              argument.text === "for") {
-            add(node, "Symbol.for", node.getText(file));
-          }
-          break;
-        }
-        case SyntaxKind.ImportDeclaration:
-          if (node.importClause?.namedBindings?.kind === SyntaxKind.NamespaceImport &&
-              reachesRow(node.moduleSpecifier)) {
-            add(node, "module", node.getText(file));
-          }
-          break;
-        case SyntaxKind.ExportDeclaration:
-          if ((node.exportClause === undefined || node.exportClause.kind === SyntaxKind.NamespaceExport) &&
-              reachesRow(node.moduleSpecifier)) {
-            add(node, "module", node.getText(file));
-          }
-          break;
-        case SyntaxKind.CallExpression:
-          if (node.expression.kind === SyntaxKind.ImportKeyword && reachesRow(node.arguments[0])) {
-            add(node, "module", node.getText(file));
-          }
-          break;
-        default:
-          break;
-      }
+      const kind = readers.get(node.kind)?.(node);
+      if (kind !== undefined) add(node, kind, kind === "weak" || kind === "record" || kind === "globalThis" ? node.text : node.getText(file));
       node.forEachChild(visit);
     };
     visit(file);

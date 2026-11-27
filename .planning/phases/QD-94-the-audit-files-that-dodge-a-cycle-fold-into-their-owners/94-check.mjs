@@ -279,6 +279,12 @@ const STRAY_EXPLAINED = [
     subject: "docs(94): record the audit row record scan seen refusing",
     paths: [`${D}94-RED-EVIDENCE.md`, `${D}94-check.mjs`],
   },
+  {
+    // The phase's own scan of forbidden forms found the new syntax-tree scan dispatched on a node kind with a switch; the scan reads a
+    // table of readers instead, and this commit touches only that script and the check.
+    subject: "fix(94): read the audit row record scan's node kinds from a table, not a switch",
+    paths: ["scripts/lib/audit-row-record-scan.mjs", `${D}94-check.mjs`],
+  },
 ];
 
 // ---- the phase table, the commit judge ----
