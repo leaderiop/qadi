@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: "101.1"
 current_phase_name: "`not(...)` and a composite matcher keep a Deny row's \"can't answer\""
 status: executing
-stopped_at: Phase 101.1 inserted (WR-01, WR-02), ready to plan Phase 101.1
-last_updated: "2026-11-27T19:49:40.607Z"
+stopped_at: Completed 101.1-01-PLAN.md
+last_updated: "2026-11-27T20:02:01.933Z"
 last_activity: 2026-11-27
-last_activity_desc: Phase 101 complete, transitioned to Phase 102
-state_head: 0860b6a8675939f816f00c652cc984da5fded985
+last_activity_desc: Phase 101.1 execution started
+state_head: adb7ca6c5a8cb26d8e554bce1640ddf35b463e34
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 31
-  completed_plans: 21
+  completed_plans: 22
   percent: 22
 ---
 
@@ -29,10 +29,10 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 
 ## Current Position
 
-Phase: 101.1 (`not(...)` and a composite matcher keep a Deny row's "can't answer") — READY TO EXECUTE
-Plan: Not started
+Phase: 101.1 (`not(...)` and a composite matcher keep a Deny row's "can't answer") — EXECUTING
+Plan: 2 of 10
 Status: Ready to execute
-Last activity: 2026-11-27 — Phase 101.1 inserted from the Phase 101 review (WR-01, WR-02)
+Last activity: 2026-11-27 — Phase 101.1 execution started
 
 Progress: [██░░░░░░░░] 22%
 
@@ -768,6 +768,7 @@ Progress: [██░░░░░░░░] 22%
 | Phase QD-101 P13 | 25 min | 2 tasks | 5 files |
 | Phase QD-101 P14 | 25 min | 2 tasks | 9 files |
 | Phase QD-101 P15 | 80min | 3 tasks | 12 files |
+| Phase 101.1 P01 | 12min | 3 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -1387,6 +1388,7 @@ Progress: [██░░░░░░░░] 22%
 - [Phase QD-101]: 101-13: the core changeset says the AccessDenied class schema carries the mark and the @qadi/http body (AccessDeniedPublic) stays trace-free, following ADR-QD-214 rev 1.1 over the plan's older wording — the response body is AccessDeniedPublic and carries no trace; the plan text predates the amendment
 - [Phase QD-101]: 101-14: the upgrade guide restores the old reading with one permitWhen(not(...))-shaped row (101-13's form), and states the hydration payload as version 3 only and the sink wire as 3 written, 2 and 3 read
 - [Phase QD-101]: 101-15: two equivalent-mutant groups were removed with the code that held them (a shared denial helper in Walk.ts, a redundant Permit filter in Predicate.ts) rather than waived; the mutation close was re-run on the final source tree
+- [Phase 101.1]: Plan 01: generator floors sit well under the fixed-seed counts; the mutation base of eight core files is recorded at 5d6f7d80 before any test, bench or source change
 
 ### Pending Todos
 
@@ -1476,8 +1478,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T14:58:22.192Z
-Stopped at: Phase 101 complete, ready to plan Phase 102
+Last session: 2026-11-27T20:02:01.822Z
+Stopped at: Completed 101.1-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

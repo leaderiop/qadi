@@ -69,7 +69,7 @@ The owner attached these to v1.13 on 2026-11-27, moving them out of Future Requi
   - WR-01: `not(rules([denyWhen(U), permitWhen(P)]))` allows today while `U` has no answer (pinned at `UndeterminedDeny.test.ts:367` and `:803`, ADR-QD-020). It must not allow.
   - WR-02: a Deny row over `fieldMatch`, `someMatch`, `everyMatch` or `size` whose inner reference is absent, or whose inner value is incomparable, reads as "does not hold", so a later Permit row wins (pinned at `UndeterminedDeny.test.ts:296`, ADR-QD-214 Consequences). It must refuse, as the same comparison does on its own.
 - [ ] **UNDT-02**: A decision record comes before any code: an ADR-QD-214 amendment (or a new ADR) and an ADR-QD-020 amendment. It states how `not(...)` reads an undetermined child (it refuses rather than inverts) and how each composite matcher carries an inner `ReferenceAbsent` or `Incomparable` out. `ValueAbsent` and `NoneOnFile` still mean "does not apply" (owner decision D2), inside a composite matcher too.
-- [ ] **UNDT-03**: `evaluate`, `toPredicate`, `explain`, `Simplify` and the `@qadi/predicate-sql` and `@qadi/predicate-prisma` renderers agree. The differential property draws undetermined answers under `not` and inside each composite matcher. Undetermined is never encoded as a constant that `negate` could turn into an allow.
+- [x] **UNDT-03**: `evaluate`, `toPredicate`, `explain`, `Simplify` and the `@qadi/predicate-sql` and `@qadi/predicate-prisma` renderers agree. The differential property draws undetermined answers under `not` and inside each composite matcher. Undetermined is never encoded as a constant that `negate` could turn into an allow.
 - [ ] **UNDT-04**: The spec chain moves in the same phase: `15-rules.md`, `16-predicates.md`, `18-explanation.md`, the invariants ADR-QD-214 touched, and traceability. There is a `@qadi/core` changeset, and the 0.13 upgrade section gains the two newly refused shapes.
 
 ### The decision cache is keyed on a snapshot (F2, core)
@@ -206,7 +206,7 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | DENY-07 | Phase 101 | Complete |
 | UNDT-01 | Phase 101.1 | Pending |
 | UNDT-02 | Phase 101.1 | Pending |
-| UNDT-03 | Phase 101.1 | Pending |
+| UNDT-03 | Phase 101.1 | Complete |
 | UNDT-04 | Phase 101.1 | Pending |
 | CKEY-01 | Phase 102 | Pending |
 | CKEY-02 | Phase 102 | Pending |
