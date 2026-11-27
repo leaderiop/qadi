@@ -835,3 +835,152 @@ fail ./packages/audit/test/AuditEntry.tst.ts
 ## Plan 15
 
 - circular: refactor(94-15): read the unwritten row over the staging union it answers 6fdb87804b54f8e33eb6be37bca0171685f1abb5 none; 244 files
+
+## Plan 16
+
+### unwritten-pin: the reader widened to any tag
+- scratch: pin-wide at 703aafd646
+- edit: unwrittenRow annotated (self: { readonly _tag: string }) => UnwrittenRow, its matcher replaced by a tag comparison typed to match
+- command: pnpm test:tstyche packages/audit/test/UnwrittenRow.tst.ts
+- diff: 541bf1fac3d359c1bfe2a24750487fbee827919110d956fb375c6d0d75463f55 (1 files, +2 -7)
+- exit: 1
+- result: seen failing
+- seen failing: packages/audit/test/UnwrittenRow.tst.ts :: the reader takes exactly the unwritten staging variants
+- seen failing: packages/audit/test/UnwrittenRow.tst.ts :: a fourth variant is refused
+```
+Error: Type '{ readonly _tag: string; }' is not the same as type '{ readonly _tag: "NotWired"; } | { readonly _tag: "Staged"; } | { readonly _tag: "StageFailed"; }'.
+  13 |
+  14 | test("the reader takes exactly the unwritten staging variants", () => {
+  15 |   expect<Reader>().type.toBe<UnwrittenStaging>();
+     |                              ~~~~~~~~~~~~~~~~
+  16 | });
+  17 |
+  18 | test("a fourth variant is refused", () => {
+       at ./packages/audit/test/UnwrittenRow.tst.ts:15:30 ❭ the reader takes exactly the unwritten staging variants
+Error: Type '{ readonly _tag: "NotWired"; } | { readonly _tag: "Staged"; } | { readonly _tag: "StageFailed"; } | { readonly _tag: "Extra"; }' is assignable to type '{ readonly _tag: string; }'.
+  17 |
+  18 | test("a fourth variant is refused", () => {
+  19 |   expect<UnwrittenStaging | { readonly _tag: "Extra" }>().type.not.toBeAssignableTo<Reader>();
+     |                                                                                     ~~~~~~
+  20 | });
+  21 |
+  22 | test("the row's word is the lost label's staging word", () => {
+       at ./packages/audit/test/UnwrittenRow.tst.ts:19:85 ❭ a fourth variant is refused
+Error: Type '{ readonly _tag: string; }' is not the same as type '{ readonly _tag: "NotWired"; } | { readonly _tag: "Staged"; } | { readonly _tag: "StageFailed"; }'.
+  13 |
+  14 | test("the reader takes exactly the unwritten staging variants", () => {
+  15 |   expect<Reader>().type.toBe<UnwrittenStaging>();
+     |                              ~~~~~~~~~~~~~~~~
+  16 | });
+  17 |
+  18 | test("a fourth variant is refused", () => {
+       at ./packages/audit/test/UnwrittenRow.tst.ts:15:30 ❭ the reader takes exactly the unwritten staging variants
+Error: Type '{ readonly _tag: "NotWired"; } | { readonly _tag: "Staged"; } | { readonly _tag: "StageFailed"; } | { readonly _tag: "Extra"; }' is assignable to type '{ readonly _tag: string; }'.
+  17 |
+  18 | test("a fourth variant is refused", () => {
+  19 |   expect<UnwrittenStaging | { readonly _tag: "Extra" }>().type.not.toBeAssignableTo<Reader>();
+     |                                                                                     ~~~~~~
+  20 | });
+  21 |
+  22 | test("the row's word is the lost label's staging word", () => {
+       at ./packages/audit/test/UnwrittenRow.tst.ts:19:85 ❭ a fourth variant is refused
+> qadi-monorepo@0.4.0 test:tstyche /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd94/pin-wide
+> node scripts/run-tstyche.mjs packages/audit/test/UnwrittenRow.tst.ts
+run-tstyche: pass 1 of 2, tstyche.json (tsconfig.tstyche.json, floatingEffect off), skipping "under tsconfig.test.json"
+···· TSTyche 7.2.5 at /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd94/pin-wide
+```
+
+### unwritten-pin: the reader narrowed without Staged
+- scratch: pin-narrow at 703aafd646
+- edit: unwrittenRow annotated over Exclude<UnwrittenStaging, Staged> with the Staged arm dropped; durabilityOf and the report's calls left as they are
+- command: pnpm test:tstyche packages/audit/test/UnwrittenRow.tst.ts
+- diff: 1ca9c881b7fac155e77cc9dcd49b7d9865a360c51f5915e59e61f12b41e0039a (1 files, +3 -2)
+- exit: 1
+- result: seen failing
+- seen failing: packages/audit/test/UnwrittenRow.tst.ts :: the reader takes exactly the unwritten staging variants
+```
+Error: Type '{ readonly _tag: "NotWired"; } | { readonly _tag: "StageFailed"; }' is not the same as type '{ readonly _tag: "NotWired"; } | { readonly _tag: "Staged"; } | { readonly _tag: "StageFailed"; }'.
+  13 |
+  14 | test("the reader takes exactly the unwritten staging variants", () => {
+  15 |   expect<Reader>().type.toBe<UnwrittenStaging>();
+     |                              ~~~~~~~~~~~~~~~~
+  16 | });
+  17 |
+  18 | test("a fourth variant is refused", () => {
+       at ./packages/audit/test/UnwrittenRow.tst.ts:15:30 ❭ the reader takes exactly the unwritten staging variants
+Error: Type '{ readonly _tag: "NotWired"; } | { readonly _tag: "StageFailed"; }' is not the same as type '{ readonly _tag: "NotWired"; } | { readonly _tag: "Staged"; } | { readonly _tag: "StageFailed"; }'.
+  13 |
+  14 | test("the reader takes exactly the unwritten staging variants", () => {
+  15 |   expect<Reader>().type.toBe<UnwrittenStaging>();
+     |                              ~~~~~~~~~~~~~~~~
+  16 | });
+  17 |
+  18 | test("a fourth variant is refused", () => {
+       at ./packages/audit/test/UnwrittenRow.tst.ts:15:30 ❭ the reader takes exactly the unwritten staging variants
+> qadi-monorepo@0.4.0 test:tstyche /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd94/pin-narrow
+> node scripts/run-tstyche.mjs packages/audit/test/UnwrittenRow.tst.ts
+run-tstyche: pass 1 of 2, tstyche.json (tsconfig.tstyche.json, floatingEffect off), skipping "under tsconfig.test.json"
+···· TSTyche 7.2.5 at /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd94/pin-narrow
+uses TypeScript 6.0.3 with ./tsconfig.tstyche.json
+fail ./packages/audit/test/UnwrittenRow.tst.ts
+  × the reader takes exactly the unwritten staging variants
+  + a fourth variant is refused
+  + the row's word is the lost label's staging word
+  + a Lost row without a word is not a row
+Targets:    1 failed, 1 total
+Test files: 1 failed, 1 total
+Tests:      1 failed, 3 passed, 4 total
+Assertions: 1 failed, 3 passed, 4 total
+Duration:   2.2s
+run-tstyche: pass 2 of 2, tsconfig.test.json (floatingEffect on), skipping "under the tstyche tsconfig"
+···· TSTyche 7.2.5 at /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd94/pin-narrow
+uses TypeScript 6.0.3 with ./tsconfig.test.json
+fail ./packages/audit/test/UnwrittenRow.tst.ts
+  × the reader takes exactly the unwritten staging variants
+  + a fourth variant is refused
+  + the row's word is the lost label's staging word
+```
+
+### shape: UnwrittenTag kept beside the real union
+- scratch: shape-tag at b5553b677d
+- edit: a committed export type UnwrittenTag re-added to AuditWriteOutcome.ts
+- command: node .planning/phases/QD-94-the-audit-files-that-dodge-a-cycle-fold-into-their-owners/94-check.mjs shape
+- diff: 8a2dbf25dbf2ff856b106cf9daf2cfb7fc6db6c75a1eaaa76cbc4e1edf565265 (1 files, +2 -0)
+- exit: 1
+- result: seen failing
+```
+UnwrittenTag appears in packages/audit/src/AuditWriteOutcome.ts
+```
+
+### shape: a second caller of the guard
+- scratch: shape-caller at d3bfea61a0
+- edit: a committed call of isCodecMade added in packages/audit/src/Retention.ts
+- command: node .planning/phases/QD-94-the-audit-files-that-dodge-a-cycle-fold-into-their-owners/94-check.mjs shape
+- diff: 9ef6de3c294586cd24c2ead37428e8fe4ff65468c859ac9394634d0a0fa8a66f (1 files, +2 -0)
+- exit: 1
+- result: seen failing
+```
+packages/audit/src/Retention.ts names isCodecMade: only packages/audit/src/HostBatch.ts may
+```
+
+### shape: a moved name re-exported
+- scratch: shape-reexport at 420d2cde75
+- edit: a committed export type { LostWord } from "./AuditWriteOutcome.ts" added to AuditWriteReport.ts
+- command: node .planning/phases/QD-94-the-audit-files-that-dodge-a-cycle-fold-into-their-owners/94-check.mjs shape
+- diff: eb03dbf031e93ebb5f4114e3b27accdb9e25fdfca118011579438d57c7506119 (1 files, +2 -0)
+- exit: 1
+- result: seen failing
+```
+packages/audit/src/AuditWriteReport.ts re-exports LostWord
+```
+
+### comments: a comment names the deleted row module
+- scratch: comments-name at 59f17d21bf
+- edit: a committed comment naming UnwrittenRow.ts added to AuditWriteReport.ts
+- command: node .planning/phases/QD-94-the-audit-files-that-dodge-a-cycle-fold-into-their-owners/94-check.mjs comments --stage code
+- diff: 090b523b2b000a53c87110936deb0021ac7c7361a18395b79863e7b7ab95161f (1 files, +2 -0)
+- exit: 1
+- result: seen failing
+```
+packages/audit/src/AuditWriteReport.ts:279 names UnwrittenRow.ts: // The row once lived in UnwrittenRow.ts.
+```
