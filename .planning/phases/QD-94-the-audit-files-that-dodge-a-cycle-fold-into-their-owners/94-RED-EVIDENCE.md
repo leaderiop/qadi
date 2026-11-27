@@ -579,3 +579,7 @@ AssertionError: the purge took a row the codec did not make
 AssertionError: expected 'admitted' to deeply equal 1
 AssertionError: the writer archived the list
 ```
+
+## Plan 12
+
+- circular: refactor(94-12): state the rows refusal fragment beside the now fragment 56f617563843aebb015372a0e82b1af50b5e0384 none; 246 files

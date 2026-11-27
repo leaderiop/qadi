@@ -26,3 +26,14 @@ order recorded it; the mark and the unwritten row run `vitest run --project audi
 
 ## Folds
 
+### refactor(94-12): state the rows refusal fragment beside the now fragment
+- commit: 56f617563843aebb015372a0e82b1af50b5e0384
+- circular: ok none; 246 files
+- build: ok exit 0: > tsc -b tsconfig.build.json
+- typecheck: ok exit 0: > tsc -b tsconfig.json && tsc -p tsconfig.test.json
+- house-style: ok exit 0: house-style: 653 file(s) clean (3 declared switch(es), 85 type-test file(s))
+- spec-package: ok exit 0: package-install: 9 package(s) pack, resolve and authorize (528 runtime export(s))
+- surface: ok surface-diff: equal, 948 exports over 10 entries
+- api-surface: ok 943 exports
+- vitest: ok 749/749
+- tstyche: ok exit 0: Duration:   17.8s
