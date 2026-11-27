@@ -1,0 +1,182 @@
+{
+  "phase_base": "f97ff6cee1d2fc80df133f2ca5ffb7d14e91d083",
+  "files": {
+    "packages/core/src/Policy.ts": {
+      "Killed": 146,
+      "Timeout": 0,
+      "Survived": 2,
+      "NoCoverage": 0,
+      "Ignored": 143,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 98.65,
+      "open": [
+        {
+          "status": "Survived",
+          "mutatorName": "EqualityOperator",
+          "replacement": "value >= max",
+          "line": 1287
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "StringLiteral",
+          "replacement": "\"\"",
+          "line": 816
+        }
+      ]
+    },
+    "packages/core/src/ScopedLeaf.ts": {
+      "Killed": 11,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 2,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    },
+    "packages/core/src/Walk.ts": {
+      "Killed": 260,
+      "Timeout": 0,
+      "Survived": 11,
+      "NoCoverage": 2,
+      "Ignored": 27,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 95.24,
+      "open": [
+        {
+          "status": "NoCoverage",
+          "mutatorName": "StringLiteral",
+          "replacement": "\"\"",
+          "line": 434
+        },
+        {
+          "status": "NoCoverage",
+          "mutatorName": "StringLiteral",
+          "replacement": "\"\"",
+          "line": 486
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "depth - 1",
+          "line": 422
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "depth - 1",
+          "line": 440
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "depth - 1",
+          "line": 407
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "depth - 1",
+          "line": 576
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "depth - 1",
+          "line": 704
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ObjectLiteral",
+          "replacement": "{}",
+          "line": 705
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ObjectLiteral",
+          "replacement": "{}",
+          "line": 812
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "depth - 1",
+          "line": 808
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "depth - 1",
+          "line": 556
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "depth - 1",
+          "line": 690
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "depth - 1",
+          "line": 785
+        }
+      ]
+    },
+    "packages/core/src/Predicate.ts": {
+      "Killed": 282,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 22,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    },
+    "packages/core/src/Explanation.ts": {
+      "Killed": 228,
+      "Timeout": 0,
+      "Survived": 3,
+      "NoCoverage": 0,
+      "Ignored": 73,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 98.7,
+      "open": [
+        {
+          "status": "Survived",
+          "mutatorName": "OptionalChaining",
+          "replacement": "node.explanation.rows[i].effect",
+          "line": 281
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "StringLiteral",
+          "replacement": "\"\"",
+          "line": 538
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "StringLiteral",
+          "replacement": "\"\"",
+          "line": 668
+        }
+      ]
+    },
+    "packages/devtools/src/model/Remedies.ts": {
+      "Killed": 288,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 65,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    }
+  }
+}
