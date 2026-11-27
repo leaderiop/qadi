@@ -4,17 +4,17 @@ milestone: v1.12
 milestone_name: Arch Wave 17
 current_phase: 93
 current_phase_name: Hydration is tested through its plan
-status: executing
-stopped_at: Completed 93-17-PLAN.md
-last_updated: "2026-11-27T09:10:24.021Z"
+status: verifying
+stopped_at: Completed 93-18-PLAN.md
+last_updated: "2026-11-27T09:24:27.790Z"
 last_activity: 2026-11-27
 last_activity_desc: Phase 93 execution started
-state_head: 86bea5665f7e1972f1bc99a91e3fc34655de77d8
+state_head: e402bf95678393be9ef3a7cc1cb46fbd551d1e41
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 34
-  completed_plans: 33
+  completed_plans: 34
   percent: 13
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 
 Phase: 93 (Hydration is tested through its plan) — EXECUTING
 Plan: 18 of 18
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-11-27 — Phase 93 execution started
 
 Progress: [█░░░░░░░░░] 13%
@@ -778,6 +778,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase 93 P14 | 25 min | 2 tasks | 7 files |
 | Phase 93 P15 | 40 min | 3 tasks | 4 files |
 | Phase 93 P17 | 8 min | 2 tasks | 4 files |
+| Phase 93 P18 | 76 min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -1403,6 +1404,7 @@ Progress: [█░░░░░░░░░] 13%
 - [Phase 93]: 93-14: ADR-QD-206 traceability row names its BEH and INV ids as plain text until plan 15 creates the anchors (decided autonomously)
 - [Phase 93]: BEH-QD-805 stays unused; the CCR-QD-485 row gives its reason before the Unused marker so the close check does not read BEH-QD-802 as unused (decided autonomously)
 - [Phase 93]: 93-17: the two new Ignored static mutants of HydrationEvent.ts (empty projection arm tables) are allowed through STATIC_PROVEN after an ignoreStatic false run saw all 47 mutants of the file Killed; no kill test needed (decided autonomously)
+- [Phase 93]: Plan 18: the close's three defects of the phase's own tooling (evidence labels, stray rule, scratch residue) corrected in one reviewed commit; earlier-phase ledger unchanged (decided autonomously)
 
 ### Pending Todos
 
@@ -1492,8 +1494,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T09:10:23.970Z
-Stopped at: Completed 93-17-PLAN.md
+Last session: 2026-11-27T09:24:24.941Z
+Stopped at: Completed 93-18-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
