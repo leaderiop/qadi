@@ -3,10 +3,22 @@ import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Latch from "effect/Latch";
 import * as Layer from "effect/Layer";
+import * as Result from "effect/Result";
 import * as Tracer from "effect/Tracer";
 import * as TestClock from "effect/testing/TestClock";
-import { DecisionSink, describeEncodeRefusal, SinkRecordNotEncodable } from "@qadi/core";
-import { collectingLogger } from "@qadi/testing";
+import {
+  DecisionSink,
+  denyWhen,
+  describeEncodeRefusal,
+  evaluate,
+  hasRelationship,
+  hasRole,
+  permitWhen,
+  rules,
+  SinkRecordNotEncodable,
+} from "@qadi/core";
+import { collectingLogger, qadiTestLayer, subjectWith } from "@qadi/testing";
+import { decodeAuditEntry } from "../src/AuditEntry.ts";
 import { AuditDecisionSinkLive } from "../src/AuditDecisionSinkLive.ts";
 import { AuditPortReply } from "../src/AuditPortReply.ts";
 import { AuditTrailPortTest } from "../src/AuditTrailPortTest.ts";
@@ -29,7 +41,7 @@ describe("AuditDecisionSinkLive — the assembled pipeline", () => {
       assert.strictEqual(written()[0]?.record.evaluationId, "e1");
     }));
 
-  it.effect("rows are written as wire version 2", () =>
+  it.effect("rows are written as wire version 3", () =>
     Effect.gen(function* () {
       const { layer: trail, written } = AuditTrailPortTest();
       yield* Effect.gen(function* () {
@@ -37,7 +49,7 @@ describe("AuditDecisionSinkLive — the assembled pipeline", () => {
         yield* sink.record(decisionRecord({ evaluationId: "e1" }));
       }).pipe(Effect.provide(Layer.provideMerge(AuditDecisionSinkLive(), trail)));
       const record = written()[0]?.record;
-      assert.strictEqual(record !== undefined && "version" in record ? record.version : undefined, 2);
+      assert.strictEqual(record !== undefined && "version" in record ? record.version : undefined, 3);
     }));
 
   it.effect("an ObligationRecord writes through too", () =>
@@ -806,5 +818,39 @@ describe("AuditDecisionSinkLive names itself (ARCH-93)", () => {
       yield* Effect.gen(function* () {
         assert.propertyVal(yield* DecisionSink, "name", "AuditDecisionSinkLive");
       }).pipe(Effect.provide(Layer.provideMerge(AuditDecisionSinkLive(), trail)));
+    }));
+});
+
+describe("an audit row of a deny that could not be established (ADR-QD-214)", () => {
+  /** A member table whose deny row asks a relationship no resolver is wired for. */
+  const memberTable = rules([denyWhen(hasRelationship("blocked")), permitWhen(hasRole("member"))], {
+    combining: "DenyOverrides",
+  });
+
+  it.effect("is written as version 3 with the mark, and read back with it", () =>
+    Effect.gen(function* () {
+      const { layer: trail, written } = AuditTrailPortTest();
+
+      yield* evaluate(memberTable, { resource: { id: "r1" } }).pipe(
+        Effect.provide(
+          Layer.provideMerge(AuditDecisionSinkLive(), Layer.mergeAll(trail, qadiTestLayer(subjectWith({ roles: ["member"] })))),
+        ),
+      );
+
+      const entry = written()[0];
+      assert.isDefined(entry);
+      const text = JSON.stringify(entry?.record);
+      assert.include(text, '"version":3');
+      assert.include(text, '"undetermined":true');
+
+      const read = decodeAuditEntry({ record: entry?.record, sequenceNumber: 1 });
+      assert.isTrue(Result.isSuccess(read));
+      if (Result.isFailure(read)) return;
+      const outcome = read.success.record._tag === "Decision" ? read.success.record.outcome : undefined;
+      assert.strictEqual(outcome?._tag, "Decided");
+      if (outcome?._tag !== "Decided") return;
+      assert.strictEqual(outcome.decision._tag, "Deny");
+      assert.strictEqual(outcome.decision.trace.undetermined, true);
+      assert.strictEqual(outcome.decision.trace.reason, "rules[0] could not be established");
     }));
 });
