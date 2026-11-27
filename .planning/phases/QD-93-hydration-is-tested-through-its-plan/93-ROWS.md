@@ -1,0 +1,132 @@
+# Rows ledger: the four test files the phase edits or deletes
+
+Every `describe`, `it` and `test` title of `HydrationEvent.test.ts`, `HydrationDropEvents.test.ts`, `HydrationEngine.test.ts` and
+`HydrationSeedFields.test.ts` at `phase_base`, with what became of it. A nested title is its describe path and its own title joined by
+` › `; a row of a table that an `it(row.title, …)` runs is its `title:` text; a template title is one row for every title it expands to.
+Checked by `node 93-check.mjs rows` (and `rows --close` at the close, where no fate may be `open`).
+
+A row is `| File | Base title | Fate | Detail |`. The fate of a file's titles is set in the commit that edits or deletes that file, and no
+earlier commit touches the ledger. The six fates and what each needs in its Detail cell:
+
+- `open`: the file has not been edited yet; Detail is empty. A file that differs from `phase_base` may hold no `open` row.
+- `kept`: the title is unchanged at HEAD and the body asserts what it did; Detail is empty.
+- `retargeted`: the title is unchanged at HEAD and the body now makes a different call; Detail names the call it now makes.
+- `renamed`: the title is gone and Detail says ``renamed to `<new title>` ``, a title of the file at HEAD.
+- `moved`: the title is gone from this file and Detail says ``moved to `<file> :: <title>` ``, a title that exists at HEAD.
+- `deleted`: the title is gone and Detail says `reason: <text>` and names, in backticks, the test or type that now holds the property.
+
+## HydrationEvent.test.ts
+
+Base titles: 23 (`packages/react/test/HydrationEvent.test.ts`)
+
+| File | Base title | Fate | Detail |
+| ---- | ---------- | ---- | ------ |
+| HydrationEvent.test.ts | HydrationEvent | open | |
+| HydrationEvent.test.ts | HydrationEvent › Dehydrated | open | |
+| HydrationEvent.test.ts | HydrationEvent › Dehydrated › moves the dehydrated counter by its count and nothing else, and announces nothing | open | |
+| HydrationEvent.test.ts | HydrationEvent › LeftOut | open | |
+| HydrationEvent.test.ts | HydrationEvent › LeftOut › counts each entry against its reason and hands the leftOut hook one partial drop | open | |
+| HydrationEvent.test.ts | HydrationEvent › LeftOut › counts an unencodable policy against its own key and announces it to the same hook | open | |
+| HydrationEvent.test.ts | HydrationEvent › LeftOut › counts nothing for no entries: leaving nothing out is not a refusal | open | |
+| HydrationEvent.test.ts | HydrationEvent › PayloadRefused | open | |
+| HydrationEvent.test.ts | HydrationEvent › PayloadRefused › counts a refusal carrying nothing as one, and tells the hook the payload was refused whole | open | |
+| HydrationEvent.test.ts | HydrationEvent › PayloadRefused › counts every entry it carried when it carried more than one | open | |
+| HydrationEvent.test.ts | HydrationEvent › PayloadRefused › counts a refused version against its own key | open | |
+| HydrationEvent.test.ts | HydrationEvent › EntriesDropped | open | |
+| HydrationEvent.test.ts | HydrationEvent › EntriesDropped › counts exactly the entries given, and tells the hook it was not the whole payload | open | |
+| HydrationEvent.test.ts | HydrationEvent › EntriesDropped › counts nothing for no entries | open | |
+| HydrationEvent.test.ts | HydrationEvent › EntriesDropped › counts the other two entry reasons against their own keys | open | |
+| HydrationEvent.test.ts | HydrationEvent › Seeded | open | |
+| HydrationEvent.test.ts | HydrationEvent › Seeded › moves the seeded counter by its count and nothing else, and announces nothing | open | |
+| HydrationEvent.test.ts | HydrationEvent › Rechecked | open | |
+| HydrationEvent.test.ts | HydrationEvent › Rechecked › moves the re-check counter alone for an agreement, and calls no hook | open | |
+| HydrationEvent.test.ts | HydrationEvent › Rechecked › moves both counters for a disagreement and tells the mismatch hook once | open | |
+| HydrationEvent.test.ts | HydrationEvent › order and absence | open | |
+| HydrationEvent.test.ts | HydrationEvent › order and absence › counts before it announces | open | |
+| HydrationEvent.test.ts | HydrationEvent › order and absence › an event with no hook still counts | open | |
+
+## HydrationDropEvents.test.ts
+
+Base titles: 39 (`packages/react/test/HydrationDropEvents.test.ts`)
+
+| File | Base title | Fate | Detail |
+| ---- | ---------- | ---- | ------ |
+| HydrationDropEvents.test.ts | all three entry reasons beside a good entry are three events in the declared order | open | |
+| HydrationDropEvents.test.ts | a malformed entry alone is one MalformedEntry event | open | |
+| HydrationDropEvents.test.ts | a payload with nothing to drop reports nothing and seeds every entry | open | |
+| HydrationDropEvents.test.ts | an entry nested past the bound alone is one EntryTooDeep event | open | |
+| HydrationDropEvents.test.ts | an undecodable policy alone is one UndecodablePolicy event | open | |
+| HydrationDropEvents.test.ts | an entry whose trace disagrees with its policy alone is one MalformedEntry event | open | |
+| HydrationDropEvents.test.ts | EntryTooDeep precedes UndecodablePolicy when the input lists UndecodablePolicy first | open | |
+| HydrationDropEvents.test.ts | EntryTooDeep precedes UndecodablePolicy when the input lists EntryTooDeep first | open | |
+| HydrationDropEvents.test.ts | MalformedEntry precedes UndecodablePolicy when the input lists UndecodablePolicy first | open | |
+| HydrationDropEvents.test.ts | MalformedEntry precedes UndecodablePolicy when the input lists MalformedEntry first | open | |
+| HydrationDropEvents.test.ts | EntryTooDeep precedes MalformedEntry when the input lists MalformedEntry first | open | |
+| HydrationDropEvents.test.ts | EntryTooDeep precedes MalformedEntry when the input lists EntryTooDeep first | open | |
+| HydrationDropEvents.test.ts | a malformed and a disagreeing entry share one MalformedEntry event in input order | open | |
+| HydrationDropEvents.test.ts | a disagreeing entry before a malformed one keeps input order in their shared event | open | |
+| HydrationDropEvents.test.ts | two entries nested past the bound share one EntryTooDeep event | open | |
+| HydrationDropEvents.test.ts | a value that is not an envelope is MalformedPayload with no entries and counts one | open | |
+| HydrationDropEvents.test.ts | an envelope with an excess key is MalformedPayload with the entries it showed | open | |
+| HydrationDropEvents.test.ts | version 3 is UnsupportedPayloadVersion with every entry it carried | open | |
+| HydrationDropEvents.test.ts | a payload with no version is UnsupportedPayloadVersion | open | |
+| HydrationDropEvents.test.ts | a subjectId nested past the bound is PayloadTooDeep | open | |
+| HydrationDropEvents.test.ts | another subject is PayloadSubjectMismatch with every entry, malformed ones included | open | |
+| HydrationDropEvents.test.ts | another subject with no entries is PayloadSubjectMismatch and counts one | open | |
+| HydrationDropEvents.test.ts | entries with no subject are PayloadSubjectMismatch | open | |
+| HydrationDropEvents.test.ts | an empty payload with no subject reports and counts nothing | open | |
+| HydrationDropEvents.test.ts | an empty payload for this subject reports and counts nothing | open | |
+| HydrationDropEvents.test.ts | hydrateWith reports each entry drop once and in declared order | open | |
+| HydrationDropEvents.test.ts | hydrateWith refuses a payload whole with exactly one event | open | |
+| HydrationDropEvents.test.ts | entries of one subject that all encode report nothing and write every entry | open | |
+| HydrationDropEvents.test.ts | an entry for another subject is one ForeignSubject event | open | |
+| HydrationDropEvents.test.ts | an entry whose policy does not encode is one UnencodablePolicy event | open | |
+| HydrationDropEvents.test.ts | ForeignSubject is reported before UnencodablePolicy whatever the input order | open | |
+| HydrationDropEvents.test.ts | an entry both foreign and unencodable is ForeignSubject only | open | |
+| HydrationDropEvents.test.ts | an unencodable first entry still names the subject | open | |
+| HydrationDropEvents.test.ts | no entries writes an empty payload and reports nothing | open | |
+| HydrationDropEvents.test.ts | a single foreign-looking entry names its own subject and is written | open | |
+| HydrationDropEvents.test.ts | dehydrateWith reports each left-out entry once and in declared order | open | |
+| HydrationDropEvents.test.ts | each call collects into its own buckets | open | |
+| HydrationDropEvents.test.ts | each call collects into its own buckets › a second hydration reports only its own drops | open | |
+| HydrationDropEvents.test.ts | each call collects into its own buckets › a second dehydration reports only what it left out | open | |
+
+## HydrationEngine.test.ts
+
+Base titles: 14 (`packages/react/test/HydrationEngine.test.ts`)
+
+| File | Base title | Fate | Detail |
+| ---- | ---------- | ---- | ------ |
+| HydrationEngine.test.ts | dehydrateWith and hydrateWith: both directions through the engine (ARCH-51) | open | |
+| HydrationEngine.test.ts | dehydrateWith and hydrateWith: both directions through the engine (ARCH-51) › keeps the first subject's entries, counts and reports the rest, and round-trips | open | |
+| HydrationEngine.test.ts | dehydrateWith and hydrateWith: both directions through the engine (ARCH-51) › discloses only when the engine is told to include the trace | open | |
+| HydrationEngine.test.ts | a refused payload is always counted (INV-QD-045, ARCH-60) | open | |
+| HydrationEngine.test.ts | a refused payload is always counted (INV-QD-045, ARCH-60) › a value that is not an envelope is refused whole and hands back no entries | open | |
+| HydrationEngine.test.ts | a refused payload is always counted (INV-QD-045, ARCH-60) › a payload naming another subject with no entries adds exactly one PayloadSubjectMismatch | open | |
+| HydrationEngine.test.ts | a refused payload is always counted (INV-QD-045, ARCH-60) › a payload naming no subject yet carrying entries is refused whole, its entries handed back | open | |
+| HydrationEngine.test.ts | a throwing reporter changes nothing (INT-04, ARCH-60) | open | |
+| HydrationEngine.test.ts | a throwing reporter changes nothing (INT-04, ARCH-60) › a throwing onDropped on hydrate still seeds the good entry and counts both | open | |
+| HydrationEngine.test.ts | a throwing reporter changes nothing (INT-04, ARCH-60) › a throwing onDropped on dehydrate still returns the payload and counts | open | |
+| HydrationEngine.test.ts | dehydrate never throws (INT-03) | open | |
+| HydrationEngine.test.ts | dehydrate never throws (INT-03) › ${name} is left out as UnencodablePolicy, counted and reported once; the rest is written | open | |
+| HydrationEngine.test.ts | dehydrate never throws (INT-03) › the default names the reason's remedy, never the policy | open | |
+| HydrationEngine.test.ts | dehydrate never throws (INT-03) › a foreign and an unencodable entry: onDropped is called once per reason | open | |
+
+## HydrationSeedFields.test.ts
+
+Base titles: 12 (`packages/react/test/HydrationSeedFields.test.ts`)
+
+| File | Base title | Fate | Detail |
+| ---- | ---------- | ---- | ------ |
+| HydrationSeedFields.test.ts | every wire field is classified as disclosed or withheld | open | |
+| HydrationSeedFields.test.ts | every wire field is classified as disclosed or withheld › the wire structs' keys are exactly the disclosed and the withheld ones | open | |
+| HydrationSeedFields.test.ts | every wire field is classified as disclosed or withheld › the engine withholds exactly the fields this file classifies as withheld | open | |
+| HydrationSeedFields.test.ts | a seed keeps every disclosed wire field (BEH-QD-556, INV-QD-333) | open | |
+| HydrationSeedFields.test.ts | a seed keeps every disclosed wire field (BEH-QD-556, INV-QD-333) › PROPERTY: every wire field the payload discloses reaches the seed | open | |
+| HydrationSeedFields.test.ts | a seed's fields are the wire's (ARCH-91) | open | |
+| HydrationSeedFields.test.ts | a seed's fields are the wire's (ARCH-91) › an allow sent without visibleFields seeds without the key, and [] seeds as [] | open | |
+| HydrationSeedFields.test.ts | the payload's bytes are pinned (ADR-QD-157) | open | |
+| HydrationSeedFields.test.ts | the payload's bytes are pinned (ADR-QD-157) › an allow with every field visible | open | |
+| HydrationSeedFields.test.ts | the payload's bytes are pinned (ADR-QD-157) › an allow with visibleFields | open | |
+| HydrationSeedFields.test.ts | the payload's bytes are pinned (ADR-QD-157) › an allow with obligations | open | |
+| HydrationSeedFields.test.ts | the payload's bytes are pinned (ADR-QD-157) › a deny | open | |
