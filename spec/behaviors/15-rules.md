@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-15                                    |
-> | Revision       | 1.2                                            |
+> | Revision       | 1.3                                            |
 > | Effective Date | 2026-07-26                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.2 (2026-11-27): BEH-QD-111 — a rule effect outside the union decides as Deny in both interpreters and is rendered named (ADR-QD-213, CCR-QD-492)<br>1.1 (2026-10-05): BEH-QD-112 — a `combining` outside the union decides as `DenyOverrides` in both interpreters (ADR-QD-092, CCR-QD-174)<br>1.0 (2026-07-26): Initial release (CCR-QD-019) |
+> | Change History | 1.3 (2026-11-27): BEH-QD-837: a deny row whose condition cannot be established applies; BEH-QD-111 amended (ADR-QD-214, CCR-QD-493)<br>1.2 (2026-11-27): BEH-QD-111 — a rule effect outside the union decides as Deny in both interpreters and is rendered named (ADR-QD-213, CCR-QD-492)<br>1.1 (2026-10-05): BEH-QD-112 — a `combining` outside the union decides as `DenyOverrides` in both interpreters (ADR-QD-092, CCR-QD-174)<br>1.0 (2026-07-26): Initial release (CCR-QD-019) |
 
 _Previous: [14 — Subject Sets](./14-subject-sets.md)_
 
@@ -43,6 +43,11 @@ REQUIREMENT: A rule's `condition` is evaluated for APPLICABILITY, not outcome.
              Allowing means "this rule applies"; `effect` says what applying
              means.
 ```
+
+> **Amended 2026-11-27 (ADR-QD-214, CCR-QD-493).** "This rule applies" meant that the
+> condition allowed. A `Deny` row whose condition is a denial that could not be
+> established now applies too; [BEH-QD-837](#beh-qd-837-a-deny-row-whose-condition-cannot-be-established-applies)
+> states the rule, and a `Permit` row still applies only when its condition allowed.
 
 ```
 REQUIREMENT: An `effect` value outside the union MUST decide as `Deny`, in
@@ -267,6 +272,104 @@ Under `DenyOverrides` this asks every row, because a permit is only knowable onc
 nothing has denied. Swapping to `FirstApplicable` stops at row 2 and answers the
 same here — and would answer differently the moment a deny row sat below a permit
 that applied.
+
+## BEH-QD-837: A deny row whose condition cannot be established applies
+
+> **See:** [ADR-QD-214](../decisions/214-a-deny-rule-that-cannot-get-an-answer-refuses.md),
+> [ADR-QD-023](../decisions/023-combining-algorithms.md)
+>
+> **Invariant:** [INV-QD-446](../invariants.md#inv-qd-446-a-deny-row-whose-condition-cannot-be-established-refuses-in-every-reader)
+
+```
+REQUIREMENT: A `Deny` row whose condition is a denial that could not be
+             established MUST apply, in `evaluate`, `toPredicate` and `explain`
+             alike. Which answers cannot be established is the leaf table of
+             ADR-QD-214, and no other document restates it.
+```
+
+```
+REQUIREMENT: Under `DenyOverrides` and `FirstApplicable` such a row MUST decide
+             and stop the walk, as an applying `Deny` row does. Under
+             `PermitOverrides` an applying `Permit` row anywhere MUST still win;
+             when none applies, the undetermined `Deny` row MUST be the
+             deciding row.
+```
+
+```
+REQUIREMENT: An undetermined `Permit` row MUST NOT apply, and its denial MUST
+             NOT be read as a refusal that decides.
+```
+
+```
+REQUIREMENT: The reason of a refusal decided by such a row MUST read
+             `rules[i] could not be established`, naming the row and never a
+             cause, and the refusal MUST carry no visible fields and no
+             obligations.
+```
+
+```
+REQUIREMENT: A `Rules` denial MUST be marked undetermined exactly when an
+             evaluated undetermined answer could have turned it into an allow,
+             by the `Rules` marking rule of ADR-QD-214, and the sequential and
+             the concurrent walk MUST give identical traces.
+```
+
+The member example is the whole defect. A member is asked whether a relationship
+holds, and the default `RelationshipResolverNever` answers `"Unknown"`, so the
+`Deny` row's condition could not be answered. It used to read as "does not
+apply", and the `Permit` row behind it allowed the member. It now refuses:
+
+```typescript
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import {
+  EvaluationIdLive,
+  check,
+  currentSubjectLayer,
+  denyWhen,
+  hasRelationship,
+  hasRole,
+  makeSubject,
+  permitWhen,
+  portsLayer,
+  rules,
+} from "@qadi/core";
+
+const table = rules([denyWhen(hasRelationship("blocked")), permitWhen(hasRole("member"))], {
+  combining: "DenyOverrides",
+});
+
+// `false`: no resolver can say whether the member is blocked, so the deny row
+// applies and the permit row behind it never gets to allow.
+const allowed = check(table, { resource: { id: "doc-1" } }).pipe(
+  Effect.provide(
+    Layer.mergeAll(
+      portsLayer(),
+      currentSubjectLayer(makeSubject({ id: "u-1", roles: ["member"] })),
+      EvaluationIdLive,
+    ),
+  ),
+);
+```
+
+Five consequences follow, and each is stated by
+[ADR-QD-214](../decisions/214-a-deny-rule-that-cannot-get-an-answer-refuses.md):
+
+- **`not(...)` is not monotone.** `not(rules([denyWhen(U), permitWhen(P)]))` used
+  to deny and now allows, because the table refuses and `not` inverts that, while
+  `not` of an undetermined condition stays established-true. The old reading is
+  restored by writing the row as a `permitWhen` over `not(...)`.
+- **A `null` cell is not a missing key.** A resource whose `level` is `null` has
+  no order against a bound, so a `Deny` row on `level >= 3` applies; a resource
+  with no `level` key means the row does not apply, which is the rule for an
+  absent attribute and is unchanged.
+- **Order decides what is marked.** An `AllOf` that stops at an undetermined child
+  is marked, where a later child that would have settled it false is never
+  evaluated: the walk refuses more and asks no further port.
+- **`denyWhen(hasSignature(...))` with no signature store wired does not apply.**
+  Nothing on file is an answer, not an undetermined one.
+- **A leaf that is a failure stays a failure** ([INV-QD-006](../invariants.md#inv-qd-006-failure-is-not-denial)):
+  an outage in a port fails the evaluation and is never turned into this refusal.
 
 ---
 
