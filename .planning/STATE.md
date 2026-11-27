@@ -5,16 +5,16 @@ milestone_name: Arch Wave 17
 current_phase: 94
 current_phase_name: The audit files that dodge a cycle fold into their owners
 status: executing
-stopped_at: Completed 94-07-PLAN.md
-last_updated: "2026-11-27T13:24:04.476Z"
+stopped_at: Completed 94-09-PLAN.md
+last_updated: "2026-11-27T13:33:40.723Z"
 last_activity: 2026-11-27
 last_activity_desc: Phase 94 execution started
-state_head: a71212e5d893578f2e5054fe0dbe56f1a1e615ac
+state_head: bad02e9ca1bf6bec9d8a01443deaea967d152835
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 56
-  completed_plans: 42
+  completed_plans: 43
   percent: 25
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 ## Current Position
 
 Phase: 94 (The audit files that dodge a cycle fold into their owners) — EXECUTING
-Plan: 9 of 22
+Plan: 10 of 22
 Status: Ready to execute
 Last activity: 2026-11-27 — Phase 94 execution started
 
@@ -787,6 +787,7 @@ Progress: [███░░░░░░░] 25%
 | Phase 94 P05 | 30 min | 2 tasks | 3 files |
 | Phase 94 P06 | 25 min | 2 tasks | 1 files |
 | Phase 94 P07 | 20 min | 2 tasks | 1 files |
+| Phase 94 P09 | 20 min | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -1417,6 +1418,7 @@ Progress: [███░░░░░░░] 25%
 - [Phase 94]: seen-failing lines are file-qualified; scan-ids exempts only a line the base already holds in the same file (or the same package's tests); a variant script run refuses a clone with no copy of the script
 - [Phase 94]: 94-04: the phase modes write only the folds file, a surface snapshot and their own run directories; close runs evidence once per plan, and only plan 05's list names circular
 - [Phase 94]: Plan 05: the evidence mode is shown failing by an empty file and by a block under another plan; the variant over a block reading the not-evidence phrase is left unrecorded because its judge message repeats the phrase and would fail the final evidence check (decided autonomously)
+- [Phase 94]: Plan 09: the Phase 93 records row is computed on the decision and behaviours commits with exact versions; every copy is judged complete before any run (decided autonomously)
 
 ### Pending Todos
 
@@ -1507,8 +1509,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T13:10:19.206Z
-Stopped at: Completed 94-07-PLAN.md
+Last session: 2026-11-27T13:33:40.657Z
+Stopped at: Completed 94-09-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
