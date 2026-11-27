@@ -169,6 +169,14 @@ const sameObligationSet = (
 };
 
 /**
+ * Whether a node carries the undetermined mark, read as every other reader reads it.
+ *
+ * The mark means something only on a denying node (ADR-QD-214), so a stray mark on
+ * an allowing node is no mark, and two traces differing only there do not differ.
+ */
+const markOf = (t: Trace): boolean => !t.allowed && t.undetermined === true;
+
+/**
  * Every node that differs between two traces, outermost first.
  *
  * Empty means the two evaluations agree at every node — which is stronger than
@@ -259,13 +267,13 @@ export const diffTraces = (before: Trace, after: Trace): ReadonlyArray<TraceDiff
     }
     // A verdict change already says the node's answer moved; the mark is only
     // news when the verdict held and the mark alone changed (ADR-QD-214).
-    if (a.allowed === b.allowed && (a.undetermined === true) !== (b.undetermined === true)) {
+    if (a.allowed === b.allowed && markOf(a) !== markOf(b)) {
       out.push({
         _tag: "UndeterminedChanged",
         path: here(),
         policyTag: b.policyTag,
-        before: a.undetermined === true,
-        after: b.undetermined === true,
+        before: markOf(a),
+        after: markOf(b),
       });
     }
 

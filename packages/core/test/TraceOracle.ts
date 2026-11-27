@@ -15,6 +15,10 @@
  *
  * Changed on 2026-11-27 on purpose (ADR-QD-214): the walkers read the
  * undetermined mark; everything else is as it stood.
+ *
+ * Changed again on 2026-11-27 on purpose (ADR-QD-214): the diff reads the mark
+ * only on a denying node, as the renderer already did, so a stray mark on an
+ * allowing node is no difference.
  */
 import * as Equal from "effect/Equal";
 import * as FastCheck from "fast-check";
@@ -105,13 +109,15 @@ export const oracleDiffTraces = (before: Trace, after: Trace): ReadonlyArray<Tra
         after: b.reason,
       });
     }
-    if (a.allowed === b.allowed && (a.undetermined === true) !== (b.undetermined === true)) {
+    const markA = !a.allowed && a.undetermined === true;
+    const markB = !b.allowed && b.undetermined === true;
+    if (a.allowed === b.allowed && markA !== markB) {
       out.push({
         _tag: "UndeterminedChanged",
         path,
         policyTag: b.policyTag,
-        before: a.undetermined === true,
-        after: b.undetermined === true,
+        before: markA,
+        after: markB,
       });
     }
     if (!sameVisibleFields(a.visibleFields, b.visibleFields)) {

@@ -3,6 +3,7 @@ import * as FastCheck from "fast-check";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { AttributeResolver } from "../src/AttributeResolver.ts";
+import { renderTrace } from "../src/Decision.ts";
 import type { Trace } from "../src/Decision.ts";
 import { evaluate } from "../src/Evaluate.ts";
 import * as M from "../src/Matcher.ts";
@@ -156,6 +157,15 @@ describe("diffTraces", () => {
         diffTraces(allowing, marked).map((d) => d._tag),
         ["VerdictChanged"],
       );
+    });
+
+    it("a stray mark on an allowing node is no difference, as the renderer reads it", () => {
+      const allowing = baseTrace({ allowed: true });
+      const stray: Trace = { ...allowing, undetermined: true };
+      assert.deepStrictEqual(diffTraces(allowing, stray), []);
+      assert.deepStrictEqual(diffTraces(stray, allowing), []);
+      assert.deepStrictEqual(oracleDiffTraces(allowing, stray), []);
+      assert.strictEqual(renderTrace(stray), renderTrace(allowing));
     });
   });
 
