@@ -199,6 +199,14 @@ describe("HydrationEvent", () => {
         ),
       ).toEqual(only({ dropped: [["UnsupportedPayloadVersion", 1]] }));
     });
+
+    it("counts a payload nested past the bound against its own key", () => {
+      expect(
+        moved(() =>
+          emitHydrate([HydrateEvent.PayloadRefused({ reason: "PayloadTooDeep", entries: [1] })], { dropped: undefined }),
+        ),
+      ).toEqual(only({ dropped: [["PayloadTooDeep", 1]] }));
+    });
   });
 
   describe("EntriesDropped", () => {
