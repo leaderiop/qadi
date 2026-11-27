@@ -187,6 +187,7 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "describeRemotePortFailure",
   "diffTraces",
   "dominates",
+  "effectiveEffect",
   "encodeDecision",
   "encodeDecisionStream",
   "encodeRefusalAnnotations",

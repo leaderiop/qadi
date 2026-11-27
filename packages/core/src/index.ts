@@ -346,6 +346,7 @@ export {
   childrenOf,
   defaultFieldStrategy,
   denyWhen,
+  effectiveEffect,
   fieldsOf,
   foldPolicy,
   foldPolicyCases,

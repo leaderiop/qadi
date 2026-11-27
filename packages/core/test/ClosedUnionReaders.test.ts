@@ -366,3 +366,24 @@ describe("what a closed-union value already meant is kept (ADR-QD-213)", () => {
     }),
   );
 });
+
+describe("isRuleEffect admits exactly Permit and Deny, and effectiveEffect reads every other value as Deny (ADR-QD-213)", () => {
+  const stringifies = { toString: () => "Permit" };
+
+  it("isRuleEffect is true for the two members only", () => {
+    assert.isTrue(P.isRuleEffect("Permit"));
+    assert.isTrue(P.isRuleEffect("Deny"));
+    for (const entry of EFFECTS) assert.isFalse(P.isRuleEffect(entry.value), named(entry));
+    assert.isFalse(P.isRuleEffect(Symbol("Permit")));
+    assert.isFalse(P.isRuleEffect(stringifies));
+    assert.isFalse(P.isRuleEffect("Permit "));
+  });
+
+  it("effectiveEffect keeps each member and reads every other value as Deny", () => {
+    assert.strictEqual(P.effectiveEffect("Permit"), "Permit");
+    assert.strictEqual(P.effectiveEffect("Deny"), "Deny");
+    for (const entry of EFFECTS) {
+      assert.strictEqual(P.effectiveEffect(effectOf(entry.value)), "Deny", named(entry));
+    }
+  });
+});

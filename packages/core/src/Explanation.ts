@@ -228,14 +228,16 @@ export const foldExplanationCases = <R>(self: Explanation, cases: ExplanationCas
  * `trace` is `undefined` when evaluation never reached the position: a branch a
  * short-circuit skipped, everything beneath it, or no trace at all. `key` is the
  * position's canonical address, equal to `tracePathKey` of the path that reaches
- * it. `effect` is the row's effect when the position is a `Table` row's
- * condition, and `undefined` anywhere else.
+ * it. `effect` is the effect the row is evaluated as (`effectiveEffect`, so
+ * `"Deny"` for a written value outside the closed union) when the position is a
+ * `Table` row's condition, and `undefined` anywhere else. The written value
+ * stays on `Row.effect`, where the rendering names it (ADR-QD-213).
  */
 export interface AlignedNode {
   readonly explanation: Explanation;
   readonly trace: Trace | undefined;
   readonly key: string;
-  readonly effect: Row["effect"] | undefined;
+  readonly effect: RuleEffect | undefined;
 }
 
 /**
@@ -274,12 +276,15 @@ export const foldAligned = <R>(
   foldTree<AlignedNode, R>(
     { explanation, trace, key: "$", effect: undefined },
     (node) =>
-      explanationChildrenOf(node.explanation).map((part, i) => ({
-        explanation: part,
-        trace: node.trace?.children[i],
-        key: childKey(node.key, i),
-        effect: node.explanation._tag === "Table" ? node.explanation.rows[i]?.effect : undefined,
-      })),
+      explanationChildrenOf(node.explanation).map((part, i) => {
+        const row = node.explanation._tag === "Table" ? node.explanation.rows[i] : undefined;
+        return {
+          explanation: part,
+          trace: node.trace?.children[i],
+          key: childKey(node.key, i),
+          effect: row === undefined ? undefined : effectiveEffect(row.effect),
+        };
+      }),
     combine,
   );
 
