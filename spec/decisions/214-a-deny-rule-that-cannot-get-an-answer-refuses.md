@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-214                                   |
-> | Revision       | 1.1                                            |
+> | Revision       | 1.2                                            |
 > | Effective Date | 2026-11-27                                     |
 > | Status         | Accepted — amends ADR-QD-023, ADR-QD-020 and ADR-QD-096 |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.1 (2026-11-27): the AccessDenied response body is AccessDeniedPublic and carries no mark; INV-QD-446 and BEH-QD-837 to BEH-QD-839 linked (CCR-QD-493)<br>1.0 (2026-11-27): born (CCR-QD-493)            |
+> | Change History | 1.2 (2026-11-27): a composite matcher's inner open answer is recorded as unchanged, the NullOnNonNullableColumn refusal names both renderers, and TraceSchema refuses a marked allowing node (CCR-QD-493)<br>1.1 (2026-11-27): the AccessDenied response body is AccessDeniedPublic and carries no mark; INV-QD-446 and BEH-QD-837 to BEH-QD-839 linked (CCR-QD-493)<br>1.0 (2026-11-27): born (CCR-QD-493)            |
 
 ---
 
@@ -72,7 +72,9 @@ interpreter keeps a list of its own.
 
 **(b) Where the mark lives.** `Trace` gains an optional field, `undetermined`, typed `true` and
 present only on a denying node. It is omitted when absent, so every established trace is
-byte-identical to what it was. It is a field and not a bit inside the walk because it must travel
+byte-identical to what it was. `TraceSchema` refuses a decoded allowing node that carries it, at
+any depth, so a trace that crossed a boundary cannot hold a mark its readers would read
+differently. *Added in Revision 1.2.* It is a field and not a bit inside the walk because it must travel
 through `AllOf`, `AnyOf`, `Labeled`, `Obliged` and a nested `Rules`; because `explain` and the
 inspector must say "could not be established" without parsing a reason
 ([INV-QD-040](../invariants.md#inv-qd-040-the-inspector-never-claims-more-than-the-trace-does));
@@ -185,10 +187,12 @@ on 800 compile-and-query checks, 0 refused and 0 mismatched; Prisma over SQLite 
 per-column `cannot` term gave 49 mismatches and dropping the presence guard gave 17. No new
 `Predicate` tag is added, because a new tag breaks both renderers' exhaustive matches.
 
-One shape is refused and not carried. A Prisma query that asks whether a `NOT NULL` column is present,
-for a reference that resolved absent, renders a test of the column against `NULL`, and the renderer's
-existing guard refuses it as `PredicateNotRenderable` with reason `NullOnNonNullableColumn` (6 of 300
-sampled policies, under an under-declared `NOT NULL` column). It is a typed refusal that names the
+One shape is refused and not carried. A query that asks whether a column declared `NOT NULL` is
+present, for a reference that resolved absent, renders a test of the column against `NULL`, and the
+shared guard in `RenderablePredicate.ts` refuses it as `PredicateNotRenderable` with reason
+`NullOnNonNullableColumn`: Prisma, and `@qadi/predicate-sql` when its caller declares the column not
+nullable (6 of 300 sampled Prisma policies, under an under-declared `NOT NULL` column). *Amended in
+Revision 1.2: Revision 1.1 named only Prisma.* It is a typed refusal that names the
 cause, never a divergence, and the translator's inputs are not widened to take a column's
 nullability. The tags `compileTree` already refuses (`hasRelationship`, `hasSignature`, `hasCustom`,
 `obliged`, and a resource-scoped history leaf) stay refused.
@@ -242,6 +246,13 @@ undetermined answers.
   in the safe direction, and spends no extra lookup.
 - **`denyWhen(hasSignature(...))` with no signature store wired reads `NoneOnFile` and does not
   apply.** That follows from the owner's rule for "nothing on file" and is stated, not hidden.
+- **A composite matcher answers for itself, and this release does not change that.** `fieldMatch`,
+  `someMatch`, `everyMatch` and `size` report an inner reference that is absent, or an inner value
+  that is not comparable, as "does not hold", so a `Deny` row over one is established and does not
+  apply, where the same comparison written directly against the field refuses. `toPredicate` reads a
+  subject-side composite the same way and does not translate a resource-side one.
+  Carrying the inner verdict out of the composite is deferred; where an open question must refuse,
+  compare the field directly. *Added in Revision 1.2.*
 - **Under `PermitOverrides` the reason can name an undetermined row while a determined `Deny` row also
   applies.** The outcome is the same refusal; the deciding row is the first by index.
 - `SWITCH_BUDGET`, `UNTRACED_BUDGET` and the other budgets are unchanged: the table is a `Record`, the
