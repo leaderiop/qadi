@@ -419,3 +419,65 @@ Error: Unused '@ts-expect-error' directive. ts(2578)
 ## Plan 12
 
 - circular: refactor(95-12): move each feed's held inputs and closed guard into the configure prologue | a615307ac7d66c9edb7d1ab3a260573d8e6c716f | 244 files, no cycle
+
+## Plan 13
+
+The prologue variants of plan 10 re-applied to the moved prologue, each written against `makeConfigure`'s body in a clone of HEAD, then the two variants of the prologue's own pins.
+
+### prologue-write-after: the prologue holds the wanted inputs after the steps ran, so a configure nested in a step reads the older held inputs; CH1, CH2 and CH3 fail
+- variant: in the clone's ConfigurePrologue.ts the two lines 'held = wanted;' and 'steps(wanted, before);' of makeConfigure's configure swapped: steps(wanted, before); held = wanted;
+- command: pnpm exec vitest run --project devtools packages/devtools/test/model/ConfigureHeld.characterisation.test.ts -t CH[123]
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |devtools| test/model/ConfigureHeld.characterisation.test.ts > what a feed holds after a nested or a closed configure > CH1 a configure nested in the diagnostics feed's Starting notification leaves the feed holding the inner options
+AssertionError: expected 3 to equal +0
+```
+- result: seen failing
+- reach: the whole devtools project on the clone ran 2113 tests and failed 203 (plan 10's base run: 2106 tests, 204 failed; the 7 more tests are the pair writer's PW1 to PW7, all green here). Failed per file: DevtoolsDock.test.tsx 43, TimelineFeed.test.ts 32, GatesFeed.test.ts 20, DockModel.listeners.test.ts 19, DockModel.test.ts 17, QuestionsPanel.feed.characterisation.test.tsx 13, DockFrame.announce.characterisation.test.tsx 10, TimelineNotice.test.tsx 8, ConfigurePrologue.test.ts 4 (CP4, CP5, CP7, CP8), StatedRun.characterisation.test.ts 4, QuestionsPanel.thunk.test.tsx 4, GatesFeed.failures.test.ts 4 (GF5 to GF8, each failing with `expected Failed, read Unhanded`, as plan 10 found), ConfigureHeld.characterisation.test.ts 3 (CH1, CH2, CH3), ConfigureRule.test.ts 3 (CR4, CR20, CR22), DockFrame.stops.characterisation.test.tsx 3, TimelineLifetime.test.tsx 3, TimelineFeed.listeners.test.ts 3, useTimeline.inputs.characterisation.test.tsx 3, useTimeline.test.tsx 3, TimelineFeed.stop.test.ts 2, ConfigureFirstRender.characterisation.test.tsx 1, DiagnosticsScreens.test.tsx 1.
+- reach: every file count equals plan 10's but one: ConfigurePrologue.test.ts failed 4 here and 5 on the base, CP3 being green now. The base CP3's positive control logged `steps(5,4) held=5`, the value the rule's `held` read inside the steps, which the swap breaks; the retargeted CP3 reads only how many times the steps ran and what `held()` returns after the configures settle, and the swap changes neither (it moves the write within one configure, and the write has happened when the configure returns), so CP3 stays green. The order of the write against the steps is read inside the steps by CP4 and CP5, and the throw by CP7. CP4, CP5 and CP7 are red as the plan names, with CP8. CH4, CH5 and CH6 stay green under this variant: the closed guard is untouched, so a configure after close still returns first.
+
+### prologue-closed-after-normaliser: the closed guard runs after the normaliser, so a refused capacity throws after the scope closed; CH4, CP1 and SC12 fail
+- variant: in the clone's ConfigurePrologue.ts makeConfigure's line 'if (owner.closed()) return;' moved after 'const wanted = rule.complete(raw);'
+- command: pnpm exec vitest run --project devtools packages/devtools/test/model/ConfigureHeld.characterisation.test.ts packages/devtools/test/model/ConfigurePrologue.test.ts -t CH[456]|CP1
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |devtools| test/model/ConfigureHeld.characterisation.test.ts > what a feed holds after a nested or a closed configure > CH4 a configure after the timeline feed's scope closed does not throw, reads nothing and publishes nothing, a refused capacity included
+AssertionError: expected true to be false
+```
+- result: seen failing
+- reach: the whole devtools project on the clone ran 2113 tests and failed 3: CH4 (the timeline's refused capacity throws once the scope closed), CP1 (the normaliser is called for a closed configure) and StatedRun.characterisation.test.ts SC12, the after-close rows the base run turned red. CH5 and CH6 stay green as on the base, by the same measured fact: `completeDiagnosticsOptions` and `completeGatesInputs` read no host code and cannot throw, so a guard after them still precedes every read and publish.
+- reach: plan 10's base run of this variant failed 6 (CH4, CP1, CP2, CP3, CP8, SC12); CP2, CP3 and CP8 are green here. The base rows recorded each call of a hand-built rule in one log that began with the owner's `closed` read, so a guard that moved changed the log; the retargeted rows count the rule's own calls and no longer read the owner, so they do not see where the guard sits. The guard's position against the normaliser is read by CP1 (`completed()` is 0 for a closed configure) and, through a real feed, by CH4 and SC12, which are red.
+
+### prologue-closed-guard-dropped: the closed guard is deleted, so a configure after the scope closed reads, holds and publishes; CH4, CH5, CH6 and CP1 fail
+- variant: in the clone's ConfigurePrologue.ts makeConfigure's line 'if (owner.closed()) return;' deleted
+- command: pnpm exec vitest run --project devtools packages/devtools/test/model/ConfigureHeld.characterisation.test.ts packages/devtools/test/model/ConfigurePrologue.test.ts -t CH[456]|CP1
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |devtools| test/model/ConfigureHeld.characterisation.test.ts > what a feed holds after a nested or a closed configure > CH4 a configure after the timeline feed's scope closed does not throw, reads nothing and publishes nothing, a refused capacity included
+AssertionError: expected true to be false
+```
+- result: seen failing
+- reach: CH4 (the refused capacity throws), CH5 (the `undefined` configure publishes `Off`) and CH6 (the publish reads the new registry, whose `instances()` throws) are all red, and CP1 with them. The whole devtools project on the clone ran 2113 tests and failed 9: CH4, CH5, CH6, CP1, DiagnosticsFeed.test.ts F25, DockModel.test.ts M36, GatesFeed.test.ts G36, StatedRun.characterisation.test.ts SC12 and TimelineFeed.test.ts TF24.
+- reach: plan 10's base run of this variant failed 12; the three that are green here are CP2, CP3 and CP8, for the reason the previous block gives: the retargeted prologue rows no longer read the owner's `closed`, and CP1 is the row that reads the guard.
+
+### prologue-hold-back: the rule names a writer of the held inputs again, so the rule's golden and the refusal of a hold literal fail
+- variant: in the clone's ConfigurePrologue.ts ConfigureRule gains 'readonly hold?: (wanted: Held) => void;'
+- command: pnpm test:tstyche packages/devtools/test/model/ConfigurePrologue.tst.ts
+```
+Error: Type 'ConfigureRule<string, number>' is not the same as type '{ readonly initial: number; readonly complete: (raw: string) => number; readonly same: (held: number, wanted: number) => boolean; }'.
+  20 |
+  21 | test("a rule holds the initial inputs, the normaliser and the sameness, and nothing else", () => {
+```
+- result: seen failing
+- reach: the file ran 7 tests and failed 2 under `pnpm test:tstyche`: "a rule holds the initial inputs, the normaliser and the sameness, and nothing else" (the golden of the rule, `ConfigureRule<string, number>` is no longer the three-key literal) and "a rule naming a writer of the held inputs is refused" (the `@ts-expect-error` over the `hold` literal is unused, TS2578). The other five stay green by the measured fact that each states a shape the added key does not change: the configured pair, the owner, the parameters of `makeConfigure` (the rule is named there by its own type, which equals itself) and the refusals of a `held` and of a `closed` key. The rule's golden is the one golden of the rule among the file's pins.
+
+### prologue-reader: held() answers the rule's initial inputs whatever was held, so the reader reads nothing the prologue wrote; CP8 fails
+- variant: in the clone's ConfigurePrologue.ts makeConfigure's returned reader 'held: () => held' replaced by 'held: () => rule.initial'
+- command: pnpm exec vitest run --project devtools packages/devtools/test/model/ConfigurePrologue.test.ts -t CP8
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |devtools| test/model/ConfigurePrologue.test.ts > the configure prologue > CP8 held() reads the initial value before any configure, the last held value after, and the same inside and outside a step
+AssertionError: expected [ 7, 7 ] to deeply equal [ 8, 9 ]
+```
+- result: seen failing
+- reach: the whole devtools project on the clone ran 2113 tests and failed 210. In ConfigurePrologue.test.ts five rows fail: CP3, CP4, CP5, CP7 and CP8 (CP8 reads the initial value inside the steps, `[7, 7]` where `[8, 9]` was held). Beside them: ConfigureHeld.characterisation.test.ts CH2 and CH3, GatesFeed.failures.test.ts GF5 to GF8, ConfigureRule.test.ts CR4, CR14, CR20 and CR22, StatedRun.characterisation.test.ts SC1, SC2, SC3, SC7 and SC8, DiagnosticsFeed.test.ts F7, F16 and F19, DiagnosticsFeed.characterisation.test.ts FC7, DockModel.test.ts 18, DiagnosticsScreens.test.tsx D4 and D6, and the dock, timeline and questions files the write-after block lists. CH1, CH4, CH5 and CH6 stay green in the whole run (measured; no cause is claimed).
