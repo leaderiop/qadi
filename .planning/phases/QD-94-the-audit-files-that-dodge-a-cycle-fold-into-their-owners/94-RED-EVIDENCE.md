@@ -1155,3 +1155,102 @@ packages/audit/src/AuditEntry.ts  [audit-row-record-calls] `codecMade` is not de
     The record is module-private: an exported or rebound record lets a host record a row of its own.
 1 house-style violation(s). See AGENTS.md.
 ```
+
+## Review fix 2
+
+### house-style: a predicate to a row wrapped across two lines
+- scratch: rf2-wrap at 4e098329b8
+- edit: ArchiveFacts.ts declares a predicate whose clause is wrapped by hand, x is then AuditEntry on the next line
+- command: node scripts/check-house-style.mjs
+- diff: 6a855e1382293a5789b81ffb875cef142f81f2e9a4b53d17a3e1f9789995b82d (1 files, +3 -0)
+- exit: 1
+- result: seen failing
+```
+packages/audit/src/ArchiveFacts.ts  [audit-row-record] The audit row record, its guard, a type predicate, a weak registry, `instanceof`, `globalThis`, `Symbol.for` or a whole-module reach of the row's module outside the row's module and the admission step: `x is
+  AuditEntry` (line 39).
+    Only the codec records a row and only the admission step asks the guard; update AUDIT_ROW_RECORD_BUDGET and AGENTS.md section 6's table together.
+1 house-style violation(s). See AGENTS.md.
+```
+
+### house-style: a predicate to an import alias of the row
+- scratch: rf2-alias at 4e098329b8
+- edit: ArchiveFacts.ts imports AuditEntry as Row and declares a predicate x is Row
+- command: node scripts/check-house-style.mjs
+- diff: f1a04511a4d2340f40649aa88b049410f95c22c46512f505952bfc8d6bade5d0 (1 files, +3 -0)
+- exit: 1
+- result: seen failing
+```
+packages/audit/src/ArchiveFacts.ts  [audit-row-record] The audit row record, its guard, a type predicate, a weak registry, `instanceof`, `globalThis`, `Symbol.for` or a whole-module reach of the row's module outside the row's module and the admission step: `x is Row` (line 40).
+    Only the codec records a row and only the admission step asks the guard; update AUDIT_ROW_RECORD_BUDGET and AGENTS.md section 6's table together.
+1 house-style violation(s). See AGENTS.md.
+```
+
+### house-style: a second registry that is a WeakMap
+- scratch: rf2-weakmap at 4e098329b8
+- edit: AuditArchive.ts declares a WeakMap registry
+- command: node scripts/check-house-style.mjs
+- diff: 97ff32b30e2f6654c8bb67b7203fd43e83a83b7e0826abb2efdb0d4451242544 (1 files, +2 -0)
+- exit: 1
+- result: seen failing
+```
+packages/audit/src/AuditArchive.ts  [audit-row-record] The audit row record, its guard, a type predicate, a weak registry, `instanceof`, `globalThis`, `Symbol.for` or a whole-module reach of the row's module outside the row's module and the admission step: `WeakMap` (line 31).
+    Only the codec records a row and only the admission step asks the guard; update AUDIT_ROW_RECORD_BUDGET and AGENTS.md section 6's table together.
+1 house-style violation(s). See AGENTS.md.
+```
+
+### house-style: the guard reached through a namespace import by string key
+- scratch: rf2-namespace at 4e098329b8
+- edit: Retention.ts imports the row's module as a namespace and reads its guard as an element-access string
+- command: node scripts/check-house-style.mjs
+- diff: 7c37ef824a94217178b5951f3083c8fb5c73dff5a5fe931e195e70e7219f0919 (1 files, +3 -0)
+- exit: 1
+- result: seen failing
+```
+packages/audit/src/Retention.ts  [audit-row-record] The audit row record, its guard, a type predicate, a weak registry, `instanceof`, `globalThis`, `Symbol.for` or a whole-module reach of the row's module outside the row's module and the admission step: `import * as Entry from "./AuditEntry.ts";` (line 29), `isCodecMade` (line 31).
+    Only the codec records a row and only the admission step asks the guard; update AUDIT_ROW_RECORD_BUDGET and AGENTS.md section 6's table together.
+1 house-style violation(s). See AGENTS.md.
+```
+
+### house-style: a dynamic import of the row's module
+- scratch: rf2-dynamic at 4e098329b8
+- edit: Retention.ts calls import of the row's module
+- command: node scripts/check-house-style.mjs
+- diff: d055e978e7e52e7105594ea8240abc7ade9491002ed2b5cd125b7cfb46ce8875 (1 files, +2 -0)
+- exit: 1
+- result: seen failing
+```
+packages/audit/src/Retention.ts  [audit-row-record] The audit row record, its guard, a type predicate, a weak registry, `instanceof`, `globalThis`, `Symbol.for` or a whole-module reach of the row's module outside the row's module and the admission step: `import("./AuditEntry.ts")` (line 30).
+    Only the codec records a row and only the admission step asks the guard; update AUDIT_ROW_RECORD_BUDGET and AGENTS.md section 6's table together.
+1 house-style violation(s). See AGENTS.md.
+```
+
+### house-style: a registry on Symbol.for read by element access
+- scratch: rf2-symbol at 4e098329b8
+- edit: AuditArchive.ts reads Symbol["for"]
+- command: node scripts/check-house-style.mjs
+- diff: 42cec82e0e35bee698dbb3d0e67688199711957c00d255296f747f70834bba26 (1 files, +2 -0)
+- exit: 1
+- result: seen failing
+```
+packages/audit/src/AuditArchive.ts  [audit-row-record] The audit row record, its guard, a type predicate, a weak registry, `instanceof`, `globalThis`, `Symbol.for` or a whole-module reach of the row's module outside the row's module and the admission step: `Symbol["for"]` (line 31).
+    Only the codec records a row and only the admission step asks the guard; update AUDIT_ROW_RECORD_BUDGET and AGENTS.md section 6's table together.
+1 house-style violation(s). See AGENTS.md.
+```
+
+### house-style: a budgeted file renamed, with a later rule also violated
+- scratch: rf2-gone at 4e098329b8
+- edit: HostBatch.ts renamed to HostBatchMoved.ts, and ArchiveFacts.ts declares a module-scope let, which a rule that runs after the audit row record rules reports
+- command: node scripts/check-house-style.mjs
+- diff: b7b75d7ddfa1f03f1f471d61a89edcccd885c2029dcadd83cff3515f2393bfc1 (2 files, +2 -0)
+- exit: 1
+- result: seen failing
+```
+packages/audit/src/HostBatch.ts  [audit-row-record] declares 2 audit row record token(s), found 0.
+    The record has one declaration, one write and one read; update AUDIT_ROW_RECORD_BUDGET and AGENTS.md section 6's table together.
+packages/audit/src/HostBatchMoved.ts  [audit-row-record] The audit row record, its guard, a type predicate, a weak registry, `instanceof`, `globalThis`, `Symbol.for` or a whole-module reach of the row's module outside the row's module and the admission step: `isCodecMade` (line 13), `isCodecMade` (line 99).
+    Only the codec records a row and only the admission step asks the guard; update AUDIT_ROW_RECORD_BUDGET and AGENTS.md section 6's table together.
+packages/audit/src/HostBatch.ts  [audit-row-record-names] packages/audit/src/HostBatch.ts is named by AUDIT_ROW_RECORD_BUDGET but does not exist: it was renamed or removed without the budget following.
+packages/audit/src/ArchiveFacts.ts  [module-state] A module-scope let or var in library source: counter (line 39).
+    A rebindable module-scope name is allowed only where AGENTS.md section 6 lists it with a reason (ADR-QD-184).
+4 house-style violation(s). See AGENTS.md.
+```

@@ -274,6 +274,11 @@ const STRAY_EXPLAINED = [
     subject: "docs(94): state that the audit row record rule reads the syntax tree where the decision cites it",
     paths: ["spec/decisions/207-the-audit-files-that-dodge-a-cycle-fold-into-their-owners.md", "spec/invariants.md", "spec/traceability.md", `${D}94-check.mjs`],
   },
+  {
+    // The second review round's seen-failing blocks are appended to the evidence file, as the first round's were.
+    subject: "docs(94): record the audit row record scan seen refusing",
+    paths: [`${D}94-RED-EVIDENCE.md`, `${D}94-check.mjs`],
+  },
 ];
 
 // ---- the phase table, the commit judge ----
