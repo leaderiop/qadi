@@ -35,6 +35,8 @@
 //                                            clean outside `.planning/`; runs `pnpm circular` and appends `- circular: <subject> <sha>
 //                                            <none|cycles>; <n> files`. plain: every commit since phase_base touching `packages/` has one
 //                                            such line with its sha, `none`, and the file count expected at it
+//   stray                                    every commit since phase_base is a table commit, an explained commit (STRAY_EXPLAINED, each
+//                                            with the paths it may touch, and none that no commit has) or a metadata commit
 //   scan-ids                                 added lines (phase_base to HEAD, `.planning/` excluded) name no decision, plan, requirement
 //                                            or phase id and no change-narrating phrase (the phrases alone pass in `.changeset/`)
 //   scan-forbidden                           added source, test and script lines use none of the forbidden forms; no `instanceof`,
@@ -167,6 +169,12 @@ const STRAY_EXPLAINED = [
     subject: "fix(94): read a run that passed only from a real result line of the evidence",
     paths: [`${D}94-check.mjs`],
   },
+  {
+    // The review found the stray rule read only commits with a plan subject, and an explained subject's paths were read by it
+    // alone, so a commit of another shape could edit the check; every commit is read now. This commit touches only the check.
+    subject: "fix(94): hold every commit that touches a row's path to its explanation",
+    paths: [`${D}94-check.mjs`],
+  },
 ];
 
 // ---- the phase table, the commit judge ----
@@ -254,18 +262,23 @@ const judgeCommit = (commits, subject, paths, table = PHASE_COMMITS, never = NEV
   bad.push(...judgeTrailer(c.message, want));
   return bad;
 };
-/** Reasons a commit that carries a plan subject but is no row of the table is not a plain metadata commit: it touches a path outside `.planning/` or one a row names, unless `explained` allows that path for that subject. */
+/**
+ * Reasons a commit since the base that is no row of the table is not a plain metadata commit: it touches a path outside
+ * `.planning/` or one a row names, unless `explained` allows that path for its subject. Every such commit is read, whatever its
+ * subject, so no subject shape is a way past the rule; and an explanation no commit has, or that two commits share, is a reason.
+ */
 const judgeStrayCommits = (commits, table, explained = STRAY_EXPLAINED) => {
   const subjects = new Set(table.map((r) => r.subject));
   const named = new Set(table.flatMap((r) => [...r.paths, ...(r.optionalPaths ?? [])]));
   const reused = explained.flatMap((e) => {
     const n = commits.filter((c) => c.subject === e.subject).length;
+    if (n === 0) return [`${e.subject} is explained and no commit since phase_base has that subject`];
     return n > 1 ? [`${e.subject} is the subject of ${n} commits, and its explanation covers exactly one`] : [];
   });
   return [
     ...reused,
     ...commits
-      .filter((c) => PLAN_SUBJECT.test(c.subject) && !subjects.has(c.subject))
+      .filter((c) => !subjects.has(c.subject))
       .flatMap((c) => {
         const allowed = explained.find((e) => e.subject === c.subject)?.paths ?? [];
         const outside = c.paths.filter((p) => !p.startsWith(".planning/") && !allowed.includes(p));
@@ -1858,10 +1871,12 @@ const recordsMode = (args) => {
   const ok = "records: every dated note is exactly one of the two shapes, dated as its document's one revision, and every id defined is reserved";
   return done(bad, close ? `${ok}, and every record of the phase is written` : ok);
 };
+/** Both stray-commit rules over the commits since the base: the one that limits a commit's paths, and the one that limits its explanation. */
+const strayOf = (commits) => [...judgeStrayAll(commits, PHASE_COMMITS), ...judgeStrayCommits(commits, PHASE_COMMITS)];
 const closeMode = () => {
   const base = readBase();
   const commits = commitsSince(base);
-  const stray = [...judgeStrayAll(commits, PHASE_COMMITS), ...judgeStrayCommits(commits, PHASE_COMMITS)];
+  const stray = strayOf(commits);
   const { lines: printed, bad } = runChildren(closeChildren(commits), (child) => {
     if (child.inline === "stray") return { code: stray.length === 0 ? 0 : 1, last: stray.length === 0 ? `${commits.length} commits since phase_base, each a table commit or a metadata commit` : stray.join("; ") };
     const r = run(child.argv, process.cwd());
@@ -1983,6 +1998,10 @@ const MODES = {
     const changed = lines(git("diff", "--name-only", base, "--", ...held));
     const n = scannedLines(entries);
     return done([...judgeForbidden(entries), ...judgeAuditWhole(audit), ...judgeUnchanged({ changed, untracked: [] })], `scan-forbidden: judged ${n === 0 ? "zero" : n} added source, test and script lines; ${audit.length} audit source files checked whole; ${held.join(" and ")} equal phase_base`);
+  },
+  stray: () => {
+    const commits = commitsSince(readBase());
+    return done(strayOf(commits), `stray: ${commits.length} commits since phase_base, each a table commit, an explained commit or a metadata commit`);
   },
   "foreign-held": foreignHeldMode,
   shape: shapeMode,
@@ -2480,7 +2499,12 @@ const selfTest = () => {
   has("an explained subject may not touch another path outside .planning", judgeStrayCommits([c("docs(94-09): explained", ["spec/a.md", "spec/b.md"])], table, [{ subject: "docs(94-09): explained", paths: ["spec/a.md"] }]), "touches spec/b.md");
   has("an explained subject may not touch another path a row names", judgeStrayCommits([c("docs(94-09): explained", [`${D}x.mjs`, `${D}y.md`])], table, [{ subject: "docs(94-09): explained", paths: [`${D}x.mjs`] }]), "touches");
   has("a second commit with an explained subject is a reason of its own", judgeStrayCommits([c("docs(94-09): explained", [`${D}x.mjs`]), c("docs(94-09): explained", [`${D}x.mjs`])], table, [{ subject: "docs(94-09): explained", paths: [`${D}x.mjs`] }]), "covers exactly one");
-  eq("a commit with no plan subject is not stray", judgeStrayCommits([c("docs(94): create phase plan", ["a.ts"])], table, []), []);
+  has("a commit with no plan subject that touches source is stray", judgeStrayCommits([c("docs(94): create phase plan", ["a.ts"])], table, []), "touches a.ts");
+  has("a commit with no plan subject that touches a path a row names is stray", judgeStrayCommits([c("wip: edit the check", [`${D}x.mjs`])], table, []), "touches");
+  eq("a commit with no plan subject that touches only the phase's other files is not stray", judgeStrayCommits([c("docs(94): note", [`${D}01-SUMMARY.md`])], table, []), []);
+  has("an explained subject of no plan shape may not touch another path", judgeStrayCommits([c("fix(94): explained", ["spec/a.md", "spec/b.md"])], table, [{ subject: "fix(94): explained", paths: ["spec/a.md"] }]), "touches spec/b.md");
+  eq("an explained subject of no plan shape may touch the paths it names", judgeStrayCommits([c("fix(94): explained", ["spec/a.md", `${D}x.mjs`])], table, [{ subject: "fix(94): explained", paths: ["spec/a.md", `${D}x.mjs`] }]), []);
+  has("an explanation that no commit has is a reason of its own", judgeStrayCommits([meta], table, [{ subject: "fix(94): ghost", paths: ["spec/a.md"] }]), "no commit since phase_base has that subject");
 
   // Blanking: comments and strings and template text go, line breaks and lengths stay, `${ }` code stays.
   const samples = ["a // c instanceof\nb", "x /* instanceof\n y */ z", 's = "globalThis \\" x"; y', "t = `a ${b as C} d\n e`; f", "u = 'it\\'s'; v\nw", "tail \\", "`unterminated ${x", "'open\nnext"];
