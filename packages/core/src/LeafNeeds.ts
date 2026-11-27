@@ -403,7 +403,7 @@ export const LEAF_VERDICTS = {
  * {@link LeafOutcome} is TS2741 until it says which kind it is; package-private,
  * read through the walk and never restated.
  */
-export const isUndetermined: Record<LeafOutcome, boolean> = {
+export const LEAF_UNDETERMINED: Record<LeafOutcome, boolean> = {
   Held: false,
   NotHeld: false,
   ValueAbsent: false,

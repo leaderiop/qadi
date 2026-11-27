@@ -5103,7 +5103,7 @@ other outcome, and the mark that says so is set exactly per the leaf table, the 
 [BEH-QD-838](behaviors/18-explanation.md#beh-qd-838-the-explanation-and-the-inspector-show-a-deny-row-that-cannot-be-established),
 [BEH-QD-839](behaviors/31-predicate-compilation.md#beh-qd-839-topredicate-and-the-renderers-agree-with-evaluate-on-a-deny-row-that-cannot-be-established)).
 
-**Source**: `packages/core/src/LeafNeeds.ts` (the closed per-outcome table `isUndetermined`, beside
+**Source**: `packages/core/src/LeafNeeds.ts` (the closed per-outcome table `LEAF_UNDETERMINED`, beside
 `LEAF_VERDICTS`, read by every interpreter and never restated), `packages/core/src/Walk.ts` (the leaf
 arms that set `Trace.undetermined`, its propagation through `AllOf`, `AnyOf`, `Labeled` and `Obliged`,
 and `evaluateRules`, which applies an undetermined `Deny` row, chooses the deciding row by index and

@@ -20,7 +20,7 @@ import { PolicyTooDeep } from "./Errors.ts";
 import type { VisibleFields } from "./FieldLattice.ts";
 import { mergeFields } from "./FieldLattice.ts";
 import type { Matcher, Verdict } from "./Matcher.ts";
-import { LEAF_VERDICTS, absenceOf, errorOf, isHeld, isUndetermined } from "./LeafNeeds.ts";
+import { LEAF_UNDETERMINED, LEAF_VERDICTS, absenceOf, errorOf, isHeld } from "./LeafNeeds.ts";
 import type {
   ActedOutcome,
   LeafOutcome,
@@ -122,7 +122,7 @@ const denyOver = (
 
 /** A leaf denial, marked exactly when the table says its outcome leaves the question open. */
 const denyFor = (policyTag: Policy["_tag"], outcome: LeafOutcome, reason: string): Trace =>
-  isUndetermined[outcome] ? denyMarked(policyTag, reason) : deny(policyTag, reason);
+  LEAF_UNDETERMINED[outcome] ? denyMarked(policyTag, reason) : deny(policyTag, reason);
 
 /**
  * Why an attribute policy refused, read from the matcher's `Verdict`.

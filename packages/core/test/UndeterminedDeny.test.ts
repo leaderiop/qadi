@@ -29,7 +29,7 @@ import { decisionHistoryPort } from "../src/DecisionHistory.ts";
 import { evaluate } from "../src/Evaluate.ts";
 import { explain, renderExplanation } from "../src/Explanation.ts";
 import type { LeafOutcome } from "../src/LeafNeeds.ts";
-import { LEAF_VERDICTS, isHeld, isUndetermined } from "../src/LeafNeeds.ts";
+import { LEAF_UNDETERMINED, LEAF_VERDICTS, isHeld } from "../src/LeafNeeds.ts";
 import * as M from "../src/Matcher.ts";
 import { obligation } from "../src/Obligation.ts";
 import { permission } from "../src/Permission.ts";
@@ -569,7 +569,7 @@ type Answer = "T" | "F" | "U";
 type Reading = (positive: boolean, optimistic: boolean) => boolean;
 
 const answerOf = (outcome: LeafOutcome): Answer =>
-  isHeld(outcome) ? "T" : isUndetermined[outcome] ? "U" : "F";
+  isHeld(outcome) ? "T" : LEAF_UNDETERMINED[outcome] ? "U" : "F";
 
 /** An open leaf reads true where truth helps the allow (positive polarity, optimistic), else false. */
 const leafReading =

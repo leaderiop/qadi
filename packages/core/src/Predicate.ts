@@ -32,7 +32,7 @@ import { askedOf, toPredicateSpan } from "./EvaluationSpan.ts";
 import type { Matcher, MatcherContext, ValueRef } from "./Matcher.ts";
 import { referencesResource } from "./Matcher.ts";
 import { getByPath, ownValue } from "./Operand.ts";
-import { LEAF_VERDICTS, absenceOf, errorOf, isHeld, isUndetermined } from "./LeafNeeds.ts";
+import { LEAF_UNDETERMINED, LEAF_VERDICTS, absenceOf, errorOf, isHeld } from "./LeafNeeds.ts";
 import type { ActionAbsence, LeafOutcome } from "./LeafNeeds.ts";
 import { effectiveEffect, fieldsOf, foldPolicy, foldPolicyCases } from "./Policy.ts";
 import { askActed, isAnyActedLeaf, readAttribute } from "./PortAccess.ts";
@@ -144,11 +144,11 @@ const established = (holds: Predicate): Judged => ({ holds, cannot: FALSE });
 const UNDETERMINED: Judged = { holds: FALSE, cannot: TRUE };
 
 /**
- * One leaf's answer: undetermined exactly when `isUndetermined` says its outcome is, so
+ * One leaf's answer: undetermined exactly when `LEAF_UNDETERMINED` says its outcome is, so
  * the table `Walk.ts` reads stays the only statement of which outcomes those are.
  */
 const answered = (outcome: LeafOutcome): Judged =>
-  isUndetermined[outcome] ? UNDETERMINED : established(constant(isHeld(outcome)));
+  LEAF_UNDETERMINED[outcome] ? UNDETERMINED : established(constant(isHeld(outcome)));
 
 /*
  * Module-local bindings of `Compare.ts`'s verdicts and `Operand.ts`'s own-property
