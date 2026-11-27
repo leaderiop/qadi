@@ -1018,3 +1018,137 @@ devtools project first, so each run also names `--project react`, and the `run:`
 - seen failing: packages/react/test/HydrationConformance.test.ts :: a seeded question read by the client: a re-check becomes counts and a report Rechecked a failed re-check moves the re-check counter, not the mismatch counter, and tells nothing
 - failing text: TypeError: Cannot read properties of undefined (reading 'policy')
 - failing text: TypeError: Cannot read properties of undefined (reading 'policy')
+
+## Plan 10
+
+The per-side type pins were added in this plan. The narrowing commit of plan 09 and this plan's pin commit each have their madge verdict recorded below, then every pin title of `packages/react/test/HydrationEvent.tst.ts` is seen failing on a scratch variant that leaves the library source compiling.
+
+- circular: refactor(93-09): split the hydration events into one closed union per side e0cd27b39309117d1341bcde4bfe356d0d90b577 Processed 246 files (813ms) (68 warnings)
+
+- circular: test(93-10): pin that an event of another side does not compile 4e69d28005fa024c5dab4a9262b72ad4c95cf3b5 Processed 246 files (764ms) (68 warnings)
+
+### pins-hydrate-takes-left-out: HydrateEvent gains LeftOut
+- scratch: pins-hydrate-takes-left-out at 4e69d28005
+- edit: HydrateEvent gains the dehydrate side's LeftOut tag, with an arm in projectHydrate so the library source still compiles
+- diff: d59151c4620ee55ccc2611b7deafe337f8dc42fef1548b0841d525f40e8cebe4 (1 files, +2 -0)
+- run: tstyche packages/react/test/HydrationEvent.tst.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationEvent.tst.ts :: each side's tags are written out
+- seen failing: packages/react/test/HydrationEvent.tst.ts :: no dehydrate event is a hydrate or re-check event
+- failing text: Error: Type '"LeftOut" | "PayloadRefused" | "EntriesDropped" | "Seeded"' is not the same as type '"PayloadRefused" | "EntriesDropped" | "Seeded"'.
+- failing text: Error: Type '{ readonly _tag: "LeftOut"; readonly reason: DehydrationDropReason; readonly entries: readonly DecisionEntry[]; }' is assignable to type '{ readonly _tag: "LeftOut"; readonly reason: DehydrationDropReason; readonly entries: readonly DecisionEntry[]; } | { readonly _tag: "PayloadRefused"; readonly reason: PayloadRefusalReason; readonly entries: readonly unknown[]; } | { readonly _tag: "EntriesDropped"; readonly reason: EntryDropReason; readonly entries: readonly unknown[]; } | { readonly _tag: "Seeded"; readonly count: number; }'.
+- failing text: Error: Type '"LeftOut" | "PayloadRefused" | "EntriesDropped" | "Seeded"' is not the same as type '"PayloadRefused" | "EntriesDropped" | "Seeded"'.
+
+### pins-dehydrate-takes-seeded: DehydrateEvent gains Seeded
+- scratch: pins-dehydrate-takes-seeded at 4e69d28005
+- edit: DehydrateEvent gains the hydrate side's Seeded tag, with an arm in projectDehydrate so the library source still compiles
+- diff: b5e9fd397d9cd61d7f89b9267c9e8ff21afa40e8a758c1f236641f4056587602 (1 files, +2 -0)
+- run: tstyche packages/react/test/HydrationEvent.tst.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationEvent.tst.ts :: each side's tags are written out
+- seen failing: packages/react/test/HydrationEvent.tst.ts :: no hydrate event is a dehydrate or re-check event
+- failing text: Error: Type '"Dehydrated" | "Seeded" | "LeftOut"' is not the same as type '"Dehydrated" | "LeftOut"'.
+- failing text: Error: Type '{ readonly _tag: "Seeded"; readonly count: number; }' is assignable to type '{ readonly _tag: "Dehydrated"; readonly count: number; } | { readonly _tag: "Seeded"; readonly count: number; } | { readonly _tag: "LeftOut"; readonly reason: DehydrationDropReason; readonly entries: readonly DecisionEntry[]; }'.
+- failing text: Error: Type '"Dehydrated" | "Seeded" | "LeftOut"' is not the same as type '"Dehydrated" | "LeftOut"'.
+
+### pins-hydrate-takes-recheck: HydrateEvent gains Rechecked
+- scratch: pins-hydrate-takes-recheck at 4e69d28005
+- edit: HydrateEvent gains the re-check side's Rechecked tag, with an arm in projectHydrate so the library source still compiles
+- diff: 588fd7ef12e1e4eb060142a3a6feff905418fdcbf3eca1c0f1bd608eeb3b7fa5 (1 files, +2 -0)
+- run: tstyche packages/react/test/HydrationEvent.tst.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationEvent.tst.ts :: each side's tags are written out
+- seen failing: packages/react/test/HydrationEvent.tst.ts :: a re-check is neither a dehydrate nor a hydrate event
+- seen failing: packages/react/test/HydrationEvent.tst.ts :: a re-check array is not a plan-side emitter's events
+- failing text: Error: Type '"PayloadRefused" | "EntriesDropped" | "Rechecked" | "Seeded"' is not the same as type '"PayloadRefused" | "EntriesDropped" | "Seeded"'.
+- failing text: Error: Type '{ readonly _tag: "Rechecked"; readonly mismatch: HydrationMismatch | undefined; }' is assignable to type '{ readonly _tag: "PayloadRefused"; readonly reason: PayloadRefusalReason; readonly entries: readonly unknown[]; } | { readonly _tag: "EntriesDropped"; readonly reason: EntryDropReason; readonly entries: readonly unknown[]; } | { readonly _tag: "Rechecked"; readonly mismatch: HydrationMismatch | undefined; } | { readonly _tag: "Seeded"; readonly count: number; }'.
+- failing text: Error: Type 'readonly { readonly _tag: "Rechecked"; readonly mismatch: HydrationMismatch | undefined; }[]' is assignable to type 'readonly ({ readonly _tag: "PayloadRefused"; readonly reason: PayloadRefusalReason; readonly entries: readonly unknown[]; } | { readonly _tag: "EntriesDropped"; readonly reason: EntryDropReason; readonly entries: readonly unknown[]; } | { readonly _tag: "Rechecked"; readonly mismatch: HydrationMismatch | undefined; } | { readonly _tag: "Seeded"; readonly count: number; })[]'.
+
+### pins-recheck-takes-dropped: RecheckEvent gains EntriesDropped
+- scratch: pins-recheck-takes-dropped at 4e69d28005
+- edit: RecheckEvent gains the hydrate side's EntriesDropped tag, with an arm in projectRecheck so the library source still compiles
+- diff: 3d8adb0dfd61bebeab865d6307ffb3035440ad173980f4f78cc4cacf0a7e3b28 (1 files, +2 -0)
+- run: tstyche packages/react/test/HydrationEvent.tst.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationEvent.tst.ts :: each side's tags are written out
+- seen failing: packages/react/test/HydrationEvent.tst.ts :: no hydrate event is a dehydrate or re-check event
+- failing text: Error: Type '"EntriesDropped" | "Rechecked"' is not the same as type '"Rechecked"'.
+- failing text: Error: Type '{ readonly _tag: "EntriesDropped"; readonly reason: EntryDropReason; readonly entries: readonly unknown[]; }' is assignable to type '{ readonly _tag: "EntriesDropped"; readonly reason: EntryDropReason; readonly entries: readonly unknown[]; } | { readonly _tag: "Rechecked"; readonly mismatch: HydrationMismatch | undefined; }'.
+- failing text: Error: Type '"EntriesDropped" | "Rechecked"' is not the same as type '"Rechecked"'.
+
+### pins-full-union-short: HydrationEvent drops RecheckEvent
+- scratch: pins-full-union-short at 4e69d28005
+- edit: HydrationEvent is only DehydrateEvent | HydrateEvent; nothing in library source names the sum
+- diff: fd6df1e0cd05886a9fd521f68712dbea14fe9c8150f357c53d91eae035a2647a (1 files, +1 -1)
+- run: tstyche packages/react/test/HydrationEvent.tst.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationEvent.tst.ts :: the full union is the three sides and nothing else
+- failing text: Error: Type 'HydrationEvent' is not the same as type '{ readonly _tag: "Dehydrated"; readonly count: number; } | { readonly _tag: "LeftOut"; readonly reason: DehydrationDropReason; readonly entries: readonly DecisionEntry[]; } | { readonly _tag: "PayloadRefused"; readonly reason: PayloadRefusalReason; readonly entries: readonly unknown[]; } | { readonly _tag: "EntriesDropped"; readonly reason: EntryDropReason; readonly entries: readonly unknown[]; } | { readonly _tag: "Seeded"; readonly count: number; } | { readonly _tag: "Rechecked"; readonly mismatch: HydrationMismatch | undefined; }'.
+- failing text: Error: Type '"Dehydrated" | "LeftOut" | "PayloadRefused" | "EntriesDropped" | "Seeded"' is not the same as type '"Dehydrated" | "LeftOut" | "PayloadRefused" | "EntriesDropped" | "Seeded" | "Rechecked"'.
+- failing text: Error: Type 'HydrationEvent' is not the same as type '{ readonly _tag: "Dehydrated"; readonly count: number; } | { readonly _tag: "LeftOut"; readonly reason: DehydrationDropReason; readonly entries: readonly DecisionEntry[]; } | { readonly _tag: "PayloadRefused"; readonly reason: PayloadRefusalReason; readonly entries: readonly unknown[]; } | { readonly _tag: "EntriesDropped"; readonly reason: EntryDropReason; readonly entries: readonly unknown[]; } | { readonly _tag: "Seeded"; readonly count: number; } | { readonly _tag: "Rechecked"; readonly mismatch: HydrationMismatch | undefined; }'.
+
+### pins-slot-optional: DehydrateHooks.leftOut optional
+- scratch: pins-slot-optional at 4e69d28005
+- edit: DehydrateHooks.leftOut is declared optional (leftOut?:)
+- diff: a4b0c0887444e5636d69e4f35ff91aa7c2e8d58ace5085a8edfcf1d33ca6363d (1 files, +1 -1)
+- run: tstyche packages/react/test/HydrationEvent.tst.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationEvent.tst.ts :: a type with no reporter slot is not a side's hooks, and a slot set to undefined is
+- failing text: Error: Type 'Record<never, never>' is assignable to type 'DehydrateHooks'.
+- failing text: Error: Type 'Record<never, never>' is assignable to type 'DehydrateHooks'.
+
+### pins-plan-full-union: HydrationPlan.events over the full union
+- scratch: pins-plan-full-union at 4e69d28005
+- edit: HydrationPlan.events is typed over HydrationEvent, and hydrateWith narrows the array by tag before emitHydrate so the library source still compiles
+- diff: 43cb839b022c8f318ed1d899ed3c6ae4ed6d0a2e71f154e8d03418ff0f347092 (1 files, +3 -3)
+- run: tstyche packages/react/test/HydrationEvent.tst.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationEvent.tst.ts :: each planner's events are its own side's
+- failing text: Error: Type 'readonly HydrationEvent[]' is not the same as type 'readonly ({ readonly _tag: "PayloadRefused"; readonly reason: PayloadRefusalReason; readonly entries: readonly unknown[]; } | { readonly _tag: "EntriesDropped"; readonly reason: EntryDropReason; readonly entries: readonly unknown[]; } | { readonly _tag: "Seeded"; readonly count: number; })[]'.
+- failing text: Error: Type 'readonly HydrationEvent[]' is not the same as type 'readonly ({ readonly _tag: "PayloadRefused"; readonly reason: PayloadRefusalReason; readonly entries: readonly unknown[]; } | { readonly _tag: "EntriesDropped"; readonly reason: EntryDropReason; readonly entries: readonly unknown[]; } | { readonly _tag: "Seeded"; readonly count: number; })[]'.
+
+### pins-emitter-full-union: emitHydrate takes the full union
+- scratch: pins-emitter-full-union at 4e69d28005
+- edit: emitHydrate's first parameter is typed over HydrationEvent and the loop keeps the three hydrate tags, so the library source still compiles
+- diff: 806c6fa23a76c34388d5de5247f2188e323f7d69f1f7f7dc45460cb7e1592cf1 (1 files, +2 -2)
+- run: tstyche packages/react/test/HydrationEvent.tst.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationEvent.tst.ts :: a re-check array is not a plan-side emitter's events
+- seen failing: packages/react/test/HydrationEvent.tst.ts :: a plan-side emitter does not take the other plan side's events
+- failing text: Error: Type 'readonly { readonly _tag: "Rechecked"; readonly mismatch: HydrationMismatch | undefined; }[]' is assignable to type 'readonly HydrationEvent[]'.
+- failing text: Error: Type 'readonly ({ readonly _tag: "Dehydrated"; readonly count: number; } | { readonly _tag: "LeftOut"; readonly reason: DehydrationDropReason; readonly entries: readonly DecisionEntry[]; })[]' is assignable to type 'readonly HydrationEvent[]'.
+- failing text: Error: Type 'readonly { readonly _tag: "Rechecked"; readonly mismatch: HydrationMismatch | undefined; }[]' is assignable to type 'readonly HydrationEvent[]'.
+
+### pins-extra-slot: HydrateHooks gains a second required slot
+- scratch: pins-extra-slot at 4e69d28005
+- edit: HydrateHooks gains a second required slot (extra) and hydrateWith supplies it, so the library source still compiles
+- diff: b015aafd19f83eef355915513c376158b3fcbaa12b0297676cf7a57297230607 (2 files, +2 -0)
+- run: tstyche packages/react/test/HydrationEvent.tst.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationEvent.tst.ts :: each side's hooks name exactly one slot
+- seen failing: packages/react/test/HydrationEvent.tst.ts :: a type with no reporter slot is not a side's hooks, and a slot set to undefined is
+- failing text: Error: Type 'keyof HydrateHooks' is not the same as type '"dropped"'.
+- failing text: Error: Type '{ readonly dropped: undefined; }' is not assignable to type 'HydrateHooks'.
+- failing text: Error: Type 'keyof HydrateHooks' is not the same as type '"dropped"'.
+
+### pins-emitter-recheck-full-union: emitRecheck takes a hydrate event too
+- scratch: pins-emitter-recheck-full-union at 4e69d28005
+- edit: emitRecheck's first parameter is typed RecheckEvent | HydrateEvent and it emits only a Rechecked event, so the library source still compiles
+- diff: 5a1a459b0c588e0ddebb90724c245f938e7e1990c1437f5234297fa2eceae8e3 (1 files, +3 -1)
+- run: tstyche packages/react/test/HydrationEvent.tst.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationEvent.tst.ts :: the re-check emitter takes one re-check event and no other side's
+- failing text: Error: Type '{ readonly _tag: "PayloadRefused"; readonly reason: PayloadRefusalReason; readonly entries: readonly unknown[]; } | { readonly _tag: "EntriesDropped"; readonly reason: EntryDropReason; readonly entries: readonly unknown[]; } | { readonly _tag: "Seeded"; readonly count: number; }' is assignable to type '{ readonly _tag: "PayloadRefused"; readonly reason: PayloadRefusalReason; readonly entries: readonly unknown[]; } | { readonly _tag: "EntriesDropped"; readonly reason: EntryDropReason; readonly entries: readonly unknown[]; } | { readonly _tag: "Seeded"; readonly count: number; } | { readonly _tag: "Rechecked"; readonly mismatch: HydrationMismatch | undefined; }'.
+- failing text: Error: Type '{ readonly _tag: "PayloadRefused"; readonly reason: PayloadRefusalReason; readonly entries: readonly unknown[]; } | { readonly _tag: "EntriesDropped"; readonly reason: EntryDropReason; readonly entries: readonly unknown[]; } | { readonly _tag: "Seeded"; readonly count: number; }' is assignable to type '{ readonly _tag: "PayloadRefused"; readonly reason: PayloadRefusalReason; readonly entries: readonly unknown[]; } | { readonly _tag: "EntriesDropped"; readonly reason: EntryDropReason; readonly entries: readonly unknown[]; } | { readonly _tag: "Seeded"; readonly count: number; } | { readonly _tag: "Rechecked"; readonly mismatch: HydrationMismatch | undefined; }'.
+
+Each of the nine variants above, and the tenth (`pins-emitter-recheck-full-union`), was type-checked before its run with `pnpm exec tsc -p packages/react/tsconfig.src.json --noEmit` in its clone (the built `packages/core/lib` copied in) and exited 0, so each turned a pin red with the library source still compiling.
