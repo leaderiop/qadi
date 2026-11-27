@@ -51,45 +51,45 @@ Base titles: 39 (`packages/react/test/HydrationDropEvents.test.ts`)
 
 | File | Base title | Fate | Detail |
 | ---- | ---------- | ---- | ------ |
-| HydrationDropEvents.test.ts | all three entry reasons beside a good entry are three events in the declared order | open | |
-| HydrationDropEvents.test.ts | a malformed entry alone is one MalformedEntry event | open | |
-| HydrationDropEvents.test.ts | a payload with nothing to drop reports nothing and seeds every entry | open | |
-| HydrationDropEvents.test.ts | an entry nested past the bound alone is one EntryTooDeep event | open | |
-| HydrationDropEvents.test.ts | an undecodable policy alone is one UndecodablePolicy event | open | |
-| HydrationDropEvents.test.ts | an entry whose trace disagrees with its policy alone is one MalformedEntry event | open | |
-| HydrationDropEvents.test.ts | EntryTooDeep precedes UndecodablePolicy when the input lists UndecodablePolicy first | open | |
-| HydrationDropEvents.test.ts | EntryTooDeep precedes UndecodablePolicy when the input lists EntryTooDeep first | open | |
-| HydrationDropEvents.test.ts | MalformedEntry precedes UndecodablePolicy when the input lists UndecodablePolicy first | open | |
-| HydrationDropEvents.test.ts | MalformedEntry precedes UndecodablePolicy when the input lists MalformedEntry first | open | |
-| HydrationDropEvents.test.ts | EntryTooDeep precedes MalformedEntry when the input lists MalformedEntry first | open | |
-| HydrationDropEvents.test.ts | EntryTooDeep precedes MalformedEntry when the input lists EntryTooDeep first | open | |
-| HydrationDropEvents.test.ts | a malformed and a disagreeing entry share one MalformedEntry event in input order | open | |
-| HydrationDropEvents.test.ts | a disagreeing entry before a malformed one keeps input order in their shared event | open | |
-| HydrationDropEvents.test.ts | two entries nested past the bound share one EntryTooDeep event | open | |
-| HydrationDropEvents.test.ts | a value that is not an envelope is MalformedPayload with no entries and counts one | open | |
-| HydrationDropEvents.test.ts | an envelope with an excess key is MalformedPayload with the entries it showed | open | |
-| HydrationDropEvents.test.ts | version 3 is UnsupportedPayloadVersion with every entry it carried | open | |
-| HydrationDropEvents.test.ts | a payload with no version is UnsupportedPayloadVersion | open | |
-| HydrationDropEvents.test.ts | a subjectId nested past the bound is PayloadTooDeep | open | |
-| HydrationDropEvents.test.ts | another subject is PayloadSubjectMismatch with every entry, malformed ones included | open | |
-| HydrationDropEvents.test.ts | another subject with no entries is PayloadSubjectMismatch and counts one | open | |
-| HydrationDropEvents.test.ts | entries with no subject are PayloadSubjectMismatch | open | |
-| HydrationDropEvents.test.ts | an empty payload with no subject reports and counts nothing | open | |
-| HydrationDropEvents.test.ts | an empty payload for this subject reports and counts nothing | open | |
-| HydrationDropEvents.test.ts | hydrateWith reports each entry drop once and in declared order | open | |
-| HydrationDropEvents.test.ts | hydrateWith refuses a payload whole with exactly one event | open | |
-| HydrationDropEvents.test.ts | entries of one subject that all encode report nothing and write every entry | open | |
-| HydrationDropEvents.test.ts | an entry for another subject is one ForeignSubject event | open | |
-| HydrationDropEvents.test.ts | an entry whose policy does not encode is one UnencodablePolicy event | open | |
-| HydrationDropEvents.test.ts | ForeignSubject is reported before UnencodablePolicy whatever the input order | open | |
-| HydrationDropEvents.test.ts | an entry both foreign and unencodable is ForeignSubject only | open | |
-| HydrationDropEvents.test.ts | an unencodable first entry still names the subject | open | |
-| HydrationDropEvents.test.ts | no entries writes an empty payload and reports nothing | open | |
-| HydrationDropEvents.test.ts | a single foreign-looking entry names its own subject and is written | open | |
-| HydrationDropEvents.test.ts | dehydrateWith reports each left-out entry once and in declared order | open | |
-| HydrationDropEvents.test.ts | each call collects into its own buckets | open | |
-| HydrationDropEvents.test.ts | each call collects into its own buckets › a second hydration reports only its own drops | open | |
-| HydrationDropEvents.test.ts | each call collects into its own buckets › a second dehydration reports only what it left out | open | |
+| HydrationDropEvents.test.ts | all three entry reasons beside a good entry are three events in the declared order | moved | moved to `HydrationPlan.test.ts :: all three entry reasons beside a good entry are three events in the declared order` |
+| HydrationDropEvents.test.ts | a malformed entry alone is one MalformedEntry event | moved | moved to `HydrationPlan.test.ts :: a malformed entry alone is one MalformedEntry event` |
+| HydrationDropEvents.test.ts | a payload with nothing to drop reports nothing and seeds every entry | deleted | reason: each property now has its own seam, the plan row for its events and order and the conformance row for its counts; held by `HydrationPlan.test.ts` (a payload with nothing to drop seeds every entry under one Seeded event) and `HydrationConformance.test.ts` (the entries seeded are counted as seeded and nothing is announced) |
+| HydrationDropEvents.test.ts | an entry nested past the bound alone is one EntryTooDeep event | moved | moved to `HydrationPlan.test.ts :: an entry nested past the bound alone is one EntryTooDeep event` |
+| HydrationDropEvents.test.ts | an undecodable policy alone is one UndecodablePolicy event | moved | moved to `HydrationPlan.test.ts :: an undecodable policy alone is one UndecodablePolicy event` |
+| HydrationDropEvents.test.ts | an entry whose trace disagrees with its policy alone is one MalformedEntry event | moved | moved to `HydrationPlan.test.ts :: an entry whose trace disagrees with its policy alone is one MalformedEntry event` |
+| HydrationDropEvents.test.ts | EntryTooDeep precedes UndecodablePolicy when the input lists UndecodablePolicy first | moved | moved to `HydrationPlan.test.ts :: EntryTooDeep precedes UndecodablePolicy when the input lists UndecodablePolicy first` |
+| HydrationDropEvents.test.ts | EntryTooDeep precedes UndecodablePolicy when the input lists EntryTooDeep first | moved | moved to `HydrationPlan.test.ts :: EntryTooDeep precedes UndecodablePolicy when the input lists EntryTooDeep first` |
+| HydrationDropEvents.test.ts | MalformedEntry precedes UndecodablePolicy when the input lists UndecodablePolicy first | moved | moved to `HydrationPlan.test.ts :: MalformedEntry precedes UndecodablePolicy when the input lists UndecodablePolicy first` |
+| HydrationDropEvents.test.ts | MalformedEntry precedes UndecodablePolicy when the input lists MalformedEntry first | moved | moved to `HydrationPlan.test.ts :: MalformedEntry precedes UndecodablePolicy when the input lists MalformedEntry first` |
+| HydrationDropEvents.test.ts | EntryTooDeep precedes MalformedEntry when the input lists MalformedEntry first | moved | moved to `HydrationPlan.test.ts :: EntryTooDeep precedes MalformedEntry when the input lists MalformedEntry first` |
+| HydrationDropEvents.test.ts | EntryTooDeep precedes MalformedEntry when the input lists EntryTooDeep first | moved | moved to `HydrationPlan.test.ts :: EntryTooDeep precedes MalformedEntry when the input lists EntryTooDeep first` |
+| HydrationDropEvents.test.ts | a malformed and a disagreeing entry share one MalformedEntry event in input order | moved | moved to `HydrationPlan.test.ts :: a malformed and a disagreeing entry share one MalformedEntry event in input order` |
+| HydrationDropEvents.test.ts | a disagreeing entry before a malformed one keeps input order in their shared event | moved | moved to `HydrationPlan.test.ts :: a disagreeing entry before a malformed one keeps input order in their shared event` |
+| HydrationDropEvents.test.ts | two entries nested past the bound share one EntryTooDeep event | moved | moved to `HydrationPlan.test.ts :: two entries nested past the bound share one EntryTooDeep event` |
+| HydrationDropEvents.test.ts | a value that is not an envelope is MalformedPayload with no entries and counts one | deleted | reason: each property now has its own seam, the plan row for its events and order and the conformance row for its counts; held by `HydrationPlan.test.ts` (a value that is not an envelope is one MalformedPayload event with no entries) and `HydrationConformance.test.ts` (a payload that is not an envelope still counts one drop, with no entries) |
+| HydrationDropEvents.test.ts | an envelope with an excess key is MalformedPayload with the entries it showed | moved | moved to `HydrationPlan.test.ts :: an envelope with an excess key is MalformedPayload with the entries it showed` |
+| HydrationDropEvents.test.ts | version 3 is UnsupportedPayloadVersion with every entry it carried | moved | moved to `HydrationPlan.test.ts :: version 3 is UnsupportedPayloadVersion with every entry it carried` |
+| HydrationDropEvents.test.ts | a payload with no version is UnsupportedPayloadVersion | moved | moved to `HydrationPlan.test.ts :: a payload with no version is UnsupportedPayloadVersion` |
+| HydrationDropEvents.test.ts | a subjectId nested past the bound is PayloadTooDeep | moved | moved to `HydrationPlan.test.ts :: a subjectId nested past the bound is PayloadTooDeep` |
+| HydrationDropEvents.test.ts | another subject is PayloadSubjectMismatch with every entry, malformed ones included | moved | moved to `HydrationPlan.test.ts :: another subject is PayloadSubjectMismatch with every entry, malformed ones included` |
+| HydrationDropEvents.test.ts | another subject with no entries is PayloadSubjectMismatch and counts one | deleted | reason: each property now has its own seam, the plan row for its events and order and the conformance row for its counts; held by `HydrationPlan.test.ts` (another subject with no entries is one PayloadSubjectMismatch event with no entries) and `HydrationConformance.test.ts` (a payload of another subject with no entries still counts one drop) |
+| HydrationDropEvents.test.ts | entries with no subject are PayloadSubjectMismatch | moved | moved to `HydrationPlan.test.ts :: entries with no subject are PayloadSubjectMismatch` |
+| HydrationDropEvents.test.ts | an empty payload with no subject reports and counts nothing | deleted | reason: each property now has its own seam, the plan row for its events and order and the conformance row for its counts; held by `HydrationPlan.test.ts` (an empty payload with no subject has no event at all) and `HydrationEvent.test.ts` (counts nothing for no entries) |
+| HydrationDropEvents.test.ts | an empty payload for this subject reports and counts nothing | deleted | reason: each property now has its own seam, the plan row for its events and order and the conformance row for its counts; held by `HydrationPlan.test.ts` (an empty payload for this subject is one Seeded event of zero) and `HydrationEvent.test.ts` (moves the seeded counter by its count and nothing else, and announces nothing) |
+| HydrationDropEvents.test.ts | hydrateWith reports each entry drop once and in declared order | moved | moved to `HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds` |
+| HydrationDropEvents.test.ts | hydrateWith refuses a payload whole with exactly one event | moved | moved to `HydrationPlan.test.ts :: planHydration refuses a payload whole with exactly one event and no seeds` |
+| HydrationDropEvents.test.ts | entries of one subject that all encode report nothing and write every entry | deleted | reason: each property now has its own seam, the plan row for its events and order and the conformance row for its counts; held by `HydrationPlan.test.ts` (entries of one subject that all encode are all written under one Dehydrated event) and `HydrationConformance.test.ts` (the entries written are counted as dehydrated and nothing is announced) |
+| HydrationDropEvents.test.ts | an entry for another subject is one ForeignSubject event | moved | moved to `HydrationPlan.test.ts :: an entry for another subject is one ForeignSubject event` |
+| HydrationDropEvents.test.ts | an entry whose policy does not encode is one UnencodablePolicy event | moved | moved to `HydrationPlan.test.ts :: an entry whose policy does not encode is one UnencodablePolicy event` |
+| HydrationDropEvents.test.ts | ForeignSubject is reported before UnencodablePolicy whatever the input order | deleted | reason: each property now has its own seam, the plan row for its events and order and the conformance row for its counts; held by `HydrationPlan.test.ts` (ForeignSubject is listed before UnencodablePolicy when the foreign entry comes first, and last) and `HydrationConformance.test.ts` (inside each report its reason and every earlier one are counted and the written entries are not yet) |
+| HydrationDropEvents.test.ts | an entry both foreign and unencodable is ForeignSubject only | moved | moved to `HydrationPlan.test.ts :: an entry both foreign and unencodable is ForeignSubject only` |
+| HydrationDropEvents.test.ts | an unencodable first entry still names the subject | moved | moved to `HydrationPlan.test.ts :: an unencodable first entry still names the subject` |
+| HydrationDropEvents.test.ts | no entries writes an empty payload and reports nothing | deleted | reason: each property now has its own seam, the plan row for its events and order and the conformance row for its counts; held by `HydrationPlan.test.ts` (no entries is an empty payload naming no subject and one Dehydrated event of zero) |
+| HydrationDropEvents.test.ts | a single foreign-looking entry names its own subject and is written | moved | moved to `HydrationPlan.test.ts :: a single foreign-looking entry names its own subject and is written` |
+| HydrationDropEvents.test.ts | dehydrateWith reports each left-out entry once and in declared order | moved | moved to `HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order` |
+| HydrationDropEvents.test.ts | each call collects into its own buckets | moved | moved to `HydrationPlan.test.ts :: each plan collects into its own buckets` |
+| HydrationDropEvents.test.ts | each call collects into its own buckets › a second hydration reports only its own drops | moved | moved to `HydrationPlan.test.ts :: each plan collects into its own buckets › a second hydration plan names only its own entries` |
+| HydrationDropEvents.test.ts | each call collects into its own buckets › a second dehydration reports only what it left out | moved | moved to `HydrationPlan.test.ts :: each plan collects into its own buckets › a second dehydration plan names only what it left out` |
 
 ## HydrationEngine.test.ts
 
