@@ -346,3 +346,78 @@ The join pin pair of the input type, planted on a scratch clone at the head this
 - seen failing: packages/devtools/test/model/Gates.tst.ts :: the join's input cannot carry supplied questions and an unsampled flag together
 - failing text: Error: Expression is not callable with the given argument.
 - failing text: Error: Expression is not callable with the given argument.
+
+## Plan 10
+
+The rewrite commit's graph verdict, the rows ledger, and the five variants of the join's new arms, each run on a scratch clone against the landed code.
+
+### circular: refactor(92-09): the join reads the feed's two reads through two matchers
+- commit: a01b9b8d9a35f2f067d0e69f7103d11c260a3292
+- head: 0e16ac1de11d72059f384f86159a8046eead65fa
+- run: pnpm circular
+- exit: 0
+- madge: Processed 246 files (809ms) (68 warnings)
+
+### fromasked-failed-withheld
+- scratch: v10a at 0e16ac1de1
+- edit: in Gates.ts's fromAsked, the Failed arm returns QUESTIONS_UNSAMPLED while the poll is unsampled (a failed thunk read is withheld like the other two)
+- diff: b4b184e145141e4c75a2ae8e025a5f85dbe22afea0b030b054ec5524d33b1f4c (1 files, +1 -1)
+- run: vitest --project devtools packages/devtools/test/model/Gates.join.characterisation.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/devtools/test/model/Gates.join.characterisation.test.ts :: the join's inputs every combination of the two reads, the supplied questions and the poll's flag decides the same two views and rows
+- failing text: AssertionError: registry=Unwatched asked=Failed supplied=absent poll=unsampled: expected { gates: 'Absent', …(4) } to deeply equal { gates: 'Absent', …(4) }
+
+### fromregistry-failed-claims
+- scratch: v10b at 0e16ac1de1
+- edit: in Gates.ts's fromRegistry, the Failed arm answers askingOf with [] (a registry nobody could read claims nothing is mounted)
+- diff: bd68c5b81b908be8ce62c5ed6c1475b68cc4559898ee77af2362c4ecd18fa646 (1 files, +1 -1)
+- run: vitest --project devtools packages/devtools/test/model/Gates.join.characterisation.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/devtools/test/model/Gates.join.characterisation.test.ts :: the join's inputs every combination of the two reads, the supplied questions and the poll's flag decides the same two views and rows
+- failing text: AssertionError: registry=Failed asked=Unhanded supplied=listed poll=unsampled: expected { …(5) } to deeply equal { …(5) }
+
+### fromregistry-read-copies
+- scratch: v10c at 0e16ac1de1
+- edit: in Gates.ts's fromRegistry, the Read arm hands [...instances] to the listing instead of the registry's own array
+- diff: e5e53a3446a6f4ca3736a890d366c8f16fd3c07391b03e74b89df6c147927eda (1 files, +1 -1)
+- run: vitest --project devtools packages/devtools/test/model/Gates.join.characterisation.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/devtools/test/model/Gates.join.characterisation.test.ts :: the join's inputs every combination of the two reads, the supplied questions and the poll's flag decides the same two views and rows
+- seen failing: packages/devtools/test/model/Gates.join.characterisation.test.ts :: the join's inputs a registry that is absent or could not be read hands over one shared empty list, and a read registry its own array
+- failing text: AssertionError: registry=Empty asked=Unhanded supplied=absent poll=unsampled: expected { gates: 'Empty', …(4) } to deeply equal { gates: 'Empty', …(4) }
+- failing text: AssertionError: expected [] to equal []
+
+### fold-flag-kept
+- scratch: v10d at 0e16ac1de1
+- edit: in Gates.ts's joinSourcesOf, the supplied branch returns unsampled: pollUnsampled instead of false (the fold keeps the flag for supplied questions)
+- diff: cd501ff3212066536eb7193f913af2b38fbe964e814cd514965e106b74714835 (1 files, +1 -1)
+- run: typecheck
+- exit: 2
+- result: seen failing
+- failing text: packages/devtools/src/model/Gates.ts(372,7): error TS2322: Type '{ feed: GatesSnapshot; supplied: readonly AskedQuestionLike[]; unsampled: boolean; }' is not assignable to type 'JoinSources'.
+- tsc: packages/devtools/src/model/Gates.ts TS2322 x1
+
+### key-raw-flag
+- scratch: v10e at 0e16ac1de1
+- edit: in DockModel.ts's questions key, the literal { feed: gatesFeed.getSnapshot(), supplied: held.reading?.questions, unsampled: isUnsampled(shownReading.getSnapshot().status) } replaces the joinSourcesOf call (the poll's flag is not folded)
+- diff: dd56806a58e43463e6ebe662dc623b39eb43e802633388b5e8a3c6a027c45950 (1 files, +5 -5)
+- run: vitest --project devtools packages/devtools/test/model/DockModel.test.ts -t the questions store moves once per key field
+- exit: 1
+- result: seen failing
+- seen failing: packages/devtools/test/model/DockModel.test.ts :: the questions store (M32, M32 b, M34, M36, M47, P2) the questions store moves once per key field
+- failing text: AssertionError: a status flip with supplied questions keeps the snapshot: expected { gates: { _tag: 'Absent' }, …(2) } to equal { gates: { _tag: 'Absent' }, …(2) }
+
+### key-raw-flag-typecheck
+- scratch: v10e at 0e16ac1de1
+- edit: the same edit as key-raw-flag, run under the compiler: the literal is assignable to neither member of JoinSources
+- diff: dd56806a58e43463e6ebe662dc623b39eb43e802633388b5e8a3c6a027c45950 (1 files, +5 -5)
+- run: typecheck
+- exit: 2
+- result: seen failing
+- failing text: packages/devtools/src/model/DockModel.ts(62,3): error TS6133: 'joinSourcesOf' is declared but its value is never read.
+- failing text: packages/devtools/src/model/DockModel.ts(349,7): error TS2322: Type '{ feed: GatesSnapshot; supplied: readonly AskedQuestionLike[] | undefined; unsampled: boolean; }' is not assignable to type 'JoinSources'.
+- tsc: packages/devtools/src/model/DockModel.ts TS2322 x1
+- tsc: packages/devtools/src/model/DockModel.ts TS6133 x1
