@@ -285,3 +285,85 @@ close: 21 required table commits have no commit since phase_base, the first is d
 ## Plan 09
 
 - circular: test(95-09): pin what each feed holds after a nested or a closed configure, and each gates source's kept failure | 97d00cbb53ea09ee43f24fb579088935a2e98b7c | 244 files, no cycle
+
+## Plan 10
+
+### write-after: the prologue holds the wanted inputs after the steps ran, so a configure nested in a step reads the older held inputs; CH1, CH2 and CH3 fail
+- variant: in the clone's ConfigurePrologue.ts the last two lines of makeConfigure's returned function swapped: steps(wanted, before); rule.hold(wanted);
+- command: pnpm exec vitest run --project devtools packages/devtools/test/model/ConfigureHeld.characterisation.test.ts -t CH[123] 
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |devtools| test/model/ConfigureHeld.characterisation.test.ts > what a feed holds after a nested or a closed configure > CH1 a configure nested in the diagnostics feed's Starting notification leaves the feed holding the inner options
+AssertionError: expected 3 to equal +0
+```
+- result: seen failing
+- reach: the whole devtools project on the clone ran 2106 tests and failed 204, the context's 197 plus the 3 CH rows and the 4 GF rows that this plan's pins add. Failed per file: DevtoolsDock.test.tsx 43, TimelineFeed.test.ts 32, GatesFeed.test.ts 20, DockModel.listeners.test.ts 19, DockModel.test.ts 17, QuestionsPanel.feed.characterisation.test.tsx 13, DockFrame.announce.characterisation.test.tsx 10, TimelineNotice.test.tsx 8, ConfigurePrologue.test.ts 5 (CP3, CP4, CP5, CP7, CP8), StatedRun.characterisation.test.ts 4, QuestionsPanel.thunk.test.tsx 4, GatesFeed.failures.test.ts 4 (GF5 to GF8, each failing with `expected Failed, read Unhanded`), ConfigureHeld.characterisation.test.ts 3 (CH1, CH2, CH3), ConfigureRule.test.ts 3 (CR4, CR20, CR22), DockFrame.stops.characterisation.test.tsx 3, TimelineLifetime.test.tsx 3, TimelineFeed.listeners.test.ts 3, useTimeline.inputs.characterisation.test.tsx 3, useTimeline.test.tsx 3, TimelineFeed.stop.test.ts 2, ConfigureFirstRender.characterisation.test.tsx 1, DiagnosticsScreens.test.tsx 1.
+- reach: CH4, CH5 and CH6 stay green under this variant: the closed guard is untouched, so a configure after close still returns first.
+
+### closed-after-normaliser: the closed guard runs after the normaliser, so a refused capacity throws after the scope closed; CH4 fails
+- variant: in the clone's ConfigurePrologue.ts the line 'if (rule.closed()) return;' moved after 'const wanted = rule.complete(raw);'
+- command: pnpm exec vitest run --project devtools packages/devtools/test/model/ConfigureHeld.characterisation.test.ts -t CH[456] 
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |devtools| test/model/ConfigureHeld.characterisation.test.ts > what a feed holds after a nested or a closed configure > CH4 a configure after the timeline feed's scope closed does not throw, reads nothing and publishes nothing, a refused capacity included
+AssertionError: expected true to be false
+```
+- result: seen failing
+- reach: CH4 is the one CH row red (the timeline's refused capacity throws once the scope closed). CH5 and CH6 stay green under this variant by the measured fact that neither normaliser reads host code: the diagnostics feed's `completeDiagnosticsOptions` and the gates feed's `completeGatesInputs` complete their input and cannot throw, so moving the guard past them changes nothing a closed configure does; the rows' reads and publishes sit behind the guard, which still runs before them. They are red under closed-guard-dropped below.
+- reach: the whole devtools project on the clone ran 2106 tests and failed 6: CH4, CP1, CP2, CP3, CP8 and StatedRun.characterisation.test.ts SC12.
+
+### closed-guard-dropped: the closed guard is deleted, so a configure after the scope closed reads, holds and publishes; CH4, CH5 and CH6 fail
+- variant: in the clone's ConfigurePrologue.ts the line 'if (rule.closed()) return;' deleted
+- command: pnpm exec vitest run --project devtools packages/devtools/test/model/ConfigureHeld.characterisation.test.ts -t CH[456] 
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |devtools| test/model/ConfigureHeld.characterisation.test.ts > what a feed holds after a nested or a closed configure > CH4 a configure after the timeline feed's scope closed does not throw, reads nothing and publishes nothing, a refused capacity included
+AssertionError: expected true to be false
+```
+- result: seen failing
+- reach: CH4 (the refused capacity throws), CH5 (the `undefined` configure publishes `Off`; the options configure before it leaves no trace, since the stated run starts nothing once closed) and CH6 (the publish reads the new registry, whose `instances()` throws) are all red; the failing text of CH5 and CH6 is `expected 1 to equal +0`.
+- reach: the whole devtools project on the clone ran 2106 tests and failed 12: CH4, CH5, CH6, CP1, CP2, CP3, CP8, DiagnosticsFeed.test.ts F25, DockModel.test.ts M36, GatesFeed.test.ts G36, StatedRun.characterisation.test.ts SC12 and TimelineFeed.test.ts TF24.
+
+### memo-reason: both reads store and compare the throw's reason instead of its key, so two throws of one failure from two call sites build a new Failed; GF1 and GF5 fail
+- variant: in the clone's GatesFeed.ts readRegistry and readAsked, 'registryKey = failure.key' and 'askedKey = failure.key' and each 'previousKey === failure.key' read failure.reason
+- command: pnpm exec vitest run --project devtools packages/devtools/test/model/GatesFeed.failures.test.ts -t GF[15] 
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |devtools| test/model/GatesFeed.failures.test.ts > the gates feed's kept failure > GF1 a registry that throws one failure from two call sites keeps its first Failed and notifies nothing
+AssertionError: expected { …(2) } to equal { …(2) }
+```
+- result: seen failing
+- reach: the whole of GatesFeed.failures.test.ts on the clone failed GF1 and GF5 only; GF2, GF3, GF4, GF6, GF7 and GF8 stay green (a different message gives a different reason too, and a repeat after a read builds a new Failed anyway).
+
+### memo-always-keep: both reads keep the previous Failed whenever the previous read is Failed, whatever the key, so a different failure keeps the old text; GF2 and GF6 fail
+- variant: in the clone's GatesFeed.ts readRegistry and readAsked, the '&& previousKey === failure.key' term deleted from each keep test
+- command: pnpm exec vitest run --project devtools packages/devtools/test/model/GatesFeed.failures.test.ts -t GF[26] 
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |devtools| test/model/GatesFeed.failures.test.ts > the gates feed's kept failure > GF2 a registry that throws a different message builds a new Failed and notifies once
+AssertionError: expected { …(2) } to not equal { …(2) }
+```
+- result: seen failing
+- reach: the whole of GatesFeed.failures.test.ts on the clone failed GF2 and GF6 only; GF1, GF3, GF4, GF5, GF7 and GF8 stay green (an unchanged key keeps the Failed as before, and a Read between two failures leaves a previous that is no Failed).
+
+### memo-remembers: both reads keep a closure-held last Failed across reads and return it when the key repeats, so a failure that is read, answered and read again the same way keeps the old Failed; GF3 and GF7 fail
+- variant: in the clone's GatesFeed.ts readRegistry and readAsked, the per-read key variables (registryKey, askedKey) and the previous-read compare replaced by two closure-held {key, read} cells never cleared, each returned when the key repeats
+- command: pnpm exec vitest run --project devtools packages/devtools/test/model/GatesFeed.failures.test.ts -t GF[37] 
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |devtools| test/model/GatesFeed.failures.test.ts > the gates feed's kept failure > GF3 a registry that fails, answers, then fails the same way again builds a new Failed and notifies
+AssertionError: expected { …(2) } to not equal { …(2) }
+```
+- result: seen failing
+- reach: the whole of GatesFeed.failures.test.ts on the clone failed GF3 and GF7 only; GF1, GF2, GF4, GF5, GF6 and GF8 stay green. The context's measured fact holds on this clone too: deleting only the two per-read clears (`registryKey = undefined;`, `askedKey = undefined;`) leaves all eight GF rows green (exit 0), because the snapshot's previous read is then a `Read` and a new Failed is built anyway; the clear protects against a memo that outlives its read, which this variant writes.
+
+### memo-key-throws: the key's read throws out of stated, so a thrown error whose name cannot be read escapes the read; GF4 and GF8 fail
+- variant: in the clone's GatesFeed.ts stated, the try and the catch that returns UNREADABLE_KEY removed, so the key is computed in the open
+- command: pnpm exec vitest run --project devtools packages/devtools/test/model/GatesFeed.failures.test.ts -t GF[48] 
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |devtools| test/model/GatesFeed.failures.test.ts > the gates feed's kept failure > GF4 a registry whose thrown error cannot say its name does not throw and keeps its first Failed
+Error: name threw
+```
+- result: seen failing
+- reach: the whole of GatesFeed.failures.test.ts on the clone failed GF4 and GF8 only (`Error: name threw` out of the read); GF1, GF2, GF3, GF5, GF6 and GF7 stay green, their throws all being `Error`s whose name reads.
