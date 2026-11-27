@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: "101.1"
 current_phase_name: "`not(...)` and a composite matcher keep a Deny row's \"can't answer\""
 status: executing
-stopped_at: Completed 101.1-01-PLAN.md
-last_updated: "2026-11-27T20:02:01.933Z"
+stopped_at: Completed 101.1-02-PLAN.md
+last_updated: "2026-11-27T21:08:04.650Z"
 last_activity: 2026-11-27
 last_activity_desc: Phase 101.1 execution started
-state_head: adb7ca6c5a8cb26d8e554bce1640ddf35b463e34
+state_head: 52ecdb99a11ac7c0270e8edf1c68f04b03426cc2
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 31
-  completed_plans: 22
+  completed_plans: 23
   percent: 22
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 ## Current Position
 
 Phase: 101.1 (`not(...)` and a composite matcher keep a Deny row's "can't answer") — EXECUTING
-Plan: 2 of 10
+Plan: 3 of 10
 Status: Ready to execute
 Last activity: 2026-11-27 — Phase 101.1 execution started
 
@@ -769,6 +769,7 @@ Progress: [██░░░░░░░░] 22%
 | Phase QD-101 P14 | 25 min | 2 tasks | 9 files |
 | Phase QD-101 P15 | 80min | 3 tasks | 12 files |
 | Phase 101.1 P01 | 12min | 3 tasks | 12 files |
+| Phase QD-101.1 P02 | 15min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -1389,6 +1390,7 @@ Progress: [██░░░░░░░░] 22%
 - [Phase QD-101]: 101-14: the upgrade guide restores the old reading with one permitWhen(not(...))-shaped row (101-13's form), and states the hydration payload as version 3 only and the sink wire as 3 written, 2 and 3 read
 - [Phase QD-101]: 101-15: two equivalent-mutant groups were removed with the code that held them (a shared denial helper in Walk.ts, a redundant Permit filter in Predicate.ts) rather than waived; the mutation close was re-run on the final source tree
 - [Phase 101.1]: Plan 01: generator floors sit well under the fixed-seed counts; the mutation base of eight core files is recorded at 5d6f7d80 before any test, bench or source change
+- [Phase QD-101.1]: ADR-QD-215: Not over a marked denial denies marked; composites carry inner ReferenceAbsent/Incomparable out; VERDICT_UNDETERMINED lives in Compare.ts; no policy spelling restores unknown-means-allow
 
 ### Pending Todos
 
@@ -1478,8 +1480,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T20:02:01.822Z
-Stopped at: Completed 101.1-01-PLAN.md
+Last session: 2026-11-27T21:08:04.537Z
+Stopped at: Completed 101.1-02-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
