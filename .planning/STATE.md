@@ -5,16 +5,16 @@ milestone_name: Arch Wave 17
 current_phase: 93
 current_phase_name: Hydration is tested through its plan
 status: executing
-stopped_at: Completed 93-01-PLAN.md
-last_updated: "2026-11-27T06:54:05.816Z"
+stopped_at: Completed 93-02-PLAN.md
+last_updated: "2026-11-27T07:11:08.154Z"
 last_activity: 2026-11-27
 last_activity_desc: Phase 93 execution started
-state_head: 6c18aabe95b6f243aa75a53f71081d6f9d86c681
+state_head: 14619e4ab7dc05090a706a03f29c1786e8dd4fd8
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 34
-  completed_plans: 17
+  completed_plans: 18
   percent: 13
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 ## Current Position
 
 Phase: 93 (Hydration is tested through its plan) — EXECUTING
-Plan: 2 of 18
+Plan: 3 of 18
 Status: Ready to execute
 Last activity: 2026-11-27 — Phase 93 execution started
 
@@ -763,6 +763,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase 92 P15 | 10 min | 2 tasks | 6 files |
 | Phase 92 P16 | 5 min | 2 tasks | 1 files |
 | Phase 93 P01 | 12 min | 2 tasks | 4 files |
+| Phase 93 P02 | one session | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -1372,6 +1373,7 @@ Progress: [█░░░░░░░░░] 13%
 - [Phase 92]: Plan 15: the eight static mutants of Gates.ts's two matcher tables are allowed through EXAMINED after a by-hand run with ignoreStatic false saw every Gates.ts mutant Killed; the one new survivor (joinSourcesOf's flag) was killed by a direct test, decided autonomously
 - [Phase 92]: 92-16: WX-01 and WX-07 left unmarked at the close; both are cross-cutting over phases 92-99 and the plan text asks for no marking (decided autonomously)
 - [Phase 93]: 93-01: the scorer prints the earlier waves' figures beside the re-taken ones and judges none (each predates the file's last change); a new Ignored mutant passes only on an added module-scope line named by a STATIC_PROVEN entry with a reason (decided autonomously)
+- [Phase 93]: 93-02: PHASE_COMMITS is parsed from the first plan's subject table, and the export judge compares whitespace-collapsed expected text (decided autonomously)
 
 ### Pending Todos
 
@@ -1461,8 +1463,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T06:54:05.761Z
-Stopped at: Completed 93-01-PLAN.md
+Last session: 2026-11-27T07:11:08.108Z
+Stopped at: Completed 93-02-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
