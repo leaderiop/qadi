@@ -269,7 +269,7 @@ entries:
   - id: "ADR-QD-078"
     file: "078-a-seed-is-its-own-type-and-the-payload-is-versioned.md"
     title: "A seed is its own type, the atom set owns hydration, and the payload is versioned"
-    status: "Accepted — amends ADR-QD-028, ADR-QD-039, ADR-QD-041, ADR-QD-052; amended 2026-10-06 (version-1 reader removed); amended 2026-11-08 (both directions in the engine); revision note 2026-11-10 (dehydration is total); amended 2026-11-27 (ADR-QD-206: the planners are exported for tests and held by the house-style seam rule; one dehydrate entry point)"
+    status: "Accepted — amends ADR-QD-028, ADR-QD-039, ADR-QD-041, ADR-QD-052; amended 2026-10-06 (version-1 reader removed); amended 2026-11-08 (both directions in the engine); revision note 2026-11-10 (dehydration is total); amended 2026-11-15 (a seed's fields are the wire's, ADR-QD-157); amended 2026-11-27 (ADR-QD-206: the planners are exported for tests and held by the house-style seam rule; one dehydrate entry point)"
   - id: "ADR-QD-079"
     file: "079-renderability-is-a-core-rule.md"
     title: "Renderability is a core rule: one PredicateNotRenderable, shared leaf rules, a declared nullability"
