@@ -633,7 +633,7 @@ Plans:
   5. ADR-QD-207 (or the existing ADRs amended with 207 named unused) records the folds, ADR-QD-161 D3, ADR-QD-190 and ADR-QD-202 D1 are amended, ADR-QD-204's fold table gains the rows, and every spec cell and code comment naming a deleted file is re-pointed (AFOLD-05).
 
 **Planning notes**: Standard patterns (skip research-phase): acyclicity is measured, so the work is spec re-pointing and holding the mutation score. Plan order: the foreign-row characterisation on the base, then each fold as its own commit (the mark into `AuditEntry.ts`; `RowsRefusalCases`; `unwrittenRow` with `LostWord`), with `pnpm circular`, `pnpm build` and `pnpm spec:package` after each, then the records. Constraints that are findings: the guard is `WeakSet.has` identity membership and never `instanceof`; the one-copy-per-loaded-module limit is stated once, beside the `WeakSet`; leave no type re-export behind (INV-QD-427); keep the `LostWord`-equals-`LostLabel["staging"]` row; `AuditWriteOutcome.tst.ts` keeps its 3 callable pins; a file rename edits `traceability.md` and the callable-pin table together; `.d.ts` naming (TS2883) and gate 14 check 3c apply to every fold. Stryker: `stryker.audit.mjs` measures every touched file; deleted-file mutants vanish under the removed-mutant rule, a new open mutant never passes, and the one static mutant of `CodecMade.ts` that ADR-QD-202 killed by hand must have its kill moved to `AuditEntry.ts`.
-**Plans**: 14/22 plans executed
+**Plans**: 15/22 plans executed
 **Wave 1**
 - [x] 94-01-PLAN.md — the phase base: the scorer and the mutation base over the nine touched audit files
 
@@ -677,7 +677,7 @@ Plans:
 - [x] 94-14-PLAN.md — the codec-made guard seen refusing each weakening at its new home
 
 **Wave 15** *(blocked on Wave 14 completion)*
-- [ ] 94-15-PLAN.md — fold 3: the unwritten row over `UnwrittenStaging` in `AuditWriteOutcome.ts`, `UnwrittenRow.ts` deleted, with its proof
+- [x] 94-15-PLAN.md — fold 3: the unwritten row over `UnwrittenStaging` in `AuditWriteOutcome.ts`, `UnwrittenRow.ts` deleted, with its proof
 
 **Wave 16** *(blocked on Wave 15 completion)*
 - [ ] 94-16-PLAN.md — the unwritten row's identity pin and the phase check's full stages seen failing
@@ -830,7 +830,7 @@ Phases execute in numeric order: 92 → 93 → 94 → 95 → 96 → 97 → 98 �
 |-------|----------------|--------|-----------|
 | 92. The gates join reads the feed's closed unions | 16/16 | Complete    | 2026-11-27 |
 | 93. Hydration is tested through its plan | 18/18 | Complete    | 2026-11-27 |
-| 94. The audit files that dodge a cycle fold into their owners | 14/22 | In Progress | - |
+| 94. The audit files that dodge a cycle fold into their owners | 15/22 | In Progress | - |
 | 95. The configure prologue owns the held input | 0/TBD | Not started | - |
 | 96. Gate-kind facts live beside `GateKind` | 0/TBD | Not started | - |
 | 97. The signature answer goes into the one verdict row | 0/TBD | Not started | - |
