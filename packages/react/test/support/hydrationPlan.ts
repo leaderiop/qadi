@@ -90,6 +90,25 @@ export const undecodable = (evaluationId: string) => ({
   policy: { _tag: "NotAPolicy" },
 });
 
+/**
+ * An entry that decodes and disagrees with itself: its disclosed trace is rooted at `HasPermission` on a `HasRole` policy.
+ *
+ * Written out as a literal, so the row that uses it does not depend on what `planDehydration` writes.
+ */
+export const disagreeing = {
+  policy: { _tag: "HasRole", role: "admin" },
+  decision: {
+    _tag: "Allow",
+    evaluationId: "e-disagree",
+    durationMillis: 3,
+    obligations: [],
+    disclosure: {
+      _tag: "Disclosed",
+      trace: { policyTag: "HasPermission", allowed: true, children: [], obligations: [] },
+    },
+  },
+};
+
 /** An entry whose policy is nested past the structural bound. */
 export const tooDeep = (evaluationId: string) => ({ ...good(evaluationId), policy: deepPolicy(OVER) });
 

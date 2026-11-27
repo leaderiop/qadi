@@ -13,11 +13,12 @@
  * `HydrationConformance.test.ts`.
  */
 import { assert, describe, it } from "@effect/vitest";
-import { gte, hasAttribute, hasPermission, hasRelationship, hasRole, permission } from "@qadi/core";
+import { gte, hasAttribute, hasPermission, hasRelationship, permission } from "@qadi/core";
 import type { DecisionEntry } from "../src/HydrationEngine.ts";
 import { planDehydration, planHydration } from "../src/HydrationEngine.ts";
 import {
   alice,
+  disagreeing,
   entriesOf,
   envelope,
   good,
@@ -39,14 +40,6 @@ const hydrate = (payload: unknown): HydrationRecord => {
   const { seen, lookup } = recordingLookup();
   return planRecord.hydration(planHydration(lookup, payload, alice), entriesOf(payload), seen);
 };
-
-/** An entry whose disclosed trace is rooted at `HasPermission` on a `HasRole` policy, as JSON. */
-const disagreeing: unknown = JSON.parse(
-  JSON.stringify(
-    planDehydration([{ policy: hasRole("admin"), decision: serverAllow("u1", "e-disagree") }], true)
-      .payload.entries[0],
-  ),
-);
 // ---- end adapter ----
 
 const read = hasPermission(permission("doc", "read"));
