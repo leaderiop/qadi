@@ -2,13 +2,18 @@
 gsd_state_version: "1.0"
 milestone: v1.12
 milestone_name: Arch Wave 17
+current_phase: 92
+current_phase_name: The gates join reads the feed's closed unions
 status: planning
-last_updated: "2026-11-27T01:25:00.000Z"
+stopped_at: "Roadmap created for v1.12 — next: discuss Phase 92"
+last_updated: "2026-11-27T02:49:07.269Z"
 last_activity: 2026-11-27
+last_activity_desc: Roadmap created for milestone v1.12 (Phases 92-99, ARCH-139…146; 47 of 47 requirements mapped)
+state_head: 920788ff759abb24f8d4758b247b46bdef4daebf
 progress:
   total_phases: 8
   completed_phases: 0
-  total_plans: 0
+  total_plans: 16
   completed_plans: 0
   percent: 0
 ---
@@ -24,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 
 ## Current Position
 
-Phase: 92 of 99 (The gates join reads the feed's closed unions) — not started
+Phase: 92 (The gates join reads the feed's closed unions) — READY TO EXECUTE
 Plan: —
 Status: Roadmap created; ready to discuss Phase 92
 Last activity: 2026-11-27 — Roadmap created for milestone v1.12 (Phases 92-99, ARCH-139…146; 47 of 47 requirements mapped)

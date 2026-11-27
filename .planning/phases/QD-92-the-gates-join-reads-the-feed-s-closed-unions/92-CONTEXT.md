@@ -103,7 +103,7 @@ the parent of the first Phase 92 commit.
   id or phase number may enter shipped source, a test title or a BDD scenario (WX-07). A title names a property.
 
 ### Area 1: The golden and the base tests (plan 1, on the phase base; GJOIN-01)
-- **D-06 (golden size: 96 cells).** Decided autonomously. The golden covers the full product of four dimensions:
+- **D-06: golden size: 96 cells.** Decided autonomously. The golden covers the full product of four dimensions:
   - **registry read** (4): `Unwatched`, `Read` with an empty array, `Read` listing guards (at least two guards over two
     questions, so grouping and registry order show), and `Failed`;
   - **asked read** (4): `Unhanded`, `Read []`, `Read` non-empty (at least two questions, one asked by a listed guard and
@@ -116,7 +116,7 @@ the parent of the first Phase 92 commit.
   tell a `Read` that is empty from one that lists guards (`Empty` against `Listed`, and `instances` identity), nor
   supplied `[]` from absent (`Empty` against the thunk's view). Those are exactly the cells where the rewrite could go
   wrong silently.
-- **D-07 (the fourth dimension is the poll's raw flag; the golden pins the composition).** Each cell takes the poll's
+- **D-07: the fourth dimension is the poll's raw flag; the golden pins the composition.** Each cell takes the poll's
   own "not sampled" flag, not the folded one. The golden calls the composition the dock model performs:
   - **On the base**, the cell's call goes through one adapter function in the test. It is a line-for-line copy of
     `DockModel.ts`'s key reduction (`supplied === undefined && pollUnsampled`) and of `joinInputOf` (302-311), citing
@@ -133,7 +133,7 @@ the parent of the first Phase 92 commit.
   - the J1-J8 suite and the key-row tables drive the real dock model on the base and after;
   - D-10's row drives it too;
   - after the change, the dock model calls exactly what the golden calls.
-- **D-08 (literal expected values, never an oracle).** Each cell's expected value is written out as a literal. A
+- **D-08: literal expected values, never an oracle.** Each cell's expected value is written out as a literal. A
   re-derivation of the rule would be an oracle that mirrors the code. One serializer in the test turns a
   `QuestionsSnapshot` into a compact record. It reports what it sees and decides nothing. The record holds:
   - `gates`: the view's tag, plus the reason when `Failed`;
@@ -145,12 +145,12 @@ the parent of the first Phase 92 commit.
     constant across every `Unwatched` and `Failed` cell, and equal to `[]`.
 
   The cell id is the four coordinates, so a failure names the cell.
-- **D-09 (its own file).** The golden lives in `packages/devtools/test/model/Gates.join.characterisation.test.ts`. That
+- **D-09: its own file.** The golden lives in `packages/devtools/test/model/Gates.join.characterisation.test.ts`. That
   follows the `Lens.questions.characterisation.test.tsx` and `DiagnosticsFeed.superseded.test.ts` naming. A separate
   file lets the phase script hold the table byte for byte while `Gates.test.ts` is rewritten. Its titles name
   properties, for example "every combination of the two reads, the supplied questions and the poll's flag decides the
   same two views and rows".
-- **D-10 (the status-flip row, GJOIN-01's second test; PITFALLS 92-B).** Add a new `questionsQuiet` row to
+- **D-10: the status-flip row, GJOIN-01's second test; PITFALLS 92-B.** Add a new `questionsQuiet` row to
   `DockModel.test.ts`: "the poll's status while questions are supplied".
   - Configure supplied questions (`reading: { questions: [...] }`) and a diagnostics layer that takes a second, so the
     poll goes `Starting → Live`.
@@ -160,7 +160,7 @@ the parent of the first Phase 92 commit.
   - Show it failing once on a scratch variant whose key carries the raw `isUnsampled(status)` without the `supplied ===
     undefined` fold. Record that in `92-RED-EVIDENCE.md`.
   - The existing `questionsMovers` row "the unsampled flag" must keep moving the store when nothing is supplied.
-- **D-11 (madge before any move).** Plan 1 runs three probes on a scratch copy, never on the tree, and records each
+- **D-11: madge before any move.** Plan 1 runs three probes on a scratch copy, never on the tree, and records each
   verdict with its madge output in `92-RED-EVIDENCE.md`:
   - (a) move the three unions into `Gates.ts` and import them in `GatesFeed.ts`. Expected clean.
   - (b) import `GatesSnapshot` from `GatesFeed.ts` into `Gates.ts` as `import type`. Expected CYCLE.
@@ -168,14 +168,14 @@ the parent of the first Phase 92 commit.
     read to run.
 
   If (a) is not clean, stop and re-open D-13 in the RED evidence before writing code.
-- **D-12 (baselines first).** Plan 1 also does two things:
+- **D-12: baselines first.** Plan 1 also does two things:
   - Take `92-mutation-base.json` and `92-coverage-base.json` (D-28, D-29).
   - Commit the phase script with its self-test (D-27).
 
   Then it commits the golden and the D-10 row, green on the base.
 
 ### Area 2: The unions' home, the join's input and the fold (plan 2; GJOIN-02, GJOIN-04)
-- **D-13 (home: the unions move into `Gates.ts`).** Decided autonomously.
+- **D-13: home: the unions move into `Gates.ts`.** Decided autonomously.
   - What moves: `RegistryRead` (type plus `Data.taggedEnum` value), `AskedRead` (the same) and `GatesSnapshot`, verbatim
     from `GatesFeed.ts` to `Gates.ts`, with their doc comments.
   - `GatesFeed.ts` changes only its head. Its `./Gates.ts` import gains `AskedRead` and `RegistryRead` as values, since
@@ -191,7 +191,7 @@ the parent of the first Phase 92 commit.
   - (c) `Gates.ts` importing from `GatesFeed.ts`. It is a CYCLE even as `import type`.
   - (d) Moving the join into `GatesFeed.ts`. The feed is host code and the join is pure model (ADR-QD-162/169,
     INV-QD-343/357).
-- **D-14 (the barrel regroup; gate 13, `named-barrel`).** `packages/devtools/src/index.ts` becomes:
+- **D-14: the barrel regroup; gate 13, `named-barrel`.** `packages/devtools/src/index.ts` becomes:
   - `export { AskedRead, RegistryRead } from "./model/Gates.ts";`. This is a new value group, placed before the Gates
     type group.
   - `export type { AskedQuestionLike, GateInstanceLike, GateRegistryLike, GatesSnapshot } from "./model/Gates.ts";`.
@@ -206,7 +206,7 @@ the parent of the first Phase 92 commit.
   - `node scripts/check-api-surface.mjs` stays at 943.
   - The `spec/overview.md` `Source` cells of the three names are hand-edited to `model/Gates.ts`. Gate 13 does not check
     them.
-- **D-15 (the join's input: a two-member union, so a second impossible state is unwritable).** Decided autonomously.
+- **D-15: the join's input: a two-member union, so a second impossible state is unwritable.** Decided autonomously.
   - Declare one type in `Gates.ts` as a module export, not in the barrel:
     `{ readonly feed: GatesSnapshot; readonly supplied: ReadonlyArray<AskedQuestionLike>; readonly unsampled: false } |
     { readonly feed: GatesSnapshot; readonly supplied: undefined; readonly unsampled: boolean }`.
@@ -222,7 +222,7 @@ the parent of the first Phase 92 commit.
   - A tagged `QuestionsSource` field. A fresh object on every `key()` call makes `sameFields` see a change on every
     parent notification, so the store would recompute and publish each time.
   - A string sentinel mixed into the array field. It is not a closed union.
-- **D-16 (the fold: one function in `Gates.ts`, taking a boolean).** Decided autonomously.
+- **D-16: the fold: one function in `Gates.ts`, taking a boolean.** Decided autonomously.
   - One module export in `Gates.ts`, not in the barrel, takes `(feed: GatesSnapshot, supplied, pollUnsampled: boolean)`
     and returns D-15's input. Its whole rule: the poll's lack of a sample matters only with nothing supplied.
   - It takes a boolean, never a `DiagnosticsStatus`. So `Gates.ts` imports nothing from `DiagnosticsFeed.ts`, which would
@@ -237,7 +237,7 @@ the parent of the first Phase 92 commit.
   - Exporting the fold from `DiagnosticsFeed.ts`. The feed would then know the join's rule.
   - Leaving the reduction inline in `DockModel.ts`. That splits the rule's first clause from the join and its type.
   - Moving `isUnsampled`. Out of scope.
-- **D-17 (two exhaustive module-scope matchers; no precedence re-checked).** `joinQuestions(sources)` decides
+- **D-17: two exhaustive module-scope matchers; no precedence re-checked.** `joinQuestions(sources)` decides
   `RegistryRead` with one hoisted `Match.type<RegistryRead>().pipe(Match.tagsExhaustive(...))` and `AskedRead` with
   another, each built once at module scope (AGENTS.md §5a's preferred shape). The registry matcher's arms decide three
   things:
@@ -259,7 +259,7 @@ the parent of the first Phase 92 commit.
   - No `input.failed === undefined` check, no optional field, no `switch`, no `as` and no `!` remain.
   - The view constants stay module-scope. The same references come back for the constant views (the golden asserts
     `instances` identity).
-- **D-18 (the precedence is preserved exactly; PITFALLS 92-A).** The order:
+- **D-18: the precedence is preserved exactly; PITFALLS 92-A.** The order:
   1. supplied questions, giving rows or empty;
   2. then the thunk's read, giving rows or empty, and withheld while unsampled;
   3. then the thunk's failure, stated whether or not unsampled;
@@ -270,7 +270,7 @@ the parent of the first Phase 92 commit.
   and the reverse also holds. No field is added to the public `Failed` members. The golden and J1-J8 hold all of this.
 
 ### Area 3: The tests that change (plan 2, in the commits that change the code; GJOIN-03)
-- **D-19 (the impossible row becomes a type pin).** The `Gates.test.ts` "both set" runtime row (≈402) is deleted. It
+- **D-19: the impossible row becomes a type pin.** The `Gates.test.ts` "both set" runtime row (≈402) is deleted. It
   becomes a new `packages/devtools/test/model/Gates.tst.ts` with two pin pairs, each a negative with a positive twin of
   the same form and subject:
   - (1) `RegistryRead.Failed` is not callable with `{ reason, instances }`, and is callable with `{ reason }`: a registry
@@ -285,11 +285,11 @@ the parent of the first Phase 92 commit.
   - The AGENTS.md §6 table gets the same row, in path order after `Diagnostics.tst.ts`.
   - `[not-callable-control]` and `pnpm test:tstyche` both pass, and the new file is selected by `tstyche --listFiles`.
   - Each negative is seen failing once on a scratch variant that widens the type. Record it.
-- **D-20 (the siblings keep their meaning).** The failure rows at ≈349-363 ("a registry that could not be read is Failed
+- **D-20: the siblings keep their meaning.** The failure rows at ≈349-363 ("a registry that could not be read is Failed
   with its reason, lists no guard and makes no claim in any row") and ≈365-368 ("a failed read keeps the questions view
   as it is") become `RegistryRead.Failed` rows. Their titles and assertions stay. The "two failures are independent" row
   keeps its two valid halves, the registry failure and the thunk failure each alone, plus both failures without guards.
-- **D-21 (the other call sites).** The 19 `Gates.test.ts` calls move to the new input through one test helper named for
+- **D-21: the other call sites.** The 19 `Gates.test.ts` calls move to the new input through one test helper named for
   what it builds. The two `Lens.adapter.test.tsx` calls and the two `Lens.questions.characterisation.test.tsx` calls
   move to the fold or the new input. Titles and assertions are unchanged.
   - `questionsPanelInput.ts:9` and `DockModel.test.ts:1349` are re-read. Their comments name `joinQuestions`, which
@@ -298,7 +298,7 @@ the parent of the first Phase 92 commit.
     `joinQuestions` one. All three stay package-private, and `surface.test.ts`'s value list is unchanged.
 
 ### Area 4: Records (plan 3; GJOIN-05, WX-02, WX-03)
-- **D-22 (ADR-QD-205 new; 162 and 169 amended by pointer).** Decided autonomously.
+- **D-22: ADR-QD-205 new; 162 and 169 amended by pointer.** Decided autonomously.
   - ADR-QD-205 records the decision. Its file name follows the phase name and its Document ID equals 205 (gate 10).
   - It covers: the join reads the feed's closed unions through two matchers; the unions' home in `Gates.ts` with the
     three madge verdicts of D-11; D-15's input and its two impossible states; D-16's fold and why it takes a boolean; the
@@ -309,7 +309,7 @@ the parent of the first Phase 92 commit.
 
   Rejected: amending 162/169 only. Neither decided the input's shape, and a new decision belongs in a record a reader
   finds by its own number.
-- **D-23 (INV and BEH).**
+- **D-23: INV and BEH.**
   - INV-QD-343, INV-QD-357 and INV-QD-358 are restated in place (dated, CCR-QD-484) wherever they name `JoinInput`, the
     precedence's old home, or `GatesFeed.ts` as the unions' module.
   - The reserved INV-QD-429..430 and BEH-QD-796..800 are used only for statements that are new, for example:
@@ -317,20 +317,20 @@ the parent of the first Phase 92 commit.
     - "a status flip with supplied questions publishes nothing" (D-10), unless INV-QD-358 already states it;
     - the rule stated once (D-16/D-17).
   - The planner allocates. Every unused id is named in CCR-QD-484.
-- **D-24 (overview, traceability, README).**
+- **D-24: overview, traceability, README.**
   - The `spec/overview.md` `Source` cells (D-14): one `spec-revise` pass.
   - `spec/traceability.md` maps the new golden, `Gates.tst.ts` and the new `questionsQuiet` row to their BEH/INV.
   - The `spec/README.md` CCR-QD-484 row says "changeset: patch, No export changes" and names the unused reservations.
   - One `spec-revise` pass per document.
-- **D-25 (spec fences).** Any ` ```typescript ` fence in `spec/` that names `JoinInput`, `registryInput`, `askedInput`
+- **D-25: spec fences.** Any ` ```typescript ` fence in `spec/` that names `JoinInput`, `registryInput`, `askedInput`
   or the unions' old module is updated in the same plan. `check-doc-examples.mjs` stays green. The planner greps for
   them on the base.
-- **D-26 (the changeset).** One `.changeset/*.md`, `"@qadi/devtools": patch`, reading "No export changes." (the
+- **D-26: the changeset.** One `.changeset/*.md`, `"@qadi/devtools": patch`, reading "No export changes." (the
   `audit-named-barrel.md` precedent). The names, kinds and import path from the package root are unchanged. Only the
   module that declares three of them moved.
 
 ### Area 5: Phase scripts and measurement
-- **D-27 (`92-check.mjs`, the Phase 85-91 pattern; a `--self-test`; each kept mode seen failing once).** The modes,
+- **D-27: `92-check.mjs`, the Phase 85-91 pattern; a `--self-test`; each kept mode seen failing once.** The modes,
   which the planner may trim, but each kept one is shown failing once:
   - `base`, `commit`, `trailers`;
   - `scan-ids`: no `GJOIN-0\d`, `92-\d{2}`, `QD-92` or `Phase 92` in shipped source, test titles or features;
@@ -353,7 +353,7 @@ the parent of the first Phase 92 commit.
   A `92-earlier-checks.mjs` is not needed unless an earlier wave check covers these files. The planner greps the
   archived `85-`..`91-` checks for `Gates.ts`, `DockModel.ts`, `GatesFeed.ts` and `index.ts` (devtools). It runs any
   that do from scratch copies against a ledger keyed on exact commit subjects (the Phase 91 D-31 rule).
-- **D-28 (mutation, WX-05).**
+- **D-28: mutation, WX-05.**
   - **Base.** `92-mutation-base.json` is taken on the phase base on a quiet host:
     `pnpm exec stryker run stryker.devtools.mjs --mutate packages/devtools/src/model/Gates.ts,packages/devtools/src/model/DockModel.ts,packages/devtools/src/model/GatesFeed.ts`.
   - **Cross-check.** Compare it with the latest wave close records for these files (score 1 for `Gates.ts` and
@@ -364,7 +364,7 @@ the parent of the first Phase 92 commit.
   - **Moves.** No file is created or deleted in `src`, so there is no `RENAMED` map. The moved declarations are
     module-scope (`Data.taggedEnum`) and hidden by `ignoreStatic`. The hoisted matchers' arms run per call and are
     measured. The golden runs every arm.
-- **D-29 (coverage).** `92-coverage-base.json` and `92-coverage-close.json` hold the devtools total (at least 90%) and
+- **D-29: coverage.** `92-coverage-base.json` and `92-coverage-close.json` hold the devtools total (at least 90%) and
   the per-file figures of `Gates.ts`, `DockModel.ts` and `GatesFeed.ts`. Nothing falls.
 
 ### Claude's Discretion
