@@ -765,9 +765,13 @@ const evaluateRules = Effect.fnUntraced(function* (
     readonly index: number;
     readonly rule: Rule;
     readonly trace: Trace;
+    /** The condition denied and could not be established: the row applies as a refusal. */
+    readonly undetermined: boolean;
   }
   let firstApplying: Applied | undefined;
   let firstDecisive: Applied | undefined;
+  /** The lowest index of an evaluated Permit row whose condition could not be established. */
+  let firstUndeterminedPermit: number | undefined;
 
   /**
    * Folds one condition result at index `index`. Returns `true` when the walk is
@@ -786,14 +790,23 @@ const evaluateRules = Effect.fnUntraced(function* (
   // it through costs nothing.
   const step = (index: number, rule: Rule, trace: Trace): boolean => {
     children.push(trace);
-    if (!trace.allowed) return false;
-
-    const applied: Applied = { index, rule, trace };
-    firstApplying ??= applied;
-    if (decisiveEffect === undefined) return true;
     // The row as evaluated: an out-of-union row is a Deny, so it is decisive under
     // `DenyOverrides` (reading only the deciding branch would let an earlier Permit win).
-    if (effectiveEffect(rule.effect) === decisiveEffect) {
+    const effect = effectiveEffect(rule.effect);
+    // The mark is read as a fact on the trace, never from its reason (ADR-QD-214).
+    const undetermined = !trace.allowed && trace.undetermined === true;
+    // A Deny row that could not be asked applies as a refusal (ADR-QD-023, ADR-QD-214); a
+    // Permit row that could not be asked does not apply, and is remembered so a later
+    // refusal that only stood because of it is marked.
+    if (!trace.allowed && !(undetermined && effect === "Deny")) {
+      if (undetermined) firstUndeterminedPermit ??= index;
+      return false;
+    }
+
+    const applied: Applied = { index, rule, trace, undetermined: !trace.allowed };
+    firstApplying ??= applied;
+    if (decisiveEffect === undefined) return true;
+    if (effect === decisiveEffect) {
       firstDecisive = applied;
       return true;
     }
@@ -846,13 +859,27 @@ const evaluateRules = Effect.fnUntraced(function* (
   const decidingRule = firstDecisive ?? firstApplying;
 
   if (decidingRule === undefined) {
-    return deny("Rules", "no rule applied", children);
+    // An unasked Permit row might have applied, so the refusal is not an established one.
+    return firstUndeterminedPermit === undefined
+      ? deny("Rules", "no rule applied", children)
+      : denyMarked("Rules", "no rule applied", children);
+  }
+
+  if (decidingRule.undetermined) {
+    return denyMarked("Rules", `rules[${decidingRule.index}] could not be established`, children);
   }
 
   if (effectiveEffect(decidingRule.rule.effect) === "Deny") {
     // `Not`'s rule: a refusal permits nothing, so it carries neither fields nor
     // obligations — whatever its own condition's trace holds (ADR-QD-023).
-    return deny("Rules", `rules[${decidingRule.index}] denied`, children);
+    const reason = `rules[${decidingRule.index}] denied`;
+    // Marked when an unasked Permit row the walk evaluated could have beaten this refusal:
+    // any such row under `PermitOverrides`, one at a lower index under `FirstApplicable`.
+    const beatable =
+      firstUndeterminedPermit !== undefined &&
+      (decisiveEffect === "Permit" ||
+        (decisiveEffect === undefined && firstUndeterminedPermit < decidingRule.index));
+    return beatable ? denyMarked("Rules", reason, children) : deny("Rules", reason, children);
   }
 
   return {
