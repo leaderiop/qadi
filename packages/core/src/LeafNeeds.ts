@@ -19,6 +19,7 @@
 import * as Match from "effect/Match";
 import type { AuthSubject } from "./AuthSubject.ts";
 import type { ActedResult } from "./DecisionHistory.ts";
+import { VERDICT_UNDETERMINED } from "./Compare.ts";
 import { MissingAction, MissingResource } from "./Errors.ts";
 import type { Matcher, MatcherContext, Verdict } from "./Matcher.ts";
 import { judgeMatcher, referencesAction, referencesResource } from "./Matcher.ts";
@@ -395,7 +396,9 @@ export const LEAF_VERDICTS = {
  * need to tell the two denials apart. This table is the one place that says which
  * outcomes are the second kind: a relationship or history nobody could confirm
  * (`Unknown`), and a comparison whose reference is absent (`ReferenceAbsent`) or
- * whose value cannot be compared (`Incomparable`).
+ * whose value cannot be compared (`Incomparable`). The five rows that are also
+ * verdicts come from `Compare.ts`'s `VERDICT_UNDETERMINED`, the one statement of
+ * them, which a composite matcher reads too (ADR-QD-215).
  *
  * `ValueAbsent` and `NoneOnFile` are answers, not gaps: a missing attribute and
  * "nothing on file" mean "the rule does not apply" (the owner rule of ADR-QD-214),
@@ -404,11 +407,7 @@ export const LEAF_VERDICTS = {
  * read through the walk and never restated.
  */
 export const LEAF_UNDETERMINED: Record<LeafOutcome, boolean> = {
-  Held: false,
-  NotHeld: false,
-  ValueAbsent: false,
-  ReferenceAbsent: true,
-  Incomparable: true,
+  ...VERDICT_UNDETERMINED,
   Unrelated: false,
   Unknown: true,
   Performed: false,

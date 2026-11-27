@@ -21,6 +21,7 @@ import {
   equalsVerdict,
   holds,
   memberVerdict,
+  VERDICT_UNDETERMINED,
 } from "./Compare.ts";
 import type { Verdict } from "./Compare.ts";
 import { getByPath, ownValue } from "./Operand.ts";
@@ -637,6 +638,7 @@ const memberLocal = memberVerdict;
 const atLeastLocal = atLeastVerdict;
 const belowLocal = belowVerdict;
 const holdsLocal = holds;
+const undeterminedLocal = VERDICT_UNDETERMINED;
 const getByPathLocal = getByPath;
 const ownValueLocal = ownValue;
 
@@ -648,9 +650,10 @@ const ownValueLocal = ownValue;
  * `evaluatePredicate` — so a primitive matcher and its predicate leaf are one
  * function (INV-QD-091). The structural arms say only what they themselves know:
  * `ValueAbsent` when their own value is `undefined`, `Incomparable` when it is the
- * wrong shape, and otherwise `Held`/`NotHeld`. A composite never passes an inner
- * absence up, so a `FieldMatch` over a missing reference still reads "did not
- * match" (D-08-b).
+ * wrong shape. Otherwise a composite carries an inner `ReferenceAbsent` or
+ * `Incomparable` out as its own verdict, so a `FieldMatch` over a missing reference
+ * is `ReferenceAbsent`, and reads an inner `ValueAbsent` (a missing field or
+ * element) as `NotHeld`: that one is an answer (ADR-QD-215).
  *
  * The evaluator calls this once per matcher-bearing leaf and reads both the
  * decision and the denial reason from the verdict, rather than re-deriving which
@@ -697,35 +700,71 @@ export const judgeMatcher = (self: Matcher, value: unknown, context: MatcherCont
         ? "ValueAbsent"
         : !isObject(value)
           ? "Incomparable"
-          : heldOrNot(
-              holdsLocal(
-                judgeMatcher(self.matcher, ownValueLocal(value, self.field), context),
-              ),
-            );
+          : carryOut(judgeMatcher(self.matcher, ownValueLocal(value, self.field), context));
     case "SomeMatch":
       return value === undefined
         ? "ValueAbsent"
         : !Array.isArray(value)
           ? "Incomparable"
-          : heldOrNot(value.some((v) => holdsLocal(judgeMatcher(self.matcher, v, context))));
+          : someVerdict(self.matcher, value, context);
     case "EveryMatch":
       return value === undefined
         ? "ValueAbsent"
         : !Array.isArray(value)
           ? "Incomparable"
-          : heldOrNot(value.every((v) => holdsLocal(judgeMatcher(self.matcher, v, context))));
+          : everyVerdict(self.matcher, value, context);
     case "Size": {
       if (value === undefined) return "ValueAbsent";
       const length = lengthOf(value);
       return length === undefined
         ? "Incomparable"
-        : heldOrNot(holdsLocal(judgeMatcher(self.matcher, length, context)));
+        : carryOut(judgeMatcher(self.matcher, length, context));
     }
   }
 };
 
-/** A composite's own answer: whether its inner matcher held, never why it did not (D-08-b). */
-const heldOrNot = (held: boolean): Verdict => (held ? "Held" : "NotHeld");
+/**
+ * A composite's verdict from its one inner verdict: an open one carries out, any
+ * other is `Held` or `NotHeld`, so an inner `ValueAbsent` is an answer (ADR-QD-215).
+ */
+const carryOut = (inner: Verdict): Verdict =>
+  undeterminedLocal[inner] ? inner : holdsLocal(inner) ? "Held" : "NotHeld";
+
+/**
+ * `someMatch` over an array: `Held` at the first held element, otherwise the first
+ * open verdict in element order, otherwise `NotHeld` (so `[]` is `NotHeld`).
+ *
+ * An indexed loop and not `Array.prototype.some`: it must say which verdict decided,
+ * and it runs once per element on the per-node path, where a closure per call cost
+ * what the module-local bindings above exist to avoid. No installed `effect` helper
+ * keeps the first open verdict while stopping at the first held one in a single pass
+ * (`Array.findFirst` allocates an `Option`; `Array.some` returns a boolean).
+ */
+const someVerdict = (matcher: Matcher, values: ReadonlyArray<unknown>, context: MatcherContext): Verdict => {
+  let open: Verdict = "NotHeld";
+  for (let i = 0; i < values.length; i++) {
+    const verdict = judgeMatcher(matcher, values[i], context);
+    if (holdsLocal(verdict)) return "Held";
+    if (open === "NotHeld" && undeterminedLocal[verdict]) open = verdict;
+  }
+  return open;
+};
+
+/**
+ * `everyMatch` over an array: `NotHeld` at the first established non-holding
+ * element, otherwise the first open verdict in element order, otherwise `Held` (so
+ * `[]` is `Held`). An indexed loop for the reason {@link someVerdict} gives.
+ */
+const everyVerdict = (matcher: Matcher, values: ReadonlyArray<unknown>, context: MatcherContext): Verdict => {
+  let open: Verdict = "Held";
+  for (let i = 0; i < values.length; i++) {
+    const verdict = judgeMatcher(matcher, values[i], context);
+    if (undeterminedLocal[verdict]) {
+      if (open === "Held") open = verdict;
+    } else if (!holdsLocal(verdict)) return "NotHeld";
+  }
+  return open;
+};
 
 /**
  * Evaluates a matcher against a value: whether {@link judgeMatcher}'s verdict

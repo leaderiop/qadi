@@ -184,10 +184,11 @@ describe("matchers", () => {
   });
 });
 
-// What `judgeMatcher` reports, beyond whether a matcher held (ARCH-08 D-08-b).
+// What `judgeMatcher` reports, beyond whether a matcher held (ARCH-08).
 // The primitive comparisons' verdicts are `Compare.ts`'s and are pinned in
 // `Compare.test.ts` over every operand class; these pin what the structural
-// arms add on top: their own absence and shape, never an inner one.
+// arms add on top: their own absence and shape, and an inner open verdict
+// carried out.
 describe("judgeMatcher: the verdict a matcher reports (BEH-QD-305)", () => {
   it("evaluateMatcher is exactly whether judgeMatcher's verdict holds", () => {
     const matchers = FastCheck.sample(matcherArbitrary(3), { numRuns: 200, seed: 7 });
@@ -226,18 +227,19 @@ describe("judgeMatcher: the verdict a matcher reports (BEH-QD-305)", () => {
     assert.strictEqual(judge(M.contains("ell"), "hello"), "Held");
   });
 
-  it("a composite reports its own absence and shape, never its inner matcher's", () => {
+  it("a composite reports its own absence and shape, and carries an inner open verdict out", () => {
     const inner = M.eq(M.subject("missing"));
     for (const composite of [M.fieldMatch("f", inner), M.someMatch(inner), M.everyMatch(inner), M.size(inner)]) {
       assert.strictEqual(judge(composite, undefined), "ValueAbsent", composite._tag);
       assert.strictEqual(judge(composite, 42), "Incomparable", composite._tag);
     }
-    // The inner reference is absent, but the composite only says it did not hold.
-    assert.strictEqual(judge(M.fieldMatch("f", inner), { f: "x" }), "NotHeld");
-    assert.strictEqual(judge(M.someMatch(inner), ["x"]), "NotHeld");
-    assert.strictEqual(judge(M.size(inner), "abc"), "NotHeld");
-    // `everyMatch` over an empty array is vacuously held, whatever the inner matcher.
+    // The inner reference is absent, and the composite says so rather than that it did not hold.
+    assert.strictEqual(judge(M.fieldMatch("f", inner), { f: "x" }), "ReferenceAbsent");
+    assert.strictEqual(judge(M.someMatch(inner), ["x"]), "ReferenceAbsent");
+    assert.strictEqual(judge(M.size(inner), "abc"), "ReferenceAbsent");
+    // `everyMatch` over an empty array is vacuously held, and `someMatch` over one is not, whatever the inner matcher.
     assert.strictEqual(judge(M.everyMatch(inner), []), "Held");
+    assert.strictEqual(judge(M.someMatch(inner), []), "NotHeld");
     assert.strictEqual(judge(M.fieldMatch("f", M.eq(M.literal("x"))), { f: "x" }), "Held");
   });
 });
@@ -455,7 +457,7 @@ describe("getByPath / fieldMatch refuse the prototype chain", () => {
     // ordinary "field absent" case — only for names that resolve on the
     // prototype chain. A missing own field reaches the inner matcher as
     // `undefined`, which no matcher accepts (INV-QD-092), so the composite does
-    // not hold — and says `NotHeld`, not the inner `ValueAbsent` (D-08-b). The
+    // not hold — and says `NotHeld`, not the inner `ValueAbsent`, which is an answer. The
     // prototype case is the one that must not hold: `constructor` would
     // resolve `Object.prototype.constructor`, which `exists()` accepts.
     assert.strictEqual(judge(M.fieldMatch("missing", M.exists()), { a: 1 }), "NotHeld");

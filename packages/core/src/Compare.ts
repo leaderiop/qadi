@@ -53,6 +53,27 @@ export type Verdict = "Held" | "NotHeld" | "ValueAbsent" | "ReferenceAbsent" | "
 export const holds = (verdict: Verdict): verdict is "Held" => verdict === "Held";
 
 /**
+ * Whether a verdict leaves its comparison open: `ReferenceAbsent` and
+ * `Incomparable`, and nothing else.
+ *
+ * The one statement of which verdicts are open, read by `Matcher.ts`'s composite
+ * arms (to decide which inner verdict to carry out) and spread into `LeafNeeds.ts`'s
+ * `LEAF_UNDETERMINED` for the five outcomes that are also verdicts. `ValueAbsent`
+ * is an answer, not a gap: a missing value means "the rule does not apply"
+ * (ADR-QD-214's owner rule). It lives here because `LeafNeeds.ts` imports
+ * `judgeMatcher`, so `Matcher.ts` cannot import `LeafNeeds.ts` (ADR-QD-215). A closed
+ * `Record`, so a `Verdict` added later is TS2741 until it says which kind it is.
+ * Package-private, out of the barrel.
+ */
+export const VERDICT_UNDETERMINED: Record<Verdict, boolean> = {
+  Held: false,
+  NotHeld: false,
+  ValueAbsent: false,
+  ReferenceAbsent: true,
+  Incomparable: true,
+};
+
+/**
  * A finite number. `Number.isFinite` does not coerce, so a non-number is false
  * too — which is why no `typeof` half is needed beside it.
  */

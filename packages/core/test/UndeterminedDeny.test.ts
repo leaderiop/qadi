@@ -299,23 +299,23 @@ describe("what an established answer already meant is kept (ADR-QD-214)", () => 
     permitsAtOne(P.hasSignature("revoked", { scope: "Any" })),
   );
 
-  it.effect("a composite matcher reads an inner reference nobody carries as not holding, so its deny row does not apply", () =>
+  it.effect("a composite matcher over an inner reference nobody carries refuses in a deny row, as the comparison written directly does", () =>
     Effect.gen(function* () {
-      // Unchanged in this release: `fieldMatch` turns its inner `ReferenceAbsent` into a plain
-      // "does not hold", where the same comparison unwrapped is undetermined and refuses.
       const nested: Resource = { id: "r1", ownerId: "u-2", meta: { ownerId: "u-2" } };
-      yield* permitsAtOne(
-        P.hasResourceAttribute("meta", M.fieldMatch("ownerId", M.eq(M.subject("managerId")))),
-        nested,
-      );
-      const unwrapped = yield* decide(
-        P.rules([P.denyWhen(P.hasResourceAttribute("ownerId", M.eq(M.subject("managerId")))), memberPermit], {
-          combining: "DenyOverrides",
-        }),
-        nested,
-      );
-      assert.isFalse(isAllowed(unwrapped));
-      assert.isTrue(unwrapped.trace.undetermined);
+      const wrapped = P.hasResourceAttribute("meta", M.fieldMatch("ownerId", M.eq(M.subject("managerId"))));
+      const unwrapped = P.hasResourceAttribute("ownerId", M.eq(M.subject("managerId")));
+      for (const condition of [wrapped, unwrapped]) {
+        for (const combining of OVERRIDING) {
+          const decision = yield* decide(memberTable(condition, combining), nested);
+          assert.isFalse(isAllowed(decision), `under ${combining}`);
+          assert.strictEqual(decision.trace.reason, "rules[0] could not be established", `under ${combining}`);
+          assert.isTrue(decision.trace.undetermined === true, `under ${combining}`);
+        }
+      }
+      // Under `PermitOverrides` the member permit still wins over the refused deny row.
+      const permitted = yield* decide(memberTable(wrapped, "PermitOverrides"), nested);
+      assert.isTrue(isAllowed(permitted));
+      assert.strictEqual(permitted.trace.reason, "rules[1] permitted");
     }),
   );
 

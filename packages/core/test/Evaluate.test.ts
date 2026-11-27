@@ -246,16 +246,15 @@ describe("leaf policies", () => {
       }
     }).pipe(Effect.provide(testLayer(subjectWith({})))));
 
-  it.effect("a composite over an unresolved reference still reads 'did not match'", () =>
+  it.effect("a composite over an unresolved reference reads 'has no reference value to compare against'", () =>
     Effect.gen(function* () {
-      // `someMatch` reports only whether its inner matcher held for some
-      // element, never why it did not (D-08-b): the known imprecision the bare
-      // `Neq` sentence above does not extend to.
+      // `someMatch` carries its inner matcher's absent reference out, so the reason is
+      // the bare `Neq` sentence above, naming the leaf's attribute and not the reference.
       const policy = P.hasAttribute("tags", M.someMatch(M.eq(M.subject("missing"))));
       const d = yield* evaluate(policy);
       assert.isFalse(isAllowed(d));
       if (d._tag !== "Deny") return;
-      assert.strictEqual(d.reason, "subject attribute 'tags' did not match");
+      assert.strictEqual(d.reason, "subject attribute 'tags' has no reference value to compare against");
     }).pipe(Effect.provide(testLayer(subjectWith({ attributes: { tags: ["a", "b"] } })))));
 
   it.effect("A PRESENT-BUT-UNDEFINED VALUE IS STILL 'has no value'", () =>
