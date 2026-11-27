@@ -38,6 +38,7 @@ import {
   askSignature,
   readAttribute,
 } from "./PortAccess.ts";
+import { effectiveEffect } from "./Policy.ts";
 import type { Policy, Rule, RuleEffect } from "./Policy.ts";
 import type { Resource } from "./Resource.ts";
 import { resourceIdOf } from "./Resource.ts";
@@ -772,7 +773,9 @@ const evaluateRules = Effect.fnUntraced(function* (
     const applied: Applied = { index, rule, trace };
     firstApplying ??= applied;
     if (decisiveEffect === undefined) return true;
-    if (rule.effect === decisiveEffect) {
+    // The row as evaluated: an out-of-union row is a Deny, so it is decisive under
+    // `DenyOverrides` (reading only the deciding branch would let an earlier Permit win).
+    if (effectiveEffect(rule.effect) === decisiveEffect) {
       firstDecisive = applied;
       return true;
     }
@@ -828,7 +831,7 @@ const evaluateRules = Effect.fnUntraced(function* (
     return deny("Rules", "no rule applied", children);
   }
 
-  if (decidingRule.rule.effect === "Deny") {
+  if (effectiveEffect(decidingRule.rule.effect) === "Deny") {
     // `Not`'s rule: a refusal permits nothing, so it carries neither fields nor
     // obligations — whatever its own condition's trace holds (ADR-QD-023).
     return deny("Rules", `rules[${decidingRule.index}] denied`, children);

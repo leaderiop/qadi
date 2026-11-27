@@ -34,7 +34,7 @@ import { referencesResource } from "./Matcher.ts";
 import { getByPath, ownValue } from "./Operand.ts";
 import { LEAF_VERDICTS, absenceOf, errorOf, isHeld } from "./LeafNeeds.ts";
 import type { ActionAbsence } from "./LeafNeeds.ts";
-import { fieldsOf, foldPolicy, foldPolicyCases } from "./Policy.ts";
+import { effectiveEffect, fieldsOf, foldPolicy, foldPolicyCases } from "./Policy.ts";
 import { askActed, isAnyActedLeaf, readAttribute } from "./PortAccess.ts";
 import type { AnyActedLeaf } from "./PortAccess.ts";
 import type { LeafOf } from "./PortDescription.ts";
@@ -491,7 +491,9 @@ const compileTree = (admitted: Admitted<"row">): Compiled => {
       const rules: Array<{ readonly effect: RuleEffect; readonly plan: Plan }> = [];
       for (const { rule, result } of rows) {
         if (result instanceof Refusal) return result;
-        rules.push({ effect: rule.effect, plan: result });
+        // Each row is planned with the effect it is evaluated as, so `formulaFor` and
+        // the run's stop test see only `Permit` or `Deny` (ADR-QD-213).
+        rules.push({ effect: effectiveEffect(rule.effect), plan: result });
       }
       // The effective algorithm, not the raw field: a value outside the union
       // walks and translates as `DenyOverrides`, as the evaluator decides it

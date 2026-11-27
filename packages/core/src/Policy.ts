@@ -105,6 +105,37 @@ export type Combining = typeof Combining.Type;
 export const RuleEffect = Schema.Literals(["Permit", "Deny"]);
 export type RuleEffect = typeof RuleEffect.Type;
 
+const RULE_EFFECTS: Record<RuleEffect, true> = { Permit: true, Deny: true };
+
+/**
+ * Whether `value` is one of the closed union's rule effects.
+ *
+ * A bare lookup reads an inherited member for a key `Object.prototype` supplies
+ * (`"toString"`, `"constructor"`), so membership goes through `Object.hasOwn`
+ * over the module's own table, the idiom `isCombining` follows (CCR-QD-174). A
+ * value that is not a string at all is outside the union too. `Explanation.ts`
+ * reads it to name an out-of-union effect rather than lower-case it.
+ */
+export const isRuleEffect = (value: unknown): value is RuleEffect =>
+  typeof value === "string" && Object.hasOwn(RULE_EFFECTS, value);
+
+/**
+ * The effect a rule row is evaluated as: `Permit` for `"Permit"`, `Deny` for any
+ * other value.
+ *
+ * Decode rejects such a value (ADR-QD-006), so only a policy built in process
+ * carries one. `Deny` is the member that cannot permit what the author's lost
+ * value might have refused, the rule `effectiveCombining` and the field
+ * lattice's fail-closed row already follow (CCR-QD-174, ADR-QD-092, ADR-QD-213).
+ * Strict equality against one literal is already safe for prototype keys and
+ * non-strings, so it needs no table. The walk's two comparisons, `toPredicate`'s
+ * plan, `explain`, `foldAligned` and `@qadi/devtools`' remedies read it, which is
+ * why it is public while `effectiveCombining` stays package-private (devtools
+ * reads effects, never combining).
+ */
+export const effectiveEffect = (effect: RuleEffect): RuleEffect =>
+  effect === "Permit" ? "Permit" : "Deny";
+
 /**
  * One row of a rule table.
  *

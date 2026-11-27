@@ -23,13 +23,13 @@ import { foldMatcherCases } from "./Matcher.ts";
 import type { Matcher, MatcherCases, ValueRef } from "./Matcher.ts";
 import type { Obligation } from "./Obligation.ts";
 import { permissionKey } from "./Permission.ts";
-import { defaultFieldStrategy, foldPolicyCases } from "./Policy.ts";
+import { defaultFieldStrategy, effectiveEffect, foldPolicyCases, isRuleEffect } from "./Policy.ts";
 import { effectiveCombining, isCombining } from "./ShortCircuit.ts";
 import { childKey } from "./TraceKey.ts";
 import { foldTree, foldTreeBy } from "./TreeFold.ts";
 import { valueLabel, valueText } from "./ValueText.ts";
 import { defaultTerm, fieldsClause } from "./Wording.ts";
-import type { Combining, FieldStrategy, Policy, PolicyCases } from "./Policy.ts";
+import type { Combining, FieldStrategy, Policy, PolicyCases, RuleEffect } from "./Policy.ts";
 
 /** What kind of leaf a {@link Requirement} came from. */
 export type RequirementKind =
@@ -507,6 +507,28 @@ const combiningText = (self: Combining): string => {
 };
 
 /**
+ * A rule row's effect in words, lower-cased: `permit` or `deny`, and, for a value
+ * outside the closed union, that value verbatim and the effect the row is
+ * evaluated as.
+ *
+ * Decode rejects such a value (ADR-QD-006), so only a policy built in code
+ * carries one. It was lower-cased as written, which throws on a non-string
+ * (BEH-QD-141) and, for a string, rendered a row the walk does not read that way.
+ * The value is named, not folded into its evaluated member, because a rendering
+ * denotes exactly one policy (INV-QD-031), the pattern {@link combiningText}
+ * follows (CCR-QD-183). The fallback is not restated here: `effectiveEffect` is
+ * what every interpreter reads (ADR-QD-213).
+ */
+const effectText = (effect: RuleEffect): string => {
+  if (isRuleEffect(effect)) return effect.toLowerCase();
+  const evaluated = effectiveEffect(effect);
+  return (
+    `${evaluated.toLowerCase()} (the effect ${verbatim(effect)} is outside the closed ` +
+    `union and is evaluated as ${evaluated})`
+  );
+};
+
+/**
  * How a composite's `fieldStrategy` merges its parts' visible fields — the
  * detail an `All`/`Any` node's own rendering used to drop entirely (the defect
  * this fixes, INV-QD-031: two policies differing only in this field rendered
@@ -688,7 +710,7 @@ const renderCases = (context: RenderContext): ExplanationCases<Piece> => {
         rows.length === 0
           ? "never allows (an empty rule table)"
           : `a rule table where ${combiningText(e.combining)}: ${rows
-              .map(({ row, result }, i) => `[${i}] ${row.effect.toLowerCase()} when ${embed(result)}`)
+              .map(({ row, result }, i) => `[${i}] ${effectText(row.effect)} when ${embed(result)}`)
               .join("; ")}`,
       atomic: isAtomic(e),
     }),
@@ -710,8 +732,8 @@ const renderCases = (context: RenderContext): ExplanationCases<Piece> => {
  * depth. `explain` already was, and its output used to overflow here at about
  * 700 levels (ARCH-02 N1).
  *
- * Total over a policy built in code, too: a `fieldStrategy` or `combining`
- * outside its closed union — which decode rejects, and the smart constructors
+ * Total over a policy built in code, too: a `fieldStrategy`, `combining` or rule
+ * `effect` outside its closed union — which decode rejects, and the smart constructors
  * do not — is named verbatim with what it is evaluated as, where it used to
  * throw a `MatchError` (ADR-QD-092 amendment, CCR-QD-183).
  */
