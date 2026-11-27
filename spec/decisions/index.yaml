@@ -654,3 +654,7 @@ entries:
     file: "214-a-deny-rule-that-cannot-get-an-answer-refuses.md"
     title: "A deny rule that cannot get an answer refuses"
     status: "Accepted — amends ADR-QD-023, ADR-QD-020 and ADR-QD-096"
+  - id: "ADR-QD-215"
+    file: "215-not-and-a-composite-matcher-keep-an-open-answer-open.md"
+    title: "not(...) and a composite matcher keep an open answer open"
+    status: "Accepted — amends ADR-QD-214 and ADR-QD-020"
