@@ -2382,10 +2382,17 @@ describe("a table's formulas admit exactly the rows evaluate allows, cell by cel
           const rows = [0, 1, 2].map((i) =>
             (mask >> i) % 2 === 1 ? P.denyWhen(over(i)) : P.permitWhen(over(i)),
           );
-          const table = P.rules([P.denyWhen(P.rules(rows, { combining: inner })), P.permitWhen(P.hasRole("member"))], {
-            combining: "DenyOverrides",
-          });
-          yield* agree(table, 3, `${inner} ${mask.toString(2)} inside a deny row`);
+          const nested = P.rules(rows, { combining: inner });
+          // Beside a fourth cell, so the table is one conjunct whose own answer can differ from the whole's.
+          for (const [shape, condition] of [
+            ["alone", nested],
+            ["allOf", P.allOf([nested, over(3)])],
+          ] as const) {
+            const table = P.rules([P.denyWhen(condition), P.permitWhen(P.hasRole("member"))], {
+              combining: "DenyOverrides",
+            });
+            yield* agree(table, 4, `${inner} ${mask.toString(2)} ${shape} inside a deny row`);
+          }
         }
       }
     }));

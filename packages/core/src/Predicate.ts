@@ -656,13 +656,8 @@ const formulaFor = (combining: Combining, rows: ReadonlyArray<TableRow>): Judged
             ? and([
                 ...above(index),
                 applies,
-                or([
-                  cannot,
-                  ...rows
-                    .slice(0, index)
-                    .filter((earlier) => earlier.effect === "Permit")
-                    .map((earlier) => earlier.cannot),
-                ]),
+                // An earlier Deny row's `cannot` implies its `applies`, which `above` already negates, so only a Permit row's can add here.
+                or([cannot, ...rows.slice(0, index).map((earlier) => earlier.cannot)]),
               ])
             : FALSE,
         ),
