@@ -5,16 +5,16 @@ milestone_name: Arch Wave 17
 current_phase: 94
 current_phase_name: The audit files that dodge a cycle fold into their owners
 status: executing
-stopped_at: Completed 94-03-PLAN.md
-last_updated: "2026-11-27T12:37:27.257Z"
+stopped_at: Completed 94-04-PLAN.md
+last_updated: "2026-11-27T12:53:35.004Z"
 last_activity: 2026-11-27
 last_activity_desc: Phase 94 execution started
-state_head: b55b41922dbbd1fff9aec2a45f718b0172a465c9
+state_head: 3f14735f5de838c35aba649652afcff394911f84
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 56
-  completed_plans: 37
+  completed_plans: 38
   percent: 25
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 ## Current Position
 
 Phase: 94 (The audit files that dodge a cycle fold into their owners) — EXECUTING
-Plan: 4 of 22
+Plan: 5 of 22
 Status: Ready to execute
 Last activity: 2026-11-27 — Phase 94 execution started
 
@@ -783,6 +783,7 @@ Progress: [███░░░░░░░] 25%
 | Phase 94 P01 | 10 min | 2 tasks | 2 files |
 | Phase 94 P02 | 6 min | 2 tasks | 3 files |
 | Phase 94 P03 | 35 min | 2 tasks | 2 files |
+| Phase 94 P04 | 3 sessions | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -1411,6 +1412,7 @@ Progress: [███░░░░░░░] 25%
 - [Phase 93]: Plan 18: the close's three defects of the phase's own tooling (evidence labels, stray rule, scratch residue) corrected in one reviewed commit; earlier-phase ledger unchanged (decided autonomously)
 - [Phase 94]: 94-01: the phase scorer locates coverage-base, surface-base, close and coverage-close commits by exact subject and order, not position (decided autonomously)
 - [Phase 94]: seen-failing lines are file-qualified; scan-ids exempts only a line the base already holds in the same file (or the same package's tests); a variant script run refuses a clone with no copy of the script
+- [Phase 94]: 94-04: the phase modes write only the folds file, a surface snapshot and their own run directories; close runs evidence once per plan, and only plan 05's list names circular
 
 ### Pending Todos
 
@@ -1501,8 +1503,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T12:37:27.200Z
-Stopped at: Completed 94-03-PLAN.md
+Last session: 2026-11-27T12:53:34.946Z
+Stopped at: Completed 94-04-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
