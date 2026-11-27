@@ -111,6 +111,15 @@ const denyMarked = (
   label?: string,
 ): Trace => ({ ...deny(policyTag, reason, children, label), undetermined: true });
 
+/** A denial that wraps a denying child: marked exactly when that child's refusal was. */
+const denyOver = (
+  child: Trace,
+  policyTag: Policy["_tag"],
+  reason: string,
+  children: ReadonlyArray<Trace>,
+): Trace =>
+  child.undetermined === true ? denyMarked(policyTag, reason, children) : deny(policyTag, reason, children);
+
 /** A leaf denial, marked exactly when the table says its outcome leaves the question open. */
 const denyFor = (policyTag: Policy["_tag"], outcome: LeafOutcome, reason: string): Trace =>
   isUndetermined[outcome] ? denyMarked(policyTag, reason) : deny(policyTag, reason);
@@ -450,9 +459,7 @@ export const evaluateNode = (
                 undefined,
                 unionObligations([policy.obligation], child.obligations),
               )
-            : child.undetermined === true
-              ? denyMarked("Obliged", child.reason ?? "the obliged policy denied", [child])
-              : deny("Obliged", child.reason ?? "the obliged policy denied", [child]),
+            : denyOver(child, "Obliged", child.reason ?? "the obliged policy denied", [child]),
       );
 
     case "Labeled":
@@ -460,17 +467,19 @@ export const evaluateNode = (
         Effect.suspend(() =>
           evaluateNode(policy.policy, request, depth + 1),
         ),
-        (child) => ({
-          policyTag: "Labeled" as const,
-          label: policy.label,
-          allowed: child.allowed,
-          reason: child.reason,
-          children: [child],
-          visibleFields: child.visibleFields,
-          obligations: child.obligations,
-          // Conditional spread: an established node never carries the key at all.
-          ...(child.undetermined === true ? { undetermined: true as const } : {}),
-        }),
+        (child): Trace => {
+          const labeled: Trace = {
+            policyTag: "Labeled" as const,
+            label: policy.label,
+            allowed: child.allowed,
+            reason: child.reason,
+            children: [child],
+            visibleFields: child.visibleFields,
+            obligations: child.obligations,
+          };
+          // An established node never carries the key at all.
+          return child.undetermined === true ? { ...labeled, undetermined: true } : labeled;
+        },
       );
   }
 };
@@ -507,9 +516,7 @@ const stepAllOf = (fold: AllOfFold, trace: Trace): Trace | undefined => {
   fold.children.push(trace);
   if (!trace.allowed) {
     // The denying child's mark is the node's: it refused only because a question stayed open.
-    return trace.undetermined === true
-      ? denyMarked("AllOf", trace.reason ?? "a required policy denied", fold.children)
-      : deny("AllOf", trace.reason ?? "a required policy denied", fold.children);
+    return denyOver(trace, "AllOf", trace.reason ?? "a required policy denied", fold.children);
   }
   fold.fieldSets.push(trace.visibleFields);
   // Every child allowed, so every child's duties apply. Union, never
