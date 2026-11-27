@@ -551,11 +551,11 @@ Order: the gates join (92), hydration's plan (93), the audit folds (94), the con
   5. ADR-QD-205 (or ADR-QD-162 and 169 amended with 205 named unused), INV-QD-343, 357 and 358, the affected BEH entries, the overview rows and the named-barrel groups move together (GJOIN-05).
 
 **Planning notes**: Research flag (light): plan 1 is the golden written green on the base function plus the status-flip recompute-count test, with a scratch-clone madge verdict on the chosen home (`/gsd-plan-phase --research-phase 92`). The discuss step decides the golden's size, the unions' home and where the unsampled fold is exported from (grey-area table); 92 may not touch `GatesFeed.ts`'s body, which 95 owns. Constraints that are findings: the precedence is questions read, then thunk failure, then unsampled, then absent; `AskedRead.Read` is withheld while unsampled but `Failed` is not; a supplied list makes both moot; `JoinKey` keeps `{feed, supplied, unsampled}` with `unsampled` already reduced (a raw status in the key recomputes on every flip); no field is added to the public `Failed` members; the join does not move into `GatesFeed.ts` (ADR-QD-162/169, INV-QD-343/357); moving the unions regroups barrel lines and needs a hand edit of the `spec/overview.md` `Source` cell (gate 13 does not check them). Stryker: `stryker.devtools.mjs` measures `Gates.ts` and `DockModel.ts` (score 1 since v1.8); a new join module, if any, has no base and is held to no `Survived` and no `NoCoverage`.
-**Plans**: 1/16 plans executed
+**Plans**: 2/16 plans executed
 
 Plans:
 - [x] 92-01 (W1): Tracer: measure the phase base end to end — phase_base, the scorer, the mutation base of the three model files, the coverage base and the built surface base.
-- [ ] 92-02 (W2): The phase check with every mode the later plans verify with, and its self-test.
+- [x] 92-02 (W2): The phase check with every mode the later plans verify with, and its self-test.
 - [ ] 92-03 (W3): The three madge probes on scratch, and every kept mode of the phase check seen failing.
 - [ ] 92-04 (W4): The earlier-phase checks (85 to 91) against a ledger measured at phase_base.
 - [ ] 92-05 (W5): Every computed row of the earlier-phase checks rehearsed on a planted clone, and the script seen failing.
@@ -741,7 +741,7 @@ Phases execute in numeric order: 92 → 93 → 94 → 95 → 96 → 97 → 98 �
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 92. The gates join reads the feed's closed unions | 1/16 | In Progress | - |
+| 92. The gates join reads the feed's closed unions | 2/16 | In Progress | - |
 | 93. Hydration is tested through its plan | 0/TBD | Not started | - |
 | 94. The audit files that dodge a cycle fold into their owners | 0/TBD | Not started | - |
 | 95. The configure prologue owns the held input | 0/TBD | Not started | - |
