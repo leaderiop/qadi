@@ -769,8 +769,9 @@ const HYDRATION_SEAM_LINES = new Map();
  * read from the file's syntax tree (`scripts/lib/audit-row-record-scan.mjs`) and not from its
  * text, so a line break, an alias or a string is not a way round: any type predicate, the name
  * of any weak registry (`WeakSet`, `WeakMap`, `WeakRef`, `FinalizationRegistry`), `codecMade`
- * and `isCodecMade` as an identifier or as the string of an element access, a namespace
- * import, `export *` or dynamic `import()` of the row's module, and `instanceof`,
+ * and `isCodecMade` as an identifier or as a string whose whole text is that name, a namespace
+ * import, `export *` or dynamic `import()` of the row's module or whose specifier is not a
+ * string literal, and `instanceof`,
  * `globalThis` and `Symbol.for`, which count nothing in a budgeted file because a class check
  * is answered by a prototype and a registry shared by every loaded copy would let a host
  * record a row. Checked in both directions, with a names guard, a check that AGENTS.md

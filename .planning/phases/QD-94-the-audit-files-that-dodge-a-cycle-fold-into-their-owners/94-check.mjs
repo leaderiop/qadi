@@ -138,8 +138,10 @@ const AMEND_SUBJECT = "fix(94): count the audit row record in the merge gate";
 const AMEND_SYNTAX_SUBJECT = "fix(94): read the audit row record from the syntax tree, not the text";
 /** The subject of the review commit that reports a budgeted file that is gone instead of failing on it. */
 const AMEND_MISSING_SUBJECT = "fix(94): report a renamed audit row record file instead of failing on it";
+/** The subject of the review commit that words what the scan reads of a string and of an import as the scan does it. */
+const AMEND_WORDING_SUBJECT = "fix(94): state what the audit row record scan reads of a string and of an import";
 /** The commits that may change the house-style script and AGENTS.md, one commit for each subject, where the audit row record rule lives. */
-const AMEND_SUBJECTS = [AMEND_SUBJECT, AMEND_SYNTAX_SUBJECT, AMEND_MISSING_SUBJECT];
+const AMEND_SUBJECTS = [AMEND_SUBJECT, AMEND_SYNTAX_SUBJECT, AMEND_MISSING_SUBJECT, AMEND_WORDING_SUBJECT];
 /** The paths held equal to phase_base except through the commits named for them: the house-style script and AGENTS.md. */
 const REVIEW_AMENDED = [
   { path: HOUSE, subjects: AMEND_SUBJECTS },
@@ -284,6 +286,19 @@ const STRAY_EXPLAINED = [
     // table of readers instead, and this commit touches only that script and the check.
     subject: "fix(94): read the audit row record scan's node kinds from a table, not a switch",
     paths: ["scripts/lib/audit-row-record-scan.mjs", `${D}94-check.mjs`],
+  },
+  {
+    // The third review found the scan counts a string whose whole text is the record's or the guard's name, and an import whose specifier
+    // is not a literal, where the scan's header and AGENTS.md said the text of a string is not read. Only the wording of the scan's header,
+    // the house-style script's comment and AGENTS.md's paragraph changes, and this commit teaches the close that these paths are amended again.
+    subject: AMEND_WORDING_SUBJECT,
+    paths: ["scripts/check-house-style.mjs", "scripts/lib/audit-row-record-scan.mjs", "AGENTS.md", `${D}94-check.mjs`],
+  },
+  {
+    // The decision and INV-QD-433 and INV-QD-434 carry the same sentence, so each is worded as the scan does it, in place within the
+    // revision each already holds.
+    subject: "docs(94): word the decision and the invariants as the audit row record scan reads a string and an import",
+    paths: ["spec/decisions/207-the-audit-files-that-dodge-a-cycle-fold-into-their-owners.md", "spec/invariants.md", `${D}94-check.mjs`],
   },
 ];
 

@@ -18,15 +18,17 @@
  *   `FinalizationRegistry`) wherever it appears, so a construction, an alias of the
  *   constructor and a `globalThis.WeakSet` all count.
  * - `record`: the name of the record or of its guard (`codecMade`, `isCodecMade`) as an
- *   identifier or as the string of an element access (`E["isCodecMade"]`).
+ *   identifier or as a string whose whole text is that name (`E["isCodecMade"]`).
  * - `module`: a namespace import of, a `export *` from, or a dynamic `import()` of the row's
- *   module, which reach every name it declares without spelling one.
+ *   module, or one whose specifier is not a string literal and so could be it, which reach
+ *   every name it declares without spelling one.
  * - `instanceof`, `globalThis`, `Symbol.for`: a class check is answered by a prototype, and
  *   a registry shared by every loaded copy of the package would let a host record a row of
  *   its own. `Symbol.for` is read as `Symbol.for` and `Symbol["for"]`.
  *
- * Comments and the text of a string are not read, so a doc comment may name any of them. A
- * registry that is not weak (a `Set` or a `Map`) is not read: it would hold every row it
+ * Comments are not read, and no string is read but one whose whole text is `codecMade` or
+ * `isCodecMade`, so a doc comment may name any of them but a string may not be either name.
+ * A registry that is not weak (a `Set` or a `Map`) is not read: it would hold every row it
  * recorded for the process's life, which is a leak a review finds.
  *
  * The parent starts this through `scripts/lib/typescript-server-child.mjs` under a

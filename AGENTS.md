@@ -639,12 +639,14 @@ directions (`[audit-row-record]`). It is read from each file's syntax tree
 or a string is not a way round it. What it counts: any type predicate (`x is T`,
 `asserts x is T`), whatever its type is spelled as; the name of any weak registry
 (`WeakSet`, `WeakMap`, `WeakRef`, `FinalizationRegistry`) wherever it appears; `codecMade`
-and `isCodecMade`, as an identifier or as the string of an element access; a namespace
-import, an `export *` or a dynamic `import()` of the row's module; and `instanceof`,
+and `isCodecMade`, as an identifier or as a string whose whole text is that name; a namespace
+import, an `export *` or a dynamic `import()` of the row's module or whose specifier is not a
+string literal, since it could be that module; and `instanceof`,
 `globalThis` and `Symbol.for`, none of which a budgeted file holds (a class check is
 answered by a prototype, and a registry shared by every loaded copy would let a host record
-a row of its own). Comments and the text of a string are not read, so a doc comment may name
-any of them. A registry that is not weak, a `Set` or a `Map`, is not read: it would hold every
+a row of its own). Comments are not read, and no string is read but one whose whole text is
+`codecMade` or `isCodecMade`, so a doc comment may name any of them and a string may not be
+either name. A registry that is not weak, a `Set` or a `Map`, is not read: it would hold every
 row it recorded for the process's life, and a review finds that. A new token fails, and so
 does a count silently moving; a file no `packages/audit/tsconfig.src.json` contains, or a
 scan that cannot run, fails too (`[audit-row-record-scan]`). A count is per file, so
