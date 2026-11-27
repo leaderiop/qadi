@@ -212,3 +212,66 @@ starts with the name of its mode, as the close reads it. The modes `shape`, `sea
 - exit: 1
 - result: seen failing
 - failing text: 1) react/src/HydrationEvent.ts > react/src/SeededQuestion.ts
+
+## Plan 05
+
+The earlier-phase checks were rehearsed on a planted clone, one commit per subject of `93-earlier-checks.mjs` in the order of the
+subject table, each carrying the subject byte for byte and the one trailer, with the script run from the clone's root before the
+first and after every one. Sixteen runs, every one matching its ledger row as the subjects that then existed require: with no
+subject, and after `export`, `seam`, `golden`, `conformance`, `narrow`, `pins`, `retarget`, `retire`, `fold`, `stryker`,
+`decision`, `amendments`, `behaviours`, `changeset` and `kill`. The planted edits are the ones each phase commit makes to the
+files a kept run reads, with the real file text where one exists (the engine's planners exported, the seeded question's import and
+call renamed, the stryker list and header, the drop-event test deleted by `git rm`, the three spec documents restated).
+
+Two states were run on the other side of a boundary, and both fail as a computed row requires. With the deletion of
+`HydrationDropEvents.test.ts` made but not yet committed under its subject, the three pinned rows print `was deleted` before the
+subject exists and the script names each as an unexpected reason; after the commit that carries the subject the same run passes.
+And when the deleted file's rows live on in an added test that is mostly a copy of it, git's similarity pairing reads the deletion as
+a move: each pinned row then prints `packages/react/test/HydrationDropEvents.test.ts moved to <added file>` in place of `was
+deleted`, which the row does not expect, and the script fails on it (the last block below). The rows the phase writes are
+re-expressed as plan rows and conformance tables rather than copied, so the pairing is not expected; if it happens it is a reviewed
+edit of the ledger when the phase closes, never a widened row.
+
+### The earlier-phase checks seen failing
+
+### earlier-held-file: a react test the pinned checks hold and that matches its base gains a line
+- scratch: earlier-held-file at 195fcdbe07
+- edit: appended the line // planted line to packages/react/test/QuestionBook.test.ts, which matches its text at phase_base
+- diff: 747c157e4698b04b7745977468c19653a4902d5ab73ed274019a8545237e8660 (1 files, +2 -0)
+- run: script 93-earlier-checks.mjs
+- exit: 1
+- result: seen failing
+- failing text: 86-pinned-check.mjs: unexpected reason "packages/react/test/QuestionBook.test.ts is reported as M against its base, not unchanged"
+- failing text: 91-pinned-check.mjs: unexpected reason "packages/react/test/QuestionBook.test.ts: differs from its base text at line 364"
+- failing text: 91-pinned-check.mjs --all-applied: unexpected reason "packages/react/test/QuestionBook.test.ts: differs from its base text at line 364"
+
+### earlier-ledger-row: one fixed row of the ledger names a line that is not the one the run prints
+- scratch: earlier-ledger-row at 195fcdbe07
+- edit: changed the word React to Vue in the line of the 85-check.mjs no-react-in-model row of the clone's copy of 93-earlier-checks.mjs
+- diff: b1dbd736f81b76652ed9022d9d214ed5c720819e172c3ac82a8b496a9e4c737e (1 files, +1 -1)
+- run: script 93-earlier-checks.mjs
+- exit: 1
+- result: seen failing
+- failing text: 85-check.mjs no-react-in-model: expected the line "no-react-in-model: the hydration view is pure, and no model file imports Vue", got "no-react-in-model: the hydration view is pure, and no model file imports React"
+- failing text: 85-check.mjs no-react-in-model: exit 0: no-react-in-model: the hydration view is pure, and no model file imports React
+- failing text: 85-check.mjs three-predicates: exit 1: packages/devtools/src/model/DockModel.ts: the questions guard "supplied === undefined && isUnsampled(" appears 0 times, not once
+
+### earlier-twice: two commits carry the export subject
+- scratch: earlier-twice at 1641cdb197
+- edit: planted two empty commits that each carry the subject refactor(93-06): export the two hydration planners and name their plans
+- diff: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 (0 files, +0 -0)
+- run: script 93-earlier-checks.mjs
+- exit: 1
+- result: seen failing
+- failing text: 2 commits carry the subject: refactor(93-06): export the two hydration planners and name their plans
+
+### earlier-pair: the deleted drop-event test is paired by git with an added near copy of it
+- scratch: earlier-pair at 32076fa752
+- edit: planted the phase's commits up to the retire subject with HydrationConformance.test.ts born as a copy of HydrationDropEvents.test.ts plus one line, so git reads the deletion as a move
+- diff: ae7ea75a5f16e45e3e8531a0b9439a031d5255893fc6aebe2f1df7a13c0f1d38 (12 files, +34 -5)
+- run: script 93-earlier-checks.mjs
+- exit: 1
+- result: seen failing
+- failing text: 86-pinned-check.mjs: missing reason "packages/react/test/HydrationDropEvents.test.ts was deleted"
+- failing text: 86-pinned-check.mjs: unexpected reason "packages/react/test/HydrationDropEvents.test.ts moved to packages/react/test/HydrationConformance.test.ts"
+- failing text: 91-pinned-check.mjs: missing reason "packages/react/test/HydrationDropEvents.test.ts was deleted"
