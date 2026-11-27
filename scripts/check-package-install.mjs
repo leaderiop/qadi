@@ -139,7 +139,7 @@ const TYPE_ONLY_PROBES = [
  * reads a property of it, so deleting the probe, or leaving it in code that
  * never runs, fails the gate.
  */
-const RUNTIME_PROBES = ["PORT_NAMES", "tabulatePorts"];
+const RUNTIME_PROBES = ["PORT_NAMES", "effectiveEffect", "tabulatePorts"];
 
 /**
  * The `@qadi/react` calls check 4's consumer must make when it runs, each a function name
@@ -584,6 +584,7 @@ import {
   type DecisionCacheShape,
   DecisionHistoryUnknown,
   DecisionRecord,
+  effectiveEffect,
   type ErrorOf,
   evaluate,
   EvaluationIdLive,
@@ -1010,6 +1011,10 @@ const attributeSpan: PortSpanName = attributeDescription.span;
 expect("attribute port span", attributeSpan, "qadi.attribute");
 expect("port names in registry order", PORT_NAMES.join(), Object.keys(PORTS).join());
 expect("each port opens its own span", new Set(PORT_NAMES.map((name) => PORTS[name].span)).size, PORT_NAMES.length);
+
+// The published walk, translation and rendering read this normaliser (ADR-QD-213).
+expect("rule effect outside the union reads as Deny", effectiveEffect(JSON.parse('"Xor"')), "Deny");
+expect("Permit reads as Permit", effectiveEffect("Permit"), "Permit");
 
 // The fixture overload of tabulatePorts: one builder per port, each from that port's own data, which only that
 // overload types, so each call below compiles only through it.
