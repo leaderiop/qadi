@@ -29,8 +29,8 @@
 //                                            `- seen failing: <file> :: <title>` line in the evidence file; a title is a test's full
 //                                            name, the describe titles above it then its own, joined by spaces
 //   evidence [--plan NN] <token>...          each token heads at least one `### <token>: <what>` block reading `- result: seen failing`
-//                                            (under `## Plan NN` when given) and no `passed, not evidence` line exists below the first
-//                                            `## Plan` heading; a `- circular:` madge line satisfies no token
+//                                            (under `## Plan NN` when given) and no `- result: passed, not evidence` line stands outside a
+//                                            code fence below the first `## Plan` heading; a `- circular:` madge line satisfies no token
 //   circular [--record "<subject>"]          `--record`: HEAD is the one commit with that subject, it touches `packages/`, the tree is
 //                                            clean outside `.planning/`; runs `pnpm circular` and appends `- circular: <subject> <sha>
 //                                            <none|cycles>; <n> files`. plain: every commit since phase_base touching `packages/` has one
@@ -159,6 +159,12 @@ const STRAY_EXPLAINED = [
     // The stray rule's own text said an explained subject may touch a path outside `.planning/` that it names and its code
     // refused one; the code is corrected to its text, and this commit touches only the check.
     subject: "chore(94-22): read an explained commit's own path outside the planning directory as explained",
+    paths: [`${D}94-check.mjs`],
+  },
+  {
+    // The review of the phase found the evidence judge read a fenced line and a prose line as a result line, so a recorded run of
+    // the `evidence` mode could poison its own file; this commit corrects the judge and touches only the check.
+    subject: "fix(94): read a run that passed only from a real result line of the evidence",
     paths: [`${D}94-check.mjs`],
   },
 ];
@@ -686,8 +692,8 @@ const evidenceBlock = ({ label, scratch, sha, edit, command, exit, passed = fals
 const joinBlock = (existing, block) => `${existing === "" || existing.endsWith("\n\n") ? "" : existing.endsWith("\n") ? "\n" : "\n\n"}${block}`;
 /**
  * The blocks of an evidence text as `{ plan, token, what, result }`, read from `### <token>: <what>` headings under a `## Plan NN`
- * heading and each block's first `- result:` line, and the lines `passed, not evidence` at or below the first `## Plan` heading.
- * Lines inside a code fence are not read as headings or results.
+ * heading and each block's first `- result:` line, and the `- result: passed, not evidence` lines at or below the first `## Plan`
+ * heading. Lines inside a code fence are not read as headings or results, and a prose line that quotes the phrase is not a result.
  */
 const parseEvidence = (text) => {
   const all = text.split("\n");
@@ -718,7 +724,14 @@ const parseEvidence = (text) => {
     if (l.startsWith("### ")) block = undefined;
     else if (block !== undefined && block.result === undefined) block.result = /^- result: (.*)$/.exec(l)?.[1].trim();
   }
-  return { blocks, passedLines: firstPlan < 0 ? [] : all.slice(firstPlan).filter((l) => l.includes("passed, not evidence")) };
+  // A result line is a line of its own: a fenced line (a variant's recorded output) and a prose line that quotes the phrase are not one.
+  const passedLines = [];
+  let inFence = false;
+  for (const l of firstPlan < 0 ? [] : all.slice(firstPlan)) {
+    if (/^\s*```/.test(l)) inFence = !inFence;
+    else if (!inFence && /^- result: passed, not evidence\s*$/.test(l)) passedLines.push(l);
+  }
+  return { blocks, passedLines };
 };
 /** Reasons the evidence lacks, for a token, a block reading `seen failing` (under `## Plan NN` when `plan` is given), or holds a run that passed. */
 const judgeEvidence = (text, tokens, plan) => {
@@ -2618,6 +2631,9 @@ const selfTest = () => {
   eq("a token in any plan's section passes without --plan", judgeEvidence(ev(P3 + blk("base: a", "seen failing") + "## Plan 05\n\n" + blk("commit: b", "seen failing")), ["base", "commit"]), []);
   has("a run that passed below the first plan heading fails", judgeEvidence(ev(P3 + blk("base: a", "seen failing") + blk("commit: b", "passed, not evidence")), ["base"]), "a run that passed is not evidence");
   has("a run that passed also fails its own token", judgeEvidence(ev(P3 + blk("commit: b", "passed, not evidence")), ["commit"]), "no ### commit:");
+  eq("the phrase inside a recorded run's code fence is not a passed run", judgeEvidence(ev(P3 + blk("evidence: a refusal", "seen failing", "```\na run that passed is not evidence: - result: passed, not evidence\n- result: passed, not evidence\n```")), ["evidence"]), []);
+  eq("a prose line that quotes the phrase is not a passed run", judgeEvidence(ev(`${P3}A run that reads result: passed, not evidence is quoted here.\n- note: result: passed, not evidence\n${blk("base: a", "seen failing")}`), ["base"]), []);
+  has("a result line after a closed fence still fails", judgeEvidence(ev(P3 + blk("base: a", "seen failing", "```\ntext\n```") + blk("commit: b", "passed, not evidence")), ["base"]), "a run that passed is not evidence");
   eq("the passed sentence above the first plan heading passes", parseEvidence(ev(P3)).passedLines, []);
   eq("a block above every plan heading is no block", parseEvidence(ev(blk("base: a", "seen failing"))).blocks, []);
   has("a madge line satisfies no token", judgeEvidence(ev(`${P3}- circular: subject ${"a".repeat(40)} none; 246 files\n`), ["circular"]), "no ### circular:");
