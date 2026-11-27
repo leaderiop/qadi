@@ -852,8 +852,10 @@ state-management layer of its own. The rules that keep it that way:
   the seeded question's re-check calls `emitRecheck`), and nothing else in
   package source may: `HYDRATION_SEAM_BUDGET` in `scripts/check-house-style.mjs`
   refuses the planners and the three emitters anywhere outside the files below, checked in both
-  directions (a count moving fails too), so no in-package caller takes a plan's
-  payload or seeds without its report. Test scope is exempt, because a test
+  directions (a count moving fails too), and `[hydration-seam-calls]` reads each
+  entry point's own body for both of its calls, because a count is per file and a
+  call moved to another function of the engine keeps it, so no in-package caller
+  takes a plan's payload or seeds without its report. Test scope is exempt, because a test
   calls the planners on purpose (ADR-QD-206).
 
 | Hydration seam | Count | Why |

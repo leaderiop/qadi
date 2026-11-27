@@ -101,7 +101,9 @@ filter's guarantee was stated on an internal function that the public one forwar
 `scripts/check-house-style.mjs` carries `HYDRATION_SEAM_BUDGET`, checked in both directions like the other budgets. In
 `packages/*/src`, with comments and strings blanked, it counts the identifiers `planDehydration`, `planHydration`,
 `emitDehydrate`, `emitHydrate` and `emitRecheck` per file, and only the files below may hold any, at their exact counts.
-AGENTS.md §13 carries the table.
+AGENTS.md §13 carries the table. A count is per file, so a call moved from an entry point to another function of the engine
+would keep it; `[hydration-seam-calls]` therefore also reads the body of `dehydrateDecisions` and of `hydrateWith`, with
+comments blanked, for its planner call and its emitter call.
 
 | File | Count | What the tokens are |
 | ---- | ----- | ------------------- |
@@ -155,7 +157,7 @@ These run in `pnpm check`:
 
 - **A plan cannot be taken without its report** is decided by `dehydrateDecisions` and `hydrateWith`, each calling its
   planner and then its emitter. It is held by `HYDRATION_SEAM_BUDGET` in package source (the checks `[hydration-seam]`,
-  `[hydration-seam-names]` and `[hydration-seam-table]` in `scripts/check-house-style.mjs`, with AGENTS.md §13's table) and,
+  `[hydration-seam-names]`, `[hydration-seam-calls]` and `[hydration-seam-table]` in `scripts/check-house-style.mjs`, with AGENTS.md §13's table) and,
   outside the package, by [ADR-QD-099](./099-entry-points-are-a-closed-list.md)'s closed `exports` map and the named barrel
   (the `named-barrel` rule, `scripts/check-api-surface.mjs` and `scripts/check-package-install.mjs`). It is not held by the planners' visibility: they are exported.
 - **An event of another side does not compile** is decided by each side's union and the types of its planner's return and

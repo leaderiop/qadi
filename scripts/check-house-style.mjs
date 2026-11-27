@@ -59,7 +59,9 @@
  * The fourteenth, `HYDRATION_SEAM_BUDGET`, is `packages/*\/src` only: the hydration
  * planners and their event emitters are named only in the hydration engine, the
  * event module and the seeded question, so no in-package caller can take a plan's
- * payload or seeds without its report (ADR-QD-206, AGENTS.md section 13).
+ * payload or seeds without its report (ADR-QD-206, AGENTS.md section 13). A count
+ * is per file, so `[hydration-seam-calls]` also reads each entry point's own body
+ * for its planner call and its emitter call.
  *
  * The three whole-file, cross-line-break checks below (`no-prefixed-error-tag`,
  * `no-catchtags-object-form`, `no-named-effect-submodule-import`) already run
@@ -728,6 +730,19 @@ const HYDRATION_SEAM_BUDGET_NAMES = {
   "packages/react/src/HydrationEngine.ts": ["planDehydration", "planHydration", "dehydrateDecisions", "hydrateWith"],
   "packages/react/src/HydrationEvent.ts": ["emitDehydrate", "emitHydrate", "emitRecheck"],
   "packages/react/src/SeededQuestion.ts": ["makeSeededQuestion"],
+};
+
+/**
+ * The two calls each entry point of `HydrationEngine.ts` makes, its planner and then its side's emitter. The count above
+ * cannot see a call moved to another function of the same file, because the file's total stays the same, so the body of
+ * each entry point is read for both calls (`[hydration-seam-calls]`). A body runs from its declaration to the next
+ * top-level declaration, read on comment-blanked text.
+ *
+ * @type {Readonly<Record<string, ReadonlyArray<string>>>}
+ */
+const HYDRATION_ENTRY_CALLS = {
+  dehydrateDecisions: ["planDehydration", "emitDehydrate"],
+  hydrateWith: ["planHydration", "emitHydrate"],
 };
 
 /** What names the hydration seam: global, so a line with two tokens counts two. */
@@ -1910,6 +1925,33 @@ for (const [rel, names] of Object.entries(HYDRATION_SEAM_BUDGET_NAMES)) {
       `${rel}  [hydration-seam-names] HYDRATION_SEAM_BUDGET_NAMES names \`${name}\`, but no ` +
         `such declaration appears in this file: it was renamed without the budget's names following.`,
     );
+  }
+}
+
+// A count is per file, so a call moved to another function of the engine keeps it. Each entry point's own body must hold both of
+// its side's calls.
+{
+  const engine = "packages/react/src/HydrationEngine.ts";
+  const code = blankCode(readFileSync(join(ROOT, engine), "utf8").replace(/\r\n/g, "\n"));
+  const nextDeclaration = /^(?:export\s+)?(?:const|function|interface|type|class)\b/m;
+  for (const [entry, calls] of Object.entries(HYDRATION_ENTRY_CALLS)) {
+    const at = code.search(new RegExp(`^(?:export\\s+)?const\\s+${entry}\\b`, "m"));
+    if (at === -1) {
+      failures += 1;
+      console.error(`${engine}  [hydration-seam-calls] no top-level declaration of \`${entry}\` was found.`);
+      continue;
+    }
+    const rest = code.slice(at + 1);
+    const next = rest.search(nextDeclaration);
+    const body = next === -1 ? rest : rest.slice(0, next);
+    for (const call of calls) {
+      if (new RegExp(`\\b${call}\\(`).test(body)) continue;
+      failures += 1;
+      console.error(
+        `${engine}  [hydration-seam-calls] \`${entry}\` does not call \`${call}\`.\n` +
+          `    An entry point calls its planner and then its emitter itself; a call moved elsewhere in the file keeps the count and loses the report.`,
+      );
+    }
   }
 }
 
