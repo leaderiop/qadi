@@ -35,7 +35,7 @@
 
 ### A deny rule that cannot get an answer refuses (F1, core, Breaking minor)
 
-- [ ] **DENY-01**: A decision record is written before any code: a per-outcome table giving, for each leaf answer, whether it is "undetermined" for a Deny row, and why. Owner decision applied:
+- [x] **DENY-01**: A decision record is written before any code: a per-outcome table giving, for each leaf answer, whether it is "undetermined" for a Deny row, and why. Owner decision applied:
   - **Undetermined:** relationship `Unknown`, acted `Unknown`, `ReferenceAbsent`, `Incomparable`.
   - **Not undetermined (the rule does not apply):** `ValueAbsent` and `NoneOnFile`.
   - The record also fixes the propagation rule through `AllOf`/`AnyOf`/`Labeled`/`Obliged`/nested `Rules` (first-denial provenance vs Kleene), keeps `not(...)` unchanged (ADR-QD-020), and states where the undetermined mark lives (on `Trace` as an optional field, or walk-internal) together with its wire-version consequence.
@@ -54,7 +54,7 @@
   - A spike first decides between carrying "undetermined" into the compiled filter and refusing such Deny rows with `PolicyNotTranslatable`.
   - Undetermined is never encoded as a constant that `negate` could turn into an allow.
   - A differential property shows `evaluatePredicate` against `evaluate` on generated policies whose generators draw undetermined answers inside Deny rows. Use `effect/Arbitrary` if it covers the leaves; otherwise use fast-check.
-- [ ] **DENY-07**: The spec chain moves in the same phase:
+- [x] **DENY-07**: The spec chain moves in the same phase:
   - ADR-QD-023 is amended so its "never because something under it was unavailable" claim becomes true;
   - a note is added to ADR-QD-020;
   - `15-rules.md`, `09-acl.md`, `16-predicates.md`, `31-predicate-compilation.md` and `18-explanation.md` are updated, along with the affected invariants and traceability;
@@ -187,13 +187,13 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | EFFX-02 | Phase 100 | Complete |
 | EFFX-03 | Phase 100 | Complete |
 | EFFX-04 | Phase 100 | Complete |
-| DENY-01 | Phase 101 | Pending |
+| DENY-01 | Phase 101 | Complete |
 | DENY-02 | Phase 101 | Complete |
 | DENY-03 | Phase 101 | Pending |
 | DENY-04 | Phase 101 | Pending |
 | DENY-05 | Phase 101 | Pending |
 | DENY-06 | Phase 101 | Pending |
-| DENY-07 | Phase 101 | Pending |
+| DENY-07 | Phase 101 | Complete |
 | CKEY-01 | Phase 102 | Pending |
 | CKEY-02 | Phase 102 | Pending |
 | CKEY-03 | Phase 102 | Pending |
