@@ -450,7 +450,9 @@ export const evaluateNode = (
                 undefined,
                 unionObligations([policy.obligation], child.obligations),
               )
-            : deny("Obliged", child.reason ?? "the obliged policy denied", [child]),
+            : child.undetermined === true
+              ? denyMarked("Obliged", child.reason ?? "the obliged policy denied", [child])
+              : deny("Obliged", child.reason ?? "the obliged policy denied", [child]),
       );
 
     case "Labeled":
@@ -466,6 +468,8 @@ export const evaluateNode = (
           children: [child],
           visibleFields: child.visibleFields,
           obligations: child.obligations,
+          // Conditional spread: an established node never carries the key at all.
+          ...(child.undetermined === true ? { undetermined: true as const } : {}),
         }),
       );
   }
@@ -502,7 +506,10 @@ const beginAllOf = (): AllOfFold => ({
 const stepAllOf = (fold: AllOfFold, trace: Trace): Trace | undefined => {
   fold.children.push(trace);
   if (!trace.allowed) {
-    return deny("AllOf", trace.reason ?? "a required policy denied", fold.children);
+    // The denying child's mark is the node's: it refused only because a question stayed open.
+    return trace.undetermined === true
+      ? denyMarked("AllOf", trace.reason ?? "a required policy denied", fold.children)
+      : deny("AllOf", trace.reason ?? "a required policy denied", fold.children);
   }
   fold.fieldSets.push(trace.visibleFields);
   // Every child allowed, so every child's duties apply. Union, never
@@ -625,6 +632,8 @@ interface AnyOfFold {
   readonly exhaustive: boolean;
   obligations: ReadonlyArray<Obligation>;
   lastReason: string | undefined;
+  /** A denied child could not be established, so the node's denial is not an established one. */
+  undetermined: boolean;
 }
 
 const beginAnyOf = (policy: Extract<Policy, { _tag: "AnyOf" }>): AnyOfFold => ({
@@ -633,6 +642,7 @@ const beginAnyOf = (policy: Extract<Policy, { _tag: "AnyOf" }>): AnyOfFold => ({
   exhaustive: !anyOfStopsAtAllow(policy.fieldStrategy),
   obligations: NO_OBLIGATIONS,
   lastReason: undefined,
+  undetermined: false,
 });
 
 /**
@@ -662,6 +672,7 @@ const stepAnyOf = (fold: AnyOfFold, trace: Trace): Trace | undefined => {
     }
   } else {
     fold.lastReason = trace.reason;
+    if (trace.undetermined === true) fold.undetermined = true;
   }
   return undefined;
 };
@@ -679,7 +690,10 @@ const finishAnyOf = (
       fold.obligations,
     );
   }
-  return deny("AnyOf", fold.lastReason ?? "no alternative policy allowed", fold.children);
+  const reason = fold.lastReason ?? "no alternative policy allowed";
+  return fold.undetermined
+    ? denyMarked("AnyOf", reason, fold.children)
+    : deny("AnyOf", reason, fold.children);
 };
 
 /**
