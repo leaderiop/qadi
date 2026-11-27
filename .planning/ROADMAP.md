@@ -633,22 +633,29 @@ Plans:
   5. ADR-QD-207 (or the existing ADRs amended with 207 named unused) records the folds, ADR-QD-161 D3, ADR-QD-190 and ADR-QD-202 D1 are amended, ADR-QD-204's fold table gains the rows, and every spec cell and code comment naming a deleted file is re-pointed (AFOLD-05).
 
 **Planning notes**: Standard patterns (skip research-phase): acyclicity is measured, so the work is spec re-pointing and holding the mutation score. Plan order: the foreign-row characterisation on the base, then each fold as its own commit (the mark into `AuditEntry.ts`; `RowsRefusalCases`; `unwrittenRow` with `LostWord`), with `pnpm circular`, `pnpm build` and `pnpm spec:package` after each, then the records. Constraints that are findings: the guard is `WeakSet.has` identity membership and never `instanceof`; the one-copy-per-loaded-module limit is stated once, beside the `WeakSet`; leave no type re-export behind (INV-QD-427); keep the `LostWord`-equals-`LostLabel["staging"]` row; `AuditWriteOutcome.tst.ts` keeps its 3 callable pins; a file rename edits `traceability.md` and the callable-pin table together; `.d.ts` naming (TS2883) and gate 14 check 3c apply to every fold. Stryker: `stryker.audit.mjs` measures every touched file; deleted-file mutants vanish under the removed-mutant rule, a new open mutant never passes, and the one static mutant of `CodecMade.ts` that ADR-QD-202 killed by hand must have its kill moved to `AuditEntry.ts`.
-**Plans**: 15 plans
-- [ ] 94-01-PLAN.md — the phase base: mutation, coverage and surface bases over the nine touched audit files
-- [ ] 94-02-PLAN.md — the phase check `94-check.mjs` with its self-test, and the evidence file
-- [ ] 94-03-PLAN.md — the base titles of the five touched test files, and every phase-check mode seen failing
-- [ ] 94-04-PLAN.md — the three folds measured cumulatively on a clone of the base (`94-FOLDS.md` born)
-- [ ] 94-05-PLAN.md — the earlier phases' checks, Phase 93's included, ledgered at the base
-- [ ] 94-06-PLAN.md — every predicted ledger move rehearsed, and the earlier checks seen failing
-- [ ] 94-07-PLAN.md — a row's prototype, its imitation and its structured clone refused by all five readers, on the base
-- [ ] 94-08-PLAN.md — fold 1: `RowsRefusalCases` beside `NowRefusalCases` in `HostBatch.ts`, with its proof
-- [ ] 94-09-PLAN.md — fold 2: the codec-made record and its one guard in `AuditEntry.ts`, `CodecMade.ts` deleted, with its proof
-- [ ] 94-10-PLAN.md — fold 3: the unwritten row over `UnwrittenStaging` in `AuditWriteOutcome.ts`, `UnwrittenRow.ts` deleted, with its proof
-- [ ] 94-11-PLAN.md — the audit patch changeset, and the surface shown unchanged
-- [ ] 94-12-PLAN.md — ADR-QD-207 and the dated notes on ADR-QD-161, ADR-QD-190, ADR-QD-202 and ADR-QD-204
-- [ ] 94-13-PLAN.md — the behaviours, invariants and traceability restated where the record and the row live
-- [ ] 94-14-PLAN.md — the mutation close with the static mutants run by hand, and the coverage close
-- [ ] 94-15-PLAN.md — the earlier-checks reconcile, `pnpm check:pr`, and `94-check.mjs close`
+**Plans**: 22 plans
+- [ ] 94-01-PLAN.md — the phase base: the scorer and the mutation base over the nine touched audit files
+- [ ] 94-02-PLAN.md — the coverage base, the built public surface and the base madge count
+- [ ] 94-03-PLAN.md — the phase check `94-check.mjs`: its shared modes with their self-test, and the evidence file
+- [ ] 94-04-PLAN.md — the phase check's phase modes: fold, rows, records and close, each planted in the self-test
+- [ ] 94-05-PLAN.md — the base titles of the five touched test files, and every shared mode seen failing
+- [ ] 94-06-PLAN.md — every phase mode seen failing on a scratch clone
+- [ ] 94-07-PLAN.md — the three folds measured cumulatively on a clone of the base (`94-FOLDS.md` born)
+- [ ] 94-08-PLAN.md — Phases 85 to 92's earlier checks ported and ledgered at the base
+- [ ] 94-09-PLAN.md — Phase 93's checks added to the earlier checks
+- [ ] 94-10-PLAN.md — every predicted ledger move rehearsed, and the earlier checks seen failing
+- [ ] 94-11-PLAN.md — a row's prototype, its imitation and its structured clone refused by all five readers, on the base
+- [ ] 94-12-PLAN.md — fold 1: `RowsRefusalCases` beside `NowRefusalCases` in `HostBatch.ts`, with its proof
+- [ ] 94-13-PLAN.md — fold 2: the codec-made record and its one guard in `AuditEntry.ts`, `CodecMade.ts` deleted, with its proof
+- [ ] 94-14-PLAN.md — the codec-made guard seen refusing each weakening at its new home
+- [ ] 94-15-PLAN.md — fold 3: the unwritten row over `UnwrittenStaging` in `AuditWriteOutcome.ts`, `UnwrittenRow.ts` deleted, with its proof
+- [ ] 94-16-PLAN.md — the unwritten row's identity pin and the phase check's full stages seen failing
+- [ ] 94-17-PLAN.md — the audit patch changeset, and the surface shown unchanged
+- [ ] 94-18-PLAN.md — ADR-QD-207 and the dated notes on ADR-QD-161, ADR-QD-190, ADR-QD-202 and ADR-QD-204
+- [ ] 94-19-PLAN.md — the behaviours, invariants and traceability restated where the record and the row live
+- [ ] 94-20-PLAN.md — the mutation close with the static mutants run by hand, and the optional kill commit
+- [ ] 94-21-PLAN.md — the coverage close, and the earlier-checks reconcile against the landed commits
+- [ ] 94-22-PLAN.md — `pnpm check:pr`, the earlier checks, and `94-check.mjs close`
 
 **UI hint**: no (library internals only)
 
