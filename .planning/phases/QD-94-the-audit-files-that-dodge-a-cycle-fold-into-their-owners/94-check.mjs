@@ -261,6 +261,13 @@ const STRAY_EXPLAINED = [
     subject: AMEND_SYNTAX_SUBJECT,
     paths: ["scripts/check-house-style.mjs", "scripts/lib/audit-row-record-scan.mjs", "AGENTS.md", `${D}94-check.mjs`],
   },
+  {
+    // The second review found a budgeted file that was renamed ended the house-style script in an uncaught read error, so the rules after
+    // it did not report, and the names check read a comment as a declaration. The rule reports the file and reads code with comments blanked;
+    // this commit touches the house-style script and AGENTS.md's sentence about it, and teaches the close that.
+    subject: AMEND_MISSING_SUBJECT,
+    paths: ["scripts/check-house-style.mjs", "AGENTS.md", `${D}94-check.mjs`],
+  },
 ];
 
 // ---- the phase table, the commit judge ----

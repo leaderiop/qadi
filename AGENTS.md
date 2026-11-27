@@ -651,8 +651,9 @@ scan that cannot run, fails too (`[audit-row-record-scan]`). A count is per file
 `[audit-row-record-calls]` also reads the body of `madeByCodec` for the one write, of
 `isCodecMade` for the one read and of `admitRows` for the one call of the guard, and requires
 `codecMade` to be a top-level `const` that is not exported. The names are checked to exist
-(`[audit-row-record-names]`), and this table is checked against the budget
-(`[audit-row-record-table]`). Test scope is exempt, because a test builds a foreign row on
+in each file's code (`[audit-row-record-names]`), and a budgeted file that is gone is reported by
+the rule that reads it and not by a crash, so the rules after it still run; this table is
+checked against the budget (`[audit-row-record-table]`). Test scope is exempt, because a test builds a foreign row on
 purpose. A new row is a reviewed edit to the budget and this table together.
 
 | Audit row record | Count | Why |

@@ -2117,14 +2117,36 @@ for (const [rel, found] of AUDIT_ROW_RECORD_FOUND) {
   );
 }
 
+/**
+ * A budgeted file's code with comments and strings blanked, or `undefined` when it is not there.
+ *
+ * A budgeted file that was renamed or removed is a failure of the rule that read it, reported once
+ * per file under `tag`, and the rules after it still run.
+ */
+const auditRowRecordMissing = new Set();
+const readAuditRowRecordCode = (rel, tag) => {
+  const path = join(ROOT, rel);
+  if (existsSync(path)) return blankCode(readFileSync(path, "utf8").replace(/\r\n/g, "\n"));
+  if (!auditRowRecordMissing.has(rel)) {
+    auditRowRecordMissing.add(rel);
+    failures += 1;
+    console.error(
+      `${rel}  [${tag}] ${rel} is named by AUDIT_ROW_RECORD_BUDGET but does not exist: ` +
+        `it was renamed or removed without the budget following.`,
+    );
+  }
+  return undefined;
+};
+
 for (const [rel, names] of Object.entries(AUDIT_ROW_RECORD_BUDGET_NAMES)) {
-  const content = readFileSync(join(ROOT, rel), "utf8");
+  const code = readAuditRowRecordCode(rel, "audit-row-record-names");
+  if (code === undefined) continue;
   for (const name of names) {
-    if (new RegExp(`\\b(?:const|function)\\s+${name}\\b`).test(content)) continue;
+    if (new RegExp(`\\b(?:const|function)\\s+${name}\\b`).test(code)) continue;
     failures += 1;
     console.error(
       `${rel}  [audit-row-record-names] AUDIT_ROW_RECORD_BUDGET_NAMES names \`${name}\`, but no ` +
-        `such declaration appears in this file: it was renamed without the budget's names following.`,
+        `such declaration appears in this file's code: it was renamed without the budget's names following.`,
     );
   }
 }
@@ -2134,7 +2156,8 @@ for (const [rel, names] of Object.entries(AUDIT_ROW_RECORD_BUDGET_NAMES)) {
 {
   const nextDeclaration = /^(?:export\s+)?(?:const|function|interface|type|class)\b/m;
   for (const { file, fn, call } of AUDIT_ROW_RECORD_CALLS) {
-    const code = blankCode(readFileSync(join(ROOT, file), "utf8").replace(/\r\n/g, "\n"));
+    const code = readAuditRowRecordCode(file, "audit-row-record-calls");
+    if (code === undefined) continue;
     const at = code.search(new RegExp(`^(?:export\\s+)?const\\s+${fn}\\b`, "m"));
     if (at === -1) {
       failures += 1;
@@ -2151,8 +2174,8 @@ for (const [rel, names] of Object.entries(AUDIT_ROW_RECORD_BUDGET_NAMES)) {
         `    The record is written only by the codec's own function and read only by the guard; a call moved elsewhere in the file keeps the count and loses the rule.`,
     );
   }
-  const entry = blankCode(readFileSync(join(ROOT, "packages/audit/src/AuditEntry.ts"), "utf8").replace(/\r\n/g, "\n"));
-  if (!/^const\s+codecMade\s*=\s*new\s+WeakSet\b/m.test(entry)) {
+  const entry = readAuditRowRecordCode("packages/audit/src/AuditEntry.ts", "audit-row-record-calls");
+  if (entry !== undefined && !/^const\s+codecMade\s*=\s*new\s+WeakSet\b/m.test(entry)) {
     failures += 1;
     console.error(
       "packages/audit/src/AuditEntry.ts  [audit-row-record-calls] `codecMade` is not declared as a top-level `const` that is not exported.\n" +
