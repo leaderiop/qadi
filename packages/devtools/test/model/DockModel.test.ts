@@ -1477,6 +1477,29 @@ describe("the questions store (M32, M32 b, M34, M36, M47, P2)", () => {
         return heard.calls;
       }),
     },
+    {
+      field: "the poll's status while questions are supplied",
+      heard: Effect.gen(function* () {
+        const layer = Layer.effectDiscard(Effect.sleep("1 second"));
+        const model = yield* dockModelOf({
+          diagnostics: { layer },
+          reading: { questions: [{ policy: readPolicy }] },
+        });
+        const before = model.questions.getSnapshot();
+        const heard = heardOn(model.questions);
+
+        yield* settleTurns;
+        yield* TestClock.adjust("1 second");
+        yield* settleTurns;
+
+        assert.strictEqual(
+          model.questions.getSnapshot(),
+          before,
+          "a status flip with supplied questions keeps the snapshot",
+        );
+        return heard.calls;
+      }),
+    },
   ];
 
   it.effect(
