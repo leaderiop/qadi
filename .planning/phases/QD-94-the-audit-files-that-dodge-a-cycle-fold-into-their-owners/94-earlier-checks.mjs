@@ -235,8 +235,17 @@ const SUBJECT = {
 };
 const USED_SUBJECTS = Object.values(SUBJECT);
 
-/** The code review's commit subjects that move a row: not plan commits, so not in the table of `94-01-PLAN.md`. None moves one yet. */
-const REVIEW_SUBJECT = {};
+/**
+ * The code review's commit subjects that move a row: not plan commits, so not in the table of `94-01-PLAN.md`. Three do, each a test
+ * commit of the review round that edits a file the earlier phases' pinned checks hold: the first two edit `AuditEntry.test.ts`
+ * (Phase 89's pinned check holds it byte for byte at its base, and Phase 91's holds every audit test at its base), the third edits
+ * `ForeignRows.test.ts` (Phase 91's pinned check names each commit since its base that is not the one it allows).
+ */
+const REVIEW_SUBJECT = {
+  spanName: "test(94): pin the span name encodeAuditEntry opens",
+  secondCopy: "test(94): pin that a second loaded copy of the entry module refuses the first copy's rows",
+  afterRefusal: "test(94): assert that a good row is still admitted after a refusal",
+};
 const USED_REVIEW_SUBJECTS = Object.values(REVIEW_SUBJECT);
 /** The reasons a review subject is carried by more than one commit. */
 const judgeReviewSubjects = (wanted, log) =>
@@ -410,11 +419,17 @@ const PINNED_91 = [
  *       rowsFold        `HostBatch.tst.ts` is edited.
  *       markFold        `AuditEntry.tst.ts` is edited.
  *       unwrittenFold   `UnwrittenRow.test.ts` and `UnwrittenRow.tst.ts` are edited.
+ *   The review round's three test commits (`REVIEW_SUBJECT`) move the same two checks: `spanName` and `secondCopy` edit
+ *   `AuditEntry.test.ts`, which every one of the three rows prints as `differs from its base text at line <n>` once, whichever of
+ *   the two exists, and `afterRefusal` edits `ForeignRows.test.ts`, which adds its own commit line to each of 91's two rows and
+ *   nothing to 89's (its row already prints the file as differing between two regions).
  * The commit line holds `<sha>`, ten hex digits, because the hash of a commit that does not exist yet cannot be written; the
  * subject in the line is the exact one.
  */
 const MOVES_91 = [
   after(CHANGED_BY("ForeignRows.test.ts", SUBJECT.foreign), SUBJECT.foreign),
+  after(CHANGED_BY("ForeignRows.test.ts", REVIEW_SUBJECT.afterRefusal), REVIEW_SUBJECT.afterRefusal),
+  after(DIFFERS("AuditEntry.test.ts"), REVIEW_SUBJECT.spanName, REVIEW_SUBJECT.secondCopy),
   after(DIFFERS("HostBatch.tst.ts"), SUBJECT.rowsFold),
   after(DIFFERS("AuditEntry.tst.ts"), SUBJECT.markFold),
   after(DIFFERS("UnwrittenRow.test.ts"), SUBJECT.unwrittenFold),
@@ -422,6 +437,7 @@ const MOVES_91 = [
 ];
 const MOVES_89 = [
   between(CODEC_EDITED, SUBJECT.rowsFold, SUBJECT.markFold),
+  after(DIFFERS("AuditEntry.test.ts"), REVIEW_SUBJECT.spanName, REVIEW_SUBJECT.secondCopy),
   after(CODEC_DELETED, SUBJECT.markFold),
   after(DIFFERS("AuditEntry.tst.ts"), SUBJECT.markFold),
   after(DIFFERS("UnwrittenRow.test.ts"), SUBJECT.unwrittenFold),
@@ -853,7 +869,12 @@ const selfTest = () => {
     ["the subjects are the exact strings of the commit subject table", SUBJECT.foreign === "test(94-11): pin that a row's prototype or its structured clone is refused by every reader of rows" && SUBJECT.rowsFold === "refactor(94-12): state the rows refusal fragment beside the now fragment" && SUBJECT.markFold === "refactor(94-13): keep the codec-made record and its one guard in the row's module" && SUBJECT.unwrittenFold === "refactor(94-15): read the unwritten row over the staging union it answers" && SUBJECT.changeset === "chore(94-17): add the audit patch changeset" && SUBJECT.decision === "docs(94-18): record the cycle-dodge fold decision" && SUBJECT.amendments === "docs(94-18): amend the decisions the folds make false" && SUBJECT.behaviours === "docs(94-19): state where the codec-made record and the unwritten row live"],
     ["every subject is a row of the subject table of the plan beside this script, which holds 31 rows", realTable === undefined || (realTable.length === 31 && judgeSubjects(USED_SUBJECTS, realTable, []).length === 0)],
     ["the optional kill commit is keyed on no subject: its files are unknown until the mutation close", !USED_SUBJECTS.some((s) => s.startsWith("test(94-20)")) && !Object.hasOwn(SUBJECT, "kill")],
-    ["a review subject is no plan subject; none is keyed yet, so none is carried twice", USED_REVIEW_SUBJECTS.length === 0 && judgeReviewSubjects([], ["x", "x"]).length === 0 && judgeReviewSubjects(["fix(94-review): a"], ["fix(94-review): a", "x", "fix(94-review): a"]).join() === "2 commits carry the subject: fix(94-review): a" && judgeReviewSubjects(["fix(94-review): a"], ["fix(94-review): a"]).length === 0],
+    ["a review subject is no plan subject, is written once and is carried by one commit, and the judge names a subject two commits carry", USED_REVIEW_SUBJECTS.length === 3 && USED_REVIEW_SUBJECTS.every((s) => /^[a-z]+[(]94[)]: /.test(s) && !/^[a-z]+[(]94-[0-9]{2}[)]/.test(s) && !USED_SUBJECTS.includes(s)) && new Set(USED_REVIEW_SUBJECTS).size === 3 && Object.keys(REVIEW_SUBJECT).join() === "spanName,secondCopy,afterRefusal" && judgeReviewSubjects(USED_REVIEW_SUBJECTS, ["x", ...USED_REVIEW_SUBJECTS]).length === 0 && judgeReviewSubjects(["fix(94): a"], ["fix(94): a", "x", "fix(94): a"]).join() === "2 commits carry the subject: fix(94): a" && judgeReviewSubjects(["fix(94): a"], ["fix(94): a"]).length === 0],
+    ["the two commits that edit AuditEntry.test.ts add the one differing line to each of the three pinned rows, once for either or both, and nothing else", PINNED_LABELS.every((l) => [[REVIEW_SUBJECT.spanName], [REVIEW_SUBJECT.secondCopy], [REVIEW_SUBJECT.spanName, REVIEW_SUBJECT.secondCopy]].every((have) => size(l, have) === size(l, none) + 1 && has(l, have, DIFFERS("AuditEntry.test.ts"))))],
+    ["the commit that edits ForeignRows.test.ts adds its own commit line to each of Phase 91's two rows, with its exact subject, and nothing to 89's", PINNED_91_LABELS.every((l) => size(l, [REVIEW_SUBJECT.afterRefusal]) === size(l, none) + 1 && has(l, [REVIEW_SUBJECT.afterRefusal], CHANGED_BY("ForeignRows.test.ts", REVIEW_SUBJECT.afterRefusal))) && setAt("89-pinned-check.mjs", [REVIEW_SUBJECT.afterRefusal]) === setAt("89-pinned-check.mjs", none)],
+    ["each review subject run before it exists and judged after it, or the reverse, fails by the lines it adds, and every state of the three rows passes", PINNED_LABELS.every((l) => USED_REVIEW_SUBJECTS.every((s) => about(judgedAt(none, [s]), l).length === size(l, [s]) - size(l, none) && about(judgedAt([s], none), l).length === size(l, [s]) - size(l, none) && judgedAt([s], [s]).length === 0)) && judgedAt([...every, ...USED_REVIEW_SUBJECTS], [...every, ...USED_REVIEW_SUBJECTS]).length === 0],
+    ["with every subject and every review subject the pinned rows hold no line twice, and 91's plain and all-applied rows are one set", PINNED_LABELS.every((l) => new Set(rowAt(l, [...every, ...USED_REVIEW_SUBJECTS]).set).size === rowAt(l, [...every, ...USED_REVIEW_SUBJECTS]).set.length) && setAt("91-pinned-check.mjs", [...every, ...USED_REVIEW_SUBJECTS]) === setAt("91-pinned-check.mjs --all-applied", [...every, ...USED_REVIEW_SUBJECTS]) && size("89-pinned-check.mjs", [...every, ...USED_REVIEW_SUBJECTS]) === size("89-pinned-check.mjs", every) + 1 && PINNED_91_LABELS.every((l) => size(l, [...every, ...USED_REVIEW_SUBJECTS]) === size(l, every) + 2)],
+    ["no review subject moves a row but the pinned ones: Phase 93's records row and every fixed row are as they are with none", USED_REVIEW_SUBJECTS.every((s) => moved(s).every((label) => PINNED_LABELS.includes(label)) && !moved(s).includes(RECORDS_LABEL))],
     // The shape of the ledger.
     ["every run names a copy the script makes", RUNS.every((r) => Object.hasOwn(COPIED, r.copy) && COPIED[r.copy].includes(r.file))],
     ["every run has one row and every row one run, under the same label, in the same order", RUNS.length === LEDGER.length && RUNS.every((r, i) => r.label === LEDGER[i].label) && new Set(RUNS.map((r) => r.label)).size === RUNS.length],

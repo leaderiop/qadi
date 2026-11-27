@@ -224,6 +224,12 @@ const STRAY_EXPLAINED = [
     subject: AMEND_SUBJECT,
     paths: ["scripts/check-house-style.mjs", "AGENTS.md", `${D}94-check.mjs`],
   },
+  {
+    // Three of the review's test commits edit audit tests that Phases 89 and 91 hold, which moves their pinned rows in the earlier-phase
+    // ledger; the ledger names those commits by subject and measured line, as its own header says a moved row is reconciled.
+    subject: "chore(94): reconcile the earlier-phase ledger with the review's test commits",
+    paths: [`${D}94-earlier-checks.mjs`, `${D}94-check.mjs`],
+  },
 ];
 
 // ---- the phase table, the commit judge ----
