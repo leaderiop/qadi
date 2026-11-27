@@ -4,17 +4,17 @@ milestone: v1.12
 milestone_name: Arch Wave 17
 current_phase: 92
 current_phase_name: The gates join reads the feed's closed unions
-status: executing
-stopped_at: Completed 92-15-PLAN.md
-last_updated: "2026-11-27T04:56:58.865Z"
+status: verifying
+stopped_at: Completed 92-16-PLAN.md
+last_updated: "2026-11-27T05:03:30.096Z"
 last_activity: 2026-11-27
 last_activity_desc: Phase 92 execution started
-state_head: 154535f93282252efdb27fd67f5736473e104206
+state_head: c4efc3e31f2da5d781f137bcb3b8b82b3966d275
 progress:
   total_phases: 8
   completed_phases: 0
   total_plans: 16
-  completed_plans: 15
+  completed_plans: 16
   percent: 0
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 
 Phase: 92 (The gates join reads the feed's closed unions) — EXECUTING
 Plan: 16 of 16
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-11-27 — Phase 92 execution started
 
 Progress: [░░░░░░░░░░] 0%
@@ -760,6 +760,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase QD-92 P13 | 25 min | 1 tasks | 4 files |
 | Phase QD-92 P14 | 6 min | 2 tasks | 3 files |
 | Phase 92 P15 | 10 min | 2 tasks | 6 files |
+| Phase 92 P16 | 5 min | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -1367,6 +1368,7 @@ Progress: [░░░░░░░░░░] 0%
 - [Phase QD-92]: 92-13: all seven reserved BEH/INV ids used; the amendment notes of INV-QD-343/357/358 read 'Amended in CCR-QD-484 (ARCH-139, 2026-11-27)' (decided autonomously)
 - [Phase QD-92]: 92-14: GatesSnapshot has a row of its own in the overview (kind type) ahead of the feed's row, rather than joining the reads' row; decided autonomously
 - [Phase 92]: Plan 15: the eight static mutants of Gates.ts's two matcher tables are allowed through EXAMINED after a by-hand run with ignoreStatic false saw every Gates.ts mutant Killed; the one new survivor (joinSourcesOf's flag) was killed by a direct test, decided autonomously
+- [Phase 92]: 92-16: WX-01 and WX-07 left unmarked at the close; both are cross-cutting over phases 92-99 and the plan text asks for no marking (decided autonomously)
 
 ### Pending Todos
 
@@ -1455,8 +1457,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T04:56:58.827Z
-Stopped at: Completed 92-15-PLAN.md
+Last session: 2026-11-27T05:03:30.056Z
+Stopped at: Completed 92-16-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
