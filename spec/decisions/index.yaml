@@ -654,3 +654,7 @@ entries:
     file: "206-hydration-is-tested-through-its-plan.md"
     title: "Hydration is tested through its plan"
     status: "Accepted — amends ADR-QD-078, ADR-QD-052 and ADR-QD-183; keeps ADR-QD-099, ADR-QD-039 and ADR-QD-080"
+  - id: "ADR-QD-207"
+    file: "207-the-audit-files-that-dodge-a-cycle-fold-into-their-owners.md"
+    title: "The audit files that dodge a cycle fold into their owners"
+    status: "Accepted — amends ADR-QD-161, ADR-QD-190, ADR-QD-202 and ADR-QD-204; keeps ADR-QD-037 and ADR-QD-099"
