@@ -5,16 +5,16 @@ milestone_name: Arch Wave 17
 current_phase: 94
 current_phase_name: The audit files that dodge a cycle fold into their owners
 status: executing
-stopped_at: Phase 93 complete, ready to plan Phase 94
-last_updated: "2026-11-27T12:10:34.773Z"
+stopped_at: Completed 94-01-PLAN.md
+last_updated: "2026-11-27T12:21:07.958Z"
 last_activity: 2026-11-27
 last_activity_desc: Phase 94 execution started
-state_head: ed3859b9b26fa1b9b9ca9ef890ffa98a25cdce79
+state_head: 214f000907d7cda5b38d1146b2a9404983162183
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 56
-  completed_plans: 34
+  completed_plans: 35
   percent: 25
 ---
 
@@ -30,8 +30,8 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 ## Current Position
 
 Phase: 94 (The audit files that dodge a cycle fold into their owners) — EXECUTING
-Plan: 1 of 22
-Status: Executing Phase 94
+Plan: 2 of 22
+Status: Ready to execute
 Last activity: 2026-11-27 — Phase 94 execution started
 
 Progress: [███░░░░░░░] 25%
@@ -780,6 +780,7 @@ Progress: [███░░░░░░░] 25%
 | Phase 93 P15 | 40 min | 3 tasks | 4 files |
 | Phase 93 P17 | 8 min | 2 tasks | 4 files |
 | Phase 93 P18 | 76 min | 2 tasks | 2 files |
+| Phase 94 P01 | 10 min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -1406,6 +1407,7 @@ Progress: [███░░░░░░░] 25%
 - [Phase 93]: BEH-QD-805 stays unused; the CCR-QD-485 row gives its reason before the Unused marker so the close check does not read BEH-QD-802 as unused (decided autonomously)
 - [Phase 93]: 93-17: the two new Ignored static mutants of HydrationEvent.ts (empty projection arm tables) are allowed through STATIC_PROVEN after an ignoreStatic false run saw all 47 mutants of the file Killed; no kill test needed (decided autonomously)
 - [Phase 93]: Plan 18: the close's three defects of the phase's own tooling (evidence labels, stray rule, scratch residue) corrected in one reviewed commit; earlier-phase ledger unchanged (decided autonomously)
+- [Phase 94]: 94-01: the phase scorer locates coverage-base, surface-base, close and coverage-close commits by exact subject and order, not position (decided autonomously)
 
 ### Pending Todos
 
@@ -1496,8 +1498,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T11:30:00.000Z
-Stopped at: Phase 93 complete, ready to plan Phase 94
+Last session: 2026-11-27T12:21:07.900Z
+Stopped at: Completed 94-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
