@@ -33,11 +33,11 @@ files_reviewed_list:
   - spec/traceability.md
 findings:
   critical: 0
-  warning: 2
-  info: 2
-  total: 4
+  warning: 0
+  info: 0
+  total: 0
   necessity: 0
-status: issues_found
+status: clean
 ---
 
 # Phase QD-92: Code Review Report
@@ -45,72 +45,47 @@ status: issues_found
 **Reviewed:** 2026-11-27
 **Depth:** standard
 **Files Reviewed:** 27
-**Status:** issues_found
+**Status:** clean
 
 ## Summary
 
-The source change is correct. I traced the old `joinInputOf` / `questionsViewOf` / `gatesViewOf` chain against the new
-`joinSourcesOf` / `fromAsked` / `fromRegistry` chain for every combination of the two reads, the supplied list and the
-poll's flag, and found no behavioural difference. Two things back that up:
+This is iteration 2. I checked the four prior findings against the current files and reviewed the five fix commits
+(`bec99a42`, `301bfc16`, `9acde650`, `82380447`, `b040bbb3`) for new defects. All four are resolved and I found nothing new.
 
-- The golden's expected table is byte-identical to the one in its first commit (`90421ebe`). Only the import block and
-  the adapter changed.
-- `vitest` over `Gates*` and `DockModel.test.ts` passes (146 tests), and `check-api-surface` still reports 943 exports.
+**Prior findings**
 
-House rules hold: the matchers are `Match.type` at module scope with `tagsExhaustive`, there is no `as`, `!` or `any`,
-and the imports are submodule namespaces. The derived-store key keeps the same three fields, so `sameFields` compares as
-before. `index.ts` groups are in module-path and name order, `Gates.tst.ts` has bare pins with positive twins whose subject
-text matches, and the `NOT_CALLABLE_PIN_BUDGET` row agrees with the AGENTS.md table (2 callable, 0 constructable). The
-`spec/README` revision numbers agree with the files they name.
+- **WR-01 (supplied-wins decided in `joinQuestions`, not the fold): resolved.** `Gates.ts` `joinQuestions` branches on
+  `sources.supplied === undefined`, and every record now says so. ADR-QD-205 ("The fold", "The precedence", Consequences),
+  INV-QD-430 (body, Source, Implication), the INV-QD-358 amendment, BEH-QD-797 and the INV-QD-430 traceability row all name
+  `joinQuestions`' own branch as the first clause and the fold as the thing that fixes the flag for key stability. The
+  ordered five-step list is gone. INV-QD-430 keeps its "stated once" title and anchor on purpose, and its body now says
+  "each clause has one home", so title and body do not disagree about the code.
+- **WR-02 ("cannot be written" overclaim for `RegistryRead.Failed`): resolved.** ADR-QD-205 ("The input", "What enforces it",
+  Consequences), INV-QD-429 (body, Implication, Enforcement), the ADR-QD-162 and ADR-QD-169 notes, BEH-QD-796 and the
+  traceability rows now claim a refusal of a fresh literal only, and name the runtime row for a forged value. The new row in
+  `Gates.test.ts` ("a failed registry read forged to carry guards still lists none and makes no claim in any row") tests what
+  its title says. It builds `forged` as a non-fresh variable, so there is no cast and no excess-property check. It asserts the
+  read really carries `instances`, then asserts the `Failed` gates view with its reason, `instances` equal to `[]` and every
+  row's `asking` `undefined`, which matches the `fromRegistry` `Failed` arm. `vitest` over `Gates*` passes (4 files, 78 tests).
+- **IN-01 (stale titles): resolved.** The two rows are renamed to "a failed registry read leaves the questions view alone"
+  and "supplied questions win over a thunk's failure, which is then not stated", and each body matches its title.
+- **IN-02 (`JoinSources` comment ordered exclusive variants): resolved.** The comment now says a failure is stated whether
+  or not the poll has sampled and rows or the lack of a source are withheld until it has, which is `fromAsked`'s own
+  statement. It also correctly places supplied-wins in `joinQuestions`.
 
-No source defects were found. The findings are about the spec records: they say more than the code and types deliver
-(two warnings), plus two minor items.
+**Fix commits' own changes.** The only source-file change is a comment. The test edit adds one row and two renames, and the
+`Gates.tst.ts` change is a header comment, so the pin count and the `NOT_CALLABLE_PIN_BUDGET` and AGENTS.md §6 rows are
+unaffected. A grep of ADR-QD-205, INV-QD-429/430, BEH-QD-796/797, the amended 162/169/185/198 notes and the traceability
+rows for the old phrases ("three places", "first clause" attributed to the fold, "cannot be written", "unwritable",
+"does not compile" without the fresh-literal qualifier) finds only history sections (ADR-QD-205 "Context", INV-QD-430
+Implication describing the old drift) that are correct as history. House rules hold in the new test and source: no `as`,
+`!`, `any` or `switch`, and effect imports are submodule namespaces.
 
-## Warnings
+Nothing remains from this phase's diff. The remaining files are unchanged since the previous review, which traced the old
+and new join chains for every combination of the two reads, the supplied list and the poll's flag and found no behavioural
+difference.
 
-### WR-01: The spec says the fold is the precedence's first clause and that the rule is stated in three places; the code decides "supplied wins" in `joinQuestions`
-
-**File:** `packages/devtools/src/model/Gates.ts:452-463` (against `spec/decisions/205-the-gates-join-reads-the-feeds-closed-unions.md:100,178`, `spec/invariants.md` INV-QD-430 and the amended INV-QD-358 note near `:4253`, `spec/behaviors/28-devtools-screens.md:4638`)
-
-**Issue:** `joinSourcesOf` does one thing: it fixes the `unsampled` flag at `false` when a list is supplied, which keeps the store's key stable. The rule that supplied questions win is decided by the ternary in `joinQuestions`
-(`sources.supplied === undefined ? fromAsked(...)(...) : rowsView(sources.supplied, rowOf)`). The records disagree about this:
-
-- ADR-QD-205 ("The fold", "Consequences") says "the fold is its first clause".
-- INV-QD-430 says the rule lives in `joinSourcesOf`, `fromAsked` and `fromRegistry` "and nowhere else", and its title is "stated once".
-- The amended INV-QD-358 says "first clause in `joinSourcesOf`".
-- BEH-QD-797 says "the first clause is the join's own branch on the supplied list".
-
-BEH-QD-797 matches the code and the other three do not. Counting the `JoinSources` doc comment and the `joinQuestions` branch, the rule is stated in four or five places, not three. The ADR's precedence list (supplied, thunk read, thunk failure, unsampled, absent) also gives steps 2 and 3 an order they cannot need, because `Read` and `Failed` are exclusive variants of one read. A reader who trusts INV-QD-430 would look for the supplied-wins clause in the fold, and a future edit that moves the `supplied === undefined` branch would break no invariant the spec names.
-
-**Fix:** Make the records match the code. State that the join's own branch on `sources.supplied` is the first clause (as BEH-QD-797 does) and that the fold only fixes the flag so the key does not move. Say "stated in four places", or retitle INV-QD-430 away from "once". Collapse the precedence list to "supplied, else the thunk's read (rows, `Empty`, `Failed`, `Unsampled` or `Absent`)". Apply the change in ADR-QD-205, INV-QD-430, the INV-QD-358 amendment, and the `JoinSources` doc comment's "The whole rule is here once."
-
-### WR-02: "Cannot be written / does not compile" is stronger than the type pin delivers for `RegistryRead.Failed`
-
-**File:** `packages/devtools/test/model/Gates.tst.ts:19-24` (claimed in INV-QD-429, the ADR-QD-162 note, the ADR-QD-169 note and ADR-QD-205 "The input")
-
-**Issue:** The records say a `Failed` read carrying `instances` "cannot be written" and "does not compile", and use that to justify deleting the runtime row that pinned the old rule. The pin only proves that a fresh object literal with an extra `instances` property is refused (excess-property check). `const forged = { reason: "x", instances }; RegistryRead.Failed(forged)` is structurally assignable and compiles. So does a `Failed` value built elsewhere and widened.
-
-Runtime behaviour is still safe: the `Failed` arm of `fromRegistry` destructures `reason` alone and ignores any extra field, so it fails closed as before. What is wrong is the invariant text: INV-QD-429 asserts an unwritable state, and the removed runtime row would have been the only check of the forged case. The `JoinSources` half of the claim does hold, because both members are required-field and non-fresh values cannot satisfy the first member with `unsampled: true`.
-
-**Fix:** Restate the registry half as "a fresh literal carrying both is refused, and the join reads `reason` alone, so a forged value still fails closed". Or keep one runtime row that feeds `fromRegistry` a `Failed` read forged with an `instances` field and asserts `Failed` and `asking: undefined`.
-
-## Info
-
-### IN-01: A test title no longer describes its body
-
-**File:** `packages/devtools/test/model/Gates.test.ts:391`
-
-**Issue:** "questions read win over a thunk's failure" now exercises `sourcesWith({ asked, supplied: [] })`. That is supplied questions beating a failed thunk, which is BEH-QD-797's second requirement. The case the title names, thunk questions beside a thunk failure, is no longer representable because `AskedRead` is one variant. The title at `:373`, "a failed read keeps the questions view as it is", is also ambiguous between the registry's failure and the thunk's.
-
-**Fix:** Rename to "supplied questions win over a thunk's failure, which is then not stated" and "a failed registry read leaves the questions view alone".
-
-### IN-02: The `JoinSources` doc comment lists a precedence between two cases that cannot coexist
-
-**File:** `packages/devtools/src/model/Gates.ts:342-351`
-
-**Issue:** The comment says the thunk's read decides "its questions ... then its failure, stated whether or not unsampled, then unsampled, then absent". `Read`, `Failed` and `Unhanded` are mutually exclusive, so the ordered list reads as a dynamic precedence that the matcher does not have. `fromAsked`'s own doc is the clearer statement: a failure is stated regardless of the sample, and the other two are withheld until sampled.
-
-**Fix:** Replace the ordered sentence with `fromAsked`'s three-line form, and keep the "supplied wins; the poll's flag matters only with nothing supplied" lead.
+All reviewed files meet quality standards. No issues found.
 
 ---
 
