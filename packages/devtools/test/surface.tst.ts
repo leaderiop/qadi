@@ -176,6 +176,12 @@ export { gateGroups } from "../src/index.ts";
 export { joinQuestions } from "../src/index.ts";
 
 // @ts-expect-error no exported member
+export { joinSourcesOf } from "../src/index.ts";
+
+// @ts-expect-error no exported member
+export type { JoinSources } from "../src/index.ts";
+
+// @ts-expect-error no exported member
 export { simulate } from "../src/index.ts";
 
 // @ts-expect-error no exported member
