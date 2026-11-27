@@ -634,28 +634,75 @@ Plans:
 
 **Planning notes**: Standard patterns (skip research-phase): acyclicity is measured, so the work is spec re-pointing and holding the mutation score. Plan order: the foreign-row characterisation on the base, then each fold as its own commit (the mark into `AuditEntry.ts`; `RowsRefusalCases`; `unwrittenRow` with `LostWord`), with `pnpm circular`, `pnpm build` and `pnpm spec:package` after each, then the records. Constraints that are findings: the guard is `WeakSet.has` identity membership and never `instanceof`; the one-copy-per-loaded-module limit is stated once, beside the `WeakSet`; leave no type re-export behind (INV-QD-427); keep the `LostWord`-equals-`LostLabel["staging"]` row; `AuditWriteOutcome.tst.ts` keeps its 3 callable pins; a file rename edits `traceability.md` and the callable-pin table together; `.d.ts` naming (TS2883) and gate 14 check 3c apply to every fold. Stryker: `stryker.audit.mjs` measures every touched file; deleted-file mutants vanish under the removed-mutant rule, a new open mutant never passes, and the one static mutant of `CodecMade.ts` that ADR-QD-202 killed by hand must have its kill moved to `AuditEntry.ts`.
 **Plans**: 22 plans
+**Wave 1**
 - [ ] 94-01-PLAN.md — the phase base: the scorer and the mutation base over the nine touched audit files
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 94-02-PLAN.md — the coverage base, the built public surface and the base madge count
+
+**Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 94-03-PLAN.md — the phase check `94-check.mjs`: its shared modes with their self-test, and the evidence file
+
+**Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 94-04-PLAN.md — the phase check's phase modes: fold, rows, records and close, each planted in the self-test
+
+**Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 94-05-PLAN.md — the base titles of the five touched test files, and every shared mode seen failing
+
+**Wave 6** *(blocked on Wave 5 completion)*
 - [ ] 94-06-PLAN.md — every phase mode seen failing on a scratch clone
+
+**Wave 7** *(blocked on Wave 6 completion)*
 - [ ] 94-07-PLAN.md — the three folds measured cumulatively on a clone of the base (`94-FOLDS.md` born)
+
+**Wave 8** *(blocked on Wave 7 completion)*
 - [ ] 94-08-PLAN.md — Phases 85 to 92's earlier checks ported and ledgered at the base
+
+**Wave 9** *(blocked on Wave 8 completion)*
 - [ ] 94-09-PLAN.md — Phase 93's checks added to the earlier checks
+
+**Wave 10** *(blocked on Wave 9 completion)*
 - [ ] 94-10-PLAN.md — every predicted ledger move rehearsed, and the earlier checks seen failing
+
+**Wave 11** *(blocked on Wave 10 completion)*
 - [ ] 94-11-PLAN.md — a row's prototype, its imitation and its structured clone refused by all five readers, on the base
+
+**Wave 12** *(blocked on Wave 11 completion)*
 - [ ] 94-12-PLAN.md — fold 1: `RowsRefusalCases` beside `NowRefusalCases` in `HostBatch.ts`, with its proof
+
+**Wave 13** *(blocked on Wave 12 completion)*
 - [ ] 94-13-PLAN.md — fold 2: the codec-made record and its one guard in `AuditEntry.ts`, `CodecMade.ts` deleted, with its proof
+
+**Wave 14** *(blocked on Wave 13 completion)*
 - [ ] 94-14-PLAN.md — the codec-made guard seen refusing each weakening at its new home
+
+**Wave 15** *(blocked on Wave 14 completion)*
 - [ ] 94-15-PLAN.md — fold 3: the unwritten row over `UnwrittenStaging` in `AuditWriteOutcome.ts`, `UnwrittenRow.ts` deleted, with its proof
+
+**Wave 16** *(blocked on Wave 15 completion)*
 - [ ] 94-16-PLAN.md — the unwritten row's identity pin and the phase check's full stages seen failing
+
+**Wave 17** *(blocked on Wave 16 completion)*
 - [ ] 94-17-PLAN.md — the audit patch changeset, and the surface shown unchanged
+
+**Wave 18** *(blocked on Wave 17 completion)*
 - [ ] 94-18-PLAN.md — ADR-QD-207 and the dated notes on ADR-QD-161, ADR-QD-190, ADR-QD-202 and ADR-QD-204
+
+**Wave 19** *(blocked on Wave 18 completion)*
 - [ ] 94-19-PLAN.md — the behaviours, invariants and traceability restated where the record and the row live
+
+**Wave 20** *(blocked on Wave 19 completion)*
 - [ ] 94-20-PLAN.md — the mutation close with the static mutants run by hand, and the optional kill commit
+
+**Wave 21** *(blocked on Wave 20 completion)*
 - [ ] 94-21-PLAN.md — the coverage close, and the earlier-checks reconcile against the landed commits
+
+**Wave 22** *(blocked on Wave 21 completion)*
 - [ ] 94-22-PLAN.md — `pnpm check:pr`, the earlier checks, and `94-check.mjs close`
+
+**Cross-cutting constraints:** <!-- gsd:generated -->
+- No scratch file is left: `scratch-clean --check` passes at the end of the plan (D-01)
+- WX-06 adjacency: each failing block names the one edit that made its mode fail, and the same mode passes on the tree without the edit, so the failure is the edit's (D-03)
 
 **UI hint**: no (library internals only)
 
