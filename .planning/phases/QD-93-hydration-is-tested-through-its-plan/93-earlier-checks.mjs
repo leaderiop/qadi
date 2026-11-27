@@ -54,6 +54,9 @@
 //     plan would drop `pins` for reading commit history; it is kept because the history it reads is reachable, and because it holds
 //     the `NOT_CALLABLE_PIN_BUDGET` row and its AGENTS.md row, in two files this phase edits).
 //
+// A run removes its copies when it ends (and the scratch root, when they were all it held), so `93-check.mjs scratch-clean --check`,
+// the last line of the phase's close, finds nothing this script left.
+//
 // The pinned checks still run, because each compares a file with its text at its own `phase_base` through `git show` and
 // `git diff`, which answer for any commit the repository holds, ancestor or not. That makes them depend on the earlier bases staying
 // in the repository (the local `arch-wave-16` branch holds them): a repository without those objects fails these rows with git's own
@@ -129,7 +132,7 @@
 // Shortcuts: the ledger is a few lines per row, written by hand from `--measure`'s output; a row that holds a count (`self-test:
 // <n> passed`) is the count of the day the earlier script was archived, so editing an earlier script is a finding of its own.
 import { execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -744,6 +747,16 @@ const makeCopies = (root) => {
   }
 };
 
+/** Removes the copies, and the scratch root when they were all it held, so a run leaves nothing for `93-check.mjs scratch-clean --check` to find. */
+const removeCopies = () => {
+  rmSync(OUT, { recursive: true, force: true });
+  try {
+    rmdirSync(dirname(OUT));
+  } catch {
+    // the root holds something else, or is already gone
+  }
+};
+
 /** The runs, each from its copy: the repository root is the working directory, except for the `--self-test`s of Phases 90 and 91. */
 const runAll = (root, echo) => {
   const runs = [];
@@ -766,6 +779,7 @@ const measure = () => {
     const body = r.status === 0 ? `exit: 0, line: ${JSON.stringify(r.line)}` : `exit: ${r.status}, reasons: true, set: ${JSON.stringify(r.set)}`;
     console.log(`  { label: ${JSON.stringify(r.label)}, ${body} },`);
   });
+  removeCopies();
 };
 
 const run = () => {
@@ -781,6 +795,7 @@ const run = () => {
   if (early.length > 0) fail(early);
   makeCopies(root);
   const runs = runAll(root, (r) => console.log(`${r.label}: exit ${r.status}: ${r.line}`));
+  removeCopies();
   const reasons = judgeLedger(runs, resolve(LEDGER, subjects));
   if (reasons.length > 0) fail(reasons);
   console.log(`earlier-checks: ${runs.length} runs, all match their rows`);

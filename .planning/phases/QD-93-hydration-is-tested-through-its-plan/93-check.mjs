@@ -58,7 +58,7 @@
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, mkdtempSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, mkdtempSync, readdirSync, realpathSync, rmdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -633,15 +633,26 @@ export const judgeCommit = (commits, subject, paths, table = PHASE_COMMITS) => {
   return bad;
 };
 
-/** Reasons a commit since phase_base that carries a plan subject is not a row of the table: only a metadata commit under `.planning/` that touches no path a row names may be one. */
-export const judgeStrayCommits = (commits, table) => {
+/**
+ * The plan-subject commits that are not a row of the table and still touch a path a row names, each with the paths it may touch
+ * and why. Each is the phase's own tooling corrected where a run of it found it wrong: the first by the plan that first ran the
+ * `shape` mode over the BDD hydration feature (it refused the feature's own two legitimate imports), the second by the close
+ * that found the evidence labels, the stray rule and the scratch cleanup wrong for what the earlier plans wrote.
+ */
+export const STRAY_EXPLAINED = [
+  { subject: "docs(93-09): complete the per-side hydration events plan", paths: [`${D}93-check.mjs`], why: "the `shape` import allow-list gained the BDD feature's two imports, in the plan's own metadata commit" },
+  { subject: "chore(93-18): correct the phase check where its close found it wrong", paths: [`${D}93-check.mjs`, `${D}93-earlier-checks.mjs`], why: "the close's evidence labels, stray rule and scratch cleanup, and the earlier checks' scratch copies" },
+];
+/** Reasons a commit since phase_base that carries a plan subject is not a row of the table: only a metadata commit under `.planning/` that touches no path a row names, other than those `explained` allows it, may be one. */
+export const judgeStrayCommits = (commits, table, explained = STRAY_EXPLAINED) => {
   const subjects = new Set(table.map((r) => r.subject));
   const named = new Set(table.flatMap((r) => [...r.paths, ...(r.optionalPaths ?? [])]));
   return commits
     .filter((c) => PLAN_SUBJECT.test(c.subject) && !subjects.has(c.subject))
     .flatMap((c) => {
       const outside = c.paths.filter((p) => !p.startsWith(".planning/"));
-      const taken = c.paths.filter((p) => named.has(p));
+      const allowed = explained.find((e) => e.subject === c.subject)?.paths ?? [];
+      const taken = c.paths.filter((p) => named.has(p) && !allowed.includes(p));
       return outside.length === 0 && taken.length === 0 ? [] : [`${c.sha.slice(0, 8)} ${c.subject} is not a row of the phase table and touches ${[...outside, ...taken].join(", ")}`];
     });
 };
@@ -1276,7 +1287,7 @@ export const judgeRecordsClose = (ctx) => {
 // ---- the evidence ----
 
 /** The modes and rules whose blocks the evidence file must hold seen failing: a block's label starts with one of these names. */
-export const EVIDENCE_LABELS = ["base", "commit", "unchanged", "trailers", "scan-ids", "scan-forbidden", "export-only", "plan-golden-held", "shape", "seam", "hydration-seam", "stryker", "rows", "changesets", "records", "barrel", "circular", "earlier-checks"];
+export const EVIDENCE_LABELS = ["base", "commit", "unchanged", "trailers", "scan-ids", "scan-forbidden", "export-only", "plan-golden-held", "shape", "seam", "hydration-seam", "stryker", "rows", "changesets", "records", "barrel", "circular", "earlier-held-file", "earlier-ledger-row", "earlier-twice", "earlier-pair"];
 /** The blocks of an evidence text as `{ label, seen }`: each `### ` heading and whether its block says `result: seen failing`. */
 export const evidenceBlocks = (evidence) =>
   evidence
@@ -1469,6 +1480,14 @@ const run = (argv, cwd, env) => {
   const r = spawnSync(argv[0], argv.slice(1), { cwd, env: env === undefined ? process.env : { ...process.env, ...env }, encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "pipe"] });
   return { code: r.status ?? 1, out: r.stdout ?? "", err: r.stderr ?? "" };
 };
+/** Removes the scratch root when nothing is left in it (a root with a clone or a record in it stays). */
+const dropEmptyScratchRoot = () => {
+  try {
+    rmdirSync(scratchRoot());
+  } catch {
+    // not empty, or already gone
+  }
+};
 /** Runs vitest over `args` in `cwd` into a JSON report, and returns the report's text (undefined when none). */
 const vitestReport = (args, cwd) => {
   const root = scratchRoot();
@@ -1479,7 +1498,11 @@ const vitestReport = (args, cwd) => {
   const hadReporterDir = existsSync(join(cwd, ".vitest"));
   run(["pnpm", "exec", "vitest", "run", ...args, "--reporter=json", `--outputFile=${report}`], cwd);
   if (!hadReporterDir) rmSync(join(cwd, ".vitest"), { recursive: true, force: true });
-  return maybe(report);
+  const text = maybe(report);
+  // The report is read once: leaving it would make `scratch-clean --check` fail after every close.
+  rmSync(report, { force: true });
+  dropEmptyScratchRoot();
+  return text;
 };
 /** Removes the scratch root `root` when it is the one `qd93` directly under `tmp` (`check` removes nothing and fails while it exists). */
 export const cleanScratch = (root, tmp, check) => {
@@ -2016,6 +2039,10 @@ const selfTest = () => {
   has("a plan-subject commit that is not a row and touches source is stray", judgeStrayCommits([c("docs(93-09): stray", ["packages/react/src/a.ts"])], table), "is not a row of the phase table");
   has("a plan-subject commit that touches a path a row names is stray", judgeStrayCommits([c("docs(93-09): stray", [`${D}93-check.mjs`])], table), "touches");
   eq("a commit of a row is not stray", judgeStrayCommits([c(CHECK, checkPaths)], table), []);
+  eq("an explained subject may touch the path it names", judgeStrayCommits([c("docs(93-09): explained", [`${D}93-check.mjs`])], table, [{ subject: "docs(93-09): explained", paths: [`${D}93-check.mjs`] }]), []);
+  has("an explained subject may not touch another path a row names", judgeStrayCommits([c("docs(93-09): explained", [`${D}93-check.mjs`, `${D}93-ROWS.md`])], [...table, { plan: "03", subject: "docs(93-03): rows", paths: [`${D}93-ROWS.md`] }], [{ subject: "docs(93-09): explained", paths: [`${D}93-check.mjs`] }]), "93-ROWS.md");
+  has("an explained subject may not touch source", judgeStrayCommits([c("docs(93-09): explained", ["packages/react/src/a.ts"])], table, [{ subject: "docs(93-09): explained", paths: ["packages/react/src/a.ts"] }]), "is not a row of the phase table");
+  eq("every explained subject is a plan subject that is no row, and names a reason", STRAY_EXPLAINED.every((e) => PLAN_SUBJECT.test(e.subject) && !PHASE_COMMITS.some((r) => r.subject === e.subject) && e.paths.length > 0 && e.why.length > 0), true);
   eq("a commit with no plan subject is not stray", judgeStrayCommits([c("docs(93): create phase plan", ["a.ts"])], table), []);
 
   // Titles, and the evidence they are read back from.
@@ -2425,6 +2452,7 @@ it("has \\"quotes\\"", () => {});`;
   // The evidence, and the checks that never write.
   const evBlock = (label, seen = true) => `### ${label}\n- scratch: s at abc\n- result: ${seen ? "seen failing" : "passed, not evidence"}\n\n`;
   const evAll = (skip) => EVIDENCE_LABELS.filter((l) => l !== skip).map((l) => evBlock(l === "circular" ? "circular: a thing" : l)).join("");
+  eq("the evidence labels name the four earlier-phase failures the writer headed and no label that no block carries", EVIDENCE_LABELS.filter((l) => l.startsWith("earlier")), ["earlier-held-file", "earlier-ledger-row", "earlier-twice", "earlier-pair"]);
   const codeCommits = [{ sha: "a".repeat(40), subject: "refactor(93-06): x" }];
   const circ = `- circular: refactor(93-06): x ${"a".repeat(40)} Processed 246 files\n`;
   eq("every label seen failing and every code commit's circular line passes", judgeEvidence(evAll() + circ, codeCommits), []);
