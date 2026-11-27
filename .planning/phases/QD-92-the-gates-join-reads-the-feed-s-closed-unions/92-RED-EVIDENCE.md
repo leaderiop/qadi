@@ -86,3 +86,152 @@ Processed 246 files (971ms) (68 warnings)
 ### probe (a) note
 
 Probe (a) imports three names as types from `./Gates.ts` into the feed (`AskedQuestionLike`, `GateRegistryLike`, `GatesSnapshot`) and the two reads as values. `GateInstanceLike` is left out because nothing left in the feed reads it once the three declarations move, and the compiler's unused-binding check would reject it. The verdict above is on the whole `packages/*/src`, the scope `pnpm circular` reads.
+
+## Each mode seen failing
+
+Each variant below is a scratch clone at the head the plan ran on, one edit applied by hand, and the mode run in the clone (a variant block), or the real run at that head (a real-run block). The failing text is quoted from the run.
+
+### scan-ids: a requirement id in a comment of Gates.ts
+- scratch: v-ids at 5dcd72e040
+- edit: added the comment line // GJOIN-04 reads the feed unions to packages/devtools/src/model/Gates.ts
+- diff: e9a24391c35b6483802091333b029126fa06b3801ee3b6c7c67820c7ac8eac12 (1 files, +2 -0)
+- run: script scan-ids
+- exit: 1
+- result: seen failing
+- failing text: packages/devtools/src/model/Gates.ts:374 names a requirement id: // GJOIN-04 reads the feed unions
+
+### scan-forbidden: an as cast in Gates.ts
+- scratch: v-forbidden at 5dcd72e040
+- edit: added the line const x = y as unknown; to packages/devtools/src/model/Gates.ts
+- diff: 72f9613eb9ac061310a7efeac1f6a0d62b8212e04d0ba5d5ae027bad670b036f (1 files, +2 -0)
+- run: script scan-forbidden
+- exit: 1
+- result: seen failing
+- failing text: packages/devtools/src/model/Gates.ts:374 uses an as cast: const x = y as unknown;
+
+### gatesfeed-body-held: one character changed in GatesFeed.ts below its import block
+- scratch: v-body at 5dcd72e040
+- edit: changed hands over to hands ovr in the doc line of GatesFeedInputs in packages/devtools/src/model/GatesFeed.ts
+- diff: d22e77fdd000b0ed6acae943c2c3160681d9493138b799ead774f5fd6ec2567f (1 files, +1 -1)
+- run: script gatesfeed-body-held
+- exit: 1
+- result: seen failing
+- failing text: packages/devtools/src/model/GatesFeed.ts does not hold the inputs doc line: /** What a host hands over: a registry to watch and a thunk to read, both its own. */
+
+### gatesfeed-body-held: one character changed inside makeGatesFeed
+- scratch: v-body2 at 5dcd72e040
+- edit: changed held to hold in the first line of the body of makeGatesFeed in packages/devtools/src/model/GatesFeed.ts
+- diff: fc7f302d8e34e11652ec7e533de3e9451238b994448c9f5741c0230f42fe1cfe (1 files, +1 -1)
+- run: script gatesfeed-body-held
+- exit: 1
+- result: seen failing
+- failing text: packages/devtools/src/model/GatesFeed.ts: the text from the inputs doc line differs from the base's, at its line 84: let hold = completeGatesInputs({});
+- failing text: packages/devtools/src/model/GatesFeed.ts holds something besides imports before its inputs doc line
+- failing text: the ./Gates.ts value imports are none, not AskedRead, RegistryRead
+
+### circular: Gates.ts imports GatesSnapshot from GatesFeed.ts
+- scratch: v-circ at 5dcd72e040
+- edit: added import type { GatesSnapshot } from ./GatesFeed.ts and export type ProbeSnapshot = GatesSnapshot to packages/devtools/src/model/Gates.ts (probe b)
+- diff: ef0af92b24ef8352a941e5626dccf0ffee627d8b82d54bbced10b3620285804f (1 files, +3 -0)
+- run: script circular
+- exit: 1
+- result: seen failing
+- failing text: pnpm circular exited 1 and did not print No circular dependency found: > qadi-monorepo@0.4.0 circular /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd92/v-circ | > madge --circular --extensions ts,tsx packages/*/src | Processed 246 files (1s) (68 warnings)
+
+### trailers: a message carrying two trailer lines
+- scratch: v-trailers at 5dcd72e040
+- edit: planted-message.txt, a message with the owner trailer line twice
+- diff: e1b14fa45a6b2bfb32e16bcd72cbfdfa3d3a3749f41d71ea5d720b89e9a425e5 (1 files, +4 -0)
+- run: script trailers --message planted-message.txt
+- exit: 1
+- result: seen failing
+- failing text: the message has 2 Co-Authored-By lines, not one
+
+### commit: a subject of the table that no commit carries yet
+- scratch: v-commit at 5dcd72e040
+- edit: asked for the plan 06 subject, which no commit of the clone carries
+- diff: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 (0 files, +0 -0)
+- run: script commit test(92-06): pin every combination of the join's inputs on the base packages/devtools/test/model/Gates.join.characterisation.test.ts
+- exit: 1
+- result: seen failing
+- failing text: 0 commits since phase_base have the subject: test(92-06): pin every combination of the join's inputs on the base
+
+### unchanged: one character changed in the devtools barrel
+- scratch: v-unchanged at 5dcd72e040
+- edit: changed model to modle in the first doc line of packages/devtools/src/index.ts
+- diff: b90c4a9addccd230dc27f6447aa80e5e2d8d8f101c57e069d6231140539bf7a8 (1 files, +1 -1)
+- run: script unchanged packages/devtools/src/index.ts
+- exit: 1
+- result: seen failing
+- failing text: packages/devtools/src/index.ts differs from phase_base
+
+### base: a clone whose planning anchor is not an ancestor
+- scratch: v-base at 75a98d848d
+- edit: reset the clone (soft, so the working tree keeps the phase records) to the parent of the planning anchor 1f7af93d
+- diff: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 (0 files, +0 -0)
+- run: script base
+- exit: 1
+- result: seen failing
+- failing text: 1f7af93d is not an ancestor of HEAD
+- failing text: phase_base is not an ancestor of HEAD
+
+### circular: the cycles madge names for the same edit
+- scratch: v-circ at 5dcd72e040
+- edit: the same edit as above (probe b), run as the circular kind so the cycles are quoted
+- diff: ef0af92b24ef8352a941e5626dccf0ffee627d8b82d54bbced10b3620285804f (1 files, +3 -0)
+- run: circular
+- exit: 1
+- result: seen failing
+- failing text: 1) devtools/src/model/Diagnostics.ts > devtools/src/model/Gates.ts > devtools/src/model/GatesFeed.ts
+- failing text: 2) devtools/src/model/Gates.ts > devtools/src/model/GatesFeed.ts
+### shape: real run at 5dcd72e040
+- run: node 92-check.mjs shape
+- exit: 1
+- result: seen failing
+- failing text: packages/devtools/src/model/DockModel.ts:65 still holds JoinInput
+- failing text: packages/devtools/src/model/DockModel.ts:265 still holds registryInput
+- failing text: packages/devtools/src/model/DockModel.ts:265 still holds JoinInput
+
+### golden-held: real run at 5dcd72e040
+- run: node 92-check.mjs golden-held
+- exit: 1
+- result: seen failing
+- failing text: packages/devtools/test/model/Gates.join.characterisation.test.ts does not exist
+
+### barrel: real run at 5dcd72e040
+- run: node 92-check.mjs barrel
+- exit: 1
+- result: seen failing
+- failing text: packages/devtools/src/index.ts holds 0 copies of: export { AskedRead, RegistryRead } from "./model/Gates.ts";
+- failing text: packages/devtools/src/index.ts holds 0 copies of: export type { AskedQuestionLike, GateInstanceLike, GateRegistryLike, GatesSnapshot } from "./model/Gates.ts";
+- failing text: packages/devtools/src/index.ts holds 0 copies of: export { makeGatesFeed } from "./model/GatesFeed.ts";
+
+### pins: real run at 5dcd72e040
+- run: node 92-check.mjs pins
+- exit: 1
+- result: seen failing
+- failing text: scripts/check-house-style.mjs does not hold "packages/devtools/test/model/Gates.tst.ts": { callable: 2, constructable: 0 }, directly after the Diagnostics.tst.ts row
+- failing text: AGENTS.md does not hold the Gates.tst.ts row directly after the Diagnostics.tst.ts row
+- failing text: 0 commits since phase_base have the subject: test(92-11): pin the two input states the join cannot be given
+
+### rows: real run at 5dcd72e040
+- run: node 92-check.mjs rows
+- exit: 1
+- result: seen failing
+- failing text: .planning/phases/QD-92-the-gates-join-reads-the-feed-s-closed-unions/92-ROWS.md does not exist
+
+### changesets: real run at 5dcd72e040
+- run: node 92-check.mjs changesets
+- exit: 1
+- result: seen failing
+- failing text: 0 changesets are added since phase_base, not one
+- failing text: .changeset/devtools-gates-join-reads-the-feed.md is not added since phase_base
+
+### records --close: real run at 5dcd72e040
+- run: node 92-check.mjs records --close
+- exit: 1
+- result: seen failing
+- failing text: spec/README.md holds no row | CCR-QD-484 |
+- failing text: spec/behaviors/28-devtools-screens.md holds 0 headings ## BEH-QD-796:, not one
+- failing text: spec/behaviors/28-devtools-screens.md holds 0 headings ## BEH-QD-797:, not one
+
