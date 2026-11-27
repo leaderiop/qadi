@@ -1152,3 +1152,17 @@ The per-side type pins were added in this plan. The narrowing commit of plan 09 
 - failing text: Error: Type '{ readonly _tag: "PayloadRefused"; readonly reason: PayloadRefusalReason; readonly entries: readonly unknown[]; } | { readonly _tag: "EntriesDropped"; readonly reason: EntryDropReason; readonly entries: readonly unknown[]; } | { readonly _tag: "Seeded"; readonly count: number; }' is assignable to type '{ readonly _tag: "PayloadRefused"; readonly reason: PayloadRefusalReason; readonly entries: readonly unknown[]; } | { readonly _tag: "EntriesDropped"; readonly reason: EntryDropReason; readonly entries: readonly unknown[]; } | { readonly _tag: "Seeded"; readonly count: number; } | { readonly _tag: "Rechecked"; readonly mismatch: HydrationMismatch | undefined; }'.
 
 Each of the nine variants above, and the tenth (`pins-emitter-recheck-full-union`), was type-checked before its run with `pnpm exec tsc -p packages/react/tsconfig.src.json --noEmit` in its clone (the built `packages/core/lib` copied in) and exited 0, so each turned a pin red with the library source still compiling.
+
+## Plan 12
+
+The two plan 11 test commits and the fold each have their madge verdict recorded below, then the surface compare after the fold.
+
+- circular: test(93-11): drive the engine tests through the public dehydrate entry point bc413ce6cf2862715666dd0157504a3da54cc550 Processed 246 files (746ms) (68 warnings)
+
+- circular: test(93-11): retire the drop-event file now that each row has one seam c377ec2585d0184b3103e010276f1ac8fae6717f Processed 246 files (761ms) (68 warnings)
+
+- circular: refactor(93-12): fold the internal dehydrate name into dehydrateDecisions cdfd82460c1cb066c4d4fd6bec9ed4d00ae8ba29 Processed 246 files (768ms) (68 warnings)
+
+### Surface compare after the fold
+
+barrel: the react barrel is the base's, the built surface equals the base snapshot and gate 13 documents 943
