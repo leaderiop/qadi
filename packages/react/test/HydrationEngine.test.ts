@@ -1,6 +1,5 @@
-import type { DehydrationDropReason, DenyingTrace, Policy, Resource } from "@qadi/core";
+import type { DehydrationDropReason, DenyingTrace, Policy } from "@qadi/core";
 import {
-  Allow,
   Deny,
   gte,
   hasAttribute,
@@ -17,12 +16,13 @@ import {
 import { assert, describe, it } from "@effect/vitest";
 import * as Context from "effect/Context";
 import * as Atom from "effect/reactivity/Atom";
-import { vi } from "vitest";
 import type { HydrationDrop } from "../src/DeveloperSignals.ts";
 import { dehydrateDecisions, hydrateWith } from "../src/HydrationEngine.ts";
-import type { DecisionEntry, HydrationSeedLookup } from "../src/HydrationEngine.ts";
+import type { DecisionEntry } from "../src/HydrationEngine.ts";
 import type { SeededDecision } from "../src/SeededDecision.ts";
 import { SeededAllow, SeededDeny } from "../src/SeededDecision.ts";
+import { saying } from "./support/environment.ts";
+import { recordingLookup, serverAllow } from "./support/hydrationPlan.ts";
 
 const denyTrace: DenyingTrace = {
   policyTag: "HasRole",
@@ -34,20 +34,6 @@ const denyTrace: DenyingTrace = {
 
 // The default registry, which a test cannot scope: every count read is a delta.
 const registry = Context.empty();
-
-const serverAllow = (subject: string, evaluationId: string): Allow =>
-  new Allow({
-    evaluationId,
-    subjectId: makeSubjectId(subject),
-    durationMillis: 3,
-    trace: {
-      policyTag: "HasPermission",
-      allowed: true,
-      children: [],
-      visibleFields: undefined,
-      obligations: [],
-    },
-  });
 
 const serverDeny = (subject: string, evaluationId: string): Deny =>
   new Deny({
@@ -73,21 +59,6 @@ describe("dehydrateDecisions and hydrateWith: both directions through the engine
   const foreignCount = () =>
     hydrationDroppedTotal.valueUnsafe(registry).occurrences.get("ForeignSubject") ?? 0;
 
-  /** A lookup recording each call and the fresh seed atom it handed back. */
-  const recordingLookup = () => {
-    const calls: Array<{
-      readonly policy: Policy;
-      readonly resource: Resource | undefined;
-      readonly atom: Atom.Writable<SeededDecision | undefined>;
-    }> = [];
-    const lookup: HydrationSeedLookup = (policy, resource) => {
-      const atom = Atom.make<SeededDecision | undefined>(undefined);
-      calls.push({ policy, resource, atom });
-      return { hold: (decision) => [atom, decision] };
-    };
-    return { calls, lookup };
-  };
-
   it("keeps the first subject's entries, counts and reports the rest, and round-trips", () => {
     const reported: Array<HydrationDrop<DecisionEntry, DehydrationDropReason>> = [];
     const foreignBefore = foreignCount();
@@ -108,7 +79,7 @@ describe("dehydrateDecisions and hydrateWith: both directions through the engine
     assert.strictEqual(payload.subjectId, "u1");
     assert.strictEqual(payload.entries.length, 2);
 
-    const { calls, lookup } = recordingLookup();
+    const { seen: calls, lookup } = recordingLookup();
     const drops: Array<unknown> = [];
     const seededBefore = seededCount();
     const pairs = [
@@ -199,15 +170,6 @@ describe("dehydrate never throws (INT-03)", () => {
   const read = hasPermission(permission("doc", "read"));
   const own: DecisionEntry = { policy: read, decision: serverAllow("u1", "e1") };
   const foreign: DecisionEntry = { policy: read, decision: serverAllow("u2", "e3") };
-  const said = <A,>(act: () => A): { readonly value: A; readonly lines: ReadonlyArray<string> } => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    try {
-      const value = act();
-      return { value, lines: warn.mock.calls.map((call) => String(call[0])) };
-    } finally {
-      warn.mockRestore();
-    }
-  };
 
   for (const [name, policy] of unencodable) {
     it(`${name} is left out as UnencodablePolicy and reported once; the rest is written`, () => {
@@ -224,7 +186,7 @@ describe("dehydrate never throws (INT-03)", () => {
 
   it("the default names the reason's remedy, never the policy", () => {
     const bad: DecisionEntry = { policy: hasRelationship("owner", { depth: 1.5 }), decision: serverAllow("u1", "e9") };
-    const { lines } = said(() => dehydrateDecisions([own, bad]));
+    const { lines } = saying(() => dehydrateDecisions([own, bad]));
     assert.deepStrictEqual(lines, [
       "[qadi] dehydrateDecisions dropped 1 decision(s): a policy built in code does not satisfy " +
         "the policy schema — a matcher bound that is not finite, or a relationship depth that is " +

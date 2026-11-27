@@ -123,11 +123,12 @@ export const entriesOf = (payload: unknown): ReadonlyArray<unknown> =>
 // The recording lookup
 // ---------------------------------------------------------------------------
 
-/** One question a planner put to the lookup, and the decision it then held there. */
+/** One question a planner put to the lookup, the decision it then held there, and the fresh seed atom the lookup handed back. */
 export interface SeedCall {
   readonly policy: Policy;
   readonly resource: Resource | undefined;
   readonly held: SeededDecision;
+  readonly atom: Atom.Writable<SeededDecision | undefined>;
 }
 
 /**
@@ -144,7 +145,7 @@ export const recordingLookup = (): {
     const atom = Atom.make<SeededDecision | undefined>(undefined);
     return {
       hold: (decision) => {
-        seen.push({ policy, resource, held: decision });
+        seen.push({ policy, resource, held: decision, atom });
         return [atom, decision];
       },
     };

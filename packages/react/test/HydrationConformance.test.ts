@@ -50,7 +50,6 @@ import * as Context from "effect/Context";
 import * as Layer from "effect/Layer";
 import * as Record from "effect/Record";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { vi } from "vitest";
 import { outcomeOf } from "../src/DecisionOutcome.ts";
 import type { HydrationDrop, HydrationMismatch } from "../src/DeveloperSignals.ts";
 import type { DecisionEntry } from "../src/HydrationEngine.ts";
@@ -63,6 +62,7 @@ import {
 } from "../src/HydrationEngine.ts";
 import type { DehydrateEvent, HydrateEvent, RecheckEvent } from "../src/HydrationEvent.ts";
 import { makeQadiAtoms } from "../src/QadiAtoms.ts";
+import { saying } from "./support/environment.ts";
 import {
   alice,
   entriesOf,
@@ -153,17 +153,6 @@ const measured = <A>(act: () => A): { readonly value: A; readonly moved: Counts 
   const before = snapshot();
   const value = act();
   return { value, moved: difference(before, snapshot()) };
-};
-
-/** What `act` returned, and what it printed with `console.warn`. */
-const said = <A>(act: () => A): { readonly value: A; readonly lines: ReadonlyArray<string> } => {
-  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-  try {
-    const value = act();
-    return { value, lines: warn.mock.calls.map((call) => String(call[0])) };
-  } finally {
-    warn.mockRestore();
-  }
 };
 
 const boom = (): never => {
@@ -273,7 +262,7 @@ describe("dehydrateDecisions: a plan becomes counts and reports", () => {
   it("a throwing reporter changes neither the payload nor a count, and is named under onDropped once", () => {
     const entries = [own1, foreignA];
     const quiet = measured(() => dehydrateDecisions(entries, { onDropped: () => {} }));
-    const loud = said(() => measured(() => dehydrateDecisions(entries, { onDropped: boom })));
+    const loud = saying(() => measured(() => dehydrateDecisions(entries, { onDropped: boom })));
 
     assert.deepStrictEqual(loud.value.value, quiet.value);
     assert.deepStrictEqual(loud.value.moved, quiet.moved);
@@ -462,7 +451,7 @@ describe("hydrateWith: a plan becomes counts and reports", () => {
   it("a throwing reporter changes neither the seeds nor a count, and is named under onDropped once", () => {
     const payload = envelope([good("x1"), undecodable("x2")]);
     const quiet = hydrated(payload, () => {});
-    const loud = said(() => hydrated(payload, boom));
+    const loud = saying(() => hydrated(payload, boom));
 
     assert.deepStrictEqual(loud.value.seeds, quiet.seeds);
     assert.deepStrictEqual(loud.value.seeds, ["x1"]);
@@ -609,7 +598,7 @@ describe("a seeded question read by the client: a re-check becomes counts and a 
 
   it("a throwing reporter changes neither the client's answer nor a count, and is named under onHydrationMismatch once", () => {
     const quiet = rechecked(disagreeing, () => {});
-    const loud = said(() => rechecked(disagreeing, boom));
+    const loud = saying(() => rechecked(disagreeing, boom));
 
     assert.strictEqual(loud.value.outcome, quiet.outcome);
     assert.strictEqual(loud.value.outcome, "Denied");
