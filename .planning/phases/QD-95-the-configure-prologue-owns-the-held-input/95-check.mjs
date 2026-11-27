@@ -1,7 +1,8 @@
 // The phase's shared check, run from the repository root as `node <this file> <mode> [args]`. Each mode is a pure judge over
 // text plus a thin reader that gathers the text from git or the tree; a failure prints its reasons to stderr and exits 1. A
-// mode reads and judges: it never commits, stages or edits a tracked file. Only `scratch`, `scratch-clean`, `variant` and
-// `circular --record` write, under the scratch directory <S> or to the phase's evidence file. Every range is read from
+// mode reads and judges: it never commits, stages or edits a tracked file. Only `scratch`, `scratch-clean`, `variant`,
+// `circular --record` and `proof --record` write, under the scratch directory <S> or to the phase's evidence and proof files.
+// Every range is read from
 // `git diff <phase_base>`, never an absolute line number. Modes:
 //   base                                     phase_base from the committed mutation base record: the branch is the phase's, the local
 //                                            earlier-wave branch exists, the planning anchor, phase_base and HEAD descend in order with
@@ -44,11 +45,34 @@
 //                                            or phase id and no change-narrating phrase (the phrases alone pass in `.changeset/`)
 //   scan-forbidden                           added source and test lines use none of the forbidden forms, read on text with comments
 //                                            and strings blanked; prints the number of added lines it read
+//   net-held                                 every file under packages/devtools/test at phase_base but the two edited test files is
+//                                            byte-identical in the working tree, none deleted or renamed; a new file beside them passes
+//   base-pins-held                           each base pin was added by the one commit with the plan 09 test subject and is
+//                                            byte-identical to that commit's text; before that commit exists both are reported absent
+//   rows [--inventory|--close]               `95-ROWS.md` holds exactly one row per base title of the two edited test files, each with
+//                                            one fate the tree bears out, no `open` fate in a file changed since phase_base (none at
+//                                            all with `--close`); `--inventory` prints each base title as `<file> :: <title>`
+//   shape [--stage pair|prologue|publish|memo]
+//                                            the blanked code of the model files holds the moves of every stage up to the one named
+//                                            (the last with no flag): the pair writer, the prologue's cell and keys and the three feeds
+//                                            as suppliers, the gates publish through the writer, the one failure memo
+//   comments [--stage pair|prologue|publish|memo]
+//                                            the store's header names the pair writer, the diagnostics feed keeps its one-publish line,
+//                                            and no line of devtools source or tests names a symbol a stage up to the one named removes
+//   proof [--record "<subject>"]             plain: every code commit has exactly one block of `95-COMMITS.md` naming its sha with every
+//                                            step at exit 0, the api figure, an equal surface and the madge count. `--record`: HEAD is
+//                                            that code commit on a clean tree; runs the nine steps (the madge step from a clone of the
+//                                            commit's own sha) and writes the block only when every step passes
 //   --self-test                              drives every judge with planted inputs
 // Shortcuts: the comment and string blanking does not understand regex literals (a quote inside one is read as a string), so a
 // false positive there is cleared by rewording the line, never by weakening a judge; a title reader reads `it`, `test` calls by
 // pattern; the module-scope reader is the repository's own syntax-tree scan, run on the working tree, so a file that differs from
-// HEAD is refused rather than read.
+// HEAD is refused rather than read. `shape`, `comments`, `rows`, `net-held` and `base-pins-held` read the working tree, so a
+// variant edited by hand into a clone is seen before it is committed. `shape` finds a hand comparison only as two fields of one
+// object each compared with a bare name and joined by `&&` (or `!==` joined by `||`), a rule held in a pure judge a test can
+// plant; a body is compared as its text with comments blanked and whitespace collapsed, so a renamed local is a changed body;
+// a `deleted` row names its holder as a name in backticks. A rule falsified by a real commit is corrected by a reviewed edit
+// with its own explanation, never widened to accept it.
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
@@ -929,6 +953,586 @@ const moduleBindings = (entries) => {
   return { bindings, bad };
 };
 
+// ---- the phase modes: the net, the base pins, the rows ledger ----
+
+/** The two test files the phase edits: every title each holds at phase_base gets one fate in the rows ledger. */
+const EDITED_TESTS = ["packages/devtools/test/model/ConfigurePrologue.test.ts", "packages/devtools/test/model/ExternalStore.tst.ts"];
+/** Every file under here at phase_base, but the edited ones, is the net: it stays byte-identical to phase_base. */
+const NET_DIR = "packages/devtools/test";
+/** The base pins: each is born by the one commit with `BASE_PIN_SUBJECT` and stays byte-identical to its text there. */
+const BASE_PINS = ["packages/devtools/test/model/ConfigureHeld.characterisation.test.ts", "packages/devtools/test/model/GatesFeed.failures.test.ts"];
+const BASE_PIN_SUBJECT = PHASE_COMMITS.find((r) => r.plan === "09" && r.subject.startsWith("test("))?.subject;
+const ROWS_MD = `${D}95-ROWS.md`;
+const ROW_FATES = ["open", "kept", "retargeted", "renamed", "moved", "deleted"];
+
+const PAIRS = { "(": ")", "[": "]", "{": "}" };
+/** The index just past the bracket that closes the one at `open` in blanked code, or -1 when it never closes. */
+const closeOf = (code, open) => {
+  const opener = code[open];
+  const closer = PAIRS[opener];
+  if (closer === undefined) return -1;
+  let depth = 0;
+  for (let i = open; i < code.length; i++) {
+    if (code[i] === opener) depth++;
+    else if (code[i] === closer) {
+      depth--;
+      if (depth === 0) return i + 1;
+    }
+  }
+  return -1;
+};
+const tallyOf = (xs) => {
+  const counts = new Map();
+  for (const x of xs) counts.set(x, (counts.get(x) ?? 0) + 1);
+  return counts;
+};
+
+const CALL_TITLE = `describe(?:\\.(?:skip|only))?|${TITLE_CALL}`;
+/**
+ * Every `describe`, `it`, `it.effect`, `it.live`, `it.scoped` and `test` call of a test file, in source order, as `{ title, body }`:
+ * the string literal or substitution-free template literal the call opens with, and the call's text with comments blanked and
+ * whitespace collapsed (a comment-only edit is no change of a body).
+ */
+const callsOf = (text) => {
+  const kept = blank(text, true);
+  const code = blank(text);
+  return [...kept.matchAll(new RegExp(`(?<![.\\w$])(?:${CALL_TITLE})\\(\\s*(["'\`])((?:\\\\.|(?!\\1)[^\\\\])*)\\1`, "g"))]
+    .filter((m) => !(m[1] === "`" && m[2].includes("${")))
+    .map((m) => {
+      const open = m.index + m[0].indexOf("(");
+      const end = closeOf(code, open);
+      return { title: m[2].replace(/\\(["'`\\])/g, "$1"), body: kept.slice(open, end < 0 ? kept.length : end).replace(/\s+/g, " ") };
+    });
+};
+/** The `<file> :: <title>` lines of the base inventory: one per title of each edited file, in source order. */
+const inventoryLines = (base) => [...base].flatMap(([file, calls]) => calls.map((c) => `${basename(file)} :: ${c.title}`));
+
+/**
+ * Reasons a net file differs from phase_base. `base` is every path under the net directory at phase_base, `status` the entries of
+ * `git diff -M --name-status` against it (the status code, then the path or the old and new paths), and `edited` the files that
+ * may change. A new file beside the net is no entry of a path in `base`, so it passes.
+ */
+const judgeNet = (base, status, edited = EDITED_TESTS) => {
+  if (base.length === 0) return ["phase_base holds no file under the net directory: nothing is judged"];
+  const net = new Set(base.filter((p) => !edited.includes(p)));
+  const bad = [];
+  for (const [code, from, to] of status) {
+    if (!net.has(from)) continue;
+    bad.push(code.startsWith("R") ? `${from} was renamed to ${to}` : code === "D" ? `${from} was deleted` : `${from} differs from phase_base (${code})`);
+  }
+  return bad;
+};
+
+/**
+ * Reasons a base pin is not the one its birth commit made. Each pin is `{ file, adders, born, head }`: the commits since phase_base
+ * that add the file (`{ sha, subject }`), its text at the first of them and its text now. A file nothing adds is absent.
+ */
+const judgeBasePins = (pins, subject) => {
+  const bad = subject === undefined ? ["the phase table holds no test(95-09) subject"] : [];
+  for (const p of pins) {
+    if (p.adders.length === 0) {
+      bad.push(`${p.file} is absent: no commit since phase_base adds it`);
+      continue;
+    }
+    const [first] = p.adders;
+    if (p.adders.length > 1) bad.push(`${p.file} was added by ${p.adders.length} commits, not one`);
+    if (first.subject !== subject) bad.push(`${p.file} was added by ${first.sha.slice(0, 8)} ${first.subject}, not by ${String(subject)}`);
+    if (p.head === undefined) bad.push(`${p.file} does not exist now`);
+    else if (p.head !== p.born) bad.push(`${p.file} differs from the text of the commit that added it`);
+  }
+  return bad;
+};
+
+/** The text of a ledger cell wholly wrapped in one pair of backticks, without them. */
+const unwrap = (s) => (/^`[^`]*`$/.test(s) ? s.slice(1, -1) : s);
+/** The cells of a ledger table line: `\|` is a pipe inside a cell. */
+const ledgerCells = (line) =>
+  line
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/\|$/, "")
+    .split(/(?<!\\)\|/)
+    .map((c) => c.replaceAll("\\|", "|").trim());
+/**
+ * The rows of the ledger's `| File | Base title | Fate | Target or reason |` table: `{ path, file, title, fate, target }`, `path` the
+ * edited file the File cell names (by path or by name) or undefined. A table of another width is no ledger row.
+ */
+const ledgerRows = (md, files) =>
+  md
+    .split("\n")
+    .filter((l) => l.startsWith("|"))
+    .map(ledgerCells)
+    .filter((c) => c.length === 4 && c[0] !== "File" && !c.every((x) => /^:?-+:?$/.test(x)))
+    .map(([file, title, fate, target]) => ({ path: files.find((p) => p === unwrap(file) || basename(p) === unwrap(file)), file: unwrap(file), title: unwrap(title), fate: unwrap(fate), target }));
+/**
+ * Reasons the rows ledger is not the base titles with their fates: a base title without exactly its rows, a row for a title the
+ * base did not hold or a file that is not edited, an unknown fate, an `open` fate once the file differs from phase_base (or at all
+ * with `close`), or a fate the tree does not bear out. `base` and `head` map each edited file to its `callsOf`, `changed` holds the
+ * files that differ from phase_base, and `targetTitles(file)` reads the titles of the file a `moved` fate names. An empty ledger
+ * is refused, and so is an edited file with no title at phase_base: nothing would be judged.
+ */
+const judgeRows = ({ md, base, head, changed, close, targetTitles, files = EDITED_TESTS }) => {
+  if (md === undefined || md.trim() === "") return [`${ROWS_MD} does not exist or is empty`];
+  const bad = [];
+  const rows = ledgerRows(md, files);
+  for (const r of rows) if (r.path === undefined) bad.push(`${ROWS_MD} has a row for ${r.file}, which is no edited test file`);
+  for (const path of files) {
+    const f = basename(path);
+    const was = base.get(path);
+    if (was === undefined || was.length === 0) {
+      bad.push(was === undefined ? `${path} does not exist at phase_base` : `${path} holds no title at phase_base`);
+      continue;
+    }
+    const mine = rows.filter((r) => r.path === path);
+    const wanted = tallyOf(was.map((c) => c.title));
+    const given = tallyOf(mine.map((r) => r.title));
+    for (const [t, n] of wanted) if ((given.get(t) ?? 0) !== n) bad.push(`${ROWS_MD} has ${given.get(t) ?? 0} rows for the base title of ${f}: ${t}${n > 1 ? ` (${n} at phase_base)` : ""}`);
+    for (const t of given.keys()) if (!wanted.has(t)) bad.push(`${ROWS_MD} has a row for a title ${f} did not hold at phase_base: ${t}`);
+    const now = head.get(path) ?? [];
+    const bodyAt = (calls, title) => calls.find((c) => c.title === title)?.body;
+    for (const r of mine) {
+      const where = `the row of ${f}: ${r.title}`;
+      const target = unwrap(r.target);
+      if (!ROW_FATES.includes(r.fate)) bad.push(`${where} has the fate ${r.fate}, not one of ${ROW_FATES.join(", ")}`);
+      else if (r.fate === "open") {
+        if (close) bad.push(`${where} is still open`);
+        else if (changed.has(path)) bad.push(`${where} is open and ${f} differs from phase_base`);
+      } else if (r.fate === "kept" || r.fate === "retargeted") {
+        const at = bodyAt(now, r.title);
+        if (at === undefined) bad.push(`${where} says ${r.fate} and the title is not in ${f} now`);
+        else if (r.fate === "kept" && at !== bodyAt(was, r.title)) bad.push(`${where} says kept and its body changed`);
+        else if (r.fate === "retargeted" && at === bodyAt(was, r.title)) bad.push(`${where} says retargeted and its body is unchanged`);
+      } else if (r.fate === "renamed") {
+        if (target === "") bad.push(`${where} says renamed and names no new title`);
+        else {
+          if (now.some((c) => c.title === r.title)) bad.push(`${where} says renamed and the old title is still in ${f}`);
+          if (!now.some((c) => c.title === target)) bad.push(`${where} says renamed to ${target}, which is not in ${f} now`);
+        }
+      } else if (r.fate === "moved") {
+        const m = /^(\S.*?) :: (\S.*)$/.exec(target);
+        if (m === null) bad.push(`${where} says moved and names no target as <file> :: <title>`);
+        else if (!(targetTitles(unwrap(m[1])) ?? []).includes(unwrap(m[2]))) bad.push(`${where} says moved to ${m[1]} :: ${m[2]}, which does not exist`);
+      } else if (r.target.trim() === "") bad.push(`${where} says deleted and gives no reason`);
+      else if (!/`[^`]+`/.test(r.target)) bad.push(`${where} says deleted and names no holder of the property in backticks`);
+    }
+  }
+  return bad;
+};
+/** Every file under `dir` in the working tree, as repository-relative paths, without any `node_modules`. */
+const filesUnder = (dir) =>
+  existsSync(dir)
+    ? readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.name === "node_modules" ? [] : e.isDirectory() ? filesUnder(`${dir}/${e.name}`) : [`${dir}/${e.name}`]))
+    : [];
+/** The test file a `moved` fate names, by path or by name, or undefined when none or several match. */
+const testFileNamed = (name) => {
+  if (name.includes("/")) return existsSync(name) ? name : undefined;
+  const found = filesUnder(NET_DIR).filter((p) => basename(p) === name);
+  return found.length === 1 ? found[0] : undefined;
+};
+
+// ---- the phase modes: shape, comments, proof ----
+
+const MODEL_DIR = "packages/devtools/src/model";
+const modelPath = (name) => `${MODEL_DIR}/${name}`;
+const PROLOGUE = modelPath("ConfigurePrologue.ts");
+const STORE = modelPath("ExternalStore.ts");
+/** The three feeds, each with the name of the run it builds and hands the prologue as its owner. */
+const FEEDS = [
+  { file: modelPath("TimelineFeed.ts"), run: "reads" },
+  { file: modelPath("DiagnosticsFeed.ts"), run: "runs" },
+  { file: modelPath("GatesFeed.ts"), run: "runs" },
+];
+const DIAGNOSTICS = modelPath("DiagnosticsFeed.ts");
+const GATES = modelPath("GatesFeed.ts");
+/** The code commits that move a stage's property in, in order; the stages of `shape` and `comments` are cumulative over them. */
+const SHAPE_STAGES = ["pair", "prologue", "publish", "memo"];
+/** What each stage's commit removes: no line of `packages/devtools/src` or `packages/devtools/test` may name one of these from that stage on. */
+const REMOVED_NAMES = { pair: [], prologue: ["rule.held", "rule.hold", "`hold`", "five callbacks"], publish: [], memo: ["registryKey", "askedKey"] };
+/** The interfaces of the prologue and the keys each declares, exactly. */
+const PROLOGUE_INTERFACES = [
+  ["ConfigureRule", ["initial", "complete", "same"]],
+  ["Configured", ["configure", "held"]],
+  ["ConfigureOwner", ["closed"]],
+];
+const PUBLISH_LINE = "One publish per transition, carrying status and reading together";
+const COMMITS_MD = join(MAIN_TREE, D, "95-COMMITS.md");
+const SURFACE_BASE = `${D}95-surface-base.json`;
+/** The subjects of the table whose commits touch `packages/`: the ones `proof --record` may record. */
+const CODE_COMMITS = PHASE_COMMITS.filter((r) => [...r.paths, ...(r.optionalPaths ?? [])].some((p) => p.startsWith("packages/"))).map((r) => r.subject);
+/** The steps of one commit's proof, in the order a block lists them. */
+const PROOF_STEPS = ["typecheck", "build", "house-style", "vitest", "tstyche", "api-surface", "surface-snapshot", "surface-compare", "circular"];
+
+/** The top-level parts of `text` cut at any character of `seps`; brackets and angle brackets (not an arrow's `>`) nest. */
+const splitTop = (text, seps = ",") => {
+  const parts = [];
+  let depth = 0;
+  let from = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if ("([{<".includes(c)) depth++;
+    else if (")]}".includes(c) || (c === ">" && text[i - 1] !== "=")) depth--;
+    else if (seps.includes(c) && depth === 0) {
+      parts.push(text.slice(from, i));
+      from = i + 1;
+    }
+  }
+  parts.push(text.slice(from));
+  return parts.map((p) => p.trim()).filter((p) => p !== "");
+};
+const countOf = (code, re) => [...code.matchAll(re)].length;
+/** The number of brackets still open just before `index` in blanked code: 0 at module scope. */
+const depthAt = (code, index) => {
+  let depth = 0;
+  for (let i = 0; i < index; i++) {
+    if ("([{".includes(code[i])) depth++;
+    else if (")]}".includes(code[i])) depth--;
+  }
+  return depth;
+};
+/** The text inside the parentheses of the first call whose opening text `re` matches (it must end at the `(`), or undefined. */
+const callArgs = (code, re) => {
+  const m = re.exec(code);
+  if (m === null) return undefined;
+  const open = m.index + m[0].length - 1;
+  const end = closeOf(code, open);
+  return end < 0 ? undefined : code.slice(open + 1, end - 1);
+};
+/** The expression a `name:` property holds in the text of an argument list, up to its comma at the top level, or undefined. */
+const propExpr = (args, name) => {
+  const m = new RegExp(`\\b${name}\\s*:`).exec(args);
+  if (m === null) return undefined;
+  const rest = args.slice(m.index + m[0].length);
+  let depth = 0;
+  for (let i = 0; i < rest.length; i++) {
+    const c = rest[i];
+    if ("([{".includes(c)) depth++;
+    else if (")]}".includes(c)) {
+      if (depth === 0) return rest.slice(0, i);
+      depth--;
+    } else if (c === "," && depth === 0) return rest.slice(0, i);
+  }
+  return rest;
+};
+/** The keys an interface declares, or undefined when it declares none by that name. */
+const membersOf = (code, name) => {
+  const m = new RegExp(`\\binterface\\s+${name}\\b[^{]*\\{`).exec(code);
+  if (m === null) return undefined;
+  const open = m.index + m[0].length - 1;
+  const end = closeOf(code, open);
+  if (end < 0) return undefined;
+  return splitTop(code.slice(open + 1, end - 1), ";,")
+    .map((s) => /^(?:readonly\s+)?([A-Za-z_$][\w$]*)\??\s*[:(<]/.exec(s)?.[1])
+    .filter((k) => k !== undefined);
+};
+const declRe = (name) => new RegExp(`\\b(?:const|let|var|function)\\s+${name}\\b`, "g");
+const callRe = (name) => new RegExp(`(?<!\\bfunction\\s+)\\b${name}\\s*(?:<[^()]*>\\s*)?\\(`, "g");
+const IDENT = "[A-Za-z_$][\\w$]*";
+/** A bare name on one side of a comparison: no keyword value, no member access, no call. */
+const BARE = "(?!(?:undefined|null|true|false)(?![\\w$]))[A-Za-z_$][\\w$]*(?![\\w$.(\\[])";
+/** Two parts of one object each compared with a bare name and joined: the hand comparison of a snapshot's two parts. */
+const HAND_PAIR = [
+  new RegExp(`(?<![\\w$.])(${IDENT})\\.(${IDENT})\\s*===\\s*${BARE}\\s*&&\\s*\\1\\.(?!\\2(?![\\w$]))${IDENT}\\s*===\\s*${BARE}`),
+  new RegExp(`(?<![\\w$.])(${IDENT})\\.(${IDENT})\\s*!==\\s*${BARE}\\s*\\|\\|\\s*\\1\\.(?!\\2(?![\\w$]))${IDENT}\\s*!==\\s*${BARE}`),
+];
+const handPairs = (code) => HAND_PAIR.filter((re) => re.test(code)).length;
+
+/**
+ * Reasons a tree is not at `stage` of the phase's moves, on blanked code (comments and the text of strings blanked, so no comment
+ * and no string satisfies or trips a rule). `files` maps a repository-relative path to its text for every file under the model
+ * directory. The stages are cumulative: `pair` (the writer declared once, called only by the feeds, `show` through it),
+ * `prologue` (the held cell, the rule and the returned keys, the three feeds as suppliers), `publish` (the gates snapshot written
+ * through the writer, no hand comparison anywhere) and `memo` (one failure memo with two instances, outcomes as results).
+ */
+const judgeShape = (stage, files) => {
+  const at = (floor) => SHAPE_STAGES.indexOf(stage) >= SHAPE_STAGES.indexOf(floor);
+  const bad = [];
+  const modelFiles = [...files.keys()].filter((p) => p.startsWith(`${MODEL_DIR}/`));
+  const code = (p) => (files.get(p) === undefined ? undefined : blank(files.get(p)));
+  const kept = (p) => (files.get(p) === undefined ? undefined : blank(files.get(p), true));
+  const missing = (p) => {
+    if (files.get(p) !== undefined) return false;
+    bad.push(`${p} is missing`);
+    return true;
+  };
+  // pair: the writer is declared once, in the store, and only the feeds call it.
+  if (!missing(STORE) && countOf(code(STORE), /\bexport\s+const\s+makePairWriter\b/g) !== 1) bad.push(`${STORE} does not declare makePairWriter exactly once as an exported const`);
+  const declared = modelFiles.reduce((n, p) => n + countOf(code(p), declRe("makePairWriter")), 0);
+  if (declared !== 1) bad.push(`makePairWriter is declared ${declared} times under ${MODEL_DIR}, not once`);
+  for (const p of modelFiles) if (!FEEDS.some((f) => f.file === p) && countOf(code(p), callRe("makePairWriter")) > 0) bad.push(`${p} calls makePairWriter, which only the feeds call`);
+  if (!missing(DIAGNOSTICS) && countOf(kept(DIAGNOSTICS), /\bmakePairWriter\(\s*view\s*,\s*"status"\s*,\s*"reading"\s*,/g) !== 1) bad.push(`${DIAGNOSTICS} does not call makePairWriter(view, "status", "reading", exactly once`);
+  for (const p of at("publish") ? modelFiles : [DIAGNOSTICS]) if (code(p) !== undefined && handPairs(code(p)) > 0) bad.push(`${p} compares two parts of one snapshot by hand: the pair writer states that rule once`);
+  if (at("prologue")) judgePrologueShape(bad, { code, missing });
+  if (at("publish") && !missing(GATES) && countOf(kept(GATES), /\bconst\s+publish\s*=\s*makePairWriter\(\s*store\s*,\s*"registry"\s*,\s*"asked"\s*,\s*snapshotOf\s*\)/g) !== 1) {
+    bad.push(`${GATES} does not declare const publish = makePairWriter(store, "registry", "asked", snapshotOf) exactly once`);
+  }
+  if (at("memo")) judgeMemoShape(bad, { code, kept, missing, modelFiles });
+  return [...new Set(bad)];
+};
+/** The prologue's and the feeds' share of `judgeShape`: pushes its reasons onto `bad`. */
+const judgePrologueShape = (bad, { code, missing }) => {
+  if (!missing(PROLOGUE)) {
+    const c = code(PROLOGUE);
+    if (/\bimport\b/.test(c)) bad.push(`${PROLOGUE} imports: the prologue imports nothing`);
+    if (/\bhold\b/.test(c)) bad.push(`${PROLOGUE} names hold: only configure writes the cell`);
+    for (const [name, keys] of PROLOGUE_INTERFACES) {
+      const got = membersOf(c, name);
+      if (got === undefined) bad.push(`${PROLOGUE} declares no interface ${name}`);
+      else if (sorted(got).join(",") !== sorted(keys).join(",")) bad.push(`${PROLOGUE}: ${name} declares ${got.join(", ") || "nothing"}, not exactly ${keys.join(", ")}`);
+    }
+    const decl = c.search(/\bexport\s+const\s+makeConfigure\b/);
+    if (decl < 0 || countOf(c, /\bexport\s+const\s+makeConfigure\b/g) !== 1) bad.push(`${PROLOGUE} does not declare makeConfigure exactly once`);
+    else {
+      const text = c.slice(decl);
+      const open = text.indexOf("(");
+      const end = open < 0 ? -1 : closeOf(text, open);
+      const params = end < 0 ? [] : splitTop(text.slice(open + 1, end - 1));
+      const names = params.map((p) => /^([A-Za-z_$][\w$]*)/.exec(p)?.[1]);
+      if (params.length !== 3 || names.includes(undefined)) bad.push(`${PROLOGUE}: makeConfigure takes ${params.length} parameters, not owner, rule and steps`);
+      else {
+        const [owner, rule, steps] = names.map(escapeRe);
+        const body = text.slice(end);
+        const cell = /\blet\s+([A-Za-z_$][\w$]*)/.exec(body)?.[1];
+        const letAt = body.search(/\blet\s/);
+        const guard = body.search(new RegExp(`(?<![\\w$.])${owner}\\.closed\\s*\\(`));
+        const complete = body.search(new RegExp(`(?<![\\w$.])${rule}\\.complete\\s*\\(`));
+        const same = body.search(new RegExp(`(?<![\\w$.])${rule}\\.same\\s*\\(`));
+        const write = cell === undefined || same < 0 ? -1 : body.slice(same).search(new RegExp(`(?<![\\w$.])${escapeRe(cell)}\\s*=(?![=>])`));
+        const stepsAt = write < 0 ? -1 : body.slice(same + write).search(new RegExp(`(?<![\\w$.])${steps}\\s*\\(`));
+        if (cell === undefined) bad.push(`${PROLOGUE}: makeConfigure keeps no closure-local cell (a let in its body)`);
+        else if (countOf(body, /\blet\s/g) !== 1) bad.push(`${PROLOGUE}: makeConfigure holds more than one let`);
+        const order = [
+          ["declares its cell", letAt],
+          ["calls the owner's closed(", guard],
+          ["calls the rule's complete(", complete],
+          ["calls the rule's same(", same],
+          ["writes the cell after the sameness", write < 0 ? -1 : same + write],
+          ["calls the steps after the write", stepsAt < 0 ? -1 : same + write + stepsAt],
+        ];
+        let last = { what: "", at: -1 };
+        for (const [what, index] of order) {
+          if (index < 0) bad.push(`${PROLOGUE}: makeConfigure never ${what}`);
+          else if (index < last.at) bad.push(`${PROLOGUE}: makeConfigure ${what} before it ${last.what}`);
+          else last = { what, at: index };
+        }
+      }
+    }
+  }
+  for (const feed of FEEDS) {
+    const { file } = feed;
+    if (missing(file)) continue;
+    const c = code(file);
+    if (/\blet\s+held\b/.test(c)) bad.push(`${file} declares let held: the prologue holds the inputs`);
+    if (/\bhold\b/.test(c)) bad.push(`${file} names hold: the prologue writes the cell`);
+    if (/\bclosed\s*:/.test(c)) bad.push(`${file} has a closed: property: the run is the owner`);
+    const n = countOf(c, /\bmakeConfigure\s*\(/g);
+    if (n !== 1) bad.push(`${file} calls makeConfigure ${n} times, not once`);
+    else {
+      const first = splitTop(callArgs(c, /\bmakeConfigure\s*\(/) ?? "")[0];
+      if (first !== feed.run) bad.push(`${file}: the first argument of makeConfigure is ${String(first)}, not ${feed.run}`);
+    }
+  }
+  if (!missing(GATES)) {
+    const args = callArgs(code(GATES), /\bmakeConfigure\s*\(/);
+    if (args !== undefined) {
+      const same = propExpr(args, "same");
+      if (same === undefined || !/\bwatchFailure\b/.test(same)) bad.push(`${GATES}: the same of makeConfigure does not read watchFailure`);
+      const cadence = args.search(/\bcadence\s*\(/);
+      const publish = args.search(/\bpublish\s*\(/);
+      if (cadence < 0 || publish < 0) bad.push(`${GATES}: the steps of makeConfigure do not call both cadence( and publish(`);
+      else if (publish < cadence) bad.push(`${GATES}: the steps of makeConfigure call publish( before cadence(`);
+    }
+  }
+};
+/** The failure memo's share of `judgeShape`: pushes its reasons onto `bad`. */
+const judgeMemoShape = (bad, { code, kept, missing, modelFiles }) => {
+  if (missing(GATES)) return;
+  const c = code(GATES);
+  const declared = modelFiles.reduce((n, p) => n + countOf(code(p), declRe("makeFailureMemo")), 0);
+  if (declared !== 1) bad.push(`makeFailureMemo is declared ${declared} times under ${MODEL_DIR}, not once`);
+  if (!/^[ \t]*import\s+\*\s+as\s+Result\s+from\s+"effect\/Result"/m.test(kept(GATES))) bad.push(`${GATES} does not import * as Result from "effect/Result"`);
+  for (const name of ["registryKey", "askedKey"]) if (new RegExp(`\\b${name}\\b`).test(c)) bad.push(`${GATES} still names ${name}`);
+  const decl = c.search(declRe("makeFailureMemo"));
+  if (decl < 0) {
+    bad.push(`${GATES} declares no makeFailureMemo`);
+    return;
+  }
+  if (depthAt(c, decl) !== 0) bad.push(`${GATES} declares makeFailureMemo inside a function, not at module scope`);
+  const calls = countOf(c, callRe("makeFailureMemo"));
+  const registry = countOf(c, /\bmakeFailureMemo\s*<\s*RegistryRead\s*>\s*\(/g);
+  const asked = countOf(c, /\bmakeFailureMemo\s*<\s*AskedRead\s*>\s*\(/g);
+  if (calls !== 2 || registry !== 1 || asked !== 1) bad.push(`${GATES} calls makeFailureMemo ${calls} times (${registry} as <RegistryRead>, ${asked} as <AskedRead>), not once each`);
+  let depth = 0;
+  let stop = c.length;
+  for (let i = decl; i < c.length; i++) {
+    if ("([{".includes(c[i])) depth++;
+    else if (")]}".includes(c[i])) depth--;
+    else if (c[i] === ";" && depth === 0) {
+      stop = i;
+      break;
+    }
+  }
+  const memo = c.slice(decl, stop);
+  if (!/\.failure\.key\b/.test(memo)) bad.push(`the failure memo does not read .failure.key`);
+  const failed = [...memo.matchAll(/\bfailedOf\s*\(/g)].map((m) => [m.index + m[0].length - 1, closeOf(memo, m.index + m[0].length - 1)]);
+  for (const m of memo.matchAll(/\.reason\b/g)) if (!failed.some(([from, to]) => m.index > from && m.index < to)) bad.push(`the failure memo reads .reason outside failedOf's argument: a reason is a per-throw text, the key is what repeats`);
+};
+
+/**
+ * Reasons the comments of a tree are not at `stage`: the header of the store names the pair writer, the diagnostics feed keeps its
+ * one-publish-per-transition line, and no line of any file names a symbol that its stage or an earlier one removed. `files` maps a
+ * repository-relative path under `packages/devtools/src` or `packages/devtools/test` to its raw text.
+ */
+const judgeComments = (stage, files) => {
+  const bad = [];
+  const store = files.get(STORE);
+  if (store === undefined) bad.push(`${STORE} is missing`);
+  else if (!(/^\s*\/\*\*[\s\S]*?\*\//.exec(store)?.[0] ?? "").includes("makePairWriter")) bad.push(`the header of ${STORE} does not name makePairWriter`);
+  const diagnostics = files.get(DIAGNOSTICS);
+  if (diagnostics === undefined) bad.push(`${DIAGNOSTICS} is missing`);
+  else if (!diagnostics.includes(PUBLISH_LINE)) bad.push(`${DIAGNOSTICS} does not keep the line "${PUBLISH_LINE}"`);
+  const names = SHAPE_STAGES.slice(0, SHAPE_STAGES.indexOf(stage) + 1).flatMap((s) => REMOVED_NAMES[s]);
+  for (const [path, text] of [...files].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+    text.split("\n").forEach((line, i) => {
+      for (const name of names) if (line.includes(name)) bad.push(`${path}:${i + 1} names ${name}, which a commit of the phase removes`);
+    });
+  }
+  return bad;
+};
+
+/** The step lines of one commit's proof block. */
+const PROOF_LINE = /^- ([a-z-]+): exit (-?\d+) \| (.*)$/;
+/** The blocks of the proof record as `{ sha, subject, steps }`, `steps` a Map from a step's name to its `{ code, last }`. */
+const proofBlocksOf = (text) => {
+  const blocks = [];
+  let current;
+  for (const l of text.split("\n")) {
+    const head = /^## ([0-9a-f]{40}) (\S.*)$/.exec(l);
+    if (head !== null) {
+      current = { sha: head[1], subject: head[2].trim(), steps: new Map() };
+      blocks.push(current);
+    } else if (l.startsWith("## ")) current = undefined;
+    else {
+      const step = PROOF_LINE.exec(l);
+      if (step !== null && current !== undefined && !current.steps.has(step[1])) current.steps.set(step[1], { code: Number(step[2]), last: step[3] });
+    }
+  }
+  return blocks;
+};
+const apiFigureOf = (last) => /^api-surface: (\d+) export\(s\) documented/.exec(last)?.[1];
+/**
+ * Reasons the proof record is not one all-green block per code commit: a code commit without exactly one block naming its sha and
+ * subject, a block of a commit that is no code commit, a missing or non-zero step, a gate 13 figure other than the API figure, a
+ * surface compare that did not print `surface-diff: equal`, or a madge count other than the phase's. `commits` are the commits
+ * since phase_base, `{ sha, subject, paths }` each.
+ */
+const judgeProof = (text, commits) => {
+  const code = commits.filter((c) => c.paths.some((p) => p.startsWith("packages/")));
+  const blocks = proofBlocksOf(text ?? "");
+  const bad = [];
+  for (const b of blocks) if (!code.some((c) => c.sha === b.sha)) bad.push(`${D}95-COMMITS.md has a block for ${b.sha.slice(0, 8)} ${b.subject}, which is no code commit since phase_base`);
+  for (const c of code) {
+    const name = `${c.sha.slice(0, 8)} ${c.subject}`;
+    const mine = blocks.filter((b) => b.sha === c.sha);
+    if (mine.length !== 1) {
+      bad.push(`${D}95-COMMITS.md holds ${mine.length} blocks for ${name}, not one`);
+      continue;
+    }
+    const [b] = mine;
+    if (b.subject !== c.subject) bad.push(`the block of ${c.sha.slice(0, 8)} names ${b.subject}, not ${c.subject}`);
+    for (const step of PROOF_STEPS) {
+      const s = b.steps.get(step);
+      if (s === undefined) bad.push(`the block of ${name} has no ${step} step`);
+      else if (s.code !== 0) bad.push(`the block of ${name} has ${step} at exit ${s.code}: ${s.last}`);
+    }
+    const api = b.steps.get("api-surface");
+    if (api?.code === 0 && apiFigureOf(api.last) !== API_FIGURE) bad.push(`the block of ${name} documents ${apiFigureOf(api.last) ?? "no figure"} at api-surface, not ${API_FIGURE}`);
+    const compare = b.steps.get("surface-compare");
+    if (compare?.code === 0 && !compare.last.startsWith("surface-diff: equal")) bad.push(`the block of ${name} did not print surface-diff: equal`);
+    const madge = b.steps.get("circular");
+    const files = madge?.code === 0 ? /no circular dependency found in (\d+) files/.exec(madge.last)?.[1] : undefined;
+    if (madge?.code === 0 && Number(files) !== MADGE_BASE) bad.push(`the block of ${name} counts ${files ?? "no"} files with no cycle, not ${MADGE_BASE}`);
+  }
+  return bad;
+};
+const PROOF_HEADER = [
+  "# Per-commit proof",
+  "",
+  "One block per code commit of the phase, written by `95-check.mjs proof --record \"<subject>\"` right after the commit exists. A block lists",
+  "the commit's sha and subject and one `- <step>: exit <code> | <last line>` line per step: the type check, the build, the house-style",
+  "gate, the devtools tests, the type tests, the api-surface gate, the built surface snapshot and its comparison with the base, and the",
+  "madge verdict taken from a clone of the commit's own sha. `95-check.mjs proof` passes only when every code commit has exactly one",
+  "block with every step at exit 0.",
+  "",
+].join("\n");
+/** The last non-blank line of a run's output (its error output when it printed none), or with `re` the last line that matches it, cut to 300 characters. */
+const lastLineOf = (r, re) => {
+  const pick = (s) => lines(stripAnsi(s)).map((l) => l.trim()).filter((l) => l !== "" && (re === undefined || re.test(l))).at(-1);
+  return (pick(r.out) ?? pick(r.err) ?? (re === undefined ? "" : lastLineOf(r))).slice(0, 300);
+};
+/** Runs the nine steps of one commit's proof against the tree at HEAD, every step whatever one says: `{ step, code, last }` each. */
+const runProofSteps = (sha, subject) => {
+  const cwd = process.cwd();
+  const root = scratchRoot();
+  mkdirSync(root, { recursive: true });
+  const snapshot = join(root, `surface-${sha.slice(0, 8)}.json`);
+  const hadVitest = existsSync(join(cwd, ".vitest"));
+  const step = (name, argv, env, re) => {
+    const r = run(argv, cwd, env);
+    return { step: name, code: r.code, last: lastLineOf(r, re) };
+  };
+  try {
+    return [
+      step("typecheck", ["pnpm", "typecheck"]),
+      step("build", ["pnpm", "build"]),
+      step("house-style", ["node", "scripts/check-house-style.mjs"]),
+      step("vitest", ["pnpm", "exec", "vitest", "run", "--project", "devtools"], undefined, /^Tests\s/),
+      step("tstyche", ["pnpm", "test:tstyche", "packages/devtools"], undefined, /^Tests:/),
+      step("api-surface", ["node", "scripts/check-api-surface.mjs"]),
+      step("surface-snapshot", ["node", "scripts/surface-diff.mjs", "snapshot", snapshot]),
+      step("surface-compare", ["node", "scripts/surface-diff.mjs", "compare", SURFACE_BASE, snapshot]),
+      step("circular", [process.execPath, SELF, "circular", "--record", subject, "--clone"], { [MAIN_TREE_ENV]: MAIN_TREE }),
+    ];
+  } finally {
+    rmSync(snapshot, { force: true });
+    if (!hadVitest) rmSync(join(cwd, ".vitest"), { recursive: true, force: true });
+  }
+};
+/** The block `proof --record` writes for a commit. */
+const proofBlock = (sha, subject, steps) => [`## ${sha} ${subject}`, ...steps.map((s) => `- ${s.step}: exit ${s.code} | ${s.last}`), ""].join("\n");
+const proofRecord = (subject) => {
+  const all = commitsSince(readBase());
+  const hits = all.filter((c) => c.subject === subject);
+  const recorded = maybe(COMMITS_MD) ?? "";
+  const bad = [
+    ...(CODE_COMMITS.includes(subject) ? [] : [`${subject} is not a code commit of the phase table`]),
+    ...judgeCircularRecord({
+      subject,
+      hits: hits.length,
+      headSubject: git("log", "-1", "--format=%s").trim(),
+      touches: hits.length === 1 && hits[0].paths.some((p) => p.startsWith("packages/")),
+      dirt: dirtOf(git("status", "--porcelain")),
+      left: [".stryker-tmp", ".vitest"].filter((p) => existsSync(p)),
+    }),
+    ...(hits.length === 1 && proofBlocksOf(recorded).some((b) => b.sha === hits[0].sha) ? [`${D}95-COMMITS.md holds a block for ${subject} already`] : []),
+  ];
+  if (bad.length > 0) return fail(bad);
+  const [hit] = hits;
+  const steps = runProofSteps(hit.sha, subject);
+  const block = proofBlock(hit.sha, subject, steps);
+  const verdict = judgeProof(block, [hit]);
+  if (verdict.length > 0) return fail([...steps.map((s) => `- ${s.step}: exit ${s.code} | ${s.last}`), ...verdict, "nothing was recorded"]);
+  if (recorded === "") writeFileSync(COMMITS_MD, `${PROOF_HEADER}\n${block}`);
+  else appendFileSync(COMMITS_MD, joinBlock(recorded, block));
+  return console.log(`proof: ${subject}: ${steps.length} steps at exit 0, recorded in ${D}95-COMMITS.md`);
+};
+/** The text of every `.ts`, `.tsx` and `.mts` file under `dir` in the working tree, by repository-relative path. */
+const sourcesUnder = (dir) => new Map(filesUnder(dir).filter((p) => /\.(?:ts|tsx|mts)$/.test(p)).map((p) => [p, readText(p)]));
+const stageOf = (args, name) => {
+  if (args.length === 0) return "memo";
+  if (args.length === 2 && args[0] === "--stage" && SHAPE_STAGES.includes(args[1])) return args[1];
+  return fail([`usage: ${name} [--stage ${SHAPE_STAGES.join("|")}]`]);
+};
+
 // ---- the self-test guards on this script's own source ----
 
 /** Reasons the source of this script, before its self-test, calls git in a way that commits, stages or edits the tree. */
@@ -938,8 +1542,8 @@ const judgeNoTreeWrites = (source) =>
 const judgeNoLiteralDir = (source, dir) => (source.includes(dir) ? [`the source names the phase directory ${dir} literally`] : []);
 /** The first arguments of every call that writes or removes a file in `source`. */
 const writeTargetsOf = (source) => [...source.matchAll(/\b(?:appendFileSync|writeFileSync|rmSync|mkdirSync|renameSync|copyFileSync|unlinkSync)\(\s*([^,)]+)/g)].map((m) => m[1].trim());
-/** The targets a mode of this script may write: the evidence file, the scratch root and the clones under it, a report under <S> and the clone's own exclude file. */
-const WRITE_TARGETS = ["EVIDENCE", "root", "dir", "report", "exclude", 'join(dir', "join(cwd"];
+/** The targets a mode of this script may write: the evidence file, the proof record, the scratch root and the clones under it, a report or a surface snapshot under <S> and the clone's own exclude file. */
+const WRITE_TARGETS = ["EVIDENCE", "COMMITS_MD", "root", "dir", "report", "snapshot", "exclude", 'join(dir', "join(cwd"];
 /** Reasons the source writes or removes a file other than the allowed targets (a tracked file of the tree is never one). */
 const judgeWrites = (source, allowed = WRITE_TARGETS) => writeTargetsOf(source).filter((t) => !allowed.includes(t)).map((t) => `a mode writes ${t}`);
 
@@ -1079,6 +1683,59 @@ const MODES = {
     const { bindings, bad } = moduleBindings(entries);
     const n = scannedLines(entries);
     return done([...bad, ...judgeForbidden(entries, bindings)], `scan-forbidden: judged ${n === 0 ? "zero" : n} added source and test lines`);
+  },
+  "net-held": () => {
+    const base = readBase();
+    const files = lines(git("ls-tree", "-r", "--name-only", base, "--", NET_DIR));
+    const status = lines(git("diff", "-M", "--name-status", "--no-color", base, "--", NET_DIR)).map((l) => l.split("\t"));
+    return done(judgeNet(files, status), `net-held: ${files.filter((p) => !EDITED_TESTS.includes(p)).length} test files of phase_base byte-identical, none deleted or renamed`);
+  },
+  "base-pins-held": () => {
+    const base = readBase();
+    const pins = BASE_PINS.map((file) => {
+      const adders = lines(git("log", "--no-renames", "--diff-filter=A", "--reverse", "--format=%H%x1f%s", `${base}..HEAD`, "--", file)).map((l) => {
+        const [sha, subject] = l.split("\x1f");
+        return { sha, subject };
+      });
+      return { file, adders, born: adders.length === 0 ? undefined : showAt(adders[0].sha, file), head: maybe(file) };
+    });
+    return done(judgeBasePins(pins, BASE_PIN_SUBJECT), `base-pins-held: ${BASE_PINS.length} base pins, each added by ${BASE_PIN_SUBJECT} and byte-identical to its text there`);
+  },
+  rows: (args) => {
+    if (args.length > 1 || (args.length === 1 && !["--inventory", "--close"].includes(args[0]))) return fail(["usage: rows [--inventory|--close]"]);
+    const base = readBase();
+    const baseMap = new Map(EDITED_TESTS.flatMap((p) => (showAt(base, p) === undefined ? [] : [[p, callsOf(showAt(base, p))]])));
+    if (args[0] === "--inventory") {
+      const gone = EDITED_TESTS.filter((p) => !baseMap.has(p));
+      if (gone.length > 0) return fail(gone.map((p) => `${p} does not exist at phase_base`));
+      return console.log(inventoryLines(baseMap).join("\n"));
+    }
+    const head = new Map(EDITED_TESTS.map((p) => [p, callsOf(maybe(p) ?? "")]));
+    const changed = new Set(lines(git("diff", "--name-only", base, "--", ...EDITED_TESTS)));
+    const targetTitles = (file) => {
+      const path = testFileNamed(file);
+      return path === undefined ? undefined : callsOf(readText(path)).map((c) => c.title);
+    };
+    const titles = [...baseMap.values()].reduce((n, calls) => n + calls.length, 0);
+    return done(judgeRows({ md: maybe(ROWS_MD), base: baseMap, head, changed, close: args[0] === "--close", targetTitles }), `rows: ${titles} base titles of ${baseMap.size} files, each with its fate${args[0] === "--close" ? ", none open" : ""}`);
+  },
+  shape: (args) => {
+    const stage = stageOf(args, "shape");
+    return done(judgeShape(stage, sourcesUnder(MODEL_DIR)), `shape --stage ${stage}: the tree holds the moves of every stage up to ${stage}`);
+  },
+  comments: (args) => {
+    const stage = stageOf(args, "comments");
+    const files = new Map([...sourcesUnder("packages/devtools/src"), ...sourcesUnder("packages/devtools/test")]);
+    return done(judgeComments(stage, files), `comments --stage ${stage}: ${files.size} files name no symbol a commit up to ${stage} removes`);
+  },
+  proof: (args) => {
+    if (args.length === 0) {
+      const all = commitsSince(readBase());
+      const code = all.filter((c) => c.paths.some((p) => p.startsWith("packages/")));
+      return done(judgeProof(maybe(COMMITS_MD), all), `proof: ${code.length} code commits since phase_base, each with one block of ${PROOF_STEPS.length} steps at exit 0`);
+    }
+    if (args.length !== 2 || args[0] !== "--record") return fail(['usage: proof [--record "<subject>"]']);
+    return proofRecord(args[1]);
   },
   "--self-test": () => selfTest(),
 };
@@ -1475,7 +2132,416 @@ const selfTest = () => {
   eq("a clean of a root with children is allowed", judgeScratchClean({ root, tmp, children: ["a"], left: [".vitest"], check: false }), []);
   has("a clean of another directory is refused", judgeScratchClean({ root: "/home/x", tmp, children: [], left: [], check: false }), "does not end in qd95");
 
+  // The net: every base test file but the edited ones stays what it was, and a new file beside them is allowed.
+  const netBase = ["t/a.test.ts", "t/b.test.ts", "t/edited.test.ts", "t/sub/c.tst.ts"];
+  eq("a net with no change passes", judgeNet(netBase, [], ["t/edited.test.ts"]), []);
+  eq("a new file beside the net passes", judgeNet(netBase, [["A", "t/new.test.ts"]], ["t/edited.test.ts"]), []);
+  eq("an edited file may change", judgeNet(netBase, [["M", "t/edited.test.ts"]], ["t/edited.test.ts"]), []);
+  eq("an edited net file fails", judgeNet(netBase, [["M", "t/a.test.ts"]], ["t/edited.test.ts"]), ["t/a.test.ts differs from phase_base (M)"]);
+  eq("a deleted net file fails", judgeNet(netBase, [["D", "t/sub/c.tst.ts"]], ["t/edited.test.ts"]), ["t/sub/c.tst.ts was deleted"]);
+  eq("a renamed net file fails", judgeNet(netBase, [["R100", "t/b.test.ts", "t/b2.test.ts"]], ["t/edited.test.ts"]), ["t/b.test.ts was renamed to t/b2.test.ts"]);
+  eq("a net file renamed and edited fails", judgeNet(netBase, [["R087", "t/a.test.ts", "t/x.test.ts"]], ["t/edited.test.ts"]).length, 1);
+  has("a net with no base file judges nothing and fails", judgeNet([], [], ["t/edited.test.ts"]), "nothing is judged");
+
+  // The base pins: born by the one subject, byte-identical after.
+  const pin = (over) => ({ file: "t/pin.test.ts", adders: [{ sha: hex("a"), subject: "test(95-09): pin" }], born: "text", head: "text", ...over });
+  eq("a pin added by the subject and unchanged passes", judgeBasePins([pin({})], "test(95-09): pin"), []);
+  has("a pin no commit adds is absent", judgeBasePins([pin({ adders: [], born: undefined, head: undefined })], "test(95-09): pin"), "is absent");
+  has("a pin edited after its birth fails", judgeBasePins([pin({ head: "text!" })], "test(95-09): pin"), "differs from the text");
+  has("a pin deleted after its birth fails", judgeBasePins([pin({ head: undefined })], "test(95-09): pin"), "does not exist now");
+  has("a pin born by another subject fails", judgeBasePins([pin({ adders: [{ sha: hex("a"), subject: "test(95-12): other" }] })], "test(95-09): pin"), "not by test(95-09): pin");
+  has("a pin added twice fails", judgeBasePins([pin({ adders: [{ sha: hex("a"), subject: "test(95-09): pin" }, { sha: hex("b"), subject: "test(95-09): pin" }] })], "test(95-09): pin"), "added by 2 commits");
+  has("a table with no test(95-09) subject fails", judgeBasePins([pin({})], undefined), "no test(95-09) subject");
+  eq("the table's base pin subject is the plan 09 test commit", BASE_PIN_SUBJECT?.startsWith("test(95-09): "), true);
+
+  // The rows ledger: titles read from a test file, then the ledger judged against them.
+  const sampleText = [
+    '/** it("a doc comment is no title") */',
+    'import { describe, it } from "@effect/vitest";',
+    'describe("outer", () => {',
+    '  it("one", () => { a(); });',
+    '  it.effect("two", () => { // it("a line comment is no title")',
+    "    b();",
+    "  });",
+    "  it(`three`, () => {});",
+    "  it(`four ${n}`, () => {});",
+    "  rows.forEach((row) => it(row.title, () => {}));",
+    "});",
+    "test('it\\'s', () => { c(); });",
+  ].join("\n");
+  const sampleCalls = callsOf(sampleText);
+  eq("titles are read from describe, it, it.effect and test, a template without a substitution included", sampleCalls.map((c) => c.title), ["outer", "one", "two", "three", "it's"]);
+  eq("a substitution, a title property and a comment are no title", sampleCalls.some((c) => c.title.includes("four") || c.title.includes("comment")), false);
+  eq("a body holds its call and not its comments", [sampleCalls[1].body, sampleCalls[2].body.includes("line comment")], ['("one", () => { a(); })', false]);
+  eq("a comment-only edit is no change of a body", callsOf('it("x", () => { a(); /* more */ });')[0].body, callsOf('it("x", () => { a(); });')[0].body);
+  eq("the inventory is one line per title in source order", inventoryLines(new Map([["t/a.test.ts", callsOf('describe("d", () => { it("i", () => {}); });')], ["t/b.tst.ts", callsOf('test("t", () => {});')]])), ["a.test.ts :: d", "a.test.ts :: i", "b.tst.ts :: t"]);
+  const RA = "p/A.test.ts";
+  const RB = "p/B.tst.ts";
+  const rc = (title, body) => ({ title, body });
+  const baseCalls = new Map([[RA, [rc("d a", "(D0)"), rc("CP1 x", "(b1)"), rc("CP2 y", "(b2)")]], [RB, [rc("t one", "(c1)"), rc("t two", "(c2)")]]]);
+  const keyOf = (p, t) => `${p}::${t}`;
+  const ledger = (spec = {}, only = [RA, RB]) =>
+    [
+      "# Rows ledger",
+      "",
+      "| Fate | Meaning |",
+      "| ---- | ------- |",
+      "| open | unedited |",
+      "",
+      "| File | Base title | Fate | Target or reason |",
+      "| ---- | ---------- | ---- | ---------------- |",
+      ...[...baseCalls].filter(([p]) => only.includes(p)).flatMap(([p, calls]) => calls.map((c) => `| ${basename(p)} | ${c.title} | ${(spec[keyOf(p, c.title)] ?? ["open"])[0]} | ${(spec[keyOf(p, c.title)] ?? [])[1] ?? ""} |`)),
+    ].join("\n");
+  const judgeR = (over) => judgeRows({ md: ledger(), base: baseCalls, head: new Map(baseCalls), changed: new Set(), close: false, targetTitles: () => undefined, files: [RA, RB], ...over });
+  const ALL_KEPT = Object.fromEntries([...baseCalls].flatMap(([p, calls]) => calls.map((c) => [keyOf(p, c.title), ["kept"]])));
+  const changedA = (calls) => new Map(baseCalls).set(RA, calls);
+  eq("a ledger of the base titles, all open, on an unchanged tree passes", judgeR({}), []);
+  eq("a table of another width is no ledger row", ledgerRows("| Fate | Meaning |\n| open | unedited |\n", [RA]), []);
+  eq("a cell's escaped pipe is read back", ledgerCells("| a | b \\| c | open | |"), ["a", "b | c", "open", ""]);
+  has("a base title with no row fails", judgeR({ md: ledger({}, [RB]) }), "has 0 rows for the base title of A.test.ts: d a");
+  has("an extra row for a title the base lacks fails", judgeR({ md: `${ledger()}\n| A.test.ts | ghost | open | |` }), "a title A.test.ts did not hold");
+  has("a row for a file that is not edited fails", judgeR({ md: `${ledger()}\n| Z.test.ts | CP1 x | open | |` }), "no edited test file");
+  has("a duplicate row for one title fails", judgeR({ md: `${ledger()}\n| A.test.ts | CP1 x | open | |` }), "has 2 rows for the base title");
+  has("an unknown fate fails", judgeR({ md: ledger({ [keyOf(RA, "CP1 x")]: ["maybe"] }) }), "has the fate maybe");
+  has("an open fate in a changed file fails", judgeR({ changed: new Set([RA]) }), "is open and A.test.ts differs from phase_base");
+  eq("an open fate in a file that did not change passes beside a changed file's kept titles", judgeR({ changed: new Set([RA]), md: ledger(Object.fromEntries(baseCalls.get(RA).map((c) => [keyOf(RA, c.title), ["kept"]]))) }), []);
+  has("an open fate fails under close", judgeR({ close: true }), "is still open");
+  has("an empty ledger is refused", judgeR({ md: "" }), "does not exist or is empty");
+  has("a missing ledger is refused", judgeR({ md: undefined }), "does not exist or is empty");
+  has("an edited file the base lacks is refused", judgeR({ base: new Map([[RB, baseCalls.get(RB)]]) }), "p/A.test.ts does not exist at phase_base");
+  has("an edited file with no base title is refused", judgeR({ base: new Map(baseCalls).set(RA, []) }), "holds no title at phase_base");
+  eq("every title kept with its body unchanged passes", judgeR({ md: ledger(ALL_KEPT), changed: new Set([RA]) }), []);
+  has("a kept title whose body changed fails", judgeR({ md: ledger(ALL_KEPT), head: changedA([rc("d a", "(D0)"), rc("CP1 x", "(other)"), rc("CP2 y", "(b2)")]), changed: new Set([RA]) }), "says kept and its body changed");
+  has("a kept title gone from the file fails", judgeR({ md: ledger(ALL_KEPT), head: changedA([rc("d a", "(D0)"), rc("CP2 y", "(b2)")]), changed: new Set([RA]) }), "says kept and the title is not in A.test.ts now");
+  const RETARGETED = { ...ALL_KEPT, [keyOf(RA, "CP1 x")]: ["retargeted"] };
+  eq("a retargeted title whose body changed passes", judgeR({ md: ledger(RETARGETED), head: changedA([rc("d a", "(D0)"), rc("CP1 x", "(other)"), rc("CP2 y", "(b2)")]), changed: new Set([RA]) }), []);
+  has("a retargeted title whose body is unchanged fails", judgeR({ md: ledger(RETARGETED), changed: new Set([RA]) }), "says retargeted and its body is unchanged");
+  const RENAMED = { ...ALL_KEPT, [keyOf(RA, "CP2 y")]: ["renamed", "CP2 z"] };
+  const renamedHead = [rc("d a", "(D0)"), rc("CP1 x", "(b1)"), rc("CP2 z", "(b2)")];
+  eq("a renamed title whose old text is gone and new text exists passes", judgeR({ md: ledger(RENAMED), head: changedA(renamedHead), changed: new Set([RA]) }), []);
+  has("a renamed title whose new text does not exist fails", judgeR({ md: ledger(RENAMED), head: changedA([rc("d a", "(D0)"), rc("CP1 x", "(b1)")]), changed: new Set([RA]) }), "says renamed to CP2 z, which is not in A.test.ts now");
+  has("a renamed title whose old text remains fails", judgeR({ md: ledger(RENAMED), head: changedA([...renamedHead, rc("CP2 y", "(b2)")]), changed: new Set([RA]) }), "the old title is still in A.test.ts");
+  has("a renamed fate with no new title fails", judgeR({ md: ledger({ ...ALL_KEPT, [keyOf(RA, "CP2 y")]: ["renamed"] }), head: changedA(renamedHead), changed: new Set([RA]) }), "names no new title");
+  const MOVED = { ...ALL_KEPT, [keyOf(RA, "CP2 y")]: ["moved", "`W.test.ts` :: W1 y"] };
+  const movedHead = changedA([rc("d a", "(D0)"), rc("CP1 x", "(b1)")]);
+  eq("a moved title whose target exists passes", judgeR({ md: ledger(MOVED), head: movedHead, changed: new Set([RA]), targetTitles: (f) => (f === "W.test.ts" ? ["W1 y"] : undefined) }), []);
+  has("a moved title whose target title is absent fails", judgeR({ md: ledger(MOVED), head: movedHead, changed: new Set([RA]), targetTitles: () => ["other"] }), "which does not exist");
+  has("a moved title whose target file is absent fails", judgeR({ md: ledger(MOVED), head: movedHead, changed: new Set([RA]), targetTitles: () => undefined }), "which does not exist");
+  has("a moved fate with no target fails", judgeR({ md: ledger({ ...ALL_KEPT, [keyOf(RA, "CP2 y")]: ["moved"] }), head: movedHead, changed: new Set([RA]) }), "names no target as <file> :: <title>");
+  const DELETED = (reason) => ({ ...ALL_KEPT, [keyOf(RA, "CP2 y")]: ["deleted", reason] });
+  eq("a deleted title with a reason and a holder passes", judgeR({ md: ledger(DELETED("the order is held by `CP1`")), head: movedHead, changed: new Set([RA]) }), []);
+  has("a deleted title with no reason fails", judgeR({ md: ledger(DELETED("")), head: movedHead, changed: new Set([RA]) }), "gives no reason");
+  has("a deleted title with no holder fails", judgeR({ md: ledger(DELETED("not needed")), head: movedHead, changed: new Set([RA]) }), "names no holder");
+  eq("a moved target is found by name among the net's test files or by path", [testFileNamed("no-such-file.test.ts"), testFileNamed("no/such/file.test.ts")], [undefined, undefined]);
+
+  // shape: planted trees at each stage of the phase's moves, built from small texts that hold what each rule reads.
+  const ln = (...xs) => xs.join("\n");
+  const OTHER = modelPath("Other.ts");
+  const storeText = (pair) =>
+    ln(
+      pair ? "/** The mechanics every store shares, and `makePairWriter`, the unchanged-pair rule. */" : "/** The mechanics every store shares. */",
+      "export const makeExternalStore = <A>(initial: A) => initial;",
+      ...(pair
+        ? [
+            "export const makePairWriter =",
+            "  <S, First extends keyof S, Second extends keyof S>(store: ExternalStore<S>, first: First, second: Second, build: (a: S[First], b: S[Second]) => S) =>",
+            "  (a: S[First], b: S[Second]): void => {",
+            "    const current = store.getSnapshot();",
+            "    if (current[first] === a && current[second] === b) return;",
+            "    store.set(build(a, b));",
+            "  };",
+          ]
+        : []),
+    );
+  const prologueText = (moved) =>
+    moved
+      ? ln(
+          "/** The prologue. */",
+          "export interface ConfigureOwner {",
+          "  /** Whether the owning scope has closed. */",
+          "  readonly closed: () => boolean;",
+          "}",
+          "export interface ConfigureRule<Raw, Held> {",
+          "  readonly initial: Held;",
+          "  readonly complete: (raw: Raw) => Held;",
+          "  readonly same: (held: Held, wanted: Held) => boolean;",
+          "}",
+          "export interface Configured<Raw, Held> {",
+          "  readonly configure: (raw: Raw) => void;",
+          "  readonly held: () => Held;",
+          "}",
+          "export const makeConfigure = <Raw, Held>(",
+          "  owner: ConfigureOwner,",
+          "  rule: ConfigureRule<Raw, Held>,",
+          "  steps: (wanted: Held, before: Held) => void,",
+          "): Configured<Raw, Held> => {",
+          "  let held = rule.initial;",
+          "  return {",
+          "    configure: (raw) => {",
+          "      if (owner.closed()) return;",
+          "      const wanted = rule.complete(raw);",
+          "      const before = held;",
+          "      if (rule.same(before, wanted)) return;",
+          "      held = wanted;",
+          "      steps(wanted, before);",
+          "    },",
+          "    held: () => held,",
+          "  };",
+          "};",
+        )
+      : ln(
+          "/** The prologue. */",
+          "export interface ConfigureRule<Raw, Held> {",
+          "  readonly closed: () => boolean;",
+          "  readonly complete: (raw: Raw) => Held;",
+          "  readonly held: () => Held;",
+          "  readonly same: (held: Held, wanted: Held) => boolean;",
+          "  readonly hold: (wanted: Held) => void;",
+          "}",
+          "export const makeConfigure =",
+          "  <Raw, Held>(rule: ConfigureRule<Raw, Held>, steps: (wanted: Held, before: Held) => void) =>",
+          "  (raw: Raw): void => {",
+          "    if (rule.closed()) return;",
+          "    const wanted = rule.complete(raw);",
+          "    const before = rule.held();",
+          "    if (rule.same(before, wanted)) return;",
+          "    rule.hold(wanted);",
+          "    steps(wanted, before);",
+          "  };",
+        );
+  const timelineText = (moved) =>
+    ln(
+      'import { makeConfigure } from "./ConfigurePrologue.ts";',
+      "export const makeTimelineFeed = () => {",
+      ...(moved
+        ? [
+            "  const reads = makeStatedRun(stop);",
+            "  const inputs = makeConfigure(reads, { initial: completeTimelineInputs({}), complete: completeTimelineInputs, same: sameFields }, () => callAll([restart], m));",
+            "  return { configure: inputs.configure };",
+          ]
+        : [
+            "  let held = completeTimelineInputs({});",
+            "  const reads = makeStatedRun(stop);",
+            "  const configure = makeConfigure({ closed: reads.closed, complete: completeTimelineInputs, held: () => held, same: sameFields, hold: (wanted) => { held = wanted; } }, () => callAll([restart], m));",
+            "  return { configure };",
+          ]),
+      "};",
+    );
+  const diagText = ({ pair, moved }) =>
+    ln(
+      'import { makeConfigure } from "./ConfigurePrologue.ts";',
+      "export const makeDiagnosticsFeed = () => {",
+      ...(moved ? [] : ["  let held;"]),
+      "  const view = makeExternalStore(diagnosticsOff);",
+      "  const runs = makeStatedRun(stop);",
+      "  // One publish per transition, carrying status and reading together: the snapshot is the",
+      ...(pair
+        ? ['  const show = makePairWriter(view, "status", "reading", (status, reading) => ({ status, reading }));']
+        : ["  const show = (status, reading) => {", "    const current = view.getSnapshot();", "    if (current.status === status && current.reading === reading) return;", "    view.set({ status, reading });", "  };"]),
+      ...(moved
+        ? ["  const { configure, held } = makeConfigure(runs, { initial: undefined, complete: c, same: sameFieldsOrAbsent }, (wanted) => { runs.start(plan(wanted)); });"]
+        : ["  const configure = makeConfigure({ closed: runs.closed, complete: c, held: () => held, same: sameFieldsOrAbsent, hold: (wanted) => { held = wanted; } }, (wanted) => { runs.start(plan(wanted)); });"]),
+      "  return { configure, held };",
+      "};",
+    );
+  const memoLines = [
+    "const makeFailureMemo = <R>(isFailed: (read: R) => boolean, failedOf: (reason: string) => R) => {",
+    "  let key: string | undefined;",
+    "  return (previous: R, outcome: Result.Result<R, Stated>): R => {",
+    "    const previousKey = key;",
+    "    key = undefined;",
+    "    if (Result.isSuccess(outcome)) return outcome.success;",
+    "    key = outcome.failure.key;",
+    "    return isFailed(previous) && previousKey === key ? previous : failedOf(outcome.failure.reason);",
+    "  };",
+    "};",
+  ];
+  const gatesText = ({ moved, pair, memo, nested }) =>
+    ln(
+      ...(memo ? ['import * as Result from "effect/Result";'] : []),
+      'import { makeConfigure } from "./ConfigurePrologue.ts";',
+      ...(memo && !nested ? memoLines : []),
+      "export const makeGatesFeed = () => {",
+      ...(memo && nested ? memoLines : []),
+      ...(moved ? [] : ["  let held = completeGatesInputs({});"]),
+      ...(memo ? [] : ["  let registryKey: string | undefined;", "  let askedKey: string | undefined;"]),
+      "  const store = makeExternalStore(snapshotOf(UNWATCHED, UNHANDED));",
+      "  const runs = makeSupersedingRun();",
+      ...(memo
+        ? ['  const registryFailures = makeFailureMemo<RegistryRead>(RegistryRead.$is("Failed"), (reason) => RegistryRead.Failed({ reason }));', '  const askedFailures = makeFailureMemo<AskedRead>(AskedRead.$is("Failed"), (reason) => AskedRead.Failed({ reason }));']
+        : []),
+      ...(pair
+        ? ['  const publish = makePairWriter(store, "registry", "asked", snapshotOf);']
+        : ["  const publish = (registry: RegistryRead, asked: AskedRead) => {", "    const current = store.getSnapshot();", "    if (current.registry === registry && current.asked === asked) return;", "    store.set(snapshotOf(registry, asked));", "  };"]),
+      ...(moved
+        ? ["  const inputs = makeConfigure(runs, { initial: completeGatesInputs({}), complete: completeGatesInputs, same: (a, b) => sameFields(a, b) && watchFailure === undefined }, (wanted, before) => {"]
+        : ["  const configure = makeConfigure({ closed: runs.closed, complete: completeGatesInputs, held: () => held, same: (a, b) => sameFields(a, b) && watchFailure === undefined, hold: (wanted) => { held = wanted; } }, (wanted, before) => {"]),
+      "    cadence();",
+      "    publish(readRegistry(), asked);",
+      "  });",
+      moved ? "  return { configure: inputs.configure };" : "  return { configure };",
+      "};",
+    );
+  const otherText = ln("export const same = (a, b) => a.subjectId === b.subjectId && a.relation === b.relation;", "export const blank = (f) => f.text.trim() === \"\" && f.environment === undefined && f.verdict === undefined;", "export const near = (e, r, env) => e.id === r.id && e.environment === env;");
+  const tree = ({ pair = false, moved = false, publish = false, memo = false, nested = false } = {}) =>
+    new Map([
+      [STORE, storeText(pair)],
+      [PROLOGUE, prologueText(moved)],
+      [FEEDS[0].file, timelineText(moved)],
+      [DIAGNOSTICS, diagText({ pair, moved })],
+      [GATES, gatesText({ moved, pair: publish, memo, nested })],
+      [OTHER, otherText],
+    ]);
+  const TREES = [
+    ["the base", tree()],
+    ["a tree with the pair writer", tree({ pair: true })],
+    ["a tree with the prologue move", tree({ pair: true, moved: true })],
+    ["a tree with the gates publish", tree({ pair: true, moved: true, publish: true })],
+    ["a tree with the failure memo", tree({ pair: true, moved: true, publish: true, memo: true })],
+  ];
+  const GOOD = TREES[4][1];
+  TREES.forEach(([name, files], k) => {
+    SHAPE_STAGES.forEach((stage, s) => {
+      const reasons = judgeShape(stage, files);
+      eq(`shape --stage ${stage} ${k > s ? "passes" : "fails"} on ${name}`, reasons.length === 0, k > s);
+    });
+  });
+  has("the base fails the pair stage on the hand comparison", judgeShape("pair", TREES[0][1]), "compares two parts of one snapshot by hand");
+  has("the base fails the pair stage on the missing writer", judgeShape("pair", TREES[0][1]), "does not declare makePairWriter");
+  has("the pair tree fails the prologue stage on the old rule", judgeShape("prologue", TREES[1][1]), "ConfigureRule declares closed, complete, held, same, hold");
+  has("the prologue tree fails the publish stage on the gates hand comparison", judgeShape("publish", TREES[2][1]), `${GATES} compares two parts of one snapshot by hand`);
+  has("the publish tree fails the memo stage on the missing memo", judgeShape("memo", TREES[3][1]), "declares no makeFailureMemo");
+  eq("a tree that holds every move passes every stage and leaves the other model files' comparisons alone", SHAPE_STAGES.map((s) => judgeShape(s, GOOD)), [[], [], [], []]);
+  const edit = (path, from, to, base = GOOD) => {
+    eq(`the planted edit of ${basename(path)} applies: ${from.slice(0, 40)}`, (base.get(path) ?? "").includes(from), true);
+    return new Map(base).set(path, (base.get(path) ?? "").replace(from, to));
+  };
+  const added = (path, text, base = GOOD) => new Map(base).set(path, `${base.get(path) ?? ""}\n${text}`);
+  const without = (path, base = GOOD) => new Map([...base].filter(([p]) => p !== path));
+  // pair
+  has("a second declaration of the writer fails", judgeShape("pair", added(OTHER, "const makePairWriter = 1;")), "is declared 2 times");
+  has("a call of the writer outside the feeds fails", judgeShape("pair", added(OTHER, 'makePairWriter(a, "x", "y", f);')), `${OTHER} calls makePairWriter, which only the feeds call`);
+  has("a call of the writer with type arguments outside the feeds fails", judgeShape("pair", added(OTHER, 'makePairWriter<S, "a", "b">(a, "x", "y", f);')), "which only the feeds call");
+  has("a writer declared as a function is a declaration and no call", judgeShape("pair", added(OTHER, "function makePairWriter() {}")), "is declared 2 times");
+  eq("a function declaration of the writer is no call", judgeShape("pair", added(OTHER, "function makePairWriter() {}")).some((r) => r.includes("which only the feeds call")), false);
+  has("a diagnostics feed whose call names other parts fails", judgeShape("pair", edit(DIAGNOSTICS, '"reading",', '"other",')), "exactly once");
+  has("a writer that is not an exported const fails", judgeShape("pair", edit(STORE, "export const makePairWriter", "const makePairWriter")), "does not declare makePairWriter exactly once as an exported const");
+  has("a hand comparison joined with the other operators fails", judgeShape("publish", added(OTHER, "const x = (c, a, b) => c.status !== a || c.reading !== b;")), `${OTHER} compares two parts of one snapshot by hand`);
+  has("a hand comparison split over lines fails", judgeShape("publish", added(OTHER, "const x = (c, a, b) =>\n  c.status === a &&\n  c.reading === b;")), `${OTHER} compares two parts of one snapshot by hand`);
+  eq("one field compared twice is no pair comparison", judgeShape("publish", added(OTHER, "const x = (c, a, b) => c.status === a && c.status === b;")), []);
+  eq("a comparison with a member access or a keyword is no pair comparison", judgeShape("publish", added(OTHER, "const x = (c, a, b) => c.status === a.s && c.reading === b.r;")), []);
+  eq("a hand comparison in a comment or a string is no comparison", judgeShape("publish", added(OTHER, '// c.status === a && c.reading === b\nconst s = "c.status === a && c.reading === b";')), []);
+  // prologue
+  has("a prologue that names hold fails", judgeShape("prologue", edit(PROLOGUE, "steps(wanted, before);", "steps(wanted, before); hold();")), "names hold");
+  has("a prologue that imports fails", judgeShape("prologue", added(PROLOGUE, 'import type { X } from "./X.ts";')), "imports");
+  has("a rule with a fourth key fails", judgeShape("prologue", edit(PROLOGUE, "readonly same: (held: Held, wanted: Held) => boolean;", "readonly same: (held: Held, wanted: Held) => boolean;\n  readonly held: () => Held;")), "ConfigureRule declares initial, complete, same, held, not exactly initial, complete, same");
+  has("a rule missing a key fails", judgeShape("prologue", edit(PROLOGUE, "  readonly initial: Held;\n", "")), "ConfigureRule declares complete, same, not exactly");
+  has("a returned shape with a third key fails", judgeShape("prologue", edit(PROLOGUE, "readonly held: () => Held;", "readonly held: () => Held;\n  readonly extra: number;")), "Configured declares configure, held, extra");
+  has("an owner with a second key fails", judgeShape("prologue", edit(PROLOGUE, "readonly closed: () => boolean;", "readonly closed: () => boolean;\n  readonly open: () => boolean;")), "ConfigureOwner declares closed, open");
+  has("a prologue with no owner interface fails", judgeShape("prologue", edit(PROLOGUE, "export interface ConfigureOwner", "export interface Owner")), "declares no interface ConfigureOwner");
+  has("a makeConfigure of two parameters fails", judgeShape("prologue", edit(PROLOGUE, "  owner: ConfigureOwner,\n", "")), "takes 2 parameters");
+  has("a closed guard after the normaliser fails", judgeShape("prologue", edit(PROLOGUE, "if (owner.closed()) return;\n      const wanted = rule.complete(raw);", "const wanted = rule.complete(raw);\n      if (owner.closed()) return;")), "calls the rule's complete( before it calls the owner's closed(");
+  has("a write before the sameness fails", judgeShape("prologue", edit(PROLOGUE, "if (rule.same(before, wanted)) return;\n      held = wanted;", "held = wanted;\n      if (rule.same(before, wanted)) return;")), "never writes the cell after the sameness");
+  has("steps before the write fail", judgeShape("prologue", edit(PROLOGUE, "held = wanted;\n      steps(wanted, before);", "steps(wanted, before);\n      held = wanted;")), "never calls the steps after the write");
+  has("a prologue with no cell fails", judgeShape("prologue", edit(PROLOGUE, "let held = rule.initial;", "const held = rule.initial;")), "keeps no closure-local cell");
+  has("a feed that declares let held fails", judgeShape("prologue", added(FEEDS[0].file, "let held = 1;")), `${FEEDS[0].file} declares let held`);
+  has("a feed that names hold fails", judgeShape("prologue", added(FEEDS[1].file, "const hold = 1;")), "names hold");
+  has("a feed with a closed property fails", judgeShape("prologue", edit(FEEDS[0].file, "{ initial:", "{ closed: reads.closed, initial:")), "has a closed: property");
+  has("a feed that calls makeConfigure twice fails", judgeShape("prologue", added(FEEDS[0].file, "makeConfigure(reads, r, s);")), "calls makeConfigure 2 times");
+  has("a feed that never calls makeConfigure fails", judgeShape("prologue", edit(FEEDS[0].file, "makeConfigure(reads,", "make(reads,")), "calls makeConfigure 0 times");
+  has("a feed whose first argument is not its run fails", judgeShape("prologue", edit(FEEDS[0].file, "makeConfigure(reads,", "makeConfigure(other,")), "the first argument of makeConfigure is other, not reads");
+  has("the diagnostics feed's first argument is its runs", judgeShape("prologue", edit(DIAGNOSTICS, "makeConfigure(runs,", "makeConfigure(reads,")), "is reads, not runs");
+  has("a gates feed whose same ignores a failed watch fails", judgeShape("prologue", edit(GATES, " && watchFailure === undefined", "")), "does not read watchFailure");
+  has("a gates feed that publishes before the cadence fails", judgeShape("prologue", edit(GATES, "    cadence();\n    publish(readRegistry(), asked);", "    publish(readRegistry(), asked);\n    cadence();")), "call publish( before cadence(");
+  has("a gates feed whose steps never call the cadence fails", judgeShape("prologue", edit(GATES, "    cadence();\n", "")), "do not call both cadence( and publish(");
+  eq("a word that holds a longer name is no hold", judgeShape("prologue", added(FEEDS[0].file, "const holds = 1; const heldNow = 2;")), []);
+  eq("a hold inside a comment or a string is no hold", judgeShape("prologue", added(FEEDS[0].file, '// hold and let held and closed: x\nconst s = "hold closed: let held";')), []);
+  has("a missing prologue file is named", judgeShape("prologue", without(PROLOGUE)), `${PROLOGUE} is missing`);
+  // publish
+  has("a gates publish written by hand fails", judgeShape("publish", edit(GATES, 'const publish = makePairWriter(store, "registry", "asked", snapshotOf);', "const publish = (a, b) => {};")), "does not declare const publish = makePairWriter(store");
+  has("a gates publish through the writer with other parts fails", judgeShape("publish", edit(GATES, '"registry", "asked"', '"asked", "registry"')), "does not declare const publish = makePairWriter(store");
+  // memo
+  has("a memo comparing the reason fails", judgeShape("memo", edit(GATES, "previousKey === key", "previous.reason === outcome.failure.reason")), "reads .reason outside failedOf's argument");
+  has("a third memo instance fails", judgeShape("memo", added(GATES, "const third = makeFailureMemo<RegistryRead>(a, b);")), "calls makeFailureMemo 3 times");
+  has("two memo instances over one source fail", judgeShape("memo", edit(GATES, "makeFailureMemo<AskedRead>(", "makeFailureMemo<RegistryRead>(")), "2 as <RegistryRead>, 0 as <AskedRead>");
+  has("a remaining registry key fails", judgeShape("memo", added(GATES, "let registryKey;")), "still names registryKey");
+  has("a remaining asked key fails", judgeShape("memo", added(GATES, "let askedKey;")), "still names askedKey");
+  has("a gates feed without the result import fails", judgeShape("memo", edit(GATES, 'import * as Result from "effect/Result";', "")), 'does not import * as Result from "effect/Result"');
+  has("a memo that never reads the failure key fails", judgeShape("memo", edit(GATES, "key = outcome.failure.key;", 'key = "x";')), "does not read .failure.key");
+  has("a memo declared inside a function fails", judgeShape("memo", tree({ pair: true, moved: true, publish: true, memo: true, nested: true })), "inside a function, not at module scope");
+  has("a memo declared in a second file fails", judgeShape("memo", added(OTHER, "const makeFailureMemo = 1;")), "is declared 2 times");
+  eq("a memo reading the reason only as failedOf's argument passes", judgeShape("memo", GOOD), []);
+  // comments
+  const lineFiles = (over = {}) =>
+    new Map([
+      [STORE, "/**\n * The mechanics every store shares, and `makePairWriter`.\n */\nexport const x = 1;"],
+      [DIAGNOSTICS, "// One publish per transition, carrying status and reading together: the snapshot is the\nconst a = 1;"],
+      ["packages/devtools/test/a.test.ts", "// nothing removed is named\nit(\"x\", () => {});"],
+      ...Object.entries(over),
+    ]);
+  eq("comments pass at every stage on a tree that names nothing removed", SHAPE_STAGES.map((s) => judgeComments(s, lineFiles())), [[], [], [], []]);
+  has("a store header that does not name the writer fails", judgeComments("pair", lineFiles({ [STORE]: "/** The mechanics. */\nexport const x = 1;" })), "does not name makePairWriter");
+  has("a store whose header sits below code fails", judgeComments("pair", lineFiles({ [STORE]: "export const x = 1;\n/** makePairWriter */" })), "does not name makePairWriter");
+  has("a diagnostics feed that lost its line fails", judgeComments("pair", lineFiles({ [DIAGNOSTICS]: "const a = 1;" })), "does not keep the line");
+  has("a missing store is named", judgeComments("pair", new Map([[DIAGNOSTICS, `// ${PUBLISH_LINE}`]])), `${STORE} is missing`);
+  eq("a removed name is not read at the pair stage", judgeComments("pair", lineFiles({ "packages/devtools/src/a.ts": "// rule.held" })), []);
+  has("rule.held fails at the prologue stage", judgeComments("prologue", lineFiles({ "packages/devtools/src/a.ts": "const x = rule.held();" })), "packages/devtools/src/a.ts:1 names rule.held");
+  has("rule.hold fails at the prologue stage", judgeComments("prologue", lineFiles({ "packages/devtools/src/a.ts": "// calls rule.hold first" })), "names rule.hold");
+  has("a backticked hold fails at the prologue stage", judgeComments("prologue", lineFiles({ "packages/devtools/test/b.test.ts": "x\n// the `hold` callback" })), "packages/devtools/test/b.test.ts:2 names `hold`");
+  eq("an unquoted hold is no removed name", judgeComments("prologue", lineFiles({ "packages/devtools/src/a.ts": "// holds and hold the line" })), []);
+  has("five callbacks fails at the prologue stage", judgeComments("prologue", lineFiles({ "packages/devtools/src/a.ts": "// the five callbacks" })), "names five callbacks");
+  eq("registryKey is not read before the memo stage", [judgeComments("prologue", lineFiles({ "packages/devtools/src/a.ts": "// registryKey" })), judgeComments("publish", lineFiles({ "packages/devtools/src/a.ts": "// registryKey" }))], [[], []]);
+  has("registryKey fails at the memo stage", judgeComments("memo", lineFiles({ "packages/devtools/src/a.ts": "// registryKey" })), "names registryKey");
+  has("askedKey fails at the memo stage", judgeComments("memo", lineFiles({ "packages/devtools/src/a.ts": "let askedKey;" })), "names askedKey");
+  has("a prologue stage name still fails at the memo stage", judgeComments("memo", lineFiles({ "packages/devtools/src/a.ts": "// the five callbacks" })), "names five callbacks");
+  eq("the removed names are the stages' own", [REMOVED_NAMES.prologue.length, REMOVED_NAMES.memo.length, SHAPE_STAGES.length], [4, 2, 4]);
+
+  // proof: the blocks, one per code commit, each step at exit 0.
+  const STEP_LAST = {
+    typecheck: "tsc done",
+    build: "built",
+    "house-style": "house-style: 651 file(s) clean",
+    vitest: "Duration 1s",
+    tstyche: "done",
+    "api-surface": `api-surface: ${API_FIGURE} export(s) documented across 9 package(s)`,
+    "surface-snapshot": "wrote the snapshot",
+    "surface-compare": "surface-diff: equal, 948 exports over 10 entries",
+    circular: `circular: s: no circular dependency found in ${MADGE_BASE} files (a clone of its own sha), recorded in e`,
+  };
+  const blockOf = (sha, subject, over = {}, omit = []) =>
+    ln(`## ${sha} ${subject}`, ...PROOF_STEPS.filter((s) => !omit.includes(s)).map((s) => `- ${s}: exit ${over[s]?.[0] ?? 0} | ${over[s]?.[1] ?? STEP_LAST[s]}`), "");
+  const pc = (ch, subject, paths) => ({ sha: hex(ch), subject, paths, message: "" });
+  const codeC = pc("a", "refactor(95-11): code", ["packages/devtools/src/model/A.ts"]);
+  const docsC = pc("b", "docs(95-11): note", [".planning/x.md"]);
+  const ok = blockOf(hex("a"), "refactor(95-11): code");
+  eq("one all-green block for the one code commit passes, and a docs commit needs none", judgeProof(`# Per-commit proof\n\nnotes\n\n${ok}`, [codeC, docsC]), []);
+  eq("no code commit and no record passes", judgeProof(undefined, [docsC]), []);
+  eq("the record's blocks are read with their steps", [...proofBlocksOf(ok)[0].steps.keys()], PROOF_STEPS);
+  has("a code commit with no block fails", judgeProof("", [codeC]), "holds 0 blocks");
+  has("a code commit with two blocks fails", judgeProof(`${ok}\n${ok}`, [codeC]), "holds 2 blocks");
+  has("a block of a commit that is no code commit fails", judgeProof(`${ok}\n${blockOf(hex("b"), docsC.subject)}`, [codeC, docsC]), "is no code commit since phase_base");
+  has("a block naming another subject fails", judgeProof(blockOf(hex("a"), "refactor(95-12): other"), [codeC]), "names refactor(95-12): other");
+  for (const step of PROOF_STEPS) {
+    has(`a block with ${step} at a non-zero exit fails`, judgeProof(blockOf(hex("a"), codeC.subject, { [step]: [1, "boom"] }), [codeC]), `has ${step} at exit 1: boom`);
+    has(`a block with no ${step} step fails`, judgeProof(blockOf(hex("a"), codeC.subject, {}, [step]), [codeC]), `has no ${step} step`);
+  }
+  has("an api-surface figure other than the phase's fails", judgeProof(blockOf(hex("a"), codeC.subject, { "api-surface": [0, "api-surface: 942 export(s) documented across 9 package(s)"] }), [codeC]), "documents 942 at api-surface, not 943");
+  has("an api-surface line with no figure fails", judgeProof(blockOf(hex("a"), codeC.subject, { "api-surface": [0, "fine"] }), [codeC]), "documents no figure");
+  has("an unequal surface fails", judgeProof(blockOf(hex("a"), codeC.subject, { "surface-compare": [0, "surface-diff: 2 added"] }), [codeC]), "did not print surface-diff: equal");
+  has("a madge count of 243 fails", judgeProof(blockOf(hex("a"), codeC.subject, { circular: [0, "circular: s: no circular dependency found in 243 files (a clone of its own sha)"] }), [codeC]), "counts 243 files with no cycle, not 244");
+  has("a madge line with no count fails", judgeProof(blockOf(hex("a"), codeC.subject, { circular: [0, "circular: s"] }), [codeC]), "counts no files");
+  eq("a heading that is no block ends the one before it", proofBlocksOf(`${blockOf(hex("a"), codeC.subject, {}, ["typecheck"])}\n## Other\n- typecheck: exit 0 | late\n`)[0].steps.has("typecheck"), false);
+  eq("the code commits are the table's commits that touch packages, the optional kill commit included", [CODE_COMMITS.length, CODE_COMMITS.every((s) => /^(?:test|refactor)[(]95-/.test(s))], [6, true]);
+  eq("the proof steps are the nine of the commit judge", PROOF_STEPS.length, 9);
+  eq("the last line of a run is its last non-blank line, colours removed", lastLineOf({ out: "a\n\u001b[32mb\u001b[0m\n\n", err: "e" }), "b");
+  eq("a run with no output gives the last line of its error output", lastLineOf({ out: "\n", err: "x\ny\n" }), "y");
+  eq("a run's summary line is the last line that matches, and its last line when none does", [lastLineOf({ out: "Tests  5 passed (5)\nlearn more", err: "" }, /^Tests\s/), lastLineOf({ out: "a\nb", err: "" }, /^Tests\s/)], ["Tests  5 passed (5)", "b"]);
+  eq("the stage of a mode with no flag is the last", stageOf([], "shape"), "memo");
+  eq("the stage of a mode with a flag is the one named", SHAPE_STAGES.map((s) => stageOf(["--stage", s], "shape")), SHAPE_STAGES);
+  eq("the interfaces of the prologue are read for their keys, the generics and arrows of each member kept whole", membersOf("interface A<T> { readonly a: (x: T, y: T) => void; b?: Map<string, number>; c(): void }", "A"), ["a", "b", "c"]);
+
   // The modes of this script, its constants, and what its own source may do.
+  eq("the modes registered are exactly the shared modes and the phase's early ones", sorted(Object.keys(MODES)), sorted(["base", "commit", "unchanged", "trailers", "stray", "scratch", "scratch-clean", "variant", "seen-failing", "evidence", "circular", "scan-ids", "scan-forbidden", "net-held", "base-pins-held", "shape", "comments", "proof", "rows", "--self-test"]));
   eq("every shared mode is registered", ["base", "commit", "unchanged", "trailers", "stray", "scratch", "scratch-clean", "variant", "seen-failing", "evidence", "circular", "scan-ids", "scan-forbidden", "--self-test"].filter((m) => !Object.hasOwn(MODES, m)), []);
   eq("the reserved ids and the figures the later modes read are the phase's", [RESERVED_IDS.length, API_FIGURE, MADGE_BASE, MIN_ROWS, STRAY_EXPLAINED], [10, "943", 244, 32, []]);
   eq("the held paths hold the barrels, the manifests and the house rules", ["packages/devtools/src/index.ts", "packages/devtools/src/react/index.ts", "packages/devtools/package.json", "AGENTS.md", "scripts/check-house-style.mjs", "stryker.devtools.mjs", "package.json", "pnpm-lock.yaml", "spec/overview.md", "features"].filter((p) => !UNTOUCHED.includes(p)), []);
