@@ -237,6 +237,17 @@ const STRAY_EXPLAINED = [
     subject: "docs(94): state the audit row record rule where the invariants and the decision cite it",
     paths: ["spec/decisions/207-the-audit-files-that-dodge-a-cycle-fold-into-their-owners.md", "spec/invariants.md", "spec/traceability.md", "spec/README.md", `${D}94-check.mjs`],
   },
+  {
+    // The review round's seen-failing blocks and madge lines are appended to the evidence file, which a plan commit writes for its own
+    // plan; no plan owns the review's, so the commit that appends them is named here.
+    subject: "docs(94): record the review fixes seen failing",
+    paths: [`${D}94-RED-EVIDENCE.md`],
+  },
+  {
+    // The entry above was added after the commit it names was made, so this commit is the one that carries it.
+    subject: "chore(94): explain the commit that recorded the review fixes seen failing",
+    paths: [`${D}94-check.mjs`],
+  },
 ];
 
 // ---- the phase table, the commit judge ----
