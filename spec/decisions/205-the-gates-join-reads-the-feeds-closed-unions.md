@@ -97,8 +97,10 @@ own, and the shape is declared once.
 
 ### The fold
 
-`joinSourcesOf(feed, supplied, pollUnsampled)` builds the input and is the rule's first clause: the poll's lack of a sample
-matters only with nothing supplied, so supplied questions fix the flag at `false` and an absent list carries the poll's own.
+`joinSourcesOf(feed, supplied, pollUnsampled)` builds the input. It does not decide that supplied questions win: that is
+`joinQuestions`' own branch on `supplied`, the first clause of the questions' order. The fold carries the rule that the poll's
+lack of a sample matters only with nothing supplied: supplied questions fix the flag at `false` and an absent list carries the
+poll's own, so the store's key does not move with a flip the join would ignore.
 
 It takes a `boolean`, not a `DiagnosticsStatus`. A `DiagnosticsStatus` parameter would put `isUnsampled` in `Gates.ts`, an
 import from `DiagnosticsFeed.ts`, and that is the cycle of the table's third row. `isUnsampled` stays in `DiagnosticsFeed.ts`
@@ -137,13 +139,18 @@ questions give rows, or `Empty` for an empty list, whatever the thunk's read was
 
 ### The precedence
 
-The questions view is decided in this order, and the order is unchanged from the optional-field input's:
+The questions view is decided by the supplied questions when there are any, and otherwise by the thunk's read, and what
+results is what the optional-field input gave:
 
-1. supplied questions, giving rows or `Empty`;
-2. the thunk's read, giving rows or `Empty`, withheld while unsampled;
-3. the thunk's failure, stated whether or not unsampled;
-4. unsampled;
-5. absent.
+1. supplied questions, giving rows or `Empty`, are `joinQuestions`' own branch on `supplied`, and the thunk's read is not
+   consulted;
+2. otherwise the thunk's read, through `fromAsked`: `Read` gives rows or `Empty`, withheld as `Unsampled` while the poll has not
+   sampled; `Failed` is stated whether or not the poll has sampled; `Unhanded` gives `Unsampled` while the poll has not sampled
+   and `Absent` after.
+
+`Read`, `Failed` and `Unhanded` are exclusive variants of one read, so they hold no order among themselves. The order the
+optional-field input listed (the thunk's questions, then its failure, then unsampled, then absent) was a precedence among
+fields that could be set together, and a closed union has none to state.
 
 The registry's view is independent of the questions' view: a failed questions read leaves the registry's view alone, and a
 failed registry read leaves the questions' view alone. `Failed.reason` stays the host's own process text, `causeMessage`'s
@@ -175,8 +182,9 @@ old join's tests.
 
 - **A second impossible state is a compile error.** Supplied questions with an unsampled flag, and a registry read with
   guards beside a failure, cannot be written, and the runtime row that pinned the second is a type pin.
-- **The rule is stated once.** The type's doc comment states it, the fold is its first clause and `fromAsked` its second, and
-  no key guard or view function repeats it.
+- **Each clause of the rule has one home.** The type's doc comment states the rule. Supplied questions winning is
+  `joinQuestions`' own branch on `supplied`; the fold fixes the flag so the key is stable; `fromAsked` decides the thunk's read
+  and `fromRegistry` the registry's. No key guard or view function repeats one.
 - **The directions of import are one.** `Gates.ts` is the vocabulary and the pure join, and `GatesFeed.ts` is the producer
   that imports it, the direction the `…Like` types already went.
 - **No export changed.** The names, their kinds and the import path from the package root are unchanged, and only the module
@@ -200,7 +208,7 @@ old join's tests.
 - **A sentinel mixed into the array field.** Rejected: it is not a closed union, so a new case would not be a compile error.
 - **The fold taking a `DiagnosticsStatus`, or living in `DiagnosticsFeed.ts`.** Rejected: the first is the third row's
   cycle, and the second makes the poll's feed know the join's rule.
-- **The reduction left inline in `DockModel.ts`.** Rejected: it splits the rule's first clause from the join and its type.
+- **The reduction left inline in `DockModel.ts`.** Rejected: it splits the fold from the join and its type.
 - **Moving `isUnsampled`.** Rejected as out of scope: it is the poll's own rule, and the port cards read it.
 
 ---

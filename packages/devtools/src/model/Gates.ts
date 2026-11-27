@@ -342,9 +342,10 @@ export interface QuestionsSnapshot {
 /**
  * What the join reads: the feed's snapshot, the supplied questions, and whether the poll's lack of a sample matters.
  *
- * The whole rule is here once. Supplied questions win, and the poll's lack of a sample matters only with
- * nothing supplied, so a supplied list never carries an unsampled flag; `joinSourcesOf` folds the poll's
- * boolean into that shape. With nothing supplied the thunk's read decides, in this order: its questions
+ * Supplied questions win, and that is `joinQuestions`' own branch on `supplied`. The poll's lack of a sample
+ * matters only with nothing supplied, so a supplied list never carries an unsampled flag; `joinSourcesOf`
+ * folds the poll's boolean into that shape, which keeps the store's key from moving with a flip the join
+ * would ignore. With nothing supplied the thunk's read decides, in this order: its questions
  * (rows or none, withheld while unsampled), then its failure, stated whether or not unsampled, then
  * unsampled, then absent; `fromAsked` is that clause. The registry's read decides its own view and every
  * row's claim, independent of the questions; `fromRegistry` is that clause.

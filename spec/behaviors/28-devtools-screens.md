@@ -4624,18 +4624,20 @@ ADR-QD-205 (CCR-QD-484).
 > [INV-QD-358](../invariants.md#inv-qd-358-the-questions-panels-two-host-inputs-fail-the-same-way-and-neither-stops-the-diagnostics-poll)
 
 ```
-REQUIREMENT: The questions view MUST be decided in this order: supplied questions, giving rows or Empty; then the thunk's
-             read, giving rows or Empty, withheld while the poll has not sampled; then the thunk's failure, stated whether or
-             not the poll has sampled; then Unsampled; then Absent.
+REQUIREMENT: The questions view MUST be decided by the supplied questions when there are any, giving rows or Empty, and
+             otherwise by the thunk's read: its rows or Empty, withheld as Unsampled while the poll has not sampled; its
+             failure, stated whether or not the poll has sampled; and with no thunk, Unsampled while the poll has not sampled
+             and Absent after.
 REQUIREMENT: The thunk's read MUST be consulted only when no questions are supplied, so supplied questions give rows, or Empty
              for an empty list, whatever the thunk's read was, and a failure of the thunk is then not stated.
 REQUIREMENT: The registry's view MUST be independent of the questions' view: a failed questions read MUST leave the registry's
              view alone, and a failed registry read MUST leave the questions' view alone.
 ```
 
-`fromAsked` is the second clause of the order, a module-scope `Match.type` over the closed `AskedRead` that returns the view
+The first clause is the join's own branch on the supplied list, and `joinSourcesOf` only fixes the flag so the store's key
+stays stable. `fromAsked` is the second, a module-scope `Match.type` over the closed `AskedRead` that returns the view
 for a given flag and row builder. Read withholds its rows while unsampled, Unhanded gives Unsampled or Absent, and Failed
-states its reason in both. The first clause is the join's own branch on the supplied list
+states its reason in both; the three are exclusive variants of one read, so they hold no order among themselves
 ([BEH-QD-618](#beh-qd-618-a-questions-input-that-throws-is-stated-and-the-poll-keeps-running),
 [BEH-QD-619](#beh-qd-619-the-questions-store-joins-three-readings-and-reads-no-host-code)).
 
