@@ -507,7 +507,7 @@ describe("INV-QD-024 counterexamples (C4)", () => {
     sameDisclosure(P.anyOf([P.hasRole("a")], { fieldStrategy: xor }), ["a"]));
 });
 
-describe("INV-QD-024 over (allowed, undetermined) (ADR-QD-214, D-22)", () => {
+describe("INV-QD-024 over (allowed, undetermined) (ADR-QD-214)", () => {
   // A rewrite that replaces a sub-policy which can be undetermined with a constant or a
   // determined form changes whether a refusal could have gone the other way, so `evaluate`
   // of a simplified policy must agree with `evaluate` of the original on the verdict and on
