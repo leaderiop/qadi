@@ -19,13 +19,20 @@ import {
   RelationshipResolveError,
   SignatureHistoryUnavailable,
   UndischargedObligation,
+  assert,
   classifyEnforcementError,
   decisionHistoryPort,
+  denyWhen,
+  hasRelationship,
+  hasRole,
   makeResourceId,
   makeSubjectId,
+  permitWhen,
+  rules,
   signatureHistoryPort,
+  toAccessDeniedPublic,
 } from "@qadi/core";
-import { collectingLogger } from "@qadi/testing";
+import { collectingLogger, qadiTestLayer, subjectWith } from "@qadi/testing";
 import * as Effect from "effect/Effect";
 import * as References from "effect/References";
 import * as Schema from "effect/Schema";
@@ -457,4 +464,42 @@ describe("every HttpApi wire schema encodes only its declared fields", () => {
       }
     });
   }
+});
+
+/**
+ * A denial whose deny rule could not get an answer carries the mark on its trace (ADR-QD-214).
+ * `AccessDenied` is the schema that carries the trace, so the mark rides through it and back; the
+ * body `@qadi/http` answers is `AccessDeniedPublic`, which has no trace and so no mark.
+ */
+describe("an AccessDenied whose trace is undetermined (ADR-QD-214)", () => {
+  const table = rules([denyWhen(hasRelationship("blocked")), permitWhen(hasRole("member"))], {
+    combining: "DenyOverrides",
+  });
+  const denial = Effect.runSync(
+    Effect.flip(assert(table, { resource: { id: "r1" } })).pipe(
+      Effect.provide(qadiTestLayer(subjectWith({ roles: ["member"] }))),
+    ),
+  );
+
+  it("is an AccessDenied whose trace root carries the mark", () => {
+    expect(denial).toBeInstanceOf(AccessDenied);
+    if (!(denial instanceof AccessDenied)) return;
+    expect(denial.trace.undetermined).toBe(true);
+    expect(denial.trace.reason).toBe("rules[0] could not be established");
+  });
+
+  it("encodes with the mark and decodes back with it", () => {
+    if (!(denial instanceof AccessDenied)) return expect.unreachable("not an AccessDenied");
+    const encoded = Schema.encodeSync(AccessDenied)(denial);
+    expect(JSON.stringify(encoded)).toContain('"undetermined":true');
+    expect(Schema.decodeUnknownSync(AccessDenied)(encoded).trace.undetermined).toBe(true);
+  });
+
+  it("answers a body with no trace: the public projection and the wire schema carry no mark", () => {
+    if (!(denial instanceof AccessDenied)) return expect.unreachable("not an AccessDenied");
+    expect(Object.hasOwn(toAccessDeniedPublic(denial), "trace")).toBe(false);
+    const body = Schema.encodeSync(AccessDeniedRefused)(denial);
+    expect(Object.keys(body).sort()).toEqual(["_tag", "policyTag", "reason", "subjectId"]);
+    expect(JSON.stringify(body)).not.toContain("undetermined");
+  });
 });

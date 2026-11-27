@@ -883,14 +883,14 @@ describe("one record cannot end the feed", () => {
 });
 
 /**
- * Each frame is written as wire version 2 (ADR-QD-096). The obligation
+ * Each frame is written as wire version 3 (ADR-QD-096, ADR-QD-214). The obligation
  * record's bytes are short enough to pin whole.
  */
-describe("a frame is written as wire version 2", () => {
+describe("a frame is written as wire version 3", () => {
   const record = new ObligationRecord({ evaluationId: "g", at: 1, outcome: "Discharged", obligationIds: ["audit.log"] });
-  const V2 = '{"_tag":"Obligations","version":2,"evaluationId":"g","at":1,"outcome":"Discharged","obligationIds":["audit.log"]}';
+  const V2 = '{"_tag":"Obligations","version":3,"evaluationId":"g","at":1,"outcome":"Discharged","obligationIds":["audit.log"]}';
 
-  it.effect("a frame's data is the record's version-2 bytes in the envelope", () =>
+  it.effect("a frame's data is the record's version-3 bytes in the envelope", () =>
     Effect.gen(function* () {
       const cursor = { epoch: 1_700, seq: 4 };
       const framed = Array.from(

@@ -71,7 +71,7 @@ describe("decodeAuditEntry's output, written out over existing fixtures", () => 
       assert.deepStrictEqual(Object.keys(entry.record), ["_tag", "version", "evaluationId", "at", "subjectId", "policy", "outcome"]);
       assert.strictEqual(
         JSON.stringify(entry),
-        '{"record":{"_tag":"Decision","version":2,"evaluationId":"d1","at":1000,"subjectId":"alice","policy":{"_tag":"HasPermission","permission":{"resource":"doc","action":"read"}},"outcome":{"_tag":"Decided","decision":{"_tag":"Allow","evaluationId":"d1","subjectId":"alice","durationMillis":1,"trace":{"policyTag":"HasPermission","allowed":true,"children":[],"obligations":[]},"obligations":[]}}}}',
+        '{"record":{"_tag":"Decision","version":3,"evaluationId":"d1","at":1000,"subjectId":"alice","policy":{"_tag":"HasPermission","permission":{"resource":"doc","action":"read"}},"outcome":{"_tag":"Decided","decision":{"_tag":"Allow","evaluationId":"d1","subjectId":"alice","durationMillis":1,"trace":{"policyTag":"HasPermission","allowed":true,"children":[],"obligations":[]},"obligations":[]}}}}',
       );
     }));
 
@@ -128,7 +128,7 @@ describe("decodeAuditEntry's output, written out over existing fixtures", () => 
       assert.isUndefined(refusalOf(deepExtra));
     }), 60_000);
 
-  it.effect("a pre-0.10 row and a version-3 row are UnsupportedVersion", () =>
+  it.effect("a pre-0.10 row and a version-4 row are UnsupportedVersion", () =>
     Effect.gen(function* () {
       const row = yield* decisionRowOf(decisionRecord({ evaluationId: "d1" }));
       const { version: _version, ...unversioned } = row.record;
@@ -137,8 +137,8 @@ describe("decodeAuditEntry's output, written out over existing fixtures", () => 
         DecodeRefusal.UnsupportedVersion({ version: undefined, supported: WIRE_VERSIONS }),
       );
       assert.deepStrictEqual(
-        refusalOf({ record: { ...row.record, version: 3 } }),
-        DecodeRefusal.UnsupportedVersion({ version: 3, supported: WIRE_VERSIONS }),
+        refusalOf({ record: { ...row.record, version: 4 } }),
+        DecodeRefusal.UnsupportedVersion({ version: 4, supported: WIRE_VERSIONS }),
       );
     }));
 
