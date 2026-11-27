@@ -143,6 +143,18 @@ const STRAY_EXPLAINED = [
     subject: "chore(94-18): read a Change History row by its newest entry in scan-ids",
     paths: [`${D}94-check.mjs`],
   },
+  {
+    // The scan-ids fix above was seen failing, and that block was written into the evidence file by the plan's metadata
+    // commit instead of by a table commit.
+    subject: "docs(94-18): complete the cycle-dodge fold decision plan",
+    paths: [`${D}94-RED-EVIDENCE.md`],
+  },
+  {
+    // The close's scan-ids found phase-relative wording in a line the records commit added; this commit rewords that line in
+    // place within the document's one revision, and holds this entry because it touches a path a table row names.
+    subject: "docs(94-22): say the deleted file is gone in the amendment that names it",
+    paths: [`${D}94-check.mjs`, "spec/behaviors/33-audit-pipeline.md"],
+  },
 ];
 
 // ---- the phase table, the commit judge ----

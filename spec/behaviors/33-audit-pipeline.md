@@ -1350,7 +1350,7 @@ declared-fields projection) and `ArchiveRoundTrip.test.ts` (the property over fi
 > headed `CodecMade.ts`, and the prose named that file as the record of the rows the codec makes and as
 > where `isCodecMade` lives. `RowsRefusalCases` is declared in `HostBatch.ts` beside `NowRefusalCases`,
 > and the record is `codecMade` in `AuditEntry.ts`, written only by `madeByCodec` and read only by
-> `isCodecMade`; `CodecMade.ts` no longer exists. The refusal each member names is unchanged, and so is
+> `isCodecMade`; `CodecMade.ts` is gone. The refusal each member names is unchanged, and so is
 > every tag and field. What refuses a row's prototype, with or without its fields, and its structured
 > clone at each entry point is [BEH-QD-806](#beh-qd-806-a-rows-prototype-with-or-without-its-fields-and-its-structured-clone-are-refused-by-every-function-that-takes-rows).
 
