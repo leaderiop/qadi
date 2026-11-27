@@ -807,3 +807,214 @@ entries with no subject, are each failed by a variant of their own (`plan-mismat
 - failing text: AssertionError: an event lists an object that is not one of the input's: expected false to be true
 - failing text: AssertionError: an event lists an object that is not one of the input's: expected false to be true
 - failing text: AssertionError: an event lists an object that is not one of the input's: expected false to be true
+
+## Plan 08
+
+The conformance tables `packages/react/test/HydrationConformance.test.ts` are green on the export commit's code, and their commit records its
+`pnpm circular` verdict (the `- circular:` line below). Each title is then seen failing on a fresh clone at that commit, the clone edited in one arm of
+`HydrationEvent.ts`, in `emitAll` of `HydrationEngine.ts` or in `reporterFor` of `DeveloperSignals.ts`. The variant runner's vitest kind names the
+devtools project first, so each run also names `--project react`, and the `run:` lines show both flags; only the react project holds the tables.
+
+- circular: test(93-08): pin each hydration side's counts, reports and order through its entry point c6ac946690d9c444a95b0a6d181b1f45f1b815d6 Processed 246 files (807ms) (68 warnings)
+
+### conformance: conf-seeded-uncounted
+- scratch: conf-seeded-uncounted at c6ac946690
+- edit: the Seeded arm of HydrationEvent.ts no longer updates the seeded counter
+- diff: 5e7afd0ea7bf40fe5c950727d5d8d7a7c4dadf9d663ad18a950cf8ee2676d566 (1 files, +0 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationConformance.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationConformance.test.ts :: hydrateWith: a plan becomes counts and reports EntriesDropped malformed entries are counted per entry, announced once, and the good entry is still seeded
+- seen failing: packages/react/test/HydrationConformance.test.ts :: hydrateWith: a plan becomes counts and reports EntriesDropped entries with an undecodable policy are counted per entry, announced once, and the good entry is still seeded
+- seen failing: packages/react/test/HydrationConformance.test.ts :: hydrateWith: a plan becomes counts and reports Seeded the entries seeded are counted as seeded and nothing is announced
+- seen failing: packages/react/test/HydrationConformance.test.ts :: hydrateWith: a plan becomes counts and reports inside each report its reason and every earlier one are counted and the seeded entries are not yet
+- seen failing: packages/react/test/HydrationConformance.test.ts :: hydrateWith: a plan becomes counts and reports a throwing reporter changes neither the seeds nor a count, and is named under onDropped once
+- failing text: AssertionError: expected { dehydrated: +0, seeded: +0, …(3) } to deeply equal { dehydrated: +0, seeded: 1, …(3) }
+- failing text: AssertionError: expected { dehydrated: +0, seeded: +0, …(3) } to deeply equal { dehydrated: +0, seeded: 1, …(3) }
+- failing text: AssertionError: expected { dehydrated: +0, seeded: +0, …(3) } to deeply equal { dehydrated: +0, seeded: 2, …(3) }
+
+### conformance: conf-mismatch-uncounted
+- scratch: conf-mismatch-uncounted at c6ac946690
+- edit: the Rechecked arm no longer updates the mismatch counter
+- diff: dc579e9d168fb4cdb3a52263dcb16600e94e1aa36a7796e816d3f2d3e794193d (1 files, +0 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationConformance.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationConformance.test.ts :: a seeded question read by the client: a re-check becomes counts and a report Rechecked a disagreeing re-check moves both counters and tells the hook once with both decisions
+- seen failing: packages/react/test/HydrationConformance.test.ts :: a seeded question read by the client: a re-check becomes counts and a report inside the report both re-check counters have already moved
+- seen failing: packages/react/test/HydrationConformance.test.ts :: a seeded question read by the client: a re-check becomes counts and a report a throwing reporter changes neither the client's answer nor a count, and is named under onHydrationMismatch once
+- failing text: AssertionError: expected { dehydrated: +0, seeded: +0, …(3) } to deeply equal { dehydrated: +0, seeded: +0, …(3) }
+- failing text: AssertionError: expected [ Array(1) ] to deeply equal [ Array(1) ]
+- failing text: AssertionError: expected { dehydrated: +0, seeded: +0, …(3) } to deeply equal { dehydrated: +0, seeded: +0, …(3) }
+
+### conformance: conf-refusal-max
+- scratch: conf-refusal-max at c6ac946690
+- edit: the PayloadRefused arm counts entries.length instead of Math.max(1, entries.length)
+- diff: 826c2d4ebcae5fc38ef04dff243b7169c03d0cd325517eede23c9d4530a93cb6 (1 files, +1 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationConformance.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationConformance.test.ts :: hydrateWith: a plan becomes counts and reports PayloadRefused a payload that is not an envelope still counts one drop, with no entries
+- seen failing: packages/react/test/HydrationConformance.test.ts :: hydrateWith: a plan becomes counts and reports PayloadRefused a payload of another subject with no entries still counts one drop
+- failing text: AssertionError: expected { dehydrated: +0, seeded: +0, …(3) } to deeply equal { dehydrated: +0, seeded: +0, …(3) }
+- failing text: AssertionError: expected { dehydrated: +0, seeded: +0, …(3) } to deeply equal { dehydrated: +0, seeded: +0, …(3) }
+
+### conformance: conf-announce-first-dehydrate
+- scratch: conf-announce-first-dehydrate at c6ac946690
+- edit: the LeftOut arm calls its reporter before it counts
+- diff: dda5eae6563f3da0cee30de62752fe697dc0e4014c298d30fe0c1297a8277629 (1 files, +1 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationConformance.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationConformance.test.ts :: dehydrateDecisions: a plan becomes counts and reports inside each report its reason and every earlier one are counted and the written entries are not yet
+- failing text: AssertionError: expected [ { dehydrated: +0, …(4) }, …(1) ] to deeply equal [ { dehydrated: +0, …(4) }, …(1) ]
+
+### conformance: conf-announce-first-hydrate
+- scratch: conf-announce-first-hydrate at c6ac946690
+- edit: the EntriesDropped arm calls its reporter before it counts
+- diff: ceaaf7b86691c0a27d3d27e22c2bffa0deedca38f4f348d904028fbfeb74fffa (1 files, +1 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationConformance.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationConformance.test.ts :: hydrateWith: a plan becomes counts and reports inside each report its reason and every earlier one are counted and the seeded entries are not yet
+- failing text: AssertionError: expected [ { dehydrated: +0, …(4) }, …(1) ] to deeply equal [ { dehydrated: +0, …(4) }, …(1) ]
+
+### conformance: conf-announce-first-recheck
+- scratch: conf-announce-first-recheck at c6ac946690
+- edit: the Rechecked arm announces the mismatch before it counts it
+- diff: 3e675092c6c9214bab9e7f88e16bdfd88604750ef5629e5414419b60baac2cc7 (1 files, +1 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationConformance.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationConformance.test.ts :: a seeded question read by the client: a re-check becomes counts and a report inside the report both re-check counters have already moved
+- failing text: AssertionError: expected [ Array(1) ] to deeply equal [ Array(1) ]
+
+### conformance: conf-silent-left-out
+- scratch: conf-silent-left-out at c6ac946690
+- edit: the LeftOut arm calls no reporter
+- diff: 3676ece174cca13b3a76c53352adb500a68772fa96a440eadc9bd3f3f0230bd1 (1 files, +0 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationConformance.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationConformance.test.ts :: dehydrateDecisions: a plan becomes counts and reports LeftOut entries of another subject are counted per entry and announced once with those entries
+- seen failing: packages/react/test/HydrationConformance.test.ts :: dehydrateDecisions: a plan becomes counts and reports LeftOut entries whose policy does not encode are counted per entry and announced once with those entries
+- seen failing: packages/react/test/HydrationConformance.test.ts :: dehydrateDecisions: a plan becomes counts and reports inside each report its reason and every earlier one are counted and the written entries are not yet
+- seen failing: packages/react/test/HydrationConformance.test.ts :: dehydrateDecisions: a plan becomes counts and reports a throwing reporter changes neither the payload nor a count, and is named under onDropped once
+- failing text: AssertionError: expected [] to deeply equal [ { reason: 'ForeignSubject', …(2) } ]
+- failing text: AssertionError: expected [] to deeply equal [ { …(3) } ]
+- failing text: AssertionError: expected [] to deeply equal [ { dehydrated: +0, …(4) }, …(1) ]
+
+### conformance: conf-silent-refused
+- scratch: conf-silent-refused at c6ac946690
+- edit: the PayloadRefused arm calls no reporter
+- diff: 3ad4cd5405c7d7355f1e722eda2b7f56981936d71fb83ed80d7e49de35cee96c (1 files, +0 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationConformance.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationConformance.test.ts :: hydrateWith: a plan becomes counts and reports PayloadRefused a payload that is not an envelope still counts one drop, with no entries
+- seen failing: packages/react/test/HydrationConformance.test.ts :: hydrateWith: a plan becomes counts and reports PayloadRefused a payload of another subject with no entries still counts one drop
+- seen failing: packages/react/test/HydrationConformance.test.ts :: hydrateWith: a plan becomes counts and reports PayloadRefused a payload of another subject with one entry counts one drop and hands the entry back
+- seen failing: packages/react/test/HydrationConformance.test.ts :: hydrateWith: a plan becomes counts and reports PayloadRefused a payload of another subject with many entries counts one drop per entry and hands them all back
+- failing text: AssertionError: expected [] to deeply equal [ Array(1) ]
+- failing text: AssertionError: expected [] to deeply equal [ { …(3) } ]
+- failing text: AssertionError: expected [] to deeply equal [ { …(3) } ]
+
+### conformance: conf-silent-dropped
+- scratch: conf-silent-dropped at c6ac946690
+- edit: the EntriesDropped arm calls no reporter
+- diff: ff12163550f7c648ad977d988a648f693e902e22c43eb8848e46d265bc73efab (1 files, +0 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationConformance.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationConformance.test.ts :: hydrateWith: a plan becomes counts and reports EntriesDropped malformed entries are counted per entry, announced once, and the good entry is still seeded
+- seen failing: packages/react/test/HydrationConformance.test.ts :: hydrateWith: a plan becomes counts and reports EntriesDropped entries with an undecodable policy are counted per entry, announced once, and the good entry is still seeded
+- seen failing: packages/react/test/HydrationConformance.test.ts :: hydrateWith: a plan becomes counts and reports EntriesDropped entries nested past the bound are counted per entry and announced once, with nothing seeded
+- seen failing: packages/react/test/HydrationConformance.test.ts :: hydrateWith: a plan becomes counts and reports inside each report its reason and every earlier one are counted and the seeded entries are not yet
+- seen failing: packages/react/test/HydrationConformance.test.ts :: hydrateWith: a plan becomes counts and reports a throwing reporter changes neither the seeds nor a count, and is named under onDropped once
+- failing text: AssertionError: expected [] to deeply equal [ { reason: 'MalformedEntry', …(2) } ]
+- failing text: AssertionError: expected [] to deeply equal [ { …(3) } ]
+- failing text: AssertionError: expected [] to deeply equal [ { reason: 'EntryTooDeep', …(2) } ]
+
+### conformance: conf-silent-mismatch
+- scratch: conf-silent-mismatch at c6ac946690
+- edit: the Rechecked arm calls no mismatch reporter
+- diff: e952fd72d969ce8df811c77e4d0ed8348795487bb100bb1abcad6a066d8a10fe (1 files, +0 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationConformance.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationConformance.test.ts :: a seeded question read by the client: a re-check becomes counts and a report Rechecked a disagreeing re-check moves both counters and tells the hook once with both decisions
+- seen failing: packages/react/test/HydrationConformance.test.ts :: a seeded question read by the client: a re-check becomes counts and a report inside the report both re-check counters have already moved
+- seen failing: packages/react/test/HydrationConformance.test.ts :: a seeded question read by the client: a re-check becomes counts and a report a throwing reporter changes neither the client's answer nor a count, and is named under onHydrationMismatch once
+- failing text: AssertionError: expected [] to deeply equal [ { policy: { …(2) }, …(5) } ]
+- failing text: AssertionError: expected [] to deeply equal [ Array(1) ]
+- failing text: AssertionError: expected [] to deeply equal [ Array(1) ]
+
+### conformance: conf-loop-reversed
+- scratch: conf-loop-reversed at c6ac946690
+- edit: emitAll iterates the plan's events backwards
+- diff: 05f316f6596cbfcf5577519b6f5ca020bf6c9d7e40d054e8298752b0d232e5b2 (1 files, +1 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationConformance.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationConformance.test.ts :: dehydrateDecisions: a plan becomes counts and reports inside each report its reason and every earlier one are counted and the written entries are not yet
+- seen failing: packages/react/test/HydrationConformance.test.ts :: hydrateWith: a plan becomes counts and reports inside each report its reason and every earlier one are counted and the seeded entries are not yet
+- failing text: AssertionError: expected [ { dehydrated: 1, …(4) }, …(1) ] to deeply equal [ { dehydrated: +0, …(4) }, …(1) ]
+- failing text: AssertionError: expected [ { dehydrated: +0, …(4) }, …(1) ] to deeply equal [ { dehydrated: +0, …(4) }, …(1) ]
+
+### conformance: conf-uncontained
+- scratch: conf-uncontained at c6ac946690
+- edit: reporterFor returns the supplied reporter unwrapped
+- diff: 149d99aa3b37bb082f64989161f38c0b8b0a2fe8e7529402a12448df1de0450b (1 files, +1 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationConformance.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationConformance.test.ts :: dehydrateDecisions: a plan becomes counts and reports a throwing reporter changes neither the payload nor a count, and is named under onDropped once
+- seen failing: packages/react/test/HydrationConformance.test.ts :: hydrateWith: a plan becomes counts and reports a throwing reporter changes neither the seeds nor a count, and is named under onDropped once
+- seen failing: packages/react/test/HydrationConformance.test.ts :: a seeded question read by the client: a re-check becomes counts and a report a throwing reporter changes neither the client's answer nor a count, and is named under onHydrationMismatch once
+- failing text: Error: host boom
+- failing text: Error: host boom
+- failing text: Error: host boom
+
+### conformance: conf-dehydrated-uncounted
+- scratch: conf-dehydrated-uncounted at c6ac946690
+- edit: the Dehydrated arm no longer updates the dehydrated counter
+- diff: e5066a50352b25cb552796c6b400b0ee0746ddff2ff72a99e2d3fd22fed36fe3 (1 files, +0 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationConformance.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationConformance.test.ts :: dehydrateDecisions: a plan becomes counts and reports Dehydrated the entries written are counted as dehydrated and nothing is announced
+- seen failing: packages/react/test/HydrationConformance.test.ts :: dehydrateDecisions: a plan becomes counts and reports LeftOut entries of another subject are counted per entry and announced once with those entries
+- seen failing: packages/react/test/HydrationConformance.test.ts :: dehydrateDecisions: a plan becomes counts and reports LeftOut entries whose policy does not encode are counted per entry and announced once with those entries
+- seen failing: packages/react/test/HydrationConformance.test.ts :: dehydrateDecisions: a plan becomes counts and reports inside each report its reason and every earlier one are counted and the written entries are not yet
+- seen failing: packages/react/test/HydrationConformance.test.ts :: dehydrateDecisions: a plan becomes counts and reports a throwing reporter changes neither the payload nor a count, and is named under onDropped once
+- failing text: AssertionError: expected { dehydrated: +0, seeded: +0, …(3) } to deeply equal { dehydrated: 2, seeded: +0, …(3) }
+- failing text: AssertionError: expected { dehydrated: +0, seeded: +0, …(3) } to deeply equal { dehydrated: 1, seeded: +0, …(3) }
+- failing text: AssertionError: expected { dehydrated: +0, seeded: +0, …(3) } to deeply equal { dehydrated: 1, seeded: +0, …(3) }
+
+### conformance: conf-recheck-uncounted
+- scratch: conf-recheck-uncounted at c6ac946690
+- edit: the Rechecked arm no longer updates the re-check counter
+- diff: 6c52cdbd197212c3aad6c455162e503386ad674a0f350623b6370b3d2054c59a (1 files, +0 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationConformance.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationConformance.test.ts :: a seeded question read by the client: a re-check becomes counts and a report Rechecked an agreeing re-check moves the re-check counter, not the mismatch counter, and tells nothing
+- seen failing: packages/react/test/HydrationConformance.test.ts :: a seeded question read by the client: a re-check becomes counts and a report Rechecked a disagreeing re-check moves both counters and tells the hook once with both decisions
+- seen failing: packages/react/test/HydrationConformance.test.ts :: a seeded question read by the client: a re-check becomes counts and a report Rechecked a failed re-check moves the re-check counter, not the mismatch counter, and tells nothing
+- seen failing: packages/react/test/HydrationConformance.test.ts :: a seeded question read by the client: a re-check becomes counts and a report inside the report both re-check counters have already moved
+- seen failing: packages/react/test/HydrationConformance.test.ts :: a seeded question read by the client: a re-check becomes counts and a report a throwing reporter changes neither the client's answer nor a count, and is named under onHydrationMismatch once
+- failing text: AssertionError: expected { dehydrated: +0, seeded: +0, …(3) } to deeply equal { dehydrated: +0, seeded: +0, …(3) }
+- failing text: AssertionError: expected { dehydrated: +0, seeded: +0, …(3) } to deeply equal { dehydrated: +0, seeded: +0, …(3) }
+- failing text: AssertionError: expected { dehydrated: +0, seeded: +0, …(3) } to deeply equal { dehydrated: +0, seeded: +0, …(3) }
+
+### conformance: conf-mismatch-on-agreement
+- scratch: conf-mismatch-on-agreement at c6ac946690
+- edit: the Rechecked arm counts and announces a mismatch even when there is none
+- diff: 92649439aacb92dbb41c774d6b4a1e71253100029a1db6f45e53d0bbc0be5358 (1 files, +0 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationConformance.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationConformance.test.ts :: a seeded question read by the client: a re-check becomes counts and a report Rechecked an agreeing re-check moves the re-check counter, not the mismatch counter, and tells nothing
+- seen failing: packages/react/test/HydrationConformance.test.ts :: a seeded question read by the client: a re-check becomes counts and a report Rechecked a failed re-check moves the re-check counter, not the mismatch counter, and tells nothing
+- failing text: TypeError: Cannot read properties of undefined (reading 'policy')
+- failing text: TypeError: Cannot read properties of undefined (reading 'policy')
