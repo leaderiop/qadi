@@ -281,3 +281,7 @@ close: 21 required table commits have no commit since phase_base, the first is d
 90-pinned-check.mjs: unexpected reason "packages/devtools/test/model/ExternalStore.tst.ts: differs from its base text at line 21"
 ```
 - result: seen failing
+
+## Plan 09
+
+- circular: test(95-09): pin what each feed holds after a nested or a closed configure, and each gates source's kept failure | 97d00cbb53ea09ee43f24fb579088935a2e98b7c | 244 files, no cycle
