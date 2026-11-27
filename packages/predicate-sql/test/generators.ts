@@ -9,7 +9,21 @@
  * accepted N2 limitation, characterised separately (S4) rather than fuzzed.
  */
 import * as FastCheck from "fast-check";
-import type { Predicate } from "@qadi/core";
+import {
+  allOf,
+  anyOf,
+  denyWhen,
+  eq,
+  gte,
+  hasResourceAttribute,
+  hasRole,
+  lt,
+  not,
+  permitWhen,
+  rules,
+  subject,
+} from "@qadi/core";
+import type { Policy, Predicate } from "@qadi/core";
 
 export const leaf: FastCheck.Arbitrary<Predicate> = FastCheck.oneof(
   FastCheck.constant<Predicate>({ _tag: "True" }),
@@ -91,3 +105,42 @@ export const treeOf = (node: FastCheck.Arbitrary<Predicate>): FastCheck.Arbitrar
       tie("node").map((predicate): Predicate => ({ _tag: "Negate", predicate })),
     ),
   })).node;
+
+const undeterminedLeaf: FastCheck.Arbitrary<Policy> = FastCheck.oneof(
+  FastCheck.constantFrom("member", "admin").map((name) => hasRole(name)),
+  FastCheck.integer({ min: 0, max: 5 }).map((n) => hasResourceAttribute("level", gte(n))),
+  FastCheck.integer({ min: 0, max: 5 }).map((n) => hasResourceAttribute("level", lt(n))),
+  // A reference some subjects do not carry: every row's comparison has no answer for them.
+  FastCheck.constant(hasResourceAttribute("tenantId", eq(subject("manager")))),
+);
+
+const undeterminedCondition: FastCheck.Arbitrary<Policy> = FastCheck.letrec<{ node: Policy }>(
+  (tie) => ({
+    node: FastCheck.oneof(
+      { maxDepth: 2, withCrossShrink: true },
+      undeterminedLeaf,
+      FastCheck.array(tie("node"), { minLength: 1, maxLength: 2 }).map((ps) => allOf(ps)),
+      FastCheck.array(tie("node"), { minLength: 1, maxLength: 2 }).map((ps) => anyOf(ps)),
+      tie("node").map((p) => not(p)),
+    ),
+  }),
+).node;
+
+/**
+ * Rule tables under the three algorithms whose rows draw conditions a row filter cannot
+ * take for granted (ADR-QD-214): a `level` that is `null` or beyond a bound, and a
+ * reference to a `manager` the subject may not carry. Over the fixture table a `Deny`
+ * row over such a leaf applies as a refusal, and the filter must agree.
+ */
+export const undeterminedPolicyArbitrary: FastCheck.Arbitrary<Policy> = FastCheck.tuple(
+  FastCheck.array(FastCheck.tuple(undeterminedCondition, FastCheck.boolean()), {
+    minLength: 1,
+    maxLength: 3,
+  }),
+  FastCheck.constantFrom("DenyOverrides" as const, "PermitOverrides" as const, "FirstApplicable" as const),
+).map(([conditions, combining]) =>
+  rules(
+    conditions.map(([condition, deny]) => (deny ? denyWhen(condition) : permitWhen(condition))),
+    { combining },
+  ),
+);
