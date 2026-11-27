@@ -180,6 +180,11 @@ const STRAY_EXPLAINED = [
     subject: "test(94): pin the span name encodeAuditEntry opens",
     paths: ["packages/audit/test/AuditEntry.test.ts", `${D}94-check.mjs`],
   },
+  {
+    // The review found the one-copy limit of the record stated in the doc comment and the invariant and held by no test.
+    subject: "test(94): pin that a second loaded copy of the entry module refuses the first copy's rows",
+    paths: ["packages/audit/test/AuditEntry.test.ts", `${D}94-check.mjs`],
+  },
 ];
 
 // ---- the phase table, the commit judge ----
