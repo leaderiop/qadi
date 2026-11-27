@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-215                                   |
-> | Revision       | 1.0                                            |
+> | Revision       | 1.1                                            |
 > | Effective Date | 2026-11-27                                     |
 > | Status         | Accepted — amends ADR-QD-214 and ADR-QD-020    |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.0 (2026-11-27): born (CCR-QD-494)            |
+> | Change History | 1.1 (2026-11-27): links BEH-QD-840 and BEH-QD-841, the behaviours that state it (CCR-QD-494)<br>1.0 (2026-11-27): born (CCR-QD-494)            |
 
 ---
 
@@ -202,4 +202,4 @@ reference it did not read, which keeps
 
 ---
 
-_Related: [ADR-QD-019](./019-obligations.md) · [ADR-QD-020](./020-decision-history-port.md) · [ADR-QD-091](./091-comparison-semantics-have-one-owner.md) · [ADR-QD-213](./213-a-closed-union-policy-field-read-in-process-fails-closed.md) · [ADR-QD-214](./214-a-deny-rule-that-cannot-get-an-answer-refuses.md) · [CCR-QD-494](../README.md) · [INV-QD-005](../invariants.md#inv-qd-005-short-circuit-preservation) · [INV-QD-014](../invariants.md#inv-qd-014-an-unwired-history-port-denies-both-polarities) · [INV-QD-017](../invariants.md#inv-qd-017-a-rule-list-stops-at-the-first-rule-that-cannot-be-overridden) · [INV-QD-018](../invariants.md#inv-qd-018-a-predicate-admits-exactly-the-rows-the-evaluator-allows) · [INV-QD-024](../invariants.md#inv-qd-024-simplification-changes-the-tree-and-nothing-a-caller-can-observe) · [INV-QD-029](../invariants.md#inv-qd-029-a-denial-names-only-what-was-consulted) · [INV-QD-031](../invariants.md#inv-qd-031-a-rendered-explanation-denotes-exactly-one-policy) · [INV-QD-446](../invariants.md#inv-qd-446-a-deny-row-whose-condition-cannot-be-established-refuses-in-every-reader)_
+_Related: [ADR-QD-019](./019-obligations.md) · [ADR-QD-020](./020-decision-history-port.md) · [ADR-QD-091](./091-comparison-semantics-have-one-owner.md) · [ADR-QD-213](./213-a-closed-union-policy-field-read-in-process-fails-closed.md) · [ADR-QD-214](./214-a-deny-rule-that-cannot-get-an-answer-refuses.md) · [CCR-QD-494](../README.md) · [BEH-QD-840](../behaviors/15-rules.md#beh-qd-840-a-negation-of-a-condition-that-cannot-be-established-refuses) · [BEH-QD-841](../behaviors/04-matchers.md#beh-qd-841-a-composite-matcher-carries-out-an-answer-it-cannot-get) · [INV-QD-005](../invariants.md#inv-qd-005-short-circuit-preservation) · [INV-QD-014](../invariants.md#inv-qd-014-an-unwired-history-port-denies-both-polarities) · [INV-QD-017](../invariants.md#inv-qd-017-a-rule-list-stops-at-the-first-rule-that-cannot-be-overridden) · [INV-QD-018](../invariants.md#inv-qd-018-a-predicate-admits-exactly-the-rows-the-evaluator-allows) · [INV-QD-024](../invariants.md#inv-qd-024-simplification-changes-the-tree-and-nothing-a-caller-can-observe) · [INV-QD-029](../invariants.md#inv-qd-029-a-denial-names-only-what-was-consulted) · [INV-QD-031](../invariants.md#inv-qd-031-a-rendered-explanation-denotes-exactly-one-policy) · [INV-QD-446](../invariants.md#inv-qd-446-a-deny-row-whose-condition-cannot-be-established-refuses-in-every-reader)_
