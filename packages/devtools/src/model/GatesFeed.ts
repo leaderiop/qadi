@@ -29,7 +29,7 @@ import type * as Scope from "effect/Scope";
 import { causeMessage } from "@qadi/core";
 import { makeConfigure } from "./ConfigurePrologue.ts";
 import { DEFAULT_DIAGNOSTICS_INTERVAL_MILLIS } from "./Diagnostics.ts";
-import { makeExternalStore, sameFields } from "./ExternalStore.ts";
+import { makeExternalStore, makePairWriter, sameFields } from "./ExternalStore.ts";
 import {
   AskedRead,
   RegistryRead,
@@ -187,11 +187,8 @@ export const makeGatesFeed = Effect.fn("qadi.devtools.makeGatesFeed")(function* 
     }
   };
 
-  const publish = (registry: RegistryRead, asked: AskedRead) => {
-    const current = store.getSnapshot();
-    if (current.registry === registry && current.asked === asked) return;
-    store.set(snapshotOf(registry, asked));
-  };
+  // An unchanged pair builds and publishes nothing, by the writer's rule.
+  const publish = makePairWriter(store, "registry", "asked", snapshotOf);
 
   // A closed feed runs no host code: a notification after close reads no registry.
   const onRegistry = () => {
