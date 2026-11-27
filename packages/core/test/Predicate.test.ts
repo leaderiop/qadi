@@ -2146,3 +2146,79 @@ describe("qadi.toPredicate names the translation it was asked", () => {
       });
     }));
 });
+
+describe("translation carries a deny row that cannot be established (ADR-QD-214)", () => {
+  const member = subjectWith({ id: "u-1", roles: ["member"] });
+  const memberPermit = P.permitWhen(P.hasRole("member"));
+  /** An acted question the default history cannot answer: `Unknown`, so a deny row over it is unestablished. */
+  const flagged = P.hasActed("flagged", { scope: "Any" });
+  const COMBININGS: ReadonlyArray<P.Combining> = ["DenyOverrides", "FirstApplicable", "PermitOverrides"];
+
+  const translated = (policy: P.Policy) =>
+    toPredicate(policy).pipe(Effect.provide(testLayer(member)));
+
+  it.effect("an unestablished deny row settles a table to False under the algorithms that deny first", () =>
+    Effect.gen(function* () {
+      for (const combining of ["DenyOverrides", "FirstApplicable"] as const) {
+        const predicate = yield* translated(P.rules([P.denyWhen(flagged), memberPermit], { combining }));
+        assert.deepStrictEqual(predicate, { _tag: "False" }, combining);
+      }
+    }));
+
+  it.effect("under PermitOverrides the permit row still wins", () =>
+    Effect.gen(function* () {
+      const predicate = yield* translated(
+        P.rules([P.denyWhen(flagged), memberPermit], { combining: "PermitOverrides" }),
+      );
+      assert.deepStrictEqual(predicate, { _tag: "True" });
+    }));
+
+  it.effect("not over an unestablished answer stays established: it permits, as evaluate does", () =>
+    Effect.gen(function* () {
+      const table = P.rules([P.permitWhen(P.not(flagged))]);
+      const predicate = yield* translated(table);
+      assert.deepStrictEqual(predicate, { _tag: "True" });
+      const decision = yield* evaluate(table, { resource: { id: "r1" } }).pipe(
+        Effect.provide(testLayer(member)),
+      );
+      assert.isTrue(isAllowed(decision));
+    }));
+
+  /** A history that records every question it is asked and answers `Unknown`. */
+  const countingHistory = (asked: Array<string>) =>
+    testLayer(member, {
+      DecisionHistory: scriptedPort(decisionHistoryPort, (query) => {
+        asked.push(query.event);
+        return PortReply.answer("Unknown" as const);
+      }).layer,
+    });
+
+  const tables: ReadonlyArray<(combining: P.Combining) => P.Policy> = [
+    (combining) =>
+      P.rules(
+        [P.denyWhen(P.hasActed("never", { scope: "Any" })), P.denyWhen(P.hasNotActed("never", { scope: "Any" }))],
+        { combining },
+      ),
+    (combining) => P.rules([P.denyWhen(flagged), memberPermit], { combining }),
+    (combining) =>
+      P.rules([memberPermit, P.permitWhen(flagged), P.denyWhen(P.hasActed("other", { scope: "Any" }))], { combining }),
+    (combining) =>
+      P.rules([P.permitWhen(flagged), P.denyWhen(P.hasActed("other", { scope: "Any" })), memberPermit], { combining }),
+  ];
+
+  it.effect("translation asks the history exactly as often as the walk does", () =>
+    Effect.gen(function* () {
+      for (const make of tables) {
+        for (const combining of COMBININGS) {
+          const policy = make(combining);
+          const translatedAsked: Array<string> = [];
+          yield* toPredicate(policy).pipe(Effect.provide(countingHistory(translatedAsked)));
+          const evaluatedAsked: Array<string> = [];
+          yield* evaluate(policy, { resource: { id: "r1" } }).pipe(
+            Effect.provide(countingHistory(evaluatedAsked)),
+          );
+          assert.deepStrictEqual(translatedAsked, evaluatedAsked, `${combining}: ${JSON.stringify(policy)}`);
+        }
+      }
+    }));
+});

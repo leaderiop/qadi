@@ -3,7 +3,19 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Result from "effect/Result";
 import * as FastCheck from "fast-check";
-import { evaluatePredicate, type Predicate } from "@qadi/core";
+import {
+  denyWhen,
+  evaluate,
+  evaluatePredicate,
+  hasActed,
+  hasRole,
+  isAllowed,
+  permitWhen,
+  rules,
+  toPredicate,
+  type Predicate,
+} from "@qadi/core";
+import { qadiTestLayer, subjectWith } from "@qadi/testing";
 import { compileSql } from "../src/index.ts";
 import { leaf, treeOf } from "./generators.ts";
 import {
@@ -253,6 +265,29 @@ layer(Layer.mergeAll(PgliteEngineTest, SqliteEngineTest), { timeout: "120 second
           const sqlite = yield* compileSql(predicate, { dialect: "sqlite" });
           assert.deepStrictEqual(yield* lite.query(sqlite), threes, JSON.stringify(predicate));
         }
+      }));
+
+    // ADR-QD-214: a deny row whose condition cannot be established applies as a
+    // refusal in `evaluate`, so the filter built from the same policy returns no row.
+    it.effect("a deny row that cannot be established returns the rows evaluate admits (PGlite)", () =>
+      Effect.gen(function* () {
+        const pg = yield* PgliteEngine;
+        const policy = rules(
+          [denyWhen(hasActed("flagged", { scope: "Any" })), permitWhen(hasRole("member"))],
+          { combining: "DenyOverrides" },
+        );
+        const environment = qadiTestLayer(subjectWith({ id: "u-1", roles: ["member"] }));
+        const predicate = yield* toPredicate(policy).pipe(Effect.provide(environment));
+        assert.deepStrictEqual(predicate, { _tag: "False" });
+        const fragment = yield* compileSql(predicate, { dialect: "postgres" });
+        const returned = yield* pg.query(fragment);
+        const admitted: Array<number> = [];
+        for (const row of ROWS_PG) {
+          const decision = yield* evaluate(policy, { resource: row }).pipe(Effect.provide(environment));
+          if (isAllowed(decision)) admitted.push(row.id);
+        }
+        assert.deepStrictEqual(returned, admitted);
+        assert.deepStrictEqual(returned, []);
       }));
 
     it.effect("S4: a boolean literal against an INTEGER column is refused loudly by PostgreSQL", () =>
