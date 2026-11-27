@@ -919,3 +919,39 @@ describe("what the mark means under not, null and order (ADR-QD-214)", () => {
     }),
   );
 });
+
+describe("a marked refusal keeps its node and its child's sentence (ADR-QD-214)", () => {
+  const open = P.hasRelationship("blocked");
+
+  it.effect("obliged and allOf name themselves and repeat what the open child said", () =>
+    Effect.gen(function* () {
+      const obliged = yield* decide(P.obliged(obligation("audit.log"), open));
+      const required = yield* decide(P.allOf([open, P.hasRole("member")]));
+      for (const [tag, decision] of [
+        ["Obliged", obliged],
+        ["AllOf", required],
+      ] as const) {
+        const child = decision.trace.children[0];
+        assert.strictEqual(decision.trace.policyTag, tag);
+        assert.isTrue(decision.trace.undetermined === true, `${tag} is marked`);
+        assert.strictEqual(child?.undetermined, true, `${tag}'s child is marked`);
+        assert.isString(child?.reason);
+        assert.strictEqual(decision.trace.reason, child?.reason, `${tag} carries the child's reason`);
+      }
+    }),
+  );
+
+  it.effect("a marked table names itself whichever way it is marked", () =>
+    Effect.gen(function* () {
+      const noneApplied = yield* decide(P.rules([P.permitWhen(open)]));
+      assert.strictEqual(noneApplied.trace.policyTag, "Rules");
+      assert.isTrue(noneApplied.trace.undetermined === true);
+      const beatable = yield* decide(
+        P.rules([P.permitWhen(open), P.denyWhen(P.hasRole("member"))], { combining: "PermitOverrides" }),
+      );
+      assert.strictEqual(beatable.trace.policyTag, "Rules");
+      assert.strictEqual(beatable.trace.reason, "rules[1] denied");
+      assert.isTrue(beatable.trace.undetermined === true);
+    }),
+  );
+});

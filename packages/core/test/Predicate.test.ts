@@ -2320,3 +2320,99 @@ describe("translation carries a deny row that cannot be established (ADR-QD-214)
       ["no level key", withoutLevel, false],
     ]));
 });
+
+describe("a table's formulas admit exactly the rows evaluate allows, cell by cell (ADR-QD-214)", () => {
+  const member = subjectWith({ id: "u-1", roles: ["member"] });
+  const COMBININGS: ReadonlyArray<P.Combining> = ["DenyOverrides", "FirstApplicable", "PermitOverrides"];
+  /** Held, not held, and not comparable to `gte(3)`: the three answers a column cell can give. */
+  const CELL_VALUES: ReadonlyArray<unknown> = [4, 1, null];
+  const column = (index: number): string => `c${index}`;
+  const over = (index: number) => P.hasResourceAttribute(column(index), M.gte(3));
+
+  /** Every assignment of the three cell values to `width` columns. */
+  const assignments = (width: number): ReadonlyArray<ReadonlyArray<unknown>> =>
+    Array.from({ length: width }, (_, i) => i).reduce<ReadonlyArray<ReadonlyArray<unknown>>>(
+      (heads) => heads.flatMap((head) => CELL_VALUES.map((value) => [...head, value])),
+      [[]],
+    );
+
+  const rowOf = (values: ReadonlyArray<unknown>): Readonly<Record<string, unknown>> =>
+    Object.fromEntries([["id", "r1"], ...values.map((value, i) => [column(i), value] as const)]);
+
+  /** Both readers over every assignment; returns how many rows were admitted and refused. */
+  const agree = (policy: P.Policy, width: number, label: string) =>
+    Effect.gen(function* () {
+      const predicate = yield* toPredicate(policy).pipe(Effect.provide(testLayer(member)));
+      let admitted = 0;
+      let refused = 0;
+      for (const values of assignments(width)) {
+        const row = rowOf(values);
+        const decision = yield* evaluate(policy, { resource: row }).pipe(Effect.provide(testLayer(member)));
+        const admits = evaluatePredicate(predicate, row);
+        assert.strictEqual(admits, isAllowed(decision), `${label} on ${JSON.stringify(values)}`);
+        if (admits) admitted += 1;
+        else refused += 1;
+      }
+      return { admitted, refused };
+    });
+
+  it.effect("four rows of every effect order, under every combining", () =>
+    Effect.gen(function* () {
+      let admitted = 0;
+      let refused = 0;
+      for (const combining of COMBININGS) {
+        for (let mask = 0; mask < 16; mask += 1) {
+          const rows = [0, 1, 2, 3].map((i) =>
+            (mask >> i) % 2 === 1 ? P.denyWhen(over(i)) : P.permitWhen(over(i)),
+          );
+          const result = yield* agree(P.rules(rows, { combining }), 4, `${combining} ${mask.toString(2)}`);
+          admitted += result.admitted;
+          refused += result.refused;
+        }
+      }
+      assert.isAbove(admitted, 0, "some rows are admitted");
+      assert.isAbove(refused, 0, "some rows are refused");
+    }));
+
+  it.effect("a deny row over anyOf or allOf of two cells, under every combining", () =>
+    Effect.gen(function* () {
+      for (const combining of COMBININGS) {
+        for (const [name, condition] of [
+          ["anyOf", P.anyOf([over(0), over(1)])],
+          ["allOf", P.allOf([over(0), over(1)])],
+        ] as const) {
+          yield* agree(
+            P.rules([P.denyWhen(condition), P.permitWhen(P.hasRole("member"))], { combining }),
+            2,
+            `${combining} ${name}`,
+          );
+        }
+      }
+    }));
+
+  /** Every bound a range comparison (`Gte`, `Lt`) in the formula carries. */
+  const comparedValues = (predicate: Predicate): ReadonlyArray<unknown> =>
+    predicate._tag === "Compare"
+      ? predicate.op === "Gte" || predicate.op === "Lt"
+        ? [predicate.value]
+        : []
+      : "predicates" in predicate
+        ? predicate.predicates.flatMap(comparedValues)
+        : "predicate" in predicate
+          ? comparedValues(predicate.predicate)
+          : [];
+
+  it.effect("a range bound that is not a finite number never reaches the formula", () =>
+    Effect.gen(function* () {
+      for (const matcher of [M.gte(Number.NaN), M.gte(Number.POSITIVE_INFINITY), M.lt(Number.NEGATIVE_INFINITY)]) {
+        const policy = P.rules(
+          [P.denyWhen(P.hasResourceAttribute("c0", matcher)), P.permitWhen(P.hasRole("member"))],
+          { combining: "DenyOverrides" },
+        );
+        const predicate = yield* toPredicate(policy).pipe(Effect.provide(testLayer(member)));
+        for (const value of comparedValues(predicate)) {
+          assert.isTrue(Number.isFinite(value), `a range bound ${String(value)}`);
+        }
+      }
+    }));
+});
