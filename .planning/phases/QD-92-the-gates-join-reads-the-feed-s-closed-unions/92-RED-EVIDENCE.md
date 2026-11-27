@@ -421,3 +421,70 @@ The rewrite commit's graph verdict, the rows ledger, and the five variants of th
 - failing text: packages/devtools/src/model/DockModel.ts(349,7): error TS2322: Type '{ feed: GatesSnapshot; supplied: readonly AskedQuestionLike[] | undefined; unsampled: boolean; }' is not assignable to type 'JoinSources'.
 - tsc: packages/devtools/src/model/DockModel.ts TS2322 x1
 - tsc: packages/devtools/src/model/DockModel.ts TS6133 x1
+
+## Plan 11
+
+The type pins of the join and the budget and surface pins around them, each seen failing on a scratch clone against the landed commit.
+
+### registry-failed-widened
+- scratch: v11a at 021658f4b4
+- edit: RegistryRead's Failed member in Gates.ts gains readonly instances?: ReadonlyArray<GateInstanceLike> (a registry read that carries guards and a failure together can be written)
+- diff: 67002f6c72970d0e0ecce06e510e57c64ddc0f80fa297ad842b4ed52720d7b1a (1 files, +1 -1)
+- run: tstyche packages/devtools/test/model/Gates.tst.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/devtools/test/model/Gates.tst.ts :: a registry read cannot carry guards and a failure together
+- failing text: Error: Expression is callable with the given argument.
+- failing text: Error: Expression is callable with the given argument.
+
+### join-input-flattened
+- scratch: v11b at 021658f4b4
+- edit: JoinSources in Gates.ts becomes one flat member with supplied: ReadonlyArray<AskedQuestionLike> | undefined and unsampled: boolean (supplied questions with an unsampled flag can be written)
+- diff: df9ad0ef01cdae2c22850ac378f2d4e02b5506a46c1549c1737366c6f5cfecc4 (1 files, +5 -11)
+- run: tstyche packages/devtools/test/model/Gates.tst.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/devtools/test/model/Gates.tst.ts :: the join's input cannot carry supplied questions and an unsampled flag together
+- failing text: Error: Expression is callable with the given argument.
+- failing text: Error: Expression is callable with the given argument.
+
+### budget-miscounted
+- scratch: v11c at 021658f4b4
+- edit: the NOT_CALLABLE_PIN_BUDGET row of Gates.tst.ts counts callable: 3 instead of 2
+- diff: 77786e9626e3aa3a28a18d7d8b900ef1872743dcc4f79ea572a529c01bc9367c (1 files, +1 -1)
+- run: house-style
+- exit: 1
+- result: seen failing
+- failing text: packages/devtools/test/model/Gates.tst.ts  [not-callable-pin] 2 negative callable and 0 negative constructable pin(s); NOT_CALLABLE_PIN_BUDGET says 3 and 0.
+- failing text:     A negative pin on a function that returns an Effect states its refusal through the parameter type, and every negative pin has a positive twin; then update the budget and AGENTS.md section 6's table together.
+- failing text: AGENTS.md  [not-callable-pin-table] section 6 lists packages/devtools/test/model/Gates.tst.ts (2, 0), which NOT_CALLABLE_PIN_BUDGET does not match.
+
+### twin-dropped
+- scratch: v11d at 021658f4b4
+- edit: Gates.tst.ts loses the positive twin of the join pin (the toBeCallableWith line with unsampled: false)
+- diff: 690ab7dbe95ea8312f24b5d47f95ecf23b696a510f060cf264689ec529a36bca (1 files, +0 -1)
+- run: house-style
+- exit: 1
+- result: seen failing
+- failing text: packages/devtools/test/model/Gates.tst.ts:29  [not-callable-control] a negative pin with no positive twin (toBeCallableWith value joinQuestions); add the same subject with the arguments made valid, so the pin is seen to fail for the reason it names.
+- failing text: 1 house-style violation(s). See AGENTS.md.
+
+### fold-exported
+- scratch: v11e at 021658f4b4
+- edit: the devtools barrel exports joinSourcesOf from ./model/Gates.ts, so surface.tst.ts's directive is unused
+- diff: cc30c6970ead7956aa99bb8beecf47b01f12cbab0a6910de0cd12f1e4d6d889d (1 files, +2 -0)
+- run: typecheck
+- exit: 1
+- result: seen failing
+- failing text: packages/devtools/test/surface.tst.ts(178,1): error TS2578: Unused '@ts-expect-error' directive.
+- tsc: packages/devtools/test/surface.tst.ts TS2578 x1
+
+### input-exported
+- scratch: v11f at 021658f4b4
+- edit: the devtools barrel exports type JoinSources from ./model/Gates.ts, so surface.tst.ts's directive is unused
+- diff: 783104e670f715c0961a9adebdd5e7350b0921ce79160568b7854d5a2ad80f68 (1 files, +2 -0)
+- run: typecheck
+- exit: 1
+- result: seen failing
+- failing text: packages/devtools/test/surface.tst.ts(181,1): error TS2578: Unused '@ts-expect-error' directive.
+- tsc: packages/devtools/test/surface.tst.ts TS2578 x1
