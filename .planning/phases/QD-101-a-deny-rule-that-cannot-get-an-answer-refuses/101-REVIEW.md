@@ -71,6 +71,8 @@ The necessity rubric was read from the worktree copy (`.claude/gsd-core/referenc
 
 ### WR-01: `not(rules(...))` now allows where it used to refuse, and the breaking-change notes leave it out
 
+**Fix status:** fixed (docs + test; `Not` behaviour unchanged) in 9a92f5f7. The owner acknowledgement of the new allow path (fix step 3) stays open.
+
 **File:** `packages/core/src/Walk.ts:442-452` (the `Not` arm), with `packages/core/src/Walk.ts:889-891`, `packages/core/src/Predicate.ts:726-729` and `.changeset/core-undetermined-deny-refuses.md`
 
 **Issue:**
@@ -95,6 +97,8 @@ The necessity rubric was read from the worktree copy (`.claude/gsd-core/referenc
 3. Get one explicit owner acknowledgement that this direction is intended.
 
 ### WR-02: A composite matcher still flattens an undetermined inner answer, so a Deny row over it still fails open
+
+**Fix status:** fixed by recording the gap (ADR-QD-214 Rev 1.2, the core changeset, the upgrade guide) in ee7e3671; carrying the inner verdict out of the composite stays deferred (D-08-b).
 
 **File:** `packages/core/src/Walk.ts:366-398` (the leaf arms read the composite's verdict), with `packages/core/src/Matcher.ts:695-727` (`heldOrNot`) and `packages/core/src/LeafNeeds.ts:405-418`
 
@@ -127,6 +131,8 @@ The necessity rubric was read from the worktree copy (`.claude/gsd-core/referenc
 
 ### WR-03: The trace schema accepts the mark on an allowing node, and the readers then disagree
 
+**Fix status:** fixed: requires human verification. 30f86bc7 (`diffTraces` and the frozen oracle read the mark only on a denying node) and 5d920223 (`TraceSchema` refuses a marked allowing node, a typed Malformed through `decodeSinkRecord`).
+
 **File:** `packages/core/src/Decision.ts:94`, `packages/core/src/TraceDiff.ts:262`
 
 **Issue:**
@@ -155,6 +161,8 @@ The necessity rubric was read from the worktree copy (`.claude/gsd-core/referenc
 
 ### IN-01: Under `PermitOverrides` the table is marked even when a determined Deny row also applies
 
+**Fix status:** not fixed, by design (it refuses more, never less).
+
 **File:** `packages/core/src/Walk.ts:880-891`, `packages/core/src/Predicate.ts:637-640`
 
 **Issue:**
@@ -168,6 +176,8 @@ The necessity rubric was read from the worktree copy (`.claude/gsd-core/referenc
 
 ### IN-02: Stale "version 2 only" comments in `SinkCodec.ts`
 
+**Fix status:** fixed in 9b435309.
+
 **File:** `packages/core/src/SinkCodec.ts:449`, `packages/core/src/SinkCodec.ts:460`
 
 **Issue:**
@@ -178,6 +188,8 @@ The necessity rubric was read from the worktree copy (`.claude/gsd-core/referenc
 **Fix:** Reword to "a version in `WIRE_VERSIONS` (2 or 3) is read", and drop or restate the one-element-set rationale.
 
 ### IN-03: A marked `Rules` node shows "could not be established" twice
+
+**Fix status:** not fixed, by design (the two surfaces render independently).
 
 **File:** `packages/devtools/src/react/PolicyTree.tsx:79-86`, `packages/core/src/Decision.ts:565-569`
 
@@ -190,6 +202,8 @@ The necessity rubric was read from the worktree copy (`.claude/gsd-core/referenc
 
 ### IN-04: `isUndetermined` is a lookup table but named like a type guard
 
+**Fix status:** fixed in bf3d6e5b (renamed `LEAF_UNDETERMINED`).
+
 **File:** `packages/core/src/LeafNeeds.ts:405`
 
 **Issue:** AGENTS.md §8 reserves `is…` for type guards. `isUndetermined` is a `Record<LeafOutcome, boolean>`, read as `isUndetermined[outcome]` right beside the function `isHeld(outcome)`, which makes it easy to misread or to call as a function.
@@ -197,6 +211,8 @@ The necessity rubric was read from the worktree copy (`.claude/gsd-core/referenc
 **Fix:** Rename it to `UNDETERMINED_OUTCOMES` or `undeterminedOf`, matching `LEAF_VERDICTS`.
 
 ### IN-05: `DecisionWire` and `encodeDecision` gain the mark without a version, and the changeset does not say so
+
+**Fix status:** fixed in 2197c471.
 
 **File:** `packages/core/src/Decision.ts:94`, `packages/core/src/DecisionWire.ts:30` (public), `.changeset/core-undetermined-deny-refuses.md`
 
@@ -209,6 +225,8 @@ The necessity rubric was read from the worktree copy (`.claude/gsd-core/referenc
 
 ### IN-06: ADR-QD-214 (g) names only Prisma for the `NullOnNonNullableColumn` refusal
 
+**Fix status:** fixed in ee7e3671 (verified in `RenderablePredicate.ts` and `@qadi/predicate-sql`'s `nullable` option).
+
 **File:** `packages/core/src/Predicate.ts:330-333` (`presentWith(column, null)`), with `packages/core/src/RenderablePredicate.ts:420-424`
 
 **Issue:** The absent-reference presence test is `Compare(col, Eq|Neq, null)`. The refusal of a null comparison on a NOT NULL column lives in core's shared `RenderablePredicate.ts`, so `@qadi/predicate-sql` refuses that shape too whenever the caller passes `nullable`. The ADR says "A Prisma query …", which understates the scope.
@@ -216,6 +234,8 @@ The necessity rubric was read from the worktree copy (`.claude/gsd-core/referenc
 **Fix:** Reword ADR-QD-214 (g) to "either renderer, when the column is declared NOT NULL".
 
 ### IN-07: Redundant `as const` in the rewritten `Labeled` arm
+
+**Fix status:** fixed in d3730c89 (not load-bearing; the `Trace` annotation narrows the literal).
 
 **File:** `packages/core/src/Walk.ts:472`
 
