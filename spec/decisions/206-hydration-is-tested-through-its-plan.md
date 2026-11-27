@@ -114,16 +114,16 @@ Test scope is exempt, because a test calls the planners on purpose.
 ### Each property has one seam
 
 - **What a call implies** (its payload, its seeds, its events and their order) is asserted on the plan.
-  `HydrationPlan.test.ts` calls only the two planners, with no registry and no reporter: 43 rows, one per exit, each with a
-  literal expected value, run through one serializer that checks each listed entry by identity and each event's key set
+  `HydrationPlan.test.ts` calls only the two planners, with no registry and no reporter: 43 tests, a table row for each exit with a
+  literal expected value and two that each plan collects into its own buckets, run through one serializer that checks each listed entry by identity and each event's key set
   exactly. It was written green against the unchanged planner bodies and its expected table is held byte for byte.
 - **What one event counts and says** is asserted per arm. `HydrationEvent.test.ts` keeps every row and expected delta; its
   calls go through the per-side constructors and emitters, and a call with no reporter passes its slot as `undefined`.
 - **How a side is wired** is asserted in that side's conformance table. `HydrationConformance.test.ts` has one table per
   side, typed over the side's tags so that a tag with no row does not compile, each row driving the side's real entry point
   (`dehydrateDecisions`; `hydrateWith` with a recording lookup; a seeded question read from a real atom set with
-  `onHydrationMismatch`): 20 rows for the counts, the reports, the order (counted before announced, emitted after the whole
-  plan) and a throwing reporter contained.
+  `onHydrationMismatch`): 21 tests, 15 table rows for the counts and the reports and six for the order (counted before announced,
+  emitted after the whole plan) and a throwing reporter contained.
 - **Public behaviour end to end** stays where it was.
 
 `HydrationDropEvents.test.ts` is retired once each of its rows has its seam: its event rows are the plan's, its count rows

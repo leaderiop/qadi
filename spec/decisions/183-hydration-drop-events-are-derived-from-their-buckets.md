@@ -7,7 +7,7 @@
 > | Document ID    | QADI-ADR-183                                   |
 > | Revision       | 1.4                                            |
 > | Effective Date | 2026-11-22                                     |
-> | Status         | Accepted — amends ADR-QD-152                   |
+> | Status         | Accepted — amends ADR-QD-152; amended 2026-11-27 (ADR-QD-206: the hook slot is passed to each side's emitter) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
 > | Change History | 1.4 (2026-11-27): a dated note: the hook slot is resolved in dehydrateDecisions and hydrateWith and passed to each side's emitter, and the buckets and producer rows are kept (ADR-QD-206, CCR-QD-485)<br>1.3 (2026-11-22): ADR-QD-183's last Consequences bullet is rewrapped to the file's width<br>1.2 (2026-11-22): the Consequences bullet says every bucket is emitted and the compiler does not check that code drops anything under a reason; 'the base' replaced by the engine before this decision (ARCH-117, CCR-QD-462)<br>1.1 (2026-11-22): the compiler's guarantee stated per kind: an entry or dehydration row needs a bucket, a payload row a named producer, and no type checks a call site raises one; the characterisation's rows are unchanged, not unedited (ARCH-117, CCR-QD-462)<br>1.0 (2026-11-22): Initial release (ARCH-117, CCR-QD-462) |

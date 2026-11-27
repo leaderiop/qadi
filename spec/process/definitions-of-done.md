@@ -257,7 +257,8 @@ provider's registry (ADR-QD-195) and
 `stryker.config.mjs` keeps the rest of `@qadi/react` out because it is a
 binding plus render code; those files are neither, and a surviving mutant in them
 is a re-check reading as its old allow (ADR-QD-017) or a failure reading as a
-denial (INV-QD-006). Scoped the way step 17 scopes `@qadi/devtools` to its
+denial (INV-QD-006), and one in the hydration engine is a payload that trusts the wrong entry or an
+exit left unplanned (ADR-QD-206). Scoped the way step 17 scopes `@qadi/devtools` to its
 model: mutate what decides, not what renders.
 
 Steps 16–22 still run one after another, and CCR-QD-184 is why that is a
