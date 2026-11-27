@@ -48,6 +48,7 @@ import {
 import type { HydrationDropReason, Policy } from "@qadi/core";
 import * as Context from "effect/Context";
 import * as Layer from "effect/Layer";
+import * as Record from "effect/Record";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { vi } from "vitest";
 import { outcomeOf } from "../src/DecisionOutcome.ts";
@@ -85,18 +86,22 @@ import { threw } from "./support/reporterThrew.ts";
 
 const registry = Context.empty();
 
-/** Every drop reason, written out: a row that moves one of them anywhere shows in its delta. */
-const REASONS: ReadonlyArray<HydrationDropReason> = [
-  "ForeignSubject",
-  "UnencodablePolicy",
-  "PayloadSubjectMismatch",
-  "MalformedEntry",
-  "UndecodablePolicy",
-  "EntryTooDeep",
-  "UnsupportedPayloadVersion",
-  "MalformedPayload",
-  "PayloadTooDeep",
-];
+/**
+ * Every drop reason, written out and total by type: a reason added to core's table is a compile error here until it
+ * is named, so no row moves one that a snapshot cannot see.
+ */
+const REASON_SET: { readonly [R in HydrationDropReason]: true } = {
+  ForeignSubject: true,
+  UnencodablePolicy: true,
+  PayloadSubjectMismatch: true,
+  MalformedEntry: true,
+  UndecodablePolicy: true,
+  EntryTooDeep: true,
+  UnsupportedPayloadVersion: true,
+  MalformedPayload: true,
+  PayloadTooDeep: true,
+};
+const REASONS: ReadonlyArray<HydrationDropReason> = Record.keys(REASON_SET);
 
 interface Counts {
   readonly dehydrated: number;
