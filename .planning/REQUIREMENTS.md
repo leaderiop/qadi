@@ -140,14 +140,14 @@
 
 ### Cross-cutting (every v1.13 phase)
 
-- [ ] **AX-01**: `pnpm check:pr < /dev/null` is green at the end of each phase.
+- [x] **AX-01**: `pnpm check:pr < /dev/null` is green at the end of each phase.
 - [x] **AX-02**: Spec ids:
   - Each phase reserves its ids with `node scripts/next-id.mjs` at the phase's start. It reads every worktree, so v1.12's ids are never reused.
   - The first ids are already reserved: ADR-QD-213, CCR-QD-492, INV-QD-445, BEH-QD-836.
   - Each phase records its ADR (or names it "Unused" in its CCR row), its CCR row, and its BEH, INV and traceability changes.
 - [x] **AX-03**: Before writing new code, each phase checks the installed effect 4.1.2 for a native module that does the job. It names the module with `file:line`, or says in one line why the closest one does not fit.
 - [x] **AX-04**: Nothing new is added from this list: `as`, `!`, `any`, `switch`, `Effect.fnUntraced`, `async`/`await` in src, ambient `console`/`process.env`/clock, `Record<string, unknown>`, `// Stryker disable`, a module-scope `let`. A budget changes only together with its AGENTS.md table, in one commit.
-- [ ] **AX-05**: Coverage thresholds hold (core at least 95%, the others at least 90%). The Stryker score of touched files does not fall: it is re-taken per phase at the phase base and at close with the same invocation. A drop is closed with a test, never re-baselined.
+- [x] **AX-05**: Coverage thresholds hold (core at least 95%, the others at least 90%). The Stryker score of touched files does not fall: it is re-taken per phase at the phase base and at close with the same invocation. A drop is closed with a test, never re-baselined.
 - [x] **AX-06**: Each phase opens with a regression test written on the phase base:
   - RED for the change, green for preserved behaviour;
   - it runs under `TestClock` where time matters;
@@ -218,11 +218,11 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | FEED-01 | Phase 107 | Pending |
 | FEED-02 | Phase 107 | Pending |
 | FEED-03 | Phase 107 | Pending |
-| AX-01 | Phases 100–107 (every phase) | Pending |
+| AX-01 | Phases 100–107 (every phase) | Complete |
 | AX-02 | Phases 100–107 (every phase) | Complete |
 | AX-03 | Phases 100–107 (every phase) | Complete |
 | AX-04 | Phases 100–107 (every phase) | Complete |
-| AX-05 | Phases 100–107 (every phase) | Pending |
+| AX-05 | Phases 100–107 (every phase) | Complete |
 | AX-06 | Phases 100–107 (every phase) | Complete |
 | AX-07 | Phases 100–107 (every phase) | Complete |
 | AX-08 | Phases 100–107 (every phase) | Complete |
