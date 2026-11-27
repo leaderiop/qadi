@@ -1,7 +1,9 @@
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 import * as Predicate from "effect/Predicate";
 import * as Result from "effect/Result";
+import * as Tracer from "effect/Tracer";
 import {
   DecisionSink,
   decisionSinkForwarding,
@@ -30,6 +32,24 @@ describe("encodeAuditEntry", () => {
       assert.strictEqual(entry.record._tag, "Decision");
       assert.strictEqual(entry.record.evaluationId, "e1");
       assert.isUndefined(entry.sequenceNumber);
+    }));
+
+  it.effect("encoding a record opens a span named qadi.audit.encodeAuditEntry", () =>
+    Effect.gen(function* () {
+      const names: Array<string> = [];
+      const tracer = Layer.succeed(
+        Tracer.Tracer,
+        Tracer.make({
+          span: (options) => {
+            names.push(options.name);
+            return new Tracer.NativeSpan(options);
+          },
+        }),
+      );
+
+      yield* encodeAuditEntry(decisionRecord()).pipe(Effect.provide(tracer));
+
+      assert.deepStrictEqual(names, ["qadi.audit.encodeAuditEntry"]);
     }));
 
   it.effect("encodes a Failed record", () =>

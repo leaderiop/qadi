@@ -175,6 +175,11 @@ const STRAY_EXPLAINED = [
     subject: "fix(94): hold every commit that touches a row's path to its explanation",
     paths: [`${D}94-check.mjs`],
   },
+  {
+    // The review found the span name of `encodeAuditEntry` unpinned, which let the phase's static mutant survive as a real gap.
+    subject: "test(94): pin the span name encodeAuditEntry opens",
+    paths: ["packages/audit/test/AuditEntry.test.ts", `${D}94-check.mjs`],
+  },
 ];
 
 // ---- the phase table, the commit judge ----
