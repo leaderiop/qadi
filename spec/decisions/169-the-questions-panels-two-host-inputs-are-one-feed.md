@@ -62,7 +62,7 @@ The owner decided (D-01) that one feed owns both inputs, taking the complete des
 
 > **Note (2026-11-27, ADR-QD-205, CCR-QD-484).** The join reads the two reads themselves, so each failure lives in its own
 > read: `RegistryRead.Failed` and `AskedRead.Failed` each carry a `reason`, the registry's view and the questions' view stay
-> independent, and a registry read cannot carry guards beside a failure. `JoinInput` is replaced by the two-member
+> independent, and a registry read has no member that carries guards beside a failure. `JoinInput` is replaced by the two-member
 > `JoinSources` ([ADR-QD-205](./205-the-gates-join-reads-the-feeds-closed-unions.md)).
 
 7. **`DockModel`'s join is pure** over the feed's snapshot, the supplied reading's questions and the poll's status, and

@@ -3,6 +3,10 @@
  *
  * Both subjects return a plain value, so the pins are bare (AGENTS.md §6). Each negative has its
  * positive twin with the same subject, so a refusal is seen to come from the argument under test.
+ *
+ * The registry's pin is of a fresh literal, which is where excess-property checking applies: a value
+ * built elsewhere that carries `instances` is assignable to `Failed`, and `Gates.test.ts` holds the
+ * runtime row that it still fails closed through the join.
  */
 import { expect, test } from "tstyche";
 import {

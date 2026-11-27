@@ -81,11 +81,14 @@ export type JoinSources =
     };
 ```
 
-Two impossible states are unwritable, and each is held by a type pin:
+Two impossible states are refused, and each is held by a type pin, with a runtime row for the one a type cannot close:
 
-- **A registry read carrying guards and a failure.** `RegistryRead.Failed` has one field, `reason`, so a `Failed` with
-  `instances` does not compile. The join's registry matcher reads `Failed` and takes `reason` alone, and no public `Failed`
-  member gained a field.
+- **A registry read carrying guards and a failure.** `RegistryRead.Failed` has one field, `reason`, and the union holds no
+  member with both, so a fresh object literal of a `Failed` with `instances` does not compile (an excess property). The
+  claim stops there: a value built elsewhere that carries `instances` is structurally assignable to `Failed` and compiles.
+  The join's registry matcher reads `Failed` and takes `reason` alone, so such a value still fails closed: the gates view is
+  `Failed`, `instances` is the shared empty constant and every row's `asking` is `undefined`. No public `Failed` member
+  gained a field.
 - **Supplied questions beside an unsampled flag.** The poll's lack of a sample matters only when nothing is supplied, so the
   member that carries supplied questions fixes `unsampled` at `false`. The second member leaves it a `boolean`, so the join
   needs no narrowing to read it.
@@ -167,6 +170,9 @@ These run in `pnpm check`:
   `instances` is the registry's own array or the shared constant.
 - `packages/devtools/test/model/DockModel.test.ts`: the `questionsQuiet` row "the poll's status while questions are
   supplied", so a status flip with supplied questions publishes nothing.
+- `packages/devtools/test/model/Gates.test.ts`: the row "a failed registry read forged to carry guards still lists none and
+  makes no claim in any row", which feeds the join a `Failed` read built from a non-fresh value that carries `instances` and
+  asserts the `Failed` gates view, no instance and an `asking` of `undefined`.
 - `packages/devtools/test/model/Gates.tst.ts`: the two negative pins and their positive twins, one for each impossible state
   above, counted by `NOT_CALLABLE_PIN_BUDGET` in `scripts/check-house-style.mjs` and listed in AGENTS.md §6;
   `packages/devtools/test/surface.tst.ts` pins that `joinSourcesOf` and `JoinSources` are not reachable from the root.
@@ -180,8 +186,9 @@ old join's tests.
 
 ## Consequences
 
-- **A second impossible state is a compile error.** Supplied questions with an unsampled flag, and a registry read with
-  guards beside a failure, cannot be written, and the runtime row that pinned the second is a type pin.
+- **A second impossible state is a compile error.** Supplied questions with an unsampled flag cannot be written, and a fresh
+  literal of a registry read with guards beside a failure is refused. The runtime row that pinned the old rule is a type pin
+  for the literal and a row for a forged value, which fails closed.
 - **Each clause of the rule has one home.** The type's doc comment states the rule. Supplied questions winning is
   `joinQuestions`' own branch on `supplied`; the fold fixes the flag so the key is stable; `fromAsked` decides the thunk's read
   and `fromRegistry` the registry's. No key guard or view function repeats one.

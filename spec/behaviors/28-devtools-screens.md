@@ -4613,8 +4613,8 @@ is not an empty list, which would say "asked, and nothing is mounted" about a re
 Pinned by `packages/devtools/test/model/Gates.join.characterisation.test.ts` (every combination of the registry's read, the
 thunk's read, the supplied list and the poll's flag decides the same two views and rows; a registry that is absent or could
 not be read hands over one shared empty list, and a read registry its own array) and
-`packages/devtools/test/model/Gates.test.ts` (`joinQuestions`: a failed registry's rows make no claim). Specified in
-ADR-QD-205 (CCR-QD-484).
+`packages/devtools/test/model/Gates.test.ts` (`joinQuestions`: a failed registry's rows make no claim, and so do a failed
+read forged to carry guards, which the types refuse only as a fresh literal). Specified in ADR-QD-205 (CCR-QD-484).
 
 ## BEH-QD-797: The questions view is decided in one order, and the thunk's read is consulted only with nothing supplied
 

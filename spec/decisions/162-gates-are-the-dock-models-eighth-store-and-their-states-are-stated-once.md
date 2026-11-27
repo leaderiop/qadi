@@ -167,7 +167,8 @@ released by its finalizer. ADR-QD-152 is the shape of the vocabulary. No record 
 > **Note (2026-11-27, ADR-QD-205, CCR-QD-484).** The rule that a failed registry lists no guard and makes no claim is stated
 > by one arm, the `Failed` arm of `fromRegistry` in `model/Gates.ts`: `instances` is the shared empty constant and every row's
 > `asking` is `undefined`. The join reads the gates feed's `RegistryRead` directly, and a `Failed` read has no `instances`
-> field, so a registry read carrying guards beside a failure cannot be written
+> field, so a fresh literal of a registry read carrying guards beside a failure does not compile, and a forged value that
+> carries them still fails closed through the `Failed` arm
 > ([ADR-QD-205](./205-the-gates-join-reads-the-feeds-closed-unions.md)).
 
 ## Consequences

@@ -370,6 +370,22 @@ describe("joinQuestions: the panel's rows, decided once", () => {
     assert.deepStrictEqual(askingIds(snapshot), [undefined]);
   });
 
+  it("a failed registry read forged to carry guards still lists none and makes no claim in any row", () => {
+    const guards = [instance({ id: "a" })];
+    // Not a fresh literal, so the extra field is past the compile-time check that refuses it there.
+    const forged = { reason: "boom", instances: guards };
+    const registry = RegistryRead.Failed(forged);
+
+    assert.deepStrictEqual(Object.keys(registry).includes("instances"), true);
+
+    const snapshot = joinQuestions(sourcesWith({ supplied: [{ policy: readPolicy }], registry }));
+
+    assert.strictEqual(snapshot.gates._tag, "Failed");
+    if (snapshot.gates._tag === "Failed") assert.strictEqual(snapshot.gates.reason, "boom");
+    assert.deepStrictEqual(snapshot.instances, []);
+    assert.deepStrictEqual(askingIds(snapshot), [undefined]);
+  });
+
   it("a failed read keeps the questions view as it is", () => {
     const registry = RegistryRead.Failed({ reason: "boom" });
 
