@@ -1,0 +1,13 @@
+head: 3669f8315637dcfd0b91b5c6d96be93a8b145869
+patch: /Users/mohammadalmechkor/Projects/Perso/qadi-audit-fixes/.planning/phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/bench/determined-path.patch
+patch_sha256: 5cf014b4bd2eb549fb466722c1c1bb5bcee749b515bb46ca8a56f1b4f33a2a20
+head_label: head
+patched_label: base
+rounds: 4
+order: head-1 base-1 base-2 head-2 head-3 base-3 base-4 head-4
+bench_file: packages/core/bench/Evaluate.bench.ts
+pattern: .
+host: quiet: load 10.68 on 12 cpus, top process at 26.4%
+node: v26.13.0
+cpu: Apple M3 Pro
+start: 2026-11-27T14:43:29Z
