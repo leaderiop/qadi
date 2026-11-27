@@ -481,3 +481,7 @@ AssertionError: expected [ 7, 7 ] to deeply equal [ 8, 9 ]
 ```
 - result: seen failing
 - reach: the whole devtools project on the clone ran 2113 tests and failed 210. In ConfigurePrologue.test.ts five rows fail: CP3, CP4, CP5, CP7 and CP8 (CP8 reads the initial value inside the steps, `[7, 7]` where `[8, 9]` was held). Beside them: ConfigureHeld.characterisation.test.ts CH2 and CH3, GatesFeed.failures.test.ts GF5 to GF8, ConfigureRule.test.ts CR4, CR14, CR20 and CR22, StatedRun.characterisation.test.ts SC1, SC2, SC3, SC7 and SC8, DiagnosticsFeed.test.ts F7, F16 and F19, DiagnosticsFeed.characterisation.test.ts FC7, DockModel.test.ts 18, DiagnosticsScreens.test.tsx D4 and D6, and the dock, timeline and questions files the write-after block lists. CH1, CH4, CH5 and CH6 stay green in the whole run (measured; no cause is claimed).
+
+## Plan 14
+
+- circular: refactor(95-14): publish the gates snapshot through the pair writer | ebcb4ef1bf3ebe62f64860a31486efb95bdbd7e1 | 244 files, no cycle
