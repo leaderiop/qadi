@@ -249,3 +249,35 @@ close: 21 required table commits have no commit since phase_base, the first is d
   chore(95-07): add the earlier-phase checks
 ```
 - result: seen failing
+
+## Plan 08
+
+### ledger: a fixed row whose run moved with no subject is refused
+- variant: the clone reset to the planted pair-writer commit, then a one-line edit to packages/devtools/src/model/GatesFeed.ts committed under a subject the table does not name
+- command: node /Users/mohammadalmechkor/Projects/Perso/qadi/.planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-earlier-checks.mjs
+```
+92-check.mjs gatesfeed-body-held: expected exit 0, got exit 1: packages/devtools/src/model/GatesFeed.ts: the text from the inputs doc line differs from the base's, at its line 77: * (an edit no subject names)  * as unwatched and unhanded until it is handed something.
+85-check.mjs no-react-in-model: exit 0: no-react-in-model: the hydration view is pure, and no model file imports React
+85-check.mjs three-predicates: exit 1: packages/devtools/src/model/DockModel.ts: the questions guard "supplied === undefined && isUnsampled(" appears 0 times, not once
+```
+- result: seen failing
+
+### computed: a computed row whose subject landed without its move is refused
+- variant: a fresh clone branch at the planted base pins, then the prologue subject planted as an empty commit, so its subject exists and ConfigurePrologue.ts is untouched
+- command: node /Users/mohammadalmechkor/Projects/Perso/qadi/.planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-earlier-checks.mjs
+```
+87-check.mjs prologue-shape: expected exit 1, got exit 0: prologue-shape: ConfigurePrologue.ts is the one configure prologue
+88-pinned-check.mjs: missing reason "packages/devtools/test/model/ConfigurePrologue.test.ts: differs from its base text at line <n>"
+90-pinned-check.mjs: missing reason "packages/devtools/test/model/ConfigurePrologue.test.ts: differs from its base text at line <n>"
+```
+- result: seen failing
+
+### rehearsal: a planted subject paraphrased by one word is refused
+- variant: the pair-writer change planted on the base pins with its subject's word 'once' changed to 'twice', so no table subject matches it
+- command: node /Users/mohammadalmechkor/Projects/Perso/qadi/.planning/phases/QD-95-the-configure-prologue-owns-the-held-input/95-earlier-checks.mjs
+```
+87-pinned-check.mjs: unexpected reason "packages/devtools/test/model/ExternalStore.tst.ts: differs from its base text at line 21"
+88-pinned-check.mjs: unexpected reason "packages/devtools/test/model/ExternalStore.tst.ts: differs from its base text at line 21"
+90-pinned-check.mjs: unexpected reason "packages/devtools/test/model/ExternalStore.tst.ts: differs from its base text at line 21"
+```
+- result: seen failing
