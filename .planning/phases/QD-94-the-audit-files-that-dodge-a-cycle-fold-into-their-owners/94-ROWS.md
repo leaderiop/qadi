@@ -1,0 +1,110 @@
+# Rows ledger: the base titles of the touched test files
+
+Every `describe`, `it` and `test` title that each of the five touched test files holds at `phase_base`, one line per title, each
+with the fate it has now. `94-check.mjs rows` judges this file against the titles at `phase_base` and at HEAD, and
+`rows --close` refuses any fate still `open`. A table-driven title (`${c.name}.${s.name}: ...`) is listed as written, once;
+vitest expands it into one test per table row.
+
+A line reads `- <base title> — <fate>`, where the fate is one of:
+
+- `open`: the file is unchanged since `phase_base`
+- `kept`: the title is in the file at HEAD
+- `retargeted`: the title is in the file at HEAD and now asserts the same property over the folded module
+- `renamed → <new title>`: the property is the same and the title changed
+- `moved → <file> :: <title>`: the test lives in another file now
+- `deleted — <reason; what holds the property now>`
+
+The ledger rule: the commit that first edits a touched file sets, in that same commit, the fate of every one of that file's base
+titles here. A title the phase adds to a file, absent at `phase_base`, is listed under a `### added` subsection of that file's
+section by the commit that adds it.
+
+Cross-check at `phase_base` (vitest's own count against this inventory): `ForeignRows.test.ts` 47 titles, 8 `describe` and 39
+tests (vitest ran 39); `UnwrittenRow.test.ts` 8 titles, 3 `describe`, 3 plain tests and 2 table-driven titles that vitest
+expands into 12 tests (vitest ran 15 = 3 + 12); the three `.tst.ts` files hold 5, 4 and 7 tests, 16 in all (tstyche ran 16).
+
+## packages/audit/test/ForeignRows.test.ts
+
+- archiveAuditTrail refuses a row the codec did not make — open
+- a parsed row with a null at and an extra key is ArchiveInputInvalid naming entries and its index — open
+- two plain rows numbered 1.5 and 2.5 are ArchiveInputInvalid, not a verified sequence — open
+- the index is the first row refused, after rows the codec made — open
+- a row with the codec's own bytes, parsed back, is still not one the codec made — open
+- an object with a real row's prototype and fields is not a row the codec made — open
+- null and a string in the list are refused by index — open
+- the rows are refused before a sequence break among them is looked for — open
+- rows the codec made are archived and read back, with no rows too — open
+- verifySequenceIntegrity refuses a row the codec did not make — open
+- two plain rows numbered 1.5 and 2.5 are ArchiveInputInvalid naming entries and its index — open
+- rows the codec made pass, and a sequence break is still SequenceIntegrityError — open
+- planRetention and planPurge refuse a row the codec did not make — open
+- planRetention names entries and the index of the first row refused — open
+- planRetention takes rows the codec made — open
+- planPurge refuses through the same rule, and its archive holds none of a plain copy — open
+- every function that takes rows refuses entries that are not a list — open
+- archiveAuditTrail fails ArchiveInputInvalid carrying the value given — open
+- verifySequenceIntegrity fails ArchiveInputInvalid carrying the value given — open
+- planRetention fails RetentionInputInvalid carrying the value given — open
+- planPurge fails the same way, before the archive is asked — open
+- a list is read as before: rows the codec made, and none — open
+- a refusal is read by its member, and each member carries only what it names — open
+- each archive refusal is one member with its own field — open
+- each retention refusal is one member with its own field — open
+- the refusals the functions give are the ones read: a writer failure and a plan failure — open
+- archiveAuditTrail refuses a keyMaterial its reader would refuse — open
+- a number keyId is refused by index, not archived for the reader to refuse — open
+- the index is the first item refused, after items the reader reads — open
+- a null item and a string item are refused by index — open
+- an item with a missing field or a non-string field is refused by index — open
+- a hole in the list is an item that is not key material — open
+- a value that is not a list is refused with the value given — open
+- a keyMaterial list is read once, so what is checked is what is written — open
+- an item field is read once, so a value that changes after the check is never archived — open
+- an item whose fields are accessors on its class is archived as its three fields — open
+- key material the reader reads is archived, with an extra key dropped — open
+- each function that takes a batch refuses what the admission step refuses — open
+- archiveAuditTrail refuses each batch as the admission step refuses it — open
+- verifySequenceIntegrity refuses each rows list as the admission step refuses it — open
+- planRetention refuses each batch as the admission step refuses it — open
+- planPurge refuses each batch as the admission step refuses it — open
+- a row the codec made cannot be changed afterwards — open
+- a write to sequenceNumber or to record throws and leaves the row as it was — open
+- a write to the row's record throws and leaves its at as it was — open
+- the codec freezes the record it built, not the object a host handed it — open
+- a frozen row equals its twin, hashes alike and is held by an archive — open
+
+## packages/audit/test/HostBatch.tst.ts
+
+- each public refusal union is its members spelled out — open
+- each public refusal union is its two fragments plus its own members — open
+- the shared members are one type in both unions — open
+- admitted rows are nominal — open
+- verifiedArchiveFacts takes only admitted rows — open
+
+## packages/audit/test/UnwrittenRow.test.ts
+
+- one row per unwritten staging decides lost-ness (ARCH-95, D-05) — open
+- NotWired: lost, named not_wired — open
+- Staged: staging only, with no word — open
+- StageFailed: lost, named failed — open
+- durabilityOf and the lost label read the row (D-05) — open
+- ${c.name}.${s.name}: durability and lost label are the row's — open
+- the unwritten line warns exactly when the row says lost (D-05a) — open
+- ${c.name}.${s.name}: Warn when lost, Info when staged — open
+
+## packages/audit/test/UnwrittenRow.tst.ts
+
+- every unwritten staging variant is accepted — open
+- a fourth variant is refused — open
+- the row's word is the lost label's staging word — open
+- a Lost row without a word is not a row — open
+
+## packages/audit/test/AuditEntry.tst.ts
+
+- a literal is not a row — open
+- a spread of an encode-made row with a changed field is not a row — open
+- a spread of a decode-made row with a changed field is not a row — open
+- the writer refuses a plain row — open
+- the row is not a constructor — open
+- the row is not a schema — open
+- retention and purge accept the rows the codec makes — open
+
