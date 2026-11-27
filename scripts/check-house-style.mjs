@@ -56,6 +56,10 @@
  * `METRIC_ID_LITERAL_BUDGET` (`packages/<pkg>/test` and `bench`), and also walks
  * `features/features` and every type-test file tstyche selects; it and
  * `[span-key-source]` are described where they run, below (ADR-QD-188).
+ * The fourteenth, `HYDRATION_SEAM_BUDGET`, is `packages/*\/src` only: the hydration
+ * planners and their event emitters are named only in the hydration engine, the
+ * event module and the seeded question, so no in-package caller can take a plan's
+ * payload or seeds without its report (ADR-QD-206, AGENTS.md section 13).
  *
  * The three whole-file, cross-line-break checks below (`no-prefixed-error-tag`,
  * `no-catchtags-object-form`, `no-named-effect-submodule-import`) already run
@@ -686,6 +690,50 @@ const UNTRUSTED_DECODE_TOKEN = /\bonExcessProperty\b|\bexceedsJsonDepth\b|\bSche
 
 /** @type {Map<string, number[]>} */
 const UNTRUSTED_DECODE_LINES = new Map();
+
+/**
+ * The hydration seam in library source, by file and exact count of the tokens
+ * that name a planner or the event emitter (ADR-QD-206, AGENTS.md section 13).
+ *
+ * The planners are exported from `HydrationEngine.ts` so a test can read a plan
+ * as a value, and kept out of the barrel and the `exports` map (ADR-QD-099), so a
+ * consumer cannot reach them. In package source this rule holds what their
+ * privacy once did: each entry point calls its planner and then its emitter, and
+ * a planner or the emitter named anywhere else in `packages/*\/src` fails, so no
+ * caller can take a plan's payload or seeds without its report. A budgeted
+ * file's count moving fails too. Checked in both directions, with a names guard
+ * and a check that AGENTS.md section 13's table lists exactly these files, like
+ * `UNTRUSTED_DECODE_BUDGET`. Test scope is exempt: a test calls the planners on
+ * purpose.
+ *
+ * @type {Readonly<Record<string, number>>}
+ */
+const HYDRATION_SEAM_BUDGET = {
+  // The two planner declarations, each planner's one call in its entry point, and the emitter's import and its one call.
+  "packages/react/src/HydrationEngine.ts": 6,
+  // The emitter's declaration.
+  "packages/react/src/HydrationEvent.ts": 1,
+  // The re-check's import of the emitter and its one call.
+  "packages/react/src/SeededQuestion.ts": 2,
+};
+
+/**
+ * The declaration each `HYDRATION_SEAM_BUDGET` file's tokens belong to,
+ * checked to exist verbatim (the rename guard `UNTRUSTED_DECODE_BUDGET_NAMES` gives its table).
+ *
+ * @type {Readonly<Record<string, ReadonlyArray<string>>>}
+ */
+const HYDRATION_SEAM_BUDGET_NAMES = {
+  "packages/react/src/HydrationEngine.ts": ["planDehydration", "planHydration", "dehydrateWith", "hydrateWith", "emitAll"],
+  "packages/react/src/HydrationEvent.ts": ["emitHydration"],
+  "packages/react/src/SeededQuestion.ts": ["makeSeededQuestion"],
+};
+
+/** What names the hydration seam: global, so a line with two tokens counts two. */
+const HYDRATION_SEAM_TOKEN = /\bplanDehydration\b|\bplanHydration\b|\bemitHydration\b/g;
+
+/** @type {Map<string, number[]>} */
+const HYDRATION_SEAM_LINES = new Map();
 
 /**
  * Module-scope `let` and `var` bindings in library source, by file and exact count
@@ -1329,6 +1377,15 @@ for (const file of sources) {
         UNTRUSTED_DECODE_LINES.set(rel, found);
       }
     }
+    // Library source only, like the scans above: a test calls the planners on purpose.
+    if (!isTestFile && rel.startsWith("packages/")) {
+      const matches = line.match(HYDRATION_SEAM_TOKEN) ?? [];
+      if (matches.length > 0) {
+        const found = HYDRATION_SEAM_LINES.get(rel) ?? [];
+        for (let i = 0; i < matches.length; i += 1) found.push(index + 1);
+        HYDRATION_SEAM_LINES.set(rel, found);
+      }
+    }
     // Library source only: the sink is read in one place (`SinkEmit.ts`), so
     // "an observer can never deny" (INV-QD-035) has locality. A presence read
     // for reporting, not an emission, is allowlisted by file.
@@ -1812,6 +1869,74 @@ for (const [rel, names] of Object.entries(UNTRUSTED_DECODE_BUDGET_NAMES)) {
     if (listed.has(rel)) continue;
     failures += 1;
     console.error(`AGENTS.md  [untrusted-decode-table] ${rel} is in UNTRUSTED_DECODE_BUDGET with no row in section 7a's table.`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// AGENTS.md section 13 / ADR-QD-206 — the hydration planners and the event emitter are named
+// only where each side's entry point calls them. Checked in both directions like the budgets
+// above: a planner or emitter anywhere else in library source is a caller that can take a plan
+// without its report, and a budgeted count moving means the table describes code that changed.
+// ---------------------------------------------------------------------------
+
+for (const [rel, budget] of Object.entries(HYDRATION_SEAM_BUDGET)) {
+  const found = HYDRATION_SEAM_LINES.get(rel) ?? [];
+  if (found.length !== budget) {
+    failures += 1;
+    console.error(
+      `${rel}  [hydration-seam] declares ${budget} hydration seam token(s), found ${found.length}` +
+        `${found.length > 0 ? ` at line(s) ${found.join(", ")}` : ""}.\n` +
+        `    Call the planner only from its entry point; update HYDRATION_SEAM_BUDGET and AGENTS.md section 13's table together.`,
+    );
+  }
+}
+
+for (const [rel, found] of HYDRATION_SEAM_LINES) {
+  if (rel in HYDRATION_SEAM_BUDGET) continue;
+  failures += 1;
+  console.error(
+    `${rel}:${found.join(", ")}  [hydration-seam] A hydration planner or the event emitter outside the hydration engine, the event module and the seeded question.\n` +
+      `    Call the planner only from its entry point; update HYDRATION_SEAM_BUDGET and AGENTS.md section 13's table together.`,
+  );
+}
+
+for (const [rel, names] of Object.entries(HYDRATION_SEAM_BUDGET_NAMES)) {
+  const content = readFileSync(join(ROOT, rel), "utf8");
+  for (const name of names) {
+    if (new RegExp(`\\b(?:const|function)\\s+${name}\\b`).test(content)) continue;
+    failures += 1;
+    console.error(
+      `${rel}  [hydration-seam-names] HYDRATION_SEAM_BUDGET_NAMES names \`${name}\`, but no ` +
+        `such declaration appears in this file: it was renamed without the budget's names following.`,
+    );
+  }
+}
+
+// AGENTS.md section 13's table is the budget stated for readers: its file column must be exactly the budget's keys, with the same counts.
+{
+  const agents = readFileSync(join(ROOT, "AGENTS.md"), "utf8").replace(/\r\n/g, "\n").split("\n");
+  const header = agents.findIndex((l) => /^\|\s*Hydration seam\s*\|\s*Count\s*\|\s*Why\s*\|/.test(l));
+  /** @type {Map<string, number>} */
+  const listed = new Map();
+  if (header !== -1) {
+    for (let i = header + 2; i < agents.length && agents[i].startsWith("|"); i += 1) {
+      const m = /^\|\s*`([^`]+)`\s*\|\s*(\d+)\s*\|/.exec(agents[i]);
+      if (m !== null) listed.set(m[1], Number(m[2]));
+    }
+  }
+  if (header === -1) {
+    failures += 1;
+    console.error("AGENTS.md  [hydration-seam-table] the section 13 `| Hydration seam | Count | Why |` table was not found.");
+  }
+  for (const [rel, count] of listed) {
+    if (rel in HYDRATION_SEAM_BUDGET && HYDRATION_SEAM_BUDGET[rel] === count) continue;
+    failures += 1;
+    console.error(`AGENTS.md  [hydration-seam-table] section 13 lists ${rel} (${count}), which HYDRATION_SEAM_BUDGET does not match.`);
+  }
+  for (const rel of Object.keys(HYDRATION_SEAM_BUDGET)) {
+    if (listed.has(rel)) continue;
+    failures += 1;
+    console.error(`AGENTS.md  [hydration-seam-table] ${rel} is in HYDRATION_SEAM_BUDGET with no row in section 13's table.`);
   }
 }
 
