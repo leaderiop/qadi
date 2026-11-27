@@ -199,6 +199,11 @@ const STRAY_EXPLAINED = [
     subject: "chore(94): record a commit's madge verdict from a clone of its own sha",
     paths: [`${D}94-check.mjs`],
   },
+  {
+    // The review found the module header silent about the row the fold moved in; the change is a comment and no executable line.
+    subject: "docs(94): name the unwritten row in the module header of AuditWriteOutcome.ts",
+    paths: ["packages/audit/src/AuditWriteOutcome.ts", `${D}94-check.mjs`],
+  },
 ];
 
 // ---- the phase table, the commit judge ----

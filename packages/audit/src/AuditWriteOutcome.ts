@@ -14,6 +14,11 @@
  * `Written` entry cannot carry a `Staged` (uncommitted) copy, because a write
  * that succeeded either committed its staged copy or failed to. Eleven leaves,
  * each one a row of the table in BEH-QD-252.
+ *
+ * The module also owns the unwritten row (`UnwrittenRow`, `unwrittenRow`,
+ * `LostWord`): the one place where an unwritten entry's durability and its lost
+ * word are decided, which `durabilityOf` and the report's lost label and
+ * unwritten line all read.
  */
 import * as Data from "effect/Data";
 import type * as Cause from "effect/Cause";
