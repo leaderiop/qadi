@@ -90,3 +90,27 @@ exits 0, prints no `OUTSIDE ::` line (every pin passes and every failing test si
 - `open: explain :: 3 failing`
 
 The window states the still-red set once: `evaluate` is closed by 101-04, `toPredicate` and `predicate-agreement` by 101-10, `explain` by 101-09.
+
+## Command 4: the agreement properties on the base, after the generators draw undetermined answers
+
+`pnpm vitest run packages/core/test/Predicate.test.ts < /dev/null` exits 0 (107 passed) with the translatable `leaf` generator also drawing
+`hasResourceAttribute("ownerId", eq(subject("manager")))` (the `tenant` subject carries no `manager`). `pnpm vitest run packages/core/test/Predicate.test.ts
+packages/core/test/Simplify.test.ts packages/core/test/Evaluate.test.ts < /dev/null` exits 0 (358 passed). Seeds, `numRuns` and assertions of every property are
+unchanged. The three agreement properties:
+
+- `PROPERTY: the two interpreters agree, row by row` (seed 1024): passes on the base (both interpreters agree on the old reading). 10 of the 120 sampled policies hold a Deny row (any
+  row whose effect is not `Permit`) over a leaf that can be undetermined (`hasActed`, `hasNotActed`, an absent reference, a `level` comparison).
+- `PROPERTY: a translation that succeeds agrees with the evaluator on every row, and a failure is typed` (seed 4096): passes on the base (both interpreters agree on the old
+  reading). 19 of the 120 sampled policies hold such a Deny row.
+- `PROPERTY: a port that dies reads as a port that fails, through both interpreters` (seed 8192): passes on the base (both interpreters agree on the old reading). 15 of the 120
+  sampled policies hold such a Deny row.
+
+The counts come from the policy shape alone, measured with a temporary counter that was removed before the commit. They turn red when the walk changes (the evaluator then
+refuses a row the translation still lets through) and green again when the translation moves; `101-red-window.mjs` names them `predicate-agreement`, closed by the plan that
+moves the translation.
+
+## Command 5: the generators
+
+`policyArbitrary()`, `policyArbitrary({ maxDepth: 3 })` and `policyArbitrary({ draws: "shapes" })` produce the same 300 policies as the unchanged helper for seeds 1, 99, 1024 and 4096
+(compared as JSON against `git show HEAD:packages/core/test/helpers.ts` in a scratch test, removed before the commit). `policyArbitrary({ draws: "answers" })` reaches all 16
+tags over 2000 samples; `answerWorldArbitrary` draws `level` absent in 90 of 500 worlds, draws `NaN`, and never writes a property as `undefined`.

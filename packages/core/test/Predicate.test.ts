@@ -937,6 +937,8 @@ describe("INV-QD-018: a predicate admits exactly the rows the evaluator allows",
     FastCheck.constant(P.hasResourceAttribute("tenantId", M.eq(M.subject("tenantId")))),
     FastCheck.constant(P.hasResourceAttribute("ownerId", M.eq(M.subjectId()))),
     FastCheck.constant(P.hasResourceAttribute("ownerId", M.neq(M.subjectId()))),
+    // The `tenant` subject carries no `manager`, so this reference cannot be resolved.
+    FastCheck.constant(P.hasResourceAttribute("ownerId", M.eq(M.subject("manager")))),
     FastCheck.integer({ min: 0, max: 5 }).map((n) =>
       P.hasResourceAttribute("level", M.gte(n)),
     ),

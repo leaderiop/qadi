@@ -6,18 +6,26 @@ import * as Metric from "effect/Metric";
 import * as References from "effect/References";
 import * as Tracer from "effect/Tracer";
 import * as FastCheck from "fast-check";
+import { attributeResolverPort } from "../src/AttributeResolver.ts";
 import type { AuthSubject } from "../src/AuthSubject.ts";
 import { makeSubject } from "../src/AuthSubject.ts";
 import { currentSubjectLayer } from "../src/CurrentSubject.ts";
+import type { ActedResult } from "../src/DecisionHistory.ts";
+import { decisionHistoryPort } from "../src/DecisionHistory.ts";
 import type { EvaluationServices, StandingEvaluationServices } from "../src/EvaluationServices.ts";
 import { evaluationEnvironment } from "../src/EvaluationEnvironment.ts";
 import * as M from "../src/Matcher.ts";
 import { obligation } from "../src/Obligation.ts";
 import { permission } from "../src/Permission.ts";
 import * as P from "../src/Policy.ts";
+import { PortReply } from "../src/PortDescription.ts";
 import type { LeafOf } from "../src/PortDescription.ts";
+import { scriptedPort } from "../src/PortDoubles.ts";
 import { portsLayer } from "../src/Ports.ts";
 import type { PortOverrides } from "../src/Ports.ts";
+import type { RelatedResult } from "../src/RelationshipResolver.ts";
+import { relationshipResolverPort } from "../src/RelationshipResolver.ts";
+import type { Resource } from "../src/Resource.ts";
 
 /** Everything an evaluation needs — `EvaluationServices`, under the name these tests use. */
 export type QadiServices = EvaluationServices;
@@ -216,6 +224,11 @@ const fieldsOption: FastCheck.Arbitrary<{ readonly fields?: ReadonlyArray<string
     FastCheck.constant({ fields: ["title", "body"] }),
   );
 
+const customLeaf: FastCheck.Arbitrary<P.Policy> = FastCheck.oneof(
+  fieldsOption.map((o) => P.hasCustom("isOwner", undefined, o)),
+  FastCheck.constant(P.hasCustom("quota", { limit: 3 })),
+);
+
 /**
  * One generator per `Policy` tag, keyed by tag so a new tag is a compile error
  * here too. Composites take the recursive position as an argument.
@@ -233,10 +246,7 @@ const policyBuilders = (
   HasAction: fieldsOption.map((o) => P.hasAction("read", o)),
   HasActed: fieldsOption.map((o) => P.hasActed("raised", o)),
   HasNotActed: fieldsOption.map((o) => P.hasNotActed("approved", { scope: "Any", ...o })),
-  HasCustom: FastCheck.oneof(
-    fieldsOption.map((o) => P.hasCustom("isOwner", undefined, o)),
-    FastCheck.constant(P.hasCustom("quota", { limit: 3 })),
-  ),
+  HasCustom: customLeaf,
   HasSignature: fieldsOption.map((o) => P.hasSignature("approved", o)),
   AllOf: FastCheck.array(node, { maxLength: 3 }).map((ps) => P.allOf(ps)),
   AnyOf: FastCheck.array(node, { maxLength: 3 }).map((ps) => P.anyOf(ps)),
@@ -254,16 +264,117 @@ const policyBuilders = (
   Labeled: node.map((p) => P.labeled("l", p)),
 });
 
-/** Every one of the 16 `Policy` tags is reachable. */
+/** The tags that name a condition and hold no policy: what `draws: "answers"` replaces. */
+type LeafTag = Exclude<P.Policy["_tag"], "AllOf" | "AnyOf" | "Rules" | "Not" | "Obliged" | "Labeled">;
+
+/**
+ * The leaves `draws: "answers"` uses, keyed by leaf tag so a new leaf tag is a compile error
+ * here too. Each can come back undetermined when {@link AnswerWorld} says so: a relationship
+ * nobody confirms, an acted question with no history, a reference the subject does not carry
+ * and a cell that is `null`, text or not finite. Every leaf names an attribute, event or
+ * relation that {@link answerWorldLayer} answers.
+ */
+const answerLeaves: Record<LeafTag, FastCheck.Arbitrary<P.Policy>> = {
+  HasRole: FastCheck.constantFrom("member", "admin").map((r) => P.hasRole(r)),
+  HasPermission: FastCheck.constant(P.hasPermission(permission("doc", "read"))),
+  HasAttribute: FastCheck.constant(P.hasAttribute("clearance", M.gte(3))),
+  HasResourceAttribute: FastCheck.oneof(
+    FastCheck.constantFrom(M.gte(3), M.lt(3)).map((m) => P.hasResourceAttribute("level", m)),
+    FastCheck.constantFrom(M.eq(M.subject("manager")), M.eq(M.subjectId())).map((m) =>
+      P.hasResourceAttribute("ownerId", m),
+    ),
+  ),
+  HasRelationship: FastCheck.constant(P.hasRelationship("blocked")),
+  HasAction: FastCheck.constant(P.hasAction("read")),
+  HasActed: FastCheck.constant(P.hasActed("flagged", { scope: "Any" })),
+  HasNotActed: FastCheck.constant(P.hasNotActed("cleared", { scope: "Any" })),
+  HasCustom: customLeaf,
+  HasSignature: FastCheck.constant(P.hasSignature("approved", { scope: "Any" })),
+};
+
+/**
+ * Every one of the 16 `Policy` tags is reachable.
+ *
+ * `draws` says what the leaves are drawn to be. `"shapes"` (the default, and what the
+ * option's absence means) draws the leaf shapes the evaluator is walked over and is
+ * unchanged, so every seeded property keeps sampling the policies it always has.
+ * `"answers"` draws leaves that can come back undetermined under {@link answerWorldLayer}:
+ * INV-QD-018 was broken three times by generators that never drew the case that breaks it,
+ * and a deny row whose condition cannot be established is such a case.
+ */
 export const policyArbitrary = (options?: {
   readonly maxDepth?: number;
+  readonly draws?: "shapes" | "answers";
 }): FastCheck.Arbitrary<P.Policy> =>
   FastCheck.letrec<{ node: P.Policy }>((tie) => ({
     node: FastCheck.oneof(
       { maxDepth: options?.maxDepth ?? 4, withCrossShrink: true },
-      ...Object.values(policyBuilders(tie("node"))),
+      ...Object.values(
+        options?.draws === "answers"
+          ? { ...policyBuilders(tie("node")), ...answerLeaves }
+          : policyBuilders(tie("node")),
+      ),
     ),
   })).node;
+
+/** A value a column or attribute can hold in a world: a number, text, or `null`. */
+type Cell = number | string | null;
+
+/**
+ * What the ports answer for one evaluation under `draws: "answers"`.
+ *
+ * An absent value is a property that is missing, never one written as `undefined`: a
+ * missing `manager` is a subject that does not carry one, and a missing `level` is a
+ * resource with no `level` key, which is not the same as `level: null`.
+ */
+export interface AnswerWorld {
+  readonly related: RelatedResult;
+  readonly acted: ActedResult;
+  readonly clearance?: Cell;
+  readonly level?: Cell;
+  readonly manager?: string;
+}
+
+/** Every answer a world can give, with each optional value drawn present or absent. */
+export const answerWorldArbitrary: FastCheck.Arbitrary<AnswerWorld> = FastCheck.record(
+  {
+    related: FastCheck.constantFrom<RelatedResult>("Related", "Unrelated", "Unknown"),
+    acted: FastCheck.constantFrom<ActedResult>("Acted", "NotActed", "Unknown"),
+    clearance: FastCheck.constantFrom<Cell>(4, 1, null, "3"),
+    level: FastCheck.constantFrom<Cell>(4, 1, null, "3", Number.NaN),
+    manager: FastCheck.constant("u-2"),
+  },
+  { requiredKeys: ["related", "acted"] },
+);
+
+/**
+ * The environment a world describes: the subject carries `manager` when the world has one,
+ * and each port answers what the world holds, whatever it is asked.
+ */
+export const answerWorldLayer = (world: AnswerWorld): Layer.Layer<QadiServices> =>
+  testLayer(
+    subjectWith({
+      id: "u1",
+      roles: ["member"],
+      attributes: world.manager === undefined ? {} : { manager: world.manager },
+    }),
+    {
+      AttributeResolver: scriptedPort(attributeResolverPort, (_subjectId, attribute) =>
+        PortReply.answer(attribute === "clearance" ? world.clearance : undefined),
+      ).layer,
+      RelationshipResolver: scriptedPort(relationshipResolverPort, () =>
+        PortReply.answer(world.related),
+      ).layer,
+      DecisionHistory: scriptedPort(decisionHistoryPort, () => PortReply.answer(world.acted)).layer,
+    },
+  );
+
+/** The resource a world describes: `r1`, owned by `u-2`, with a `level` only when the world has one. */
+export const answerWorldResource = (world: AnswerWorld): Resource => ({
+  id: "r1",
+  ownerId: "u-2",
+  ...(world.level === undefined ? {} : { level: world.level }),
+});
 
 /**
  * A node composed into a parent that references the *same object* two or three
