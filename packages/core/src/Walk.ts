@@ -207,7 +207,7 @@ const evaluateActed = (
     const outcome = LEAF_VERDICTS[policy._tag](answer);
     return isHeld(outcome)
       ? allow(policy._tag, policy.fields)
-      : deny(policy._tag, ACTED_DENIAL[outcome](subject, policy.event));
+      : denyFor(policy._tag, outcome, ACTED_DENIAL[outcome](subject, policy.event));
   });
 
 /**
@@ -298,7 +298,7 @@ const evaluateHasSignature = (
     const outcome = LEAF_VERDICTS.HasSignature(answer);
     return isHeld(outcome)
       ? allow("HasSignature", policy.fields)
-      : deny("HasSignature", SIGNATURE_DENIAL[outcome](subject, policy));
+      : denyFor("HasSignature", outcome, SIGNATURE_DENIAL[outcome](subject, policy));
   });
 
 /**
@@ -362,7 +362,11 @@ export const evaluateNode = (
         const verdict = LEAF_VERDICTS.HasAttribute(policy, value, matcherContext);
         return isHeld(verdict)
           ? allow("HasAttribute", policy.fields)
-          : deny("HasAttribute", attributeReason("subject", policy.attribute, verdict, policy.matcher));
+          : denyFor(
+              "HasAttribute",
+              verdict,
+              attributeReason("subject", policy.attribute, verdict, policy.matcher),
+            );
       });
     }
 
@@ -376,8 +380,9 @@ export const evaluateNode = (
       return Effect.succeed(
         isHeld(verdict)
           ? allow("HasResourceAttribute", policy.fields)
-          : deny(
+          : denyFor(
               "HasResourceAttribute",
+              verdict,
               attributeReason("resource", policy.attribute, verdict, policy.matcher),
             ),
       );
