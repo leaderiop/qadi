@@ -1,20 +1,16 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.11
-status: Awaiting next milestone
-stopped_at: Phase 91 complete — all phases complete
-last_updated: "2026-11-26T23:48:26.327Z"
+milestone: v1.13
+milestone_name: Audit Fixes
+status: planning
+last_updated: "2026-11-27T05:42:13.294Z"
 last_activity: 2026-11-27
-last_activity_desc: "Milestone v1.11 shipped as PR #166"
-state_head: 67f1c660f9f1293de9432a9e9d0c03d38e11fbb3
 progress:
-  total_phases: 7
-  completed_phases: 7
-  total_plans: 88
-  completed_plans: 88
-  percent: 100
-milestone_name: Arch Wave 16
-current_phase: 91
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
@@ -24,14 +20,14 @@ current_phase: 91
 See: .planning/PROJECT.md (updated 2026-11-27)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Planning next milestone (v1.11 Arch Wave 16 completed and archived 2026-11-27; not merged, not released)
+**Current focus:** v1.13 Audit Fixes — defining requirements (runs in parallel with v1.12 on `arch-wave-17`; phases start at 100)
 
 ## Current Position
 
-Phase: Milestone v1.11 complete
+Phase: Not started (defining requirements)
 Plan: —
-Status: Awaiting next milestone
-Last activity: 2026-11-27 -- Milestone v1.11 shipped as PR #166
+Status: Defining requirements
+Last activity: 2026-11-27 — Milestone v1.13 started
 
 
 ## Performance Metrics

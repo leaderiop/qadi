@@ -1,4 +1,4 @@
-# Qadi — Architecture Waves (latest: v1.11 Arch Wave 16)
+# Qadi — Architecture Waves (current: v1.13 Audit Fixes)
 
 ## What This Is
 
@@ -12,6 +12,20 @@ module was a shallow pass-through.
 
 The review is at https://claude.ai/artifact/LH5dLGadz28NyzmZez9jcX, with a local copy at
 `/tmp/claude-1002/-home-yopu-Project-Perso-qadi/588341bb-9f42-4e6e-b1a3-ed991ed47acf/scratchpad/qadi-architecture-review.html`.
+
+## Current Milestone: v1.13 Audit Fixes
+
+**Goal:** Fix the eight findings of the 2026-11-27 whole-repo audit. Each one is a live defect or a fail-open, and each phase opens with a regression test that is RED on the phase base. Runs in parallel with v1.12 (Arch Wave 17, Phases 92–99 on `arch-wave-17`) in the `audit-fixes` worktree, off `origin/main` at `d2cc3e06`. Phases start at 100. Decisions and rejected options: `.planning/milestones/v1.13-CONTEXT.md` (the consumed `MILESTONE-CONTEXT.md`).
+
+**Target features:**
+- A deny rule whose condition cannot be established refuses, in `evaluate`, `toPredicate` and `explain` alike (Breaking `@qadi/core` minor)
+- `DecisionCache` is keyed on a `canonicalKey` snapshot, so an object changed in place, or a flood of colliding keys, cannot serve or slow a lookup
+- A hydration seed is never served to a subject other than the one it was made for
+- A rule `effect` or leaf `scope` outside its union fails closed in all three readers
+- The audit circuit breaker never abandons a live probe, whatever the config
+- Audit staging has its own breaker, so a hung staging store does not slow every decision
+- Children see `Rechecking`, not the previous subject's verdict, while a subject change is pending
+- `decodeDecisionStream` buffers with a bounded sliding capacity
 
 ## Previous Milestone: v1.11 Arch Wave 16 (completed 2026-11-27; not released)
 
@@ -552,7 +566,7 @@ logged, counted or spanned.
 
 ### Active
 
-Next milestone not yet defined (`/gsd-new-milestone`). v1.11's requirements are archived in `.planning/milestones/v1.11-REQUIREMENTS.md`.
+v1.13 Audit Fixes: see `.planning/REQUIREMENTS.md` (eight findings, one requirement group each). v1.11's requirements are archived in `.planning/milestones/v1.11-REQUIREMENTS.md`.
 
 ### Out of Scope
 
@@ -862,4 +876,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-27 after v1.11 milestone*
+*Last updated: 2026-11-27 after starting v1.13 milestone*
