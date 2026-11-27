@@ -166,8 +166,9 @@ These run in `pnpm check`:
   `AUDIT_ROW_RECORD_BUDGET` in `scripts/check-house-style.mjs`, with the table in AGENTS.md section 6. It reads each file in
   `packages/audit/src` from its syntax tree (`scripts/lib/audit-row-record-scan.mjs`, through `typescript`'s own parse, as
   the module-state budget does) and not from its text, and counts any type predicate, the name of any weak registry
-  (`WeakSet`, `WeakMap`, `WeakRef`, `FinalizationRegistry`), `codecMade` and `isCodecMade` as an identifier or as the string
-  of an element access, a namespace import, `export *` or dynamic `import()` of the row's module, `instanceof`,
+  (`WeakSet`, `WeakMap`, `WeakRef`, `FinalizationRegistry`), `codecMade` and `isCodecMade`
+  as an identifier or as a string whose whole text is that name, a namespace import, `export *` or dynamic `import()` of the row's
+  module or whose specifier is not a string literal (it could be that module), `instanceof`,
   `globalThis` and `Symbol.for` (`[audit-row-record]`: six in `AuditEntry.ts`, two in `HostBatch.ts`, none elsewhere), so a
   line break, an alias or a string key is not a way round it; reads the body of
   `madeByCodec` for the one `add`, of `isCodecMade` for the one `has` and of `admitRows` for the one call of the guard,
