@@ -357,3 +357,36 @@ export const hostileError = Object.defineProperty(new Error("unread"), "message"
     throw new Error("message threw");
   },
 });
+
+/** One value a closed-union policy field can carry in process, with how a sentence shows it. */
+export interface OutsideUnion {
+  /** The value's JSON text, or `undefined` for the value that is no JSON at all. */
+  readonly label: string | undefined;
+  readonly value: unknown;
+  /** What `renderExplanation` prints for it: a string quoted, an object named, anything else as `String` does. */
+  readonly shown: string;
+}
+
+/**
+ * Every value a closed-union policy field can hold that is no member of the union.
+ *
+ * Decode rejects each of them (ADR-QD-006), so only a policy built in code carries one:
+ * an unknown string, the keys `Object.prototype` supplies, the empty string, the near
+ * miss in the other case, and a value that is not a string at all. Each `value` comes
+ * out of `JSON.parse`, never a cast, and the last is the `absent` key of a parsed
+ * object, which is `undefined` as an untyped caller leaves a field out.
+ */
+export const OUTSIDE_UNION: ReadonlyArray<OutsideUnion> = [
+  { label: '"Xor"', value: JSON.parse('"Xor"'), shown: '"Xor"' },
+  { label: '"deny"', value: JSON.parse('"deny"'), shown: '"deny"' },
+  { label: '""', value: JSON.parse('""'), shown: '""' },
+  { label: '"toString"', value: JSON.parse('"toString"'), shown: '"toString"' },
+  { label: '"constructor"', value: JSON.parse('"constructor"'), shown: '"constructor"' },
+  { label: '"__proto__"', value: JSON.parse('"__proto__"'), shown: '"__proto__"' },
+  { label: '"hasOwnProperty"', value: JSON.parse('"hasOwnProperty"'), shown: '"hasOwnProperty"' },
+  { label: "42", value: JSON.parse("42"), shown: "42" },
+  { label: "true", value: JSON.parse("true"), shown: "true" },
+  { label: "{}", value: JSON.parse("{}"), shown: "an object" },
+  { label: "null", value: JSON.parse("null"), shown: "null" },
+  { label: undefined, value: JSON.parse("{}").absent, shown: "undefined" },
+];
