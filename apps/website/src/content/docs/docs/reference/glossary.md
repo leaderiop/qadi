@@ -125,7 +125,11 @@ condition was answered *false*: a relationship or history nothing could answer
 nothing, or a value with no order against the bound. A trace marks it with
 `undetermined: true`, and inside a rule table a `Deny` row that is undetermined
 *applies*, so the table refuses. A missing attribute and nothing on file are
-answers and are not undetermined. See [Rule Tables](/docs/concepts/rule-tables/).
+answers and are not undetermined. `not(...)` over an undetermined denial is
+undetermined too, so it refuses, marked, and a composite matcher (`fieldMatch`,
+`someMatch`, `everyMatch`, `size`) carries an inner absent reference or
+incomparable value out as its own answer. See
+[Rule Tables](/docs/concepts/rule-tables/).
 
 ### Combining algorithm
 

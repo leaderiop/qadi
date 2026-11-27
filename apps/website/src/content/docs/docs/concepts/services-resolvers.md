@@ -129,7 +129,8 @@ remotePortsLayer({ baseUrl: "/api", prefix: "/ports", ports: ["AttributeResolver
 ```
 
 Three rules make this safe to leave on. **A store outage is the port's own error**, never
-`"Unknown"`: an outage read as `"Unknown"` denies, and under `not(...)` it grants. **A
+`"Unknown"`: an outage read as `"Unknown"` would refuse exactly as an unanswered
+question does, so the two could not be told apart, where an outage has to fail. **A
 question about any subject but the session's is refused** (403), not answered about the
 session's subject under the asked name. **A host declares what it serves**: an attribute
 or predicate name must be on an allowlist, and the signature port, which returns full

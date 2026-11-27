@@ -106,6 +106,13 @@ size(gte(1)); // the array or string has at least one element/character
 strings — anything else is `false`, never an error, matching the same
 never-throw discipline as `contains` above.
 
+Inside a [rule table](/docs/concepts/rule-tables/), a composite whose inner
+reference is absent, or whose element is not comparable, cannot be established,
+so a `Deny` row over it applies, as the same comparison written directly does.
+An element or a field that is absent is an answer: it does not match. A
+non-array under `someMatch`/`everyMatch`, or a value `size` cannot measure, is
+still `false` as a matcher.
+
 As a full policy leaf, not just a matcher on its own:
 
 ```typescript
