@@ -158,7 +158,8 @@
 ## Future Requirements
 
 - Exact Kleene three-valued composition, if the DENY-01 record chooses first-denial provenance.
-- `not(...)` laundering undeterminedness (ADR-QD-020). Pinned with a test, not changed.
+- `not(...)` laundering undeterminedness (ADR-QD-020). Pinned with a test, not changed. Since ADR-QD-214 this is also the one shape that newly allows: `not(rules([denyWhen(U), permitWhen(P)]))` while `U` has no answer (Phase 101 review WR-01).
+- A composite matcher (`fieldMatch`, `someMatch`, `everyMatch`, `size`) reads an inner absent reference or incomparable value as "does not hold", so a Deny row over one is not undetermined and a later Permit row still wins (Phase 101 review WR-02; ADR-QD-214 Consequences; pinned at `UndeterminedDeny.test.ts`). The same fail-open DENY-01 fixed for a bare comparison.
 - The O(N³) obligation merge (a code comment notes the limit).
 - `subject(...)` references ignoring `AttributeResolver` (possibly intended).
 - Audits of `@qadi/devtools`, `@qadi/testing`, `examples/`, `apps/` and `scripts/`, which the 2026-11-27 audit did not read.
