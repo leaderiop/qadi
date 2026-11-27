@@ -719,15 +719,15 @@ export const hasActed = (event: string, options?: HistoryOptions): Policy => ({
  * The subject has **not** performed the named event — "approve, unless you
  * raised it".
  *
- * **This is not `not(hasActed(e))`, and the difference is a security one.** The
- * port is three-valued: an unwired one answers `"Unknown"`, under which
- * `hasActed`, `hasNotActed` and `not(hasActed(e))` all refuse, the last because
- * `not` keeps a refusal that could not be established
+ * **This is the negative question's own node, not `not(hasActed(e))`, though the
+ * two now decide alike.** The port is three-valued: an unwired one answers
+ * `"Unknown"`, under which `hasActed`, `hasNotActed` and `not(hasActed(e))` all
+ * refuse, the last because `not` keeps a refusal that could not be established
  * ([ADR-QD-215](../../../spec/decisions/215-not-and-a-composite-matcher-keep-an-open-answer-open.md)).
- * This is the negative question's own node, so its trace and reason name what
- * was asked, and it is not to be rewritten as `not(hasActed(e))`. Anyone
- * tempted to collapse the two should read
- * [ADR-QD-020](../../../spec/decisions/020-decision-history-port.md) first.
+ * For every answer the port gives they allow and deny alike; what differs is the
+ * trace and the reason, which here name what was asked, so it is not to be
+ * rewritten as `not(hasActed(e))`. Anyone tempted to collapse the two should
+ * read [ADR-QD-020](../../../spec/decisions/020-decision-history-port.md) first.
  */
 export const hasNotActed = (event: string, options?: HistoryOptions): Policy => ({
   _tag: "HasNotActed",
