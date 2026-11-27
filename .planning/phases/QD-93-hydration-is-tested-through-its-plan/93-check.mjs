@@ -643,18 +643,29 @@ export const STRAY_EXPLAINED = [
   { subject: "docs(93-09): complete the per-side hydration events plan", paths: [`${D}93-check.mjs`], why: "the `shape` import allow-list gained the BDD feature's two imports, in the plan's own metadata commit" },
   { subject: "chore(93-18): correct the phase check where its close found it wrong", paths: [`${D}93-check.mjs`, `${D}93-earlier-checks.mjs`], why: "the close's evidence labels, stray rule and scratch cleanup, and the earlier checks' scratch copies" },
 ];
-/** Reasons a commit since phase_base that carries a plan subject is not a row of the table: only a metadata commit under `.planning/` that touches no path a row names, other than those `explained` allows it, may be one. */
+/**
+ * Reasons a commit since phase_base that carries a plan subject is not a row of the table: only a metadata commit under `.planning/` that
+ * touches no path a row names, other than those `explained` allows it, may be one. An explanation is found by subject, so it covers
+ * exactly one commit: a second commit with an explained subject is a reason of its own, and does not inherit the allowance.
+ */
 export const judgeStrayCommits = (commits, table, explained = STRAY_EXPLAINED) => {
   const subjects = new Set(table.map((r) => r.subject));
   const named = new Set(table.flatMap((r) => [...r.paths, ...(r.optionalPaths ?? [])]));
-  return commits
-    .filter((c) => PLAN_SUBJECT.test(c.subject) && !subjects.has(c.subject))
-    .flatMap((c) => {
-      const outside = c.paths.filter((p) => !p.startsWith(".planning/"));
-      const allowed = explained.find((e) => e.subject === c.subject)?.paths ?? [];
-      const taken = c.paths.filter((p) => named.has(p) && !allowed.includes(p));
-      return outside.length === 0 && taken.length === 0 ? [] : [`${c.sha.slice(0, 8)} ${c.subject} is not a row of the phase table and touches ${[...outside, ...taken].join(", ")}`];
-    });
+  const reused = explained.flatMap((e) => {
+    const n = commits.filter((c) => c.subject === e.subject).length;
+    return n > 1 ? [`${e.subject} is the subject of ${n} commits, and its explanation covers exactly one`] : [];
+  });
+  return [
+    ...reused,
+    ...commits
+      .filter((c) => PLAN_SUBJECT.test(c.subject) && !subjects.has(c.subject))
+      .flatMap((c) => {
+        const outside = c.paths.filter((p) => !p.startsWith(".planning/"));
+        const allowed = explained.find((e) => e.subject === c.subject)?.paths ?? [];
+        const taken = c.paths.filter((p) => named.has(p) && !allowed.includes(p));
+        return outside.length === 0 && taken.length === 0 ? [] : [`${c.sha.slice(0, 8)} ${c.subject} is not a row of the phase table and touches ${[...outside, ...taken].join(", ")}`];
+      }),
+  ];
 };
 
 // ---- the guarded files ----
@@ -899,7 +910,7 @@ const valueNames = (text) => {
 const SIDES = ["DehydrateEvent", "HydrateEvent", "RecheckEvent"];
 const HOOKS = [["DehydrateHooks", "leftOut"], ["HydrateHooks", "dropped"], ["RecheckHooks", "mismatch"]];
 const PLAN_NAMES = ["planDehydration", "planHydration", "DehydrationPlan", "HydrationPlan"];
-/** The specifiers of a feature file's imports that the BDD hydration feature may not have: anything but the public barrel, core, effect, test tooling and its own relative files. */
+/** The specifiers of a feature file's imports that the BDD hydration feature may not have: anything but the react, core and devtools packages, effect, test tooling and its own relative files. */
 const featureImportBad = (spec) => !(/^@qadi\/(?:react|core|devtools)$/.test(spec) || /^(?:effect(?:\/|$)|@effect\/|@effect-cucumber\/|vitest$|@cucumber\/|@amiceli\/|node:)/.test(spec) || (spec.startsWith("./") && !spec.includes("/src/")));
 /**
  * Reasons the hydration modules are not shaped as the phase leaves them. `ctx` is `{ stage, srcFiles, testFiles, event,
@@ -990,7 +1001,7 @@ export const judgeShape = (ctx) => {
     if (was.length === 0) bad.push(`${ATOMS} holds no hydrateWith( call at phase_base`);
     if (now.join("\n") !== was.join("\n")) bad.push(`${ATOMS}'s hydrateWith( call differs from phase_base's`);
   }
-  for (const { file, text } of ctx.featureFiles) for (const i of importsOf(blank(text, true))) if (featureImportBad(i.spec)) bad.push(`${file}:${i.line} imports ${i.spec}, not the public barrel`);
+  for (const { file, text } of ctx.featureFiles) for (const i of importsOf(blank(text, true))) if (featureImportBad(i.spec)) bad.push(`${file}:${i.line} imports ${i.spec}, not an allowed import`);
   return bad;
 };
 
@@ -2044,6 +2055,7 @@ const selfTest = () => {
   has("an explained subject may not touch source", judgeStrayCommits([c("docs(93-09): explained", ["packages/react/src/a.ts"])], table, [{ subject: "docs(93-09): explained", paths: ["packages/react/src/a.ts"] }]), "is not a row of the phase table");
   eq("every explained subject is a plan subject that is no row, and names a reason", STRAY_EXPLAINED.every((e) => PLAN_SUBJECT.test(e.subject) && !PHASE_COMMITS.some((r) => r.subject === e.subject) && e.paths.length > 0 && e.why.length > 0), true);
   eq("a commit with no plan subject is not stray", judgeStrayCommits([c("docs(93): create phase plan", ["a.ts"])], table), []);
+  has("a second commit with an explained subject is a reason of its own", judgeStrayCommits([c("docs(93-09): explained", [`${D}93-check.mjs`]), c("docs(93-09): explained", [`${D}93-check.mjs`])], table, [{ subject: "docs(93-09): explained", paths: [`${D}93-check.mjs`] }]), "covers exactly one");
 
   // Titles, and the evidence they are read back from.
   const suite = `import { it } from "@effect/vitest";
@@ -2300,8 +2312,8 @@ it("has \\"quotes\\"", () => {});`;
   eq("a seeded diff on lines the import and the call moved to passes, whatever their numbers", judgeShape(shapeCtx({ seeded: wrapped, seededDiff: wrappedDiff })), []);
   has("a changed hydrateWith call fails", judgeShape(shapeCtx({ atoms: ATOMS_TEXT.replace(", options)", ")") })), "differs from phase_base's");
   eq("a hydrateWith call only reformatted passes", judgeShape(shapeCtx({ atoms: ATOMS_TEXT.replace("hydrateWith(seedFor, payload, subject, options)", "hydrateWith(\n  seedFor,\n  payload,\n  subject,\n  options,\n)").replace("options,\n)", "options)") })), []);
-  has("a feature step importing from src fails", judgeShape(shapeCtx({ featureFiles: [{ file: "features/features/hydration-counts/a.test.ts", text: 'import { x } from "../../../packages/react/src/HydrationEngine.ts";\n' }] })), "not the public barrel");
-  has("a feature step importing a subpath fails", judgeShape(shapeCtx({ featureFiles: [{ file: "features/features/hydration-counts/a.test.ts", text: 'import { x } from "@qadi/react/internal";\n' }] })), "not the public barrel");
+  has("a feature step importing from src fails", judgeShape(shapeCtx({ featureFiles: [{ file: "features/features/hydration-counts/a.test.ts", text: 'import { x } from "../../../packages/react/src/HydrationEngine.ts";\n' }] })), "not an allowed import");
+  has("a feature step importing a subpath fails", judgeShape(shapeCtx({ featureFiles: [{ file: "features/features/hydration-counts/a.test.ts", text: 'import { x } from "@qadi/react/internal";\n' }] })), "not an allowed import");
   const withWith = { srcFiles: [{ file: "packages/react/src/HydrationEngine.ts", text: "export const dehydrateWith = () => 1;\n" }] };
   has("dehydrateWith fails at the full stage", judgeShape(shapeCtx(withWith)), "dehydrateWith");
   eq("dehydrateWith passes at the narrowed stage", judgeShape(shapeCtx({ ...withWith, stage: "narrowed" })), []);
