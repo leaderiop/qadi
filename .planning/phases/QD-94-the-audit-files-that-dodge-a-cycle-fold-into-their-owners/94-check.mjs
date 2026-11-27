@@ -12,7 +12,7 @@
 //                                            ones (at least one of them when the row says so), none is a path the run rules never
 //                                            stage, and the message ends with the one trailer
 //   unchanged [<path>...]                    each path (every UNTOUCHED path with none given) equals phase_base and has no untracked file;
-//                                            the REVIEW_AMENDED paths equal it but for the one review commit named for each
+//                                            the REVIEW_AMENDED paths equal it but for the review commits named for them, one commit per subject
 //   trailers [--message <file>]              every commit since phase_base ends with exactly the owner's one trailer
 //   scratch <name> [--at <rev>]              a clone of the repository under <S>/<name> on a branch named like the phase's, node_modules
 //                                            linked, prints its path
@@ -44,8 +44,8 @@
 //                                            or phase id and no change-narrating phrase (the phrases alone pass in `.changeset/`)
 //   scan-forbidden                           added source, test and script lines use none of the forbidden forms; no `instanceof`,
 //                                            `globalThis` or `Symbol.for` in the blanked code of `packages/audit/src`; the house-style
-//                                            script and AGENTS.md equal phase_base but for the one review commit that adds the audit row
-//                                            record rule
+//                                            script and AGENTS.md equal phase_base but for the review commits that add the audit row
+//                                            record rule and correct it
 //   --self-test                              drives every judge with planted text
 // Shortcuts: the comment and string blanking does not understand regex literals (a quote inside one is read as a string), so a
 // false positive there is cleared by rewording the line, never by weakening a judge; the module-scope reader splits blanked
@@ -132,12 +132,18 @@ const UNTOUCHED = [
   "features",
   ...["hostBatchFaults.ts", "AuditWriteOutcome.tst.ts", "RowListAdmission.test.ts", "HostBatch.test.ts", "AuditLostAgreement.test.ts", "surface.test.ts"].map((f) => `packages/audit/test/${f}`),
 ];
-/** The subject of the one review commit that adds the audit row record rule to the house-style script and its table in AGENTS.md. */
+/** The subject of the review commit that adds the audit row record rule to the house-style script and its table in AGENTS.md. */
 const AMEND_SUBJECT = "fix(94): count the audit row record in the merge gate";
-/** The paths held equal to phase_base except through the one commit named for each: the house-style script and AGENTS.md, where that rule lives. */
+/** The subject of the review commit that reads the rule from the syntax tree and not from the text of each line. */
+const AMEND_SYNTAX_SUBJECT = "fix(94): read the audit row record from the syntax tree, not the text";
+/** The subject of the review commit that reports a budgeted file that is gone instead of failing on it. */
+const AMEND_MISSING_SUBJECT = "fix(94): report a renamed audit row record file instead of failing on it";
+/** The commits that may change the house-style script and AGENTS.md, one commit for each subject, where the audit row record rule lives. */
+const AMEND_SUBJECTS = [AMEND_SUBJECT, AMEND_SYNTAX_SUBJECT, AMEND_MISSING_SUBJECT];
+/** The paths held equal to phase_base except through the commits named for them: the house-style script and AGENTS.md. */
 const REVIEW_AMENDED = [
-  { path: HOUSE, subject: AMEND_SUBJECT },
-  { path: "AGENTS.md", subject: AMEND_SUBJECT },
+  { path: HOUSE, subjects: AMEND_SUBJECTS },
+  { path: "AGENTS.md", subjects: AMEND_SUBJECTS },
 ];
 /** The modes and rules whose blocks the evidence file may hold seen failing: a block's token is one of these names. */
 const EVIDENCE_LABELS = [
@@ -248,6 +254,13 @@ const STRAY_EXPLAINED = [
     subject: "chore(94): explain the commit that recorded the review fixes seen failing",
     paths: [`${D}94-check.mjs`],
   },
+  {
+    // The second review found the rule counted the spelling of one line at a time, which a wrapped predicate, an alias, another weak
+    // registry or a string key got past. The rule reads the syntax tree through a scan beside the module-state scan, in the house-style
+    // script, its new scan, and AGENTS.md's paragraph; this commit teaches the close that these paths are amended again.
+    subject: AMEND_SYNTAX_SUBJECT,
+    paths: ["scripts/check-house-style.mjs", "scripts/lib/audit-row-record-scan.mjs", "AGENTS.md", `${D}94-check.mjs`],
+  },
 ];
 
 // ---- the phase table, the commit judge ----
@@ -315,13 +328,13 @@ const judgeUnchanged = ({ changed, untracked, missing = [] }) => [
   ...untracked.map((p) => `${p} is untracked`),
 ];
 /**
- * Reasons a path held except through one commit is not: a commit with another subject touches it since the base, more than one
- * commit has the named subject, or it is edited or untracked in the working tree against HEAD. `touching` are the subjects of the
- * commits since the base that touch the path, `dirty` whether the tree differs from HEAD on it.
+ * Reasons a path held except through the commits named for it is not: a commit with another subject touches it since the base,
+ * more than one commit has one of the named subjects, or it is edited or untracked in the working tree against HEAD. `touching` are
+ * the subjects of the commits since the base that touch the path, `dirty` whether the tree differs from HEAD on it.
  */
-const judgeAmended = ({ path, subject, touching, dirty }) => [
-  ...touching.filter((t) => t !== subject).map((t) => `${path} is touched by ${t}, not only by ${subject}`),
-  ...(touching.filter((t) => t === subject).length > 1 ? [`${path} is touched by more than one commit with the subject ${subject}`] : []),
+const judgeAmended = ({ path, subjects, touching, dirty }) => [
+  ...touching.filter((t) => !subjects.includes(t)).map((t) => `${path} is touched by ${t}, not only by ${subjects.join(" and ")}`),
+  ...subjects.filter((subject) => touching.filter((t) => t === subject).length > 1).map((subject) => `${path} is touched by more than one commit with the subject ${subject}`),
   ...(dirty ? [`${path} differs from HEAD or is untracked`] : []),
 ];
 /**
@@ -1963,10 +1976,10 @@ const recordsMode = (args) => {
 };
 /** The reasons each of the `REVIEW_AMENDED` paths (or the asked ones) is not held, read from the commits since `base` and the working tree. */
 const amendedReasons = (base, only) =>
-  REVIEW_AMENDED.filter((a) => only === undefined || only.includes(a.path)).flatMap(({ path, subject }) =>
+  REVIEW_AMENDED.filter((a) => only === undefined || only.includes(a.path)).flatMap(({ path, subjects }) =>
     judgeAmended({
       path,
-      subject,
+      subjects,
       touching: lines(git("log", "--format=%s", `${base}..HEAD`, "--", path)),
       dirty: lines(git("diff", "--name-only", "HEAD", "--", path)).length + lines(git("ls-files", "--others", "--exclude-standard", "--", path)).length > 0,
     }),
@@ -2003,7 +2016,7 @@ const MODES = {
     const missing = asked.filter((p) => lines(git("ls-tree", "-r", "--name-only", base, "--", p)).length === 0);
     const changed = held.length === 0 ? [] : lines(git("diff", "--name-only", base, "--", ...held));
     const untracked = held.length === 0 ? [] : lines(git("ls-files", "--others", "--exclude-standard", "--", ...held));
-    return done([...judgeUnchanged({ changed, untracked, missing }), ...amendedReasons(base, asked)], `unchanged: ${held.length} path(s) equal phase_base, ${amended.length} equal it but for the one review commit that changes each`);
+    return done([...judgeUnchanged({ changed, untracked, missing }), ...amendedReasons(base, asked)], `unchanged: ${held.length} path(s) equal phase_base, ${amended.length} equal it but for the review commits that change each`);
   },
   trailers: (args) => {
     if (args[0] === "--message") {
@@ -2099,7 +2112,7 @@ const MODES = {
     const entries = headEntries(base);
     const audit = auditSource();
     const n = scannedLines(entries);
-    return done([...judgeForbidden(entries), ...judgeAuditWhole(audit), ...amendedReasons(base)], `scan-forbidden: judged ${n === 0 ? "zero" : n} added source, test and script lines; ${audit.length} audit source files checked whole; ${REVIEW_AMENDED.map((a) => a.path).join(" and ")} equal phase_base but for the one review commit`);
+    return done([...judgeForbidden(entries), ...judgeAuditWhole(audit), ...amendedReasons(base)], `scan-forbidden: judged ${n === 0 ? "zero" : n} added source, test and script lines; ${audit.length} audit source files checked whole; ${REVIEW_AMENDED.map((a) => a.path).join(" and ")} equal phase_base but for the review commits`);
   },
   stray: () => {
     const commits = commitsSince(readBase());
@@ -2501,13 +2514,14 @@ const selfTest = () => {
   eq("a changed path fails", judgeUnchanged({ changed: ["p"], untracked: [] }), ["p differs from phase_base"]);
   eq("an untracked path fails", judgeUnchanged({ changed: [], untracked: ["q"] }), ["q is untracked"]);
   eq("a path the base does not hold fails", judgeUnchanged({ changed: [], untracked: [], missing: ["r"] }), ["r does not exist at phase_base"]);
-  const amend = (over) => judgeAmended({ path: "p", subject: "fix(94): s", touching: [], dirty: false, ...over });
+  const amend = (over) => judgeAmended({ path: "p", subjects: ["fix(94): s", "fix(94): t"], touching: [], dirty: false, ...over });
   eq("a path no commit touches is held", amend({}), []);
   eq("a path only the named commit touches is held", amend({ touching: ["fix(94): s"] }), []);
+  eq("a path each named commit touches once is held", amend({ touching: ["fix(94): s", "fix(94): t"] }), []);
   has("a path another commit touches is not held", amend({ touching: ["fix(94): s", "wip: x"] }), "p is touched by wip: x");
   has("a path two commits of the subject touch is not held", amend({ touching: ["fix(94): s", "fix(94): s"] }), "more than one commit");
   has("a path edited in the working tree is not held", amend({ dirty: true }), "differs from HEAD or is untracked");
-  eq("the amended paths are the house-style script and AGENTS.md, each through the one subject", REVIEW_AMENDED.map((a) => [a.path, a.subject === AMEND_SUBJECT]), [[HOUSE, true], ["AGENTS.md", true]]);
+  eq("the amended paths are the house-style script and AGENTS.md, each through the three review subjects", REVIEW_AMENDED.map((a) => [a.path, a.subjects.join("|") === AMEND_SUBJECTS.join("|")]), [[HOUSE, true], ["AGENTS.md", true]]);
   eq("the held paths do not hold an amended one", UNTOUCHED.filter((p) => REVIEW_AMENDED.some((a) => a.path === p)), []);
   const sha = "0123456789abcdef0123456789abcdef01234567";
   const facts = { branch: BRANCH, anchorAncestor: true, baseAncestor: true, outside: [], earlierBranch: true, scratchInside: false };

@@ -631,23 +631,33 @@ reviewed edit to the budget and this table together.
 (ADR-QD-190), and a store client returns rows as `any`, so the codec records each row it
 makes in one `const` `WeakSet` and the admission step asks the one guard that reads it, by
 identity. The record protects only while nothing else can write it, and the guard only
-while nothing else narrows a value to a row, so in `packages/audit/src` these tokens are
-counted per file and allowed only in the files below, checked in both directions
-(`[audit-row-record]`): `new WeakSet`, `codecMade`, `isCodecMade`, `is AuditEntry`, and
-`instanceof`, `globalThis` and `Symbol.for`, none of which a budgeted file holds (a class
-check is answered by a prototype, and a registry shared by every loaded copy would let a
-host record a row of its own). A new one fails, and so does a count silently moving. The
-tokens are read with comments and strings stripped, so a doc comment may name them. A count
-is per file, so `[audit-row-record-calls]` also reads the body of `madeByCodec` for the one
-write, of `isCodecMade` for the one read and of `admitRows` for the one call of the guard,
-and requires `codecMade` to be a top-level `const` that is not exported. The names are
-checked to exist (`[audit-row-record-names]`), and this table is checked against the budget
+while nothing else narrows a value to a row, so in `packages/audit/src` what names, reaches
+or imitates it is counted per file and allowed only in the files below, checked in both
+directions (`[audit-row-record]`). It is read from each file's syntax tree
+(`scripts/lib/audit-row-record-scan.mjs`, through `typescript`'s own parse, as
+`MODULE_STATE_BUDGET` reads module state) and not from its text, so a line break, an alias
+or a string is not a way round it. What it counts: any type predicate (`x is T`,
+`asserts x is T`), whatever its type is spelled as; the name of any weak registry
+(`WeakSet`, `WeakMap`, `WeakRef`, `FinalizationRegistry`) wherever it appears; `codecMade`
+and `isCodecMade`, as an identifier or as the string of an element access; a namespace
+import, an `export *` or a dynamic `import()` of the row's module; and `instanceof`,
+`globalThis` and `Symbol.for`, none of which a budgeted file holds (a class check is
+answered by a prototype, and a registry shared by every loaded copy would let a host record
+a row of its own). Comments and the text of a string are not read, so a doc comment may name
+any of them. A registry that is not weak, a `Set` or a `Map`, is not read: it would hold every
+row it recorded for the process's life, and a review finds that. A new token fails, and so
+does a count silently moving; a file no `packages/audit/tsconfig.src.json` contains, or a
+scan that cannot run, fails too (`[audit-row-record-scan]`). A count is per file, so
+`[audit-row-record-calls]` also reads the body of `madeByCodec` for the one write, of
+`isCodecMade` for the one read and of `admitRows` for the one call of the guard, and requires
+`codecMade` to be a top-level `const` that is not exported. The names are checked to exist
+(`[audit-row-record-names]`), and this table is checked against the budget
 (`[audit-row-record-table]`). Test scope is exempt, because a test builds a foreign row on
 purpose. A new row is a reviewed edit to the budget and this table together.
 
 | Audit row record | Count | Why |
 | ---------------- | ----- | --- |
-| `packages/audit/src/AuditEntry.ts` | 6 | The record's declaration (`new WeakSet`, `codecMade`), its one write in `madeByCodec`, the guard's signature (`isCodecMade`, `is AuditEntry`) and its one read in the guard's body. |
+| `packages/audit/src/AuditEntry.ts` | 6 | The record's declaration (`WeakSet`, `codecMade`), its one write in `madeByCodec`, the guard's signature (`isCodecMade` and its one type predicate) and its one read in the guard's body. |
 | `packages/audit/src/HostBatch.ts` | 2 | The guard's import and its one call in `admitRows`, the admission step. |
 
 ## 7. Schema

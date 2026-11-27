@@ -67,7 +67,7 @@
  * only the admission step asks the guard that reads it, so no host can record a row of
  * its own (ADR-QD-207, AGENTS.md section 6). Its counts are per file, so
  * `[audit-row-record-calls]` also reads the body of each function that writes, reads
- * or asks the record.
+ * or asks the record, and the rule reads the syntax tree and not the text.
  *
  * The three whole-file, cross-line-break checks below (`no-prefixed-error-tag`,
  * `no-catchtags-object-form`, `no-named-effect-submodule-import`) already run
@@ -762,24 +762,26 @@ const HYDRATION_SEAM_LINES = new Map();
  * (ADR-QD-207, AGENTS.md section 6).
  *
  * A row is a value only the codec makes (ADR-QD-190). The type refuses a literal, but a store
- * client hands rows back as `any`, so the codec records each row it makes in one `WeakSet`,
+ * client hands rows back as `any`, so the codec records each row it makes in one weak set,
  * and the admission step asks the one guard that reads it, by identity. The record is useful
  * only while nobody else can write it, and the guard only while nothing else narrows a value
- * to a row, so in `packages/audit/src` each token below is counted per file: `new WeakSet`
- * (one record, in the row's module), `codecMade` (its declaration, its one write and its one
- * read), `isCodecMade` (the guard's declaration, and the admission step's import and call),
- * `is AuditEntry` (the one predicate that narrows to a row), and `instanceof`, `globalThis`
- * and `Symbol.for`, which count nothing in a budgeted file because a class check is answered
- * by a prototype and a registry shared by every loaded copy would let a host record a row.
- * Checked in both directions, with a names guard, a check that AGENTS.md section 6's table
- * lists exactly these files, and, because a count is per file, a read of the body of the
- * function that writes the record, the one that reads it and the one that asks the guard.
- * Test scope is exempt: a test builds a foreign row on purpose.
+ * to a row, so in `packages/audit/src` what names, reaches or imitates it is counted per file,
+ * read from the file's syntax tree (`scripts/lib/audit-row-record-scan.mjs`) and not from its
+ * text, so a line break, an alias or a string is not a way round: any type predicate, the name
+ * of any weak registry (`WeakSet`, `WeakMap`, `WeakRef`, `FinalizationRegistry`), `codecMade`
+ * and `isCodecMade` as an identifier or as the string of an element access, a namespace
+ * import, `export *` or dynamic `import()` of the row's module, and `instanceof`,
+ * `globalThis` and `Symbol.for`, which count nothing in a budgeted file because a class check
+ * is answered by a prototype and a registry shared by every loaded copy would let a host
+ * record a row. Checked in both directions, with a names guard, a check that AGENTS.md
+ * section 6's table lists exactly these files, and, because a count is per file, a read of
+ * the body of the function that writes the record, the one that reads it and the one that
+ * asks the guard. Test scope is exempt: a test builds a foreign row on purpose.
  *
  * @type {Readonly<Record<string, number>>}
  */
 const AUDIT_ROW_RECORD_BUDGET = {
-  // `new WeakSet` and `codecMade` in the declaration, `codecMade.add` in `madeByCodec`, `isCodecMade` and `is AuditEntry` in the guard's signature, `codecMade.has` in its body.
+  // `WeakSet` and `codecMade` in the declaration, `codecMade.add` in `madeByCodec`, `isCodecMade` and its type predicate in the guard's signature, `codecMade.has` in its body.
   "packages/audit/src/AuditEntry.ts": 6,
   // The guard's import and its one call in `admitRows`.
   "packages/audit/src/HostBatch.ts": 2,
@@ -810,11 +812,13 @@ const AUDIT_ROW_RECORD_CALLS = [
   { file: "packages/audit/src/HostBatch.ts", fn: "admitRows", call: "isCodecMade" },
 ];
 
-/** What names the audit row record: global, so a line with two tokens counts two. */
-const AUDIT_ROW_RECORD_TOKEN = /\bnew\s+WeakSet\b|\bcodecMade\b|\bisCodecMade\b|\bis\s+AuditEntry\b|\binstanceof\b|\bglobalThis\b|\bSymbol\s*\.\s*for\b/g;
-
-/** @type {Map<string, number[]>} */
-const AUDIT_ROW_RECORD_LINES = new Map();
+/**
+ * Where the scan of the audit row record reads each file, and how long it may take: the TypeScript server
+ * behind it has no timeout of its own, so a call that never returns is killed here, with that server
+ * (`scripts/lib/typescript-server-child.mjs`), and fails the check.
+ */
+const AUDIT_ROW_RECORD_SCAN = join(ROOT, "scripts", "lib", "audit-row-record-scan.mjs");
+const AUDIT_ROW_RECORD_SCAN_TIMEOUT_MS = 120_000;
 
 /**
  * Module-scope `let` and `var` bindings in library source, by file and exact count
@@ -1467,15 +1471,6 @@ for (const file of sources) {
         HYDRATION_SEAM_LINES.set(rel, found);
       }
     }
-    // The audit package's source only, like the scans above: a test builds a foreign row on purpose.
-    if (!isTestFile && rel.startsWith("packages/audit/src/")) {
-      const matches = line.match(AUDIT_ROW_RECORD_TOKEN) ?? [];
-      if (matches.length > 0) {
-        const found = AUDIT_ROW_RECORD_LINES.get(rel) ?? [];
-        for (let i = 0; i < matches.length; i += 1) found.push(index + 1);
-        AUDIT_ROW_RECORD_LINES.set(rel, found);
-      }
-    }
     // Library source only: the sink is read in one place (`SinkEmit.ts`), so
     // "an observer can never deny" (INV-QD-035) has locality. A presence read
     // for reporting, not an emission, is allowlisted by file.
@@ -2065,23 +2060,59 @@ for (const [rel, names] of Object.entries(HYDRATION_SEAM_BUDGET_NAMES)) {
 // describes code that changed.
 // ---------------------------------------------------------------------------
 
+/**
+ * What the scan found naming, reaching or imitating the audit row record, by repo-relative path.
+ *
+ * @type {Map<string, Array<{ kind: string, text: string, line: number }>>}
+ */
+const AUDIT_ROW_RECORD_FOUND = new Map();
+{
+  const auditSources = srcSources.filter((file) => relative(ROOT, file).startsWith("packages/audit/src/"));
+  try {
+    const out = runTypescriptChild(AUDIT_ROW_RECORD_SCAN, [ROOT, ...auditSources], {
+      timeoutMs: AUDIT_ROW_RECORD_SCAN_TIMEOUT_MS,
+    });
+    const scanned = JSON.parse(out);
+    for (const [file, tokens] of Object.entries(scanned.tokens)) {
+      AUDIT_ROW_RECORD_FOUND.set(relative(ROOT, file), tokens);
+    }
+    for (const file of scanned.unparsed) {
+      failures += 1;
+      console.error(
+        `${relative(ROOT, file)}  [audit-row-record-scan] is in no packages/audit/tsconfig.src.json ` +
+          `project, so what it says about the audit row record was not read.`,
+      );
+    }
+  } catch (error) {
+    failures += 1;
+    console.error(
+      `scripts/lib/audit-row-record-scan.mjs  [audit-row-record-scan] could not read the audit source ` +
+        `with typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a ` +
+        `TypeScript upgrade can move: ${failureCause(error, AUDIT_ROW_RECORD_SCAN_TIMEOUT_MS)}`,
+    );
+  }
+}
+
+/** A file's tokens as `text (line n)`, for a failure message. */
+const describeAuditTokens = (found) => found.map(({ text, line }) => `\`${text}\` (line ${line})`).join(", ");
+
 for (const [rel, budget] of Object.entries(AUDIT_ROW_RECORD_BUDGET)) {
-  const found = AUDIT_ROW_RECORD_LINES.get(rel) ?? [];
+  const found = AUDIT_ROW_RECORD_FOUND.get(rel) ?? [];
   if (found.length !== budget) {
     failures += 1;
     console.error(
       `${rel}  [audit-row-record] declares ${budget} audit row record token(s), found ${found.length}` +
-        `${found.length > 0 ? ` at line(s) ${found.join(", ")}` : ""}.\n` +
+        `${found.length > 0 ? `: ${describeAuditTokens(found)}` : ""}.\n` +
         `    The record has one declaration, one write and one read; update AUDIT_ROW_RECORD_BUDGET and AGENTS.md section 6's table together.`,
     );
   }
 }
 
-for (const [rel, found] of AUDIT_ROW_RECORD_LINES) {
+for (const [rel, found] of AUDIT_ROW_RECORD_FOUND) {
   if (rel in AUDIT_ROW_RECORD_BUDGET) continue;
   failures += 1;
   console.error(
-    `${rel}:${found.join(", ")}  [audit-row-record] The audit row record, its guard, a predicate that narrows to a row, \`instanceof\`, \`globalThis\` or \`Symbol.for\` outside the row's module and the admission step.\n` +
+    `${rel}  [audit-row-record] The audit row record, its guard, a type predicate, a weak registry, \`instanceof\`, \`globalThis\`, \`Symbol.for\` or a whole-module reach of the row's module outside the row's module and the admission step: ${describeAuditTokens(found)}.\n` +
       `    Only the codec records a row and only the admission step asks the guard; update AUDIT_ROW_RECORD_BUDGET and AGENTS.md section 6's table together.`,
   );
 }
