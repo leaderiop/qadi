@@ -2374,6 +2374,22 @@ describe("a table's formulas admit exactly the rows evaluate allows, cell by cel
       assert.isAbove(refused, 0, "some rows are refused");
     }));
 
+  // A table's `cannot` is read only by what it is nested in, so a root table never shows it.
+  it.effect("a table that cannot be established, inside a deny row, refuses as evaluate does", () =>
+    Effect.gen(function* () {
+      for (const inner of COMBININGS) {
+        for (let mask = 0; mask < 8; mask += 1) {
+          const rows = [0, 1, 2].map((i) =>
+            (mask >> i) % 2 === 1 ? P.denyWhen(over(i)) : P.permitWhen(over(i)),
+          );
+          const table = P.rules([P.denyWhen(P.rules(rows, { combining: inner })), P.permitWhen(P.hasRole("member"))], {
+            combining: "DenyOverrides",
+          });
+          yield* agree(table, 3, `${inner} ${mask.toString(2)} inside a deny row`);
+        }
+      }
+    }));
+
   it.effect("a deny row over anyOf or allOf of two cells, under every combining", () =>
     Effect.gen(function* () {
       for (const combining of COMBININGS) {
