@@ -997,3 +997,161 @@ packages/audit/src/AuditWriteReport.ts:279 names UnwrittenRow.ts: // The row onc
 ```
 spec/README.md:13 names a decision number: > | Change History | 1.420 (2026-11-27): kept D-05 in the CCR-QD-486 row, naming the documents it revises so far (CCR-QD-486)
 ```
+
+## Review fix 1
+
+- circular: test(94): pin the span name encodeAuditEntry opens 027b5d31127d6d51a4a5c8c26d143813b1a26627 none; 244 files
+
+- circular: test(94): pin that a second loaded copy of the entry module refuses the first copy's rows 4cfa172fd895d2cf60d5fcafb03b5f85bacde683 none; 244 files
+
+- circular: test(94): assert that a good row is still admitted after a refusal ec39a859f1016b32edeebb68013aca9dddbf1f56 none; 244 files
+
+- circular: docs(94): name the unwritten row in the module header of AuditWriteOutcome.ts 3ecfced8650754e7074c71ef3310047c804505fb none; 244 files
+
+- circular: test(94): drop the ticket and decision ids from the unwritten row titles 72a0bbbc6a0c4ef7cde061eeb56c9750dbda1551 none; 244 files
+
+### seen-failing: the span encodeAuditEntry opens renamed
+- scratch: rf1-span at 7be4dd2212
+- edit: the span name in AuditEntry.ts renamed from qadi.audit.encodeAuditEntry to qadi.audit.encode
+- command: pnpm exec vitest run --project audit packages/audit/test/AuditEntry.test.ts
+- diff: b26cc0f112a767cb528987ac14acffc2a014ed5f6c33bfc70ea1769856e1042b (1 files, +1 -1)
+- exit: 1
+- result: seen failing
+- seen failing: packages/audit/test/AuditEntry.test.ts :: encodeAuditEntry encoding a record opens a span named qadi.audit.encodeAuditEntry
+```
+AssertionError: expected [ 'qadi.audit.encode' ] to deeply equal [ 'qadi.audit.encodeAuditEntry' ]
+```
+
+### seen-failing: the record shared across loaded copies through globalThis
+- scratch: rf1-copy at 7be4dd2212
+- edit: codecMade in AuditEntry.ts held in a registry on globalThis, shared by every loaded copy of the module
+- command: pnpm exec vitest run --project audit packages/audit/test/AuditEntry.test.ts
+- diff: f919f1f5f1147a35ea067f5f53a1c9df3c7660ac6ee2c915b6c265ba6848f53c (1 files, +2 -1)
+- exit: 1
+- result: seen failing
+- seen failing: packages/audit/test/AuditEntry.test.ts :: a row made by another loaded copy of the entry module is refused as a row the codec did not make, and so is a row of this copy by the other
+```
+AssertionError: the step admitted the row
+```
+
+### seen-failing: the third refusal of one row spoils the next question
+- scratch: rf1-next at 7be4dd2212
+- edit: isCodecMade in AuditEntry.ts answers false, once, to a made row asked right after the third refusal of one value: the three asks of a case are answered as before and the closing admission of the good row is not
+- command: pnpm exec vitest run --project audit packages/audit/test/ForeignRows.test.ts
+- diff: 08e0fae7177fb74ba3a49288d372ef5b6aa7184ebf486d40c2f1da6bd4cd0255 (1 files, +15 -2)
+- exit: 1
+- result: seen failing
+- seen failing: packages/audit/test/ForeignRows.test.ts :: each function that takes a batch refuses what the admission step refuses planRetention refuses each batch as the admission step refuses it
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows admitRows refuses a row's bare prototype at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows admitRows refuses a row's prototype with its fields at its index
+- seen failing: packages/audit/test/ForeignRows.test.ts :: a row's prototype or its structured clone is refused by every function that takes rows admitRows refuses a row's structured clone at its index
+```
+AssertionError: now 1000, a valid maxAgeMs, a list with a hole: expected { index: 1, …(1) } to deeply equal { index: +0, …(1) }
+AssertionError: expected false to be true
+AssertionError: expected false to be true
+AssertionError: expected false to be true
+```
+
+### house-style: a second importer of the guard
+- scratch: rf1-hs-import at 7be4dd2212
+- edit: Retention.ts imports and names isCodecMade
+- command: node scripts/check-house-style.mjs
+- diff: 32afd06ddfd337c492340838ba288e5da4081c082227cb78b9455b1e14a9e011 (1 files, +2 -0)
+- exit: 1
+- result: seen failing
+```
+packages/audit/src/Retention.ts:23, 24  [audit-row-record] The audit row record, its guard, a predicate that narrows to a row, `instanceof`, `globalThis` or `Symbol.for` outside the row's module and the admission step.
+    Only the codec records a row and only the admission step asks the guard; update AUDIT_ROW_RECORD_BUDGET and AGENTS.md section 6's table together.
+1 house-style violation(s). See AGENTS.md.
+```
+
+### house-style: a second WeakSet in the audit package
+- scratch: rf1-hs-set at 7be4dd2212
+- edit: AuditArchive.ts declares a second WeakSet
+- command: node scripts/check-house-style.mjs
+- diff: 82372437294969152ce83597e7d2d94eecb651017eb7a9f3a96aded624ae891a (1 files, +2 -0)
+- exit: 1
+- result: seen failing
+```
+packages/audit/src/AuditArchive.ts:12  [audit-row-record] The audit row record, its guard, a predicate that narrows to a row, `instanceof`, `globalThis` or `Symbol.for` outside the row's module and the admission step.
+    Only the codec records a row and only the admission step asks the guard; update AUDIT_ROW_RECORD_BUDGET and AGENTS.md section 6's table together.
+1 house-style violation(s). See AGENTS.md.
+```
+
+### house-style: a second reference to the record, a delete
+- scratch: rf1-hs-delete at 7be4dd2212
+- edit: madeByCodec also calls codecMade.delete
+- command: node scripts/check-house-style.mjs
+- diff: 062d649f77b3ff5f6ec3e91e522654c4ffed2dc689e47ca2021255f590c2b624 (1 files, +1 -0)
+- exit: 1
+- result: seen failing
+```
+packages/audit/src/AuditEntry.ts  [audit-row-record] declares 6 audit row record token(s), found 7 at line(s) 131, 131, 151, 152, 165, 165, 166.
+    The record has one declaration, one write and one read; update AUDIT_ROW_RECORD_BUDGET and AGENTS.md section 6's table together.
+1 house-style violation(s). See AGENTS.md.
+```
+
+### house-style: a second predicate that narrows to a row
+- scratch: rf1-hs-pred at 7be4dd2212
+- edit: ArchiveFacts.ts declares a predicate x is AuditEntry
+- command: node scripts/check-house-style.mjs
+- diff: 00883084a9f6a160f0bfe5d0d6f1a6bce6e5da71ed558c0422a45ccf5d3fd8ee (1 files, +2 -0)
+- exit: 1
+- result: seen failing
+```
+packages/audit/src/ArchiveFacts.ts:32  [audit-row-record] The audit row record, its guard, a predicate that narrows to a row, `instanceof`, `globalThis` or `Symbol.for` outside the row's module and the admission step.
+    Only the codec records a row and only the admission step asks the guard; update AUDIT_ROW_RECORD_BUDGET and AGENTS.md section 6's table together.
+1 house-style violation(s). See AGENTS.md.
+```
+
+### house-style: a registry on globalThis
+- scratch: rf1-hs-global at 7be4dd2212
+- edit: AuditArchive.ts reads globalThis
+- command: node scripts/check-house-style.mjs
+- diff: 3b86a61e1f785ae3e3cf4f1586c4abde3081321729daae4af99502e9e58389f8 (1 files, +2 -0)
+- exit: 1
+- result: seen failing
+```
+packages/audit/src/AuditArchive.ts:12  [audit-row-record] The audit row record, its guard, a predicate that narrows to a row, `instanceof`, `globalThis` or `Symbol.for` outside the row's module and the admission step.
+    Only the codec records a row and only the admission step asks the guard; update AUDIT_ROW_RECORD_BUDGET and AGENTS.md section 6's table together.
+1 house-style violation(s). See AGENTS.md.
+```
+
+### house-style: an instanceof in the audit package
+- scratch: rf1-hs-instanceof at 7be4dd2212
+- edit: Retention.ts asks instanceof
+- command: node scripts/check-house-style.mjs
+- diff: b44b762db4f7912f4e94b782f4a3fed41f897789bd291a2aee194cf70c5c6e0f (1 files, +2 -0)
+- exit: 1
+- result: seen failing
+```
+packages/audit/src/Retention.ts:23  [audit-row-record] The audit row record, its guard, a predicate that narrows to a row, `instanceof`, `globalThis` or `Symbol.for` outside the row's module and the admission step.
+    Only the codec records a row and only the admission step asks the guard; update AUDIT_ROW_RECORD_BUDGET and AGENTS.md section 6's table together.
+1 house-style violation(s). See AGENTS.md.
+```
+
+### house-style: the write moved out of madeByCodec
+- scratch: rf1-hs-moved at 7be4dd2212
+- edit: the codecMade.add call moves from madeByCodec into encodeAuditEntry, so the file's token count is unchanged
+- command: node scripts/check-house-style.mjs
+- diff: 0f42657c883f36546cdceee403754168951b356d33070f723eb1e1f472900923 (1 files, +1 -1)
+- exit: 1
+- result: seen failing
+```
+packages/audit/src/AuditEntry.ts  [audit-row-record-calls] `madeByCodec` does not call `codecMade.add`.
+    The record is written only by the codec's own function and read only by the guard; a call moved elsewhere in the file keeps the count and loses the rule.
+1 house-style violation(s). See AGENTS.md.
+```
+
+### house-style: the record exported from its module
+- scratch: rf1-hs-export at 7be4dd2212
+- edit: codecMade in AuditEntry.ts is exported
+- command: node scripts/check-house-style.mjs
+- diff: e82816dde56a2921771c7286937618203326068500895966ad1f65632b63860a (1 files, +1 -1)
+- exit: 1
+- result: seen failing
+```
+packages/audit/src/AuditEntry.ts  [audit-row-record-calls] `codecMade` is not declared as a top-level `const` that is not exported.
+    The record is module-private: an exported or rebound record lets a host record a row of its own.
+1 house-style violation(s). See AGENTS.md.
+```
