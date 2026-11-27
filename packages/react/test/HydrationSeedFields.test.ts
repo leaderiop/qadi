@@ -26,7 +26,7 @@ import * as Atom from "effect/reactivity/Atom";
 import * as FastCheck from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { HydrationSeedLookup } from "../src/HydrationEngine.ts";
-import { dehydrateWith, hydrateWith } from "../src/HydrationEngine.ts";
+import { dehydrateDecisions, hydrateWith } from "../src/HydrationEngine.ts";
 import type { SeededDecision } from "../src/SeededDecision.ts";
 import { ALLOW_WITHHELD, DENY_WITHHELD } from "../src/SeededDecision.ts";
 
@@ -99,7 +99,7 @@ const seedsOf = (decision: Decision, includeTrace: boolean): ReadonlyArray<Seede
     },
   });
   const payload: unknown = JSON.parse(
-    JSON.stringify(dehydrateWith([{ policy, decision }], { includeTrace })),
+    JSON.stringify(dehydrateDecisions([{ policy, decision }], { includeTrace })),
   );
   const pairs = [...hydrateWith(lookup, payload, alice)];
   expect(pairs).toHaveLength(held.length);
@@ -209,7 +209,7 @@ const deny = makeDecision(stamp("e4"), {
 });
 
 const bytes = (decision: Decision, includeTrace: boolean): string =>
-  JSON.stringify(dehydrateWith([{ policy, decision }], { includeTrace }));
+  JSON.stringify(dehydrateDecisions([{ policy, decision }], { includeTrace }));
 
 describe("the payload's bytes are pinned (ADR-QD-157)", () => {
   it("an allow with every field visible", () => {

@@ -97,20 +97,20 @@ Base titles: 14 (`packages/react/test/HydrationEngine.test.ts`)
 
 | File | Base title | Fate | Detail |
 | ---- | ---------- | ---- | ------ |
-| HydrationEngine.test.ts | dehydrateWith and hydrateWith: both directions through the engine (ARCH-51) | open | |
-| HydrationEngine.test.ts | dehydrateWith and hydrateWith: both directions through the engine (ARCH-51) › keeps the first subject's entries, counts and reports the rest, and round-trips | open | |
-| HydrationEngine.test.ts | dehydrateWith and hydrateWith: both directions through the engine (ARCH-51) › discloses only when the engine is told to include the trace | open | |
-| HydrationEngine.test.ts | a refused payload is always counted (INV-QD-045, ARCH-60) | open | |
-| HydrationEngine.test.ts | a refused payload is always counted (INV-QD-045, ARCH-60) › a value that is not an envelope is refused whole and hands back no entries | open | |
-| HydrationEngine.test.ts | a refused payload is always counted (INV-QD-045, ARCH-60) › a payload naming another subject with no entries adds exactly one PayloadSubjectMismatch | open | |
-| HydrationEngine.test.ts | a refused payload is always counted (INV-QD-045, ARCH-60) › a payload naming no subject yet carrying entries is refused whole, its entries handed back | open | |
-| HydrationEngine.test.ts | a throwing reporter changes nothing (INT-04, ARCH-60) | open | |
-| HydrationEngine.test.ts | a throwing reporter changes nothing (INT-04, ARCH-60) › a throwing onDropped on hydrate still seeds the good entry and counts both | open | |
-| HydrationEngine.test.ts | a throwing reporter changes nothing (INT-04, ARCH-60) › a throwing onDropped on dehydrate still returns the payload and counts | open | |
-| HydrationEngine.test.ts | dehydrate never throws (INT-03) | open | |
-| HydrationEngine.test.ts | dehydrate never throws (INT-03) › ${name} is left out as UnencodablePolicy, counted and reported once; the rest is written | open | |
-| HydrationEngine.test.ts | dehydrate never throws (INT-03) › the default names the reason's remedy, never the policy | open | |
-| HydrationEngine.test.ts | dehydrate never throws (INT-03) › a foreign and an unencodable entry: onDropped is called once per reason | open | |
+| HydrationEngine.test.ts | dehydrateWith and hydrateWith: both directions through the engine (ARCH-51) | renamed | renamed to `dehydrateDecisions and hydrateWith: both directions through the engine (ARCH-51)` |
+| HydrationEngine.test.ts | dehydrateWith and hydrateWith: both directions through the engine (ARCH-51) › keeps the first subject's entries, counts and reports the rest, and round-trips | renamed | renamed to `dehydrateDecisions and hydrateWith: both directions through the engine (ARCH-51) › keeps the first subject's entries, counts and reports the rest, and round-trips` |
+| HydrationEngine.test.ts | dehydrateWith and hydrateWith: both directions through the engine (ARCH-51) › discloses only when the engine is told to include the trace | renamed | renamed to `dehydrateDecisions and hydrateWith: both directions through the engine (ARCH-51) › discloses only when the engine is told to include the trace` |
+| HydrationEngine.test.ts | a refused payload is always counted (INV-QD-045, ARCH-60) | retargeted | its one remaining row now calls `dehydrateDecisions` |
+| HydrationEngine.test.ts | a refused payload is always counted (INV-QD-045, ARCH-60) › a value that is not an envelope is refused whole and hands back no entries | moved | moved to `HydrationConformance.test.ts :: a payload that is not an envelope still counts one drop, with no entries` |
+| HydrationEngine.test.ts | a refused payload is always counted (INV-QD-045, ARCH-60) › a payload naming another subject with no entries adds exactly one PayloadSubjectMismatch | moved | moved to `HydrationConformance.test.ts :: a payload of another subject with no entries still counts one drop` |
+| HydrationEngine.test.ts | a refused payload is always counted (INV-QD-045, ARCH-60) › a payload naming no subject yet carrying entries is refused whole, its entries handed back | retargeted | now calls `dehydrateDecisions` to build its nameless payload; no conformance row makes this payload, so the row stays |
+| HydrationEngine.test.ts | a throwing reporter changes nothing (INT-04, ARCH-60) | deleted | reason: each of its two rows is held by a conformance row, so the describe is empty; held by `HydrationConformance.test.ts` |
+| HydrationEngine.test.ts | a throwing reporter changes nothing (INT-04, ARCH-60) › a throwing onDropped on hydrate still seeds the good entry and counts both | moved | moved to `HydrationConformance.test.ts :: hydrateWith: a plan becomes counts and reports › a throwing reporter changes neither the seeds nor a count, and is named under onDropped once` |
+| HydrationEngine.test.ts | a throwing reporter changes nothing (INT-04, ARCH-60) › a throwing onDropped on dehydrate still returns the payload and counts | moved | moved to `HydrationConformance.test.ts :: dehydrateDecisions: a plan becomes counts and reports › a throwing reporter changes neither the payload nor a count, and is named under onDropped once` |
+| HydrationEngine.test.ts | dehydrate never throws (INT-03) | retargeted | its rows now call `dehydrateDecisions` |
+| HydrationEngine.test.ts | dehydrate never throws (INT-03) › ${name} is left out as UnencodablePolicy, counted and reported once; the rest is written | renamed | renamed to `dehydrate never throws (INT-03) › ${name} is left out as UnencodablePolicy and reported once; the rest is written`; its count assertions are dropped, the conformance `LeftOut` rows hold the counts |
+| HydrationEngine.test.ts | dehydrate never throws (INT-03) › the default names the reason's remedy, never the policy | retargeted | now calls `dehydrateDecisions` |
+| HydrationEngine.test.ts | dehydrate never throws (INT-03) › a foreign and an unencodable entry: onDropped is called once per reason | retargeted | now calls `dehydrateDecisions`; its count assertions are dropped, the conformance `LeftOut` rows hold the counts |
 
 ## HydrationSeedFields.test.ts
 
@@ -118,15 +118,15 @@ Base titles: 12 (`packages/react/test/HydrationSeedFields.test.ts`)
 
 | File | Base title | Fate | Detail |
 | ---- | ---------- | ---- | ------ |
-| HydrationSeedFields.test.ts | every wire field is classified as disclosed or withheld | open | |
-| HydrationSeedFields.test.ts | every wire field is classified as disclosed or withheld › the wire structs' keys are exactly the disclosed and the withheld ones | open | |
-| HydrationSeedFields.test.ts | every wire field is classified as disclosed or withheld › the engine withholds exactly the fields this file classifies as withheld | open | |
-| HydrationSeedFields.test.ts | a seed keeps every disclosed wire field (BEH-QD-556, INV-QD-333) | open | |
-| HydrationSeedFields.test.ts | a seed keeps every disclosed wire field (BEH-QD-556, INV-QD-333) › PROPERTY: every wire field the payload discloses reaches the seed | open | |
-| HydrationSeedFields.test.ts | a seed's fields are the wire's (ARCH-91) | open | |
-| HydrationSeedFields.test.ts | a seed's fields are the wire's (ARCH-91) › an allow sent without visibleFields seeds without the key, and [] seeds as [] | open | |
-| HydrationSeedFields.test.ts | the payload's bytes are pinned (ADR-QD-157) | open | |
-| HydrationSeedFields.test.ts | the payload's bytes are pinned (ADR-QD-157) › an allow with every field visible | open | |
-| HydrationSeedFields.test.ts | the payload's bytes are pinned (ADR-QD-157) › an allow with visibleFields | open | |
-| HydrationSeedFields.test.ts | the payload's bytes are pinned (ADR-QD-157) › an allow with obligations | open | |
-| HydrationSeedFields.test.ts | the payload's bytes are pinned (ADR-QD-157) › a deny | open | |
+| HydrationSeedFields.test.ts | every wire field is classified as disclosed or withheld | kept |  |
+| HydrationSeedFields.test.ts | every wire field is classified as disclosed or withheld › the wire structs' keys are exactly the disclosed and the withheld ones | kept |  |
+| HydrationSeedFields.test.ts | every wire field is classified as disclosed or withheld › the engine withholds exactly the fields this file classifies as withheld | kept |  |
+| HydrationSeedFields.test.ts | a seed keeps every disclosed wire field (BEH-QD-556, INV-QD-333) | retargeted | its rows now call `dehydrateDecisions` |
+| HydrationSeedFields.test.ts | a seed keeps every disclosed wire field (BEH-QD-556, INV-QD-333) › PROPERTY: every wire field the payload discloses reaches the seed | retargeted | now calls `dehydrateDecisions` |
+| HydrationSeedFields.test.ts | a seed's fields are the wire's (ARCH-91) | retargeted | its rows now call `dehydrateDecisions` |
+| HydrationSeedFields.test.ts | a seed's fields are the wire's (ARCH-91) › an allow sent without visibleFields seeds without the key, and [] seeds as [] | retargeted | now calls `dehydrateDecisions` |
+| HydrationSeedFields.test.ts | the payload's bytes are pinned (ADR-QD-157) | retargeted | its rows now call `dehydrateDecisions` |
+| HydrationSeedFields.test.ts | the payload's bytes are pinned (ADR-QD-157) › an allow with every field visible | retargeted | now calls `dehydrateDecisions` |
+| HydrationSeedFields.test.ts | the payload's bytes are pinned (ADR-QD-157) › an allow with visibleFields | retargeted | now calls `dehydrateDecisions` |
+| HydrationSeedFields.test.ts | the payload's bytes are pinned (ADR-QD-157) › an allow with obligations | retargeted | now calls `dehydrateDecisions` |
+| HydrationSeedFields.test.ts | the payload's bytes are pinned (ADR-QD-157) › a deny | retargeted | now calls `dehydrateDecisions` |
