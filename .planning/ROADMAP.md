@@ -725,7 +725,71 @@ Plans:
   5. ADR-QD-208 records the phase, ADR-QD-192 D2 and ADR-QD-200 D4 are amended, and INV-QD-403, 404, 419 and 420 and the affected BEH entries move with it (CPRO-05).
 
 **Planning notes**: Research flag (light): plan 1 is two new pins on the base (a nested configure reads the newer held value; a configure after close reads and holds nothing) and the failure-memo table, plus measuring `show` per poll sample if `sameFields` is reused. The discuss step decides the `sameFields` reuse (reconcilable: a store helper over the parts that constructs only on change, plus the ADR statement). Constraints that are findings: write-before-steps is preserved, with the prologue writing the cell between `same` and the steps; the gates `same` keeps `sameFields(a, b) && watchFailure === undefined` as a callback and diagnostics keeps `sameFieldsOrAbsent`; feeds still read `held` outside `configure` through the reader; the run's finalizer is not reordered; compare the failure key, never `reason`; the memo is cleared each read, so failure → success → the same failure publishes again; `sameFields` allocates (`Object.entries` and a `Map`), so say so in the ADR; the cadence fork stays in `GatesFeed` (ADR-QD-200 D4, BEH-QD-733); `DockModel.configure` is untouched (seven steps, ADR-QD-191/194); no deep equality. Do `GatesFeed.ts` last inside the phase. Stryker: `stryker.devtools.mjs` measures `ConfigurePrologue.ts`, `ExternalStore.ts` and the three feeds.
-**Plans**: TBD
+**Plans**: 21 plans (sequential: one plan per wave, executed on the main tree)
+
+Plans:
+**Wave 1**
+- [ ] 95-01-PLAN.md — the phase base: the scorer and the mutation base over the five touched model files
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 95-02-PLAN.md — the coverage and surface bases, and the pair writer's cost measured on a scratch clone
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 95-03-PLAN.md — the phase check's shared modes (table, trailers, stray, scratch, variants, evidence, id scans)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 95-04-PLAN.md — the phase check's net, base-pin, rows, shape, comments and proof modes
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 95-05-PLAN.md — the base titles of the two edited test files, and the shared modes seen failing
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 95-06-PLAN.md — the phase check's barrel, stryker, changesets, records and close modes, and every phase mode seen failing
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 95-07-PLAN.md — the earlier-phase checks extended to Phase 94, with the rows this phase moves keyed on its subjects
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 95-08-PLAN.md — the earlier-phase checks rehearsed on a planted clone and seen failing
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 95-09-PLAN.md — the base pins: what each feed holds after a nested or a closed configure, and each gates source's kept failure
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 95-10-PLAN.md — the base pins seen failing on the base
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [ ] 95-11-PLAN.md — `makePairWriter`, adopted by the diagnostics feed, with its seam and type pins seen failing
+
+**Wave 12** *(blocked on Wave 11 completion)*
+- [ ] 95-12-PLAN.md — the prologue owns the held cell and the closed guard; the three feeds adopt it; CP rows by behaviour
+
+**Wave 13** *(blocked on Wave 12 completion)*
+- [ ] 95-13-PLAN.md — the held-input pins seen failing across the move
+
+**Wave 14** *(blocked on Wave 13 completion)*
+- [ ] 95-14-PLAN.md — the gates snapshot published through the pair writer
+
+**Wave 15** *(blocked on Wave 14 completion)*
+- [ ] 95-15-PLAN.md — `makeFailureMemo`, one per gates source, with its table seen failing against it
+
+**Wave 16** *(blocked on Wave 15 completion)*
+- [ ] 95-16-PLAN.md — the devtools patch changeset
+
+**Wave 17** *(blocked on Wave 16 completion)*
+- [ ] 95-17-PLAN.md — ADR-QD-208 and the dated notes on the decisions it amends
+
+**Wave 18** *(blocked on Wave 17 completion)*
+- [ ] 95-18-PLAN.md — BEH-QD-811 to 814, INV-QD-435 and 436, and the restated records
+
+**Wave 19** *(blocked on Wave 18 completion)*
+- [ ] 95-19-PLAN.md — the mutation close and the static hand run
+
+**Wave 20** *(blocked on Wave 19 completion)*
+- [ ] 95-20-PLAN.md — the coverage close and the earlier-phase ledger reconciled
+
+**Wave 21** *(blocked on Wave 20 completion)*
+- [ ] 95-21-PLAN.md — the merge gate, the phase close and the trailer rule over every commit
 
 **UI hint**: no (headless feeds only)
 
