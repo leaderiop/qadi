@@ -299,6 +299,11 @@ const STRAY_EXPLAINED = [
     // revision each already holds.
     subject: "docs(94): word the decision and the invariants as the audit row record scan reads a string and an import",
     paths: ["spec/decisions/207-the-audit-files-that-dodge-a-cycle-fold-into-their-owners.md", "spec/invariants.md", `${D}94-check.mjs`],
+  },  {
+    // The third review found the TypeScript server helper's header naming two gates and one child each; the change is a comment, and the
+    // commit holds this entry because it is the check that names the commit.
+    subject: "docs(94): say in the header of the TypeScript server helper that every reader of source shares it",
+    paths: ["scripts/lib/typescript-server-child.mjs", `${D}94-check.mjs`],
   },
 ];
 
