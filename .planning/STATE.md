@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 101
 current_phase_name: A deny rule that cannot get an answer refuses
 status: executing
-stopped_at: Completed QD-101-02-PLAN.md
-last_updated: "2026-11-27T10:01:20.547Z"
+stopped_at: Completed 101-03-PLAN.md
+last_updated: "2026-11-27T10:06:07.244Z"
 last_activity: 2026-11-27
 last_activity_desc: Phase 101 execution started
-state_head: 68c965cd1c06c7ac06de8bbf1634a70cd79cb950
+state_head: 2ce8a81d88d2649b8e50be1cdc5cf401fdbe5c47
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 21
-  completed_plans: 8
+  completed_plans: 9
   percent: 13
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 ## Current Position
 
 Phase: 101 (A deny rule that cannot get an answer refuses) — EXECUTING
-Plan: 3 of 15
+Plan: 4 of 15
 Status: Ready to execute
 Last activity: 2026-11-27 — Phase 101 execution started
 
@@ -754,6 +754,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase QD-100 P06 | 12min | 2 tasks | 2 files |
 | Phase 101 P01 | 15 min | 3 tasks | 7 files |
 | Phase QD-101 P02 | 15min | 2 tasks | 7 files |
+| Phase QD-101 P03 | 20min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -1358,6 +1359,7 @@ Progress: [█░░░░░░░░░] 13%
 - [Phase 101]: D-26 generators: fast-check extending policyArbitrary (draws: answers), not effect/Arbitrary: Arbitrary.schema is not a fast-check arbitrary and draws no port answers
 - [Phase 101]: RED explain describe holds three tests all red on the base; the no-deny-row negative case is folded into a test that first asserts the sentence, since alone it passes on the base
 - [Phase QD-101]: ADR-QD-214 records the table, the Trace.undetermined mark, combining, wire version 3 reading [2, 3] and the Judged toPredicate pass before any source edit; ADR-QD-023 and ADR-QD-020 (no Document Control table) take dated amendments without a revision bump
+- [Phase QD-101]: 101-03: denyMarked is deny's shape plus the key (a spread), so an established node never carries an own undetermined key; rejected restating deny's eight keys
 
 ### Pending Todos
 
@@ -1447,8 +1449,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T10:01:20.501Z
-Stopped at: Completed QD-101-02-PLAN.md
+Last session: 2026-11-27T10:06:07.163Z
+Stopped at: Completed 101-03-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
