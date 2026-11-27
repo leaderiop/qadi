@@ -13,7 +13,13 @@ import { hasPermission, permission } from "@qadi/core";
 import { act, fireEvent, render } from "@testing-library/react";
 import { vi } from "vitest";
 import { makeExternalStore } from "../../src/model/ExternalStore.ts";
-import { joinQuestions, type GateInstanceLike } from "../../src/model/Gates.ts";
+import {
+  AskedRead,
+  joinQuestions,
+  joinSourcesOf,
+  RegistryRead,
+  type GateInstanceLike,
+} from "../../src/model/Gates.ts";
 import { makeLensSession, pickedOf, type LensSession } from "../../src/model/LensSession.ts";
 import { QuestionsPanel } from "../../src/react/QuestionsPanel.tsx";
 import { useLens } from "../../src/react/useLens.ts";
@@ -41,12 +47,9 @@ const control = (parent: HTMLElement = document.body): HTMLButtonElement => {
 const mount = (instances: ReadonlyArray<GateInstanceLike>) => {
   const lens = makeLensSession();
   const questions = makeExternalStore(
-    joinQuestions({
-      questions: [],
-      gates: instances,
-      questionsFailed: undefined,
-      unsampled: false,
-    }),
+    joinQuestions(
+      joinSourcesOf({ registry: RegistryRead.Read({ instances }), asked: AskedRead.Unhanded() }, [], false),
+    ),
   );
   const Probe = () => {
     useLens(lens, questions);

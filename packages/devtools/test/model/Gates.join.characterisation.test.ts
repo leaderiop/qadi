@@ -13,10 +13,9 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import { hasPermission, hasRole, permission } from "@qadi/core";
-import * as Match from "effect/Match";
 import { AskedRead, RegistryRead } from "../../src/index.ts";
-import { joinQuestions } from "../../src/model/Gates.ts";
-import type { AskedQuestionLike, GateInstanceLike, JoinInput, QuestionsSnapshot } from "../../src/model/Gates.ts";
+import { joinQuestions, joinSourcesOf } from "../../src/model/Gates.ts";
+import type { AskedQuestionLike, GateInstanceLike, QuestionsSnapshot } from "../../src/model/Gates.ts";
 
 const readPolicy = hasPermission(permission("doc", "read"));
 const adminPolicy = hasRole("admin");
@@ -106,38 +105,9 @@ const cells: ReadonlyArray<Cell> = registries.flatMap((r) =>
 );
 
 // The adapter: the one part of this file that follows the join's input.
-// A line-for-line copy of what the dock model composes at `1f7af93d`, in `DockModel.ts` lines 264-311:
-// `registryInput`, `askedInput` and `joinInputOf`, with the questions store's key reduction beside them
-// (`unsampled: supplied === undefined && isUnsampled(status)`), here taking the poll's own flag where
-// the model takes the status.
-const registryInput: (read: RegistryRead) => Pick<JoinInput, "gates" | "failed"> = Match.type<RegistryRead>().pipe(
-  Match.tagsExhaustive({
-    Unwatched: () => ({}),
-    Read: ({ instances }) => ({ gates: instances }),
-    Failed: ({ reason }) => ({ failed: reason }),
-  }),
-);
-const askedInput: (read: AskedRead) => {
-  readonly read?: ReadonlyArray<AskedQuestionLike> | undefined;
-  readonly failed?: string | undefined;
-} = Match.type<AskedRead>().pipe(
-  Match.tagsExhaustive({
-    Unhanded: () => ({}),
-    Read: ({ questions }) => ({ read: questions }),
-    Failed: ({ reason }) => ({ failed: reason }),
-  }),
-);
-const cellSnapshot = (cell: Cell): QuestionsSnapshot => {
-  const unsampled = cell.supplied === undefined && cell.pollUnsampled;
-  const registry = registryInput(cell.registry);
-  const read = askedInput(cell.asked);
-  return joinQuestions({
-    questions: cell.supplied ?? (unsampled ? undefined : read.read),
-    ...registry,
-    questionsFailed: read.failed,
-    unsampled,
-  });
-};
+// The path the dock model takes: the fold over the feed's two reads, the supplied list and the poll's flag, then the join.
+const cellSnapshot = (cell: Cell): QuestionsSnapshot =>
+  joinQuestions(joinSourcesOf({ registry: cell.registry, asked: cell.asked }, cell.supplied, cell.pollUnsampled));
 // End of the adapter.
 
 interface Expected {

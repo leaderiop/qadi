@@ -1,18 +1,24 @@
 /**
  * Pins the lens over the questions store, through the panel, while the store republishes.
  *
- * This file is held byte for byte from its first commit, and a later row goes in a new
- * file. Each row reads what the page shows (the overlay's position, the pick, the number
- * of subscriptions) and never how the lens reads the store, so the panel's props are the
- * only seam the rows touch: the same rows hold however the lens is handed the guards it
- * lists.
+ * Its rows are held from their first commit and a later row goes in a new file;
+ * `snapshotOf` follows the join's input. Each row reads what the page shows (the
+ * overlay's position, the pick, the number of subscriptions) and never how the lens
+ * reads the store, so the panel's props are the only seam the rows touch: the same
+ * rows hold however the lens is handed the guards it lists.
  */
 import { afterEach, assert, describe, it } from "@effect/vitest";
 import { hasPermission, permission } from "@qadi/core";
 import { act, fireEvent, render } from "@testing-library/react";
 import { vi } from "vitest";
 import { makeExternalStore } from "../../src/model/ExternalStore.ts";
-import { joinQuestions, type GateInstanceLike } from "../../src/model/Gates.ts";
+import {
+  AskedRead,
+  joinQuestions,
+  joinSourcesOf,
+  RegistryRead,
+  type GateInstanceLike,
+} from "../../src/model/Gates.ts";
 import { isPicking, makeLensSession, pickedOf, type LensSession } from "../../src/model/LensSession.ts";
 import { QuestionsPanel } from "../../src/react/QuestionsPanel.tsx";
 import { liveNotice } from "../helpers.ts";
@@ -36,7 +42,9 @@ const control = (): HTMLButtonElement => {
 };
 
 const snapshotOf = (gates: ReadonlyArray<GateInstanceLike>) =>
-  joinQuestions({ questions: [], gates, questionsFailed: undefined, unsampled: false });
+  joinQuestions(
+    joinSourcesOf({ registry: RegistryRead.Read({ instances: gates }), asked: AskedRead.Unhanded() }, [], false),
+  );
 
 /** Each element measures to the rect its top names, so the overlay's `top` says which element is drawn. */
 const measuredAt = (tops: ReadonlyMap<Node, number>) => {

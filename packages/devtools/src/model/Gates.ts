@@ -22,6 +22,7 @@
 import * as Arr from "effect/Array";
 import * as Data from "effect/Data";
 import * as Equal from "effect/Equal";
+import * as Match from "effect/Match";
 import * as Record from "effect/Record";
 import { gateStates, isGateState } from "@qadi/core";
 import type { GateState, Policy, Resource } from "@qadi/core";
@@ -338,17 +339,37 @@ export interface QuestionsSnapshot {
   readonly instances: ReadonlyArray<GateInstanceLike>;
 }
 
-/** What `joinQuestions` reads: both sources, taken at one moment. */
-export interface JoinInput {
-  readonly questions: ReadonlyArray<AskedQuestionLike> | undefined;
-  readonly gates?: ReadonlyArray<GateInstanceLike> | undefined;
-  /** Why the registry could not be read; when set it wins, and `gates` is ignored. */
-  readonly failed?: string | undefined;
-  /** Why the questions could not be read; stated when no questions are, before unsampled and absent. */
-  readonly questionsFailed: string | undefined;
-  /** Already reduced to "no sample yet and no questions": the only case the view needs. */
-  readonly unsampled: boolean;
-}
+/**
+ * What the join reads: the feed's snapshot, the supplied questions, and whether the poll's lack of a sample matters.
+ *
+ * The whole rule is here once. Supplied questions win, and the poll's lack of a sample matters only with
+ * nothing supplied, so a supplied list never carries an unsampled flag; `joinSourcesOf` folds the poll's
+ * boolean into that shape. With nothing supplied the thunk's read decides, in this order: its questions
+ * (rows or none, withheld while unsampled), then its failure, stated whether or not unsampled, then
+ * unsampled, then absent; `fromAsked` is that clause. The registry's read decides its own view and every
+ * row's claim, independent of the questions; `fromRegistry` is that clause.
+ */
+export type JoinSources =
+  | {
+      readonly feed: GatesSnapshot;
+      readonly supplied: ReadonlyArray<AskedQuestionLike>;
+      readonly unsampled: false;
+    }
+  | {
+      readonly feed: GatesSnapshot;
+      readonly supplied: undefined;
+      readonly unsampled: boolean;
+    };
+
+/** Folds the poll's lack of a sample into the join's sources: it matters only when no questions are supplied. */
+export const joinSourcesOf = (
+  feed: GatesSnapshot,
+  supplied: ReadonlyArray<AskedQuestionLike> | undefined,
+  pollUnsampled: boolean,
+): JoinSources =>
+  supplied === undefined
+    ? { feed, supplied, unsampled: pollUnsampled }
+    : { feed, supplied, unsampled: false };
 
 const NO_INSTANCES: ReadonlyArray<GateInstanceLike> = [];
 const GATES_ABSENT = GatesView.Absent();
@@ -358,52 +379,85 @@ const QUESTIONS_UNSAMPLED = QuestionsView.Unsampled();
 const QUESTIONS_ABSENT = QuestionsView.Absent();
 const QUESTIONS_EMPTY = QuestionsView.Empty();
 
-/** The questions view: questions read, then a failed read, then no sample yet, then absent. */
-const questionsViewOf = (input: JoinInput, rowOf: (question: AskedQuestionLike) => QuestionRow): QuestionsView =>
-  input.questions !== undefined
-    ? Arr.isReadonlyArrayNonEmpty(input.questions)
-      ? QuestionsView.Rows({ rows: input.questions.map(rowOf) })
-      : QUESTIONS_EMPTY
-    : input.questionsFailed !== undefined
-      ? QuestionsView.Failed({ reason: input.questionsFailed })
-      : input.unsampled
-        ? QUESTIONS_UNSAMPLED
-        : QUESTIONS_ABSENT;
+type RowOf = (question: AskedQuestionLike) => QuestionRow;
 
-/** The registry's view: a failed read first, then absent, empty or listed. */
-const gatesViewOf = (input: JoinInput): GatesView =>
-  input.failed !== undefined
-    ? GatesView.Failed({ reason: input.failed })
-    : input.gates === undefined
-      ? GATES_ABSENT
-      : Arr.isReadonlyArrayNonEmpty(input.gates)
-        ? GATES_LISTED
-        : GATES_EMPTY;
+/** The questions as rows, or none when the list is empty. */
+const rowsView = (questions: ReadonlyArray<AskedQuestionLike>, rowOf: RowOf): QuestionsView =>
+  Arr.isReadonlyArrayNonEmpty(questions)
+    ? QuestionsView.Rows({ rows: questions.map(rowOf) })
+    : QUESTIONS_EMPTY;
+
+/** What the registry's read decides: the gates view, every guard for the lens, and who is asking a question. */
+interface RegistryJoin {
+  readonly gates: GatesView;
+  readonly instances: ReadonlyArray<GateInstanceLike>;
+  readonly askingOf: (question: AskedQuestionLike) => ReadonlyArray<GateInstanceLike> | undefined;
+}
+
+const listing = (gates: GatesView, instances: ReadonlyArray<GateInstanceLike>): RegistryJoin => {
+  const groups = gateGroups(instances);
+  return {
+    gates,
+    instances,
+    askingOf: (question) => instancesAsking(groups, question.policy, question.resource),
+  };
+};
+
+/**
+ * What the registry's read decides.
+ *
+ * A registry that could not be read lists no guard and makes no claim: every row's `asking` is
+ * `undefined`, neither a list nor "nothing mounted".
+ */
+const fromRegistry: (read: RegistryRead) => RegistryJoin = Match.type<RegistryRead>().pipe(
+  Match.tagsExhaustive({
+    Unwatched: () => listing(GATES_ABSENT, NO_INSTANCES),
+    Read: ({ instances }) =>
+      listing(Arr.isReadonlyArrayNonEmpty(instances) ? GATES_LISTED : GATES_EMPTY, instances),
+    Failed: ({ reason }) => ({
+      gates: GatesView.Failed({ reason }),
+      instances: NO_INSTANCES,
+      askingOf: () => undefined,
+    }),
+  }),
+);
+
+/**
+ * The questions view over the thunk's read, consulted only when no questions are supplied.
+ *
+ * A failed read is stated whether or not the poll has sampled; the other two are withheld until it has.
+ */
+const fromAsked: (read: AskedRead) => (unsampled: boolean, rowOf: RowOf) => QuestionsView =
+  Match.type<AskedRead>().pipe(
+    Match.tagsExhaustive({
+      Unhanded: () => (unsampled: boolean) => (unsampled ? QUESTIONS_UNSAMPLED : QUESTIONS_ABSENT),
+      Read: ({ questions }) => (unsampled: boolean, rowOf: RowOf) =>
+        unsampled ? QUESTIONS_UNSAMPLED : rowsView(questions, rowOf),
+      Failed: ({ reason }) => () => QuestionsView.Failed({ reason }),
+    }),
+  );
 
 /**
  * Joins the asked questions to the guards asking them: the one place the panel's rows are decided.
  *
  * The panel used to pair a polled list with a `gates` prop in the view, so a row
- * could join two moments. This is pure over one input, and the store that calls it
- * reads both sources in the same step. A failed read leaves each row's `asking`
+ * could join two moments. This is pure over one `JoinSources`, and the store that calls it
+ * reads both sources in the same step. A failed registry read leaves each row's `asking`
  * undefined and lists no guard, so no row claims "nothing mounted" about a registry
  * nobody could read.
  *
- * The questions view is decided in one order: questions read (rows or none), then
- * `questionsFailed`, then `unsampled`, then absent. The two failures are independent: each
+ * `JoinSources` states the precedence of the questions view. The two failures are independent: each
  * view states its own reason, and a failed questions read leaves the registry's view alone.
  */
-export const joinQuestions = (input: JoinInput): QuestionsSnapshot => {
-  const instances = input.failed === undefined ? (input.gates ?? NO_INSTANCES) : NO_INSTANCES;
-  const groups = gateGroups(instances);
-  const rowOf = (question: AskedQuestionLike): QuestionRow => ({
-    question,
-    asking:
-      input.failed === undefined ? instancesAsking(groups, question.policy, question.resource) : undefined,
-  });
+export const joinQuestions = (sources: JoinSources): QuestionsSnapshot => {
+  const registry = fromRegistry(sources.feed.registry);
+  const rowOf: RowOf = (question) => ({ question, asking: registry.askingOf(question) });
   return {
-    gates: gatesViewOf(input),
-    questions: questionsViewOf(input, rowOf),
-    instances,
+    gates: registry.gates,
+    questions:
+      sources.supplied === undefined
+        ? fromAsked(sources.feed.asked)(sources.unsampled, rowOf)
+        : rowsView(sources.supplied, rowOf),
+    instances: registry.instances,
   };
 };
