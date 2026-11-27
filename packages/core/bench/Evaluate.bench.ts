@@ -86,11 +86,14 @@ import { EvaluationServicesNone } from "../src/EvaluationServicesNone.ts";
 import {
   action,
   eq,
+  everyMatch,
   fieldMatch,
   gte,
   literal,
   neq,
   resource,
+  size,
+  someMatch,
   subject,
   subjectId,
 } from "../src/Matcher.ts";
@@ -134,7 +137,12 @@ const alice = fromRoles({
   roles: [editor],
   // Present, so the matchers resolve rather than short-circuiting on an absent
   // attribute — a denial that skips the work is not the path being measured.
-  attributes: { department: "cardiology", clearance: { level: 3 } },
+  attributes: {
+    department: "cardiology",
+    clearance: { level: 3 },
+    // Eight numbers, every one comparable, for the composite matcher workloads below.
+    readings: [1, 2, 3, 4, 5, 6, 7, 8],
+  },
 });
 
 const services = Layer.mergeAll(EvaluationServicesNone, currentSubjectLayer(alice));
@@ -256,6 +264,16 @@ const matchers = allOf([
   hasAttribute("clearance", fieldMatch("level", gte(2))),
   hasAttribute("department", eq(subjectId())),
 ]);
+
+/**
+ * The composite matchers over an 8-element array, each determined: no absent reference and no
+ * incomparable element, so each measures the element loop and nothing that refuses.
+ * `someMatch` reaches its holding element last, `everyMatch` visits all eight, and `size`
+ * compares the length once.
+ */
+const someMatchLast = hasAttribute("readings", someMatch(gte(8)));
+const everyMatchAll = hasAttribute("readings", everyMatch(gte(1)));
+const sizeEight = hasAttribute("readings", size(eq(literal(8))));
 
 /** Absent from the subject, so the port is asked. */
 const missed = hasAttribute("tier", gte(3));
@@ -487,6 +505,9 @@ test("evaluate", async ({ bench }) => {
     isAllowed(scopedRuntime.runSync(evaluate(scopedHeavyAny))),
     "scoped-heavy (Any-scoped) must decide Allow",
   );
+  assert(isAllowed(runtime.runSync(evaluate(someMatchLast))), "someMatch (last holds) must decide Allow");
+  assert(isAllowed(runtime.runSync(evaluate(everyMatchAll))), "everyMatch (every holds) must decide Allow");
+  assert(isAllowed(runtime.runSync(evaluate(sizeEight))), "size (8 elements) must decide Allow");
   await bench.compare(
     bench("one node", () => run(one)),
     bench("wide — allOf of 8", () => run(wide)),
@@ -517,6 +538,9 @@ test("evaluate", async ({ bench }) => {
     bench("scoped-heavy — allOf of 8 Any-scoped port leaves", () => {
       scopedRuntime.runSync(evaluate(scopedHeavyAny));
     }),
+    bench("someMatch — 8 elements, the last holds", () => run(someMatchLast)),
+    bench("everyMatch — 8 elements, every one holds", () => run(everyMatchAll)),
+    bench("size — an 8-element array", () => run(sizeEight)),
     options,
   );
 });
