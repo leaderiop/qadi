@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-078                                   |
-> | Revision       | 1.6                                            |
+> | Revision       | 1.7                                            |
 > | Effective Date | 2026-10-08                                     |
 > | Status         | Accepted — amends ADR-QD-028, ADR-QD-039, ADR-QD-041, ADR-QD-052; amended 2026-10-06 (version-1 reader removed); amended 2026-11-08 (both directions in the engine); revision note 2026-11-10 (dehydration is total); amended 2026-11-15 (a seed's fields are the wire's, ADR-QD-157) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.6 (2026-11-26): a dated note says `Hydration.ts` is folded into `HydrationEngine.ts` (ARCH-138, CCR-QD-483)<br>1.5 (2026-11-15): amended — a seed's fields are the wire's, stated once in SeededDecision.ts; rebuild spreads (ARCH-91, CCR-QD-435)<br>1.4 (2026-11-10): revision note — dehydrateWith is total (UnencodablePolicy), outcomes are HydrationEvents, DehydrateOptions.onDropped takes a HydrationDrop (ARCH-60, CCR-QD-398)<br>1.3 (2026-11-08): amended — the engine owns both directions of the payload: dehydrateWith beside hydrateWith, private payload builders, no identity wrapper (ARCH-51, CCR-QD-390)<br>1.2 (2026-10-08): amended — a `Disclosed` seed must agree with its own trace as well as name its own policy (ADR-QD-106, CCR-QD-301)<br>1.1 (2026-10-06): amended — the version-1 payload reader removed in 0.11.0, as scheduled; `DehydratedDecisionsV1`, `DehydratedEntryV1` and `DehydratedPayload` removed (CCR-QD-182)<br>1.0 (2026-10-04): Initial release (CCR-QD-156) |
+> | Change History | 1.7 (2026-11-27): a dated note: the planners are exported for tests and held by the house-style seam rule, ADR-QD-099 holds the package boundary, and the internal dehydrate function is folded into dehydrateDecisions (ADR-QD-206, CCR-QD-485)<br>1.6 (2026-11-26): a dated note says `Hydration.ts` is folded into `HydrationEngine.ts` (ARCH-138, CCR-QD-483)<br>1.5 (2026-11-15): amended — a seed's fields are the wire's, stated once in SeededDecision.ts; rebuild spreads (ARCH-91, CCR-QD-435)<br>1.4 (2026-11-10): revision note — dehydrateWith is total (UnencodablePolicy), outcomes are HydrationEvents, DehydrateOptions.onDropped takes a HydrationDrop (ARCH-60, CCR-QD-398)<br>1.3 (2026-11-08): amended — the engine owns both directions of the payload: dehydrateWith beside hydrateWith, private payload builders, no identity wrapper (ARCH-51, CCR-QD-390)<br>1.2 (2026-10-08): amended — a `Disclosed` seed must agree with its own trace as well as name its own policy (ADR-QD-106, CCR-QD-301)<br>1.1 (2026-10-06): amended — the version-1 payload reader removed in 0.11.0, as scheduled; `DehydratedDecisionsV1`, `DehydratedEntryV1` and `DehydratedPayload` removed (CCR-QD-182)<br>1.0 (2026-10-04): Initial release (CCR-QD-156) |
 
 ---
 
@@ -168,6 +168,15 @@ A `Disclosed` seed must agree with its own trace, not only name its own policy: 
 ## Amendment (2026-11-08, ARCH-51, CCR-QD-390)
 
 **Both directions of the payload have one owner.** `HydrationEngine.ts` gains `dehydrateWith(entries, options)`, the mirror of `hydrateWith`: it takes the subject from the first entry and keeps the entries decided for it, counts every other entry as `ForeignSubject` and hands those to `DehydrateOptions.onDropped` (or to the development default in `DeveloperSignals.ts`), applies `includeTrace` and builds the `version: 2` envelope. `DehydrateOptions` is declared beside `HydrateOptions` and `Hydration.ts` re-exports both by name, so `dehydrateDecisions` is a one-line delegation and the file is the thin public interface the Decision above describes. The per-entry projection and the envelope builder are module-private, so the precondition "already filtered to one subject", until now a doc comment, is a property of the module. The identity wrapper over `hydrationMismatchReporter` is deleted, and `QadiAtoms.ts` resolves the reporter from `DeveloperSignals.ts` once per atom set, as before. Nothing public moves: the signature and output bytes of `dehydrateDecisions` are pinned by tests written before the change, counts still go to the default registry ([ADR-QD-052](./052-hydration-is-counted-where-both-ends-can-see-it.md)), and every console signal still comes from `DeveloperSignals.ts` ([ADR-QD-041](./041-a-mismatch-is-announced.md)). It is an amendment rather than a new ADR because it completes this record's own decision rather than making a new one.
+
+> **Note (2026-11-27, ADR-QD-206, CCR-QD-485).** The two planners this amendment keeps behind `dehydrateWith` and `hydrateWith`
+> are exported in place for tests (`planDehydration` and `planHydration`, with their plan types `DehydrationPlan` and
+> `HydrationPlan`) and stay out of the barrel and the `exports` map; the per-entry projection and the envelope builder stay
+> module-private. "Private, so a second caller cannot skip the report" is held in package source by `HYDRATION_SEAM_BUDGET`,
+> under which each entry point calls its planner and then its side's emitter and nothing else may, and outside the package by
+> [ADR-QD-099](./099-entry-points-are-a-closed-list.md)'s closed `exports` map, so the guarantee is amended, not weakened.
+> The internal `dehydrateWith` is folded into `dehydrateDecisions`, which is the one dehydrate entry point, and the events
+> are three closed unions, one per side ([ADR-QD-206](./206-hydration-is-tested-through-its-plan.md)).
 
 ## Revision note (2026-11-10, ARCH-60, CCR-QD-398)
 

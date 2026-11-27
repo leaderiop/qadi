@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-183                                   |
-> | Revision       | 1.3                                            |
+> | Revision       | 1.4                                            |
 > | Effective Date | 2026-11-22                                     |
 > | Status         | Accepted — amends ADR-QD-152                   |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.3 (2026-11-22): ADR-QD-183's last Consequences bullet is rewrapped to the file's width<br>1.2 (2026-11-22): the Consequences bullet says every bucket is emitted and the compiler does not check that code drops anything under a reason; 'the base' replaced by the engine before this decision (ARCH-117, CCR-QD-462)<br>1.1 (2026-11-22): the compiler's guarantee stated per kind: an entry or dehydration row needs a bucket, a payload row a named producer, and no type checks a call site raises one; the characterisation's rows are unchanged, not unedited (ARCH-117, CCR-QD-462)<br>1.0 (2026-11-22): Initial release (ARCH-117, CCR-QD-462) |
+> | Change History | 1.4 (2026-11-27): a dated note: the hook slot is resolved in dehydrateDecisions and hydrateWith and passed to each side's emitter, and the buckets and producer rows are kept (ADR-QD-206, CCR-QD-485)<br>1.3 (2026-11-22): ADR-QD-183's last Consequences bullet is rewrapped to the file's width<br>1.2 (2026-11-22): the Consequences bullet says every bucket is emitted and the compiler does not check that code drops anything under a reason; 'the base' replaced by the engine before this decision (ARCH-117, CCR-QD-462)<br>1.1 (2026-11-22): the compiler's guarantee stated per kind: an entry or dehydration row needs a bucket, a payload row a named producer, and no type checks a call site raises one; the characterisation's rows are unchanged, not unedited (ARCH-117, CCR-QD-462)<br>1.0 (2026-11-22): Initial release (ARCH-117, CCR-QD-462) |
 
 ---
 
@@ -60,6 +60,12 @@ the record would reshape `HydrationEngine.ts`, "which a later phase shares".
    hook slot in `dehydrateWith` and `hydrateWith`. It edits those two call sites and none of the planners, the bucket
    records or the payload producer record this decision adds, so it neither collides with them nor needs them to
    stay as they were.
+
+> **Note (2026-11-27, ADR-QD-206, CCR-QD-485).** The hook slot that item 6 names is resolved in `dehydrateDecisions` (the internal
+> dehydrate function is folded into it) and in `hydrateWith`, and each passes it to its side's emitter as that emitter's one
+> required field, `leftOut` for `emitDehydrate` and `dropped` for `emitHydrate`
+> ([ADR-QD-206](./206-hydration-is-tested-through-its-plan.md)). The buckets, `dropEvents` and the producer rows are kept as
+> they are.
 
 The file stays out of the barrel and the record is built per call, so two calls share nothing and no record states a
 guarantee across parallel calls: both planners are pure and synchronous.
