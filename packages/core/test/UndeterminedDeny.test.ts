@@ -22,19 +22,32 @@ import * as Effect from "effect/Effect";
 import type * as Layer from "effect/Layer";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
+import * as FastCheck from "fast-check";
+import type { Trace } from "../src/Decision.ts";
 import { TraceSchema, isAllowed } from "../src/Decision.ts";
 import { decisionHistoryPort } from "../src/DecisionHistory.ts";
 import { evaluate } from "../src/Evaluate.ts";
 import { explain, renderExplanation } from "../src/Explanation.ts";
+import type { LeafOutcome } from "../src/LeafNeeds.ts";
+import { LEAF_VERDICTS, isHeld, isUndetermined } from "../src/LeafNeeds.ts";
 import * as M from "../src/Matcher.ts";
+import { obligation } from "../src/Obligation.ts";
 import { permission } from "../src/Permission.ts";
 import * as P from "../src/Policy.ts";
 import { PortReply } from "../src/PortDescription.ts";
 import { scriptedPort } from "../src/PortDoubles.ts";
 import { evaluatePredicate, toPredicate } from "../src/Predicate.ts";
+import { relationshipResolverPort } from "../src/RelationshipResolver.ts";
 import type { Resource } from "../src/Resource.ts";
-import { subjectWith, testLayer } from "./helpers.ts";
-import type { QadiServices } from "./helpers.ts";
+import {
+  answerWorldArbitrary,
+  answerWorldLayer,
+  answerWorldResource,
+  policyArbitrary,
+  subjectWith,
+  testLayer,
+} from "./helpers.ts";
+import type { AnswerWorld, QadiServices } from "./helpers.ts";
 
 const member = subjectWith({ id: "u-1", roles: ["member"] });
 
@@ -63,10 +76,12 @@ const decide = (
   policy: P.Policy,
   resource: Resource = resourceAt(4),
   layer: Layer.Layer<QadiServices> = testLayer(member),
+  action?: string,
 ) =>
   Effect.gen(function* () {
-    const sequential = yield* evaluate(policy, { resource }).pipe(Effect.provide(layer));
-    const concurrent = yield* evaluate(policy, { resource, concurrency: "unbounded" }).pipe(
+    const asked = action === undefined ? { resource } : { resource, action };
+    const sequential = yield* evaluate(policy, asked).pipe(Effect.provide(layer));
+    const concurrent = yield* evaluate(policy, { ...asked, concurrency: "unbounded" }).pipe(
       Effect.provide(layer),
     );
     assert.deepStrictEqual(concurrent.trace, sequential.trace, "sequential and concurrent traces");
@@ -440,6 +455,458 @@ describe("the mark is set at the leaf and travels on the trace (ADR-QD-214)", ()
       const wire = encode(trace);
       for (const bad of [false, "yes", null]) {
         assert.throws(() => decodeStrict({ ...wire, undetermined: bad }));
+      }
+    }),
+  );
+});
+
+/** Every node of a trace carries the mark as `true` or not at all, never as `undefined` or `false`. */
+const assertMarkShape = (trace: Trace): void => {
+  if (Object.hasOwn(trace, "undetermined")) {
+    assert.strictEqual(trace.undetermined, true, `${trace.policyTag} carries the mark as true`);
+  }
+  for (const child of trace.children) assertMarkShape(child);
+};
+
+type Kind = "undetermined" | "applies" | "inert";
+type SecondRow = "applies" | "inert";
+
+/** Condition under test: no resolver (undetermined), the member role (applies) or a guest role (inert). */
+const conditionOf: Record<Kind, P.Policy> = {
+  undetermined: P.hasRelationship("blocked"),
+  applies: P.hasRole("member"),
+  inert: P.hasRole("guest"),
+};
+
+const secondRowOf: Record<SecondRow, P.Rule> = {
+  applies: P.permitWhen(P.hasRole("member")),
+  inert: P.permitWhen(P.hasRole("admin")),
+};
+
+type MatrixCell = readonly [
+  combining: P.Combining,
+  effect: P.RuleEffect,
+  kind: Kind,
+  second: SecondRow,
+  verdict: "allow" | "deny",
+  reason: string,
+  marked: boolean,
+];
+
+/**
+ * Written out cell by cell, never computed: a two-row table, the row under test at index 0
+ * and a permit row at index 1. Each cell is the verdict, the reason and whether the root
+ * carries the mark.
+ */
+const MATRIX: ReadonlyArray<MatrixCell> = [
+  ["DenyOverrides", "Deny", "undetermined", "applies", "deny", "rules[0] could not be established", true],
+  ["DenyOverrides", "Deny", "undetermined", "inert", "deny", "rules[0] could not be established", true],
+  ["DenyOverrides", "Deny", "applies", "applies", "deny", "rules[0] denied", false],
+  ["DenyOverrides", "Deny", "applies", "inert", "deny", "rules[0] denied", false],
+  ["DenyOverrides", "Deny", "inert", "applies", "allow", "rules[1] permitted", false],
+  ["DenyOverrides", "Deny", "inert", "inert", "deny", "no rule applied", false],
+  ["DenyOverrides", "Permit", "undetermined", "applies", "allow", "rules[1] permitted", false],
+  ["DenyOverrides", "Permit", "undetermined", "inert", "deny", "no rule applied", true],
+  ["DenyOverrides", "Permit", "applies", "applies", "allow", "rules[0] permitted", false],
+  ["DenyOverrides", "Permit", "applies", "inert", "allow", "rules[0] permitted", false],
+  ["DenyOverrides", "Permit", "inert", "applies", "allow", "rules[1] permitted", false],
+  ["DenyOverrides", "Permit", "inert", "inert", "deny", "no rule applied", false],
+  ["FirstApplicable", "Deny", "undetermined", "applies", "deny", "rules[0] could not be established", true],
+  ["FirstApplicable", "Deny", "undetermined", "inert", "deny", "rules[0] could not be established", true],
+  ["FirstApplicable", "Deny", "applies", "applies", "deny", "rules[0] denied", false],
+  ["FirstApplicable", "Deny", "applies", "inert", "deny", "rules[0] denied", false],
+  ["FirstApplicable", "Deny", "inert", "applies", "allow", "rules[1] permitted", false],
+  ["FirstApplicable", "Deny", "inert", "inert", "deny", "no rule applied", false],
+  ["FirstApplicable", "Permit", "undetermined", "applies", "allow", "rules[1] permitted", false],
+  ["FirstApplicable", "Permit", "undetermined", "inert", "deny", "no rule applied", true],
+  ["FirstApplicable", "Permit", "applies", "applies", "allow", "rules[0] permitted", false],
+  ["FirstApplicable", "Permit", "applies", "inert", "allow", "rules[0] permitted", false],
+  ["FirstApplicable", "Permit", "inert", "applies", "allow", "rules[1] permitted", false],
+  ["FirstApplicable", "Permit", "inert", "inert", "deny", "no rule applied", false],
+  ["PermitOverrides", "Deny", "undetermined", "applies", "allow", "rules[1] permitted", false],
+  ["PermitOverrides", "Deny", "undetermined", "inert", "deny", "rules[0] could not be established", true],
+  ["PermitOverrides", "Deny", "applies", "applies", "allow", "rules[1] permitted", false],
+  ["PermitOverrides", "Deny", "applies", "inert", "deny", "rules[0] denied", false],
+  ["PermitOverrides", "Deny", "inert", "applies", "allow", "rules[1] permitted", false],
+  ["PermitOverrides", "Deny", "inert", "inert", "deny", "no rule applied", false],
+  ["PermitOverrides", "Permit", "undetermined", "applies", "allow", "rules[1] permitted", false],
+  ["PermitOverrides", "Permit", "undetermined", "inert", "deny", "no rule applied", true],
+  ["PermitOverrides", "Permit", "applies", "applies", "allow", "rules[0] permitted", false],
+  ["PermitOverrides", "Permit", "applies", "inert", "allow", "rules[0] permitted", false],
+  ["PermitOverrides", "Permit", "inert", "applies", "allow", "rules[1] permitted", false],
+  ["PermitOverrides", "Permit", "inert", "inert", "deny", "no rule applied", false],
+];
+
+describe("the rules matrix: every combining, effect and condition (ADR-QD-214)", () => {
+  for (const [combining, effect, kind, second, verdict, reason, marked] of MATRIX) {
+    it.effect(
+      `${combining}: a ${effect} row that is ${kind}, then a permit row that is ${second}`,
+      () =>
+        Effect.gen(function* () {
+          const row = effect === "Deny" ? P.denyWhen(conditionOf[kind]) : P.permitWhen(conditionOf[kind]);
+          const decision = yield* decide(P.rules([row, secondRowOf[second]], { combining }));
+          assert.strictEqual(isAllowed(decision), verdict === "allow", "verdict");
+          assert.strictEqual(decision.trace.reason, reason, "reason");
+          assert.strictEqual(Object.hasOwn(decision.trace, "undetermined"), marked, "mark");
+          assertMarkShape(decision.trace);
+        }),
+    );
+  }
+});
+
+/** What a leaf's answer is to the reference: held, not held, or open. */
+type Answer = "T" | "F" | "U";
+
+/** A reading of a policy: leaf values at a polarity, optimistic or pessimistic about the open ones. */
+type Reading = (positive: boolean, optimistic: boolean) => boolean;
+
+const answerOf = (outcome: LeafOutcome): Answer =>
+  isHeld(outcome) ? "T" : isUndetermined[outcome] ? "U" : "F";
+
+/** An open leaf reads true where truth helps the allow (positive polarity, optimistic), else false. */
+const leafReading =
+  (answer: Answer): Reading =>
+  (positive, optimistic) =>
+    answer === "U" ? optimistic === positive : answer === "T";
+
+interface AppliedRow {
+  readonly effect: P.RuleEffect;
+  readonly applies: boolean;
+}
+
+/** Two-valued combining over rows that either apply or do not, as the walk read them before the mark. */
+const permitsUnder: Record<P.Combining, (rows: ReadonlyArray<AppliedRow>) => boolean> = {
+  DenyOverrides: (rows) =>
+    !rows.some((r) => r.applies && r.effect === "Deny") &&
+    rows.some((r) => r.applies && r.effect === "Permit"),
+  PermitOverrides: (rows) => rows.some((r) => r.applies && r.effect === "Permit"),
+  FirstApplicable: (rows) => rows.find((r) => r.applies)?.effect === "Permit",
+};
+
+/**
+ * The polarity reference. Each leaf's answer is read from the world with the production leaf
+ * table, and the combinators are folded two-valued with today's combining rules. Polarity
+ * starts positive and flips inside a Deny row's condition (and under `Not`, which the samples
+ * never contain: a `Not` of a marked denial allows, so the mark is not monotone there).
+ */
+const readingOf = (policy: P.Policy, world: AnswerWorld): Reading => {
+  const subject = subjectWith({
+    id: "u1",
+    roles: ["member"],
+    attributes: world.manager === undefined ? {} : { manager: world.manager },
+  });
+  const resource = answerWorldResource(world);
+  const context: M.MatcherContext = {
+    subject: subject.attributes,
+    subjectId: subject.id,
+    resource,
+    action: "read",
+  };
+  return P.foldPolicyCases<Reading>(policy, {
+    HasRole: (p) => leafReading(answerOf(LEAF_VERDICTS.HasRole(p, subject))),
+    HasPermission: (p) => leafReading(answerOf(LEAF_VERDICTS.HasPermission(p, subject))),
+    HasAttribute: (p) =>
+      leafReading(
+        answerOf(
+          LEAF_VERDICTS.HasAttribute(
+            p,
+            p.attribute === "clearance" ? world.clearance : undefined,
+            context,
+          ),
+        ),
+      ),
+    HasResourceAttribute: (p) =>
+      leafReading(answerOf(LEAF_VERDICTS.HasResourceAttribute(p, resource[p.attribute], context))),
+    HasRelationship: () => leafReading(answerOf(LEAF_VERDICTS.HasRelationship(world.related))),
+    HasAction: (p) => leafReading(answerOf(LEAF_VERDICTS.HasAction(p, "read"))),
+    HasActed: () => leafReading(answerOf(LEAF_VERDICTS.HasActed(world.acted))),
+    HasNotActed: () => leafReading(answerOf(LEAF_VERDICTS.HasNotActed(world.acted))),
+    HasCustom: () => leafReading("F"),
+    HasSignature: () => leafReading(answerOf(LEAF_VERDICTS.HasSignature({ matched: false, onFile: 0 }))),
+    AllOf: (_, children) => (positive, optimistic) => children.every((c) => c(positive, optimistic)),
+    AnyOf: (_, children) => (positive, optimistic) => children.some((c) => c(positive, optimistic)),
+    Rules: (p, rows) => (positive, optimistic) =>
+      permitsUnder[p.combining](
+        rows.map(({ rule, result }) => {
+          const effect = P.effectiveEffect(rule.effect);
+          return { effect, applies: result(effect === "Permit" ? positive : !positive, optimistic) };
+        }),
+      ),
+    Not: (_, child) => (positive, optimistic) => !child(!positive, optimistic),
+    Obliged: (_, child) => child,
+    Labeled: (_, child) => child,
+  });
+};
+
+/** A policy the reference cannot soundly judge: a `Not` (not monotone) or a custom predicate (none registered). */
+const outsideReference = (policy: P.Policy): boolean =>
+  P.foldPolicy(
+    policy,
+    (node, children) =>
+      node._tag === "Not" || node._tag === "HasCustom" || children.some((hit) => hit),
+  );
+
+describe("the mark over-approximates three-valued logic (ADR-QD-214)", () => {
+  const base = policyArbitrary({ draws: "answers", maxDepth: 3 });
+  /** The leaves whose answer a world can leave open, and two determined ones for contrast. */
+  const leafPool = FastCheck.constantFrom(
+    P.hasRelationship("blocked"),
+    P.hasActed("flagged", { scope: "Any" }),
+    P.hasNotActed("cleared", { scope: "Any" }),
+    P.hasAttribute("clearance", M.gte(3)),
+    P.hasResourceAttribute("level", M.gte(3)),
+    P.hasResourceAttribute("level", M.lt(3)),
+    P.hasResourceAttribute("ownerId", M.eq(M.subject("manager"))),
+    P.hasRole("member"),
+    P.hasRole("admin"),
+  );
+  /** A condition of one or two such leaves, so the open one is usually the one that matters. */
+  const shallow = FastCheck.oneof(
+    leafPool,
+    FastCheck.tuple(leafPool, leafPool).map(([a, b]) => P.allOf([a, b])),
+    FastCheck.tuple(leafPool, leafPool).map(([a, b]) => P.anyOf([a, b])),
+  );
+  const underRow = (row: (condition: P.Policy) => P.Rule) =>
+    shallow.chain((condition) =>
+      FastCheck.constantFrom(...COMBININGS).map((combining) =>
+        P.rules([row(condition), memberPermit], { combining }),
+      ),
+    );
+  /** Most samples sit in a table under a deny or a permit row, so open rows are common. */
+  const samples = FastCheck.oneof(
+    { weight: 1, arbitrary: base },
+    { weight: 3, arbitrary: underRow(P.denyWhen) },
+    { weight: 2, arbitrary: underRow(P.permitWhen) },
+  ).filter((policy) => !outsideReference(policy));
+  const asked = FastCheck.tuple(samples, answerWorldArbitrary);
+  const isOpen = ([policy, world]: readonly [P.Policy, AnswerWorld]): boolean => {
+    const reading = readingOf(policy, world);
+    return reading(true, true) !== reading(true, false);
+  };
+  /** Half the draws are forced open, because a world rarely leaves the one leaf that matters open. */
+  const draws = FastCheck.oneof(asked, asked.filter(isOpen));
+
+  it.effect("an open question refuses, an allow survives the worst reading, an unmarked denial the best", () =>
+    Effect.gen(function* () {
+      const seen = { open: 0 };
+      yield* Effect.promise(() =>
+        FastCheck.assert(
+          FastCheck.asyncProperty(draws, ([policy, world]) =>
+            Effect.runPromise(
+              Effect.gen(function* () {
+                const decision = yield* decide(
+                  policy,
+                  answerWorldResource(world),
+                  answerWorldLayer(world),
+                  "read",
+                );
+                assertMarkShape(decision.trace);
+                const reading = readingOf(policy, world);
+                const optimistic = reading(true, true);
+                const pessimistic = reading(true, false);
+                if (optimistic !== pessimistic) {
+                  seen.open += 1;
+                  assert.isFalse(isAllowed(decision), "an open question never permits");
+                  assert.isTrue(decision.trace.undetermined === true, "and the denial is marked");
+                }
+                if (isAllowed(decision)) {
+                  assert.isTrue(pessimistic, "an allow holds even if every open answer is the worst");
+                } else if (decision.trace.undetermined !== true) {
+                  assert.isFalse(optimistic, "an unmarked denial holds even if every open answer is the best");
+                }
+              }),
+            ),
+          ),
+          { seed: 7331, numRuns: 600 },
+        ),
+      );
+      assert.isAtLeast(seen.open, 200, "the property saw at least 200 policies with an open question");
+    }),
+  );
+});
+
+describe("what the mark means under not, null and order (ADR-QD-214)", () => {
+  const memberTable = (condition: P.Policy, combining: P.Combining = "DenyOverrides") =>
+    P.rules([P.denyWhen(condition), memberPermit], { combining });
+
+  it.effect("not over a refusal that could not be established allows and carries no mark", () =>
+    Effect.gen(function* () {
+      const decision = yield* decide(P.not(memberTable(P.hasRelationship("blocked"))));
+      assert.isTrue(isAllowed(decision));
+      assert.isFalse(Object.hasOwn(decision.trace, "undetermined"));
+      assert.isTrue(decision.trace.children[0]?.undetermined === true);
+    }),
+  );
+
+  it.effect("a deny row whose first conjunct is open applies, and the same conjuncts reversed do not", () =>
+    Effect.gen(function* () {
+      const open = P.hasRelationship("blocked");
+      const inert = P.hasRole("nobody");
+      const applies = yield* decide(memberTable(P.allOf([open, inert])));
+      assert.isFalse(isAllowed(applies));
+      assert.strictEqual(applies.trace.reason, "rules[0] could not be established");
+
+      const reversed = memberTable(P.allOf([inert, open]));
+      const calls: Array<string> = [];
+      const counting = testLayer(member, {
+        RelationshipResolver: scriptedPort(relationshipResolverPort, () => {
+          calls.push("asked");
+          return PortReply.answer("Unknown");
+        }).layer,
+      });
+      const sequential = yield* evaluate(reversed, { resource: resourceAt(4) }).pipe(
+        Effect.provide(counting),
+      );
+      assert.isTrue(isAllowed(sequential));
+      assert.strictEqual(sequential.trace.reason, "rules[1] permitted");
+      assert.lengthOf(calls, 0, "the relationship port is never asked once a conjunct has denied");
+      const both = yield* decide(reversed);
+      assert.isTrue(isAllowed(both));
+    }),
+  );
+
+  it.effect("a null level refuses in a deny row and a missing level does not", () =>
+    Effect.gen(function* () {
+      const row = memberTable(P.hasResourceAttribute("level", M.gte(3)));
+      const incomparable = yield* decide(row, resourceAt(null));
+      assert.isFalse(isAllowed(incomparable));
+      assert.strictEqual(incomparable.trace.reason, "rules[0] could not be established");
+      const absent = yield* decide(row, withoutLevel);
+      assert.isTrue(isAllowed(absent));
+      assert.strictEqual(absent.trace.reason, "rules[1] permitted");
+    }),
+  );
+
+  it.effect("a deny row over an empty resource reading a missing key does not apply", () =>
+    Effect.gen(function* () {
+      const decision = yield* decide(
+        memberTable(P.hasResourceAttribute("sealed", M.eq(M.literal(true)))),
+        { id: "r1" },
+      );
+      assert.isTrue(isAllowed(decision));
+      assert.strictEqual(decision.trace.reason, "rules[1] permitted");
+    }),
+  );
+
+  it.effect("under FirstApplicable a deny row with an absent value does not decide before a permit", () =>
+    Effect.gen(function* () {
+      for (const condition of [
+        P.hasAttribute("clearance", M.gte(3)),
+        P.hasResourceAttribute("sealed", M.eq(M.literal(true))),
+      ]) {
+        const decision = yield* decide(memberTable(condition, "FirstApplicable"));
+        assert.isTrue(isAllowed(decision));
+        assert.strictEqual(decision.trace.reason, "rules[1] permitted");
+      }
+    }),
+  );
+
+  it.effect("an established answer gives the same trace on a second evaluation with the same layer", () =>
+    Effect.gen(function* () {
+      const layer = testLayer(member);
+      const policies = [
+        memberTable(P.hasAttribute("clearance", M.gte(3))),
+        memberTable(P.hasResourceAttribute("sealed", M.eq(M.literal(true)))),
+        memberTable(P.hasSignature("revoked", { scope: "Any" })),
+        P.rules([P.permitWhen(P.hasRelationship("owner")), memberPermit], { combining: "FirstApplicable" }),
+      ];
+      for (const policy of policies) {
+        const first = yield* evaluate(policy, { resource: resourceAt(4) }).pipe(Effect.provide(layer));
+        const second = yield* evaluate(policy, { resource: resourceAt(4) }).pipe(Effect.provide(layer));
+        assert.strictEqual(isAllowed(second), isAllowed(first));
+        assert.deepStrictEqual(second.trace, first.trace);
+      }
+    }),
+  );
+
+  it.effect("an empty table denies with no mark, and a table of one open permit denies and is marked", () =>
+    Effect.gen(function* () {
+      const empty = yield* decide(P.rules([]));
+      assert.isFalse(isAllowed(empty));
+      assert.strictEqual(empty.trace.reason, "no rule applied");
+      assert.isFalse(Object.hasOwn(empty.trace, "undetermined"));
+      const open = yield* decide(P.rules([P.permitWhen(P.hasRelationship("owner"))]));
+      assert.isFalse(isAllowed(open));
+      assert.strictEqual(open.trace.reason, "no rule applied");
+      assert.isTrue(open.trace.undetermined === true);
+    }),
+  );
+
+  it.effect("the reason names the row and no cause", () =>
+    Effect.gen(function* () {
+      for (const cell of CELLS) {
+        const decision = yield* decide(memberTable(cell.condition), cell.resource);
+        assert.match(decision.trace.reason ?? "", /^rules\[\d+\] could not be established$/);
+        assert.notMatch(decision.trace.reason ?? "", /wired|resolver|unavailable/);
+        assertMarkShape(decision.trace);
+      }
+    }),
+  );
+
+  it.effect("a refusal that an open permit row before it could have beaten is marked, its reason unchanged", () =>
+    Effect.gen(function* () {
+      const openPermit = P.permitWhen(P.hasRelationship("owner"));
+      const refusal = P.denyWhen(P.hasRole("member"));
+      const marked = (combining: P.Combining) =>
+        decide(P.rules([openPermit, refusal], { combining })).pipe(
+          Effect.map((decision) => {
+            assert.isFalse(isAllowed(decision));
+            assert.strictEqual(decision.trace.reason, "rules[1] denied");
+            return decision.trace.undetermined === true;
+          }),
+        );
+      assert.isTrue(yield* marked("PermitOverrides"));
+      assert.isTrue(yield* marked("FirstApplicable"));
+      assert.isFalse(yield* marked("DenyOverrides"));
+
+      const early = yield* decide(P.rules([refusal, openPermit], { combining: "FirstApplicable" }));
+      assert.strictEqual(early.trace.reason, "rules[0] denied");
+      assert.isFalse(Object.hasOwn(early.trace, "undetermined"));
+
+      const later = yield* decide(
+        P.rules([P.denyWhen(P.hasRole("guest")), openPermit, refusal], {
+          combining: "FirstApplicable",
+        }),
+      );
+      assert.strictEqual(later.trace.reason, "rules[2] denied");
+      assert.isTrue(later.trace.undetermined === true);
+    }),
+  );
+
+  it.effect("allOf marks at its first denying child only, anyOf when any denied child is open", () =>
+    Effect.gen(function* () {
+      const open = P.hasRelationship("blocked");
+      const marks = (policy: P.Policy) =>
+        decide(policy).pipe(
+          Effect.map((decision) => {
+            assert.isFalse(isAllowed(decision));
+            assertMarkShape(decision.trace);
+            return decision.trace.undetermined === true;
+          }),
+        );
+      assert.isTrue(yield* marks(P.allOf([open, P.hasRole("nobody")])));
+      assert.isFalse(yield* marks(P.allOf([P.hasRole("nobody"), open])));
+      assert.isTrue(yield* marks(P.anyOf([open, P.hasRole("guest")])));
+      assert.isTrue(yield* marks(P.anyOf([P.hasRole("guest"), open])));
+      assert.isFalse(yield* marks(P.anyOf([P.hasRole("guest"), P.hasRole("nobody")])));
+    }),
+  );
+
+  it.effect("labeled and obliged copy the mark of what they wrap", () =>
+    Effect.gen(function* () {
+      const open = P.hasRelationship("blocked");
+      const inert = P.hasRole("guest");
+      const cases: ReadonlyArray<readonly [P.Policy, boolean]> = [
+        [P.labeled("x", open), true],
+        [P.labeled("x", inert), false],
+        [P.obliged(obligation("audit.log"), open), true],
+        [P.obliged(obligation("audit.log"), inert), false],
+      ];
+      for (const [policy, marked] of cases) {
+        const decision = yield* decide(policy);
+        assert.isFalse(isAllowed(decision));
+        assert.strictEqual(Object.hasOwn(decision.trace, "undetermined"), marked);
+        assertMarkShape(decision.trace);
       }
     }),
   );
