@@ -4,17 +4,17 @@ milestone: v1.12
 milestone_name: Arch Wave 17
 current_phase: 94
 current_phase_name: The audit files that dodge a cycle fold into their owners
-status: executing
-stopped_at: Completed 94-21-PLAN.md
-last_updated: "2026-11-27T15:06:55.644Z"
+status: verifying
+stopped_at: Completed 94-22-PLAN.md
+last_updated: "2026-11-27T15:24:55.349Z"
 last_activity: 2026-11-27
 last_activity_desc: Phase 94 execution started
-state_head: cc78801681108aa003aa785164e72e65660c234b
+state_head: 79bd974c43af806c60f9432a9494c220d8c8bfcd
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 56
-  completed_plans: 55
+  completed_plans: 56
   percent: 25
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 
 Phase: 94 (The audit files that dodge a cycle fold into their owners) — EXECUTING
 Plan: 22 of 22
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-11-27 — Phase 94 execution started
 
 Progress: [███░░░░░░░] 25%
@@ -795,6 +795,7 @@ Progress: [███░░░░░░░] 25%
 | Phase 94 P19 | 30 min | 2 tasks | 4 files |
 | Phase 94 P20 | 12 min | 2 tasks | 2 files |
 | Phase 94 P21 | 6 min | 2 tasks | 1 files |
+| Phase 94 P22 | 45 min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -1431,6 +1432,7 @@ Progress: [███░░░░░░░] 25%
 - [Phase 94]: scan-ids reads a spec Change History row by the entry a bump adds (decided autonomously)
 - [Phase 94]: 94-20: the mutation close scored 100% over the seven audit files with nothing open and all eight moved static mutants Killed; no kill commit was needed, and the two STAGING_ONLY mutants are cited by the plain test Staged: staging only, with no word after it was seen to fail on each (decided autonomously)
 - [Phase 94]: 94-21: coverage close holds 100 on all four metrics over 21 audit files, the seven close files fully covered; no reconcile commit, the earlier-phase ledger matched the landed commits (decided autonomously)
+- [Phase 94]: Plan 22 close: two defects the close found (a phase-relative phrase in an added spec line; the stray rule unable to explain a commit touching a path outside .planning/) fixed in their own commits d9432b71 and 79bd974c with STRAY_EXPLAINED entries, check:pr re-run on the corrected tree (decided autonomously)
 
 ### Pending Todos
 
@@ -1521,8 +1523,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T15:06:50.722Z
-Stopped at: Completed 94-21-PLAN.md
+Last session: 2026-11-27T15:24:55.282Z
+Stopped at: Completed 94-22-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
