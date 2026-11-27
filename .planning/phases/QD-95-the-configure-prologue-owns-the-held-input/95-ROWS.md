@@ -39,7 +39,7 @@ and 8 tests (vitest ran 8, all under `the configure prologue`); `ExternalStore.t
 
 | File | Base title | Fate | Target or reason |
 | ---- | ---------- | ---- | ---------------- |
-| ExternalStore.tst.ts | a three-field key, one parent and a compute reading its key are accepted | open | |
-| ExternalStore.tst.ts | a key type with an optional field is refused | open | |
-| ExternalStore.tst.ts | an empty parent list is refused | open | |
-| ExternalStore.tst.ts | a compute reading a field outside its key is refused | open | |
+| ExternalStore.tst.ts | a three-field key, one parent and a compute reading its key are accepted | kept | |
+| ExternalStore.tst.ts | a key type with an optional field is refused | kept | |
+| ExternalStore.tst.ts | an empty parent list is refused | kept | |
+| ExternalStore.tst.ts | a compute reading a field outside its key is refused | kept | |
