@@ -646,3 +646,7 @@ entries:
     file: "204-named-barrels-and-visibility-only-files-folded-away.md"
     title: "Named barrels, and visibility-only files folded away"
     status: "Accepted — amends ADR-QD-037, ADR-QD-047, ADR-QD-099"
+  - id: "ADR-QD-213"
+    file: "213-a-closed-union-policy-field-read-in-process-fails-closed.md"
+    title: "A closed-union policy field read in process fails closed"
+    status: "Accepted — extends CCR-QD-174 and ADR-QD-092 to the rule effect and the leaf scope"
