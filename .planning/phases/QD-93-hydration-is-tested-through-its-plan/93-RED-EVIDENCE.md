@@ -318,3 +318,492 @@ control: in a fourth clone a test file (`packages/react/test/DecisionOutcome.tes
 - result: seen failing
 - failing text: packages/react/src/HydrationEngine.ts  [hydration-seam-names] HYDRATION_SEAM_BUDGET_NAMES names `emitAll`, but no such declaration appears in this file: it was renamed without the budget's names following.
 - failing text: 1 house-style violation(s). See AGENTS.md.
+
+## Plan 07
+
+The plan golden `packages/react/test/HydrationPlan.test.ts` is green on the planner bodies it was written against, and its commit records its
+`pnpm circular` verdict (the `- circular:` line below). Each title is then seen failing on a fresh clone at the golden's commit, the clone
+edited in one planner body. The variant runner's vitest kind names the devtools project first, so each run also names `--project react` and the `run:` lines
+show both flags; only the react project holds the golden. The three payload rows for another subject, with entries, with none, and
+entries with no subject, are each failed by a variant of their own (`plan-mismatch-skipped`, `plan-mismatch-needs-entries`,
+`plan-no-subject-entries`) beside the one that reports the subject check under another reason (`plan-mismatch-reason`).
+
+- circular: test(93-07): pin every planner exit as a value d6f67ccf5e7ffd3bab785225557df4284b0f5dd7 Processed 246 files (800ms) (68 warnings)
+
+### plan-golden: plan-subject-filter-second
+- scratch: plan-subject-filter-second at d6f67ccf5e
+- edit: planDehydration encodes each entry before the subject filter, so an entry both foreign and unencodable is UnencodablePolicy
+- diff: 0bb1648ed4898f5ea3541b747b25905de5b6bedfe54970253355a3915f3d0076 (1 files, +5 -5)
+- run: vitest --project devtools --project react packages/react/test/HydrationPlan.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order an entry both foreign and unencodable is ForeignSubject only
+- failing text: AssertionError: expected { version: 2, subjectId: 'u1', …(2) } to deeply equal { version: 2, subjectId: 'u1', …(2) }
+
+### plan-golden: plan-subject-skips-unencodable
+- scratch: plan-subject-skips-unencodable at d6f67ccf5e
+- edit: planDehydration names the payload's subject from the first entry whose policy encodes
+- diff: 542e80c667da8693288828aac95a4ce75d0f2dec348b251ba668b9f0aaba5423 (1 files, +1 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationPlan.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order an unencodable first entry still names the subject
+- failing text: AssertionError: expected { version: 2, subjectId: 'u2', …(2) } to deeply equal { version: 2, subjectId: 'u1', …(2) }
+
+### plan-golden: plan-empty-subject
+- scratch: plan-empty-subject at d6f67ccf5e
+- edit: planDehydration names the empty input's subject as the empty string
+- diff: 8ca5e976b864357155566bfa0836c2911eb1ca7db146830d52373044f85a2ee4 (1 files, +1 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationPlan.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order no entries is an empty payload naming no subject and one Dehydrated event of zero
+- failing text: AssertionError: expected { version: 2, subjectId: '', …(2) } to deeply equal { version: 2, …(3) }
+
+### plan-golden: plan-subject-fixed
+- scratch: plan-subject-fixed at d6f67ccf5e
+- edit: planDehydration names the subject u1 whatever the first entry says
+- diff: 985cc22b9414c6d2938fbd7a36733fd974bd8995521c75eeec2e9c48339c2801 (1 files, +1 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationPlan.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order a single foreign-looking entry names its own subject and is written
+- failing text: AssertionError: expected { version: 2, subjectId: 'u1', …(2) } to deeply equal { version: 2, subjectId: 'u2', …(2) }
+
+### plan-golden: plan-trace-ignored
+- scratch: plan-trace-ignored at d6f67ccf5e
+- edit: planDehydration ignores includeTrace and always withholds the trace
+- diff: e1fc1382ed6eacce49a4305593bb7954873453e6e11c40ba9779e63d0e8f1ff8 (1 files, +1 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationPlan.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order includeTrace discloses the trace of every written entry
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds an entry whose trace disagrees with its policy alone is one MalformedEntry event
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds a malformed and a disagreeing entry share one MalformedEntry event in input order
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds a disagreeing entry before a malformed one keeps input order in their shared event
+- failing text: AssertionError: expected { version: 2, subjectId: 'u1', …(2) } to deeply equal { version: 2, subjectId: 'u1', …(2) }
+- failing text: AssertionError: expected { Object (seeded, events) } to deeply equal { seeded: [], …(1) }
+- failing text: AssertionError: expected { seeded: [ { from: 1, …(3) } ], …(1) } to deeply equal { seeded: [], …(1) }
+
+### plan-golden: plan-trace-always
+- scratch: plan-trace-always at d6f67ccf5e
+- edit: planDehydration ignores includeTrace and always discloses the trace
+- diff: 27aa70351a95bb3497fd1f3861e1c40ede6078373c091ae8a43fa96b1d0b4669 (1 files, +1 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationPlan.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order entries of one subject that all encode are all written under one Dehydrated event
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order an entry for another subject is one ForeignSubject event
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order a non-finite lower bound is one UnencodablePolicy event beside a written entry
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order a not-a-number bound is one UnencodablePolicy event beside a written entry
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order a fractional relationship depth is one UnencodablePolicy event beside a written entry
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order an entry whose policy does not encode is one UnencodablePolicy event
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order ForeignSubject is listed before UnencodablePolicy when the foreign entry comes last
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order ForeignSubject is listed before UnencodablePolicy when the foreign entry comes first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order an entry both foreign and unencodable is ForeignSubject only
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order an unencodable first entry still names the subject
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order a single foreign-looking entry names its own subject and is written
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order without includeTrace every written entry withholds its trace
+- seen failing: packages/react/test/HydrationPlan.test.ts :: each plan collects into its own buckets a second dehydration plan names only what it left out
+- failing text: AssertionError: expected { version: 2, subjectId: 'u1', …(2) } to deeply equal { version: 2, subjectId: 'u1', …(2) }
+- failing text: AssertionError: expected { version: 2, subjectId: 'u1', …(2) } to deeply equal { version: 2, subjectId: 'u1', …(2) }
+- failing text: AssertionError: expected { version: 2, subjectId: 'u1', …(2) } to deeply equal { version: 2, subjectId: 'u1', …(2) }
+
+### plan-golden: plan-left-out-order
+- scratch: plan-left-out-order at d6f67ccf5e
+- edit: the dehydration buckets are read in reverse: UnencodablePolicy before ForeignSubject
+- diff: 137a79058a2178785193d75c0f6514f7b97b8036effc0cf03eed3848d3c42800 (1 files, +1 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationPlan.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order ForeignSubject is listed before UnencodablePolicy when the foreign entry comes last
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order ForeignSubject is listed before UnencodablePolicy when the foreign entry comes first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order an unencodable first entry still names the subject
+- failing text: AssertionError: expected { version: 2, subjectId: 'u1', …(2) } to deeply equal { version: 2, subjectId: 'u1', …(2) }
+- failing text: AssertionError: expected { version: 2, subjectId: 'u1', …(2) } to deeply equal { version: 2, subjectId: 'u1', …(2) }
+- failing text: AssertionError: expected { version: 2, subjectId: 'u1', …(2) } to deeply equal { version: 2, subjectId: 'u1', …(2) }
+
+### plan-golden: plan-foreign-silent
+- scratch: plan-foreign-silent at d6f67ccf5e
+- edit: a foreign entry is dropped without being collected
+- diff: f22f35ce6bc586fc3109e6120ffc6e531929feeef3f7286eb02a4ed447b8029b (1 files, +0 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationPlan.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order an entry for another subject is one ForeignSubject event
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order ForeignSubject is listed before UnencodablePolicy when the foreign entry comes last
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order ForeignSubject is listed before UnencodablePolicy when the foreign entry comes first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order an entry both foreign and unencodable is ForeignSubject only
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order an unencodable first entry still names the subject
+- failing text: AssertionError: expected { version: 2, subjectId: 'u1', …(2) } to deeply equal { version: 2, subjectId: 'u1', …(2) }
+- failing text: AssertionError: expected { version: 2, subjectId: 'u1', …(2) } to deeply equal { version: 2, subjectId: 'u1', …(2) }
+- failing text: AssertionError: expected { version: 2, subjectId: 'u1', …(2) } to deeply equal { version: 2, subjectId: 'u1', …(2) }
+
+### plan-golden: plan-unencodable-silent
+- scratch: plan-unencodable-silent at d6f67ccf5e
+- edit: an unencodable entry is dropped without being collected
+- diff: 4e5ae38577c029223f0148cf30860ff1423e7d2bc700d9c3315b5da776b29467 (1 files, +1 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationPlan.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order a non-finite lower bound is one UnencodablePolicy event beside a written entry
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order a not-a-number bound is one UnencodablePolicy event beside a written entry
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order a fractional relationship depth is one UnencodablePolicy event beside a written entry
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order an entry whose policy does not encode is one UnencodablePolicy event
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order ForeignSubject is listed before UnencodablePolicy when the foreign entry comes last
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order ForeignSubject is listed before UnencodablePolicy when the foreign entry comes first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order an unencodable first entry still names the subject
+- seen failing: packages/react/test/HydrationPlan.test.ts :: each plan collects into its own buckets a second dehydration plan names only what it left out
+- failing text: AssertionError: expected { version: 2, subjectId: 'u1', …(2) } to deeply equal { version: 2, subjectId: 'u1', …(2) }
+- failing text: AssertionError: expected { version: 2, subjectId: 'u1', …(2) } to deeply equal { version: 2, subjectId: 'u1', …(2) }
+- failing text: AssertionError: expected { version: 2, subjectId: 'u1', …(2) } to deeply equal { version: 2, subjectId: 'u1', …(2) }
+
+### plan-golden: plan-written-order
+- scratch: plan-written-order at d6f67ccf5e
+- edit: the written entries are listed in reverse
+- diff: ee7918c0cb7ee26ae4495363bda23d487579fbea1e693bfcdbe88b5eed797f51 (1 files, +1 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationPlan.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order entries of one subject that all encode are all written under one Dehydrated event
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order includeTrace discloses the trace of every written entry
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order without includeTrace every written entry withholds its trace
+- failing text: AssertionError: expected { version: 2, subjectId: 'u1', …(2) } to deeply equal { version: 2, subjectId: 'u1', …(2) }
+- failing text: AssertionError: expected { version: 2, subjectId: 'u1', …(2) } to deeply equal { version: 2, subjectId: 'u1', …(2) }
+- failing text: AssertionError: expected { version: 2, subjectId: 'u1', …(2) } to deeply equal { version: 2, subjectId: 'u1', …(2) }
+
+### plan-golden: plan-written-count
+- scratch: plan-written-count at d6f67ccf5e
+- edit: Dehydrated counts the entries given, not the entries written
+- diff: cc4b2daa5587afd73656c4f228107fe87adcdc602a6cdb98a47fb8b8950c68c7 (1 files, +1 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationPlan.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order an entry for another subject is one ForeignSubject event
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order a non-finite lower bound is one UnencodablePolicy event beside a written entry
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order a not-a-number bound is one UnencodablePolicy event beside a written entry
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order a fractional relationship depth is one UnencodablePolicy event beside a written entry
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order an entry whose policy does not encode is one UnencodablePolicy event
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order ForeignSubject is listed before UnencodablePolicy when the foreign entry comes last
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order ForeignSubject is listed before UnencodablePolicy when the foreign entry comes first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order an entry both foreign and unencodable is ForeignSubject only
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order an unencodable first entry still names the subject
+- seen failing: packages/react/test/HydrationPlan.test.ts :: each plan collects into its own buckets a second dehydration plan names only what it left out
+- failing text: AssertionError: expected { version: 2, subjectId: 'u1', …(2) } to deeply equal { version: 2, subjectId: 'u1', …(2) }
+- failing text: AssertionError: expected { version: 2, subjectId: 'u1', …(2) } to deeply equal { version: 2, subjectId: 'u1', …(2) }
+- failing text: AssertionError: expected { version: 2, subjectId: 'u1', …(2) } to deeply equal { version: 2, subjectId: 'u1', …(2) }
+
+### plan-golden: plan-bucket-shared-dehydrate
+- scratch: plan-bucket-shared-dehydrate at d6f67ccf5e
+- edit: the dehydration buckets are built once at module scope, so a second call sees the first's
+- diff: 8953e3e12e60a51a1dcddd779a68758e088bf5261d75940d3c2bb656626cba7b (1 files, +2 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationPlan.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order a non-finite lower bound is one UnencodablePolicy event beside a written entry
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order a not-a-number bound is one UnencodablePolicy event beside a written entry
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order a fractional relationship depth is one UnencodablePolicy event beside a written entry
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order an entry whose policy does not encode is one UnencodablePolicy event
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order ForeignSubject is listed before UnencodablePolicy when the foreign entry comes last
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order ForeignSubject is listed before UnencodablePolicy when the foreign entry comes first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order an entry both foreign and unencodable is ForeignSubject only
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order an unencodable first entry still names the subject
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order a single foreign-looking entry names its own subject and is written
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order includeTrace discloses the trace of every written entry
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planDehydration returns the payload and each left-out entry once, in declared order without includeTrace every written entry withholds its trace
+- seen failing: packages/react/test/HydrationPlan.test.ts :: each plan collects into its own buckets a second dehydration plan names only what it left out
+- failing text: AssertionError: an event lists an object that is not one of the input's: expected false to be true
+- failing text: AssertionError: an event lists an object that is not one of the input's: expected false to be true
+- failing text: AssertionError: an event lists an object that is not one of the input's: expected false to be true
+
+### plan-golden: plan-refusal-reason
+- scratch: plan-refusal-reason at d6f67ccf5e
+- edit: the TooDeep and Malformed rows of PAYLOAD_REASONS are swapped
+- diff: a2557fee1ca98a5dc0a349e3a45beaba891b1346036198ba9a201587fa3845fb (1 files, +2 -2)
+- run: vitest --project devtools --project react packages/react/test/HydrationPlan.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration refuses a payload whole with exactly one event and no seeds a value that is not an envelope is one MalformedPayload event with no entries
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration refuses a payload whole with exactly one event and no seeds an envelope whose entries is not an array is one MalformedPayload event with no entries
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration refuses a payload whole with exactly one event and no seeds an envelope with an excess key is MalformedPayload with the entries it showed
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration refuses a payload whole with exactly one event and no seeds a subjectId nested past the bound is PayloadTooDeep
+- failing text: AssertionError: expected { seeded: [], events: [ { …(3) } ] } to deeply equal { seeded: [], events: [ { …(3) } ] }
+- failing text: AssertionError: expected { seeded: [], events: [ { …(3) } ] } to deeply equal { seeded: [], events: [ { …(3) } ] }
+- failing text: AssertionError: expected { seeded: [], events: [ { …(3) } ] } to deeply equal { seeded: [], events: [ { …(3) } ] }
+
+### plan-golden: plan-refusal-entries
+- scratch: plan-refusal-entries at d6f67ccf5e
+- edit: a refusal from the envelope decode hands back no entries
+- diff: 7acbfa6adf415996407709937d0c9cf8816612ea6032e209881c5d210c686ed4 (1 files, +1 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationPlan.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration refuses a payload whole with exactly one event and no seeds an envelope with an excess key is MalformedPayload with the entries it showed
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration refuses a payload whole with exactly one event and no seeds version 3 is UnsupportedPayloadVersion with every entry it carried
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration refuses a payload whole with exactly one event and no seeds a payload with no version is UnsupportedPayloadVersion
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration refuses a payload whole with exactly one event and no seeds a subjectId nested past the bound is PayloadTooDeep
+- failing text: AssertionError: expected { seeded: [], events: [ { …(3) } ] } to deeply equal { seeded: [], events: [ { …(3) } ] }
+- failing text: AssertionError: expected { seeded: [], events: [ { …(3) } ] } to deeply equal { seeded: [], events: [ { …(3) } ] }
+- failing text: AssertionError: expected { seeded: [], events: [ { …(3) } ] } to deeply equal { seeded: [], events: [ { …(3) } ] }
+
+### plan-golden: plan-visible-any
+- scratch: plan-visible-any at d6f67ccf5e
+- edit: the entries a refusal carries are read without checking they form an array
+- diff: b223090062d154bd80c32c954bcc96d1551478139a8030ca441bcd4c57187a2f (1 files, +1 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationPlan.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration refuses a payload whole with exactly one event and no seeds an envelope whose entries is not an array is one MalformedPayload event with no entries
+- failing text: AssertionError: an event lists an object that is not one of the input's: expected false to be true
+
+### plan-golden: plan-version-skipped
+- scratch: plan-version-skipped at d6f67ccf5e
+- edit: the version check passes every payload
+- diff: fb726eb5268b3f4c3b13dbbf5b51dabf044a29ce5bba8af984c19fe1c98541d4 (1 files, +2 -0)
+- run: vitest --project devtools --project react packages/react/test/HydrationPlan.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration refuses a payload whole with exactly one event and no seeds version 3 is UnsupportedPayloadVersion with every entry it carried
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration refuses a payload whole with exactly one event and no seeds a payload with no version is UnsupportedPayloadVersion
+- failing text: AssertionError: expected { seeded: [], events: [ { …(3) } ] } to deeply equal { seeded: [], events: [ { …(3) } ] }
+- failing text: AssertionError: expected { seeded: [], events: [ { …(3) } ] } to deeply equal { seeded: [], events: [ { …(3) } ] }
+
+### plan-golden: plan-mismatch-skipped
+- scratch: plan-mismatch-skipped at d6f67ccf5e
+- edit: a payload naming another subject is not refused
+- diff: 5fb45249ca9113dd65f68fc07de66b5ce0ea6b3b6fc8066f003c49ce587b39eb (1 files, +0 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationPlan.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration refuses a payload whole with exactly one event and no seeds another subject is PayloadSubjectMismatch with every entry, malformed ones included
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration refuses a payload whole with exactly one event and no seeds another subject with no entries is one PayloadSubjectMismatch event with no entries
+- failing text: AssertionError: expected { Object (seeded, events) } to deeply equal { seeded: [], events: [ { …(3) } ] }
+- failing text: AssertionError: expected { seeded: [], events: [ { …(2) } ] } to deeply equal { seeded: [], events: [ { …(3) } ] }
+
+### plan-golden: plan-mismatch-reason
+- scratch: plan-mismatch-reason at d6f67ccf5e
+- edit: the subject check is reported as MalformedPayload
+- diff: f0f4ce2df116ffa23785372c1a81cde040647f22b3cd18833a2b45bf8954c4d8 (1 files, +1 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationPlan.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration refuses a payload whole with exactly one event and no seeds another subject is PayloadSubjectMismatch with every entry, malformed ones included
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration refuses a payload whole with exactly one event and no seeds another subject with no entries is one PayloadSubjectMismatch event with no entries
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration refuses a payload whole with exactly one event and no seeds entries with no subject are PayloadSubjectMismatch
+- failing text: AssertionError: expected { seeded: [], events: [ { …(3) } ] } to deeply equal { seeded: [], events: [ { …(3) } ] }
+- failing text: AssertionError: expected { seeded: [], events: [ { …(3) } ] } to deeply equal { seeded: [], events: [ { …(3) } ] }
+- failing text: AssertionError: expected { seeded: [], events: [ { …(3) } ] } to deeply equal { seeded: [], events: [ { …(3) } ] }
+
+### plan-golden: plan-no-subject-entries
+- scratch: plan-no-subject-entries at d6f67ccf5e
+- edit: entries with no subject are an empty plan
+- diff: 5e74fdad8aa03b4b4691f71f84e4bb3675bf3f3d39d6cb1d99d847ed02ec3a46 (1 files, +1 -3)
+- run: vitest --project devtools --project react packages/react/test/HydrationPlan.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration refuses a payload whole with exactly one event and no seeds entries with no subject are PayloadSubjectMismatch
+- failing text: AssertionError: expected { seeded: [], events: [] } to deeply equal { seeded: [], events: [ { …(3) } ] }
+
+### plan-golden: plan-mismatch-needs-entries
+- scratch: plan-mismatch-needs-entries at d6f67ccf5e
+- edit: another subject is refused only when it carries entries
+- diff: 5df3ef4940819c983d2a8aff9cd8cb1ed97f69ed0f53ea2a37b2597fbbfacd00 (1 files, +1 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationPlan.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration refuses a payload whole with exactly one event and no seeds another subject with no entries is one PayloadSubjectMismatch event with no entries
+- failing text: AssertionError: expected { seeded: [], events: [ { …(2) } ] } to deeply equal { seeded: [], events: [ { …(3) } ] }
+
+### plan-golden: plan-empty-payload-event
+- scratch: plan-empty-payload-event at d6f67ccf5e
+- edit: the empty payload with no subject returns a Seeded event of zero
+- diff: 92e35b52e65cf8a04ee10d0e552235facf2f50e4d66b69ef0adcbeb0de82a81e (1 files, +1 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationPlan.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration refuses a payload whole with exactly one event and no seeds an empty payload with no subject has no event at all
+- failing text: AssertionError: expected { seeded: [], events: [ { …(2) } ] } to deeply equal { seeded: [], events: [] }
+
+### plan-golden: plan-empty-seeded-skipped
+- scratch: plan-empty-seeded-skipped at d6f67ccf5e
+- edit: a Seeded event of zero is left out
+- diff: 28301468a62406529b094b5a8d20f410af6a559b8f4f90a79f16c29d90baf8c7 (1 files, +1 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationPlan.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds an entry nested past the bound alone is one EntryTooDeep event
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds a malformed entry alone is one MalformedEntry event
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds an undecodable policy alone is one UndecodablePolicy event
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds an entry whose trace disagrees with its policy alone is one MalformedEntry event
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds EntryTooDeep precedes UndecodablePolicy when the input lists UndecodablePolicy first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds EntryTooDeep precedes UndecodablePolicy when the input lists EntryTooDeep first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds MalformedEntry precedes UndecodablePolicy when the input lists UndecodablePolicy first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds MalformedEntry precedes UndecodablePolicy when the input lists MalformedEntry first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds EntryTooDeep precedes MalformedEntry when the input lists MalformedEntry first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds EntryTooDeep precedes MalformedEntry when the input lists EntryTooDeep first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds a malformed and a disagreeing entry share one MalformedEntry event in input order
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds a disagreeing entry before a malformed one keeps input order in their shared event
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration refuses a payload whole with exactly one event and no seeds an empty payload for this subject is one Seeded event of zero
+- seen failing: packages/react/test/HydrationPlan.test.ts :: each plan collects into its own buckets a second hydration plan names only its own entries
+- failing text: AssertionError: expected { seeded: [], events: [ { …(3) } ] } to deeply equal { seeded: [], …(1) }
+- failing text: AssertionError: expected { seeded: [], events: [ { …(3) } ] } to deeply equal { seeded: [], …(1) }
+- failing text: AssertionError: expected { seeded: [], events: [ { …(3) } ] } to deeply equal { seeded: [], …(1) }
+
+### plan-golden: plan-entry-order
+- scratch: plan-entry-order at d6f67ccf5e
+- edit: the entry buckets are read in reverse
+- diff: ce4c8b6bf545f3fc6a7bb6d619c2324d446489c8bef13da4c38f5c1461624663 (1 files, +2 -2)
+- run: vitest --project devtools --project react packages/react/test/HydrationPlan.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds EntryTooDeep precedes UndecodablePolicy when the input lists UndecodablePolicy first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds EntryTooDeep precedes UndecodablePolicy when the input lists EntryTooDeep first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds MalformedEntry precedes UndecodablePolicy when the input lists UndecodablePolicy first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds MalformedEntry precedes UndecodablePolicy when the input lists MalformedEntry first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds EntryTooDeep precedes MalformedEntry when the input lists MalformedEntry first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds EntryTooDeep precedes MalformedEntry when the input lists EntryTooDeep first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds all three entry reasons beside a good entry are three events in the declared order
+- failing text: AssertionError: expected { seeded: [], …(1) } to deeply equal { seeded: [], …(1) }
+- failing text: AssertionError: expected { seeded: [], …(1) } to deeply equal { seeded: [], …(1) }
+- failing text: AssertionError: expected { seeded: [], …(1) } to deeply equal { seeded: [], …(1) }
+
+### plan-golden: plan-bucket-input-order
+- scratch: plan-bucket-input-order at d6f67ccf5e
+- edit: each entry bucket lists its entries newest first
+- diff: efe52f551a9223f8d362e539db5cf4dde8e741fd2bcd67c1c8e1404f6e9bfdba (1 files, +3 -3)
+- run: vitest --project devtools --project react packages/react/test/HydrationPlan.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds a malformed and a disagreeing entry share one MalformedEntry event in input order
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds a disagreeing entry before a malformed one keeps input order in their shared event
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds two entries nested past the bound share one EntryTooDeep event
+- failing text: AssertionError: expected { seeded: [], …(1) } to deeply equal { seeded: [], …(1) }
+- failing text: AssertionError: expected { seeded: [], …(1) } to deeply equal { seeded: [], …(1) }
+- failing text: AssertionError: expected { seeded: [ { from: 1, …(3) } ], …(1) } to deeply equal { seeded: [ { from: 1, …(3) } ], …(1) }
+
+### plan-golden: plan-agreement-skipped
+- scratch: plan-agreement-skipped at d6f67ccf5e
+- edit: entryAgrees is not consulted
+- diff: 1ead6c222be5c6e643059e7fcc1ae6159ab9f90c83bff564a45112c5e458142a (1 files, +1 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationPlan.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds an entry whose trace disagrees with its policy alone is one MalformedEntry event
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds a malformed and a disagreeing entry share one MalformedEntry event in input order
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds a disagreeing entry before a malformed one keeps input order in their shared event
+- failing text: AssertionError: expected { Object (seeded, events) } to deeply equal { seeded: [], …(1) }
+- failing text: AssertionError: expected { seeded: [ { from: 1, …(3) } ], …(1) } to deeply equal { seeded: [], …(1) }
+- failing text: AssertionError: expected { Object (seeded, events) } to deeply equal { seeded: [], …(1) }
+
+### plan-golden: plan-entry-reason-swapped
+- scratch: plan-entry-reason-swapped at d6f67ccf5e
+- edit: the entry read and the policy read report each other's malformed reason
+- diff: 9e56de79fc7a41b0459915b191c6984d9d6df28c07e46098c98adedc54ef86e9 (1 files, +2 -2)
+- run: vitest --project devtools --project react packages/react/test/HydrationPlan.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds a malformed entry alone is one MalformedEntry event
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds an undecodable policy alone is one UndecodablePolicy event
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds EntryTooDeep precedes UndecodablePolicy when the input lists UndecodablePolicy first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds EntryTooDeep precedes UndecodablePolicy when the input lists EntryTooDeep first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds MalformedEntry precedes UndecodablePolicy when the input lists UndecodablePolicy first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds MalformedEntry precedes UndecodablePolicy when the input lists MalformedEntry first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds EntryTooDeep precedes MalformedEntry when the input lists MalformedEntry first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds EntryTooDeep precedes MalformedEntry when the input lists EntryTooDeep first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds all three entry reasons beside a good entry are three events in the declared order
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds a malformed and a disagreeing entry share one MalformedEntry event in input order
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds a disagreeing entry before a malformed one keeps input order in their shared event
+- seen failing: packages/react/test/HydrationPlan.test.ts :: each plan collects into its own buckets a second hydration plan names only its own entries
+- failing text: AssertionError: expected { seeded: [], …(1) } to deeply equal { seeded: [], …(1) }
+- failing text: AssertionError: expected { seeded: [], …(1) } to deeply equal { seeded: [], …(1) }
+- failing text: AssertionError: expected { seeded: [], …(1) } to deeply equal { seeded: [], …(1) }
+
+### plan-golden: plan-too-deep-reason
+- scratch: plan-too-deep-reason at d6f67ccf5e
+- edit: an entry nested past the bound is reported as MalformedEntry
+- diff: 0e8d194ffd1854655aa032e7099d2ffb6986ec4cac99e91807b1929d4ac64e13 (1 files, +1 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationPlan.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds an entry nested past the bound alone is one EntryTooDeep event
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds EntryTooDeep precedes UndecodablePolicy when the input lists UndecodablePolicy first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds EntryTooDeep precedes UndecodablePolicy when the input lists EntryTooDeep first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds EntryTooDeep precedes MalformedEntry when the input lists MalformedEntry first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds EntryTooDeep precedes MalformedEntry when the input lists EntryTooDeep first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds all three entry reasons beside a good entry are three events in the declared order
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds two entries nested past the bound share one EntryTooDeep event
+- failing text: AssertionError: expected { seeded: [], …(1) } to deeply equal { seeded: [], …(1) }
+- failing text: AssertionError: expected { seeded: [], …(1) } to deeply equal { seeded: [], …(1) }
+- failing text: AssertionError: expected { seeded: [], …(1) } to deeply equal { seeded: [], …(1) }
+
+### plan-golden: plan-seeded-count
+- scratch: plan-seeded-count at d6f67ccf5e
+- edit: Seeded counts the entries the payload carried, not the seeds
+- diff: 933d01a699ff1c07267d31f6aedd251ab4ed42c83eb3a7c97521a2d07533f2e4 (1 files, +1 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationPlan.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds an entry nested past the bound alone is one EntryTooDeep event
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds a malformed entry alone is one MalformedEntry event
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds an undecodable policy alone is one UndecodablePolicy event
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds an entry whose trace disagrees with its policy alone is one MalformedEntry event
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds EntryTooDeep precedes UndecodablePolicy when the input lists UndecodablePolicy first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds EntryTooDeep precedes UndecodablePolicy when the input lists EntryTooDeep first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds MalformedEntry precedes UndecodablePolicy when the input lists UndecodablePolicy first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds MalformedEntry precedes UndecodablePolicy when the input lists MalformedEntry first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds EntryTooDeep precedes MalformedEntry when the input lists MalformedEntry first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds EntryTooDeep precedes MalformedEntry when the input lists EntryTooDeep first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds all three entry reasons beside a good entry are three events in the declared order
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds a malformed and a disagreeing entry share one MalformedEntry event in input order
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds a disagreeing entry before a malformed one keeps input order in their shared event
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds two entries nested past the bound share one EntryTooDeep event
+- seen failing: packages/react/test/HydrationPlan.test.ts :: each plan collects into its own buckets a second hydration plan names only its own entries
+- failing text: AssertionError: expected { seeded: [], …(1) } to deeply equal { seeded: [], …(1) }
+- failing text: AssertionError: expected { seeded: [], …(1) } to deeply equal { seeded: [], …(1) }
+- failing text: AssertionError: expected { seeded: [], …(1) } to deeply equal { seeded: [], …(1) }
+
+### plan-golden: plan-seed-order
+- scratch: plan-seed-order at d6f67ccf5e
+- edit: the seeds are handed back in reverse
+- diff: 07d38ee41b8c4de531fd9bee16455f4cbd0f20e890e4eb9bd93f64b429db0592 (1 files, +1 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationPlan.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds a payload with nothing to drop seeds every entry under one Seeded event
+- failing text: AssertionError: expected { Object (_tag, evaluationId, ...) } to equal { Object (_tag, evaluationId, ...) }
+
+### plan-golden: plan-resource-dropped
+- scratch: plan-resource-dropped at d6f67ccf5e
+- edit: the seed lookup is asked without the entry's resource
+- diff: bacc26685121df9701899da0adb113dd1d59394bc961afe08430c770c617db1a (1 files, +1 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationPlan.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds an entry's resource is handed to the seed lookup with its policy
+- failing text: AssertionError: expected { Object (seeded, events) } to deeply equal { Object (seeded, events) }
+
+### plan-golden: plan-bucket-shared
+- scratch: plan-bucket-shared at d6f67ccf5e
+- edit: the entry buckets are built once at module scope, so a second call sees the first's
+- diff: 04e302447831c87a5af00eb49bd67cf9605df3089bc43b4d48df5542011f55a9 (1 files, +2 -1)
+- run: vitest --project devtools --project react packages/react/test/HydrationPlan.test.ts
+- exit: 1
+- result: seen failing
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds a malformed entry alone is one MalformedEntry event
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds an undecodable policy alone is one UndecodablePolicy event
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds an entry whose trace disagrees with its policy alone is one MalformedEntry event
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds EntryTooDeep precedes UndecodablePolicy when the input lists UndecodablePolicy first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds EntryTooDeep precedes UndecodablePolicy when the input lists EntryTooDeep first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds MalformedEntry precedes UndecodablePolicy when the input lists UndecodablePolicy first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds MalformedEntry precedes UndecodablePolicy when the input lists MalformedEntry first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds EntryTooDeep precedes MalformedEntry when the input lists MalformedEntry first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds EntryTooDeep precedes MalformedEntry when the input lists EntryTooDeep first
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds all three entry reasons beside a good entry are three events in the declared order
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds a malformed and a disagreeing entry share one MalformedEntry event in input order
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds a disagreeing entry before a malformed one keeps input order in their shared event
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration returns each entry drop once, in declared order, and the seeds two entries nested past the bound share one EntryTooDeep event
+- seen failing: packages/react/test/HydrationPlan.test.ts :: planHydration refuses a payload whole with exactly one event and no seeds an empty payload for this subject is one Seeded event of zero
+- seen failing: packages/react/test/HydrationPlan.test.ts :: each plan collects into its own buckets a second hydration plan names only its own entries
+- failing text: AssertionError: an event lists an object that is not one of the input's: expected false to be true
+- failing text: AssertionError: an event lists an object that is not one of the input's: expected false to be true
+- failing text: AssertionError: an event lists an object that is not one of the input's: expected false to be true
