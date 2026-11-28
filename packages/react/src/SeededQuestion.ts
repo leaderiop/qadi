@@ -287,7 +287,9 @@ export const makeSeededQuestion = (input: {
  * question with no subject stays `Initial`) and its decision key's reactivity, and
  * no seed: a seed's evaluation id belongs to the registry's subject (ADR-QD-217).
  * Weakly held and not tracked by the question book, so an entry lives while a
- * reader or a registry node holds it (ADR-QD-218). One family per runtime, held by
+ * reader or a registry node holds it (ADR-QD-218). No subject is the one exception
+ * to the keying: every question reads the same never-settling atom, which nothing
+ * releases, so it must not be one per question. One family per runtime, held by
  * the provider; this file is budgeted at exactly two counted decision reads, and
  * nothing here reads the waiting flag or a result's tag.
  */
@@ -301,18 +303,23 @@ export const makeSubjectDecisions = (
     (key: {
       readonly policy: Policy;
       readonly resource: Resource | undefined;
-      readonly subject: AuthSubject | undefined;
+      readonly subject: AuthSubject;
     }) =>
       runtime
-        .atom((): Effect.Effect<Decision, EvaluationError, StandingEvaluationServices> =>
-          key.subject === undefined
-            ? Effect.never
-            : evaluate(key.policy, key.resource === undefined ? {} : { resource: key.resource }).pipe(
-                Effect.provideService(CurrentSubject, key.subject),
-              ),
+        .atom(
+          (): Effect.Effect<Decision, EvaluationError, StandingEvaluationServices> =>
+            evaluate(key.policy, key.resource === undefined ? {} : { resource: key.resource }).pipe(
+              Effect.provideService(CurrentSubject, key.subject),
+            ),
         )
         .pipe(runtime.factory.withReactivity([DECISIONS_KEY])),
   );
+  // One for every question: a question with no subject never answers, and a read that
+  // never settles is never released, so one per question would hold a node and a key
+  // for every distinct question asked after a sign-out.
+  const noSubject = runtime.atom((): Effect.Effect<never> => Effect.never);
   return (question, subject) =>
-    family({ policy: question.policy, resource: question.resource, subject });
+    subject === undefined
+      ? noSubject
+      : family({ policy: question.policy, resource: question.resource, subject });
 };

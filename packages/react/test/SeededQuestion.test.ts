@@ -562,6 +562,14 @@ describe("makeSubjectDecisions, the decision of a question for a named subject (
     assert.isTrue(denied !== undefined && !permits(denied));
   });
 
+  it("opens one atom for every question with no subject, so a sign-out retains nothing per question", () => {
+    const open = makeSubjectDecisions(runtime);
+    const first = open({ policy: hasRole("admin") }, undefined);
+    const second = open({ policy: hasRole("editor"), resource: { id: "r1" } }, undefined);
+    assert.strictEqual(first, second);
+    assert.notStrictEqual(first, open({ policy: hasRole("admin") }, visitor));
+  });
+
   it("stays initial for no subject, after the registry has had real turns", async () => {
     const open = makeSubjectDecisions(runtime);
     const registry = makeRegistry();

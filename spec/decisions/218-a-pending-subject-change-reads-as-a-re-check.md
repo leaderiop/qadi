@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-218                                                       |
-> | Revision       | 1.2                                                                |
+> | Revision       | 1.3                                                                |
 > | Effective Date | 2026-11-28                                                         |
 > | Status         | Accepted — amends ADR-QD-017, ADR-QD-093 and ADR-QD-195           |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.2 (2026-11-28): CCR-QD-497 completed: the close measured<br>1.1 (2026-11-28): (f): the suspending reader as shipped, and the rows measured for it (CCR-QD-497)<br>1.0 (2026-11-28): born (CCR-QD-497)                                |
+> | Change History | 1.3 (2026-11-28): one subject equality shared with the subject atom, and one never-settling read for no subject (code review)<br>1.2 (2026-11-28): CCR-QD-497 completed: the close measured<br>1.1 (2026-11-28): (f): the suspending reader as shipped, and the rows measured for it (CCR-QD-497)<br>1.0 (2026-11-28): born (CCR-QD-497)                                |
 
 ---
 
@@ -35,8 +35,8 @@ about to be told, and the read could not see it.
 ## Decision
 
 **(a) Pending is a comparison of two subjects.** A subject change is pending while the provider's `subject` prop is not
-equivalent to the registry's subject by `subjectEquivalence`, lifted over `Option` exactly as `SubjectAtom.ts` lifts it:
-`undefined` equals only `undefined`. The comparison is structural, through `Equal.equals`: never `===`, and never by id alone.
+equivalent to the registry's subject by `subjectEquivalence`, lifted over `Option` as `SubjectAtom.ts`'s `subjectsEqual` lifts it,
+the one definition the registry's subject atom is held by as well, so the two cannot disagree: `undefined` equals only `undefined`. The comparison is structural, through `Equal.equals`: never `===`, and never by id alone.
 A subject rebuilt each render with equal fields is not pending, and a subject with the same id whose roles or attributes
 changed is, because its answers may change and showing the old ones would be the same stale allow.
 [ADR-QD-217](./217-a-seed-is-read-only-by-its-own-subject.md) compares by id, and that is a different question: it decides
@@ -95,6 +95,13 @@ resolution and settle clauses cannot both hold. The gate registry records the qu
 (e), so in those two cases the registry's entry and the render differ for the one commit before the registry holds the
 subject. The rows measured for each case are recorded below, from revision 1.1.
 
+With no subject the reader reads one never-settling atom, held by the family's closure and the same for every question, and not a family entry
+per question: a read that never settles is never released, so one per question would hold a node and a key (the resource among them) for every
+distinct question asked after a sign-out. A change to no subject still leaves the reader suspended.
+
+> **Amended (2026-11-28).** The family is keyed by the question and a subject only; "released when nothing holds its atom" holds for it, and the
+> no-subject read is the one atom that is not released, which is why it is one.
+
 Two providers sharing one atom set each hold a family, so a pending window may evaluate one question twice. That is accepted.
 
 Measured (revision 1.1): each case ran as a test in `packages/react/test/QadiProvider.pending.test.tsx` against the mechanism
@@ -146,7 +153,7 @@ The installed `effect` (4.1.2) and `@effect/atom-react` were read for a module t
 | Mechanism | Module and place | Used, or why not |
 | --------- | ---------------- | ---------------- |
 | Marking a result waiting (d) | `AsyncResult.waiting`, `node_modules/effect/src/reactivity/AsyncResult.ts:395` | Used. It keeps a failure's cause, so a marked `Failed` still carries it. |
-| Comparing two subjects (a) | `Equivalence.mapInput`, `node_modules/effect/src/Equivalence.ts:591`, and `Option.makeEquivalence`, `node_modules/effect/src/Option.ts:3719` | Used, as `SubjectAtom.ts:95-98` uses them: the `Option` lift over `subjectEquivalence`. |
+| Comparing two subjects (a) | `Equivalence.mapInput`, `node_modules/effect/src/Equivalence.ts:591`, and `Option.makeEquivalence`, `node_modules/effect/src/Option.ts:3719` | Used, once, as `SubjectAtom.ts`'s exported `subjectsEqual`: the `Option` lift over `subjectEquivalence`, shared by the subject atom and the pending check. |
 | The subscribed read of the registry's subject (b) | `useAtomValue`, `@effect/atom-react` `src/Hooks.ts:187` | Used. |
 | The suspending read (f) | `useAtomSuspense`, `@effect/atom-react` `src/Hooks.ts:521`, with its one promise per atom at `:455` | Used, unchanged: the reader keeps `suspendOnWaiting: true`. |
 | The asked subject's decision, one atom per question and subject (f) | `Atom.family`, `node_modules/effect/src/reactivity/Atom.ts:1608` (keys compared structurally, values weak) | Used. |
@@ -163,7 +170,7 @@ The installed `effect` (4.1.2) and `@effect/atom-react` were read for a module t
   subject's allow, denial or failure, and the registry's recorded state is `Rechecking`.
 - One more counted read of the decision-read gate (`DecisionOutcome.ts`, 2 to 3).
 - An equal subject costs one equivalence check per provider render and one per gate group render, and nothing else.
-- A suspending reader costs one more evaluation per pending window, for the asked subject, released when nothing holds its atom.
+- A suspending reader costs one more evaluation per pending window, for the asked subject, released when nothing holds its atom; the no-subject read is one shared atom per provider and costs nothing per question.
 - The provider's commit effect, `RegistryOwner.ts` and `SubjectAtom.ts` are unchanged, so ticket 34's reverted write stays
   reverted and the subject still reaches the registry after commit.
 - Where a transition over a revealed boundary or a boundary above the provider is pending, the suspending reader and the
