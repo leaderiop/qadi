@@ -5,12 +5,12 @@
 > | Property       | Value                                                        |
 > | -------------- | ------------------------------------------------------------ |
 > | Document ID    | QADI-BEH-09                                                  |
-> | Revision       | 3.24                                                          |
+> | Revision       | 3.25                                                          |
 > | Effective Date | 2026-10-08                                                   |
 > | Status         | Effective                                                    |
 > | Author         | Qadi Engineering                                             |
 > | Classification | Functional Specification                                     |
-> | Change History | 3.24 (2026-11-26): BEH-QD-793 and BEH-QD-795 new: makeGateRegistry is built where the registry's store lives, and each named barrel lists exactly its package's root surface; the server-rendering requirement names HydrationEngine.ts (ARCH-138, ADR-QD-204, CCR-QD-483)<br>3.23 (2026-11-25): BEH-QD-766 and BEH-QD-767 new; BEH-QD-747 to BEH-QD-750 restated for the owner, with its rows first in each Pinned by; BEH-QD-067 gains an amendment note and a Pinned by paragraph (CCR-QD-478)<br>3.22 (2026-11-25): BEH-QD-749: the recycle writes back the subject of the last commit whose effects ran, even when the reset throws, and the first frame of a reveal after a change made while hidden reads the previous subject; LT6, LT16 to LT18 cited (CCR-QD-474)<br>3.21 (2026-11-25): BEH-QD-067 and BEH-QD-516 restated: the provider holds one registry for its life and recycles it, nothing is disposed; the invariants linked (ADR-QD-195, CCR-QD-474)<br>3.20 (2026-11-25): BEH-QD-746 to BEH-QD-750: a provider's registry has one owner for its lifetime (ARCH-129, ADR-QD-195, CCR-QD-474)<br>3.19 (2026-11-24): BEH-QD-740: the instrument-toggle test is quoted by its current title (CCR-QD-472)<br>3.18 (2026-11-24): BEH-QD-740: QadiContextValue is the atoms, the registry and the gates (ADR-QD-193, CCR-QD-472)<br>3.17 (2026-11-22): BEH-QD-703: pinned by the reconcile test on a real registry (CCR-QD-465)<br>3.16 (2026-11-22): BEH-QD-702: states the writer's contract once and cites only the tests that pin it (CCR-QD-465)<br>3.15 (2026-11-22): BEH-QD-703: pinned by the surviving same-input reconcile test (CCR-QD-465)<br>3.14 (2026-11-22): BEH-QD-702: the writer's contract replaces the failure rule (CCR-QD-465)<br>3.13 (2026-11-22): BEH-QD-701 to BEH-QD-705: gate registration as one keyed reconcile (ARCH-120, CCR-QD-465)<br>3.12 (2026-11-22): BEH-QD-691, BEH-QD-693 and BEH-QD-694: the table-facts test detects a changed row and is no evidence of timing; the provider reads InstrumentedInProduction's condition through holdsHere; the latch is the one rebindable module-scope binding (ARCH-118, CCR-QD-463)<br>3.11 (2026-11-22): BEH-QD-691, BEH-QD-693, BEH-QD-694: one developer-signal table, each default's condition, the once-per-process line (ARCH-118, ADR-QD-184, CCR-QD-463)<br>3.10 (2026-11-19): BEH-QD-327: DiagnosticsOptions.layer (ARCH-107, CCR-QD-451)<br>3.9 (2026-11-18): BEH-QD-327: the feed hands questions beside gates (ARCH-103, CCR-QD-447)<br>3.8 (2026-11-16): BEH-QD-327: the feed hands over the gate registry (ARCH-96, CCR-QD-440)<br>3.7 (2026-11-12): BEH-QD-516 new: the subject stays in the registry for the provider's lifetime; BEH-QD-067's later-change requirement names it (CCR-QD-427)<br>3.6 (2026-11-12): BEH-QD-512..515 new (one sweeper per atom set; the sweep after the pressure; no provider fork and no manual sweep; the bound after unmount); BEH-QD-065 restated without sweepEvictions (ARCH-83, CCR-QD-426)<br>3.5 (2026-10-08): BEH-QD-327 added — a devtools feed reads the provider's own runtime: `useDevtoolsFeed` and `runtimeLayer` (ARCH-34, ADR-QD-053 amendment, CCR-QD-240)<br>3.4 (2026-10-08): BEH-QD-067 — `onDeveloperSignal`, and the requirement that the provider never writes to the console itself (ADR-QD-041 amendment, CCR-QD-203)<br>3.3 (2026-10-07): ARCH-23 — BEH-QD-065's `QadiAtoms` listing takes `decision(policy, resource?)` (`decisionFor` is removed), `decisions`, `gates`, `sweepEvictions` and the `maxTrackedQuestions`/`onGateIdCollision` options it omitted, and "the same atom" becomes "for as long as the atom set tracks the question, whatever the garbage collector does"; BEH-QD-068 gains `useQuestions` and the grouped-registration note (ADR-QD-103, ADR-QD-053 amendment, INV-QD-105, CCR-QD-201)<br>3.2 (2026-10-06): `QadiAtoms.hydrate` takes `DehydratedDecisions` — `DehydratedPayload` is removed with the version-1 payload reader (ADR-QD-078 amendment, CCR-QD-182)<br>3.1 (2026-10-05): ARCH-14 — BEH-QD-066 gains `DecisionOutcome`/`outcomeOf`, a complete state table (`Initial` with `waiting: true`, a `Failure` being re-checked, and `previousSuccess` never read) and the requirement that every surface reads through `outcomeOf`; BEH-QD-307 added (a decision result reads as one of five outcomes); BEH-QD-068's `useCan` paragraph names `outcomeOf` (ADR-QD-093, INV-QD-094, CCR-QD-175)<br>3.0 (2026-10-04): ARCH-05 — `DecisionResult` and `currentDecision` hold a `ClientDecision` (the closed union of an evaluated or a seeded decision), `useDecisionSuspense` returns one, `DeniedNode`'s function takes `Deny | SeededDeny`, and `useProjected` projects through `permits`/`projectVisible`; `QadiAtoms` gains `hydrate`; the `subject` atom compares with `subjectEquivalence` (BEH-QD-066, BEH-QD-068, BEH-QD-065, BEH-QD-067, CCR-QD-156)<br>2.9 (2026-09-19): AC-02/EY-03 — the "depends on `effect` and `react` only" and `getServerSnapshot` paragraphs corrected for CCR-QD-150's `@effect/atom-react` reversal (2026-09-13), which this revision had missed; `useCan`'s "pending, denied and failed" corrected to the fourth state, a re-check, `hooks.ts`'s own doc comment already named<br>2.8 (2026-09-19): BEH-QD-067 — the subject-seeding requirement scoped to initial construction, and a requirement added for a later `subject` prop change: written in an effect, with an accepted one-frame stale-decision window (AC-03/EY-02)<br>2.7 (2026-09-08): The `Can` RECOMMENDED note corrected — `failure ?? fallback` could not distinguish an omitted `failure` from an explicit `failure={null}`; `Can` now renders `fallback` only when `failure` is omitted, and an explicit `null` opts out of it (issue #79, CCR-QD-138)<br>2.6 (2026-09-08): BEH-QD-065 — the `QadiAtoms` interface fence was missing `asked`, cross-referenced to its normative home at BEH-QD-198 (CCR-QD-126)<br>2.5 (2026-08-30): BEH-QD-068 — an already-settled decision MUST still resolve its suspense promise, and a re-checking one MUST still suspend (COMPAT-01, gap G-01-1)<br>2.4 (2026-08-23): BEH-QD-067 — `"use client"` per module, and the server-rendering guarantee (ADR-QD-042 companion work, CCR-QD-057)<br>2.3 (2026-08-23): BEH-QD-065 — `makeQadiAtoms` takes `QadiAtomsOptions` (ADR-QD-041, BEH-QD-152, CCR-QD-056)<br>2.2 (2026-08-23): BEH-QD-072 — a guard hands its denial to the node that replaces it (CCR-QD-054)<br>2.1 (2026-07-26): BEH-QD-071 corrected — atom keying is structural, not by reference (CCR-QD-013)<br>2.0 (2026-07-26): Rebuilt on `effect/reactivity` (CCR-QD-003)<br>1.0 (2026-07-25): Initial release (CCR-QD-001) |
+> | Change History | 3.25 (2026-11-28): BEH-QD-816 to BEH-QD-818 new; BEH-QD-702 restated for the kind-derived wrap fact (ARCH-143, ADR-QD-209, CCR-QD-488)<br>3.24 (2026-11-26): BEH-QD-793 and BEH-QD-795 new: makeGateRegistry is built where the registry's store lives, and each named barrel lists exactly its package's root surface; the server-rendering requirement names HydrationEngine.ts (ARCH-138, ADR-QD-204, CCR-QD-483)<br>3.23 (2026-11-25): BEH-QD-766 and BEH-QD-767 new; BEH-QD-747 to BEH-QD-750 restated for the owner, with its rows first in each Pinned by; BEH-QD-067 gains an amendment note and a Pinned by paragraph (CCR-QD-478)<br>3.22 (2026-11-25): BEH-QD-749: the recycle writes back the subject of the last commit whose effects ran, even when the reset throws, and the first frame of a reveal after a change made while hidden reads the previous subject; LT6, LT16 to LT18 cited (CCR-QD-474)<br>3.21 (2026-11-25): BEH-QD-067 and BEH-QD-516 restated: the provider holds one registry for its life and recycles it, nothing is disposed; the invariants linked (ADR-QD-195, CCR-QD-474)<br>3.20 (2026-11-25): BEH-QD-746 to BEH-QD-750: a provider's registry has one owner for its lifetime (ARCH-129, ADR-QD-195, CCR-QD-474)<br>3.19 (2026-11-24): BEH-QD-740: the instrument-toggle test is quoted by its current title (CCR-QD-472)<br>3.18 (2026-11-24): BEH-QD-740: QadiContextValue is the atoms, the registry and the gates (ADR-QD-193, CCR-QD-472)<br>3.17 (2026-11-22): BEH-QD-703: pinned by the reconcile test on a real registry (CCR-QD-465)<br>3.16 (2026-11-22): BEH-QD-702: states the writer's contract once and cites only the tests that pin it (CCR-QD-465)<br>3.15 (2026-11-22): BEH-QD-703: pinned by the surviving same-input reconcile test (CCR-QD-465)<br>3.14 (2026-11-22): BEH-QD-702: the writer's contract replaces the failure rule (CCR-QD-465)<br>3.13 (2026-11-22): BEH-QD-701 to BEH-QD-705: gate registration as one keyed reconcile (ARCH-120, CCR-QD-465)<br>3.12 (2026-11-22): BEH-QD-691, BEH-QD-693 and BEH-QD-694: the table-facts test detects a changed row and is no evidence of timing; the provider reads InstrumentedInProduction's condition through holdsHere; the latch is the one rebindable module-scope binding (ARCH-118, CCR-QD-463)<br>3.11 (2026-11-22): BEH-QD-691, BEH-QD-693, BEH-QD-694: one developer-signal table, each default's condition, the once-per-process line (ARCH-118, ADR-QD-184, CCR-QD-463)<br>3.10 (2026-11-19): BEH-QD-327: DiagnosticsOptions.layer (ARCH-107, CCR-QD-451)<br>3.9 (2026-11-18): BEH-QD-327: the feed hands questions beside gates (ARCH-103, CCR-QD-447)<br>3.8 (2026-11-16): BEH-QD-327: the feed hands over the gate registry (ARCH-96, CCR-QD-440)<br>3.7 (2026-11-12): BEH-QD-516 new: the subject stays in the registry for the provider's lifetime; BEH-QD-067's later-change requirement names it (CCR-QD-427)<br>3.6 (2026-11-12): BEH-QD-512..515 new (one sweeper per atom set; the sweep after the pressure; no provider fork and no manual sweep; the bound after unmount); BEH-QD-065 restated without sweepEvictions (ARCH-83, CCR-QD-426)<br>3.5 (2026-10-08): BEH-QD-327 added — a devtools feed reads the provider's own runtime: `useDevtoolsFeed` and `runtimeLayer` (ARCH-34, ADR-QD-053 amendment, CCR-QD-240)<br>3.4 (2026-10-08): BEH-QD-067 — `onDeveloperSignal`, and the requirement that the provider never writes to the console itself (ADR-QD-041 amendment, CCR-QD-203)<br>3.3 (2026-10-07): ARCH-23 — BEH-QD-065's `QadiAtoms` listing takes `decision(policy, resource?)` (`decisionFor` is removed), `decisions`, `gates`, `sweepEvictions` and the `maxTrackedQuestions`/`onGateIdCollision` options it omitted, and "the same atom" becomes "for as long as the atom set tracks the question, whatever the garbage collector does"; BEH-QD-068 gains `useQuestions` and the grouped-registration note (ADR-QD-103, ADR-QD-053 amendment, INV-QD-105, CCR-QD-201)<br>3.2 (2026-10-06): `QadiAtoms.hydrate` takes `DehydratedDecisions` — `DehydratedPayload` is removed with the version-1 payload reader (ADR-QD-078 amendment, CCR-QD-182)<br>3.1 (2026-10-05): ARCH-14 — BEH-QD-066 gains `DecisionOutcome`/`outcomeOf`, a complete state table (`Initial` with `waiting: true`, a `Failure` being re-checked, and `previousSuccess` never read) and the requirement that every surface reads through `outcomeOf`; BEH-QD-307 added (a decision result reads as one of five outcomes); BEH-QD-068's `useCan` paragraph names `outcomeOf` (ADR-QD-093, INV-QD-094, CCR-QD-175)<br>3.0 (2026-10-04): ARCH-05 — `DecisionResult` and `currentDecision` hold a `ClientDecision` (the closed union of an evaluated or a seeded decision), `useDecisionSuspense` returns one, `DeniedNode`'s function takes `Deny | SeededDeny`, and `useProjected` projects through `permits`/`projectVisible`; `QadiAtoms` gains `hydrate`; the `subject` atom compares with `subjectEquivalence` (BEH-QD-066, BEH-QD-068, BEH-QD-065, BEH-QD-067, CCR-QD-156)<br>2.9 (2026-09-19): AC-02/EY-03 — the "depends on `effect` and `react` only" and `getServerSnapshot` paragraphs corrected for CCR-QD-150's `@effect/atom-react` reversal (2026-09-13), which this revision had missed; `useCan`'s "pending, denied and failed" corrected to the fourth state, a re-check, `hooks.ts`'s own doc comment already named<br>2.8 (2026-09-19): BEH-QD-067 — the subject-seeding requirement scoped to initial construction, and a requirement added for a later `subject` prop change: written in an effect, with an accepted one-frame stale-decision window (AC-03/EY-02)<br>2.7 (2026-09-08): The `Can` RECOMMENDED note corrected — `failure ?? fallback` could not distinguish an omitted `failure` from an explicit `failure={null}`; `Can` now renders `fallback` only when `failure` is omitted, and an explicit `null` opts out of it (issue #79, CCR-QD-138)<br>2.6 (2026-09-08): BEH-QD-065 — the `QadiAtoms` interface fence was missing `asked`, cross-referenced to its normative home at BEH-QD-198 (CCR-QD-126)<br>2.5 (2026-08-30): BEH-QD-068 — an already-settled decision MUST still resolve its suspense promise, and a re-checking one MUST still suspend (COMPAT-01, gap G-01-1)<br>2.4 (2026-08-23): BEH-QD-067 — `"use client"` per module, and the server-rendering guarantee (ADR-QD-042 companion work, CCR-QD-057)<br>2.3 (2026-08-23): BEH-QD-065 — `makeQadiAtoms` takes `QadiAtomsOptions` (ADR-QD-041, BEH-QD-152, CCR-QD-056)<br>2.2 (2026-08-23): BEH-QD-072 — a guard hands its denial to the node that replaces it (CCR-QD-054)<br>2.1 (2026-07-26): BEH-QD-071 corrected — atom keying is structural, not by reference (CCR-QD-013)<br>2.0 (2026-07-26): Rebuilt on `effect/reactivity` (CCR-QD-003)<br>1.0 (2026-07-25): Initial release (CCR-QD-001) |
 
 ---
 
@@ -961,9 +961,16 @@ every wanted entry in map order, with its identity and its state").
 > **Invariant:** [INV-QD-391](../invariants.md#inv-qd-391-gate-registration-is-reconciled-in-one-step-keyed-by-gate-id)
 > **See:** [ADR-QD-186](../decisions/186-gate-registration-is-one-keyed-reconcile.md)
 
+> **Amended in CCR-QD-488 (ARCH-143, 2026-11-28).** The requirement named the wrap fact as a fourth term of the comparison. A kept
+> registration has the same kind, atom and marker: the wrap fact is derived from the kind (`KIND_FACTS` in `GateWriter.ts`), so
+> it cannot differ while the kind is equal and needs no term of its own, and a change across it re-registers through the kind
+> term ([BEH-QD-818](#beh-qd-818-a-change-of-kind-re-registers-the-instance-including-across-the-wrap-fact)). The table row
+> that named `wraps` is renamed to the title quoted below and its entry is deleted, and the two kind-change rows join the rows
+> that pin the step ([ADR-QD-209](../decisions/209-the-gate-kind-facts-live-beside-gatekind.md)).
+
 ```
 REQUIREMENT: One step MUST keep each live registration whose wanted entry under the
-             same id has the same kind, atom, wraps and marker, and MUST tell its
+             same id has the same kind, atom and marker, and MUST tell its
              handle the wanted state. It MUST unregister every other live
              registration, and then register each wanted entry that was not kept. The
              step MUST NOT mutate the live registrations it is handed. A writer's
@@ -986,7 +993,9 @@ review and not by a test or a gate.
 
 Pinned by `packages/react/test/GateWriter.reconcile.test.ts` ("tells the handle of a kept
 entry the wanted state", "keeps the entry when only the policy or the resource changed",
-"re-registers when only atom, kind, wraps or marker changed, updating its sibling",
+"re-registers when only atom, kind or marker changed, updating its sibling",
+"re-registers when the kind changes from useCan to Can, updating its sibling",
+"re-registers when the kind changes from Can to useCan, updating its sibling",
 "unregisters a dropped id and registers nothing", "calls each live update or unregister in
 order, then each registration", "returns a fresh map and does not mutate the live map it
 is given", "on a real registry a changed identity keeps its id and reports no collision")
@@ -1377,6 +1386,79 @@ wholly public, stay pure `export *`, and the roots of `@qadi/promise` and the tw
 implementation, not a barrel ([ADR-QD-204](../decisions/204-named-barrels-and-visibility-only-files-folded-away.md)).
 
 Pinned by `packages/react/test/surface.test.ts` ("exports exactly these runtime values", "reaches useQadiContext from the package root"), `packages/core/test/surface.test.ts` ("exports exactly these runtime values") and `packages/audit/test/surface.test.ts` ("exports exactly these runtime values"); `packages/devtools/test/surface.test.ts` holds the devtools roots' values the same way; the form of each barrel is `node scripts/check-house-style.mjs`'s `named-barrel` rule, the names are gate 13's (`node scripts/check-api-surface.mjs`), and the kinds against the recorded baseline are `node scripts/surface-diff.mjs compare`'s, run by hand or by a phase and no merge step.
+
+## BEH-QD-816: An instance registers its marker's element exactly when its kind wraps
+
+> **Decision:** [ADR-QD-209](../decisions/209-the-gate-kind-facts-live-beside-gatekind.md) ·
+> **Scope:** [ADR-QD-186](../decisions/186-gate-registration-is-one-keyed-reconcile.md) ·
+> **Invariant:** [INV-QD-437](../invariants.md#inv-qd-437-a-kinds-facts-have-one-home-and-the-identity-carries-none)
+
+```
+REQUIREMENT: A guard's registration MUST carry the element its marker holds exactly when its kind wraps: a kind
+             that wraps registers that element, or `undefined` when the marker is empty, and a kind that does
+             not wrap registers `undefined` whatever its marker holds.
+REQUIREMENT: The wanted identity MUST NOT carry a wrap field, so nothing but the kind decides whether an
+             element is registered.
+```
+
+`reconcile` reads the fact once, as `KIND_FACTS[identity.kind].wraps`, so the element a registration carries is a function of its
+kind and its marker and of nothing else the identity holds. A hook has no node of its own, so a hook's instance is
+enumerable and not locatable; which kinds wrap is the rows of `KIND_FACTS` that say so. The compiler refuses a fresh `GateIdentity` literal that names
+`wraps`, as an excess property of that literal; a value built elsewhere is not a claim of that refusal. Decided by
+`reconcile`'s one read of `KIND_FACTS[identity.kind].wraps` in `GateWriter.ts`.
+
+Pinned by `packages/react/test/GateWriter.reconcile.test.ts` ("registers the marker's element for a wrapping kind that has
+one", "registers undefined for a wrapping kind whose marker is empty", "registers undefined for a non-wrapping kind even when
+its marker holds an element", "registers the marker's element for exactly the kinds that wrap", which runs all eight kinds)
+and `packages/react/test/GateWriter.reconcile.tst.ts` ("a GateIdentity literal with a wraps is refused", "GateIdentity,
+GateWanted and Registered hold exactly their fields"). Specified in ADR-QD-209 (CCR-QD-488).
+
+## BEH-QD-817: The per-kind facts are one closed record keyed by the gate kind in React-free code
+
+> **Decision:** [ADR-QD-209](../decisions/209-the-gate-kind-facts-live-beside-gatekind.md) ·
+> **Scope:** [ADR-QD-111](../decisions/111-a-gate-writer-is-resolved-once-by-its-provider.md) ·
+> **Invariant:** [INV-QD-437](../invariants.md#inv-qd-437-a-kinds-facts-have-one-home-and-the-identity-carries-none)
+
+```
+REQUIREMENT: The facts a gate kind carries, whether it wraps a marker element and whether one hook instance mints one
+             id for each entry name, MUST be one record keyed by exactly the gate kinds and declared in React-free
+             code beside the kind.
+REQUIREMENT: A record literal that omits a kind MUST be refused at its declaration, one that adds a key for a kind that
+             does not exist MUST be refused there as an excess property, and a reader MUST be able to count on a row
+             for every kind: a `Partial` annotation is refused at each reader.
+REQUIREMENT: A kind added to the union MUST NOT compile until it states both facts.
+```
+
+The record is `KIND_FACTS: Readonly<Record<GateKind, KindFacts>>` in `GateWriter.ts`, right after `GateKind`, its eight rows
+written out literally with no helper, no default row and no `Object.hasOwn`: the key always comes from a literal call site, so
+it cannot fall outside the union. `reconcile` and `useGates` index it directly. Its module is package-private, so this listing is
+a requirement block and not a compiled example. Decided by `KIND_FACTS`'s annotation in `GateWriter.ts`.
+
+Pinned by `packages/react/test/GateKindFacts.tst.ts` ("the record's keys are exactly the gate kinds", "its rows are exactly
+the facts type and the whole is a readonly record over the kinds", "the facts type has exactly the wraps and grouped members",
+"a record missing a kind is refused beside the same record with all eight") and `packages/react/test/GateKindFacts.test.ts`
+("holds exactly the wrap and grouped facts of the eight kinds"). Specified in ADR-QD-209 (CCR-QD-488).
+
+## BEH-QD-818: A change of kind re-registers the instance, including across the wrap fact
+
+> **Decision:** [ADR-QD-209](../decisions/209-the-gate-kind-facts-live-beside-gatekind.md) ·
+> **Scope:** [ADR-QD-186](../decisions/186-gate-registration-is-one-keyed-reconcile.md) ·
+> **Invariant:** [INV-QD-391](../invariants.md#inv-qd-391-gate-registration-is-reconciled-in-one-step-keyed-by-gate-id)
+
+```
+REQUIREMENT: When the kind of a live registration's wanted identity differs from the kind it registered with, the step MUST
+             unregister it and register it again, whether or not the two kinds agree on the wrap fact, and the element it
+             registers MUST be the one its new kind's row states.
+```
+
+The wrap fact is derived from the kind, so the comparison has no term for it: the `kind` term is the only one that makes a change
+from `useCan` to `Can`, or back, re-register, and a comparison that tested the wrap fact in its place would leave the change
+between two kinds that agree on it unseen. Both directions are pinned because the two kinds sit on either side of the fact.
+Decided by `sameIdentity`'s `a.kind === b.kind` term in `GateWriter.ts`.
+
+Pinned by `packages/react/test/GateWriter.reconcile.test.ts` ("re-registers when the kind changes from useCan to Can, updating
+its sibling", "re-registers when the kind changes from Can to useCan, updating its sibling", "re-registers when only atom, kind
+or marker changed, updating its sibling"). Specified in ADR-QD-209 (CCR-QD-488).
 
 ---
 
