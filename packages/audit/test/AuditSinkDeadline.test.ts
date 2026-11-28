@@ -368,6 +368,59 @@ describe("a live probe is not abandoned at the reset timeout (ADR-QD-158)", () =
     }));
 });
 
+describe("a record does not wait on a staging store its breaker has shed (ADR-QD-219)", () => {
+  /** Yields ten times without moving the clock, then answers whether the fiber has settled; an unsettled one is interrupted. */
+  const settledWithoutTheClock = (fiber: Fiber.Fiber<Option.Option<void>>) =>
+    Effect.gen(function* () {
+      for (let turn = 0; turn < 10; turn++) yield* Effect.yieldNow;
+      const settled = fiber.pollUnsafe() !== undefined;
+      if (!settled) yield* Fiber.interrupt(fiber);
+      return settled;
+    });
+
+  it.effect("a hung stage: once the staging breaker is open, a record with the trail breaker open settles without waiting", () =>
+    Effect.gen(function* () {
+      // On the base the second record stages under no breaker of its own, so it waits the store's deadline; with the fix
+      // the staging breaker opened at the first timeout sheds that call.
+      const trail = trailBy((_entry, call) => (call === 0 ? AuditPortReply.Fail({ cause: "offline" }) : undefined));
+      const staging = AuditStagingPortTest({ stage: () => AuditPortReply.Never() });
+      const sink = sinkOver(Layer.merge(trail.layer, staging.layer), { failureThreshold: 1 });
+
+      yield* Effect.gen(function* () {
+        const first = yield* forkRecord(decisionRecord({ evaluationId: "trips-both" }));
+        yield* TestClock.adjust(PAST_DEADLINE);
+        yield* Fiber.join(first);
+        const fiber = yield* forkRecord(decisionRecord({ evaluationId: "after" }));
+        assert.isTrue(yield* settledWithoutTheClock(fiber), "the record waited on the staging store");
+        yield* Fiber.join(fiber);
+        assert.deepStrictEqual(sink.outcomes(), ["WriteFailed/StageFailed", "Skipped/StageShed"]);
+        assert.strictEqual(staging.stageCalls().length, 1, "the shed record never reached the staging store");
+      }).pipe(Effect.provide(sink.layer));
+    }));
+
+  it.effect("a hung commit: once the staging breaker is open, a record settles without waiting on commit", () =>
+    Effect.gen(function* () {
+      // On the base the second record commits under no breaker of its own, so it waits the store's deadline; with the fix
+      // the staging breaker opened at the first timeout sheds that call.
+      const trail = AuditTrailPortTest();
+      const staging = AuditStagingPortTest({ commit: () => AuditPortReply.Never() });
+      const sink = sinkOver(Layer.merge(trail.layer, staging.layer), { failureThreshold: 1 });
+
+      yield* Effect.gen(function* () {
+        const first = yield* forkRecord(decisionRecord({ evaluationId: "hung-commit" }));
+        yield* TestClock.adjust(PAST_DEADLINE);
+        yield* Fiber.join(first);
+        const fiber = yield* forkRecord(decisionRecord({ evaluationId: "after" }));
+        assert.isTrue(yield* settledWithoutTheClock(fiber), "the record waited on the staging store");
+        yield* Fiber.join(fiber);
+        assert.deepStrictEqual(sink.outcomes(), ["Written/CommitFailed", "Written/StageShed"]);
+        assert.strictEqual(trail.written().length, 2);
+        assert.strictEqual(staging.stageCalls().length, 1);
+        assert.strictEqual(staging.commitCalls().length, 1);
+      }).pipe(Effect.provide(sink.layer));
+    }));
+});
+
 describe("the probe's bound comes from the sink (ADR-QD-158)", () => {
   it.effect("with staging wired, a claimed window is kept for two deadlines, the stage's and the write's", () =>
     Effect.gen(function* () {
