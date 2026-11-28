@@ -91,3 +91,11 @@ without ever letting a cache hit change what got decided.
 ```ts
 const cached = evaluate(canEdit).pipe(Effect.provide(decisionCacheLayer({ capacity: 500 })));
 ```
+
+The cache keys each lookup on a snapshot of the question, written to text when the lookup runs, so an
+object you change in place afterwards is a new question at the next lookup and never gets the answer
+cached for the old one. Changing an object while its evaluation is running is out of contract. A
+question that holds a class instance (an ORM entity, a `URL`, a boxed primitive), a function, a cycle, or
+anything too large to key is evaluated every time, reported as a cache miss and never shared, so pass
+plain data when you want a hit. The cost of this is that each lookup reads the whole subject and the
+whole resource, so a hit on a large one costs more than it used to.
