@@ -97,7 +97,7 @@ The owner attached these to v1.13 on 2026-11-27, moving them out of Future Requi
   - A subject that is `undefined` from mount still serves the seed until it is defined.
   - X → Y → X never brings the seed back.
   - Whether a registry recycle clears the spent flag is decided at discuss (spent-forever is the safe reading).
-- [ ] **SEED-03**: An end-to-end test through `QadiProvider` shows that a seed hydrated for one subject is never shown to a provider whose subject differs.
+- [x] **SEED-03**: An end-to-end test through `QadiProvider` shows that a seed hydrated for one subject is never shown to a provider whose subject differs.
   - The render-sequence tests in `QadiProvider.test.tsx` stay unchanged.
   - The pure spend rule sits in a file the React mutation gate measures, or that gate's file list is extended.
 - [ ] **SEED-04**: INV-QD-022 and BEH-QD-151 are restated, and `DECISION_READ_BUDGET` is unchanged.
@@ -215,7 +215,7 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | CKEY-05 | Phase 102 | Complete |
 | SEED-01 | Phase 103 | Complete |
 | SEED-02 | Phase 103 | Complete |
-| SEED-03 | Phase 103 | Pending |
+| SEED-03 | Phase 103 | Complete |
 | SEED-04 | Phase 103 | Pending |
 | SUBJ-01 | Phase 104 | Pending |
 | SUBJ-02 | Phase 104 | Pending |
