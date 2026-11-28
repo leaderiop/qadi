@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 102
 current_phase_name: The decision cache is keyed on a snapshot
 status: executing
-stopped_at: Completed 102-03-PLAN.md
-last_updated: "2026-11-28T00:30:47.775Z"
+stopped_at: Completed 102-04-PLAN.md
+last_updated: "2026-11-28T00:44:55.579Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase QD-102 execution started
-state_head: 6188830cd156c7378fbac5df609cbefbd4b5be12
+state_head: 97f01b66b2332d44f0af75d23a3027c068cedb75
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 42
-  completed_plans: 34
+  completed_plans: 35
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 ## Current Position
 
 Phase: QD-102 (The decision cache is keyed on a snapshot) — EXECUTING
-Plan: 4 of 11
+Plan: 5 of 11
 Status: Executing Phase QD-102
 Last activity: 2026-11-28 — Phase QD-102 execution started
 
@@ -782,6 +782,7 @@ Progress: [███░░░░░░░] 33%
 | Phase QD-102 P01 | 16min | 3 tasks | 5 files |
 | Phase QD-102 P02 | 25min | 2 tasks | 3 files |
 | Phase QD-102 P03 | 20min | 2 tasks | 8 files |
+| Phase 102 P04 | 30min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -1416,6 +1417,8 @@ Progress: [███░░░░░░░] 33%
 - [Phase QD-102]: Phase ids reserved: ADR-QD-216, CCR-QD-495, INV-QD-447, INV-QD-448, BEH-QD-842, BEH-QD-843, BEH-QD-844
 - [Phase QD-102]: 102-02: the collision regression reads a counting getter on the resource id (33 reads at 16 stored, 129 at 64 on the base); no clock is read
 - [Phase QD-102]: ADR-QD-216 states the two-level storage shape per the spike rule (436.9 ns vs 429.2 ns line; 7.7 ns margin inside timer resolution) and is amended if the A/B of record does not hold it
+- [Phase 102]: questionKey lives in Question.ts (no import cycle), and its final bound check is by construction: each part is walked with what the earlier parts left
+- [Phase 102]: walkKey charges a container's key names as the walk reads each child, so an overflow names the key that tipped the budget
 
 ### Pending Todos
 
@@ -1505,8 +1508,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-28T00:30:47.481Z
-Stopped at: Completed 102-03-PLAN.md
+Last session: 2026-11-28T00:44:55.380Z
+Stopped at: Completed 102-04-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
