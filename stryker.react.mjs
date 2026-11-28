@@ -1,8 +1,8 @@
 /**
  * Mutation testing for `@qadi/react`'s **decision read**, its **question
- * book**, its **hydration event projection**, its **sweep scheduler** and its
- * **registry lease** and its **registry owner**, and nothing else in that package.
- * The **seed standing** is mutated too, and it is the one place a seed is spent.
+ * book**, its **hydration event projection**, its **sweep scheduler**, its
+ * **registry lease**, its **registry owner** and its **seed standing**, and
+ * nothing else in that package.
  *
  * `stryker.config.mjs` keeps `@qadi/react` out of the core run because the
  * package is "a thin binding over `effect/reactivity` plus render code" — and
@@ -30,8 +30,8 @@
  * mutant in this package would have no covering test there. The covering tests
  * are `packages/react/test/DecisionOutcome.test.ts`, `QuestionBook.test.ts`,
  * `HydrationEvent.test.ts`, `SweepScheduler.test.ts`, `RegistryLease.test.ts`,
- * `RegistryOwner.test.ts` and `SeedStanding.test.ts` (no rendering, fast), plus whatever else in the package reaches the module —
- * `perTest` coverage analysis runs only those.
+ * `RegistryOwner.test.ts` and `SeedStanding.test.ts` (no rendering, fast), plus whatever else in
+ * the package reaches the module — `perTest` coverage analysis runs only those.
  *
  * @type {import('@stryker-mutator/api/core').PartialStrykerOptions}
  */
