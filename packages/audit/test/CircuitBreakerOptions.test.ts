@@ -26,7 +26,7 @@ import { InvalidAuditSinkOption } from "../src/InvalidAuditSinkOption.ts";
 import type { AuditWriteOutcome } from "../src/AuditWriteOutcome.ts";
 import { decisionRecord } from "./helpers.ts";
 
-const OPTIONS = { failureThreshold: 3, resetTimeoutMs: 10_000 };
+const OPTIONS = { failureThreshold: 3, resetTimeoutMs: 10_000, probeBound: Duration.zero };
 
 /** The refusal's shape: the typed failure is an `InvalidAuditSinkOption` naming the option and the raw value received. */
 const assertRefusal = (cause: Cause.Cause<unknown>, option: string, received: unknown, message?: string) => {

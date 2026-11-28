@@ -1,6 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import * as Clock from "effect/Clock";
 import * as Deferred from "effect/Deferred";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Latch from "effect/Latch";
@@ -12,7 +13,7 @@ import { isolatedMetrics } from "@qadi/testing";
 import { makeCircuitBreaker, transitionsTotal } from "../src/CircuitBreaker.ts";
 import type { CircuitBreaker } from "../src/CircuitBreaker.ts";
 
-const OPTIONS = { failureThreshold: 3, resetTimeoutMs: 10_000 };
+const OPTIONS = { failureThreshold: 3, resetTimeoutMs: 10_000, probeBound: Duration.zero };
 
 /** One admitted write that fails, as the sink's `attempt` reports it. */
 const failOnce = (b: CircuitBreaker) =>
@@ -372,7 +373,7 @@ describe("CircuitBreaker — a failure landing on an already-Open breaker is not
     Effect.gen(function* () {
       const transitions = yield* isolatedMetrics(
         Effect.gen(function* () {
-          const breaker = yield* makeCircuitBreaker({ failureThreshold: 25, resetTimeoutMs: 10_000 });
+          const breaker = yield* makeCircuitBreaker({ ...OPTIONS, failureThreshold: 25 });
           yield* Effect.all(
             Array.from({ length: 30 }, () => failOnce(breaker)),
             { concurrency: "unbounded" },
@@ -466,7 +467,7 @@ describe("CircuitBreaker — an outcome counts only toward the window that admit
 
   it.effect("only a permit's first attempt counts, even within the same window", () =>
     Effect.gen(function* () {
-      const breaker = yield* makeCircuitBreaker({ failureThreshold: 2, resetTimeoutMs: 10_000 });
+      const breaker = yield* makeCircuitBreaker({ ...OPTIONS, failureThreshold: 2 });
       yield* breaker.withPermit((p) =>
         p._tag === "Admitted"
           ? p.attempt(Effect.void).pipe(Effect.andThen(p.attempt(Effect.fail("offline"))))
@@ -499,7 +500,7 @@ describe("CircuitBreaker — concurrent record() calls (Qadi.ts's filter/filterS
       Effect.gen(function* () {
         const transitions = yield* isolatedMetrics(
           Effect.gen(function* () {
-            const breaker = yield* makeCircuitBreaker({ failureThreshold: 25, resetTimeoutMs: 10_000 });
+            const breaker = yield* makeCircuitBreaker({ ...OPTIONS, failureThreshold: 25 });
 
             yield* Effect.all(
               Array.from({ length: 25 }, () => failOnce(breaker)),
@@ -631,7 +632,7 @@ describe("PROPERTY: the breaker matches a pure reference model", () => {
         const { failureThreshold, resetTimeoutMs } = scenario;
         const outcome = yield* isolatedMetrics(
           Effect.gen(function* () {
-            const breaker = yield* makeCircuitBreaker({ failureThreshold, resetTimeoutMs });
+            const breaker = yield* makeCircuitBreaker({ ...OPTIONS, failureThreshold, resetTimeoutMs });
             const model: Model = {
               tag: "Closed",
               failures: 0,

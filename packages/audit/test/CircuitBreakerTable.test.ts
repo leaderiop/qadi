@@ -14,6 +14,7 @@
  * sees the second permit refused.
  */
 import { assert, describe, it } from "@effect/vitest";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Latch from "effect/Latch";
@@ -23,7 +24,7 @@ import { isolatedMetrics } from "@qadi/testing";
 import { makeCircuitBreaker, transitionsTotal } from "../src/CircuitBreaker.ts";
 import type { CircuitBreaker } from "../src/CircuitBreaker.ts";
 
-const OPTIONS = { failureThreshold: 3, resetTimeoutMs: 10_000 };
+const OPTIONS = { failureThreshold: 3, resetTimeoutMs: 10_000, probeBound: Duration.zero };
 
 const STATUSES: ReadonlyArray<string> = ["Closed", "Open", "HalfOpen"];
 

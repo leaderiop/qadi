@@ -22,7 +22,7 @@ import {
 } from "../src/CircuitBreaker.ts";
 import type { Event, State, Transition } from "../src/CircuitBreaker.ts";
 
-const RULES = { failureThreshold: 3, resetTimeoutMillis: 100 };
+const RULES = { failureThreshold: 3, resetTimeoutMillis: 100, probeBoundMillis: 0 };
 const at = step(RULES);
 
 const closed = (generation: number, consecutiveFailures = 0): StateClosed =>
@@ -190,7 +190,7 @@ describe("the breaker's transition function (BRKR-01, BRKR-04)", () => {
         FastCheck.integer({ min: 1, max: 200 }),
         FastCheck.array(command, { maxLength: 60 }),
         (failureThreshold, resetTimeoutMillis, commands) => {
-          const run = step({ failureThreshold, resetTimeoutMillis });
+          const run = step({ ...RULES, failureThreshold, resetTimeoutMillis });
           let state: State = closed(0);
           let now = 0;
           const claimsWon = new Map<number, number>();
