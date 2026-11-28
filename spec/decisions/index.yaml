@@ -662,3 +662,7 @@ entries:
     file: "216-the-decision-cache-is-keyed-on-a-snapshot-of-the-question.md"
     title: "The decision cache is keyed on a snapshot of the question"
     status: "Accepted — amends ADR-QD-031"
+  - id: "ADR-QD-217"
+    file: "217-a-seed-is-read-only-by-its-own-subject.md"
+    title: "A seed is read only by its own subject"
+    status: "Accepted — amends ADR-QD-039 and ADR-QD-149"

@@ -1,0 +1,185 @@
+# ADR-QD-217 — A seed is read only by its own subject
+
+> **Document Control**
+>
+> | Property       | Value                                          |
+> | -------------- | ---------------------------------------------- |
+> | Document ID    | QADI-ADR-217                                   |
+> | Revision       | 1.0                                            |
+> | Effective Date | 2026-11-28                                     |
+> | Status         | Accepted — amends ADR-QD-039 and ADR-QD-149    |
+> | Author         | Qadi Engineering                               |
+> | Classification | Architecture Decision Record                   |
+> | Change History | 1.0 (2026-11-28): born (CCR-QD-496)            |
+
+---
+
+## Context
+
+A seed is one server decision made for one subject id (`SeededDecision.ts`: each seed carries the `subjectId` it was
+made for). `hydrate` checks the payload's subject id against the subject passed to it (`HydrationEngine.ts:646`) and builds
+every seed with that id. After that, nothing compares a seed with the subject the registry actually holds.
+`SeededQuestion.ts`'s `read` serves the seed whenever the computed result is `Initial` and this registry's client has not
+answered; it reads the computation, never the subject. The computation returns `Effect.never` while the subject is
+`undefined`, so its result stays `Initial` for good. The registry's one piece of per-registry state is a flag set only by
+the client's first answer of its own.
+
+Each of the following was probed on the base, through a real `Atom.runtime` whose `AttributeResolver` never answers, a seed
+for subject `x` (an allow) and the policy `hasAttribute("standing", eq(literal("good")))`. In each, `read` returned the
+seed, an allow for a subject that is no longer, or never was, the one asking:
+
+- the subject is X with the check pending, then becomes Y (the seed is served before and after);
+- the subject is X with the check pending, then becomes `undefined` (the seed is served right after, and after a real turn:
+  it stays up for good);
+- the subject is `undefined` from mount, then becomes Y (the seed is served after Y arrives);
+- the subject is X, then Y, then X (the seed is served throughout, and nothing spends it, so "never comes back" is vacuous);
+- the subject is Y from mount with an X seed (the seed is served);
+- a provider whose `subject` is Y, given `initialValues` hydrated for X, renders the allow.
+
+A seed is not an authority ([ADR-QD-039](./039-a-seed-is-not-an-authority.md)): it covers `Initial` and nothing else, and
+every doubt spends it. A seed made for another subject is the largest doubt there is, and it was the one nothing checked.
+
+## Decision
+
+**(a) Where the rule lives.** In `read`, and only there. It is the one place that holds both the registry's subject and this
+registry's seed. `hydrate` cannot hold it: it sees a subject passed as an argument, never a provider's, and a provider's
+subject moves after `hydrate` has run. The rule runs on every build of `read`, before the existing `Initial` branch.
+
+**(b) Subjects compare by id.** The registry's subject id against the seed's `subjectId`. The payload withholds the rest of
+the subject, so there is nothing to compare structurally against, and `hydrate`'s own check is by id: one rule, one
+comparison. `subjectEquivalence` stays the subject atom's equality. It decides whether the computation re-runs, not whose
+seed this is. A same-id subject whose roles or attributes changed keeps the seed until its own first answer: that is the
+first-paint cover of BEH-QD-151 and the subject atom already re-runs the computation for it, so the client's answer
+supersedes the seed as soon as it exists (INV-QD-028).
+
+**(c) The standing.** A seed's standing in a registry is a closed union:
+
+| Standing    | Meaning                                                              |
+| ----------- | -------------------------------------------------------------------- |
+| `Unclaimed` | no defined subject has been seen in this registry yet                |
+| `Held`      | the last defined subject seen in this registry is the seed's         |
+| `Spent`     | the seed is spent in this registry, and nothing brings it back       |
+
+One step takes the standing, the registry's subject id (or `undefined`), whether this registry holds a seed and its
+`subjectId`, and whether the question is `answered` (the computed result is not `Initial`), and returns the next standing and
+whether the step announces a re-check. The subject is checked before the answer (e):
+
+| Standing              | Subject                                        | Answered | Next        | Announces |
+| --------------------- | ---------------------------------------------- | -------- | ----------- | --------- |
+| `Spent`               | any                                            | any      | `Spent`     | no        |
+| `Unclaimed` / `Held`  | defined, its id differs from the seed's        | any      | `Spent`     | no        |
+| `Held`                | `undefined`                                    | any      | `Spent`     | no        |
+| `Unclaimed` / `Held`  | the seed's id, or `undefined` while `Unclaimed` | yes      | `Spent`     | yes       |
+| `Unclaimed` / `Held`  | the seed's id                                  | no       | `Held`      | no        |
+| `Unclaimed`           | `undefined`                                    | no       | `Unclaimed` | no        |
+
+With no seed in this registry the only move is an answer to `Spent`, with no announcement: that keeps "a grant given after
+the client has answered is never read". The seed is served exactly when the next standing is not `Spent` and the result is
+`Initial`. Without the `Unclaimed` and `Held` split, "spend when the subject is `undefined`" would spend every seed under
+`subject={undefined}` from mount and take away the first frame the seed exists for; only a defined subject that leaves
+spends it.
+
+The step lives in a package-private `packages/react/src/SeedStanding.ts` and is dispatched by a table indexed by the
+standing (`Record<SeedStanding, …>`): a key the code itself wrote, so a missing row is a compile error and no fail-closed
+row is needed. That is AGENTS.md §5a's third dispatch form (CCR-QD-458; `SharedComputation.ts`'s `afterReset` and
+`afterLastLeave` are the precedent). The file holds no `AsyncResult` token (`answered` is a boolean `read` already derives),
+so `DECISION_READ_BUDGET` is unchanged. It is not exported from the barrel.
+
+Rejected: a second boolean `spent` beside the announcement flag (two booleans allow four states where three exist, and
+"announced" was only ever "spent by an answer"), and a `Data.TaggedEnum` (nothing carries a payload, and a literal union is
+what `outcomeOf`'s siblings use).
+
+**(d) The subscribed read, and the diamond's second rebuild.** `read` reads the subject atom with a subscribed `get`, and
+`get.addFinalizer(live())` stays the first statement, so a question is still counted live before its subject is read. The
+non-subscribing one-shot read (`Atom.ts:183`, `get.once`) was probed and is not enough: it closes "the subject is Y from mount"
+and the provider case, and leaves "another subject while pending" open, because the computation rebuilds from `Initial` to an
+equal `Initial` and so does not notify `read` (`AtomRegistry.ts:1007-1020`, `:1036-1050`). With the direct dependency `read`
+depends on the subject twice over, directly and through the computation, and the registry rebuilds a valid child once per
+changed parent (`affectedBy`, `AtomRegistry.ts:1058-1063`, answers `true` for a valid node): one extra rebuild of `read` per
+subject change, never per evaluation. The probe of this variant passed every other test of the React suite (713 of 714) and
+every render-sequence test of `QadiProvider.test.tsx` unchanged.
+
+One existing expectation moves, and the owner approved moving it on 2026-11-28 (asked once, answering "Amend the test"):
+`SeededQuestion.test.ts`'s "counts the question live before its computation reads the subject, once per computation" expected
+`["live", "release", "live after subject"]` and now expects `["live", "release", "live after subject", "release", "live after subject"]`.
+Its subject, that a question is counted live before the subject is read, still holds, and the liveness count stays balanced
+(each `live` has its `release`). No render sequence moves. The non-subscribing variant that kept the old expectation green
+left the defect open, and no third design was found that closes both.
+
+**(e) The subject is checked before the answer.** A policy that needs no resolver answers in the same build as a subject
+change. If the answer were checked first, a change from X to Y would announce a re-check that compares X's seed with Y's
+decision: a false mismatch, counted in `qadi_hydration_mismatches_total` and reported through `onHydrationMismatch`. On the
+base it is announced. Checking the subject first spends the seed with no announcement, so the events stay true.
+
+**(f) Per registry, and a recycle.** The state stays in the per-registry `WeakMap` and its value changes from an announcement
+flag to the seed's standing, starting `Unclaimed`; two providers over one atom set each get their own first answer, as
+before. A recycle is `reset` on the same registry object ([ADR-QD-195](./195-a-providers-registry-has-one-owner-for-its-lifetime.md),
+[ADR-QD-199](./199-a-providers-registry-lifetime-has-a-react-free-owner.md)): it clears every node, the grant node with it
+(`AtomRegistry.ts:727-738`), and re-applies no `initialValues`, so after any recycle the registry finds no seed. The
+`WeakMap` key is the same object, so the standing survives, and `Spent` stays `Spent`. A new registry starts `Unclaimed` and
+holds only the grants it was built with ([ADR-QD-149](./149-a-seed-is-held-by-its-question.md)); a host passing an X payload
+to a provider whose subject is Y has the seed spent on that registry's first read. Nothing clears `Spent`, so there is no code
+path that could bring a spent seed back.
+
+**(g) Spent silently.** No new `HydrationEvent` variant and no new metric. `Rechecked` and `qadi_hydration_rechecks_total`
+mean this client re-answered its own seed, which Y's answer is not, so it is neither counted nor compared. (e) makes the
+existing events true where they could lie. A seed counted by `qadi_hydration_seeded_total` and never re-checked is already
+normal (a seeded question no gate mounts), so no metric reads wrongly. A new variant would need a new `@qadi/core` metric, a
+row in the metric table and a reporter, for an observation nobody asked for.
+
+**(h) `hydrate` is unchanged.** No provider argument and no signature change. `initialValues` are opaque by design (ADR-QD-039,
+ADR-QD-149) and the subject is not part of them. The provider seeds its subject when it builds its registry
+(`RegistryOwner.ts:62-64`), so the first `read` of a seeded question already holds the provider's subject and (c) spends a
+foreign seed before anything renders it. Binding a provider's subject into `hydrateDecisions` was rejected: a public signature
+change with no gain over (c), and it would still need the `read` rule for every later subject change.
+
+**(i) Tests, mutation, no bench.** The regressions are written at the atom-graph level in `SeededQuestion.test.ts`, through
+`makeSeededQuestion` with a real `Atom.runtime` whose resolver never answers (it builds no port error, so `PORT_DOUBLE_BUDGET`
+is untouched), on the base first, each failing text recorded. `SeedStanding.test.ts` is an exhaustive table test, one row per
+cell and the no-seed rows, with a property that once `Spent` the standing is `Spent` and nothing is announced after it.
+`QadiProvider.seed.test.tsx` shows end to end that a provider whose subject is Y, given an X payload, renders the pending node
+and never the allow, and that a provider mounted for X shows the seed, then never again after its subject moves to Y and back.
+`SeedStanding.ts` joins `stryker.react.mjs`'s mutate list with a floor of no surviving and no uncovered mutant. `SeededQuestion.ts`
+stays out of that list (the gate mutates what decides, and the deciding now lives in `SeedStanding.ts`) and its score is
+measured at the base and at the close with the same invocation, and may not fall. There is no bench: `@qadi/react` has none,
+and the added work per build of `read` is one registry read of a kept-alive atom, one `getNodes().get` and one table lookup,
+constant and not per policy node.
+
+**(j) Effect-native check.** The installed `effect` was read for a module that does this before one was written:
+
+| Module | Where | Why it does not fit |
+| ------ | ----- | ------------------- |
+| `Hydration.dehydrate` | `effect/reactivity/Hydration.ts:94` | Carries no subject and decodes nothing untrusted; it serialises atoms, so it cannot hold a rule about whose seed a registry may read. |
+| `Hydration.hydrate` | `effect/reactivity/Hydration.ts:166` | The same: it writes values into a registry, with no subject, and the payload's own check is `hydrate`'s in `HydrationEngine.ts`, which cannot see a provider's subject (ADR-QD-039). |
+| `Atom.once` (`get.once`) | `Atom.ts:183` | The effect-native non-subscribing read; probed in (d) and it leaves "another subject while pending" open, because `read` is then never rebuilt by a subject change the computation answers with an equal `Initial`. |
+| `AtomRegistry.reset` | `AtomRegistry.ts:727-738` | Read for (f): it clears nodes and re-applies no initial values, which is what makes `Spent` permanent across a recycle with no code of its own. |
+| `AtomRegistry` `affectedBy` | `AtomRegistry.ts:1058-1063` | Read for (d): the reason the direct dependency costs one extra rebuild per change, which the one moved expectation records. |
+| `Match` | `effect/Match` | The rule is a three-state transition over plain values: `Match.value` rebuilds per call, and a hoisted matcher adds a closure for three rows. A `Record` indexed by the standing is the house form for a key the code wrote (§5a). |
+
+## Alternatives rejected
+
+- **The rule in `hydrate`.** It cannot see a provider's subject, and a subject moves after it has run.
+- **Comparing with `subjectEquivalence`.** The payload withholds all but the id, so there is nothing to compare with, and the
+  equality it states decides a re-run, not whose seed this is.
+- **The non-subscribing read (`get.once`).** Probed and insufficient (d).
+- **Checking the answer before the subject.** A false mismatch in the metric and the reporter (e).
+- **A second boolean beside the flag, or a tagged enum.** (c).
+- **A new `HydrationEvent` for a seed spent by a subject change.** Not asked for, and it would move a `@qadi/core` metric
+  and its table (g).
+- **Binding a provider into `hydrateDecisions`.** (h).
+
+## Consequences
+
+- A seed is never read by another subject, never after its own subject leaves, and never again once spent; a subject unknown
+  from mount still sees the seed, until the client answers.
+- A same-id subject whose roles or attributes changed still sees the seed until its own first answer (b); narrowing that needs
+  the seed to carry more than an id, which the payload withholds on purpose.
+- One liveness-order pin moves (d); no render sequence does.
+- `@qadi/react` takes a patch release. No export changes, so `spec/overview.md` and the API-surface and packed-install gates
+  see nothing; no budget table moves.
+- Out of scope, and stated: the render in which a provider's `subject` prop has changed and the registry still holds the old
+  subject (the next change's), a seed-withdrawn event and a React bench.
+
+---
+
+_Related: [ADR-QD-039](./039-a-seed-is-not-an-authority.md) · [ADR-QD-149](./149-a-seed-is-held-by-its-question.md) · [ADR-QD-155](./155-a-seeded-question-owns-its-computing-atom.md) · [ADR-QD-195](./195-a-providers-registry-has-one-owner-for-its-lifetime.md) · [ADR-QD-199](./199-a-providers-registry-lifetime-has-a-react-free-owner.md) · [CCR-QD-496](../README.md) · INV-QD-022 · INV-QD-028 · INV-QD-317 · BEH-QD-151 · BEH-QD-517_
