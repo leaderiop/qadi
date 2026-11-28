@@ -658,3 +658,7 @@ entries:
     file: "207-the-audit-files-that-dodge-a-cycle-fold-into-their-owners.md"
     title: "The audit files that dodge a cycle fold into their owners"
     status: "Accepted — amends ADR-QD-161, ADR-QD-190, ADR-QD-202 and ADR-QD-204; keeps ADR-QD-037 and ADR-QD-099"
+  - id: "ADR-QD-208"
+    file: "208-the-configure-prologue-owns-the-held-input.md"
+    title: "The configure prologue owns the held input"
+    status: "Accepted — amends ADR-QD-192 and ADR-QD-200; notes ADR-QD-169; keeps ADR-QD-191, ADR-QD-194 and ADR-QD-099"
