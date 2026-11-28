@@ -6,10 +6,10 @@ current_phase: 96
 current_phase_name: Gate-kind facts live beside `GateKind`
 status: executing
 stopped_at: Phase 95 complete, ready to plan Phase 96
-last_updated: "2026-11-28T03:56:03.000Z"
+last_updated: "2026-11-28T03:56:47.928Z"
 last_activity: 2026-11-28
-last_activity_desc: Phase 95 complete, transitioned to Phase 96
-state_head: 62ac160be47f6fd0ab9837d64c6b8fb5f8f07a35
+last_activity_desc: Phase 96 execution started
+state_head: 2522830c9d7a4092a96c9f7ce4745938420951ad
 progress:
   total_phases: 8
   completed_phases: 4
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-28)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase QD-95 — The configure prologue owns the held input
+**Current focus:** Phase 96 — Gate-kind facts live beside `GateKind`
 
 ## Current Position
 
-Phase: QD-96 (Gate-kind facts live beside `GateKind`) — READY TO EXECUTE
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-11-28 — Phase 95 complete, transitioned to Phase 96
+Phase: 96 (Gate-kind facts live beside `GateKind`) — EXECUTING
+Plan: 1 of 19
+Status: Executing Phase 96
+Last activity: 2026-11-28 — Phase 96 execution started
 
 Progress: [█████░░░░░] 50%
 
