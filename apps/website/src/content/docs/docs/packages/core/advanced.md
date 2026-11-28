@@ -97,5 +97,8 @@ object you change in place afterwards is a new question at the next lookup and n
 cached for the old one. Changing an object while its evaluation is running is out of contract. A
 question that holds a class instance (an ORM entity, a `URL`, a boxed primitive), a function, a cycle, or
 anything too large to key is evaluated every time, reported as a cache miss and never shared, so pass
-plain data when you want a hit. The cost of this is that each lookup reads the whole subject and the
+plain data when you want a hit. The size limit is 65,536 characters of key text for the whole question, so
+a subject holding about two thousand permission strings of thirty characters is over it; such a question is
+never cached, concurrent identical asks each run the walk, and every lookup reports `miss`, the same as a
+cold cache. The cost of this is that each lookup reads the whole subject and the
 whole resource, so a hit on a large one costs more than it used to.

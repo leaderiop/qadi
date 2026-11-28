@@ -202,6 +202,13 @@ export const questionOf = (
  * measurement, ten times the larger of the largest cached test question (348) and
  * the largest bench question (4,689), rounded up to a power of two, and so
  * 14 times the largest bench question.
+ *
+ * It is a limit on the whole subject, policy, resource, action and depth limit
+ * together, so a subject holding about two thousand permission strings of thirty
+ * characters each is over it. A question over the bound is not cached, and it is
+ * not shared either: concurrent identical asks each run the walk and each lookup
+ * is reported as `miss`, the same as a cold cache. The bound is the one place a
+ * large but legitimate subject quietly stops being cached.
  */
 export const QUESTION_KEY_BOUND = 65536;
 
@@ -486,7 +493,8 @@ export interface QuestionKeyParts {
 /**
  * {@link questionKey} in {@link QuestionKeyParts}, or why the question has no key.
  *
- * Never throws.
+ * A question whose key would pass {@link QUESTION_KEY_BOUND} has none, so the cache
+ * runs it uncached, uncoalesced and reported as `miss`. Never throws.
  */
 export const questionKeyParts = (
   question: Question,
