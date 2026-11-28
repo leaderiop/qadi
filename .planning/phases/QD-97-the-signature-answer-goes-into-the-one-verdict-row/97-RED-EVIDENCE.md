@@ -486,3 +486,118 @@ restored from a copy and read green again. The devtools characterisation was not
 already, and table three of `97-ROWS.md` cites each one.
 
 - circular: test(97-09): pin the signature and acted rows against the port and the span a0dce5a8bd23f820c89a93289ec0a52c3fcbcd4f 244 files, no cycle
+
+## Plan 10
+
+The base rows of `packages/core/test/LeafRowAgreement.test.ts` and the cited Remedies rows, each seen failing on a scratch clone of the unchanged
+source (the commit that holds the base rows), one token of source edited by hand in the clone before each run. A signature or acted row
+loops its table, so a red reader shows in the failing text as the reader named in each mismatch line (`| port |`, `| judgement |`, `| span |`, and `| held … | span matched …` for the span comparison).
+The expectation each block states is checked against the run, and where the run differs the block says what it saw.
+
+### sig-span-role: the span's disclose ignores the signer role; only the span's own rows and the span comparison go red
+- edit: in SignatureHistory.ts's disclose, signatureMatches is called with undefined in place of the leaf's signer role
+- command: pnpm exec vitest run --project core packages/core/test/LeafRowAgreement.test.ts
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |core| test/LeafRowAgreement.test.ts > a signature leaf's outcome is the same through the port read, the fixture judgement and the span > every signature row reads as its literal outcome through the port, the fixture judgement and the span
+AssertionError: matched list, signer role different, scope Resource, site withId | span | judged false | read true
+```
+- result: seen failing
+- observed: the whole run's red rows are 3 `| span |` rows and 3 `| held … | span matched` comparison rows, all of one case (a matched list with a signer role that differs); no `| port |` and no `| judgement |` row is red. As expected.
+
+### sig-port-role: signatureAnswerOf ignores the signer role; the port read, the judgement and the span comparison go red, the span's own rows stay green
+- edit: in SignatureMatch.ts's signatureAnswerOf, signatureMatches is called with undefined in place of the signer role
+- command: pnpm exec vitest run --project core packages/core/test/LeafRowAgreement.test.ts
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |core| test/LeafRowAgreement.test.ts > a signature leaf's outcome is the same through the port read, the fixture judgement and the span > every signature row reads as its literal outcome through the port, the fixture judgement and the span
+AssertionError: matched list, signer role different, scope Resource, site withId | port | judged "NoneMatching" | read "Held"
+```
+- result: seen failing
+- observed: 3 `| port |`, 3 `| judgement |` and 3 `| held … | span matched` rows red, all of the same case (matched list, signer role different); no `| span |` row is red. As expected.
+
+### sig-judgement-role: the fixture judgement ignores the signer role; only the judgement rows go red
+- edit: in SignatureHistory.ts's signatureAnswerFromSignatures, signatureAnswerOf is called with undefined in place of leaf.signerRole
+- command: pnpm exec vitest run --project core packages/core/test/LeafRowAgreement.test.ts
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |core| test/LeafRowAgreement.test.ts > a signature leaf's outcome is the same through the port read, the fixture judgement and the span > every signature row reads as its literal outcome through the port, the fixture judgement and the span
+AssertionError: matched list, signer role different, scope Resource, site withId | judgement | judged "NoneMatching" | read "Held"
+```
+- result: seen failing
+- observed: 3 `| judgement |` rows red and nothing else: no `| port |`, no `| span |` and no comparison row, and one of the seven titles failed. As expected.
+
+### sig-onfile-count: onFile is counted as length plus one; only the empty-list rows of the port read and the judgement go red (an empty list reads as none matching)
+- edit: in SignatureMatch.ts's signatureAnswerOf, onFile is signatures.length + 1 in place of signatures.length
+- command: pnpm exec vitest run --project core packages/core/test/LeafRowAgreement.test.ts
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |core| test/LeafRowAgreement.test.ts > a signature leaf's outcome is the same through the port read, the fixture judgement and the span > every signature row reads as its literal outcome through the port, the fixture judgement and the span
+AssertionError: empty list, signer role absent, scope Resource, site withId | port | judged "NoneOnFile" | read "NoneMatching"
+```
+- result: seen failing
+- observed: 9 `| port |` and 9 `| judgement |` rows red, every one an `empty list` row (read NoneMatching, wanted NoneOnFile), plus the title that pins an empty list as none on file; no `| span |` and no comparison row is red, and no non-empty list is. As expected.
+
+### acted-unknown-arm: the acted row's Unknown arm returns the opposite outcome; the acted Unknown rows of both polarities go red
+- edit: in LeafNeeds.ts's actedRow, the Unknown arm returns opposite in place of the literal Unknown
+- command: pnpm exec vitest run --project core packages/core/test/LeafRowAgreement.test.ts
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |core| test/LeafRowAgreement.test.ts > an acted leaf's outcome is the same through the port read, the fixture judgement and the span > every acted row reads as its literal outcome through the port and the span, and through the fixture judgement where the fixture can answer it
+AssertionError: Unknown, HasActed, scope Resource, site withId | port | judged "Unknown" | read "NotPerformed"
+```
+- result: seen failing
+- observed: 4 `| port |` rows red, the `Unknown` answer at both polarities (HasActed and HasNotActed) and both scopes at a site with an id, plus the title that pins a store that cannot say; no `| judgement |` and no `| span |` row is red (the judgement rows are the closed-world HasActed rows, and the span reads the history answer). As expected.
+
+### acted-polarity: the HasNotActed row wants the wrong answer; the HasNotActed rows of the Acted and NotActed answers go red, the Unknown rows stay green
+- edit: in LeafNeeds.ts's LEAF_VERDICTS, HasNotActed wants Acted in place of NotActed
+- command: pnpm exec vitest run --project core packages/core/test/LeafRowAgreement.test.ts
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |core| test/LeafRowAgreement.test.ts > an acted leaf's outcome is the same through the port read, the fixture judgement and the span > every acted row reads as its literal outcome through the port and the span, and through the fixture judgement where the fixture can answer it
+AssertionError: Acted, HasNotActed, scope Resource, site withId | port | judged "Performed" | read "Held"
+```
+- result: seen failing
+- observed: 4 `| port |` rows red, the `Acted` and `NotActed` answers of HasNotActed at both scopes (read Held where Performed was wanted and the reverse); the HasNotActed `Unknown` rows, every HasActed row, every `| judgement |` and every `| span |` row stay green. As expected.
+
+### remedies-acted-held: Remedies' acted comparison is inverted; the literal remedy rows go red (stays silent about an edge or event the fixtures already list, offers an edge and an event keyed to the resource in the check, and the acted conformance rows)
+- edit: in Remedies.ts's Acted arm, answer === "Acted" is answer !== "Acted"
+- command: pnpm exec vitest run --project devtools packages/devtools/test/model/Remedies.test.ts packages/devtools/test/model/RemedyActedConformance.test.ts packages/devtools/test/model/RemedySignatureConformance.test.ts packages/devtools/test/model/RemedyTotality.test.ts
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯ Failed Tests 11 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |devtools| test/model/Remedies.test.ts > remedyEdits — what the policy asks for > tags every remedy as a strengthening, by kind
+AssertionError: expected [ Array(6) ] to deeply equal [ Array(7) ]
+```
+- result: seen failing
+- observed: 11 tests red across three files, among them the literal remedy rows named above (stays silent about an edge or event the fixtures already list, offers an edge and an event keyed to the resource in the check, offers an edge or event when the fixtures list a different one, applies each kind of remedy to the field it names, appends an event to a history that already has one, tags every remedy as a strengthening) 6 in `Remedies.test.ts`, 4 acted conformance rows (`RemedyActedConformance.test.ts`) and the throwing-resource-id row of `RemedyTotality.test.ts`; `RemedySignatureConformance.test.ts` stays green. As expected.
+
+### remedies-signature-held: Remedies' signature matched read is inverted; the literal signature remedy rows go red (stays silent about a signature the fixtures already hold, offers the signature the policy names, offers a signature when the fixtures hold a different one)
+- edit: in Remedies.ts's Signature arm, answer.matched is !answer.matched
+- command: pnpm exec vitest run --project devtools packages/devtools/test/model/Remedies.test.ts packages/devtools/test/model/RemedyActedConformance.test.ts packages/devtools/test/model/RemedySignatureConformance.test.ts packages/devtools/test/model/RemedyTotality.test.ts
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 9 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |devtools| test/model/Remedies.test.ts > remedyEdits — walking the tree > offers the signature the policy names, built from its node
+AssertionError: expected [] to deeply equal [ 'with signature approved on doc-1' ]
+```
+- result: seen failing
+- observed: 9 tests red across three files: offers the signature the policy names, applies a signature remedy as the row the port answers from, stays silent about a signature the fixtures already hold, offers a signature when the fixtures hold a different one, 4 in `Remedies.test.ts`, the 4 signature conformance rows (`RemedySignatureConformance.test.ts`) and the throwing-resource-id row of `RemedyTotality.test.ts`; `RemedyActedConformance.test.ts` stays green. As expected.
+
+### remedies-skip-reason: a refusal's skip is turned into a remedy: an Any-scope acted check with no resource id is offered a row keyed on an undefined id; the three acted conformance rows for a site without a usable resource go red, the literal skip-reason row stays green (it asks a Resource-scope leaf, which core's own refusal skips first)
+- edit: in Remedies.ts's Acted arm, the guard resourceId === undefined is resourceId === null, so the NO_RESOURCE_ID refusal is never raised and a remedy row is built in its place
+- command: pnpm exec vitest run --project devtools packages/devtools/test/model/Remedies.test.ts packages/devtools/test/model/RemedyActedConformance.test.ts packages/devtools/test/model/RemedySignatureConformance.test.ts packages/devtools/test/model/RemedyTotality.test.ts
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |devtools| test/model/RemedyActedConformance.test.ts > the remedy table and the fixture history port agree on every case > at a site whose resource has no id
+ FAIL  |devtools| test/model/RemedyActedConformance.test.ts > the remedy table and the fixture history port agree on every case > at a site whose resource id is not a string
+```
+- result: seen failing
+- observed: 3 tests red, all in `RemedyActedConformance.test.ts` (a site whose resource has no id, one whose id is not a string, one with no resource), each naming `remedies edits [with event approved on undefined], skipped []` where core denies. NOT as the plan expected: the cited `Remedies.test.ts` row `declines an edge or an event when the check names no resource id` stays green, because its leaf is Resource-scoped and core's own refusal skips it before the guard is reached; the guard is reached only by an `Any`-scope acted leaf, which only the conformance rows ask. The edit is one token (`undefined` to `null`), not the empty remedy the plan named, because no one-token edit returns no remedy without also changing the shape of the arm.
