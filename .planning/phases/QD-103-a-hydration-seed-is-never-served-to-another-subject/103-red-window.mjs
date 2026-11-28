@@ -29,6 +29,18 @@ const WINDOW = {
     describe: "a seed hydrated for one subject is never shown to another (ADR-QD-217)",
     closedBy: "103-04",
   },
+  unseen: {
+    file: "packages/react/test/SeededQuestion.test.ts",
+    describe:
+      "a seed is spent by every subject its registry has held, whether or not its question was read at the time (ADR-QD-217)",
+    closedBy: "103-12",
+  },
+  unseenProvider: {
+    file: "packages/react/test/QadiProvider.seed.test.tsx",
+    describe:
+      "a seed is never shown again once its provider's subject has changed, whether or not a gate was reading it (ADR-QD-217)",
+    closedBy: "103-12",
+  },
 };
 
 /**

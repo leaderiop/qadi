@@ -313,6 +313,36 @@ describe("a seed still covers its own subject's first frames (ADR-QD-217)", () =
     registry.set(subject, makeSubject({ id: "x" }));
     assert.strictEqual(decisionIn(registry, q), seedForX);
   });
+
+  it.live("a fresh subject object with the seed's id, written while nothing reads the question, keeps the seed", () =>
+    Effect.gen(function* () {
+      const { q, subject } = pendingQuestionOf();
+      const registry = makeRegistry({ initialValues: [q.seed.hold(seedForX), [subject, x]] });
+      const unmount = registry.mount(q.read);
+      assert.strictEqual(decisionIn(registry, q), seedForX);
+
+      unmount();
+      yield* Effect.sleep("30 millis");
+      registry.set(subject, makeSubject({ id: "x" }));
+      registry.mount(q.read);
+      assert.strictEqual(decisionIn(registry, q), seedForX);
+    }),
+  );
+
+  it.live("a subject unknown at first and then the seed's own, written while nothing reads the question, keeps the seed", () =>
+    Effect.gen(function* () {
+      const { q, subject } = pendingQuestionOf();
+      const registry = makeRegistry({ initialValues: [q.seed.hold(seedForX)] });
+      const unmount = registry.mount(q.read);
+      assert.strictEqual(decisionIn(registry, q), seedForX);
+
+      unmount();
+      yield* Effect.sleep("30 millis");
+      registry.set(subject, x);
+      registry.mount(q.read);
+      assert.strictEqual(decisionIn(registry, q), seedForX);
+    }),
+  );
 });
 
 describe("a seed's standing is kept per registry (ADR-QD-217)", () => {
@@ -329,7 +359,7 @@ describe("a seed's standing is kept per registry (ADR-QD-217)", () => {
   });
 });
 
-describe("a seed's standing is stepped when its question is read, not when its subject changes (ADR-QD-217)", () => {
+describe("a seed is spent by every subject its registry has held, whether or not its question was read at the time (ADR-QD-217)", () => {
   // The registry removes a reader one macrotask after its last holder leaves, a real turn no test clock controls.
   const unobserved = (unmount: () => void) =>
     Effect.gen(function* () {
@@ -337,7 +367,7 @@ describe("a seed's standing is stepped when its question is read, not when its s
       yield* Effect.sleep("30 millis");
     });
 
-  it.live("a subject change made and undone while nothing reads the question is not seen: its own seed covers again", () =>
+  it.live("a subject change made and undone while nothing reads the question spends the seed", () =>
     Effect.gen(function* () {
       const { q, subject } = pendingQuestionOf();
       const registry = makeRegistry({ initialValues: [q.seed.hold(seedForX), [subject, x]] });
@@ -348,7 +378,7 @@ describe("a seed's standing is stepped when its question is read, not when its s
       registry.set(subject, y);
       registry.set(subject, x);
       registry.mount(q.read);
-      assert.strictEqual(decisionIn(registry, q), seedForX);
+      assert.isUndefined(decisionIn(registry, q));
     }),
   );
 
@@ -365,6 +395,85 @@ describe("a seed's standing is stepped when its question is read, not when its s
       assert.isUndefined(decisionIn(registry, q));
       registry.set(subject, x);
       assert.isUndefined(decisionIn(registry, q));
+    }),
+  );
+
+  it.live("a sign-out and a return made while nothing reads the question spend the seed", () =>
+    Effect.gen(function* () {
+      const { q, subject } = pendingQuestionOf();
+      const registry = makeRegistry({ initialValues: [q.seed.hold(seedForX), [subject, x]] });
+      const unmount = registry.mount(q.read);
+      assert.strictEqual(decisionIn(registry, q), seedForX);
+
+      yield* unobserved(unmount);
+      registry.set(subject, undefined);
+      registry.set(subject, x);
+      registry.mount(q.read);
+      assert.isUndefined(decisionIn(registry, q));
+    }),
+  );
+
+  it.live("a change made while nothing reads the question still spends the seed after a recycle", () =>
+    Effect.gen(function* () {
+      const { q, subject } = pendingQuestionOf();
+      const [grantAtom, grant] = q.seed.hold(seedForX);
+      if (!Atom.isWritable(grantAtom)) return assert.fail("the grant atom is writable");
+      const registry = makeRegistry({ initialValues: [[grantAtom, grant], [subject, x]] });
+      const unmount = registry.mount(q.read);
+      assert.strictEqual(decisionIn(registry, q), seedForX);
+
+      yield* unobserved(unmount);
+      registry.set(subject, y);
+      registry.reset();
+      registry.set(grantAtom, grant);
+      registry.set(subject, x);
+      registry.mount(q.read);
+      assert.isUndefined(decisionIn(registry, q));
+    }),
+  );
+
+  it("a host refresh of the subject keeps the subject, and the seed still covers it", () => {
+    const { q, subject } = pendingQuestionOf();
+    const registry = makeRegistry({ initialValues: [q.seed.hold(seedForX), [subject, x]] });
+    registry.mount(q.read);
+    assert.strictEqual(decisionIn(registry, q), seedForX);
+
+    registry.refresh(subject);
+    assert.strictEqual(registry.get(subject), x);
+    assert.strictEqual(decisionIn(registry, q), seedForX);
+  });
+
+  it("a subject read as another before a recycle spends the seed given again after it", () => {
+    const { q, subject } = pendingQuestionOf();
+    const [grantAtom, grant] = q.seed.hold(seedForX);
+    if (!Atom.isWritable(grantAtom)) return assert.fail("the grant atom is writable");
+    const registry = makeRegistry({ initialValues: [[grantAtom, grant], [subject, y]] });
+    // A host read: the question itself is never read while the subject is another.
+    assert.strictEqual(registry.get(subject), y);
+
+    registry.reset();
+    registry.set(grantAtom, grant);
+    registry.set(subject, x);
+    registry.mount(q.read);
+    assert.isUndefined(decisionIn(registry, q));
+  });
+
+  it.live("a change made while nothing reads the question in one registry leaves another registry's seed in place", () =>
+    Effect.gen(function* () {
+      const { q, subject } = pendingQuestionOf();
+      const first = makeRegistry({ initialValues: [q.seed.hold(seedForX), [subject, x]] });
+      const second = makeRegistry({ initialValues: [q.seed.hold(seedForX), [subject, x]] });
+      const unmount = first.mount(q.read);
+      second.mount(q.read);
+      assert.strictEqual(decisionIn(first, q), seedForX);
+      assert.strictEqual(decisionIn(second, q), seedForX);
+
+      yield* unobserved(unmount);
+      first.set(subject, y);
+      first.set(subject, x);
+      first.mount(q.read);
+      assert.isUndefined(decisionIn(first, q));
+      assert.strictEqual(decisionIn(second, q), seedForX);
     }),
   );
 });
