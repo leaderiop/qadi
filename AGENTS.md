@@ -864,7 +864,10 @@ state-management layer of its own. The rules that keep it that way:
   `DeveloperSignals.ts` that prints the production-instrumentation line once per
   process however many providers mount (ADR-QD-184, `MODULE_STATE_BUDGET` in §6).
   Everything else belongs to an atom set: hydration's seed lookup is a closure the
-  atom set owns (`QadiAtoms.hydrate`, ADR-QD-078) and so is this registry. Nothing
+  atom set owns (`QadiAtoms.hydrate`, ADR-QD-078) and so is this registry. The one
+  exception belongs to the registry instead: the record of the subjects a registry has
+  held is a module-scope `const` `WeakMap` keyed by the registry (`SubjectAtom.ts`,
+  ADR-QD-217), because a seed's rule is what its registry held, through any atom set. Nothing
   re-renders because a guard registered, and nothing in that file can affect what
   one renders.
 

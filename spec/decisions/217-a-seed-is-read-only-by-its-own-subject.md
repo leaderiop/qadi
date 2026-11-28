@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-217                                   |
-> | Revision       | 1.6                                            |
+> | Revision       | 1.7                                            |
 > | Effective Date | 2026-11-28                                     |
 > | Status         | Accepted — amends ADR-QD-039 and ADR-QD-149    |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.6 (2026-11-28): dated note amended: an atom-set swap keeps the rule; every commit writes every carried atom set (CCR-QD-496)<br>1.5 (2026-11-28): dated note: the gap's code review; one initial value for the subject atom, a sign-out after a reset is a departure, the residual is pinned, and an atom-set swap is not yet seen (CCR-QD-496)<br>1.4 (2026-11-28): the gap's measured mutation close (CCR-QD-496)<br>1.3 (2026-11-28): dated note: the literal rule; a per-registry record of the subjects a registry has held spends the seed whether or not its question was read (CCR-QD-496)<br>1.2 (2026-11-28): dated note: a spend is what a read of the question sees; a change made and undone while nothing reads it is not seen (CCR-QD-496)<br>1.1 (2026-11-28): links BEH-QD-845, INV-QD-022 and INV-QD-317; the measured mutation close (CCR-QD-496)<br>1.0 (2026-11-28): born (CCR-QD-496)            |
+> | Change History | 1.7 (2026-11-28): dated note: the record of the subjects held is the registry's, shared by every atom set in it (CCR-QD-496)<br>1.6 (2026-11-28): dated note amended: an atom-set swap keeps the rule; every commit writes every carried atom set (CCR-QD-496)<br>1.5 (2026-11-28): dated note: the gap's code review; one initial value for the subject atom, a sign-out after a reset is a departure, the residual is pinned, and an atom-set swap is not yet seen (CCR-QD-496)<br>1.4 (2026-11-28): the gap's measured mutation close (CCR-QD-496)<br>1.3 (2026-11-28): dated note: the literal rule; a per-registry record of the subjects a registry has held spends the seed whether or not its question was read (CCR-QD-496)<br>1.2 (2026-11-28): dated note: a spend is what a read of the question sees; a change made and undone while nothing reads it is not seen (CCR-QD-496)<br>1.1 (2026-11-28): links BEH-QD-845, INV-QD-022 and INV-QD-317; the measured mutation close (CCR-QD-496)<br>1.0 (2026-11-28): born (CCR-QD-496)            |
 
 ---
 
@@ -312,6 +312,23 @@ constant and not per policy node.
 > **Measured.** No existing expectation moved. `SeedStanding.ts` and `SubjectAtom.ts`, mutated together: 75 killed, 0
 > survived, 0 without coverage and 27 ignored (`SubjectAtom.ts` 14 killed and 2 ignored, the module-scope match of the
 > record's one id). `RegistryOwner.ts`, mutated alone: 28 killed, a score of 100. No Stryker disable comment was added.
+
+> **Amended 2026-11-28, the record is the registry's (CCR-QD-496).** Re-verification found a path the note above leaves
+> open: a provider built with one atom set and given initial values hydrated through another, which it never carried until a
+> later commit, served the second set's seed for X after the registry had held X, then Y, then X through the first. The
+> record was kept per atom set, and the second set's record had seen nothing. By the owner's decision of 2026-11-28, asked
+> once and answering "Key on the registry", the record is now one `WeakMap` keyed by the registry at `SubjectAtom.ts`'s
+> module scope, shared by every atom set in that registry, which is what "a per-registry record" said from the 1.3 note on.
+> Two atom sets in one registry that hold different subjects now spend each other's seeds, which fails closed. The record is
+> not an atom, so `makeRegistryOwner` still writes every carried atom set on each commit: that write is what makes a
+> question a set read before a swap read again (RO19 fails without it). The sets are written in the order they were first
+> carried, not "the committed set first" as the swap paragraph above says. The one flipped row, with the owner's approval:
+> `SubjectAtom.test.ts`'s "two atom sets on one registry keep two records" is now "... share one record", and its last
+> assertion moved from `One` to `Changed`. Added: `SubjectAtom.test.ts`'s "an atom set that never wrote reads the record its
+> registry's other set kept", `RegistryOwner.test.ts` RO23 (the path, red before the change), RO24 (its control) and RO25
+> (the build's atom set is carried before a first commit to another set, which the shared record left to the write alone).
+> No other expectation moved. Mutation: `SeedStanding.ts` and `SubjectAtom.ts` together 74 killed, 0 survived, 0 without
+> coverage (`SeedStanding.ts` 61, `SubjectAtom.ts` 13); `RegistryOwner.ts` alone: 30 killed, 0 survived (one survivor at first, the seed set carried from the build, which RO25 kills). No Stryker disable comment was added.
 
 ---
 
