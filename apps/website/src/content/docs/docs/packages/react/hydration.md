@@ -127,6 +127,16 @@ escalation with no lookup to catch it. A refused payload leaves every atom
 exactly what would have happened with no hydration at all, and is the correct
 outcome for a payload that cannot be verified.
 
+The bound holds after the payload is accepted too. A seed is read only while the
+provider's subject is the one it was hydrated for, or while no subject is known
+yet. If the provider's subject becomes someone else, or a signed-in subject signs
+out, the seed is spent for that provider and the question shows as pending until
+the new subject's own answer arrives. A spent seed never comes back, not when the
+first subject returns and not when the provider's registry is recycled. Spending
+a seed this way is not a mismatch, so nothing is reported or counted: another
+subject's answer says nothing about the seed. See
+[ADR-QD-217](https://github.com/leaderiop/qadi/blob/main/spec/decisions/217-a-seed-is-read-only-by-its-own-subject.md).
+
 Every other way `hydrateDecisions` can decline to seed an entry — a policy
 that no longer decodes, a payload naming the wrong subject or a `version` this
 client does not read, a payload that is not an envelope at all — is announced
