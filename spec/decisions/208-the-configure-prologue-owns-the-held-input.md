@@ -39,10 +39,11 @@ of the three lives once.
 
 Nothing public moves: `@qadi/devtools`' two named barrels, its `exports` map and every public name, kind and signature are as
 they were. Every name added, retyped or deleted here is package-private ([ADR-QD-099](./099-entry-points-are-a-closed-list.md)).
-Seven commits touch `packages/devtools/src`: four refactor commits (the pair writer, the prologue move, the gates snapshot's
-publish through the writer, and the memo) and three review fixes to the gates feed (the memo's key, twice, and the read a nested
-configure overtakes). A fifth phase commit, before them, added the characterisation pins and changed tests only. `pnpm circular`
-judged each of the five phase commits acyclic (244 files, no cycle), and the three review fixes add no file and no import.
+Eight commits touch `packages/devtools/src`: four refactor commits (the pair writer, the prologue move, the gates snapshot's
+publish through the writer, and the memo) and four review fixes to the gates feed (the memo's key, twice, the read a nested
+configure overtakes, and its token compared by identity). A fifth phase commit, before them, added the characterisation pins and
+changed tests only. `pnpm circular` judged each of the five phase commits and each review fix that touches `packages/` acyclic
+(244 files, no cycle), read from a clone of its own sha; the review fixes add no file and no import.
 
 ### The prologue owns the cell and the closed guard
 
