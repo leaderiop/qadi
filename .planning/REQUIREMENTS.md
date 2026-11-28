@@ -74,7 +74,7 @@ The owner attached these to v1.13 on 2026-11-27, moving them out of Future Requi
 
 ### The decision cache is keyed on a snapshot (F2, core)
 
-- [ ] **CKEY-01**: Regression tests on the phase base are RED.
+- [x] **CKEY-01**: Regression tests on the phase base are RED.
   - An Allow cached for `doc = {id:"d1", ownerId:"alice"}`, then `doc.ownerId = "bob"` and the same check, hits the stale Allow.
   - The same happens through a reused `AuthSubject` whose `attributes` change.
   - A set of colliding string keys makes each lookup do O(N) structural compares.
@@ -208,7 +208,7 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | UNDT-02 | Phase 101.1 | Complete |
 | UNDT-03 | Phase 101.1 | Complete |
 | UNDT-04 | Phase 101.1 | Complete |
-| CKEY-01 | Phase 102 | Pending |
+| CKEY-01 | Phase 102 | Complete |
 | CKEY-02 | Phase 102 | Pending |
 | CKEY-03 | Phase 102 | Pending |
 | CKEY-04 | Phase 102 | Complete |

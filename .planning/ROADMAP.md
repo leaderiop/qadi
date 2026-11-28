@@ -640,11 +640,11 @@ Plans:
   5. `Question.ts`'s INV-QD-030 paragraph and `21-decision-cache.md` state the snapshot rule and that mutating an object during an evaluation is out of contract, and the affected invariants and traceability move (CKEY-05).
 
 **Planning notes**: **Research flag: bench first** (`DecisionCache.bench.ts` hit rows, `ab.sh`, `analyze.mjs`; one `pnpm bench` is not a measurement, about 30 percent run to run). Take the key once and synchronously at the top of `getOrCompute`. Constraints that are findings: `canonicalKey` (`PortKey.ts:144`) is injective, never throws and returns `Result<string, KeyRefusal>`, and it refuses every class instance (ORM entities, `URL`), so "do not cache" is common for hosts that pass entities and must keep the closed `CacheOutcome`; `Cache`, `RcMap`, `HashMap`, `MutableHashMap`, `Data.Class` and `Equal.byReference` all key by `Hash` or `Equal` and keep both bugs; the key is exponential for shared sub-trees (`allOf([x, x, x])`), so test a depth-20 shared node bounded, and a size cap yields refusal; the memo is a `const WeakMap` (`MODULE_STATE_BUDGET` stays unaffected); `SharedComputation`'s `HashMap` at `:159`, `:165`, `:434`, `:447` must also become a native `Map` or the flood survives. Re-read at the Phase 102 base.
-**Plans**: 1/11 plans executed
+**Plans**: 2/11 plans executed
 
 Plans:
 - [x] 102-01 (W1): Ids reserved, mutation base of the four key-path files on the untouched tree, the five bench workloads run on the base, the key-cost spike fixing `QUESTION_KEY_BOUND` and the storage shape.
-- [ ] 102-02 (W2): RED regressions on the base in three top-level describes (in-place change, colliding keys, refused question), the failing text, and the red window.
+- [x] 102-02 (W2): RED regressions on the base in three top-level describes (in-place change, colliding keys, refused question), the failing text, and the red window.
 - [ ] 102-03 (W2): The new ADR (snapshot key, refusal, memo, bound, tables, storage shape, AX-03 table), its index and trace, the opened CCR row, dated notes in ADR-QD-031/042/094/133.
 - [ ] 102-04 (W3): Tracer `walkKey` with a budget and `questionKey` with its policy memo; the walker's law and O(limit) rows; `questionKey`'s agreement, memo, bound, encoding and refusal properties.
 - [ ] 102-05 (W4): Tracer re-keying `DecisionCache` and `SharedComputation` on the snapshot in native Maps with every D-11 sentence in the same commit; the design's guards; the owner question only if an existing expectation moved.
@@ -768,7 +768,7 @@ Phases execute in numeric order: 100 → 101 → 101.1 → 102 → 103 → 104 �
 | 100. A rule effect or leaf scope outside its union fails closed | 6/6 | Complete    | 2026-11-27 |
 | 101. A deny rule that cannot get an answer refuses | 15/15 | Complete    | 2026-11-27 |
 | 101.1. `not(...)` and a composite matcher keep a Deny row's "can't answer" | 10/10 | Complete    | 2026-11-28 |
-| 102. The decision cache is keyed on a snapshot | 1/11 | In Progress | - |
+| 102. The decision cache is keyed on a snapshot | 2/11 | In Progress | - |
 | 103. A hydration seed is never served to another subject | 0/TBD | Not started | - |
 | 104. Children see `Rechecking` while a subject change is pending | 0/TBD | Not started | - |
 | 105. The audit circuit breaker never abandons a live probe | 0/TBD | Not started | - |

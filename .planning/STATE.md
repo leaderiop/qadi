@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 102
 current_phase_name: The decision cache is keyed on a snapshot
 status: executing
-stopped_at: Completed QD-102-01-PLAN.md
-last_updated: "2026-11-28T00:17:36.014Z"
+stopped_at: Completed 102-02-PLAN.md
+last_updated: "2026-11-28T00:24:24.564Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase QD-102 execution started
-state_head: c335136103a5869b1687152b3f4a4a919cd2b008
+state_head: b0ab6db2e4a36bd337c37bb70daca81cd275c310
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 42
-  completed_plans: 32
+  completed_plans: 33
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 ## Current Position
 
 Phase: QD-102 (The decision cache is keyed on a snapshot) — EXECUTING
-Plan: 2 of 11
+Plan: 3 of 11
 Status: Executing Phase QD-102
 Last activity: 2026-11-28 — Phase QD-102 execution started
 
@@ -780,6 +780,7 @@ Progress: [███░░░░░░░] 33%
 | Phase QD-101.1 P09 | 32min | 3 tasks | 10 files |
 | Phase QD-101.1 P10 | 40min | 2 tasks | 1 files |
 | Phase QD-102 P01 | 16min | 3 tasks | 5 files |
+| Phase QD-102 P02 | 25min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -1412,6 +1413,7 @@ Progress: [███░░░░░░░] 33%
 - [Phase QD-102]: QUESTION_KEY_BOUND is 65536 (ten times the larger of 348 in cached tests and 4689 in the bench, next power of two, at the ceiling)
 - [Phase QD-102]: Storage shape is two-level, by the fixed rule (Ccomp-Ctwo 436.9 ns over the 429.2 ns line); decided autonomously, margin inside the bench timer resolution
 - [Phase QD-102]: Phase ids reserved: ADR-QD-216, CCR-QD-495, INV-QD-447, INV-QD-448, BEH-QD-842, BEH-QD-843, BEH-QD-844
+- [Phase QD-102]: 102-02: the collision regression reads a counting getter on the resource id (33 reads at 16 stored, 129 at 64 on the base); no clock is read
 
 ### Pending Todos
 
@@ -1501,8 +1503,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-28T00:17:35.831Z
-Stopped at: Completed QD-102-01-PLAN.md
+Last session: 2026-11-28T00:24:24.218Z
+Stopped at: Completed 102-02-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
