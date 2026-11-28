@@ -11,6 +11,7 @@ import * as Equal from "effect/Equal";
 import * as Hash from "effect/Hash";
 import * as Result from "effect/Result";
 import * as FastCheck from "fast-check";
+import { vi } from "vitest";
 import { describeKeyRefusal, KeyRefusal } from "../src/PortDescription.ts";
 import type { WirePath } from "../src/JsonRefusal.ts";
 import { canonicalKey, walkKey } from "../src/PortKey.ts";
@@ -538,6 +539,46 @@ describe("walkKey — the budget (ADR-QD-216)", () => {
     assert.deepStrictEqual(budgeted("x".repeat(1_000_000), 1000), Result.fail(over([])));
     assert.deepStrictEqual(budgeted(new RegExp("x".repeat(1_000_000)), 1000), Result.fail(over([])));
     assert.deepStrictEqual(budgeted({ ["k".repeat(1_000_000)]: 1 }, 1000), Result.fail(over(["k".repeat(1_000_000)])));
+  });
+
+  it("measures a string and a RegExp against the limit before it writes either", () => {
+    const stringify = vi.spyOn(JSON, "stringify");
+    try {
+      const written = (v: unknown, limit: number): number => {
+        const before = stringify.mock.calls.length;
+        budgeted(v, limit);
+        return stringify.mock.calls.length - before;
+      };
+      // `s"abcdefgh"` is 11 code units; `R"/abcdefgh/g"` is 14, and its least is 12.
+      assert.strictEqual(written("abcdefgh", 10), 0);
+      assert.strictEqual(written("abcdefgh", 11), 1);
+      assert.strictEqual(written(/abcdefgh/g, 11), 0);
+      assert.strictEqual(written(/abcdefgh/g, 12), 1);
+      assert.strictEqual(written(/abcdefgh/, 10), 0);
+      assert.strictEqual(written(/abcdefgh/, 11), 1);
+    } finally {
+      stringify.mockRestore();
+    }
+  });
+
+  it("refuses a value with no key as such, even when no room is left to count it", () => {
+    assert.deepStrictEqual(
+      budgeted(() => 1, 1),
+      Result.fail(KeyRefusal.Unkeyable({ path: [], kind: "function", brand: "Function" })),
+    );
+    const symbol = Symbol("s");
+    assert.deepStrictEqual(
+      budgeted(symbol, 1),
+      Result.fail(KeyRefusal.Unkeyable({ path: [], kind: "symbol", brand: "Symbol" })),
+    );
+  });
+
+  it("names where the walk was when it counted the last entry in, and where a key was counted", () => {
+    const record = { abcde: 1 };
+    // `{"abcde":d1;}` is 13 code units; the walk has counted 11 of them (the braces, `abcde` and one, `d1;`).
+    assert.deepStrictEqual(budgeted(record, 10, [7]), Result.fail(over([7, "abcde"])));
+    assert.deepStrictEqual(budgeted(record, 12, [7]), Result.fail(over([7])));
+    assert.deepStrictEqual(budgeted(record, 13, [7]), Result.succeed('{"abcde":d1;}'));
   });
 
   it("refuses a sub-object shared at each of 20 levels after at most twice `limit` reads", () => {

@@ -8,13 +8,15 @@ import * as Hash from "effect/Hash";
 import * as Layer from "effect/Layer";
 import * as Metric from "effect/Metric";
 import * as Ref from "effect/Ref";
+import * as Result from "effect/Result";
 import * as Scheduler from "effect/Scheduler";
+import { vi } from "vitest";
 import { AttributeResolver, attributeResolverPort } from "../src/AttributeResolver.ts";
 import type { AuthSubject } from "../src/AuthSubject.ts";
 import { DecisionCache, decisionCacheLayer } from "../src/DecisionCache.ts";
 import { isAllowed } from "../src/Decision.ts";
 import { questionOf } from "../src/Question.ts";
-import { QUESTION_KEY_BOUND } from "../src/Question.ts";
+import { QUESTION_KEY_BOUND, questionKeyParts } from "../src/Question.ts";
 import type { Question } from "../src/Question.ts";
 import { AttributeResolveError } from "../src/Errors.ts";
 import { evaluate } from "../src/Evaluate.ts";
@@ -1907,6 +1909,47 @@ describe("the snapshot key (ADR-QD-216)", () => {
         }).pipe(Effect.provide(cacheOf(calls, 2)));
 
         assert.strictEqual(seen, "miss");
+      }));
+
+    it.effect("a cleared cache keeps no handle of what it held, so the entries asked next are not evicted in their place", () =>
+      Effect.gen(function* () {
+        const calls: Array<string> = [];
+        const seen = yield* Effect.gen(function* () {
+          const cache = yield* DecisionCache;
+          yield* ask("d0");
+          yield* ask("d1");
+          yield* cache.clear;
+          yield* ask("d2");
+          yield* ask("d3");
+          const size = yield* cache.size;
+          const third = yield* ask("d2");
+          const fourth = yield* ask("d3");
+          return { size, third: third.outcome, fourth: fourth.outcome };
+        }).pipe(Effect.provide(cacheOf(calls, 2)));
+
+        assert.strictEqual(seen.size, 2);
+        assert.strictEqual(seen.third, "hit");
+        assert.strictEqual(seen.fourth, "hit");
+      }));
+
+    it.effect("the entry that was a policy's last takes the policy's bucket with it", () =>
+      Effect.gen(function* () {
+        const calls: Array<string> = [];
+        const other = P.hasAttribute("tier", M.gte(1));
+        const parts = questionKeyParts(questionOf(alice, needsLookup, { resource: { id: "d0" } }));
+        if (Result.isFailure(parts)) return assert.fail("keyable");
+        const dropped = vi.spyOn(Map.prototype, "delete");
+        const keysDropped = yield* Effect.gen(function* () {
+          yield* ask("d0");
+          const before = dropped.mock.calls.filter(([key]) => key === parts.success.policy).length;
+          yield* ask("d1", other);
+          return dropped.mock.calls.filter(([key]) => key === parts.success.policy).length - before;
+        }).pipe(
+          Effect.provide(cacheOf(calls, 1)),
+          Effect.ensuring(Effect.sync(() => dropped.mockRestore())),
+        );
+
+        assert.strictEqual(keysDropped, 1);
       }));
 
     it.effect("an entry leaves one policy's entries without taking the policy's others", () =>

@@ -5,14 +5,15 @@ import * as Hash from "effect/Hash";
 import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as FastCheck from "fast-check";
+import { vi } from "vitest";
 import { subjectEquivalence } from "../src/AuthSubject.ts";
 import type { AuthSubject } from "../src/AuthSubject.ts";
 import { eq, subjectId } from "../src/Matcher.ts";
 import { allOf, hasAction, hasResourceAttribute, hasRole, makeRoleName } from "../src/Policy.ts";
 import type { Policy, RoleName } from "../src/Policy.ts";
 import { toPredicate } from "../src/Predicate.ts";
-import { canonicalKey } from "../src/PortKey.ts";
-import { QUESTION_KEY_BOUND, questionKey, questionOf } from "../src/Question.ts";
+import { canonicalKey, walkKey } from "../src/PortKey.ts";
+import { QUESTION_KEY_BOUND, questionEncoder, questionKey, questionOf } from "../src/Question.ts";
 import { questionKeyParts } from "../src/Question.ts";
 import type { EvaluateOptions, Question, QuestionOptions } from "../src/Question.ts";
 import type { Resource } from "../src/Resource.ts";
@@ -833,5 +834,398 @@ describe("questionKey writes arrays and nested objects without the walk's frames
       assert.isTrue(Result.isFailure(questionKey(question)));
       assert.deepStrictEqual(questionKey(question), asTuple(question));
     }
+  });
+});
+
+describe("the encoder behind questionKey (ADR-QD-216)", () => {
+  /** What the encoder hands over, in place of the plain walk's text, so the table can see where it did. */
+  const handed = "<walk>";
+  const standIn = questionEncoder(() => handed);
+
+  /** The plain walk as the question runs it: the text within the limit, or nothing. */
+  const plainWalk = (value: unknown, limit: number): string | undefined => {
+    const key = walkKey(value, [], { limit, overflow: () => "over" });
+    return Result.isSuccess(key) ? key.success : undefined;
+  };
+  const real = questionEncoder(plainWalk);
+
+  class Plain {
+    readonly n = 1;
+  }
+  class Tags extends Array<string> {}
+  class Roles extends Set<number> {}
+
+  /** `[<hole>, 1]`: index 0 absent rather than `undefined`. */
+  const holed = (): Array<unknown> => {
+    const array: Array<unknown> = [];
+    array[1] = 1;
+    return array;
+  };
+  /** The same, with an own key beyond the indices that makes the key count look dense. */
+  const holedWithExtraKey = (): Array<unknown> => Object.assign(holed(), { extra: 1 });
+
+  const nest = (levels: number, wrap: (inner: unknown) => unknown, seed: unknown = 1): unknown => {
+    let value: unknown = seed;
+    for (let level = 0; level < levels; level++) value = wrap(value);
+    return value;
+  };
+
+  describe("writes the shapes it owns and hands over the rest", () => {
+    const written: ReadonlyArray<readonly [string, unknown, string]> = [
+      ["undefined", undefined, "u"],
+      ["null", null, "n"],
+      ["true", true, "t"],
+      ["false", false, "f"],
+      ["a number", 1.5, "d1.5;"],
+      ["a bigint", 10n, "b10;"],
+      ["a string", "ab", 's"ab"'],
+      ["an empty array", [], "[]"],
+      ["an array", [1, [2], "a"], '[d1;,[d2;],s"a"]'],
+      ["an empty plain object", {}, "{}"],
+      ["a plain object, its entries sorted", { b: 1, a: [true] }, '{"a":[t],"b":d1;}'],
+      ["a plain object with no prototype", Object.assign(Object.create(null), { k: 1 }), '{"k":d1;}'],
+      ["an empty Set", new Set(), "S{}"],
+      ["a Set of primitives, its members sorted", new Set<unknown>(["a", 1, null]), 'S{d1;,n,s"a"}'],
+    ];
+    for (const [name, value, text] of written) {
+      it(`writes ${name} itself`, () => {
+        assert.strictEqual(standIn.value(value, 1000), text);
+      });
+    }
+
+    const passedOn: ReadonlyArray<readonly [string, unknown]> = [
+      ["a Date", new Date(0)],
+      ["a Map", new Map([["k", 1]])],
+      ["a RegExp", /a/g],
+      ["a class instance", new Plain()],
+      ["a subclass of Array", Tags.from(["x"])],
+      ["an array with an own key beyond its indices", Object.assign([1, 2], { extra: 1 })],
+      ["an array with a hole and a key that hides it", holedWithExtraKey()],
+      ["an array with a hole", holed()],
+      ["a subclass of Set", new Roles([1])],
+      ["a Set with an own key", Object.assign(new Set([1]), { extra: 1 })],
+      ["a Set of a member that is not a primitive", new Set([{}])],
+      ["a Set whose member is a symbol", new Set([Symbol("s")])],
+    ];
+    for (const [name, value] of passedOn) {
+      it(`hands ${name} to the plain walk`, () => {
+        assert.strictEqual(standIn.value(value, 1000), handed);
+      });
+    }
+
+    it("hands a value nested past the depth it writes to the plain walk, at the thirty-third container", () => {
+      for (const levels of [1, 31, 32, 33, 34, 80]) {
+        const kept = Math.min(levels, 32);
+        const inner = levels > 32 ? handed : "d1;";
+        assert.strictEqual(
+          standIn.value(nest(levels, (value) => [value]), 10_000),
+          `${"[".repeat(kept)}${inner}${"]".repeat(kept)}`,
+        );
+        assert.strictEqual(
+          standIn.value(nest(levels, (value) => ({ a: value })), 10_000),
+          `${'{"a":'.repeat(kept)}${inner}${"}".repeat(kept)}`,
+        );
+      }
+    });
+
+    it("writes a Set below the depth it stops writing arrays and objects", () => {
+      assert.strictEqual(
+        standIn.value(nest(32, (value) => ({ a: value }), new Set([1])), 10_000),
+        `${'{"a":'.repeat(32)}S{d1;}${"}".repeat(32)}`,
+      );
+    });
+
+    it("answers nothing for what the plain walk would refuse and what it cannot read", () => {
+      const cycle: Array<unknown> = [];
+      cycle.push(cycle);
+      const withSymbolKey = { [Symbol("k")]: 1 };
+      const nullPrototypeFunction = Object.setPrototypeOf(() => 1, null);
+      assert.strictEqual(standIn.value(withSymbolKey, 1000), undefined);
+      assert.strictEqual(standIn.value(Symbol("s"), 1000), undefined);
+      assert.strictEqual(standIn.value(() => 1, 1000), undefined);
+      assert.strictEqual(standIn.value(nullPrototypeFunction, 1000), undefined);
+      assert.strictEqual(standIn.value(null, 0), undefined);
+      assert.strictEqual(standIn.value("x".repeat(2000), 1000), undefined);
+      assert.strictEqual(standIn.value(cycle, 10_000), `${"[".repeat(32)}${handed}${"]".repeat(32)}`);
+    });
+  });
+
+  describe("answers exactly when the text fits", () => {
+    const corpus: ReadonlyArray<readonly [string, unknown]> = [
+      ["undefined", undefined],
+      ["null", null],
+      ["a boolean", true],
+      ["a number", -12.5],
+      ["a bigint", 123456789n],
+      ["a string", "abcdef"],
+      ["a string that needs escapes", 'a"b\\c\n'],
+      ["an empty string", ""],
+      ["an empty array", []],
+      ["an array", [1, "two", [3n, [null]], undefined]],
+      ["an empty object", {}],
+      ["an object", { b: "x", a: { c: [1, 2], d: "q" }, "e\"": true }],
+      ["a key that needs escapes", { 'k"\\': 1 }],
+      ["an empty Set", new Set()],
+      ["a Set", new Set<unknown>([3, "a", null, 2n, true, undefined])],
+      ["a Set with a string that needs escapes", new Set(['a"'])],
+      ["an object holding a Set and an array", { s: new Set([1, 2]), a: [new Set(["z"])] }],
+      ["a Date", new Date(0)],
+      ["a Map", new Map([["k", [1]]])],
+      ["an array holding a Date", [new Date(0), 1]],
+      ["an array with a hole", holed()],
+      ["an array subclass", Tags.from(["x", "y"])],
+      ["a Set subclass", new Roles([1, 2])],
+      ["a class instance", new Plain()],
+      ["a symbol", Symbol("s")],
+      ["an object with a symbol key", { [Symbol("k")]: 1, a: 1 }],
+      ["a value nested thirty-four arrays deep", nest(34, (value) => [value])],
+      ["a value nested thirty-four objects deep", nest(34, (value) => ({ a: value }))],
+    ];
+    for (const [name, value] of corpus) {
+      it(`${name}: a text of n code units is written at every limit from n up and at none below`, () => {
+        const full = canonicalKey(value);
+        const length = Result.isSuccess(full) ? full.success.length : Number.POSITIVE_INFINITY;
+        for (let limit = 0; limit <= Math.min(length, 400) + 3; limit++) {
+          assert.strictEqual(
+            real.value(value, limit),
+            Result.isSuccess(full) && length <= limit ? full.success : undefined,
+            `at limit ${limit}`,
+          );
+        }
+      });
+    }
+
+    it("joins the four parts of a question, their texts together at most the limit, with no comma counted", () => {
+      const question = questionOf(subjectWith({ id: "alice", roles: ["admin"] }), policy, {
+        resource: { id: "d1" },
+        action: "read",
+        maxDepth: 7,
+      });
+      const parts = [question.subject, question.resource, question.action, question.maxDepth].map((part) =>
+        canonicalKey(part),
+      );
+      const texts = parts.map((part) => Result.getOrThrow(part));
+      const total = texts.reduce((sum, text) => sum + text.length, 0);
+      for (let limit = 0; limit <= total + 3; limit++) {
+        assert.strictEqual(real.rest(question, limit), limit >= total ? texts.join(",") : undefined, `at limit ${limit}`);
+      }
+    });
+
+    it("answers nothing for a question one of whose parts it cannot write", () => {
+      const question = questionOf(subjectWith({}), policy, { resource: { when: Symbol("s") } });
+      assert.strictEqual(real.rest(question, 10_000), undefined);
+    });
+  });
+
+  describe("does no work it has no room for", () => {
+    it("lists the keys of an array only when its length and two fit the limit", () => {
+      const ownKeys = vi.spyOn(Reflect, "ownKeys");
+      try {
+        const listed = (length: number, limit: number): number => {
+          const array = Array.from({ length }, () => 1);
+          const before = ownKeys.mock.calls.filter(([target]) => target === array).length;
+          real.value(array, limit);
+          return ownKeys.mock.calls.filter(([target]) => target === array).length - before;
+        };
+        assert.strictEqual(listed(98, 100), 1);
+        assert.strictEqual(listed(99, 100), 0);
+        assert.strictEqual(listed(1_000_000, 1000), 0);
+      } finally {
+        ownKeys.mockRestore();
+      }
+    });
+
+    it("measures a string before it writes it", () => {
+      const stringify = vi.spyOn(JSON, "stringify");
+      try {
+        const written = (text: string, limit: number): number => {
+          const before = stringify.mock.calls.filter(([argument]) => argument === text).length;
+          real.value(text, limit);
+          return stringify.mock.calls.filter(([argument]) => argument === text).length - before;
+        };
+        assert.strictEqual(written("abcde", 7), 0);
+        assert.strictEqual(written("abcde", 8), 1);
+        assert.strictEqual(written("x".repeat(1_000_000), 1000), 0);
+        assert.strictEqual(real.value("abcde", 7), undefined);
+        assert.strictEqual(real.value("abcde", 8), 's"abcde"');
+        assert.strictEqual(real.value('a"', 5), undefined);
+        assert.strictEqual(real.value('a"', 6), 's"a\\""');
+      } finally {
+        stringify.mockRestore();
+      }
+    });
+
+    it("measures a key before it writes it, whichever entry the key is", () => {
+      const stringify = vi.spyOn(JSON, "stringify");
+      try {
+        const written = (record: object, key: string, limit: number): number => {
+          const before = stringify.mock.calls.filter(([argument]) => argument === key).length;
+          real.value(record, limit);
+          return stringify.mock.calls.filter(([argument]) => argument === key).length - before;
+        };
+        assert.strictEqual(written({ kkkk: 1 }, "kkkk", 9), 0);
+        assert.strictEqual(written({ kkkk: 1 }, "kkkk", 10), 1);
+        assert.strictEqual(written({ a: 1, kkkk: 1 }, "kkkk", 17), 0);
+        assert.strictEqual(written({ a: 1, kkkk: 1 }, "kkkk", 18), 1);
+      } finally {
+        stringify.mockRestore();
+      }
+    });
+
+    it("stops reading an array of numbers at the first one that does not fit", () => {
+      const reads = { indexes: 0 };
+      const counted = new Proxy(
+        Array.from({ length: 900 }, () => 1),
+        {
+          get: (target, key, receiver) => {
+            if (typeof key === "string" && /^\d+$/.test(key)) reads.indexes++;
+            return Reflect.get(target, key, receiver);
+          },
+        },
+      );
+      assert.strictEqual(real.value(counted, 1000), undefined);
+      assert.isAbove(reads.indexes, 0);
+      assert.isAtMost(reads.indexes, 251);
+    });
+
+    it("stops reading an object of numbers at the first entry that does not fit", () => {
+      const reads = { count: 0 };
+      const wide: Record<string, unknown> = {};
+      for (let index = 0; index < 400; index++) {
+        Object.defineProperty(wide, `k${index}`, {
+          enumerable: true,
+          get: () => {
+            reads.count++;
+            return 1;
+          },
+        });
+      }
+      assert.strictEqual(real.value(wide, 1000), undefined);
+      assert.isAbove(reads.count, 0);
+      assert.isAtMost(reads.count, 101);
+    });
+
+    it("stops taking the members of a Set of numbers at the first that does not fit", () => {
+      const members = new Set(Array.from({ length: 30_000 }, (_, index) => index));
+      const iterator = vi.spyOn(Set.prototype, Symbol.iterator);
+      try {
+        assert.strictEqual(real.value(members, 1000), undefined);
+        assert.isAtMost(
+          iterator.mock.calls.length,
+          // Once for the encoder's own pass; the plain walk then refuses the set from its size alone.
+          1,
+        );
+      } finally {
+        iterator.mockRestore();
+      }
+    });
+  });
+
+  describe("the key goes through it", () => {
+    it("writes a subject and a resource that are plain without the walk's own listing of their keys", () => {
+      const listed = vi.spyOn(Object, "getOwnPropertyNames");
+      try {
+        const question = questionOf(subjectWith({ id: "alice", roles: ["admin"] }), policy, {
+          resource: { id: "d1", owner: "alice" },
+          action: "read",
+        });
+        assert.isTrue(Result.isSuccess(questionKey(question)));
+        const touched = listed.mock.calls.filter(
+          ([target]) => target === question.subject || target === question.resource,
+        );
+        assert.strictEqual(touched.length, 0);
+      } finally {
+        listed.mockRestore();
+      }
+    });
+
+    it("hands a Date in the subject's attributes to the plain walk alone, and writes the rest itself", () => {
+      const question = questionOf(subjectWith({ id: "alice", attributes: { since: new Date(0), tier: "gold" } }), policy, {
+        resource: { id: "d1", opened: new Date(5) },
+        action: "read",
+      });
+      const expected = Result.getOrThrow(
+        canonicalKey([question.policy, question.subject, question.resource, question.action, question.maxDepth]),
+      );
+      const listed = vi.spyOn(Object, "getOwnPropertyNames");
+      try {
+        assert.deepStrictEqual(questionKey(question), Result.succeed(expected));
+        const touched = listed.mock.calls.filter(
+          ([target]) => target === question.subject || target === question.resource,
+        );
+        assert.strictEqual(touched.length, 0);
+      } finally {
+        listed.mockRestore();
+      }
+    });
+
+    it("takes its limit from what the policy's text left of the bound, to the last code unit", () => {
+      const base = questionOf(subjectWith({ id: "alice" }), policy, { resource: { id: "" }, action: "read" });
+      const parts = questionKeyParts(base);
+      if (Result.isFailure(parts)) return assert.fail("keyable");
+      const texts = [base.subject, base.resource, base.action, base.maxDepth].map((part) =>
+        Result.getOrThrow(canonicalKey(part)),
+      );
+      const spare =
+        QUESTION_KEY_BOUND - 6 - parts.success.policy.length - texts.reduce((sum, text) => sum + text.length, 0);
+      const fitting = questionOf(base.subject, policy, { resource: { id: "x".repeat(spare) }, action: "read" });
+      const over = questionOf(base.subject, policy, { resource: { id: "x".repeat(spare + 1) }, action: "read" });
+      const listed = vi.spyOn(Object, "getOwnPropertyNames");
+      try {
+        assert.isTrue(Result.isSuccess(questionKey(fitting)));
+        assert.strictEqual(listed.mock.calls.filter(([target]) => target === base.subject).length, 0);
+      } finally {
+        listed.mockRestore();
+      }
+      const refused = questionKey(over);
+      assert.isTrue(Result.isFailure(refused) && refused.failure._tag === "TooLarge");
+    });
+
+    it("keys the question by the plain walk when the encoder's own read of it throws once and the walk's does not", () => {
+      const steady = subjectWith({ id: "alice", roles: ["admin"] });
+      const reads = { count: 0 };
+      const flaky: AuthSubject = {
+        ...steady,
+        get id() {
+          reads.count++;
+          if (reads.count === 1) throw new Error("unreadable once");
+          return steady.id;
+        },
+      };
+      const asked = questionOf(flaky, policy, { resource: { id: "d1" }, action: "read" });
+      const expected = questionKey(questionOf(steady, policy, { resource: { id: "d1" }, action: "read" }));
+      assert.isTrue(Result.isSuccess(expected));
+      assert.deepStrictEqual(questionKey(asked), expected);
+      assert.strictEqual(reads.count, 2);
+    });
+  });
+
+  describe("the policy has its own share of the bound", () => {
+    it("refuses a policy of exactly the bound minus the tuple's own six code units at the rest, and one longer at the policy", () => {
+      const policyOf = (length: number) => hasRole(makeRoleName("r".repeat(length)));
+      const tokenLength = (length: number) => Result.getOrThrow(canonicalKey(policyOf(length))).length;
+      const extra = QUESTION_KEY_BOUND - 6 - tokenLength(0);
+      assert.strictEqual(tokenLength(extra), QUESTION_KEY_BOUND - 6);
+      const refusalSlot = (length: number): unknown => {
+        const key = questionKey(questionOf(subject, policyOf(length)));
+        if (Result.isSuccess(key) || key.failure._tag !== "TooLarge") return assert.fail("a bound refusal");
+        return key.failure.path[0];
+      };
+      assert.strictEqual(refusalSlot(extra), 1);
+      assert.strictEqual(refusalSlot(extra + 1), 0);
+    });
+
+    it("hands questionKeyParts a refused policy's refusal, as questionKey does", () => {
+      const unreadable: Policy = Object.defineProperty(hasRole("admin"), "role", {
+        get: () => {
+          throw new Error("unreadable policy");
+        },
+      });
+      const question = questionOf(subject, unreadable);
+      const parts = questionKeyParts(question);
+      const key = questionKey(question);
+      assert.isTrue(Result.isFailure(parts) && Result.isFailure(key));
+      if (Result.isFailure(parts) && Result.isFailure(key)) assert.deepStrictEqual(parts.failure, key.failure);
+    });
   });
 });
