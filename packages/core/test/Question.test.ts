@@ -659,3 +659,179 @@ describe("questionKey writes the subject and the resource without the walk's fra
     for (const question of questions) assert.deepStrictEqual(questionKey(question), asTuple(question));
   });
 });
+
+describe("questionKey writes arrays and nested objects without the walk's frames", () => {
+  const asTuple = (question: Question) =>
+    canonicalKey([question.policy, question.subject, question.resource, question.action, question.maxDepth]);
+
+  /** The key, or what refuses it, must be the tuple's whatever sits in the attributes and the resource. */
+  const agrees = (question: Question): void => {
+    const tuple = asTuple(question);
+    const got = questionKey(question);
+    if (Result.isSuccess(got)) {
+      assert.deepStrictEqual(Result.isSuccess(tuple) ? tuple.success : undefined, got.success);
+    } else if (got.failure._tag === "TooLarge") {
+      assert.isTrue(Result.isFailure(tuple) || tuple.success.length > QUESTION_KEY_BOUND);
+    } else {
+      assert.deepStrictEqual(Result.isFailure(tuple) ? tuple.failure : undefined, got.failure);
+    }
+    if (Result.isFailure(tuple)) assert.isTrue(Result.isFailure(got), "a tuple with no key has none");
+    if (Result.isSuccess(tuple) && tuple.success.length <= QUESTION_KEY_BOUND) {
+      assert.isTrue(Result.isSuccess(got), "a tuple within the bound is keyed");
+    }
+  };
+
+  const about = (attribute: unknown, resource?: unknown) =>
+    questionOf(subjectWith({ attributes: { value: attribute } }), policy, {
+      resource: { id: "d1", value: resource },
+      action: "read",
+    });
+
+  /** `[<hole>, 1]`: an array whose index 0 is absent rather than `undefined`. */
+  const holed = (): Array<unknown> => {
+    const array: Array<unknown> = [];
+    array[1] = 1;
+    return array;
+  };
+
+  class Plain {
+    readonly n = 1;
+  }
+  class Tags extends Array<string> {}
+
+  const leaf: FastCheck.Arbitrary<unknown> = FastCheck.oneof(
+    FastCheck.string({ maxLength: 6, unit: "binary" }),
+    FastCheck.constantFrom(0, -0, 1, 1.5, NaN, Infinity, 10n, true, false, null, undefined, "", '"'),
+  );
+
+  const nested: FastCheck.Arbitrary<unknown> = FastCheck.letrec((tie) => ({
+    value: FastCheck.oneof(
+      { arbitrary: leaf, weight: 4 },
+      { arbitrary: FastCheck.array(tie("value"), { maxLength: 4 }), weight: 4 },
+      { arbitrary: FastCheck.dictionary(FastCheck.constantFrom("a", "b", "c", "~", "é"), tie("value"), { maxKeys: 4 }), weight: 4 },
+      { arbitrary: FastCheck.array(leaf, { maxLength: 4 }).map((members) => new Set(members)), weight: 1 },
+      // Shapes the encoder must hand back to the plain walk.
+      { arbitrary: FastCheck.constant(new Date(0)), weight: 1 },
+      { arbitrary: FastCheck.constant(new Map([["k", 1]])), weight: 1 },
+      { arbitrary: FastCheck.constant(new Plain()), weight: 1 },
+      { arbitrary: FastCheck.constant(Tags.from(["x"])), weight: 1 },
+      { arbitrary: FastCheck.constant(Object.assign([1, 2], { extra: 1 })), weight: 1 },
+      { arbitrary: FastCheck.constant(Object.assign(Object.create(null), { k: 1 })), weight: 1 },
+    ),
+  })).value;
+
+  it("keys generated nested values as the tuple's canonicalKey does", () => {
+    const seen = new Map<string, number>();
+    const holds = (name: string, value: unknown) => {
+      if (name === "array" ? Array.isArray(value) : value instanceof Set) seen.set(name, (seen.get(name) ?? 0) + 1);
+    };
+    FastCheck.assert(
+      FastCheck.property(nested, nested, (attribute, resource) => {
+        holds("array", attribute);
+        holds("set", resource);
+        const question = about(attribute, resource);
+        agrees(question);
+        if (Result.isSuccess(questionKey(question))) seen.set("success", (seen.get("success") ?? 0) + 1);
+      }),
+      { numRuns: 1500 },
+    );
+    // A property whose generator never draws a case proves nothing about it.
+    assert.isAtLeast(seen.get("success") ?? 0, 500, "success");
+    assert.isAtLeast(seen.get("array") ?? 0, 300, "array");
+    assert.isAtLeast(seen.get("set") ?? 0, 30, "set");
+  });
+
+  it("keys an array of objects holding arrays, at depth, as the tuple does", () => {
+    const attribute = { teams: [{ name: "a", members: ["x", "y", [1, 2, { deep: [true, null] }]] }, [], {}], flags: [undefined, 0n] };
+    const question = about(attribute, [{ k: [1, [2, [3]]] }]);
+    const key = questionKey(question);
+    assert.isTrue(Result.isSuccess(key));
+    assert.deepStrictEqual(key, asTuple(question));
+  });
+
+  it("keys a value nested past what the encoder writes as the tuple does", () => {
+    const deep = (levels: number): unknown =>
+      Array.from({ length: levels }).reduce<unknown>((inner, _, index) => (index % 2 === 0 ? [inner] : { k: inner }), "leaf");
+    for (const levels of [31, 32, 33, 80]) {
+      const question = about(deep(levels), deep(levels));
+      assert.isTrue(Result.isSuccess(questionKey(question)), `${levels} levels`);
+      assert.deepStrictEqual(questionKey(question), asTuple(question));
+    }
+    const tooDeep = about(deep(100_000));
+    const refused = questionKey(tooDeep);
+    assert.isTrue(Result.isFailure(refused) && refused.failure._tag === "TooLarge");
+    agrees(tooDeep);
+  });
+
+  it("keys a sparse array as the tuple does, a hole as undefined", () => {
+    const sparse: Array<unknown> = [1];
+    sparse[2] = 3;
+    const holeAndExtra = Object.assign(holed(), { extra: 1 });
+    const empty: Array<unknown> = [];
+    empty.length = 3;
+    for (const attribute of [sparse, holeAndExtra, empty]) {
+      const question = about(attribute);
+      assert.isTrue(Result.isSuccess(questionKey(question)));
+      assert.deepStrictEqual(questionKey(question), asTuple(question));
+    }
+  });
+
+  it("refuses a cycle through an array or an object, as the tuple does", () => {
+    const loop: Array<unknown> = [1];
+    loop.push(loop);
+    const node: { next?: unknown; list: Array<unknown> } = { list: [] };
+    node.next = node;
+    node.list.push(node);
+    for (const attribute of [loop, node, [{ a: [loop] }]]) {
+      const question = about(attribute);
+      const key = questionKey(question);
+      assert.isTrue(Result.isFailure(key) && key.failure._tag === "Circular");
+      assert.deepStrictEqual(key, asTuple(question));
+    }
+  });
+
+  it("refuses an array element whose read throws, as the tuple does", () => {
+    const throwing = [1, { get boom(): number { throw new Error("boom"); } }];
+    const element = [1];
+    Object.defineProperty(element, 0, { get: () => { throw new Error("bang"); }, enumerable: true });
+    for (const attribute of [throwing, element, { inner: [element] }]) {
+      const question = about(attribute);
+      const key = questionKey(question);
+      assert.isTrue(Result.isFailure(key) && key.failure._tag === "Unreadable");
+      assert.deepStrictEqual(key, asTuple(question));
+    }
+  });
+
+  it("refuses a nested value over the bound with the walk's path, as the tuple does", () => {
+    const attributes = [
+      Array.from({ length: QUESTION_KEY_BOUND }, () => 1),
+      ["L".repeat(QUESTION_KEY_BOUND)],
+      Array.from({ length: 40 }, () => "m".repeat(2000)),
+      { a: { b: [["L".repeat(QUESTION_KEY_BOUND)]] } },
+    ];
+    for (const attribute of attributes) {
+      const question = about(attribute);
+      const key = questionKey(question);
+      assert.isTrue(Result.isFailure(key) && key.failure._tag === "TooLarge");
+      assert.deepStrictEqual(Result.isFailure(key) ? key.failure._tag : "", "TooLarge");
+      agrees(question);
+    }
+  });
+
+  it("refuses what the walk refuses inside an array", () => {
+    const equalKey = "~effect/Equal";
+    const questions = [
+      about([{ [equalKey]: () => true }]),
+      about([new Plain()]),
+      about([Symbol("s")]),
+      about([() => 1]),
+      about(Object.assign([1], { [equalKey]: () => true })),
+      about(Object.assign(holed(), { [equalKey]: () => true })),
+      about([{ [Symbol("k")]: 1 }]),
+    ];
+    for (const question of questions) {
+      assert.isTrue(Result.isFailure(questionKey(question)));
+      assert.deepStrictEqual(questionKey(question), asTuple(question));
+    }
+  });
+});
