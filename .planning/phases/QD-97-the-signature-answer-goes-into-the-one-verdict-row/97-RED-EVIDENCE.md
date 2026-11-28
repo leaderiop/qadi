@@ -701,3 +701,124 @@ The surface compare after the move prints exactly the nine delta lines (see the 
 `LEAF_VERDICTS` initialised with `satisfies LeafVerdicts` infers the acted rows' private interface and declaration emit refuses it (TS4023), so the table is annotated `LeafVerdicts`.
 
 - circular: refactor(97-12)!: the signature and acted rows are the answer a fixture judgement gives d13fe2fff91e8a94544c4e5bf5f56ec5021d3a3c 244 files, no cycle
+
+## Plan 13
+
+The rows after the move, each seen failing on a scratch clone of the committed move (`docs(97-12): record the move's proof` is an ancestor of the commit cloned), one token of source edited by hand in the clone before each run. After the move the walk and the fixture judgement read one row, so a wrong row leaves them agreeing and only a literal table or the span says so. A signature or acted row loops its table, so a red reader shows in the failing text as the reader named in each mismatch line (`| port |`, `| judgement |`, `| span |`, and `| held … | span matched …` for the span comparison). The expectation each block states is checked against the run, and where the run differs the block says what it saw.
+
+### row-ignores-role: the shared row ignores the signer role; the whole agreement file
+- edit: in SignatureMatch.ts's signatureOutcomeOf, signatureMatches is called with undefined in place of leaf.signerRole
+- command: pnpm exec vitest run --project core packages/core/test/LeafRowAgreement.test.ts
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |core| test/LeafRowAgreement.test.ts > a signature leaf's outcome is the same through the port read, the fixture judgement and the span > every signature row reads as its literal outcome through the port, the fixture judgement and the span
+AssertionError: matched list, signer role different, scope Resource, site withId | port | judged "NoneMatching" | read "Held"
+```
+- result: seen failing
+- observed: two of the seven titles failed: the literal-table title (3 `| port |`, 3 `| judgement |` rows, each a matched list with a signer role that differs, scope Any and Resource, read `Held` where `NoneMatching` is the literal) and the span comparison title (3 `| held true | span matched false` rows); no `| span |` row is red, and the other five titles stay green. The port read and the fixture judgement both read `Held` for those rows, so they agree with each other and with the shared row, and neither agreement check could see it: only the literal table and the span did. As expected.
+
+### row-ignores-role-literals: the shared row ignores the signer role; only the literal-table title of the port read and the fixture judgement
+- edit: in SignatureMatch.ts's signatureOutcomeOf, signatureMatches is called with undefined in place of leaf.signerRole (the same edit as row-ignores-role)
+- command: pnpm exec vitest run --project core packages/core/test/LeafRowAgreement.test.ts -t every signature row reads as its literal outcome through the port
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |core| test/LeafRowAgreement.test.ts > a signature leaf's outcome is the same through the port read, the fixture judgement and the span > every signature row reads as its literal outcome through the port, the fixture judgement and the span
+AssertionError: matched list, signer role different, scope Resource, site withId | port | judged "NoneMatching" | read "Held"
+```
+- result: seen failing
+- observed: one title selected, one failed (6 skipped); the failing text holds 3 `| port |` and 3 `| judgement |` rows (matched list, signer role different) and no `| span |` row and no span comparison row. The same selection on the unedited move is the green literal-table title of plan 09. As expected: the span's own rows (inside this title, no title selects them alone) read the match with the signer role and stay green, which is "only the span differs" made visible. The two other titles that read the literal tables (an empty list and a site with no id, both with the signer role absent) were run in the same clone with `-t` and passed (2 passed, 5 skipped).
+
+### row-ignores-role-span: the shared row ignores the signer role; only the span comparison title
+- edit: in SignatureMatch.ts's signatureOutcomeOf, signatureMatches is called with undefined in place of leaf.signerRole (the same edit as row-ignores-role)
+- command: pnpm exec vitest run --project core packages/core/test/LeafRowAgreement.test.ts -t the span says matched exactly when the signature row holds
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |core| test/LeafRowAgreement.test.ts > a signature leaf's outcome is the same through the port read, the fixture judgement and the span > the span says matched exactly when the signature row holds
+AssertionError: matched list, signer role different, scope Resource, site withId | held true | span matched false
+```
+- result: seen failing
+- observed: one title selected, one failed (6 skipped); the failing text holds 3 `| held true | span matched false` rows and no `| port |`, `| judgement |` or `| span |` row. The span still reads the match with the signer role and the row no longer does, so the comparison between the row and the span is red by itself, with the literal table not selected. As expected.
+
+### row-swaps-none: the two denial outcomes of the shared row are swapped: an empty list reads none matching, an unmatched one none on file
+- edit: in SignatureMatch.ts's signatureOutcomeOf, the two denial arms swapped: signatures.length === 0 gives NoneMatching and the rest NoneOnFile
+- command: pnpm exec vitest run --project core packages/core/test/LeafRowAgreement.test.ts
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |core| test/LeafRowAgreement.test.ts > a signature leaf's outcome is the same through the port read, the fixture judgement and the span > every signature row reads as its literal outcome through the port, the fixture judgement and the span
+AssertionError: matched list, signer role different, scope Resource, site withId | port | judged "NoneMatching" | read "NoneOnFile"
+```
+- result: seen failing
+- observed: two of the seven titles failed: the literal-table title (21 `| port |` and 21 `| judgement |` rows: all 9 empty-list rows, all 9 unmatched-list rows and the 3 matched-list rows whose signer role differs, every one a denial read as the other denial) and the title that says an empty list is none on file and an unmatched one none matching; no `| span |` and no span comparison row is red, because a swap of the two denials leaves every held and every not held answer as it was. The held rows stay green. As expected.
+
+### is-held-unknown: isHeld reads an acted Unknown as held
+- edit: in LeafNeeds.ts's isHeld, the body is outcome === "Held" || outcome === "Unknown" in place of outcome === "Held"
+- command: pnpm exec vitest run --project core packages/core/test/LeafNeeds.test.ts packages/core/test/DecisionHistory.test.ts
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |core| test/LeafNeeds.test.ts > LEAF_VERDICTS > isHeld is true for Held only, and agrees with holds over the five verdicts
+AssertionError: Unknown: expected true to equal false
+```
+- result: seen failing
+- observed: the two files named red on exactly one title, `LeafNeeds.test.ts > LEAF_VERDICTS > isHeld is true for Held only, and agrees with holds over the five verdicts` (1 failed, 44 passed); `DecisionHistory.test.ts` stays green, so the plan's expectation that acted rows red in that file does not hold: that file does not call `isHeld`, and the acted rows that deny under `Unknown` are read through the walk. The same clone run over the whole core project (`pnpm exec vitest run --project core`, exit 1) failed 18 tests in 6 files (84 files passed): `Evaluate.test.ts` (decision history: an unwired port seals every wall, both polarities deny under an unwired port, hasNotActed is not not(hasActed); leaf policies: the Unknown relationship answers), `LeafMatrix.test.ts` (evaluate in every cell, toPredicate action absence), `LeafNeeds.test.ts` (the isHeld title), `LeafVerdict.test.ts` (HasActed and HasNotActed at scope Any and Resource, the fold at scope Any, HasRelationship), `PortRemote.test.ts` and `Ports.test.ts` (HasActed and HasNotActed deny via DecisionHistoryUnknown). So an acted `Unknown` read as held is caught by the walk-level tests, not by the agreement file (which compares outcomes and never reads `isHeld`) and not by `DecisionHistory.test.ts`.
+
+### rule-leneeds-after-move: the leaf imports LeafNeeds.ts after the move and the standing house-style rule refuses it
+- edit: an import of LEAF_NEEDS from ./LeafNeeds.ts added as the first line of SignatureMatch.ts
+- command: node scripts/check-house-style.mjs
+- exit: 1
+```
+packages/core/src/SignatureMatch.ts:1  [signature-row-leaf] SignatureMatch.ts is a leaf that imports only types from Policy.ts and Signature.ts, each as a single-line `import type`. A port module or LeafNeeds.ts imported here passes `pnpm circular` and still ends the leaf.
+    import { LEAF_NEEDS } from "./LeafNeeds.ts";
+1 house-style violation(s). See AGENTS.md.
+```
+- result: seen failing
+- observed: one violation, `[signature-row-leaf]` on line 1 of `SignatureMatch.ts`, naming the import. `pnpm circular` in the same clone is red as well (`core/src/LeafNeeds.ts > core/src/SignatureMatch.ts`): since the move `LeafNeeds.ts` imports the leaf directly, so the one import that plan 11 found madge red on through `SignatureHistory.ts` is now a two-module loop. Both gates refuse it, each by its own reading.
+
+### shape-leneeds-after-move: the leaf imports LeafNeeds.ts after the move and the shape judge refuses the import clause
+- edit: an import of LEAF_NEEDS from ./LeafNeeds.ts added as the first line of SignatureMatch.ts (the same edit as rule-leneeds-after-move)
+- command: node .planning/phases/QD-97-the-signature-answer-goes-into-the-one-verdict-row/97-check.mjs shape
+- exit: 1
+```
+SignatureMatch.ts has an import that is not type-only: ./LeafNeeds.ts
+```
+- result: seen failing
+- observed: the judge names the module and the clause (`SignatureMatch.ts has an import that is not type-only: ./LeafNeeds.ts`), and nothing else is red in the judge's output. The rule and the judge are separate code (`scripts/check-house-style.mjs` and `97-check.mjs shape`), so one edit shows each refusing it on its own. As expected.
+
+### remedies-held-literal: Remedies compares the signature outcome with the Held literal again instead of reading isHeld
+- edit: in the Signature arm of Remedies.ts, isHeld(outcome) replaced by outcome === "Held"
+- command: node .planning/phases/QD-97-the-signature-answer-goes-into-the-one-verdict-row/97-check.mjs shape
+- exit: 1
+```
+Remedies.ts calls isHeld 2 times, not three
+Remedies.ts compares with "Held" by hand
+```
+- result: seen failing
+- observed: the judge reports two lines, `Remedies.ts calls isHeld 2 times, not three` and `Remedies.ts compares with "Held" by hand`. The edit changes no behaviour (`outcome === "Held"` is what `isHeld` says), so the Remedies tests stay green in the same clone (`Remedies.test.ts` and `RemedySignatureConformance.test.ts`: 2 files, 86 tests passed): only the shape judge sees this variant, which is its job. As expected.
+
+### acted-polarity-swap: the acted rows swap polarity: HasActed wants NotActed and HasNotActed wants Acted
+- edit: in ACTED_ROWS of DecisionHistory.ts, HasActed is actedRow("NotActed", "Performed") and HasNotActed is actedRow("Acted", "NotPerformed")
+- command: pnpm exec vitest run --project core packages/core/test/LeafRowAgreement.test.ts
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |core| test/LeafRowAgreement.test.ts > an acted leaf's outcome is the same through the port read, the fixture judgement and the span > every acted row reads as its literal outcome through the port and the span, and through the fixture judgement where the fixture can answer it
+AssertionError: Acted, HasActed, scope Resource, site withId | port | judged "Held" | read "Performed"
+```
+- result: seen failing
+- observed: one of the seven titles failed, the acted literal-table title (`every acted row reads as its literal outcome through the port and the span, and through the fixture judgement where the fixture can answer it`; 6 passed): 8 `| port |` rows (an `Acted` and a `NotActed` answer, both polarities, scope Any and Resource, each read as the other polarity's outcome, `Held` where `Performed` or `NotPerformed` is the literal) and 4 `| judgement |` rows (the `HasActed` ones: the judgement has no `HasNotActed` row); no `| span |` row is red, and no `Unknown` row and no site-without-id row is, because a polarity swap moves only the two answers a store can give. The walk and the fixture judgement still agree with each other. As expected.
+
+### acted-polarity-swap-types: the acted rows swap polarity and the compiler refuses the narrow overload
+- edit: in ACTED_ROWS of DecisionHistory.ts, HasActed is actedRow("NotActed", "Performed") and HasNotActed is actedRow("Acted", "NotPerformed") (the same edit as acted-polarity-swap)
+- command: pnpm exec tsc -b packages/devtools/tsconfig.src.json
+- exit: 2
+```
+packages/core/src/DecisionHistory.ts(439,3): error TS2375: Type 'Result<"Held" | "Performed", DecisionHistoryUnavailable | MissingResourceId>' is not assignable to type 'Result<"Held" | "NotPerformed", DecisionHistoryUnavailable | MissingResourceId>' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties.
+  Type 'Failure<"Held" | "Performed", DecisionHistoryUnavailable | MissingResourceId>' is not assignable to type 'Result<"Held" | "NotPerformed", DecisionHistoryUnavailable | MissingResourceId>' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties.
+    Type 'Failure<"Held" | "Performed", DecisionHistoryUnavailable | MissingResourceId>' is not assignable to type 'Failure<"Held" | "NotPerformed", DecisionHistoryUnavailable | MissingResourceId>' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties.
+```
+- result: seen failing
+- observed: the compiler is red on `packages/core/src/DecisionHistory.ts(439,3): error TS2375`, and no other file: the narrow overload now returns `"Held" | "Performed"` for `HasActed`, so `actedOutcomeFromEvents`' declared `Result<"Held" | "NotPerformed", …>` no longer holds (`Type '"Performed"' is not assignable to type '"Held" | "NotPerformed"'`). The row's polarity is stated twice (the row, and the return type of the function that reads it), so a swap fails the build as well as the literal table. As expected.
