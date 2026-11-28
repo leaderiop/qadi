@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-218                                                       |
-> | Revision       | 1.3                                                                |
+> | Revision       | 1.4                                                                |
 > | Effective Date | 2026-11-28                                                         |
 > | Status         | Accepted — amends ADR-QD-017, ADR-QD-093 and ADR-QD-195           |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.3 (2026-11-28): one subject equality shared with the subject atom, and one never-settling read for no subject (code review)<br>1.2 (2026-11-28): CCR-QD-497 completed: the close measured<br>1.1 (2026-11-28): (f): the suspending reader as shipped, and the rows measured for it (CCR-QD-497)<br>1.0 (2026-11-28): born (CCR-QD-497)                                |
+> | Change History | 1.4 (2026-11-28): the close re-measured after the review fixes: 41 added lines on DecisionOutcome.ts, same scores<br>1.3 (2026-11-28): one subject equality shared with the subject atom, and one never-settling read for no subject (code review)<br>1.2 (2026-11-28): CCR-QD-497 completed: the close measured<br>1.1 (2026-11-28): (f): the suspending reader as shipped, and the rows measured for it (CCR-QD-497)<br>1.0 (2026-11-28): born (CCR-QD-497)                                |
 
 ---
 
@@ -177,7 +177,7 @@ The installed `effect` (4.1.2) and `@effect/atom-react` were read for a module t
   gate registry's entry differ for one commit (f).
 - Measured at the close, with one invocation at the base and at the close: `DecisionOutcome.ts` scored 100 at the base (8
   killed, none survived, 11 ignored) and 100 at the close (9 killed, none survived, 13 ignored), so its score did not fall.
-  The 3 mutants on the 46 lines the change added are 1 killed and 2 ignored as static, none survived and none uncovered. No
+  The 3 mutants on the 41 lines the change added are 1 killed and 2 ignored as static, none survived and none uncovered. No
   test was added to close a survivor and no Stryker disable comment was added. The suspending reader's mechanism is
   `asked-subject-evaluation`; its code (`SeededQuestion.ts`, `useGate.ts`, `QadiProvider.tsx`, `hooks.ts`) is in no file
   `stryker.react.mjs` mutates, so the close measures `DecisionOutcome.ts` alone, and the reader is held by the rows of
