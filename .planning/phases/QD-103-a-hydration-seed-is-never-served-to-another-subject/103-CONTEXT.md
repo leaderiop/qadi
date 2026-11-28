@@ -178,6 +178,7 @@ Out of scope:
    - The count stays balanced (each `live` has its `release`), and no render sequence moves (probed: 713 of 714 green, this the one red).
    - Variant A keeps the test green but leaves X→Y while pending open (probed), and no third design was found that does both.
    - Ask once with `AskUserQuestion` before amending it (memory `feedback-red-test-amendment-needs-owner`). If the owner refuses, the phase stops: SEED-01 (a) cannot turn green under the test as written.
+   - **Approved by the owner on 2026-11-28** ("Amend the test"): change this one expectation to the two-rebuild sequence, and record the amendment and its reason in the plan, the ADR and the summary. Item 2 still comes back to the owner.
 2. **Any other existing assertion that moves when the full suite runs** (D-14). None is expected beyond item 1.
 
 ### Claude's Discretion
