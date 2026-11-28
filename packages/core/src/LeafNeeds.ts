@@ -7,9 +7,10 @@
  * interpreter, with a check order that differed between leaves. The table below
  * says, per leaf, which input it reads itself and whether its matcher is asked what
  * it references; {@link absenceOf} applies one rule to a row, and {@link errorOf}
- * says which error each absence becomes. Package-private, out of the barrel
- * (ADR-QD-099), and stated as a table so that a leaf added to the policy is a
- * compile error here until it has a row (ADR-QD-163 applying ADR-QD-152, ARCH-97).
+ * says which error each absence becomes. Package-private except `isHeld` and
+ * `LeafOutcome`, which the barrel names (ADR-QD-099, ADR-QD-210), and stated as a
+ * table so that a leaf added to the policy is a compile error here until it has a
+ * row (ADR-QD-163 applying ADR-QD-152, ARCH-97).
  *
  * The rule: a leaf's own input first, then what its matcher references, the action
  * before the resource. A matcher holds at most one reference, so the second half of

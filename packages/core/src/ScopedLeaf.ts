@@ -16,7 +16,7 @@
  * `readScoped` (`PortAccess.ts`) and both judgements (`actedOutcomeFromEvents`,
  * `signatureOutcomeFromSignatures`) call it, so the three cannot disagree on when a
  * request is missing one or on what that fails as. It builds `MissingResourceId`
- * here, and not through `LeafNeeds.ts`, because that module's type imports of the
+ * here, and not through `LeafNeeds.ts`, because that module's imports of the
  * port modules would close a cycle through them.
  *
  * Deliberately out of the barrel (AGENTS.md §9): scaffolding for the port
