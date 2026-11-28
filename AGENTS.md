@@ -389,6 +389,7 @@ justification someone had written down; nothing checked the count (CCR-QD-039).
 | `async` / `await` | `Effect.fn(function* …)` |
 | `new Promise(...)`, `.then(...)` | `Effect` |
 | `import fs from "node:fs"` | `yield* FileSystem.FileSystem` |
+| any Node built-in in `packages/*/src` (`node:path`, `node:crypto`, `"os"`, …) | an Effect platform service or a runtime-neutral API — Qadi runs on any JavaScript runtime, not only Node (`no-node-builtin-import`) |
 | `Date.now()`, `new Date()` | `yield* Clock.currentTimeMillis` / `DateTime` |
 | `performance.now()` | `Effect.timed` |
 | `crypto.randomUUID()` | the `EvaluationId` service |

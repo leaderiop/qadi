@@ -146,10 +146,11 @@ const ROOT = new URL("..", import.meta.url).pathname;
  * bans built from a common word and a common operator, which is why — unlike
  * those two — they stay per-line rather than getting the same conversion.
  *
- * `files`, when present, scopes a rule to exactly those repo-relative paths, and
- * `skipLineComments` makes a `raw` rule ignore a line that is only a `//` comment.
+ * `files`, when present, scopes a rule to exactly those repo-relative paths, `under`
+ * to the paths that start with that prefix, and `skipLineComments` makes a `raw` rule
+ * ignore a line that is only a `//` comment.
  *
- * @type {ReadonlyArray<{ id: string, re: RegExp, message: string, raw?: boolean, testScope?: boolean, files?: ReadonlyArray<string>, skipLineComments?: boolean }>}
+ * @type {ReadonlyArray<{ id: string, re: RegExp, message: string, raw?: boolean, testScope?: boolean, files?: ReadonlyArray<string>, under?: string, skipLineComments?: boolean }>}
  */
 const RULES = [
   {
@@ -285,6 +286,21 @@ const RULES = [
     re: /from\s+["'](?:node:)?fs(?:\/promises)?["']/,
     message: "Use the FileSystem service, not node:fs (or node:fs/promises) directly.",
     raw: true,
+  },
+  {
+    id: "no-node-builtin-import",
+    // Qadi is an Effect-native library for any JavaScript runtime (browsers, edge
+    // workers, Deno, Bun, Node), so its package source names no Node built-in: an
+    // Effect platform service or a runtime-neutral API does the job instead. Every
+    // `node:` specifier, and the bare spellings of the built-ins, in a static or
+    // dynamic import, an `export … from` or a `require`. `under` keeps it off
+    // `features/step-definitions`, which run on Node by design (`node:assert`).
+    re: /(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|^\s*import\s*)["'](?:node:[^"']+|(?:assert|async_hooks|buffer|child_process|cluster|console|crypto|dgram|diagnostics_channel|dns|events|fs|http|http2|https|inspector|module|net|os|path|perf_hooks|process|querystring|readline|stream|string_decoder|timers|tls|tty|url|util|v8|vm|worker_threads|zlib)(?:\/[^"']*)?)["']/,
+    message:
+      "Qadi runs on any JavaScript runtime: no Node built-in in package source. Use an Effect platform service (FileSystem, Path, …) or a runtime-neutral API.",
+    raw: true,
+    skipLineComments: true,
+    under: "packages/",
   },
   {
     id: "no-refusal-annotation-outside-core",
@@ -1368,6 +1384,7 @@ for (const file of sources) {
       if (isTestFile && !rule.testScope) continue;
       if (exempt.includes(rule.id)) continue;
       if (rule.files !== undefined && !rule.files.includes(rel)) continue;
+      if (rule.under !== undefined && !rel.startsWith(rule.under)) continue;
       if (rule.skipLineComments === true && raw.trimStart().startsWith("//")) continue;
       if (rule.id === "no-type-assertion" && importActive) continue;
       if (rule.re.test(rule.raw === true ? raw : line)) {
