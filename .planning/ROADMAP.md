@@ -516,7 +516,7 @@ So the low-conflict order is **100, 101, 102, 105, 107 first**, then rebase onto
 - [x] **Phase 100: A rule effect or leaf scope outside its union fails closed** - One normaliser per fact, in the pattern of `effectiveCombining`, makes an effect other than `"Permit"` a Deny and a scope other than `"Any"` Resource, and `evaluate`, `toPredicate` and `explain` read it alike (F4, core) (completed 2026-11-27)
 - [x] **Phase 101: A deny rule that cannot get an answer refuses** - A Deny row whose condition is undetermined refuses in `evaluate`, and `toPredicate`, `explain` and the SQL and Prisma renderers agree; opens on a decision record and a spike (F1, core; Breaking) (completed 2026-11-27)
 - [x] **Phase 101.1: `not(...)` and a composite matcher keep a Deny row's "can't answer"** - `not` over an undetermined Deny row refuses instead of inverting it, and `fieldMatch`/`someMatch`/`everyMatch`/`size` carry an inner absent reference or incomparable value out as undetermined; the Phase 101 review's WR-01 and WR-02 (core; Breaking; INSERTED 2026-11-27) (completed 2026-11-28)
-- [ ] **Phase 102: The decision cache is keyed on a snapshot** - `DecisionCache` and `SharedComputation` key on a `canonicalKey` string in a native `Map`, so an object changed in place cannot serve a stale Allow and colliding keys cannot slow a lookup; opens on a bench (F2, core)
+- [x] **Phase 102: The decision cache is keyed on a snapshot** - `DecisionCache` and `SharedComputation` key on a `canonicalKey` string in a native `Map`, so an object changed in place cannot serve a stale Allow and colliding keys cannot slow a lookup; opens on a bench (F2, core) (completed 2026-11-28)
 - [ ] **Phase 103: A hydration seed is never served to another subject** - `read` spends the seed on a subject change to a different id and on defined to `undefined`, and a seed for X never reaches Y (F3, react)
 - [ ] **Phase 104: Children see `Rechecking` while a subject change is pending** - While the provider's subject prop and the registry's subject differ, every surface reports `Rechecking`, with no render-phase write (F7, react)
 - [ ] **Phase 105: The audit circuit breaker never abandons a live probe** - The transition function does not age out a claimed probe before the probe's own bound, whatever the config, and a probe that never settles is still released (F5, audit)
@@ -640,7 +640,7 @@ Plans:
   5. `Question.ts`'s INV-QD-030 paragraph and `21-decision-cache.md` state the snapshot rule and that mutating an object during an evaluation is out of contract, and the affected invariants and traceability move (CKEY-05).
 
 **Planning notes**: **Research flag: bench first** (`DecisionCache.bench.ts` hit rows, `ab.sh`, `analyze.mjs`; one `pnpm bench` is not a measurement, about 30 percent run to run). Take the key once and synchronously at the top of `getOrCompute`. Constraints that are findings: `canonicalKey` (`PortKey.ts:144`) is injective, never throws and returns `Result<string, KeyRefusal>`, and it refuses every class instance (ORM entities, `URL`), so "do not cache" is common for hosts that pass entities and must keep the closed `CacheOutcome`; `Cache`, `RcMap`, `HashMap`, `MutableHashMap`, `Data.Class` and `Equal.byReference` all key by `Hash` or `Equal` and keep both bugs; the key is exponential for shared sub-trees (`allOf([x, x, x])`), so test a depth-20 shared node bounded, and a size cap yields refusal; the memo is a `const WeakMap` (`MODULE_STATE_BUDGET` stays unaffected); `SharedComputation`'s `HashMap` at `:159`, `:165`, `:434`, `:447` must also become a native `Map` or the flood survives. Re-read at the Phase 102 base.
-**Plans**: 11/11 plans executed
+**Plans**: 11/11 plans complete
 
 Plans:
 - [x] 102-01 (W1): Ids reserved, mutation base of the four key-path files on the untouched tree, the five bench workloads run on the base, the key-cost spike fixing `QUESTION_KEY_BOUND` and the storage shape.
@@ -768,7 +768,7 @@ Phases execute in numeric order: 100 → 101 → 101.1 → 102 → 103 → 104 �
 | 100. A rule effect or leaf scope outside its union fails closed | 6/6 | Complete    | 2026-11-27 |
 | 101. A deny rule that cannot get an answer refuses | 15/15 | Complete    | 2026-11-27 |
 | 101.1. `not(...)` and a composite matcher keep a Deny row's "can't answer" | 10/10 | Complete    | 2026-11-28 |
-| 102. The decision cache is keyed on a snapshot | 11/11 | In Progress | - |
+| 102. The decision cache is keyed on a snapshot | 11/11 | Complete    | 2026-11-28 |
 | 103. A hydration seed is never served to another subject | 0/TBD | Not started | - |
 | 104. Children see `Rechecking` while a subject change is pending | 0/TBD | Not started | - |
 | 105. The audit circuit breaker never abandons a live probe | 0/TBD | Not started | - |
