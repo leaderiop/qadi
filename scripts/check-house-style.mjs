@@ -148,7 +148,7 @@ const ROOT = new URL("..", import.meta.url).pathname;
  *
  * `files`, when present, scopes a rule to exactly those repo-relative paths, `under`
  * to the paths that start with that prefix, and `skipLineComments` makes a `raw` rule
- * ignore a line that is only a `//` comment.
+ * ignore a line that is only a comment: a `//` line, or a `*` line inside a block comment.
  *
  * @type {ReadonlyArray<{ id: string, re: RegExp, message: string, raw?: boolean, testScope?: boolean, files?: ReadonlyArray<string>, under?: string, skipLineComments?: boolean }>}
  */
@@ -294,8 +294,10 @@ const RULES = [
     // Effect platform service or a runtime-neutral API does the job instead. Every
     // `node:` specifier, and the bare spellings of the built-ins, in a static or
     // dynamic import, an `export … from` or a `require`. `under` keeps it off
-    // `features/step-definitions`, which run on Node by design (`node:assert`).
-    re: /(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|^\s*import\s*)["'](?:node:[^"']+|(?:assert|async_hooks|buffer|child_process|cluster|console|crypto|dgram|diagnostics_channel|dns|events|fs|http|http2|https|inspector|module|net|os|path|perf_hooks|process|querystring|readline|stream|string_decoder|timers|tls|tty|url|util|v8|vm|worker_threads|zlib)(?:\/[^"']*)?)["']/,
+    // `features/step-definitions`, which run on Node by design (`node:assert`). The
+    // rule reads one line at a time, so a specifier written on the line after
+    // `from` is out of its reach.
+    re: /(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|^\s*import\s*)["'](?:node:[^"']+|(?:assert|async_hooks|buffer|child_process|cluster|console|constants|crypto|dgram|diagnostics_channel|dns|domain|events|fs|http|http2|https|inspector|module|net|os|path|perf_hooks|process|punycode|querystring|readline|repl|stream|string_decoder|sys|timers|trace_events|tls|tty|url|util|v8|vm|wasi|worker_threads|zlib)(?:\/[^"']*)?)["']/,
     message:
       "Qadi runs on any JavaScript runtime: no Node built-in in package source. Use an Effect platform service (FileSystem, Path, …) or a runtime-neutral API.",
     raw: true,
@@ -364,6 +366,12 @@ const RULES = [
     raw: true,
   },
 ];
+
+/** A line that is only a `//` comment or a `*` line inside a block comment, which a `skipLineComments` rule ignores. */
+const isCommentOnlyLine = (raw) => {
+  const text = raw.trimStart();
+  return text.startsWith("//") || text.startsWith("*");
+};
 
 /**
  * Files exempt from specific rules, with the reason.
@@ -1385,7 +1393,7 @@ for (const file of sources) {
       if (exempt.includes(rule.id)) continue;
       if (rule.files !== undefined && !rule.files.includes(rel)) continue;
       if (rule.under !== undefined && !rel.startsWith(rule.under)) continue;
-      if (rule.skipLineComments === true && raw.trimStart().startsWith("//")) continue;
+      if (rule.skipLineComments === true && isCommentOnlyLine(raw)) continue;
       if (rule.id === "no-type-assertion" && importActive) continue;
       if (rule.re.test(rule.raw === true ? raw : line)) {
         failures += 1;
@@ -3202,6 +3210,36 @@ if (spanKeyRule) {
         "tsconfig.base.json",
         `sets floatingEffect to ${JSON.stringify(severity)}; the second tstyche pass compiles under tsconfig.test.json, ` +
           'which inherits it, and needs the rule on: unset (its default, an error) or "error".',
+      );
+    }
+  }
+}
+
+// `no-node-builtin-import` plants: each `hit` line must be refused and each other line
+// must pass, read through the same comment skip the scan uses, so an edit to the
+// pattern, the built-in list or the comment skip that stops seeing a spelling fails here.
+{
+  const rule = RULES.find((candidate) => candidate.id === "no-node-builtin-import");
+  const plants = [
+    { raw: 'import x from "node:fs";', hit: true },
+    { raw: 'import x from "path";', hit: true },
+    { raw: 'import x from "domain";', hit: true },
+    { raw: 'import x from "wasi";', hit: true },
+    { raw: 'export * from "node:crypto";', hit: true },
+    { raw: 'const x = await import("node:os");', hit: true },
+    { raw: 'const x = require("sys");', hit: true },
+    { raw: 'import "node:process";', hit: true },
+    { raw: ' * import x from "path";', hit: false },
+    { raw: '// import x from "node:fs";', hit: false },
+    { raw: 'import x from "effect/Path";', hit: false },
+    { raw: 'import x from "./path.ts";', hit: false },
+  ];
+  for (const { raw, hit } of plants) {
+    const refused = rule !== undefined && !isCommentOnlyLine(raw) && rule.re.test(raw);
+    if (refused !== hit) {
+      failures += 1;
+      console.error(
+        `scripts/check-house-style.mjs  [no-node-builtin-import-self-test] a planted ${hit ? "violation was not refused" : "clean line was refused"}: ${raw}`,
       );
     }
   }
