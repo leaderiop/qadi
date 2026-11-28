@@ -393,7 +393,7 @@ describe("the breaker's transitions through its adapter (BRKR-04)", () => {
 
 describe("a claimed window is kept for its probe's bound, through the adapter (ADR-QD-158)", () => {
   /** A probe holds the claim from the moment its window began, then the clock moves `kept` and one millisecond more. */
-  const probeAgesOut = (probeBound: Duration.Duration, kept: string) =>
+  const probeAgesOut = (probeBound: Duration.Duration, kept: Duration.Duration) =>
     isolatedMetrics(
       Effect.gen(function* () {
         const breaker = yield* makeCircuitBreaker({ ...OPTIONS, probeBound });
@@ -417,10 +417,10 @@ describe("a claimed window is kept for its probe's bound, through the adapter (A
     );
 
   it.effect("a probe holding a 4 s bound keeps its window to 13 999 ms after the claim, then the window reopens and a fresh probe claims the next", () =>
-    probeAgesOut(Duration.seconds(4), "13999 millis"));
+    probeAgesOut(Duration.seconds(4), Duration.millis(13_999)));
 
   it.effect("a probe with no bound of its own keeps its window one more cooldown, to 19 999 ms after the claim", () =>
-    probeAgesOut(Duration.infinity, "19999 millis"));
+    probeAgesOut(Duration.infinity, Duration.millis(19_999)));
 
   it.effect("an unclaimed window reopens at the reset timeout whatever the bound", () =>
     isolatedMetrics(
