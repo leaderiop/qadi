@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-APP-REACT                                 |
-> | Revision       | 1.4                                            |
+> | Revision       | 1.5                                            |
 > | Effective Date | 2026-10-05                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Appendix — Worked Example                      |
-> | Change History | 1.4 (2026-11-25): the provider keeps its registry for its life and recycles it, it does not dispose it on unmount (ADR-QD-195, CCR-QD-474)<br>1.3 (2026-11-16): Seeing who is asking: useDevtoolsFeed() returns the registry as gates, not the list (review WR-02; ARCH-96, CCR-QD-440)<br>1.2 (2026-10-05): §5's "read the whole decision" example rendered the editor while an allow was being re-checked — `Success` with `waiting: true` is neither `Initial` nor `Failure`, so the ladder fell through to the previous verdict; it now reads the result once with `outcomeOf` (ADR-QD-093, CCR-QD-175)<br>1.1 (2026-07-26): Atom keying corrected — structural, not by reference (CCR-QD-013)<br>1.0 (2026-07-26): Initial release (CCR-QD-003) |
+> | Change History | 1.5 (2026-11-28): BEH-QD-846: a pending subject change reads as a re-check (ADR-QD-218, CCR-QD-497)<br>1.4 (2026-11-25): the provider keeps its registry for its life and recycles it, it does not dispose it on unmount (ADR-QD-195, CCR-QD-474)<br>1.3 (2026-11-16): Seeing who is asking: useDevtoolsFeed() returns the registry as gates, not the list (review WR-02; ARCH-96, CCR-QD-440)<br>1.2 (2026-10-05): §5's "read the whole decision" example rendered the editor while an allow was being re-checked — `Success` with `waiting: true` is neither `Initial` nor `Failure`, so the ladder fell through to the previous verdict; it now reads the result once with `outcomeOf` (ADR-QD-093, CCR-QD-175)<br>1.1 (2026-07-26): Atom keying corrected — structural, not by reference (CCR-QD-013)<br>1.0 (2026-07-26): Initial release (CCR-QD-003) |
 
 ---
 
@@ -318,17 +318,16 @@ Authority changes above assume the same subject; an account switch — the
 with a different, narrower cost. `QadiProvider` writes a changed `subject` to
 the registry in an effect, after commit, not during render (a render-phase
 write was tried and reverted: it reproducibly hung an in-flight re-check on a
-page where the subject never changed at all). For the one frame between the
-new render and that effect running, a guarded control still shows the
-**outgoing** subject's settled verdict — `waiting` is not involved, because
-nothing has told the decision atom the subject changed yet, so
-`useInvalidate`'s pending flash above does not cover this case. This is a
-known, accepted tradeoff
-([ADR-QD-017](../decisions/017-stale-decisions-are-not-decisions.md#consequences),
-[BEH-QD-067](../behaviors/09-react.md#beh-qd-067-provider)), worth calling out
-because it is security-adjacent: on a logout or account switch, the previous
-session's allowed controls can render for one frame before the new subject's
-decisions take over.
+page where the subject never changed at all). Between that render and the
+effect, every guard compares the subject the provider was asked for with the
+registry's, and while they differ it reads a settled result as a re-check
+([ADR-QD-218](../decisions/218-a-pending-subject-change-reads-as-a-re-check.md),
+[BEH-QD-846](../behaviors/09-react.md#beh-qd-846-while-a-subject-change-is-pending-every-surface-reads-rechecking)).
+During that window every guarded control reads `Rechecking`, so the outgoing
+session's allowed controls do not render on a logout or an account switch, and
+a suspending reader suspends until the new subject's own decision settles,
+never showing the outgoing session's. `useSubject` is the one read that does not
+change: it returns the registry's subject, the one decisions are computed for.
 
 ## 9. Suspense and error boundaries
 
@@ -356,6 +355,11 @@ export const Page = () => (
 Failures are thrown, so this form needs an error boundary above it. That is the
 point: an unreachable attribute store surfaces as an error rather than as a
 quietly hidden button.
+
+During a subject change `useDecisionSuspense` reads the decision asked for the
+provider's new subject, so it suspends until that answer settles and needs no
+commit to resolve
+([BEH-QD-068](../behaviors/09-react.md#beh-qd-068-hooks-and-components)).
 
 ## 10. Several authorization contexts
 
