@@ -42,6 +42,7 @@ import type { HydrationMismatchReporter } from "./DeveloperSignals.ts";
 import { HydrationEvent, emitHydration } from "./HydrationEvent.ts";
 import type { SeedStanding, SubjectsHeld } from "./SeedStanding.ts";
 import { stepSeedIn } from "./SeedStanding.ts";
+import type { AskedQuestion } from "./QuestionBook.ts";
 import type { ClientDecision, SeededDecision } from "./SeededDecision.ts";
 import { permits } from "./SeededDecision.ts";
 
@@ -269,4 +270,49 @@ export const makeSeededQuestion = (input: {
   };
 
   return { seed, read };
+};
+
+/**
+ * Opens the decision of a question for a named subject, outside the registry's subject.
+ *
+ * What a suspending reader reads while a subject change is pending. The computing
+ * atom answers for the subject the registry holds, which a changed `subject` prop
+ * reaches only in the provider's commit effect, and React runs that effect neither
+ * for a transition whose revealed boundary suspends nor for a tree whose suspended
+ * boundary sits above the provider. A reader waiting for it would hold a render
+ * nothing else releases; an evaluation for the asked subject settles on its own.
+ *
+ * Keyed structurally, so React's retry after a suspension reads the atom whose
+ * promise it was given. It carries the computing atom's no-subject rule (a
+ * question with no subject stays `Initial`) and its decision key's reactivity, and
+ * no seed: a seed's evaluation id belongs to the registry's subject (ADR-QD-217).
+ * Weakly held and not tracked by the question book, so an entry lives while a
+ * reader or a registry node holds it (ADR-QD-218). One family per runtime, held by
+ * the provider; this file is budgeted at exactly two counted decision reads, and
+ * nothing here reads the waiting flag or a result's tag.
+ */
+export const makeSubjectDecisions = (
+  runtime: Atom.AtomRuntime<StandingEvaluationServices>,
+): ((
+  question: AskedQuestion,
+  subject: AuthSubject | undefined,
+) => Atom.Atom<AsyncResult.AsyncResult<ClientDecision, EvaluationError>>) => {
+  const family = Atom.family(
+    (key: {
+      readonly policy: Policy;
+      readonly resource: Resource | undefined;
+      readonly subject: AuthSubject | undefined;
+    }) =>
+      runtime
+        .atom((): Effect.Effect<Decision, EvaluationError, StandingEvaluationServices> =>
+          key.subject === undefined
+            ? Effect.never
+            : evaluate(key.policy, key.resource === undefined ? {} : { resource: key.resource }).pipe(
+                Effect.provideService(CurrentSubject, key.subject),
+              ),
+        )
+        .pipe(runtime.factory.withReactivity([DECISIONS_KEY])),
+  );
+  return (question, subject) =>
+    family({ policy: question.policy, resource: question.resource, subject });
 };

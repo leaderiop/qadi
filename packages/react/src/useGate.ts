@@ -134,6 +134,14 @@ export interface GateScope {
    * the registry's to tell a pending change.
    */
   readonly subject: AuthSubject | undefined;
+  /**
+   * Opens the decision of a question for a subject the registry may not hold yet:
+   * the suspending reader's read while a subject change is pending (ADR-QD-218).
+   */
+  readonly subjectDecision: (
+    question: AskedQuestion,
+    subject: AuthSubject | undefined,
+  ) => Atom.Atom<DecisionResult>;
 }
 
 /**
@@ -185,7 +193,7 @@ export interface Gates<K extends string> {
 const NOT_YET: DecisionResult = AsyncResult.initial();
 
 /** The enclosing scope, or `MissingQadiProviderError` naming `kind` outside a provider. */
-const useGateScope = (kind: GateKind): GateScope => {
+export const useGateScope = (kind: GateKind): GateScope => {
   const scope = useContext(GateScopeContext);
   if (scope === null) throw new MissingQadiProviderError(kind);
   return scope;

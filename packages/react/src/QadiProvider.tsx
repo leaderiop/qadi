@@ -61,6 +61,7 @@ import { MissingQadiProviderError } from "./MissingQadiProviderError.ts";
 import type { QadiAtoms } from "./QadiAtoms.ts";
 import { makeRegistryOwner } from "./RegistryOwner.ts";
 import type { RegistryOwner } from "./RegistryOwner.ts";
+import { makeSubjectDecisions } from "./SeededQuestion.ts";
 import { GateScopeContext } from "./useGate.ts";
 
 export interface QadiContextValue {
@@ -313,6 +314,24 @@ export const QadiProvider = ({
   if (subjectPending(asked.current, subject)) asked.current = subject;
   const askedSubject = asked.current;
 
+  // A ref, so the family and its atoms outlive a suspended render's retry. It holds a
+  // factory keyed by the runtime, never a decision or a subject, so a render React
+  // discards leaves nothing the next render reads as committed.
+  const subjectDecisions = useRef<
+    | {
+        readonly runtime: QadiAtoms["runtime"];
+        readonly open: ReturnType<typeof makeSubjectDecisions>;
+      }
+    | undefined
+  >(undefined);
+  if (subjectDecisions.current?.runtime !== atoms.runtime) {
+    subjectDecisions.current = {
+      runtime: atoms.runtime,
+      open: makeSubjectDecisions(atoms.runtime),
+    };
+  }
+  const subjectDecision = subjectDecisions.current.open;
+
   // Memoised, or every render of the provider gives every consumer a new
   // context value and re-renders the whole guarded subtree.
   const value = useMemo(
@@ -323,8 +342,8 @@ export const QadiProvider = ({
   // What gates read through: the atoms and the once-resolved writer, on a context
   // of their own so the writer never reaches the public `value` above.
   const gateScope = useMemo(
-    () => ({ atoms, writer, subject: askedSubject }),
-    [atoms, writer, askedSubject],
+    () => ({ atoms, writer, subject: askedSubject, subjectDecision }),
+    [atoms, writer, askedSubject, subjectDecision],
   );
 
   return (
