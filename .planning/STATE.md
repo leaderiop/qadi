@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 103
 current_phase_name: A hydration seed is never served to another subject
 status: executing
-stopped_at: Completed QD-103-06-PLAN.md
-last_updated: "2026-11-28T04:05:46.342Z"
+stopped_at: Completed 103-08-PLAN.md
+last_updated: "2026-11-28T04:11:43.225Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase QD-103 execution started
-state_head: 10d0bc1de1ecf86dfea03cc7aff8d96aeacefc77
+state_head: e18a2f23d97c803e004cd69fc9053a7912b49d12
 progress:
   total_phases: 9
   completed_phases: 4
   total_plans: 51
-  completed_plans: 49
+  completed_plans: 50
   percent: 44
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 ## Current Position
 
 Phase: QD-103 (A hydration seed is never served to another subject) — EXECUTING
-Plan: 8 of 9
+Plan: 9 of 9
 Status: Executing Phase QD-103
 Last activity: 2026-11-28 — Phase QD-103 execution started
 
@@ -798,6 +798,7 @@ Progress: [████░░░░░░] 44%
 | Phase QD-103 P05 | 8min | 2 tasks | 3 files |
 | Phase QD-103 P07 | 5min | 2 tasks | 2 files |
 | Phase QD-103 P06 | 12min | 2 tasks | 6 files |
+| Phase QD-103 P08 | 12min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -1449,6 +1450,7 @@ Progress: [████░░░░░░] 44%
 - [Phase QD-103]: ADR-QD-217 records the seed standing (Unclaimed/Held/Spent), the id comparison, the subscribed read and the owner-approved liveness-order expectation before any source edit
 - [Phase QD-103]: 103-07: website paragraph links ADR-QD-217 in the form the page uses for ADR-QD-017; decided autonomously
 - [Phase QD-103]: INV-QD-022's read half sits in a second Enforcement paragraph beside the existing one; BEH-QD-152's reporting rule is a second requirement block
+- [Phase QD-103]: Close of SeededQuestion.ts 93.55 against base 91.94; floor of SeedStanding.ts 29 killed, none open; no killing test needed
 
 ### Pending Todos
 
@@ -1541,8 +1543,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-28T04:05:46.161Z
-Stopped at: Completed QD-103-06-PLAN.md
+Last session: 2026-11-28T04:11:43.038Z
+Stopped at: Completed 103-08-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
