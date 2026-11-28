@@ -40,8 +40,9 @@ probe makes); any change to `failureThreshold`/`resetTimeoutMs` validation (ADR-
   with nothing it buys over D-01's bound; (b) no age-out while claimed — a probe that never settles (a `use` that returns
   without calling `attempt`, an adapter that ignores interruption) would wedge the breaker half-open, which PROBE-02 forbids.
 - **D-02:** `Rules` gains `probeBoundMillis: number` (whole, non-negative milliseconds). `step` stays pure and never reads
-  the clock; `observeState`'s `HalfOpen` arm is the only rule that reads it. `Claim`, `Release`, `Success`, `Failure` are
-  unchanged.
+  the clock; `observeState`'s `HalfOpen` arm is the only rule that reads it. `Claim` gains only the unclaimed age-out
+  D-01 states (a claim at or past `halfOpenAt + resetTimeoutMillis` reopens the window); `Release`, `Success`, `Failure`
+  are unchanged.
 
 ### Where the bound comes from
 - **D-03:** The sink states the bound, once: the number of store calls a probe makes before `attempt` settles, times
