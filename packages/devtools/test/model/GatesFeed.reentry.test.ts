@@ -16,7 +16,7 @@ import * as Effect from "effect/Effect";
 import type { AskedRead, RegistryRead } from "../../src/index.ts";
 import { gatesFeedOf } from "../builtFeeds.ts";
 import { makeGateRegistryDouble } from "../gateRegistryDouble.ts";
-import { guard, heardOn, readPolicy, settleTurns } from "../helpers.ts";
+import { guard, heardOn, readPolicy, settleTurns, tick } from "../helpers.ts";
 
 const STALE = "the first failure";
 const FRESH = "the failure of the source held last";
@@ -148,6 +148,131 @@ describe("the gates feed's failure when host code re-enters it", () => {
 
       assert.strictEqual(heard.calls, 0);
       assert.strictEqual(feed.getSnapshot().asked, held);
+    }),
+  );
+
+  const instancesOf = (part: RegistryRead): ReadonlyArray<unknown> | undefined =>
+    part._tag === "Read" ? part.instances : undefined;
+  const questionsOf = (part: AskedRead): ReadonlyArray<unknown> | undefined =>
+    part._tag === "Read" ? part.questions : undefined;
+
+  it.effect("RE6 a registry read that configures the feed with a registry that reads fine leaves the snapshot on the registry the feed watches now", () =>
+    Effect.gen(function* () {
+      const feed = yield* gatesFeedOf({});
+      const nested = makeGateRegistryDouble([guard("b", readPolicy)]);
+
+      feed.configure({
+        gates: {
+          instances: () => {
+            feed.configure({ gates: nested.registry });
+            return [];
+          },
+          subscribe: () => () => {},
+        },
+      });
+
+      assert.strictEqual(instancesOf(feed.getSnapshot().registry), nested.registry.instances());
+    }),
+  );
+
+  it.effect("RE7 a questions thunk that configures the feed with a thunk that reads fine leaves the snapshot on the thunk the feed holds, read once per interval", () =>
+    Effect.gen(function* () {
+      const feed = yield* gatesFeedOf({});
+      let outerCalls = 0;
+      let heldCalls = 0;
+
+      feed.configure({
+        questions: () => {
+          outerCalls += 1;
+          feed.configure({
+            questions: () => {
+              heldCalls += 1;
+              return [{ policy: readPolicy }];
+            },
+          });
+          return [];
+        },
+      });
+
+      const read = questionsOf(feed.getSnapshot().asked);
+      assert.strictEqual(read?.length, 1);
+      const heldBefore = heldCalls;
+      yield* tick;
+      assert.strictEqual(heldCalls - heldBefore, 1);
+      assert.strictEqual(outerCalls, 1);
+    }),
+  );
+
+  it.effect("RE8 a failure the nested read stored is not kept for a later failure under the key of the read around it", () =>
+    Effect.gen(function* () {
+      const feed = yield* gatesFeedOf({});
+      const nested = makeGateRegistryDouble([guard("b", readPolicy)]);
+      nested.failReads(new Error(STALE));
+
+      feed.configure({
+        gates: {
+          instances: () => {
+            feed.configure({ gates: nested.registry });
+            throw new Error(FRESH);
+          },
+          subscribe: () => () => {},
+        },
+      });
+      assert.include(reasonOf(feed.getSnapshot().registry), STALE);
+
+      nested.failReads(new Error(FRESH));
+
+      const reason = reasonOf(feed.getSnapshot().registry);
+      assert.include(reason, FRESH);
+      assert.notInclude(reason, STALE);
+    }),
+  );
+
+  it.effect("RE9 a registry notification whose read configures the feed with another registry leaves the snapshot on the registry the feed watches now", () =>
+    Effect.gen(function* () {
+      const feed = yield* gatesFeedOf({});
+      const watched = makeGateRegistryDouble([guard("a", readPolicy)]);
+      const other = makeGateRegistryDouble([guard("b", readPolicy)]);
+      let armed = false;
+      feed.configure({
+        gates: {
+          instances: () => {
+            if (armed) {
+              armed = false;
+              feed.configure({ gates: other.registry });
+            }
+            return watched.registry.instances();
+          },
+          subscribe: watched.registry.subscribe,
+        },
+      });
+
+      armed = true;
+      watched.add(guard("c", readPolicy));
+
+      assert.strictEqual(instancesOf(feed.getSnapshot().registry), other.registry.instances());
+    }),
+  );
+
+  it.effect("RE10 a tick whose thunk configures the feed with another thunk leaves the snapshot on the thunk the feed holds now", () =>
+    Effect.gen(function* () {
+      let armed = false;
+      const feed = yield* gatesFeedOf({
+        questions: () => {
+          if (armed) {
+            armed = false;
+            feed.configure({ questions: () => [{ policy: readPolicy }] });
+          }
+          return [];
+        },
+      });
+      yield* settleTurns;
+      assert.strictEqual(questionsOf(feed.getSnapshot().asked)?.length, 0);
+
+      armed = true;
+      yield* tick;
+
+      assert.strictEqual(questionsOf(feed.getSnapshot().asked)?.length, 1);
     }),
   );
 });

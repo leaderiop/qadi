@@ -10,7 +10,7 @@
 > | Status         | Accepted — amends ADR-QD-192 and ADR-QD-200; notes ADR-QD-169; keeps ADR-QD-191, ADR-QD-194 and ADR-QD-099 |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.0 (2026-11-28): new (ARCH-142, CCR-QD-487); amended in place the same day after review: the memo takes the read as a thunk and does not clear its key before the host code runs, and CP9 and RE1 to RE5 are added |
+> | Change History | 1.0 (2026-11-28): new (ARCH-142, CCR-QD-487); amended in place the same day after review: the memo takes the read as a thunk and does not clear its key before the host code runs, and CP9 and RE1 to RE5 are added; in the last review each `Failed` is associated with the key that decided it, a read the host code overtakes with a configure of its own publishes nothing, and RE6 to RE10 are added |
 
 ---
 
@@ -127,27 +127,37 @@ while its key repeats" is decided by that returned function. The feed builds two
 
 - **The key decides and the reason never does.** The reason is the throw's text with its stack, and two throws of one failure
   from two call paths differ there and agree on the key. Keeping the previous reference lets the store notify nothing.
-- **Every read takes the last key before it runs the host code**, so a read the host code makes in turn (a thunk that
-  configures the feed, a registry whose `instances()` does) does not move the key the read around it compares with. That order is why the memo is handed the read as a thunk and runs it itself: a memo handed the outcome already
-  computed ran the host code first and read the key after, so the outer read took the nested read's key for the one before it
-  and published the stale `Failed` over the nested read's, and RE1 and RE2 (`GatesFeed.reentry.test.ts`) turn red on that form.
-  The key is not cleared before the host code runs, and a clear would guard nothing: the key is consulted only when the previous
-  read is a `Failed`, so after a success it is ignored and a new `Failed` is built either way. What stops a memo from remembering
-  across reads is that `isFailed(previous)` check, and a variant that keeps a closure-held `Failed` and returns it when the key
-  repeats turns the "failure, then success, then the same failure" row red for both sources. A clear would also publish a
-  transient `Failed` when a read nested in the read of a held failure fails under the same key (the nested read would find no key,
-  build a new `Failed` and notify, and the outer read would put the held one back and notify again); RE4 and RE5 pin that it
-  publishes nothing.
-- **The key stays private.** It lives in the memo's closure; `RegistryRead.Failed` and `AskedRead.Failed` in `Gates.ts` carry
+- **Each `Failed` the memo builds is associated with the key that decided it**, in a `WeakMap` local to the memo, and a read
+  compares a new failure with the key of the previous `Failed` it was handed and with no other. A read the host code makes in
+  turn (a thunk that configures the feed, a registry whose `instances()` does) therefore cannot move the key the read around it
+  compares with: the key belongs to the object, and the memo holds no variable for a nested read to set, so the re-entrancy
+  cases need no ordering rule. A memo with one closure key and no association keeps a nested read's `Failed` in the store while
+  its key is the outer read's, so a later failure under the outer key returns the stored one, and RE8 turns red on that form.
+  The association is consulted only when the previous read is a `Failed` (`isFailed(previous)`), so after a success a new
+  `Failed` is built. What stops a memo from remembering across reads is that check, and a variant that keeps a closure-held
+  `Failed` and returns it when the key repeats turns the "failure, then success, then the same failure" row red for both
+  sources. A nested read that fails under the key of the held failure finds that failure's key and returns it, and the outer
+  read does the same, so nothing is published; RE4 and RE5 pin that. The read is still handed to the memo as a thunk, and
+  nothing depends on the order the memo runs it in.
+- **The key stays private.** It lives in the memo's association; `RegistryRead.Failed` and `AskedRead.Failed` in `Gates.ts` carry
   `reason` alone, as [ADR-QD-169](./169-the-questions-panels-two-host-inputs-are-one-feed.md) decision 3 states. An unreadable
   key (an error whose `name` getter throws) is one key, `UNREADABLE_KEY`, so two such throws keep the first `Failed`.
 - **A read's outcome is an `effect/Result`.** `registryOutcome` and `askedOutcome` return `Result.succeed(read)` or
   `Result.fail(stated(thrown))`, and the memo narrows with `Result.isSuccess`, so success-or-failure is the module's union and
   not a local one. The memo's type argument is explicit (`makeFailureMemo<RegistryRead>`): `RegistryRead.$is("Failed")` is typed
   over `unknown`, and without the argument `R` infers as `unknown` (TS2322 at both reads).
-- Each `let key` is inside a function, so `MODULE_STATE_BUDGET` is unchanged. The steps still watch, then read the thunk and
-  fork the cadence, then publish, so the cadence fork stays before `publish` ([ADR-QD-200](./200-one-scoped-run-that-states-its-stop.md)
-  decision 4).
+- The memo holds no mutable variable, and the one `let` the gates feed gains, a counter, is inside `makeGatesFeed`, so
+  `MODULE_STATE_BUDGET` is unchanged. The steps still watch, then read the thunk and fork the cadence, then publish, so the
+  cadence fork stays before `publish` ([ADR-QD-200](./200-one-scoped-run-that-states-its-stop.md) decision 4).
+- **A read the host code overtakes publishes nothing.** A read of the registry or the thunk is host code, and host code can
+  call `configure`, whose steps publish the snapshot of the inputs it now holds. The counter in `makeGatesFeed` is bumped at the
+  start of each configure's steps; the steps, `onRegistry` and `tick` each read it before their reads and publish only when it
+  is unchanged afterwards, so a nested configure's snapshot is not overwritten by the stale answer of the read around it. The
+  base published that answer, so the snapshot could name a registry the feed had stopped watching, or a thunk it did not hold,
+  until that source next changed. When the nested configure ran inside the outer thunk's read, the outer steps' `cadence()` call
+  that follows supersedes the run the nested one started and forks one run over the inputs the feed holds, so the held thunk
+  is read once for each interval (RE7).
+  RE6 and RE7 pin it for a configure, RE9 for a registry notification and RE10 for a tick.
 
 ### The `effect` modules checked
 
@@ -205,10 +215,12 @@ These run in `pnpm check`:
 - **An unchanged pair publishes nothing and builds nothing** is decided by `makePairWriter`'s returned function and held by PW1
   to PW7 and by `ExternalStore.tst.ts`'s two refusals.
 - **The previous failure is kept while its key repeats** is decided by `makeFailureMemo`'s returned function and held by GF1 to
-  GF8, and by RE1 to RE5 in `packages/devtools/test/model/GatesFeed.reentry.test.ts`: a read the host code makes from inside the
+  GF8, and by RE1 to RE10 in `packages/devtools/test/model/GatesFeed.reentry.test.ts`: a read the host code makes from inside the
   registry's read or the thunk's states the failure of the source held last (RE1, RE2), a failed part carries its reason and
-  no key (RE3), and a nested read that fails under the held failure's key notifies nothing and keeps the held `Failed` (RE4,
-  RE5).
+  no key (RE3), a nested read that fails under the held failure's key notifies nothing and keeps the held `Failed` (RE4,
+  RE5), a read that configures the feed with a source that reads fine leaves the snapshot on the source the feed holds, in a
+  configure, a registry notification and a tick (RE6, RE7, RE9, RE10), and the failure a nested read stored is not kept for a
+  later failure under the key of the read around it (RE8).
 - **No file moved and no import cycle formed**: `pnpm circular` reads 244 files and no cycle after each of the five commits, and
   the public surface is identical, by `node scripts/check-api-surface.mjs` (943 names) and by the built surface compared with the
   base's snapshot, so `spec/overview.md` and `AGENTS.md` are unedited.
@@ -238,9 +250,12 @@ this decision does not touch.
   no feed restates the closed guard or a setter.
 - **A field added to a two-part snapshot is a compile error at the writer's call**, until the writer's keys name it.
 - **The failure key has one home per source**, and a third source would be one more instance of the memo.
-- **No behaviour moved**, with one exception (2026-11-28): a read nested in the read of a held failure that fails under the same
-  key publishes no transient `Failed`. The base cleared the key before the host code ran, so that nested read built a
-  new `Failed` and notified, and the outer read put the held one back and notified again; the final snapshot was the same. Every
+- **No behaviour moved**, with two exceptions (2026-11-28). A read nested in the read of a held failure that fails under the same
+  key publishes no transient `Failed`: the base cleared the key before the host code ran, so that nested read built a
+  new `Failed` and notified, and the outer read put the held one back and notified again; the final snapshot was the same. And a
+  read the host code overtakes with a configure of its own publishes nothing: the base published its stale result over the
+  nested configure's snapshot, so the snapshot could name a registry or a thunk the feed did not hold, and the key the memo
+  kept belonged to the `Failed` it decided, not to whichever read ran last. Every
   existing devtools test except the prologue's own contract file passes unedited, and the public
   surface is identical (943 names). A patch changeset says so for the packed tarball, whose `ConfigurePrologue.d.ts`,
   `ExternalStore.d.ts` and the three feeds' declarations change.
@@ -269,6 +284,8 @@ this decision does not touch.
   snapshot that the key typing makes a compile error until someone decides it.
 - **The failure key stored by the caller, as a pure helper over `previousKey`.** Rejected: it keeps two `let` key variables and
   states "take the key before the host code runs" twice.
+- **One closure key and a guard on the publish alone.** Rejected: the guard keeps the nested read's `Failed` in the store while
+  the closure key is the outer read's, so RE8 turns red; the key has to belong to the `Failed` it decided.
 - **A `try` and `catch` inside the memo over a thunk.** Rejected: the registry's watch failure is a `Stated` computed when
   `subscribe` threw, not a throw of this read, and throwing it again would render its reason per read.
 - **A local tagged union for a read's outcome, or a `key` field on the public `Failed` members.** Rejected: `effect/Result` is

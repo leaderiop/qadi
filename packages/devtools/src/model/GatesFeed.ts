@@ -116,20 +116,22 @@ const snapshotOf = (registry: RegistryRead, asked: AskedRead): GatesSnapshot => 
  *
  * The key decides and the reason never does: the reason is the throw's text with its stack, and
  * two throws of one failure from two call paths differ there. Keeping the previous reference lets
- * the store notify nothing. A read takes the last key before it runs the host code, so a read that
- * code makes in turn does not move the key the read around it compares with. The key is consulted
- * only when the previous read is a `Failed`, so a success resets nothing that matters: a failure, a
- * success and the same failure again build a new `Failed`. The key stays in this closure, and no
- * public `Failed` carries it.
+ * the store notify nothing. Each `Failed` this memo builds is associated with the key that decided
+ * it, so the key a read compares with is the one of the `Failed` it was handed, however many reads
+ * the host code made in between. A read that is handed anything else has no key to compare, so a
+ * failure, a success and the same failure again build a new `Failed`. The association stays in this
+ * memo, and no public `Failed` carries the key.
  */
-const makeFailureMemo = <R>(isFailed: (read: R) => boolean, failedOf: (reason: string) => R) => {
-  let key: string | undefined;
+const makeFailureMemo = <R extends object>(isFailed: (read: R) => boolean, failedOf: (reason: string) => R) => {
+  const keyOfFailed = new WeakMap<R, string>();
   return (previous: R, read: () => Result.Result<R, Stated>): R => {
-    const previousKey = key;
     const outcome = read();
     if (Result.isSuccess(outcome)) return outcome.success;
-    key = outcome.failure.key;
-    return isFailed(previous) && previousKey === key ? previous : failedOf(outcome.failure.reason);
+    const key = outcome.failure.key;
+    if (isFailed(previous) && keyOfFailed.get(previous) === key) return previous;
+    const failed = failedOf(outcome.failure.reason);
+    keyOfFailed.set(failed, key);
+    return failed;
   };
 };
 
@@ -149,6 +151,8 @@ export const makeGatesFeed = Effect.fn("qadi.devtools.makeGatesFeed")(function* 
   let release = () => {};
   // Why `subscribe` threw, if it did: the registry's changes then may not reach the feed, until `configure` watches again.
   let watchFailure: Stated | undefined;
+  // Counts the configures that ran their steps: a read that host code overtook with one publishes nothing.
+  let generation = 0;
   const store = makeExternalStore<GatesSnapshot>(snapshotOf(UNWATCHED, UNHANDED));
 
   // Registered before the run, so on close the run's finalizer (interrupt, `closed()` true) runs first.
@@ -219,7 +223,9 @@ export const makeGatesFeed = Effect.fn("qadi.devtools.makeGatesFeed")(function* 
   // A closed feed runs no host code: a notification after close reads no registry.
   const onRegistry = () => {
     if (runs.closed()) return;
-    publish(readRegistry(), store.getSnapshot().asked);
+    const seen = generation;
+    const registry = readRegistry();
+    if (seen === generation) publish(registry, store.getSnapshot().asked);
   };
 
   // Releases the held subscription and takes the new one; both are host code and both are guarded.
@@ -245,9 +251,11 @@ export const makeGatesFeed = Effect.fn("qadi.devtools.makeGatesFeed")(function* 
 
   // Only the cadence's run calls it, and closing the scope interrupts that run: a closed feed never ticks.
   const tick = () => {
+    const seen = generation;
     const asked = readAsked();
     if (asked === store.getSnapshot().asked) return;
-    publish(readRegistry(), asked);
+    const registry = readRegistry();
+    if (seen === generation) publish(registry, asked);
   };
 
   const cadence = () => {
@@ -275,6 +283,7 @@ export const makeGatesFeed = Effect.fn("qadi.devtools.makeGatesFeed")(function* 
       same: (a, b) => sameFields(a, b) && watchFailure === undefined,
     },
     (wanted, before) => {
+      const seen = ++generation;
       if (wanted.gates !== registryNow || watchFailure !== undefined) {
         registryNow = wanted.gates;
         watch(registryNow);
@@ -284,7 +293,8 @@ export const makeGatesFeed = Effect.fn("qadi.devtools.makeGatesFeed")(function* 
         asked = readAsked();
         cadence();
       }
-      publish(readRegistry(), asked);
+      const registry = readRegistry();
+      if (seen === generation) publish(registry, asked);
     },
   );
 

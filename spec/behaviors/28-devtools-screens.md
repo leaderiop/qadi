@@ -2433,7 +2433,7 @@ the view) and, for the rule that makes a store keep its reference, by the derive
 >
 > **Amended in CCR-QD-487 (ARCH-142, 2026-11-28).** The failure key of each source is held by one memo, `makeFailureMemo`
 > in `GatesFeed.ts`, with one instance for the registry's read and one for the questions thunk's, which compares the key
-> and never the reason and forgets it on every read
+> and never the reason and holds each key with the `Failed` it decided
 > ([BEH-QD-814](#beh-qd-814-each-gates-source-keeps-its-previous-failure-while-its-key-repeats)). The third requirement is
 > unchanged, and the pinned rows grow by the file that holds the memo's cases.
 
@@ -4899,24 +4899,32 @@ REQUIREMENT: Each of the gates feed's two sources, the registry's read and the q
              `Failed` by reference when a new failure has the same key, and the store MUST notify nothing for it.
 REQUIREMENT: The key MUST decide and the reason MUST NOT: two throws of one failure from two call sites, whose reasons differ
              in the stack they carry, MUST keep the first `Failed`, and a throw with another key MUST build a new one.
-REQUIREMENT: Every read MUST take the key it holds before it runs the host code, so a read the host code makes from inside
-             the call MUST NOT move the key the read around it compares with, and a nested read that fails under the key of
-             the failure the feed holds MUST keep that `Failed` and notify nothing. A read compares with the key only while
-             the previous read is a `Failed`, so a failure, an answer and the same failure again MUST build a new `Failed`.
+REQUIREMENT: Each `Failed` a memo builds MUST be associated with the key that decided it, and a read MUST compare a new
+             failure with the key of the previous `Failed` it was handed and with no other, so a read the host code makes from
+             inside the call MUST NOT move the key the read around it compares with, and a nested read that fails under the
+             key of the failure the feed holds MUST keep that `Failed` and notify nothing. A read compares only while the
+             previous read is a `Failed`, so a failure, an answer and the same failure again MUST build a new `Failed`.
+REQUIREMENT: A read that host code overtakes by configuring the feed from inside it MUST publish nothing, whether the read
+             belongs to a configure, to a registry's notification or to a tick: the snapshot MUST stay what the nested
+             configure published, and a failure the nested read stored MUST NOT be kept for a later failure under the key of
+             the read around it.
 REQUIREMENT: A throw whose key cannot be read, an error whose `name` getter throws, MUST be one key: two such throws keep the
              first `Failed`, and the read MUST NOT throw.
 ```
 
-A key is an error's `name: message`, else the reason, and one fixed key when reading it throws. The key lives in the closure of
-one memo per source, `registryFailures` and `askedFailures` in `makeGatesFeed`, and `RegistryRead.Failed` and
-`AskedRead.Failed` carry `reason` alone
+A key is an error's `name: message`, else the reason, and one fixed key when reading it throws. One memo per source,
+`registryFailures` and `askedFailures` in `makeGatesFeed`, associates each `Failed` it builds with the key that decided it, in a
+`WeakMap` local to the memo, and `RegistryRead.Failed` and `AskedRead.Failed` carry `reason` alone
 ([BEH-QD-616](#beh-qd-616-one-feed-owns-the-gate-watch-and-the-questions-input)). A read's outcome is an `effect/Result`, and
-the memo narrows it with `Result.isSuccess`. Keeping the previous reference is what lets the store notify nothing, and taking
-the key before the host code runs is what keeps a nested read, a thunk that configures the feed or a registry whose
-`instances()` does, from lending the read around it a key that is not the one before it: the memo is handed the read as a
-thunk and runs it itself. The key is not cleared before the host code runs, so a nested read that fails under the key of the
-failure the feed holds finds it and keeps that `Failed` too. Decided by `makeFailureMemo`'s returned
-function in `GatesFeed.ts`.
+the memo narrows it with `Result.isSuccess`. Keeping the previous reference is what lets the store notify nothing. The key of
+the previous read is the one stored for that `Failed` object, so a nested read, a thunk that configures the feed or a registry
+whose `instances()` does, cannot lend the read around it a key that is not the one of the failure it holds: the memo has no
+variable for a nested read to set, and a nested read that fails under the key of the failure the feed holds finds that
+failure's key and keeps the `Failed`. A read overtaken by a nested configure is told apart by one counter in `makeGatesFeed`,
+bumped at the start of each configure's steps and read by the steps, the registry notification and the tick before and after
+their reads; each publishes only when it is unchanged. The cadence a nested configure started is the cadence of the inputs the
+feed holds, so one run reads the held thunk once for each interval. Decided by `makeFailureMemo`'s returned function and the
+three publishing callers in `GatesFeed.ts`.
 
 Pinned by `packages/devtools/test/model/GatesFeed.failures.test.ts` (GF1 to GF4, the registry, and GF5 to GF8, the questions
 thunk: one failure from two call sites keeps the first `Failed` and notifies nothing, a different message builds a new one and
@@ -4924,4 +4932,7 @@ notifies once, a failure then an answer then the same failure builds a new one a
 name keeps the first and throws nothing), and `packages/devtools/test/model/GatesFeed.reentry.test.ts` (RE1 and RE2, a read the
 host code makes from inside the registry's read or the thunk's states the failure of the source held last; RE3, a failed part
 carries its reason and no key; RE4 and RE5, a nested read that fails under the held failure's key, in the registry's read or
-the thunk's, notifies nothing and keeps the held `Failed`). Specified in ADR-QD-208 (CCR-QD-487).
+the thunk's, notifies nothing and keeps the held `Failed`; RE6 and RE7, a read that configures the feed with a source that
+reads fine leaves the snapshot on the registry or the thunk the feed holds, and the thunk is read once for each interval; RE8,
+a failure the nested read stored is not kept for a later failure under the key of the read around it; RE9 and RE10, the same
+for a registry's notification and for a tick). Specified in ADR-QD-208 (CCR-QD-487).

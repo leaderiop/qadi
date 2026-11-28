@@ -51,8 +51,8 @@ The owner decided (D-01) that one feed owns both inputs, taking the complete des
    once.
 
 > **Note (2026-11-28, ADR-QD-208, CCR-QD-487).** The private key is held by one memo per source, `makeFailureMemo` in
-> `GatesFeed.ts`, built once for the registry and once for the questions: it compares the key and never the reason, takes
-> the key before each read runs the host code, and keeps the previous `Failed` while the key repeats. `Failed` carries a `reason` and no key
+> `GatesFeed.ts`, built once for the registry and once for the questions: it compares the key and never the reason, holds each
+> key with the `Failed` it decided, and keeps the previous `Failed` while the key repeats. `Failed` carries a `reason` and no key
 > ([ADR-QD-208](./208-the-configure-prologue-owns-the-held-input.md)).
 
 4. **The thunk is read at the build, on `configure` and every `intervalMillis`** (default
