@@ -1,7 +1,7 @@
 ---
 phase: QD-103-a-hydration-seed-is-never-served-to-another-subject
 verified: 2026-11-28T06:00:00Z
-status: human_needed
+status: gaps_found
 score: 4/5 must-haves verified
 covered_files:
   - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-01-PLAN.md
@@ -30,10 +30,19 @@ covered_files:
 covered_digest: "v4:sha256:f34c83fbe3ab06d15ca302692978a02b3e1d80ca08f87502582d58fa9ce60945"
 behavior_unverified: 0
 overrides_applied: 0
-human_verification:
-  - test: "Decide whether the narrowed rule 'a spend is what a read of the question sees' satisfies roadmap success criterion 2 ('X to Y to X never brings the seed back') and SEED-02's bullet of the same wording."
-    expected: "Either the owner accepts the narrowing (then add an `overrides:` entry for that clause, accepted_by owner) or asks for runtime machinery (a per-question subject subscription or a registry-side event) so an unobserved X to Y to X also spends the seed."
-    why_human: "The narrowing was decided autonomously on 2026-11-28 (103-REVIEW-DISPOSITION.md WR-01), not by the owner. The code and tests prove the narrowed rule exactly; whether a literal roadmap clause may be weakened is the owner's call, not the verifier's."
+gaps:
+  - truth: "X to Y to X never brings the seed back (SEED-02, roadmap success criterion 2), including a change made and undone while nothing reads the question"
+    status: partial
+    reason: "The standing is stepped only when the question reader is built; an unobserved X to Y to X (or X to signed out to X) leaves it Held, so X own seed covers X first frames again. Owner decision 2026-11-28: make the rule literal (runtime closure), not an override."
+    artifacts:
+      - path: "packages/react/src/SeededQuestion.ts"
+        issue: "read steps the standing from the subject it sees at build time only; no record of subjects the registry held while the reader was not built"
+      - path: "packages/react/test/SeededQuestion.test.ts"
+        issue: "the describe pinning the unobserved X to Y to X as a stated limit must flip to: the seed is spent"
+    missing:
+      - "a per-registry record of every subject the registry has held (ids seen and whether a defined subject left), kept eagerly from the registry and surviving a recycle, which read consults so an unobserved change spends the seed"
+      - "the narrowed wording (ADR-QD-217 amendment, BEH-QD-845, BEH-QD-517, changeset, website, CCR-QD-496) restored to the literal rule"
+      - "tests: unobserved X to Y to X and X to signed out to X spend the seed; recycle and StrictMode keep it spent; mutation floor on the new rule code"
 ---
 
 # Phase 103: A hydration seed is never served to another subject — Verification Report
@@ -148,7 +157,11 @@ None blocking. The one grep hit is prose in a doc comment. No TBD/FIXME/XXX debt
 | - | ---- | ------------ | -------- |
 | 1 | One-frame render window where the provider's subject prop is Y but the registry still holds X, so a not-yet-spent seed for X can render in that frame | Phase 104 | Roadmap Phase 104 SUBJ-02: "While the provider's subject prop and the registry's subject differ, every surface reports Rechecking, for every outcome other than Pending" |
 
-### Human Verification Required
+### Owner Decision (2026-11-28)
+
+The owner chose to make the rule literal: an unobserved X to Y to X must also spend the seed. The item below is now a gap for gap-closure plans, not an override.
+
+### Former Human Verification Item
 
 #### 1. Accept or reject the narrowed "never comes back" rule
 

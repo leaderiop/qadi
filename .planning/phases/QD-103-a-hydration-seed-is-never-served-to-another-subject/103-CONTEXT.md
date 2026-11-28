@@ -260,3 +260,9 @@ Out of scope:
 - **A same-id subject whose grants changed** sees the seed until its own first check answers (D-02). Narrowing that needs the seed to carry more than the id, which the payload withholds on purpose.
 
 </deferred>
+
+## Owner decision after verification (2026-11-28)
+
+The code review found the standing is stepped only when a question's reader is built, so a subject change made and undone while nothing reads the question (X → Y → X, or X → signed out → X) went unseen and X's own seed could cover X again. Asked whether to accept the narrower rule or make it literal, the owner answered **"Make it literal"**: an unobserved X → Y → X must also spend the seed, through a per-registry record of the subjects the registry has held, kept eagerly and consulted by `read`.
+
+This approval covers flipping the one test the review fixes added to pin the narrower rule as a stated limit (the `SeededQuestion.test.ts` describe "a subject change made and undone while nothing reads the question is not seen: its own seed covers again"): it now asserts the seed is spent. No other existing expectation is covered; any other that moves comes back to the owner. The narrowed wording (ADR-QD-217's 2026-11-28 amendment, BEH-QD-845, BEH-QD-517, the changeset, the website, the CCR-QD-496 row) is restored to the literal rule.
