@@ -382,8 +382,10 @@ const RULES = [
     // modules, so a value, re-export, side-effect, multi-line, dynamic or
     // template-literal form fails closed, and a `//` comment naming a module is
     // not exempt. A line-by-line pattern cannot see a specifier on a different
-    // line from its `from` or `import(`, so `signatureLeafReaches`, near the
-    // self-test below, reads the whole file as well.
+    // line from its `from` or `import(`, so the file is read as a whole too, twice
+    // and independently: `signatureLeafReaches`, near the self-test below, reads its
+    // text, and `scripts/lib/signature-leaf-scan.mjs` reads its syntax tree, which a
+    // regex literal holding a quote cannot hide an import from.
     files: ["packages/core/src/SignatureMatch.ts"],
     re: /^(?!import type \{[^}]*\} from "\.\/(?:Policy|Signature)\.ts";$).*\b(?:from|import)\s*\(?\s*(?:\/\*.*?\*\/\s*)?["'`]/,
     message:
@@ -3763,7 +3765,9 @@ if (
 // comments blanked, every single-line `import type` of `Policy.ts` or `Signature.ts` is
 // removed, then the text of every string, and any `import`, `from` or `require` left is a way
 // into another module, however its lines are broken. `Array.from` is refused too, which the
-// leaf has no use for.
+// leaf has no use for. `blankCode` reads a regex literal as code, so one holding a quote
+// opens a string that is not there and can blank an import after it: the syntax-tree reading
+// below does not have that gap, and this one is kept as a second, independent reading.
 /** Each `import`, `from` or `require` of `source` outside an allowed single-line `import type`, as `{ line, word }`. */
 const signatureLeafReaches = (source) => {
   const allowed = /^import type \{[^}\n]*\} from "\.\/(?:Policy|Signature)\.ts";[ \t]*$/gm;
@@ -3819,6 +3823,113 @@ for (const rel of signatureLeafRule?.files ?? []) {
       `${rel}:${reach.line}  [signature-row-leaf] \`${reach.word}\` outside a single-line \`import type\`. ` +
         signatureLeafRule.message,
     );
+  }
+}
+
+// The same leaf read through its syntax tree (`scripts/lib/signature-leaf-scan.mjs`), the way
+// module state and the audit row record are read. It lists every import declaration,
+// `import x =`, `export … from`, `import()`, `require()` and `import("…")` type, and the leaf
+// may hold only a `import type { … }` of `./Policy.ts` or `./Signature.ts` with no inline
+// `type`, no attributes and no default or namespace.
+const SIGNATURE_LEAF_SCAN = join(ROOT, "scripts", "lib", "signature-leaf-scan.mjs");
+const SIGNATURE_LEAF_SCAN_TIMEOUT_MS = 120_000;
+const SIGNATURE_LEAF_MODULES = new Set(["./Policy.ts", "./Signature.ts"]);
+/** What a reach found by the scan is, for a failure message. */
+const describeSignatureLeafReach = (reach) =>
+  `${reach.form}${reach.specifier === null ? "" : ` of \`${reach.specifier}\``}`;
+/** Whether the leaf may hold this reach: a named `import type` of one of its two modules. */
+const signatureLeafMayHold = (reach) =>
+  reach.form === "import" &&
+  reach.typeOnly === true &&
+  reach.bindings === "named" &&
+  reach.attributes === false &&
+  SIGNATURE_LEAF_MODULES.has(reach.specifier);
+const signatureLeafScanPlants = [
+  { what: "value import of a port module", text: 'import { askSignature } from "./PortAccess.ts";\n', refused: true },
+  { what: "value import of an allowed module", text: 'import { isLeaf } from "./Policy.ts";\n', refused: true },
+  { what: "type import of a port module", text: 'import type { Port } from "./PortAccess.ts";\n', refused: true },
+  { what: "inline `type` in an import of an allowed module", text: 'import { type Policy } from "./Policy.ts";\n', refused: true },
+  { what: "default type import of an allowed module", text: 'import type Policy from "./Policy.ts";\n', refused: true },
+  { what: "namespace type import of an allowed module", text: 'import type * as Policy from "./Policy.ts";\n', refused: true },
+  { what: "import with attributes", text: 'import type { Policy } from "./Policy.ts" with { type: "json" };\n', refused: true },
+  { what: "`from` and its specifier on two lines", text: 'import { LEAF_NEEDS } from\n  "./LeafNeeds.ts";\n', refused: true },
+  { what: "side-effect import with the specifier on the next line", text: 'import\n  "./PortAccess.ts";\n', refused: true },
+  { what: "`await import(` with the specifier on the next line", text: 'const loaded = await import(\n  "./PortAccess.ts",\n);\n', refused: true },
+  { what: "dynamic import of a template literal", text: "const loaded = import(`./PortAccess.ts`);\n", refused: true },
+  { what: "dynamic import of a name", text: "const loaded = import(specifier);\n", refused: true },
+  { what: "`export * from` with the specifier on the next line", text: 'export * from\n  "./LeafNeeds.ts";\n', refused: true },
+  { what: "`export … from`", text: 'export { LEAF_NEEDS } from "./LeafNeeds.ts";\n', refused: true },
+  { what: "`export type … from`", text: 'export type { Port }\n  from "./PortAccess.ts";\n', refused: true },
+  { what: "`require`", text: 'const loaded = require("./PortAccess.ts");\n', refused: true },
+  { what: "`import x = require`", text: 'import loaded = require("./PortAccess.ts");\n', refused: true },
+  { what: "`typeof import(…)` type", text: 'type Loaded = typeof import("./PortAccess.ts");\n', refused: true },
+  { what: "`import(…)` type", text: 'type Port = import("./PortAccess.ts").Port;\n', refused: true },
+  {
+    what: "import after a regex literal holding a quote",
+    text: "const quote = /'/; import x from \"./PortAccess.ts\"; const again = /'/;\n",
+    refused: true,
+  },
+  {
+    what: "both allowed modules, and a comment and a string that name others",
+    text: '// import { LEAF_NEEDS } from "./LeafNeeds.ts";\nimport type { Policy } from "./Policy.ts";\nimport type {\n  Signature,\n} from "./Signature.ts";\nexport const word = "import from ./PortAccess.ts";\n',
+    refused: false,
+  },
+  { what: "a file with no import", text: "export const none = 1;\n", refused: false },
+];
+{
+  const scratch = mkdtempSync(join(tmpdir(), "signature-leaf-"));
+  try {
+    const realRels = signatureLeafRule?.files ?? [];
+    const texts = [
+      ...realRels.map((rel) => (existsSync(join(ROOT, rel)) ? readFileSync(join(ROOT, rel), "utf8") : undefined)),
+      ...signatureLeafScanPlants.map((plant) => plant.text),
+    ];
+    const names = texts.map((_, i) => `f${i}.ts`);
+    texts.forEach((text, i) => {
+      if (text !== undefined) writeFileSync(join(scratch, names[i]), text);
+    });
+    const present = names.filter((_, i) => texts[i] !== undefined);
+    writeFileSync(
+      join(scratch, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: { noEmit: true, noResolve: true, types: [], allowImportingTsExtensions: true },
+        files: present,
+      }),
+    );
+    const parsed = JSON.parse(
+      runTypescriptChild(SIGNATURE_LEAF_SCAN, [scratch, ...present], { timeoutMs: SIGNATURE_LEAF_SCAN_TIMEOUT_MS }),
+    );
+    const reachesOf = (i) => parsed[present.indexOf(names[i])];
+    realRels.forEach((rel, i) => {
+      // `[rule-file-missing]` reports a listed file that is gone
+      if (texts[i] === undefined) return;
+      for (const reach of reachesOf(i).filter((one) => !signatureLeafMayHold(one))) {
+        failures += 1;
+        console.error(
+          `${rel}:${reach.line}  [signature-row-leaf] a ${describeSignatureLeafReach(reach)} outside a named ` +
+            `\`import type\` of Policy.ts or Signature.ts. ${signatureLeafRule.message}`,
+        );
+      }
+    });
+    signatureLeafScanPlants.forEach((plant, j) => {
+      const refused = reachesOf(realRels.length + j).some((one) => !signatureLeafMayHold(one));
+      if (refused !== plant.refused) {
+        failures += 1;
+        console.error(
+          `${JSON.stringify(plant.text)}  [signature-row-leaf-self-test] the syntax-tree reading ` +
+            `${plant.refused ? "did not refuse" : "refused"} a planted ${plant.what}.`,
+        );
+      }
+    });
+  } catch (error) {
+    failures += 1;
+    console.error(
+      `scripts/lib/signature-leaf-scan.mjs  [signature-row-leaf-scan] could not read the leaf with ` +
+        `typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a TypeScript ` +
+        `upgrade can move: ${failureCause(error, SIGNATURE_LEAF_SCAN_TIMEOUT_MS)}`,
+    );
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
   }
 }
 
