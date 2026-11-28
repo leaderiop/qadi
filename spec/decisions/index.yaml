@@ -666,3 +666,7 @@ entries:
     file: "209-the-gate-kind-facts-live-beside-gatekind.md"
     title: "The gate-kind facts live beside `GateKind`"
     status: "Accepted — amends ADR-QD-053, ADR-QD-111, ADR-QD-140 and ADR-QD-186; keeps ADR-QD-080 and ADR-QD-099"
+  - id: "ADR-QD-210"
+    file: "210-the-signature-answer-goes-into-the-one-verdict-row.md"
+    title: "The signature answer goes into the one verdict row"
+    status: "Accepted — amends ADR-QD-020, ADR-QD-058, ADR-QD-094, ADR-QD-167, ADR-QD-189 and INV-QD-353; keeps ADR-QD-099 and ADR-QD-109"
