@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-133                                   |
-> | Revision       | 1.0                                            |
+> | Revision       | 1.1                                            |
 > | Effective Date | 2026-11-11                                     |
 > | Status         | Accepted — amends ADR-QD-094; reads ADR-QD-107, ADR-QD-109 |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.0 (2026-11-11): Initial (ARCH-69, CCR-QD-411) |
+> | Change History | 1.1 (2026-11-28): note: the decision cache keys on a snapshot (CCR-QD-495)<br>1.0 (2026-11-11): Initial (ARCH-69, CCR-QD-411) |
 
 ---
 
@@ -45,6 +45,8 @@ text and "every argument reaches the key"). Nothing else saw it (21-01, PREQ-04)
 `pairKey`. A dropped field was therefore a wrong replay or a wrong test-double answer, which can hide
 or invent a decision during review. It was never a production grant, and this record does not
 claim one.
+
+> **Note (2026-11-28, CCR-QD-495):** the sentence above that `DecisionCache` and `Question` use `Equal.equals` described the cache then. The cache now keys on `canonicalKey`'s snapshot of the question ([ADR-QD-216](./216-the-decision-cache-is-keyed-on-a-snapshot-of-the-question.md)), so that sentence describes `Question`'s own value equality and no longer the cache's key. The port request key this record derives is unchanged.
 
 ## Decision
 

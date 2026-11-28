@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-042                                   |
-> | Revision       | 1.0                                            |
+> | Revision       | 1.1                                            |
 > | Effective Date | 2026-08-23                                     |
 > | Status         | Accepted                                       |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architectural Decision                         |
-> | Change History | 1.0 (2026-08-23): Initial release (CCR-QD-057) |
+> | Change History | 1.1 (2026-11-28): note: the decision cache keys on a snapshot (CCR-QD-495)<br>1.0 (2026-08-23): Initial release (CCR-QD-057) |
 
 ---
 
@@ -100,6 +100,8 @@ AGENTS.md §5a's preferred form and available here because — unlike the
 dispatchers inside `renderExplanation` — it closes over nothing.
 
 ### The cache key is the question itself
+
+> **Superseded (2026-11-28, CCR-QD-495):** the key is no longer the live question compared with `Equal.equals`; it is the text snapshot of [ADR-QD-216](./216-the-decision-cache-is-keyed-on-a-snapshot-of-the-question.md), `canonicalKey` of the question taken when the lookup runs. `Equal` and `Hash` cache a hash and a comparison result by object identity, so an object changed in place kept its old key, and two boxed numbers compared equal. What this section says about a projection not being an identity, and that `keyOf` was deleted, is unchanged history.
 
 `keyOf` is **deleted**. `HashMap` and `Chunk` hold `DecisionCacheKey` directly.
 
