@@ -758,7 +758,7 @@ Plans:
   4. ADR-QD-158 is amended and INV-QD-052 and BEH-QD-251 are restated (PROBE-04).
 
 **Planning notes**: Standard pattern (a pure `step` needs no `TestClock` for the table rows). **Decide at discuss between design A** (no age-out while a probe is claimed, plus a release on every exit of `withPermit`, not only `Exit.isFailure`, relying on `bounded`'s `storeCallTimeout`) **and design B** (`StateHalfOpen` gains a closed `Unclaimed | Claimed { at }` and `Rules` gains a `probeBoundMillis` derived inside the sink from `storeCallTimeout`; a claimed probe ages out at `now - claimedAt >= probeBoundMillis`). Research recommends B: an uninterruptible adapter outlives `timeoutOption` (1503 ms for a 100 ms timeout in a probe), and a probe that never settles must still be released or the breaker wedges half-open, with the same symptom and another cause. Either way: no `Infinity - x` arithmetic for `Duration.infinity` (no claimed age-out; the finalizer is the only release), rewrite the module header and `withPermit` docs, and pass the bound as a parameter so Phase 106 can change what a probe contains. Rejected in CONTEXT: only refusing `resetTimeoutMs < 2 × storeCallTimeout` at layer build (leaves the state machine wrong by itself).
-**Plans**: 5/8 plans executed
+**Plans**: 6/8 plans executed
 **Wave 1**
 - [x] 105-01-PLAN.md — the CCR id reserved, the mutation scorer and the base of `CircuitBreaker.ts` and `AuditDecisionSinkLive.ts`, the base suites
 
@@ -773,7 +773,7 @@ Plans:
 - [x] 105-05-PLAN.md — exact-boundary rows, pure, wired and at the sink, the infinity rows and the resolution tables
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 105-06-PLAN.md — BEH-QD-251, BEH-QD-379 and INV-QD-052 restated with dated notes, traceability, the `@qadi/audit` patch changeset
+- [x] 105-06-PLAN.md — BEH-QD-251, BEH-QD-379 and INV-QD-052 restated with dated notes, traceability, the `@qadi/audit` patch changeset
 
 **Wave 6** *(blocked on Wave 5 completion)*
 - [ ] 105-07-PLAN.md — the mutation close, the added lines, the CCR row completed
@@ -833,7 +833,7 @@ Phases execute in numeric order: 100 → 101 → 101.1 → 102 → 103 → 104 �
 | 102. The decision cache is keyed on a snapshot | 11/11 | Complete    | 2026-11-28 |
 | 103. A hydration seed is never served to another subject | 15/15 | Complete    | 2026-11-28 |
 | 104. Children see `Rechecking` while a subject change is pending | 10/10 | Complete    | 2026-11-28 |
-| 105. The audit circuit breaker never abandons a live probe | 5/8 | In Progress | - |
+| 105. The audit circuit breaker never abandons a live probe | 6/8 | In Progress | - |
 | 106. Audit staging has its own breaker | 0/TBD | Not started | - |
 | 107. `decodeDecisionStream` buffers with a bound | 0/TBD | Not started | - |
 | 108. A port request key refuses a host value it cannot walk within a budget | 0/TBD | Not started | - |
