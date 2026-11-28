@@ -524,4 +524,26 @@ describe("makeRegistryOwner", () => {
     expect(owner.registry.get(second.subject)).toBe(reader);
     expect(seedServedIn(owner.registry, first)).toBe(true);
   });
+
+  it("RO21 the atom set a registry is built from is carried before its first commit", () => {
+    const first = pendingAtoms();
+    const second = pendingAtoms();
+    const owner = makeRegistryOwner({ atoms: first, subject: reader, initialValues: seedsFor(first) });
+
+    owner.commit(second, otherReader, unreported);
+    owner.commit(first, reader, unreported);
+    expect(seedServedIn(owner.registry, first)).toBe(false);
+  });
+
+  it("RO22 an atom set first committed after the build is carried from its first commit", () => {
+    const first = pendingAtoms();
+    const second = pendingAtoms();
+    const owner = makeRegistryOwner({ atoms: first, subject: reader, initialValues: seedsFor(second) });
+
+    owner.commit(second, reader, unreported);
+    owner.commit(first, otherReader, unreported);
+    owner.commit(first, reader, unreported);
+    owner.commit(second, reader, unreported);
+    expect(seedServedIn(owner.registry, second)).toBe(false);
+  });
 });
