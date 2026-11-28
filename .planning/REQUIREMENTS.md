@@ -78,12 +78,12 @@ The owner attached these to v1.13 on 2026-11-27, moving them out of Future Requi
   - An Allow cached for `doc = {id:"d1", ownerId:"alice"}`, then `doc.ownerId = "bob"` and the same check, hits the stale Allow.
   - The same happens through a reused `AuthSubject` whose `attributes` change.
   - A set of colliding string keys makes each lookup do O(N) structural compares.
-- [x] **CKEY-02**: `DecisionCache` and `SharedComputation`'s in-flight table are both keyed on a string snapshot built from `canonicalKey(question)` and stored in a native `Map`.
+- [ ] **CKEY-02**: `DecisionCache` and `SharedComputation`'s in-flight table are both keyed on a string snapshot built from `canonicalKey(question)` and stored in a native `Map`.
   - The `insertionOrder` `Chunk` is deleted.
   - No Effect `HashMap`/`Hash` stays on the key path.
-- [x] **CKEY-03**: A question `canonicalKey` refuses (for example a class instance) runs uncached and uncoalesced and is reported as the existing `"miss"` outcome. The closed `CacheOutcome` wire schema is unchanged.
-- [x] **CKEY-04**: The key's cost is measured on the phase base and after with `scripts/bench/ab.sh` and `analyze.mjs` (no workload above +5%, geometric mean at most +2%). Each policy's key is memoised in a `const WeakMap`, so cache hits do not get slower.
-- [x] **CKEY-05**: Spec and docs:
+- [ ] **CKEY-03**: A question `canonicalKey` refuses (for example a class instance) runs uncached and uncoalesced and is reported as the existing `"miss"` outcome. The closed `CacheOutcome` wire schema is unchanged.
+- [ ] **CKEY-04**: The key's cost is measured on the phase base and after with `scripts/bench/ab.sh` and `analyze.mjs` (no workload above +5%, geometric mean at most +2%). Each policy's key is memoised in a `const WeakMap`, so cache hits do not get slower.
+- [ ] **CKEY-05**: Spec and docs:
   - `Question.ts`'s INV-QD-030 paragraph and `21-decision-cache.md` state the snapshot rule;
   - they state that mutating an object during an evaluation is out of contract;
   - the affected invariants and traceability move.
@@ -209,10 +209,10 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | UNDT-03 | Phase 101.1 | Complete |
 | UNDT-04 | Phase 101.1 | Complete |
 | CKEY-01 | Phase 102 | Complete |
-| CKEY-02 | Phase 102 | Complete |
-| CKEY-03 | Phase 102 | Complete |
-| CKEY-04 | Phase 102 | Complete |
-| CKEY-05 | Phase 102 | Complete |
+| CKEY-02 | Phase 102 | Pending |
+| CKEY-03 | Phase 102 | Pending |
+| CKEY-04 | Phase 102 | Pending |
+| CKEY-05 | Phase 102 | Pending |
 | SEED-01 | Phase 103 | Pending |
 | SEED-02 | Phase 103 | Pending |
 | SEED-03 | Phase 103 | Pending |
