@@ -695,3 +695,6 @@ describe("reconcile: the element by kind", () => {
 });
 ```
 
+## Plan 14
+
+- circular: refactor(96-14): derive a gate's wrap fact from its kind f0ae52681a860c8808d59c983996b02572b6f17c 244 files, no cycle
