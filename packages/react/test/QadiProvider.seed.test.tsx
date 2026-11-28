@@ -34,6 +34,7 @@ import { settle } from "./support/settle.ts";
 const isAdmin = hasRole("admin");
 const standing = hasAttribute("standing", eq(literal("good")));
 const reader: AuthSubject = makeSubject({ id: "u1" });
+const another: AuthSubject = makeSubject({ id: "u2" });
 
 const serverDeny = new Deny({
   evaluationId: "eval-deny",
@@ -183,5 +184,51 @@ describe("a seed for a gate that mounts late", () => {
     await turn(200);
 
     expect(screen.getByText("denied")).toBeDefined();
+  });
+});
+
+describe("a seed hydrated for one subject is never shown to another (ADR-QD-217)", () => {
+  it("a provider whose subject is another renders pending, never the seed's allow", async () => {
+    const atoms = atomsResolvingBy(() => Effect.never);
+    const initialValues = seededAllow(atoms);
+
+    render(
+      <QadiProvider atoms={atoms} subject={another} initialValues={initialValues}>
+        <Can policy={standing} pending="pending" fallback="denied">
+          allowed
+        </Can>
+      </QadiProvider>,
+    );
+    await settle();
+
+    expect(screen.queryByText("allowed")).toBeNull();
+    expect(screen.getByText("pending")).toBeDefined();
+    await turn(20);
+    expect(screen.queryByText("allowed")).toBeNull();
+  });
+
+  it("a provider whose subject changes to another and back never shows the seed's allow again", async () => {
+    const atoms = atomsResolvingBy(() => Effect.never);
+    const initialValues = seededAllow(atoms);
+    const ui = (subject: AuthSubject) => (
+      <QadiProvider atoms={atoms} subject={subject} initialValues={initialValues}>
+        <Can policy={standing} pending="pending" fallback="denied">
+          allowed
+        </Can>
+      </QadiProvider>
+    );
+
+    const { rerender } = render(ui(reader));
+    await settle();
+    expect(screen.getByText("allowed")).toBeDefined();
+
+    rerender(ui(another));
+    await settle();
+    expect(screen.queryByText("allowed")).toBeNull();
+
+    rerender(ui(reader));
+    await settle();
+    expect(screen.queryByText("allowed")).toBeNull();
+    expect(screen.getByText("pending")).toBeDefined();
   });
 });
