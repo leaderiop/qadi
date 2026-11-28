@@ -1,5 +1,5 @@
 /**
- * The atom set's subject atom, and the record of every subject each registry has held through it.
+ * The atom set's subject atom, and the record of every subject each registry has held.
  *
  * A seed is spent by every subject its registry has held, whether or not its
  * question was read at the time (ADR-QD-217, BEH-QD-845). Only the subject atom
@@ -13,9 +13,11 @@
  * and the subject is recorded at its first write; the provider gives one entry
  * (`RegistryOwner.ts`).
  *
- * The record is a `WeakMap` keyed by the registry, made per atom set, so a
- * `reset` (which clears every node) keeps it and the registry's collection
- * drops it. A write over a node a `reset` emptied takes the record's one id as
+ * The record is one `WeakMap` keyed by the registry and shared by every atom
+ * set, so a subject held through one atom set spends a seed hydrated through
+ * another in the same registry, a `reset` (which clears every node) keeps it,
+ * and the registry's collection drops it. Two atom sets in one registry that
+ * hold different subjects spend each other's seeds, which fails closed. A write over a node a `reset` emptied takes the record's one id as
  * the previous subject, so a sign-out written there is still a departure. The
  * write context carries no registry, so a kept-alive atom whose value is its own
  * registry gives the write one. The build returns the node's own last value, so a
@@ -40,10 +42,10 @@ import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type { SubjectsHeld } from "./SeedStanding.ts";
 import { heldNone, holdSubject } from "./SeedStanding.ts";
 
-/** The subject atom and what each registry has held through it. */
+/** The subject atom and what each registry has held. */
 export interface SubjectAtom {
   readonly atom: Atom.Writable<AuthSubject | undefined>;
-  /** What the registry has held: `heldNone` for one this atom never saw, and no entry is created. */
+  /** What the registry has held: `heldNone` for one no subject atom saw, and no entry is created. */
   readonly heldIn: (registry: AtomRegistry.AtomRegistry) => SubjectsHeld;
 }
 
@@ -56,18 +58,22 @@ const heldId = Match.type<SubjectsHeld>().pipe(
   }),
 );
 
-/** Builds one atom set's subject atom and its record. */
+// Per registry, never per atom set: the rule is what a registry has held (ADR-QD-217).
+const held = new WeakMap<AtomRegistry.AtomRegistry, SubjectsHeld>();
+
+const heldIn = (registry: AtomRegistry.AtomRegistry): SubjectsHeld =>
+  held.get(registry) ?? heldNone;
+
+const fold = (
+  registry: AtomRegistry.AtomRegistry,
+  previous: SubjectId | undefined,
+  next: SubjectId | undefined,
+): void => {
+  held.set(registry, holdSubject(heldIn(registry), previous, next));
+};
+
+/** Builds one atom set's subject atom, which writes its registry's record. */
 export const makeSubjectAtom = (): SubjectAtom => {
-  const held = new WeakMap<AtomRegistry.AtomRegistry, SubjectsHeld>();
-  const heldIn = (registry: AtomRegistry.AtomRegistry): SubjectsHeld =>
-    held.get(registry) ?? heldNone;
-  const fold = (
-    registry: AtomRegistry.AtomRegistry,
-    previous: SubjectId | undefined,
-    next: SubjectId | undefined,
-  ): void => {
-    held.set(registry, holdSubject(heldIn(registry), previous, next));
-  };
   const registryOf = Atom.readable((get) => get.registry).pipe(Atom.keepAlive);
   /**
    * Equality for the subject atom: {@link subjectEquivalence}, tolerating `undefined`.

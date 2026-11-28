@@ -77,10 +77,11 @@ export const makeRegistryOwner = (seed: RegistryOwnerSeed, defer?: LeaseDefer): 
     initialValues: [subjectEntry, ...host.filter((entry) => !isSubject(entry))],
   });
   let latest = { atoms: seed.atoms, subject: seed.subject };
-  // Every atom set this registry has carried. Each keeps its own record of the subjects held
-  // (`SubjectAtom.ts`), so a commit writes the subject to each, in the order they were first
-  // carried, and a set committed again after a swap finds the change its seeds are spent by.
-  // A recycle keeps the records, so it writes back only the latest.
+  // Every atom set this registry has carried. The record of the subjects held is the
+  // registry's (`SubjectAtom.ts`), but it is not an atom: only a write to a set's own subject
+  // atom makes that set's questions read again, and a question read before a swap would
+  // otherwise keep serving its seed. So a commit writes the subject to each set, in the order
+  // they were first carried. A recycle rebuilds every question, so it writes back only the latest.
   const carried = new Set<QadiAtoms>([seed.atoms]);
   // The write runs even when a finalizer makes the reset throw: the reset has cleared the
   // nodes by then, and a consumer would otherwise subscribe to an unset subject.
