@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-217                                   |
-> | Revision       | 1.3                                            |
+> | Revision       | 1.4                                            |
 > | Effective Date | 2026-11-28                                     |
 > | Status         | Accepted — amends ADR-QD-039 and ADR-QD-149    |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.3 (2026-11-28): dated note: the literal rule; a per-registry record of the subjects a registry has held spends the seed whether or not its question was read (CCR-QD-496)<br>1.2 (2026-11-28): dated note: a spend is what a read of the question sees; a change made and undone while nothing reads it is not seen (CCR-QD-496)<br>1.1 (2026-11-28): links BEH-QD-845, INV-QD-022 and INV-QD-317; the measured mutation close (CCR-QD-496)<br>1.0 (2026-11-28): born (CCR-QD-496)            |
+> | Change History | 1.4 (2026-11-28): the gap's measured mutation close (CCR-QD-496)<br>1.3 (2026-11-28): dated note: the literal rule; a per-registry record of the subjects a registry has held spends the seed whether or not its question was read (CCR-QD-496)<br>1.2 (2026-11-28): dated note: a spend is what a read of the question sees; a change made and undone while nothing reads it is not seen (CCR-QD-496)<br>1.1 (2026-11-28): links BEH-QD-845, INV-QD-022 and INV-QD-317; the measured mutation close (CCR-QD-496)<br>1.0 (2026-11-28): born (CCR-QD-496)            |
 
 ---
 
@@ -261,6 +261,16 @@ constant and not per policy node.
 > now asserts the seed is spent, and its describe is retitled "a seed is spent by every subject its registry has held, whether or
 > not its question was read at the time". The provider describe "a seed is never shown again once its provider's subject has
 > changed, whether or not a gate was reading it" pins the rule through a provider.
+
+> **Measured 2026-11-28, the gap (CCR-QD-496).** One Stryker run per file, each with `pnpm exec stryker run stryker.react.mjs
+> --ignorePatterns .claude --mutate <file> < /dev/null`, the invocation the phase's mutation script names. `SeededQuestion.ts`: 93.55 at
+> the gap close (58 killed, 4 survived), a tie with its phase close of 93.55; the four survivors are the phase close's own and none
+> is on a line the gap added or changed. `QadiAtoms.ts`: 100 at the gap close (25 killed, none survived) against 89.47 at the gap base
+> (34 killed, 4 survived, 1 ignored), the four survivors having been the hand-written `undefined` guards the record's `Option`
+> equivalence removed. The floor of `SeedStanding.ts` and `SubjectAtom.ts`, mutated together at the gap close: 74 killed, 0 timed
+> out, 0 survived, 0 without coverage and 25 ignored (`SeedStanding.ts` 61 killed and 25 ignored, `SubjectAtom.ts` 13 killed), a
+> score of 100 for each. No Stryker disable comment was added. `SubjectAtom.ts` joined `stryker.react.mjs`'s mutate list, so the
+> permanent react mutation gate reaches it.
 
 ---
 
