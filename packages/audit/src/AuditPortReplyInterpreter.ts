@@ -28,5 +28,6 @@ export const answerReply: (reply: AuditPortReply) => AuditPortAnswer = Match.typ
     Interrupt: () => answer(() => Effect.interrupt),
     Never: () => answer(() => Effect.never),
     Latch: (reply) => answer(() => Effect.andThen(reply.latch.open, Effect.never)),
+    Held: (reply) => answer((ok) => Effect.andThen(reply.started.open, Effect.andThen(reply.release.await, ok))),
   }),
 );

@@ -332,16 +332,15 @@ describe("AuditDecisionSinkLive — the deadline's boundaries", () => {
 describe("a live probe is not abandoned at the reset timeout (ADR-QD-158)", () => {
   it.effect("a probe still running when the reset timeout passes settles, and its success closes the breaker", () =>
     Effect.gen(function* () {
-      // The probe's stage runs to its 6 s deadline (a hung staging store) and its write then answers at once, so the
-      // probe is still running 5 s into its window; the doubles have no delayed answer, so this is how a probe
-      // outlives the reset.
+      // The trail write itself is the slow probe: it is held from 5 s until the test lets it answer at 10 s, after the
+      // reset timeout passed and before its own 11 s deadline, so the probe outlives the reset and its success closes the breaker.
+      const started = yield* Latch.make();
+      const release = yield* Latch.make();
       const trail = AuditTrailPortTest({
-        write: (_entry, call) => (call === 0 ? AuditPortReply.Fail({ cause: "offline" }) : undefined),
+        write: (_entry, call) =>
+          call === 0 ? AuditPortReply.Fail({ cause: "offline" }) : AuditPortReply.Held({ started, release }),
       });
-      const probeStaging = yield* Latch.make();
-      const staging = AuditStagingPortTest({
-        stage: (_entry, call) => (call === 1 ? AuditPortReply.Latch({ latch: probeStaging }) : undefined),
-      });
+      const staging = AuditStagingPortTest();
       const sink = sinkOver(Layer.merge(trail.layer, staging.layer), {
         failureThreshold: 1,
         resetTimeoutMs: 5000,
@@ -352,15 +351,15 @@ describe("a live probe is not abandoned at the reset timeout (ADR-QD-158)", () =
         yield* DecisionSink.use((s) => s.record(decisionRecord({ evaluationId: "opens" })));
         yield* TestClock.adjust("5 seconds");
         const probe = yield* forkRecord(decisionRecord({ evaluationId: "probe" }));
-        yield* probeStaging.await;
+        yield* started.await;
         yield* TestClock.adjust("5 seconds");
         yield* DecisionSink.use((s) => s.record(decisionRecord({ evaluationId: "while-the-probe-runs" })));
-        yield* TestClock.adjust("1 second");
+        yield* release.open;
         yield* Fiber.join(probe);
         yield* DecisionSink.use((s) => s.record(decisionRecord({ evaluationId: "after" })));
         assert.deepStrictEqual(
           sink.outcomes(),
-          ["WriteFailed/Staged", "Skipped/Staged", "Written/StageFailed", "Written/Committed"],
+          ["WriteFailed/Staged", "Skipped/Staged", "Written/Committed", "Written/Committed"],
           "the probe's success closed the breaker",
         );
         assert.strictEqual(trail.written().length, 2);
