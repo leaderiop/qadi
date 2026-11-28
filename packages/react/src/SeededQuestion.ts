@@ -17,7 +17,8 @@
  * evaluator. A seed is read only by its own subject: `read` spends it when its
  * registry's subject is another, or leaves, and never reads it again
  * (`SeedStanding.ts`, ADR-QD-217); the registry's record of the subjects it has
- * held spends it too, whether or not this question was read when the subject changed. This file imports nothing from `HydrationEngine.ts`, `QadiAtoms.ts` or
+ * held spends it too, whether or not this question was read when the subject
+ * changed. This file imports nothing from `HydrationEngine.ts`, `QadiAtoms.ts` or
  * `QadiProvider.tsx`, so no cycle (counting `import type` edges, ADR-QD-037)
  * can form through it.
  *
