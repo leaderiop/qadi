@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 103
 current_phase_name: A hydration seed is never served to another subject
 status: executing
-stopped_at: Completed 103-11-PLAN.md
-last_updated: "2026-11-28T05:44:55.801Z"
+stopped_at: Completed QD-103-12-PLAN.md
+last_updated: "2026-11-28T05:48:33.161Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase QD-103 execution started
-state_head: 80f55df3bab3d807fdb765ca4ec5878d4fbf7578
+state_head: 2bf4f0fdc349dbc9ccf0937bdf155227fc9d7541
 progress:
   total_phases: 9
   completed_phases: 4
   total_plans: 57
-  completed_plans: 53
+  completed_plans: 54
   percent: 44
 ---
 
@@ -802,6 +802,7 @@ Progress: [████░░░░░░] 44%
 | Phase QD-103 P09 | 20min | 2 tasks | 1 files |
 | Phase QD-103 P10 | 25min | 2 tasks | 5 files |
 | Phase QD-103 P11 | 15min | 2 tasks | 4 files |
+| Phase QD-103 P12 | 20min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -1457,6 +1458,7 @@ Progress: [████░░░░░░] 44%
 - [Phase QD-103]: The AX-08 scan treats spec ids (ADR, INV, BEH, CCR) as allowed; only decision, requirement, plan and phase ids are refused
 - [Phase QD-103]: 103-10: gap base measures QadiAtoms.ts only (89.47 on the untouched tree); SeededQuestion.ts is held to its phase close, SeedStanding.ts and SubjectAtom.ts to a zero-open floor; ADR-QD-217 1.3 restores the literal rule (SubjectsHeld record), decided by the owner 2026-11-28
 - [Phase QD-103]: 103-11: the provider red rows share one local helper, changedWhileNoGateIsMounted(between, strict); the flipped row is the owner's 'Make it literal' (2026-11-28).
+- [Phase QD-103]: 103-12: the subject atom records every subject a registry holds (WeakMap per registry, written at every write and build); read spends a seed from it
 
 ### Pending Todos
 
@@ -1549,8 +1551,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-28T05:44:55.383Z
-Stopped at: Completed 103-11-PLAN.md
+Last session: 2026-11-28T05:48:32.889Z
+Stopped at: Completed QD-103-12-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
