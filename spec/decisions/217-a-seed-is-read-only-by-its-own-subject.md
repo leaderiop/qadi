@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-217                                   |
-> | Revision       | 1.2                                            |
+> | Revision       | 1.3                                            |
 > | Effective Date | 2026-11-28                                     |
 > | Status         | Accepted — amends ADR-QD-039 and ADR-QD-149    |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.2 (2026-11-28): dated note: a spend is what a read of the question sees; a change made and undone while nothing reads it is not seen (CCR-QD-496)<br>1.1 (2026-11-28): links BEH-QD-845, INV-QD-022 and INV-QD-317; the measured mutation close (CCR-QD-496)<br>1.0 (2026-11-28): born (CCR-QD-496)            |
+> | Change History | 1.3 (2026-11-28): dated note: the literal rule; a per-registry record of the subjects a registry has held spends the seed whether or not its question was read (CCR-QD-496)<br>1.2 (2026-11-28): dated note: a spend is what a read of the question sees; a change made and undone while nothing reads it is not seen (CCR-QD-496)<br>1.1 (2026-11-28): links BEH-QD-845, INV-QD-022 and INV-QD-317; the measured mutation close (CCR-QD-496)<br>1.0 (2026-11-28): born (CCR-QD-496)            |
 
 ---
 
@@ -197,6 +197,70 @@ constant and not per policy node.
 > Closing the gap needs a per-question subscription or a registry-side event, and was judged not worth the
 > machinery for a same-id stale cover that the client's own first answer supersedes. Pinned by the
 > "stepped when its question is read" describe in `SeededQuestion.test.ts`.
+
+> **Amended 2026-11-28, the literal rule (CCR-QD-496).** This note supersedes the one above, which stays as history. The owner
+> decided, asked once and answering "Make it literal": a seed is spent in a registry once that registry has held a subject with
+> another id, or a defined subject has left it, **whether or not anything read the seed's question at the time**. A spent seed
+> never comes back: not when the first subject returns, not through a recycle, not through a refresh. X to Y to X and X to
+> signed out to X spend the seed with a gate mounted and with none.
+>
+> **The record.** What a registry has held is a closed union, `SubjectsHeld`: `None`, `One` (an id) and `Changed` (a second id
+> seen, or a defined subject left). The subject atom keeps it (`SubjectAtom.ts`, `makeSubjectAtom`), eagerly, with no reader of
+> any question needed: its write folds the previous and the next subject (every `registry.set`, which every provider commit and
+> recycle makes), and its build folds the value it returns (the first read of a registry's initial subject). The record is a
+> `WeakMap` keyed by the registry and owned by the atom set, so `reset`, which clears every node, does not clear it, and the
+> registry's collection does. The write context carries no registry, so the subject is a kept-alive atom whose value is its own
+> registry: the build reads `AtomContext.registry` and hands the write one.
+>
+> **The fold.** `Changed` absorbs everything. A defined previous subject followed by `undefined` is `Changed`. Otherwise the
+> previous and then the next id are learned, where learning `undefined` keeps the record, learning an id into `None` is `One` of
+> it, the same id keeps `One`, and another id is `Changed`. A record spends a seed made for id S when it is `Changed`, or `One`
+> of an id other than S. The fold is a `Match.tagsExhaustive` over the record's tag (AGENTS.md section 5a), built once at module
+> scope: it runs per subject write, not per policy node.
+>
+> **Where `read` consults it.** After its subscribed subject read and before the standing's table. A record that spends the seed
+> spends it silently (no event and no count, as in (g)); otherwise the table steps exactly as (c) and (d) say. A question with no
+> seed is stepped by the table alone, so a seed granted later for the subject the registry holds still covers.
+>
+> **A refresh keeps the subject.** The subject atom's build returns its own last value, so `registry.refresh(atoms.subject)`
+> keeps the subject whether or not anything has read the node. A refresh that reset the subject would be a sign-out no write
+> announced, and it would also be a way to spend or to keep a seed the record never saw. The equality the atom compares with is
+> `subjectEquivalence` lifted over `Option` (`Equivalence.mapInput(Option.makeEquivalence(subjectEquivalence),
+> Option.fromUndefinedOr)`): the same relation as before, with the hand-written `undefined` guards, which were equivalent
+> mutants, gone.
+>
+> **The residual, stated and not pinned.** A subject a registry was built with (`initialValues`) that nothing reads or writes
+> before a `reset` is never recorded: `AtomRegistry.make` applies initial values without calling the atom's write, and the only
+> reset-time hook, `onNodeRemoved`, is a single public slot that belongs to the host or to devtools. No provider takes this path:
+> every provider commit writes the subject.
+>
+> **Rejected.** A per-question subscription: the reader is removed when nothing reads the question, and holding it alive keeps
+> the computing atom running for every question ever asked. A registry-side event: the single `onNodeAdded` and `onNodeRemoved`
+> slots are not this library's to take.
+>
+> **What was checked and used** (the installed `effect`, read before the design was written):
+>
+> | Module | Where | Use |
+> | ------ | ----- | --- |
+> | `Atom.writable` | `effect/reactivity/Atom.ts:420` | The subject atom, so a write folds the record. |
+> | `AtomContext.self` and `AtomContext.registry` | `Atom.ts:174-205` | The build reads its own last value and hands the write its registry. |
+> | `WriteContext` | `Atom.ts:215` | Carries no registry, which is why the registry travels as the atom's value. |
+> | `Atom.readable` | `Atom.ts:401` | Considered for the record's own atom and not used: a record in an atom is a node `reset` clears. |
+> | `Atom.keepAlive` | `Atom.ts:1747` | The subject stays built, so its write is always the one that folds. |
+> | `Atom.withEquality` | `Atom.ts:1843` | The relation above, unchanged in meaning. |
+> | `AtomRegistry.reset` | `AtomRegistry.ts:727` | Clears every node and the record outlives it: the reason the record is a `WeakMap`. |
+> | `initialValues` through `setInitialValue` | `AtomRegistry.ts:505`, `:953` | Applied without the write: the residual. |
+> | `onNodeAdded` and `onNodeRemoved` | `AtomRegistry.ts:479-480` | Single public slots: rejected as a hook. |
+> | `Equivalence.mapInput` | `effect/Equivalence.ts:591` | Lifts the subject relation over `Option`. |
+> | `Option.makeEquivalence` | `effect/Option.ts:3719` | The same, one level down. |
+> | `Option.fromUndefinedOr` and `Option.getOrUndefined` | `Option.ts:1140`, `:1279` | The two directions between a subject and an `Option`. |
+> | `Match.tagsExhaustive` | `effect/Match` | The fold, and the table of what spends a seed: a missing tag is a compile error. |
+> | `Data.taggedEnum` | `effect/Data` | Considered and not used: the record is compared by tag and id only, so structural equality is not needed. |
+>
+> **What moves.** One existing expectation, owner-approved: the row of `SeededQuestion.test.ts` that pinned the narrowed reading
+> now asserts the seed is spent, and its describe is retitled "a seed is spent by every subject its registry has held, whether or
+> not its question was read at the time". The provider describe "a seed is never shown again once its provider's subject has
+> changed, whether or not a gate was reading it" pins the rule through a provider.
 
 ---
 

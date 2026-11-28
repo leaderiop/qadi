@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-199                                   |
-> | Revision       | 1.0                                            |
+> | Revision       | 1.1                                            |
 > | Effective Date | 2026-11-25                                     |
 > | Status         | Accepted — amends ADR-QD-195                   |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.0 (2026-11-25): Initial (ARCH-133, CCR-QD-478) |
+> | Change History | 1.1 (2026-11-28): dated note: a host registry.refresh of the subject atom keeps the subject whether or not anything has read the node; the subject atom lives in SubjectAtom.ts (ADR-QD-217, CCR-QD-496)<br>1.0 (2026-11-25): Initial (ARCH-133, CCR-QD-478) |
 
 ---
 
@@ -150,6 +150,12 @@ And the options this decision weighed and rejected:
   this library refreshes the subject atom; the difference is reachable only by a host that calls `registry.refresh` through
   `RegistryContext` before a gate has read the subject. Keeping the subject is the better behaviour, and a row of the owner's
   tests pins it (RO16), seen failing with the guard put back.
+
+> **Amended 2026-11-28 (ADR-QD-217, CCR-QD-496).** The subject atom's build now returns its own last value, so a host
+> `registry.refresh(atoms.subject)` keeps the subject whether or not anything has read the node: the difference in the
+> preserve-flag described above no longer decides it. RO16 still pins the kept subject. The subject atom, and the equality this
+> decision names, now live in `packages/react/src/SubjectAtom.ts`. The consequence above stays as history.
+
 - **The order of the provider's effects was read from React 19.3.1.** `commitHookEffectListMount` runs a fiber's whole
   passive-effect list inside one `try`, in declaration order, so a throw in an effect skips the later ones, the hold among them,
   as it did before the move. No rendered test distinguishes "commit then hold" from "hold then commit" while nothing throws: both
