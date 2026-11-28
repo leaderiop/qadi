@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 102
 current_phase_name: The decision cache is keyed on a snapshot
 status: executing
-stopped_at: Phase QD-101.1 complete, ready to plan Phase 102
-last_updated: "2026-11-28T00:03:19.144Z"
+stopped_at: Completed QD-102-01-PLAN.md
+last_updated: "2026-11-28T00:17:36.014Z"
 last_activity: 2026-11-28
-last_activity_desc: Phase QD-101.1 complete, transitioned to Phase 102
-state_head: 13ead2841ce1c89b94cd3ababdcd539dc47f694c
+last_activity_desc: Phase QD-102 execution started
+state_head: c335136103a5869b1687152b3f4a4a919cd2b008
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 42
-  completed_plans: 31
+  completed_plans: 32
   percent: 33
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-28)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase 102 — The decision cache is keyed on a snapshot
+**Current focus:** Phase QD-102 — The decision cache is keyed on a snapshot
 
 ## Current Position
 
-Phase: QD-102 (The decision cache is keyed on a snapshot) — READY TO EXECUTE
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-11-28 — Phase QD-101.1 complete, transitioned to Phase 102
+Phase: QD-102 (The decision cache is keyed on a snapshot) — EXECUTING
+Plan: 2 of 11
+Status: Executing Phase QD-102
+Last activity: 2026-11-28 — Phase QD-102 execution started
 
 Progress: [███░░░░░░░] 33%
 
@@ -779,6 +779,7 @@ Progress: [███░░░░░░░] 33%
 | Phase QD-101.1 P08 | 25min | 2 tasks | 9 files |
 | Phase QD-101.1 P09 | 32min | 3 tasks | 10 files |
 | Phase QD-101.1 P10 | 40min | 2 tasks | 1 files |
+| Phase QD-102 P01 | 16min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -1408,6 +1409,9 @@ Progress: [███░░░░░░░] 33%
 - [Phase QD-101.1]: [101.1-08] hasNotActed stays its own variant; reason restated: its trace and reason name the negative question, not(hasActed(e)) refuses under an unwired store too
 - [Phase QD-101.1]: A mutant no input can tell apart (an extra read past an array's end) is killed by counting the reads a composite makes, never by a re-recorded base or a Stryker disable
 - [Phase QD-101.1]: 101.1-10: the plan's pathspec 'packages/*/src' selects no file; the close scans use 'packages/*/src/*' (caught by the non-empty guard)
+- [Phase QD-102]: QUESTION_KEY_BOUND is 65536 (ten times the larger of 348 in cached tests and 4689 in the bench, next power of two, at the ceiling)
+- [Phase QD-102]: Storage shape is two-level, by the fixed rule (Ccomp-Ctwo 436.9 ns over the 429.2 ns line); decided autonomously, margin inside the bench timer resolution
+- [Phase QD-102]: Phase ids reserved: ADR-QD-216, CCR-QD-495, INV-QD-447, INV-QD-448, BEH-QD-842, BEH-QD-843, BEH-QD-844
 
 ### Pending Todos
 
@@ -1497,8 +1501,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-27T23:03:08Z
-Stopped at: Phase QD-101.1 complete, ready to plan Phase 102
+Last session: 2026-11-28T00:17:35.831Z
+Stopped at: Completed QD-102-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
