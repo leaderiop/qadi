@@ -1,7 +1,18 @@
 # ADR-QD-020: History is a three-valued port, because a boolean cannot fail closed under negation
 
-> **Status:** Accepted
-> **Date:** 2026-07-26
+> **Document Control**
+>
+> | Property       | Value                                          |
+> | -------------- | ---------------------------------------------- |
+> | Document ID    | QADI-ADR-020                                   |
+> | Revision       | 1.0                                            |
+> | Effective Date | 2026-07-26                                     |
+> | Status         | Accepted; amended 2026-11-28 (ADR-QD-210: the acted rows are ACTED_ROWS in DecisionHistory.ts) |
+> | Author         | Qadi Engineering                               |
+> | Classification | Architecture Decision Record                   |
+> | Change History | 1.0 (2026-11-28): a Document Control table, and a dated note on the move of the acted rows (ADR-QD-210, CCR-QD-489) |
+
+---
 
 ## Context
 
@@ -226,3 +237,9 @@ refactor and the tests would not.
 ## Amendment (2026-11-18, ADR-QD-167, CCR-QD-445)
 
 [ADR-QD-167](./167-each-leafs-answer-becomes-a-verdict-in-one-row.md): the rule above, that `Unknown` is neither wanted answer and so denies both polarities, is now written once, in `actedRow` in `LeafNeeds.ts`; `evaluate` and `toPredicate` both read it. The port stays three-valued and the decision stands.
+
+> **Note (2026-11-28, ADR-QD-210, CCR-QD-489).** The acted rows are `ACTED_ROWS` in `DecisionHistory.ts`, one closed record
+> of `HasActed` and `HasNotActed` built by a private `actedRow`, and `LeafNeeds.ts` assigns them to `LEAF_VERDICTS` without
+> building either. `ActedOutcome` is declared beside `ActedResult`, and the fixture judgement is `actedOutcomeFromEvents`.
+> The rule above is still written once: `Unknown` is neither wanted answer, so both polarities deny.
+> ([ADR-QD-210](./210-the-signature-answer-goes-into-the-one-verdict-row.md))

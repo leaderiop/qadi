@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-167                                   |
-> | Revision       | 1.1                                            |
+> | Revision       | 1.2                                            |
 > | Effective Date | 2026-11-18                                     |
-> | Status         | Accepted — extends ADR-QD-163; keeps ADR-QD-020, ADR-QD-024 |
+> | Status         | Accepted — extends ADR-QD-163; keeps ADR-QD-020, ADR-QD-024; amended 2026-11-28 (ADR-QD-210: the rows live where their answers are made and the fixture judgements read them) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.1 (2026-11-18): Static-ignored credit (D-10 refinement) accepted by the project owner at human verification (CCR-QD-445)<br>1.0 (2026-11-18): Initial release (ARCH-101, CCR-QD-445) |
+> | Change History | 1.2 (2026-11-28): the 2026-11-28 note on the rows' homes and the fixture judgements (ADR-QD-210, CCR-QD-489)<br>1.1 (2026-11-18): Static-ignored credit (D-10 refinement) accepted by the project owner at human verification (CCR-QD-445)<br>1.0 (2026-11-18): Initial release (ARCH-101, CCR-QD-445) |
 
 ---
 
@@ -51,6 +51,13 @@ disagreement [INV-QD-018](../invariants.md#inv-qd-018-a-predicate-admits-exactly
   `actedRow` runs twice, at module load.
 - **The two walks stay two** (ADR-QD-024). Both read the same row, and neither reads a port answer on its own account.
   A row is the shared fact, not a shared interpreter.
+
+> **Note (2026-11-28, ADR-QD-210, CCR-QD-489).** The row's table also reads the fixture judgements, so `LEAF_VERDICTS` is
+> the one row both interpreters and the fixture judgements read. The acted rows are `ACTED_ROWS` in `DecisionHistory.ts`,
+> built there by `actedRow`, and the signature row is `signatureOutcomeOf` in `SignatureMatch.ts`; `LEAF_VERDICTS`,
+> annotated `LeafVerdicts`, assigns all three. The `actedRow` bullet's two calls are in `DecisionHistory.ts`, and the
+> mutation paragraph's `actedRow` mutants are measured in that file, with the table's own rows in `LeafNeeds.ts`.
+> ([ADR-QD-210](./210-the-signature-answer-goes-into-the-one-verdict-row.md))
 
 The record is the third table of its kind in this module, after `LEAF_NEEDS` and the judgements; every one is read
 through [INV-QD-353](../invariants.md#inv-qd-353-each-leafs-answer-becomes-a-verdict-in-exactly-one-row-which-both-interpreters-read).

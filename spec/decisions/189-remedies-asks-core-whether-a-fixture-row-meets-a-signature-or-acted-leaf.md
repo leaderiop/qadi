@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-189                                   |
-> | Revision       | 1.9                                            |
+> | Revision       | 1.10                                            |
 > | Effective Date | 2026-11-23                                     |
-> | Status         | Accepted — amends ADR-QD-058 and ADR-QD-094   |
+> | Status         | Accepted — amends ADR-QD-058 and ADR-QD-094; amended 2026-11-28 (ADR-QD-210: the judgements return the row outcome and Remedies reads held through isHeld) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.9 (2026-11-23): Decision 1 states that the change was decided autonomously under the owner's standing instruction, not chosen by the owner at the time<br>1.8 (2026-11-23): decision 4: the refusal sentence names the member and the kind of value, never the value itself (code review iteration 2 IN-03, CCR-QD-468)<br>1.7 (2026-11-23): decision 4: the absent member is stated as unreadable or refused by its schema, and the acted judgement's site failure carries the leaf's event (code review iteration 2 IN-02, CCR-QD-468)<br>1.6 (2026-11-23): decision 4: the list of rows is read through readRows, and its pins are named (code review iteration 2 WR-01, CCR-QD-468)<br>1.5 (2026-11-23): decisions 1 and 7 state the decision and its reason in the spec's own terms (code review IN-05, CCR-QD-468)<br>1.4 (2026-11-23): enforcement: the custom-predicate sentence, each fact checked once (code review IN-06, CCR-QD-468)<br>1.3 (2026-11-23): decision 4: a member is absent exactly when its schema refuses the value, and the cause is the store's own when the key admits it (code review WR-02, CCR-QD-468)<br>1.2 (2026-11-23): decision 4 and 5: the refusal is total over a row, a subject and a resource that throw, through one guarded read (code review WR-01, CCR-QD-468)<br>1.1 (2026-11-23): what enforces it: the compiler, the scripts, the tests by title and what review keeps; the acted evidence (ARCH-123, CCR-QD-468)<br>1.0 (2026-11-23): Initial release (ARCH-123, CCR-QD-468) |
+> | Change History | 1.10 (2026-11-28): the 2026-11-28 note on the judgements' outcome, their renamed titles and Remedies reading held through isHeld (ADR-QD-210, CCR-QD-489)<br>1.9 (2026-11-23): Decision 1 states that the change was decided autonomously under the owner's standing instruction, not chosen by the owner at the time<br>1.8 (2026-11-23): decision 4: the refusal sentence names the member and the kind of value, never the value itself (code review iteration 2 IN-03, CCR-QD-468)<br>1.7 (2026-11-23): decision 4: the absent member is stated as unreadable or refused by its schema, and the acted judgement's site failure carries the leaf's event (code review iteration 2 IN-02, CCR-QD-468)<br>1.6 (2026-11-23): decision 4: the list of rows is read through readRows, and its pins are named (code review iteration 2 WR-01, CCR-QD-468)<br>1.5 (2026-11-23): decisions 1 and 7 state the decision and its reason in the spec's own terms (code review IN-05, CCR-QD-468)<br>1.4 (2026-11-23): enforcement: the custom-predicate sentence, each fact checked once (code review IN-06, CCR-QD-468)<br>1.3 (2026-11-23): decision 4: a member is absent exactly when its schema refuses the value, and the cause is the store's own when the key admits it (code review WR-02, CCR-QD-468)<br>1.2 (2026-11-23): decision 4 and 5: the refusal is total over a row, a subject and a resource that throw, through one guarded read (code review WR-01, CCR-QD-468)<br>1.1 (2026-11-23): what enforces it: the compiler, the scripts, the tests by title and what review keeps; the acted evidence (ARCH-123, CCR-QD-468)<br>1.0 (2026-11-23): Initial release (ARCH-123, CCR-QD-468) |
 
 ---
 
@@ -75,6 +75,15 @@ leaves were the two it did not ask.
    fixture keys its rows and its requests through `decisionHistoryPort.key`, as the signature
    fixture keys through `signatureHistoryPort.key`, so both fixtures read one key text per pair
    and fail closed on one refusal (BEH-QD-410).
+
+> **Note (2026-11-28, ADR-QD-210, CCR-QD-489).** The judgements return the row's outcome: `signatureOutcomeFromSignatures`
+> answers a `SignatureOutcome` and `actedOutcomeFromEvents` answers `"Held"` or `"NotPerformed"`, and `SignatureAnswer` and
+> the `{ matched, onFile }` rule are gone. The two quoted titles become
+> "signatureOutcomeFromSignatures answers a SignatureOutcome or exactly its two failures" and
+> "actedOutcomeFromEvents answers Held or NotPerformed, or fails as the history read fails". `Remedies` reads held through
+> `isHeld`. The names this decision introduced were never released, and its text above is its record
+> ([ADR-QD-210](./210-the-signature-answer-goes-into-the-one-verdict-row.md)).
+
 4. **The refusal is total.** For every value a request member, the list of fixture rows, a
    fixture row, the site's subject or the site's resource holds, including `null` or
    `undefined`, a getter that throws, a proxy whose trap throws and a list that is a revoked
