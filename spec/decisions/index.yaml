@@ -670,3 +670,7 @@ entries:
     file: "218-a-pending-subject-change-reads-as-a-re-check.md"
     title: "A pending subject change reads as a re-check"
     status: "Accepted — amends ADR-QD-017, ADR-QD-093 and ADR-QD-195"
+  - id: "ADR-QD-219"
+    file: "219-audit-staging-runs-under-its-own-breaker.md"
+    title: "Audit staging runs under its own breaker"
+    status: "Accepted — amends ADR-QD-056, ADR-QD-126, ADR-QD-158 and ADR-QD-161"
