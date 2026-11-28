@@ -1,6 +1,7 @@
 /**
- * The write side of a gate registry: the types a registry holds, the private
- * writer slot, the store that builds one (`buildGateRegistry`), the one step
+ * The write side of a gate registry: the types a registry holds, the facts each
+ * kind carries (`KIND_FACTS`), the private writer slot, the store that builds one
+ * (`buildGateRegistry`), the one step
  * that brings a guard's wanted registrations, keyed by gate id, in line with the
  * live ones, and the public constructor, `makeGateRegistry`.
  *
@@ -38,6 +39,46 @@ export type GateKind =
   | "usePolicies"
   | "useProjected"
   | "useQuestions";
+
+/** What one kind is, as the two readers of {@link KIND_FACTS} need it. */
+export interface KindFacts {
+  /**
+   * Whether the surface has a node to point at. Only `Can` and `Cannot` wrap children.
+   *
+   * A hook returns a value to a component that may render nothing, so it is
+   * enumerable and not locatable.
+   */
+  readonly wraps: boolean;
+  /**
+   * Whether one hook instance asks several questions and so mints one id per entry
+   * name (`usePolicies`, `useQuestions`).
+   */
+  readonly grouped: boolean;
+}
+
+/**
+ * What each kind is, stated once.
+ *
+ * Two readers take a kind's facts: {@link reconcile} (whether an instance carries an
+ * element) and `useGates` in `useGate.ts` (whether it renders a marker and how its id
+ * is built). A fact two layers read lives in the lower one, and this module cannot
+ * import the hooks.
+ *
+ * A `Record` over {@link GateKind}, so a ninth kind fails to compile until both facts
+ * are decided and a row for a kind that does not exist is an excess-property error.
+ * Indexed directly with no default row, because `kind` always comes from a literal
+ * call site.
+ */
+export const KIND_FACTS: Readonly<Record<GateKind, KindFacts>> = {
+  Can: { wraps: true, grouped: false },
+  Cannot: { wraps: true, grouped: false },
+  useCan: { wraps: false, grouped: false },
+  useDecision: { wraps: false, grouped: false },
+  useDecisionSuspense: { wraps: false, grouped: false },
+  usePolicies: { wraps: false, grouped: true },
+  useProjected: { wraps: false, grouped: false },
+  useQuestions: { wraps: false, grouped: true },
+};
 
 /**
  * What the instance rendered, at the moment it last rendered.
