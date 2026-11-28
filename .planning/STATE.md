@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.13
 milestone_name: Audit Fixes
-current_phase: 104
-current_phase_name: Children see Rechecking while a subject change is pending
-status: verifying
-stopped_at: Completed 104-10-PLAN.md
-last_updated: "2026-11-28T12:19:39.242Z"
+current_phase: 105
+current_phase_name: The audit circuit breaker never abandons a live probe
+status: planning
+stopped_at: Phase 104 complete, ready to plan Phase 105
+last_updated: "2026-11-28T12:50:54.578Z"
 last_activity: 2026-11-28
-last_activity_desc: Phase 104 execution started
-state_head: b839686bd5bc24aee5fc79a01acb714fff0ed03f
+last_activity_desc: Phase 104 complete, transitioned to Phase 105
+state_head: 00ecea4b2880ea0f5bb6df6cae6a9c0b193ee284
 progress:
   total_phases: 10
-  completed_phases: 5
+  completed_phases: 6
   total_plans: 67
   completed_plans: 67
-  percent: 50
+  percent: 60
 ---
 
 # Project State
@@ -29,18 +29,18 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 
 ## Current Position
 
-Phase: 104 (Children see Rechecking while a subject change is pending) — EXECUTING
-Plan: 10 of 10
-Status: Phase complete — ready for verification
-Last activity: 2026-11-28 — Phase 104 execution started
+Phase: 105 — The audit circuit breaker never abandons a live probe
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-11-28 — Phase 104 complete, transitioned to Phase 105
 
-Progress: [█████░░░░░] 50%
+Progress: [██████░░░░] 60%
 
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 680
+- Total plans completed: 690
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -135,6 +135,7 @@ Progress: [█████░░░░░] 50%
 | QD-101.1 | 10 | - | - |
 | 102 | 11 | - | - |
 | 103 | 15 | - | - |
+| 104 | 10 | - | - |
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -1574,7 +1575,7 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 ## Session Continuity
 
 Last session: 2026-11-28T12:19:38.945Z
-Stopped at: Completed 104-10-PLAN.md
+Stopped at: Phase 104 complete, ready to plan Phase 105
 Resume file: None
 
 ## Operator Next Steps

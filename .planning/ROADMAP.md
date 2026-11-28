@@ -518,7 +518,7 @@ So the low-conflict order is **100, 101, 102, 105, 107 first**, then rebase onto
 - [x] **Phase 101.1: `not(...)` and a composite matcher keep a Deny row's "can't answer"** - `not` over an undetermined Deny row refuses instead of inverting it, and `fieldMatch`/`someMatch`/`everyMatch`/`size` carry an inner absent reference or incomparable value out as undetermined; the Phase 101 review's WR-01 and WR-02 (core; Breaking; INSERTED 2026-11-27) (completed 2026-11-28)
 - [x] **Phase 102: The decision cache is keyed on a snapshot** - `DecisionCache` and `SharedComputation` key on a `canonicalKey` string in a native `Map`, so an object changed in place cannot serve a stale Allow and colliding keys cannot slow a lookup; opens on a bench (F2, core) (completed 2026-11-28)
 - [x] **Phase 103: A hydration seed is never served to another subject** - `read` spends the seed on a subject change to a different id and on defined to `undefined`, and a seed for X never reaches Y (F3, react) (completed 2026-11-28)
-- [ ] **Phase 104: Children see `Rechecking` while a subject change is pending** - While the provider's subject prop and the registry's subject differ, every surface reports `Rechecking`, with no render-phase write (F7, react)
+- [x] **Phase 104: Children see `Rechecking` while a subject change is pending** - While the provider's subject prop and the registry's subject differ, every surface reports `Rechecking`, with no render-phase write (F7, react) (completed 2026-11-28)
 - [ ] **Phase 105: The audit circuit breaker never abandons a live probe** - The transition function does not age out a claimed probe before the probe's own bound, whatever the config, and a probe that never settles is still released (F5, audit)
 - [ ] **Phase 106: Audit staging has its own breaker** - Stage and commit run under their own breaker instance, outside the trail permit, with shed outcomes and a never-silent guarantee (F6, audit; Breaking)
 - [ ] **Phase 107: `decodeDecisionStream` buffers with a bound** - The backlog prelude is drained whole and the live half goes through a sliding bounded queue, in core and in devtools' `Source.ts` (F8, core and devtools)
@@ -714,7 +714,7 @@ Plans:
   5. The "accepted one-frame window" text in BEH-QD-067 (`09-react.md`) and the affected invariants are rewritten (SUBJ-04).
 
 **Planning notes**: Standard pattern once Phase 103's harness exists. Hold the prop in a stable holder in `gateScope`. Map every non-`Pending` outcome to `Rechecking` while pending (the old subject's `Denied` and `Failed` are equally invalid). `awaitingSubject(outcome)` lives in `DecisionOutcome.ts`, the budgeted file also mutated by `stryker.react.mjs`; `DECISION_READ_BUDGET` is unchanged. `useAtomValue(atoms.subject)` (`@effect/atom-react`, a `useSyncExternalStore` snapshot) is the render-phase read; ticket 34 reverted a render-phase write and bisected the newsroom e2e, so run it. Tests need StrictMode, `<Activity>`, SSR and an inline-subject case, or they cannot fail. Re-read at the Phase 104 base.
-**Plans**: 10/10 plans executed
+**Plans**: 10/10 plans complete
 **Wave 1**
 - [x] 104-01-PLAN.md — ids reserved, the mutation scorer and the base of `DecisionOutcome.ts`, the base suites
 
@@ -811,7 +811,7 @@ Phases execute in numeric order: 100 → 101 → 101.1 → 102 → 103 → 104 �
 | 101.1. `not(...)` and a composite matcher keep a Deny row's "can't answer" | 10/10 | Complete    | 2026-11-28 |
 | 102. The decision cache is keyed on a snapshot | 11/11 | Complete    | 2026-11-28 |
 | 103. A hydration seed is never served to another subject | 15/15 | Complete    | 2026-11-28 |
-| 104. Children see `Rechecking` while a subject change is pending | 10/10 | In Progress | - |
+| 104. Children see `Rechecking` while a subject change is pending | 10/10 | Complete    | 2026-11-28 |
 | 105. The audit circuit breaker never abandons a live probe | 0/TBD | Not started | - |
 | 106. Audit staging has its own breaker | 0/TBD | Not started | - |
 | 107. `decodeDecisionStream` buffers with a bound | 0/TBD | Not started | - |
