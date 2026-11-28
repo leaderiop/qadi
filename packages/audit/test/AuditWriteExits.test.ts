@@ -21,6 +21,8 @@ const STAGING_LABELS: ReadonlyArray<StagingLabel> = [
   "skipped_open",
   "failed_open",
   "commit_failed",
+  "stage_shed",
+  "commit_shed",
 ];
 
 // The causes are the ones the harness's hand-written ports used to carry.
