@@ -1,113 +1,96 @@
 ---
 phase: QD-104-children-see-rechecking-while-a-subject-change-is-pending
-reviewed: 2026-11-28T13:30:00Z
+reviewed: 2026-11-28T14:10:00Z
 depth: standard
-files_reviewed: 11
+files_reviewed: 9
 files_reviewed_list:
   - packages/react/src/DecisionOutcome.ts
   - packages/react/src/QadiProvider.tsx
   - packages/react/src/SeededQuestion.ts
-  - packages/react/src/hooks.ts
+  - packages/react/src/SubjectAtom.ts
   - packages/react/src/useGate.ts
-  - packages/react/test/DecisionOutcome.test.ts
+  - packages/react/src/hooks.ts
   - packages/react/test/QadiProvider.pending.test.tsx
-  - packages/react/test/QadiProvider.test.tsx
   - packages/react/test/SeededQuestion.test.ts
   - packages/react/test/hooks.rerender.test.tsx
-  - scripts/check-house-style.mjs
 findings:
   critical: 0
-  warning: 4
+  warning: 1
   info: 2
-  total: 6
+  total: 3
 status: issues_found
 ---
 
-# Phase QD-104: Code Review Report
+# Phase QD-104: Code Review Report (iteration 2)
 
 **Reviewed:** 2026-11-28
 **Depth:** standard
-**Files Reviewed:** 11
+**Files Reviewed:** 9
 **Status:** issues_found
 
 ## Summary
 
-I traced every path by which the previous subject's allow, denial or failure could reach a child. I found no stale-allow leak and no fail-open path, so there are no Critical findings.
+I re-read the whole current code of the nine files and the review-fix diff (`73faa432..HEAD`). I checked each first-review finding against the code, not the fix report. I then traced the four risks the fixes could have introduced. I found no fail-open path, so there are no Critical findings. The phase is shippable on correctness. One spec statement is now false, and two minor notes remain.
 
-- **Gate surfaces:** every gate surface goes through `useGates`, which applies `awaitingSubject` once. `useDecisionSuspense` never returns the registry's result while pending.
-- **Provider refs:** the `asked` ref and the family ref hold only the asked subject and a factory, never a verdict. A discarded render cannot make the next render read a discarded subject as committed, because every render re-compares against the registry through `useAtomValue(scope.atoms.subject)`.
-- **Equality:** an equal-but-new subject is not pending, and a same-id subject with changed roles is.
-- **Gate checks:** the house-style budget edit is correct. I ran `scripts/check-house-style.mjs` and it passes (656 files). The `DecisionOutcome.ts` count of 3 is isInitial, `result.waiting` and `AsyncResult.waiting(`, and no comment adds a `.waiting` token.
-- **Test runs:** the full react project passes under the root vitest (48 files, 884 tests). `tsc -b` on the react package is clean and oxlint reports nothing.
-- **Standalone vitest:** `SeededQuestion.test.ts` fails with `Cannot read properties of undefined (reading 'config')` when vitest is run from `packages/react`. It passes from the repo root, so this is a config-resolution quirk and not a defect in the change.
-- **Not assessed:** necessity findings. I did not load `necessity-review.md` for this pass, so no `necessity:` count is emitted.
+Checks I ran:
+- `pnpm vitest run --project react`: 48 files, 887 tests pass.
+- `pnpm circular`: no cycle.
+- `node scripts/check-house-style.mjs`: 656 files clean.
+- `tsc -b` on the react package: clean.
+- Necessity findings were not assessed (I did not load `necessity-review.md`), so no `necessity:` count is emitted.
 
-The warnings are robustness and verification gaps around the new code. WR-01 is an identity regression while pending. WR-02 is two copies of one equality rule. WR-03 is an untested branch that matters for authorization correctness. WR-04 is a leak.
+### Risks introduced by the fixes
+
+**(a) The shared never-settling atom for "no subject" (WR-04 fix, `SeededQuestion.ts:296-325`).**
+- **No leak across providers.** `noSubject` is created inside `makeSubjectDecisions`. The provider holds the family in a ref keyed by `atoms.runtime` (`QadiProvider.tsx:320-333`). Two providers, even on the same atom set, each build their own, and each has its own registry.
+- **A runtime swap rebuilds it correctly.** A swap builds a new family and a new `noSubject`, and `gateScope` re-memoises on `subjectDecision`. A reader suspended on the old `noSubject` re-renders with the new read. The old subscription (`atomToPromise` never disposes it) stays on the old atom's node until the registry is reset. That is one node per swap with a suspended no-subject reader, bounded by swaps and not by questions (IN-02).
+- **It can never resolve with a previous subject's decision.** `noSubject` is `Effect.never` and carries no seed or value. It is selected only when the asked subject is `undefined` and a change is pending. Once the commit effect lands, `pending` is false and the reader reads the gate's own atom, which is `Initial` for no subject. A sign-in then reads `family(subject)` for the asked subject only. The sign-out row and the "stays initial" row in `SeededQuestion.test.ts` still pass.
+- **Types are sound.** The family key narrowed to `AuthSubject`, and `noSubject` is `Atom<AsyncResult<never, never>>`, assignable to the declared return type.
+
+**(b) The `useMemo` in `useGates` (WR-01 fix, `useGate.ts:233-236`).**
+- **No stale record is possible.** The memo's only inputs are `results` and `pending`, and both are in the dependency list. The callback reads nothing else. When `pending` flips, the record is recomputed. When `results` changes identity, it is recomputed. An unpending record is `results` itself, so identity is unchanged outside the window.
+- **Hook order is unconditional.** The new `held` const and the memo add no conditional hook.
+- **The test is meaningful.** The new `hooks.rerender` row holds a pending window open with a nested scope, re-renders three times, and asserts `toBe`.
+
+**(c) The shared `subjectsEqual` (WR-02 fix, `SubjectAtom.ts:95-102`).**
+- **The semantics are the same.** The expression is identical to the old closure copy and to `DecisionOutcome.ts`'s deleted `sameSubject`: `Equivalence.mapInput(Option.makeEquivalence(subjectEquivalence), Option.fromUndefinedOr)`. `QadiProvider.tsx` now calls `!subjectsEqual(...)` directly, which is identical to the old `subjectPending(...)` and also fixes IN-01.
+- **No import cycle.** `DecisionOutcome` imports `SubjectAtom`, which imports `SeedStanding`, which imports only `@qadi/core` types and `effect/Match`. `pnpm circular` is clean.
+- **Server-render claim holds.** `DecisionOutcome.ts` still pulls no React or atom-react module. `SubjectAtom.ts` brings only `effect/reactivity/Atom`, which `DecisionOutcome` already depended on through `AsyncResult`.
+
+**(d) The dropped assertion in WR-03's test (A's resolver asked once more after the swap).** It is harmless to children. The cause is pre-existing design in `RegistryOwner.commit`: it writes the new subject to every carried atom set (`carried`, ADR-QD-217). That write invalidates A's still-mounted decision nodes, so A's resolver is called once on its way out. No child reads those nodes, because every child reads atom set B or the asked-subject family from B's runtime. The test still fails if the family is built from A's runtime, because the reader would resolve `Allow` from A's resolver and the `not.toContain("Allow")` assertion would catch it. The only residue is a wasted old-runtime evaluation for the new subject on a swap. That belongs to ADR-QD-217, not this phase.
+
+## Prior findings
+
+| ID | Status | Verified against the code |
+| -- | ------ | ------------------------ |
+| WR-01 (new identity each render while pending) | Resolved | `useGate.ts:233-236` memoises on `[results, pending]`; the new `hooks.rerender` test pins `toBe` across three re-renders. |
+| WR-02 (duplicated "same subject" equality) | Resolved | One exported `subjectsEqual` in `SubjectAtom.ts`; the atom's `withEquality` and `subjectPending` both use it, and no copy remains. The ADR text was updated, but see WR-01 below for what that edit left false. |
+| WR-03 (no test for the runtime-change rebuild) | Resolved | A new row in `QadiProvider.pending.test.tsx` swaps atom set and subject, and asserts the reader resolves `Deny`, never logs `Allow`, and that B's resolver answered. |
+| WR-04 (never-settling family atom retained per question) | Resolved | The family is keyed by `AuthSubject` only, and "no subject" returns one atom built once per family. `SeededQuestion.test.ts` pins that two questions share it. A residual of one node per swap is IN-02. |
+| IN-01 (`subjectPending` reused for "did the prop move") | Resolved | `QadiProvider.tsx:314` uses `subjectsEqual` directly. |
+| IN-02 (hook in an argument; subject subscribed twice) | Resolved in part, accepted | `held` is a named const in both `useGates` and `useDecisionSuspense`. `useDecisionSuspense` still computes `pending` a second time. The fixer declined to widen `Gates`. React's snapshot tearing check makes the two reads agree, so this is not a defect and I do not re-raise it. |
 
 ## Warnings
 
-### WR-01: Marked results get a new identity on every render while pending
+### WR-01: ADR-QD-218 says `SubjectAtom.ts` is unchanged, and it was changed
 
-**File:** `packages/react/src/useGate.ts:229-232` (also `:254`, `:288`)
-**Issue:** While `pending` is true, `Record.map(results, …)` builds a new record on every render. `awaitingSubject` calls `AsyncResult.waiting(result)`, which allocates a new `AsyncResult` for any result that is not already waiting. So `useQuestions`/`usePolicies` return a new record, and `useDecision` returns a new result object, on every render in the window.
-- `hooks.rerender.test.tsx` pins the opposite promise for the non-pending case ("keeps the very record it returned"). The new second test there pins keys and tags only, not identity.
-- A consumer with `useEffect(() => { setX(derive(results)) }, [results])` that sets a fresh object re-renders itself without end until React's update-depth guard throws. The window lasts until the provider's commit effect runs. It does not end while the effect is disconnected, for example in a hidden `<Activity>`.
-- `useDecisionSuspense`'s `useGate` call also builds these records, but its result is unused.
-
-**Fix:** Memoise the marked record on its inputs, so identity is stable for as long as the inputs are.
-```ts
-const marked = useMemo(
-  () => (pending ? Record.map(results, (result) => awaitingSubject(result, true)) : results),
-  [results, pending],
-);
-```
-Add a test to `hooks.rerender.test.tsx` that re-renders the same pending provider and asserts `toBe` on the returned record.
-
-### WR-02: The "same subject" equivalence is duplicated, so drift fails open or livelocks
-
-**File:** `packages/react/src/DecisionOutcome.ts:131-134` and `packages/react/src/SubjectAtom.ts:95-98`
-**Issue:** `sameSubject` is a verbatim copy of `subjectsEqual`, which backs `Atom.withEquality` on the registry's subject atom. The correctness of ADR-QD-218 depends on the two agreeing exactly.
-- If `subjectPending` becomes weaker than the atom's equality, a subject change the registry has not yet committed reads as not pending. That is the stale allow again.
-- If it becomes stricter, a subject the atom treats as equal reads as pending forever, because the commit effect's write is ignored as equal. Every gate then reads `Rechecking` permanently.
-
-Nothing ties the copies together except a comment. The ADR says "exactly as `SubjectAtom.ts` lifts it", and it is currently true only by coincidence.
-**Fix:** Export one `subjectsEqual` and use it in both places. `SubjectAtom.ts` imports only `SeedStanding`, so `DecisionOutcome.ts` can import it without an import cycle. Alternatively, define it in `DecisionOutcome.ts` and import it into `SubjectAtom.ts`. Then have `subjectPending` be `!subjectsEqual(asked, held)`.
-
-### WR-03: The runtime-change rebuild of the decision family has no test
-
-**File:** `packages/react/src/QadiProvider.tsx:320-333`
-**Issue:** The family is rebuilt when `atoms.runtime` changes identity, so a pending suspending reader evaluates in the runtime of the current atom set. If that rebuild were wrong or dropped, the asked-subject evaluation would run in the previous atom set's runtime, which has the old ports and attribute resolvers. The reader would then return a decision computed against the wrong services.
-- `QadiProvider.pending.test.tsx` has no atoms-swap row. The only atoms-swap test (DA-06 in `QadiProvider.test.tsx`) predates the family and asserts only the warning.
-- The code in `QadiProvider.tsx` is in no file Stryker mutates (the ADR says so), so the mutation run cannot catch this either.
-
-**Fix:** Add a row to `QadiProvider.pending.test.tsx`. Mount the provider with `atomsA`, then re-render with `atomsB` and a changed subject. `atomsA` and `atomsB` use different attribute resolvers, so the same policy gives different answers. Mount a `useDecisionSuspense` reader and assert that it resolves to `atomsB`'s answer and never `atomsA`'s. If the same resolver can be supplied by two atom sets, also assert that `atomsA`'s resolver is not called after the swap.
-
-### WR-04: A family atom that never settles is never released, with no sweep to reclaim it
-
-**File:** `packages/react/src/SeededQuestion.ts:302-317`, working with `useAtomSuspense` (`@effect/atom-react` `Hooks.ts` `atomToPromise`)
-**Issue:** For a sign-out (`subject === undefined`) the family atom is `Effect.never`, so it stays `Initial`. `atomToPromise` disposes its `registry.subscribe` only when the result leaves `Initial` or `waiting`. After a pending sign-out window where a suspending reader rendered, one subscription per distinct `(policy, resource)` therefore stays on the registry for the registry's lifetime. It keeps its node, its parked `Effect.never` fiber, and its family key, including the `resource` object, alive.
-- The registry's other decision nodes are bounded by the question book and its `maxTrackedQuestions` sweep. This family has no sweep: the book does not track it, by design.
-- With many items rendered through `useDecisionSuspense(policy, item)` across repeated sign-outs, retention grows by one node and one key per distinct item per sign-out.
-- The ADR says an entry is "released when nothing holds its atom". That does not hold for the never-settling case.
-
-**Fix:**
-- Short: do not let a `subject === undefined` key reach `useAtomSuspense` with a never-settling atom. For example, throw one provider-level never-settling promise, or a shared atom keyed only on `{}`, instead of opening a per-question atom.
-- Or: give the family atoms a bounded lifetime, using the registry's `setIdleTTL` for them.
-- Either way, add a test that counts `registry.getNodes()` after N sign-outs, to pin the bound.
+**File:** `spec/decisions/218-a-pending-subject-change-reads-as-a-re-check.md:128` and `:174`; `spec/README.md:426` (the CCR-QD-497 row's file list)
+**Issue:** Two statements in the ADR say `RegistryOwner.ts`, `SubjectAtom.ts` and the commit effect are "unchanged". Commit 6dc64e18 edited `SubjectAtom.ts`: it lifted `subjectsEqual` out of `makeSubjectAtom` and exported it. The write behaviour is the same, but the file claim is false, and the CCR-QD-497 row lists the changed files without `packages/react/src/SubjectAtom.ts`. `spec/` is normative (AGENTS.md §11). The same ADR's (a) paragraph and its research table already describe the new `subjectsEqual`, so the document contradicts itself.
+**Fix:** Reword (h) and the consequences line to name what really stays put: "`RegistryOwner.ts`, the commit effect, and `SubjectAtom.ts`'s write and build are unchanged; `SubjectAtom.ts` only exports its equality". Add `packages/react/src/SubjectAtom.ts` to the CCR-QD-497 row, using `scripts/spec-revise.mjs` as the fixer did.
 
 ## Info
 
-### IN-01: `subjectPending` is reused for a different question in the provider
+### IN-01: `makeSubjectDecisions`'s doc says the no-subject read carries the decision key's reactivity
 
-**File:** `packages/react/src/QadiProvider.tsx:313-315`
-**Issue:** `if (subjectPending(asked.current, subject)) asked.current = subject;` asks "did the prop move since the last render", not "is the registry behind the prop". The name and the doc comment of `subjectPending` ("Whether the subject the provider was asked for is not yet the one the registry holds") do not describe this use, so a reader trying to follow the invariant is misled. Under WR-02's single `subjectsEqual` the intent reads directly: `if (!subjectsEqual(asked.current, subject)) asked.current = subject;`.
-**Fix:** Use the shared equality directly here.
+**File:** `packages/react/src/SeededQuestion.ts:285-289` (doc), `:320` (code)
+**Issue:** The doc says the family "carries the computing atom's no-subject rule ... and its decision key's reactivity". After the WR-04 fix, the no-subject atom is a bare `runtime.atom(...)` with no `withReactivity([DECISIONS_KEY])`. It never settles, so nothing observable differs, but the sentence is no longer true for that branch.
+**Fix:** Say that the reactivity belongs to the per-subject entries, and that the no-subject atom has none because it never answers.
 
-### IN-02: Hook called inside an argument expression, and the registry's subject is subscribed twice per suspending reader
+### IN-02: A suspended no-subject reader keeps one node per atom-set swap
 
-**File:** `packages/react/src/useGate.ts:229`, `packages/react/src/hooks.ts:69`
-**Issue:** `subjectPending(scope.subject, useAtomValue(scope.atoms.subject))` hides a hook call inside a function-call argument. It is legal, but easy to miss when someone later adds a conditional around it. `useDecisionSuspense` subscribes to `atoms.subject` a second time (once through `useGate`'s `useGates`, once directly), so the subject is read in two places, and the pending decision can differ between them within one render only if the registry changes between the two `useSyncExternalStore` snapshots. React's tearing check forces a sync re-render in that case, so this is not a correctness bug, only duplicated logic.
-**Fix:** Read once into a named `const held = useAtomValue(scope.atoms.subject)` in `useGates`. Consider having `useGates` return `pending`, and have `useDecisionSuspense` use it instead of recomputing.
+**File:** `packages/react/src/QadiProvider.tsx:327-332`, `packages/react/src/SeededQuestion.ts:320`
+**Issue:** On a runtime swap the family and its `noSubject` are replaced. A reader that suspended on the old `noSubject` keeps its `atomToPromise` subscription, which never disposes while the result is `Initial`. That is one retained node per swap, until the registry's next reset. The WR-04 fix removed the per-question growth, so this is bounded by swaps, which are rare. ADR-QD-218's consequences line says "one shared atom per provider", which is exact only for a provider whose atom set never changes.
+**Fix:** No code change needed. If it is worth stating, say "one per atom set a provider has carried" in that consequences line when WR-01 is fixed.
 
 ---
 

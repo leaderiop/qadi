@@ -63,3 +63,19 @@ Counts at the close are unchanged (9 killed, none survived, 13 ignored). The add
 _Fixed: 2026-11-28_
 _Fixer: Claude (gsd-code-fixer)_
 _Iteration: 1_
+
+## Iteration 2 (re-review of the fix commits)
+
+The re-review (`104-REVIEW.md`, iteration 2; iteration 1 kept as `104-REVIEW.iter1.md`) found every prior finding resolved
+(IN-02 in part, accepted: React's tearing check keeps the two pending reads consistent) and no fail-open path. Its three new
+findings were documentation only, fixed by the orchestrator in one commit:
+
+| Finding | Disposition | Commit |
+| ------- | ----------- | ------ |
+| WR-01 ADR-QD-218 and CCR-QD-497 said `SubjectAtom.ts` was unchanged | fixed: ADR (h) and Consequences name its exported equality; the CCR row lists the file; ADR Rev 1.5, README Rev 1.443 | see `fix(104): name SubjectAtom.ts's shared equality…` |
+| IN-01 `makeSubjectDecisions` doc said the no-subject read carries reactivity | fixed: only the keyed atoms carry it | same commit |
+| IN-02 one retained node per atom-set swap for a suspended no-subject reader | fixed in text: the ADR states one shared atom per atom set, one node per swap, never per question; bounded, no code change | same commit |
+
+Gates after the commit: react vitest 48 files / 887 tests pass; `node scripts/check-house-style.mjs` clean;
+`pnpm spec:verify:strict` 21 PASS / 0 FAIL / 0 SKIP (exit 0); `node scripts/spec-revise.mjs --check` exit 0. No source
+behaviour changed (a doc comment only), so no further re-review iteration and no mutation re-run.
