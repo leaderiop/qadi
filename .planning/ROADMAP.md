@@ -519,7 +519,7 @@ So the low-conflict order is **100, 101, 102, 105, 107 first**, then rebase onto
 - [x] **Phase 102: The decision cache is keyed on a snapshot** - `DecisionCache` and `SharedComputation` key on a `canonicalKey` string in a native `Map`, so an object changed in place cannot serve a stale Allow and colliding keys cannot slow a lookup; opens on a bench (F2, core) (completed 2026-11-28)
 - [x] **Phase 103: A hydration seed is never served to another subject** - `read` spends the seed on a subject change to a different id and on defined to `undefined`, and a seed for X never reaches Y (F3, react) (completed 2026-11-28)
 - [x] **Phase 104: Children see `Rechecking` while a subject change is pending** - While the provider's subject prop and the registry's subject differ, every surface reports `Rechecking`, with no render-phase write (F7, react) (completed 2026-11-28)
-- [ ] **Phase 105: The audit circuit breaker never abandons a live probe** - The transition function does not age out a claimed probe before the probe's own bound, whatever the config, and a probe that never settles is still released (F5, audit)
+- [x] **Phase 105: The audit circuit breaker never abandons a live probe** - The transition function does not age out a claimed probe before the probe's own bound, whatever the config, and a probe that never settles is still released (F5, audit) (completed 2026-11-28)
 - [ ] **Phase 106: Audit staging has its own breaker** - Stage and commit run under their own breaker instance, outside the trail permit, with shed outcomes and a never-silent guarantee (F6, audit; Breaking)
 - [ ] **Phase 107: `decodeDecisionStream` buffers with a bound** - The backlog prelude is drained whole and the live half goes through a sliding bounded queue, in core and in devtools' `Source.ts` (F8, core and devtools)
 - [ ] **Phase 108: A port request key refuses a host value it cannot walk within a budget** - Every port request key walks under a budget, and a proxied array claiming length 2^32−1 is refused typed instead of aborting the process (Phase 102 finding, core)
@@ -758,7 +758,7 @@ Plans:
   4. ADR-QD-158 is amended and INV-QD-052 and BEH-QD-251 are restated (PROBE-04).
 
 **Planning notes**: Standard pattern (a pure `step` needs no `TestClock` for the table rows). **Decide at discuss between design A** (no age-out while a probe is claimed, plus a release on every exit of `withPermit`, not only `Exit.isFailure`, relying on `bounded`'s `storeCallTimeout`) **and design B** (`StateHalfOpen` gains a closed `Unclaimed | Claimed { at }` and `Rules` gains a `probeBoundMillis` derived inside the sink from `storeCallTimeout`; a claimed probe ages out at `now - claimedAt >= probeBoundMillis`). Research recommends B: an uninterruptible adapter outlives `timeoutOption` (1503 ms for a 100 ms timeout in a probe), and a probe that never settles must still be released or the breaker wedges half-open, with the same symptom and another cause. Either way: no `Infinity - x` arithmetic for `Duration.infinity` (no claimed age-out; the finalizer is the only release), rewrite the module header and `withPermit` docs, and pass the bound as a parameter so Phase 106 can change what a probe contains. Rejected in CONTEXT: only refusing `resetTimeoutMs < 2 × storeCallTimeout` at layer build (leaves the state machine wrong by itself).
-**Plans**: 8/8 plans executed
+**Plans**: 8/8 plans complete
 **Wave 1**
 - [x] 105-01-PLAN.md — the CCR id reserved, the mutation scorer and the base of `CircuitBreaker.ts` and `AuditDecisionSinkLive.ts`, the base suites
 
@@ -833,7 +833,7 @@ Phases execute in numeric order: 100 → 101 → 101.1 → 102 → 103 → 104 �
 | 102. The decision cache is keyed on a snapshot | 11/11 | Complete    | 2026-11-28 |
 | 103. A hydration seed is never served to another subject | 15/15 | Complete    | 2026-11-28 |
 | 104. Children see `Rechecking` while a subject change is pending | 10/10 | Complete    | 2026-11-28 |
-| 105. The audit circuit breaker never abandons a live probe | 8/8 | In Progress | - |
+| 105. The audit circuit breaker never abandons a live probe | 8/8 | Complete    | 2026-11-28 |
 | 106. Audit staging has its own breaker | 0/TBD | Not started | - |
 | 107. `decodeDecisionStream` buffers with a bound | 0/TBD | Not started | - |
 | 108. A port request key refuses a host value it cannot walk within a budget | 0/TBD | Not started | - |

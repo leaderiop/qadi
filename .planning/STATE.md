@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.13
 milestone_name: Audit Fixes
-current_phase: 105
-current_phase_name: The audit circuit breaker never abandons a live probe
-status: verifying
-stopped_at: Completed 105-08-PLAN.md
-last_updated: "2026-11-28T14:22:42.475Z"
+current_phase: 106
+current_phase_name: Audit staging has its own breaker
+status: planning
+stopped_at: Phase 105 complete, ready to plan Phase 106
+last_updated: "2026-11-28T14:40:41.553Z"
 last_activity: 2026-11-28
-last_activity_desc: Phase 105 execution started
-state_head: 9c131695d38bafa707620aea6199975847ea9f54
+last_activity_desc: Phase 105 complete, transitioned to Phase 106
+state_head: 37fff95b1a60faa07d9a463703c2d4503c7a7d9a
 progress:
   total_phases: 10
-  completed_phases: 6
+  completed_phases: 7
   total_plans: 75
   completed_plans: 75
-  percent: 60
+  percent: 70
 ---
 
 # Project State
@@ -25,22 +25,22 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-28)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase 105 — The audit circuit breaker never abandons a live probe
+**Current focus:** Phase 106 — Audit staging has its own breaker
 
 ## Current Position
 
-Phase: 105 (The audit circuit breaker never abandons a live probe) — EXECUTING
-Plan: 8 of 8
-Status: Phase complete — ready for verification
-Last activity: 2026-11-28 — Phase 105 execution started
+Phase: 106 — Audit staging has its own breaker
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-11-28 — Phase 105 complete, transitioned to Phase 106
 
-Progress: [██████░░░░] 60%
+Progress: [███████░░░] 70%
 
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 690
+- Total plans completed: 698
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -136,6 +136,7 @@ Progress: [██████░░░░] 60%
 | 102 | 11 | - | - |
 | 103 | 15 | - | - |
 | 104 | 10 | - | - |
+| 105 | 8 | - | - |
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -1589,7 +1590,7 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 ## Session Continuity
 
 Last session: 2026-11-28T14:22:42.144Z
-Stopped at: Completed 105-08-PLAN.md
+Stopped at: Phase 105 complete, ready to plan Phase 106
 Resume file: None
 
 ## Operator Next Steps
