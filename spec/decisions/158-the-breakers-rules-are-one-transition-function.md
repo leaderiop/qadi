@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-158                                   |
-> | Revision       | 1.7                                            |
+> | Revision       | 1.8                                            |
 > | Effective Date | 2026-11-15                                     |
-> | Status         | Accepted — amends ADR-QD-126                   |
+> | Status         | Accepted — amends ADR-QD-126; amended 2026-11-28 (ADR-QD-219) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.7 (2026-11-28): Notes that a claim can be lost to the clock moving between admit's observe and its claim, and that only a resetTimeoutMs of a few milliseconds makes that likely.<br>1.6 (2026-11-28): CCR-QD-498 completed: the close measured<br>1.5 (2026-11-28): a claimed half-open window lasts as long as its probe can; the sink states the bound once (CCR-QD-498)<br>1.4 (2026-11-15): a string or Duration cooldown is read to the nanosecond and must come to whole milliseconds (code review iteration 3, ARCH-92, CCR-QD-436)<br>1.3 (2026-11-15): the safe-integer bound stated as exactness, not reachability; a string or Duration cooldown is read as Duration reads it (ARCH-92, CCR-QD-436)<br>1.2 (2026-11-15): Decision 4: the bounds are the safe integers, a raw non-whole reset is refused (ARCH-92, CCR-QD-436)<br>1.1 (2026-11-15): Related: BEH-QD-561 and INV-QD-335 (ARCH-92, CCR-QD-436)<br>1.0 (2026-11-15): Initial (ARCH-92, CCR-QD-436) |
+> | Change History | 1.8 (2026-11-28): amended: one transition function, two instances, each probe one call (ADR-QD-219, CCR-QD-499)<br>1.7 (2026-11-28): Notes that a claim can be lost to the clock moving between admit's observe and its claim, and that only a resetTimeoutMs of a few milliseconds makes that likely.<br>1.6 (2026-11-28): CCR-QD-498 completed: the close measured<br>1.5 (2026-11-28): a claimed half-open window lasts as long as its probe can; the sink states the bound once (CCR-QD-498)<br>1.4 (2026-11-15): a string or Duration cooldown is read to the nanosecond and must come to whole milliseconds (code review iteration 3, ARCH-92, CCR-QD-436)<br>1.3 (2026-11-15): the safe-integer bound stated as exactness, not reachability; a string or Duration cooldown is read as Duration reads it (ARCH-92, CCR-QD-436)<br>1.2 (2026-11-15): Decision 4: the bounds are the safe integers, a raw non-whole reset is refused (ARCH-92, CCR-QD-436)<br>1.1 (2026-11-15): Related: BEH-QD-561 and INV-QD-335 (ARCH-92, CCR-QD-436)<br>1.0 (2026-11-15): Initial (ARCH-92, CCR-QD-436) |
 
 ---
 
@@ -185,3 +185,15 @@ record was `Skipped`. The regressions are the describe titled `a live probe is n
 - [INV-QD-052](../invariants.md#inv-qd-052-once-a-circuit-breaker-trips-write-is-never-attempted-again-until-reset)
 - [INV-QD-335](../invariants.md#inv-qd-335-a-circuit-breakers-generation-increments-exactly-when-its-status-changes)
 - BEH-QD-166 (`spec/behaviors/21-decision-cache.md`), the contrast
+
+## Amendment (2026-11-28, ADR-QD-219, CCR-QD-499)
+
+One transition function, two instances. [ADR-QD-219](./219-audit-staging-runs-under-its-own-breaker.md) builds a second breaker
+for staging with the same rules and the same `withPermit`, so no staging-specific breaker code exists. Each permit now covers
+one store call, so the probe bound both breakers receive is `storeCallTimeout`, stated once in the sink: the trail's falls
+from two deadlines to one when staging is wired, and decision 7's `probeBoundOf` and its count of store calls a probe makes
+are gone with it. `Duration.infinity` keeps this decision's one-more-cooldown rule. The breaker's transitions metric is a
+required option, and `transitionsTotal` is renamed `trailBreakerTransitionsTotal` (same id and description) beside the new
+`stagingBreakerTransitionsTotal`; the sentence of Consequences that calls `transitionsTotal` unchanged is superseded by this
+amendment, as is the longest claimed window it gives for a sink with staging wired, which is now `resetTimeoutMs +
+storeCallTimeout`.

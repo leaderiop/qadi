@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-126                                   |
-> | Revision       | 1.1                                            |
+> | Revision       | 1.2                                            |
 > | Effective Date | 2026-11-10                                     |
-> | Status         | Accepted — amends ADR-QD-044, ADR-QD-056; amended 2026-11-15 (a zero deadline is refused, ADR-QD-158) |
+> | Status         | Accepted — amends ADR-QD-044, ADR-QD-056; amended 2026-11-15 (a zero deadline is refused, ADR-QD-158); amended 2026-11-28 (ADR-QD-219) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.1 (2026-11-15): amended — a zero storeCallTimeout is refused when the sink is built; Duration.infinity kept (ARCH-92, CCR-QD-436)<br>1.0 (2026-11-10): Initial (ARCH-62, CCR-QD-404) |
+> | Change History | 1.2 (2026-11-28): amended: the held reply (ADR-QD-219, CCR-QD-499)<br>1.1 (2026-11-15): amended — a zero storeCallTimeout is refused when the sink is built; Duration.infinity kept (ARCH-92, CCR-QD-436)<br>1.0 (2026-11-10): Initial (ARCH-62, CCR-QD-404) |
 
 ---
 
@@ -117,3 +117,11 @@ with no clock movement.
 ## Amendment (2026-11-15, ADR-QD-158, CCR-QD-436)
 
 **A zero deadline is refused, not pinned.** The sink now checks `storeCallTimeout` when its layer is built: zero, a negative, `NaN`, `-Infinity` or a malformed value is refused with `InvalidAuditSinkOption`, so the pinned zero behaviour above no longer happens. `Duration.infinity` still means no deadline. See [ADR-QD-158](./158-the-breakers-rules-are-one-transition-function.md).
+
+## Amendment (2026-11-28, ADR-QD-219, CCR-QD-499)
+
+**The doubles gain a held call.** [ADR-QD-219](./219-audit-staging-runs-under-its-own-breaker.md) adds
+`AuditPortReply.Held({ started, release })`: the call opens `started` when it begins and answers `Ok` once the test opens
+`release`, so a test can tell that a call has started and let it finish when it chooses. It stays interruptible, so this
+decision's deadline still bounds it. Each store call is still bounded by `storeCallTimeout`; `stage` and `commit` now run
+under the staging breaker's permits.

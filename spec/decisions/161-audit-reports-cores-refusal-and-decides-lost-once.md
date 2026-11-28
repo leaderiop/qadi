@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-161                                   |
-> | Revision       | 1.6                                            |
+> | Revision       | 1.7                                            |
 > | Effective Date | 2026-11-16                                     |
-> | Status         | Accepted — amends ADR-QD-056, ADR-QD-095       |
+> | Status         | Accepted — amends ADR-QD-056, ADR-QD-095; amended 2026-11-28 (ADR-QD-219) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.6 (2026-11-16): decision 2: the annotations carry no value from the record, but qadi.path names its keys (INV-QD-104, CCR-QD-439)<br>1.5 (2026-11-16): Consequences: the characterisation's expected values are unchanged and it still runs the default configuration; rows were only added (CCR-QD-439)<br>1.4 (2026-11-16): the behaviours and invariants are linked under Related, not named only (CCR-QD-439)<br>1.3 (2026-11-16): decision 3: the line's wording reads the row; the staging counter's label is per arm (ARCH-95, CCR-QD-439)<br>1.2 (2026-11-16): decision 2: describeEncodeRefusal may carry caller text, so it is for diagnosis, not a log line (ARCH-95, CCR-QD-439); a host logs encodeRefusalAnnotations<br>1.1 (2026-11-16): Related links the behaviours and invariants it names (ARCH-95, CCR-QD-439)<br>1.0 (2026-11-16): accepted (ARCH-95, CCR-QD-439) |
+> | Change History | 1.7 (2026-11-28): amended: StageResult and the closed unions gain the shed variants (ADR-QD-219, CCR-QD-499)<br>1.6 (2026-11-16): decision 2: the annotations carry no value from the record, but qadi.path names its keys (INV-QD-104, CCR-QD-439)<br>1.5 (2026-11-16): Consequences: the characterisation's expected values are unchanged and it still runs the default configuration; rows were only added (CCR-QD-439)<br>1.4 (2026-11-16): the behaviours and invariants are linked under Related, not named only (CCR-QD-439)<br>1.3 (2026-11-16): decision 3: the line's wording reads the row; the staging counter's label is per arm (ARCH-95, CCR-QD-439)<br>1.2 (2026-11-16): decision 2: describeEncodeRefusal may carry caller text, so it is for diagnosis, not a log line (ARCH-95, CCR-QD-439); a host logs encodeRefusalAnnotations<br>1.1 (2026-11-16): Related links the behaviours and invariants it names (ARCH-95, CCR-QD-439)<br>1.0 (2026-11-16): accepted (ARCH-95, CCR-QD-439) |
 
 ---
 
@@ -137,3 +137,10 @@ under Related.
 - ARCH-95, CCR-QD-439
 - [BEH-QD-576](../behaviors/33-audit-pipeline.md#beh-qd-576-an-audit-refusal-is-cores-sinkrecordnotencodable), [BEH-QD-577](../behaviors/33-audit-pipeline.md#beh-qd-577-a-refused-records-default-line-is-cores-report-and-its-sentence-is-cores-to-compute), [BEH-QD-578](../behaviors/33-audit-pipeline.md#beh-qd-578-one-row-per-unwritten-staging-decides-whether-the-entry-is-lost), [BEH-QD-579](../behaviors/33-audit-pipeline.md#beh-qd-579-the-spans-durability-the-lost-counter-and-the-unwritten-lines-level-agree-on-every-leaf), [BEH-QD-580](../behaviors/33-audit-pipeline.md#beh-qd-580-the-stage-result-is-a-closed-union-and-every-branch-on-an-outcome-is-exhaustive)
 - [INV-QD-341](../invariants.md#inv-qd-341-an-unwritten-audit-entry-is-lost-exactly-when-its-stagings-row-says-so) and [INV-QD-342](../invariants.md#inv-qd-342-an-audit-refusal-is-cores-one-sinkrecordnotencodable)
+
+## Amendment (2026-11-28, ADR-QD-219, CCR-QD-499)
+
+**The shed variants.** [ADR-QD-219](./219-audit-staging-runs-under-its-own-breaker.md) gives staging a breaker of its own, so
+`StageResult` gains `StageShed`, `WrittenStaging` gains `StageShed` and `CommitShed`, and `UnwrittenStaging` gains
+`StageShed`, each union written in full. `unwrittenRow` decides `StageShed` once (`Lost`, `shed`), and `unwrittenOf` still
+restates no tag.
