@@ -226,10 +226,14 @@ export const useGates = <K extends string>(
   // family keys structurally, so a fresh call every render returns the same atom.
   const group = useMemo(() => scope.atoms.decisions(questions), [scope.atoms, questions]);
   const results = useAtomValue(group);
-  const pending = subjectPending(scope.subject, useAtomValue(scope.atoms.subject));
-  const marked = pending
-    ? Record.map(results, (result) => awaitingSubject(result, pending))
-    : results;
+  const held = useAtomValue(scope.atoms.subject);
+  const pending = subjectPending(scope.subject, held);
+  // Memoised, so a re-render that changes nothing keeps the record it handed out: a
+  // consumer keying an effect on it must not loop while the window lasts.
+  const marked = useMemo(
+    () => (pending ? Record.map(results, (result) => awaitingSubject(result, pending)) : results),
+    [results, pending],
+  );
   // `id` stays React's raw `useId`: it is hydration-stable and is what
   // `data-qadi-gate` renders. Only the registry rewrites an id, and only on a
   // collision (ADR-QD-080).

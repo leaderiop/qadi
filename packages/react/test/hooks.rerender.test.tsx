@@ -29,7 +29,8 @@ import {
   permission,
 } from "@qadi/core";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
+import type { ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { DecisionResult } from "../src/DecisionOutcome.ts";
 import { outcomeOf } from "../src/DecisionOutcome.ts";
@@ -37,6 +38,7 @@ import { usePolicies } from "../src/hooks.ts";
 import { makeQadiAtoms } from "../src/QadiAtoms.ts";
 import type { QadiAtoms } from "../src/QadiAtoms.ts";
 import { QadiProvider } from "../src/QadiProvider.tsx";
+import { GateScopeContext, useGateScope } from "../src/useGate.ts";
 import { notificationsOf } from "./support/gates.ts";
 
 const alice = makeSubject({ id: "u1", permissions: ["doc:read"] });
@@ -139,6 +141,9 @@ describe("usePolicies across equal re-renders (D-07)", () => {
   });
 });
 
+const rechecking = (record: Readonly<Record<string, DecisionResult>>): boolean =>
+  Object.values(record).every((result) => outcomeOf(result)._tag === "Rechecking");
+
 const readPolicy = hasPermission(permission("doc", "read"));
 const adminPolicy = hasRole("admin");
 const grouped = { read: readPolicy, admin: adminPolicy };
@@ -214,5 +219,47 @@ describe("grouped results across a subject change", () => {
     const beforeDenial = tags.slice(0, tags.indexOf("Denied"));
     expect(beforeDenial.length).toBeGreaterThan(0);
     for (const tag of beforeDenial) expect(["Pending", "Rechecking"]).toContain(tag);
+  });
+});
+
+/**
+ * Hands its children a gate scope whose asked subject is not the registry's, and keeps
+ * it so: the provider's commit effect never gets to close the window a row looks at.
+ */
+const AskingAnother = ({ children }: { readonly children: ReactNode }) => {
+  const scope = useGateScope("usePolicies");
+  const value = useMemo(() => ({ ...scope, subject: makeSubject({ id: "u2" }) }), [scope]);
+  return <GateScopeContext.Provider value={value}>{children}</GateScopeContext.Provider>;
+};
+
+describe("grouped results while a subject change is pending", () => {
+  it("keeps the very record it returned across renders that change nothing", async () => {
+    const atoms = makeQadiAtoms(EvaluationServicesNone);
+    const records: Array<Readonly<Record<string, DecisionResult>>> = [];
+    const Collector = ({ tick }: { readonly tick: number }) => {
+      records.push(usePolicies(grouped));
+      return <span data-testid="tick">{tick}</span>;
+    };
+    const tree = (tick: number) => (
+      <QadiProvider atoms={atoms} subject={alice}>
+        <AskingAnother>
+          <Collector tick={tick} />
+        </AskingAnother>
+      </QadiProvider>
+    );
+    const view = render(tree(0));
+    await waitFor(() => expect(rechecking(records[records.length - 1] ?? {})).toBe(true));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const held = records[records.length - 1];
+    const before = records.length;
+
+    for (const tick of [1, 2, 3]) {
+      view.rerender(tree(tick));
+      await waitFor(() => expect(screen.getByTestId("tick").textContent).toBe(String(tick)));
+    }
+
+    expect(held).toBeDefined();
+    expect(records.length).toBeGreaterThan(before);
+    for (const record of records.slice(before)) expect(record).toBe(held);
   });
 });
