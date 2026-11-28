@@ -438,3 +438,40 @@ gate 13 documents 943, not 946
 the built entry packages/core/lib/index.d.ts names SignatureAnswer
 ```
 - result: seen failing
+
+## Plan 08
+
+The earlier-phase ledger (`97-earlier-checks.mjs`) seen failing three ways, each on a scratch clone of the commit that holds the
+corrected ledger, with its own local `arch-wave-16` branch and the run rooted at the clone. The planted commits of the rehearsal
+that came first, and the lines they moved, are in `97-08-SUMMARY.md`.
+
+### earlier-fixed-row: the ledger refuses a held file of an earlier check edited under another subject
+- edit: one character removed from the comment on line 121 of packages/core/test/PortAccess.test.ts, committed in the clone as test(97-99): an unrelated edit of a held comment
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd97/variants/.planning/phases/QD-97-the-signature-answer-goes-into-the-one-verdict-row/97-earlier-checks.mjs
+- exit: 1
+```
+90-pinned-check.mjs: unexpected reason "packages/core/test/PortAccess.test.ts: differs from its base text at line 121"
+90-pinned-check.mjs --all-applied: unexpected reason "packages/core/test/PortAccess.test.ts: differs from its base text at line 121"
+91-pinned-check.mjs: unexpected reason "packages/core/test/PortAccess.test.ts: differs from its base text at line 121"
+```
+- result: seen failing
+
+### earlier-computed-unkeyed: the ledger refuses the rule edit under a paraphrased subject: the two computed rows are not keyed and read as moved
+- edit: the rehearsal's rule edit (a line in AGENTS.md, a stand-in RULES entry in scripts/check-house-style.mjs) committed in the clone as chore(97-11): keep the signature row's leaf-ness a standing rule, the table's first word reworded
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd97/variants2/.planning/phases/QD-97-the-signature-answer-goes-into-the-one-verdict-row/97-earlier-checks.mjs
+- exit: 1
+```
+96-check.mjs rule: expected exit 0, got exit 1: scripts/check-house-style.mjs has 21 RULES entries, not the base's 19 and the one new entry
+96-check.mjs unchanged: expected exit 0, got exit 1: AGENTS.md adds 2 lines against phase_base, not 1
+85-check.mjs no-react-in-model: exit 0: no-react-in-model: the hydration view is pure, and no model file imports React
+```
+- result: seen failing
+
+### earlier-subject: the ledger refuses a table whose move subject is paraphrased, before any run
+- edit: the move row of the clone's 97-01-PLAN.md subject table reads 'the answer of a fixture judgement' where the ledger keys 'the answer a fixture judgement gives', committed in the clone
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd97/variants3/.planning/phases/QD-97-the-signature-answer-goes-into-the-one-verdict-row/97-earlier-checks.mjs
+- exit: 1
+```
+the subject is not in the table of 97-01-PLAN.md: refactor(97-12)!: the signature and acted rows are the answer a fixture judgement gives
+```
+- result: seen failing
