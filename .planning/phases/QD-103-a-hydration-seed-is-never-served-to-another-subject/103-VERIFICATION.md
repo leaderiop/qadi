@@ -53,7 +53,7 @@ covered_files:
   - spec/behaviors/19-hydration.md
   - spec/decisions/217-a-seed-is-read-only-by-its-own-subject.md
   - spec/traceability.md
-covered_digest: "v4:sha256:2d351fa6871d754993171ed1e4f9a798ca36fa0f61a87e7dbd0ed1927af42dd7"
+covered_digest: "v4:sha256:10fb5ac7da3d767dfc56970374ff94a8554221e0dfa1b2cac037f92f8faff5f8"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
@@ -146,3 +146,7 @@ None. The owner's decision ("Key on the registry") is implemented as specified: 
 
 _Verified: 2026-11-28T09:47:15Z_
 _Verifier: Claude (gsd-verifier)_
+
+## Digest refresh after verification (orchestrator, 2026-11-28)
+
+After this report was committed, `6bc2c674` re-wrapped one doc-comment line in `packages/react/src/SubjectAtom.ts` (the verifier's info item: a 139-column line). `git diff -w --word-diff` shows only the comment's leading `*` moving between lines; no code, test or spec changed. The covered digest was recomputed over the same covered files with `gsd-tools verification fingerprint`; the findings above are unchanged.

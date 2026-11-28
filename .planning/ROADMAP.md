@@ -517,7 +517,7 @@ So the low-conflict order is **100, 101, 102, 105, 107 first**, then rebase onto
 - [x] **Phase 101: A deny rule that cannot get an answer refuses** - A Deny row whose condition is undetermined refuses in `evaluate`, and `toPredicate`, `explain` and the SQL and Prisma renderers agree; opens on a decision record and a spike (F1, core; Breaking) (completed 2026-11-27)
 - [x] **Phase 101.1: `not(...)` and a composite matcher keep a Deny row's "can't answer"** - `not` over an undetermined Deny row refuses instead of inverting it, and `fieldMatch`/`someMatch`/`everyMatch`/`size` carry an inner absent reference or incomparable value out as undetermined; the Phase 101 review's WR-01 and WR-02 (core; Breaking; INSERTED 2026-11-27) (completed 2026-11-28)
 - [x] **Phase 102: The decision cache is keyed on a snapshot** - `DecisionCache` and `SharedComputation` key on a `canonicalKey` string in a native `Map`, so an object changed in place cannot serve a stale Allow and colliding keys cannot slow a lookup; opens on a bench (F2, core) (completed 2026-11-28)
-- [ ] **Phase 103: A hydration seed is never served to another subject** - `read` spends the seed on a subject change to a different id and on defined to `undefined`, and a seed for X never reaches Y (F3, react)
+- [x] **Phase 103: A hydration seed is never served to another subject** - `read` spends the seed on a subject change to a different id and on defined to `undefined`, and a seed for X never reaches Y (F3, react) (completed 2026-11-28)
 - [ ] **Phase 104: Children see `Rechecking` while a subject change is pending** - While the provider's subject prop and the registry's subject differ, every surface reports `Rechecking`, with no render-phase write (F7, react)
 - [ ] **Phase 105: The audit circuit breaker never abandons a live probe** - The transition function does not age out a claimed probe before the probe's own bound, whatever the config, and a probe that never settles is still released (F5, audit)
 - [ ] **Phase 106: Audit staging has its own breaker** - Stage and commit run under their own breaker instance, outside the trail permit, with shed outcomes and a never-silent guarantee (F6, audit; Breaking)
@@ -675,7 +675,7 @@ Plans:
   5. INV-QD-022 and BEH-QD-151 are restated, and `DECISION_READ_BUDGET` is unchanged (SEED-04).
 
 **Planning notes**: Standard pattern once the harness exists; run the render-sequence and lifecycle suites first. Keep the diff inside `read` and `AnnounceState`, with no signature change, to limit the v1.12 conflict. The enforcement point is `read`: `hydrate` cannot see the provider's subject (it is not an argument, and `initialValues` are opaque on purpose, ADR-QD-039 and ADR-QD-149), so the `read` rule is what makes "hydrate against a differing provider is refused" true, shown by the one provider test; confirm at discuss. A `spent` flag goes in the existing per-registry `AnnounceState`; whether a registry recycle clears it is decided at discuss (spent-forever is the safe reading). Add no `AsyncResult` tokens (`DECISION_READ_BUDGET`). A naive `get(subject)` breaks the first frame when the subject is initially `undefined`. `stryker.react.mjs` lists files by name and does not mutate `SeededQuestion.ts`: put the pure rule in a mutated file or extend the list, and list unmeasured files with scratch variants. `effect/reactivity/Hydration` has no subject binding and no untrusted decode, so it does not replace the module (ADR-QD-039).
-**Plans**: 15/15 plans executed (103-10 to 103-15 close the SEED-02 gap: the rule made literal, owner decision 2026-11-28)
+**Plans**: 15/15 plans complete (103-10 to 103-15 close the SEED-02 gap: the rule made literal, owner decision 2026-11-28)
 
 Plans:
 - [x] 103-01 (W1): Ids reserved, `103-mutation.mjs` with its floor command, the mutation base of `SeededQuestion.ts` on the untouched tree, and the render-sequence and lifecycle suites run green on the base.
@@ -787,7 +787,7 @@ Phases execute in numeric order: 100 → 101 → 101.1 → 102 → 103 → 104 �
 | 101. A deny rule that cannot get an answer refuses | 15/15 | Complete    | 2026-11-27 |
 | 101.1. `not(...)` and a composite matcher keep a Deny row's "can't answer" | 10/10 | Complete    | 2026-11-28 |
 | 102. The decision cache is keyed on a snapshot | 11/11 | Complete    | 2026-11-28 |
-| 103. A hydration seed is never served to another subject | 15/15 | In Progress | - |
+| 103. A hydration seed is never served to another subject | 15/15 | Complete    | 2026-11-28 |
 | 104. Children see `Rechecking` while a subject change is pending | 0/TBD | Not started | - |
 | 105. The audit circuit breaker never abandons a live probe | 0/TBD | Not started | - |
 | 106. Audit staging has its own breaker | 0/TBD | Not started | - |
