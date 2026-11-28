@@ -357,14 +357,14 @@ const RULES = [
     id: "react-free-write-side",
     // The gate write side (`GateWriter.ts`) is the lower layer both `useGate.ts`
     // and the atom set stand on. A React import into it is a layering break no
-    // behaviour test sees, and until now the claim was a sentence in a decision
-    // and nothing else. A fixed file list with zero allowed, and a raw per-line
+    // behaviour test sees, and the claim was a sentence in a decision and
+    // nothing else. A fixed file list with zero allowed, and a raw per-line
     // pattern over `from` and `import` (a static, side-effect, multi-line or
     // dynamic form each carries one of the two words and the quoted specifier on
     // one line), so a `//` comment naming a module is not exempt: the rule reads
     // every line of the file.
     files: ["packages/react/src/GateWriter.ts"],
-    re: /\b(?:from|import)\s*\(?\s*["'](?:react|react-dom|@effect\/atom-react)(?:\/[^"']*)?["']/,
+    re: /\b(?:from|import)\s*\(?\s*["'`](?:react|react-dom|@effect\/atom-react)(?:\/[^"'`]*)?["'`]/,
     message:
       "The gate write side is the React-free leaf below the atom set (ADR-QD-140): GateWriter.ts imports nothing from react, react-dom or @effect/atom-react. React-aware code belongs in useGate.ts or a component module.",
     raw: true,
@@ -3628,6 +3628,12 @@ for (const key of Object.keys(EXEMPTIONS)) {
 // renaming a listed file would leave the rule gating nothing under the new name.
 // Each listed file must exist.
 for (const rule of RULES) {
+  if (rule.files?.length === 0) {
+    failures += 1;
+    console.error(
+      `${rule.id}  [rule-file-missing] a rule's file list is empty, so it gates nothing; list a file or delete the list.`,
+    );
+  }
   for (const path of rule.files ?? []) {
     let exists = false;
     try {
@@ -3641,6 +3647,37 @@ for (const rule of RULES) {
         `${path}  [rule-file-missing] a rule's file list names no file; fix the path or delete the entry.`,
       );
     }
+  }
+}
+
+// The `react-free-write-side` rule is checked against fixed lines: each form a React
+// import takes in the write side must be refused, and an import it is allowed to
+// make must pass. An edit to the pattern that stops it reading one form fails here
+// and not in a review.
+const reactFreeRule = RULES.find((rule) => rule.id === "react-free-write-side");
+const reactFreeRefused = [
+  'import type { ReactNode } from "react";',
+  '} from "react";',
+  'import "react-dom/client";',
+  'const hooks = import("@effect/atom-react/Hooks");',
+  "const hooks = import(`react`);",
+  'export * from "react";',
+];
+const reactFreeAllowed = [
+  'import { CurrentSubject } from "@qadi/core";',
+  'import { warnOnce } from "./DeveloperSignals.ts";',
+  'import * as Atom from "effect/reactivity/Atom";',
+];
+for (const line of reactFreeRefused) {
+  if (reactFreeRule === undefined || !reactFreeRule.re.test(line)) {
+    failures += 1;
+    console.error(`${line}  [react-free-write-side-self-test] the rule did not refuse this line.`);
+  }
+}
+for (const line of reactFreeAllowed) {
+  if (reactFreeRule === undefined || reactFreeRule.re.test(line)) {
+    failures += 1;
+    console.error(`${line}  [react-free-write-side-self-test] the rule refused this line.`);
   }
 }
 

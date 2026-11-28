@@ -109,10 +109,10 @@ no gate.
 
 "`GateWriter.ts` imports nothing from React" is now enforced by a rule in `scripts/check-house-style.mjs`: a `RULES` entry
 `react-free-write-side` over that one file, zero allowed, reading each line for a `from` or `import` of `react`, `react-dom` or
-`@effect/atom-react`, with or without a subpath and in any quote form. It refuses the four forms a React import takes: a
+`@effect/atom-react`, with or without a subpath and in any quote form, a backtick included. It refuses the four forms a React import takes: a
 type-only import, a multi-line `} from "react"`, a side-effect `import "react-dom/client"` and a dynamic
 `import("@effect/atom-react/Hooks")`. A check named `[rule-file-missing]` stands beside the existing stale-exemption check: every
-`files` entry of every rule must exist, so renaming `GateWriter.ts` cannot leave the rule gating a name nothing has. One sentence
+`files` entry of every rule must exist and no rule's list may be empty, so renaming `GateWriter.ts` cannot leave the rule gating a name nothing has. A self-test, `[react-free-write-side-self-test]`, reads the pattern against fixed lines, each form refused and the allowed imports let through, so an edit to the pattern that stops it reading a form fails the gate. One sentence
 in section 13 of `AGENTS.md` states the rule, in the same commit.
 
 **Why standing, where the configure prologue decision's check was not.** [ADR-QD-208](./208-the-configure-prologue-owns-the-held-input.md)
