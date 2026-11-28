@@ -1,6 +1,21 @@
 import type { AuthSubject } from "@qadi/core";
-import { EvaluationServicesNone, hasRole, isAllowed, makeSubject, makeSubjectId } from "@qadi/core";
+import {
+  AttributeResolver,
+  EvaluationIdLive,
+  EvaluationServicesNone,
+  eq,
+  hasAttribute,
+  hasRole,
+  hydrationRechecksTotal,
+  isAllowed,
+  literal,
+  makeSubject,
+  makeSubjectId,
+} from "@qadi/core";
 import { assert, describe, it } from "@effect/vitest";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Metric from "effect/Metric";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
@@ -167,5 +182,134 @@ describe("a seed slot gives each registry its own grant", () => {
     const unseeded = makeRegistry();
     assert.isUndefined(decisionIn(unseeded, q));
     assert.isFalse(unseeded.getNodes().has(grantAtom));
+  });
+});
+
+/**
+ * A policy whose answer waits on a resolver that never answers: a check that stays pending, so the
+ * seed is what a question reads until the registry's subject says otherwise.
+ */
+const goodStanding = hasAttribute("standing", eq(literal("good")));
+const neverAnswering = Atom.runtime(
+  Layer.merge(
+    Layer.merge(EvaluationServicesNone, Layer.succeed(AttributeResolver, { resolve: () => Effect.never })),
+    EvaluationIdLive,
+  ),
+);
+const x = makeSubject({ id: "x" });
+const y = makeSubject({ id: "y" });
+const seedForX = new SeededAllow({
+  evaluationId: "ex",
+  subjectId: makeSubjectId("x"),
+  durationMillis: 0,
+  obligations: [],
+  disclosure: { _tag: "Withheld" },
+});
+
+const pendingQuestionOf = () => {
+  const subject = Atom.make<AuthSubject | undefined>(undefined).pipe(Atom.keepAlive);
+  const q = makeSeededQuestion({
+    policy: goodStanding,
+    resource: undefined,
+    runtime: neverAnswering,
+    subject,
+    report: undefined,
+    live: () => () => {},
+  });
+  return { q, subject };
+};
+
+describe("a seed is spent when its registry's subject is another, or leaves (ADR-QD-217)", () => {
+  it("a seed for one subject is not read once the subject becomes another while its check is pending", () => {
+    const { q, subject } = pendingQuestionOf();
+    const registry = makeRegistry({ initialValues: [q.seed.hold(seedForX), [subject, x]] });
+    registry.mount(q.read);
+    assert.strictEqual(decisionIn(registry, q), seedForX);
+
+    registry.set(subject, y);
+    assert.isUndefined(decisionIn(registry, q));
+  });
+
+  it.live("a seed is not read once its subject leaves, and not after a real turn either", () =>
+    Effect.gen(function* () {
+      const { q, subject } = pendingQuestionOf();
+      const registry = makeRegistry({ initialValues: [q.seed.hold(seedForX), [subject, x]] });
+      registry.mount(q.read);
+      assert.strictEqual(decisionIn(registry, q), seedForX);
+
+      registry.set(subject, undefined);
+      assert.isUndefined(decisionIn(registry, q));
+      // A real turn, not `TestClock`: the registry's idle removal is a real macrotask no test clock controls.
+      yield* Effect.sleep("30 millis");
+      assert.isUndefined(decisionIn(registry, q));
+    }),
+  );
+
+  it("a seed spent by another subject does not come back when its own subject returns", () => {
+    const { q, subject } = pendingQuestionOf();
+    const registry = makeRegistry({ initialValues: [q.seed.hold(seedForX), [subject, x]] });
+    registry.mount(q.read);
+    assert.strictEqual(decisionIn(registry, q), seedForX);
+
+    registry.set(subject, y);
+    assert.isUndefined(decisionIn(registry, q));
+    registry.set(subject, x);
+    assert.isUndefined(decisionIn(registry, q));
+  });
+
+  it("a registry whose subject is another from the start never reads the seed", () => {
+    const { q, subject } = pendingQuestionOf();
+    const registry = makeRegistry({ initialValues: [q.seed.hold(seedForX), [subject, y]] });
+    registry.mount(q.read);
+    assert.isUndefined(decisionIn(registry, q));
+  });
+
+  it("a seed is not read once a subject unknown at first arrives as another", () => {
+    const { q, subject } = pendingQuestionOf();
+    const registry = makeRegistry({ initialValues: [q.seed.hold(seedForX)] });
+    registry.mount(q.read);
+    assert.strictEqual(decisionIn(registry, q), seedForX);
+
+    registry.set(subject, y);
+    assert.isUndefined(decisionIn(registry, q));
+  });
+
+  it("an answer for another subject is neither reported as a mismatch nor counted as a re-check", () => {
+    const reports: Array<HydrationMismatch> = [];
+    const { q, subject } = questionOf({ report: (m) => reports.push(m) });
+    const registry = makeRegistry({ initialValues: [q.seed.hold(allow)] });
+    registry.mount(q.read);
+    assert.strictEqual(decisionIn(registry, q), allow);
+
+    const rechecks = () => Effect.runSync(Metric.value(hydrationRechecksTotal)).count;
+    const before = rechecks();
+    registry.set(subject, makeSubject({ id: "u2" }));
+    decisionIn(registry, q);
+
+    assert.strictEqual(rechecks(), before);
+    assert.deepStrictEqual(reports, []);
+    assert.notStrictEqual(decisionIn(registry, q), allow);
+  });
+});
+
+describe("a seed still covers its own subject's first frames (ADR-QD-217)", () => {
+  it("a subject unknown at first and then the seed's own keeps the seed while its check is pending", () => {
+    const { q, subject } = pendingQuestionOf();
+    const registry = makeRegistry({ initialValues: [q.seed.hold(seedForX)] });
+    registry.mount(q.read);
+    assert.strictEqual(decisionIn(registry, q), seedForX);
+
+    registry.set(subject, x);
+    assert.strictEqual(decisionIn(registry, q), seedForX);
+  });
+
+  it("a fresh subject object with the seed's id keeps the seed", () => {
+    const { q, subject } = pendingQuestionOf();
+    const registry = makeRegistry({ initialValues: [q.seed.hold(seedForX), [subject, x]] });
+    registry.mount(q.read);
+    assert.strictEqual(decisionIn(registry, q), seedForX);
+
+    registry.set(subject, makeSubject({ id: "x" }));
+    assert.strictEqual(decisionIn(registry, q), seedForX);
   });
 });
