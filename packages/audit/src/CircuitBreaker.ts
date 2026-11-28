@@ -443,8 +443,19 @@ export const trailBreakerTransitionsTotal = Metric.frequency("qadi_audit_circuit
   description: "Circuit breaker state transitions, by the state transitioned to.",
   preregisteredWords: CIRCUIT_BREAKER_STATUSES,
 });
-// shortcut: one-commit bridge for Metrics.test.ts, deleted in the next commit
-export const transitionsTotal = trailBreakerTransitionsTotal;
+
+/**
+ * The staging breaker's state transitions, by the state transitioned to.
+ *
+ * A second declaration rather than a label on {@link trailBreakerTransitionsTotal}, so a
+ * dashboard reading the trail's series keeps reading it unchanged. Re-declaring the trail's
+ * id with another description would read zero, because the registry keys on the
+ * description (ADR-QD-219).
+ */
+export const stagingBreakerTransitionsTotal = Metric.frequency("qadi_audit_staging_circuit_breaker_transitions_total", {
+  description: "Staging circuit breaker state transitions, by the state transitioned to.",
+  preregisteredWords: CIRCUIT_BREAKER_STATUSES,
+});
 
 /**
  * Emits the transition-frequency update for a status this call actually

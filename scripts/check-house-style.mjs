@@ -2443,8 +2443,8 @@ const METRIC_BASE_UNEXPORTED = {
  * @type {Readonly<Record<string, number>>}
  */
 const METRIC_ID_LITERAL_BUDGET = {
-  // The four audit pins: writes, circuit-breaker transitions, staging, entries lost.
-  "packages/audit/test/Metrics.test.ts": 4,
+  // The five audit pins: writes, the trail and the staging circuit-breaker transitions, staging, entries lost.
+  "packages/audit/test/Metrics.test.ts": 5,
   // Seven golden rows (the registry key an exporter sees), six declaration pins and
   // the `"qadi_port_"` prefix that keeps the port metrics out of the golden.
   "packages/core/test/EvaluationMetrics.test.ts": 14,
