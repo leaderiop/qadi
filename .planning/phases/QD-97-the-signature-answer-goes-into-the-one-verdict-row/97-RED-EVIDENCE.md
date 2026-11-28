@@ -822,3 +822,29 @@ packages/core/src/DecisionHistory.ts(439,3): error TS2375: Type 'Result<"Held" |
 ```
 - result: seen failing
 - observed: the compiler is red on `packages/core/src/DecisionHistory.ts(439,3): error TS2375`, and no other file: the narrow overload now returns `"Held" | "Performed"` for `HasActed`, so `actedOutcomeFromEvents`' declared `Result<"Held" | "NotPerformed", …>` no longer holds (`Type '"Performed"' is not assignable to type '"Held" | "NotPerformed"'`). The row's polarity is stated twice (the row, and the return type of the function that reads it), so a swap fails the build as well as the literal table. As expected.
+
+## Plan 17
+
+The open mutants of the close, each applied to a scratch clone of the commit the close was measured at (with the new test copied in) and seen failing there.
+
+### kill-1: the signature port's service id mutates to the empty string and its pin fails
+- edit: in SignatureHistory.ts the service id passed to Context.Service, "qadi/SignatureHistory", is replaced by the empty string (the Stryker StringLiteral mutant of that line)
+- command: pnpm exec vitest run --project core packages/core/test/SignatureHistory.id.test.ts
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |core| test/SignatureHistory.id.test.ts > SignatureHistory service id > is qadi/SignatureHistory
+AssertionError: expected '' to equal 'qadi/SignatureHistory'
+```
+- result: seen failing
+
+### kill-2: the acted port's service id mutates to the empty string and its pin fails
+- edit: in DecisionHistory.ts the service id passed to Context.Service, "qadi/DecisionHistory", is replaced by the empty string (the Stryker StringLiteral mutant of that line)
+- command: pnpm exec vitest run --project core packages/core/test/DecisionHistory.id.test.ts
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |core| test/DecisionHistory.id.test.ts > DecisionHistory service id > is qadi/DecisionHistory
+AssertionError: expected '' to equal 'qadi/DecisionHistory'
+```
+- result: seen failing
