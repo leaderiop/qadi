@@ -8,6 +8,7 @@
  * and its one `Ref.modify` per event, is `CircuitBreakerTable.test.ts`.
  */
 import { assert, describe, it } from "@effect/vitest";
+import * as Duration from "effect/Duration";
 import * as FastCheck from "fast-check";
 import {
   Claim,
@@ -18,6 +19,7 @@ import {
   StateHalfOpen,
   StateOpen,
   Success,
+  probeBoundMillisOf,
   step,
 } from "../src/CircuitBreaker.ts";
 import type { Event, State, Transition } from "../src/CircuitBreaker.ts";
@@ -256,6 +258,109 @@ describe("a live probe is not abandoned at the reset timeout (ADR-QD-158)", () =
       [kept.next, kept.announced, settled.next, settled.announced],
       [before, undefined, closed(5), "Closed"],
       "the claimed window waits for its probe, and the probe's success closes the breaker",
+    );
+  });
+});
+
+describe("a half-open window ages out at its own limit (ADR-QD-158)", () => {
+  const BOUNDED = { ...RULES, probeBoundMillis: 50 };
+  const UNBOUNDED = {
+    ...RULES,
+    probeBoundMillis: probeBoundMillisOf(Duration.infinity, RULES.resetTimeoutMillis),
+  };
+
+  it("O6: a claimed window with a 50 ms bound is kept at 1149", () => {
+    const before = halfOpen(4, 1000, true);
+    assertSame(step(BOUNDED)(before, new Observe(), 1149), before);
+  });
+
+  it("O7: a claimed window with a 50 ms bound reopens at 1150", () => {
+    const t = step(BOUNDED)(halfOpen(4, 1000, true), new Observe(), 1150);
+    assert.deepStrictEqual([t.next, t.announced], [open(5, 1150), "Open"]);
+  });
+
+  it("O8: an unclaimed window is kept at 1099 whatever the bound", () => {
+    const before = halfOpen(4, 1000, false);
+    assertSame(step(BOUNDED)(before, new Observe(), 1099), before);
+  });
+
+  it("O9: an unclaimed window reopens at 1100 whatever the bound", () => {
+    const t = step(BOUNDED)(halfOpen(4, 1000, false), new Observe(), 1100);
+    assert.deepStrictEqual([t.next, t.announced], [open(5, 1100), "Open"]);
+  });
+
+  it("O10: with no bound of its own, a claimed window is kept one more cooldown, to 1199", () => {
+    const before = halfOpen(4, 1000, true);
+    assertSame(step(UNBOUNDED)(before, new Observe(), 1199), before);
+  });
+
+  it("O11: with no bound of its own, a claimed window reopens at 1200", () => {
+    const t = step(UNBOUNDED)(halfOpen(4, 1000, true), new Observe(), 1200);
+    assert.deepStrictEqual([t.next, t.announced], [open(5, 1200), "Open"]);
+  });
+
+  it("H1: a hung probe is released at its limit, the next window's probe is claimable, and the hung probe's late answers change nothing", () => {
+    const run = step(BOUNDED);
+    const reopened = run(halfOpen(4, 1000, true), new Observe(), 1150);
+    const entered = run(reopened.next, new Observe(), 1250);
+    const claimed = run(entered.next, new Claim(), 1250);
+    assert.deepStrictEqual(
+      [reopened.next, reopened.announced, entered.next, entered.announced, claimed.next, claimed.announced],
+      [open(5, 1150), "Open", halfOpen(6, 1250, false), "HalfOpen", halfOpen(6, 1250, true), undefined],
+    );
+    assertSame(run(claimed.next, new Success({ generation: 4 }), 1260), claimed.next);
+    assertSame(run(claimed.next, new Release({ generation: 4 }), 1260), claimed.next);
+  });
+
+  it("PROPERTY: Observe keeps a window exactly while it is inside its limit, and a Claim is won exactly before the unclaimed limit", () => {
+    FastCheck.assert(
+      FastCheck.property(
+        FastCheck.integer({ min: 1, max: 200 }),
+        FastCheck.integer({ min: 0, max: 300 }),
+        FastCheck.integer({ min: 0, max: 1000 }),
+        FastCheck.boolean(),
+        FastCheck.integer({ min: 0, max: 600 }),
+        (resetTimeoutMillis, probeBoundMillis, halfOpenAt, claimed, offset) => {
+          const run = step({ ...RULES, resetTimeoutMillis, probeBoundMillis });
+          const now = halfOpenAt + offset;
+          const state = halfOpen(4, halfOpenAt, claimed);
+          const observed = run(state, new Observe(), now);
+          if (offset < resetTimeoutMillis + (claimed ? probeBoundMillis : 0)) {
+            assertSame(observed, state);
+          } else {
+            assert.deepStrictEqual([observed.next, observed.announced], [open(5, now), "Open"]);
+          }
+          const claim = run(state, new Claim(), now);
+          if (claimed) {
+            assertSame(claim, state);
+          } else if (offset < resetTimeoutMillis) {
+            assert.deepStrictEqual([claim.next, claim.announced], [halfOpen(4, halfOpenAt, true), undefined]);
+          } else {
+            assert.deepStrictEqual([claim.next, claim.announced], [open(5, now), "Open"]);
+          }
+        },
+      ),
+      { numRuns: 1000, seed: 7 },
+    );
+  });
+});
+
+describe("probeBoundMillisOf resolves a probe bound once (ADR-QD-158)", () => {
+  it("answers whole milliseconds, rounded up and capped, and one more cooldown for an infinite bound", () => {
+    const rows: ReadonlyArray<readonly [string, Duration.Duration, number]> = [
+      ["zero", Duration.zero, 0],
+      ["ten seconds", Duration.seconds(10), 10_000],
+      ["one nanosecond rounds up", Duration.nanos(1n), 1],
+      ["a millisecond and a nanosecond rounds up", Duration.nanos(1_000_001n), 2],
+      ["one below the safe integer", Duration.millis(Number.MAX_SAFE_INTEGER - 1), Number.MAX_SAFE_INTEGER - 1],
+      ["the safe integer", Duration.millis(Number.MAX_SAFE_INTEGER), Number.MAX_SAFE_INTEGER],
+      ["past the safe integer is capped", Duration.millis(Number.MAX_SAFE_INTEGER * 4), Number.MAX_SAFE_INTEGER],
+      ["infinity is one more cooldown", Duration.infinity, 100],
+      ["twice infinity is one more cooldown", Duration.times(Duration.infinity, 2), 100],
+    ];
+    assert.deepStrictEqual(
+      rows.map(([name, bound]) => [name, probeBoundMillisOf(bound, 100)]),
+      rows.map(([name, , expected]) => [name, expected]),
     );
   });
 });
