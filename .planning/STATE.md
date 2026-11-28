@@ -4,17 +4,17 @@ milestone: v1.13
 milestone_name: Audit Fixes
 current_phase: 104
 current_phase_name: Children see Rechecking while a subject change is pending
-status: executing
-stopped_at: Completed 104-09-PLAN.md
-last_updated: "2026-11-28T12:11:19.217Z"
+status: verifying
+stopped_at: Completed 104-10-PLAN.md
+last_updated: "2026-11-28T12:19:39.242Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase 104 execution started
-state_head: 1343d58a6980a60b483ea45263ffedec5c02062e
+state_head: b839686bd5bc24aee5fc79a01acb714fff0ed03f
 progress:
   total_phases: 10
   completed_phases: 5
   total_plans: 67
-  completed_plans: 66
+  completed_plans: 67
   percent: 50
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 
 Phase: 104 (Children see Rechecking while a subject change is pending) — EXECUTING
 Plan: 10 of 10
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-11-28 — Phase 104 execution started
 
 Progress: [█████░░░░░] 50%
@@ -816,6 +816,7 @@ Progress: [█████░░░░░] 50%
 | Phase QD-104 P07 | 25min | 2 tasks | 5 files |
 | Phase QD-104 P08 | 8min | 2 tasks | 3 files |
 | Phase QD-104 P09 | 15min | 2 tasks | 4 files |
+| Phase QD-104 P10 | 25min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -1479,6 +1480,7 @@ Progress: [█████░░░░░] 50%
 - [Phase QD-104]: 104-04: the marker is the waiting constructor called only in DecisionOutcome.ts; DECISION_READ_BUDGET for it 2 to 3 with AGENTS.md section 13, same commit
 - [Phase QD-104]: 104-06: useDecisionSuspense reads the asked subject's own evaluation while a subject change is pending (asked-subject-evaluation, decided autonomously); where React cannot commit until the reader resolves (transition over a revealed boundary, boundary above the provider) it resolves with the new subject's decision
 - [Phase QD-104]: 104-05: SUBJ-02 and SUBJ-03 marked complete: every surface and StrictMode, Activity, SSR and inline-subject case is pinned and green
+- [Phase QD-104]: 104-10: the AX-08 match in spec/README.md's rewritten Change History cell is old history, shown by identical token multisets at base and head; not a finding
 
 ### Pending Todos
 
@@ -1571,8 +1573,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-28T12:11:18.917Z
-Stopped at: Completed 104-09-PLAN.md
+Last session: 2026-11-28T12:19:38.945Z
+Stopped at: Completed 104-10-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
