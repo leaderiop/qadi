@@ -13,6 +13,7 @@ import type { Policy, RoleName } from "../src/Policy.ts";
 import { toPredicate } from "../src/Predicate.ts";
 import { canonicalKey } from "../src/PortKey.ts";
 import { QUESTION_KEY_BOUND, questionKey, questionOf } from "../src/Question.ts";
+import { questionKeyParts } from "../src/Question.ts";
 import type { EvaluateOptions, Question, QuestionOptions } from "../src/Question.ts";
 import type { Resource } from "../src/Resource.ts";
 import { policyArbitrary, subjectWith, testLayer } from "./helpers.ts";
@@ -573,5 +574,42 @@ describe("questionKey (ADR-QD-216)", () => {
       assert.isAtLeast(seen.same, 100, "equivalent subjects drawn");
       assert.isAtLeast(seen.apart, 100, "different subjects drawn");
     });
+  });
+});
+
+describe("questionKeyParts (ADR-QD-216)", () => {
+  it("is the question's key in two pieces: the policy's text, the rest, and the whole", () => {
+    const question = questionOf(subject, policy, { resource: { id: "d1" }, action: "read" });
+    const parts = questionKeyParts(question);
+    const key = questionKey(question);
+    assert.isTrue(Result.isSuccess(parts) && Result.isSuccess(key));
+    if (Result.isFailure(parts) || Result.isFailure(key)) return;
+    assert.strictEqual(parts.success.key, key.success);
+    assert.strictEqual(parts.success.key, `[${parts.success.policy},${parts.success.rest}]`);
+    assert.strictEqual(parts.success.policy, Result.getOrThrow(canonicalKey(policy)));
+  });
+
+  it("keys two questions on one policy under one policy text, and a different policy under another", () => {
+    const first = questionKeyParts(questionOf(subject, policy, { resource: { id: "d1" } }));
+    const second = questionKeyParts(questionOf(subject, policy, { resource: { id: "d2" } }));
+    const other = questionKeyParts(questionOf(subject, hasRole("editor"), { resource: { id: "d1" } }));
+    if (Result.isFailure(first) || Result.isFailure(second) || Result.isFailure(other)) return assert.fail("keyable");
+    assert.strictEqual(first.success.policy, second.success.policy);
+    assert.notStrictEqual(first.success.rest, second.success.rest);
+    assert.notStrictEqual(first.success.policy, other.success.policy);
+    assert.strictEqual(first.success.rest, other.success.rest);
+  });
+
+  it("refuses what questionKey refuses, with the same refusal", () => {
+    const refused = [
+      questionOf(subject, policy, { resource: { n: new Number(1) } }),
+      questionOf(subject, policy, { resource: { id: "x".repeat(QUESTION_KEY_BOUND) } }),
+    ];
+    for (const question of refused) {
+      const parts = questionKeyParts(question);
+      const key = questionKey(question);
+      assert.isTrue(Result.isFailure(parts) && Result.isFailure(key));
+      if (Result.isFailure(parts) && Result.isFailure(key)) assert.deepStrictEqual(parts.failure, key.failure);
+    }
   });
 });

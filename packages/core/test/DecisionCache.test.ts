@@ -14,6 +14,7 @@ import type { AuthSubject } from "../src/AuthSubject.ts";
 import { DecisionCache, decisionCacheLayer } from "../src/DecisionCache.ts";
 import { isAllowed } from "../src/Decision.ts";
 import { questionOf } from "../src/Question.ts";
+import { QUESTION_KEY_BOUND } from "../src/Question.ts";
 import type { Question } from "../src/Question.ts";
 import { AttributeResolveError } from "../src/Errors.ts";
 import { evaluate } from "../src/Evaluate.ts";
@@ -1833,4 +1834,244 @@ describe("a question the key cannot read is walked unshared and reported as a mi
       assert.strictEqual(lookups.occurrences.get("miss"), 2);
       assert.isTrue((lookups.occurrences.get("hit") ?? 0) === 0);
     }));
+});
+
+describe("the snapshot key (ADR-QD-216)", () => {
+  const needsLookup = P.hasAttribute("clearance", M.gte(1));
+  const alice = subjectWith({ id: "u-1" });
+
+  const counting = (calls: Array<string>) =>
+    Layer.succeed(AttributeResolver, {
+      resolve: (id: string, attribute: string) =>
+        Effect.sync(() => {
+          calls.push(`${id}:${attribute}`);
+          return 5;
+        }),
+    });
+
+  const cacheOf = (calls: Array<string>, capacity?: number) =>
+    Layer.mergeAll(
+      testLayer(alice, { AttributeResolver: counting(calls) }),
+      decisionCacheLayer(capacity === undefined ? undefined : { capacity }),
+    );
+
+  /** A lookup of `needsLookup` on a resource named `id`, as the cache is asked it. */
+  const ask = (id: string, policy: P.Policy = needsLookup) =>
+    DecisionCache.use((cache) => cache.getOrCompute(questionOf(alice, policy, { resource: { id } })));
+
+  describe("eviction at the capacity", () => {
+    it.effect("capacity 0 keeps nothing", () =>
+      Effect.gen(function* () {
+        const calls: Array<string> = [];
+        const sizes = yield* Effect.gen(function* () {
+          yield* ask("d0");
+          const afterOne = yield* DecisionCache.use((c) => c.size);
+          const again = yield* ask("d0");
+          return { afterOne, again: again.outcome };
+        }).pipe(Effect.provide(cacheOf(calls, 0)));
+
+        assert.strictEqual(sizes.afterOne, 0);
+        assert.strictEqual(sizes.again, "miss");
+        assert.strictEqual(calls.length, 2);
+      }));
+
+    for (const capacity of [1, 2]) {
+      it.effect(`capacity ${capacity} holds ${capacity} and the oldest settled entry leaves first`, () =>
+        Effect.gen(function* () {
+          const calls: Array<string> = [];
+          const ids = Array.from({ length: capacity + 1 }, (_, n) => `d${n}`);
+          const seen = yield* Effect.gen(function* () {
+            for (const id of ids) yield* ask(id);
+            const size = yield* DecisionCache.use((c) => c.size);
+            const newest = yield* ask(ids[capacity] ?? "");
+            const oldest = yield* ask(ids[0] ?? "");
+            return { size, newest: newest.outcome, oldest: oldest.outcome };
+          }).pipe(Effect.provide(cacheOf(calls, capacity)));
+
+          assert.strictEqual(seen.size, capacity);
+          assert.strictEqual(seen.newest, "hit");
+          assert.strictEqual(seen.oldest, "miss");
+        }));
+    }
+
+    it.effect("a hit does not move an entry: the first one asked leaves first however often it is read", () =>
+      Effect.gen(function* () {
+        const calls: Array<string> = [];
+        const seen = yield* Effect.gen(function* () {
+          yield* ask("d0");
+          yield* ask("d1");
+          yield* ask("d0");
+          yield* ask("d2");
+          const oldest = yield* ask("d0");
+          return oldest.outcome;
+        }).pipe(Effect.provide(cacheOf(calls, 2)));
+
+        assert.strictEqual(seen, "miss");
+      }));
+
+    it.effect("an entry leaves one policy's entries without taking the policy's others", () =>
+      Effect.gen(function* () {
+        const calls: Array<string> = [];
+        const other = P.hasAttribute("tier", M.gte(1));
+        const seen = yield* Effect.gen(function* () {
+          yield* ask("d0");
+          yield* ask("d1");
+          yield* ask("d2", other);
+          const size = yield* DecisionCache.use((c) => c.size);
+          const kept = yield* ask("d1");
+          const left = yield* ask("d0");
+          return { size, kept: kept.outcome, left: left.outcome };
+        }).pipe(Effect.provide(cacheOf(calls, 2)));
+
+        assert.strictEqual(seen.size, 2);
+        assert.strictEqual(seen.kept, "hit");
+        assert.strictEqual(seen.left, "miss");
+      }));
+  });
+
+  describe("a question the key refuses or bounds", () => {
+    it.effect("leaves the cache empty and a stored entry as it was", () =>
+      Effect.gen(function* () {
+        const calls: Array<string> = [];
+        const refused = questionOf(alice, needsLookup, { resource: { n: new Number(1) } });
+        const seen = yield* Effect.gen(function* () {
+          const cache = yield* DecisionCache;
+          const emptied = yield* cache.getOrCompute(refused);
+          const sizeAfterRefused = yield* cache.size;
+          yield* ask("d0");
+          yield* cache.getOrCompute(refused);
+          const stored = yield* ask("d0");
+          return { emptied: emptied.outcome, sizeAfterRefused, size: yield* cache.size, stored: stored.outcome };
+        }).pipe(Effect.provide(cacheOf(calls)));
+
+        assert.strictEqual(seen.emptied, "miss");
+        assert.strictEqual(seen.sizeAfterRefused, 0);
+        assert.strictEqual(seen.size, 1);
+        assert.strictEqual(seen.stored, "hit");
+      }));
+
+    it.effect("a question whose key passes the bound is walked on every ask and reported as a miss", () =>
+      Effect.gen(function* () {
+        const calls: Array<string> = [];
+        const huge = questionOf(alice, needsLookup, { resource: { id: "x".repeat(QUESTION_KEY_BOUND) } });
+        const seen = yield* Effect.gen(function* () {
+          const cache = yield* DecisionCache;
+          const first = yield* cache.getOrCompute(huge);
+          const second = yield* cache.getOrCompute(huge);
+          return { outcomes: [first.outcome, second.outcome], size: yield* cache.size };
+        }).pipe(Effect.provide(cacheOf(calls)));
+
+        assert.deepStrictEqual(seen.outcomes, ["miss", "miss"]);
+        assert.strictEqual(seen.size, 0);
+        assert.strictEqual(calls.length, 2);
+      }));
+
+    it.effect("two concurrent asks for it are neither joined nor interrupted together", () =>
+      Effect.gen(function* () {
+        const invocations = yield* Ref.make(0);
+        const gate = yield* Deferred.make<void>();
+        const held = Layer.succeed(AttributeResolver, {
+          resolve: () =>
+            Ref.update(invocations, (n) => n + 1).pipe(
+              Effect.flatMap(() => Deferred.await(gate)),
+              Effect.as(5),
+            ),
+        });
+        const refused = questionOf(alice, needsLookup, { resource: { n: new Number(1) } });
+
+        const finished = yield* Effect.gen(function* () {
+          const cache = yield* DecisionCache;
+          const [first, second] = yield* forkAllAndSettle([
+            cache.getOrCompute(refused),
+            cache.getOrCompute(refused),
+          ]);
+          if (first === undefined || second === undefined) return undefined;
+          yield* Fiber.interrupt(first);
+          yield* Deferred.succeed(gate, undefined);
+          return yield* Fiber.join(second);
+        }).pipe(Effect.provide(Layer.mergeAll(testLayer(alice, { AttributeResolver: held }), decisionCacheLayer())));
+
+        assert.strictEqual(finished?.outcome, "miss");
+        assert.strictEqual(yield* Ref.get(invocations), 2);
+      }));
+
+    it.effect("a clear while it is walked leaves the cache empty once it settles", () =>
+      Effect.gen(function* () {
+        const gate = yield* Deferred.make<void>();
+        const held = Layer.succeed(AttributeResolver, {
+          resolve: () => Deferred.await(gate).pipe(Effect.as(5)),
+        });
+        const refused = questionOf(alice, needsLookup, { resource: { n: new Number(1) } });
+
+        const size = yield* Effect.gen(function* () {
+          const cache = yield* DecisionCache;
+          const [walking] = yield* forkAllAndSettle([cache.getOrCompute(refused)]);
+          if (walking === undefined) return -1;
+          yield* cache.clear;
+          yield* Deferred.succeed(gate, undefined);
+          yield* Fiber.join(walking);
+          return yield* cache.size;
+        }).pipe(Effect.provide(Layer.mergeAll(testLayer(alice, { AttributeResolver: held }), decisionCacheLayer())));
+
+        assert.strictEqual(size, 0);
+      }));
+  });
+
+  describe("the key is taken when the lookup runs", () => {
+    it.effect("one effect run twice, its resource changed in place between, misses the second time", () =>
+      Effect.gen(function* () {
+        const calls: Array<string> = [];
+        const resource: Record<string, unknown> = { id: "d1" };
+        const lookup = DecisionCache.use((cache) =>
+          cache.getOrCompute(questionOf(alice, needsLookup, { resource })),
+        );
+
+        const outcomes = yield* Effect.gen(function* () {
+          const first = yield* lookup;
+          resource.id = "d2";
+          const second = yield* lookup;
+          const third = yield* lookup;
+          return [first.outcome, second.outcome, third.outcome];
+        }).pipe(Effect.provide(cacheOf(calls)));
+
+        assert.deepStrictEqual(outcomes, ["miss", "miss", "hit"]);
+      }));
+  });
+
+  describe("an empty cache", () => {
+    it.effect("answers miss, holds nothing, and clear leaves it empty with the next ask claiming afresh", () =>
+      Effect.gen(function* () {
+        const calls: Array<string> = [];
+        const seen = yield* Effect.gen(function* () {
+          const cache = yield* DecisionCache;
+          const before = yield* cache.size;
+          yield* cache.clear;
+          const afterClear = yield* cache.size;
+          const first = yield* ask("d0");
+          return { before, afterClear, first: first.outcome, size: yield* cache.size };
+        }).pipe(Effect.provide(cacheOf(calls)));
+
+        assert.deepStrictEqual(seen, { before: 0, afterClear: 0, first: "miss", size: 1 });
+        assert.strictEqual(calls.length, 1);
+      }));
+  });
+
+  describe("the key compares code units, with no normalisation", () => {
+    it.effect("the composed and the decomposed forms of one accented letter are two questions", () =>
+      Effect.gen(function* () {
+        const composed = "\u00e9";
+        const decomposed = "e\u0301";
+        assert.notStrictEqual(composed, decomposed);
+        assert.strictEqual(composed.normalize("NFD"), decomposed);
+        const calls: Array<string> = [];
+        const size = yield* Effect.gen(function* () {
+          yield* ask(composed);
+          yield* ask(decomposed);
+          return yield* DecisionCache.use((c) => c.size);
+        }).pipe(Effect.provide(cacheOf(calls)));
+
+        assert.strictEqual(size, 2);
+        assert.strictEqual(calls.length, 2);
+      }));
+  });
 });
