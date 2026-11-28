@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-218                                                       |
-> | Revision       | 1.0                                                                |
+> | Revision       | 1.1                                                                |
 > | Effective Date | 2026-11-28                                                         |
 > | Status         | Accepted — amends ADR-QD-017, ADR-QD-093 and ADR-QD-195           |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.0 (2026-11-28): born (CCR-QD-497)                                |
+> | Change History | 1.1 (2026-11-28): (f): the suspending reader as shipped, and the rows measured for it (CCR-QD-497)<br>1.0 (2026-11-28): born (CCR-QD-497)                                |
 
 ---
 
@@ -93,9 +93,26 @@ registry holds the new subject, as every other surface does. Where it cannot com
 over a revealed boundary, a boundary above the provider), it resolves with the new subject's own decision, because there the
 resolution and settle clauses cannot both hold. The gate registry records the question's state, `Rechecking`, while pending
 (e), so in those two cases the registry's entry and the render differ for the one commit before the registry holds the
-subject. The rows measured for each case are recorded in revision 1.1.
+subject. The rows measured for each case are recorded below, from revision 1.1.
 
 Two providers sharing one atom set each hold a family, so a pending window may evaluate one question twice. That is accepted.
+
+Measured (revision 1.1): each case ran as a test in `packages/react/test/QadiProvider.pending.test.tsx` against the mechanism
+as shipped, with the suspending reader's every render logged, and a result of `fail-on-stale` would have meant the reader
+returned the previous subject's decision and `hold` that it never resolved.
+
+| Row | Case | Result |
+| --- | ---- | ------ |
+| s1 | a reader already mounted under a boundary inside the provider, on a plain re-render | pass |
+| s2 | a reader mounted in the changing render, with its own boundary | pass |
+| s3 | a reader already mounted inside a revealed boundary, the change made in a transition | pass |
+| s4 | a reader under a boundary above the provider | pass |
+| sign-out | a reader after the subject becomes `undefined`: it stays on its fallback and logs no allow | pass |
+| newsroom e2e | `pnpm example`, whose `SuspenseDemo` runs under a server-action user switch (ticket 34's reproduction) | pass, 30 tests |
+
+No row failed on a stale decision and none held, and the reader's suspension and resolution each held as stated above. No
+existing test's expectation moved and none of the failing-first expectations written for this change was amended, so no owner decision was
+asked for.
 
 **(g) Seeds.** [ADR-QD-217](./217-a-seed-is-read-only-by-its-own-subject.md)'s rule is unchanged. A seeded outcome is
 marked like any other result, so no seed shows for the previous subject during the window.
