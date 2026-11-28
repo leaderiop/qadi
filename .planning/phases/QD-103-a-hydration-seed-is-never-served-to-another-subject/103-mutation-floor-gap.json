@@ -1,5 +1,5 @@
 {
-  "close_head": "047cc293e989a898b7640138e002f06780ee9d35",
+  "close_head": "7f7c7dc094151f477c6308ddf7683e584a2300ca",
   "files": {
     "packages/react/src/SeedStanding.ts": {
       "Killed": 61,
@@ -13,11 +13,11 @@
       "open": []
     },
     "packages/react/src/SubjectAtom.ts": {
-      "Killed": 13,
+      "Killed": 14,
       "Timeout": 0,
       "Survived": 0,
       "NoCoverage": 0,
-      "Ignored": 0,
+      "Ignored": 2,
       "CompileError": 0,
       "RuntimeError": 0,
       "score": 100,
