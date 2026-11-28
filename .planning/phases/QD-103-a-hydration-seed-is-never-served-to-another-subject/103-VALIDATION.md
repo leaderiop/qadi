@@ -57,6 +57,12 @@ created: "2026-11-28"
 | 103-08-02 | 08 | 6 | AX-02 | CCR-QD-496 completed; ADR linked to what it produced | spec gate | `spec:verify:strict && spec-revise --check` | ✅ | ✅ green |
 | 103-09-01 | 09 | 7 | AX-04, AX-08 | source scan; budgets, lockfile, barrel, overview unchanged; only the approved expectation moved | script | `103-CLOSE.md` field check; `git diff --stat` from phase base | ✅ | ✅ green |
 | 103-09-02 | 09 | 7 | AX-01 | merge gate | full gate | `pnpm check:pr` | ✅ | ✅ green (exit 0) |
+| 103-10-01/02 | 10 | G1 | SEED-02, AX-02, AX-05 | gap mutation commands; `QadiAtoms.ts` gap base 89.47; ADR-QD-217 1.3 literal rule | script + spec gate | `103-mutation.mjs compare`; `spec:verify:strict` | ✅ | ✅ green |
+| 103-11-01/02 | 11 | G2 | SEED-02, AX-06 | owner-approved flip; 6 registry + 3 provider rows RED on the gap base | unit + render | `red-window --open unseen,unseenProvider packages/react` (6 and 3 failing) | ✅ | ✅ green (RED on base, green after 12) |
+| 103-12-01..03 | 12 | G3 | SEED-02, SEED-03, AX-03, AX-04 | per-registry subject record (`SubjectAtom.ts`), `stepSeedIn`; no other expectation moved | unit + suites | `red-window packages/react`; all packages, BDD, example; typecheck, lint, circular | ✅ | ✅ green |
+| 103-13-01/02 | 13 | G4 | SEED-02, AX-05 | fold, spend and composition tables, 3 properties, `SubjectAtom.test.ts`; floor gap 0 survived; gap-line check open 0 | unit + mutation | `103-mutation.mjs floor gap` and `compare gap` | ✅ | ✅ green |
+| 103-14-01/02 | 14 | G5 | SEED-04, AX-07, AX-08 | behaviours, invariants, trace, changeset, website literal again | doc gate | `spec:verify:strict`, `spec:examples`, `spec:website-examples`, `website` | ✅ | ✅ green |
+| 103-15-01..03 | 15 | G6 | AX-01, AX-04, AX-08 | CCR and ADR close; gap scans; merge gate | full gate | `pnpm check:pr` (exit 0, rerun after a load timeout in an untouched package) | ✅ | ✅ green |
 
 ---
 
@@ -108,6 +114,16 @@ Spot-check run for this record (2026-11-28): the eight react seed and lifecycle 
 **Approval:** approved 2026-11-28
 
 ## Validation Audit 2026-11-28
+
+| Metric | Count |
+|---|---|
+| Gaps found | 0 |
+| Resolved | 0 |
+| Escalated | 0 |
+
+## Validation Audit 2026-11-28 (gap closure)
+
+The verification gap (an unobserved X → Y → X brought the seed back) was closed by plans 10 to 15 under the owner's "Make it literal". Every gap task has an automated command, and the gap's red rows were recorded failing before the fix.
 
 | Metric | Count |
 |---|---|
