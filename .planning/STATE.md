@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 104
 current_phase_name: Children see Rechecking while a subject change is pending
 status: executing
-stopped_at: Phase 104 context gathered
-last_updated: "2026-11-28T11:19:23.671Z"
+stopped_at: Completed QD-104-01-PLAN.md
+last_updated: "2026-11-28T11:23:49.994Z"
 last_activity: 2026-11-28
-last_activity_desc: Phase 103 complete, transitioned to Phase 104
-state_head: 317aa1665970de86ff52e57d3c7e52e8c465c378
+last_activity_desc: Phase 104 execution started
+state_head: b9b656e6aff3f277f032dd0b3b20a0ddab2d1cc4
 progress:
   total_phases: 10
   completed_phases: 5
   total_plans: 67
-  completed_plans: 57
+  completed_plans: 58
   percent: 50
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-28)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase QD-103 — A hydration seed is never served to another subject
+**Current focus:** Phase 104 — Children see Rechecking while a subject change is pending
 
 ## Current Position
 
-Phase: 104 (Children see Rechecking while a subject change is pending) — READY TO EXECUTE
-Plan: Not started
+Phase: 104 (Children see Rechecking while a subject change is pending) — EXECUTING
+Plan: 2 of 10
 Status: Ready to execute
-Last activity: 2026-11-28 — Phase 103 complete, transitioned to Phase 104
+Last activity: 2026-11-28 — Phase 104 execution started
 
 Progress: [█████░░░░░] 50%
 
@@ -807,6 +807,7 @@ Progress: [█████░░░░░] 50%
 | Phase QD-103 P13 | 8 min | 2 tasks | 5 files |
 | Phase QD-103 P14 | 10min | 2 tasks | 6 files |
 | Phase QD-103 P15 | 25min | 3 tasks | 4 files |
+| Phase QD-104 P01 | 15min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -1465,6 +1466,7 @@ Progress: [█████░░░░░] 50%
 - [Phase QD-103]: 103-12: the subject atom records every subject a registry holds (WeakMap per registry, written at every write and build); read spends a seed from it
 - [Phase QD-103]: 103-13: the rows of the fold, spend test and composition left the rule code (SeedStanding.ts, SubjectAtom.ts) at 100% with no open mutant; SubjectAtom.ts joins the permanent react mutation gate
 - [Phase QD-103]: The gap's first check:pr failed on a 30 s timeout of an untouched pglite test under machine load; rerun unchanged, green
+- [Phase QD-104]: Ids reserved for the phase: ADR-QD-218 (A), CCR-QD-497 (C), BEH-QD-846 (B); no INV
 
 ### Pending Todos
 
@@ -1557,9 +1559,9 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-28T09:52:37.997Z
-Stopped at: Phase 104 context gathered
-Resume file: .planning/phases/QD-104-children-see-rechecking-while-a-subject-change-is-pending/104-CONTEXT.md
+Last session: 2026-11-28T11:23:49.685Z
+Stopped at: Completed QD-104-01-PLAN.md
+Resume file: None
 
 ## Operator Next Steps
 
