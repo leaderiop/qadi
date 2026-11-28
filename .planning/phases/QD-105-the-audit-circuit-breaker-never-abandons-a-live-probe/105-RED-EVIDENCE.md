@@ -111,3 +111,13 @@ red 2 failed 2 outside 0 unloaded 0 passed 736
 ```
 
 Exactly the two rows fail, no other test fails, and no test file failed to load.
+
+## Green
+
+Commit `4820219f` (`fix(105-04): a claimed half-open window lasts as long as its probe can`). Command: `pnpm vitest run packages/audit --reporter=json --outputFile=reports/105-green.json < /dev/null` (exit 0), then the plan's JSON check:
+
+```
+probe 2 failed 0 unloaded 0 passed 739
+```
+
+739 is the base's 736, the two regressions and the one new sink refusal row. `pnpm typecheck`, `pnpm lint` and `pnpm circular` are green.
