@@ -613,3 +613,49 @@ describe("questionKeyParts (ADR-QD-216)", () => {
     }
   });
 });
+
+describe("questionKey writes the subject and the resource without the walk's frames", () => {
+  /** What `canonicalKey` says of the same tuple: the key, or the refusal. */
+  const asTuple = (question: Question) =>
+    canonicalKey([question.policy, question.subject, question.resource, question.action, question.maxDepth]);
+
+  const wide: AuthSubject = subjectWith({
+    id: "alice",
+    roles: ["admin", "editor"],
+    attributes: { tier: "gold", level: 7, active: true, profile: { team: "platform", manager: { id: "bob" } }, tags: ["a", "b"] },
+  });
+
+  it("keys a subject literal with a fifth own key, a getter on one of the four and a non-enumerable key as canonicalKey does", () => {
+    const hidden = { ...wide };
+    Object.defineProperty(hidden, "hidden", { value: 1, enumerable: false });
+    const getter: AuthSubject = {
+      ...wide,
+      get id() {
+        return wide.id;
+      },
+    };
+    const extra = { ...wide, extra: "x" };
+    const cases: ReadonlyArray<AuthSubject> = [extra, getter, hidden, wide];
+    const texts = new Set<string>();
+    for (const candidate of cases) {
+      const question = questionOf(candidate, policy, { resource: { id: "d1", owner: "alice" }, action: "read" });
+      const key = questionKey(question);
+      assert.isTrue(Result.isSuccess(key));
+      assert.deepStrictEqual(key, asTuple(question));
+      if (Result.isSuccess(key)) texts.add(key.success);
+    }
+    assert.strictEqual(texts.size, 3, "the extra key and the hidden key each change the key, the getter does not");
+  });
+
+  it("refuses what the walk refuses when the shape is one it does not own", () => {
+    const equalKey = "~effect/Equal";
+    const questions = [
+      questionOf({ ...wide, roles: new (class Roles extends Set<RoleName> {})(wide.roles) }, policy),
+      questionOf({ ...wide, attributes: { [Symbol("s")]: 1 } }, policy),
+      questionOf(wide, policy, { resource: { [equalKey]: () => true } }),
+      questionOf(wide, policy, { resource: { when: new Date(0), pattern: /a/g, big: 10n, none: null, n: -0, nan: NaN } }),
+      questionOf(Object.assign({}, wide, { permissions: new Set<unknown>([1, "a", { k: 1 }]) }), policy),
+    ];
+    for (const question of questions) assert.deepStrictEqual(questionKey(question), asTuple(question));
+  });
+});
