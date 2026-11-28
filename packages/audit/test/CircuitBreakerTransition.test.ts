@@ -149,6 +149,29 @@ describe("the breaker's transition function (BRKR-01, BRKR-04)", () => {
     for (const before of [closed(4), open(4, 1000)]) assertSame(at(before, new Claim(), 1050), before);
   });
 
+  it("C4: a Claim 1 ms before the unclaimed limit claims the window in place", () => {
+    const t = at(halfOpen(4, 1000, false), new Claim(), 1099);
+    assert.deepStrictEqual([t.next, t.announced], [halfOpen(4, 1000, true), undefined]);
+  });
+
+  it("C5: a Claim at the unclaimed limit reopens the window instead, so the claim is lost", () => {
+    const t = at(halfOpen(4, 1000, false), new Claim(), 1100);
+    assert.deepStrictEqual([t.next, t.announced], [open(5, 1100), "Open"]);
+  });
+
+  it("C6: a positive probe bound does not lengthen an unclaimed window's claim", () => {
+    const t = step({ ...RULES, probeBoundMillis: 50 })(halfOpen(4, 1000, false), new Claim(), 1100);
+    assert.deepStrictEqual([t.next, t.announced], [open(5, 1100), "Open"]);
+  });
+
+  it("C7: a Claim on a claimed window past its limit changes nothing; the next Observe reopens it", () => {
+    const bounded = step({ ...RULES, probeBoundMillis: 50 });
+    const before = halfOpen(4, 1000, true);
+    assertSame(bounded(before, new Claim(), 1150), before);
+    const t = bounded(before, new Observe(), 1150);
+    assert.deepStrictEqual([t.next, t.announced], [open(5, 1150), "Open"]);
+  });
+
   it("R1: a Release of the claimed window reopens it from the release's instant", () => {
     const t = at(halfOpen(4, 1000, true), new Release({ generation: 4 }), 1050);
     assert.deepStrictEqual(t.next, open(5, 1050));

@@ -14,6 +14,7 @@
  * sees the second permit refused.
  */
 import { assert, describe, it } from "@effect/vitest";
+import * as Clock from "effect/Clock";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -52,6 +53,24 @@ const peek = (b: CircuitBreaker) =>
   b.withPermit((p) =>
     Effect.succeed(p._tag === "Admitted" ? { probe: p.probe, generation: p.generation } : undefined),
   );
+
+/**
+ * The test clock with its reading replaced by a script: each read takes the next
+ * millisecond reading, and a read past the script dies. `left` says how many remain.
+ */
+const scriptedClock = (clock: Clock.Clock, readings: ReadonlyArray<number>) => {
+  const remaining = [...readings];
+  const scripted: Clock.Clock = {
+    ...clock,
+    currentTimeMillis: Effect.suspend(() => {
+      const next = remaining.shift();
+      return next === undefined
+        ? Effect.die("the scripted clock was read past its script")
+        : Effect.succeed(next);
+    }),
+  };
+  return { clock: scripted, left: () => remaining.length };
+};
 
 /**
  * Forks a caller that holds its permit without ever settling it; `latch` opens
@@ -293,6 +312,38 @@ describe("the breaker's transitions through its adapter (BRKR-04)", () => {
         assert.isUndefined(yield* peek(breaker), "the window's one probe is held");
         assert.strictEqual(yield* breaker.status, "HalfOpen");
         assert.deepStrictEqual(yield* announced, [0, 1, 1]);
+      }),
+    ));
+
+  it.effect("C3: a claim made 1 ms before the unclaimed limit, after an observe at the window's start, wins the probe", () =>
+    isolatedMetrics(
+      Effect.gen(function* () {
+        const breaker = yield* makeCircuitBreaker(OPTIONS);
+        yield* trip(breaker);
+        yield* TestClock.adjust("10 seconds");
+        // `admit` observes and claims in two steps, and the clock can move between them.
+        const script = scriptedClock(yield* Clock.Clock, [10_000, 19_999]);
+        assert.deepStrictEqual(
+          yield* peek(breaker).pipe(Effect.provideService(Clock.Clock, script.clock)),
+          { probe: true, generation: 2 },
+        );
+        assert.deepStrictEqual(yield* announced, [0, 1, 1]);
+        assert.strictEqual(script.left(), 0);
+      }),
+    ));
+
+  it.effect("C4: a claim made at the unclaimed limit, after an observe at the window's start, is lost, and the caller is refused", () =>
+    isolatedMetrics(
+      Effect.gen(function* () {
+        const breaker = yield* makeCircuitBreaker(OPTIONS);
+        yield* trip(breaker);
+        yield* TestClock.adjust("10 seconds");
+        // `admit` observes and claims in two steps, and the clock can move between them.
+        const script = scriptedClock(yield* Clock.Clock, [10_000, 20_000, 20_000]);
+        assert.isUndefined(yield* peek(breaker).pipe(Effect.provideService(Clock.Clock, script.clock)));
+        assert.strictEqual(yield* breaker.status, "Open");
+        assert.deepStrictEqual(yield* announced, [0, 2, 1]);
+        assert.strictEqual(script.left(), 0);
       }),
     ));
 
