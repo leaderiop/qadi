@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-28                                    |
-> | Revision       | 1.84                                           |
+> | Revision       | 1.85                                           |
 > | Effective Date | 2026-10-08                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.84 (2026-11-27): BEH-QD-796 to BEH-QD-800 new: the join reads the gates feed's two reads through two matchers over one folded input (ARCH-139, ADR-QD-205, CCR-QD-484)<br>1.83 (2026-11-26): BEH-QD-776 to BEH-QD-780 new; BEH-QD-759 restated for the reducer, with the three new test files in its Pinned by and its Decision line naming ADR-QD-201; BEH-QD-509 links BEH-QD-776 and BEH-QD-777 (CCR-QD-480)<br>1.82 (2026-11-25): BEH-QD-771 to BEH-QD-773 new; BEH-QD-507, BEH-QD-519 and BEH-QD-637 split an interruption from outside from a run that interrupts itself; BEH-QD-521 to BEH-QD-525, BEH-QD-636, BEH-QD-742, BEH-QD-744 and BEH-QD-745 name the stated run and the prologue in their text or pins; the INV-QD-313 links move (CCR-QD-479)<br>1.81 (2026-11-25): BEH-QD-761 to BEH-QD-765 new; BEH-QD-699 renamed to five computed stores with its links; BEH-QD-700, BEH-QD-735, BEH-QD-741, BEH-QD-742, BEH-QD-743 and BEH-QD-218 restated for the hydration store (CCR-QD-477)<br>1.80 (2026-11-25): BEH-QD-756 states what each of the four pinned refusals of useConfigured refuses, and that only the fourth tells a function property from a method (CCR-QD-476)<br>1.79 (2026-11-25): the mutation enforcement of the lens session names the devtools mutation run over src/model, not a lens group of stryker.devtools.mjs (CCR-QD-476)<br>1.78 (2026-11-25): BEH-QD-756 states the three pinned refusals of useConfigured, each a @ts-expect-error beside an accepted twin (CCR-QD-476)<br>1.77 (2026-11-25): BEH-QD-756 to BEH-QD-760, and BEH-QD-734 and BEH-QD-736 re-pinned (CCR-QD-476)<br>1.76 (2026-11-25): BEH-QD-737 pinned-by: the two subscription titles and the lens questions characterisation (CCR-QD-476)<br>1.75 (2026-11-25): the new test file DiagnosticsFeed.superseded.test.ts is named where a superseded run's sample and the sampled flag are pinned (CCR-QD-475)<br>1.74 (2026-11-25): the test that pins a sample's four fields reads the raw sample and is named for it (CCR-QD-475)<br>1.73 (2026-11-25): BEH-QD-323, BEH-QD-617, BEH-QD-637, BEH-QD-639, BEH-QD-640 and BEH-QD-699 restated; the Invariant lines of BEH-QD-751 to BEH-QD-755 link INV-QD-411 and INV-QD-412 (CCR-QD-475)<br>1.72 (2026-11-25): BEH-QD-751 to BEH-QD-755: the diagnostics fold, its sink, Off by the constant, the reading's fields and the transition table (CCR-QD-475)<br>1.71 (2026-11-25): the module and its two test files are renamed from DiagnosticsStore to Diagnostics (CCR-QD-475)<br>1.70 (2026-11-25): BEH-QD-656 carries the Amended 2026-11-25 banner for the requirement that a listener's throw on a record or a sample ends the read or poll; its Pinned by and BEH-QD-742's name LF1 to LF3 (CCR-QD-473)<br>1.69 (2026-11-25): BEH-QD-656 gains the requirement that a listener's throw on a record or a sample ends the read or poll and says Stopped; the Pinned by of BEH-QD-656, BEH-QD-728, BEH-QD-741, BEH-QD-742 and BEH-QD-745 name DL1 to DL9 and the lens DL10, DL18 to DL20, F32 and TF37's two reads (CCR-QD-473)<br>1.68 (2026-11-24): BEH-QD-742 to BEH-QD-745 new; BEH-QD-465, BEH-QD-656, BEH-QD-699, BEH-QD-700, BEH-QD-728 and BEH-QD-735 restated (CCR-QD-473)<br>1.67 (2026-11-24): BEH-QD-741 (CCR-QD-473)<br>1.66 (2026-11-24): BEH-QD-736, BEH-QD-739: hover and choose from idle are reached only headlessly or by a script in the click's task (CCR-QD-472)<br>1.65 (2026-11-24): BEH-QD-737: the adapter does not catch a subscriber's failure, replacing 'reaches the dispatch' (CCR-QD-472)<br>1.64 (2026-11-24): BEH-QD-736: hover and choose from idle are reached by the adapter between a pick and its listeners coming off (CCR-QD-472)<br>1.63 (2026-11-24): BEH-QD-739: a hover leaves the reveal and moves nothing from idle (CCR-QD-472)<br>1.62 (2026-11-24): BEH-QD-737 and BEH-QD-739 restated: the swallowed click's default action, the click placed by its element when it reports no pointer, the capture wording, and the reveal dropped by cancel and highlight (ADR-QD-193, CCR-QD-472)<br>1.61 (2026-11-24): BEH-QD-737 to BEH-QD-739 new; BEH-QD-234, BEH-QD-700 and BEH-QD-735 restated (ADR-QD-193, CCR-QD-472)<br>1.60 (2026-11-24): BEH-QD-736: the lens is a headless session, and a no-op publishes nothing (ADR-QD-193, CCR-QD-472)<br>1.59 (2026-11-24): BEH-QD-731: a bare timeline feed starts no read and shows what the empty source showed (ADR-QD-192, CCR-QD-471)<br>1.58 (2026-11-24): BEH-QD-731 to BEH-QD-735 new; BEH-QD-465, BEH-QD-584, BEH-QD-619 and BEH-QD-636 to BEH-QD-639 restated (ADR-QD-192, CCR-QD-471)<br>1.57 (2026-11-24): the feeds and the dock model are built bare (ADR-QD-192, CCR-QD-471)<br>1.56 (2026-11-24): the compiled diagnostics fence builds bare and configures (ADR-QD-192, CCR-QD-471)<br>1.55 (2026-11-24): DiagnosticsOptions accepts undefined per field (ADR-QD-192, CCR-QD-471)<br>1.54 (2026-11-24): BEH-QD-726, BEH-QD-727 and BEH-QD-730 new; BEH-QD-636 and BEH-QD-656 restated for the one store and the bound a capacity means (ADR-QD-191, CCR-QD-470)<br>1.53 (2026-11-24): BEH-QD-728 and INV-QD-401: a capacity the timeline refuses changes nothing in configure (ADR-QD-191, CCR-QD-470)<br>1.52 (2026-11-23): BEH-QD-466: the simulation session holds a SeededChoice (ADR-QD-187, CCR-QD-466)<br>1.51 (2026-11-22): BEH-QD-696: the inherited, non-enumerable and symbol-keyed cases are pinned by one test of a key whose such fields differ (CCR-QD-464)<br>1.50 (2026-11-22): BEH-QD-615 and BEH-QD-699: the questions and services store tests are titled for what they hold, once per key field (CCR-QD-464)<br>1.49 (2026-11-22): BEH-QD-698: the two release tests' titles are shortened (CCR-QD-464)<br>1.48 (2026-11-22): BEH-QD-700: the store-list test compares names as a set and the section claims no order (CCR-QD-464)<br>1.47 (2026-11-22): BEH-QD-698: a build whose parent subscribe throws, and a close whose release throws, are stated; its pinned-by paragraph is wrapped (CCR-QD-464)<br>1.46 (2026-11-22): BEH-QD-696 to BEH-QD-700: own enumerable string-keyed key fields, a parent whose subscribe throws, the derived stores named, the ordinal history in a dated note, and what the store-list test holds (CCR-QD-464)<br>1.45 (2026-11-22): BEH-QD-700 cites ADR-QD-185 and the change register only (CCR-QD-464)<br>1.44 (2026-11-22): BEH-QD-696 to BEH-QD-700: a derived store behind the dock model's stores; BEH-QD-465, BEH-QD-583 and BEH-QD-656 amended (ARCH-119, CCR-QD-464)<br>1.43 (2026-11-22): BEH-QD-615 drops the ordinal and is pinned by the per-store test<br>1.42 (2026-11-22): BEH-QD-616: the model holds no gate-watch state; its join is a derived store<br>1.41 (2026-11-22): BEH-QD-465 and BEH-QD-583 name the read half of a store ReadableStore (ARCH-119, CCR-QD-464)<br>1.40 (2026-11-22): BEH-QD-692: a throwing reporter is named by the option the caller passed (ARCH-118, ADR-QD-184, CCR-QD-463)<br>1.39 (2026-11-22): BEH-QD-507, BEH-QD-519 and BEH-QD-637 amended: a stopped reason is causeMessage's text of the cause (ADR-QD-182, CCR-QD-461)<br>1.38 (2026-11-21): BEH-QD-656: a capacity change's publish stops no read, and the diagnostics poll's Stopped is held (ARCH-115, CCR-QD-459)<br>1.37 (2026-11-20): BEH-QD-656 new; BEH-QD-638 amended: every listener is called, and what they threw is rethrown (ARCH-111, ADR-QD-177, CCR-QD-455)<br>1.36 (2026-11-19): BEH-QD-638 says a release that throws is swallowed, not stated (BEH-QD-584) (review iteration 3)<br>1.35 (2026-11-19): BEH-QD-638 narrows its no-escape rule to the registry and the thunk; a feed subscribe listener must not throw; BEH-QD-636's pin names TF24 (review iteration 2)<br>1.34 (2026-11-19): BEH-QD-636: a configure after the scope closed reads and publishes nothing (Phase 60 review WR-02)<br>1.33 (2026-11-19): BEH-QD-636..640; BEH-QD-323, 465, 506, 510 amended (ARCH-107, CCR-QD-451)<br>1.32 (2026-11-18): BEH-QD-616..620; BEH-QD-323, 465, 506, 507, 583, 584, 585 amended (ARCH-103, CCR-QD-447)<br>1.31 (2026-11-18): BEH-QD-611..615; BEH-QD-465, 573, 575, 216 amended (ARCH-102, CCR-QD-446)<br>1.30 (2026-11-16): BEH-QD-583: pinned by M38 and M45, M46 (review iteration 3 IN-04, IN-06; ARCH-96, CCR-QD-440)<br>1.29 (2026-11-16): BEH-QD-584: an unsubscribe that throws is not stated; configure swaps the registry before it re-merges; the same registry is not subscribed again after a watch that worked; an unrenderable throw is a fixed sentence (review iteration 3 IN-01, IN-02, IN-05; ARCH-96, CCR-QD-440)<br>1.28 (2026-11-16): BEH-QD-584: a configure after a failed subscribe subscribes again, with the same registry or another; a silent mend stays Failed until read (review iteration 2 IN-03; ARCH-96, CCR-QD-440)<br>1.27 (2026-11-16): BEH-QD-583: the same failure is the same name and message, not the stack (review iteration 2 IN-02; ARCH-96, CCR-QD-440)<br>1.26 (2026-11-16): BEH-QD-584: an unsubscribe that throws is stated and never repeated (review iteration 2 WR-01; ARCH-96, CCR-QD-440)<br>1.25 (2026-11-16): BEH-QD-583 and BEH-QD-584: a registry that throws is stated as the Failed gates view and its rows make no claim; Listed carries nothing; a closed model reads no registry (review WR-01, IN-02, IN-03; ARCH-96, CCR-QD-440)<br>1.24 (2026-11-16): BEH-QD-581 to 585; BEH-QD-465 amended and BEH-QD-217 corrected: the gate registry is the dock model's eighth store (ARCH-96, CCR-QD-440)<br>1.23 (2026-11-16): BEH-QD-215: a defaulted port with no name reads 'defaulted — unnamed' (ARCH-94 review WR-01)<br>1.22 (2026-11-16): BEH-QD-573 and BEH-QD-575 new; BEH-QD-215's defaulted is read from isPortDefault, not a name (ARCH-94, CCR-QD-438)<br>1.21 (2026-11-14): BEH-QD-521 to BEH-QD-525 new: one module owns a run a newer run supersedes (CCR-QD-428)<br>1.20 (2026-11-12): BEH-QD-519 and BEH-QD-520 new: the timeline states a stop and restarts; BEH-QD-465 (eight readouts), BEH-QD-509 and BEH-QD-510 restated (CCR-QD-427)<br>1.19 (2026-11-12): review fixes: a closed feed and a repeated command publish nothing; the notice keeps a persistent status region, alerts once per stop and shows its focus (ARCH-82, BEH-QD-507, BEH-QD-509, INV-QD-313, CCR-QD-425)<br>1.18 (2026-11-12): BEH-QD-465 restated (seven stores) and BEH-QD-323 restated (the model polls; useDiagnostics returns { status, reading }); BEH-QD-506..510 new (ARCH-82, CCR-QD-425)<br>1.17 (2026-11-11): The one internal hook, useGates, is in useGate.ts (ARCH-76, CCR-QD-418, ADR-QD-140)<br>1.16 (2026-11-11): BEH-QD-465 — the dock is one model (makeDockModel owns the six stores and pushes the rail, one configure, the model reads its source in its own scope); BEH-QD-466 — a choice from a list has one shape (HeldChoice's three arms, one cell in both sessions); BEH-QD-389's note names the dock model, not the owned hook (ARCH-74, ADR-QD-047 amendment, CCR-QD-416)<br>1.15 (2026-11-10): BEH-QD-429 (every panel shows a verdict through one treatment) and BEH-QD-430 (a record's outcome and obligation are read once) (ARCH-67, CCR-QD-409)<br>1.14 (2026-11-10): BEH-QD-399 added: the role tree is the role walk as flat rows, keyed by identity, stack-safe at 20,000 deep, a repeated role a leaf pointing at its first occurrence; BEH-QD-214's diamond requirement amended to match (ADR-QD-128, ARCH-64, CCR-QD-406)<br>1.13 (2026-11-10): BEH-QD-389 — the dock's tab, filters, selection and replay are a session the dock owns: pair the whole timeline then filter, count the whole timeline, select opens the inspector, replay opens the simulator and re-seeds (ARCH-63, ADR-QD-047, CCR-QD-405)<br>1.12 (2026-11-09): BEH-QD-337 — what the explorer shows is a session the dock owns; BEH-QD-211 and BEH-QD-213 gain a sentence each (ARCH-58, ADR-QD-047, CCR-QD-394)<br>1.11 (2026-11-08): BEH-QD-233 — every surface registers through one internal useGates over a writer the provider resolves once (ARCH-49, ADR-QD-111, CCR-QD-388)<br>1.10 (2026-10-08): the screens' mechanics (`policiesSeen`, `PolicyTree`, the lens) are package-private; specified here because the dock relies on them (ARCH-40, ADR-QD-047, CCR-QD-321)<br>1.9 (2026-10-08): BEH-QD-323 — a reading supplied to the dock is one `reading` prop of `DiagnosticsReading`, merged field by field by `mergeReading`, replacing the five props `wiring`, `activity`, `portCalls`, `questions` and `hydration`; the superseded `hydrationMismatches` is removed from the dock and `QuestionsPanel` (**breaking**, ARCH-44, reverses the layout half of ARCH-24's D-24-c, CCR-QD-241)<br>1.8 (2026-10-08): BEH-QD-323 — under a `QadiProvider` the shared build comes from `useDevtoolsFeed()`'s layer, the provider's own build, rather than a hoisted context (ARCH-34, BEH-QD-327, CCR-QD-240)<br>1.7 (2026-10-08): BEH-QD-233 — a registry built by `makeGateRegistry` reports a colliding id by default (ARCH-43, CCR-QD-250)<br>1.6 (2026-10-08): BEH-QD-211 — two structurally equal *declared* policies are one entry under the first declared name, and the explorer and the role viewer keep what they show when their list moves (ARCH-33, INV-QD-107, CCR-QD-206)<br>1.5 (2026-10-07): BEH-QD-233 — a hook that asks several questions (`usePolicies`, `useQuestions`) lists one instance per question, each under `<useId>/<name>`; the panel shows the new kind strings as they are (ARCH-23, ADR-QD-103, CCR-QD-201)<br>1.4 (2026-10-07): BEH-QD-323 — diagnostics are sampled by the model, and a sample that changed nothing changes nothing; BEH-QD-218's table says what the dock can obtain for itself when handed `diagnostics` (ARCH-24, CCR-QD-200)<br>1.3 (2026-10-07): BEH-QD-215 — all seven required services are listed (`CustomPredicate` and `SignatureHistory` were missing); the five port rows are the registry's, in its order, and each says whether it is the description's fail-closed default, or a wrapper around it (`PortReport.defaulted`) (ARCH-21, CCR-QD-198)<br>1.2 (2026-10-05): BEH-QD-216 names a decision log's `clear` rather than the removed `decisionSinkRing`'s (CCR-QD-181)<br>1.1 (2026-08-24): BEH-QD-233, BEH-QD-234 — a guard may record that it exists, and the lens points at one; BEH-QD-217's per-instance prohibition withdrawn and its keying requirement restated; its hydration-counts requirement superseded by BEH-QD-231 (CCR-QD-072, CCR-QD-073)<br>1.0 (2026-08-24): Initial release (CCR-QD-068) |
+> | Change History | 1.85 (2026-11-28): BEH-QD-811 to BEH-QD-814 new; BEH-QD-773, BEH-QD-745, BEH-QD-636, BEH-QD-733, BEH-QD-755 and BEH-QD-616 restated for the prologue's cell, the pair writer and the failure memo (ARCH-142, ADR-QD-208, CCR-QD-487)<br>1.84 (2026-11-27): BEH-QD-796 to BEH-QD-800 new: the join reads the gates feed's two reads through two matchers over one folded input (ARCH-139, ADR-QD-205, CCR-QD-484)<br>1.83 (2026-11-26): BEH-QD-776 to BEH-QD-780 new; BEH-QD-759 restated for the reducer, with the three new test files in its Pinned by and its Decision line naming ADR-QD-201; BEH-QD-509 links BEH-QD-776 and BEH-QD-777 (CCR-QD-480)<br>1.82 (2026-11-25): BEH-QD-771 to BEH-QD-773 new; BEH-QD-507, BEH-QD-519 and BEH-QD-637 split an interruption from outside from a run that interrupts itself; BEH-QD-521 to BEH-QD-525, BEH-QD-636, BEH-QD-742, BEH-QD-744 and BEH-QD-745 name the stated run and the prologue in their text or pins; the INV-QD-313 links move (CCR-QD-479)<br>1.81 (2026-11-25): BEH-QD-761 to BEH-QD-765 new; BEH-QD-699 renamed to five computed stores with its links; BEH-QD-700, BEH-QD-735, BEH-QD-741, BEH-QD-742, BEH-QD-743 and BEH-QD-218 restated for the hydration store (CCR-QD-477)<br>1.80 (2026-11-25): BEH-QD-756 states what each of the four pinned refusals of useConfigured refuses, and that only the fourth tells a function property from a method (CCR-QD-476)<br>1.79 (2026-11-25): the mutation enforcement of the lens session names the devtools mutation run over src/model, not a lens group of stryker.devtools.mjs (CCR-QD-476)<br>1.78 (2026-11-25): BEH-QD-756 states the three pinned refusals of useConfigured, each a @ts-expect-error beside an accepted twin (CCR-QD-476)<br>1.77 (2026-11-25): BEH-QD-756 to BEH-QD-760, and BEH-QD-734 and BEH-QD-736 re-pinned (CCR-QD-476)<br>1.76 (2026-11-25): BEH-QD-737 pinned-by: the two subscription titles and the lens questions characterisation (CCR-QD-476)<br>1.75 (2026-11-25): the new test file DiagnosticsFeed.superseded.test.ts is named where a superseded run's sample and the sampled flag are pinned (CCR-QD-475)<br>1.74 (2026-11-25): the test that pins a sample's four fields reads the raw sample and is named for it (CCR-QD-475)<br>1.73 (2026-11-25): BEH-QD-323, BEH-QD-617, BEH-QD-637, BEH-QD-639, BEH-QD-640 and BEH-QD-699 restated; the Invariant lines of BEH-QD-751 to BEH-QD-755 link INV-QD-411 and INV-QD-412 (CCR-QD-475)<br>1.72 (2026-11-25): BEH-QD-751 to BEH-QD-755: the diagnostics fold, its sink, Off by the constant, the reading's fields and the transition table (CCR-QD-475)<br>1.71 (2026-11-25): the module and its two test files are renamed from DiagnosticsStore to Diagnostics (CCR-QD-475)<br>1.70 (2026-11-25): BEH-QD-656 carries the Amended 2026-11-25 banner for the requirement that a listener's throw on a record or a sample ends the read or poll; its Pinned by and BEH-QD-742's name LF1 to LF3 (CCR-QD-473)<br>1.69 (2026-11-25): BEH-QD-656 gains the requirement that a listener's throw on a record or a sample ends the read or poll and says Stopped; the Pinned by of BEH-QD-656, BEH-QD-728, BEH-QD-741, BEH-QD-742 and BEH-QD-745 name DL1 to DL9 and the lens DL10, DL18 to DL20, F32 and TF37's two reads (CCR-QD-473)<br>1.68 (2026-11-24): BEH-QD-742 to BEH-QD-745 new; BEH-QD-465, BEH-QD-656, BEH-QD-699, BEH-QD-700, BEH-QD-728 and BEH-QD-735 restated (CCR-QD-473)<br>1.67 (2026-11-24): BEH-QD-741 (CCR-QD-473)<br>1.66 (2026-11-24): BEH-QD-736, BEH-QD-739: hover and choose from idle are reached only headlessly or by a script in the click's task (CCR-QD-472)<br>1.65 (2026-11-24): BEH-QD-737: the adapter does not catch a subscriber's failure, replacing 'reaches the dispatch' (CCR-QD-472)<br>1.64 (2026-11-24): BEH-QD-736: hover and choose from idle are reached by the adapter between a pick and its listeners coming off (CCR-QD-472)<br>1.63 (2026-11-24): BEH-QD-739: a hover leaves the reveal and moves nothing from idle (CCR-QD-472)<br>1.62 (2026-11-24): BEH-QD-737 and BEH-QD-739 restated: the swallowed click's default action, the click placed by its element when it reports no pointer, the capture wording, and the reveal dropped by cancel and highlight (ADR-QD-193, CCR-QD-472)<br>1.61 (2026-11-24): BEH-QD-737 to BEH-QD-739 new; BEH-QD-234, BEH-QD-700 and BEH-QD-735 restated (ADR-QD-193, CCR-QD-472)<br>1.60 (2026-11-24): BEH-QD-736: the lens is a headless session, and a no-op publishes nothing (ADR-QD-193, CCR-QD-472)<br>1.59 (2026-11-24): BEH-QD-731: a bare timeline feed starts no read and shows what the empty source showed (ADR-QD-192, CCR-QD-471)<br>1.58 (2026-11-24): BEH-QD-731 to BEH-QD-735 new; BEH-QD-465, BEH-QD-584, BEH-QD-619 and BEH-QD-636 to BEH-QD-639 restated (ADR-QD-192, CCR-QD-471)<br>1.57 (2026-11-24): the feeds and the dock model are built bare (ADR-QD-192, CCR-QD-471)<br>1.56 (2026-11-24): the compiled diagnostics fence builds bare and configures (ADR-QD-192, CCR-QD-471)<br>1.55 (2026-11-24): DiagnosticsOptions accepts undefined per field (ADR-QD-192, CCR-QD-471)<br>1.54 (2026-11-24): BEH-QD-726, BEH-QD-727 and BEH-QD-730 new; BEH-QD-636 and BEH-QD-656 restated for the one store and the bound a capacity means (ADR-QD-191, CCR-QD-470)<br>1.53 (2026-11-24): BEH-QD-728 and INV-QD-401: a capacity the timeline refuses changes nothing in configure (ADR-QD-191, CCR-QD-470)<br>1.52 (2026-11-23): BEH-QD-466: the simulation session holds a SeededChoice (ADR-QD-187, CCR-QD-466)<br>1.51 (2026-11-22): BEH-QD-696: the inherited, non-enumerable and symbol-keyed cases are pinned by one test of a key whose such fields differ (CCR-QD-464)<br>1.50 (2026-11-22): BEH-QD-615 and BEH-QD-699: the questions and services store tests are titled for what they hold, once per key field (CCR-QD-464)<br>1.49 (2026-11-22): BEH-QD-698: the two release tests' titles are shortened (CCR-QD-464)<br>1.48 (2026-11-22): BEH-QD-700: the store-list test compares names as a set and the section claims no order (CCR-QD-464)<br>1.47 (2026-11-22): BEH-QD-698: a build whose parent subscribe throws, and a close whose release throws, are stated; its pinned-by paragraph is wrapped (CCR-QD-464)<br>1.46 (2026-11-22): BEH-QD-696 to BEH-QD-700: own enumerable string-keyed key fields, a parent whose subscribe throws, the derived stores named, the ordinal history in a dated note, and what the store-list test holds (CCR-QD-464)<br>1.45 (2026-11-22): BEH-QD-700 cites ADR-QD-185 and the change register only (CCR-QD-464)<br>1.44 (2026-11-22): BEH-QD-696 to BEH-QD-700: a derived store behind the dock model's stores; BEH-QD-465, BEH-QD-583 and BEH-QD-656 amended (ARCH-119, CCR-QD-464)<br>1.43 (2026-11-22): BEH-QD-615 drops the ordinal and is pinned by the per-store test<br>1.42 (2026-11-22): BEH-QD-616: the model holds no gate-watch state; its join is a derived store<br>1.41 (2026-11-22): BEH-QD-465 and BEH-QD-583 name the read half of a store ReadableStore (ARCH-119, CCR-QD-464)<br>1.40 (2026-11-22): BEH-QD-692: a throwing reporter is named by the option the caller passed (ARCH-118, ADR-QD-184, CCR-QD-463)<br>1.39 (2026-11-22): BEH-QD-507, BEH-QD-519 and BEH-QD-637 amended: a stopped reason is causeMessage's text of the cause (ADR-QD-182, CCR-QD-461)<br>1.38 (2026-11-21): BEH-QD-656: a capacity change's publish stops no read, and the diagnostics poll's Stopped is held (ARCH-115, CCR-QD-459)<br>1.37 (2026-11-20): BEH-QD-656 new; BEH-QD-638 amended: every listener is called, and what they threw is rethrown (ARCH-111, ADR-QD-177, CCR-QD-455)<br>1.36 (2026-11-19): BEH-QD-638 says a release that throws is swallowed, not stated (BEH-QD-584) (review iteration 3)<br>1.35 (2026-11-19): BEH-QD-638 narrows its no-escape rule to the registry and the thunk; a feed subscribe listener must not throw; BEH-QD-636's pin names TF24 (review iteration 2)<br>1.34 (2026-11-19): BEH-QD-636: a configure after the scope closed reads and publishes nothing (Phase 60 review WR-02)<br>1.33 (2026-11-19): BEH-QD-636..640; BEH-QD-323, 465, 506, 510 amended (ARCH-107, CCR-QD-451)<br>1.32 (2026-11-18): BEH-QD-616..620; BEH-QD-323, 465, 506, 507, 583, 584, 585 amended (ARCH-103, CCR-QD-447)<br>1.31 (2026-11-18): BEH-QD-611..615; BEH-QD-465, 573, 575, 216 amended (ARCH-102, CCR-QD-446)<br>1.30 (2026-11-16): BEH-QD-583: pinned by M38 and M45, M46 (review iteration 3 IN-04, IN-06; ARCH-96, CCR-QD-440)<br>1.29 (2026-11-16): BEH-QD-584: an unsubscribe that throws is not stated; configure swaps the registry before it re-merges; the same registry is not subscribed again after a watch that worked; an unrenderable throw is a fixed sentence (review iteration 3 IN-01, IN-02, IN-05; ARCH-96, CCR-QD-440)<br>1.28 (2026-11-16): BEH-QD-584: a configure after a failed subscribe subscribes again, with the same registry or another; a silent mend stays Failed until read (review iteration 2 IN-03; ARCH-96, CCR-QD-440)<br>1.27 (2026-11-16): BEH-QD-583: the same failure is the same name and message, not the stack (review iteration 2 IN-02; ARCH-96, CCR-QD-440)<br>1.26 (2026-11-16): BEH-QD-584: an unsubscribe that throws is stated and never repeated (review iteration 2 WR-01; ARCH-96, CCR-QD-440)<br>1.25 (2026-11-16): BEH-QD-583 and BEH-QD-584: a registry that throws is stated as the Failed gates view and its rows make no claim; Listed carries nothing; a closed model reads no registry (review WR-01, IN-02, IN-03; ARCH-96, CCR-QD-440)<br>1.24 (2026-11-16): BEH-QD-581 to 585; BEH-QD-465 amended and BEH-QD-217 corrected: the gate registry is the dock model's eighth store (ARCH-96, CCR-QD-440)<br>1.23 (2026-11-16): BEH-QD-215: a defaulted port with no name reads 'defaulted — unnamed' (ARCH-94 review WR-01)<br>1.22 (2026-11-16): BEH-QD-573 and BEH-QD-575 new; BEH-QD-215's defaulted is read from isPortDefault, not a name (ARCH-94, CCR-QD-438)<br>1.21 (2026-11-14): BEH-QD-521 to BEH-QD-525 new: one module owns a run a newer run supersedes (CCR-QD-428)<br>1.20 (2026-11-12): BEH-QD-519 and BEH-QD-520 new: the timeline states a stop and restarts; BEH-QD-465 (eight readouts), BEH-QD-509 and BEH-QD-510 restated (CCR-QD-427)<br>1.19 (2026-11-12): review fixes: a closed feed and a repeated command publish nothing; the notice keeps a persistent status region, alerts once per stop and shows its focus (ARCH-82, BEH-QD-507, BEH-QD-509, INV-QD-313, CCR-QD-425)<br>1.18 (2026-11-12): BEH-QD-465 restated (seven stores) and BEH-QD-323 restated (the model polls; useDiagnostics returns { status, reading }); BEH-QD-506..510 new (ARCH-82, CCR-QD-425)<br>1.17 (2026-11-11): The one internal hook, useGates, is in useGate.ts (ARCH-76, CCR-QD-418, ADR-QD-140)<br>1.16 (2026-11-11): BEH-QD-465 — the dock is one model (makeDockModel owns the six stores and pushes the rail, one configure, the model reads its source in its own scope); BEH-QD-466 — a choice from a list has one shape (HeldChoice's three arms, one cell in both sessions); BEH-QD-389's note names the dock model, not the owned hook (ARCH-74, ADR-QD-047 amendment, CCR-QD-416)<br>1.15 (2026-11-10): BEH-QD-429 (every panel shows a verdict through one treatment) and BEH-QD-430 (a record's outcome and obligation are read once) (ARCH-67, CCR-QD-409)<br>1.14 (2026-11-10): BEH-QD-399 added: the role tree is the role walk as flat rows, keyed by identity, stack-safe at 20,000 deep, a repeated role a leaf pointing at its first occurrence; BEH-QD-214's diamond requirement amended to match (ADR-QD-128, ARCH-64, CCR-QD-406)<br>1.13 (2026-11-10): BEH-QD-389 — the dock's tab, filters, selection and replay are a session the dock owns: pair the whole timeline then filter, count the whole timeline, select opens the inspector, replay opens the simulator and re-seeds (ARCH-63, ADR-QD-047, CCR-QD-405)<br>1.12 (2026-11-09): BEH-QD-337 — what the explorer shows is a session the dock owns; BEH-QD-211 and BEH-QD-213 gain a sentence each (ARCH-58, ADR-QD-047, CCR-QD-394)<br>1.11 (2026-11-08): BEH-QD-233 — every surface registers through one internal useGates over a writer the provider resolves once (ARCH-49, ADR-QD-111, CCR-QD-388)<br>1.10 (2026-10-08): the screens' mechanics (`policiesSeen`, `PolicyTree`, the lens) are package-private; specified here because the dock relies on them (ARCH-40, ADR-QD-047, CCR-QD-321)<br>1.9 (2026-10-08): BEH-QD-323 — a reading supplied to the dock is one `reading` prop of `DiagnosticsReading`, merged field by field by `mergeReading`, replacing the five props `wiring`, `activity`, `portCalls`, `questions` and `hydration`; the superseded `hydrationMismatches` is removed from the dock and `QuestionsPanel` (**breaking**, ARCH-44, reverses the layout half of ARCH-24's D-24-c, CCR-QD-241)<br>1.8 (2026-10-08): BEH-QD-323 — under a `QadiProvider` the shared build comes from `useDevtoolsFeed()`'s layer, the provider's own build, rather than a hoisted context (ARCH-34, BEH-QD-327, CCR-QD-240)<br>1.7 (2026-10-08): BEH-QD-233 — a registry built by `makeGateRegistry` reports a colliding id by default (ARCH-43, CCR-QD-250)<br>1.6 (2026-10-08): BEH-QD-211 — two structurally equal *declared* policies are one entry under the first declared name, and the explorer and the role viewer keep what they show when their list moves (ARCH-33, INV-QD-107, CCR-QD-206)<br>1.5 (2026-10-07): BEH-QD-233 — a hook that asks several questions (`usePolicies`, `useQuestions`) lists one instance per question, each under `<useId>/<name>`; the panel shows the new kind strings as they are (ARCH-23, ADR-QD-103, CCR-QD-201)<br>1.4 (2026-10-07): BEH-QD-323 — diagnostics are sampled by the model, and a sample that changed nothing changes nothing; BEH-QD-218's table says what the dock can obtain for itself when handed `diagnostics` (ARCH-24, CCR-QD-200)<br>1.3 (2026-10-07): BEH-QD-215 — all seven required services are listed (`CustomPredicate` and `SignatureHistory` were missing); the five port rows are the registry's, in its order, and each says whether it is the description's fail-closed default, or a wrapper around it (`PortReport.defaulted`) (ARCH-21, CCR-QD-198)<br>1.2 (2026-10-05): BEH-QD-216 names a decision log's `clear` rather than the removed `decisionSinkRing`'s (CCR-QD-181)<br>1.1 (2026-08-24): BEH-QD-233, BEH-QD-234 — a guard may record that it exists, and the lens points at one; BEH-QD-217's per-instance prohibition withdrawn and its keying requirement restated; its hydration-counts requirement superseded by BEH-QD-231 (CCR-QD-072, CCR-QD-073)<br>1.0 (2026-08-24): Initial release (CCR-QD-068) |
 
 _Previous: [27 — The Devtools Timeline](./27-devtools-timeline.md)_
 
@@ -2430,6 +2430,12 @@ the view) and, for the rule that makes a store keep its reference, by the derive
 >
 > **Amended 2026-11-22 (ARCH-119, CCR-QD-464).** The second requirement allowed the model a closed flag and a last
 > join and now allows none: its join is a derived store ([BEH-QD-699](#beh-qd-699-the-dock-models-five-computed-stores-are-derived-stores)).
+>
+> **Amended in CCR-QD-487 (ARCH-142, 2026-11-28).** The failure key of each source is held by one memo, `makeFailureMemo`
+> in `GatesFeed.ts`, with one instance for the registry's read and one for the questions thunk's, which compares the key
+> and never the reason and forgets it on every read
+> ([BEH-QD-814](#beh-qd-814-each-gates-source-keeps-its-previous-failure-while-its-key-repeats)). The third requirement is
+> unchanged, and the pinned rows grow by the file that holds the memo's cases.
 
 ```
 REQUIREMENT: The gates feed, built in the model's scope, MUST own the registry
@@ -2468,11 +2474,13 @@ export interface GatesSnapshot {
 The registry watch used to live in the model as eight mutable bindings, and the questions thunk was sampled by the diagnostics
 poll. Both are host code and both can throw, so one module holds both with one policy: a throw is a statement in the snapshot
 and never a stop. Two failures are the same failure by a key, an error's name and message, because one throw renders a
-different stack from each call path ([BEH-QD-583](#beh-qd-583-the-questions-store-is-one-moment-and-keeps-its-reference-when-nothing-moved)).
+different stack from each call path ([BEH-QD-583](#beh-qd-583-the-questions-store-is-one-moment-and-keeps-its-reference-when-nothing-moved)),
+and the key is held and compared by `makeFailureMemo`, one memo for each source.
 The registry rules ([BEH-QD-584](#beh-qd-584-the-gate-registry-is-a-model-input-subscribed-for-the-models-scope)) moved with the
 code and changed in no word.
 
-Pinned by `packages/devtools/test/model/GatesFeed.test.ts` (the G cases, T1 to T7 and GP2).
+Pinned by `packages/devtools/test/model/GatesFeed.test.ts` (the G cases, T1 to T7 and GP2) and
+`packages/devtools/test/model/GatesFeed.failures.test.ts` (GF1 to GF8, each source's kept failure).
 Specified in ADR-QD-169 (CCR-QD-447, D-01, D-02, D-03).
 
 ## BEH-QD-617: The questions are a dock input, read on the diagnostics cadence
@@ -2628,6 +2636,11 @@ REQUIREMENT: `configure` on a feed whose scope has closed MUST read nothing and 
 > **Amended 2026-11-19 (Phase 60 review, WR-02).** `configure` after the scope closed re-read nothing but emptied the
 > timeline on a resize and published `Reading` over a `Stopped` status. It now returns at once, like the diagnostics and gates
 > feeds' `configure`.
+>
+> **Amended in CCR-QD-487 (ARCH-142, 2026-11-28).** The row it cites for the prologue, CP1, asserts that a configure after
+> the close reaches the normaliser, the sameness and the steps zero times and leaves `held()` as it was, even for an input
+> the normaliser would refuse. The guard is the first line of the prologue's `configure`, over the feed's own run
+> ([BEH-QD-811](#beh-qd-811-the-configure-prologue-holds-each-feeds-inputs)). The requirements are unchanged.
 
 `status` is `Reading` or `Stopped { reason }`. A source an earlier call set and a later `configure` omits reads as
 `undefined`, and a capacity as `DEFAULT_TIMELINE_CAPACITY`, so `configure({ source })` after a capacity was set changes the
@@ -2635,7 +2648,7 @@ bound only when the store holds another: then the timeline empties and the sourc
 
 Pinned by `packages/devtools/test/model/TimelineFeed.test.ts`, through the root (TF6, TF19, TF24),
 `packages/devtools/test/model/ConfigurePrologue.test.ts` (CP1, a configure after the close calls
-nothing past the closed guard, even for input the normaliser would refuse) and
+nothing past the closed guard, even for input the normaliser would refuse, and leaves `held()` as it was) and
 `packages/devtools/test/model/StatedRun.characterisation.test.ts` (SC12, a configure after a feed's
 scope closed reads and publishes nothing, a capacity the timeline refuses included).
 
@@ -3235,6 +3248,11 @@ Specified in ADR-QD-192 (CCR-QD-471).
 > **Decision:** [ADR-QD-192](../decisions/192-feeds-and-the-dock-model-take-inputs-only-through-configure.md) ·
 > **Scope:** [ADR-QD-162](../decisions/162-gates-are-the-dock-models-eighth-store-and-their-states-are-stated-once.md) ·
 > **Invariant:** [INV-QD-403](../invariants.md#inv-qd-403-a-configure-that-moves-no-input-reaches-no-host-code-the-retry-of-a-failed-watch-excepted)
+>
+> **Amended in CCR-QD-487 (ARCH-142, 2026-11-28).** The paragraph below said the gates feed returns early on a comparison
+> written over its own held and wanted inputs. The feed supplies that comparison as the rule's sameness, `(a, b) =>
+> sameFields(a, b) && watchFailure === undefined`, and the prologue's `configure` returns on it before it writes the held
+> inputs ([BEH-QD-811](#beh-qd-811-the-configure-prologue-holds-each-feeds-inputs)). The requirements are unchanged.
 
 ```
 REQUIREMENT: A `configure` on a gates feed whose `subscribe` threw MUST subscribe again, with the
@@ -3245,9 +3263,9 @@ REQUIREMENT: A registry that mends without announcing MUST stay `Failed` until i
 ```
 
 The rule of [BEH-QD-732](#beh-qd-732-a-configure-in-which-no-input-moved-changes-nothing) answers "did an input move?", and a
-failed subscription has no other way back than a second subscribe, which must fire when nothing moved. So the gates feed
-returns early on `sameFields(held, wanted) && watchFailure === undefined`, and the retry is the one stated exception rather
-than a sentinel written into the rule. The exception is narrow: a registry whose `subscribe` keeps throwing is subscribed
+failed subscription has no other way back than a second subscribe, which must fire when nothing moved. So the gates feed's
+sameness is `(a, b) => sameFields(a, b) && watchFailure === undefined`, which the prologue returns early on, and the retry
+is the one stated exception rather than a sentinel written into the rule. The exception is narrow: a registry whose `subscribe` keeps throwing is subscribed
 again once per `configure`, and a registry that works is subscribed once. A registry that mended quietly is not read by a
 `configure` that moves nothing, because that read would run host code a host that configures on every commit never asked
 for; a `configure` that moves an input, the `intervalMillis` for one, reads it
@@ -3732,6 +3750,11 @@ started keeps reading the thunk). Specified in ADR-QD-194 (CCR-QD-473).
 > **Decision:** [ADR-QD-194](../decisions/194-a-run-of-calls-applies-every-call-whatever-one-throws.md) ·
 > **Scope:** [ADR-QD-047](../decisions/047-a-headless-devtools-model.md) ·
 > **Invariant:** [INV-QD-407](../invariants.md#inv-qd-407-a-configure-leaves-no-input-unapplied-whatever-a-listener-throws)
+>
+> **Amended in CCR-QD-487 (ARCH-142, 2026-11-28).** The row it cites for the prologue, CP5, asserts what a caller
+> observes of a nested configure through the prologue's own interface: the nested call compares against the inputs the
+> outer call wrote, and `held()` ends as the inner call's. What each feed holds after one is
+> [BEH-QD-812](#beh-qd-812-a-configure-nested-in-a-step-decides-what-each-feed-holds). The requirements are unchanged.
 
 ```
 REQUIREMENT: A `configure` a listener makes from inside a step MUST leave the model on the inputs of that
@@ -3745,8 +3768,8 @@ held inputs when it runs, never a copy taken at entry, so each finds its input a
 listener that changes the inputs on every notification does not terminate, as with any store: the model does not detect
 it and the host's listener is what loops.
 
-Pinned by `packages/devtools/test/model/ConfigurePrologue.test.ts` (CP5, a configure nested in a step decides, because
-the steps read the held input when they run), `packages/devtools/test/model/StatedRun.test.ts` (ST16, a starting state that
+Pinned by `packages/devtools/test/model/ConfigurePrologue.test.ts` (CP5, a configure nested in a step decides: it compares
+against the inputs the outer call wrote, and `held()` ends as the inner call's inputs), `packages/devtools/test/model/StatedRun.test.ts` (ST16, a starting state that
 starts a newer run leaves only the newer engine running),
 `packages/devtools/test/model/DockModel.listeners.test.ts` (DL17, a listener that configures the dock again from
 inside a step leaves the model where a plain `configure` with those inputs leaves a fresh one) and
@@ -3895,6 +3918,11 @@ root's DiagnosticsReading carries questions") and gate 14 (`scripts/check-packag
 > **Decision:** [ADR-QD-196](../decisions/196-the-diagnostics-feed-folds-its-reading-as-a-value.md) ·
 > **Scope:** [ADR-QD-173](../decisions/173-the-devtools-headless-interface-is-its-feeds.md) ·
 > **Invariant:** [INV-QD-411](../invariants.md#inv-qd-411-the-diagnostics-reading-changes-identity-only-when-a-field-moved-and-an-equal-field-keeps-its-reference)
+>
+> **Amended in CCR-QD-487 (ARCH-142, 2026-11-28).** The record said an unchanged pair publishes nothing and left open which
+> function compares the pair. `show` is one call of `makePairWriter` in `ExternalStore.ts`, which compares the status and
+> the reading with the held snapshot's by identity and builds only when one moved
+> ([BEH-QD-813](#beh-qd-813-an-unchanged-two-part-snapshot-publishes-nothing-and-builds-nothing)). The table is unchanged.
 
 ```
 REQUIREMENT: The feed MUST hold its reading in the one snapshot it publishes, `{ status, reading }`, and one
@@ -3918,7 +3946,8 @@ REQUIREMENT: Every transition MUST publish what the table states, and no other.
 The rows are publishes the feed makes, not states it can be in: the table's left column is the driver, and the tape the
 characterisation compares is the status tag, whether a stop had sampled, whether the reading is the previous publish's
 object and which of the four fields changed reference. A reading's identity is read, never its value, so the tape holds
-whatever fields the reading carries beyond those four.
+whatever fields the reading carries beyond those four. A pair whose status and reading are the ones the held snapshot holds
+publishes nothing and builds nothing, by the pair writer `show` is one call of.
 
 Pinned by `packages/devtools/test/model/DiagnosticsFeed.characterisation.test.ts` (FC1 to FC10, one row of the table each).
 Specified in ADR-QD-196 (CCR-QD-475).
@@ -4388,31 +4417,44 @@ Specified in ADR-QD-200 (CCR-QD-479).
 > **Decision:** [ADR-QD-200](../decisions/200-one-scoped-run-that-states-its-stop.md) ·
 > **Scope:** [ADR-QD-192](../decisions/192-feeds-and-the-dock-model-take-inputs-only-through-configure.md) ·
 > **Invariant:** [INV-QD-420](../invariants.md#inv-qd-420-a-configure-reads-nothing-after-close-and-moves-nothing-before-its-input-is-complete-and-changed)
+>
+> **Amended in CCR-QD-487 (ARCH-142, 2026-11-28).** The record gave the prologue a rule that carried the feed's reader and
+> setter of its inputs, and listed the order of the calls as one thing a row asserts. The prologue owns the
+> cell: `makeConfigure(owner, rule, steps)` takes the feed's run as its owner and a rule of three facts, writes the held
+> inputs in its own lines and answers them through `held()`
+> ([BEH-QD-811](#beh-qd-811-the-configure-prologue-holds-each-feeds-inputs)). The requirements below say so, and the rows
+> are named for what a caller observes of them. The title is kept so that every link to it holds.
 
 The timeline feed, the diagnostics feed and the gates feed take their inputs only through `configure`, and each did the same
-five things before it did anything of its own. One package-private function, `makeConfigure(rule, steps)` in
-`ConfigurePrologue.ts`, states them in order, and a feed supplies the rule and the steps.
+things before it did anything of its own. One package-private function, `makeConfigure(owner, rule, steps)` in
+`ConfigurePrologue.ts`, states them in order, and a feed supplies its run as the owner, the rule and the steps.
 
 ```
 REQUIREMENT: A `configure` after the owning scope has closed MUST call nothing past the closed guard, even for an input the
              normaliser would refuse.
-REQUIREMENT: A refused input MUST throw from the normaliser before the held inputs are read, compared, held or stepped.
-REQUIREMENT: An input the identity gate calls the same MUST return before the hold and the steps.
-REQUIREMENT: A changed input MUST be held before the steps run, and the steps MUST receive the wanted inputs and the ones
-             held before them.
+REQUIREMENT: A refused input MUST throw from the normaliser before the held inputs are read, compared or written, or a step
+             runs.
+REQUIREMENT: An input the identity gate calls the same MUST return before the write and the steps.
+REQUIREMENT: The prologue MUST write the held inputs before the steps run, and the feed MUST read them only through `held()`.
+REQUIREMENT: The steps MUST receive the wanted inputs and the ones held before them.
 REQUIREMENT: The identity gate MUST receive the held inputs first and the wanted ones second.
 ```
 
-The identity gate is a parameter, because "the same" differs: the diagnostics feed compares absent options, and the gates feed
-also retries a failed watch. The held input is written before the steps run and the steps read it when they run, so a
-`configure` nested in a step decides ([BEH-QD-745](#beh-qd-745-a-configure-made-from-inside-a-step-decides-the-end-state-and-a-listener-that-always-reconfigures-never-ends)).
+The identity gate is the rule's sameness, because "the same" differs: the diagnostics feed compares absent options, and the
+gates feed also retries a failed watch. The held inputs are written before the steps run and the steps read them when they
+run, so a `configure` nested in a step decides ([BEH-QD-745](#beh-qd-745-a-configure-made-from-inside-a-step-decides-the-end-state-and-a-listener-that-always-reconfigures-never-ends)).
 The gates feed shares only the prologue, and keeps forking its cadence before it publishes
 ([BEH-QD-744](#beh-qd-744-the-work-a-status-announces-starts-whatever-a-listener-throws-on-that-status)).
 
 Pinned by `packages/devtools/test/model/ConfigurePrologue.test.ts` (CP1 to CP8: the closed guard, the refusal, the gate, the
-hold, a nested configure, the gate's argument order, a step that throws and the order of the calls) and
+held inputs inside the steps, a nested configure, the gate's argument order, a step that throws and `held()` before and
+after; each asserts what a caller observes, counted and never ordered, and the four rows that name their neighbours hold the
+order together),
+`packages/devtools/test/model/ConfigureHeld.characterisation.test.ts` (CH1 to CH6, what each feed holds after a nested
+configure and after the scope closed) and
 `packages/devtools/test/model/StatedRun.characterisation.test.ts` (SC12, a configure after a feed's scope closed reads and
-publishes nothing, a capacity the timeline refuses included). Specified in ADR-QD-200 (CCR-QD-479).
+publishes nothing, a capacity the timeline refuses included). Specified in ADR-QD-200 (CCR-QD-479) and ADR-QD-208
+(CCR-QD-487).
 
 ## BEH-QD-776: A stop notice's box derives its own key, and a notice passes none
 
@@ -4719,3 +4761,158 @@ Pinned by `packages/devtools/test/surface.test.ts` (the root exports exactly its
 among them), `packages/devtools/test/surface.tst.ts` (the root's names and kinds, and that the join's own names are not
 reachable from it) and `packages/devtools/test/model/Gates.join.characterisation.test.ts` (it imports the reads from the root).
 Specified in ADR-QD-205 (CCR-QD-484).
+
+## BEH-QD-811: The configure prologue holds each feed's inputs
+
+> **Decision:** [ADR-QD-208](../decisions/208-the-configure-prologue-owns-the-held-input.md) ·
+> **Scope:** [ADR-QD-192](../decisions/192-feeds-and-the-dock-model-take-inputs-only-through-configure.md) ·
+> **Invariant:** [INV-QD-435](../invariants.md#inv-qd-435-a-feed-holds-no-copy-of-its-inputs)
+
+```
+REQUIREMENT: The prologue MUST write the inputs a feed holds only in `configure`, after the sameness has called the wanted
+             inputs changed and before the steps run.
+REQUIREMENT: A feed MUST read the inputs it holds only through `held()`, which answers the first inputs before any
+             `configure` and the last one written after it.
+REQUIREMENT: A `configure` after the owning scope has closed MUST call nothing past the closed guard, so it reads nothing,
+             holds nothing and throws nothing, even for an input the normaliser would refuse.
+```
+
+```ts
+export const makeConfigure: <Raw, Held>(
+  owner: ConfigureOwner,
+  rule: ConfigureRule<Raw, Held>,
+  steps: (wanted: Held, before: Held) => void,
+) => Configured<Raw, Held>;
+```
+
+The timeline feed, the diagnostics feed and the gates feed each declared a cell for the inputs they held and handed the
+prologue a reader of it, a setter and a closed flag. `makeConfigure` in `ConfigurePrologue.ts` returns `{ configure, held }`
+and owns the cell: it is a closure-local value that the returned `configure` writes and nothing else does, and the owner it
+takes is the feed's run, whose `closed` is the guard's first line, so that a scope has closed stays the run's fact alone.
+The rule a feed supplies is the three facts that differ, the inputs it holds first (`initial`), its one normaliser
+(`complete`) and what "the same" means for it (`same`), which receives the held inputs first and the wanted ones second.
+The gates feed's `same` is `(a, b) => sameFields(a, b) && watchFailure === undefined`, so a feed whose watch failed
+retries it on any `configure`
+([BEH-QD-733](#beh-qd-733-a-failed-watch-is-retried-by-any-configure-and-a-quiet-mend-waits-for-a-moved-input)).
+
+The write order is the lines of that one function: the closed guard, the normaliser, the held inputs read, the sameness,
+the write and then the steps, so a refused input throws before anything is compared or written and the feed holds what it
+held ([BEH-QD-773](#beh-qd-773-a-feeds-configure-runs-one-prologue-closed-guard-normaliser-identity-gate-hold-then-its-steps)).
+A fresh rule literal that names a writer, a reader or a closed flag of its own is a compile error at the call, an excess
+property of a literal written there; a rule built elsewhere and passed in is checked structurally, and no refusal is
+claimed for it. Decided by `makeConfigure`'s returned `configure` in `ConfigurePrologue.ts`.
+
+Pinned by `packages/devtools/test/model/ConfigurePrologue.test.ts` (CP1, a configure after close calls nothing past the
+closed guard, even for input the normaliser would refuse; CP3, an input the sameness calls equal runs no step and leaves
+`held()` as it was; CP4, a changed input is what `held()` reads inside the steps, and the steps receive it and the one before;
+CP8, `held()` reads the initial inputs before any `configure`, the last held after, and the same inside and outside a step),
+`packages/devtools/test/model/ConfigurePrologue.tst.ts` ("a rule holds the initial inputs, the normaliser and the sameness,
+and nothing else"; "a configured pair holds a configure and one reader of the held inputs, and nothing else"; "a rule naming
+a writer of the held inputs is refused"; "a rule naming a reader of the held inputs is refused"; "a rule naming a closed flag
+of its own is refused") and `packages/devtools/test/model/ConfigureHeld.characterisation.test.ts` (CH4 to CH6, a configure
+after the timeline feed's, the diagnostics feed's and the gates feed's scope closed does not throw, reads nothing and
+publishes nothing). Specified in ADR-QD-208 (CCR-QD-487).
+
+## BEH-QD-812: A configure nested in a step decides what each feed holds
+
+> **Decision:** [ADR-QD-208](../decisions/208-the-configure-prologue-owns-the-held-input.md) ·
+> **Scope:** [ADR-QD-194](../decisions/194-a-run-of-calls-applies-every-call-whatever-one-throws.md) ·
+> **Invariant:** [INV-QD-435](../invariants.md#inv-qd-435-a-feed-holds-no-copy-of-its-inputs)
+
+```
+REQUIREMENT: A `configure` a listener makes from inside a step of another `configure` of the same feed MUST be compared
+             with the inputs the outer call had already written, and when both have returned the feed MUST hold the inner
+             call's inputs.
+REQUIREMENT: What the feed does afterwards MUST read the inner call's inputs: a restart of the timeline replays the inner
+             source, a restart of the diagnostics poll reads the inner options, the gates feed's cadence reads the inner
+             thunk, and a `configure` that hands the inner inputs again MUST start nothing.
+```
+
+The outer call's steps run after the inner call has written, so a step that needs an input reads `held()` when it runs and
+never a value taken at entry: the diagnostics feed's `restart` reads it once, into a local, before it tests it. The steps
+keep `(wanted, before)`, which are the outer call's inputs and not what the feed holds once an inner call has written
+([BEH-QD-745](#beh-qd-745-a-configure-made-from-inside-a-step-decides-the-end-state-and-a-listener-that-always-reconfigures-never-ends)
+states the same end state for the dock model). Decided by `makeConfigure`'s returned `configure` in `ConfigurePrologue.ts`,
+which writes before it runs the steps.
+
+Pinned by `packages/devtools/test/model/ConfigureHeld.characterisation.test.ts` (CH1 to CH3, a configure nested in the
+diagnostics feed's `Starting` notification, in the gates feed's published snapshot and in the timeline's capacity change
+leaves each feed holding the inner inputs, read by what a host can read: the collector, thunk, registry and source call
+counts, the snapshot and what a subscriber heard) and `packages/devtools/test/model/ConfigurePrologue.test.ts` (CP5, a
+configure nested in a step decides, because the steps read the held value when they run). Specified in ADR-QD-208
+(CCR-QD-487).
+
+## BEH-QD-813: An unchanged two-part snapshot publishes nothing and builds nothing
+
+> **Decision:** [ADR-QD-208](../decisions/208-the-configure-prologue-owns-the-held-input.md) ·
+> **Scope:** [ADR-QD-196](../decisions/196-the-diagnostics-feed-folds-its-reading-as-a-value.md) ·
+> **Invariant:** [INV-QD-436](../invariants.md#inv-qd-436-the-unchanged-pair-rule-and-the-kept-failure-rule-are-each-stated-once)
+
+```
+REQUIREMENT: A feed MUST write a snapshot of two parts through `makePairWriter`'s returned function, which MUST build and
+             set a new snapshot only when a part moved: a pair whose two parts are the ones the held snapshot holds builds
+             nothing and notifies no listener.
+REQUIREMENT: Each part MUST be compared by identity, the identity `set` uses, so a fresh part equal by value to the held one
+             is a change.
+REQUIREMENT: A snapshot type with a third field, and a call that names one key twice, MUST each be a compile error at the
+             call of `makePairWriter`.
+```
+
+```ts
+export const makePairWriter: <S, First extends keyof S, Second extends Exclude<keyof S, First>>(
+  store: ExternalStore<S>,
+  first: First,
+  second: [Exclude<keyof S, First | Second>] extends [never] ? Second : never,
+  build: (a: S[First], b: S[Second]) => S,
+) => (a: S[First], b: S[Second]) => void;
+```
+
+The diagnostics feed's `show` and the gates feed's `publish` each compared the two parts they held by hand and built the new
+snapshot only when one moved. Each is now one call, `makePairWriter(view, "status", "reading", (status, reading) => ({ status,
+reading }))` and `makePairWriter(store, "registry", "asked", snapshotOf)`, and no other hand comparison of two snapshot
+parts remains in `src/model`. The writer compares the parts before it builds, which comparing a snapshot already built with
+`sameFields` cannot do: that pays for the build first, at 160.6 to 165.6 ns a call against 1.0 to 4.0 ns for the parts
+(measured, [ADR-QD-208](../decisions/208-the-configure-prologue-owns-the-held-input.md)). `second` is typed `never` unless
+the two keys between them name every key of the snapshot, so a field added to either snapshot is a compile error at the
+call until the keys name it ([ADR-QD-192](../decisions/192-feeds-and-the-dock-model-take-inputs-only-through-configure.md)'s
+rule that a field added fails the compile, applied to the snapshot side). That is a claim about calls of the writer and not
+about snapshots built elsewhere. The writer is package-private, exported from `ExternalStore.ts` only, as `sameFields` and
+`callAll` are. Decided by `makePairWriter`'s returned function in `ExternalStore.ts`.
+
+Pinned by `packages/devtools/test/model/ExternalStore.pairWriter.test.ts` (PW1, an unchanged pair notifies no listener, keeps
+the snapshot and builds nothing; PW2 to PW4, a moved first part, a moved second part and both moved set once and build once;
+PW5, a fresh part equal by value to the held one is a change; PW6, a listener that throws on the set is rethrown to the
+writer's caller and the new snapshot is held; PW7, a build that returns the held snapshot notifies no listener, since the
+write goes through `set`) and `packages/devtools/test/model/ExternalStore.tst.ts` ("the pair writer accepts a two-field
+snapshot with its two keys"; "the pair writer refuses a snapshot with a third field"; "the pair writer refuses one key named
+twice"). Specified in ADR-QD-208 (CCR-QD-487).
+
+## BEH-QD-814: Each gates source keeps its previous failure while its key repeats
+
+> **Decision:** [ADR-QD-208](../decisions/208-the-configure-prologue-owns-the-held-input.md) ·
+> **Scope:** [ADR-QD-169](../decisions/169-the-questions-panels-two-host-inputs-are-one-feed.md) ·
+> **Invariant:** [INV-QD-436](../invariants.md#inv-qd-436-the-unchanged-pair-rule-and-the-kept-failure-rule-are-each-stated-once)
+
+```
+REQUIREMENT: Each of the gates feed's two sources, the registry's read and the questions thunk's, MUST keep its previous
+             `Failed` by reference when a new failure has the same key, and the store MUST notify nothing for it.
+REQUIREMENT: The key MUST decide and the reason MUST NOT: two throws of one failure from two call sites, whose reasons differ
+             in the stack they carry, MUST keep the first `Failed`, and a throw with another key MUST build a new one.
+REQUIREMENT: Every read MUST forget the key it holds, whether the read ends in a failure or an answer, so a failure, an answer
+             and the same failure again MUST build a new `Failed`.
+REQUIREMENT: A throw whose key cannot be read, an error whose `name` getter throws, MUST be one key: two such throws keep the
+             first `Failed`, and the read MUST NOT throw.
+```
+
+A key is an error's `name: message`, else the reason, and one fixed key when reading it throws. The key lives in the closure of
+one memo per source, `registryFailures` and `askedFailures` in `makeGatesFeed`, and `RegistryRead.Failed` and
+`AskedRead.Failed` carry `reason` alone
+([BEH-QD-616](#beh-qd-616-one-feed-owns-the-gate-watch-and-the-questions-input)). A read's outcome is an `effect/Result`, and
+the memo narrows it with `Result.isSuccess`. Keeping the previous reference is what lets the store notify nothing, and the
+forget on every read is what stops the memo from outliving the read that set it. Decided by `makeFailureMemo`'s returned
+function in `GatesFeed.ts`.
+
+Pinned by `packages/devtools/test/model/GatesFeed.failures.test.ts` (GF1 to GF4, the registry, and GF5 to GF8, the questions
+thunk: one failure from two call sites keeps the first `Failed` and notifies nothing, a different message builds a new one and
+notifies once, a failure then an answer then the same failure builds a new one and notifies, and an error that cannot say its
+name keeps the first and throws nothing). Specified in ADR-QD-208 (CCR-QD-487).
