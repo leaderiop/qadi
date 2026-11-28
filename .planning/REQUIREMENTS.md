@@ -33,11 +33,11 @@
 
 ### The configure prologue owns the held input (Phase 95, ARCH-142, devtools)
 
-- [ ] **CPRO-01**: The three feeds' configure tests stay green and unedited as the net; a base test pins that the held input is written before the steps run (a configure nested in a step decides), shown failing by a scratch variant that writes it after.
-- [ ] **CPRO-02**: `makeConfigure` owns the held cell and the closed guard and exposes a `held()` reader; its rule shrinks to the facts each feed really varies (initial, completion, sameness), the gates feed keeps its failed-watch retry as its own sameness callback, and the three `let held` copies and their `hold` setters are deleted. `ConfigurePrologue.test.ts` tests behaviour, not callback order.
-- [ ] **CPRO-03**: "An unchanged two-field snapshot publishes nothing" is stated once in `ExternalStore` and used by `DiagnosticsFeed.show` and `GatesFeed.publish`, comparing parts and constructing the snapshot only on change; its cost on the poll cadence is stated in the ADR.
-- [ ] **CPRO-04**: `GatesFeed`'s two "keep the previous value when the failure key is the same" memos are one helper that compares the failure key (never the per-throw `reason`) and keeps the previous reference, tested over both sources × {same twice, different, failure then success then same failure, throwing `name` getter}. No `key` is added to the public `Failed` members; the cadence fork stays before publish (ADR-QD-200 D4).
-- [ ] **CPRO-05**: ADR-QD-208 records the phase; ADR-QD-192 D2 and ADR-QD-200 D4 are amended; INV-QD-403/404/419/420 and the affected BEH entries move with it.
+- [x] **CPRO-01**: The three feeds' configure tests stay green and unedited as the net; a base test pins that the held input is written before the steps run (a configure nested in a step decides), shown failing by a scratch variant that writes it after.
+- [x] **CPRO-02**: `makeConfigure` owns the held cell and the closed guard and exposes a `held()` reader; its rule shrinks to the facts each feed really varies (initial, completion, sameness), the gates feed keeps its failed-watch retry as its own sameness callback, and the three `let held` copies and their `hold` setters are deleted. `ConfigurePrologue.test.ts` tests behaviour, not callback order.
+- [x] **CPRO-03**: "An unchanged two-field snapshot publishes nothing" is stated once in `ExternalStore` and used by `DiagnosticsFeed.show` and `GatesFeed.publish`, comparing parts and constructing the snapshot only on change; its cost on the poll cadence is stated in the ADR.
+- [x] **CPRO-04**: `GatesFeed`'s two "keep the previous value when the failure key is the same" memos are one helper that compares the failure key (never the per-throw `reason`) and keeps the previous reference, tested over both sources × {same twice, different, failure then success then same failure, throwing `name` getter}. No `key` is added to the public `Failed` members; the cadence fork stays before publish (ADR-QD-200 D4).
+- [x] **CPRO-05**: ADR-QD-208 records the phase; ADR-QD-192 D2 and ADR-QD-200 D4 are amended; INV-QD-403/404/419/420 and the affected BEH entries move with it.
 
 ### Gate-kind facts live beside `GateKind` (Phase 96, ARCH-143, react)
 
@@ -126,11 +126,11 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | AFOLD-03 | Phase 94 | Complete |
 | AFOLD-04 | Phase 94 | Complete |
 | AFOLD-05 | Phase 94 | Complete |
-| CPRO-01 | Phase 95 | Pending |
-| CPRO-02 | Phase 95 | Pending |
-| CPRO-03 | Phase 95 | Pending |
-| CPRO-04 | Phase 95 | Pending |
-| CPRO-05 | Phase 95 | Pending |
+| CPRO-01 | Phase 95 | Complete |
+| CPRO-02 | Phase 95 | Complete |
+| CPRO-03 | Phase 95 | Complete |
+| CPRO-04 | Phase 95 | Complete |
+| CPRO-05 | Phase 95 | Complete |
 | GKIND-01 | Phase 96 | Pending |
 | GKIND-02 | Phase 96 | Pending |
 | GKIND-03 | Phase 96 | Pending |

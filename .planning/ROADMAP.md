@@ -524,7 +524,7 @@ Order: the gates join (92), hydration's plan (93), the audit folds (94), the con
 - [x] **Phase 92: The gates join reads the feed's closed unions** - `joinQuestions` takes the feed's snapshot and decides each read with an exhaustive matcher, so `JoinInput` and its "failed wins" precedence go, the impossible registry-guards-and-failure state cannot be written, and "unsampled" is stated once (ARCH-139, devtools; opens with a golden over the full input space) (completed 2026-11-27)
 - [x] **Phase 93: Hydration is tested through its plan** - Each side has its own closed event union and a required hook, so a wrong-side event fails to compile; the planners are the package-private test surface and events are asserted as values, with one conformance table per side keeping the counter side (ARCH-140, react) (completed 2026-11-27)
 - [x] **Phase 94: The audit files that dodge a cycle fold into their owners** - The codec-made mark becomes module-private to `AuditEntry.ts`, `RowsRefusalCases` moves beside `HostBatch`'s builder and `unwrittenRow` into `AuditWriteOutcome.ts`, each fold proven acyclic by `pnpm circular` (ARCH-141, audit) (completed 2026-11-27)
-- [ ] **Phase 95: The configure prologue owns the held input** - `makeConfigure` owns the held cell and the closed guard, "an unchanged two-field snapshot publishes nothing" reuses `ExternalStore`'s `sameFields`, and `GatesFeed`'s two failure-key memos are one helper (ARCH-142, devtools)
+- [x] **Phase 95: The configure prologue owns the held input** - `makeConfigure` owns the held cell and the closed guard, "an unchanged two-field snapshot publishes nothing" reuses `ExternalStore`'s `sameFields`, and `GatesFeed`'s two failure-key memos are one helper (ARCH-142, devtools) (completed 2026-11-28)
 - [ ] **Phase 96: Gate-kind facts live beside `GateKind`** - One closed React-free record keyed by `GateKind`, `GateIdentity.wraps` derived from `kind` and no longer stored or compared, and the unreachable "only wraps changed" rows gone (ARCH-143, react)
 - [ ] **Phase 97: The signature answer goes into the one verdict row** - The row takes `(leaf, signatures)`, `SignatureAnswer` stops being a pass-through, and core's fixture judgements hand devtools' `Remedies` the row's outcome, so nothing outside the row decides "held" (ARCH-144, core + devtools; Breaking)
 - [ ] **Phase 98: One leaf read keyed by leaf tag** - A benchmark spike decides whether one description-derived read replaces the per-port reads (a recorded rejection is an acceptable outcome), and the missing-resource name is stated once per port either way (ARCH-145, core; opens with a spike)
@@ -725,7 +725,7 @@ Plans:
   5. ADR-QD-208 records the phase, ADR-QD-192 D2 and ADR-QD-200 D4 are amended, and INV-QD-403, 404, 419 and 420 and the affected BEH entries move with it (CPRO-05).
 
 **Planning notes**: Research flag (light): plan 1 is two new pins on the base (a nested configure reads the newer held value; a configure after close reads and holds nothing) and the failure-memo table, plus measuring `show` per poll sample if `sameFields` is reused. The discuss step decides the `sameFields` reuse (reconcilable: a store helper over the parts that constructs only on change, plus the ADR statement). Constraints that are findings: write-before-steps is preserved, with the prologue writing the cell between `same` and the steps; the gates `same` keeps `sameFields(a, b) && watchFailure === undefined` as a callback and diagnostics keeps `sameFieldsOrAbsent`; feeds still read `held` outside `configure` through the reader; the run's finalizer is not reordered; compare the failure key, never `reason`; the memo is cleared each read, so failure → success → the same failure publishes again; `sameFields` allocates (`Object.entries` and a `Map`), so say so in the ADR; the cadence fork stays in `GatesFeed` (ADR-QD-200 D4, BEH-QD-733); `DockModel.configure` is untouched (seven steps, ADR-QD-191/194); no deep equality. Do `GatesFeed.ts` last inside the phase. Stryker: `stryker.devtools.mjs` measures `ConfigurePrologue.ts`, `ExternalStore.ts` and the three feeds.
-**Plans**: 21/21 plans executed (sequential: one plan per wave, executed on the main tree)
+**Plans**: 21/21 plans complete (sequential: one plan per wave, executed on the main tree)
 
 Plans:
 **Wave 1**
@@ -895,7 +895,7 @@ Phases execute in numeric order: 92 → 93 → 94 → 95 → 96 → 97 → 98 �
 | 92. The gates join reads the feed's closed unions | 16/16 | Complete    | 2026-11-27 |
 | 93. Hydration is tested through its plan | 18/18 | Complete    | 2026-11-27 |
 | 94. The audit files that dodge a cycle fold into their owners | 22/22 | Complete    | 2026-11-27 |
-| 95. The configure prologue owns the held input | 21/21 | In Progress | - |
+| 95. The configure prologue owns the held input | 21/21 | Complete    | 2026-11-28 |
 | 96. Gate-kind facts live beside `GateKind` | 0/TBD | Not started | - |
 | 97. The signature answer goes into the one verdict row | 0/TBD | Not started | - |
 | 98. One leaf read keyed by leaf tag | 0/TBD | Not started | - |

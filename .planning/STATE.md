@@ -2,45 +2,45 @@
 gsd_state_version: "1.0"
 milestone: v1.12
 milestone_name: Arch Wave 17
-current_phase: 95
-current_phase_name: The configure prologue owns the held input
-status: executing
-stopped_at: Phase 94 complete, ready to plan Phase 95
-last_updated: "2026-11-28T00:51:33.440Z"
-last_activity: 2026-11-27
-last_activity_desc: Phase QD-95 execution started
-state_head: 76c29d9db3822890fb3ba5d49ccbea053a1a6169
+current_phase: 96
+current_phase_name: Gate-kind facts live beside `GateKind`
+status: planning
+stopped_at: Phase 95 complete, ready to plan Phase 96
+last_updated: "2026-11-28T02:40:32.900Z"
+last_activity: 2026-11-28
+last_activity_desc: Phase 95 complete, transitioned to Phase 96
+state_head: 66fe083bcb18920e50dab448db437c108f4c158b
 progress:
   total_phases: 8
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 77
-  completed_plans: 76
-  percent: 38
+  completed_plans: 77
+  percent: 50
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-27)
+See: .planning/PROJECT.md (updated 2026-11-28)
 
 **Core value:** An authorization decision is never wrong and never silent.
 **Current focus:** Phase QD-95 — The configure prologue owns the held input
 
 ## Current Position
 
-Phase: QD-95 (The configure prologue owns the held input) — EXECUTING
-Plan: 21 of 21
-Status: Executing Phase QD-95
-Last activity: 2026-11-27 — Phase QD-95 execution started
+Phase: 96 — Gate-kind facts live beside `GateKind`
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-11-28 — Phase 95 complete, transitioned to Phase 96
 
-Progress: [████░░░░░░] 38%
+Progress: [█████░░░░░] 50%
 
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 679
+- Total plans completed: 700
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -133,6 +133,7 @@ Progress: [████░░░░░░] 38%
 | 92 | 16 | - | - |
 | 93 | 18 | - | - |
 | 94 | 22 | - | - |
+| 95 | 21 | - | - |
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -1526,7 +1527,7 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 ## Session Continuity
 
 Last session: 2026-11-27T15:24:55.282Z
-Stopped at: Phase 94 complete, ready to plan Phase 95
+Stopped at: Phase 95 complete, ready to plan Phase 96
 Resume file: None
 
 ## Operator Next Steps
