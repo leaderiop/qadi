@@ -3828,7 +3828,8 @@ for (const rel of signatureLeafRule?.files ?? []) {
 
 // The same leaf read through its syntax tree (`scripts/lib/signature-leaf-scan.mjs`), the way
 // module state and the audit row record are read. It lists every import declaration,
-// `import x =`, `export … from`, `import()`, `require()` and `import("…")` type, and the leaf
+// `import x =`, `export … from`, `import()`, `require()` and `import("…")` type and every
+// `/// <reference path>` and `/// <reference types>` directive, and the leaf
 // may hold only a `import type { … }` of `./Policy.ts` or `./Signature.ts` with no inline
 // `type`, no attributes and no default or namespace.
 const SIGNATURE_LEAF_SCAN = join(ROOT, "scripts", "lib", "signature-leaf-scan.mjs");
@@ -3874,6 +3875,9 @@ const signatureLeafScanPlants = [
     text: '// import { LEAF_NEEDS } from "./LeafNeeds.ts";\nimport type { Policy } from "./Policy.ts";\nimport type {\n  Signature,\n} from "./Signature.ts";\nexport const word = "import from ./PortAccess.ts";\n',
     refused: false,
   },
+  { what: "`/// <reference path>` to a port module", text: '/// <reference path="./PortAccess.ts" />\nexport const none = 1;\n', refused: true },
+  { what: "`/// <reference types>`", text: '/// <reference types="node" />\nexport const none = 1;\n', refused: true },
+  { what: "`/// <reference lib>`, which names no module", text: '/// <reference lib="es2020" />\nexport const none = 1;\n', refused: false },
   { what: "a file with no import", text: "export const none = 1;\n", refused: false },
 ];
 {

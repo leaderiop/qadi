@@ -13,8 +13,12 @@
  * where `form` is one of `import` (an import declaration), `import-equals`
  * (`import x = require(…)` or `import x = A.B`), `export-from` (an `export … from`),
  * `import-call` (`import(…)`), `require-call` (`require(…)`) and `import-type`
- * (`import("…").T`, with or without `typeof`). `specifier` is the module's text when it is
- * a string literal and `null` otherwise. `typeOnly` is whether an import declaration says
+ * (`import("…").T`, with or without `typeof`), plus `reference-path` and `reference-types`
+ * for a triple-slash `/// <reference path="…" />` or `/// <reference types="…" />`
+ * directive, which pulls another file's declarations into the file without an import. A
+ * `/// <reference lib="…" />` names a built-in library and reaches no module, so it is not
+ * listed. `specifier` is the module's text when it is a string literal and `null` otherwise
+ * (a directive's is always its text). `typeOnly` is whether an import declaration says
  * `import type` on its whole clause, `bindings` is `"named"` when its clause is only
  * `{ … }` with no inline `type` modifier and `"other"` for anything else (a default, a
  * namespace, an inline `type`, no clause), and `attributes` is whether it carries a
@@ -94,6 +98,17 @@ try {
       node.forEachChild(visit);
     };
     visit(file);
+    const directive = (form, { pos, fileName }) =>
+      found.push({
+        line: file.text.slice(0, pos).split("\n").length,
+        form,
+        specifier: fileName,
+        typeOnly: null,
+        bindings: null,
+        attributes: null,
+      });
+    file.referencedFiles.forEach((one) => directive("reference-path", one));
+    file.typeReferenceDirectives.forEach((one) => directive("reference-types", one));
     return found;
   };
 

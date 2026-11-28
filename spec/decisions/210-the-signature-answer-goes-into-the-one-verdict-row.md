@@ -146,8 +146,8 @@ file, whose raw per-line pattern refuses every import or export specifier unless
 on a different line from its `from` or `import(`. One reads the text: with comments blanked, each allowed statement removed and the
 text of every string blanked, any `import`, `from` or `require` left is refused. The other reads the file's syntax tree, through
 `scripts/lib/signature-leaf-scan.mjs`, and lists every import declaration, `import x =`, `export … from`, `import()`, `require()` and
-`import("…")` type: only a named `import type` of `./Policy.ts` or `./Signature.ts`, with no inline `type`, default, namespace or
-attributes, is let through. The text reading takes a regex literal holding a quote for the start of a string and can blank an import
+`import("…")` type, and every `/// <reference path>` and `/// <reference types>` directive: only a named `import type` of `./Policy.ts`
+or `./Signature.ts`, with no inline `type`, default, namespace or attributes, is let through. The text reading takes a regex literal holding a quote for the start of a string and can blank an import
 after it; the syntax tree does not. A multi-line, value, re-export, dynamic, template-literal or split-specifier form therefore fails
 closed. A self-test, `[signature-row-leaf-self-test]`, reads the pattern against fixed refused and allowed lines, the text reading
 against fixed refused and allowed files, and the syntax-tree reading against planted files written to a temporary directory, and pins
