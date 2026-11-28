@@ -662,3 +662,7 @@ entries:
     file: "208-the-configure-prologue-owns-the-held-input.md"
     title: "The configure prologue owns the held input"
     status: "Accepted — amends ADR-QD-169, ADR-QD-192, ADR-QD-196 and ADR-QD-200; keeps ADR-QD-191, ADR-QD-194 and ADR-QD-099"
+  - id: "ADR-QD-209"
+    file: "209-the-gate-kind-facts-live-beside-gatekind.md"
+    title: "The gate-kind facts live beside `GateKind`"
+    status: "Accepted — amends ADR-QD-053, ADR-QD-111, ADR-QD-140 and ADR-QD-186; keeps ADR-QD-080 and ADR-QD-099"
