@@ -84,8 +84,9 @@ describe("makeSeededQuestion, through a real atom runtime", () => {
     assert.deepStrictEqual(order, ["live"]);
     registry.set(subject, visitor);
     registry.get(q.read);
-    // The recompute disposes the reader (release) and reads it again (live), in that order.
-    assert.deepStrictEqual(order, ["live", "release", "live after subject"]);
+    // A subject change rebuilds the reader twice, once through its computation and once through its own
+    // subscribed subject read, each a release then a live.
+    assert.deepStrictEqual(order, ["live", "release", "live after subject", "release", "live after subject"]);
   });
 
   it("announces a disagreement once per registry, not once per question", () => {

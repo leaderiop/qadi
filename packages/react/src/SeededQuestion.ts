@@ -14,7 +14,9 @@
  * [ADR-QD-039](../../../spec/decisions/039-a-seed-is-not-an-authority.md)'s
  * reason: a consumer that could reach a seed slot could write an authorization
  * decision straight into the registry, bypassing the subject check and the
- * evaluator. This file imports nothing from `HydrationEngine.ts`, `QadiAtoms.ts` or
+ * evaluator. A seed is read only by its own subject: `read` spends it when its
+ * registry's subject is another, or leaves, and never reads it again
+ * (`SeedStanding.ts`, ADR-QD-217). This file imports nothing from `HydrationEngine.ts`, `QadiAtoms.ts` or
  * `QadiProvider.tsx`, so no cycle (counting `import type` edges, ADR-QD-037)
  * can form through it.
  *
@@ -36,6 +38,8 @@ import * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type { HydrationMismatchReporter } from "./DeveloperSignals.ts";
 import { HydrationEvent, emitHydration } from "./HydrationEvent.ts";
+import type { SeedStanding } from "./SeedStanding.ts";
+import { stepSeed } from "./SeedStanding.ts";
 import type { ClientDecision, SeededDecision } from "./SeededDecision.ts";
 import { permits } from "./SeededDecision.ts";
 
@@ -74,7 +78,7 @@ class SeedGrant {
 }
 
 /**
- * Announcement state for one question, kept **per registry**.
+ * What one registry has done with one question's seed, kept **per registry**.
  *
  * Two providers over the same atom set — two tabs, or a server render followed
  * by the client's own registry — each get their own first answer, and each must
@@ -85,13 +89,14 @@ class SeedGrant {
  * flipped. Held in a `WeakMap<AtomRegistry, …>` rather than a bare closure
  * variable, scoped to one question because nothing outside it needs the map.
  */
-interface AnnounceState {
+interface SeedState {
   /**
-   * Announced once per question **per registry**, the first time that
-   * registry's client answers it for itself — absorbing StrictMode's double
-   * render, which a value comparison would report twice.
+   * Where the seed stands in this registry. The re-check is announced once per
+   * question **per registry**, on the step that spends the seed by this
+   * client's own first answer — absorbing StrictMode's double render, which a
+   * value comparison would report twice.
    */
-  announced: boolean;
+  standing: SeedStanding;
 }
 
 /** The reactivity key every decision atom is registered under. */
@@ -128,15 +133,18 @@ export interface SeededQuestion {
  * was lost to a gate that mounted later, hid and showed, or remounted. The
  * question keeps each decision under an opaque {@link SeedGrant}; a registry
  * holds only the grant, in one node that stays alive, and reads a seed only
- * through a grant node that is already there, never creating one, and never
- * after its own client has answered. So a registry that was not seeded reads
+ * through a grant node that is already there, never creating one, never
+ * after its own client has answered, and never once its subject has been
+ * another or has left. So a registry that was not seeded reads
  * none, an unseeded question leaves no node, and the seed is forgotten with the
  * question's handle (ADR-QD-149).
  *
  * Exactly one `Atom.readable` per question, as before: the grant atom is
  * never read through a registry's `get`, so it adds no dependency, no
  * notification and no batching, and with them no change to the render sequences
- * `QadiProvider.test.tsx` pins.
+ * `QadiProvider.test.tsx` pins. The reader also reads the subject atom itself,
+ * so a subject change rebuilds it twice, once through the computing atom and
+ * once directly, with no change to those sequences.
  *
  * The reader follows the question book's liveness rule, stated once at
  * `BookOptions.build` in `QuestionBook.ts`.
@@ -189,19 +197,22 @@ export const makeSeededQuestion = (input: {
     })
     .pipe(runtime.factory.withReactivity([DECISIONS_KEY]));
 
-  const announceState = new WeakMap<AtomRegistry.AtomRegistry, AnnounceState>();
-  const announceStateFor = (registry: AtomRegistry.AtomRegistry): AnnounceState => {
-    const existing = announceState.get(registry);
+  const seedState = new WeakMap<AtomRegistry.AtomRegistry, SeedState>();
+  const seedStateFor = (registry: AtomRegistry.AtomRegistry): SeedState => {
+    const existing = seedState.get(registry);
     if (existing !== undefined) return existing;
-    const created: AnnounceState = { announced: false };
-    announceState.set(registry, created);
+    const created: SeedState = { standing: "Unclaimed" };
+    seedState.set(registry, created);
     return created;
   };
 
   const read = Atom.readable((get): AsyncResult.AsyncResult<ClientDecision, EvaluationError> => {
     get.addFinalizer(live());
 
-    const state = announceStateFor(get.registry);
+    // Subscribed, so a subject change rebuilds this reader even while the
+    // computation stays `Initial` (an equal `Initial` notifies nobody).
+    const current = get(subject);
+    const state = seedStateFor(get.registry);
     const result = get(computed);
     // `Initial` is the only state in which this client has never answered for
     // itself. The moment it has — allow, deny or failure — that answer is
@@ -209,34 +220,35 @@ export const makeSeededQuestion = (input: {
     // re-check is in flight: a re-checking result already carries its own
     // previous decision, and falling back to the seed there would resurrect
     // something older still.
-    if (!AsyncResult.isInitial(result)) {
-      if (!state.announced) {
-        state.announced = true;
-        // Counting must happen whether or not a reporter is wired. The lookup
-        // registers no dependency, so an atom set without a reporter still
-        // "reads exactly the atoms it read before — no reporter, no added
-        // dependency, no change". It is also the honest read here: the seed is
-        // already spent in this branch, so re-running on a later seed change
-        // could not change the answer.
-        const seeded = seededIn(get.registry);
-        if (seeded !== undefined) {
-          // A failure is not a disagreement. The client could not answer, so
-          // there is nothing for the server's answer to disagree with, and
-          // reporting one would be INV-QD-006 in reverse. It is still a
-          // re-check: the question was seeded and has now been asked again.
-          const mismatch =
-            AsyncResult.isSuccess(result) && isMismatch(seeded, result.value)
-              ? { policy, resource, seeded, decided: result.value }
-              : undefined;
-          emitHydration(HydrationEvent.Rechecked({ mismatch }), { mismatch: report });
-        }
-      }
-      return result;
+    const answered = !AsyncResult.isInitial(result);
+    // The lookup registers no dependency, so an atom set without a reporter
+    // still "reads exactly the atoms it read before — no reporter, no added
+    // dependency, no change".
+    const seeded = seededIn(get.registry);
+    const step = stepSeed(state.standing, {
+      subjectId: current?.id,
+      seededFor: seeded?.subjectId,
+      answered,
+    });
+    state.standing = step.next;
+    // Counting must happen whether or not a reporter is wired.
+    const announced = step.announce ? seeded : undefined;
+    if (announced !== undefined) {
+      // A failure is not a disagreement. The client could not answer, so
+      // there is nothing for the server's answer to disagree with, and
+      // reporting one would be INV-QD-006 in reverse. It is still a
+      // re-check: the question was seeded and has now been asked again.
+      const mismatch =
+        AsyncResult.isSuccess(result) && isMismatch(announced, result.value)
+          ? { policy, resource, seeded: announced, decided: result.value }
+          : undefined;
+      emitHydration(HydrationEvent.Rechecked({ mismatch }), { mismatch: report });
     }
-    // Never after this registry's client has answered, even when a later `Initial`
-    // (the subject cleared) asks again: the seed is spent (BEH-QD-151).
-    const seeded = state.announced ? undefined : seededIn(get.registry);
-    return seeded === undefined ? result : AsyncResult.success(seeded);
+    // Served only while the seed is not spent: never after this registry's
+    // client has answered (even when a later `Initial`, the subject cleared,
+    // asks again), nor after its subject was another or left (BEH-QD-151,
+    // BEH-QD-845).
+    return step.next !== "Spent" && seeded !== undefined ? AsyncResult.success(seeded) : result;
   });
 
   const seed: SeedSlot = {
