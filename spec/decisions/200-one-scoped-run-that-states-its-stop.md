@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-200                                   |
-> | Revision       | 1.0                                            |
+> | Revision       | 1.1                                            |
 > | Effective Date | 2026-11-25                                     |
-> | Status         | Accepted — applies ADR-QD-150; extends and amends ADR-QD-182; amends ADR-QD-192 and ADR-QD-194 |
+> | Status         | Accepted — applies ADR-QD-150; extends and amends ADR-QD-182; amends ADR-QD-192 and ADR-QD-194; amended 2026-11-28 (ADR-QD-208: the prologue is makeConfigure(owner, rule, steps) returning configure and held, and CP1 to CP8 assert behaviour) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.0 (2026-11-25): Initial (ARCH-134, CCR-QD-479) |
+> | Change History | 1.1 (2026-11-28): two dated notes: the prologue is makeConfigure(owner, rule, steps) returning configure and held, and CP1 to CP8 assert behaviour (ADR-QD-208, CCR-QD-487)<br>1.0 (2026-11-25): Initial (ARCH-134, CCR-QD-479) |
 
 ---
 
@@ -72,6 +72,12 @@ from outside, and it states an interruption the run gave itself.
    gate, the hold, then the steps. The identity gate is a parameter of the rule: the diagnostics feed compares absent options,
    and the gates feed also retries a failed watch. The gates feed shares only the prologue; it keeps forking its cadence before
    it publishes. This amends [ADR-QD-192](./192-feeds-and-the-dock-model-take-inputs-only-through-configure.md) points 5 and 7.
+
+> **Note (2026-11-28, ADR-QD-208, CCR-QD-487).** The prologue is `makeConfigure(owner, rule, steps)`, which returns
+> `configure` and `held`. The owner is the feed's run, passed whole, and its `closed` is the first line of that `configure`;
+> the rule is `initial`, `complete` and `same`; and the held cell is the prologue's, written only by `configure` between the
+> sameness and the steps and read only through `held()`. The order is as written here, and the gates feed still forks its
+> cadence before it publishes ([ADR-QD-208](./208-the-configure-prologue-owns-the-held-input.md)).
 
 5. **The ordering of ADR-QD-194 is stated once.** [ADR-QD-194](./194-a-run-of-calls-applies-every-call-whatever-one-throws.md)
    point 5's order, publish in a `try` and fork in the `finally`, with what the listeners threw rethrown after the fork, is
@@ -155,6 +161,13 @@ left behind.
   the session's message text and the Simulator's block (SX1 to SX3, SB1 to SB4).
 - `packages/devtools/test/model/SupersedingRun.test.ts`: the protocol rows, with the audit above.
 - The two modules' place under `stryker.devtools.mjs`'s `model/**`, and the merge gate by command (`pnpm check`), never by number.
+
+> **Note (2026-11-28, ADR-QD-208, CCR-QD-487).** CP1 to CP8 assert behaviour, not a log of callback calls: what `held()`
+> reads before and after, what the steps received and saw through `held()` while they ran, what was thrown, and whether the
+> feed's own code was reached, counted and never ordered. `packages/devtools/test/model/ConfigurePrologue.tst.ts` pins the
+> shape of the rule, of what `makeConfigure` returns and of the owner, and
+> `packages/devtools/test/model/ConfigureHeld.characterisation.test.ts` pins what each feed holds after a nested or a closed
+> configure ([ADR-QD-208](./208-the-configure-prologue-owns-the-held-input.md)).
 
 ## Related
 

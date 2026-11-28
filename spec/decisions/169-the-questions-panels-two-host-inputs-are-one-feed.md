@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-169                                   |
-> | Revision       | 1.4                                            |
+> | Revision       | 1.5                                            |
 > | Effective Date | 2026-11-18                                     |
-> | Status         | Accepted — amends ADR-QD-047; applies ADR-QD-137; keeps ADR-QD-162, ADR-QD-150; corrected 2026-11-22 (ADR-QD-185: the model keeps no closed flag and no last join); amended 2026-11-27 (ADR-QD-205: the reads are declared beside the join, and the join reads them) |
+> | Status         | Accepted — amends ADR-QD-047; applies ADR-QD-137; keeps ADR-QD-162, ADR-QD-150; corrected 2026-11-22 (ADR-QD-185: the model keeps no closed flag and no last join); amended 2026-11-27 (ADR-QD-205: the reads are declared beside the join, and the join reads them); amended 2026-11-28 (ADR-QD-208: the private failure key is held by one memo per source) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.4 (2026-11-27): note: the reads are declared beside the join and the join reads them (ARCH-139, ADR-QD-205, CCR-QD-484)<br>1.3 (2026-11-25): amendment: Diagnostics.questions is removed (ARCH-130, ADR-QD-196, CCR-QD-475)<br>1.2 (2026-11-22): notes — the store is a derived store and the count is BEH-QD-700's (ARCH-119, CCR-QD-464)<br>1.1 (2026-11-19): amendment — makeGatesFeed is exported from the root (ARCH-107, ADR-QD-173, CCR-QD-451)<br>1.0 (2026-11-18): Initial release (ARCH-103, CCR-QD-447) |
+> | Change History | 1.5 (2026-11-28): a dated note: the private failure key is held by one memo per source, makeFailureMemo (ADR-QD-208, CCR-QD-487)<br>1.4 (2026-11-27): note: the reads are declared beside the join and the join reads them (ARCH-139, ADR-QD-205, CCR-QD-484)<br>1.3 (2026-11-25): amendment: Diagnostics.questions is removed (ARCH-130, ADR-QD-196, CCR-QD-475)<br>1.2 (2026-11-22): notes — the store is a derived store and the count is BEH-QD-700's (ARCH-119, CCR-QD-464)<br>1.1 (2026-11-19): amendment — makeGatesFeed is exported from the root (ARCH-107, ADR-QD-173, CCR-QD-451)<br>1.0 (2026-11-18): Initial release (ARCH-103, CCR-QD-447) |
 
 ---
 
@@ -49,6 +49,12 @@ The owner decided (D-01) that one feed owns both inputs, taking the complete des
    or the thunk (or from comparing its answer) is a `Failed { reason }` in the snapshot. Two throws compare by a key (an
    error's name and message, else its rendering), private to the feed, so one failure that arrives by two paths publishes
    once.
+
+> **Note (2026-11-28, ADR-QD-208, CCR-QD-487).** The private key is held by one memo per source, `makeFailureMemo` in
+> `GatesFeed.ts`, built once for the registry and once for the questions: it compares the key and never the reason, forgets
+> the key on every read, and keeps the previous `Failed` while the key repeats. `Failed` carries a `reason` and no key
+> ([ADR-QD-208](./208-the-configure-prologue-owns-the-held-input.md)).
+
 4. **The thunk is read at the build, on `configure` and every `intervalMillis`** (default
    `DEFAULT_DIAGNOSTICS_INTERVAL_MILLIS`), and each answer is compared with `Equal.equals` inside the same `try`, because
    `asked()` returns a fresh array on every call and has no change signal (D-04 as amended by the research). An answer equal
