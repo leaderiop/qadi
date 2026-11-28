@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 106
 current_phase_name: Audit staging has its own breaker
 status: executing
-stopped_at: Completed 106-02-PLAN.md
-last_updated: "2026-11-28T15:56:07.200Z"
+stopped_at: Completed QD-106-03-PLAN.md
+last_updated: "2026-11-28T16:01:42.353Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase 106 execution started
-state_head: "0baaee65d865f51a9d39cd652af19afa338745cb"
+state_head: ff125d4d8b3335f2affecff89df7bae7a937f636
 progress:
   total_phases: 10
   completed_phases: 7
   total_plans: 87
-  completed_plans: 77
+  completed_plans: 78
   percent: 70
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 ## Current Position
 
 Phase: 106 (Audit staging has its own breaker) — EXECUTING
-Plan: 3 of 12
+Plan: 4 of 12
 Status: Ready to execute
 Last activity: 2026-11-28 — Phase 106 execution started
 
@@ -829,6 +829,7 @@ Progress: [███████░░░] 70%
 | Phase QD-105 P08 | 20min | 2 tasks | 1 files |
 | Phase QD-106 P01 | 10min | 2 tasks | 3 files |
 | Phase QD-106 P02 | 8 min | 2 tasks | 2 files |
+| Phase QD-106 P03 | 12min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -1500,6 +1501,7 @@ Progress: [███████░░░] 70%
 - [Phase QD-105]: 105-08: the AX-08 id scan's one match is the spec/README.md Change History cell, proven old text by identical token multisets at base and head
 - [Phase QD-106]: 106-01: ids reserved ADR-QD-219, CCR-QD-499; AuditPortReply.ts (no mutant under ignoreStatic) scores 100 over zero mutants via NO_MUTANT_OK in 106-mutation.mjs
 - [Phase QD-106]: 106-02: the staging regressions settle-check through fiber.pollUnsafe() after ten yields with the clock still, so a hung store fails by assertion, never a vitest timeout
+- [Phase QD-106]: ADR-QD-219 written before code: staging runs under a second instance of the one breaker, one permit per store call, shed variants closed; CCR-QD-499 opened
 
 ### Pending Todos
 
@@ -1593,8 +1595,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-28T15:56:06.885Z
-Stopped at: Completed 106-02-PLAN.md
+Last session: 2026-11-28T16:01:41.840Z
+Stopped at: Completed QD-106-03-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
