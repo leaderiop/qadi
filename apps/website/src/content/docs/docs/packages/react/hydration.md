@@ -131,11 +131,11 @@ The bound holds after the payload is accepted too. A seed is read only while the
 provider's subject is the one it was hydrated for, or while no subject is known
 yet. If the provider's subject becomes someone else, or a signed-in subject signs
 out, the seed is spent for that provider and the question shows as pending until
-the new subject's own answer arrives. A seed is spent when a read of its question
-sees the change, and a spent seed never comes back, not when the first subject
-returns and not when the provider's registry is recycled. A change made and undone
-while no guard is reading that question is not seen, so the first subject's own
-seed may cover its first frames again; no other subject can ever read it. Spending
+the new subject's own answer arrives. A seed is spent once the provider has held
+another subject, or its signed-in subject has signed out, whether or not a guard
+was reading that question at the time. A spent seed never comes back: not when the first subject
+returns, not when the provider's registry is recycled, and not when a host calls
+`registry.refresh(atoms.subject)`, which keeps the current subject. Spending
 a seed this way is not a mismatch, so nothing is reported or counted: another
 subject's answer says nothing about the seed. See
 [ADR-QD-217](https://github.com/leaderiop/qadi/blob/main/spec/decisions/217-a-seed-is-read-only-by-its-own-subject.md).
