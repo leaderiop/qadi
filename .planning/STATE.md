@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 105
 current_phase_name: The audit circuit breaker never abandons a live probe
 status: executing
-stopped_at: Completed QD-105-03-PLAN.md
-last_updated: "2026-11-28T13:55:24.877Z"
+stopped_at: Completed 105-04-PLAN.md
+last_updated: "2026-11-28T13:58:50.522Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase 105 execution started
-state_head: cd9e0949ed92cb796d175707120e6822dc5b6447
+state_head: 7bab3c1ac07422e44581a0e72395e3c705506535
 progress:
   total_phases: 10
   completed_phases: 6
   total_plans: 75
-  completed_plans: 70
+  completed_plans: 71
   percent: 60
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 ## Current Position
 
 Phase: 105 (The audit circuit breaker never abandons a live probe) — EXECUTING
-Plan: 4 of 8
+Plan: 5 of 8
 Status: Ready to execute
 Last activity: 2026-11-28 — Phase 105 execution started
 
@@ -821,6 +821,7 @@ Progress: [██████░░░░] 60%
 | Phase QD-105 P01 | 10min | 2 tasks | 3 files |
 | Phase QD-105 P02 | 12min | 3 tasks | 6 files |
 | Phase QD-105 P03 | 10min | 2 tasks | 3 files |
+| Phase QD-105 P04 | 20min | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -1487,6 +1488,7 @@ Progress: [██████░░░░] 60%
 - [Phase QD-104]: 104-10: the AX-08 match in spec/README.md's rewritten Change History cell is old history, shown by identical token multisets at base and head; not a finding
 - [Phase QD-105]: CCR-QD-498 reserved (CCR only); mutation base of CircuitBreaker.ts 85.29 and AuditDecisionSinkLive.ts 100 recorded at 0cda2bd8
 - [Phase QD-105]: ADR-QD-158 amended to Rev 1.5 (claimed-window rule, bound stated once by the sink), no new ADR; CCR-QD-498 opened
+- [Phase QD-105]: 105-04: the claimed half-open window is resetTimeoutMillis + probeBoundMillis; a claim at the unclaimed limit is lost
 
 ### Pending Todos
 
@@ -1580,8 +1582,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-28T13:55:24.548Z
-Stopped at: Completed QD-105-03-PLAN.md
+Last session: 2026-11-28T13:58:50.194Z
+Stopped at: Completed 105-04-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
