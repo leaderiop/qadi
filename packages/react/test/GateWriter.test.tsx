@@ -24,7 +24,6 @@ const marker = createRef<HTMLSpanElement>();
 const identityFor = (atom: object, overrides?: Partial<GateIdentity>): GateIdentity => ({
   kind: "useCan",
   atom,
-  wraps: false,
   policy: newCanRead(),
   resource: undefined,
   marker,

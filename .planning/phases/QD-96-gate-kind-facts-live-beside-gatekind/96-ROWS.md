@@ -29,42 +29,42 @@ describes (4 + 1) the inventory also lists, is 36 rows.
 
 | File | Base title | Fate | Target or reason |
 | ---- | ---------- | ---- | ---------------- |
-| GateWriter.reconcile.test.ts | reconcile: registering | open | |
-| GateWriter.reconcile.test.ts | registers every wanted entry in map order, with its identity and its state | open | |
-| GateWriter.reconcile.test.ts | keeps a live entry, updates it, and registers an id that was not live | open | |
-| GateWriter.reconcile.test.ts | registers a new id with the wanted state, not Pending | open | |
-| GateWriter.reconcile.test.ts | registers the policy and resource its identity carries | open | |
-| GateWriter.reconcile.test.ts | reconcile: the element | open | |
-| GateWriter.reconcile.test.ts | registers the marker's element for a wrapping identity that has one | open | |
-| GateWriter.reconcile.test.ts | registers undefined for a wrapping identity whose marker is empty | open | |
-| GateWriter.reconcile.test.ts | registers undefined for a non-wrapping identity even when its marker holds an element | open | |
-| GateWriter.reconcile.test.ts | reconcile: keeping and updating | open | |
-| GateWriter.reconcile.test.ts | tells the handle of a kept entry the wanted state | open | |
-| GateWriter.reconcile.test.ts | keeps the entry when only the policy or the resource changed | open | |
-| GateWriter.reconcile.test.ts | reconciling the same input twice keeps every entry and calls only update | open | |
-| GateWriter.reconcile.test.ts | on a real registry a kept entry notifies once for a new state and not for the same | open | |
-| GateWriter.reconcile.test.ts | returns a fresh map and does not mutate the live map it is given | open | |
-| GateWriter.reconcile.test.ts | reconcile: unregistering | open | |
-| GateWriter.reconcile.test.ts | on a real registry a changed identity keeps its id and reports no collision | open | |
-| GateWriter.reconcile.test.ts | calls each live update or unregister in order, then each registration | open | |
-| GateWriter.reconcile.test.ts | unregisters a dropped id and registers nothing | open | |
-| GateWriter.reconcile.test.ts | unregisters everything for an empty wanted map | open | |
-| GateWriter.reconcile.test.ts | re-registers when only atom, kind, wraps or marker changed, updating its sibling | open | |
-| GateWriter.reconcile.tst.ts | reconcile takes the wanted registrations keyed by gate id | open | |
-| GateWriter.reconcile.tst.ts | an array of wanted registrations is refused | open | |
-| GateWriter.reconcile.tst.ts | a GateIdentity literal without an id is accepted | open | |
-| GateWriter.reconcile.tst.ts | a GateIdentity literal with an id is refused | open | |
-| GateWriter.reconcile.tst.ts | GateIdentity, GateWanted and Registered hold exactly their fields | open | |
-| GateWriter.test.tsx | useGateRegistrations (one identity) | open | |
-| GateWriter.test.tsx | registers on mount | open | |
-| GateWriter.test.tsx | a state change updates in place: one notification, the same id | open | |
-| GateWriter.test.tsx | an unchanged state makes no notification and keeps the id | open | |
-| GateWriter.test.tsx | an equal-but-fresh policy with the same atom does not re-register | open | |
-| GateWriter.test.tsx | a different atom re-registers | open | |
-| GateWriter.test.tsx | GW-S1 under StrictMode a different atom re-registers with the non-strict notification count | open | |
-| GateWriter.test.tsx | the writer going undefined unregisters | open | |
-| GateWriter.test.tsx | unmount unregisters | open | |
-| GateWriter.test.tsx | an undefined writer registers nothing | open | |
+| GateWriter.reconcile.test.ts | reconcile: registering | kept | |
+| GateWriter.reconcile.test.ts | registers every wanted entry in map order, with its identity and its state | kept | |
+| GateWriter.reconcile.test.ts | keeps a live entry, updates it, and registers an id that was not live | kept | |
+| GateWriter.reconcile.test.ts | registers a new id with the wanted state, not Pending | kept | |
+| GateWriter.reconcile.test.ts | registers the policy and resource its identity carries | kept | |
+| GateWriter.reconcile.test.ts | reconcile: the element | kept | |
+| GateWriter.reconcile.test.ts | registers the marker's element for a wrapping identity that has one | renamed | registers the marker's element for a wrapping kind that has one |
+| GateWriter.reconcile.test.ts | registers undefined for a wrapping identity whose marker is empty | renamed | registers undefined for a wrapping kind whose marker is empty |
+| GateWriter.reconcile.test.ts | registers undefined for a non-wrapping identity even when its marker holds an element | renamed | registers undefined for a non-wrapping kind even when its marker holds an element |
+| GateWriter.reconcile.test.ts | reconcile: keeping and updating | kept | |
+| GateWriter.reconcile.test.ts | tells the handle of a kept entry the wanted state | kept | |
+| GateWriter.reconcile.test.ts | keeps the entry when only the policy or the resource changed | kept | |
+| GateWriter.reconcile.test.ts | reconciling the same input twice keeps every entry and calls only update | kept | |
+| GateWriter.reconcile.test.ts | on a real registry a kept entry notifies once for a new state and not for the same | kept | |
+| GateWriter.reconcile.test.ts | returns a fresh map and does not mutate the live map it is given | kept | |
+| GateWriter.reconcile.test.ts | reconcile: unregistering | kept | |
+| GateWriter.reconcile.test.ts | on a real registry a changed identity keeps its id and reports no collision | kept | |
+| GateWriter.reconcile.test.ts | calls each live update or unregister in order, then each registration | kept | |
+| GateWriter.reconcile.test.ts | unregisters a dropped id and registers nothing | kept | |
+| GateWriter.reconcile.test.ts | unregisters everything for an empty wanted map | kept | |
+| GateWriter.reconcile.test.ts | re-registers when only atom, kind, wraps or marker changed, updating its sibling | renamed | re-registers when only atom, kind or marker changed, updating its sibling |
+| GateWriter.reconcile.tst.ts | reconcile takes the wanted registrations keyed by gate id | kept | |
+| GateWriter.reconcile.tst.ts | an array of wanted registrations is refused | kept | |
+| GateWriter.reconcile.tst.ts | a GateIdentity literal without an id is accepted | retargeted | |
+| GateWriter.reconcile.tst.ts | a GateIdentity literal with an id is refused | retargeted | |
+| GateWriter.reconcile.tst.ts | GateIdentity, GateWanted and Registered hold exactly their fields | retargeted | |
+| GateWriter.test.tsx | useGateRegistrations (one identity) | kept | |
+| GateWriter.test.tsx | registers on mount | kept | |
+| GateWriter.test.tsx | a state change updates in place: one notification, the same id | kept | |
+| GateWriter.test.tsx | an unchanged state makes no notification and keeps the id | kept | |
+| GateWriter.test.tsx | an equal-but-fresh policy with the same atom does not re-register | kept | |
+| GateWriter.test.tsx | a different atom re-registers | kept | |
+| GateWriter.test.tsx | GW-S1 under StrictMode a different atom re-registers with the non-strict notification count | kept | |
+| GateWriter.test.tsx | the writer going undefined unregisters | kept | |
+| GateWriter.test.tsx | unmount unregisters | kept | |
+| GateWriter.test.tsx | an undefined writer registers nothing | kept | |
 
 ## Added titles
 
@@ -72,3 +72,9 @@ describes (4 + 1) the inventory also lists, is 36 rows.
 | ---- | ----------- | ------ |
 | GateWriter.reconcile.test.ts | re-registers when the kind changes from useCan to Can, updating its sibling | the kind term carries a change across the wrap fact in both directions |
 | GateWriter.reconcile.test.ts | re-registers when the kind changes from Can to useCan, updating its sibling | the kind term carries a change across the wrap fact in both directions |
+| GateWriter.reconcile.test.ts | reconcile: the element by kind | the element is registered for exactly the kinds that wrap, read through `reconcile` for all eight kinds |
+| GateWriter.reconcile.test.ts | registers the marker's element for exactly the kinds that wrap | the element table over the eight kinds, with literal expectations |
+| GateWriter.reconcile.tst.ts | a GateIdentity literal with a wraps is refused | the identity has no wrap field because the kind decides it |
+
+One entry of a table is deleted and is no title: `["wraps", { wraps: true }]` of `GateWriter.reconcile.test.ts`'s `changes` table.
+The wrap fact is derived from the kind; the `useCan -> Can` rows hold the property that a change of the fact re-registers.

@@ -169,8 +169,8 @@ const useGateScope = (kind: GateKind): GateScope => {
  * instrumentation is on.
  *
  * The one hook every gate kind goes through: the grouped read, the per-entry
- * atom lookup, {@link GateIdentity} construction, the rule that only `Can` and
- * `Cannot` wrap a marker, the marker ref, and registration. A one-question
+ * atom lookup, {@link GateIdentity} construction, the kind's facts, the marker
+ * ref, and registration. A one-question
  * surface passes a record of one. Every hook runs unconditionally, because the
  * rules of hooks do not bend for a debug feature; what the flag changes is what
  * the effects *do*, which is nothing when the writer is `undefined`.
@@ -225,7 +225,6 @@ export const useGates = <K extends string>(
           identity: {
             kind,
             atom: atomOf[name],
-            wraps,
             policy: question.policy,
             resource: question.resource,
             marker,

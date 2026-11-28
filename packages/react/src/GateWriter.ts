@@ -115,7 +115,7 @@ export interface GateInstance {
   /**
    * The marker element wrapping what this instance rendered.
    *
-   * Present only for `Can` and `Cannot`, which have children to wrap. A hook
+   * Present only for a kind that wraps ({@link KindFacts.wraps}). A hook
    * has no node of its own, so it is enumerable and **not locatable** — a
    * distinction a panel offering to highlight things has to keep, or it offers
    * a button that silently does nothing.
@@ -336,7 +336,9 @@ export const gateWriterFor = (registry: object): GateWriter | undefined =>
  * What one guard is, as it renders.
  *
  * It has no id: the gate id is the key a {@link GateWanted} or a {@link Registered}
- * is stored under, so a key and an id cannot disagree.
+ * is stored under, so a key and an id cannot disagree. It has no wrap field either:
+ * the kind decides whether the guard wraps a marker ({@link KIND_FACTS}), so a field
+ * for it could only disagree with `kind`.
  */
 export interface GateIdentity {
   readonly kind: GateKind;
@@ -346,22 +348,22 @@ export interface GateIdentity {
    * resource, so an inline policy does not churn registration.
    */
   readonly atom: object;
-  readonly wraps: boolean;
   readonly policy: Policy;
   readonly resource: Resource | undefined;
   readonly marker: { readonly current: HTMLSpanElement | null };
 }
 
 /**
- * Whether two identities register as the same instance: `kind`, `atom`, `wraps` and
- * `marker`.
+ * Whether two identities register as the same instance: `kind`, `atom` and `marker`.
  *
- * `policy` and `resource` are left out because the atom changes with the question,
- * so a different question is a different atom. Not exported: `reconcile` is the one
- * place identities are compared.
+ * The wrap fact needs no term of its own: it is `KIND_FACTS[kind].wraps`, so it cannot
+ * differ while `kind` is equal, and the `kind` term is what makes a change of the fact
+ * re-register. `policy` and `resource` are left out because the atom changes with the
+ * question, so a different question is a different atom. Not exported: `reconcile` is
+ * the one place identities are compared.
  */
 const sameIdentity = (a: GateIdentity, b: GateIdentity): boolean =>
-  a.kind === b.kind && a.atom === b.atom && a.wraps === b.wraps && a.marker === b.marker;
+  a.kind === b.kind && a.atom === b.atom && a.marker === b.marker;
 
 /** One live registration: the identity it was made for, and the handle that ends it. */
 export interface Registered {
@@ -426,7 +428,7 @@ export const reconcile = (
       state,
       // Read when React has attached it. `?? undefined` because a ref holds
       // `null` and the registry's type says absent.
-      element: identity.wraps ? (identity.marker.current ?? undefined) : undefined,
+      element: KIND_FACTS[identity.kind].wraps ? (identity.marker.current ?? undefined) : undefined,
     });
     next.set(id, { identity, handle });
   }

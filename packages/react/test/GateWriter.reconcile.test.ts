@@ -13,6 +13,7 @@ import { describe, expect, it } from "vitest";
 import { gateWriterFor, makeGateRegistry, reconcile } from "../src/GateWriter.ts";
 import type {
   GateIdentity,
+  GateKind,
   GateRenderState,
   GateWanted,
   GateWriter,
@@ -52,7 +53,6 @@ const markerOf = (element: HTMLSpanElement | null = null) => ({ current: element
 const identity = (overrides?: Partial<GateIdentity>): GateIdentity => ({
   kind: "useCan",
   atom: {},
-  wraps: false,
   policy: newCanRead(),
   resource: undefined,
   marker: markerOf(),
@@ -129,27 +129,52 @@ describe("reconcile: registering", () => {
 });
 
 describe("reconcile: the element", () => {
-  it("registers the marker's element for a wrapping identity that has one", () => {
+  it("registers the marker's element for a wrapping kind that has one", () => {
     const { writer, log } = fakeWriter();
     const element = document.createElement("span");
-    const wrapping = identity({ wraps: true, marker: markerOf(element) });
+    const wrapping = identity({ kind: "Can", marker: markerOf(element) });
     reconcile(writer, nothing, new Map([["a", want(wrapping)]]));
     expect(log).toEqual([["register", "a", "Pending", element]]);
   });
 
-  it("registers undefined for a wrapping identity whose marker is empty", () => {
+  it("registers undefined for a wrapping kind whose marker is empty", () => {
     const { writer, log } = fakeWriter();
-    const wrapping = identity({ wraps: true, marker: markerOf(null) });
+    const wrapping = identity({ kind: "Can", marker: markerOf(null) });
     reconcile(writer, nothing, new Map([["a", want(wrapping)]]));
     expect(log).toEqual([["register", "a", "Pending", undefined]]);
   });
 
-  it("registers undefined for a non-wrapping identity even when its marker holds an element", () => {
+  it("registers undefined for a non-wrapping kind even when its marker holds an element", () => {
     const { writer, log } = fakeWriter();
     const element = document.createElement("span");
-    const plain = identity({ wraps: false, marker: markerOf(element) });
+    const plain = identity({ kind: "useCan", marker: markerOf(element) });
     reconcile(writer, nothing, new Map([["a", want(plain)]]));
     expect(log).toEqual([["register", "a", "Pending", undefined]]);
+  });
+});
+
+describe("reconcile: the element by kind", () => {
+  it("registers the marker's element for exactly the kinds that wrap", () => {
+    const kinds: ReadonlyArray<readonly [GateKind, boolean]> = [
+      ["Can", true],
+      ["Cannot", true],
+      ["useCan", false],
+      ["useDecision", false],
+      ["useDecisionSuspense", false],
+      ["usePolicies", false],
+      ["useProjected", false],
+      ["useQuestions", false],
+    ];
+    const rows = kinds.map(([kind, wraps]) => {
+      const { writer, log } = fakeWriter();
+      const element = document.createElement("span");
+      const marker = markerOf(element);
+      reconcile(writer, nothing, new Map([["a", want(identity({ kind, marker }))]]));
+      return { kind, log, expected: [["register", "a", "Pending", wraps ? element : undefined]] };
+    });
+    expect(rows.map(({ kind, log }) => ({ kind, log }))).toEqual(
+      rows.map(({ kind, expected }) => ({ kind, log: expected })),
+    );
   });
 });
 
@@ -334,14 +359,13 @@ describe("reconcile: unregistering", () => {
   const changes: ReadonlyArray<readonly [string, Partial<GateIdentity>]> = [
     ["atom", { atom: {} }],
     ["kind", { kind: "useDecision" }],
-    ["wraps", { wraps: true }],
     ["marker", { marker: markerOf() }],
   ];
 
   // One test, not one per field: vitest folds identical errors into one block, and
   // the field name rides on each assertion's message instead.
   it(
-    "re-registers when only atom, kind, wraps or marker changed, updating its sibling",
+    "re-registers when only atom, kind or marker changed, updating its sibling",
     () => {
       for (const [what, change] of changes) {
         const { writer, log } = fakeWriter();

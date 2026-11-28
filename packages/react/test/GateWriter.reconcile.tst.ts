@@ -13,7 +13,8 @@
  * argument's type, or the one field the identity literal carries. The `GateCurrent`
  * refusal is a pin on that name alone, so a renamed index-aligned type would compile;
  * `GateWanted`, re-exported beside it, is its accepted twin, the same statement with a
- * name the module does export.
+ * name the module does export. The identity has no wrap field because the kind decides
+ * it, and a literal that names one is refused the same way.
  */
 import { expect, test } from "tstyche";
 import type { Policy } from "@qadi/core";
@@ -60,7 +61,6 @@ test("a GateIdentity literal without an id is accepted", () => {
   const identity: GateIdentity = {
     kind: "Can",
     atom,
-    wraps: true,
     policy,
     resource: undefined,
     marker,
@@ -72,7 +72,6 @@ test("a GateIdentity literal with an id is refused", () => {
   const identity: GateIdentity = {
     kind: "Can",
     atom,
-    wraps: true,
     policy,
     resource: undefined,
     marker,
@@ -82,9 +81,22 @@ test("a GateIdentity literal with an id is refused", () => {
   expect(identity).type.toBe<GateIdentity>();
 });
 
+test("a GateIdentity literal with a wraps is refused", () => {
+  const identity: GateIdentity = {
+    kind: "Can",
+    atom,
+    policy,
+    resource: undefined,
+    marker,
+    // @ts-expect-error 'wraps' does not exist in type 'GateIdentity'
+    wraps: true,
+  };
+  expect(identity).type.toBe<GateIdentity>();
+});
+
 test("GateIdentity, GateWanted and Registered hold exactly their fields", () => {
   expect<keyof GateIdentity>().type.toBe<
-    "kind" | "atom" | "wraps" | "policy" | "resource" | "marker"
+    "kind" | "atom" | "policy" | "resource" | "marker"
   >();
   expect<keyof GateWanted>().type.toBe<"identity" | "state">();
   expect<keyof Registered>().type.toBe<"identity" | "handle">();
