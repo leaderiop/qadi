@@ -134,7 +134,7 @@ Not in scope: the trail breaker's transition function (Phase 105 fixed it; this 
   - **Behaviours and invariants.** BEH-QD-251, 252 and 578 to 580 are restated, along with INV-QD-051, 052, 335
     and 341 where they state the one-breaker shape. The traceability rows move, and `spec/README.md` gets a CCR
     row and a revision bump.
-- **D-17:** `.changeset/` gets a `"@qadi/audit": minor` entry, and `upgrading.md` gets a "0.12:" section, both
+- **D-17:** `.changeset/` gets a `"@qadi/audit": minor` entry, and `upgrading.md` gets a `## 0.13: …` section (the coming release's heading form; 0.12.0 is published), both
   saying the same three things:
   - consumers matching `WrittenStaging`, `UnwrittenStaging` or `LostWord` must add the new arms;
   - the new metric;
@@ -169,7 +169,7 @@ the matrix rows split across files, and whether the staging breaker is built in 
 - `spec/behaviors/25-inspection.md`: the metric table (:924 to :927)
 - `spec/invariants.md`: INV-QD-051, 052, 335 and 341
 - `spec/traceability.md`, `spec/overview.md`, `spec/README.md`
-- `apps/website/src/content/docs/docs/reference/upgrading.md`
+- `apps/website/src/content/docs/docs/reference/upgrading.md`, `apps/website/src/content/docs/docs/packages/audit/capabilities.md`, `packages/audit/README.md` and `spec/decisions/159-the-sink-emitter-reports-what-it-contains.md` (each names the staging outcomes or the breaker metric today)
 
 ### Tests that pin today's shape
 - `packages/audit/test/AuditSinkDeadline.test.ts`: the stage and commit deadline loop (:311), the RED regression
