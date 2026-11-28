@@ -512,3 +512,102 @@ geometric mean **-27.28%** (the hash-flooded hit, -98.2%, carries it). Why: the 
 lookup, because remembering them by identity is the defect this phase fixes (a hit served for an object changed in place); the cost is the
 walk of what the question holds, and it is paid on each lookup, hit or miss. CKEY-04's thresholds are not met as written; CKEY-04 is
 closed on the owner's acceptance of that cost, recorded in ADR-QD-216 and, in plan 102-10, in the CCR-QD-495 row.
+
+
+# Run 4 (re-measure on the source as closed)
+
+One run, made once on 2026-11-28 at the owner's request ("Re-measure", asked once during Phase 103), because Run 3 measured the
+widened encoder before plan 102-10 restructured it for the mutation close (`e63ee197`: each container hands its child exactly the room
+left for it, so the in-loop guards are gone) and before the review fixes (`d561c028`, `0e9f3a8b`, `4ecc7b25`, `f91ca918`). It measures
+the same two arms, the same ten workloads and the same gate as Runs 1 to 3: the head arm is `packages/core/src` as the phase closed it,
+the `base` arm the phase base `2a13f6b00c58a7a3fa5304130cc64dc171240b37`. The gate's thresholds, rounds and workload list are Run 1's.
+
+## The patch of Run 4
+
+- Patch: `bench/snapshot-key-4.patch`, `git diff HEAD 2a13f6b0 -- packages/core/src` (the same five files as Runs 1 to 3).
+- SHA-256: `730b7cbc46881b5c8bd8851f9d2efcaf022d474916663d8dbd4b47f7aa027984` (equal to `bench/snapshot-key-4.patch.sha256`, to the
+  `patch_sha256:` of the run's `meta.txt`, and to the same diff taken again at the run's head after the run).
+- Fixing commit: `3e79759a`, `test(102): the snapshot-key patch of run 4, the re-measure at the milestone head`, which holds exactly the
+  patch and its `.sha256`. The run's `meta.txt` says `head:` `74e2c5e6`, a later commit; `git diff 3e79759a 74e2c5e6 -- packages/core/src`
+  is empty, so no file the patch covers changed between the fixing commit and the run.
+
+## Invocations
+
+```text
+scripts/bench/ab.sh <D>bench/snapshot-key-4.patch <S>/bench-102-4 4 head base packages/core/bench/DecisionCache.bench.ts .
+node scripts/bench/analyze.mjs <S>/bench-102-4 base head <D>bench/workloads.txt
+node scripts/bench/analyze.mjs --self-test        # self-test: 25 passed, after the run
+```
+
+The arm order is Run 1's (`head-1 base-1 base-2 head-2 head-3 base-3 base-4 head-4`). `ab.sh` exited 0 and left `packages/` clean
+(`packages/ restored to HEAD`, and `git status packages/` empty). The analyzer exited 1, which is how it reports `# gate: fail`; neither
+bench script changed since Run 1.
+
+## Meta (`bench/meta-4.txt`, verbatim)
+
+```text
+head: 74e2c5e6851757cf93299d21a6f9222f5641db56
+patch: /Users/mohammadalmechkor/Projects/Perso/qadi-audit-fixes/.planning/phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/bench/snapshot-key-4.patch
+patch_sha256: 730b7cbc46881b5c8bd8851f9d2efcaf022d474916663d8dbd4b47f7aa027984
+head_label: head
+patched_label: base
+rounds: 4
+order: head-1 base-1 base-2 head-2 head-3 base-3 base-4 head-4
+bench_file: packages/core/bench/DecisionCache.bench.ts
+pattern: .
+host: quiet: load 11.08 on 12 cpus, top process at 47.7%
+node: v26.13.0
+cpu: Apple M3 Pro
+start: 2026-11-28T09:52:53Z
+```
+
+## The host was not quiet before the first start, nor during the run
+
+`ab.sh` refused 7 starts, retried every 60 seconds: 5 because another session's vitest bench or Stryker run was running (exit 2), then
+2 busy (exit 6: load 38.56 with a top process at 379.1%, then 17.15 at 25.4%); the refused starts ran no bench and are not runs. The
+1-minute load at the start of each run, in run order: head-1 11.08, base-1 10.73 (`rustc` at 263.4%), base-2 21.93 (`ld` at 179.1%),
+head-2 26.31, head-3 22.71 (`rustc` at 381.0%), base-3 19.02 (`rustc` at 428.0%), base-4 17.38, head-4 22.25. Other sessions' builds ran
+throughout; the arms alternate, so each arm ran on both sides of them, and the statistic is the median of per-run minima. The reference
+spread of each workload (2.9 to 16.6%) is recorded beside every delta. The run was not repeated.
+
+## Per-workload table (`bench/analysis-4.txt`: median of per-run minima, in ns)
+
+| workload | base min | head min | delta of minima | base spread | verdict | Run 3 delta |
+| -------- | -------- | -------- | --------------- | ----------- | ------- | ----------- |
+| hit | 8041 | 7999 | -0.5% | 4.7% | ok | +9.9% |
+| hit, realistic tree | 9771 | 9375 | -4.0% | 4.7% | ok | +7.0% |
+| hit, fresh-but-equal subject per lookup | 15417 | 12208 | -20.8% | 14.6% | ok | -10.6% |
+| miss | 15146 | 15291 | +1.0% | 13.2% | ok | +17.6% |
+| miss, capacity-bound | 15208 | 15666 | +3.0% | 12.3% | ok | +10.3% |
+| hit, an eight-attribute subject | 8395 | 11000 | +31.0% | 6.5% | SLOWER | +33.7% |
+| hit, an eight-field resource | 8604 | 10938 | +27.1% | 7.3% | SLOWER | +31.6% |
+| hit, a 64-row rules policy | 8521 | 8771 | +2.9% | 2.9% | ok | +1.3% |
+| hit, fresh-but-equal policy per lookup | 19937 | 19354 | -2.9% | 5.9% | ok | -4.2% |
+| hit among 1,024 colliding resource ids | 499646 | 9270 | -98.1% | 16.6% | ok | -98.2% |
+
+The four workloads Run 3 put just over the line (the one-node hit, the tree, the miss and the capacity-bound miss) read inside the band:
+-0.5%, -4.0%, +1.0% and +3.0%. This run does not say whether the restructure or the host moved them, because the restructure is in this
+run's head arm and not in Run 3's, and neither run was repeated. The two large ones remain and are outside every spread recorded: the
+eight-attribute subject +31.0% and the eight-field resource +27.1%. No workload reads worse than in Run 3 by more than its own spread
+(three rose: the 64-row policy +1.3% to +2.9% against a 2.9% spread, the fresh-but-equal policy -4.2% to -2.9% against 5.9%, the
+colliding ids -98.2% to -98.1%), so the re-measure finds no regression against the accepted cost.
+
+## Analysis summary (`bench/analysis-4.txt`, the `#` lines verbatim)
+
+```text
+# workloads: 10
+# slower: 2
+# geomean_d_min_pct: -31.05
+# max_slowdown_pct: 5.0
+# max_geomean_pct: 2.0
+# worst_d_min: 31.0 DecisionCache.getOrCompute — hit, an eight-attribute subject :: repeated lookup, subject with nested object and array attributes
+# gate: fail
+```
+
+## Verdict of Run 4
+
+# gate: fail
+
+The gate still fails as written, on two workloads instead of six. The owner's acceptance stands and nothing in the key changed because
+of this run; the accepted cost, as measured on the source as closed, is now the eight-attribute subject **+31.0%** and the eight-field
+resource **+27.1%**, geometric mean **-31.05%** (the hash-flooded hit carries it). Recorded in ADR-QD-216 Rev 1.3 and the CCR-QD-495 row.

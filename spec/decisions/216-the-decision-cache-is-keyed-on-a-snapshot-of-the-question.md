@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-216                                   |
-> | Revision       | 1.2                                            |
+> | Revision       | 1.3                                            |
 > | Effective Date | 2026-11-28                                     |
 > | Status         | Accepted — amends ADR-QD-031                   |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.2 (2026-11-28): (h) a dated measured verdict and the mutation close, the Consequences and the Related line link INV-QD-447, INV-QD-448 and BEH-QD-842 to BEH-QD-844 (CCR-QD-495)<br>1.1 (2026-11-28): (i.1): the gate failed in three runs (7, 3 and 6 workloads over +5%); the encoder is widened to arrays and nested objects; the owner accepted the measured cost<br>1.0 (2026-11-28): born (CCR-QD-495)            |
+> | Change History | 1.3 (2026-11-28): (i.1) Run 4: the cost re-measured on the source as closed, 2 of 10 workloads over, and the cost accepted is those two (CCR-QD-495)<br>1.2 (2026-11-28): (h) a dated measured verdict and the mutation close, the Consequences and the Related line link INV-QD-447, INV-QD-448 and BEH-QD-842 to BEH-QD-844 (CCR-QD-495)<br>1.1 (2026-11-28): (i.1): the gate failed in three runs (7, 3 and 6 workloads over +5%); the encoder is widened to arrays and nested objects; the owner accepted the measured cost<br>1.0 (2026-11-28): born (CCR-QD-495)            |
 
 ---
 
@@ -155,15 +155,16 @@ for the two fixed outer shapes (the five-part tuple and `AuthSubject`'s four fie
 `canonicalKey` by the property in (a); then the storage shape of (h) if it was not already chosen. Identity
 memoisation of the subject or the resource is **forbidden** as a remedy, for the reason in (c).
 
-**(i.1) The gate, as measured.** The A/B of record ran three times, each on its own committed patch against the phase base, and
-failed each time; the geometric mean passed in every run (the hash-flooded hit, about -98%, carries it) and the per-workload bound is
-what failed.
+**(i.1) The gate, as measured.** The A/B of record ran three times to the owner's decision and once more after it, each on its own
+committed patch against the phase base, and failed each time; the geometric mean passed in every run (the hash-flooded hit, about
+-98%, carries it) and the per-workload bound is what failed.
 
 | Run | Source | Workloads over +5% | Worst | Geomean of deltas |
 | --- | ------ | ------------------ | ----- | ----------------- |
 | 1 | the phase as built, two-level storage (h) | 7 of 10 | +59.7%, the eight-attribute subject | -18.11% |
 | 2 | with the encoder of (i) for the five-part tuple and `AuthSubject`'s four fields | 3 of 10 | +44.5%, the eight-attribute subject | -29.27% |
 | 3 | with the encoder widened to arrays and nested objects | 6 of 10 | +33.7%, the eight-attribute subject | -27.28% |
+| 4 | the source as closed: the widened encoder hands each child exactly the room left for it | 2 of 10 | +31.0%, the eight-attribute subject | -31.05% |
 
 The encoder the code has is the widened one: it writes a primitive, a `Set` of primitives, a dense array and a plain object at any
 depth (to 32 containers, then the plain walk, which gives the same text), byte for byte as `walkKey` does, and it only ever answers a
@@ -179,6 +180,15 @@ and the reference spreads were 4.1 to 12.3%), and the run was not repeated; the 
 by this record, the two large ones are outside it. The cost is the price of the key: it reads the whole subject and the whole resource
 at every lookup, hit or miss, because remembering either by identity is the defect this decision removes (c). CKEY-04's thresholds are
 therefore not met as written, and a later phase may revisit them with a different key.
+
+**Re-measured on 2026-11-28 (Run 4).** Run 3 measured the widened encoder before it was restructured so that each container hands its
+child exactly the room left for it (the mutation close, with no text the encoder answers changed), so the owner asked once for the
+cost to be measured again on the source as closed. Run 4 used the same arms, workloads, rounds and gate. Two workloads are over the
+line: the eight-attribute subject **+31.0%** and the eight-field resource **+27.1%**, both outside every reference spread recorded; the
+geometric mean is **-31.05%**. Run 3's four small figures read inside the band (the one-node hit -0.5%, the realistic-tree hit -4.0%, the
+miss +1.0%, the capacity-bound miss +3.0%); the record does not say whether the restructure or the host moved them, because the host
+was not quiet (the 1-minute load was 10.7 to 26.3 at the starts) and neither run was repeated. No workload reads worse than in Run 3 by
+more than its own spread. The acceptance stands, the key did not change because of the run, and the cost accepted is Run 4's two.
 
 **(j) Effect-native check.** Each Effect module that holds keyed state was read in the installed `effect`
 source before a native table was chosen:
