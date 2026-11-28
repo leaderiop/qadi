@@ -33,9 +33,7 @@ import { DecisionSink } from "@qadi/core";
 import { encodeAuditEntry } from "./AuditEntry.ts";
 import type { AuditEntry } from "./AuditEntry.ts";
 import { AuditTrailPort, AuditWriteError } from "./AuditTrailPort.ts";
-import { AuditStagingPort } from "./AuditStagingPort.ts";
-import type { AuditStagingPortShape } from "./AuditStagingPort.ts";
-import { AuditStagingError } from "./AuditStagingPort.ts";
+import { AuditStagingError, AuditStagingPort } from "./AuditStagingPort.ts";
 import { AuditWriteOutcome, durabilityOf, UnwrittenStaging, WrittenStaging } from "./AuditWriteOutcome.ts";
 import { emitWriteOutcome, outcomePath } from "./AuditWriteReport.ts";
 import { makeCircuitBreaker } from "./CircuitBreaker.ts";
@@ -126,8 +124,8 @@ const DEFAULT_STORE_CALL_TIMEOUT: Duration.Input = Duration.seconds(5);
  */
 export const probeBoundOf = (
   storeCallTimeout: Duration.Duration,
-  staging: Option.Option<AuditStagingPortShape>,
-): Duration.Duration => Duration.times(storeCallTimeout, Option.isSome(staging) ? 2 : 1);
+  stagingWired: boolean,
+): Duration.Duration => Duration.times(storeCallTimeout, stagingWired ? 2 : 1);
 
 /**
  * How a stage attempt went, and the commit only a staged entry has.
@@ -187,7 +185,7 @@ export const AuditDecisionSinkLive = (
       const breaker = yield* makeCircuitBreaker({
         failureThreshold: options?.failureThreshold ?? DEFAULT_FAILURE_THRESHOLD,
         resetTimeoutMs: options?.resetTimeoutMs ?? DEFAULT_RESET_TIMEOUT_MS,
-        probeBound: probeBoundOf(storeCallTimeout, staging),
+        probeBound: probeBoundOf(storeCallTimeout, stagingPort !== undefined),
       });
       const emitOptions = { onRefused: options?.onRefused, onOutcome: options?.onOutcome };
       const emit = (outcome: AuditWriteOutcome) => emitWriteOutcome(outcome, emitOptions);

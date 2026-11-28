@@ -35,7 +35,7 @@ import { AuditPortReply } from "../src/AuditPortReply.ts";
 import type { AuditTrailScript } from "../src/AuditPortReply.ts";
 import { AuditStagingPortTest } from "../src/AuditStagingPortTest.ts";
 import type { AuditStagingPortTestOptions } from "../src/AuditStagingPortTest.ts";
-import { AuditStagingError, AuditStagingPort } from "../src/AuditStagingPort.ts";
+import { AuditStagingError } from "../src/AuditStagingPort.ts";
 import type { AuditTrailPort } from "../src/AuditTrailPort.ts";
 import { InvalidAuditSinkOption } from "../src/InvalidAuditSinkOption.ts";
 import { AuditTrailPortTest } from "../src/AuditTrailPortTest.ts";
@@ -458,18 +458,14 @@ describe("the probe's bound comes from the sink (ADR-QD-158)", () => {
       }).pipe(Effect.provide(sink.layer));
     }));
 
-  it.effect("the bound is the deadline times the store calls a probe makes before it settles", () =>
-    Effect.gen(function* () {
-      const wired = yield* Effect.serviceOption(AuditStagingPort).pipe(
-        Effect.provide(AuditStagingPortTest().layer),
-      );
-      assert.deepStrictEqual(
-        [
-          Duration.toMillis(probeBoundOf(Duration.seconds(5), Option.none())),
-          Duration.toMillis(probeBoundOf(Duration.seconds(5), wired)),
-          Duration.isFinite(probeBoundOf(Duration.infinity, wired)),
-        ],
-        [5000, 10_000, false],
-      );
-    }));
+  it("the bound is the deadline times the store calls a probe makes before it settles", () => {
+    assert.deepStrictEqual(
+      [
+        Duration.toMillis(probeBoundOf(Duration.seconds(5), false)),
+        Duration.toMillis(probeBoundOf(Duration.seconds(5), true)),
+        Duration.isFinite(probeBoundOf(Duration.infinity, true)),
+      ],
+      [5000, 10_000, false],
+    );
+  });
 });
