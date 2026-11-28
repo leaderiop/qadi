@@ -1,7 +1,7 @@
 /**
  * Mutation testing for `@qadi/react`'s **decision read**, its **question
  * book**, its **hydration event projection**, its **sweep scheduler**, its
- * **registry lease**, its **registry owner** and its **seed standing**, and
+ * **registry lease**, its **registry owner**, its **seed standing** and its **subject atom**, and
  * nothing else in that package.
  *
  * `stryker.config.mjs` keeps `@qadi/react` out of the core run because the
@@ -24,6 +24,9 @@
  * atom-set swap that goes unreported (ADR-QD-199).
  * `SeedStanding.ts` is the one place a seed is spent, so a surviving mutant there is a seed shown to another
  * subject or brought back (ADR-QD-217).
+ * `SubjectAtom.ts` is the one place a registry's subject is written and recorded, so a surviving mutant there is a
+ * subject change the seed rule never sees (ADR-QD-217); its covering tests are `SubjectAtom.test.ts` and whatever
+ * else in the package reaches it.
  *
  * A separate configuration for the `vitest.dir` reason every per-package config
  * here gives: `stryker.config.mjs` pins `vitest.dir` to `packages/core`, so a
@@ -68,6 +71,7 @@ export default {
     "packages/react/src/RegistryLease.ts",
     "packages/react/src/RegistryOwner.ts",
     "packages/react/src/SeedStanding.ts",
+    "packages/react/src/SubjectAtom.ts",
   ],
 
   thresholds: { high: 90, low: 80, break: 80 },
