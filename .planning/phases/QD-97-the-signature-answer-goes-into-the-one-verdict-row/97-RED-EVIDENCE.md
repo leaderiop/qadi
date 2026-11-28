@@ -684,3 +684,20 @@ packages/core/src/SignatureMatch.ts:1  [signature-row-leaf] SignatureMatch.ts is
 ```
 - result: seen failing
 - observed: `pnpm circular` in the same clone, run before the gate: `Processed 244 files`, `No circular dependency found!`, exit 0 (the madge verdict is clean) while the gate above is red with `[signature-row-leaf]` on the planted line, so madge alone would let the leaf become a dependent. The plan named the `./LeafNeeds.ts` import for this block; that import closes a loop on the unchanged tree (see `rule-leneeds-import`), so the block uses `./DecisionHistory.ts`, which reaches no module that imports `SignatureMatch.ts`.
+
+## Plan 12
+
+The move, `refactor(97-12)!`, one commit. Nothing was committed before it, and each stage's read of the working tree was green before the next stage began:
+
+| Stage | Read | Result |
+| ----- | ---- | ------ |
+| 1. core sources, then `Remedies.ts` | `pnpm exec tsc -b packages/devtools/tsconfig.src.json`, the agreement file (7 tests), `node scripts/check-house-style.mjs`, `pnpm circular` | green (244 files, no cycle) |
+| 2. core tests | `pnpm typecheck`, `pnpm exec vitest run --project core` (90 files, 2883 tests), `node scripts/run-tstyche.mjs` (87 files, both passes) | green |
+| 3. devtools | `pnpm exec vitest run --project devtools` (115 files, 2124 tests), no devtools test edited | green |
+| 4. overview, gate 13, gate 14 | `pnpm build`, `node scripts/check-api-surface.mjs` (946), `node scripts/spec-revise.mjs --check`, `pnpm spec:package` | green |
+| 5. ledger, then the whole tree | `97-check.mjs rows`, then typecheck, vitest core and devtools (205 files, 5007 tests), tstyche, house-style, `pnpm spec:examples` (122 blocks compile), `shape`, `net-held`, `base-pins-held`, `scan-ids`, `scan-forbidden` | green |
+
+The surface compare after the move prints exactly the nine delta lines (see the proof block of the move in `97-COMMITS.md`). The one finding of the move that no judge named: a
+`LEAF_VERDICTS` initialised with `satisfies LeafVerdicts` infers the acted rows' private interface and declaration emit refuses it (TS4023), so the table is annotated `LeafVerdicts`.
+
+- circular: refactor(97-12)!: the signature and acted rows are the answer a fixture judgement gives d13fe2fff91e8a94544c4e5bf5f56ec5021d3a3c 244 files, no cycle

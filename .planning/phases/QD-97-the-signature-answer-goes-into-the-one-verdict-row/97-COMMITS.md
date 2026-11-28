@@ -25,3 +25,13 @@ surface compare at and after the move commit exits 1 and lists exactly the move'
 - tstyche: exit 0 | Tests:      481 passed, 2 skipped, 483 total
 - api-surface: exit 0 | api-surface: 943 export(s) documented across 9 package(s)
 - surface: exit 0 | surface-diff: equal, 948 exports over 10 entries
+
+## refactor(97-12)!: the signature and acted rows are the answer a fixture judgement gives
+- sha: d13fe2fff91e8a94544c4e5bf5f56ec5021d3a3c
+- typecheck: exit 0 | > tsc -b tsconfig.json && tsc -p tsconfig.test.json
+- build: exit 0 | > tsc -b tsconfig.build.json
+- house-style: exit 0 | house-style: 657 file(s) clean (3 declared switch(es), 87 type-test file(s))
+- vitest: exit 0 | Test Files  205 passed (205); Tests  5007 passed (5007)
+- tstyche: exit 0 | Tests:      481 passed, 2 skipped, 483 total
+- api-surface: exit 0 | api-surface: 946 export(s) documented across 9 package(s)
+- surface: exit 1 | surface-diff: 9 differences: ADDED @qadi/core ActedOutcome (type); ADDED @qadi/core LeafOutcome (type); ADDED @qadi/core SignatureOutcome (type); ADDED @qadi/core actedOutcomeFromEvents (value); ADDED @qadi/core isHeld (value); ADDED @qadi/core signatureOutcomeFromSignatures (value); REMOVED @qadi/core SignatureAnswer (type); REMOVED @qadi/core actedAnswerFromEvents (value); REMOVED @qadi/core signatureAnswerFromSignatures (value)
