@@ -501,3 +501,7 @@ packages/react/src/GateWriter.ts  [rule-file-missing] a rule's file list names n
 1 house-style violation(s). See AGENTS.md.
 ```
 - result: seen failing
+
+## Plan 12
+
+- circular: refactor(96-12): state the per-kind gate facts once beside the kind 607a13cb2aa2f1d7b9c3bfa2b4546fee26956eb4 244 files, no cycle
