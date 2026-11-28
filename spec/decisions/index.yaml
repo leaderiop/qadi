@@ -666,3 +666,7 @@ entries:
     file: "217-a-seed-is-read-only-by-its-own-subject.md"
     title: "A seed is read only by its own subject"
     status: "Accepted — amends ADR-QD-039 and ADR-QD-149"
+  - id: "ADR-QD-218"
+    file: "218-a-pending-subject-change-reads-as-a-re-check.md"
+    title: "A pending subject change reads as a re-check"
+    status: "Accepted — amends ADR-QD-017, ADR-QD-093 and ADR-QD-195"
