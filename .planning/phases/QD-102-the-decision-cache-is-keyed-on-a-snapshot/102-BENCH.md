@@ -375,3 +375,140 @@ line, beside a reference spread of 8.7%; the gate reads the median of minima and
 # gate: fail
 
 Plan 102-07 continues from here; remedy 2 is not tried in this plan. CKEY-04 stays pending.
+
+
+# Remedy 2
+
+remedy 2: not needed (two-level built since plan 102-05 and measured in runs 1 and 2)
+
+`Storage shape: two-level` stands in the base note above; the phase's storage was two-level before Run 1, so D-17's second remedy was
+already spent and was in both runs of record. Plan 102-07's own work is the owner's answer, below.
+
+
+# Run 3 (of record, widened encoder)
+
+One run, made once, after the owner's answer to the question asked on 2026-11-28 when the gate had failed twice. It measures the same
+two arms as Runs 1 and 2, the same ten workloads and the same gate, on its own patch: the head arm is the phase's `packages/core/src`
+with the widened encoder, the `base` arm the phase base `2a13f6b00c58a7a3fa5304130cc64dc171240b37`. The run was not repeated, and the
+gate's thresholds, rounds and workload list are Run 1's.
+
+## The widened encoder
+
+The encoder behind `restKeyOf` (`Question.ts`) now writes a dense array and a plain object at any depth, with primitive leaves, a
+`Set` of primitives and the same refusals as before: it recurses to 32 containers and hands anything deeper to the plain walk, whose
+text is the same, so the cap bounds the encoder's own recursion and nothing else. An array is written only when it is an `Array` of its
+own prototype whose own keys are its indices and `length`, each present; a hole, an extra own key (where an `Equal` implementation could
+sit), a subclass, a cycle, a symbol key, a throwing read and a text over the bound all return `undefined` and the whole rest goes to the
+plain walk, so no refusal, path or bound changed. The budget is kept by the same arithmetic as the plain walk's lower bound, and a value
+nested 100,000 deep is refused as `TooLarge` after the plain walk, as before. Nothing is remembered by the identity of a subject or a
+resource. The agreement property, the memo rows and the bound rows ran unchanged and passed
+(`102-red-window.mjs packages/core` with no `--open`: 91 files, 3,389 tests; the other packages 219 files, 4,140 tests; the features suite
+570; the Next.js example), with eight rows added to `Question.test.ts` and none edited (`git diff` of the file: zero removed lines): a
+property over generated nested values (arrays, objects, `Set`s, and shapes the encoder hands back: a `Date`, a `Map`, a class instance, an
+`Array` subclass, an array with an extra key, a null-prototype object) and rows for depth, a sparse array, a cycle, a throwing read, a
+value over the bound, and what the walk refuses inside an array.
+
+## The patch of Run 3
+
+- Patch: `bench/snapshot-key-3.patch`, `git diff HEAD 2a13f6b0 -- packages/core/src` (the same five files as Runs 1 and 2).
+- SHA-256: `fdfa89fdb852c9f62d807e66ddc774bcf6cc938daf86638ac8539daf81ba2959` (equal to `bench/snapshot-key-3.patch.sha256` and to the
+  `patch_sha256:` of the run's `meta.txt`).
+- Fixing commit: `e99bb023` (`e99bb0236cba326d8dd6c961c5628a8221f314b9`), `test(102-07): fix the snapshot-key patch of run 3`, which holds
+  exactly the patch and its `.sha256` and precedes the run. The run's `meta.txt` says `head:` that commit. No source file was edited
+  between that commit and the run.
+
+## Invocations
+
+```text
+node scripts/bench/analyze.mjs --self-test        # self-test: 25 passed, before the run
+scripts/bench/ab.sh <D>bench/snapshot-key-3.patch <S>/bench-102-3 4 head base packages/core/bench/DecisionCache.bench.ts .
+node scripts/bench/analyze.mjs <S>/bench-102-3 base head <D>bench/workloads.txt
+```
+
+The arm order is Run 1's (`head-1 base-1 base-2 head-2 head-3 base-3 base-4 head-4`). `ab.sh` exited 0 and left `packages/` clean.
+The analyzer exited 1, which is how it reports `# gate: fail`; the analyzer script did not change.
+
+## Meta (`bench/meta-3.txt`, verbatim)
+
+```text
+head: e99bb0236cba326d8dd6c961c5628a8221f314b9
+patch: /Users/mohammadalmechkor/Projects/Perso/qadi-audit-fixes/.planning/phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/bench/snapshot-key-3.patch
+patch_sha256: fdfa89fdb852c9f62d807e66ddc774bcf6cc938daf86638ac8539daf81ba2959
+head_label: head
+patched_label: base
+rounds: 4
+order: head-1 base-1 base-2 head-2 head-3 base-3 base-4 head-4
+bench_file: packages/core/bench/DecisionCache.bench.ts
+pattern: .
+host: quiet: load 10.41 on 12 cpus, top process at 19.4%
+node: v26.13.0
+cpu: Apple M3 Pro
+start: 2026-11-28T01:35:15Z
+```
+
+## The host was not quiet before the first start, nor during the run
+
+`ab.sh` refused 34 starts (exit 6, busy: a 1-minute load from other sessions above the 12 cpus) and was retried every 20 seconds; the
+35th start ran, and the refused starts ran no bench and are not runs. The refusals read: load 24.86 (top process 182.3%), 20.51
+(378.9%), 19.60 (75%), 15.10 (31.7%), 26.73 (78.6%), 27.29 (77.2%), 34.48 (138.4%), 37.91 (119.7%), 43.14 (91.6%), 37.86 (177%), 59.62
+(324.6%), 54.81 (487.8%), 45.62 (348.9%), 42.90 (653.8%), 37.93 (77.9%), 40.55 (133.6%), 35.88 (45.4%), 35.16 (383.2%), 29.15 (99%),
+21.82 (16.2%), 19.37 (94.2%), 21.39 (41.8%), 16.62 (100%), 21.23 (128.4%), 20.66 (398.4%), 19.39 (67.1%), 22.31 (68.1%), 21.47 (99%),
+16.22 (85.2%), 12.77 (51.7%), 14.03 (256.7%), 16.21 (278.2%), 16.96 (117.6%), 13.55 (885.7%). The 1-minute load at the start of each
+run, in run order: head-1 10.41, base-1 9.62, base-2 8.95, head-2 16.56 (a `rustc` at 67.1%), head-3 18.18, base-3 19.78, base-4 16.17,
+head-4 15.81 (a `rustc` at 547.6%). Other sessions' builds ran throughout, so the host was busier than at Run 1 from the fourth run on;
+the arms alternate, so each arm ran on both sides of that rise, and the statistic is the median of per-run minima. The reference spread
+of each workload (4.1 to 12.3%) is recorded beside every delta. The run was not repeated.
+
+## Per-workload table (`bench/analysis-3.txt`: median of per-run minima, in ns)
+
+| workload | base min | head min | delta of minima | base spread | verdict | Run 1 delta | Run 2 delta |
+| -------- | -------- | -------- | --------------- | ----------- | ------- | ----------- | ----------- |
+| hit | 7542 | 8291 | +9.9% | 7.2% | SLOWER | +25.8% | +0.3% |
+| hit, realistic tree | 9229 | 9875 | +7.0% | 4.1% | SLOWER | +19.7% | -2.1% |
+| hit, fresh-but-equal subject per lookup | 14313 | 12792 | -10.6% | 5.5% | ok | -0.3% | -19.1% |
+| miss | 13708 | 16125 | +17.6% | 7.6% | SLOWER | +19.4% | +3.4% |
+| miss, capacity-bound | 14584 | 16083 | +10.3% | 8.0% | SLOWER | +15.4% | +5.2% |
+| hit, an eight-attribute subject | 8354 | 11166 | +33.7% | 6.5% | SLOWER | +59.7% | +44.5% |
+| hit, an eight-field resource | 8250 | 10854 | +31.6% | 9.6% | SLOWER | +55.4% | +35.2% |
+| hit, a 64-row rules policy | 8354 | 8458 | +1.3% | 9.0% | ok | +20.0% | +3.4% |
+| hit, fresh-but-equal policy per lookup | 19583 | 18770 | -4.2% | 10.2% | ok | +1.1% | -4.4% |
+| hit among 1,024 colliding resource ids | 499500 | 8875 | -98.2% | 12.3% | ok | -97.8% | -98.1% |
+
+The two workloads the widening was for moved the right way and not far enough: the eight-attribute subject +44.5% to +33.7% and the
+eight-field resource +35.2% to +31.6%. Four others read worse than in Run 2 (the one-node hit +0.3% to +9.9%, the tree -2.1% to
++7.0%, the miss +3.4% to +17.6%, the capacity-bound miss +5.2% to +10.3%). The widening does not touch the path of those four (none holds
+an array or a nested object; they pay one extra `Array.isArray` on an object value), their reference spreads are 4.1 to 8.0% against a
+run whose host load rose from 9 to 20 partway, and the base arm's own minima there are the lowest of the three runs, so the figures
+are read as host noise on top of a fixed cost and not as a regression of the widening; the run was not repeated, so that reading is
+not proved.
+
+## Analysis summary (`bench/analysis-3.txt`, the `#` lines verbatim)
+
+```text
+# workloads: 10
+# slower: 6
+# geomean_d_min_pct: -27.28
+# max_slowdown_pct: 5.0
+# max_geomean_pct: 2.0
+# worst_d_min: 33.7 DecisionCache.getOrCompute — hit, an eight-attribute subject :: repeated lookup, subject with nested object and array attributes
+# gate: fail
+```
+
+## Verdict of Run 3
+
+# gate: fail
+
+## Owner checkpoint
+
+owner checkpoint: answered — widen encoder, then accept the measured cost
+
+The owner was asked once on 2026-11-28, after Runs 1 and 2 had both failed with remedy 1 and the two-level storage in place, and
+answered "Widen encoder, then decide (Recommended)": extend the fast encoder to arrays and nested objects, measure once more, and if it
+still fails accept the remaining measured cost and close the phase. Run 3 is that measurement and it failed, so the cost is accepted.
+
+The measured cost, from Run 3 (median of per-run minima, base arm the phase base): the eight-attribute subject **+33.7%**, the eight-field
+resource **+31.6%**, the miss **+17.6%**, the capacity-bound miss **+10.3%**, the one-node hit **+9.9%**, the realistic-tree hit **+7.0%**;
+geometric mean **-27.28%** (the hash-flooded hit, -98.2%, carries it). Why: the key reads the whole subject and the whole resource at every
+lookup, because remembering them by identity is the defect this phase fixes (a hit served for an object changed in place); the cost is the
+walk of what the question holds, and it is paid on each lookup, hit or miss. CKEY-04's thresholds are not met as written; CKEY-04 is
+closed on the owner's acceptance of that cost, recorded in ADR-QD-216 and, in plan 102-10, in the CCR-QD-495 row.
