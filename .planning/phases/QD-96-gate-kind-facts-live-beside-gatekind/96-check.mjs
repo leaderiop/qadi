@@ -48,8 +48,24 @@
 //                                            `.changeset/`)
 //   scan-forbidden [--commit <sha>]          added source and test lines use none of the forbidden forms, read on text with comments
 //                                            and strings blanked; prints the number of added lines it read, refuses an empty range
+//   net-held                                every test file under packages/react/test at phase_base but the three edited ones is
+//                                            byte-identical to it, none deleted or renamed, the two named net files among them
+//   base-pins-held                           the two kind-change pins the first code commit adds are, in the file now, the block that
+//                                            commit made, and name neither `wraps` nor `KIND_FACTS`; nothing to judge before that commit
+//   literals                                 the four tests that never name the record do not, and once the facts commit exists the one
+//                                            golden names it once, as the subject of `toStrictEqual` over a literal of booleans
+//   rows [--inventory|--close]               `--inventory` prints every title of the three edited tests at phase_base, read from the
+//                                            syntax tree; plain: the rows ledger holds every base title with its fate, the added titles
+//                                            listed and each fate borne out by the tree; `--close` also refuses an `open` fate
+//   shape [--stage facts|derived]            the gate files hold the record, its readers, the identity and the wrapping-kinds sentences
+//                                            as the stage states them (the facts stage is red on the base until the record moves)
+//   comments [--stage facts|derived]         no line of the package's source or tests says what the stage removes
+//   proof [--record "<subject>"]             plain: every code commit of the table has one all-green block of seven steps in the proof
+//                                            record; `--record`: runs the seven steps on the tree at that commit and appends its block
 //   --self-test                              drives every judge with planted inputs, on a planted repository and on planted values
-// Shortcuts: the comment and string blanking does not understand regex literals (a quote inside one is read as a string), so a
+// Shortcuts: a syntax-tree mode reads its files through the repository's TypeScript server in one child of this script (`--ast-child`,
+// not a mode), a title with a substitution has no fixed text and is left out of the titles, and the comment and string blanking does not
+// understand regex literals (a quote inside one is read as a string), so a
 // false positive there is cleared by rewording the line, never by weakening a judge; a form that spans lines is attributed to
 // every line it covers, so an added line that completes a statement is read with the statement; a named commit's module-scope
 // bindings are read from the bracket depth of its blanked text, the range's from the repository's own syntax-tree scan. A rule
@@ -60,7 +76,7 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFi
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { failureCause, runTypescriptChild } from "../../../scripts/lib/typescript-server-child.mjs";
+import { failureCause, nameServerPids, runTypescriptChild } from "../../../scripts/lib/typescript-server-child.mjs";
 
 const SELF = fileURLToPath(import.meta.url);
 /** This script's own directory, relative to the repository root, with a trailing slash. */
@@ -1044,6 +1060,890 @@ const WRITE_TARGETS = ["EVIDENCE", "COMMITS_MD", "root", "dir", "report", "snaps
 /** Reasons the source writes or removes a file other than the allowed targets (a tracked file of the tree is never one). */
 const judgeWrites = (source, allowed = WRITE_TARGETS) => writeTargetsOf(source).filter((t) => !allowed.includes(t)).map((t) => `a mode writes ${t}`);
 
+// ---- the early phase modes: the syntax-tree reader ----
+
+// The tree the reader hands back is the child's JSON: every node is `{ k, s, e, t?, c, f?, ty?, cn? }`, its kind name, its start and
+// end in the text, the text of a name or a literal, its children in source order, the children a field names by index (so a
+// judge asks for `initializer` and never for "the third child"), `ty` on a type-only import or export, and `cn` on a `const` list.
+// Titles, declarations, reads and heritage are read from it; a regular expression is never run over source text to find one.
+// The one place text is read by a pattern is prose: a comment is not in the tree, so the comment-only pass reads it.
+
+/** The fields a node reports by name; the children a node holds are all in `c` whether or not a field names them. */
+const AST_FIELDS = [
+  "name", "propertyName", "type", "initializer", "properties", "expression", "arguments", "body", "parameters", "left", "right", "operatorToken", "members",
+  "declarations", "declarationList", "modifiers", "elements", "argumentExpression", "typeName", "typeArguments", "moduleSpecifier", "importClause",
+  "namedBindings", "exportClause", "statements", "types", "literal", "operand", "condition", "whenTrue", "whenFalse", "typeParameters", "heritageClauses",
+  "questionToken", "dotDotDotToken", "objectType", "indexType", "elementType", "tag", "template", "parameterName", "constraint",
+];
+const AST_TIMEOUT_MS = 120_000;
+
+/**
+ * The child of `astOf`: reads the files `names` of the scratch project in `dir` through the repository's TypeScript server and
+ * writes their trees to `out.json` there. The tree is written to a file and not to stdout, because a child's output is capped.
+ */
+const astChild = async ([dir, ...names]) => {
+  try {
+    const { API } = await import("typescript/unstable/sync");
+    const { NodeFlags, SyntaxKind } = await import("typescript/unstable/ast");
+    // The enum maps an aliased value to its last name (a variable statement reads `FirstStatement`), so a kind takes its first name that is no range marker.
+    const kindName = new Map();
+    for (const [name, value] of Object.entries(SyntaxKind)) if (typeof value === "number" && !/^(?:First|Last)/.test(name) && !kindName.has(value)) kindName.set(value, name);
+    const api = new API({ cwd: dir });
+    nameServerPids();
+    try {
+      const program = api.updateSnapshot({ openProject: join(dir, "tsconfig.json") }).getProjects()[0]?.program;
+      const trees = names.map((name) => {
+        const file = program?.getSourceFile(join(dir, name));
+        if (file === undefined) throw new Error(`the project holds no ${name}`);
+        const keyOf = (node) => `${node.kind}:${node.getStart(file)}:${node.end}`;
+        const dump = (node) => {
+          const c = [];
+          node.forEachChild((child) => {
+            c.push(child);
+          });
+          const at = new Map(c.map((child, i) => [keyOf(child), i]));
+          const f = {};
+          for (const field of AST_FIELDS) {
+            const v = node[field];
+            if (Array.isArray(v)) {
+              const idx = v.map((x) => at.get(keyOf(x)));
+              if (idx.every((i) => i !== undefined)) f[field] = idx;
+            } else if (v !== null && typeof v === "object" && typeof v.kind === "number") {
+              const i = at.get(keyOf(v));
+              if (i !== undefined) f[field] = i;
+            }
+          }
+          return {
+            k: kindName.get(node.kind) ?? String(node.kind),
+            s: node.getStart(file),
+            e: node.end,
+            ...(typeof node.text === "string" && node.kind !== SyntaxKind.SourceFile ? { t: node.text } : {}),
+            ...(node.isTypeOnly === true ? { ty: true } : {}),
+            ...(node.kind === SyntaxKind.VariableDeclarationList && (node.flags & NodeFlags.Const) !== 0 ? { cn: true } : {}),
+            c: c.map(dump),
+            ...(Object.keys(f).length > 0 ? { f } : {}),
+          };
+        };
+        return dump(file);
+      });
+      writeFileSync(join(dir, "out.json"), JSON.stringify(trees));
+    } finally {
+      api.close();
+    }
+  } catch (error) {
+    process.stderr.write(String(error));
+    process.exitCode = 1;
+  }
+};
+
+/**
+ * The trees of `inputs`, `{ ext, text }` each, in order: one child, one scratch project under <S>, removed afterwards. A planted
+ * text and a file of the tree are read the same way. A failure to read is a failure of the mode that asked.
+ */
+const astOf = (inputs) => {
+  const root = scratchRoot();
+  mkdirSync(root, { recursive: true });
+  const dir = mkdtempSync(join(root, "ast-"));
+  try {
+    const names = inputs.map((input, i) => `f${i}${input.ext}`);
+    inputs.forEach((input, i) => writeFileSync(join(dir, names[i]), input.text));
+    writeFileSync(join(dir, "tsconfig.json"), JSON.stringify({ compilerOptions: { noEmit: true, noResolve: true, noLib: true, types: [], jsx: "preserve", allowImportingTsExtensions: true }, files: names }));
+    runTypescriptChild(SELF, ["--ast-child", dir, ...names], { timeoutMs: AST_TIMEOUT_MS });
+    return JSON.parse(readText(join(dir, "out.json")));
+  } catch (error) {
+    return fail([`the syntax-tree reader failed: ${failureCause(error, AST_TIMEOUT_MS)}`]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    if (readdirSync(root).length === 0) rmSync(root, { recursive: true });
+  }
+};
+/** The `.ts` or `.tsx` extension a path is read with. */
+const extOf = (path) => (path.endsWith(".tsx") ? ".tsx" : ".ts");
+/** `{ tree, text }` for each file of `files` (a Map from a path to its text), read with one child. */
+const parsedFiles = (files) => {
+  const entries = [...files];
+  const trees = entries.length === 0 ? [] : astOf(entries.map(([path, text]) => ({ ext: extOf(path), text })));
+  return new Map(entries.map(([path, text], i) => [path, { tree: trees[i], text }]));
+};
+
+/** The child, or children, a field of `n` names: a node, an array of nodes, or undefined. */
+const fld = (n, name) => {
+  const v = n.f?.[name];
+  return v === undefined ? undefined : Array.isArray(v) ? v.map((i) => n.c[i]) : n.c[v];
+};
+/** The nodes a field names, as an array (empty when there is none). */
+const fldAll = (n, name) => {
+  const v = fld(n, name);
+  return v === undefined ? [] : Array.isArray(v) ? v : [v];
+};
+/** `visit(node, ancestors)` for `root` and every node under it, in source order; `ancestors` is the live path from the root, never kept. */
+const walkTree = (root, visit) => {
+  const up = [];
+  const go = (n) => {
+    visit(n, up);
+    up.push(n);
+    for (const c of n.c) go(c);
+    up.pop();
+  };
+  go(root);
+};
+/** The text of the name or string literal a node's `name` field holds. */
+const nameOfNode = (n) => fld(n, "name")?.t;
+const squash = (s) => s.replace(/\s+/g, "");
+const statementsOf = (tree) => fldAll(tree, "statements");
+const modifiersOf = (n) => fldAll(n, "modifiers").map((m) => m.k);
+const declsOf = (statement) => fldAll(fld(statement, "declarationList") ?? { c: [] }, "declarations");
+
+// ---- the early phase modes: titles ----
+
+const TEST_ROOTS = new Set(["describe", "it", "test"]);
+/** The first identifier of a call's callee chain (`it` of `it.effect`, of `it.each(table)`, of `describe.skip`), or undefined. */
+const calleeRoot = (n) => {
+  let cur = n;
+  while (cur !== undefined) {
+    if (cur.k === "Identifier") return cur.t;
+    if (cur.k !== "PropertyAccessExpression" && cur.k !== "CallExpression") return undefined;
+    cur = fld(cur, "expression");
+  }
+  return undefined;
+};
+/**
+ * Every `describe`, `it` and `test` call of a test file whose first argument is a string or a substitution-free template, in
+ * source order, as `{ title, kind, path, line, s, e, body }`: `path` the titles of the `describe` calls around it, `line` the line
+ * of the call's own opening (a title on the line after `it(` is the call's, not the title's), and `body` the call's text with
+ * comments blanked and whitespace collapsed, so a comment-only edit is no change of a body; a `describe` has no body, because the
+ * tests under it carry their own and what it declares beside them is no property of its title. A title with a substitution has no
+ * fixed text and is left out; `.skip`, `.only`, `.effect`, `.live`, `.scoped` and `.each(table)(...)` calls are read like the plain ones.
+ */
+const titleCalls = (tree, text) => {
+  const kept = blank(text, true);
+  const lineOf = lineIndex(text);
+  const out = [];
+  const visit = (n, path) => {
+    let next = path;
+    if (n.k === "CallExpression") {
+      const [first] = fldAll(n, "arguments");
+      const root = calleeRoot(fld(n, "expression"));
+      if (TEST_ROOTS.has(root) && first !== undefined && (first.k === "StringLiteral" || first.k === "NoSubstitutionTemplateLiteral")) {
+        out.push({ title: first.t, kind: root, path, line: lineOf(n.s), s: n.s, e: n.e, body: root === "describe" ? "" : kept.slice(n.s, n.e).replace(/\s+/g, " ") });
+        if (root === "describe") next = [...path, first.t];
+      }
+    }
+    for (const c of n.c) visit(c, next);
+  };
+  visit(tree, []);
+  return out;
+};
+const tallyOf = (xs) => {
+  const counts = new Map();
+  for (const x of xs) counts.set(x, (counts.get(x) ?? 0) + 1);
+  return counts;
+};
+/** The `rows --inventory` text: per file its titles in source order with their nesting and line, and the totals. */
+const inventoryText = (base) =>
+  [...base].flatMap(([file, calls]) => {
+    const kinds = tallyOf(calls.map((c) => c.kind));
+    return [
+      `${file}: ${calls.length} titles (${["describe", "it", "test"].map((k) => `${kinds.get(k) ?? 0} ${k}`).join(", ")})`,
+      ...calls.map((c) => `  ${String(c.line).padStart(4)}  ${[...c.path.map(() => "describe"), c.kind].join(" > ")} :: ${c.title}`),
+    ];
+  });
+
+// ---- the early phase modes: the rows ledger ----
+
+const EDITED_TESTS = ["packages/react/test/GateWriter.reconcile.test.ts", "packages/react/test/GateWriter.reconcile.tst.ts", "packages/react/test/GateWriter.test.tsx"];
+/** Every file under here at phase_base but the edited ones is the net: byte-identical to phase_base until the close. */
+const NET_DIR = "packages/react/test";
+const NET_EXCEPT = EDITED_TESTS;
+/** The two net files the phase's goal names: each must be in the net, whatever else the directory holds. */
+const NET_NAMED = [`${NET_DIR}/GateWriter.kinds.test.tsx`, `${NET_DIR}/GateRegistration.characterisation.test.tsx`];
+/** The base pins: the two kind-change `it`s the first code commit adds to the first edited file, identical from there to the close. */
+const BASE_PINS = ["re-registers when the kind changes from useCan to Can, updating its sibling", "re-registers when the kind changes from Can to useCan, updating its sibling"];
+const PIN_FILE = EDITED_TESTS[0];
+const BASE_PIN_SUBJECT = PHASE_COMMITS.find((r) => r.plan === "09" && r.subject.startsWith("test("))?.subject;
+const FACTS_SUBJECT = PHASE_COMMITS.find((r) => r.plan === "12" && r.subject.startsWith("refactor("))?.subject;
+/** The tests that must not name the record, and the test that is its one golden. */
+const LITERAL_FILES = [PIN_FILE, EDITED_TESTS[2], `${NET_DIR}/GateWriter.kinds.test.tsx`, `${NET_DIR}/GateRegistration.characterisation.test.tsx`];
+const GOLDEN_FILE = `${NET_DIR}/GateKindFacts.test.ts`;
+const ROWS_MD = `${D}96-ROWS.md`;
+const ROW_FATES = ["open", "kept", "retargeted", "renamed", "moved", "deleted"];
+
+/** The text of a ledger cell wholly wrapped in one pair of backticks, without them. */
+const unwrap = (s) => (/^`[^`]*`$/.test(s) ? s.slice(1, -1) : s);
+/** The cells of a ledger table line: `\|` is a pipe inside a cell. */
+const ledgerCells = (line) =>
+  line
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/\|$/, "")
+    .split(/(?<!\\)\|/)
+    .map((c) => c.replaceAll("\\|", "|").trim());
+/**
+ * The two tables of the ledger: `base`, `| File | Base title | Fate | Target or reason |` rows as `{ path, file, title, fate, target }`,
+ * and `added`, `| File | Added title | Reason |` rows as `{ path, file, title, reason }`; `path` the edited file the File cell names
+ * (by path or by name) or undefined. A table of another width is no ledger table.
+ */
+const ledgerTables = (md, files) => {
+  const cells = md
+    .split("\n")
+    .filter((l) => l.startsWith("|"))
+    .map(ledgerCells)
+    .filter((c) => c[0] !== "File" && !c.every((x) => /^:?-+:?$/.test(x)));
+  const pathOf = (file) => files.find((p) => p === unwrap(file) || basename(p) === unwrap(file));
+  return {
+    base: cells.filter((c) => c.length === 4).map(([file, title, fate, target]) => ({ path: pathOf(file), file: unwrap(file), title: unwrap(title), fate: unwrap(fate), target })),
+    added: cells.filter((c) => c.length === 3).map(([file, title, reason]) => ({ path: pathOf(file), file: unwrap(file), title: unwrap(title), reason })),
+  };
+};
+/**
+ * Reasons the ledger is not the base titles with their fates and the added titles: a base title without exactly its rows (a title is
+ * held by its whole text, so a title that is the start of another is its own), a row for a title the base did not hold or a file that is
+ * not edited, an unknown fate, an `open` fate once the title changed (or at all with `close`), a fate the tree does not bear out, or an
+ * added title the second table does not list exactly. `base` and `head` map each edited file to its `titleCalls`, `targetTitles(file)`
+ * reads the titles of the file a `moved` fate names. An empty ledger is refused, and so is an edited file with no title at phase_base.
+ */
+const judgeRows = ({ md, base, head, close, targetTitles, files = EDITED_TESTS }) => {
+  if (md === undefined || md.trim() === "") return [`${ROWS_MD} does not exist or is empty`];
+  const bad = [];
+  const { base: rows, added } = ledgerTables(md, files);
+  for (const r of [...rows, ...added]) if (r.path === undefined) bad.push(`${ROWS_MD} has a row for ${r.file}, which is no edited test file`);
+  const bodiesOf = (calls, title) => calls.filter((c) => c.title === title).map((c) => c.body);
+  for (const path of files) {
+    const f = basename(path);
+    const was = base.get(path);
+    if (was === undefined || was.length === 0) {
+      bad.push(was === undefined ? `${path} does not exist at phase_base` : `${path} holds no title at phase_base`);
+      continue;
+    }
+    const mine = rows.filter((r) => r.path === path);
+    const wanted = tallyOf(was.map((c) => c.title));
+    const given = tallyOf(mine.map((r) => r.title));
+    for (const [t, n] of wanted) if ((given.get(t) ?? 0) !== n) bad.push(`${ROWS_MD} has ${given.get(t) ?? 0} rows for the base title of ${f}: ${t}${n > 1 ? ` (${n} at phase_base)` : ""}`);
+    for (const t of given.keys()) if (!wanted.has(t)) bad.push(`${ROWS_MD} has a row for a title ${f} did not hold at phase_base: ${t}`);
+    const now = head.get(path) ?? [];
+    for (const r of mine) {
+      const where = `the row of ${f}: ${r.title}`;
+      const target = unwrap(r.target);
+      const was1 = bodiesOf(was, r.title);
+      const now1 = bodiesOf(now, r.title);
+      const bodied = !was.some((c) => c.title === r.title && c.kind === "describe");
+      if (!ROW_FATES.includes(r.fate)) bad.push(`${where} has the fate ${r.fate}, not one of ${ROW_FATES.join(", ")}`);
+      else if (r.fate === "open") {
+        if (close) bad.push(`${where} is still open`);
+        else if (JSON.stringify(was1) !== JSON.stringify(now1)) bad.push(`${where} is open and its title changed in ${f}`);
+      } else if (r.fate === "kept" || r.fate === "retargeted") {
+        if (now1.length === 0) bad.push(`${where} says ${r.fate} and the title is not in ${f} now`);
+        else if (r.fate === "kept" && bodied && JSON.stringify(was1) !== JSON.stringify(now1)) bad.push(`${where} says kept and its body changed`);
+        else if (r.fate === "retargeted" && bodied && JSON.stringify(was1) === JSON.stringify(now1)) bad.push(`${where} says retargeted and its body is unchanged`);
+      } else if (r.fate === "renamed") {
+        if (target === "") bad.push(`${where} says renamed and names no new title`);
+        else {
+          if (now1.length > 0) bad.push(`${where} says renamed and the old title is still in ${f}`);
+          if (bodiesOf(now, target).length === 0) bad.push(`${where} says renamed to ${target}, which is not in ${f} now`);
+        }
+      } else if (r.fate === "moved") {
+        const m = /^(\S.*?) :: (\S.*)$/.exec(target);
+        if (m === null) bad.push(`${where} says moved and names no target as <file> :: <title>`);
+        else if (!(targetTitles(unwrap(m[1])) ?? []).includes(unwrap(m[2]))) bad.push(`${where} says moved to ${m[1]} :: ${m[2]}, which does not exist`);
+      } else if (r.target.trim() === "") bad.push(`${where} says deleted and gives no reason`);
+      else if (!/`[^`]+`/.test(r.target)) bad.push(`${where} says deleted and names no holder of the property in backticks`);
+    }
+    // The titles the file gained: what it holds now beyond its base titles, less each rename's target; the second table lists exactly those.
+    const gained = tallyOf(now.map((c) => c.title));
+    for (const [t, n] of wanted) gained.set(t, (gained.get(t) ?? 0) - n);
+    for (const r of mine) if (r.fate === "renamed" && unwrap(r.target) !== "") gained.set(unwrap(r.target), (gained.get(unwrap(r.target)) ?? 0) - 1);
+    const listed = tallyOf(added.filter((a) => a.path === path).map((a) => a.title));
+    for (const [t, n] of gained) if (n > 0 && (listed.get(t) ?? 0) !== n) bad.push(`${ROWS_MD} lists ${listed.get(t) ?? 0} of the ${n} copies of the title ${f} gained: ${t}`);
+    for (const t of listed.keys()) if ((gained.get(t) ?? 0) <= 0) bad.push(`${ROWS_MD} lists an added title ${f} did not gain: ${t}`);
+  }
+  return bad;
+};
+/** Every file under `dir` in the working tree, as repository-relative paths, without any `node_modules`. */
+const filesUnder = (dir) =>
+  existsSync(dir)
+    ? readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.name === "node_modules" ? [] : e.isDirectory() ? filesUnder(`${dir}/${e.name}`) : [`${dir}/${e.name}`]))
+    : [];
+/** The test file a `moved` fate names, by path or by name, or undefined when none or several match. */
+const testFileNamed = (name) => {
+  if (name.includes("/")) return existsSync(name) ? name : undefined;
+  const found = filesUnder(NET_DIR).filter((p) => basename(p) === name);
+  return found.length === 1 ? found[0] : undefined;
+};
+/** The text of every `.ts`, `.tsx` and `.mts` file under `dir` in the working tree, by repository-relative path. */
+const sourcesUnder = (dir) => new Map(filesUnder(dir).filter((p) => /\.(?:ts|tsx|mts)$/.test(p)).map((p) => [p, readText(p)]));
+
+// ---- the early phase modes: the net, the base pins, the literals ----
+
+/**
+ * Reasons a net file differs from phase_base. `base` is every path under the net directory at phase_base, `status` the entries of
+ * `git diff -M --name-status` against it (the status code, then the path or the old and new paths). A new file beside the net is
+ * no entry of a path in `base`, so it passes; the two named files must be in the net, whatever else is.
+ */
+const judgeNet = (base, status, edited = NET_EXCEPT, named = NET_NAMED) => {
+  if (base.length === 0) return ["phase_base holds no file under the net directory: nothing is judged"];
+  const net = new Set(base.filter((p) => !edited.includes(p)));
+  const bad = named.filter((p) => !net.has(p)).map((p) => `${p} is not in the net: phase_base does not hold it, or it is one of the edited files`);
+  for (const [code, from, to] of status) {
+    if (!net.has(from)) continue;
+    bad.push(code.startsWith("R") ? `${from} was renamed to ${to}` : code === "D" ? `${from} was deleted` : `${from} differs from phase_base (${code})`);
+  }
+  return bad;
+};
+/** The `it` block a file holds with `title`: `{ count, raw }`, `raw` the text of the first such call as written (comments included). */
+const blockOf = (text, tree, title) => {
+  const hits = titleCalls(tree, text).filter((c) => c.kind === "it" && c.title === title);
+  return { count: hits.length, raw: hits.length === 0 ? undefined : text.slice(hits[0].s, hits[0].e) };
+};
+/**
+ * Reasons a base pin is not the block its birth commit made: the birth commit is not exactly one, the title was already in
+ * phase_base, a version does not hold exactly one block of that title, the block now is not the block then, or it names `wraps` or
+ * `KIND_FACTS`. `pins` are `{ title, base, born, head }`, each a `blockOf`.
+ */
+const judgePins = ({ births, pins }) => {
+  const bad = births === 1 ? [] : [`${births} commits since phase_base have the subject ${String(BASE_PIN_SUBJECT)}, not one`];
+  for (const p of pins) {
+    const name = `the pin "${p.title}"`;
+    if (p.base.count > 0) bad.push(`${name} is already in phase_base, so it is no base row`);
+    if (p.born.count !== 1) bad.push(`${name} has ${p.born.count} blocks at its birth commit, not one`);
+    if (p.head.count !== 1) bad.push(`${name} has ${p.head.count} blocks now, not one`);
+    if (p.born.count === 1 && p.head.count === 1 && p.born.raw !== p.head.raw) bad.push(`${name} differs from its text at its birth commit`);
+    for (const [word, re] of [["wraps", /\bwraps\b/], ["KIND_FACTS", /\bKIND_FACTS\b/]]) if (p.head.raw !== undefined && re.test(p.head.raw)) bad.push(`${name} names ${word}`);
+  }
+  return bad;
+};
+/** The 1-based line of the first line of `text` that names `word`, or undefined. */
+const firstLineNaming = (text, word) => {
+  const at = text.split("\n").findIndex((l) => l.includes(word));
+  return at < 0 ? undefined : at + 1;
+};
+/** Reasons the golden's expected value is not a literal: every node of it must be an object, a property of an object, a boolean or a key. */
+const literalReasons = (n) => {
+  if (n.k === "ObjectLiteralExpression") return fldAll(n, "properties").flatMap(literalReasons);
+  if (n.k === "PropertyAssignment") {
+    const key = fld(n, "name");
+    const value = fld(n, "initializer");
+    return [...(key?.k === "Identifier" || key?.k === "StringLiteral" ? [] : [`a key that is a ${key?.k}`]), ...(value === undefined ? ["a property with no value"] : literalReasons(value))];
+  }
+  return n.k === "TrueKeyword" || n.k === "FalseKeyword" ? [] : [`a ${n.k}`];
+};
+/**
+ * Reasons the golden is not one: the record is named other than once outside its import, the one name is not the subject of
+ * `expect(...).toStrictEqual(<object>)`, or the expected object reads something (a name, a call, a spread, a computed key).
+ */
+const judgeGolden = ({ tree }) => {
+  const bad = [];
+  const names = [];
+  walkTree(tree, (n, up) => {
+    if (n.k === "Identifier" && n.t === "KIND_FACTS" && !up.some((a) => a.k === "ImportDeclaration")) names.push({ n, up: [...up] });
+  });
+  if (names.length !== 1) return [`${GOLDEN_FILE} names KIND_FACTS ${names.length} times outside its import, not once`];
+  const { n, up } = names[0];
+  const call = up.at(-1);
+  const member = up.at(-2);
+  const outer = up.at(-3);
+  const isExpect = call?.k === "CallExpression" && calleeRoot(fld(call, "expression")) === "expect" && fld(call, "expression")?.k === "Identifier" && fldAll(call, "arguments")[0] === n;
+  if (!isExpect) return [`the one name of KIND_FACTS in ${GOLDEN_FILE} is not the argument of expect(...)`];
+  if (member?.k !== "PropertyAccessExpression" || nameOfNode(member) !== "toStrictEqual" || outer?.k !== "CallExpression" || fld(outer, "expression") !== member) return [`the golden of ${GOLDEN_FILE} is not expect(KIND_FACTS).toStrictEqual(...)`];
+  const [expected] = fldAll(outer, "arguments");
+  if (expected === undefined || expected.k !== "ObjectLiteralExpression") return [`the golden of ${GOLDEN_FILE} compares with something other than an object literal`];
+  for (const why of literalReasons(expected)) bad.push(`the expected value of the golden of ${GOLDEN_FILE} reads ${why}, which is not a literal`);
+  return bad;
+};
+/**
+ * Reasons a test names the record where it must not, or the golden is not the one: `files` maps each of the four tests that never name
+ * `KIND_FACTS` to its text (undefined when absent); once the facts commit exists, `golden` is the golden test `{ text, tree }`.
+ */
+const judgeLiterals = ({ files, landed, golden }) => {
+  const bad = [];
+  for (const [path, text] of files) {
+    if (text === undefined) bad.push(`${path} does not exist`);
+    else if (text.includes("KIND_FACTS")) bad.push(`${path}:${firstLineNaming(text, "KIND_FACTS")} names KIND_FACTS`);
+  }
+  if (landed) bad.push(...(golden === undefined ? [`${GOLDEN_FILE} does not exist although the facts commit does`] : judgeGolden(golden)));
+  return bad;
+};
+
+// ---- the early phase modes: prose ----
+
+/** The text with only its comments kept: every other character is a space, line breaks kept. */
+const commentOnly = (text) => {
+  const kept = blank(text, true);
+  let out = "";
+  for (let i = 0; i < text.length; i++) out += text[i] === "\n" ? "\n" : text[i] === kept[i] ? " " : text[i];
+  return out;
+};
+/** A comment line without its markers. */
+const bareComment = (l) =>
+  l
+    .replace(/^\s*\/\*+/, "")
+    .replace(/\*+\/\s*$/, "")
+    .replace(/^\s*\*+ ?/, "")
+    .replace(/^\s*\/\/+ ?/, "")
+    .trim();
+/** The comment blocks of a file, each as one line of text; a blank line of a block is a break (¶). */
+const commentBlocks = (text) => {
+  const blocks = [];
+  let cur;
+  for (const l of commentOnly(text).split("\n")) {
+    if (l.trim() === "") cur = undefined;
+    else {
+      if (cur === undefined) {
+        cur = [];
+        blocks.push(cur);
+      }
+      const bare = bareComment(l);
+      cur.push(bare === "" ? "¶" : bare);
+    }
+  }
+  return blocks.map((b) => b.join(" ").replace(/\s+/g, " ").trim());
+};
+/** The sentences of comment blocks: the blocks joined, split after `.`, `:` or `;` and whitespace, and at each block break. */
+const sentencesOf = (blocks) =>
+  blocks
+    .join(" ¶ ")
+    .split(/(?<=[.:;])\s+|\s*¶\s*/)
+    .map((s) => s.trim())
+    .filter((s) => s !== "");
+/** Whether a sentence names `Can` and `Cannot` in backticks and a form of `wrap`: the one claim of which kinds wrap. */
+const namesWrapping = (s) => s.includes("`Can`") && s.includes("`Cannot`") && /\bwrap/i.test(s);
+const wrapSentences = (text) => sentencesOf(commentBlocks(text)).filter(namesWrapping);
+/** The block comment that ends just before `pos`, as one line of text, or undefined. */
+const docBefore = (text, pos) => {
+  const before = text.slice(0, pos).trimEnd();
+  const start = before.endsWith("*/") ? before.lastIndexOf("/*") : -1;
+  return start < 0 ? undefined : before.slice(start).split("\n").map(bareComment).join(" ").replace(/\s+/g, " ").trim();
+};
+/** The backticked names a sentence holds, in order. */
+const ticksOf = (s) => [...s.matchAll(/`([A-Za-z_$][\w$]*)`/g)].map((m) => m[1]);
+
+// ---- the early phase modes: the shape of the gate files ----
+
+const GATE_WRITER = "packages/react/src/GateWriter.ts";
+const USE_GATE = "packages/react/src/useGate.ts";
+const REACT_SRC = "packages/react/src";
+const REACT_INDEX = `${REACT_SRC}/index.ts`;
+const SHAPE_STAGES = ["facts", "derived"];
+/** The wrapping-kinds sentences each stage holds: the three of the base stay until the derivation, which leaves the one on `KindFacts.wraps`. */
+const WRAP_SENTENCES = { facts: 3, derived: 1 };
+const IDENTITY_KEYS = ["kind", "atom", "policy", "resource", "marker"];
+const SAME_IDENTITY_TERMS = ["kind", "atom", "marker"];
+
+/** The index of the top-level statement of `kind` named `name` in `tree`, or -1. */
+const statementIndex = (tree, kind, name) =>
+  statementsOf(tree).findIndex((s) => s.k === kind && (kind === "VariableStatement" ? declsOf(s).some((d) => nameOfNode(d) === name) : nameOfNode(s) === name));
+/** The string literals of a union type, in order. */
+const unionStrings = (alias) => {
+  const out = [];
+  walkTree(fld(alias, "type") ?? { c: [] }, (n) => {
+    if (n.k === "StringLiteral") out.push(n.t);
+  });
+  return out;
+};
+const BOOLEAN_KEYWORDS = ["TrueKeyword", "FalseKeyword"];
+/** Reasons the gate file does not declare the record and its row type as the phase states them. */
+const judgeRecordDecl = ({ tree, text }) => {
+  const bad = [];
+  const st = statementsOf(tree);
+  const iKind = statementIndex(tree, "TypeAliasDeclaration", "GateKind");
+  const iFacts = statementIndex(tree, "InterfaceDeclaration", "KindFacts");
+  const iRec = statementIndex(tree, "VariableStatement", "KIND_FACTS");
+  if (iKind < 0) bad.push(`${GATE_WRITER} declares no type GateKind`);
+  if (iFacts < 0) bad.push(`${GATE_WRITER} declares no interface KindFacts`);
+  if (iRec < 0) bad.push(`${GATE_WRITER} declares no KIND_FACTS`);
+  if (iKind >= 0 && iFacts >= 0 && iRec >= 0 && !(iFacts === iKind + 1 && iRec === iFacts + 1)) bad.push(`${GATE_WRITER} does not declare GateKind, KindFacts and KIND_FACTS as three statements in a row, in that order`);
+  if (iFacts >= 0) {
+    const kf = st[iFacts];
+    if (!modifiersOf(kf).includes("ExportKeyword")) bad.push("KindFacts is not exported");
+    if (fldAll(kf, "typeParameters").length > 0 || fldAll(kf, "heritageClauses").length > 0) bad.push("KindFacts has type parameters or a heritage clause");
+    const shape = fldAll(kf, "members").map((m) => [m.k, nameOfNode(m), modifiersOf(m).join(","), fld(m, "type")?.k, m.c.some((x) => x.k === "QuestionToken")]);
+    const want = ["wraps", "grouped"].map((name) => ["PropertySignature", name, "ReadonlyKeyword", "BooleanKeyword", false]);
+    if (JSON.stringify(shape) !== JSON.stringify(want)) bad.push(`KindFacts is not exactly the readonly boolean members wraps and grouped, in that order: ${shape.map((m) => `${m[1]}${m[4] ? "?" : ""}:${m[3]}`).join(", ")}`);
+  }
+  if (iRec >= 0) {
+    const stmt = st[iRec];
+    const list = fld(stmt, "declarationList");
+    const decls = declsOf(stmt);
+    const d = decls.find((x) => nameOfNode(x) === "KIND_FACTS");
+    if (decls.length !== 1) bad.push(`the statement declaring KIND_FACTS declares ${decls.length} names, not one`);
+    if (list?.cn !== true) bad.push("KIND_FACTS is not a const");
+    if (!modifiersOf(stmt).includes("ExportKeyword")) bad.push("KIND_FACTS is not exported");
+    const ann = d === undefined ? undefined : fld(d, "type");
+    if (ann === undefined) bad.push("KIND_FACTS has no type annotation");
+    else if (squash(text.slice(ann.s, ann.e)) !== "Readonly<Record<GateKind,KindFacts>>") bad.push(`KIND_FACTS is annotated ${squash(text.slice(ann.s, ann.e))}, not Readonly<Record<GateKind,KindFacts>>`);
+    walkTree(stmt, (n) => {
+      if (n.k === "SatisfiesExpression" || n.k === "AsExpression" || n.k === "TypeAssertionExpression") bad.push(`the declaration of KIND_FACTS holds a ${n.k}`);
+      if (n.k === "Identifier" && n.t === "Partial") bad.push("the declaration of KIND_FACTS names Partial");
+    });
+    const init = d === undefined ? undefined : fld(d, "initializer");
+    if (init === undefined || init.k !== "ObjectLiteralExpression") bad.push(`the initializer of KIND_FACTS is ${init === undefined ? "missing" : `a ${init.k}`}, not an object literal`);
+    else {
+      const props = fldAll(init, "properties");
+      const names = props.map((p) => (p.k === "PropertyAssignment" ? nameOfNode(p) : `<${p.k}>`));
+      const kinds = iKind < 0 ? [] : unionStrings(st[iKind]);
+      if (JSON.stringify(names) !== JSON.stringify(kinds)) bad.push(`the rows of KIND_FACTS are ${names.join(", ")}, not the eight kinds of the union in its order: ${kinds.join(", ")}`);
+      for (const p of props) {
+        const row = p.k === "PropertyAssignment" ? fld(p, "initializer") : undefined;
+        const cells = row?.k === "ObjectLiteralExpression" ? fldAll(row, "properties") : [];
+        const ok = cells.length === 2 && cells.every((c) => c.k === "PropertyAssignment" && BOOLEAN_KEYWORDS.includes(fld(c, "initializer")?.k)) && cells.map(nameOfNode).join(",") === "wraps,grouped";
+        if (!ok) bad.push(`the row ${nameOfNode(p) ?? p.k} of KIND_FACTS is not an object literal of exactly wraps then grouped, each true or false`);
+      }
+    }
+  }
+  return bad;
+};
+/** Where the record is read: `{ file, fn, form, line }` for every name of it outside a declaration and an import, in the parsed `files`. */
+const readsOf = (files) =>
+  [...files].flatMap(([file, { tree, text }]) => {
+    const out = [];
+    const lineOf = lineIndex(text);
+    walkTree(tree, (n, up) => {
+      if (n.k !== "Identifier" || n.t !== "KIND_FACTS" || up.some((a) => a.k === "ImportDeclaration" || a.k === "ExportDeclaration")) return;
+      const parent = up.at(-1);
+      if (parent.k === "VariableDeclaration" && fld(parent, "name") === n) return;
+      const up2 = up.at(-2);
+      let form = "other";
+      if (parent.k === "ElementAccessExpression" && fld(parent, "expression") === n) {
+        const arg = fld(parent, "argumentExpression");
+        const bound = up2?.k === "VariableDeclaration" && fld(up2, "initializer") === parent ? fld(up2, "name") : undefined;
+        if (bound?.k === "ObjectBindingPattern" && fldAll(bound, "elements").map(nameOfNode).join(",") === "wraps,grouped" && arg?.k === "Identifier" && arg.t === "kind") form = "destructure";
+        else if (up2?.k === "PropertyAccessExpression" && fld(up2, "expression") === parent && nameOfNode(up2) === "wraps" && arg?.k === "PropertyAccessExpression" && fld(arg, "expression")?.t === "identity" && nameOfNode(arg) === "kind") form = "reconcile";
+      }
+      const home = up.find((a) => a.k === "VariableDeclaration" && ["ArrowFunction", "FunctionExpression"].includes(fld(a, "initializer")?.k));
+      out.push({ file, fn: home === undefined ? "<module>" : nameOfNode(home), form, line: lineOf(n.s) });
+    });
+    return out;
+  });
+/** Reasons `useGate.ts` does not take the record from the gate file: it declares one, or does not import it as a value from `./GateWriter.ts`. */
+const judgeUseGateImport = ({ tree }) => {
+  const bad = [];
+  walkTree(tree, (n) => {
+    if (n.k === "VariableDeclaration" && nameOfNode(n) === "KIND_FACTS") bad.push(`${USE_GATE} still declares KIND_FACTS`);
+  });
+  const imported = statementsOf(tree).some(
+    (s) =>
+      s.k === "ImportDeclaration" &&
+      fld(s, "moduleSpecifier")?.t === "./GateWriter.ts" &&
+      fld(s, "importClause")?.ty !== true &&
+      fldAll(fld(fld(s, "importClause") ?? { c: [] }, "namedBindings") ?? { c: [] }, "elements").some((e) => e.ty !== true && nameOfNode(e) === "KIND_FACTS"),
+  );
+  if (!imported) bad.push(`${USE_GATE} does not import KIND_FACTS from ./GateWriter.ts as a value`);
+  return bad;
+};
+/** Reasons `sameIdentity` is not exactly the three `a.<p> === b.<p>` terms joined by `&&` over `kind`, `atom` and `marker`. */
+const judgeSameIdentity = ({ tree }) => {
+  const i = statementIndex(tree, "VariableStatement", "sameIdentity");
+  if (i < 0) return ["GateWriter.ts declares no sameIdentity"];
+  const fn = fld(declsOf(statementsOf(tree)[i])[0], "initializer");
+  if (fn?.k !== "ArrowFunction") return ["sameIdentity is not an arrow function"];
+  const [pa, pb] = fldAll(fn, "parameters").map(nameOfNode);
+  let body = fld(fn, "body");
+  if (body?.k === "Block") {
+    const ret = fldAll(body, "statements");
+    body = ret.length === 1 && ret[0].k === "ReturnStatement" ? fld(ret[0], "expression") : undefined;
+  }
+  const terms = [];
+  const flatten = (n) => {
+    if (n?.k === "BinaryExpression" && fld(n, "operatorToken")?.k === "AmpersandAmpersandToken") {
+      flatten(fld(n, "left"));
+      flatten(fld(n, "right"));
+    } else terms.push(n);
+  };
+  flatten(body);
+  const props = terms.map((t) => {
+    const left = t === undefined || t.k !== "BinaryExpression" || fld(t, "operatorToken")?.k !== "EqualsEqualsEqualsToken" ? undefined : fld(t, "left");
+    const right = left === undefined ? undefined : fld(t, "right");
+    const ok = left?.k === "PropertyAccessExpression" && right?.k === "PropertyAccessExpression" && fld(left, "expression")?.t === pa && fld(right, "expression")?.t === pb && nameOfNode(left) === nameOfNode(right);
+    return ok ? nameOfNode(left) : undefined;
+  });
+  const bad = [];
+  if (terms.length !== 3) bad.push(`sameIdentity has ${terms.length} terms, not three`);
+  if (props.some((p) => p === undefined)) bad.push(`sameIdentity has a term that is not ${pa}.<name> === ${pb}.<name>`);
+  else if (JSON.stringify([...props].sort()) !== JSON.stringify([...SAME_IDENTITY_TERMS].sort())) bad.push(`sameIdentity compares ${props.join(", ")}, not kind, atom and marker`);
+  return bad;
+};
+/** Reasons the identity still states the wrap fact: a member, an object built as an identity that names it, or a `.wraps` read that is not the record's. */
+const judgeIdentityHasNoWraps = (files) => {
+  const bad = [];
+  for (const [file, { tree, text }] of files) {
+    const lineOf = lineIndex(text);
+    const gate = file === GATE_WRITER;
+    const i = statementIndex(tree, "InterfaceDeclaration", "GateIdentity");
+    if (gate && i >= 0) {
+      const keys = fldAll(statementsOf(tree)[i], "members").map(nameOfNode);
+      if (JSON.stringify(keys) !== JSON.stringify(IDENTITY_KEYS)) bad.push(`GateIdentity holds ${keys.join(", ")}, not ${IDENTITY_KEYS.join(", ")}`);
+    } else if (gate) bad.push("GateWriter.ts declares no interface GateIdentity");
+    const typeText = (node) => {
+      const t = node === undefined ? undefined : fld(node, "type");
+      return t === undefined ? "" : squash(text.slice(t.s, t.e));
+    };
+    walkTree(tree, (n, up) => {
+      const parent = up.at(-1);
+      if (n.k === "ObjectLiteralExpression") {
+        // An object is an identity when it is the `identity` of a registration or is typed, cast or checked as one.
+        const named = parent.k === "PropertyAssignment" && nameOfNode(parent) === "identity";
+        const typed = ["VariableDeclaration", "AsExpression", "SatisfiesExpression"].includes(parent.k) && typeText(parent) === "GateIdentity";
+        if (named || typed) for (const p of fldAll(n, "properties")) if (nameOfNode(p) === "wraps") bad.push(`${file}:${lineOf(p.s)} builds an identity that names wraps`);
+      }
+      if (n.k === "PropertyAccessExpression" && nameOfNode(n) === "wraps") {
+        const base = fld(n, "expression");
+        if (base?.k !== "ElementAccessExpression" || fld(base, "expression")?.t !== "KIND_FACTS") bad.push(`${file}:${lineOf(n.s)} reads a wraps property of something that is not the record`);
+      }
+    });
+  }
+  return bad;
+};
+/**
+ * Reasons the gate files do not hold the phase's shape at `stage`. `facts`: the record and its row type declared beside the kind,
+ * the two readers `useGate.ts` has, the index naming neither, three sentences naming the wrapping kinds. `derived`: also the
+ * identity of five keys, `sameIdentity` of three terms, the record read in `reconcile` and `useGates` only, no identity naming
+ * `wraps`, and one sentence naming the wrapping kinds, on `KindFacts.wraps`. `files` maps the parsed source files that name the
+ * record (the gate file and `useGate.ts` always) to `{ tree, text }`, and `index` is the barrel's text.
+ */
+const judgeShape = (stage, { files, index }) => {
+  const gate = files.get(GATE_WRITER);
+  const use = files.get(USE_GATE);
+  if (gate === undefined || use === undefined) return [`${gate === undefined ? GATE_WRITER : USE_GATE} is missing`];
+  const bad = judgeRecordDecl(gate);
+  const decls = [...files].flatMap(([file, { tree }]) => {
+    const out = [];
+    walkTree(tree, (n) => {
+      if (n.k === "VariableDeclaration" && nameOfNode(n) === "KIND_FACTS") out.push(file);
+    });
+    return out;
+  });
+  if (decls.length !== 1 || decls[0] !== GATE_WRITER) bad.push(`KIND_FACTS is declared ${decls.length === 0 ? "nowhere" : `in ${decls.join(", ")}`} in ${REACT_SRC}, not once in ${GATE_WRITER}`);
+  bad.push(...judgeUseGateImport(use));
+  if (/\bKIND_FACTS\b|\bKindFacts\b/.test(index)) bad.push(`${REACT_INDEX} names KIND_FACTS or KindFacts`);
+  const reads = readsOf(files);
+  const shown = (r) => `${r.file}:${r.line} (${r.fn}, ${r.form})`;
+  const wantReads = stage === "derived" ? [[GATE_WRITER, "reconcile", "reconcile"], [USE_GATE, "useGates", "destructure"]] : [[USE_GATE, "useGates", "destructure"]];
+  const got = reads.map((r) => [r.file, r.fn, r.form]).sort();
+  if (JSON.stringify(got) !== JSON.stringify([...wantReads].sort())) bad.push(`the record is read in ${reads.length === 0 ? "nowhere" : reads.map(shown).join(", ")}, not exactly in ${wantReads.map((w) => `${w[1]} of ${w[0]} (${w[2]})`).join(" and ")}`);
+  const wraps = wrapSentences(gate.text).length + wrapSentences(use.text).length;
+  if (wraps !== WRAP_SENTENCES[stage]) bad.push(`${wraps} sentences of ${GATE_WRITER} and ${USE_GATE} name Can and Cannot as the wrapping kinds, not ${WRAP_SENTENCES[stage]}`);
+  if (stage === "derived") {
+    bad.push(...judgeSameIdentity(gate), ...judgeIdentityHasNoWraps(files));
+    const i = statementIndex(gate.tree, "InterfaceDeclaration", "KindFacts");
+    const member = i < 0 ? undefined : fldAll(statementsOf(gate.tree)[i], "members").find((m) => nameOfNode(m) === "wraps");
+    const doc = member === undefined ? undefined : docBefore(gate.text, member.s);
+    if (doc === undefined || sentencesOf([doc]).filter(namesWrapping).length !== 1) bad.push("the one sentence naming the wrapping kinds is not in the doc of KindFacts.wraps");
+  }
+  return bad;
+};
+
+/** The phrases a stage removes from every line of the package's source and tests; each is `{ phrase, re }`, read at the line. */
+const REMOVED_NAMES = {
+  facts: [
+    { phrase: "the table lives in `useGate.ts`", re: /\b(?:table|record)\b[^.\n]*\b(?:lives?|sits?|stays?|is|are|declared|defined)\b[^.\n]*\bin `?useGate\.ts/ },
+    { phrase: "`useGate.ts`'s table", re: /`?useGate\.ts`?'s (?:kind )?(?:table|record|`?KIND_FACTS)/ },
+    { phrase: "`KIND_FACTS` in `useGate.ts`", re: /`?KIND_FACTS`? (?:table )?(?:in|of|from) `?useGate\.ts/ },
+  ],
+  derived: ["wrapping identity", "non-wrapping identity", "identity.wraps", "GateIdentity.wraps", "atom, kind, wraps", "kind, atom, wraps and marker"].map((phrase) => ({ phrase, re: new RegExp(escapeRe(phrase)) })),
+};
+/**
+ * Reasons a line of the package's source or tests says what the stage removes, or (at `derived`) `sameIdentity`'s doc does not name
+ * exactly `kind`, `atom` and `marker` in its first sentence. `files` maps a path to its text; `gate` is the gate file's `{ tree, text }`.
+ */
+const judgeComments = (stage, files, gate) => {
+  const bad = [];
+  const names = SHAPE_STAGES.slice(0, SHAPE_STAGES.indexOf(stage) + 1).flatMap((s) => REMOVED_NAMES[s]);
+  for (const [path, text] of [...files].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+    text.split("\n").forEach((line, i) => {
+      for (const { phrase, re } of names) if (re.test(line)) bad.push(`${path}:${i + 1} says ${phrase}, which a commit of the phase removes`);
+    });
+  }
+  if (stage === "derived") {
+    const i = gate === undefined ? -1 : statementIndex(gate.tree, "VariableStatement", "sameIdentity");
+    const doc = i < 0 ? undefined : docBefore(gate.text, statementsOf(gate.tree)[i].s);
+    if (doc === undefined) bad.push("sameIdentity has no doc comment");
+    else {
+      const named = ticksOf(doc.split(/(?<=\.)\s+/)[0]);
+      if (JSON.stringify([...named].sort()) !== JSON.stringify([...SAME_IDENTITY_TERMS].sort())) bad.push(`the first sentence of the doc of sameIdentity names ${named.join(", ")}, not exactly kind, atom and marker`);
+    }
+  }
+  return bad;
+};
+
+// ---- the early phase modes: the per-commit proof ----
+
+const COMMITS_MD = join(MAIN_TREE, D, "96-COMMITS.md");
+const SURFACE_BASE = `${D}96-surface-base.json`;
+/** The table's code commits, in the table's order: the only commits the proof records and judges. */
+const CODE_COMMITS = PHASE_COMMITS.filter((r) => r.code).map((r) => r.subject);
+const PROOF_STEPS = ["typecheck", "build", "house-style", "vitest", "tstyche", "api-surface", "surface"];
+/** The step lines of one commit's proof block. */
+const PROOF_LINE = /^- ([a-z-]+): exit (-?\d+) \| (.*)$/;
+/** The blocks of the proof record as `{ subject, sha, steps }`, `steps` a Map from a step's name to its `{ code, last }`. */
+const proofBlocksOf = (text) => {
+  const blocks = [];
+  let cur;
+  for (const l of text.split("\n")) {
+    const head = /^## (\S.*)$/.exec(l);
+    if (head !== null) {
+      cur = { subject: head[1].trim(), sha: undefined, steps: new Map() };
+      blocks.push(cur);
+      continue;
+    }
+    if (cur === undefined) continue;
+    const sha = /^- sha: ([0-9a-f]{40})$/.exec(l);
+    if (sha !== null && cur.sha === undefined) {
+      cur.sha = sha[1];
+      continue;
+    }
+    const step = PROOF_LINE.exec(l);
+    if (step !== null && !cur.steps.has(step[1])) cur.steps.set(step[1], { code: Number(step[2]), last: step[3] });
+  }
+  return blocks;
+};
+const apiFigureOf = (last) => /^api-surface: (\d+) export\(s\) documented/.exec(last)?.[1];
+/**
+ * Reasons the proof record is not one all-green block per code commit: a code commit without exactly one block, a block of a
+ * subject that is no code commit of the table (a review fix has none), of a commit that does not exist, or carrying another
+ * commit's sha, blocks out of the table's order or of history's, a missing or non-zero step, a gate 13 figure other than the API
+ * figure, a surface compare that did not print `surface-diff: equal`, or a test run that did not report passing tests. `commits`
+ * are the commits since phase_base, `{ sha, subject }` each. Nothing to judge (no code commit and no block) is no reason.
+ */
+const judgeProof = (text, commits, subjects = CODE_COMMITS) => {
+  const code = commits.filter((c) => subjects.includes(c.subject));
+  const blocks = proofBlocksOf(text ?? "");
+  const bad = [];
+  const where = `${D}96-COMMITS.md`;
+  for (const b of blocks) {
+    const hit = code.find((c) => c.subject === b.subject);
+    if (!subjects.includes(b.subject)) bad.push(`${where} has a block for ${b.subject}, which is no code commit of the phase table`);
+    else if (hit === undefined) bad.push(`${where} has a block for ${b.subject}, whose commit does not exist since phase_base`);
+    else if (b.sha !== hit.sha) bad.push(`the block of ${b.subject} carries ${b.sha === undefined ? "no sha" : b.sha.slice(0, 8)}, not the commit's ${hit.sha.slice(0, 8)}`);
+  }
+  for (const c of code) {
+    const name = `${c.sha.slice(0, 8)} ${c.subject}`;
+    const mine = blocks.filter((b) => b.subject === c.subject);
+    if (mine.length !== 1) {
+      bad.push(`${where} holds ${mine.length} blocks for ${name}, not one`);
+      continue;
+    }
+    const [b] = mine;
+    for (const step of PROOF_STEPS) {
+      const s = b.steps.get(step);
+      if (s === undefined) bad.push(`the block of ${name} has no ${step} step`);
+      else if (s.code !== 0) bad.push(`the block of ${name} has ${step} at exit ${s.code}: ${s.last}`);
+    }
+    const api = b.steps.get("api-surface");
+    if (api?.code === 0 && apiFigureOf(api.last) !== API_FIGURE) bad.push(`the block of ${name} documents ${apiFigureOf(api.last) ?? "no figure"} at api-surface, not ${API_FIGURE}`);
+    const surface = b.steps.get("surface");
+    if (surface?.code === 0 && !surface.last.startsWith("surface-diff: equal")) bad.push(`the block of ${name} did not print surface-diff: equal`);
+    for (const step of ["vitest", "tstyche"]) {
+      const s = b.steps.get(step);
+      if (s?.code === 0 && (!/\d+ passed/.test(s.last) || /\d+ failed/.test(s.last))) bad.push(`the block of ${name} reports no passing ${step} tests: ${s.last}`);
+    }
+  }
+  const at = (b) => ({ table: subjects.indexOf(b.subject), history: commits.findIndex((c) => c.sha === b.sha) });
+  blocks.slice(1).forEach((b, i) => {
+    const [p, n] = [at(blocks[i]), at(b)];
+    if (p.table >= 0 && n.table >= 0 && n.table <= p.table) bad.push(`the block of ${b.subject} is out of the table's order or recorded twice: it follows the block of ${blocks[i].subject}`);
+    else if (p.history >= 0 && n.history >= 0 && n.history < p.history) bad.push(`the block of ${b.subject} is out of history's order: it follows the block of ${blocks[i].subject}`);
+  });
+  return bad;
+};
+const PROOF_HEADER = [
+  "# Per-commit proof",
+  "",
+  "One block per code commit of the phase, written by the phase check's `proof --record \"<subject>\"` right after the commit exists. A block",
+  "lists the commit's sha and one `- <step>: exit <code> | <key figure>` line per command: the type check, the build, the house-style",
+  "gate, the react tests, the type tests, the api-surface gate, and the built surface compared with the base. The check's `proof` passes",
+  "only when every code commit of the table has exactly one block, in the table's order, with every step at exit 0.",
+  "",
+].join("\n");
+/** The last non-blank line of a run's output (its error output when it printed none), or with `re` the last line that matches it, cut to 300 characters. */
+const lastLineOf = (r, re) => {
+  const pick = (s) => lines(stripAnsi(s)).map((l) => l.trim()).filter((l) => l !== "" && (re === undefined || re.test(l))).at(-1);
+  return (pick(r.out) ?? pick(r.err) ?? (re === undefined ? "" : lastLineOf(r))).slice(0, 300);
+};
+/** The commands of a commit's proof but the surface, each with the lines whose text is its key figure. */
+const PROOF_COMMANDS = [
+  { step: "typecheck", argv: ["pnpm", "typecheck"] },
+  { step: "build", argv: ["pnpm", "build"] },
+  { step: "house-style", argv: ["node", "scripts/check-house-style.mjs"] },
+  { step: "vitest", argv: ["pnpm", "exec", "vitest", "run", "--project", "react"], figures: [/^Test Files\s/, /^Tests\s/] },
+  { step: "tstyche", argv: ["pnpm", "test:tstyche", "packages/react"], figures: [/^Tests:/] },
+  { step: "api-surface", argv: ["node", "scripts/check-api-surface.mjs"] },
+];
+/** Runs the seven steps of one commit's proof against the tree, every step whatever one says: `{ step, code, last }` each. */
+const runProofSteps = (sha) => {
+  const cwd = process.cwd();
+  const root = scratchRoot();
+  mkdirSync(root, { recursive: true });
+  const snapshot = join(root, `surface-${sha.slice(0, 8)}.json`);
+  const hadVitest = existsSync(join(cwd, ".vitest"));
+  try {
+    const steps = PROOF_COMMANDS.map(({ step, argv, figures }) => {
+      const r = run(argv, cwd);
+      return { step, code: r.code, last: figures === undefined ? lastLineOf(r) : figures.map((re) => lastLineOf(r, re)).join("; ") };
+    });
+    const taken = run(["node", "scripts/surface-diff.mjs", "snapshot", snapshot], cwd);
+    const compared = taken.code === 0 ? run(["node", "scripts/surface-diff.mjs", "compare", SURFACE_BASE, snapshot], cwd) : taken;
+    return [...steps, { step: "surface", code: compared.code, last: lastLineOf(compared) }];
+  } finally {
+    rmSync(snapshot, { force: true });
+    if (!hadVitest) rmSync(join(cwd, ".vitest"), { recursive: true, force: true });
+  }
+};
+/** The block `proof --record` writes for a commit. */
+const proofBlock = (sha, subject, steps) => [`## ${subject}`, `- sha: ${sha}`, ...steps.map((s) => `- ${s.step}: exit ${s.code} | ${s.last}`), ""].join("\n");
+/**
+ * Reasons a commit cannot be recorded: its subject is no code commit of the table, it is not the one commit with that subject, the
+ * tree is not at its content (a file outside `.planning/` differs between it and HEAD), the tree is dirty outside `.planning/`, a run left a
+ * runner's directory, or its block is already written.
+ */
+const judgeProofRecord = ({ subject, hits, content, dirt, left, recorded }) => [
+  ...(CODE_COMMITS.includes(subject) ? [] : [`${subject} is not a code commit of the phase table`]),
+  ...(hits === 1 ? [] : [`${hits} commits since phase_base have the subject: ${subject}`]),
+  ...content.map((p) => `${p} differs between the commit and HEAD, so the tree is not at the commit's content`),
+  ...dirt.map((p) => `the tree is not clean outside .planning: ${p}`),
+  ...left.map((p) => `${p} is left in the repository`),
+  ...(recorded ? [`${D}96-COMMITS.md holds a block for ${subject} already`] : []),
+];
+const proofRecord = (subject) => {
+  const all = commitsSince(readBase());
+  const hits = all.filter((c) => c.subject === subject);
+  const recorded = maybe(COMMITS_MD) ?? "";
+  const bad = judgeProofRecord({
+    subject,
+    hits: hits.length,
+    content: hits.length === 1 ? lines(git("diff", "--name-only", hits[0].sha, "HEAD", "--", ".", ...OUTSIDE)) : [],
+    dirt: dirtOf(git("status", "--porcelain")),
+    left: [".stryker-tmp", ".vitest"].filter((p) => existsSync(p)),
+    recorded: proofBlocksOf(recorded).some((b) => b.subject === subject),
+  });
+  if (bad.length > 0) return fail(bad);
+  const [hit] = hits;
+  const steps = runProofSteps(hit.sha);
+  const block = proofBlock(hit.sha, subject, steps);
+  const verdict = judgeProof(block, [hit]);
+  if (verdict.length > 0) return fail([...steps.map((s) => `- ${s.step}: exit ${s.code} | ${s.last}`), ...verdict, "nothing was recorded"]);
+  if (recorded === "") writeFileSync(COMMITS_MD, `${PROOF_HEADER}\n${block}`);
+  else appendFileSync(COMMITS_MD, joinBlock(recorded, block));
+  return console.log(`proof: ${subject}: ${steps.length} steps at exit 0, recorded in ${D}96-COMMITS.md`);
+};
+
+// ---- the early phase modes: the readers over the tree ----
+
+/** The stage a `--stage` argument names, or a failure naming the usage. */
+const stageOf = (args, name) => {
+  if (args.length === 0) return "derived";
+  if (args.length === 2 && args[0] === "--stage" && SHAPE_STAGES.includes(args[1])) return args[1];
+  return fail([`usage: ${name} [--stage ${SHAPE_STAGES.join("|")}]`]);
+};
+/** The gate file, `useGate.ts` and every other source file of the package that names the record, parsed, and the barrel's text. */
+const shapeInputs = () => {
+  const sources = sourcesUnder(REACT_SRC);
+  const wanted = new Map([...sources].filter(([path, text]) => path === GATE_WRITER || path === USE_GATE || (path !== REACT_INDEX && text.includes("KIND_FACTS"))));
+  return { files: parsedFiles(wanted), index: sources.get(REACT_INDEX) ?? "" };
+};
+const titlesOfFile = (path) => {
+  const text = maybe(path);
+  return text === undefined ? undefined : titleCalls(astOf([{ ext: extOf(path), text }])[0], text);
+};
+
 // ---- the modes ----
 
 /** The commits and their facts the `circular --record` reader gathers. */
@@ -1195,6 +2095,73 @@ const MODES = {
     const { bindings, bad } = commit === undefined ? moduleBindings(entries) : { bindings: new Map(entries.map((e) => [e.file, topLevelBindings(blank(e.text))])), bad: [] };
     const n = scannedLines(entries);
     return done([...bad, ...judgeForbidden(entries, bindings)], `scan-forbidden: judged ${n === 0 ? "zero (nothing to scan in this range)" : n} added source and test lines of ${commit === undefined ? "phase_base to HEAD" : commit.slice(0, 8)}`);
+  },
+  "net-held": () => {
+    const base = readBase();
+    const files = lines(git("ls-tree", "-r", "--name-only", base, "--", NET_DIR));
+    const status = lines(git("diff", "-M", "--name-status", "--no-color", base, "--", NET_DIR)).map((l) => l.split("\t"));
+    return done(judgeNet(files, status), `net-held: ${files.filter((p) => !NET_EXCEPT.includes(p)).length} test files of phase_base byte-identical, none deleted or renamed, ${NET_NAMED.map((p) => basename(p)).join(" and ")} among them`);
+  },
+  "base-pins-held": () => {
+    const base = readBase();
+    const births = BASE_PIN_SUBJECT === undefined ? [] : commitsSince(base).filter((c) => c.subject === BASE_PIN_SUBJECT);
+    if (births.length === 0) return console.log(`base-pins-held: nothing to judge: no commit since phase_base has the subject ${String(BASE_PIN_SUBJECT)}`);
+    const texts = [showAt(base, PIN_FILE), showAt(births[0].sha, PIN_FILE), maybe(PIN_FILE)];
+    const trees = astOf(texts.map((text) => ({ ext: ".ts", text: text ?? "" })));
+    const block = (i, title) => (texts[i] === undefined ? { count: 0, raw: undefined } : blockOf(texts[i], trees[i], title));
+    const pins = BASE_PINS.map((title) => ({ title, base: block(0, title), born: block(1, title), head: block(2, title) }));
+    return done(judgePins({ births: births.length, pins }), `base-pins-held: ${BASE_PINS.length} base pins, each added by ${BASE_PIN_SUBJECT}, byte-identical to their text there and free of wraps and KIND_FACTS`);
+  },
+  literals: () => {
+    const landed = FACTS_SUBJECT !== undefined && commitsSince(readBase()).some((c) => c.subject === FACTS_SUBJECT);
+    const text = landed ? maybe(GOLDEN_FILE) : undefined;
+    const golden = text === undefined ? undefined : { text, tree: astOf([{ ext: ".ts", text }])[0] };
+    const files = new Map(LITERAL_FILES.map((p) => [p, maybe(p)]));
+    return done(judgeLiterals({ files, landed, golden }), `literals: ${LITERAL_FILES.length} tests name no KIND_FACTS${landed ? `, and ${GOLDEN_FILE} names it once, as the subject of its golden of literals` : " (the facts commit does not exist yet, so no golden is judged)"}`);
+  },
+  rows: (args) => {
+    if (args.length > 1 || (args.length === 1 && !["--inventory", "--close"].includes(args[0]))) return fail(["usage: rows [--inventory|--close]"]);
+    const base = readBase();
+    const baseTexts = EDITED_TESTS.map((p) => showAt(base, p));
+    const gone = EDITED_TESTS.filter((_p, i) => baseTexts[i] === undefined);
+    if (gone.length > 0) return fail(gone.map((p) => `${p} does not exist at phase_base`));
+    const inventory = args[0] === "--inventory";
+    const md = maybe(ROWS_MD);
+    if (!inventory && (md === undefined || md.trim() === "")) return fail([`${ROWS_MD} does not exist or is empty`]);
+    const headTexts = inventory ? [] : EDITED_TESTS.map((p) => maybe(p) ?? "");
+    const trees = astOf([...baseTexts, ...headTexts].map((text, i) => ({ ext: extOf(EDITED_TESTS[i % EDITED_TESTS.length]), text })));
+    const callsOf = (texts, offset) => new Map(EDITED_TESTS.map((p, i) => [p, titleCalls(trees[offset + i], texts[i])]));
+    const baseCalls = callsOf(baseTexts, 0);
+    if (inventory) return console.log(inventoryText(baseCalls).join("\n"));
+    const targetTitles = (file) => {
+      const path = testFileNamed(file);
+      return path === undefined ? undefined : titlesOfFile(path).map((c) => c.title);
+    };
+    const titles = [...baseCalls.values()].reduce((n, calls) => n + calls.length, 0);
+    const close = args[0] === "--close";
+    return done(judgeRows({ md, base: baseCalls, head: callsOf(headTexts, EDITED_TESTS.length), close, targetTitles }), `rows: ${titles} base titles of ${baseCalls.size} files, each with its fate${close ? ", none open" : ""}, the added titles listed`);
+  },
+  shape: (args) => {
+    const stage = stageOf(args, "shape");
+    return done(judgeShape(stage, shapeInputs()), `shape --stage ${stage}: the gate files hold the record, its readers and the identity as the stage states them`);
+  },
+  comments: (args) => {
+    const stage = stageOf(args, "comments");
+    const files = new Map([...sourcesUnder(REACT_SRC), ...sourcesUnder(NET_DIR)]);
+    const text = files.get(GATE_WRITER);
+    const gate = stage === "derived" && text !== undefined ? { text, tree: astOf([{ ext: ".ts", text }])[0] } : undefined;
+    return done(judgeComments(stage, files, gate), `comments --stage ${stage}: ${files.size} files of the package's source and tests say nothing a commit up to ${stage} removes`);
+  },
+  proof: (args) => {
+    if (args.length === 0) {
+      const all = commitsSince(readBase());
+      const code = all.filter((c) => CODE_COMMITS.includes(c.subject));
+      const text = maybe(COMMITS_MD);
+      if (code.length === 0 && proofBlocksOf(text ?? "").length === 0) return console.log("proof: nothing to judge: no code commit of the table exists since phase_base");
+      return done(judgeProof(text, all), `proof: ${code.length} code commits since phase_base, each with one block of ${PROOF_STEPS.length} steps at exit 0`);
+    }
+    if (args.length !== 2 || args[0] !== "--record") return fail(['usage: proof [--record "<subject>"]']);
+    return proofRecord(args[1]);
   },
   "--self-test": () => selfTest(),
 };
@@ -1716,8 +2683,430 @@ const selfTest = () => {
     }
   }
 
+  // The early phase modes: planted texts, read through the repository's own TypeScript server in one child, then judged.
+  {
+    const plants = [];
+    const plant = (text, ext = ".ts") => plants.push({ ext, text }) - 1;
+    const edit = (text, from, to) => {
+      if (!text.includes(from)) throw new Error(`self-test plant: ${JSON.stringify(from)} is not in the text`);
+      return text.replace(from, to);
+    };
+    const TITLES = [
+      'import { describe, expect, it, test } from "vitest";',
+      'describe("outer", () => {',
+      '  it("registers", () => {});',
+      '  it("registers a new id", () => {});',
+      "  it(",
+      '    "starts on the next line",',
+      "    () => {},",
+      "  );",
+      '  describe.skip("inner", () => {',
+      '    it.effect("effectful", () => {});',
+      "  });",
+      "});",
+      'test.each([1, 2])("each %s", () => {});',
+      "it(`template ok`, () => {});",
+      "it(`with ${x} substitution`, () => {});",
+      '// it("in a comment", () => {});',
+      "const s = 'it(\"in a string\", () => {})';",
+      "expect(x).toBe(1);",
+    ].join("\n");
+    const ROWS_BASE = 'describe("g", () => {\n  it("registers", () => { a(); });\n  it("registers a new id", () => { b(); });\n  it("old name", () => { c(); });\n  it("gone", () => { d(); });\n  it("moved away", () => { e(); });\n});\n';
+    const ROWS_HEAD = 'describe("g", () => {\n  const table = [1];\n  it("registers", () => { a(); });\n  it("registers a new id", () => { b2(); });\n  it("new name", () => { c(); });\n  it("an addition", () => { f(); });\n});\n';
+    const ROWS_STILL = edit(ROWS_HEAD, '  it("new name"', '  it("old name", () => { c(); });\n  it("new name"');
+    const PIN_A = BASE_PINS[0];
+    const PIN_B = BASE_PINS[1];
+    const PIN_BORN = `describe("g", () => {\n  it("x", () => {});\n  it(\n    "${PIN_A}",\n    () => {\n      const a = identity({ kind: "useCan" });\n      expect(1).toBe(1);\n    },\n  );\n  it("${PIN_B}", () => {\n    expect(2).toBe(2);\n  });\n});\n`;
+    const PIN_BASE = 'describe("g", () => {\n  it("x", () => {});\n});\n';
+    const pinTexts = {
+      same: edit(PIN_BORN, '  it("x", () => {});', '  it("x", () => {});\n  it("added later", () => {});'),
+      edited: edit(PIN_BORN, "toBe(2)", "toBe(3)"),
+      wraps: edit(PIN_BORN, 'kind: "useCan" }', 'kind: "useCan", wraps: false }'),
+      facts: edit(PIN_BORN, "expect(1).toBe(1);", "expect(1).toBe(1); // KIND_FACTS"),
+      gone: edit(PIN_BORN, `  it("${PIN_B}", () => {\n    expect(2).toBe(2);\n  });\n`, ""),
+      twice: `${PIN_BORN}it("${PIN_B}", () => {\n  expect(2).toBe(2);\n});\n`,
+      comment: edit(PIN_BORN, "expect(1).toBe(1);", "// only a note\n      expect(1).toBe(1);"),
+    };
+    const GOLD_HEAD = 'import { expect, it } from "vitest";\nimport { KIND_FACTS } from "../src/GateWriter.ts";\n';
+    const goldOf = (body) => `${GOLD_HEAD}it("states the facts of each kind", () => {\n${body}\n});\n`;
+    const goldTexts = {
+      good: goldOf("  expect(KIND_FACTS).toStrictEqual({\n    Can: { wraps: true, grouped: false },\n    \"useCan\": { wraps: false, grouped: false },\n  });"),
+      spread: goldOf("  expect(KIND_FACTS).toStrictEqual({ ...KIND_FACTS, Can: { wraps: true, grouped: false } });"),
+      call: goldOf("  expect(KIND_FACTS).toStrictEqual({ Can: { wraps: compute(), grouped: false } });"),
+      name: goldOf("  expect(KIND_FACTS).toStrictEqual({ Can: { wraps: w, grouped: false } });"),
+      shorthand: goldOf("  expect(KIND_FACTS).toStrictEqual({ Can: { wraps, grouped: false } });"),
+      toEqual: goldOf("  expect(KIND_FACTS).toEqual({ Can: { wraps: true, grouped: false } });"),
+      notExpect: goldOf("  const x = KIND_FACTS;\n  expect(x).toStrictEqual({ Can: { wraps: true, grouped: false } });"),
+      table: goldOf("  expect(KIND_FACTS).toStrictEqual(table);"),
+      negated: goldOf("  expect(KIND_FACTS).not.toStrictEqual({ Can: { wraps: true, grouped: false } });"),
+    };
+    const KINDS = ["Can", "Cannot", "useCan", "useDecision", "useDecisionSuspense", "usePolicies", "useProjected", "useQuestions"];
+    const rowLine = (k) => `  ${k}: { wraps: ${k === "Can" || k === "Cannot"}, grouped: ${k === "usePolicies" || k === "useQuestions"} },\n`;
+    const GATE_D = [
+      'import type { Policy, Resource } from "@qadi/core";',
+      "",
+      `export type GateKind =\n${KINDS.map((k) => `  | "${k}"`).join("\n")};`,
+      "",
+      "/** What each kind is, stated once. */",
+      "export interface KindFacts {",
+      "  /**",
+      "   * Whether the surface has a node to point at. Only `Can` and `Cannot` wrap children; a hook is enumerable and not locatable.",
+      "   */",
+      "  readonly wraps: boolean;",
+      "  /** Whether one hook instance asks several questions. */",
+      "  readonly grouped: boolean;",
+      "}",
+      "",
+      `export const KIND_FACTS: Readonly<Record<GateKind, KindFacts>> = {\n${KINDS.map(rowLine).join("")}};`,
+      "",
+      "export interface GateIdentity {",
+      "  readonly kind: GateKind;",
+      "  readonly atom: object;",
+      "  readonly policy: Policy;",
+      "  readonly resource: Resource | undefined;",
+      "  readonly marker: { readonly current: HTMLSpanElement | null };",
+      "}",
+      "",
+      "/** Whether two identities register as the same instance: `kind`, `atom` and `marker`. */",
+      "const sameIdentity = (a: GateIdentity, b: GateIdentity): boolean =>",
+      "  a.kind === b.kind && a.atom === b.atom && a.marker === b.marker;",
+      "",
+      "export const reconcile = (identity: GateIdentity) => ({",
+      "  element: KIND_FACTS[identity.kind].wraps ? (identity.marker.current ?? undefined) : undefined,",
+      "});",
+      "",
+    ].join("\n");
+    const USE_D = [
+      'import { KIND_FACTS, reconcile } from "./GateWriter.ts";',
+      'import type { GateKind } from "./GateWriter.ts";',
+      "",
+      "export const useGates = <K extends string>(kind: GateKind, questions: Readonly<Record<K, number>>) => {",
+      "  const { wraps, grouped } = KIND_FACTS[kind];",
+      "  return Object.entries(questions).map(([name, question]) => ({",
+      "    want: {",
+      "      identity: { kind, atom: question, policy: question, resource: undefined, marker },",
+      "      state: grouped && wraps ? name : undefined,",
+      "    },",
+      "  }));",
+      "};",
+      "",
+    ].join("\n");
+    const INDEX_D = 'export { makeGateRegistry } from "./GateWriter.ts";\nexport type { GateKind } from "./GateWriter.ts";\n';
+    // The facts stage: the record has moved and the identity still carries the wrap fact, with the three sentences of the base.
+    const GATE_F = [
+      ["  readonly atom: object;\n", "  readonly atom: object;\n  readonly wraps: boolean;\n"],
+      ["a.atom === b.atom && a.marker === b.marker;", "a.atom === b.atom && a.wraps === b.wraps && a.marker === b.marker;"],
+      ["KIND_FACTS[identity.kind].wraps ?", "identity.wraps ?"],
+      ["export interface GateIdentity {", "/** Present only for `Can` and `Cannot`, which have children to wrap. */\nexport interface GateIdentity {"],
+    ].reduce((t, [from, to]) => edit(t, from, to), GATE_D);
+    const USE_F = [
+      ["      identity: { kind, atom: question, policy: question, resource: undefined, marker },", "      identity: { kind, atom: question, wraps, policy: question, resource: undefined, marker },"],
+      ["export const useGates", "/** The rule that only `Can` and `Cannot` wrap a marker. */\nexport const useGates"],
+    ].reduce((t, [from, to]) => edit(t, from, to), USE_D);
+    const GATE_F_NO_DOC = edit(GATE_F, "/** Present only for `Can` and `Cannot`, which have children to wrap. */\n", "");
+    const USE_F_TWICE = `${USE_F}\n// Only \`Can\` and \`Cannot\` wrap a marker.\n`;
+    const OTHER = 'import { KIND_FACTS } from "./GateWriter.ts";\nexport const other = (k: "Can") => KIND_FACTS[k].grouped;\n';
+    const gateVariants = {
+      partial: edit(GATE_D, "Readonly<Record<GateKind, KindFacts>> = {", "Readonly<Partial<Record<GateKind, KindFacts>>> = {"),
+      satisfies: edit(edit(GATE_D, "export const KIND_FACTS: Readonly<Record<GateKind, KindFacts>> = {", "export const KIND_FACTS = {"), "};\n\nexport interface GateIdentity", "} satisfies Partial<Record<GateKind, KindFacts>>;\n\nexport interface GateIdentity"),
+      cast: edit(edit(GATE_D, "Readonly<Record<GateKind, KindFacts>> = {", "Readonly<Record<GateKind, KindFacts>> = ({"), "};\n\nexport interface GateIdentity", "} as Readonly<Record<GateKind, KindFacts>>);\n\nexport interface GateIdentity"),
+      noAnnotation: edit(GATE_D, "export const KIND_FACTS: Readonly<Record<GateKind, KindFacts>> = {", "export const KIND_FACTS = {"),
+      missingRow: edit(GATE_D, rowLine("useQuestions"), ""),
+      extraRow: edit(GATE_D, rowLine("useQuestions"), `${rowLine("useQuestions")}  useNinth: { wraps: false, grouped: false },\n`),
+      reordered: edit(edit(GATE_D, rowLine("Can"), "@@"), rowLine("Cannot"), `${rowLine("Can")}`).replace("@@", rowLine("Cannot")),
+      duplicated: edit(GATE_D, rowLine("Can"), `${rowLine("Can")}${rowLine("Can")}`),
+      swappedCells: edit(GATE_D, "Can: { wraps: true, grouped: false }", "Can: { grouped: false, wraps: true }"),
+      extraCell: edit(GATE_D, "Can: { wraps: true, grouped: false }", "Can: { wraps: true, grouped: false, extra: true }"),
+      emptyRow: edit(GATE_D, "useCan: { wraps: false, grouped: false }", "useCan: {}"),
+      nonLiteralCell: edit(GATE_D, "Can: { wraps: true, grouped: false }", "Can: { wraps: yes, grouped: false }"),
+      notExported: edit(GATE_D, "export const KIND_FACTS", "const KIND_FACTS"),
+      notConst: edit(GATE_D, "export const KIND_FACTS", "export let KIND_FACTS"),
+      extraMember: edit(GATE_D, "  readonly grouped: boolean;\n}", "  readonly grouped: boolean;\n  readonly extra: boolean;\n}"),
+      notReadonly: edit(GATE_D, "  readonly grouped: boolean;", "  grouped: boolean;"),
+      optionalMember: edit(GATE_D, "  readonly grouped: boolean;", "  readonly grouped?: boolean;"),
+      swappedMembers: edit(edit(GATE_D, "  readonly wraps: boolean;", "  readonly grouped: boolean;@@"), "  readonly grouped: boolean;\n}", "  readonly wraps: boolean;\n}").replace("@@", ""),
+      notInRow: edit(edit(GATE_D, "export interface KindFacts {", "export interface Between {}\n\nexport interface KindFacts {"), "export interface Between {}\n\n", "export interface Between {}\n\n"),
+      notAdjacent: edit(GATE_D, "export interface GateIdentity {", "export const between = 1;\n\nexport interface GateIdentity {").replace("export const KIND_FACTS", "export const between2 = 2;\nexport const KIND_FACTS"),
+      fourTerms: edit(GATE_D, "a.marker === b.marker;", "a.marker === b.marker && a.policy === b.policy;"),
+      wrongTerm: edit(GATE_D, "a.marker === b.marker;", "a.policy === b.policy;"),
+      twoTerms: edit(GATE_D, " && a.atom === b.atom", ""),
+      mixedTerm: edit(GATE_D, "a.marker === b.marker;", "a.marker === b.atom;"),
+      notEquals: edit(GATE_D, "a.atom === b.atom", "a.atom !== b.atom"),
+      identityWraps: edit(GATE_D, "  readonly atom: object;\n", "  readonly atom: object;\n  readonly wraps: boolean;\n"),
+      sampleWraps: `${GATE_D}\nconst sample: GateIdentity = { kind: "Can", atom: {}, wraps: true, policy, resource, marker };\n`,
+      castWraps: `${GATE_D}\nconst cast = { kind: "Can", wraps: true } as GateIdentity;\n`,
+      readsWraps: edit(GATE_D, "KIND_FACTS[identity.kind].wraps ?", "identity.wraps ?"),
+      secondSentence: `${GATE_D}\n// Only \`Can\` and \`Cannot\` wrap a marker.\n`,
+      sentenceElsewhere: edit(edit(GATE_D, "Only `Can` and `Cannot` wrap children;", "A hook is enumerable;"), "export interface GateIdentity {", "/** Present only for `Can` and `Cannot`, which wrap children. */\nexport interface GateIdentity {"),
+      noSentence: edit(GATE_D, "Only `Can` and `Cannot` wrap children;", "A hook is not locatable;"),
+      noDoc: edit(GATE_D, "/** Whether two identities register as the same instance: `kind`, `atom` and `marker`. */\n", ""),
+      docWithWraps: edit(GATE_D, "`kind`, `atom` and `marker`. */", "`kind`, `atom`, `wraps` and `marker`. */"),
+      docMissingOne: edit(GATE_D, "`kind`, `atom` and `marker`. */", "`kind` and `atom`. */"),
+      docTail: edit(GATE_D, "`kind`, `atom` and `marker`. */", "`kind`, `atom` and `marker`. `policy` is left out. */"),
+    };
+    const useVariants = {
+      declares: `${USE_D}\nconst KIND_FACTS = {};\n`,
+      typeImport: edit(USE_D, 'import { KIND_FACTS, reconcile } from "./GateWriter.ts";', 'import type { KIND_FACTS } from "./GateWriter.ts";\nimport { reconcile } from "./GateWriter.ts";'),
+      noImport: edit(USE_D, 'import { KIND_FACTS, reconcile } from "./GateWriter.ts";', 'import { reconcile } from "./GateWriter.ts";'),
+      otherModule: edit(USE_D, 'from "./GateWriter.ts";\nimport type', 'from "./Elsewhere.ts";\nimport type'),
+      directRead: edit(USE_D, "  const { wraps, grouped } = KIND_FACTS[kind];", "  const wraps = KIND_FACTS[kind].wraps;\n  const grouped = KIND_FACTS[kind].grouped;"),
+      swappedBinding: edit(USE_D, "const { wraps, grouped }", "const { grouped, wraps }"),
+      otherKey: edit(USE_D, "KIND_FACTS[kind];", "KIND_FACTS[other];"),
+      identityWraps: edit(USE_D, "      identity: { kind, atom: question, policy: question, resource: undefined, marker },", "      identity: { kind, atom: question, wraps, policy: question, resource: undefined, marker },"),
+      identityWrapsValue: edit(USE_D, "      identity: { kind, atom: question, policy: question, resource: undefined, marker },", "      identity: { kind, atom: question, wraps: wraps, policy: question, resource: undefined, marker },"),
+      secondSentence: `${USE_D}\n// Only \`Can\` and \`Cannot\` wrap a marker.\n`,
+    };
+    const ix = {
+      titles: plant(TITLES),
+      rowsBase: plant(ROWS_BASE),
+      rowsHead: plant(ROWS_HEAD),
+      rowsStill: plant(ROWS_STILL),
+      pinBase: plant(PIN_BASE),
+      pinBorn: plant(PIN_BORN),
+      pins: Object.fromEntries(Object.entries(pinTexts).map(([k, t]) => [k, plant(t)])),
+      golds: Object.fromEntries(Object.entries(goldTexts).map(([k, t]) => [k, plant(t)])),
+      gateD: plant(GATE_D),
+      useD: plant(USE_D),
+      gateF: plant(GATE_F),
+      useF: plant(USE_F),
+      other: plant(OTHER),
+      gateFNoDoc: plant(GATE_F_NO_DOC),
+      useFTwice: plant(USE_F_TWICE),
+      gates: Object.fromEntries(Object.entries(gateVariants).map(([k, t]) => [k, plant(t)])),
+      uses: Object.fromEntries(Object.entries(useVariants).map(([k, t]) => [k, plant(t)])),
+    };
+    const trees = astOf(plants);
+    const at = (i) => ({ tree: trees[i], text: plants[i].text });
+    const callsAt = (i) => titleCalls(trees[i], plants[i].text);
+
+    // Titles are read from the syntax tree: a title that starts on the line after `it(` is found, a comment or a string holds none.
+    eq(
+      "a test file's titles are its describe, it and test calls in source order, with their nesting and the line of the call",
+      callsAt(ix.titles).map((c) => [c.title, c.kind, c.path, c.line]),
+      [["outer", "describe", [], 2], ["registers", "it", ["outer"], 3], ["registers a new id", "it", ["outer"], 4], ["starts on the next line", "it", ["outer"], 5], ["inner", "describe", ["outer"], 9], ["effectful", "it", ["outer", "inner"], 10], ["each %s", "test", [], 13], ["template ok", "it", [], 14]],
+    );
+    eq("a describe has no body and a test has its own, comments blanked", [callsAt(ix.titles)[0].body, callsAt(ix.titles)[1].body], ["", "it(\"registers\", () => {})"]);
+    eq("the inventory prints each file's totals and each title's nesting", inventoryText(new Map([["a.test.ts", callsAt(ix.titles)]])).slice(0, 3), ["a.test.ts: 8 titles (2 describe, 5 it, 1 test)", "     2  describe :: outer", "     3  describe > it :: registers"]);
+
+    // The rows ledger.
+    const F = "packages/x/test/f.test.ts";
+    const mdOf = (baseRows, addedRows = ["| f.test.ts | an addition | adds it |"]) => ["| File | Base title | Fate | Target or reason |", "| ---- | ---------- | ---- | ---------------- |", ...baseRows, "", "| File | Added title | Reason |", "| ---- | ----------- | ------ |", ...addedRows, ""].join("\n");
+    const GOOD = ["| f.test.ts | g | kept | |", "| f.test.ts | registers | kept | |", "| f.test.ts | registers a new id | retargeted | |", "| f.test.ts | old name | renamed | new name |", "| f.test.ts | gone | deleted | held by `other` |", "| f.test.ts | moved away | moved | other.test.ts :: somewhere |"];
+    const withRow = (title, row) => GOOD.map((l) => (l.startsWith(`| f.test.ts | ${title} |`) ? row : l)).filter((l) => l !== "");
+    const without = (title) => GOOD.filter((l) => !l.startsWith(`| f.test.ts | ${title} |`));
+    const rowsJudge = (md, over = {}) => judgeRows({ md, base: new Map([[F, callsAt(ix.rowsBase)]]), head: new Map([[F, callsAt(ix.rowsHead)]]), close: false, targetTitles: (f) => (f === "other.test.ts" ? ["somewhere"] : undefined), files: [F], ...over });
+    eq("a ledger of every base title with its fate and the added titles listed passes, open or closed", [rowsJudge(mdOf(GOOD)), rowsJudge(mdOf(GOOD), { close: true })], [[], []]);
+    eq("a describe whose own text changed is kept, because a title's property is its tests'", rowsJudge(mdOf(GOOD)).filter((r) => r.includes("the row of f.test.ts: g")), []);
+    has("a base title with no row fails", rowsJudge(mdOf(without("registers a new id"))), "has 0 rows for the base title of f.test.ts: registers a new id");
+    has("a title that is the start of another is its own: a second row for the shorter one does not stand for the longer", rowsJudge(mdOf(withRow("registers a new id", "| f.test.ts | registers | kept | |"))), "has 0 rows for the base title of f.test.ts: registers a new id");
+    has("a title that is the start of another: the shorter has then two rows", rowsJudge(mdOf(withRow("registers a new id", "| f.test.ts | registers | kept | |"))), "has 2 rows for the base title of f.test.ts: registers");
+    has("a row naming no base title fails", rowsJudge(mdOf([...GOOD, "| f.test.ts | invented | kept | |"])), "did not hold at phase_base: invented");
+    has("a row for a file that is not edited fails", rowsJudge(mdOf([...GOOD, "| nope.test.ts | x | kept | |"])), "which is no edited test file");
+    has("an unknown fate fails", rowsJudge(mdOf(withRow("old name", "| f.test.ts | old name | weird | new name |"))), "has the fate weird");
+    has("an open fate at the close fails", rowsJudge(mdOf(withRow("registers", "| f.test.ts | registers | open | |")), { close: true }), "is still open");
+    eq("an open fate on a title that did not change passes before the close", rowsJudge(mdOf(withRow("registers", "| f.test.ts | registers | open | |"))), []);
+    has("an open fate on a title that changed fails before the close", rowsJudge(mdOf(withRow("registers a new id", "| f.test.ts | registers a new id | open | |"))), "is open and its title changed");
+    has("an open fate on a title that is gone fails before the close", rowsJudge(mdOf(withRow("gone", "| f.test.ts | gone | open | |"))), "is open and its title changed");
+    has("a renamed target that is absent fails", rowsJudge(mdOf(withRow("old name", "| f.test.ts | old name | renamed | absent name |"))), "which is not in f.test.ts now");
+    has("a renamed fate with no new title fails", rowsJudge(mdOf(withRow("old name", "| f.test.ts | old name | renamed | |"))), "names no new title");
+    has("a renamed fate whose old title is still there fails", rowsJudge(mdOf(GOOD), { head: new Map([[F, callsAt(ix.rowsStill)]]) }), "the old title is still in f.test.ts");
+    has("a kept title whose body changed fails", rowsJudge(mdOf(withRow("registers a new id", "| f.test.ts | registers a new id | kept | |"))), "says kept and its body changed");
+    has("a retargeted title whose body is unchanged fails", rowsJudge(mdOf(withRow("registers", "| f.test.ts | registers | retargeted | |"))), "says retargeted and its body is unchanged");
+    has("a kept title that is gone fails", rowsJudge(mdOf(withRow("gone", "| f.test.ts | gone | kept | |"))), "the title is not in f.test.ts now");
+    has("a deleted fate with no reason fails", rowsJudge(mdOf(withRow("gone", "| f.test.ts | gone | deleted | |"))), "gives no reason");
+    has("a deleted fate that names no holder fails", rowsJudge(mdOf(withRow("gone", "| f.test.ts | gone | deleted | no longer needed |"))), "names no holder of the property in backticks");
+    has("a moved fate to a title that does not exist fails", rowsJudge(mdOf(withRow("moved away", "| f.test.ts | moved away | moved | other.test.ts :: nowhere |"))), "which does not exist");
+    has("a moved fate to a file that cannot be found fails", rowsJudge(mdOf(withRow("moved away", "| f.test.ts | moved away | moved | lost.test.ts :: somewhere |"))), "which does not exist");
+    has("a moved fate with no target fails", rowsJudge(mdOf(withRow("moved away", "| f.test.ts | moved away | moved | |"))), "names no target as <file> :: <title>");
+    has("an added title the second table does not list fails", rowsJudge(mdOf(GOOD, [])), "lists 0 of the 1 copies of the title f.test.ts gained: an addition");
+    has("an added title the file did not gain fails", rowsJudge(mdOf(GOOD, ["| f.test.ts | an addition | adds it |", "| f.test.ts | ghost | x |"])), "lists an added title f.test.ts did not gain: ghost");
+    has("a base title listed as added fails", rowsJudge(mdOf(GOOD, ["| f.test.ts | an addition | adds it |", "| f.test.ts | registers | x |"])), "lists an added title f.test.ts did not gain: registers");
+    eq("a rename's target is no added title", rowsJudge(mdOf(GOOD)).filter((r) => r.includes("new name")), []);
+    has("an empty ledger fails", rowsJudge(""), "does not exist or is empty");
+    has("a missing ledger fails", rowsJudge(undefined), "does not exist or is empty");
+    has("an edited file with no title at phase_base fails", rowsJudge(mdOf(GOOD), { base: new Map([[F, []]]) }), "holds no title at phase_base");
+    has("an edited file missing at phase_base fails", rowsJudge(mdOf(GOOD), { base: new Map() }), "does not exist at phase_base");
+    const dupCalls = [{ title: "dup", kind: "it", body: "a" }, { title: "dup", kind: "it", body: "a" }];
+    has("a title held twice at phase_base needs two rows", judgeRows({ md: mdOf(["| f.test.ts | dup | kept | |"], []), base: new Map([[F, dupCalls]]), head: new Map([[F, dupCalls]]), close: false, targetTitles: () => undefined, files: [F] }), "has 1 rows for the base title of f.test.ts: dup (2 at phase_base)");
+    eq("a title held twice at phase_base with two rows passes", judgeRows({ md: mdOf(["| f.test.ts | dup | kept | |", "| f.test.ts | dup | kept | |"], []), base: new Map([[F, dupCalls]]), head: new Map([[F, dupCalls]]), close: false, targetTitles: () => undefined, files: [F] }), []);
+    eq("a ledger cell holds an escaped pipe and a backticked title", ledgerTables("| File | Base title | Fate | Target or reason |\n| `f.test.ts` | `a \\| b` | kept | |\n", [F]).base.map((r) => [r.path, r.title, r.fate]), [[F, "a | b", "kept"]]);
+
+    // The net.
+    const netBase = [`${NET_DIR}/a.test.ts`, ...NET_NAMED, ...NET_EXCEPT];
+    eq("a net untouched, with a new file beside it and an edited file changed, passes", judgeNet(netBase, [["A", `${NET_DIR}/new.test.ts`], ["M", NET_EXCEPT[0]]]), []);
+    has("a net file edited fails", judgeNet(netBase, [["M", `${NET_DIR}/a.test.ts`]]), "differs from phase_base (M)");
+    has("a net file deleted fails", judgeNet(netBase, [["D", `${NET_DIR}/a.test.ts`]]), "was deleted");
+    has("a net file renamed fails", judgeNet(netBase, [["R100", `${NET_DIR}/a.test.ts`, `${NET_DIR}/b.test.ts`]]), "was renamed to");
+    has("a named net file edited fails", judgeNet(netBase, [["M", NET_NAMED[0]]]), "differs from phase_base (M)");
+    has("a named net file that phase_base does not hold fails", judgeNet([`${NET_DIR}/a.test.ts`, ...NET_EXCEPT], []), "is not in the net");
+    has("a named net file that is an edited file fails", judgeNet(netBase, [], [NET_NAMED[1], ...NET_EXCEPT]), "is not in the net");
+    has("a base with no file fails", judgeNet([], []), "nothing is judged");
+
+    // The base pins.
+    const block = (key) => blockOf(plants[ix.pins[key]].text, trees[ix.pins[key]], PIN_A);
+    const pinsOf = (key, over = {}) => [PIN_A, PIN_B].map((title) => ({ title, base: blockOf(plants[ix.pinBase].text, trees[ix.pinBase], title), born: blockOf(plants[ix.pinBorn].text, trees[ix.pinBorn], title), head: blockOf(plants[ix.pins[key]].text, trees[ix.pins[key]], title), ...over }));
+    eq("a pin that starts on the line after it( is found, with its text as written", [block("same").count, block("same").raw.startsWith(`it(\n    "${PIN_A}"`)], [1, true]);
+    eq("pins identical to their birth, with an unrelated test added, pass", judgePins({ births: 1, pins: pinsOf("same") }), []);
+    eq("a comment-only edit of a pin block is an edit: the pin is byte-identical", judgePins({ births: 1, pins: pinsOf("comment") }).length, 1);
+    has("a pin block edited by one character fails", judgePins({ births: 1, pins: pinsOf("edited") }), "differs from its text at its birth commit");
+    has("a pin that names wraps fails", judgePins({ births: 1, pins: pinsOf("wraps") }), "names wraps");
+    has("a pin that names KIND_FACTS fails", judgePins({ births: 1, pins: pinsOf("facts") }), "names KIND_FACTS");
+    has("a pin that is gone fails", judgePins({ births: 1, pins: pinsOf("gone") }), "has 0 blocks now");
+    has("a pin written twice fails", judgePins({ births: 1, pins: pinsOf("twice") }), "has 2 blocks now");
+    has("a pin that phase_base already holds fails", judgePins({ births: 1, pins: pinsOf("same", { base: { count: 1, raw: "x" } }) }), "is already in phase_base");
+    has("a pin its birth commit does not hold fails", judgePins({ births: 1, pins: pinsOf("same", { born: { count: 0, raw: undefined } }) }), "has 0 blocks at its birth commit");
+    has("no birth commit fails", judgePins({ births: 0, pins: pinsOf("same") }), "0 commits since phase_base have the subject");
+    has("two birth commits fail", judgePins({ births: 2, pins: pinsOf("same") }), "2 commits since phase_base have the subject");
+
+    // The literals.
+    const litFiles = (over) => new Map([["a.test.ts", "export const a = 1;\n"], ["b.test.ts", "export const b = 2;\n"], ...over]);
+    eq("tests that never name the record pass before the facts commit", judgeLiterals({ files: litFiles([]), landed: false, golden: undefined }), []);
+    has("a test that names the record fails with its line", judgeLiterals({ files: litFiles([["c.test.ts", "line\nuses KIND_FACTS here\n"]]), landed: false, golden: undefined }), "c.test.ts:2 names KIND_FACTS");
+    has("a comment naming the record fails", judgeLiterals({ files: litFiles([["c.test.ts", "// see KIND_FACTS\n"]]), landed: false, golden: undefined }), "c.test.ts:1 names KIND_FACTS");
+    has("a test that is absent fails", judgeLiterals({ files: litFiles([["c.test.ts", undefined]]), landed: false, golden: undefined }), "c.test.ts does not exist");
+    has("a landed facts commit with no golden fails", judgeLiterals({ files: litFiles([]), landed: true, golden: undefined }), "does not exist although the facts commit does");
+    const goldJudge = (key) => judgeGolden(at(ix.golds[key]));
+    eq("a golden that names the record once as the subject of toStrictEqual over a literal passes", goldJudge("good"), []);
+    has("a golden whose expected side spreads the record fails", goldJudge("spread"), "names KIND_FACTS 2 times outside its import, not once");
+    has("a golden whose expected side calls something fails", goldJudge("call"), "reads a CallExpression");
+    has("a golden whose expected side names a value fails", goldJudge("name"), "reads a Identifier");
+    has("a golden whose expected side holds a shorthand fails", goldJudge("shorthand"), "reads a ShorthandPropertyAssignment");
+    has("a golden that compares with toEqual fails", goldJudge("toEqual"), "is not expect(KIND_FACTS).toStrictEqual(...)");
+    has("a golden whose one name is no expect argument fails", goldJudge("notExpect"), "is not the argument of expect(...)");
+    has("a golden that compares with a name fails", goldJudge("table"), "compares with something other than an object literal");
+    has("a negated golden fails", goldJudge("negated"), "is not expect(KIND_FACTS).toStrictEqual(...)");
+    eq("a landed golden is judged through the literals judge", judgeLiterals({ files: litFiles([]), landed: true, golden: at(ix.golds.good) }), []);
+    has("a landed golden that fails is refused through the literals judge", judgeLiterals({ files: litFiles([]), landed: true, golden: at(ix.golds.spread) }), "names KIND_FACTS 2 times");
+
+    // The shape.
+    const set = (gate, use, extras = []) => ({ files: new Map([[GATE_WRITER, at(gate)], [USE_GATE, at(use)], ...extras.map((i, n) => [`${REACT_SRC}/other${n}.ts`, at(i)])]), index: INDEX_D });
+    const shapeOf = (stage, gate, use, extras, over = {}) => judgeShape(stage, { ...set(gate, use, extras), ...over });
+    eq("the facts stage's good files pass", shapeOf("facts", ix.gateF, ix.useF), []);
+    eq("the derived stage's good files pass", shapeOf("derived", ix.gateD, ix.useD), []);
+    has("a record missing a kind fails", shapeOf("facts", ix.gates.missingRow, ix.useD), "the rows of KIND_FACTS are");
+    has("a record with a row for a kind that does not exist fails", shapeOf("facts", ix.gates.extraRow, ix.useD), "the rows of KIND_FACTS are");
+    has("a Partial annotation fails", shapeOf("facts", ix.gates.partial, ix.useD), "is annotated Readonly<Partial<Record<GateKind,KindFacts>>>");
+    has("a Partial annotation is named", shapeOf("facts", ix.gates.partial, ix.useD), "names Partial");
+    has("a satisfies fails", shapeOf("facts", ix.gates.satisfies, ix.useD), "holds a SatisfiesExpression");
+    has("a satisfies with no annotation fails", shapeOf("facts", ix.gates.satisfies, ix.useD), "has no type annotation");
+    has("a cast fails", shapeOf("facts", ix.gates.cast, ix.useD), "holds a AsExpression");
+    has("a record with no annotation fails", shapeOf("facts", ix.gates.noAnnotation, ix.useD), "has no type annotation");
+    has("rows out of the union's order fail", shapeOf("facts", ix.gates.reordered, ix.useD), "the rows of KIND_FACTS are Cannot, Can");
+    has("a duplicated row fails", shapeOf("facts", ix.gates.duplicated, ix.useD), "the rows of KIND_FACTS are Can, Can, Cannot");
+    has("a row with its cells swapped fails", shapeOf("facts", ix.gates.swappedCells, ix.useD), "the row Can of KIND_FACTS is not an object literal of exactly wraps then grouped");
+    has("a row with a third cell fails", shapeOf("facts", ix.gates.extraCell, ix.useD), "the row Can of KIND_FACTS is not an object literal of exactly wraps then grouped");
+    has("an empty row fails", shapeOf("facts", ix.gates.emptyRow, ix.useD), "the row useCan of KIND_FACTS is not an object literal");
+    has("a row cell that is no boolean literal fails", shapeOf("facts", ix.gates.nonLiteralCell, ix.useD), "the row Can of KIND_FACTS is not an object literal");
+    has("a record that is not exported fails", shapeOf("facts", ix.gates.notExported, ix.useD), "KIND_FACTS is not exported");
+    has("a record that is not a const fails", shapeOf("facts", ix.gates.notConst, ix.useD), "KIND_FACTS is not a const");
+    has("a row type with a third member fails", shapeOf("facts", ix.gates.extraMember, ix.useD), "KindFacts is not exactly the readonly boolean members wraps and grouped");
+    has("a row type member that is not readonly fails", shapeOf("facts", ix.gates.notReadonly, ix.useD), "KindFacts is not exactly the readonly boolean members");
+    has("a row type member that is optional fails", shapeOf("facts", ix.gates.optionalMember, ix.useD), "KindFacts is not exactly the readonly boolean members");
+    has("a row type with its members swapped fails", shapeOf("facts", ix.gates.swappedMembers, ix.useD), "KindFacts is not exactly the readonly boolean members");
+    has("a record not directly after the kind fails", shapeOf("facts", ix.gates.notAdjacent, ix.useD), "three statements in a row, in that order");
+    has("a useGate.ts that still declares the record fails", shapeOf("facts", ix.gateF, ix.uses.declares), "still declares KIND_FACTS");
+    has("a record declared twice fails", shapeOf("facts", ix.gateF, ix.uses.declares), "KIND_FACTS is declared in packages/react/src/GateWriter.ts, packages/react/src/useGate.ts");
+    has("a type-only import of the record fails", shapeOf("facts", ix.gateF, ix.uses.typeImport), "does not import KIND_FACTS from ./GateWriter.ts as a value");
+    has("no import of the record fails", shapeOf("facts", ix.gateF, ix.uses.noImport), "does not import KIND_FACTS");
+    has("an import of the record from another module fails", shapeOf("facts", ix.gateF, ix.uses.otherModule), "does not import KIND_FACTS from ./GateWriter.ts");
+    has("a barrel that names the record fails", shapeOf("facts", ix.gateF, ix.useF, [], { index: `${INDEX_D}export { KIND_FACTS } from "./GateWriter.ts";\n` }), "names KIND_FACTS or KindFacts");
+    has("a barrel that names the row type fails", shapeOf("facts", ix.gateF, ix.useF, [], { index: `${INDEX_D}export type { KindFacts } from "./GateWriter.ts";\n` }), "names KIND_FACTS or KindFacts");
+    has("a reader outside the two fails", shapeOf("facts", ix.gateF, ix.useF, [ix.other]), "other0.ts:2 (other, other)");
+    has("a read of the record that is no destructure fails", shapeOf("facts", ix.gateF, ix.uses.directRead), "(useGates, other)");
+    has("a destructure in another order fails", shapeOf("facts", ix.gateF, ix.uses.swappedBinding), "(useGates, other)");
+    has("a destructure keyed by another name fails", shapeOf("facts", ix.gateF, ix.uses.otherKey), "(useGates, other)");
+    has("a second sentence naming the wrapping kinds fails at the facts stage", shapeOf("facts", ix.gateF, ix.useFTwice), "4 sentences of");
+    has("a missing sentence fails at the facts stage", shapeOf("facts", ix.gateFNoDoc, ix.useF), "2 sentences of");
+    has("a derived record under the facts stage's count fails: one sentence is not three", shapeOf("facts", ix.gateD, ix.useD), "1 sentences of");
+    has("a four-term sameIdentity fails", shapeOf("derived", ix.gates.fourTerms, ix.useD), "sameIdentity has 4 terms, not three");
+    has("a three-term sameIdentity with the wrong term fails", shapeOf("derived", ix.gates.wrongTerm, ix.useD), "sameIdentity compares kind, atom, policy, not kind, atom and marker");
+    has("a two-term sameIdentity fails", shapeOf("derived", ix.gates.twoTerms, ix.useD), "sameIdentity has 2 terms, not three");
+    has("a term of the wrong form fails", shapeOf("derived", ix.gates.mixedTerm, ix.useD), "has a term that is not a.<name> === b.<name>");
+    has("a term that is not an equality fails", shapeOf("derived", ix.gates.notEquals, ix.useD), "has a term that is not a.<name> === b.<name>");
+    has("a GateIdentity that holds wraps fails", shapeOf("derived", ix.gates.identityWraps, ix.useD), "GateIdentity holds kind, atom, wraps, policy, resource, marker");
+    has("an identity literal that names wraps fails", shapeOf("derived", ix.gateD, ix.uses.identityWraps), "builds an identity that names wraps");
+    has("an identity literal that names wraps with a value fails", shapeOf("derived", ix.gateD, ix.uses.identityWrapsValue), "builds an identity that names wraps");
+    has("a typed identity literal that names wraps fails", shapeOf("derived", ix.gates.sampleWraps, ix.useD), "builds an identity that names wraps");
+    has("a cast identity literal that names wraps fails", shapeOf("derived", ix.gates.castWraps, ix.useD), "builds an identity that names wraps");
+    has("a wraps read that is not the record's fails", shapeOf("derived", ix.gates.readsWraps, ix.useD), "reads a wraps property of something that is not the record");
+    has("a reconcile that no longer reads the record fails", shapeOf("derived", ix.gates.readsWraps, ix.useD), "the record is read in");
+    has("a reader outside the two fails at the derived stage", shapeOf("derived", ix.gateD, ix.useD, [ix.other]), "other0.ts:2 (other, other)");
+    has("a second sentence naming the wrapping kinds fails at the derived stage", shapeOf("derived", ix.gates.secondSentence, ix.useD), "2 sentences of");
+    has("a second sentence in the other file fails at the derived stage", shapeOf("derived", ix.gateD, ix.uses.secondSentence), "2 sentences of");
+    has("no sentence naming the wrapping kinds fails at the derived stage", shapeOf("derived", ix.gates.noSentence, ix.useD), "0 sentences of");
+    has("the one sentence outside the doc of KindFacts.wraps fails", shapeOf("derived", ix.gates.sentenceElsewhere, ix.useD), "is not in the doc of KindFacts.wraps");
+    has("the facts stage's files do not pass the derived stage", shapeOf("derived", ix.gateF, ix.useF), "sameIdentity has 4 terms, not three");
+    has("a missing gate file fails", judgeShape("facts", { files: new Map([[USE_GATE, at(ix.useD)]]), index: "" }), `${GATE_WRITER} is missing`);
+
+    // The comments.
+    const lineFiles = (...ls) => new Map([[`${REACT_SRC}/a.ts`, ls.join("\n")]]);
+    eq("a clean line passes at both stages", [judgeComments("facts", lineFiles("// `useGate.ts` reads `KIND_FACTS` through one destructure"), undefined), judgeComments("derived", lineFiles("// nothing to see"), at(ix.gateD))], [[], []]);
+    for (const [say, line] of [["the table lives in `useGate.ts`", "// the table lives in `useGate.ts`"], ["`useGate.ts`'s table", "// see `useGate.ts`'s table of kinds"], ["`KIND_FACTS` in `useGate.ts`", "// `KIND_FACTS` in `useGate.ts`"]]) has(`a line that says ${say} fails at the facts stage`, judgeComments("facts", lineFiles("ok", line), undefined), `a.ts:2 says ${say}`);
+    for (const phrase of ["wrapping identity", "non-wrapping identity", "identity.wraps", "GateIdentity.wraps", "atom, kind, wraps", "kind, atom, wraps and marker"]) {
+      has(`a line that says ${phrase} fails at the derived stage`, judgeComments("derived", lineFiles(`it("x ${phrase} y", () => {});`), at(ix.gateD)), `says ${phrase}`);
+      eq(`a line that says ${phrase} passes at the facts stage`, judgeComments("facts", lineFiles(`it("x ${phrase} y", () => {});`), undefined), []);
+    }
+    has("a hit prints its file and line", judgeComments("derived", lineFiles("a", "b wrapping identity"), at(ix.gateD)), `${REACT_SRC}/a.ts:2 says wrapping identity`);
+    has("a doc of sameIdentity that names wraps fails", judgeComments("derived", lineFiles("a"), at(ix.gates.docWithWraps)), "names kind, atom, wraps, marker, not exactly kind, atom and marker");
+    has("a doc of sameIdentity that misses a name fails", judgeComments("derived", lineFiles("a"), at(ix.gates.docMissingOne)), "names kind, atom, not exactly");
+    has("a sameIdentity with no doc fails", judgeComments("derived", lineFiles("a"), at(ix.gates.noDoc)), "sameIdentity has no doc comment");
+    eq("only the first sentence of the doc of sameIdentity names the compared fields", judgeComments("derived", lineFiles("a"), at(ix.gates.docTail)), []);
+    eq("a sentence of comments is split after a period, a colon and a semicolon", sentencesOf(commentBlocks("/**\n * One. Two: three; four\n * five.\n *\n * Six\n */\n// Seven.\n")), ["One.", "Two:", "three;", "four five.", "Six", "Seven."]);
+    eq("the wrapping sentences are those that name Can, Cannot and a form of wrap", wrapSentences("// `Can` and `Cannot` wrap it. `Can` wraps. A `Cannot` and `Can`. Only `Can` and `Cannot` are wrapped;\n").length, 2);
+    eq("code that is not a comment is not read for sentences", wrapSentences('const s = "`Can` and `Cannot` wrap it.";\n').length, 0);
+
+    // The proof.
+    const SUBJECTS = ["test(96-09): a", "chore(96-11): b", "refactor(96-12): c"];
+    const figures = { typecheck: "done", build: "done", "house-style": "clean", vitest: "Test Files  46 passed (46); Tests  731 passed (731)", tstyche: "Tests: 61 passed, 61 total", "api-surface": "api-surface: 943 export(s) documented across 9 package(s)", surface: "surface-diff: equal" };
+    const stepsOf = (over = {}) => PROOF_STEPS.filter((s) => over[s] !== null).map((step) => ({ step, code: 0, last: figures[step], ...over[step] }));
+    const [sa, sb, sc, sd] = ["a", "b", "c", "d"].map(hex);
+    const history = [{ sha: sa, subject: "docs(96-01): x" }, { sha: sb, subject: SUBJECTS[0] }, { sha: sc, subject: "fix(96-99): a review fix" }, { sha: sd, subject: SUBJECTS[1] }];
+    const rec = (subject, sh, over) => proofBlock(sh, subject, stepsOf(over));
+    const both = `${PROOF_HEADER}\n${rec(SUBJECTS[0], sb)}\n${rec(SUBJECTS[1], sd)}`;
+    eq("a block records its subject, its sha and its seven steps, and reads back", proofBlocksOf(rec(SUBJECTS[0], sb)).map((b) => [b.subject, b.sha, [...b.steps.keys()]]), [[SUBJECTS[0], sb, PROOF_STEPS]]);
+    eq("one all-green block per code commit, in order, with a review fix adjacent and unrecorded, passes", judgeProof(both, history, SUBJECTS), []);
+    eq("before any code commit there is nothing to judge", judgeProof(undefined, history.slice(0, 1), SUBJECTS), []);
+    eq("a record that is only its header holds no block", proofBlocksOf(PROOF_HEADER).length, 0);
+    has("a block for a commit that does not exist yet fails", judgeProof(rec(SUBJECTS[2], sa), history, SUBJECTS), "whose commit does not exist since phase_base");
+    has("from the first code commit on, a code commit with no block fails", judgeProof(rec(SUBJECTS[0], sb), history, SUBJECTS), `holds 0 blocks for ${sd.slice(0, 8)} ${SUBJECTS[1]}, not one`);
+    has("an empty record with a code commit present fails", judgeProof("", history, SUBJECTS), "holds 0 blocks");
+    has("a missing record with a code commit present fails", judgeProof(undefined, history, SUBJECTS), "holds 0 blocks");
+    has("a block for a review fix fails", judgeProof(`${both}\n${rec("fix(96-99): a review fix", sc)}`, history, SUBJECTS), "is no code commit of the phase table");
+    eq("a review fix adjacent to a code commit is no proof failure", judgeProof(both, history, SUBJECTS).filter((r) => r.includes("fix(96-99)")), []);
+    has("a block carrying another commit's sha fails", judgeProof(`${rec(SUBJECTS[0], sd)}\n${rec(SUBJECTS[1], sd)}`, history, SUBJECTS), `carries ${sd.slice(0, 8)}, not the commit's ${sb.slice(0, 8)}`);
+    has("a block with no sha fails", judgeProof(`${rec(SUBJECTS[0], sb).replace(`- sha: ${sb}\n`, "")}\n${rec(SUBJECTS[1], sd)}`, history, SUBJECTS), "carries no sha");
+    has("blocks out of the table's order fail", judgeProof(`${rec(SUBJECTS[1], sd)}\n${rec(SUBJECTS[0], sb)}`, history, SUBJECTS), "out of the table's order");
+    has("a block recorded twice for one subject fails", judgeProof(`${both}\n${rec(SUBJECTS[0], sb)}`, history, SUBJECTS), `holds 2 blocks for ${sb.slice(0, 8)} ${SUBJECTS[0]}, not one`);
+    has("blocks in the table's order but not in history's fail", judgeProof(both, [history[0], history[3], history[1]], SUBJECTS), "out of history's order");
+    has("a step at a non-zero exit fails", judgeProof(`${rec(SUBJECTS[0], sb, { build: { code: 1 } })}\n${rec(SUBJECTS[1], sd)}`, history, SUBJECTS), "has build at exit 1");
+    has("a missing step fails", judgeProof(`${rec(SUBJECTS[0], sb, { tstyche: null })}\n${rec(SUBJECTS[1], sd)}`, history, SUBJECTS), "has no tstyche step");
+    has("a gate 13 figure other than the API figure fails", judgeProof(`${rec(SUBJECTS[0], sb, { "api-surface": { last: "api-surface: 944 export(s) documented across 9 package(s)" } })}\n${rec(SUBJECTS[1], sd)}`, history, SUBJECTS), "documents 944 at api-surface, not 943");
+    has("a surface that is not equal fails", judgeProof(`${rec(SUBJECTS[0], sb, { surface: { last: "surface-diff: 1 changed" } })}\n${rec(SUBJECTS[1], sd)}`, history, SUBJECTS), "did not print surface-diff: equal");
+    has("a test run with a failure fails even at exit 0", judgeProof(`${rec(SUBJECTS[0], sb, { vitest: { last: "Tests  1 failed | 2 passed (3)" } })}\n${rec(SUBJECTS[1], sd)}`, history, SUBJECTS), "reports no passing vitest tests");
+    has("a test run that reports nothing passing fails", judgeProof(`${rec(SUBJECTS[0], sb, { tstyche: { last: "" } })}\n${rec(SUBJECTS[1], sd)}`, history, SUBJECTS), "reports no passing tstyche tests");
+    const reviewFix = [{ sha: sc, subject: "fix(96-99): a review fix", paths: ["packages/react/src/x.ts"] }];
+    eq("a review fix touching packages/ needs no proof block", judgeProof("", reviewFix, SUBJECTS), []);
+    has("a review fix touching packages/ still needs its madge line", judgeCircularLines("", reviewFix), "holds 0 - circular: lines");
+    const recordFacts = { subject: CODE_COMMITS[0], hits: 1, content: [], dirt: [], left: [], recorded: false };
+    eq("a commit at the tree's content, on a clean tree, not yet recorded, can be recorded", judgeProofRecord({ ...recordFacts }), []);
+    has("a subject that is no code commit cannot be recorded", judgeProofRecord({ ...recordFacts, subject: "fix(96-99): x" }), "is not a code commit of the phase table");
+    has("a subject with no commit cannot be recorded", judgeProofRecord({ ...recordFacts, hits: 0 }), "0 commits since phase_base have the subject");
+    has("a tree that differs from the commit's content cannot be recorded", judgeProofRecord({ ...recordFacts, content: ["packages/react/src/x.ts"] }), "so the tree is not at the commit's content");
+    has("a dirty tree cannot be recorded", judgeProofRecord({ ...recordFacts, dirt: ["packages/react/src/x.ts"] }), "the tree is not clean outside .planning");
+    has("a left runner directory cannot be recorded", judgeProofRecord({ ...recordFacts, left: [".vitest"] }), ".vitest is left in the repository");
+    has("a commit already recorded cannot be recorded again", judgeProofRecord({ ...recordFacts, recorded: true }), "holds a block for");
+
+    // The constants these modes read.
+    eq("the edited tests, the net's exceptions and the base pins are the phase's", [EDITED_TESTS, NET_EXCEPT, BASE_PINS.length, PIN_FILE], [["packages/react/test/GateWriter.reconcile.test.ts", "packages/react/test/GateWriter.reconcile.tst.ts", "packages/react/test/GateWriter.test.tsx"], ["packages/react/test/GateWriter.reconcile.test.ts", "packages/react/test/GateWriter.reconcile.tst.ts", "packages/react/test/GateWriter.test.tsx"], 2, "packages/react/test/GateWriter.reconcile.test.ts"]);
+    eq("the net names the two files of the phase's goal", NET_NAMED.map((p) => basename(p)), ["GateWriter.kinds.test.tsx", "GateRegistration.characterisation.test.tsx"]);
+    eq("the literal files are the four tests that never name the record", LITERAL_FILES.map((p) => basename(p)), ["GateWriter.reconcile.test.ts", "GateWriter.test.tsx", "GateWriter.kinds.test.tsx", "GateRegistration.characterisation.test.tsx"]);
+    eq("the proof reads the table's five code subjects, in the table's order, and the seven steps", [CODE_COMMITS.map((s) => /^[a-z]+[(](96-\d\d)[)]/.exec(s)[1]), PROOF_STEPS.length, PROOF_COMMANDS.map((c) => c.step)], [["96-09", "96-11", "96-12", "96-14", "96-18"], 7, ["typecheck", "build", "house-style", "vitest", "tstyche", "api-surface"]]);
+    eq("the base-rows and facts subjects are found in the table", [BASE_PIN_SUBJECT?.startsWith("test(96-09)"), FACTS_SUBJECT?.startsWith("refactor(96-12)")], [true, true]);
+    eq("the stages hold three wrapping sentences, then one", [SHAPE_STAGES, WRAP_SENTENCES], [["facts", "derived"], { facts: 3, derived: 1 }]);
+  }
+
   // The modes of this script, its constants, and what its own source may do.
-  eq("the modes registered are exactly the shared modes", sorted(Object.keys(MODES)), sorted(["base", "commit", "unchanged", "trailers", "stray", "scratch", "scratch-clean", "variant", "seen-failing", "evidence", "circular", "scan-ids", "scan-forbidden", "--self-test"]));
+  eq("the modes registered are exactly the shared modes", sorted(Object.keys(MODES)), sorted(["base", "commit", "unchanged", "trailers", "stray", "scratch", "scratch-clean", "variant", "seen-failing", "evidence", "circular", "scan-ids", "scan-forbidden", "net-held", "base-pins-held", "literals", "rows", "shape", "comments", "proof", "--self-test"]));
   eq("the reserved ids and the figures the later modes read are the phase's", [RESERVED_IDS, API_FIGURE, MADGE_BASE, TABLE_SHAPE, STRAY_EXPLAINED, ANCHOR, BRANCH], [["ARCH-143", "ADR-QD-209", "CCR-QD-488", "BEH-QD-816", "BEH-QD-817", "BEH-QD-818", "BEH-QD-819", "BEH-QD-820", "INV-QD-437", "INV-QD-438"], "943", 244, { rows: 34, required: 28, optional: 6 }, [], "62ac160b", "arch-wave-17"]);
   eq("the real table is the phase's: its rows, its required and optional rows, one row per subject", [PHASE_COMMITS.length, PHASE_COMMITS.filter((r) => r.required).length, PHASE_COMMITS.filter((r) => r.optional).length, new Set(PHASE_COMMITS.map((r) => r.subject)).size], [34, 28, 6, 34]);
   eq("the real table's code rows are the five code commits of the phase", PHASE_COMMITS.filter((r) => r.code).map((r) => r.plan), ["09", "11", "12", "14", "18"]);
@@ -1743,4 +3132,5 @@ const selfTest = () => {
 
 const [mode, ...args] = process.argv.slice(2);
 const usage = () => fail([`usage: node ${D}96-check.mjs ${Object.keys(MODES).join(" | ")}`]);
-(Object.hasOwn(MODES, mode ?? "") ? MODES[mode] : usage)(args);
+if (mode === "--ast-child") await astChild(args);
+else (Object.hasOwn(MODES, mode ?? "") ? MODES[mode] : usage)(args);
