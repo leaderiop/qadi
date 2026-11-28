@@ -1481,7 +1481,7 @@ Progress: [████░░░░░░] 44%
 
 ### Blockers/Concerns
 
-- [Phase 102] Port request keys walk host values with no budget: a proxied array claiming length 2^32−1 aborts the process (V8 OOM). Pre-existing; owner to decide (PROJECT.md Active).
+- [Phase 102] Port request keys walk host values with no budget: a proxied array claiming length 2^32−1 aborts the process (V8 OOM). Pre-existing; owner decided 2026-11-28 to add it to v1.13 as Phase 108.
 - [Phase 102] The snapshot key's cost was not re-measured after plan 10's encoder restructure; the owner accepted Run 3's measured cost (ADR-QD-216 Rev 1.1).
 - [Phase 102] Review (102-REVIEW-DISPOSITION.md): 0 critical; WR-01/WR-02 documented (d561c028, 5cc0e8ff); IN-01..04 fixed (0e9f3a8b, 4ecc7b25, f91ca918, c413f992); IN-05 skipped.
 - [CI] The Node 26 matrix leg exceeds the 60-min `timeout-minutes` during mutation on a full `pnpm check` (seen at c807b64 and 127d6fa); release PRs will hit it.

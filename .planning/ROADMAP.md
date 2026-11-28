@@ -522,6 +522,7 @@ So the low-conflict order is **100, 101, 102, 105, 107 first**, then rebase onto
 - [ ] **Phase 105: The audit circuit breaker never abandons a live probe** - The transition function does not age out a claimed probe before the probe's own bound, whatever the config, and a probe that never settles is still released (F5, audit)
 - [ ] **Phase 106: Audit staging has its own breaker** - Stage and commit run under their own breaker instance, outside the trail permit, with shed outcomes and a never-silent guarantee (F6, audit; Breaking)
 - [ ] **Phase 107: `decodeDecisionStream` buffers with a bound** - The backlog prelude is drained whole and the live half goes through a sliding bounded queue, in core and in devtools' `Source.ts` (F8, core and devtools)
+- [ ] **Phase 108: A port request key refuses a host value it cannot walk within a budget** - Every port request key walks under a budget, and a proxied array claiming length 2^32−1 is refused typed instead of aborting the process (Phase 102 finding, core)
 
 ### Phase Details
 
@@ -778,7 +779,7 @@ Plans:
 ### Progress (v1.13)
 
 **Execution Order:**
-Phases execute in numeric order: 100 → 101 → 101.1 → 102 → 103 → 104 → 105 → 106 → 107 (the owner may reorder for the v1.12 rebase; see Sequencing)
+Phases execute in numeric order: 100 → 101 → 101.1 → 102 → 103 → 104 → 105 → 106 → 107 → 108 (the owner may reorder for the v1.12 rebase; see Sequencing)
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -791,3 +792,23 @@ Phases execute in numeric order: 100 → 101 → 101.1 → 102 → 103 → 104 �
 | 105. The audit circuit breaker never abandons a live probe | 0/TBD | Not started | - |
 | 106. Audit staging has its own breaker | 0/TBD | Not started | - |
 | 107. `decodeDecisionStream` buffers with a bound | 0/TBD | Not started | - |
+| 108. A port request key refuses a host value it cannot walk within a budget | 0/TBD | Not started | - |
+
+### Phase 108: A port request key refuses a host value it cannot walk within a budget
+
+**Goal**: No host value a port request holds can abort the process while its request key is computed: a value the key cannot walk within a budget is refused, typed, in time proportional to the budget.
+**Live defect**: yes (availability). Port request keys go through `canonicalKey` (`PortKey.ts`) with no budget (`PortDerivation.ts` `key`, `CustomPredicate.ts` `key`); a proxied array claiming length 2^32−1 makes `arrayFrame` attempt `Array.from({ length })` and V8 aborts with `SIGABRT` (found in Phase 102, `102-04-SUMMARY.md` observation 2, `102-SECURITY.md` note). JSON cannot express such a value; host code can. The question key already walks under a budget (`walkKey`, ADR-QD-216).
+**Breaking**: no (`@qadi/core` patch, unless discuss decides a refused key fails the request).
+**Depends on**: Phase 102 (soft: the budgeted `walkKey` and its tests). Added by the owner on 2026-11-28 ("Add a phase to v1.13").
+**Requirements**: PKEY-01, PKEY-02, PKEY-03. Cross-cutting: AX-01, AX-02, AX-03, AX-04, AX-05, AX-06, AX-07, AX-08
+**Packages**: `@qadi/core` (`PortKey.ts`, `PortDerivation.ts`, `CustomPredicate.ts`, `PortDescription.ts`'s key contract), `spec`, a changeset.
+**Records**: new ids from `node scripts/next-id.mjs` at the phase's start.
+
+**Success Criteria** (what must be TRUE):
+  1. A regression written on the phase base is RED (the process aborts, observed from a child worker) and green after: a port request holding a proxied array claiming length 2^32−1 is refused, typed (PKEY-01).
+  2. Large arrays, large `Set`s and deep nesting in a port request refuse in time proportional to the budget, never to the value (PKEY-01, PKEY-02).
+  3. Every port request key walks under a budget, a refusal goes through the port's existing key-refusal path (never a throw, never a defect), and the question key's text and budget are unchanged (PKEY-02).
+  4. The budget and what a refused key does to the request are recorded in an ADR, and the affected BEH, INV, ADR entries, traceability and a changeset move (PKEY-03).
+
+**Planning notes**: Reuse `walkKey` rather than a second walker; grep every `canonicalKey` caller (ports, `Question.ts`'s key over the tuple) and keep `canonicalKey`'s own signature unless discuss decides otherwise. Mutation covers `PortKey.ts` through the core gate; its floor must not fall. Re-read at the Phase 108 base.
+**Plans**: TBD

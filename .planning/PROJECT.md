@@ -575,7 +575,7 @@ logged, counted or spanned.
 
 v1.13 Audit Fixes: see `.planning/REQUIREMENTS.md` (eight findings, one requirement group each). v1.11's requirements are archived in `.planning/milestones/v1.11-REQUIREMENTS.md`.
 
-- [ ] Port request keys walk host values with no budget: a proxied array claiming length 2^32−1 aborts the process (V8 out of memory). Pre-existing, found in Phase 102; the question key's budgeted walker refuses the same input. Owner to decide whether it joins v1.13 or a later milestone.
+- [ ] Port request keys walk host values with no budget: a proxied array claiming length 2^32−1 aborts the process (V8 out of memory). Pre-existing, found in Phase 102; the question key's budgeted walker refuses the same input. Owner decided 2026-11-28: it joins v1.13 as Phase 108.
 
 ### Out of Scope
 

@@ -149,6 +149,14 @@ The owner attached these to v1.13 on 2026-11-27, moving them out of Future Requi
   - Whether a drop is counted or silent is decided at discuss. `Queue` has no drop hook in 4.1.2.
   - BEH-QD-201/203/314/349 and `26-decision-stream.md` move.
 
+### A port request key refuses a host value it cannot walk within a budget (Phase 102 finding, core; owner decision 2026-11-28)
+
+- [ ] **PKEY-01**: Regression tests on the phase base:
+  - RED: a port request holding a proxied array that claims length 2^32−1 makes `canonicalKey` attempt `Array.from({ length })`, and V8 aborts the process (`SIGABRT`, out of memory) instead of refusing. Run it in a child worker so the abort is observed, not suffered.
+  - The same for a request holding a very large array, a very large `Set` and very deep nesting: each must refuse in time proportional to the budget, never to the value.
+- [ ] **PKEY-02**: Every port request key (the derived ports' `key` in `PortDerivation.ts` and `CustomPredicate.ts`'s `key`) walks under a budget through `PortKey.ts`'s `walkKey`, and a value over the budget is a typed refusal through the port's existing key-refusal path, never a thrown error and never a defect. The question key's budget (ADR-QD-216) and its text stay as they are.
+- [ ] **PKEY-03**: The budget's size and what a refused key does to the request (served unkeyed, or failed typed) are decided at discuss and recorded in an ADR. The affected BEH, INV and ADR entries (the port key's, ADR-QD-216) and traceability move, with a `@qadi/core` changeset.
+
 ### Cross-cutting (every v1.13 phase)
 
 - [x] **AX-01**: `pnpm check:pr < /dev/null` is green at the end of each phase.
@@ -232,17 +240,20 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | FEED-01 | Phase 107 | Pending |
 | FEED-02 | Phase 107 | Pending |
 | FEED-03 | Phase 107 | Pending |
-| AX-01 | Phases 100–107 and 101.1 (every phase) | Complete |
-| AX-02 | Phases 100–107 and 101.1 (every phase) | Complete |
-| AX-03 | Phases 100–107 and 101.1 (every phase) | Complete |
-| AX-04 | Phases 100–107 and 101.1 (every phase) | Complete |
-| AX-05 | Phases 100–107 and 101.1 (every phase) | Complete |
-| AX-06 | Phases 100–107 and 101.1 (every phase) | Complete |
-| AX-07 | Phases 100–107 and 101.1 (every phase) | Complete |
-| AX-08 | Phases 100–107 and 101.1 (every phase) | Complete |
+| PKEY-01 | Phase 108 | Pending |
+| PKEY-02 | Phase 108 | Pending |
+| PKEY-03 | Phase 108 | Pending |
+| AX-01 | Phases 100–108 and 101.1 (every phase) | Complete |
+| AX-02 | Phases 100–108 and 101.1 (every phase) | Complete |
+| AX-03 | Phases 100–108 and 101.1 (every phase) | Complete |
+| AX-04 | Phases 100–108 and 101.1 (every phase) | Complete |
+| AX-05 | Phases 100–108 and 101.1 (every phase) | Complete |
+| AX-06 | Phases 100–108 and 101.1 (every phase) | Complete |
+| AX-07 | Phases 100–108 and 101.1 (every phase) | Complete |
+| AX-08 | Phases 100–108 and 101.1 (every phase) | Complete |
 
 **Coverage:**
-- v1.13 requirements: 47 total (39 phase-specific + 8 cross-cutting)
+- v1.13 requirements: 50 total (42 phase-specific + 8 cross-cutting)
 - Mapped to phases: 47 (39 phase-specific, each to exactly one phase: Phase 100 4, Phase 101 7, Phase 101.1 4, Phase 102 5, Phase 103 4, Phase 104 4, Phase 105 4, Phase 106 4, Phase 107 3; 8 cross-cutting, each applying to all nine)
 - Unmapped: 0
 
