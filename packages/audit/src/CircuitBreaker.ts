@@ -503,6 +503,13 @@ export const makeCircuitBreaker = Effect.fn("qadi.audit.makeCircuitBreaker")(fun
   // only when the state changed and the window it left was half-open; answers the
   // window's generation then. A claim that found the window aged out reopened it,
   // and is lost.
+  //
+  // `admit` observes and claims in two separate reads of the clock, and the claim
+  // applies the unclaimed age-out against its own read. When the clock passes
+  // `halfOpenAt + resetTimeoutMillis` between the two, the claim is lost, `admit`
+  // answers `Refused`, and the next `record` finds a fresh window. Only a
+  // `resetTimeoutMs` of a few milliseconds, within one scheduler tick of the gap
+  // between the reads, makes that likely.
   const claimProbe: Effect.Effect<number | undefined> = run(new Claim()).pipe(
     Effect.map(({ before, next }): number | undefined =>
       next._tag === "HalfOpen" && !Equal.equals(before, next) ? next.generation : undefined,

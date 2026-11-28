@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-158                                   |
-> | Revision       | 1.6                                            |
+> | Revision       | 1.7                                            |
 > | Effective Date | 2026-11-15                                     |
 > | Status         | Accepted — amends ADR-QD-126                   |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.6 (2026-11-28): CCR-QD-498 completed: the close measured<br>1.5 (2026-11-28): a claimed half-open window lasts as long as its probe can; the sink states the bound once (CCR-QD-498)<br>1.4 (2026-11-15): a string or Duration cooldown is read to the nanosecond and must come to whole milliseconds (code review iteration 3, ARCH-92, CCR-QD-436)<br>1.3 (2026-11-15): the safe-integer bound stated as exactness, not reachability; a string or Duration cooldown is read as Duration reads it (ARCH-92, CCR-QD-436)<br>1.2 (2026-11-15): Decision 4: the bounds are the safe integers, a raw non-whole reset is refused (ARCH-92, CCR-QD-436)<br>1.1 (2026-11-15): Related: BEH-QD-561 and INV-QD-335 (ARCH-92, CCR-QD-436)<br>1.0 (2026-11-15): Initial (ARCH-92, CCR-QD-436) |
+> | Change History | 1.7 (2026-11-28): Notes that a claim can be lost to the clock moving between admit's observe and its claim, and that only a resetTimeoutMs of a few milliseconds makes that likely.<br>1.6 (2026-11-28): CCR-QD-498 completed: the close measured<br>1.5 (2026-11-28): a claimed half-open window lasts as long as its probe can; the sink states the bound once (CCR-QD-498)<br>1.4 (2026-11-15): a string or Duration cooldown is read to the nanosecond and must come to whole milliseconds (code review iteration 3, ARCH-92, CCR-QD-436)<br>1.3 (2026-11-15): the safe-integer bound stated as exactness, not reachability; a string or Duration cooldown is read as Duration reads it (ARCH-92, CCR-QD-436)<br>1.2 (2026-11-15): Decision 4: the bounds are the safe integers, a raw non-whole reset is refused (ARCH-92, CCR-QD-436)<br>1.1 (2026-11-15): Related: BEH-QD-561 and INV-QD-335 (ARCH-92, CCR-QD-436)<br>1.0 (2026-11-15): Initial (ARCH-92, CCR-QD-436) |
 
 ---
 
@@ -87,6 +87,12 @@ record was `Skipped`. The regressions are the describe titled `a live probe is n
    with no claim time on the state: `StateHalfOpen` keeps `generation`, `halfOpenAt` and `probeClaimed`. `step` still never
    reads the clock; `Release`, `Success` and `Failure` are unchanged. A probe that never settles is still released, at its
    limit.
+   (2026-11-28 note.) A claim can be lost without any other caller having claimed: `admit` reads the clock once for the
+   observe that opens the window and again for the claim, and when the clock reaches `halfOpenAt + resetTimeoutMillis` between
+   the two reads the claim finds the window aged out. `admit` then answers `Refused`, the claim having reopened the window,
+   and the next `record` finds a fresh window. Only a `resetTimeoutMs` of a few milliseconds, within one scheduler tick of the
+   gap between the two reads, makes that likely. `admit` deliberately does not claim against the observed instant: that would
+   let a claim start a probe the unclaimed age-out would already have released.
 7. **The bound has one source, the sink, and is a parameter, never an option.** (2026-11-28, CCR-QD-498.)
    `CircuitBreakerOptions.probeBound` is a required `Duration`, so the breaker holds no second opinion of it.
    `makeCircuitBreaker` resolves it once, where it resolves `resetTimeoutMs`: a finite bound is rounded up to whole
