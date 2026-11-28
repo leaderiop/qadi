@@ -39,7 +39,10 @@ of the three lives once.
 
 Nothing public moves: `@qadi/devtools`' two named barrels, its `exports` map and every public name, kind and signature are as
 they were. Every name added, retyped or deleted here is package-private ([ADR-QD-099](./099-entry-points-are-a-closed-list.md)).
-Five code commits carry it, each judged acyclic by `pnpm circular` (244 files, no cycle, at every one).
+Seven commits touch `packages/devtools/src`: four refactor commits (the pair writer, the prologue move, the gates snapshot's
+publish through the writer, and the memo) and three review fixes to the gates feed (the memo's key, twice, and the read a nested
+configure overtakes). A fifth phase commit, before them, added the characterisation pins and changed tests only. `pnpm circular`
+judged each of the five phase commits acyclic (244 files, no cycle), and the three review fixes add no file and no import.
 
 ### The prologue owns the cell and the closed guard
 
@@ -221,7 +224,7 @@ These run in `pnpm check`:
   RE5), a read that configures the feed with a source that reads fine leaves the snapshot on the source the feed holds, in a
   configure, a registry notification and a tick (RE6, RE7, RE9, RE10), and the failure a nested read stored is not kept for a
   later failure under the key of the read around it (RE8).
-- **No file moved and no import cycle formed**: `pnpm circular` reads 244 files and no cycle after each of the five commits, and
+- **No file moved and no import cycle formed**: `pnpm circular` reads 244 files and no cycle at each of the five phase commits, and at the close, and
   the public surface is identical, by `node scripts/check-api-surface.mjs` (943 names) and by the built surface compared with the
   base's snapshot, so `spec/overview.md` and `AGENTS.md` are unedited.
 - **The earlier checks the move changes** are named by script and kept honest by the phase's ledger of them: the pinned
@@ -256,7 +259,8 @@ this decision does not touch.
   read the host code overtakes with a configure of its own publishes nothing: the base published its stale result over the
   nested configure's snapshot, so the snapshot could name a registry or a thunk the feed did not hold, and the key the memo
   kept belonged to the `Failed` it decided, not to whichever read ran last. Every
-  existing devtools test except the prologue's own contract file passes unedited, and the public
+  existing devtools test except the prologue's contract file and the three type tests added to `ExternalStore.tst.ts` passes
+  unedited, and the public
   surface is identical (943 names). A patch changeset says so for the packed tarball, whose `ConfigurePrologue.d.ts`,
   `ExternalStore.d.ts` and the three feeds' declarations change.
 - **Six statements are new** (BEH-QD-811 to BEH-QD-814 state the prologue's cell, a nested configure, the pair writer and the
@@ -292,7 +296,7 @@ this decision does not touch.
   that union, and the key is a comparison detail that no reader needs.
 - **Delete CP1 to CP8 for a new series.** Rejected: every citation of a CP row would be stale between the move and the records,
   and the earlier records check would fail for those commits for no gain.
-- **One commit for all five changes, or the prologue move before the pair writer, or a transitional prologue with both
+- **One commit for all four code changes, or the prologue move before the pair writer, or a transitional prologue with both
   signatures.** Rejected: each change needs its own proof and madge verdict, the move before the writer would edit `show` and
   its rule in one diff and the gates feed twice more, and a second signature is a second prologue.
 - **A standing `[configure-held]` budget.** Rejected, as above.
