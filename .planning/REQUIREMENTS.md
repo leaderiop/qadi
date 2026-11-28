@@ -118,7 +118,7 @@ The owner attached these to v1.13 on 2026-11-27, moving them out of Future Requi
 - [x] **PROBE-01**: A pure regression test over the breaker's transition function is RED on the phase base.
   - It takes a clock argument, `resetTimeoutMs: 5000`, and a probe still running at 5s.
   - The breaker re-opens and drops the probe's late success, so it never closes.
-- [ ] **PROBE-02**: The transition function stays correct whatever the configuration:
+- [x] **PROBE-02**: The transition function stays correct whatever the configuration:
   - a claimed probe is not aged out before the probe's own bound;
   - an unclaimed half-open window still ages out;
   - a probe that never settles is still released, so the breaker cannot wedge half-open.
@@ -230,7 +230,7 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | SUBJ-03 | Phase 104 | Complete |
 | SUBJ-04 | Phase 104 | Complete |
 | PROBE-01 | Phase 105 | Complete |
-| PROBE-02 | Phase 105 | Pending |
+| PROBE-02 | Phase 105 | Complete |
 | PROBE-03 | Phase 105 | Pending |
 | PROBE-04 | Phase 105 | Pending |
 | STAGE-01 | Phase 106 | Pending |
