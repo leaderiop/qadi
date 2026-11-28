@@ -5,11 +5,11 @@ milestone_name: Audit Fixes
 current_phase: 104
 current_phase_name: Children see `Rechecking` while a subject change is pending
 status: planning
-stopped_at: Phase 103 complete, ready to plan Phase 104
-last_updated: "2026-11-28T09:49:43.747Z"
+stopped_at: Phase 104 context gathered
+last_updated: "2026-11-28T09:52:38.242Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase 103 complete, transitioned to Phase 104
-state_head: 6bc2c6744c399446d408d1eb8eb96cdccd94dc48
+state_head: 7169c5da825e89adf6df65f5ab86dc6cd25dcc13
 progress:
   total_phases: 10
   completed_phases: 5
@@ -1557,9 +1557,9 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-28T06:10:42.498Z
-Stopped at: Phase 103 complete, ready to plan Phase 104
-Resume file: None
+Last session: 2026-11-28T09:52:37.997Z
+Stopped at: Phase 104 context gathered
+Resume file: .planning/phases/QD-104-children-see-rechecking-while-a-subject-change-is-pending/104-CONTEXT.md
 
 ## Operator Next Steps
 
