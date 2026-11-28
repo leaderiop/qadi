@@ -4,6 +4,7 @@ import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
+import * as Hash from "effect/Hash";
 import * as Layer from "effect/Layer";
 import * as Metric from "effect/Metric";
 import * as Ref from "effect/Ref";
@@ -1643,4 +1644,195 @@ describe("DecisionCache", () => {
         );
       }),
   );
+});
+
+describe("an object changed in place is a new question at the next lookup (ADR-QD-216)", () => {
+  // The cache is keyed on the question as it stood at the lookup. A resource or a
+  // subject the caller keeps and edits is the same object the second time and a
+  // different question, so an answer stored for the first state is not the second's.
+  const alice = subjectWith({ id: "u-1" });
+
+  it.effect("a resource changed in place after an allow is checked again", () =>
+    Effect.gen(function* () {
+      const policy = P.hasResourceAttribute("ownerId", M.eq(M.subjectId()));
+      const doc: Record<string, unknown> = { id: "d1", ownerId: alice.id };
+
+      const [before, after] = yield* Effect.gen(function* () {
+        const first = yield* evaluate(policy, { resource: doc });
+        doc.ownerId = "u-2";
+        const second = yield* evaluate(policy, { resource: doc });
+        return [first, second] as const;
+      }).pipe(Effect.provide(Layer.mergeAll(testLayer(alice), decisionCacheLayer())));
+
+      assert.isTrue(isAllowed(before));
+      assert.isFalse(isAllowed(after));
+    }));
+
+  it.effect("a reused subject whose attributes object changes in place is checked again", () =>
+    Effect.gen(function* () {
+      const policy = P.hasAttribute("tier", M.eq(M.literal("gold")));
+      const attributes: { tier: string } = { tier: "gold" };
+      const subject: AuthSubject = { ...alice, attributes };
+
+      const [before, after] = yield* Effect.gen(function* () {
+        const first = yield* evaluate(policy);
+        attributes.tier = "silver";
+        const second = yield* evaluate(policy);
+        return [first, second] as const;
+      }).pipe(Effect.provide(Layer.mergeAll(testLayer(subject), decisionCacheLayer())));
+
+      assert.isTrue(isAllowed(before));
+      assert.isFalse(isAllowed(after));
+    }));
+
+  it.effect("a subject whose roles set gains a role in place is checked again", () =>
+    Effect.gen(function* () {
+      const policy = P.hasRole("admin");
+      const roles = new Set<P.RoleName>();
+      const subject: AuthSubject = { ...alice, roles };
+
+      const [before, after] = yield* Effect.gen(function* () {
+        const first = yield* evaluate(policy);
+        roles.add(P.makeRoleName("admin"));
+        const second = yield* evaluate(policy);
+        return [first, second] as const;
+      }).pipe(Effect.provide(Layer.mergeAll(testLayer(subject), decisionCacheLayer())));
+
+      assert.isFalse(isAllowed(before));
+      assert.isTrue(isAllowed(after));
+    }));
+});
+
+describe("colliding keys do not make a lookup compare stored questions (ADR-QD-216)", () => {
+  /**
+   * `"aA"` and `"FF"` have one `Hash.string`, and a concatenation of either keeps it, so
+   * every id built from `blocks` of them hashes alike: 2^blocks distinct ids, one bucket.
+   */
+  const collidingIds = (blocks: number): ReadonlyArray<string> => {
+    let ids: ReadonlyArray<string> = [""];
+    for (let i = 0; i < blocks; i++) ids = ids.flatMap((id) => [`${id}aA`, `${id}FF`]);
+    return ids;
+  };
+
+  /** A resource whose `id` counts each read, so a lookup's work is a number and not a time. */
+  const countingResource = (id: string, reads: { count: number }): Record<string, unknown> => ({
+    get id() {
+      reads.count += 1;
+      return id;
+    },
+  });
+
+  it.effect("the reads one further colliding lookup makes do not grow with the stored questions", () =>
+    Effect.gen(function* () {
+      const ids = collidingIds(7);
+      assert.strictEqual(new Set(ids).size, ids.length, "the ids must be distinct");
+      assert.strictEqual(
+        new Set(ids.map((id) => Hash.hash({ id }))).size,
+        1,
+        "the fixture's ids must share one hash, or there is no collision to scan",
+      );
+
+      const policy = P.hasRole("admin");
+      const subject = subjectWith({ id: "u-1" });
+      const readsAfterStoring = (stored: number) =>
+        Effect.gen(function* () {
+          const reads = { count: 0 };
+          for (const id of ids.slice(0, stored)) {
+            yield* evaluate(policy, { resource: countingResource(id, reads) });
+          }
+          const cache = yield* DecisionCache;
+          assert.strictEqual(yield* cache.size, stored, "every stored question is its own entry");
+          reads.count = 0;
+          yield* evaluate(policy, { resource: countingResource(ids[stored] ?? "", reads) });
+          return reads.count;
+        }).pipe(Effect.provide(Layer.mergeAll(testLayer(subject), decisionCacheLayer())));
+
+      const small = yield* readsAfterStoring(16);
+      const large = yield* readsAfterStoring(64);
+      assert.strictEqual(
+        large,
+        small,
+        `one lookup read the id ${small} times beside 16 stored questions and ${large} beside 64`,
+      );
+    }));
+});
+
+describe("a question the key cannot read is walked unshared and reported as a miss (ADR-QD-216)", () => {
+  const needsLookup = P.hasAttribute("clearance", M.gte(1));
+  const alice = subjectWith({ id: "u-1" });
+
+  const counting = (calls: Array<string>) =>
+    Layer.succeed(AttributeResolver, {
+      resolve: (id: string, attribute: string) =>
+        Effect.sync(() => {
+          calls.push(`${id}:${attribute}`);
+          return 5;
+        }),
+    });
+
+  it.effect("two resources holding different boxed numbers are two questions", () =>
+    Effect.gen(function* () {
+      const calls: Array<string> = [];
+      yield* Effect.gen(function* () {
+        yield* evaluate(needsLookup, { resource: { n: new Number(1) } });
+        yield* evaluate(needsLookup, { resource: { n: new Number(2) } });
+      }).pipe(
+        Effect.provide(
+          Layer.mergeAll(testLayer(alice, { AttributeResolver: counting(calls) }), decisionCacheLayer()),
+        ),
+      );
+
+      assert.deepStrictEqual(calls, ["u-1:clearance", "u-1:clearance"]);
+    }));
+
+  it.effect("a refused question asked twice at once is walked twice, each reported as a miss", () =>
+    Effect.gen(function* () {
+      const invocations = yield* Ref.make(0);
+      const gate = yield* Deferred.make<void>();
+      const held = Layer.succeed(AttributeResolver, {
+        resolve: () =>
+          Ref.update(invocations, (n) => n + 1).pipe(
+            Effect.flatMap(() => Deferred.await(gate)),
+            Effect.as(5),
+          ),
+      });
+      const question = questionOf(alice, needsLookup, { resource: { n: new Number(1) } });
+
+      const outcomes = yield* Effect.gen(function* () {
+        const cache = yield* DecisionCache;
+        const fibers = yield* forkAllAndSettle([
+          cache.getOrCompute(question),
+          cache.getOrCompute(question),
+        ]);
+        yield* Deferred.succeed(gate, undefined);
+        const settled = yield* Effect.forEach(fibers, Fiber.join);
+        return settled.map((found) => found.outcome);
+      }).pipe(
+        Effect.provide(
+          Layer.mergeAll(testLayer(alice, { AttributeResolver: held }), decisionCacheLayer()),
+        ),
+      );
+
+      assert.strictEqual(yield* Ref.get(invocations), 2);
+      assert.deepStrictEqual(outcomes, ["miss", "miss"]);
+    }));
+
+  it.effect("a refused question asked twice reports two misses and no hit", () =>
+    Effect.gen(function* () {
+      const resource = { n: new Number(1) };
+      const lookups = yield* isolatedMetrics(
+        Effect.gen(function* () {
+          yield* evaluate(needsLookup, { resource });
+          yield* evaluate(needsLookup, { resource });
+          return yield* Metric.value(decisionCacheLookupsTotal);
+        }).pipe(
+          Effect.provide(
+            Layer.mergeAll(testLayer(alice, { AttributeResolver: counting([]) }), decisionCacheLayer()),
+          ),
+        ),
+      );
+
+      assert.strictEqual(lookups.occurrences.get("miss"), 2);
+      assert.isTrue((lookups.occurrences.get("hit") ?? 0) === 0);
+    }));
 });
