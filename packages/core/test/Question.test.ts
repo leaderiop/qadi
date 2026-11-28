@@ -3,11 +3,13 @@ import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Hash from "effect/Hash";
 import * as Record from "effect/Record";
+import * as Result from "effect/Result";
 import { eq, subjectId } from "../src/Matcher.ts";
 import { hasAction, hasResourceAttribute, hasRole } from "../src/Policy.ts";
 import type { Policy } from "../src/Policy.ts";
 import { toPredicate } from "../src/Predicate.ts";
-import { questionOf } from "../src/Question.ts";
+import { canonicalKey } from "../src/PortKey.ts";
+import { QUESTION_KEY_BOUND, questionKey, questionOf } from "../src/Question.ts";
 import type { EvaluateOptions, QuestionOptions } from "../src/Question.ts";
 import { subjectWith, testLayer } from "./helpers.ts";
 
@@ -112,5 +114,24 @@ describe("questionOf", () => {
     const q2 = questionOf(subjectWith({ roles: ["admin"] }), policy);
     assert.isTrue(Equal.equals(q1, q2));
     assert.strictEqual(Hash.hash(q1), Hash.hash(q2));
+  });
+});
+
+describe("questionKey (ADR-QD-216)", () => {
+  it("keys a question as the canonicalKey of its five-part tuple", () => {
+    const question = questionOf(subject, policy, { resource: { id: "d1" }, action: "read" });
+    const tuple = canonicalKey([question.policy, question.subject, question.resource, question.action, question.maxDepth]);
+    assert.isTrue(Result.isSuccess(tuple));
+    assert.deepStrictEqual(questionKey(question), tuple);
+  });
+
+  it("refuses a question whose key would pass the bound, naming the bound", () => {
+    const question = questionOf(subject, policy, { resource: { id: "x".repeat(QUESTION_KEY_BOUND) } });
+    const key = questionKey(question);
+    assert.isTrue(Result.isFailure(key));
+    if (Result.isFailure(key)) {
+      assert.strictEqual(key.failure._tag, "TooLarge");
+      if (key.failure._tag === "TooLarge") assert.strictEqual(key.failure.limit, QUESTION_KEY_BOUND);
+    }
   });
 });

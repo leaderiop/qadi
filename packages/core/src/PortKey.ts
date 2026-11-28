@@ -50,6 +50,23 @@
  * The walk keeps its own stack of frames rather than recursing, so a value
  * nested 100,000 deep keys without a `RangeError` (the style of `JsonHazard.ts`'s
  * `wireHazard`). Package-private: not in the barrel.
+ *
+ * **The budget** (ADR-QD-216). A shared, acyclic sub-tree is keyed at each place it
+ * occurs, so a value's text can be exponentially longer than the value, and
+ * {@link walkKey} can refuse one that would pass a stated length. It succeeds
+ * exactly when the whole text is at most `limit` UTF-16 code units, and then
+ * returns the same text `canonicalKey` does. While it walks it counts each
+ * visited value's least contribution to that text: a leaf's token length, 2 for a
+ * container, a key name's length plus 1. The count is at most the final length
+ * and at least the number of visits, so a refusal costs O(limit) reads. Before it
+ * builds a frame or a token it checks a size it already holds against what
+ * remains: an array's `length`, a `Set`'s `size`, twice a `Map`'s `size`, an
+ * object's own-key count, a string's or a `RegExp`'s length. That is what keeps a
+ * 1,000,000-element array, or a string as long, from being allocated before the
+ * refusal (the frames are not made lazy, because a lazy `Set` iterator would read
+ * the live value during the walk). Two costs stay O(the value's own size): one
+ * own-key listing per visited object, and a bigint's decimal conversion.
+ * `canonicalKey` is this walk with no budget, which skips every check.
  */
 import * as Equal from "effect/Equal";
 import * as Result from "effect/Result";
@@ -91,15 +108,13 @@ const brandOf = (value: object): string => {
     : Object.prototype.toString.call(value).slice(8, -1);
 };
 
-/** Every own string key, non-enumerable included, closed as sorted `"k":v` entries. */
-const objectFrame = (container: object): KeyFrame => {
-  const keys = Object.getOwnPropertyNames(container);
-  return frame(
+/** `keys`, the container's own string keys, non-enumerable included, closed as sorted `"k":v` entries. */
+const objectFrame = (container: object, keys: ReadonlyArray<string>): KeyFrame =>
+  frame(
     container,
     keys.map((key): Child => [key, () => Reflect.get(container, key)]),
     (tokens) => `{${tokens.map((token, index) => `${JSON.stringify(keys[index])}:${token}`).toSorted().join(",")}}`,
   );
-};
 
 /** Indices only, a hole read as `undefined`. */
 const arrayFrame = (container: ReadonlyArray<unknown>): KeyFrame =>
@@ -136,28 +151,65 @@ const unreadable = (path: WirePath, error: unknown): KeyRefusal =>
   KeyRefusal.Unreadable({ path: [...path], message: thrownMessage(error) });
 
 /**
- * The request key of `value`, or the first reason it has none.
+ * A length the whole key may not pass, and the refusal that passing it is.
  *
- * Never throws and never overflows the stack; see the module comment for the
- * domain, the format and its agreement with `Equal.equals`.
+ * `limit` is in UTF-16 code units, the unit `String.prototype.length` counts.
+ * `overflow` is given the path of the value the walk was at, as a fresh array.
  */
-export const canonicalKey = (value: unknown): Result.Result<string, KeyRefusal> => {
+export interface KeyBudget<E> {
+  readonly limit: number;
+  readonly overflow: (path: WirePath) => E;
+}
+
+/**
+ * The request key of `value`, or the first reason it has none, with an optional
+ * length budget.
+ *
+ * `root` is where `value` sits in whatever the caller is keying a part of, so a
+ * refusal names the path in the whole. Without a `budget` this is exactly
+ * `canonicalKey`; with one, it succeeds exactly when the text is at most
+ * `budget.limit`, and otherwise refuses with `budget.overflow` or with the
+ * reason `canonicalKey` gives. See the module comment for what the budget counts
+ * and checks. Never throws and never overflows the stack.
+ */
+export const walkKey = <E>(
+  value: unknown,
+  root: WirePath,
+  budget: KeyBudget<E> | undefined,
+): Result.Result<string, KeyRefusal | E> => {
   const onPath = new Set<object>();
   const stack: Array<KeyFrame> = [];
-  /** Where the value being read sits: one segment per open container. */
-  const path: Array<string | number> = [];
+  /** Where the value being read sits: the root, then one segment per open container. */
+  const path: Array<string | number> = [...root];
+  /** The least the text can be, from what the walk has visited so far. */
+  let spent = 0;
+
+  /** The overflow, when `least` more code units than `spent` would pass the limit. */
+  const exceeds = (least: number): Result.Result<never, E> | undefined =>
+    budget !== undefined && spent + least > budget.limit
+      ? Result.fail(budget.overflow([...path]))
+      : undefined;
+
+  /** `exceeds`, then counts `least` as spent. */
+  const spend = (least: number): Result.Result<never, E> | undefined => {
+    const refused = exceeds(least);
+    spent += least;
+    return refused;
+  };
 
   const unkeyable = (kind: UnkeyableKind, brand: string) =>
     Result.fail(KeyRefusal.Unkeyable({ path: [...path], kind, brand }));
 
   /** A leaf's token, a container's frame to walk, or why the value has no key. */
-  const visit = (child: unknown): Result.Result<string | KeyFrame, KeyRefusal> => {
+  const classify = (child: unknown): Result.Result<string | KeyFrame, KeyRefusal | E> => {
     if (child === undefined) return Result.succeed("u");
     if (child === null) return Result.succeed("n");
     if (typeof child === "boolean") return Result.succeed(child ? "t" : "f");
     if (typeof child === "number") return Result.succeed(`d${String(child)};`);
     if (typeof child === "bigint") return Result.succeed(`b${String(child)};`);
-    if (typeof child === "string") return Result.succeed(`s${JSON.stringify(child)}`);
+    if (typeof child === "string") {
+      return exceeds(child.length + 3) ?? Result.succeed(`s${JSON.stringify(child)}`);
+    }
     if (typeof child === "symbol") return unkeyable("symbol", "Symbol");
     if (typeof child === "function") return unkeyable("function", "Function");
     if (onPath.has(child)) return Result.fail(KeyRefusal.Circular({ path: [...path] }));
@@ -165,19 +217,33 @@ export const canonicalKey = (value: unknown): Result.Result<string, KeyRefusal> 
     // their subclass, so the key does too; it checks the first two before an
     // `Equal` implementation of the value's own.
     if (child instanceof Date) return Result.succeed(`D${String(child.getTime())};`);
-    if (child instanceof RegExp) return Result.succeed(`R${JSON.stringify(String(child))}`);
+    if (child instanceof RegExp) {
+      return (
+        exceeds(child.source.length + child.flags.length + 3) ??
+        Result.succeed(`R${JSON.stringify(String(child))}`)
+      );
+    }
     if (Equal.isEqual(child)) return unkeyable("instance", brandOf(child));
-    if (Array.isArray(child)) return Result.succeed(arrayFrame(child));
-    if (child instanceof Set) return Result.succeed(setFrame(child));
-    if (child instanceof Map) return Result.succeed(mapFrame(child));
+    // Each element, member or entry is at least one code unit, and a container two.
+    if (Array.isArray(child)) return exceeds(2 + child.length) ?? Result.succeed(arrayFrame(child));
+    if (child instanceof Set) return exceeds(2 + child.size) ?? Result.succeed(setFrame(child));
+    if (child instanceof Map) return exceeds(2 + 2 * child.size) ?? Result.succeed(mapFrame(child));
     const proto: unknown = Object.getPrototypeOf(child);
     if (proto !== Object.prototype && proto !== null) return unkeyable("instance", brandOf(child));
     if (Object.getOwnPropertySymbols(child).length > 0) return unkeyable("symbol-key", brandOf(child));
-    return Result.succeed(objectFrame(child));
+    const keys = Object.getOwnPropertyNames(child);
+    return exceeds(2 + keys.length) ?? Result.succeed(objectFrame(child, keys));
+  };
+
+  /** `classify`, with what its answer is worth counted against the budget. */
+  const visit = (child: unknown): Result.Result<string | KeyFrame, KeyRefusal | E> => {
+    const seen = classify(child);
+    if (Result.isFailure(seen)) return seen;
+    return spend(typeof seen.success === "string" ? seen.success.length : 2) ?? seen;
   };
 
   /** Folds each finished token into its parent, until the root's token is the key. */
-  const walk = (): Result.Result<string, KeyRefusal> => {
+  const walk = (): Result.Result<string, KeyRefusal | E> => {
     let next = visit(value);
     for (;;) {
       if (Result.isFailure(next)) return Result.fail(next.failure);
@@ -185,7 +251,12 @@ export const canonicalKey = (value: unknown): Result.Result<string, KeyRefusal> 
       let top: KeyFrame;
       if (typeof found === "string") {
         const parent = stack[stack.length - 1];
-        if (parent === undefined) return Result.succeed(found);
+        if (parent === undefined) {
+          // What was counted is at most the text, so the text is checked once more.
+          return budget !== undefined && found.length > budget.limit
+            ? Result.fail(budget.overflow([...path]))
+            : Result.succeed(found);
+        }
         parent.tokens.push(found);
         path.pop();
         top = parent;
@@ -202,7 +273,8 @@ export const canonicalKey = (value: unknown): Result.Result<string, KeyRefusal> 
       } else {
         const [segment, read] = step.value;
         path.push(segment);
-        next = visit(read());
+        // Only an object's children are named by a string: its key is written too.
+        next = (typeof segment === "string" ? spend(segment.length + 1) : undefined) ?? visit(read());
       }
     }
   };
@@ -212,6 +284,15 @@ export const canonicalKey = (value: unknown): Result.Result<string, KeyRefusal> 
     catch: (error) => unreadable(path, error),
   }).pipe(Result.flatMap((walked) => walked));
 };
+
+/**
+ * The request key of `value`, or the first reason it has none.
+ *
+ * Never throws and never overflows the stack; see the module comment for the
+ * domain, the format and its agreement with `Equal.equals`.
+ */
+export const canonicalKey = (value: unknown): Result.Result<string, KeyRefusal> =>
+  walkKey<never>(value, [], undefined);
 
 /**
  * `read()`, or the refusal that its throw is.

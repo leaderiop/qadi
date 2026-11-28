@@ -12,10 +12,15 @@
  * Also declares {@link EvaluateOptions} beside {@link QuestionOptions}, so
  * `Evaluate.ts` and `Lifecycle.ts` both read the options from below them.
  */
+import * as Data from "effect/Data";
+import * as Result from "effect/Result";
 import type { Concurrency } from "effect/Types";
 import type { AuthSubject } from "./AuthSubject.ts";
+import type { WirePath } from "./JsonRefusal.ts";
 import { DEFAULT_MAX_DEPTH } from "./Policy.ts";
 import type { Policy } from "./Policy.ts";
+import type { KeyRefusal } from "./PortDescription.ts";
+import { walkKey } from "./PortKey.ts";
 import type { Resource } from "./Resource.ts";
 
 /**
@@ -188,3 +193,80 @@ export const questionOf = (
   action: options?.action,
   maxDepth: options?.maxDepth ?? DEFAULT_MAX_DEPTH,
 });
+
+/**
+ * The most UTF-16 code units a {@link questionKey} may have; a question whose key
+ * would be longer is refused and runs uncached (ADR-QD-216).
+ *
+ * Not a setting. `canonicalKey` keys a shared sub-tree at each place it occurs, so
+ * a key can be exponentially longer than its question; the bound is what turns that
+ * into a refusal after O(bound) work. Chosen by a fixed rule from the phase's
+ * measurement, ten times the larger of the largest cached test question (348) and
+ * the largest bench question (4,689), rounded up to a power of two, and so
+ * 14 times the largest bench question.
+ */
+export const QUESTION_KEY_BOUND = 65536;
+
+/** A question's key would pass {@link QUESTION_KEY_BOUND}; `path` is where the walk was. */
+export type QuestionKeyTooLarge = Data.TaggedEnum<{
+  TooLarge: { readonly path: WirePath; readonly limit: number };
+}>;
+
+/** Constructors and guards for {@link QuestionKeyTooLarge}. */
+export const QuestionKeyTooLarge = Data.taggedEnum<QuestionKeyTooLarge>();
+
+/**
+ * Why a question has no key: the public {@link KeyRefusal}, or the question is too
+ * large.
+ *
+ * Closed and package-private, so the public refusal, `describeKeyRefusal` and
+ * `canonicalKey`'s signature stay as they are and no export changes (ADR-QD-216).
+ */
+export type QuestionKeyRefusal = KeyRefusal | QuestionKeyTooLarge;
+
+/**
+ * The key result of each policy object that was asked.
+ *
+ * A policy is an immutable value (the rule `policyDepth`'s memo also rests on), so
+ * its key is read once per object, a refusal included, and a fresh but equal object
+ * is read again. A policy changed in place after it was first asked is out of
+ * contract. Only the root policy is remembered: the subject and the resource are
+ * **never** remembered, by identity or otherwise, because an object changed in place
+ * answering with its old key is the defect this key exists to remove.
+ */
+const policyKeys = new WeakMap<Policy, Result.Result<string, QuestionKeyRefusal>>();
+
+const tooLarge = (path: WirePath): QuestionKeyTooLarge =>
+  QuestionKeyTooLarge.TooLarge({ path, limit: QUESTION_KEY_BOUND });
+
+/** `value`, the tuple's part at `index`, keyed in at most `limit` code units. */
+const keyPart = (value: unknown, index: number, limit: number) =>
+  walkKey<QuestionKeyTooLarge>(value, [index], { limit, overflow: tooLarge });
+
+/** The tuple's `[`, its `]` and its four `,`. */
+const TUPLE_OVERHEAD = 6;
+
+/**
+ * The key of `question`, taken from the question as it stands now, or why it has none.
+ *
+ * It is `canonicalKey` of the tuple policy, subject, resource, action and `maxDepth`,
+ * in that order, so whatever `canonicalKey` refuses it refuses and whatever it keys
+ * within {@link QUESTION_KEY_BOUND} it keys to the same text. Each part is walked with
+ * what the earlier parts left of the bound, and the policy's part is read once per
+ * policy object. Never throws.
+ */
+export const questionKey = (question: Question): Result.Result<string, QuestionKeyRefusal> => {
+  const remembered = policyKeys.get(question.policy);
+  const policyKey = remembered ?? keyPart(question.policy, 0, QUESTION_KEY_BOUND - TUPLE_OVERHEAD);
+  if (remembered === undefined) policyKeys.set(question.policy, policyKey);
+  if (Result.isFailure(policyKey)) return policyKey;
+  const tokens = [policyKey.success];
+  let remaining = QUESTION_KEY_BOUND - TUPLE_OVERHEAD - policyKey.success.length;
+  for (const [offset, part] of [question.subject, question.resource, question.action, question.maxDepth].entries()) {
+    const key = keyPart(part, offset + 1, remaining);
+    if (Result.isFailure(key)) return key;
+    tokens.push(key.success);
+    remaining -= key.success.length;
+  }
+  return Result.succeed(`[${tokens.join(",")}]`);
+};
