@@ -363,3 +363,40 @@ close: 20 required table commits have no commit since phase_base, the first is d
   chore(96-07): add the earlier-phase checks
 ```
 - result: seen failing
+
+## Plan 08
+
+The earlier-phase ledger (`96-earlier-checks.mjs`) seen failing three ways, each on a scratch clone of the commit that holds the
+corrected ledger, with its own local `arch-wave-16` branch and the run rooted at the clone. The planted commits of the rehearsal
+that came first, and the lines they moved, are in `96-08-SUMMARY.md`.
+
+### earlier-fixed-row: the ledger refuses a held file of an earlier check edited under another subject
+- edit: one character removed from the comment on line 54 of packages/react/test/GateRegistry.test.tsx, committed in the clone as test(96-99): an unrelated edit of a held comment
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/variant/repo/.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-earlier-checks.mjs
+- exit: 1
+```
+91-pinned-check.mjs: unexpected reason "packages/react/test/GateRegistry.test.tsx: changed by d333c347e9 "test(96-99): an unrelated edit of a held comment", and phase 86's pinned check holds it (only "refactor(91-11): fold the gate registry constructor into the gate writer" may)"
+91-pinned-check.mjs --all-applied: unexpected reason "packages/react/test/GateRegistry.test.tsx: changed by d333c347e9 "test(96-99): an unrelated edit of a held comment", and phase 86's pinned check holds it (only "refactor(91-11): fold the gate registry constructor into the gate writer" may)"
+85-check.mjs no-react-in-model: exit 0: no-react-in-model: the hydration view is pure, and no model file imports React
+```
+- result: seen failing
+
+### earlier-computed-unkeyed: the ledger refuses the derivation edit under a paraphrased subject: the three computed rows are not keyed
+- edit: the derivation's edit of the three test files (the wraps lines removed) committed in the clone as refactor(96-14): derive the wrap fact of a gate from its kind, the table's subject reworded
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/variant/repo/.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-earlier-checks.mjs
+- exit: 1
+```
+86-pinned-check.mjs: unexpected reason "packages/react/test/GateWriter.reconcile.tst.ts is reported as M against its base, not unchanged"
+91-pinned-check.mjs: unexpected reason "packages/react/test/GateWriter.reconcile.tst.ts: differs from its base text at line 63"
+91-pinned-check.mjs: unexpected reason "packages/react/test/GateWriter.reconcile.test.ts: changed by 06d5cc7569 "refactor(96-14): derive the wrap fact of a gate from its kind", and phase 86's pinned check holds it (only "refactor(91-11): fold the gate registry constructor into the gate writer" may)"
+```
+- result: seen failing
+
+### earlier-subject: the ledger refuses a table whose derivation subject is paraphrased, before any run
+- edit: the derivation row of the clone's 96-01-PLAN.md subject table reads 'from the kind' where the ledger keys 'from its kind', committed in the clone
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/variant/repo/.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-earlier-checks.mjs
+- exit: 1
+```
+the subject is not in the table of 96-01-PLAN.md: refactor(96-14): derive a gate's wrap fact from its kind
+```
+- result: seen failing
