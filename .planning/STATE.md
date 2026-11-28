@@ -6,15 +6,15 @@ current_phase: 96
 current_phase_name: Gate-kind facts live beside `GateKind`
 status: executing
 stopped_at: Phase 95 complete, ready to plan Phase 96
-last_updated: "2026-11-28T06:30:31.924Z"
+last_updated: "2026-11-28T06:31:36.700Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase 96 execution started
-state_head: 9f08a6d40bc5396c187a82828381ca05c17cc6b9
+state_head: 378695d9c52ebc41a3eecb9b396816b98ffb8177
 progress:
   total_phases: 8
   completed_phases: 4
   total_plans: 96
-  completed_plans: 92
+  completed_plans: 93
   percent: 50
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 ## Current Position
 
 Phase: 96 (Gate-kind facts live beside `GateKind`) — EXECUTING
-Plan: 16 of 19
+Plan: 17 of 19
 Status: Ready to execute
 Last activity: 2026-11-28 — Phase 96 execution started
 
