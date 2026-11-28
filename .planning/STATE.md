@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 102
 current_phase_name: The decision cache is keyed on a snapshot
 status: executing
-stopped_at: Completed QD-102-05-PLAN.md
-last_updated: "2026-11-28T00:54:56.459Z"
+stopped_at: Completed QD-102-06-PLAN.md
+last_updated: "2026-11-28T01:12:32.371Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase QD-102 execution started
-state_head: 9ccaac02d9717be3c0cf6eb2e57bffa3128b565e
+state_head: 78121f2aa3c94658bb67b5bcc10dee173460ec6c
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 42
-  completed_plans: 36
+  completed_plans: 37
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 ## Current Position
 
 Phase: QD-102 (The decision cache is keyed on a snapshot) — EXECUTING
-Plan: 6 of 11
+Plan: 7 of 11
 Status: Executing Phase QD-102
 Last activity: 2026-11-28 — Phase QD-102 execution started
 
@@ -784,6 +784,7 @@ Progress: [███░░░░░░░] 33%
 | Phase QD-102 P03 | 20min | 2 tasks | 8 files |
 | Phase 102 P04 | 30min | 3 tasks | 4 files |
 | Phase QD-102 P05 | 40min | 3 tasks | 9 files |
+| Phase QD-102 P06 | 55min | 2 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -1422,6 +1423,8 @@ Progress: [███░░░░░░░] 33%
 - [Phase 102]: walkKey charges a container's key names as the walk reads each child, so an overflow names the key that tipped the budget
 - [Phase QD-102]: 102-05: two-level store built as 102-BENCH decided; SharedComputation hooks cached/settle optional with a per-ask memory so DecisionCache has no dead hook
 - [Phase QD-102]: 102-05: questionKey and questionKeyParts share policyKeyOf/restKeyOf/joinKey; Result.flatMap rebuilds a failure so a remembered refusal stays one object only through Result.map
+- [Phase QD-102]: 102-06: A/B of record failed twice (run 1: 7 of 10 workloads over +5%, worst +59.7%; run 2 after remedy 1's success-only encoder: 3 of 10, worst +44.5%); CKEY-04 stays pending, plan 102-07 continues
+- [Phase QD-102]: 102-06: remedy 1's encoder answers only a success within the bound and sends every refusal and unowned shape to the plain walk, so no refusal or path changes (decided autonomously)
 
 ### Pending Todos
 
@@ -1511,8 +1514,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-28T00:54:56.273Z
-Stopped at: Completed QD-102-05-PLAN.md
+Last session: 2026-11-28T01:12:32.202Z
+Stopped at: Completed QD-102-06-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
