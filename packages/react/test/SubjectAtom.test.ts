@@ -7,6 +7,7 @@
  */
 import { makeSubject } from "@qadi/core";
 import { assert, describe, it } from "@effect/vitest";
+import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { afterEach } from "vitest";
 import { makeSubjectAtom } from "../src/SubjectAtom.ts";
@@ -61,6 +62,34 @@ describe("makeSubjectAtom on a bare registry (ADR-QD-217)", () => {
     assert.deepStrictEqual(first.heldIn(registry), { _tag: "One", id: x.id });
     registry.set(first.atom, y);
     assert.deepStrictEqual(first.heldIn(registry), { _tag: "Changed" });
+  });
+
+  it("an update records the previous and the next subject", () => {
+    const { atom, heldIn } = makeSubjectAtom();
+    const registry = makeRegistry();
+    registry.set(atom, x);
+    registry.update(atom, () => y);
+    assert.deepStrictEqual(heldIn(registry), { _tag: "Changed" });
+  });
+
+  it("a modify records the previous and the next subject", () => {
+    const { atom, heldIn } = makeSubjectAtom();
+    const registry = makeRegistry();
+    registry.set(atom, x);
+    assert.strictEqual(registry.modify(atom, (current) => [current, y]), x);
+    assert.deepStrictEqual(heldIn(registry), { _tag: "Changed" });
+  });
+
+  it("a change and its undo inside one batch are both recorded", () => {
+    const { atom, heldIn } = makeSubjectAtom();
+    const registry = makeRegistry();
+    registry.set(atom, x);
+    Atom.batch(() => {
+      registry.set(atom, y);
+      registry.set(atom, x);
+    });
+    assert.strictEqual(registry.get(atom), x);
+    assert.deepStrictEqual(heldIn(registry), { _tag: "Changed" });
   });
 
   it("a fresh object with the same id is not a change", () => {
