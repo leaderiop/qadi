@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-031                                   |
-> | Revision       | 1.4                                            |
+> | Revision       | 1.5                                            |
 > | Effective Date | 2026-10-07                                     |
 > | Status         | Accepted                                       |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architectural Decision                         |
-> | Change History | 1.4 (2026-11-28): note: the decision cache keys on a snapshot (CCR-QD-495)<br>1.3 (2026-11-19): amendment — the cache is asked the question alone and walks it itself (ARCH-108, ADR-QD-174, CCR-QD-452)<br>1.2 (2026-10-07): the key is the `Question` and its listing is corrected to `subject + policy + resource + action + maxDepth`; a readiness probe never consults the cache (ADR-QD-100, CCR-QD-189). 1.0 (2026-07-26): Initial release (CCR-QD-032). 1.1 (2026-08-19): `decisionCacheLayer` takes an optional `capacity`, FIFO-evicted once exceeded. |
+> | Change History | 1.5 (2026-11-28): INV-QD-022's link follows its restated heading (CCR-QD-496)<br>1.4 (2026-11-28): note: the decision cache keys on a snapshot (CCR-QD-495)<br>1.3 (2026-11-19): amendment — the cache is asked the question alone and walks it itself (ARCH-108, ADR-QD-174, CCR-QD-452)<br>1.2 (2026-10-07): the key is the `Question` and its listing is corrected to `subject + policy + resource + action + maxDepth`; a readiness probe never consults the cache (ADR-QD-100, CCR-QD-189). 1.0 (2026-07-26): Initial release (CCR-QD-032). 1.1 (2026-08-19): `decisionCacheLayer` takes an optional `capacity`, FIFO-evicted once exceeded. |
 
 ---
 
@@ -80,7 +80,7 @@ subject + policy + resource + action + maxDepth
 
 A cache keyed on the policy alone would serve one subject's allow to another. That is
 the same class of defect as the hydration payload
-([INV-QD-022](../invariants.md#inv-qd-022-a-hydrated-decision-belongs-to-the-subject-that-hydrates-it))
+([INV-QD-022](../invariants.md#inv-qd-022-a-hydrated-decision-belongs-to-the-subject-that-hydrates-it-and-is-read-only-by-that-subject))
 and it is worth stating twice: a decision is *about* a subject, so any structure
 holding decisions has to hold the subject too.
 
