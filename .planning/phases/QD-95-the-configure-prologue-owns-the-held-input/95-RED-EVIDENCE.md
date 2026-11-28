@@ -485,3 +485,51 @@ AssertionError: expected [ 7, 7 ] to deeply equal [ 8, 9 ]
 ## Plan 14
 
 - circular: refactor(95-14): publish the gates snapshot through the pair writer | ebcb4ef1bf3ebe62f64860a31486efb95bdbd7e1 | 244 files, no cycle
+
+## Plan 15
+
+- circular: refactor(95-15): keep each gates source's previous failure in one memo | 602bd22ddde2a7d94542b19c78f4810d0a39282c | 244 files, no cycle
+
+### memo-reason-after: the memo stores and compares the throw's reason instead of its key, so two throws of one failure from two call sites build a new Failed; GF1 and GF5 fail
+- variant: in the clone's GatesFeed.ts makeFailureMemo, 'key = outcome.failure.key' reads outcome.failure.reason, so the compared key is the reason
+- command: pnpm exec vitest run --project devtools packages/devtools/test/model/GatesFeed.failures.test.ts -t GF[15]
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |devtools| test/model/GatesFeed.failures.test.ts > the gates feed's kept failure > GF1 a registry that throws one failure from two call sites keeps its first Failed and notifies nothing
+AssertionError: expected { …(2) } to equal { …(2) }
+```
+- result: seen failing
+- reach: the whole of GatesFeed.failures.test.ts on the clone failed GF1 and GF5 only; GF2, GF3, GF4, GF6, GF7 and GF8 stay green, the same two rows as the plan 10 block. The whole devtools project ran 2113 tests and failed 5: GF1, GF5 and, in GatesFeed.test.ts, T2, G38 and G43.
+
+### memo-always-keep-after: the memo returns the previous read whenever it is Failed, whatever the key, so a different failure keeps the old text; GF2 and GF6 fail
+- variant: in the clone's GatesFeed.ts makeFailureMemo, the '&& previousKey === key' term deleted from the keep test
+- command: pnpm exec vitest run --project devtools packages/devtools/test/model/GatesFeed.failures.test.ts -t GF[26]
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |devtools| test/model/GatesFeed.failures.test.ts > the gates feed's kept failure > GF2 a registry that throws a different message builds a new Failed and notifies once
+AssertionError: expected { …(2) } to not equal { …(2) }
+```
+- result: seen failing
+- reach: the whole of GatesFeed.failures.test.ts on the clone failed GF2 and GF6 only; GF1, GF3, GF4, GF5, GF7 and GF8 stay green, the same two rows as the plan 10 block. The whole devtools project ran 2113 tests and failed 5: GF2, GF6 and, in GatesFeed.test.ts, T2, G38 and G45.
+
+### memo-remembers-after: the memo keeps a closure-held last Failed with its key, never forgotten, and returns it when the key repeats, so a failure that is read, answered and read again the same way keeps the old Failed; GF3 and GF7 fail
+- variant: in the clone's GatesFeed.ts makeFailureMemo, the per-read key and the previous-read compare replaced by one closure-held {key, read} cell that no read clears, returned when the key repeats
+- command: pnpm exec vitest run --project devtools packages/devtools/test/model/GatesFeed.failures.test.ts -t GF[37]
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |devtools| test/model/GatesFeed.failures.test.ts > the gates feed's kept failure > GF3 a registry that fails, answers, then fails the same way again builds a new Failed and notifies
+AssertionError: expected { …(2) } to not equal { …(2) }
+```
+- result: seen failing
+- reach: the whole of GatesFeed.failures.test.ts on the clone failed GF3 and GF7 only; GF1, GF2, GF4, GF5, GF6 and GF8 stay green, the same two rows as the plan 10 block. The whole devtools project ran 2113 tests and failed 2, those two. Deleting only the memo's per-read forget (`key = undefined;`) leaves the whole project green (2113 of 2113), as the base's two key clears did: the snapshot's previous read is then a `Read` and a new `Failed` is built anyway; the forget protects against a memo that outlives its read, which this variant writes.
+
+### memo-key-throws-after: the key's read throws out of stated, so a thrown error whose name cannot be read escapes the read; GF4 and GF8 fail
+- variant: in the clone's GatesFeed.ts stated, the try and the catch that returns UNREADABLE_KEY removed, so the key is computed in the open
+- command: pnpm exec vitest run --project devtools packages/devtools/test/model/GatesFeed.failures.test.ts -t GF[48]
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |devtools| test/model/GatesFeed.failures.test.ts > the gates feed's kept failure > GF4 a registry whose thrown error cannot say its name does not throw and keeps its first Failed
+Error: name threw
+```
+- result: seen failing
+- reach: the whole of GatesFeed.failures.test.ts on the clone failed GF4 and GF8 only (`Error: name threw` out of the read); GF1, GF2, GF3, GF5, GF6 and GF7 stay green, the same two rows as the plan 10 block. The whole devtools project ran 2113 tests and failed 6: GF4, GF8, GatesFeed.test.ts T3 and G46, QuestionsPanel.feed.characterisation.test.tsx 18 and QuestionsPanel.thunk.test.tsx Q2 (each hands a thrown value whose name or rendering throws).
