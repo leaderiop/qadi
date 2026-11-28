@@ -29,13 +29,13 @@ import {
   makeSubject,
 } from "@qadi/core";
 import type { SinkRecord } from "@qadi/core";
-import { AuditDecisionSinkLive } from "../src/AuditDecisionSinkLive.ts";
+import { AuditDecisionSinkLive, probeBoundOf } from "../src/AuditDecisionSinkLive.ts";
 import type { AuditDecisionSinkOptions } from "../src/AuditDecisionSinkLive.ts";
 import { AuditPortReply } from "../src/AuditPortReply.ts";
 import type { AuditTrailScript } from "../src/AuditPortReply.ts";
 import { AuditStagingPortTest } from "../src/AuditStagingPortTest.ts";
 import type { AuditStagingPortTestOptions } from "../src/AuditStagingPortTest.ts";
-import { AuditStagingError } from "../src/AuditStagingPort.ts";
+import { AuditStagingError, AuditStagingPort } from "../src/AuditStagingPort.ts";
 import type { AuditTrailPort } from "../src/AuditTrailPort.ts";
 import { InvalidAuditSinkOption } from "../src/InvalidAuditSinkOption.ts";
 import { AuditTrailPortTest } from "../src/AuditTrailPortTest.ts";
@@ -365,5 +365,111 @@ describe("a live probe is not abandoned at the reset timeout (ADR-QD-158)", () =
         );
         assert.strictEqual(trail.written().length, 2);
       }).pipe(Effect.provide(sink.layer));
+    }));
+});
+
+describe("the probe's bound comes from the sink (ADR-QD-158)", () => {
+  it.effect("with staging wired, a claimed window is kept for two deadlines, the stage's and the write's", () =>
+    Effect.gen(function* () {
+      // The window begins at 5 s and its bound is 2 x 6 s, so it is kept to 22 s. The probe's stage times out at 11 s and
+      // its write at 17 s, which reopens the breaker; a one-deadline bound would have reopened the window at 16 s
+      // instead, and the record at 21 s would have been the next probe.
+      const trail = AuditTrailPortTest({
+        write: (_entry, call) =>
+          call === 0 ? AuditPortReply.Fail({ cause: "offline" }) : call === 1 ? AuditPortReply.Never() : undefined,
+      });
+      const probeStarted = yield* Latch.make();
+      const staging = AuditStagingPortTest({
+        stage: (_entry, call) => (call === 1 ? AuditPortReply.Latch({ latch: probeStarted }) : undefined),
+      });
+      const sink = sinkOver(Layer.merge(trail.layer, staging.layer), {
+        failureThreshold: 1,
+        resetTimeoutMs: 5000,
+        storeCallTimeout: "6 seconds",
+      });
+
+      yield* Effect.gen(function* () {
+        const record = (evaluationId: string) =>
+          DecisionSink.use((s) => s.record(decisionRecord({ evaluationId })));
+        yield* record("opens");
+        yield* TestClock.adjust("5 seconds");
+        const probe = yield* forkRecord(decisionRecord({ evaluationId: "probe" }));
+        yield* probeStarted.await;
+        yield* TestClock.adjust("11 seconds"); // 16 s
+        yield* record("inside-the-window");
+        yield* TestClock.adjust("1 second"); // 17 s: the probe settles
+        yield* TestClock.adjust("4 seconds"); // 21 s
+        yield* record("after-the-probe-settled");
+        yield* TestClock.adjust("1 second"); // 22 s
+        yield* record("next-probe");
+        yield* Fiber.join(probe);
+        assert.deepStrictEqual(sink.outcomes(), [
+          "WriteFailed/Staged",
+          "Skipped/Staged",
+          "WriteFailed/StageFailed",
+          "Skipped/Staged",
+          "Written/Committed",
+        ]);
+      }).pipe(Effect.provide(sink.layer));
+    }));
+
+  it.effect("with no deadline, a hung probe's window is kept one more cooldown, and the next probe writes", () =>
+    Effect.gen(function* () {
+      const probeStarted = yield* Latch.make();
+      const trail = trailBy((_entry, call) =>
+        call === 0
+          ? AuditPortReply.Fail({ cause: "offline" })
+          : call === 1
+            ? AuditPortReply.Latch({ latch: probeStarted })
+            : undefined,
+      );
+      const sink = sinkOver(trail.layer, {
+        failureThreshold: 1,
+        resetTimeoutMs: 5000,
+        storeCallTimeout: Duration.infinity,
+      });
+
+      yield* Effect.gen(function* () {
+        const record = (evaluationId: string) =>
+          DecisionSink.use((s) => s.record(decisionRecord({ evaluationId })));
+        yield* record("opens");
+        yield* TestClock.adjust("5 seconds");
+        const probe = yield* forkRecord(decisionRecord({ evaluationId: "hung-probe" }));
+        yield* probeStarted.await;
+        yield* TestClock.adjust("9999 millis"); // 14.999 s
+        yield* record("just-inside-the-window");
+        yield* TestClock.adjust("1 milli"); // 15 s: the claimed window has aged out
+        yield* record("at-the-limit");
+        yield* TestClock.adjust("4999 millis"); // 19.999 s
+        yield* record("just-inside-the-reopened-reset");
+        yield* TestClock.adjust("1 milli"); // 20 s
+        yield* record("next-probe");
+        yield* Fiber.interrupt(probe);
+        yield* record("after-the-hung-probe-is-gone");
+        assert.deepStrictEqual(sink.outcomes(), [
+          "WriteFailed/NotWired",
+          "Skipped/NotWired",
+          "Skipped/NotWired",
+          "Skipped/NotWired",
+          "Written/NotWired",
+          "Written/NotWired",
+        ]);
+        assert.strictEqual(trail.attempts(), 4);
+      }).pipe(Effect.provide(sink.layer));
+    }));
+
+  it.effect("the bound is the deadline times the store calls a probe makes before it settles", () =>
+    Effect.gen(function* () {
+      const wired = yield* Effect.serviceOption(AuditStagingPort).pipe(
+        Effect.provide(AuditStagingPortTest().layer),
+      );
+      assert.deepStrictEqual(
+        [
+          Duration.toMillis(probeBoundOf(Duration.seconds(5), Option.none())),
+          Duration.toMillis(probeBoundOf(Duration.seconds(5), wired)),
+          Duration.isFinite(probeBoundOf(Duration.infinity, wired)),
+        ],
+        [5000, 10_000, false],
+      );
     }));
 });
