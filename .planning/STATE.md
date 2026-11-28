@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 103
 current_phase_name: A hydration seed is never served to another subject
 status: executing
-stopped_at: Completed 103-05-PLAN.md
-last_updated: "2026-11-28T03:57:58.251Z"
+stopped_at: Completed 103-07-PLAN.md
+last_updated: "2026-11-28T03:59:43.111Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase QD-103 execution started
-state_head: 0055d9d2a11241b2a3ba9470861615d18f619352
+state_head: 7ecd8d167a437bcbc0a488a834d2aeb880d6181d
 progress:
   total_phases: 9
   completed_phases: 4
   total_plans: 51
-  completed_plans: 47
+  completed_plans: 48
   percent: 44
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 ## Current Position
 
 Phase: QD-103 (A hydration seed is never served to another subject) — EXECUTING
-Plan: 6 of 9
+Plan: 7 of 9
 Status: Executing Phase QD-103
 Last activity: 2026-11-28 — Phase QD-103 execution started
 
@@ -796,6 +796,7 @@ Progress: [████░░░░░░] 44%
 | Phase QD-103 P03 | 12min | 2 tasks | 6 files |
 | Phase QD-103 P04 | 12min | 2 tasks | 3 files |
 | Phase QD-103 P05 | 8min | 2 tasks | 3 files |
+| Phase QD-103 P07 | 5min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -1445,6 +1446,7 @@ Progress: [████░░░░░░] 44%
 - [Phase QD-103]: Reserved ids ADR-QD-217, CCR-QD-496, BEH-QD-845 (no INV); SeededQuestion.ts mutation base 91.94
 - [Phase QD-103]: Row (f) asserts the re-check count as a delta, and row (b) uses a real 30 ms turn, not TestClock (idle removal is a real macrotask)
 - [Phase QD-103]: ADR-QD-217 records the seed standing (Unclaimed/Held/Spent), the id comparison, the subscribed read and the owner-approved liveness-order expectation before any source edit
+- [Phase QD-103]: 103-07: website paragraph links ADR-QD-217 in the form the page uses for ADR-QD-017; decided autonomously
 
 ### Pending Todos
 
@@ -1537,8 +1539,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-28T03:57:57.856Z
-Stopped at: Completed 103-05-PLAN.md
+Last session: 2026-11-28T03:59:42.689Z
+Stopped at: Completed 103-07-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
