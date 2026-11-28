@@ -4,9 +4,9 @@ fixed_at: 2026-11-28T07:40:00Z
 review_path: .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-REVIEW-GAP.md
 iteration: 1
 findings_in_scope: 7
-fixed: 6
-skipped: 1
-status: partial
+fixed: 7
+skipped: 0
+status: all_fixed
 ---
 
 # Phase 103 (gap closure): Code Review Fix Report
@@ -17,8 +17,8 @@ status: partial
 
 **Summary:**
 - Findings in scope: 7 (every finding, by the orchestrator's decisions)
-- Fixed: 6 (WR-02, IN-01, IN-02, IN-03, IN-04, IN-05)
-- Skipped: 1 (WR-01: the decided fix moves an existing expectation, so it is held for the owner)
+- Fixed: 7 (WR-02, IN-01 to IN-05 by the fixer; WR-01 by the orchestrator, see the follow-up at the end)
+- Skipped: 0 (WR-01 was held at first because the fixer's version moved RO10; the follow-up fixes it without moving any expectation)
 
 **Where verification ran:** the main checkout, `/Users/mohammadalmechkor/Projects/Perso/qadi-audit-fixes`,
 branch `audit-fixes` (`workflow.use_worktrees` is `false`, so no worktree was made).
