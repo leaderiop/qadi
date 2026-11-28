@@ -758,12 +758,12 @@ Plans:
   4. ADR-QD-158 is amended and INV-QD-052 and BEH-QD-251 are restated (PROBE-04).
 
 **Planning notes**: Standard pattern (a pure `step` needs no `TestClock` for the table rows). **Decide at discuss between design A** (no age-out while a probe is claimed, plus a release on every exit of `withPermit`, not only `Exit.isFailure`, relying on `bounded`'s `storeCallTimeout`) **and design B** (`StateHalfOpen` gains a closed `Unclaimed | Claimed { at }` and `Rules` gains a `probeBoundMillis` derived inside the sink from `storeCallTimeout`; a claimed probe ages out at `now - claimedAt >= probeBoundMillis`). Research recommends B: an uninterruptible adapter outlives `timeoutOption` (1503 ms for a 100 ms timeout in a probe), and a probe that never settles must still be released or the breaker wedges half-open, with the same symptom and another cause. Either way: no `Infinity - x` arithmetic for `Duration.infinity` (no claimed age-out; the finalizer is the only release), rewrite the module header and `withPermit` docs, and pass the bound as a parameter so Phase 106 can change what a probe contains. Rejected in CONTEXT: only refusing `resetTimeoutMs < 2 × storeCallTimeout` at layer build (leaves the state machine wrong by itself).
-**Plans**: 1/8 plans executed
+**Plans**: 2/8 plans executed
 **Wave 1**
 - [x] 105-01-PLAN.md — the CCR id reserved, the mutation scorer and the base of `CircuitBreaker.ts` and `AuditDecisionSinkLive.ts`, the base suites
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 105-02-PLAN.md — the zero-bound fixture edit and the two RED regressions on the base (pure `step`, wired sink)
+- [x] 105-02-PLAN.md — the zero-bound fixture edit and the two RED regressions on the base (pure `step`, wired sink)
 - [ ] 105-03-PLAN.md — ADR-QD-158 amended (the claimed window, the single bound, the infinity fallback, effect modules checked), the CCR row opened
 
 **Wave 3** *(blocked on Wave 2 completion)*
@@ -833,7 +833,7 @@ Phases execute in numeric order: 100 → 101 → 101.1 → 102 → 103 → 104 �
 | 102. The decision cache is keyed on a snapshot | 11/11 | Complete    | 2026-11-28 |
 | 103. A hydration seed is never served to another subject | 15/15 | Complete    | 2026-11-28 |
 | 104. Children see `Rechecking` while a subject change is pending | 10/10 | Complete    | 2026-11-28 |
-| 105. The audit circuit breaker never abandons a live probe | 1/8 | In Progress | - |
+| 105. The audit circuit breaker never abandons a live probe | 2/8 | In Progress | - |
 | 106. Audit staging has its own breaker | 0/TBD | Not started | - |
 | 107. `decodeDecisionStream` buffers with a bound | 0/TBD | Not started | - |
 | 108. A port request key refuses a host value it cannot walk within a budget | 0/TBD | Not started | - |
