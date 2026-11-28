@@ -5,11 +5,11 @@ milestone_name: Audit Fixes
 current_phase: 106
 current_phase_name: Audit staging has its own breaker
 status: planning
-stopped_at: Phase 105 complete, ready to plan Phase 106
-last_updated: "2026-11-28T14:40:41.553Z"
+stopped_at: Phase 106 context gathered
+last_updated: "2026-11-28T14:47:26.475Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase 105 complete, transitioned to Phase 106
-state_head: 37fff95b1a60faa07d9a463703c2d4503c7a7d9a
+state_head: d50c225e15be9d0acb4b27a2e2ce145d45b5fb08
 progress:
   total_phases: 10
   completed_phases: 7
@@ -1589,9 +1589,9 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-28T14:22:42.144Z
-Stopped at: Phase 105 complete, ready to plan Phase 106
-Resume file: None
+Last session: 2026-11-28T14:47:26.044Z
+Stopped at: Phase 106 context gathered
+Resume file: .planning/phases/QD-106-audit-staging-has-its-own-breaker/106-CONTEXT.md
 
 ## Operator Next Steps
 
