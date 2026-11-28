@@ -35,3 +35,13 @@ surface compare at and after the move commit exits 1 and lists exactly the move'
 - tstyche: exit 0 | Tests:      481 passed, 2 skipped, 483 total
 - api-surface: exit 0 | api-surface: 946 export(s) documented across 9 package(s)
 - surface: exit 1 | surface-diff: 9 differences: ADDED @qadi/core ActedOutcome (type); ADDED @qadi/core LeafOutcome (type); ADDED @qadi/core SignatureOutcome (type); ADDED @qadi/core actedOutcomeFromEvents (value); ADDED @qadi/core isHeld (value); ADDED @qadi/core signatureOutcomeFromSignatures (value); REMOVED @qadi/core SignatureAnswer (type); REMOVED @qadi/core actedAnswerFromEvents (value); REMOVED @qadi/core signatureAnswerFromSignatures (value)
+
+## test(97-17): kill the open mutants of the row files
+- sha: c5ab470e02503ab4c43f637d23910be618853e1c
+- typecheck: exit 0 | > tsc -b tsconfig.json && tsc -p tsconfig.test.json
+- build: exit 0 | > tsc -b tsconfig.build.json
+- house-style: exit 0 | house-style: 659 file(s) clean (3 declared switch(es), 87 type-test file(s))
+- vitest: exit 0 | Test Files  207 passed (207); Tests  5009 passed (5009)
+- tstyche: exit 0 | Tests:      481 passed, 2 skipped, 483 total
+- api-surface: exit 0 | api-surface: 946 export(s) documented across 9 package(s)
+- surface: exit 1 | surface-diff: 9 differences: ADDED @qadi/core ActedOutcome (type); ADDED @qadi/core LeafOutcome (type); ADDED @qadi/core SignatureOutcome (type); ADDED @qadi/core actedOutcomeFromEvents (value); ADDED @qadi/core isHeld (value); ADDED @qadi/core signatureOutcomeFromSignatures (value); REMOVED @qadi/core SignatureAnswer (type); REMOVED @qadi/core actedAnswerFromEvents (value); REMOVED @qadi/core signatureAnswerFromSignatures (value)

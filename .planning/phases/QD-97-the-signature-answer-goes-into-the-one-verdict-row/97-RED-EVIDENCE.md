@@ -848,3 +848,5 @@ AssertionError: expected '' to equal 'qadi/SignatureHistory'
 AssertionError: expected '' to equal 'qadi/DecisionHistory'
 ```
 - result: seen failing
+
+- circular: test(97-17): kill the open mutants of the row files c5ab470e02503ab4c43f637d23910be618853e1c 244 files, no cycle

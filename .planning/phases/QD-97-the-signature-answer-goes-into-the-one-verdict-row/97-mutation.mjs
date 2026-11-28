@@ -102,7 +102,22 @@ const UNMEASURED_WHY = {
  * on a line number. A stale entry (it matches no open mutant of its package's close, in either group) fails `compare`. A mutant
  * a test can reach is killed by a test, never listed here. Entries are added only from a close that shows them.
  */
-const EQUIVALENT = [];
+const EQUIVALENT = [
+  {
+    file: "packages/core/src/SignatureHistory.ts",
+    mutatorName: "ConditionalExpression",
+    replacement: "false",
+    lineText: "row.resourceId === undefined ? undefined : makeResourceId(row.resourceId),",
+    reason: "`makeResourceId` is `Brand.nominal<ResourceId>()`, the identity function at run time, so applying it to an absent id returns the absent id: the ternary's two arms are the same value for every row, and the guard exists only so the type checker accepts `undefined`. The base held this same survivor.",
+  },
+  {
+    file: "packages/core/src/PortAccess.ts",
+    mutatorName: "StringLiteral",
+    replacement: '""',
+    lineText: 'need: "Always",',
+    reason: "`need` is read at one place, `call.need === \"ByScope\"` in `readScoped`; any value other than that literal, `\"Always\"` or the empty string, takes the same branch, so no input can tell the two apart. The literal is a type-level discriminant (`AlwaysCall`) that the compiler checks and nothing at run time compares. The base measured it as a timeout, not a kill.",
+  },
+];
 /** The coverage floor and the touched files, per package. */
 const DETECTED = new Set(["Killed", "Timeout"]);
 /** The statuses that count against the score: a detected mutant is the rest. */
