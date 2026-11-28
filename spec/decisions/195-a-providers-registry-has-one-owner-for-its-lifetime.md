@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-195                                   |
-> | Revision       | 1.4                                            |
+> | Revision       | 1.5                                            |
 > | Effective Date | 2026-11-25                                     |
 > | Status         | Accepted — amends ADR-QD-014, ADR-QD-148 and ADR-QD-149; amended 2026-11-25 (ADR-QD-199: a React-free owner builds, commits to and recycles the registry the lease times) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.4 (2026-11-25): the Decision opens with a dated note that extends decisions 2, 3 and 4 to the owner; What enforces it and the mutation record add RegistryOwner.test.ts and the owner's mutate entry; Related links ADR-QD-199; the status records the amendment (CCR-QD-478)<br>1.3 (2026-11-25): decision 4 states the first-frame tradeoff and the write in a finally; the table and the consequence name what LT6, LT12, LT14 and LT16 to LT18 pin (CCR-QD-474)<br>1.2 (2026-11-25): Related links INV-QD-409 and INV-QD-410 (CCR-QD-474)<br>1.1 (2026-11-25): Related links BEH-QD-746 to BEH-QD-750 (CCR-QD-474)<br>1.0 (2026-11-25): Initial (ARCH-129, CCR-QD-474) |
+> | Change History | 1.5 (2026-11-28): amended by ADR-QD-218: a pending subject change reads as a re-check (CCR-QD-497)<br>1.4 (2026-11-25): the Decision opens with a dated note that extends decisions 2, 3 and 4 to the owner; What enforces it and the mutation record add RegistryOwner.test.ts and the owner's mutate entry; Related links ADR-QD-199; the status records the amendment (CCR-QD-478)<br>1.3 (2026-11-25): decision 4 states the first-frame tradeoff and the write in a finally; the table and the consequence name what LT6, LT12, LT14 and LT16 to LT18 pin (CCR-QD-474)<br>1.2 (2026-11-25): Related links INV-QD-409 and INV-QD-410 (CCR-QD-474)<br>1.1 (2026-11-25): Related links BEH-QD-746 to BEH-QD-750 (CCR-QD-474)<br>1.0 (2026-11-25): Initial (ARCH-129, CCR-QD-474) |
 
 ---
 
@@ -112,6 +112,11 @@ runs.
    `atoms` prop change the ref holds the current atom set's `subject`, and the provider's `AtomsReplaced` signal is
    unchanged.
 
+   > **Amended (2026-11-28, [ADR-QD-218](./218-a-pending-subject-change-reads-as-a-re-check.md), CCR-QD-497).**
+   > The reveal's first frame no longer reads the previous subject's decision. The gate compares the subject it was asked
+   > for with the registry's, and while they differ the result reads `Rechecking`, so the frame this item calls an accepted
+   > tradeoff is marked as a re-check, and the provider's subject effect then writes the new one.
+
 5. **Neither `initialValues` nor a hydration seed is written back.** In this package `initialValues` is
    `hydrateDecisions`' output, the seed grants of [ADR-QD-149](./149-a-seed-is-held-by-its-question.md), and `initialValues`
    seeds construction only. A seed is not an authority ([ADR-QD-039](./039-a-seed-is-not-an-authority.md)) and the client's
@@ -150,6 +155,12 @@ runs.
 | A read straggling after an unmount | threw `registry is disposed` | the registry was recycled (a seeded host atom reads its default), and the read recreates a node nothing holds, removed a macrotask later | LT14 |
 | A host's own subscription held across a long hide | threw on the first write | detached | LT15 |
 | An unmount | disposed the registry after a macrotask | recycles it once after a macrotask | "releases its registry after it unmounts" |
+
+> **Amended (2026-11-28, [ADR-QD-218](./218-a-pending-subject-change-reads-as-a-re-check.md), CCR-QD-497).**
+> The row "A subject changed while hidden" (LT6) and the row "A subject, or an `atoms` set, committed while visible, then a
+> long hide" (LT16, LT17) now read `Rechecking` in the first frame of the reveal, not the previous subject's decision: the
+> gate compares the asked subject with the registry's, and the registry still holds the previous one until the provider's
+> effect writes the new one.
 
 ## Alternatives considered
 
