@@ -368,3 +368,23 @@ describe("a seed's standing is stepped when its question is read, not when its s
     }),
   );
 });
+
+describe("a spent seed stays spent through a recycle (ADR-QD-217)", () => {
+  it("a registry reset and given its grant again still does not read the seed", () => {
+    const { q, subject } = pendingQuestionOf();
+    const [grantAtom, grant] = q.seed.hold(seedForX);
+    if (!Atom.isWritable(grantAtom)) return assert.fail("the grant atom is writable");
+    const registry = makeRegistry({ initialValues: [[grantAtom, grant], [subject, x]] });
+    registry.mount(q.read);
+    assert.strictEqual(decisionIn(registry, q), seedForX);
+
+    registry.set(subject, y);
+    assert.isUndefined(decisionIn(registry, q));
+
+    registry.reset();
+    registry.set(grantAtom, grant);
+    registry.set(subject, x);
+    registry.mount(q.read);
+    assert.isUndefined(decisionIn(registry, q));
+  });
+});

@@ -25,7 +25,7 @@ import {
 import type { AuthSubject } from "@qadi/core";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import { Activity } from "react";
+import { Activity, StrictMode } from "react";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Can, QadiProvider, dehydrateDecisions, hydrateDecisions, makeQadiAtoms } from "../src/index.ts";
@@ -230,5 +230,82 @@ describe("a seed hydrated for one subject is never shown to another (ADR-QD-217)
     await settle();
     expect(screen.queryByText("allowed")).toBeNull();
     expect(screen.getByText("pending")).toBeDefined();
+  });
+});
+
+describe("a seed is spent by a sign-out, and once under StrictMode (ADR-QD-217)", () => {
+  const gate = (
+    <Can policy={standing} pending="pending" fallback="denied">
+      allowed
+    </Can>
+  );
+
+  it("a provider whose subject signs out never shows the seed again, not when its subject returns", async () => {
+    const atoms = atomsResolvingBy(() => Effect.never);
+    const initialValues = seededAllow(atoms);
+    const ui = (subject: AuthSubject | undefined) => (
+      <QadiProvider atoms={atoms} subject={subject} initialValues={initialValues}>
+        {gate}
+      </QadiProvider>
+    );
+
+    const { rerender } = render(ui(reader));
+    await settle();
+    expect(screen.getByText("allowed")).toBeDefined();
+
+    rerender(ui(undefined));
+    await settle();
+    expect(screen.queryByText("allowed")).toBeNull();
+
+    rerender(ui(reader));
+    await settle();
+    expect(screen.queryByText("allowed")).toBeNull();
+    expect(screen.getByText("pending")).toBeDefined();
+  });
+
+  it("the seed shows for its own subject and not for another under StrictMode", async () => {
+    const atoms = atomsResolvingBy(() => Effect.never);
+    const initialValues = seededAllow(atoms);
+    const ui = (subject: AuthSubject) => (
+      <StrictMode>
+        <QadiProvider atoms={atoms} subject={subject} initialValues={initialValues}>
+          {gate}
+        </QadiProvider>
+      </StrictMode>
+    );
+
+    const { rerender } = render(ui(reader));
+    await settle();
+    expect(screen.getAllByText("allowed")).toHaveLength(1);
+
+    rerender(ui(another));
+    await settle();
+    expect(screen.queryByText("allowed")).toBeNull();
+    expect(screen.getByText("pending")).toBeDefined();
+  });
+
+  it("a disagreeing answer under StrictMode is announced once", async () => {
+    const reports: Array<unknown> = [];
+    const atoms = makeQadiAtoms(
+      Layer.merge(
+        Layer.merge(EvaluationServicesNone, Layer.succeed(AttributeResolver, { resolve: () => Effect.succeed("bad") })),
+        EvaluationIdLive,
+      ),
+      { onHydrationMismatch: (mismatch) => reports.push(mismatch) },
+    );
+    const initialValues = seededAllow(atoms);
+
+    render(
+      <StrictMode>
+        <QadiProvider atoms={atoms} subject={reader} initialValues={initialValues}>
+          {gate}
+        </QadiProvider>
+      </StrictMode>,
+    );
+    await settle();
+    await turn(20);
+
+    expect(screen.getByText("denied")).toBeDefined();
+    expect(reports).toHaveLength(1);
   });
 });
