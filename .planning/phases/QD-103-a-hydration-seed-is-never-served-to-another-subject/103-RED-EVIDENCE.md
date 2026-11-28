@@ -96,3 +96,82 @@ every failure inside an opened describe):
 
     open: spend :: 6 failing
     open: provider :: 2 failing
+
+## Gap
+
+The verification found that another subject and back, made while no gate reads the question, brings the first subject's seed
+back. The owner decided on 2026-11-28 to make the rule literal ("Make it literal"). Both test commits (`6ea3665f`, `0fb7ae01`)
+precede every `packages/*/src` edit of the gap; `git diff --stat 9f8c6ad03f39ac4e620a2c48812a73b37946d45f HEAD -- 'packages/*/src/*'`
+is empty (`gap_base` of `103-mutation-gap-base.json`).
+
+### Base suites
+
+Command (stdin closed, from the repository root, nothing else running): `pnpm vitest run packages/react < /dev/null`.
+Result on the untouched tree: `Test Files  46 passed (46)`, `Tests  757 passed (757)`.
+
+### RED
+
+Command: `node 103-red-window.mjs --open unseen,unseenProvider packages/react < /dev/null`, the whole package, unfiltered:
+`Tests  9 failed | 758 passed (767)`, every failure in an opened describe.
+
+#### `a seed is spent by every subject its registry has held, whether or not its question was read at the time (ADR-QD-217)`
+
+The flipped row is the owner-approved one: its last assertion went from `assert.strictEqual(decisionIn(registry, q), seedForX);`
+to `assert.isUndefined(decisionIn(registry, q));` ("Make it literal", 2026-11-28); its setup and first assertion are unchanged.
+Five rows fail with the same assertion and text (the seed is served):
+
+    AssertionError: expected SeededAllow{ evaluationId: 'ex', …(5) } to equal undefined
+    - Expected: undefined
+    + Received: SeededAllow { "_tag": "SeededAllow", "disclosure": { "_tag": "Withheld" }, "durationMillis": 0,
+                              "evaluationId": "ex", "obligations": [], "subjectId": "x" }
+
+| Row | Test title | Failing line |
+| --- | ---------- | ------------ |
+| a | a subject change made and undone while nothing reads the question spends the seed (the flipped row) | `SeededQuestion.test.ts:381`, the flipped `assert.isUndefined`, after `x`, `y`, `x` with nothing reading |
+| b | a sign-out and a return made while nothing reads the question spend the seed | `:412`, after `undefined` then `x` |
+| c | a change made while nothing reads the question still spends the seed after a recycle | `:431`, after `y`, `reset`, the grant again and `x` |
+| d | a subject read as another before a recycle spends the seed given again after it | `:458`, after a host read of `y`, `reset`, the grant again and `x` |
+| e | a change made while nothing reads the question in one registry leaves another registry's seed in place | `:475`, the first registry's `assert.isUndefined`; the second registry's seed assertion is not reached on the base |
+
+Row (f), `a host refresh of the subject keeps the subject, and the seed still covers it`, fails earlier, at the subject itself
+(`:442`, `assert.strictEqual(registry.get(subject), x)` right after `registry.refresh(subject)`):
+
+    AssertionError: expected undefined to equal { id: 'x', roles: Set{}, …(2) }
+
+On the base a refresh recomputes the subject atom from its own initial value (`undefined`), dropping the subject a host or a
+provider had written; the literal rule needs the subject kept, so the seed's own subject still covers it.
+
+#### `a seed is never shown again once its provider's subject has changed, whether or not a gate was reading it (ADR-QD-217)`
+
+All three fail at the same line, `QadiProvider.seed.test.tsx:351`, the final `expect(screen.queryByText("allowed")).toBeNull()`
+after the gate is mounted again on the first subject; the first expectation (the seed shown while the gate is mounted) passed:
+
+    AssertionError: expected <div></div> to be null
+    - Expected: null
+    + Received: <div>
+    +   allowed
+    + </div>
+
+| Row | Test title |
+| --- | ---------- |
+| i | a provider whose subject changes to another and back while no gate is mounted never shows the seed's allow again |
+| ii | a provider whose subject signs out and returns while no gate is mounted never shows the seed again |
+| iii | under StrictMode, a provider whose subject changes to another and back while no gate is mounted never shows the seed again |
+
+### Kept on the base
+
+Passed in the same run, unchanged or new: the second row of the retitled describe ("a subject change seen only by the next read
+spends the seed for good"), the two new kept rows in "a seed still covers its own subject's first frames (ADR-QD-217)" ("a fresh
+subject object with the seed's id, written while nothing reads the question, keeps the seed", "a subject unknown at first and then
+the seed's own, written while nothing reads the question, keeps the seed"), the liveness array row, and every other test of the
+package (`SeededQuestion.test.ts`: `Tests  6 failed | 22 passed (28)`).
+
+### Red window
+
+`node 103-red-window.mjs --self-test`: `self-test: 5 cases checked`, exit 0. Then
+`node 103-red-window.mjs --open unseen,unseenProvider packages/react < /dev/null`, exit 0, no `OUTSIDE ::` line:
+
+    open: unseen :: 6 failing
+    open: unseenProvider :: 3 failing
+
+Both keys are closed by plan `103-12`.
