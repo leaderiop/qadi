@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 104
 current_phase_name: Children see Rechecking while a subject change is pending
 status: executing
-stopped_at: Completed QD-104-04-PLAN.md
-last_updated: "2026-11-28T11:44:46.710Z"
+stopped_at: Completed QD-104-06-PLAN.md
+last_updated: "2026-11-28T11:48:37.496Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase 104 execution started
-state_head: 2ec269fa8cdaabe8b3bba54c70e5dd4da3ff9b5e
+state_head: f08cf33ca93dc30d0fed5eb28c3ccd0d25742989
 progress:
   total_phases: 10
   completed_phases: 5
   total_plans: 67
-  completed_plans: 61
+  completed_plans: 62
   percent: 50
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 ## Current Position
 
 Phase: 104 (Children see Rechecking while a subject change is pending) — EXECUTING
-Plan: 5 of 10
+Plan: 6 of 10
 Status: Ready to execute
 Last activity: 2026-11-28 — Phase 104 execution started
 
@@ -811,6 +811,7 @@ Progress: [█████░░░░░] 50%
 | Phase QD-104 P02 | 25min | 3 tasks | 3 files |
 | Phase QD-104 P03 | 20min | 2 tasks | 7 files |
 | Phase QD-104 P04 | 25min | 1 tasks | 5 files |
+| Phase QD-104 P06 | 20min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -1472,6 +1473,7 @@ Progress: [█████░░░░░] 50%
 - [Phase QD-104]: Ids reserved for the phase: ADR-QD-218 (A), CCR-QD-497 (C), BEH-QD-846 (B); no INV
 - [Phase QD-104]: ADR-QD-218 records the pending mapping before code; CCR-QD-497 opened; ADR-QD-017/093/195 carry dated notes
 - [Phase QD-104]: 104-04: the marker is the waiting constructor called only in DecisionOutcome.ts; DECISION_READ_BUDGET for it 2 to 3 with AGENTS.md section 13, same commit
+- [Phase QD-104]: 104-06: useDecisionSuspense reads the asked subject's own evaluation while a subject change is pending (asked-subject-evaluation, decided autonomously); where React cannot commit until the reader resolves (transition over a revealed boundary, boundary above the provider) it resolves with the new subject's decision
 
 ### Pending Todos
 
@@ -1564,8 +1566,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-28T11:44:46.003Z
-Stopped at: Completed QD-104-04-PLAN.md
+Last session: 2026-11-28T11:48:36.860Z
+Stopped at: Completed QD-104-06-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
