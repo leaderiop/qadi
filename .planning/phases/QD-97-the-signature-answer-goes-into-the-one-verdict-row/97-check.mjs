@@ -1,7 +1,8 @@
 // The phase's shared check, run from the repository root as `node <this file> <mode> [args]`. Each mode is a pure judge over
 // text plus a thin reader that gathers the text from git or the tree; a failure prints its reasons to stderr and exits 1. A
 // mode reads and judges: it never commits, stages or edits a tracked file. Only `scratch`, `scratch-clean`, `variant` and
-// `circular --record` write, under the scratch directory <S> or to the phase's evidence file. Every range is read from
+// `circular --record` write, under the scratch directory <S> or to the phase's evidence file; `proof --record` appends to the
+// phase's per-commit proof record. Every range is read from
 // `git diff <phase_base>`, never an absolute line number, and phase_base is read from the committed mutation base record: no
 // judge accepts an override of it. The subjects and paths every mode judges are the rows of the table of the first plan's
 // "Commit subjects of the phase", read when the script starts. Modes:
@@ -56,9 +57,26 @@
 //                                            `.changeset/`)
 //   scan-forbidden [--commit <sha>]          added source and test lines use none of the forbidden forms, read on text with comments
 //                                            and strings blanked; prints the number of added lines it read, refuses an empty range
+//   net-held                                 every file under the two test directories at phase_base but the edited test files and the
+//                                            one title-less helper is byte-identical now, none deleted or renamed (a new file passes)
+//   base-pins-held                           each characterisation file its first-wave commit adds is held from that commit: its titles,
+//                                            its pinned expectation tables and the text beyond its imports and adapters (the second
+//                                            file byte for byte); nothing to judge before the commit exists
+//   rows [--inventory|--close]               the ledger of the nine edited test files: a row per base title with its fate, the added
+//                                            titles, the cited rows and the removed assertions, each judged against the titles and
+//                                            assertions the compiler reads (a lost assertion is allowed by exactly its table-four row);
+//                                            `--inventory` prints each file's titles with their nesting and assertion counts and the
+//                                            totals; `--close` refuses a fate still `open` and an empty table three
+//   shape                                    the files the move touches hold the closed outcome types, the one row per leaf, the acted
+//                                            record, the unwrapped `askSignature`, `Remedies` reading `isHeld`, the barrel and none of
+//                                            the removed names; red until the move has happened
+//   proof [--record "<subject>"]             every code or gate commit of the table that exists has exactly one block in the proof
+//                                            record, in the table's order, each step at exit 0 (the surface compare, at and after the
+//                                            move, at exit 1 with exactly its nine differences); an empty range is a refusal and no
+//                                            commit and no block is nothing to judge; `--record` runs the seven steps on the tree at that
+//                                            commit, judges its own block and only then appends it
 //   --self-test                              drives every judge with planted inputs, on a planted repository and on planted values
-// The net, rows, shape and proof modes are added by the next plan and the barrel, stryker, changesets, rule, quotes, records and
-// close modes by the one after it. Shortcuts: a title with a substitution has no fixed text and is left out of the titles, and the
+// The barrel, stryker, changesets, rule, quotes, records and close modes are added by a later plan. Shortcuts: a title with a substitution has no fixed text and is left out of the titles, and the
 // comment and string blanking does not understand regex literals (a quote inside one is read as a string), so a false positive
 // there is cleared by rewording the line, never by weakening a judge; a form that spans lines is attributed to every line it
 // covers, so an added line that completes a statement is read with the statement; a named commit's module-scope bindings are
@@ -70,7 +88,7 @@ import { appendFileSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, 
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { failureCause, runTypescriptChild } from "../../../scripts/lib/typescript-server-child.mjs";
+import { failureCause, nameServerPids, runTypescriptChild } from "../../../scripts/lib/typescript-server-child.mjs";
 
 const SELF = fileURLToPath(import.meta.url);
 /** This script's own directory, relative to the repository root, with a trailing slash. */
@@ -1125,6 +1143,1018 @@ const moduleBindings = (entries) => {
   return { bindings, bad };
 };
 
+// ---- the early phase modes: the syntax-tree reader ----
+
+// The tree the reader hands back is the child's JSON: every node is `{ k, s, e, t?, c, f?, ty?, cn? }`, its kind name, its start and
+// end in the text, the text of a name or a literal, its children in source order, the children a field names by index (so a
+// judge asks for `initializer` and never for "the third child"), `ty` on a type-only import or export, and `cn` on a `const` list.
+// Titles, assertions and declarations are read from it; a regular expression is never run over source text to find one. The one
+// place text is read by a pattern is prose: a comment is not in the tree, so a pass over comments reads it.
+
+/** The fields a node reports by name; the children a node holds are all in `c` whether or not a field names them. */
+const AST_FIELDS = [
+  "name", "propertyName", "type", "initializer", "properties", "expression", "arguments", "body", "parameters", "left", "right", "operatorToken", "members",
+  "declarations", "declarationList", "modifiers", "elements", "argumentExpression", "typeName", "typeArguments", "moduleSpecifier", "importClause",
+  "namedBindings", "exportClause", "statements", "types", "literal", "operand", "condition", "whenTrue", "whenFalse", "typeParameters", "heritageClauses",
+  "questionToken", "dotDotDotToken", "objectType", "indexType", "elementType", "tag", "template", "parameterName", "constraint", "asteriskToken",
+];
+const AST_TIMEOUT_MS = 120_000;
+
+/**
+ * The child of `astOf`: reads the files `names` of the scratch project in `dir` through the repository's TypeScript server and
+ * writes their trees to `out.json` there. The tree is written to a file and not to stdout, because a child's output is capped.
+ */
+const astChild = async ([dir, ...names]) => {
+  try {
+    const { API } = await import("typescript/unstable/sync");
+    const { NodeFlags, SyntaxKind } = await import("typescript/unstable/ast");
+    // The enum maps an aliased value to its last name (a variable statement reads `FirstStatement`), so a kind takes its first name that is no range marker.
+    const kindName = new Map();
+    for (const [name, value] of Object.entries(SyntaxKind)) if (typeof value === "number" && !/^(?:First|Last)/.test(name) && !kindName.has(value)) kindName.set(value, name);
+    const api = new API({ cwd: dir });
+    nameServerPids();
+    try {
+      const program = api.updateSnapshot({ openProject: join(dir, "tsconfig.json") }).getProjects()[0]?.program;
+      const trees = names.map((name) => {
+        const file = program?.getSourceFile(join(dir, name));
+        if (file === undefined) throw new Error(`the project holds no ${name}`);
+        const keyOf = (node) => `${node.kind}:${node.getStart(file)}:${node.end}`;
+        const dump = (node) => {
+          const c = [];
+          node.forEachChild((child) => {
+            c.push(child);
+          });
+          const at = new Map(c.map((child, i) => [keyOf(child), i]));
+          const f = {};
+          for (const field of AST_FIELDS) {
+            const v = node[field];
+            if (Array.isArray(v)) {
+              const idx = v.map((x) => at.get(keyOf(x)));
+              if (idx.every((i) => i !== undefined)) f[field] = idx;
+            } else if (v !== null && typeof v === "object" && typeof v.kind === "number") {
+              const i = at.get(keyOf(v));
+              if (i !== undefined) f[field] = i;
+            }
+          }
+          return {
+            k: kindName.get(node.kind) ?? String(node.kind),
+            s: node.getStart(file),
+            e: node.end,
+            ...(typeof node.text === "string" && node.kind !== SyntaxKind.SourceFile ? { t: node.text } : {}),
+            ...(node.isTypeOnly === true ? { ty: true } : {}),
+            ...(node.kind === SyntaxKind.VariableDeclarationList && (node.flags & NodeFlags.Const) !== 0 ? { cn: true } : {}),
+            c: c.map(dump),
+            ...(Object.keys(f).length > 0 ? { f } : {}),
+          };
+        };
+        return dump(file);
+      });
+      writeFileSync(join(dir, "out.json"), JSON.stringify(trees));
+    } finally {
+      api.close();
+    }
+  } catch (error) {
+    process.stderr.write(String(error));
+    process.exitCode = 1;
+  }
+};
+
+/**
+ * The trees of `inputs`, `{ ext, text }` each, in order: one child, one scratch project under <S>, removed afterwards. A planted
+ * text and a file of the tree are read the same way. A failure to read is a failure of the mode that asked.
+ */
+const astOf = (inputs) => {
+  const root = scratchRoot();
+  mkdirSync(root, { recursive: true });
+  const dir = mkdtempSync(join(root, "ast-"));
+  try {
+    const names = inputs.map((input, i) => `f${i}${input.ext}`);
+    inputs.forEach((input, i) => writeFileSync(join(dir, names[i]), input.text));
+    writeFileSync(join(dir, "tsconfig.json"), JSON.stringify({ compilerOptions: { noEmit: true, noResolve: true, noLib: true, types: [], jsx: "preserve", allowImportingTsExtensions: true }, files: names }));
+    runTypescriptChild(SELF, ["--ast-child", dir, ...names], { timeoutMs: AST_TIMEOUT_MS });
+    return JSON.parse(readText(join(dir, "out.json")));
+  } catch (error) {
+    return fail([`the syntax-tree reader failed: ${failureCause(error, AST_TIMEOUT_MS)}`]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    if (readdirSync(root).length === 0) rmSync(root, { recursive: true });
+  }
+};
+/** The `.ts` or `.tsx` extension a path is read with. */
+const extOf = (path) => (path.endsWith(".tsx") ? ".tsx" : ".ts");
+/** `{ tree, text }` for each file of `files` (a Map from a path to its text), read with one child. */
+const parsedFiles = (files) => {
+  const entries = [...files];
+  const trees = entries.length === 0 ? [] : astOf(entries.map(([path, text]) => ({ ext: extOf(path), text })));
+  return new Map(entries.map(([path, text], i) => [path, { tree: trees[i], text }]));
+};
+
+/** The child, or children, a field of `n` names: a node, an array of nodes, or undefined. */
+const fld = (n, name) => {
+  const v = n.f?.[name];
+  return v === undefined ? undefined : Array.isArray(v) ? v.map((i) => n.c[i]) : n.c[v];
+};
+/** The nodes a field names, as an array (empty when there is none). */
+const fldAll = (n, name) => {
+  const v = fld(n, name);
+  return v === undefined ? [] : Array.isArray(v) ? v : [v];
+};
+/** `visit(node, ancestors)` for `root` and every node under it, in source order; `ancestors` is the live path from the root, never kept. */
+const walkTree = (root, visit) => {
+  const up = [];
+  const go = (n) => {
+    visit(n, up);
+    up.push(n);
+    for (const c of n.c) go(c);
+    up.pop();
+  };
+  go(root);
+};
+/** The text of the name or string literal a node's `name` field holds. */
+const nameOfNode = (n) => fld(n, "name")?.t;
+const statementsOf = (tree) => fldAll(tree, "statements");
+const modifiersOf = (n) => fldAll(n, "modifiers").map((m) => m.k);
+const declsOf = (statement) => fldAll(fld(statement, "declarationList") ?? { c: [] }, "declarations");
+const isExported = (n) => modifiersOf(n).includes("ExportKeyword");
+/** A run of whitespace is one space, and the ends are trimmed: how an assertion's text and a body are compared. */
+const collapse = (s) => s.replace(/\s+/g, " ").trim();
+
+// ---- the early phase modes: titles and assertions ----
+
+const TEST_ROOTS = new Set(["describe", "it", "test"]);
+/** The identifiers an assertion's callee chain starts at. An assertion made through a helper is not counted: a title whose assertions all go through helpers has none and is judged by its title alone, a stated limit reviewed by hand. */
+const ASSERT_ROOTS = new Set(["assert", "expect"]);
+/** The first identifier of a call's callee chain (`it` of `it.effect`, of `it.layer(layer)`, of `describe.skip`), or undefined. */
+const calleeRoot = (n) => {
+  let cur = n;
+  while (cur !== undefined) {
+    if (cur.k === "Identifier") return cur.t;
+    if (cur.k !== "PropertyAccessExpression" && cur.k !== "CallExpression") return undefined;
+    cur = fld(cur, "expression");
+  }
+  return undefined;
+};
+/**
+ * The assertions of one title call, as source texts with comments blanked, whitespace collapsed and no closing semicolon: every
+ * call anywhere in the title's own callback (nested functions and `fc.assert` property bodies included) whose callee chain starts
+ * at an identifier of `ASSERT_ROOTS` and that is not itself inside another such call. A nested `describe`, `it` or `test` is a
+ * title of its own and is not read here. `kept` is the text with its comments blanked.
+ */
+const assertionsOf = (call, kept) => {
+  const found = [];
+  const visit = (n, inside) => {
+    let now = inside;
+    if (n.k === "CallExpression") {
+      const root = calleeRoot(fld(n, "expression"));
+      if (TEST_ROOTS.has(root)) return;
+      if (!inside && ASSERT_ROOTS.has(root)) {
+        found.push(collapse(kept.slice(n.s, n.e)));
+        now = true;
+      }
+    }
+    for (const c of n.c) visit(c, now);
+  };
+  for (const arg of fldAll(call, "arguments").slice(1)) visit(arg, false);
+  return found;
+};
+/**
+ * Every `describe`, `it` and `test` call of a test file whose first argument is a string or a substitution-free template, in
+ * source order, as `{ title, kind, path, line, s, e, body, assertions }`: `path` the titles of the `describe` calls around it,
+ * `line` the line of the call's own opening (a title on the line after `it(` is the call's, not the title's), `body` the call's
+ * text with comments blanked and whitespace collapsed (a `describe` has none: what it declares beside its tests is no property of
+ * its title) and `assertions` its own assertions. A title is read as the compiler reads it, so a line-continued string is one
+ * string. A title with a substitution has no fixed text and is left out; `.skip`, `.only`, `.each`, `.effect`, `.live`, `.scoped`
+ * and `.layer(layer)(...)` calls are read like the plain ones.
+ */
+const titleCalls = (tree, text) => {
+  const kept = blank(text, true);
+  const lineOf = lineIndex(text);
+  const out = [];
+  const visit = (n, path) => {
+    let next = path;
+    if (n.k === "CallExpression") {
+      const [first] = fldAll(n, "arguments");
+      const root = calleeRoot(fld(n, "expression"));
+      if (TEST_ROOTS.has(root) && first !== undefined && (first.k === "StringLiteral" || first.k === "NoSubstitutionTemplateLiteral")) {
+        out.push({ title: first.t, kind: root, path, line: lineOf(n.s), s: n.s, e: n.e, body: root === "describe" ? "" : collapse(kept.slice(n.s, n.e)), assertions: assertionsOf(n, kept) });
+        if (root === "describe") next = [...path, first.t];
+      }
+    }
+    for (const c of n.c) visit(c, next);
+  };
+  visit(tree, []);
+  return out;
+};
+const tallyOf = (xs) => {
+  const counts = new Map();
+  for (const x of xs) counts.set(x, (counts.get(x) ?? 0) + 1);
+  return counts;
+};
+const countOf = (xs, x) => xs.filter((y) => y === x).length;
+/** The `rows --inventory` text: per file its titles in source order with their nesting, line and assertion count, and the totals. */
+const inventoryText = (base) =>
+  [...base].flatMap(([file, calls]) => {
+    const kinds = tallyOf(calls.map((c) => c.kind));
+    const asserted = calls.reduce((n, c) => n + c.assertions.length, 0);
+    return [
+      `${file}: ${calls.length} titles (${["describe", "it", "test"].map((k) => `${kinds.get(k) ?? 0} ${k}`).join(", ")}), ${asserted} assertions`,
+      ...calls.map((c) => `  ${String(c.line).padStart(4)}  ${[...c.path.map(() => "describe"), c.kind].join(" > ")} :: ${c.title}  [${c.assertions.length} assertions]`),
+    ];
+  });
+
+// ---- the early phase modes: the rows ledger ----
+
+/** The nine title-bearing test files the phase edits, all in `packages/core/test/`. */
+const EDITED_TESTS = [
+  "packages/core/test/DecisionHistory.test.ts",
+  "packages/core/test/SignatureHistory.test.ts",
+  "packages/core/test/LeafNeeds.test.ts",
+  "packages/core/test/PortFacts.characterisation.test.ts",
+  "packages/core/test/PortRemote.test.ts",
+  "packages/core/test/surface.test.ts",
+  "packages/core/test/DecisionHistory.tst.ts",
+  "packages/core/test/SignatureHistory.tst.ts",
+  "packages/core/test/LeafNeeds.tst.ts",
+];
+/** Every file under these at phase_base but `NET_EXCEPT` is the net: byte-identical to phase_base until the close, none deleted or renamed. */
+const NET_DIRS = ["packages/core/test", "packages/devtools/test"];
+/** The nine edited files and `fixtureJudgement.ts`, a helper with no title. */
+const NET_EXCEPT = [...EDITED_TESTS, "packages/core/test/fixtureJudgement.ts"];
+/** The two characterisation files the phase's first code commits add, held from their birth commit to the close. */
+const BASE_PINS = ["packages/core/test/LeafRowAgreement.test.ts", "packages/devtools/test/model/Remedies.outcomes.test.ts"];
+/** The consts of the first pin file whose text is held as written: the literal expectations. */
+const PINNED_TABLES = ["EXPECTED_SIGNATURE_OUTCOMES", "EXPECTED_ACTED_OUTCOMES"];
+/** The consts of the first pin file whose body may change, with its imports, when the row moves: the four readers. */
+const ADAPTERS = ["readSignatureThroughPort", "readSignatureThroughJudgement", "readActedThroughPort", "readActedThroughJudgement"];
+/** The names the move removes: none of them stays in a package's source or test. */
+const OLD_NAMES = ["signatureAnswerOf", "SignatureAnswer", "signatureAnswerFromSignatures", "actedAnswerFromEvents"];
+const ROWS_MD = `${D}97-ROWS.md`;
+const ROW_FATES = ["open", "kept", "retargeted", "renamed", "moved", "deleted"];
+/** The test file whose absence makes table three required: the devtools characterisation of what Remedies does per outcome and per skip. */
+const OUTCOMES_TEST = BASE_PINS[1];
+/** What table three must cover when the devtools characterisation does not exist: a word each cited row's first cell holds, in lower case. */
+const REMEDY_LABELS = ["held", "none on file", "none matching", "not performed", "missingresourceid", "unreadable"];
+
+/** The text of a ledger cell wholly wrapped in one code span (of any backtick count), without it. */
+const unwrapCell = (s) => {
+  const m = /^(`+) ?([\s\S]*?) ?\1$/.exec(s);
+  return m === null || m[2].includes(m[1]) ? s : m[2];
+};
+/** The cells of a ledger table line: `\|` is a pipe inside a cell. */
+const ledgerCells = (line) =>
+  line
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/\|$/, "")
+    .split(/(?<!\\)\|/)
+    .map((c) => c.replaceAll("\\|", "|").trim());
+/** An assertion as the ledger and the reader compare it: a code span stripped, whitespace collapsed, no closing semicolon. */
+const normalizeAssertion = (s) => collapse(unwrapCell(s)).replace(/;$/, "");
+/**
+ * The four tables of the ledger, each named by its header line: `base` (`| File | Base title | Fate | Target or reason |`) as `{ path,
+ * file, title, fate, target }`, `added` (`| File | Added title | Reason |`) as `{ path, file, title, reason }`, `cited`
+ * (`| Outcome or skip | Cited title | File |`) as `{ outcome, title, file }` and `removed` (`| File | Title | Removed assertion | Reason |`)
+ * as `{ path, file, title, text, reason }`; `path` the edited file the File cell names (by path or by name) or undefined. A line of a
+ * table that has the wrong number of cells, or that follows no header, is `malformed`.
+ */
+const ledgerTables = (md, files) => {
+  const pathOf = (file) => files.find((p) => p === unwrapCell(file) || basename(p) === unwrapCell(file));
+  const out = { base: [], added: [], cited: [], removed: [], malformed: [] };
+  let cur;
+  for (const line of md.split("\n")) {
+    if (!line.startsWith("|")) {
+      cur = undefined;
+      continue;
+    }
+    const cells = ledgerCells(line);
+    if (cells.every((x) => /^:?-+:?$/.test(x))) continue;
+    const [a, b, c] = cells;
+    if (a === "File" && b === "Base title") cur = "base";
+    else if (a === "File" && b === "Added title") cur = "added";
+    else if (a === "Outcome or skip" && b === "Cited title") cur = "cited";
+    else if (a === "File" && b === "Title" && c === "Removed assertion") cur = "removed";
+    else if (cur === "base" && cells.length === 4) out.base.push({ path: pathOf(a), file: unwrapCell(a), title: unwrapCell(b), fate: unwrapCell(c), target: cells[3] });
+    else if (cur === "added" && cells.length === 3) out.added.push({ path: pathOf(a), file: unwrapCell(a), title: unwrapCell(b), reason: c });
+    else if (cur === "cited" && cells.length === 3) out.cited.push({ outcome: unwrapCell(a), title: unwrapCell(b), file: unwrapCell(c) });
+    else if (cur === "removed" && cells.length === 4) out.removed.push({ path: pathOf(a), file: unwrapCell(a), title: unwrapCell(b), text: normalizeAssertion(c), reason: cells[3] });
+    else out.malformed.push(line.trim());
+  }
+  return out;
+};
+/**
+ * Reasons the ledger is not the base titles with their fates, the added titles, the cited rows and the removed assertions:
+ *   - a base title without exactly its rows (a title is held by its whole text), a row for a title the base did not hold or for a file
+ *     that is not edited, an unknown fate, a `renamed` or `moved` fate with no target that exists, a fate the tree does not bear out, an
+ *     `open` fate once the title changed (or at all with `close`) or an added title the second table does not list exactly;
+ *   - an assertion lost with no table-four row: for a title whose fate is `kept`, `retargeted`, `renamed` or `moved`, fewer assertions in
+ *     its target at HEAD than at phase_base less its table-four rows, and, for a `kept` or `open` title, any base assertion text with
+ *     fewer copies than at phase_base less its rows (a retargeted, renamed or moved fate explains a changed text and never a lost line);
+ *   - a table-four row that is not exact: a file outside the edited ones, a title that is no base title or whose fate is `deleted` or
+ *     `open`, a text none of the title's assertions at phase_base was, more rows than copies, or a target whose copies of the text are
+ *     not exactly the base copies less the rows (so a line still in the title and a line gone with no row both fail);
+ *   - with `close`, a table three that is empty or misses one of the outcomes and skips when the devtools characterisation does not
+ *     exist, and a cited row whose title is not in its file.
+ * `base` and `head` map each edited file to its `titleCalls`; `targetCalls(file)` reads the calls of the file a `moved` fate or a cited
+ * row names (by path or by name), or undefined. An empty ledger is refused, and so is an edited file with no title at phase_base.
+ */
+const judgeRows = ({ md, base, head, close, targetCalls, files = EDITED_TESTS, outcomesExist = true }) => {
+  if (md === undefined || md.trim() === "") return [`${ROWS_MD} does not exist or is empty`];
+  const bad = [];
+  const { base: rows, added, cited, removed, malformed } = ledgerTables(md, files);
+  for (const line of malformed) bad.push(`${ROWS_MD} has a table line that is no row of its table: ${line}`);
+  for (const r of [...rows, ...added, ...removed]) if (r.path === undefined) bad.push(`${ROWS_MD} has a row for ${r.file}, which is no edited test file`);
+  const named = (calls, title) => calls.filter((c) => c.title === title);
+  const bodiesOf = (calls, title) => named(calls, title).map((c) => c.body);
+  const assertionsAt = (calls, title) => named(calls, title).flatMap((c) => c.assertions);
+  /** The calls at HEAD a base row's fate says its title is now: undefined when its target file cannot be read. */
+  const landedOf = (r, now) => {
+    const target = unwrapCell(r.target);
+    if (r.fate === "renamed") return named(now, target);
+    if (r.fate === "moved") {
+      const m = /^(\S.*?) :: (\S.*)$/.exec(target);
+      const calls = m === null ? undefined : targetCalls(unwrapCell(m[1]));
+      return calls === undefined ? undefined : named(calls, unwrapCell(m[2]));
+    }
+    return r.fate === "deleted" ? [] : named(now, r.title);
+  };
+  for (const path of files) {
+    const f = basename(path);
+    const was = base.get(path);
+    if (was === undefined || was.length === 0) {
+      bad.push(was === undefined ? `${path} does not exist at phase_base` : `${path} holds no title at phase_base`);
+      continue;
+    }
+    const mine = rows.filter((r) => r.path === path);
+    const wanted = tallyOf(was.map((c) => c.title));
+    const given = tallyOf(mine.map((r) => r.title));
+    for (const [t, n] of wanted) if ((given.get(t) ?? 0) !== n) bad.push(`${ROWS_MD} has ${given.get(t) ?? 0} rows for the base title of ${f}: ${t}${n > 1 ? ` (${n} at phase_base)` : ""}`);
+    for (const t of given.keys()) if (!wanted.has(t)) bad.push(`${ROWS_MD} has a row for a title ${f} did not hold at phase_base: ${t}`);
+    const now = head.get(path) ?? [];
+    for (const r of mine) {
+      const where = `the row of ${f}: ${r.title}`;
+      const target = unwrapCell(r.target);
+      const bodied = !was.some((c) => c.title === r.title && c.kind === "describe");
+      const landed = ROW_FATES.includes(r.fate) ? landedOf(r, now) : [];
+      if (!ROW_FATES.includes(r.fate)) bad.push(`${where} has the fate ${r.fate}, not one of ${ROW_FATES.join(", ")}`);
+      else if (r.fate === "open") {
+        if (close) bad.push(`${where} is still open`);
+        else if (JSON.stringify(bodiesOf(was, r.title)) !== JSON.stringify(bodiesOf(now, r.title))) bad.push(`${where} is open and its title changed in ${f}`);
+      } else if (r.fate === "kept" || r.fate === "retargeted") {
+        if (landed.length === 0) bad.push(`${where} says ${r.fate} and the title is not in ${f} now`);
+        else if (r.fate === "retargeted" && bodied && JSON.stringify(bodiesOf(was, r.title)) === JSON.stringify(bodiesOf(now, r.title))) bad.push(`${where} says retargeted and its body is unchanged`);
+      } else if (r.fate === "renamed") {
+        if (target === "") bad.push(`${where} says renamed and names no new title`);
+        else {
+          if (named(now, r.title).length > 0) bad.push(`${where} says renamed and the old title is still in ${f}`);
+          if (landed.length === 0) bad.push(`${where} says renamed to ${target}, which is not in ${f} now`);
+        }
+      } else if (r.fate === "moved") {
+        const m = /^(\S.*?) :: (\S.*)$/.exec(target);
+        if (m === null) bad.push(`${where} says moved and names no target as <file> :: <title>`);
+        else if (landed === undefined || landed.length === 0) bad.push(`${where} says moved to ${m[1]} :: ${m[2]}, which does not exist`);
+      } else if (r.target.trim() === "") bad.push(`${where} says deleted and gives no reason`);
+      else if (!/`[^`]+`/.test(r.target)) bad.push(`${where} says deleted and names no holder of the property in backticks`);
+      if (landed !== undefined && landed.length > 0 && r.fate !== "deleted") {
+        const was1 = assertionsAt(was, r.title);
+        const now1 = landed.flatMap((c) => c.assertions);
+        const mineRemoved = removed.filter((x) => x.path === path && x.title === r.title);
+        if (r.fate !== "open" && now1.length < was1.length - mineRemoved.length) bad.push(`${where} lost ${was1.length - mineRemoved.length - now1.length} assertion(s) with no table-four row: ${was1.length} at phase_base, ${now1.length} now, ${mineRemoved.length} named in table four`);
+        if (r.fate === "kept" || r.fate === "open") {
+          for (const t of new Set(was1)) if (countOf(now1, t) < countOf(was1, t) - mineRemoved.filter((x) => x.text === t).length) bad.push(`${where} says ${r.fate} and lost the assertion: ${t}`);
+        }
+      }
+    }
+    // The titles the file gained: what it holds now beyond its base titles, less each rename's target; the second table lists exactly those.
+    const gained = tallyOf(now.map((c) => c.title));
+    for (const [t, n] of wanted) gained.set(t, (gained.get(t) ?? 0) - n);
+    for (const r of mine) if (r.fate === "renamed" && unwrapCell(r.target) !== "") gained.set(unwrapCell(r.target), (gained.get(unwrapCell(r.target)) ?? 0) - 1);
+    const listed = tallyOf(added.filter((a) => a.path === path).map((a) => a.title));
+    for (const [t, n] of gained) if (n > 0 && (listed.get(t) ?? 0) !== n) bad.push(`${ROWS_MD} lists ${listed.get(t) ?? 0} of the ${n} copies of the title ${f} gained: ${t}`);
+    for (const t of listed.keys()) if ((gained.get(t) ?? 0) <= 0) bad.push(`${ROWS_MD} lists an added title ${f} did not gain: ${t}`);
+  }
+  // Table four, judged row by row against what phase_base and HEAD hold.
+  const judged = new Set();
+  for (const r of removed) {
+    if (r.path === undefined) continue;
+    const f = basename(r.path);
+    const where = `the table-four row of ${f}: ${r.title}`;
+    const fates = rows.filter((x) => x.path === r.path && x.title === r.title);
+    if (fates.length === 0) {
+      bad.push(`${where} names a title that is no base title of ${f}`);
+      continue;
+    }
+    const barred = fates.find((x) => x.fate === "deleted" || x.fate === "open");
+    if (barred !== undefined) {
+      bad.push(`${where} names a title whose fate is ${barred.fate}, which loses no assertion by a row`);
+      continue;
+    }
+    const was1 = assertionsAt(base.get(r.path) ?? [], r.title);
+    if (!was1.includes(r.text)) {
+      bad.push(`${where} names an assertion the title did not hold at phase_base: ${r.text}`);
+      continue;
+    }
+    const key = `${r.path}\0${r.title}\0${r.text}`;
+    if (judged.has(key)) continue;
+    judged.add(key);
+    const k = removed.filter((x) => x.path === r.path && x.title === r.title && x.text === r.text).length;
+    const b = countOf(was1, r.text);
+    if (k > b) {
+      bad.push(`${where} is written ${k} times for an assertion the title held ${b} time(s): ${r.text}`);
+      continue;
+    }
+    const landed = landedOf(fates[0], head.get(r.path) ?? []);
+    if (landed === undefined || landed.length === 0) continue;
+    const c = countOf(landed.flatMap((x) => x.assertions), r.text);
+    if (c > b - k) bad.push(`${where} names an assertion still in the title: ${c} cop${c === 1 ? "y" : "ies"} now, ${b - k} expected after ${k} removal(s): ${r.text}`);
+    else if (c < b - k) bad.push(`${where} names ${k} removal(s) of an assertion the title lost ${b - c} time(s): ${r.text}`);
+  }
+  // Table three: the cited rows exist, and when the devtools characterisation does not, they cover every outcome and skip.
+  for (const r of cited) {
+    const calls = targetCalls(r.file);
+    if (calls === undefined) bad.push(`${ROWS_MD} cites ${r.file}, which is no test file of the repository`);
+    else if (named(calls, r.title).length === 0) bad.push(`${ROWS_MD} cites ${r.title}, which is not in ${r.file}`);
+  }
+  if (close && !outcomesExist) {
+    if (cited.length === 0) bad.push(`${ROWS_MD} has no cited row and ${OUTCOMES_TEST} does not exist`);
+    for (const label of REMEDY_LABELS) if (!cited.some((r) => r.outcome.toLowerCase().includes(label))) bad.push(`${ROWS_MD} cites no existing row for the outcome or skip "${label}", and ${OUTCOMES_TEST} does not exist`);
+  }
+  return [...new Set(bad)];
+};
+/** Every file under `dir` in the working tree, as repository-relative paths, without any `node_modules`. */
+const filesUnder = (dir) =>
+  existsSync(dir)
+    ? readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.name === "node_modules" ? [] : e.isDirectory() ? filesUnder(`${dir}/${e.name}`) : [`${dir}/${e.name}`]))
+    : [];
+/** The test file a name or a path points at, in the net directories of the working tree, or undefined when none or several match. */
+const testFileNamed = (name) => {
+  if (name.includes("/")) return existsSync(name) ? name : undefined;
+  const found = NET_DIRS.flatMap(filesUnder).filter((p) => basename(p) === name);
+  return found.length === 1 ? found[0] : undefined;
+};
+/** The text of every `.ts`, `.tsx` and `.mts` file under `dir` in the working tree, by repository-relative path. */
+const sourcesUnder = (dir) => new Map(filesUnder(dir).filter((p) => /\.(?:ts|tsx|mts)$/.test(p)).map((p) => [p, readText(p)]));
+/** The title calls of a test file of the working tree, or undefined when it is none. */
+const callsOfFile = (name) => {
+  const path = testFileNamed(name);
+  const text = path === undefined ? undefined : maybe(path);
+  return text === undefined ? undefined : titleCalls(astOf([{ ext: extOf(path), text }])[0], text);
+};
+
+// ---- the early phase modes: the net and the base pins ----
+
+/**
+ * Reasons a net file differs from phase_base. `base` is every path under the net directories at phase_base, `status` the entries of
+ * `git diff -M --name-status` against it (the status code, then the path or the old and new paths). A new file beside the net is
+ * no entry of a path in `base`, so it passes. A net directory that holds no file at phase_base is refused: nothing is judged.
+ */
+const judgeNet = (base, status, edited = NET_EXCEPT, dirs = NET_DIRS) => {
+  const net = new Set(base.filter((p) => !edited.includes(p)));
+  const bad = dirs.filter((d) => ![...net].some((p) => p.startsWith(`${d}/`))).map((d) => `phase_base holds no net file under ${d}: nothing is judged there`);
+  for (const [code, from, to] of status) {
+    if (!net.has(from)) continue;
+    bad.push(code.startsWith("R") ? `${from} was renamed to ${to}` : code === "D" ? `${from} was deleted` : `${from} differs from phase_base (${code})`);
+  }
+  return bad;
+};
+/** The start of `text`'s comments that sit right before index `at` (a doc comment or a run of line comments), so a cut takes them with the statement. */
+const withLeadingComments = (text, at) => {
+  let start = at;
+  for (;;) {
+    const before = text.slice(0, start).trimEnd();
+    if (before.endsWith("*/")) start = before.lastIndexOf("/*");
+    else if (/(?:^|\n)[ \t]*\/\/[^\n]*$/.test(before)) start = before.search(/[ \t]*\/\/[^\n]*$/);
+    else return start;
+    if (start < 0) return at;
+  }
+};
+/**
+ * What a pin file is judged on: its titles in order with their nesting, the text of each pinned table's statement, and the rest of
+ * the text once its import declarations and its adapters (each with the comments right before it) are cut out. `pinned` and
+ * `adapters` name consts; a pinned table the file does not hold is `undefined` in the map.
+ */
+const pinView = (text, tree, pinned = PINNED_TABLES, adapters = ADAPTERS) => {
+  const titles = titleCalls(tree, text).map((c) => [c.kind, c.path.join(" > "), c.title]);
+  const tables = new Map(pinned.map((name) => [name, undefined]));
+  const cuts = [];
+  for (const st of statementsOf(tree)) {
+    if (st.k === "ImportDeclaration") cuts.push([st.s, st.e]);
+    else if (st.k === "VariableStatement") {
+      for (const d of declsOf(st)) {
+        if (pinned.includes(nameOfNode(d))) tables.set(nameOfNode(d), text.slice(st.s, st.e));
+        else if (adapters.includes(nameOfNode(d))) cuts.push([withLeadingComments(text, st.s), st.e]);
+      }
+    }
+  }
+  const rest = [...cuts].sort((a, b) => b[0] - a[0]).reduce((t, [s, e]) => t.slice(0, s) + t.slice(e), text);
+  return { titles, tables, rest };
+};
+/**
+ * Reasons a pin file is not what its birth commit made. `file` and `subject` name the pin and its commit, `births` is how many
+ * commits since phase_base have the subject, `base` the text at phase_base, and `born` and `head` the `{ text, view }` of the file at the
+ * birth commit and now (undefined when absent). With `whole` the file is held byte for byte; otherwise its titles, the text of each
+ * pinned table and the text beyond its imports and adapters are held, so only an import line and an adapter's body may differ.
+ */
+const judgePin = ({ file, subject, births, base, born, head, whole, pinned = PINNED_TABLES }) => {
+  const bad = births === 1 ? [] : [`${births} commits since phase_base have the subject ${String(subject)}, not one`];
+  if (base !== undefined) bad.push(`${file} is already in phase_base, so it is no base pin`);
+  if (born === undefined) bad.push(`${file} does not exist at its birth commit`);
+  if (head === undefined) bad.push(`${file} does not exist now`);
+  if (born === undefined || head === undefined) return bad;
+  if (whole) return born.text === head.text ? bad : [...bad, `${file} differs from its text at its birth commit`];
+  if (JSON.stringify(born.view.titles) !== JSON.stringify(head.view.titles)) bad.push(`${file} holds other titles than at its birth commit`);
+  for (const name of pinned) {
+    if (born.view.tables.get(name) === undefined) bad.push(`${file} has no ${name} at its birth commit`);
+    else if (head.view.tables.get(name) === undefined) bad.push(`${file} has no ${name} now`);
+    else if (born.view.tables.get(name) !== head.view.tables.get(name)) bad.push(`${name} of ${file} differs from its text at its birth commit`);
+  }
+  if (born.view.rest !== head.view.rest) bad.push(`${file} differs from its birth commit beyond its imports and its adapters`);
+  return bad;
+};
+/** The subject of the first-wave commit that adds the pin `file`, read from the table, or undefined. */
+const birthSubjectOf = (file) => PHASE_COMMITS.find((r) => r.plan === "09" && r.paths.includes(file))?.subject;
+
+// ---- the early phase modes: the shape the move leaves ----
+
+const CORE_SRC = "packages/core/src";
+/** The eight files `shape` reads declarations of, by role. */
+const SHAPE_FILES = {
+  match: `${CORE_SRC}/SignatureMatch.ts`,
+  needs: `${CORE_SRC}/LeafNeeds.ts`,
+  acted: `${CORE_SRC}/DecisionHistory.ts`,
+  history: `${CORE_SRC}/SignatureHistory.ts`,
+  access: `${CORE_SRC}/PortAccess.ts`,
+  walk: `${CORE_SRC}/Walk.ts`,
+  barrel: `${CORE_SRC}/index.ts`,
+  remedies: "packages/devtools/src/model/Remedies.ts",
+};
+/** The files that read `signatureMatches` once the move has happened: the row, and the span's `disclose`. */
+const MATCH_READERS = [SHAPE_FILES.history, SHAPE_FILES.match];
+/** The three names the barrel loses. */
+const REMOVED_EXPORTS = ["SignatureAnswer", "signatureAnswerFromSignatures", "actedAnswerFromEvents"];
+
+/** The import declarations of a file: `{ from, typeOnly, bare, namespace, names }` each, `names` the names imported (not their local aliases). */
+const importsOf = (tree) =>
+  statementsOf(tree)
+    .filter((s) => s.k === "ImportDeclaration")
+    .map((s) => {
+      const clause = fld(s, "importClause");
+      const bindings = clause === undefined ? undefined : fld(clause, "namedBindings");
+      return {
+        from: fld(s, "moduleSpecifier")?.t,
+        typeOnly: clause?.ty === true,
+        bare: clause === undefined,
+        namespace: bindings?.k === "NamespaceImport",
+        names: bindings?.k === "NamedImports" ? fldAll(bindings, "elements").map((e) => fld(e, "propertyName")?.t ?? nameOfNode(e)) : [],
+      };
+    });
+const DECLARING_KINDS = ["FunctionDeclaration", "TypeAliasDeclaration", "InterfaceDeclaration", "ClassDeclaration", "EnumDeclaration"];
+/** The top-level declarations of a file, a const per declarator: `{ name, kind, node, stmt }`. */
+const declaredOf = (tree) =>
+  statementsOf(tree).flatMap((st) =>
+    st.k === "VariableStatement" ? declsOf(st).map((d) => ({ name: nameOfNode(d), kind: "const", node: d, stmt: st })) : DECLARING_KINDS.includes(st.k) ? [{ name: nameOfNode(st), kind: st.k, node: st, stmt: st }] : [],
+  );
+const declsNamed = (tree, name) => declaredOf(tree).filter((d) => d.name === name);
+/** The expression under any `satisfies`, `as` and parentheses around it. */
+const unwrapped = (n) => (n !== undefined && ["SatisfiesExpression", "AsExpression", "ParenthesizedExpression"].includes(n.k) ? unwrapped(fld(n, "expression")) : n);
+/** The string literals of a union of string-literal types in order, or undefined when the type is anything else. */
+const unionLiterals = (type) => {
+  if (type === undefined) return undefined;
+  const members = type.k === "UnionType" ? fldAll(type, "types") : [type];
+  const out = [];
+  for (const m of members) {
+    const literal = m.k === "LiteralType" ? fld(m, "literal") : undefined;
+    if (literal?.k !== "StringLiteral") return undefined;
+    out.push(literal.t);
+  }
+  return out;
+};
+/** Every node under `root` (and `root` itself) for which `test(node, ancestors)` holds. */
+const nodesWhere = (root, test) => {
+  const found = [];
+  walkTree(root, (n, up) => {
+    if (test(n, up)) found.push(n);
+  });
+  return found;
+};
+/** The reads of `name` in a file: its identifiers outside an import and outside the name a declaration or a property gives. */
+const readsOf = (tree, name) => nodesWhere(tree, (n, up) => n.k === "Identifier" && n.t === name && !up.some((a) => a.k === "ImportDeclaration") && !(up.length > 0 && fld(up.at(-1), "name") === n));
+const callsOf = (root, name) => nodesWhere(root, (n) => n.k === "CallExpression" && fld(n, "expression")?.k === "Identifier" && fld(n, "expression").t === name);
+const sameOrder = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+/** `signatureOutcomeOf`'s row and its outcome type, in the leaf `SignatureMatch.ts`; `baseMatches` is `signatureMatches`'s statement at phase_base. */
+const shapeMatch = ({ text, tree }, baseMatches) => {
+  const f = basename(SHAPE_FILES.match);
+  const bad = [];
+  for (const i of importsOf(tree)) {
+    if (!i.typeOnly) bad.push(`${f} has an import that is not type-only: ${String(i.from)}`);
+    else if (!["./Policy.ts", "./Signature.ts"].includes(i.from)) bad.push(`${f} imports ${String(i.from)}, which a leaf of the rows does not`);
+  }
+  const outcome = declsNamed(tree, "SignatureOutcome");
+  if (outcome.length !== 1 || outcome[0].kind !== "TypeAliasDeclaration" || !isExported(outcome[0].stmt)) bad.push(`${f} does not export SignatureOutcome as one type alias`);
+  else if (!sameOrder(unionLiterals(fld(outcome[0].node, "type")), ["Held", "NoneOnFile", "NoneMatching"])) bad.push(`${f} does not declare SignatureOutcome as exactly "Held" | "NoneOnFile" | "NoneMatching"`);
+  const row = declsNamed(tree, "signatureOutcomeOf");
+  const arrow = row.length === 1 && row[0].kind === "const" && isExported(row[0].stmt) ? unwrapped(fld(row[0].node, "initializer")) : undefined;
+  if (arrow?.k !== "ArrowFunction") bad.push(`${f} does not export signatureOutcomeOf as one arrow function`);
+  else {
+    const [leaf, list] = fldAll(arrow, "parameters").map((p) => fld(p, "type"));
+    const returned = fld(arrow, "type");
+    if (fldAll(arrow, "parameters").length !== 2) bad.push(`signatureOutcomeOf takes ${fldAll(arrow, "parameters").length} parameters, not the leaf and the signature list`);
+    else {
+      if (leaf === undefined || !text.slice(leaf.s, leaf.e).includes("HasSignature")) bad.push("the first parameter of signatureOutcomeOf is not the HasSignature leaf");
+      if (list === undefined || !text.slice(list.s, list.e).includes("Signature")) bad.push("the second parameter of signatureOutcomeOf is not the signature list");
+    }
+    if (returned?.k !== "TypeReference" || fld(returned, "typeName")?.t !== "SignatureOutcome") bad.push("signatureOutcomeOf does not return SignatureOutcome");
+  }
+  if (declsNamed(tree, "signatureAnswerOf").length > 0) bad.push(`${f} still declares signatureAnswerOf`);
+  const matches = declsNamed(tree, "signatureMatches");
+  if (matches.length !== 1) bad.push(`${f} does not declare signatureMatches once`);
+  else if (baseMatches !== undefined && text.slice(matches[0].stmt.s, matches[0].stmt.e) !== baseMatches) bad.push("signatureMatches differs from its text at phase_base");
+  return bad;
+};
+/** `LeafNeeds.ts`: no port module behind it, the rows read from where they live, and the guard still here. */
+const shapeNeeds = ({ text, tree }) => {
+  const f = basename(SHAPE_FILES.needs);
+  const bad = [];
+  const imports = importsOf(tree);
+  if (imports.some((i) => i.from === "./SignatureHistory.ts")) bad.push(`${f} still imports ./SignatureHistory.ts`);
+  const imported = (from, name) => imports.some((i) => i.from === from && i.names.includes(name));
+  for (const [from, name] of [["./DecisionHistory.ts", "ACTED_ROWS"], ["./DecisionHistory.ts", "ActedOutcome"], ["./SignatureMatch.ts", "signatureOutcomeOf"], ["./SignatureMatch.ts", "SignatureOutcome"]]) {
+    if (!imported(from, name)) bad.push(`${f} does not import ${name} from ${from}`);
+  }
+  for (const name of ["actedRow", "ActedOutcome", "SignatureOutcome"]) if (declsNamed(tree, name).length > 0) bad.push(`${f} still declares ${name}`);
+  const table = declsNamed(tree, "LEAF_VERDICTS");
+  const rows = table.length === 1 ? unwrapped(fld(table[0].node, "initializer")) : undefined;
+  if (rows?.k !== "ObjectLiteralExpression") bad.push(`${f} does not declare LEAF_VERDICTS as one object literal`);
+  else {
+    const textOfRow = (name) => {
+      const p = fldAll(rows, "properties").find((x) => nameOfNode(x) === name);
+      const value = p === undefined ? undefined : fld(p, "initializer");
+      return value === undefined ? undefined : collapse(text.slice(value.s, value.e));
+    };
+    for (const [name, want] of [["HasSignature", "signatureOutcomeOf"], ["HasActed", "ACTED_ROWS.HasActed"], ["HasNotActed", "ACTED_ROWS.HasNotActed"]]) {
+      if (textOfRow(name) !== want) bad.push(`LEAF_VERDICTS.${name} is ${String(textOfRow(name))}, not ${want}`);
+    }
+  }
+  const guard = declsNamed(tree, "isHeld");
+  if (guard.length !== 1 || guard[0].kind !== "const" || !isExported(guard[0].stmt)) bad.push(`${f} does not export isHeld`);
+  const outcome = declsNamed(tree, "LeafOutcome");
+  if (outcome.length !== 1 || outcome[0].kind !== "TypeAliasDeclaration" || !isExported(outcome[0].stmt)) bad.push(`${f} does not export LeafOutcome`);
+  const rowTypes = declsNamed(tree, "LeafVerdictRows");
+  const member = rowTypes.length === 1 ? fldAll(rowTypes[0].node, "members").find((m) => nameOfNode(m) === "HasSignature") : undefined;
+  const signature = member === undefined ? undefined : fld(member, "type");
+  if (signature === undefined || fldAll(signature, "parameters").length !== 2) bad.push("LeafVerdictRows.HasSignature does not take the leaf and the signature list");
+  return bad;
+};
+/** `DecisionHistory.ts`: the acted outcome, its two-signature row and the closed record of the two rows. */
+const shapeActed = ({ tree }) => {
+  const f = basename(SHAPE_FILES.acted);
+  const bad = [];
+  const outcome = declsNamed(tree, "ActedOutcome");
+  if (outcome.length !== 1 || outcome[0].kind !== "TypeAliasDeclaration" || !isExported(outcome[0].stmt)) bad.push(`${f} does not export ActedOutcome as one type alias`);
+  else if (!sameOrder(unionLiterals(fld(outcome[0].node, "type")), ["Held", "Unknown", "Performed", "NotPerformed"])) bad.push(`${f} does not declare ActedOutcome as exactly "Held" | "Unknown" | "Performed" | "NotPerformed"`);
+  const row = declsNamed(tree, "ActedRow");
+  if (row.length !== 1 || row[0].kind !== "InterfaceDeclaration") bad.push(`${f} does not declare ActedRow as one interface`);
+  else {
+    if (isExported(row[0].stmt)) bad.push("ActedRow is exported");
+    const signatures = fldAll(row[0].node, "members").filter((m) => m.k === "CallSignature").length;
+    if (signatures !== 2) bad.push(`ActedRow has ${signatures} call signatures, not two`);
+  }
+  const maker = declsNamed(tree, "actedRow");
+  if (maker.length !== 1 || maker[0].kind !== "FunctionDeclaration") bad.push(`${f} does not declare actedRow as one function declaration with no overload of its own`);
+  else {
+    const fn = maker[0].node;
+    if (isExported(fn)) bad.push("actedRow is exported");
+    if (fldAll(fn, "typeParameters").length === 0) bad.push("actedRow is not generic");
+    const body = fld(fn, "body");
+    const inner = body === undefined ? [] : fldAll(body, "statements").filter((s) => s.k === "FunctionDeclaration" && nameOfNode(s) === "row");
+    const overloads = inner.filter((s) => fld(s, "body") === undefined).length;
+    if (inner.length - overloads !== 1 || overloads !== 2) bad.push(`the row inside actedRow has ${overloads} overload signatures and ${inner.length - overloads} bodies, not two and one`);
+    const returned = body === undefined ? [] : fldAll(body, "statements").filter((s) => s.k === "ReturnStatement" && fld(s, "expression")?.t === "row");
+    if (returned.length !== 1) bad.push("actedRow does not return its row");
+  }
+  const rows = declsNamed(tree, "ACTED_ROWS");
+  const record = rows.length === 1 && rows[0].kind === "const" && isExported(rows[0].stmt) ? unwrapped(fld(rows[0].node, "initializer")) : undefined;
+  if (record?.k !== "ObjectLiteralExpression") bad.push(`${f} does not export ACTED_ROWS as one object literal`);
+  else if (!sameOrder(sorted(fldAll(record, "properties").map(nameOfNode)), ["HasActed", "HasNotActed"])) bad.push(`ACTED_ROWS has the keys ${fldAll(record, "properties").map(nameOfNode).join(", ")}, not exactly HasActed and HasNotActed`);
+  if (declsNamed(tree, "actedOutcomeFromEvents").length !== 1) bad.push(`${f} does not declare actedOutcomeFromEvents once`);
+  if (declsNamed(tree, "actedAnswerFromEvents").length > 0) bad.push(`${f} still declares actedAnswerFromEvents`);
+  return bad;
+};
+/** `SignatureHistory.ts`: the fixture judgement renamed, the answer type gone and the span still reading the match. */
+const shapeHistory = ({ tree }) => {
+  const f = basename(SHAPE_FILES.history);
+  const bad = [];
+  for (const name of ["SignatureAnswer", "signatureAnswerFromSignatures"]) if (declsNamed(tree, name).length > 0) bad.push(`${f} still declares ${name}`);
+  if (declsNamed(tree, "signatureOutcomeFromSignatures").length !== 1) bad.push(`${f} does not declare signatureOutcomeFromSignatures once`);
+  const discloses = nodesWhere(tree, (n) => ["PropertyAssignment", "MethodDeclaration", "ShorthandPropertyAssignment"].includes(n.k) && nameOfNode(n) === "disclose");
+  if (!discloses.some((d) => callsOf(d, "signatureMatches").length > 0)) bad.push("the span's disclose does not call signatureMatches");
+  return bad;
+};
+/** `PortAccess.ts`: `askSignature` hands back what the port read, unwrapped. */
+const shapeAccess = ({ tree }) => {
+  const f = basename(SHAPE_FILES.access);
+  const bad = [];
+  for (const name of ["signatureAnswerOf", "SignatureAnswer"]) if (readsOf(tree, name).length > 0) bad.push(`${f} still names ${name}`);
+  const ask = declsNamed(tree, "askSignature");
+  if (ask.length !== 1) return [...bad, `${f} does not declare askSignature once`];
+  const returns = nodesWhere(ask[0].node, (n) => n.k === "ReturnStatement");
+  const [only] = returns;
+  const yielded = only === undefined ? undefined : fld(only, "expression");
+  const read = yielded?.k === "YieldExpression" && fld(yielded, "asteriskToken") !== undefined ? fld(yielded, "expression") : undefined;
+  const readsPort = read?.k === "CallExpression" && fld(read, "expression")?.t === "readScoped" && fldAll(read, "arguments")[0]?.t === "signatureHistoryPort";
+  if (returns.length !== 1 || !readsPort) bad.push("askSignature does not return the result of yield* readScoped(signatureHistoryPort, ...) with nothing built from it");
+  return bad;
+};
+/** `Walk.ts`: `evaluateHasSignature` gives the row the leaf and the list. */
+const shapeWalk = ({ tree }) => {
+  const evaluate = declsNamed(tree, "evaluateHasSignature");
+  if (evaluate.length !== 1) return [`${basename(SHAPE_FILES.walk)} does not declare evaluateHasSignature once`];
+  const calls = nodesWhere(evaluate[0].node, (n) => {
+    const callee = n.k === "CallExpression" ? fld(n, "expression") : undefined;
+    return callee?.k === "PropertyAccessExpression" && fld(callee, "expression")?.t === "LEAF_VERDICTS" && nameOfNode(callee) === "HasSignature";
+  });
+  return calls.length === 1 && fldAll(calls[0], "arguments").length === 2 ? [] : ["evaluateHasSignature does not call LEAF_VERDICTS.HasSignature with the leaf and the signature list"];
+};
+const COMPARISONS = new Set(["EqualsEqualsEqualsToken", "ExclamationEqualsEqualsToken", "EqualsEqualsToken", "ExclamationEqualsToken"]);
+/** `Remedies.ts`: held read through `isHeld` three times and compared by hand nowhere. */
+const shapeRemedies = ({ tree }) => {
+  const f = basename(SHAPE_FILES.remedies);
+  const bad = [];
+  if (!importsOf(tree).some((i) => i.from === "@qadi/core" && i.names.includes("isHeld"))) bad.push(`${f} does not import isHeld from @qadi/core`);
+  const calls = callsOf(tree, "isHeld").length;
+  if (calls !== 3) bad.push(`${f} calls isHeld ${calls} times, not three`);
+  for (const n of nodesWhere(tree, (x) => x.k === "BinaryExpression" && COMPARISONS.has(fld(x, "operatorToken")?.k))) {
+    for (const side of [fld(n, "left"), fld(n, "right")]) if (side?.k === "StringLiteral" && ["Held", "Acted", "NotActed"].includes(side.t)) bad.push(`${f} compares with "${side.t}" by hand`);
+  }
+  for (const n of nodesWhere(tree, (x) => x.k === "PropertyAccessExpression" && ["matched", "onFile"].includes(nameOfNode(x)))) bad.push(`${f} reads .${nameOfNode(n)}`);
+  return bad;
+};
+/** The export groups of a barrel: `{ from, typeOnly, names }` each. */
+const exportGroupsOf = (tree) =>
+  statementsOf(tree)
+    .filter((s) => s.k === "ExportDeclaration" && fld(s, "moduleSpecifier") !== undefined && fld(s, "exportClause")?.k === "NamedExports")
+    .map((s) => ({ from: fld(s, "moduleSpecifier").t, typeOnly: s.ty === true, names: fldAll(fld(s, "exportClause"), "elements").map(nameOfNode) }));
+const BARREL_NAMES = [
+  ["./DecisionHistory.ts", false, "actedOutcomeFromEvents"],
+  ["./DecisionHistory.ts", true, "ActedOutcome"],
+  ["./LeafNeeds.ts", false, "isHeld"],
+  ["./LeafNeeds.ts", true, "LeafOutcome"],
+  ["./SignatureHistory.ts", false, "signatureOutcomeFromSignatures"],
+  ["./SignatureMatch.ts", true, "SignatureOutcome"],
+];
+/** The barrel: each new name in the group of the module that declares it, and none of the three removed ones. */
+const shapeBarrel = ({ tree }) => {
+  const groups = exportGroupsOf(tree);
+  const bad = BARREL_NAMES.filter(([from, typeOnly, name]) => !groups.some((g) => g.from === from && g.typeOnly === typeOnly && g.names.includes(name))).map(([from, typeOnly, name]) => `the barrel does not export ${name} in the ${typeOnly ? "type" : "value"} group of ${from}`);
+  for (const g of groups) for (const name of g.names) if (REMOVED_EXPORTS.includes(name)) bad.push(`the barrel still exports ${name}`);
+  return bad;
+};
+/**
+ * Reasons the files are not in the shape the move leaves, per D-02 to D-12's clauses. `files` maps each `SHAPE_FILES` path to its
+ * `{ text, tree }` (undefined when the file is absent), `baseMatches` is `signatureMatches`'s statement at phase_base, `readers` the
+ * files of `packages/core/src` that read `signatureMatches` (outside an import and its own declaration) and `oldHits` the
+ * `{ file, name }` of every old name a package's source or test still holds.
+ */
+const judgeShape = ({ files, baseMatches, readers, oldHits }) => {
+  const bad = [];
+  const judges = { match: (x) => shapeMatch(x, baseMatches), needs: shapeNeeds, acted: shapeActed, history: shapeHistory, access: shapeAccess, walk: shapeWalk, remedies: shapeRemedies, barrel: shapeBarrel };
+  for (const [role, judge] of Object.entries(judges)) {
+    const file = files.get(SHAPE_FILES[role]);
+    if (file === undefined) bad.push(`${SHAPE_FILES[role]} does not exist`);
+    else bad.push(...judge(file));
+  }
+  if (!sameOrder(sorted(readers), sorted(MATCH_READERS))) bad.push(`signatureMatches is read in ${readers.length === 0 ? "no file" : sorted(readers).map((p) => basename(p)).join(" and ")}, not exactly ${MATCH_READERS.map((p) => basename(p)).join(" and ")}`);
+  for (const h of oldHits) bad.push(`${h.file} still names ${h.name}`);
+  return bad;
+};
+/** Every old name a text holds, as a word. */
+const oldNamesIn = (text) => OLD_NAMES.filter((name) => new RegExp(`(?<![\\w$])${escapeRe(name)}(?![\\w$])`).test(text));
+/** The files of `packages/core/src` that read `signatureMatches`, from a Map of path to parsed `{ tree }`. */
+const matchReadersOf = (parsed) => [...parsed].filter(([, { tree }]) => readsOf(tree, "signatureMatches").length > 0).map(([path]) => path);
+
+// ---- the early phase modes: the per-commit proof ----
+
+const COMMITS_MD = join(MAIN_TREE, D, "97-COMMITS.md");
+const SURFACE_BASE = `${D}97-surface-base.json`;
+/** The table's code commits and, with its one gate commit, the commits the proof records and judges, each in the table's order. */
+const CODE_COMMITS = PHASE_COMMITS.filter((r) => r.code).map((r) => r.subject);
+const PROOF_COMMITS = PHASE_COMMITS.filter((r) => r.code || r.gate).map((r) => r.subject);
+/** The commit at and after which the surface is the move's: three names leave and six arrive. */
+const MOVE_COMMIT = PHASE_COMMITS.find((r) => r.plan === "12" && r.subject.startsWith("refactor("))?.subject;
+/** What the surface compare prints at and after the move commit, sorted: the three removals and the six additions, and nothing else. */
+const SURFACE_DELTA = sorted([
+  "REMOVED @qadi/core SignatureAnswer (type)",
+  "REMOVED @qadi/core signatureAnswerFromSignatures (value)",
+  "REMOVED @qadi/core actedAnswerFromEvents (value)",
+  "ADDED @qadi/core signatureOutcomeFromSignatures (value)",
+  "ADDED @qadi/core actedOutcomeFromEvents (value)",
+  "ADDED @qadi/core isHeld (value)",
+  "ADDED @qadi/core LeafOutcome (type)",
+  "ADDED @qadi/core SignatureOutcome (type)",
+  "ADDED @qadi/core ActedOutcome (type)",
+]);
+const PROOF_STEPS = ["typecheck", "build", "house-style", "vitest", "tstyche", "api-surface", "surface"];
+/** The step lines of one commit's proof block. */
+const PROOF_LINE = /^- ([a-z-]+): exit (-?\d+) \| (.*)$/;
+/** The blocks of the proof record as `{ subject, sha, steps }`, `steps` a Map from a step's name to its `{ code, last }`. */
+const proofBlocksOf = (text) => {
+  const blocks = [];
+  let cur;
+  for (const l of text.split("\n")) {
+    const head = /^## (\S.*)$/.exec(l);
+    if (head !== null) {
+      cur = { subject: head[1].trim(), sha: undefined, steps: new Map() };
+      blocks.push(cur);
+      continue;
+    }
+    if (cur === undefined) continue;
+    const sha = /^- sha: ([0-9a-f]{40})$/.exec(l);
+    if (sha !== null && cur.sha === undefined) {
+      cur.sha = sha[1];
+      continue;
+    }
+    const step = PROOF_LINE.exec(l);
+    if (step !== null && !cur.steps.has(step[1])) cur.steps.set(step[1], { code: Number(step[2]), last: step[3] });
+  }
+  return blocks;
+};
+const apiFigureOf = (last) => /^api-surface: (\d+) export\(s\) documented/.exec(last)?.[1];
+/** The difference lines a surface step's key figure lists, in the order it wrote them, or undefined when it lists none. */
+const surfaceDifferencesOf = (last) => {
+  const m = /^surface-diff: \d+ differences?: (.+)$/.exec(last);
+  return m === null ? undefined : m[1].split("; ");
+};
+/**
+ * The key figure of the surface step: the compare's own line when the surfaces are equal, otherwise every difference it names,
+ * sorted and joined, so the record holds exactly what changed and the judge reads the set back.
+ */
+const surfaceFigure = (code, out, err) => {
+  const diffs = lines(stripAnsi(err)).filter((l) => /^(?:REMOVED|ADDED|KIND) /.test(l));
+  return code !== 0 && diffs.length > 0 ? `surface-diff: ${diffs.length} differences: ${sorted(diffs).join("; ")}` : lastLineOf({ out, err });
+};
+/**
+ * Reasons the proof record is not one block per proof commit that exists: a commit without exactly one block, a block of a subject
+ * that is no proof commit of the table (a review fix has none), of a commit that does not exist, or carrying another commit's sha,
+ * blocks out of the table's order or of history's, a missing or non-zero step, a gate 13 figure other than the figure of its side of
+ * the move, a surface compare that did not print `surface-diff: equal` before the move or exactly the move's differences at and after
+ * it, or a test run that did not report passing tests. `commits` are the commits since phase_base, `{ sha, subject }` each. Nothing
+ * to judge (no proof commit and no block) is no reason.
+ */
+const judgeProof = (text, commits, subjects = PROOF_COMMITS, move = MOVE_COMMIT, delta = SURFACE_DELTA) => {
+  const code = commits.filter((c) => subjects.includes(c.subject));
+  const blocks = proofBlocksOf(text ?? "");
+  const bad = [];
+  const where = `${D}97-COMMITS.md`;
+  for (const b of blocks) {
+    const hit = code.find((c) => c.subject === b.subject);
+    if (!subjects.includes(b.subject)) bad.push(`${where} has a block for ${b.subject}, which is no code or gate commit of the phase table`);
+    else if (hit === undefined) bad.push(`${where} has a block for ${b.subject}, whose commit does not exist since phase_base`);
+    else if (b.sha !== hit.sha) bad.push(`the block of ${b.subject} carries ${b.sha === undefined ? "no sha" : b.sha.slice(0, 8)}, not the commit's ${hit.sha.slice(0, 8)}`);
+  }
+  const moveAt = move === undefined ? -1 : subjects.indexOf(move);
+  for (const c of code) {
+    const name = `${c.sha.slice(0, 8)} ${c.subject}`;
+    const mine = blocks.filter((b) => b.subject === c.subject);
+    if (mine.length !== 1) {
+      bad.push(`${where} holds ${mine.length} blocks for ${name}, not one`);
+      continue;
+    }
+    const [b] = mine;
+    const after = moveAt >= 0 && subjects.indexOf(c.subject) >= moveAt;
+    for (const step of PROOF_STEPS) {
+      const s = b.steps.get(step);
+      const expected = step === "surface" && after ? 1 : 0;
+      if (s === undefined) bad.push(`the block of ${name} has no ${step} step`);
+      else if (s.code !== expected) bad.push(`the block of ${name} has ${step} at exit ${s.code}, not ${expected}: ${s.last}`);
+    }
+    const api = b.steps.get("api-surface");
+    const figure = after ? API_FIGURE_AFTER : API_FIGURE;
+    if (api?.code === 0 && apiFigureOf(api.last) !== figure) bad.push(`the block of ${name} documents ${apiFigureOf(api.last) ?? "no figure"} at api-surface, not ${figure}`);
+    const surface = b.steps.get("surface");
+    if (surface !== undefined && !after && surface.code === 0 && !surface.last.startsWith("surface-diff: equal")) bad.push(`the block of ${name} did not print surface-diff: equal`);
+    if (surface !== undefined && after && surface.code === 1) {
+      const got = sorted(surfaceDifferencesOf(surface.last) ?? []);
+      for (const d of delta) if (!got.includes(d)) bad.push(`the surface step of ${name} does not list ${d}`);
+      for (const d of got) if (!delta.includes(d)) bad.push(`the surface step of ${name} lists ${d}, which the move does not change`);
+    }
+    for (const step of ["vitest", "tstyche"]) {
+      const s = b.steps.get(step);
+      if (s?.code === 0 && (!/\d+ passed/.test(s.last) || /\d+ failed/.test(s.last))) bad.push(`the block of ${name} reports no passing ${step} tests: ${s.last}`);
+    }
+  }
+  const at = (b) => ({ table: subjects.indexOf(b.subject), history: commits.findIndex((c) => c.sha === b.sha) });
+  blocks.slice(1).forEach((b, i) => {
+    const [p, n] = [at(blocks[i]), at(b)];
+    if (p.table >= 0 && n.table >= 0 && n.table <= p.table) bad.push(`the block of ${b.subject} is out of the table's order or recorded twice: it follows the block of ${blocks[i].subject}`);
+    else if (p.history >= 0 && n.history >= 0 && n.history < p.history) bad.push(`the block of ${b.subject} is out of history's order: it follows the block of ${blocks[i].subject}`);
+  });
+  return bad;
+};
+const PROOF_HEADER = [
+  "# Per-commit proof",
+  "",
+  "One block per code or gate commit of the phase, written by the phase check's `proof --record \"<subject>\"` right after the commit exists. A",
+  "block lists the commit's sha and one `- <step>: exit <code> | <key figure>` line per command: the type check, the build, the house-style",
+  "gate, the core and devtools tests, the type tests, the api-surface gate, and the built surface compared with the base. The check's `proof`",
+  "passes only when every such commit of the table that exists has exactly one block, in the table's order, with every step at exit 0 (the",
+  "surface compare at and after the move commit exits 1 and lists exactly the move's nine differences).",
+  "",
+].join("\n");
+/** The last non-blank line of a run's output (its error output when it printed none), or with `re` the last line that matches it, cut to 300 characters. */
+const lastLineOf = (r, re) => {
+  const pick = (s) => lines(stripAnsi(s)).map((l) => l.trim()).filter((l) => l !== "" && (re === undefined || re.test(l))).at(-1);
+  return (pick(r.out) ?? pick(r.err) ?? (re === undefined ? "" : lastLineOf(r))).slice(0, 300);
+};
+/** The commands of a commit's proof but the surface, each with the lines whose text is its key figure. */
+const PROOF_COMMANDS = [
+  { step: "typecheck", argv: ["pnpm", "typecheck"] },
+  { step: "build", argv: ["pnpm", "build"] },
+  { step: "house-style", argv: ["node", "scripts/check-house-style.mjs"] },
+  { step: "vitest", argv: ["pnpm", "exec", "vitest", "run", "--project", "core", "--project", "devtools"], figures: [/^Test Files\s/, /^Tests\s/] },
+  { step: "tstyche", argv: ["node", "scripts/run-tstyche.mjs"], figures: [/^Tests:/] },
+  { step: "api-surface", argv: ["node", "scripts/check-api-surface.mjs"] },
+];
+/** Runs the seven steps of one commit's proof against the tree, every step whatever one says: `{ step, code, last }` each. */
+const runProofSteps = (sha) => {
+  const cwd = process.cwd();
+  const root = scratchRoot();
+  mkdirSync(root, { recursive: true });
+  const snapshot = join(root, `surface-${sha.slice(0, 8)}.json`);
+  const hadVitest = existsSync(join(cwd, ".vitest"));
+  try {
+    const steps = PROOF_COMMANDS.map(({ step, argv, figures }) => {
+      const r = run(argv, cwd);
+      return { step, code: r.code, last: figures === undefined ? lastLineOf(r) : figures.map((re) => lastLineOf(r, re)).join("; ") };
+    });
+    const taken = run(["node", "scripts/surface-diff.mjs", "snapshot", snapshot], cwd);
+    const compared = taken.code === 0 ? run(["node", "scripts/surface-diff.mjs", "compare", SURFACE_BASE, snapshot], cwd) : taken;
+    return [...steps, { step: "surface", code: compared.code, last: surfaceFigure(compared.code, compared.out, compared.err) }];
+  } finally {
+    rmSync(snapshot, { force: true });
+    if (!hadVitest) rmSync(join(cwd, ".vitest"), { recursive: true, force: true });
+  }
+};
+/** The block `proof --record` writes for a commit. */
+const proofBlock = (sha, subject, steps) => [`## ${subject}`, `- sha: ${sha}`, ...steps.map((s) => `- ${s.step}: exit ${s.code} | ${s.last}`), ""].join("\n");
+/**
+ * Reasons a commit cannot be recorded: its subject is no code or gate commit of the table, it is not the one commit with that
+ * subject since phase_base (so HEAD or one of its ancestors), the tree is not at its content (a file outside `.planning/` differs
+ * between it and HEAD), the tree is dirty outside `.planning/`, a run left a runner's directory, or its block is already written.
+ */
+const judgeProofRecord = ({ subject, hits, content, dirt, left, recorded }) => [
+  ...(PROOF_COMMITS.includes(subject) ? [] : [`${subject} is not a code or gate commit of the phase table`]),
+  ...(hits === 1 ? [] : [`${hits} commits since phase_base have the subject: ${subject}`]),
+  ...content.map((p) => `${p} differs between the commit and HEAD, so the tree is not at the commit's content`),
+  ...dirt.map((p) => `the tree is not clean outside .planning: ${p}`),
+  ...left.map((p) => `${p} is left in the repository`),
+  ...(recorded ? [`${D}97-COMMITS.md holds a block for ${subject} already`] : []),
+];
+const proofRecord = (subject) => {
+  const all = commitsSince(readBase());
+  const empty = judgeScanRange(all.length, "proof");
+  if (empty.length > 0) return fail(empty);
+  const hits = all.filter((c) => c.subject === subject);
+  const recorded = maybe(COMMITS_MD) ?? "";
+  const bad = judgeProofRecord({
+    subject,
+    hits: hits.length,
+    content: hits.length === 1 ? lines(git("diff", "--name-only", hits[0].sha, "HEAD", "--", ".", ...OUTSIDE)) : [],
+    dirt: dirtOf(git("status", "--porcelain")),
+    left: [".stryker-tmp", ".vitest"].filter((p) => existsSync(p)),
+    recorded: proofBlocksOf(recorded).some((b) => b.subject === subject),
+  });
+  if (bad.length > 0) return fail(bad);
+  const [hit] = hits;
+  const steps = runProofSteps(hit.sha);
+  const block = proofBlock(hit.sha, subject, steps);
+  const verdict = judgeProof(block, [hit]);
+  if (verdict.length > 0) return fail([...steps.map((s) => `- ${s.step}: exit ${s.code} | ${s.last}`), ...verdict, "nothing was recorded"]);
+  if (recorded === "") writeFileSync(COMMITS_MD, `${PROOF_HEADER}\n${block}`);
+  else appendFileSync(COMMITS_MD, joinBlock(recorded, block));
+  return console.log(`proof: ${subject}: ${steps.length} steps passed, recorded in ${D}97-COMMITS.md`);
+};
+
+// ---- the early phase modes: the readers over the tree ----
+
+/** The statement `signatureMatches` is declared by, from the parsed text of `SignatureMatch.ts`. */
+const matchesStatementOf = ({ text, tree }) => {
+  const [d] = declsNamed(tree, "signatureMatches");
+  return d === undefined ? undefined : text.slice(d.stmt.s, d.stmt.e);
+};
+/** The facts `shape` judges, read from the working tree and from phase_base. */
+const shapeInputs = (base) => {
+  const paths = Object.values(SHAPE_FILES);
+  const present = new Map(paths.flatMap((p) => (maybe(p) === undefined ? [] : [[p, maybe(p)]])));
+  const baseText = showAt(base, SHAPE_FILES.match);
+  const candidates = new Map([...sourcesUnder(CORE_SRC)].filter(([p, t]) => t.includes("signatureMatches") && !present.has(p)));
+  const parsed = parsedFiles(new Map([...present, ...candidates, ...(baseText === undefined ? [] : [[`base/${SHAPE_FILES.match}`, baseText]])]));
+  const files = new Map(paths.map((p) => [p, parsed.get(p)]));
+  const readers = matchReadersOf(new Map([...parsed].filter(([p]) => p.startsWith(`${CORE_SRC}/`))));
+  const oldHits = PACKAGES.flatMap((pkg) => ["src", "test"].flatMap((dir) => [...sourcesUnder(`packages/${pkg}/${dir}`)].flatMap(([file, text]) => oldNamesIn(text).map((name) => ({ file, name })))));
+  const baseParsed = parsed.get(`base/${SHAPE_FILES.match}`);
+  return { files, baseMatches: baseParsed === undefined ? undefined : matchesStatementOf(baseParsed), readers, oldHits };
+};
+
 // ---- the self-test guards on this script's own source ----
 
 /** Reasons the source of this script, before its self-test, calls git in a way that commits, stages or edits the tree. */
@@ -1301,6 +2331,74 @@ const MODES = {
     const { bindings, bad } = commit === undefined ? moduleBindings(entries) : { bindings: new Map(entries.map((e) => [e.file, topLevelBindings(blank(e.text))])), bad: [] };
     const n = scannedLines(entries);
     return done([...bad, ...judgeForbidden(entries, bindings)], `scan-forbidden: judged ${n === 0 ? "zero (nothing to scan in this range)" : n} added source and test lines of ${commit === undefined ? "phase_base to HEAD" : commit.slice(0, 8)}`);
+  },
+  "net-held": () => {
+    const base = readBase();
+    const files = lines(git("ls-tree", "-r", "--name-only", base, "--", ...NET_DIRS));
+    const status = lines(git("diff", "-M", "--name-status", "--no-color", base, "--", ...NET_DIRS)).map((l) => l.split("\t"));
+    return done(judgeNet(files, status), `net-held: ${files.filter((p) => !NET_EXCEPT.includes(p)).length} test files of phase_base under ${NET_DIRS.join(" and ")} byte-identical, none deleted or renamed`);
+  },
+  "base-pins-held": () => {
+    const base = readBase();
+    const since = commitsSince(base);
+    const bad = [];
+    const held = [];
+    const judgedFiles = BASE_PINS.filter((file) => {
+      const subject = birthSubjectOf(file);
+      return subject !== undefined && since.some((c) => c.subject === subject);
+    });
+    if (judgedFiles.length === 0) return console.log(`base-pins-held: nothing to judge: no commit since phase_base has the subject of ${BASE_PINS.join(" or ")}`);
+    for (const file of judgedFiles) {
+      const subject = birthSubjectOf(file);
+      const births = since.filter((c) => c.subject === subject);
+      const texts = { base: showAt(base, file), born: births.length === 1 ? showAt(births[0].sha, file) : undefined, head: maybe(file) };
+      const whole = file === OUTCOMES_TEST;
+      const parsed = whole ? [] : [texts.born, texts.head].filter((t) => t !== undefined);
+      const trees = parsed.length === 0 ? [] : astOf(parsed.map((text) => ({ ext: ".ts", text })));
+      const treeOf = (text) => trees[parsed.indexOf(text)];
+      const side = (text) => (text === undefined ? undefined : { text, view: whole ? undefined : pinView(text, treeOf(text)) });
+      bad.push(...judgePin({ file, subject, births: births.length, base: texts.base, born: side(texts.born), head: side(texts.head), whole }));
+      held.push(whole ? `${file} byte-identical` : `${file}: its titles, ${PINNED_TABLES.join(" and ")} and everything but its imports and ${ADAPTERS.length} adapters`);
+    }
+    return done(bad, `base-pins-held: ${held.join("; ")}, each as its birth commit made it`);
+  },
+  rows: (args) => {
+    if (args.length > 1 || (args.length === 1 && !["--inventory", "--close"].includes(args[0]))) return fail(["usage: rows [--inventory|--close]"]);
+    const base = readBase();
+    const baseTexts = EDITED_TESTS.map((p) => showAt(base, p));
+    const gone = EDITED_TESTS.filter((_p, i) => baseTexts[i] === undefined);
+    if (gone.length > 0) return fail(gone.map((p) => `${p} does not exist at phase_base`));
+    const inventory = args[0] === "--inventory";
+    const md = maybe(ROWS_MD);
+    if (!inventory && (md === undefined || md.trim() === "")) return fail([`${ROWS_MD} does not exist or is empty`]);
+    const headTexts = inventory ? [] : EDITED_TESTS.map((p) => maybe(p) ?? "");
+    const trees = astOf([...baseTexts, ...headTexts].map((text, i) => ({ ext: extOf(EDITED_TESTS[i % EDITED_TESTS.length]), text })));
+    const callsOf = (texts, offset) => new Map(EDITED_TESTS.map((p, i) => [p, titleCalls(trees[offset + i], texts[i])]));
+    const baseCalls = callsOf(baseTexts, 0);
+    if (inventory) {
+      const all = [...baseCalls.values()].flat();
+      return console.log([...inventoryText(baseCalls), `total: ${all.length} titles, ${all.reduce((n, c) => n + c.assertions.length, 0)} assertions in ${baseCalls.size} files`].join("\n"));
+    }
+    const titles = [...baseCalls.values()].reduce((n, calls) => n + calls.length, 0);
+    const close = args[0] === "--close";
+    return done(judgeRows({ md, base: baseCalls, head: callsOf(headTexts, EDITED_TESTS.length), close, targetCalls: callsOfFile, outcomesExist: existsSync(OUTCOMES_TEST) }), `rows: ${titles} base titles of ${baseCalls.size} files, each with its fate and every assertion kept or named in table four${close ? ", none open, table three complete" : ""}, the added titles listed`);
+  },
+  shape: () => {
+    const inputs = shapeInputs(readBase());
+    return done(judgeShape(inputs), `shape: the eight files hold the rows, the acted record, the fixture judgements, askSignature, the walk, Remedies and the barrel as the move leaves them, and no old name remains`);
+  },
+  proof: (args) => {
+    if (args.length === 0) {
+      const all = commitsSince(readBase());
+      const empty = judgeScanRange(all.length, "proof");
+      if (empty.length > 0) return fail(empty);
+      const code = all.filter((c) => PROOF_COMMITS.includes(c.subject));
+      const text = maybe(COMMITS_MD);
+      if (code.length === 0 && proofBlocksOf(text ?? "").length === 0) return console.log("proof: nothing to judge: no code or gate commit of the table exists since phase_base");
+      return done(judgeProof(text, all), `proof: ${code.length} code or gate commits since phase_base, each with one block of ${PROOF_STEPS.length} steps`);
+    }
+    if (args.length !== 2 || args[0] !== "--record") return fail(['usage: proof [--record "<subject>"]']);
+    return proofRecord(args[1]);
   },
   "--self-test": () => selfTest(),
 };
@@ -1954,8 +3052,512 @@ const selfTest = () => {
   }
 
 
+  // ---- the early phase modes: titles and assertions, the ledger, the net, the pins ----
+
+  // Planted test files, parsed once: the title and assertion reader, the ledger's base, its head variants and the file a `moved` fate names.
+  {
+    const A = { a1: "assert.strictEqual(a, 1)", a2: "assert.isTrue(b)", b1: "expect(c).toBe(2)", b2: "expect(d).toBe(3)", b3: "assert.isFalse(e)", g1: "assert.deepEqual(f, g)", d1: "assert.isOk(h)", e1: "assert.strictEqual(i, 4)", e2: "assert.strictEqual(j, 5)", z1: "assert.isNull(k)", or: "assert.isTrue(m || n)" };
+    const baseE = [["alpha", [A.a1, A.a2]], ["beta", [A.b1, A.b2, A.b3]], ["gamma", [A.g1]], ["delta", [A.d1, A.d1]], ["eps", [A.e1, A.e2]], ["zeta", [A.z1]], ["theta", [A.or]]];
+    const edit = (over) => baseE.flatMap(([t, a]) => (Object.hasOwn(over, t) ? (over[t] === null ? [] : [[over[t].title ?? t, over[t].asserts ?? a]]) : [[t, a]])).concat(over.$add ?? []);
+    const planted = (entries) => `${entries.map(([t, a]) => `it(${JSON.stringify(t)}, () => {\n${a.map((x) => `  ${x};`).join("\n")}\n});`).join("\n")}\n`;
+    const texts = [];
+    const plant = (entries) => texts.push(planted(entries)) - 1;
+    const readerText = [
+      'describe("outer", () => {',
+      "  it.effect(",
+      '    "starts on the next line",',
+      "    () =>",
+      "      Effect.gen(function* () {",
+      "        assert.strictEqual(1, 1);",
+      "        assert.isTrue(true); // a trailing comment",
+      "      }),",
+      "  );",
+      '  it("a backslash \\',
+      'continued title", () => {',
+      "    expect(1).toBe(1);",
+      "  });",
+      "  it(`a template title`, () => {",
+      "    fc.assert(fc.property(fc.nat(), (n) => { assert.isTrue(n >= 0); }));",
+      "  });",
+      '  it.layer(layer)("a layered title", (it) => {',
+      '    it.effect("nested inside the layer", () => Effect.sync(() => assert.isTrue(true)));',
+      "    assert.isTrue(helper(assert.strictEqual(1, 2)));",
+      "  });",
+      '  describe("inner", () => {',
+      '    it("holds none through a helper", () => { check(1); });',
+      '    test("a test call", () => { expect(a).toStrictEqual(b); });',
+      '    it.skip("a skipped one", () => { assert.isTrue(x); });',
+      '    it.each(table)("a table title", (row) => { assert.isTrue(row); });',
+      "  });",
+      "  it(`with ${substitution}`, () => {});",
+      '  pattern.test("is no title");',
+      "});",
+      "",
+    ].join("\n");
+    const readerAt = texts.push(readerText) - 1;
+    const baseAt = plant(baseE);
+    const otherAt = plant([["moved here", [A.g1, "assert.isTrue(extra)"]]]);
+    const cases = [];
+    const F = "f.test.ts";
+    const row = (t, fate, target = "") => `| ${F} | ${t} | ${fate} | ${target} |`;
+    const keptAll = baseE.map(([t]) => row(t, "kept"));
+    const removedRow = (title, text, file = F) => `| ${file} | ${title} | \`${text.replaceAll("|", "\\|")}\` | the line cannot be said any more |`;
+    const ledgerOf = ({ base = keptAll, added = [], cited = [], removed = [], extra = [] } = {}) =>
+      ["| File | Base title | Fate | Target or reason |", "| --- | --- | --- | --- |", ...base, ...extra, "", "| File | Added title | Reason |", "| --- | --- | --- |", ...added, "", "| Outcome or skip | Cited title | File |", "| --- | --- | --- |", ...cited, "", "| File | Title | Removed assertion | Reason |", "| --- | --- | --- | --- |", ...removed, ""].join("\n");
+    const withFate = (title, fate, target = "") => keptAll.map((r) => (r.startsWith(`| ${F} | ${title} |`) ? row(title, fate, target) : r));
+    /** One planted case: a head variant, its ledger, and the part of the one reason expected (undefined for a pass). */
+    const rowsCase = (name, head, ledger, want, over = {}) => cases.push({ name, at: plant(head), ledger, want, over });
+    const same = (name, ledger, want, over) => cases.push({ name, at: baseAt, ledger, want, over: over ?? {} });
+    same("a head equal to the base with every fate kept passes", ledgerOf(), undefined);
+    same("a base title with no row fails", ledgerOf({ base: keptAll.filter((r) => !r.includes("| zeta |")) }), "has 0 rows for the base title of f.test.ts: zeta");
+    same("a row naming no base title fails", ledgerOf({ extra: [row("nothing", "kept")] }), "did not hold at phase_base: nothing");
+    same("a row for a file that is no edited file fails", ledgerOf({ extra: ["| other.ts | alpha | kept | |"] }), "has a row for other.ts, which is no edited test file");
+    same("a fate outside the six fails", ledgerOf({ base: withFate("alpha", "mostly") }), "has the fate mostly");
+    same("an open fate before the close, on an unchanged title, passes", ledgerOf({ base: withFate("alpha", "open") }), undefined);
+    same("an open fate at the close fails", ledgerOf({ base: withFate("alpha", "open") }), "is still open", { close: true });
+    same("a renamed fate with no target fails", ledgerOf({ base: withFate("alpha", "renamed") }), "says renamed and names no new title");
+    same("a renamed target that is absent fails", ledgerOf({ base: withFate("alpha", "renamed", "alpha two") }), "says renamed to alpha two, which is not in f.test.ts now");
+    same("a moved fate naming no file and title fails", ledgerOf({ base: withFate("alpha", "moved", "somewhere") }), "names no target as <file> :: <title>");
+    same("a moved fate to a file that cannot be read fails", ledgerOf({ base: withFate("alpha", "moved", "nowhere.test.ts :: alpha") }), "which does not exist");
+    same("a duplicated base row fails", ledgerOf({ extra: [row("alpha", "kept")] }), "has 2 rows for the base title of f.test.ts: alpha");
+    same("a deleted fate with no reason fails", ledgerOf({ base: withFate("zeta", "deleted") }), "says deleted and gives no reason");
+    same("a malformed table line fails", ledgerOf({ extra: ["| f.test.ts | alpha |"] }), "is no row of its table");
+    same("an added title that the file never gained fails", ledgerOf({ added: [`| ${F} | invented | because |`] }), "lists an added title f.test.ts did not gain: invented");
+    // A head variant per case.
+    const a2gone = edit({ alpha: { asserts: [A.a1] } });
+    rowsCase("a kept title that lost an assertion with no table-four row fails", a2gone, ledgerOf(), "lost 1 assertion(s) with no table-four row");
+    rowsCase("a retargeted title whose count fell by one with no row fails", a2gone, ledgerOf({ base: withFate("alpha", "retargeted") }), "lost 1 assertion(s) with no table-four row");
+    rowsCase("a kept title that lost an assertion with its exact table-four row passes", a2gone, ledgerOf({ removed: [removedRow("alpha", A.a2)] }), undefined);
+    rowsCase("a retargeted title that lost exactly that line, with its row, passes", a2gone, ledgerOf({ base: withFate("alpha", "retargeted"), removed: [removedRow("alpha", A.a2)] }), undefined);
+    rowsCase("a row whose line is still in the title fails", baseE, ledgerOf({ removed: [removedRow("alpha", A.a2)] }), "names an assertion still in the title: 1 copy now, 0 expected after 1 removal(s)");
+    rowsCase("a row naming a title the line was never in fails", a2gone, ledgerOf({ removed: [removedRow("gamma", A.a2)] }), "names an assertion the title did not hold at phase_base");
+    rowsCase("a row naming a title that is no base title fails", a2gone, ledgerOf({ removed: [removedRow("nothing", A.a2)] }), "names a title that is no base title of f.test.ts");
+    rowsCase("a row naming a deleted title fails", edit({ zeta: null }), ledgerOf({ base: withFate("zeta", "deleted", "`Elsewhere` holds it"), removed: [removedRow("zeta", A.z1)] }), "names a title whose fate is deleted");
+    rowsCase("a row naming an open title fails", a2gone, ledgerOf({ base: withFate("alpha", "open"), removed: [removedRow("alpha", A.a2)] }), "names a title whose fate is open");
+    rowsCase("a row whose text is none of the title's assertions fails", a2gone, ledgerOf({ removed: [removedRow("alpha", "assert.isTrue(nothing)")] }), "names an assertion the title did not hold at phase_base");
+    rowsCase("a duplicated table-four row fails", a2gone, ledgerOf({ removed: [removedRow("alpha", A.a2), removedRow("alpha", A.a2)] }), "is written 2 times for an assertion the title held 1 time(s)");
+    rowsCase("a table-four row for a file that is no edited file fails", a2gone, ledgerOf({ removed: [removedRow("alpha", A.a2, "other.ts")] }), "has a row for other.ts, which is no edited test file");
+    const bothGone = edit({ delta: { asserts: [] } });
+    rowsCase("a line twice at the base, both removed, with one row fails", bothGone, ledgerOf({ removed: [removedRow("delta", A.d1)] }), "names 1 removal(s) of an assertion the title lost 2 time(s)");
+    rowsCase("a line twice at the base, both removed, with two rows passes", bothGone, ledgerOf({ removed: [removedRow("delta", A.d1), removedRow("delta", A.d1)] }), undefined);
+    rowsCase("a line twice at the base, one removed, with one row passes", edit({ delta: { asserts: [A.d1] } }), ledgerOf({ removed: [removedRow("delta", A.d1)] }), undefined);
+    rowsCase("a line twice at the base, one removed, with no row fails", edit({ delta: { asserts: [A.d1] } }), ledgerOf(), "lost 1 assertion(s) with no table-four row");
+    const rewritten = edit({ beta: { asserts: ["expect(c).toBe(20)", "expect(d).toBe(30)"] } });
+    rowsCase("a retargeted title that lost one line while its others were rewritten, with its row, passes", rewritten, ledgerOf({ base: withFate("beta", "retargeted"), removed: [removedRow("beta", A.b3)] }), undefined);
+    rowsCase("a retargeted title rewritten with the same count and no row passes", edit({ beta: { asserts: ["expect(c).toBe(20)", "expect(d).toBe(30)", "assert.isTrue(e)"] } }), ledgerOf({ base: withFate("beta", "retargeted") }), undefined);
+    rowsCase("a retargeted title whose count rose passes", edit({ alpha: { asserts: [A.a1, A.a2, "assert.isTrue(extra)"] } }), ledgerOf({ base: withFate("alpha", "retargeted") }), undefined);
+    rowsCase("a retargeted title whose body did not change fails", baseE, ledgerOf({ base: withFate("alpha", "retargeted") }), "says retargeted and its body is unchanged");
+    rowsCase("a kept title with an added assertion passes", edit({ alpha: { asserts: [A.a1, A.a2, "assert.isTrue(extra)"] } }), ledgerOf(), undefined);
+    rowsCase("a kept title whose assertion text differs only in whitespace or a comment passes", edit({ alpha: { asserts: ["assert.strictEqual( a,\n      /* why */ 1 )".replace("( a", "(a").replace(" )", ")"), A.a2] } }), ledgerOf(), undefined);
+    rowsCase("a kept title whose assertion was rewritten with the same count fails", edit({ alpha: { asserts: ["assert.strictEqual(a, 2)", A.a2] } }), ledgerOf(), "says kept and lost the assertion: assert.strictEqual(a, 1)");
+    rowsCase("an open title that changed fails", a2gone, ledgerOf({ base: withFate("alpha", "open") }), "is open and its title changed in f.test.ts");
+    rowsCase("a deleted title with its holder named passes", edit({ zeta: null }), ledgerOf({ base: withFate("zeta", "deleted", "`Elsewhere` holds it") }), undefined);
+    rowsCase("a deleted title with no holder in backticks fails", edit({ zeta: null }), ledgerOf({ base: withFate("zeta", "deleted", "it is gone") }), "names no holder of the property in backticks");
+    rowsCase("a kept title that is gone fails", edit({ zeta: null }), ledgerOf(), "says kept and the title is not in f.test.ts now");
+    rowsCase("a renamed title whose old title remains fails", edit({ $add: [["zeta two", [A.z1]]] }), ledgerOf({ base: withFate("zeta", "renamed", "zeta two"), added: [] }), "says renamed and the old title is still in f.test.ts");
+    rowsCase("a renamed title at its new name, losing nothing, passes", edit({ zeta: { title: "zeta two" } }), ledgerOf({ base: withFate("zeta", "renamed", "zeta two") }), undefined);
+    rowsCase("a renamed title that lost a line with its row passes", edit({ alpha: { title: "alpha two", asserts: [A.a1] } }), ledgerOf({ base: withFate("alpha", "renamed", "alpha two"), removed: [removedRow("alpha", A.a2)] }), undefined);
+    rowsCase("a renamed title that lost a line with no row fails", edit({ alpha: { title: "alpha two", asserts: [A.a1] } }), ledgerOf({ base: withFate("alpha", "renamed", "alpha two") }), "lost 1 assertion(s) with no table-four row");
+    rowsCase("a title gained and listed in table two passes", edit({ $add: [["new one", ["assert.isTrue(1)"]]] }), ledgerOf({ added: [`| ${F} | new one | a new row |`] }), undefined);
+    rowsCase("a title gained and not listed fails", edit({ $add: [["new one", ["assert.isTrue(1)"]]] }), ledgerOf(), "lists 0 of the 1 copies of the title f.test.ts gained: new one");
+    rowsCase("a moved title whose target holds its assertions passes", edit({ gamma: null }), ledgerOf({ base: withFate("gamma", "moved", "other.test.ts :: moved here") }), undefined);
+    rowsCase("a moved title whose target lacks the title fails", edit({ gamma: null }), ledgerOf({ base: withFate("gamma", "moved", "other.test.ts :: not there") }), "which does not exist");
+    rowsCase("an assertion with a pipe, written escaped in a code span, is the row of that text", edit({ theta: { asserts: [] } }), ledgerOf({ removed: [removedRow("theta", A.or)] }), undefined);
+    rowsCase("an open title unchanged beside a changed kept one passes", a2gone, ledgerOf({ base: withFate("zeta", "open"), removed: [removedRow("alpha", A.a2)] }), undefined);
+    // Table three, read at the close.
+    const citeRows = (file = "other.test.ts", title = "moved here") => REMEDY_LABELS.map((l) => `| ${l} | ${title} | ${file} |`);
+    same("a table three that cites each outcome and skip at the close passes without the devtools file", ledgerOf({ cited: citeRows() }), undefined, { close: true, outcomesExist: false });
+    same("an empty table three at the close fails when the devtools file does not exist", ledgerOf(), "has no cited row", { close: true, outcomesExist: false });
+    same("an empty table three at the close passes when the devtools file exists", ledgerOf(), undefined, { close: true, outcomesExist: true });
+    same("a table three that misses one outcome fails", ledgerOf({ cited: citeRows().slice(1) }), `cites no existing row for the outcome or skip "${REMEDY_LABELS[0]}"`, { close: true, outcomesExist: false });
+    same("a cited title that is not in its file fails", ledgerOf({ cited: citeRows("other.test.ts", "not there") }), "which is not in other.test.ts", { close: true, outcomesExist: false });
+    same("a cited file that is no test file fails", ledgerOf({ cited: citeRows("nowhere.test.ts") }), "which is no test file of the repository", { close: true, outcomesExist: false });
+    same("an empty table three before the close is no refusal", ledgerOf(), undefined, { close: false, outcomesExist: false });
+    // The ledger's own parse: a pipe inside a cell, a double code span.
+    eq("a pipe written \\| in a cell is one pipe, and a code span is stripped", ledgerTables(ledgerOf({ removed: [`| ${F} | alpha | \`\` a \\|\\| \`b\` \`\` | why |`] }), [F]).removed.map((r) => r.text), ["a || `b`"]);
+    eq("the four tables are told apart by their headers though two share a width", (({ base, added, cited, removed }) => [base.length, added.length, cited.length, removed.length])(ledgerTables(ledgerOf({ added: [`| ${F} | x | y |`], cited: ["| held | t | f |"], removed: [removedRow("alpha", A.a1)] }), [F])), [baseE.length, 1, 1, 1]);
+    eq("a code span of one backtick, of two and an unwrapped cell are read alike", [unwrapCell("`a`"), unwrapCell("`` a `b` ``"), unwrapCell("a"), unwrapCell("`a` and `b`")], ["a", "a `b`", "a", "`a` and `b`"]);
+
+    const parsed = astOf(texts.map((text) => ({ ext: ".ts", text })));
+    const callsAt = (i) => titleCalls(parsed[i], texts[i]);
+    const reader = callsAt(readerAt);
+    eq("the reader finds every title of the planted file, in source order, with its nesting", reader.map((c) => [c.kind, c.path.join(">"), c.title]), [
+      ["describe", "", "outer"],
+      ["it", "outer", "starts on the next line"],
+      ["it", "outer", "a backslash continued title"],
+      ["it", "outer", "a template title"],
+      ["it", "outer", "a layered title"],
+      ["it", "outer", "nested inside the layer"],
+      ["describe", "outer", "inner"],
+      ["it", "outer>inner", "holds none through a helper"],
+      ["test", "outer>inner", "a test call"],
+      ["it", "outer>inner", "a skipped one"],
+      ["it", "outer>inner", "a table title"],
+    ]);
+    eq("a title on the line after it.effect( is found, on the line of the call", reader[1].line, 2);
+    eq("a title with a backslash line continuation is one string", reader[2].title.includes("\n"), false);
+    eq("a template-literal title without a substitution is a title, one with a substitution and a .test( method are none", reader.filter((c) => /substitution|no title/.test(c.title)).length, 0);
+    eq("an it.layer(layer)(...) call is a title", reader.some((c) => c.title === "a layered title"), true);
+    eq("assertions are read with comments blanked and whitespace collapsed, without the semicolon", reader[1].assertions, ["assert.strictEqual(1, 1)", "assert.isTrue(true)"]);
+    eq("an assertion inside fc.assert's property body is counted, and fc.assert itself is not one", reader[3].assertions, ["assert.isTrue(n >= 0)"]);
+    eq("an assertion nested inside another assertion is not counted twice, and a nested title's own are not the parent's", [reader[4].assertions, reader[5].assertions], [["assert.isTrue(helper(assert.strictEqual(1, 2)))"], ["assert.isTrue(true)"]]);
+    eq("a title whose assertions go through a helper has none", reader[7].assertions, []);
+    eq("a describe holds no assertion of its tests", [reader[0].assertions, reader[6].assertions], [[], []]);
+    eq("expect, test, it.skip and it.each calls are read", [reader[8].assertions, reader[9].assertions, reader[10].assertions], [["expect(a).toStrictEqual(b)"], ["assert.isTrue(x)"], ["assert.isTrue(row)"]]);
+    eq("the inventory prints each file's totals and each title's nesting, line and assertion count", inventoryText(new Map([["a.test.ts", reader]])).slice(0, 3), ["a.test.ts: 11 titles (2 describe, 8 it, 1 test), 9 assertions", "     1  describe :: outer  [0 assertions]", "     2  describe > it :: starts on the next line  [2 assertions]"]);
+    const baseCalls = callsAt(baseAt);
+    const otherCalls = callsAt(otherAt);
+    for (const c of cases) {
+      const reasons = judgeRows({ md: c.ledger, base: new Map([[F, baseCalls]]), head: new Map([[F, callsAt(c.at)]]), close: false, targetCalls: (f) => (f === "other.test.ts" ? otherCalls : undefined), files: [F], ...c.over });
+      if (c.want === undefined) eq(c.name, reasons, []);
+      else has(c.name, reasons, c.want);
+    }
+    eq("a missing ledger fails", judgeRows({ md: undefined, base: new Map(), head: new Map(), close: false, targetCalls: () => undefined, files: [F] }), [`${ROWS_MD} does not exist or is empty`]);
+    has("an edited file with no title at phase_base fails", judgeRows({ md: ledgerOf(), base: new Map([[F, []]]), head: new Map(), close: false, targetCalls: () => undefined, files: [F] }), "holds no title at phase_base");
+    has("an edited file missing at phase_base fails", judgeRows({ md: ledgerOf(), base: new Map(), head: new Map(), close: false, targetCalls: () => undefined, files: [F] }), "does not exist at phase_base");
+  }
+
+  // The net.
+  {
+    const netBase = [`${NET_DIRS[0]}/a.test.ts`, `${NET_DIRS[1]}/b.test.ts`, ...NET_EXCEPT];
+    eq("a net untouched, with a new file beside it and an edited file changed, passes", judgeNet(netBase, [["A", `${NET_DIRS[0]}/new.test.ts`], ["M", NET_EXCEPT[0]]]), []);
+    has("a net file edited fails", judgeNet(netBase, [["M", `${NET_DIRS[0]}/a.test.ts`]]), "differs from phase_base (M)");
+    has("a net file of the devtools directory edited fails", judgeNet(netBase, [["M", `${NET_DIRS[1]}/b.test.ts`]]), "differs from phase_base (M)");
+    has("a net file deleted fails", judgeNet(netBase, [["D", `${NET_DIRS[0]}/a.test.ts`]]), "was deleted");
+    has("a net file renamed fails", judgeNet(netBase, [["R100", `${NET_DIRS[0]}/a.test.ts`, `${NET_DIRS[0]}/c.test.ts`]]), "was renamed to");
+    has("the helper without a title is outside the net", judgeNet(netBase, [["M", "packages/core/test/fixtureJudgement.ts"]]).concat(["x"]), "x");
+    eq("the helper without a title may change", judgeNet(netBase, [["M", "packages/core/test/fixtureJudgement.ts"]]), []);
+    has("a directory with no net file at phase_base fails", judgeNet([`${NET_DIRS[0]}/a.test.ts`, ...NET_EXCEPT], []), `holds no net file under ${NET_DIRS[1]}`);
+    has("a base with no file fails", judgeNet([], []), "nothing is judged");
+  }
+
+  // The base pins.
+  {
+    const pinText = (over = {}) =>
+      [
+        over.imports ?? 'import { a } from "./a.ts";',
+        `const EXPECTED_SIGNATURE_OUTCOMES = ${over.sig ?? "[1, 2]"};`,
+        `const EXPECTED_ACTED_OUTCOMES = ${over.acted ?? "[3, 4]"};`,
+        over.note ?? "// shared helper",
+        "const helper = () => 0;",
+        over.doc ?? "/** reads through the port */",
+        `const readSignatureThroughPort = () => ${over.adapter ?? "1"};`,
+        "const readSignatureThroughJudgement = () => 2;",
+        "const readActedThroughPort = () => 3;",
+        "const readActedThroughJudgement = () => 4;",
+        'describe("pin", () => {',
+        `  it(${JSON.stringify(over.one ?? "one")}, () => { assert.deepEqual(readSignatureThroughPort(), EXPECTED_SIGNATURE_OUTCOMES); });`,
+        ...(over.noTwo === true ? [] : ['  it("two", () => { assert.deepEqual(readActedThroughPort(), EXPECTED_ACTED_OUTCOMES); });']),
+        ...(over.three === true ? ['  it("three", () => { assert.isTrue(helper()); });'] : []),
+        "});",
+        "",
+      ]
+        .filter((l) => over.noTables !== true || !l.startsWith("const EXPECTED"))
+        .join("\n");
+    const variants = {
+      same: {},
+      table: { sig: "[1, 3]" },
+      actedTable: { acted: "[3, 5]" },
+      moved: { sig: "[]", adapter: "[1, 2]" },
+      adapter: { adapter: "11" },
+      imports: { imports: 'import { a, b } from "./a.ts";' },
+      doc: { doc: "/** reads it differently */" },
+      note: { note: "// another note" },
+      renamed: { one: "uno" },
+      removed: { noTwo: true },
+      added: { three: true },
+      noTables: { noTables: true },
+    };
+    const names = Object.keys(variants);
+    const texts = names.map((n) => pinText(variants[n]));
+    const trees = astOf(texts.map((text) => ({ ext: ".ts", text })));
+    const at = (n) => ({ text: texts[names.indexOf(n)], view: pinView(texts[names.indexOf(n)], trees[names.indexOf(n)]) });
+    const judge = (n, over = {}) => judgePin({ file: "pin.test.ts", subject: "test(97-09): pin", births: 1, base: undefined, born: at("same"), head: at(n), whole: false, ...over });
+    eq("a pin file identical to its birth passes", judge("same"), []);
+    has("a pinned table edited by one character fails", judge("table"), "EXPECTED_SIGNATURE_OUTCOMES of pin.test.ts differs");
+    has("the other pinned table edited by one character fails", judge("actedTable"), "EXPECTED_ACTED_OUTCOMES of pin.test.ts differs");
+    has("an expectation moved out of a pinned table into an adapter fails", judge("moved"), "EXPECTED_SIGNATURE_OUTCOMES of pin.test.ts differs");
+    eq("an adapter's body edited passes", judge("adapter"), []);
+    eq("an import line edited passes", judge("imports"), []);
+    eq("a comment before an adapter, edited with it, passes", judge("doc"), []);
+    has("a comment outside the adapters edited fails", judge("note"), "differs from its birth commit beyond its imports and its adapters");
+    has("a title renamed fails", judge("renamed"), "holds other titles than at its birth commit");
+    has("an it removed fails", judge("removed"), "holds other titles than at its birth commit");
+    has("an it added fails", judge("added"), "holds other titles than at its birth commit");
+    has("a pinned table missing now fails", judge("noTables"), "has no EXPECTED_SIGNATURE_OUTCOMES now");
+    has("a pinned table missing at the birth commit fails", judge("same", { born: at("noTables") }), "has no EXPECTED_SIGNATURE_OUTCOMES at its birth commit");
+    has("no birth commit fails", judge("same", { births: 0 }), "0 commits since phase_base have the subject");
+    has("two birth commits fail", judge("same", { births: 2 }), "2 commits since phase_base have the subject");
+    has("a file phase_base already holds is no base pin", judge("same", { base: "x" }), "is already in phase_base");
+    has("a file missing now fails", judge("same", { head: undefined }), "does not exist now");
+    has("a file missing at its birth commit fails", judge("same", { born: undefined }), "does not exist at its birth commit");
+    eq("a whole-file pin identical to its birth passes", judge("same", { whole: true }), []);
+    has("a whole-file pin edited by one character fails", judge("adapter", { whole: true }), "differs from its text at its birth commit");
+    eq("an adapter cut takes the comment right before it and no other", pinView(pinText(), trees[0]).rest.includes("shared helper") && !pinView(pinText(), trees[0]).rest.includes("reads through the port"), true);
+    eq("the first table's birth subject is read from the table, and so is the second's", [birthSubjectOf(BASE_PINS[0]), birthSubjectOf(BASE_PINS[1])].map((x) => x?.startsWith("test(97-09): pin ")), [true, true]);
+  }
+
+  // ---- the early phase modes: the shape the move leaves ----
+
+  {
+    const good = {
+      match: [
+        'import type { Policy } from "./Policy.ts";',
+        'import type { Signature } from "./Signature.ts";',
+        'export type SignatureOutcome = "Held" | "NoneOnFile" | "NoneMatching";',
+        "export const signatureMatches = (a: number): boolean => a > 0;",
+        'export const signatureOutcomeOf = (leaf: Extract<Policy, { readonly _tag: "HasSignature" }>, signatures: ReadonlyArray<Signature>): SignatureOutcome => "Held";',
+        "",
+      ].join("\n"),
+      needs: [
+        'import { ACTED_ROWS } from "./DecisionHistory.ts";',
+        'import type { ActedOutcome } from "./DecisionHistory.ts";',
+        'import { signatureOutcomeOf } from "./SignatureMatch.ts";',
+        'import type { SignatureOutcome } from "./SignatureMatch.ts";',
+        "export type LeafOutcome = ActedOutcome | SignatureOutcome;",
+        'export const isHeld = (outcome: LeafOutcome): outcome is "Held" => outcome === "Held";',
+        "export interface LeafVerdictRows {",
+        "  readonly HasSignature: (leaf: Leaf, signatures: Sigs) => SignatureOutcome;",
+        "}",
+        "export const LEAF_VERDICTS = {",
+        "  HasSignature: signatureOutcomeOf,",
+        "  HasActed: ACTED_ROWS.HasActed,",
+        "  HasNotActed: ACTED_ROWS.HasNotActed,",
+        "} satisfies LeafVerdictRows;",
+        "",
+      ].join("\n"),
+      acted: [
+        'export type ActedOutcome = "Held" | "Unknown" | "Performed" | "NotPerformed";',
+        "interface ActedRow {",
+        "  (answer: A): ActedOutcome;",
+        "  (answer: B): ActedOutcome;",
+        "}",
+        "function actedRow<T>(wanted: T): ActedRow {",
+        "  function row(a: A): ActedOutcome;",
+        "  function row(a: B): ActedOutcome;",
+        '  function row(a: unknown): ActedOutcome { return "Held"; }',
+        "  return row;",
+        "}",
+        'export const ACTED_ROWS = { HasActed: actedRow("Acted"), HasNotActed: actedRow("NotActed") } satisfies Rows;',
+        "export const actedOutcomeFromEvents = () => 1;",
+        "",
+      ].join("\n"),
+      history: ["export const signatureOutcomeFromSignatures = () => 1;", "const span = { disclose: (x: number) => signatureMatches(x) };", ""].join("\n"),
+      access: ['export const askSignature = Effect.fn("x")(function* (leaf: Leaf) {', "  return yield* readScoped(signatureHistoryPort, leaf);", "});", ""].join("\n"),
+      walk: ["function evaluateHasSignature(leaf: Leaf, sigs: Sigs) {", "  return LEAF_VERDICTS.HasSignature(leaf, sigs);", "}", ""].join("\n"),
+      remedies: ['import { isHeld } from "@qadi/core";', "export const f = (a: O, b: O, c: O) => [isHeld(a), isHeld(b), isHeld(c)];", ""].join("\n"),
+      barrel: [
+        'export { actedOutcomeFromEvents } from "./DecisionHistory.ts";',
+        'export type { ActedOutcome } from "./DecisionHistory.ts";',
+        'export { isHeld } from "./LeafNeeds.ts";',
+        'export type { LeafOutcome } from "./LeafNeeds.ts";',
+        'export { signatureOutcomeFromSignatures } from "./SignatureHistory.ts";',
+        'export type { SignatureOutcome } from "./SignatureMatch.ts";',
+        "",
+      ].join("\n"),
+    };
+    const roles = Object.keys(good);
+    // [name, role, from, to, the part of the one reason expected]
+    const mutations = [
+      ["a value import in the leaf of the rows fails", "match", 'import type { Policy }', 'import { Policy }', "has an import that is not type-only"],
+      ["an import of another module in the leaf of the rows fails", "match", 'import type { Policy }', 'import type { X } from "./Walk.ts";\nimport type { Policy }', "imports ./Walk.ts"],
+      ["SignatureOutcome in another order fails", "match", '"Held" | "NoneOnFile" | "NoneMatching"', '"Held" | "NoneMatching" | "NoneOnFile"', 'does not declare SignatureOutcome as exactly "Held" | "NoneOnFile" | "NoneMatching"'],
+      ["SignatureOutcome not exported fails", "match", "export type SignatureOutcome", "type SignatureOutcome", "does not export SignatureOutcome"],
+      ["signatureOutcomeOf with one parameter fails", "match", ", signatures: ReadonlyArray<Signature>", "", "takes 1 parameters"],
+      ["signatureOutcomeOf returning another type fails", "match", "): SignatureOutcome =>", "): string =>", "does not return SignatureOutcome"],
+      ["signatureOutcomeOf whose first parameter is not the leaf fails", "match", '"HasSignature"', '"HasActed"', "is not the HasSignature leaf"],
+      ["a signatureAnswerOf left in the leaf fails", "match", "export const signatureMatches", "export const signatureAnswerOf = 1;\nexport const signatureMatches", "still declares signatureAnswerOf"],
+      ["signatureMatches changed from the base fails", "match", "a > 0", "a > 1", "signatureMatches differs from its text at phase_base"],
+      ["SignatureOutcome with a fourth literal fails", "match", '| "NoneMatching";', '| "NoneMatching" | "Other";', "does not declare SignatureOutcome as exactly"],
+      ["SignatureOutcome widened to string fails", "match", '"Held" | "NoneOnFile" | "NoneMatching"', "string", "does not declare SignatureOutcome as exactly"],
+      ["a leaf of the rows importing the verdicts module fails", "match", "import type { Policy }", 'import type { X } from "./LeafNeeds.ts";\nimport type { Policy }', "imports ./LeafNeeds.ts"],
+      ["a leaf of the verdicts still importing the history module fails", "needs", 'import { ACTED_ROWS }', 'import { x } from "./SignatureHistory.ts";\nimport { ACTED_ROWS }', "still imports ./SignatureHistory.ts"],
+      ["a leaf of the verdicts not importing ACTED_ROWS fails", "needs", 'import { ACTED_ROWS } from', 'import { OTHER } from', "does not import ACTED_ROWS from ./DecisionHistory.ts"],
+      ["a leaf of the verdicts declaring ActedOutcome again fails", "needs", "export type LeafOutcome", "type ActedOutcome = 1;\nexport type LeafOutcome", "still declares ActedOutcome"],
+      ["a leaf of the verdicts declaring actedRow again fails", "needs", "export type LeafOutcome", "const actedRow = 1;\nexport type LeafOutcome", "still declares actedRow"],
+      ["HasSignature written out in the table fails", "needs", "HasSignature: signatureOutcomeOf,", "HasSignature: (l, s) => signatureOutcomeOf(l, s),", "LEAF_VERDICTS.HasSignature is"],
+      ["HasActed not read from ACTED_ROWS fails", "needs", "HasActed: ACTED_ROWS.HasActed", "HasActed: other", "LEAF_VERDICTS.HasActed is other, not ACTED_ROWS.HasActed"],
+      ["HasNotActed not read from ACTED_ROWS fails", "needs", "HasNotActed: ACTED_ROWS.HasNotActed", "HasNotActed: ACTED_ROWS.HasActed", "LEAF_VERDICTS.HasNotActed is ACTED_ROWS.HasActed"],
+      ["isHeld not exported fails", "needs", "export const isHeld", "const isHeld", "does not export isHeld"],
+      ["LeafOutcome not exported fails", "needs", "export type LeafOutcome", "type LeafOutcome", "does not export LeafOutcome"],
+      ["a HasSignature row taking one parameter fails", "needs", "(leaf: Leaf, signatures: Sigs)", "(answer: Sigs)", "LeafVerdictRows.HasSignature does not take the leaf and the signature list"],
+      ["ActedOutcome in another order fails", "acted", '"Held" | "Unknown" | "Performed" | "NotPerformed"', '"Held" | "Performed" | "Unknown" | "NotPerformed"', 'does not declare ActedOutcome as exactly "Held" | "Unknown" | "Performed" | "NotPerformed"'],
+      ["ActedOutcome with a member more fails", "acted", '| "NotPerformed";', '| "NotPerformed" | "Other";', "does not declare ActedOutcome as exactly"],
+      ["an exported ActedRow fails", "acted", "interface ActedRow", "export interface ActedRow", "ActedRow is exported"],
+      ["an ActedRow with one call signature fails", "acted", "  (answer: B): ActedOutcome;\n", "", "ActedRow has 1 call signatures, not two"],
+      ["an ActedRow with three call signatures fails", "acted", "  (answer: B): ActedOutcome;\n", "  (answer: B): ActedOutcome;\n  (answer: C): ActedOutcome;\n", "ActedRow has 3 call signatures, not two"],
+      ["an inner row with three overload signatures fails", "acted", "  function row(a: B): ActedOutcome;\n", "  function row(a: B): ActedOutcome;\n  function row(a: C): ActedOutcome;\n", "has 3 overload signatures and 1 bodies, not two and one"],
+      ["ACTED_ROWS with a key missing fails", "acted", ', HasNotActed: actedRow("NotActed")', "", "ACTED_ROWS has the keys HasActed, not exactly"],
+      ["an exported actedRow fails", "acted", "function actedRow", "export function actedRow", "actedRow is exported"],
+      ["an actedRow that is not generic fails", "acted", "function actedRow<T>(wanted: T)", "function actedRow(wanted: string)", "actedRow is not generic"],
+      ["an inner row with one overload signature fails", "acted", "  function row(a: B): ActedOutcome;\n", "", "has 1 overload signatures and 1 bodies, not two and one"],
+      ["an overload of actedRow itself fails", "acted", "function actedRow<T>", "function actedRow<T>(wanted: T): ActedRow;\nfunction actedRow<T>", "does not declare actedRow as one function declaration"],
+      ["an actedRow that returns something else fails", "acted", "return row;", "return other;", "actedRow does not return its row"],
+      ["ACTED_ROWS with a key more fails", "acted", 'HasNotActed: actedRow("NotActed") }', 'HasNotActed: actedRow("NotActed"), Extra: 1 }', "ACTED_ROWS has the keys HasActed, HasNotActed, Extra"],
+      ["ACTED_ROWS not exported fails", "acted", "export const ACTED_ROWS", "const ACTED_ROWS", "does not export ACTED_ROWS"],
+      ["actedAnswerFromEvents in place of actedOutcomeFromEvents fails", "acted", "actedOutcomeFromEvents", "actedAnswerFromEvents", "does not declare actedOutcomeFromEvents once"],
+      ["actedAnswerFromEvents declared beside it fails", "acted", "export const actedOutcomeFromEvents", "export const actedAnswerFromEvents = 1;\nexport const actedOutcomeFromEvents", "still declares actedAnswerFromEvents"],
+      ["a SignatureAnswer left in the history fails", "history", "export const signatureOutcomeFromSignatures", "export type SignatureAnswer = 1;\nexport const signatureOutcomeFromSignatures", "still declares SignatureAnswer"],
+      ["signatureAnswerFromSignatures left in the history fails", "history", "export const signatureOutcomeFromSignatures", "export const signatureAnswerFromSignatures = 1;\nexport const signatureOutcomeFromSignatures", "still declares signatureAnswerFromSignatures"],
+      ["signatureOutcomeFromSignatures missing fails", "history", "signatureOutcomeFromSignatures", "other", "does not declare signatureOutcomeFromSignatures once"],
+      ["a disclose that no longer calls signatureMatches fails", "history", "signatureMatches(x)", "other(x)", "disclose does not call signatureMatches"],
+      ["askSignature wrapping the read fails", "access", "  return yield* readScoped(signatureHistoryPort, leaf);", "  const r = yield* readScoped(signatureHistoryPort, leaf);\n  return signatureAnswerOf(r);", "askSignature does not return the result of yield* readScoped"],
+      ["askSignature naming signatureAnswerOf fails", "access", "return yield*", "const o = signatureAnswerOf;\n  return yield*", "still names signatureAnswerOf"],
+      ["askSignature reading another port fails", "access", "signatureHistoryPort", "otherPort", "does not return the result of yield* readScoped(signatureHistoryPort"],
+      ["askSignature returning the read without yield* fails", "access", "return yield* readScoped", "return readScoped", "does not return the result of yield* readScoped"],
+      ["askSignature declared twice fails", "access", "export const askSignature", "const askSignature = 1;\nexport const askSignature", "does not declare askSignature once"],
+      ["a HasSignature row called with one argument fails", "walk", "HasSignature(leaf, sigs)", "HasSignature(sigs)", "does not call LEAF_VERDICTS.HasSignature with the leaf and the signature list"],
+      ["a HasSignature row not called by the walk fails", "walk", "LEAF_VERDICTS.HasSignature", "OTHER.HasSignature", "does not call LEAF_VERDICTS.HasSignature"],
+      ["Remedies calling isHeld twice fails", "remedies", ", isHeld(c)", "", "calls isHeld 2 times, not three"],
+      ["Remedies calling isHeld four times fails", "remedies", "[isHeld(a),", "[isHeld(a), isHeld(a),", "calls isHeld 4 times, not three"],
+      ["Remedies not importing isHeld from core fails", "remedies", '"@qadi/core"', '"./x.ts"', "does not import isHeld from @qadi/core"],
+      ["Remedies comparing with Held by hand fails", "remedies", "export const f", 'export const g = (a: O) => a === "Held";\nexport const f', 'compares with "Held" by hand'],
+      ["Remedies comparing with Acted, reversed, fails", "remedies", "export const f", 'export const g = (a: O) => "Acted" !== a;\nexport const f', 'compares with "Acted" by hand'],
+      ["Remedies comparing with NotActed fails", "remedies", "export const f", 'export const g = (a: O) => a == "NotActed";\nexport const f', 'compares with "NotActed" by hand'],
+      ["Remedies reading .matched fails", "remedies", "export const f", "export const g = (a: O) => a.matched;\nexport const f", "reads .matched"],
+      ["Remedies reading .onFile fails", "remedies", "export const f", "export const g = (a: O) => a.onFile;\nexport const f", "reads .onFile"],
+      ["a barrel without isHeld fails", "barrel", 'export { isHeld } from "./LeafNeeds.ts";\n', "", "does not export isHeld in the value group of ./LeafNeeds.ts"],
+      ["a barrel with LeafOutcome in the value group fails", "barrel", 'export type { LeafOutcome } from', 'export { LeafOutcome } from', "does not export LeafOutcome in the type group of ./LeafNeeds.ts"],
+      ["a barrel with SignatureOutcome from the wrong module fails", "barrel", '"./SignatureMatch.ts"', '"./Signature.ts"', "does not export SignatureOutcome in the type group of ./SignatureMatch.ts"],
+      ["a barrel still exporting SignatureAnswer fails", "barrel", 'export { isHeld }', 'export type { SignatureAnswer } from "./SignatureHistory.ts";\nexport { isHeld }', "still exports SignatureAnswer"],
+      ["a barrel still exporting signatureAnswerFromSignatures fails", "barrel", 'export { signatureOutcomeFromSignatures }', 'export { signatureAnswerFromSignatures, signatureOutcomeFromSignatures }', "still exports signatureAnswerFromSignatures"],
+      ["a barrel still exporting actedAnswerFromEvents fails", "barrel", 'export { actedOutcomeFromEvents }', 'export { actedAnswerFromEvents, actedOutcomeFromEvents }', "still exports actedAnswerFromEvents"],
+    ];
+    for (const [name, role, from] of mutations) if (!good[role].includes(from)) failures.push(`self-test: FAIL the planted shape case "${name}" does not find its text to change`);
+    const changed = mutations.map(([, role, from, to]) => good[role].replace(from, to));
+    const reads = [
+      "import { signatureMatches } from \"./SignatureMatch.ts\"; export const x = signatureMatches(1);",
+      "export const signatureMatches = 1;",
+      "import { signatureMatches } from \"./a.ts\";",
+      "const o = { signatureMatches: 1 }; const p = q.signatureMatches;",
+      "export function signatureMatches() { return 1; }",
+    ];
+    const trees = astOf([...roles.map((r) => good[r]), ...changed, ...reads].map((text) => ({ ext: ".ts", text })));
+    const goodFiles = new Map(roles.map((r, i) => [SHAPE_FILES[r], { text: good[r], tree: trees[i] }]));
+    const baseMatches = matchesStatementOf(goodFiles.get(SHAPE_FILES.match));
+    const judged = (over = {}) => judgeShape({ files: over.files ?? goodFiles, baseMatches, readers: MATCH_READERS, oldHits: [], ...over });
+    eq("the planted files in the shape the move leaves pass", judged(), []);
+    mutations.forEach(([name, role, , , want], i) => {
+      const files = new Map(goodFiles).set(SHAPE_FILES[role], { text: changed[i], tree: trees[roles.length + i] });
+      const reasons = judged({ files });
+      has(name, reasons, want);
+      eq(`${name}: and nothing else is refused beyond what it names`, reasons.length <= 2, true);
+    });
+    has("a missing file is a reason", judged({ files: new Map([...goodFiles].filter(([p]) => p !== SHAPE_FILES.walk)) }), `${SHAPE_FILES.walk} does not exist`);
+    eq("a leaf judged with no base text for signatureMatches passes the text clause", judgeShape({ files: goodFiles, baseMatches: undefined, readers: MATCH_READERS, oldHits: [] }), []);
+    has("a reader of signatureMatches in a third file fails", judged({ readers: [...MATCH_READERS, "packages/core/src/Walk.ts"] }), "signatureMatches is read in");
+    has("a reader missing fails", judged({ readers: [MATCH_READERS[0]] }), "signatureMatches is read in SignatureHistory.ts, not exactly");
+    has("no reader fails", judged({ readers: [] }), "signatureMatches is read in no file");
+    has("an old name left in a file fails", judged({ oldHits: [{ file: "packages/core/test/a.test.ts", name: "SignatureAnswer" }] }), "packages/core/test/a.test.ts still names SignatureAnswer");
+    eq("the readers of signatureMatches: a read counts, a declaration, an import, a property name and a property access do not", matchReadersOf(new Map(reads.map((t, i) => [`packages/core/src/r${i}.ts`, { tree: trees[roles.length + changed.length + i], text: t }]))), ["packages/core/src/r0.ts"]);
+    eq("an old name is found as a word, not inside a longer one", [oldNamesIn("a signatureAnswerOf(x) and SignatureAnswerX and xSignatureAnswer"), oldNamesIn("SignatureAnswer;actedAnswerFromEvents")], [["signatureAnswerOf"], ["SignatureAnswer", "actedAnswerFromEvents"]]);
+    eq("the match constants name the files of the real tree", [SHAPE_FILES.match, SHAPE_FILES.remedies, MATCH_READERS.length, REMOVED_EXPORTS.length], ["packages/core/src/SignatureMatch.ts", "packages/devtools/src/model/Remedies.ts", 2, 3]);
+    eq("every shape file of the real tree exists or is a move's own file", Object.values(SHAPE_FILES).filter((p) => !existsSync(p)), []);
+  }
+
+  // ---- the early phase modes: the per-commit proof ----
+
+  {
+    const subjects = ["s1", "s2", "s3"];
+    const commits = [
+      { sha: hex("a"), subject: "s1" },
+      { sha: hex("d"), subject: "a review fix" },
+      { sha: hex("b"), subject: "s2" },
+      { sha: hex("c"), subject: "s3" },
+    ];
+    const delta = sorted(["REMOVED @qadi/core A (type)", "ADDED @qadi/core B (value)"]);
+    const defaults = (after) => ({
+      typecheck: [0, "tsc: ok"],
+      build: [0, "build: ok"],
+      "house-style": [0, "house-style: ok"],
+      vitest: [0, "Test Files  3 passed (3); Tests  10 passed (10)"],
+      tstyche: [0, "Tests: 4 passed, 4 total"],
+      "api-surface": [0, `api-surface: ${after ? "946" : "943"} export(s) documented across 9 package(s)`],
+      surface: after ? [1, `surface-diff: ${delta.length} differences: ${delta.join("; ")}`] : [0, "surface-diff: equal, 950 exports over 12 entries"],
+    });
+    const block = (subject, sha, after, over = {}, drop = []) =>
+      [`## ${subject}`, ...(sha === undefined ? [] : [`- sha: ${sha}`]), ...PROOF_STEPS.filter((s) => !drop.includes(s)).map((s) => {
+        const [code, last] = over[s] ?? defaults(after)[s];
+        return `- ${s}: exit ${code} | ${last}`;
+      }), ""].join("\n");
+    const all = [block("s1", hex("a"), false), block("s2", hex("b"), true), block("s3", hex("c"), true)];
+    const judged = (text, cs = commits) => judgeProof(text, cs, subjects, "s2", delta);
+    eq("a record of every proof commit, each block whole, passes", judged(all.join("\n")), []);
+    eq("a record of the first commit only passes while later ones do not exist", judged(all[0], commits.slice(0, 2)), []);
+    eq("no commit and no block is nothing to judge, no reason", judged("", commits.slice(1, 2)), []);
+    eq("an absent record, with no proof commit, is nothing to judge", judged(undefined, commits.slice(1, 2)), []);
+    has("a proof commit with no block fails", judged(all[0] + "\n" + all[1]), "holds 0 blocks for");
+    has("a record that is absent while a proof commit exists fails", judged(undefined, commits.slice(0, 1)), "holds 0 blocks for");
+    has("a block twice fails", judged([all[0], all[0], all[1], all[2]].join("\n")), "holds 2 blocks for");
+    has("a block for a subject no proof commit has fails", judged(all.join("\n") + "\n" + block("a review fix", hex("d"), false)), "has a block for a review fix, which is no code or gate commit of the phase table");
+    has("a block for a commit that does not exist fails", judged(all[0] + "\n" + all[1] + "\n" + all[2], commits.slice(0, 3)), "whose commit does not exist since phase_base");
+    has("a block carrying another commit's sha fails", judged([all[0], block("s2", hex("e"), true), all[2]].join("\n")), "carries eeeeeeee, not the commit's bbbbbbbb");
+    has("a block with no sha fails", judged([all[0], block("s2", undefined, true), all[2]].join("\n")), "carries no sha");
+    has("blocks out of the table's order fail", judged([all[1], all[0], all[2]].join("\n")), "out of the table's order or recorded twice");
+    has("blocks in the table's order but out of history's order fail", judgeProof([block("s1", hex("a"), false), block("s2", hex("b"), true)].join("\n"), [commits[2], commits[0]], ["s1", "s2"], "s2", delta), "out of history's order");
+    has("a step missing fails", judged([all[0], block("s2", hex("b"), true, {}, ["tstyche"]), all[2]].join("\n")), "has no tstyche step");
+    for (const step of ["typecheck", "build", "house-style", "vitest", "tstyche", "api-surface"]) {
+      has(`${step} at a non-zero exit fails`, judged([all[0], block("s2", hex("b"), true, { [step]: [2, "boom"] }), all[2]].join("\n")), `has ${step} at exit 2, not 0: boom`);
+    }
+    has("a surface step at exit 0 at and after the move fails", judged([all[0], block("s2", hex("b"), true, { surface: [0, "surface-diff: equal, 950 exports over 12 entries"] }), all[2]].join("\n")), "has surface at exit 0, not 1");
+    has("a surface step at exit 1 before the move fails", judged([block("s1", hex("a"), false, { surface: [1, `surface-diff: 1 difference: ${delta[0]}`] }), all[1], all[2]].join("\n")), "has surface at exit 1, not 0");
+    has("a surface step before the move that did not print equal fails", judged([block("s1", hex("a"), false, { surface: [0, "surface-diff: unequal"] }), all[1], all[2]].join("\n")), "did not print surface-diff: equal");
+    has("a gate 13 figure of the other side fails before the move", judged([block("s1", hex("a"), false, { "api-surface": [0, "api-surface: 946 export(s) documented across 9 package(s)"] }), all[1], all[2]].join("\n")), `documents 946 at api-surface, not ${API_FIGURE}`);
+    has("a gate 13 figure of the other side fails after the move", judged([all[0], block("s2", hex("b"), true, { "api-surface": [0, "api-surface: 943 export(s) documented across 9 package(s)"] }), all[2]].join("\n")), `documents 943 at api-surface, not ${API_FIGURE_AFTER}`);
+    has("a gate 13 line with no figure fails", judged([all[0], block("s2", hex("b"), true, { "api-surface": [0, "all good"] }), all[2]].join("\n")), "documents no figure at api-surface");
+    has("a surface step missing a difference fails", judged([all[0], block("s2", hex("b"), true, { surface: [1, `surface-diff: 1 difference: ${delta[0]}`] }), all[2]].join("\n")), `does not list ${delta[1]}`);
+    has("a surface step listing a difference the move does not make fails", judged([all[0], block("s2", hex("b"), true, { surface: [1, `surface-diff: 3 differences: ${[...delta, "ADDED @qadi/core Z (value)"].join("; ")}`] }), all[2]].join("\n")), "lists ADDED @qadi/core Z (value), which the move does not change");
+    has("a surface step at exit 1 that lists no difference fails", judged([all[0], block("s2", hex("b"), true, { surface: [1, "boom"] }), all[2]].join("\n")), `does not list ${delta[0]}`);
+    has("a test run that passed no test fails", judged([all[0], block("s2", hex("b"), true, { vitest: [0, "Tests  no tests"] }), all[2]].join("\n")), "reports no passing vitest tests");
+    has("a test run that reports a failure fails", judged([all[0], block("s2", hex("b"), true, { tstyche: [0, "Tests: 1 failed, 3 passed, 4 total"] }), all[2]].join("\n")), "reports no passing tstyche tests");
+    eq("a block before the move may pass with a fourth line of the surface compare's text beyond its prefix", judged([block("s1", hex("a"), false, { surface: [0, "surface-diff: equal, 951 exports over 12 entries"] }), all[1], all[2]].join("\n")), []);
+    // The real nine differences: all nine pass, a tenth fails, one missing fails.
+    const nine = (list) => [all[0], block("s2", hex("b"), true, { surface: [1, `surface-diff: ${list.length} differences: ${list.join("; ")}`] }), all[2]].join("\n");
+    const real = (text) => judgeProof(text, commits, subjects, "s2");
+    eq("the nine differences of the move, all listed at and after the move commit, pass", real([block("s1", hex("a"), false), block("s2", hex("b"), true, { surface: [1, `surface-diff: 9 differences: ${SURFACE_DELTA.join("; ")}`] }), block("s3", hex("c"), true, { surface: [1, `surface-diff: 9 differences: ${SURFACE_DELTA.join("; ")}`] })].join("\n")), []);
+    has("a tenth difference at the move commit fails", real(nine([...SURFACE_DELTA, "ADDED @qadi/core Tenth (value)"])), "lists ADDED @qadi/core Tenth (value), which the move does not change");
+    has("one of the nine missing at the move commit fails", real(nine(SURFACE_DELTA.slice(1))), `does not list ${SURFACE_DELTA[0]}`);
+    has("a difference on another entry at the move commit fails", real(nine([...SURFACE_DELTA.slice(1), "ADDED @qadi/http isHeld (value)"])), "which the move does not change");
+    // The record's reader and the figures.
+    const [parsed] = proofBlocksOf(all[1]);
+    eq("a block is read as its subject, its sha and its steps in order", [parsed.subject, parsed.sha, [...parsed.steps.keys()], parsed.steps.get("surface").code], ["s2", hex("b"), PROOF_STEPS, 1]);
+    eq("a step line twice keeps the first and a sha line twice keeps the first", (({ sha, steps }) => [sha, steps.get("build").code])(proofBlocksOf(`${all[0]}- sha: ${hex("f")}\n- build: exit 9 | later\n`)[0]), [hex("a"), 0]);
+    eq("a line before any heading is no block, and a heading with a shorter sha is read without one", [proofBlocksOf("- sha: x\n").length, proofBlocksOf("## s1\n- sha: abc\n")[0].sha], [0, undefined]);
+    eq("the gate 13 figure is the first number of its line", [apiFigureOf("api-surface: 943 export(s) documented across 9 package(s)"), apiFigureOf("943")], ["943", undefined]);
+    eq("a surface figure lists its differences, split and read back", surfaceDifferencesOf(`surface-diff: 2 differences: ${delta.join("; ")}`), delta);
+    eq("a surface figure of a compare that listed nothing has no differences", surfaceDifferencesOf("surface-diff: equal, 950 exports over 12 entries"), undefined);
+    const stderr = `${delta[1]}\nREMOVED @qadi/core Z (value)\nnoise\nKIND @qadi/core Q value -> type\n`;
+    eq("the figure of a failed compare is its differences, sorted and counted", surfaceFigure(1, "", stderr), `surface-diff: 3 differences: ${sorted([delta[1], "REMOVED @qadi/core Z (value)", "KIND @qadi/core Q value -> type"]).join("; ")}`);
+    eq("the figure of an equal compare is its own last line", surfaceFigure(0, "surface-diff: equal, 950 exports over 12 entries\n", ""), "surface-diff: equal, 950 exports over 12 entries");
+    eq("the figure of a failed compare with no difference is the last line it printed", surfaceFigure(2, "", "surface-diff: cannot read the snapshot\n"), "surface-diff: cannot read the snapshot");
+    eq("the last line of a run is its last non-blank line, a matching one when asked, cut to 300 characters", [lastLineOf({ out: "a\n\nb  \n", err: "" }), lastLineOf({ out: "Tests 3 passed\nDuration 1s\n", err: "" }, /^Tests\s/), lastLineOf({ out: "", err: "only on stderr\n" }), lastLineOf({ out: "x".repeat(400), err: "" }).length], ["b", "Tests 3 passed", "only on stderr", 300]);
+    eq("a coloured line is read without its colour", lastLineOf({ out: `${String.fromCharCode(27)}[32mpass${String.fromCharCode(27)}[0m\n`, err: "" }), "pass");
+    eq("a block is written as its subject, its sha and one line per step", proofBlock(hex("a"), "s1", [{ step: "build", code: 0, last: "ok" }]), `## s1\n- sha: ${hex("a")}\n- build: exit 0 | ok\n`);
+    eq("a block that is written is a block that is read", (({ subject, sha, steps }) => [subject, sha, steps.get("build")])(proofBlocksOf(proofBlock(hex("a"), "s1", [{ step: "build", code: 0, last: "ok | with a pipe" }]))[0]), ["s1", hex("a"), { code: 0, last: "ok | with a pipe" }]);
+    // The record request.
+    const record = (over = {}) => judgeProofRecord({ subject: PROOF_COMMITS[0], hits: 1, content: [], dirt: [], left: [], recorded: false, ...over });
+    eq("a commit that is the one of its subject, with the tree at its content and clean, can be recorded", record(), []);
+    has("a subject that is no proof commit cannot be recorded", record({ subject: "a review fix" }), "is not a code or gate commit of the phase table");
+    has("a subject with no commit cannot be recorded", record({ hits: 0 }), "0 commits since phase_base have the subject");
+    has("a subject with two commits cannot be recorded", record({ hits: 2 }), "2 commits since phase_base have the subject");
+    has("a tree that is not at the commit's content cannot be recorded", record({ content: ["packages/core/src/a.ts"] }), "packages/core/src/a.ts differs between the commit and HEAD");
+    has("a dirty tree cannot be recorded", record({ dirt: ["x.ts"] }), "the tree is not clean outside .planning: x.ts");
+    has("a runner's directory left behind cannot be recorded", record({ left: [".vitest"] }), ".vitest is left in the repository");
+    has("a commit already recorded cannot be recorded again", record({ recorded: true }), "holds a block for");
+    // The real table's commits, figures and constants.
+    eq("the real table's code and gate commits are the four code rows and the one gate row, in the table's order", [CODE_COMMITS.length, PROOF_COMMITS.length, PROOF_COMMITS.filter((s) => CODE_COMMITS.includes(s)).length], [4, 5, 4]);
+    eq("the move commit is the code row of the twelfth plan, and a proof commit", [MOVE_COMMIT?.startsWith("refactor(97-12)!:"), PROOF_COMMITS.includes(MOVE_COMMIT)], [true, true]);
+    eq("the surface delta is the move's nine differences on one entry, three removed and six added, each once", [SURFACE_DELTA.length, new Set(SURFACE_DELTA).size, SURFACE_DELTA.filter((l) => l.startsWith("REMOVED ")).length, SURFACE_DELTA.filter((l) => l.startsWith("ADDED ")).length, SURFACE_DELTA.every((l) => l.split(" ")[1] === "@qadi/core")], [9, 9, 3, 6, true]);
+    eq("the seven steps and the figure of each command are the proof's", [PROOF_STEPS, PROOF_COMMANDS.map((c) => c.step)], [["typecheck", "build", "house-style", "vitest", "tstyche", "api-surface", "surface"], ["typecheck", "build", "house-style", "vitest", "tstyche", "api-surface"]]);
+    eq("the vitest command names the core and devtools projects and never the react one", [PROOF_COMMANDS[3].argv.includes("core"), PROOF_COMMANDS[3].argv.includes("devtools"), PROOF_COMMANDS[3].argv.includes("react")], [true, true, false]);
+    eq("the surface base the proof compares with is a file of the phase directory", SURFACE_BASE, `${D}97-surface-base.json`);
+    eq("the header of a record is a heading and a paragraph and ends so a block joins after a blank line", [PROOF_HEADER.startsWith("# Per-commit proof"), PROOF_HEADER.endsWith("\n")], [true, true]);
+    // An empty range is a refusal of the proof; the refusal is the shared judge's.
+    has("an empty range is a refusal of the proof mode", judgeScanRange(0, "proof"), "proof refuses an empty range");
+  }
+
   // The modes of this script, its constants, and what its own source may do.
-  eq("the modes registered are exactly the shared modes", sorted(Object.keys(MODES)), sorted(["base", "commit", "unchanged", "trailers", "stray", "scratch", "scratch-clean", "variant", "seen-failing", "evidence", "circular", "scan-ids", "scan-forbidden", "--self-test"]));
+  eq("the modes registered are exactly the shared, net, rows, shape and proof modes", sorted(Object.keys(MODES)), sorted(["base", "commit", "unchanged", "trailers", "stray", "scratch", "scratch-clean", "variant", "seen-failing", "evidence", "circular", "scan-ids", "scan-forbidden", "net-held", "base-pins-held", "rows", "shape", "proof", "--self-test"]));
   eq(
     "the reserved ids and the figures the later modes read are the phase's",
     [RESERVED_IDS, API_FIGURE, API_FIGURE_AFTER, MADGE_BASE, TABLE_SHAPE, ANCHOR, BRANCH, READ_BRANCHES],
@@ -1988,4 +3590,5 @@ const selfTest = () => {
 
 const [mode, ...args] = process.argv.slice(2);
 const usage = () => fail([`usage: node ${D}97-check.mjs ${Object.keys(MODES).join(" | ")}`]);
-(Object.hasOwn(MODES, mode ?? "") ? MODES[mode] : usage)(args);
+if (mode === "--ast-child") await astChild(args);
+else (Object.hasOwn(MODES, mode ?? "") ? MODES[mode] : usage)(args);
