@@ -82,12 +82,12 @@ class SeedGrant {
  *
  * Two providers over the same atom set — two tabs, or a server render followed
  * by the client's own registry — each get their own first answer, and each must
- * report its own first disagreement. A single closure flag shared across every
- * registry that ever reads this atom would let only the first registry's first
- * answer ever be announced or counted; every other registry's genuinely-first
- * re-check would silently join the "already announced" branch of a flag it never
- * flipped. Held in a `WeakMap<AtomRegistry, …>` rather than a bare closure
- * variable, scoped to one question because nothing outside it needs the map.
+ * report its own first disagreement and spend its own seed. One state shared
+ * across every registry that ever reads this atom would let only the first
+ * registry's first answer be announced or counted, and would let one registry's
+ * spent seed hide another's. Held in a `WeakMap<AtomRegistry, …>` rather than a
+ * bare closure variable, scoped to one question because nothing outside it needs
+ * the map.
  */
 interface SeedState {
   /**
