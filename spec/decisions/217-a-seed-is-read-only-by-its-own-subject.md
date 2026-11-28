@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-217                                   |
-> | Revision       | 1.0                                            |
+> | Revision       | 1.1                                            |
 > | Effective Date | 2026-11-28                                     |
 > | Status         | Accepted — amends ADR-QD-039 and ADR-QD-149    |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.0 (2026-11-28): born (CCR-QD-496)            |
+> | Change History | 1.1 (2026-11-28): links BEH-QD-845, INV-QD-022 and INV-QD-317; the measured mutation close (CCR-QD-496)<br>1.0 (2026-11-28): born (CCR-QD-496)            |
 
 ---
 
@@ -145,6 +145,10 @@ measured at the base and at the close with the same invocation, and may not fall
 and the added work per build of `read` is one registry read of a kept-alive atom, one `getNodes().get` and one table lookup,
 constant and not per policy node.
 
+> **Measured 2026-11-28 (CCR-QD-496).** `SeededQuestion.ts`, mutated alone with one invocation at the base and at the close:
+> 91.94 at the base (57 killed, 5 survived) and 93.55 at the close (58 killed, 4 survived), so its score did not fall. `SeedStanding.ts`,
+> mutated alone at the close: 29 mutants, 29 killed, none survived and none uncovered, a score of 100.
+
 **(j) Effect-native check.** The installed `effect` was read for a module that does this before one was written:
 
 | Module | Where | Why it does not fit |
@@ -182,4 +186,4 @@ constant and not per policy node.
 
 ---
 
-_Related: [ADR-QD-039](./039-a-seed-is-not-an-authority.md) · [ADR-QD-149](./149-a-seed-is-held-by-its-question.md) · [ADR-QD-155](./155-a-seeded-question-owns-its-computing-atom.md) · [ADR-QD-195](./195-a-providers-registry-has-one-owner-for-its-lifetime.md) · [ADR-QD-199](./199-a-providers-registry-lifetime-has-a-react-free-owner.md) · [CCR-QD-496](../README.md) · INV-QD-022 · INV-QD-028 · INV-QD-317 · BEH-QD-151 · BEH-QD-517_
+_Related: [ADR-QD-039](./039-a-seed-is-not-an-authority.md) · [ADR-QD-149](./149-a-seed-is-held-by-its-question.md) · [ADR-QD-155](./155-a-seeded-question-owns-its-computing-atom.md) · [ADR-QD-195](./195-a-providers-registry-has-one-owner-for-its-lifetime.md) · [ADR-QD-199](./199-a-providers-registry-lifetime-has-a-react-free-owner.md) · [CCR-QD-496](../README.md) · [INV-QD-022](../invariants.md#inv-qd-022-a-hydrated-decision-belongs-to-the-subject-that-hydrates-it-and-is-read-only-by-that-subject) · INV-QD-028 · [INV-QD-317](../invariants.md#inv-qd-317-a-seed-outlives-a-registrys-idle-removal-but-never-the-clients-answer-or-its-questions-row) · [BEH-QD-845](../behaviors/19-hydration.md#beh-qd-845-a-seed-is-spent-when-its-registrys-subject-is-another-or-leaves) · BEH-QD-151 · BEH-QD-517_
