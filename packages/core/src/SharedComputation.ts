@@ -1,5 +1,5 @@
 /**
- * Single-flight over a generic key: concurrent asks for one key share one
+ * Single-flight over a string key (`K extends string`): concurrent asks for one key share one
  * `compute` run.
  *
  * The regime: the first asker claims the key and starts `compute` on a fiber of
