@@ -1,0 +1,126 @@
+{
+ "phase_base": "e32704f0c6380aeeebbed7c64d544abfadeacce1",
+ "head": "260878609f912bce07aa55b1ce0a5f3786ed9303",
+ "command": "pnpm exec vitest run packages/devtools/test --coverage.enabled --coverage.include=packages/devtools/src/** --coverage.exclude=packages/devtools/src/index.ts --coverage.exclude=packages/devtools/src/react/index.ts --coverage.reporter=json-summary --coverage.reportsDirectory=/private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd95/coverage-close-devtools",
+ "packages": {
+  "devtools": {
+   "files": 72,
+   "totals": {
+    "lines": 99.83,
+    "functions": 99.52,
+    "branches": 98.77,
+    "statements": 99.71
+   },
+   "model": {
+    "lines": {
+     "covered": 1820,
+     "total": 1821
+    },
+    "functions": {
+     "covered": 794,
+     "total": 795
+    },
+    "branches": {
+     "covered": 1123,
+     "total": 1129
+    },
+    "statements": {
+     "covered": 2095,
+     "total": 2098
+    }
+   },
+   "touched": {
+    "packages/devtools/src/model/ConfigurePrologue.ts": {
+     "lines": {
+      "covered": 10,
+      "total": 10
+     },
+     "functions": {
+      "covered": 3,
+      "total": 3
+     },
+     "branches": {
+      "covered": 4,
+      "total": 4
+     },
+     "statements": {
+      "covered": 13,
+      "total": 13
+     }
+    },
+    "packages/devtools/src/model/ExternalStore.ts": {
+     "lines": {
+      "covered": 54,
+      "total": 54
+     },
+     "functions": {
+      "covered": 20,
+      "total": 20
+     },
+     "branches": {
+      "covered": 25,
+      "total": 25
+     },
+     "statements": {
+      "covered": 63,
+      "total": 63
+     }
+    },
+    "packages/devtools/src/model/TimelineFeed.ts": {
+     "lines": {
+      "covered": 27,
+      "total": 27
+     },
+     "functions": {
+      "covered": 21,
+      "total": 21
+     },
+     "branches": {
+      "covered": 4,
+      "total": 4
+     },
+     "statements": {
+      "covered": 31,
+      "total": 31
+     }
+    },
+    "packages/devtools/src/model/DiagnosticsFeed.ts": {
+     "lines": {
+      "covered": 41,
+      "total": 41
+     },
+     "functions": {
+      "covered": 20,
+      "total": 20
+     },
+     "branches": {
+      "covered": 10,
+      "total": 10
+     },
+     "statements": {
+      "covered": 45,
+      "total": 45
+     }
+    },
+    "packages/devtools/src/model/GatesFeed.ts": {
+     "lines": {
+      "covered": 87,
+      "total": 87
+     },
+     "functions": {
+      "covered": 22,
+      "total": 23
+     },
+     "branches": {
+      "covered": 44,
+      "total": 44
+     },
+     "statements": {
+      "covered": 96,
+      "total": 96
+     }
+    }
+   }
+  }
+ }
+}
