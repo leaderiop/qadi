@@ -24,6 +24,7 @@ import * as TestClock from "effect/testing/TestClock";
 import { isolatedMetrics } from "@qadi/testing";
 import { makeCircuitBreaker, trailBreakerTransitionsTotal } from "../src/CircuitBreaker.ts";
 import type { CircuitBreaker } from "../src/CircuitBreaker.ts";
+import { stagingBreakerTransitionsTotal } from "../src/CircuitBreaker.ts";
 
 const OPTIONS = {
   failureThreshold: 3,
@@ -439,6 +440,18 @@ describe("a claimed window is kept for its probe's bound, through the adapter (A
         yield* TestClock.adjust("1 milli");
         assert.strictEqual(yield* breaker.status, "Open");
         assert.deepStrictEqual(yield* announced, [0, 2, 1]);
+      }),
+    ));
+
+  it.effect("a breaker announces its transitions to the metric it is given, and to no other", () =>
+    isolatedMetrics(
+      Effect.gen(function* () {
+        const breaker = yield* makeCircuitBreaker({ ...OPTIONS, transitions: stagingBreakerTransitionsTotal });
+        yield* trip(breaker);
+        assert.strictEqual(yield* breaker.status, "Open");
+        const staging = yield* Metric.value(stagingBreakerTransitionsTotal);
+        assert.strictEqual(staging.occurrences.get("Open"), 1);
+        assert.deepStrictEqual(yield* announced, [0, 0, 0], "the trail's metric heard nothing");
       }),
     ));
 });
