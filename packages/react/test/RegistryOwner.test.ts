@@ -495,4 +495,33 @@ describe("makeRegistryOwner", () => {
     owner.registry.set(atoms.subject, reader);
     expect(seedServedIn(owner.registry, atoms)).toBe(true);
   });
+
+  // Each atom set keeps its own record, so a commit writes every set the registry has
+  // carried: a set committed again after a swap has seen the subjects held meanwhile.
+  it("RO19 an atom set committed again after a swap does not serve its seed once another subject was held meanwhile", () => {
+    const first = pendingAtoms();
+    const second = pendingAtoms();
+    const owner = makeRegistryOwner({ atoms: first, subject: reader, initialValues: seedsFor(first) });
+
+    owner.commit(first, reader, unreported);
+    expect(seedServedIn(owner.registry, first)).toBe(true);
+    owner.commit(second, reader, unreported);
+    owner.commit(second, otherReader, unreported);
+    owner.commit(second, reader, unreported);
+    owner.commit(first, reader, unreported);
+    expect(owner.registry.get(first.subject)).toBe(reader);
+    expect(seedServedIn(owner.registry, first)).toBe(false);
+  });
+
+  it("RO20 an atom set committed again after a swap that kept its own subject still serves its seed", () => {
+    const first = pendingAtoms();
+    const second = pendingAtoms();
+    const owner = makeRegistryOwner({ atoms: first, subject: reader, initialValues: seedsFor(first) });
+
+    owner.commit(first, reader, unreported);
+    owner.commit(second, reader, unreported);
+    owner.commit(first, reader, unreported);
+    expect(owner.registry.get(second.subject)).toBe(reader);
+    expect(seedServedIn(owner.registry, first)).toBe(true);
+  });
 });
