@@ -160,3 +160,109 @@ no public signature.
 - The spike's `Ccomp` and `Ctwo` use a 1,024-entry map and a 24-code-unit suffix. A real remainder is 97 to 343 code units, so
   the inner probe of the two-level shape hashes more than the spike's, and the composed key's cost is unchanged; the difference
   the rule reads is the long part's hashing, which is what the spike isolates.
+
+
+# Run 1 (of record)
+
+One run, made once, of the phase's `packages/core/src` (the head arm, the snapshot-keyed cache) against the same package at the
+phase base `2a13f6b00c58a7a3fa5304130cc64dc171240b37` (the patched arm, labelled `base`: the patch reverses the phase's
+`packages/core/src` changes), over the ten workloads of `bench/workloads.txt`, on `scripts/bench/ab.sh`, 4 rounds with the arm order
+alternating by round. The base arm is the reference of the analysis, so a positive delta is the phase slower. The run was not
+repeated.
+
+## The patch of Run 1
+
+- Patch: `bench/snapshot-key-1.patch`, `git diff HEAD 2a13f6b0 -- packages/core/src` (five files: `AuthSubject.ts`,
+  `DecisionCache.ts`, `PortKey.ts`, `Question.ts`, `SharedComputation.ts`).
+- SHA-256: `52ef398a8f11eb6db77b17d30d6f20b150fcf1e19e08fdf3ccd774a1b7f98560` (equal to `bench/snapshot-key-1.patch.sha256`
+  and to the `patch_sha256:` of the run's `meta.txt`).
+- Fixing commit: `06bf79a7` (`06bf79a7a767940571db4604c11a4d7f9cad89eb`), `test(102-06): fix the snapshot-key patch of run 1`, which
+  holds exactly the patch and its `.sha256` and precedes the run. The run's `meta.txt` says `head:` that commit. No source
+  file was edited between that commit and the run.
+
+## The gate, fixed before the run
+
+- No workload more than 5% slower (`max_slowdown_pct: 5.0`, strictly greater fails), judged on the median of the per-run minima.
+- A geometric mean of the deltas no worse than +2% (`max_geomean_pct: 2.0`).
+- The verdict is the analysis's last `# gate:` line and nothing else.
+
+## Invocations
+
+`ab.sh --print-order 4 head base` printed, one per line: `head-1 base-1 base-2 head-2 head-3 base-3 base-4 head-4`.
+
+```text
+node scripts/bench/analyze.mjs --self-test        # self-test: 25 passed, before the run
+scripts/bench/ab.sh <D>bench/snapshot-key-1.patch <S>/bench-102-1 4 head base packages/core/bench/DecisionCache.bench.ts .
+node scripts/bench/analyze.mjs <S>/bench-102-1 base head <D>bench/workloads.txt
+```
+
+`<D>` is this phase's directory and `<S>` the session scratch directory. `ab.sh` exited 0 and left `packages/` clean
+(`packages/ restored to HEAD`). The analyzer exited 1, which is how it reports `# gate: fail`; its analysis names all ten workloads
+(a check of `bench/workloads.txt` against `analysis-1.txt` found none missing).
+
+## Meta (`bench/meta-1.txt`, verbatim)
+
+```text
+head: 06bf79a7a767940571db4604c11a4d7f9cad89eb
+patch: /Users/mohammadalmechkor/Projects/Perso/qadi-audit-fixes/.planning/phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/bench/snapshot-key-1.patch
+patch_sha256: 52ef398a8f11eb6db77b17d30d6f20b150fcf1e19e08fdf3ccd774a1b7f98560
+head_label: head
+patched_label: base
+rounds: 4
+order: head-1 base-1 base-2 head-2 head-3 base-3 base-4 head-4
+bench_file: packages/core/bench/DecisionCache.bench.ts
+pattern: .
+host: quiet: load 10.63 on 12 cpus, top process at 22.2%
+node: v26.13.0
+cpu: Apple M3 Pro
+start: 2026-11-28T01:00:23Z
+```
+
+## The host was not quiet at the first starts
+
+`ab.sh` refused 12 starts (exit 6, busy: a 1-minute load from other sessions above the 12 cpus) and was retried every 20
+seconds; the 13th start ran. The refused starts ran no bench and are not runs. The refusals read: load 36.66 (top process 75%),
+34.88 (64.1%), 36.33 (94.7%), 33.48 (240.5%), 47.21 (348.2%), 51.31 (646.7%), 47.85 (935.4%), 39.05 (50.7%), 29.14 (13.5%), 21.59
+(20.4%), 16.26 (13.6%), 12.97 (11.6%). The 1-minute load at the start of each run, in run order: head-1 10.26, base-1 9.07,
+base-2 8.50, head-2 7.65, head-3 6.60, base-3 6.38, base-4 6.17 (a `rustc` build at 959.5% at that start), head-4 5.84. The
+reference spread of each workload (2.3 to 11.3%) is recorded beside every delta.
+
+## Per-workload table (`bench/analysis-1.txt`: median of per-run minima, in ns)
+
+| workload | base min | head min | delta of minima | base spread | verdict |
+| -------- | -------- | -------- | --------------- | ----------- | ------- |
+| hit | 7584 | 9542 | +25.8% | 2.8% | SLOWER |
+| hit, realistic tree | 9105 | 10896 | +19.7% | 2.3% | SLOWER |
+| hit, fresh-but-equal subject per lookup | 14000 | 13958 | -0.3% | 3.6% | ok |
+| miss | 13709 | 16374 | +19.4% | 4.6% | SLOWER |
+| miss, capacity-bound | 14167 | 16354 | +15.4% | 3.5% | SLOWER |
+| hit, an eight-attribute subject | 8125 | 12980 | +59.7% | 4.1% | SLOWER |
+| hit, an eight-field resource | 8229 | 12792 | +55.4% | 5.6% | SLOWER |
+| hit, a 64-row rules policy | 8208 | 9854 | +20.0% | 6.1% | SLOWER |
+| hit, fresh-but-equal policy per lookup | 19437 | 19646 | +1.1% | 8.4% | ok |
+| hit among 1,024 colliding resource ids | 474583 | 10312 | -97.8% | 11.3% | ok |
+
+The seven breaches are +15.4% to +59.7%, none within a reference spread of 2.3 to 6.1%, so they are not noise. They read as the
+spike predicted: the four non-policy parts' walk is a fixed cost of about 2 µs per lookup (more on a subject with attributes and a
+resource with fields), against a base lookup of 7.6 to 9.3 µs, and it is paid on every lookup, hit or miss; the eight-attribute
+subject (+59.7%) and the eight-field resource (+55.4%) are the two the spike singled out. The one speed-up is workload 10, the
+hash-flooded hit (-97.8%), where the snapshot key does not use Effect's collidable string hash; the two fresh-but-equal workloads
+(3 and 9) hold, as predicted.
+
+## Analysis summary (`bench/analysis-1.txt`, the `#` lines verbatim)
+
+```text
+# workloads: 10
+# slower: 7
+# geomean_d_min_pct: -18.11
+# max_slowdown_pct: 5.0
+# max_geomean_pct: 2.0
+# worst_d_min: 59.7 DecisionCache.getOrCompute — hit, an eight-attribute subject :: repeated lookup, subject with nested object and array attributes
+# gate: fail
+```
+
+## Verdict of Run 1
+
+# gate: fail
+
+Remedy 1 (a specialised encoder for the five-part tuple and the `AuthSubject`'s four fields, ADR-QD-216) follows, then Run 2.

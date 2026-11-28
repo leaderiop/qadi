@@ -1,0 +1,13 @@
+head: 06bf79a7a767940571db4604c11a4d7f9cad89eb
+patch: /Users/mohammadalmechkor/Projects/Perso/qadi-audit-fixes/.planning/phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/bench/snapshot-key-1.patch
+patch_sha256: 52ef398a8f11eb6db77b17d30d6f20b150fcf1e19e08fdf3ccd774a1b7f98560
+head_label: head
+patched_label: base
+rounds: 4
+order: head-1 base-1 base-2 head-2 head-3 base-3 base-4 head-4
+bench_file: packages/core/bench/DecisionCache.bench.ts
+pattern: .
+host: quiet: load 10.63 on 12 cpus, top process at 22.2%
+node: v26.13.0
+cpu: Apple M3 Pro
+start: 2026-11-28T01:00:23Z
