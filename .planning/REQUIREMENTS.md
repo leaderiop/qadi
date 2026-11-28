@@ -100,7 +100,7 @@ The owner attached these to v1.13 on 2026-11-27, moving them out of Future Requi
 - [x] **SEED-03**: An end-to-end test through `QadiProvider` shows that a seed hydrated for one subject is never shown to a provider whose subject differs.
   - The render-sequence tests in `QadiProvider.test.tsx` stay unchanged.
   - The pure spend rule sits in a file the React mutation gate measures, or that gate's file list is extended.
-- [ ] **SEED-04**: INV-QD-022 and BEH-QD-151 are restated, and `DECISION_READ_BUDGET` is unchanged.
+- [x] **SEED-04**: INV-QD-022 and BEH-QD-151 are restated, and `DECISION_READ_BUDGET` is unchanged.
 
 ### Children see `Rechecking` while a subject change is pending (F7, react)
 
@@ -216,7 +216,7 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | SEED-01 | Phase 103 | Complete |
 | SEED-02 | Phase 103 | Complete |
 | SEED-03 | Phase 103 | Complete |
-| SEED-04 | Phase 103 | Pending |
+| SEED-04 | Phase 103 | Complete |
 | SUBJ-01 | Phase 104 | Pending |
 | SUBJ-02 | Phase 104 | Pending |
 | SUBJ-03 | Phase 104 | Pending |
