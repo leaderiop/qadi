@@ -893,7 +893,62 @@ Plans:
   5. ADR-QD-210 records the phase, ADR-QD-167, ADR-QD-189 and INV-QD-353 are amended, and two mutation baselines (core, and devtools `Remedies.ts`) are re-taken with no fall (SROW-05).
 
 **Planning notes**: Research flag (deeper: cycle hazard and public surface): plan 1 is the agreement characterisation plus a scratch-clone madge verdict on the chosen home (`/gsd-plan-phase --research-phase 97`). The discuss step decides the acted twin's scope, the row's home and exported names, and the final api-surface count (grey-area table). Constraints that are findings: gate 13 is presence-only and `surface-diff` compares kind only, so only typecheck, the compiled spec fences (`06-services.md:536` names `SignatureAnswer`) and the signature and leaf tests catch a changed signature; outcome types and `isHeld` must be exported or `.d.ts` emission hits TS2883; `matched` is computed by the row and by `disclose` by design (ADR-QD-109: a served read leaves `qadi.matched`, and `onFile` stays off the span); `SignatureMatch.ts` semantics are unchanged (ADR-QD-058 trust-on-presence); `Remedies` must not collapse the outcome to a boolean (ADR-QD-189 rejected it) and keeps its `skipReason` paths; the test title "signatureAnswerFromSignatures answers a SignatureAnswer or exactly its two failures" is quoted in `06-services.md:621`, `189-...md:183` and `traceability.md:568` and is renamed with them; no `Effect.fnUntraced` or `switch` near `Walk.ts` (`UNTRACED_BUDGET`, `SWITCH_BUDGET`); scratch variant: invert `signerRole` in the row only. Stryker: core via `stryker.config.mjs` (`LEAF_VERDICTS` and `LEAF_NEEDS` rows are module-scope tables hidden by `ignoreStatic`, so only tests that run them protect them) and `Remedies.ts` via `stryker.devtools.mjs`; a new `ActedMatch.ts` has no base and is held to no survivors.
-**Plans**: TBD
+**Plans**: 18 plans (sequential: one plan per wave, executed on the main tree)
+
+Plans:
+**Wave 1**
+- [ ] 97-01-PLAN.md — the phase base: the scorer and the mutation base of the row files and `Remedies.ts`
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 97-02-PLAN.md — the coverage and surface bases
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 97-03-PLAN.md — the phase check's shared modes (table, trailers, stray, scratch, variants, evidence, id scans)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 97-04-PLAN.md — the phase check's net, rows (with the removed-assertion table), shape and proof modes
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 97-05-PLAN.md — the rows ledger at the base, and the shared modes seen failing
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 97-06-PLAN.md — the phase check's barrel, stryker, changesets, rule, quotes, records and close modes, and every phase mode seen failing
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 97-07-PLAN.md — the earlier-phase checks extended to Phase 96
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 97-08-PLAN.md — the earlier-phase checks rehearsed on planted clones and seen failing
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 97-09-PLAN.md — the base rows: the signature and acted rows against the port read, the fixture judgement and the span, and `Remedies` per outcome and skip
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 97-10-PLAN.md — the base rows seen failing on the unchanged source
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [ ] 97-11-PLAN.md — the standing rule that the signature row is a leaf
+
+**Wave 12** *(blocked on Wave 11 completion)*
+- [ ] 97-12-PLAN.md — the move: the signature and acted rows are the answer a fixture judgement gives (Breaking, one commit)
+
+**Wave 13** *(blocked on Wave 12 completion)*
+- [ ] 97-13-PLAN.md — the moved rows seen failing across the move
+
+**Wave 14** *(blocked on Wave 13 completion)*
+- [ ] 97-14-PLAN.md — the Breaking core changeset and the devtools patch changeset
+
+**Wave 15** *(blocked on Wave 14 completion)*
+- [ ] 97-15-PLAN.md — ADR-QD-210, the dated notes, and the BEH/INV records
+
+**Wave 16** *(blocked on Wave 15 completion)*
+- [ ] 97-16-PLAN.md — the 0.13 upgrade-guide entry
+
+**Wave 17** *(blocked on Wave 16 completion)*
+- [ ] 97-17-PLAN.md — the mutation close of the row files and `Remedies.ts`
+
+**Wave 18** *(blocked on Wave 17 completion)*
+- [ ] 97-18-PLAN.md — the coverage close, the merge gate, the phase close and the trailer rule over every commit
 
 **UI hint**: no (core and devtools model only; Remedies' text and treatment are unchanged)
 
