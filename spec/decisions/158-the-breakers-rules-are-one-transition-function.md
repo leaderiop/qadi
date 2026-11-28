@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-158                                   |
-> | Revision       | 1.5                                            |
+> | Revision       | 1.6                                            |
 > | Effective Date | 2026-11-15                                     |
 > | Status         | Accepted — amends ADR-QD-126                   |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.5 (2026-11-28): a claimed half-open window lasts as long as its probe can; the sink states the bound once (CCR-QD-498)<br>1.4 (2026-11-15): a string or Duration cooldown is read to the nanosecond and must come to whole milliseconds (code review iteration 3, ARCH-92, CCR-QD-436)<br>1.3 (2026-11-15): the safe-integer bound stated as exactness, not reachability; a string or Duration cooldown is read as Duration reads it (ARCH-92, CCR-QD-436)<br>1.2 (2026-11-15): Decision 4: the bounds are the safe integers, a raw non-whole reset is refused (ARCH-92, CCR-QD-436)<br>1.1 (2026-11-15): Related: BEH-QD-561 and INV-QD-335 (ARCH-92, CCR-QD-436)<br>1.0 (2026-11-15): Initial (ARCH-92, CCR-QD-436) |
+> | Change History | 1.6 (2026-11-28): CCR-QD-498 completed: the close measured<br>1.5 (2026-11-28): a claimed half-open window lasts as long as its probe can; the sink states the bound once (CCR-QD-498)<br>1.4 (2026-11-15): a string or Duration cooldown is read to the nanosecond and must come to whole milliseconds (code review iteration 3, ARCH-92, CCR-QD-436)<br>1.3 (2026-11-15): the safe-integer bound stated as exactness, not reachability; a string or Duration cooldown is read as Duration reads it (ARCH-92, CCR-QD-436)<br>1.2 (2026-11-15): Decision 4: the bounds are the safe integers, a raw non-whole reset is refused (ARCH-92, CCR-QD-436)<br>1.1 (2026-11-15): Related: BEH-QD-561 and INV-QD-335 (ARCH-92, CCR-QD-436)<br>1.0 (2026-11-15): Initial (ARCH-92, CCR-QD-436) |
 
 ---
 
@@ -146,6 +146,10 @@ record was `Skipped`. The regressions are the describe titled `a live probe is n
 - **Refusal order.** An input with several invalid options now reports `storeCallTimeout` first.
 - **The longest claimed window.** A claimed window can stay half-open up to `resetTimeoutMs + 2 × storeCallTimeout` after it
   began when staging is wired: 40 s with the defaults, `resetTimeoutMs` 30 s and `storeCallTimeout` 5 s.
+- **Mutation** (2026-11-28, CCR-QD-498). One invocation at the base and at the close, alone: `CircuitBreaker.ts` scored 85.29
+  at the base (116 killed, 20 survived) and 91.56 at the close (141 killed, 13 survived), and `AuditDecisionSinkLive.ts`
+  scored 100 at both (49 killed, none survived). On the 103 lines the change added, 36 mutants were selected: 30 killed and 6
+  ignored as static, none survived and none uncovered. Nothing was re-baselined and no test was added to close a survivor.
 
 ## Effect modules checked
 
