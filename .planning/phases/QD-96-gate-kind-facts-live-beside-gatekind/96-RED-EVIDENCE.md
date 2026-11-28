@@ -43,3 +43,121 @@ The wrapping-kinds sentence count at the phase base is 3: the comment prose of `
 `Cannot` as the kinds that wrap in three sentences (the doc of `GateInstance.element`, the doc of the kind table's `wraps` field
 and the doc of `useGates`). The probe that read it becomes the `shape` mode in plan 04, which requires exactly one at the facts
 stage.
+
+## Plan 05
+
+The shared modes of the phase check, each seen failing once on a scratch clone of the commit that holds the base rows, with the run
+rooted at the clone and its evidence written to the main tree. The two blocks `variant` and `seen-failing` show a refusal of the
+check itself, so the failing text is the refusal and not a test.
+
+### base: the base mode refuses a phase_base that is not an ancestor of HEAD
+- edit: the clone's 96-mutation-base.json phase_base points at the tip of arch-wave-16, which is not an ancestor of HEAD
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/shared/repo/.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-check.mjs base
+- exit: 1
+```
+phase_base does not descend from 62ac160b
+phase_base is not an ancestor of HEAD
+.changeset/audit-cycle-dodge-files-folded.md differs between 62ac160b and phase_base outside .planning
+```
+- result: seen failing
+
+### commit: the commit mode refuses a subject that no commit since phase_base has
+- edit: none: the clone holds no commit with the subject
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/shared/repo/.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-check.mjs commit docs(96-05): no such subject .planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-ROWS.md
+- exit: 1
+```
+docs(96-05): no such subject is not a subject of the phase table
+```
+- result: seen failing
+
+### unchanged: the unchanged mode refuses an untouched source file that differs from phase_base
+- edit: one character of a comment on line 3 of packages/react/src/QadiAtoms.ts, committed in the clone
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/shared/repo/.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-check.mjs unchanged
+- exit: 1
+```
+packages/react/src/QadiAtoms.ts differs from phase_base
+```
+- result: seen failing
+
+### trailers: the trailers mode refuses a commit whose message has no trailer
+- edit: a commit in the clone whose message ends with no Co-Authored-By line
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/shared/repo/.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-check.mjs trailers
+- exit: 1
+```
+fbd184c6 docs(96-05): a commit with no trailer: the message has 0 Co-Authored-By lines, not one
+```
+- result: seen failing
+
+### stray: the stray mode refuses a commit whose subject no table row names
+- edit: a commit in the clone with an unknown subject that touches the rows ledger
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/shared/repo/.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-check.mjs stray
+- exit: 1
+```
+73ca3560 docs(96-05): an unlisted change touches .planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-ROWS.md and has no explanation: its subject is no row of the phase table; it touches .planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-ROWS.md, a judge or ledger, so it is no metadata commit; a review fix may touch no judge or ledger; no STRAY_EXPLAINED entry names its sha
+```
+- result: seen failing
+
+### scan-ids: the scan-ids mode refuses a decision number in an added source comment
+- edit: a source comment naming a decision number added to packages/react/src/QadiAtoms.ts, committed in the clone
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/shared/repo/.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-check.mjs scan-ids
+- exit: 1
+```
+packages/react/src/QadiAtoms.ts:345 names a decision number: // D-12 names a decision
+```
+- result: seen failing
+
+### scan-forbidden: the scan-forbidden mode refuses an as cast in an added source line
+- edit: a line with a cast to number added to packages/react/src/QadiAtoms.ts, committed in the clone
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/shared/repo/.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-check.mjs scan-forbidden
+- exit: 1
+```
+packages/react/src/QadiAtoms.ts:345 uses an as cast: export const planted = (y: unknown) => y as number;
+```
+- result: seen failing
+
+### circular: the circular mode refuses a commit that touches packages with no madge line
+- edit: a comment added to packages/react/src/QadiAtoms.ts, committed in the clone, with no madge line in the evidence file
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/shared/repo/.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-check.mjs circular
+- exit: 1
+```
+the evidence holds 0 - circular: lines for 2359625a refactor(96-05): touch a source comment, not one
+```
+- result: seen failing
+
+### evidence: the evidence mode refuses a token that has no block under the plan heading
+- edit: none: the evidence file holds no block named nosuchtoken
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/shared/repo/.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-check.mjs evidence --plan 05 nosuchtoken
+- exit: 1
+```
+the evidence holds no ### nosuchtoken: block reading seen failing under ## Plan 05
+```
+- result: seen failing
+
+### scratch-clean: the scratch-clean check refuses while a scratch directory exists
+- edit: none: the shared scratch directory still holds the clone
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/shared/repo/.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-check.mjs scratch-clean --check
+- exit: 1
+```
+/private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96 still exists
+/private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96 still has shared
+```
+- result: seen failing
+
+### variant: the variant mode refuses a command that exits 0 and writes nothing (a refusal of the check, recorded by hand)
+- edit: none: the command is `node -e ""`, which passes
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/shared/repo/.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind96-check.mjs variant --plan 05 --label variant --what "x" --clone /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/shared/repo --edit "none" -- node -e ""
+- exit: 1
+```
+the command passed: a run that passed is not evidence, and nothing is recorded
+```
+- result: seen failing
+
+### seen-failing: the seen-failing mode refuses a named title that passes on the clone (a refusal of the check, recorded by hand)
+- edit: none: the title `registers on mount` of `packages/react/test/GateWriter.test.tsx` is green on the clone
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/shared/repo/.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind96-check.mjs seen-failing --clone /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/shared/repo -t "registers on mount" -- packages/react/test/GateWriter.test.tsx
+- exit: 1
+```
+the run exited 0: nothing failed
+no failed test matches "registers on mount"
+```
+- result: seen failing
