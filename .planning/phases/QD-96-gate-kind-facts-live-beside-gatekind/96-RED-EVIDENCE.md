@@ -505,3 +505,193 @@ packages/react/src/GateWriter.ts  [rule-file-missing] a rule's file list names n
 ## Plan 12
 
 - circular: refactor(96-12): state the per-kind gate facts once beside the kind 607a13cb2aa2f1d7b9c3bfa2b4546fee26956eb4 244 files, no cycle
+
+## Plan 13
+
+The facts record's pins, its golden, the ninth-kind compile errors, the shape check and the element table, each seen failing on a scratch clone of the facts commit `607a13cb` (a clone of its own, `git clone --shared`, with the root `node_modules` and the built `lib/` directories linked), run rooted at the clone with the evidence written to the main tree. No edit is made in the repository.
+
+### P1: annotation Record<string, KindFacts>: the keys are no longer the gate kinds
+- edit: KIND_FACTS: Readonly<Record<string, KindFacts>>
+- command: pnpm test:tstyche packages/react/test/GateKindFacts.tst.ts
+- exit: 1
+```
+Error: Type 'string' is not the same as type 'GateKind'.
+  14 |
+  15 | test("the record's keys are exactly the gate kinds", () => {
+```
+- result: seen failing
+- failed (2 of the 4 tests of `GateKindFacts.tst.ts`, from a second run of the same clone, the block above holding only the first lines): `the record's keys are exactly the gate kinds`, `its rows are exactly the facts type and the whole is a readonly record over the kinds`; green: `the facts type has exactly the wraps and grouped members`, `a record missing a kind is refused beside the same record with all eight`. Measured: 2 of 4 failing tests (3 of 8 assertions), against the prototype's 3.
+
+### P2: annotation Partial<Record<GateKind, KindFacts>>: a kind may have no row
+- edit: KIND_FACTS: Readonly<Partial<Record<GateKind, KindFacts>>>
+- command: pnpm test:tstyche packages/react/test/GateKindFacts.tst.ts
+- exit: 1
+```
+Error: Type 'KindFacts | undefined' is not the same as type 'KindFacts'.
+  20 |
+  21 | test("its rows are exactly the facts type and the whole is a readonly record over the kinds", () => {
+```
+- result: seen failing
+- failed (1 of the 4 tests, from a second run of the same clone): `its rows are exactly the facts type and the whole is a readonly record over the kinds`; green: the other three, the keys of a `Partial` record still being the gate kinds. Measured: 1 of 4 failing tests (2 of 8 assertions), against the prototype's 2; a difference recorded as measured and not expected.
+
+### P3: no annotation, satisfies Partial<Record<GateKind, KindFacts>> with the useQuestions row dropped: the record is inferred and a kind has no row
+- edit: KIND_FACTS has no annotation, ends with satisfies Partial<Record<GateKind, KindFacts>> and holds seven rows (useQuestions dropped)
+- command: pnpm test:tstyche packages/react/test/GateKindFacts.tst.ts
+- exit: 1
+```
+Error: Type '"Can" | "Cannot" | "useCan" | "useDecision" | "useDecisionSuspense" | "usePolicies" | "useProjected"' is not the same as type 'GateKind'.
+  14 |
+  15 | test("the record's keys are exactly the gate kinds", () => {
+```
+- result: seen failing
+- failed (2 of the 4 tests, from a second run of the same clone): `the record's keys are exactly the gate kinds`, `its rows are exactly the facts type and the whole is a readonly record over the kinds`; green: `the facts type has exactly the wraps and grouped members`, `a record missing a kind is refused beside the same record with all eight` (its own literals carry the full annotation, so the clone's record is not what it reads). Measured: 2 of 4 failing tests (4 of 8 assertions), against the prototype's 3.
+
+### P4: KindFacts gains a readonly extra: boolean member, every row carrying it: the facts type has more than wraps and grouped
+- edit: KindFacts gains readonly extra: boolean and each of the eight rows gains extra: false
+- command: pnpm test:tstyche packages/react/test/GateKindFacts.tst.ts
+- exit: 1
+```
+Error: Type 'keyof KindFacts' is not the same as type '"wraps" | "grouped"'.
+  25 |
+  26 | test("the facts type has exactly the wraps and grouped members", () => {
+```
+- result: seen failing
+- failed (2 of the 4 tests, from a second run of the same clone): `the facts type has exactly the wraps and grouped members` (the member union gains `extra`), `a record missing a kind is refused beside the same record with all eight` (its own literal rows, typed `KindFacts`, lack `extra`); green: the keys test and the rows test, which compare against `KindFacts` itself. Measured: 2 of 4 failing tests (1 of 6 assertions, the second test failing to compile), against the prototype's 1.
+
+### G1: the useCan row's wraps flipped to true: a non-wrapping kind claims a node
+- edit: useCan: { wraps: true, grouped: false }
+- command: pnpm exec vitest run --project react packages/react/test/GateKindFacts.test.ts
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |react| test/GateKindFacts.test.ts > KIND_FACTS > holds exactly the wrap and grouped facts of the eight kinds
+AssertionError: expected { Can: { wraps: true, …(1) }, …(7) } to strictly equal { Can: { wraps: true, …(1) }, …(7) }
+```
+- result: seen failing
+- failed (1 of 1 test of `GateKindFacts.test.ts`, from a second run of the same clone): `KIND_FACTS > holds exactly the wrap and grouped facts of the eight kinds`; the record's other seven rows equal the golden, so the one flipped boolean is the whole difference.
+
+### G2: the useDecision row replaced by {}: a row with no facts, a runtime-only change that vitest does not typecheck (the shape of the Stryker mutant)
+- edit: useDecision: {} (the clone no longer typechecks; vitest does not typecheck, so only toStrictEqual sees it, as an {} row would fail an equality over a boolean pair that read each field as falsy)
+- command: pnpm exec vitest run --project react packages/react/test/GateKindFacts.test.ts
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |react| test/GateKindFacts.test.ts > KIND_FACTS > holds exactly the wrap and grouped facts of the eight kinds
+AssertionError: expected { Can: { wraps: true, …(1) }, …(7) } to strictly equal { Can: { wraps: true, …(1) }, …(7) }
+```
+- result: seen failing
+- failed (1 of 1 test, from a second run of the same clone): `KIND_FACTS > holds exactly the wrap and grouped facts of the eight kinds`. The `{}` row reads as `undefined` for both facts, which a truthiness check of the two booleans cannot tell from `false` and `toStrictEqual` can; it is the run that fails here by the object's own shape.
+
+### G3: the usePolicies row's grouped flipped to false: a grouped kind mints one id for all its entries
+- edit: usePolicies: { wraps: false, grouped: false }
+- command: pnpm exec vitest run --project react packages/react/test/GateKindFacts.test.ts
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |react| test/GateKindFacts.test.ts > KIND_FACTS > holds exactly the wrap and grouped facts of the eight kinds
+AssertionError: expected { Can: { wraps: true, …(1) }, …(7) } to strictly equal { Can: { wraps: true, …(1) }, …(7) }
+```
+- result: seen failing
+- failed (1 of 1 test, from a second run of the same clone): `KIND_FACTS > holds exactly the wrap and grouped facts of the eight kinds`.
+
+### N1: a ninth kind, useNinth, added to GateKind with no row: the record no longer covers the kinds
+- edit: GateKind gains the member "useNinth"; KIND_FACTS gains no row
+- command: pnpm exec tsc -p packages/react/tsconfig.src.json --noEmit
+- exit: 1
+```
+packages/react/src/GateWriter.ts(73,14): error TS2741: Property 'useNinth' is missing in type '{ Can: { wraps: true; grouped: false; }; Cannot: { wraps: true; grouped: false; }; useCan: { wraps: false; grouped: false; }; useDecision: { wraps: false; grouped: false; }; useDecisionSuspense: { wraps: false; grouped: false; }; usePolicies: { wraps: false; grouped: true; }; useProjected: { wraps: false; grouped: false; }; useQuestions: { wraps: false; grouped: true; }; }' but required in type 'Readonly<Record<GateKind, KindFacts>>'.
+```
+- result: seen failing
+- diagnostics of a second run of the same clone (the only one printed): `packages/react/src/GateWriter.ts(73,14): error TS2741: Property 'useNinth' is missing in type '{ Can: …; useQuestions: …; }' but required in type 'Readonly<Record<GateKind, KindFacts>>'.`, at the declaration of `KIND_FACTS` and nowhere else: the reader in `useGate.ts` compiles, because the record's own declaration is where the closure is enforced.
+
+### N2: an extra row for a kind that does not exist: an excess property in the record
+- edit: KIND_FACTS gains useNinth: { wraps: false, grouped: false }; GateKind is unchanged
+- command: pnpm exec tsc -p packages/react/tsconfig.src.json --noEmit
+- exit: 1
+```
+packages/react/src/GateWriter.ts(81,3): error TS2353: Object literal may only specify known properties, and 'useNinth' does not exist in type 'Readonly<Record<GateKind, KindFacts>>'.
+```
+- result: seen failing
+- diagnostics of a second run of the same clone (the only one printed): `packages/react/src/GateWriter.ts(81,3): error TS2353: Object literal may only specify known properties, and 'useNinth' does not exist in type 'Readonly<Record<GateKind, KindFacts>>'.`, at the extra row, in the declaration.
+
+### N3: a Partial annotation on the record: a reader that destructures a kind's row can no longer count on one
+- edit: KIND_FACTS: Readonly<Partial<Record<GateKind, KindFacts>>>; the eight rows stay
+- command: pnpm exec tsc -p packages/react/tsconfig.src.json --noEmit
+- exit: 1
+```
+packages/react/src/useGate.ts(187,11): error TS2339: Property 'wraps' does not exist on type 'KindFacts | undefined'.
+packages/react/src/useGate.ts(187,18): error TS2339: Property 'grouped' does not exist on type 'KindFacts | undefined'.
+```
+- result: seen failing
+- diagnostics of a second run of the same clone (the only two printed): `packages/react/src/useGate.ts(187,11): error TS2339: Property 'wraps' does not exist on type 'KindFacts | undefined'.` and `packages/react/src/useGate.ts(187,18): error TS2339: Property 'grouped' does not exist on type 'KindFacts | undefined'.`, both at the reader in `useGates`, and none in `GateWriter.ts`. The reader in `reconcile` is recorded by the plan that adds it.
+
+### shape-partial: the facts shape check refuses the record annotated Partial
+- edit: the annotation of KIND_FACTS in the clone's GateWriter.ts read Readonly<Partial<Record<GateKind, KindFacts>>>
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/p13/repo/.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-check.mjs shape --stage facts
+- exit: 1
+```
+KIND_FACTS is annotated Readonly<Partial<Record<GateKind,KindFacts>>>, not Readonly<Record<GateKind,KindFacts>>
+the declaration of KIND_FACTS names Partial
+```
+- result: seen failing
+
+### shape-second-declaration: the facts shape check refuses a second declaration of the record in useGate.ts
+- edit: a second const KIND_FACTS appended to the clone's useGate.ts
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/p13/repo/.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-check.mjs shape --stage facts
+- exit: 1
+```
+KIND_FACTS is declared in packages/react/src/GateWriter.ts, packages/react/src/useGate.ts in packages/react/src, not once in packages/react/src/GateWriter.ts
+packages/react/src/useGate.ts still declares KIND_FACTS
+```
+- result: seen failing
+
+### shape-row-order: the facts shape check refuses the Can and Cannot rows swapped
+- edit: the Can and Cannot rows of KIND_FACTS in the clone's GateWriter.ts swapped
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/p13/repo/.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-check.mjs shape --stage facts
+- exit: 1
+```
+the rows of KIND_FACTS are Cannot, Can, useCan, useDecision, useDecisionSuspense, usePolicies, useProjected, useQuestions, not the eight kinds of the union in its order: Can, Cannot, useCan, useDecision, useDecisionSuspense, usePolicies, useProjected, useQuestions
+```
+- result: seen failing
+
+### element-table-red: the element table on the unmoved identity: Can and Cannot red, six kinds green
+- edit: a describe("reconcile: the element by kind") with one it added to the clone's GateWriter.reconcile.test.ts, after the element group, over the test's own list of the eight kinds, with GateKind added to the file's type import; the default identity's wrap field is false
+- command: pnpm exec vitest run --project react packages/react/test/GateWriter.reconcile.test.ts -t registers the marker's element for exactly the kinds that wrap
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |react| test/GateWriter.reconcile.test.ts > reconcile: the element by kind > registers the marker's element for exactly the kinds that wrap
+AssertionError: expected [ …(8) ] to deeply equal [ …(8) ]
+```
+- result: seen failing
+- red (1 of the 20 titles of the file, the one run with `-t`; the diff of the run lists exactly two kinds, in the `Expected` and `Received` columns): the one new `it`, `reconcile: the element by kind > registers the marker's element for exactly the kinds that wrap`, red for `Can` and `Cannot` only: each registers `undefined` where the table expects the marker's `<span />`, because the default identity's wrap field is `false` until the derivation reads the kind's own. The other six kinds (`useCan`, `useDecision`, `useDecisionSuspense`, `usePolicies`, `useProjected`, `useQuestions`) show no differing hunk: they register `undefined` on both sides.
+- the file compiles in the clone under `tsc -p tsconfig.test.json --noEmit` (the only diagnostics are the prisma-generated ones of an unbuilt clone, in `packages/predicate-prisma`).
+- for plan 14: the block below is the text to copy byte for byte, placed after the `describe("reconcile: the element", …)` group and before `describe("reconcile: keeping and updating", …)`; the file's type import from `../src/GateWriter.ts` gains `GateKind` between `GateIdentity` and `GateRenderState`; the table names `KIND_FACTS` nowhere; the identity it builds is the helper's default, which carries `wraps: false` until the derivation removes the field, and that is why it is red here. Once the identity has no `wraps` field and `reconcile` reads the kind's own, the table is expected green for all eight kinds (plan 14 shows it). Nothing of it is committed by this plan.
+
+```ts
+describe("reconcile: the element by kind", () => {
+  it("registers the marker's element for exactly the kinds that wrap", () => {
+    const kinds: ReadonlyArray<readonly [GateKind, boolean]> = [
+      ["Can", true],
+      ["Cannot", true],
+      ["useCan", false],
+      ["useDecision", false],
+      ["useDecisionSuspense", false],
+      ["usePolicies", false],
+      ["useProjected", false],
+      ["useQuestions", false],
+    ];
+    const rows = kinds.map(([kind, wraps]) => {
+      const { writer, log } = fakeWriter();
+      const element = document.createElement("span");
+      const marker = markerOf(element);
+      reconcile(writer, nothing, new Map([["a", want(identity({ kind, marker }))]]));
+      return { kind, log, expected: [["register", "a", "Pending", wraps ? element : undefined]] };
+    });
+    expect(rows.map(({ kind, log }) => ({ kind, log }))).toEqual(
+      rows.map(({ kind, expected }) => ({ kind, log: expected })),
+    );
+  });
+});
+```
+
