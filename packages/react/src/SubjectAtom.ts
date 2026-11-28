@@ -17,8 +17,9 @@
  * set, so a subject held through one atom set spends a seed hydrated through
  * another in the same registry, a `reset` (which clears every node) keeps it,
  * and the registry's collection drops it. Two atom sets in one registry that
- * hold different subjects spend each other's seeds, which fails closed. A write over a node a `reset` emptied takes the record's one id as
- * the previous subject, so a sign-out written there is still a departure. The
+ * hold different subjects spend each other's seeds, which fails closed. A write
+ * over a node a `reset` emptied takes the record's one id as the previous
+ * subject, so a sign-out written there is still a departure. The
  * write context carries no registry, so a kept-alive atom whose value is its own
  * registry gives the write one. The build returns the node's own last value, so a
  * host `registry.refresh` keeps the subject instead of signing it out with no
