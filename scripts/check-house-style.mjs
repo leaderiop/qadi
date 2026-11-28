@@ -775,7 +775,7 @@ const MODULE_STATE_SCAN_TIMEOUT_MS = 120_000;
  * @type {Readonly<Record<string, { readonly callable: number, readonly constructable: number }>>}
  */
 const NOT_CALLABLE_PIN_BUDGET = {
-  "packages/audit/test/AuditPortReply.tst.ts": { callable: 2, constructable: 0 },
+  "packages/audit/test/AuditPortReply.tst.ts": { callable: 3, constructable: 0 },
   "packages/audit/test/AuditWriteOutcome.tst.ts": { callable: 3, constructable: 0 },
   "packages/audit/test/Retention.tst.ts": { callable: 3, constructable: 0 },
   "packages/core/test/Decision.tst.ts": { callable: 0, constructable: 7 },
