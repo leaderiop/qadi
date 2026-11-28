@@ -714,7 +714,7 @@ Plans:
   5. The "accepted one-frame window" text in BEH-QD-067 (`09-react.md`) and the affected invariants are rewritten (SUBJ-04).
 
 **Planning notes**: Standard pattern once Phase 103's harness exists. Hold the prop in a stable holder in `gateScope`. Map every non-`Pending` outcome to `Rechecking` while pending (the old subject's `Denied` and `Failed` are equally invalid). `awaitingSubject(outcome)` lives in `DecisionOutcome.ts`, the budgeted file also mutated by `stryker.react.mjs`; `DECISION_READ_BUDGET` is unchanged. `useAtomValue(atoms.subject)` (`@effect/atom-react`, a `useSyncExternalStore` snapshot) is the render-phase read; ticket 34 reverted a render-phase write and bisected the newsroom e2e, so run it. Tests need StrictMode, `<Activity>`, SSR and an inline-subject case, or they cannot fail. Re-read at the Phase 104 base.
-**Plans**: 5/10 plans executed
+**Plans**: 6/10 plans executed
 **Wave 1**
 - [x] 104-01-PLAN.md — ids reserved, the mutation scorer and the base of `DecisionOutcome.ts`, the base suites
 
@@ -729,7 +729,7 @@ Plans:
 - [x] 104-06-PLAN.md — `useDecisionSuspense` reads the asked subject's decision while pending, one provider-held family per runtime (owner checkpoint only if an expectation moves)
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 104-05-PLAN.md — the predicate's table, the marker's properties, the grouped read's identity
+- [x] 104-05-PLAN.md — the predicate's table, the marker's properties, the grouped read's identity
 - [ ] 104-07-PLAN.md — BEH-QD-067 and 068 restated, the new BEH, the three invariants, the guide
 - [ ] 104-08-PLAN.md — the website's hooks page, the `@qadi/react` patch changeset, the provider test's comment
 
@@ -811,7 +811,7 @@ Phases execute in numeric order: 100 → 101 → 101.1 → 102 → 103 → 104 �
 | 101.1. `not(...)` and a composite matcher keep a Deny row's "can't answer" | 10/10 | Complete    | 2026-11-28 |
 | 102. The decision cache is keyed on a snapshot | 11/11 | Complete    | 2026-11-28 |
 | 103. A hydration seed is never served to another subject | 15/15 | Complete    | 2026-11-28 |
-| 104. Children see `Rechecking` while a subject change is pending | 5/10 | In Progress | - |
+| 104. Children see `Rechecking` while a subject change is pending | 6/10 | In Progress | - |
 | 105. The audit circuit breaker never abandons a live probe | 0/TBD | Not started | - |
 | 106. Audit staging has its own breaker | 0/TBD | Not started | - |
 | 107. `decodeDecisionStream` buffers with a bound | 0/TBD | Not started | - |
