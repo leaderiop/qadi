@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-111                                   |
-> | Revision       | 1.4                                            |
+> | Revision       | 1.5                                            |
 > | Effective Date | 2026-11-08                                     |
-> | Status         | Accepted — amends ADR-QD-053, ADR-QD-080; amended by ADR-QD-140; amended 2026-11-22 (ADR-QD-186); amended 2026-11-24 (ADR-QD-193) |
+> | Status         | Accepted — amends ADR-QD-053, ADR-QD-080; amended by ADR-QD-140; amended 2026-11-22 (ADR-QD-186); amended 2026-11-24 (ADR-QD-193); amended 2026-11-28 (ADR-QD-209: KIND_FACTS is declared in GateWriter.ts beside GateKind) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.4 (2026-11-26): a dated note says `GateRegistry.ts` is folded into `GateWriter.ts` (ARCH-138, CCR-QD-483)<br>1.3 (2026-11-24): amended by ADR-QD-193 (CCR-QD-472)<br>1.2 (2026-11-22): Amendment: a guard passes its wanted registrations keyed by gate id (ADR-QD-186, CCR-QD-465)<br>1.1 (2026-11-11): Amendment (ARCH-76, CCR-QD-418): the hooks moved to useGate.ts; amended by ADR-QD-140<br>1.0 (2026-11-08): Initial (ARCH-49, CCR-QD-388) |
+> | Change History | 1.5 (2026-11-28): two dated notes: KIND_FACTS is declared in GateWriter.ts beside GateKind, after the D-49-b table and in the 2026-11-11 amendment (ADR-QD-209, CCR-QD-488)<br>1.4 (2026-11-26): a dated note says `GateRegistry.ts` is folded into `GateWriter.ts` (ARCH-138, CCR-QD-483)<br>1.3 (2026-11-24): amended by ADR-QD-193 (CCR-QD-472)<br>1.2 (2026-11-22): Amendment: a guard passes its wanted registrations keyed by gate id (ADR-QD-186, CCR-QD-465)<br>1.1 (2026-11-11): Amendment (ARCH-76, CCR-QD-418): the hooks moved to useGate.ts; amended by ADR-QD-140<br>1.0 (2026-11-08): Initial (ARCH-49, CCR-QD-388) |
 
 ---
 
@@ -70,6 +70,10 @@ gate kind.**
 | D-49-f | Off means absent, and no decision enters React state; the pre-existing React tests pass unedited as the check (D-06) |
 | D-49-g | `usePolicies` is pinned across equal re-renders by a test written before the move, and no `Equal`-keyed structural memo was added (D-07) |
 | D-49-h | `DECISION_READ_BUDGET` is unchanged; `useGates` reads through `outcomeOf` alone (D-08) |
+
+> **Note (2026-11-28, ADR-QD-209, CCR-QD-488).** `KIND_FACTS`, the per-kind table of row D-49-b,
+> is declared in `GateWriter.ts` beside `GateKind` as a `Readonly<Record<GateKind, KindFacts>>`, and `useGates` reads it by
+> import. The identity carries no wrap field: `reconcile` and `useGates` each read the kind's row ([ADR-QD-209](./209-the-gate-kind-facts-live-beside-gatekind.md)).
 
 ## Consequences
 
@@ -134,6 +138,10 @@ each place it puts a hook in `GateWriter.ts` reads as follows now.
   `useGateRegistrations` live in `useGate.ts`. The identity-lifecycle rules inside
   `useGateRegistrations` are a plain function, `reconcile`, in `GateWriter.ts`, tested
   without rendering.
+
+> **Note (2026-11-28, ADR-QD-209, CCR-QD-488).** `KIND_FACTS` is back in `GateWriter.ts`, so the
+> bullet's `KIND_FACTS` in `useGate.ts` is history ([ADR-QD-209](./209-the-gate-kind-facts-live-beside-gatekind.md)).
+
 - **Row D-49-c:** the one per-entry `decision` lookup, memoised on the group, moved with
   `useGates` into `useGate.ts`; `useQuestionsAs` still looks up no atom.
 - **The import-rule bullet:** the structural `GateAtoms` is replaced by

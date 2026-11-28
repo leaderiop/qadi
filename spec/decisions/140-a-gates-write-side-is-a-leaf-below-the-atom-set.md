@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-140                                   |
-> | Revision       | 1.5                                            |
+> | Revision       | 1.6                                            |
 > | Effective Date | 2026-11-11                                     |
-> | Status         | Accepted — amends ADR-QD-111, ADR-QD-080; amended 2026-11-22 (ADR-QD-186) |
+> | Status         | Accepted — amends ADR-QD-111, ADR-QD-080; amended 2026-11-22 (ADR-QD-186); amended 2026-11-28 (ADR-QD-209: GateIdentity has no wraps, the module holds KIND_FACTS, and the React-free claim is a standing rule) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.5 (2026-11-26): note: the leaf imports DeveloperSignals.ts only and stays below the atom set (ADR-QD-204, CCR-QD-483)<br>1.4 (2026-11-22): Amendment item 2: reconcile relies on the writer's contract and handles no throw of its own (ADR-QD-186, CCR-QD-465)<br>1.3 (2026-11-22): Amendment: reconcile is keyed by gate id and updates each kept handle; the hook registers from one effect beside its teardown (ADR-QD-186, CCR-QD-465)<br>1.2 (2026-11-14): Amendment: the atom set's import edges gain SeededQuestion.ts and SweepScheduler.ts (ADR-QD-155, CCR-QD-433)<br>1.1 (2026-11-12): Consequences amended: the test-edit count describes the split alone (CCR-QD-427)<br>1.0 (2026-11-11): Initial (ARCH-76, CCR-QD-418) |
+> | Change History | 1.6 (2026-11-28): four dated notes: GateIdentity has no wraps and the React-free claim is a standing rule, a changed kind re-registers, KIND_FACTS is in GateWriter.ts again, and the amendment's item 2 reads the same (ADR-QD-209, CCR-QD-488)<br>1.5 (2026-11-26): note: the leaf imports DeveloperSignals.ts only and stays below the atom set (ADR-QD-204, CCR-QD-483)<br>1.4 (2026-11-22): Amendment item 2: reconcile relies on the writer's contract and handles no throw of its own (ADR-QD-186, CCR-QD-465)<br>1.3 (2026-11-22): Amendment: reconcile is keyed by gate id and updates each kept handle; the hook registers from one effect beside its teardown (ADR-QD-186, CCR-QD-465)<br>1.2 (2026-11-14): Amendment: the atom set's import edges gain SeededQuestion.ts and SweepScheduler.ts (ADR-QD-155, CCR-QD-433)<br>1.1 (2026-11-12): Consequences amended: the test-edit count describes the split alone (CCR-QD-427)<br>1.0 (2026-11-11): Initial (ARCH-76, CCR-QD-418) |
 
 ---
 
@@ -67,6 +67,12 @@ holds the gate hook, its scope context and the registration lifecycle, above
    `marker` is typed `{ readonly current: HTMLSpanElement | null }`, so no React type is
    needed), `sameIdentity`, and `reconcile`. It stays out of the barrel, so the writer is
    still unreachable from a consumer.
+
+> **Note (2026-11-28, ADR-QD-209, CCR-QD-488).** `GateIdentity` holds `kind`, `atom`, `policy`,
+> `resource` and `marker` and no `wraps`, and the module holds `KindFacts` and `KIND_FACTS` beside `GateKind`. "`GateWriter.ts`
+> imports nothing from React" is enforced by the standing rule `react-free-write-side` in `scripts/check-house-style.mjs`
+> ([ADR-QD-209](./209-the-gate-kind-facts-live-beside-gatekind.md)).
+
 2. **`reconcile` is a plain function.** It takes the writer, the live registrations, the
    wanted identities and each one's current policy, resource and state, calls only
    `writer.register` and `handle.unregister`, and returns the next live map. Its rules
@@ -76,10 +82,20 @@ holds the gate hook, its scope context and the registration lifecycle, above
    identity's own policy and `Pending`; a wrapping identity registers its marker's element
    and a non-wrapping one `undefined`) are tested against a recording fake writer, with no
    rendering (`GateWriter.reconcile.test.ts`).
+
+> **Note (2026-11-28, ADR-QD-209, CCR-QD-488).** A changed `atom`, `kind` or `marker` unregisters then
+> re-registers, and a wrapping kind registers its marker's element while a non-wrapping kind registers `undefined`. The wrap
+> fact is read from the kind, by `reconcile`'s one read of `KIND_FACTS[identity.kind].wraps` ([ADR-QD-209](./209-the-gate-kind-facts-live-beside-gatekind.md)).
+
 3. **`useGate.ts` holds the hooks.** `KIND_FACTS`, `GateScope`, `GateScopeContext`,
    `GateRead`, `Gates`, `useGates` and `useGateRegistrations` moved there from
    `GateWriter.ts`; `useGate` was already there. The file stays out of the barrel.
    `useGateRegistrations` calls `reconcile` from one effect and keeps the refs React needs.
+
+> **Note (2026-11-28, ADR-QD-209, CCR-QD-488).** `KIND_FACTS` is in `GateWriter.ts` again, beside
+> `GateKind`, read by `reconcile` and imported by `useGates`; `GateScope`, `GateScopeContext`, `GateRead`, `Gates`, `useGates` and
+> `useGateRegistrations` stay in `useGate.ts` ([ADR-QD-209](./209-the-gate-kind-facts-live-beside-gatekind.md)).
+
 4. **`GateAtoms = Pick<QadiAtoms, "decision" | "decisions">`.** The restatement and the
    header paragraph explaining it are gone. The `QadiAtoms` import is type-only and sits
    in the module nothing in `QadiAtoms.ts`'s import closure reaches, so no cycle forms
@@ -161,6 +177,11 @@ follows now.
   mutates the live map. It relies on the writer's contract, that a writer's `register` and
   a handle's `update` and `unregister` do not throw, and handles no throw of its own
   ([ADR-QD-186](./186-gate-registration-is-one-keyed-reconcile.md) decision 6).
+
+> **Note (2026-11-28, ADR-QD-209, CCR-QD-488).** A changed `atom`, `kind` or `marker` unregisters then
+> re-registers, and a wrapping kind registers its marker's element while a non-wrapping kind registers `undefined`. The wrap
+> fact is read from the kind, by `reconcile`'s one read of `KIND_FACTS[identity.kind].wraps` ([ADR-QD-209](./209-the-gate-kind-facts-live-beside-gatekind.md)).
+
 - **Item 3.** `useGateRegistrations(writer, wanted)` keeps one ref and calls `reconcile`
   from one registration effect, beside the teardown keyed on `writer`; the state diff
   that was a third effect is gone.
