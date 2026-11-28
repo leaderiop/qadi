@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 103
 current_phase_name: A hydration seed is never served to another subject
 status: executing
-stopped_at: Completed 103-08-PLAN.md
-last_updated: "2026-11-28T04:11:43.225Z"
+stopped_at: Completed 103-09-PLAN.md
+last_updated: "2026-11-28T04:18:35.411Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase QD-103 execution started
-state_head: e18a2f23d97c803e004cd69fc9053a7912b49d12
+state_head: 2f1f81df0b3fc54f48c74ce8f801599dd10c37b6
 progress:
   total_phases: 9
   completed_phases: 4
   total_plans: 51
-  completed_plans: 50
+  completed_plans: 51
   percent: 44
 ---
 
@@ -799,6 +799,7 @@ Progress: [████░░░░░░] 44%
 | Phase QD-103 P07 | 5min | 2 tasks | 2 files |
 | Phase QD-103 P06 | 12min | 2 tasks | 6 files |
 | Phase QD-103 P08 | 12min | 2 tasks | 5 files |
+| Phase QD-103 P09 | 20min | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -1451,6 +1452,7 @@ Progress: [████░░░░░░] 44%
 - [Phase QD-103]: 103-07: website paragraph links ADR-QD-217 in the form the page uses for ADR-QD-017; decided autonomously
 - [Phase QD-103]: INV-QD-022's read half sits in a second Enforcement paragraph beside the existing one; BEH-QD-152's reporting rule is a second requirement block
 - [Phase QD-103]: Close of SeededQuestion.ts 93.55 against base 91.94; floor of SeedStanding.ts 29 killed, none open; no killing test needed
+- [Phase QD-103]: The AX-08 scan treats spec ids (ADR, INV, BEH, CCR) as allowed; only decision, requirement, plan and phase ids are refused
 
 ### Pending Todos
 
@@ -1543,8 +1545,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-28T04:11:43.038Z
-Stopped at: Completed 103-08-PLAN.md
+Last session: 2026-11-28T04:18:35.171Z
+Stopped at: Completed 103-09-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
