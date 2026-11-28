@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 104
 current_phase_name: Children see Rechecking while a subject change is pending
 status: executing
-stopped_at: Completed 104-03-PLAN.md
-last_updated: "2026-11-28T11:38:48.401Z"
+stopped_at: Completed QD-104-04-PLAN.md
+last_updated: "2026-11-28T11:44:46.710Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase 104 execution started
-state_head: 993ef0c25a45660b3081001bc438c8a75dcee96a
+state_head: 2ec269fa8cdaabe8b3bba54c70e5dd4da3ff9b5e
 progress:
   total_phases: 10
   completed_phases: 5
   total_plans: 67
-  completed_plans: 60
+  completed_plans: 61
   percent: 50
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 ## Current Position
 
 Phase: 104 (Children see Rechecking while a subject change is pending) — EXECUTING
-Plan: 4 of 10
+Plan: 5 of 10
 Status: Ready to execute
 Last activity: 2026-11-28 — Phase 104 execution started
 
@@ -810,6 +810,7 @@ Progress: [█████░░░░░] 50%
 | Phase QD-104 P01 | 15min | 2 tasks | 3 files |
 | Phase QD-104 P02 | 25min | 3 tasks | 3 files |
 | Phase QD-104 P03 | 20min | 2 tasks | 7 files |
+| Phase QD-104 P04 | 25min | 1 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -1470,6 +1471,7 @@ Progress: [█████░░░░░] 50%
 - [Phase QD-103]: The gap's first check:pr failed on a 30 s timeout of an untouched pglite test under machine load; rerun unchanged, green
 - [Phase QD-104]: Ids reserved for the phase: ADR-QD-218 (A), CCR-QD-497 (C), BEH-QD-846 (B); no INV
 - [Phase QD-104]: ADR-QD-218 records the pending mapping before code; CCR-QD-497 opened; ADR-QD-017/093/195 carry dated notes
+- [Phase QD-104]: 104-04: the marker is the waiting constructor called only in DecisionOutcome.ts; DECISION_READ_BUDGET for it 2 to 3 with AGENTS.md section 13, same commit
 
 ### Pending Todos
 
@@ -1562,8 +1564,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-28T11:38:47.617Z
-Stopped at: Completed 104-03-PLAN.md
+Last session: 2026-11-28T11:44:46.003Z
+Stopped at: Completed QD-104-04-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
