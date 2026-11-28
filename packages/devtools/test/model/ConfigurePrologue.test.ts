@@ -178,4 +178,13 @@ describe("the configure prologue", () => {
     assert.strictEqual(fresh.stepped(), 0);
     assert.strictEqual(fresh.held(), 7);
   });
+
+  it("CP9 an input the gate calls the same, though it differs, runs no step and leaves held() as it was", () => {
+    const run = counting({ initial: 4, same: () => true });
+
+    run.configure(9);
+
+    assert.strictEqual(run.stepped(), 0);
+    assert.strictEqual(run.held(), 4);
+  });
 });
