@@ -155,4 +155,73 @@ and 5 flagged**. The requirement ids are the plan's own frontmatter ids.
 | AX-07 | ordering | 102-09 | the changesets are not versioned here: no `changeset version` or publish ran |
 | AX-08 | unclassified (flagged) | 102-11 | the AX-08 scan above; spec ids (ADR, INV, BEH, CCR, ARCH) are taken as allowed |
 
-<!-- gsd:gate-run -->
+## The merge gate
+
+Precondition: `git status --porcelain` showed only ` M .planning/config.json` and `?? .planning/state.json` (never staged), and no
+vitest, bench or Stryker process was running (`pgrep` empty). The tree was at `5bf69130` (`docs(102-11): the close scans`), the last
+commit of the phase's code and records.
+
+```
+$ pnpm check:pr < /dev/null
+...
+run-check: ran 18 of 19 steps; "pnpm mutation" was skipped (release PRs run it).
+GATE_EXIT=0
+```
+
+**Exit code 0.** `pnpm check` has 19 steps and `check:pr` ran 18, so the count equals `check`'s steps minus one, and the one skipped
+is `pnpm mutation`, as `scripts/run-check.mjs` requires. The steps, in order:
+
+1. `pnpm typecheck`
+2. `pnpm lint`
+3. `pnpm circular`
+4. `pnpm test:tstyche`
+5. `pnpm coverage`
+6. `pnpm test:bdd`
+7. `pnpm spec:examples`
+8. `pnpm spec:verify:strict`
+9. `pnpm spec:gates`
+10. `pnpm spec:claims`
+11. `pnpm spec:api`
+12. `pnpm spec:package`
+13. `pnpm example`
+14. `pnpm spec:website-examples`
+15. `pnpm website`
+16. `pnpm spec:publish`
+17. `pnpm bench:self-test`
+18. `pnpm surface:self-test`
+
+No step reported a failure and none selected nothing (the gate fails a step that selects no tests or files).
+
+Tail of the output:
+
+```
+[run-check 17/18] pnpm bench:self-test
+self-test: 25 passed
+
+[run-check 18/18] pnpm surface:self-test
+surface-diff self-test: 25 passed
+
+run-check: ran 18 of 19 steps; "pnpm mutation" was skipped (release PRs run it).
+```
+
+Test and coverage lines (the `pnpm coverage` step):
+
+```
+ Test Files  310 passed (310)
+      Tests  7605 passed (7605)
+Statements   : 99.69% ( 8079/8104 )
+Branches     : 98.85% ( 3458/3498 )
+Functions    : 99.62% ( 3155/3167 )
+Lines        : 99.84% ( 7132/7143 )
+ core/src          |   99.66 |    98.63 |   99.78 |    99.9
+ react/src         |   99.54 |    99.04 |   98.68 |    99.5
+```
+
+`pnpm test:bdd`: 34 files, 570 tests passed. Core is above its 95% threshold and every other package above 90% (the thresholds are
+enforced in config, so a shortfall would have failed step 5). Mutation was not run by `check:pr`; the phase's own Stryker close
+(`102-mutation-close.json`, plan 102-10) measured the four core files that step would have.
+
+## Verdict
+
+The phase closes with clean scans and a green merge gate. One in-phase gate change is recorded above as owner-directed
+(`ee6a446a`). The shipped encoder's cost was not re-measured after plan 10's restructure. Nothing was pushed, released or merged.
