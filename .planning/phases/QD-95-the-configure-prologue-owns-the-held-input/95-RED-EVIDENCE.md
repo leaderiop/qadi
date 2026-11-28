@@ -533,3 +533,13 @@ Error: name threw
 ```
 - result: seen failing
 - reach: the whole of GatesFeed.failures.test.ts on the clone failed GF4 and GF8 only (`Error: name threw` out of the read); GF1, GF2, GF3, GF5, GF6 and GF7 stay green, the same two rows as the plan 10 block. The whole devtools project ran 2113 tests and failed 6: GF4, GF8, GatesFeed.test.ts T3 and G46, QuestionsPanel.feed.characterisation.test.tsx 18 and QuestionsPanel.thunk.test.tsx Q2 (each hands a thrown value whose name or rendering throws).
+
+- circular: fix(95): WR-02 pin that an input the gate calls the same never reaches the held cell | 8a4dab90a0dc0f42acb375695e11426ec0948c61 | 244 files, no cycle
+
+- circular: fix(95): WR-01 the failure memo takes and clears its key before the host call runs | 51bbc54d12246b9aff8836a23fd3fd19f359d4a8 | 244 files, no cycle
+
+- circular: fix(95): WR-01 the failure memo no longer clears its key, so a nested read under the held failure's key publishes nothing | 6c5f9a061f23913d105968ac714dcba54faaa9b6 | 244 files, no cycle
+
+- circular: fix(95): WR-01 a read the host code overtakes with a configure publishes nothing, and each failure keeps the key that decided it | 752840e959a0acf9f5afa59e43c21b60193a0101 | 244 files, no cycle
+
+- circular: fix(95): WR-01 each configure's token is an object compared by identity, so the overtaken-read rule leaves no equivalent mutant | 11172d4f50bded60472adb017aa6d086a40f40fc | 244 files, no cycle
