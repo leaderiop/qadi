@@ -400,3 +400,7 @@ that came first, and the lines they moved, are in `96-08-SUMMARY.md`.
 the subject is not in the table of 96-01-PLAN.md: refactor(96-14): derive a gate's wrap fact from its kind
 ```
 - result: seen failing
+
+## Plan 09
+
+- circular: test(96-09): pin that a changed kind re-registers across the wrap fact 3e3308db129b2d98fec3b0718b0d9aba87a64ed4 244 files, no cycle
