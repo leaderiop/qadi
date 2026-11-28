@@ -73,29 +73,38 @@ const fold = (
   held.set(registry, holdSubject(heldIn(registry), previous, next));
 };
 
+/**
+ * Equality for subjects: {@link subjectEquivalence}, tolerating `undefined`.
+ *
+ * `makeSubject`/`fromRoles` (`AuthSubject.ts`) return a fresh plain object on
+ * every call, by design. `AtomRegistry`'s write path treats *any* referentially
+ * distinct write as a real change and invalidates every dependent, and every
+ * decision atom reads the subject. A host that constructs its subject inline —
+ * `<QadiProvider subject={makeSubject({ id: user.id, roles: user.roles })} />`
+ * in a component that re-renders — would otherwise re-run every mounted
+ * decision on every render, though who is asking never changed (RC-01).
+ *
+ * The comparison is `@qadi/core`'s own `subjectEquivalence`, which `DecisionCache`'s
+ * key agrees with on every subject it can read, so a nested attribute object that
+ * is equal by structure does not count as a change either; lifted over `Option`
+ * so that an `undefined` subject equals only another.
+ *
+ * One definition for both readers of "the same subject": the subject atom's equality
+ * and `subjectPending` (`DecisionOutcome.ts`, ADR-QD-218). A second copy that drifted
+ * would read a change the atom ignores as pending forever, or one it accepts as not
+ * pending.
+ */
+export const subjectsEqual: (
+  self: AuthSubject | undefined,
+  that: AuthSubject | undefined,
+) => boolean = Equivalence.mapInput(
+  Option.makeEquivalence(subjectEquivalence),
+  Option.fromUndefinedOr<AuthSubject | undefined>,
+);
+
 /** Builds one atom set's subject atom, which writes its registry's record. */
 export const makeSubjectAtom = (): SubjectAtom => {
   const registryOf = Atom.readable((get) => get.registry).pipe(Atom.keepAlive);
-  /**
-   * Equality for the subject atom: {@link subjectEquivalence}, tolerating `undefined`.
-   *
-   * `makeSubject`/`fromRoles` (`AuthSubject.ts`) return a fresh plain object on
-   * every call, by design. `AtomRegistry`'s write path treats *any* referentially
-   * distinct write as a real change and invalidates every dependent, and every
-   * decision atom reads the subject. A host that constructs its subject inline —
-   * `<QadiProvider subject={makeSubject({ id: user.id, roles: user.roles })} />`
-   * in a component that re-renders — would otherwise re-run every mounted
-   * decision on every render, though who is asking never changed (RC-01).
-   *
-   * The comparison is `@qadi/core`'s own `subjectEquivalence`, which `DecisionCache`'s
-   * key agrees with on every subject it can read, so a nested attribute object that
-   * is equal by structure does not count as a change either; lifted over `Option`
-   * so that an `undefined` subject equals only another.
-   */
-  const subjectsEqual = Equivalence.mapInput(
-    Option.makeEquivalence(subjectEquivalence),
-    Option.fromUndefinedOr<AuthSubject | undefined>,
-  );
   // Kept alive: the registry removes a node nothing reads one macrotask after it is
   // written, and the provider writes the subject before any gate reads it. It holds
   // one value per atom set.

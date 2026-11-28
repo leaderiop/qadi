@@ -35,19 +35,18 @@
  * need either a derived atom per question or a hand-rolled suspense promise, and
  * the second is where COMPAT-01's race came from (CCR-QD-150).
  *
- * A leaf: it imports nothing local but `SeededDecision.ts`, so nothing here
- * closes an import cycle through `QadiAtoms.ts` (ADR-QD-037). No `"use client"`:
+ * A near leaf: it imports nothing local but `SeededDecision.ts` and
+ * `SubjectAtom.ts` (for the one subject equality), neither of which reaches
+ * `QadiAtoms.ts`, so nothing here closes an import cycle through it (ADR-QD-037). No `"use client"`:
  * a server render reads it too.
  */
 import type { Allow, AuthSubject, Deny, EvaluationError } from "@qadi/core";
-import { subjectEquivalence } from "@qadi/core";
 import type * as Cause from "effect/Cause";
 import * as Data from "effect/Data";
-import * as Equivalence from "effect/Equivalence";
 import * as Match from "effect/Match";
-import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type { ClientDecision, SeededAllow, SeededDeny } from "./SeededDecision.ts";
+import { subjectsEqual } from "./SubjectAtom.ts";
 
 /**
  * The observable state of one decision, as a decision atom holds it.
@@ -129,12 +128,6 @@ const settled: (result: DecisionResult) => DecisionOutcome = Match.type<Decision
 export const outcomeOf = (result: DecisionResult): DecisionOutcome =>
   AsyncResult.isInitial(result) ? PENDING : result.waiting ? RECHECKING : settled(result);
 
-/** Equality of two subjects as `SubjectAtom.ts` holds them: structural, and `undefined` equals only itself. */
-const sameSubject = Equivalence.mapInput(
-  Option.makeEquivalence(subjectEquivalence),
-  Option.fromUndefinedOr<AuthSubject | undefined>,
-);
-
 /**
  * Whether the subject the provider was asked for is not yet the one the registry holds.
  *
@@ -149,7 +142,7 @@ const sameSubject = Equivalence.mapInput(
 export const subjectPending = (
   asked: AuthSubject | undefined,
   held: AuthSubject | undefined,
-): boolean => !sameSubject(asked, held);
+): boolean => !subjectsEqual(asked, held);
 
 /**
  * The result, marked as a re-check while a subject change is `pending`.

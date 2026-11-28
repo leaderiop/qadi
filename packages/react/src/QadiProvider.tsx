@@ -46,7 +46,6 @@ import {
   useRef,
   type ReactNode,
 } from "react";
-import { subjectPending } from "./DecisionOutcome.ts";
 import type { GateRegistry } from "./GateWriter.ts";
 import { gateWriterFor } from "./GateWriter.ts";
 import type { InitialValues } from "./HydrationEngine.ts";
@@ -62,6 +61,7 @@ import type { QadiAtoms } from "./QadiAtoms.ts";
 import { makeRegistryOwner } from "./RegistryOwner.ts";
 import type { RegistryOwner } from "./RegistryOwner.ts";
 import { makeSubjectDecisions } from "./SeededQuestion.ts";
+import { subjectsEqual } from "./SubjectAtom.ts";
 import { GateScopeContext } from "./useGate.ts";
 
 export interface QadiContextValue {
@@ -311,7 +311,7 @@ export const QadiProvider = ({
   // subject the next render reads as committed: that render compares against the
   // registry again.
   const asked = useRef(subject);
-  if (subjectPending(asked.current, subject)) asked.current = subject;
+  if (!subjectsEqual(asked.current, subject)) asked.current = subject;
   const askedSubject = asked.current;
 
   // A ref, so the family and its atoms outlive a suspended render's retry. It holds a
