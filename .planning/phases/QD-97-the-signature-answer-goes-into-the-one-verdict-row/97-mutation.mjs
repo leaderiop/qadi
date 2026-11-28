@@ -120,10 +120,14 @@ const SUBJECTS = {
 const record = (name) => `${D}97-mutation-${name}.json`;
 const coverageFile = (name) => `${D}97-coverage-${name}.json`;
 const SURFACE_BASE = `${D}97-surface-base.json`;
-/** The public names the surface base must hold (they leave at the move) and the ones it must not (they arrive), and its total. */
+/**
+ * The public names the surface base must hold (they leave at the move) and the ones it must not (they arrive), and its total. The
+ * total is the snapshot's own: names summed over every entry point, so the five names `@qadi/devtools` and `@qadi/devtools/react`
+ * share count twice. Gate 13's 943 counts them once per package, a different figure that `check-api-surface.mjs` prints.
+ */
 const SURFACE_HELD = ["SignatureAnswer", "signatureAnswerFromSignatures", "actedAnswerFromEvents"];
 const SURFACE_ABSENT = ["isHeld", "LeafOutcome", "SignatureOutcome", "ActedOutcome", "signatureOutcomeFromSignatures", "actedOutcomeFromEvents"];
-const SURFACE_TOTAL = 943;
+const SURFACE_TOTAL = 948;
 
 const fail = (lines) => {
   console.error(lines.join("\n"));
@@ -1029,7 +1033,7 @@ const selfTest = () => {
     check("a surface base missing a held name fails once each", reasonsOf(snap(["C"])), 2);
     check("a surface base naming an added name fails once each", reasonsOf(snap(["A", "B", "X", "Y"])), 2);
     check("a surface base with another total fails", reasonsOf(snap(["A", "B"], 6)), 1);
-    check("the real surface base states the figure the move changes", [SURFACE_TOTAL, SURFACE_HELD.length, SURFACE_ABSENT.length], [943, 3, 6]);
+    check("the real surface base states the figure the move changes", [SURFACE_TOTAL, SURFACE_HELD.length, SURFACE_ABSENT.length], [948, 3, 6]);
   }
   // The dispatcher with this file's own table, every mode's run replaced: a record from a modified tree is refused before its
   // run, a clean one runs, and check and landed never read the status. A path the owner keeps unstaged is no dirt, because the
