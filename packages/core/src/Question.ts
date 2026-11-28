@@ -310,8 +310,12 @@ const setToken = (set: ReadonlySet<unknown>, limit: number): string | undefined 
   return `S{${tokens.toSorted().join(",")}}`;
 };
 
-/** How many objects deep the encoder writes: the subject, then its `attributes`; a deeper object goes to the plain walk. */
-const ENCODED_DEPTH = 2;
+/**
+ * How many containers deep the encoder writes before it hands a value to the plain
+ * walk, which has no depth limit: the text is the same either way, and the cap only
+ * keeps the encoder's own recursion small however deep a value is nested.
+ */
+const ENCODED_DEPTH = 32;
 
 /** An own-string-keyed plain object as the walk writes it: `"k":v` entries, sorted. */
 const recordToken = (record: object, limit: number, depth: number): string | undefined => {
@@ -332,23 +336,49 @@ const recordToken = (record: object, limit: number, depth: number): string | und
 };
 
 /**
+ * A dense array of its own prototype as the walk writes it: its indices in order.
+ *
+ * An array with a hole or an own key beyond its indices (where an `Equal`
+ * implementation could sit), a subclass, or one too long for `limit` goes to the plain walk.
+ */
+const arrayToken = (array: ReadonlyArray<unknown>, limit: number, depth: number): string | undefined => {
+  const length = array.length;
+  if (length + 2 > limit) return undefined;
+  if (Object.getPrototypeOf(array) !== Array.prototype || Reflect.ownKeys(array).length !== length + 1) {
+    return walked(array, limit);
+  }
+  const tokens: Array<string> = [];
+  let spent = 2;
+  for (let index = 0; index < length; index++) {
+    if (!Object.hasOwn(array, index)) return walked(array, limit);
+    const token = encodedToken(array[index], limit - spent, depth + 1);
+    if (token === undefined) return undefined;
+    spent += token.length + 1;
+    if (spent > limit) return undefined;
+    tokens.push(token);
+  }
+  return `[${tokens.join(",")}]`;
+};
+
+/**
  * `value` in at most `limit` code units, written without the walk's frames where its
- * shape is one the encoder owns (a primitive, a `Set` of primitives, a plain object
- * down to {@link ENCODED_DEPTH}) and handed to the plain walk otherwise.
+ * shape is one the encoder owns (a primitive, a `Set` of primitives, a dense array,
+ * a plain object, the last two to {@link ENCODED_DEPTH}) and handed to the plain walk otherwise.
  *
  * It answers the text `walkKey` would, or `undefined`, which sends the caller to the
  * plain walk for the reason it has none. An object that holds an `Equal`
- * implementation, a symbol key or a getter that throws is never answered here.
+ * implementation, a symbol key, a cycle or a getter that throws is never answered
+ * here, and no value is remembered: every read is of the value as it stands now.
  */
 const encodedToken = (value: unknown, limit: number, depth: number): string | undefined => {
   const leaf = leafToken(value, limit);
   if (leaf !== undefined) return leaf;
   if (typeof value !== "object" || value === null) return walked(value, limit);
   if (value instanceof Set) return setToken(value, limit);
+  if (depth >= ENCODED_DEPTH) return walked(value, limit);
+  if (Array.isArray(value)) return arrayToken(value, limit, depth);
   const proto: unknown = Object.getPrototypeOf(value);
-  return depth < ENCODED_DEPTH && (proto === Object.prototype || proto === null)
-    ? recordToken(value, limit, depth)
-    : walked(value, limit);
+  return proto === Object.prototype || proto === null ? recordToken(value, limit, depth) : walked(value, limit);
 };
 
 /** The four parts joined, or `undefined`; the encoder's whole answer is a text within `limit` or none. */
