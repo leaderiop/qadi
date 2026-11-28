@@ -194,3 +194,83 @@ phase tally's.
 No finding: no code hit in the structural scan, no expectation moved beyond the one the owner approved ("Make it literal"), no budget,
 lockfile or public surface moved, and the changed source paths are exactly the five named. Nothing was pushed, released, published or
 merged.
+
+## The merge gate
+
+Precondition: `git status --porcelain` showed only ` M .planning/config.json` and `?? .planning/state.json` (never staged), and no vitest,
+bench or Stryker process was running (`pgrep` empty). The tree was at `ee317a11` (`docs(103-15): the gap close scans`), the last commit of
+the gap's code, specs and records, so the gate ran after every other commit of the gap.
+
+**A first run failed and is recorded as it was.** `pnpm check:pr < /dev/null` at the same `ee317a11` stopped at step 5, `pnpm coverage`,
+with one test out of 7722: `packages/predicate-sql/test/EngineAgreement.test.ts`, "policies with a deny row that cannot be established
+agree with evaluate", `Error: Test timed out in 30000ms`. The machine's load average was 68 at the time (an unrelated `rustc` build and the
+Spotlight indexer were running); the gap did not touch `packages/predicate-sql` (`git diff --stat "$GAP_BASE"..HEAD -- packages/predicate-sql`
+is empty). The same file run alone passed in 3.7 s (`13 passed`). No test, budget or gate was edited; the gate was run again, unchanged.
+
+```
+$ pnpm check:pr < /dev/null
+...
+run-check: ran 18 of 19 steps; "pnpm mutation" was skipped (release PRs run it).
+GATE_EXIT=0
+```
+
+**Exit code 0** (second run). `pnpm check` has 19 steps and `check:pr` ran 18, so the count equals `check`'s steps minus one, and the one
+skipped is `pnpm mutation`, as `scripts/run-check.mjs` requires; the gap's files were measured with `stryker.react.mjs` by plan 103-13
+(the table above). The steps, in order:
+
+1. `pnpm typecheck`
+2. `pnpm lint`
+3. `pnpm circular`
+4. `pnpm test:tstyche`
+5. `pnpm coverage`
+6. `pnpm test:bdd`
+7. `pnpm spec:examples`
+8. `pnpm spec:verify:strict`
+9. `pnpm spec:gates`
+10. `pnpm spec:claims`
+11. `pnpm spec:api`
+12. `pnpm spec:package`
+13. `pnpm example`
+14. `pnpm spec:website-examples`
+15. `pnpm website`
+16. `pnpm spec:publish`
+17. `pnpm bench:self-test`
+18. `pnpm surface:self-test`
+
+No step reported a failure and none selected nothing (the gate fails a step that selects no tests or files).
+
+Test and coverage lines (the `pnpm coverage` step):
+
+```
+ Test Files  312 passed (312)
+      Tests  7722 passed (7722)
+Statements   : 99.69% ( 8133/8158 )
+Branches     : 98.86% ( 3480/3520 )
+Functions    : 99.62% ( 3177/3189 )
+Lines        : 99.84% ( 7178/7189 )
+ core/src          |   99.66 |    98.63 |   99.78 |    99.9
+ react/src         |   99.57 |    99.13 |    98.8  |   99.53
+```
+
+`pnpm test:bdd`: 34 files, 570 tests passed. `pnpm example`: 7 files, 43 tests passed. `pnpm test:tstyche` ran both passes (83 files
+each). `@qadi/react` is above its 90% threshold, core above its 95% and every other package above 90% (the thresholds are enforced in
+config, so a shortfall would have failed step 5).
+
+Tail of the output:
+
+```
+[run-check 18/18] pnpm surface:self-test
+
+> qadi-monorepo@0.4.0 surface:self-test /Users/mohammadalmechkor/Projects/Perso/qadi-audit-fixes
+> node scripts/surface-diff.mjs --self-test
+
+surface-diff self-test: 25 passed
+
+run-check: ran 18 of 19 steps; "pnpm mutation" was skipped (release PRs run it).
+```
+
+## Verdict
+
+The gap closes with clean scans and a green merge gate (exit 0). No finding: no code hit in the structural scan, no expectation moved
+beyond the one the owner approved ("Make it literal"), no budget, lockfile or public surface moved. Nothing was pushed, released,
+published or merged.
