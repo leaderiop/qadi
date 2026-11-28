@@ -25,7 +25,7 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-28)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase QD-102 — The decision cache is keyed on a snapshot
+**Current focus:** Phase 103 — A hydration seed is never served to another subject
 
 ## Current Position
 
@@ -1436,6 +1436,7 @@ Progress: [████░░░░░░] 44%
 - [Phase QD-102]: Plan 09: the website and changeset state the accepted per-lookup cost as plain behaviour
 - [Phase QD-102]: 102-10: the first mutation close fell below the base in three files; closed by pinning the encoder through a plain-walk seam and exact room accounting plus tests, never by a disable comment or a re-recorded base
 - [Phase QD-102]: 102-11: the owner-directed no-node-builtin-import rule (ee6a446a) is recorded as an in-phase gate change, not a budget move; the shipped encoder's cost was not re-measured after plan 10's restructure
+- [Phase QD-102]: review fixes: WR-01/WR-02 documented, not built (no refusal metric, no policy freezing); IN-01..04 fixed; IN-05 skipped (decided autonomously)
 
 ### Pending Todos
 
@@ -1453,6 +1454,9 @@ Progress: [████░░░░░░] 44%
 
 ### Blockers/Concerns
 
+- [Phase 102] Port request keys walk host values with no budget: a proxied array claiming length 2^32−1 aborts the process (V8 OOM). Pre-existing; owner to decide (PROJECT.md Active).
+- [Phase 102] The snapshot key's cost was not re-measured after plan 10's encoder restructure; the owner accepted Run 3's measured cost (ADR-QD-216 Rev 1.1).
+- [Phase 102] Review (102-REVIEW-DISPOSITION.md): 0 critical; WR-01/WR-02 documented (d561c028, 5cc0e8ff); IN-01..04 fixed (0e9f3a8b, 4ecc7b25, f91ca918, c413f992); IN-05 skipped.
 - [CI] The Node 26 matrix leg exceeds the 60-min `timeout-minutes` during mutation on a full `pnpm check` (seen at c807b64 and 127d6fa); release PRs will hit it.
 - [Host] `pnpm example` needs sudo on this Fedora host (`playwright install --with-deps`). Route that works: the literal `pnpm check:pr` in a rootless podman Ubuntu Playwright container (`mcr.microsoft.com/playwright:v1.65.0-noble`), or CI.
 - [Host] Run vitest from the repo root with `--project <pkg>`; running inside a package dir fails at collection.
@@ -1525,7 +1529,7 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-28T02:30:42.260Z
+Last session: 2026-11-28T03:10:00.000Z
 Stopped at: Phase 102 complete, ready to plan Phase 103
 Resume file: None
 
@@ -1534,4 +1538,4 @@ Resume file: None
 
 
 
-- Discuss Phase 100 with /gsd-discuss-phase 100, then /gsd-plan-phase 100
+- Discuss Phase 103 with /gsd-discuss-phase 103, then /gsd-plan-phase 103

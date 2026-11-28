@@ -569,9 +569,13 @@ logged, counted or spanned.
 
 - ✓ UNDT `not(...)` and a composite matcher keep a Deny row's "can't answer" (UNDT-01..04): `Walk.ts`'s `Not` arm denies, marked (`negated policy could not be established`), over a child whose denial could not be established; `toPredicate`'s negation is `{ holds: and([negate(holds), negate(cannot)]), cannot }`; `explain` says a negation does not allow when its operand cannot be established. `fieldMatch`/`someMatch`/`everyMatch`/`size` carry an inner `ReferenceAbsent` or `Incomparable` out as their own verdict (one `VERDICT_UNDETERMINED` table in `Compare.ts`, spread into `LEAF_UNDETERMINED`); an inner `ValueAbsent` still reads `NotHeld`; a sparse-array hole is skipped as before (review CR-01). No policy spelling restores "unknown means allow"; the Phase 101 advice to use `not(...)` for it is retracted. 44 RED on the base; old-reading pins flipped with owner approval; evaluate, toPredicate, Simplify, PGlite/SQLite and Prisma agree; mutation no drop (Matcher 97.49 → 97.84, Walk 95.6 → 95.69); bench 0 slower of 40; review 1 critical fixed, 2 info fixed; security 26/26 closed. ADR-QD-215, ADR-QD-214 Rev 1.3, ADR-QD-020 amended, CCR-QD-494, BEH-QD-840/841. **Breaking:** `@qadi/core`, folded into the unreleased 0.13 minor. — v1.13, Phase 101.1 (2026-11-27)
 
+- ✓ CKEY The decision cache is keyed on a snapshot of the question (CKEY-01..05): `DecisionCache` and `SharedComputation`'s in-flight table key on a string taken at lookup (`questionKeyParts`, `canonicalKey`'s text of `[policy, subject, resource, action, maxDepth]`) in native `Map`s, so an object changed in place is a new question and colliding keys never compare stored questions (1,024-way collision 489 µs → 9 µs). Each policy's key is memoised in a `const WeakMap` (a policy changed in place keeps its first key, by the immutable-policy contract). The walker is budgeted (`QUESTION_KEY_BOUND` 65,536 UTF-16 units, checked before allocating); a question it refuses (class instance, cycle, getter, over the bound) runs uncached and uncoalesced and reports the existing `miss`; `CacheOutcome` unchanged. 7 RED on the base, no expectation changed; mutation 100 on all four files at base and close; A/B per-workload limit failed in all three runs (worst +33.7%, geomean −27.3%), cost accepted by the owner; review 0 critical, 2 warnings documented, 4 info fixed, 1 skipped; security 24/24 closed. ADR-QD-216 (Rev 1.1), CCR-QD-495, BEH-QD-842..844, INV-QD-447/448. Patch `@qadi/core`, `@qadi/react`. — v1.13, Phase 102 (2026-11-28)
+
 ### Active
 
 v1.13 Audit Fixes: see `.planning/REQUIREMENTS.md` (eight findings, one requirement group each). v1.11's requirements are archived in `.planning/milestones/v1.11-REQUIREMENTS.md`.
+
+- [ ] Port request keys walk host values with no budget: a proxied array claiming length 2^32−1 aborts the process (V8 out of memory). Pre-existing, found in Phase 102; the question key's budgeted walker refuses the same input. Owner to decide whether it joins v1.13 or a later milestone.
 
 ### Out of Scope
 
@@ -865,6 +869,8 @@ v1.13 Audit Fixes: see `.planning/REQUIREMENTS.md` (eight findings, one requirem
 | An effect other than `"Permit"` is Deny and a scope other than `"Any"` is Resource, each written once and read by every reader; `PortAccess.ts` left to v1.12 (decided autonomously, Phase 100 D-01..D-18) | `evaluate` read anything but `"Deny"` as Permit and anything but `"Resource"` as Any, so a policy built in process with an odd value allowed, and `toPredicate`/`explain` disagreed with it | ✓ Good — ADR-QD-213, 231 RED cases green, mutation no drop |
 | A Deny row whose condition cannot be established applies; the mark lives on the trace and `toPredicate` carries it as a separate `cannot` formula; `not(...)` and composite matchers unchanged (decided autonomously, Phase 101 D-01..D-27; one RED amendment owner-approved) | A Deny row whose condition was unanswered read as "does not apply", so a later Permit row allowed (F1); the SQL filter agreed with that fail-open | ✓ Good — ADR-QD-214, PGlite/SQLite/Prisma agree with `evaluate`, mutation no drop |
 | `not(...)` refuses over an undetermined child and a composite matcher carries an inner open answer out (full Kleene, owner decision 2026-11-27, amends ADR-QD-020); a sparse-array hole is skipped as before (decided autonomously) | Phase 101's review found both shapes still fail open: `not(rules([denyWhen(U), permitWhen(P)]))` allowed, and a Deny row over a composite with a missing inner reference did not apply | ✓ Good — ADR-QD-215, evaluate/toPredicate/explain and all three engines agree, mutation no drop |
+| The decision cache keys on a string snapshot of the question in native `Map`s, policy key memoised by identity, walker budgeted at 65,536 units; a refused question runs uncached and reports `miss` | Equal-compared keys served a stale answer for an object changed in place and let colliding hashes make lookups linear | ✓ Good — ADR-QD-216, 7 RED green, mutation 100 |
+| Accept the measured per-workload cost of the snapshot key after both remedies failed the A/B limit (owner decision 2026-11-28); document the size bound and the policy exception rather than add a metric (decided autonomously) | Correctness over a ≤ +34% cost on small questions; a new metric would be public surface the requirement did not ask for | ⚠️ Revisit — cost not re-measured after the final encoder restructure |
 
 ## Evolution
 
@@ -884,4 +890,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-28 after Phase 101.1*
+*Last updated: 2026-11-28 after Phase 102*
