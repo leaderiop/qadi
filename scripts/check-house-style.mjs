@@ -354,6 +354,22 @@ const RULES = [
     raw: true,
   },
   {
+    id: "react-free-write-side",
+    // The gate write side (`GateWriter.ts`) is the lower layer both `useGate.ts`
+    // and the atom set stand on. A React import into it is a layering break no
+    // behaviour test sees, and until now the claim was a sentence in a decision
+    // and nothing else. A fixed file list with zero allowed, and a raw per-line
+    // pattern over `from` and `import` (a static, side-effect, multi-line or
+    // dynamic form each carries one of the two words and the quoted specifier on
+    // one line), so a `//` comment naming a module is not exempt: the rule reads
+    // every line of the file.
+    files: ["packages/react/src/GateWriter.ts"],
+    re: /\b(?:from|import)\s*\(?\s*["'](?:react|react-dom|@effect\/atom-react)(?:\/[^"']*)?["']/,
+    message:
+      "The gate write side is the React-free leaf below the atom set (ADR-QD-140): GateWriter.ts imports nothing from react, react-dom or @effect/atom-react. React-aware code belongs in useGate.ts or a component module.",
+    raw: true,
+  },
+  {
     id: "no-effect-either",
     re: /from\s+["']effect\/Either["']|\bEffect\.either\b/,
     message: "Use Effect.result + Result.isSuccess/isFailure, not Effect.either/effect/Either.",
@@ -3605,6 +3621,26 @@ for (const key of Object.keys(EXEMPTIONS)) {
     console.error(
       `${key}  [stale-exemption] names no file; delete the entry or fix the path.`,
     );
+  }
+}
+
+// A rule's file list is a set of paths, and a path outlives the file it named:
+// renaming a listed file would leave the rule gating nothing under the new name.
+// Each listed file must exist.
+for (const rule of RULES) {
+  for (const path of rule.files ?? []) {
+    let exists = false;
+    try {
+      exists = statSync(join(ROOT, path)).isFile();
+    } catch {
+      exists = false;
+    }
+    if (!exists) {
+      failures += 1;
+      console.error(
+        `${path}  [rule-file-missing] a rule's file list names no file; fix the path or delete the entry.`,
+      );
+    }
   }
 }
 

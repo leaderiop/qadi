@@ -951,6 +951,7 @@ state-management layer of its own. The rules that keep it that way:
   for the pick gesture, each inside an effect so a server-rendered host never
   reaches them. `QuestionsPanel.tsx` makes one `scrollIntoView` call, from a
   ref, to bring a picked row into view.
+- **The gate write side imports nothing from React.** `GateWriter.ts` is the React-free leaf below the atom set and imports nothing from `react`, `react-dom` or `@effect/atom-react` (`react-free-write-side`, ADR-QD-140).
 
 ## 14. `@qadi/promise`
 
