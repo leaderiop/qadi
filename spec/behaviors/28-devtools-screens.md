@@ -4920,9 +4920,9 @@ the memo narrows it with `Result.isSuccess`. Keeping the previous reference is w
 the previous read is the one stored for that `Failed` object, so a nested read, a thunk that configures the feed or a registry
 whose `instances()` does, cannot lend the read around it a key that is not the one of the failure it holds: the memo has no
 variable for a nested read to set, and a nested read that fails under the key of the failure the feed holds finds that
-failure's key and keeps the `Failed`. A read overtaken by a nested configure is told apart by one counter in `makeGatesFeed`,
-bumped at the start of each configure's steps and read by the steps, the registry notification and the tick before and after
-their reads; each publishes only when it is unchanged. The cadence a nested configure started is the cadence of the inputs the
+failure's key and keeps the `Failed`. A read overtaken by a nested configure is told apart by one token in `makeGatesFeed`,
+a fresh object made at the start of each configure's steps and read by the steps, the registry notification and the tick before
+and after their reads; each publishes only when it is the same object. The cadence a nested configure started is the cadence of the inputs the
 feed holds, so one run reads the held thunk once for each interval. Decided by `makeFailureMemo`'s returned function and the
 three publishing callers in `GatesFeed.ts`.
 

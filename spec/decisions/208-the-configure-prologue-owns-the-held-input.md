@@ -149,13 +149,13 @@ while its key repeats" is decided by that returned function. The feed builds two
   `Result.fail(stated(thrown))`, and the memo narrows with `Result.isSuccess`, so success-or-failure is the module's union and
   not a local one. The memo's type argument is explicit (`makeFailureMemo<RegistryRead>`): `RegistryRead.$is("Failed")` is typed
   over `unknown`, and without the argument `R` infers as `unknown` (TS2322 at both reads).
-- The memo holds no mutable variable, and the one `let` the gates feed gains, a counter, is inside `makeGatesFeed`, so
+- The memo holds no mutable variable, and the one `let` the gates feed gains, a token, is inside `makeGatesFeed`, so
   `MODULE_STATE_BUDGET` is unchanged. The steps still watch, then read the thunk and fork the cadence, then publish, so the
   cadence fork stays before `publish` ([ADR-QD-200](./200-one-scoped-run-that-states-its-stop.md) decision 4).
 - **A read the host code overtakes publishes nothing.** A read of the registry or the thunk is host code, and host code can
-  call `configure`, whose steps publish the snapshot of the inputs it now holds. The counter in `makeGatesFeed` is bumped at the
-  start of each configure's steps; the steps, `onRegistry` and `tick` each read it before their reads and publish only when it
-  is unchanged afterwards, so a nested configure's snapshot is not overwritten by the stale answer of the read around it. The
+  call `configure`, whose steps publish the snapshot of the inputs it now holds. The token in `makeGatesFeed` is a fresh object made
+  at the start of each configure's steps; the steps, `onRegistry` and `tick` each read it before their reads and publish only
+  when it is the same object afterwards, compared by identity, so a nested configure's snapshot is not overwritten by the stale answer of the read around it. The
   base published that answer, so the snapshot could name a registry the feed had stopped watching, or a thunk it did not hold,
   until that source next changed. When the nested configure ran inside the outer thunk's read, the outer steps' `cadence()` call
   that follows supersedes the run the nested one started and forks one run over the inputs the feed holds, so the held thunk

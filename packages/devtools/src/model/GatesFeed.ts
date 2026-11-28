@@ -151,8 +151,8 @@ export const makeGatesFeed = Effect.fn("qadi.devtools.makeGatesFeed")(function* 
   let release = () => {};
   // Why `subscribe` threw, if it did: the registry's changes then may not reach the feed, until `configure` watches again.
   let watchFailure: Stated | undefined;
-  // Counts the configures that ran their steps: a read that host code overtook with one publishes nothing.
-  let generation = 0;
+  // The token of the configure whose steps ran last: a read that host code overtook with another publishes nothing.
+  let latest: object = {};
   const store = makeExternalStore<GatesSnapshot>(snapshotOf(UNWATCHED, UNHANDED));
 
   // Registered before the run, so on close the run's finalizer (interrupt, `closed()` true) runs first.
@@ -223,9 +223,9 @@ export const makeGatesFeed = Effect.fn("qadi.devtools.makeGatesFeed")(function* 
   // A closed feed runs no host code: a notification after close reads no registry.
   const onRegistry = () => {
     if (runs.closed()) return;
-    const seen = generation;
+    const seen = latest;
     const registry = readRegistry();
-    if (seen === generation) publish(registry, store.getSnapshot().asked);
+    if (seen === latest) publish(registry, store.getSnapshot().asked);
   };
 
   // Releases the held subscription and takes the new one; both are host code and both are guarded.
@@ -251,11 +251,11 @@ export const makeGatesFeed = Effect.fn("qadi.devtools.makeGatesFeed")(function* 
 
   // Only the cadence's run calls it, and closing the scope interrupts that run: a closed feed never ticks.
   const tick = () => {
-    const seen = generation;
+    const seen = latest;
     const asked = readAsked();
     if (asked === store.getSnapshot().asked) return;
     const registry = readRegistry();
-    if (seen === generation) publish(registry, asked);
+    if (seen === latest) publish(registry, asked);
   };
 
   const cadence = () => {
@@ -283,7 +283,8 @@ export const makeGatesFeed = Effect.fn("qadi.devtools.makeGatesFeed")(function* 
       same: (a, b) => sameFields(a, b) && watchFailure === undefined,
     },
     (wanted, before) => {
-      const seen = ++generation;
+      const seen = {};
+      latest = seen;
       if (wanted.gates !== registryNow || watchFailure !== undefined) {
         registryNow = wanted.gates;
         watch(registryNow);
@@ -294,7 +295,7 @@ export const makeGatesFeed = Effect.fn("qadi.devtools.makeGatesFeed")(function* 
         cadence();
       }
       const registry = readRegistry();
-      if (seen === generation) publish(registry, asked);
+      if (seen === latest) publish(registry, asked);
     },
   );
 
