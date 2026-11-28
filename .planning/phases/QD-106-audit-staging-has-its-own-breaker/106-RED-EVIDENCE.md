@@ -48,3 +48,23 @@ First line of each failure message, as vitest printed it (an assertion, not a ti
 - commit leg: `AssertionError: the record waited on the staging store: expected false to be true`
 
 These two turn green in plan 106-07, and every other audit test stays green from here to there except that an assertion only plan 106-07's inventory may move.
+
+## Moved assertions
+
+Inventory of `pnpm vitest run packages/audit --reporter=json --outputFile=reports/106-07-inventory.json` after the source change (779 passed, 2 failed, no unloaded file). The two regressions pass and are not rows. No row is class (c): no owner checkpoint.
+
+| file:line | title | before | after (the run) | class | regression mark / RED-evidence hit |
+| --------- | ----- | ------ | --------------- | ----- | ---------------------------------- |
+| `packages/audit/test/AuditSinkDeadline.test.ts:325` | `a stage past the deadline changes only the staging status and does not move the breaker` | `["Written/StageFailed", "Written/Committed"]` | `["Written/StageFailed", "Written/StageShed"]` | (b) design-forced: the staging breaker opened at the first staging timeout under the test's `failureThreshold: 1`, so the second record's stage is shed | no mark in the title, the describe (`AuditDecisionSinkLive — the deadline's boundaries`) or the lines above; no `*-RED-EVIDENCE.md` hit |
+| `packages/audit/test/AuditSinkDeadline.test.ts:325` | `a commit past the deadline changes only the staging status and does not move the breaker` | `["Written/CommitFailed", "Written/Committed"]` | `["Written/CommitFailed", "Written/StageShed"]` | (b) design-forced: the commit timeout opened the staging breaker, so the second record's stage is shed | no mark; no `*-RED-EVIDENCE.md` hit |
+
+Removed in Task 1, class (a) D-12, step A (forced by the deleted function): the row `the bound is the deadline times the store calls a probe makes before it settles` (`AuditSinkDeadline.test.ts`, was lines 513-526) and the `probeBoundOf` import, with `AuditStagingPort` from the import line.
+
+Observed, not a row: `with staging wired, a claimed window is kept for two deadlines, the stage's and the write's` still passed in this run; D-12 step B replaces it in Task 3.
+
+## GREEN
+
+After the source change, `pnpm vitest run packages/audit/test/AuditSinkDeadline.test.ts -t "a record does not wait on a staging store its breaker has shed" --reporter=json --outputFile=reports/106-07-green.json`: `regressions 2 passed 2`.
+
+- `a hung stage: once the staging breaker is open, a record with the trail breaker open settles without waiting`: passes (`WriteFailed/StageFailed`, `Skipped/StageShed`)
+- `a hung commit: once the staging breaker is open, a record settles without waiting on commit`: passes (`Written/CommitFailed`, `Written/StageShed`)

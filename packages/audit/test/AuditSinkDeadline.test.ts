@@ -29,13 +29,13 @@ import {
   makeSubject,
 } from "@qadi/core";
 import type { SinkRecord } from "@qadi/core";
-import { AuditDecisionSinkLive, probeBoundOf } from "../src/AuditDecisionSinkLive.ts";
+import { AuditDecisionSinkLive } from "../src/AuditDecisionSinkLive.ts";
 import type { AuditDecisionSinkOptions } from "../src/AuditDecisionSinkLive.ts";
 import { AuditPortReply } from "../src/AuditPortReply.ts";
 import type { AuditTrailScript } from "../src/AuditPortReply.ts";
 import { AuditStagingPortTest } from "../src/AuditStagingPortTest.ts";
 import type { AuditStagingPortTestOptions } from "../src/AuditStagingPortTest.ts";
-import { AuditStagingError, AuditStagingPort } from "../src/AuditStagingPort.ts";
+import { AuditStagingError } from "../src/AuditStagingPort.ts";
 import type { AuditTrailPort } from "../src/AuditTrailPort.ts";
 import { InvalidAuditSinkOption } from "../src/InvalidAuditSinkOption.ts";
 import { AuditTrailPortTest } from "../src/AuditTrailPortTest.ts";
@@ -508,20 +508,5 @@ describe("the probe's bound comes from the sink (ADR-QD-158)", () => {
         ]);
         assert.strictEqual(trail.attempts(), 4);
       }).pipe(Effect.provide(sink.layer));
-    }));
-
-  it.effect("the bound is the deadline times the store calls a probe makes before it settles", () =>
-    Effect.gen(function* () {
-      const wired = yield* Effect.serviceOption(AuditStagingPort).pipe(
-        Effect.provide(AuditStagingPortTest().layer),
-      );
-      assert.deepStrictEqual(
-        [
-          Duration.toMillis(probeBoundOf(Duration.seconds(5), Option.none())),
-          Duration.toMillis(probeBoundOf(Duration.seconds(5), wired)),
-          Duration.isFinite(probeBoundOf(Duration.infinity, wired)),
-        ],
-        [5000, 10_000, false],
-      );
     }));
 });

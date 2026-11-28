@@ -34,11 +34,11 @@ import { encodeAuditEntry } from "./AuditEntry.ts";
 import type { AuditEntry } from "./AuditEntry.ts";
 import { AuditTrailPort, AuditWriteError } from "./AuditTrailPort.ts";
 import { AuditStagingError, AuditStagingPort } from "./AuditStagingPort.ts";
-import type { AuditStagingPortShape } from "./AuditStagingPort.ts";
+import type { AuditStagingHandle, AuditStagingPortShape } from "./AuditStagingPort.ts";
 import { AuditWriteOutcome, durabilityOf, UnwrittenStaging, WrittenStaging } from "./AuditWriteOutcome.ts";
 import { emitWriteOutcome, outcomePath } from "./AuditWriteReport.ts";
-import { makeCircuitBreaker, trailBreakerTransitionsTotal } from "./CircuitBreaker.ts";
-import type { Permit } from "./CircuitBreaker.ts";
+import { makeCircuitBreaker, stagingBreakerTransitionsTotal, trailBreakerTransitionsTotal } from "./CircuitBreaker.ts";
+import type { CircuitBreaker, Permit } from "./CircuitBreaker.ts";
 import type { InvalidAuditSinkOption } from "./InvalidAuditSinkOption.ts";
 import { checkStoreCallTimeout } from "./SinkOptionChecks.ts";
 
@@ -46,7 +46,8 @@ export interface AuditDecisionSinkOptions {
   /**
    * Consecutive `AuditWriteError`s before the breaker trips. Defaults to 5.
    * Must be a positive safe integer; any other value is refused with
-   * `InvalidAuditSinkOption` when the layer is built.
+   * `InvalidAuditSinkOption` when the layer is built. It applies to each
+   * breaker, the trail's and, when staging is wired, staging's.
    */
   readonly failureThreshold?: number;
   /**
@@ -56,6 +57,7 @@ export interface AuditDecisionSinkOptions {
    * refused with `InvalidAuditSinkOption` when the layer is built. A plain
    * number is tested for being whole; a string or `Duration` is read to the
    * nanosecond, as `Duration` keeps it, and must come to whole milliseconds.
+   * It applies to each breaker, the trail's and, when staging is wired, staging's.
    *
    * `Duration.Input`, not a bare `number` — see `CircuitBreaker.ts`'s
    * `CircuitBreakerOptions.resetTimeoutMs` doc comment (issue #107). A plain
@@ -73,18 +75,18 @@ export interface AuditDecisionSinkOptions {
    * calls that end — stayed `Closed` (ARCH-62, ADR-QD-126). Each of `stage`,
    * `write` and `commit` gets its own deadline. A write past it fails with
    * `AuditWriteError` whose `cause` is a `Cause.TimeoutError`, and counts on
-   * the breaker as a failed attempt; a stage or commit past it is
-   * `StageFailed`/`CommitFailed`. A caller interrupting `record` is still not
-   * a store failure (BEH-QD-251).
+   * the trail breaker as a failed attempt; a stage or commit past it is
+   * `StageFailed`/`CommitFailed` and counts against the staging breaker. A
+   * caller interrupting `record` is still not a store failure (BEH-QD-251).
    *
    * The limit is `Effect.timeoutOrElse`'s, shared with core's `…TimingOut`
    * ports: the store call is interrupted at the deadline and waited for, so an
    * adapter that makes itself uninterruptible is not bounded by it.
    *
-   * It also bounds a half-open probe, so the breaker keeps a claimed half-open
-   * window `resetTimeoutMs` plus this deadline times the probe's store calls (two
-   * with staging, one without) before it reopens; with `Duration.infinity`, one
-   * more `resetTimeoutMs`. It is checked before the breaker options, so an input
+   * It also bounds a half-open probe: each breaker's permit covers one store
+   * call, so each keeps a claimed half-open window `resetTimeoutMs` plus this
+   * deadline before it reopens; with `Duration.infinity`, one more
+   * `resetTimeoutMs`. It is checked before the breaker options, so an input
    * with several invalid options is refused for this one.
    */
   readonly storeCallTimeout?: Duration.Input;
@@ -115,51 +117,42 @@ const DEFAULT_RESET_TIMEOUT_MS: Duration.Input = Duration.millis(30_000);
 const DEFAULT_STORE_CALL_TIMEOUT: Duration.Input = Duration.seconds(5);
 
 /**
- * The longest a half-open probe's store calls can run before its `attempt` settles.
- *
- * A probe stages and then writes when staging is wired, and only writes
- * otherwise, each call bounded by `storeCallTimeout`; the commit runs after
- * `attempt` has settled and is not part of the probe. This is the one place the
- * bound is stated, never an option. `Duration.infinity` stays infinite, and the
- * breaker gives it one more `resetTimeoutMs` (ADR-QD-158). It takes the staging
- * port as the layer read it, so the choice of call count is made here and its
- * table pins both sides.
- */
-export const probeBoundOf = (
-  storeCallTimeout: Duration.Duration,
-  staging: Option.Option<AuditStagingPortShape>,
-): Duration.Duration => Duration.times(storeCallTimeout, Option.isSome(staging) ? 2 : 1);
-
-/**
  * How a stage attempt went, and the commit only a staged entry has.
  *
  * `commit` exists on `Staged` alone, so a check that must agree with the tag
  * cannot drift from it: a handle plus an optional commit needed two checks that
- * a new variant would pass silently (ARCH-95, ADR-QD-161).
+ * a new variant would pass silently (ARCH-95, ADR-QD-161). It runs under its own
+ * staging permit and answers the commit's `WrittenStaging` (`Committed`,
+ * `CommitFailed` or `CommitShed`), so the caller has nothing left to classify.
  */
 type StageResult = Data.TaggedEnum<{
   NotWired: {};
   StageFailed: {};
-  Staged: { readonly commit: () => Effect.Effect<void, AuditStagingError> };
+  StageShed: {};
+  Staged: { readonly commit: () => Effect.Effect<WrittenStaging> };
 }>;
+
+/** The staging port with the breaker that guards it, present only when staging is wired. */
+interface GuardedStaging {
+  readonly port: AuditStagingPortShape;
+  readonly breaker: CircuitBreaker;
+}
 
 const StageResult = Data.taggedEnum<StageResult>();
 
-// A staged copy is committed only once the trail write succeeded; a commit that
-// fails or dies is the staging store's bookkeeping, never the entry.
+// A staged copy is committed only once the trail write succeeded, under its own
+// staging permit; a commit that fails, dies, times out or is shed is the staging
+// store's bookkeeping, never the entry.
 const writtenStaging: (self: StageResult) => Effect.Effect<WrittenStaging> = Match.type<StageResult>().pipe(
   Match.tagsExhaustive({
     NotWired: () => Effect.succeed(WrittenStaging.NotWired()),
     StageFailed: () => Effect.succeed(WrittenStaging.StageFailed()),
-    Staged: (s) =>
-      s.commit().pipe(
-        Effect.as(WrittenStaging.Committed()),
-        Effect.catchCause((cause) => Effect.succeed(WrittenStaging.CommitFailed({ cause }))),
-      ),
+    StageShed: () => Effect.succeed(WrittenStaging.StageShed()),
+    Staged: (s) => s.commit(),
   }),
 );
 
-/** The unwritten staging of a stage result: the tags are the same three, so nothing is restated and `commit` is never carried. */
+/** The unwritten staging of a stage result: the tags are the same four, so nothing is restated and `commit` is never carried. */
 const unwrittenOf = (self: StageResult): UnwrittenStaging => UnwrittenStaging[self._tag]();
 
 /**
@@ -180,17 +173,27 @@ export const AuditDecisionSinkLive = (
     DecisionSink,
     Effect.gen(function* () {
       const trailPort = yield* AuditTrailPort;
-      const staging = yield* Effect.serviceOption(AuditStagingPort);
-      const stagingPort = Option.getOrUndefined(staging);
-      // Checked before the breaker is built, so an input with several invalid
+      // Checked before the breakers are built, so an input with several invalid
       // options is refused for this one.
       const storeCallTimeout = yield* checkStoreCallTimeout(options?.storeCallTimeout ?? DEFAULT_STORE_CALL_TIMEOUT);
-      const breaker = yield* makeCircuitBreaker({
+      // Each permit covers one store call bounded by storeCallTimeout (the trail's the write, staging's one stage or one commit), so a probe runs at most one deadline (ADR-QD-219).
+      const probeBound = storeCallTimeout;
+      const rules = {
         failureThreshold: options?.failureThreshold ?? DEFAULT_FAILURE_THRESHOLD,
         resetTimeoutMs: options?.resetTimeoutMs ?? DEFAULT_RESET_TIMEOUT_MS,
-        probeBound: probeBoundOf(storeCallTimeout, staging),
-        transitions: trailBreakerTransitionsTotal,
-      });
+        probeBound,
+      };
+      const trailBreaker = yield* makeCircuitBreaker({ ...rules, transitions: trailBreakerTransitionsTotal });
+      // Staging gets a breaker of its own, built only when the port is wired: the same transition
+      // function, told its own metric, and neither breaker reads or moves the other.
+      const staging: Option.Option<GuardedStaging> = yield* Effect.transposeOption(
+        Option.map(yield* Effect.serviceOption(AuditStagingPort), (port) =>
+          Effect.map(makeCircuitBreaker({ ...rules, transitions: stagingBreakerTransitionsTotal }), (breaker) => ({
+            port,
+            breaker,
+          })),
+        ),
+      );
       const emitOptions = { onRefused: options?.onRefused, onOutcome: options?.onOutcome };
       const emit = (outcome: AuditWriteOutcome) => emitWriteOutcome(outcome, emitOptions);
 
@@ -216,28 +219,57 @@ export const AuditDecisionSinkLive = (
             ),
         });
 
-      // Stages the entry, identically whether or not the breaker admitted it —
-      // only whether write() is attempted differs. `Effect.exit`, not
-      // `Effect.result`: a `stage()` that defects (a misbehaving adapter
-      // throwing rather than failing with its typed `AuditStagingError`) must
-      // land in the same outcome a typed failure does, not unwind out of
-      // `record()` unreported.
+      // Commits a staged copy under the staging breaker's own permit, taken after
+      // the trail write and never inside the trail's. A commit past the deadline,
+      // a failure or a defect counts against the staging breaker and is
+      // `CommitFailed`; a refused permit is `CommitShed`.
+      const commitEntry = (
+        guarded: GuardedStaging,
+        handle: AuditStagingHandle,
+        entry: AuditEntry,
+      ): Effect.Effect<WrittenStaging> =>
+        guarded.breaker.withPermit((permit) =>
+          Match.value(permit).pipe(
+            Match.tagsExhaustive({
+              Refused: () => Effect.succeed(WrittenStaging.CommitShed()),
+              Admitted: (admitted) =>
+                Effect.map(admitted.attempt(bounded(guarded.port.commit(handle), entry, AuditStagingError)), (committed) =>
+                  Exit.isFailure(committed)
+                    ? WrittenStaging.CommitFailed({ cause: committed.cause })
+                    : WrittenStaging.Committed(),
+                ),
+            }),
+          ),
+        );
+
+      // Stages the entry under the staging breaker's own permit, before and outside
+      // the trail's, whatever the trail breaker says (BEH-QD-251: a tripped trail
+      // breaker skips the write, not the stage). `attempt` runs the call under
+      // `Effect.exit`, so a `stage()` that defects (a misbehaving adapter throwing
+      // rather than failing with its typed `AuditStagingError`) lands in
+      // `StageFailed` as a typed failure does, not unwound out of `record()`
+      // unreported; the permit settles when `stage` settles (ADR-QD-219).
       const stageEntry = (entry: AuditEntry): Effect.Effect<StageResult> =>
-        Effect.gen(function* () {
-          if (stagingPort === undefined) {
-            return StageResult.NotWired();
-          }
-          const staged = yield* Effect.exit(
-            bounded(stagingPort.stage(entry), entry, AuditStagingError),
-          );
-          if (Exit.isFailure(staged)) {
-            return StageResult.StageFailed();
-          }
-          const handle = staged.value;
-          return StageResult.Staged({ commit: () => bounded(stagingPort.commit(handle), entry, AuditStagingError) });
+        Option.match(staging, {
+          onNone: () => Effect.succeed(StageResult.NotWired()),
+          onSome: (guarded) =>
+            guarded.breaker.withPermit((permit) =>
+              Match.value(permit).pipe(
+                Match.tagsExhaustive({
+                  Refused: () => Effect.succeed(StageResult.StageShed()),
+                  Admitted: (admitted) =>
+                    Effect.map(admitted.attempt(bounded(guarded.port.stage(entry), entry, AuditStagingError)), (staged) =>
+                      Exit.isFailure(staged)
+                        ? StageResult.StageFailed()
+                        : StageResult.Staged({ commit: () => commitEntry(guarded, staged.value, entry) }),
+                    ),
+                }),
+              ),
+            ),
         });
 
-      // The port calls, and nothing else: no metric is updated and no line is
+      // The trail write and the commit after it, and nothing else (the stage ran
+      // before, outside this permit): no metric is updated and no line is
       // logged here. `attempt` runs the write under `Effect.exit` and records
       // the result on the breaker (ticket #47: a defecting adapter must reach
       // the breaker the same as a typed `AuditWriteError`). A *caller's*
@@ -247,9 +279,8 @@ export const AuditDecisionSinkLive = (
       // a caller's interruption still is not. A staged entry whose write
       // failed is left alone — ticket #5's reconciliation contract, not this
       // pipeline's to discard.
-      const attemptWrite = (entry: AuditEntry, permit: Permit): Effect.Effect<AuditWriteOutcome> =>
+      const attemptWrite = (entry: AuditEntry, staged: StageResult, permit: Permit): Effect.Effect<AuditWriteOutcome> =>
         Effect.gen(function* () {
-          const staged = yield* stageEntry(entry);
           return yield* Match.value(permit).pipe(
             Match.tagsExhaustive({
               Refused: () => Effect.succeed(AuditWriteOutcome.Skipped({ entry, staging: unwrittenOf(staged) })),
@@ -268,13 +299,19 @@ export const AuditDecisionSinkLive = (
       const record = Effect.fn("qadi.audit.record")(function* (sinkRecord: SinkRecord) {
         // 1. Encode. A refusal never reaches staging or the trail at all.
         const encoded = yield* Effect.result(encodeAuditEntry(sinkRecord));
-        // 2. Ask the breaker for a permit. The admission protocol (one probe
-        // per half-open window, the lost-claim re-read, release on every exit)
-        // lives in `CircuitBreaker.ts`'s `withPermit`. The outcome is emitted
-        // inside it, so its metrics land in the scope they always did.
+        // 2. Stage first, under its own breaker and outside the trail's permit,
+        // then ask the trail breaker for a permit. The admission protocol (one
+        // probe per half-open window, the lost-claim re-read, release on every
+        // exit) lives in `CircuitBreaker.ts`'s `withPermit`. The outcome is
+        // emitted inside the trail permit, so its metrics land in the scope they
+        // always did.
         const outcome = yield* Result.isFailure(encoded)
           ? Effect.succeed(AuditWriteOutcome.Refused({ refusal: encoded.failure })).pipe(Effect.tap(emit))
-          : breaker.withPermit((permit) => attemptWrite(encoded.success, permit).pipe(Effect.tap(emit)));
+          : Effect.flatMap(stageEntry(encoded.success), (staged) =>
+              trailBreaker.withPermit((permit) =>
+                attemptWrite(encoded.success, staged, permit).pipe(Effect.tap(emit)),
+              ),
+            );
         yield* Effect.annotateCurrentSpan({
           "qadi.audit.outcome": outcomePath(outcome),
           "qadi.audit.durability": durabilityOf(outcome),
