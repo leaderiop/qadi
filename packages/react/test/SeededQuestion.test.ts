@@ -328,3 +328,43 @@ describe("a seed's standing is kept per registry (ADR-QD-217)", () => {
     assert.strictEqual(decisionIn(second, q), seedForX);
   });
 });
+
+describe("a seed's standing is stepped when its question is read, not when its subject changes (ADR-QD-217)", () => {
+  // The registry removes a reader one macrotask after its last holder leaves, a real turn no test clock controls.
+  const unobserved = (unmount: () => void) =>
+    Effect.gen(function* () {
+      unmount();
+      yield* Effect.sleep("30 millis");
+    });
+
+  it.live("a subject change made and undone while nothing reads the question is not seen: its own seed covers again", () =>
+    Effect.gen(function* () {
+      const { q, subject } = pendingQuestionOf();
+      const registry = makeRegistry({ initialValues: [q.seed.hold(seedForX), [subject, x]] });
+      const unmount = registry.mount(q.read);
+      assert.strictEqual(decisionIn(registry, q), seedForX);
+
+      yield* unobserved(unmount);
+      registry.set(subject, y);
+      registry.set(subject, x);
+      registry.mount(q.read);
+      assert.strictEqual(decisionIn(registry, q), seedForX);
+    }),
+  );
+
+  it.live("a subject change seen only by the next read spends the seed for good", () =>
+    Effect.gen(function* () {
+      const { q, subject } = pendingQuestionOf();
+      const registry = makeRegistry({ initialValues: [q.seed.hold(seedForX), [subject, x]] });
+      const unmount = registry.mount(q.read);
+      assert.strictEqual(decisionIn(registry, q), seedForX);
+
+      yield* unobserved(unmount);
+      registry.set(subject, y);
+      registry.mount(q.read);
+      assert.isUndefined(decisionIn(registry, q));
+      registry.set(subject, x);
+      assert.isUndefined(decisionIn(registry, q));
+    }),
+  );
+});

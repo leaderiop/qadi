@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-217                                   |
-> | Revision       | 1.1                                            |
+> | Revision       | 1.2                                            |
 > | Effective Date | 2026-11-28                                     |
 > | Status         | Accepted — amends ADR-QD-039 and ADR-QD-149    |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.1 (2026-11-28): links BEH-QD-845, INV-QD-022 and INV-QD-317; the measured mutation close (CCR-QD-496)<br>1.0 (2026-11-28): born (CCR-QD-496)            |
+> | Change History | 1.2 (2026-11-28): dated note: a spend is what a read of the question sees; a change made and undone while nothing reads it is not seen (CCR-QD-496)<br>1.1 (2026-11-28): links BEH-QD-845, INV-QD-022 and INV-QD-317; the measured mutation close (CCR-QD-496)<br>1.0 (2026-11-28): born (CCR-QD-496)            |
 
 ---
 
@@ -183,6 +183,20 @@ constant and not per policy node.
   see nothing; no budget table moves.
 - Out of scope, and stated: the render in which a provider's `subject` prop has changed and the registry still holds the old
   subject (the next change's), a seed-withdrawn event and a React bench.
+
+> **Amended 2026-11-28 (CCR-QD-496).** "Never again once spent" is stated for what a read of the question
+> sees. The standing is stepped when the question's reader is built, and the reader is removed one
+> macrotask after its last gate unmounts, so a subject change made and undone while nothing reads the
+> question (X to Y to X, or X to signed out to X, with no gate mounted for it) is not seen. On remount the
+> standing is still `Held` and X's own seed covers X's first frames again, exactly as on a fresh mount. That
+> is not a cross-subject leak: whenever the reader is built the current subject is checked first, so another
+> subject, or a registry with no subject after one was seen, never reads the seed. The precise rule: a seed
+> is spent when a read of its question sees another subject, a sign-out or this client's own answer, and a
+> spent seed never comes back; a change made and undone while nothing reads that question is not seen, so the
+> original subject's own seed may cover its first frames again, and no other subject can ever read it.
+> Closing the gap needs a per-question subscription or a registry-side event, and was judged not worth the
+> machinery for a same-id stale cover that the client's own first answer supersedes. Pinned by the
+> "stepped when its question is read" describe in `SeededQuestion.test.ts`.
 
 ---
 
