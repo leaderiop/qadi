@@ -1,0 +1,27 @@
+{
+  "close_head": "047cc293e989a898b7640138e002f06780ee9d35",
+  "files": {
+    "packages/react/src/SeedStanding.ts": {
+      "Killed": 61,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 25,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    },
+    "packages/react/src/SubjectAtom.ts": {
+      "Killed": 13,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 0,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    }
+  }
+}
