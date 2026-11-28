@@ -674,7 +674,18 @@ Plans:
   5. INV-QD-022 and BEH-QD-151 are restated, and `DECISION_READ_BUDGET` is unchanged (SEED-04).
 
 **Planning notes**: Standard pattern once the harness exists; run the render-sequence and lifecycle suites first. Keep the diff inside `read` and `AnnounceState`, with no signature change, to limit the v1.12 conflict. The enforcement point is `read`: `hydrate` cannot see the provider's subject (it is not an argument, and `initialValues` are opaque on purpose, ADR-QD-039 and ADR-QD-149), so the `read` rule is what makes "hydrate against a differing provider is refused" true, shown by the one provider test; confirm at discuss. A `spent` flag goes in the existing per-registry `AnnounceState`; whether a registry recycle clears it is decided at discuss (spent-forever is the safe reading). Add no `AsyncResult` tokens (`DECISION_READ_BUDGET`). A naive `get(subject)` breaks the first frame when the subject is initially `undefined`. `stryker.react.mjs` lists files by name and does not mutate `SeededQuestion.ts`: put the pure rule in a mutated file or extend the list, and list unmeasured files with scratch variants. `effect/reactivity/Hydration` has no subject binding and no untrusted decode, so it does not replace the module (ADR-QD-039).
-**Plans**: TBD
+**Plans**: 9 plans
+
+Plans:
+- [ ] 103-01 (W1): Ids reserved, `103-mutation.mjs` with its floor command, the mutation base of `SeededQuestion.ts` on the untouched tree, and the render-sequence and lifecycle suites run green on the base.
+- [ ] 103-02 (W2): RED regressions on the base (the spend rows and the kept-cover rows in `SeededQuestion.test.ts`, the provider describe in `QadiProvider.seed.test.tsx`), the failing text, and the red window.
+- [ ] 103-03 (W2): The new ADR (enforcement in `read`, id comparison, the closed standing and its table, the subscribed read, silent spend, recycle, `hydrate` unchanged, the AX-03 table), its index and trace, the opened CCR row, dated amendments to ADR-QD-039 and ADR-QD-149.
+- [ ] 103-04 (W3): Tracer `SeedStanding.ts` and `read` wired to it, the RED rows turned green, the one owner-approved expectation amended; the owner question only if another expectation moved.
+- [ ] 103-05 (W4): `SeedStanding.test.ts` (every cell and the once-spent property), the per-registry guard, and `SeedStanding.ts` added to `stryker.react.mjs`.
+- [ ] 103-06 (W5): Spec chain: INV-QD-022 and INV-QD-317 restated, BEH-QD-151/152/517 restated, the new BEH, BEH-QD-750's recycle sentence, anchors carried, traceability.
+- [ ] 103-07 (W4): The website paragraph and the `@qadi/react` patch changeset.
+- [ ] 103-08 (W6): The mutation close with the identical invocation, the floor of `SeedStanding.ts`, the completed CCR row and the ADR's links.
+- [ ] 103-09 (W7): Close scans, the 35-row edge tally, `pnpm check:pr`.
 **UI hint**: no (no markup, copy or test id changes; the seed rule and its provider test only)
 
 ### Phase 104: Children see `Rechecking` while a subject change is pending
