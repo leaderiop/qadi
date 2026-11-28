@@ -103,7 +103,7 @@ export interface EvaluateOptions extends QuestionOptions {
  * depth limit — everything that can change the answer, built once by
  * {@link questionOf}.
  *
- * It is the decision cache's key and the request half of a `DecisionRecord`.
+ * It is what the decision cache's key is taken from and the request half of a `DecisionRecord`.
  * Before it existed those facts were restated from `EvaluateOptions` in six
  * places inside `evaluate`, each reading `options?.…` independently, and
  * nothing made them agree (ARCH-16, ADR-QD-100). ADR-QD-043's principle — a
@@ -130,25 +130,23 @@ export interface EvaluateOptions extends QuestionOptions {
  * (`AuthSubject.ts`), so `@qadi/react`'s `subject` atom decides "same subject"
  * by the same rule rather than by a second, shallower one.
  *
- * As the cache key it is used in a `HashMap` **directly**, with no serialization step
- * ([INV-QD-030](../../../spec/invariants.md#inv-qd-030-cache-key-uniqueness)).
- * Effect's `Equal`/`Hash` compare plain objects structurally, nested included —
- * the same property `Atom.family` relies on in `@qadi/react` — so two equal
- * questions hit however their properties were ordered, and two different ones
- * cannot collide. `AuthSubject.roles`/`.permissions` are `ReadonlySet<RoleName>`
- * / `ReadonlySet<PermissionKey>` — the built-in JS `Set`, not `effect/HashSet`
- * — but that is not a gap: the installed `effect@4.0.0`'s
- * `Equal.equals`/`Hash.hash` special-case `self instanceof Set` (and `Map`)
- * and fold over their elements order-independently, the same way they fold
- * over an array's, so two subjects whose grants are equal in content but held
- * in two different `Set` objects — the common case, since `makeSubject`/
- * `fromRoles` each build a fresh `Set` — are equal keys and this cache hits.
- * Verified empirically against the installed `effect` build (checked
- * 2026-09-19; re-check on the next `effect` bump), not assumed from the
- * `Equal`/`Hash` docs, since a prior version of this comment called the field
- * `HashSet` and asserted the same property for the wrong reason;
- * `DecisionCache.test.ts`'s "equal grants, different Set identity, still a
- * hit" pins the actual mechanism.
+ * **The cache key is a snapshot of it** ([INV-QD-030](../../../spec/invariants.md#inv-qd-030-cache-key-uniqueness),
+ * [ADR-QD-216](../../../spec/decisions/216-the-decision-cache-is-keyed-on-a-snapshot-of-the-question.md)):
+ * {@link questionKey} writes the subject, policy, resource, action and depth limit
+ * to text when the lookup runs, through `canonicalKey`, and the cache compares that
+ * text. Two equal questions key alike however their properties were ordered, and
+ * two different ones cannot share a key. The snapshot is taken when the lookup
+ * runs, so an object changed in place is a new question at its next lookup, and
+ * changing an object while its evaluation is running is out of contract. A question
+ * the key refuses, or whose key would pass {@link QUESTION_KEY_BOUND}, is not cached.
+ *
+ * `AuthSubject.roles`/`.permissions` are `ReadonlySet<RoleName>` /
+ * `ReadonlySet<PermissionKey>` — the built-in JS `Set`, not `effect/HashSet` — and
+ * `canonicalKey` writes a `Set`'s members sorted, so two subjects whose grants are
+ * equal in content but held in two different `Set` objects — the common case, since
+ * `makeSubject`/`fromRoles` each build a fresh `Set` — key alike and this cache
+ * hits. The key agrees with `subjectEquivalence` on every subject it can read, and
+ * refuses the rest (pinned by a property in `Question.test.ts`).
  *
  * The predecessor of this was `JSON.stringify`, whose own doc comment claimed
  * property-order misses were the price of having "no chance of colliding". It
@@ -246,6 +244,30 @@ const keyPart = (value: unknown, index: number, limit: number) =>
 /** The tuple's `[`, its `]` and its four `,`. */
 const TUPLE_OVERHEAD = 6;
 
+/** The policy's token, read once per policy object, a refusal included. */
+const policyKeyOf = (policy: Policy): Result.Result<string, QuestionKeyRefusal> => {
+  const remembered = policyKeys.get(policy);
+  const key = remembered ?? keyPart(policy, 0, QUESTION_KEY_BOUND - TUPLE_OVERHEAD);
+  if (remembered === undefined) policyKeys.set(policy, key);
+  return key;
+};
+
+/** The subject, resource, action and depth limit, each walked with what the policy's token left of the bound. */
+const restKeyOf = (question: Question, policyLength: number): Result.Result<string, QuestionKeyRefusal> => {
+  const tokens: Array<string> = [];
+  let remaining = QUESTION_KEY_BOUND - TUPLE_OVERHEAD - policyLength;
+  for (const [offset, part] of [question.subject, question.resource, question.action, question.maxDepth].entries()) {
+    const key = keyPart(part, offset + 1, remaining);
+    if (Result.isFailure(key)) return key;
+    tokens.push(key.success);
+    remaining -= key.success.length;
+  }
+  return Result.succeed(tokens.join(","));
+};
+
+/** The tuple's text: the policy's token and the rest, inside the brackets. */
+const joinKey = (policy: string, rest: string): string => `[${policy},${rest}]`;
+
 /**
  * The key of `question`, taken from the question as it stands now, or why it has none.
  *
@@ -256,17 +278,41 @@ const TUPLE_OVERHEAD = 6;
  * policy object. Never throws.
  */
 export const questionKey = (question: Question): Result.Result<string, QuestionKeyRefusal> => {
-  const remembered = policyKeys.get(question.policy);
-  const policyKey = remembered ?? keyPart(question.policy, 0, QUESTION_KEY_BOUND - TUPLE_OVERHEAD);
-  if (remembered === undefined) policyKeys.set(question.policy, policyKey);
+  const policyKey = policyKeyOf(question.policy);
   if (Result.isFailure(policyKey)) return policyKey;
-  const tokens = [policyKey.success];
-  let remaining = QUESTION_KEY_BOUND - TUPLE_OVERHEAD - policyKey.success.length;
-  for (const [offset, part] of [question.subject, question.resource, question.action, question.maxDepth].entries()) {
-    const key = keyPart(part, offset + 1, remaining);
-    if (Result.isFailure(key)) return key;
-    tokens.push(key.success);
-    remaining -= key.success.length;
-  }
-  return Result.succeed(`[${tokens.join(",")}]`);
+  const policy = policyKey.success;
+  return Result.map(restKeyOf(question, policy.length), (rest) => joinKey(policy, rest));
+};
+
+/**
+ * A question's key in two pieces: the policy's token, and the rest of the tuple.
+ *
+ * `key` is the whole {@link questionKey}, `[policy,rest]`, built by the same
+ * assembly, so the two cannot disagree. The policy's token is read once per policy
+ * object, so it is one string object per policy and the engine hashes it once; a
+ * store that keeps a policy's answers under it never hashes the whole key to find
+ * them (ADR-QD-216).
+ */
+export interface QuestionKeyParts {
+  readonly policy: string;
+  readonly rest: string;
+  readonly key: string;
+}
+
+/**
+ * {@link questionKey} in {@link QuestionKeyParts}, or why the question has no key.
+ *
+ * Never throws.
+ */
+export const questionKeyParts = (
+  question: Question,
+): Result.Result<QuestionKeyParts, QuestionKeyRefusal> => {
+  const policyKey = policyKeyOf(question.policy);
+  if (Result.isFailure(policyKey)) return Result.fail(policyKey.failure);
+  const policy = policyKey.success;
+  return Result.map(restKeyOf(question, policy.length), (rest) => ({
+    policy,
+    rest,
+    key: joinKey(policy, rest),
+  }));
 };

@@ -1,8 +1,9 @@
 /**
  * What `getOrCompute` costs on each of its three outcomes.
  *
- * ADR-QD-031 built the cache around a structural key — `Equal.equals` walks
- * subject, policy and resource whenever the reference shortcut misses — and
+ * ADR-QD-031 built the cache around a structural key, and ADR-QD-216 keys it on a
+ * text snapshot of the question — `canonicalKey` walks the subject, the resource and
+ * the other parts on every lookup, the policy's part once per policy object — and
  * ADR-QD-051's own standard is that a claim carries a figure. This is the
  * figure: `Evaluate.bench.ts` measures a bare evaluation, this file measures
  * what the cache adds or saves around one.
@@ -16,11 +17,11 @@
  * file's own precedent (`Evaluate.bench.ts`) would need to explain it.
  *
  *   hit            the same policy/subject/resource looked up again — every
- *                  comparison the structural key does, on the shortest path
+ *                  step the snapshot key takes, on the shortest path
  *                  through it; once with one node, once with an eight-leaf
  *                  tree, and once with a fresh-but-equal subject per lookup
  *   miss           a distinct policy per call, so every lookup inserts rather
- *                  than finds — the HashMap grows across the run, the way an
+ *                  than finds — the cache's `Map` grows across the run, the way an
  *                  application-scoped cache serving many distinct requests does
  *   miss, bounded  the same, into a cache held at `capacity`, so once it is
  *                  full every insert evicts the oldest entry
@@ -72,10 +73,10 @@ const options = { time: 1000, warmupTime: 300 };
 
 /**
  * An eight-leaf `allOf` tree, not a single `HasPermission` node — the `hit`
- * workload below's own reason for existing (measuring "every comparison the
- * structural key does") is understated by a one-node policy, since
- * `Equal.equals`'s structural walk is exactly as deep as the tree it walks
- * (CO-04).
+ * workload below's own reason for existing (measuring "every step the
+ * snapshot key takes") is understated by a one-node policy, since
+ * the key's walk of a policy is exactly as deep as the tree it walks, once per
+ * policy object (CO-04).
  */
 const realisticTree: Policy = allOf([
   hasPermission(read),
@@ -90,7 +91,7 @@ const realisticTree: Policy = allOf([
 
 test("DecisionCache.getOrCompute — hit", async ({ bench }) => {
   // One cache, built once — every iteration below looks up the *same* key,
-  // structurally, so after the first call every one of these is a hit.
+  // so after the first call every one of these is a hit.
   const runtime = ManagedRuntime.make(Layer.mergeAll(services, decisionCacheLayer()));
   const policy = hasPermission(read);
   runtime.runSync(evaluate(policy)); // warm the entry once, outside the timed loop
@@ -117,19 +118,13 @@ test("DecisionCache.getOrCompute — hit, fresh-but-equal subject per lookup", a
 }) => {
   // The gap CO-04 named: `@qadi/http`'s `SubjectExtractor` rebuilds an
   // `AuthSubject` per request, so the normal shape in that deployment is a
-  // NEW object, structurally equal to the previous one, on every lookup —
-  // never the same reference twice. `getOrCompute`'s key is the whole
-  // subject plus the whole policy (`DecisionCache.ts`), so a fresh subject
-  // defeats the reference shortcut and pays the full structural hash+equals
-  // walk every time, even though the two subjects are `Equal.equals`-equal.
-  // effect rc.116 caches per-object hashes in a `WeakMap` and pairwise
-  // equality results in an `equalityCache` (confirmed against the installed
-  // build, `Hash.js`/`Equal.js`) — a recurring object is cheap after first
-  // contact, but a genuinely fresh one on every call is not a "recurring
-  // object" and cannot benefit from either cache. If a future `effect`
-  // upgrade drops or narrows that memoization, this is the bench that would
-  // show it, which is the point of measuring it rather than only asserting
-  // it in a doc comment.
+  // NEW object, equal in content to the previous one, on every lookup —
+  // never the same reference twice. `getOrCompute`'s key is a text snapshot of
+  // the whole subject plus the whole policy (`DecisionCache.ts`), and the
+  // subject is never remembered by identity, so a fresh subject is walked into
+  // text every time, and the two subjects key alike. This is the bench that
+  // would show the cost of that walk growing, which is the point of measuring
+  // it rather than only asserting it in a doc comment.
   // One runtime and one cache, reused across every iteration — only the
   // subject is rebuilt per call, via `Effect.provide` layered on top, so this
   // isolates "fresh subject" from "fresh cache"/"fresh runtime", which a
@@ -144,9 +139,9 @@ test("DecisionCache.getOrCompute — hit, fresh-but-equal subject per lookup", a
 });
 
 test("DecisionCache.getOrCompute — miss", async ({ bench }) => {
-  // One runtime, reused — only the cache's own HashMap grows per call, never
-  // the layer. A distinct role name per policy makes each lookup structurally
-  // new, so every call inserts rather than finds.
+  // One runtime, reused — only the cache's own `Map` grows per call, never
+  // the layer. A distinct role name per policy makes each lookup a new
+  // question, so every call inserts rather than finds.
   const runtime = ManagedRuntime.make(Layer.mergeAll(services, decisionCacheLayer()));
   let counter = 0;
   const nextPolicy = (): Policy => hasPermission(permission("document", `read-${counter++}`));
@@ -288,8 +283,9 @@ test("DecisionCache.getOrCompute — hit, fresh-but-equal policy per lookup", as
 test("DecisionCache.getOrCompute — hit among 1,024 colliding resource ids", async ({ bench }) => {
   // `Hash.string` is unseeded, and "aA" and "FF" hash alike, so every one of the
   // 1,024 ten-fold joins of the two does too, and so do the `{ id }` resources
-  // holding them. A cache that compares keys structurally scans the colliding
-  // entries on every lookup; this is one lookup among all of them. The ids are
+  // holding them. A cache that compared stored questions by `Equal` would scan
+  // the colliding entries on every lookup; the snapshot key is a string in a
+  // native `Map`, and this is one lookup among all of them. The ids are
   // asked once each at setup, so the timed loop only ever hits.
   const runtime = ManagedRuntime.make(Layer.mergeAll(services, decisionCacheLayer()));
   const policy = hasPermission(read);

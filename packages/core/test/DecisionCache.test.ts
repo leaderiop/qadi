@@ -258,8 +258,8 @@ describe("DecisionCache", () => {
   it.effect("a resource whose keys differ in order is the SAME question", () =>
     Effect.gen(function* () {
       // It used to miss, and that was defended as the safe direction of a
-      // stringified key. The key is now the struct itself, compared with
-      // Effect's structural `Equal`/`Hash`, so property order is not a
+      // stringified key. The key is now `canonicalKey`'s text of the question,
+      // which writes an object's keys sorted, so property order is not a
       // property of the question and this hits.
       const calls: Array<string> = [];
       yield* Effect.gen(function* () {
@@ -314,15 +314,13 @@ describe("DecisionCache", () => {
         // `HashSet`. It is not: `AuthSubject.roles`/`.permissions` are the
         // built-in JS `Set` (`ReadonlySet<RoleName>` / `ReadonlySet<PermissionKey>`).
         // What actually makes two subjects with equal-content grants the same
-        // cache key is that the installed `effect@4.0.0-rc.116`'s `Equal`/`Hash`
-        // special-case `instanceof Set` and fold its elements order-independently
-        // (checked 2026-09-19; re-check on the next `effect` bump) — verified
-        // directly here, not assumed, since a naive audit of "is this a
-        // HashSet?" would answer "no" and wrongly conclude this degrades to
-        // reference equality (a cache-miss-only failure mode, but still a
-        // wrong diagnosis worth pinning against regressing either way: if a
-        // future Effect version stops special-casing built-in `Set`, this
-        // test starts failing where it used to pass, not silently degrading).
+        // cache key is that `canonicalKey` writes a built-in `Set`'s members
+        // sorted, so two `Set` objects with one content have one text. A naive
+        // audit of "is this a HashSet?" would answer "no" and wrongly conclude
+        // this degrades to reference equality (a cache-miss-only failure mode,
+        // but still a wrong diagnosis worth pinning against regressing either
+        // way: if the key stopped writing a `Set` by its content, this test
+        // starts failing where it used to pass, not silently degrading).
         const calls: Array<string> = [];
         // Two independently-built subjects: same content, but `makeSubject`
         // allocates a fresh `Set` on every call, so `roles`/`permissions` are
@@ -358,9 +356,9 @@ describe("DecisionCache", () => {
   it.effect("the same subject still hits, so the cache still caches", () =>
     Effect.gen(function* () {
       // The control. Keying on the whole subject would be worthless if two
-      // requests carrying equal subjects missed — `AuthSubject` compares
-      // structurally, grants included (Effect treats built-in `Set`
-      // structurally too — see the dedicated test above), so a subject
+      // requests carrying equal subjects missed — the key covers the subject's
+      // content, grants included (a built-in `Set` is keyed by its members —
+      // see the dedicated test above), so a subject
       // rebuilt per request from the same token is the same key.
       //
       // The resolver has to be reachable from THIS layer, not an outer one:
@@ -1052,8 +1050,8 @@ describe("DecisionCache", () => {
   describe("capacity", () => {
     it.effect("rejects a negative capacity rather than retaining nothing", () =>
       Effect.gen(function* () {
-        // Unguarded, a negative capacity asks `Chunk.splitAt` to evict more
-        // entries than the cache holds, which it reads as all of them: a cache
+        // Unguarded, a negative capacity would leave eviction running while
+        // more than `capacity` entries are held, which is every entry: a cache
         // that retains nothing, not a small one.
         const exit = yield* Effect.exit(
           evaluate(needsLookup).pipe(
@@ -1075,9 +1073,9 @@ describe("DecisionCache", () => {
 
     it.effect("rejects a NaN capacity rather than silently disabling eviction", () =>
       Effect.gen(function* () {
-        // Unguarded, a NaN capacity makes the eviction count NaN, which
-        // `Chunk.splitAt` reads as zero: eviction a silent no-op, "bounded" in
-        // name only.
+        // Unguarded, a NaN capacity makes every comparison of the entries held
+        // against it false, so the eviction loop would evict every entry as it
+        // settled, a cache that retains nothing.
         const exit = yield* Effect.exit(
           evaluate(needsLookup).pipe(
             Effect.provide(
@@ -1220,7 +1218,7 @@ describe("DecisionCache", () => {
     /**
      * ARCH-45 I5. A joiner that checks `entries` (a miss), is preempted, and then
      * finds the owner finished (`entries[K]` set, `inFlight[K]` gone) used to claim
-     * `K` afresh: `K` walked twice, appended to `insertionOrder` twice, and a
+     * `K` afresh: `K` walked twice, entered in the eviction order twice, and a
      * later pop of the stale copy evicted a freshly walked `K`. The fix makes
      * hit check, join and claim one synchronous step.
      *

@@ -203,9 +203,9 @@ export interface QadiAtomsOptions {
  * in a component that re-renders — would otherwise re-run every mounted
  * decision on every render, though who is asking never changed (RC-01).
  *
- * The comparison is `@qadi/core`'s own, the one `DecisionCache`'s key uses, so a
- * nested attribute object that is equal by structure no longer counts as a change
- * either. This used to be a separate, shallow `Object.is`-per-key walk.
+ * The comparison is `@qadi/core`'s own `subjectEquivalence`, which `DecisionCache`'s
+ * key agrees with on every subject it can read, so a nested attribute object that
+ * is equal by structure no longer counts as a change either. This used to be a separate, shallow `Object.is`-per-key walk.
  */
 const subjectsEqual = (a: AuthSubject | undefined, b: AuthSubject | undefined): boolean =>
   a === b || (a !== undefined && b !== undefined && subjectEquivalence(a, b));

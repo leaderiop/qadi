@@ -9,11 +9,12 @@
  * interrupted only when nobody is left waiting**: one waiter that stops waiting
  * (a timeout, a cancelled request) only ever detaches itself.
  *
- * Package-private, and generic over its key (a `HashMap`, so `Equal`
- * semantics), so the regime is testable with plain keys and latched effects and
- * no walk (`SharedComputation.test.ts`). `DecisionCache.ts` is its one adapter:
- * what is remembered after a claim settles, and FIFO eviction, stay there,
- * behind the `cached` and `settle` hooks below. The staleness rule does not: a
+ * Package-private, and generic over its key (a native `Map` over a string key, so
+ * keys compare by value), so the regime is testable with plain keys and latched
+ * effects and no walk (`SharedComputation.test.ts`). `DecisionCache.ts` is its one
+ * adapter: what is remembered after a claim settles, and FIFO eviction, stay there,
+ * behind the `cached` and `settle` hooks below, or behind the `memory` one `run`
+ * is handed. The staleness rule does not: a
  * `reset` supersedes every in-flight claim, so no answer computed before it is
  * ever handed to the adapter.
  *
@@ -28,7 +29,6 @@ import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import type * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
-import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
 import type { CacheOutcome } from "./EvaluationMetrics.ts";
 
@@ -38,10 +38,17 @@ export interface Shared<A> {
   readonly outcome: CacheOutcome;
 }
 
-/** What the adapter supplies: its own memory of settled answers, and its outcome counter. */
-export interface SharedComputationHooks<K, A, E> {
+/**
+ * An adapter's memory of settled answers, for one ask: what it already holds, and
+ * what it does with a Live claim's exit.
+ *
+ * Closed over the ask's own storage address, so an adapter whose memory is not one
+ * flat table (`DecisionCache.ts` keeps two levels) reaches it without the claim
+ * table knowing how it is laid out.
+ */
+export interface SharedMemory<A, E> {
   /** Read inside the claim step; `Some` answers `hit` without computing. */
-  readonly cached: (key: K) => Option.Option<A>;
+  readonly cached: () => Option.Option<A>;
   /**
    * Records a Live claim's exit, called synchronously in the compute's `onExit`
    * before any waiter is answered.
@@ -49,14 +56,38 @@ export interface SharedComputationHooks<K, A, E> {
    * It receives the full `Exit`, so the adapter keeps its own failure policy. A
    * superseded or abandoned claim's exit never reaches it.
    */
-  readonly settle: (key: K, exit: Exit.Exit<A, E>) => void;
+  readonly settle: (exit: Exit.Exit<A, E>) => void;
+}
+
+/**
+ * What the adapter supplies: its own memory of settled answers, keyed by the claim
+ * table's key or handed to each `run`, and its outcome counter.
+ *
+ * `cached` and `settle` are the keyed form of {@link SharedMemory}. An adapter
+ * that gives neither, and passes no `memory` to `run`, remembers nothing and only
+ * coalesces.
+ */
+export interface SharedComputationHooks<K, A, E> {
+  /** The keyed {@link SharedMemory.cached}. */
+  readonly cached?: (key: K) => Option.Option<A>;
+  /** The keyed {@link SharedMemory.settle}. */
+  readonly settle?: (key: K, exit: Exit.Exit<A, E>) => void;
   /** Runs once the path is known and before any waiting, so a join still waiting is counted. */
   readonly onOutcome: (outcome: CacheOutcome) => Effect.Effect<void>;
 }
 
 export interface SharedComputation<K, A, E> {
-  /** The value for `key`: cached, joined from a compute in flight, or computed here. */
-  readonly run: <R>(key: K, compute: Effect.Effect<A, E, R>) => Effect.Effect<Shared<A>, E, R>;
+  /**
+   * The value for `key`: cached, joined from a compute in flight, or computed here.
+   *
+   * `memory`, when given, is the memory for this ask in place of the hooks'
+   * keyed one; it is read before the claim table, so a hit never touches it.
+   */
+  readonly run: <R>(
+    key: K,
+    compute: Effect.Effect<A, E, R>,
+    memory?: SharedMemory<A, E>,
+  ) => Effect.Effect<Shared<A>, E, R>;
   /**
    * Supersedes every in-flight claim, so the next ask for any key claims afresh.
    *
@@ -119,6 +150,8 @@ const afterLastLeave: { readonly [S in Standing]: Exclude<Standing, "Live"> } = 
  */
 interface InFlightClaim<A, E> {
   readonly claim: Deferred.Deferred<A, E>;
+  /** The claimant's memory records the compute's exit; a joiner never reads it. */
+  readonly settle: (exit: Exit.Exit<A, E>) => void;
   fiber: Fiber.Fiber<A, E> | undefined;
   waiters: number;
   standing: Standing;
@@ -145,27 +178,25 @@ type ClaimArm<K, A, E, T extends Claim<A, E>["_tag"]> = <R>(
 ) => Effect.Effect<Shared<A>, E, R>;
 
 /** A fresh single-flight table, empty, over the adapter's hooks. */
-export const makeSharedComputation = <K, A, E>(
+export const makeSharedComputation = <K extends string, A, E>(
   hooks: SharedComputationHooks<K, A, E>,
 ): SharedComputation<K, A, E> => {
   // Keys with a `compute` currently running, so a second concurrent ask for
   // the same key awaits the first's result instead of starting its own.
   //
-  // A plain, directly-reassigned `HashMap`, not `Ref`-wrapped: this and the
+  // A native `Map` mutated in place, not `Ref`-wrapped: this and the
   // adapter's own state live inside one closure, and Effect only
   // reorders fiber execution at `yield*` boundaries — never mid-callback —
-  // so a direct reassignment inside `Effect.sync` is exactly as atomic as
-  // `Ref.modify` would be here.
-  let inFlight = HashMap.empty<K, InFlightClaim<A, E>>();
+  // so a direct mutation inside `Effect.sync` is exactly as atomic as
+  // `Ref.modify` would be here. A string key compares by value, and the engine
+  // hashes it, so no stored key is compared one by one.
+  const inFlight = new Map<K, InFlightClaim<A, E>>();
 
   // Removes `entry` only if it is still the claim at `key`: a `reset`, or an
   // abandonment, may already have let a fresh claim take the slot, and that
   // claim is not this one's to remove.
   const forget = (key: K, entry: InFlightClaim<A, E>): void => {
-    const current = HashMap.get(inFlight, key);
-    if (Option.isSome(current) && current.value === entry) {
-      inFlight = HashMap.remove(inFlight, key);
-    }
+    if (inFlight.get(key) === entry) inFlight.delete(key);
   };
 
   /**
@@ -232,8 +263,7 @@ export const makeSharedComputation = <K, A, E>(
    * nothing: its settle is not called, so nothing is cached from it —
    * nobody asked for it any more, and a fresh claim may already be
    * computing the same key, so writing both would be the double
-   * insertion-order append the claim-window fix in `run` exists to
-   * prevent. Its `Deferred.done` reaches no waiter when the claim was
+   * settle of one key the claim-window fix in `run` exists to prevent. Its `Deferred.done` reaches no waiter when the claim was
    * abandoned, because none is left; a superseded claim's waiters are
    * still answered. In the idle-and-interruptible cascade above the claim
    * is abandoned the same way, so that cascade's `onExit` settles nothing
@@ -348,7 +378,7 @@ export const makeSharedComputation = <K, A, E>(
             // Only a Live claim's exit reaches the adapter; a superseded or
             // abandoned claim's exit still answers every waiter through
             // `Deferred.done` below (see `awaitShared`).
-            if (entry.standing === "Live") hooks.settle(key, exit);
+            if (entry.standing === "Live") entry.settle(exit);
             // A no-op when `reset` or the abandoning leave already did it.
             forget(key, entry);
           }).pipe(Effect.flatMap(() => Deferred.done(entry.claim, exit))),
@@ -381,17 +411,27 @@ export const makeSharedComputation = <K, A, E>(
     restore: Restore,
   ): Effect.Effect<Shared<A>, E, R> => arms[claim._tag](claim, key, compute, restore);
 
+  // The hooks' keyed memory as one ask's: no `cached` is an empty memory and no
+  // `settle` forgets what it is given, so an adapter that gives neither only coalesces.
+  const keyedMemory = (key: K): SharedMemory<A, E> => ({
+    cached: () => hooks.cached?.(key) ?? Option.none(),
+    settle: (exit) => hooks.settle?.(key, exit),
+  });
+
   // Not an `Effect.fn`: it runs on every cached evaluation, as the arrow
   // returning an Effect that `getOrCompute` always was (AGENTS.md §5's
   // budget is untouched).
-  const run = <R>(key: K, compute: Effect.Effect<A, E, R>): Effect.Effect<Shared<A>, E, R> =>
+  const run = <R>(
+    key: K,
+    compute: Effect.Effect<A, E, R>,
+    memory: SharedMemory<A, E> = keyedMemory(key),
+  ): Effect.Effect<Shared<A>, E, R> =>
     // The hit check is NOT made before the claim, but inside the
     // claim's own synchronous step below (ARCH-45 I5). A check made in its
     // own step could miss, the fiber be preempted, and the owner finish in
     // the gap (its answer cached, `inFlight[key]` removed): the claim would
-    // then find nothing in flight and compute `key` a second time, appending
-    // it to the adapter's insertion order twice, so that a later pop of the
-    // stale copy evicted a freshly recomputed entry. Reading `cached`, then
+    // then find nothing in flight and compute `key` a second time, and the
+    // adapter would settle one key twice. Reading `cached`, then
     // `inFlight`, then claiming in one synchronous step leaves no gap for an
     // owner's `onExit` to land in.
     //
@@ -429,22 +469,23 @@ export const makeSharedComputation = <K, A, E>(
         Effect.sync((): Claim<A, E> => {
           // First, in the same step as the join and the claim: see the
           // comment at the top of `run`.
-          const cached = hooks.cached(key);
+          const cached = memory.cached();
           if (Option.isSome(cached)) return { _tag: "Hit", value: cached.value };
-          const existing = HashMap.get(inFlight, key);
-          if (Option.isSome(existing)) {
+          const existing = inFlight.get(key);
+          if (existing !== undefined) {
             // Joining, not claiming: one more fiber now cares about
             // this entry's eventual answer — see `awaitShared`.
-            existing.value.waiters += 1;
-            return { _tag: "Joined", entry: existing.value };
+            existing.waiters += 1;
+            return { _tag: "Joined", entry: existing };
           }
           const entry: InFlightClaim<A, E> = {
             claim: Deferred.makeUnsafe<A, E>(),
+            settle: memory.settle,
             fiber: undefined,
             waiters: 1,
             standing: "Live",
           };
-          inFlight = HashMap.set(inFlight, key, entry);
+          inFlight.set(key, entry);
           return { _tag: "Claimed", entry };
         }),
         (claimed) => answer(claimed, key, compute, restore),
@@ -454,10 +495,8 @@ export const makeSharedComputation = <K, A, E>(
   return {
     run,
     reset: () => {
-      HashMap.forEach(inFlight, (entry) => {
-        entry.standing = afterReset[entry.standing];
-      });
-      inFlight = HashMap.empty<K, InFlightClaim<A, E>>();
+      for (const entry of inFlight.values()) entry.standing = afterReset[entry.standing];
+      inFlight.clear();
     },
   };
 };
