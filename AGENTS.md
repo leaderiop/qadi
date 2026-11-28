@@ -806,6 +806,7 @@ part-public module's every other name, by the same rule. Gate 13
 (`check-package-install.mjs`, check 3b) checks the packed artifact. The only
 non-root entry point is `@qadi/devtools/react`; adding one is an edit to that
 table. A module another package needs is exported from the barrel instead.
+`packages/core/src/SignatureMatch.ts` is a leaf that imports only types from `Policy.ts` and `Signature.ts`, because the verdict row it holds is read by the signature span and by `LEAF_VERDICTS` and a port module may not be a dependency of it; the `signature-row-leaf` rule in `scripts/check-house-style.mjs` holds the import list, which `pnpm circular` alone does not (ADR-QD-210).
 
 ## 10. Tests
 

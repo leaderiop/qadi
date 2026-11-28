@@ -370,6 +370,25 @@ const RULES = [
     raw: true,
   },
   {
+    id: "signature-row-leaf",
+    // `SignatureMatch.ts` is the leaf both the signature span's `disclose` and the
+    // verdict row import, and it imports only the types of `Policy.ts` and
+    // `Signature.ts`. `pnpm circular` finds a cycle only once a loop closes, and a
+    // forward import of a port module or of `LeafNeeds.ts` closes none, yet it
+    // stops the module being a leaf, so this rule holds the import list itself. A
+    // fixed one-file list, and an allow-list read line by line over the raw text:
+    // every line carrying `from` or `import` before a quoted specifier is refused
+    // unless the whole line is a single-line `import type` of one of the two
+    // modules, so a value, re-export, side-effect, multi-line, dynamic or
+    // template-literal form fails closed, and a `//` comment naming a module is
+    // not exempt.
+    files: ["packages/core/src/SignatureMatch.ts"],
+    re: /^(?!import type \{[^}]*\} from "\.\/(?:Policy|Signature)\.ts";$).*\b(?:from|import)\s*\(?\s*(?:\/\*.*?\*\/\s*)?["'`]/,
+    message:
+      "SignatureMatch.ts is a leaf that imports only types from Policy.ts and Signature.ts, each as a single-line `import type`. A port module or LeafNeeds.ts imported here passes `pnpm circular` and still ends the leaf.",
+    raw: true,
+  },
+  {
     id: "no-effect-either",
     re: /from\s+["']effect\/Either["']|\bEffect\.either\b/,
     message: "Use Effect.result + Result.isSuccess/isFailure, not Effect.either/effect/Either.",
@@ -3691,6 +3710,49 @@ if (
   failures += 1;
   console.error(
     "[react-free-write-side-self-test] the rule is not raw, or does not list exactly GateWriter.ts.",
+  );
+}
+
+// The `signature-row-leaf` rule is an allow-list, so it is checked against fixed lines
+// in both directions: each form that is not a single-line type import of `Policy.ts` or
+// `Signature.ts` must be refused, and the two allowed ones must pass.
+const signatureLeafRule = RULES.find((rule) => rule.id === "signature-row-leaf");
+const signatureLeafRefused = [
+  'import { LEAF_NEEDS } from "./LeafNeeds.ts";',
+  'import { signatureAnswerFromSignatures } from "./SignatureHistory.ts";',
+  'import { askSignature } from "./PortAccess.ts";',
+  'const loaded = import("./PortAccess.ts");',
+  "const loaded = import(`./PortAccess.ts`);",
+  'import type { Port } from "./PortAccess.ts";',
+  'import { isLeaf } from "./Policy.ts";',
+  'export { LEAF_NEEDS } from "./LeafNeeds.ts";',
+  '} from "./Policy.ts";',
+];
+const signatureLeafAllowed = [
+  'import type { Signature } from "./Signature.ts";',
+  'import type { Policy } from "./Policy.ts";',
+  'import type { HasSignature, Policy } from "./Policy.ts";',
+];
+for (const line of signatureLeafRefused) {
+  if (signatureLeafRule === undefined || !signatureLeafRule.re.test(line)) {
+    failures += 1;
+    console.error(`${line}  [signature-row-leaf-self-test] the rule did not refuse this line.`);
+  }
+}
+for (const line of signatureLeafAllowed) {
+  if (signatureLeafRule === undefined || signatureLeafRule.re.test(line)) {
+    failures += 1;
+    console.error(`${line}  [signature-row-leaf-self-test] the rule refused this line.`);
+  }
+}
+if (
+  signatureLeafRule === undefined ||
+  signatureLeafRule.raw !== true ||
+  signatureLeafRule.files?.join() !== "packages/core/src/SignatureMatch.ts"
+) {
+  failures += 1;
+  console.error(
+    "[signature-row-leaf-self-test] the rule is not raw, or does not list exactly SignatureMatch.ts.",
   );
 }
 
