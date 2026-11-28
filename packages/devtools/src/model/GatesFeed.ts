@@ -116,15 +116,17 @@ const snapshotOf = (registry: RegistryRead, asked: AskedRead): GatesSnapshot => 
  *
  * The key decides and the reason never does: the reason is the throw's text with its stack, and
  * two throws of one failure from two call paths differ there. Keeping the previous reference lets
- * the store notify nothing. Every read forgets the key first, so the memo never outlives the read
- * that set it: a failure, a success and the same failure again build a new `Failed`. The key stays
- * in this closure, and no public `Failed` carries it.
+ * the store notify nothing. A read takes the last key and forgets it before it runs the host code,
+ * so a read that code makes in turn compares against nothing but its own: a failure, a success and
+ * the same failure again build a new `Failed`. The key stays in this closure, and no public
+ * `Failed` carries it.
  */
 const makeFailureMemo = <R>(isFailed: (read: R) => boolean, failedOf: (reason: string) => R) => {
   let key: string | undefined;
-  return (previous: R, outcome: Result.Result<R, Stated>): R => {
+  return (previous: R, read: () => Result.Result<R, Stated>): R => {
     const previousKey = key;
     key = undefined;
+    const outcome = read();
     if (Result.isSuccess(outcome)) return outcome.success;
     key = outcome.failure.key;
     return isFailed(previous) && previousKey === key ? previous : failedOf(outcome.failure.reason);
@@ -203,12 +205,12 @@ export const makeGatesFeed = Effect.fn("qadi.devtools.makeGatesFeed")(function* 
 
   const readRegistry = (): RegistryRead => {
     const previous = store.getSnapshot().registry;
-    return registryFailures(previous, registryOutcome(previous));
+    return registryFailures(previous, () => registryOutcome(previous));
   };
 
   const readAsked = (): AskedRead => {
     const previous = store.getSnapshot().asked;
-    return askedFailures(previous, askedOutcome(previous));
+    return askedFailures(previous, () => askedOutcome(previous));
   };
 
   // An unchanged pair builds and publishes nothing, by the writer's rule.

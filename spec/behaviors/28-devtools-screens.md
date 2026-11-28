@@ -4446,10 +4446,10 @@ run, so a `configure` nested in a step decides ([BEH-QD-745](#beh-qd-745-a-confi
 The gates feed shares only the prologue, and keeps forking its cadence before it publishes
 ([BEH-QD-744](#beh-qd-744-the-work-a-status-announces-starts-whatever-a-listener-throws-on-that-status)).
 
-Pinned by `packages/devtools/test/model/ConfigurePrologue.test.ts` (CP1 to CP8: the closed guard, the refusal, the gate, the
-held inputs inside the steps, a nested configure, the gate's argument order, a step that throws and `held()` before and
-after; each asserts what a caller observes, counted and never ordered, and the four rows that name their neighbours hold the
-order together),
+Pinned by `packages/devtools/test/model/ConfigurePrologue.test.ts` (CP1 to CP9: the closed guard, the refusal, the gate, the
+held inputs inside the steps, a nested configure, the gate's argument order, a step that throws, `held()` before and
+after, and an input the gate calls the same though it differs; each asserts what a caller observes, counted and never ordered,
+and the five rows that name their neighbours hold the order together),
 `packages/devtools/test/model/ConfigureHeld.characterisation.test.ts` (CH1 to CH6, what each feed holds after a nested
 configure and after the scope closed) and
 `packages/devtools/test/model/StatedRun.characterisation.test.ts` (SC12, a configure after a feed's scope closed reads and
@@ -4805,7 +4805,8 @@ claimed for it. Decided by `makeConfigure`'s returned `configure` in `ConfigureP
 Pinned by `packages/devtools/test/model/ConfigurePrologue.test.ts` (CP1, a configure after close calls nothing past the
 closed guard, even for input the normaliser would refuse; CP3, an input the sameness calls equal runs no step and leaves
 `held()` as it was; CP4, a changed input is what `held()` reads inside the steps, and the steps receive it and the one before;
-CP8, `held()` reads the initial inputs before any `configure`, the last held after, and the same inside and outside a step),
+CP8, `held()` reads the initial inputs before any `configure`, the last held after, and the same inside and outside a step;
+CP9, an input the sameness calls equal though it differs runs no step and leaves `held()` as it was),
 `packages/devtools/test/model/ConfigurePrologue.tst.ts` ("a rule holds the initial inputs, the normaliser and the sameness,
 and nothing else"; "a configured pair holds a configure and one reader of the held inputs, and nothing else"; "a rule naming
 a writer of the held inputs is refused"; "a rule naming a reader of the held inputs is refused"; "a rule naming a closed flag
@@ -4898,8 +4899,9 @@ REQUIREMENT: Each of the gates feed's two sources, the registry's read and the q
              `Failed` by reference when a new failure has the same key, and the store MUST notify nothing for it.
 REQUIREMENT: The key MUST decide and the reason MUST NOT: two throws of one failure from two call sites, whose reasons differ
              in the stack they carry, MUST keep the first `Failed`, and a throw with another key MUST build a new one.
-REQUIREMENT: Every read MUST forget the key it holds, whether the read ends in a failure or an answer, so a failure, an answer
-             and the same failure again MUST build a new `Failed`.
+REQUIREMENT: Every read MUST take the key it holds and forget it before it runs the host code, whether the read ends in a
+             failure or an answer, so a failure, an answer and the same failure again MUST build a new `Failed`, and a read
+             the host code makes from inside the call MUST compare against no key but its own.
 REQUIREMENT: A throw whose key cannot be read, an error whose `name` getter throws, MUST be one key: two such throws keep the
              first `Failed`, and the read MUST NOT throw.
 ```
@@ -4908,11 +4910,15 @@ A key is an error's `name: message`, else the reason, and one fixed key when rea
 one memo per source, `registryFailures` and `askedFailures` in `makeGatesFeed`, and `RegistryRead.Failed` and
 `AskedRead.Failed` carry `reason` alone
 ([BEH-QD-616](#beh-qd-616-one-feed-owns-the-gate-watch-and-the-questions-input)). A read's outcome is an `effect/Result`, and
-the memo narrows it with `Result.isSuccess`. Keeping the previous reference is what lets the store notify nothing, and the
-forget on every read is what stops the memo from outliving the read that set it. Decided by `makeFailureMemo`'s returned
+the memo narrows it with `Result.isSuccess`. Keeping the previous reference is what lets the store notify nothing, and taking
+the key before the host code runs is what keeps a nested read, a thunk that configures the feed or a registry whose
+`instances()` does, from lending the read around it a key that is not the one before it: the memo is handed the read as a
+thunk and runs it itself. Decided by `makeFailureMemo`'s returned
 function in `GatesFeed.ts`.
 
 Pinned by `packages/devtools/test/model/GatesFeed.failures.test.ts` (GF1 to GF4, the registry, and GF5 to GF8, the questions
 thunk: one failure from two call sites keeps the first `Failed` and notifies nothing, a different message builds a new one and
 notifies once, a failure then an answer then the same failure builds a new one and notifies, and an error that cannot say its
-name keeps the first and throws nothing). Specified in ADR-QD-208 (CCR-QD-487).
+name keeps the first and throws nothing), and `packages/devtools/test/model/GatesFeed.reentry.test.ts` (RE1 and RE2, a read the
+host code makes from inside the registry's read or the thunk's states the failure of the source held last; RE3, a failed part
+carries its reason and no key). Specified in ADR-QD-208 (CCR-QD-487).

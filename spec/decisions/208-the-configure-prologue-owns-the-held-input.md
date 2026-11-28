@@ -10,7 +10,7 @@
 > | Status         | Accepted — amends ADR-QD-192 and ADR-QD-200; notes ADR-QD-169; keeps ADR-QD-191, ADR-QD-194 and ADR-QD-099 |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.0 (2026-11-28): new (ARCH-142, CCR-QD-487)   |
+> | Change History | 1.0 (2026-11-28): new (ARCH-142, CCR-QD-487); amended in place the same day after review: the memo takes the read as a thunk, and CP9 and RE1 to RE3 are added |
 
 ---
 
@@ -121,14 +121,18 @@ as it is for `set`.
 
 ### The kept failure is written once, by a memo per source
 
-`makeFailureMemo(isFailed, failedOf)` in `GatesFeed.ts` returns `(previous, outcome) => read`, and "the previous failure is kept
+`makeFailureMemo(isFailed, failedOf)` in `GatesFeed.ts` returns `(previous, read) => value`, where `read` is a thunk of the source's `Result`, and "the previous failure is kept
 while its key repeats" is decided by that returned function. The feed builds two instances in `makeGatesFeed`'s body,
 `registryFailures` and `askedFailures`, so each source has its own key.
 
 - **The key decides and the reason never does.** The reason is the throw's text with its stack, and two throws of one failure
   from two call paths differ there and agree on the key. Keeping the previous reference lets the store notify nothing.
-- **Every read forgets the key first**, whether it succeeds or fails, so the memo never outlives the read that set it. What that
-  protects is measured: dropping only the clear does not turn a row red, because the snapshot's previous read is a `Read` after
+- **Every read takes the last key and forgets it before it runs the host code**, whether it then succeeds or fails, so a read
+  the host code makes in turn (a thunk that configures the feed, a registry whose `instances()` does) compares against no key
+  but its own. That order is why the memo is handed the read as a thunk and runs it itself: a memo handed the outcome already
+  computed ran the host code first and read the key after, so the outer read took the nested read's key for the one before it
+  and published the stale `Failed` over the nested read's, and RE1 and RE2 (`GatesFeed.reentry.test.ts`) turn red on that form.
+  What the clear itself protects is measured: dropping only the clear does not turn a row red, because the snapshot's previous read is a `Read` after
   a success and a new `Failed` is built either way; the clear protects against a memo that remembers across reads, and that
   variant, which keeps a closure-held `Failed` and returns it when the key repeats, turns the "failure, then success, then the
   same failure" row red for both sources.
@@ -176,12 +180,13 @@ The installed `effect` was read for a module that does each job before any code 
   throw) each turned their pair of rows red on the base, and again written against the memo. The same prologue variants were
   re-applied to the new prologue body and turned the same rows red, and a variant that gives the rule `hold` back turned the
   prologue's type pins red.
-- **The prologue's contract keeps its ids.** `ConfigurePrologue.test.ts`'s CP1 to CP8 assert what a caller observes (`held()`
+- **The prologue's contract keeps its ids.** `ConfigurePrologue.test.ts`'s CP1 to CP9 assert what a caller observes (`held()`
   before and after, what the steps received and saw through `held()`, what was thrown, and whether the feed's own code was
   reached), counted and never ordered. CP1, CP2, CP3, CP5, CP6 and CP7 are retargeted with their titles; CP4 and CP8 are
-  renamed, CP8 to the reader's own property. The old CP8's property, the order of the calls, is held by CP1 to CP4 together
-  (closed before the normaliser, the normaliser before the comparison, the comparison before the write, the write before the
-  steps). Keeping the ids keeps every citation of a CP row true. The pair writer's rows are PW1 to PW7 in
+  renamed, CP8 to the reader's own property; CP9 is new. The old CP8's property, the order of the calls, is held by CP1 to CP4
+  and CP9 together (closed before the normaliser, the normaliser before the comparison, the comparison before the write, the
+  write before the steps, and the write only for an input the gate calls different: CP9 gives the gate a sameness that calls
+  an unequal input the same, which `held()` reads as it was only while the write follows the gate). Keeping the ids keeps every citation of a CP row true. The pair writer's rows are PW1 to PW7 in
   `ExternalStore.pairWriter.test.ts`, and `ExternalStore.tst.ts` gains three type tests (the accepted two-field call, the
   refused third field and the refused repeated key), each refusal a `@ts-expect-error` beside its accepted twin, so no
   callable-pin budget row moves.
@@ -190,7 +195,7 @@ The installed `effect` was read for a module that does each job before any code 
 
 These run in `pnpm check`:
 
-- **The order of a configure, and what it holds** is decided by `makeConfigure`'s returned `configure`, and held by CP1 to CP8
+- **The order of a configure, and what it holds** is decided by `makeConfigure`'s returned `configure`, and held by CP1 to CP9
   in `packages/devtools/test/model/ConfigurePrologue.test.ts` by behaviour, by `CH1` to `CH6` through each feed, and by
   `StatedRun.characterisation.test.ts`'s SC12 for a closed timeline.
 - **The prologue's shape** is pinned by `packages/devtools/test/model/ConfigurePrologue.tst.ts`: the three goldens and the
@@ -198,7 +203,9 @@ These run in `pnpm check`:
 - **An unchanged pair publishes nothing and builds nothing** is decided by `makePairWriter`'s returned function and held by PW1
   to PW7 and by `ExternalStore.tst.ts`'s two refusals.
 - **The previous failure is kept while its key repeats** is decided by `makeFailureMemo`'s returned function and held by GF1 to
-  GF8.
+  GF8, and by RE1 to RE3 in `packages/devtools/test/model/GatesFeed.reentry.test.ts`: a read the host code makes from inside the
+  registry's read or the thunk's states the failure of the source held last (RE1, RE2), and a failed part carries its reason and
+  no key (RE3).
 - **No file moved and no import cycle formed**: `pnpm circular` reads 244 files and no cycle after each of the five commits, and
   the public surface is identical, by `node scripts/check-api-surface.mjs` (943 names) and by the built surface compared with the
   base's snapshot, so `spec/overview.md` and `AGENTS.md` are unedited.

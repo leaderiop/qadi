@@ -7,10 +7,10 @@
 > | Document ID    | QADI-ADR-200                                   |
 > | Revision       | 1.1                                            |
 > | Effective Date | 2026-11-25                                     |
-> | Status         | Accepted — applies ADR-QD-150; extends and amends ADR-QD-182; amends ADR-QD-192 and ADR-QD-194; amended 2026-11-28 (ADR-QD-208: the prologue is makeConfigure(owner, rule, steps) returning configure and held, and CP1 to CP8 assert behaviour) |
+> | Status         | Accepted — applies ADR-QD-150; extends and amends ADR-QD-182; amends ADR-QD-192 and ADR-QD-194; amended 2026-11-28 (ADR-QD-208: the prologue is makeConfigure(owner, rule, steps) returning configure and held, and CP1 to CP9 assert behaviour) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.1 (2026-11-28): two dated notes: the prologue is makeConfigure(owner, rule, steps) returning configure and held, and CP1 to CP8 assert behaviour (ADR-QD-208, CCR-QD-487)<br>1.0 (2026-11-25): Initial (ARCH-134, CCR-QD-479) |
+> | Change History | 1.1 (2026-11-28): two dated notes: the prologue is makeConfigure(owner, rule, steps) returning configure and held, and CP1 to CP9 assert behaviour (ADR-QD-208, CCR-QD-487)<br>1.0 (2026-11-25): Initial (ARCH-134, CCR-QD-479) |
 
 ---
 
@@ -162,7 +162,7 @@ left behind.
 - `packages/devtools/test/model/SupersedingRun.test.ts`: the protocol rows, with the audit above.
 - The two modules' place under `stryker.devtools.mjs`'s `model/**`, and the merge gate by command (`pnpm check`), never by number.
 
-> **Note (2026-11-28, ADR-QD-208, CCR-QD-487).** CP1 to CP8 assert behaviour, not a log of callback calls: what `held()`
+> **Note (2026-11-28, ADR-QD-208, CCR-QD-487).** CP1 to CP9 assert behaviour, not a log of callback calls: what `held()`
 > reads before and after, what the steps received and saw through `held()` while they ran, what was thrown, and whether the
 > feed's own code was reached, counted and never ordered. `packages/devtools/test/model/ConfigurePrologue.tst.ts` pins the
 > shape of the rule, of what `makeConfigure` returns and of the owner, and
