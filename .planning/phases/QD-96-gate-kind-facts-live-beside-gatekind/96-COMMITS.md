@@ -14,3 +14,13 @@ only when every code commit of the table has exactly one block, in the table's o
 - tstyche: exit 0 | Tests:      61 passed, 61 total
 - api-surface: exit 0 | api-surface: 943 export(s) documented across 9 package(s)
 - surface: exit 0 | surface-diff: equal, 948 exports over 10 entries
+
+## chore(96-11): make the write side's React-free claim a standing rule
+- sha: 7dde3b088e3ec5f59e35a3581d757de4bc975907
+- typecheck: exit 0 | > tsc -b tsconfig.json && tsc -p tsconfig.test.json
+- build: exit 0 | > tsc -b tsconfig.build.json
+- house-style: exit 0 | house-style: 655 file(s) clean (3 declared switch(es), 86 type-test file(s))
+- vitest: exit 0 | Test Files  46 passed (46); Tests  733 passed (733)
+- tstyche: exit 0 | Tests:      61 passed, 61 total
+- api-surface: exit 0 | api-surface: 943 export(s) documented across 9 package(s)
+- surface: exit 0 | surface-diff: equal, 948 exports over 10 entries

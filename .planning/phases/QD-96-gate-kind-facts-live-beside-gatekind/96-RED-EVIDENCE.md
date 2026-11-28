@@ -443,3 +443,61 @@ AssertionError: kind: expected [ [ 'update', 'a', 'Pending' ], …(1) ] to deepl
 - green (the other 16 titles): every row of the registering, the element and the keeping and updating groups, and in the unregistering group `on a real registry a changed identity keeps its id and reports no collision`, `calls each live update or unregister in order, then each registration`, `unregisters a dropped id and registers nothing` and `unregisters everything for an empty wanted map`.
 - reach: the existing kind entry sits inside the one table `it` with the `atom`, `wraps` and `marker` entries, so that `it` turns red for `kind` alone and the other three entries are not credited with it; both new rows are red because the default identity's wrap field is false on both sides, so the wrap term cannot make up for the dropped kind term.
 - coincides with V1: on the base the wrap term already exists in `sameIdentity`, so replacing the kind term by the wrap fact is the same edit text as dropping it; after the move the two differ and the later plan records them apart.
+
+## Plan 11
+
+- circular: chore(96-11): make the write side's React-free claim a standing rule 7dde3b088e3ec5f59e35a3581d757de4bc975907 244 files, no cycle
+
+### import-type: the standing rule refuses a type-only import from react in the write side
+- edit: a line `import type { RefObject } from "react";` added after the DeveloperSignals import of GateWriter.ts
+- command: node scripts/check-house-style.mjs
+- exit: 1
+```
+packages/react/src/GateWriter.ts:30  [react-free-write-side] The gate write side is the React-free leaf below the atom set (ADR-QD-140): GateWriter.ts imports nothing from react, react-dom or @effect/atom-react. React-aware code belongs in useGate.ts or a component module.
+    import type { RefObject } from "react";
+1 house-style violation(s). See AGENTS.md.
+```
+- result: seen failing
+
+### multi-line: the standing rule refuses a multi-line import from react in the write side
+- edit: three lines added after the DeveloperSignals import of GateWriter.ts: `import {`, `  useRef,`, `} from "react";`
+- command: node scripts/check-house-style.mjs
+- exit: 1
+```
+packages/react/src/GateWriter.ts:32  [react-free-write-side] The gate write side is the React-free leaf below the atom set (ADR-QD-140): GateWriter.ts imports nothing from react, react-dom or @effect/atom-react. React-aware code belongs in useGate.ts or a component module.
+    } from "react";
+1 house-style violation(s). See AGENTS.md.
+```
+- result: seen failing
+
+### side-effect: the standing rule refuses a side-effect import of react-dom in the write side
+- edit: a line `import "react-dom/client";` added after the DeveloperSignals import of GateWriter.ts
+- command: node scripts/check-house-style.mjs
+- exit: 1
+```
+packages/react/src/GateWriter.ts:30  [react-free-write-side] The gate write side is the React-free leaf below the atom set (ADR-QD-140): GateWriter.ts imports nothing from react, react-dom or @effect/atom-react. React-aware code belongs in useGate.ts or a component module.
+    import "react-dom/client";
+1 house-style violation(s). See AGENTS.md.
+```
+- result: seen failing
+
+### dynamic: the standing rule refuses a dynamic import of atom-react in the write side
+- edit: a line `const lazy = import("@effect/atom-react/Hooks");` added after the DeveloperSignals import of GateWriter.ts
+- command: node scripts/check-house-style.mjs
+- exit: 1
+```
+packages/react/src/GateWriter.ts:30  [react-free-write-side] The gate write side is the React-free leaf below the atom set (ADR-QD-140): GateWriter.ts imports nothing from react, react-dom or @effect/atom-react. React-aware code belongs in useGate.ts or a component module.
+    const lazy = import("@effect/atom-react/Hooks");
+1 house-style violation(s). See AGENTS.md.
+```
+- result: seen failing
+
+### renamed-file: the missing-file check refuses a rename of the write side's file
+- edit: GateWriter.ts renamed to GateWriterRenamed.ts in the clone, so the rule lists a file that is absent
+- command: node scripts/check-house-style.mjs
+- exit: 1
+```
+packages/react/src/GateWriter.ts  [rule-file-missing] a rule's file list names no file; fix the path or delete the entry.
+1 house-style violation(s). See AGENTS.md.
+```
+- result: seen failing
