@@ -165,3 +165,36 @@ own shape check reads it.
 | PROBE-04 unclassified | flagged, unresolved | 105-06. D-11 says INV-QD-052 and BEH-QD-251 "move" and are "restated in place with dated notes"; the plan reads that as text added in place (a new REQUIREMENT line, a Source sentence, dated notes) with every existing line kept, not a rewrite of the old REQUIREMENT, because the old half-open sentence stays true for a probe that ends. An assumption, left `unresolved`; `105-06-SUMMARY.md` records D-11 read that way (`89977c90`). |
 
 Tally: **5 rows, 3 resolved, 2 flagged and unresolved (PROBE-01 unclassified, PROBE-04 unclassified), 0 residual.**
+
+## Gate
+
+Precondition: `git status --porcelain` showed only ` M .planning/config.json` and `?? .planning/state.json`; `git status --short packages` was empty. The tree was at `7f3f5103` (`docs(105-08): scan the phase's whole diff and tally its requirements`), after the last commit of the phase's code and records. A `pgrep -f "vitest|stryker"` before the run listed a Stryker run belonging to another session (a clone under the system temp directory, `.../T/qd97/clone-close-core-static`, started from the main checkout, not from this worktree and not part of this phase); none of this phase's processes was running, and the gate ran to completion regardless of that load.
+
+```
+$ pnpm check:pr < /dev/null
+...
+run-check: ran 18 of 19 steps; "pnpm mutation" was skipped (release PRs run it).
+GATE_EXIT=0
+```
+
+**Exit status 0** (AX-01). The full output is in the session scratchpad (`check-pr-105-08.log`, 620 lines, not in the repo). `pnpm check` has 19 steps and `check:pr` ran 18, so the count equals `check`'s steps minus one, and the one skipped is `pnpm mutation`, as `scripts/run-check.mjs` requires. Steps, in order: `pnpm typecheck`, `lint`, `circular`, `test:tstyche`, `coverage`, `test:bdd`, `spec:examples`, `spec:verify:strict`, `spec:gates`, `spec:claims`, `spec:api`, `spec:package`, `example`, `spec:website-examples`, `website`, `spec:publish`, `bench:self-test`, `surface:self-test`. No step reported a failure.
+
+Test and coverage lines:
+
+```
+ Test Files  313 passed (313)
+      Tests  7808 passed (7808)
+All files          |    99.7 |    98.84 |   99.65 |   99.86
+ core/src          |   99.66 |    98.63 |   99.78 |    99.9
+ react/src         |   99.73 |     98.8 |   99.24 |    99.7
+ predicate-sql/src |    98.3 |      100 |   97.14 |   98.24
+ ...ate-prisma/src |    98.3 |    96.55 |     100 |     100
+ devtools/src/model |  99.85 |    99.47 |   99.87 |   99.94
+ devtools/src/react |  99.25 |    96.81 |   98.44 |   99.51
+```
+
+`@qadi/core` is above its 95% threshold and every other package above 90% (the thresholds are enforced in config, so a shortfall fails step 5). The text report prints only files under 100%, and it prints no row for `@qadi/audit`: every `packages/audit/src` file is at 100% on all four measures, including `CircuitBreaker.ts` and `AuditDecisionSinkLive.ts`. Other steps: `pnpm test:tstyche` run twice (rule off, rule on), 83 files each; `pnpm test:bdd` 34 files, 570 tests passed; `pnpm spec:verify:strict` PASS 21, FAIL 0, SKIP 0; `pnpm example` 43 unit tests passed and the newsroom e2e 30 passed; `bench:self-test` 25 passed; `surface:self-test` 25 passed. Mutation was not run by `check:pr`; the phase's own Stryker records (`105-mutation-base.json`, `105-mutation-close.json`, `105-mutation-fresh.json`) cover `CircuitBreaker.ts` and `AuditDecisionSinkLive.ts`, the two mutated files the phase changed.
+
+## Verdict
+
+The phase closes with clean scans and a green merge gate. No finding: no forbidden construct in 35 added code lines, no budget, `AGENTS.md`, lockfile, barrel, options validation, Stryker configuration, API table or website file changed, no id of the phase's own in an added line (the one `spec/README.md` history-cell match is old text, proven by identical token multisets), no settings or milestone file in any commit, the trailer once on every commit, and no existing test assertion moved. Nothing was pushed, released, published or merged.
