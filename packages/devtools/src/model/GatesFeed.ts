@@ -24,6 +24,7 @@
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
+import * as Result from "effect/Result";
 import * as Schedule from "effect/Schedule";
 import type * as Scope from "effect/Scope";
 import { causeMessage } from "@qadi/core";
@@ -111,6 +112,26 @@ const UNHANDED = AskedRead.Unhanded();
 const snapshotOf = (registry: RegistryRead, asked: AskedRead): GatesSnapshot => ({ registry, asked });
 
 /**
+ * Keeps a source's previous `Failed` while each new failure has the same key.
+ *
+ * The key decides and the reason never does: the reason is the throw's text with its stack, and
+ * two throws of one failure from two call paths differ there. Keeping the previous reference lets
+ * the store notify nothing. Every read forgets the key first, so the memo never outlives the read
+ * that set it: a failure, a success and the same failure again build a new `Failed`. The key stays
+ * in this closure, and no public `Failed` carries it.
+ */
+const makeFailureMemo = <R>(isFailed: (read: R) => boolean, failedOf: (reason: string) => R) => {
+  let key: string | undefined;
+  return (previous: R, outcome: Result.Result<R, Stated>): R => {
+    const previousKey = key;
+    key = undefined;
+    if (Result.isSuccess(outcome)) return outcome.success;
+    key = outcome.failure.key;
+    return isFailed(previous) && previousKey === key ? previous : failedOf(outcome.failure.reason);
+  };
+};
+
+/**
  * Builds the feed bare in the caller's scope; closing it releases the subscription and
  * interrupts the cadence.
  *
@@ -126,8 +147,6 @@ export const makeGatesFeed = Effect.fn("qadi.devtools.makeGatesFeed")(function* 
   let release = () => {};
   // Why `subscribe` threw, if it did: the registry's changes then may not reach the feed, until `configure` watches again.
   let watchFailure: Stated | undefined;
-  let registryKey: string | undefined;
-  let askedKey: string | undefined;
   const store = makeExternalStore<GatesSnapshot>(snapshotOf(UNWATCHED, UNHANDED));
 
   // Registered before the run, so on close the run's finalizer (interrupt, `closed()` true) runs first.
@@ -144,47 +163,52 @@ export const makeGatesFeed = Effect.fn("qadi.devtools.makeGatesFeed")(function* 
   );
   const runs = yield* makeSupersedingRun();
 
+  const registryFailures = makeFailureMemo<RegistryRead>(RegistryRead.$is("Failed"), (reason) =>
+    RegistryRead.Failed({ reason }),
+  );
+  const askedFailures = makeFailureMemo<AskedRead>(AskedRead.$is("Failed"), (reason) =>
+    AskedRead.Failed({ reason }),
+  );
+
+  const registryOutcome = (previous: RegistryRead): Result.Result<RegistryRead, Stated> => {
+    // A watch failure always names a registry, so with none handed there is none to read.
+    if (watchFailure !== undefined) return Result.fail(watchFailure);
+    if (registryNow === undefined) return Result.succeed(UNWATCHED);
+    try {
+      const instances = registryNow.instances();
+      return Result.succeed(
+        RegistryRead.$is("Read")(previous) && previous.instances === instances
+          ? previous
+          : RegistryRead.Read({ instances }),
+      );
+    } catch (thrown) {
+      return Result.fail(stated(thrown));
+    }
+  };
+
+  const askedOutcome = (previous: AskedRead): Result.Result<AskedRead, Stated> => {
+    const thunk = inputs.held().questions;
+    if (thunk === undefined) return Result.succeed(UNHANDED);
+    try {
+      const questions = thunk();
+      return Result.succeed(
+        AskedRead.$is("Read")(previous) && Equal.equals(previous.questions, questions)
+          ? previous
+          : AskedRead.Read({ questions }),
+      );
+    } catch (thrown) {
+      return Result.fail(stated(thrown));
+    }
+  };
+
   const readRegistry = (): RegistryRead => {
     const previous = store.getSnapshot().registry;
-    const previousKey = registryKey;
-    registryKey = undefined;
-    // A watch failure always names a registry, so with none handed there is none to read.
-    let failure = watchFailure;
-    if (failure === undefined) {
-      if (registryNow === undefined) return UNWATCHED;
-      try {
-        const instances = registryNow.instances();
-        return RegistryRead.$is("Read")(previous) && previous.instances === instances
-          ? previous
-          : RegistryRead.Read({ instances });
-      } catch (thrown) {
-        failure = stated(thrown);
-      }
-    }
-    registryKey = failure.key;
-    return RegistryRead.$is("Failed")(previous) && previousKey === failure.key
-      ? previous
-      : RegistryRead.Failed({ reason: failure.reason });
+    return registryFailures(previous, registryOutcome(previous));
   };
 
   const readAsked = (): AskedRead => {
-    const thunk = inputs.held().questions;
     const previous = store.getSnapshot().asked;
-    const previousKey = askedKey;
-    askedKey = undefined;
-    if (thunk === undefined) return UNHANDED;
-    try {
-      const questions = thunk();
-      return AskedRead.$is("Read")(previous) && Equal.equals(previous.questions, questions)
-        ? previous
-        : AskedRead.Read({ questions });
-    } catch (thrown) {
-      const failure = stated(thrown);
-      askedKey = failure.key;
-      return AskedRead.$is("Failed")(previous) && previousKey === failure.key
-        ? previous
-        : AskedRead.Failed({ reason: failure.reason });
-    }
+    return askedFailures(previous, askedOutcome(previous));
   };
 
   // An unchanged pair builds and publishes nothing, by the writer's rule.
