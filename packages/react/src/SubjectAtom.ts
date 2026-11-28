@@ -15,10 +15,12 @@
  *
  * The record is a `WeakMap` keyed by the registry, made per atom set, so a
  * `reset` (which clears every node) keeps it and the registry's collection
- * drops it. The write context carries no registry, so a kept-alive atom whose
- * value is its own registry gives the write one. The build returns the node's
- * own last value, so a host `registry.refresh` keeps the subject instead of
- * signing it out with no write to announce it.
+ * drops it. A write over a node a `reset` emptied takes the record's one id as
+ * the previous subject, so a sign-out written there is still a departure. The
+ * write context carries no registry, so a kept-alive atom whose value is its own
+ * registry gives the write one. The build returns the node's own last value, so a
+ * host `registry.refresh` keeps the subject instead of signing it out with no
+ * write to announce it.
  *
  * Residual: a subject a registry was built with that nothing reads or writes
  * before a `reset` is never recorded, and neither is one given as a second entry
@@ -28,9 +30,10 @@
  *
  * Package-private and out of the barrel (AGENTS.md §9).
  */
-import type { AuthSubject } from "@qadi/core";
+import type { AuthSubject, SubjectId } from "@qadi/core";
 import { subjectEquivalence } from "@qadi/core";
 import * as Equivalence from "effect/Equivalence";
+import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
@@ -44,6 +47,15 @@ export interface SubjectAtom {
   readonly heldIn: (registry: AtomRegistry.AtomRegistry) => SubjectsHeld;
 }
 
+/** The one id a record holds, and `undefined` for none or more than one. */
+const heldId = Match.type<SubjectsHeld>().pipe(
+  Match.tagsExhaustive({
+    None: () => undefined,
+    One: (held) => held.id,
+    Changed: () => undefined,
+  }),
+);
+
 /** Builds one atom set's subject atom and its record. */
 export const makeSubjectAtom = (): SubjectAtom => {
   const held = new WeakMap<AtomRegistry.AtomRegistry, SubjectsHeld>();
@@ -51,10 +63,10 @@ export const makeSubjectAtom = (): SubjectAtom => {
     held.get(registry) ?? heldNone;
   const fold = (
     registry: AtomRegistry.AtomRegistry,
-    previous: AuthSubject | undefined,
-    next: AuthSubject | undefined,
+    previous: SubjectId | undefined,
+    next: SubjectId | undefined,
   ): void => {
-    held.set(registry, holdSubject(heldIn(registry), previous?.id, next?.id));
+    held.set(registry, holdSubject(heldIn(registry), previous, next));
   };
   const registryOf = Atom.readable((get) => get.registry).pipe(Atom.keepAlive);
   /**
@@ -83,11 +95,14 @@ export const makeSubjectAtom = (): SubjectAtom => {
   const atom: Atom.Writable<AuthSubject | undefined> = Atom.writable(
     (get) => {
       const own = Option.getOrUndefined(get.self<AuthSubject | undefined>());
-      fold(get.registry, undefined, own);
+      fold(get.registry, undefined, own?.id);
       return own;
     },
     (ctx, next: AuthSubject | undefined) => {
-      fold(ctx.get(registryOf), ctx.get(atom), next);
+      const registry = ctx.get(registryOf);
+      // A node a reset emptied reads `undefined`, but the record still names the one
+      // subject it held, so a sign-out written there is still a departure.
+      fold(registry, ctx.get(atom)?.id ?? heldId(heldIn(registry)), next?.id);
       ctx.setSelf(next);
     },
   ).pipe(Atom.withEquality(subjectsEqual), Atom.keepAlive);

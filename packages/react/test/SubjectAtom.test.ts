@@ -123,6 +123,32 @@ describe("makeSubjectAtom on a bare registry (ADR-QD-217)", () => {
     assert.deepStrictEqual(heldIn(registry), { _tag: "Changed" });
   });
 
+  it("a sign-out written over a node a reset emptied is a change", () => {
+    const { atom, heldIn } = makeSubjectAtom();
+    const registry = makeRegistry();
+    registry.set(atom, x);
+    registry.reset();
+    registry.set(atom, undefined);
+    registry.set(atom, x);
+    assert.deepStrictEqual(heldIn(registry), { _tag: "Changed" });
+  });
+
+  it("the same subject written over a node a reset emptied changes nothing", () => {
+    const { atom, heldIn } = makeSubjectAtom();
+    const registry = makeRegistry();
+    registry.set(atom, x);
+    registry.reset();
+    registry.set(atom, x);
+    assert.deepStrictEqual(heldIn(registry), { _tag: "One", id: x.id });
+  });
+
+  it("a sign-out from a subject given as a second initial value is a change", () => {
+    const { atom, heldIn } = makeSubjectAtom();
+    const registry = makeRegistry({ initialValues: [[atom, x], [atom, y]] });
+    registry.set(atom, undefined);
+    assert.deepStrictEqual(heldIn(registry), { _tag: "Changed" });
+  });
+
   it("two registries keep two records", () => {
     const { atom, heldIn } = makeSubjectAtom();
     const first = makeRegistry();

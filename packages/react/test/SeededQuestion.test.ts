@@ -478,6 +478,35 @@ describe("a seed is spent by every subject its registry has held, whether or not
       assert.strictEqual(decisionIn(second, q), seedForX);
     }),
   );
+
+  it("the seed's own subject written again after a reset keeps the seed given again after it", () => {
+    const { q, subject } = pendingQuestionOf();
+    const [grantAtom, grant] = q.seed.hold(seedForX);
+    if (!Atom.isWritable(grantAtom)) return assert.fail("the grant atom is writable");
+    const registry = makeRegistry({ initialValues: [[grantAtom, grant]] });
+    registry.set(subject, x);
+
+    registry.reset();
+    registry.set(grantAtom, grant);
+    registry.set(subject, x);
+    registry.mount(q.read);
+    assert.strictEqual(decisionIn(registry, q), seedForX);
+  });
+
+  it("a sign-out written after a reset spends the seed given again after it", () => {
+    const { q, subject } = pendingQuestionOf();
+    const [grantAtom, grant] = q.seed.hold(seedForX);
+    if (!Atom.isWritable(grantAtom)) return assert.fail("the grant atom is writable");
+    const registry = makeRegistry({ initialValues: [[grantAtom, grant]] });
+    registry.set(subject, x);
+
+    registry.reset();
+    registry.set(grantAtom, grant);
+    registry.set(subject, undefined);
+    registry.set(subject, x);
+    registry.mount(q.read);
+    assert.isUndefined(decisionIn(registry, q));
+  });
 });
 
 describe("a spent seed stays spent through a recycle (ADR-QD-217)", () => {
