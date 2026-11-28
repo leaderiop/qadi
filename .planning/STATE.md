@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 106
 current_phase_name: Audit staging has its own breaker
 status: executing
-stopped_at: Completed 106-05-PLAN.md
-last_updated: "2026-11-28T16:07:03.192Z"
+stopped_at: Completed 106-06-PLAN.md
+last_updated: "2026-11-28T16:09:50.386Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase 106 execution started
-state_head: 55c4ac87726a22d00e0b929f95c6152fb75737c6
+state_head: 07ad07e93f5446b82c5a838efc0ebb3e0beabc0f
 progress:
   total_phases: 10
   completed_phases: 7
   total_plans: 87
-  completed_plans: 80
+  completed_plans: 81
   percent: 70
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 ## Current Position
 
 Phase: 106 (Audit staging has its own breaker) — EXECUTING
-Plan: 6 of 12
+Plan: 7 of 12
 Status: Ready to execute
 Last activity: 2026-11-28 — Phase 106 execution started
 
@@ -832,6 +832,7 @@ Progress: [███████░░░] 70%
 | Phase QD-106 P03 | 12min | 2 tasks | 8 files |
 | Phase QD-106 P04 | 15min | 2 tasks | 8 files |
 | Phase QD-106 P05 | 12 min | 2 tasks | 8 files |
+| Phase QD-106 P06 | 12min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -1505,6 +1506,7 @@ Progress: [███████░░░] 70%
 - [Phase QD-106]: 106-02: the staging regressions settle-check through fiber.pollUnsafe() after ten yields with the clock still, so a hung store fails by assertion, never a vitest timeout
 - [Phase QD-106]: ADR-QD-219 written before code: staging runs under a second instance of the one breaker, one permit per store call, shed variants closed; CCR-QD-499 opened
 - [Phase QD-106]: Held is built on Latch (open/await), not Deferred: nobody needs a carried value
+- [Phase QD-106]: A breaker is told its transitions metric (required option); trail and staging metrics are separate declarations
 
 ### Pending Todos
 
@@ -1598,8 +1600,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-28T16:07:02.893Z
-Stopped at: Completed 106-05-PLAN.md
+Last session: 2026-11-28T16:09:50.026Z
+Stopped at: Completed 106-06-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
