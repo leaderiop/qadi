@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-216                                   |
-> | Revision       | 1.0                                            |
+> | Revision       | 1.1                                            |
 > | Effective Date | 2026-11-28                                     |
 > | Status         | Accepted — amends ADR-QD-031                   |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.0 (2026-11-28): born (CCR-QD-495)            |
+> | Change History | 1.1 (2026-11-28): (i.1): the gate failed in three runs (7, 3 and 6 workloads over +5%); the encoder is widened to arrays and nested objects; the owner accepted the measured cost<br>1.0 (2026-11-28): born (CCR-QD-495)            |
 
 ---
 
@@ -144,6 +144,31 @@ above +5% and a geometric mean at most +2%. If it fails, the remedies are, in th
 for the two fixed outer shapes (the five-part tuple and `AuthSubject`'s four fields), pinned equal to
 `canonicalKey` by the property in (a); then the storage shape of (h) if it was not already chosen. Identity
 memoisation of the subject or the resource is **forbidden** as a remedy, for the reason in (c).
+
+**(i.1) The gate, as measured.** The A/B of record ran three times, each on its own committed patch against the phase base, and
+failed each time; the geometric mean passed in every run (the hash-flooded hit, about -98%, carries it) and the per-workload bound is
+what failed.
+
+| Run | Source | Workloads over +5% | Worst | Geomean of deltas |
+| --- | ------ | ------------------ | ----- | ----------------- |
+| 1 | the phase as built, two-level storage (h) | 7 of 10 | +59.7%, the eight-attribute subject | -18.11% |
+| 2 | with the encoder of (i) for the five-part tuple and `AuthSubject`'s four fields | 3 of 10 | +44.5%, the eight-attribute subject | -29.27% |
+| 3 | with the encoder widened to arrays and nested objects | 6 of 10 | +33.7%, the eight-attribute subject | -27.28% |
+
+The encoder the code has is the widened one: it writes a primitive, a `Set` of primitives, a dense array and a plain object at any
+depth (to 32 containers, then the plain walk, which gives the same text), byte for byte as `walkKey` does, and it only ever answers a
+text within the bound. Any refusal, cycle, hole, extra own key on an array, `Equal` implementation, symbol key, throwing read or text
+over the bound sends the whole rest to the plain walk, so no refusal, path or bound is the encoder's. Nothing is remembered by the
+identity of the subject or the resource. The storage shape of (h) was in every run, so the remedies of (i) are both spent.
+
+**The owner accepted the measured cost on 2026-11-28**, asked once after Run 2 and answering "Widen encoder, then decide": widen the
+encoder, measure once more, and if the gate still fails accept what is measured. Run 3's workloads over the line, by delta of minima:
+the eight-attribute subject **+33.7%**, the eight-field resource **+31.6%**, the miss **+17.6%**, the capacity-bound miss **+10.3%**, the
+one-node hit **+9.9%** and the realistic-tree hit **+7.0%**. The host was not quiet (the 1-minute load rose from 9 to 20 during Run 3
+and the reference spreads were 4.1 to 12.3%), and the run was not repeated; the four small figures are not distinguished from noise
+by this record, the two large ones are outside it. The cost is the price of the key: it reads the whole subject and the whole resource
+at every lookup, hit or miss, because remembering either by identity is the defect this decision removes (c). CKEY-04's thresholds are
+therefore not met as written, and a later phase may revisit them with a different key.
 
 **(j) Effect-native check.** Each Effect module that holds keyed state was read in the installed `effect`
 source before a native table was chosen:

@@ -478,9 +478,9 @@ The two workloads the widening was for moved the right way and not far enough: t
 eight-field resource +35.2% to +31.6%. Four others read worse than in Run 2 (the one-node hit +0.3% to +9.9%, the tree -2.1% to
 +7.0%, the miss +3.4% to +17.6%, the capacity-bound miss +5.2% to +10.3%). The widening does not touch the path of those four (none holds
 an array or a nested object; they pay one extra `Array.isArray` on an object value), their reference spreads are 4.1 to 8.0% against a
-run whose host load rose from 9 to 20 partway, and the base arm's own minima there are the lowest of the three runs, so the figures
-are read as host noise on top of a fixed cost and not as a regression of the widening; the run was not repeated, so that reading is
-not proved.
+run whose host load rose from 9 to 20 partway, and their head arm's minima rose while the base arm's stayed near its Run 1 and Run 2
+figures; the figures are read as host noise on top of a fixed cost and not as a regression of the widening, but the run was not
+repeated, so that reading is not proved.
 
 ## Analysis summary (`bench/analysis-3.txt`, the `#` lines verbatim)
 

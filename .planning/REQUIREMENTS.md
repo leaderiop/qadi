@@ -82,7 +82,7 @@ The owner attached these to v1.13 on 2026-11-27, moving them out of Future Requi
   - The `insertionOrder` `Chunk` is deleted.
   - No Effect `HashMap`/`Hash` stays on the key path.
 - [x] **CKEY-03**: A question `canonicalKey` refuses (for example a class instance) runs uncached and uncoalesced and is reported as the existing `"miss"` outcome. The closed `CacheOutcome` wire schema is unchanged.
-- [ ] **CKEY-04**: The key's cost is measured on the phase base and after with `scripts/bench/ab.sh` and `analyze.mjs` (no workload above +5%, geometric mean at most +2%). Each policy's key is memoised in a `const WeakMap`, so cache hits do not get slower.
+- [x] **CKEY-04**: The key's cost is measured on the phase base and after with `scripts/bench/ab.sh` and `analyze.mjs` (no workload above +5%, geometric mean at most +2%). Each policy's key is memoised in a `const WeakMap`, so cache hits do not get slower. (owner accepted the measured cost on 2026-11-28, ADR-QD-216)
 - [ ] **CKEY-05**: Spec and docs:
   - `Question.ts`'s INV-QD-030 paragraph and `21-decision-cache.md` state the snapshot rule;
   - they state that mutating an object during an evaluation is out of contract;
@@ -211,7 +211,7 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | CKEY-01 | Phase 102 | Complete |
 | CKEY-02 | Phase 102 | Complete |
 | CKEY-03 | Phase 102 | Complete |
-| CKEY-04 | Phase 102 | Pending |
+| CKEY-04 | Phase 102 | Complete |
 | CKEY-05 | Phase 102 | Pending |
 | SEED-01 | Phase 103 | Pending |
 | SEED-02 | Phase 103 | Pending |
