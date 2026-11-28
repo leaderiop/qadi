@@ -101,6 +101,13 @@ const EQUIVALENT = [];
  * `killedBy` names. `examined <report.json>` prints the entries from the hand run; a mutant whose first recorded killer is a
  * test with a templated title (which no title list can name) is cited by the plain-titled test the hand-applied mutant was seen
  * to fail.
+ *
+ * The hand run of the close (`ignoreStatic: false` over `ConfigurePrologue.ts`, `ExternalStore.ts` and `GatesFeed.ts`, a scratch
+ * configuration spreading `stryker.devtools.mjs`) found no Ignored mutant of the close on a line added or changed since
+ * `phase_base`, so the list is empty: `ConfigurePrologue.ts` has none Ignored, and the three of `ExternalStore.ts` and four of
+ * `GatesFeed.ts` the close holds are the base's own, on lines the phase did not touch. Run with the statics on, the three files
+ * scored 223 killed and 1 survived of 224: the survivor is `const UNREADABLE_KEY = "unreadable"` (StringLiteral to `""`), a
+ * line the phase left as it was and the base's own Ignored mutant, which the close-clean rule does not reach.
  */
 const EXAMINED = [];
 /**
