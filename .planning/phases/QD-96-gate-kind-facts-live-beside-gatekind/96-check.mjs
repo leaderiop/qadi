@@ -62,6 +62,15 @@
 //   comments [--stage facts|derived]         no line of the package's source or tests says what the stage removes
 //   proof [--record "<subject>"]             plain: every code commit of the table has one all-green block of seven steps in the proof
 //                                            record; `--record`: runs the seven steps on the tree at that commit and appends its block
+//   barrel                                  the package barrel is byte-identical to phase_base, a build prints the api-surface figure, the built surface
+//                                            equals the base snapshot and the built entry names none of KIND_FACTS, KindFacts, GateIdentity or sameIdentity
+//   stryker                                 the committed Stryker configuration and the definitions-of-done document equal phase_base, neither gate file is in
+//                                            the mutate list and no scratch configuration is kept
+//   changesets                              exactly one added changeset, the react patch reading No export changes. and one sentence, and no other change
+//   rule                                    the house-style script's react-free-write-side entry, its [rule-file-missing] check and AGENTS.md's one sentence
+//   records [--close]                       the spec edits: reserved ids only, ASCII, in order; the two note shapes, each document bumped once; ADR-QD-209's
+//                                            Status pinned verbatim and the notes equal to what it amends; with --close the existence and wording rules
+//   close                                   every phase check and the earlier checks in one pass, the first non-zero exit failing the mode
 //   --self-test                              drives every judge with planted inputs, on a planted repository and on planted values
 // Shortcuts: a syntax-tree mode reads its files through the repository's TypeScript server in one child of this script (`--ast-child`,
 // not a mode), a title with a substitution has no fixed text and is left out of the titles, and the comment and string blanking does not
@@ -1944,6 +1953,717 @@ const titlesOfFile = (path) => {
   return text === undefined ? undefined : titleCalls(astOf([{ ext: extOf(path), text }])[0], text);
 };
 
+// ---- the late phase modes: the barrel, the stryker list, the changeset, the rule, the records, the close ----
+
+const STRYKER = "stryker.react.mjs";
+const DOD = "spec/process/definitions-of-done.md";
+const MUTATION = `${D}96-mutation.mjs`;
+const EARLIER = `${D}96-earlier-checks.mjs`;
+const HOUSE_STYLE = "scripts/check-house-style.mjs";
+const AGENTS_MD = "AGENTS.md";
+/** The built declaration of the package's one public entry: it names none of `HIDDEN`. */
+const BARREL_ENTRY = "packages/react/lib/index.d.ts";
+/** The names the move adds inside `GateWriter.ts` and never to the barrel or the built surface. */
+const HIDDEN = ["KIND_FACTS", "KindFacts", "GateIdentity", "sameIdentity"];
+const CHANGESET_FILE = ".changeset/react-gate-kind-facts-beside-gate-kind.md";
+const INVARIANTS = "spec/invariants.md";
+const BEHAVIOR_DIR = "spec/behaviors";
+const DECISION_DIR = "spec/decisions";
+const ADR209 = `${DECISION_DIR}/209-the-gate-kind-facts-live-beside-gatekind.md`;
+const INDEX_YAML = `${DECISION_DIR}/index.yaml`;
+const SPEC_README = "spec/README.md";
+const TRACEABILITY = "spec/traceability.md";
+/** ADR-QD-209's Status, pinned verbatim from the first commit that adds it: the em dash and the order are ADR-QD-208's shape. */
+const ADR209_STATUS = "Accepted — amends ADR-QD-053, ADR-QD-111, ADR-QD-140 and ADR-QD-186; keeps ADR-QD-080 and ADR-QD-099";
+/** The decisions the phase notes, each with its file: every decision that gets a dated note is named under `amends`. */
+const AMENDED_ADRS = new Map([
+  ["ADR-QD-053", `${DECISION_DIR}/053-a-gate-can-be-found.md`],
+  ["ADR-QD-111", `${DECISION_DIR}/111-a-gate-writer-is-resolved-once-by-its-provider.md`],
+  ["ADR-QD-140", `${DECISION_DIR}/140-a-gates-write-side-is-a-leaf-below-the-atom-set.md`],
+  ["ADR-QD-186", `${DECISION_DIR}/186-gate-registration-is-one-keyed-reconcile.md`],
+]);
+/** What the new decision must name: the record, its readers, the identity, the standing rule and its missing-file check. */
+const ADR209_NAMES = ["KIND_FACTS", "KindFacts", "GateIdentity", "reconcile", "sameIdentity", "react-free-write-side", "[rule-file-missing]"];
+/** The two shapes of a dated note: an ADR's, and a behavior's or invariant's amendment blockquote. */
+const NOTE_SHAPES = [/^> \*\*Note \((\d{4}-\d{2}-\d{2}), ADR-QD-209, CCR-QD-488\)\.\*\*/, /^> \*\*Amended in CCR-QD-488 \(ARCH-143, (\d{4}-\d{2}-\d{2})\)\.\*\*/];
+/** The records restated in place, each holding the amended blockquote (BEH-QD-701 only when a sentence of it moved). */
+const RESTATED = ["BEH-QD-702", "INV-QD-391"];
+/** The records the phase must define; BEH-QD-819 and BEH-QD-820 are named under `Unused:` unless a statement splits. */
+const NEW_RECORDS = ["BEH-QD-816", "BEH-QD-817", "BEH-QD-818", "INV-QD-437", "INV-QD-438"];
+/** The declaration that decides what a new record states: its section names it. */
+const DECIDING = new Map([
+  ["BEH-QD-816", "reconcile"],
+  ["BEH-QD-818", "sameIdentity"],
+  ["INV-QD-437", "KIND_FACTS"],
+  ["INV-QD-438", "react-free-write-side"],
+]);
+/** The titles BEH-QD-702 quotes after the move: the renamed one and the two kind-change pins. */
+const BEH702_TITLES = ["re-registers when only atom, kind or marker changed, updating its sibling", ...BASE_PINS];
+/** The names of removed ideas: no restated or new record names one outside its amended blockquote. */
+const REMOVED_PHRASES = ["wrapping identity", "kind, atom, wraps and marker"];
+const RULE_ID = "react-free-write-side";
+const FILE_MISSING = "[rule-file-missing]";
+/** The one sentence the rule's commit adds to section 13 of AGENTS.md. */
+const AGENTS_SENTENCE = "`GateWriter.ts` is the React-free leaf below the atom set and imports nothing from `react`, `react-dom` or `@effect/atom-react` (`react-free-write-side`, ADR-QD-140)";
+/** The import forms the standing rule must refuse, each on its own line, and the lines it must let through. */
+const REACT_FREE_FORMS = {
+  refused: ['import type { Atom } from "react";', '} from "react";', 'import "react-dom/client";', 'const hooks = import("@effect/atom-react/Hooks");'],
+  accepted: ['import { guard } from "@qadi/core";', 'import { warn } from "./DeveloperSignals.ts";', 'import * as Atom from "effect/reactivity/Atom";'],
+};
+/** The evidence tokens each plan's blocks must hold seen failing, read by `close` one `evidence --plan` run per plan. */
+const EVIDENCE_LABELS = [
+  ["05", ["base", "commit", "unchanged", "trailers", "stray", "scan-ids", "scan-forbidden", "circular", "variant", "seen-failing", "evidence", "scratch-clean"]],
+  ["06", ["shape", "shape-derived", "net-held", "base-pins-held", "literals", "comments", "rows", "proof", "barrel", "stryker", "changesets", "rule", "records", "close"]],
+  ["08", ["earlier-fixed-row", "earlier-computed-unkeyed", "earlier-subject"]],
+  ["10", ["V1", "V2"]],
+  ["11", ["import-type", "multi-line", "side-effect", "dynamic", "renamed-file"]],
+  ["13", ["P1", "P2", "P3", "P4", "G1", "G2", "G3", "N1", "N2", "N3", "shape-partial", "shape-second-declaration", "shape-row-order", "element-table-red"]],
+  ["15", ["V1", "V2", "R1", "R2", "R3", "N3-reconcile", "Y1", "Y1-typecheck", "Y2", "shape-second-sentence", "shape-sameidentity-terms", "shape-third-reader", "comments-derived", "T1", "T2"]],
+];
+/** Read by `close` only when the optional kill commit exists: its `kill-<n>` tokens are whatever the evidence holds. */
+const KILL_PLAN = "18";
+
+const collapse = (s) => s.replace(/\s+/g, " ").trim();
+/** Whether `s` holds a character outside ASCII. */
+const nonAscii = (s) => [...s].some((c) => c.codePointAt(0) > 127);
+
+// -- barrel --
+
+/** The figure gate 13 prints, or undefined. */
+const gate13Of = (output) => /^api-surface: (\d+) export\(s\) documented across \d+ package\(s\)/m.exec(output)?.[1];
+/** Reasons the surface steps are not clean: a step with an exit, a compare that did not print `surface-diff: equal`, or a gate 13 that documents another figure. `steps` is `{ label, code, out }` each. */
+const judgeSurfaceSteps = (steps) => {
+  if (steps.length === 0) return ["no surface step ran"];
+  const bad = steps.filter((s) => s.code !== 0).map((s) => `${s.label} exited ${s.code}: ${lastLineOf({ out: s.out, err: "" })}`);
+  const compare = steps.find((s) => s.label === "surface-diff compare");
+  if (compare !== undefined && compare.code === 0 && !/^surface-diff: equal\b/m.test(compare.out)) bad.push("surface-diff compare did not print surface-diff: equal");
+  const gate = steps.find((s) => s.label === "check-api-surface");
+  if (gate !== undefined && gate.code === 0 && gate13Of(gate.out) !== API_FIGURE) bad.push(`gate 13 documents ${gate13Of(gate.out) ?? "no figure"}, not ${API_FIGURE}`);
+  return bad;
+};
+/**
+ * Reasons the barrel is not the base's or the built surface is not the base snapshot's: the barrel differs (the whole answer: the
+ * steps are never read then), a step is not clean, or the built entry's declarations name one of `HIDDEN`. `entry` is that text.
+ */
+const judgeBarrel = ({ head, base, steps, entry }) => {
+  if (head === undefined || base === undefined || head !== base) return [`${REACT_INDEX} differs from phase_base`];
+  const bad = judgeSurfaceSteps(steps);
+  if (entry === undefined) bad.push(`${BARREL_ENTRY} does not exist: the built declarations were not read`);
+  else for (const name of HIDDEN) if (new RegExp(`\\b${name}\\b`).test(entry)) bad.push(`the built entry ${BARREL_ENTRY} names ${name}`);
+  return bad;
+};
+/** The hidden names a surface snapshot's `@qadi/react` entry lists, or undefined when it holds no such entry. */
+const hiddenNamesOf = (snapshotText) => {
+  const names = parseJson(snapshotText)?.entries?.["@qadi/react"]?.names;
+  return Array.isArray(names) ? names.map((n) => n?.name).filter((n) => HIDDEN.includes(n)) : undefined;
+};
+/** Snapshots the built surface under <S> and compares it with the base snapshot: `{ label, code, out }` per step, stopping at the first that exits; the snapshot is removed. */
+const surfaceRuns = (tag) => {
+  const root = scratchRoot();
+  mkdirSync(root, { recursive: true });
+  const snapshot = join(root, `surface-${tag}.json`);
+  const out = [];
+  try {
+    for (const [label, argv] of [
+      ["surface-diff snapshot", ["node", "scripts/surface-diff.mjs", "snapshot", snapshot]],
+      ["surface-diff compare", ["node", "scripts/surface-diff.mjs", "compare", SURFACE_BASE, snapshot]],
+    ]) {
+      const r = run(argv, process.cwd());
+      out.push({ label, code: r.code, out: `${r.err}\n${r.out}` });
+      if (r.code !== 0) return out;
+      if (label === "surface-diff snapshot") {
+        const hidden = hiddenNamesOf(readText(snapshot));
+        out.push({ label: "surface names", code: hidden === undefined || hidden.length > 0 ? 1 : 0, out: hidden === undefined ? "the snapshot lists no @qadi/react entry" : `the @qadi/react surface names ${hidden.join(", ")}` });
+      }
+    }
+  } finally {
+    rmSync(snapshot, { force: true });
+  }
+  return out;
+};
+
+// -- stryker --
+
+/** A regular expression for a stryker glob: `**` crosses directories and `*` does not. */
+const globRe = (g) => new RegExp(`^${g.split("**/").map((a) => a.split("**").map((b) => b.split("*").map((c) => c.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join("[^/]*")).join(".*")).join("(?:.*/)?")}$`);
+/** Whether the globs of a stryker `mutate` list select `path`: a `!` glob removes. */
+const globSelects = (patterns, path) => patterns.some((p) => !p.startsWith("!") && globRe(p).test(path)) && !patterns.some((p) => p.startsWith("!") && globRe(p.slice(1)).test(path));
+/** The strings of the `mutate` array literal of a stryker configuration's text, comments blanked, or undefined when it states none. */
+const mutateOf = (config) => {
+  const m = /\bmutate:\s*\[([\s\S]*?)\]/.exec(blank(config, true));
+  return m === null ? undefined : [...m[1].matchAll(/(["'])([^"']+)\1/g)].map((x) => x[2]);
+};
+/**
+ * Reasons the committed gate moved or reaches the gate files: the Stryker configuration or the definitions-of-done document
+ * differs from phase_base, a gate file is selected by its `mutate` list, or a Stryker configuration is tracked (or present
+ * untracked) that the base did not hold. The phase measures the gate files by a scratch configuration and never edits the gate.
+ */
+const judgeStryker = ({ config, base, dod, dodBase, tracked, trackedBase }) => {
+  const bad = [];
+  if (config === undefined || base === undefined || config !== base) bad.push(`${STRYKER} differs from phase_base`);
+  if (dod === undefined || dodBase === undefined || dod !== dodBase) bad.push(`${DOD} differs from phase_base`);
+  const patterns = config === undefined ? undefined : mutateOf(config);
+  if (patterns === undefined) bad.push(`${STRYKER} states no mutate list`);
+  else for (const file of EDITED_SRC) if (globSelects(patterns, file)) bad.push(`the mutate list of ${STRYKER} selects ${file}: the committed gate does not measure the gate files`);
+  for (const p of tracked.filter((t) => !trackedBase.includes(t))) bad.push(`${p} is a Stryker configuration present since phase_base: a scratch configuration is never kept`);
+  return bad;
+};
+
+// -- changesets --
+
+/**
+ * Reasons the changesets since the base are not the one react patch: not exactly one file, another path changed, `minor`, a package
+ * other than `@qadi/react` or a second one, non-ASCII text, or a body that is not `No export changes.` and one more sentence.
+ * `added` are `{ file, text }`; `others` the other changed `.changeset/` paths.
+ */
+const judgeChangesets = ({ added, others }) => {
+  const bad = [];
+  if (added.length !== 1) bad.push(`${added.length} changesets are added since phase_base, not one`);
+  for (const { file } of added) if (file !== CHANGESET_FILE) bad.push(`${file} is not ${CHANGESET_FILE}`);
+  for (const file of others) bad.push(`${file} is a .changeset/ path changed since phase_base besides the one the phase adds`);
+  const cs = added.find(({ file }) => file === CHANGESET_FILE);
+  if (cs !== undefined) {
+    if (nonAscii(cs.text)) bad.push(`${CHANGESET_FILE} is not ASCII`);
+    const m = /^---\n"@qadi\/react": patch\n---\n+([\s\S]*)$/.exec(cs.text);
+    if (m === null) bad.push(`${CHANGESET_FILE} front matter is not exactly "@qadi/react": patch`);
+    else if (!m[1].startsWith("No export changes.")) bad.push(`${CHANGESET_FILE} does not start: No export changes.`);
+    else {
+      const sentences = m[1].slice("No export changes.".length).trim().split(/(?<=[.!?])\s+/).filter((s) => s !== "");
+      if (sentences.length !== 1 || !/[.!?]$/.test(sentences[0])) bad.push(`${CHANGESET_FILE} holds ${sentences.length} sentences after No export changes., not exactly one`);
+    }
+  }
+  return bad;
+};
+
+// -- rule --
+
+/** `{ source, flags }` of a regular expression literal's text, or undefined. */
+const regexOf = (literal) => {
+  const at = literal.lastIndexOf("/");
+  return at <= 0 ? undefined : { source: literal.slice(1, at), flags: literal.slice(at + 1) };
+};
+/**
+ * The entries of the `RULES` array of the house-style script's tree, `{ id, files, raw, message, re, source }` each, read from the
+ * syntax tree and never by a pattern over text, or undefined when the script declares no `RULES` array.
+ */
+const rulesOf = ({ tree, text }) => {
+  const i = statementIndex(tree, "VariableStatement", "RULES");
+  if (i < 0) return undefined;
+  const init = fld(declsOf(statementsOf(tree)[i]).find((d) => nameOfNode(d) === "RULES") ?? { c: [] }, "initializer");
+  if (init?.k !== "ArrayLiteralExpression") return undefined;
+  return fldAll(init, "elements")
+    .filter((e) => e.k === "ObjectLiteralExpression")
+    .map((entry) => {
+      const props = new Map(fldAll(entry, "properties").filter((p) => p.k === "PropertyAssignment").map((p) => [nameOfNode(p), fld(p, "initializer")]));
+      const id = props.get("id");
+      const files = props.get("files");
+      const message = props.get("message");
+      const re = props.get("re");
+      return {
+        id: id?.k === "StringLiteral" ? id.t : undefined,
+        files: files?.k === "ArrayLiteralExpression" ? fldAll(files, "elements").map((e) => (e.k === "StringLiteral" ? e.t : undefined)) : undefined,
+        raw: props.get("raw")?.k === "TrueKeyword",
+        message: message === undefined ? undefined : text.slice(message.s, message.e),
+        re: re?.k === "RegularExpressionLiteral" ? regexOf(re.t) : undefined,
+        source: text.slice(entry.s, entry.e),
+      };
+    });
+};
+const LOOP_KINDS = new Set(["ForOfStatement", "ForStatement", "ForInStatement"]);
+const STRING_KINDS = new Set(["StringLiteral", "NoSubstitutionTemplateLiteral", "TemplateExpression", "TemplateHead", "TemplateMiddle", "TemplateTail"]);
+/**
+ * Whether the script holds the `[rule-file-missing]` check: a message naming it inside a loop that reads `RULES` and `.files` and
+ * tests that the file exists, so a rename of a listed file cannot ungate the new name.
+ */
+const hasFileMissingLoop = ({ tree, text }) => {
+  let found = false;
+  walkTree(tree, (n, up) => {
+    if (found || !STRING_KINDS.has(n.k) || !text.slice(n.s, n.e).includes(FILE_MISSING)) return;
+    found = up.some((a) => {
+      const body = text.slice(a.s, a.e);
+      return LOOP_KINDS.has(a.k) && body.includes("RULES") && /\.files\b/.test(body) && /\b(?:statSync|existsSync|accessSync)\b/.test(body);
+    });
+  });
+  return found;
+};
+/** Reasons a rule's `re` does not refuse each planted import form or lets through a legitimate line. */
+const judgeRulePattern = (re) => {
+  let rx;
+  try {
+    rx = new RegExp(re.source, re.flags.replace(/[gy]/g, ""));
+  } catch {
+    return [`its pattern ${re.source} is no regular expression`];
+  }
+  return [
+    ...REACT_FREE_FORMS.refused.filter((l) => !rx.test(l)).map((l) => `its pattern lets the planted import through: ${l}`),
+    ...REACT_FREE_FORMS.accepted.filter((l) => rx.test(l)).map((l) => `its pattern refuses the legitimate line: ${l}`),
+  ];
+};
+/**
+ * Reasons the standing rule is not what the phase states. `head` and `base` are `rulesOf` of the script now and at phase_base,
+ * `loop` whether the file-missing check exists, `house` `{ deleted }` the script's deleted lines against the base, and `agents`
+ * `{ added, deleted, inSection }` the added lines of AGENTS.md, the lines it loses and whether the added lines are in section 13.
+ */
+const judgeRule = ({ head, base, loop, house, agents, exists = existsSync }) => {
+  const bad = [];
+  const entries = head === undefined ? [] : head.filter((r) => r.id === RULE_ID);
+  if (head === undefined) bad.push(`${HOUSE_STYLE} declares no RULES array`);
+  else if (entries.length !== 1) bad.push(`${HOUSE_STYLE} has ${entries.length} RULES entries with the id ${RULE_ID}, not one`);
+  else {
+    const [r] = entries;
+    if (r.files === undefined || r.files.length !== 1 || r.files[0] !== GATE_WRITER) bad.push(`the ${RULE_ID} entry does not list exactly ${GATE_WRITER} under files`);
+    if (!r.raw) bad.push(`the ${RULE_ID} entry is not raw: true`);
+    if (r.message === undefined || !r.message.includes("ADR-QD-140")) bad.push(`the ${RULE_ID} message does not name ADR-QD-140`);
+    if (r.re === undefined) bad.push(`the ${RULE_ID} entry has no regular expression literal for re`);
+    else bad.push(...judgeRulePattern(r.re).map((b) => `the ${RULE_ID} entry: ${b}`));
+    if (!exists(GATE_WRITER)) bad.push(`${GATE_WRITER} does not exist`);
+  }
+  if (head !== undefined && base !== undefined) {
+    if (head.length !== base.length + 1) bad.push(`${HOUSE_STYLE} has ${head.length} RULES entries, not the base's ${base.length} and the one new entry`);
+    for (const b of base) {
+      const h = head.find((r) => r.id === b.id);
+      if (h === undefined) bad.push(`the base's RULES entry ${String(b.id)} is gone`);
+      else if (h.source !== b.source) bad.push(`the base's RULES entry ${String(b.id)} is edited`);
+    }
+  }
+  if (!loop) bad.push(`${HOUSE_STYLE} holds no ${FILE_MISSING} check: a loop over every RULES[].files entry that fails when a listed file is absent`);
+  if (house.deleted > 0) bad.push(`${HOUSE_STYLE} loses ${house.deleted} line(s) against phase_base: the rule's commit only adds its one entry and one check`);
+  if (agents.deleted > 0) bad.push(`${AGENTS_MD} loses ${agents.deleted} line(s) against phase_base: the rule's commit adds one sentence`);
+  if (agents.added.length !== 1) bad.push(`${AGENTS_MD} adds ${agents.added.length} lines against phase_base, not the one sentence of section 13`);
+  else {
+    if (!collapse(agents.added[0]).includes(AGENTS_SENTENCE)) bad.push(`the line ${AGENTS_MD} adds is not the sentence: ${AGENTS_SENTENCE}`);
+    if (!agents.inSection) bad.push(`the line ${AGENTS_MD} adds is not in section 13`);
+  }
+  return bad;
+};
+/** The facts of AGENTS.md against the base: the lines it adds, the lines it loses and whether every added line is in section 13. */
+const agentsFacts = (base) => {
+  const stat = lines(git("diff", "--numstat", base, "--", AGENTS_MD))[0]?.split("\t");
+  const text = maybe(AGENTS_MD) ?? "";
+  const all = text.split("\n");
+  const at = parseDiff(git("diff", "-U0", "--no-renames", "--no-color", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/", base, "--", AGENTS_MD)).get(AGENTS_MD) ?? new Set();
+  const first = all.findIndex((l) => l.startsWith("## 13. "));
+  const last = all.findIndex((l, i) => i > first && l.startsWith("## 14. "));
+  const numbers = [...at].sort((a, b) => a - b);
+  return { added: numbers.map((n) => all[n - 1] ?? ""), deleted: Number(stat?.[1] ?? 0), inSection: first >= 0 && numbers.every((n) => n - 1 > first && (last < 0 || n - 1 < last)) };
+};
+
+// -- records --
+
+/** The `{ version, date }` entries of a document's Change History row, newest first. */
+const historyOf = (text) =>
+  text === undefined
+    ? []
+    : (text.split("\n").find((l) => l.startsWith("> | Change History |")) ?? "")
+        .split("<br>")
+        .map((seg) => /(\d+\.\d+) \((\d{4}-\d{2}-\d{2})\)/.exec(seg))
+        .filter((m) => m !== null)
+        .map((m) => ({ version: m[1], date: m[2] }));
+/** The `Revision` of a document's control table, or undefined. */
+const revisionOf = (text) => /^>\s*\|\s*Revision\s*\|\s*(\d+\.\d+)\s*\|/m.exec(text ?? "")?.[1];
+/** The revision one minor step after `rev`, or undefined. */
+const stepOf = (rev) => {
+  const m = /^(\d+)\.(\d+)$/.exec(rev ?? "");
+  return m === null ? undefined : `${m[1]}.${Number(m[2]) + 1}`;
+};
+/**
+ * Reasons a dated note added since the base is not exactly one of the two record shapes or is not dated as its document's one
+ * revision, or a document was bumped more than once or by more than one step. A doc is `{ file, text, baseText, added }`: the
+ * text, its text at phase_base and the line numbers added since.
+ */
+const judgeNotes = (docs) => {
+  const bad = [];
+  for (const { file, text, baseText, added } of docs) {
+    const was = new Set(historyOf(baseText).map((h) => h.version));
+    const gained = historyOf(text).filter((h) => !was.has(h.version));
+    if (gained.length > 1) bad.push(`${file} gained ${gained.length} Change History entries since phase_base, not one: ${gained.map((g) => g.version).join(", ")}`);
+    const rev = revisionOf(text);
+    const revWas = revisionOf(baseText);
+    if (rev !== undefined && revWas !== undefined && rev !== revWas && rev !== stepOf(revWas)) bad.push(`${file} moves its Revision from ${revWas} to ${rev}, not by one step`);
+    for (const { n, line } of addedOf({ text, added })) {
+      const opens = line.startsWith("> **Note (") ? 0 : line.startsWith("> **Amended in") ? 1 : -1;
+      if (opens < 0) continue;
+      const m = NOTE_SHAPES[opens].exec(line);
+      if (m === null) bad.push(`${file}:${n} opens a dated note that is not exactly its record shape: ${line.slice(0, 90)}`);
+      else if (gained.length === 0) bad.push(`${file}:${n} holds a dated note and ${file} was not revised since phase_base`);
+      else if (m[1] !== gained[0].date) bad.push(`${file}:${n}: the note is dated ${m[1]}, the revision ${gained[0].version} is dated ${gained[0].date}`);
+    }
+  }
+  return bad;
+};
+const ID_DEFINITIONS = [/^#{1,6}\s+((?:ADR|CCR|BEH|INV)-QD-\d+|ARCH-\d+)\b/, /^\s*-?\s*id:\s*"?((?:ADR|CCR|BEH|INV)-QD-\d+|ARCH-\d+)"?/];
+/** A table row's first cell, a plain id or a link text (`| [BEH-QD-702](…) |`). */
+const ROW_ID = /^\|\s*\[?((?:ADR|CCR|BEH|INV)-QD-\d+|ARCH-\d+)(?![\w-])/;
+/** Anything that reads as an id: any dash and any letter or digit of any script, so a lookalike is found and then refused. */
+const ID_LIKE = /(?:ADR|CCR|BEH|INV)\p{Pd}QD\p{Pd}[\p{L}\p{N}]+|ARCH\p{Pd}[\p{L}\p{N}]+/gu;
+/**
+ * Reasons a line added since the base defines (a heading, an `id:` line or a table's first cell) an id that is not reserved, or
+ * names an id that is not ASCII or ends in `NEXT`. A row for an id the base's own rows already hold is a revision of that row.
+ */
+const judgeRecordIds = (docs) =>
+  docs.flatMap(({ file, text, baseText, added }) => {
+    const known = new Set((baseText ?? "").split("\n").flatMap((l) => ROW_ID.exec(l)?.[1] ?? []));
+    return addedOf({ text, added }).flatMap(({ n, line }) => {
+      const bad = [];
+      for (const re of ID_DEFINITIONS) {
+        const id = re.exec(line)?.[1];
+        if (id !== undefined && !RESERVED_IDS.includes(id)) bad.push(`${file}:${n} defines ${id}, which is not a reserved id`);
+      }
+      const row = ROW_ID.exec(line)?.[1];
+      if (row !== undefined && !RESERVED_IDS.includes(row) && !known.has(row)) bad.push(`${file}:${n} adds a row for ${row}, which is not a reserved id`);
+      for (const m of line.matchAll(ID_LIKE)) if (nonAscii(m[0]) || m[0].endsWith("NEXT")) bad.push(`${file}:${n} names ${m[0]}, which is no id: ids are ASCII and a placeholder is never one`);
+      return bad;
+    });
+  });
+const familyOf = (id) => id.split("-")[0];
+const numberOf = (id) => Number(/(\d+)$/.exec(id)?.[1] ?? "0");
+/** Reasons `ids`, in the order they are met, are not ascending within each family. */
+const judgeAscending = (where, ids) => {
+  const bad = [];
+  const last = new Map();
+  for (const id of ids) {
+    const prev = last.get(familyOf(id));
+    if (prev !== undefined && numberOf(id) <= numberOf(prev)) bad.push(`${where} names ${id} after ${prev}: ids appear in ascending order`);
+    last.set(familyOf(id), id);
+  }
+  return bad;
+};
+/** The `{ id, file, n }` of every reserved behavior or invariant a `## <id>:` heading of the record documents defines, in document order. */
+const definedHeadings = (recordDocs) =>
+  recordDocs.flatMap(({ file, text }) =>
+    text.split("\n").flatMap((l, i) => {
+      const id = /^## ((?:BEH|INV)-QD-\d+):/.exec(l)?.[1];
+      return id !== undefined && RESERVED_IDS.includes(id) ? [{ id, file, n: i + 1 }] : [];
+    }),
+  );
+/** The row of the README for the phase's change record, or undefined. */
+const ccrRowOf = (readme) => (readme ?? "").split("\n").find((l) => l.startsWith("| CCR-QD-488 |"));
+/** The ids in `text` that are reserved, each once, in the order they are first met. */
+const reservedIn = (text) => [...new Set([...text.matchAll(/(?:ADR|CCR|BEH|INV)-QD-\d+|ARCH-\d+/g)].map((m) => m[0]))].filter((id) => RESERVED_IDS.includes(id));
+/**
+ * Reasons the README row, the traceability rows and the headings do not allocate the reserved range in order: the ids in the
+ * row or in the rows added to the traceability, or the headings of one document, are not ascending, or a heading is defined
+ * while a lower reserved id of its family is not (BEH-QD-816, then 817, then 818).
+ */
+const judgeIdOrder = ({ row, traceIds, defined }) => {
+  const bad = [...(row === undefined ? [] : judgeAscending(`the CCR-QD-488 row`, reservedIn(row))), ...judgeAscending(TRACEABILITY, traceIds)];
+  for (const file of new Set(defined.map((d) => d.file))) bad.push(...judgeAscending(file, defined.filter((d) => d.file === file).map((d) => d.id)));
+  const have = new Set(defined.map((d) => d.id));
+  for (const id of have) {
+    const lower = RESERVED_IDS.filter((r) => familyOf(r) === familyOf(id) && numberOf(r) < numberOf(id) && /^(?:BEH|INV)-/.test(r));
+    // 819 and 820 may stay unused, but 817 never exists without 816: the range is allocated from its first id.
+    for (const r of lower) if (!have.has(r) && NEW_RECORDS.includes(r)) bad.push(`${id} is defined while ${r}, the id before it in the reserved range, is not`);
+  }
+  return bad;
+};
+/** The decision id a decision file's name carries (`053-…` is ADR-QD-053), or undefined. */
+const adrIdOf = (file) => {
+  const m = /\/(\d{3})-[^/]+\.md$/.exec(file);
+  return m === null ? undefined : `ADR-QD-${m[1]}`;
+};
+/** The decisions a Status line names under `amends`, in order. */
+const amendsOf = (status) => [...(/amends ([^;]*)/.exec(status ?? "")?.[1] ?? "").matchAll(/ADR-QD-\d+/g)].map((m) => m[0]);
+/** The entry of `id` in the decision index: its lines up to the next entry, or undefined. */
+const indexEntryOf = (index, id) => new RegExp(`^\\s*-\\s*id:\\s*"${id}"[\\s\\S]*?(?=^\\s*-\\s*id:|(?![\\s\\S]))`, "m").exec(index)?.[0];
+const statusOf = (entry) => /^\s*status:\s*"(.*)"\s*$/m.exec(entry ?? "")?.[1];
+/** The Status cell of an ADR document's control table, whitespace collapsed, or undefined. */
+const docStatusOf = (text) => {
+  const s = /^>\s*\|\s*Status\s*\|\s*(.*?)\s*\|\s*$/m.exec(text)?.[1];
+  return s === undefined ? undefined : collapse(s);
+};
+/**
+ * Reasons the decisions are not as ADR-QD-209 states: its Status (in the document and in the index) is not the pinned line, the
+ * decisions that carry a dated ADR-QD-209 note and those named under `amends` are not the same set (a note on a decision not
+ * named always fails; at `close` a named decision with no note fails too), or a note and its index clause disagree in date or
+ * presence. `decisions` are `{ file, text }`; `index` is the index's text.
+ */
+const judgeDecisions = ({ decisions, index, close }) => {
+  const bad = [];
+  const own = decisions.find((d) => d.file === ADR209);
+  const entry = index === undefined ? undefined : indexEntryOf(index, "ADR-QD-209");
+  if (own !== undefined && entry === undefined) bad.push(`${ADR209} exists and ${INDEX_YAML} holds no ADR-QD-209 entry`);
+  if (own === undefined && entry !== undefined) bad.push(`${INDEX_YAML} holds an ADR-QD-209 entry and ${ADR209} does not exist`);
+  if (own !== undefined && docStatusOf(own.text) !== ADR209_STATUS) bad.push(`${ADR209} Status is not: ${ADR209_STATUS}`);
+  if (entry !== undefined && statusOf(entry) !== ADR209_STATUS) bad.push(`the ADR-QD-209 entry of ${INDEX_YAML} has not the status: ${ADR209_STATUS}`);
+  const amended = amendsOf(ADR209_STATUS);
+  const noted = new Map();
+  for (const d of decisions) {
+    const id = adrIdOf(d.file);
+    if (d.file === ADR209 || id === undefined) continue;
+    const dates = d.text.split("\n").flatMap((l) => NOTE_SHAPES[0].exec(l)?.[1] ?? []);
+    if (dates.length > 0) noted.set(id, dates);
+  }
+  for (const id of noted.keys()) if (!amended.includes(id)) bad.push(`${id} carries a dated ADR-QD-209 note and is not named under amends in the Status of ADR-QD-209`);
+  const clauses = new Map();
+  for (const m of (index ?? "").matchAll(/^\s*-\s*id:\s*"(ADR-QD-\d+)"/gm)) {
+    const id = m[1];
+    const status = statusOf(indexEntryOf(index, id)) ?? "";
+    if (id === "ADR-QD-209" || !status.includes("(ADR-QD-209:")) continue;
+    if (!amended.includes(id)) bad.push(`the ${id} entry of ${INDEX_YAML} carries an ADR-QD-209 clause and ${id} is not named under amends`);
+    const clause = /; amended (\d{4}-\d{2}-\d{2}) \(ADR-QD-209: .+\)$/.exec(status);
+    if (clause === null) bad.push(`the ${id} entry of ${INDEX_YAML} does not end with ; amended <date> (ADR-QD-209: …)`);
+    else clauses.set(id, clause[1]);
+  }
+  for (const [id, dates] of noted) {
+    const c = clauses.get(id);
+    if (c === undefined) bad.push(`the ${id} entry of ${INDEX_YAML} does not end with ; amended <date> (ADR-QD-209: …)`);
+    else for (const d of dates) if (d !== c) bad.push(`the ${id} status clause is dated ${c}, not as its note is`);
+  }
+  for (const id of clauses.keys()) if (!noted.has(id)) bad.push(`the ${id} entry of ${INDEX_YAML} carries an ADR-QD-209 clause and ${id} holds no note`);
+  if (close) for (const id of amended) if (!noted.has(id)) bad.push(`${id} is named under amends and holds no dated ADR-QD-209 note`);
+  return bad;
+};
+/** Reasons a fence tagged `typescript` or `tsx` in a record document imports a package-private gate module (such a listing is a requirement block or a `ts` fence). */
+const judgeFences = (recordDocs) =>
+  recordDocs.flatMap(({ file, text }) =>
+    [...text.matchAll(/^```(\w+)[^\n]*\n([\s\S]*?)^```/gm)]
+      .filter((m) => /^(?:typescript|tsx)$/.test(m[1]) && /\bfrom\s+["'][^"']*\/(?:GateWriter|useGate)\.ts["']/.test(m[2]))
+      .map((m) => `${file} holds a ${m[1]} fence that imports a package-private gate module: a listing there is a requirement block or a ts fence`),
+  );
+/** The reserved behavior and invariant ids the row's `Unused:` clause names, or undefined when it has no clause, and `none` as an empty list. */
+const unusedOf = (row) => {
+  const m = /Unused:\s*(none\b|(?:(?:BEH|INV)-QD-\d+(?:\s*(?:,|and)\s*)?)+)/.exec(row);
+  return m === null ? undefined : m[1] === "none" ? [] : [...m[1].matchAll(/(?:BEH|INV)-QD-\d+/g)].map((x) => x[0]);
+};
+/**
+ * Reasons the README's change row is not what the phase states: it says `changeset: patch, No export changes`, holds an `Unused:`
+ * clause naming only reserved behavior and invariant ids that no heading defines (at `close`, exactly those that none defines,
+ * `Unused: none` when all are used), and lists the documents it touches (at `close`, every document changed since the base).
+ */
+const judgeRow = ({ row, defined, close, touched }) => {
+  if (row === undefined) return close ? [`${SPEC_README} holds no row | CCR-QD-488 |`] : [];
+  const bad = [];
+  const flat = collapse(row);
+  for (const t of ["changeset: patch", "No export changes"]) if (!flat.includes(t)) bad.push(`the CCR-QD-488 row does not name ${t}`);
+  const named = unusedOf(row);
+  const ids = RESERVED_IDS.filter((id) => /^(?:BEH|INV)-/.test(id));
+  if (named === undefined) bad.push("the CCR-QD-488 row has no Unused: clause (Unused: none when every reserved id is used)");
+  else {
+    for (const id of named) {
+      if (!ids.includes(id)) bad.push(`the CCR-QD-488 row names ${id} as unused, which is not a reserved id`);
+      else if (defined.has(id)) bad.push(`the CCR-QD-488 row names ${id} as unused and a heading defines it`);
+    }
+    const want = ids.filter((id) => !defined.has(id));
+    if (close && sorted(named).join(", ") !== sorted(want).join(", ")) bad.push(`the CCR-QD-488 row names Unused: ${named.join(", ") || "none"}, and the reserved ids no heading defines are ${want.join(", ") || "none"}`);
+  }
+  const listed = new Set([...row.matchAll(/`(spec\/[^`\s]+)`/g)].map((m) => m[1]));
+  if (listed.size === 0) bad.push("the CCR-QD-488 row lists no document it touches");
+  if (close) for (const file of touched) if (!listed.has(file)) bad.push(`the CCR-QD-488 row does not list ${file}, a document changed since phase_base`);
+  return bad;
+};
+/** The text of the `## <heading>` section of a markdown document, up to the next `## ` heading, or undefined. */
+const sectionOf = (text, heading) => {
+  const start = text.search(new RegExp(`^## ${escapeRe(heading)}`, "m"));
+  if (start < 0) return undefined;
+  const rest = text.slice(start + 3);
+  const next = rest.search(/^## /m);
+  return next < 0 ? rest : rest.slice(0, next);
+};
+/** A record's section without its amended blockquote: the banner may say what moved, the record may not. */
+const withoutBanner = (section) => {
+  const kept = [];
+  let skipping = false;
+  for (const l of section.split("\n")) {
+    if (NOTE_SHAPES[1].test(l)) skipping = true;
+    else if (skipping && !l.startsWith(">")) skipping = false;
+    if (!skipping) kept.push(l);
+  }
+  return kept.join("\n");
+};
+/** Pushes a reason for each token `text` does not hold, reading a hand-wrapped line break or a run of spaces as one space. */
+const needAll = (bad, label, text, tokens) => {
+  const flat = collapse(text);
+  for (const t of tokens) if (!flat.includes(collapse(t))) bad.push(`${label} does not name ${t}`);
+};
+/**
+ * Reasons the phase's records are missing or wrong at the close: ADR-QD-209 (its document, its index entry, what it names), the
+ * records the phase defines and the ones it restates (each with its amended blockquote and the declaration that decides it, none
+ * naming a removed idea), BEH-QD-702's titles, and the traceability rows. `ctx` is `{ read, recordDocs, defined }`. Pure.
+ */
+const judgeRecordsClose = ({ read, recordDocs, defined }) => {
+  const bad = [];
+  const need = (path) => {
+    const text = read(path);
+    if (text === undefined) bad.push(`${path} does not exist`);
+    return text;
+  };
+  const adr = need(ADR209);
+  if (adr !== undefined) {
+    if (!/^>\s*\|\s*Document ID\s*\|\s*QADI-ADR-209\s*\|/m.test(adr)) bad.push(`${ADR209} has no Document ID QADI-ADR-209`);
+    if (revisionOf(adr) !== "1.0") bad.push(`${ADR209} is not at Revision 1.0`);
+    needAll(bad, ADR209, adr, ADR209_NAMES);
+  }
+  const entry = indexEntryOf(need(INDEX_YAML) ?? "", "ADR-QD-209");
+  if (entry !== undefined && !entry.includes(ADR209.split("/").at(-1))) bad.push(`the ADR-QD-209 entry of ${INDEX_YAML} does not name its file`);
+  for (const id of NEW_RECORDS) if (!defined.has(id)) bad.push(`no record document defines ${id}`);
+  const trace = (need(TRACEABILITY) ?? "").split("\n").filter((l) => l.startsWith("|"));
+  for (const id of [...RESERVED_IDS.filter((r) => /^(?:BEH|INV)-/.test(r) && defined.has(r)), "ADR-QD-209"]) if (!trace.some((l) => l.includes(id))) bad.push(`${TRACEABILITY} holds no row naming ${id}`);
+  for (const id of [...RESTATED, ...RESERVED_IDS.filter((r) => /^(?:BEH|INV)-/.test(r) && defined.has(r))]) {
+    const section = recordDocs.map((d) => sectionOf(d.text, `${id}:`)).find((s) => s !== undefined);
+    if (section === undefined) {
+      bad.push(`no record document holds a section ## ${id}:`);
+      continue;
+    }
+    if (RESTATED.includes(id) && !section.split("\n").some((l) => NOTE_SHAPES[1].test(l))) bad.push(`${id} has no Amended in CCR-QD-488 blockquote`);
+    const body = withoutBanner(section);
+    for (const phrase of REMOVED_PHRASES) if (body.includes(phrase)) bad.push(`${id} still names ${phrase}, an idea the phase removed`);
+    const decider = DECIDING.get(id);
+    if (decider !== undefined && !collapse(section).includes(decider)) bad.push(`${id} does not name ${decider}, the declaration that decides it`);
+    if (id === "BEH-QD-702") needAll(bad, id, section, BEH702_TITLES);
+  }
+  return bad;
+};
+/**
+ * Every reason the records of the phase are wrong: the notes, the ids, the order, the decisions, the fences and the row, and at
+ * `close` the existence and wording rules. `ctx` is `{ docs, read, decisions, recordDocs, close }`.
+ */
+const judgeRecords = ({ docs, read, decisions, recordDocs, close }) => {
+  const defined = definedHeadings(recordDocs);
+  const ids = new Set(defined.map((d) => d.id));
+  const row = ccrRowOf(read(SPEC_README));
+  const trace = docs.find((d) => d.file === TRACEABILITY);
+  const traceIds = trace === undefined ? [] : addedOf(trace).flatMap(({ line }) => ROW_ID.exec(line)?.[1] ?? []).filter((id) => RESERVED_IDS.includes(id));
+  const born = decisions.some((d) => d.file === ADR209);
+  return [
+    ...judgeNotes(docs),
+    ...judgeRecordIds(docs),
+    ...judgeIdOrder({ row, traceIds, defined }),
+    ...judgeDecisions({ decisions, index: read(INDEX_YAML), close }),
+    ...judgeFences(recordDocs),
+    ...(born && row === undefined && !close ? [`${SPEC_README} holds no row | CCR-QD-488 | and ${ADR209} exists`] : []),
+    ...judgeRow({ row, defined: ids, close, touched: docs.map((d) => d.file) }),
+    ...(close ? judgeRecordsClose({ read, recordDocs, defined: ids }) : []),
+  ];
+};
+
+// -- close --
+
+/** The subjects of the table's required rows that no commit since the base carries, in table order. */
+const judgeCloseTable = (commits, table) => table.filter((r) => r.optional !== true && !commits.some((c) => c.subject === r.subject)).map((r) => r.subject);
+/**
+ * The children `close` runs, in order, each `{ label, argv }`: the hygiene modes, a commit check for every required row and every
+ * optional row that exists, the tree and phase modes, the evidence of each plan, the id and scratch checks, then the scorer's two
+ * landed checks and the earlier phases' checks. `barrel` is not among them: it builds, and runs alone.
+ */
+const closeChildren = (commits, table = PHASE_COMMITS, kills = []) => {
+  const mode = (m) => ({ label: `96-check.mjs ${m}`, argv: ["node", SELF, ...m.split(" ")] });
+  const killSubject = table.find((r) => r.plan === KILL_PLAN && /^test[(]/.test(r.subject))?.subject;
+  const killed = commits.some((c) => c.subject === killSubject);
+  const lists = [...EVIDENCE_LABELS, ...(killed ? [[KILL_PLAN, kills.length > 0 ? kills : ["kill-1"]]] : [])];
+  return [
+    ...["base", "trailers", "stray", "unchanged"].map(mode),
+    ...table.flatMap((row) => {
+      const hit = commits.find((c) => c.subject === row.subject);
+      if (row.optional === true && hit === undefined) return [];
+      const paths = hit !== undefined && (row.optionalPaths ?? []).length > 0 ? hit.paths : row.paths;
+      return [{ label: `96-check.mjs commit ${row.subject}`, argv: ["node", SELF, "commit", row.subject, ...paths] }];
+    }),
+    ...["net-held", "literals", "base-pins-held", "shape --stage derived", "comments --stage derived", "rows --close", "rule", "stryker", "changesets", "records --close", "proof", "circular"].map(mode),
+    ...lists.map(([plan, tokens]) => ({ label: `96-check.mjs evidence --plan ${plan}`, argv: ["node", SELF, "evidence", "--plan", plan, ...tokens] })),
+    ...["scan-ids", "scan-forbidden", "scratch-clean --check"].map(mode),
+    ...["landed close", "landed coverage-close"].map((m) => ({ label: `96-mutation.mjs ${m}`, argv: ["node", MUTATION, ...m.split(" ")] })),
+    { label: "96-earlier-checks.mjs", argv: ["node", EARLIER] },
+  ];
+};
+/** Runs each child through `exec` (`{ code, last, text }`) in order and stops at the first that exits non-zero: its label and its own reasons are the failure. */
+const runChildren = (children, exec) => {
+  if (children.length === 0) return { lines: [], bad: ["the child list is empty"] };
+  const out = [];
+  for (const child of children) {
+    const { code, last, text = [] } = exec(child);
+    if (code !== 0) return { lines: out, bad: [`${child.label} exited ${code}`, ...text] };
+    out.push(`${child.label}: ok: ${last}`);
+  }
+  return { lines: out, bad: [] };
+};
+/** Reasons the tree the close judged is not one tree: HEAD moved, or the working tree changed, while the children ran. */
+const judgeCloseTree = (before, after) => [
+  ...(before.head === after.head ? [] : [`HEAD moved during the close: ${before.head.slice(0, 8)} to ${after.head.slice(0, 8)}`]),
+  ...(before.status === after.status ? [] : ["the working tree changed during the close"]),
+];
+
+// -- the readers of the late modes --
+
+const barrelMode = () => {
+  const base = readBase();
+  const head = maybe(REACT_INDEX);
+  const baseText = showAt(base, REACT_INDEX);
+  if (head === undefined || baseText === undefined || head !== baseText) return fail(judgeBarrel({ head, base: baseText, steps: [], entry: undefined }));
+  const built = run(["pnpm", "build"], process.cwd());
+  const api = run(["node", "scripts/check-api-surface.mjs"], process.cwd());
+  const steps = [{ label: "pnpm build", code: built.code, out: `${built.err}\n${built.out}` }, ...surfaceRuns("barrel"), { label: "check-api-surface", code: api.code, out: `${api.err}\n${api.out}` }];
+  return done(judgeBarrel({ head, base: baseText, steps, entry: maybe(BARREL_ENTRY) }), `barrel: ${REACT_INDEX} is the base's, the built surface equals the base snapshot, gate 13 documents ${API_FIGURE} and the built entry names none of ${HIDDEN.join(", ")}`);
+};
+/** The Stryker configurations the repository holds outside `.planning/`: at `rev`, or now (tracked and untracked). */
+const strykerConfigs = (rev) =>
+  lines(rev === undefined ? `${git("ls-files", "--cached", "--others", "--exclude-standard")}` : git("ls-tree", "-r", "--name-only", rev)).filter((p) => /stryker/i.test(p) && !p.startsWith(".planning/"));
+const strykerMode = () => {
+  const base = readBase();
+  return done(
+    judgeStryker({ config: maybe(STRYKER), base: showAt(base, STRYKER), dod: maybe(DOD), dodBase: showAt(base, DOD), tracked: strykerConfigs(undefined), trackedBase: strykerConfigs(base) }),
+    `stryker: ${STRYKER} and ${DOD} are the base's, neither gate file is in the mutate list and no scratch configuration is kept`,
+  );
+};
+const changesetsMode = () => {
+  const base = readBase();
+  const fresh = lines(git("ls-files", "--others", "--exclude-standard", "--", ".changeset"));
+  const addedNames = [...new Set([...lines(git("diff", "--name-only", "--diff-filter=A", base, "--", ".changeset")), ...fresh])].filter((p) => /^\.changeset\/[^/]+\.md$/.test(p) && p !== ".changeset/README.md" && existsSync(p));
+  const changed = [...new Set([...lines(git("diff", "--name-only", base, "--", ".changeset")), ...fresh])];
+  return done(judgeChangesets({ added: addedNames.map((file) => ({ file, text: readText(file) })), others: changed.filter((p) => !addedNames.includes(p)) }), "changesets: the one react patch changeset, No export changes");
+};
+const ruleMode = () => {
+  const base = readBase();
+  const head = maybe(HOUSE_STYLE);
+  const baseText = showAt(base, HOUSE_STYLE);
+  if (head === undefined || baseText === undefined) return fail([`${HOUSE_STYLE} does not exist now or at phase_base`]);
+  const [headTree, baseTree] = astOf([head, baseText].map((text) => ({ ext: ".ts", text })));
+  const stat = lines(git("diff", "--numstat", base, "--", HOUSE_STYLE))[0]?.split("\t");
+  return done(
+    judgeRule({ head: rulesOf({ tree: headTree, text: head }), base: rulesOf({ tree: baseTree, text: baseText }), loop: hasFileMissingLoop({ tree: headTree, text: head }), house: { deleted: Number(stat?.[1] ?? 0) }, agents: agentsFacts(base) }),
+    `rule: ${RULE_ID} lists exactly ${GATE_WRITER}, refuses the ${REACT_FREE_FORMS.refused.length} planted import forms and lets ${REACT_FREE_FORMS.accepted.length} legitimate lines through, ${FILE_MISSING} exists and ${AGENTS_MD} carries its one sentence`,
+  );
+};
+/** The spec documents changed since the base: `{ file, text, baseText, added }`, a new file counting every line as added. */
+const specChanges = (base) => {
+  const diff = parseDiff(git("diff", "-U0", "--no-renames", "--no-color", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/", base, "--", "spec"));
+  const fresh = lines(git("ls-files", "--others", "--exclude-standard", "--", "spec")).filter((p) => !diff.has(p));
+  return [
+    ...[...diff].filter(([file]) => existsSync(file)).map(([file, added]) => ({ file, text: readText(file), baseText: showAt(base, file), added })),
+    ...fresh.map((file) => ({ file, text: readText(file), baseText: undefined, added: new Set(readText(file).split("\n").map((_, i) => i + 1)) })),
+  ];
+};
+const recordsMode = (args) => {
+  const close = args[0] === "--close";
+  if (args.length > 1 || (args.length === 1 && !close)) return fail(["usage: records [--close]"]);
+  const docs = specChanges(readBase());
+  const decisions = filesUnder(DECISION_DIR).filter((p) => p.endsWith(".md")).map((file) => ({ file, text: readText(file) }));
+  const recordDocs = [INVARIANTS, ...filesUnder(BEHAVIOR_DIR).filter((p) => p.endsWith(".md"))].filter((p) => existsSync(p)).map((file) => ({ file, text: readText(file) }));
+  const bad = judgeRecords({ docs, read: maybe, decisions, recordDocs, close });
+  if (close) {
+    for (const argv of [["node", "scripts/check-doc-examples.mjs"], ["pnpm", "spec:verify:strict"]]) {
+      const r = run(argv, process.cwd());
+      if (r.code !== 0) bad.push(`${argv.join(" ")} exits ${r.code}: ${lastLineOf(r)}`);
+    }
+  }
+  const ok = "records: every dated note is exactly one of the two shapes and dated as its document's one revision, every id defined is reserved and ASCII, ADR-QD-209's Status is the pinned line and the notes equal the decisions it amends";
+  return done(bad, close ? `${ok}, and every record of the phase is written` : ok);
+};
+const closeMode = () => {
+  const base = readBase();
+  const commits = commitsSince(base);
+  const missing = judgeCloseTable(commits, PHASE_COMMITS);
+  if (missing.length > 0) return fail([`close: ${missing.length} required table commits have no commit since phase_base, the first is ${missing[0]}`, ...missing.map((s) => `  ${s}`)]);
+  const before = { head: git("rev-parse", "HEAD").trim(), status: git("status", "--porcelain") };
+  const kills = parseEvidence(maybe(EVIDENCE) ?? "").filter((b) => b.plan === KILL_PLAN && b.token.startsWith("kill-")).map((b) => b.token);
+  const { lines: printed, bad } = runChildren(closeChildren(commits, PHASE_COMMITS, kills), (child) => {
+    const r = run(child.argv, process.cwd());
+    return { code: r.code, last: lastLineOf(r), text: lines(stripAnsi(`${r.err}\n${r.out}`)).slice(0, 40) };
+  });
+  for (const line of printed) console.log(line);
+  const tree = bad.length > 0 ? [] : judgeCloseTree(before, { head: git("rev-parse", "HEAD").trim(), status: git("status", "--porcelain") });
+  return done([...bad, ...tree], `close: ${printed.length} checks pass on one HEAD`);
+};
+
 // ---- the modes ----
 
 /** The commits and their facts the `circular --record` reader gathers. */
@@ -2163,6 +2883,12 @@ const MODES = {
     if (args.length !== 2 || args[0] !== "--record") return fail(['usage: proof [--record "<subject>"]']);
     return proofRecord(args[1]);
   },
+  barrel: () => barrelMode(),
+  stryker: () => strykerMode(),
+  changesets: () => changesetsMode(),
+  rule: () => ruleMode(),
+  records: (args) => recordsMode(args),
+  close: () => closeMode(),
   "--self-test": () => selfTest(),
 };
 
@@ -3105,8 +3831,367 @@ const selfTest = () => {
     eq("the stages hold three wrapping sentences, then one", [SHAPE_STAGES, WRAP_SENTENCES], [["facts", "derived"], { facts: 3, derived: 1 }]);
   }
 
+  // The late modes: barrel, stryker, changesets, rule, records and close, each driven with planted values.
+  {
+    const ln = (...parts) => parts.join("\n");
+    const everyLine = (text) => new Set(text.split("\n").map((_, i) => i + 1));
+    const surfaceOk = [
+      { label: "pnpm build", code: 0, out: "built" },
+      { label: "surface-diff snapshot", code: 0, out: "surface-diff: 943 exports over 9 entries, written to x" },
+      { label: "surface names", code: 0, out: "" },
+      { label: "surface-diff compare", code: 0, out: "surface-diff: equal, 943 exports over 9 entries" },
+      { label: "check-api-surface", code: 0, out: `api-surface: ${API_FIGURE} export(s) documented across 9 package(s)` },
+    ];
+    const withStep = (label, over) => surfaceOk.map((s) => (s.label === label ? { ...s, ...over } : s));
+    const ENTRY = 'export { QadiProvider } from "./QadiProvider.tsx";\n';
+    const barrel = (over = {}) => judgeBarrel({ head: "export {};\n", base: "export {};\n", steps: surfaceOk, entry: ENTRY, ...over });
+    eq("the barrel is the package's one root", REACT_INDEX, "packages/react/src/index.ts");
+    eq("the hidden names are the four the move adds", HIDDEN, ["KIND_FACTS", "KindFacts", "GateIdentity", "sameIdentity"]);
+    eq("a barrel equal to the base with clean steps and a clean entry passes", barrel(), []);
+    eq("a barrel that differs is the whole answer: no step is read", barrel({ head: "export {};\n// x\n", steps: [], entry: undefined }), [`${REACT_INDEX} differs from phase_base`]);
+    has("a barrel that is missing now fails", barrel({ head: undefined }), `${REACT_INDEX} differs from phase_base`);
+    has("a barrel the base does not hold fails", barrel({ base: undefined }), `${REACT_INDEX} differs from phase_base`);
+    has("a barrel with no step fails", barrel({ steps: [] }), "no surface step ran");
+    has("a build that exits fails", barrel({ steps: withStep("pnpm build", { code: 1, out: "boom" }) }), "pnpm build exited 1: boom");
+    has("a snapshot that exits fails", barrel({ steps: withStep("surface-diff snapshot", { code: 1 }) }), "surface-diff snapshot exited 1");
+    has("a compare that does not print equal fails even when the count holds at 943", barrel({ steps: withStep("surface-diff compare", { out: "surface-diff: 1 changed (a name moved from value to type)" }) }), "did not print surface-diff: equal");
+    has("a compare that exits fails", barrel({ steps: withStep("surface-diff compare", { code: 1, out: "surface-diff: 1 changed" }) }), "surface-diff compare exited 1");
+    has("a surface that names a hidden name fails", barrel({ steps: withStep("surface names", { code: 1, out: "the @qadi/react surface names KIND_FACTS" }) }), "surface names exited 1: the @qadi/react surface names KIND_FACTS");
+    has("a gate 13 that documents another figure fails", barrel({ steps: withStep("check-api-surface", { out: "api-surface: 944 export(s) documented across 9 package(s)" }) }), "gate 13 documents 944, not 943");
+    has("a gate 13 that prints no figure fails", barrel({ steps: withStep("check-api-surface", { out: "fine" }) }), "gate 13 documents no figure");
+    has("a missing built entry fails", barrel({ entry: undefined }), "the built declarations were not read");
+    for (const name of HIDDEN) has(`a built entry naming ${name} fails`, barrel({ entry: `${ENTRY}export declare const ${name}: 1;\n` }), `names ${name}`);
+    eq("a built entry that merely contains a hidden name inside a longer word passes", barrel({ entry: `${ENTRY}export declare const KIND_FACTS_NOT: 1;\n` }), []);
+    eq("gate 13's figure is read", [gate13Of("api-surface: 943 export(s) documented across 9 package(s)"), gate13Of("nothing")], ["943", undefined]);
+    const snapshot = (names) => JSON.stringify({ entries: { "@qadi/react": { names: names.map((name) => ({ name, kind: "value" })) } } });
+    eq("a snapshot's hidden names are read from the react entry", [hiddenNamesOf(snapshot(["QadiProvider"])), hiddenNamesOf(snapshot(["QadiProvider", "KindFacts"])), hiddenNamesOf("{}"), hiddenNamesOf("not json")], [[], ["KindFacts"], undefined, undefined]);
+
+    const CFG = 'export default {\n  // mutate: ["decoy/**"]\n  mutate: [\n    "packages/react/src/DecisionOutcome.ts",\n    "packages/react/src/QuestionBook.ts",\n    // the gate files are outside\n  ],\n};\n';
+    const stryker = (over = {}) => judgeStryker({ config: CFG, base: CFG, dod: "dod\n", dodBase: "dod\n", tracked: ["stryker.react.mjs"], trackedBase: ["stryker.react.mjs"], ...over });
+    eq("a configuration and a document equal to the base, listing neither gate file, with no new configuration, pass", stryker(), []);
+    has("a configuration that differs from the base fails", stryker({ config: `${CFG} ` }), `${STRYKER} differs from phase_base`);
+    has("a configuration that is missing fails", stryker({ config: undefined }), `${STRYKER} differs from phase_base`);
+    has("a document that differs from the base fails", stryker({ dod: "dod changed\n" }), `${DOD} differs from phase_base`);
+    has("a document that is missing fails", stryker({ dod: undefined }), `${DOD} differs from phase_base`);
+    for (const file of EDITED_SRC) {
+      const wider = CFG.replace("// the gate files are outside", `"${file}",`);
+      has(`a list that holds ${basename(file)} fails`, stryker({ config: wider, base: wider }), `selects ${file}`);
+    }
+    const star = CFG.replace("// the gate files are outside", '"packages/react/src/*.ts",');
+    has("a glob that reaches the gate files fails", stryker({ config: star, base: star }), `selects ${EDITED_SRC[0]}`);
+    const negated = star.replace("// the gate files are outside", "").replace('"packages/react/src/*.ts",', '"packages/react/src/*.ts",\n    "!packages/react/src/GateWriter.ts",\n    "!packages/react/src/useGate.ts",');
+    eq("a glob that removes the gate files is no selection", stryker({ config: negated, base: negated }), []);
+    has("a configuration with no mutate list fails", stryker({ config: "export default {};\n", base: "export default {};\n" }), "states no mutate list");
+    has("a scratch configuration present since the base fails", stryker({ tracked: ["stryker.react.mjs", "stryker.scratch.mjs"] }), "stryker.scratch.mjs is a Stryker configuration present since phase_base");
+    eq("a decoy in a comment is no mutate list", mutateOf(CFG), ["packages/react/src/DecisionOutcome.ts", "packages/react/src/QuestionBook.ts"]);
+    eq("a glob selects through ** and refuses a sibling directory", [globSelects(["packages/react/src/**/*.ts"], "packages/react/src/a/B.ts"), globSelects(["packages/react/src/**/*.ts"], "packages/devtools/src/B.ts"), globSelects(["packages/react/src/*.ts"], "packages/react/src/a/B.ts")], [true, false, false]);
+
+    const CS = (body, front = '"@qadi/react": patch') => ({ file: CHANGESET_FILE, text: `---\n${front}\n---\n\n${body}\n` });
+    const BODY = "No export changes. The per-kind gate facts are stated once beside GateKind, and a gate's wrap fact is read from its kind.";
+    eq("the one react patch with its sentence passes", judgeChangesets({ added: [CS(BODY)], others: [] }), []);
+    has("no changeset fails", judgeChangesets({ added: [], others: [] }), "0 changesets are added");
+    has("a second changeset fails", judgeChangesets({ added: [CS(BODY), { ...CS(BODY), file: ".changeset/other.md" }], others: [] }), "2 changesets are added");
+    has("a changeset with another name fails", judgeChangesets({ added: [{ ...CS(BODY), file: ".changeset/other.md" }], others: [] }), `is not ${CHANGESET_FILE}`);
+    has("a minor changeset fails", judgeChangesets({ added: [CS(BODY, '"@qadi/react": minor')], others: [] }), "front matter");
+    has("a changeset naming two packages fails", judgeChangesets({ added: [CS(BODY, '"@qadi/react": patch\n"@qadi/core": patch')], others: [] }), "front matter");
+    has("a changeset of another package fails", judgeChangesets({ added: [CS(BODY, '"@qadi/devtools": patch')], others: [] }), "front matter");
+    has("a frontmatter naming no package fails", judgeChangesets({ added: [CS(BODY, "")], others: [] }), "front matter");
+    has("an unquoted package key fails", judgeChangesets({ added: [CS(BODY, "@qadi/react: patch")], others: [] }), "front matter");
+    has("an empty body fails", judgeChangesets({ added: [CS("")], others: [] }), "does not start");
+    has("a body that does not start No export changes. fails", judgeChangesets({ added: [CS("The facts are stated once.")], others: [] }), "does not start");
+    has("a body with a second extra sentence fails", judgeChangesets({ added: [CS(`${BODY} And more.`)], others: [] }), "2 sentences");
+    has("a body with no sentence after the first fails", judgeChangesets({ added: [CS("No export changes.")], others: [] }), "0 sentences");
+    has("a changeset with a non-ASCII character fails", judgeChangesets({ added: [CS(BODY.replace("once", "once—"))], others: [] }), "is not ASCII");
+    has("another .changeset path changed fails", judgeChangesets({ added: [CS(BODY)], others: [".changeset/old.md"] }), "besides the one the phase adds");
+
+    // The rule: planted house-style scripts, read through the syntax tree in one batch.
+    const RE_OK = String.raw`/(?:\bfrom\s+|\bimport\s*\(?\s*)["'](?:react|react-dom|@effect\/atom-react)(?:\/[^"']*)?["']/`;
+    const HOUSE_BASE = 'const RULES = [\n  { id: "a", re: /x/, message: "m" },\n  { id: "b", files: ["packages/x.ts"], raw: true, re: /y/, message: "n" },\n];\n';
+    const entry = (over = {}) => {
+      const o = { id: RULE_ID, files: `["${GATE_WRITER}"]`, raw: "    raw: true,\n", re: RE_OK, message: '"The write side is React-free (ADR-QD-140)."', ...over };
+      return `  {\n    id: "${o.id}",\n    files: ${o.files},\n${o.raw}    re: ${o.re},\n    message: ${o.message},\n  },\n`;
+    };
+    const LOOP = "for (const rule of RULES) {\n  for (const file of rule.files ?? []) {\n    if (!existsSync(file)) {\n      failures += 1;\n      console.error(`${file}  [rule-file-missing] names no file`);\n    }\n  }\n}\n";
+    const house = (e = entry(), loop = LOOP, base = HOUSE_BASE) => base.replace("];\n", `${e}];\n`) + loop;
+    const houseTexts = {
+      base: HOUSE_BASE,
+      noRules: "const RULESET = [];\n",
+      good: house(),
+      noEntry: HOUSE_BASE + LOOP,
+      noLoop: house(entry(), ""),
+      loopWithoutExists: house(entry(), "for (const rule of RULES) {\n  for (const file of rule.files ?? []) {\n    console.error(`${file}  [rule-file-missing] names no file`);\n  }\n}\n"),
+      loopNotOverRules: house(entry(), "for (const rule of OTHER) {\n  for (const file of rule.list ?? []) {\n    if (!existsSync(file)) console.error(`${file}  [rule-file-missing] names no file`);\n  }\n}\n"),
+      twoFiles: house(entry({ files: `["${GATE_WRITER}", "packages/react/src/useGate.ts"]` })),
+      otherFile: house(entry({ files: '["packages/react/src/useGate.ts"]' })),
+      notRaw: house(entry({ raw: "" })),
+      noAdr: house(entry({ message: '"The write side is React-free."' })),
+      weakRe: house(entry({ re: String.raw`/from\s+["']react["']/` })),
+      looseRe: house(entry({ re: "/react/" })),
+      dynamicMissed: house(entry({ re: String.raw`/\bfrom\s+["'](?:react|react-dom|@effect\/atom-react)(?:\/[^"']*)?["']|^import\s+["'](?:react|react-dom|@effect\/atom-react)(?:\/[^"']*)?["']/` })),
+      twoNew: house(`${entry()}${entry({ id: "react-free-other" })}`),
+      baseEdited: house().replace('message: "m"', 'message: "m2"'),
+      baseDropped: house().replace('  { id: "a", re: /x/, message: "m" },\n', ""),
+      twoWithId: house(`${entry()}`).replace('{ id: "a",', `{ id: "${RULE_ID}",`),
+    };
+    const houseKeys = Object.keys(houseTexts);
+    const houseTrees = astOf(houseKeys.map((k) => ({ ext: ".ts", text: houseTexts[k] })));
+    const treeOf = (k) => ({ tree: houseTrees[houseKeys.indexOf(k)], text: houseTexts[k] });
+    const baseRules = rulesOf(treeOf("base"));
+    const AGENTS_OK = { added: [`- **React-free write side.** ${AGENTS_SENTENCE}.`], deleted: 0, inSection: true };
+    const ruleJudge = (k, over = {}) => judgeRule({ head: rulesOf(treeOf(k)), base: baseRules, loop: hasFileMissingLoop(treeOf(k)), house: { deleted: 0 }, agents: AGENTS_OK, exists: () => true, ...over });
+    eq("the planted forms are four refused and three legitimate", [REACT_FREE_FORMS.refused.length, REACT_FREE_FORMS.accepted.length, RULE_ID, FILE_MISSING], [4, 3, "react-free-write-side", "[rule-file-missing]"]);
+    eq("the rule's entries are read from the tree: id, files, raw, message and pattern", rulesOf(treeOf("good"))?.slice(0, 2).map((r) => [r.id, r.files, r.raw, r.re?.source]), [["a", undefined, false, "x"], ["b", ["packages/x.ts"], true, "y"]]);
+    has("a script that declares no RULES array fails", ruleJudge("noRules"), `${HOUSE_STYLE} declares no RULES array`);
+    eq("a script that declares no RULES array reads as none", rulesOf(treeOf("noRules")), undefined);
+    eq("the planted rule with its check and its one sentence passes", ruleJudge("good"), []);
+    has("a script with no entry fails", ruleJudge("noEntry"), `has 0 RULES entries with the id ${RULE_ID}`);
+    has("a script with no entry also reports the missing count", ruleJudge("noEntry"), "has 2 RULES entries, not the base's 2 and the one new entry");
+    has("a script with no file-missing check fails", ruleJudge("noLoop"), "holds no [rule-file-missing] check");
+    has("a loop that never tests existence fails", ruleJudge("loopWithoutExists"), "holds no [rule-file-missing] check");
+    has("a loop that is not over RULES fails", ruleJudge("loopNotOverRules"), "holds no [rule-file-missing] check");
+    has("an entry with a second file fails", ruleJudge("twoFiles"), `does not list exactly ${GATE_WRITER}`);
+    has("an entry with another file fails", ruleJudge("otherFile"), `does not list exactly ${GATE_WRITER}`);
+    has("an entry that is not raw fails", ruleJudge("notRaw"), "is not raw: true");
+    has("a message that does not name ADR-QD-140 fails", ruleJudge("noAdr"), "does not name ADR-QD-140");
+    has("a pattern that misses a planted form fails", ruleJudge("weakRe"), 'lets the planted import through: import "react-dom/client";');
+    has("a pattern that misses the dynamic import fails", ruleJudge("dynamicMissed"), 'lets the planted import through: const hooks = import("@effect/atom-react/Hooks");');
+    has("a pattern that refuses a legitimate line fails", ruleJudge("looseRe"), 'refuses the legitimate line: import * as Atom from "effect/reactivity/Atom";');
+    has("a script with two new entries fails", ruleJudge("twoNew"), "has 4 RULES entries, not the base's 2 and the one new entry");
+    has("a base entry that is edited fails", ruleJudge("baseEdited"), "the base's RULES entry a is edited");
+    has("a base entry that is gone fails", ruleJudge("baseDropped"), "the base's RULES entry a is gone");
+    has("two entries with the rule's id fail", ruleJudge("twoWithId"), `has 2 RULES entries with the id ${RULE_ID}`);
+    has("a rule whose file is gone fails", ruleJudge("good", { exists: () => false }), `${GATE_WRITER} does not exist`);
+    has("a script that loses a line fails", ruleJudge("good", { house: { deleted: 2 } }), "loses 2 line(s) against phase_base");
+    has("an AGENTS.md that adds nothing fails", ruleJudge("good", { agents: { added: [], deleted: 0, inSection: true } }), "adds 0 lines against phase_base, not the one sentence");
+    has("an AGENTS.md that adds two lines fails", ruleJudge("good", { agents: { added: [AGENTS_SENTENCE, "another"], deleted: 0, inSection: true } }), "adds 2 lines against phase_base");
+    has("an AGENTS.md that loses a line fails", ruleJudge("good", { agents: { ...AGENTS_OK, deleted: 1 } }), "loses 1 line(s) against phase_base");
+    has("an AGENTS.md line that is not the sentence fails", ruleJudge("good", { agents: { ...AGENTS_OK, added: ["`GateWriter.ts` is React-free."] } }), "is not the sentence");
+    has("an AGENTS.md sentence outside section 13 fails", ruleJudge("good", { agents: { ...AGENTS_OK, inSection: false } }), "is not in section 13");
+    eq("an AGENTS.md sentence wrapped by a bullet and spaces passes", ruleJudge("good", { agents: { ...AGENTS_OK, added: [`-   ${AGENTS_SENTENCE.replace("leaf below", "leaf   below")}`] } }), []);
+    eq("the sentence names the leaf, the three modules, the rule and the decision", ["GateWriter.ts", "React-free leaf", "`react`", "`react-dom`", "`@effect/atom-react`", "`react-free-write-side`", "ADR-QD-140"].every((t) => AGENTS_SENTENCE.includes(t)), true);
+
+    // The records: notes, ids, order, decisions, fences, the row and the close.
+    const histRow = (...entries) => `> | Change History | ${entries.join("<br>")} |`;
+    const revRow = (rev) => `> | Revision | ${rev} |`;
+    const noteLine = (date, adr = "ADR-QD-209", ccr = "CCR-QD-488") => `> **Note (${date}, ${adr}, ${ccr}).** the row moved.`;
+    const amendLine = (date, arch = "ARCH-143", ccr = "CCR-QD-488") => `> **Amended in ${ccr} (${arch}, ${date}).** the source moved.`;
+    const notes = (hist, lns, baseHist = ["1.0 (2026-11-27): x"], rev = "1.1", baseRev = "1.0") => {
+      const text = ln(revRow(rev), histRow(...hist), ...lns);
+      return judgeNotes([{ file: "spec/x.md", text, baseText: ln(revRow(baseRev), histRow(...baseHist)), added: everyLine(text) }]);
+    };
+    const REV = ["1.1 (2026-11-28): note (CCR-QD-488)", "1.0 (2026-11-27): x"];
+    eq("an ADR note dated as its revision passes", notes(REV, [noteLine("2026-11-28")]), []);
+    eq("an amendment dated as its revision passes", notes(REV, [amendLine("2026-11-28")]), []);
+    for (const line of ["> **Note (2026-11-28, ADR-QD-209).** x", "> **Note (28-11-2026, ADR-QD-209, CCR-QD-488).** x", "> **Note (2026-11-28, ADR-QD-208, CCR-QD-487).** x", "> **Note (2026-11-28, ADR-QD-209, CCR-QD-488)** x", "> **Amended in CCR-QD-488 (ARCH-142, 2026-11-28).** x", "> **Amended in CCR-QD-487 (ARCH-143, 2026-11-28).** x", "> **Amended in CCR-QD-488 (ARCH-143, 2026-11-28)** x"]) has(`the note ${line.slice(0, 40)} is refused`, notes(REV, [line]), "not exactly its record shape");
+    has("a note dated other than its revision fails", notes(REV, [noteLine("2026-11-29")]), "is dated 2026-11-29");
+    has("an amendment dated other than its revision fails", notes(REV, [amendLine("2026-11-27")]), "is dated 2026-11-27");
+    has("a document bumped twice fails", notes(["1.2 (2026-11-28): b", ...REV], [noteLine("2026-11-28")], undefined, "1.2"), "gained 2");
+    has("a revision that moves by two steps fails", notes(REV, [noteLine("2026-11-28")], undefined, "1.2"), "not by one step");
+    eq("a revision that moves by one minor step passes at a large minor", notes(["1.422 (2026-11-28): n", "1.421 (2026-11-27): x"], [], ["1.421 (2026-11-27): x"], "1.422", "1.421"), []);
+    has("a note in a document that was not revised fails", notes(["1.0 (2026-11-27): x"], [noteLine("2026-11-28")], undefined, "1.0"), "was not revised since phase_base");
+    const oldText = ln(histRow(...REV), "> **Note (bad).** an old line");
+    eq("a note line that was not added is not judged", judgeNotes([{ file: "spec/x.md", text: oldText, baseText: histRow("1.0 (2026-11-27): x"), added: new Set([1]) }]), []);
+    const idDoc = (text, lineNumbers, baseText) => judgeRecordIds([{ file: "spec/y.md", text, baseText, added: lineNumbers ?? everyLine(text) }]);
+    eq("headings and id lines naming reserved ids pass", idDoc('## BEH-QD-816: a\n## BEH-QD-820: b\n## INV-QD-437: c\n# ADR-QD-209 — d\n  - id: "ADR-QD-209"\n## ARCH-143 x\nprose BEH-QD-900 only'), []);
+    for (const id of ["BEH-QD-815", "BEH-QD-821", "INV-QD-436", "INV-QD-439", "ADR-QD-208", "ADR-QD-210", "ARCH-142", "ARCH-144"]) has(`${id}, next to the reserved range, is refused as a heading`, idDoc(`## ${id}: a`), `defines ${id}`);
+    for (const id of ["CCR-QD-487", "CCR-QD-489", "ADR-QD-208", "ADR-QD-210"]) has(`${id}, next to the reserved range, is refused as an id line`, idDoc(`  - id: "${id}"`), `defines ${id}`);
+    has("a row in a table for an unreserved id fails", idDoc("| CCR-QD-489 | 2026-11-28 | x |"), "adds a row for CCR-QD-489");
+    has("a linked row for an unreserved id fails", idDoc("| [BEH-QD-821](a.md#b) | x |"), "adds a row for BEH-QD-821");
+    eq("a row for a reserved id passes", idDoc("| [BEH-QD-816](a.md#b) | x |\n| CCR-QD-488 | 2026-11-28 | x |"), []);
+    eq("a row for an id the base's own rows hold is a revision of it", idDoc("| [INV-QD-391](a.md#b) | x |", undefined, "| [INV-QD-391](a.md#b) | old |"), []);
+    has("a non-ASCII hyphen in an id fails", idDoc("see BEH‑QD‑816 here"), "is no id");
+    has("a full-width digit in an id fails", idDoc("see BEH-QD-８１６ here"), "is no id");
+    has("an Arabic-Indic digit in an id fails", idDoc("see INV-QD-٤٣٧ here"), "is no id");
+    has("a NEXT placeholder id fails", idDoc("see BEH-QD-NEXT here"), "BEH-QD-NEXT, which is no id");
+    has("a suffixed NEXT placeholder fails", idDoc("see CCR-QD-NEXT here"), "CCR-QD-NEXT");
+    has("an architecture placeholder fails", idDoc("see ARCH-NEXT here"), "ARCH-NEXT");
+    eq("a plain ASCII id in prose passes", idDoc("see BEH-QD-702 and ARCH-143 and ADR-QD-209 here"), []);
+    eq("an unreserved id on a line that was not added is not judged", idDoc("## BEH-QD-815: a\nplain", new Set([2])), []);
+    eq("an em dash after an id is no lookalike", idDoc("ADR-QD-209 — The facts"), []);
+    // The reserved range is allocated in order, and every list names ids ascending.
+    const order = (over = {}) => judgeIdOrder({ row: undefined, traceIds: [], defined: [], ...over });
+    const head = (id, file = "spec/behaviors/09-react.md") => ({ id, file, n: 1 });
+    eq("ids in the order of the range pass", order({ row: "BEH-QD-816, BEH-QD-817, INV-QD-437 and INV-QD-438", traceIds: ["BEH-QD-816", "BEH-QD-817", "INV-QD-437"], defined: [head("BEH-QD-816"), head("BEH-QD-817"), head("BEH-QD-818")] }), []);
+    has("a row naming ids out of order fails", order({ row: "BEH-QD-817 then BEH-QD-816" }), "names BEH-QD-816 after BEH-QD-817");
+    has("traceability rows out of order fail", order({ traceIds: ["INV-QD-438", "INV-QD-437"] }), `${TRACEABILITY} names INV-QD-437 after INV-QD-438`);
+    has("headings out of order fail", order({ defined: [head("BEH-QD-817"), head("BEH-QD-816")] }), "names BEH-QD-816 after BEH-QD-817");
+    has("a second behavior defined before the first fails", order({ defined: [head("BEH-QD-817")] }), "BEH-QD-817 is defined while BEH-QD-816, the id before it in the reserved range, is not");
+    has("a third behavior defined with a gap fails", order({ defined: [head("BEH-QD-816"), head("BEH-QD-818")] }), "BEH-QD-818 is defined while BEH-QD-817");
+    has("a second invariant defined before the first fails", order({ defined: [head("INV-QD-438")] }), "INV-QD-438 is defined while INV-QD-437");
+    eq("an unused 819 and 820 never block the range", order({ defined: [head("BEH-QD-816"), head("BEH-QD-817"), head("BEH-QD-818")] }), []);
+    eq("headings of two families are each in order", order({ defined: [head("BEH-QD-816"), head("INV-QD-437", "spec/invariants.md"), head("BEH-QD-817")] }), []);
+
+    // Decisions: the pinned Status, the notes and the index clauses, both ways.
+    const D1 = "2026-11-28";
+    const adrDoc = (n, status = ADR209_STATUS, extra = "") => ln("# ADR-QD-xxx", "> | Document ID | QADI-ADR-209 |", "> | Revision | 1.0 |", `> | Status | ${status} |`, ...Array.from({ length: n }, () => noteLine(D1)), extra, "");
+    const entryOf = (id, file, status) => `  - id: "${id}"\n    file: "${file}"\n    title: "x"\n    status: "${status}"\n`;
+    const CLAUSE = `Accepted; amended ${D1} (ADR-QD-209: the row moved)`;
+    const decisionsOf = (over = {}) => {
+      const m = new Map([[ADR209, adrDoc(0, ADR209_STATUS, ADR209_NAMES.join(" "))], ...[...AMENDED_ADRS].map(([, f]) => [f, adrDoc(1, "Accepted")])]);
+      for (const [k, v] of Object.entries(over)) if (v === undefined) m.delete(k);
+      else m.set(k, v);
+      return [...m].map(([file, text]) => ({ file, text }));
+    };
+    const indexOf = (over = {}) => {
+      const status = { ...Object.fromEntries([...AMENDED_ADRS.keys()].map((id) => [id, CLAUSE])), "ADR-QD-209": ADR209_STATUS, ...over };
+      return [entryOf("ADR-QD-209", ADR209.split("/").at(-1), status["ADR-QD-209"]), ...[...AMENDED_ADRS].map(([id, f]) => entryOf(id, f.split("/").at(-1), status[id]))].join("");
+    };
+    const decide = (over = {}, indexOver = {}, close = true, index) => judgeDecisions({ decisions: decisionsOf(over), index: index ?? indexOf(indexOver), close });
+    eq("the pinned status is ADR-QD-208's shape with the four decisions amended and two kept", [ADR209_STATUS.startsWith("Accepted — amends "), amendsOf(ADR209_STATUS), [...AMENDED_ADRS.keys()]], [true, ["ADR-QD-053", "ADR-QD-111", "ADR-QD-140", "ADR-QD-186"], ["ADR-QD-053", "ADR-QD-111", "ADR-QD-140", "ADR-QD-186"]]);
+    eq("the amended decisions' files carry their own numbers", [...AMENDED_ADRS].map(([id, f]) => adrIdOf(f) === id), [true, true, true, true]);
+    eq("the decisions, notes and clauses of the phase pass the close", decide(), []);
+    eq("with no decision file and no entry, nothing is judged before the first records commit", judgeDecisions({ decisions: [], index: "", close: false }), []);
+    has("a status other than the pinned one fails in the document", decide({ [ADR209]: adrDoc(0, ADR209_STATUS.replace(" and ADR-QD-099", "")) }), `${ADR209} Status is not`);
+    has("a status that adds a name fails in the document", decide({ [ADR209]: adrDoc(0, ADR209_STATUS.replace("amends ADR-QD-053,", "amends ADR-QD-053, ADR-QD-052,")) }), "Status is not");
+    has("a status other than the pinned one fails in the index", decide({}, { "ADR-QD-209": "Accepted" }), "has not the status");
+    has("a hyphen for the em dash fails", decide({ [ADR209]: adrDoc(0, ADR209_STATUS.replace("—", "-")) }), "Status is not");
+    has("a document with no index entry fails", decide({}, {}, true, ""), "holds no ADR-QD-209 entry");
+    has("an entry with no document fails", decide({ [ADR209]: undefined }), "does not exist");
+    has("a note on a decision not named under amends fails", decide({ [`${DECISION_DIR}/080-a-gate-registry-belongs-to-its-atom-set.md`]: adrDoc(1, "Accepted") }), "ADR-QD-080 carries a dated ADR-QD-209 note and is not named under amends");
+    has("a clause on a decision not named under amends fails", decide({}, {}, true, `${indexOf()}${entryOf("ADR-QD-080", "080-x.md", CLAUSE)}`), "the ADR-QD-080 entry of spec/decisions/index.yaml carries an ADR-QD-209 clause and ADR-QD-080 is not named under amends");
+    for (const [id, file] of AMENDED_ADRS) {
+      has(`${id} named under amends with no note fails at the close`, decide({ [file]: adrDoc(0, "Accepted") }, { [id]: "Accepted" }), `${id} is named under amends and holds no dated ADR-QD-209 note`);
+      eq(`${id} with no note passes before the close`, decide({ [file]: adrDoc(0, "Accepted") }, { [id]: "Accepted" }, false), []);
+      has(`${id} with a note and no index clause fails`, decide({}, { [id]: "Accepted" }), `the ${id} entry of spec/decisions/index.yaml does not end with ; amended <date> (ADR-QD-209`);
+      has(`${id} with an index clause dated other than its note fails`, decide({}, { [id]: "Accepted; amended 2026-11-29 (ADR-QD-209: the row moved)" }), `the ${id} status clause is dated 2026-11-29, not as its note is`);
+      has(`${id} with a clause and no note fails`, decide({ [file]: adrDoc(0, "Accepted") }, {}, false), `the ${id} entry of spec/decisions/index.yaml carries an ADR-QD-209 clause and ${id} holds no note`);
+    }
+    has("a clause that is not at the end fails", decide({}, { "ADR-QD-053": `Accepted; amended ${D1} (ADR-QD-209: the row moved); amended by ADR-QD-999` }), "does not end with ; amended <date> (ADR-QD-209");
+    // Fences, the row, the traceability, the sections and the close.
+    eq("a ts fence and a requirement block naming the gate modules pass", judgeFences([{ file: "spec/behaviors/09-react.md", text: 'text\n```ts\nimport { KIND_FACTS } from "./GateWriter.ts";\n```\n' }]), []);
+    has("a typescript fence that imports GateWriter.ts fails", judgeFences([{ file: "spec/behaviors/09-react.md", text: '```typescript\nimport { KIND_FACTS } from "../../packages/react/src/GateWriter.ts";\n```\n' }]), "holds a typescript fence that imports a package-private gate module");
+    has("a tsx fence that imports useGate.ts fails", judgeFences([{ file: "spec/invariants.md", text: '```tsx\nimport { useGate } from "./useGate.ts";\n```\n' }]), "holds a tsx fence");
+    eq("a typescript fence that imports the public package passes", judgeFences([{ file: "spec/invariants.md", text: '```typescript\nimport { QadiProvider } from "@qadi/react";\n```\n' }]), []);
+    const DOCS = "`spec/README.md` Rev 1.422 (this row), `spec/decisions/index.yaml` (entries)";
+    const rowOf = (extra = " Unused: BEH-QD-819, BEH-QD-820.") => `| CCR-QD-488 | 2026-11-28 | ${DOCS}. changeset: patch, No export changes.${extra} |`;
+    const defSet = (...ids) => new Set(ids);
+    const ALL5 = defSet(...NEW_RECORDS);
+    const rowJ = (row, defined = ALL5, close = true, touched = ["spec/README.md", "spec/decisions/index.yaml"]) => judgeRow({ row, defined, close, touched });
+    eq("a row naming the changeset, the unused ids and the documents passes", rowJ(rowOf()), []);
+    eq("a row with every reserved id used reads Unused: none", rowJ(rowOf(" Unused: none."), defSet(...NEW_RECORDS, "BEH-QD-819", "BEH-QD-820")), []);
+    has("a row with no Unused clause fails", rowJ(rowOf("")), "has no Unused: clause");
+    has("a row listing no documents fails", rowJ("| CCR-QD-488 | 2026-11-28 | changeset: patch, No export changes. Unused: BEH-QD-819, BEH-QD-820. |", ALL5, false), "lists no document it touches");
+    has("a row without the patch changeset fails", rowJ(rowOf().replace("changeset: patch", "changeset: minor")), "does not name changeset: patch");
+    has("a row without the no-export sentence fails", rowJ(rowOf().replace("No export changes", "no changes")), "does not name No export changes");
+    has("a row naming an unused id a heading defines fails", rowJ(rowOf(" Unused: BEH-QD-816, BEH-QD-819, BEH-QD-820.")), "names BEH-QD-816 as unused and a heading defines it");
+    has("a row naming an unreserved id as unused fails", rowJ(rowOf(" Unused: BEH-QD-815.")), "BEH-QD-815 as unused, which is not a reserved id");
+    has("at the close a row missing an unused id fails", rowJ(rowOf(" Unused: BEH-QD-819.")), "names Unused: BEH-QD-819, and the reserved ids no heading defines are BEH-QD-819, BEH-QD-820");
+    has("at the close a row with Unused: none while two are unused fails", rowJ(rowOf(" Unused: none.")), "names Unused: none, and the reserved ids no heading defines are BEH-QD-819, BEH-QD-820");
+    eq("before the close a partial unused list passes", rowJ(rowOf(" Unused: BEH-QD-819."), ALL5, false), []);
+    has("at the close a document changed and not listed fails", rowJ(rowOf(), ALL5, true, ["spec/README.md", "spec/decisions/index.yaml", "spec/invariants.md"]), "does not list spec/invariants.md");
+    has("a missing row fails at the close", rowJ(undefined), "holds no row | CCR-QD-488 |");
+    eq("a missing row is nothing to judge before the close", rowJ(undefined, ALL5, false), []);
+    eq("the row's unused list is read, none as an empty list", [unusedOf("Unused: BEH-QD-819, BEH-QD-820."), unusedOf("Unused: none."), unusedOf("nothing"), unusedOf("Unused: BEH-QD-819 and INV-QD-438")], [["BEH-QD-819", "BEH-QD-820"], [], undefined, ["BEH-QD-819", "INV-QD-438"]]);
+
+    const D2 = D1;
+    const restated = (id, extra = "") => ln(`## ${id}: t`, "", amendLine(D2), "", extra, "");
+    const fresh = (id, extra = "") => ln(`## ${id}: t`, "", extra, "");
+    const T702 = BEH702_TITLES.map((t) => `"${t}"`).join(" ");
+    const corpus = () =>
+      new Map([
+        [ADR209, adrDoc(0, ADR209_STATUS, `${ADR209_NAMES.join(" ")}.`)],
+        [INDEX_YAML, indexOf()],
+        [SPEC_README, `${rowOf()}\n`],
+        [TRACEABILITY, `${["BEH-QD-816", "BEH-QD-817", "BEH-QD-818", "INV-QD-437", "INV-QD-438", "ADR-QD-209"].map((id) => `| [${id}](x.md#y) | x |`).join("\n")}\n`],
+        [`${BEHAVIOR_DIR}/09-react.md`, ln(restated("BEH-QD-702", T702), fresh("BEH-QD-816", "reconcile decides."), fresh("BEH-QD-817"), fresh("BEH-QD-818", "sameIdentity decides."))],
+        [INVARIANTS, ln(restated("INV-QD-391"), fresh("INV-QD-437", "KIND_FACTS decides."), fresh("INV-QD-438", "react-free-write-side decides."))],
+      ]);
+    const closeRecords = (change = () => undefined) => {
+      const m = corpus();
+      change(m);
+      const recordDocs = [...m].filter(([p]) => p === INVARIANTS || p.startsWith(BEHAVIOR_DIR)).map(([file, text]) => ({ file, text }));
+      return judgeRecordsClose({ read: (p) => m.get(p), recordDocs, defined: new Set(definedHeadings(recordDocs).map((d) => d.id)) });
+    };
+    const editDoc = (path, from, to) => (m) => m.set(path, m.get(path).replace(from, () => to));
+    const BEH = `${BEHAVIOR_DIR}/09-react.md`;
+    eq("the planted records of the phase pass the close", closeRecords(), []);
+    has("a missing ADR-QD-209 file fails", closeRecords((m) => m.delete(ADR209)), `${ADR209} does not exist`);
+    has("a wrong document id fails", closeRecords(editDoc(ADR209, "QADI-ADR-209", "QADI-ADR-208")), "has no Document ID QADI-ADR-209");
+    has("a revision other than 1.0 fails", closeRecords(editDoc(ADR209, "| Revision | 1.0 |", "| Revision | 1.1 |")), "is not at Revision 1.0");
+    for (const name of ADR209_NAMES) has(`a decision that does not name ${name} fails`, closeRecords((m) => m.set(ADR209, m.get(ADR209).replaceAll(name, "x"))), `does not name ${name}`);
+    has("an index entry that does not name its file fails", closeRecords(editDoc(INDEX_YAML, '    file: "209-the-gate-kind-facts-live-beside-gatekind.md"', '    file: "209-other.md"')), "does not name its file");
+    for (const id of NEW_RECORDS) has(`a missing ${id} fails`, closeRecords((m) => { for (const [p, t] of m) if (p === INVARIANTS || p === BEH) m.set(p, t.replace(`## ${id}:`, `## ${id.replace(/\d+$/, "1")}:`)); }), `no record document defines ${id}`);
+    for (const id of ["BEH-QD-816", "BEH-QD-817", "BEH-QD-818", "INV-QD-437", "INV-QD-438", "ADR-QD-209"]) has(`a missing traceability row for ${id} fails`, closeRecords(editDoc(TRACEABILITY, `| [${id}](x.md#y) | x |\n`, "")), `holds no row naming ${id}`);
+    has("a restated behavior with no amendment blockquote fails", closeRecords(editDoc(BEH, `## BEH-QD-702: t\n\n${amendLine(D2)}`, "## BEH-QD-702: t\n")), "BEH-QD-702 has no Amended in CCR-QD-488 blockquote");
+    has("a restated invariant with no amendment blockquote fails", closeRecords(editDoc(INVARIANTS, `## INV-QD-391: t\n\n${amendLine(D2)}`, "## INV-QD-391: t\n")), "INV-QD-391 has no Amended in CCR-QD-488 blockquote");
+    has("a restated record no document holds fails", closeRecords(editDoc(INVARIANTS, "## INV-QD-391:", "## INV-QD-390:")), "no record document holds a section ## INV-QD-391:");
+    for (const [id, name] of DECIDING) {
+      const path = id.startsWith("BEH") ? BEH : INVARIANTS;
+      has(`${id} that does not name ${name} fails`, closeRecords((m) => m.set(path, m.get(path).replace(name, "something"))), `${id} does not name ${name}, the declaration that decides it`);
+    }
+    for (const t of BEH702_TITLES) has(`BEH-QD-702 that does not quote ${t.slice(0, 30)} fails`, closeRecords(editDoc(BEH, `"${t}"`, '"x"')), `BEH-QD-702 does not name ${t}`);
+    for (const phrase of REMOVED_PHRASES) has(`a section naming ${phrase} fails`, closeRecords(editDoc(BEH, "## BEH-QD-817: t\n", `## BEH-QD-817: t\n\nThe ${phrase} decides.\n`)), `BEH-QD-817 still names ${phrase}`);
+    eq("a removed name inside the amended blockquote is the banner saying what moved, and passes", closeRecords(editDoc(INVARIANTS, amendLine(D2), `${amendLine(D2)}\n> the wrapping identity went.`)), []);
+    // The whole judge: the plain mode over a planted tree, then the close.
+    const wholeInputs = (over = {}) => {
+      const m = corpus();
+      const decisions = decisionsOf();
+      const recordDocs = [...m].filter(([p]) => p === INVARIANTS || p.startsWith(BEHAVIOR_DIR)).map(([file, text]) => ({ file, text }));
+      return { docs: [], read: (p) => m.get(p), decisions, recordDocs, close: false, ...over };
+    };
+    eq("the plain judge over the planted tree passes", judgeRecords(wholeInputs()), []);
+    eq("the close judge over the planted tree passes", judgeRecords(wholeInputs({ close: true })), []);
+    has("the plain judge refuses a heading outside the reserved list", judgeRecords(wholeInputs({ docs: [{ file: BEH, text: "## BEH-QD-821: x", baseText: "", added: new Set([1]) }] })), "defines BEH-QD-821");
+    has("the plain judge refuses ADR-QD-209 with no README row", judgeRecords({ ...wholeInputs(), read: (p) => (p === SPEC_README ? "" : corpus().get(p)) }), `${SPEC_README} holds no row | CCR-QD-488 | and ${ADR209} exists`);
+
+    // close: the children, the evidence lists, the table gate, the tree.
+    const tbl = [
+      { plan: "01", subject: "docs(96-01): one", paths: ["p1"], optionalPaths: [] },
+      { plan: "05", subject: "docs(96-05): two", paths: ["p2"], optionalPaths: ["p3"] },
+      { plan: "10", subject: "chore(96-10): maybe", paths: ["p4"], optionalPaths: [], optional: true },
+      { plan: "18", subject: "test(96-18): kill", paths: ["p5"], optionalPaths: ["t1"], optional: true, atLeastOne: true },
+    ];
+    const cmt = (subject, paths) => ({ sha: hex("d"), subject, paths, message: "" });
+    const some = [cmt("docs(96-01): one", ["p1"]), cmt("docs(96-05): two", ["p2", "p3"])];
+    const kids = closeChildren(some, tbl);
+    const labels = kids.map((k) => k.label);
+    const evid = (children) => children.filter((k) => k.argv?.[2] === "evidence").map((k) => `${k.argv[4]} ${k.argv.slice(5).join(" ")}`);
+    eq("close names base, trailers, the stray rule and unchanged first", labels.slice(0, 4), ["base", "trailers", "stray", "unchanged"].map((m) => `96-check.mjs ${m}`));
+    eq("close runs a commit check for each required row and each optional row that exists, with the paths the commit holds", kids.filter((k) => k.argv?.[2] === "commit").map((k) => k.argv.slice(3)), [["docs(96-01): one", "p1"], ["docs(96-05): two", "p2", "p3"]]);
+    eq("close names no optional commit that does not exist", labels.filter((l) => /maybe|kill/.test(l)), []);
+    const afterCommits = labels.indexOf("96-check.mjs net-held");
+    eq("close runs the tree and phase modes in order after the commit checks", labels.slice(afterCommits, afterCommits + 12), ["net-held", "literals", "base-pins-held", "shape --stage derived", "comments --stage derived", "rows --close", "rule", "stryker", "changesets", "records --close", "proof", "circular"].map((m) => `96-check.mjs ${m}`));
+    eq("close never runs the barrel, which builds and runs alone", labels.some((l) => l.endsWith(" barrel")), false);
+    eq("close names the five hygiene and id checks once each", ["trailers", "stray", "scan-ids", "scan-forbidden"].map((m) => labels.filter((l) => l === `96-check.mjs ${m}`).length), [1, 1, 1, 1]);
+    const LISTS = [
+      "05 base commit unchanged trailers stray scan-ids scan-forbidden circular variant seen-failing evidence scratch-clean",
+      "06 shape shape-derived net-held base-pins-held literals comments rows proof barrel stryker changesets rule records close",
+      "08 earlier-fixed-row earlier-computed-unkeyed earlier-subject",
+      "10 V1 V2",
+      "11 import-type multi-line side-effect dynamic renamed-file",
+      "13 P1 P2 P3 P4 G1 G2 G3 N1 N2 N3 shape-partial shape-second-declaration shape-row-order element-table-red",
+      "15 V1 V2 R1 R2 R3 N3-reconcile Y1 Y1-typecheck Y2 shape-second-sentence shape-sameidentity-terms shape-third-reader comments-derived T1 T2",
+    ];
+    eq("close runs evidence once per plan over exactly the plans' lists", evid(kids), LISTS);
+    eq("close names the kill evidence under the tokens the evidence holds when the kill commit exists", evid(closeChildren([...some, cmt("test(96-18): kill", ["p5", "t1"])], tbl, ["kill-1", "kill-2"])), [...LISTS, "18 kill-1 kill-2"]);
+    eq("close names a kill-1 token that fails when the kill commit exists and the evidence holds none", evid(closeChildren([...some, cmt("test(96-18): kill", ["p5", "t1"])], tbl)).at(-1), "18 kill-1");
+    const tail = labels.slice(labels.indexOf("96-check.mjs scan-ids"));
+    eq("close ends with the id and scratch checks, the scorer's two landed checks and the earlier phases' checks", tail, ["96-check.mjs scan-ids", "96-check.mjs scan-forbidden", "96-check.mjs scratch-clean --check", "96-mutation.mjs landed close", "96-mutation.mjs landed coverage-close", "96-earlier-checks.mjs"]);
+    eq("the scratch check comes after every other check of this script", labels.filter((l) => l.startsWith("96-check.mjs") && labels.indexOf(l) > labels.indexOf("96-check.mjs scratch-clean --check")), []);
+    eq("close names an optional row that exists as a commit check", closeChildren([...some, cmt("chore(96-10): maybe", ["p4"])], tbl).some((k) => k.label.endsWith("chore(96-10): maybe")), true);
+    eq("the child's argv runs this script with the mode's words", kids.find((k) => k.label === "96-check.mjs shape --stage derived")?.argv, ["node", SELF, "shape", "--stage", "derived"]);
+    eq("a required table commit that is missing is named in table order, an optional one never", judgeCloseTable([cmt("docs(96-05): two", ["p2"])], tbl), ["docs(96-01): one"]);
+    eq("a skipped plan with two required commits missing names both", judgeCloseTable([], tbl), ["docs(96-01): one", "docs(96-05): two"]);
+    eq("every required table commit present gives no reason", judgeCloseTable(some, tbl), []);
+    const ranLabels = [];
+    const ran = runChildren(kids, (k) => {
+      ranLabels.push(k.label);
+      return { code: k.label.endsWith("rule") ? 1 : 0, last: "x", text: ["why"] };
+    });
+    eq("close prints one line per passing child before the first failure", ran.lines.length, labels.indexOf("96-check.mjs rule"));
+    eq("close stops at the first child that exits non-zero and carries its own reasons", ran.bad, ["96-check.mjs rule exited 1", "why"]);
+    eq("no child after the failing one ran", ranLabels.at(-1), "96-check.mjs rule");
+    eq("close prints one line per child when every child passes", runChildren(kids, () => ({ code: 0, last: "x" })).lines.length, kids.length);
+    has("close with no child is refused", runChildren([], () => ({ code: 0, last: "" })).bad, "child list is empty");
+    eq("a tree and a head that did not move pass", judgeCloseTree({ head: hex("a"), status: " M x" }, { head: hex("a"), status: " M x" }), []);
+    has("a head that moved during the close fails", judgeCloseTree({ head: hex("a"), status: "" }, { head: hex("b"), status: "" }), "HEAD moved during the close");
+    has("a working tree that changed during the close fails", judgeCloseTree({ head: hex("a"), status: "" }, { head: hex("a"), status: "?? y" }), "the working tree changed during the close");
+    eq("the evidence lists name the plans that record tokens, in order", EVIDENCE_LABELS.map(([plan]) => plan), ["05", "06", "08", "10", "11", "13", "15"]);
+    eq("plan 06's list is the fourteen phase modes", EVIDENCE_LABELS[1][1].length, 14);
+  }
+
   // The modes of this script, its constants, and what its own source may do.
-  eq("the modes registered are exactly the shared modes", sorted(Object.keys(MODES)), sorted(["base", "commit", "unchanged", "trailers", "stray", "scratch", "scratch-clean", "variant", "seen-failing", "evidence", "circular", "scan-ids", "scan-forbidden", "net-held", "base-pins-held", "literals", "rows", "shape", "comments", "proof", "--self-test"]));
+  eq("the modes registered are exactly the shared, early and late modes", sorted(Object.keys(MODES)), sorted(["base", "commit", "unchanged", "trailers", "stray", "scratch", "scratch-clean", "variant", "seen-failing", "evidence", "circular", "scan-ids", "scan-forbidden", "net-held", "base-pins-held", "literals", "rows", "shape", "comments", "proof", "barrel", "stryker", "changesets", "rule", "records", "close", "--self-test"]));
   eq("the reserved ids and the figures the later modes read are the phase's", [RESERVED_IDS, API_FIGURE, MADGE_BASE, TABLE_SHAPE, STRAY_EXPLAINED, ANCHOR, BRANCH], [["ARCH-143", "ADR-QD-209", "CCR-QD-488", "BEH-QD-816", "BEH-QD-817", "BEH-QD-818", "BEH-QD-819", "BEH-QD-820", "INV-QD-437", "INV-QD-438"], "943", 244, { rows: 34, required: 28, optional: 6 }, [], "62ac160b", "arch-wave-17"]);
   eq("the real table is the phase's: its rows, its required and optional rows, one row per subject", [PHASE_COMMITS.length, PHASE_COMMITS.filter((r) => r.required).length, PHASE_COMMITS.filter((r) => r.optional).length, new Set(PHASE_COMMITS.map((r) => r.subject)).size], [34, 28, 6, 34]);
   eq("the real table's code rows are the five code commits of the phase", PHASE_COMMITS.filter((r) => r.code).map((r) => r.plan), ["09", "11", "12", "14", "18"]);
