@@ -124,7 +124,7 @@ The owner attached these to v1.13 on 2026-11-27, moving them out of Future Requi
   - a probe that never settles is still released, so the breaker cannot wedge half-open.
   - The bound comes from one place, inside the sink, and is never a new user setting.
   - The design (claim time on the state, or no age-out while claimed) is decided at discuss.
-- [ ] **PROBE-03**: The `Duration.infinity` behaviour is stated and tested. Exact-boundary table rows kill the mutants, and `stryker.audit.mjs` is re-taken.
+- [x] **PROBE-03**: The `Duration.infinity` behaviour is stated and tested. Exact-boundary table rows kill the mutants, and `stryker.audit.mjs` is re-taken.
 - [x] **PROBE-04**: ADR-QD-158 is amended, and INV-QD-052 and BEH-QD-251 move.
 
 ### Audit staging has its own breaker (F6, audit, Breaking minor)
@@ -231,7 +231,7 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | SUBJ-04 | Phase 104 | Complete |
 | PROBE-01 | Phase 105 | Complete |
 | PROBE-02 | Phase 105 | Complete |
-| PROBE-03 | Phase 105 | Pending |
+| PROBE-03 | Phase 105 | Complete |
 | PROBE-04 | Phase 105 | Complete |
 | STAGE-01 | Phase 106 | Pending |
 | STAGE-02 | Phase 106 | Pending |
