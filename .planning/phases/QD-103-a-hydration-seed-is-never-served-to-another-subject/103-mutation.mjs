@@ -14,6 +14,22 @@
 // `record base` also writes `phase_base` (HEAD) and refuses when `git status --porcelain -- packages` is not empty.
 // `compare` exits 1 when a file's close score is below its base score, naming the new open mutants; a tie passes.
 // `floor` exits 1 when `SeedStanding.ts` has any Survived or NoCoverage mutant, or no mutant at all.
+//
+// The gap closure (owner decision 2026-11-28) adds its own commands and its own record files, so the phase's records above stay
+// what they were. Same flag, same root, stdin closed, one run at a time:
+//   at the gap base, on the untouched tree:
+//     pnpm exec stryker run stryker.react.mjs --ignorePatterns .claude --mutate packages/react/src/QadiAtoms.ts < /dev/null
+//     node <this directory>/103-mutation.mjs record gap-base
+//   at the gap close, one run per file, each followed by its record:
+//     pnpm exec stryker run stryker.react.mjs --ignorePatterns .claude --mutate packages/react/src/QadiAtoms.ts < /dev/null
+//     node <this directory>/103-mutation.mjs record gap-close packages/react/src/QadiAtoms.ts
+//     pnpm exec stryker run stryker.react.mjs --ignorePatterns .claude --mutate packages/react/src/SeededQuestion.ts < /dev/null
+//     node <this directory>/103-mutation.mjs record gap-close packages/react/src/SeededQuestion.ts
+//   and for the floor of the two new rule files:
+//     pnpm exec stryker run stryker.react.mjs --ignorePatterns .claude --mutate packages/react/src/SeedStanding.ts,packages/react/src/SubjectAtom.ts < /dev/null
+//     node <this directory>/103-mutation.mjs floor gap
+//   then: node <this directory>/103-mutation.mjs compare gap
+// `compare gap` holds SeededQuestion.ts to its score in 103-mutation-close.json and QadiAtoms.ts to its gap base.
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, relative } from "node:path";
@@ -29,6 +45,8 @@ const GROUPS = [
   },
 ];
 const FLOOR = { report: REPORT, files: ["packages/react/src/SeedStanding.ts"] };
+const GAP_FILES = ["packages/react/src/SeededQuestion.ts", "packages/react/src/QadiAtoms.ts"];
+const FLOOR_GAP = { report: REPORT, files: ["packages/react/src/SeedStanding.ts", "packages/react/src/SubjectAtom.ts"] };
 const STATUSES = ["Killed", "Timeout", "Survived", "NoCoverage", "Ignored", "CompileError", "RuntimeError"];
 const OPEN = ["Survived", "NoCoverage"];
 
@@ -73,6 +91,73 @@ if (command === "record" && (which === "base" || which === "close")) {
   record.files = Object.assign({}, ...GROUPS.map(measure));
   writeFileSync(`${ROOT}/103-mutation-${which}.json`, `${JSON.stringify(record, null, 2)}\n`);
   for (const [path, f] of Object.entries(record.files)) console.log(`${path}  score ${f.score}  open ${f.open.length}`);
+} else if (command === "record" && which === "gap-base") {
+  if (execFileSync("git", ["status", "--porcelain", "--", "packages"], { encoding: "utf8" }).trim() !== "") {
+    fail("`git status --porcelain -- packages` is not empty: the gap base is taken on the unchanged tree");
+  }
+  const record = {
+    gap_base: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
+    files: measure({ report: REPORT, files: ["packages/react/src/QadiAtoms.ts"] }),
+  };
+  writeFileSync(`${ROOT}/103-mutation-gap-base.json`, `${JSON.stringify(record, null, 2)}\n`);
+  for (const [path, f] of Object.entries(record.files)) console.log(`${path}  score ${f.score}  open ${f.open.length}`);
+} else if (command === "record" && which === "gap-close") {
+  const file = process.argv[4];
+  if (!GAP_FILES.includes(file)) fail(`gap-close takes one of ${GAP_FILES.join(", ")}, not ${file}`);
+  const closePath = `${ROOT}/103-mutation-gap-close.json`;
+  let record = { files: {} };
+  try {
+    record = JSON.parse(readFileSync(closePath, "utf8"));
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+  const head = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+  record.files[file] = { ...measure({ report: REPORT, files: [file] })[file], close_head: head };
+  writeFileSync(closePath, `${JSON.stringify(record, null, 2)}\n`);
+  console.log(`${file}  score ${record.files[file].score}  open ${record.files[file].open.length}`);
+} else if (command === "compare" && which === "gap") {
+  const read = (name) => JSON.parse(readFileSync(`${ROOT}/${name}`, "utf8")).files;
+  let gapClose;
+  try {
+    gapClose = read("103-mutation-gap-close.json");
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    fail("103-mutation-gap-close.json is absent: record both files with `record gap-close <file>` first");
+  }
+  const pairs = [
+    ["packages/react/src/SeededQuestion.ts", read("103-mutation-close.json")],
+    ["packages/react/src/QadiAtoms.ts", read("103-mutation-gap-base.json")],
+  ];
+  let worse = false;
+  for (const [path, baseFiles] of pairs) {
+    const c = gapClose[path];
+    if (c === undefined) fail(`${path} is absent from the gap close record`);
+    const b = baseFiles[path];
+    if (b === undefined) fail(`${path} is absent from its base record`);
+    console.log(`${path}  base ${b.score}  gap close ${c.score}`);
+    if (c.score < b.score) {
+      worse = true;
+      console.error(`  below its base; open mutants at close: ${JSON.stringify(c.open)}`);
+    }
+  }
+  process.exit(worse ? 1 : 0);
+} else if (command === "floor" && which === "gap") {
+  const record = {
+    close_head: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
+    files: measure(FLOOR_GAP),
+  };
+  writeFileSync(`${ROOT}/103-mutation-floor-gap.json`, `${JSON.stringify(record, null, 2)}\n`);
+  let open = 0;
+  for (const [path, f] of Object.entries(record.files)) {
+    const total = f.Killed + f.Timeout + f.Survived + f.NoCoverage;
+    console.log(`${path}  score ${f.score}  killed ${f.Killed}  timeout ${f.Timeout}  survived ${f.Survived}  nocoverage ${f.NoCoverage}`);
+    if (total === 0) fail(`${path} has no mutant: a floor over no mutant measures nothing`);
+    if (f.Survived + f.NoCoverage > 0) {
+      open += f.Survived + f.NoCoverage;
+      console.error(`  open mutants: ${JSON.stringify(f.open)}`);
+    }
+  }
+  process.exit(open > 0 ? 1 : 0);
 } else if (command === "compare") {
   const base = JSON.parse(readFileSync(`${ROOT}/103-mutation-base.json`, "utf8")).files;
   const close = JSON.parse(readFileSync(`${ROOT}/103-mutation-close.json`, "utf8")).files;
@@ -106,5 +191,5 @@ if (command === "record" && (which === "base" || which === "close")) {
   }
   process.exit(open > 0 ? 1 : 0);
 } else {
-  fail("usage: record base|close | compare | floor");
+  fail("usage: record base|close | record gap-base | record gap-close <file> | compare [gap] | floor [gap]");
 }

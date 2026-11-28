@@ -1,0 +1,41 @@
+{
+  "gap_base": "9f8c6ad03f39ac4e620a2c48812a73b37946d45f",
+  "files": {
+    "packages/react/src/QadiAtoms.ts": {
+      "Killed": 34,
+      "Timeout": 0,
+      "Survived": 4,
+      "NoCoverage": 0,
+      "Ignored": 1,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 89.47,
+      "open": [
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 211
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 211
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 211
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "LogicalOperator",
+          "replacement": "a !== undefined || b !== undefined",
+          "line": 211
+        }
+      ]
+    }
+  }
+}
