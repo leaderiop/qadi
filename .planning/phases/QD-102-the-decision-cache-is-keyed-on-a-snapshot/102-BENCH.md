@@ -266,3 +266,112 @@ hash-flooded hit (-97.8%), where the snapshot key does not use Effect's collidab
 # gate: fail
 
 Remedy 1 (a specialised encoder for the five-part tuple and the `AuthSubject`'s four fields, ADR-QD-216) follows, then Run 2.
+
+
+# Run 2 (of record, remedy 1)
+
+One run, made once, after remedy 1 was built (`feat(102-06): write the question's outer shapes without walking them`, `b5c1cf12`).
+It measures the same two arms as Run 1, the same ten workloads and the same gate, on its own patch: the head arm is the phase's
+`packages/core/src` with the encoder, the `base` arm the phase base `2a13f6b00c58a7a3fa5304130cc64dc171240b37`. The run was not
+repeated, and the gate's thresholds, rounds and workload list are Run 1's.
+
+## Remedy 1
+
+`questionKey`'s four non-policy parts are written by a package-private encoder in `Question.ts` where their shape is one it
+owns: a primitive, a `Set` of primitives (a `Set` of its own prototype with no own key), and a plain object down to two levels
+(the subject, then its `attributes`; the resource, then one level under it). A value of any other shape inside those (an array, a
+`Map`, a `Date`, a deeper object, a class instance, a subclassed `Set`) is handed to `walkKey` under the remaining budget, and any
+refusal, any shape the encoder does not own and any read that throws sends the whole rest back to the plain walk, so the text is
+the one `canonicalKey` writes and no refusal changes. The subject and the resource are not remembered by identity or otherwise. The
+D-01 agreement property, the memo rows and the bound rows ran unchanged and passed against it (`pnpm vitest run
+packages/core/test`: 91 files, 3,381 tests), with two rows added and no existing row edited.
+
+A scratch timing of `questionKey` alone on this checkout (the old and the new `Question.ts`, 60 batches of 2,000 calls, the
+minimum; the host load average was about 35, so the figures are for comparison only): a subject with no attributes and no
+resource, 1,746 ns to 949 ns; the eight-attribute subject, 4,840 ns to 4,022 ns; the eight-field resource, 4,481 ns to 3,422 ns.
+The nested object and the array in those two still go to the plain walk, which is where their cost stays.
+
+## The patch of Run 2
+
+- Patch: `bench/snapshot-key-2.patch`, `git diff HEAD 2a13f6b0 -- packages/core/src` (the same five files as Run 1).
+- SHA-256: `e5c74a89d3606b63320a90a1eb44e7e5cebada3c8a2cb0379552698f84687daf` (equal to `bench/snapshot-key-2.patch.sha256` and to the
+  `patch_sha256:` of the run's `meta.txt`).
+- Fixing commit: `37779566` (`37779566e60dad86f76e252a99124c6bbb8ac684`), `test(102-06): fix the snapshot-key patch of run 2`, which
+  holds exactly the patch and its `.sha256` and precedes the run. The run's `meta.txt` says `head:` that commit. No source file was
+  edited between that commit and the run.
+
+## Invocations
+
+```text
+scripts/bench/ab.sh <D>bench/snapshot-key-2.patch <S>/bench-102-2 4 head base packages/core/bench/DecisionCache.bench.ts .
+node scripts/bench/analyze.mjs <S>/bench-102-2 base head <D>bench/workloads.txt
+```
+
+The arm order is Run 1's (`ab.sh --print-order 4 head base`). `ab.sh` exited 0 and left `packages/` clean. The analyzer exited 1,
+which is how it reports `# gate: fail`; the analyzer's `--self-test` was run before Run 1 (25 passed) and the script did not change.
+
+## Meta (`bench/meta-2.txt`, verbatim)
+
+```text
+head: 37779566e60dad86f76e252a99124c6bbb8ac684
+patch: /Users/mohammadalmechkor/Projects/Perso/qadi-audit-fixes/.planning/phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/bench/snapshot-key-2.patch
+patch_sha256: e5c74a89d3606b63320a90a1eb44e7e5cebada3c8a2cb0379552698f84687daf
+head_label: head
+patched_label: base
+rounds: 4
+order: head-1 base-1 base-2 head-2 head-3 base-3 base-4 head-4
+bench_file: packages/core/bench/DecisionCache.bench.ts
+pattern: .
+host: quiet: load 10.13 on 12 cpus, top process at 2.7%
+node: v26.13.0
+cpu: Apple M3 Pro
+start: 2026-11-28T01:09:03Z
+```
+
+## The host was not quiet after the first start
+
+`ab.sh` refused 5 starts (exit 6, busy: load 22.29, 18.53, 20.72, 15.41 and 13.17 on the 12 cpus) and was retried every 20 seconds; the
+6th start ran, and the refused starts ran no bench and are not runs. The 1-minute load at the start of each run, in run order:
+head-1 10.13, base-1 14.74, base-2 17.84, head-2 22.33, head-3 21.20, base-3 30.97, base-4 39.69, head-4 36.00. Other sessions' builds
+began during the run (top processes of 509.7%, 415.6% and 100%, at base-2, head-4 and head-3), so the host was busier than at Run 1
+after the first two runs; the arms alternate so each arm ran on both sides of that rise, and the statistic is the median of per-run
+minima. The reference spread of each workload (2.6 to 13.2%) is recorded beside every delta. The run was not repeated.
+
+## Per-workload table (`bench/analysis-2.txt`: median of per-run minima, in ns)
+
+| workload | base min | head min | delta of minima | base spread | verdict | Run 1 delta |
+| -------- | -------- | -------- | --------------- | ----------- | ------- | ----------- |
+| hit | 8083 | 8104 | +0.3% | 2.6% | ok | +25.8% |
+| hit, realistic tree | 9750 | 9542 | -2.1% | 3.4% | ok | +19.7% |
+| hit, fresh-but-equal subject per lookup | 15167 | 12270 | -19.1% | 8.2% | ok | -0.3% |
+| miss | 14604 | 15104 | +3.4% | 6.3% | ok | +19.4% |
+| miss, capacity-bound | 14834 | 15604 | +5.2% | 8.7% | SLOWER | +15.4% |
+| hit, an eight-attribute subject | 8479 | 12250 | +44.5% | 7.9% | SLOWER | +59.7% |
+| hit, an eight-field resource | 8646 | 11687 | +35.2% | 7.7% | SLOWER | +55.4% |
+| hit, a 64-row rules policy | 8583 | 8875 | +3.4% | 7.8% | ok | +20.0% |
+| hit, fresh-but-equal policy per lookup | 20125 | 19250 | -4.4% | 5.6% | ok | +1.1% |
+| hit among 1,024 colliding resource ids | 489395 | 9187 | -98.1% | 13.2% | ok | -97.8% |
+
+Against Run 1, five of the seven breaches closed: the one-node hit (+25.8% to +0.3%), the tree (+19.7% to -2.1%), the miss
+(+19.4% to +3.4%) and the 64-row policy (+20.0% to +3.4%) are inside the gate, and the fresh-but-equal subject improved (-19.1%).
+Three breaches remain. The eight-attribute subject (+44.5%) and the eight-field resource (+35.2%) are the two whose nested object
+and array the encoder hands to the plain walk, and their cost is that walk's. The capacity-bound miss is +5.2%, 0.2 points over the
+line, beside a reference spread of 8.7%; the gate reads the median of minima and does not discount spread, so it fails.
+
+## Analysis summary (`bench/analysis-2.txt`, the `#` lines verbatim)
+
+```text
+# workloads: 10
+# slower: 3
+# geomean_d_min_pct: -29.27
+# max_slowdown_pct: 5.0
+# max_geomean_pct: 2.0
+# worst_d_min: 44.5 DecisionCache.getOrCompute — hit, an eight-attribute subject :: repeated lookup, subject with nested object and array attributes
+# gate: fail
+```
+
+## Verdict of Run 2
+
+# gate: fail
+
+Plan 102-07 continues from here; remedy 2 is not tried in this plan. CKEY-04 stays pending.
