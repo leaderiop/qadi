@@ -213,9 +213,10 @@ describe("the breaker's transition function (BRKR-01, BRKR-04)", () => {
       FastCheck.property(
         FastCheck.integer({ min: 1, max: 4 }),
         FastCheck.integer({ min: 1, max: 200 }),
+        FastCheck.integer({ min: 0, max: 300 }),
         FastCheck.array(command, { maxLength: 60 }),
-        (failureThreshold, resetTimeoutMillis, commands) => {
-          const run = step({ ...RULES, failureThreshold, resetTimeoutMillis });
+        (failureThreshold, resetTimeoutMillis, probeBoundMillis, commands) => {
+          const run = step({ ...RULES, failureThreshold, resetTimeoutMillis, probeBoundMillis });
           let state: State = closed(0);
           let now = 0;
           const claimsWon = new Map<number, number>();
@@ -231,7 +232,8 @@ describe("the breaker's transition function (BRKR-01, BRKR-04)", () => {
             if (e === "C") {
               const unclaimed = state._tag === "HalfOpen" && !state.probeClaimed;
               assert.strictEqual(t.next !== state, unclaimed);
-              if (unclaimed) {
+              if (unclaimed && t.next._tag === "HalfOpen") {
+                assert.strictEqual(t.next.generation, state.generation);
                 const won = (claimsWon.get(t.next.generation) ?? 0) + 1;
                 claimsWon.set(t.next.generation, won);
                 assert.isAtMost(won, 1);
