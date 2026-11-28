@@ -812,7 +812,65 @@ Plans:
   5. ADR-QD-209 (or ADR-QD-186 amended with 209 named unused) records the phase, ADR-QD-186 D3, ADR-QD-111 and ADR-QD-140 D3 are amended, and the affected BEH and INV entries move with it (GKIND-05).
 
 **Planning notes**: Standard patterns (skip research-phase): one table move, one field removal, three test files. The discuss step decides whether `grouped` moves with `wraps` (one record, or `wraps` beside the type and the hook-only `grouped` left in `useGate.ts`). Constraints that are findings: keep `react` out of `GateWriter.ts` by hand (ADR-QD-140; no script enforces it); the `wraps: true` element rows must become `kind: "Can"` rows or "non-wrapping registers undefined even when the marker holds an element" passes for the wrong reason; a ninth kind must still be TS2741, so no `Partial` and no `Object.hasOwn` default; pin `keyof typeof facts` equal to `GateKind` both ways; follow `GateWriter.test.tsx:27`; no new edge (`useGate.ts → GateWriter.ts` exists). Stryker does not measure these files, so the row ledger and scratch variants are the evidence, and the phase lists them as unmeasured.
-**Plans**: TBD
+**Plans**: 19 plans (sequential: one plan per wave, executed on the main tree)
+
+Plans:
+**Wave 1**
+- [ ] 96-01-PLAN.md — the phase base: the scorer and the mutation base of the two gate files
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 96-02-PLAN.md — the coverage and surface bases
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 96-03-PLAN.md — the phase check's shared modes (table, trailers, stray, scratch, variants, evidence, id scans)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 96-04-PLAN.md — the phase check's net, rows, shape, literals, comments and proof modes
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 96-05-PLAN.md — the base titles of the three edited test files, and the shared modes seen failing
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 96-06-PLAN.md — the phase check's barrel, stryker, changesets, rule, records and close modes, and every phase mode seen failing
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 96-07-PLAN.md — the earlier-phase checks extended to Phase 95, with the rows this phase moves keyed on its subjects
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 96-08-PLAN.md — the earlier-phase checks rehearsed on planted clones and seen failing
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 96-09-PLAN.md — the base rows: a change of kind re-registers across the wrap fact, both directions
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 96-10-PLAN.md — the base rows seen failing on the base
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [ ] 96-11-PLAN.md — the standing rule that the gate write side imports nothing from React
+
+**Wave 12** *(blocked on Wave 11 completion)*
+- [ ] 96-12-PLAN.md — `KindFacts` and `KIND_FACTS` beside `GateKind`, with their golden and both-ways pin
+
+**Wave 13** *(blocked on Wave 12 completion)*
+- [ ] 96-13-PLAN.md — the new tests and checks seen failing before the derivation
+
+**Wave 14** *(blocked on Wave 13 completion)*
+- [ ] 96-14-PLAN.md — the wrap fact derived from the kind: `GateIdentity.wraps` and its `sameIdentity` term removed
+
+**Wave 15** *(blocked on Wave 14 completion)*
+- [ ] 96-15-PLAN.md — the derived rows, the reader and the identity pins seen failing across the move
+
+**Wave 16** *(blocked on Wave 15 completion)*
+- [ ] 96-16-PLAN.md — the react patch changeset
+
+**Wave 17** *(blocked on Wave 16 completion)*
+- [ ] 96-17-PLAN.md — ADR-QD-209, the dated notes, and the BEH/INV records
+
+**Wave 18** *(blocked on Wave 17 completion)*
+- [ ] 96-18-PLAN.md — the mutation close of the two gate files
+
+**Wave 19** *(blocked on Wave 18 completion)*
+- [ ] 96-19-PLAN.md — the coverage close, the merge gate, the phase close and the trailer rule over every commit
 
 **UI hint**: no (gate registration behaviour only; the rendered markup is unchanged)
 
