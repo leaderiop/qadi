@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-217                                   |
-> | Revision       | 1.4                                            |
+> | Revision       | 1.5                                            |
 > | Effective Date | 2026-11-28                                     |
 > | Status         | Accepted — amends ADR-QD-039 and ADR-QD-149    |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.4 (2026-11-28): the gap's measured mutation close (CCR-QD-496)<br>1.3 (2026-11-28): dated note: the literal rule; a per-registry record of the subjects a registry has held spends the seed whether or not its question was read (CCR-QD-496)<br>1.2 (2026-11-28): dated note: a spend is what a read of the question sees; a change made and undone while nothing reads it is not seen (CCR-QD-496)<br>1.1 (2026-11-28): links BEH-QD-845, INV-QD-022 and INV-QD-317; the measured mutation close (CCR-QD-496)<br>1.0 (2026-11-28): born (CCR-QD-496)            |
+> | Change History | 1.5 (2026-11-28): dated note: the gap's code review; one initial value for the subject atom, a sign-out after a reset is a departure, the residual is pinned, and an atom-set swap is not yet seen (CCR-QD-496)<br>1.4 (2026-11-28): the gap's measured mutation close (CCR-QD-496)<br>1.3 (2026-11-28): dated note: the literal rule; a per-registry record of the subjects a registry has held spends the seed whether or not its question was read (CCR-QD-496)<br>1.2 (2026-11-28): dated note: a spend is what a read of the question sees; a change made and undone while nothing reads it is not seen (CCR-QD-496)<br>1.1 (2026-11-28): links BEH-QD-845, INV-QD-022 and INV-QD-317; the measured mutation close (CCR-QD-496)<br>1.0 (2026-11-28): born (CCR-QD-496)            |
 
 ---
 
@@ -271,6 +271,46 @@ constant and not per policy node.
 > out, 0 survived, 0 without coverage and 25 ignored (`SeedStanding.ts` 61 killed and 25 ignored, `SubjectAtom.ts` 13 killed), a
 > score of 100 for each. No Stryker disable comment was added. `SubjectAtom.ts` joined `stryker.react.mjs`'s mutate list, so the
 > permanent react mutation gate reaches it.
+
+> **Amended 2026-11-28, the gap's code review (CCR-QD-496).** Corrections to the literal rule's note above, which stays as
+> history, and one path the record does not yet see.
+>
+> **A read records the initial subject only when the node was given one value.** The note above says the build folds the
+> value it returns at "the first read of a registry's initial subject". That holds for a node given one initial value: its
+> first read builds it. A registry given two entries for the subject atom marks the node valid at the second
+> (`setInitialValue`, `AtomRegistry.ts:953`), with no build, so a read records nothing and the subject is recorded at the
+> node's first write. `makeRegistryOwner` now gives its registry exactly one entry for the seed atom set's subject atom: the
+> host's last entry for it when the host gives one, `seed.subject` otherwise, then every other host entry in order. Pinned by
+> `RegistryOwner.test.ts` RO17 and RO18 and by `SubjectAtom.test.ts`'s "a registry given two initial subjects is not built by
+> a read, and records the last at its first write".
+>
+> **A sign-out written over a node a reset emptied is a departure.** The write folded the node's current value as the
+> previous subject, and after a `reset` that is a fresh node's `undefined`, so X, a `reset`, signed out and X again kept X's
+> seed. When the node reads `undefined`, the write now takes the record's one id as the previous subject. The pure fold in
+> `SeedStanding.ts` is unchanged. Pinned by `SubjectAtom.test.ts`'s "a sign-out written over a node a reset emptied is a
+> change" and `SeededQuestion.test.ts`'s "a sign-out written after a reset spends the seed given again after it".
+>
+> **The residual is pinned.** The note above calls it "stated and not pinned"; `SubjectAtom.test.ts`'s "an initial subject is
+> recorded at its first read, not before" pins it, asserting the record is `None` straight after `AtomRegistry.make` and `One`
+> after the first read. The residual is now: a subject a registry was built with that nothing reads or writes before a
+> `reset` is never recorded, and neither is one given as a second entry for the subject atom that nothing writes before a
+> `reset`. No provider takes either path: the provider gives one entry, and every provider commit writes the subject.
+>
+> **Every write path folds.** `registry.update`, `registry.modify` and a change undone inside one `Atom.batch` go through the
+> atom's write; `SubjectAtom.test.ts` pins all three. Writing a derived copy of the subject atom (`Atom.keepAlive`,
+> `withLabel` or `withEquality` over `atoms.subject`) folds this atom set's record while the original node keeps its value,
+> so it spends seeds for a subject the questions never saw change; that fails closed and is left as it is.
+>
+> **Not yet seen: a swap of the provider's atom set.** The record is per atom set, and a commit writes only the committed
+> set's subject atom. A provider whose `atoms` prop goes from one atom set to another and back serves the first set's seed
+> again after the registry held another subject while the second set was committed. Writing every committed subject to every
+> atom set the registry has carried closes it, and moves `RegistryOwner.test.ts` RO10's assertion that the seed's atom set
+> keeps no subject after a recycle, so it waits for the owner's decision. An atom-set swap is already reported as
+> `atomsReplaced`.
+>
+> **Measured.** No existing expectation moved. `SeedStanding.ts` and `SubjectAtom.ts`, mutated together: 75 killed, 0
+> survived, 0 without coverage and 27 ignored (`SubjectAtom.ts` 14 killed and 2 ignored, the module-scope match of the
+> record's one id). `RegistryOwner.ts`, mutated alone: 28 killed, a score of 100. No Stryker disable comment was added.
 
 ---
 
