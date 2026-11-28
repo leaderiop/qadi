@@ -404,3 +404,42 @@ the subject is not in the table of 96-01-PLAN.md: refactor(96-14): derive a gate
 ## Plan 09
 
 - circular: test(96-09): pin that a changed kind re-registers across the wrap fact 3e3308db129b2d98fec3b0718b0d9aba87a64ed4 244 files, no cycle
+
+## Plan 10
+
+The two base rows of plan 09 and the existing kind entry, each seen failing under the variants that edit `sameIdentity` in a scratch clone of the base-rows commit, with the run rooted at the clone and the evidence written to the main tree.
+
+### V1: the kind term of sameIdentity dropped: both kind-change rows and the existing kind entry turn red
+- edit: sameIdentity compares atom, wraps and marker only
+- command: pnpm exec vitest run --project react packages/react/test/GateWriter.reconcile.test.ts
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |react| test/GateWriter.reconcile.test.ts > reconcile: unregistering > re-registers when only atom, kind, wraps or marker changed, updating its sibling
+AssertionError: kind: expected [ [ 'update', 'a', 'Pending' ], …(1) ] to deeply equal [ [ 'unregister', 'a' ], …(2) ]
+```
+- result: seen failing
+- red (3 of the 19 titles of the file, from the `seen-failing` run of the same clone, so the three lines above are only the first lines of the run):
+  - reconcile: unregistering > re-registers when the kind changes from useCan to Can, updating its sibling
+  - reconcile: unregistering > re-registers when the kind changes from Can to useCan, updating its sibling
+  - reconcile: unregistering > re-registers when only atom, kind, wraps or marker changed, updating its sibling
+- green (the other 16 titles): every row of the registering, the element and the keeping and updating groups, and in the unregistering group `on a real registry a changed identity keeps its id and reports no collision`, `calls each live update or unregister in order, then each registration`, `unregisters a dropped id and registers nothing` and `unregisters everything for an empty wanted map`.
+- reach: the existing kind entry sits inside the one table `it` with the `atom`, `wraps` and `marker` entries, so that `it` turns red for `kind` alone and the other three entries are not credited with it; both new rows are red because the default identity's wrap field is false on both sides, so the wrap term cannot make up for the dropped kind term.
+
+### V2: the kind term replaced by the wrap fact: both kind-change rows and the existing kind entry turn red
+- edit: the kind term replaced by the wrap fact; on the base the wrap term already exists, so this is the same text as V1
+- command: pnpm exec vitest run --project react packages/react/test/GateWriter.reconcile.test.ts
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |react| test/GateWriter.reconcile.test.ts > reconcile: unregistering > re-registers when only atom, kind, wraps or marker changed, updating its sibling
+AssertionError: kind: expected [ [ 'update', 'a', 'Pending' ], …(1) ] to deeply equal [ [ 'unregister', 'a' ], …(2) ]
+```
+- result: seen failing
+- red (3 of the 19 titles of the file, from the `seen-failing` run of the same clone, so the three lines above are only the first lines of the run):
+  - reconcile: unregistering > re-registers when the kind changes from useCan to Can, updating its sibling
+  - reconcile: unregistering > re-registers when the kind changes from Can to useCan, updating its sibling
+  - reconcile: unregistering > re-registers when only atom, kind, wraps or marker changed, updating its sibling
+- green (the other 16 titles): every row of the registering, the element and the keeping and updating groups, and in the unregistering group `on a real registry a changed identity keeps its id and reports no collision`, `calls each live update or unregister in order, then each registration`, `unregisters a dropped id and registers nothing` and `unregisters everything for an empty wanted map`.
+- reach: the existing kind entry sits inside the one table `it` with the `atom`, `wraps` and `marker` entries, so that `it` turns red for `kind` alone and the other three entries are not credited with it; both new rows are red because the default identity's wrap field is false on both sides, so the wrap term cannot make up for the dropped kind term.
+- coincides with V1: on the base the wrap term already exists in `sameIdentity`, so replacing the kind term by the wrap fact is the same edit text as dropping it; after the move the two differ and the later plan records them apart.
