@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 103
 current_phase_name: A hydration seed is never served to another subject
 status: executing
-stopped_at: Completed 103-09-PLAN.md
-last_updated: "2026-11-28T04:18:35.411Z"
+stopped_at: Completed 103-10-PLAN.md
+last_updated: "2026-11-28T05:42:15.619Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase QD-103 execution started
-state_head: 2f1f81df0b3fc54f48c74ce8f801599dd10c37b6
+state_head: 216cffe659e637d66215d3daaefe3f61127c2604
 progress:
   total_phases: 9
   completed_phases: 4
-  total_plans: 51
-  completed_plans: 51
+  total_plans: 57
+  completed_plans: 52
   percent: 44
 ---
 
@@ -800,6 +800,7 @@ Progress: [████░░░░░░] 44%
 | Phase QD-103 P06 | 12min | 2 tasks | 6 files |
 | Phase QD-103 P08 | 12min | 2 tasks | 5 files |
 | Phase QD-103 P09 | 20min | 2 tasks | 1 files |
+| Phase QD-103 P10 | 25min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -1453,6 +1454,7 @@ Progress: [████░░░░░░] 44%
 - [Phase QD-103]: INV-QD-022's read half sits in a second Enforcement paragraph beside the existing one; BEH-QD-152's reporting rule is a second requirement block
 - [Phase QD-103]: Close of SeededQuestion.ts 93.55 against base 91.94; floor of SeedStanding.ts 29 killed, none open; no killing test needed
 - [Phase QD-103]: The AX-08 scan treats spec ids (ADR, INV, BEH, CCR) as allowed; only decision, requirement, plan and phase ids are refused
+- [Phase QD-103]: 103-10: gap base measures QadiAtoms.ts only (89.47 on the untouched tree); SeededQuestion.ts is held to its phase close, SeedStanding.ts and SubjectAtom.ts to a zero-open floor; ADR-QD-217 1.3 restores the literal rule (SubjectsHeld record), decided by the owner 2026-11-28
 
 ### Pending Todos
 
@@ -1545,8 +1547,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-28T04:18:35.171Z
-Stopped at: Completed 103-09-PLAN.md
+Last session: 2026-11-28T05:42:15.417Z
+Stopped at: Completed 103-10-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
