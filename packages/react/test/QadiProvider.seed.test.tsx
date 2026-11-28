@@ -309,3 +309,55 @@ describe("a seed is spent by a sign-out, and once under StrictMode (ADR-QD-217)"
     expect(reports).toHaveLength(1);
   });
 });
+
+describe("a seed is never shown again once its provider's subject has changed, whether or not a gate was reading it (ADR-QD-217)", () => {
+  const gate = (
+    <Can policy={standing} pending="pending" fallback="denied">
+      allowed
+    </Can>
+  );
+
+  /**
+   * Mounts the gate on `reader`, unmounts only the gate and waits a real turn (the reader's node goes one macrotask
+   * later), changes the provider's subject to `between` and back with no gate mounted, then mounts the gate again.
+   */
+  const changedWhileNoGateIsMounted = async (between: AuthSubject | undefined, strict: boolean) => {
+    const atoms = atomsResolvingBy(() => Effect.never);
+    const initialValues = seededAllow(atoms);
+    const ui = (subject: AuthSubject | undefined, withGate: boolean) => {
+      const provider = (
+        <QadiProvider atoms={atoms} subject={subject} initialValues={initialValues}>
+          {withGate ? gate : null}
+        </QadiProvider>
+      );
+      return strict ? <StrictMode>{provider}</StrictMode> : provider;
+    };
+
+    const { rerender } = render(ui(reader, true));
+    await settle();
+    if (strict) expect(screen.getAllByText("allowed")).toHaveLength(1);
+    else expect(screen.getByText("allowed")).toBeDefined();
+
+    rerender(ui(reader, false));
+    await settle();
+    await turn(20);
+    rerender(ui(between, false));
+    await settle();
+    rerender(ui(reader, false));
+    await settle();
+    rerender(ui(reader, true));
+    await settle();
+
+    expect(screen.queryByText("allowed")).toBeNull();
+    expect(screen.getByText("pending")).toBeDefined();
+  };
+
+  it("a provider whose subject changes to another and back while no gate is mounted never shows the seed's allow again", () =>
+    changedWhileNoGateIsMounted(another, false));
+
+  it("a provider whose subject signs out and returns while no gate is mounted never shows the seed again", () =>
+    changedWhileNoGateIsMounted(undefined, false));
+
+  it("under StrictMode, a provider whose subject changes to another and back while no gate is mounted never shows the seed again", () =>
+    changedWhileNoGateIsMounted(another, true));
+});
