@@ -49,7 +49,7 @@
  */
 import * as Clock from "effect/Clock";
 import * as Data from "effect/Data";
-import type * as Duration from "effect/Duration";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Exit from "effect/Exit";
@@ -81,6 +81,22 @@ export interface CircuitBreakerOptions {
    * as `Duration` keeps it, and must come to whole milliseconds.
    */
   readonly resetTimeoutMs: Duration.Input;
+  /**
+   * How long a half-open probe can run before its permit's `attempt` settles.
+   *
+   * The caller that makes the store calls states it (the sink, from its deadline
+   * and the calls a probe makes), so the breaker holds no opinion of its own. A
+   * claimed half-open window is kept this much longer than an unclaimed one, so a
+   * probe that is still running is not abandoned at `resetTimeoutMs` and its
+   * success is not dropped (ADR-QD-158).
+   *
+   * Resolved once, rounded up to whole milliseconds and capped at
+   * `Number.MAX_SAFE_INTEGER`; `Duration.infinity` (no bound) gives a claimed
+   * window one more `resetTimeoutMs`. A breaker built directly in a test passes
+   * `Duration.zero`. It is not checked, because only a product of a checked
+   * positive deadline or `Duration.zero` reaches it.
+   */
+  readonly probeBound: Duration.Duration;
 }
 
 /** No write this time: the breaker is Open, or another caller holds this half-open window's probe. */
@@ -190,6 +206,8 @@ export type Event = Observe | Success | Failure | Claim | Release;
 export interface Rules {
   readonly failureThreshold: number;
   readonly resetTimeoutMillis: number;
+  /** Whole, non-negative milliseconds a claimed half-open window is kept past `resetTimeoutMillis`. */
+  readonly probeBoundMillis: number;
 }
 
 export interface Transition {
@@ -218,13 +236,18 @@ const ENTER: Record<CircuitBreakerStatus, (generation: number, now: number) => S
 };
 
 // Defense in depth alongside the release finalizer (ticket #38 / H4): a
-// half-open window that has outlived `resetTimeoutMillis` without resolving is
-// reopened on the next read, rather than left to wedge forever.
+// half-open window ages out `resetTimeoutMillis` after it began, or
+// `resetTimeoutMillis + probeBoundMillis` once its probe is claimed, and is
+// reopened on the next read. A probe that is still running is never abandoned,
+// and one that never settles is still released rather than left to wedge forever.
 const observeState: (state: State) => Arm = Match.type<State>().pipe(
   Match.tagsExhaustive({
     Closed: (closed): Arm => () => closed,
     HalfOpen: (halfOpen): Arm => (now, rules) =>
-      now - halfOpen.halfOpenAt < rules.resetTimeoutMillis ? halfOpen : "Open",
+      now - halfOpen.halfOpenAt <
+      rules.resetTimeoutMillis + (halfOpen.probeClaimed ? rules.probeBoundMillis : 0)
+        ? halfOpen
+        : "Open",
     Open: (open): Arm => (now, rules) =>
       now - open.openedAt < rules.resetTimeoutMillis ? open : "HalfOpen",
   }),
@@ -323,6 +346,19 @@ export const step =
       : { next: move, announced: undefined };
   };
 
+/**
+ * The bound a claimed half-open window is kept past `resetTimeoutMillis`, in whole milliseconds.
+ *
+ * A sub-millisecond bound rounds up so it never shortens the window, and the
+ * answer is capped so no sum of a limit leaves the safe integers' precision. A
+ * non-finite bound answers one more cooldown: a probe with no deadline cannot be
+ * told from a hung one, and a hung probe must still be released (ADR-QD-158).
+ */
+export const probeBoundMillisOf = (bound: Duration.Duration, resetTimeoutMillis: number): number =>
+  Duration.isFinite(bound)
+    ? Math.min(Math.ceil(Duration.toMillis(bound)), Number.MAX_SAFE_INTEGER)
+    : resetTimeoutMillis;
+
 /** What one event did, as `run` answers it: the state it found and the state it left. */
 interface Moved {
   readonly before: State;
@@ -400,7 +436,9 @@ export const makeCircuitBreaker = Effect.fn("qadi.audit.makeCircuitBreaker")(fun
 
   const ref = yield* Ref.make<State>(new StateClosed({ generation: 0, consecutiveFailures: 0 }));
 
-  const transition = step({ failureThreshold, resetTimeoutMillis });
+  const probeBoundMillis = probeBoundMillisOf(options.probeBound, resetTimeoutMillis);
+
+  const transition = step({ failureThreshold, resetTimeoutMillis, probeBoundMillis });
 
   /**
    * Applies one event to `ref` through `step`: every event reads and writes `ref`

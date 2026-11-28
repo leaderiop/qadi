@@ -34,6 +34,7 @@ import { encodeAuditEntry } from "./AuditEntry.ts";
 import type { AuditEntry } from "./AuditEntry.ts";
 import { AuditTrailPort, AuditWriteError } from "./AuditTrailPort.ts";
 import { AuditStagingPort } from "./AuditStagingPort.ts";
+import type { AuditStagingPortShape } from "./AuditStagingPort.ts";
 import { AuditStagingError } from "./AuditStagingPort.ts";
 import { AuditWriteOutcome, durabilityOf, UnwrittenStaging, WrittenStaging } from "./AuditWriteOutcome.ts";
 import { emitWriteOutcome, outcomePath } from "./AuditWriteReport.ts";
@@ -80,6 +81,12 @@ export interface AuditDecisionSinkOptions {
    * The limit is `Effect.timeoutOrElse`'s, shared with core's `…TimingOut`
    * ports: the store call is interrupted at the deadline and waited for, so an
    * adapter that makes itself uninterruptible is not bounded by it.
+   *
+   * It also bounds a half-open probe, so the breaker keeps a claimed half-open
+   * window `resetTimeoutMs` plus this deadline times the probe's store calls (two
+   * with staging, one without) before it reopens; with `Duration.infinity`, one
+   * more `resetTimeoutMs`. It is checked before the breaker options, so an input
+   * with several invalid options is refused for this one.
    */
   readonly storeCallTimeout?: Duration.Input;
   /**
@@ -107,6 +114,20 @@ export interface AuditDecisionSinkOptions {
 const DEFAULT_FAILURE_THRESHOLD = 5;
 const DEFAULT_RESET_TIMEOUT_MS: Duration.Input = Duration.millis(30_000);
 const DEFAULT_STORE_CALL_TIMEOUT: Duration.Input = Duration.seconds(5);
+
+/**
+ * The longest a half-open probe's store calls can run before its `attempt` settles.
+ *
+ * A probe stages and then writes when staging is wired, and only writes
+ * otherwise, each call bounded by `storeCallTimeout`; the commit runs after
+ * `attempt` has settled and is not part of the probe. This is the one place the
+ * bound is stated, never an option. `Duration.infinity` stays infinite, and the
+ * breaker gives it one more `resetTimeoutMs` (ADR-QD-158).
+ */
+export const probeBoundOf = (
+  storeCallTimeout: Duration.Duration,
+  staging: Option.Option<AuditStagingPortShape>,
+): Duration.Duration => Duration.times(storeCallTimeout, Option.isSome(staging) ? 2 : 1);
 
 /**
  * How a stage attempt went, and the commit only a staged entry has.
@@ -158,10 +179,15 @@ export const AuditDecisionSinkLive = (
     DecisionSink,
     Effect.gen(function* () {
       const trailPort = yield* AuditTrailPort;
-      const stagingPort = Option.getOrUndefined(yield* Effect.serviceOption(AuditStagingPort));
+      const staging = yield* Effect.serviceOption(AuditStagingPort);
+      const stagingPort = Option.getOrUndefined(staging);
+      // Checked before the breaker is built, so an input with several invalid
+      // options is refused for this one.
+      const storeCallTimeout = yield* checkStoreCallTimeout(options?.storeCallTimeout ?? DEFAULT_STORE_CALL_TIMEOUT);
       const breaker = yield* makeCircuitBreaker({
         failureThreshold: options?.failureThreshold ?? DEFAULT_FAILURE_THRESHOLD,
         resetTimeoutMs: options?.resetTimeoutMs ?? DEFAULT_RESET_TIMEOUT_MS,
+        probeBound: probeBoundOf(storeCallTimeout, staging),
       });
       const emitOptions = { onRefused: options?.onRefused, onOutcome: options?.onOutcome };
       const emit = (outcome: AuditWriteOutcome) => emitWriteOutcome(outcome, emitOptions);
@@ -170,7 +196,6 @@ export const AuditDecisionSinkLive = (
       // interrupted and fails with the port's own error for `entry`, its
       // cause a `TimeoutError`. Both ports' errors share the `{ entry, cause }`
       // shape, so the one constructor call here serves all three call sites.
-      const storeCallTimeout = yield* checkStoreCallTimeout(options?.storeCallTimeout ?? DEFAULT_STORE_CALL_TIMEOUT);
       const bounded = <A, E>(
         call: Effect.Effect<A, E>,
         entry: AuditEntry,

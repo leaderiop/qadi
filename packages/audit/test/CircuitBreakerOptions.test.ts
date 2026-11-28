@@ -208,4 +208,6 @@ describe("AuditDecisionSinkLive refuses an option that cannot work (BRKR-03)", (
   // `Duration.fromInput` reads the string "Infinity" as `Duration.infinity`, so it is the same opt-out.
   it.effect("storeCallTimeout 'Infinity' is accepted (no deadline)", () =>
     acceptedBySink({ storeCallTimeout: "Infinity" }));
+  it.effect("an invalid storeCallTimeout is refused before an invalid failureThreshold", () =>
+    refusedBySink({ failureThreshold: 0, storeCallTimeout: 0 }, "storeCallTimeout", 0));
 });
