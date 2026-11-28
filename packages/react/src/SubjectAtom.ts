@@ -1,0 +1,89 @@
+/**
+ * The atom set's subject atom, and the record of every subject each registry has held through it.
+ *
+ * A seed is spent by every subject its registry has held, whether or not its
+ * question was read at the time (ADR-QD-217, BEH-QD-845). Only the subject atom
+ * sees every write, and a question's reader is removed when nothing reads the
+ * question, which is exactly when a change would otherwise go unseen. So the
+ * record is written here: at every write (every `registry.set`, which every
+ * provider commit and recycle makes) and at every build (the first read of a
+ * registry's initial subject).
+ *
+ * The record is a `WeakMap` keyed by the registry, made per atom set, so a
+ * `reset` (which clears every node) keeps it and the registry's collection
+ * drops it. The write context carries no registry, so a kept-alive atom whose
+ * value is its own registry gives the write one. The build returns the node's
+ * own last value, so a host `registry.refresh` keeps the subject instead of
+ * signing it out with no write to announce it.
+ *
+ * Residual: a subject a registry was built with that nothing reads or writes
+ * before a `reset` is never recorded; no provider takes this path, because every
+ * provider commit writes the subject (ADR-QD-217).
+ *
+ * Package-private and out of the barrel (AGENTS.md §9).
+ */
+import type { AuthSubject } from "@qadi/core";
+import { subjectEquivalence } from "@qadi/core";
+import * as Equivalence from "effect/Equivalence";
+import * as Option from "effect/Option";
+import * as Atom from "effect/reactivity/Atom";
+import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import type { SubjectsHeld } from "./SeedStanding.ts";
+import { heldNone, holdSubject } from "./SeedStanding.ts";
+
+/** The subject atom and what each registry has held through it. */
+export interface SubjectAtom {
+  readonly atom: Atom.Writable<AuthSubject | undefined>;
+  /** What the registry has held: `heldNone` for one this atom never saw, and no entry is created. */
+  readonly heldIn: (registry: AtomRegistry.AtomRegistry) => SubjectsHeld;
+}
+
+/** Builds one atom set's subject atom and its record. */
+export const makeSubjectAtom = (): SubjectAtom => {
+  const held = new WeakMap<AtomRegistry.AtomRegistry, SubjectsHeld>();
+  const heldIn = (registry: AtomRegistry.AtomRegistry): SubjectsHeld =>
+    held.get(registry) ?? heldNone;
+  const fold = (
+    registry: AtomRegistry.AtomRegistry,
+    previous: AuthSubject | undefined,
+    next: AuthSubject | undefined,
+  ): void => {
+    held.set(registry, holdSubject(heldIn(registry), previous?.id, next?.id));
+  };
+  const registryOf = Atom.readable((get) => get.registry).pipe(Atom.keepAlive);
+  /**
+   * Equality for the subject atom: {@link subjectEquivalence}, tolerating `undefined`.
+   *
+   * `makeSubject`/`fromRoles` (`AuthSubject.ts`) return a fresh plain object on
+   * every call, by design. `AtomRegistry`'s write path treats *any* referentially
+   * distinct write as a real change and invalidates every dependent, and every
+   * decision atom reads the subject. A host that constructs its subject inline —
+   * `<QadiProvider subject={makeSubject({ id: user.id, roles: user.roles })} />`
+   * in a component that re-renders — would otherwise re-run every mounted
+   * decision on every render, though who is asking never changed (RC-01).
+   *
+   * The comparison is `@qadi/core`'s own `subjectEquivalence`, which `DecisionCache`'s
+   * key agrees with on every subject it can read, so a nested attribute object that
+   * is equal by structure does not count as a change either; lifted over `Option`
+   * so that an `undefined` subject equals only another.
+   */
+  const subjectsEqual = Equivalence.mapInput(
+    Option.makeEquivalence(subjectEquivalence),
+    Option.fromUndefinedOr<AuthSubject | undefined>,
+  );
+  // Kept alive: the registry removes a node nothing reads one macrotask after it is
+  // written, and the provider writes the subject before any gate reads it. It holds
+  // one value per atom set.
+  const atom: Atom.Writable<AuthSubject | undefined> = Atom.writable(
+    (get) => {
+      const own = Option.getOrUndefined(get.self<AuthSubject | undefined>());
+      fold(get.registry, undefined, own);
+      return own;
+    },
+    (ctx, next: AuthSubject | undefined) => {
+      fold(ctx.get(registryOf), ctx.get(atom), next);
+      ctx.setSelf(next);
+    },
+  ).pipe(Atom.withEquality(subjectsEqual), Atom.keepAlive);
+  return { atom, heldIn };
+};

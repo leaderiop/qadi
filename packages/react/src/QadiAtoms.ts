@@ -14,7 +14,7 @@
  * re-ran the whole evaluation in every component that asked the same question.
  */
 import type { AuthSubject, Policy, Resource, StandingEvaluationServices } from "@qadi/core";
-import { DecisionCache, subjectEquivalence } from "@qadi/core";
+import { DecisionCache } from "@qadi/core";
 import * as Effect from "effect/Effect";
 import type * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -33,6 +33,7 @@ import type { DecisionResult } from "./DecisionOutcome.ts";
 import type { AskedQuestion } from "./QuestionBook.ts";
 import { makeQuestionBook } from "./QuestionBook.ts";
 import { type SeededQuestion, DECISIONS_KEY, makeSeededQuestion } from "./SeededQuestion.ts";
+import { makeSubjectAtom } from "./SubjectAtom.ts";
 import { makeSweepScheduler, sweepForkOf } from "./SweepScheduler.ts";
 
 // `DeveloperSignals.ts` is out of the barrel — its ambient-global boundary is
@@ -193,24 +194,6 @@ export interface QadiAtomsOptions {
 }
 
 /**
- * Equality for the `subject` atom: {@link subjectEquivalence}, tolerating `undefined`.
- *
- * `makeSubject`/`fromRoles` (`AuthSubject.ts`) return a fresh plain object on
- * every call, by design. `AtomRegistry`'s write path treats *any* referentially
- * distinct write as a real change and invalidates every dependent, and every
- * decision atom reads `subject`. A host that constructs its subject inline —
- * `<QadiProvider subject={makeSubject({ id: user.id, roles: user.roles })} />`
- * in a component that re-renders — would otherwise re-run every mounted
- * decision on every render, though who is asking never changed (RC-01).
- *
- * The comparison is `@qadi/core`'s own `subjectEquivalence`, which `DecisionCache`'s
- * key agrees with on every subject it can read, so a nested attribute object that
- * is equal by structure no longer counts as a change either. This used to be a separate, shallow `Object.is`-per-key walk.
- */
-const subjectsEqual = (a: AuthSubject | undefined, b: AuthSubject | undefined): boolean =>
-  a === b || (a !== undefined && b !== undefined && subjectEquivalence(a, b));
-
-/**
  * Builds the atom set for one authorization context.
  *
  * Call this once per context, at module scope. An application that serves
@@ -222,13 +205,9 @@ export const makeQadiAtoms = (
   options?: QadiAtomsOptions,
 ): QadiAtoms => {
   const runtime = Atom.runtime(layer);
-  // Kept alive: the registry removes a node nothing reads one macrotask after it is
-  // written, and the provider writes the subject before any gate reads it. It holds
-  // one value per atom set.
-  const subject = Atom.make<AuthSubject | undefined>(undefined).pipe(
-    Atom.withEquality(subjectsEqual),
-    Atom.keepAlive,
-  );
+  // Kept alive and equal by structure, and it records every subject a registry holds
+  // (`SubjectAtom.ts`, ADR-QD-217).
+  const { atom: subject, heldIn } = makeSubjectAtom();
   // Resolved once per atom set and handed to every question, so the
   // development-mode default is decided at construction.
   const report = reporterFor(
@@ -270,6 +249,7 @@ export const makeQadiAtoms = (
         resource: question.resource,
         runtime,
         subject,
+        heldIn,
         report,
         live,
       }),

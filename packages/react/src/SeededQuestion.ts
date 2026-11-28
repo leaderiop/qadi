@@ -16,7 +16,8 @@
  * decision straight into the registry, bypassing the subject check and the
  * evaluator. A seed is read only by its own subject: `read` spends it when its
  * registry's subject is another, or leaves, and never reads it again
- * (`SeedStanding.ts`, ADR-QD-217). This file imports nothing from `HydrationEngine.ts`, `QadiAtoms.ts` or
+ * (`SeedStanding.ts`, ADR-QD-217); the registry's record of the subjects it has
+ * held spends it too, whether or not this question was read when the subject changed. This file imports nothing from `HydrationEngine.ts`, `QadiAtoms.ts` or
  * `QadiProvider.tsx`, so no cycle (counting `import type` edges, ADR-QD-037)
  * can form through it.
  *
@@ -38,8 +39,8 @@ import * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type { HydrationMismatchReporter } from "./DeveloperSignals.ts";
 import { HydrationEvent, emitHydration } from "./HydrationEvent.ts";
-import type { SeedStanding } from "./SeedStanding.ts";
-import { stepSeed } from "./SeedStanding.ts";
+import type { SeedStanding, SubjectsHeld } from "./SeedStanding.ts";
+import { stepSeedIn } from "./SeedStanding.ts";
 import type { ClientDecision, SeededDecision } from "./SeededDecision.ts";
 import { permits } from "./SeededDecision.ts";
 
@@ -156,11 +157,16 @@ export const makeSeededQuestion = (input: {
   readonly runtime: Atom.AtomRuntime<StandingEvaluationServices>;
   /** The atom set's own subject atom, the kept-alive one every question reads. */
   readonly subject: Atom.Atom<AuthSubject | undefined>;
+  /**
+   * What a registry has held through the atom set's subject atom (`SubjectAtom.ts`),
+   * read so a change made while nothing read this question still spends its seed.
+   */
+  readonly heldIn: (registry: AtomRegistry.AtomRegistry) => SubjectsHeld;
   readonly report: HydrationMismatchReporter | undefined;
   /** The question book's liveness count for this question (`BookOptions.build`). */
   readonly live: () => () => void;
 }): SeededQuestion => {
-  const { policy, resource, runtime, subject, report, live } = input;
+  const { policy, resource, runtime, subject, heldIn, report, live } = input;
   // Kept alive, so a registry given the grant keeps it however long no gate reads it.
   const grantAtom = Atom.make<SeedGrant | undefined>(undefined).pipe(Atom.keepAlive);
   const seeds = new WeakMap<SeedGrant, SeededDecision>();
@@ -212,6 +218,8 @@ export const makeSeededQuestion = (input: {
     // Subscribed, so a subject change rebuilds this reader even while the
     // computation stays `Initial` (an equal `Initial` notifies nobody).
     const current = get(subject);
+    // After the subject and before the answer: a change seen at this build spends first.
+    const held = heldIn(get.registry);
     const state = seedStateFor(get.registry);
     const result = get(computed);
     // `Initial` is the only state in which this client has never answered for
@@ -225,7 +233,7 @@ export const makeSeededQuestion = (input: {
     // still "reads exactly the atoms it read before — no reporter, no added
     // dependency, no change".
     const seeded = seededIn(get.registry);
-    const step = stepSeed(state.standing, {
+    const step = stepSeedIn(held, state.standing, {
       subjectId: current?.id,
       seededFor: seeded?.subjectId,
       answered,

@@ -20,12 +20,20 @@
  * answers in the same build as a subject change, and an answer given for another
  * subject must neither be compared with this seed nor announced.
  *
+ * The standing is stepped only when a question is read, and a question nothing
+ * reads is not stepped. So a registry also keeps a record of the subjects it has
+ * held, `SubjectsHeld`, which spends a seed whether or not its question was read
+ * when the subject changed (ADR-QD-217, BEH-QD-845). The subject atom keeps the
+ * record (`SubjectAtom.ts`); this file holds its pure fold and the step that
+ * consults it.
+ *
  * A table indexed by the standing, because the key is one this code wrote
  * (AGENTS.md §5a's third form, CCR-QD-458): a missing row is a compile error and
  * no fail-closed row is needed. Package-private and out of the barrel
  * (AGENTS.md §9).
  */
 import type { SubjectId } from "@qadi/core";
+import * as Match from "effect/Match";
 
 /** What a registry has done with a question's seed. */
 export type SeedStanding = "Unclaimed" | "Held" | "Spent";
@@ -79,3 +87,74 @@ const fromStanding: Readonly<Record<SeedStanding, (observation: SeedObservation)
 /** Steps a registry's standing for one question over one observation. */
 export const stepSeed = (standing: SeedStanding, observation: SeedObservation): SeedStep =>
   fromStanding[standing](observation);
+
+/**
+ * Every subject a registry has held, as far as a seed is concerned: none, one id, or more than that.
+ *
+ * Three shapes are all a seed's rule needs. A registry that has held one id, and
+ * only that one, may still serve a seed made for it; one that has held another id,
+ * or from which a defined subject has left, never may again.
+ */
+export type SubjectsHeld =
+  | { readonly _tag: "None" }
+  | { readonly _tag: "One"; readonly id: SubjectId }
+  | { readonly _tag: "Changed" };
+
+/** A registry that has held no subject. */
+export const heldNone: SubjectsHeld = { _tag: "None" };
+
+const heldChanged: SubjectsHeld = { _tag: "Changed" };
+
+// Built once at module scope; the arms return a function of the id, which only runs later.
+const learned = Match.type<SubjectsHeld>().pipe(
+  Match.tagsExhaustive({
+    None: () => (id: SubjectId): SubjectsHeld => ({ _tag: "One", id }),
+    One: (held) => (id: SubjectId): SubjectsHeld => (id === held.id ? held : heldChanged),
+    Changed: (held) => (): SubjectsHeld => held,
+  }),
+);
+
+const learn = (held: SubjectsHeld, id: SubjectId | undefined): SubjectsHeld =>
+  id === undefined ? held : learned(held)(id);
+
+/**
+ * The record after a subject went from `previous` to `next`.
+ *
+ * A defined subject followed by none is a departure, and `Changed`. Otherwise the
+ * previous id and then the next one are learned: `undefined` learns nothing, an id
+ * is the first one held, the same id changes nothing, and another is `Changed`.
+ * `Changed` stays `Changed`: nothing returns from it.
+ */
+export const holdSubject = (
+  held: SubjectsHeld,
+  previous: SubjectId | undefined,
+  next: SubjectId | undefined,
+): SubjectsHeld =>
+  previous !== undefined && next === undefined ? heldChanged : learn(learn(held, previous), next);
+
+const spends = Match.type<SubjectsHeld>().pipe(
+  Match.tagsExhaustive({
+    None: () => (): boolean => false,
+    One: (held) => (seededFor: SubjectId): boolean => held.id !== seededFor,
+    Changed: () => (): boolean => true,
+  }),
+);
+
+/** Whether a registry that has held these subjects must never serve a seed made for `seededFor`. */
+export const spendsSeed = (held: SubjectsHeld, seededFor: SubjectId): boolean =>
+  spends(held)(seededFor);
+
+/**
+ * {@link stepSeed}, after the record of the subjects the registry has held.
+ *
+ * A seed the record spends is spent silently, however the standing and the
+ * observation read: its question may not have been read when the subject changed.
+ */
+export const stepSeedIn = (
+  held: SubjectsHeld,
+  standing: SeedStanding,
+  observation: SeedObservation,
+): SeedStep =>
+  observation.seededFor !== undefined && spendsSeed(held, observation.seededFor)
+    ? spentSilently
+    : stepSeed(standing, observation);

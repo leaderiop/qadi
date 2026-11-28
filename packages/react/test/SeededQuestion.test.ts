@@ -1,4 +1,3 @@
-import type { AuthSubject } from "@qadi/core";
 import {
   AttributeResolver,
   EvaluationIdLive,
@@ -23,6 +22,7 @@ import { afterEach } from "vitest";
 import type { HydrationMismatch } from "../src/DeveloperSignals.ts";
 import { SeededAllow, SeededDeny, permits } from "../src/SeededDecision.ts";
 import { makeSeededQuestion } from "../src/SeededQuestion.ts";
+import { makeSubjectAtom } from "../src/SubjectAtom.ts";
 
 const subjectId = makeSubjectId("u1");
 const policy = hasRole("admin");
@@ -53,12 +53,13 @@ const questionOf = (input?: {
   readonly report?: (m: HydrationMismatch) => void;
   readonly live?: () => () => void;
 }) => {
-  const subject = Atom.make<AuthSubject | undefined>(undefined).pipe(Atom.keepAlive);
+  const { atom: subject, heldIn } = makeSubjectAtom();
   const q = makeSeededQuestion({
     policy,
     resource: undefined,
     runtime,
     subject,
+    heldIn,
     report: input?.report,
     live: input?.live ?? (() => () => {}),
   });
@@ -208,12 +209,13 @@ const seedForX = new SeededAllow({
 });
 
 const pendingQuestionOf = () => {
-  const subject = Atom.make<AuthSubject | undefined>(undefined).pipe(Atom.keepAlive);
+  const { atom: subject, heldIn } = makeSubjectAtom();
   const q = makeSeededQuestion({
     policy: goodStanding,
     resource: undefined,
     runtime: neverAnswering,
     subject,
+    heldIn,
     report: undefined,
     live: () => () => {},
   });
