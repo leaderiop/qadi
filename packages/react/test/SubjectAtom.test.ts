@@ -189,7 +189,7 @@ describe("makeSubjectAtom on a bare registry (ADR-QD-217)", () => {
     assert.deepStrictEqual(heldIn(second), { _tag: "One", id: x.id });
   });
 
-  it("two atom sets on one registry keep two records", () => {
+  it("two atom sets on one registry share one record", () => {
     const first = makeSubjectAtom();
     const second = makeSubjectAtom();
     const registry = makeRegistry();
@@ -197,6 +197,14 @@ describe("makeSubjectAtom on a bare registry (ADR-QD-217)", () => {
     registry.set(first.atom, y);
     registry.set(second.atom, x);
     assert.deepStrictEqual(first.heldIn(registry), { _tag: "Changed" });
+    assert.deepStrictEqual(second.heldIn(registry), { _tag: "Changed" });
+  });
+
+  it("an atom set that never wrote reads the record its registry's other set kept", () => {
+    const first = makeSubjectAtom();
+    const second = makeSubjectAtom();
+    const registry = makeRegistry();
+    registry.set(first.atom, x);
     assert.deepStrictEqual(second.heldIn(registry), { _tag: "One", id: x.id });
   });
 });

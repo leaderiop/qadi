@@ -546,4 +546,27 @@ describe("makeRegistryOwner", () => {
     owner.commit(second, reader, unreported);
     expect(seedServedIn(owner.registry, second)).toBe(false);
   });
+
+  it("RO23 a seed hydrated through an atom set never carried is spent by a change another set held", () => {
+    const first = pendingAtoms();
+    const second = pendingAtoms();
+    const owner = makeRegistryOwner({ atoms: first, subject: reader, initialValues: seedsFor(second) });
+
+    owner.commit(first, reader, unreported);
+    owner.commit(first, otherReader, unreported);
+    owner.commit(first, reader, unreported);
+    owner.commit(second, reader, unreported);
+    expect(owner.registry.get(second.subject)).toBe(reader);
+    expect(seedServedIn(owner.registry, second)).toBe(false);
+  });
+
+  it("RO24 a seed hydrated through an atom set never carried still serves when no other subject was held", () => {
+    const first = pendingAtoms();
+    const second = pendingAtoms();
+    const owner = makeRegistryOwner({ atoms: first, subject: reader, initialValues: seedsFor(second) });
+
+    owner.commit(first, reader, unreported);
+    owner.commit(second, reader, unreported);
+    expect(seedServedIn(owner.registry, second)).toBe(true);
+  });
 });
