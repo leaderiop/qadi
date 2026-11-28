@@ -7,12 +7,12 @@
  * combinations fired nothing that said "lost". `record` now returns exactly one
  * {@link AuditWriteOutcome} per record from the port calls alone, and a single
  * projection (`AuditWriteReport.ts`) turns it into its metrics, its log line and
- * its hooks. A twelfth case is one compile error there, and a caller's
+ * its hooks. A sixteenth case is one compile error there, and a caller's
  * `onOutcome` hook reads the same value the metrics were derived from.
  *
  * The union is closed and nested so an illegal state cannot be built: a
  * `Written` entry cannot carry a `Staged` (uncommitted) copy, because a write
- * that succeeded either committed its staged copy or failed to. Eleven leaves,
+ * that succeeded either committed its staged copy or failed to. Fifteen leaves,
  * each one a row of the table in BEH-QD-252.
  */
 import * as Data from "effect/Data";
@@ -30,15 +30,23 @@ import { unwrittenRow } from "./UnwrittenRow.ts";
  * - `StageFailed`: `stage()` failed or died; the write still ran and succeeded,
  *   so the entry is in the trail without a staged copy. Carries no cause: the
  *   pipeline has never logged one.
+ * - `StageShed`: the staging breaker was open, so `stage()` was never attempted;
+ *   the write still ran and succeeded, so the entry is in the trail without a
+ *   staged copy.
  * - `Committed`: staged, written, and the staged copy committed.
  * - `CommitFailed`: staged and written, but `commit` failed or died. The entry
  *   is durable in the trail; only the staging store's bookkeeping is stale.
+ * - `CommitShed`: staged and written, but the staging breaker was open, so
+ *   `commit` was never attempted. The entry is durable in the trail; only the
+ *   staging store's bookkeeping is stale.
  */
 export type WrittenStaging = Data.TaggedEnum<{
   NotWired: {};
   StageFailed: {};
+  StageShed: {};
   Committed: {};
   CommitFailed: { readonly cause: Cause.Cause<AuditStagingError> };
+  CommitShed: {};
 }>;
 
 /** Constructors and guards for {@link WrittenStaging}. */
@@ -52,11 +60,14 @@ export const WrittenStaging = Data.taggedEnum<WrittenStaging>();
  * - `Staged`: `stage()` succeeded; the staged copy is left alone for the
  *   caller's reconciliation (ticket #5), so the entry is recoverable.
  * - `StageFailed`: `stage()` failed or died; nothing holds the entry.
+ * - `StageShed`: the staging breaker was open, so `stage()` was never
+ *   attempted; nothing holds the entry.
  */
 export type UnwrittenStaging = Data.TaggedEnum<{
   NotWired: {};
   Staged: {};
   StageFailed: {};
+  StageShed: {};
 }>;
 
 /** Constructors and guards for {@link UnwrittenStaging}. */

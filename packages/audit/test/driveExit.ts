@@ -76,12 +76,16 @@ const readCounts = Effect.gen(function* () {
       skipped_open: yield* count(STAGING_COUNTERS.skipped_open),
       failed_open: yield* count(STAGING_COUNTERS.failed_open),
       commit_failed: yield* count(STAGING_COUNTERS.commit_failed),
+      stage_shed: yield* count(STAGING_COUNTERS.stage_shed),
+      commit_shed: yield* count(STAGING_COUNTERS.commit_shed),
     } satisfies LabelCounts<StagingLabel>,
     lost: {
       "write_failed/not_wired": yield* count(LOST_COUNTERS.write_failed.not_wired),
       "write_failed/failed": yield* count(LOST_COUNTERS.write_failed.failed),
       "skipped_open/not_wired": yield* count(LOST_COUNTERS.skipped_open.not_wired),
       "skipped_open/failed": yield* count(LOST_COUNTERS.skipped_open.failed),
+      "write_failed/shed": yield* count(LOST_COUNTERS.write_failed.shed),
+      "skipped_open/shed": yield* count(LOST_COUNTERS.skipped_open.shed),
     },
   };
 });
@@ -154,6 +158,8 @@ export const driveExit = (spec: ExitSpec): Effect.Effect<ExitObservation, Invali
             skipped_open: stagingOf("skipped_open"),
             failed_open: stagingOf("failed_open"),
             commit_failed: stagingOf("commit_failed"),
+            stage_shed: stagingOf("stage_shed"),
+            commit_shed: stagingOf("commit_shed"),
           },
           lost: lostTotal(after) - lostTotal(before),
           lostLabels: lostLabelsMoved(before, after),
