@@ -1,9 +1,10 @@
 ---
 phase: QD-103-a-hydration-seed-is-never-served-to-another-subject
-verified: 2026-11-28T06:00:00Z
-status: gaps_found
-score: 4/5 must-haves verified
+verified: 2026-11-28T06:48:42Z
+status: human_needed
+score: 5/5 must-haves verified
 covered_files:
+  - .changeset/react-seed-read-only-by-its-own-subject.md
   - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-01-PLAN.md
   - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-01-SUMMARY.md
   - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-02-PLAN.md
@@ -22,168 +23,187 @@ covered_files:
   - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-08-SUMMARY.md
   - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-09-PLAN.md
   - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-09-SUMMARY.md
+  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-10-PLAN.md
+  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-10-SUMMARY.md
+  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-11-PLAN.md
+  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-11-SUMMARY.md
+  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-12-PLAN.md
+  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-12-SUMMARY.md
+  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-13-PLAN.md
+  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-13-SUMMARY.md
+  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-14-PLAN.md
+  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-14-SUMMARY.md
+  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-15-PLAN.md
+  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-15-SUMMARY.md
+  - apps/website/src/content/docs/docs/packages/react/hydration.md
+  - packages/react/src/QadiAtoms.ts
+  - packages/react/src/RegistryOwner.ts
   - packages/react/src/SeedStanding.ts
   - packages/react/src/SeededQuestion.ts
+  - packages/react/src/SubjectAtom.ts
+  - packages/react/test/QadiAtoms.test.ts
   - packages/react/test/QadiProvider.seed.test.tsx
+  - packages/react/test/RegistryOwner.test.ts
   - packages/react/test/SeedStanding.test.ts
   - packages/react/test/SeededQuestion.test.ts
-covered_digest: "v4:sha256:f34c83fbe3ab06d15ca302692978a02b3e1d80ca08f87502582d58fa9ce60945"
+  - packages/react/test/SubjectAtom.test.ts
+  - spec/README.md
+  - spec/behaviors/19-hydration.md
+  - spec/decisions/217-a-seed-is-read-only-by-its-own-subject.md
+covered_digest: "v4:sha256:006d84c73ea0af2ee17400dfc9dcb46ab674645c34e3d7cb1426202fdaf61610"
 behavior_unverified: 0
 overrides_applied: 0
-gaps:
-  - truth: "X to Y to X never brings the seed back (SEED-02, roadmap success criterion 2), including a change made and undone while nothing reads the question"
-    status: partial
-    reason: "The standing is stepped only when the question reader is built; an unobserved X to Y to X (or X to signed out to X) leaves it Held, so X own seed covers X first frames again. Owner decision 2026-11-28: make the rule literal (runtime closure), not an override."
-    artifacts:
-      - path: "packages/react/src/SeededQuestion.ts"
-        issue: "read steps the standing from the subject it sees at build time only; no record of subjects the registry held while the reader was not built"
-      - path: "packages/react/test/SeededQuestion.test.ts"
-        issue: "the describe pinning the unobserved X to Y to X as a stated limit must flip to: the seed is spent"
-    missing:
-      - "a per-registry record of every subject the registry has held (ids seen and whether a defined subject left), kept eagerly from the registry and surviving a recycle, which read consults so an unobserved change spends the seed"
-      - "the narrowed wording (ADR-QD-217 amendment, BEH-QD-845, BEH-QD-517, changeset, website, CCR-QD-496) restored to the literal rule"
-      - "tests: unobserved X to Y to X and X to signed out to X spend the seed; recycle and StrictMode keep it spent; mutation floor on the new rule code"
+re_verification:
+  previous_status: gaps_found
+  previous_score: 4/5
+  gaps_closed:
+    - "X to Y to X never brings the seed back (SEED-02, roadmap success criterion 2), including a change made and undone while nothing reads the question"
+  gaps_remaining: []
+  regressions: []
+advisory:
+  - finding: "An atom set whose grants a registry was built with, but which the provider had not yet committed, does not see a subject change made while another atom set was the provider's. Swapping to it later serves its seed for X after the registry held Y."
+    category: other
+    reason: "Found by a scratch probe at HEAD bc6b4e18: built with atoms=A and initialValues=hydrate(B), commit A X, A Y, A X, then B X; the B seed is served (P1 served: true). The record is per atom set and RegistryOwner carries only sets it was built from or committed (RegistryOwner.ts:84, :100). It needs two misuses together: initialValues hydrated through a different atom set than the provider's first `atoms`, then an `atoms` swap, which is already reported as `atomsReplaced`. Only the seed's own subject X can read it, so this is not a cross-subject leak. Routed to the owner as the human item below. Close it, or state it as a third residual next to the two already listed."
+    evidence_status: "deterministic probe (scratchpad Probe.test.ts, P1); not a committed test"
+human_verification:
+  - test: "Decide on the uncarried-atom-set residual (advisory 1). The repro: a provider built with `atoms={A}` and `initialValues` hydrated through atom set B, then subject X to Y to X, then `atoms={B}`. Afterwards B's seed for X is served."
+    expected: "Either accept it as a stated residual, by naming it beside the other two in ADR-QD-217's 1.5/1.6 note and BEH-QD-845's out-of-scope paragraph (an override is then valid), or ask for it to be closed. Closing it means a record per registry that does not depend on which atom set was carried."
+    why_human: "BEH-QD-845's MUST ('a registry that has held a defined subject with another id ... MUST spend the seed') is literally broken on this path. The path needs a host misconfiguration plus a reported atoms swap, and only the seed's own subject can read the seed. Whether that is an acceptable residual under 'Make it literal' is the owner's call, not the verifier's."
 ---
 
-# Phase 103: A hydration seed is never served to another subject — Verification Report
+# Phase 103: A hydration seed is never served to another subject (Verification Report)
 
 **Phase Goal:** A server-rendered seed made for subject X is never shown to a provider whose subject is Y, nor to nobody after a logout, and once spent it never comes back.
-**Verified:** 2026-11-28
+**Verified:** 2026-11-28T06:48:42Z
 **Status:** human_needed
-**Re-verification:** No — initial verification
+**Re-verification:** Yes. This follows the gap closure (plans 103-10 to 103-15), the gap's code review fixes and the WR-01 follow-up (19fdeadb, b9c12de2, f002791b).
 
-## Verdict on the goal
+## Verdict
 
-The two security claims of the goal are met in the code: no subject other than the seed's own can read the seed, and a sign-out spends it. The third claim, "once spent it never comes back", is met for every seed a read of its question has spent. It is not met for one narrow path: a subject change made and undone while nothing reads the question (X to Y to X, or X to signed out to X, with no gate mounted). There the seed is never spent, and X's own seed can cover X's first frames again. No other subject can ever read it, and X's own first answer supersedes it. I consider the goal met as the phase now states it (ADR-QD-217, BEH-QD-845, changeset, website). I do not consider the roadmap's literal wording "X to Y to X never brings the seed back" met without an owner decision, because the weakening of that clause was chosen autonomously. Hence `human_needed`, not `passed`.
+The gap is closed in the code, the tests and the spec. An unobserved X to Y to X, and an unobserved X to signed out to X, now spend the seed. This holds on a bare registry, through the provider, under StrictMode, across a recycle and across an atom-set swap and back. I traced it in the source and saw it in tests that pass at HEAD.
 
-One more fact belongs to the plain reading of the goal. For one frame after the provider's `subject` prop changes X to Y, the registry still holds X (the provider writes the subject in an effect, `QadiProvider.tsx` effect with the long comment on ticket 34), so a not-yet-spent seed for X can render in that frame. This is not a Phase 103 gap: it is the "accepted one-frame window" that Phase 104 (SUBJ-01, SUBJ-02) exists to close, and Phase 103's own roadmap entry ties the enforcement point to `read`, not to the prop.
+The narrowed rule is withdrawn everywhere it was stated as current. It survives only as dated history that is explicitly superseded.
 
-## Goal Achievement
+All four previously verified must-haves still hold.
 
-### Observable Truths (ROADMAP success criteria are the contract)
+I found one new path, by a probe, that the record does not see: an atom set the provider had not yet committed, but whose grants the registry was built with. It needs two misuses together and reaches only the seed's own subject. It literally breaks BEH-QD-845's MUST, so I am routing it to the owner rather than calling `passed`. No BLOCKER.
+
+## Gap closure: the failed truth and each `missing` item
+
+| `missing` item | Status | Evidence |
+| -------------- | ------ | -------- |
+| A per-registry record of every subject held, kept eagerly from the registry, surviving a recycle, consulted by `read` | VERIFIED | `SeedStanding.ts:98-160`: `SubjectsHeld` is `None`/`One`/`Changed`. `holdSubject` treats a defined subject followed by `undefined` as `Changed`, and `Changed` absorbs everything. `spendsSeed` and `stepSeedIn` spend silently before the standing table. `SubjectAtom.ts:60-109`: a `WeakMap<AtomRegistry, SubjectsHeld>` per atom set, folded in the write (`:105`, every `set`/`update`/`modify`) and the build (`:98`). A write over a node emptied by a reset takes the record's one id as the previous subject (same line). `SeededQuestion.ts:223-237`: `read` reads `heldIn(get.registry)` after the subscribed `get(subject)` and calls `stepSeedIn`. Wiring: `QadiAtoms.ts:211` builds it and `:253` passes `heldIn` to every question. `RegistryOwner.ts:72-78` gives one initial entry for the subject atom. `RegistryOwner.ts:84, :100`: every commit writes the subject to every carried atom set. |
+| Narrowed wording restored to the literal rule (ADR-QD-217, BEH-QD-845, BEH-QD-517, changeset, website, CCR-QD-496) | VERIFIED | ADR-QD-217 is Rev 1.6. Its 1.3 note states the literal rule and says "This note supersedes the one above, which stays as history". The 1.5/1.6 notes add one initial value, the sign-out after a reset, the pinned residual and the atom-set swap. BEH-QD-845's REQUIREMENT reads "... MUST spend the seed, whether or not a read of its question saw the change" (`19-hydration.md:463-469`), and its body states X to Y to X and X to signed out to X with no gate mounted (`:517-521`). BEH-QD-517's REQUIREMENT reads "... whether or not its question was read at the time" (`:420-428`). The changeset and the website (`hydration.md:134-138`) both say "whether or not a guard was reading that question at the time ... never comes back". The CCR-QD-496 row keeps the narrowed sentence in its first paragraph, but its "The gap: the literal rule" paragraph withdraws it explicitly; change history is exempt (AGENTS.md section 15). A grep of `spec`, `website`, `.changeset` and `packages/react` for the narrowed phrases finds nothing current outside the ADR's history note and that withdrawn CCR sentence. |
+| Tests: unobserved X to Y to X and X to signed out to X spend; recycle and StrictMode keep it spent; mutation floor on the new code | VERIFIED | `SeededQuestion.test.ts:364-480`: the describe "a seed is spent by every subject its registry has held, whether or not its question was read at the time". The flipped row (`:372`) now ends `assert.isUndefined`. Other rows cover the sign-out and return (`:403`), the recycle (`:418`), the host read before a recycle, the refresh and the per-registry independence (`:463`). `QadiProvider.seed.test.tsx:313-362`: three provider rows, one under StrictMode. `SubjectAtom.test.ts`: 21 rows (set, update, modify, batch, reset, two initial values, two atom sets). `RegistryOwner.test.ts` RO17 to RO22. `103-RED-EVIDENCE.md` "## Gap" records 9 RED failures on the base, with both test commits before any src edit. Mutation: `103-mutation-floor-gap.json` (head 7f7c7dc0) has `SeedStanding.ts` 61 killed and `SubjectAtom.ts` 14 killed, 0 survived, 0 no-coverage. `git diff 7f7c7dc0 HEAD` on both files is empty. `103-mutation-gap-close.json` has `SeededQuestion.ts` at 93.55, tying its phase close, and `QadiAtoms.ts` at 100 against 89.47 at the gap base. `RegistryOwner.ts` at "30 killed, 0 survived" comes only from a commit message (b9c12de2) and the ADR, not a JSON record. All three files are in `stryker.react.mjs:72-74`. |
+
+## Observable Truths (ROADMAP success criteria)
 
 | # | Truth | Status | Evidence |
 | - | ----- | ------ | -------- |
-| 1 | Regressions written on the base are RED and green after: a seed for X served after the subject becomes Y while X's check is pending, and indefinitely after the subject becomes `undefined` (SEED-01) | VERIFIED | `103-RED-EVIDENCE.md` records the failing text on the unchanged source: 6 failed in `SeededQuestion.test.ts`, 2 failed in `QadiProvider.seed.test.tsx`, the kept rows green. `git log` shows both `test(103-02)` commits (`472dfaf2`, `09097eac`) before the one src commit `b63cfc1b`. The red window script self-tested. After the fix `pnpm vitest run packages/react < /dev/null`: 46 files, 757 tests pass (run by me). |
-| 2 | `read` spends the seed when the subject is defined and its id differs, and when it goes defined to `undefined`; `undefined` from mount still serves the seed; X to Y to X never brings the seed back (SEED-02) | PARTIAL — see human item | Rule in `SeedStanding.ts` (`open`, standing table `Unclaimed`/`Held`/`Spent`) and wired in `SeededQuestion.ts` `read` (`get(subject)`, `stepSeed`, `step.next !== "Spent"`). Another id spends before the answer is looked at; `Held` plus `undefined` spends; `Unclaimed` plus `undefined` serves. `Spent` is a per-registry `WeakMap` entry and `fromStanding.Spent` returns `Spent` for every observation, so an observed X to Y to X, a sign-out and return, and a registry `reset` with a re-given grant never bring it back (tests: "a seed spent by another subject does not come back...", "a registry reset and given its grant again still does not read the seed", provider sign-out row). Not met literally: the standing is stepped only when the reader is built, and the reader is removed a macrotask after its last gate unmounts. An unobserved X to Y to X leaves the standing `Held`, and the next mount serves X's own seed. This is pinned as the stated limit by the test "a subject change made and undone while nothing reads the question is not seen: its own seed covers again", and the other order by "a subject change seen only by the next read spends the seed for good". |
-| 3 | An end-to-end test through `QadiProvider` shows a seed hydrated for one subject is never shown to a provider whose subject differs; `QadiProvider.test.tsx` render-sequence tests unchanged (SEED-03) | VERIFIED | `QadiProvider.seed.test.tsx` adds rows: another subject from mount renders pending, change to another and back never shows the seed, sign-out, two StrictMode rows. `QadiProvider.test.tsx` is not in `git diff --stat` of `packages/react/test` (only 3 test files changed: the seed provider test, `SeedStanding.test.ts` new, `SeededQuestion.test.ts`). The one expectation change (liveness order array in `SeededQuestion.test.ts`) is the owner-approved one (103-CONTEXT.md, 2026-11-28); the removed-line scan in `103-CLOSE.md` shows 3 removed lines and I found no other changed assertion. |
-| 4 | The pure spend rule sits in a file the React mutation gate measures, and the touched files' Stryker scores do not fall (SEED-03) | VERIFIED | The rule is the new `packages/react/src/SeedStanding.ts`; `stryker.react.mjs` lists it (line 70). `103-mutation-base.json`: `SeededQuestion.ts` 91.94. `103-mutation-close.json`: 93.55 (higher). `103-mutation-floor.json` (re-measured after the review's IN-01 rewrite): `SeedStanding.ts` 30 killed, 0 survived, 0 open, score 100. Not re-run by me (Stryker is out of scope of `check:pr`); relied on the committed JSON, whose heads and counts are consistent with the later diffs (only comments changed in `SeededQuestion.ts` after the close head). |
-| 5 | INV-QD-022 and BEH-QD-151 restated, `DECISION_READ_BUDGET` unchanged (SEED-04) | VERIFIED | `spec/invariants.md` Rev 1.243: INV-QD-022 retitled "...and is read only by that subject" with the read half stated. BEH-QD-151 restated in `spec/behaviors/19-hydration.md` Rev 1.33, BEH-QD-845 new, BEH-QD-517 restated. `git diff` of `scripts/check-house-style.mjs`, `AGENTS.md` is empty, so no budget moved; `SeededQuestion.ts` stays at its budgeted count of 2 and `SeedStanding.ts` touches no `AsyncResult` token. |
+| 1 | Regressions RED on the base, green after (SEED-01) | VERIFIED (regression) | Unchanged since the first verification. The RED evidence and commit order still stand. `pnpm vitest run packages/react < /dev/null`, run by me at HEAD: 840 tests passed. |
+| 2 | `read` spends on another id and on defined to `undefined`; `undefined` from mount serves; X to Y to X never brings the seed back (SEED-02) | VERIFIED | Previously PARTIAL. I traced every path a provider takes: built with one atom set, a commit on every change, and a swap and back. For X to Y to X with no reader, the commit of Y folds `One X` to `Changed`, and the next build of `read` sees `spendsSeed(Changed) = true` and spends. For X to `undefined` to X: `Changed`. For `undefined` from mount then X: `None` to `One X`, so the seed is served. For `undefined` from mount then Y: `One Y` spends. Pinned by the tests above. My scratch probe agreed: P2 (X, Y, X through `makeRegistryOwner`, nothing read) is not served, P4 (`undefined`, X, `undefined`, X) is not served, and the P3 control is served. One literal exception sits outside the provider's intended use (advisory 1, human item). |
+| 3 | E2E through `QadiProvider`; `QadiProvider.test.tsx` render sequences unchanged (SEED-03) | VERIFIED (regression) | `git diff --stat 03fa8a9f^ HEAD -- packages/react/test/QadiProvider.test.tsx` is empty. `QadiProvider.seed.test.tsx` has three new provider rows for the unobserved change, all passing. |
+| 4 | Spend rule in a mutation-gated file; touched files' scores do not fall (SEED-03) | VERIFIED (regression) | As above. No touched file's score fell, and the floor files have 0 survivors. |
+| 5 | INV-QD-022 and BEH-QD-151 restated; `DECISION_READ_BUDGET` unchanged (SEED-04) | VERIFIED (regression) | `spec/invariants.md` Rev 1.244 states the literal rule for INV-QD-022 and INV-QD-317. `git diff --stat 03fa8a9f^ HEAD -- scripts/check-house-style.mjs AGENTS.md packages/react/src/index.ts spec/overview.md` is empty. `SeedStanding.ts` and `SubjectAtom.ts` contain no `AsyncResult.` token. |
 
-**Score:** 4/5 truths verified (truth 2 held for a human decision; 0 behavior-unverified).
+**Score:** 5/5 truths verified (0 behavior-unverified).
 
-### Cross-subject safety, traced independently of the SUMMARYs
+## Required Artifacts
 
-I traced `stepSeed` over every cell. The reader reads `get(subject)` on each build, and the subject check happens before the answer check, so:
+| Artifact | Status | Details |
+| -------- | ------ | ------- |
+| `packages/react/src/SubjectAtom.ts` | VERIFIED | 110 lines. Imported by `QadiAtoms.ts:36` and used at `:211`. Mutation-gated. |
+| `packages/react/src/SeedStanding.ts` | VERIFIED | `SubjectsHeld`, `holdSubject`, `spendsSeed`, `stepSeedIn`. Dispatch is `Match.tagsExhaustive`, hoisted to module scope. No cast, no `switch`. |
+| `packages/react/src/SeededQuestion.ts` | VERIFIED | `read` calls `stepSeedIn(held, ...)` (`:237`). |
+| `packages/react/src/QadiAtoms.ts` | VERIFIED | Passes `heldIn` to every question (`:253`). |
+| `packages/react/src/RegistryOwner.ts` | VERIFIED | One subject entry (`:72-78`). The `carried` set is written on every commit (`:84`, `:100`). A recycle writes back the latest only (`:87-92`). |
+| `packages/react/test/SubjectAtom.test.ts` | VERIFIED | New. Passes. |
 
-- subject Y from mount, seed for X, standing `Unclaimed`: spent, never served.
-- X seen (`Held`), then Y or `undefined`, observed or not at the time of the change: the next build that sees Y, or the signed-out state, spends it. A hidden gate does not help another subject, because the first build after a change compares the current id with the seed's id.
-- X seen, unobserved sign-out and sign-in as Y: first build sees Y, spent.
-- `Unclaimed` with the subject `undefined`: the seed is served (the first frame it exists for), as SEED-02 requires.
-- A late grant after the registry saw another subject (`open` keeps `Unclaimed` when no seed is held) is the one theoretical hole; grants are given only at registry creation (`RegistryOwner.ts:62-64`) and `reset` clears the node, so it is unreachable in production. Confirmed by reading `RegistryOwner.ts`, `QadiProvider.tsx` and `seededIn`.
-
-So the only way a seed is read again after the reader missed a transition is the same-id return, never another subject.
-
-### Required Artifacts
-
-| Artifact | Expected | Status | Details |
-| -------- | -------- | ------ | ------- |
-| `packages/react/src/SeedStanding.ts` | pure closed standing table | VERIFIED | 81 lines, table-indexed dispatch (AGENTS.md section 5a third form), no `switch`, no cast |
-| `packages/react/src/SeededQuestion.ts` | `read` applies it | VERIFIED | imports `stepSeed`; `read` subscribes the subject and applies `step.next`/`step.announce` |
-| `packages/react/test/SeedStanding.test.ts` | every cell | VERIFIED | new file, passes |
-| `packages/react/test/SeededQuestion.test.ts`, `QadiProvider.seed.test.tsx` | RED rows, kept rows, provider rows | VERIFIED | pass |
-| `.changeset/react-seed-read-only-by-its-own-subject.md` | `@qadi/react` patch | VERIFIED | one file, front matter exactly `"@qadi/react": patch`, wording carries the narrowed rule |
-| `spec/decisions/217-a-seed-is-read-only-by-its-own-subject.md` | ADR with AX-03 table | VERIFIED | table names `Hydration.dehydrate` and `Hydration.hydrate` with `effect/reactivity/Hydration.ts:94` and `:166` and says why they do not fit; dated 2026-11-28 amendment states the narrowing |
-| `stryker.react.mjs` | lists the new module | VERIFIED | line 70 |
-
-### Key Link Verification
+## Key Link Verification
 
 | From | To | Via | Status |
 | ---- | -- | --- | ------ |
-| `SeededQuestion.ts` `read` | `SeedStanding.ts` `stepSeed` | import and call per build | WIRED |
-| `read` | registry subject atom | `get(subject)`, subscribed | WIRED |
-| `seedState` | registry | `WeakMap<AtomRegistry, SeedState>` | WIRED (survives reader removal and `reset`, pinned by the recycle row) |
+| `SubjectAtom.ts` write/build | `SeedStanding.ts` `holdSubject` | `fold` | WIRED |
+| `SeededQuestion.ts` `read` | record | `heldIn(get.registry)` then `stepSeedIn` | WIRED |
+| `QadiAtoms.ts` | `SeededQuestion.ts` | `heldIn` input | WIRED |
+| `RegistryOwner.ts` commit | every carried atom set's subject atom | `registry.set(each.subject, subject)` | WIRED |
+| `QadiProvider.tsx:273` | `RegistryOwner.commit` | effect on `[owner, atoms, subject]` | WIRED |
 
-### Data-Flow Trace (Level 4)
-
-`current?.id` flows from the registry's subject atom, `seeded?.subjectId` from the grant node, `answered` from the freshly computed `AsyncResult`. No hardcoded or static source. FLOWING.
-
-### Behavioral Spot-Checks
+## Behavioral Spot-Checks
 
 | Behavior | Command | Result | Status |
 | -------- | ------- | ------ | ------ |
-| React suite incl. new rows | `pnpm vitest run packages/react < /dev/null` (repo root) | 46 files, 757 tests passed | PASS |
-| Structural scan of added src lines | grep for `switch (`, `fnUntraced`, `!`, `any`, `async`/`await`, `console.`, `process.env`, ambient clock, `Record<string, unknown>`, `Stryker disable`, module `let`/`var`, ` as ` | one hit, line 20 of the added lines, doc-comment prose ("answers in the same build as a subject change") | PASS (no code hit) |
-| Plan/phase/requirement ids in shipped src, tests, changeset, website | grep over the diff of added lines | no hits | PASS |
-| Commit order | `git log --reverse` on `packages/react/{src,test}` | both RED test commits precede `fix(103-04)` | PASS |
-| Forbidden paths | `git diff --name-only` for `milestones`, `config.json`, `state.json` | none | PASS |
+| React suite at HEAD | `pnpm vitest run packages/react < /dev/null` (repo root) | 840 passed | PASS |
+| Unobserved X to Y to X through the owner | scratch probe P2 (separate vitest config, nothing in the repo written) | not served | PASS |
+| `undefined`, X, `undefined`, X through the owner | probe P4 | not served | PASS |
+| Control: X only | probe P3 | served | PASS |
+| Atom set B, never carried, with grants given at build; X, Y, X under A; then swap to B | probe P1 | **served** | see advisory 1 |
+| Anti-pattern scan of `git diff 9f8c6ad0 HEAD -- packages/react/src` | grep for debt markers, `switch (`, casts, `!`, `any`, async/await, console, ambient clock, Stryker disable, phase ids | only namespace-import lines match | PASS |
+| Forbidden paths | `git diff --name-only 9f8c6ad0 HEAD` for milestones/config/state | none | PASS |
 
-I did not re-run `pnpm check:pr`; the orchestrator reports exit 0 (18 of 19 steps) after the review fixes, and `103-CLOSE.md` lists the steps. I did not re-run Stryker.
+Merge gate: per the orchestrator, `pnpm check:pr` exited 0 at bc6b4e18 (18/18 steps, 7737 tests). I did not re-run it, and I did not run Stryker.
 
-### Probe Execution
+## Probe Execution
 
-Step 7c: SKIPPED. No probe-based verification is declared by the phase.
+Step 7c: SKIPPED. The phase declares no `probe-*.sh`. The scratch probe above is a verifier spot-check, not a phase probe.
 
-### Requirements Coverage
+## Requirements Coverage
 
-Every requirement ID of the phase appears in at least one PLAN's `requirements:` frontmatter and in REQUIREMENTS.md; none is orphaned.
+| Requirement | Status | Evidence |
+| ----------- | ------ | -------- |
+| SEED-01 | SATISFIED | RED evidence for the base and for the gap |
+| SEED-02 | SATISFIED | Every case named, including the unobserved change, on every intended provider path. Literal exception: advisory 1 |
+| SEED-03 | SATISFIED | Provider rows; mutation floors |
+| SEED-04 | SATISFIED | INV-QD-022 and BEH-QD-151 restated; no budget moved |
+| AX-01 to AX-08 | SATISFIED | As in the first verification. Gate exit 0 is reported by the orchestrator. No ids in shipped files. One patch changeset. No export added. |
 
-| Requirement | Source plan | Status | Evidence |
-| ----------- | ----------- | ------ | -------- |
-| SEED-01 | 103-02, 103-04 | SATISFIED | RED evidence recorded; rows green |
-| SEED-02 | 103-04, 103-05 | SATISFIED WITH LIMIT | All named cases hold; the "X to Y to X never brings the seed back" bullet holds only when a read observed the leave (human item) |
-| SEED-03 | 103-05, 103-08 | SATISFIED | provider rows, rule in a mutation-gated file, scores not lower |
-| SEED-04 | 103-06 | SATISFIED | INV-QD-022, BEH-QD-151 restated; budget unchanged |
-| AX-01 | 103-09 | SATISFIED (orchestrator-reported) | `check:pr` exit 0 after the review fixes; not re-run by me |
-| AX-02 | 103-01, 103-03, 103-06, 103-08 | SATISFIED | ADR-QD-217, CCR-QD-496, BEH-QD-845 reserved and written; no INV reserved (INV-QD-022 restated in place) |
-| AX-03 | 103-03, 103-04 | SATISFIED | ADR table with `file:line` |
-| AX-04 | 103-04, 103-09 | SATISFIED | my own scan matches `103-CLOSE.md` |
-| AX-05 | 103-01, 103-05, 103-08 | SATISFIED | scores as above; coverage per `103-CLOSE.md` (react 99.55 statements) |
-| AX-06 | 103-02, 103-04 | SATISFIED | RED first, text recorded |
-| AX-07 | 103-07, 103-09 | SATISFIED | one patch changeset; `index.ts`, `spec/overview.md` unchanged (no export added) |
-| AX-08 | 103-02, 103-07, 103-09 | SATISFIED | no ids in shipped files; nothing pushed, released or merged; no milestone path touched |
+## Anti-Patterns and Info
 
-### Anti-Patterns Found
+| File | Line | Finding | Severity |
+| ---- | ---- | ------- | -------- |
+| `spec/decisions/217-a-seed-is-read-only-by-its-own-subject.md` | 307 | The text says each commit writes "the committed set first", but since b9c12de2 the code writes in the order the sets were first carried (`RegistryOwner.ts:84, :100`). This does not affect safety, because every write is synchronous and each set has its own record. | Info (doc drift) |
+| `spec/README.md` | 425 | The CCR-QD-496 row's ADR parenthetical stops at 1.5, though the header says Rev 1.6. Its gap paragraph says "one residual is stated and not pinned", which the code-review paragraph later corrects. | Info |
+| scratch probe P1 | n/a | An uncarried atom set does not see a subject change (advisory 1) | Warning, routed to human |
 
-None blocking. The one grep hit is prose in a doc comment. No TBD/FIXME/XXX debt markers in the phase's src diff.
+No debt markers (TBD/FIXME/XXX) appear in the phase's src diff.
 
-### Prior-phase regression check (Phase 102)
+## Accepted residuals (judged, not re-raised)
 
-`102-VERIFICATION.md` is `passed` with one owner override (CKEY-04). Phase 103's src diff touches only `packages/react/src/SeedStanding.ts` and `SeededQuestion.ts`; no `@qadi/core` file changed, so the cache key work of Phase 102 cannot regress from this phase. The full react suite and (per the orchestrator) `check:pr` pass.
+- **An initial subject on a hand-built registry that nothing reads or writes before a `reset`.** Pinned by `SubjectAtom.test.ts:34` and stated in BEH-QD-845. The provider never takes this path: it gives one entry, and every commit writes the subject. Acceptable.
+- **Writing a derived copy of the subject atom spends seeds.** This fails closed. It is stated in ADR 1.5. Acceptable.
+- **The one-frame window after a prop change.** Deferred to Phase 104 (SUBJ-02). Unchanged.
 
-### Deferred Items
+## Deferred Items
 
 | # | Item | Addressed In | Evidence |
 | - | ---- | ------------ | -------- |
-| 1 | One-frame render window where the provider's subject prop is Y but the registry still holds X, so a not-yet-spent seed for X can render in that frame | Phase 104 | Roadmap Phase 104 SUBJ-02: "While the provider's subject prop and the registry's subject differ, every surface reports Rechecking, for every outcome other than Pending" |
+| 1 | One-frame render window: the provider's subject prop is Y while the registry still holds X | Phase 104 | SUBJ-02: "While the provider's subject prop and the registry's subject differ, every surface reports Rechecking" |
 
-### Owner Decision (2026-11-28)
+## Human Verification Required
 
-The owner chose to make the rule literal: an unobserved X to Y to X must also spend the seed. The item below is now a gap for gap-closure plans, not an override.
+### 1. Accept or close the uncarried-atom-set residual
 
-### Former Human Verification Item
+**Test:** Build a provider with `atoms={A}` and `initialValues={hydrateDecisions(B, payloadForX, X)}`. Commit X, then Y, then X with atoms A. Then commit X with `atoms={B}`.
+**Expected:** Under the literal rule, B's seed for X is not served. At HEAD it is served, because B's record never saw Y.
+**Why human:** This is a literal breach of BEH-QD-845's MUST. It is reachable only when a host passes initialValues from an atom set other than the provider's first `atoms` and then swaps `atoms`, which already raises `atomsReplaced`. Only X can read the seed. Whether it is a third stated residual or must be closed is the owner's call under "Make it literal".
 
-#### 1. Accept or reject the narrowed "never comes back" rule
-
-**Test:** Read ADR-QD-217's 2026-11-28 amendment and the "stepped when its question is read" describe in `SeededQuestion.test.ts`, then decide.
-**Expected:** Either accept, in which case record it as an override, or ask for the runtime closure.
-**Why human:** The roadmap and SEED-02 say "X to Y to X never brings the seed back". The shipped rule is "a spend is what a read of the question sees". The difference is a same-id stale cover of X's own first frames, which can occur only when no gate reads the question during the change; no other subject is reachable. The weakening was decided autonomously (103-REVIEW-DISPOSITION.md WR-01), so it carries no owner acceptance.
-
-If accepted, add to this file's frontmatter:
+To accept it, state it as a residual in ADR-QD-217's note and in BEH-QD-845's out-of-scope paragraph, then add:
 
 ```yaml
 overrides:
-  - must_have: "X to Y to X never brings the seed back (SEED-02, roadmap success criterion 2), read as: a spend is what a read of the question sees"
-    reason: "An unobserved subject change made and undone leaves X's own seed readable by X only; no other subject can read it, and X's own first answer supersedes it. Closing it needs a per-question subscription or a registry-side event, judged not worth the machinery (ADR-QD-217 amendment 2026-11-28, CCR-QD-496)."
+  - must_have: "X to Y to X never brings the seed back (SEED-02), for an atom set the provider never committed whose grants its registry was built with"
+    reason: "Needs initialValues hydrated through another atom set than the provider's first atoms plus an atoms swap (reported as atomsReplaced); only the seed's own subject can read it; stated as a residual in ADR-QD-217 and BEH-QD-845."
     accepted_by: "owner"
     accepted_at: "<ISO timestamp>"
 ```
 
-### Gaps Summary
+## Gaps Summary
 
-No BLOCKER. One WARNING held for a human decision (the literal wording of SEED-02's third bullet versus the narrowed rule). Everything else in the roadmap contract, the 12 requirement IDs, the spec records and the gates checks out against the code, not the SUMMARYs.
+The carried-forward gap is closed: the literal rule is implemented, wired, pinned by RED-first tests, mutation-floored and stated in the spec, changeset and website.
+
+There is no BLOCKER and no regression. One WARNING is open for an owner decision: the uncarried-atom-set path, a double-misuse that reaches only the same subject. There are also two Info doc drifts in the ADR and CCR text.
 
 ---
 
-_Verified: 2026-11-28_
+_Verified: 2026-11-28T06:48:42Z_
 _Verifier: Claude (gsd-verifier)_
