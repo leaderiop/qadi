@@ -7,15 +7,16 @@
  * thunk that configures the feed, a registry whose `instances()` does) finishes first, and the
  * read around it must not take that read's key for the one before. Each row hands the feed a
  * source that configures it with a second source and then throws, and asserts the feed ends on the
- * failure of the source it held last, never the failure it held before. A failed part also carries
- * its reason and nothing that decides how two reasons compare.
+ * failure of the source it held last, never the failure it held before. A read nested in a read that
+ * fails the same way as the failure the feed holds publishes nothing, however it is nested. A failed
+ * part also carries its reason and nothing that decides how two reasons compare.
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import type { AskedRead, RegistryRead } from "../../src/index.ts";
 import { gatesFeedOf } from "../builtFeeds.ts";
 import { makeGateRegistryDouble } from "../gateRegistryDouble.ts";
-import { guard, readPolicy, settleTurns } from "../helpers.ts";
+import { guard, heardOn, readPolicy, settleTurns } from "../helpers.ts";
 
 const STALE = "the first failure";
 const FRESH = "the failure of the source held last";
@@ -92,6 +93,61 @@ describe("the gates feed's failure when host code re-enters it", () => {
 
       assert.deepStrictEqual(Object.keys(read).sort(), ["_tag", "reason"]);
       assert.deepStrictEqual(Object.keys(asked).sort(), ["_tag", "reason"]);
+    }),
+  );
+
+  it.effect("RE4 a registry read that configures the feed with a registry failing the same way, then fails that way itself, notifies nothing", () =>
+    Effect.gen(function* () {
+      const first = makeGateRegistryDouble([guard("a", readPolicy)]);
+      first.failReads(new Error(STALE));
+      const feed = yield* gatesFeedOf({ gates: first.registry });
+      yield* settleTurns;
+      const held = feed.getSnapshot().registry;
+      assert.include(reasonOf(held), STALE);
+      const heard = heardOn(feed);
+
+      const nested = makeGateRegistryDouble([guard("b", readPolicy)]);
+      nested.failReads(new Error(STALE));
+      feed.configure({
+        gates: {
+          instances: () => {
+            feed.configure({ gates: nested.registry });
+            throw new Error(STALE);
+          },
+          subscribe: () => () => {},
+        },
+      });
+
+      assert.strictEqual(heard.calls, 0);
+      assert.strictEqual(feed.getSnapshot().registry, held);
+    }),
+  );
+
+  it.effect("RE5 a questions thunk that configures the feed with a thunk failing the same way, then fails that way itself, notifies nothing", () =>
+    Effect.gen(function* () {
+      const feed = yield* gatesFeedOf({
+        questions: () => {
+          throw new Error(STALE);
+        },
+      });
+      yield* settleTurns;
+      const held = feed.getSnapshot().asked;
+      assert.include(reasonOf(held), STALE);
+      const heard = heardOn(feed);
+
+      feed.configure({
+        questions: () => {
+          feed.configure({
+            questions: () => {
+              throw new Error(STALE);
+            },
+          });
+          throw new Error(STALE);
+        },
+      });
+
+      assert.strictEqual(heard.calls, 0);
+      assert.strictEqual(feed.getSnapshot().asked, held);
     }),
   );
 });

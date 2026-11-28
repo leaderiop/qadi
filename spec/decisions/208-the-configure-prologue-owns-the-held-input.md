@@ -10,7 +10,7 @@
 > | Status         | Accepted — amends ADR-QD-192 and ADR-QD-200; notes ADR-QD-169; keeps ADR-QD-191, ADR-QD-194 and ADR-QD-099 |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.0 (2026-11-28): new (ARCH-142, CCR-QD-487); amended in place the same day after review: the memo takes the read as a thunk, and CP9 and RE1 to RE3 are added |
+> | Change History | 1.0 (2026-11-28): new (ARCH-142, CCR-QD-487); amended in place the same day after review: the memo takes the read as a thunk and does not clear its key before the host code runs, and CP9 and RE1 to RE5 are added |
 
 ---
 
@@ -127,15 +127,17 @@ while its key repeats" is decided by that returned function. The feed builds two
 
 - **The key decides and the reason never does.** The reason is the throw's text with its stack, and two throws of one failure
   from two call paths differ there and agree on the key. Keeping the previous reference lets the store notify nothing.
-- **Every read takes the last key and forgets it before it runs the host code**, whether it then succeeds or fails, so a read
-  the host code makes in turn (a thunk that configures the feed, a registry whose `instances()` does) compares against no key
-  but its own. That order is why the memo is handed the read as a thunk and runs it itself: a memo handed the outcome already
+- **Every read takes the last key before it runs the host code**, so a read the host code makes in turn (a thunk that
+  configures the feed, a registry whose `instances()` does) does not move the key the read around it compares with. That order is why the memo is handed the read as a thunk and runs it itself: a memo handed the outcome already
   computed ran the host code first and read the key after, so the outer read took the nested read's key for the one before it
   and published the stale `Failed` over the nested read's, and RE1 and RE2 (`GatesFeed.reentry.test.ts`) turn red on that form.
-  What the clear itself protects is measured: dropping only the clear does not turn a row red, because the snapshot's previous read is a `Read` after
-  a success and a new `Failed` is built either way; the clear protects against a memo that remembers across reads, and that
-  variant, which keeps a closure-held `Failed` and returns it when the key repeats, turns the "failure, then success, then the
-  same failure" row red for both sources.
+  The key is not cleared before the host code runs, and a clear would guard nothing: the key is consulted only when the previous
+  read is a `Failed`, so after a success it is ignored and a new `Failed` is built either way. What stops a memo from remembering
+  across reads is that `isFailed(previous)` check, and a variant that keeps a closure-held `Failed` and returns it when the key
+  repeats turns the "failure, then success, then the same failure" row red for both sources. A clear would also publish a
+  transient `Failed` when a read nested in the read of a held failure fails under the same key (the nested read would find no key,
+  build a new `Failed` and notify, and the outer read would put the held one back and notify again); RE4 and RE5 pin that it
+  publishes nothing.
 - **The key stays private.** It lives in the memo's closure; `RegistryRead.Failed` and `AskedRead.Failed` in `Gates.ts` carry
   `reason` alone, as [ADR-QD-169](./169-the-questions-panels-two-host-inputs-are-one-feed.md) decision 3 states. An unreadable
   key (an error whose `name` getter throws) is one key, `UNREADABLE_KEY`, so two such throws keep the first `Failed`.
@@ -203,9 +205,10 @@ These run in `pnpm check`:
 - **An unchanged pair publishes nothing and builds nothing** is decided by `makePairWriter`'s returned function and held by PW1
   to PW7 and by `ExternalStore.tst.ts`'s two refusals.
 - **The previous failure is kept while its key repeats** is decided by `makeFailureMemo`'s returned function and held by GF1 to
-  GF8, and by RE1 to RE3 in `packages/devtools/test/model/GatesFeed.reentry.test.ts`: a read the host code makes from inside the
-  registry's read or the thunk's states the failure of the source held last (RE1, RE2), and a failed part carries its reason and
-  no key (RE3).
+  GF8, and by RE1 to RE5 in `packages/devtools/test/model/GatesFeed.reentry.test.ts`: a read the host code makes from inside the
+  registry's read or the thunk's states the failure of the source held last (RE1, RE2), a failed part carries its reason and
+  no key (RE3), and a nested read that fails under the held failure's key notifies nothing and keeps the held `Failed` (RE4,
+  RE5).
 - **No file moved and no import cycle formed**: `pnpm circular` reads 244 files and no cycle after each of the five commits, and
   the public surface is identical, by `node scripts/check-api-surface.mjs` (943 names) and by the built surface compared with the
   base's snapshot, so `spec/overview.md` and `AGENTS.md` are unedited.
@@ -235,7 +238,10 @@ this decision does not touch.
   no feed restates the closed guard or a setter.
 - **A field added to a two-part snapshot is a compile error at the writer's call**, until the writer's keys name it.
 - **The failure key has one home per source**, and a third source would be one more instance of the memo.
-- **No behaviour moved.** Every existing devtools test except the prologue's own contract file passes unedited, and the public
+- **No behaviour moved**, with one exception (2026-11-28): a read nested in the read of a held failure that fails under the same
+  key publishes no transient `Failed`. The base cleared the key before the host code ran, so that nested read built a
+  new `Failed` and notified, and the outer read put the held one back and notified again; the final snapshot was the same. Every
+  existing devtools test except the prologue's own contract file passes unedited, and the public
   surface is identical (943 names). A patch changeset says so for the packed tarball, whose `ConfigurePrologue.d.ts`,
   `ExternalStore.d.ts` and the three feeds' declarations change.
 - **Six statements are new** (BEH-QD-811 to BEH-QD-814 state the prologue's cell, a nested configure, the pair writer and the
@@ -262,7 +268,7 @@ this decision does not touch.
 - **A generic n-part writer.** Rejected: both snapshots have exactly two parts, and a third would be a design change to its
   snapshot that the key typing makes a compile error until someone decides it.
 - **The failure key stored by the caller, as a pure helper over `previousKey`.** Rejected: it keeps two `let` key variables and
-  states "forget the key on every read" twice.
+  states "take the key before the host code runs" twice.
 - **A `try` and `catch` inside the memo over a thunk.** Rejected: the registry's watch failure is a `Stated` computed when
   `subscribe` threw, not a throw of this read, and throwing it again would render its reason per read.
 - **A local tagged union for a read's outcome, or a `key` field on the public `Failed` members.** Rejected: `effect/Result` is

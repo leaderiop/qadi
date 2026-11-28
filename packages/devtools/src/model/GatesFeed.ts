@@ -116,16 +116,16 @@ const snapshotOf = (registry: RegistryRead, asked: AskedRead): GatesSnapshot => 
  *
  * The key decides and the reason never does: the reason is the throw's text with its stack, and
  * two throws of one failure from two call paths differ there. Keeping the previous reference lets
- * the store notify nothing. A read takes the last key and forgets it before it runs the host code,
- * so a read that code makes in turn compares against nothing but its own: a failure, a success and
- * the same failure again build a new `Failed`. The key stays in this closure, and no public
- * `Failed` carries it.
+ * the store notify nothing. A read takes the last key before it runs the host code, so a read that
+ * code makes in turn does not move the key the read around it compares with. The key is consulted
+ * only when the previous read is a `Failed`, so a success resets nothing that matters: a failure, a
+ * success and the same failure again build a new `Failed`. The key stays in this closure, and no
+ * public `Failed` carries it.
  */
 const makeFailureMemo = <R>(isFailed: (read: R) => boolean, failedOf: (reason: string) => R) => {
   let key: string | undefined;
   return (previous: R, read: () => Result.Result<R, Stated>): R => {
     const previousKey = key;
-    key = undefined;
     const outcome = read();
     if (Result.isSuccess(outcome)) return outcome.success;
     key = outcome.failure.key;

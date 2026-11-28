@@ -4899,9 +4899,10 @@ REQUIREMENT: Each of the gates feed's two sources, the registry's read and the q
              `Failed` by reference when a new failure has the same key, and the store MUST notify nothing for it.
 REQUIREMENT: The key MUST decide and the reason MUST NOT: two throws of one failure from two call sites, whose reasons differ
              in the stack they carry, MUST keep the first `Failed`, and a throw with another key MUST build a new one.
-REQUIREMENT: Every read MUST take the key it holds and forget it before it runs the host code, whether the read ends in a
-             failure or an answer, so a failure, an answer and the same failure again MUST build a new `Failed`, and a read
-             the host code makes from inside the call MUST compare against no key but its own.
+REQUIREMENT: Every read MUST take the key it holds before it runs the host code, so a read the host code makes from inside
+             the call MUST NOT move the key the read around it compares with, and a nested read that fails under the key of
+             the failure the feed holds MUST keep that `Failed` and notify nothing. A read compares with the key only while
+             the previous read is a `Failed`, so a failure, an answer and the same failure again MUST build a new `Failed`.
 REQUIREMENT: A throw whose key cannot be read, an error whose `name` getter throws, MUST be one key: two such throws keep the
              first `Failed`, and the read MUST NOT throw.
 ```
@@ -4913,7 +4914,8 @@ one memo per source, `registryFailures` and `askedFailures` in `makeGatesFeed`, 
 the memo narrows it with `Result.isSuccess`. Keeping the previous reference is what lets the store notify nothing, and taking
 the key before the host code runs is what keeps a nested read, a thunk that configures the feed or a registry whose
 `instances()` does, from lending the read around it a key that is not the one before it: the memo is handed the read as a
-thunk and runs it itself. Decided by `makeFailureMemo`'s returned
+thunk and runs it itself. The key is not cleared before the host code runs, so a nested read that fails under the key of the
+failure the feed holds finds it and keeps that `Failed` too. Decided by `makeFailureMemo`'s returned
 function in `GatesFeed.ts`.
 
 Pinned by `packages/devtools/test/model/GatesFeed.failures.test.ts` (GF1 to GF4, the registry, and GF5 to GF8, the questions
@@ -4921,4 +4923,5 @@ thunk: one failure from two call sites keeps the first `Failed` and notifies not
 notifies once, a failure then an answer then the same failure builds a new one and notifies, and an error that cannot say its
 name keeps the first and throws nothing), and `packages/devtools/test/model/GatesFeed.reentry.test.ts` (RE1 and RE2, a read the
 host code makes from inside the registry's read or the thunk's states the failure of the source held last; RE3, a failed part
-carries its reason and no key). Specified in ADR-QD-208 (CCR-QD-487).
+carries its reason and no key; RE4 and RE5, a nested read that fails under the held failure's key, in the registry's read or
+the thunk's, notifies nothing and keeps the held `Failed`). Specified in ADR-QD-208 (CCR-QD-487).
