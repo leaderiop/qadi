@@ -569,4 +569,15 @@ describe("makeRegistryOwner", () => {
     owner.commit(second, reader, unreported);
     expect(seedServedIn(owner.registry, second)).toBe(true);
   });
+
+  it("RO25 a question the build's atom set read is not served after a first commit holds another subject through another set", () => {
+    const first = pendingAtoms();
+    const second = pendingAtoms();
+    const owner = makeRegistryOwner({ atoms: first, subject: reader, initialValues: seedsFor(first) });
+
+    expect(seedServedIn(owner.registry, first)).toBe(true);
+    owner.commit(second, otherReader, unreported);
+    expect(owner.registry.get(first.subject)).toBe(otherReader);
+    expect(seedServedIn(owner.registry, first)).toBe(false);
+  });
 });
