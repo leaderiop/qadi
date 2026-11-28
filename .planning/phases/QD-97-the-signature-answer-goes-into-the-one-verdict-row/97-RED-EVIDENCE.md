@@ -220,3 +220,221 @@ the evidence holds no ### fenced: block reading seen failing under ## Plan 05
 /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd97 still has b2
 ```
 - result: seen failing
+
+## Plan 06
+
+The phase modes of the check, each seen failing once on a scratch clone of the commit that holds them, with the run rooted at the
+clone (`env -u QD97_MAIN_TREE`) and its evidence written to the main tree. `shape` fails on the base by design: the move has not
+happened. A mode with several planted violations holds one block for each. The `commit` block is the trailing-space limit of
+the shared modes of the previous plan, now read from a real commit: the clone's commit was made with `--cleanup=verbatim`, so its
+first message line is the row subject followed by one space, and the mode, which reads the first line of the raw message, no longer
+counts it as the row's commit. The clone's edit was applied by hand before each run; the text in a fence is the first three non-blank
+lines of the failing run.
+
+### shape: the shape mode refuses the base, where the move has not happened
+- edit: none: the tree is the commit of the check itself
+- command: env -u QD97_MAIN_TREE node .planning/phases/QD-97-the-signature-answer-goes-into-the-one-verdict-row/97-check.mjs shape
+- exit: 1
+```
+SignatureMatch.ts does not export SignatureOutcome as one type alias
+SignatureMatch.ts does not export signatureOutcomeOf as one arrow function
+SignatureMatch.ts still declares signatureAnswerOf
+```
+- result: seen failing
+
+### net-held: the net-held mode refuses a changed test file outside the nine edited ones
+- edit: one leading space added on line 1 of packages/core/test/PortAccess.test.ts, committed in the clone
+- command: env -u QD97_MAIN_TREE node .planning/phases/QD-97-the-signature-answer-goes-into-the-one-verdict-row/97-check.mjs net-held
+- exit: 1
+```
+packages/core/test/PortAccess.test.ts differs from phase_base (M)
+```
+- result: seen failing
+
+### base-pins-held: the base-pins-held mode refuses a changed pinned expectation table
+- edit: a stub of the first pin file committed under its table subject, then one word of EXPECTED_SIGNATURE_OUTCOMES changed in a later clone commit
+- command: env -u QD97_MAIN_TREE node .planning/phases/QD-97-the-signature-answer-goes-into-the-one-verdict-row/97-check.mjs base-pins-held
+- exit: 1
+```
+EXPECTED_SIGNATURE_OUTCOMES of packages/core/test/LeafRowAgreement.test.ts differs from its text at its birth commit
+packages/core/test/LeafRowAgreement.test.ts differs from its birth commit beyond its imports and its adapters
+```
+- result: seen failing
+
+### rows: the rows mode refuses a ledger with a base title missing
+- edit: the row for a LeafNeeds.test.ts base title deleted from the ledger, committed in the clone
+- command: env -u QD97_MAIN_TREE node .planning/phases/QD-97-the-signature-answer-goes-into-the-one-verdict-row/97-check.mjs rows
+- exit: 1
+```
+.planning/phases/QD-97-the-signature-answer-goes-into-the-one-verdict-row/97-ROWS.md has 1 rows for the base title of LeafNeeds.test.ts: has one row per leaf tag (a missing row is TS2741, an extra one TS2353) (2 at phase_base)
+```
+- result: seen failing
+
+### rows: the rows mode refuses a deleted fate that gives no reason
+- edit: one LeafNeeds.test.ts row set to deleted with no reason, committed in the clone
+- command: env -u QD97_MAIN_TREE node .planning/phases/QD-97-the-signature-answer-goes-into-the-one-verdict-row/97-check.mjs rows
+- exit: 1
+```
+the row of LeafNeeds.test.ts: keeps rows equal in content as separate keyed rows says deleted and gives no reason
+```
+- result: seen failing
+
+### rows-removed-assertion: the rows mode refuses a kept title that lost an assertion no table-four row names
+- edit: every LeafNeeds.test.ts row set to kept and the HasRelationship Unknown assertion deleted from its title, committed in the clone
+- command: env -u QD97_MAIN_TREE node .planning/phases/QD-97-the-signature-answer-goes-into-the-one-verdict-row/97-check.mjs rows
+- exit: 1
+```
+the row of LeafNeeds.test.ts: answers a relationship, a custom predicate and a signature lost 1 assertion(s) with no table-four row: 9 at phase_base, 8 now, 0 named in table four
+the row of LeafNeeds.test.ts: answers a relationship, a custom predicate and a signature says kept and lost the assertion: assert.strictEqual(LEAF_VERDICTS.HasRelationship("Unknown"), "Unknown")
+```
+- result: seen failing
+
+### rows-removed-assertion: the rows mode refuses a table-four row for an assertion still in its title
+- edit: every LeafNeeds.test.ts row set to kept and a table-four row added for a line the title still holds, committed in the clone
+- command: env -u QD97_MAIN_TREE node .planning/phases/QD-97-the-signature-answer-goes-into-the-one-verdict-row/97-check.mjs rows
+- exit: 1
+```
+the table-four row of LeafNeeds.test.ts: answers a relationship, a custom predicate and a signature names an assertion still in the title: 1 copy now, 0 expected after 1 removal(s): assert.strictEqual(LEAF_VERDICTS.HasRelationship("Unknown"), "Unknown")
+```
+- result: seen failing
+
+### rows-removed-assertion: the rows mode refuses a table-four row naming a title that never held the assertion
+- edit: every LeafNeeds.test.ts row set to kept and a table-four row added under the title absenceOf, committed in the clone
+- command: env -u QD97_MAIN_TREE node .planning/phases/QD-97-the-signature-answer-goes-into-the-one-verdict-row/97-check.mjs rows
+- exit: 1
+```
+the table-four row of LeafNeeds.test.ts: absenceOf names an assertion the title did not hold at phase_base: assert.strictEqual(LEAF_VERDICTS.HasRelationship("Unknown"), "Unknown")
+```
+- result: seen failing
+
+### proof: the proof mode refuses the move commit with no block in the proof record
+- edit: a comment appended to packages/core/src/Walk.ts, committed in the clone under the move subject, with no proof record
+- command: env -u QD97_MAIN_TREE node .planning/phases/QD-97-the-signature-answer-goes-into-the-one-verdict-row/97-check.mjs proof
+- exit: 1
+```
+.planning/phases/QD-97-the-signature-answer-goes-into-the-one-verdict-row/97-COMMITS.md holds 0 blocks for fc36dced refactor(97-12)!: the signature and acted rows are the answer a fixture judgement gives, not one
+```
+- result: seen failing
+
+### proof: the proof mode refuses a block for a commit outside the phase table
+- edit: a comment appended to packages/core/src/Walk.ts committed under a subject no table row names, with a proof block for it
+- command: env -u QD97_MAIN_TREE node .planning/phases/QD-97-the-signature-answer-goes-into-the-one-verdict-row/97-check.mjs proof
+- exit: 1
+```
+.planning/phases/QD-97-the-signature-answer-goes-into-the-one-verdict-row/97-COMMITS.md has a block for chore(97-06): a source change outside the table, which is no code or gate commit of the phase table
+```
+- result: seen failing
+
+### stryker: the stryker mode refuses a changed mutation configuration
+- edit: a second mutate entry for packages/core/src/Walk.ts added to stryker.config.mjs, committed in the clone
+- command: env -u QD97_MAIN_TREE node .planning/phases/QD-97-the-signature-answer-goes-into-the-one-verdict-row/97-check.mjs stryker
+- exit: 1
+```
+stryker.config.mjs differs from phase_base
+```
+- result: seen failing
+
+### changesets: the changesets mode refuses the base, where no changeset of the move exists
+- edit: none: the tree is the commit of the check itself
+- command: env -u QD97_MAIN_TREE node .planning/phases/QD-97-the-signature-answer-goes-into-the-one-verdict-row/97-check.mjs changesets
+- exit: 1
+```
+.changeset/core-signature-answer-is-the-row-outcome.md is not added since phase_base
+.changeset/devtools-remedies-reads-held-from-core.md is not added since phase_base
+.changeset/core-signature-answer-from-signatures.md is not edited since phase_base
+```
+- result: seen failing
+
+### changesets: the changesets mode refuses a core changeset that is a patch
+- edit: the core changeset added with the bump patch and a short text, committed in the clone
+- command: env -u QD97_MAIN_TREE node .planning/phases/QD-97-the-signature-answer-goes-into-the-one-verdict-row/97-check.mjs changesets
+- exit: 1
+```
+.changeset/devtools-remedies-reads-held-from-core.md is not added since phase_base
+.changeset/core-signature-answer-from-signatures.md is not edited since phase_base
+.changeset/core-signature-answer-is-the-row-outcome.md front matter is not exactly "@qadi/core": minor
+```
+- result: seen failing
+
+### rule: the rule mode refuses the base, where the house-style rule does not exist
+- edit: none: the tree is the commit of the check itself
+- command: env -u QD97_MAIN_TREE node .planning/phases/QD-97-the-signature-answer-goes-into-the-one-verdict-row/97-check.mjs rule
+- exit: 1
+```
+scripts/check-house-style.mjs has 0 RULES entries with the id signature-row-leaf, not one
+scripts/check-house-style.mjs has 20 RULES entries, not the base's 20 and the one new entry
+scripts/check-house-style.mjs holds 0 [signature-row-leaf-self-test] messages, not the three of the refused lines, the allowed lines and the pin
+```
+- result: seen failing
+
+### quotes: the quotes mode refuses an old function name added to the invariants outside a dated note
+- edit: a sentence naming signatureAnswerOf appended to spec/invariants.md, committed in the clone
+- command: env -u QD97_MAIN_TREE node .planning/phases/QD-97-the-signature-answer-goes-into-the-one-verdict-row/97-check.mjs quotes
+- exit: 1
+```
+spec/behaviors/06-services.md:478 names signatureAnswerFromSignatures outside a dated note or change history
+spec/behaviors/06-services.md:479 names actedAnswerFromEvents outside a dated note or change history
+spec/behaviors/06-services.md:532 names signatureAnswerFromSignatures outside a dated note or change history
+```
+- result: seen failing
+
+### records: the records mode refuses a behavior id outside the reserved range
+- edit: a heading BEH-QD-820 appended to spec/behaviors/06-services.md, committed in the clone
+- command: env -u QD97_MAIN_TREE node .planning/phases/QD-97-the-signature-answer-goes-into-the-one-verdict-row/97-check.mjs records
+- exit: 1
+```
+spec/behaviors/06-services.md:915 defines BEH-QD-820, which is not a reserved id
+```
+- result: seen failing
+
+### records: the records mode refuses a dated note on a decision whose Status and index entry carry no amendment clause
+- edit: a dated note naming ADR-QD-210 appended to the ADR-QD-167 file, with no amends entry, committed in the clone
+- command: env -u QD97_MAIN_TREE node .planning/phases/QD-97-the-signature-answer-goes-into-the-one-verdict-row/97-check.mjs records
+- exit: 1
+```
+spec/decisions/167-each-leafs-answer-becomes-a-verdict-in-one-row.md:170 holds a dated note and spec/decisions/167-each-leafs-answer-becomes-a-verdict-in-one-row.md was not revised since phase_base
+the ADR-QD-167 entry of spec/decisions/index.yaml does not end with ; amended <date> (ADR-QD-210: …)
+the Status of ADR-QD-167 does not end with ; amended <date> (ADR-QD-210: …)
+```
+- result: seen failing
+
+### commit: the commit mode refuses a subject that differs from the row subject by a trailing space, read from the real commit
+- edit: a clone commit made with --cleanup=verbatim whose first message line is the row subject followed by one space; the mode is asked for the row subject without the space and reads the commit subject exactly
+- command: env -u QD97_MAIN_TREE node .planning/phases/QD-97-the-signature-answer-goes-into-the-one-verdict-row/97-check.mjs commit docs(97-06): record the phase check's phase modes seen failing .planning/phases/QD-97-the-signature-answer-goes-into-the-one-verdict-row/97-RED-EVIDENCE.md
+- exit: 1
+```
+0 commits since phase_base have the subject: docs(97-06): record the phase check's phase modes seen failing
+```
+- result: seen failing
+
+### close: the close mode stops at the first judge that fails on the base
+- edit: none: the tree is the commit of the check itself
+- command: env -u QD97_MAIN_TREE node .planning/phases/QD-97-the-signature-answer-goes-into-the-one-verdict-row/97-check.mjs close
+- exit: 1
+```
+close: 18 required table commits have no commit since phase_base, the first is docs(97-06): record the phase check's phase modes seen failing
+  docs(97-06): record the phase check's phase modes seen failing
+  chore(97-07): add the earlier-phase checks
+```
+- result: seen failing
+
+### records-decider-field: the records mode refuses an invariant whose deciding declaration is named outside its own Source paragraph
+- edit: INV-QD-439 added to spec/invariants.md with signatureOutcomeOf named in its text and absent from its Source paragraph, committed in the clone; the failing line is the one naming INV-QD-439
+- command: bash -c env -u QD97_MAIN_TREE node .planning/phases/QD-97-the-signature-answer-goes-into-the-one-verdict-row/97-check.mjs records --close < /dev/null > /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd97/p06.out 2>&1; c=$?; /usr/bin/grep 'INV-QD-439' /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd97/p06.out; exit $c
+- exit: 1
+```
+spec/traceability.md holds no row or heading naming INV-QD-439
+INV-QD-439 does not name signatureOutcomeOf, the declaration that decides it, in its **Source**: paragraph
+```
+- result: seen failing
+
+### barrel: the barrel mode refuses the base, where the built surface still equals the base snapshot
+- edit: none: the tree is the commit of the check itself, built in the clone
+- command: env -u QD97_MAIN_TREE node .planning/phases/QD-97-the-signature-answer-goes-into-the-one-verdict-row/97-check.mjs barrel
+- exit: 1
+```
+the built surface still equals the base snapshot: the move's 9 differences are not there (surface-diff: equal, 948 exports over 10 entries)
+gate 13 documents 943, not 946
+the built entry packages/core/lib/index.d.ts names SignatureAnswer
+```
+- result: seen failing
