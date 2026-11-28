@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 102
 current_phase_name: The decision cache is keyed on a snapshot
 status: executing
-stopped_at: Completed QD-102-07-PLAN.md
-last_updated: "2026-11-28T01:40:34.165Z"
+stopped_at: Completed 102-08-PLAN.md
+last_updated: "2026-11-28T01:52:52.165Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase QD-102 execution started
-state_head: 34ccdcb309fcb9c79cce2b29910d7a72edb19553
+state_head: dbbe7efe3ca4a057d83e6ca2f252a48b6419dee1
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 42
-  completed_plans: 38
+  completed_plans: 39
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 ## Current Position
 
 Phase: QD-102 (The decision cache is keyed on a snapshot) — EXECUTING
-Plan: 8 of 11
+Plan: 9 of 11
 Status: Executing Phase QD-102
 Last activity: 2026-11-28 — Phase QD-102 execution started
 
@@ -786,6 +786,7 @@ Progress: [███░░░░░░░] 33%
 | Phase QD-102 P05 | 40min | 3 tasks | 9 files |
 | Phase QD-102 P06 | 55min | 2 tasks | 12 files |
 | Phase QD-102 P07 | 100min | 2 tasks | 9 files |
+| Phase QD-102 P08 | 35min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -1427,6 +1428,7 @@ Progress: [███░░░░░░░] 33%
 - [Phase QD-102]: 102-06: A/B of record failed twice (run 1: 7 of 10 workloads over +5%, worst +59.7%; run 2 after remedy 1's success-only encoder: 3 of 10, worst +44.5%); CKEY-04 stays pending, plan 102-07 continues
 - [Phase QD-102]: 102-06: remedy 1's encoder answers only a success within the bound and sends every refusal and unowned shape to the plain walk, so no refusal or path changes (decided autonomously)
 - [Phase QD-102]: 102-07: widened the key encoder to arrays and nested objects (32-container cap, then the plain walk); Run 3 still failed the gate; the owner accepted the measured cost, ADR-QD-216 rev 1.1, CKEY-04 ticked (decided by the owner 2026-11-28)
+- [Phase QD-102]: 102-08: the spec states the owner-accepted per-workload cost by reference to ADR-QD-216 (i.1) and the widened encoder as one text written two ways; BEH-QD-166 and INV-QD-379 name a native Set of handles as the eviction order
 
 ### Pending Todos
 
@@ -1516,8 +1518,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-28T01:40:34.013Z
-Stopped at: Completed QD-102-07-PLAN.md
+Last session: 2026-11-28T01:52:51.997Z
+Stopped at: Completed 102-08-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
