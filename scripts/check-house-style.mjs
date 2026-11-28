@@ -357,14 +357,14 @@ const RULES = [
     id: "react-free-write-side",
     // The gate write side (`GateWriter.ts`) is the lower layer both `useGate.ts`
     // and the atom set stand on. A React import into it is a layering break no
-    // behaviour test sees, and the claim was a sentence in a decision and
-    // nothing else. A fixed file list with zero allowed, and a raw per-line
+    // behaviour test sees, and this rule alone holds the claim that the leaf is
+    // React-free. A fixed file list with zero allowed, and a raw per-line
     // pattern over `from` and `import` (a static, side-effect, multi-line or
     // dynamic form each carries one of the two words and the quoted specifier on
     // one line), so a `//` comment naming a module is not exempt: the rule reads
     // every line of the file.
     files: ["packages/react/src/GateWriter.ts"],
-    re: /\b(?:from|import)\s*\(?\s*["'`](?:react|react-dom|@effect\/atom-react)(?:\/[^"'`]*)?["'`]/,
+    re: /\b(?:from|import)\s*\(?\s*(?:\/\*.*?\*\/\s*)?["'`](?:react|react-dom|@effect\/atom-react)(?:\/[^"'`]*)?["'`]/,
     message:
       "The gate write side is the React-free leaf below the atom set (ADR-QD-140): GateWriter.ts imports nothing from react, react-dom or @effect/atom-react. React-aware code belongs in useGate.ts or a component module.",
     raw: true,
@@ -3661,6 +3661,7 @@ const reactFreeRefused = [
   'import "react-dom/client";',
   'const hooks = import("@effect/atom-react/Hooks");',
   "const hooks = import(`react`);",
+  'const hooks = import(/* c */ "react");',
   'export * from "react";',
 ];
 const reactFreeAllowed = [
@@ -3679,6 +3680,18 @@ for (const line of reactFreeAllowed) {
     failures += 1;
     console.error(`${line}  [react-free-write-side-self-test] the rule refused this line.`);
   }
+}
+// The scan loop tests the unprocessed line only for a `raw` rule, and reads only the
+// files it lists; a rule that loses either stops firing where it is meant to.
+if (
+  reactFreeRule === undefined ||
+  reactFreeRule.raw !== true ||
+  reactFreeRule.files?.join() !== "packages/react/src/GateWriter.ts"
+) {
+  failures += 1;
+  console.error(
+    "[react-free-write-side-self-test] the rule is not raw, or does not list exactly GateWriter.ts.",
+  );
 }
 
 if (failures > 0) {
