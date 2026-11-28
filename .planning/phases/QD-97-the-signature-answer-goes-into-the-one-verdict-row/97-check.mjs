@@ -76,7 +76,7 @@
 //                                            commit and no block is nothing to judge; `--record` runs the seven steps on the tree at that
 //                                            commit, judges its own block and only then appends it
 //   --self-test                              drives every judge with planted inputs, on a planted repository and on planted values
-// The barrel, stryker, changesets, rule, quotes, records and close modes are added by a later plan. Shortcuts: a title with a substitution has no fixed text and is left out of the titles, and the
+// The barrel, stryker, changesets, rule, quotes, records and close modes are added by a later plan. Shortcuts: a title with no fixed text is one call site, listed as written, and the
 // comment and string blanking does not understand regex literals (a quote inside one is read as a string), so a false positive
 // there is cleared by rewording the line, never by weakening a judge; a form that spans lines is attributed to every line it
 // covers, so an added line that completes a statement is read with the statement; a named commit's module-scope bindings are
@@ -1318,31 +1318,41 @@ const assertionsOf = (call, kept) => {
   return found;
 };
 /**
- * Every `describe`, `it` and `test` call of a test file whose first argument is a string or a substitution-free template, in
- * source order, as `{ title, kind, path, line, s, e, body, assertions }`: `path` the titles of the `describe` calls around it,
- * `line` the line of the call's own opening (a title on the line after `it(` is the call's, not the title's), `body` the call's
- * text with comments blanked and whitespace collapsed (a `describe` has none: what it declares beside its tests is no property of
- * its title) and `assertions` its own assertions. A title is read as the compiler reads it, so a line-continued string is one
- * string. A title with a substitution has no fixed text and is left out; `.skip`, `.only`, `.each`, `.effect`, `.live`, `.scoped`
- * and `.layer(layer)(...)` calls are read like the plain ones.
+ * Every `describe`, `it` and `test` call of a test file, in source order, as `{ title, kind, path, line, s, e, body, assertions }`:
+ * `path` the titles of the `describe` calls around it, `line` the line of the call's own opening (a title on the line after `it(`
+ * is the call's, not the title's), `body` the call's text with comments blanked and whitespace collapsed (a `describe` has none:
+ * what it declares beside its tests is no property of its title) and `assertions` its own assertions. A title is read as the
+ * compiler reads it, so a line-continued string is one string. A title with no fixed text (a template with a substitution, a call
+ * such as `title(route)`, a name) is one call site that the runner expands into many tests: it is listed once, as written (a
+ * template without its backticks, any other expression with its whitespace collapsed). `.skip`, `.only`, `.each`, `.effect`, `.live`,
+ * `.scoped` and `.layer(layer)(...)` calls are read like the plain ones, and the call that builds the callee of another call
+ * (`it.layer(layer)` of `it.layer(layer)(...)`) is no title.
  */
 const titleCalls = (tree, text) => {
   const kept = blank(text, true);
   const lineOf = lineIndex(text);
   const out = [];
-  const visit = (n, path) => {
+  /** The title text of a call's first argument, or undefined when that argument is no title (a function). */
+  const titleOf = (first) => {
+    if (first.k === "StringLiteral" || first.k === "NoSubstitutionTemplateLiteral") return first.t;
+    if (first.k === "ArrowFunction" || first.k === "FunctionExpression") return undefined;
+    return first.k === "TemplateExpression" ? text.slice(first.s + 1, first.e - 1) : collapse(text.slice(first.s, first.e));
+  };
+  const visit = (n, path, calleeOfCall) => {
     let next = path;
-    if (n.k === "CallExpression") {
+    if (n.k === "CallExpression" && !calleeOfCall) {
       const [first] = fldAll(n, "arguments");
       const root = calleeRoot(fld(n, "expression"));
-      if (TEST_ROOTS.has(root) && first !== undefined && (first.k === "StringLiteral" || first.k === "NoSubstitutionTemplateLiteral")) {
-        out.push({ title: first.t, kind: root, path, line: lineOf(n.s), s: n.s, e: n.e, body: root === "describe" ? "" : collapse(kept.slice(n.s, n.e)), assertions: assertionsOf(n, kept) });
-        if (root === "describe") next = [...path, first.t];
+      const title = TEST_ROOTS.has(root) && first !== undefined ? titleOf(first) : undefined;
+      if (title !== undefined) {
+        out.push({ title, kind: root, path, line: lineOf(n.s), s: n.s, e: n.e, body: root === "describe" ? "" : collapse(kept.slice(n.s, n.e)), assertions: assertionsOf(n, kept) });
+        if (root === "describe") next = [...path, title];
       }
     }
-    for (const c of n.c) visit(c, next);
+    const callee = n.k === "CallExpression" ? fld(n, "expression") : undefined;
+    for (const c of n.c) visit(c, next, c === callee);
   };
-  visit(tree, []);
+  visit(tree, [], false);
   return out;
 };
 const tallyOf = (xs) => {
@@ -3090,6 +3100,8 @@ const selfTest = () => {
       '    it.each(table)("a table title", (row) => { assert.isTrue(row); });',
       "  });",
       "  it(`with ${substitution}`, () => {});",
+      "  it.effect(title(route), () => Effect.sync(() => assert.isTrue(route)));",
+      '  describe(portName, () => { it("under a named describe", () => { assert.isTrue(1); }); });',
       '  pattern.test("is no title");',
       "});",
       "",
@@ -3193,10 +3205,14 @@ const selfTest = () => {
       ["test", "outer>inner", "a test call"],
       ["it", "outer>inner", "a skipped one"],
       ["it", "outer>inner", "a table title"],
+      ["it", "outer", "with ${substitution}"],
+      ["it", "outer", "title(route)"],
+      ["describe", "outer", "portName"],
+      ["it", "outer>portName", "under a named describe"],
     ]);
     eq("a title on the line after it.effect( is found, on the line of the call", reader[1].line, 2);
     eq("a title with a backslash line continuation is one string", reader[2].title.includes("\n"), false);
-    eq("a template-literal title without a substitution is a title, one with a substitution and a .test( method are none", reader.filter((c) => /substitution|no title/.test(c.title)).length, 0);
+    eq("a template title with a substitution and a call title are one call site each, listed as written, and a .test( method is none", [reader.filter((c) => /no title/.test(c.title)).length, reader.filter((c) => c.title === "with ${substitution}").length, reader.filter((c) => c.title === "title(route)").length], [0, 1, 1]);
     eq("an it.layer(layer)(...) call is a title", reader.some((c) => c.title === "a layered title"), true);
     eq("assertions are read with comments blanked and whitespace collapsed, without the semicolon", reader[1].assertions, ["assert.strictEqual(1, 1)", "assert.isTrue(true)"]);
     eq("an assertion inside fc.assert's property body is counted, and fc.assert itself is not one", reader[3].assertions, ["assert.isTrue(n >= 0)"]);
@@ -3204,7 +3220,7 @@ const selfTest = () => {
     eq("a title whose assertions go through a helper has none", reader[7].assertions, []);
     eq("a describe holds no assertion of its tests", [reader[0].assertions, reader[6].assertions], [[], []]);
     eq("expect, test, it.skip and it.each calls are read", [reader[8].assertions, reader[9].assertions, reader[10].assertions], [["expect(a).toStrictEqual(b)"], ["assert.isTrue(x)"], ["assert.isTrue(row)"]]);
-    eq("the inventory prints each file's totals and each title's nesting, line and assertion count", inventoryText(new Map([["a.test.ts", reader]])).slice(0, 3), ["a.test.ts: 11 titles (2 describe, 8 it, 1 test), 9 assertions", "     1  describe :: outer  [0 assertions]", "     2  describe > it :: starts on the next line  [2 assertions]"]);
+    eq("the inventory prints each file's totals and each title's nesting, line and assertion count", inventoryText(new Map([["a.test.ts", reader]])).slice(0, 3), ["a.test.ts: 15 titles (3 describe, 11 it, 1 test), 11 assertions", "     1  describe :: outer  [0 assertions]", "     2  describe > it :: starts on the next line  [2 assertions]"]);
     const baseCalls = callsAt(baseAt);
     const otherCalls = callsAt(otherAt);
     for (const c of cases) {
