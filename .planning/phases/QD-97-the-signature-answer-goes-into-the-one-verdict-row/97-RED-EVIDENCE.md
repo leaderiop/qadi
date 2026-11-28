@@ -850,3 +850,9 @@ AssertionError: expected '' to equal 'qadi/DecisionHistory'
 - result: seen failing
 
 - circular: test(97-17): kill the open mutants of the row files c5ab470e02503ab4c43f637d23910be618853e1c 244 files, no cycle
+
+- circular: fix(97): pin the verdict table's type exactly, not only as assignable 327158403a84e7adcb9be1c25d93fcb7c365bfb0 244 files, no cycle
+
+- circular: fix(97): the leaf-needs and scoped-leaf headers state the import shape as it is 980e23764e23c2bd45c9ec57b0a77db2f2ffccde 244 files, no cycle
+
+- circular: fix(97): reflow the Remedies doc paragraph that left a short line 9aa06187be4e8401cb97fdb92e553b8346c77760 244 files, no cycle
