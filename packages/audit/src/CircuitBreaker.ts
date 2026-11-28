@@ -366,8 +366,10 @@ export const step =
  * The bound a claimed half-open window is kept past `resetTimeoutMillis`, in whole milliseconds.
  *
  * A sub-millisecond bound rounds up so it never shortens the window, and the
- * answer is capped so no sum of a limit leaves the safe integers' precision. A
- * non-finite bound answers one more cooldown: a probe with no deadline cannot be
+ * answer is capped at `Number.MAX_SAFE_INTEGER`, so it is always a safe integer
+ * and no `Infinity` reaches a sum of limits. That sum of two such terms may pass
+ * the safe integers, which is harmless: it is only compared with an elapsed time.
+ * A non-finite bound answers one more cooldown: a probe with no deadline cannot be
  * told from a hung one, and a hung probe must still be released (ADR-QD-158).
  */
 export const probeBoundMillisOf = (bound: Duration.Duration, resetTimeoutMillis: number): number =>
