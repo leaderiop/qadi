@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 105
 current_phase_name: The audit circuit breaker never abandons a live probe
 status: executing
-stopped_at: Phase 105 context gathered
-last_updated: "2026-11-28T13:43:23.893Z"
+stopped_at: Completed 105-01-PLAN.md
+last_updated: "2026-11-28T13:46:17.242Z"
 last_activity: 2026-11-28
-last_activity_desc: Phase 104 complete, transitioned to Phase 105
-state_head: e987460f3dd7084074350f4a06f1005bedd3f38d
+last_activity_desc: Phase 105 execution started
+state_head: 2f575cb6df1be2f61aa5751e5720af7210cf87b9
 progress:
   total_phases: 10
   completed_phases: 6
   total_plans: 75
-  completed_plans: 67
+  completed_plans: 68
   percent: 60
 ---
 
@@ -29,10 +29,10 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 
 ## Current Position
 
-Phase: 105 (The audit circuit breaker never abandons a live probe) — READY TO EXECUTE
-Plan: Not started
+Phase: 105 (The audit circuit breaker never abandons a live probe) — EXECUTING
+Plan: 2 of 8
 Status: Ready to execute
-Last activity: 2026-11-28 — Phase 104 complete, transitioned to Phase 105
+Last activity: 2026-11-28 — Phase 105 execution started
 
 Progress: [██████░░░░] 60%
 
@@ -818,6 +818,7 @@ Progress: [██████░░░░] 60%
 | Phase QD-104 P08 | 8min | 2 tasks | 3 files |
 | Phase QD-104 P09 | 15min | 2 tasks | 4 files |
 | Phase QD-104 P10 | 25min | 2 tasks | 2 files |
+| Phase QD-105 P01 | 10min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -1482,6 +1483,7 @@ Progress: [██████░░░░] 60%
 - [Phase QD-104]: 104-06: useDecisionSuspense reads the asked subject's own evaluation while a subject change is pending (asked-subject-evaluation, decided autonomously); where React cannot commit until the reader resolves (transition over a revealed boundary, boundary above the provider) it resolves with the new subject's decision
 - [Phase QD-104]: 104-05: SUBJ-02 and SUBJ-03 marked complete: every surface and StrictMode, Activity, SSR and inline-subject case is pinned and green
 - [Phase QD-104]: 104-10: the AX-08 match in spec/README.md's rewritten Change History cell is old history, shown by identical token multisets at base and head; not a finding
+- [Phase QD-105]: CCR-QD-498 reserved (CCR only); mutation base of CircuitBreaker.ts 85.29 and AuditDecisionSinkLive.ts 100 recorded at 0cda2bd8
 
 ### Pending Todos
 
@@ -1575,9 +1577,9 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-28T12:55:31.648Z
-Stopped at: Phase 105 context gathered
-Resume file: /Users/mohammadalmechkor/Projects/Perso/qadi-audit-fixes/.planning/phases/QD-105-the-audit-circuit-breaker-never-abandons-a-live-probe/105-CONTEXT.md
+Last session: 2026-11-28T13:46:16.927Z
+Stopped at: Completed 105-01-PLAN.md
+Resume file: None
 
 ## Operator Next Steps
 
