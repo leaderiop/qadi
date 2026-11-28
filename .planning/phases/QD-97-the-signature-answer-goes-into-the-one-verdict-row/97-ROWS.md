@@ -264,10 +264,40 @@ gave 207 and 355).
 | File | Added title | Reason |
 | ---- | ----------- | ------ |
 
+`rows` reads a table-two row only for one of the nine edited files, so the titles of the two characterisation files, which are new
+files and no edited one, are listed here as plain lines and judged by `base-pins-held`, which reads them from the commit that created
+each file. `LeafRowAgreement.test.ts` (added by the `test(97-09)` commit that pins the signature and acted rows):
+
+- a signature leaf's outcome is the same through the port read, the fixture judgement and the span
+- every signature row reads as its literal outcome through the port, the fixture judgement and the span
+- an empty list is none on file and an unmatched one none matching, through each reader
+- a resource-scoped signature leaf at a site with no id fails with the missing id and leaves no matched value
+- the span says matched exactly when the signature row holds
+- an acted leaf's outcome is the same through the port read, the fixture judgement and the span
+- every acted row reads as its literal outcome through the port and the span, and through the fixture judgement where the fixture can answer it
+- a store that cannot say is Unknown for both polarities and both scopes, through the port and the span
+- a resource-scoped acted leaf at a site with no id fails with the missing id and leaves no answer, whatever the store would say
+
 ## Cited rows
 
 | Outcome or skip | Cited title | File |
 | --------------- | ----------- | ---- |
+| held: a signature already on file offers no remedy | stays silent about a signature the fixtures already hold | Remedies.test.ts |
+| held: an event already listed offers no remedy | stays silent about an edge or event the fixtures already list | Remedies.test.ts |
+| none on file: the remedy names the signature to add | offers the signature the policy names, built from its node | Remedies.test.ts |
+| none on file: the remedy applies as the row the port answers from | applies a signature remedy as the row the port answers from | Remedies.test.ts |
+| none matching: the remedy names the signature to add | offers a signature when the fixtures hold a different one | Remedies.test.ts |
+| not performed: the remedy names the event on the resource | offers an edge and an event, keyed to the resource in the check | Remedies.test.ts |
+| not performed: the remedy names the event beside a different one on file | offers an edge or event when the fixtures list a different one | Remedies.test.ts |
+| held: hasNotActed proposes nothing, its remedy is a removal | proposes nothing for hasNotActed, whose remedy is a removal | Remedies.test.ts |
+| MissingResourceId: a signature leaf names no resource id | declines a resource-scoped signature when the check names no resource id | Remedies.test.ts |
+| MissingResourceId: an event leaf names no resource id | declines an edge or an event when the check names no resource id | Remedies.test.ts |
+| MissingResourceId: a non-string resource id is absent | treats a non-string resource id as absent | Remedies.test.ts |
+| unreadable: a signature row the port cannot key, against core's refusal | a fixture row it cannot key is skipped with its refusal and offered no row, while core fails the read | RemedySignatureConformance.test.ts |
+| unreadable: an event row the history port cannot key, against core's refusal | a fixture row it cannot key is skipped with its refusal and offered no row, while core fails the read | RemedyActedConformance.test.ts |
+| unreadable: a signature or event row whose getter throws | a row whose getter throws is skipped, naming the field and what was thrown | RemedyTotality.test.ts |
+| unreadable: a signature or event row that is a throwing proxy | a row that is a throwing proxy is skipped, naming the field and the throw | RemedyTotality.test.ts |
+| unreadable: a list of rows that is a revoked proxy | a list that is a revoked proxy is skipped, naming the list and the throw | RemedyTotality.test.ts |
 
 ## Removed assertions
 
