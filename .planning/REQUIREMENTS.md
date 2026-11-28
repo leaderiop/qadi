@@ -41,11 +41,11 @@
 
 ### Gate-kind facts live beside `GateKind` (Phase 96, ARCH-143, react)
 
-- [ ] **GKIND-01**: `GateWriter.kinds.test.tsx` and `GateRegistration.characterisation.test.tsx` stay green and unedited; a `useCan → Can` kind-change row is added on the base.
-- [ ] **GKIND-02**: The kind facts are one closed record keyed by `GateKind` in React-free code (whether `grouped` moves with `wraps` is decided at discuss); a ninth kind is a compile error (no `Partial`, no default row), pinned both ways.
-- [ ] **GKIND-03**: `GateIdentity.wraps` and its `sameIdentity` term are removed; `reconcile` reads the wrap fact from the kind; the "only `Can`/`Cannot` wrap" rule is stated once.
-- [ ] **GKIND-04**: Test rows that built `wraps: true` on a non-wrapping kind become `kind: "Can"` rows (not deleted); only the unreachable "re-registers when only wraps changed" row is deleted, with its reason in the row ledger; the `keyof GateIdentity` pin is rewritten, not deleted. Expected values are literals.
-- [ ] **GKIND-05**: ADR-QD-209 records the phase (or ADR-QD-186 is amended and 209 named unused); ADR-QD-186 D3, ADR-QD-111 and ADR-QD-140 D3 are amended; the affected BEH/INV entries move with it.
+- [x] **GKIND-01**: `GateWriter.kinds.test.tsx` and `GateRegistration.characterisation.test.tsx` stay green and unedited; a `useCan → Can` kind-change row is added on the base.
+- [x] **GKIND-02**: The kind facts are one closed record keyed by `GateKind` in React-free code (whether `grouped` moves with `wraps` is decided at discuss); a ninth kind is a compile error (no `Partial`, no default row), pinned both ways.
+- [x] **GKIND-03**: `GateIdentity.wraps` and its `sameIdentity` term are removed; `reconcile` reads the wrap fact from the kind; the "only `Can`/`Cannot` wrap" rule is stated once.
+- [x] **GKIND-04**: Test rows that built `wraps: true` on a non-wrapping kind become `kind: "Can"` rows (not deleted); only the unreachable "re-registers when only wraps changed" row is deleted, with its reason in the row ledger; the `keyof GateIdentity` pin is rewritten, not deleted. Expected values are literals.
+- [x] **GKIND-05**: ADR-QD-209 records the phase (or ADR-QD-186 is amended and 209 named unused); ADR-QD-186 D3, ADR-QD-111 and ADR-QD-140 D3 are amended; the affected BEH/INV entries move with it.
 
 ### The signature answer goes into the one verdict row (Phase 97, ARCH-144, core + devtools)
 
@@ -131,11 +131,11 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | CPRO-03 | Phase 95 | Complete |
 | CPRO-04 | Phase 95 | Complete |
 | CPRO-05 | Phase 95 | Complete |
-| GKIND-01 | Phase 96 | Pending |
-| GKIND-02 | Phase 96 | Pending |
-| GKIND-03 | Phase 96 | Pending |
-| GKIND-04 | Phase 96 | Pending |
-| GKIND-05 | Phase 96 | Pending |
+| GKIND-01 | Phase 96 | Complete |
+| GKIND-02 | Phase 96 | Complete |
+| GKIND-03 | Phase 96 | Complete |
+| GKIND-04 | Phase 96 | Complete |
+| GKIND-05 | Phase 96 | Complete |
 | SROW-01 | Phase 97 | Pending |
 | SROW-02 | Phase 97 | Pending |
 | SROW-03 | Phase 97 | Pending |

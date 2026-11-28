@@ -525,7 +525,7 @@ Order: the gates join (92), hydration's plan (93), the audit folds (94), the con
 - [x] **Phase 93: Hydration is tested through its plan** - Each side has its own closed event union and a required hook, so a wrong-side event fails to compile; the planners are the package-private test surface and events are asserted as values, with one conformance table per side keeping the counter side (ARCH-140, react) (completed 2026-11-27)
 - [x] **Phase 94: The audit files that dodge a cycle fold into their owners** - The codec-made mark becomes module-private to `AuditEntry.ts`, `RowsRefusalCases` moves beside `HostBatch`'s builder and `unwrittenRow` into `AuditWriteOutcome.ts`, each fold proven acyclic by `pnpm circular` (ARCH-141, audit) (completed 2026-11-27)
 - [x] **Phase 95: The configure prologue owns the held input** - `makeConfigure` owns the held cell and the closed guard, "an unchanged two-field snapshot publishes nothing" reuses `ExternalStore`'s `sameFields`, and `GatesFeed`'s two failure-key memos are one helper (ARCH-142, devtools) (completed 2026-11-28)
-- [ ] **Phase 96: Gate-kind facts live beside `GateKind`** - One closed React-free record keyed by `GateKind`, `GateIdentity.wraps` derived from `kind` and no longer stored or compared, and the unreachable "only wraps changed" rows gone (ARCH-143, react)
+- [x] **Phase 96: Gate-kind facts live beside `GateKind`** - One closed React-free record keyed by `GateKind`, `GateIdentity.wraps` derived from `kind` and no longer stored or compared, and the unreachable "only wraps changed" rows gone (ARCH-143, react) (completed 2026-11-28)
 - [ ] **Phase 97: The signature answer goes into the one verdict row** - The row takes `(leaf, signatures)`, `SignatureAnswer` stops being a pass-through, and core's fixture judgements hand devtools' `Remedies` the row's outcome, so nothing outside the row decides "held" (ARCH-144, core + devtools; Breaking)
 - [ ] **Phase 98: One leaf read keyed by leaf tag** - A benchmark spike decides whether one description-derived read replaces the per-port reads (a recorded rejection is an acceptable outcome), and the missing-resource name is stated once per port either way (ARCH-145, core; opens with a spike)
 - [ ] **Phase 99: The review's small finds** - Pre-build snapshots stated once by each feed, the hydration vocabulary moved into `HydrationEvent.ts`, `SIGNALS`' unread `resolved` resolved, and `StoppedBox`'s copy joined to its table (ARCH-146, devtools + react)
@@ -812,7 +812,7 @@ Plans:
   5. ADR-QD-209 (or ADR-QD-186 amended with 209 named unused) records the phase, ADR-QD-186 D3, ADR-QD-111 and ADR-QD-140 D3 are amended, and the affected BEH and INV entries move with it (GKIND-05).
 
 **Planning notes**: Standard patterns (skip research-phase): one table move, one field removal, three test files. The discuss step decides whether `grouped` moves with `wraps` (one record, or `wraps` beside the type and the hook-only `grouped` left in `useGate.ts`). Constraints that are findings: keep `react` out of `GateWriter.ts` by hand (ADR-QD-140; no script enforces it); the `wraps: true` element rows must become `kind: "Can"` rows or "non-wrapping registers undefined even when the marker holds an element" passes for the wrong reason; a ninth kind must still be TS2741, so no `Partial` and no `Object.hasOwn` default; pin `keyof typeof facts` equal to `GateKind` both ways; follow `GateWriter.test.tsx:27`; no new edge (`useGate.ts → GateWriter.ts` exists). Stryker does not measure these files, so the row ledger and scratch variants are the evidence, and the phase lists them as unmeasured.
-**Plans**: 19/19 plans executed (sequential: one plan per wave, executed on the main tree)
+**Plans**: 19/19 plans complete (sequential: one plan per wave, executed on the main tree)
 
 Plans:
 **Wave 1**
@@ -954,7 +954,7 @@ Phases execute in numeric order: 92 → 93 → 94 → 95 → 96 → 97 → 98 �
 | 93. Hydration is tested through its plan | 18/18 | Complete    | 2026-11-27 |
 | 94. The audit files that dodge a cycle fold into their owners | 22/22 | Complete    | 2026-11-27 |
 | 95. The configure prologue owns the held input | 21/21 | Complete    | 2026-11-28 |
-| 96. Gate-kind facts live beside `GateKind` | 19/19 | In Progress | - |
+| 96. Gate-kind facts live beside `GateKind` | 19/19 | Complete    | 2026-11-28 |
 | 97. The signature answer goes into the one verdict row | 0/TBD | Not started | - |
 | 98. One leaf read keyed by leaf tag | 0/TBD | Not started | - |
 | 99. The review's small finds | 0/TBD | Not started | - |
