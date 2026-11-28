@@ -7,7 +7,7 @@
 > | Document ID    | QADI-ADR-208                                   |
 > | Revision       | 1.0                                            |
 > | Effective Date | 2026-11-28                                     |
-> | Status         | Accepted — amends ADR-QD-192 and ADR-QD-200; notes ADR-QD-169; keeps ADR-QD-191, ADR-QD-194 and ADR-QD-099 |
+> | Status         | Accepted — amends ADR-QD-169, ADR-QD-192, ADR-QD-196 and ADR-QD-200; keeps ADR-QD-191, ADR-QD-194 and ADR-QD-099 |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
 > | Change History | 1.0 (2026-11-28): new (ARCH-142, CCR-QD-487); amended in place the same day after review: the memo takes the read as a thunk and does not clear its key before the host code runs, and CP9 and RE1 to RE5 are added; in the last review each `Failed` is associated with the key that decided it, a read the host code overtakes with a configure of its own publishes nothing, and RE6 to RE10 are added |

@@ -1561,7 +1561,7 @@ const INVARIANTS = "spec/invariants.md";
 const BEHAVIOR_DIR = "spec/behaviors";
 const ADR208 = "spec/decisions/208-the-configure-prologue-owns-the-held-input.md";
 const INDEX_YAML = "spec/decisions/index.yaml";
-const ADR208_STATUS = "Accepted — amends ADR-QD-192 and ADR-QD-200; notes ADR-QD-169; keeps ADR-QD-191, ADR-QD-194 and ADR-QD-099";
+const ADR208_STATUS = "Accepted — amends ADR-QD-169, ADR-QD-192, ADR-QD-196 and ADR-QD-200; keeps ADR-QD-191, ADR-QD-194 and ADR-QD-099";
 /** The decisions the phase notes, each with its file and how many dated notes it gains. */
 const ADR_NOTED = [
   ["ADR-QD-192", "spec/decisions/192-feeds-and-the-dock-model-take-inputs-only-through-configure.md", 2],

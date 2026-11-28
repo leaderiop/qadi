@@ -661,4 +661,4 @@ entries:
   - id: "ADR-QD-208"
     file: "208-the-configure-prologue-owns-the-held-input.md"
     title: "The configure prologue owns the held input"
-    status: "Accepted — amends ADR-QD-192 and ADR-QD-200; notes ADR-QD-169; keeps ADR-QD-191, ADR-QD-194 and ADR-QD-099"
+    status: "Accepted — amends ADR-QD-169, ADR-QD-192, ADR-QD-196 and ADR-QD-200; keeps ADR-QD-191, ADR-QD-194 and ADR-QD-099"
