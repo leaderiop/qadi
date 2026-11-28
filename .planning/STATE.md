@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 103
 current_phase_name: A hydration seed is never served to another subject
 status: executing
-stopped_at: Completed 103-14-PLAN.md
-last_updated: "2026-11-28T05:59:10.242Z"
+stopped_at: Completed 103-15-PLAN.md
+last_updated: "2026-11-28T06:10:43.015Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase QD-103 execution started
-state_head: 7089e0386e44588ea129b1610b00ee1f55d1e803
+state_head: 8ee7e8bed92ab5ab33198decd31475a9e39c007c
 progress:
   total_phases: 9
   completed_phases: 4
   total_plans: 57
-  completed_plans: 56
+  completed_plans: 57
   percent: 44
 ---
 
@@ -805,6 +805,7 @@ Progress: [████░░░░░░] 44%
 | Phase QD-103 P12 | 20min | 3 tasks | 8 files |
 | Phase QD-103 P13 | 8 min | 2 tasks | 5 files |
 | Phase QD-103 P14 | 10min | 2 tasks | 6 files |
+| Phase QD-103 P15 | 25min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -1462,6 +1463,7 @@ Progress: [████░░░░░░] 44%
 - [Phase QD-103]: 103-11: the provider red rows share one local helper, changedWhileNoGateIsMounted(between, strict); the flipped row is the owner's 'Make it literal' (2026-11-28).
 - [Phase QD-103]: 103-12: the subject atom records every subject a registry holds (WeakMap per registry, written at every write and build); read spends a seed from it
 - [Phase QD-103]: 103-13: the rows of the fold, spend test and composition left the rule code (SeedStanding.ts, SubjectAtom.ts) at 100% with no open mutant; SubjectAtom.ts joins the permanent react mutation gate
+- [Phase QD-103]: The gap's first check:pr failed on a 30 s timeout of an untouched pglite test under machine load; rerun unchanged, green
 
 ### Pending Todos
 
@@ -1554,8 +1556,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-28T05:59:09.767Z
-Stopped at: Completed 103-14-PLAN.md
+Last session: 2026-11-28T06:10:42.498Z
+Stopped at: Completed 103-15-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
