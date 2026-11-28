@@ -658,3 +658,7 @@ entries:
     file: "215-not-and-a-composite-matcher-keep-an-open-answer-open.md"
     title: "not(...) and a composite matcher keep an open answer open"
     status: "Accepted — amends ADR-QD-214 and ADR-QD-020"
+  - id: "ADR-QD-216"
+    file: "216-the-decision-cache-is-keyed-on-a-snapshot-of-the-question.md"
+    title: "The decision cache is keyed on a snapshot of the question"
+    status: "Accepted — amends ADR-QD-031"
