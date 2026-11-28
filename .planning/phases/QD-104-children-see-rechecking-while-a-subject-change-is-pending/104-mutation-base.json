@@ -1,0 +1,16 @@
+{
+  "phase_base": "d7a18d079b9385b144635070f75edcdc9cb3b7ec",
+  "files": {
+    "packages/react/src/DecisionOutcome.ts": {
+      "Killed": 8,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 11,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    }
+  }
+}
