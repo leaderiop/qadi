@@ -1,0 +1,49 @@
+{
+  "close_head": "d12cfe6682b186bf9c058b98fc6bfffe38d4d74e",
+  "files": {
+    "packages/core/src/DecisionCache.ts": {
+      "Killed": 67,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 2,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    },
+    "packages/core/src/SharedComputation.ts": {
+      "Killed": 78,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 8,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    },
+    "packages/core/src/Question.ts": {
+      "Killed": 219,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 7,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    },
+    "packages/core/src/PortKey.ts": {
+      "Killed": 217,
+      "Timeout": 13,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 9,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    }
+  }
+}
