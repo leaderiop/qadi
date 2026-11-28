@@ -20,7 +20,7 @@ import type { WirePath } from "./JsonRefusal.ts";
 import { DEFAULT_MAX_DEPTH } from "./Policy.ts";
 import type { Policy } from "./Policy.ts";
 import type { KeyRefusal } from "./PortDescription.ts";
-import { readGuarded, walkKey } from "./PortKey.ts";
+import { walkKey } from "./PortKey.ts";
 import type { Resource } from "./Resource.ts";
 
 /**
@@ -247,8 +247,9 @@ const TUPLE_OVERHEAD = 6;
 /** The policy's token, read once per policy object, a refusal included. */
 const policyKeyOf = (policy: Policy): Result.Result<string, QuestionKeyRefusal> => {
   const remembered = policyKeys.get(policy);
-  const key = remembered ?? keyPart(policy, 0, QUESTION_KEY_BOUND - TUPLE_OVERHEAD);
-  if (remembered === undefined) policyKeys.set(policy, key);
+  if (remembered !== undefined) return remembered;
+  const key = keyPart(policy, 0, QUESTION_KEY_BOUND - TUPLE_OVERHEAD);
+  policyKeys.set(policy, key);
   return key;
 };
 
@@ -265,49 +266,41 @@ const walkRest = (question: Question, policyLength: number): Result.Result<strin
   return Result.succeed(tokens.join(","));
 };
 
-/** `value` handed to the plain walk in at most `limit` code units, or `undefined` when it has no such key. */
+/**
+ * `value` handed to the plain walk in at most `limit` code units, or `undefined` when it has no such key.
+ *
+ * The refusal is dropped, because a caller that gets `undefined` runs the plain walk over the whole
+ * rest and reads the refusal there, so the index names no slot a reader can see.
+ */
 const walked = (value: unknown, limit: number): string | undefined => {
-  const key = walkKey<QuestionKeyTooLarge>(value, [], { limit, overflow: tooLarge });
+  const key = keyPart(value, 0, limit);
   return Result.isSuccess(key) ? key.success : undefined;
 };
 
-/** A primitive's token, written as the walk writes it; `undefined` for any other value, or a string too long for `limit`. */
-const leafToken = (value: unknown, limit: number): string | undefined =>
-  value === undefined
-    ? "u"
-    : value === null
-      ? "n"
-      : typeof value === "boolean"
-        ? value
-          ? "t"
-          : "f"
-        : typeof value === "number"
-          ? `d${String(value)};`
-          : typeof value === "bigint"
-            ? `b${String(value)};`
-            : typeof value === "string" && value.length + 3 <= limit
-              ? `s${JSON.stringify(value)}`
-              : undefined;
-
 /**
- * A `Set` of primitives as the walk writes it: the sorted multiset of its members' tokens.
+ * A primitive's token, written as the walk writes it, when it fits `limit` code units.
  *
- * Only a `Set` of its own prototype with no own key at all is written here, so none
- * carries an `Equal` implementation of its own; any other goes to the plain walk.
+ * `undefined` for any other value, and for a token that does not fit. A string is
+ * measured before it is written, so one far longer than `limit` is never serialised.
  */
-const setToken = (set: ReadonlySet<unknown>, limit: number): string | undefined => {
-  if (Object.getPrototypeOf(set) !== Set.prototype || Reflect.ownKeys(set).length > 0) return walked(set, limit);
-  if (set.size + 2 > limit) return undefined;
-  const tokens: Array<string> = [];
-  let spent = 2;
-  for (const member of set) {
-    const token = leafToken(member, limit - spent);
-    if (token === undefined) return walked(set, limit);
-    spent += token.length + 1;
-    if (spent > limit) return undefined;
-    tokens.push(token);
-  }
-  return `S{${tokens.toSorted().join(",")}}`;
+const leafToken = (value: unknown, limit: number): string | undefined => {
+  const token =
+    value === undefined
+      ? "u"
+      : value === null
+        ? "n"
+        : typeof value === "boolean"
+          ? value
+            ? "t"
+            : "f"
+          : typeof value === "number"
+            ? `d${String(value)};`
+            : typeof value === "bigint"
+              ? `b${String(value)};`
+              : typeof value === "string" && value.length + 3 <= limit
+                ? `s${JSON.stringify(value)}`
+                : undefined;
+  return token !== undefined && token.length <= limit ? token : undefined;
 };
 
 /**
@@ -317,93 +310,143 @@ const setToken = (set: ReadonlySet<unknown>, limit: number): string | undefined 
  */
 const ENCODED_DEPTH = 32;
 
-/** An own-string-keyed plain object as the walk writes it: `"k":v` entries, sorted. */
-const recordToken = (record: object, limit: number, depth: number): string | undefined => {
-  const keys = Reflect.ownKeys(record);
-  if (keys.length + 2 > limit) return undefined;
-  const entries: Array<string> = [];
-  let spent = 2;
-  for (const key of keys) {
-    if (typeof key !== "string" || key.length + 4 > limit - spent) return undefined;
-    const token = encodedToken(Reflect.get(record, key), limit - spent, depth + 1);
-    if (token === undefined) return undefined;
-    const entry = `${JSON.stringify(key)}:${token}`;
-    spent += entry.length + 1;
-    if (spent > limit) return undefined;
-    entries.push(entry);
-  }
-  return `{${entries.toSorted().join(",")}}`;
-};
+/** The plain walk of one value, in at most `limit` code units, or `undefined` when it has no such key. */
+export type PlainWalk = (value: unknown, limit: number) => string | undefined;
+
+/** What {@link questionEncoder} writes: one value, or the four parts of a question after its policy. */
+export interface QuestionEncoder {
+  /** `value` in at most `limit` code units, or `undefined`. */
+  readonly value: (value: unknown, limit: number) => string | undefined;
+  /** The subject, the resource, the action and the depth limit, their texts together at most `limit` code units, joined, or `undefined`. */
+  readonly rest: (question: Question, limit: number) => string | undefined;
+}
 
 /**
- * A dense array of its own prototype as the walk writes it: its indices in order.
+ * The encoder that writes a question's parts without the walk's frames, handing every
+ * shape it does not own to `plain`.
  *
- * An array with a hole or an own key beyond its indices (where an `Equal`
- * implementation could sit), a subclass, or one too long for `limit` goes to the plain walk.
+ * It owns a primitive, a `Set` of primitives, a dense array and a plain object, the last
+ * two to {@link ENCODED_DEPTH}. Its answer is a text of at most the limit it was given, and
+ * it answers whenever such a text exists for a shape it owns, or `undefined`, which sends the
+ * caller to the plain walk for the reason the value has none: a refusal, a cycle, a throwing
+ * read, a text over the limit. A value holding an `Equal` implementation or a symbol key is
+ * not written here, and nothing is remembered: every read is of the value as it stands now.
+ *
+ * Each container hands a child exactly the room left for it, so no guard has to check a
+ * text after the fact, and a value that does not fit stops the work at its first element
+ * past the limit.
+ *
+ * `plain` is a parameter so a test can name where the encoder hands a value over: the
+ * text is the same whichever writes it, and without a stand-in nothing else shows who did.
+ * The question's own encoder is `questionEncoder(walked)`.
  */
-const arrayToken = (array: ReadonlyArray<unknown>, limit: number, depth: number): string | undefined => {
-  const length = array.length;
-  if (length + 2 > limit) return undefined;
-  if (Object.getPrototypeOf(array) !== Array.prototype || Reflect.ownKeys(array).length !== length + 1) {
-    return walked(array, limit);
-  }
-  const tokens: Array<string> = [];
-  let spent = 2;
-  for (let index = 0; index < length; index++) {
-    if (!Object.hasOwn(array, index)) return walked(array, limit);
-    const token = encodedToken(array[index], limit - spent, depth + 1);
-    if (token === undefined) return undefined;
-    spent += token.length + 1;
-    if (spent > limit) return undefined;
-    tokens.push(token);
-  }
-  return `[${tokens.join(",")}]`;
+export const questionEncoder = (plain: PlainWalk): QuestionEncoder => {
+  /**
+   * A `Set` of primitives as the walk writes it: the sorted multiset of its members' tokens.
+   *
+   * Only a `Set` of its own prototype with no own key at all is written here, so none
+   * carries an `Equal` implementation of its own; any other goes to the plain walk.
+   */
+  const setToken = (set: ReadonlySet<unknown>, limit: number): string | undefined => {
+    if (Object.getPrototypeOf(set) !== Set.prototype || Reflect.ownKeys(set).length > 0) return plain(set, limit);
+    if (limit < 3) return undefined;
+    const tokens: Array<string> = [];
+    let used = 2;
+    for (const member of set) {
+      const token = leafToken(member, limit - used - 1);
+      if (token === undefined) return plain(set, limit);
+      used += token.length + 1;
+      tokens.push(token);
+    }
+    return `S{${tokens.toSorted().join(",")}}`;
+  };
+
+  /** An own-string-keyed plain object as the walk writes it: `"k":v` entries, sorted. */
+  const recordToken = (record: object, limit: number, depth: number): string | undefined => {
+    const keys = Reflect.ownKeys(record);
+    if (keys.length + 2 > limit) return undefined;
+    const entries: Array<string> = [];
+    let used = 1;
+    for (const key of keys) {
+      if (typeof key !== "string" || key.length + 5 > limit - used) return undefined;
+      const name = JSON.stringify(key);
+      const token = encodedToken(Reflect.get(record, key), limit - used - name.length - 2, depth + 1);
+      if (token === undefined) return undefined;
+      const entry = `${name}:${token}`;
+      used += entry.length + 1;
+      entries.push(entry);
+    }
+    return `{${entries.toSorted().join(",")}}`;
+  };
+
+  /**
+   * A dense array of its own prototype as the walk writes it: its indices in order.
+   *
+   * An array with a hole or an own key beyond its indices (where an `Equal`
+   * implementation could sit) or a subclass goes to the plain walk, and one too long
+   * for `limit` is refused before its keys are listed.
+   */
+  const arrayToken = (array: ReadonlyArray<unknown>, limit: number, depth: number): string | undefined => {
+    const length = array.length;
+    if (length + 2 > limit) return undefined;
+    if (Object.getPrototypeOf(array) !== Array.prototype || Reflect.ownKeys(array).length !== length + 1) {
+      return plain(array, limit);
+    }
+    const tokens: Array<string> = [];
+    let used = 1;
+    for (let index = 0; index < length; index++) {
+      if (!Object.hasOwn(array, index)) return plain(array, limit);
+      const token = encodedToken(array[index], limit - used - 1, depth + 1);
+      if (token === undefined) return undefined;
+      used += token.length + 1;
+      tokens.push(token);
+    }
+    return `[${tokens.join(",")}]`;
+  };
+
+  /** `value` in at most `limit` code units, written here where its shape is one the encoder owns. */
+  const encodedToken = (value: unknown, limit: number, depth: number): string | undefined => {
+    const leaf = leafToken(value, limit);
+    if (leaf !== undefined) return leaf;
+    if (typeof value !== "object" || value === null) return undefined;
+    if (value instanceof Set) return setToken(value, limit);
+    if (depth >= ENCODED_DEPTH) return plain(value, limit);
+    if (Array.isArray(value)) return arrayToken(value, limit, depth);
+    const proto: unknown = Object.getPrototypeOf(value);
+    return proto === Object.prototype || proto === null ? recordToken(value, limit, depth) : plain(value, limit);
+  };
+
+  return {
+    value: (value, limit) => encodedToken(value, limit, 0),
+    rest: (question, limit) => {
+      const tokens: Array<string> = [];
+      let used = 0;
+      for (const part of [question.subject, question.resource, question.action, question.maxDepth]) {
+        const token = encodedToken(part, limit - used, 0);
+        if (token === undefined) return undefined;
+        used += token.length;
+        tokens.push(token);
+      }
+      return tokens.join(",");
+    },
+  };
 };
 
-/**
- * `value` in at most `limit` code units, written without the walk's frames where its
- * shape is one the encoder owns (a primitive, a `Set` of primitives, a dense array,
- * a plain object, the last two to {@link ENCODED_DEPTH}) and handed to the plain walk otherwise.
- *
- * It answers the text `walkKey` would, or `undefined`, which sends the caller to the
- * plain walk for the reason it has none. An object that holds an `Equal`
- * implementation, a symbol key, a cycle or a getter that throws is never answered
- * here, and no value is remembered: every read is of the value as it stands now.
- */
-const encodedToken = (value: unknown, limit: number, depth: number): string | undefined => {
-  const leaf = leafToken(value, limit);
-  if (leaf !== undefined) return leaf;
-  if (typeof value !== "object" || value === null) return walked(value, limit);
-  if (value instanceof Set) return setToken(value, limit);
-  if (depth >= ENCODED_DEPTH) return walked(value, limit);
-  if (Array.isArray(value)) return arrayToken(value, limit, depth);
-  const proto: unknown = Object.getPrototypeOf(value);
-  return proto === Object.prototype || proto === null ? recordToken(value, limit, depth) : walked(value, limit);
-};
-
-/** The four parts joined, or `undefined`; the encoder's whole answer is a text within `limit` or none. */
-const encodeRest = (question: Question, limit: number): string | undefined => {
-  const tokens: Array<string> = [];
-  let spent = 0;
-  for (const part of [question.subject, question.resource, question.action, question.maxDepth]) {
-    const token = encodedToken(part, limit - spent, 0);
-    if (token === undefined) return undefined;
-    spent += token.length;
-    if (spent > limit) return undefined;
-    tokens.push(token);
-  }
-  return tokens.join(",");
-};
+/** The question's own encoder: what it does not own goes to the plain walk. */
+const encoder = questionEncoder(walked);
 
 /**
  * The rest of the tuple: the encoder's text when it owns every part's shape, the
  * plain walk otherwise, which is also where every refusal comes from.
  */
 const restKeyOf = (question: Question, policyLength: number): Result.Result<string, QuestionKeyRefusal> => {
-  const encoded = readGuarded([], () => encodeRest(question, QUESTION_KEY_BOUND - TUPLE_OVERHEAD - policyLength));
-  return Result.isSuccess(encoded) && encoded.success !== undefined
-    ? Result.succeed(encoded.success)
-    : walkRest(question, policyLength);
+  const encoded = Result.getOrUndefined(
+    Result.try({
+      try: () => encoder.rest(question, QUESTION_KEY_BOUND - TUPLE_OVERHEAD - policyLength),
+      catch: () => undefined,
+    }),
+  );
+  return encoded === undefined ? walkRest(question, policyLength) : Result.succeed(encoded);
 };
 
 /** The tuple's text: the policy's token and the rest, inside the brackets. */
