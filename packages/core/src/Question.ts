@@ -322,7 +322,7 @@ export type PlainWalk = (value: unknown, limit: number) => string | undefined;
 
 /** What {@link questionEncoder} writes: one value, or the four parts of a question after its policy. */
 export interface QuestionEncoder {
-  /** `value` in at most `limit` code units, or `undefined`. */
+  /** `value` in at most `limit` code units, or `undefined`; not read by the question's own key, which goes through `rest`, so it is the seam a test drives one value through. */
   readonly value: (value: unknown, limit: number) => string | undefined;
   /** The subject, the resource, the action and the depth limit, their texts together at most `limit` code units, joined, or `undefined`. */
   readonly rest: (question: Question, limit: number) => string | undefined;
@@ -460,22 +460,6 @@ const restKeyOf = (question: Question, policyLength: number): Result.Result<stri
 const joinKey = (policy: string, rest: string): string => `[${policy},${rest}]`;
 
 /**
- * The key of `question`, taken from the question as it stands now, or why it has none.
- *
- * It is `canonicalKey` of the tuple policy, subject, resource, action and `maxDepth`,
- * in that order, so whatever `canonicalKey` refuses it refuses and whatever it keys
- * within {@link QUESTION_KEY_BOUND} it keys to the same text. Each part is walked with
- * what the earlier parts left of the bound, and the policy's part is read once per
- * policy object. Never throws.
- */
-export const questionKey = (question: Question): Result.Result<string, QuestionKeyRefusal> => {
-  const policyKey = policyKeyOf(question.policy);
-  if (Result.isFailure(policyKey)) return policyKey;
-  const policy = policyKey.success;
-  return Result.map(restKeyOf(question, policy.length), (rest) => joinKey(policy, rest));
-};
-
-/**
  * A question's key in two pieces: the policy's token, and the rest of the tuple.
  *
  * `key` is the whole {@link questionKey}, `[policy,rest]`, built by the same
@@ -507,4 +491,19 @@ export const questionKeyParts = (
     rest,
     key: joinKey(policy, rest),
   }));
+};
+
+/**
+ * The key of `question`, taken from the question as it stands now, or why it has none.
+ *
+ * It is `canonicalKey` of the tuple policy, subject, resource, action and `maxDepth`,
+ * in that order, so whatever `canonicalKey` refuses it refuses and whatever it keys
+ * within {@link QUESTION_KEY_BOUND} it keys to the same text. Each part is walked with
+ * what the earlier parts left of the bound, and the policy's part is read once per
+ * policy object. Never throws.
+ */
+export const questionKey = (question: Question): Result.Result<string, QuestionKeyRefusal> => {
+  // The remembered refusal itself, not a copy: its identity is what the memo's tests pin.
+  const policyKey = policyKeyOf(question.policy);
+  return Result.isFailure(policyKey) ? policyKey : Result.map(questionKeyParts(question), (parts) => parts.key);
 };
