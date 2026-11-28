@@ -14,8 +14,6 @@ import type { GateKind, KindFacts } from "../src/GateWriter.ts";
 
 test("the record's keys are exactly the gate kinds", () => {
   expect<keyof typeof KIND_FACTS>().type.toBe<GateKind>();
-  expect<keyof typeof KIND_FACTS>().type.toBeAssignableTo<GateKind>();
-  expect<GateKind>().type.toBeAssignableTo<keyof typeof KIND_FACTS>();
 });
 
 test("its rows are exactly the facts type and the whole is a readonly record over the kinds", () => {

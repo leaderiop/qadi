@@ -1,9 +1,9 @@
 /**
  * The write side of a gate registry: the types a registry holds, the facts each
  * kind carries (`KIND_FACTS`), the private writer slot, the store that builds one
- * (`buildGateRegistry`), the one step
- * that brings a guard's wanted registrations, keyed by gate id, in line with the
- * live ones, and the public constructor, `makeGateRegistry`.
+ * (`buildGateRegistry`), the one step that brings a guard's wanted registrations,
+ * keyed by gate id, in line with the live ones, and the public constructor,
+ * `makeGateRegistry`.
  *
  * The barrel names `makeGateRegistry`, `GateRegistryOptions` and the four public
  * types (`GateInstance`, `GateKind`, `GateRegistry`, `GateRenderState`) here and

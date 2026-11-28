@@ -170,10 +170,10 @@ const useGateScope = (kind: GateKind): GateScope => {
  *
  * The one hook every gate kind goes through: the grouped read, the per-entry
  * atom lookup, {@link GateIdentity} construction, the kind's facts, the marker
- * ref, and registration. A one-question
- * surface passes a record of one. Every hook runs unconditionally, because the
- * rules of hooks do not bend for a debug feature; what the flag changes is what
- * the effects *do*, which is nothing when the writer is `undefined`.
+ * ref, and registration. A one-question surface passes a record of one. Every
+ * hook runs unconditionally, because the rules of hooks do not bend for a debug
+ * feature; what the flag changes is what the effects *do*, which is nothing when
+ * the writer is `undefined`.
  *
  * Each entry's result is read once, with `outcomeOf`, and that one object is both
  * what the registry records (`outcome._tag`) and what the surface renders from,
