@@ -220,3 +220,19 @@ describe("the breaker's transition function (BRKR-01, BRKR-04)", () => {
     );
   });
 });
+
+describe("a live probe is not abandoned at the reset timeout (ADR-QD-158)", () => {
+  it("Observe at the reset keeps a claimed window whose probe can still be running, and the probe's success then closes it", () => {
+    // A 5 s reset, and the bound a sink with staging states for its 5 s default deadline: a stage, then a write.
+    const PROBING = { ...RULES, resetTimeoutMillis: 5000, probeBoundMillis: 10_000 };
+    const run = step(PROBING);
+    const before = halfOpen(4, 1000, true);
+    const kept = run(before, new Observe(), 6000);
+    const settled = run(kept.next, new Success({ generation: 4 }), 7000);
+    assert.deepStrictEqual(
+      [kept.next, kept.announced, settled.next, settled.announced],
+      [before, undefined, closed(5), "Closed"],
+      "the claimed window waits for its probe, and the probe's success closes the breaker",
+    );
+  });
+});

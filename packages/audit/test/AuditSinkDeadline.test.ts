@@ -328,3 +328,42 @@ describe("AuditDecisionSinkLive — the deadline's boundaries", () => {
       }));
   }
 });
+
+describe("a live probe is not abandoned at the reset timeout (ADR-QD-158)", () => {
+  it.effect("a probe still running when the reset timeout passes settles, and its success closes the breaker", () =>
+    Effect.gen(function* () {
+      // The probe's stage runs to its 6 s deadline (a hung staging store) and its write then answers at once, so the
+      // probe is still running 5 s into its window; the doubles have no delayed answer, so this is how a probe
+      // outlives the reset.
+      const trail = AuditTrailPortTest({
+        write: (_entry, call) => (call === 0 ? AuditPortReply.Fail({ cause: "offline" }) : undefined),
+      });
+      const probeStaging = yield* Latch.make();
+      const staging = AuditStagingPortTest({
+        stage: (_entry, call) => (call === 1 ? AuditPortReply.Latch({ latch: probeStaging }) : undefined),
+      });
+      const sink = sinkOver(Layer.merge(trail.layer, staging.layer), {
+        failureThreshold: 1,
+        resetTimeoutMs: 5000,
+        storeCallTimeout: "6 seconds",
+      });
+
+      yield* Effect.gen(function* () {
+        yield* DecisionSink.use((s) => s.record(decisionRecord({ evaluationId: "opens" })));
+        yield* TestClock.adjust("5 seconds");
+        const probe = yield* forkRecord(decisionRecord({ evaluationId: "probe" }));
+        yield* probeStaging.await;
+        yield* TestClock.adjust("5 seconds");
+        yield* DecisionSink.use((s) => s.record(decisionRecord({ evaluationId: "while-the-probe-runs" })));
+        yield* TestClock.adjust("1 second");
+        yield* Fiber.join(probe);
+        yield* DecisionSink.use((s) => s.record(decisionRecord({ evaluationId: "after" })));
+        assert.deepStrictEqual(
+          sink.outcomes(),
+          ["WriteFailed/Staged", "Skipped/Staged", "Written/StageFailed", "Written/Committed"],
+          "the probe's success closed the breaker",
+        );
+        assert.strictEqual(trail.written().length, 2);
+      }).pipe(Effect.provide(sink.layer));
+    }));
+});
