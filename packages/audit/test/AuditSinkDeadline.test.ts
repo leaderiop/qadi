@@ -322,7 +322,8 @@ describe("AuditDecisionSinkLive — the deadline's boundaries", () => {
           yield* TestClock.adjust(PAST_DEADLINE);
           yield* Fiber.join(fiber);
           yield* DecisionSink.use((s) => s.record(decisionRecord({ evaluationId: "next" })));
-          assert.deepStrictEqual(sink.outcomes(), [outcome, "Written/Committed"]);
+          // The staging breaker opened at the first staging timeout (threshold 1), so the next stage is shed; the trail breaker is the one that stayed Closed.
+          assert.deepStrictEqual(sink.outcomes(), [outcome, "Written/StageShed"]);
           assert.strictEqual(trail.written().length, 2, "the breaker stayed Closed");
         }).pipe(Effect.provide(sink.layer));
       }));
@@ -421,22 +422,24 @@ describe("a record does not wait on a staging store its breaker has shed (ADR-QD
 });
 
 describe("the probe's bound comes from the sink (ADR-QD-158)", () => {
-  it.effect("with staging wired, a claimed window is kept for two deadlines, the stage's and the write's", () =>
+  it.effect("with staging wired, a claimed window is kept for one deadline, the write's", () =>
     Effect.gen(function* () {
-      // The window begins at 5 s and its bound is 2 x 6 s, so it is kept to 22 s. The probe's stage times out at 11 s and
-      // its write at 17 s, which reopens the breaker; a one-deadline bound would have reopened the window at 16 s
-      // instead, and the record at 21 s would have been the next probe.
+      // The window begins at 1 s and the probe's one call runs to its 7 s deadline; a window kept for the write's
+      // deadline (to 8 s) is still the probe's at 6.999 s, so the probe's failure reopens the breaker at 7 s and 7.999 s
+      // is still refused; a window that aged out unclaimed at 2 s would have reopened at 6.999 s and let 7.999 s through.
+      const probeStarted = yield* Latch.make();
       const trail = AuditTrailPortTest({
         write: (_entry, call) =>
-          call === 0 ? AuditPortReply.Fail({ cause: "offline" }) : call === 1 ? AuditPortReply.Never() : undefined,
+          call === 0
+            ? AuditPortReply.Fail({ cause: "offline" })
+            : call === 1
+              ? AuditPortReply.Latch({ latch: probeStarted })
+              : undefined,
       });
-      const probeStarted = yield* Latch.make();
-      const staging = AuditStagingPortTest({
-        stage: (_entry, call) => (call === 1 ? AuditPortReply.Latch({ latch: probeStarted }) : undefined),
-      });
+      const staging = AuditStagingPortTest();
       const sink = sinkOver(Layer.merge(trail.layer, staging.layer), {
         failureThreshold: 1,
-        resetTimeoutMs: 5000,
+        resetTimeoutMs: 1000,
         storeCallTimeout: "6 seconds",
       });
 
@@ -444,21 +447,21 @@ describe("the probe's bound comes from the sink (ADR-QD-158)", () => {
         const record = (evaluationId: string) =>
           DecisionSink.use((s) => s.record(decisionRecord({ evaluationId })));
         yield* record("opens");
-        yield* TestClock.adjust("5 seconds");
+        yield* TestClock.adjust("1 second");
         const probe = yield* forkRecord(decisionRecord({ evaluationId: "probe" }));
         yield* probeStarted.await;
-        yield* TestClock.adjust("11 seconds"); // 16 s
+        yield* TestClock.adjust("5999 millis"); // 6.999 s
         yield* record("inside-the-window");
-        yield* TestClock.adjust("1 second"); // 17 s: the probe settles
-        yield* TestClock.adjust("4 seconds"); // 21 s
-        yield* record("after-the-probe-settled");
-        yield* TestClock.adjust("1 second"); // 22 s
-        yield* record("next-probe");
+        yield* TestClock.adjust("1 milli"); // 7 s: the probe's write times out and reopens the breaker
         yield* Fiber.join(probe);
+        yield* TestClock.adjust("999 millis"); // 7.999 s
+        yield* record("just-inside-the-reopened-reset");
+        yield* TestClock.adjust("1 milli"); // 8 s
+        yield* record("next-probe");
         assert.deepStrictEqual(sink.outcomes(), [
           "WriteFailed/Staged",
           "Skipped/Staged",
-          "WriteFailed/StageFailed",
+          "WriteFailed/Staged",
           "Skipped/Staged",
           "Written/Committed",
         ]);

@@ -62,9 +62,17 @@ Removed in Task 1, class (a) D-12, step A (forced by the deleted function): the 
 
 Observed, not a row: `with staging wired, a claimed window is kept for two deadlines, the stage's and the write's` still passed in this run; D-12 step B replaces it in Task 3.
 
+### Final edits (Task 3)
+
+- Both (b) rows: the fixture kept `failureThreshold: 1` (the test is about the trail breaker not moving at a threshold of one, and `trail.written().length === 2` keeps that meaning); the assertion moved, second expected outcome `Written/Committed` to `Written/StageShed` for both legs, because the staging breaker opened at the first staging timeout. A fixture edit that kept the old value would have changed what the test is about (a staging store that never fails is not a test of a staging timeout), so the assertion moved. A one-line comment states why.
+- D-12 step B (owner-approved, 2026-11-28; reason: the trail probe is now one store call, so its claimed window is kept for one deadline): `with staging wired, a claimed window is kept for two deadlines, the stage's and the write's` is replaced by `with staging wired, a claimed window is kept for one deadline, the write's`, same describe, scripted as the plan states (resetTimeoutMs 1000, storeCallTimeout 6 s; expected `["WriteFailed/Staged", "Skipped/Staged", "WriteFailed/Staged", "Skipped/Staged", "Written/Committed"]`).
+- The live-probe regression `a probe still running when the reset timeout passes settles, and its success closes the breaker` was re-scripted in plan 106-04 and is untouched here; it passes.
+
 ## GREEN
 
 After the source change, `pnpm vitest run packages/audit/test/AuditSinkDeadline.test.ts -t "a record does not wait on a staging store its breaker has shed" --reporter=json --outputFile=reports/106-07-green.json`: `regressions 2 passed 2`.
 
 - `a hung stage: once the staging breaker is open, a record with the trail breaker open settles without waiting`: passes (`WriteFailed/StageFailed`, `Skipped/StageShed`)
 - `a hung commit: once the staging breaker is open, a record settles without waiting on commit`: passes (`Written/CommitFailed`, `Written/StageShed`)
+
+Whole audit suite after Task 3 (`pnpm vitest run packages/audit --reporter=json --outputFile=reports/106-07.json`): 37 files, 781 passed, 0 failed, 0 unloaded; `failed 0 one-deadline 1 two-deadline 0 unloaded 0`. `pnpm typecheck`, `pnpm lint` (house-style clean) and `pnpm circular` pass.
