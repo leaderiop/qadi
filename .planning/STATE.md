@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.12
 milestone_name: Arch Wave 17
-current_phase: 97
-current_phase_name: The signature answer goes into the one verdict row
-status: verifying
-stopped_at: Completed 97-03-PLAN.md
-last_updated: "2026-11-28T14:31:54.038Z"
+current_phase: 98
+current_phase_name: One leaf read keyed by leaf tag
+status: planning
+stopped_at: Phase 97 complete, ready to plan Phase 98
+last_updated: "2026-11-28T16:02:35.611Z"
 last_activity: 2026-11-28
-last_activity_desc: Phase 97 execution started
-state_head: 8e81bee0a97f2ee3c5f773876ed8f2cb432b7ff3
+last_activity_desc: Phase 97 complete, transitioned to Phase 98
+state_head: 34d03378e4f42e3dd4c7a9afac15fa49edece0bf
 progress:
   total_phases: 8
-  completed_phases: 5
+  completed_phases: 6
   total_plans: 114
   completed_plans: 114
-  percent: 63
+  percent: 75
 ---
 
 # Project State
@@ -29,18 +29,18 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 
 ## Current Position
 
-Phase: 97 (The signature answer goes into the one verdict row) — EXECUTING
-Plan: 18 of 18
-Status: Phase complete — ready for verification
-Last activity: 2026-11-28 — Phase 97 execution started
+Phase: 98 — One leaf read keyed by leaf tag
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-11-28 — Phase 97 complete, transitioned to Phase 98
 
-Progress: [██████░░░░] 63%
+Progress: [████████░░] 75%
 
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 719
+- Total plans completed: 737
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -135,6 +135,7 @@ Progress: [██████░░░░] 63%
 | 94 | 22 | - | - |
 | 95 | 21 | - | - |
 | 96 | 19 | - | - |
+| 97 | 18 | - | - |
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -1506,6 +1507,7 @@ Progress: [██████░░░░] 63%
 - [Phase 93] Review (93-REVIEW-DISPOSITION.md): 0 critical, 0 open; two fix rounds, 10 findings fixed (WR-01 `PayloadTooDeep` counted again, 8152c984; WR-02 the conformance reason list total by type, f71c9d79; WR-03/IN-01 BEH-QD-803 and INV-QD-045 scoped to exits that write, seed, drop or refuse, 28a4f46e; IN-02 `[hydration-seam-calls]`, 0f885434; IN-03..IN-06 fixture literal, counts and ADR status lines, shared test support, tooling messages; round 2 ADR-QD-078's index status, fbf60dcf); re-review clean. `check:pr` green at cb7fb4fc; verification 5/5. `phase.complete` left HPLAN-05 unticked (ticked by hand) and ticked WX-01..07 (returned to Pending). `QuestionBook.ts` keeps 3 Stryker survivors (lines 109, 170) in a file no phase touched: backlog, not a phase-93 gap.
 - [Phase 94] Review (94-REVIEW-DISPOSITION.md): 0 critical, 0 open; three rounds (the --auto cap), 13 findings, 12 fixed, 1 skipped by design (every commit held to its explanation). WR-01 moved the codec record's one-writer/one-reader rule into the merge gate as `AUDIT_ROW_RECORD_BUDGET`, later read from the syntax tree (35136fa7, 631c252a); WR-02 pinned the `qadi.audit.encodeAuditEntry` span name (027b5d31). Regression at 70fd1459: `pnpm check:pr` 18/19 green (7029 tests), `94-check.mjs close` 53; verification passed 5/5; security 31/31 closed; validation nyquist-compliant.
 - [Phase 96] Review (96-REVIEW-DISPOSITION.md): 0 critical, 0 open; three rounds, the last clean; 7 findings, 6 fixed, 1 skipped (an `it.each` table would rename ledgered titles). WR-01 gave the `react-free-write-side` rule a standing self-test, a backtick specifier and an empty-list refusal (7413bc20); f7f99757 pinned its `raw` flag and file list and read a comment before the specifier; f1e9f853 rewrapped two doc comments and dropped two implied type assertions. After the loop the records judge reads the deciding field, not the section (1e1918c3, plant 7 seen failing), the review fix's madge line came from a clone of its own sha (b5acb56b), and mutation and coverage re-taken equal the close (f5aec1b1). Verification passed 7/7; security 39/39 closed; validation compliant.
+- [Phase 97] Review (97-REVIEW-DISPOSITION.md): 0 critical, 0 open; three rounds (the --auto cap), 12 findings, 9 fixed, 1 partial, 2 skipped (a locked agreement-test header; an `AGENTS.md` paragraph split that would add a second line). WR-01 made the `signature-row-leaf` rule read the whole file (38682429), then the syntax tree through `scripts/lib/signature-leaf-scan.mjs` (429ec612) and triple-slash references (9e7b607c); 32715840 pinned the verdict table's type exactly. After the loop two phase judges were corrected through a table row (776474cb: a bare root file in the commit table, and D-09's one barrel type line), the review fixes' madge lines came from clones of their own shas (d6b291ba), and mutation and coverage re-taken equal the close (6efda868). Regression at 06852de3: `pnpm check:pr` exit 0 (7074 + 568 + 43 tests, 946 exports), `97-check.mjs close` 59, earlier checks 121; verification passed 5/5; security 26/26 closed; validation compliant. `phase.complete` left SROW-05 unticked (ticked by hand) and ticked WX-01..07 (returned to Pending).
 
 ### Roadmap Evolution
 
@@ -1529,7 +1531,7 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 ## Session Continuity
 
 Last session: 2026-11-28T10:07:10.605Z
-Stopped at: Completed 97-03-PLAN.md
+Stopped at: Phase 97 complete, ready to plan Phase 98
 Resume file: None
 
 ## Operator Next Steps

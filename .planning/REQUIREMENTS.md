@@ -49,11 +49,11 @@
 
 ### The signature answer goes into the one verdict row (Phase 97, ARCH-144, core + devtools)
 
-- [ ] **SROW-01**: On the base, an agreement test pins `askSignature`, the fixture judgement and the span over matched, unmatched, empty, `signerRole` present and absent, and `Any` vs `Resource`; `Remedies` is characterised per outcome, including its skip paths.
-- [ ] **SROW-02**: The signature outcome (held / none on file / none matching) and the row from `(leaf, signatures)` live in the leaf `SignatureMatch.ts`; `LEAF_VERDICTS.HasSignature` uses it; `LeafNeeds.ts` drops its `SignatureHistory.ts` import; `askSignature` returns the port's own answer and `SignatureAnswer`/`signatureAnswerOf` are deleted. `pnpm circular` stays clean (the judgement never imports `LeafNeeds.ts`).
-- [ ] **SROW-03**: Core's fixture judgement returns the row's outcome and `Remedies` reads "held" only through an exported core function, never as a boolean collapse (acted `Unknown` is not "not held"); whether the acted twin (`ActedMatch.ts`) is in scope is decided at discuss, and if it is out the ADR records why.
-- [ ] **SROW-04**: The Breaking `@qadi/core` change ships with a Breaking minor changeset and an upgrade-guide entry; `spec/overview.md`, `core/test/surface.test.ts`, gate 14's probe and the three spec quotes of the renamed test title are updated together.
-- [ ] **SROW-05**: ADR-QD-210 records the phase; ADR-QD-167, ADR-QD-189 and INV-QD-353 are amended ("the one row" includes the fixture judgements); two mutation baselines (core, devtools `Remedies.ts`) are re-taken.
+- [x] **SROW-01**: On the base, an agreement test pins `askSignature`, the fixture judgement and the span over matched, unmatched, empty, `signerRole` present and absent, and `Any` vs `Resource`; `Remedies` is characterised per outcome, including its skip paths.
+- [x] **SROW-02**: The signature outcome (held / none on file / none matching) and the row from `(leaf, signatures)` live in the leaf `SignatureMatch.ts`; `LEAF_VERDICTS.HasSignature` uses it; `LeafNeeds.ts` drops its `SignatureHistory.ts` import; `askSignature` returns the port's own answer and `SignatureAnswer`/`signatureAnswerOf` are deleted. `pnpm circular` stays clean (the judgement never imports `LeafNeeds.ts`).
+- [x] **SROW-03**: Core's fixture judgement returns the row's outcome and `Remedies` reads "held" only through an exported core function, never as a boolean collapse (acted `Unknown` is not "not held"); whether the acted twin (`ActedMatch.ts`) is in scope is decided at discuss, and if it is out the ADR records why.
+- [x] **SROW-04**: The Breaking `@qadi/core` change ships with a Breaking minor changeset and an upgrade-guide entry; `spec/overview.md`, `core/test/surface.test.ts`, gate 14's probe and the three spec quotes of the renamed test title are updated together.
+- [x] **SROW-05**: ADR-QD-210 records the phase; ADR-QD-167, ADR-QD-189 and INV-QD-353 are amended ("the one row" includes the fixture judgements); two mutation baselines (core, devtools `Remedies.ts`) are re-taken.
 
 ### One leaf read keyed by leaf tag (Phase 98, ARCH-145, core; spike first)
 
@@ -136,11 +136,11 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | GKIND-03 | Phase 96 | Complete |
 | GKIND-04 | Phase 96 | Complete |
 | GKIND-05 | Phase 96 | Complete |
-| SROW-01 | Phase 97 | Pending |
-| SROW-02 | Phase 97 | Pending |
-| SROW-03 | Phase 97 | Pending |
-| SROW-04 | Phase 97 | Pending |
-| SROW-05 | Phase 97 | Pending |
+| SROW-01 | Phase 97 | Complete |
+| SROW-02 | Phase 97 | Complete |
+| SROW-03 | Phase 97 | Complete |
+| SROW-04 | Phase 97 | Complete |
+| SROW-05 | Phase 97 | Complete |
 | LREAD-01 | Phase 98 | Pending |
 | LREAD-02 | Phase 98 | Pending |
 | LREAD-03 | Phase 98 | Pending |

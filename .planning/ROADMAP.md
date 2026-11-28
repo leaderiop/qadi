@@ -526,7 +526,7 @@ Order: the gates join (92), hydration's plan (93), the audit folds (94), the con
 - [x] **Phase 94: The audit files that dodge a cycle fold into their owners** - The codec-made mark becomes module-private to `AuditEntry.ts`, `RowsRefusalCases` moves beside `HostBatch`'s builder and `unwrittenRow` into `AuditWriteOutcome.ts`, each fold proven acyclic by `pnpm circular` (ARCH-141, audit) (completed 2026-11-27)
 - [x] **Phase 95: The configure prologue owns the held input** - `makeConfigure` owns the held cell and the closed guard, "an unchanged two-field snapshot publishes nothing" reuses `ExternalStore`'s `sameFields`, and `GatesFeed`'s two failure-key memos are one helper (ARCH-142, devtools) (completed 2026-11-28)
 - [x] **Phase 96: Gate-kind facts live beside `GateKind`** - One closed React-free record keyed by `GateKind`, `GateIdentity.wraps` derived from `kind` and no longer stored or compared, and the unreachable "only wraps changed" rows gone (ARCH-143, react) (completed 2026-11-28)
-- [ ] **Phase 97: The signature answer goes into the one verdict row** - The row takes `(leaf, signatures)`, `SignatureAnswer` stops being a pass-through, and core's fixture judgements hand devtools' `Remedies` the row's outcome, so nothing outside the row decides "held" (ARCH-144, core + devtools; Breaking)
+- [x] **Phase 97: The signature answer goes into the one verdict row** - The row takes `(leaf, signatures)`, `SignatureAnswer` stops being a pass-through, and core's fixture judgements hand devtools' `Remedies` the row's outcome, so nothing outside the row decides "held" (ARCH-144, core + devtools; Breaking) (completed 2026-11-28)
 - [ ] **Phase 98: One leaf read keyed by leaf tag** - A benchmark spike decides whether one description-derived read replaces the per-port reads (a recorded rejection is an acceptable outcome), and the missing-resource name is stated once per port either way (ARCH-145, core; opens with a spike)
 - [ ] **Phase 99: The review's small finds** - Pre-build snapshots stated once by each feed, the hydration vocabulary moved into `HydrationEvent.ts`, `SIGNALS`' unread `resolved` resolved, and `StoppedBox`'s copy joined to its table (ARCH-146, devtools + react)
 
@@ -893,7 +893,7 @@ Plans:
   5. ADR-QD-210 records the phase, ADR-QD-167, ADR-QD-189 and INV-QD-353 are amended, and two mutation baselines (core, and devtools `Remedies.ts`) are re-taken with no fall (SROW-05).
 
 **Planning notes**: Research flag (deeper: cycle hazard and public surface): plan 1 is the agreement characterisation plus a scratch-clone madge verdict on the chosen home (`/gsd-plan-phase --research-phase 97`). The discuss step decides the acted twin's scope, the row's home and exported names, and the final api-surface count (grey-area table). Constraints that are findings: gate 13 is presence-only and `surface-diff` compares kind only, so only typecheck, the compiled spec fences (`06-services.md:536` names `SignatureAnswer`) and the signature and leaf tests catch a changed signature; outcome types and `isHeld` must be exported or `.d.ts` emission hits TS2883; `matched` is computed by the row and by `disclose` by design (ADR-QD-109: a served read leaves `qadi.matched`, and `onFile` stays off the span); `SignatureMatch.ts` semantics are unchanged (ADR-QD-058 trust-on-presence); `Remedies` must not collapse the outcome to a boolean (ADR-QD-189 rejected it) and keeps its `skipReason` paths; the test title "signatureAnswerFromSignatures answers a SignatureAnswer or exactly its two failures" is quoted in `06-services.md:621`, `189-...md:183` and `traceability.md:568` and is renamed with them; no `Effect.fnUntraced` or `switch` near `Walk.ts` (`UNTRACED_BUDGET`, `SWITCH_BUDGET`); scratch variant: invert `signerRole` in the row only. Stryker: core via `stryker.config.mjs` (`LEAF_VERDICTS` and `LEAF_NEEDS` rows are module-scope tables hidden by `ignoreStatic`, so only tests that run them protect them) and `Remedies.ts` via `stryker.devtools.mjs`; a new `ActedMatch.ts` has no base and is held to no survivors.
-**Plans**: 18/18 plans executed (sequential: one plan per wave, executed on the main tree)
+**Plans**: 18/18 plans complete (sequential: one plan per wave, executed on the main tree)
 
 Plans:
 **Wave 1**
@@ -1010,6 +1010,6 @@ Phases execute in numeric order: 92 → 93 → 94 → 95 → 96 → 97 → 98 �
 | 94. The audit files that dodge a cycle fold into their owners | 22/22 | Complete    | 2026-11-27 |
 | 95. The configure prologue owns the held input | 21/21 | Complete    | 2026-11-28 |
 | 96. Gate-kind facts live beside `GateKind` | 19/19 | Complete    | 2026-11-28 |
-| 97. The signature answer goes into the one verdict row | 18/18 | In Progress | - |
+| 97. The signature answer goes into the one verdict row | 18/18 | Complete    | 2026-11-28 |
 | 98. One leaf read keyed by leaf tag | 0/TBD | Not started | - |
 | 99. The review's small finds | 0/TBD | Not started | - |
