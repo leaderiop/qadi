@@ -640,3 +640,57 @@ describe("useDecisionSuspense across a sign-out (ADR-QD-218)", () => {
     TEST_TIMEOUT,
   );
 });
+
+describe("useDecisionSuspense reads in the runtime of the atom set it is given (ADR-QD-218)", () => {
+  const atomsAnswering = (answer: string, asked: Array<string>) =>
+    makeQadiAtoms(
+      Layer.merge(
+        Layer.merge(
+          EvaluationServicesNone,
+          Layer.succeed(AttributeResolver, {
+            resolve: () =>
+              Effect.sync(() => {
+                asked.push(answer);
+                return answer;
+              }),
+          }),
+        ),
+        EvaluationIdLive,
+      ),
+    );
+
+  const StandingVerdict = ({ log }: { readonly log: Array<string> }) => {
+    const tag = useDecisionSuspense(standing)._tag;
+    useLogged(log, tag);
+    return <span>{`decided:${tag}`}</span>;
+  };
+
+  it(
+    "a swap of the atom set and a change of subject is answered by the new atom set's services",
+    async () => {
+      const askedA: Array<string> = [];
+      const askedB: Array<string> = [];
+      const atomsA = atomsAnswering("good", askedA);
+      const atomsB = atomsAnswering("bad", askedB);
+      const log: Array<string> = [];
+      const ui = (atoms: QadiAtoms, subject: AuthSubject) => (
+        <QadiProvider atoms={atoms} subject={subject}>
+          <Suspense fallback="suspended">
+            <StandingVerdict log={log} />
+          </Suspense>
+        </QadiProvider>
+      );
+      const view = render(ui(atomsA, reader));
+      await decided("Allow");
+      log.length = 0;
+
+      view.rerender(ui(atomsB, nobody));
+      await decided("Deny");
+
+      expect(log).not.toContain("Allow");
+      expect(askedB.length).toBeGreaterThan(0);
+      expect(askedB.every((answer) => answer === "bad")).toBe(true);
+    },
+    TEST_TIMEOUT,
+  );
+});
