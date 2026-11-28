@@ -390,3 +390,50 @@ describe("the breaker's transitions through its adapter (BRKR-04)", () => {
       }),
     ));
 });
+
+describe("a claimed window is kept for its probe's bound, through the adapter (ADR-QD-158)", () => {
+  /** A probe holds the claim from the moment its window began, then the clock moves `kept` and one millisecond more. */
+  const probeAgesOut = (probeBound: Duration.Duration, kept: string) =>
+    isolatedMetrics(
+      Effect.gen(function* () {
+        const breaker = yield* makeCircuitBreaker({ ...OPTIONS, probeBound });
+        yield* trip(breaker);
+        yield* TestClock.adjust("10 seconds");
+        const held = yield* Latch.make();
+        const a = yield* holdPermit(breaker, held); // probe A claims generation 2 and never settles
+        yield* held.await;
+        yield* TestClock.adjust(kept);
+        assert.strictEqual(yield* breaker.status, "HalfOpen", "the claimed window is kept one millisecond short of its limit");
+        assert.isUndefined(yield* peek(breaker), "A still holds the claim");
+        yield* TestClock.adjust("1 milli");
+        assert.strictEqual(yield* breaker.status, "Open", "the claimed window reopens at its limit");
+        yield* TestClock.adjust("10 seconds");
+        assert.strictEqual(yield* breaker.status, "HalfOpen");
+        assert.deepStrictEqual(yield* peek(breaker), { probe: true, generation: 4 });
+        yield* Fiber.interrupt(a); // A's release is stale: it finds the next window's claim
+        assert.strictEqual(yield* breaker.status, "HalfOpen");
+        assert.deepStrictEqual(yield* announced, [0, 2, 2]);
+      }),
+    );
+
+  it.effect("a probe holding a 4 s bound keeps its window to 13 999 ms after the claim, then the window reopens and a fresh probe claims the next", () =>
+    probeAgesOut(Duration.seconds(4), "13999 millis"));
+
+  it.effect("a probe with no bound of its own keeps its window one more cooldown, to 19 999 ms after the claim", () =>
+    probeAgesOut(Duration.infinity, "19999 millis"));
+
+  it.effect("an unclaimed window reopens at the reset timeout whatever the bound", () =>
+    isolatedMetrics(
+      Effect.gen(function* () {
+        const breaker = yield* makeCircuitBreaker({ ...OPTIONS, probeBound: Duration.seconds(4) });
+        yield* trip(breaker);
+        yield* TestClock.adjust("10 seconds");
+        assert.strictEqual(yield* breaker.status, "HalfOpen", "no permit has been taken");
+        yield* TestClock.adjust("9999 millis");
+        assert.strictEqual(yield* breaker.status, "HalfOpen");
+        yield* TestClock.adjust("1 milli");
+        assert.strictEqual(yield* breaker.status, "Open");
+        assert.deepStrictEqual(yield* announced, [0, 2, 1]);
+      }),
+    ));
+});
