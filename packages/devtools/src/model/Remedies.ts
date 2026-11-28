@@ -86,16 +86,16 @@ export interface RemedySweep {
  * For events and signatures it is core's outcome (`actedOutcomeFromEvents`,
  * `signatureOutcomeFromSignatures`), read through `isHeld`, because the leaf's
  * scope decides which row answers and that rule is the port's. A check the port
- * refuses is skipped with
- * the port's refusal, never offered a row, and the two agreement tests
- * (`RemedySignatureConformance.test.ts`, `RemedyActedConformance.test.ts`)
- * compare the table with core's evaluation. `remedyEdits` never throws, for any
- * value a signature row, an event row, the list of them, the form's subject or
- * the form's resource holds: a requirement whose form cannot be read is a skip
- * naming what was thrown, whichever kind of requirement it is. Attributes get no
- * such check — a key present with the wrong value is precisely the case worth a
- * row — so a remedy that changes nothing is offered, and the sweep reports it as
- * *no change*. That is a finding too: it says the attribute was never the problem.
+ * refuses is skipped with the port's refusal, never offered a row, and the two
+ * agreement tests (`RemedySignatureConformance.test.ts`,
+ * `RemedyActedConformance.test.ts`) compare the table with core's evaluation.
+ * `remedyEdits` never throws, for any value a signature row, an event row, the
+ * list of them, the form's subject or the form's resource holds: a requirement
+ * whose form cannot be read is a skip naming what was thrown, whichever kind of
+ * requirement it is. Attributes get no such check — a key present with the wrong
+ * value is precisely the case worth a row — so a remedy that changes nothing is
+ * offered, and the sweep reports it as *no change*. That is a finding too: it says
+ * the attribute was never the problem.
  *
  * **`Not` is not descended into**, and neither is a `Rules` row whose `effect`
  * is `"Deny"`. Satisfying a requirement under a negation, or under a deny row's
