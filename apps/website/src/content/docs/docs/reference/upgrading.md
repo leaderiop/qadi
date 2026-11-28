@@ -1463,3 +1463,49 @@ export const names: ReadonlyArray<PortName> = PORT_NAMES;
 A port added to the registry whose span overlaps another port's, or whose span is not one literal (a pattern or a union of names), is a compile error where the registry is built. A description without `fixture` does not compile, as a registry row without a fixture row did.
 
 The decision is [ADR-QD-203](https://github.com/leaderiop/qadi/blob/main/spec/decisions/203-the-remaining-per-port-facts-live-on-the-port-description.md).
+
+## 0.13: SignatureAnswer is removed, and the fixture judgements answer a leaf's row outcome
+
+`SignatureAnswer` is removed from `@qadi/core`, and nothing replaces it for a host. It read `matched` and `onFile` only from a value the library built, so a host that wants the answer reads the outcome the judgement returns, or the signature list itself.
+
+`signatureOutcomeFromSignatures` and `actedOutcomeFromEvents` are the names of the two fixture judgements, and each answers the leaf's row outcome: a `SignatureOutcome` (`"Held"`, `"NoneOnFile"` or `"NoneMatching"`), and `"Held"` or `"NotPerformed"`. Both names belong to the pending 0.13 release, and each replaces the name the pending release introduced, so a host on a published release has nothing to rename, and `SignatureAnswer` is the one break. `isHeld` is the one way to ask whether an outcome holds, so no other outcome, `Unknown` included, reads as held.
+
+| Change | Before | After |
+| ------ | ------ | ----- |
+| `SignatureAnswer` | a type exported by `@qadi/core` | removed; read the outcome, or the signature list |
+| `signatureAnswerFromSignatures` | the pending release's name, answering `{ matched, onFile }` | `signatureOutcomeFromSignatures`, answering a `SignatureOutcome` |
+| `actedAnswerFromEvents` | the pending release's name, answering `"Acted"` or `"NotActed"` | `actedOutcomeFromEvents`, answering `"Held"` or `"NotPerformed"` |
+| whether a leaf is held | compare a field or a literal of the answer | `isHeld(outcome)` |
+| `isHeld`, `LeafOutcome`, `SignatureOutcome` and `ActedOutcome` | absent | exported |
+
+A host that reads a fixture's answer builds the leaf, narrows it, and reads the outcome through `isHeld`:
+
+```typescript
+import * as Result from "effect/Result";
+import {
+  fromRoles,
+  hasSignature,
+  isHeld,
+  signatureOutcomeFromSignatures,
+} from "@qadi/core";
+
+const leaf = hasSignature("approved", { scope: "Any" });
+if (leaf._tag !== "HasSignature") {
+  throw new Error("hasSignature built another node");
+}
+
+const site = { subject: fromRoles({ id: "alice", roles: [] }), resource: undefined };
+
+// "held", or the name of the failure the fixture could not answer through.
+export const reading = Result.match(
+  signatureOutcomeFromSignatures([{ subjectId: "alice", meaning: "approved" }], leaf, site),
+  {
+    onSuccess: (outcome) => (isHeld(outcome) ? "held" : "not held"),
+    onFailure: (failure) => failure._tag,
+  },
+);
+```
+
+The failures are `MissingResourceId`, for a resource-scoped leaf at a site with no resource id, and `SignatureHistoryUnavailable`, for a row or a request the fixture cannot key.
+
+The decision is [ADR-QD-210](https://github.com/leaderiop/qadi/blob/main/spec/decisions/210-the-signature-answer-goes-into-the-one-verdict-row.md).
