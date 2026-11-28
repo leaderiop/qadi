@@ -1,5 +1,5 @@
 {
-  "close_head": "d12cfe6682b186bf9c058b98fc6bfffe38d4d74e",
+  "close_head": "c413f992c940263eb7473f1d2bf383426d6fd20a",
   "files": {
     "packages/core/src/DecisionCache.ts": {
       "Killed": 67,
@@ -24,7 +24,7 @@
       "open": []
     },
     "packages/core/src/Question.ts": {
-      "Killed": 219,
+      "Killed": 217,
       "Timeout": 0,
       "Survived": 0,
       "NoCoverage": 0,
