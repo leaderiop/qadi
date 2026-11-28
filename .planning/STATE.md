@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 102
 current_phase_name: The decision cache is keyed on a snapshot
 status: executing
-stopped_at: Completed QD-102-09-PLAN.md
-last_updated: "2026-11-28T01:54:43.466Z"
+stopped_at: Completed QD-102-10-PLAN.md
+last_updated: "2026-11-28T02:23:24.577Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase QD-102 execution started
-state_head: 7fba5a4035917bcb3e933e63113c736594859c7e
+state_head: aff8b9185c60ab30e8b32d3d111ef4cdbd68327c
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 42
-  completed_plans: 40
+  completed_plans: 41
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 ## Current Position
 
 Phase: QD-102 (The decision cache is keyed on a snapshot) — EXECUTING
-Plan: 10 of 11
+Plan: 11 of 11
 Status: Executing Phase QD-102
 Last activity: 2026-11-28 — Phase QD-102 execution started
 
@@ -788,6 +788,7 @@ Progress: [███░░░░░░░] 33%
 | Phase QD-102 P07 | 100min | 2 tasks | 9 files |
 | Phase QD-102 P08 | 35min | 2 tasks | 4 files |
 | Phase QD-102 P09 | 8min | 2 tasks | 3 files |
+| Phase QD-102 P10 | 70min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -1431,6 +1432,7 @@ Progress: [███░░░░░░░] 33%
 - [Phase QD-102]: 102-07: widened the key encoder to arrays and nested objects (32-container cap, then the plain walk); Run 3 still failed the gate; the owner accepted the measured cost, ADR-QD-216 rev 1.1, CKEY-04 ticked (decided by the owner 2026-11-28)
 - [Phase QD-102]: 102-08: the spec states the owner-accepted per-workload cost by reference to ADR-QD-216 (i.1) and the widened encoder as one text written two ways; BEH-QD-166 and INV-QD-379 name a native Set of handles as the eviction order
 - [Phase QD-102]: Plan 09: the website and changeset state the accepted per-lookup cost as plain behaviour
+- [Phase QD-102]: 102-10: the first mutation close fell below the base in three files; closed by pinning the encoder through a plain-walk seam and exact room accounting plus tests, never by a disable comment or a re-recorded base
 
 ### Pending Todos
 
@@ -1520,8 +1522,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-28T01:54:43.295Z
-Stopped at: Completed QD-102-09-PLAN.md
+Last session: 2026-11-28T02:23:24.416Z
+Stopped at: Completed QD-102-10-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
