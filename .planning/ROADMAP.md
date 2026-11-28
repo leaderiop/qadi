@@ -812,7 +812,7 @@ Plans:
   5. ADR-QD-209 (or ADR-QD-186 amended with 209 named unused) records the phase, ADR-QD-186 D3, ADR-QD-111 and ADR-QD-140 D3 are amended, and the affected BEH and INV entries move with it (GKIND-05).
 
 **Planning notes**: Standard patterns (skip research-phase): one table move, one field removal, three test files. The discuss step decides whether `grouped` moves with `wraps` (one record, or `wraps` beside the type and the hook-only `grouped` left in `useGate.ts`). Constraints that are findings: keep `react` out of `GateWriter.ts` by hand (ADR-QD-140; no script enforces it); the `wraps: true` element rows must become `kind: "Can"` rows or "non-wrapping registers undefined even when the marker holds an element" passes for the wrong reason; a ninth kind must still be TS2741, so no `Partial` and no `Object.hasOwn` default; pin `keyof typeof facts` equal to `GateKind` both ways; follow `GateWriter.test.tsx:27`; no new edge (`useGate.ts → GateWriter.ts` exists). Stryker does not measure these files, so the row ledger and scratch variants are the evidence, and the phase lists them as unmeasured.
-**Plans**: 4/19 plans executed (sequential: one plan per wave, executed on the main tree)
+**Plans**: 5/19 plans executed (sequential: one plan per wave, executed on the main tree)
 
 Plans:
 **Wave 1**
@@ -828,7 +828,7 @@ Plans:
 - [x] 96-04-PLAN.md — the phase check's net, rows, shape, literals, comments and proof modes
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 96-05-PLAN.md — the base titles of the three edited test files, and the shared modes seen failing
+- [x] 96-05-PLAN.md — the base titles of the three edited test files, and the shared modes seen failing
 
 **Wave 6** *(blocked on Wave 5 completion)*
 - [ ] 96-06-PLAN.md — the phase check's barrel, stryker, changesets, rule, records and close modes, and every phase mode seen failing
@@ -954,7 +954,7 @@ Phases execute in numeric order: 92 → 93 → 94 → 95 → 96 → 97 → 98 �
 | 93. Hydration is tested through its plan | 18/18 | Complete    | 2026-11-27 |
 | 94. The audit files that dodge a cycle fold into their owners | 22/22 | Complete    | 2026-11-27 |
 | 95. The configure prologue owns the held input | 21/21 | Complete    | 2026-11-28 |
-| 96. Gate-kind facts live beside `GateKind` | 4/19 | In Progress | - |
+| 96. Gate-kind facts live beside `GateKind` | 5/19 | In Progress | - |
 | 97. The signature answer goes into the one verdict row | 0/TBD | Not started | - |
 | 98. One leaf read keyed by leaf tag | 0/TBD | Not started | - |
 | 99. The review's small finds | 0/TBD | Not started | - |
