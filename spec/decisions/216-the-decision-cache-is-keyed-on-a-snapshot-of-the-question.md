@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-216                                   |
-> | Revision       | 1.1                                            |
+> | Revision       | 1.2                                            |
 > | Effective Date | 2026-11-28                                     |
 > | Status         | Accepted — amends ADR-QD-031                   |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.1 (2026-11-28): (i.1): the gate failed in three runs (7, 3 and 6 workloads over +5%); the encoder is widened to arrays and nested objects; the owner accepted the measured cost<br>1.0 (2026-11-28): born (CCR-QD-495)            |
+> | Change History | 1.2 (2026-11-28): (h) a dated measured verdict and the mutation close, the Consequences and the Related line link INV-QD-447, INV-QD-448 and BEH-QD-842 to BEH-QD-844 (CCR-QD-495)<br>1.1 (2026-11-28): (i.1): the gate failed in three runs (7, 3 and 6 workloads over +5%); the encoder is widened to arrays and nested objects; the owner accepted the measured cost<br>1.0 (2026-11-28): born (CCR-QD-495)            |
 
 ---
 
@@ -139,6 +139,16 @@ after a miss. The margin is 7.7 ns, inside the bench timer's 41.7 ns resolution,
 difference exceeded the line in each of the spike's six runs. The A/B of record judges the shape, and this
 record is amended if it does not hold.
 
+**Measured verdict (2026-11-28).** The shape built stood through all three runs of the A/B of record ((i.1)): two-level storage was in
+place from the first, so the second remedy of (i) was never a remedy to try, and nothing in the three runs moved this record's shape. The
+gate failed on the per-workload bound in each run, the geometric mean passed in each, and the owner accepted the measured cost (i.1). At
+the phase's mutation close the four files on the key path (`DecisionCache.ts`, `SharedComputation.ts`, `Question.ts`, `PortKey.ts`) each
+score 100, as at the phase base. The first close read 95.52 for `DecisionCache.ts`, 43.86 for `Question.ts` and 97.39 for `PortKey.ts`,
+nearly all of it in the widened encoder, whose hand-offs to the plain walk gave the same text as a refusal would have. It was closed without
+changing a text the encoder answers: each container now hands a child exactly the code units still free for it, so no guard checks a text
+after the fact, and the plain walk it hands a shape to is a parameter (`questionEncoder`), so a test can see where it did; the rest is
+tests, including that `clear` keeps no handle of what it dropped.
+
 **(i) The gate and its remedies.** The change is held to the A/B gate over the decision-cache bench: no workload
 above +5% and a geometric mean at most +2%. If it fails, the remedies are, in this order: a specialised encoder
 for the two fixed outer shapes (the five-part tuple and `AuthSubject`'s four fields), pinned equal to
@@ -221,9 +231,12 @@ colliding-ids regression run there.
   unbounded; bounding them would change port behaviour.
 - **A patch release and no export changes.** `CacheOutcome`, the metric description and every public signature
   are byte-identical, and no budget table moves.
-- The invariants, the behaviours and the traceability rows that state this are linked here when they exist, by
-  the plan that writes them.
+- **The statements of this decision** are [INV-QD-447](../invariants.md#inv-qd-447-a-cached-answer-is-for-the-question-as-it-stood-when-its-lookup-ran)
+  and [INV-QD-448](../invariants.md#inv-qd-448-a-lookup-walks-one-bounded-key-and-probes-one-native-map), and
+  [BEH-QD-842](../behaviors/21-decision-cache.md#beh-qd-842-a-cached-answer-is-for-the-question-as-it-stood-when-its-lookup-ran),
+  [BEH-QD-843](../behaviors/21-decision-cache.md#beh-qd-843-a-question-the-key-cannot-read-is-walked-unshared-and-reported-as-a-miss) and
+  [BEH-QD-844](../behaviors/21-decision-cache.md#beh-qd-844-the-key-has-a-bound-and-a-question-over-it-is-refused).
 
 ---
 
-_Related: [ADR-QD-031](./031-decision-cache.md) · [ADR-QD-042](./042-a-projection-is-not-an-identity.md) · [ADR-QD-094](./094-a-port-is-described-once.md) · [ADR-QD-132](./132-a-shared-computation-is-joinable-only-while-awaited.md) · [ADR-QD-133](./133-a-port-request-is-derived-from-its-wire-question.md) · [ADR-QD-215](./215-not-and-a-composite-matcher-keep-an-open-answer-open.md) · [CCR-QD-495](../README.md) · [INV-QD-030](../invariants.md#inv-qd-030-cache-key-uniqueness)_
+_Related: [ADR-QD-031](./031-decision-cache.md) · [ADR-QD-042](./042-a-projection-is-not-an-identity.md) · [ADR-QD-094](./094-a-port-is-described-once.md) · [ADR-QD-132](./132-a-shared-computation-is-joinable-only-while-awaited.md) · [ADR-QD-133](./133-a-port-request-is-derived-from-its-wire-question.md) · [ADR-QD-215](./215-not-and-a-composite-matcher-keep-an-open-answer-open.md) · [CCR-QD-495](../README.md) · [INV-QD-030](../invariants.md#inv-qd-030-cache-key-uniqueness) · [INV-QD-447](../invariants.md#inv-qd-447-a-cached-answer-is-for-the-question-as-it-stood-when-its-lookup-ran) · [INV-QD-448](../invariants.md#inv-qd-448-a-lookup-walks-one-bounded-key-and-probes-one-native-map) · [BEH-QD-842](../behaviors/21-decision-cache.md#beh-qd-842-a-cached-answer-is-for-the-question-as-it-stood-when-its-lookup-ran) · [BEH-QD-843](../behaviors/21-decision-cache.md#beh-qd-843-a-question-the-key-cannot-read-is-walked-unshared-and-reported-as-a-miss) · [BEH-QD-844](../behaviors/21-decision-cache.md#beh-qd-844-the-key-has-a-bound-and-a-question-over-it-is-refused)_
