@@ -29,9 +29,9 @@ import {
 import type { AuthSubject } from "@qadi/core";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import { Activity, StrictMode, useEffect } from "react";
+import { Activity, StrictMode, Suspense, startTransition, useEffect, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
-import { cleanup, render } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
@@ -44,6 +44,7 @@ import {
   outcomeOf,
   useCan,
   useDecision,
+  useDecisionSuspense,
   usePolicies,
   useProjected,
   useQuestions,
@@ -475,4 +476,134 @@ describe("a subject that did not change never reads Rechecking (ADR-QD-218)", ()
     expect(html).toContain("allowed");
     expect(html).not.toContain("pending");
   });
+});
+
+/** The wait for the new subject's decision, in real milliseconds. */
+const BOUND = 3000;
+
+const Verdict = ({ log }: { readonly log: Array<string> }) => {
+  const tag = useDecisionSuspense(canRead)._tag;
+  useLogged(log, tag);
+  return <span>{`decided:${tag}`}</span>;
+};
+
+const decided = (tag: "Allow" | "Deny") =>
+  waitFor(() => expect(screen.getByText(`decided:${tag}`)).toBeDefined(), { timeout: BOUND });
+
+/**
+ * The tests here wait on real time for the new subject's decision, so each carries its
+ * own timeout past what two bounded waits could need, as `hooks.test.tsx` does for the
+ * same reason.
+ */
+const TEST_TIMEOUT = BOUND * 2 + 5000;
+
+describe("useDecisionSuspense never returns the previous subject's decision (ADR-QD-218)", () => {
+  it(
+    "S1 a reader already mounted under a boundary inside the provider, on a plain re-render",
+    async () => {
+      const atoms = makeQadiAtoms(EvaluationServicesNone);
+      const log: Array<string> = [];
+      const ui = (subject: AuthSubject) => (
+        <QadiProvider atoms={atoms} subject={subject}>
+          <Suspense fallback="suspended">
+            <Verdict log={log} />
+          </Suspense>
+        </QadiProvider>
+      );
+      const view = render(ui(reader));
+      await decided("Allow");
+      log.length = 0;
+
+      view.rerender(ui(nobody));
+      await decided("Deny");
+
+      expect(log).not.toContain("Allow");
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    "S2 a reader mounted in the changing render, with its own boundary",
+    async () => {
+      const atoms = makeQadiAtoms(EvaluationServicesNone);
+      const log: Array<string> = [];
+      const ui = (subject: AuthSubject, kids: ReactNode) => (
+        <QadiProvider atoms={atoms} subject={subject}>
+          {kids}
+        </QadiProvider>
+      );
+      const view = render(ui(reader, null));
+      await settle();
+
+      view.rerender(
+        ui(
+          nobody,
+          <Suspense fallback="suspended">
+            <Verdict log={log} />
+          </Suspense>,
+        ),
+      );
+      await decided("Deny");
+
+      expect(log).not.toContain("Allow");
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    "S3 a reader already mounted inside a revealed boundary, the change made in a transition",
+    async () => {
+      const atoms = makeQadiAtoms(EvaluationServicesNone);
+      const log: Array<string> = [];
+      const control = { set: (_subject: AuthSubject): void => {} };
+      const Host = () => {
+        const [subject, setSubject] = useState<AuthSubject>(reader);
+        useEffect(() => {
+          control.set = setSubject;
+        }, []);
+        return (
+          <QadiProvider atoms={atoms} subject={subject}>
+            <Suspense fallback="suspended">
+              <Verdict log={log} />
+            </Suspense>
+          </QadiProvider>
+        );
+      };
+      render(<Host />);
+      await decided("Allow");
+      log.length = 0;
+
+      act(() => {
+        startTransition(() => control.set(nobody));
+      });
+      await decided("Deny");
+
+      expect(log).not.toContain("Allow");
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    "S4 a reader under a boundary above the provider",
+    async () => {
+      const atoms = makeQadiAtoms(EvaluationServicesNone);
+      const log: Array<string> = [];
+      const ui = (subject: AuthSubject) => (
+        <Suspense fallback="suspended">
+          <QadiProvider atoms={atoms} subject={subject}>
+            <Verdict log={log} />
+          </QadiProvider>
+        </Suspense>
+      );
+      const view = render(ui(reader));
+      await decided("Allow");
+      log.length = 0;
+
+      view.rerender(ui(nobody));
+      await decided("Deny");
+
+      expect(log).not.toContain("Allow");
+    },
+    TEST_TIMEOUT,
+  );
 });
