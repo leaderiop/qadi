@@ -93,7 +93,7 @@ The owner attached these to v1.13 on 2026-11-27, moving them out of Future Requi
 - [x] **SEED-01**: Regression tests on the phase base are RED.
   - A seed made for X is served after the subject becomes Y while X's first check is pending.
   - It is served indefinitely after the subject becomes `undefined`.
-- [ ] **SEED-02**: `read` spends the seed in two cases: when the current subject is defined and its id differs from `seeded.subjectId`, and when the subject goes from defined to `undefined`.
+- [x] **SEED-02**: `read` spends the seed in two cases: when the current subject is defined and its id differs from `seeded.subjectId`, and when the subject goes from defined to `undefined`.
   - A subject that is `undefined` from mount still serves the seed until it is defined.
   - X → Y → X never brings the seed back.
   - Whether a registry recycle clears the spent flag is decided at discuss (spent-forever is the safe reading).
@@ -214,7 +214,7 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | CKEY-04 | Phase 102 | Complete |
 | CKEY-05 | Phase 102 | Complete |
 | SEED-01 | Phase 103 | Complete |
-| SEED-02 | Phase 103 | Pending |
+| SEED-02 | Phase 103 | Complete |
 | SEED-03 | Phase 103 | Pending |
 | SEED-04 | Phase 103 | Pending |
 | SUBJ-01 | Phase 104 | Pending |
