@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 102
 current_phase_name: The decision cache is keyed on a snapshot
 status: executing
-stopped_at: Completed 102-04-PLAN.md
-last_updated: "2026-11-28T00:44:55.579Z"
+stopped_at: Completed QD-102-05-PLAN.md
+last_updated: "2026-11-28T00:54:56.459Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase QD-102 execution started
-state_head: 97f01b66b2332d44f0af75d23a3027c068cedb75
+state_head: 9ccaac02d9717be3c0cf6eb2e57bffa3128b565e
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 42
-  completed_plans: 35
+  completed_plans: 36
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 ## Current Position
 
 Phase: QD-102 (The decision cache is keyed on a snapshot) — EXECUTING
-Plan: 5 of 11
+Plan: 6 of 11
 Status: Executing Phase QD-102
 Last activity: 2026-11-28 — Phase QD-102 execution started
 
@@ -783,6 +783,7 @@ Progress: [███░░░░░░░] 33%
 | Phase QD-102 P02 | 25min | 2 tasks | 3 files |
 | Phase QD-102 P03 | 20min | 2 tasks | 8 files |
 | Phase 102 P04 | 30min | 3 tasks | 4 files |
+| Phase QD-102 P05 | 40min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -1419,6 +1420,8 @@ Progress: [███░░░░░░░] 33%
 - [Phase QD-102]: ADR-QD-216 states the two-level storage shape per the spike rule (436.9 ns vs 429.2 ns line; 7.7 ns margin inside timer resolution) and is amended if the A/B of record does not hold it
 - [Phase 102]: questionKey lives in Question.ts (no import cycle), and its final bound check is by construction: each part is walked with what the earlier parts left
 - [Phase 102]: walkKey charges a container's key names as the walk reads each child, so an overflow names the key that tipped the budget
+- [Phase QD-102]: 102-05: two-level store built as 102-BENCH decided; SharedComputation hooks cached/settle optional with a per-ask memory so DecisionCache has no dead hook
+- [Phase QD-102]: 102-05: questionKey and questionKeyParts share policyKeyOf/restKeyOf/joinKey; Result.flatMap rebuilds a failure so a remembered refusal stays one object only through Result.map
 
 ### Pending Todos
 
@@ -1508,8 +1511,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-28T00:44:55.380Z
-Stopped at: Completed 102-04-PLAN.md
+Last session: 2026-11-28T00:54:56.273Z
+Stopped at: Completed QD-102-05-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
