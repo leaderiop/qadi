@@ -10,9 +10,10 @@
  * calls `reset` through the property so a `reset` replaced on the instance is the one
  * called; it writes back the latest committed subject, never a seed, because a seed is
  * not an authority (ADR-QD-039). The subject is written on every commit without reading
- * first: the subject atom ignores an equal write, and a write that does not read first
- * keeps the seed of a node nothing has read, before any recycle, across a host
- * `registry.refresh` (ADR-QD-199).
+ * first: the subject atom ignores an equal write, and that write is also where the atom
+ * records the subject for the seed rule (`SubjectAtom.ts`, ADR-QD-217). A host
+ * `registry.refresh` keeps the subject because the atom's build returns its own last
+ * value (ADR-QD-199's dated note).
  *
  * Out of the barrel (AGENTS.md §9): `QadiProvider.tsx` is its one caller, and the
  * package's own tests reach it directly.

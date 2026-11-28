@@ -397,9 +397,8 @@ describe("makeRegistryOwner", () => {
     expect(owner.registry.get(atoms.subject)).toBe(otherReader);
   });
 
-  // A commit writes the subject without reading it first. A read built the node before the
-  // write, which cleared the flag a seeded node nothing has read carries, so a host refresh
-  // of the subject atom then reset it to its default; the write that does not read keeps it.
+  // The subject is kept across the refresh because the subject atom's build returns its own
+  // last value, whether or not anything read the node first.
   it("RO16 a host refresh of the subject atom after the first commit keeps the current subject", () => {
     const atoms = makeQadiAtoms(EvaluationServicesNone);
     const owner = makeRegistryOwner({ atoms, subject: reader, initialValues: undefined });
