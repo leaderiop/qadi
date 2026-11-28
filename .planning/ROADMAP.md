@@ -799,7 +799,36 @@ Plans:
   4. A `@qadi/audit` minor changeset with an upgrade-guide entry ships, and the affected BEH, INV, ADR-QD-056, 126, 158 and 161 entries and the traceability move (STAGE-04).
 
 **Planning notes**: **Research flag: commit-leg and metric design at discuss.** Reuse the same `makeCircuitBreaker` and `Effect.timeoutOrElse`/`timeoutOption`/`Effect.exit`; `Data.taggedEnum` for the new variants (the full closed union, never a widened one). A probe spans stage plus write today (2 × `storeCallTimeout`); moving stage out of the trail permit drops the trail bound to 1 × `storeCallTimeout`, so derive each bound in one place. Declare the second breaker's metric once, with its own id and description: a label on the existing metric was rejected, and a second `Metric.frequency` with the same id and another description reads zero. A leaked staging probe wedges staging half-open, so release on every exit. `Semaphore.withPermitsIfAvailable` is a bulkhead with no Open state (use it only if a staging concurrency cap is wanted). Tests script broken ports with `AuditTrailPortTest` and `AuditStagingPortTest` (`PORT_DOUBLE_BUDGET`, `AUDIT_HAND_LAYER_BUDGET`); `METRIC_ID_LITERAL_BUDGET` and `[metric-table]` apply; re-take mutation for the touched files. Rejected in CONTEXT: skipping `stage` while the trail breaker is open (staging is the recovery path in exactly that case).
-**Plans**: TBD
+**Plans**: 12 plans
+**Wave 1**
+- [ ] 106-01-PLAN.md — the ADR and CCR ids reserved, the mutation scorer and the base of the seven audit source files, the base suites
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 106-02-PLAN.md — the two RED regressions on the base: a record waits on a hung stage, and on a hung commit
+- [ ] 106-03-PLAN.md — the new ADR (audit staging runs under its own breaker), ADR-QD-056, 126, 158 and 161 amended, the CCR row opened
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 106-04-PLAN.md — tracer: `AuditPortReply.Held`, the live-probe regression re-scripted through the held trail write (owner-approved), its pins and budget row
+- [ ] 106-05-PLAN.md — tracer: the full unions with `StageShed` and `CommitShed`, the shed words, rows, clauses and counters
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 106-06-PLAN.md — tracer: a breaker is told its transitions metric; `trailBreakerTransitionsTotal` and `stagingBreakerTransitionsTotal` declared and listed
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 106-07-PLAN.md — tracer: staging under its own breaker, outside the trail permit; the regressions green; the one-deadline window (owner-approved); moved assertions classified
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 106-08-PLAN.md — the harnesses drive the shed leaves, the breaker-state matrix, the never-silent property and the staging breaker's edge rows
+- [ ] 106-10-PLAN.md — the changeset, the probe changeset corrected, the 0.13 upgrade section, the audit README and capabilities page
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 106-09-PLAN.md — the audit behaviours and invariants restated, traceability, ADR-QD-159 amended, the CCR row's revisions
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 106-11-PLAN.md — the mutation close of the seven files, killing rows if any, the CCR row completed
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 106-12-PLAN.md — the phase scans, the close record and `pnpm check:pr`
 
 ### Phase 107: `decodeDecisionStream` buffers with a bound
 
