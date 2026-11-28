@@ -714,7 +714,30 @@ Plans:
   5. The "accepted one-frame window" text in BEH-QD-067 (`09-react.md`) and the affected invariants are rewritten (SUBJ-04).
 
 **Planning notes**: Standard pattern once Phase 103's harness exists. Hold the prop in a stable holder in `gateScope`. Map every non-`Pending` outcome to `Rechecking` while pending (the old subject's `Denied` and `Failed` are equally invalid). `awaitingSubject(outcome)` lives in `DecisionOutcome.ts`, the budgeted file also mutated by `stryker.react.mjs`; `DECISION_READ_BUDGET` is unchanged. `useAtomValue(atoms.subject)` (`@effect/atom-react`, a `useSyncExternalStore` snapshot) is the render-phase read; ticket 34 reverted a render-phase write and bisected the newsroom e2e, so run it. Tests need StrictMode, `<Activity>`, SSR and an inline-subject case, or they cannot fail. Re-read at the Phase 104 base.
-**Plans**: TBD
+**Plans**: 10 plans
+**Wave 1**
+- [ ] 104-01-PLAN.md — ids reserved, the mutation scorer and the base of `DecisionOutcome.ts`, the base suites
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 104-02-PLAN.md — the RED regressions on the base (every surface, kept rows, the suspending reader) and the red window
+- [ ] 104-03-PLAN.md — the ADR for the pending mapping, its CCR row, and dated notes on ADR-QD-017, 093 and 195
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 104-04-PLAN.md — tracer: `subjectPending` and `awaitingSubject`, the gate scope's asked subject, the budget at 3 (owner checkpoint only if an existing expectation moves)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 104-06-PLAN.md — `useDecisionSuspense` reads the asked subject's decision while pending, one provider-held family per runtime (owner checkpoint only if an expectation moves)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 104-05-PLAN.md — the predicate's table, the marker's properties, the grouped read's identity
+- [ ] 104-07-PLAN.md — BEH-QD-067 and 068 restated, the new BEH, the three invariants, the guide
+- [ ] 104-08-PLAN.md — the website's hooks page, the `@qadi/react` patch changeset, the provider test's comment
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 104-09-PLAN.md — the mutation close, the fresh lines, the CCR row completed
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 104-10-PLAN.md — the close scans, requirement rows, edge tally and `pnpm check:pr`
 **UI hint**: no (no markup, copy or test id changes; outcome mapping only)
 
 ### Phase 105: The audit circuit breaker never abandons a live probe

@@ -52,6 +52,14 @@ Out of the boundary:
   - `DecisionOutcome.ts`'s count in `DECISION_READ_BUDGET` rises by exactly the tokens added. `awaitingSubject` joins `DECISION_READ_BUDGET_NAMES` in the same change, and AGENTS.md §13 names it if its wording lists the file's reads. The budget is still checked in both directions, and no third file joins it.
   - "The budget stays unchanged" in D-04 is withdrawn. The rule it protected is that the read of a raw result stays in the one file that owns that rule, and that still holds.
   - Rejected: a bare `waiting(x)` named import. It would evade the regex, hiding a stale-read marker from its own gate.
+- **D-07a (settles D-07's mechanism; decided autonomously at plan time, 2026-11-28):** while pending, `useDecisionSuspense` reads the decision of its question **asked for the provider's subject** (`asked-subject-evaluation`). It suspends until that subject's own decision settles, which needs no commit, so a change made in a transition, or under a Suspense boundary above the provider, cannot hang. It never returns the outgoing subject's decision.
+  - The per-question, per-asked-subject family is held by each provider in a ref. `makeSubjectDecisions(runtime)` builds it from the atom set's runtime, and it is rebuilt when the runtime changes by identity. It is handed to gates through the gate scope. It is not a `QadiAtoms` member, so there is no new public API (the boundary above). It is not module scope, so AGENTS.md §13 holds.
+  - Accepted cost: two providers sharing one atom set hold two families, so a pending window may evaluate a question twice.
+  - Rejected:
+    - a `QadiAtoms` member (a public-surface change outside this phase's boundary);
+    - a module-scope family or table (§13);
+    - waiting on the commit (it hangs);
+    - the settled read (it returns the outgoing subject's decision).
 
 ### Interplay and scope
 - **D-08:** The seed rule (ADR-QD-217) is unchanged. While pending, a seeded outcome maps to `Rechecking` like any other, so no seed is shown for the previous subject during the window.
