@@ -5,7 +5,7 @@
  * written against the base's observable behaviour, is what each converted event
  * is checked against. It reads the status through `breaker.status`, the
  * generation through `Admitted.generation` (opaque to callers, but readable) and
- * the announcements through `transitionsTotal`, never through a metric id
+ * the announcements through `trailBreakerTransitionsTotal`, never through a metric id
  * literal (`METRIC_ID_LITERAL_BUDGET`). Row ids follow the base's transition
  * table: O observe, S success, F failure, C claim, R release.
  *
@@ -22,10 +22,15 @@ import * as Latch from "effect/Latch";
 import * as Metric from "effect/Metric";
 import * as TestClock from "effect/testing/TestClock";
 import { isolatedMetrics } from "@qadi/testing";
-import { makeCircuitBreaker, transitionsTotal } from "../src/CircuitBreaker.ts";
+import { makeCircuitBreaker, trailBreakerTransitionsTotal } from "../src/CircuitBreaker.ts";
 import type { CircuitBreaker } from "../src/CircuitBreaker.ts";
 
-const OPTIONS = { failureThreshold: 3, resetTimeoutMs: 10_000, probeBound: Duration.zero };
+const OPTIONS = {
+  failureThreshold: 3,
+  resetTimeoutMs: 10_000,
+  probeBound: Duration.zero,
+  transitions: trailBreakerTransitionsTotal,
+};
 
 const STATUSES: ReadonlyArray<string> = ["Closed", "Open", "HalfOpen"];
 
@@ -94,7 +99,7 @@ const settleLater = (b: CircuitBreaker, held: Latch.Latch, settle: Latch.Latch, 
   );
 
 /** How many times each status was announced, as `[Closed, Open, HalfOpen]`; an unannounced status is 0. */
-const announced = Effect.map(Metric.value(transitionsTotal), ({ occurrences }) => {
+const announced = Effect.map(Metric.value(trailBreakerTransitionsTotal), ({ occurrences }) => {
   assert.deepStrictEqual(
     [...occurrences.keys()].filter((key) => !STATUSES.includes(key)),
     [],

@@ -103,6 +103,14 @@ export interface CircuitBreakerOptions {
    * positive deadline or `Duration.zero` reaches it.
    */
   readonly probeBound: Duration.Duration;
+  /**
+   * The frequency this breaker announces each status it moves to.
+   *
+   * The sink builds one breaker per store, each told its own metric so a dashboard tells
+   * them apart; the metric is declared once at module scope and passed in, so a breaker
+   * declares nothing of its own (ADR-QD-123, ADR-QD-219).
+   */
+  readonly transitions: Metric.Frequency;
 }
 
 /** No write this time: the breaker is Open, or another caller holds this half-open window's probe. */
@@ -384,7 +392,8 @@ interface Moved {
 }
 
 /**
- * Every `CircuitBreakerStatus` — {@link transitionsTotal}'s closed domain.
+ * Every `CircuitBreakerStatus` — {@link trailBreakerTransitionsTotal}'s and
+ * {@link stagingBreakerTransitionsTotal}'s closed domain.
  *
  * A `Record<CircuitBreakerStatus, true>` rather than an array literal, the
  * `EvaluationMetrics.ts` `*_BY_TAG` idiom: TypeScript requires every key
@@ -404,6 +413,8 @@ const CIRCUIT_BREAKER_STATUSES: ReadonlyArray<CircuitBreakerStatus> = Record.key
 
 /**
  * Circuit breaker state transitions, by the state transitioned to.
+ *
+ * This is the trail breaker's; the staging breaker reports to its own.
  *
  * **A tagged frequency, not a `0 = Closed, 1 = HalfOpen, 2 = Open` gauge**
  * (issue #107). The gauge encoded state as a number a reader could only
@@ -428,19 +439,24 @@ const CIRCUIT_BREAKER_STATUSES: ReadonlyArray<CircuitBreakerStatus> = Record.key
  * second time series to diff against, is churn: how many times has this
  * breaker gone `Open`, not just whether it is `Open` at this instant.
  */
-export const transitionsTotal = Metric.frequency("qadi_audit_circuit_breaker_transitions_total", {
+export const trailBreakerTransitionsTotal = Metric.frequency("qadi_audit_circuit_breaker_transitions_total", {
   description: "Circuit breaker state transitions, by the state transitioned to.",
   preregisteredWords: CIRCUIT_BREAKER_STATUSES,
 });
+// shortcut: one-commit bridge for Metrics.test.ts, deleted in the next commit
+export const transitionsTotal = trailBreakerTransitionsTotal;
 
 /**
  * Emits the transition-frequency update for a status this call actually
  * caused — never called for a `Ref.modify` that left status unchanged, so
  * reading `status` while already half-open does not re-count a transition
- * that happened on an earlier call.
+ * that happened on an earlier call. It updates the metric the breaker was
+ * given, and no other.
  */
-const announceTransition = (to: CircuitBreakerStatus): Effect.Effect<void> =>
-  Metric.update(transitionsTotal, to);
+const announceTransition = (
+  transitions: Metric.Frequency,
+  to: CircuitBreakerStatus,
+): Effect.Effect<void> => Metric.update(transitions, to);
 
 export const makeCircuitBreaker = Effect.fn("qadi.audit.makeCircuitBreaker")(function* (
   options: CircuitBreakerOptions,
@@ -479,7 +495,7 @@ export const makeCircuitBreaker = Effect.fn("qadi.audit.makeCircuitBreaker")(fun
           return [[{ before, next }, announced], next];
         },
       );
-      if (announced !== undefined) yield* announceTransition(announced);
+      if (announced !== undefined) yield* announceTransition(options.transitions, announced);
       return moved;
     });
 

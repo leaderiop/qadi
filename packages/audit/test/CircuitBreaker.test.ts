@@ -10,10 +10,15 @@ import * as Metric from "effect/Metric";
 import * as TestClock from "effect/testing/TestClock";
 import * as FastCheck from "fast-check";
 import { isolatedMetrics } from "@qadi/testing";
-import { makeCircuitBreaker, transitionsTotal } from "../src/CircuitBreaker.ts";
+import { makeCircuitBreaker, trailBreakerTransitionsTotal } from "../src/CircuitBreaker.ts";
 import type { CircuitBreaker } from "../src/CircuitBreaker.ts";
 
-const OPTIONS = { failureThreshold: 3, resetTimeoutMs: 10_000, probeBound: Duration.zero };
+const OPTIONS = {
+  failureThreshold: 3,
+  resetTimeoutMs: 10_000,
+  probeBound: Duration.zero,
+  transitions: trailBreakerTransitionsTotal,
+};
 
 /** One admitted write that fails, as the sink's `attempt` reports it. */
 const failOnce = (b: CircuitBreaker) =>
@@ -302,7 +307,7 @@ describe("CircuitBreaker — threshold boundary, scripted rather than generated"
           const prober = yield* holdPermit(breaker, held);
           yield* held.await;
           yield* Fiber.interrupt(prober);
-          return yield* Metric.value(transitionsTotal);
+          return yield* Metric.value(trailBreakerTransitionsTotal);
         }),
       );
       const occurrences = transitions.occurrences;
@@ -364,7 +369,7 @@ describe("CircuitBreaker — a failure landing on an already-Open breaker is not
           yield* Fiber.join(late);
           yield* TestClock.adjust("1 second");
           assert.strictEqual(yield* breaker.status, "HalfOpen", "the window is measured from the trip");
-          return yield* Metric.value(transitionsTotal);
+          return yield* Metric.value(trailBreakerTransitionsTotal);
         }),
       );
       assert.strictEqual(transitions.occurrences.get("Open"), 1);
@@ -380,7 +385,7 @@ describe("CircuitBreaker — a failure landing on an already-Open breaker is not
             { concurrency: "unbounded" },
           );
           assert.strictEqual(yield* breaker.status, "Open");
-          return yield* Metric.value(transitionsTotal);
+          return yield* Metric.value(trailBreakerTransitionsTotal);
         }),
       );
       assert.strictEqual(transitions.occurrences.get("Open"), 1);
@@ -511,7 +516,7 @@ describe("CircuitBreaker — concurrent record() calls (Qadi.ts's filter/filterS
             // A lost update (two fibers reading the same stale count) would
             // leave this still Closed.
             assert.strictEqual(yield* breaker.status, "Open");
-            return yield* Metric.value(transitionsTotal);
+            return yield* Metric.value(trailBreakerTransitionsTotal);
           }),
         );
 
@@ -710,7 +715,7 @@ describe("PROPERTY: the breaker matches a pure reference model", () => {
               assert.strictEqual(yield* breaker.status, model.tag, JSON.stringify(command));
             }
 
-            return { frequency: yield* Metric.value(transitionsTotal), expected: model.transitions };
+            return { frequency: yield* Metric.value(trailBreakerTransitionsTotal), expected: model.transitions };
           }),
         );
         const frequency = outcome.frequency;

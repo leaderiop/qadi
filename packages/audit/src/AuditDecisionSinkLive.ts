@@ -37,7 +37,7 @@ import { AuditStagingError, AuditStagingPort } from "./AuditStagingPort.ts";
 import type { AuditStagingPortShape } from "./AuditStagingPort.ts";
 import { AuditWriteOutcome, durabilityOf, UnwrittenStaging, WrittenStaging } from "./AuditWriteOutcome.ts";
 import { emitWriteOutcome, outcomePath } from "./AuditWriteReport.ts";
-import { makeCircuitBreaker } from "./CircuitBreaker.ts";
+import { makeCircuitBreaker, trailBreakerTransitionsTotal } from "./CircuitBreaker.ts";
 import type { Permit } from "./CircuitBreaker.ts";
 import type { InvalidAuditSinkOption } from "./InvalidAuditSinkOption.ts";
 import { checkStoreCallTimeout } from "./SinkOptionChecks.ts";
@@ -189,6 +189,7 @@ export const AuditDecisionSinkLive = (
         failureThreshold: options?.failureThreshold ?? DEFAULT_FAILURE_THRESHOLD,
         resetTimeoutMs: options?.resetTimeoutMs ?? DEFAULT_RESET_TIMEOUT_MS,
         probeBound: probeBoundOf(storeCallTimeout, staging),
+        transitions: trailBreakerTransitionsTotal,
       });
       const emitOptions = { onRefused: options?.onRefused, onOutcome: options?.onOutcome };
       const emit = (outcome: AuditWriteOutcome) => emitWriteOutcome(outcome, emitOptions);
