@@ -47,6 +47,11 @@ Out of the boundary:
   - the gate registry's recorded `state`
 - **D-07:** `useDecisionSuspense` suspends while pending, as `Rechecking` already suspends (`suspendOnWaiting: true`, BEH-QD-068's "a re-checking one MUST still suspend"). It resolves once the registry holds the new subject and the decision settles.
   - The mechanism is the researcher's and planner's choice. It must not write in render, and it must not leave a thrown promise that never settles.
+- **D-04a (amends D-04 and settles D-05's open question; decided autonomously at plan time, 2026-11-28):** `AsyncResult.waiting(` **is** a counted read. `RAW_DECISION_READ` in `scripts/lib/raw-decision-read.mjs` matches `\.waiting\b`, and the scan covers every line of `packages/*/src`, comments included. So, as D-05 already provided, the marking lives in `DecisionOutcome.ts` alone:
+  - `awaitingSubject` makes the `AsyncResult.waiting(` call, and every surface gets its marked result from it. No other `src` file gains a counted token, and no comment spells one outside the budgeted files.
+  - `DecisionOutcome.ts`'s count in `DECISION_READ_BUDGET` rises by exactly the tokens added. `awaitingSubject` joins `DECISION_READ_BUDGET_NAMES` in the same change, and AGENTS.md §13 names it if its wording lists the file's reads. The budget is still checked in both directions, and no third file joins it.
+  - "The budget stays unchanged" in D-04 is withdrawn. The rule it protected is that the read of a raw result stays in the one file that owns that rule, and that still holds.
+  - Rejected: a bare `waiting(x)` named import. It would evade the regex, hiding a stale-read marker from its own gate.
 
 ### Interplay and scope
 - **D-08:** The seed rule (ADR-QD-217) is unchanged. While pending, a seeded outcome maps to `Rechecking` like any other, so no seed is shown for the previous subject during the window.
