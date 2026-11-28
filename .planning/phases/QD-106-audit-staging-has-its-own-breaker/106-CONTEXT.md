@@ -81,6 +81,9 @@ Not in scope: the trail breaker's transition function (Phase 105 fixed it; this 
   in the trail, staged copy left uncommitted because the staging breaker is open), with no cause. `StageShed` under
   `Written` logs nothing, as `StageFailed` under `Written` does today. `STAGING_COUNTERS` gains the two rows
   (a `Record<StagingLabel, …>`, so a missing one is a compile error). `outcomePath` needs no change.
+  `StageShed` reports `["stage_shed"]` under every trail outcome; `CommitShed` reports `["staged", "commit_shed"]`,
+  because the stage succeeded, mirroring `CommitFailed`'s `["staged", "commit_failed"]`. `LOST_COUNTERS` gains a
+  `shed` row under both `write_failed` and `skipped_open`.
 
 ### The tests Phase 105 shipped
 - **D-12 (owner, 2026-11-28):** The two Phase 105 sink tests that rely on the stage sitting inside the trail probe
@@ -88,7 +91,9 @@ Not in scope: the trail breaker's transition function (Phase 105 fixed it; this 
   the reset timeout passes settles, and its success closes the breaker" (a RED regression) and "with staging wired,
   a claimed window is kept for two deadlines".
   - **A new double.** `AuditPortReply` gains a public variant: a call that answers `Ok` once a point the test
-    controls is reached. The plan chooses its name and shape.
+    controls is reached. The test must also be able to tell that the call has started, as `Latch` lets it today:
+    for example the call opens one latch when it starts and answers `Ok` when the test opens a second. The plan
+    chooses its name and shape.
   - **The regression keeps its claim word for word.** The trail write itself is the slow probe, still running when
     the reset passes, and it then succeeds and closes the breaker. Only its scripting and its expected outcome
     strings change.
@@ -119,8 +124,9 @@ Not in scope: the trail breaker's transition function (Phase 105 fixed it; this 
   - **Further rows.** Interruption during a staging probe releases it, and the staging breaker leaves the trail
     breaker alone (D-04).
 - **D-15:** Mutation, as in Phase 105:
-  - **Base record.** Plan 01 records the base for `CircuitBreaker.ts`, `AuditDecisionSinkLive.ts`,
-    `AuditWriteOutcome.ts`, `UnwrittenRow.ts` and `AuditWriteReport.ts`.
+  - **Base record.** Plan 01 records the base for every `packages/audit/src` file the phase touches:
+    `CircuitBreaker.ts`, `AuditDecisionSinkLive.ts`, `AuditWriteOutcome.ts`, `UnwrittenRow.ts`,
+    `AuditWriteReport.ts`, `AuditPortReply.ts` and `AuditPortReplyInterpreter.ts`.
   - **Close.** Each file closes no lower than its base.
   - **How Stryker runs.** Alone, with `stryker.audit.mjs`, `--ignorePatterns .claude` and `< /dev/null`.
 
@@ -135,8 +141,11 @@ Not in scope: the trail breaker's transition function (Phase 105 fixed it; this 
     and 341 where they state the one-breaker shape. The traceability rows move, and `spec/README.md` gets a CCR
     row and a revision bump.
 - **D-17:** `.changeset/` gets a `"@qadi/audit": minor` entry, and `upgrading.md` gets a `## 0.13: …` section (the coming release's heading form; 0.12.0 is published), both
-  saying the same three things:
-  - consumers matching `WrittenStaging`, `UnwrittenStaging` or `LostWord` must add the new arms;
+  saying the same four things:
+  - consumers matching the public unions `WrittenStaging` or `UnwrittenStaging` must add the new arms
+    (`LostWord` is package-private, so it is not named);
+  - the new label words on `qadi_audit_staging_total` (`stage_shed`, `commit_shed`) and on
+    `qadi_audit_entries_lost_total` (`staging: "shed"`);
   - the new metric;
   - the new `AuditPortReply` variant.
 
