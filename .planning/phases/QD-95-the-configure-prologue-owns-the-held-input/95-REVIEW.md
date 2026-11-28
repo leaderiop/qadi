@@ -2,7 +2,7 @@
 phase: QD-95-the-configure-prologue-owns-the-held-input
 reviewed: 2026-11-28T00:00:00Z
 depth: standard
-files_reviewed: 22
+files_reviewed: 23
 files_reviewed_list:
   - .changeset/devtools-configure-prologue-owns-held-input.md
   - packages/devtools/src/model/ConfigurePrologue.ts
@@ -16,6 +16,7 @@ files_reviewed_list:
   - packages/devtools/test/model/ExternalStore.pairWriter.test.ts
   - packages/devtools/test/model/ExternalStore.tst.ts
   - packages/devtools/test/model/GatesFeed.failures.test.ts
+  - packages/devtools/test/model/GatesFeed.reentry.test.ts
   - spec/README.md
   - spec/behaviors/28-devtools-screens.md
   - spec/decisions/169-the-questions-panels-two-host-inputs-are-one-feed.md
@@ -28,138 +29,82 @@ files_reviewed_list:
   - spec/traceability.md
 findings:
   critical: 0
-  warning: 2
-  info: 3
-  total: 5
-  necessity: 1
+  warning: 1
+  info: 2
+  total: 3
+  necessity: 0
 status: issues_found
 ---
 
 # Phase QD-95: Code Review Report
 
 **Reviewed:** 2026-11-28
-**Depth:** standard
-**Files Reviewed:** 22
+**Depth:** standard (iteration 3, the last)
+**Files Reviewed:** 23
 **Status:** issues_found
 
 ## Summary
 
-The prologue move itself is sound. `makeConfigure` keeps the closed guard, then the normaliser, then the gate, then the write, then the steps. The cell is closure-local, and all three feeds read it through `held()`. `makePairWriter` is equivalent to the two hand comparisons it replaced. The diagnostics feed, the timeline feed and the pair writer have no behaviour change that I could find. The 29 tests in the four new or retargeted test files pass.
+The last fix (6c5f9a06) does what it says. `makeFailureMemo` no longer clears `key`. It takes `previousKey` before `read()` runs and sets `key` only on a failure. I traced RE4 and RE5 by hand and both hold:
 
-The gates feed memo refactor is not behaviour-preserving, which is a problem because ADR-QD-208 states "No behaviour moved". The refactor evaluates the host call (`instances()` or the questions thunk) before the memo reads and clears its key. A read that re-enters the feed from inside host code therefore compares against the nested read's key. I reproduced this on HEAD and showed the base is correct (WR-01).
+- A nested read under the held failure's key returns the held `Failed`, and the outer read does the same. Nothing is published.
+- With the old clear-at-top, the nested read finds no key. It builds a new `Failed` and notifies, and the outer read then restores the held one and notifies again. So RE4 and RE5 fail on the old form, and GF3 and GF7 (failure, success, same failure) still pass on the new one.
+- The success path leaving `key` stale is harmless. The key is consulted only when the stored part is a `Failed`, and a stored `Failed` is always the product of a published failure read.
 
-The retargeted prologue tests also cannot see a write on the sameness-gated path, although BEH-QD-811 and ADR-QD-208 claim they do (WR-02).
+BEH-QD-814, INV-QD-436, ADR-QD-208 (decision text, "What enforces it", Consequences), ADR-QD-169's note, `spec/traceability.md` and the code agree on the memo: a thunk, a key taken before the host code, not cleared, RE1 to RE5, and `reason` alone on `Failed`. No remaining spec text says the key is cleared, other than the history that names the base. The unchanged-pair writer and the prologue cell match their statements. The timeline, diagnostics and gates call sites read `held()` only when a step runs, and `inputs` is never reached before it is assigned.
 
-I ran two experiments in scratch git worktrees, now removed. Nothing in the repo was modified.
-- A one-test reentrancy scratch test (the WR-01 repro) fails on HEAD and passes on the base.
-- With the `key = undefined;` line deleted from `makeFailureMemo` on HEAD, all 2113 devtools tests still pass (see IN-01).
-
-I did not run the rest of `pnpm check`, so the gates, type tests and mutation run are unverified.
+I found no new bug in the diff. One pre-existing defect sits in the code the phase restructured, and two spec statements are inaccurate.
 
 ## Warnings
 
-### WR-01: `makeFailureMemo` reads and clears its key after the host call has run, so a re-entrant read publishes a stale Failed
+### WR-01: A read that re-enters `configure` publishes its stale result over the nested configure's snapshot
 
-**File:** `packages/devtools/src/model/GatesFeed.ts:123-132`, called at `:204-212`
+**File:** `packages/devtools/src/model/GatesFeed.ts:175-189, 206-209, 277-288`
 
-**Issue:**
-- Base `readRegistry` and `readAsked` captured `previous` and `previousKey` and cleared the key before calling host code (`instances()` or the thunk).
-- Now `registryFailures(previous, registryOutcome(previous))` evaluates the outcome as an argument first. The host code runs there, and the memo's `const previousKey = key; key = undefined;` runs only afterwards.
-- If the host code re-enters the feed, a nested read sets `key` and publishes a new `Failed`. The outer read then sees the nested read's key as its "previous key". It pairs that key with the stale `previous` it captured earlier, finds the keys equal, and returns the stale `previous`. It then overwrites the nested read's correct `Failed` in the store.
-
-Reproduction on HEAD. The feed first holds `Failed` for "down". Then:
+**Issue:** The configure step reads, then publishes:
 
 ```ts
-const C = () => { throw new Error("up"); };
-const B = (): never => { feed.configure({ questions: C }); throw new Error("up"); };
-feed.configure({ questions: B });
-// snapshot.asked is Failed whose reason is "Error: down ..."; the held thunk (C) fails with "up".
+publish(readRegistry(), asked)
 ```
 
-- The same test passes on the base (e32704f0), where the reason contains "up".
-- A thunk that calls `configure`, or a registry whose `instances()` triggers a notification that reads, is exotic but legal host code. The feed's contract is that host code never breaks it.
-- Existing tests only nest from listeners (CH1 to CH3), never from inside the host call.
-- The invariant text is also wrong: INV-QD-436 says the memo's closure "forgets it at the top of every call", and ADR-QD-208 says "Every read forgets the key first". Neither is true of the code as written.
+`readRegistry()` calls the registry's `instances()`, which is host code. If that code calls `feed.configure({ gates: other })`, the nested call wins on inputs: `registryNow`, the subscription and `held()` all follow `other`, and it publishes `other`'s `Read`. The outer read then returns the stale registry's answer, and the outer `publish` overwrites the store with it.
 
-**Fix:** Have the memo own the order, so the capture and the clear happen before the host code runs.
+I confirmed this with a scratch test, since deleted. A feed was configured with a registry whose `instances()` configures the feed with a registry holding one instance and returns `[]`. The feed finished watching the one-instance registry, but `getSnapshot().registry` was a `Read` of 0 instances.
+
+The snapshot then shows a registry the feed no longer watches, and stays stale until that registry notifies. The same applies to `readAsked` from a thunk. Worse, the memo key then belongs to the nested source while the stored `Failed` belongs to the outer one. The next failing read of the new source with that key keeps the outer source's `Failed` and its reason.
+
+This predates the phase: the base had the same read-then-publish shape. The phase moves the key to a closure and adds the thunk form to handle nesting, and BEH-QD-812 says "the feed MUST hold the inner call's inputs". RE1 and RE2 cover only a nested read that throws the same message as the outer one. A nested read that succeeds, or an outer read that returns normally, has no pin. ADR-QD-208 claims no behaviour moved but the one recorded exception, so this is not a regression and is not blocking. It is the one remaining way the nested-configure guarantee is false for the published snapshot.
+
+**Fix:** Make the outer publish drop a result a nested configure has superseded. The step is the right place to do it:
 
 ```ts
-const makeFailureMemo = <R>(isFailed: (read: R) => boolean, failedOf: (reason: string) => R) => {
-  let key: string | undefined;
-  return (previous: R, read: () => Result.Result<R, Stated>): R => {
-    const previousKey = key;
-    key = undefined;               // before host code, as the base did
-    const outcome = read();
-    if (Result.isSuccess(outcome)) return outcome.success;
-    key = outcome.failure.key;
-    return isFailed(previous) && previousKey === key ? previous : failedOf(outcome.failure.reason);
-  };
-};
-// registryFailures(previous, () => registryOutcome(previous))
+const generation = ++configured;               // closure counter, bumped at the top of the steps
+const registry = readRegistry();
+if (generation === configured) publish(registry, asked);
 ```
 
-- Add a prologue-independent row to `GatesFeed.failures.test.ts` for each source. It should be a throw from inside the host call after a nested `configure`, asserting the new reason is published.
-- With this fix the `key = undefined;` line becomes load-bearing for re-entrancy (see IN-01).
-- Correct the ADR-QD-208 "No behaviour moved" sentence for this case until the fix lands.
-
-### WR-02: The retargeted CP rows cannot detect a write on the sameness-gated path, though BEH-QD-811 and ADR-QD-208 say they do
-
-**File:** `packages/devtools/test/model/ConfigurePrologue.test.ts:41-48, 91-107`; claims at `spec/behaviors/28-devtools-screens.md` (BEH-QD-811 "CP3 ... leaves `held()` as it was") and `spec/decisions/208-...md` ("the comparison before the write ... held by CP1 to CP4 together")
-
-**Issue:**
-- The base CP3 and CP8 caught a hold before or without the gate through the call log. The retargeted CP3 uses only the default `same` (`a === b`) over equal numbers. Writing `held = wanted` before the gate, or on the "same" path, leaves `held()` unchanged and so passes every row.
-- The `same` override in `Options` (`:22`, `:46`) is never used by any row, so it is dead test scaffolding.
-- Moving the write above `if (rule.same(before, wanted)) return;` is therefore an undetected mutant. `before` is captured earlier, and CP6 and CP5 still see the same arguments.
-- For the shipped feeds the mutant is nearly equivalent, because `sameFields` and `sameFieldsOrAbsent` imply equal fields. That is why no feed test catches it. INV-QD-435 states "an input the gate called the same never reaches the cell" for the prologue as a module, though, and no row pins it.
-
-On observation 2, I checked which mutants the retargeted rows still catch. CP1 still catches a closed guard moved after the normaliser, or dropped (the `closed: true, refuse: 9` row asserts no throw and no `same` or step calls). CP4, CP5 and CP7 catch a write after the steps. CP2 and CP8 added nothing for the guard, but the guard coverage was not lost. What was lost is "write only when the gate says changed".
-
-**Fix:** Add one row that uses the existing `same` option, and update the BEH-QD-811 and ADR-QD-208 prose to match the rows that now hold the claim.
-
-```ts
-it("CP9 an input the gate calls the same, though different, runs no step and leaves held() as it was", () => {
-  const run = counting({ initial: 4, same: () => true });
-  run.configure(9);
-  assert.strictEqual(run.stepped(), 0);
-  assert.strictEqual(run.held(), 4);
-});
-```
+Give the same guard to `onRegistry` and `tick`, or accept the limit and record it in ADR-QD-208 as a stated exception. Either way, add a row to `GatesFeed.reentry.test.ts` where the nested read succeeds and the outer one returns normally.
 
 ## Info
 
-### IN-01: `key = undefined;` in `makeFailureMemo` is behaviourally redundant today; keep it and fix WR-01 rather than deleting it
+### IN-01: ADR-QD-208 says "Five code commits" and "each of the five commits"
 
-**File:** `packages/devtools/src/model/GatesFeed.ts:127`, doc sentence at `:119-121`
-**Category:** necessity
+**File:** `spec/decisions/208-the-configure-prologue-owns-the-held-input.md:42, 212, 221`
 
-**Issue:** This checks observation 1.
-- With the line deleted on HEAD, all 2113 devtools tests pass.
-- Every outcome the memo returns for a success is a `Read`, `Unwatched` or `Unhanded`, never a `Failed`. `registryOutcome` and `askedOutcome` return `previous` only when `$is("Read")(previous)`.
-- Every value in the store's registry and asked slots is the memo's own last output, or the initial `Unwatched` or `Unhanded`. After a success `previous` is therefore not `Failed`, and `isFailed(previous)` is false whatever the stale key says.
-- A stale key could only be consulted if a success outcome were computed and never stored, or if `previous` were a `Failed` the memo did not produce. Neither is reachable in the current control flow.
-- The ADR itself records that the line is test-undetectable.
-- The doc sentence "the memo never outlives the read that set it" is also loose. The key is deliberately consumed by the next read.
+**Issue:** `git log e32704f0..HEAD -- packages/devtools/src` shows four refactor commits: 950e3356 (pair writer), a615307a (prologue move), ebcb4ef1 (gates publish) and 602bd22d (memo). It also shows two review-fix commits, 51bbc54d and 6c5f9a06, so six commits touch src in all. "Five" matches neither count, and the `pnpm circular` verdict "after each of the five commits" names no fifth commit. Line 283's "One commit for all five changes" is a separate count and may be right.
 
-**Fix:** Do not delete it yet. Once WR-01 moves the capture and clear before the host call, the line is what makes a nested read see a cleared key, as the base did. At that point add the re-entrant row from WR-01 so the line has a test. If WR-01 is deferred, the line is dead and the sentence should say so.
+**Fix:** Say "four code commits, then the review fixes", or list the commits by subject.
 
-### IN-02: INV-QD-436 asserts "no public `Failed` carries a key" with nothing pinning it
+### IN-02: ADR-QD-208 describes the edited test files and the amended ADRs inconsistently
 
-**File:** `spec/invariants.md:5192` (Enforcement paragraph)
+**File:** `spec/decisions/208-the-configure-prologue-owns-the-held-input.md:10, 168-169, 244`
 
-**Issue:** This confirms observation 3. The invariant itself states that no test pins it, and `Gates.ts` is unchanged. `Gates.tst.ts` pins only that `RegistryRead.Failed` refuses `instances` beside `reason`. A `key` field added to `Failed` would be accepted by a fresh-literal pin and would make `Equal` and structural comparison of snapshots depend on it, with no red row. This is a stated gap, not a regression.
+**Issue:**
 
-**Fix:** Add a `.tst.ts` golden `expect<...>().type.toBe<{ readonly reason: string }>()` for the `Failed` payloads, or leave the invariant as an honestly recorded gap.
+1. Line 168 says two base test files changed: `ConfigurePrologue.test.ts` and `ExternalStore.tst.ts`. Line 244 says "every existing devtools test except the prologue's own contract file passes unedited". `ExternalStore.tst.ts` is edited too. It only gains tests, but the two statements disagree.
+2. The Status line says "notes ADR-QD-169" and does not mention ADR-QD-196. ADR-QD-169, ADR-QD-196, ADR-QD-192 and ADR-QD-200 each carry an "amended 2026-11-28 (ADR-QD-208 …)" status and a dated note. The word is "notes" in one place and "amended" in the other.
 
-### IN-03: Pre-existing items observed, none caused by this phase
-
-**Files:** `spec/decisions/169-the-questions-panels-two-host-inputs-are-one-feed.md:9`, `spec/traceability.md:70`, `packages/devtools/src/model/GatesFeed.ts:86`
-
-**Issue:** This confirms the three items in observation 4.
-- ADR-QD-169's document Status line lacks the "amended 2026-11-19 (ADR-QD-173: makeGatesFeed is exported from the root)" clause that `spec/decisions/index.yaml:528` carries. The phase added only the 2026-11-28 clause.
-- The Devtools Screens document-list line in `spec/traceability.md:70` lists BEH-QD-776–780 and BEH-QD-811–814 but omits BEH-QD-796–800, a gap from CCR-QD-484.
-- `UNREADABLE_KEY = "unreadable"` is compared only with itself, so GF4 and GF8 pass for any string value. A static mutant of the literal survives. The line is unchanged since the base, and the key is never shown.
-
-**Fix:** Sync the ADR-169 Status line with `index.yaml`, add 796–800 to the traceability list line, and optionally pin the key by asserting that an unreadable throw and a plain-string throw whose reason is "unreadable" do not keep each other's `Failed`.
+**Fix:** Change line 244 to "except the prologue's contract file and the additions to `ExternalStore.tst.ts`". Make the Status line match the others: "amends ADR-QD-192 and ADR-QD-200; notes ADR-QD-169 and ADR-QD-196", or word the other four as "noted".
 
 ---
 
