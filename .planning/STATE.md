@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 104
 current_phase_name: Children see Rechecking while a subject change is pending
 status: executing
-stopped_at: Completed QD-104-02-PLAN.md
-last_updated: "2026-11-28T11:29:57.944Z"
+stopped_at: Completed 104-03-PLAN.md
+last_updated: "2026-11-28T11:38:48.401Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase 104 execution started
-state_head: de9d7eeede6076e9019c8d918a0565fb8c9a78fd
+state_head: 993ef0c25a45660b3081001bc438c8a75dcee96a
 progress:
   total_phases: 10
   completed_phases: 5
   total_plans: 67
-  completed_plans: 59
+  completed_plans: 60
   percent: 50
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 ## Current Position
 
 Phase: 104 (Children see Rechecking while a subject change is pending) — EXECUTING
-Plan: 3 of 10
+Plan: 4 of 10
 Status: Ready to execute
 Last activity: 2026-11-28 — Phase 104 execution started
 
@@ -809,6 +809,7 @@ Progress: [█████░░░░░] 50%
 | Phase QD-103 P15 | 25min | 3 tasks | 4 files |
 | Phase QD-104 P01 | 15min | 2 tasks | 3 files |
 | Phase QD-104 P02 | 25min | 3 tasks | 3 files |
+| Phase QD-104 P03 | 20min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -1468,6 +1469,7 @@ Progress: [█████░░░░░] 50%
 - [Phase QD-103]: 103-13: the rows of the fold, spend test and composition left the rule code (SeedStanding.ts, SubjectAtom.ts) at 100% with no open mutant; SubjectAtom.ts joins the permanent react mutation gate
 - [Phase QD-103]: The gap's first check:pr failed on a 30 s timeout of an untouched pglite test under machine load; rerun unchanged, green
 - [Phase QD-104]: Ids reserved for the phase: ADR-QD-218 (A), CCR-QD-497 (C), BEH-QD-846 (B); no INV
+- [Phase QD-104]: ADR-QD-218 records the pending mapping before code; CCR-QD-497 opened; ADR-QD-017/093/195 carry dated notes
 
 ### Pending Todos
 
@@ -1560,8 +1562,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-28T11:29:57.232Z
-Stopped at: Completed QD-104-02-PLAN.md
+Last session: 2026-11-28T11:38:47.617Z
+Stopped at: Completed 104-03-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
