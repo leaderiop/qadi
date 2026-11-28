@@ -324,7 +324,12 @@ export type PlainWalk = (value: unknown, limit: number) => string | undefined;
 export interface QuestionEncoder {
   /** `value` in at most `limit` code units, or `undefined`; not read by the question's own key, which goes through `rest`, so it is the seam a test drives one value through. */
   readonly value: (value: unknown, limit: number) => string | undefined;
-  /** The subject, the resource, the action and the depth limit, their texts together at most `limit` code units, joined, or `undefined`. */
+  /**
+   * The subject, the resource, the action and the depth limit, joined by commas, or `undefined`.
+   *
+   * `limit` bounds the four tokens together; the three joining commas are not counted, so the
+   * returned text is up to three code units longer than `limit`.
+   */
   readonly rest: (question: Question, limit: number) => string | undefined;
 }
 
