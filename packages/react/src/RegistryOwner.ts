@@ -19,6 +19,7 @@
  * package's own tests reach it directly.
  */
 import type { AuthSubject } from "@qadi/core";
+import type * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type { InitialValues } from "./HydrationEngine.ts";
 import type { QadiAtoms } from "./QadiAtoms.ts";
@@ -53,15 +54,27 @@ export interface RegistryOwner {
 }
 
 /**
- * Builds an owner over a registry seeded with `seed.subject` for `seed.atoms.subject`,
- * then the host's initial values, so a host entry for the subject atom wins.
+ * Builds an owner over a registry seeded with one initial value for `seed.atoms.subject`,
+ * then the host's other initial values in order.
+ *
+ * The subject's value is the host's last entry for the subject atom when it gives one, and
+ * `seed.subject` otherwise. One entry, because a node given a second initial value is
+ * marked valid and its first read does not build it, and the build is where a read records
+ * the subject for the seed rule (`SubjectAtom.ts`, ADR-QD-217).
  *
  * `defer` is the lease's: `undefined` selects its own default. The built registry passes
  * neither `scheduleTask` nor `defaultIdleTTL` (ADR-QD-014).
  */
 export const makeRegistryOwner = (seed: RegistryOwnerSeed, defer?: LeaseDefer): RegistryOwner => {
+  const host = Array.from(seed.initialValues ?? []);
+  const isSubject = ([atom]: readonly [Atom.Atom<unknown>, unknown]): boolean =>
+    atom === seed.atoms.subject;
+  const subjectEntry: readonly [Atom.Atom<unknown>, unknown] = host.findLast(isSubject) ?? [
+    seed.atoms.subject,
+    seed.subject,
+  ];
   const registry = AtomRegistry.make({
-    initialValues: [[seed.atoms.subject, seed.subject] as const, ...(seed.initialValues ?? [])],
+    initialValues: [subjectEntry, ...host.filter((entry) => !isSubject(entry))],
   });
   let latest = { atoms: seed.atoms, subject: seed.subject };
   // The write runs even when a finalizer makes the reset throw: the reset has cleared the

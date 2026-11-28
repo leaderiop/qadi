@@ -5,9 +5,13 @@
  * question was read at the time (ADR-QD-217, BEH-QD-845). Only the subject atom
  * sees every write, and a question's reader is removed when nothing reads the
  * question, which is exactly when a change would otherwise go unseen. So the
- * record is written here: at every write (every `registry.set`, which every
- * provider commit and recycle makes) and at every build (the first read of a
- * registry's initial subject).
+ * record is written here: at every write (every `registry.set`, `update` and
+ * `modify`, and a `registry.set` is what every provider commit and recycle makes)
+ * and at every build. A node given one initial value records it at its first
+ * build, which is its first read. A hand-built registry given two entries for
+ * the subject atom marks the node valid with no build, so a read records nothing
+ * and the subject is recorded at its first write; the provider gives one entry
+ * (`RegistryOwner.ts`).
  *
  * The record is a `WeakMap` keyed by the registry, made per atom set, so a
  * `reset` (which clears every node) keeps it and the registry's collection
@@ -17,8 +21,10 @@
  * signing it out with no write to announce it.
  *
  * Residual: a subject a registry was built with that nothing reads or writes
- * before a `reset` is never recorded; no provider takes this path, because every
- * provider commit writes the subject (ADR-QD-217).
+ * before a `reset` is never recorded, and neither is one given as a second entry
+ * that nothing writes before a `reset`; no provider takes either path, because
+ * the provider gives one entry and every provider commit writes the subject
+ * (ADR-QD-217).
  *
  * Package-private and out of the barrel (AGENTS.md §9).
  */

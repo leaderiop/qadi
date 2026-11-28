@@ -7,11 +7,25 @@
  * recycled sits beside one that pins a recycle, so a recycle that never happens cannot
  * satisfy both. The rows are lettered `RO`.
  */
-import { EvaluationServicesNone, makeSubject } from "@qadi/core";
+import {
+  Allow,
+  AttributeResolver,
+  EvaluationIdLive,
+  EvaluationServicesNone,
+  eq,
+  hasAttribute,
+  literal,
+  makeSubject,
+  makeSubjectId,
+} from "@qadi/core";
 import type { AuthSubject } from "@qadi/core";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
+import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { makeQadiAtoms } from "../src/index.ts";
+import { dehydrateDecisions, hydrateDecisions, makeQadiAtoms } from "../src/index.ts";
 import type { InitialValues } from "../src/HydrationEngine.ts";
 import type { LeaseDefer } from "../src/RegistryLease.ts";
 import { makeRegistryOwner } from "../src/RegistryOwner.ts";
@@ -26,6 +40,43 @@ const host = Atom.make("default").pipe(Atom.keepAlive);
 const seededHost: InitialValues = [[host, "seeded"]];
 
 const unreported = (): void => undefined;
+
+/** A question whose check never answers, so only a seed can settle it. */
+const standing = hasAttribute("standing", eq(literal("good")));
+const pendingAtoms = () =>
+  makeQadiAtoms(
+    Layer.merge(
+      Layer.merge(EvaluationServicesNone, Layer.succeed(AttributeResolver, { resolve: () => Effect.never })),
+      EvaluationIdLive,
+    ),
+    { onHydrationMismatch: () => {} },
+  );
+/** The grant entries that seed `standing` for `reader`. */
+const seedsFor = (atoms: ReturnType<typeof makeQadiAtoms>): InitialValues => [
+  ...hydrateDecisions(
+    atoms,
+    dehydrateDecisions([
+      {
+        policy: standing,
+        decision: new Allow({
+          evaluationId: "seeded-allow",
+          subjectId: makeSubjectId("u1"),
+          durationMillis: 1,
+          trace: { policyTag: "HasAttribute", allowed: true, children: [], obligations: [] },
+        }),
+      },
+    ]),
+    reader,
+  ),
+];
+/** Whether a registry serves `standing` from its seed. */
+const seedServedIn = (registry: AtomRegistry.AtomRegistry, atoms: ReturnType<typeof makeQadiAtoms>) =>
+  AsyncResult.isSuccess(registry.get(atoms.decision(standing)));
+/** What a host's own `reset` leaves, with the grants written again: only tests re-grant. */
+const resetAndRegrant = (registry: AtomRegistry.AtomRegistry, grants: InitialValues): void => {
+  registry.reset();
+  for (const [atom, value] of grants) if (Atom.isWritable(atom)) registry.set(atom, value);
+};
 
 /** A callback that counts how often it was called. */
 const counting = () => {
@@ -409,5 +460,39 @@ describe("makeRegistryOwner", () => {
 
     owner.commit(atoms, otherReader, unreported);
     expect(owner.registry.get(atoms.subject)).toBe(otherReader);
+  });
+
+  // A node given two initial values is valid with no build, and the build is where a read
+  // records the subject. So the owner gives one, and a read records it before any reset.
+  it("RO17 the host's last entry for the subject atom is its one initial value, so a read records it", () => {
+    const atoms = pendingAtoms();
+    const grants = seedsFor(atoms);
+    const owner = makeRegistryOwner({
+      atoms,
+      subject: reader,
+      initialValues: [...grants, [atoms.subject, reader], [host, "seeded"], [atoms.subject, otherReader]],
+    });
+    expect(owner.registry.get(atoms.subject)).toBe(otherReader);
+    expect(owner.registry.get(host)).toBe("seeded");
+
+    resetAndRegrant(owner.registry, grants);
+    owner.registry.set(atoms.subject, reader);
+    expect(seedServedIn(owner.registry, atoms)).toBe(false);
+  });
+
+  it("RO18 a read of the host's last entry for the seed's own subject keeps the seed after a reset", () => {
+    const atoms = pendingAtoms();
+    const grants = seedsFor(atoms);
+    const owner = makeRegistryOwner({
+      atoms,
+      subject: otherReader,
+      initialValues: [...grants, [atoms.subject, otherReader], [atoms.subject, reader]],
+    });
+    expect(owner.registry.get(atoms.subject)).toBe(reader);
+    expect(seedServedIn(owner.registry, atoms)).toBe(true);
+
+    resetAndRegrant(owner.registry, grants);
+    owner.registry.set(atoms.subject, reader);
+    expect(seedServedIn(owner.registry, atoms)).toBe(true);
   });
 });

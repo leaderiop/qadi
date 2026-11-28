@@ -38,6 +38,15 @@ describe("makeSubjectAtom on a bare registry (ADR-QD-217)", () => {
     assert.deepStrictEqual(heldIn(registry), { _tag: "One", id: x.id });
   });
 
+  it("a registry given two initial subjects is not built by a read, and records the last at its first write", () => {
+    const { atom, heldIn } = makeSubjectAtom();
+    const registry = makeRegistry({ initialValues: [[atom, x], [atom, y]] });
+    assert.strictEqual(registry.get(atom), y);
+    assert.deepStrictEqual(heldIn(registry), { _tag: "None" });
+    registry.set(atom, makeSubject({ id: "y" }));
+    assert.deepStrictEqual(heldIn(registry), { _tag: "One", id: y.id });
+  });
+
   it("an unset subject is read as undefined and recorded as nothing", () => {
     const { atom, heldIn } = makeSubjectAtom();
     const registry = makeRegistry();

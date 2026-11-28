@@ -205,8 +205,9 @@ export const makeQadiAtoms = (
   options?: QadiAtomsOptions,
 ): QadiAtoms => {
   const runtime = Atom.runtime(layer);
-  // Kept alive and equal by structure, and it records every subject a registry holds
-  // (`SubjectAtom.ts`, ADR-QD-217).
+  // Kept alive and equal by structure, and it records every subject written to it and
+  // every subject a build reads; a registry given two initial values for it records its
+  // subject at the first write, not the first read (`SubjectAtom.ts`, ADR-QD-217).
   const { atom: subject, heldIn } = makeSubjectAtom();
   // Resolved once per atom set and handed to every question, so the
   // development-mode default is decided at construction.
