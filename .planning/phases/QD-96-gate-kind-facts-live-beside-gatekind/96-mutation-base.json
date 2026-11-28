@@ -1,0 +1,1665 @@
+{
+ "phase": "96",
+ "phase_base": "860c43e903db1b401bd0bff09c563bb536e088db",
+ "unmeasured_why": {
+  "stryker.react.mjs": "the committed gate's `mutate` list does not hold `GateWriter.ts` or `useGate.ts`; this phase measures them by a scratch config and does not edit the gate",
+  "packages/react/test": "test files; no Stryker configuration mutates tests"
+ },
+ "close_invocation": {
+  "normal": "pnpm exec stryker run <S>/mutation-close-normal/stryker.config.mjs",
+  "static": "pnpm exec stryker run <S>/mutation-close-static/stryker.config.mjs"
+ },
+ "config_sha": "93a6cfea0487adb55628bab2209dbbdf382eecadb67702bc2f90dd593cccdabb",
+ "groups": {
+  "normal": {
+   "head": "860c43e903db1b401bd0bff09c563bb536e088db",
+   "invocation": "pnpm exec stryker run <S>/mutation-base-normal/stryker.config.mjs",
+   "files": {
+    "packages/react/src/GateWriter.ts": {
+     "killed": 85,
+     "survived": 0,
+     "noCoverage": 0,
+     "timeout": 0,
+     "ignored": 3,
+     "detected": 85,
+     "valid": 85,
+     "open": [],
+     "ignoredMutants": [
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 291,
+       "column": 30,
+       "lineText": "export const gateWriterFor = (registry: object): GateWriter | undefined =>"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 322,
+       "column": 22,
+       "lineText": "const sameIdentity = (a: GateIdentity, b: GateIdentity): boolean =>"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 423,
+       "column": 33,
+       "lineText": "export const makeGateRegistry = (options?: GateRegistryOptions): GateRegistry =>"
+      }
+     ]
+    },
+    "packages/react/src/useGate.ts": {
+     "killed": 44,
+     "survived": 1,
+     "noCoverage": 0,
+     "timeout": 0,
+     "ignored": 25,
+     "detected": 44,
+     "valid": 45,
+     "open": [
+      {
+       "status": "Survived",
+       "mutator": "ConditionalExpression",
+       "replacement": "false",
+       "line": 98,
+       "column": 9,
+       "lineText": "if (writer === undefined) return;"
+      }
+     ],
+     "ignoredMutants": [
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 53,
+       "column": 5,
+       "lineText": "> = {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 54,
+       "column": 8,
+       "lineText": "Can: { wraps: true, grouped: false },"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "BooleanLiteral",
+       "replacement": "false",
+       "line": 54,
+       "column": 17,
+       "lineText": "Can: { wraps: true, grouped: false },"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "BooleanLiteral",
+       "replacement": "true",
+       "line": 54,
+       "column": 32,
+       "lineText": "Can: { wraps: true, grouped: false },"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 55,
+       "column": 11,
+       "lineText": "Cannot: { wraps: true, grouped: false },"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "BooleanLiteral",
+       "replacement": "false",
+       "line": 55,
+       "column": 20,
+       "lineText": "Cannot: { wraps: true, grouped: false },"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "BooleanLiteral",
+       "replacement": "true",
+       "line": 55,
+       "column": 35,
+       "lineText": "Cannot: { wraps: true, grouped: false },"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 56,
+       "column": 11,
+       "lineText": "useCan: { wraps: false, grouped: false },"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "BooleanLiteral",
+       "replacement": "true",
+       "line": 56,
+       "column": 20,
+       "lineText": "useCan: { wraps: false, grouped: false },"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "BooleanLiteral",
+       "replacement": "true",
+       "line": 56,
+       "column": 36,
+       "lineText": "useCan: { wraps: false, grouped: false },"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 57,
+       "column": 16,
+       "lineText": "useDecision: { wraps: false, grouped: false },"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "BooleanLiteral",
+       "replacement": "true",
+       "line": 57,
+       "column": 25,
+       "lineText": "useDecision: { wraps: false, grouped: false },"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "BooleanLiteral",
+       "replacement": "true",
+       "line": 57,
+       "column": 41,
+       "lineText": "useDecision: { wraps: false, grouped: false },"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 58,
+       "column": 24,
+       "lineText": "useDecisionSuspense: { wraps: false, grouped: false },"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "BooleanLiteral",
+       "replacement": "true",
+       "line": 58,
+       "column": 33,
+       "lineText": "useDecisionSuspense: { wraps: false, grouped: false },"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "BooleanLiteral",
+       "replacement": "true",
+       "line": 58,
+       "column": 49,
+       "lineText": "useDecisionSuspense: { wraps: false, grouped: false },"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 59,
+       "column": 16,
+       "lineText": "usePolicies: { wraps: false, grouped: true },"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "BooleanLiteral",
+       "replacement": "true",
+       "line": 59,
+       "column": 25,
+       "lineText": "usePolicies: { wraps: false, grouped: true },"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "BooleanLiteral",
+       "replacement": "false",
+       "line": 59,
+       "column": 41,
+       "lineText": "usePolicies: { wraps: false, grouped: true },"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 60,
+       "column": 17,
+       "lineText": "useProjected: { wraps: false, grouped: false },"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "BooleanLiteral",
+       "replacement": "true",
+       "line": 60,
+       "column": 26,
+       "lineText": "useProjected: { wraps: false, grouped: false },"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "BooleanLiteral",
+       "replacement": "true",
+       "line": 60,
+       "column": 42,
+       "lineText": "useProjected: { wraps: false, grouped: false },"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 61,
+       "column": 17,
+       "lineText": "useQuestions: { wraps: false, grouped: true },"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "BooleanLiteral",
+       "replacement": "true",
+       "line": 61,
+       "column": 26,
+       "lineText": "useQuestions: { wraps: false, grouped: true },"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "BooleanLiteral",
+       "replacement": "false",
+       "line": 61,
+       "column": 42,
+       "lineText": "useQuestions: { wraps: false, grouped: true },"
+      }
+     ]
+    }
+   }
+  },
+  "static": {
+   "head": "860c43e903db1b401bd0bff09c563bb536e088db",
+   "invocation": "pnpm exec stryker run <S>/mutation-base-static/stryker.config.mjs",
+   "files": {
+    "packages/react/src/GateWriter.ts": {
+     "killed": 88,
+     "survived": 0,
+     "noCoverage": 0,
+     "timeout": 0,
+     "ignored": 0,
+     "detected": 88,
+     "valid": 88,
+     "open": [],
+     "ignoredMutants": [],
+     "killedMutants": [
+      {
+       "status": "Killed",
+       "mutator": "BlockStatement",
+       "replacement": "{}",
+       "line": 230,
+       "column": 39,
+       "lineText": "for (const listener of listeners) {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ConditionalExpression",
+       "replacement": "true",
+       "line": 241,
+       "column": 9,
+       "lineText": "if (entries.has(key)) {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BlockStatement",
+       "replacement": "{}",
+       "line": 176,
+       "column": 61,
+       "lineText": "static writerOf(registry: object): GateWriter | undefined {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "CallExpression",
+       "replacement": ";",
+       "line": 232,
+       "column": 9,
+       "lineText": "listener();"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BlockStatement",
+       "replacement": "{}",
+       "line": 241,
+       "column": 27,
+       "lineText": "if (entries.has(key)) {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "StringLiteral",
+       "replacement": "``",
+       "line": 242,
+       "column": 13,
+       "lineText": "key = `${instance.id}~${++collisions}`;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ConditionalExpression",
+       "replacement": "false",
+       "line": 241,
+       "column": 9,
+       "lineText": "if (entries.has(key)) {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BlockStatement",
+       "replacement": "{}",
+       "line": 231,
+       "column": 11,
+       "lineText": "try {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BlockStatement",
+       "replacement": "{}",
+       "line": 239,
+       "column": 60,
+       "lineText": "const register = (instance: GateInstance): GateHandle => {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "UpdateOperator",
+       "replacement": "--collisions",
+       "line": 242,
+       "column": 31,
+       "lineText": "key = `${instance.id}~${++collisions}`;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ConditionalExpression",
+       "replacement": "true",
+       "line": 243,
+       "column": 11,
+       "lineText": "if (!reported.has(instance.id)) {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "CallExpression",
+       "replacement": ";",
+       "line": 244,
+       "column": 9,
+       "lineText": "reported.add(instance.id);"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BlockStatement",
+       "replacement": "{}",
+       "line": 243,
+       "column": 39,
+       "lineText": "if (!reported.has(instance.id)) {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ConditionalExpression",
+       "replacement": "false",
+       "line": 243,
+       "column": 11,
+       "lineText": "if (!reported.has(instance.id)) {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BooleanLiteral",
+       "replacement": "reported.has(instance.id)",
+       "line": 243,
+       "column": 11,
+       "lineText": "if (!reported.has(instance.id)) {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "CallExpression",
+       "replacement": ";",
+       "line": 249,
+       "column": 5,
+       "lineText": "entries.set(key, current);"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 248,
+       "column": 33,
+       "lineText": "let current: GateInstance = { ...instance, id: key };"
+      },
+      {
+       "status": "Killed",
+       "mutator": "CallExpression",
+       "replacement": ";",
+       "line": 250,
+       "column": 5,
+       "lineText": "changed();"
+      },
+      {
+       "status": "Killed",
+       "mutator": "OptionalChaining",
+       "replacement": "report(instance.id)",
+       "line": 245,
+       "column": 9,
+       "lineText": "report?.(instance.id);"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 256,
+       "column": 12,
+       "lineText": "return {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ConditionalExpression",
+       "replacement": "false",
+       "line": 258,
+       "column": 13,
+       "lineText": "if (!live || current.state === state) return;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "LogicalOperator",
+       "replacement": "!live && current.state === state",
+       "line": 258,
+       "column": 13,
+       "lineText": "if (!live || current.state === state) return;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ConditionalExpression",
+       "replacement": "false",
+       "line": 258,
+       "column": 22,
+       "lineText": "if (!live || current.state === state) return;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BlockStatement",
+       "replacement": "{}",
+       "line": 223,
+       "column": 31,
+       "lineText": "const changed = (): void => {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BlockStatement",
+       "replacement": "{}",
+       "line": 263,
+       "column": 25,
+       "lineText": "unregister: () => {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BooleanLiteral",
+       "replacement": "live",
+       "line": 264,
+       "column": 13,
+       "lineText": "if (!live) return;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ConditionalExpression",
+       "replacement": "true",
+       "line": 264,
+       "column": 13,
+       "lineText": "if (!live) return;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BooleanLiteral",
+       "replacement": "false",
+       "line": 255,
+       "column": 16,
+       "lineText": "let live = true;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BlockStatement",
+       "replacement": "{}",
+       "line": 257,
+       "column": 43,
+       "lineText": "update: (state: GateRenderState) => {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ConditionalExpression",
+       "replacement": "true",
+       "line": 258,
+       "column": 13,
+       "lineText": "if (!live || current.state === state) return;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BooleanLiteral",
+       "replacement": "live",
+       "line": 258,
+       "column": 13,
+       "lineText": "if (!live || current.state === state) return;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "EqualityOperator",
+       "replacement": "current.state !== state",
+       "line": 258,
+       "column": 22,
+       "lineText": "if (!live || current.state === state) return;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "CallExpression",
+       "replacement": ";",
+       "line": 266,
+       "column": 9,
+       "lineText": "entries.delete(key);"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 259,
+       "column": 19,
+       "lineText": "current = { ...current, state };"
+      },
+      {
+       "status": "Killed",
+       "mutator": "CallExpression",
+       "replacement": ";",
+       "line": 260,
+       "column": 9,
+       "lineText": "entries.set(key, current);"
+      },
+      {
+       "status": "Killed",
+       "mutator": "CallExpression",
+       "replacement": ";",
+       "line": 261,
+       "column": 9,
+       "lineText": "changed();"
+      },
+      {
+       "status": "Killed",
+       "mutator": "CallExpression",
+       "replacement": ";",
+       "line": 267,
+       "column": 9,
+       "lineText": "changed();"
+      },
+      {
+       "status": "Killed",
+       "mutator": "AssignmentOperator",
+       "replacement": "snapshot &&= [...entries.values()]",
+       "line": 274,
+       "column": 23,
+       "lineText": "instances: () => (snapshot ??= [...entries.values()]),"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ArrayDeclaration",
+       "replacement": "[]",
+       "line": 274,
+       "column": 36,
+       "lineText": "instances: () => (snapshot ??= [...entries.values()]),"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BlockStatement",
+       "replacement": "{}",
+       "line": 275,
+       "column": 30,
+       "lineText": "subscribe: (listener) => {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "CallExpression",
+       "replacement": ";",
+       "line": 276,
+       "column": 7,
+       "lineText": "listeners.add(listener);"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BlockStatement",
+       "replacement": "{}",
+       "line": 277,
+       "column": 20,
+       "lineText": "return () => {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "CallExpression",
+       "replacement": ";",
+       "line": 278,
+       "column": 9,
+       "lineText": "listeners.delete(listener);"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ConditionalExpression",
+       "replacement": "true",
+       "line": 323,
+       "column": 3,
+       "lineText": "a.kind === b.kind && a.atom === b.atom && a.wraps === b.wraps && a.marker === b.marker;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ConditionalExpression",
+       "replacement": "false",
+       "line": 323,
+       "column": 3,
+       "lineText": "a.kind === b.kind && a.atom === b.atom && a.wraps === b.wraps && a.marker === b.marker;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ConditionalExpression",
+       "replacement": "true",
+       "line": 323,
+       "column": 3,
+       "lineText": "a.kind === b.kind && a.atom === b.atom && a.wraps === b.wraps && a.marker === b.marker;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "LogicalOperator",
+       "replacement": "a.kind === b.kind && a.atom === b.atom && a.wraps === b.wraps || a.marker === b.marker",
+       "line": 323,
+       "column": 3,
+       "lineText": "a.kind === b.kind && a.atom === b.atom && a.wraps === b.wraps && a.marker === b.marker;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ConditionalExpression",
+       "replacement": "true",
+       "line": 323,
+       "column": 3,
+       "lineText": "a.kind === b.kind && a.atom === b.atom && a.wraps === b.wraps && a.marker === b.marker;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "LogicalOperator",
+       "replacement": "a.kind === b.kind && a.atom === b.atom || a.wraps === b.wraps",
+       "line": 323,
+       "column": 3,
+       "lineText": "a.kind === b.kind && a.atom === b.atom && a.wraps === b.wraps && a.marker === b.marker;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "LogicalOperator",
+       "replacement": "a.kind === b.kind || a.atom === b.atom",
+       "line": 323,
+       "column": 3,
+       "lineText": "a.kind === b.kind && a.atom === b.atom && a.wraps === b.wraps && a.marker === b.marker;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "EqualityOperator",
+       "replacement": "a.kind !== b.kind",
+       "line": 323,
+       "column": 3,
+       "lineText": "a.kind === b.kind && a.atom === b.atom && a.wraps === b.wraps && a.marker === b.marker;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "EqualityOperator",
+       "replacement": "a.atom !== b.atom",
+       "line": 323,
+       "column": 24,
+       "lineText": "a.kind === b.kind && a.atom === b.atom && a.wraps === b.wraps && a.marker === b.marker;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ConditionalExpression",
+       "replacement": "true",
+       "line": 323,
+       "column": 24,
+       "lineText": "a.kind === b.kind && a.atom === b.atom && a.wraps === b.wraps && a.marker === b.marker;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "EqualityOperator",
+       "replacement": "a.wraps !== b.wraps",
+       "line": 323,
+       "column": 45,
+       "lineText": "a.kind === b.kind && a.atom === b.atom && a.wraps === b.wraps && a.marker === b.marker;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "EqualityOperator",
+       "replacement": "a.marker !== b.marker",
+       "line": 323,
+       "column": 68,
+       "lineText": "a.kind === b.kind && a.atom === b.atom && a.wraps === b.wraps && a.marker === b.marker;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BlockStatement",
+       "replacement": "{}",
+       "line": 367,
+       "column": 31,
+       "lineText": "): Map<string, Registered> => {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ConditionalExpression",
+       "replacement": "true",
+       "line": 371,
+       "column": 9,
+       "lineText": "if (want !== undefined && sameIdentity(want.identity, entry.identity)) {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "LogicalOperator",
+       "replacement": "want !== undefined || sameIdentity(want.identity, entry.identity)",
+       "line": 371,
+       "column": 9,
+       "lineText": "if (want !== undefined && sameIdentity(want.identity, entry.identity)) {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ConditionalExpression",
+       "replacement": "false",
+       "line": 371,
+       "column": 9,
+       "lineText": "if (want !== undefined && sameIdentity(want.identity, entry.identity)) {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "EqualityOperator",
+       "replacement": "want === undefined",
+       "line": 371,
+       "column": 9,
+       "lineText": "if (want !== undefined && sameIdentity(want.identity, entry.identity)) {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BlockStatement",
+       "replacement": "{}",
+       "line": 374,
+       "column": 12,
+       "lineText": "} else {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BlockStatement",
+       "replacement": "{}",
+       "line": 369,
+       "column": 35,
+       "lineText": "for (const [id, entry] of live) {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "CallExpression",
+       "replacement": ";",
+       "line": 375,
+       "column": 7,
+       "lineText": "entry.handle.unregister();"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BlockStatement",
+       "replacement": "{}",
+       "line": 378,
+       "column": 51,
+       "lineText": "for (const [id, { identity, state }] of wanted) {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ConditionalExpression",
+       "replacement": "true",
+       "line": 371,
+       "column": 9,
+       "lineText": "if (want !== undefined && sameIdentity(want.identity, entry.identity)) {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BlockStatement",
+       "replacement": "{}",
+       "line": 371,
+       "column": 76,
+       "lineText": "if (want !== undefined && sameIdentity(want.identity, entry.identity)) {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ConditionalExpression",
+       "replacement": "true",
+       "line": 379,
+       "column": 9,
+       "lineText": "if (next.has(id)) continue;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "CallExpression",
+       "replacement": ";",
+       "line": 373,
+       "column": 7,
+       "lineText": "entry.handle.update(want.state);"
+      },
+      {
+       "status": "Killed",
+       "mutator": "CallExpression",
+       "replacement": ";",
+       "line": 372,
+       "column": 7,
+       "lineText": "next.set(id, entry);"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 380,
+       "column": 36,
+       "lineText": "const handle = writer.register({"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 390,
+       "column": 18,
+       "lineText": "next.set(id, { identity, handle });"
+      },
+      {
+       "status": "Killed",
+       "mutator": "OptionalChaining",
+       "replacement": "options.onIdCollision",
+       "line": 425,
+       "column": 62,
+       "lineText": "reporterFor(SIGNALS.GateIdCollision, \"makeGateRegistry\", options?.onIdCollision),"
+      },
+      {
+       "status": "Killed",
+       "mutator": "LogicalOperator",
+       "replacement": "identity.marker.current && undefined",
+       "line": 388,
+       "column": 34,
+       "lineText": "element: identity.wraps ? (identity.marker.current ?? undefined) : undefined,"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ConditionalExpression",
+       "replacement": "true",
+       "line": 323,
+       "column": 45,
+       "lineText": "a.kind === b.kind && a.atom === b.atom && a.wraps === b.wraps && a.marker === b.marker;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ConditionalExpression",
+       "replacement": "true",
+       "line": 323,
+       "column": 3,
+       "lineText": "a.kind === b.kind && a.atom === b.atom && a.wraps === b.wraps && a.marker === b.marker;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ConditionalExpression",
+       "replacement": "true",
+       "line": 323,
+       "column": 68,
+       "lineText": "a.kind === b.kind && a.atom === b.atom && a.wraps === b.wraps && a.marker === b.marker;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ConditionalExpression",
+       "replacement": "false",
+       "line": 379,
+       "column": 9,
+       "lineText": "if (next.has(id)) continue;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ConditionalExpression",
+       "replacement": "false",
+       "line": 264,
+       "column": 13,
+       "lineText": "if (!live) return;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 425,
+       "column": 42,
+       "lineText": "reporterFor(SIGNALS.GateIdCollision, \"makeGateRegistry\", options?.onIdCollision),"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BooleanLiteral",
+       "replacement": "true",
+       "line": 265,
+       "column": 16,
+       "lineText": "live = false;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BlockStatement",
+       "replacement": "{}",
+       "line": 211,
+       "column": 96,
+       "lineText": "export const buildGateRegistry = (report: ((id: string) => void) | undefined): GateRegistry => {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 171,
+       "column": 20,
+       "lineText": "this.#writer = { register: parts.register };"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 272,
+       "column": 32,
+       "lineText": "return new OwnedGateRegistry({"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BlockStatement",
+       "replacement": "{}",
+       "line": 170,
+       "column": 49,
+       "lineText": "constructor(parts: GateRegistry & GateWriter) {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 274,
+       "column": 16,
+       "lineText": "instances: () => (snapshot ??= [...entries.values()]),"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 322,
+       "column": 22,
+       "lineText": "const sameIdentity = (a: GateIdentity, b: GateIdentity): boolean =>"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 423,
+       "column": 33,
+       "lineText": "export const makeGateRegistry = (options?: GateRegistryOptions): GateRegistry =>"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 291,
+       "column": 30,
+       "lineText": "export const gateWriterFor = (registry: object): GateWriter | undefined =>"
+      }
+     ]
+    },
+    "packages/react/src/useGate.ts": {
+     "killed": 59,
+     "survived": 11,
+     "noCoverage": 0,
+     "timeout": 0,
+     "ignored": 0,
+     "detected": 59,
+     "valid": 70,
+     "open": [
+      {
+       "status": "Survived",
+       "mutator": "ConditionalExpression",
+       "replacement": "false",
+       "line": 98,
+       "column": 9,
+       "lineText": "if (writer === undefined) return;"
+      },
+      {
+       "status": "Survived",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 56,
+       "column": 11,
+       "lineText": "useCan: { wraps: false, grouped: false },"
+      },
+      {
+       "status": "Survived",
+       "mutator": "BooleanLiteral",
+       "replacement": "true",
+       "line": 56,
+       "column": 20,
+       "lineText": "useCan: { wraps: false, grouped: false },"
+      },
+      {
+       "status": "Survived",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 57,
+       "column": 16,
+       "lineText": "useDecision: { wraps: false, grouped: false },"
+      },
+      {
+       "status": "Survived",
+       "mutator": "BooleanLiteral",
+       "replacement": "true",
+       "line": 57,
+       "column": 25,
+       "lineText": "useDecision: { wraps: false, grouped: false },"
+      },
+      {
+       "status": "Survived",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 58,
+       "column": 24,
+       "lineText": "useDecisionSuspense: { wraps: false, grouped: false },"
+      },
+      {
+       "status": "Survived",
+       "mutator": "BooleanLiteral",
+       "replacement": "true",
+       "line": 58,
+       "column": 33,
+       "lineText": "useDecisionSuspense: { wraps: false, grouped: false },"
+      },
+      {
+       "status": "Survived",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 60,
+       "column": 17,
+       "lineText": "useProjected: { wraps: false, grouped: false },"
+      },
+      {
+       "status": "Survived",
+       "mutator": "BooleanLiteral",
+       "replacement": "true",
+       "line": 59,
+       "column": 25,
+       "lineText": "usePolicies: { wraps: false, grouped: true },"
+      },
+      {
+       "status": "Survived",
+       "mutator": "BooleanLiteral",
+       "replacement": "true",
+       "line": 60,
+       "column": 26,
+       "lineText": "useProjected: { wraps: false, grouped: false },"
+      },
+      {
+       "status": "Survived",
+       "mutator": "BooleanLiteral",
+       "replacement": "true",
+       "line": 61,
+       "column": 26,
+       "lineText": "useQuestions: { wraps: false, grouped: true },"
+      }
+     ],
+     "ignoredMutants": [],
+     "killedMutants": [
+      {
+       "status": "Killed",
+       "mutator": "BlockStatement",
+       "replacement": "{}",
+       "line": 93,
+       "column": 12,
+       "lineText": "): void => {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ConditionalExpression",
+       "replacement": "true",
+       "line": 98,
+       "column": 9,
+       "lineText": "if (writer === undefined) return;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BlockStatement",
+       "replacement": "{}",
+       "line": 97,
+       "column": 19,
+       "lineText": "useEffect(() => {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BlockStatement",
+       "replacement": "{}",
+       "line": 101,
+       "column": 18,
+       "lineText": "return () => {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "EqualityOperator",
+       "replacement": "writer !== undefined",
+       "line": 98,
+       "column": 9,
+       "lineText": "if (writer === undefined) return;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "CallExpression",
+       "replacement": ";",
+       "line": 102,
+       "column": 61,
+       "lineText": "for (const { handle } of registered.current.values()) handle.unregister();"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ConditionalExpression",
+       "replacement": "true",
+       "line": 110,
+       "column": 9,
+       "lineText": "if (writer === undefined) return;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BlockStatement",
+       "replacement": "{}",
+       "line": 109,
+       "column": 19,
+       "lineText": "useEffect(() => {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ConditionalExpression",
+       "replacement": "false",
+       "line": 110,
+       "column": 9,
+       "lineText": "if (writer === undefined) return;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "EqualityOperator",
+       "replacement": "writer !== undefined",
+       "line": 110,
+       "column": 9,
+       "lineText": "if (writer === undefined) return;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BlockStatement",
+       "replacement": "{}",
+       "line": 184,
+       "column": 53,
+       "lineText": "const useGateScope = (kind: GateKind): GateScope => {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ConditionalExpression",
+       "replacement": "true",
+       "line": 186,
+       "column": 7,
+       "lineText": "if (scope === null) throw new MissingQadiProviderError(kind);"
+      },
+      {
+       "status": "Killed",
+       "mutator": "EqualityOperator",
+       "replacement": "scope !== null",
+       "line": 186,
+       "column": 7,
+       "lineText": "if (scope === null) throw new MissingQadiProviderError(kind);"
+      },
+      {
+       "status": "Killed",
+       "mutator": "CallExpression",
+       "replacement": ";",
+       "line": 186,
+       "column": 23,
+       "lineText": "if (scope === null) throw new MissingQadiProviderError(kind);"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 213,
+       "column": 25,
+       "lineText": "const group = useMemo(() => scope.atoms.decisions(questions), [scope.atoms, questions]);"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BlockStatement",
+       "replacement": "{}",
+       "line": 208,
+       "column": 16,
+       "lineText": "): Gates<K> => {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ArrayDeclaration",
+       "replacement": "[]",
+       "line": 213,
+       "column": 65,
+       "lineText": "const group = useMemo(() => scope.atoms.decisions(questions), [scope.atoms, questions]);"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 224,
+       "column": 5,
+       "lineText": "() =>"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BlockStatement",
+       "replacement": "{}",
+       "line": 235,
+       "column": 82,
+       "lineText": "(question, name): { readonly entry: GateRead; readonly want: GateWanted } => {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 225,
+       "column": 29,
+       "lineText": "Record.map(questions, (question) =>"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ArrayDeclaration",
+       "replacement": "[]",
+       "line": 228,
+       "column": 5,
+       "lineText": "[scope.atoms, group],"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 239,
+       "column": 14,
+       "lineText": "return {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ConditionalExpression",
+       "replacement": "true",
+       "line": 245,
+       "column": 16,
+       "lineText": "ref: scope.writer !== undefined && wraps ? marker : undefined,"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 240,
+       "column": 16,
+       "lineText": "entry: {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ConditionalExpression",
+       "replacement": "false",
+       "line": 245,
+       "column": 16,
+       "lineText": "ref: scope.writer !== undefined && wraps ? marker : undefined,"
+      },
+      {
+       "status": "Killed",
+       "mutator": "LogicalOperator",
+       "replacement": "scope.writer !== undefined || wraps",
+       "line": 245,
+       "column": 16,
+       "lineText": "ref: scope.writer !== undefined && wraps ? marker : undefined,"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ConditionalExpression",
+       "replacement": "true",
+       "line": 245,
+       "column": 16,
+       "lineText": "ref: scope.writer !== undefined && wraps ? marker : undefined,"
+      },
+      {
+       "status": "Killed",
+       "mutator": "EqualityOperator",
+       "replacement": "scope.writer === undefined",
+       "line": 245,
+       "column": 16,
+       "lineText": "ref: scope.writer !== undefined && wraps ? marker : undefined,"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 248,
+       "column": 21,
+       "lineText": "identity: {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 261,
+       "column": 37,
+       "lineText": "const entries = Record.map(asked, (gate) => gate.entry);"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 247,
+       "column": 15,
+       "lineText": "want: {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "LogicalOperator",
+       "replacement": "results[name] && NOT_YET",
+       "line": 236,
+       "column": 22,
+       "lineText": "const result = results[name] ?? NOT_YET;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 263,
+       "column": 27,
+       "lineText": "Record.collect(asked, (_name, gate): readonly [string, GateWanted] => ["
+      },
+      {
+       "status": "Killed",
+       "mutator": "ArrayDeclaration",
+       "replacement": "[]",
+       "line": 263,
+       "column": 75,
+       "lineText": "Record.collect(asked, (_name, gate): readonly [string, GateWanted] => ["
+      },
+      {
+       "status": "Killed",
+       "mutator": "StringLiteral",
+       "replacement": "``",
+       "line": 238,
+       "column": 28,
+       "lineText": "const id = grouped ? `${base}/${name}` : base;"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 270,
+       "column": 10,
+       "lineText": "return { results, entries };"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 277,
+       "column": 29,
+       "lineText": "const questions = useMemo(() => ({ question: { policy, resource } }), [policy, resource]);"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BlockStatement",
+       "replacement": "{}",
+       "line": 274,
+       "column": 91,
+       "lineText": "export const useGate = (kind: GateKind, policy: Policy, resource?: Resource): GateRead => {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 277,
+       "column": 36,
+       "lineText": "const questions = useMemo(() => ({ question: { policy, resource } }), [policy, resource]);"
+      },
+      {
+       "status": "Killed",
+       "mutator": "CallExpression",
+       "replacement": ";",
+       "line": 268,
+       "column": 3,
+       "lineText": "useGateRegistrations(scope.writer, wanted);"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ArrayDeclaration",
+       "replacement": "[]",
+       "line": 277,
+       "column": 73,
+       "lineText": "const questions = useMemo(() => ({ question: { policy, resource } }), [policy, resource]);"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 277,
+       "column": 48,
+       "lineText": "const questions = useMemo(() => ({ question: { policy, resource } }), [policy, resource]);"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 53,
+       "column": 5,
+       "lineText": "> = {"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 54,
+       "column": 8,
+       "lineText": "Can: { wraps: true, grouped: false },"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BooleanLiteral",
+       "replacement": "false",
+       "line": 54,
+       "column": 17,
+       "lineText": "Can: { wraps: true, grouped: false },"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BooleanLiteral",
+       "replacement": "true",
+       "line": 54,
+       "column": 32,
+       "lineText": "Can: { wraps: true, grouped: false },"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ConditionalExpression",
+       "replacement": "false",
+       "line": 186,
+       "column": 7,
+       "lineText": "if (scope === null) throw new MissingQadiProviderError(kind);"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ArrayDeclaration",
+       "replacement": "[]",
+       "line": 105,
+       "column": 6,
+       "lineText": "}, [writer]);"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 55,
+       "column": 11,
+       "lineText": "Cannot: { wraps: true, grouped: false },"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BooleanLiteral",
+       "replacement": "true",
+       "line": 58,
+       "column": 49,
+       "lineText": "useDecisionSuspense: { wraps: false, grouped: false },"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BooleanLiteral",
+       "replacement": "true",
+       "line": 55,
+       "column": 35,
+       "lineText": "Cannot: { wraps: true, grouped: false },"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BooleanLiteral",
+       "replacement": "false",
+       "line": 55,
+       "column": 20,
+       "lineText": "Cannot: { wraps: true, grouped: false },"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BooleanLiteral",
+       "replacement": "true",
+       "line": 56,
+       "column": 36,
+       "lineText": "useCan: { wraps: false, grouped: false },"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 59,
+       "column": 16,
+       "lineText": "usePolicies: { wraps: false, grouped: true },"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BooleanLiteral",
+       "replacement": "false",
+       "line": 59,
+       "column": 41,
+       "lineText": "usePolicies: { wraps: false, grouped: true },"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BooleanLiteral",
+       "replacement": "true",
+       "line": 60,
+       "column": 42,
+       "lineText": "useProjected: { wraps: false, grouped: false },"
+      },
+      {
+       "status": "Killed",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 61,
+       "column": 17,
+       "lineText": "useQuestions: { wraps: false, grouped: true },"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BooleanLiteral",
+       "replacement": "true",
+       "line": 57,
+       "column": 41,
+       "lineText": "useDecision: { wraps: false, grouped: false },"
+      },
+      {
+       "status": "Killed",
+       "mutator": "BooleanLiteral",
+       "replacement": "false",
+       "line": 61,
+       "column": 42,
+       "lineText": "useQuestions: { wraps: false, grouped: true },"
+      }
+     ]
+    }
+   }
+  }
+ },
+ "static_survivors": [
+  {
+   "file": "packages/react/src/useGate.ts",
+   "line": 98,
+   "lineText": "if (writer === undefined) return;",
+   "mutator": "ConditionalExpression",
+   "replacement": "false",
+   "status": "Survived"
+  },
+  {
+   "file": "packages/react/src/useGate.ts",
+   "line": 56,
+   "lineText": "useCan: { wraps: false, grouped: false },",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "status": "Survived"
+  },
+  {
+   "file": "packages/react/src/useGate.ts",
+   "line": 56,
+   "lineText": "useCan: { wraps: false, grouped: false },",
+   "mutator": "BooleanLiteral",
+   "replacement": "true",
+   "status": "Survived"
+  },
+  {
+   "file": "packages/react/src/useGate.ts",
+   "line": 57,
+   "lineText": "useDecision: { wraps: false, grouped: false },",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "status": "Survived"
+  },
+  {
+   "file": "packages/react/src/useGate.ts",
+   "line": 57,
+   "lineText": "useDecision: { wraps: false, grouped: false },",
+   "mutator": "BooleanLiteral",
+   "replacement": "true",
+   "status": "Survived"
+  },
+  {
+   "file": "packages/react/src/useGate.ts",
+   "line": 58,
+   "lineText": "useDecisionSuspense: { wraps: false, grouped: false },",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "status": "Survived"
+  },
+  {
+   "file": "packages/react/src/useGate.ts",
+   "line": 58,
+   "lineText": "useDecisionSuspense: { wraps: false, grouped: false },",
+   "mutator": "BooleanLiteral",
+   "replacement": "true",
+   "status": "Survived"
+  },
+  {
+   "file": "packages/react/src/useGate.ts",
+   "line": 60,
+   "lineText": "useProjected: { wraps: false, grouped: false },",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "status": "Survived"
+  },
+  {
+   "file": "packages/react/src/useGate.ts",
+   "line": 59,
+   "lineText": "usePolicies: { wraps: false, grouped: true },",
+   "mutator": "BooleanLiteral",
+   "replacement": "true",
+   "status": "Survived"
+  },
+  {
+   "file": "packages/react/src/useGate.ts",
+   "line": 60,
+   "lineText": "useProjected: { wraps: false, grouped: false },",
+   "mutator": "BooleanLiteral",
+   "replacement": "true",
+   "status": "Survived"
+  },
+  {
+   "file": "packages/react/src/useGate.ts",
+   "line": 61,
+   "lineText": "useQuestions: { wraps: false, grouped: true },",
+   "mutator": "BooleanLiteral",
+   "replacement": "true",
+   "status": "Survived"
+  }
+ ]
+}
