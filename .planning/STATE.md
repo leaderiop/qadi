@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 103
 current_phase_name: A hydration seed is never served to another subject
 status: executing
-stopped_at: Completed 103-02-PLAN.md
-last_updated: "2026-11-28T03:46:43.154Z"
+stopped_at: Completed 103-03-PLAN.md
+last_updated: "2026-11-28T03:52:38.605Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase QD-103 execution started
-state_head: 6e787d45f1ddad52c75c4731872288c7ab4ac95b
+state_head: 04a59c14140fc37583e6bd9e949f8326934d3c52
 progress:
   total_phases: 9
   completed_phases: 4
   total_plans: 51
-  completed_plans: 44
+  completed_plans: 45
   percent: 44
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 ## Current Position
 
 Phase: QD-103 (A hydration seed is never served to another subject) — EXECUTING
-Plan: 3 of 9
+Plan: 4 of 9
 Status: Executing Phase QD-103
 Last activity: 2026-11-28 — Phase QD-103 execution started
 
@@ -793,6 +793,7 @@ Progress: [████░░░░░░] 44%
 | Phase QD-102 P11 | 40min | 2 tasks | 1 files |
 | Phase QD-103 P01 | 8min | 2 tasks | 3 files |
 | Phase QD-103 P02 | 12min | 3 tasks | 4 files |
+| Phase QD-103 P03 | 12min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -1441,6 +1442,7 @@ Progress: [████░░░░░░] 44%
 - [Phase QD-102]: review fixes: WR-01/WR-02 documented, not built (no refusal metric, no policy freezing); IN-01..04 fixed; IN-05 skipped (decided autonomously)
 - [Phase QD-103]: Reserved ids ADR-QD-217, CCR-QD-496, BEH-QD-845 (no INV); SeededQuestion.ts mutation base 91.94
 - [Phase QD-103]: Row (f) asserts the re-check count as a delta, and row (b) uses a real 30 ms turn, not TestClock (idle removal is a real macrotask)
+- [Phase QD-103]: ADR-QD-217 records the seed standing (Unclaimed/Held/Spent), the id comparison, the subscribed read and the owner-approved liveness-order expectation before any source edit
 
 ### Pending Todos
 
@@ -1533,8 +1535,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-28T03:46:42.974Z
-Stopped at: Completed 103-02-PLAN.md
+Last session: 2026-11-28T03:52:38.420Z
+Stopped at: Completed 103-03-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
