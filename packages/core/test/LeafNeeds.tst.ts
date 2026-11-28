@@ -9,10 +9,9 @@
  * wrong row compiled and failed open. The verdict rows are pinned the same way.
  */
 import { expect, test } from "tstyche";
-import type { ActedResult } from "../src/DecisionHistory.ts";
+import type { ActedOutcome, ActedResult } from "../src/DecisionHistory.ts";
 import { LEAF_NEEDS, LEAF_VERDICTS } from "../src/LeafNeeds.ts";
 import type {
-  ActedOutcome,
   LeafNeedOf,
   LeafNeedOfVariant,
   LeafVerdictOf,

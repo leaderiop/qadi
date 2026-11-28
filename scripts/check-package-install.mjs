@@ -569,7 +569,8 @@ import * as HttpApiGroup from "effect/http-api/HttpApiGroup";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServer from "effect/http/HttpServer";
 import {
-  actedAnswerFromEvents,
+  type ActedOutcome,
+  actedOutcomeFromEvents,
   type AnswerOf,
   type ArgsOf,
   type AskedOf,
@@ -594,6 +595,8 @@ import {
   hasAttribute,
   hasPermission,
   hasSignature,
+  isHeld,
+  type LeafOutcome,
   type LeafRequests,
   permission,
   PORT_FIXTURES,
@@ -607,8 +610,9 @@ import {
   role,
   type ServiceOf,
   type ShapeOf,
-  signatureAnswerFromSignatures,
   SignatureHistoryNone,
+  type SignatureOutcome,
+  signatureOutcomeFromSignatures,
   type SpanOf,
   StoredRecord,
   tabulatePorts,
@@ -723,14 +727,15 @@ if (anyLeaf._tag !== "HasSignature" || resourceLeaf._tag !== "HasSignature") {
   throw new Error("consumer: hasSignature built another node");
 }
 const noResource = { subject: alice, resource: undefined };
+const heldOf = (outcome: LeafOutcome): boolean => isHeld(outcome);
 const answered = {
-  onSuccess: (answer: { readonly matched: boolean }) => answer.matched,
+  onSuccess: (outcome: SignatureOutcome) => heldOf(outcome),
   onFailure: (failure: { readonly _tag: string }) => failure._tag,
 };
 expect(
-  "signature answer of a matching Any row",
+  "signature outcome of a matching Any row is held",
   Result.match(
-    signatureAnswerFromSignatures(
+    signatureOutcomeFromSignatures(
       [{ subjectId: "alice", meaning: "approved" }],
       anyLeaf,
       noResource,
@@ -740,8 +745,8 @@ expect(
   true,
 );
 expect(
-  "signature answer of a Resource leaf at a site with no resource",
-  Result.match(signatureAnswerFromSignatures([], resourceLeaf, noResource), answered),
+  "signature outcome of a Resource leaf at a site with no resource",
+  Result.match(signatureOutcomeFromSignatures([], resourceLeaf, noResource), answered),
   "MissingResourceId",
 );
 const actedAny = hasActed("approved", { scope: "Any" });
@@ -750,24 +755,24 @@ if (actedAny._tag !== "HasActed" || actedResource._tag !== "HasActed") {
   throw new Error("consumer: hasActed built another node");
 }
 const actedOf = {
-  onSuccess: (answer: string) => answer,
+  onSuccess: (outcome: ActedOutcome) => outcome,
   onFailure: (failure: { readonly _tag: string }) => failure._tag,
 };
 expect(
-  "acted answer of an Any leaf over an event on another resource",
+  "acted outcome of an Any leaf over an event on another resource",
   Result.match(
-    actedAnswerFromEvents(
+    actedOutcomeFromEvents(
       [{ subjectId: "alice", event: "approved", resourceId: "doc-9" }],
       actedAny,
       { subject: alice, resource: { id: "doc-1" } },
     ),
     actedOf,
   ),
-  "Acted",
+  "Held",
 );
 expect(
-  "acted answer of a Resource leaf at a site with no resource",
-  Result.match(actedAnswerFromEvents([], actedResource, noResource), actedOf),
+  "acted outcome of a Resource leaf at a site with no resource",
+  Result.match(actedOutcomeFromEvents([], actedResource, noResource), actedOf),
   "MissingResourceId",
 );
 

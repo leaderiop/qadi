@@ -13,8 +13,8 @@
  * calls: the request's id and the route cannot disagree on the leaf's `scope`
  * (INV-QD-288, ADR-QD-134).
  * {@link requireResourceId} is the check that a resource-scoped request has its id:
- * `readScoped` (`PortAccess.ts`) and both judgements (`actedAnswerFromEvents`,
- * `signatureAnswerFromSignatures`) call it, so the three cannot disagree on when a
+ * `readScoped` (`PortAccess.ts`) and both judgements (`actedOutcomeFromEvents`,
+ * `signatureOutcomeFromSignatures`) call it, so the three cannot disagree on when a
  * request is missing one or on what that fails as. It builds `MissingResourceId`
  * here, and not through `LeafNeeds.ts`, because that module's type imports of the
  * port modules would close a cycle through them.

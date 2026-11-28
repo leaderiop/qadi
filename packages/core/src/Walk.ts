@@ -15,17 +15,14 @@ import { admit } from "./Admission.ts";
 import type { Admitted } from "./Admission.ts";
 import type { AuthSubject } from "./AuthSubject.ts";
 import type { Trace } from "./Decision.ts";
+import type { ActedOutcome } from "./DecisionHistory.ts";
 import type { EvaluationError } from "./Errors.ts";
 import { PolicyTooDeep } from "./Errors.ts";
 import type { VisibleFields } from "./FieldLattice.ts";
 import { mergeFields } from "./FieldLattice.ts";
 import type { Matcher, Verdict } from "./Matcher.ts";
 import { LEAF_VERDICTS, absenceOf, errorOf, isHeld } from "./LeafNeeds.ts";
-import type {
-  ActedOutcome,
-  RelationshipOutcome,
-  SignatureOutcome,
-} from "./LeafNeeds.ts";
+import type { RelationshipOutcome } from "./LeafNeeds.ts";
 import type { Obligation } from "./Obligation.ts";
 import { unionObligations } from "./Obligation.ts";
 import { ownValue } from "./Operand.ts";
@@ -42,6 +39,7 @@ import type { Policy, Rule, RuleEffect } from "./Policy.ts";
 import type { Resource } from "./Resource.ts";
 import { resourceIdOf } from "./Resource.ts";
 import { anyOfStopsAtAllow, rulesDecisiveEffect } from "./ShortCircuit.ts";
+import type { SignatureOutcome } from "./SignatureMatch.ts";
 import type { Question } from "./Question.ts";
 
 /**
@@ -280,8 +278,8 @@ const evaluateHasSignature = (
   subject: AuthSubject,
   resource: Resource | undefined,
 ) =>
-  Effect.map(askSignature(subject, policy, resource), (answer) => {
-    const outcome = LEAF_VERDICTS.HasSignature(answer);
+  Effect.map(askSignature(subject, policy, resource), (signatures) => {
+    const outcome = LEAF_VERDICTS.HasSignature(policy, signatures);
     return isHeld(outcome)
       ? allow("HasSignature", policy.fields)
       : deny("HasSignature", SIGNATURE_DENIAL[outcome](subject, policy));

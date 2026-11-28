@@ -54,7 +54,8 @@ import type { PortServingFacet } from "./PortServing.ts";
 import { sameAnswer } from "./PortWireEncode.ts";
 import { requireResourceId, scopedResourceIdOf } from "./ScopedLeaf.ts";
 import { Signature } from "./Signature.ts";
-import { signatureAnswerOf, signatureMatches } from "./SignatureMatch.ts";
+import { signatureMatches, signatureOutcomeOf } from "./SignatureMatch.ts";
+import type { SignatureOutcome } from "./SignatureMatch.ts";
 
 export interface SignatureQuery {
   readonly subjectId: SubjectId;
@@ -105,30 +106,15 @@ export class SignatureHistory extends Context.Service<
 const NO_SIGNATURES: ReadonlyArray<Signature> = Object.freeze([]);
 
 /**
- * What `HasSignature` needs from the signatures on file: whether one matched,
- * and whether there were any at all (the deny reason distinguishes "nothing on
- * file" from "none match").
- *
- * What `askSignature` hands the walk. The span's `disclose` does not read it: it
- * reads the signatures themselves and the request's requirement
- * (`signatureMatches`), so a served read, which makes no `SignatureAnswer`,
- * leaves the same `qadi.matched`. `onFile` stays off the span (ARCH-21's
- * non-goals, and BEH-QD-227 does not list it): a count of signatures is a
- * disclosure decision of its own, recorded as ADR-QD-109's choice.
- */
-export interface SignatureAnswer {
-  readonly matched: boolean;
-  readonly onFile: number;
-}
-
-/**
  * What the signature span says (BEH-QD-227). `qadi.matched` rather than a
  * three-valued answer: a signature either matches or it does not.
  *
  * `pose` projects the request, requirement included, so a served read says the
  * `meaning` and `signerRole` it was asked about as a local one does. `disclose`
  * says nothing when the request carries no `meaning`: with no requirement there
- * is nothing to have matched.
+ * is nothing to have matched. How many signatures are on file stays off the span
+ * (ARCH-21's non-goals, and BEH-QD-227 does not list it): a count is a disclosure
+ * decision of its own, recorded as ADR-QD-109's choice.
  */
 const signatureQuestion = spanStruct(
   {
@@ -382,7 +368,7 @@ export interface SignatureInput {
  * The rows of the one `(subjectId, resourceId)` pair a query names, or the refusal
  * of a row or of the query's key.
  *
- * `signatureHistoryFromSignatures` and `signatureAnswerFromSignatures` both read
+ * `signatureHistoryFromSignatures` and `signatureOutcomeFromSignatures` both read
  * it, so the layer and the judgement cannot answer differently. A refused entry
  * fails every query, a refused query fails its own, and each answer is a fresh
  * copy.
@@ -457,17 +443,18 @@ const signatureLookup = (
 };
 
 /**
- * What the signature port, read for `leaf` at `site` over these fixture rows,
- * answers, with no Effect.
+ * The outcome the signature port, read for `leaf` at `site` over these fixture
+ * rows, gives that leaf's row, with no Effect.
  *
  * It asks the description's own request (`signatureHistoryPort.asks`). A
  * resource-scoped leaf at a site with no usable resource id fails with
  * `MissingResourceId`, before any row is read (`requireResourceId`). Otherwise it
- * reads the lookup `signatureHistoryFromSignatures` reads and answers `{ matched,
- * onFile }` by the rule `askSignature` uses (`signatureAnswerOf`). A row or a
- * request the key refuses fails with `SignatureHistoryUnavailable` carrying
- * `describeKeyRefusal`'s sentence, never `matched: false`, which would deny
- * `hasSignature` and grant `not(hasSignature(…))` (INV-QD-007).
+ * reads the lookup `signatureHistoryFromSignatures` reads and applies the leaf's
+ * row to the list (`signatureOutcomeOf`), the row the walk applies to what
+ * `askSignature` returns. A row or a request the key refuses fails with
+ * `SignatureHistoryUnavailable` carrying `describeKeyRefusal`'s sentence, never
+ * `NoneOnFile`, which would deny `hasSignature` and grant `not(hasSignature(…))`
+ * (INV-QD-007).
  *
  * It never throws, whatever a row, the site's subject or the site's resource holds
  * (BEH-QD-410): a `null` row, a getter or a proxy that throws is a refusal. A row's
@@ -477,11 +464,11 @@ const signatureLookup = (
  * agreement with `askSignature` over the fixture layer is pinned by
  * `SignatureHistory.test.ts`.
  */
-export const signatureAnswerFromSignatures = (
+export const signatureOutcomeFromSignatures = (
   signatures: ReadonlyArray<SignatureInput>,
   leaf: LeafOf["HasSignature"],
   site: ReadSite,
-): Result.Result<SignatureAnswer, MissingResourceId | SignatureHistoryUnavailable> =>
+): Result.Result<SignatureOutcome, MissingResourceId | SignatureHistoryUnavailable> =>
   Result.gen(function* () {
     const [query] = yield* Result.mapError(
       readGuarded(["site"], () => signatureHistoryPort.asks.HasSignature(leaf, site)),
@@ -492,7 +479,7 @@ export const signatureAnswerFromSignatures = (
     const rows = yield* Result.mapError(signatureLookup(signatures)(query), (refusal) =>
       signatureHistoryPort.failure([query], describeKeyRefusal(refusal)),
     );
-    return signatureAnswerOf(rows, leaf.meaning, leaf.signerRole);
+    return signatureOutcomeOf(leaf, rows);
   });
 
 /**

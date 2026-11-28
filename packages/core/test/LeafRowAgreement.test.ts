@@ -15,12 +15,12 @@ import * as Layer from "effect/Layer";
 import * as Result from "effect/Result";
 import type * as Tracer from "effect/Tracer";
 import {
-  actedAnswerFromEvents,
+  ACTED_ROWS,
+  actedOutcomeFromEvents,
   decisionHistoryFromEvents,
   decisionHistoryPort,
 } from "../src/DecisionHistory.ts";
 import type { ActedEventInput, ActedResult, DecisionHistory } from "../src/DecisionHistory.ts";
-import { LEAF_VERDICTS } from "../src/LeafNeeds.ts";
 import { hasActed, hasNotActed, hasSignature } from "../src/Policy.ts";
 import { askActed, askSignature } from "../src/PortAccess.ts";
 import { PortReply } from "../src/PortDescription.ts";
@@ -28,11 +28,12 @@ import type { LeafOf, ReadSite } from "../src/PortDescription.ts";
 import { scriptedPort } from "../src/PortDoubles.ts";
 import { decodeSpan } from "../src/PortSpanEncode.ts";
 import {
-  signatureAnswerFromSignatures,
   signatureHistoryFromSignatures,
   signatureHistoryPort,
+  signatureOutcomeFromSignatures,
 } from "../src/SignatureHistory.ts";
 import type { SignatureInput } from "../src/SignatureHistory.ts";
+import { signatureOutcomeOf } from "../src/SignatureMatch.ts";
 import { disagreement, SITES } from "./fixtureJudgement.ts";
 import { collectingTracer, leafOf } from "./helpers.ts";
 
@@ -148,7 +149,7 @@ const readSignatureThroughPort = (row: SignatureRow): Effect.Effect<SignatureRea
     Effect.provide(signatureHistoryFromSignatures(row.signatures)),
     Effect.map((result) =>
       Result.match(result, {
-        onSuccess: (answer) => LEAF_VERDICTS.HasSignature(answer),
+        onSuccess: (signatures) => signatureOutcomeOf(row.leaf, signatures),
         onFailure: failed,
       }),
     ),
@@ -156,8 +157,8 @@ const readSignatureThroughPort = (row: SignatureRow): Effect.Effect<SignatureRea
 
 const readSignatureThroughJudgement = (row: SignatureRow): Effect.Effect<SignatureRead> =>
   Effect.succeed(
-    Result.match(signatureAnswerFromSignatures(row.signatures, row.leaf, row.site), {
-      onSuccess: (answer) => LEAF_VERDICTS.HasSignature(answer),
+    Result.match(signatureOutcomeFromSignatures(row.signatures, row.leaf, row.site), {
+      onSuccess: (outcome) => outcome,
       onFailure: failed,
     }),
   );
@@ -259,7 +260,7 @@ const readActedThroughPort = (row: ActedRow): Effect.Effect<ActedRead> =>
     Effect.provide(storeOf(row)),
     Effect.map((result) =>
       Result.match(result, {
-        onSuccess: (answer) => LEAF_VERDICTS[row.leaf._tag](answer),
+        onSuccess: (answer) => ACTED_ROWS[row.leaf._tag](answer),
         onFailure: failed,
       }),
     ),
@@ -271,8 +272,8 @@ const readActedThroughJudgement = (row: ActedRow): Effect.Effect<ActedRead | und
   return Effect.succeed(
     events === undefined || leaf._tag !== "HasActed"
       ? undefined
-      : Result.match(actedAnswerFromEvents(events, leaf, row.site), {
-          onSuccess: (answer) => LEAF_VERDICTS.HasActed(answer),
+      : Result.match(actedOutcomeFromEvents(events, leaf, row.site), {
+          onSuccess: (outcome) => outcome,
           onFailure: failed,
         }),
   );

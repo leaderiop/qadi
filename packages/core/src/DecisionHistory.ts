@@ -65,6 +65,56 @@ export const ActedResult = Schema.Literals(["Acted", "NotActed", "Unknown"]);
 
 export type ActedResult = typeof ActedResult.Type;
 
+/**
+ * The outcome of an acted leaf. `Performed` and `NotPerformed` say which opposite
+ * answer came back (Acted to a `HasNotActed` leaf, NotActed to a `HasActed` one),
+ * so a denial can name it without the walk knowing either polarity.
+ */
+export type ActedOutcome = "Held" | "Unknown" | "Performed" | "NotPerformed";
+
+/**
+ * An acted row. Called with an answer that is never `Unknown`, it never answers
+ * `Unknown` either; called with any answer, it can.
+ */
+interface ActedRow<O extends Exclude<ActedOutcome, "Held" | "Unknown">> {
+  (answer: Exclude<ActedResult, "Unknown">): "Held" | O;
+  (answer: ActedResult): "Held" | "Unknown" | O;
+}
+
+/**
+ * An acted leaf's row: `Held` for the answer it wants, `Unknown` for no answer, and
+ * `opposite` for the other one.
+ *
+ * Written once for `HasActed` and `HasNotActed`, which differ only in the answer
+ * they want. The overloads are on the returned row, so a closed-world answer (a
+ * fixture's, which is never `Unknown`) reads as a narrow outcome with no cast.
+ */
+function actedRow<O extends Exclude<ActedOutcome, "Held" | "Unknown">>(
+  wanted: Exclude<ActedResult, "Unknown">,
+  opposite: O,
+): ActedRow<O> {
+  function row(answer: Exclude<ActedResult, "Unknown">): "Held" | O;
+  function row(answer: ActedResult): "Held" | "Unknown" | O;
+  function row(answer: ActedResult): "Held" | "Unknown" | O {
+    return answer === wanted ? "Held" : answer === "Unknown" ? "Unknown" : opposite;
+  }
+  return row;
+}
+
+/**
+ * The two acted leaves' rows, one per polarity: the answer each reads, to the
+ * outcome it decides.
+ *
+ * The rows differ only in the answer they want. `Unknown` is neither, so both
+ * polarities deny under an unwired port; that is why the port is three-valued
+ * rather than boolean (ADR-QD-020). `LEAF_VERDICTS` reads these, and so does
+ * {@link actedOutcomeFromEvents}.
+ */
+export const ACTED_ROWS = {
+  HasActed: actedRow("Acted", "NotPerformed"),
+  HasNotActed: actedRow("NotActed", "Performed"),
+} satisfies Record<"HasActed" | "HasNotActed", ActedRow<Exclude<ActedOutcome, "Held" | "Unknown">>>;
+
 export interface ActedQuery {
   readonly subjectId: SubjectId;
   /**
@@ -316,7 +366,7 @@ export interface ActedEventInput {
  * `undefined` or whose property read throws, are a refusal like one the key makes
  * and not a throw.
  *
- * `decisionHistoryFromEvents` and `actedAnswerFromEvents` both read it, so the
+ * `decisionHistoryFromEvents` and `actedOutcomeFromEvents` both read it, so the
  * layer and the judgement cannot answer differently.
  */
 const actedLookup = (
@@ -356,18 +406,19 @@ const actedLookup = (
 };
 
 /**
- * What the history port, read for a `hasActed` leaf at `site` over these fixture
- * events, answers, with no Effect.
+ * The outcome the history port, read for a `hasActed` leaf at `site` over these
+ * fixture events, gives that leaf's row, with no Effect.
  *
  * It asks the description's own request (`decisionHistoryPort.asks`), so an
  * `Any`-scoped leaf asks about no resource even where the site has one. A
  * resource-scoped leaf at a site with no usable resource id fails with
  * `MissingResourceId`, before any event is read (`requireResourceId`). Otherwise
- * it reads the lookup `decisionHistoryFromEvents` reads. The fixture is a closed
- * world, so it never answers `"Unknown"`, and its type says so. A row or a request
- * the key refuses fails with `DecisionHistoryUnavailable` carrying
- * `describeKeyRefusal`'s sentence, never `"NotActed"`, which `hasNotActed` would
- * read as an allow.
+ * it reads the lookup `decisionHistoryFromEvents` reads and applies `ACTED_ROWS`'
+ * `HasActed` row to it. The fixture is a closed world, so it never answers
+ * `"Unknown"` and the outcome is `"Held"` or `"NotPerformed"`, and its type says
+ * so. A row or a request the key refuses fails with `DecisionHistoryUnavailable`
+ * carrying `describeKeyRefusal`'s sentence, never a not-acted answer, which
+ * `hasNotActed` would read as an allow.
  *
  * It never throws, whatever a row, the site's subject or the site's resource holds
  * (BEH-QD-410): a `null` row, a getter or a proxy that throws is a refusal. A row's
@@ -377,12 +428,12 @@ const actedLookup = (
  * The agreement with `askActed`
  * over the fixture layer is pinned by `DecisionHistory.test.ts`.
  */
-export const actedAnswerFromEvents = (
+export const actedOutcomeFromEvents = (
   events: ReadonlyArray<ActedEventInput>,
   leaf: LeafOf["HasActed"],
   site: ReadSite,
 ): Result.Result<
-  "Acted" | "NotActed",
+  "Held" | "NotPerformed",
   MissingResourceId | DecisionHistoryUnavailable
 > =>
   Result.gen(function* () {
@@ -395,9 +446,10 @@ export const actedAnswerFromEvents = (
         }),
     );
     yield* requireResourceId(leaf, query.resourceId, leaf.event);
-    return yield* Result.mapError(actedLookup(events)(query), (refusal) =>
+    const answer = yield* Result.mapError(actedLookup(events)(query), (refusal) =>
       decisionHistoryPort.failure([query], describeKeyRefusal(refusal)),
     );
+    return ACTED_ROWS.HasActed(answer);
   });
 
 /**

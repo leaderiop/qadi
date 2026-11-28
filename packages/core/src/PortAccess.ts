@@ -64,9 +64,7 @@ import type {
 } from "./Ports.ts";
 import type { PortInterpreter, SpanFields, SpanStruct, SpanType } from "./PortSpan.ts";
 import { annotateSpan } from "./PortSpanEncode.ts";
-import type { SignatureAnswer } from "./SignatureHistory.ts";
 import { signatureHistoryPort } from "./SignatureHistory.ts";
-import { signatureAnswerOf } from "./SignatureMatch.ts";
 
 /**
  * Which interpreter of a policy is asking: the evaluator or the translator.
@@ -578,14 +576,15 @@ export const askCustom = Effect.fn(customPredicatePort.span)(function* (
 });
 
 /**
- * Asks the signature history and matches `leaf`'s requirement against what it
- * returns. Evaluator-only (translation refuses `HasSignature`, INV-QD-056).
+ * Asks the signature history for `leaf`'s subject and resource and answers the
+ * port's own list. Evaluator-only (translation refuses `HasSignature`,
+ * INV-QD-056).
  *
- * The answer is built here too, by `signatureAnswerOf`, from the same
- * `signatureMatches` the span's `disclose` reads, so `qadi.matched` is on the
- * span even when the verdict is built elsewhere. `qadi.matched` rather than a
- * three-valued `qadi.answer`: a signature either matches or it doesn't, with no
- * analogous middle state.
+ * The leaf's row turns the list into an outcome (`LEAF_VERDICTS.HasSignature`),
+ * and the span's `disclose` reads the same list through the same match, so
+ * `qadi.matched` is on the span however the verdict is built. `qadi.matched`
+ * rather than a three-valued `qadi.answer`: a signature either matches or it
+ * doesn't, with no analogous middle state.
  *
  * A `Resource`-scoped leaf with no usable resource id fails with
  * `MissingResourceId` on the port's own span (`readScoped`, BEH-QD-227,
@@ -597,13 +596,7 @@ export const askSignature = Effect.fn(signatureHistoryPort.span)(function* (
   resource: Resource | undefined,
 ) {
   const request = signatureHistoryPort.asks.HasSignature(leaf, { subject, resource });
-  const signatures = yield* readScoped(signatureHistoryPort, "evaluate", leaf, request, leaf.meaning);
-  const answer: SignatureAnswer = signatureAnswerOf(
-    signatures,
-    leaf.meaning,
-    leaf.signerRole,
-  );
-  return answer;
+  return yield* readScoped(signatureHistoryPort, "evaluate", leaf, request, leaf.meaning);
 });
 
 /**
