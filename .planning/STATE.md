@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 102
 current_phase_name: The decision cache is keyed on a snapshot
 status: executing
-stopped_at: Completed QD-102-10-PLAN.md
-last_updated: "2026-11-28T02:23:24.577Z"
+stopped_at: Completed 102-11-PLAN.md
+last_updated: "2026-11-28T02:30:42.441Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase QD-102 execution started
-state_head: aff8b9185c60ab30e8b32d3d111ef4cdbd68327c
+state_head: ebfae60ae46bcb107f3fb49e8fb176a7bc4accb4
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 42
-  completed_plans: 41
+  completed_plans: 42
   percent: 33
 ---
 
@@ -789,6 +789,7 @@ Progress: [███░░░░░░░] 33%
 | Phase QD-102 P08 | 35min | 2 tasks | 4 files |
 | Phase QD-102 P09 | 8min | 2 tasks | 3 files |
 | Phase QD-102 P10 | 70min | 2 tasks | 7 files |
+| Phase QD-102 P11 | 40min | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -1433,6 +1434,7 @@ Progress: [███░░░░░░░] 33%
 - [Phase QD-102]: 102-08: the spec states the owner-accepted per-workload cost by reference to ADR-QD-216 (i.1) and the widened encoder as one text written two ways; BEH-QD-166 and INV-QD-379 name a native Set of handles as the eviction order
 - [Phase QD-102]: Plan 09: the website and changeset state the accepted per-lookup cost as plain behaviour
 - [Phase QD-102]: 102-10: the first mutation close fell below the base in three files; closed by pinning the encoder through a plain-walk seam and exact room accounting plus tests, never by a disable comment or a re-recorded base
+- [Phase QD-102]: 102-11: the owner-directed no-node-builtin-import rule (ee6a446a) is recorded as an in-phase gate change, not a budget move; the shipped encoder's cost was not re-measured after plan 10's restructure
 
 ### Pending Todos
 
@@ -1522,8 +1524,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-28T02:23:24.416Z
-Stopped at: Completed QD-102-10-PLAN.md
+Last session: 2026-11-28T02:30:42.260Z
+Stopped at: Completed 102-11-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
