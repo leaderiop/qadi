@@ -246,8 +246,9 @@ const pathLike = (s) => /^[A-Za-z0-9_.@/-]+$/.test(s) && /[./]/.test(s);
  * The rows of the "Commit subjects of the phase" table of the first plan's text, `| Plan | Subject | Paths (exactly) | Kind |`:
  * the subject, the required paths, the optional paths after a `plus` (or all of them after `at least one of`), whether the row is
  * `required` or `optional`, whether it is a `code` commit or a `gate` commit, and whether a commit of the row holds at least one
- * optional path. A name with no slash after a path takes that path's directory (the row of the move lists its files so), and an
- * optional path ending in a slash is a directory: any path under it.
+ * optional path. A name with no slash after a path takes that path's directory (the row of the move lists its files so), unless
+ * it is one of `LAYOUT_FILES`, which sit at the repository root (the rule's row lists `AGENTS.md` after the house-style script);
+ * an optional path ending in a slash is a directory: any path under it.
  */
 const tableOf = (planText) => {
   const start = planText.search(/^## Commit subjects of the phase/m);
@@ -261,7 +262,7 @@ const tableOf = (planText) => {
     return ticks(s)
       .filter(pathLike)
       .map((p) => {
-        if (!p.includes("/")) return `${dir}${p}`;
+        if (!p.includes("/")) return LAYOUT_FILES.includes(p) ? p : `${dir}${p}`;
         dir = p.slice(0, p.lastIndexOf("/") + 1);
         return p;
       });
@@ -2319,14 +2320,29 @@ const hasWord = (text, name) => new RegExp(`(?<![\\w$])${escapeRe(name)}(?![\\w$
 
 // -- barrel --
 
+/** The one line of the barrel that may name the leaf module (D-09): its one public type, by name, in a type group. */
+const LEAF_BARREL_LINE = 'export type { SignatureOutcome } from "./SignatureMatch.ts";';
+/**
+ * Reasons a barrel's text does not name the leaf module exactly as D-09 puts it there: once, by the one type-group line
+ * `LEAF_BARREL_LINE`, and by no other line (no `export *`, no value group, no second type).
+ */
+const judgeLeafInBarrel = (text, where) => {
+  const mentions = text.split("\n").map((l) => l.trim()).filter((l) => /\bSignatureMatch\b/.test(l));
+  return [
+    ...mentions.filter((l) => l !== LEAF_BARREL_LINE).map((l) => `${where} names SignatureMatch other than by its one type line: ${l}`),
+    ...(mentions.filter((l) => l === LEAF_BARREL_LINE).length === 1 ? [] : [`${where} does not hold \`${LEAF_BARREL_LINE}\` exactly once`]),
+  ];
+};
+
 /** The figure gate 13 prints, or undefined. */
 const gate13Of = (output) => /^api-surface: (\d+) export\(s\) documented across \d+ package\(s\)/m.exec(output)?.[1];
 const BARREL_STEPS = ["pnpm build", "surface-diff snapshot", "surface-diff compare", "check-api-surface", "house-style", "check-package-install"];
 /**
  * Reasons the built barrel is not the move's: a step that exits (the compare exits 1 when the surfaces differ and that is the
  * expected answer, so it passes at 1 and fails at 0), a compare that lists anything but exactly `delta`, a gate 13 that documents
- * another figure than the move's, a built entry that names a removed name or the leaf module, or a package manifest or source
- * barrel that reaches the leaf module. `steps` are `{ label, code, out }` in the order they ran.
+ * another figure than the move's, a built entry that names a removed name, a built entry or source barrel that names the leaf
+ * module other than by its one type line (`judgeLeafInBarrel`), or a package manifest that reaches the leaf module. `steps` are
+ * `{ label, code, out }` in the order they ran.
  */
 const judgeBarrel = ({ steps, entry, manifest, srcBarrel }, delta = SURFACE_DELTA, figure = API_FIGURE_AFTER) => {
   if (steps.length === 0) return ["no barrel step ran"];
@@ -2344,12 +2360,13 @@ const judgeBarrel = ({ steps, entry, manifest, srcBarrel }, delta = SURFACE_DELT
   if (entry === undefined) bad.push(`${BARREL_ENTRY} does not exist: the built declarations were not read`);
   else {
     for (const name of REMOVED_EXPORTS) if (hasWord(entry, name)) bad.push(`the built entry ${BARREL_ENTRY} names ${name}`);
-    if (/\bSignatureMatch\b/.test(entry)) bad.push(`the built entry ${BARREL_ENTRY} names SignatureMatch: the leaf module stays out of the barrel`);
+    bad.push(...judgeLeafInBarrel(entry, `the built entry ${BARREL_ENTRY}`));
   }
   const exportsMap = manifest === undefined ? undefined : parseJson(manifest)?.exports;
   if (exportsMap === undefined) bad.push(`${CORE_MANIFEST} states no exports map`);
   else if (JSON.stringify(exportsMap).includes("SignatureMatch")) bad.push(`the exports map of ${CORE_MANIFEST} names SignatureMatch: the leaf module stays unimportable`);
-  if (srcBarrel === undefined || /\bSignatureMatch\b/.test(srcBarrel)) bad.push(`${SHAPE_FILES.barrel} is missing or names SignatureMatch`);
+  if (srcBarrel === undefined) bad.push(`${SHAPE_FILES.barrel} is missing`);
+  else bad.push(...judgeLeafInBarrel(srcBarrel, SHAPE_FILES.barrel));
   return bad;
 };
 /** Builds, then snapshots the built surface under <S> and compares it with the base snapshot, then runs the gates: `{ label, code, out }` per step, stopping at the first that fails (the compare exits 1 when the move is there). */
@@ -3009,7 +3026,7 @@ const judgeCloseTree = (before, after) => [
 const barrelMode = () =>
   done(
     judgeBarrel({ steps: barrelRuns(), entry: maybe(BARREL_ENTRY), manifest: maybe(CORE_MANIFEST), srcBarrel: maybe(SHAPE_FILES.barrel) }),
-    `barrel: the built surface differs from the base snapshot by exactly the ${SURFACE_DELTA.length} differences of the move, gate 13 documents ${API_FIGURE_AFTER}, the house-style and install gates pass and ${SHAPE_FILES.match} stays out of the barrel and the exports map`,
+    `barrel: the built surface differs from the base snapshot by exactly the ${SURFACE_DELTA.length} differences of the move, gate 13 documents ${API_FIGURE_AFTER}, the house-style and install gates pass and ${SHAPE_FILES.match} is named by the barrel only through its one type line and stays out of the exports map`,
   );
 /** The Stryker configurations the repository holds outside `.planning/`: at `rev`, or now (tracked and untracked). */
 const strykerConfigs = (rev) =>
@@ -3401,6 +3418,7 @@ const selfTest = () => {
       "| 16 | `docs(97-16): guide` | `apps/website/src/content/a.md` | required |",
     ]),
   );
+  eq("a root layout file named after a path stays at the root, as the rule's row lists AGENTS.md after the house-style script", moveRows[1].paths, ["scripts/a.mjs", "AGENTS.md"]);
   eq("a bare name after a path takes that path's directory, and the next path with a slash resets it", moveRows[0].paths, ["packages/core/src/A.ts", "packages/core/src/B.ts", "packages/devtools/src/model/R.ts", "packages/core/test/T.test.ts", "packages/core/test/U.test.ts", `${D}x.md`]);
   eq("an optional path after plus is read in full", moveRows[0].optionalPaths, ["packages/core/src/C.ts"]);
   eq("a gate row is a gate and no code row, and a code row is no gate", [moveRows[1].gate, moveRows[1].code, moveRows[0].gate, moveRows[0].code], [true, false, false, true]);
@@ -4533,9 +4551,9 @@ const selfTest = () => {
       { label: "check-package-install", code: 0, out: "package-install: ok" },
     ];
     const withStep = (label, over) => surfaceOk.map((s) => (s.label === label ? { ...s, ...over } : s));
-    const ENTRY = 'export { isHeld } from "./LeafNeeds.ts";\n';
+    const ENTRY = `export { isHeld } from "./LeafNeeds.ts";\n${LEAF_BARREL_LINE}\n`;
     const MANIFEST = JSON.stringify({ exports: { ".": { types: "./lib/index.d.ts", import: "./lib/index.js" } } });
-    const barrel = (over = {}) => judgeBarrel({ steps: surfaceOk, entry: ENTRY, manifest: MANIFEST, srcBarrel: "export {};\n", ...over });
+    const barrel = (over = {}) => judgeBarrel({ steps: surfaceOk, entry: ENTRY, manifest: MANIFEST, srcBarrel: `export {};\n${LEAF_BARREL_LINE}\n`, ...over });
     eq("the barrel's entry and the figures are the built core's", [BARREL_ENTRY, CORE_MANIFEST, API_FIGURE_AFTER], ["packages/core/lib/index.d.ts", "packages/core/package.json", "946"]);
     eq("a built surface that differs by exactly the delta, with clean gates and entry, passes", barrel(), []);
     has("a barrel with no step fails", barrel({ steps: [] }), "no barrel step ran");
@@ -4554,7 +4572,15 @@ const selfTest = () => {
     has("a run that stopped before a step names it", barrel({ steps: surfaceOk.slice(0, 3) }), "check-api-surface did not run");
     has("a missing built entry fails", barrel({ entry: undefined }), "the built declarations were not read");
     for (const name of REMOVED_EXPORTS) has(`a built entry naming ${name} fails`, barrel({ entry: `${ENTRY}export declare const ${name}: 1;\n` }), `names ${name}`);
-    has("a built entry naming the leaf module fails", barrel({ entry: `${ENTRY}export * from "./SignatureMatch.js";\n` }), "names SignatureMatch");
+    has("a built entry naming the leaf module fails", barrel({ entry: `${ENTRY}export * from "./SignatureMatch.js";\n` }), "names SignatureMatch other than by its one type line");
+    has("a built entry that reaches the leaf module by a star export fails", barrel({ entry: `${ENTRY}export * from "./SignatureMatch.ts";\n` }), "export * from");
+    has("a built entry that exports a value of the leaf module fails", barrel({ entry: `${ENTRY}export { signatureOutcomeOf } from "./SignatureMatch.ts";\n` }), "signatureOutcomeOf");
+    has("a built entry without the leaf's one type line fails", barrel({ entry: 'export { isHeld } from "./LeafNeeds.ts";\n' }), "does not hold");
+    has("a built entry with the leaf's type line twice fails", barrel({ entry: `${ENTRY}${LEAF_BARREL_LINE}\n` }), "does not hold");
+    has("a source barrel that exports a second type of the leaf module fails", barrel({ srcBarrel: `${LEAF_BARREL_LINE}\nexport type { Other } from "./SignatureMatch.ts";\n` }), "export type { Other }");
+    has("a source barrel without the leaf's one type line fails", barrel({ srcBarrel: "export {};\n" }), "does not hold");
+    has("a missing source barrel fails", barrel({ srcBarrel: undefined }), "is missing");
+    eq("the leaf's one type line, in the built entry and the source barrel, passes", judgeLeafInBarrel(`x\n  ${LEAF_BARREL_LINE}\n`, "b"), []);
     eq("a built entry that merely contains a removed name inside a longer word passes", barrel({ entry: `${ENTRY}export declare const SignatureAnswerNot: 1;\n` }), []);
     has("an exports map that names the leaf module fails", barrel({ manifest: JSON.stringify({ exports: { ".": "./lib/index.js", "./SignatureMatch": "./lib/SignatureMatch.js" } }) }), "the exports map of packages/core/package.json names SignatureMatch");
     has("a manifest with no exports map fails", barrel({ manifest: "{}" }), "states no exports map");
