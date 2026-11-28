@@ -150,29 +150,44 @@
 // tree prints `90 runs, all match their rows`: nothing in Phases 85 to 94 moved between Phase 95's base and this phase's, for a
 // reason that is not Phase 95's. The eight rows of Phase 95's own runs are new, each at exit 0.
 //
-// What this phase moves, and the one commit that moves it. D-41 measured `95-earlier-checks.mjs --measure` on a clone of the base and
-// on a prototype of the whole change (the facts move, the derivation, three edited test files, two new ones and the rule): of 90
-// rows, exactly three read differently, and no script of Phases 85 to 95 names `GateWriter`, `KIND_FACTS`, `GateIdentity` or
-// `sameIdentity`. The three are the pinned checks that hold `packages/react/test/GateWriter.reconcile.tst.ts` byte for byte at their
-// own bases, and the derivation commit is the one that edits it (the type test's `GateIdentity` literals lose `wraps`):
-//   `86-pinned-check.mjs`          gains `packages/react/test/GateWriter.reconcile.tst.ts is reported as M against its base, not unchanged`.
+// What this phase moves, and the commits that move it. D-41 measured `95-earlier-checks.mjs --measure` on a clone of the base and on a
+// prototype of the whole change (an uncommitted working tree): of 90 rows, exactly three read differently, and no script of Phases
+// 85 to 95 names `GateWriter`, `KIND_FACTS`, `GateIdentity` or `sameIdentity`. A prototype is not a history, and the rehearsal on a
+// clone with every table commit planted in its own commit (the plan after this script's) falsified that prediction twice, in two ways
+// a prototype cannot show: a pinned check that reads `git log` names each commit that edits a file it holds, and a records check
+// that reads the spec documents counts each Change History entry and each dated note a commit adds. Five rows move, each keyed on
+// the exact subject of the commit that moves it:
+//   `86-pinned-check.mjs`          gains `packages/react/test/GateWriter.reconcile.tst.ts is reported as M against its base, not unchanged`
+//                                  once the derivation exists.
 //   `91-pinned-check.mjs` and its `--all-applied`
-//                                  each gain `packages/react/test/GateWriter.reconcile.tst.ts: differs from its base text at line <n>`.
-// The other two edited test files, `GateWriter.reconcile.test.ts` and `GateWriter.test.tsx`, are already `M` in those rows at the
-// base (Phase 91's own commits changed them) and add no line, and the new files are held by no earlier check. Every other row reads
-// the same at every commit of this phase: they are fixed rows. `SUBJECT` also holds the three commits that bump the spec documents
-// (`decision`, `amendments`, `behaviours`), moving no row, so that a commit carrying one of those subjects twice is found; the
-// records commits are rehearsed against the earlier `records` modes in a later plan, and a row they move is reconciled by a
-// reviewed edit, never widened. Of those rows the ones to look at are the `records` rows of Phases 85 to 94 (they read the spec
-// documents that differ from their own bases and count their Change History entries) and `93-check.mjs records` and
-// `94-check.mjs records` above all: each already prints the gained entries of the documents Phase 95 bumped, and the documents this
-// phase bumps again gain one more.
+//                                  gain `packages/react/test/GateWriter.reconcile.tst.ts: differs from its base text at line <n>` and, for
+//                                  each commit that edits `GateWriter.reconcile.test.ts` or `GateWriter.test.tsx` (the pin commit edits
+//                                  the first; the derivation edits both), one `<file>: changed by <sha> "<subject>", and phase 86's pinned
+//                                  check holds it (only "refactor(91-11): ..." may)` line, so one for the pin and two for the derivation.
+//   `93-check.mjs records` and `94-check.mjs records`
+//                                  read every spec document that differs from their own bases. The decision commit bumps the README
+//                                  and the traceability matrix (one more Change History entry each, so the row counts four and three
+//                                  where it counted three and two) and defines ADR-QD-209, which 94 refuses as not reserved, in its
+//                                  document and in the index. The amendments commit adds ten dated notes (three on ADR-QD-186, four
+//                                  on ADR-QD-140, two on ADR-QD-111, one on ADR-QD-053), each a line in 94's row. The behaviours
+//                                  commit bumps the invariants (so both rows count one more entry), defines BEH-QD-816 to BEH-QD-818 and
+//                                  INV-QD-437 and INV-QD-438, opens two amended banners (BEH-QD-702 and INV-QD-391), and moves the revision
+//                                  the five stale banners of Phase 94 are read against from 1.240 to 1.241. No line holds the day the
+//                                  commits are written (the rehearsal ran the same commits dated a day apart and the rows were the same).
+// The pin commit's line and the derivation's exist in both 91 rows because the base already holds a `changed by` line for each of those
+// files (the milestone's squash commit), and the 86 row already reports both files as modified at the base, so it gains nothing for
+// them. Every other row reads the same at every commit of this phase: they are fixed rows. The earlier `records` modes that read a
+// pinned-by list (85, 87, 88, 89, 90, 91, 92) stayed green on the planted records commits, which restate BEH-QD-702 with a renamed
+// title and add the two kind-change rows. Residual risks, all of one kind: a line the real records commits add that the plant did
+// not (a note on BEH-QD-701, a second amended banner, a different count of notes on a decision) is a finding, and is reconciled by a
+// reviewed edit that states it, never by widening a row.
 //
 // The subjects of the rehearsal's correction (`chore(96-08)`), of the optional kill commit (`test(96-18)`) and of the
 // reconciliation (`chore(96-19)`) are not keyed: what they move is unknown until they exist. A row such a commit moves, a row any
-// other table commit without a `SUBJECT` key moves, and a row whose prediction the rehearsal falsifies, is reconciled by a reviewed
-// edit that adds the subject, byte for byte, as a `SUBJECT` key and a computed row resolved to the measured line, never by widening
-// a row.
+// other table commit without a `SUBJECT` key moves, and a row whose prediction a later measurement falsifies, is reconciled by a
+// reviewed edit that adds the subject, byte for byte, as a `SUBJECT` key and a computed row resolved to the measured line, never by
+// widening a row. The table commits that move nothing (`chore(96-11)` and the AGENTS.md and house-style edit, `refactor(96-12)` and
+// the two gate files with two new tests, `chore(96-16)` and the changeset) were planted on the same clone and moved no row.
 //
 // The line compared is the last stdout line when the run exits 0, and otherwise the first stderr line that is not blank, not
 // indented and does not begin `node:` (Node's own stack header); a `reasons` row compares every such stderr line.
@@ -229,10 +244,12 @@ const BRANCH_PIN = { p90: "90-check.mjs", p91: "91-check.mjs" };
 
 /**
  * The commit subjects of this phase that this script keys on, each copied byte for byte from the subject table of `96-01-PLAN.md`.
- * `derive` is the commit that moves rows. The three records commits move none: they are keyed so that a commit carrying one of them
- * twice is found, and so that a row they move is reconciled by a reviewed edit that names the subject (see the header).
+ * `pin` is the first commit that edits a test file the pinned checks of Phases 86 and 91 hold; `derive` is the commit that moves
+ * the most rows; `decision`, `amendments` and `behaviours` are the three records commits, which move the `records` rows of 93 and 94
+ * (the rehearsal measured it; see the header).
  */
 const SUBJECT = {
+  pin: "test(96-09): pin that a changed kind re-registers across the wrap fact",
   derive: "refactor(96-14): derive a gate's wrap fact from its kind",
   decision: "docs(96-17): record the gate-kind facts decision",
   amendments: "docs(96-17): note the decisions the facts move amends",
@@ -264,6 +281,14 @@ const RECONCILE_TYPE_TEST = "packages/react/test/GateWriter.reconcile.tst.ts";
 const MOVE_86 = after(`${RECONCILE_TYPE_TEST} is reported as M against its base, not unchanged`, SUBJECT.derive);
 /** The one line `91-pinned-check.mjs` adds, plain and with `--all-applied`, for the same edit: its text differs from the base's at a line (`<n>`). */
 const MOVE_91 = after(`${RECONCILE_TYPE_TEST}: differs from its base text at line <n>`, SUBJECT.derive);
+/**
+ * The line `91-pinned-check.mjs` adds, plain and with `--all-applied`, for each commit of this phase that edits a test file Phase 86's
+ * pinned check holds: it names the commit by a hash (`<sha>`) and its subject, and says only Phase 91's own commit may. The type test
+ * has no such line (the pinned checks hold it by its text, not by its history), and `86-pinned-check.mjs` has none (it reports a
+ * modified file once, however many commits modified it, and the base already reports both files).
+ */
+const changedBy = (file, subject) => after(`packages/react/test/${file}: changed by <sha> "${subject}", and phase 86's pinned check holds it (only "refactor(91-11): fold the gate registry constructor into the gate writer" may)`, subject);
+const CHANGED_91 = [changedBy("GateWriter.reconcile.test.ts", SUBJECT.pin), changedBy("GateWriter.reconcile.test.ts", SUBJECT.derive), changedBy("GateWriter.test.tsx", SUBJECT.derive)];
 
 /** What `86-pinned-check.mjs` prints on the base: one reason per file a later phase edited, Phase 91's and Phase 93's react edits among them. */
 const PINNED_86 = [
@@ -381,11 +406,88 @@ const PINNED_91 = [
 ];
 
 
+/**
+ * What `93-check.mjs records` and `94-check.mjs records` print about the spec documents that differ from their own bases. Both read
+ * every Change History entry a document gained since its base and every dated note, so a commit of this phase that bumps a
+ * document or adds a record moves them: the decision commit bumps the README and the traceability matrix and defines the decision;
+ * the amendments commit adds the dated notes; the behaviours commit bumps the invariants and defines the behaviours and invariants,
+ * and the five banners Phase 94 left in the invariants are each read against that document's one revision, so each names the
+ * revision the commit bumps to. None of the lines depends on the day the commits are written: the dates in them are `<date>`.
+ */
+const gainedLine = (doc, present, newest, held) => {
+  const revisions = present ? [newest, ...held] : held;
+  return `${doc} gained ${revisions.length} Change History entries since phase_base, not one: ${revisions.join(", ")}`;
+};
+/** The revision of `spec/invariants.md` the stale banners are read against: the base's, or the one the behaviours commit bumps to. */
+const invariantsRevision = (have) => (have.includes(SUBJECT.behaviours) ? "1.241" : "1.240");
+/** The five banners of Phase 94 in the invariants, dated before the revision they are read against. */
+const STALE_BANNERS = 5;
+/** The dated-note lines of the amendments commit, by decision file and by the number of notes it adds there. */
+const NOTES_ADDED = [["186-gate-registration-is-one-keyed-reconcile.md", 3], ["140-a-gates-write-side-is-a-leaf-below-the-atom-set.md", 4], ["111-a-gate-writer-is-resolved-once-by-its-provider.md", 2], ["053-a-gate-can-be-found.md", 1]];
+const NOTE_LINES = NOTES_ADDED.flatMap(([file, count]) => Array.from({ length: count }, () => `spec/decisions/${file}:<n> opens a dated note that is not exactly its record shape: > **Note (<date>, ADR-QD-209, CCR-QD-488).** <text>`));
+/** The lines of `94-check.mjs records` that no commit of this phase moves: Phase 95's records, which the base already holds. */
+const RECORDS_94_HELD = [
+  "spec/decisions/208-the-configure-prologue-owns-the-held-input.md:<n> defines ADR-QD-208, which is not a reserved id",
+  "spec/decisions/index.yaml:<n> defines ADR-QD-208, which is not a reserved id",
+  "spec/decisions/192-feeds-and-the-dock-model-take-inputs-only-through-configure.md:<n> opens a dated note that is not exactly its record shape: > **Note (<date>, ADR-QD-208, CCR-QD-487).** <text>",
+  "spec/decisions/192-feeds-and-the-dock-model-take-inputs-only-through-configure.md:<n> opens a dated note that is not exactly its record shape: > **Note (<date>, ADR-QD-208, CCR-QD-487).** <text>",
+  "spec/decisions/200-one-scoped-run-that-states-its-stop.md:<n> opens a dated note that is not exactly its record shape: > **Note (<date>, ADR-QD-208, CCR-QD-487).** <text>",
+  "spec/decisions/200-one-scoped-run-that-states-its-stop.md:<n> opens a dated note that is not exactly its record shape: > **Note (<date>, ADR-QD-208, CCR-QD-487).** <text>",
+  "spec/decisions/169-the-questions-panels-two-host-inputs-are-one-feed.md:<n> opens a dated note that is not exactly its record shape: > **Note (<date>, ADR-QD-208, CCR-QD-487).** <text>",
+  "spec/decisions/196-the-diagnostics-feed-folds-its-reading-as-a-value.md:<n> opens a dated note that is not exactly its record shape: > **Note (<date>, ADR-QD-208, CCR-QD-487).** <text>",
+  "spec/behaviors/28-devtools-screens.md:<n> defines BEH-QD-811, which is not a reserved id",
+  "spec/behaviors/28-devtools-screens.md:<n> defines BEH-QD-812, which is not a reserved id",
+  "spec/behaviors/28-devtools-screens.md:<n> defines BEH-QD-813, which is not a reserved id",
+  "spec/behaviors/28-devtools-screens.md:<n> defines BEH-QD-814, which is not a reserved id",
+  "spec/invariants.md:<n> defines INV-QD-435, which is not a reserved id",
+  "spec/invariants.md:<n> defines INV-QD-436, which is not a reserved id",
+  "spec/behaviors/28-devtools-screens.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-487 (ARCH-142, <date>).** <text>",
+  "spec/behaviors/28-devtools-screens.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-487 (ARCH-142, <date>).** <text>",
+  "spec/behaviors/28-devtools-screens.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-487 (ARCH-142, <date>).** <text>",
+  "spec/behaviors/28-devtools-screens.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-487 (ARCH-142, <date>).** <text>",
+  "spec/behaviors/28-devtools-screens.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-487 (ARCH-142, <date>).** <text>",
+  "spec/behaviors/28-devtools-screens.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-487 (ARCH-142, <date>).** <text>",
+  "spec/invariants.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-487 (ARCH-142, <date>).** <text>",
+  "spec/invariants.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-487 (ARCH-142, <date>).** <text>",
+  "spec/invariants.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-487 (ARCH-142, <date>).** <text>",
+];
+
+
 /** The computations a `computed` row names: the row each expects of the subjects that exist. */
 const COMPUTED = {
   pinned86: (have) => rowWith(PINNED_86, [MOVE_86], have),
-  pinned91: (have) => rowWith(PINNED_91, [MOVE_91], have),
-  pinned91All: (have) => rowWith(PINNED_91, [MOVE_91], have),
+  pinned91: (have) => rowWith(PINNED_91, [MOVE_91, ...CHANGED_91], have),
+  pinned91All: (have) => rowWith(PINNED_91, [MOVE_91, ...CHANGED_91], have),
+  records93: (have) => ({
+    exit: 1,
+    reasons: true,
+    set: [
+      gainedLine("spec/README.md", have.includes(SUBJECT.decision), "1.422", ["1.421", "1.420", "1.419"]),
+      gainedLine("spec/invariants.md", have.includes(SUBJECT.behaviours), "1.241", ["1.240", "1.239", "1.238"]),
+      gainedLine("spec/traceability.md", have.includes(SUBJECT.decision), "1.341", ["1.340", "1.339", "1.338"]),
+      ...Array.from({ length: STALE_BANNERS }, () => `spec/invariants.md: the note is dated 2026-11-27, the revision ${invariantsRevision(have)} is dated <date>`),
+    ],
+  }),
+  records94: (have) => ({
+    exit: 1,
+    reasons: true,
+    set: [
+      gainedLine("spec/README.md", have.includes(SUBJECT.decision), "1.422", ["1.421", "1.420"]),
+      gainedLine("spec/invariants.md", have.includes(SUBJECT.behaviours), "1.241", ["1.240", "1.239"]),
+      gainedLine("spec/traceability.md", have.includes(SUBJECT.decision), "1.341", ["1.340", "1.339"]),
+      ...RECORDS_94_HELD,
+      ...Array.from({ length: STALE_BANNERS }, () => `spec/invariants.md:<n>: the note is dated 2026-11-27, the revision ${invariantsRevision(have)} is dated <date>`),
+      ...(have.includes(SUBJECT.decision) ? ["spec/decisions/209-the-gate-kind-facts-live-beside-gatekind.md:<n> defines ADR-QD-209, which is not a reserved id", "spec/decisions/index.yaml:<n> defines ADR-QD-209, which is not a reserved id"] : []),
+      ...(have.includes(SUBJECT.amendments) ? NOTE_LINES : []),
+      ...(have.includes(SUBJECT.behaviours)
+        ? [
+            ...["816", "817", "818"].map((n) => `spec/behaviors/09-react.md:<n> defines BEH-QD-${n}, which is not a reserved id`),
+            ...["437", "438"].map((n) => `spec/invariants.md:<n> defines INV-QD-${n}, which is not a reserved id`),
+            ...["spec/behaviors/09-react.md", "spec/invariants.md"].map((file) => `${file}:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-488 (ARCH-143, <date>).** <text>`),
+          ]
+        : []),
+    ],
+  }),
 };
 
 /** The ledger with each computed row replaced by what its computation expects of `have`, the subjects that exist. */
@@ -607,16 +709,7 @@ const LEDGER = [
   { label: "93-check.mjs shape", exit: 0, line: "shape: the hydration modules have the phase's shape, over 20 source files" },
   { label: "93-check.mjs seam", exit: 0, line: "seam: the budget, its token, its AGENTS.md table and the house-style script agree, and the rule follows the export" },
   { label: "93-check.mjs stryker", exit: 0, line: "stryker: the react list names the engine and not the seeded question, and the DoD row follows" },
-  { label: "93-check.mjs records", exit: 1, reasons: true, set: [
-    "spec/README.md gained 3 Change History entries since phase_base, not one: 1.421, 1.420, 1.419",
-    "spec/invariants.md gained 3 Change History entries since phase_base, not one: 1.240, 1.239, 1.238",
-    "spec/traceability.md gained 3 Change History entries since phase_base, not one: 1.340, 1.339, 1.338",
-    "spec/invariants.md: the note is dated 2026-11-27, the revision 1.240 is dated <date>",
-    "spec/invariants.md: the note is dated 2026-11-27, the revision 1.240 is dated <date>",
-    "spec/invariants.md: the note is dated 2026-11-27, the revision 1.240 is dated <date>",
-    "spec/invariants.md: the note is dated 2026-11-27, the revision 1.240 is dated <date>",
-    "spec/invariants.md: the note is dated 2026-11-27, the revision 1.240 is dated <date>",
-  ] },
+  { label: "93-check.mjs records", computed: "records93" },
   { label: "93-check.mjs export-only", exit: 0, line: "export-only: the export commit's diff of the engine is exactly the export lines" },
   { label: "93-check.mjs --self-test", exit: 0, line: "self-test: 487 passed" },
   { label: "93-mutation.mjs --self-test", exit: 0, line: "self-test: 140 passed" },
@@ -625,39 +718,7 @@ const LEDGER = [
   { label: "94-check.mjs shape", exit: 0, line: "shape: the audit source has the shape of its stage, over 22 source files" },
   { label: "94-check.mjs comments", exit: 0, line: "comments: no line names a deleted file or symbol" },
   { label: "94-check.mjs stryker", exit: 0, line: "stryker: stryker.audit.mjs is the base's, its list selects both fold targets and the close files exist" },
-  { label: "94-check.mjs records", exit: 1, reasons: true, set: [
-    "spec/README.md gained 2 Change History entries since phase_base, not one: 1.421, 1.420",
-    "spec/invariants.md gained 2 Change History entries since phase_base, not one: 1.240, 1.239",
-    "spec/traceability.md gained 2 Change History entries since phase_base, not one: 1.340, 1.339",
-    "spec/decisions/208-the-configure-prologue-owns-the-held-input.md:<n> defines ADR-QD-208, which is not a reserved id",
-    "spec/decisions/index.yaml:<n> defines ADR-QD-208, which is not a reserved id",
-    "spec/decisions/192-feeds-and-the-dock-model-take-inputs-only-through-configure.md:<n> opens a dated note that is not exactly its record shape: > **Note (<date>, ADR-QD-208, CCR-QD-487).** <text>",
-    "spec/decisions/192-feeds-and-the-dock-model-take-inputs-only-through-configure.md:<n> opens a dated note that is not exactly its record shape: > **Note (<date>, ADR-QD-208, CCR-QD-487).** <text>",
-    "spec/decisions/200-one-scoped-run-that-states-its-stop.md:<n> opens a dated note that is not exactly its record shape: > **Note (<date>, ADR-QD-208, CCR-QD-487).** <text>",
-    "spec/decisions/200-one-scoped-run-that-states-its-stop.md:<n> opens a dated note that is not exactly its record shape: > **Note (<date>, ADR-QD-208, CCR-QD-487).** <text>",
-    "spec/decisions/169-the-questions-panels-two-host-inputs-are-one-feed.md:<n> opens a dated note that is not exactly its record shape: > **Note (<date>, ADR-QD-208, CCR-QD-487).** <text>",
-    "spec/decisions/196-the-diagnostics-feed-folds-its-reading-as-a-value.md:<n> opens a dated note that is not exactly its record shape: > **Note (<date>, ADR-QD-208, CCR-QD-487).** <text>",
-    "spec/behaviors/28-devtools-screens.md:<n> defines BEH-QD-811, which is not a reserved id",
-    "spec/behaviors/28-devtools-screens.md:<n> defines BEH-QD-812, which is not a reserved id",
-    "spec/behaviors/28-devtools-screens.md:<n> defines BEH-QD-813, which is not a reserved id",
-    "spec/behaviors/28-devtools-screens.md:<n> defines BEH-QD-814, which is not a reserved id",
-    "spec/invariants.md:<n> defines INV-QD-435, which is not a reserved id",
-    "spec/invariants.md:<n> defines INV-QD-436, which is not a reserved id",
-    "spec/behaviors/28-devtools-screens.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-487 (ARCH-142, <date>).** <text>",
-    "spec/behaviors/28-devtools-screens.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-487 (ARCH-142, <date>).** <text>",
-    "spec/behaviors/28-devtools-screens.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-487 (ARCH-142, <date>).** <text>",
-    "spec/behaviors/28-devtools-screens.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-487 (ARCH-142, <date>).** <text>",
-    "spec/behaviors/28-devtools-screens.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-487 (ARCH-142, <date>).** <text>",
-    "spec/behaviors/28-devtools-screens.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-487 (ARCH-142, <date>).** <text>",
-    "spec/invariants.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-487 (ARCH-142, <date>).** <text>",
-    "spec/invariants.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-487 (ARCH-142, <date>).** <text>",
-    "spec/invariants.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-487 (ARCH-142, <date>).** <text>",
-    "spec/invariants.md:<n>: the note is dated 2026-11-27, the revision 1.240 is dated <date>",
-    "spec/invariants.md:<n>: the note is dated 2026-11-27, the revision 1.240 is dated <date>",
-    "spec/invariants.md:<n>: the note is dated 2026-11-27, the revision 1.240 is dated <date>",
-    "spec/invariants.md:<n>: the note is dated 2026-11-27, the revision 1.240 is dated <date>",
-    "spec/invariants.md:<n>: the note is dated 2026-11-27, the revision 1.240 is dated <date>",
-  ] },
+  { label: "94-check.mjs records", computed: "records94" },
   { label: "94-check.mjs --self-test", exit: 0, line: "self-test: 596 passed" },
   { label: "94-mutation.mjs --self-test", exit: 0, line: "self-test: 190 passed" },
   { label: "94-earlier-checks.mjs --self-test", exit: 0, line: "self-test: 86 passed" },
@@ -811,7 +872,16 @@ const selfTest = () => {
   const realTable = existsSync(planPath) ? tableSubjects(readFileSync(planPath, "utf8")) : undefined;
   // The runs each subject moves, in the order RUNS lists them, and the label of each computed row.
   const PINNED = ["86-pinned-check.mjs", "91-pinned-check.mjs", "91-pinned-check.mjs --all-applied"];
-  const MOVES_BY_SUBJECT = { derive: PINNED, decision: [], amendments: [], behaviours: [] };
+  const RECORDS = ["93-check.mjs records", "94-check.mjs records"];
+  const COMPUTED_LABELS = [...PINNED, ...RECORDS];
+  const MOVES_BY_SUBJECT = { pin: PINNED.slice(1), derive: PINNED, decision: RECORDS, amendments: RECORDS.slice(1), behaviours: RECORDS };
+  /** The lines each records subject adds to the 94 row, and the base's size of that row. */
+  const RECORDS_94_BASE = 31;
+  const RECORDS_94_ADDED = { decision: 2, amendments: 10, behaviours: 7 };
+  const RECORDS_SUBJECTS = [SUBJECT.decision, SUBJECT.amendments, SUBJECT.behaviours];
+  const SUBSETS = [[], [0], [1], [2], [0, 1], [0, 2], [1, 2], [0, 1, 2]].map((ix) => ix.map((i) => RECORDS_SUBJECTS[i]));
+  const CHANGED_BY_RECONCILE = (have) => rowAt("91-pinned-check.mjs", have).set.filter((r) => r.startsWith("packages/react/test/GateWriter.reconcile.test.ts: changed by ") && r.includes("<sha>"));
+  const CHANGED_BY_TSX = (have) => rowAt("91-pinned-check.mjs", have).set.filter((r) => r.startsWith("packages/react/test/GateWriter.test.tsx: changed by ") && r.includes("<sha>"));
   const MOVE_LINE = { "86-pinned-check.mjs": MOVE_86.line, "91-pinned-check.mjs": MOVE_91.line, "91-pinned-check.mjs --all-applied": MOVE_91.line };
   const AT_BASE_EXIT_ONE = ["85-check.mjs three-predicates", "86-pinned-check.mjs", "87-check.mjs prologue-shape", "87-pinned-check.mjs", "88-pinned-check.mjs", "89-pinned-check.mjs", "90-pinned-check.mjs", "90-pinned-check.mjs --all-applied", "91-pinned-check.mjs", "91-pinned-check.mjs --all-applied", "92-check.mjs gatesfeed-body-held", "93-check.mjs records", "94-check.mjs records"];
   const RECONCILE_TEST_FILES = ["GateWriter.reconcile.test.ts", "GateWriter.test.tsx"];
@@ -874,8 +944,8 @@ const selfTest = () => {
     ["a subject that differs from the table's by one byte, in either direction, is not in the table", ["refactor(96-11): a  b", "refactor(96-11): a", "Refactor(96-11): a b", "refactor(96-11): a b "].every((s) => judgeSubjects([s], tableSubjects(plannedTable), []).join() === `the subject is not in the table of 96-01-PLAN.md: ${s}`)],
     ["an empty table fails", judgeSubjects([], [], []).join() === "the subject table of 96-01-PLAN.md holds no row"],
     ["a subject that two commits carry fails, naming the count, and one that one commit or none carries passes", judgeSubjects(["refactor(96-11): a b"], tableSubjects(plannedTable), ["refactor(96-11): a b", "x", "refactor(96-11): a b"]).join() === "2 commits carry the subject: refactor(96-11): a b" && judgeSubjects(["refactor(96-11): a b"], tableSubjects(plannedTable), ["refactor(96-11): a b"]).length === 0 && judgeSubjects(["refactor(96-11): a b"], tableSubjects(plannedTable), []).length === 0],
-    ["every subject is a plan commit of this phase, written once, and the ledger names no other", USED_SUBJECTS.every((s) => /^[a-z]+[(]96-[0-9]{2}[)]!?: /.test(s)) && new Set(USED_SUBJECTS).size === USED_SUBJECTS.length && USED_SUBJECTS.length === 4 && Object.keys(SUBJECT).join() === "derive,decision,amendments,behaviours"],
-    ["the subjects are the exact strings of the commit subject table", SUBJECT.derive === "refactor(96-14): derive a gate's wrap fact from its kind" && SUBJECT.decision === "docs(96-17): record the gate-kind facts decision" && SUBJECT.amendments === "docs(96-17): note the decisions the facts move amends" && SUBJECT.behaviours === "docs(96-17): state that a kind's facts have one home"],
+    ["every subject is a plan commit of this phase, written once, and the ledger names no other", USED_SUBJECTS.every((s) => /^[a-z]+[(]96-[0-9]{2}[)]!?: /.test(s)) && new Set(USED_SUBJECTS).size === USED_SUBJECTS.length && USED_SUBJECTS.length === 5 && Object.keys(SUBJECT).join() === "pin,derive,decision,amendments,behaviours"],
+    ["the subjects are the exact strings of the commit subject table", SUBJECT.pin === "test(96-09): pin that a changed kind re-registers across the wrap fact" && SUBJECT.derive === "refactor(96-14): derive a gate's wrap fact from its kind" && SUBJECT.decision === "docs(96-17): record the gate-kind facts decision" && SUBJECT.amendments === "docs(96-17): note the decisions the facts move amends" && SUBJECT.behaviours === "docs(96-17): state that a kind's facts have one home"],
     ["every subject is a row of the subject table of the plan beside this script, which holds 34 rows", realTable === undefined || (realTable.length === 34 && judgeSubjects(USED_SUBJECTS, realTable, []).length === 0)],
     ["the rehearsal's correction, the optional kill commit and the reconciliation are keyed on no subject: what they move is unknown until they exist", !USED_SUBJECTS.some((s) => /^[a-z]+[(]96-(?:08|18|19)[)]/.test(s)) && !Object.hasOwn(SUBJECT, "kill") && !Object.hasOwn(SUBJECT, "correction")],
     // The shape of the ledger.
@@ -889,20 +959,27 @@ const selfTest = () => {
     ["no history mode is run: no run is a base, a scan, a trailer, a clone or a close, but the two plain closes of 85 and 86", RUNS.every((r) => !HISTORY_MODES.some((m) => r.args.includes(m))) && RUNS.filter((r) => r.args.includes("--close")).map((r) => r.label).join() === "85-check.mjs records --close,86-check.mjs records --close"],
     ["every row states its judge once: a line, a reason set or a computation", LEDGER.every((r) => [r.line, r.reasons === true ? r.set : undefined, r.computed].filter((x) => x !== undefined).length === 1)],
     ["every computed row names a computation the script has, and every computation is named", LEDGER.filter((r) => r.computed !== undefined).every((r) => Object.hasOwn(COMPUTED, r.computed)) && Object.keys(COMPUTED).every((name) => LEDGER.some((r) => r.computed === name))],
-    ["the computed rows are the three this phase moves: the pinned checks of 86 and 91, plain and with --all-applied", LEDGER.filter((r) => r.computed !== undefined).map((r) => r.label).join() === PINNED.join() && PINNED.length === 3],
+    ["the computed rows are the five this phase moves: the pinned checks of 86 and 91, plain and with --all-applied, and the records checks of 93 and 94", LEDGER.filter((r) => r.computed !== undefined).map((r) => r.label).join() === COMPUTED_LABELS.join() && COMPUTED_LABELS.length === 5],
     ["every label is unique, and with no subject the rows at exit 1 are the thirteen measured at the base", new Set(LEDGER.map((r) => r.label)).size === LEDGER.length && ledger.filter((r) => r.exit === 1).map((r) => r.label).join() === AT_BASE_EXIT_ONE.join() && AT_BASE_EXIT_ONE.length === 13],
     ["the rows read in the order RUNS lists in every state, so two runs on one tree print the same text", [none, [SUBJECT.derive], every].every((have) => at(have).map((r) => r.label).join() === RUNS.map((r) => r.label).join())],
     // What each subject moves.
-    ["the derivation moves exactly the three pinned rows, and the three records subjects move none", Object.keys(SUBJECT).every((key) => moved(SUBJECT[key]).join("|") === MOVES_BY_SUBJECT[key].join("|")) && Object.keys(MOVES_BY_SUBJECT).join() === Object.keys(SUBJECT).join() && moved(SUBJECT.derive).length === 3],
-    ["each records subject, alone and with the others, leaves every row as it is with no subject", [[SUBJECT.decision], [SUBJECT.amendments], [SUBJECT.behaviours], [SUBJECT.decision, SUBJECT.amendments, SUBJECT.behaviours]].every((have) => JSON.stringify(at(have)) === JSON.stringify(ledger))],
-    ["every fixed row is fixed: with every subject each row that is no computed row is as it is with none", ledger.every((r, i) => PINNED.includes(r.label) || JSON.stringify(at(every)[i]) === JSON.stringify(r))],
-    ["no row of Phases 85 to 94 is computed but the three the derivation moves, and none of Phase 95's runs is, every one of them at exit 0", LEDGER.filter((r) => r.computed !== undefined).every((r) => PINNED.includes(r.label)) && LEDGER.filter((r) => r.label.startsWith("95-")).length === 8 && LEDGER.filter((r) => r.label.startsWith("95-")).every((r) => r.computed === undefined && r.exit === 0 && every.every((s) => JSON.stringify(rowAt(r.label, [s])) === JSON.stringify(r)))],
+    ["each subject moves exactly the rows it is named for: the test pin the two 91 rows, the derivation the three pinned rows, the decision and the behaviours the two records rows and the amendments the 94 records row alone", Object.keys(SUBJECT).every((key) => moved(SUBJECT[key]).join("|") === MOVES_BY_SUBJECT[key].join("|")) && Object.keys(MOVES_BY_SUBJECT).join() === Object.keys(SUBJECT).join() && moved(SUBJECT.pin).length === 2 && moved(SUBJECT.derive).length === 3],
+    ["the 94 records row is its 31 base lines plus what each records subject adds, whichever of the three exist: 2 for the decision, 10 for the amendments and 7 for the behaviours, and the 93 records row stays 8 lines", SUBSETS.every((have) => size("94-check.mjs records", have) === RECORDS_94_BASE + have.reduce((n, subject) => n + RECORDS_94_ADDED[Object.keys(SUBJECT).find((k) => SUBJECT[k] === subject)], 0) && size("93-check.mjs records", have) === 8) && size("94-check.mjs records", none) === RECORDS_94_BASE && Object.values(RECORDS_94_ADDED).join() === "2,10,7"],
+    ["two commits adjacent in history that both move a records row are read independently: the revision lines of README and traceability follow the decision alone and the invariants' follow the behaviours alone, in every subset", SUBSETS.every((have) => ["93-check.mjs records", "94-check.mjs records"].every((l) => { const set = rowAt(l, have).set; const readme = set.find((r) => r.startsWith("spec/README.md gained ")); const matrix = set.find((r) => r.startsWith("spec/traceability.md gained ")); const invariants = set.find((r) => r.startsWith("spec/invariants.md gained ")); const stale = set.filter((r) => r.includes("the note is dated 2026-11-27, the revision ")); const first = (line) => line.split(": ")[1].split(", ")[0]; return first(readme) === (have.includes(SUBJECT.decision) ? "1.422" : "1.421") && first(matrix) === (have.includes(SUBJECT.decision) ? "1.341" : "1.340") && first(invariants) === (have.includes(SUBJECT.behaviours) ? "1.241" : "1.240") && stale.length === 5 && stale.every((r) => r.includes(`the revision ${have.includes(SUBJECT.behaviours) ? "1.241" : "1.240"} is dated <date>`)); }))],
+    ["the amendments commit adds ten dated-note lines to 94 and none to 93: three for ADR-QD-186, four for ADR-QD-140, two for ADR-QD-111 and one for ADR-QD-053, each keyed on its file and its record shape", size("94-check.mjs records", [SUBJECT.amendments]) === RECORDS_94_BASE + 10 && size("93-check.mjs records", [SUBJECT.amendments]) === 8 && NOTES_ADDED.map(([f, n]) => count("94-check.mjs records", [SUBJECT.amendments], `spec/decisions/${f}:<n> opens a dated note that is not exactly its record shape: > **Note (<date>, ADR-QD-209, CCR-QD-488).** <text>`) === n).every(Boolean) && NOTES_ADDED.map(([, n]) => n).join() === "3,4,2,1"],
+    ["the behaviours commit defines the three behaviours and the two invariants, and opens two amended banners, once each", ["BEH-QD-816", "BEH-QD-817", "BEH-QD-818"].every((id) => count("94-check.mjs records", [SUBJECT.behaviours], `spec/behaviors/09-react.md:<n> defines ${id}, which is not a reserved id`) === 1) && ["INV-QD-437", "INV-QD-438"].every((id) => count("94-check.mjs records", [SUBJECT.behaviours], `spec/invariants.md:<n> defines ${id}, which is not a reserved id`) === 1) && ["spec/behaviors/09-react.md", "spec/invariants.md"].every((file) => count("94-check.mjs records", [SUBJECT.behaviours], `${file}:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-488 (ARCH-143, <date>).** <text>`) === 1)],
+    ["the decision commit defines the decision in its document and in the index, once each, and adds nothing to the 93 row but the two revisions", count("94-check.mjs records", [SUBJECT.decision], "spec/decisions/209-the-gate-kind-facts-live-beside-gatekind.md:<n> defines ADR-QD-209, which is not a reserved id") === 1 && count("94-check.mjs records", [SUBJECT.decision], "spec/decisions/index.yaml:<n> defines ADR-QD-209, which is not a reserved id") === 1 && size("93-check.mjs records", [SUBJECT.decision]) === size("93-check.mjs records", none)],
+    ["a records row run in one state and judged in another fails in both directions, and passes in each of its states", RECORDS.every((l) => SUBSETS.every((printed) => SUBSETS.every((judged) => (about(judgedAt(printed, judged), l).length === 0) === (JSON.stringify(rowAt(l, printed)) === JSON.stringify(rowAt(l, judged))))))],
+    ["a records row is not widened: an unexpected line fails whichever way, and a dropped line fails", RECORDS.every((l) => widened(l, addedOne) === 1 && widened(l, droppedOne) === 1)],
+    ["every fixed row is fixed: with every subject each row that is no computed row is as it is with none", ledger.every((r, i) => COMPUTED_LABELS.includes(r.label) || JSON.stringify(at(every)[i]) === JSON.stringify(r))],
+    ["no row of Phases 85 to 94 is computed but the five this phase moves, and none of Phase 95's runs is, every one of them at exit 0", LEDGER.filter((r) => r.computed !== undefined).every((r) => COMPUTED_LABELS.includes(r.label)) && LEDGER.filter((r) => r.label.startsWith("95-")).length === 8 && LEDGER.filter((r) => r.label.startsWith("95-")).every((r) => r.computed === undefined && r.exit === 0 && every.every((s) => JSON.stringify(rowAt(r.label, [s])) === JSON.stringify(r)))],
     // The pinned rows.
     ["with no subject each pinned row is its measured base set: 25 lines for 86, and 82 for 91 plain and with --all-applied", PINNED.every((l) => exitAt(l, none) === 1) && size("86-pinned-check.mjs", none) === 25 && size("91-pinned-check.mjs", none) === 82 && size("91-pinned-check.mjs --all-applied", none) === 82],
-    ["the derivation adds the one line naming the edited type test to each of the three, once, and nothing else", PINNED.every((l) => size(l, [SUBJECT.derive]) === size(l, none) + 1 && has(l, [SUBJECT.derive], MOVE_LINE[l]) && count(l, [SUBJECT.derive], MOVE_LINE[l]) === 1) && MOVE_86.line === "packages/react/test/GateWriter.reconcile.tst.ts is reported as M against its base, not unchanged" && MOVE_91.line === "packages/react/test/GateWriter.reconcile.tst.ts: differs from its base text at line <n>" && RECONCILE_TYPE_TEST === "packages/react/test/GateWriter.reconcile.tst.ts"],
-    ["the base sets hold no line naming the type test, and already hold the two other edited test files, so the derivation adds nothing for them", PINNED.every((l) => !rowAt(l, none).set.some((r) => r.includes("GateWriter.reconcile.tst.ts")) && RECONCILE_TEST_FILES.every((f) => touching(l, none, f) >= 1 && touching(l, [SUBJECT.derive], f) === touching(l, none, f)))],
-    ["the plain and all-applied pinned rows of 91 are one set in every state", [none, [SUBJECT.derive], every].every((have) => setAt("91-pinned-check.mjs", have) === setAt("91-pinned-check.mjs --all-applied", have))],
-    ["a pinned row run before the derivation, judged after it, fails in both directions, and passes in each of its states", PINNED.every((l) => about(judgedAt(none, [SUBJECT.derive]), l).length === 1 && about(judgedAt([SUBJECT.derive], none), l).length === 1) && [none, [SUBJECT.derive], every].every((have) => PINNED.every((l) => about(judgedAt(have, have), l).length === 0))],
+    ["the derivation adds the one line naming the edited type test to each of the three, once, and for the two 91 rows the two lines naming the commit that edited the other two test files, and nothing else", PINNED.every((l) => size(l, [SUBJECT.derive]) === size(l, none) + (l === "86-pinned-check.mjs" ? 1 : 3) && has(l, [SUBJECT.derive], MOVE_LINE[l]) && count(l, [SUBJECT.derive], MOVE_LINE[l]) === 1) && MOVE_86.line === "packages/react/test/GateWriter.reconcile.tst.ts is reported as M against its base, not unchanged" && MOVE_91.line === "packages/react/test/GateWriter.reconcile.tst.ts: differs from its base text at line <n>" && RECONCILE_TYPE_TEST === "packages/react/test/GateWriter.reconcile.tst.ts"],
+    ["the base sets hold no line naming the type test, and already hold the two other edited test files: the 86 row reports a modified file once whoever modified it, and each 91 row gains one line naming the commit per edit, the pin one and the derivation two", PINNED.every((l) => !rowAt(l, none).set.some((r) => r.includes("GateWriter.reconcile.tst.ts")) && RECONCILE_TEST_FILES.every((f) => touching(l, none, f) >= 1)) && touching("86-pinned-check.mjs", every, "GateWriter.reconcile.test.ts") === touching("86-pinned-check.mjs", none, "GateWriter.reconcile.test.ts") && touching("86-pinned-check.mjs", every, "GateWriter.test.tsx") === touching("86-pinned-check.mjs", none, "GateWriter.test.tsx") && ["91-pinned-check.mjs", "91-pinned-check.mjs --all-applied"].every((l) => touching(l, [SUBJECT.pin], "GateWriter.reconcile.test.ts") === touching(l, none, "GateWriter.reconcile.test.ts") + 1 && touching(l, [SUBJECT.pin], "GateWriter.test.tsx") === touching(l, none, "GateWriter.test.tsx") && touching(l, [SUBJECT.derive], "GateWriter.reconcile.test.ts") === touching(l, none, "GateWriter.reconcile.test.ts") + 1 && touching(l, [SUBJECT.derive], "GateWriter.test.tsx") === touching(l, none, "GateWriter.test.tsx") + 1) && CHANGED_BY_RECONCILE(every).length === 2 && CHANGED_BY_TSX(every).length === 1 && CHANGED_BY_RECONCILE([SUBJECT.pin]).length === 1],
+    ["a changed-by line names its commit by ten hex digits and its subject whole: another subject, a short hash or an uppercase one is a finding in both directions", [[SUBJECT.pin, SUBJECT.pin, "0123456789", 0], [SUBJECT.pin, SUBJECT.derive, "0123456789", 2], [SUBJECT.pin, SUBJECT.pin, "012345678", 2], [SUBJECT.pin, SUBJECT.pin, "012345678A", 2]].every(([wanted, got, sha, n]) => one({ row: { exit: 1, reasons: true, set: [CHANGED_91.find((c) => c.line.includes(`"${wanted}"`) && c.line.includes("GateWriter.reconcile.test.ts")).line] }, run: { exit: 1, reasons: true, set: [`packages/react/test/GateWriter.reconcile.test.ts: changed by ${sha} "${got}", and phase 86's pinned check holds it (only "refactor(91-11): fold the gate registry constructor into the gate writer" may)`] } }).length === n)],
+    ["the plain and all-applied pinned rows of 91 are one set in every state", [none, [SUBJECT.pin], [SUBJECT.derive], every].every((have) => setAt("91-pinned-check.mjs", have) === setAt("91-pinned-check.mjs --all-applied", have))],
+    ["a pinned row run before the derivation, judged after it, fails in both directions, and passes in each of its states", PINNED.every((l) => about(judgedAt(none, [SUBJECT.derive]), l).length === (l === "86-pinned-check.mjs" ? 1 : 3) && about(judgedAt([SUBJECT.derive], none), l).length === (l === "86-pinned-check.mjs" ? 1 : 3)) && [none, [SUBJECT.pin], [SUBJECT.derive], every].every((have) => PINNED.every((l) => about(judgedAt(have, have), l).length === 0))],
     ["a pinned row is not widened: an unexpected file fails whichever way, and a dropped base line fails", PINNED.every((l) => widened(l, addedOne) === 1 && widened(l, droppedOne) === 1)],
     ["the moved line states its line number as <n>, which matches the number a run prints, and nothing else", one({ row: { exit: 1, reasons: true, set: [MOVE_91.line] }, run: { exit: 1, reasons: true, set: ["packages/react/test/GateWriter.reconcile.tst.ts: differs from its base text at line 63"] } }).length === 0 && one({ row: { exit: 1, reasons: true, set: [MOVE_91.line] }, run: { exit: 1, reasons: true, set: ["packages/react/test/GateWriter.reconcile.tst.ts: differs from its base text at line x"] } }).length === 2 && one({ row: { exit: 1, reasons: true, set: [MOVE_91.line] }, run: { exit: 1, reasons: true, set: ["packages/react/test/GateWriter.reconcile.test.ts: differs from its base text at line 63"] } }).length === 2],
   ];
