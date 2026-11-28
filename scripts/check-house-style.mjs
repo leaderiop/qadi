@@ -3715,11 +3715,11 @@ if (
 
 // The `signature-row-leaf` rule is an allow-list, so it is checked against fixed lines
 // in both directions: each form that is not a single-line type import of `Policy.ts` or
-// `Signature.ts` must be refused, and the two allowed ones must pass.
+// `Signature.ts` must be refused, and the three allowed ones must pass.
 const signatureLeafRule = RULES.find((rule) => rule.id === "signature-row-leaf");
 const signatureLeafRefused = [
   'import { LEAF_NEEDS } from "./LeafNeeds.ts";',
-  'import { signatureAnswerFromSignatures } from "./SignatureHistory.ts";',
+  'import { anything } from "./SignatureHistory.ts";',
   'import { askSignature } from "./PortAccess.ts";',
   'const loaded = import("./PortAccess.ts");',
   "const loaded = import(`./PortAccess.ts`);",
