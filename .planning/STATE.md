@@ -25,7 +25,7 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-28)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase 104 — Children see Rechecking while a subject change is pending
+**Current focus:** Phase 105 — The audit circuit breaker never abandons a live probe
 
 ## Current Position
 
@@ -1501,6 +1501,7 @@ Progress: [██████░░░░] 60%
 
 - [Phase 102] Port request keys walk host values with no budget: a proxied array claiming length 2^32−1 aborts the process (V8 OOM). Pre-existing; owner decided 2026-11-28 to add it to v1.13 as Phase 108.
 - [Phase 102] The snapshot key's cost was not re-measured after plan 10's encoder restructure; the owner accepted Run 3's measured cost (ADR-QD-216 Rev 1.1).
+- [Phase 104] Pre-existing: a test title outside the phase still carries a planning id, `(D-04)` in `packages/react/test/GateWriter.useGates.test.tsx:146` (added 2026-11-09); for the milestone audit.
 - [Phase 102] Review (102-REVIEW-DISPOSITION.md): 0 critical; WR-01/WR-02 documented (d561c028, 5cc0e8ff); IN-01..04 fixed (0e9f3a8b, 4ecc7b25, f91ca918, c413f992); IN-05 skipped.
 - [CI] The Node 26 matrix leg exceeds the 60-min `timeout-minutes` during mutation on a full `pnpm check` (seen at c807b64 and 127d6fa); release PRs will hit it.
 - [Host] `pnpm example` needs sudo on this Fedora host (`playwright install --with-deps`). Route that works: the literal `pnpm check:pr` in a rootless podman Ubuntu Playwright container (`mcr.microsoft.com/playwright:v1.65.0-noble`), or CI.
