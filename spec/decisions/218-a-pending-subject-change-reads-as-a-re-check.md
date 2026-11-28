@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-218                                                       |
-> | Revision       | 1.1                                                                |
+> | Revision       | 1.2                                                                |
 > | Effective Date | 2026-11-28                                                         |
 > | Status         | Accepted — amends ADR-QD-017, ADR-QD-093 and ADR-QD-195           |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.1 (2026-11-28): (f): the suspending reader as shipped, and the rows measured for it (CCR-QD-497)<br>1.0 (2026-11-28): born (CCR-QD-497)                                |
+> | Change History | 1.2 (2026-11-28): CCR-QD-497 completed: the close measured<br>1.1 (2026-11-28): (f): the suspending reader as shipped, and the rows measured for it (CCR-QD-497)<br>1.0 (2026-11-28): born (CCR-QD-497)                                |
 
 ---
 
@@ -168,5 +168,12 @@ The installed `effect` (4.1.2) and `@effect/atom-react` were read for a module t
   reverted and the subject still reaches the registry after commit.
 - Where a transition over a revealed boundary or a boundary above the provider is pending, the suspending reader and the
   gate registry's entry differ for one commit (f).
+- Measured at the close, with one invocation at the base and at the close: `DecisionOutcome.ts` scored 100 at the base (8
+  killed, none survived, 11 ignored) and 100 at the close (9 killed, none survived, 13 ignored), so its score did not fall.
+  The 3 mutants on the 46 lines the change added are 1 killed and 2 ignored as static, none survived and none uncovered. No
+  test was added to close a survivor and no Stryker disable comment was added. The suspending reader's mechanism is
+  `asked-subject-evaluation`; its code (`SeededQuestion.ts`, `useGate.ts`, `QadiProvider.tsx`, `hooks.ts`) is in no file
+  `stryker.react.mjs` mutates, so the close measures `DecisionOutcome.ts` alone, and the reader is held by the rows of
+  revision 1.1's table.
 
 _Related: [ADR-QD-017](./017-stale-decisions-are-not-decisions.md) · [ADR-QD-093](./093-a-decision-is-read-once.md) · [ADR-QD-195](./195-a-providers-registry-has-one-owner-for-its-lifetime.md) · [ADR-QD-217](./217-a-seed-is-read-only-by-its-own-subject.md) · [BEH-QD-067](../behaviors/09-react.md#beh-qd-067-provider) · [BEH-QD-068](../behaviors/09-react.md#beh-qd-068-hooks-and-components) · [INV-QD-094](../invariants.md#inv-qd-094-a-decision-being-re-checked-or-that-failed-never-reads-as-a-verdict) · [INV-QD-046](../invariants.md#inv-qd-046-instrumentation-never-changes-what-a-guard-renders) · [INV-QD-028](../invariants.md#inv-qd-028-a-seed-never-outlives-the-clients-own-answer)_
