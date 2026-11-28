@@ -1,0 +1,54 @@
+{
+ "phase_base": "860c43e903db1b401bd0bff09c563bb536e088db",
+ "head": "0341799e17b1301d6d8edb1ada62461b85e4b3a7",
+ "command": "pnpm exec vitest run packages/react/test --coverage.enabled --coverage.include=packages/react/src/** --coverage.exclude=packages/react/src/index.ts --coverage.reporter=json-summary --coverage.reportsDirectory=/private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/coverage-close-react",
+ "packages": {
+  "react": {
+   "files": 19,
+   "totals": {
+    "lines": 99.5,
+    "functions": 98.68,
+    "branches": 99.04,
+    "statements": 99.54
+   },
+   "touched": {
+    "packages/react/src/GateWriter.ts": {
+     "lines": {
+      "covered": 59,
+      "total": 59
+     },
+     "functions": {
+      "covered": 14,
+      "total": 14
+     },
+     "branches": {
+      "covered": 25,
+      "total": 25
+     },
+     "statements": {
+      "covered": 62,
+      "total": 62
+     }
+    },
+    "packages/react/src/useGate.ts": {
+     "lines": {
+      "covered": 39,
+      "total": 39
+     },
+     "functions": {
+      "covered": 14,
+      "total": 14
+     },
+     "branches": {
+      "covered": 13,
+      "total": 14
+     },
+     "statements": {
+      "covered": 46,
+      "total": 46
+     }
+    }
+   }
+  }
+ }
+}
