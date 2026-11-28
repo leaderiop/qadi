@@ -1,5 +1,5 @@
 {
-  "close_head": "0808fd63f10dda5ae3a87afb426341c9f2a76ce1",
+  "close_head": "e4c72a969ea3d77ed6cddc371d20638cc6ea60ea",
   "files": {
     "packages/audit/src/CircuitBreaker.ts": {
       "added": [
@@ -72,13 +72,22 @@
         375,
         376,
         377,
-        455,
-        456,
+        378,
+        379,
         457,
-        501,
-        502,
+        458,
+        459,
         503,
-        506
+        504,
+        505,
+        506,
+        507,
+        508,
+        509,
+        510,
+        511,
+        512,
+        515
       ],
       "mutants": [
         {
@@ -104,7 +113,12 @@
         {
           "id": "171",
           "status": "Ignored",
-          "line": 373
+          "line": 375
+        },
+        {
+          "id": "79",
+          "status": "Killed",
+          "line": 257
         },
         {
           "id": "80",
@@ -112,7 +126,7 @@
           "line": 257
         },
         {
-          "id": "79",
+          "id": "83",
           "status": "Killed",
           "line": 257
         },
@@ -127,11 +141,6 @@
           "line": 257
         },
         {
-          "id": "83",
-          "status": "Killed",
-          "line": 257
-        },
-        {
           "id": "84",
           "status": "Killed",
           "line": 258
@@ -142,14 +151,14 @@
           "line": 260
         },
         {
-          "id": "120",
-          "status": "Killed",
-          "line": 298
-        },
-        {
           "id": "122",
           "status": "Killed",
           "line": 299
+        },
+        {
+          "id": "120",
+          "status": "Killed",
+          "line": 298
         },
         {
           "id": "124",
@@ -157,7 +166,17 @@
           "line": 300
         },
         {
+          "id": "125",
+          "status": "Killed",
+          "line": 303
+        },
+        {
           "id": "126",
+          "status": "Killed",
+          "line": 303
+        },
+        {
+          "id": "127",
           "status": "Killed",
           "line": 303
         },
@@ -177,24 +196,14 @@
           "line": 304
         },
         {
-          "id": "132",
-          "status": "Killed",
-          "line": 309
-        },
-        {
           "id": "131",
           "status": "Killed",
           "line": 307
         },
         {
-          "id": "125",
+          "id": "132",
           "status": "Killed",
-          "line": 303
-        },
-        {
-          "id": "127",
-          "status": "Killed",
-          "line": 303
+          "line": 309
         },
         {
           "id": "146",
@@ -204,59 +213,61 @@
         {
           "id": "172",
           "status": "Killed",
-          "line": 375
+          "line": 377
         },
         {
           "id": "184",
           "status": "Killed",
-          "line": 457
+          "line": 459
         },
         {
           "id": "202",
           "status": "Killed",
-          "line": 506
+          "line": 515
         },
         {
           "id": "203",
           "status": "Killed",
-          "line": 506
+          "line": 515
         },
         {
           "id": "204",
           "status": "Killed",
-          "line": 506
+          "line": 515
         },
         {
           "id": "206",
           "status": "Killed",
-          "line": 506
+          "line": 515
         },
         {
           "id": "207",
           "status": "Killed",
-          "line": 506
+          "line": 515
         },
         {
           "id": "208",
           "status": "Killed",
-          "line": 506
+          "line": 515
         },
         {
           "id": "205",
           "status": "Killed",
-          "line": 506
+          "line": 515
         }
       ]
     },
     "packages/audit/src/AuditDecisionSinkLive.ts": {
       "added": [
+        36,
         37,
+        83,
         84,
         85,
         86,
         87,
         88,
-        89,
+        117,
         118,
         119,
         120,
@@ -271,28 +282,29 @@
         129,
         130,
         131,
-        182,
+        132,
         183,
         184,
         185,
         186,
-        190
+        187,
+        191
       ],
       "mutants": [
         {
           "id": "0",
           "status": "Ignored",
-          "line": 127
+          "line": 128
         },
         {
           "id": "10",
           "status": "Killed",
-          "line": 186
+          "line": 187
         },
         {
           "id": "11",
           "status": "Killed",
-          "line": 186
+          "line": 187
         }
       ]
     }
