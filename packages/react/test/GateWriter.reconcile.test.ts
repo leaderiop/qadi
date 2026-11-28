@@ -376,4 +376,70 @@ describe("reconcile: unregistering", () => {
       }
     },
   );
+
+  // The kind alone carries a change in this direction.
+  it("re-registers when the kind changes from useCan to Can, updating its sibling", () => {
+    const { writer, log } = fakeWriter();
+    const atom = {};
+    const marker = markerOf();
+    const b = identity({ atom, marker });
+    const first = reconcile(
+      writer,
+      nothing,
+      new Map([
+        ["a", want(identity({ atom, marker, kind: "useCan" }))],
+        ["b", want(b)],
+      ]),
+    );
+    log.length = 0;
+    const changed = identity({ atom, marker, kind: "Can" });
+    const next = reconcile(
+      writer,
+      first,
+      new Map([
+        ["a", want(changed)],
+        ["b", want(b)],
+      ]),
+    );
+    expect(log).toEqual([
+      ["unregister", "a"],
+      ["update", "b", "Pending"],
+      ["register", "a", "Pending", undefined],
+    ]);
+    expect(next.get("a")?.identity).toBe(changed);
+    expect(next.get("b")).toBe(first.get("b"));
+  });
+
+  // The kind alone carries a change in the other direction.
+  it("re-registers when the kind changes from Can to useCan, updating its sibling", () => {
+    const { writer, log } = fakeWriter();
+    const atom = {};
+    const marker = markerOf();
+    const b = identity({ atom, marker });
+    const first = reconcile(
+      writer,
+      nothing,
+      new Map([
+        ["a", want(identity({ atom, marker, kind: "Can" }))],
+        ["b", want(b)],
+      ]),
+    );
+    log.length = 0;
+    const changed = identity({ atom, marker, kind: "useCan" });
+    const next = reconcile(
+      writer,
+      first,
+      new Map([
+        ["a", want(changed)],
+        ["b", want(b)],
+      ]),
+    );
+    expect(log).toEqual([
+      ["unregister", "a"],
+      ["update", "b", "Pending"],
+      ["register", "a", "Pending", undefined],
+    ]);
+    expect(next.get("a")?.identity).toBe(changed);
+    expect(next.get("b")).toBe(first.get("b"));
+  });
 });

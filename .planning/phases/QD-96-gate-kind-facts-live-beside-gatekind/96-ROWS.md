@@ -70,3 +70,5 @@ describes (4 + 1) the inventory also lists, is 36 rows.
 
 | File | Added title | Reason |
 | ---- | ----------- | ------ |
+| GateWriter.reconcile.test.ts | re-registers when the kind changes from useCan to Can, updating its sibling | the kind term carries a change across the wrap fact in both directions |
+| GateWriter.reconcile.test.ts | re-registers when the kind changes from Can to useCan, updating its sibling | the kind term carries a change across the wrap fact in both directions |
