@@ -161,3 +161,205 @@ the run exited 0: nothing failed
 no failed test matches "registers on mount"
 ```
 - result: seen failing
+
+## Plan 06
+
+The phase modes of the phase check, each seen failing once on a scratch clone of the commit that adds the late modes, with the run
+rooted at the clone and its evidence written to the main tree. The `shape` blocks and the modes that wait for the phase's own commits
+(`barrel`, `stryker`, `changesets`, `rule`, `records`, `close`) are read on a clone of the unchanged tree where the phase has not
+yet happened; the others are read on a clone that plants one violation by a commit of its own. A mode that has two planted
+violations holds two blocks under its token.
+
+### shape: the shape mode at the facts stage refuses the unchanged tree, where the record is not in GateWriter.ts
+- edit: none: the clone holds the unchanged gate files, so the per-kind record is still in useGate.ts
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/shared/.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-check.mjs shape --stage facts
+- exit: 1
+```
+packages/react/src/GateWriter.ts declares no interface KindFacts
+packages/react/src/GateWriter.ts declares no KIND_FACTS
+KIND_FACTS is declared in packages/react/src/useGate.ts in packages/react/src, not once in packages/react/src/GateWriter.ts
+```
+- result: seen failing
+
+### shape-derived: the shape mode at the derived stage refuses the unchanged tree, where the record is not in GateWriter.ts and GateIdentity still has wraps
+- edit: none: the clone holds the unchanged gate files, so the identity still carries wraps
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/shared/.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-check.mjs shape --stage derived
+- exit: 1
+```
+packages/react/src/GateWriter.ts declares no interface KindFacts
+packages/react/src/GateWriter.ts declares no KIND_FACTS
+KIND_FACTS is declared in packages/react/src/useGate.ts in packages/react/src, not once in packages/react/src/GateWriter.ts
+```
+- result: seen failing
+
+### shape-derived: the shape mode at the derived stage names the identity that still carries wraps (the lines of its failing text that name wraps)
+- edit: none: the clone holds the unchanged gate files; the failing text is filtered to the lines naming wraps, and the exit code is the mode's
+- command: bash -c set -o pipefail; node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/shared/.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-check.mjs shape --stage derived 2>&1 | /usr/bin/grep -E 'wraps'
+- exit: 1
+```
+sameIdentity compares kind, atom, wraps, marker, not kind, atom and marker
+GateIdentity holds kind, atom, wraps, policy, resource, marker, not kind, atom, policy, resource, marker
+packages/react/src/GateWriter.ts:323 reads a wraps property of something that is not the record
+```
+- result: seen failing
+
+### net-held: the net-held mode refuses a net test file that differs from phase_base by one character
+- edit: a trailing space added to the first line of packages/react/test/GateRegistry.test.tsx, committed in the clone
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/shared/.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-check.mjs net-held
+- exit: 1
+```
+packages/react/test/GateRegistry.test.tsx differs from phase_base (M)
+```
+- result: seen failing
+
+### base-pins-held: the base-pins-held mode refuses a base pin edited by a later commit
+- edit: the two kind-change pins added by a commit with the base rows' subject, then one character of the second changed by a second commit, in the clone
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/shared/.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-check.mjs base-pins-held
+- exit: 1
+```
+the pin "re-registers when the kind changes from Can to useCan, updating its sibling" differs from its text at its birth commit
+```
+- result: seen failing
+
+### base-pins-held: the base-pins-held mode refuses a base pin that names wraps
+- edit: the two kind-change pins added by a commit with the base rows' subject, the first naming wraps, in the clone
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/shared/.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-check.mjs base-pins-held
+- exit: 1
+```
+the pin "re-registers when the kind changes from useCan to Can, updating its sibling" names wraps
+```
+- result: seen failing
+
+### literals: the literals mode refuses a test that never names the record and now does
+- edit: a comment line naming KIND_FACTS appended to packages/react/test/GateWriter.test.tsx, committed in the clone
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/shared/.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-check.mjs literals
+- exit: 1
+```
+packages/react/test/GateWriter.test.tsx:160 names KIND_FACTS
+```
+- result: seen failing
+
+### comments: the comments mode at the derived stage refuses a comment line saying wrapping identity
+- edit: a comment line reading wrapping identity appended to packages/react/src/GateWriter.ts, committed in the clone
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/shared/.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-check.mjs comments --stage derived
+- exit: 1
+```
+packages/react/src/GateWriter.ts:388 says identity.wraps, which a commit of the phase removes
+packages/react/src/GateWriter.ts:428 says wrapping identity, which a commit of the phase removes
+packages/react/test/GateWriter.reconcile.test.ts:132 says wrapping identity, which a commit of the phase removes
+```
+- result: seen failing
+
+### rows: the rows mode refuses a ledger that lost the row of a base title
+- edit: the row of GateWriter.test.tsx registers on mount deleted from the clone's 96-ROWS.md, committed in the clone
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/shared/.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-check.mjs rows
+- exit: 1
+```
+.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-ROWS.md has 0 rows for the base title of GateWriter.test.tsx: registers on mount
+```
+- result: seen failing
+
+### rows: the rows mode refuses a deleted fate that gives no reason
+- edit: the fate of GateWriter.test.tsx registers on mount set to deleted with an empty reason in the clone's 96-ROWS.md, committed in the clone
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/shared/.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-check.mjs rows
+- exit: 1
+```
+the row of GateWriter.test.tsx: registers on mount says deleted and gives no reason
+```
+- result: seen failing
+
+### proof: the proof mode refuses a code commit of the table that has no block in the proof record
+- edit: an empty commit with the subject of the rule row, a code row, added in the clone; the proof record holds no block for it
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/shared/.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-check.mjs proof
+- exit: 1
+```
+.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-COMMITS.md holds 0 blocks for d0616c70 chore(96-11): make the write side's React-free claim a standing rule, not one
+```
+- result: seen failing
+
+### proof: the proof mode refuses a block for a commit outside the table that touches packages
+- edit: a commit outside the table touching packages/react/src/QadiAtoms.ts, given a block of seven steps in a proof record committed in the clone, which has its own arch-wave-16 branch and no main-tree override
+- command: env -u QD96_MAIN_TREE node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/shared/.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-check.mjs proof
+- exit: 1
+```
+.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-COMMITS.md has a block for fix(96-99): a planted review fix touching packages, which is no code commit of the phase table
+```
+- result: seen failing
+
+### barrel: the barrel mode refuses a root index that is no longer the base's
+- edit: KIND_FACTS added to the GateWriter.ts value group of the clone's packages/react/src/index.ts, committed in the clone
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/shared/.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-check.mjs barrel
+- exit: 1
+```
+packages/react/src/index.ts differs from phase_base
+```
+- result: seen failing
+
+### stryker: the stryker mode refuses a mutate list that names the write side's file
+- edit: packages/react/src/GateWriter.ts added to the mutate list of the clone's stryker.react.mjs, committed in the clone
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/shared/.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-check.mjs stryker
+- exit: 1
+```
+stryker.react.mjs differs from phase_base
+the mutate list of stryker.react.mjs selects packages/react/src/GateWriter.ts: the committed gate does not measure the gate files
+```
+- result: seen failing
+
+### changesets: the changesets mode refuses a tree with no phase changeset
+- edit: none; the unchanged tree holds no changeset for the phase
+- command: node .planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-check.mjs changesets
+- exit: 1
+```
+0 changesets are added since phase_base, not one
+```
+- result: seen failing
+
+### changesets: the changesets mode refuses a changeset that is minor
+- edit: the phase changeset added to the clone with the bump minor, committed in the clone
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/shared/.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-check.mjs changesets
+- exit: 1
+```
+.changeset/react-gate-kind-facts-beside-gate-kind.md front matter is not exactly "@qadi/react": patch
+```
+- result: seen failing
+
+### rule: the rule mode refuses a house-style script with no standing rule
+- edit: none; the unchanged tree has no react-free-write-side entry, no file-missing check and no sentence
+- command: node .planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-check.mjs rule
+- exit: 1
+```
+scripts/check-house-style.mjs has 0 RULES entries with the id react-free-write-side, not one
+scripts/check-house-style.mjs has 19 RULES entries, not the base's 19 and the one new entry
+scripts/check-house-style.mjs holds no [rule-file-missing] check: a loop over every RULES[].files entry that fails when a listed file is absent
+```
+- result: seen failing
+
+### records: the records mode refuses a behavior heading whose id the phase did not reserve
+- edit: a BEH-QD-815 heading appended to the clone's spec/behaviors/09-react.md, committed in the clone
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/shared/.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-check.mjs records
+- exit: 1
+```
+spec/behaviors/09-react.md:1381 defines BEH-QD-815, which is not a reserved id
+```
+- result: seen failing
+
+### records: the records mode refuses an ADR-QD-209 note on ADR-QD-186 that ADR-QD-209 does not list as amended
+- edit: a dated ADR-QD-209 note appended to the clone's ADR-QD-186, with no amends entry in the clone's ADR-QD-209, committed in the clone
+- command: node /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd96/shared/.planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-check.mjs records
+- exit: 1
+```
+spec/decisions/186-gate-registration-is-one-keyed-reconcile.md:167 holds a dated note and spec/decisions/186-gate-registration-is-one-keyed-reconcile.md was not revised since phase_base
+the ADR-QD-186 entry of spec/decisions/index.yaml does not end with ; amended <date> (ADR-QD-209: …)
+```
+- result: seen failing
+
+### close: the close mode refuses a tree that lacks the table's commits
+- edit: none; the unchanged tree has no commit of the later plans' table rows
+- command: node .planning/phases/QD-96-gate-kind-facts-live-beside-gatekind/96-check.mjs close
+- exit: 1
+```
+close: 20 required table commits have no commit since phase_base, the first is docs(96-06): record the phase check's phase modes seen failing
+  docs(96-06): record the phase check's phase modes seen failing
+  chore(96-07): add the earlier-phase checks
+```
+- result: seen failing
