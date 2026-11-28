@@ -758,7 +758,28 @@ Plans:
   4. ADR-QD-158 is amended and INV-QD-052 and BEH-QD-251 are restated (PROBE-04).
 
 **Planning notes**: Standard pattern (a pure `step` needs no `TestClock` for the table rows). **Decide at discuss between design A** (no age-out while a probe is claimed, plus a release on every exit of `withPermit`, not only `Exit.isFailure`, relying on `bounded`'s `storeCallTimeout`) **and design B** (`StateHalfOpen` gains a closed `Unclaimed | Claimed { at }` and `Rules` gains a `probeBoundMillis` derived inside the sink from `storeCallTimeout`; a claimed probe ages out at `now - claimedAt >= probeBoundMillis`). Research recommends B: an uninterruptible adapter outlives `timeoutOption` (1503 ms for a 100 ms timeout in a probe), and a probe that never settles must still be released or the breaker wedges half-open, with the same symptom and another cause. Either way: no `Infinity - x` arithmetic for `Duration.infinity` (no claimed age-out; the finalizer is the only release), rewrite the module header and `withPermit` docs, and pass the bound as a parameter so Phase 106 can change what a probe contains. Rejected in CONTEXT: only refusing `resetTimeoutMs < 2 × storeCallTimeout` at layer build (leaves the state machine wrong by itself).
-**Plans**: TBD
+**Plans**: 8 plans
+**Wave 1**
+- [ ] 105-01-PLAN.md — the CCR id reserved, the mutation scorer and the base of `CircuitBreaker.ts` and `AuditDecisionSinkLive.ts`, the base suites
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 105-02-PLAN.md — the zero-bound fixture edit and the two RED regressions on the base (pure `step`, wired sink)
+- [ ] 105-03-PLAN.md — ADR-QD-158 amended (the claimed window, the single bound, the infinity fallback, effect modules checked), the CCR row opened
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 105-04-PLAN.md — tracer: the claimed-window age-out and the sink's bound end to end, then the claim's age-out test-first, the docs (owner checkpoint only if an existing expectation moves)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 105-05-PLAN.md — exact-boundary rows, pure, wired and at the sink, the infinity rows and the resolution tables
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 105-06-PLAN.md — BEH-QD-251, BEH-QD-379 and INV-QD-052 restated with dated notes, traceability, the `@qadi/audit` patch changeset
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 105-07-PLAN.md — the mutation close, the added lines, the CCR row completed
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 105-08-PLAN.md — the close scans, requirement rows, edge tally and `pnpm check:pr`
 
 ### Phase 106: Audit staging has its own breaker
 
