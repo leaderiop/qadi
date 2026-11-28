@@ -111,7 +111,7 @@ The owner attached these to v1.13 on 2026-11-27, moving them out of Future Requi
   - Subjects are compared with `subjectEquivalence`, never `===`.
   - The registry subject is read with a subscribed `useAtomValue`, with no render-phase write.
 - [ ] **SUBJ-03**: The mapping lives beside `outcomeOf` in `DecisionOutcome.ts`. It holds under StrictMode, `<Activity>`, SSR, and an inline subject recreated on every render (which must not flicker). The newsroom example still passes `pnpm example`.
-- [x] **SUBJ-04**: The "accepted one-frame window" text in BEH-QD-067 (`09-react.md`) and the affected invariants are rewritten.
+- [ ] **SUBJ-04**: The "accepted one-frame window" text in BEH-QD-067 (`09-react.md`) and the affected invariants are rewritten.
 
 ### The audit circuit breaker never abandons a live probe (F5, audit)
 
@@ -228,7 +228,7 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | SUBJ-01 | Phase 104 | Complete |
 | SUBJ-02 | Phase 104 | Pending |
 | SUBJ-03 | Phase 104 | Pending |
-| SUBJ-04 | Phase 104 | Complete |
+| SUBJ-04 | Phase 104 | Pending |
 | PROBE-01 | Phase 105 | Pending |
 | PROBE-02 | Phase 105 | Pending |
 | PROBE-03 | Phase 105 | Pending |
