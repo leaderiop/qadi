@@ -314,3 +314,17 @@ describe("a seed still covers its own subject's first frames (ADR-QD-217)", () =
     assert.strictEqual(decisionIn(registry, q), seedForX);
   });
 });
+
+describe("a seed's standing is kept per registry (ADR-QD-217)", () => {
+  it("another subject in one registry leaves another registry's seed in place", () => {
+    const { q, subject } = pendingQuestionOf();
+    const first = makeRegistry({ initialValues: [q.seed.hold(seedForX), [subject, x]] });
+    const second = makeRegistry({ initialValues: [q.seed.hold(seedForX), [subject, x]] });
+    first.mount(q.read);
+    second.mount(q.read);
+
+    first.set(subject, y);
+    assert.isUndefined(decisionIn(first, q));
+    assert.strictEqual(decisionIn(second, q), seedForX);
+  });
+});
