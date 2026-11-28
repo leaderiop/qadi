@@ -3,7 +3,7 @@
 ---
 `decisionCacheLayer` keys each lookup on a snapshot of the question taken when the lookup runs, held in a native `Map`, so the cache no longer compares the caller's own objects (ADR-QD-216).
 
-An object changed in place after a lookup (a mutated `doc`, a reused subject) is a new question at the next lookup, so a stale answer is no longer served.
+An object changed in place after a lookup (a mutated `doc`, a reused subject) is a new question at the next lookup, so a stale answer is no longer served. The policy is the exception: a policy is an immutable value and its key is remembered per policy object, so a policy changed in place after it was first asked keeps its first key. Build a new policy instead of editing one.
 
 A question holding a class instance (an ORM entity, a `URL`, a boxed primitive), a function, a cycle or a throwing getter, or one over the key's size bound, is evaluated every time, reported as `miss`, and never cached or shared. Pass plain data to have it cached. Class instances were cached before, on a key that could not tell two of them apart.
 

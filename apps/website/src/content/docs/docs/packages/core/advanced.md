@@ -94,7 +94,7 @@ const cached = evaluate(canEdit).pipe(Effect.provide(decisionCacheLayer({ capaci
 
 The cache keys each lookup on a snapshot of the question, written to text when the lookup runs, so an
 object you change in place afterwards is a new question at the next lookup and never gets the answer
-cached for the old one. Changing an object while its evaluation is running is out of contract. A
+cached for the old one. The policy is the exception: it is an immutable value and its key is remembered per policy object, so a policy changed in place after it was first asked keeps its first key, and you should build a new policy instead of editing one. Changing an object while its evaluation is running is out of contract. A
 question that holds a class instance (an ORM entity, a `URL`, a boxed primitive), a function, a cycle, or
 anything too large to key is evaluated every time, reported as a cache miss and never shared, so pass
 plain data when you want a hit. The size limit is 65,536 characters of key text for the whole question, so
