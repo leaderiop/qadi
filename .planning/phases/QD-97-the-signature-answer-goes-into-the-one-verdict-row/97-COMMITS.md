@@ -15,3 +15,13 @@ surface compare at and after the move commit exits 1 and lists exactly the move'
 - tstyche: exit 0 | Tests:      481 passed, 2 skipped, 483 total
 - api-surface: exit 0 | api-surface: 943 export(s) documented across 9 package(s)
 - surface: exit 0 | surface-diff: equal, 948 exports over 10 entries
+
+## chore(97-11): make the signature row's leaf-ness a standing rule
+- sha: 7ce8df326b15e4092e81fd955248d4c5d6e2ead5
+- typecheck: exit 0 | > tsc -b tsconfig.json && tsc -p tsconfig.test.json
+- build: exit 0 | > tsc -b tsconfig.build.json
+- house-style: exit 0 | house-style: 657 file(s) clean (3 declared switch(es), 87 type-test file(s))
+- vitest: exit 0 | Test Files  205 passed (205); Tests  5007 passed (5007)
+- tstyche: exit 0 | Tests:      481 passed, 2 skipped, 483 total
+- api-surface: exit 0 | api-surface: 943 export(s) documented across 9 package(s)
+- surface: exit 0 | surface-diff: equal, 948 exports over 10 entries

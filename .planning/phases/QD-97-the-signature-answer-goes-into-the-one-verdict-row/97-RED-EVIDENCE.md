@@ -601,3 +601,86 @@ AssertionError: expected [] to deeply equal [ 'with signature approved on doc-1'
 ```
 - result: seen failing
 - observed: 3 tests red, all in `RemedyActedConformance.test.ts` (a site whose resource has no id, one whose id is not a string, one with no resource), each naming `remedies edits [with event approved on undefined], skipped []` where core denies. NOT as the plan expected: the cited `Remedies.test.ts` row `declines an edge or an event when the check names no resource id` stays green, because its leaf is Resource-scoped and core's own refusal skips it before the guard is reached; the guard is reached only by an `Any`-scope acted leaf, which only the conformance rows ask. The edit is one token (`undefined` to `null`), not the empty remedy the plan named, because no one-token edit returns no remedy without also changing the shape of the arm.
+
+## Plan 11
+
+The `signature-row-leaf` rule of `scripts/check-house-style.mjs`, each refused form seen failing on a scratch clone of the rule's own commit, one edit made by hand in the clone before each run. The base clone stays unedited and each variant is a clone of it, so no variant carries another's edit. The command of each is the house-style gate; the madge-blind block also records `pnpm circular` run in the same clone.
+
+### rule-leneeds-import: a forward import of LeafNeeds.ts makes the leaf a dependent and the house-style gate refuses it
+- edit: an import of LEAF_NEEDS from ./LeafNeeds.ts added as the first line of SignatureMatch.ts
+- command: node scripts/check-house-style.mjs
+- exit: 1
+```
+packages/core/src/SignatureMatch.ts:1  [signature-row-leaf] SignatureMatch.ts is a leaf that imports only types from Policy.ts and Signature.ts, each as a single-line `import type`. A port module or LeafNeeds.ts imported here passes `pnpm circular` and still ends the leaf.
+    import { LEAF_NEEDS } from "./LeafNeeds.ts";
+1 house-style violation(s). See AGENTS.md.
+```
+- result: seen failing
+- observed: `pnpm circular` run in a clone carrying the same edit is red as well (`core/src/LeafNeeds.ts > core/src/SignatureHistory.ts > core/src/SignatureMatch.ts`), because `LeafNeeds.ts` already reaches `SignatureMatch.ts` through `SignatureHistory.ts`; NOT as the plan expected for this import. The import that shows madge blind is the `DecisionHistory.ts` one of `rule-madge-blind`.
+
+### rule-port-import: a type import of a port module is refused, because the allow-list names only Policy.ts and Signature.ts
+- edit: an import type of SignatureHistoryShape from ./SignatureHistory.ts added as the first line of SignatureMatch.ts
+- command: node scripts/check-house-style.mjs
+- exit: 1
+```
+packages/core/src/SignatureMatch.ts:1  [signature-row-leaf] SignatureMatch.ts is a leaf that imports only types from Policy.ts and Signature.ts, each as a single-line `import type`. A port module or LeafNeeds.ts imported here passes `pnpm circular` and still ends the leaf.
+    import type { SignatureHistoryShape } from "./SignatureHistory.ts";
+1 house-style violation(s). See AGENTS.md.
+```
+- result: seen failing
+
+### rule-dynamic-import: a dynamic import of a port module is refused
+- edit: const loaded = import("./PortAccess.ts"); added as the first line of SignatureMatch.ts
+- command: node scripts/check-house-style.mjs
+- exit: 1
+```
+packages/core/src/SignatureMatch.ts:1  [signature-row-leaf] SignatureMatch.ts is a leaf that imports only types from Policy.ts and Signature.ts, each as a single-line `import type`. A port module or LeafNeeds.ts imported here passes `pnpm circular` and still ends the leaf.
+    const loaded = import("./PortAccess.ts");
+1 house-style violation(s). See AGENTS.md.
+```
+- result: seen failing
+
+### rule-value-import: a value import from Policy.ts is refused: only import type is allowed
+- edit: import { isLeaf } from ./Policy.ts added as the first line of SignatureMatch.ts
+- command: node scripts/check-house-style.mjs
+- exit: 1
+```
+packages/core/src/SignatureMatch.ts:1  [signature-row-leaf] SignatureMatch.ts is a leaf that imports only types from Policy.ts and Signature.ts, each as a single-line `import type`. A port module or LeafNeeds.ts imported here passes `pnpm circular` and still ends the leaf.
+    import { isLeaf } from "./Policy.ts";
+1 house-style violation(s). See AGENTS.md.
+```
+- result: seen failing
+
+### rule-multiline-import: a multi-line type import is refused because its closing line is not the one-line allowance
+- edit: a two-line import type { Policy, } from ./Policy.ts added as the first lines of SignatureMatch.ts
+- command: node scripts/check-house-style.mjs
+- exit: 1
+```
+packages/core/src/SignatureMatch.ts:3  [signature-row-leaf] SignatureMatch.ts is a leaf that imports only types from Policy.ts and Signature.ts, each as a single-line `import type`. A port module or LeafNeeds.ts imported here passes `pnpm circular` and still ends the leaf.
+    } from "./Policy.ts";
+1 house-style violation(s). See AGENTS.md.
+```
+- result: seen failing
+
+### rule-empty-files: an emptied files list gates nothing, and the file-list loop and the self-test pin refuse it
+- edit: the signature-row-leaf entry's files list emptied in the clone's check-house-style.mjs
+- command: node scripts/check-house-style.mjs
+- exit: 1
+```
+signature-row-leaf  [rule-file-missing] a rule's file list is empty, so it gates nothing; list a file or delete the list.
+[signature-row-leaf-self-test] the rule is not raw, or does not list exactly SignatureMatch.ts.
+2 house-style violation(s). See AGENTS.md.
+```
+- result: seen failing
+
+### rule-madge-blind: a forward import of a port module closes no loop, so pnpm circular stays green while the house-style gate refuses it
+- edit: an import of DecisionHistory from ./DecisionHistory.ts added as the first line of SignatureMatch.ts; pnpm circular run in the same clone first
+- command: node scripts/check-house-style.mjs
+- exit: 1
+```
+packages/core/src/SignatureMatch.ts:1  [signature-row-leaf] SignatureMatch.ts is a leaf that imports only types from Policy.ts and Signature.ts, each as a single-line `import type`. A port module or LeafNeeds.ts imported here passes `pnpm circular` and still ends the leaf.
+    import { DecisionHistory } from "./DecisionHistory.ts";
+1 house-style violation(s). See AGENTS.md.
+```
+- result: seen failing
+- observed: `pnpm circular` in the same clone, run before the gate: `Processed 244 files`, `No circular dependency found!`, exit 0 (the madge verdict is clean) while the gate above is red with `[signature-row-leaf]` on the planted line, so madge alone would let the leaf become a dependent. The plan named the `./LeafNeeds.ts` import for this block; that import closes a loop on the unchanged tree (see `rule-leneeds-import`), so the block uses `./DecisionHistory.ts`, which reaches no module that imports `SignatureMatch.ts`.
