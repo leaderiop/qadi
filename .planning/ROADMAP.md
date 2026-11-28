@@ -893,7 +893,7 @@ Plans:
   5. ADR-QD-210 records the phase, ADR-QD-167, ADR-QD-189 and INV-QD-353 are amended, and two mutation baselines (core, and devtools `Remedies.ts`) are re-taken with no fall (SROW-05).
 
 **Planning notes**: Research flag (deeper: cycle hazard and public surface): plan 1 is the agreement characterisation plus a scratch-clone madge verdict on the chosen home (`/gsd-plan-phase --research-phase 97`). The discuss step decides the acted twin's scope, the row's home and exported names, and the final api-surface count (grey-area table). Constraints that are findings: gate 13 is presence-only and `surface-diff` compares kind only, so only typecheck, the compiled spec fences (`06-services.md:536` names `SignatureAnswer`) and the signature and leaf tests catch a changed signature; outcome types and `isHeld` must be exported or `.d.ts` emission hits TS2883; `matched` is computed by the row and by `disclose` by design (ADR-QD-109: a served read leaves `qadi.matched`, and `onFile` stays off the span); `SignatureMatch.ts` semantics are unchanged (ADR-QD-058 trust-on-presence); `Remedies` must not collapse the outcome to a boolean (ADR-QD-189 rejected it) and keeps its `skipReason` paths; the test title "signatureAnswerFromSignatures answers a SignatureAnswer or exactly its two failures" is quoted in `06-services.md:621`, `189-...md:183` and `traceability.md:568` and is renamed with them; no `Effect.fnUntraced` or `switch` near `Walk.ts` (`UNTRACED_BUDGET`, `SWITCH_BUDGET`); scratch variant: invert `signerRole` in the row only. Stryker: core via `stryker.config.mjs` (`LEAF_VERDICTS` and `LEAF_NEEDS` rows are module-scope tables hidden by `ignoreStatic`, so only tests that run them protect them) and `Remedies.ts` via `stryker.devtools.mjs`; a new `ActedMatch.ts` has no base and is held to no survivors.
-**Plans**: 5/18 plans executed (sequential: one plan per wave, executed on the main tree)
+**Plans**: 6/18 plans executed (sequential: one plan per wave, executed on the main tree)
 
 Plans:
 **Wave 1**
@@ -912,7 +912,7 @@ Plans:
 - [x] 97-05-PLAN.md — the rows ledger at the base, and the shared modes seen failing
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 97-06-PLAN.md — the phase check's barrel, stryker, changesets, rule, quotes, records and close modes, and every phase mode seen failing
+- [x] 97-06-PLAN.md — the phase check's barrel, stryker, changesets, rule, quotes, records and close modes, and every phase mode seen failing
 
 **Wave 7** *(blocked on Wave 6 completion)*
 - [ ] 97-07-PLAN.md — the earlier-phase checks extended to Phase 96
@@ -1010,6 +1010,6 @@ Phases execute in numeric order: 92 → 93 → 94 → 95 → 96 → 97 → 98 �
 | 94. The audit files that dodge a cycle fold into their owners | 22/22 | Complete    | 2026-11-27 |
 | 95. The configure prologue owns the held input | 21/21 | Complete    | 2026-11-28 |
 | 96. Gate-kind facts live beside `GateKind` | 19/19 | Complete    | 2026-11-28 |
-| 97. The signature answer goes into the one verdict row | 5/18 | In Progress | - |
+| 97. The signature answer goes into the one verdict row | 6/18 | In Progress | - |
 | 98. One leaf read keyed by leaf tag | 0/TBD | Not started | - |
 | 99. The review's small finds | 0/TBD | Not started | - |
