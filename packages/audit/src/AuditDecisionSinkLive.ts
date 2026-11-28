@@ -34,6 +34,7 @@ import { encodeAuditEntry } from "./AuditEntry.ts";
 import type { AuditEntry } from "./AuditEntry.ts";
 import { AuditTrailPort, AuditWriteError } from "./AuditTrailPort.ts";
 import { AuditStagingError, AuditStagingPort } from "./AuditStagingPort.ts";
+import type { AuditStagingPortShape } from "./AuditStagingPort.ts";
 import { AuditWriteOutcome, durabilityOf, UnwrittenStaging, WrittenStaging } from "./AuditWriteOutcome.ts";
 import { emitWriteOutcome, outcomePath } from "./AuditWriteReport.ts";
 import { makeCircuitBreaker } from "./CircuitBreaker.ts";
@@ -120,12 +121,14 @@ const DEFAULT_STORE_CALL_TIMEOUT: Duration.Input = Duration.seconds(5);
  * otherwise, each call bounded by `storeCallTimeout`; the commit runs after
  * `attempt` has settled and is not part of the probe. This is the one place the
  * bound is stated, never an option. `Duration.infinity` stays infinite, and the
- * breaker gives it one more `resetTimeoutMs` (ADR-QD-158).
+ * breaker gives it one more `resetTimeoutMs` (ADR-QD-158). It takes the staging
+ * port as the layer read it, so the choice of call count is made here and its
+ * table pins both sides.
  */
 export const probeBoundOf = (
   storeCallTimeout: Duration.Duration,
-  stagingWired: boolean,
-): Duration.Duration => Duration.times(storeCallTimeout, stagingWired ? 2 : 1);
+  staging: Option.Option<AuditStagingPortShape>,
+): Duration.Duration => Duration.times(storeCallTimeout, Option.isSome(staging) ? 2 : 1);
 
 /**
  * How a stage attempt went, and the commit only a staged entry has.
@@ -185,7 +188,7 @@ export const AuditDecisionSinkLive = (
       const breaker = yield* makeCircuitBreaker({
         failureThreshold: options?.failureThreshold ?? DEFAULT_FAILURE_THRESHOLD,
         resetTimeoutMs: options?.resetTimeoutMs ?? DEFAULT_RESET_TIMEOUT_MS,
-        probeBound: probeBoundOf(storeCallTimeout, stagingPort !== undefined),
+        probeBound: probeBoundOf(storeCallTimeout, staging),
       });
       const emitOptions = { onRefused: options?.onRefused, onOutcome: options?.onOutcome };
       const emit = (outcome: AuditWriteOutcome) => emitWriteOutcome(outcome, emitOptions);
