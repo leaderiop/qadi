@@ -3,7 +3,7 @@
  * five {@link DecisionOutcome}s, and nothing else in this package reads its
  * `AsyncResult` state.
  *
- * Three rules are written here, once, and every surface (`Can`, `Cannot`,
+ * Four rules are written here, once, and every surface (`Can`, `Cannot`,
  * `useCan`, `useProjected`, the gate registry, and the public
  * {@link currentDecision}) is a projection of what they produce:
  *
@@ -16,6 +16,11 @@
  * - **A seeded decision is a decision** (BEH-QD-149). A server seed reads
  *   `Allowed`/`Denied` like this client's own answer; which one it is stays a
  *   property of the decision inside, answered by `isSeeded`.
+ * - **A result is marked as a re-check while a subject change is pending**
+ *   ([ADR-QD-218](../../../spec/decisions/218-a-pending-subject-change-reads-as-a-re-check.md)).
+ *   Until the registry holds the subject the provider was asked for, a settled
+ *   result is the previous subject's answer, so {@link awaitingSubject} marks it
+ *   and {@link outcomeOf} reads it `Rechecking`.
  *
  * `waiting` is not the only place a stale answer hides. An `AsyncResult.Failure`
  * keeps the last success as `previousSuccess`, and `AsyncResult.value`,
@@ -34,10 +39,13 @@
  * closes an import cycle through `QadiAtoms.ts` (ADR-QD-037). No `"use client"`:
  * a server render reads it too.
  */
-import type { Allow, Deny, EvaluationError } from "@qadi/core";
+import type { Allow, AuthSubject, Deny, EvaluationError } from "@qadi/core";
+import { subjectEquivalence } from "@qadi/core";
 import type * as Cause from "effect/Cause";
 import * as Data from "effect/Data";
+import * as Equivalence from "effect/Equivalence";
 import * as Match from "effect/Match";
+import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type { ClientDecision, SeededAllow, SeededDeny } from "./SeededDecision.ts";
 
@@ -114,12 +122,45 @@ const settled: (result: DecisionResult) => DecisionOutcome = Match.type<Decision
  * decision atom reports as `Initial` with `waiting: true` — reads `Pending`,
  * not `Rechecking`. `waiting` before anything else that remains, so a success
  * *or a failure* being re-checked reads `Rechecking` rather than its previous
- * state (ADR-QD-017). This is the only `waiting` read in `@qadi/react`, and
- * `DECISION_READ_BUDGET` (`scripts/check-house-style.mjs`) keeps it the only
- * one.
+ * state (ADR-QD-017). This is the only read of the waiting flag in
+ * `@qadi/react`, and {@link awaitingSubject}, beside it, is the only place that
+ * sets it; `DECISION_READ_BUDGET` (`scripts/check-house-style.mjs`) keeps both so.
  */
 export const outcomeOf = (result: DecisionResult): DecisionOutcome =>
   AsyncResult.isInitial(result) ? PENDING : result.waiting ? RECHECKING : settled(result);
+
+/** Equality of two subjects as `SubjectAtom.ts` holds them: structural, and `undefined` equals only itself. */
+const sameSubject = Equivalence.mapInput(
+  Option.makeEquivalence(subjectEquivalence),
+  Option.fromUndefinedOr<AuthSubject | undefined>,
+);
+
+/**
+ * Whether the subject the provider was asked for is not yet the one the registry holds.
+ *
+ * Structural equality, not identity and not the id alone: a rebuilt subject equal by
+ * structure is not pending, and a same-id subject whose roles or attributes changed is.
+ * `undefined` equals only `undefined`.
+ *
+ * The provider writes the subject from an effect and never from render (ticket 34), so
+ * for one render the registry still holds the previous subject while its children read
+ * decisions computed for it. ADR-QD-218 reads that window as a re-check.
+ */
+export const subjectPending = (
+  asked: AuthSubject | undefined,
+  held: AuthSubject | undefined,
+): boolean => !sameSubject(asked, held);
+
+/**
+ * The result, marked as a re-check while a subject change is `pending`.
+ *
+ * While the registry still holds the previous subject, a settled result is that
+ * subject's answer, so it is marked as a re-check and {@link outcomeOf} reads it
+ * `Rechecking`. `Pending` stays `Pending`, because the `Initial` branch of
+ * {@link outcomeOf} comes first. An unpending result comes back as the same object.
+ */
+export const awaitingSubject = (result: DecisionResult, pending: boolean): DecisionResult =>
+  pending ? AsyncResult.waiting(result) : result;
 
 /**
  * The decision, or `undefined` when there is not a current one.

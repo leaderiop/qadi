@@ -640,8 +640,10 @@ const MAX_DEPTH_DEFAULT = /maxDepth\b.*\?\?\s*DEFAULT_MAX_DEPTH/;
 const MAX_DEPTH_DEFAULT_HOME = "packages/core/src/Question.ts";
 
 const DECISION_READ_BUDGET = {
-  // `outcomeOf`'s `AsyncResult.isInitial(` and `result.waiting` — the read itself.
-  "packages/react/src/DecisionOutcome.ts": 2,
+  // `outcomeOf`'s `AsyncResult.isInitial(` and `result.waiting` — the read itself —
+  // and `awaitingSubject`'s one call that marks a result as a re-check, the write
+  // that read is fed by.
+  "packages/react/src/DecisionOutcome.ts": 3,
   // Seed precedence and mismatch reporting (`makeSeededQuestion`'s `read`):
   // one `isInitial` deciding whether the computed result replaces the seed, and
   // one `isSuccess` deciding whether it disagrees with it (the `Rechecked`
@@ -659,7 +661,7 @@ const DECISION_READ_BUDGET = {
  * @type {Readonly<Record<string, ReadonlyArray<string>>>}
  */
 const DECISION_READ_BUDGET_NAMES = {
-  "packages/react/src/DecisionOutcome.ts": ["outcomeOf"],
+  "packages/react/src/DecisionOutcome.ts": ["outcomeOf", "awaitingSubject"],
   "packages/react/src/SeededQuestion.ts": ["makeSeededQuestion"],
 };
 

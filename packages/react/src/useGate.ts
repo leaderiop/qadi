@@ -23,7 +23,7 @@
  * the registry records and what the surface renders from, so the panel and the
  * guard cannot disagree about what is on screen.
  */
-import type { Policy, Resource } from "@qadi/core";
+import type { AuthSubject, Policy, Resource } from "@qadi/core";
 import { useAtomValue } from "@effect/atom-react/Hooks";
 import * as Record from "effect/Record";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -31,7 +31,7 @@ import type * as Atom from "effect/reactivity/Atom";
 import { createContext, useContext, useEffect, useId, useMemo, useRef } from "react";
 import type { RefObject } from "react";
 import type { DecisionOutcome, DecisionResult } from "./DecisionOutcome.ts";
-import { outcomeOf } from "./DecisionOutcome.ts";
+import { awaitingSubject, outcomeOf, subjectPending } from "./DecisionOutcome.ts";
 import { reconcile } from "./GateWriter.ts";
 import type { GateKind, GateWanted, GateWriter, Registered } from "./GateWriter.ts";
 import { MissingQadiProviderError } from "./MissingQadiProviderError.ts";
@@ -113,11 +113,10 @@ export const useGateRegistrations = (
 };
 
 /**
- * The two openers a gate reads through, taken from {@link QadiAtoms} so they
- * cannot drift (ARCH-76).
+ * The two openers a gate reads through, and the subject atom it compares the
+ * asked subject with, taken from {@link QadiAtoms} so they cannot drift (ARCH-76).
  */
-export type GateAtoms = Pick<QadiAtoms, "decision" | "decisions">;
-
+export type GateAtoms = Pick<QadiAtoms, "decision" | "decisions" | "subject">;
 
 /**
  * What a gate needs from its provider: the atoms to read through and the writer
@@ -130,6 +129,11 @@ export type GateAtoms = Pick<QadiAtoms, "decision" | "decisions">;
 export interface GateScope {
   readonly atoms: GateAtoms;
   readonly writer: GateWriter | undefined;
+  /**
+   * The subject the provider was asked for, held by equivalence; compared with
+   * the registry's to tell a pending change.
+   */
+  readonly subject: AuthSubject | undefined;
 }
 
 /**
@@ -200,7 +204,9 @@ const useGateScope = (kind: GateKind): GateScope => {
  *
  * Each entry's result is read once, with `outcomeOf`, and that one object is both
  * what the registry records (`outcome._tag`) and what the surface renders from,
- * so the panel and the guard cannot disagree about what is on screen.
+ * so the panel and the guard cannot disagree about what is on screen. The results
+ * are read as a re-check while the provider's subject is not yet the registry's
+ * (ADR-QD-218).
  */
 export const useGates = <K extends string>(
   kind: GateKind,
@@ -212,6 +218,10 @@ export const useGates = <K extends string>(
   // family keys structurally, so a fresh call every render returns the same atom.
   const group = useMemo(() => scope.atoms.decisions(questions), [scope.atoms, questions]);
   const results = useAtomValue(group);
+  const pending = subjectPending(scope.subject, useAtomValue(scope.atoms.subject));
+  const marked = pending
+    ? Record.map(results, (result) => awaitingSubject(result, pending))
+    : results;
   // `id` stays React's raw `useId`: it is hydration-stable and is what
   // `data-qadi-gate` renders. Only the registry rewrites an id, and only on a
   // collision (ADR-QD-080).
@@ -233,7 +243,7 @@ export const useGates = <K extends string>(
   const asked = Record.map(
     questions,
     (question, name): { readonly entry: GateRead; readonly want: GateWanted } => {
-      const result = results[name] ?? NOT_YET;
+      const result = marked[name] ?? NOT_YET;
       const outcome = outcomeOf(result);
       const id = grouped ? `${base}/${name}` : base;
       return {
@@ -267,7 +277,7 @@ export const useGates = <K extends string>(
   );
   useGateRegistrations(scope.writer, wanted);
 
-  return { results, entries };
+  return { results: marked, entries };
 };
 
 /** Reads one question's decision, and registers the reader while instrumentation is on. */

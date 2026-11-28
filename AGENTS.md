@@ -840,7 +840,9 @@ state-management layer of its own. The rules that keep it that way:
   `scripts/check-house-style.mjs` refuses such a read in `packages/*/src`
   outside its two budgeted files (`DecisionOutcome.ts`, and
   `SeededQuestion.ts`'s seed precedence, which chooses what the atom holds
-  rather than reading it), checked in both directions; the two doc-fence gates
+  rather than reading it), checked in both directions; `DecisionOutcome.ts`'s
+  reads include `awaitingSubject`, which marks a result as a re-check while a
+  subject change is pending, so the marker sits beside the read it feeds; the two doc-fence gates
   (`check-doc-examples.mjs`, `check-website-doc-examples.mjs`) refuse it in a
   compiled fence that imports `@qadi/react`, unless the fence says why with a
   `// qadi:raw-decision-read — <reason>` line.
