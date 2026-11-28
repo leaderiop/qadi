@@ -21,8 +21,9 @@ import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { afterEach } from "vitest";
 import type { HydrationMismatch } from "../src/DeveloperSignals.ts";
 import { SeededAllow, SeededDeny, permits } from "../src/SeededDecision.ts";
-import { makeSeededQuestion } from "../src/SeededQuestion.ts";
+import { makeSeededQuestion, makeSubjectDecisions } from "../src/SeededQuestion.ts";
 import { makeSubjectAtom } from "../src/SubjectAtom.ts";
+import { settle } from "./support/settle.ts";
 
 const subjectId = makeSubjectId("u1");
 const policy = hasRole("admin");
@@ -526,5 +527,47 @@ describe("a spent seed stays spent through a recycle (ADR-QD-217)", () => {
     registry.set(subject, x);
     registry.mount(q.read);
     assert.isUndefined(decisionIn(registry, q));
+  });
+});
+
+// The identity row fails against a family keyed by reference (React's retry would open a
+// new atom and never settle); the `undefined` row fails if the no-subject rule were dropped.
+describe("makeSubjectDecisions, the decision of a question for a named subject (ADR-QD-218)", () => {
+  const decisionOf = (
+    registry: AtomRegistry.AtomRegistry,
+    atom: ReturnType<ReturnType<typeof makeSubjectDecisions>>,
+  ) => {
+    const result = registry.get(atom);
+    return AsyncResult.isSuccess(result) ? result.value : undefined;
+  };
+
+  it("opens one atom for an equal question and subject, built separately", () => {
+    const open = makeSubjectDecisions(runtime);
+    const first = open({ policy: hasRole("admin") }, makeSubject({ id: "u1", roles: ["admin"] }));
+    const second = open({ policy: hasRole("admin") }, makeSubject({ id: "u1", roles: ["admin"] }));
+    assert.strictEqual(first, second);
+    assert.notStrictEqual(first, open({ policy: hasRole("admin") }, visitor));
+  });
+
+  it("settles to the allow or the deny of the subject it was asked for", () => {
+    const open = makeSubjectDecisions(runtime);
+    const registry = makeRegistry();
+    const asAdmin = open({ policy }, admin);
+    const asVisitor = open({ policy }, visitor);
+    registry.mount(asAdmin);
+    registry.mount(asVisitor);
+    const allowed = decisionOf(registry, asAdmin);
+    const denied = decisionOf(registry, asVisitor);
+    assert.isTrue(allowed !== undefined && permits(allowed));
+    assert.isTrue(denied !== undefined && !permits(denied));
+  });
+
+  it("stays initial for no subject, after the registry has had real turns", async () => {
+    const open = makeSubjectDecisions(runtime);
+    const registry = makeRegistry();
+    const nobody = open({ policy }, undefined);
+    registry.mount(nobody);
+    await settle();
+    assert.isTrue(AsyncResult.isInitial(registry.get(nobody)));
   });
 });

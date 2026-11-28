@@ -607,3 +607,36 @@ describe("useDecisionSuspense never returns the previous subject's decision (ADR
     TEST_TIMEOUT,
   );
 });
+
+// Fails at the phase base, where the reader returned the previous subject's allow in the
+// changing render; after a change to no subject it stays suspended and logs no allow.
+describe("useDecisionSuspense across a sign-out (ADR-QD-218)", () => {
+  it(
+    "a reader never logs the previous subject's allow after the subject becomes undefined",
+    async () => {
+      const atoms = makeQadiAtoms(EvaluationServicesNone);
+      const log: Array<string> = [];
+      const ui = (subject: AuthSubject | undefined) => (
+        <QadiProvider atoms={atoms} subject={subject}>
+          <Suspense fallback="suspended">
+            <Verdict log={log} />
+          </Suspense>
+        </QadiProvider>
+      );
+      const view = render(ui(reader));
+      await decided("Allow");
+      log.length = 0;
+
+      view.rerender(ui(undefined));
+      await waitFor(() => expect(screen.getByText("suspended")).toBeDefined(), {
+        timeout: BOUND,
+      });
+      await settle();
+
+      // React keeps the suspended content in the DOM, hidden; the fallback is what shows.
+      expect(screen.getByText("suspended")).toBeDefined();
+      expect(log).not.toContain("Allow");
+    },
+    TEST_TIMEOUT,
+  );
+});
