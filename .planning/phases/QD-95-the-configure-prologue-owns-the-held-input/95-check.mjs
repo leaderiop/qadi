@@ -1438,10 +1438,13 @@ const apiFigureOf = (last) => /^api-surface: (\d+) export\(s\) documented/.exec(
  * Reasons the proof record is not one all-green block per code commit: a code commit without exactly one block naming its sha and
  * subject, a block of a commit that is no code commit, a missing or non-zero step, a gate 13 figure other than the API figure, a
  * surface compare that did not print `surface-diff: equal`, or a madge count other than the phase's. `commits` are the commits
- * since phase_base, `{ sha, subject, paths }` each.
+ * since phase_base, `{ sha, subject, paths }` each. A code commit is one with a code subject of the table, the only commits
+ * `--record` may record: a review fix that touches `packages/` is no table commit, and the regression gate at HEAD and the
+ * disposition table are its proof.
  */
-const judgeProof = (text, commits) => {
-  const code = commits.filter((c) => c.paths.some((p) => p.startsWith("packages/")));
+const codeCommitsOf = (commits, subjects = CODE_COMMITS) => commits.filter((c) => subjects.includes(c.subject) && c.paths.some((p) => p.startsWith("packages/")));
+const judgeProof = (text, commits, subjects = CODE_COMMITS) => {
+  const code = codeCommitsOf(commits, subjects);
   const blocks = proofBlocksOf(text ?? "");
   const bad = [];
   for (const b of blocks) if (!code.some((c) => c.sha === b.sha)) bad.push(`${D}95-COMMITS.md has a block for ${b.sha.slice(0, 8)} ${b.subject}, which is no code commit since phase_base`);
@@ -2183,7 +2186,7 @@ const MODES = {
   proof: (args) => {
     if (args.length === 0) {
       const all = commitsSince(readBase());
-      const code = all.filter((c) => c.paths.some((p) => p.startsWith("packages/")));
+      const code = codeCommitsOf(all);
       return done(judgeProof(maybe(COMMITS_MD), all), `proof: ${code.length} code commits since phase_base, each with one block of ${PROOF_STEPS.length} steps at exit 0`);
     }
     if (args.length !== 2 || args[0] !== "--record") return fail(['usage: proof [--record "<subject>"]']);
@@ -2971,22 +2974,27 @@ const selfTest = () => {
   const codeC = pc("a", "refactor(95-11): code", ["packages/devtools/src/model/A.ts"]);
   const docsC = pc("b", "docs(95-11): note", [".planning/x.md"]);
   const ok = blockOf(hex("a"), "refactor(95-11): code");
-  eq("one all-green block for the one code commit passes, and a docs commit needs none", judgeProof(`# Per-commit proof\n\nnotes\n\n${ok}`, [codeC, docsC]), []);
-  eq("no code commit and no record passes", judgeProof(undefined, [docsC]), []);
+  const proofOf = (text, commits) => judgeProof(text, commits, [codeC.subject]);
+  eq("one all-green block for the one code commit passes, and a docs commit needs none", proofOf(`# Per-commit proof\n\nnotes\n\n${ok}`, [codeC, docsC]), []);
+  eq("no code commit and no record passes", proofOf(undefined, [docsC]), []);
   eq("the record's blocks are read with their steps", [...proofBlocksOf(ok)[0].steps.keys()], PROOF_STEPS);
-  has("a code commit with no block fails", judgeProof("", [codeC]), "holds 0 blocks");
-  has("a code commit with two blocks fails", judgeProof(`${ok}\n${ok}`, [codeC]), "holds 2 blocks");
-  has("a block of a commit that is no code commit fails", judgeProof(`${ok}\n${blockOf(hex("b"), docsC.subject)}`, [codeC, docsC]), "is no code commit since phase_base");
-  has("a block naming another subject fails", judgeProof(blockOf(hex("a"), "refactor(95-12): other"), [codeC]), "names refactor(95-12): other");
+  has("a code commit with no block fails", proofOf("", [codeC]), "holds 0 blocks");
+  has("a code commit with two blocks fails", proofOf(`${ok}\n${ok}`, [codeC]), "holds 2 blocks");
+  has("a block of a commit that is no code commit fails", proofOf(`${ok}\n${blockOf(hex("b"), docsC.subject)}`, [codeC, docsC]), "is no code commit since phase_base");
+  has("a block naming another subject fails", proofOf(blockOf(hex("a"), "refactor(95-12): other"), [codeC]), "names refactor(95-12): other");
   for (const step of PROOF_STEPS) {
-    has(`a block with ${step} at a non-zero exit fails`, judgeProof(blockOf(hex("a"), codeC.subject, { [step]: [1, "boom"] }), [codeC]), `has ${step} at exit 1: boom`);
-    has(`a block with no ${step} step fails`, judgeProof(blockOf(hex("a"), codeC.subject, {}, [step]), [codeC]), `has no ${step} step`);
+    has(`a block with ${step} at a non-zero exit fails`, proofOf(blockOf(hex("a"), codeC.subject, { [step]: [1, "boom"] }), [codeC]), `has ${step} at exit 1: boom`);
+    has(`a block with no ${step} step fails`, proofOf(blockOf(hex("a"), codeC.subject, {}, [step]), [codeC]), `has no ${step} step`);
   }
-  has("an api-surface figure other than the phase's fails", judgeProof(blockOf(hex("a"), codeC.subject, { "api-surface": [0, "api-surface: 942 export(s) documented across 9 package(s)"] }), [codeC]), "documents 942 at api-surface, not 943");
-  has("an api-surface line with no figure fails", judgeProof(blockOf(hex("a"), codeC.subject, { "api-surface": [0, "fine"] }), [codeC]), "documents no figure");
-  has("an unequal surface fails", judgeProof(blockOf(hex("a"), codeC.subject, { "surface-compare": [0, "surface-diff: 2 added"] }), [codeC]), "did not print surface-diff: equal");
-  has("a madge count of 243 fails", judgeProof(blockOf(hex("a"), codeC.subject, { circular: [0, "circular: s: no circular dependency found in 243 files (a clone of its own sha)"] }), [codeC]), "counts 243 files with no cycle, not 244");
-  has("a madge line with no count fails", judgeProof(blockOf(hex("a"), codeC.subject, { circular: [0, "circular: s"] }), [codeC]), "counts no files");
+  const reviewC = pc("c", "fix(95): WR-01 a review fix", ["packages/devtools/src/model/A.ts"]);
+  eq("a review fix that touches packages/ is no code commit of the table, so it needs no block", proofOf(ok, [codeC, reviewC]), []);
+  has("a block of a review fix is a block of no code commit", proofOf(`${ok}\n${blockOf(hex("c"), reviewC.subject)}`, [codeC, reviewC]), "is no code commit since phase_base");
+  eq("the table's code subjects are the ones the record accepts", codeCommitsOf([codeC, reviewC, docsC]).length, 0);
+  has("an api-surface figure other than the phase's fails", proofOf(blockOf(hex("a"), codeC.subject, { "api-surface": [0, "api-surface: 942 export(s) documented across 9 package(s)"] }), [codeC]), "documents 942 at api-surface, not 943");
+  has("an api-surface line with no figure fails", proofOf(blockOf(hex("a"), codeC.subject, { "api-surface": [0, "fine"] }), [codeC]), "documents no figure");
+  has("an unequal surface fails", proofOf(blockOf(hex("a"), codeC.subject, { "surface-compare": [0, "surface-diff: 2 added"] }), [codeC]), "did not print surface-diff: equal");
+  has("a madge count of 243 fails", proofOf(blockOf(hex("a"), codeC.subject, { circular: [0, "circular: s: no circular dependency found in 243 files (a clone of its own sha)"] }), [codeC]), "counts 243 files with no cycle, not 244");
+  has("a madge line with no count fails", proofOf(blockOf(hex("a"), codeC.subject, { circular: [0, "circular: s"] }), [codeC]), "counts no files");
   eq("a heading that is no block ends the one before it", proofBlocksOf(`${blockOf(hex("a"), codeC.subject, {}, ["typecheck"])}\n## Other\n- typecheck: exit 0 | late\n`)[0].steps.has("typecheck"), false);
   eq("the code commits are the table's commits that touch packages, the optional kill commit included", [CODE_COMMITS.length, CODE_COMMITS.every((s) => /^(?:test|refactor)[(]95-/.test(s))], [6, true]);
   eq("the proof steps are the nine of the commit judge", PROOF_STEPS.length, 9);
