@@ -12,7 +12,9 @@ import * as Hash from "effect/Hash";
 import * as Result from "effect/Result";
 import * as FastCheck from "fast-check";
 import { describeKeyRefusal, KeyRefusal } from "../src/PortDescription.ts";
-import { canonicalKey } from "../src/PortKey.ts";
+import type { WirePath } from "../src/JsonRefusal.ts";
+import { canonicalKey, walkKey } from "../src/PortKey.ts";
+import { QUESTION_KEY_BOUND } from "../src/Question.ts";
 import { unnamedInstance } from "./fixtureJudgement.ts";
 import { hostile, hostileError } from "./helpers.ts";
 
@@ -391,5 +393,192 @@ describe("canonicalKey — the key law over the wider domain (ARCH-65)", () => {
       }),
       { numRuns: 1000 },
     );
+  });
+});
+
+/** The overflow a test budget raises: a tagged literal that carries where the walk was. */
+interface Over {
+  readonly _tag: "Over";
+  readonly path: WirePath;
+}
+
+const over = (path: WirePath): Over => ({ _tag: "Over", path });
+
+const budgeted = (v: unknown, limit: number, root: WirePath = []) => walkKey(v, root, { limit, overflow: over });
+
+/** A value that has no key, and one that is its own ancestor, for the law to meet a refusal. */
+const cyclic: { self?: unknown } = {};
+cyclic.self = cyclic;
+
+const budgetLeaf: FastCheck.Arbitrary<unknown> = FastCheck.oneof(
+  { arbitrary: wideLeaf, weight: 8 },
+  { arbitrary: FastCheck.constant("z".repeat(50)), weight: 2 },
+  { arbitrary: FastCheck.constantFrom(() => 1, Symbol("s"), new Number(1), cyclic), weight: 1 },
+);
+
+const budgetValue: FastCheck.Arbitrary<unknown> = FastCheck.letrec<{ value: unknown }>((tie) => ({
+  value: FastCheck.oneof(
+    { maxDepth: 3, withCrossShrink: true },
+    budgetLeaf,
+    FastCheck.array(tie("value"), { maxLength: 4 }),
+    FastCheck.dictionary(FastCheck.constantFrom("a", "bb", "a\"b"), tie("value"), { maxKeys: 3 }),
+    FastCheck.array(tie("value"), { maxLength: 4 }).map((members) => new Set(members)),
+    FastCheck.array(FastCheck.tuple(tie("value"), tie("value")), { maxLength: 3 }).map(
+      (entries) => new Map(entries),
+    ),
+  ),
+})).value;
+
+describe("walkKey — the budget (ADR-QD-216)", () => {
+  it("succeeds exactly when the key fits, with canonicalKey's text, and refuses as canonicalKey does", () => {
+    const seen = { fits: 0, overflowed: 0, refused: 0 };
+    FastCheck.assert(
+      FastCheck.property(budgetValue, FastCheck.integer({ min: 0, max: 120 }), (v, limit) => {
+        const full = canonicalKey(v);
+        const got = budgeted(v, limit);
+        if (Result.isSuccess(got)) {
+          seen.fits++;
+          assert.isTrue(Result.isSuccess(full), "a key within the limit is a key");
+          assert.strictEqual(got.success, Result.isSuccess(full) ? full.success : undefined);
+          assert.isAtMost(got.success.length, limit);
+        } else if (got.failure._tag === "Over") {
+          seen.overflowed++;
+          assert.isTrue(Result.isFailure(full) || full.success.length > limit, "overflow only past the limit");
+        } else {
+          seen.refused++;
+          assert.deepStrictEqual(Result.isFailure(full) ? full.failure : undefined, got.failure);
+        }
+        if (Result.isSuccess(full) && full.success.length <= limit) {
+          assert.isTrue(Result.isSuccess(got), "a text within the limit is never refused");
+        }
+      }),
+      { numRuns: 2000 },
+    );
+    // A property whose generator never draws a case proves nothing about it.
+    assert.isAtLeast(seen.fits, 100, "keys within the limit drawn");
+    assert.isAtLeast(seen.overflowed, 100, "keys past the limit drawn");
+    assert.isAtLeast(seen.refused, 20, "values with no key drawn");
+  });
+
+  it("is exact at the boundary: one under the key's length overflows, its length and one over succeed", () => {
+    const v = { a: [1, "two", new Set([3n])], b: new Map([["k", /r/g]]) };
+    const text = keyText(v);
+    assert.deepStrictEqual(budgeted(v, text.length - 1), Result.fail(over([])));
+    assert.deepStrictEqual(budgeted(v, text.length), Result.succeed(text));
+    assert.deepStrictEqual(budgeted(v, text.length + 1), Result.succeed(text));
+  });
+
+  it("names the path in the whole by its root, for a refusal and for an overflow", () => {
+    assert.deepStrictEqual(budgeted(cyclic, 100, [7]), Result.fail(KeyRefusal.Circular({ path: [7, "self"] })));
+    assert.deepStrictEqual(budgeted(["abcdefgh"], 4, [7, 1]), Result.fail(over([7, 1, 0])));
+    assert.deepStrictEqual(budgeted("abcdefgh", 4, [7, 1]), Result.fail(over([7, 1])));
+  });
+
+  it("refuses a proxied array that reports 2^32 - 1 elements, without throwing", () => {
+    const huge = new Proxy([], {
+      get: (target, key, receiver) => (key === "length" ? 2 ** 32 - 1 : Reflect.get(target, key, receiver)),
+    });
+    assert.deepStrictEqual(budgeted(huge, 1000), Result.fail(over([])));
+  });
+
+  it("refuses a million-element array after reading at most `limit` of its elements", () => {
+    const reads = { indexes: 0 };
+    const counted = (members: ReadonlyArray<unknown>) =>
+      new Proxy(members, {
+        get: (target, key, receiver) => {
+          if (typeof key === "string" && /^\d+$/.test(key)) reads.indexes++;
+          return Reflect.get(target, key, receiver);
+        },
+      });
+    const million = counted(Array.from({ length: 1_000_000 }, () => 1));
+    assert.deepStrictEqual(budgeted(million, 1000), Result.fail(over([])));
+    assert.isAtMost(reads.indexes, 1000);
+    // A length the pre-check lets through still stops the walk once the elements outgrow the limit.
+    reads.indexes = 0;
+    const long = counted(Array.from({ length: 400 }, () => "0123456789"));
+    assert.deepStrictEqual(budgeted(long, 1000), Result.fail(over([76])));
+    assert.isAbove(reads.indexes, 0);
+    assert.isAtMost(reads.indexes, 1000);
+  });
+
+  it("refuses a Set of 100,000 members without iterating one", () => {
+    class CountingSet extends Set<number> {
+      iterated = 0;
+      override [Symbol.iterator](): SetIterator<number> {
+        this.iterated++;
+        return super[Symbol.iterator]();
+      }
+    }
+    const members = Array.from({ length: 100_000 }, (_, i) => i);
+    const refused = new CountingSet(members);
+    assert.deepStrictEqual(budgeted(refused, 1000), Result.fail(over([])));
+    assert.strictEqual(refused.iterated, 0);
+    // The control: the same set, walked unbudgeted, is iterated, so the counter can see.
+    const walked = new CountingSet(members);
+    assert.isTrue(Result.isSuccess(canonicalKey(walked)));
+    assert.strictEqual(walked.iterated, 1);
+  });
+
+  it("refuses a Map whose entries alone would outgrow the limit without iterating one", () => {
+    class CountingMap extends Map<number, number> {
+      iterated = 0;
+      override [Symbol.iterator](): MapIterator<[number, number]> {
+        this.iterated++;
+        return super[Symbol.iterator]();
+      }
+    }
+    const refused = new CountingMap(Array.from({ length: 100_000 }, (_, i): [number, number] => [i, i]));
+    assert.deepStrictEqual(budgeted(refused, 1000), Result.fail(over([])));
+    assert.strictEqual(refused.iterated, 0);
+  });
+
+  it("refuses an object of 100,000 keys and a very long string and RegExp before building a token", () => {
+    const wide = Object.fromEntries(Array.from({ length: 100_000 }, (_, i) => [`k${i}`, 1]));
+    assert.deepStrictEqual(budgeted(wide, 1000), Result.fail(over([])));
+    assert.deepStrictEqual(budgeted("x".repeat(1_000_000), 1000), Result.fail(over([])));
+    assert.deepStrictEqual(budgeted(new RegExp("x".repeat(1_000_000)), 1000), Result.fail(over([])));
+    assert.deepStrictEqual(budgeted({ ["k".repeat(1_000_000)]: 1 }, 1000), Result.fail(over(["k".repeat(1_000_000)])));
+  });
+
+  it("refuses a sub-object shared at each of 20 levels after at most twice `limit` reads", () => {
+    const reads = { count: 0 };
+    let level: unknown = 1;
+    for (let depth = 0; depth < 20; depth++) {
+      const below = level;
+      const read = {
+        enumerable: true,
+        get: () => {
+          reads.count++;
+          return below;
+        },
+      };
+      level = Object.defineProperties({}, { a: read, b: read });
+    }
+    const got = budgeted(level, QUESTION_KEY_BOUND);
+    assert.isTrue(Result.isFailure(got) && got.failure._tag === "Over");
+    assert.isAbove(reads.count, 0);
+    assert.isAtMost(reads.count, 2 * QUESTION_KEY_BOUND);
+  });
+
+  it("refuses a throwing getter and a throwing trap as Unreadable, as unbudgeted", () => {
+    const getter = {
+      get a(): number {
+        throw new Error("boom");
+      },
+    };
+    const trap = new Proxy(
+      {},
+      {
+        ownKeys: () => {
+          throw new Error("no keys");
+        },
+      },
+    );
+    for (const hostileValue of [getter, trap]) {
+      const full = canonicalKey(hostileValue);
+      assert.isTrue(Result.isFailure(full) && full.failure._tag === "Unreadable");
+      assert.deepStrictEqual(budgeted(hostileValue, 1000), full);
+    }
+    assert.deepStrictEqual(budgeted(getter, 1000), Result.fail(KeyRefusal.Unreadable({ path: ["a"], message: "boom" })));
   });
 });
