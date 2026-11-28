@@ -381,7 +381,9 @@ const RULES = [
     // unless the whole line is a single-line `import type` of one of the two
     // modules, so a value, re-export, side-effect, multi-line, dynamic or
     // template-literal form fails closed, and a `//` comment naming a module is
-    // not exempt.
+    // not exempt. A line-by-line pattern cannot see a specifier on a different
+    // line from its `from` or `import(`, so `signatureLeafReaches`, near the
+    // self-test below, reads the whole file as well.
     files: ["packages/core/src/SignatureMatch.ts"],
     re: /^(?!import type \{[^}]*\} from "\.\/(?:Policy|Signature)\.ts";$).*\b(?:from|import)\s*\(?\s*(?:\/\*.*?\*\/\s*)?["'`]/,
     message:
@@ -3754,6 +3756,70 @@ if (
   console.error(
     "[signature-row-leaf-self-test] the rule is not raw, or does not list exactly SignatureMatch.ts.",
   );
+}
+
+// The per-line pattern above reads one line at a time, so a specifier on a different line from
+// its `from` or `import(` passes it. This reads the leaf as a whole and fails closed: with
+// comments blanked, every single-line `import type` of `Policy.ts` or `Signature.ts` is
+// removed, then the text of every string, and any `import`, `from` or `require` left is a way
+// into another module, however its lines are broken. `Array.from` is refused too, which the
+// leaf has no use for.
+/** Each `import`, `from` or `require` of `source` outside an allowed single-line `import type`, as `{ line, word }`. */
+const signatureLeafReaches = (source) => {
+  const allowed = /^import type \{[^}\n]*\} from "\.\/(?:Policy|Signature)\.ts";[ \t]*$/gm;
+  const withoutAllowed = blankCode(source, { keepStrings: true }).replace(allowed, (statement) =>
+    " ".repeat(statement.length),
+  );
+  const code = blankCode(withoutAllowed);
+  return [...code.matchAll(/\b(?:import|from|require)\b/g)].map((found) => ({
+    line: code.slice(0, found.index).split("\n").length,
+    word: found[0],
+  }));
+};
+// Each source is a whole file, so a break inside a statement is a form the per-line refused
+// list above cannot hold. Every refused line above is read here too, as a one-line file.
+const signatureLeafRefusedFiles = [
+  'import { LEAF_NEEDS } from\n  "./LeafNeeds.ts";\n',
+  'const loaded = await import(\n  "./PortAccess.ts",\n);\n',
+  'import\n  "./PortAccess.ts";\n',
+  'export * from\n  "./LeafNeeds.ts";\n',
+  'export type { Port }\n  from "./PortAccess.ts";\n',
+  'import type {\n  Policy,\n} from "./Policy.ts";\n',
+  'const loaded = require("./PortAccess.ts");\n',
+  'import type { Policy } from "./Policy.ts"; import { LEAF_NEEDS } from "./LeafNeeds.ts";\n',
+  ...signatureLeafRefused.map((line) => `${line}\n`),
+];
+const signatureLeafAllowedFiles = [
+  // A comment or a string that names a module or says `from` is not an import.
+  '// import { LEAF_NEEDS } from "./LeafNeeds.ts";\n/* from\n  "./PortAccess.ts" */\nimport type { Policy } from "./Policy.ts";\nexport const word = "import from";\n',
+  ...signatureLeafAllowed.map((line) => `${line}\n`),
+];
+for (const source of signatureLeafRefusedFiles) {
+  if (signatureLeafReaches(source).length === 0) {
+    failures += 1;
+    console.error(
+      `${JSON.stringify(source)}  [signature-row-leaf-self-test] the whole-file reading did not refuse this file.`,
+    );
+  }
+}
+for (const source of signatureLeafAllowedFiles) {
+  if (signatureLeafReaches(source).length > 0) {
+    failures += 1;
+    console.error(
+      `${JSON.stringify(source)}  [signature-row-leaf-self-test] the whole-file reading refused this file.`,
+    );
+  }
+}
+for (const rel of signatureLeafRule?.files ?? []) {
+  const path = join(ROOT, rel);
+  if (!existsSync(path)) continue; // `[rule-file-missing]` reports a listed file that is gone
+  for (const reach of signatureLeafReaches(readFileSync(path, "utf8").replace(/\r\n/g, "\n"))) {
+    failures += 1;
+    console.error(
+      `${rel}:${reach.line}  [signature-row-leaf] \`${reach.word}\` outside a single-line \`import type\`. ` +
+        signatureLeafRule.message,
+    );
+  }
 }
 
 if (failures > 0) {

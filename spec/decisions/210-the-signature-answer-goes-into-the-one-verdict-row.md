@@ -142,9 +142,12 @@ fixture judgement cannot produce it and `isHeld` is a total guard over the union
 
 "`SignatureMatch.ts` is a leaf" is a rule in `scripts/check-house-style.mjs`: a `RULES` entry `signature-row-leaf` over that one
 file, whose raw per-line pattern refuses every import or export specifier unless the whole line is a single-line `import type` of
-`./Policy.ts` or `./Signature.ts`. A multi-line, value, re-export, dynamic or template-literal form therefore fails closed. A
-self-test, `[signature-row-leaf-self-test]`, reads the pattern against fixed refused and allowed lines and pins `raw` and the exact
-file list, and `[rule-file-missing]` makes a rename of the file a failure. One sentence in section 9 of `AGENTS.md` states it.
+`./Policy.ts` or `./Signature.ts`. A reading of the whole file backs it, because a pattern that reads one line cannot see a specifier
+on a different line from its `from` or `import(`: with comments blanked, each allowed statement removed and the text of every
+string blanked, any `import`, `from` or `require` left is refused. A multi-line, value, re-export, dynamic or template-literal form
+therefore fails closed. A self-test, `[signature-row-leaf-self-test]`, reads the pattern against fixed refused and allowed lines and
+the whole-file reading against fixed refused and allowed files, and pins `raw` and the exact file list, and `[rule-file-missing]`
+makes a rename of the file a failure. One sentence in section 9 of `AGENTS.md` states it.
 `pnpm circular` alone is not enough: a leaf that imports a port module without closing a loop passes it and stops being a leaf.
 A `no-restricted-imports` override in the linter was rejected because this repository's rules live in the house-style script, where
 the plant-and-expect proof sits beside the rule.
