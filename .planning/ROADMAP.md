@@ -640,7 +640,20 @@ Plans:
   5. `Question.ts`'s INV-QD-030 paragraph and `21-decision-cache.md` state the snapshot rule and that mutating an object during an evaluation is out of contract, and the affected invariants and traceability move (CKEY-05).
 
 **Planning notes**: **Research flag: bench first** (`DecisionCache.bench.ts` hit rows, `ab.sh`, `analyze.mjs`; one `pnpm bench` is not a measurement, about 30 percent run to run). Take the key once and synchronously at the top of `getOrCompute`. Constraints that are findings: `canonicalKey` (`PortKey.ts:144`) is injective, never throws and returns `Result<string, KeyRefusal>`, and it refuses every class instance (ORM entities, `URL`), so "do not cache" is common for hosts that pass entities and must keep the closed `CacheOutcome`; `Cache`, `RcMap`, `HashMap`, `MutableHashMap`, `Data.Class` and `Equal.byReference` all key by `Hash` or `Equal` and keep both bugs; the key is exponential for shared sub-trees (`allOf([x, x, x])`), so test a depth-20 shared node bounded, and a size cap yields refusal; the memo is a `const WeakMap` (`MODULE_STATE_BUDGET` stays unaffected); `SharedComputation`'s `HashMap` at `:159`, `:165`, `:434`, `:447` must also become a native `Map` or the flood survives. Re-read at the Phase 102 base.
-**Plans**: TBD
+**Plans**: 11 plans
+
+Plans:
+- [ ] 102-01 (W1): Ids reserved, mutation base of the four key-path files on the untouched tree, the five bench workloads run on the base, the key-cost spike fixing `QUESTION_KEY_BOUND` and the storage shape.
+- [ ] 102-02 (W2): RED regressions on the base in three top-level describes (in-place change, colliding keys, refused question), the failing text, and the red window.
+- [ ] 102-03 (W2): The new ADR (snapshot key, refusal, memo, bound, tables, storage shape, AX-03 table), its index and trace, the opened CCR row, dated notes in ADR-QD-031/042/094/133.
+- [ ] 102-04 (W3): Tracer `walkKey` with a budget and `questionKey` with its policy memo; the walker's law and O(limit) rows; `questionKey`'s agreement, memo, bound, encoding and refusal properties.
+- [ ] 102-05 (W4): Tracer re-keying `DecisionCache` and `SharedComputation` on the snapshot in native Maps with every D-11 sentence in the same commit; the design's guards; the owner question only if an existing expectation moved.
+- [ ] 102-06 (W5): The A/B of record on its own patch; remedy 1 (outer-shape encoder) and Run 2 only if Run 1 failed.
+- [ ] 102-07 (W6): Remedy 2 (two-level keying) and Run 3 only if still failing; the owner question only if both remedies failed.
+- [ ] 102-08 (W7): Spec chain: BEH-QD-166/167/168 restated, three new BEHs, BEH-QD-189, six invariants restated, two new invariants, traceability.
+- [ ] 102-09 (W7): The website paragraph and the `@qadi/core` and `@qadi/react` patch changesets.
+- [ ] 102-10 (W8): The mutation close with the identical invocation, the completed CCR row and the ADR's links and verdict.
+- [ ] 102-11 (W9): Close scans, the 32-row edge tally, `pnpm check:pr`.
 
 ### Phase 103: A hydration seed is never served to another subject
 
