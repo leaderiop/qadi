@@ -44,6 +44,12 @@
  * is recorded. `status`'s own age-out check is the last fallback — so none of
  * these can wedge the breaker `HalfOpen` forever.
  *
+ * **The age-out is the last fallback, not the probe's deadline.** A half-open
+ * window ages out `resetTimeoutMs` after it began, or `resetTimeoutMs` plus the
+ * probe bound once its probe is claimed, so a probe that is still running is not
+ * abandoned and its success is not dropped, and one that never settles is still
+ * released (ADR-QD-158).
+ *
  * Package-private: not exported from the barrel or any entry point
  * (ADR-QD-099); this module is assembly-internal.
  */
@@ -124,7 +130,8 @@ export type Permit = Refused | Admitted;
 export interface CircuitBreaker {
   /**
    * Current status, transitioning `Open` to `HalfOpen` as a side effect of
-   * the read once `resetTimeoutMs` has elapsed — that transition only ever
+   * the read once `resetTimeoutMs` has elapsed, and reopening a half-open window
+   * at its limit (see the module header) — that transition only ever
    * matters at the moment something is about to ask "should I attempt a
    * write", so there is no separate ambient timer to keep in sync.
    */
@@ -137,7 +144,9 @@ export interface CircuitBreaker {
    * and must behave as though the breaker were still `Open`. Without this,
    * `Qadi.ts`'s `filter`/`filterStream` fan-out would let a recovering store
    * receive the whole fan-out the instant `resetTimeoutMs` elapses, not the
-   * one trial write half-open's own name promises.
+   * one trial write half-open's own name promises. A claim made at or past the
+   * unclaimed window's `resetTimeoutMs` reopens the window and is lost, so that
+   * caller is refused too.
    *
    * **A lost claim has two causes** a single `Refused` fallback would
    * conflate (ticket #46): another caller holds this window's slot (still
@@ -153,7 +162,8 @@ export interface CircuitBreaker {
    * settled the window, so a finalizer after a normal completion cannot
    * double-transition the state or restart the reset-timeout window. A `use`
    * that succeeds without calling `attempt` on a probe permit leaves the claim
-   * to `status`'s age-out.
+   * to `status`'s age-out, `resetTimeoutMs` plus the probe bound after the
+   * window began.
    *
    * `attempt` records only its first outcome per permit, and only toward the
    * window that admitted it: a write admitted before a trip and settling after
@@ -279,18 +289,24 @@ const failureState: (state: State) => (rules: Rules) => Move = Match.type<State>
   }),
 );
 
-const claimState: (state: State) => Move = Match.type<State>().pipe(
+// An unclaimed window is claimed in place only while it is inside its own
+// `resetTimeoutMillis`; at or past that limit the claim reopens the window and is
+// lost (ADR-QD-158), so a late claim cannot start a probe the age-out would
+// already have released.
+const claimState: (state: State) => Arm = Match.type<State>().pipe(
   Match.tagsExhaustive({
-    Closed: (closed): Move => closed,
-    Open: (open): Move => open,
-    HalfOpen: (halfOpen): Move =>
+    Closed: (closed): Arm => () => closed,
+    Open: (open): Arm => () => open,
+    HalfOpen: (halfOpen): Arm => (now, rules) =>
       halfOpen.probeClaimed
         ? halfOpen
-        : new StateHalfOpen({
-            generation: halfOpen.generation,
-            halfOpenAt: halfOpen.halfOpenAt,
-            probeClaimed: true,
-          }),
+        : now - halfOpen.halfOpenAt < rules.resetTimeoutMillis
+          ? new StateHalfOpen({
+              generation: halfOpen.generation,
+              halfOpenAt: halfOpen.halfOpenAt,
+              probeClaimed: true,
+            })
+          : "Open",
   }),
 );
 
@@ -307,7 +323,7 @@ const decide: (event: Event) => Decide = Match.type<Event>().pipe(
     Observe: (): Decide => (state, now, rules) => observeState(state)(now, rules),
     Success: (): Decide => (state) => successState(state),
     Failure: (): Decide => (state, _now, rules) => failureState(state)(rules),
-    Claim: (): Decide => (state) => claimState(state),
+    Claim: (): Decide => (state, now, rules) => claimState(state)(now, rules),
     Release: (): Decide => (state) => releaseState(state),
   }),
 );
@@ -482,10 +498,12 @@ export const makeCircuitBreaker = Effect.fn("qadi.audit.makeCircuitBreaker")(fun
 
   // The claim is one step: the check and the claim are one atomic `Ref.modify`, so
   // two concurrent callers cannot both believe they hold the one probe slot. Won
-  // exactly when the state changed; answers the window's generation then.
+  // only when the state changed and the window it left was half-open; answers the
+  // window's generation then. A claim that found the window aged out reopened it,
+  // and is lost.
   const claimProbe: Effect.Effect<number | undefined> = run(new Claim()).pipe(
     Effect.map(({ before, next }): number | undefined =>
-      Equal.equals(before, next) ? undefined : next.generation,
+      next._tag === "HalfOpen" && !Equal.equals(before, next) ? next.generation : undefined,
     ),
   );
 

@@ -141,8 +141,9 @@ describe("CircuitBreaker — threshold boundary, scripted rather than generated"
         // Defense-in-depth path (H4, ticket #38): a probe whose `use` returned
         // without ever calling `attempt` would otherwise wedge `HalfOpen`
         // forever. `status` itself ages a stale claim out once
-        // `resetTimeoutMs` has elapsed since the window began, independent of
-        // the release finalizer (which only fires on a failing exit).
+        // `resetTimeoutMs` plus the probe bound (zero here) has elapsed since
+        // the window began, independent of the release finalizer (which only
+        // fires on a failing exit).
         const breaker = yield* makeCircuitBreaker(OPTIONS);
         yield* trip(breaker);
         yield* TestClock.adjust("10 seconds");
@@ -152,8 +153,8 @@ describe("CircuitBreaker — threshold boundary, scripted rather than generated"
         yield* TestClock.adjust("9999 millis");
         assert.strictEqual(yield* breaker.status, "HalfOpen");
 
-        // Past resetTimeoutMs since the window began, with the claim never
-        // settled: the fallback in `status` reopens it.
+        // Past resetTimeoutMs plus the probe bound since the window began, with
+        // the claim never settled: the fallback in `status` reopens it.
         yield* TestClock.adjust("1 milli");
         assert.strictEqual(yield* breaker.status, "Open");
 
