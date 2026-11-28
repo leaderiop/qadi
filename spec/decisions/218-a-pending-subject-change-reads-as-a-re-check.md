@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-218                                                       |
-> | Revision       | 1.4                                                                |
+> | Revision       | 1.5                                                                |
 > | Effective Date | 2026-11-28                                                         |
 > | Status         | Accepted — amends ADR-QD-017, ADR-QD-093 and ADR-QD-195           |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.4 (2026-11-28): the close re-measured after the review fixes: 41 added lines on DecisionOutcome.ts, same scores<br>1.3 (2026-11-28): one subject equality shared with the subject atom, and one never-settling read for no subject (code review)<br>1.2 (2026-11-28): CCR-QD-497 completed: the close measured<br>1.1 (2026-11-28): (f): the suspending reader as shipped, and the rows measured for it (CCR-QD-497)<br>1.0 (2026-11-28): born (CCR-QD-497)                                |
+> | Change History | 1.5 (2026-11-28): SubjectAtom.ts is named as changed only by exporting its subject equality; the no-subject read is one atom per atom set<br>1.4 (2026-11-28): the close re-measured after the review fixes: 41 added lines on DecisionOutcome.ts, same scores<br>1.3 (2026-11-28): one subject equality shared with the subject atom, and one never-settling read for no subject (code review)<br>1.2 (2026-11-28): CCR-QD-497 completed: the close measured<br>1.1 (2026-11-28): (f): the suspending reader as shipped, and the rows measured for it (CCR-QD-497)<br>1.0 (2026-11-28): born (CCR-QD-497)                                |
 
 ---
 
@@ -125,7 +125,9 @@ asked for.
 marked like any other result, so no seed shows for the previous subject during the window.
 
 **(h) What does not move.** `useSubject` returns the registry's subject, the one decisions are computed for, unmarked.
-`RegistryOwner.ts`, `SubjectAtom.ts` and the provider's commit effect are unchanged: the write stays where it is.
+`RegistryOwner.ts` and the provider's commit effect are unchanged: the write stays where it is. `SubjectAtom.ts` changes
+only by exporting its subject equality, which the pending check and the provider's asked subject share, so the three
+cannot disagree on what counts as the same subject.
 
 ## Alternatives rejected
 
@@ -170,8 +172,9 @@ The installed `effect` (4.1.2) and `@effect/atom-react` were read for a module t
   subject's allow, denial or failure, and the registry's recorded state is `Rechecking`.
 - One more counted read of the decision-read gate (`DecisionOutcome.ts`, 2 to 3).
 - An equal subject costs one equivalence check per provider render and one per gate group render, and nothing else.
-- A suspending reader costs one more evaluation per pending window, for the asked subject, released when nothing holds its atom; the no-subject read is one shared atom per provider and costs nothing per question.
-- The provider's commit effect, `RegistryOwner.ts` and `SubjectAtom.ts` are unchanged, so ticket 34's reverted write stays
+- A suspending reader costs one more evaluation per pending window, for the asked subject, released when nothing holds its atom; the no-subject read is one shared atom per atom set the provider holds and costs nothing per question (a swap of the
+  atom set builds a new one, so a reader suspended across the swap keeps one node per swap, never one per question).
+- The provider's commit effect and `RegistryOwner.ts` are unchanged, and `SubjectAtom.ts` only exports its equality, so ticket 34's reverted write stays
   reverted and the subject still reaches the registry after commit.
 - Where a transition over a revealed boundary or a boundary above the provider is pending, the suspending reader and the
   gate registry's entry differ for one commit (f).

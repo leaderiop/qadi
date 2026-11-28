@@ -283,8 +283,7 @@ export const makeSeededQuestion = (input: {
  * nothing else releases; an evaluation for the asked subject settles on its own.
  *
  * Keyed structurally, so React's retry after a suspension reads the atom whose
- * promise it was given. It carries the computing atom's no-subject rule (a
- * question with no subject stays `Initial`) and its decision key's reactivity, and
+ * promise it was given. Each keyed atom carries the decision key's reactivity and
  * no seed: a seed's evaluation id belongs to the registry's subject (ADR-QD-217).
  * Weakly held and not tracked by the question book, so an entry lives while a
  * reader or a registry node holds it (ADR-QD-218). No subject is the one exception
