@@ -104,7 +104,7 @@ The owner attached these to v1.13 on 2026-11-27, moving them out of Future Requi
 
 ### Children see `Rechecking` while a subject change is pending (F7, react)
 
-- [ ] **SUBJ-01**: A regression test on the phase base is RED. A child that mounts in the same render as a subject change, X to Y, reads X's Allow and acts on it in its own `useEffect`.
+- [x] **SUBJ-01**: A regression test on the phase base is RED. A child that mounts in the same render as a subject change, X to Y, reads X's Allow and acts on it in its own `useEffect`.
 - [ ] **SUBJ-02**: While the provider's `subject` prop and the registry's subject differ, every surface reports `Rechecking`, for every outcome other than `Pending`:
   - `<Can>`/`<Cannot>`, `useCan`, `useProjected`, `useCans`, `useQuestions` and `useDecisionSuspense`;
   - the gate registry state.
@@ -225,7 +225,7 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | SEED-02 | Phase 103 | Complete |
 | SEED-03 | Phase 103 | Complete |
 | SEED-04 | Phase 103 | Complete |
-| SUBJ-01 | Phase 104 | Pending |
+| SUBJ-01 | Phase 104 | Complete |
 | SUBJ-02 | Phase 104 | Pending |
 | SUBJ-03 | Phase 104 | Pending |
 | SUBJ-04 | Phase 104 | Pending |

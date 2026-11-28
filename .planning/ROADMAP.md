@@ -714,12 +714,12 @@ Plans:
   5. The "accepted one-frame window" text in BEH-QD-067 (`09-react.md`) and the affected invariants are rewritten (SUBJ-04).
 
 **Planning notes**: Standard pattern once Phase 103's harness exists. Hold the prop in a stable holder in `gateScope`. Map every non-`Pending` outcome to `Rechecking` while pending (the old subject's `Denied` and `Failed` are equally invalid). `awaitingSubject(outcome)` lives in `DecisionOutcome.ts`, the budgeted file also mutated by `stryker.react.mjs`; `DECISION_READ_BUDGET` is unchanged. `useAtomValue(atoms.subject)` (`@effect/atom-react`, a `useSyncExternalStore` snapshot) is the render-phase read; ticket 34 reverted a render-phase write and bisected the newsroom e2e, so run it. Tests need StrictMode, `<Activity>`, SSR and an inline-subject case, or they cannot fail. Re-read at the Phase 104 base.
-**Plans**: 1/10 plans executed
+**Plans**: 2/10 plans executed
 **Wave 1**
 - [x] 104-01-PLAN.md — ids reserved, the mutation scorer and the base of `DecisionOutcome.ts`, the base suites
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 104-02-PLAN.md — the RED regressions on the base (every surface, kept rows, the suspending reader) and the red window
+- [x] 104-02-PLAN.md — the RED regressions on the base (every surface, kept rows, the suspending reader) and the red window
 - [ ] 104-03-PLAN.md — the ADR for the pending mapping, its CCR row, and dated notes on ADR-QD-017, 093 and 195
 
 **Wave 3** *(blocked on Wave 2 completion)*
@@ -811,7 +811,7 @@ Phases execute in numeric order: 100 → 101 → 101.1 → 102 → 103 → 104 �
 | 101.1. `not(...)` and a composite matcher keep a Deny row's "can't answer" | 10/10 | Complete    | 2026-11-28 |
 | 102. The decision cache is keyed on a snapshot | 11/11 | Complete    | 2026-11-28 |
 | 103. A hydration seed is never served to another subject | 15/15 | Complete    | 2026-11-28 |
-| 104. Children see `Rechecking` while a subject change is pending | 1/10 | In Progress | - |
+| 104. Children see `Rechecking` while a subject change is pending | 2/10 | In Progress | - |
 | 105. The audit circuit breaker never abandons a live probe | 0/TBD | Not started | - |
 | 106. Audit staging has its own breaker | 0/TBD | Not started | - |
 | 107. `decodeDecisionStream` buffers with a bound | 0/TBD | Not started | - |
