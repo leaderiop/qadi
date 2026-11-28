@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-158                                   |
-> | Revision       | 1.4                                            |
+> | Revision       | 1.5                                            |
 > | Effective Date | 2026-11-15                                     |
 > | Status         | Accepted — amends ADR-QD-126                   |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.4 (2026-11-15): a string or Duration cooldown is read to the nanosecond and must come to whole milliseconds (code review iteration 3, ARCH-92, CCR-QD-436)<br>1.3 (2026-11-15): the safe-integer bound stated as exactness, not reachability; a string or Duration cooldown is read as Duration reads it (ARCH-92, CCR-QD-436)<br>1.2 (2026-11-15): Decision 4: the bounds are the safe integers, a raw non-whole reset is refused (ARCH-92, CCR-QD-436)<br>1.1 (2026-11-15): Related: BEH-QD-561 and INV-QD-335 (ARCH-92, CCR-QD-436)<br>1.0 (2026-11-15): Initial (ARCH-92, CCR-QD-436) |
+> | Change History | 1.5 (2026-11-28): a claimed half-open window lasts as long as its probe can; the sink states the bound once (CCR-QD-498)<br>1.4 (2026-11-15): a string or Duration cooldown is read to the nanosecond and must come to whole milliseconds (code review iteration 3, ARCH-92, CCR-QD-436)<br>1.3 (2026-11-15): the safe-integer bound stated as exactness, not reachability; a string or Duration cooldown is read as Duration reads it (ARCH-92, CCR-QD-436)<br>1.2 (2026-11-15): Decision 4: the bounds are the safe integers, a raw non-whole reset is refused (ARCH-92, CCR-QD-436)<br>1.1 (2026-11-15): Related: BEH-QD-561 and INV-QD-335 (ARCH-92, CCR-QD-436)<br>1.0 (2026-11-15): Initial (ARCH-92, CCR-QD-436) |
 
 ---
 
@@ -41,6 +41,13 @@ The rows ran RED against the base:
 The `failureThreshold NaN` row failed with `built a breaker that reads Closed then Closed after 10 consecutive failures`.
 The five that passed are the options that work.
 
+**Amended (2026-11-28, CCR-QD-498).** A half-open window aged out `resetTimeoutMs` after it began, whether or not its probe
+was still running. A probe makes up to two store calls before it settles (a stage and a write, each bounded by
+`storeCallTimeout`), so with `resetTimeoutMs: 5000` a probe still running at 5 s was abandoned: the next read reopened the
+breaker, the probe's late success was dropped as stale, the next window repeated it, the breaker never closed and every
+record was `Skipped`. The regressions are the describe titled `a live probe is not abandoned at the reset timeout` in
+`packages/audit/test/CircuitBreakerTransition.test.ts` and in `packages/audit/test/AuditSinkDeadline.test.ts`.
+
 ## Decision
 
 **The breaker's rules are one transition function, and an option that cannot work is refused when it is built.**
@@ -68,6 +75,28 @@ The five that passed are the options that work.
    ([BEH-QD-379](../behaviors/33-audit-pipeline.md#beh-qd-379-a-store-call-is-bounded-by-the-sinks-deadline)).
 5. **The layer's type moves.** `AuditDecisionSinkLive` is
    `Layer.Layer<DecisionSink, InvalidAuditSinkOption, AuditTrailPort>`, where its error was `never`.
+6. **A claimed half-open window lasts as long as its probe can.** (2026-11-28, CCR-QD-498.) `Rules` gains
+   `probeBoundMillis` (whole, non-negative milliseconds). `Observe` ages an unclaimed window out `resetTimeoutMillis` after
+   `halfOpenAt` and a claimed one `resetTimeoutMillis + probeBoundMillis` after it; a moment strictly before the limit keeps
+   the window and the limit reopens it. `Claim` applies the unclaimed age-out first: a claim at or past
+   `halfOpenAt + resetTimeoutMillis` finds the window aged out, reopens it as an `Observe` there would, and is lost, so
+   `admit`'s re-read answers `Refused` and nothing is written while the breaker is `Open`
+   ([INV-QD-052](../invariants.md#inv-qd-052-once-a-circuit-breaker-trips-write-is-never-attempted-again-until-reset)).
+   `admit` observes and claims in two steps and the clock can move between them; with the claim applying the age-out, a claim
+   is always made before the unclaimed limit, so the claimed limit always lies more than `probeBoundMillis` past the claim,
+   with no claim time on the state: `StateHalfOpen` keeps `generation`, `halfOpenAt` and `probeClaimed`. `step` still never
+   reads the clock; `Release`, `Success` and `Failure` are unchanged. A probe that never settles is still released, at its
+   limit.
+7. **The bound has one source, the sink, and is a parameter, never an option.** (2026-11-28, CCR-QD-498.)
+   `CircuitBreakerOptions.probeBound` is a required `Duration`, so the breaker holds no second opinion of it.
+   `makeCircuitBreaker` resolves it once, where it resolves `resetTimeoutMs`: a finite bound is rounded up to whole
+   milliseconds (`Math.ceil` of `Duration.toMillis`, so a sub-millisecond bound never shortens the window) and capped at
+   `Number.MAX_SAFE_INTEGER`; `Duration.infinity` has no bound of its own, so it resolves to `resetTimeoutMillis` and a claimed
+   window ages out `2 × resetTimeoutMs` after it began. No `Infinity` reaches a sum. `AuditDecisionSinkLive`'s `probeBoundOf`
+   is the one place the sink states it: `storeCallTimeout` times the store calls a probe makes before `attempt` settles, two
+   with staging wired (the stage, then the write) and one without; the commit runs after `attempt` has settled and is not part
+   of the probe. It is never an `AuditDecisionSinkOptions` field. A later change to what a probe contains changes that count
+   and nothing in the breaker. Because the bound needs it, the sink checks `storeCallTimeout` before it builds the breaker.
 
 ## Alternatives considered
 
@@ -85,6 +114,17 @@ The five that passed are the options that work.
   runs on a path where the hoisted `Match.type` is the house form.
 - **`step` in the barrel.** Rejected by [ADR-QD-099](./099-entry-points-are-a-closed-list.md): out of the barrel means
   not importable, and the rules stay free to change.
+- **Claim time on the state (`claimedAt`).** (2026-11-28, CCR-QD-498.) Rejected: exact, but a new field every `StateHalfOpen`
+  literal must carry, and it buys nothing over decision 6's limit.
+- **No age-out while a probe is claimed.** (2026-11-28, CCR-QD-498.) Rejected: a probe that never settles, a `use` that
+  returns without calling `attempt`, or an adapter that makes itself uninterruptible and outlives `Effect.timeoutOrElse`
+  would wedge the breaker half-open with every record `Skipped`.
+- **No claimed age-out under `Duration.infinity`.** (2026-11-28, CCR-QD-498.) Rejected: a store that hangs once wedges the
+  breaker for good, even after it recovers.
+- **Refusing `resetTimeoutMs < 2 × storeCallTimeout` when the layer is built.** (2026-11-28, CCR-QD-498.) Rejected: it moves
+  the defect into configuration and leaves the transition function wrong by itself.
+- **The bound as an option or a breaker default.** (2026-11-28, CCR-QD-498.) Rejected: a second opinion that can disagree
+  with the sink that makes the calls.
 
 ## Consequences
 
@@ -99,6 +139,30 @@ The five that passed are the options that work.
   `Layer.Layer<DecisionSink, never, AuditTrailPort>` and is left as written; this decision records the change.
 - `resetTimeoutMs` keeps its name. Mutation is measured on `CircuitBreaker.ts` and `AuditDecisionSinkLive.ts`. No
   house-style budget changes.
+- **Patch** for `@qadi/audit` (2026-11-28, CCR-QD-498): a slow but healthy store can now close the breaker. No option, export
+  or type changes.
+- **Unchanged tests.** A zero bound computes the limits the breaker computed before, and every breaker a test builds passes
+  `Duration.zero`, so no existing breaker test moved.
+- **Refusal order.** An input with several invalid options now reports `storeCallTimeout` first.
+- **The longest claimed window.** A claimed window can stay half-open up to `resetTimeoutMs + 2 × storeCallTimeout` after it
+  began when staging is wired: 40 s with the defaults, `resetTimeoutMs` 30 s and `storeCallTimeout` 5 s.
+
+## Effect modules checked
+
+(2026-11-28, CCR-QD-498.) Each mechanism the amendment needs, against the installed `effect`.
+
+| Mechanism | Module | Used? |
+| --------- | ------ | ----- |
+| The bound as a multiple of `storeCallTimeout` | `Duration.times`, `node_modules/effect/src/Duration.ts:1890` | Yes |
+| The bound in milliseconds | `Duration.toMillis`, `node_modules/effect/src/Duration.ts:891` | Yes |
+| Telling a finite bound from `Duration.infinity` | `Duration.isFinite`, `node_modules/effect/src/Duration.ts:516` | Yes |
+| The zero bound a test passes | `Duration.zero`, `node_modules/effect/src/Duration.ts:679` | Yes |
+| The unbounded input | `Duration.infinity`, `node_modules/effect/src/Duration.ts:696` | Yes, resolves to `resetTimeoutMillis` |
+| The smaller of two durations | `Duration.min`, `node_modules/effect/src/Duration.ts:1516` | No: the cap is on a millisecond count, not a `Duration` |
+| The cap at `Number.MAX_SAFE_INTEGER` | `Number.min`, `node_modules/effect/src/Number.ts:1040` | No: the house form is `Math.min`, as in `packages/core/src/RelationshipResolver.ts:215` |
+| Rounding a bound up to whole milliseconds | `Number.round`, `node_modules/effect/src/Number.ts:1437` | No: it rounds to a precision, not up; no effect module rounds a millisecond count up, so `Math.ceil` |
+| Whether the sink has a staging port | `Effect.serviceOption`, `node_modules/effect/src/Effect.ts:12714`, with `Option.isSome`, `node_modules/effect/src/Option.ts:385` | Yes: the sink already reads staging through `Effect.serviceOption`, and the probe's call count follows it |
+| The claim row's clock | `Clock.Clock`, `node_modules/effect/src/Clock.ts:192`, with `Effect.provideService`, `node_modules/effect/src/Effect.ts:13086` | Yes, in a test that moves the clock between the observe and the claim |
 
 ## Related
 
