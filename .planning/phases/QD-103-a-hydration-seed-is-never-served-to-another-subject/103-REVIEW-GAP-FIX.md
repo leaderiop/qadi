@@ -176,3 +176,14 @@ another subject.
 _Fixed: 2026-11-28T07:40:00Z_
 _Fixer: Claude (gsd-code-fixer)_
 _Iteration: 1_
+
+## Orchestrator follow-up: WR-01 fixed (2026-11-28)
+
+The fixer's version also wrote every carried atom set at the recycle, which moved RO10's assertion that the seed's atom set keeps no subject after a recycle. The orchestrator fixed WR-01 without that: the record survives a reset, so only a commit has to write every carried set, and the recycle still writes back only the latest. RO10 is unchanged and no existing expectation moved.
+
+- `19fdeadb`: `makeRegistryOwner` keeps the atom sets its registry has carried, and `commit` writes the subject to each. RO19 (the swap the review probed: fails without the change) and RO20 (its control).
+- Follow-up commit: one loop over every carried set, with no filter, which removes an equivalent mutant. RO21 pins that the seed's set is carried before its first commit; RO22 that a set first committed later is carried from that commit.
+- `RegistryOwner.ts` mutated alone: 30 killed, 0 survived. `packages/react`: 840 passed. Typecheck, lint and circular are clean.
+- Spec: ADR-QD-217 1.6, `19-hydration.md` 1.37 (BEH-QD-845), `09-react.md` 3.27 (BEH-QD-766), `traceability.md` 1.353, `spec/README.md` 1.437 (the CCR-QD-496 row). `spec:verify:strict` 21/0/0, and `spec-revise --check` passes.
+
+WR-01: **fixed**.

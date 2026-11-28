@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-217                                   |
-> | Revision       | 1.5                                            |
+> | Revision       | 1.6                                            |
 > | Effective Date | 2026-11-28                                     |
 > | Status         | Accepted — amends ADR-QD-039 and ADR-QD-149    |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.5 (2026-11-28): dated note: the gap's code review; one initial value for the subject atom, a sign-out after a reset is a departure, the residual is pinned, and an atom-set swap is not yet seen (CCR-QD-496)<br>1.4 (2026-11-28): the gap's measured mutation close (CCR-QD-496)<br>1.3 (2026-11-28): dated note: the literal rule; a per-registry record of the subjects a registry has held spends the seed whether or not its question was read (CCR-QD-496)<br>1.2 (2026-11-28): dated note: a spend is what a read of the question sees; a change made and undone while nothing reads it is not seen (CCR-QD-496)<br>1.1 (2026-11-28): links BEH-QD-845, INV-QD-022 and INV-QD-317; the measured mutation close (CCR-QD-496)<br>1.0 (2026-11-28): born (CCR-QD-496)            |
+> | Change History | 1.6 (2026-11-28): dated note amended: an atom-set swap keeps the rule; every commit writes every carried atom set (CCR-QD-496)<br>1.5 (2026-11-28): dated note: the gap's code review; one initial value for the subject atom, a sign-out after a reset is a departure, the residual is pinned, and an atom-set swap is not yet seen (CCR-QD-496)<br>1.4 (2026-11-28): the gap's measured mutation close (CCR-QD-496)<br>1.3 (2026-11-28): dated note: the literal rule; a per-registry record of the subjects a registry has held spends the seed whether or not its question was read (CCR-QD-496)<br>1.2 (2026-11-28): dated note: a spend is what a read of the question sees; a change made and undone while nothing reads it is not seen (CCR-QD-496)<br>1.1 (2026-11-28): links BEH-QD-845, INV-QD-022 and INV-QD-317; the measured mutation close (CCR-QD-496)<br>1.0 (2026-11-28): born (CCR-QD-496)            |
 
 ---
 
@@ -301,12 +301,13 @@ constant and not per policy node.
 > `withLabel` or `withEquality` over `atoms.subject`) folds this atom set's record while the original node keeps its value,
 > so it spends seeds for a subject the questions never saw change; that fails closed and is left as it is.
 >
-> **Not yet seen: a swap of the provider's atom set.** The record is per atom set, and a commit writes only the committed
-> set's subject atom. A provider whose `atoms` prop goes from one atom set to another and back serves the first set's seed
-> again after the registry held another subject while the second set was committed. Writing every committed subject to every
-> atom set the registry has carried closes it, and moves `RegistryOwner.test.ts` RO10's assertion that the seed's atom set
-> keeps no subject after a recycle, so it waits for the owner's decision. An atom-set swap is already reported as
-> `atomsReplaced`.
+> **A swap of the provider's atom set (amended the same day).** The record is per atom set, so a provider whose `atoms`
+> prop goes from one atom set to another and back would serve the first set's seed again after the registry held another
+> subject while the second set was committed. `makeRegistryOwner` keeps every atom set its registry has carried, and each
+> commit writes the subject to all of them, the committed set first. A recycle keeps the records, so it still writes back
+> only the latest set's subject, and `RegistryOwner.test.ts` RO10 is unchanged. RO19 pins the swap (it fails without the
+> change), RO20 is its control, and RO21 and RO22 pin which sets are carried; `RegistryOwner.ts` mutated alone: 30 killed,
+> none survived. An atom-set swap is still reported as `atomsReplaced`.
 >
 > **Measured.** No existing expectation moved. `SeedStanding.ts` and `SubjectAtom.ts`, mutated together: 75 killed, 0
 > survived, 0 without coverage and 27 ignored (`SubjectAtom.ts` 14 killed and 2 ignored, the module-scope match of the
