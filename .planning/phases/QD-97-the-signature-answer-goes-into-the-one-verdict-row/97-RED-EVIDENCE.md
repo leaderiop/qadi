@@ -475,3 +475,14 @@ that came first, and the lines they moved, are in `97-08-SUMMARY.md`.
 the subject is not in the table of 97-01-PLAN.md: refactor(97-12)!: the signature and acted rows are the answer a fixture judgement gives
 ```
 - result: seen failing
+
+## Plan 09
+
+The base rows are written green on the unchanged source (`packages/core/test/LeafRowAgreement.test.ts`, 7 tests over 36 signature rows and 16
+acted rows). No block stands here: they are shown failing in plan 10. Before the commit, two literals of the file were flipped by hand in the working
+tree (`matched, equal, Resource, withId` from `Held` to `NoneMatching`; `Unknown, HasNotActed, Any, withId` from `Unknown` to `NotPerformed`)
+and the file failed on both rows (`| port | judged "NoneMatching" | read "Held"`, `| port | judged "NotPerformed" | read "Unknown"`); the file was
+restored from a copy and read green again. The devtools characterisation was not written: every outcome and skip of the gap list is pinned
+already, and table three of `97-ROWS.md` cites each one.
+
+- circular: test(97-09): pin the signature and acted rows against the port and the span a0dce5a8bd23f820c89a93289ec0a52c3fcbcd4f 244 files, no cycle
