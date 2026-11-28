@@ -57,9 +57,15 @@ const open =
   (observation: SeedObservation): SeedStep => {
     const { subjectId, seededFor, answered } = observation;
     // No seed here: an answer only closes the question, and there is nothing to announce.
-    if (seededFor === undefined) return answered ? spentSilently : { next: standing, announce: false };
+    if (seededFor === undefined) {
+      return answered ? spentSilently : { next: standing, announce: false };
+    }
     // Another subject, or a held one that left: spent before the answer is looked at.
-    if (subjectId === undefined ? standing === "Held" : subjectId !== seededFor) return spentSilently;
+    if (subjectId === undefined) {
+      if (standing === "Held") return spentSilently;
+    } else if (subjectId !== seededFor) {
+      return spentSilently;
+    }
     if (answered) return { next: "Spent", announce: true };
     return { next: subjectId === undefined ? standing : "Held", announce: false };
   };
