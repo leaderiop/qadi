@@ -2470,6 +2470,16 @@ const withoutBanner = (section) => {
   }
   return kept.join("\n");
 };
+/**
+ * The field of a record that names the declaration deciding it: an invariant's `**Source**:` paragraph, a behavior's text
+ * from `Decided by` to the end of its paragraph. Undefined when the record has no such field.
+ */
+const decidingFieldOf = (id, section) => {
+  const paragraphs = withoutBanner(section).split(/\n\s*\n/).map(collapse);
+  if (id.startsWith("INV-")) return paragraphs.find((para) => para.startsWith("**Source**:"));
+  const para = paragraphs.find((x) => x.includes("Decided by"));
+  return para === undefined ? undefined : para.slice(para.indexOf("Decided by"));
+};
 /** Pushes a reason for each token `text` does not hold, reading a hand-wrapped line break or a run of spaces as one space. */
 const needAll = (bad, label, text, tokens) => {
   const flat = collapse(text);
@@ -2508,7 +2518,11 @@ const judgeRecordsClose = ({ read, recordDocs, defined }) => {
     const body = withoutBanner(section);
     for (const phrase of REMOVED_PHRASES) if (body.includes(phrase)) bad.push(`${id} still names ${phrase}, an idea the phase removed`);
     const decider = DECIDING.get(id);
-    if (decider !== undefined && !collapse(section).includes(decider)) bad.push(`${id} does not name ${decider}, the declaration that decides it`);
+    if (decider !== undefined) {
+      const field = decidingFieldOf(id, section);
+      if (field === undefined) bad.push(`${id} has no ${id.startsWith("INV-") ? "**Source**: paragraph" : "Decided by sentence"}`);
+      else if (!field.includes(decider)) bad.push(`${id} does not name ${decider}, the declaration that decides it`);
+    }
     if (id === "BEH-QD-702") needAll(bad, id, section, BEH702_TITLES);
   }
   return bad;
@@ -4093,8 +4107,8 @@ const selfTest = () => {
         [INDEX_YAML, indexOf()],
         [SPEC_README, `${rowOf()}\n`],
         [TRACEABILITY, `${["BEH-QD-816", "BEH-QD-817", "BEH-QD-818", "INV-QD-437", "INV-QD-438", "ADR-QD-209"].map((id) => `| [${id}](x.md#y) | x |`).join("\n")}\n`],
-        [`${BEHAVIOR_DIR}/09-react.md`, ln(restated("BEH-QD-702", T702), fresh("BEH-QD-816", "reconcile decides."), fresh("BEH-QD-817"), fresh("BEH-QD-818", "sameIdentity decides."))],
-        [INVARIANTS, ln(restated("INV-QD-391"), fresh("INV-QD-437", "KIND_FACTS decides."), fresh("INV-QD-438", "react-free-write-side decides."))],
+        [`${BEHAVIOR_DIR}/09-react.md`, ln(restated("BEH-QD-702", T702), fresh("BEH-QD-816", "Decided by reconcile."), fresh("BEH-QD-817"), fresh("BEH-QD-818", "Decided by sameIdentity."))],
+        [INVARIANTS, ln(restated("INV-QD-391"), fresh("INV-QD-437", "**Source**: KIND_FACTS.\n\nKIND_FACTS holds it."), fresh("INV-QD-438", "**Source**: react-free-write-side."))],
       ]);
     const closeRecords = (change = () => undefined) => {
       const m = corpus();
@@ -4119,6 +4133,12 @@ const selfTest = () => {
       const path = id.startsWith("BEH") ? BEH : INVARIANTS;
       has(`${id} that does not name ${name} fails`, closeRecords((m) => m.set(path, m.get(path).replace(name, "something"))), `${id} does not name ${name}, the declaration that decides it`);
     }
+    // The deciding field, not the section: a name kept elsewhere in the record does not stand for its Source.
+    has("INV-QD-437 naming KIND_FACTS outside its Source paragraph alone fails", closeRecords(editDoc(INVARIANTS, "**Source**: KIND_FACTS.", "**Source**: the record.")), "INV-QD-437 does not name KIND_FACTS, the declaration that decides it");
+    has("an invariant with no Source paragraph fails", closeRecords(editDoc(INVARIANTS, "**Source**: react-free-write-side.", "react-free-write-side.")), "INV-QD-438 has no **Source**: paragraph");
+    has("a behavior with no Decided by sentence fails", closeRecords(editDoc(BEH, "Decided by sameIdentity.", "sameIdentity.")), "BEH-QD-818 has no Decided by sentence");
+    has("a behavior naming its decider before Decided by alone fails", closeRecords(editDoc(BEH, "Decided by reconcile.", "reconcile. Decided by the hook.")), "BEH-QD-816 does not name reconcile, the declaration that decides it");
+    eq("a hand-wrapped Source paragraph is read as one", closeRecords(editDoc(INVARIANTS, "**Source**: KIND_FACTS.", "**Source**: the\nKIND_FACTS record.")), []);
     for (const t of BEH702_TITLES) has(`BEH-QD-702 that does not quote ${t.slice(0, 30)} fails`, closeRecords(editDoc(BEH, `"${t}"`, '"x"')), `BEH-QD-702 does not name ${t}`);
     for (const phrase of REMOVED_PHRASES) has(`a section naming ${phrase} fails`, closeRecords(editDoc(BEH, "## BEH-QD-817: t\n", `## BEH-QD-817: t\n\nThe ${phrase} decides.\n`)), `BEH-QD-817 still names ${phrase}`);
     eq("a removed name inside the amended blockquote is the banner saying what moved, and passes", closeRecords(editDoc(INVARIANTS, amendLine(D2), `${amendLine(D2)}\n> the wrapping identity went.`)), []);
