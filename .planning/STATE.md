@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 106
 current_phase_name: Audit staging has its own breaker
 status: executing
-stopped_at: Phase 106 context gathered
-last_updated: "2026-11-28T15:50:03.835Z"
+stopped_at: Completed QD-106-01-PLAN.md
+last_updated: "2026-11-28T15:54:19.162Z"
 last_activity: 2026-11-28
-last_activity_desc: Phase 105 complete, transitioned to Phase 106
-state_head: 7231e48cc395149c957f9551d9c6686b34e697b7
+last_activity_desc: Phase 106 execution started
+state_head: 52b3600d23948d7cba6c4d1ec709839a47cee009
 progress:
   total_phases: 10
   completed_phases: 7
   total_plans: 87
-  completed_plans: 75
+  completed_plans: 76
   percent: 70
 ---
 
@@ -29,10 +29,10 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 
 ## Current Position
 
-Phase: 106 (Audit staging has its own breaker) — READY TO EXECUTE
-Plan: Not started
+Phase: 106 (Audit staging has its own breaker) — EXECUTING
+Plan: 2 of 12
 Status: Ready to execute
-Last activity: 2026-11-28 — Phase 105 complete, transitioned to Phase 106
+Last activity: 2026-11-28 — Phase 106 execution started
 
 Progress: [███████░░░] 70%
 
@@ -827,6 +827,7 @@ Progress: [███████░░░] 70%
 | Phase QD-105 P06 | 20min | 2 tasks | 4 files |
 | Phase QD-105 P07 | 15min | 2 tasks | 4 files |
 | Phase QD-105 P08 | 20min | 2 tasks | 1 files |
+| Phase QD-106 P01 | 10min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -1496,6 +1497,7 @@ Progress: [███████░░░] 70%
 - [Phase QD-105]: 105-04: the claimed half-open window is resetTimeoutMillis + probeBoundMillis; a claim at the unclaimed limit is lost
 - [Phase QD-105]: 105-06: D-11 read as text added in place; every existing line of BEH-QD-251, BEH-QD-379 and INV-QD-052 kept
 - [Phase QD-105]: 105-08: the AX-08 id scan's one match is the spec/README.md Change History cell, proven old text by identical token multisets at base and head
+- [Phase QD-106]: 106-01: ids reserved ADR-QD-219, CCR-QD-499; AuditPortReply.ts (no mutant under ignoreStatic) scores 100 over zero mutants via NO_MUTANT_OK in 106-mutation.mjs
 
 ### Pending Todos
 
@@ -1589,9 +1591,9 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-28T14:47:26.044Z
-Stopped at: Phase 106 context gathered
-Resume file: .planning/phases/QD-106-audit-staging-has-its-own-breaker/106-CONTEXT.md
+Last session: 2026-11-28T15:54:18.852Z
+Stopped at: Completed QD-106-01-PLAN.md
+Resume file: None
 
 ## Operator Next Steps
 
