@@ -175,3 +175,16 @@ package (`SeededQuestion.test.ts`: `Tests  6 failed | 22 passed (28)`).
     open: unseenProvider :: 3 failing
 
 Both keys are closed by plan `103-12`.
+
+## Re-verification: the record is the registry's (2026-11-28)
+
+Owner decision: "Key on the registry" (asked once). Red rows committed in `236d73f8` before the source change in `3a330716`:
+
+```
+     × RO23 a seed hydrated through an atom set never carried is spent by a change another set held
+     × two atom sets on one registry share one record
+     × an atom set that never wrote reads the record its registry's other set kept
+      Tests  3 failed | 41 passed (44)
+```
+
+RO24 (the control) passed red and green. After `3a330716`: `packages/react` 843 passed. The first `RegistryOwner.ts` mutation run left one survivor (`:85`, the seed set carried from the build, `[seed.atoms]` → `[]`); RO25 (`8434d43a`) kills it, checked by hand with the mutant applied (RO25 fails, 24 pass), then Stryker: 30 killed, 0 survived. Floor: `SeedStanding.ts` 61 killed, `SubjectAtom.ts` 13 killed, 0 survived (`103-mutation-floor-gap.json`, close head `3a330716`).
