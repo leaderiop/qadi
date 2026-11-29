@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-221                                                       |
-> | Revision       | 1.5                                                                |
+> | Revision       | 1.6                                                                |
 > | Effective Date | 2026-11-29                                                         |
 > | Status         | Accepted — amends ADR-QD-216, ADR-QD-094 and ADR-QD-133            |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.5 (2026-11-29): CCR-QD-501: the close re-taken after the second code review, its scores in the consequences<br>1.4 (2026-11-29): decision 9 extended after the second code review: a key spends its own length before its name is written; an array length is coerced with ToNumber, so a bigint is Unreadable; a Date keys only when its own getTime and toISOString agree with its intrinsic time; a proxy whose ownKeys answer changes between calls is a named residual (CCR-QD-501)<br>1.3 (2026-11-29): CCR-QD-501 completed: the close's scores in its consequences<br>1.2 (2026-11-29): decision 9 added after the code review: a close concatenates and an object sorts by name, so arrays and objects close in linear time; a key counts its escapes; own keys are listed once; a Date whose time is not a number is refused; an array length is ToLength of one coercion and none passes 2^32 - 1; a Map entry is read by index. Complexity and Consequences state the Set and Map nest as O(limit x its depth), measured; decision 7's slot tally names arrays, and the Iterable.take row says how a cap at or below zero refuses (CCR-QD-501)<br>1.1 (2026-11-29): the Related list links BEH-QD-847 and INV-QD-450, which now exist, and the planning-local decision markers are removed; no decision changes (CCR-QD-501)<br>1.0 (2026-11-29): accepted (CCR-QD-501)                            |
+> | Change History | 1.6 (2026-11-29): decision 9 extended after the third code review: the question key's fast path reads an array's length with ToNumber and a Set's size once, as the walk does, and answers only where the walk would key the same value to the same text; the walk is stated to succeed only when the text fits and to refuse a container whose claimed length or size is over the limit though its members would fit (CCR-QD-501)<br>1.5 (2026-11-29): CCR-QD-501: the close re-taken after the second code review, its scores in the consequences<br>1.4 (2026-11-29): decision 9 extended after the second code review: a key spends its own length before its name is written; an array length is coerced with ToNumber, so a bigint is Unreadable; a Date keys only when its own getTime and toISOString agree with its intrinsic time; a proxy whose ownKeys answer changes between calls is a named residual (CCR-QD-501)<br>1.3 (2026-11-29): CCR-QD-501 completed: the close's scores in its consequences<br>1.2 (2026-11-29): decision 9 added after the code review: a close concatenates and an object sorts by name, so arrays and objects close in linear time; a key counts its escapes; own keys are listed once; a Date whose time is not a number is refused; an array length is ToLength of one coercion and none passes 2^32 - 1; a Map entry is read by index. Complexity and Consequences state the Set and Map nest as O(limit x its depth), measured; decision 7's slot tally names arrays, and the Iterable.take row says how a cap at or below zero refuses (CCR-QD-501)<br>1.1 (2026-11-29): the Related list links BEH-QD-847 and INV-QD-450, which now exist, and the planning-local decision markers are removed; no decision changes (CCR-QD-501)<br>1.0 (2026-11-29): accepted (CCR-QD-501)                            |
 
 ---
 
@@ -159,11 +159,30 @@ key's reference definition (decision 1), so those three are reproduced on it by 
    - **A `Map`'s copied entries are read by index**, `entry[0]` and `entry[1]`, as a real entry is read, so no entry's own
      iterator or `return()` runs. An entry that is not an array is `Unreadable`, as one that is not iterable was, rather
      than keyed as `undefined=undefined`.
+   - **The question key's fast path answers only where the budgeted walk would key the same value to the same text.**
+     `questionEncoder` writes a dense array and a `Set` of primitives without the walk's frames. It read an array's `length`
+     with `Number(...)`, which converts a bigint where the walk's unary plus throws, so a proxy over `[1, 2, 3, 4, 5]`
+     whose `length` answered `5n` was keyed under the real array's text and refused `Unreadable` by `requestKey`; it now
+     reads `+array.length`, once, and a bigint throws inside the question key's own catch, which hands the whole rest to
+     the plain walk. It never read a `Set`'s `size` at all, so a proxy whose `size` was `2n`, a symbol, a getter that
+     throws, or `1e9` was keyed `S{d1;,d2;}` where the walk refuses it. It now reads `size` once, before the members and
+     after the prototype and own-key checks, as the walk does: a `size` that throws is the question key's catch, a `size`
+     that is not a number is handed to the plain walk, and so is one for which 2 plus the size is over the limit, which the
+     walk refuses at its size check. A real `Set` and a real array write the text they wrote, by the same writer; a
+     `Set` that is over the limit is handed to the plain walk, as it was when a member failed to fit.
 
 **The order in `classify`**, for a container: the size check first (an array's `length`, a `Set`'s `size`, twice a `Map`'s
 `size`), then the bounded copy, then the check against what was copied, then the slot count. It is the only order in which
 an honest large container is refused without iterating a member: a 100,000-member `Set` refuses at the size check with
 zero calls to its iterator. The copy and the second check are what a lying `size` meets.
+
+**The walk succeeds only when the text fits, and may refuse a text that fits.** The size check refuses a container whose
+claimed length or size is over the limit before a member is read, so a proxy over `Set {1, 2}` whose `size` answers `1e9`
+is `TooLarge` though its members would write ten code units, and an unbudgeted `canonicalKey` keys it. Where the budget
+holds, then, the walk's success implies a text of at most the limit, and the converse does not hold for a container that
+claims more than it holds. A refusal is sound: it costs a request its key and fails closed. The question key answers the
+same on every path: where the walk would refuse a claim, the fast path answers `undefined` or hands the value to the plain
+walk, so the refusal comes from the walk whichever writer a position reaches.
 
 **Complexity.** The size check is O(1) per container. A `Set` copy makes at most `remaining + 1` `next()` calls and a `Map`
 copy at most `floor(remaining / 2) + 1`. The slot count is O(1) per container. Closing an array or an object is O(its
