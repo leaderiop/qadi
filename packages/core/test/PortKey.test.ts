@@ -1076,6 +1076,8 @@ describe("the budgeted walk at its edges", () => {
     const hidden = listing(["a"], ["a", symbol]);
     assert.deepStrictEqual(requestKey(hidden.value), Result.succeed('{"a":d1;}'));
     assert.strictEqual(hidden.calls.count, 1);
+    // The named residual: `Equal` lists again and sees the symbol, so it does not grant the equality this text
+    // shares with a plain `{ a: 1 }`. No key can agree with a listing that changes between calls.
     // A second listing that holds only the symbol would key the object as `{}`.
     const swapped = listing(["a"], [symbol]);
     assert.deepStrictEqual(requestKey(swapped.value), Result.succeed('{"a":d1;}'));

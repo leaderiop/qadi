@@ -72,20 +72,23 @@
  * 1,000,000-element array, or a string as long, from being allocated before the
  * refusal.
  *
- * Each walk and copy has a stated cost. The size pre-check is O(1) per container.
- * An array's `length` is read once and coerced once, then taken as `ToLength` takes
- * it (a bigint is `Unreadable`, as `ToLength` throws on one), and its frame is lazy, so a length that changes or coerces anew after that
- * read is not read again and no list of children is built; a length past
- * 2^32 - 1, which no array has, is `Unreadable`. An object's own keys are listed
- * once. A `Set` or `Map` is copied through its own iterator
- * with `Iterable.take`, at most `remaining + 1` `next()` calls for a `Set` and
- * `floor(remaining / 2) + 1` for a `Map` (the size check before it has refused
- * when `spent + 2` passes the limit, so a set or map that reports a small size and
- * never ends is cut off); the copy is checked against the budget again, so what it
- * found is counted, not what it claimed, and a `Map`'s copied entries are read by
- * index. The walk also counts the child slots of every container it has entered,
- * O(1) per container, and refuses once they pass the limit, so a chain of
- * containers that each claim many children is refused within the budget.
+ * Each walk and copy has a stated cost. The size pre-check is O(1) per container. An
+ * array's `length` is read once and coerced once, then taken as `ToLength` takes it (a
+ * bigint is `Unreadable`, as `ToLength` throws on one), and its frame is lazy, so a
+ * length that changes or coerces anew after that read is not read again and no list of
+ * children is built; a length past 2^32 - 1, which no array has, is `Unreadable`. An
+ * object's own keys are listed once. That cannot make the key agree with `Equal` for a
+ * proxy whose `ownKeys` answers differently on each call: the key is the walk's one
+ * answer, and `Equal` lists again, so it need not see the same keys. That is a named
+ * residual of ADR-QD-221. A `Set` or `Map` is copied through its own iterator with
+ * `Iterable.take`, at most `remaining + 1` `next()` calls for a `Set` and
+ * `floor(remaining / 2) + 1` for a `Map` (the size check before it has refused when
+ * `spent + 2` passes the limit, so a set or map that reports a small size and never
+ * ends is cut off); the copy is checked against the budget again, so what it found is
+ * counted, not what it claimed, and a `Map`'s copied entries are read by index. The
+ * walk also counts the child slots of every container it has entered, O(1) per
+ * container, and refuses once they pass the limit, so a chain of containers that each
+ * claim many children is refused within the budget.
  *
  * A container's close concatenates its children's texts rather than joining them,
  * and an object sorts its entries by their names alone, so neither copies a child's
