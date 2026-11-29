@@ -15,8 +15,10 @@
  *   from `null` and `±Infinity`: `Equal` has `-0` equal to `0` and `NaN` to
  *   `NaN`.
  * - A `Date` by its time; every invalid `Date` keys alike, as `Equal` has them. One
- *   whose `getTime` answers anything but a number is refused, because its text could
- *   write the delimiters of the tokens after it.
+ *   whose own `getTime`, or for a valid one its own `toISOString`, answers other than
+ *   its intrinsic time is refused: `Equal` reads both, so its key could claim an
+ *   equality `Equal` denies, and a `getTime` that is not a number could write the
+ *   delimiters of the tokens after it.
  * - A `RegExp` by its source and flags (`String(x)`), which is what `Equal`
  *   compares.
  * - An array by its indices only: a hole keys as `undefined`, and an extra own
@@ -334,9 +336,13 @@ export const walkKey = <E>(
     // their subclass, so the key does too; it checks the first two before an
     // `Equal` implementation of the value's own.
     if (child instanceof Date) {
-      // An instance's own `getTime` could answer text that writes its own delimiters.
-      const time: unknown = child.getTime();
-      return typeof time === "number" ? Result.succeed(`D${String(time)};`) : unkeyable("instance", brandOf(child));
+      // `Equal` hashes a valid Date's own `toISOString` and compares its own `getTime`, so both must agree with
+      // its intrinsic time; the intrinsic read throws for a receiver that is not a Date, which is `Unreadable`.
+      const time = Date.prototype.getTime.call(child);
+      const agrees =
+        Object.is(child.getTime(), time) &&
+        (Number.isNaN(time) || child.toISOString() === Date.prototype.toISOString.call(child));
+      return agrees ? Result.succeed(`D${String(time)};`) : unkeyable("instance", brandOf(child));
     }
     if (child instanceof RegExp) {
       return (

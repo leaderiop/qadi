@@ -1093,6 +1093,20 @@ describe("the budgeted walk at its edges", () => {
     assert.deepStrictEqual(requestKey(new Date(Number.NaN)), Result.succeed("DNaN;"));
   });
 
+  it("a Date keys only when its own getTime and toISOString agree with its time, as Equal reads both", () => {
+    const refused = Result.fail(KeyRefusal.Unkeyable({ path: [], kind: "instance", brand: "Date" }));
+    const lyingTime = new Date(0);
+    Object.defineProperty(lyingTime, "getTime", { value: () => 5 });
+    assert.deepStrictEqual(requestKey(lyingTime), refused);
+    assert.deepStrictEqual(requestKey(new Date(5)), Result.succeed("D5;"));
+    const lyingText = new Date(0);
+    Object.defineProperty(lyingText, "toISOString", { value: () => new Date(5).toISOString() });
+    assert.deepStrictEqual(requestKey(lyingText), refused);
+    // A real Date, valid or invalid, keys by its time as before.
+    assert.deepStrictEqual(requestKey(new Date(0)), Result.succeed("D0;"));
+    assert.deepStrictEqual(requestKey(new Date(Number.NaN)), Result.succeed("DNaN;"));
+  });
+
   it("the refusal sentence names where and the limit, never the value", () => {
     const root = requestKey("x".repeat(300_000));
     assert.strictEqual(
