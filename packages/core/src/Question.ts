@@ -19,7 +19,7 @@ import type { WirePath } from "./JsonRefusal.ts";
 import { DEFAULT_MAX_DEPTH } from "./Policy.ts";
 import type { Policy } from "./Policy.ts";
 import { KeyRefusal } from "./PortDescription.ts";
-import { walkKey } from "./PortKey.ts";
+import { decimalLongerThan, walkKey } from "./PortKey.ts";
 import type { Resource } from "./Resource.ts";
 
 /**
@@ -284,7 +284,10 @@ const leafToken = (value: unknown, limit: number): string | undefined => {
           : typeof value === "number"
             ? `d${String(value)};`
             : typeof value === "bigint"
-              ? `b${String(value)};`
+              ? // A bigint longer than the whole limit cannot fit, so its text is not written.
+                decimalLongerThan(value, limit)
+                ? undefined
+                : `b${String(value)};`
               : typeof value === "string" && value.length + 3 <= limit
                 ? `s${JSON.stringify(value)}`
                 : undefined;

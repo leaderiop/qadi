@@ -19,7 +19,7 @@ import { customPredicatePort } from "../src/CustomPredicate.ts";
 import { describeKeyRefusal, KeyRefusal } from "../src/PortDescription.ts";
 import { hasCustom } from "../src/Policy.ts";
 import type { WirePath } from "../src/JsonRefusal.ts";
-import { byCodeUnit, canonicalKey, PORT_KEY_BOUND, walkKey } from "../src/PortKey.ts";
+import { byCodeUnit, canonicalKey, decimalLongerThan, PORT_KEY_BOUND, walkKey } from "../src/PortKey.ts";
 import { requestKey } from "../src/PortKey.ts";
 import { QUESTION_KEY_BOUND } from "../src/Question.ts";
 import { questionKey, questionOf } from "../src/Question.ts";
@@ -875,6 +875,31 @@ describe("a bigint is refused with the refusal its decimal text gives", () => {
     }
   });
 
+  describe("a bigint of 2^28 bits, whose text takes seconds to write, is refused without writing it", () => {
+    // Nothing here is timed: a walk that wrote this text first would answer the same, after about 25 s, and the
+    // runner's own timeout is what fails it, the way the child-process rows' deadline does for the largest bigint.
+    const huge = 1n << (2n ** 28n - 1n);
+    const hugeNegative = -huge;
+
+    it.each([
+      ["a request", huge],
+      ["a negative bigint", hugeNegative],
+    ])("%s at the root is refused at the root", (_name, n) => {
+      assert.deepStrictEqual(requestKey(n), Result.fail(KeyRefusal.TooLarge({ path: [], limit: PORT_KEY_BOUND })));
+    });
+
+    it("a bigint after other values is refused at its own index", () => {
+      assert.deepStrictEqual(
+        requestKey(["alice", { n: huge }]),
+        Result.fail(KeyRefusal.TooLarge({ path: [1, "n"], limit: PORT_KEY_BOUND })),
+      );
+    });
+
+    it("a bigint is refused at any limit, the limit's overflow and not a throw", () => {
+      for (const limit of [1, 100, 2 ** 20]) assert.deepStrictEqual(budgeted(huge, limit), Result.fail(over([])));
+    });
+  });
+
   describe("at the bound a request has", () => {
     // The room a bigint at the root has: its token is `b`, its digits with any sign, and `;`.
     const ROOM = PORT_KEY_BOUND - 2;
@@ -905,6 +930,39 @@ describe("a bigint is refused with the refusal its decimal text gives", () => {
         Result.fail(KeyRefusal.TooLarge({ path: [0], limit: PORT_KEY_BOUND })),
       );
     });
+  });
+});
+
+describe("decimalLongerThan", () => {
+  /** The smallest power of two the bound refuses at `limit`: at least 10^limit, and one more doubling for rounding. */
+  const power = (limit: number): bigint => 2n ** BigInt(Math.ceil(limit * Math.log2(10)) + 1);
+
+  it.each([1, 2, 3, 10, 100, 1000, 262_144])("at limit %i it refuses its power of two and nothing under it, either sign", (limit) => {
+    assert.isTrue(decimalLongerThan(power(limit), limit));
+    assert.isTrue(decimalLongerThan(-power(limit), limit));
+    assert.isFalse(decimalLongerThan(power(limit) - 1n, limit));
+    assert.isFalse(decimalLongerThan(-(power(limit) - 1n), limit));
+  });
+
+  it("never refuses a bigint whose text fits, at any limit", () => {
+    for (let limit = 1; limit <= 300; limit++) {
+      // `limit` digits, and a negative one with `limit - 1` digits and its sign.
+      assert.isFalse(decimalLongerThan(10n ** BigInt(limit) - 1n, limit), `${limit} digits`);
+      assert.isFalse(decimalLongerThan(-(10n ** BigInt(limit - 1) - 1n), limit), `${limit - 1} digits and a sign`);
+    }
+  });
+
+  it("refuses every bigint at a limit under one, which holds no text", () => {
+    assert.isTrue(decimalLongerThan(0n, 0));
+    assert.isTrue(decimalLongerThan(5n, -3));
+    assert.isFalse(decimalLongerThan(0n, 1));
+  });
+
+  it("proves nothing at a limit that is not a size", () => {
+    assert.isFalse(decimalLongerThan(10n ** 400n, Number.NaN));
+    assert.isFalse(decimalLongerThan(10n ** 400n, Number.POSITIVE_INFINITY));
+    assert.isFalse(decimalLongerThan(10n ** 400n, 2 ** 60));
+    assert.isTrue(decimalLongerThan(10n ** 400n, 399));
   });
 });
 

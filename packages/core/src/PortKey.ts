@@ -100,15 +100,16 @@
  * O(limit × the depth of that nest): measured, a nest of `Set{child, Set{}}` 65,000
  * deep refuses in about 2.4 s. A JSON-decoded value holds no `Set` or `Map`, so only
  * host code that builds them meets it. Apart from that, a refusal costs O(limit)
- * reads, allocations and time. Two more costs stay O(the value's own size) and are
- * the accepted residuals of ADR-QD-221: one own-key listing per visited object, which
- * a proxy that fabricates its keys can make abort the process, and a bigint's decimal
- * conversion, which at its largest stalls for minutes.
+ * reads, allocations and time. One more cost stays O(the value's own size) and is the
+ * accepted residual of ADR-QD-221: one own-key listing per visited object, which a
+ * proxy that fabricates its keys can make abort the process. A bigint's text is not
+ * written when its size alone proves it too long for the room left ({@link decimalLongerThan}),
+ * so a huge one costs one shift, and never the conversion that takes minutes.
  *
  * `canonicalKey` is this walk with no budget, which skips every check.
  * {@link requestKey} is this walk under {@link PORT_KEY_BOUND}, the key every port
  * request takes (ADR-QD-221): a host value too large to key is a
- * {@link KeyRefusal.TooLarge}, and, apart from the residuals named above, never an
+ * {@link KeyRefusal.TooLarge}, and, apart from the residual named above, never an
  * abort, a hang or an allocation the value's own size chooses.
  */
 import * as Equal from "effect/Equal";
@@ -253,6 +254,28 @@ const MAX_ARRAY_LENGTH = 2 ** 32 - 1;
 const toLength = (claimed: number): number =>
   Math.max(0, Math.min(Math.floor(claimed) || 0, Number.MAX_SAFE_INTEGER));
 
+/**
+ * Whether the decimal text of `n`, its sign included, is proved longer than `limit` code units by `n`'s size alone.
+ *
+ * Writing a bigint's text takes time in the size of the bigint, minutes at the largest an engine holds, so the
+ * walk and the question encoder ask this before they write one. A magnitude of at least 10^`limit` has more than
+ * `limit` digits, and a power of two at or past 10^`limit` is found with one shift, so no power of ten is built.
+ * The bound is one-sided: `true` is always right, and `false` proves nothing, so a bigint between 10^`limit` and
+ * that power of two is written, a text of a few hundred thousand digits at the limits a key has, and the walk's own
+ * count refuses it if it is too long. The bound takes the whole limit and not the room left after what the walk has
+ * spent, so that count decides every refusal the bound does not.
+ *
+ * Package-private: exported for `Question.ts` and for its test, and not in the barrel.
+ */
+export const decimalLongerThan = (n: bigint, limit: number): boolean => {
+  if (limit < 1) return true;
+  // 2^bits is at least 10^limit; the one added absorbs the rounding of the product.
+  const bits = Math.ceil(limit * Math.log2(10)) + 1;
+  // No bigint has that many bits: a `limit` past this is not one anyone set, and `NaN` has no size.
+  if (!Number.isSafeInteger(bits)) return false;
+  return (n < 0n ? -n : n) >> BigInt(bits) !== 0n;
+};
+
 /** The refusal a throw at `path` is. `path` is copied, because a walk moves it on. */
 const unreadable = (path: WirePath, error: unknown): KeyRefusal =>
   KeyRefusal.Unreadable({ path: [...path], message: thrownMessage(error) });
@@ -336,7 +359,12 @@ export const walkKey = <E>(
     if (child === null) return Result.succeed("n");
     if (typeof child === "boolean") return Result.succeed(child ? "t" : "f");
     if (typeof child === "number") return Result.succeed(`d${String(child)};`);
-    if (typeof child === "bigint") return Result.succeed(`b${String(child)};`);
+    if (typeof child === "bigint") {
+      // A bigint longer than the whole limit cannot fit whatever has been spent, so its text is not written.
+      return budget !== undefined && decimalLongerThan(child, budget.limit)
+        ? Result.fail(budget.overflow([...path]))
+        : Result.succeed(`b${String(child)};`);
+    }
     if (typeof child === "string") {
       return exceeds(child.length + 3) ?? Result.succeed(`s${JSON.stringify(child)}`);
     }
@@ -493,7 +521,7 @@ const portBudget: KeyBudget<KeyRefusal> = {
 /**
  * The key every port request takes: `value`'s key, or why it has none, refusing
  * past {@link PORT_KEY_BOUND} code units in O(the bound) reads, apart from the
- * residuals the module comment names.
+ * residual the module comment names.
  *
  * It is {@link walkKey} under `PORT_KEY_BOUND`, never a second walker, and within
  * the bound it returns the text {@link canonicalKey} does. Never throws.

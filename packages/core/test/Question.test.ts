@@ -11,6 +11,7 @@ import type { AuthSubject } from "../src/AuthSubject.ts";
 import { eq, subjectId } from "../src/Matcher.ts";
 import { allOf, hasAction, hasResourceAttribute, hasRole, makeRoleName } from "../src/Policy.ts";
 import type { Policy, RoleName } from "../src/Policy.ts";
+import { KeyRefusal } from "../src/PortDescription.ts";
 import { toPredicate } from "../src/Predicate.ts";
 import { canonicalKey, walkKey } from "../src/PortKey.ts";
 import { QUESTION_KEY_BOUND, questionEncoder, questionKey, questionOf } from "../src/Question.ts";
@@ -948,6 +949,42 @@ describe("the encoder behind questionKey (ADR-QD-216)", () => {
       assert.strictEqual(standIn.value(null, 0), undefined);
       assert.strictEqual(standIn.value("x".repeat(2000), 1000), undefined);
       assert.strictEqual(standIn.value(cycle, 10_000), `${"[".repeat(32)}${handed}${"]".repeat(32)}`);
+    });
+  });
+
+  describe("a bigint is written only when its text can fit the limit", () => {
+    // `b`, its digits with any sign, and `;`.
+    const LIMIT = 1000;
+    const digits = LIMIT - 2;
+
+    it("writes the longest bigint that fits, positive and negative", () => {
+      const positive = 10n ** BigInt(digits) - 1n;
+      const negative = -(10n ** BigInt(digits - 1) - 1n);
+      assert.strictEqual(standIn.value(positive, LIMIT), `b${positive};`);
+      assert.strictEqual(standIn.value(negative, LIMIT), `b${negative};`);
+    });
+
+    it("answers nothing for the next bigint, one digit longer, whose text is one over", () => {
+      assert.strictEqual(standIn.value(10n ** BigInt(digits), LIMIT), undefined);
+      assert.strictEqual(standIn.value(-(10n ** BigInt(digits - 1)), LIMIT), undefined);
+    });
+
+    it("answers nothing for a bigint of 2^28 bits at once, as the runner's timeout is what fails a text written first", () => {
+      // Writing its text takes about 25 s and answers the same, so nothing here is timed.
+      const huge = 1n << (2n ** 28n - 1n);
+      assert.strictEqual(standIn.value(huge, QUESTION_KEY_BOUND), undefined);
+      assert.strictEqual(real.value(-huge, QUESTION_KEY_BOUND), undefined);
+    });
+
+    it("refuses a question whose subject holds a bigint of 2^28 bits, at the bigint, with the question's bound", () => {
+      const huge = 1n << (2n ** 28n - 1n);
+      const asked = questionOf(subjectWith({ attributes: { n: huge } }), policy);
+      const refused = questionKey(asked);
+      assert.isTrue(Result.isFailure(refused));
+      assert.deepStrictEqual(
+        Result.isFailure(refused) ? refused.failure : undefined,
+        KeyRefusal.TooLarge({ path: [1, "attributes", "n"], limit: QUESTION_KEY_BOUND }),
+      );
     });
   });
 
