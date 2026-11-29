@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-159                                   |
-> | Revision       | 1.8                                            |
+> | Revision       | 1.9                                            |
 > | Effective Date | 2026-11-15                                     |
-> | Status         | Accepted — amends ADR-QD-044; amended 2026-11-19 (ADR-QD-171) |
+> | Status         | Accepted — amends ADR-QD-044; amended 2026-11-19 (ADR-QD-171); amended 2026-11-28 (ADR-QD-219) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.8 (2026-11-19): amended: the decision log's isolate catches (W6, W7) and C4 are deleted; the emitter's containment covers the log (ADR-QD-171, CCR-QD-449)<br>1.7 (2026-11-15): The W0 row cites E1-E15, as the classification does<br>1.6 (2026-11-15): E15 is a hostile-cause regression row; E9 alone pins the rendering containment; the table's A rows are A1-A8 and W5 points at the member report<br>1.5 (2026-11-15): the exact four annotation keys are pinned; the cause-rendering clause says the rendering runs inside the report's own containment; row E15 (ARCH-93, CCR-QD-437)<br>1.4 (2026-11-15): the fan-out's member line carries the emitter's four keys, both built by one report in SinkReport.ts, which also holds sinkName (ARCH-93, CCR-QD-437)<br>1.3 (2026-11-15): the report names the tag and evaluation id read before the sink runs, and unknown when they cannot be read; rows E13, E14 (ARCH-93, CCR-QD-437)<br>1.2 (2026-11-15): The record tag literal reads Obligations, as the code emits<br>1.1 (2026-11-15): Related: BEH-QD-566 to BEH-QD-570, INV-QD-337 and INV-QD-338 (ARCH-93, CCR-QD-437)<br>1.0 (2026-11-15): Initial (ARCH-93, CCR-QD-437) |
+> | Change History | 1.9 (2026-11-28): amended: the commit site under the staging breaker (ADR-QD-219, CCR-QD-499)<br>1.8 (2026-11-19): amended: the decision log's isolate catches (W6, W7) and C4 are deleted; the emitter's containment covers the log (ADR-QD-171, CCR-QD-449)<br>1.7 (2026-11-15): The W0 row cites E1-E15, as the classification does<br>1.6 (2026-11-15): E15 is a hostile-cause regression row; E9 alone pins the rendering containment; the table's A rows are A1-A8 and W5 points at the member report<br>1.5 (2026-11-15): the exact four annotation keys are pinned; the cause-rendering clause says the rendering runs inside the report's own containment; row E15 (ARCH-93, CCR-QD-437)<br>1.4 (2026-11-15): the fan-out's member line carries the emitter's four keys, both built by one report in SinkReport.ts, which also holds sinkName (ARCH-93, CCR-QD-437)<br>1.3 (2026-11-15): the report names the tag and evaluation id read before the sink runs, and unknown when they cannot be read; rows E13, E14 (ARCH-93, CCR-QD-437)<br>1.2 (2026-11-15): The record tag literal reads Obligations, as the code emits<br>1.1 (2026-11-15): Related: BEH-QD-566 to BEH-QD-570, INV-QD-337 and INV-QD-338 (ARCH-93, CCR-QD-437)<br>1.0 (2026-11-15): Initial (ARCH-93, CCR-QD-437) |
 
 ---
 
@@ -204,3 +204,14 @@ environment, record })`, which reads no record field, so W6 could no longer fire
 a log's `record` now propagates like any sink's, and Decision 1's containment reports it once. The classification's W6 and
 W7 rows, the bullet above that keeps them, and the "Found while planning" C4 bullet are history; BEH-QD-569's table drops
 them (the specification amendment that follows).
+
+## Amendment (2026-11-28, ADR-QD-219, CCR-QD-499)
+
+The W10 site, `catchCause(... WrittenStaging.CommitFailed({ cause }))`, is now the commit's permit in the sink
+(`commitEntry` in `AuditDecisionSinkLive.ts`), under the staging breaker
+([ADR-QD-219](./219-audit-staging-runs-under-its-own-breaker.md)). A failed commit is still a value, `CommitFailed`, and a
+commit the staging breaker refuses is a value too, `CommitShed`: both are reported by the one report path
+(`describeAuditWriteOutcome`), `CommitShed` with its own warning that the entry is durable in the trail and its staged copy
+stays marked uncommitted because the staging breaker is open. No line is written at the site, so the row's disposition,
+keep, and its "a value, not a log" classification stand. The row's `AuditDecisionSinkLive.ts:203` is the site as it was when
+this decision was accepted; the inventory's other audit rows (W8, W9) are untouched.
