@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 106
 current_phase_name: Audit staging has its own breaker
 status: executing
-stopped_at: Completed QD-106-10-PLAN.md
-last_updated: "2026-11-29T08:30:48.823Z"
+stopped_at: Completed 106-09-PLAN.md
+last_updated: "2026-11-29T08:41:53.068Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase 106 execution started
-state_head: d70aeadb8e3679b01522f7ed4b6ef713b8271474
+state_head: 5114fed0e6af0e6f23b864ee591f1b45aa1090e1
 progress:
   total_phases: 10
   completed_phases: 7
   total_plans: 87
-  completed_plans: 84
+  completed_plans: 85
   percent: 70
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 ## Current Position
 
 Phase: 106 (Audit staging has its own breaker) — EXECUTING
-Plan: 10 of 12
+Plan: 11 of 12
 Status: Ready to execute
 Last activity: 2026-11-28 — Phase 106 execution started
 
@@ -836,6 +836,7 @@ Progress: [███████░░░] 70%
 | Phase QD-106 P07 | 25min | 3 tasks | 3 files |
 | Phase QD-106 P08 | 25min | 3 tasks | 8 files |
 | Phase QD-106 P10 | 15min | 2 tasks | 5 files |
+| Phase QD-106 P09 | 25min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -1512,6 +1513,7 @@ Progress: [███████░░░] 70%
 - [Phase QD-106]: A breaker is told its transitions metric (required option); trail and staging metrics are separate declarations
 - [Phase QD-106]: 106-07: a design-forced row moves the assertion, not the fixture, when a never-failing staging store would stop the test testing a staging timeout
 - [Phase QD-106]: 106-08: the shed scene (sendTarget) is written once in driveExit.ts and both leaf harnesses call it; the class (b) lost-agreement edits landed with the harness commit because LEAVES is keyed by LeafPath
+- [Phase QD-106]: A statement the shipped sink falsified is restated in the spec even when the plan did not list it (BEH-QD-379, BEH-QD-251's lost-entry requirement, the overview), each under its own amendment note
 
 ### Pending Todos
 
@@ -1605,8 +1607,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-29T08:30:48.450Z
-Stopped at: Completed QD-106-10-PLAN.md
+Last session: 2026-11-29T08:41:52.685Z
+Stopped at: Completed 106-09-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
