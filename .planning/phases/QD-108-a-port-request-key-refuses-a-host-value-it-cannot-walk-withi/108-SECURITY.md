@@ -26,6 +26,7 @@ created: "2026-11-29"
 > - Round 3, WR-08..09 and IN-15 (`9b91a240..17ea905c`): the question key's fast path reads `+array.length` and a `Set`'s `size` once, as the walk does.
 >
 > T-108-05, 09, 19, 21 and 22 are judged against that shipped code ("closed, judged at HEAD"). The shipped source has not changed since `82fa6e62`.
+> The shipped source changed once more, after the verification: `251b0177` refuses a bigint by its size before its text is written, which closes AR-108-01 below.
 >
 > **How it was checked:** at ASVS level 1, at HEAD `f85ab446`. Every mitigation was grepped in the implementation and its tests. This audit then ran, each after two quiet checks 3 s apart:
 > - the phase's eight test files: 520 passed, `PortKeyAbort.test.ts` 14 of 14 in child processes;
@@ -89,7 +90,7 @@ created: "2026-11-29"
 
 | Risk ID | Threat Ref | Rationale | Accepted By | Date |
 |---------|------------|-----------|-------------|------|
-| AR-108-01 | T-108-09 | A huge bigint leaf. `String(big)` costs about 90 ns a bit: 24 s at 2^28 bits and 114 s at 2^30, V8's maximum. There is no abort at the default heap, and the answer is a typed `TooLarge`. This is ADR-QD-216's accepted cost, O(the value's own size). An O(1) refusal, a comparison against `10n ** BigInt(limit)`, is named as a follow-up (ADR-QD-221 `:284-289`). | autonomous run | 2026-11-29 |
+| AR-108-01 | T-108-09 | **Fixed in 251b0177.** A huge bigint leaf: `String(big)` costs about 90 ns a bit, 24 s at 2^28 bits and 114 s at 2^30, V8's maximum, before the typed `TooLarge`. The walk and the question key's encoder now ask `decimalLongerThan` before they write a bigint's text, one shift against a power of two at or above 10^limit, and refuse with the refusal the text gives. A bigint of 2^30 bits is refused in 0.18 s whole (the base: 114.05 s), and 81,373 comparisons against the base found no difference (`108-RED-EVIDENCE.md`, "Verification fix"). No longer accepted (ADR-QD-221 decision 9). | autonomous run (accepted), fixed by the orchestrator's decision | 2026-11-29 |
 | AR-108-02 | T-108-09 | A fabricated `ownKeys` list. V8 materialises every key a trap claims. No JavaScript API takes a bound on an own-key listing, so no walk can bound it, and a RED row could not go green. A claim of 2^32 - 1 or 2^30 is already `Unreadable` (`PortKey.test.ts:1061-1066`). This is the one named exception to "no host value aborts the walk", and it holds for every own-key listing in the library (ADR-QD-221 `:290-295`). | autonomous run | 2026-11-29 |
 | AR-108-03 | T-108-05 | `readRows`, deferred. `[...rows]` (`PortKey.ts:524-527`) aborts on a proxied row list that claims 2^32 - 1 (`SIGABRT`, 0.91 s). The list is a fixture constructor's input, not a port request. A fix needs a bound on the row count, which is a decision of its own. There is no RED row (ADR-QD-221 `:280-283`). | autonomous run | 2026-11-29 |
 | AR-108-04 | T-108-09 | A `Set`/`Map` nest takes O(limit × nesting depth): `Set{child, Set{}}` refuses in 2.41 s at 65,000 deep. Closing a `Set` sorts its members' texts, and V8 flattens two texts that share a first code unit to compare them. A JSON-decoded value holds no `Set` or `Map`. A fix needs an order of the members that compares no text, which is a decision of its own (ADR-QD-221 `:306-312`; `PortKey.ts:97-102`). | autonomous run | 2026-11-29 |

@@ -313,3 +313,149 @@ regression), and it is what kills a `>` to `>=` mutant on the size check, which 
 
 **Text and refusal kept.** The suite of `packages/core`, `packages/devtools` and `packages/react` ran 6,604 passes with these three rows
 (and the 108-06 row, amended first) the only failures before they were amended, so no other existing assertion moved.
+
+## Verification fix
+
+Source: `108-VERIFICATION.md`, the bigint half of its gap, decided by the orchestrator in the autonomous run: a bigint is measured
+before its text is written. The other half, a fabricated `ownKeys` list, is accepted by the orchestrator and gets no row.
+
+**Commits.** `328dee0c` the rows (RED on `4a209252`'s source), `251b0177` the fix, `981cc2bc` the spec.
+
+**RED, child process.** The rows are in `PortKeyAbort.test.ts`, the describe "a port request key refuses a bigint by its size, before
+its text is written", and run `portKeyChild.ts`'s `port-huge-bigint` and `question-huge-bigint`: a bigint of 2^30 bits, `1n << 1073741823n`
+(128 MB, V8's largest), as a custom request's subject attribute and as a question's. **They use the default heap**, not the 64 MB one: the
+value alone is 128 MB, so a 64 MB heap would abort building it, which is not what the rows pin. The deadline is 45 s (the child's `spawnSync`
+timeout); the fixed code answers in 0.18 s whole, 250 times under it, and the base takes 114.05 s of user time here, so the rows would pass at
+the base only on a machine more than 2.5 times faster than this one. A hang is red here, as the `Infinity` length row was: `run` now asserts `child.error` is
+undefined first, so a timeout reads as one and not as an abort. Run on `4a209252`'s source with the new tests
+(`pnpm vitest run packages/core/test/PortKeyAbort.test.ts packages/core/test/PortKey.test.ts`: 2 failed, 131 passed):
+
+| Row | First failure line at `4a209252` |
+| --- | -------------------------------- |
+| a custom request holding a bigint of 2^30 bits is refused (45,022 ms) | `AssertionError: the key did not finish within 45000 ms (Error: spawnSync /opt/homebrew/Cellar/node/26.13.0_2/bin/node ETIMEDOUT): expected Error: spawnSync /opt/homebrew/Cellar/nod… { …(5) } to equal undefined` |
+| a question holding a bigint of 2^30 bits is refused (45,020 ms) | the same line, for `question-huge-bigint` |
+
+The base's cost, timed alone: `time node --experimental-strip-types packages/core/test/portKeyChild.ts port-huge-bigint` on the base took
+114.05 s user, 1:54.53 total, then printed `{"outcome":"TooLarge","limit":262144,"path":[4,"attributes","n"]}`. After the fix the same command takes
+0.176 s total and prints the same line, and `question-huge-bigint` takes 0.183 s and prints `{"outcome":"TooLarge","limit":65536,"path":[1,"attributes","n"]}`.
+
+**A defect in the first commit of the rows, found by the next run and fixed by redoing that local commit (nothing had left the machine).** `portKeyChild.ts` first built the bigint at module level,
+which aborted every other child row on the 64 MB heap (14 `SIGABRT`s). It is built when a row asks, `hugeBigint()`, and `328dee0c` holds that
+version; the 14 existing rows pass at the base with it (131 passed above).
+
+**In-process rows, boundary, no clock.** In `PortKey.test.ts`, the describe "a bigint is refused with the refusal its decimal text gives":
+"gives at every limit, for every bigint near a power of ten or two, what its written text would give" (477 bigints, limits 0 to 50, at the
+root and in an array, against an oracle that writes the text first), and "at the bound a request has" (the bigint whose token is exactly
+262,144 code units keyed as `canonicalKey` keys it, the next one refused `TooLarge`, negative with its sign, and one in an array at index 0).
+They go through `requestKey` and `walkKey`, so they **pass at the base** and after the fix: they are the pins the fix must keep, the
+smallest bigint the bound refuses and the largest it lets through each giving the base's result. The bound itself is asserted in
+`decimalLongerThan`'s own describe, added with the fix (it does not exist at the base).
+
+**Mutation.** A fix that only decides sooner changes no result, so a mutant that restores writing the text first is killed by time. Rows
+with a bigint of 2^28 bits (24 s to write, as ADR-QD-221 measures it) in `PortKey.test.ts` and `Question.test.ts` are the in-process kill: nothing in them
+is timed, and the mutation runner's own timeout fails a mutant that writes first. They answer the same at the base after about 24 s each, so they are not red by assertion there.
+
+**Equivalence with the base.** `walkKey`, `canonicalKey`, `requestKey`, `questionKey` and the question encoder at `4a209252` (copied to
+`PortKeyHead.ts` and `QuestionHead.ts`, with the one import changed, beside the sources and removed after) against the fixed ones, over
+bigints just below, at and just above 10^limit and 2^bits (`bits` as `decimalLongerThan` computes it), positive and negative, at 31 limits
+(-3, 0 to 13, 16, 17, 20, 33, 50, 64, 100, 128, 500, 1,000, 4,096, 5,000, 20,000, 65,536, 100,000 and 262,144), in nine positions (the root,
+`[n]`, `["ab", n]`, `[[n]]`, `[n, n]`, `{ k: n }`, a `Set`, a `Map`'s value and its key) and three root paths (`[]`, `["x"]`, `[4, "attributes",
+"n"]`), the whole `Result` compared as JSON: **81,373 comparisons, 0 differences**
+(`node --experimental-strip-types packages/core/test/_equivalence.ts`, 300 s). The run can tell: the same script with the bound's
+`+ 1` changed to `- 10` (a bound that is too tight) found 9 differences on five limits, for example
+`b99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999;` keyed at the base and `undefined` from the
+encoder; with `- 3`, which is loose by a factor of eight and still safe, it found none, as it should. The script:
+
+```ts
+// Temporary: compares the walk and the question key at 4a209252 (PortKeyHead.ts, QuestionHead.ts) with the fixed ones.
+import * as Result from "effect/Result";
+import { makeSubject } from "../src/AuthSubject.ts";
+import { hasRole } from "../src/Policy.ts";
+import * as Fixed from "../src/PortKey.ts";
+import * as Head from "../src/PortKeyHead.ts";
+import * as FixedQ from "../src/Question.ts";
+import * as HeadQ from "../src/QuestionHead.ts";
+
+const show = (r: Result.Result<unknown, unknown>): string =>
+  JSON.stringify(Result.isSuccess(r) ? { ok: r.success } : { fail: r.failure }, (_k, v) => (typeof v === "bigint" ? `${v}n` : v));
+
+const overflow = (path: ReadonlyArray<string | number>) => ({ over: [...path] });
+let compared = 0;
+let differences = 0;
+const same = (label: string, a: string, b: string) => {
+  compared++;
+  if (a !== b) {
+    differences++;
+    console.log(`DIFFERENCE ${label}\n  head ${a.slice(0, 200)}\n  new  ${b.slice(0, 200)}`);
+  }
+};
+
+const bitsOf = (limit: number) => Math.ceil(limit * Math.log2(10)) + 1;
+const bigintsAround = (limit: number): bigint[] => {
+  const out = new Set<bigint>([0n, 1n, 9n, 10n]);
+  for (let k = Math.max(0, limit - 5); k <= limit + 3; k++) for (const d of [-1n, 0n, 1n]) out.add(10n ** BigInt(k) + d);
+  for (let b = Math.max(1, bitsOf(limit) - 3); b <= bitsOf(limit) + 2; b++) for (const d of [-1n, 0n, 1n]) out.add(2n ** BigInt(b) + d);
+  return [...out].flatMap((n) => [n, -n]);
+};
+const positions: ReadonlyArray<readonly [string, (n: bigint) => unknown]> = [
+  ["root", (n) => n],
+  ["array", (n) => [n]],
+  ["array after a string", (n) => ["ab", n]],
+  ["nested array", (n) => [[n]]],
+  ["two bigints", (n) => [n, n]],
+  ["object", (n) => ({ k: n })],
+  ["Set", (n) => new Set([n])],
+  ["Map", (n) => new Map([["k", n]])],
+  ["Map key", (n) => new Map([[n, 1]])],
+];
+const limits = [-3, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 16, 17, 20, 33, 50, 64, 100, 128, 500, 1000, 4096, 5000, 20_000, 65_536, 100_000, 262_144];
+const roots: ReadonlyArray<ReadonlyArray<string | number>> = [[], ["x"], [4, "attributes", "n"]];
+
+for (const limit of limits) {
+  for (const n of bigintsAround(Math.max(limit, 1))) {
+    for (const [name, wrap] of positions) {
+      for (const root of roots) {
+        same(`walk limit ${limit} ${name} root ${JSON.stringify(root)} n=${String(n).slice(0, 20)}..(${String(n).length})`,
+          show(Head.walkKey(wrap(n), root, { limit, overflow })),
+          show(Fixed.walkKey(wrap(n), root, { limit, overflow })));
+      }
+    }
+  }
+}
+// The unbudgeted walk is the same code with no bound.
+for (const n of [0n, 5n, -7n, 10n ** 400n, -(2n ** 3000n)]) same(`canonical ${n}`, show(Head.canonicalKey(n)), show(Fixed.canonicalKey(n)));
+// The request key at its own bound, positive and negative, in a few positions.
+for (const n of bigintsAround(Fixed.PORT_KEY_BOUND)) for (const [name, wrap] of positions) {
+  same(`requestKey ${name} n=${String(n).slice(0, 20)}..(${String(n).length})`, show(Head.requestKey(wrap(n))), show(Fixed.requestKey(wrap(n))));
+}
+
+// The question key: a subject attribute and a resource attribute, around the room the question's bound leaves, and the encoder alone.
+const policy = hasRole("admin");
+const ask = (n: bigint, where: "subject" | "resource" | "set") =>
+  where === "subject"
+    ? { subject: makeSubject({ id: "alice", roles: [], permissions: [], attributes: { n } }), resource: undefined }
+    : where === "resource"
+      ? { subject: makeSubject({ id: "alice" }), resource: { id: "r", n } }
+      : { subject: makeSubject({ id: "alice", attributes: { s: new Set([n]) } }), resource: undefined };
+for (const n of bigintsAround(FixedQ.QUESTION_KEY_BOUND)) {
+  for (const where of ["subject", "resource", "set"] as const) {
+    const { subject, resource } = ask(n, where);
+    same(`questionKey ${where} n=${String(n).slice(0, 20)}..(${String(n).length})`,
+      show(HeadQ.questionKey(HeadQ.questionOf(subject, policy, { resource }))),
+      show(FixedQ.questionKey(FixedQ.questionOf(subject, policy, { resource }))));
+  }
+}
+const plain = (v: unknown, limit: number) => {
+  const k = Head.walkKey(v, [], { limit, overflow });
+  return Result.isSuccess(k) ? k.success : undefined;
+};
+for (const limit of limits) for (const n of bigintsAround(Math.max(limit, 1))) {
+  same(`encoder limit ${limit} n=${String(n).slice(0, 20)}..(${String(n).length})`,
+    String(HeadQ.questionEncoder(plain).value(n, limit)), String(FixedQ.questionEncoder(plain).value(n, limit)));
+}
+console.log(JSON.stringify({ compared, differences }));
+process.exit(differences === 0 ? 0 : 1);
+```
+
+**Moved rows.** None. The 14 existing child rows and every other row of `PortKey.test.ts`, `Question.test.ts` and `PortKeyAbort.test.ts`
+pass unchanged; `run`'s signature gained an optional second argument and one assertion before the existing two, which a passing row never trips.

@@ -51,6 +51,19 @@ against a base of 100) and `fresh` (exit 0; `PortKey.ts` 179 mutants on 264 adde
 and two make and not one below, which is what a `>` to `>=` mutant on the encoder's size check needs now that an honest `Set` is never
 written at that limit.
 
+**2026-11-29: the close was re-taken after the verification's fix.** The verification's bigint gap was fixed (`251b0177`, then `cc784b2e`: the walk
+and the question key's encoder ask `decimalLongerThan` before a bigint's text is written, so a bigint of 2^30 bits is refused in 0.18 s, not
+114 s; the bound shifts the signed value and tests for 0 or -1). That changed `PortKey.ts` and `Question.ts` and their tests after `51c56ce1`, so the
+scores above were stale. Both Stryker invocations of `108-mutation.mjs`'s header ran again, unchanged, each alone after two quiet checks 3 s apart
+(a script that waits for both checks and never stops another process), on `close_head` `cc784b2ee52b1fa027f20235dbc311362694cc52` (the source
+last changed there): `PortKey.ts` 100 (344 killed, 10 timeout, 0 survived, 0 no coverage; 2 runtime errors as before), `PortDerivation.ts` 100 (47),
+`CustomPredicate.ts` 100 (35), `PortDescription.ts` 100 (17), `Question.ts` 100 (231 killed) and `Capture.ts` 100 (52). `record close` (exit 0), then
+`compare` (exit 0, every file 100 against a base of 100) and `fresh` (exit 0; `PortKey.ts` 211 mutants on 295 added lines, `Question.ts` 24 on 30,
+`CustomPredicate.ts` 3 on 7, `PortDescription.ts` 2 on 8, none open). The five new timeouts of `PortKey.ts` are the mutants that write a bigint's
+text before asking its size (a result no row can tell, so the rows holding a bigint of 2^28 bits kill them by the runner's timeout). One mutant
+survived in a first run (`n < 0n` to `n <= 0n`, 99.72): no input tells it apart, since `-0n` is `0n`; it was removed by changing the code, not argued
+equivalent, and the run above is the second. Nothing was re-baselined and no `Stryker disable` exists.
+
 Scratch files (the diffs and their added lines) live in the session scratchpad, not in the repo. Every scan ran under `LC_ALL=C`, in a
 shell that first read `PHASE_BASE` and refused an empty value. Each git command's output was captured into a file before it was
 piped, and its exit status printed, so a failed `git diff` cannot read as a clean scan.
