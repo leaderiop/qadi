@@ -5,12 +5,12 @@
 > | Property       | Value                                                                              |
 > | -------------- | ---------------------------------------------------------------------------------- |
 > | Document ID    | QADI-ADR-219                                                                       |
-> | Revision       | 1.2                                                                                |
+> | Revision       | 1.3                                                                                |
 > | Effective Date | 2026-11-28                                                                         |
 > | Status         | Accepted — amends ADR-QD-056, ADR-QD-126, ADR-QD-158, ADR-QD-159 and ADR-QD-161; amended 2026-11-29 (CCR-QD-499) |
 > | Author         | Qadi Engineering                                                                   |
 > | Classification | Architecture Decision Record                                                       |
-> | Change History | 1.2 (2026-11-29): amended: three breakers, the commit after the trail permit (CCR-QD-499)<br>1.1 (2026-11-29): CCR-QD-499 completed: the close measured<br>1.0 (2026-11-28): accepted (CCR-QD-499)                                            |
+> | Change History | 1.3 (2026-11-29): CCR-QD-499 completed again: the close re-taken after three breakers<br>1.2 (2026-11-29): amended: three breakers, the commit after the trail permit (CCR-QD-499)<br>1.1 (2026-11-29): CCR-QD-499 completed: the close measured<br>1.0 (2026-11-28): accepted (CCR-QD-499)                                            |
 
 ---
 
@@ -139,6 +139,13 @@ The installed `effect` (4.1.2) was read for a module that does each of these bef
   `UnwrittenRow.ts`, `AuditWriteReport.ts` and `AuditPortReplyInterpreter.ts` 100 at both, and `AuditPortReply.ts` 100 over no
   mutant, so no file fell. Of the 71 mutants on the 191 lines the change added, 44 were killed and 27 ignored as static; none
   survived and none was uncovered. No test was added to close a survivor and nothing was re-baselined.
+- **(2026-11-29, CCR-QD-499) The close re-taken after three breakers.** The same invocation, alone, over the same seven files,
+  compared with the same base: `CircuitBreaker.ts` 92.21 (142 killed, 12 survived, 61 ignored; the base's 91.56), and
+  `AuditDecisionSinkLive.ts` 100 (59 killed, 7 ignored), `AuditWriteOutcome.ts` 100 (2 killed, 6 ignored), `UnwrittenRow.ts` 100
+  (5 killed, 8 ignored), `AuditWriteReport.ts` 100 (97 killed, 101 ignored) and `AuditPortReplyInterpreter.ts` 100 (8 killed,
+  10 ignored), with `AuditPortReply.ts` 100 over no mutant, so no file fell. Of the 86 mutants on the 258 lines the change added
+  since the base, 55 were killed and 31 ignored as static; none survived and none was uncovered. The 12 survivors in
+  `CircuitBreaker.ts` start on lines the base already held. No test was added to close a survivor and nothing was re-baselined.
 
 ## Amendment (2026-11-29, CCR-QD-499)
 
