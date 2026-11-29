@@ -22,7 +22,11 @@ import { collectingLogger, isolatedMetrics, qadiTestLayer, subjectWith } from "@
 import { decodeAuditEntry } from "../src/AuditEntry.ts";
 import { AuditDecisionSinkLive } from "../src/AuditDecisionSinkLive.ts";
 import type { AuditDecisionSinkOptions } from "../src/AuditDecisionSinkLive.ts";
-import { stageBreakerTransitionsTotal, trailBreakerTransitionsTotal } from "../src/CircuitBreaker.ts";
+import {
+  commitBreakerTransitionsTotal,
+  stageBreakerTransitionsTotal,
+  trailBreakerTransitionsTotal,
+} from "../src/CircuitBreaker.ts";
 import { AuditPortReply } from "../src/AuditPortReply.ts";
 import { AuditTrailPortTest } from "../src/AuditTrailPortTest.ts";
 import { AuditStagingPortTest } from "../src/AuditStagingPortTest.ts";
@@ -858,9 +862,10 @@ describe("an audit row of a deny that could not be established (ADR-QD-214)", ()
     }));
 });
 
-describe("the staging breaker (ADR-QD-219)", () => {
+describe("the stage and commit breakers (ADR-QD-219)", () => {
   const stageFails = AuditPortReply.Fail({ cause: "stage offline" });
   const writeFails = AuditPortReply.Fail({ cause: "write offline" });
+  const commitFails = AuditPortReply.Fail({ cause: "commit offline" });
   const record = (evaluationId: string) => decisionRecord({ evaluationId });
   const pathsOf = (outcomes: ReadonlyArray<AuditWriteOutcome>): ReadonlyArray<string> =>
     outcomes.map((o) => (o._tag === "Refused" ? o._tag : `${o._tag}/${o.staging._tag}`));
@@ -879,14 +884,14 @@ describe("the staging breaker (ADR-QD-219)", () => {
     return { outcomes, layer };
   };
 
-  /** Stage call 0 fails and opens staging at once; call 1 is held (the probe); later calls succeed. */
+  /** Stage call 0 fails and opens the stage breaker at once; call 1 is held (the probe); later calls succeed. */
   const probeScript = (held: Latch.Latch) => (_entry: unknown, call: number) =>
     call === 0 ? stageFails : call === 1 ? AuditPortReply.Latch({ latch: held }) : undefined;
 
   const opened = (frequency: Metric.FrequencyState): number => frequency.occurrences.get("Open") ?? 0;
 
   it.effect(
-    "interrupting a record while its stage is the staging probe releases the claim, and the next window's record is the probe",
+    "interrupting a record while its stage is the stage probe releases the claim, and the next window's record is the probe",
     () =>
       Effect.gen(function* () {
         const held = yield* Latch.make();
@@ -900,7 +905,7 @@ describe("the staging breaker (ADR-QD-219)", () => {
           const probe = yield* Effect.forkChild(sink.record(record("probe")));
           yield* held.await;
           yield* Fiber.interrupt(probe);
-          // The release reopened staging at this instant (BEH-QD-251), so a record at once is shed.
+          // The release reopened the stage breaker at this instant (BEH-QD-251), so a record at once is shed.
           yield* sink.record(record("at-once"));
           yield* TestClock.adjust("1 second");
           yield* sink.record(record("next-window"));
@@ -910,7 +915,7 @@ describe("the staging breaker (ADR-QD-219)", () => {
       }),
   );
 
-  it.effect("while one record's stage is the staging probe, a concurrent record's stage is shed", () =>
+  it.effect("while one record's stage is the stage probe, a concurrent record's stage is shed", () =>
     Effect.gen(function* () {
       const held = yield* Latch.make();
       const trail = AuditTrailPortTest();
@@ -929,7 +934,7 @@ describe("the staging breaker (ADR-QD-219)", () => {
       assert.strictEqual(staging.stageCalls().length, 2, "the concurrent record never reached the store");
     }));
 
-  it.effect("the staging breaker opens at failureThreshold staging failures, not one before", () =>
+  it.effect("the stage breaker opens at failureThreshold stage failures, not one before", () =>
     Effect.gen(function* () {
       const trail = AuditTrailPortTest();
       const staging = AuditStagingPortTest({ stage: () => stageFails });
@@ -942,7 +947,7 @@ describe("the staging breaker (ADR-QD-219)", () => {
       assert.strictEqual(staging.stageCalls().length, 2);
     }));
 
-  it.effect("a record at the staging reset is its probe; one a millisecond before is shed", () =>
+  it.effect("a record at the stage breaker's reset is its probe; one a millisecond before is shed", () =>
     Effect.gen(function* () {
       const trail = AuditTrailPortTest();
       const staging = AuditStagingPortTest({ stage: (_entry, call) => (call === 0 ? stageFails : undefined) });
@@ -958,12 +963,19 @@ describe("the staging breaker (ADR-QD-219)", () => {
       assert.deepStrictEqual(pathsOf(outcomes), ["Written/StageFailed", "Written/StageShed", "Written/Committed"]);
     }));
 
-  it.effect("the two breakers move independently, each on its own metric", () =>
+  it.effect("the three breakers move independently, each on its own metric", () =>
     Effect.gen(function* () {
-      const scene = (stage: AuditPortReply | undefined, write: AuditPortReply | undefined) =>
+      const scene = (
+        stage: AuditPortReply | undefined,
+        write: AuditPortReply | undefined,
+        commit: AuditPortReply | undefined,
+      ) =>
         Effect.gen(function* () {
           const trail = AuditTrailPortTest({ write: (_entry, call) => (call === 0 ? write : undefined) });
-          const staging = AuditStagingPortTest({ stage: (_entry, call) => (call === 0 ? stage : undefined) });
+          const staging = AuditStagingPortTest({
+            stage: (_entry, call) => (call === 0 ? stage : undefined),
+            commit: (_handle, _entry, call) => (call === 0 ? commit : undefined),
+          });
           const { outcomes, layer } = sinkOver(trail, staging, { failureThreshold: 1 });
           const transitions = yield* isolatedMetrics(
             Effect.gen(function* () {
@@ -972,25 +984,35 @@ describe("the staging breaker (ADR-QD-219)", () => {
               yield* sink.record(record("second"));
               return {
                 trail: opened(yield* Metric.value(trailBreakerTransitionsTotal)),
-                staging: opened(yield* Metric.value(stageBreakerTransitionsTotal)),
+                stage: opened(yield* Metric.value(stageBreakerTransitionsTotal)),
+                commit: opened(yield* Metric.value(commitBreakerTransitionsTotal)),
               };
             }).pipe(Effect.provide(layer)),
           );
           return { paths: pathsOf(outcomes), transitions, rows: trail.written().length };
         });
 
-      const stagingOnly = yield* scene(stageFails, undefined);
-      assert.deepStrictEqual(stagingOnly.paths, ["Written/StageFailed", "Written/StageShed"]);
-      assert.deepStrictEqual(stagingOnly.transitions, { trail: 0, staging: 1 });
-      assert.strictEqual(stagingOnly.rows, 2, "the closed trail breaker kept writing");
+      const stageOnly = yield* scene(stageFails, undefined, undefined);
+      assert.deepStrictEqual(stageOnly.paths, ["Written/StageFailed", "Written/StageShed"]);
+      assert.deepStrictEqual(stageOnly.transitions, { trail: 0, stage: 1, commit: 0 });
+      assert.strictEqual(stageOnly.rows, 2, "the closed trail breaker kept writing");
 
-      const trailOnly = yield* scene(undefined, writeFails);
+      const trailOnly = yield* scene(undefined, writeFails, undefined);
       assert.deepStrictEqual(trailOnly.paths, ["WriteFailed/Staged", "Skipped/Staged"]);
-      assert.deepStrictEqual(trailOnly.transitions, { trail: 1, staging: 0 });
+      assert.deepStrictEqual(trailOnly.transitions, { trail: 1, stage: 0, commit: 0 });
 
-      const both = yield* scene(stageFails, writeFails);
+      const both = yield* scene(stageFails, writeFails, undefined);
       assert.deepStrictEqual(both.paths, ["WriteFailed/StageFailed", "Skipped/StageShed"]);
-      assert.deepStrictEqual(both.transitions, { trail: 1, staging: 1 });
+      assert.deepStrictEqual(both.transitions, { trail: 1, stage: 1, commit: 0 });
+
+      const commitOnly = yield* scene(undefined, undefined, commitFails);
+      assert.deepStrictEqual(commitOnly.paths, ["Written/CommitFailed", "Written/CommitShed"]);
+      assert.deepStrictEqual(
+        commitOnly.transitions,
+        { trail: 0, stage: 0, commit: 1 },
+        "a stage success did not reset the commit breaker",
+      );
+      assert.strictEqual(commitOnly.rows, 2);
     }));
 
   it.effect("a record stages, then writes, then commits", () =>
@@ -1033,21 +1055,24 @@ describe("the staging breaker (ADR-QD-219)", () => {
       assert.deepStrictEqual(calls, ["stage"], "with the trail breaker open it stages only");
     }));
 
-  it.effect("with no staging port, no staging breaker exists", () =>
+  it.effect("with no staging port, neither the stage nor the commit breaker exists", () =>
     Effect.gen(function* () {
       const trail = AuditTrailPortTest({ write: () => writeFails });
       const { outcomes, layer } = sinkOver(trail, undefined, { failureThreshold: 1 });
-      const staging = yield* isolatedMetrics(
+      const { stage, commit } = yield* isolatedMetrics(
         Effect.gen(function* () {
           const sink = yield* DecisionSink;
           yield* sink.record(record("fails"));
           yield* sink.record(record("skipped"));
-          return yield* Metric.value(stageBreakerTransitionsTotal);
+          return {
+            stage: yield* Metric.value(stageBreakerTransitionsTotal),
+            commit: yield* Metric.value(commitBreakerTransitionsTotal),
+          };
         }).pipe(Effect.provide(layer)),
       );
       assert.deepStrictEqual(pathsOf(outcomes), ["WriteFailed/NotWired", "Skipped/NotWired"]);
       assert.deepStrictEqual(
-        [...staging.occurrences.values()].filter((n) => n !== 0),
+        [...stage.occurrences.values(), ...commit.occurrences.values()].filter((n) => n !== 0),
         [],
       );
     }));

@@ -22,9 +22,13 @@ import * as Latch from "effect/Latch";
 import * as Metric from "effect/Metric";
 import * as TestClock from "effect/testing/TestClock";
 import { isolatedMetrics } from "@qadi/testing";
-import { makeCircuitBreaker, trailBreakerTransitionsTotal } from "../src/CircuitBreaker.ts";
+import {
+  commitBreakerTransitionsTotal,
+  makeCircuitBreaker,
+  stageBreakerTransitionsTotal,
+  trailBreakerTransitionsTotal,
+} from "../src/CircuitBreaker.ts";
 import type { CircuitBreaker } from "../src/CircuitBreaker.ts";
-import { stageBreakerTransitionsTotal } from "../src/CircuitBreaker.ts";
 
 const OPTIONS = {
   failureThreshold: 3,
@@ -449,9 +453,11 @@ describe("a claimed window is kept for its probe's bound, through the adapter (A
         const breaker = yield* makeCircuitBreaker({ ...OPTIONS, transitions: stageBreakerTransitionsTotal });
         yield* trip(breaker);
         assert.strictEqual(yield* breaker.status, "Open");
-        const staging = yield* Metric.value(stageBreakerTransitionsTotal);
-        assert.strictEqual(staging.occurrences.get("Open"), 1);
+        const stage = yield* Metric.value(stageBreakerTransitionsTotal);
+        assert.strictEqual(stage.occurrences.get("Open"), 1);
         assert.deepStrictEqual(yield* announced, [0, 0, 0], "the trail's metric heard nothing");
+        const commit = yield* Metric.value(commitBreakerTransitionsTotal);
+        assert.strictEqual(commit.occurrences.get("Open") ?? 0, 0, "the commit's metric heard nothing");
       }),
     ));
 });

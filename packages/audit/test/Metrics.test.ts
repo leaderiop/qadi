@@ -7,7 +7,11 @@ import { DecisionSink } from "@qadi/core";
 import { isolatedMetrics } from "@qadi/testing";
 import { AuditDecisionSinkLive } from "../src/AuditDecisionSinkLive.ts";
 import { LOST_COUNTERS, STAGING_COUNTERS, WRITES_COUNTERS } from "../src/AuditWriteReport.ts";
-import { stageBreakerTransitionsTotal, trailBreakerTransitionsTotal } from "../src/CircuitBreaker.ts";
+import {
+  commitBreakerTransitionsTotal,
+  stageBreakerTransitionsTotal,
+  trailBreakerTransitionsTotal,
+} from "../src/CircuitBreaker.ts";
 import { AuditTrailPortTest } from "../src/AuditTrailPortTest.ts";
 import { AuditPortReply } from "../src/AuditPortReply.ts";
 import { AuditStagingPortTest } from "../src/AuditStagingPortTest.ts";
@@ -125,15 +129,27 @@ describe("qadi_audit_circuit_breaker_transitions_total", () => {
       );
     }));
 
-  it("the staging breaker's transitions metric is declared once, with its own id", () => {
+  it("the stage breaker's transitions metric is declared once, with its own id", () => {
     assert.strictEqual(
       stageBreakerTransitionsTotal.id,
-      "qadi_audit_staging_circuit_breaker_transitions_total",
+      "qadi_audit_stage_circuit_breaker_transitions_total",
     );
     assert.strictEqual(stageBreakerTransitionsTotal.type, "Frequency");
     assert.strictEqual(
       stageBreakerTransitionsTotal.description,
-      "Staging circuit breaker state transitions, by the state transitioned to.",
+      "Stage circuit breaker state transitions, by the state transitioned to.",
+    );
+  });
+
+  it("the commit breaker's transitions metric is declared once, with its own id", () => {
+    assert.strictEqual(
+      commitBreakerTransitionsTotal.id,
+      "qadi_audit_commit_circuit_breaker_transitions_total",
+    );
+    assert.strictEqual(commitBreakerTransitionsTotal.type, "Frequency");
+    assert.strictEqual(
+      commitBreakerTransitionsTotal.description,
+      "Commit circuit breaker state transitions, by the state transitioned to.",
     );
   });
 
