@@ -465,6 +465,49 @@
 
 ---
 
+## Milestone: v1.13 — Audit Fixes
+
+**Shipped:** 2026-11-29 (completed; not merged, not released; worktree `audit-fixes` off `origin/main` at `d2cc3e06`, in parallel with v1.12 on `arch-wave-17`)
+**Phases:** 10 (100–108, with 101.1 inserted) | **Plans:** 120 | **Sessions:** one autonomous run (`/gsd-autonomous`), with context compactions
+
+### What Was Built
+- F4 (100): a rule effect or leaf scope outside its union fails closed, through one normaliser per fact.
+- F1 (101, 101.1): a Deny row that cannot get an answer refuses in evaluate, toPredicate and explain, with sink wire v3. `not(...)` and composite matchers keep the mark (Breaking `@qadi/core` minor).
+- F2 (102): the decision cache keys on a bounded string snapshot of the question. The owner accepted the measured cost.
+- F3, F7 (103, 104): a hydration seed is never served to another subject, and children see `Rechecking` while a subject change is pending.
+- F5, F6 (105, 106): the audit breaker keeps a claimed probe for its own bound, and stage and commit each get their own breaker.
+- F8 (107): `decodeDecisionStream` bounds its live half through one forked collector.
+- 108, added mid-milestone: every port request key walks under one budget and refuses, typed, a host value it cannot walk.
+
+### What Worked
+- Every phase opened with RED rows on its base, with the failing text recorded. Any change to a RED expectation went to the owner as one question, and the owner approved each.
+- Review fix rounds were capped at 3, and the close was re-taken after each. Survivors were killed by new rows or by restructuring the code, never by arguing an equivalent. 108 ended at 100 on all six files.
+- Phase 108's verification found a gap that review and security had not: a huge bigint stalled about 114 s. A shift-based size bound closed it, checked by a differential run of 81,373 comparisons against HEAD with 0 differences.
+- The milestone audit's integration check confirmed every seam two phases shared, and the seven stale phases were re-verified in parallel.
+
+### What Was Inefficient
+- Phase 108 took three review rounds, a security fix and a verification fix. Each widened the set of lying host values that must refuse. A threat model naming "host value that lies about itself" up front would have caught them in planning.
+- Plan SUMMARYs for 107 and 108 again carry `requirements-completed: []`, the lesson v1.11 recorded, so the audit cross-checked six requirements by hand.
+- A fixer's wait loop counted its own parent process as a running Stryker and deadlocked. Wait loops must not match their own command line.
+- `milestone.complete` again wrote an entry of every SUMMARY one-liner, rewritten by hand.
+
+### Patterns Established
+- The question key's fast path answers only where the budgeted walk would key the same text; everything else is handed to the walk. Equivalence is held by a differential run.
+- A host value whose claims disagree with what it yields (length, size, time) is refused rather than keyed, because a key must never claim an equality `Equal` denies.
+- No Node built-in in `packages/*/src`. A guarantee that would need one (spotting a proxy) is recorded as a named exception and an override, not met by an import.
+
+### Key Lessons
+1. Let executors list `requirements-completed`; this is the second milestone to pay for withholding it.
+2. Give a phase that walks untrusted host values a threat model listing each way a value can lie, before planning.
+3. Any wait-for-quiet loop must exclude itself from its own process match.
+
+### Cost Observations
+- Model mix: opus for the orchestrator; sonnet for executors, fixers, reviewers, auditors, verifiers and the integration check.
+- Sessions: one long autonomous run across several context compactions.
+- Notable: 673 commits over three days. Outside `.planning`, 237 files changed (+21,182 / −1,690). 15 changesets, two of them Breaking `@qadi/core` minors folded into the unreleased 0.13.
+
+---
+
 ## Cross-Milestone Trends
 
 ### Process Evolution
@@ -482,6 +525,7 @@
 | v1.9 | 1 (autonomous) | 4 | Base-held characterisations with declared flips; headless sessions under the mutation gate; earlier phases' record scripts re-run at each phase close |
 | v1.10 | 1 (autonomous) | 4 | Two live defects RED on base with load-bearing scratch variants; audit, integration and re-verifications run in parallel; review choices pinned by type refusals |
 | v1.11 | 1 (autonomous) | 7 | Every structural move measured on scratch clones first; a declared-surface diff as a merge step; parser-checked named barrels; four stale phases re-verified in parallel at the audit |
+| v1.13 | 1 (autonomous) | 10 | Audit findings, each RED on base; review capped at 3 with a mutation re-close each round; differential equivalence runs; an override for a guarantee the runtime-agnostic rule forbids |
 
 ### Cumulative Quality
 
@@ -498,6 +542,7 @@
 | v1.9 | vitest 6550 tests, BDD 568, examples 43, tstyche 77 files / 415 tests | 99.67% statements / 99.83% lines overall; every phase's mutation compare passes after review, the new LensSession at 52/52 | 0 |
 | v1.10 | vitest 280 files / 6638 tests, BDD 568, examples 43, tstyche 78 files / 425 tests | 99.67% statements / 99.83% lines overall; every phase's mutation compare passes after review (LensSession 47/47, RegistryLease 28/28) | 0 |
 | v1.11 | vitest 6981 tests (`check:pr` at `32f9c3ff`) | core ≥95%, others ≥90% (enforced); no touched file's mutation score fell (PortSpanEncode 23/23, ArchiveFacts 54/54, RegistryLease 28/28, StopLedger 12/12) | 0 |
+| v1.13 | vitest 314 files / 8,056 tests, BDD 570 (`check:pr` at `b1a9272c`) | 99.71% statements / 98.86% branches; no touched file's mutation score fell, 108's six files at 100 | 0 |
 
 ### Top Lessons (Verified Across Milestones)
 
