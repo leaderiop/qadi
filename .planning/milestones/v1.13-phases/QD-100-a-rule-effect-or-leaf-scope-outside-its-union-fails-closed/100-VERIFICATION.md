@@ -1,21 +1,21 @@
 ---
 phase: QD-100-a-rule-effect-or-leaf-scope-outside-its-union-fails-closed
-verified: 2026-11-27T19:35:00Z
+verified: 2026-11-29T23:00:00Z
 status: passed
 score: 4/4 must-haves verified
 covered_files:
-  - .planning/phases/QD-100-a-rule-effect-or-leaf-scope-outside-its-union-fails-closed/100-01-PLAN.md
-  - .planning/phases/QD-100-a-rule-effect-or-leaf-scope-outside-its-union-fails-closed/100-01-SUMMARY.md
-  - .planning/phases/QD-100-a-rule-effect-or-leaf-scope-outside-its-union-fails-closed/100-02-PLAN.md
-  - .planning/phases/QD-100-a-rule-effect-or-leaf-scope-outside-its-union-fails-closed/100-02-SUMMARY.md
-  - .planning/phases/QD-100-a-rule-effect-or-leaf-scope-outside-its-union-fails-closed/100-03-PLAN.md
-  - .planning/phases/QD-100-a-rule-effect-or-leaf-scope-outside-its-union-fails-closed/100-03-SUMMARY.md
-  - .planning/phases/QD-100-a-rule-effect-or-leaf-scope-outside-its-union-fails-closed/100-04-PLAN.md
-  - .planning/phases/QD-100-a-rule-effect-or-leaf-scope-outside-its-union-fails-closed/100-04-SUMMARY.md
-  - .planning/phases/QD-100-a-rule-effect-or-leaf-scope-outside-its-union-fails-closed/100-05-PLAN.md
-  - .planning/phases/QD-100-a-rule-effect-or-leaf-scope-outside-its-union-fails-closed/100-05-SUMMARY.md
-  - .planning/phases/QD-100-a-rule-effect-or-leaf-scope-outside-its-union-fails-closed/100-06-PLAN.md
-  - .planning/phases/QD-100-a-rule-effect-or-leaf-scope-outside-its-union-fails-closed/100-06-SUMMARY.md
+  - .planning/milestones/v1.13-phases/QD-100-a-rule-effect-or-leaf-scope-outside-its-union-fails-closed/100-01-PLAN.md
+  - .planning/milestones/v1.13-phases/QD-100-a-rule-effect-or-leaf-scope-outside-its-union-fails-closed/100-01-SUMMARY.md
+  - .planning/milestones/v1.13-phases/QD-100-a-rule-effect-or-leaf-scope-outside-its-union-fails-closed/100-02-PLAN.md
+  - .planning/milestones/v1.13-phases/QD-100-a-rule-effect-or-leaf-scope-outside-its-union-fails-closed/100-02-SUMMARY.md
+  - .planning/milestones/v1.13-phases/QD-100-a-rule-effect-or-leaf-scope-outside-its-union-fails-closed/100-03-PLAN.md
+  - .planning/milestones/v1.13-phases/QD-100-a-rule-effect-or-leaf-scope-outside-its-union-fails-closed/100-03-SUMMARY.md
+  - .planning/milestones/v1.13-phases/QD-100-a-rule-effect-or-leaf-scope-outside-its-union-fails-closed/100-04-PLAN.md
+  - .planning/milestones/v1.13-phases/QD-100-a-rule-effect-or-leaf-scope-outside-its-union-fails-closed/100-04-SUMMARY.md
+  - .planning/milestones/v1.13-phases/QD-100-a-rule-effect-or-leaf-scope-outside-its-union-fails-closed/100-05-PLAN.md
+  - .planning/milestones/v1.13-phases/QD-100-a-rule-effect-or-leaf-scope-outside-its-union-fails-closed/100-05-SUMMARY.md
+  - .planning/milestones/v1.13-phases/QD-100-a-rule-effect-or-leaf-scope-outside-its-union-fails-closed/100-06-PLAN.md
+  - .planning/milestones/v1.13-phases/QD-100-a-rule-effect-or-leaf-scope-outside-its-union-fails-closed/100-06-SUMMARY.md
   - packages/core/src/Explanation.ts
   - packages/core/src/Policy.ts
   - packages/core/src/Predicate.ts
@@ -24,12 +24,16 @@ covered_files:
   - packages/core/src/index.ts
   - packages/core/test/ClosedUnionReaders.test.ts
   - packages/devtools/src/model/Remedies.ts
-covered_digest: "v4:sha256:0531fc12ddb7ae3db4071fe4f91af1a20808e701e6db2d0e03e796116071d4eb"
+covered_digest: "v4:sha256:e1d65541242f6af5ca6559c6902a148e8a9624383ec9fb30ce5199feae5d562f"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
+  date: 2026-11-29
+  reason: "covered files changed by a later v1.13 phase"
   previous_status: passed
   previous_score: 4/4
+  later_commits_read: "986d2bef..HEAD over Explanation.ts, Policy.ts, Predicate.ts, Walk.ts, index.ts, ClosedUnionReaders.test.ts (Phases 101 and 101.1: eaacdd3a, 5d1cc7d6, 4b9fe5de, 2e2b9d2a, 6af3864e, 08d7ee88, 9dec31bd, 33bb3f7f, 326f6a90, a66860e3, a98938aa and the 101 undetermined-mark commits 6d732037, 61ab1d63)"
+  outcome: "every truth holds at HEAD f45e938a; no reader gained a raw effect or scope comparison"
   gaps_closed: []
   gaps_remaining: []
   regressions: []
@@ -96,4 +100,37 @@ None. Phase 101's edits to the rules walk, `toPredicate` and `explain` kept ever
 ---
 
 _Verified: 2026-11-27_
+_Verifier: Claude (gsd-verifier)_
+
+## Re-verification (2026-11-29)
+
+Covered files changed again after the 2026-11-27 pass: Phases 101 and 101.1 added the undetermined mark, `denyFor`, `Judged {holds, cannot}` and the `Not` arm to `Walk.ts`, `Predicate.ts`, `Explanation.ts` and `Policy.ts`. Read at HEAD f45e938a, `git diff 986d2bef..HEAD` over the covered files. Line numbers below are HEAD's.
+
+**Outcome:** `passed`, 4/4. Every effect read still goes through `effectiveEffect` and every scope read through `isResourceScoped`; the later phases added readers of the normalised value, not raw ones.
+
+| # | Truth | HEAD status | Evidence at HEAD |
+|---|-------|-------------|------------------|
+| 1 | RED regression, failing text recorded, no `as` | holds | `100-RED-EVIDENCE.md:30` "231 failed, 8 passed of 239" is a historical record, unchanged by this pass. `ClosedUnionReaders.test.ts` is still present (413 lines) and passes: 243 tests at HEAD. The only later edit to it is `git diff 986d2bef..HEAD`: one expected string at `:189-196`, Phase 101's added deny-row sentence (", and a deny row whose condition cannot be established applies"). It still asserts the out-of-union effect is kept (`:189`) and named "deny (the effect ... is outside the closed union and is evaluated as Deny)". The fail-closed reading was not weakened. |
+| 2 | evaluate denies every effect but `"Permit"`; every scope but `"Any"` is Resource | holds | Rules walk `Walk.ts:823` `const effect = effectiveEffect(rule.effect)`, then every later comparison reads that local (`:829`, `:837`); `Walk.ts:900` `effectiveEffect(decidingRule.rule.effect) === "Deny"`; `Walk.ts:908` compares `decisiveEffect`, which comes from the combining algorithm (`:790`), not a row. The undetermined-mark branch `:829` (`undetermined && effect === "Deny"`) takes the normalised local, so an out-of-union row is a Deny that applies. Scope: `ScopedLeaf.ts:46` `isResourceScoped = leaf.scope !== "Any"`, used at `PortAccess.ts:314,324` and `ScopedLeaf.ts:71,97`. Tests `ClosedUnionReaders.test.ts:97,111,123,138` (effect) and `:241,251` (scope) pass. |
+| 3 | toPredicate and explain agree with evaluate on every out-of-union value; explain names the effect verbatim and never throws on a non-string | holds | `Predicate.ts:573` plans each row with `effectiveEffect(rule.effect)`. The Phase 101 reads `Predicate.ts:619,620,650,656` (`formulaFor`) and `:767-772` (`RuleTable` run, `rule.effect === "Deny" ? or([holds, cannot]) : holds`) read the plan's `effect`, already normalised at `:573`, so an out-of-union row reaches them as `Deny` and its `cannot` applies. `Explanation.ts:293` (`foldAligned`) and `:755` (the deny-row sentence's test) use `effectiveEffect`; `effectText` `:536-537` keeps `isRuleEffect` so a non-string is named, not lower-cased; `:554-558` read `isResourceScoped` and `isHistoryScope`. `Explanation.ts:447` still keeps the written `rule.effect`, on purpose, to name it verbatim. Tests `ClosedUnionReaders.test.ts:151,173,184,262` pass. |
+| 4 | Two normalisers written once; no reader keeps its own comparison | holds | `Policy.ts:119` `isRuleEffect`, `:136` `effectiveEffect`; `index.ts:349` exports it; `ScopedLeaf.ts:46` `isResourceScoped`, `:60` `isHistoryScope`. Devtools `Remedies.ts:396` `effectiveEffect(rule.effect) === "Permit"`. A scan of every `.effect` / `.scope` read and every `"Permit"`/`"Deny"`/`"Any"` literal in `packages/*/src` outside Walk, Predicate, Explanation, PortAccess and ScopedLeaf finds only: `Inspect.ts:132` and `PolicyTree.tsx:65-66` (the aligned tree's `effect`, normalised at `Explanation.ts:293`), `PortReading.ts:67` (`call.scope`, a recorded port call's attribute used in a sentence, not a policy leaf read), and `Verdict.ts`/`Gates.ts`/`Lifecycle.ts`/`HydrationEngine.ts` verdict tags, which are decision verdicts, not rule effects. `PortAccess.ts:484` `isAnyActedLeaf` is the documented negation of `isResourceScoped`, pinned by `ClosedUnionReaders.test.ts:277-282`. |
+
+**Score:** 4/4 truths verified, 0 behavior-unverified.
+
+### Tests run at HEAD
+
+| Command | Result |
+|---------|--------|
+| `pnpm vitest run packages/core/test/ClosedUnionReaders.test.ts packages/core/test/Predicate.test.ts packages/core/test/surface.test.ts packages/devtools/test/model/Remedies.test.ts packages/devtools/test/model/Inspect.test.ts packages/devtools/test/react/VerdictTreatment.test.tsx` | 6 files, 519 tests passed |
+| `pnpm vitest run packages/core/test/ClosedUnionReaders.test.ts` | 1 file, 243 tests passed |
+
+Not run: the whole workspace suite, Stryker, `pnpm check:pr`. AX-01 and AX-05 stay carried from phase close. `effectiveEffect` is still probed by `scripts/check-package-install.mjs:149,615,1178-1179` and listed at `packages/core/test/surface.test.ts:190`; `scripts/` was edited by later phases, none of those edits touches that probe.
+
+### Covered paths rewritten before hashing
+
+The twelve `100-0N-PLAN.md` / `100-0N-SUMMARY.md` entries moved from `.planning/phases/QD-100-.../` to `.planning/milestones/v1.13-phases/QD-100-.../` at the milestone close. `covered_files` now names the archived paths. The eight source and test paths are unchanged. `covered_digest` is the `verification fingerprint` output over them.
+
+---
+
+_Re-verified: 2026-11-29_
 _Verifier: Claude (gsd-verifier)_

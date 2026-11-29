@@ -1,6 +1,6 @@
 ---
 phase: QD-102-the-decision-cache-is-keyed-on-a-snapshot
-verified: 2026-11-28T03:58:00Z
+verified: 2026-11-29T23:50:00Z
 status: passed
 score: 5/5 must-haves verified
 behavior_unverified: 0
@@ -13,28 +13,28 @@ overrides:
 covered_files:
   - .changeset/core-decision-cache-snapshot-key.md
   - .changeset/react-subject-equivalence-doc.md
-  - .planning/phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-01-PLAN.md
-  - .planning/phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-01-SUMMARY.md
-  - .planning/phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-02-PLAN.md
-  - .planning/phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-02-SUMMARY.md
-  - .planning/phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-03-PLAN.md
-  - .planning/phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-03-SUMMARY.md
-  - .planning/phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-04-PLAN.md
-  - .planning/phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-04-SUMMARY.md
-  - .planning/phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-05-PLAN.md
-  - .planning/phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-05-SUMMARY.md
-  - .planning/phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-06-PLAN.md
-  - .planning/phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-06-SUMMARY.md
-  - .planning/phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-07-PLAN.md
-  - .planning/phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-07-SUMMARY.md
-  - .planning/phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-08-PLAN.md
-  - .planning/phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-08-SUMMARY.md
-  - .planning/phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-09-PLAN.md
-  - .planning/phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-09-SUMMARY.md
-  - .planning/phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-10-PLAN.md
-  - .planning/phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-10-SUMMARY.md
-  - .planning/phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-11-PLAN.md
-  - .planning/phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-11-SUMMARY.md
+  - .planning/milestones/v1.13-phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-01-PLAN.md
+  - .planning/milestones/v1.13-phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-01-SUMMARY.md
+  - .planning/milestones/v1.13-phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-02-PLAN.md
+  - .planning/milestones/v1.13-phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-02-SUMMARY.md
+  - .planning/milestones/v1.13-phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-03-PLAN.md
+  - .planning/milestones/v1.13-phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-03-SUMMARY.md
+  - .planning/milestones/v1.13-phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-04-PLAN.md
+  - .planning/milestones/v1.13-phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-04-SUMMARY.md
+  - .planning/milestones/v1.13-phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-05-PLAN.md
+  - .planning/milestones/v1.13-phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-05-SUMMARY.md
+  - .planning/milestones/v1.13-phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-06-PLAN.md
+  - .planning/milestones/v1.13-phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-06-SUMMARY.md
+  - .planning/milestones/v1.13-phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-07-PLAN.md
+  - .planning/milestones/v1.13-phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-07-SUMMARY.md
+  - .planning/milestones/v1.13-phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-08-PLAN.md
+  - .planning/milestones/v1.13-phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-08-SUMMARY.md
+  - .planning/milestones/v1.13-phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-09-PLAN.md
+  - .planning/milestones/v1.13-phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-09-SUMMARY.md
+  - .planning/milestones/v1.13-phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-10-PLAN.md
+  - .planning/milestones/v1.13-phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-10-SUMMARY.md
+  - .planning/milestones/v1.13-phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-11-PLAN.md
+  - .planning/milestones/v1.13-phases/QD-102-the-decision-cache-is-keyed-on-a-snapshot/102-11-SUMMARY.md
   - packages/core/bench/DecisionCache.bench.ts
   - packages/core/src/AuthSubject.ts
   - packages/core/src/DecisionCache.ts
@@ -49,7 +49,17 @@ covered_files:
   - scripts/check-house-style.mjs
   - spec/behaviors/21-decision-cache.md
   - spec/decisions/216-the-decision-cache-is-keyed-on-a-snapshot-of-the-question.md
-covered_digest: "v4:sha256:b78f9c52c701d376c1e9309277ba4848bb3e544d496c8ea8dd6d48e51c57d64a"
+covered_digest: "v4:sha256:af5c17aa9a929bb73625df87ebf75e8f2c856030638a7d3b99d3d98d15c342e1"
+re_verification:
+  date: 2026-11-29
+  reason: "covered files changed by a later v1.13 phase"
+  previous_status: passed
+  previous_score: 5/5
+  later_commits_read: "phase 108 (ADR-QD-221, CCR-QD-501): 32ea822f, c8186b38, 228c3eaf, e8a6a014, 701b5908, 72278f79, 475bfa16, f56268c4, 61523708, 2db487db, 9b91a240, da9bd261, d2391f92, 251b0177, cc784b2e and the docs/test commits between, over PortKey.ts, Question.ts, PortKey.test.ts, Question.test.ts, 21-decision-cache.md, ADR-QD-216; phase 103 (613dac2b, 1cd0ad93) and 104 (2ec269fa) over QadiAtoms.ts and check-house-style.mjs; read as git diff 9b8e00d2..HEAD"
+  outcome: "all five truths still hold at HEAD; 108's newly refused shapes narrow what the question key keys, which two truths' wording now notes; no gap"
+  gaps_closed: []
+  gaps_remaining: []
+  regressions: []
 ---
 
 # Phase 102: The decision cache is keyed on a snapshot - Verification Report
@@ -150,4 +160,43 @@ No gaps. Two residual facts for the record, both documented in the code, the cha
 ---
 
 _Verified: 2026-11-28_
+_Verifier: Claude (gsd-verifier)_
+
+## Re-verification (2026-11-29)
+
+**Reason:** covered files changed by a later v1.13 phase: phase 108 edited `packages/core/src/PortKey.ts`, `Question.ts`, `PortKey.test.ts` and `Question.test.ts` (and `21-decision-cache.md`, ADR-QD-216), phase 103 and 104 edited `packages/react/src/QadiAtoms.ts` and `scripts/check-house-style.mjs`. Diff read: `git diff 9b8e00d2..HEAD` (9b8e00d2 is the commit that wrote the first verification) over every covered file; `DecisionCache.ts`, `SharedComputation.ts`, `AuthSubject.ts`, both their tests and the bench are unchanged since.
+
+**Outcome:** passed, 5/5. Every truth holds at HEAD. 108 moved `walkKey`/`canonicalKey` further (it added `requestKey`, `PORT_KEY_BOUND`, a walk-wide child-slot count, a size read once, and refusals for a lying length, a lying `Set`/`Map`, a `Date` that disagrees with itself and a huge bigint) and folded the question key's package-private `QuestionKeyTooLarge` into the public `KeyRefusal.TooLarge` (ADR-QD-221 amends ADR-QD-216 (b)); none of it weakens a 102 truth.
+
+### Truths at HEAD
+
+| # | Truth | Status | HEAD evidence |
+| - | ----- | ------ | ------------- |
+| 1 | Regressions RED on the base, green after (CKEY-01) | VERIFIED | The 7 RED rows are still in `packages/core/test/DecisionCache.test.ts` and unedited by 108: in-place `doc` (line 1656), reused subject `attributes` (1672), `roles` set (1689), colliding-key read count (1726), boxed numbers (1774), concurrent refused asks (1789), sequential refused asks (1821). They match the names in `102-RED-EVIDENCE.md`. Run by me: `pnpm vitest run packages/core/test/{DecisionCache,SharedComputation,Question,PortKey}.test.ts < /dev/null`: 4 files, 358 tests passed (264 at the first verification; 108 added 94 rows to `PortKey.test.ts` and `Question.test.ts`). |
+| 2 | Both tables keyed on a string from the question's `canonicalKey`, native `Map`, no `Chunk`/Effect hash on the key path (CKEY-02) | VERIFIED, wording note | Storage unchanged: `DecisionCache.ts:261` `new Map<string, Map<string, Trace>>()`, `:267` `new Set<Held>()`; `SharedComputation.ts:193` `new Map<K, InFlightClaim<A, E>>()`; grep of `DecisionCache.ts`, `SharedComputation.ts`, `Question.ts`, `PortKey.ts` for `effect/(Hash\|HashMap\|MutableHashMap\|Chunk)` and `insertionOrder`: only a doc mention of `effect/HashSet` (`Question.ts:143`). The key is still `canonicalKey` of the five-part tuple: `Question.test.ts:129` "keys a question as the canonicalKey of its five-part tuple" and `:156` "agrees with the tuple's canonicalKey" (property at `:238`) pass, and `Question.ts:495-510` documents it. **Note for the wording (ADR-QD-221):** "canonicalKey of the tuple" now means "the text `canonicalKey` writes, within the bound". `questionKey` is `walkKey` under `QUESTION_KEY_BOUND` (`Question.ts:226-230`), and, being budgeted, it refuses a container whose claimed length or size is over the bound though its members would fit, and a bigint whose size alone is over the bound, where unbudgeted `canonicalKey` keys them. (A lying `Set`/`Map` size, a `Date` that disagrees with itself and a changed `length` read are refused by the shared walk, so `canonicalKey` refuses them too.) A question so refused is the uncached path of truth 3, never a wrong key. |
+| 3 | A refused question runs uncached and uncoalesced, reported as `miss`; `CacheOutcome` unchanged (CKEY-03) | VERIFIED, wording note | `DecisionCache.ts:300-308`: `Result.isFailure(parts)` updates `decisionCacheLookupsTotal` with `"miss"` and returns `walk(...)` directly, bypassing `shared.run` and `remember`. Still pinned: `DecisionCache.test.ts:1774` (boxed numbers), `:1789` (two concurrent refused asks, two walks, both `miss`), `:1821` (two sequential misses), all passing. `CacheOutcome` and `EvaluationMetrics.ts` are not in the 108 diff. **Note for the wording:** the refusal's type changed. It is now the public `KeyRefusal.TooLarge { path, limit }` (`Question.ts:226`; ADR-QD-216 (b) is superseded by ADR-QD-221, `QuestionKeyTooLarge` and `QuestionKeyRefusal` are deleted), and the set of questions refused grew by 108's shapes (a claimed length or size over the bound, a bigint whose size alone is over the bound, and the shared walk's new refusals: a lying `Set`/`Map`, a `Date` that disagrees with itself, an array length that is a bigint or past 2^32 - 1). All take the same `Result.isFailure` branch. |
+| 4 | Key cost measured; policy key memoised in a `const WeakMap` (CKEY-04) | PASSED (override) | Memo now at `Question.ts:224`: `const policyKeys = new WeakMap<Policy, Result.Result<string, KeyRefusal>>()`, read in `policyKeyOf` (`:236-242`, a refusal remembered too); subject and resource are never memoised (`Question.ts:245-255`). `Question.test.ts:292`, `:302`, `:318` (read once, fresh equal policy read again, refusal remembered) pass. The bound is unchanged: `export const QUESTION_KEY_BOUND = 65536` (`Question.ts:212`). Override unchanged and still applicable: ADR-QD-216 (i.1) at rev 1.4 adds Run 4, measured on the source as closed, 2 of 10 workloads over +5% (eight-attribute subject +31.0%, eight-field resource +27.1%), geomean -31.05%; the per-workload bound is still not met and the owner acceptance stands. 108 did not re-run the A/B. |
+| 5 | Snapshot rule and out-of-contract stated in `Question.ts`, `21-decision-cache.md`, invariants, traceability (CKEY-05) | VERIFIED | `Question.ts:132-140` still states the snapshot rule, "changing an object while its evaluation is running is out of contract" and "a question the key refuses, or whose key would pass `QUESTION_KEY_BOUND`, is not cached". `spec/behaviors/21-decision-cache.md` BEH-QD-842/843/844 present (rev 1.14 adds that the refusal is `KeyRefusal.TooLarge` and the walk reads each size once); `spec/invariants.md:5356` INV-QD-448 present; ADR-QD-216 present (rev 1.4, status "Accepted, amended 2026-11-29 (CCR-QD-501)", with a dated amendment block). The `subjectEquivalence` doc correction that 102 made in `QadiAtoms.ts` moved with phase 103's `makeSubjectAtom` extraction: it is now `packages/react/src/SubjectAtom.ts:77-91` ("`DecisionCache`'s key agrees with on every subject it can read"), and `QadiAtoms.ts` no longer imports `subjectEquivalence`. The claim the changeset `react-subject-equivalence-doc.md` makes still holds. |
+
+**Score:** 5/5 truths verified (one by owner override), 0 behavior-unverified.
+
+### Checks the 108 narrowing asks for
+
+- **Question key is `canonicalKey` of the five-part tuple under `QUESTION_KEY_BOUND` 65,536:** holds (`Question.ts:212`, `:226-255`; tests `Question.test.ts:129`, `:156`). It is the same text within the bound, with the narrowing above.
+- **A refused question runs uncached and reports `miss`:** holds (`DecisionCache.ts:300-308`; tests `:1774`, `:1789`, `:1821`).
+- **Policy key memoised in a `const WeakMap`:** holds (`Question.ts:224`).
+- **Native-Map storage and the 7 RED rows:** hold (above).
+- **Does 108's narrowing need a note on a 102 truth?** Yes, on two, and only as a note: truth 2 ("a string from `canonicalKey(question)`") and truth 3 ("a question `canonicalKey` refuses") read as if `questionKey` and unbudgeted `canonicalKey` have the same domain. At HEAD the question key refuses a superset of what unbudgeted `canonicalKey` refuses: a container whose claim is over the bound though its members fit, and a bigint over the bound by size. Truth 3's refusal type is also now the public `KeyRefusal.TooLarge`, not a package-private member. Neither changes whether the truth holds, since every extra refusal lands on the existing uncached `miss` path; both are the intended narrowing recorded in ADR-QD-221. The 102 artifact table row "`PortKey.ts`: budgeted `walkKey`, `canonicalKey` as no-budget case" still holds, and `PortKey.ts` is still out of the barrel (`packages/core/src/index.ts` has no `PortKey` export; `KeyRefusal` is the one public name, as before).
+
+### Tests run
+
+`pnpm vitest run packages/core/test/DecisionCache.test.ts packages/core/test/SharedComputation.test.ts packages/core/test/Question.test.ts packages/core/test/PortKey.test.ts < /dev/null`, from the repo root, after two quiet `ps` checks 3 s apart: 4 files, 358 tests, all passed. No whole suite, no Stryker, no `PortKeyAbort.test.ts` (it spawns child processes and is 108's). House-style, api-surface and typecheck were not re-run.
+
+### Digest
+
+`covered_digest` recomputed with `verification fingerprint` over the 38 `covered_files`. Rewritten to their archived location: the 22 phase PLAN and SUMMARY paths, `.planning/phases/QD-102-...` to `.planning/milestones/v1.13-phases/QD-102-...`. No other covered path moved; all 38 exist.
+
+---
+
+_Re-verified: 2026-11-29_
 _Verifier: Claude (gsd-verifier)_

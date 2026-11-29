@@ -1,16 +1,28 @@
 ---
 phase: QD-107-decodedecisionstream-buffers-with-a-bound
-verified: 2026-11-29T14:19:54Z
+verified: 2026-11-29T23:46:00Z
 status: passed
 score: 8/8 must-haves verified
-covered_files: [".changeset/decision-stream-reader-bounds-its-live-half.md",".planning/phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-01-PLAN.md",".planning/phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-01-SUMMARY.md",".planning/phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-02-PLAN.md",".planning/phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-02-SUMMARY.md",".planning/phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-03-PLAN.md",".planning/phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-03-SUMMARY.md",".planning/phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-04-PLAN.md",".planning/phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-04-SUMMARY.md",".planning/phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-05-PLAN.md",".planning/phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-05-SUMMARY.md",".planning/phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-06-PLAN.md",".planning/phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-06-SUMMARY.md",".planning/phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-07-PLAN.md",".planning/phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-07-SUMMARY.md",".planning/phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-08-PLAN.md",".planning/phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-08-SUMMARY.md",".planning/phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-09-PLAN.md",".planning/phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-09-SUMMARY.md",".planning/phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-10-PLAN.md",".planning/phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-10-SUMMARY.md",".planning/phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-11-PLAN.md",".planning/phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-11-SUMMARY.md","apps/website/src/content/docs/docs/packages/devtools.md","apps/website/src/content/docs/docs/reference/upgrading.md","packages/core/src/DecisionStream.ts","packages/core/test/DecisionStream.test.ts","packages/core/test/DecisionStream.tst.ts","packages/devtools/README.md","packages/devtools/src/model/Source.ts","packages/devtools/test/model/Source.test.ts","packages/devtools/test/model/Source.tst.ts","scripts/check-package-install.mjs","spec/README.md","spec/behaviors/26-decision-stream.md","spec/behaviors/27-devtools-timeline.md","spec/decisions/097-a-decision-log-is-a-sink-and-its-own-history.md","spec/decisions/220-a-decision-stream-reader-bounds-its-live-half-never-its-prelude.md","spec/decisions/index.yaml","spec/invariants.md","spec/overview.md","spec/traceability.md"]
-covered_digest: "v4:sha256:a823642aa836d5918bcde8f0628f91a65fd23fc53144b93f4a3f828279d3d22e"
+covered_files: [".changeset/decision-stream-reader-bounds-its-live-half.md",".planning/milestones/v1.13-phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-01-PLAN.md",".planning/milestones/v1.13-phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-01-SUMMARY.md",".planning/milestones/v1.13-phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-02-PLAN.md",".planning/milestones/v1.13-phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-02-SUMMARY.md",".planning/milestones/v1.13-phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-03-PLAN.md",".planning/milestones/v1.13-phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-03-SUMMARY.md",".planning/milestones/v1.13-phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-04-PLAN.md",".planning/milestones/v1.13-phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-04-SUMMARY.md",".planning/milestones/v1.13-phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-05-PLAN.md",".planning/milestones/v1.13-phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-05-SUMMARY.md",".planning/milestones/v1.13-phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-06-PLAN.md",".planning/milestones/v1.13-phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-06-SUMMARY.md",".planning/milestones/v1.13-phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-07-PLAN.md",".planning/milestones/v1.13-phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-07-SUMMARY.md",".planning/milestones/v1.13-phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-08-PLAN.md",".planning/milestones/v1.13-phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-08-SUMMARY.md",".planning/milestones/v1.13-phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-09-PLAN.md",".planning/milestones/v1.13-phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-09-SUMMARY.md",".planning/milestones/v1.13-phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-10-PLAN.md",".planning/milestones/v1.13-phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-10-SUMMARY.md",".planning/milestones/v1.13-phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-11-PLAN.md",".planning/milestones/v1.13-phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-11-SUMMARY.md","apps/website/src/content/docs/docs/packages/devtools.md","apps/website/src/content/docs/docs/reference/upgrading.md","packages/core/src/DecisionStream.ts","packages/core/test/DecisionStream.test.ts","packages/core/test/DecisionStream.tst.ts","packages/devtools/README.md","packages/devtools/src/model/Source.ts","packages/devtools/test/model/Source.test.ts","packages/devtools/test/model/Source.tst.ts","scripts/check-package-install.mjs","spec/README.md","spec/behaviors/26-decision-stream.md","spec/behaviors/27-devtools-timeline.md","spec/decisions/097-a-decision-log-is-a-sink-and-its-own-history.md","spec/decisions/220-a-decision-stream-reader-bounds-its-live-half-never-its-prelude.md","spec/decisions/index.yaml","spec/invariants.md","spec/overview.md","spec/traceability.md"]
+covered_digest: "v4:sha256:73a873204ccaeed6f97ff7a6178a8c9697927fcaf2952925410188f072472ad9"
 behavior_unverified: 0
 overrides_applied: 0
 decision_coverage:
   honored: 12
   total: 12
   not_honored: []
+re_verification:
+  date: 2026-11-29
+  reason: "covered files changed by a later v1.13 phase"
+  head: f45e938a
+  previous_verified_at: c52f479e
+  later_commits_read: "c52f479e..HEAD over the covered files: phase 108 (ADR-QD-221, CCR-QD-501, INV-QD-450) edited upgrading.md, check-package-install.mjs, spec/README.md, spec/decisions/index.yaml, spec/invariants.md, spec/overview.md and spec/traceability.md (251b0177, d2391f92, 981cc2bc, b3f5b5c8, 8bfe2570, 02e73347, 51c56ce1 and the docs commits around them); the milestone close f45e938a moved the phase dir"
+  outcome: "every truth still holds; 108 only added to the shared files; no source, test or ADR-220 line of 107 changed"
+  previous_status: passed
+  previous_score: 8/8
+  gaps_closed: []
+  gaps_remaining: []
+  regressions: []
 ---
 
 # Phase 107: `decodeDecisionStream` buffers with a bound — Verification Report
@@ -146,6 +158,48 @@ Three things remain known and deliberate:
 - The prelude is unbounded for at most `syncTimeout`. A client-side prelude cap is out of scope, as CONTEXT says.
 - Review IN-06 (a consumer outside the closed scope sees buffered frames before the interrupt) was accepted as left.
 - Review IN-07 ("no backlog" on timeout has a benign exception) was accepted as left.
+
+---
+
+## Re-verification (2026-11-29)
+
+**Reason:** covered files changed by a later v1.13 phase (108, ADR-QD-221). **At:** HEAD `f45e938a`, branch `audit-fixes`. **Outcome:** passed, 8/8, no regression.
+
+**What changed under the covered files since `c52f479e`:** seven files, all by phase 108, all additive for 107's content. `packages/core/src/DecisionStream.ts`, `packages/devtools/src/model/Source.ts`, `packages/core/test/DecisionStream.test.ts`, `packages/devtools/test/model/Source.test.ts` and both `.tst.ts` files have no commit in `c52f479e..HEAD`. The one other source change in that range is a comment-only edit to `packages/devtools/src/model/Capture.ts`, which 107 does not cover.
+
+| Changed file | 108's edit | 107's content at HEAD |
+| ------------ | ---------- | --------------------- |
+| `apps/website/src/content/docs/docs/reference/upgrading.md` | +45 lines, no line removed: a new `## 0.13: a port request key refuses a value too large to key` section at the end | 107's `## 0.13: a decision stream reader keeps at most capacity live frames` is intact (`:1630`-`:1661`): the three changes, the before/after, `Omit capacity…`, and the ADR-QD-220 link |
+| `scripts/check-package-install.mjs` | +28 lines, none removed: `describeKeyRefusal` joins `RUNTIME_PROBES`, new imports, a `KeyRefusal` match and an over-bound key probe (`:1301`-`:1323`) | 107's gate-14 lines are intact: `decodeDecisionStream` in `RUNTIME_PROBES` (`:146`), `DEVTOOLS_RUNTIME_PROBES = ["sourceFromEventSource"]` (`:162`), `decodeDecisionStream keeps the newest capacity live frames` and `refuses a capacity of zero` (`:906`, `:911`), and the `sourceFromEventSource` pair (`:950`, `:966`) |
+| `spec/README.md` | Rev 1.455 to 1.467, change-history prefix, one new row CCR-QD-501 | the CCR-QD-500 row is unchanged (`:429`, 107's rev 1.455 text); no 107 line was removed |
+| `spec/decisions/index.yaml` | ADR-QD-094, 133 and 216 status text amended for CCR-QD-501; new ADR-QD-221 entry | the ADR-QD-220 entry is untouched (`:677`, `Accepted — amends ADR-QD-097`) |
+| `spec/invariants.md` | Rev 1.252 to 1.258, change-history prefix, the PortKey invariant and INV-QD-450 reworded | INV-QD-449 is untouched (`:5372`-`:5390`); none of the removed lines mentions 220, 449, `DecisionStream`, or BEH-QD-201, 203, 314 or 349 |
+| `spec/overview.md` | Rev 1.156 to 1.157; `KeyRefusal` and `describeKeyRefusal` rows name `TooLarge` | the `decodeDecisionStream` row (`:324`) and the `sourceFromEventSource` row (`:871`) still name `capacity` |
+| `spec/traceability.md` | Rev 1.364 to 1.371; PortKey, Question, PortKeyAbort and INV-QD-450 rows | the INV-QD-449 row (`:376`), the ADR-QD-220 row (`:576`) and the four DecisionStream and Source test rows (`:734`, `:735`, `:750`, `:751`) are intact |
+
+**The 8 truths at HEAD:**
+
+| # | Truth | Status | HEAD evidence |
+| - | ----- | ------ | ------------- |
+| 1 | SC1. Regressions on the base | ✓ VERIFIED | `107-RED-EVIDENCE.md` is unchanged. The regression tests are in `DecisionStream.test.ts` and `Source.test.ts`, which are byte-identical to the verified commit. The run below passes them. |
+| 2 | SC2. Live half bounded, prelude whole, `capacity` validated | ✓ VERIFIED | `DecisionStream.ts:364` `Queue.sliding<ReceivedFrame, Cause.Done>(capacity)`; `:381` and `:386` `Queue.offerAllUnsafe(live, …)`; `:402` `Effect.forkScoped` (one collector); `makeHeld` at `:309` with a `backlog` array that is never evicted (`:314`, `:323`) and messages ringed at `capacity`; the validation at `:279` (`Number.isInteger(capacity) && capacity > 0`) |
+| 3 | SC3. `Source.ts` under the same rule | ✓ VERIFIED | `Source.ts:159`-`:160` the default and the `Number.isInteger(capacity) && capacity > 0` check with `sourceFromEventSource: capacity must be a positive integer`; `:177` the handoff `Queue.unbounded<ReceivedFrame>()` drained by core's collector; `:198` `capacity` passed to `decodeDecisionStream`; the two gate-14 probes at `check-package-install.mjs:950` and `:966` |
+| 4 | SC4. BEH-QD-201, 203, 314, 349 and `26-decision-stream.md` restated | ✓ VERIFIED | `spec/behaviors/26-decision-stream.md`, `27-devtools-timeline.md` and ADR-QD-220 and ADR-QD-097 are unchanged since the verified commit. INV-QD-449 is intact at `invariants.md:5372`, with its row at `traceability.md:376`. |
+| 5 | `syncTimeout` ends only the wait | ✓ VERIFIED | `DecisionStream.ts` is unchanged. The `timeoutOption(Deferred.await(…))` wait sits beside the forked collector (`:402`-`:415`), and the two TestClock regressions pass. |
+| 6 | The held prelude is released once read, and the hold is linear | ✓ VERIFIED | `held.release()` and the `makeHeld` rows are in the unchanged file and test. The `makeHeld`, GC-reachability and linear-step tests pass. |
+| 7 | Mutation and coverage hold (AX-05) | ✓ VERIFIED | No 107 source or test file changed after the close measured it (`git log c52f479e..HEAD` over the four files is empty), so `107-mutation-close.json` still describes the shipped code. Mutation was not re-run, per the re-verification constraints. |
+| 8 | Gate 14, overview rows and the changeset (AX-07) | ✓ VERIFIED | Gate-14 lines are intact and only added to (see the table above). The overview rows name `capacity` (`:324`, `:871`). `.changeset/decision-stream-reader-bounds-its-live-half.md` is unchanged. |
+
+**The five source truths the caller asked about, by file and line at HEAD:**
+- One forked collector that the sync timeout never interrupts: `DecisionStream.ts:402` `Effect.forkScoped`, and `:415` the `timeoutOption` on `Deferred.await(waited)` only.
+- A prelude held whole up to `synced`: `makeHeld` (`:309`), where `backlog` frames go to the unbounded array (`:314`, `:323`) and `release` lets them go (`:423`).
+- A live half of `Queue.sliding(capacity)`: `:364`.
+- `capacity` validated: `:279`.
+- Devtools `Source.ts` under the same rule: `:159`-`:160`, `:177`, `:198`.
+
+**Tests run:** `pnpm vitest run packages/core/test/DecisionStream.test.ts packages/devtools/test/model/Source.test.ts < /dev/null`, after two quiet process checks 3 s apart (an earlier check had shown another session's vitest, which had finished before the run). Result: 2 files, 116 of 116 passed, the same count as the first verification. Neither the whole suite nor Stryker was run. Gate 14 was not re-run: it packs and installs packages, so its added 108 probes and 107's probes were checked by reading the file.
+
+**covered_digest:** recomputed with `verification fingerprint` over the frontmatter's covered files. The 22 `.planning/phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-NN-{PLAN,SUMMARY}.md` paths were rewritten to `.planning/milestones/v1.13-phases/QD-107-decodedecisionstream-buffers-with-a-bound/…`, because the milestone close moved the phase dir. The 20 other paths are unchanged. The new digest is `v4:sha256:73a873204ccaeed6f97ff7a6178a8c9697927fcaf2952925410188f072472ad9`.
 
 ---
 

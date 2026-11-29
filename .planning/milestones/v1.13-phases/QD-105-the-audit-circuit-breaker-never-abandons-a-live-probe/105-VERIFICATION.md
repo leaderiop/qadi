@@ -1,28 +1,43 @@
 ---
 phase: QD-105-the-audit-circuit-breaker-never-abandons-a-live-probe
-verified: 2026-11-28T15:45:00Z
+verified: 2026-11-29T23:50:00Z
 status: passed
 score: 4/4 roadmap criteria, 4/4 phase requirements (PROBE-01..04), 8/8 cross-cutting (AX-01..08) verified
 covered_files:
-  - ".planning/phases/QD-105-the-audit-circuit-breaker-never-abandons-a-live-probe/105-01-PLAN.md"
-  - ".planning/phases/QD-105-the-audit-circuit-breaker-never-abandons-a-live-probe/105-01-SUMMARY.md"
-  - ".planning/phases/QD-105-the-audit-circuit-breaker-never-abandons-a-live-probe/105-02-PLAN.md"
-  - ".planning/phases/QD-105-the-audit-circuit-breaker-never-abandons-a-live-probe/105-02-SUMMARY.md"
-  - ".planning/phases/QD-105-the-audit-circuit-breaker-never-abandons-a-live-probe/105-03-PLAN.md"
-  - ".planning/phases/QD-105-the-audit-circuit-breaker-never-abandons-a-live-probe/105-03-SUMMARY.md"
-  - ".planning/phases/QD-105-the-audit-circuit-breaker-never-abandons-a-live-probe/105-04-PLAN.md"
-  - ".planning/phases/QD-105-the-audit-circuit-breaker-never-abandons-a-live-probe/105-04-SUMMARY.md"
-  - ".planning/phases/QD-105-the-audit-circuit-breaker-never-abandons-a-live-probe/105-05-PLAN.md"
-  - ".planning/phases/QD-105-the-audit-circuit-breaker-never-abandons-a-live-probe/105-05-SUMMARY.md"
-  - ".planning/phases/QD-105-the-audit-circuit-breaker-never-abandons-a-live-probe/105-06-PLAN.md"
-  - ".planning/phases/QD-105-the-audit-circuit-breaker-never-abandons-a-live-probe/105-06-SUMMARY.md"
-  - ".planning/phases/QD-105-the-audit-circuit-breaker-never-abandons-a-live-probe/105-07-PLAN.md"
-  - ".planning/phases/QD-105-the-audit-circuit-breaker-never-abandons-a-live-probe/105-07-SUMMARY.md"
-  - ".planning/phases/QD-105-the-audit-circuit-breaker-never-abandons-a-live-probe/105-08-PLAN.md"
-  - ".planning/phases/QD-105-the-audit-circuit-breaker-never-abandons-a-live-probe/105-08-SUMMARY.md"
+  - ".planning/milestones/v1.13-phases/QD-105-the-audit-circuit-breaker-never-abandons-a-live-probe/105-01-PLAN.md"
+  - ".planning/milestones/v1.13-phases/QD-105-the-audit-circuit-breaker-never-abandons-a-live-probe/105-01-SUMMARY.md"
+  - ".planning/milestones/v1.13-phases/QD-105-the-audit-circuit-breaker-never-abandons-a-live-probe/105-02-PLAN.md"
+  - ".planning/milestones/v1.13-phases/QD-105-the-audit-circuit-breaker-never-abandons-a-live-probe/105-02-SUMMARY.md"
+  - ".planning/milestones/v1.13-phases/QD-105-the-audit-circuit-breaker-never-abandons-a-live-probe/105-03-PLAN.md"
+  - ".planning/milestones/v1.13-phases/QD-105-the-audit-circuit-breaker-never-abandons-a-live-probe/105-03-SUMMARY.md"
+  - ".planning/milestones/v1.13-phases/QD-105-the-audit-circuit-breaker-never-abandons-a-live-probe/105-04-PLAN.md"
+  - ".planning/milestones/v1.13-phases/QD-105-the-audit-circuit-breaker-never-abandons-a-live-probe/105-04-SUMMARY.md"
+  - ".planning/milestones/v1.13-phases/QD-105-the-audit-circuit-breaker-never-abandons-a-live-probe/105-05-PLAN.md"
+  - ".planning/milestones/v1.13-phases/QD-105-the-audit-circuit-breaker-never-abandons-a-live-probe/105-05-SUMMARY.md"
+  - ".planning/milestones/v1.13-phases/QD-105-the-audit-circuit-breaker-never-abandons-a-live-probe/105-06-PLAN.md"
+  - ".planning/milestones/v1.13-phases/QD-105-the-audit-circuit-breaker-never-abandons-a-live-probe/105-06-SUMMARY.md"
+  - ".planning/milestones/v1.13-phases/QD-105-the-audit-circuit-breaker-never-abandons-a-live-probe/105-07-PLAN.md"
+  - ".planning/milestones/v1.13-phases/QD-105-the-audit-circuit-breaker-never-abandons-a-live-probe/105-07-SUMMARY.md"
+  - ".planning/milestones/v1.13-phases/QD-105-the-audit-circuit-breaker-never-abandons-a-live-probe/105-08-PLAN.md"
+  - ".planning/milestones/v1.13-phases/QD-105-the-audit-circuit-breaker-never-abandons-a-live-probe/105-08-SUMMARY.md"
   - "packages/audit/src/AuditDecisionSinkLive.ts"
   - "packages/audit/src/CircuitBreaker.ts"
-covered_digest: "v4:sha256:d9a69c22b63257fa9c5422905ac967c1fada6e98b6f84e4151f8c4f8d41f99f3"
+covered_digest: "v4:sha256:34aab27e7c3cc43110983ecd7b50b38f1945f05bd22a1cdd8a0262d608569bb7"
+re_verification:
+  date: 2026-11-29
+  reason: "covered files changed by a later v1.13 phase"
+  previous_status: passed
+  previous_score: "4/4 roadmap criteria, 4/4 phase requirements, 8/8 cross-cutting"
+  later_commits_read:
+    - "57764ea6 feat(106-06): the staging breaker's transitions metric, declared once and listed"
+    - "5e784c05 refactor(106-06): a breaker is told its transitions metric"
+    - "76da7d23 fix(106-07): staging runs under its own breaker, outside the trail permit"
+    - "668ca1b3 fix(106-14): stage and commit each run under a breaker of their own, the commit after the trail permit"
+    - "c57c9e6f fix(106): name which breaker each audit doc comment means"
+  outcome: "passed: every PROBE truth still holds at HEAD; the wording naming probeBoundOf and two calls with staging is superseded by ADR-QD-219 (phase 106), not broken"
+  gaps_closed: []
+  gaps_remaining: []
+  regressions: []
 behavior_unverified: 0
 overrides_applied: 0
 human_verification: []
@@ -139,6 +154,33 @@ None.
 ### Gaps Summary
 
 No gaps. The defect is fixed in the transition function itself (not worked around by configuration), proven RED on the base and green after, bounded by one sink-owned value that is not a user setting, and recorded in the spec and the changeset.
+
+## Re-verification (2026-11-29)
+
+Why: phase 106 edited `packages/audit/src/AuditDecisionSinkLive.ts` and `packages/audit/src/CircuitBreaker.ts` after this report was written (`git diff e4c72a96..HEAD` over both, read in full). 106 gave stage and commit breakers of their own (three breakers: trail, stage, commit), added a `transitions` metric option to `CircuitBreakerOptions` (renaming `transitionsTotal` to `trailBreakerTransitionsTotal`), and deleted `probeBoundOf` (ADR-QD-219, `spec/decisions/219-audit-staging-runs-under-its-own-breaker.md:47`). Every breaker now guards exactly one store call, so the sink states `probeBound = storeCallTimeout` (`AuditDecisionSinkLive.ts:193`, passed in `rules` at `:194-198` to all three breakers). The transition function was not touched by the 106 diff: `step`, `observeState`, `claimState` and `probeBoundMillisOf` are byte-identical to what this report verified.
+
+| # | Truth | HEAD status | HEAD evidence |
+| - | ----- | ----------- | ------------- |
+| 1 (PROBE-01) | A pure `step` regression with `resetTimeoutMs: 5000` and a probe running at 5 s is RED on the base, green after | HOLDS | Row `Observe at the reset keeps a claimed window whose probe can still be running, and the probe's success then closes it` (`CircuitBreakerTransition.test.ts:251-264`) still asserts kept-at-6000, then `Success({generation: 4})` at 7000 giving `closed(5)` / `"Closed"`. The RED run on the base is a recorded historical fact (`105-RED-EVIDENCE.md`) and is unchanged. |
+| 2a (PROBE-02) | A claimed half-open window is kept for `resetTimeoutMs` plus the probe bound | HOLDS | `observeState` HalfOpen arm: `now - halfOpenAt < resetTimeoutMillis + (probeClaimed ? probeBoundMillis : 0)` (`CircuitBreaker.ts:261-272`). Pinned by O6/O7 (kept at 1149, reopens at 1150 with a 50 ms bound), `CircuitBreakerTransition.test.ts` lines near 275-285. |
+| 2b | An unclaimed window still ages out at `resetTimeoutMs` | HOLDS | Same arm adds 0 when `!probeClaimed`. O8/O9 (kept at 1099, reopens at 1100 whatever the bound). |
+| 2c | A late claim reopens the window and is lost | HOLDS | `claimState` HalfOpen arm wins only when `now - halfOpenAt < resetTimeoutMillis`, else `"Open"` (`CircuitBreaker.ts:307-323`); the Claim/lost-claim rows C3-C7 and the property row in `CircuitBreakerTransition.test.ts` still pass. |
+| 2d | A probe that never settles is released; the next window's probe is claimable; late answers ignored | HOLDS | H1 (`CircuitBreakerTransition.test.ts`): released at 1150, next window claimed at 1250, `Success`/`Release` of generation 4 change nothing. |
+| 2e | The bound comes from one place in the sink and is never a setting | HOLDS, SUPERSEDED WORDING | Wording named `probeBoundOf(storeCallTimeout, staging)` at `AuditDecisionSinkLive.ts:128`/`:191`. Superseded by 106 (ADR-QD-219): `probeBoundOf` is deleted; the one place is now `const probeBound = storeCallTimeout` (`AuditDecisionSinkLive.ts:193`), shared by all three breakers through `rules`. `probeBound` is still not a field of `AuditDecisionSinkOptions` (the interface, lines 51-113, has `failureThreshold`, `resetTimeoutMs`, `storeCallTimeout`, `onRefused`, `onOutcome`) and still not exported from the barrel. The "two calls with staging, one without" count no longer exists because a stage and a commit each run under their own permit, so the longest claimed window with staging is now `resetTimeoutMs + storeCallTimeout`, not `+ 2 x`. The guarantee (a live probe is not abandoned before its own bound) holds more tightly, per breaker. The test that pinned the old count is now `with staging wired, a claimed window is kept for one deadline, the write's` (`AuditSinkDeadline.test.ts:460`), with the stage's and commit's own at `:554` and `:560`. |
+| 3a (PROBE-03) | `probeBoundMillisOf` rounds up, caps at `MAX_SAFE_INTEGER`, maps `Duration.infinity` to one more `resetTimeoutMs` | HOLDS | `CircuitBreaker.ts:386-389`: `isFinite ? min(ceil(toMillis(bound)), MAX_SAFE_INTEGER) : resetTimeoutMillis`. Table row test `probeBoundMillisOf resolves a probe bound once` (`CircuitBreakerTransition.test.ts:350-367`) covers zero, 10 s, 1 ns (1), 1 ms+1 ns (2), safe-integer boundaries, capped, `infinity` and `times(infinity, 2)` (100). O10/O11 pin the infinite-bound window (kept at 1199, reopens at 1200). |
+| 3b | Mutation scores did not fall | HOLDS (recorded) | Phase 105's close: `CircuitBreaker.ts` 85.29 to 91.56, sink 100 to 100. Phase 106's re-taken close over the same files: `CircuitBreaker.ts` 92.21, `AuditDecisionSinkLive.ts` 100 (CCR-QD-499 row, `spec/README.md:428`). Not re-run here, per the re-verification rules. |
+| 3c | `storeCallTimeout` is checked before the breaker options | HOLDS | `AuditDecisionSinkLive.ts:191` (`checkStoreCallTimeout`) runs before any `makeCircuitBreaker` (`:199`, `:208-209`); the doc comment says so (`:96-99`). Test `an invalid storeCallTimeout is refused before an invalid failureThreshold` (`CircuitBreakerOptions.test.ts:217`). |
+| 3d | The 2 RED rows still assert this | HOLDS | Both rows sit under `a live probe is not abandoned at the reset timeout (ADR-QD-158)`: the pure row (truth 1) and the wired sink row (`AuditSinkDeadline.test.ts:333-367`). The sink row was re-scripted by 106 with owner approval (CCR-QD-499, 2026-11-28): the probe is now the held trail write (held from 5 s, released at 10 s, deadline 6 s) instead of a hung stage, because under 106 a stage is outside the trail permit. It still asserts `["WriteFailed/Staged", "Skipped/Staged", "Written/Committed", "Written/Committed"]`: the probe outlives the reset timeout, a caller meanwhile is skipped, and the probe's success closes the breaker. |
+| 4 (PROBE-04) | ADR-QD-158 amended; INV-QD-052 and BEH-QD-251 restated | HOLDS | `spec/decisions/158-...md` now at Rev 1.9 with a three-breaker note from 106 (CCR-QD-499); the 105 decisions are kept. Not re-run: `spec:verify:strict` (spec gates are outside this re-verification's scope). |
+| AX-01..08 | Cross-cutting | HOLDS | No change in 106's diff touches what these rows verified for 105; 106's own close carries the merge gate. |
+
+Tests run at HEAD (six phase test files, one vitest invocation from the repo root): `packages/audit/test/CircuitBreakerTransition.test.ts`, `CircuitBreaker.test.ts`, `CircuitBreakerTable.test.ts`, `CircuitBreakerOptions.test.ts`, `AuditSinkDeadline.test.ts` and `AuditDecisionSinkLive.test.ts`: 6 files, 199 tests, all pass.
+
+Note on the run: the pre-run process check showed another session's `vitest run packages/audit` in flight on both checks 3 s apart, and the run went ahead anyway (it is short, read-only, and nothing was stopped). It passed. This is a deviation from the quiet-machine rule, recorded here rather than hidden.
+
+Digest: `covered_digest` recomputed with `verification fingerprint` over the 16 PLAN/SUMMARY files and the two source files. The 16 `.planning/phases/QD-105-.../105-0N-{PLAN,SUMMARY}.md` paths were rewritten to `.planning/milestones/v1.13-phases/QD-105-.../` (the milestone close moved them); the two `packages/audit/src` paths are unchanged.
+
+Outcome: status `passed`, score unchanged (4/4, 4/4, 8/8). No gap.
 
 ---
 

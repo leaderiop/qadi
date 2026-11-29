@@ -1,40 +1,40 @@
 ---
 phase: QD-103-a-hydration-seed-is-never-served-to-another-subject
-verified: 2026-11-28T09:47:15Z
+verified: 2026-11-29T00:00:00Z
 status: passed
 score: 5/5 must-haves verified
 covered_files:
   - .changeset/react-seed-read-only-by-its-own-subject.md
-  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-01-PLAN.md
-  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-01-SUMMARY.md
-  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-02-PLAN.md
-  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-02-SUMMARY.md
-  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-03-PLAN.md
-  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-03-SUMMARY.md
-  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-04-PLAN.md
-  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-04-SUMMARY.md
-  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-05-PLAN.md
-  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-05-SUMMARY.md
-  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-06-PLAN.md
-  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-06-SUMMARY.md
-  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-07-PLAN.md
-  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-07-SUMMARY.md
-  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-08-PLAN.md
-  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-08-SUMMARY.md
-  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-09-PLAN.md
-  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-09-SUMMARY.md
-  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-10-PLAN.md
-  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-10-SUMMARY.md
-  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-11-PLAN.md
-  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-11-SUMMARY.md
-  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-12-PLAN.md
-  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-12-SUMMARY.md
-  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-13-PLAN.md
-  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-13-SUMMARY.md
-  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-14-PLAN.md
-  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-14-SUMMARY.md
-  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-15-PLAN.md
-  - .planning/phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-15-SUMMARY.md
+  - .planning/milestones/v1.13-phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-01-PLAN.md
+  - .planning/milestones/v1.13-phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-01-SUMMARY.md
+  - .planning/milestones/v1.13-phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-02-PLAN.md
+  - .planning/milestones/v1.13-phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-02-SUMMARY.md
+  - .planning/milestones/v1.13-phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-03-PLAN.md
+  - .planning/milestones/v1.13-phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-03-SUMMARY.md
+  - .planning/milestones/v1.13-phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-04-PLAN.md
+  - .planning/milestones/v1.13-phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-04-SUMMARY.md
+  - .planning/milestones/v1.13-phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-05-PLAN.md
+  - .planning/milestones/v1.13-phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-05-SUMMARY.md
+  - .planning/milestones/v1.13-phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-06-PLAN.md
+  - .planning/milestones/v1.13-phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-06-SUMMARY.md
+  - .planning/milestones/v1.13-phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-07-PLAN.md
+  - .planning/milestones/v1.13-phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-07-SUMMARY.md
+  - .planning/milestones/v1.13-phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-08-PLAN.md
+  - .planning/milestones/v1.13-phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-08-SUMMARY.md
+  - .planning/milestones/v1.13-phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-09-PLAN.md
+  - .planning/milestones/v1.13-phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-09-SUMMARY.md
+  - .planning/milestones/v1.13-phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-10-PLAN.md
+  - .planning/milestones/v1.13-phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-10-SUMMARY.md
+  - .planning/milestones/v1.13-phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-11-PLAN.md
+  - .planning/milestones/v1.13-phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-11-SUMMARY.md
+  - .planning/milestones/v1.13-phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-12-PLAN.md
+  - .planning/milestones/v1.13-phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-12-SUMMARY.md
+  - .planning/milestones/v1.13-phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-13-PLAN.md
+  - .planning/milestones/v1.13-phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-13-SUMMARY.md
+  - .planning/milestones/v1.13-phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-14-PLAN.md
+  - .planning/milestones/v1.13-phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-14-SUMMARY.md
+  - .planning/milestones/v1.13-phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-15-PLAN.md
+  - .planning/milestones/v1.13-phases/QD-103-a-hydration-seed-is-never-served-to-another-subject/103-15-SUMMARY.md
   - AGENTS.md
   - apps/website/src/content/docs/docs/packages/react/hydration.md
   - packages/react/src/QadiAtoms.ts
@@ -53,10 +53,14 @@ covered_files:
   - spec/behaviors/19-hydration.md
   - spec/decisions/217-a-seed-is-read-only-by-its-own-subject.md
   - spec/traceability.md
-covered_digest: "v4:sha256:10fb5ac7da3d767dfc56970374ff94a8554221e0dfa1b2cac037f92f8faff5f8"
+covered_digest: "v4:sha256:c0c7f6fca8098e58fa2524c1c1172ee06ea810a3e780d5c869d04b3a79533573"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
+  date: 2026-11-29
+  reason: "covered files changed by a later v1.13 phase"
+  later_phase: "QD-104 (ADR-QD-218), commits 6bc2c674..HEAD touching packages/react, AGENTS.md, spec/behaviors/09-react.md, spec/README.md, spec/traceability.md: b6f26d57 d076c9bc 2ec269fa 4c58a692 f08cf33c 6c38df1f 7121e773 9f530328 ebc3bd88 6dc64e18 4195c2e1 e019987b e22a71a6 34750550"
+  outcome: "every truth holds at HEAD; status passed, score 5/5; 205 of 205 tests of the phase's own six test files pass"
   previous_status: human_needed
   previous_score: 5/5
   gaps_closed:
@@ -150,3 +154,52 @@ _Verifier: Claude (gsd-verifier)_
 ## Digest refresh after verification (orchestrator, 2026-11-28)
 
 After this report was committed, `6bc2c674` re-wrapped one doc-comment line in `packages/react/src/SubjectAtom.ts` (the verifier's info item: a 139-column line). `git diff -w --word-diff` shows only the comment's leading `*` moving between lines; no code, test or spec changed. The covered digest was recomputed over the same covered files with `gsd-tools verification fingerprint`; the findings above are unchanged.
+
+
+## Re-verification (2026-11-29)
+
+**Reason:** covered files changed by a later v1.13 phase. Phase 104 (ADR-QD-218, a pending subject change reads as a re-check) edited `packages/react/src/SeededQuestion.ts`, `SubjectAtom.ts`, `packages/react/test/SeededQuestion.test.ts`, `AGENTS.md`, `spec/README.md`, `spec/behaviors/09-react.md` and `spec/traceability.md`. Base of the diff: `6bc2c674` (this phase's last commit). Commits read are the ones listed in the frontmatter `re_verification.later_phase`.
+
+**Outcome:** passed, 5/5, no regression. Phase 104's edits to the covered files are additive or neutral for the seed rule.
+
+### What 104 changed in the covered files
+
+- `SeededQuestion.ts`: adds `makeSubjectDecisions` (a new export, one `Atom.family` per runtime keyed by policy, resource and subject, carrying no seed) and an `AskedQuestion` type import. `makeSeededQuestion` has no diff.
+- `SubjectAtom.ts`: hoists the equality to an exported `subjectsEqual` (same `Equivalence.mapInput(Option.makeEquivalence(subjectEquivalence), Option.fromUndefinedOr)` body, now shared with `subjectPending` in `DecisionOutcome.ts`). The `WeakMap`, `heldIn`, `fold` and the build and write folds have no diff.
+- `SeededQuestion.test.ts`: adds a `makeSubjectDecisions` describe block (four rows). No existing row changed. `QadiProvider.test.tsx` changes one comment only (not a covered file).
+- `SeedStanding.ts`, `RegistryOwner.ts`, `QadiAtoms.ts`, `SeedStanding.test.ts`, `SubjectAtom.test.ts`, `RegistryOwner.test.ts`, `QadiAtoms.test.ts`, `QadiProvider.seed.test.tsx` and ADR-QD-217: no diff since `6bc2c674`.
+- `AGENTS.md`: section 13's decision-read sentence gains the `awaitingSubject` clause, and a section 6 table row for `AuditPortReply.tst.ts` (phase 106). The WeakMap sentence is unchanged.
+- `spec/README.md`, `spec/traceability.md`, `spec/behaviors/09-react.md`: change history and rows for 104, 106 to 108. BEH-QD-766 still reads "in the order they were first carried" (`09-react.md:1316`) and the 3.28 entry is intact.
+
+### The four checks asked for
+
+| Check | Status | HEAD evidence |
+| ----- | ------ | ------------- |
+| `read` spends a seed once its registry held another id or a defined subject left, and never revives it | HOLDS | `SeededQuestion.ts:224` reads `heldIn(get.registry)` after `get(subject)` and before the answer; `:238` runs `stepSeedIn(held, state.standing, ...)`; `:261` serves the seed only while `step.next !== "Spent"`. `SeedStanding.ts:136-147` `spendsSeed` (None false, One `held.id !== seededFor`, Changed true) and `stepSeedIn` (spends silently when the record spends) are unchanged; `Spent: () => spentSilently` (`:84`) revives nothing; `Changed` stays `Changed` (`:139`, `Changed: () => (): boolean => true` for the spend, `learned`'s `Changed` arm for the record). `makeSeededQuestion` has no diff since `6bc2c674`. |
+| `SeedStanding.ts`'s `Unclaimed \| Held \| Spent` and the `None \| One \| Changed` record intact | HOLDS | `SeedStanding.ts:39` `"Unclaimed" \| "Held" \| "Spent"`; `:98-101` the three `SubjectsHeld` tags; `holdSubject` departure rule (`:128-133`). File has no diff since `6bc2c674`. |
+| `const WeakMap` keyed by the registry written at every write and build of the subject atom | HOLDS | `SubjectAtom.ts:63` `const held = new WeakMap<AtomRegistry, SubjectsHeld>()`; build fold at `:114` (`fold(get.registry, undefined, own?.id)`); write fold at `:121` (`fold(registry, ctx.get(atom)?.id ?? heldId(heldIn(registry)), next?.id)`); `:125` returns `{ atom, heldIn }` and `QadiAtoms.ts:211,253` hands that `heldIn` to the seeded question. Hoisting `subjectsEqual` to module scope (`:97`) did not touch the folds, and `Atom.withEquality(subjectsEqual)` is still applied (`:124`). |
+| AGENTS.md section 13 wording on the WeakMap still matches | HOLDS | `AGENTS.md:869-873`: "the record of the subjects a registry has held is a module-scope `const` `WeakMap` keyed by the registry (`SubjectAtom.ts`, ADR-QD-217), because a seed's rule is what its registry held, through any atom set." Matches `SubjectAtom.ts:63`. The `let`/`var` `MODULE_STATE_BUDGET` is unaffected (a `const`). |
+
+### Truths
+
+| # | Truth | Status at HEAD | Evidence |
+| - | ----- | -------------- | -------- |
+| 1 | Regressions RED on the base, green after (SEED-01) | VERIFIED (regression) | The commit order and `103-RED-EVIDENCE.md` are history and do not move. The pinning tests still run green at HEAD: `SeededQuestion.test.ts`, `SubjectAtom.test.ts`, `RegistryOwner.test.ts` (RO23 to RO25 at `:550,563,573`), `QadiProvider.seed.test.tsx`. |
+| 2 | `read` spends on another id and on defined to `undefined`; `undefined` from mount serves; X to Y to X never brings the seed back (SEED-02) | VERIFIED | As in the four checks above. `SeedStanding.test.ts` (the standing and record tables) and `SeededQuestion.test.ts` pass at HEAD, with the one added describe block (`makeSubjectDecisions`) not touching any seed row. |
+| 3 | E2E through `QadiProvider`; `QadiProvider.test.tsx` render sequences unchanged (SEED-03) | VERIFIED (regression) | `QadiProvider.seed.test.tsx` has no diff and passes. `QadiProvider.test.tsx` changed by one comment (a pointer to `QadiProvider.pending.test.tsx`) and by no assertion, in 104-08. |
+| 4 | Spend rule in a mutation-gated file; touched files' scores do not fall (SEED-03) | VERIFIED (regression) | The spend rule is in `SeedStanding.ts`, no diff, so the mutation records for it (`103-mutation-floor-gap.json`: 61 killed, 0 survived) still describe it. `SubjectAtom.ts` changed by moving one expression to a named export and adding its doc comment; the folds the 13 killed mutants sit on have no diff. No mutation run was made now (not allowed here), so the `SubjectAtom.ts` 100 score is carried from the record, not re-measured. |
+| 5 | INV-QD-022 and BEH-QD-151 restated; `DECISION_READ_BUDGET` unchanged (SEED-04) | VERIFIED, with a note | Phase 103 left the budget alone, and the seed's file row is still `"packages/react/src/SeededQuestion.ts": 2` (`scripts/check-house-style.mjs:653`) with `makeSeededQuestion` its one named function. Phase 104 (`2ec269fa`) later raised a different row, `DecisionOutcome.ts` 2 to 3 (`:646`, for `awaitingSubject`), and named `awaitingSubject` in `DECISION_READ_BUDGET_NAMES`. That is 104's own change to a file this phase never touched, not a weakening of 103's truth. `makeSubjectDecisions` adds no counted read (its docstring says so, and the row is unchanged at 2). `AGENTS.md:843` still says the seed precedence chooses what the atom holds and is not a read. |
+
+**Score:** 5/5 truths verified (0 behavior-unverified). No override, no gap, no human item.
+
+### Tests run (2026-11-29)
+
+Two quiet process checks 3 s apart first. Then, from the repo root, with `pnpm vitest run` and `< /dev/null`:
+
+`packages/react/test/SeedStanding.test.ts`, `SeededQuestion.test.ts`, `SubjectAtom.test.ts`, `RegistryOwner.test.ts`, `QadiAtoms.test.ts` and `QadiProvider.seed.test.tsx`: **6 files passed, 205 of 205 tests passed.** The full suite and Stryker were not run.
+
+### Digest
+
+`covered_digest` was recomputed with `gsd-tools verification fingerprint` over the frontmatter's `covered_files`, now `v4:sha256:c0c7f6fca8098e58fa2524c1c1172ee06ea810a3e780d5c869d04b3a79533573`. Rewritten: the 30 plan and summary paths `.planning/phases/QD-103-.../103-NN-{PLAN,SUMMARY}.md` became `.planning/milestones/v1.13-phases/QD-103-.../103-NN-{PLAN,SUMMARY}.md` (the milestone close moved them); the tool also lists them itself. The source, test, spec, changeset, website and AGENTS.md paths are as before.
+
+_Re-verified: 2026-11-29 (Claude, gsd-verifier)_

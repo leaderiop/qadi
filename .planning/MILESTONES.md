@@ -22,16 +22,16 @@
 - `check:pr` was last green at `b1a9272c` (8,056 tests).
 - 15 changesets: `@qadi/core` 3 minor and 3 patch, `@qadi/audit` 1 minor and 2 patch, `@qadi/react` 4 patch, `@qadi/devtools` 4 patch. Api-surface: 945 exports.
 
-**Closeout:** override_closeout, decided by the autonomous run. The verifications of Phases 100, 101, 102, 103, 105, 106 and 107 read stale, because a later v1.13 phase edited files they cover:
-- 100 by 101/101.1 (`Walk.ts`, `Policy.ts`, `Predicate.ts`, `Explanation.ts`);
+**Closeout:** verified_closeout. At the close, the verifications of Phases 100, 101, 102, 103, 105, 106 and 107 read stale, because a later v1.13 phase edited files they cover:
+- 100 by 101/101.1 (the walk);
 - 102 by 108 (`PortKey.ts`, `Question.ts`);
-- 103 by 104 (`SubjectAtom.ts`, `SeededQuestion.ts`);
-- 105 by 106 (`CircuitBreaker.ts`, `AuditDecisionSinkLive.ts`);
+- 103 by 104 (`SubjectAtom.ts`);
+- 105 by 106 (`CircuitBreaker.ts`);
 - 101, 106 and 107 by shared spec, docs and gate-14 files.
 
-The milestone audit's integration check verified each of those seams wired at HEAD. Their VERIFICATION.md files were not re-run.
+All seven were re-verified in parallel at `f45e938a` and passed: 4/4, 13/13, 5/5, 5/5, 4/4, 14/14 and 8/8. Their phase test files ran green, and gate 14 ran for 106. No truth broke. Two statements were superseded on purpose, and recorded as such: 101's "`not(...)` unchanged" (by 101.1, ADR-QD-215) and 105's two-call probe bound (by 106, ADR-QD-219).
 
-**Known verification overrides:** 0 newly acknowledged, 2 carried forward from a prior close (see STATE.md Deferred Items). Separately: 7 stale phase verifications (above), and the 108 `ownKeys` override.
+**Known verification overrides:** 0 newly acknowledged, 2 carried forward from a prior close (see STATE.md Deferred Items). Separately: the 108 `ownKeys` verifier override (AR-108-02).
 
 **Tech debt carried:** see `milestones/v1.13-MILESTONE-AUDIT.md` (14 items, including 106 UF-1, 107 UF-2, the 0.13 heading, and 108's accepted residuals).
 

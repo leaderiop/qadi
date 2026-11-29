@@ -1660,11 +1660,11 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 | deferred_items | 24 | `spec/behaviors/29-devtools-simulator.md` carries BEH-QD-219..221 twice (pre-existing) | v1.2, 2026-11-12 |
 | deferred_items | 24 | `spec/traceability.md` behaviour 29 names `model/Sources.ts`; the module is `Source.ts` (pre-existing) | v1.2, 2026-11-12 |
 
-Recorded at the v1.13 close (2026-11-29, closeout_type: override_closeout, decided by the autonomous run; disclosure only, not `audit-open acknowledge`):
+Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after re-verification; disclosure only, not `audit-open acknowledge`):
 
 | Category | Phase | Item | Recorded |
 |----------|-------|------|----------|
-| stale_verification | 100, 101, 102, 103, 105, 106, 107 | VERIFICATION.md digest stale: a later v1.13 phase edited covered files; seams verified wired by the milestone audit, not re-verified | v1.13, 2026-11-29 |
+| stale_verification (resolved) | 100, 101, 102, 103, 105, 106, 107 | VERIFICATION.md digests went stale through later v1.13 phases; all seven re-verified at `f45e938a`, passed | v1.13, 2026-11-29 |
 | verification_override | 108 | A proxy's fabricated `ownKeys` list is not bounded (AR-108-02, ADR-QD-221) | v1.13, 2026-11-29 |
 
 ## Session Continuity

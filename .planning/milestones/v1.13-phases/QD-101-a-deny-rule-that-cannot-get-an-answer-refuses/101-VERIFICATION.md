@@ -1,40 +1,40 @@
 ---
 phase: QD-101-a-deny-rule-that-cannot-get-an-answer-refuses
-verified: 2026-11-27T16:45:00Z
+verified: 2026-11-29T23:55:00Z
 status: passed
 score: 13/13 must-haves verified
 covered_files:
   - ".changeset/core-undetermined-deny-refuses.md"
-  - ".planning/phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-01-PLAN.md"
-  - ".planning/phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-01-SUMMARY.md"
-  - ".planning/phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-02-PLAN.md"
-  - ".planning/phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-02-SUMMARY.md"
-  - ".planning/phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-03-PLAN.md"
-  - ".planning/phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-03-SUMMARY.md"
-  - ".planning/phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-04-PLAN.md"
-  - ".planning/phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-04-SUMMARY.md"
-  - ".planning/phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-05-PLAN.md"
-  - ".planning/phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-05-SUMMARY.md"
-  - ".planning/phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-06-PLAN.md"
-  - ".planning/phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-06-SUMMARY.md"
-  - ".planning/phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-07-PLAN.md"
-  - ".planning/phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-07-SUMMARY.md"
-  - ".planning/phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-08-PLAN.md"
-  - ".planning/phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-08-SUMMARY.md"
-  - ".planning/phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-09-PLAN.md"
-  - ".planning/phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-09-SUMMARY.md"
-  - ".planning/phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-10-PLAN.md"
-  - ".planning/phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-10-SUMMARY.md"
-  - ".planning/phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-11-PLAN.md"
-  - ".planning/phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-11-SUMMARY.md"
-  - ".planning/phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-12-PLAN.md"
-  - ".planning/phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-12-SUMMARY.md"
-  - ".planning/phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-13-PLAN.md"
-  - ".planning/phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-13-SUMMARY.md"
-  - ".planning/phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-14-PLAN.md"
-  - ".planning/phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-14-SUMMARY.md"
-  - ".planning/phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-15-PLAN.md"
-  - ".planning/phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-15-SUMMARY.md"
+  - ".planning/milestones/v1.13-phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-01-PLAN.md"
+  - ".planning/milestones/v1.13-phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-01-SUMMARY.md"
+  - ".planning/milestones/v1.13-phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-02-PLAN.md"
+  - ".planning/milestones/v1.13-phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-02-SUMMARY.md"
+  - ".planning/milestones/v1.13-phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-03-PLAN.md"
+  - ".planning/milestones/v1.13-phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-03-SUMMARY.md"
+  - ".planning/milestones/v1.13-phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-04-PLAN.md"
+  - ".planning/milestones/v1.13-phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-04-SUMMARY.md"
+  - ".planning/milestones/v1.13-phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-05-PLAN.md"
+  - ".planning/milestones/v1.13-phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-05-SUMMARY.md"
+  - ".planning/milestones/v1.13-phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-06-PLAN.md"
+  - ".planning/milestones/v1.13-phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-06-SUMMARY.md"
+  - ".planning/milestones/v1.13-phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-07-PLAN.md"
+  - ".planning/milestones/v1.13-phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-07-SUMMARY.md"
+  - ".planning/milestones/v1.13-phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-08-PLAN.md"
+  - ".planning/milestones/v1.13-phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-08-SUMMARY.md"
+  - ".planning/milestones/v1.13-phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-09-PLAN.md"
+  - ".planning/milestones/v1.13-phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-09-SUMMARY.md"
+  - ".planning/milestones/v1.13-phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-10-PLAN.md"
+  - ".planning/milestones/v1.13-phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-10-SUMMARY.md"
+  - ".planning/milestones/v1.13-phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-11-PLAN.md"
+  - ".planning/milestones/v1.13-phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-11-SUMMARY.md"
+  - ".planning/milestones/v1.13-phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-12-PLAN.md"
+  - ".planning/milestones/v1.13-phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-12-SUMMARY.md"
+  - ".planning/milestones/v1.13-phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-13-PLAN.md"
+  - ".planning/milestones/v1.13-phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-13-SUMMARY.md"
+  - ".planning/milestones/v1.13-phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-14-PLAN.md"
+  - ".planning/milestones/v1.13-phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-14-SUMMARY.md"
+  - ".planning/milestones/v1.13-phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-15-PLAN.md"
+  - ".planning/milestones/v1.13-phases/QD-101-a-deny-rule-that-cannot-get-an-answer-refuses/101-15-SUMMARY.md"
   - "apps/website/src/content/docs/docs/reference/upgrading.md"
   - "packages/audit/src/AuditArchive.ts"
   - "packages/audit/src/AuditEntry.ts"
@@ -56,10 +56,21 @@ covered_files:
   - "packages/devtools/src/react/WhatIfTable.tsx"
   - "packages/react/src/HydrationEngine.ts"
   - "spec/decisions/214-a-deny-rule-that-cannot-get-an-answer-refuses.md"
-covered_digest: "v4:sha256:c24926412fee6c33c75fdf6362e7c817465ac244129104d0785cf44beaf8e263"
+covered_digest: "v4:sha256:fcaa8ba5e8500c34b190cb107a61dff4b2ecc50407ab7ffbbbd3667fe7eb7a60"
 behavior_unverified: 0
 overrides_applied: 0
 human_verification: []
+re_verification:
+  date: 2026-11-29
+  reason: "covered files changed by a later v1.13 phase"
+  previous_status: passed
+  previous_score: 13/13
+  later_commits_read: "41ddfaea..HEAD over the covered files and the files they now read through. Phase 101.1: 52ecdb99 (ADR-QD-214 and ADR-QD-020 amended, ADR-QD-215), 2137bcce and a66860e3 (composite matcher), 33bb3f7f, 326f6a90 and 3488180e (not), 22a95186 and c94d06f8 (changeset note, upgrade guide), f349f792 and 1c9dcdd1 (sparse-array hole guard). Compare.ts VERDICT_UNDETERMINED spread into LEAF_UNDETERMINED. Later phases 105 to 108 touched the changeset, the upgrade guide and unrelated audit and core files only."
+  outcome: "every truth holds at HEAD. Truth 1's 'not(...) unchanged' and the two recorded scope decisions WR-01 and WR-02 were superseded on purpose by ADR-QD-215 (phase 101.1): the walk now refuses where phase 101 had recorded two fail-open shapes. The goal is strengthened, not weakened."
+  covered_paths_rewritten: "the 30 .planning/phases/QD-101-... PLAN and SUMMARY paths are now .planning/milestones/v1.13-phases/QD-101-... (milestone close); the tool adds them from the phase dir and its covered_files output is copied verbatim"
+  gaps_closed: []
+  gaps_remaining: []
+  regressions: []
 ---
 
 # Phase 101: A deny rule that cannot get an answer refuses — Verification Report
@@ -226,4 +237,69 @@ The two open items are re-runs of the mutation and merge gates after the review 
 ---
 
 _Verified: 2026-11-27T16:45:00Z_
+_Verifier: Claude (gsd-verifier)_
+
+---
+
+## Re-verification (2026-11-29)
+
+**Reason:** covered files changed by a later v1.13 phase. Phase 101.1 (ADR-QD-215, "`not(...)` and a composite matcher keep a Deny row's can't-answer") edited `Explanation.ts`, `LeafNeeds.ts`, `Predicate.ts`, `Walk.ts`, `Matcher.ts` and `Compare.ts` after the report above was written, and later phases edited the changeset and the upgrade guide. I read `git diff 41ddfaea..HEAD` (41ddfaea is the last 101 commit before the original verdict) over every covered file and over the files they now read through.
+
+**Status:** passed, 13/13. Nothing was weakened. Two statements in the report above are superseded on purpose, and they are named here so that nobody reads them as current.
+
+**Superseded by phase 101.1 (ADR-QD-215), not regressions:**
+- Truth 1 and the roadmap's SC1 say "`not(...)` unchanged". `not` over a marked child now denies, marked, with the reason `negated policy could not be established` (`Walk.ts:439-451` (`denyMarked("Not", …)` at `:446`)), and an established denial still allows. ADR-QD-214 is amended to Revision 1.3 and says so in place.
+- The "two recorded scope decisions" section (WR-01 `not` allowing, WR-02 a composite reading an inner absence as "does not hold") described two fail-open shapes. Both are closed. The walk now never allows a policy the 0.12 walk refused, `not` included.
+
+### Truths at HEAD
+
+| # | Truth | HEAD evidence | Holds |
+|---|-------|---------------|-------|
+| 1 | SC1 / DENY-01, DENY-07: record first, spec chain moved | `spec/decisions/214-…md` exists at Rev 1.3 and keeps the per-outcome table, propagation rule, `Rules` marking rule, mark on `Trace` and wire step; its `Not`, old-reading and composite lines carry dated "Amended by ADR-QD-215" notes (diff 41ddfaea..HEAD). Its Change History row 1.3 names CCR-QD-494. The changeset and the "0.13: a deny rule that cannot get an answer refuses" upgrade section (`upgrading.md:1470`) exist. | holds, as amended |
+| 2 | SC2 / DENY-02, DENY-03: member policy refused, combining behaviour, sequential equals concurrent | `Walk.ts:819-842` `step` is unchanged: a marked denial under `effectiveEffect === "Deny"` applies (`undetermined: !trace.allowed`), an undetermined Permit row is remembered in `firstUndeterminedPermit` and does not apply. Both the sequential loop (`:844-849`) and the concurrent fold (`:876-883`) call the one `step`, and the concurrent path folds exits in index order. Reasons `rules[i] could not be established` (`:897`) and `no rule applied`, marked when an open Permit was seen (`:892-893`). `UndeterminedDeny.test.ts` runs the 36-cell MATRIX (`:582`, its `describe` at `:621`) and `decide()` compares the sequential trace with the `concurrency: "unbounded"` trace (`:82-91`). | holds |
+| 3 | SC3 / DENY-04: missing attribute and nothing on file still do not apply | The undetermined table now reads `LEAF_UNDETERMINED = { ...VERDICT_UNDETERMINED, Unrelated: false, Unknown: true, … }` (`LeafNeeds.ts:409-410`). `VERDICT_UNDETERMINED` (`Compare.ts:68-74`) is `ReferenceAbsent` and `Incomparable` true and `Held`, `NotHeld`, `ValueAbsent` false, so the five verdict rows are byte-equal to the table the original report verified, and `NoneOnFile` stays false. Pins: `UndeterminedDeny.test.ts:291-299` (attribute with no answer, resource key missing, no signature on file), `:1397-1418` (a missing value inside a composite, a composite whose own attribute is missing). | holds |
+| 4 | SC4 / DENY-05: explain shows it, inspector reads the mark, Simplify keeps (allowed, undetermined) | `Explanation.ts:745-756` still adds ", and a deny row whose condition cannot be established applies" to a table with a Deny row; the only edit since is the `Negated` clause (`:723-731`), which the 101.1 explanation test pins (`UndeterminedDeny.test.ts:1171`, `Explanation.test.ts`). `Inspect.ts:128-129` reads `trace.undetermined`, never `reason`; `PolicyTree.tsx:82-85` renders it. `renderTrace` marks the node (`Decision.ts:584`). `Simplify.ts` is unchanged, and `Simplify.test.ts` grew by 73 lines for 101.1 and passes. | holds |
+| 5 | SC5 / DENY-06: toPredicate, SQL and Prisma agree with evaluate | `Predicate.ts` keeps `Judged { holds, cannot }` (`:138`) and `UNDETERMINED = { holds: FALSE, cannot: TRUE }` (`:145`). 101.1 changed only `Not`: `{ holds: and([negate(holds), negate(cannot)]), cannot }`, mirroring `Walk.ts`'s marked `Not`. No new `Predicate` tag, and the renderer sources in `packages/predicate-sql` and `packages/predicate-prisma` are untouched. `EngineAgreement.test.ts` in both packages draws 300 seeded policies (seed 214) over PGlite, `node:sqlite` and Prisma-on-SQLite, now with generators for `not` and composite leaves and asserts at least 100 policies of each (`predicate-sql/test/EngineAgreement.test.ts:316-319`); Prisma still ends in one typed `NullOnNonNullableColumn` refusal (`:330-368`). | holds |
+| 6 | AX-01: gate green at phase end | The original orchestrator evidence stands for the phase's own close. At HEAD I ran the test files named below, and no gate (`check:pr`, tstyche, house-style, coverage) was re-run, as instructed. | holds on the earlier evidence; HEAD gate not re-run |
+| 7 | AX-02: ids reserved | ADR-QD-214, CCR-QD-493 and INV-QD-446 are still cited from `spec/`; 101.1 reserved ADR-QD-215 and CCR-QD-494 on top. | holds |
+| 8 | AX-03: effect-native check | Recorded in the 101 SUMMARY files, which are unchanged. | holds |
+| 9 | AX-04: nothing forbidden added, budgets unchanged | The 101.1 code in `Walk.ts`, `Matcher.ts`, `Predicate.ts` and `Compare.ts` adds no `switch`, `fnUntraced`, `as`, `!`, `any` or module `let`. `someVerdict` and `everyVerdict` are plain indexed loops. `VERDICT_UNDETERMINED` is a closed `Record<Verdict, boolean>`. | holds |
+| 10 | AX-05: coverage and mutation score not lower | The 101 close evidence stands. 101.1 owns the mutation score of the lines it added (`1c9dcdd1` removes equivalent mutants behind the hole guard); I did not read its result. Not re-run here. | holds on the earlier evidence |
+| 11 | AX-06: RED evidence | `101-RED-EVIDENCE.md` is unchanged. The `toPredicate` cases pinned for WR-01 and WR-02 were rewritten by 101.1 in the same direction (refuse), recorded in that phase. | holds |
+| 12 | AX-07: overview, gate 14 probes, changesets | `Trace`, `UndeterminedChanged` (`index.ts`) are unchanged. `core-undetermined-deny-refuses.md` (core minor) and the react, devtools and audit patch changesets exist; 101.1 added `core-not-and-composite-keep-the-mark.md` (core minor), and `audit-wire-version-3.md` states the audit row wire. | holds |
+| 13 | AX-08: no ids or phase numbers in shipped source | Not re-scanned across 101.1's added lines, which live in `Walk.ts`, `Matcher.ts`, `Predicate.ts`, `Compare.ts`, `LeafNeeds.ts` and `Explanation.ts`; the comments cite `ADR-QD-215` and `INV-QD-029`, which are spec ids and not plan or phase numbers. | holds |
+
+### The wire and payload at HEAD
+
+- Sink wire v3: `SinkWire.ts:52` `WIRE_VERSION = 3 as const`, `:63` `WIRE_VERSIONS = [2, WIRE_VERSION]`; `SinkCodec.ts:157,165` read `Schema.Literals(WIRE_VERSIONS)` and `:229-231` write `WIRE_VERSION`. `SinkWire.ts`, `SinkCodec.ts`, `Decision.ts` and `TraceDiff.ts` have no diff since 41ddfaea. `Decision.ts:110` keeps `undetermined: Schema.optional(Schema.Literal(true))` and `:70-82` refuses an allowing node carrying it.
+- Hydration payload v3: `HydrationEngine.ts:127` `PAYLOAD_VERSION = 3`, no diff to the file since 41ddfaea.
+- The audit row: `AuditEntry.ts` and `AuditArchive.ts` have no diff; `AuditEntry.test.ts:347-362` pins the version 2 and version 3 reads.
+
+### The changeset and the upgrade guide
+
+- `.changeset/core-undetermined-deny-refuses.md` was edited once by 101.1 (`22a95186`): it dropped the "keep the old reading with `not(...)`" advice and the two "unchanged in this release" paragraphs, and now says no spelling of the policy restores "unknown means allow", with a pointer to the `not` and composite note. It still states what 101 shipped: the breaking refusal, the combining behaviour, "a missing attribute and nothing on file still mean the rule does not apply", `Trace.undetermined`, the sink wire v3 (reads 2 and 3), `AccessDeniedPublic` carrying no trace, `UndeterminedChanged` and the `renderTrace` and `renderExplanation` wording. The 101.1 amendments are in `core-not-and-composite-keep-the-mark.md`, and its text matches `Walk.ts`, `Matcher.ts` and `Explanation.ts` above.
+- `upgrading.md:1470-1580`: "0.13: a deny rule that cannot get an answer refuses" keeps the member example, the three undetermined cases, "What does not change" (missing attribute, nothing on file), "Keeping the old reading" (now: wire the port; `not(...)` and `hasNotActed(...)` refuse too), the new "`not` and composite matchers" subsection (`:1512`) with `ADR-QD-215`, "What else moved" (trace mark, wire v3 reads 2 and 3, payload v3, `AccessDeniedPublic`, `UndeterminedChanged`, `NullOnNonNullableColumn`) and "Consequences" (now "The change is monotone"). Later phases' edits to the file (105 to 108) are other sections.
+
+### Tests run at HEAD
+
+Two quiet process checks 3 s apart were made before each run. Another session's vitest was running at first; I waited for it to finish and ran after two quiet checks.
+
+| Files | Result |
+|-------|--------|
+| `packages/core/test/{UndeterminedDeny,Predicate,Simplify,Decision,SinkCodec,TraceDiff,Explanation,Matcher}.test.ts` | 8 files, 735 passed |
+| `packages/predicate-sql/test/EngineAgreement.test.ts`, `packages/predicate-prisma/test/EngineAgreement.test.ts`, `packages/devtools/test/model/Inspect.test.ts`, `packages/react/test/Hydration.test.ts` | 4 files, 137 passed |
+| `packages/react/test/{HydrationEngine,HydrationPayload}.test.ts` | 2 files, 56 passed |
+| `packages/audit/test/{AuditEntry,ArchiveRoundTrip,AuditArchive}.test.ts` | 3 files, 79 passed |
+
+Not run: the whole suite, `pnpm check:pr`, tstyche, the house-style gate and Stryker.
+
+### Notes
+
+- `covered_digest` is recomputed with `verification.fingerprint` over the frontmatter's 22 implementation files. The 30 PLAN and SUMMARY paths that were `.planning/phases/QD-101-…` moved to `.planning/milestones/v1.13-phases/QD-101-…` at the milestone close, so the tool, given the archived phase dir, lists them under the new path, and I copied its `covered_files` verbatim.
+- `Compare.ts` and `Matcher.ts` are not in `covered_files`, though the table now reads `Compare.ts` and the composite verdicts live in `Matcher.ts`. I left the list as it was, as instructed; a later edit to either would not mark this report stale.
+- INV-QD-446 (`spec/invariants.md:5280`) was restated by 101.1 ("A negation and a composite carry the mark too", ADR-QD-215, CCR-QD-494), so the Info item above about WR-01 missing from the invariant is closed.
+
+---
+
+_Re-verified: 2026-11-29_
 _Verifier: Claude (gsd-verifier)_

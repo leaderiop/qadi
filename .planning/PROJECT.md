@@ -637,7 +637,7 @@ None. v1.13 Audit Fixes is complete; its requirements are archived in `.planning
 
 ### Known Issues (carried forward from v1.13)
 
-- The v1.13 audit (`.planning/milestones/v1.13-MILESTONE-AUDIT.md`) is `tech_debt`: 50/50 requirements, 6/6 seams, 5/5 flows, no blockers. The close is an override closeout. Seven phase verifications (100, 101, 102, 103, 105, 106, 107) read stale, because a later phase of the milestone edited files they cover. The audit's integration check verified those seams, but the verifiers were not re-run.
+- The v1.13 audit (`.planning/milestones/v1.13-MILESTONE-AUDIT.md`) is `tech_debt`: 50/50 requirements, 6/6 seams, 5/5 flows, no blockers. The close is a verified closeout: the seven phase verifications that later phases had made stale (100, 101, 102, 103, 105, 106, 107) were re-verified in parallel at the close, and all passed.
 - Phase 108: a proxy's fabricated `ownKeys` list is not bounded (AR-108-02, a verification override). Detecting it needs a Node built-in. Also accepted: Set/Map nesting costs O(limit × depth), about 2.4 s at 65k deep. Open: IN-13 (long or control-character keys in refusal sentences), `readRows` (deferred), security UF-3 (a RegExp subclass's string cost), three vacuous `Question.test.ts` spy rows, and an unused `FILES` in `108-mutation.mjs`.
 - Phase 107 UF-2: `syncTimeout` is not validated.
 - Phase 106 UF-1: an interrupted `record()` reports no outcome.
