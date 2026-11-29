@@ -933,7 +933,7 @@ const NOT_CALLABLE_PIN_BUDGET = {
   // The characterisation of tstyche's reading under each `floatingEffect` setting: its bare negative pins pin the tool, not an API.
   [CHARACTERISATION]: { callable: 7, constructable: 3 },
   "packages/core/test/HydrationMetrics.tst.ts": { callable: 2, constructable: 0 },
-  "packages/core/test/LeafReadUnion.tst.ts": { callable: 1, constructable: 0 },
+  "packages/core/test/LeafReadUnion.tst.ts": { callable: 2, constructable: 0 },
   "packages/core/test/Matcher.tst.ts": { callable: 2, constructable: 0 },
   "packages/core/test/Policy.tst.ts": { callable: 2, constructable: 0 },
   "packages/core/test/PortAccess.tst.ts": { callable: 9, constructable: 0 },

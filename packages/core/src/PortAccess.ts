@@ -510,18 +510,19 @@ type LeafReadError<L extends PortLeaf> = L extends { readonly scope: "Any" }
   : LeafReadTypes[L["_tag"]]["error"];
 
 /**
- * The interpreters a read of leaf `L` admits: those every member of `L` admits.
+ * The interpreters a read of leaf `L` admits: those every tag `L` may carry admits.
  *
- * Indexing {@link LeafReadTypes} by a union of tags gives the union of their
- * interpreters, so a leaf typed as an attribute or a signature leaf would admit
- * the translator. Removing every interpreter some member refuses keeps the
+ * Indexing {@link LeafInterpreters} by a union of tags gives the union of their
+ * interpreters, so a leaf typed as an attribute or a signature leaf, or as one
+ * object whose tag is either, would admit the translator. Removing every
+ * interpreter some tag refuses, read from the tag rather than the leaf, keeps the
  * refusal a compile error whatever the leaf's type.
  */
-type AdmittedBy<L extends PortLeaf> = Exclude<Interpreter, RefusedBy<L>>;
+type AdmittedBy<L extends PortLeaf> = Exclude<Interpreter, RefusedByTag<L["_tag"]>>;
 
-/** The interpreters some member of `L` refuses, read one member at a time. */
-type RefusedBy<L extends PortLeaf> = L extends PortLeaf
-  ? Exclude<Interpreter, LeafReadTypes[L["_tag"]]["interpreter"]>
+/** The interpreters some leaf tag in `T` refuses, read one tag at a time. */
+type RefusedByTag<T extends PortLeafTag> = T extends PortLeafTag
+  ? Exclude<Interpreter, LeafInterpreters[T]>
   : never;
 
 /** The read of one leaf tag, as {@link LeafReadTypes} states it. */
@@ -654,10 +655,10 @@ const LEAF_READS: { readonly [T in PortLeafTag]: LeafRead<T> } = {
  * Reads the port `leaf` asks, for `subject` at `resource`, through its entry in
  * {@link LEAF_READS}: the one read both interpreters make of a port.
  *
- * Typed by the leaf: the interpreters every member of its type admits
+ * Typed by the leaf: the interpreters every tag its type may carry admits
  * ({@link AdmittedBy} over {@link LeafInterpreters}, so a translator's read of a
  * relationship, custom or signature leaf does not compile, nor of a union holding
- * one), its port's answer and service, and {@link LeafReadError}, which leaves
+ * one, nor of one object whose tag may be one), its port's answer and service, and {@link LeafReadError}, which leaves
  * `MissingResourceId` out for a leaf asking about the subject alone. The table is
  * indexed by the leaf's own tag, with no `Match` and no `switch` per read.
  */
