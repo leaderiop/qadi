@@ -550,3 +550,18 @@ the refactor commit's diff outside .planning/ differs from .planning/phases/QD-9
   - recorded: index 8fc6b01cfacc0ca87f567d91a2a9376de0bbce6a..76828fae9ab37de8479b3dd964dbee87f58311ab 100644
 ```
 - result: seen failing
+
+## Plan 14
+
+- circular: refactor(98-14): read every port leaf through one table keyed by its tag ca6c3270b20f8c9569490cbcd454ff6c9169330b 244 files, no cycle
+
+### m-keyed: a keyed landing differing from its patch by one byte
+- edit: a planted history on ca6c3270: the keyed commit amended by one byte (a full stop after the first added doc-comment line of packages/core/src/PortAccess.ts, the one naming LEAF_READS) under the keyed commit's subject
+- command: node .planning/phases/QD-98-one-leaf-read-keyed-by-leaf-tag/98-check.mjs landed keyed
+- exit: 1
+```
+the keyed commit's packages/core/src diff differs from .planning/phases/QD-98-one-leaf-read-keyed-by-leaf-tag/bench/keyed-read.patch
+  first difference at line 2, under diff --git a/packages/core/src/PortAccess.ts b/packages/core/src/PortAccess.ts:
+  - recorded: index 76828fae9ab37de8479b3dd964dbee87f58311ab..94c6636f175919d085286e04a6da777022537ca1 100644
+```
+- result: seen failing

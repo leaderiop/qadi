@@ -61,3 +61,14 @@ has exactly one block, in the table's order, every step at exit 0, the api-surfa
 - api-surface: exit 0 | api-surface: 946 export(s) documented across 9 package(s)
 - package-install: exit 0 | package-install: 9 package(s) pack, resolve and authorize (529 runtime export(s))
 - surface: exit 0 | surface-diff: equal, 951 exports over 10 entries
+
+## refactor(98-14): read every port leaf through one table keyed by its tag
+- sha: ca6c3270b20f8c9569490cbcd454ff6c9169330b
+- typecheck: exit 0 | > tsc -b tsconfig.json && tsc -p tsconfig.test.json
+- build: exit 0 | > tsc -b tsconfig.build.json
+- house-style: exit 0 | house-style: 660 file(s) clean (3 declared switch(es), 87 type-test file(s))
+- vitest: exit 0 | Test Files  108 passed (108); Tests  3552 passed (3552)
+- red-exclusion: exit 0 | none
+- tstyche: exit 0 | Tests:      490 passed, 2 skipped, 492 total
+- api-surface: exit 0 | api-surface: 946 export(s) documented across 9 package(s)
+- surface: exit 0 | surface-diff: equal, 951 exports over 10 entries
