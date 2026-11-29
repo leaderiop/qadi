@@ -987,6 +987,23 @@ describe("the budgeted walk at its edges", () => {
     assert.strictEqual(tagOf(requestKey(claimed)), "Unreadable");
   });
 
+  it("an object's own keys are listed once, so its symbol check and its key read one answer", () => {
+    const symbol = Symbol("s");
+    /** A proxy over `{ a: 1, [symbol]: 2 }` whose `ownKeys` answers `first` on its first call and `later` after. */
+    const listing = (first: Array<string | symbol>, later: Array<string | symbol>) => {
+      const calls = { count: 0 };
+      const value = new Proxy<object>({ a: 1, [symbol]: 2 }, { ownKeys: () => (calls.count++ === 0 ? first : later) });
+      return { value, calls };
+    };
+    const hidden = listing(["a"], ["a", symbol]);
+    assert.deepStrictEqual(requestKey(hidden.value), Result.succeed('{"a":d1;}'));
+    assert.strictEqual(hidden.calls.count, 1);
+    // A second listing that holds only the symbol would key the object as `{}`.
+    const swapped = listing(["a"], [symbol]);
+    assert.deepStrictEqual(requestKey(swapped.value), Result.succeed('{"a":d1;}'));
+    assert.strictEqual(swapped.calls.count, 1);
+  });
+
   it("the refusal sentence names where and the limit, never the value", () => {
     const root = requestKey("x".repeat(300_000));
     assert.strictEqual(

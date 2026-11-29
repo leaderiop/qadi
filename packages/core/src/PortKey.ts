@@ -322,8 +322,10 @@ export const walkKey = <E>(
     }
     const proto: unknown = Object.getPrototypeOf(child);
     if (proto !== Object.prototype && proto !== null) return unkeyable("instance", brandOf(child));
-    if (Object.getOwnPropertySymbols(child).length > 0) return unkeyable("symbol-key", brandOf(child));
-    const keys = Object.getOwnPropertyNames(child);
+    // One listing: two would let a proxy answer the symbol check and the key differently.
+    const own = Reflect.ownKeys(child);
+    if (own.some((key) => typeof key === "symbol")) return unkeyable("symbol-key", brandOf(child));
+    const keys = own.filter((key): key is string => typeof key === "string");
     return exceeds(2 + keys.length) ?? hold(keys.length) ?? Result.succeed(objectFrame(child, keys));
   };
 
