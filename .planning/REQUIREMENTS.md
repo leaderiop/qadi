@@ -151,11 +151,11 @@ The owner attached these to v1.13 on 2026-11-27, moving them out of Future Requi
 
 ### A port request key refuses a host value it cannot walk within a budget (Phase 102 finding, core; owner decision 2026-11-28)
 
-- [ ] **PKEY-01**: Regression tests on the phase base:
+- [x] **PKEY-01**: Regression tests on the phase base:
   - RED: a port request holding a proxied array that claims length 2^32−1 makes `canonicalKey` attempt `Array.from({ length })`, and V8 aborts the process (`SIGABRT`, out of memory) instead of refusing. Run it in a child worker so the abort is observed, not suffered.
   - The same for a request holding a very large array, a very large `Set` and very deep nesting: each must refuse in time proportional to the budget, never to the value.
-- [ ] **PKEY-02**: Every port request key (the derived ports' `key` in `PortDerivation.ts` and `CustomPredicate.ts`'s `key`) walks under a budget through `PortKey.ts`'s `walkKey`, and a value over the budget is a typed refusal through the port's existing key-refusal path, never a thrown error and never a defect. The question key's budget (ADR-QD-216) and its text stay as they are.
-- [ ] **PKEY-03**: The budget's size and what a refused key does to the request (served unkeyed, or failed typed) are decided at discuss and recorded in an ADR. The affected BEH, INV and ADR entries (the port key's, ADR-QD-216) and traceability move, with a `@qadi/core` changeset.
+- [x] **PKEY-02**: Every port request key (the derived ports' `key` in `PortDerivation.ts` and `CustomPredicate.ts`'s `key`) walks under a budget through `PortKey.ts`'s `walkKey`, and a value over the budget is a typed refusal through the port's existing key-refusal path, never a thrown error and never a defect. The question key's budget (ADR-QD-216) and its text stay as they are.
+- [x] **PKEY-03**: The budget's size and what a refused key does to the request (served unkeyed, or failed typed) are decided at discuss and recorded in an ADR. The affected BEH, INV and ADR entries (the port key's, ADR-QD-216) and traceability move, with a `@qadi/core` changeset.
 
 ### Cross-cutting (every v1.13 phase)
 
@@ -240,9 +240,9 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | FEED-01 | Phase 107 | Complete |
 | FEED-02 | Phase 107 | Complete |
 | FEED-03 | Phase 107 | Complete |
-| PKEY-01 | Phase 108 | Pending |
-| PKEY-02 | Phase 108 | Pending |
-| PKEY-03 | Phase 108 | Pending |
+| PKEY-01 | Phase 108 | Complete |
+| PKEY-02 | Phase 108 | Complete |
+| PKEY-03 | Phase 108 | Complete |
 | AX-01 | Phases 100–108 and 101.1 (every phase) | Complete |
 | AX-02 | Phases 100–108 and 101.1 (every phase) | Complete |
 | AX-03 | Phases 100–108 and 101.1 (every phase) | Complete |

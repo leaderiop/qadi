@@ -522,7 +522,7 @@ So the low-conflict order is **100, 101, 102, 105, 107 first**, then rebase onto
 - [x] **Phase 105: The audit circuit breaker never abandons a live probe** - The transition function does not age out a claimed probe before the probe's own bound, whatever the config, and a probe that never settles is still released (F5, audit) (completed 2026-11-28)
 - [x] **Phase 106: Audit staging has its own breaker** - Stage and commit run under their own breaker instance, outside the trail permit, with shed outcomes and a never-silent guarantee (F6, audit; Breaking) (completed 2026-11-29)
 - [x] **Phase 107: `decodeDecisionStream` buffers with a bound** - The backlog prelude is drained whole and the live half goes through a sliding bounded queue, in core and in devtools' `Source.ts` (F8, core and devtools) (completed 2026-11-29)
-- [ ] **Phase 108: A port request key refuses a host value it cannot walk within a budget** - Every port request key walks under a budget, and a proxied array claiming length 2^32−1 is refused typed instead of aborting the process (Phase 102 finding, core)
+- [x] **Phase 108: A port request key refuses a host value it cannot walk within a budget** - Every port request key walks under a budget, and a proxied array claiming length 2^32−1 is refused typed instead of aborting the process (Phase 102 finding, core) (completed 2026-11-29)
 
 ### Phase Details
 
@@ -917,7 +917,7 @@ Phases execute in numeric order: 100 → 101 → 101.1 → 102 → 103 → 104 �
 | 105. The audit circuit breaker never abandons a live probe | 8/8 | Complete    | 2026-11-28 |
 | 106. Audit staging has its own breaker | 22/22 | Complete    | 2026-11-29 |
 | 107. `decodeDecisionStream` buffers with a bound | 11/11 | Complete    | 2026-11-29 |
-| 108. A port request key refuses a host value it cannot walk within a budget | 12/12 | In Progress | - |
+| 108. A port request key refuses a host value it cannot walk within a budget | 12/12 | Complete    | 2026-11-29 |
 
 ### Phase 108: A port request key refuses a host value it cannot walk within a budget
 
@@ -936,7 +936,7 @@ Phases execute in numeric order: 100 → 101 → 101.1 → 102 → 103 → 104 �
   4. The budget and what a refused key does to the request are recorded in an ADR, and the affected BEH, INV, ADR entries, traceability and a changeset move (PKEY-03).
 
 **Planning notes**: Reuse `walkKey` rather than a second walker; grep every `canonicalKey` caller (ports, `Question.ts`'s key over the tuple) and keep `canonicalKey`'s own signature unless discuss decides otherwise. Mutation covers `PortKey.ts` through the core gate; its floor must not fall. Re-read at the Phase 108 base.
-**Plans**: 12/12 plans executed
+**Plans**: 12/12 plans complete
 
 Plans:
 **Wave 1**
