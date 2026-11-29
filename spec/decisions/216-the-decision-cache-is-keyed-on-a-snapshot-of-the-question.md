@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-216                                   |
-> | Revision       | 1.3                                            |
+> | Revision       | 1.4                                            |
 > | Effective Date | 2026-11-28                                     |
-> | Status         | Accepted — amends ADR-QD-031                   |
+> | Status         | Accepted — amends ADR-QD-031; amended 2026-11-29 (CCR-QD-501)                   |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.3 (2026-11-28): (i.1) Run 4: the cost re-measured on the source as closed, 2 of 10 workloads over, and the cost accepted is those two (CCR-QD-495)<br>1.2 (2026-11-28): (h) a dated measured verdict and the mutation close, the Consequences and the Related line link INV-QD-447, INV-QD-448 and BEH-QD-842 to BEH-QD-844 (CCR-QD-495)<br>1.1 (2026-11-28): (i.1): the gate failed in three runs (7, 3 and 6 workloads over +5%); the encoder is widened to arrays and nested objects; the owner accepted the measured cost<br>1.0 (2026-11-28): born (CCR-QD-495)            |
+> | Change History | 1.4 (2026-11-29): amended by ADR-QD-221: the question key's refusal is the public KeyRefusal.TooLarge and the walk reads each size once (CCR-QD-501)<br>1.3 (2026-11-28): (i.1) Run 4: the cost re-measured on the source as closed, 2 of 10 workloads over, and the cost accepted is those two (CCR-QD-495)<br>1.2 (2026-11-28): (h) a dated measured verdict and the mutation close, the Consequences and the Related line link INV-QD-447, INV-QD-448 and BEH-QD-842 to BEH-QD-844 (CCR-QD-495)<br>1.1 (2026-11-28): (i.1): the gate failed in three runs (7, 3 and 6 workloads over +5%); the encoder is widened to arrays and nested objects; the owner accepted the measured cost<br>1.0 (2026-11-28): born (CCR-QD-495)            |
 
 ---
 
@@ -246,6 +246,23 @@ colliding-ids regression run there.
   [BEH-QD-842](../behaviors/21-decision-cache.md#beh-qd-842-a-cached-answer-is-for-the-question-as-it-stood-when-its-lookup-ran),
   [BEH-QD-843](../behaviors/21-decision-cache.md#beh-qd-843-a-question-the-key-cannot-read-is-walked-unshared-and-reported-as-a-miss) and
   [BEH-QD-844](../behaviors/21-decision-cache.md#beh-qd-844-the-key-has-a-bound-and-a-question-over-it-is-refused).
+
+
+> **Amended 2026-11-29 by ADR-QD-221 (CCR-QD-501).** [ADR-QD-221](./221-a-port-request-key-walks-under-a-budget.md)
+> gives every port request key the budgeted walk and folds this decision's refusal into the public union.
+>
+> - (b) said: "`QuestionKeyRefusal` is a package-private closed union of the public `KeyRefusal` and one `TooLarge { path,
+>   limit }` member. `KeyRefusal`, `describeKeyRefusal` and `canonicalKey`'s signature do not move, so no export changes".
+>   **Superseded.** `KeyRefusal` itself gains the closed member `TooLarge { path, limit }`, `QuestionKeyTooLarge` and
+>   `QuestionKeyRefusal` are deleted, and `questionKey` returns `Result<…, KeyRefusal>`. The tag, the `path`, the `limit`
+>   and the bound (65,536) are unchanged, and `describeKeyRefusal` gains the arm. No export is added or removed.
+> - The Consequences said: "The port request keys are unchanged. `PortDerivation.ts` and `CustomPredicate.ts` keep
+>   `canonicalKey` unbounded; bounding them would change port behaviour." **Superseded.** Both call `requestKey`, which walks
+>   under a bound of 262,144 code units, and a request over it is refused, which changes what a fixture or a replay answers
+>   for such a request.
+> - The walk reads an array's `length` once and coerces it once, builds an array's children lazily, copies a `Set` or a
+>   `Map` through a bounded iteration, and keeps a walk-wide count of the child slots it holds. The question key takes the
+>   same walk, with no change to its text or its bound.
 
 ---
 

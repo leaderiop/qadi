@@ -1,0 +1,252 @@
+# ADR-QD-221 — A port request key walks under a budget
+
+> **Document Control**
+>
+> | Property       | Value                                                              |
+> | -------------- | ------------------------------------------------------------------ |
+> | Document ID    | QADI-ADR-221                                                       |
+> | Revision       | 1.0                                                                |
+> | Effective Date | 2026-11-29                                                         |
+> | Status         | Accepted — amends ADR-QD-216, ADR-QD-094 and ADR-QD-133            |
+> | Author         | Qadi Engineering                                                   |
+> | Classification | Architecture Decision Record                                       |
+> | Change History | 1.0 (2026-11-29): accepted (CCR-QD-501)                            |
+
+---
+
+## Context
+
+[ADR-QD-216](./216-the-decision-cache-is-keyed-on-a-snapshot-of-the-question.md) gave `walkKey` a budget, but only the
+question key takes it. Every port request key calls `canonicalKey`, which is `walkKey` with no budget: the four derived
+ports' `key` (`makePortDescription`, `PortDerivation.ts`) and `customPredicatePort.key` (`CustomPredicate.ts`). A host
+value reaches those keys unchecked: a subject attribute, a resource attribute, a `hasCustom` param. A key is computed
+wherever a request is looked up by it: the history fixtures, `replyTable` and `scriptedPort`, and devtools' capture and
+replay, so a defect there is an availability defect in a running app wherever capture runs. No production evaluation path
+keys a port request.
+
+The probes below each ran in a child Node process with a 64 MB heap (`--max-old-space-size=64`), against the real source,
+on the phase base:
+
+- **A proxied array claiming `length` 2^32 - 1 aborts the process** (`SIGABRT`, V8's out-of-memory abort). `arrayFrame`
+  builds every child tuple with `Array.from({ length })` before the walk reads one element. All five real port keys abort
+  on it: `customPredicatePort.key` with the value in a subject attribute, in a resource attribute and in `params`, and
+  `attributeResolverPort.key` and `decisionHistoryPort.key` through an untyped caller.
+- **A size that answers small and then huge passes the check and then allocates.** `classify` reads `child.length` for the
+  budget check and `arrayFrame` reads it again. A trap that answers 0 and then 2^32 - 1 aborts `walkKey` budgeted. A
+  `length` that is an object whose `valueOf` answers differently on each coercion defeats a plain single read, and aborts too.
+  Through `questionKey` the shape that aborts is "1, 1, then huge", because the question key's encoder owns a dense array
+  and reads `length` once before `classify` does.
+- **A `Set` or a `Map` that lies aborts, it does not hang.** A subclass whose `size` is 0 and whose iterator never ends
+  passes the `size` check, and `Array.from(container)` allocates until the heap is gone (`SIGABRT` in 0.22 to 0.24 s),
+  through `walkKey` and through `questionKey`.
+- **A chain of containers each claiming a modest size aborts** with no single size over any bound. A proxy chain of depth
+  `D`, each level claiming `L` = 30,000 elements, allocates `D x L` frame tuples (170 bytes each) while the walk's own
+  count grows by 2 per level: 71 MB at depth 10, 534 MB at depth 100, 1.54 GB at depth 300, and `SIGABRT` at depth 1,000 on
+  a default heap. Each container is judged against a spent count that has grown by 2.
+- **`customPredicatePort.key` throws.** It builds its tuple with property reads outside any guard, so a getter that throws
+  on the subject, or a `null` subject, throws out of `key`. The contract on `PortDescription.key` is a typed refusal, never
+  a thrown error, and the derived key already reads its question inside `readGuarded`.
+
+The question key itself is exposed to the first three, since it shares the walk. The unbudgeted `canonicalKey` stays the
+key's reference definition (decision 1), so those three are reproduced on it by construction and are not a defect of it.
+
+## Decision
+
+1. **One walker, `walkKey`, and one entry point.** [D-01] `requestKey(value)` is `walkKey(value, [], { limit:
+   PORT_KEY_BOUND, overflow })` and returns `Result<string, KeyRefusal>`, so `PortDescription.key`'s signature does not
+   change. Both source callers switch to it: `makePortDescription`'s derived `key` and `customPredicatePort.key`.
+   `walkKey`'s signature does not change. `canonicalKey` keeps its signature and its unbudgeted meaning as the key's
+   reference definition: the law, format and wider-domain tests compare against it, and no request path calls it. It is
+   package-private, absent from the barrel and the `exports` map, so no host can reach the unbudgeted walk. Making
+   `canonicalKey` itself budgeted is rejected (below).
+
+2. **Every registered port's key is pinned to the budget by one row over the registry.** [D-02] A conformance row runs
+   over every registered port, puts an over-budget value in each argument position, through an untyped caller for the
+   derived ports' string members, and expects `TooLarge`. A sixth port or a hand-written key cannot skip the budget
+   unnoticed. The row runs in process, because a budgeted key refuses quickly. Rows that would abort the base run in a
+   child process.
+
+3. **`KeyRefusal` gains a closed member, `TooLarge`.** [D-03] `TooLarge: { readonly path: WirePath; readonly limit:
+   number }`. `describeKeyRefusal` gains its arm, which `Match.tagsExhaustive` requires, and its sentence names where the
+   walk was and the limit, never the value. This is the public union, so an exhaustive match over `KeyRefusal` stops
+   compiling: `@qadi/core` is a Breaking minor. Widening `PortDescription.key` to `KeyRefusal | PortKeyTooLarge`, and
+   reporting the overflow as `Unreadable`, are rejected (below).
+
+4. **The question key's refusal folds into it.** [D-04] `QuestionKeyTooLarge` and `QuestionKeyRefusal` are deleted, and
+   `questionKey` and `questionKeyParts` return `Result<…, KeyRefusal>`. The question key's text, its bound
+   (`QUESTION_KEY_BOUND`, 65,536), its tag (`"TooLarge"`), its `path` and its `limit` field are unchanged. This
+   supersedes ADR-QD-216's sentence that the refusal union is "package-private" and "closed".
+
+5. **A refused key takes each consumer's existing refusal path.** [D-05] No branch and no policy is added.
+   - History fixtures (`decisionHistoryFromRecord`, `signatureHistoryFromRecord`, their lookups and judgements) fail with
+     the port's own typed error, `describeKeyRefusal`'s sentence as the cause.
+   - `replyTable` and `scriptedPort` fail typed with `PortReply.fail`, never `none`, because `not(...)` of that default
+     would grant.
+   - Devtools capture serves the live port and records nothing, because capturing never changes what the live port
+     answers.
+   - Devtools replay fails, naming the refusal.
+
+   So a request that is not served unkeyed fails typed and closed, by consumer, as today; a refusal is never a throw and
+   never a defect.
+
+6. **`PORT_KEY_BOUND = 262144` UTF-16 code units, package-private.** [D-06] Four times `QUESTION_KEY_BOUND`, a constant in
+   `PortKey.ts` and not exported, not a setting. The rule: a port request is built from one question's parts and holds
+   one copy of them and no policy, so it keys at most as long as the question key (the measured worst case is 50 code
+   units under it, below), and the bound is four times that for margin, as a power of two. It matters because an
+   over-bound question only goes uncached, which is the same answer, while an over-bound port request fails in a fixture
+   or a replay, which is a different one: the port bound must not refuse a request whose question the cache would key.
+   Reusing 65,536 is rejected (below). A conformance pin states `PORT_KEY_BOUND >= 2 * QUESTION_KEY_BOUND`.
+
+7. **The walk never trusts a size the value can change, and builds nothing for a size it has not paid for.** [D-07,
+   widened by the research's probes] Four edits inside `walkKey`, with no change to the text it returns:
+   - An array's `length` is read once and coerced once, with `Number(child.length)`. That one number feeds the size
+     check and the frame, so a trap that answers small and then huge, or a `valueOf` that lies on its second coercion,
+     cannot pass the check and then allocate.
+   - An array's children are built lazily, by index, so a claimed length allocates nothing. Each visited element spends
+     at least one code unit, so the reads stay O(limit).
+   - A `Set` or a `Map` is copied through `Iterable.take(container, remaining + 1)` for a `Set` and `Iterable.take(container,
+     floor(remaining / 2) + 1)` for a `Map`, where `remaining` is the budget not yet spent after the container's own two
+     code units. The copy uses the instance's own iterator, as `Equal` does, and never `Set.prototype.values.call`. A
+     further member than the budget allows refuses with `TooLarge`, so a lying `size` or an endless iterator refuses in
+     O(limit) `next()` calls.
+   - The walk keeps a count of the child slots it holds, walk-wide, for sets, maps and objects (an array's lazy children
+     are not counted), and refuses once the count passes `limit`. It is sound: a key that fits has at most as many child
+     slots as visited values, each of which writes at least one code unit. It is what stops the chain above, where each
+     container is within every per-container check.
+
+   Unbudgeted, nothing changes: `canonicalKey` copies a `Set` and a `Map` in full, as before, because the copy's count
+   is `Infinity`.
+
+8. **The custom key reads its subject inside `readGuarded`.** The orchestrator's decision, for the thrown error named
+   above. `customPredicatePort.key` builds its tuple (subject id, name, params, resource, and the subject's roles,
+   permissions and attributes) inside `readGuarded([], …)` and hands it to `requestKey`, so a getter that throws or a
+   `null` subject is `Unreadable`, as the derived key already is.
+
+**The order in `classify`**, for a container: the size check first (an array's `length`, a `Set`'s `size`, twice a `Map`'s
+`size`), then the bounded copy, then the check against what was copied, then the slot count. It is the only order in which
+an honest large container is refused without iterating a member: a 100,000-member `Set` refuses at the size check with
+zero calls to its iterator. The copy and the second check are what a lying `size` meets.
+
+**Complexity.** The size check is O(1) per container. A `Set` copy makes at most `remaining + 1` `next()` calls and a `Map`
+copy at most `floor(remaining / 2) + 1`. The slot count is O(1) per container. A refusal therefore costs O(limit) reads
+and allocations, plus the items named under Consequences that stay O(the value's own size): an own-key listing, a
+`RegExp`'s strings and a bigint's decimal text. The walk reads each getter, index, `size` and iterator at most as often as
+before: an array's `length` falls from two reads to one, and a `RegExp`'s `source` and `flags`, each read twice, are
+unchanged. A host `return()` is never called, where a `for…of` with a `break` would call it.
+
+**Concurrency.** Every count the walk keeps, the spent budget and the held slots, is a `let` inside one call of `walkKey`,
+so two keys computed at once share nothing, and the module-state budget (AGENTS.md §6) does not move.
+
+## Alternatives rejected
+
+- **Budgeting `canonicalKey` itself.** It is the most direct closure, and it would move an assertion in the earlier
+  phase's regression: the control that walks a 100,000-member `Set` unbudgeted and expects it to be iterated. Moving that
+  needs the owner, and this design closes the defect without it.
+- **A second walker.** Two walkers would drift. `walkKey` has the budget, its checks on a size already held and the counted
+  spend; the port key reuses it.
+- **Widening `PortDescription.key` to `KeyRefusal | PortKeyTooLarge`.** It widens a public type beside the union
+  instead of closing the union, and every consumer would still need a new branch.
+- **Reporting the overflow as `Unreadable`.** It would misstate the cause: nothing was unreadable.
+- **One global answer for a refusal.** "Always fail" would make devtools capture change what the live app answers. "Always
+  serve unkeyed" has nothing to serve in a fixture, a scripted table or a replay, whose only lookup is the key.
+- **Reusing 65,536.** A subject the cache keys at 60,000 code units would make every custom fixture and replay fail if the
+  request carried the same text at the port bound.
+- **A setting.** The bound is a constant with a rule, as `QUESTION_KEY_BOUND` is, and a setting would let a host raise it
+  to the abort.
+- **Copying through `Set.prototype.values.call`.** The instance's own iterator is what `Equal` reads, and the earlier
+  phase's counting control counts the instance's iterator.
+- **A `Worker` with `resourceLimits` to observe the abort rows.** V8's heap abort ends the whole process, the worker
+  included, and no `error` or `exit` event is delivered: the probe killed the main process. Only a child process can
+  observe it.
+- **`Hash.structure` as the walk.** It returns a 32-bit number and not an injective text, it is unbounded, and it caches by
+  identity.
+- **Per-container caps without the slot count.** A chain of lying `Set`s, or of `ownKeys` traps that fabricate their keys,
+  still aborts, because each container is judged against a spent count that has grown by 2 per level.
+
+## Effect modules checked
+
+The installed `effect` (4.1.2) was read for a module that does each of these before code was written. Places are in
+`node_modules/effect/src`.
+
+| Module | Name | Read at | Verdict |
+| ------ | ---- | ------- | ------- |
+| `effect/Iterable` | `take` | `Iterable.ts:947` (declaration), `:1020-1037` (implementation); `Count.normalize`, `internal/count.ts:7` | Used. Its iterator has only `next()`, so it never calls the host iterator's `return()`. `take(x, Infinity)` is every member, so the unbudgeted walk shares the code path. A count at or below zero, or `NaN`, takes none (`n > 0 ? Math.floor(n) : 0`). The copy's count is `floor(remaining / per) + 1` after the size check has passed, so it is at least 1 and that case is not reached, and no clamp is written for it. It holds no state across calls and copies through the instance's own iterator, so two concurrent keys of one `Set` each take their own. |
+| `effect/Equal` | `equals` (internals) | array `Equal.ts:255-256` (`Array.isArray`, `self.length !== that.length`); `Map` `:280-281`; `Set` `:285-286` (`size`); the multiset match `compareHashed` `:337`, iterating `for (const item of that)` at `:345`; `RegExp` `:247` | Read only. `Equal` reads the instance's `size` and iterator, which the copy matches, so the key agrees with it over its domain. Not called by the walk. |
+| `effect/Hash` | `structure` | `Hash.ts:530` (`structureKeys(o, getAllObjectKeys(o))`) | Rejected. It yields a number, not an injective text, walks unbounded, and caches by identity. |
+
+## Consequences
+
+`@qadi/core` is a **Breaking minor**: an exhaustive match over `KeyRefusal` stops compiling, and a request key may refuse a
+request it used to key, one whose text is over 262,144 code units. `@qadi/devtools` is a patch, for the comments in
+`Capture.ts` that list the refusal kinds. No export is added or removed, so the API-surface and packed-install gates see the
+same names.
+
+**What a refusal costs, measured** (prototype of the walk in this decision, a 262,144 limit, hostile inputs): **15 to 120 ms
+and up to about 100 MB of transient allocation.** Arrays refuse in about 40 ms and 32 MB; a chain of lying `Set`s refuses
+in 15 ms and 62 MB; a chain of `ownKeys` traps that fabricate their keys, 120 ms and 99 MB at its peak. This replaces the
+estimate of about 0.5 MB made before the probes, which was the honest-value case. An endless `Set` refuses after 262,143
+`next()` calls and an endless `Map` after 131,072, with 0 `return()` calls; a proxied array claiming 2^32 - 1 refuses in
+0.2 ms; the chain of depth 1,000 and length 30,000 refuses in 13 ms and 25 MB where the base aborts.
+
+**The bound has its margin, measured.** A subject sized so that the question key is the longest under 65,536 keys, as a
+custom request, at 65,486 code units, and as a derived request at 65,458 (`decisionHistory`), 65,438 (`signatureHistory`),
+65,458 (`relationship`) and 65,440 (`attribute`). The bulk can sit in the subject id, a subject attribute, the params, a
+resource attribute or a `Set` of permissions; the worst custom request is 50 code units under the question key, because it
+holds one copy of the question's parts and no policy. 262,144 is four times that.
+
+**A nest of arrays is refused at a depth of 131,073 or more,** not at 100,000: an array nested 100,000 deep keys to
+200,003 code units, under the bound, and succeeds. Objects nested 100,000 deep refuse, the walk counting four code units a
+level.
+
+**Residuals, named, each with its measurement and what is done about it.**
+
+- **A fixture's own row list aborts the same way, and is not fixed here (deferred).** `readRows` copies a host-supplied
+  array with `[...rows]` in `decisionHistoryFromRecord` and `signatureHistoryFromRecord`, so a proxy whose `length` traps
+  at 2^32 - 1 aborts the process (`SIGABRT`, 0.91 s). It is a fixture constructor's input, not a port request, so this
+  decision does not cover it; fixing it needs a bound on the row count, which is a decision of its own. No RED row.
+- **A bigint at V8's maximum size stalls the thread and is accepted.** `String(big)` costs about 90 ns a bit: 31 ms at 2^20
+  bits, 1.0 s at 2^24, 5.0 s at 2^26, **24 s at 2^28 and 114 s at 2^30**, V8's maximum, with no abort at the default heap
+  and a typed `TooLarge` after. Both keys convert before they check. This is ADR-QD-216's accepted cost, O(the value's own
+  size). An O(1) refusal exists and is not done: compare the value against `10n ** BigInt(limit)` (0.4 ms for the
+  comparison, 0.4 ms to build the constant at 65,536 digits and 2.2 ms at 262,144), which would need the same check in the
+  question key's encoder. It is named as a follow-up.
+- **An `ownKeys` trap that fabricates its key list lazily is accepted, with no RED row.** A proxy whose `ownKeys` returns
+  an array-like claiming `L` keys makes V8 materialise `L` of them inside `Object.getOwnPropertyNames`: 14.0 s at
+  `L` = 10^7 on the default heap, no finish in 90 s at 6.7 x 10^7, and an abort from 10^6 at a 64 MB heap. No JavaScript
+  API takes a bound on an own-key listing, so no walk can bound it, and a row could not go green. A claim of 2^32 - 1, or
+  of 2^30, is a `RangeError` that is already `Unreadable`. This is the one named exception to "no host value aborts the
+  walk", and it holds for every own-key listing in the library, not this key alone.
+- **`RegExp`.** A subclass's `source`, `flags` and `toString` cost the host's own string (10^7 units refuses in 8 ms; keyed
+  unbudgeted in full), with no abort. `source` and `flags` are read twice, unchanged. A throw is `Unreadable`.
+- **A getter that answers differently on each read.** An object getter, an array index, a `Set`'s or `Map`'s `size` and its
+  iterator are each read once. Only an array's `length` was read twice, now once, and a `RegExp`'s `source` and `flags`.
+- **The refusal's sentence can be long.** `describeKeyRefusal` joins the whole path, and a refusal inside deep nesting
+  carries a path of up to about `limit / 2` segments for arrays, a few hundred kilobytes. That is O(limit), as
+  `Circular` and `Unreadable` already behave, and no test asserts a deep-nesting sentence verbatim.
+
+**Not done.** Three ideas stay out of this decision and are named so that none is read as decided: fixtures that look a
+request up by `Equal` instead of by its key, so that an over-bound request could still be answered by a fixture; a counted
+or logged port-key refusal (a metric), if a host needs to see how often capture passes a request through unrecorded; and a
+house-style rule refusing a source caller of `canonicalKey` outside `PortKey.ts`, which the registry row of decision 2
+covers for every port today.
+
+**Moved assertions.** No existing assertion is expected to move. The folding of decision 4 keeps the tag, `limit` and path
+of every refusal the question key's tests read, and `requestKey` equals `canonicalKey` whenever the latter is within the
+bound. The implementation plan inventories each assertion it could touch; a move in any earlier regression stops for the
+owner.
+
+The close's mutation scores and the test counts are added here when the phase closes.
+
+## Related
+
+- [ADR-QD-216](./216-the-decision-cache-is-keyed-on-a-snapshot-of-the-question.md), amended
+- [ADR-QD-094](./094-a-port-is-described-once.md), amended
+- [ADR-QD-133](./133-a-port-request-is-derived-from-its-wire-question.md), amended
+- [INV-QD-280](../invariants.md#inv-qd-280-a-request-key-is-equals-text)
+- [INV-QD-286](../invariants.md#inv-qd-286-a-derived-ports-key-names-exactly-its-wire-questions-members)
+- [INV-QD-448](../invariants.md#inv-qd-448-a-lookup-walks-one-bounded-key-and-probes-one-native-map)
+- [BEH-QD-409](../behaviors/06-services.md#beh-qd-409-a-request-key-agrees-with-equal-over-its-domain)
+- [BEH-QD-410](../behaviors/06-services.md#beh-qd-410-a-request-the-key-refuses-fails-closed)
+- [BEH-QD-440](../behaviors/06-services.md#beh-qd-440-a-derived-port-states-no-key-and-no-defect)
+- [BEH-QD-844](../behaviors/21-decision-cache.md#beh-qd-844-the-key-has-a-bound-and-a-question-over-it-is-refused)
+- BEH-QD-847 and INV-QD-450, reserved with this decision and written when the behaviours and invariants are restated
