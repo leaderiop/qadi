@@ -500,7 +500,9 @@ strings and a requirement; its branch is kept for an untyped caller.
 > list that is a revoked proxy and a `length` that throws: the list and each field are read through one guarded read
 > (`readGuarded`, `readRows`, `PortKey.ts`), so what was thrown is a `KeyRefusal.Unreadable` and its sentence names the field."
 > The totality covers the leaf's name too: a name that is not a string fails as a `MissingResourceId` with no `relation`
-> ([ADR-QD-211](../decisions/211-one-leaf-read-keyed-by-leaf-tag.md)).
+> ([ADR-QD-211](../decisions/211-one-leaf-read-keyed-by-leaf-tag.md)), and an acted leaf whose `event` getter throws fails the
+> judgement's refusal typed, as a `DecisionHistoryUnavailable` with no `event` whose cause names `leaf.event`, pinned by
+> `packages/core/test/ActedLeafEvent.test.ts` ("an acted leaf whose event getter throws").
 
 > **Note (2026-11-23, ADR-QD-189):** the refusal is total. Every value a request
 > member, the list of fixture rows, a fixture row, a site subject, a site resource or a

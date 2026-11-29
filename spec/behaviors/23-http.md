@@ -990,9 +990,11 @@ A client that reads `relation` checks it first: it is absent for a request whose
 `MissingResourceId` in `packages/core/src/Errors.ts`, whose `relation` is `Schema.optional(Schema.String)`.
 
 Pinned by `packages/http/test/QadiHttpError.test.ts` ("a MissingResourceId body decodes to the error without a relation"),
-`packages/core/test/SinkCodec.test.ts` ("a MissingResourceId with no relation round-trips without one") and the packed consumer of
-`node scripts/check-package-install.mjs`, which reads `MissingResourceId["relation"]` as `string | undefined`. Specified in
-ADR-QD-211 (CCR-QD-490).
+`packages/http/test/MissingResourceIdBody.test.ts` ("a MissingResourceId without a relation", which encodes and projects one to a
+body of its tag alone, answered with a 500), `packages/core/test/SinkCodec.test.ts` ("a MissingResourceId with no relation
+round-trips without one") and the packed consumer of `node scripts/check-package-install.mjs`, which compiles only when
+`MissingResourceId["relation"]` may be `undefined`, and builds a `MissingResourceId` with no `relation` that holds no such key.
+Specified in ADR-QD-211 (CCR-QD-490).
 
 ---
 
