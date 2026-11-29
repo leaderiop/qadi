@@ -40,6 +40,28 @@ Not in scope: the trail breaker's transition function (Phase 105 fixed it; this 
 - **D-04:** The two breakers are independent: a staging failure never moves the trail breaker and a trail failure never
   moves the staging breaker.
 
+- **D-19 (owner-approved 2026-11-29, amends D-01, D-02, D-04, D-05 and D-08; review finding CR-01):** `stage` and
+  `commit` each get their own breaker. Three `makeCircuitBreaker` instances: trail (always), stage and commit (both
+  built only when staging is wired). Each guards exactly one store call per permit, so each probe bound is
+  `storeCallTimeout`. Why: with one shared staging breaker, every record's successful `stage` reset the failure count
+  just before its `commit` failed, so at any `failureThreshold` of 2 or more a hung `commit` never opened the breaker
+  and every record waited the full deadline on commit (reproduced: default options, 20 records, 20 `CommitFailed`, no
+  shed). A hung commit now opens the commit breaker, and later records end `Written/CommitShed` (staged, left for
+  reconciliation) without waiting; the stage breaker stays closed. The three breakers are independent.
+  `CircuitBreaker.ts`'s transition rules do not change and gain no staging branch.
+  - The commit runs after the trail permit is released, never inside it (review WR-01). Order stays stage → write →
+    commit, and the outcome is still emitted once per record.
+  - Metrics: `stagingBreakerTransitionsTotal` (unreleased) is replaced by `stageBreakerTransitionsTotal`
+    (`qadi_audit_stage_circuit_breaker_transitions_total`) and `commitBreakerTransitionsTotal`
+    (`qadi_audit_commit_circuit_breaker_transitions_total`). `trailBreakerTransitionsTotal` keeps its id.
+  - Words: `StageShed`'s lost clause becomes "stage breaker open". `CommitShed` stays not lost.
+  - The owner approved moving this phase's own RED regression "a hung commit: once the staging breaker is open, a
+    record settles without waiting on commit". Its claim (the record settles without waiting on commit) is kept. Its
+    title names the commit breaker. Its outcomes go from `["Written/CommitFailed", "Written/StageShed"]` to
+    `["Written/CommitFailed", "Written/CommitShed"]`, and stage calls go from 1 to 2. A new regression pins a hung
+    commit at the default `failureThreshold`.
+  - ADR-QD-219 is amended, not replaced.
+
 ### Probe bounds
 - **D-05:** Each permit now covers exactly one store call bounded by `storeCallTimeout`, so both breakers' probe bound is
   `storeCallTimeout` (the trail's drops from 2× to 1× when staging is wired). The bound is stated once in the sink, one
