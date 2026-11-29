@@ -45,7 +45,10 @@ The name each scoped port's leaves ask about is one fact on that port's descript
 a `MissingResourceId` that has no `relation`. And, measured and passed, every port-reading leaf is read through one table keyed by
 its tag. `PortAccess.ts`, `PortDescription.ts`'s `ScopedName` and `ScopedLeaf.ts` are out of the barrel
 ([ADR-QD-099](./099-entry-points-are-a-closed-list.md)), so the listings below are fenced `ts`: a compiled example could not import
-them. The public change is one member's type.
+them. The public change is one member's type and one member on three exported values: `decisionHistoryPort`,
+`relationshipResolverPort` and `signatureHistoryPort` are barrel exports, so a consumer sees and can call their `leafName`, while
+`ScopedName`, the type it is declared by, stays out of the barrel. Exporting it would add a public name for package scaffolding
+(AGENTS.md §9) to read a member a consumer has no use for, so the member is left visible and its type unnamed.
 
 ### The name is the scoped description's fact
 
