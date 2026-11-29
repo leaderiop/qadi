@@ -334,3 +334,13 @@ the subject is not in the table of 98-01-PLAN.md: fix(98-12)!: a scoped read and
 85-check.mjs three-predicates: exit 1: packages/devtools/src/model/DockModel.ts: the questions guard "supplied === undefined && isUnsampled(" appears 0 times, not once
 ```
 - result: seen failing
+
+## Plan 07
+
+- circular: test(98-07): add the custom, acted, attribute-hit and translator bench workloads df2e54363b265492d39c82adfc965bf3277a2498 244 files, no cycle
+
+## Plan 08
+
+- circular: test(98-08): pin each port read's call types 8434de02d7ef09e56316fec6fd703fe1f95e1af1 244 files, no cycle
+- circular: test(98-08): pin what a scoped read and its judgement do with the leaf's name f03d6e259b5b1c1f9a4357fce1d223149e414bb4 244 files, no cycle
+- red-rows: core 93, http 1 (94 tests in all, counted by `vitest list --staticParse=false -t "without a relation"`; the default static list shows one templated call site in each file)
