@@ -1629,11 +1629,11 @@ The decision is [ADR-QD-219](https://github.com/leaderiop/qadi/blob/main/spec/de
 
 ## 0.13: a decision stream reader keeps at most capacity live frames
 
-A reader that did not pull `live` kept every frame it was sent, and the frames held while it waited for `synced` were unbounded. The live half of a reader now keeps at most `capacity` live frames, a reconnect's `synced` counting as one, and the prelude is never truncated.
+A reader that did not pull `live` kept every frame it was sent, and the frames held while it waited for `synced` were unbounded. The live half of a reader now keeps at most `capacity` live frames, a reconnect's `synced` counting as one, and the prelude is never truncated: a backlog whose `synced` arrives within `syncTimeout` arrives whole.
 
 Three things change for a consumer:
 
-- **A slow reader loses the oldest live frames.** A reader more than `capacity` live frames behind loses the oldest it has not pulled, silently, as the server's own subscription does. The backlog sent before `synced` is unaffected: it always arrives whole.
+- **A slow reader loses the oldest live frames.** A reader more than `capacity` live frames behind loses the oldest it has not pulled, silently, as the server's own subscription does. The backlog sent before `synced` is unaffected when `synced` arrives within `syncTimeout`: it arrives whole. When `synced` comes later there is no backlog, and its frames arrive live under the same bound.
 - **There is a new option.** `decodeDecisionStream` and `sourceFromEventSource` take an optional `capacity`, defaulting to `DEFAULT_LOG_CAPACITY` (500), the server's own bound.
 - **A bad capacity throws.** Zero, a negative number, a fraction, `NaN` and `Infinity` throw when `decodeDecisionStream` is called or when `sourceFromEventSource` builds its source, never inside the stream.
 

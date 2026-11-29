@@ -85,8 +85,10 @@ prelude), while an empty array is "it can, and there is nothing". A reader says
 
 A reader keeps at most `capacity` live frames (default `DEFAULT_LOG_CAPACITY`,
 the server's own bound). One that falls further behind loses the oldest it has
-not pulled, while the backlog always arrives whole. A `capacity` that is not a
-positive integer throws when the source is built.
+not pulled. The backlog arrives whole when `synced` arrives within
+`syncTimeout`; otherwise there is no backlog, and its frames are bounded with
+the live ones. A `capacity` that is not a positive integer throws when the
+source is built.
 
 The environment label is stated once, where the log is made. Over SSE it
 travels inside each frame, so `sourceFromEventSource` states none.

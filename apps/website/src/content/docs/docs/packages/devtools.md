@@ -77,9 +77,10 @@ it:
 `synced` are the backlog, a `message` before it is live, and no `synced`
 within `syncTimeout` leaves the backlog absent. A reader keeps at most
 `capacity` live frames (default `DEFAULT_LOG_CAPACITY`, the server's own bound),
-so one that falls further behind loses the oldest it has not pulled, while the
-backlog always arrives whole; a `capacity` that is not a positive integer
-throws when the source is built. The server sends the backlog in
+so one that falls further behind loses the oldest it has not pulled. The
+backlog arrives whole when `synced` arrives within `syncTimeout`; otherwise
+there is no backlog, and its frames are bounded with the live ones. A
+`capacity` that is not a positive integer throws when the source is built. The server sends the backlog in
 cursor order so a reconnect loses nothing; the backlog is still presented in
 decision order. Against a server older than 0.12 a reconnect during the backlog
 can still lose records, because the order is the server's.
