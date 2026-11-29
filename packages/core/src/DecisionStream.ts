@@ -294,6 +294,8 @@ export interface HeldFrames {
   readonly hold: (frame: ReceivedFrame) => void;
   /** What is held, in arrival order. */
   readonly frames: () => ReadonlyArray<ReceivedFrame>;
+  /** Lets every held frame go, so a prelude is not kept for as long as the read lives. */
+  readonly release: () => void;
 }
 
 /**
@@ -342,6 +344,11 @@ export const makeHeld = (capacity: number): HeldFrames => {
       messagesBefore(Number.POSITIVE_INFINITY);
       return out;
     },
+    release: () => {
+      backlog.length = 0;
+      messages.length = 0;
+      oldest = 0;
+    },
   };
 };
 
@@ -359,7 +366,7 @@ const readFrames = Effect.fn("qadi.decisionStream.decode")(function* (
   // Frames taken while waiting for the prelude, in arrival order.
   const held = makeHeld(capacity);
   // Changed only inside one synchronous step, by the collector or by the reader,
-  // so no batch can land between reading the phase and changing it.
+  // so no batch can land between reading the state and changing it.
   const state: { synced: boolean; live: boolean; ended: Exit.Exit<void> | undefined } = {
     synced: false,
     live: false,
@@ -408,8 +415,13 @@ const readFrames = Effect.fn("qadi.decisionStream.decode")(function* (
   yield* Effect.timeoutOption(Deferred.await(waited), syncTimeout);
   // No prelude in time, or the frames ended: the backlog is absent and every held
   // frame is live, so the bound applies to all of them.
-  yield* Effect.sync(() => {
+  // Once live, the collector never touches `held` again: the reader takes what it
+  // needs of it in this one step and lets the rest go.
+  const backlogFrames = yield* Effect.sync(() => {
     if (!state.live) goLive(held.frames());
+    const kept = state.synced ? held.frames().filter((frame) => frame.event === "backlog") : undefined;
+    held.release();
+    return kept;
   });
 
   const stream = Stream.fromQueue(live).pipe(
@@ -418,11 +430,10 @@ const readFrames = Effect.fn("qadi.decisionStream.decode")(function* (
     Stream.filterMapEffect((frame: ReceivedFrame) =>
       Effect.map(decodeRecord(frame.data), (record) => Result.fromOption(record, () => undefined))),
   );
-  if (!state.synced) return { live: stream };
+  if (backlogFrames === undefined) return { live: stream };
 
   // The prelude completed: its `backlog` frames are the backlog, and a `message`
   // frame that arrived before `synced` is live, not history.
-  const backlog = yield* Effect.forEach(held.frames().filter((frame) => frame.event === "backlog"), (frame) =>
-    decodeRecord(frame.data));
+  const backlog = yield* Effect.forEach(backlogFrames, (frame) => decodeRecord(frame.data));
   return { backlog: backlog.flatMap(Option.toArray).toSorted(storedRecordOrder), live: stream };
 });

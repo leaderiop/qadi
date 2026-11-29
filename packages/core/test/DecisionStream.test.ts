@@ -725,6 +725,18 @@ describe("decodeDecisionStream — the prelude (ADR-QD-097)", () => {
           if (Exit.isFailure(live)) assert.strictEqual(Cause.squash(live.cause), "the transport broke");
         }),
       ));
+
+    it.effect("frames that die before synced end the wait: the read succeeds with no backlog, and the live half ends with that defect", () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const frames = Stream.concat(Stream.fromIterable([backlog("b1"), message("m1")]), Stream.die("the transport broke"));
+          const read = yield* decodeDecisionStream(frames, { decodeRecord: fromCodec });
+          assert.isFalse("backlog" in read, "a prelude that never completed was returned as a backlog");
+          const live = yield* Effect.exit(Stream.runCollect(read.live));
+          assert.isTrue(Exit.isFailure(live), "the live half ended as if the frames had");
+          if (Exit.isFailure(live)) assert.strictEqual(Cause.squash(live.cause), "the transport broke");
+        }),
+      ));
   });
 });
 
@@ -758,6 +770,15 @@ describe("makeHeld, the frames held while waiting for synced", () => {
 
   it("capacity 1 holds only the newest message", () => {
     assert.deepStrictEqual(held(1, [m("m1"), m("m2"), m("m3")]), ["m3"]);
+  });
+
+  it("a release lets every held frame go, and what is held after it starts afresh", () => {
+    const early = makeHeld(2);
+    for (const next of [b("b1"), m("m1"), m("m2"), m("m3")]) early.hold(next);
+    early.release();
+    assert.deepStrictEqual(early.frames(), []);
+    for (const next of [m("m4"), b("b2"), m("m5"), m("m6")]) early.hold(next);
+    assert.deepStrictEqual(early.frames().map((f) => f.data), ["b2", "m5", "m6"]);
   });
 
   it("backlog frames alone are never evicted, however many", () => {
