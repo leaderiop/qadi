@@ -57,7 +57,7 @@
  * exactly when the whole text is at most `limit` UTF-16 code units, and then
  * returns the same text `canonicalKey` does. While it walks it counts each
  * visited value's least contribution to that text: a leaf's token length, 2 for a
- * container, a key name's length plus 1. The count is at most the final length
+ * container, a key name's JSON text less its two quotes, plus 1. The count is at most the final length
  * and at least the number of visits, so a refusal costs O(limit) reads. Before it
  * builds a frame or a token it checks a size it already holds against what
  * remains: an array's `length`, a `Set`'s `size`, twice a `Map`'s `size`, an
@@ -94,8 +94,11 @@ import { KeyRefusal } from "./PortDescription.ts";
 import type { UnkeyableKind } from "./PortDescription.ts";
 import { thrownMessage } from "./ThrownMessage.ts";
 
-/** One child of a container: where it sits, and how to read it when its turn comes. */
-type Child = readonly [segment: string | number, read: () => unknown];
+/**
+ * One child of a container: where it sits, how to read it when its turn comes, and the least
+ * its segment adds to the text (an object key's written name; nothing for an index).
+ */
+type Child = readonly [segment: string | number, read: () => unknown, written: number];
 
 /** A container the walk has entered and not yet closed. */
 interface KeyFrame {
@@ -127,29 +130,57 @@ const brandOf = (value: object): string => {
     : Object.prototype.toString.call(value).slice(8, -1);
 };
 
-/** `keys`, the container's own string keys, non-enumerable included, closed as sorted `"k":v` entries. */
-const objectFrame = (container: object, keys: ReadonlyArray<string>): KeyFrame =>
-  frame(
-    container,
-    keys.map((key): Child => [key, () => Reflect.get(container, key)]),
-    (tokens) => `{${tokens.map((token, index) => `${JSON.stringify(keys[index])}:${token}`).toSorted().join(",")}}`,
-  );
+/**
+ * `tokens` joined by `,`, by concatenation.
+ *
+ * `Array.prototype.join` copies every token into one flat string, so a nest of containers would copy
+ * each sub-text once per level above it; concatenating keeps each child's text where it is.
+ */
+const joined = (tokens: ReadonlyArray<string>): string =>
+  tokens.reduce((text, token, index) => (index === 0 ? token : `${text},${token}`), "");
+
+/** Code-unit order of two flat strings, the order `toSorted()` gives with no comparator. */
+const byCodeUnit = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+/** Each of `keys` in own-key order, its JSON name kept in `names` as its turn comes. */
+function* keyedChildren(container: object, keys: ReadonlyArray<string>, names: Array<string>): Generator<Child> {
+  for (const key of keys) {
+    const name = JSON.stringify(key);
+    names.push(name);
+    // Its name less the two quotes, and its colon: that leaves the count where it was for a key with no escape.
+    yield [key, () => Reflect.get(container, key), name.length - 1];
+  }
+}
+
+/**
+ * `keys`, the container's own string keys, non-enumerable included, closed as sorted `"k":v` entries.
+ *
+ * The entries are sorted by name alone: a JSON name is prefix-free and the keys are distinct, so the
+ * order of the names is the order of the whole `"k":v` texts, and no child's text is compared.
+ */
+const objectFrame = (container: object, keys: ReadonlyArray<string>): KeyFrame => {
+  const names: Array<string> = [];
+  return frame(container, keyedChildren(container, keys, names), (tokens) => {
+    const sorted = names.map((name, index) => ({ name, index })).toSorted((a, b) => byCodeUnit(a.name, b.name));
+    return `{${joined(sorted.map(({ name, index }) => `${name}:${tokens[index]}`))}}`;
+  });
+};
 
 /** The first `length` indices of `container`, each read when its turn comes, so no list of children is allocated. */
 function* indices(container: ReadonlyArray<unknown>, length: number): Generator<Child> {
-  for (let index = 0; index < length; index++) yield [index, () => container[index]];
+  for (let index = 0; index < length; index++) yield [index, () => container[index], 0];
 }
 
 /** Indices only, a hole read as `undefined`; `length` is the one read the walk made of `container.length`. */
 const arrayFrame = (container: ReadonlyArray<unknown>, length: number): KeyFrame =>
-  frame(container, indices(container, length), (tokens) => `[${tokens.join(",")}]`);
+  frame(container, indices(container, length), (tokens) => `[${joined(tokens)}]`);
 
 /** `members`, the copy the walk took of the set's members. */
 const setFrame = (container: ReadonlySet<unknown>, members: ReadonlyArray<unknown>): KeyFrame =>
   frame(
     container,
-    members.map((member, index): Child => [index, () => member]),
-    (tokens) => `S{${tokens.toSorted().join(",")}}`,
+    members.map((member, index): Child => [index, () => member, 0]),
+    (tokens) => `S{${joined(tokens.toSorted())}}`,
   );
 
 /** Each entry is two children, its key then its value, closed as `k=v`; `entries` is the walk's copy. */
@@ -160,14 +191,13 @@ const mapFrame = (
   frame(
     container,
     entries.flatMap(([key, value], index): Array<Child> => [
-      [index, () => key],
-      [index, () => value],
+      [index, () => key, 0],
+      [index, () => value, 0],
     ]),
     (tokens) =>
-      `M{${tokens
-        .flatMap((token, index) => (index % 2 === 1 ? [`${tokens[index - 1]}=${token}`] : []))
-        .toSorted()
-        .join(",")}}`,
+      `M{${joined(
+        tokens.flatMap((token, index) => (index % 2 === 1 ? [`${tokens[index - 1]}=${token}`] : [])).toSorted(),
+      )}}`,
   );
 
 /** The refusal a throw at `path` is. `path` is copied, because a walk moves it on. */
@@ -333,10 +363,9 @@ export const walkKey = <E>(
         stack.pop();
         next = Result.succeed(top.close(top.tokens));
       } else {
-        const [segment, read] = step.value;
+        const [segment, read, written] = step.value;
         path.push(segment);
-        // Only an object's children are named by a string: its key is written too.
-        next = (typeof segment === "string" ? spend(segment.length + 1) : undefined) ?? visit(read());
+        next = spend(written) ?? visit(read());
       }
     }
   };

@@ -882,6 +882,14 @@ describe("the budgeted walk at its edges", () => {
     assert.deepStrictEqual(pathOf(refused), []);
   });
 
+  it("a key name is counted as it is written, so one that escapes past the bound is refused at that key", () => {
+    // `JSON.stringify` writes each U+0000 as six code units, so this name alone writes 300,002.
+    const name = "\u0000".repeat(50_000);
+    const got = requestKey({ [name]: "x" });
+    assert.strictEqual(tagOf(got), "TooLarge");
+    assert.deepStrictEqual(pathOf(got), [name]);
+  });
+
   it("the bound counts UTF-16 code units, so an astral character counts two", () => {
     const astral = (count: number) => requestKey("\u{1F600}".repeat(count));
     const fits = (PORT_KEY_BOUND - 4) / 2;
