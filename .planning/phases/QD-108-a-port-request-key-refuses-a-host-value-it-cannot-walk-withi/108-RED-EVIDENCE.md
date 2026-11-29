@@ -227,3 +227,43 @@ known path difference at once. A `Date` subclass, an invalid one, `new Date(8.64
 `Object.create(Date.prototype)` (`Unreadable`, "this is not a Date object.") give HEAD's answer.
 
 No existing assertion moved.
+
+## Review fixes, iteration 3
+
+Source review: `108-REVIEW.md` `## Iteration 3` (committed at `1c6f0c82`). The rows were added to `Question.test.ts`, in the describe
+"the question key reads an array's length and a Set's size as the walk does", and run alone (`pnpm vitest run
+packages/core/test/Question.test.ts`) against `1c6f0c82`'s `Question.ts` (the file as committed, the source change set aside with
+`git checkout --`). The file ran 130 rows: 10 failed by assertion and 120 passed, the 120 including the control row that a `Set` whose
+size is a number the bound holds keys as a real `Set` does. After the two source changes all 130 pass.
+
+| Finding | Title (the describe's rows) | First failure line before the fix |
+| ------- | --------------------------- | --------------------------------- |
+| WR-08 | an array whose length is a bigint is refused, as the walk refuses it, and is not keyed as the real array is | `AssertionError: expected false to be true` (`Result.isFailure(questionKey(…))`: HEAD keyed the proxy over `[1, 2, 3, 4, 5]` whose `length` answers `5n` as `[d1;,d2;,d3;,d4;,d5;]`, the real array's text, where `canonicalKey` of the tuple is `Unreadable`) |
+| WR-08 | an array whose length coerces to a bigint is refused in a subject attribute too | `AssertionError: expected false to be true` (a `Symbol.toPrimitive` answering `3n` over `[1, 2, 3]`, keyed) |
+| WR-08 | an array whose length is a bigint makes the encoder throw, which sends the question to the plain walk | `AssertionError: expected [Function] to throw an error` (`standIn.value(proxy, 1000)` wrote `[d1;,…]` with no throw) |
+| WR-09 | a Set whose size is a bigint, a symbol, a getter that throws, each is refused, as the walk refuses it (three rows) | `AssertionError: expected false to be true` (each keyed as `S{d1;,d2;}`) |
+| WR-09 | a Set whose size claims more than the bound holds is refused as too large, whichever path writes it | `AssertionError: expected false to be true` (`size` 1e9 at a shallow position was keyed `S{d1;,d2;}`; the position below the encoder's depth, which the walk writes, was already `TooLarge`) |
+| WR-09 | a Set is handed to the plain walk when its size is not a number, and is not read twice | `AssertionError: expected 'S{d1;,d2;}' to equal '<walk>'` (a bigint size was written by the encoder) |
+| WR-09 | a Set reads its size before its members | `AssertionError: expected [ 'members' ] to deeply equal [ 'size', 'members' ]` (the size was never read) |
+| WR-09 | a Set is written by the encoder at the limit its size and two make, and handed over one below | `AssertionError: expected 'S{n}' to equal '<walk>'` (a claimed size of 4 at limit 5 was written) |
+
+The two array rows' titles were reworded after this run ("coerces to a bigint is refused in a subject attribute too", and "makes the
+encoder throw, which sends the question to the plain walk"); no assertion changed.
+
+**WR-09's handoff.** A `size` that is not a number, or is a number for which 2 plus the size is over the limit, is handed to the
+plain walk (`return plain(set, limit)`), where the iteration-3 fix text said `undefined` for the second. A real `Set` whose members do
+not fit was handed to the plain walk before (its first member past the limit made `leafToken` answer `undefined`, which handed the
+whole `Set` over), so handing it over at the size check keeps the writer the question key reaches for every real value; the
+plain walk then refuses at its own size check, with the walk's own `TooLarge` and path. `undefined` and the handoff give the same key.
+
+**Text, refusal and writer kept.** A fast-check comparison of `1c6f0c82`'s `Question.ts` (from `git archive`) and the fixed one, over
+real values (arrays, a sparse array with a key beyond its indices, plain objects with binary key names, `Set`s of primitives and of
+anything, `Map`s, valid and invalid `Date`s, `RegExp`s, symbols, functions, bigints, strings) and limits 0 to 300: 100,000 runs, 28,523
+of them with a `Set` at the top, 0 differences in `encoder.value`'s text, in whether it threw, or in the sequence of values it handed
+to the plain walk and the limits it gave them, and 0 differences in `questionKey` for the same value in a subject attribute and a
+resource. The harness was checked against a proxied `Set` whose `size` is `2n`, where it failed at once.
+
+**Accepted, not fixed.** An own `getTime` that answers `-0` on `new Date(0)` is refused `Unkeyable` (`instance`) though `Equal`
+treats the two as equal: an over-refusal, which is safe.
+
+No existing assertion moved.

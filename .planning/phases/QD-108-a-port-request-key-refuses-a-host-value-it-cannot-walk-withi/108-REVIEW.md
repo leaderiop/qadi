@@ -535,3 +535,15 @@ Add a row beside WR-08's for the `2n` and the throwing `size`.
 _Reviewed: 2026-11-29T19:36:43Z_
 _Reviewer: Claude (gsd-code-reviewer), iteration 3_
 _Depth: standard_
+
+## Iteration 3 fix disposition
+
+Fixed 2026-11-29 in the main checkout (`workflow.use_worktrees` is `false`), commits `9b91a240..17ea905c`. The RED text of each new row
+and the equivalence run are in `108-RED-EVIDENCE.md` under `## Review fixes, iteration 3`. No existing assertion moved.
+
+| Finding | Status | Commit | Note |
+| ------- | ------ | ------ | ---- |
+| WR-08 | fixed | `9b91a240`; spec `17ea905c` | `arrayToken` reads `+array.length`, once, as the walk does, so a bigint (or a `Symbol.toPrimitive` answering one) throws inside `restKeyOf`'s `Result.try` and the plain walk refuses it `Unreadable`. Three new rows in `Question.test.ts`. The `-array.length` mutant is killed by the existing seam row "writes an array itself" (see the close in `108-CLOSE.md`). |
+| WR-09 | fixed | `da9bd261`; spec `17ea905c` | `setToken` reads `size` once, after the prototype and own-key checks and before the members, as the walk does. A `size` that throws is `restKeyOf`'s catch; one that is not a number, or for which 2 plus the size is over the limit, is handed to the plain walk, not answered `undefined`, so a real `Set` that does not fit reaches the same writer as before (see the RED evidence). Seven new rows. |
+| IN-15 | fixed | `82fa6e62`; spec `17ea905c` | `walkKey`'s doc, the module comment, `questionEncoder`'s doc and `questionKey`'s doc say the walk succeeds only when the text fits and may refuse a container whose claimed length or size is over the limit; ADR-QD-221 (1.6), BEH-QD-847 and INV-QD-450 say it too. |
+| `getTime` answering `-0` on `new Date(0)` (reviewer's note) | accepted: over-refusal, safe | none | The Date is refused `Unkeyable` though `Equal` grants the equality; a refusal fails closed. |
