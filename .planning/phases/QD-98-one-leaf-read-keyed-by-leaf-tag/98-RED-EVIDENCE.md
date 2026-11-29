@@ -297,3 +297,40 @@ the evidence holds no ### no-such-token: block reading seen failing under ## Pla
 /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd98 still has close-tmp
 ```
 - result: seen failing
+
+## Plan 06
+
+The earlier-phase checks seen failing three ways, each on a scratch variant of HEAD that differs from a tree the ledger passes on by one
+planted edit: a fixed row whose run prints another line, a computed row whose subject exists while its run still prints the base, and a
+subject one character off the table it is read against.
+
+### earlier-subject: a subject one character off the table of 98-01-PLAN.md is refused before any run
+- edit: the clone's 98-01-PLAN.md row for the fix(98-12)! subject loses the last character of its last word (holds becomes hold), uncommitted
+- command: node .planning/phases/QD-98-one-leaf-read-keyed-by-leaf-tag/98-earlier-checks.mjs
+- exit: 1
+```
+the subject is not in the table of 98-01-PLAN.md: fix(98-12)!: a scoped read and its judgement fail typed whatever the leaf's name holds
+```
+- result: seen failing
+
+### earlier-fixed-row: a fixed row whose check prints another line is refused
+- edit: a commit under no subject of the table changes line 2 of the clone's stryker.react.mjs, which Phase 96's stryker row holds equal to its base
+- command: node .planning/phases/QD-98-one-leaf-read-keyed-by-leaf-tag/98-earlier-checks.mjs
+- exit: 1
+```
+96-check.mjs unchanged: unexpected reason "stryker.react.mjs differs from phase_base"
+96-check.mjs stryker: expected exit 0, got exit 1: stryker.react.mjs differs from phase_base
+85-check.mjs no-react-in-model: exit 0: no-react-in-model: the hydration view is pure, and no model file imports React
+```
+- result: seen failing
+
+### earlier-computed-unkeyed: a computed row whose subject exists while its run still prints the base is refused
+- edit: an empty commit carries the refactor(98-12) subject and leaves readScoped and every scoped port's description untouched, so Phase 97's unchanged still passes
+- command: node .planning/phases/QD-98-one-leaf-read-keyed-by-leaf-tag/98-earlier-checks.mjs
+- exit: 1
+```
+97-check.mjs unchanged: expected exit 1, got exit 0: unchanged: 372 file(s) of 23 path(s) equal phase_base, 2 grown by the rule's commit only
+85-check.mjs no-react-in-model: exit 0: no-react-in-model: the hydration view is pure, and no model file imports React
+85-check.mjs three-predicates: exit 1: packages/devtools/src/model/DockModel.ts: the questions guard "supplied === undefined && isUnsampled(" appears 0 times, not once
+```
+- result: seen failing
