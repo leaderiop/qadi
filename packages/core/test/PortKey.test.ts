@@ -838,6 +838,76 @@ describe("a port request key keeps the text canonicalKey gives within the bound"
   });
 });
 
+describe("a bigint is refused with the refusal its decimal text gives", () => {
+  const textOf = (key: Result.Result<string, KeyRefusal>): string =>
+    Result.isSuccess(key) ? key.success : assert.fail(`refused: ${key.failure._tag}`);
+  /** What the walk answers for `n` at the root: its token when that fits `limit`, else the overflow at the root. */
+  const atRoot = (n: bigint, limit: number) => {
+    const token = `b${String(n)};`;
+    return token.length <= limit ? Result.succeed(token) : Result.fail(over([]));
+  };
+  /** The same for `[n]`: the array is two code units and one slot, and the bigint sits at index 0. */
+  const inArray = (n: bigint, limit: number) => {
+    const token = `b${String(n)};`;
+    if (3 > limit) return Result.fail(over([]));
+    return 2 + token.length <= limit ? Result.succeed(`[${token}]`) : Result.fail(over([0]));
+  };
+  /** Bigints on both sides of every power of ten and of two, the two bases the bound and the text are written in. */
+  const edges = (): ReadonlyArray<bigint> => {
+    const found = new Set<bigint>([0n]);
+    for (let k = 0; k <= 40; k++) {
+      for (const base of [10n ** BigInt(k), 2n ** BigInt(k)]) {
+        for (const near of [base - 1n, base, base + 1n]) {
+          found.add(near);
+          found.add(-near);
+        }
+      }
+    }
+    return [...found];
+  };
+
+  it("gives at every limit, for every bigint near a power of ten or two, what its written text would give", () => {
+    for (const n of edges()) {
+      for (let limit = 0; limit <= 50; limit++) {
+        assert.deepStrictEqual(budgeted(n, limit), atRoot(n, limit), `${n} at ${limit}`);
+        assert.deepStrictEqual(budgeted([n], limit), inArray(n, limit), `[${n}] at ${limit}`);
+      }
+    }
+  });
+
+  describe("at the bound a request has", () => {
+    // The room a bigint at the root has: its token is `b`, its digits with any sign, and `;`.
+    const ROOM = PORT_KEY_BOUND - 2;
+    const tooLarge = Result.fail(KeyRefusal.TooLarge({ path: [], limit: PORT_KEY_BOUND }));
+
+    it("a bigint whose written token is exactly the bound is keyed, as canonicalKey keys it", () => {
+      const fits = 10n ** BigInt(ROOM) - 1n;
+      assert.deepStrictEqual(requestKey(fits), canonicalKey(fits));
+      assert.strictEqual(textOf(requestKey(fits)).length, PORT_KEY_BOUND);
+    });
+
+    it("the next bigint, one digit longer, is refused", () => {
+      assert.deepStrictEqual(requestKey(10n ** BigInt(ROOM)), tooLarge);
+    });
+
+    it("a negative bigint counts its sign: its token is exactly the bound, or one over", () => {
+      const fits = -(10n ** BigInt(ROOM - 1) - 1n);
+      assert.deepStrictEqual(requestKey(fits), canonicalKey(fits));
+      assert.strictEqual(textOf(requestKey(fits)).length, PORT_KEY_BOUND);
+      assert.deepStrictEqual(requestKey(-(10n ** BigInt(ROOM - 1))), tooLarge);
+    });
+
+    it("a bigint inside an array has two code units less room, and is refused at its index", () => {
+      const fits = 10n ** BigInt(ROOM - 2) - 1n;
+      assert.strictEqual(textOf(requestKey([fits])).length, PORT_KEY_BOUND);
+      assert.deepStrictEqual(
+        requestKey([10n ** BigInt(ROOM - 2)]),
+        Result.fail(KeyRefusal.TooLarge({ path: [0], limit: PORT_KEY_BOUND })),
+      );
+    });
+  });
+});
+
 describe("the budgeted walk at its edges", () => {
   const tagOf = (key: Result.Result<string, KeyRefusal>): string => (Result.isSuccess(key) ? "keyed" : key.failure._tag);
   const pathOf = (key: Result.Result<string, KeyRefusal>): WirePath =>

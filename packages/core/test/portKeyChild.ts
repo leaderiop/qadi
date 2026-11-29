@@ -18,6 +18,9 @@ import {
 } from "./hostileKeys.ts";
 
 const HUGE = 2 ** 32 - 1;
+// The largest bigint an engine holds: 2^30 bits, 128 MB, which writes as about 323 million digits. Built when a row
+// asks, because the other rows run on a 64 MB heap that cannot hold it.
+const hugeBigint = () => 1n << 1073741823n;
 const policy = hasRole("admin");
 
 const subjectOf = (attributes: Record<string, unknown>) =>
@@ -76,6 +79,8 @@ const CASES: Record<string, () => void> = {
   "port-endless-map": () => report(custom({}, undefined, lyingMap(0, Infinity).map)),
   "question-endless-set": () => report(asked({ members: lyingSet(0, Infinity).set })),
   "port-array-claim-chain": () => report(custom({}, undefined, arrayClaimChain(1_000, 30_000))),
+  "port-huge-bigint": () => report(custom({ n: hugeBigint() }, undefined, undefined)),
+  "question-huge-bigint": () => report(asked({ n: hugeBigint() })),
   "canonical-infinite-length": () => report(canonicalKey(claimedLength(Infinity))),
   "canonical-length-2-33": () => report(canonicalKey(claimedLength(2 ** 33))),
 };

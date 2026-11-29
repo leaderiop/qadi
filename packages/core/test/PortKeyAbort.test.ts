@@ -16,12 +16,25 @@ interface ChildLine {
   readonly expected?: string;
 }
 
-const run = (name: string): ChildLine => {
+/**
+ * How a child runs. The 64 MB heap is what makes an unbudgeted walk abort; a row whose value cannot fit in it
+ * (a bigint of 128 MB) runs on the default heap with a longer deadline, which the fixed code meets in seconds.
+ */
+interface Process {
+  readonly defaultHeap: boolean;
+  readonly deadline: number;
+}
+
+const SMALL_HEAP: Process = { defaultHeap: false, deadline: 20_000 };
+
+/** The child's last line. */
+const run = (name: string, options: Process = SMALL_HEAP): ChildLine => {
   const child = spawnSync(
     process.execPath,
-    ["--experimental-strip-types", "--max-old-space-size=64", CHILD, name],
-    { encoding: "utf8", timeout: 20_000 },
+    ["--experimental-strip-types", ...(options.defaultHeap ? [] : ["--max-old-space-size=64"]), CHILD, name],
+    { encoding: "utf8", timeout: options.deadline },
   );
+  assert.isUndefined(child.error, `the key did not finish within ${options.deadline} ms (${String(child.error)})`);
   const aborted = `the key aborted the process (signal ${String(child.signal)}, status ${String(child.status)})`;
   assert.isNull(child.signal, aborted);
   assert.strictEqual(child.status, 0, aborted);
@@ -29,8 +42,8 @@ const run = (name: string): ChildLine => {
   return JSON.parse(lines[lines.length - 1] ?? "{}");
 };
 
-const refused = (name: string, bound: number) => () => {
-  const line = run(name);
+const refused = (name: string, bound: number, options: Process = SMALL_HEAP) => () => {
+  const line = run(name, options);
   assert.strictEqual(line.outcome, "TooLarge");
   assert.strictEqual(line.limit, bound);
 };
@@ -66,6 +79,15 @@ describe("a port request key refuses a host value that would abort the process",
   it("a question holding a Set that reports no members and never ends is refused", refused("question-endless-set", QUESTION_KEY_BOUND), 30_000);
 
   it("a custom request holding a chain of arrays that each claim 30,000 elements is refused", refused("port-array-claim-chain", PORT_KEY_BOUND), 30_000);
+});
+
+describe("a port request key refuses a bigint by its size, before its text is written", () => {
+  // At 2^30 bits the decimal text takes minutes to write, so the deadline is what a text-first walk fails.
+  const HUGE_BIGINT: Process = { defaultHeap: true, deadline: 45_000 };
+
+  it("a custom request holding a bigint of 2^30 bits is refused", refused("port-huge-bigint", PORT_KEY_BOUND, HUGE_BIGINT), 60_000);
+
+  it("a question holding a bigint of 2^30 bits is refused", refused("question-huge-bigint", QUESTION_KEY_BOUND, HUGE_BIGINT), 60_000);
 });
 
 describe("the unbudgeted key refuses a length no array can have", () => {
