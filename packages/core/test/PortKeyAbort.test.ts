@@ -1,13 +1,12 @@
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { assert, describe, it } from "@effect/vitest";
+import { PORT_KEY_BOUND } from "../src/PortKey.ts";
+import { QUESTION_KEY_BOUND } from "../src/Question.ts";
 
 // Each value is keyed in its own Node process with a small heap, because on an unbudgeted walk it aborts
 // the process, and a worker thread would die with it.
 const CHILD = fileURLToPath(new URL("./portKeyChild.ts", import.meta.url));
-// The bounds a port request key and the question key walk under, in UTF-16 code units.
-const PORT_BOUND = 262_144;
-const QUESTION_BOUND = 65_536;
 
 interface ChildLine {
   readonly outcome: string;
@@ -45,13 +44,13 @@ const keyedAsExpected = (name: string) => () => {
 describe("a port request key refuses a host value that would abort the process", () => {
   it("the child process keys a plain request", () => assert.strictEqual(run("plain").outcome, "keyed"), 30_000);
 
-  it("a custom request holding an array that claims 2^32 - 1 elements in a subject attribute is refused", refused("subject-claimed-length", PORT_BOUND), 30_000);
+  it("a custom request holding an array that claims 2^32 - 1 elements in a subject attribute is refused", refused("subject-claimed-length", PORT_KEY_BOUND), 30_000);
 
-  it("a custom request holding an array that claims 2^32 - 1 elements in a resource attribute is refused", refused("resource-claimed-length", PORT_BOUND), 30_000);
+  it("a custom request holding an array that claims 2^32 - 1 elements in a resource attribute is refused", refused("resource-claimed-length", PORT_KEY_BOUND), 30_000);
 
-  it("a custom request holding an array that claims 2^32 - 1 elements in its params is refused", refused("params-claimed-length", PORT_BOUND), 30_000);
+  it("a custom request holding an array that claims 2^32 - 1 elements in its params is refused", refused("params-claimed-length", PORT_KEY_BOUND), 30_000);
 
-  it("a derived request holding an array that claims 2^32 - 1 elements is refused", refused("derived-claimed-length", PORT_BOUND), 30_000);
+  it("a derived request holding an array that claims 2^32 - 1 elements is refused", refused("derived-claimed-length", PORT_KEY_BOUND), 30_000);
 
   it("a custom request holding a length that grows after it is read is keyed by the length it read", keyedAsExpected("port-length-trap"), 30_000);
 
@@ -59,11 +58,11 @@ describe("a port request key refuses a host value that would abort the process",
 
   it("a custom request holding a length whose value grows on each coercion is keyed by its first", keyedAsExpected("port-length-valueof"), 30_000);
 
-  it("a custom request holding a Set that reports no members and never ends is refused", refused("port-endless-set", PORT_BOUND), 30_000);
+  it("a custom request holding a Set that reports no members and never ends is refused", refused("port-endless-set", PORT_KEY_BOUND), 30_000);
 
-  it("a custom request holding a Map that reports no entries and never ends is refused", refused("port-endless-map", PORT_BOUND), 30_000);
+  it("a custom request holding a Map that reports no entries and never ends is refused", refused("port-endless-map", PORT_KEY_BOUND), 30_000);
 
-  it("a question holding a Set that reports no members and never ends is refused", refused("question-endless-set", QUESTION_BOUND), 30_000);
+  it("a question holding a Set that reports no members and never ends is refused", refused("question-endless-set", QUESTION_KEY_BOUND), 30_000);
 
-  it("a custom request holding a chain of arrays that each claim 30,000 elements is refused", refused("port-array-claim-chain", PORT_BOUND), 30_000);
+  it("a custom request holding a chain of arrays that each claim 30,000 elements is refused", refused("port-array-claim-chain", PORT_KEY_BOUND), 30_000);
 });

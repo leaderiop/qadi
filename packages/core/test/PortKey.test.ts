@@ -16,7 +16,7 @@ import { makeSubject } from "../src/AuthSubject.ts";
 import { customPredicatePort } from "../src/CustomPredicate.ts";
 import { describeKeyRefusal, KeyRefusal } from "../src/PortDescription.ts";
 import type { WirePath } from "../src/JsonRefusal.ts";
-import { canonicalKey, walkKey } from "../src/PortKey.ts";
+import { canonicalKey, PORT_KEY_BOUND, walkKey } from "../src/PortKey.ts";
 import { QUESTION_KEY_BOUND } from "../src/Question.ts";
 import { unnamedInstance } from "./fixtureJudgement.ts";
 import { hostile, hostileError } from "./helpers.ts";
@@ -635,8 +635,6 @@ describe("walkKey — the budget (ADR-QD-216)", () => {
 });
 
 describe("a port request key walks under a budget", () => {
-  // The bound a port request key walks under, in UTF-16 code units.
-  const PORT_BOUND = 262_144;
   const KEYED = "the request was keyed in full: no budget refused it";
   const REREAD = "a size was read more than once";
   const OVERREAD = "the refusal read more than its bound";
@@ -660,8 +658,8 @@ describe("a port request key walks under a budget", () => {
       });
       const got = ask(counted);
       assert.strictEqual(outcome(got), "TooLarge", KEYED);
-      assert.strictEqual(limitOf(got), PORT_BOUND);
-      assert.isAtMost(reads.indexes, PORT_BOUND, OVERREAD);
+      assert.strictEqual(limitOf(got), PORT_KEY_BOUND);
+      assert.isAtMost(reads.indexes, PORT_KEY_BOUND, OVERREAD);
     },
     60_000,
   );
@@ -672,8 +670,8 @@ describe("a port request key walks under a budget", () => {
       const { set, counts } = lyingSet(100_000, 100_000);
       const got = ask(set);
       assert.strictEqual(outcome(got), "TooLarge", KEYED);
-      assert.strictEqual(limitOf(got), PORT_BOUND);
-      assert.isAtMost(counts.nexts, PORT_BOUND, OVERREAD);
+      assert.strictEqual(limitOf(got), PORT_KEY_BOUND);
+      assert.isAtMost(counts.nexts, PORT_KEY_BOUND, OVERREAD);
     },
     60_000,
   );
@@ -684,8 +682,8 @@ describe("a port request key walks under a budget", () => {
       const { map, counts } = lyingMap(100_000, 100_000);
       const got = ask(map);
       assert.strictEqual(outcome(got), "TooLarge", KEYED);
-      assert.strictEqual(limitOf(got), PORT_BOUND);
-      assert.isAtMost(counts.nexts, PORT_BOUND, OVERREAD);
+      assert.strictEqual(limitOf(got), PORT_KEY_BOUND);
+      assert.isAtMost(counts.nexts, PORT_KEY_BOUND, OVERREAD);
     },
     60_000,
   );
@@ -696,7 +694,7 @@ describe("a port request key walks under a budget", () => {
       const { set, counts } = lyingSet(300_000, 300_000);
       const got = ask(set);
       assert.strictEqual(outcome(got), "TooLarge", KEYED);
-      assert.strictEqual(limitOf(got), PORT_BOUND);
+      assert.strictEqual(limitOf(got), PORT_KEY_BOUND);
       assert.strictEqual(counts.iterated, 0, OVERREAD);
     },
     60_000,
@@ -708,7 +706,7 @@ describe("a port request key walks under a budget", () => {
       const { map, counts } = lyingMap(150_000, 150_000);
       const got = ask(map);
       assert.strictEqual(outcome(got), "TooLarge", KEYED);
-      assert.strictEqual(limitOf(got), PORT_BOUND);
+      assert.strictEqual(limitOf(got), PORT_KEY_BOUND);
       assert.strictEqual(counts.iterated, 0, OVERREAD);
     },
     60_000,
@@ -721,7 +719,7 @@ describe("a port request key walks under a budget", () => {
       for (let depth = 0; depth < 100_000; depth++) nested = { a: nested };
       const got = ask(nested);
       assert.strictEqual(outcome(got), "TooLarge", KEYED);
-      assert.strictEqual(limitOf(got), PORT_BOUND);
+      assert.strictEqual(limitOf(got), PORT_KEY_BOUND);
     },
     60_000,
   );
@@ -733,7 +731,7 @@ describe("a port request key walks under a budget", () => {
       for (let depth = 0; depth < 300_000; depth++) nested = [nested];
       const got = ask(nested);
       assert.strictEqual(outcome(got), "TooLarge", KEYED);
-      assert.strictEqual(limitOf(got), PORT_BOUND);
+      assert.strictEqual(limitOf(got), PORT_KEY_BOUND);
     },
     60_000,
   );
@@ -755,7 +753,7 @@ describe("a port request key walks under a budget", () => {
       const { root, entered } = objectClaimChain(40, 30_000);
       const got = ask(root);
       // The bound holds whether the walk's slot tally refuses past the limit or past twice it.
-      assert.isAtMost(entered.count, Math.ceil((2 * PORT_BOUND) / 30_000) + 2, OVERREAD);
+      assert.isAtMost(entered.count, Math.ceil((2 * PORT_KEY_BOUND) / 30_000) + 2, OVERREAD);
       assert.strictEqual(outcome(got), "TooLarge", KEYED);
     },
     60_000,
@@ -767,7 +765,7 @@ describe("a port request key walks under a budget", () => {
       const { root, entered } = setClaimChain(40, 30_000);
       const got = ask(root);
       // The bound holds whether the walk's slot tally refuses past the limit or past twice it.
-      assert.isAtMost(entered.count, Math.ceil((2 * PORT_BOUND) / 30_000) + 2, OVERREAD);
+      assert.isAtMost(entered.count, Math.ceil((2 * PORT_KEY_BOUND) / 30_000) + 2, OVERREAD);
       assert.strictEqual(outcome(got), "TooLarge", KEYED);
     },
     60_000,
