@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-158                                   |
-> | Revision       | 1.8                                            |
+> | Revision       | 1.9                                            |
 > | Effective Date | 2026-11-15                                     |
 > | Status         | Accepted — amends ADR-QD-126; amended 2026-11-28 (ADR-QD-219) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.8 (2026-11-28): amended: one transition function, two instances, each probe one call (ADR-QD-219, CCR-QD-499)<br>1.7 (2026-11-28): Notes that a claim can be lost to the clock moving between admit's observe and its claim, and that only a resetTimeoutMs of a few milliseconds makes that likely.<br>1.6 (2026-11-28): CCR-QD-498 completed: the close measured<br>1.5 (2026-11-28): a claimed half-open window lasts as long as its probe can; the sink states the bound once (CCR-QD-498)<br>1.4 (2026-11-15): a string or Duration cooldown is read to the nanosecond and must come to whole milliseconds (code review iteration 3, ARCH-92, CCR-QD-436)<br>1.3 (2026-11-15): the safe-integer bound stated as exactness, not reachability; a string or Duration cooldown is read as Duration reads it (ARCH-92, CCR-QD-436)<br>1.2 (2026-11-15): Decision 4: the bounds are the safe integers, a raw non-whole reset is refused (ARCH-92, CCR-QD-436)<br>1.1 (2026-11-15): Related: BEH-QD-561 and INV-QD-335 (ARCH-92, CCR-QD-436)<br>1.0 (2026-11-15): Initial (ARCH-92, CCR-QD-436) |
+> | Change History | 1.9 (2026-11-29): amended: three breakers (ADR-QD-219, CCR-QD-499)<br>1.8 (2026-11-28): amended: one transition function, two instances, each probe one call (ADR-QD-219, CCR-QD-499)<br>1.7 (2026-11-28): Notes that a claim can be lost to the clock moving between admit's observe and its claim, and that only a resetTimeoutMs of a few milliseconds makes that likely.<br>1.6 (2026-11-28): CCR-QD-498 completed: the close measured<br>1.5 (2026-11-28): a claimed half-open window lasts as long as its probe can; the sink states the bound once (CCR-QD-498)<br>1.4 (2026-11-15): a string or Duration cooldown is read to the nanosecond and must come to whole milliseconds (code review iteration 3, ARCH-92, CCR-QD-436)<br>1.3 (2026-11-15): the safe-integer bound stated as exactness, not reachability; a string or Duration cooldown is read as Duration reads it (ARCH-92, CCR-QD-436)<br>1.2 (2026-11-15): Decision 4: the bounds are the safe integers, a raw non-whole reset is refused (ARCH-92, CCR-QD-436)<br>1.1 (2026-11-15): Related: BEH-QD-561 and INV-QD-335 (ARCH-92, CCR-QD-436)<br>1.0 (2026-11-15): Initial (ARCH-92, CCR-QD-436) |
 
 ---
 
@@ -197,3 +197,5 @@ required option, and `transitionsTotal` is renamed `trailBreakerTransitionsTotal
 `stagingBreakerTransitionsTotal`; the sentence of Consequences that calls `transitionsTotal` unchanged is superseded by this
 amendment, as is the longest claimed window it gives for a sink with staging wired, which is now `resetTimeoutMs +
 storeCallTimeout`.
+
+> **Amended in CCR-QD-499 (2026-11-29, ADR-QD-219).** "One transition function, two instances" now reads three: the trail's, the stage's and the commit's, each permit one store call bounded by `storeCallTimeout`. "Beside the new `stagingBreakerTransitionsTotal`" now reads beside `stageBreakerTransitionsTotal` and `commitBreakerTransitionsTotal`. The transition function is still unchanged and holds no staging branch ([ADR-QD-219](./219-audit-staging-runs-under-its-own-breaker.md)).
