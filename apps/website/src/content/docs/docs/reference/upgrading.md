@@ -1583,14 +1583,14 @@ The decisions are [ADR-QD-214](https://github.com/leaderiop/qadi/blob/main/spec/
 
 ## 0.13: audit staging has its own circuit breaker
 
-A staging store that hung or kept failing made every record wait its `storeCallTimeout` on each stage and commit, and the half-open probe of the trail breaker waited with it. Staging now runs under its own circuit breaker, built from the same three options (`failureThreshold`, `resetTimeoutMs`, `storeCallTimeout`) when a staging port is wired. While it is open a record's stage or commit is not attempted and is reported like any other outcome. A late or failed stage or commit counts toward the staging breaker, and the trail breaker and the staging breaker never move each other.
+A staging store that hung or kept failing made every record wait its `storeCallTimeout` on each stage and commit, and the half-open probe of the trail breaker waited with it. Staging now runs under two circuit breakers of its own, one for `stage` and one for `commit`, each built from the same three options (`failureThreshold`, `resetTimeoutMs`, `storeCallTimeout`) when a staging port is wired. While the stage breaker is open a record's stage is not attempted and is reported as `StageShed`; while the commit breaker is open its commit is not attempted and is reported as `CommitShed`. A late or failed stage counts toward the stage breaker and a late or failed commit toward the commit breaker, so a stage that succeeds never hides a commit that keeps failing. The trail breaker and the two staging breakers never move one another.
 
 Four things change for a consumer:
 
 - **A match over the staging unions gains arms.** `WrittenStaging` gains `StageShed` (the stage was shed) and `CommitShed` (the commit was shed, the entry is durable in the trail), and `UnwrittenStaging` gains `StageShed`. An exhaustive match over either stops compiling until the arms are added.
 - **The metrics gain words.** `qadi_audit_staging_total` gains `stage_shed` and `commit_shed`, and `qadi_audit_entries_lost_total` gains `staging: "shed"` (a lost entry whose staging was shed, after `write_failed` or `skipped_open`). A dashboard or alert keyed on the old words meets new ones.
-- **There is a new metric.** `qadi_audit_staging_circuit_breaker_transitions_total` counts the staging breaker's transitions. The trail breaker's metric is unchanged.
-- **There is a new reply for the doubles.** `AuditPortReply.Held({ started, release })` opens `started` when the call starts and answers `Ok` once `release` opens, so a test can hold a store call open.
+- **There are two new metrics.** `qadi_audit_stage_circuit_breaker_transitions_total` counts the stage breaker's transitions and `qadi_audit_commit_circuit_breaker_transitions_total` the commit breaker's. The trail breaker's metric is unchanged.
+- **There are two new replies for the doubles.** `AuditPortReply.Held({ started, release })` opens `started` when the call starts and answers `Ok` once `release` opens, so a test can hold a store call open. `AuditPortReply.HeldUninterruptibly({ started, release })` does the same but holds even through a store deadline.
 
 Before:
 
@@ -1623,6 +1623,6 @@ export const stagingWord: (staging: WrittenStaging) => string = Match.type<Writt
 );
 ```
 
-A match over `UnwrittenStaging` adds a `StageShed` arm the same way. In a test, hold a store call open with `AuditPortReply.Held`: open `release` when the test is done with it.
+A match over `UnwrittenStaging` adds a `StageShed` arm the same way. In a test, hold a store call open with `AuditPortReply.Held`, or with `AuditPortReply.HeldUninterruptibly` to model a store a deadline cannot stop: open `release` when the test is done with it.
 
 The decision is [ADR-QD-219](https://github.com/leaderiop/qadi/blob/main/spec/decisions/219-audit-staging-runs-under-its-own-breaker.md).
