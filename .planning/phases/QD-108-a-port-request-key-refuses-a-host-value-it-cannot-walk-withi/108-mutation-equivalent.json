@@ -1,0 +1,23 @@
+[
+  {
+    "file": "packages/core/src/PortKey.ts",
+    "line": 232,
+    "mutatorName": "EqualityOperator",
+    "replacement": "claimed >= 0",
+    "argument": "`claimed > 0` against `claimed >= 0` differs only when `claimed` is 0 or -0. For 0 both arms give 0 (`Math.min(Math.floor(0), MAX_SAFE_INTEGER)` is 0). For -0 the code gives 0 and the mutant gives -0. The length is then used only as `2 + length` (2 either way), in `held += length` (0 + -0 is 0), in `length > MAX_ARRAY_LENGTH` (false either way) and as the bound of the index loop (`0 < -0` is false, as `0 < 0` is), so the frame, the key text, the budget and every refusal are the same. NaN is false against `>= 0` too, and gives 0 in both. No other use of the length can tell -0 from 0."
+  },
+  {
+    "file": "packages/core/src/PortKey.ts",
+    "line": 371,
+    "mutatorName": "MethodExpression",
+    "replacement": "own",
+    "argument": "The line before returns `unkeyable(\"symbol-key\", ...)` when `own.some(key => typeof key === \"symbol\")`, and `Reflect.ownKeys` answers only strings and symbols (a Proxy `ownKeys` trap that answers anything else throws a TypeError at the listing, which the walk reports as unreadable before this line). So when this line runs every element of `own` is a string, `own.filter(string)` is a copy equal to `own`, and `keys = own` differs only by identity. `own` is a fresh array that nothing else holds or mutates, and `keys` is read-only in `objectFrame` and `keyedChildren`, so no input can tell the copy from the original. The filter exists to narrow `Array<string | symbol>` to `Array<string>` for the compiler."
+  },
+  {
+    "file": "packages/core/src/PortKey.ts",
+    "line": 371,
+    "mutatorName": "ConditionalExpression",
+    "replacement": "true",
+    "argument": "The predicate `typeof key === \"string\"` is true for every element of `own` once the symbol check on the line above has passed (the listing holds only strings and symbols, and none is a symbol), so replacing it by `true` keeps every element: the same array contents, the same frame, the same key text and refusals. A listing that held a symbol was refused before this line, so no input reaches the filter with an element the predicate would drop."
+  }
+]
