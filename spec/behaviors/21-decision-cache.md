@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-21                                    |
-> | Revision       | 1.13                                            |
+> | Revision       | 1.14                                            |
 > | Effective Date | 2026-10-08                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.13 (2026-11-28): BEH-QD-166's eviction names the native insertion order and says the validation rejects a negative or NaN capacity before eviction runs; BEH-QD-167 and BEH-QD-168 describe the snapshot key and `canonicalKey`'s sorted `Set`, and BEH-QD-168's listing is `Question`; BEH-QD-842 to BEH-QD-844 added: the snapshot rule, the refusal path and the bound (ADR-QD-216, CCR-QD-495)<br>1.12 (2026-11-21): BEH-QD-166's reasons for the validation say what an unvalidated capacity would do to the split eviction; INV-QD-379 linked (ARCH-114, CCR-QD-458)<br>1.11 (2026-11-19): BEH-QD-644's enforcement names the options-identity test (review IN-02)<br>1.10 (2026-11-19): BEH-QD-641..645 — the cache is asked the question and walks it; BEH-QD-166 names the walk (ARCH-108, CCR-QD-452)<br>1.9 (2026-11-12): BEH-QD-491 — a stale answer never re-enters a cleared cache; BEH-QD-439 names the superseded state (ARCH-79, ADR-QD-132, CCR-QD-422)<br>1.8 (2026-11-10): BEH-QD-439 — a shared computation answers everyone still waiting, and nobody else: a claim is joinable only while somebody waits on it, an abandoned computation caches nothing, and the last leaver still waits for a computation parked uninterruptibly (ARCH-68, ADR-QD-132, CCR-QD-410)<br>1.7 (2026-11-10): BEH-QD-166 states why a bad `capacity` is a defect where a port's `…Bounded(permits)` is typed; no behaviour change (ARCH-61, CCR-QD-403)<br>1.6 (2026-10-08): BEH-QD-166 — a completed entry is counted once toward `capacity`; the hit check, the join and the claim are one synchronous step (ARCH-45, CCR-QD-267)<br>1.5 (2026-10-07): BEH-QD-163/168 — `DecisionCacheKey` is replaced by `Question`; the options that are part of the key are the type `QuestionOptions` (ADR-QD-100, CCR-QD-189)<br>1.4 (2026-09-08): BEH-QD-168 corrected twice — `AuthSubject.roles`/`.permissions` are the built-in JS `Set`, not `effect/HashSet` (matching `DecisionCache.ts`'s own corrected doc comment); and the `DecisionCacheKey` listing and BEH-QD-163's requirement gained the `maxDepth` field they omitted, which is in the key for the same reason `action` is (CCR-QD-128)<br>1.3 (2026-08-23): BEH-QD-168 — the key carries the subject, not its id; amends BEH-QD-163 (ADR-QD-043, INV-QD-033, CCR-QD-058)<br>1.2 (2026-08-23): BEH-QD-167 — the key identifies the question structurally; the stringified key could collide (ADR-QD-042, INV-QD-030, CCR-QD-057)<br>1.1 (2026-08-20): `decisionCacheLayer` takes an optional `capacity`; BEH-QD-166 added<br>1.0 (2026-07-26): Initial release (CCR-QD-032) |
+> | Change History | 1.14 (2026-11-29): BEH-QD-844: the refusal is the public KeyRefusal.TooLarge and the walk reads each size once (ADR-QD-221, CCR-QD-501)<br>1.13 (2026-11-28): BEH-QD-166's eviction names the native insertion order and says the validation rejects a negative or NaN capacity before eviction runs; BEH-QD-167 and BEH-QD-168 describe the snapshot key and `canonicalKey`'s sorted `Set`, and BEH-QD-168's listing is `Question`; BEH-QD-842 to BEH-QD-844 added: the snapshot rule, the refusal path and the bound (ADR-QD-216, CCR-QD-495)<br>1.12 (2026-11-21): BEH-QD-166's reasons for the validation say what an unvalidated capacity would do to the split eviction; INV-QD-379 linked (ARCH-114, CCR-QD-458)<br>1.11 (2026-11-19): BEH-QD-644's enforcement names the options-identity test (review IN-02)<br>1.10 (2026-11-19): BEH-QD-641..645 — the cache is asked the question and walks it; BEH-QD-166 names the walk (ARCH-108, CCR-QD-452)<br>1.9 (2026-11-12): BEH-QD-491 — a stale answer never re-enters a cleared cache; BEH-QD-439 names the superseded state (ARCH-79, ADR-QD-132, CCR-QD-422)<br>1.8 (2026-11-10): BEH-QD-439 — a shared computation answers everyone still waiting, and nobody else: a claim is joinable only while somebody waits on it, an abandoned computation caches nothing, and the last leaver still waits for a computation parked uninterruptibly (ARCH-68, ADR-QD-132, CCR-QD-410)<br>1.7 (2026-11-10): BEH-QD-166 states why a bad `capacity` is a defect where a port's `…Bounded(permits)` is typed; no behaviour change (ARCH-61, CCR-QD-403)<br>1.6 (2026-10-08): BEH-QD-166 — a completed entry is counted once toward `capacity`; the hit check, the join and the claim are one synchronous step (ARCH-45, CCR-QD-267)<br>1.5 (2026-10-07): BEH-QD-163/168 — `DecisionCacheKey` is replaced by `Question`; the options that are part of the key are the type `QuestionOptions` (ADR-QD-100, CCR-QD-189)<br>1.4 (2026-09-08): BEH-QD-168 corrected twice — `AuthSubject.roles`/`.permissions` are the built-in JS `Set`, not `effect/HashSet` (matching `DecisionCache.ts`'s own corrected doc comment); and the `DecisionCacheKey` listing and BEH-QD-163's requirement gained the `maxDepth` field they omitted, which is in the key for the same reason `action` is (CCR-QD-128)<br>1.3 (2026-08-23): BEH-QD-168 — the key carries the subject, not its id; amends BEH-QD-163 (ADR-QD-043, INV-QD-033, CCR-QD-058)<br>1.2 (2026-08-23): BEH-QD-167 — the key identifies the question structurally; the stringified key could collide (ADR-QD-042, INV-QD-030, CCR-QD-057)<br>1.1 (2026-08-20): `decisionCacheLayer` takes an optional `capacity`; BEH-QD-166 added<br>1.0 (2026-07-26): Initial release (CCR-QD-032) |
 
 _Previous: [20 — Policy Simplification](./20-simplification.md)_
 
@@ -449,6 +449,9 @@ joined nor interrupted together; a `clear` while it is walked);
 REQUIREMENT: A question's key MUST be at most `QUESTION_KEY_BOUND` UTF-16 code
              units, 65536, and a question whose key would be longer MUST be
              refused, never truncated. The bound is a constant, not a setting.
+             The refusal is `KeyRefusal.TooLarge`, the public member of
+             `KeyRefusal`, carrying the path where the walk was and the limit
+             (`QUESTION_KEY_BOUND`).
 ```
 
 ```
@@ -479,6 +482,15 @@ proportional to a value's own size and not to the bound: one native own-key list
 per visited object, and a bigint's decimal conversion. A question holding either is
 refused all the same.
 
+The walk reads each size once. An array's `length` is read and coerced once and
+feeds the size check and the frame alike, an array's children are built by index
+and not for a claimed length, and a `Set` or `Map` is copied through its own
+iterator for at most what the bound has left, so a size that answers small and then
+huge, or a `size` that lies, cannot pass the check and then allocate
+([ADR-QD-221](../decisions/221-a-port-request-key-walks-under-a-budget.md)). The
+port request keys walk under a bound of their own, four times this one
+([BEH-QD-847](06-services.md#beh-qd-847-a-port-request-key-over-its-bound-refuses-in-time-proportional-to-the-bound)).
+
 **One text, written two ways.** The key is written by an encoder that owns the
 common shapes (a primitive, a `Set` of primitives, a dense array and a plain
 object, the last two to 32 containers deep) and by the plain `canonicalKey` walk
@@ -496,8 +508,13 @@ a resource attribute of a million elements, a resource of 100,000 `Set` members 
 a sub-object shared at each of 20 levels refused after at most the bound or twice
 it of reads), "questionKey writes the subject and the resource without the walk's
 frames" and "questionKey writes arrays and nested objects without the walk's
-frames"; `packages/core/test/PortKey.test.ts`'s "walkKey — the budget (ADR-QD-216)"
-(exact at the boundary; the same text and the same refusal as `canonicalKey`).
+frames", and "the question key reads an array length once" (a length that coerces
+anew on every read is coerced once); `packages/core/test/PortKey.test.ts`'s
+"walkKey — the budget (ADR-QD-216)" (exact at the boundary; the same text and the
+same refusal as `canonicalKey`) and "a port request key walks under a budget" (the
+reads each size costs); `packages/core/test/PortKeyAbort.test.ts`'s question rows
+(a length that grows after it is read, and a `Set` that reports no members and never
+ends, each refused in a child process rather than aborting it).
 
 ## BEH-QD-439: A shared computation answers everyone still waiting, and nobody else
 
