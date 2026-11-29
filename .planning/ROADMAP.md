@@ -799,7 +799,7 @@ Plans:
   4. A `@qadi/audit` minor changeset with an upgrade-guide entry ships, and the affected BEH, INV, ADR-QD-056, 126, 158 and 161 entries and the traceability move (STAGE-04).
 
 **Planning notes**: **Research flag: commit-leg and metric design at discuss.** Reuse the same `makeCircuitBreaker` and `Effect.timeoutOrElse`/`timeoutOption`/`Effect.exit`; `Data.taggedEnum` for the new variants (the full closed union, never a widened one). A probe spans stage plus write today (2 × `storeCallTimeout`); moving stage out of the trail permit drops the trail bound to 1 × `storeCallTimeout`, so derive each bound in one place. Declare the second breaker's metric once, with its own id and description: a label on the existing metric was rejected, and a second `Metric.frequency` with the same id and another description reads zero. A leaked staging probe wedges staging half-open, so release on every exit. `Semaphore.withPermitsIfAvailable` is a bulkhead with no Open state (use it only if a staging concurrency cap is wanted). Tests script broken ports with `AuditTrailPortTest` and `AuditStagingPortTest` (`PORT_DOUBLE_BUDGET`, `AUDIT_HAND_LAYER_BUDGET`); `METRIC_ID_LITERAL_BUDGET` and `[metric-table]` apply; re-take mutation for the touched files. Rejected in CONTEXT: skipping `stage` while the trail breaker is open (staging is the recovery path in exactly that case).
-**Plans**: 18/22 plans executed (10 gap closure plans, from the code review)
+**Plans**: 19/22 plans executed (10 gap closure plans, from the code review)
 **Wave 1**
 - [x] 106-01-PLAN.md — the ADR and CCR ids reserved, the mutation scorer and the base of the seven audit source files, the base suites
 
@@ -845,7 +845,7 @@ Plans:
 **Wave 14** *(blocked on Wave 13 completion)*
 - [x] 106-17-PLAN.md — the commit breaker's count, reset and claim rows; the commit's permit not inside the trail's
 - [x] 106-18-PLAN.md — ADR-QD-219 amended for three breakers; notes on ADR-QD-056, 126, 158, 159 and 161
-- [ ] 106-19-PLAN.md — the changeset, upgrade guide, audit README and capabilities page say two staging breakers
+- [x] 106-19-PLAN.md — the changeset, upgrade guide, audit README and capabilities page say two staging breakers
 
 **Wave 15** *(blocked on Wave 14 completion)*
 - [ ] 106-20-PLAN.md — the behaviours, invariants, traceability, overview and the CCR row read three breakers
@@ -889,7 +889,7 @@ Phases execute in numeric order: 100 → 101 → 101.1 → 102 → 103 → 104 �
 | 103. A hydration seed is never served to another subject | 15/15 | Complete    | 2026-11-28 |
 | 104. Children see `Rechecking` while a subject change is pending | 10/10 | Complete    | 2026-11-28 |
 | 105. The audit circuit breaker never abandons a live probe | 8/8 | Complete    | 2026-11-28 |
-| 106. Audit staging has its own breaker | 18/22 | In Progress | - |
+| 106. Audit staging has its own breaker | 19/22 | In Progress | - |
 | 107. `decodeDecisionStream` buffers with a bound | 0/TBD | Not started | - |
 | 108. A port request key refuses a host value it cannot walk within a budget | 0/TBD | Not started | - |
 
