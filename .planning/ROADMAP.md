@@ -971,7 +971,65 @@ Plans:
   5. ADR-QD-211 records the verdict (code or rejection), ADR-QD-203 and ADR-QD-109/134 are amended where touched, and a changeset ships only if code lands (LREAD-05).
 
 **Planning notes**: **Research flag: plan 1 is the spike** (`/gsd-plan-phase --research-phase 98`), and its first commit is the pre-registration, before any number exists; the `HasCustom` and acted-overload workloads are committed as a base change before the base measurement, as v1.11's Phase 90 did. The discuss step decides the spike's scope (grey-area table). Constraints that are findings: one `pnpm bench` is not a measurement (about 30% run-to-run noise), so do one run of record and the gate is the verdict; `packages/` must be clean at the start and after each arm, the bench file tracked, the patch touching `packages/` only; `Effect.fn(name)` fixes its span name at definition, so a keyed read is five `Effect.fn(port.span)` or `Effect.withSpan`, whose attributes and stack frames versus `Effect.fn` are unverified and handled in the spike; `readAttribute` emits no span on a subject hit; `askActed` has two overloads so an `Any` read cannot fail with `MissingResourceId`; relationship, custom and signature take no interpreter; no `Effect.fnUntraced` (`UNTRACED_BUDGET`) and no `switch` (`SWITCH_BUDGET`); a generic keyed read breaks `Params<typeof f>`, so the pins move to `paramsOf(f)` with positive twins; `no-port-span-key-literals` means a table reads `port.span`; the name must be derived from one per-port description fact, not `serving.asked` (signature's is deliberately `() => undefined`), and `DecisionHistory.ts:393` omits a non-string `event` from the request, so characterise the unreadable-member cases (ADR-QD-189 D4, BEH-QD-410) before choosing the source. Stryker: `stryker.config.mjs` (`PortAccess.ts` 51/51 since v1.11; `Walk.ts`, `Predicate.ts` and the port descriptions are measured).
-**Plans**: TBD
+**Plans**: 19 plans (sequential: one plan per wave, executed on the main tree)
+
+Plans:
+**Wave 1**
+- [ ] 98-01-PLAN.md — the phase base: the scorer and the mutation base
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 98-02-PLAN.md — the coverage and surface bases
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 98-03-PLAN.md — the phase check's shared modes
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 98-04-PLAN.md — the phase check's remaining modes (rows, shape, names, bench, typing, landed, records with its parts and the read-name sweep, close)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 98-05-PLAN.md — the rows ledger at the base, and every phase mode seen failing
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 98-06-PLAN.md — the earlier-phase checks extended to Phase 97
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 98-07-PLAN.md — the four new bench workloads (custom, acted overload, translator, attribute hit), committed as a base change
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 98-08-PLAN.md — the call-type pins and the RED tests of what a read does with the leaf's name
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 98-09-PLAN.md — each pin and every RED test seen failing on scratch clones
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 98-10-PLAN.md — the spike, the slice typing gate and the bench pre-registration
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [ ] 98-11-PLAN.md — bench run of record 1 (the name slice), with the one conditional stop
+
+**Wave 12** *(blocked on Wave 11 completion)*
+- [ ] 98-12-PLAN.md — the name slice lands as refactor and fix commits, byte for byte from its patches
+
+**Wave 13** *(blocked on Wave 12 completion)*
+- [ ] 98-13-PLAN.md — bench run of record 2 and the verdict (lands or recorded rejection)
+
+**Wave 14** *(blocked on Wave 13 completion)*
+- [ ] 98-14-PLAN.md — the keyed read lands (only on a `lands` verdict)
+
+**Wave 15** *(blocked on Wave 14 completion)*
+- [ ] 98-15-PLAN.md — the two Breaking changesets (`@qadi/core`, `@qadi/http`)
+
+**Wave 16** *(blocked on Wave 15 completion)*
+- [ ] 98-16-PLAN.md — the three spec commits under the verdict's branch (ADR-QD-211, amendments, behaviours and invariants)
+
+**Wave 17** *(blocked on Wave 16 completion)*
+- [ ] 98-17-PLAN.md — the `## 0.13` upgrade-guide section
+
+**Wave 18** *(blocked on Wave 17 completion)*
+- [ ] 98-18-PLAN.md — the mutation close
+
+**Wave 19** *(blocked on Wave 18 completion)*
+- [ ] 98-19-PLAN.md — the coverage close, the optional reconcile and review rows, the merge gate and the phase close
 
 **UI hint**: no (core internals and a benchmark only)
 
