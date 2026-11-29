@@ -57,11 +57,11 @@
 
 ### One leaf read keyed by leaf tag (Phase 98, ARCH-145, core; spike first)
 
-- [ ] **LREAD-01**: Before any measurement, a bench pre-registration is committed: the workloads file (including a new `HasCustom` workload and an acted-overload workload), the noise rule (median of per-run minima, no workload > +5%, geomean ≤ +2%) and the patch SHA; the base is the Phase 97 close commit and the run uses `scripts/bench/ab.sh` and `analyze.mjs`.
-- [ ] **LREAD-02**: The spike's verdict decides the phase: either the keyed read lands keeping each port read traced (AGENTS.md §5), every read's typing (`readAttribute`'s spanless subject hit, `askActed`'s overloads, no `"toPredicate"` for relationship/custom/signature) and the bench gate, or the full unification is closed as a recorded rejection with the measurement attached.
-- [ ] **LREAD-03**: Either way, the `MissingResourceId` name is stated once per port (not derived from `serving.asked`), replacing the five hand-passed spellings, after the unreadable-member cases are characterised on the base; the error's `relation` field (a `SinkRecord` codec field) is not renamed.
-- [ ] **LREAD-04**: Every former per-read test case survives as a row with its own literal expectation; `PortAccess.tst.ts`' callable pins, `PORT_DOUBLE_BUDGET` and `SPAN_KEY_LITERAL_BUDGET` counts change only with their AGENTS.md tables in one commit.
-- [ ] **LREAD-05**: ADR-QD-211 records the verdict (code or rejection); ADR-QD-203 and ADR-QD-109/134 are amended where touched; a changeset ships only if code lands.
+- [x] **LREAD-01**: Before any measurement, a bench pre-registration is committed: the workloads file (including a new `HasCustom` workload and an acted-overload workload), the noise rule (median of per-run minima, no workload > +5%, geomean ≤ +2%) and the patch SHA; the base is the Phase 97 close commit and the run uses `scripts/bench/ab.sh` and `analyze.mjs`.
+- [x] **LREAD-02**: The spike's verdict decides the phase: either the keyed read lands keeping each port read traced (AGENTS.md §5), every read's typing (`readAttribute`'s spanless subject hit, `askActed`'s overloads, no `"toPredicate"` for relationship/custom/signature) and the bench gate, or the full unification is closed as a recorded rejection with the measurement attached.
+- [x] **LREAD-03**: Either way, the `MissingResourceId` name is stated once per port (not derived from `serving.asked`), replacing the five hand-passed spellings, after the unreadable-member cases are characterised on the base; the error's `relation` field (a `SinkRecord` codec field) is not renamed.
+- [x] **LREAD-04**: Every former per-read test case survives as a row with its own literal expectation; `PortAccess.tst.ts`' callable pins, `PORT_DOUBLE_BUDGET` and `SPAN_KEY_LITERAL_BUDGET` counts change only with their AGENTS.md tables in one commit.
+- [x] **LREAD-05**: ADR-QD-211 records the verdict (code or rejection); ADR-QD-203 and ADR-QD-109/134 are amended where touched; a changeset ships only if code lands.
 
 ### The review's small finds (Phase 99, ARCH-146, devtools + react)
 
@@ -141,11 +141,11 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | SROW-03 | Phase 97 | Complete |
 | SROW-04 | Phase 97 | Complete |
 | SROW-05 | Phase 97 | Complete |
-| LREAD-01 | Phase 98 | Pending |
-| LREAD-02 | Phase 98 | Pending |
-| LREAD-03 | Phase 98 | Pending |
-| LREAD-04 | Phase 98 | Pending |
-| LREAD-05 | Phase 98 | Pending |
+| LREAD-01 | Phase 98 | Complete |
+| LREAD-02 | Phase 98 | Complete |
+| LREAD-03 | Phase 98 | Complete |
+| LREAD-04 | Phase 98 | Complete |
+| LREAD-05 | Phase 98 | Complete |
 | FINDS-01 | Phase 99 | Pending |
 | FINDS-02 | Phase 99 | Pending |
 | FINDS-03 | Phase 99 | Pending |

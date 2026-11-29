@@ -527,7 +527,7 @@ Order: the gates join (92), hydration's plan (93), the audit folds (94), the con
 - [x] **Phase 95: The configure prologue owns the held input** - `makeConfigure` owns the held cell and the closed guard, "an unchanged two-field snapshot publishes nothing" reuses `ExternalStore`'s `sameFields`, and `GatesFeed`'s two failure-key memos are one helper (ARCH-142, devtools) (completed 2026-11-28)
 - [x] **Phase 96: Gate-kind facts live beside `GateKind`** - One closed React-free record keyed by `GateKind`, `GateIdentity.wraps` derived from `kind` and no longer stored or compared, and the unreachable "only wraps changed" rows gone (ARCH-143, react) (completed 2026-11-28)
 - [x] **Phase 97: The signature answer goes into the one verdict row** - The row takes `(leaf, signatures)`, `SignatureAnswer` stops being a pass-through, and core's fixture judgements hand devtools' `Remedies` the row's outcome, so nothing outside the row decides "held" (ARCH-144, core + devtools; Breaking) (completed 2026-11-28)
-- [ ] **Phase 98: One leaf read keyed by leaf tag** - A benchmark spike decides whether one description-derived read replaces the per-port reads (a recorded rejection is an acceptable outcome), and the missing-resource name is stated once per port either way (ARCH-145, core; opens with a spike)
+- [x] **Phase 98: One leaf read keyed by leaf tag** - A benchmark spike decides whether one description-derived read replaces the per-port reads (a recorded rejection is an acceptable outcome), and the missing-resource name is stated once per port either way (ARCH-145, core; opens with a spike) (completed 2026-11-29)
 - [ ] **Phase 99: The review's small finds** - Pre-build snapshots stated once by each feed, the hydration vocabulary moved into `HydrationEvent.ts`, `SIGNALS`' unread `resolved` resolved, and `StoppedBox`'s copy joined to its table (ARCH-146, devtools + react)
 
 ### Phase Details
@@ -971,7 +971,7 @@ Plans:
   5. ADR-QD-211 records the verdict (code or rejection), ADR-QD-203 and ADR-QD-109/134 are amended where touched, and a changeset ships only if code lands (LREAD-05).
 
 **Planning notes**: **Research flag: plan 1 is the spike** (`/gsd-plan-phase --research-phase 98`), and its first commit is the pre-registration, before any number exists; the `HasCustom` and acted-overload workloads are committed as a base change before the base measurement, as v1.11's Phase 90 did. The discuss step decides the spike's scope (grey-area table). Constraints that are findings: one `pnpm bench` is not a measurement (about 30% run-to-run noise), so do one run of record and the gate is the verdict; `packages/` must be clean at the start and after each arm, the bench file tracked, the patch touching `packages/` only; `Effect.fn(name)` fixes its span name at definition, so a keyed read is five `Effect.fn(port.span)` or `Effect.withSpan`, whose attributes and stack frames versus `Effect.fn` are unverified and handled in the spike; `readAttribute` emits no span on a subject hit; `askActed` has two overloads so an `Any` read cannot fail with `MissingResourceId`; relationship, custom and signature take no interpreter; no `Effect.fnUntraced` (`UNTRACED_BUDGET`) and no `switch` (`SWITCH_BUDGET`); a generic keyed read breaks `Params<typeof f>`, so the pins move to `paramsOf(f)` with positive twins; `no-port-span-key-literals` means a table reads `port.span`; the name must be derived from one per-port description fact, not `serving.asked` (signature's is deliberately `() => undefined`), and `DecisionHistory.ts:393` omits a non-string `event` from the request, so characterise the unreadable-member cases (ADR-QD-189 D4, BEH-QD-410) before choosing the source. Stryker: `stryker.config.mjs` (`PortAccess.ts` 51/51 since v1.11; `Walk.ts`, `Predicate.ts` and the port descriptions are measured).
-**Plans**: 19/19 plans executed (sequential: one plan per wave, executed on the main tree)
+**Plans**: 19/19 plans complete (sequential: one plan per wave, executed on the main tree)
 
 Plans:
 **Wave 1**
@@ -1069,5 +1069,5 @@ Phases execute in numeric order: 92 → 93 → 94 → 95 → 96 → 97 → 98 �
 | 95. The configure prologue owns the held input | 21/21 | Complete    | 2026-11-28 |
 | 96. Gate-kind facts live beside `GateKind` | 19/19 | Complete    | 2026-11-28 |
 | 97. The signature answer goes into the one verdict row | 18/18 | Complete    | 2026-11-28 |
-| 98. One leaf read keyed by leaf tag | 19/19 | In Progress | - |
+| 98. One leaf read keyed by leaf tag | 19/19 | Complete    | 2026-11-29 |
 | 99. The review's small finds | 0/TBD | Not started | - |
