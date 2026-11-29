@@ -1626,3 +1626,36 @@ export const stagingWord: (staging: WrittenStaging) => string = Match.type<Writt
 A match over `UnwrittenStaging` adds a `StageShed` arm the same way. In a test, hold a store call open with `AuditPortReply.Held`, or with `AuditPortReply.HeldUninterruptibly` to model a store a deadline cannot stop: open `release` when the test is done with it.
 
 The decision is [ADR-QD-219](https://github.com/leaderiop/qadi/blob/main/spec/decisions/219-audit-staging-runs-under-its-own-breaker.md).
+
+## 0.13: a decision stream reader keeps at most capacity live frames
+
+A reader that did not pull `live` kept every frame it was sent, and the frames held while it waited for `synced` were unbounded. The live half of a reader now keeps at most `capacity` live frames, a reconnect's `synced` counting as one, and the prelude is never truncated.
+
+Three things change for a consumer:
+
+- **A slow reader loses the oldest live frames.** A reader more than `capacity` live frames behind loses the oldest it has not pulled, silently, as the server's own subscription does. The backlog sent before `synced` is unaffected: it always arrives whole.
+- **There is a new option.** `decodeDecisionStream` and `sourceFromEventSource` take an optional `capacity`, defaulting to `DEFAULT_LOG_CAPACITY` (500), the server's own bound.
+- **A bad capacity throws.** Zero, a negative number, a fraction, `NaN` and `Infinity` throw when `decodeDecisionStream` is called or when `sourceFromEventSource` builds its source, never inside the stream.
+
+Before:
+
+```ts
+// A reader that never pulled `live` kept every frame it was sent.
+export const source = sourceFromEventSource({ url: devtoolsPath("decisions", "/devtools") });
+```
+
+After:
+
+```typescript
+import { sourceFromEventSource } from "@qadi/devtools";
+import { devtoolsPath } from "@qadi/http";
+
+export const source = sourceFromEventSource({
+  url: devtoolsPath("decisions", "/devtools"),
+  capacity: 1_000,
+});
+```
+
+Omit `capacity` to keep `DEFAULT_LOG_CAPACITY`.
+
+The decision is [ADR-QD-220](https://github.com/leaderiop/qadi/blob/main/spec/decisions/220-a-decision-stream-reader-bounds-its-live-half-never-its-prelude.md).
