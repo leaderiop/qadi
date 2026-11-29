@@ -1241,3 +1241,21 @@ describe("the question key reads an array length once", () => {
     assert.deepStrictEqual(key, questionKey(questionOf(subjectWith({ attributes: { list: [1, 2, 3] } }), policy)));
   });
 });
+
+describe("the question key lists a part's own keys once", () => {
+  it("a Date among a subject's and a resource's values goes to the plain walk alone, so each part is listed once", () => {
+    const question = questionOf(subjectWith({ id: "alice", attributes: { since: new Date(0), tier: "gold" } }), policy, {
+      resource: { id: "d1", opened: new Date(5) },
+      action: "read",
+    });
+    const listed = vi.spyOn(Reflect, "ownKeys");
+    try {
+      assert.isTrue(Result.isSuccess(questionKey(question)));
+      for (const part of [question.subject, question.resource]) {
+        assert.strictEqual(listed.mock.calls.filter(([target]) => target === part).length, 1);
+      }
+    } finally {
+      listed.mockRestore();
+    }
+  });
+});

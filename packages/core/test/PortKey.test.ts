@@ -1123,3 +1123,54 @@ describe("the budgeted walk at its edges", () => {
     });
   });
 });
+
+describe("the budgeted walk refuses a container by its count, at the container", () => {
+  it("an array whose slots would pass the limit is refused at the array, before any element is read", () => {
+    assert.deepStrictEqual(budgeted(Array.from<unknown>({ length: 5 }), 6), Result.fail(over([])));
+  });
+
+  it("an object whose keys would pass the limit is refused at the object, before any value is read", () => {
+    const keyed = Object.fromEntries(["a", "b", "c", "d", "e"].map((name) => [name, undefined]));
+    assert.deepStrictEqual(budgeted(keyed, 6), Result.fail(over([])));
+  });
+});
+
+describe("the budgeted walk and an array that claims a length", () => {
+  /** An array claiming `length` elements whose first is a symbol, so a walk that goes on is refused at once. */
+  const claimingWithSymbol = (length: number): Array<unknown> =>
+    new Proxy<Array<unknown>>([], {
+      get: (target, key, receiver) => {
+        if (key === "length") return length;
+        return key === "0" ? Symbol("first") : Reflect.get(target, key, receiver);
+      },
+    });
+
+  it("refuses a length no array can have as unreadable with the engine's own words, at any limit", () => {
+    const unreadable = Result.fail(KeyRefusal.Unreadable({ path: [], message: "Invalid array length" }));
+    assert.deepStrictEqual(walkKey(claimingWithSymbol(2 ** 32), [], undefined), unreadable);
+    assert.deepStrictEqual(walkKey(claimingWithSymbol(2 ** 32), [], { limit: 2 ** 40, overflow: over }), unreadable);
+  });
+
+  it("keys the longest length an array can have, as far as its elements go", () => {
+    assert.deepStrictEqual(
+      walkKey(claimingWithSymbol(2 ** 32 - 1), [], { limit: 2 ** 40, overflow: over }),
+      Result.fail(KeyRefusal.Unkeyable({ path: [0], kind: "symbol", brand: "Symbol" })),
+    );
+  });
+});
+
+describe("the object frame's order of names", () => {
+  it("compares two names as less, greater and equal, in code-unit order", () => {
+    const sorts = vi.spyOn(Array.prototype, "toSorted");
+    try {
+      keyText({ b: 1, a: 2 });
+      const compare = sorts.mock.calls.map(([order]) => order).find((order) => typeof order === "function");
+      if (compare === undefined) return assert.fail("the object's names were sorted with no comparator");
+      assert.strictEqual(compare({ name: '"a"', index: 0 }, { name: '"b"', index: 1 }), -1);
+      assert.strictEqual(compare({ name: '"b"', index: 1 }, { name: '"a"', index: 0 }), 1);
+      assert.strictEqual(compare({ name: '"a"', index: 0 }, { name: '"a"', index: 1 }), 0);
+    } finally {
+      sorts.mockRestore();
+    }
+  });
+});
