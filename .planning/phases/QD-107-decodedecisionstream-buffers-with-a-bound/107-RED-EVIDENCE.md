@@ -93,3 +93,20 @@ Command: `pnpm vitest run packages/core packages/devtools --reporter=json --outp
 Reader output: `red 16 by-assertion 16 outside 0 unloaded 0 pins 3 accepted 2` (5595 tests, 5579 passed, 16 failed). Nine red under core's `the live half is bounded by capacity, the prelude never`, seven under devtools' `a reader's live lag is bounded by capacity, its prelude never`; every red test fails by `the reader kept more than capacity live frames` or `a bad capacity was not refused`, none by timeout; no failed test outside the two describes and no file failing to load.
 
 These sixteen turn green in plan 107-05, the five prelude and acceptance tests stay green, and every other test in both packages stays green.
+
+## Moved assertions
+
+Inventory after the fix, from the four commands below. Each failed test or pin was searched by title in `.planning/phases/*/*-RED-EVIDENCE.md` and `.planning/milestones/*/*/*-RED-EVIDENCE.md` (this phase's file excluded): no title is in another phase's evidence.
+
+| Test or pin | File:line | Class | Why |
+| ----------- | --------- | ----- | --- |
+| `sourceFromEventSource's options and result: onMalformed receives core's DecodeRefusal` | `packages/devtools/test/model/Source.tst.ts:28` | a | The exact `toBe` pin of the options type lists every field; the option is now `readonly capacity?: number;`. Design-forced; moved in the next task. |
+
+Commands (stdin closed, from the repository root):
+
+- `pnpm vitest run packages/core packages/devtools --reporter=json --outputFile=reports/107-green.json`: 5595 tests, 0 failed; the 21 under the two capacity describes all passed (the sixteen regressions, the three prelude pins and two acceptance tests).
+- `pnpm test:tstyche`: exit 1, in both passes; 1 failed file (`Source.tst.ts`), 82 passed, 1 assertion failed, 990 passed.
+- `pnpm test:bdd`: exit 0, 34 files, 570 tests passed.
+- `pnpm typecheck`: exit 0.
+
+No owner decision needed: the only moved assertion is the design-forced options pin

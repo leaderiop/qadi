@@ -26,6 +26,7 @@ import * as Stream from "effect/Stream";
 import type { DecodeRefusal, ReceivedFrame, StoredRecord } from "@qadi/core";
 import {
   decodeDecisionStream,
+  DEFAULT_LOG_CAPACITY,
   decodeRefusalAnnotations,
   DecisionStreamEvent,
   decodeStoredRecordString,
@@ -119,12 +120,21 @@ export interface DecisionEventSource {
  * resumes after it. A connection dropped after its prelude can still deliver a
  * record twice — its `backlog` frames then arrive on the live half — and
  * deduplication is the timeline's job, not this module's.
+ *
+ * **A reader's lag is bounded by `capacity`** (default `DEFAULT_LOG_CAPACITY`): a
+ * reader more than `capacity` live records behind loses the oldest it has not
+ * pulled, silently, as the server does; the prelude is never truncated.
  */
 export const sourceFromEventSource = (options: {
   readonly url: string;
   readonly withCredentials?: boolean;
   /** How long to wait for the prelude. Defaults to two seconds. */
   readonly syncTimeout?: Duration.Input;
+  /**
+   * Live records a reader may fall behind by before the oldest is dropped; never
+   * bounds the backlog. Defaults to `DEFAULT_LOG_CAPACITY`.
+   */
+  readonly capacity?: number;
   /** Replaces the browser `EventSource`. Supply one to test without a network. */
   readonly open?: (url: string, withCredentials: boolean) => DecisionEventSource;
   /**
@@ -145,6 +155,15 @@ export const sourceFromEventSource = (options: {
         "Supply `open` with an implementation, or pass a `DecisionLog` in-process.",
     );
   }
+  // Checked here for the same reason as the `EventSource` above.
+  const capacity = options.capacity ?? DEFAULT_LOG_CAPACITY;
+  if (!(Number.isInteger(capacity) && capacity > 0)) {
+    throw new Error(
+      `sourceFromEventSource: capacity must be a positive integer, got ${capacity} — ` +
+        "zero is refused because a sliding queue of zero keeps nothing, and a reader of zero " +
+        "would silently stream nothing",
+    );
+  }
   const open = options.open ?? openEventSource;
   const withCredentials = options.withCredentials ?? false;
   const decode = decodeFrame(options.onMalformed);
@@ -152,6 +171,9 @@ export const sourceFromEventSource = (options: {
 
   return {
     read: Effect.gen(function* () {
+      // Unbounded, and kept small by core's reader, which drains it while waiting for
+      // the prelude and through its live feeder after, so it holds only what arrived
+      // since that fiber last ran; a count bound here would truncate the prelude (ADR-QD-220).
       const frames = yield* Queue.unbounded<ReceivedFrame>();
       // The connection lives exactly as long as the read's scope, so closing
       // the panel closes it rather than leaving a browser retrying a stream
@@ -173,6 +195,7 @@ export const sourceFromEventSource = (options: {
       );
       return yield* decodeDecisionStream(Stream.fromQueue(frames), {
         syncTimeout: options.syncTimeout,
+        capacity,
         decodeRecord,
       });
     }),
