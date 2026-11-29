@@ -1509,3 +1509,32 @@ export const reading = Result.match(
 The failures are `MissingResourceId`, for a resource-scoped leaf at a site with no resource id, and `SignatureHistoryUnavailable`, for a row or a request the fixture cannot key.
 
 The decision is [ADR-QD-210](https://github.com/leaderiop/qadi/blob/main/spec/decisions/210-the-signature-answer-goes-into-the-one-verdict-row.md).
+
+## 0.13: MissingResourceId may omit relation
+
+`MissingResourceId.relation` is optional in `@qadi/core`. It is absent exactly when the leaf's name is not a string: an acted leaf's event, a relationship leaf's relation or a signature leaf's meaning. A scoped read with no resource id, and its fixture judgement, fail with that typed error for such a leaf, where they threw or died before. `@qadi/http`'s `MissingResourceIdResponse` carries `relation` only when the error has it. A string name, the empty string included, is carried exactly as the leaf holds it, so a reader that takes `relation` unconditionally checks for it first.
+
+| Change | Before | After |
+| ------ | ------ | ----- |
+| `MissingResourceId.relation` | always present | optional, absent when the leaf's name is not a string |
+| a scoped read or fixture judgement whose leaf's name is not a string | threw or died | fails with `MissingResourceId` without `relation` |
+| `MissingResourceIdResponse.relation` | always present | present only when the error has it |
+
+A host that logs the error reads `relation` only after checking for it:
+
+```typescript
+import { MissingResourceId } from "@qadi/core";
+
+// The line a host logs when a scoped leaf is asked at a site with no resource id.
+const describeMissing = (error: MissingResourceId): string =>
+  error.relation === undefined
+    ? "a scoped leaf whose name is not a string had no resource id"
+    : `the leaf for "${error.relation}" had no resource id`;
+
+export const lines = [
+  describeMissing(new MissingResourceId({ relation: "approved" })),
+  describeMissing(new MissingResourceId({})),
+];
+```
+
+The decision is [ADR-QD-211](https://github.com/leaderiop/qadi/blob/main/spec/decisions/211-one-leaf-read-keyed-by-leaf-tag.md).
