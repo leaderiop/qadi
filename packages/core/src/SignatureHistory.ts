@@ -463,9 +463,13 @@ const signatureLookup = (
  *
  * It never throws, whatever a row, the site's subject or the site's resource holds
  * (BEH-QD-410): a `null` row, a getter or a proxy that throws is a refusal. A row's
- * is the lookup's, naming the field. The site is read once, through `readGuarded`,
- * where the request is built, so a subject or resource that throws fails with no
- * `subjectId` and no `resourceId`, as no request exists to name them from. The
+ * is the lookup's, naming the field. The leaf is read first, once, each member
+ * through its own `readGuarded`, so a `meaning`, a `signerRole` or a
+ * `scope` an untyped caller's getter cannot give fails naming that member of the
+ * leaf, and the site is then never read. The request is built from that copy, so
+ * the site's guard covers the site alone: a subject or resource that throws fails
+ * naming the site. Either fails with no `subjectId` and no `resourceId`, as no
+ * request exists to name them from. The
  * agreement with the signature read over the fixture layer is pinned by
  * `SignatureHistory.test.ts`.
  */
@@ -475,16 +479,26 @@ export const signatureOutcomeFromSignatures = (
   site: ReadSite,
 ): Result.Result<SignatureOutcome, MissingResourceId | SignatureHistoryUnavailable> =>
   Result.gen(function* () {
-    const [query] = yield* Result.mapError(
-      readGuarded(["site"], () => signatureHistoryPort.asks.HasSignature(leaf, site)),
-      (refusal) =>
-        new SignatureHistoryUnavailable({ cause: describeKeyRefusal(refusal) }),
+    const unavailable = (refusal: KeyRefusal) =>
+      new SignatureHistoryUnavailable({ cause: describeKeyRefusal(refusal) });
+    const members = yield* Result.mapError(
+      Result.all({
+        meaning: readGuarded(["leaf", "meaning"], () => leaf.meaning),
+        signerRole: readGuarded(["leaf", "signerRole"], () => leaf.signerRole),
+        scope: readGuarded(["leaf", "scope"], () => leaf.scope),
+      }),
+      unavailable,
     );
-    yield* requireResourceId(leaf, query.resourceId, signatureHistoryPort, leaf);
+    const read: LeafOf["HasSignature"] = { _tag: "HasSignature", ...members };
+    const [query] = yield* Result.mapError(
+      readGuarded(["site"], () => signatureHistoryPort.asks.HasSignature(read, site)),
+      unavailable,
+    );
+    yield* requireResourceId(read, query.resourceId, signatureHistoryPort, read);
     const rows = yield* Result.mapError(signatureLookup(signatures)(query), (refusal) =>
       signatureHistoryPort.failure([query], describeKeyRefusal(refusal)),
     );
-    return signatureOutcomeOf(leaf, rows);
+    return signatureOutcomeOf(read, rows);
   });
 
 /**

@@ -500,9 +500,12 @@ strings and a requirement; its branch is kept for an untyped caller.
 > list that is a revoked proxy and a `length` that throws: the list and each field are read through one guarded read
 > (`readGuarded`, `readRows`, `PortKey.ts`), so what was thrown is a `KeyRefusal.Unreadable` and its sentence names the field."
 > The totality covers the leaf's name too: a name that is not a string fails as a `MissingResourceId` with no `relation`
-> ([ADR-QD-211](../decisions/211-one-leaf-read-keyed-by-leaf-tag.md)), and an acted leaf whose `event` getter throws fails the
-> judgement's refusal typed, as a `DecisionHistoryUnavailable` with no `event` whose cause names `leaf.event`, pinned by
-> `packages/core/test/ActedLeafEvent.test.ts` ("an acted leaf whose event getter throws").
+> ([ADR-QD-211](../decisions/211-one-leaf-read-keyed-by-leaf-tag.md)). Each judgement reads the leaf first, once, each member
+> through its own guarded read, and reads the site only once the leaf is read, so a leaf member that throws is named as that member
+> (`leaf.event`, `leaf.scope`, `leaf.meaning`, `leaf.signerRole`), never as the site, and the error carries no member a request would
+> have named; a site that throws is named as the site, and the acted error keeps the leaf's `event`. Pinned by
+> `packages/core/test/ActedLeafEvent.test.ts` ("an acted leaf whose event getter throws") and
+> `packages/core/test/FixtureJudgementLeaf.test.ts` ("a fixture judgement over a leaf whose member getter throws").
 
 > **Note (2026-11-23, ADR-QD-189):** the refusal is total. Every value a request
 > member, the list of fixture rows, a fixture row, a site subject, a site resource or a
