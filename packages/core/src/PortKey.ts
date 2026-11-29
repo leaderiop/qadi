@@ -166,8 +166,12 @@ const brandOf = (value: object): string => {
 const joined = (tokens: ReadonlyArray<string>): string =>
   tokens.reduce((text, token, index) => (index === 0 ? token : `${text},${token}`), "");
 
-/** Code-unit order of two flat strings, the order `toSorted()` gives with no comparator. */
-const byCodeUnit = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+/**
+ * Code-unit order of two flat strings, the order `toSorted()` gives with no comparator.
+ *
+ * Exported for its test alone: this module is package-private, and the name is not in the barrel.
+ */
+export const byCodeUnit = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 /**
  * Each of `keys` in own-key order, its JSON name written and kept in `names` only once the walk has

@@ -19,7 +19,7 @@ import { customPredicatePort } from "../src/CustomPredicate.ts";
 import { describeKeyRefusal, KeyRefusal } from "../src/PortDescription.ts";
 import { hasCustom } from "../src/Policy.ts";
 import type { WirePath } from "../src/JsonRefusal.ts";
-import { canonicalKey, PORT_KEY_BOUND, walkKey } from "../src/PortKey.ts";
+import { byCodeUnit, canonicalKey, PORT_KEY_BOUND, walkKey } from "../src/PortKey.ts";
 import { requestKey } from "../src/PortKey.ts";
 import { QUESTION_KEY_BOUND } from "../src/Question.ts";
 import { questionKey, questionOf } from "../src/Question.ts";
@@ -1199,17 +1199,15 @@ describe("the budgeted walk and an array that claims a length", () => {
 });
 
 describe("the object frame's order of names", () => {
-  it("compares two names as less, greater and equal, in code-unit order", () => {
-    const sorts = vi.spyOn(Array.prototype, "toSorted");
-    try {
-      keyText({ b: 1, a: 2 });
-      const compare = sorts.mock.calls.map(([order]) => order).find((order) => typeof order === "function");
-      if (compare === undefined) return assert.fail("the object's names were sorted with no comparator");
-      assert.strictEqual(compare({ name: '"a"', index: 0 }, { name: '"b"', index: 1 }), -1);
-      assert.strictEqual(compare({ name: '"b"', index: 1 }, { name: '"a"', index: 0 }), 1);
-      assert.strictEqual(compare({ name: '"a"', index: 0 }, { name: '"a"', index: 1 }), 0);
-    } finally {
-      sorts.mockRestore();
-    }
+  it("byCodeUnit orders two names as less, greater and equal, in code-unit order", () => {
+    assert.strictEqual(byCodeUnit('"a"', '"b"'), -1);
+    assert.strictEqual(byCodeUnit('"b"', '"a"'), 1);
+    assert.strictEqual(byCodeUnit('"a"', '"a"'), 0);
+    // Code-unit order, not locale order: an upper-case letter sorts before every lower-case one.
+    assert.strictEqual(byCodeUnit('"B"', '"a"'), -1);
+  });
+
+  it("an object whose keys are in reverse order keys them sorted", () => {
+    assert.deepStrictEqual(requestKey({ c: 1, b: 2, a: 3 }), Result.succeed('{"a":d3;,"b":d2;,"c":d1;}'));
   });
 });
