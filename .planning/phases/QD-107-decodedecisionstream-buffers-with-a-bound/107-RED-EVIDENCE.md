@@ -64,3 +64,32 @@ Command: `pnpm vitest run packages/core/test/DecisionStream.test.ts -t "a prelud
 Restore: `git checkout -- packages/core/src/DecisionStream.ts`; `git status --porcelain -- packages` printed nothing afterwards.
 
 Each pin is thereby shown able to fail: the first by a short backlog (present, and here empty, because the one-chunk offer drops the oldest `k + 1` frames), the second by `synced` evicted so the backlog is absent.
+
+
+## RED (devtools)
+
+Commit `46805eac` (`test(107-04): a devtools source hands every live record to a reader that has not pulled them`) on the unchanged source. The nine tests sit in `describe("a reader's live lag is bounded by capacity, its prelude never")`, inside `describe("sourceFromEventSource")`, in `packages/devtools/test/model/Source.test.ts`. The fake gained `emit(event, data)`; no existing line changed.
+
+| # | Title | On the base |
+| - | ----- | ----------- |
+| 1 | a reader that has not pulled live reads only the newest capacity records | red |
+| 2 | records arriving after the read, one at a time, to a reader that has not pulled live: it reads only the newest capacity | red |
+| 3a-e | capacity 0, -1, 1.5, NaN, Infinity is refused at construction, before anything is opened | red (five tests) |
+| 4 | a prelude larger than capacity arrives whole, and the live records after it are intact | green |
+| 5 | capacity 1 and an absent capacity are accepted at construction | green |
+
+Command: `pnpm vitest run packages/devtools/test/model/Source.test.ts -t "a reader's live lag is bounded by capacity, its prelude never" < /dev/null` (exit 1; 7 failed, 2 passed, 45 skipped). `pnpm typecheck` exits 0 on the commit.
+
+First line of each failure, as vitest printed it:
+
+- a reader that has not pulled live ...: `AssertionError: the reader kept more than capacity live frames: expected [ 'm1', 'm2', 'm3' ] to deeply equal [ 'm3', 'm4', 'm5' ]`
+- records arriving after the read ...: `AssertionError: the reader kept more than capacity live frames: expected [ 'm0', 'm1', 'm2' ] to deeply equal [ 'm47', 'm48', 'm49' ]`
+- capacity 0, -1, 1.5, NaN, Infinity (five tests, same text): `AssertionError: a bad capacity was not refused at construction: expected [Function] to throw an error`
+
+## RED (both packages)
+
+Command: `pnpm vitest run packages/core packages/devtools --reporter=json --outputFile=reports/107-red.json < /dev/null` (exit 1).
+
+Reader output: `red 16 by-assertion 16 outside 0 unloaded 0 pins 3 accepted 2` (5595 tests, 5579 passed, 16 failed). Nine red under core's `the live half is bounded by capacity, the prelude never`, seven under devtools' `a reader's live lag is bounded by capacity, its prelude never`; every red test fails by `the reader kept more than capacity live frames` or `a bad capacity was not refused`, none by timeout; no failed test outside the two describes and no file failing to load.
+
+These sixteen turn green in plan 107-05, the five prelude and acceptance tests stay green, and every other test in both packages stays green.
