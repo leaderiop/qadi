@@ -205,7 +205,8 @@
 //              any tail: the row is keyed on the path and on the exact words before it, never on a line number, a hash or a line of
 //              code a commit that does not exist yet will choose.
 //   computed   the rows this phase moves, each keyed on the exact subject of the commit that moves it, copied byte for byte from
-//              the subject table of `98-01-PLAN.md` (read when the script starts, so a paraphrase fails before any run). A computed
+//              the subject table of `98-01-PLAN.md` (read when the script starts, so a paraphrase fails before any run), or, for a
+//              review fix, from its commit (`REVIEW_SUBJECT`, which no table row may carry). A computed
 //              row expects the unmoved lines while its subject does not exist, and the moved line once exactly one commit since
 //              `phase_base` has that subject; a moved line before its subject exists, or an unmoved line after, is a finding. A
 //              subject that two commits carry is a finding of its own.
@@ -241,6 +242,12 @@
 // dated notes, one in `06-services.md`, one in `30-port-calls.md` and one in `invariants.md` state the name and its totality; the nine that
 // restate a deleted read name (three in each) and BEH-QD-824's Decided-by sentence, which does not name `askSignature`, are written
 // only where the keyed read lands, so they are keyed on both subjects.
+// The review, read from its landed commits (each run's file at the commit against its parent). Four review fixes move a run: the
+// union pin adds a line to AGENTS.md and section 5's rewrite loses three more and adds four more (Phase 96's and 97's `rule` and
+// `unchanged`, keyed on the pins, the keyed read and the fix, and the last count on both fixes); the doc-comment sweep edits seven
+// source files Phase 97's `unchanged` holds; and the Effect.fn fix adds an Amended block under BEH-QD-829, read by the records
+// checks of Phases 94, 96 and 97 as the behaviours commit's blocks are (the same shape, so a reason of the same words). No review
+// fix moves a line of `scripts/check-house-style.mjs` a run prints: it loses 3 against both bases before the review and after.
 //
 // The line compared is the last stdout line when the run exits 0, and otherwise the first stderr line that is not blank, not
 // indented and does not begin `node:` (Node's own stack header); a `reasons` row compares every such stderr line.
@@ -341,6 +348,27 @@ const SUBJECT = {
   upgrade: "docs(98-17): add the 0.13 upgrade-guide entry",
 };
 const USED_SUBJECTS = Object.values(SUBJECT);
+/**
+ * The review fixes that move a run, each the exact subject of its commit, which the review disposition names and the table does
+ * not: so `judgeSubjects` does not read them and `judgeReviewSubjects` does. Each move was measured on the landed commits, the
+ * run's file at the commit against its parent: `unionPin` (cfb3b402) adds one line to AGENTS.md, `agentsSection5` (1be3077c)
+ * rewrites section 5 (four more added lines and three more lost), `readLeafComments` (74abd7c3) edits seven source files Phase 97's
+ * `unchanged` holds, and `effectFn` (19e1daf1) adds an Amended block under BEH-QD-829 in the shape of the behaviours commit's.
+ * The other review fixes moved no run, and no review fix moved a line of `scripts/check-house-style.mjs` that a run prints.
+ */
+const REVIEW_SUBJECT = {
+  unionPin: "fix(98): pin that a union-typed leaf admits only the interpreters every member admits",
+  agentsSection5: "fix(98): correct AGENTS.md section 5's account of the leaf reads",
+  readLeafComments: "fix(98): name readLeaf in the remaining doc comments",
+  effectFn: "fix(98): state that only the scoped and custom leaf reads are their port's own Effect.fn",
+};
+const REVIEW_SUBJECTS = Object.values(REVIEW_SUBJECT);
+/** The reasons a review subject is not a review fix of this phase (`fix(98): `), is a row of the table, or is carried by two commits. */
+const judgeReviewSubjects = (wanted, table, log) => [
+  ...wanted.filter((s) => !s.startsWith("fix(98): ")).map((s) => `the review subject is no review fix of this phase: ${s}`),
+  ...wanted.filter((s) => table.includes(s)).map((s) => `the review subject is a row of the table of 98-01-PLAN.md: ${s}`),
+  ...wanted.filter((s) => log.filter((l) => l === s).length > 1).map((s) => `${log.filter((l) => l === s).length} commits carry the subject: ${s}`),
+];
 
 /** The subject column of the table of `98-01-PLAN.md`: the text in the backticks of the second cell of each row. */
 const tableSubjects = (text) => text.split("\n").flatMap((line) => /^\| [0-9]{2} \| `([^`]+)`/.exec(line)?.slice(1) ?? []);
@@ -382,6 +410,19 @@ const rowAfter = (base, passes, changes, have) => {
     .reduce((lines, { drops, adds }) => [...drops.reduce((rest, line) => (rest.includes(line) ? [...rest.slice(0, rest.indexOf(line)), ...rest.slice(rest.indexOf(line) + 1)] : rest), lines), ...adds], base);
   return set.length === 0 ? { exit: 0, line: passes } : { exit: 1, reasons: true, set };
 };
+
+/**
+ * The two review fixes' move of a row that counts AGENTS.md's lines against an earlier base, on top of the call-type pins and the
+ * keyed read: `loses` and `adds` are the row's two lines with the count as `{n}`, `added` the count the pins and the keyed read
+ * leave. The union pin adds one line; section 5's rewrite loses three more and, after the union pin, adds four more.
+ */
+const agentsReviewMoves = (loses, adds, added) => [
+  change([SUBJECT.pins, SUBJECT.keyed, REVIEW_SUBJECT.unionPin], [adds.replace("{n}", added)], [adds.replace("{n}", added + 1)]),
+  change([SUBJECT.pins, SUBJECT.keyed, REVIEW_SUBJECT.agentsSection5], [loses.replace("{n}", 7)], [loses.replace("{n}", 10)]),
+  change([SUBJECT.pins, SUBJECT.keyed, REVIEW_SUBJECT.unionPin, REVIEW_SUBJECT.agentsSection5], [adds.replace("{n}", added + 1)], [adds.replace("{n}", added + 5)]),
+];
+/** The review fix's Amended block under BEH-QD-829, read by every records check as the behaviours commit's are. */
+const effectFnMove = change(REVIEW_SUBJECT.effectFn, [], ["spec/behaviors/30-port-calls.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>"]);
 
 /** What `90-pinned-check.mjs` prints at the base. */
 const PINNED_90 = [
@@ -998,6 +1039,7 @@ const MOVES = {
         "spec/invariants.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
       ],
     ),
+    effectFnMove,
   ],
   rule96: [
     change(
@@ -1024,6 +1066,7 @@ const MOVES = {
         "AGENTS.md adds 10 lines against phase_base, not the one sentence of section 13",
       ],
     ),
+    ...agentsReviewMoves("AGENTS.md loses {n} line(s) against phase_base: the rule's commit adds one sentence", "AGENTS.md adds {n} lines against phase_base, not the one sentence of section 13", 10),
   ],
   unchanged96: [
     change(
@@ -1057,6 +1100,7 @@ const MOVES = {
         "scripts/check-house-style.mjs loses 3 line(s) against phase_base: the rule's commit only adds",
       ],
     ),
+    ...agentsReviewMoves("AGENTS.md loses {n} line(s) against phase_base: the rule's commit only adds", "AGENTS.md adds {n} lines against phase_base, not 1", 10),
   ],
   records96: [
     change(
@@ -1142,6 +1186,7 @@ const MOVES = {
         "spec/invariants.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
       ],
     ),
+    effectFnMove,
   ],
   changesets96: [
     change(
@@ -1199,6 +1244,20 @@ const MOVES = {
         "AGENTS.md loses 7 line(s) against phase_base: the rule's commit only adds",
         "AGENTS.md adds 9 lines against phase_base, not 1",
         "scripts/check-house-style.mjs loses 3 line(s) against phase_base: the rule's commit only adds",
+      ],
+    ),
+    ...agentsReviewMoves("AGENTS.md loses {n} line(s) against phase_base: the rule's commit only adds", "AGENTS.md adds {n} lines against phase_base, not 1", 9),
+    change(
+      REVIEW_SUBJECT.readLeafComments,
+      [],
+      [
+        "packages/audit/src/SignatureCapturePort.ts differs from phase_base",
+        "packages/core/src/AttributeResolver.ts differs from phase_base",
+        "packages/core/src/CustomPredicate.ts differs from phase_base",
+        "packages/core/src/Policy.ts differs from phase_base",
+        "packages/core/src/Resource.ts differs from phase_base",
+        "packages/core/src/Signature.ts differs from phase_base",
+        "packages/http/src/QadiHttpError.ts differs from phase_base",
       ],
     ),
   ],
@@ -1266,6 +1325,7 @@ const MOVES = {
         "AGENTS.md adds 9 lines against phase_base, not the one sentence of section 9",
       ],
     ),
+    ...agentsReviewMoves("AGENTS.md loses {n} line(s) against phase_base: the rule's commit adds one sentence", "AGENTS.md adds {n} lines against phase_base, not the one sentence of section 9", 9),
   ],
   records97: [
     change(
@@ -1358,6 +1418,7 @@ const MOVES = {
         "BEH-QD-824 does not name askSignature, the declaration that decides it, in its Decided by sentence",
       ],
     ),
+    effectFnMove,
   ],
 };
 
@@ -1890,6 +1951,16 @@ const selfTest = () => {
   const modesOf = (copy, file) => runsOf(copy).filter((r) => r.file === file && !r.args.includes("--self-test"));
   /** A planted history: the subjects a log holds, with one or another commit carrying a subject twice, or the optional one absent. */
   const withoutKeyed = USED_SUBJECTS.filter((s) => s !== SUBJECT.keyed);
+  const REVIEW_KEYS = Object.keys(REVIEW_SUBJECT);
+  /** The rows each review subject moves, in the order the ledger lists them. */
+  const REVIEW_MOVES = {
+    unionPin: ["96-check.mjs rule", "96-check.mjs unchanged", "97-check.mjs unchanged", "97-check.mjs rule"],
+    agentsSection5: ["96-check.mjs rule", "96-check.mjs unchanged", "97-check.mjs unchanged", "97-check.mjs rule"],
+    readLeafComments: ["97-check.mjs unchanged"],
+    effectFn: ["94-check.mjs records", "96-check.mjs records", "97-check.mjs records --close"],
+  };
+  const REVIEWED_LABELS = COMPUTED_LABELS.filter((l) => Object.values(REVIEW_MOVES).some((ls) => ls.includes(l)));
+  const reviewed = [...every, ...REVIEW_SUBJECTS];
   const cases = [
     // The judge: fixed rows and reasons rows.
     ["a matching set of runs passes", judgeLedger(ok, ledger).length === 0],
@@ -1971,6 +2042,14 @@ const selfTest = () => {
     ["a computed row reads its base before its subject exists and its moved lines after, and judged the other way it fails in both directions", COMPUTED_LABELS.every((l) => { const key = KEYS.find((k) => MOVES_BY_SUBJECT[k].includes(l)); const after = [SUBJECT[key]]; return JSON.stringify(rowAt(l, none)) === JSON.stringify(ledger[index(l)]) && JSON.stringify(rowAt(l, after)) !== JSON.stringify(rowAt(l, none)) && about(judgedAt(none, after), l).length > 0 && about(judgedAt(after, none), l).length > 0 && about(judgedAt(after, after), l).length === 0; })],
     ["a computed row is not widened: an unexpected line fails whichever way, and a dropped line fails", COMPUTED_LABELS.every((l) => widened(l, every, addedOne) === 1 && (rowAt(l, every).set ?? []).length > 0 && widened(l, every, droppedOne) === 1)],
     ["every fixed row is fixed: with every subject each row that is no computed row is as it is with none", ledger.every((r, i) => COMPUTED_LABELS.includes(r.label) || JSON.stringify(at(every)[i]) === JSON.stringify(r))],
+    // What the review fixes move, on top of every plan subject.
+    ["the review subjects are review fixes of this phase, each written once and none a row of the table", REVIEW_SUBJECTS.every((s) => s.startsWith("fix(98): ")) && new Set(REVIEW_SUBJECTS).size === REVIEW_SUBJECTS.length && Object.keys(REVIEW_SUBJECT).join() === "unionPin,agentsSection5,readLeafComments,effectFn" && (realTable === undefined || judgeReviewSubjects(REVIEW_SUBJECTS, realTable, []).length === 0) && !REVIEW_SUBJECTS.some((s) => USED_SUBJECTS.includes(s))],
+    ["a review subject that is no fix(98) subject, is a table row, or that two commits carry is refused, naming it, and one or no commit carrying it passes", judgeReviewSubjects(["docs(98-01): record the mutation base"], tableSubjects(plannedTable), []).join() === "the review subject is no review fix of this phase: docs(98-01): record the mutation base,the review subject is a row of the table of 98-01-PLAN.md: docs(98-01): record the mutation base" && judgeReviewSubjects(["fix(98): a"], [], ["fix(98): a", "fix(98): a"]).join() === "2 commits carry the subject: fix(98): a" && judgeReviewSubjects(["fix(98): a"], [], ["fix(98): a"]).length === 0 && judgeReviewSubjects(["fix(98): a"], [], []).length === 0],
+    ["each review subject moves exactly the rows it is named for, on top of every plan subject and the review subjects before it", REVIEW_KEYS.every((key, i) => { const before = [...every, ...REVIEW_KEYS.slice(0, i).map((k) => REVIEW_SUBJECT[k])]; return ledger.filter((_, j) => JSON.stringify(at([...before, REVIEW_SUBJECT[key]])[j]) !== JSON.stringify(at(before)[j])).map((r) => r.label).join("|") === REVIEW_MOVES[key].join("|"); })],
+    ["a review fix's move needs the plan subjects its lines rest on: with no plan subject the review subjects move only the rows they move alone", JSON.stringify(at(REVIEW_SUBJECTS).map((r, j) => JSON.stringify(r) === JSON.stringify(ledger[j]) ? "" : r.label).filter((l) => l !== "")) === JSON.stringify(COMPUTED_LABELS.filter((l) => [...REVIEW_MOVES.readLeafComments, ...REVIEW_MOVES.effectFn].includes(l)))],
+    ["a review-moved row reads the plan row before its review fixes exist and the moved row after, and judged the other way it fails in both directions", REVIEWED_LABELS.every((l) => JSON.stringify(rowAt(l, reviewed)) !== JSON.stringify(rowAt(l, every)) && about(judgedAt(every, reviewed), l).length > 0 && about(judgedAt(reviewed, every), l).length > 0 && about(judgedAt(reviewed, reviewed), l).length === 0)],
+    ["a review-moved row is not widened: an unexpected line fails, and a dropped line fails", REVIEWED_LABELS.every((l) => widened(l, reviewed, addedOne) === 1 && widened(l, reviewed, droppedOne) === 1)],
+    ["the review fixes' AGENTS.md counts are the measured ones: 11 then 15 added and 10 lost against Phase 96's base, 10 then 14 added and 10 lost against Phase 97's", [["96-check.mjs rule", "AGENTS.md adds 15 lines against phase_base, not the one sentence of section 13", "AGENTS.md loses 10 line(s) against phase_base: the rule's commit adds one sentence"], ["96-check.mjs unchanged", "AGENTS.md adds 15 lines against phase_base, not 1", "AGENTS.md loses 10 line(s) against phase_base: the rule's commit only adds"], ["97-check.mjs rule", "AGENTS.md adds 14 lines against phase_base, not the one sentence of section 9", "AGENTS.md loses 10 line(s) against phase_base: the rule's commit adds one sentence"], ["97-check.mjs unchanged", "AGENTS.md adds 14 lines against phase_base, not 1", "AGENTS.md loses 10 line(s) against phase_base: the rule's commit only adds"]].every(([l, adds, loses]) => rowAt(l, reviewed).set.includes(adds) && rowAt(l, reviewed).set.includes(loses) && !rowAt(l, reviewed).set.some((x) => x.startsWith("AGENTS.md") && x !== adds && x !== loses)) && rowAt("96-check.mjs rule", [...every, REVIEW_SUBJECT.unionPin]).set.includes("AGENTS.md adds 11 lines against phase_base, not the one sentence of section 13")],
   ];
   const failed = cases.filter(([, passed]) => !passed).map(([name]) => name);
   if (failed.length > 0) fail([`self-test failed: ${failed.join("; ")}`]);
@@ -2083,7 +2162,7 @@ const run = () => {
   const given = process.argv.indexOf("--base");
   const base = given >= 0 ? process.argv[given + 1] : JSON.parse(readFileSync(join(HERE, "98-mutation-base.json"), "utf8")).phase_base;
   const subjects = execFileSync("git", ["log", "--format=%s", `${base}..HEAD`], { cwd: root, encoding: "utf8", maxBuffer: 1 << 26, stdio: ["ignore", "pipe", "ignore"] }).split("\n").filter((s) => s !== "");
-  const early = judgeSubjects(USED_SUBJECTS, table, subjects);
+  const early = [...judgeSubjects(USED_SUBJECTS, table, subjects), ...judgeReviewSubjects(REVIEW_SUBJECTS, table, subjects)];
   if (early.length > 0) fail(early);
   makeCopies(root);
   const runs = runAll(root, (r) => console.log(`${r.label}: exit ${r.status}: ${r.line}`));

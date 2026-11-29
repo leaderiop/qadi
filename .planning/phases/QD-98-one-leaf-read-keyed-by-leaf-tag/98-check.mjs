@@ -20,7 +20,8 @@
 //   unchanged [--path <p>]...                each path (every UNTOUCHED path with none given) equals phase_base, a directory file by
 //                                            file, and has no untracked file; a file with an allowance (`AGENTS.md`, the house-style
 //                                            script, the bench file, an edited source file) differs only through the commits allowed
-//                                            to change it, and a review fix the disposition names is printed
+//                                            to change it, a file with none (but the bench file) only through review fixes the
+//                                            disposition names, and a review fix the disposition names is printed
 //   trailers [--message <file>]              every commit since phase_base ends with exactly the owner's one trailer; an empty range
 //                                            is a refusal
 //   stray                                    every commit since phase_base has an explanation, read before its paths: a table commit,
@@ -65,11 +66,14 @@
 //   net-held                                 every file under the net directories at phase_base but the edited test files is
 //                                            byte-identical now, none deleted or renamed (a new file passes), and every test file the
 //                                            two base characterisation commits add or edit stays as its last such commit made it but
-//                                            for a commit whose spike list admits it
+//                                            for a commit whose spike list admits it, or a review fix the disposition names that
+//                                            leaves the titles of a ledger file as they were
 //   rows [--inventory [<file>]|--close]      `--inventory` prints every title of the eleven ledger files (or one) at phase_base, read
 //                                            through TypeScript's parse; plain: `98-ROWS.md`'s four tables against the titles at
 //                                            phase_base and HEAD in both directions, every lost assertion named and no literal
-//                                            expectation of a kept title changed but the one SinkCodec payload; `--close` refuses an
+//                                            expectation of a kept title changed but the one SinkCodec payload, and a file new since
+//                                            phase_base that only review fixes the disposition names create and change gains titles
+//                                            no table lists; `--close` refuses an
 //                                            open fate on a file changed since phase_base
 //   shape                                    `packages/core/src` read through its parse is at the stage the history reaches (base,
 //                                            refactor, fix or keyed), each mismatch named by file and declaration
@@ -77,7 +81,8 @@
 //                                            `MissingResourceId` is built only in `requireResourceId`; before it, the base counts the
 //                                            evidence's `## Plan 03` block records
 //   typing --variant <file> | --held | --gate --clone <dir> --out <file> [--slice] [--variant <file>]
-//                                            the base pins mapped to the keyed read's equal a variant's as a multiset; `--held` the pins
+//                                            the base pins mapped to the keyed read's equal a variant's as a multiset (the variant read
+//                                            at the keyed landing once it exists); `--held` the pins
 //                                            file byte-equal to the pins commit's; `--gate` runs the typing gate in a clone and writes
 //                                            each exit and a last line `typing: pass` or `typing: fail (<command>)` to a new file
 //   bench [--smoke|--pre]                    `--smoke` runs the evaluate group once in a scratch clone and prints its exit and failure
@@ -1271,7 +1276,8 @@ const strykerConfigsOf = (h) =>
  * review }`: `AGENTS.md` and the house-style script by the base pins' commit and, when the verdict lands, by the keyed landing; the
  * bench file by the workloads commit alone, with no review allowance, because a number exists for it; a source file the slice's
  * two rows name (their paths and the spike lists they reference) by those rows, and, when the verdict lands, a source file the
- * keyed landing's row names by it. Every file but the bench file may also change through a review fix the disposition names.
+ * keyed landing's row names by it. Every file but the bench file may also change through a review fix the disposition names; a
+ * held file with no allowance here may change through those alone (`reviewOnlyFiles`).
  */
 const allowancesOf = (h, verdict) => {
   const lands = verdict === "lands";
@@ -1302,6 +1308,18 @@ const judgeAllowance = ({ file, touchers, allowance, reviewShas, dirty }) => {
     reviews: touchers.filter((c) => !named(c) && review(c)),
   };
 };
+/** The allowance of a held file no table commit may change: none of the table's subjects, and the review fixes the disposition names. */
+const REVIEW_ONLY_ALLOWANCE = { subjects: [], review: true };
+/**
+ * The held files with no allowance that differ from phase_base only through review fixes the disposition names: each one is
+ * changed by at least one commit since phase_base, every such commit is a named review fix, and its working tree is HEAD's. The
+ * bench file is never one, because a number exists for it. Any other changed file stays a difference from phase_base.
+ */
+const reviewOnlyFiles = ({ changed, commits, reviewShas, dirty }) =>
+  changed.filter((p) => {
+    const touchers = commits.filter((c) => c.paths.includes(p));
+    return p !== BENCH_FILE && touchers.length > 0 && touchers.every((c) => reviewShas.some((s) => c.sha.startsWith(s))) && !dirty(p);
+  });
 /**
  * What `unchanged` judges in the history `h`: every asked path (every `UNTOUCHED` path and root Stryker configuration with none
  * named) equals phase_base, a directory file by file, with no untracked file, but for the files with an allowance under it, each
@@ -1309,22 +1327,24 @@ const judgeAllowance = ({ file, touchers, allowance, reviewShas, dirty }) => {
  */
 const unchangedOf = (h, named = []) => {
   const verdict = verdictOf(h);
-  if (verdict === "malformed") return { bad: [`${BENCH_MD} at ${JSON.stringify(VERDICT_SUBJECT)} holds no single verdict line of the pinned form`], notes: [], files: 0, paths: 0, allowed: 0 };
+  if (verdict === "malformed") return { bad: [`${BENCH_MD} at ${JSON.stringify(VERDICT_SUBJECT)} holds no single verdict line of the pinned form`], notes: [], files: 0, paths: 0, allowed: 0, reviewed: 0 };
   const allowances = allowancesOf(h, verdict);
   const asked = named.length === 0 ? [...UNTOUCHED, ...strykerConfigsOf(h)] : named;
   const under = (p) => asked.some((a) => a === p || p.startsWith(`${a}/`));
   const allowed = [...allowances.keys()].filter(under);
   const { files, missing, changed, untracked } = unchangedFacts(h.base, asked, allowed, h.cwd);
-  const bad = judgeUnchanged({ changed, untracked, missing });
+  const dirtyOf = (file) => lines(gitIn(h.cwd, "status", "--porcelain", "--", file)).length > 0;
+  const reviewed = reviewOnlyFiles({ changed, commits: h.commits, reviewShas: h.reviewShas, dirty: dirtyOf });
+  const bad = judgeUnchanged({ changed: changed.filter((p) => !reviewed.includes(p)), untracked, missing });
   const notes = [];
-  for (const file of allowed) {
+  for (const file of [...allowed, ...reviewed]) {
     const touchers = h.commits.filter((c) => c.paths.includes(file));
-    const dirty = lines(gitIn(h.cwd, "status", "--porcelain", "--", file)).length > 0;
-    const judged = judgeAllowance({ file, touchers, allowance: allowances.get(file), reviewShas: h.reviewShas, dirty });
+    const dirty = dirtyOf(file);
+    const judged = judgeAllowance({ file, touchers, allowance: allowances.get(file) ?? REVIEW_ONLY_ALLOWANCE, reviewShas: h.reviewShas, dirty });
     bad.push(...judged.bad);
     for (const c of judged.reviews) notes.push(`unchanged: ${file} carries the review fix ${c.sha.slice(0, 8)} ${c.subject}: ${lines(gitIn(h.cwd, "show", "--numstat", "--format=", c.sha, "--", file)).join(" ")}`);
   }
-  return { bad, notes, files: files.length, paths: asked.length, allowed: allowed.length };
+  return { bad, notes, files: files.length, paths: asked.length, allowed: allowed.length, reviewed: reviewed.length };
 };
 
 // ---- the net: the test files phase_base holds, and the characterisation files held from their commit ----
@@ -1365,6 +1385,13 @@ const judgeHeldAfterPins = ({ file, after, admits, dirty }) => [
   ...after.filter((c) => !admits(c)).map((c) => `${file} is changed by ${c.sha.slice(0, 8)} ${c.subject} after its characterisation commit, and no spike list admits that change`),
   ...(dirty ? [`${file} differs from HEAD in the working tree`] : []),
 ];
+/**
+ * Whether `c` is a review fix the disposition names whose change of the ledger file `file` leaves the rows ledger holding every
+ * title: the file is one of `ROW_FILES`, and its titles before and after `c` are one multiset, so no title is added, renamed or
+ * deleted. `before` and `after` are the file's text at `c`'s parent and at `c`.
+ */
+const reviewKeepsTitles = ({ c, file, reviewShas, before, after }) =>
+  ROW_FILES.includes(file) && reviewShas.some((s) => c.sha.startsWith(s)) && before !== undefined && after !== undefined && JSON.stringify(sorted(titlesOf(before))) === JSON.stringify(sorted(titlesOf(after)));
 /** What `net-held` judges in the history `h`: `{ bad, judged, held }`. */
 const netOf = (h) => {
   const verdict = verdictOf(h);
@@ -1379,7 +1406,7 @@ const netOf = (h) => {
   for (const file of held) {
     const last = h.commits.findLastIndex((c) => pinSubjects.includes(c.subject) && c.paths.includes(file));
     const after = h.commits.slice(last + 1).filter((c) => c.paths.includes(file));
-    const admits = (c) => lists.some((l) => l.subject === c.subject && l.paths.includes(file));
+    const admits = (c) => lists.some((l) => l.subject === c.subject && l.paths.includes(file)) || reviewKeepsTitles({ c, file, reviewShas: h.reviewShas, before: h.show(`${c.sha}^`, file), after: h.show(c.sha, file) });
     const dirty = lines(gitIn(h.cwd, "status", "--porcelain", "--", file)).length > 0;
     bad.push(...judgeHeldAfterPins({ file, after, admits, dirty }));
   }
@@ -1808,9 +1835,11 @@ const ledgerTables = (md, files) => {
  *   - a cited row whose title is not in its file.
  * `base` and `head` map each judged file to its `titleCalls` (a file new since phase_base has no base entry, so every title it holds
  * is an added one); `targetCalls(file)` reads the calls of the file a `moved` fate or a cited row names, or undefined. A file of
- * `required` must exist at phase_base with a title. An empty ledger is refused.
+ * `required` must exist at phase_base with a title. A file of `reviewed` that phase_base does not hold (one only review fixes the
+ * disposition names create and change) gains its titles with no table-two row; a file phase_base holds is judged whatever
+ * `reviewed` says. An empty ledger is refused.
  */
-const judgeRows = ({ md, base, head, close, targetCalls, files, required = ROW_FILES, changed = new Set(), allowed = ALLOWED_LITERAL_CHANGE }) => {
+const judgeRows = ({ md, base, head, close, targetCalls, files, required = ROW_FILES, changed = new Set(), allowed = ALLOWED_LITERAL_CHANGE, reviewed = new Set() }) => {
   if (md === undefined || md.trim() === "") return [`${ROWS_MD} does not exist or is empty`];
   const bad = [];
   const { base: rows, added, cited, removed, malformed } = ledgerTables(md, files);
@@ -1886,7 +1915,9 @@ const judgeRows = ({ md, base, head, close, targetCalls, files, required = ROW_F
     for (const [t, n] of wanted) gained.set(t, (gained.get(t) ?? 0) - n);
     for (const r of mine) if (r.fate === "renamed" && unwrapCell(r.target) !== "") gained.set(unwrapCell(r.target), (gained.get(unwrapCell(r.target)) ?? 0) - 1);
     const listed = tallyOf(added.filter((a) => a.path === path).map((a) => a.title));
-    for (const [t, n] of gained) if (n > 0 && (listed.get(t) ?? 0) !== n) bad.push(`${ROWS_MD} lists ${listed.get(t) ?? 0} of the ${n} copies of the title ${f} gained: ${t}`);
+    // A file new since phase_base that only review fixes the disposition names create and change gains titles no table lists.
+    const reviewNew = reviewed.has(path) && atBase === undefined;
+    for (const [t, n] of gained) if (n > 0 && !reviewNew && (listed.get(t) ?? 0) !== n) bad.push(`${ROWS_MD} lists ${listed.get(t) ?? 0} of the ${n} copies of the title ${f} gained: ${t}`);
     for (const t of listed.keys()) if ((gained.get(t) ?? 0) <= 0) bad.push(`${ROWS_MD} lists an added title ${f} did not gain: ${t}`);
   }
   // Table four, judged row by row against what phase_base and HEAD hold.
@@ -1997,7 +2028,9 @@ const rowsMode = (args) => {
   };
   const close = args[0] === "--close";
   const titles = [...baseCalls.values()].reduce((n, calls) => n + calls.length, 0);
-  return done(judgeRows({ md, base: baseCalls, head: headCalls, close, targetCalls, files, changed }), `rows: ${titles} base titles of ${files.length} files, each with its fate, every assertion and literal kept or named${close ? ", none open in a changed file" : ""}, the added titles listed`);
+  const h = historyOf(base);
+  const reviewed = new Set(reviewOnlyFiles({ changed: files.filter((p) => !baseCalls.has(p)), commits: h.commits, reviewShas: h.reviewShas, dirty: (p) => lines(git("status", "--porcelain", "--", p)).length > 0 }));
+  return done(judgeRows({ md, base: baseCalls, head: headCalls, close, targetCalls, files, changed, reviewed }), `rows: ${titles} base titles of ${files.length} files, each with its fate, every assertion and literal kept or named${close ? ", none open in a changed file" : ""}, the added titles listed`);
 };
 
 // ---- the late modes: the shape of the slice and the keyed landing, and the names no call site spells ----
@@ -2374,6 +2407,15 @@ const basePinsText = (h) => {
   const pins = oneCommit(h, PINS_SUBJECT);
   return pins === undefined ? undefined : h.show(pins.sha, BASE_PINS_FILE);
 };
+/**
+ * The text `typing --variant` judges: the file at the keyed landing once that commit exists, which is the variant the typing gate
+ * passed (a later review fix to the pins is held by tstyche and the not-callable budget, not by the mapping); before it, the
+ * working tree's. shortcut: once the keyed landing exists a path outside the repository reads as no file, which no run needs.
+ */
+const variantTextOf = (h, file, readTree = maybe) => {
+  const keyed = oneCommit(h, KEYED_SUBJECT);
+  return keyed === undefined ? readTree(file) : h.show(keyed.sha, file);
+};
 /** Reasons `variantText` does not hold the base pins mapped, reading both with one child. */
 const pinComparison = (baseText, variantText) => {
   if (baseText === undefined) return [`no commit since phase_base has the subject ${PINS_SUBJECT}, so there is no base pin`];
@@ -2384,7 +2426,7 @@ const pinComparison = (baseText, variantText) => {
 const typingMode = (args) => {
   const usage = ["usage: typing --variant <file> | typing --held | typing --gate --clone <dir> --out <file> [--slice] [--variant <file>]"];
   const h = historyOf(readBase());
-  if (args.length === 2 && args[0] === "--variant") return done(pinComparison(basePinsText(h), maybe(args[1])), `typing: every base pin of ${BASE_PINS_FILE} maps to a pin of ${args[1]} with its expectation, and no other negative pin is there`);
+  if (args.length === 2 && args[0] === "--variant") return done(pinComparison(basePinsText(h), variantTextOf(h, args[1])), `typing: every base pin of ${BASE_PINS_FILE} maps to a pin of ${args[1]}${oneCommit(h, KEYED_SUBJECT) === undefined ? "" : " at the keyed landing"} with its expectation, and no other negative pin is there`);
   if (args.length === 1 && args[0] === "--held") {
     const baseText = basePinsText(h);
     if (baseText === undefined) return fail([`no commit since phase_base has the subject ${PINS_SUBJECT}`]);
@@ -3630,9 +3672,9 @@ const MODES = {
       if (args[i] !== "--path" || args[i + 1] === undefined) return fail(["usage: unchanged [--path <p>]..."]);
       named.push(args[++i]);
     }
-    const { bad, notes, files, paths, allowed } = unchangedOf(historyOf(readBase()), named);
+    const { bad, notes, files, paths, allowed, reviewed } = unchangedOf(historyOf(readBase()), named);
     for (const n of notes) console.log(n);
-    return done(bad, `unchanged: ${files} file(s) of ${paths} path(s) equal phase_base, ${allowed} file(s) with an allowance changed only through the commits allowed to change them`);
+    return done(bad, `unchanged: ${files} file(s) of ${paths} path(s) equal phase_base, ${allowed} file(s) with an allowance changed only through the commits allowed to change them, ${reviewed} with none changed only through review fixes the disposition names`);
   },
   trailers: (args) => {
     if (args[0] === "--message") {
@@ -4536,6 +4578,14 @@ const selfTest = () => {
     eq("a review fix the disposition names is allowed and reported", [reviewed.bad, reviewed.reviews.map((c) => c.subject)], [[], ["fix: a review finding"]]);
     has("a review fix on a file with no review allowance is refused", judgeAllowance({ file: "b.ts", touchers: [toucher("fix: a review finding", "3")], allowance: { subjects: [WORKLOADS_SUBJECT], review: false }, reviewShas: ["3333333"], dirty: false }).bad, "which may not change it");
     has("a working tree that differs from HEAD is refused", judgeAllowance({ file: "AGENTS.md", touchers: [], allowance: allow, reviewShas: [], dirty: true }).bad, "differs from HEAD in the working tree");
+    const held = (paths, ch) => ({ sha: hex(ch), subject: "fix: a review finding", paths, message: "" });
+    const clean = () => false;
+    eq("a held file with no allowance changed only by review fixes the disposition names may differ", reviewOnlyFiles({ changed: ["packages/core/src/U.ts"], commits: [held(["packages/core/src/U.ts"], "3"), held(["packages/core/src/U.ts"], "4")], reviewShas: ["3333333", "4444444"], dirty: clean }), ["packages/core/src/U.ts"]);
+    eq("a held file with no allowance also changed by a commit the disposition does not name stays a difference", reviewOnlyFiles({ changed: ["packages/core/src/U.ts"], commits: [held(["packages/core/src/U.ts"], "3"), held(["packages/core/src/U.ts"], "5")], reviewShas: ["3333333"], dirty: clean }), []);
+    eq("a held file with no allowance and no disposition stays a difference", reviewOnlyFiles({ changed: ["packages/core/src/U.ts"], commits: [held(["packages/core/src/U.ts"], "3")], reviewShas: [], dirty: clean }), []);
+    eq("a held file no commit changes stays a difference", reviewOnlyFiles({ changed: ["packages/core/src/U.ts"], commits: [], reviewShas: ["3333333"], dirty: clean }), []);
+    eq("a held file whose working tree differs from HEAD stays a difference", reviewOnlyFiles({ changed: ["packages/core/src/U.ts"], commits: [held(["packages/core/src/U.ts"], "3")], reviewShas: ["3333333"], dirty: () => true }), []);
+    eq("the bench file never changes through a review fix", reviewOnlyFiles({ changed: [BENCH_FILE], commits: [held([BENCH_FILE], "3")], reviewShas: ["3333333"], dirty: clean }), []);
     const rows = [
       { plan: "12", subject: REFACTOR_SUBJECT, paths: ["packages/core/src/A.ts"], optionalPaths: [], listRefs: [] },
       { plan: "12", subject: FIX_SUBJECT, paths: ["packages/core/src/A.ts", "scripts/check-package-install.mjs"], optionalPaths: [], listRefs: [] },
@@ -4617,6 +4667,23 @@ const selfTest = () => {
         put(DISPOSITION, `| Finding | Disposition | Source |\n| ------- | ----------- | ------ |\n| WR-01 | fixed | \`${fix.slice(0, 7)}\` |\n`);
         const reviewed = unchangedNow();
         eq("an edit of the house rules in a review fix the disposition names is allowed and printed", [reviewed.bad, reviewed.notes.length, reviewed.notes[0]?.includes(`the review fix ${fix.slice(0, 8)}`)], [[], 1, true]);
+        put("stryker.config.mjs", "s\nreviewed\n");
+        g("add", "stryker.config.mjs");
+        g("commit", "-q", "-m", `fix: a review finding\n\n${TRAILER}`);
+        const heldFix = g("rev-parse", "HEAD").trim();
+        const dispositionOf = (shas) => put(DISPOSITION, `| Finding | Disposition | Source |\n| ------- | ----------- | ------ |\n| WR-01 | fixed | ${shas.map((x) => `\`${x.slice(0, 7)}\``).join(", ")} |\n`);
+        dispositionOf([fix, heldFix]);
+        const heldReviewed = unchangedNow();
+        eq("a held file with no allowance changed only by a review fix the disposition names is allowed and printed", [heldReviewed.bad, heldReviewed.notes.some((n) => n.includes(`stryker.config.mjs carries the review fix ${heldFix.slice(0, 8)}`))], [[], true]);
+        dispositionOf([fix]);
+        has("the same edit is refused when the disposition does not name it", unchangedNow().bad, "stryker.config.mjs differs from phase_base");
+        dispositionOf([fix, heldFix]);
+        put("stryker.config.mjs", "s\nreviewed\nagain\n");
+        g("add", "stryker.config.mjs");
+        g("commit", "-q", "-m", `docs(98-09): an edit\n\n${TRAILER}`);
+        has("a held file with no allowance a review fix and another commit change is refused", unchangedNow().bad, "stryker.config.mjs differs from phase_base");
+        back(fix);
+        dispositionOf([fix]);
         put(BENCH_FILE, "bench\nworkloads\nfixed\n");
         g("add", BENCH_FILE);
         g("commit", "-q", "-m", `fix: a review finding\n\n${TRAILER}`);
@@ -4723,6 +4790,13 @@ const selfTest = () => {
     has("a base with no file fails", judgeNet([], [], edited), "nothing is judged");
     eq("a held characterisation file changed by an admitted commit passes", judgeHeldAfterPins({ file: "f", after: [{ sha: hex("1"), subject: FIX_SUBJECT }], admits: () => true, dirty: false }), []);
     has("a held characterisation file changed by another commit fails", judgeHeldAfterPins({ file: "f", after: [{ sha: hex("1"), subject: "docs(98-09): x" }], admits: () => false, dirty: false }), "no spike list admits that change");
+    const review = { sha: hex("7"), subject: "fix: a review finding" };
+    const keeps = (over) => reviewKeepsTitles({ c: review, file: BASE_PINS_FILE, reviewShas: ["7777777"], before: 'test("a", () => { one(); });\ntest("b", () => {});\n', after: 'test("b", () => {});\ntest("a", () => { two(); });\n', ...over });
+    eq("a review fix the disposition names that keeps a ledger file's titles is admitted", keeps({}), true);
+    eq("a review fix that adds, renames or deletes a title of a ledger file is not", [keeps({ after: 'test("a", () => {});\ntest("b", () => {});\ntest("c", () => {});\n' }), keeps({ after: 'test("a2", () => {});\ntest("b", () => {});\n' }), keeps({ after: 'test("a", () => {});\n' })], [false, false, false]);
+    eq("a commit the disposition does not name is not, though it keeps the titles", keeps({ reviewShas: ["1234567"] }), false);
+    eq("a review fix of a held file that is no ledger file is not", keeps({ file: "packages/core/test/MissingResourceName.test.ts" }), false);
+    eq("a review fix of a ledger file absent on either side is not", [keeps({ before: undefined }), keeps({ after: undefined })], [false, false]);
   }
 
   // The modes of this script, its constants, and what its own source may do.
@@ -4880,6 +4954,11 @@ const selfTest = () => {
     has("rows: a moved target that does not exist is refused", rowsJudge(table1([keptAll[0], ["X.test.ts", "a", "moved", "`Y.test.ts :: zz`"], keptAll[2]]), "rows:gone"), "which does not exist");
     has("rows: an added title missing from table two is refused", rowsJudge(table1(keptAll), "rows:added"), "lists 0 of the 1 copies of the title X.test.ts gained: c");
     eq("rows: an added title table two lists passes", rowsJudge(`${table1(keptAll)}\n${table2([["X.test.ts", "c", "a new row"]])}`, "rows:added"), []);
+    const NF = "packages/core/test/N.test.ts";
+    const newFileJudge = (reviewed) => judgeRows({ md: table1(keptAll), base: new Map([[XF, calls("rows:base")]]), head: new Map([[XF, calls("rows:base")], [NF, calls("rows:added")]]), close: true, targetCalls: () => undefined, files: [XF, NF], required: [], allowed, changed: new Set([NF]), reviewed });
+    eq("rows: a file new since phase_base that only named review fixes create and change gains its titles with no row", newFileJudge(new Set([NF])), []);
+    has("rows: the same new file is refused when review fixes do not make it alone", newFileJudge(new Set()), "lists 0 of the 1 copies of the title N.test.ts gained: a");
+    has("rows: a file phase_base holds is refused a gained title though it is named reviewed", rowsJudge(table1(keptAll), "rows:added", { reviewed: new Set([XF]) }), "lists 0 of the 1 copies of the title X.test.ts gained: c");
     const retargeted = table1([keptAll[0], ["X.test.ts", "a", "retargeted", "the read moved"], keptAll[2]]);
     has("rows: a removed assertion not in table four is refused", rowsJudge(retargeted, "rows:lost"), "lost 1 assertion(s) with no table-four row");
     eq("rows: the same removed assertion listed in table four passes", rowsJudge(`${retargeted}\n${table4([["X.test.ts", "a", "`expect(f(1)).toBe(2)`", "the read is gone"]])}`, "rows:lost"), []);
@@ -4945,6 +5024,10 @@ const selfTest = () => {
     has("typing: an extra negative pin is refused", typingOf("pins:extraNeg"), "a negative pin the mapping does not produce");
     has("typing: a negative pin with no positive twin is refused", typingOf("pins:noTwin"), "has no positive twin");
     eq("typing: an empty base is refused", judgeTyping({ base: [], variant: pinsAt("pins:variant") }).length, 1);
+    const keyedLanding = { sha: hex("b"), subject: KEYED_SUBJECT, paths: [BASE_PINS_FILE], message: "" };
+    const variantHist = (commits) => ({ commits, show: (rev, path) => `${rev.slice(0, 1)}:${path}` });
+    eq("typing --variant: before the keyed landing the variant is the working tree's file", variantTextOf(variantHist([]), BASE_PINS_FILE, (p) => `tree:${p}`), `tree:${BASE_PINS_FILE}`);
+    eq("typing --variant: once the keyed landing exists the variant is its file at that commit, not the tree's", variantTextOf(variantHist([keyedLanding, { sha: hex("c"), subject: "fix: a review finding", paths: [BASE_PINS_FILE], message: "" }]), BASE_PINS_FILE, (p) => `tree:${p}`), `b:${BASE_PINS_FILE}`);
     const gate = typingGateText({ commands: [["pnpm", "exec", "tsc"], ["pnpm", "lint"], ["pnpm", "circular"]], exec: (argv) => ({ code: argv[1] === "lint" ? 1 : 0, out: "one\ntwo\n", err: "" }), pins: [] });
     eq("typing --gate: a planted lint failure is the last line", gate.trimEnd().split("\n").at(-1), "typing: fail (pnpm lint)");
     eq("typing --gate: every command passing and the pins passing is typing: pass", typingGateText({ commands: [["pnpm", "lint"]], exec: () => ({ code: 0, out: "", err: "" }), pins: [] }).trimEnd().split("\n").at(-1), "typing: pass");
