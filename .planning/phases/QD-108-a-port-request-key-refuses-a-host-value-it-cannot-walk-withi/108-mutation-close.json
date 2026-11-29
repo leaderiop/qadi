@@ -1,35 +1,16 @@
 {
-  "close_head": "723de8792f6a8c9d816973bcd752c0200631aff2",
+  "close_head": "475bfa16e11c8fc50e3fdae19d6632f9b0180803",
   "files": {
     "packages/core/src/PortKey.ts": {
-      "Killed": 311,
+      "Killed": 307,
       "Timeout": 4,
-      "Survived": 3,
+      "Survived": 0,
       "NoCoverage": 0,
       "Ignored": 15,
       "CompileError": 0,
       "RuntimeError": 2,
-      "score": 99.06,
-      "open": [
-        {
-          "status": "Survived",
-          "mutatorName": "EqualityOperator",
-          "replacement": "claimed >= 0",
-          "line": 232
-        },
-        {
-          "status": "Survived",
-          "mutatorName": "MethodExpression",
-          "replacement": "own",
-          "line": 371
-        },
-        {
-          "status": "Survived",
-          "mutatorName": "ConditionalExpression",
-          "replacement": "true",
-          "line": 371
-        }
-      ]
+      "score": 100,
+      "open": []
     },
     "packages/core/src/PortDerivation.ts": {
       "Killed": 47,
