@@ -80,3 +80,281 @@ written as measured and the difference is stated beside it.
 | first-parameter type of `askedActed` (`DecisionHistory.ts`) | its type | `LeafOf["HasActed"] \| LeafOf["HasNotActed"]` |
 | first-parameter type of `signatureAsks.HasSignature` (`SignatureHistory.ts`) | its type | `LeafOf["HasSignature"]` |
 | first-parameter type of `signatureOutcomeOf` (`SignatureMatch.ts`) | its type | `Extract<LeafPolicy, { readonly _tag: "HasSignature" }>` |
+
+## Plan 05
+
+Every mode of the phase check seen failing once, each on a scratch variant of the tree that differs from a state the mode passes on by
+one planted edit. A mode that refuses rather than judges (`variant`, `seen-failing`, `evidence`, `scratch-clean --check`) is seen failing by
+running its refusal as the variant's command. A staged mode is seen failing at its final stage: the variant carries a planted commit under
+the stage's table subject without the change that stage judges.
+
+### base: a clone without the local earlier-wave branch is refused
+- edit: a variant clone of the base clone with its local arch-wave-16 branch deleted (the base clone, which has it, passes the same command)
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs base
+- exit: 1
+```
+the local arch-wave-16 branch is gone
+```
+- result: seen failing
+
+### commit: a table commit holding a path its row does not give is refused
+- edit: a planted commit under the evidence subject holding 99-RED-EVIDENCE.md and one extra path, .planning/phases/QD-99-the-review-s-small-finds/extra.txt
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs commit docs(99-05): record the phase check's modes seen failing .planning/phases/QD-99-the-review-s-small-finds/99-RED-EVIDENCE.md
+- exit: 1
+```
+the commit holds .planning/phases/QD-99-the-review-s-small-finds/99-RED-EVIDENCE.md, .planning/phases/QD-99-the-review-s-small-finds/extra.txt, not .planning/phases/QD-99-the-review-s-small-finds/99-RED-EVIDENCE.md
+the commit holds .planning/phases/QD-99-the-review-s-small-finds/extra.txt, which the phase table does not give for the subject
+```
+- result: seen failing
+
+### unchanged: a held file that differs from phase_base is refused
+- edit: a planted commit appending the comment line // planted to stryker.react.mjs
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs unchanged
+- exit: 1
+```
+stryker.react.mjs differs from phase_base
+```
+- result: seen failing
+
+### trailers: a commit with two trailer lines is refused
+- edit: a planted empty commit whose message ends with the owner's trailer twice
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs trailers
+- exit: 1
+```
+c818a131 docs: planted two trailers: the message has 2 Co-Authored-By lines, not one
+```
+- result: seen failing
+
+### stray: a commit that is no table row and touches a judge is refused
+- edit: a planted commit, subject chore: tidy the phase scorer, appending the comment line // planted to 99-mutation.mjs
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs stray
+- exit: 1
+```
+46971847 chore: tidy the phase scorer touches .planning/phases/QD-99-the-review-s-small-finds/99-mutation.mjs and has no explanation: its subject is no row of the phase table; it touches .planning/phases/QD-99-the-review-s-small-finds/99-mutation.mjs, a judge or ledger, so it is no metadata commit; a review fix may touch no judge or ledger; no STRAY_EXPLAINED entry names its sha
+```
+- result: seen failing
+
+### scan-ids: an added line naming a decision number is refused
+- edit: a planted commit adding the comment line // The bound is stated once beside the atom set (D-15). above DEFAULT_MAX_TRACKED_QUESTIONS in packages/react/src/QadiAtoms.ts
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs scan-ids
+- exit: 1
+```
+packages/react/src/QadiAtoms.ts:158 names a decision number: // The bound is stated once beside the atom set (D-15).
+```
+- result: seen failing
+
+### scan-forbidden: an added as cast is refused
+- edit: a planted commit adding the line const width = 1 as number; inside makeExternalStore's body in packages/devtools/src/model/ExternalStore.ts
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs scan-forbidden
+- exit: 1
+```
+packages/devtools/src/model/ExternalStore.ts:97 uses an as cast: const width = 1 as number;
+```
+- result: seen failing
+
+### net-held: an edited held test is refused
+- edit: a planted commit retitling one it of packages/react/test/QadiAtoms.test.ts, stays Initial until a subject is known to stays Initial until the subject is known
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs net-held
+- exit: 1
+```
+packages/react/test/QadiAtoms.test.ts differs from phase_base (M)
+```
+- result: seen failing
+
+### rows: a base row deleted from the ledger is refused
+- edit: a planted commit deleting the base row of DeveloperSignals.test.ts's title AtomsReplaced from 99-ROWS.md
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs rows
+- exit: 1
+```
+.planning/phases/QD-99-the-review-s-small-finds/99-ROWS.md has 0 rows for the base title of DeveloperSignals.test.ts: AtomsReplaced
+```
+- result: seen failing
+
+### proof: a code commit with no proof block is refused
+- edit: a planted commit under the subject test(99-07): pin when each entry point resolves its reporter appending the comment line // planted to packages/react/test/DeveloperSignalReporters.test.tsx, with no 99-COMMITS.md block for it
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs proof
+- exit: 1
+```
+.planning/phases/QD-99-the-review-s-small-finds/99-COMMITS.md holds 0 blocks for 9f0e2495 test(99-07): pin when each entry point resolves its reporter, not one
+```
+- result: seen failing
+
+### budgets: an edited house-rules line is refused
+- edit: a planted commit changing repo to repository in one line of AGENTS.md (not packages this repo depends on)
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs budgets
+- exit: 1
+```
+budgets: AGENTS.md is not byte-identical to phase_base
+budgets: held MODULE_STATE_BUDGET: MODULE_STATE_BUDGET = { // The latch that lets the production-instrumentation default speak once per process. "packages/react/src/DeveloperSignals.ts": 1, }
+budgets: held HYDRATION_SEAM_BUDGET: HYDRATION_SEAM_BUDGET = { // The two planner declarations, each planner's one call in its entry point, the two emitters' names on the import line, and each emitter's one call. "packages/react/src/HydrationEngine.ts": 8, // The three emitters' declarations, one per side. "packages/react/src/HydrationEvent.ts": 3, // The re-check's import of its emitter and its one call. "packages/react/src/SeededQuestion.ts": 2, }
+```
+- result: seen failing
+
+### records: records --close on the base, with no ADR-QD-212, is refused
+- edit: none: the base clone of HEAD, where no record of the phase is written yet
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs records --close
+- exit: 1
+```
+spec/decisions/212-five-small-facts-each-stated-once-where-it-is-read.md does not exist
+spec/decisions/index.yaml holds no ADR-QD-212 entry
+spec/README.md holds no row | CCR-QD-491 |
+```
+- result: seen failing
+
+### scratch-clean: scratch-clean --check is refused while the scratch root exists
+- edit: none: the inner command is scratch-clean --check while the scratch root holds this plan's clones
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs scratch-clean --check
+- exit: 1
+```
+/private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd99 still exists
+/private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd99 still has base-05
+/private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd99 still has coverage-base-core
+```
+- result: seen failing
+
+### evidence: a token with no block is refused
+- edit: none: the inner command asks evidence under ## Plan 05 for the token nosuch, which heads no block
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs evidence --plan 05 nosuch
+- exit: 1
+```
+the evidence holds no ### nosuch: block reading seen failing under ## Plan 05
+```
+- result: seen failing
+
+### variant: a variant whose command passes is refused and written nowhere
+- edit: none: the inner command is variant run on the unchanged base clone with the command true, which exits 0
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs variant --plan 05 --label inner --what a command that passes --clone /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd99/base-05 --edit none -- true
+- exit: 1
+```
+the command passed: a run that passed is not evidence, and nothing is recorded
+```
+- result: seen failing
+
+### seen-failing: a green title named with -t is refused and written nowhere
+- edit: none: the inner command is seen-failing on the unchanged base clone naming the green title agrees with a written-out statement of it, row by row of packages/react/test/DeveloperSignals.test.ts
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs seen-failing --clone /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd99/base-05 --project react -t agrees with a written-out statement of it, row by row -- packages/react/test/DeveloperSignals.test.ts
+- exit: 1
+```
+the run exited 0: nothing failed
+a selected test passed: DeveloperSignals the developer-signal table agrees with a written-out statement of it, row by row
+passed: DeveloperSignals the developer-signal table agrees with a written-out statement of it, row by row
+```
+- result: seen failing
+
+### timing: a refactor that leaves a resolved property in SIGNALS is refused
+- edit: a planted commit under the subject refactor(99-07): delete the developer-signal table's unread resolution column that deletes seven of the eight resolved properties of SIGNALS in packages/react/src/DeveloperSignals.ts and keeps the first (SeedSuperseded's makeQadiAtoms entry), the Resolution type, EntryFacts' resolved member, writtenOutTable and the resolution sites unchanged; the refactor is 99c's last code commit, so this is the final stage
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs timing
+- exit: 1
+```
+timing: SIGNALS still holds 1 resolved properties
+timing: packages/react/src/DeveloperSignals.ts still declares the type Resolution
+timing: EntryFacts' members are option, resolved, not option alone
+```
+- result: seen failing
+
+### vocabulary: a vocabulary move that leaves the four types in DeveloperSignals.ts is refused
+- edit: planted empty commits under the subjects refactor(99-08): declare the hydration drop and mismatch types in HydrationEvent.ts and refactor(99-08): declare the seed lookup beside the seed slot, so the mode judges 99b's final stage with HydrationDrop, HydrationDropReporter, HydrationMismatch and HydrationMismatchReporter still declared in DeveloperSignals.ts and HydrationSeedLookup still in HydrationEngine.ts
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs vocabulary
+- exit: 1
+```
+vocabulary: HydrationDrop is declared in DeveloperSignals.ts, not once in HydrationEvent.ts
+vocabulary: HydrationDropReporter is declared in DeveloperSignals.ts, not once in HydrationEvent.ts
+vocabulary: HydrationMismatch is declared in DeveloperSignals.ts, not once in HydrationEvent.ts
+```
+- result: seen failing
+
+### sources: a vocabulary move that leaves the overview's Source cells unchanged is refused
+- edit: planted empty commits under the subjects refactor(99-08): declare the hydration drop and mismatch types in HydrationEvent.ts and refactor(99-08): declare the seed lookup beside the seed slot, with spec/overview.md and the comments of scripts/check-api-surface.mjs unchanged
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs sources
+- exit: 1
+```
+sources: spec/overview.md:584: the Source of HydrationMismatch, HydrationMismatchReporter begins QadiAtoms.ts, not HydrationEvent.ts
+sources: spec/overview.md:596: the Source of DehydratedDecisions, DehydratedEntry, DecisionEntry, DehydrateOptions begins HydrationEngine.ts, not HydrationEvent.ts
+sources: spec/overview.md:602: the Source of HydrationDrop, HydrationDropReporter begins DeveloperSignals.ts, not HydrationEvent.ts
+```
+- result: seen failing
+
+### identity: a refactor and fix that leave the pre-build stores hand-written are refused
+- edit: planted empty commits under the subjects refactor(99-09): build every pre-build store with one idle store and fix(99-09): a pre-build snapshot is the built feed's own value, so the mode judges 99a's final stage with noSubscription and useSnapshotOf still declared in useSimulationSession.ts, no idleStore, and IDLE_TIMELINE, UNWIRED and NO_HYDRATION where phase_base has them; the failure stops before the fix stage's vitest run
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs identity
+- exit: 1
+```
+identity: packages/devtools/src/model/ExternalStore.ts declares no idleStore
+identity: the readout idle of packages/devtools/src/model/DiagnosticsFeed.ts is not built over idleStore
+identity: the readout idleTimeline of packages/devtools/src/model/TimelineFeed.ts is not built over idleStore
+```
+- result: seen failing
+
+### copy: a refactor that leaves the stop copy in the notices is refused
+- edit: a planted empty commit under the subject refactor(99-10): state each stopped feed's copy in its row of the box's table, so the mode judges 99d's final stage with StoppedBoxProps' eight members, the FEEDS rows and both notices' stop copy unchanged
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs copy
+- exit: 1
+```
+copy: a member of StoppedBoxProps: reason is there and is not stated
+copy: a member of StoppedBoxProps: lead is there and is not stated
+copy: a member of StoppedBoxProps: body is there and is not stated
+```
+- result: seen failing
+
+### members: a refactor that leaves the _tag leaf copies is refused
+- edit: a planted empty commit under the subject refactor(99-11): ask each port with the leaf members the judgement read, so the mode judges 99e's final stage with the three asks' first parameters, the two ScopedName arguments, the _tag leaf copy lines of DecisionHistory.ts and SignatureHistory.ts and the packed consumer unchanged
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs members
+- exit: 1
+```
+members: askedActed's first parameter LeafOf["HasActed"] | LeafOf["HasNotActed"] is not a Pick of string keys
+members: HasSignature's first parameter LeafOf["HasSignature"] is not a Pick of string keys
+members: signatureOutcomeOf's first parameter Extract<LeafPolicy, { readonly _tag: "HasSignature" }> is not a Pick of string keys
+```
+- result: seen failing
+
+### circular: a code commit whose madge run finds a cycle is refused
+- edit: a planted commit under the code subject refactor(99-08): declare the hydration drop and mismatch types in HydrationEvent.ts adding import { holdsHere } from "./DeveloperSignals.ts"; to packages/react/src/HydrationEvent.ts and import type { DecisionEntry } from "./HydrationEvent.ts"; to packages/react/src/DeveloperSignals.ts (the direction the move gives it), so madge finds react/src/DeveloperSignals.ts > react/src/HydrationEvent.ts; the value import alone finds no cycle at the base, where DeveloperSignals.ts imports nothing from HydrationEvent.ts; the inner run's madge line goes to the clone's evidence file
+- command: env QD99_MAIN_TREE=/private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd99/v-circular node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs circular --record refactor(99-08): declare the hydration drop and mismatch types in HydrationEvent.ts --clone
+- exit: 1
+```
+pnpm circular exited 1 and did not print No circular dependency found
+```
+- result: seen failing
+
+### close: close on the base, with the required table commits missing, is refused
+- edit: none: the base clone of HEAD, where 27 required table commits have no commit yet, so close refuses at its table check before it runs any judge
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs close
+- exit: 1
+```
+close: 27 required table commits have no commit since phase_base, the first is docs(99-05): record the phase check's modes seen failing
+  docs(99-05): record the phase check's modes seen failing
+  chore(99-06): add the earlier-phase checks
+```
+- result: seen failing
+
+### close-stops: close stops at the first judge that fails and prints it
+- edit: on a variant of the base clone, the 27 missing required table commits planted as empty commits in table order, each with the one trailer, so close passes its table check and the judges from scratch-clean --check to rows --close; timing, the first staged judge, fails because the planted refactor(99-07) commit deleted nothing; the inner run's TMPDIR is a fresh directory so its scratch-clean --check does not see the clones
+- command: env TMPDIR=/private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd99/close-tmp node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs close
+- exit: 1
+```
+99-check.mjs timing exited 1
+timing: SeedSuperseded/makeQadiAtoms has no row "an atom set built in development keeps its mismatch default after the environment turns to production" in describe("when each reporter is resolved")
+timing: DehydrationDropped/dehydrateDecisions has no row "dehydrateDecisions reads the environment at each call" in describe("when each reporter is resolved")
+```
+- result: seen failing
+
+### surface: a barrel name removed from the built surface is refused
+- edit: a planted commit removing currentDecision from the export line of ./DecisionOutcome.ts in packages/react/src/index.ts; the mode builds the clone with pnpm build, snapshots the built surface and compares it with 99-surface-base.json
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs surface
+- exit: 1
+```
+surface: the built surface differs from .planning/phases/QD-99-the-review-s-small-finds/99-surface-base.json: REMOVED @qadi/react currentDecision (value) | surface-diff: 1 difference(s)
+surface: scripts/check-api-surface.mjs prints no figure, not 946
+```
+- result: seen failing
+
+### revert: a code commit that cannot be reverted alone is refused
+- edit: a planted commit under the subject test(99-07): pin when each entry point resolves its reporter appending the line // planted pin to packages/react/test/DeveloperSignalReporters.test.tsx, then a planted commit, subject chore: planted edit of the same line, rewording that line, so reverting the test commit on a clone of HEAD conflicts in the test file
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs revert
+- exit: 1
+```
+revert: 99c: reverting fe18ae89 test(99-07): pin when each entry point resolves its reporter conflicts in packages/react/test/DeveloperSignalReporters.test.tsx
+revert: 99b skipped: none of its code commits has landed
+revert: 99a skipped: none of its code commits has landed
+```
+- result: seen failing
