@@ -198,3 +198,20 @@ path.
 _Reviewed: 2026-11-29T11:40:00Z_
 _Reviewer: Claude (gsd-code-reviewer)_
 _Depth: standard_
+
+## Fix disposition (iteration 2)
+
+Fixed 2026-11-29 by gsd-code-fixer, in the main checkout of the `audit-fixes` worktree (no extra worktree:
+`workflow.use_worktrees` is `false`). Gates run there after the last fix commit:
+- `pnpm vitest run packages/audit`: 37 files, 835 tests passed (833 before, plus the two IN-03 rows).
+- `pnpm typecheck`: exit 0.
+- `pnpm lint` (oxlint and `check-house-style.mjs`): exit 0, 656 files clean.
+
+| ID | Disposition | Commit | Evidence |
+| -- | ----------- | ------ | -------- |
+| WR-01 | **Fixed** | `1377c020` | Both `HeldUninterruptibly` scenes in `AuditSinkDeadline.test.ts` end `.pipe(Effect.ensuring(release.open), Effect.provide(sink.layer))`. The `HeldUninterruptibly` doc in `AuditPortReply.ts` says a test using it opens `release` on every exit. No expected outcome, title or assertion changed. A planted `assert.fail` after the 8 s adjust, then reverted, reported `AssertionError: planted` in about 300 ms, not a timeout. |
+| IN-01 | **Fixed, in part** | `c57c9e6f` | Comments only. `StageResult`'s doc and the `writtenStaging` comment (`AuditDecisionSinkLive.ts`) now say "the commit breaker's permit". "The trail breaker" replaces "the breaker" / "the circuit breaker" in the `UnwrittenStaging`, `WriteFailed` and `Skipped` docs (`AuditWriteOutcome.ts`) and the `writesTotal` and `failed_open` docs (`AuditWriteReport.ts`). The `NotWrittenBecause` doc says "circuit breaker open" is the trail breaker's. |
+| IN-01 (title) | **Kept, with reason** | — | The title "a hung stage: once the staging breaker is open, …" (`AuditSinkDeadline.test.ts:381`) is a recorded RED regression, kept as recorded. |
+| IN-01 (log word) | **Kept, with reason** | — | The logged clause "circuit breaker open" is a fixed report contract (D-09 to D-11). Only its doc comment now names the trail breaker. |
+| IN-02 | **Fixed** | `9fdac012` | The changeset's Breaking paragraph says the public `AuditPortReply` union gains `Held` and `HeldUninterruptibly`, so an exhaustive match over it needs two more arms. |
+| IN-03 | **Fixed** | `74311fb3` | Two rows beside the trail row, "a held stage probe's claimed window is kept for one deadline, the stage's" and "a held commit probe's claimed window is kept for one deadline, the commit's", share one scene (`heldStagingProbe`). The scene uses `AuditStagingPortTest` and `AuditPortReply` only, so no hand-built layer and no hand-built port error is added. Discrimination, each mutant reverted: with the sink's `probeBound` doubled, all three window rows fail. With only the stage breaker's bound doubled, only the stage row fails. With only the commit breaker's bound doubled, only the commit row fails. |
