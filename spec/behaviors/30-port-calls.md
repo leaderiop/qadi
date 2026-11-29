@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-30                                    |
-> | Revision       | 1.27                                            |
+> | Revision       | 1.28                                            |
 > | Effective Date | 2026-10-05                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.27 (2026-11-26): BEH-QD-791 new: the port span decoder is declared with the span machinery and the interpreter set with the span types, and the qadi.interpreter paragraph names PortSpan.ts (ARCH-138, ADR-QD-204, CCR-QD-483)<br>1.26 (2026-11-26): BEH-QD-786 to BEH-QD-790 new: the port names are one tuple, each description states its span and its fixture, every scoped read is routed by its leaf's row, and the scoped ports are derived; BEH-QD-588 restated (the table states which leaves ask about one resource and readScoped routes on it); BEH-QD-445 names LEAF_NEEDS (ARCH-137, ADR-QD-203, CCR-QD-482)<br>1.25 (2026-11-23): BEH-QD-445: the paragraph on the check names requireResourceId as the one check and readScoped as the one route that calls it (code review iteration 3 IN-03, ADR-QD-189, CCR-QD-468)<br>1.24 (2026-11-23): BEH-QD-445: the paragraph on the check reads as it did, with a dated note that requireResourceId is the one decision and the fixture judgements call it too (code review iteration 2 IN-04, ADR-QD-189, CCR-QD-468)<br>1.23 (2026-11-23): BEH-QD-588: the MissingResourceId is built by requireResourceId, not by errorOf (code review iteration 2 WR-03, ADR-QD-189, CCR-QD-468)<br>1.22 (2026-11-23): BEH-QD-445: the missing-id check is requireResourceId, which the fixture judgements call too (code review WR-03, ADR-QD-189, CCR-QD-468)<br>1.21 (2026-11-23): BEH-QD-715 cites the pins of each span's public name and of the log event's runtime marker (code review, ADR-QD-188, CCR-QD-467)<br>1.20 (2026-11-23): BEH-QD-711 to BEH-QD-714 state what holds rather than what changed; BEH-QD-712's title is scoped to a decided or failed path (code review, ADR-QD-188, CCR-QD-467)<br>1.19 (2026-11-23): BEH-QD-715's listing names batchAskedOf, the batch writers' one projection (code review, ADR-QD-188, CCR-QD-467)<br>1.18 (2026-11-23): BEH-QD-715 cites the pin that annotateAsked refuses the denial event (code review, ADR-QD-188, CCR-QD-467)<br>1.17 (2026-11-23): BEH-QD-715: every span-writing function refuses a log event, logAnnotations builds the denial line's annotations, and a raw span write or an upcast is kept by review (code review, ADR-QD-188, CCR-QD-467)<br>1.16 (2026-11-23): BEH-QD-711 cites a cache-hit row that also reads the record's cache outcome (code review, ADR-QD-188, CCR-QD-467)<br>1.15 (2026-11-23): BEH-QD-715 names every write form, and the denial event is a log event the span annotators refuse (code review, ADR-QD-188, CCR-QD-467)<br>1.14 (2026-11-23): BEH-QD-715's listing: the annotators live beside encodeSpan in PortSpanEncode.ts, one body for port and family spans, and askedOf is listed (code review, ADR-QD-188, CCR-QD-467)<br>1.13 (2026-11-23): BEH-QD-714 and BEH-QD-715's listings name decideSubjectSpan, declared in EvaluationSpan.ts (code review, ADR-QD-188, CCR-QD-467)<br>1.12 (2026-11-23): BEH-QD-712: the outcome is written on every path that ends in a decision or a typed failure, and an interrupted or defected evaluation carries its question and no outcome (code review, ADR-QD-188, CCR-QD-467)<br>1.11 (2026-11-23): BEH-QD-711 to BEH-QD-715 new: the evaluate family's spans carry their question on every path, the outcome is one key, and every key is declared once; the intro covers the spans around a question (ARCH-122, ADR-QD-188, CCR-QD-467)<br>1.10 (2026-11-16): a row's resourceId is classified by tag like its own, an unlisted tag gets never (review iteration 2 IN-02)<br>1.9 (2026-11-16): BEH-QD-588 new: the leaf-needs table states which leaves ask about one resource, and readScoped enforces it (ARCH-97, CCR-QD-441)<br>1.8 (2026-11-16): BEH-QD-574 new: one checked row builder, PortCall derived from the registry; BEH-QD-228's listing shows the derived form (ARCH-94, CCR-QD-438)<br>1.7 (2026-11-11): BEH-QD-227 — a missing resource id leaves the port's span and nothing else; BEH-QD-445 (a missing resource id fails the same way on every scoped port) (ARCH-70, ADR-QD-134, CCR-QD-412)<br>1.6 (2026-11-08): BEH-QD-227 — a span's question is the description's pose and its answer disclose, written by one read body; a local and a served span agree apart from the interpreter; onFile is on neither (ARCH-47, ADR-QD-109, CCR-QD-386)<br>1.5 (2026-10-08): BEH-QD-227 — `qadi.interpreter` gains `"remote"` for a served read; `PortCall.interpreter` follows (ARCH-31, CCR-QD-382)<br>1.4 (2026-10-07): BEH-QD-227 — each span's attributes are stated once, by its port's description (`attributes`: a question annotated before the call, an answer annotated after, and `disclose`), and `PortAccess.ts` writes through that statement; `qadi.attempts` joins the listing; the list of ports whose answers are closed is corrected (four, not two); BEH-QD-228 — `@qadi/devtools` reads a span through the same description (`decodePortSpan`), a value outside a field's closed union reads as absent, and a row carries `attempts`, and a signature row its `scope` and `resourceId` (ARCH-21, CCR-QD-198)<br>1.3 (2026-10-05): BEH-QD-227 — each span's name is read from its port's description (`span`, `PortSpanName`) by both `PortAccess.ts` and `@qadi/devtools`' collector; BEH-QD-229 — the Services screen shows timeouts beside retries (ADR-QD-094, CCR-QD-177)<br>1.2 (2026-10-04): BEH-QD-227/BEH-QD-228 — the spans move to `PortAccess.ts` and gain `qadi.interpreter`; BEH-QD-267 — `toPredicate`'s port reads are spans too (CCR-QD-153, ADR-QD-077)<br>1.1 (2026-09-08): BEH-QD-227/BEH-QD-228 — add the two missing port-touching leaves, `qadi.hasCustom`/`qadi.hasSignature`, and widen `PortCall` to the real five-member union (CCR-QD-131)<br>1.0 (2026-08-24): Initial release (CCR-QD-071) |
+> | Change History | 1.28 (2026-11-29): BEH-QD-826, BEH-QD-828 and BEH-QD-829 new: each scoped port's description states the name its leaves ask about, each port read's call types, and one table keyed by leaf tag; BEH-QD-445's first requirement, BEH-QD-227, BEH-QD-228 and BEH-QD-789 restated for the keyed read (ARCH-145, ADR-QD-211, CCR-QD-490)<br>1.27 (2026-11-26): BEH-QD-791 new: the port span decoder is declared with the span machinery and the interpreter set with the span types, and the qadi.interpreter paragraph names PortSpan.ts (ARCH-138, ADR-QD-204, CCR-QD-483)<br>1.26 (2026-11-26): BEH-QD-786 to BEH-QD-790 new: the port names are one tuple, each description states its span and its fixture, every scoped read is routed by its leaf's row, and the scoped ports are derived; BEH-QD-588 restated (the table states which leaves ask about one resource and readScoped routes on it); BEH-QD-445 names LEAF_NEEDS (ARCH-137, ADR-QD-203, CCR-QD-482)<br>1.25 (2026-11-23): BEH-QD-445: the paragraph on the check names requireResourceId as the one check and readScoped as the one route that calls it (code review iteration 3 IN-03, ADR-QD-189, CCR-QD-468)<br>1.24 (2026-11-23): BEH-QD-445: the paragraph on the check reads as it did, with a dated note that requireResourceId is the one decision and the fixture judgements call it too (code review iteration 2 IN-04, ADR-QD-189, CCR-QD-468)<br>1.23 (2026-11-23): BEH-QD-588: the MissingResourceId is built by requireResourceId, not by errorOf (code review iteration 2 WR-03, ADR-QD-189, CCR-QD-468)<br>1.22 (2026-11-23): BEH-QD-445: the missing-id check is requireResourceId, which the fixture judgements call too (code review WR-03, ADR-QD-189, CCR-QD-468)<br>1.21 (2026-11-23): BEH-QD-715 cites the pins of each span's public name and of the log event's runtime marker (code review, ADR-QD-188, CCR-QD-467)<br>1.20 (2026-11-23): BEH-QD-711 to BEH-QD-714 state what holds rather than what changed; BEH-QD-712's title is scoped to a decided or failed path (code review, ADR-QD-188, CCR-QD-467)<br>1.19 (2026-11-23): BEH-QD-715's listing names batchAskedOf, the batch writers' one projection (code review, ADR-QD-188, CCR-QD-467)<br>1.18 (2026-11-23): BEH-QD-715 cites the pin that annotateAsked refuses the denial event (code review, ADR-QD-188, CCR-QD-467)<br>1.17 (2026-11-23): BEH-QD-715: every span-writing function refuses a log event, logAnnotations builds the denial line's annotations, and a raw span write or an upcast is kept by review (code review, ADR-QD-188, CCR-QD-467)<br>1.16 (2026-11-23): BEH-QD-711 cites a cache-hit row that also reads the record's cache outcome (code review, ADR-QD-188, CCR-QD-467)<br>1.15 (2026-11-23): BEH-QD-715 names every write form, and the denial event is a log event the span annotators refuse (code review, ADR-QD-188, CCR-QD-467)<br>1.14 (2026-11-23): BEH-QD-715's listing: the annotators live beside encodeSpan in PortSpanEncode.ts, one body for port and family spans, and askedOf is listed (code review, ADR-QD-188, CCR-QD-467)<br>1.13 (2026-11-23): BEH-QD-714 and BEH-QD-715's listings name decideSubjectSpan, declared in EvaluationSpan.ts (code review, ADR-QD-188, CCR-QD-467)<br>1.12 (2026-11-23): BEH-QD-712: the outcome is written on every path that ends in a decision or a typed failure, and an interrupted or defected evaluation carries its question and no outcome (code review, ADR-QD-188, CCR-QD-467)<br>1.11 (2026-11-23): BEH-QD-711 to BEH-QD-715 new: the evaluate family's spans carry their question on every path, the outcome is one key, and every key is declared once; the intro covers the spans around a question (ARCH-122, ADR-QD-188, CCR-QD-467)<br>1.10 (2026-11-16): a row's resourceId is classified by tag like its own, an unlisted tag gets never (review iteration 2 IN-02)<br>1.9 (2026-11-16): BEH-QD-588 new: the leaf-needs table states which leaves ask about one resource, and readScoped enforces it (ARCH-97, CCR-QD-441)<br>1.8 (2026-11-16): BEH-QD-574 new: one checked row builder, PortCall derived from the registry; BEH-QD-228's listing shows the derived form (ARCH-94, CCR-QD-438)<br>1.7 (2026-11-11): BEH-QD-227 — a missing resource id leaves the port's span and nothing else; BEH-QD-445 (a missing resource id fails the same way on every scoped port) (ARCH-70, ADR-QD-134, CCR-QD-412)<br>1.6 (2026-11-08): BEH-QD-227 — a span's question is the description's pose and its answer disclose, written by one read body; a local and a served span agree apart from the interpreter; onFile is on neither (ARCH-47, ADR-QD-109, CCR-QD-386)<br>1.5 (2026-10-08): BEH-QD-227 — `qadi.interpreter` gains `"remote"` for a served read; `PortCall.interpreter` follows (ARCH-31, CCR-QD-382)<br>1.4 (2026-10-07): BEH-QD-227 — each span's attributes are stated once, by its port's description (`attributes`: a question annotated before the call, an answer annotated after, and `disclose`), and `PortAccess.ts` writes through that statement; `qadi.attempts` joins the listing; the list of ports whose answers are closed is corrected (four, not two); BEH-QD-228 — `@qadi/devtools` reads a span through the same description (`decodePortSpan`), a value outside a field's closed union reads as absent, and a row carries `attempts`, and a signature row its `scope` and `resourceId` (ARCH-21, CCR-QD-198)<br>1.3 (2026-10-05): BEH-QD-227 — each span's name is read from its port's description (`span`, `PortSpanName`) by both `PortAccess.ts` and `@qadi/devtools`' collector; BEH-QD-229 — the Services screen shows timeouts beside retries (ADR-QD-094, CCR-QD-177)<br>1.2 (2026-10-04): BEH-QD-227/BEH-QD-228 — the spans move to `PortAccess.ts` and gain `qadi.interpreter`; BEH-QD-267 — `toPredicate`'s port reads are spans too (CCR-QD-153, ADR-QD-077)<br>1.1 (2026-09-08): BEH-QD-227/BEH-QD-228 — add the two missing port-touching leaves, `qadi.hasCustom`/`qadi.hasSignature`, and widen `PortCall` to the real five-member union (CCR-QD-131)<br>1.0 (2026-08-24): Initial release (CCR-QD-071) |
 
 _Previous: [29 — The Subject Simulator](./29-devtools-simulator.md)_
 
@@ -114,7 +114,10 @@ to a span.
 REQUIREMENT: An attribute the **subject** carries MUST emit no span.
 ```
 
-`readAttribute` consults the subject first and asks the port on a miss, and that
+> **Amended in CCR-QD-490 (ARCH-145, 2026-11-29).** The paragraph below said "`readAttribute` consults the subject first". The
+> attribute read is `LEAF_READS`'s `HasAttribute` entry, which consults the subject outside any traced call ([ADR-QD-211](../decisions/211-one-leaf-read-keyed-by-leaf-tag.md)).
+
+The attribute read, `LEAF_READS`'s `HasAttribute` entry, consults the subject first and asks the port on a miss, and that
 miss-only call is what preserves short-circuiting. A span on the fast path would
 mean "an attribute was read", which is a different claim — and would make the
 span and `portCallsTotal` disagree about what a port call is.
@@ -318,12 +321,20 @@ Pinned by `packages/core/test/EvaluationSpan.contract.test.ts` ("a denial logs p
 >
 > **Invariant:** [INV-QD-288](../invariants.md#inv-qd-288-a-scoped-port-read-never-reaches-its-port-without-a-resource-id)
 
+> **Amended in CCR-QD-490 (ARCH-145, 2026-11-29).** The first requirement said "A read of a resource-scoped port (`DecisionHistory` at
+> Resource scope, `RelationshipResolver`, `SignatureHistory`) whose resource is absent, has no `id`, or has an `id` that is not a
+> string MUST fail with `MissingResourceId`, whose `relation` is the name the leaf asks (the event, the relation or the meaning)."
+> The name is its port description's `leafName` (`ScopedName`), and `relation` carries it only when it is a string; otherwise
+> the read fails with a `MissingResourceId` that has no `relation` ([ADR-QD-211](../decisions/211-one-leaf-read-keyed-by-leaf-tag.md)).
+
 ```
 REQUIREMENT: A read of a resource-scoped port (`DecisionHistory` at Resource
              scope, `RelationshipResolver`, `SignatureHistory`) whose resource is
              absent, has no `id`, or has an `id` that is not a string MUST fail
-             with `MissingResourceId`, whose `relation` is the name the leaf asks
-             (the event, the relation or the meaning).
+             with `MissingResourceId`, whose `relation` is the name its port's
+             description states for the leaf (`ScopedName`'s `leafName`: the
+             event, the relation or the meaning) when that name is a string, and
+             is absent when it is not.
 
 REQUIREMENT: That read MUST leave exactly one span, the port's own, carrying the
              question the leaf asked (the description's `pose`, with
@@ -398,10 +409,14 @@ Every `PortCall` carries an `interpreter` — `"evaluate"`, `"toPredicate"`, `"r
 `undefined` when the span did not record one (an older `@qadi/core`, or a value
 outside the set), which reads as *not recorded* like every other field.
 
+> **Amended in CCR-QD-490 (ARCH-145, 2026-11-29).** The paragraph below said the custom and signature reads are `Effect.fn`
+> functions of their own beside the relationship read. They are entries of `LEAF_READS`, each its port's own `Effect.fn` made by
+> one builder, `leafRead` ([ADR-QD-211](../decisions/211-one-leaf-read-keyed-by-leaf-tag.md)).
+
 `CustomPredicateCall` and `SignatureHistoryCall` reuse the same `Effect.fn`
-span-and-collect pattern as the other three: `askCustom` and `askSignature` in
-`PortAccess.ts` are `Effect.fn("qadi.hasCustom")` /
-`Effect.fn("qadi.hasSignature")` just as `askRelationship` is, and
+span-and-collect pattern as the other three: the custom and signature entries of
+`LEAF_READS` in `PortAccess.ts` are `Effect.fn("qadi.hasCustom")` /
+`Effect.fn("qadi.hasSignature")`, made by `leafRead` as the relationship entry is, and
 `PortCalls.ts`'s single collector loop and per-port row table handle all five
 span names uniformly — there is no second mechanism for the two custom/signature
 leaves.
@@ -674,7 +689,10 @@ REQUIREMENT: A refused read MUST leave the port's own span, with its question
              ([BEH-QD-445](#beh-qd-445-a-missing-resource-id-fails-the-same-way-on-every-scoped-port)).
 ```
 
-`readActed`, `askRelationship` and `askSignature` call `readScoped` and route nothing
+> **Amended in CCR-QD-490 (ARCH-145, 2026-11-29).** The paragraph below named the acted, relationship and signature reads as
+> functions of their own. They are entries of `LEAF_READS`, read through `readLeaf` ([ADR-QD-211](../decisions/211-one-leaf-read-keyed-by-leaf-tag.md)).
+
+The acted, relationship and signature entries of `LEAF_READS` call `readScoped` and route nothing
 themselves. Each scoped port's row in `scopedCall` states its need as a closed union whose
 member the leaves' rows choose by type: an `"Always"` row has only the call that completes
 the request with its id, and a `"ByScope"` row also has the id-free call and
@@ -747,3 +765,111 @@ reads as absent and the rest are kept ([BEH-QD-228](#beh-qd-228-the-calls-are-re
 `@qadi/devtools` still reads every port span through it.
 
 Pinned by `packages/core/test/PortSpan.test.ts` ("reads a wrong-typed field as absent and keeps the others (BEH-QD-228)", "reads a value outside a literal union as absent, and keeps the others", "spell the subject and the interpreter once") and `packages/core/test/surface.test.ts` ("exports exactly these runtime values"); the package-private schema and the one public name of `PortSpanEncode.ts` are the barrel's, which `pnpm typecheck` holds and `node scripts/surface-diff.mjs compare` checks against the recorded baseline when a person or a phase runs it.
+
+## BEH-QD-826: Each scoped port's description states the name its leaves ask about, and the read and both judgements read it there
+
+> **Decision:** [ADR-QD-211](../decisions/211-one-leaf-read-keyed-by-leaf-tag.md) ·
+> **Scope:** [ADR-QD-203](../decisions/203-the-remaining-per-port-facts-live-on-the-port-description.md) ·
+> **Invariant:** [INV-QD-441](../invariants.md#inv-qd-441-the-name-missingresourceid-carries-is-stated-once-per-scoped-port-on-its-description)
+
+```ts
+export interface ScopedName<L> {
+  readonly leafName: (leaf: L) => string;
+}
+```
+
+```
+REQUIREMENT: Each resource-scoped port's description (`decisionHistoryPort`,
+             `relationshipResolverPort`, `signatureHistoryPort`) MUST state the
+             name its leaves ask about once, as `leafName`: an acted leaf's
+             `event`, a relationship leaf's `relation` and a signature leaf's
+             `meaning`. The two unscoped descriptions MUST state none.
+
+REQUIREMENT: The scoped read and both fixture judgements MUST read the name through
+             the port's description and MUST NOT spell a leaf member as the name,
+             and the name MUST be read only when the request has no usable
+             resource id.
+```
+
+`readScoped` requires `DescriptionOf<K> & ScopedName<ScopedLeafOf<K>>`, so a port whose leaf is newly stated as asking about one
+resource does not compile at its read until its description states the name. The fact is attached by an intersection at each
+declaration, `PortDescription<…> & ScopedName<…>`, and `makePortDescription` is unchanged, because a member in its argument is an
+excess-property error. `requireResourceId` takes the description as its third argument and calls `leafName` only on its failing
+branch, so a request with its id does no work for the name, and the acted judgement's site refusal reads the event through
+`decisionHistoryPort.leafName` too. Decided by `ScopedName` in `PortDescription.ts`, which `readScoped` requires and
+`requireResourceId` takes.
+
+Pinned by `packages/core/test/MissingResourceName.test.ts` ("a scoped read and its judgement, under each kind of leaf name"), whose
+literal table states each scoped port's name for a string leaf, and by `pnpm typecheck`, which refuses a scoped read through a
+description that states no name. Specified in ADR-QD-211 (CCR-QD-490).
+
+## BEH-QD-828: Each port read's call types: the three evaluator-only reads admit no translator, and an Any-scoped acted read cannot fail with MissingResourceId
+
+> **Decision:** [ADR-QD-211](../decisions/211-one-leaf-read-keyed-by-leaf-tag.md) ·
+> **Scope:** [ADR-QD-134](../decisions/134-a-resource-scoped-port-read-is-one-read.md) ·
+> **Invariant:** [INV-QD-426](../invariants.md#inv-qd-426-a-scoped-port-read-requires-a-resource-id-exactly-where-its-leafs-row-says)
+
+```ts
+export function readLeaf<L extends PortLeaf>(
+  interpreter: LeafReadTypes[L["_tag"]]["interpreter"],
+  subject: AuthSubject,
+  leaf: L,
+  resource: Resource | undefined,
+): LeafReadOf<L["_tag"], LeafReadError<L>>;
+```
+
+```
+REQUIREMENT: A read of a relationship, custom or signature leaf MUST admit the
+             evaluator alone: a read of one with `"toPredicate"` MUST NOT
+             compile. A read of an attribute or acted leaf MUST admit both
+             interpreters.
+
+REQUIREMENT: A read of an acted leaf of `scope: "Any"` MUST NOT have
+             `MissingResourceId` in its error channel, and a read of an acted leaf
+             of either scope MUST have it. Every read MUST answer its port's own
+             answer and fail with its port's own error, with `MissingResourceId`
+             exactly for a leaf that can ask about one resource.
+```
+
+`toPredicate` refuses a relationship, a custom predicate and a signature before it would ask, since none of them folds into a row
+filter, so the refusal is a compile error and no run-time check exists. An `Any`-scoped acted leaf asks about the subject alone and
+has no resource id to miss, so `toPredicate`'s public error type does not gain `MissingResourceId`. Decided by `LEAF_READS`'s type in
+`PortAccess.ts`, `LeafReadTypes` with `LeafInterpreters` and `LeafReadError`, which `readLeaf`'s signature reads.
+
+Pinned by `packages/core/test/PortAccess.tst.ts` ("a signature read admits no translator", "a relationship read admits no
+translator", "a custom read admits no translator", "an acted read of an Any-scoped leaf cannot fail for a missing resource id", "an
+acted read of either scope can fail for a missing resource id", "an attribute read answers the value and fails only as its resolver
+does", "a relationship read answers the relation and can fail for a missing resource id", "a custom read answers a boolean and
+cannot fail for a missing resource id", "a signature read answers the signatures and can fail for a missing resource id"), each
+negative pin beside its positive twin and read through `paramsOf(readLeaf)`. Specified in ADR-QD-211 (CCR-QD-490).
+
+## BEH-QD-829: Every port-reading leaf is read through one table keyed by its tag, each entry its port's own traced span
+
+> **Decision:** [ADR-QD-211](../decisions/211-one-leaf-read-keyed-by-leaf-tag.md) ·
+> **Scope:** [ADR-QD-109](../decisions/109-a-ports-span-is-projected-once-and-every-read-is-one-body.md) ·
+> **Invariant:** [INV-QD-425](../invariants.md#inv-qd-425-each-per-port-fact-is-stated-once)
+
+```
+REQUIREMENT: Every policy leaf that reads a port MUST be read through one
+             module-scope table keyed by its tag, whose key set is the keys of the
+             five descriptions' `asks`, through one accessor that indexes it by
+             the leaf's own tag, with no `Match`, no `switch` and no run-time
+             admissibility check.
+
+REQUIREMENT: Each entry MUST be its port's own traced span: an `Effect.fn` named
+             for the description's span and made once, at load, by one builder.
+             An attribute the subject carries MUST be answered outside that span,
+             opening none.
+```
+
+The six port-reading tags are `HasAttribute`, `HasActed`, `HasNotActed`, `HasRelationship`, `HasCustom` and `HasSignature`, and
+both acted tags share one entry. A tag added to a description's `asks` asks for its entry (TS2741). Each entry builds its request
+through the description's `asks` and calls `readScoped` or `readUnscoped`, the one body of
+[BEH-QD-789](#beh-qd-789-every-read-of-a-scoped-port-is-routed-by-its-leafs-row-in-the-leaf-needs-table). Span names, attribute maps and
+span counts are those of a read per port, for every tag; a trace's frames name the builder's line as each entry's definition and
+`readLeaf`'s dispatch line as its call site. `servePortRead` keeps `Effect.withSpan(d.span)`, since it answers a routed question
+and is not a leaf read. Decided by `LEAF_READS` in `PortAccess.ts`, built by `leafRead` and read through `readLeaf`.
+
+Pinned by `packages/core/test/PortAccess.test.ts` (the leaf-tag table of "a read's defect error is its port description's", one row
+per port, each keeping its title and its literals), `packages/core/test/PortAccess.tst.ts` and `pnpm typecheck`, which refuses a
+missing entry. Specified in ADR-QD-211 (CCR-QD-490).
