@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Result from "effect/Result";
 import * as FastCheck from "fast-check";
-import { evaluatePredicate, type Predicate } from "@qadi/core";
+import { currentSubjectLayer, makeSubject, EvaluationServicesNone, evaluate, hasResourceAttribute, exists, not, toPredicate, evaluatePredicate, type Predicate } from "@qadi/core";
 import { compileSql } from "../src/index.ts";
 import { leaf, treeOf } from "./generators.ts";
 import {
@@ -48,6 +48,48 @@ const mapRefused =
 layer(Layer.mergeAll(PgliteEngineTest, SqliteEngineTest), { timeout: "120 seconds" })(
   "INV-QD-047 against real SQL engines",
   (it) => {
+    it.effect("presence agrees with point evaluation and the real engine", () =>
+      Effect.gen(function* () {
+        const engine = yield* SqliteEngine;
+        const services = Layer.merge(
+          currentSubjectLayer(makeSubject({ id: "presence" })),
+          EvaluationServicesNone,
+        );
+        for (const column of ["tag", "level", "score"]) {
+          for (const policy of [
+            hasResourceAttribute(column, exists()),
+            not(hasResourceAttribute(column, exists())),
+          ]) {
+            const predicate = yield* toPredicate(policy).pipe(Effect.provide(services));
+            for (const row of [
+              ...ROWS_SQLITE,
+              {},
+              { [column]: undefined },
+              { [column]: "" },
+              { [column]: 0 },
+              { [column]: false },
+            ]) {
+              const decision = yield* evaluate(policy, { resource: row }).pipe(
+                Effect.provide(services),
+              );
+              assert.strictEqual(evaluatePredicate(predicate, row), decision._tag === "Allow");
+            }
+            const refused = yield* Effect.result(compileSql(predicate, { dialect: "sqlite", nullable: new Set() }));
+            assert.strictEqual(refused._tag, "Failure");
+            if (Result.isFailure(refused)) assert.strictEqual(refused.failure.refusal, "NullOnNonNullableColumn");
+            const rendered = yield* compileSql(predicate, {
+              dialect: "sqlite",
+              nullable: new Set(["level", "tag", "score"]),
+            });
+            assert.deepStrictEqual(
+              yield* engine.query(rendered),
+              ROWS_SQLITE.filter((row) => evaluatePredicate(predicate, row)).map((row) => row.id),
+            );
+          }
+        }
+      }),
+    );
+
     it.effect("S1: postgres (PGlite) returns exactly the reference's rows", () =>
       Effect.gen(function* () {
         const engine = yield* PgliteEngine;
