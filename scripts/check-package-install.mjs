@@ -144,6 +144,7 @@ const RUNTIME_PROBES = [
   "PORT_NAMES",
   "WIRE_VERSIONS",
   "decodeDecisionStream",
+  "describeKeyRefusal",
   "diffTraces",
   "effectiveEffect",
   "tabulatePorts",
@@ -596,6 +597,7 @@ import {
   type AskedOf,
   AttributeResolver,
   AttributeResolverNone,
+  attributeResolverPort,
   causeMessage,
   currentSubjectLayer,
   CustomPredicateNone,
@@ -608,6 +610,7 @@ import {
   decodeDecisionStream,
   decodeStoredRecordString,
   denyWhen,
+  describeKeyRefusal,
   diffTraces,
   effectiveEffect,
   encodeStoredRecordString,
@@ -623,7 +626,9 @@ import {
   hasRelationship,
   hasRole,
   hasSignature,
+  KeyRefusal,
   type LeafRequests,
+  makeSubjectId,
   permission,
   permitWhen,
   PORT_FIXTURES,
@@ -1293,6 +1298,29 @@ const unwrittenTag = Match.type<UnwrittenStaging>().pipe(
 expect("written stage shed", writtenTag(WrittenStaging.StageShed()), "StageShed");
 expect("written commit shed", writtenTag(WrittenStaging.CommitShed()), "CommitShed");
 expect("unwritten stage shed", unwrittenTag(UnwrittenStaging.StageShed()), "StageShed");
+
+// An exhaustive match over KeyRefusal compiles only while its four members are what the packed declaration says;
+// the port bound ships in the packed key, so a request past it is refused rather than keyed.
+const refusalTag = Match.type<KeyRefusal>().pipe(
+  Match.tagsExhaustive({
+    Circular: () => "Circular",
+    Unkeyable: () => "Unkeyable",
+    Unreadable: () => "Unreadable",
+    TooLarge: (r) => \`TooLarge \${r.limit}\`,
+  }),
+);
+expect("key refusal too large", refusalTag(KeyRefusal.TooLarge({ path: [], limit: 1 })), "TooLarge 1");
+expect(
+  "key refusal sentence",
+  describeKeyRefusal(KeyRefusal.TooLarge({ path: [], limit: 1 })),
+  "the request: too large to key within 1 code units",
+);
+const overBound = attributeResolverPort.key([makeSubjectId("alice"), "x".repeat(300_000)]);
+expect(
+  "port key refuses past its bound",
+  Result.isFailure(overBound) ? refusalTag(overBound.failure) : "keyed",
+  "TooLarge 262144",
+);
 const heldLatches = {
   started: await Effect.runPromise(Latch.make()),
   release: await Effect.runPromise(Latch.make()),
