@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-221                                                       |
-> | Revision       | 1.9                                                                |
+> | Revision       | 1.10                                                                |
 > | Effective Date | 2026-11-29                                                         |
 > | Status         | Accepted — amends ADR-QD-216, ADR-QD-094 and ADR-QD-133            |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.9 (2026-11-29): CCR-QD-501 completed: the close re-taken after the security audit's fix, its scores in the consequences<br>1.8 (2026-11-29): decision 9 extended after the security audit: a Set or Map whose size is not the number of members its iterator yields has no key, Unkeyable, once its members are copied within the budget, and the question key's fast path hands such a Set to the walk (CCR-QD-501)<br>1.7 (2026-11-29): CCR-QD-501 completed: the close re-taken after the third code review, its scores in the consequences<br>1.6 (2026-11-29): decision 9 extended after the third code review: the question key's fast path reads an array's length with ToNumber and a Set's size once, as the walk does, and answers only where the walk would key the same value to the same text; the walk is stated to succeed only when the text fits and to refuse a container whose claimed length or size is over the limit though its members would fit (CCR-QD-501)<br>1.5 (2026-11-29): CCR-QD-501: the close re-taken after the second code review, its scores in the consequences<br>1.4 (2026-11-29): decision 9 extended after the second code review: a key spends its own length before its name is written; an array length is coerced with ToNumber, so a bigint is Unreadable; a Date keys only when its own getTime and toISOString agree with its intrinsic time; a proxy whose ownKeys answer changes between calls is a named residual (CCR-QD-501)<br>1.3 (2026-11-29): CCR-QD-501 completed: the close's scores in its consequences<br>1.2 (2026-11-29): decision 9 added after the code review: a close concatenates and an object sorts by name, so arrays and objects close in linear time; a key counts its escapes; own keys are listed once; a Date whose time is not a number is refused; an array length is ToLength of one coercion and none passes 2^32 - 1; a Map entry is read by index. Complexity and Consequences state the Set and Map nest as O(limit x its depth), measured; decision 7's slot tally names arrays, and the Iterable.take row says how a cap at or below zero refuses (CCR-QD-501)<br>1.1 (2026-11-29): the Related list links BEH-QD-847 and INV-QD-450, which now exist, and the planning-local decision markers are removed; no decision changes (CCR-QD-501)<br>1.0 (2026-11-29): accepted (CCR-QD-501)                            |
+> | Change History | 1.10 (2026-11-29): decision 9 extended: a bigint too long for the key's limit is refused by its size before its decimal text is written, in the walk and in the question key's encoder, so the accepted stall and its named follow-up are closed; the own-key listing stays the one named exception (CCR-QD-501)<br>1.9 (2026-11-29): CCR-QD-501 completed: the close re-taken after the security audit's fix, its scores in the consequences<br>1.8 (2026-11-29): decision 9 extended after the security audit: a Set or Map whose size is not the number of members its iterator yields has no key, Unkeyable, once its members are copied within the budget, and the question key's fast path hands such a Set to the walk (CCR-QD-501)<br>1.7 (2026-11-29): CCR-QD-501 completed: the close re-taken after the third code review, its scores in the consequences<br>1.6 (2026-11-29): decision 9 extended after the third code review: the question key's fast path reads an array's length with ToNumber and a Set's size once, as the walk does, and answers only where the walk would key the same value to the same text; the walk is stated to succeed only when the text fits and to refuse a container whose claimed length or size is over the limit though its members would fit (CCR-QD-501)<br>1.5 (2026-11-29): CCR-QD-501: the close re-taken after the second code review, its scores in the consequences<br>1.4 (2026-11-29): decision 9 extended after the second code review: a key spends its own length before its name is written; an array length is coerced with ToNumber, so a bigint is Unreadable; a Date keys only when its own getTime and toISOString agree with its intrinsic time; a proxy whose ownKeys answer changes between calls is a named residual (CCR-QD-501)<br>1.3 (2026-11-29): CCR-QD-501 completed: the close's scores in its consequences<br>1.2 (2026-11-29): decision 9 added after the code review: a close concatenates and an object sorts by name, so arrays and objects close in linear time; a key counts its escapes; own keys are listed once; a Date whose time is not a number is refused; an array length is ToLength of one coercion and none passes 2^32 - 1; a Map entry is read by index. Complexity and Consequences state the Set and Map nest as O(limit x its depth), measured; decision 7's slot tally names arrays, and the Iterable.take row says how a cap at or below zero refuses (CCR-QD-501)<br>1.1 (2026-11-29): the Related list links BEH-QD-847 and INV-QD-450, which now exist, and the planning-local decision markers are removed; no decision changes (CCR-QD-501)<br>1.0 (2026-11-29): accepted (CCR-QD-501)                            |
 
 ---
 
@@ -180,6 +180,23 @@ key's reference definition (decision 1), so those three are reproduced on it by 
      iterator keeps its tag, its path and its read counts. The question key's fast path hands a `Set` whose written
      members differ in number from the `size` it read to the plain walk, so the refusal comes from the walk whichever
      writer a position reaches. A real `Set` or `Map` keys as it did, by the same writer.
+   - **A bigint too long for the limit is refused by its size, before its decimal text is written.** Both keys wrote a
+     bigint's text and only then checked its length, and writing it takes time in the size of the bigint: 114 s at 2^30
+     bits, V8's maximum, before the typed `TooLarge`. `decimalLongerThan(n, limit)` (`PortKey.ts`, package-private)
+     answers by one shift whether the magnitude is at least 2^`bits`, with `bits` the ceiling of `limit` × log2 10 plus
+     one, a power of two at or above 10^`limit`, whose text has more than `limit` digits. The walk asks it before it
+     writes a bigint's token and refuses with the overflow the text would have given: the same tag, path and limit, so
+     nothing a caller sees moves but the time. The question key's encoder asks it in `leafToken` and writes nothing for
+     such a bigint, so the plain walk, which asks too, refuses. The bound is one-sided: `true` is always right and `false`
+     proves nothing, and it takes the whole limit and not the room left after what the walk has spent, so it is a function
+     of the value and the limit alone and refuses nothing the walk's own count would keep. A bigint between 10^`limit` and
+     2^`bits` is written and refused by that count, a text of at most 262,145 digits at the port bound (22 ms, measured)
+     and 65,537 at the question bound (3.7 ms). A process keying a bigint of 2^30 bits as a subject attribute is refused
+     in 0.18 s whole, the shift 11 ms of it, against 114 s. The base's walk and the fixed one, and the base's question key
+     and the fixed one, were compared over bigints just below, at and just above 10^`limit` and 2^`bits`, positive and
+     negative, at 31 limits from -3 to 262,144, in nine positions (the root, an array, an array after a string, a nested
+     array, two in one array, an object, a `Set`, a `Map`'s value and its key) and three root paths: 81,373 comparisons of
+     the whole `Result` and no difference.
 
 **The order in `classify`**, for a container: the size check first (an array's `length`, a `Set`'s `size`, twice a `Map`'s
 `size`), then the bounded copy, then the check against what was copied, then the slot count. It is the only order in which
@@ -202,7 +219,8 @@ children), so a nest of them refuses in time linear in its text. A `Set` or `Map
 comparing two texts that share a first code unit copies each into one flat string, so a nest of them costs
 **O(limit × the depth of that nest)** in time, measured at about 2.4 s for a nest of `Set{child, Set{}}` 65,000 deep. A
 refusal therefore costs O(limit) reads and allocations, and O(limit) time apart from that nest, plus the items named under
-Consequences that stay O(the value's own size): an own-key listing, a `RegExp`'s strings and a bigint's decimal text. The
+Consequences that stay O(the value's own size): an own-key listing, a `RegExp`'s strings and the shift that measures a bigint,
+11 ms at its largest. The
 walk reads each getter, index, `size` and iterator at most as often as before: an array's `length` falls from two reads to
 one, an object's own keys from two listings to one, and a `RegExp`'s `source` and `flags`, each read twice, are unchanged.
 A host `return()` is never called, where a `for…of` with a `break` would call it, and neither is a `Map` entry's.
@@ -293,12 +311,11 @@ level.
   array with `[...rows]` in `decisionHistoryFromRecord` and `signatureHistoryFromRecord`, so a proxy whose `length` traps
   at 2^32 - 1 aborts the process (`SIGABRT`, 0.91 s). It is a fixture constructor's input, not a port request, so this
   decision does not cover it; fixing it needs a bound on the row count, which is a decision of its own. No RED row.
-- **A bigint at V8's maximum size stalls the thread and is accepted.** `String(big)` costs about 90 ns a bit: 31 ms at 2^20
-  bits, 1.0 s at 2^24, 5.0 s at 2^26, **24 s at 2^28 and 114 s at 2^30**, V8's maximum, with no abort at the default heap
-  and a typed `TooLarge` after. Both keys convert before they check. This is ADR-QD-216's accepted cost, O(the value's own
-  size). An O(1) refusal exists and is not done: compare the value against `10n ** BigInt(limit)` (0.4 ms for the
-  comparison, 0.4 ms to build the constant at 65,536 digits and 2.2 ms at 262,144), which would need the same check in the
-  question key's encoder. It is named as a follow-up.
+- **A bigint at V8's maximum size stalled the thread, and is fixed (decision 9).** `String(big)` costs about 90 ns a bit:
+  31 ms at 2^20 bits, 1.0 s at 2^24, 5.0 s at 2^26, **24 s at 2^28 and 114 s at 2^30**, V8's maximum, with no abort at the
+  default heap and a typed `TooLarge` after, because both keys converted before they checked. The O(1) refusal this
+  residual named is done: decision 9 refuses by the bigint's size before the text is written, in the walk and in the
+  question key's encoder, and a bigint of 2^30 bits is refused in 0.18 s. The measurement stays as what the base cost.
 - **An `ownKeys` trap that fabricates its key list lazily is accepted, with no RED row.** A proxy whose `ownKeys` returns
   an array-like claiming `L` keys makes V8 materialise `L` of them inside `Object.getOwnPropertyNames`: 14.0 s at
   `L` = 10^7 on the default heap, no finish in 90 s at 6.7 x 10^7, and an abort from 10^6 at a 64 MB heap. No JavaScript
