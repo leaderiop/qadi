@@ -288,15 +288,61 @@ export const decodeDecisionStream = (
 
 const isMessage = (frame: ReceivedFrame): boolean => frame.event === "message";
 
+/** The frames a reader holds while it waits for `synced`. */
+export interface HeldFrames {
+  /** Holds one frame: every `backlog` frame is kept, and the newest `capacity` `message` frames. */
+  readonly hold: (frame: ReceivedFrame) => void;
+  /** What is held, in arrival order. */
+  readonly frames: () => ReadonlyArray<ReceivedFrame>;
+}
+
 /**
- * Holds one frame received while waiting for `synced`: every `backlog` frame is
- * kept, and at most `capacity` `message` frames, the oldest going first.
+ * The frames held while waiting for `synced`: every `backlog` frame, and at most
+ * `capacity` `message` frames, the oldest going first.
  *
+ * Linear in the frames held: a hold is one step, the messages are a ring that
+ * overwrites its oldest, and `frames` merges the two back by arrival position.
  * Exported for core's tests, not from the package root.
  */
-export const holdEarly = (early: Array<ReceivedFrame>, frame: ReceivedFrame, capacity: number): void => {
-  early.push(frame);
-  if (early.filter(isMessage).length > capacity) early.splice(early.findIndex(isMessage), 1);
+export const makeHeld = (capacity: number): HeldFrames => {
+  interface Arrived {
+    readonly at: number;
+    readonly frame: ReceivedFrame;
+  }
+  const backlog: Array<Arrived> = [];
+  const messages: Array<Arrived> = [];
+  let arrived = 0;
+  // The ring index of the oldest message once the ring is full.
+  let oldest = 0;
+  return {
+    hold: (frame) => {
+      const entry = { at: arrived, frame };
+      arrived += 1;
+      if (frame.event !== "message") backlog.push(entry);
+      else if (messages.length < capacity) messages.push(entry);
+      else {
+        messages[oldest] = entry;
+        oldest = (oldest + 1) % capacity;
+      }
+    },
+    frames: () => {
+      const kept = [...messages.slice(oldest), ...messages.slice(0, oldest)];
+      const out: Array<ReceivedFrame> = [];
+      let next = 0;
+      const messagesBefore = (at: number): void => {
+        for (let entry = kept[next]; entry !== undefined && entry.at < at; entry = kept[next]) {
+          out.push(entry.frame);
+          next += 1;
+        }
+      };
+      for (const entry of backlog) {
+        messagesBefore(entry.at);
+        out.push(entry.frame);
+      }
+      messagesBefore(Number.POSITIVE_INFINITY);
+      return out;
+    },
+  };
 };
 
 const readFrames = Effect.fn("qadi.decisionStream.decode")(function* (
@@ -311,7 +357,7 @@ const readFrames = Effect.fn("qadi.decisionStream.decode")(function* (
   const live = yield* Queue.sliding<ReceivedFrame, Cause.Done>(capacity);
   const waited = yield* Deferred.make<void>();
   // Frames taken while waiting for the prelude, in arrival order.
-  const early: Array<ReceivedFrame> = [];
+  const held = makeHeld(capacity);
   // Changed only inside one synchronous step, by the collector or by the reader,
   // so no batch can land between reading the phase and changing it.
   const state: { synced: boolean; live: boolean; ended: Exit.Exit<void> | undefined } = {
@@ -337,11 +383,11 @@ const readFrames = Effect.fn("qadi.decisionStream.decode")(function* (
       if (frame.event === "synced") {
         // The prelude is complete: the held messages, then the rest of the batch, start the live half.
         state.synced = true;
-        goLive([...early.filter(isMessage), ...batch.slice(index + 1)]);
+        goLive([...held.frames().filter(isMessage), ...batch.slice(index + 1)]);
         Deferred.doneUnsafe(waited, Exit.void);
         return;
       }
-      holdEarly(early, frame, capacity);
+      held.hold(frame);
     }
   };
   // One fiber reads the frames for as long as the read lives, and the timeout
@@ -363,7 +409,7 @@ const readFrames = Effect.fn("qadi.decisionStream.decode")(function* (
   // No prelude in time, or the frames ended: the backlog is absent and every held
   // frame is live, so the bound applies to all of them.
   yield* Effect.sync(() => {
-    if (!state.live) goLive(early);
+    if (!state.live) goLive(held.frames());
   });
 
   const stream = Stream.fromQueue(live).pipe(
@@ -376,7 +422,7 @@ const readFrames = Effect.fn("qadi.decisionStream.decode")(function* (
 
   // The prelude completed: its `backlog` frames are the backlog, and a `message`
   // frame that arrived before `synced` is live, not history.
-  const backlog = yield* Effect.forEach(early.filter((frame) => frame.event === "backlog"), (frame) =>
+  const backlog = yield* Effect.forEach(held.frames().filter((frame) => frame.event === "backlog"), (frame) =>
     decodeRecord(frame.data));
   return { backlog: backlog.flatMap(Option.toArray).toSorted(storedRecordOrder), live: stream };
 });

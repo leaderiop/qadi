@@ -50,7 +50,7 @@ import {
   permission,
   StoredRecord,
 } from "../src/index.ts";
-import { holdEarly } from "../src/DecisionStream.ts";
+import { makeHeld } from "../src/DecisionStream.ts";
 import type {
   DecisionLog,
   DecisionLogEntries,
@@ -717,16 +717,16 @@ describe("decodeDecisionStream — the prelude (ADR-QD-097)", () => {
   });
 });
 
-describe("holdEarly, the frames held while waiting for synced", () => {
+describe("makeHeld, the frames held while waiting for synced", () => {
   const frame = (event: ReceivedFrame["event"], data: string): ReceivedFrame => ({ event, data });
   const m = (data: string) => frame("message", data);
   const b = (data: string) => frame("backlog", data);
 
-  /** Every frame pushed through `holdEarly` in turn: the data of what is held after the last. */
+  /** Every frame held in turn: the data of what is held after the last. */
   const held = (capacity: number, frames: ReadonlyArray<ReceivedFrame>): ReadonlyArray<string> => {
-    const early: Array<ReceivedFrame> = [];
-    for (const next of frames) holdEarly(early, next, capacity);
-    return early.map((f) => f.data);
+    const early = makeHeld(capacity);
+    for (const next of frames) early.hold(next);
+    return early.frames().map((f) => f.data);
   };
 
   it("under capacity every frame is held, in arrival order", () => {
@@ -754,6 +754,30 @@ describe("holdEarly, the frames held while waiting for synced", () => {
       held(1, [b("b1"), b("b2"), b("b3"), b("b4"), b("b5")]),
       ["b1", "b2", "b3", "b4", "b5"],
     );
+  });
+
+  it("100,000 backlog frames and capacity + 1000 messages are held in linear steps", () => {
+    let reads = 0;
+    // Each read of a frame's event is one step of the hold.
+    const counted = (event: ReceivedFrame["event"], data: string): ReceivedFrame => ({
+      get event() {
+        reads += 1;
+        return event;
+      },
+      data,
+    });
+    const capacity = 500;
+    const backlogFrames = 100_000;
+    const messageFrames = capacity + 1000;
+    const early = makeHeld(capacity);
+    for (let i = 0; i < backlogFrames; i += 1) early.hold(counted("backlog", `b${i}`));
+    for (let i = 0; i < messageFrames; i += 1) early.hold(counted("message", `m${i}`));
+    const kept = early.frames();
+    assert.isAtMost(reads, 2 * (backlogFrames + messageFrames), "holding frames took more than linear steps");
+    assert.strictEqual(kept.length, backlogFrames + capacity);
+    assert.strictEqual(kept[backlogFrames - 1]?.data, `b${backlogFrames - 1}`);
+    assert.strictEqual(kept[backlogFrames]?.data, `m${messageFrames - capacity}`);
+    assert.strictEqual(kept.at(-1)?.data, `m${messageFrames - 1}`);
   });
 });
 
