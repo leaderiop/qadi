@@ -344,3 +344,105 @@ the subject is not in the table of 98-01-PLAN.md: fix(98-12)!: a scoped read and
 - circular: test(98-08): pin each port read's call types 8434de02d7ef09e56316fec6fd703fe1f95e1af1 244 files, no cycle
 - circular: test(98-08): pin what a scoped read and its judgement do with the leaf's name f03d6e259b5b1c1f9a4357fce1d223149e414bb4 244 files, no cycle
 - red-rows: core 93, http 1 (94 tests in all, counted by `vitest list --staticParse=false -t "without a relation"`; the default static list shows one templated call site in each file)
+
+## Plan 09
+
+Every base pin of plan 08 and the two behaviour variants, each seen failing on a scratch variant of HEAD that differs by one planted
+edit, and the RED rows seen red on an unchanged clone of HEAD.
+
+### pin-relationship: a relationship read that admits a translator fails its negative pin
+- edit: askRelationship in packages/core/src/PortAccess.ts gains a leading interpreter: Interpreter parameter, its body unchanged, uncommitted
+- command: node scripts/run-tstyche.mjs
+- exit: 1
+- failing: 3 of 492 type tests in each tstyche pass, all in packages/core/test/PortAccess.tst.ts: the negative pin "a relationship read admits no translator" (line 83, "Type is callable with the given arguments"), its positive twin "a relationship read is called with its leaf and the resource" (line 79) and the result pin's call (line 136, ts(2554)), each moved by the added parameter
+```
+Error: Type is not callable with the given arguments.
+Expected 4 arguments, but got 3.
+  77 |
+```
+- result: seen failing
+
+### pin-custom: a custom read that admits a translator fails its negative pin
+- edit: askCustom in packages/core/src/PortAccess.ts gains a leading interpreter: Interpreter parameter, its body unchanged, uncommitted
+- command: node scripts/run-tstyche.mjs
+- exit: 1
+- failing: 3 of 492 type tests in each tstyche pass, all in packages/core/test/PortAccess.tst.ts: the negative pin "a custom read admits no translator" (line 114, "Type is callable with the given arguments"), its positive twin "a custom read is called with its leaf and the resource" (line 110) and the result pin's call (line 142, ts(2554)), each moved by the added parameter
+```
+Error: Type is not callable with the given arguments.
+Expected 4 arguments, but got 3.
+  108 |
+```
+- result: seen failing
+
+### pin-signature: a signature read that admits a translator fails its negative pin
+- edit: askSignature in packages/core/src/PortAccess.ts gains a leading interpreter: Interpreter parameter, its body unchanged, uncommitted
+- command: node scripts/run-tstyche.mjs
+- exit: 1
+- failing: 3 of 492 type tests in each tstyche pass, all in packages/core/test/PortAccess.tst.ts: the negative pin "a signature read admits no translator" (line 71, "Type is callable with the given arguments"), its positive twin "a signature read is called with its leaf and the resource" (line 67) and the result pin's call (line 148, ts(2554)), each moved by the added parameter
+```
+Error: Type is not callable with the given arguments.
+Expected 4 arguments, but got 3.
+  65 |
+```
+- result: seen failing
+
+### pin-any-acted: an acted read with no Any-scoped overload fails its Any-scoped result pin
+- edit: askActed's first overload, the one over an AnyActedLeaf answering Effect<ActedResult, DecisionHistoryUnavailable, DecisionHistory>, is deleted from packages/core/src/PortAccess.ts, so the call resolves to the general one, uncommitted
+- command: node scripts/run-tstyche.mjs
+- exit: 1
+- failing: 1 of 492 type tests in each tstyche pass: "an acted read of an Any-scoped leaf cannot fail for a missing resource id" (packages/core/test/PortAccess.tst.ts line 119), whose call now carries MissingResourceId; every other pin passes
+```
+Error: Type 'Effect<"Unknown" | "Acted" | "NotActed", DecisionHistoryUnavailable | MissingResourceId, DecisionHistory>' is not the same as type 'Effect<"Unknown" | "Acted" | "NotActed", DecisionHistoryUnavailable, DecisionHistory>'.
+  117 | test("an acted read of an Any-scoped leaf cannot fail for a missing resource id", () => {
+  118 |   expect(askActed("toPredicate", subject, anyActedLeaf, undefined)).type.toBe<
+```
+- result: seen failing
+
+### pin-results: each read whose result type moves fails its result pin
+- edit: in packages/core/src/PortAccess.ts readAttribute is declared Effect<void, ...> and its two branches piped through Effect.asVoid, askRelationship, askCustom and askSignature pipe their read through Effect.asVoid, and askActed's general overload answers Effect<void, ...> (its implementation signature widened to ActedResult | void so the Any-scoped overload stays compatible), uncommitted
+- command: node scripts/run-tstyche.mjs
+- exit: 1
+- failing: 5 of 492 type tests in each tstyche pass, the five result pins of packages/core/test/PortAccess.tst.ts: "an acted read of either scope can fail for a missing resource id" (line 125), "an attribute read answers the value and fails only as its resolver does" (line 131), "a relationship read answers the relation and can fail for a missing resource id" (line 137), "a custom read answers a boolean and cannot fail for a missing resource id" (line 143) and "a signature read answers the signatures and can fail for a missing resource id" (line 149); the Any-scoped acted pin passes
+```
+Error: Type 'Effect<void, DecisionHistoryUnavailable | MissingResourceId, DecisionHistory>' is not the same as type 'Effect<"Unknown" | "Acted" | "NotActed", DecisionHistoryUnavailable | MissingResourceId, DecisionHistory>'.
+  123 | test("an acted read of either scope can fail for a missing resource id", () => {
+  124 |   expect(askActed("evaluate", subject, actedLeaf, resource)).type.toBe<
+```
+- result: seen failing
+
+### subject-hit-span: an attribute read that opens a span on a subject hit fails the spanless-subject-hit rows
+- edit: readAttribute's subject-hit branch in packages/core/src/PortAccess.ts is piped through Effect.withSpan(attributeResolverPort.span), uncommitted (the clone's core src compiles clean); the run selects the two rows of that title, Evaluate.test.ts line 2942 and Predicate.test.ts line 1689
+- command: pnpm exec vitest run --project core --project http -t (an attribute the subject carries emits no span) --reporter=json --outputFile=/private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd98/v-span-vitest-83255.json
+- selected: 2, failed: 2
+- exit: 1
+```
+observability an attribute the subject carries emits no span: AssertionError: expected NativeSpan{ _tag: 'Span', …(12) } to equal undefined
+BEH-QD-267: translation's port reads are spans an attribute the subject carries emits no span: AssertionError: expected NativeSpan{ _tag: 'Span', …(12) } to equal undefined
+```
+- result: seen failing
+
+### scope-ignored: a resource-id check that ignores the scope fails the green Any-scope rows
+- edit: requireResourceId in packages/core/src/ScopedLeaf.ts fails whenever the id is absent, whatever the scope (its implementation's isResourceScoped(leaf) test dropped and the parameter renamed _leaf so the clone's core src compiles clean), uncommitted; the run excludes the RED rows and 64 rows fail, every one an Any-scope judgement row, 198 pass and 93 are skipped
+- command: pnpm exec vitest run --project core packages/core/test/MissingResourceName.test.ts -t ^(?!.*without a relation)
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯ Failed Tests 64 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |core| test/MissingResourceName.test.ts > a scoped read and its judgement, under each kind of leaf name > the judgement of a HasActed leaf at Any scope named "approved", at a site with no resource, answers "NotPerformed"
+ FAIL  |core| test/MissingResourceName.test.ts > a scoped read and its judgement, under each kind of leaf name > the judgement of a HasActed leaf at Any scope named "approved", on a resource with no id, answers "NotPerformed"
+```
+- result: seen failing
+
+### red: the RED rows on the base
+- command: pnpm exec vitest run --project core --project http -t without a relation --reporter=json --outputFile=/private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd98/pins-vitest-85252.json
+- selected: 94, failed: 94
+- exit: 1
+- counts: core 93, http 1, the two counts of the Plan 08 red-rows line, 94 selected and 94 failing, none passing
+- a read (the die): "the read of a HasActed leaf at Resource scope named 5, at a site with no resource, fails typed with a MissingResourceId without a relation" answers Died, its cause "Error: Schema validation failed at new MissingResourceId (Errors.ts:108) at requireResourceId (ScopedLeaf.ts:74) at PortAccess.ts:375 at qadi.acted", a defect inside the read's span
+- a judgement (the throw): "the judgement of a HasActed leaf at Resource scope named 5, at a site with no resource, fails typed with a MissingResourceId without a relation" answers Died, its cause "Error: Schema validation failed at new MissingResourceId (Errors.ts:108) at requireResourceId (ScopedLeaf.ts:74) at DecisionHistory.ts:448", thrown by the plain judgement call and read as a defect only because the row runs it under Effect.suspend
+- the http decode (the decode refusal): "ENFORCEMENT_ERROR_WIRE a MissingResourceId body decodes to the error without a relation" fails with "SchemaError: Missing key at [\"relation\"]"
+```
+a scoped read and its judgement, under each kind of leaf name the read of a HasActed leaf at Resource scope named 5, at a site with no resource, fails typed with a MissingResourceId without a relation: AssertionError: expected { _tag: 'Died', …(1) } to deeply equal { _tag: 'MissingResourceId', …(1) }
+a scoped read and its judgement, under each kind of leaf name the read of a HasActed leaf at Resource scope named a symbol, at a site with no resource, fails typed with a MissingResourceId without a relation: AssertionError: expected { _tag: 'Died', …(1) } to deeply equal { _tag: 'MissingResourceId', …(1) }
+a scoped read and its judgement, under each kind of leaf name the read of a HasActed leaf at Resource scope named undefined, at a site with no resource, fails typed with a MissingResourceId without a relation: AssertionError: expected { _tag: 'Died', …(1) } to deeply equal { _tag: 'MissingResourceId', …(1) }
+```
+- result: seen failing
