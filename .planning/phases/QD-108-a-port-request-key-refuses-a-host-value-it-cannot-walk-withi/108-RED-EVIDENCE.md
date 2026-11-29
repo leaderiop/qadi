@@ -124,3 +124,76 @@ Slot tally threshold: the limit (`held > budget.limit`). The fallback to twice t
 - `pnpm vitest run packages/core packages/devtools --reporter=json --outputFile=reports/108-green.json` exit 0, reader's counts `failed 0 total 5650 passed 5650 base-lost 0 red-not-green 0 red 24`.
 - `git diff --stat "$PHASE_BASE"..HEAD -- packages/devtools` and `-- packages/core/src/index.ts packages/core/test/surface.test.ts` are empty.
 - The twenty-four titles of RED (in process) and RED (child process) above all pass: the two `PortConformance.test.ts` custom-key rows, the ten `PortKey.test.ts` budget rows, the one `Question.test.ts` length row, and the eleven `PortKeyAbort.test.ts` rows (the child control stays green as before).
+
+## Review fixes
+
+Source review: `108-REVIEW.md` (committed at `15830306`). Each RED row below was added to its test file and run before
+its finding's source change, on a tree whose code for that path was still HEAD's (`git diff 15830306 -- packages/core/src`
+touched only the earlier findings' lines). Each failed by assertion, then passed after the fix, and the whole of
+`pnpm vitest run packages/core packages/devtools` stayed green after every finding.
+
+| Finding | File | Title | First failure line before the fix |
+| ------- | ---- | ----- | --------------------------------- |
+| WR-01 | `PortKey.test.ts` | a key name is counted as it is written, so one that escapes past the bound is refused at that key | `AssertionError: expected [] to deeply equal [ Array(1) ]` (refused at the root's final check, not at the key) |
+| WR-02 | `PortKey.test.ts` | an object's own keys are listed once, so its symbol check and its key read one answer | `AssertionError: expected 2 to equal 1` (two `ownKeys` trap calls; the second proxy keyed as `{}` at HEAD, probed) |
+| WR-03 | `PortKey.test.ts` | a Date whose time is not a number is refused, so it cannot forge the tokens after it | `AssertionError: expected { Object (success) } to deeply equal { Object (failure) }` (`[D1;,d2;]`, the text of `[new Date(1), 2]`) |
+| IN-01 | `PortKey.test.ts` | a length is taken as an array's own would be: a fraction is cut, and one at or under zero is empty | `AssertionError: expected { Object (success) } to deeply equal { Object (success) }` (`[s"a",s"b",s"c"]` for a length of 2.5) |
+| IN-02 | `PortKeyAbort.test.ts` | an array that claims an infinite length is unreadable, not walked | `AssertionError: the key aborted the process (signal SIGABRT, status null): expected 'SIGABRT' to equal null` |
+| IN-02 | `PortKeyAbort.test.ts` | an array that claims 2^33 elements is unreadable, not walked | `AssertionError: the key aborted the process (signal SIGABRT, status null): expected 'SIGABRT' to equal null` |
+| IN-05 | `PortKey.test.ts` | a Map's entries are read by index, so no entry's own iterator runs | `AssertionError: expected 1 to equal +0` (one call of the entry's own iterator) |
+
+The IN-02 rows aborted (64 MB heap) rather than hung: the lazy walk filled the heap with `u` tokens in under a second.
+
+**WR-04, the two new rows**, "a request holding a Set that claims 100,000 members and yields ten times the bound is refused
+after reading at most the bound of its members" and the `Map` twin. On a scratch copy of `PortKey.ts` with `copyCap`
+returning `Infinity`, both failed: `AssertionError: the refusal read more than its bound: expected 2621440 to be at most
+262144`, each. The file was restored from the kept copy: `cmp` printed nothing and `git diff -- packages/core/src/PortKey.ts`
+was empty. The two earlier rows are unchanged.
+
+**WR-01, the accounting chosen.** Spending the whole JSON name (`JSON.stringify(key).length + 1`), as first planned, moved
+one existing assertion, so it was not kept: `PortKey.test.ts` "names where the walk was when it counted the last entry in,
+and where a key was counted", `budgeted({ abcde: 1 }, 12, [7])`, expected `over([7])`, received `over([7, "abcde"])`
+(`PortKey.test.ts:595`). A key now spends its JSON name less the two quotes, plus 1: what it spent before for a name with no
+escape, and its escapes on top. The RED row passes and no existing assertion moved.
+
+**Text and refusal kept.** A fast-check comparison of HEAD's `walkKey` (from `git archive 15830306`) and the fixed one, over
+values of every container kind with unescaped key names and limits of none or 0 to 200: 200,000 runs after WR-01 and 50,000
+to 100,000 after each later finding, 0 differences in text, refusal tag or path. With arbitrary binary key names, 8 of
+100,000 runs differed, each only in the path of an `Over` refusal, which the escape accounting moves earlier.
+
+**Timing** (`requestKey`, Node 26.13.0, best of three, one machine; evidence only, no test asserts a time):
+
+| Value | Before (HEAD) | After | Answer after |
+| ----- | ------------- | ----- | ------------ |
+| `{a: child, b: 1}` nested 10,000 deep | 102 ms | 13 ms | keyed, 140,003 |
+| `{a: child, b: 1}` nested 20,000 deep | 568 ms | 15 ms | `TooLarge` at the root |
+| `{a: child, b: 1}` nested 28,000 deep | 1,144 ms | 24 ms | `TooLarge` at the root |
+| `{"\u0000": child, "\u0001": 1}` nested 10,000 deep | 236 ms | 8 ms | keyed, 240,003 |
+| `{"\u0000": child, "\u0001": 1}` nested 28,000 deep | 1,921 ms | 7 ms | `TooLarge` inside the nest (path length 26,986; before at the root) |
+| `{"\u0000": child}` nested 40,000 deep | 19 ms | 7 ms | `TooLarge` inside the nest (path length 29,127; before at the root) |
+| `[child, 1]` nested 43,690 deep (the deepest that keys) | 708 ms | 19 ms | keyed, 262,143 |
+| `[child, 1]` nested 43,691 deep | 690 ms | 20 ms | `TooLarge` at the root |
+| `Set{child, 1}` nested 40,000 deep | 795 ms | 35 ms | `TooLarge` at the root |
+| `Map{child=1}` nested 40,000 deep | 47 ms | 45 ms | `TooLarge` at the root |
+
+The residual, a `Set` or `Map` whose members' texts share a first code unit, so V8 flattens both to compare them:
+
+| Value | Before (HEAD) | After | Answer after |
+| ----- | ------------- | ----- | ------------ |
+| `Set{child, Set{}}` nested 20,000 deep | 271 ms | 216 ms | keyed, 140,003 |
+| `Set{child, Set{}}` nested 37,449 deep | 1,199 ms | 820 ms | `TooLarge` at the root |
+| `Set{child, Set{}}` nested 40,000 deep | 1,417 ms | 959 ms | `TooLarge` at the root |
+| `Set{child, Set{}}` nested 60,000 deep | 3,133 ms | 2,106 ms | `TooLarge` at the root |
+| `Set{child, Set{}}` nested 65,000 deep | 3,715 ms | 2,412 ms | `TooLarge` at the root |
+| `Map{child=1, Map{}=1}` nested 20,000 deep | 704 ms | 459 ms | `TooLarge` at the root |
+| `Map{child=1, Map{}=1}` nested 40,000 deep | 1,088 ms | 692 ms | `TooLarge` inside the nest |
+
+`Set{child, 1}` is fast after the fix because its members differ in their first code unit and V8 compares without
+flattening; `Set{child, Set{}}` is the worst case measured, O(limit × the nesting depth), about 2.4 s at 65,000 deep.
+
+**Gates after the review fixes**, run in the main checkout at `4cff6c98`, each from the repo root with `< /dev/null`
+after two quiet checks for vitest and Stryker: `pnpm vitest run packages/core packages/devtools` 0 (201 files, 5,689 tests),
+`pnpm test:tstyche` 0 (83 files, 454 passed, 2 skipped), `pnpm test:bdd` 0 (570 tests), `pnpm typecheck` 0, `pnpm lint` 0,
+`pnpm circular` 0, `pnpm coverage` 0 (314 files, 7,998 tests, thresholds held), `pnpm spec:verify:strict` 0,
+`node scripts/spec-revise.mjs --check` 0, `pnpm spec:examples` 0, `pnpm spec:website-examples` 0, `pnpm spec:api` 0,
+`pnpm spec:package` 0. Stryker was not run.

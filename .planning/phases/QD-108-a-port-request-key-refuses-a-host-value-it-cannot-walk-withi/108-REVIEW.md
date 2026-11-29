@@ -213,6 +213,31 @@ The guide and the changeset read as though no host value can abort the process a
 **Issue:** It asserts `Exit.isSuccess(captured)` only. Its title says "served live", but a capture that answered from a default would pass too.
 **Fix:** `assert.deepStrictEqual(captured, Exit.succeed(true))`, as the sibling row at `:1024` does.
 
+
+## Fix disposition
+
+Fixed 2026-11-29 in the main checkout (`workflow.use_worktrees` is `false`), commits `728d41af..4cff6c98`. The RED text of
+each new row, the timing tables and the equivalence run are in `108-RED-EVIDENCE.md` under `## Review fixes`. No existing
+assertion moved.
+
+| Finding | Status | Commit | Note |
+| ------- | ------ | ------ | ---- |
+| WR-01 | fixed: requires human verification | `c8186b38`; docs `28d58ec3`, `4cff6c98` | Objects sort by JSON name and every close concatenates, so arrays and objects close in linear time (28,000-deep two-key nest: 1.14 s to 24 ms). A key spends its JSON name **less its two quotes**, plus 1, not `JSON.stringify(key).length + 1`: the full count moved `budgeted({ abcde: 1 }, 12, [7])` from `over([7])` to `over([7, "abcde"])`, so it was not kept. The names are sorted at close, from the names computed as each key is visited, so no name is built for a key the budget has not reached. `Set`/`Map` nests stay O(limit × depth), worst measured 2.4 s at 65,000 deep, stated in the module comment, ADR-QD-221, BEH-QD-847 and INV-QD-450. |
+| WR-02 | fixed: requires human verification | `228c3eaf` | One `Reflect.ownKeys` listing. The planned RED outcome ("refuses `symbol-key` after the fix") cannot happen: the trap's first answer, `["a"]`, is the only one the fixed walk reads, so it keys `{"a":d1;}` with 1 call. The row asserts that, plus a proxy whose second answer is `[sym]`, which keyed as `{}` at HEAD. |
+| WR-03 | fixed | `e8a6a014` | A non-number `getTime` is `Unkeyable` (`instance`). The row overrides `getTime` on an instance with `Object.defineProperty` rather than a subclass, since a subclass returning a string needs a cast. |
+| WR-04 | fixed | `5ce6c2f2` | Two new rows (`Set` and `Map`, ten times the bound); both fail with the copy cap removed; the two existing rows are unchanged. |
+| IN-01 | fixed: requires human verification | `701b5908` | `ToLength` of one `Number(...)` coercion. |
+| IN-02 | fixed | `701b5908` | A length past 2^32 - 1 is `Unreadable` ("Invalid array length") at its path, returned rather than thrown; `canonicalKey`'s doc says it is not total on a lying container. Child rows for `Infinity` and 2^33. |
+| IN-03 | fixed | `4cff6c98` | Decision 7 names arrays in the slot tally. |
+| IN-04 | fixed | `28d58ec3`, `4cff6c98` | `copyCap`'s comment and the `Iterable.take` row. |
+| IN-05 | fixed: requires human verification | `72278f79` | `entry[0]`/`entry[1]`, read when the frame is built, as destructuring read them. A non-array entry is `Unreadable` rather than `M{u=u}`, which index reads alone would have keyed. |
+| IN-06 | fixed | `28d58ec3`, `4cff6c98` | Module comment, `requestKey`'s doc, changeset and guide name the residuals; changeset and guide gain the `Date` clause. |
+| IN-07 | fixed | `28d58ec3` | `PORT_KEY_BOUND`'s doc gives the ADR's rule. |
+| IN-08 | fixed | `1206ccc6` | Both rows came from this phase's 108-06 plan and neither is a RED regression. The second now asserts only `isAtLeast(PORT_KEY_BOUND, 2 * QUESTION_KEY_BOUND)`. |
+| IN-09 | fixed | `5c1a2f2a` | `for (const name of PORT_NAMES) checkPort(name)`. |
+| IN-10 | fixed | `d1999d77` | `assert.deepStrictEqual(captured, Exit.succeed(true))`. |
+| (extra) | fixed | `728d41af` | `SignatureHistory.test.ts`'s comment says an over-bound typed id is refused. |
+
 ---
 
 _Reviewed: 2026-11-29T18:30:00Z_
