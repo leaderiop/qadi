@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-220                                                       |
-> | Revision       | 1.1                                                                |
+> | Revision       | 1.2                                                                |
 > | Effective Date | 2026-11-29                                                         |
 > | Status         | Accepted — amends ADR-QD-097                                       |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.1 (2026-11-29): revised after review: one forked collector replaces the masked pull loop, so the timeout never interrupts the frames' upstream (CCR-QD-500)<br>1.0 (2026-11-29): accepted (CCR-QD-500)                            |
+> | Change History | 1.2 (2026-11-29): CCR-QD-500 completed: the close's scores in its consequences<br>1.1 (2026-11-29): revised after review: one forked collector replaces the masked pull loop, so the timeout never interrupts the frames' upstream (CCR-QD-500)<br>1.0 (2026-11-29): accepted (CCR-QD-500)                            |
 >
 > **Revised 2026-11-29 (1.1), after review: the forked collector replaced the masked pull loop.** Pulling the frames on the
 > reading fiber under the timed wait let `syncTimeout` interrupt the caller's upstream pull: a concurrent stage in the frames
@@ -117,7 +117,19 @@ The installed `effect` (4.1.2) was read for a module that does each of these bef
 - The timeout never interrupts the frames' upstream.
 - A slow reader loses the oldest live frames silently, as it does on the server.
 - Two public options gain `capacity`, optional and defaulting to the server's bound.
-- The mutation scores are added when the phase closes.
+
+**The close (2026-11-29).** The same two Stryker invocations as the base, one at a time and alone, over the two files the
+change touches, compared with the base: `packages/core/src/DecisionStream.ts` 97.22 at the base (70 killed, 2 survived) and
+98.10 at the close (154 killed, 1 timeout, 3 survived, 15 ignored), and `packages/devtools/src/model/Source.ts` 100 at
+both (80 killed at the base, 94 at the close), so neither file fell. On the 183 and 23 lines the change added there were
+132 and 14 mutants; none is uncovered and the three that survive are argued equivalent in the sentences after this one. The first close run left
+10 survivors; four tests killed seven of them (three in `DecisionStream.test.ts`: the refused capacity's reason, a zero
+`syncTimeout` still reading a prelude the frames already hold, and the held prelude let go once it is read; one in
+`Source.test.ts`: the same reason). Each of the three equivalents is in the phase's record with its argument: the ring
+write that replaces `push` while the ring is under capacity (the same frames in the same order), `entry.at <= at` in
+`messagesBefore` (an arrival counter that no two held entries share), and the collector's `state` initialiser with its
+three fields removed (`undefined` tests the same way as the `false` it replaces). Nothing was re-baselined and no
+`Stryker disable` exists.
 
 ## Related
 
