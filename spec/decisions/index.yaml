@@ -670,3 +670,7 @@ entries:
     file: "210-the-signature-answer-goes-into-the-one-verdict-row.md"
     title: "The signature answer goes into the one verdict row"
     status: "Accepted — amends ADR-QD-020, ADR-QD-058, ADR-QD-094, ADR-QD-167, ADR-QD-189 and INV-QD-353; keeps ADR-QD-099 and ADR-QD-109"
+  - id: "ADR-QD-211"
+    file: "211-one-leaf-read-keyed-by-leaf-tag.md"
+    title: "One leaf read keyed by leaf tag, and the missing-resource name stated once"
+    status: "Accepted — amends ADR-QD-109, ADR-QD-134, ADR-QD-189, ADR-QD-203 and INV-QD-425; keeps ADR-QD-060 and ADR-QD-099"
