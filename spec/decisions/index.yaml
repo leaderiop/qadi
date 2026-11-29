@@ -673,4 +673,4 @@ entries:
   - id: "ADR-QD-219"
     file: "219-audit-staging-runs-under-its-own-breaker.md"
     title: "Audit staging runs under its own breaker"
-    status: "Accepted — amends ADR-QD-056, ADR-QD-126, ADR-QD-158 and ADR-QD-161"
+    status: "Accepted — amends ADR-QD-056, ADR-QD-126, ADR-QD-158, ADR-QD-159 and ADR-QD-161; amended 2026-11-29 (CCR-QD-499)"

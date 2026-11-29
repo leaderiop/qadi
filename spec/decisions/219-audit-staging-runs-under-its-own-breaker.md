@@ -5,12 +5,12 @@
 > | Property       | Value                                                                              |
 > | -------------- | ---------------------------------------------------------------------------------- |
 > | Document ID    | QADI-ADR-219                                                                       |
-> | Revision       | 1.1                                                                                |
+> | Revision       | 1.2                                                                                |
 > | Effective Date | 2026-11-28                                                                         |
-> | Status         | Accepted — amends ADR-QD-056, ADR-QD-126, ADR-QD-158 and ADR-QD-161               |
+> | Status         | Accepted — amends ADR-QD-056, ADR-QD-126, ADR-QD-158, ADR-QD-159 and ADR-QD-161; amended 2026-11-29 (CCR-QD-499) |
 > | Author         | Qadi Engineering                                                                   |
 > | Classification | Architecture Decision Record                                                       |
-> | Change History | 1.1 (2026-11-29): CCR-QD-499 completed: the close measured<br>1.0 (2026-11-28): accepted (CCR-QD-499)                                            |
+> | Change History | 1.2 (2026-11-29): amended: three breakers, the commit after the trail permit (CCR-QD-499)<br>1.1 (2026-11-29): CCR-QD-499 completed: the close measured<br>1.0 (2026-11-28): accepted (CCR-QD-499)                                            |
 
 ---
 
@@ -140,11 +140,57 @@ The installed `effect` (4.1.2) was read for a module that does each of these bef
   mutant, so no file fell. Of the 71 mutants on the 191 lines the change added, 44 were killed and 27 ignored as static; none
   survived and none was uncovered. No test was added to close a survivor and nothing was re-baselined.
 
+## Amendment (2026-11-29, CCR-QD-499)
+
+This decision is amended, not replaced: its title, its number, its 13 decision items and its accepted text stand as written
+above, and the reading below governs where they differ.
+
+- **Three breakers.** Staging gets two breakers, not one: a stage breaker for `stage` and a commit breaker for `commit`, both
+  built only when `AuditStagingPort` is wired, beside the trail's, which is always built. Each permit covers one store call, so
+  each breaker's probe bound is `storeCallTimeout`. Items 1, 2 and 4 read with "the staging breaker" as the breaker of the call
+  they name: a failed `stage` counts against the stage breaker, a failed `commit` against the commit breaker, and the three
+  are independent.
+- **Why.** With one staging breaker, each record's successful `stage` reset the count that the previous record's failed
+  `commit` had raised. At any `failureThreshold` above one a hung commit therefore never opened the breaker, and every record
+  waited the full deadline on its commit. It was found in review and reproduced at the default options: twenty records, twenty
+  `CommitFailed`, no shed. Now five failed commits open the commit breaker and the records after them end `Written/CommitShed`
+  without waiting, the stage breaker staying closed.
+- **The commit after the trail permit.** Item 1's "outside the trail permit" is now true of the commit as well. The trail
+  permit's use answers the rest of the record, and the commit runs once that permit is released; the outcome is emitted once,
+  after it. Before, the commit's permit was taken inside the trail's scope. That harmed no trail state, but the trail permit's
+  span covered the commit.
+- **Metrics.** The staging breaker's metric, never released, is replaced by `stageBreakerTransitionsTotal`
+  (`qadi_audit_stage_circuit_breaker_transitions_total`, "Stage circuit breaker state transitions, by the state transitioned
+  to.") and `commitBreakerTransitionsTotal` (`qadi_audit_commit_circuit_breaker_transitions_total`, "Commit circuit breaker
+  state transitions, by the state transitioned to."). The trail's keeps its id and its description. Item 8 reads accordingly:
+  three module-scope declarations sharing `CIRCUIT_BREAKER_STATUSES`.
+- **Words.** The lost clause of a shed stage is `stage breaker open`, where item 10 wrote `staging breaker open`. The commit-shed
+  warn line of item 11 ends "because the commit breaker is open". `CommitShed` stays not lost.
+- **The doubles.** `AuditPortReply.HeldUninterruptibly({ started, release })` is `Held` that no interruption, a deadline
+  included, can stop. It is the one way a scripted test makes a probe outlive its deadline, which pins the claimed window at one
+  deadline from both sides. Item 12's `Held` is unchanged.
+- **Alternative rejected: one staging breaker whose stage success counts only once the record's staging settles** (after a
+  successful commit, or after an unwritten trail). It would keep a single staging instance, but it needs an `attempt` that
+  defers its success until the record's staging settles. That is breaker code of staging's own, which item 1 rules out, and the
+  deferral would have to be carried across the trail write.
+
+### Effect modules checked (amendment)
+
+Places are in `node_modules/effect/src`, as above.
+
+| Mechanism | Module and place | Used, or why not |
+| --------- | ---------------- | ---------------- |
+| Building the two staging breakers as one record | `Effect.all`, `Effect.ts:507` | Used: the stage and commit breakers are built together, each only when staging is wired. |
+| Running the rest of a record once the trail permit's scope has closed | `Effect.flatten`, `Effect.ts:3084` | Used: the permit's use returns the rest of the record as an effect, which runs after the permit is released. |
+| A scripted call no interruption can stop | `Effect.uninterruptible`, `Effect.ts:15427` | Used: the arm of `AuditPortReply.HeldUninterruptibly`. |
+| A doubled probe bound in a window test | `Duration.times`, `Duration.ts:1890` | Not used in shipped code: used only in the discrimination runs, to show the window tests fail under a doubled bound. |
+
 ## Related
 
 - [ADR-QD-056](./056-audit-companion-package.md), amended
 - [ADR-QD-126](./126-an-audit-store-call-has-a-deadline.md), amended
 - [ADR-QD-158](./158-the-breakers-rules-are-one-transition-function.md), amended
+- [ADR-QD-159](./159-the-sink-emitter-reports-what-it-contains.md), amended
 - [ADR-QD-161](./161-audit-reports-cores-refusal-and-decides-lost-once.md), amended
 - [ADR-QD-099](./099-entry-points-are-a-closed-list.md)
 - [BEH-QD-251](../behaviors/33-audit-pipeline.md#beh-qd-251-a-tripped-circuit-breaker-skips-the-write-not-the-stage-and-its-transitions-are-atomic-under-concurrency)
