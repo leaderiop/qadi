@@ -18,6 +18,7 @@ import { questionKeyParts } from "../src/Question.ts";
 import type { EvaluateOptions, Question, QuestionOptions } from "../src/Question.ts";
 import type { Resource } from "../src/Resource.ts";
 import { policyArbitrary, subjectWith, testLayer } from "./helpers.ts";
+import { coercingLength } from "./hostileKeys.ts";
 
 const subject = subjectWith({});
 const policy = hasRole("admin");
@@ -1227,5 +1228,16 @@ describe("the encoder behind questionKey (ADR-QD-216)", () => {
       assert.isTrue(Result.isFailure(parts) && Result.isFailure(key));
       if (Result.isFailure(parts) && Result.isFailure(key)) assert.deepStrictEqual(parts.failure, key.failure);
     });
+  });
+});
+
+describe("the question key reads an array length once", () => {
+  const COERCED = "an array length was coerced more than once";
+
+  it("a subject attribute whose array length coerces anew on every read is coerced once", () => {
+    const { array, coercions } = coercingLength([1, 2, 3], () => 3);
+    const key = questionKey(questionOf(subjectWith({ attributes: { list: array } }), policy));
+    assert.strictEqual(coercions.count, 1, COERCED);
+    assert.deepStrictEqual(key, questionKey(questionOf(subjectWith({ attributes: { list: [1, 2, 3] } }), policy)));
   });
 });

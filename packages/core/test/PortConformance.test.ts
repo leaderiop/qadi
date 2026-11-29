@@ -513,6 +513,45 @@ describe("request keys", () => {
   });
 });
 
+// `JSON.parse` stands for a JavaScript caller the types cannot stop, and a key is refused, never thrown.
+describe("a custom request key that cannot read its subject refuses", () => {
+  const THREW = "the custom request key threw instead of refusing";
+  const keyOf = (
+    subject: unknown,
+  ): { readonly thrown: unknown; readonly key: Result.Result<string, KeyRefusal> | undefined } => {
+    const untyped = JSON.parse('["isOwner", null, null, null]');
+    untyped[1] = subject;
+    try {
+      return { thrown: undefined, key: customPredicatePort.key(untyped) };
+    } catch (error) {
+      return { thrown: error, key: undefined };
+    }
+  };
+  const refusalOf = (got: ReturnType<typeof keyOf>) => {
+    assert.isUndefined(got.thrown, THREW);
+    if (got.key === undefined || Result.isSuccess(got.key)) return assert.fail("the request was keyed");
+    return got.key.failure;
+  };
+
+  it("a subject whose id getter throws is Unreadable at the request root, never a throw", () => {
+    const subject = Object.defineProperty(JSON.parse("{}"), "id", {
+      get: () => {
+        throw new Error("id getter boom");
+      },
+    });
+    const refusal = refusalOf(keyOf(subject));
+    if (refusal._tag !== "Unreadable") return assert.fail(`refused as ${refusal._tag}`);
+    assert.deepStrictEqual(refusal.path, []);
+    assert.strictEqual(refusal.message, "id getter boom");
+  });
+
+  it("a null subject from an untyped caller is Unreadable at the request root, never a throw", () => {
+    const refusal = refusalOf(keyOf(JSON.parse("null")));
+    if (refusal._tag !== "Unreadable") return assert.fail(`refused as ${refusal._tag}`);
+    assert.deepStrictEqual(refusal.path, []);
+  });
+});
+
 /**
  * `CustomPredicateError` has no `cause` field, so a failure's cause is
  * rendered into `reason` — and the rendering must be total, or a failure

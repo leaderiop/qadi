@@ -12,12 +12,22 @@ import * as Hash from "effect/Hash";
 import * as Result from "effect/Result";
 import * as FastCheck from "fast-check";
 import { vi } from "vitest";
+import { makeSubject } from "../src/AuthSubject.ts";
+import { customPredicatePort } from "../src/CustomPredicate.ts";
 import { describeKeyRefusal, KeyRefusal } from "../src/PortDescription.ts";
 import type { WirePath } from "../src/JsonRefusal.ts";
 import { canonicalKey, walkKey } from "../src/PortKey.ts";
 import { QUESTION_KEY_BOUND } from "../src/Question.ts";
 import { unnamedInstance } from "./fixtureJudgement.ts";
 import { hostile, hostileError } from "./helpers.ts";
+import {
+  claimedLength,
+  lengthReads,
+  lyingMap,
+  lyingSet,
+  objectClaimChain,
+  setClaimChain,
+} from "./hostileKeys.ts";
 
 /** Why the key refused `v`, asserting it did. */
 const refusalOf = (v: unknown): KeyRefusal => {
@@ -621,5 +631,184 @@ describe("walkKey — the budget (ADR-QD-216)", () => {
       assert.deepStrictEqual(budgeted(hostileValue, 1000), full);
     }
     assert.deepStrictEqual(budgeted(getter, 1000), Result.fail(KeyRefusal.Unreadable({ path: ["a"], message: "boom" })));
+  });
+});
+
+describe("a port request key walks under a budget", () => {
+  // The bound a port request key walks under, in UTF-16 code units.
+  const PORT_BOUND = 262_144;
+  const KEYED = "the request was keyed in full: no budget refused it";
+  const REREAD = "a size was read more than once";
+  const OVERREAD = "the refusal read more than its bound";
+  const alice = makeSubject({ id: "alice", roles: [], permissions: [], attributes: {} });
+  const ask = (params: unknown) => customPredicatePort.key(["p", alice, undefined, params]);
+  const outcome = (key: Result.Result<string, KeyRefusal>): string => (Result.isSuccess(key) ? "keyed" : key.failure._tag);
+  const limitOf = (key: Result.Result<string, KeyRefusal>): unknown =>
+    Result.isFailure(key) ? Reflect.get(key.failure, "limit") : undefined;
+  const textOf = (key: Result.Result<string, KeyRefusal>): string =>
+    Result.isSuccess(key) ? key.success : assert.fail(`refused: ${key.failure._tag}`);
+
+  it(
+    "a request holding a million-element array is refused after reading at most the bound of its elements",
+    () => {
+      const reads = { indexes: 0 };
+      const counted = new Proxy(Array.from({ length: 1_000_000 }, () => 1), {
+        get: (target, key, receiver) => {
+          if (typeof key === "string" && /^\d+$/.test(key)) reads.indexes++;
+          return Reflect.get(target, key, receiver);
+        },
+      });
+      const got = ask(counted);
+      assert.strictEqual(outcome(got), "TooLarge", KEYED);
+      assert.strictEqual(limitOf(got), PORT_BOUND);
+      assert.isAtMost(reads.indexes, PORT_BOUND, OVERREAD);
+    },
+    60_000,
+  );
+
+  it(
+    "a request holding a Set of 100,000 members is refused after reading at most the bound of its members",
+    () => {
+      const { set, counts } = lyingSet(100_000, 100_000);
+      const got = ask(set);
+      assert.strictEqual(outcome(got), "TooLarge", KEYED);
+      assert.strictEqual(limitOf(got), PORT_BOUND);
+      assert.isAtMost(counts.nexts, PORT_BOUND, OVERREAD);
+    },
+    60_000,
+  );
+
+  it(
+    "a request holding a Map of 100,000 entries is refused after reading at most the bound of its entries",
+    () => {
+      const { map, counts } = lyingMap(100_000, 100_000);
+      const got = ask(map);
+      assert.strictEqual(outcome(got), "TooLarge", KEYED);
+      assert.strictEqual(limitOf(got), PORT_BOUND);
+      assert.isAtMost(counts.nexts, PORT_BOUND, OVERREAD);
+    },
+    60_000,
+  );
+
+  it(
+    "a request holding a Set of 300,000 members is refused without iterating one",
+    () => {
+      const { set, counts } = lyingSet(300_000, 300_000);
+      const got = ask(set);
+      assert.strictEqual(outcome(got), "TooLarge", KEYED);
+      assert.strictEqual(limitOf(got), PORT_BOUND);
+      assert.strictEqual(counts.iterated, 0, OVERREAD);
+    },
+    60_000,
+  );
+
+  it(
+    "a request holding a Map of 150,000 entries is refused without iterating one",
+    () => {
+      const { map, counts } = lyingMap(150_000, 150_000);
+      const got = ask(map);
+      assert.strictEqual(outcome(got), "TooLarge", KEYED);
+      assert.strictEqual(limitOf(got), PORT_BOUND);
+      assert.strictEqual(counts.iterated, 0, OVERREAD);
+    },
+    60_000,
+  );
+
+  it(
+    "a request holding objects nested 100,000 deep is refused",
+    () => {
+      let nested: unknown = 1;
+      for (let depth = 0; depth < 100_000; depth++) nested = { a: nested };
+      const got = ask(nested);
+      assert.strictEqual(outcome(got), "TooLarge", KEYED);
+      assert.strictEqual(limitOf(got), PORT_BOUND);
+    },
+    60_000,
+  );
+
+  it(
+    "a request holding arrays nested 300,000 deep is refused",
+    () => {
+      let nested: unknown = 1;
+      for (let depth = 0; depth < 300_000; depth++) nested = [nested];
+      const got = ask(nested);
+      assert.strictEqual(outcome(got), "TooLarge", KEYED);
+      assert.strictEqual(limitOf(got), PORT_BOUND);
+    },
+    60_000,
+  );
+
+  it(
+    "a request reads each array length once",
+    () => {
+      const { array, reads } = lengthReads([1, 2, 3]);
+      const text = textOf(ask(array));
+      assert.strictEqual(reads.count, 1, REREAD);
+      assert.strictEqual(text, textOf(ask([1, 2, 3])));
+    },
+    60_000,
+  );
+
+  it(
+    "a request holding a chain of objects that each claim 30,000 keys is refused after entering at most the bound of levels",
+    () => {
+      const { root, entered } = objectClaimChain(40, 30_000);
+      const got = ask(root);
+      // The bound holds whether the walk's slot tally refuses past the limit or past twice it.
+      assert.isAtMost(entered.count, Math.ceil((2 * PORT_BOUND) / 30_000) + 2, OVERREAD);
+      assert.strictEqual(outcome(got), "TooLarge", KEYED);
+    },
+    60_000,
+  );
+
+  it(
+    "a request holding a chain of Sets that each yield 30,000 members is refused after entering at most the bound of levels",
+    () => {
+      const { root, entered } = setClaimChain(40, 30_000);
+      const got = ask(root);
+      // The bound holds whether the walk's slot tally refuses past the limit or past twice it.
+      assert.isAtMost(entered.count, Math.ceil((2 * PORT_BOUND) / 30_000) + 2, OVERREAD);
+      assert.strictEqual(outcome(got), "TooLarge", KEYED);
+    },
+    60_000,
+  );
+});
+
+describe("a port request key keeps the text canonicalKey gives within the bound", () => {
+  const alice = makeSubject({ id: "alice", roles: [], permissions: [], attributes: {} });
+  const ask = (params: unknown) => customPredicatePort.key(["p", alice, undefined, params]);
+  const tupleKey = (params: unknown) =>
+    canonicalKey([
+      alice.id,
+      "p",
+      params,
+      undefined,
+      { roles: alice.roles, permissions: alice.permissions, attributes: alice.attributes },
+    ]);
+
+  it("a custom request keys as canonicalKey keys its tuple, for every value the law draws", () => {
+    FastCheck.assert(
+      FastCheck.property(value, (v) => {
+        assert.deepStrictEqual(ask(v), tupleKey(v));
+      }),
+      { numRuns: 500 },
+    );
+  });
+
+  it("an empty array, Set, Map and object key as canonicalKey keys them", () => {
+    const empties: ReadonlyArray<readonly [unknown, string]> = [
+      [[], "[]"],
+      [new Set(), "S{}"],
+      [new Map(), "M{}"],
+      [{}, "{}"],
+      [claimedLength(0), "[]"],
+    ];
+    for (const [empty, token] of empties) {
+      assert.deepStrictEqual(ask(empty), tupleKey(empty));
+      assert.deepStrictEqual(
+        ask(empty),
+        Result.succeed(`[s"alice",s"p",${token},u,{"attributes":{},"permissions":S{},"roles":S{}}]`),
+      );
+    }
   });
 });
