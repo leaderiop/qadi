@@ -1,11 +1,11 @@
 /**
  * What the acted judgement does with a leaf whose `event` cannot be read.
  *
- * An untyped caller can hand over a leaf whose `event` getter throws. Building the
- * request reads the event, so the judgement refuses it, and the refusal reads the
- * event again for the error it builds. That read is guarded too, so the judgement
- * answers a typed `DecisionHistoryUnavailable` that names the leaf's event as what
- * could not be read, carries no `event` of its own, and never throws.
+ * An untyped caller can hand over a leaf whose `event` getter throws. The judgement
+ * reads the leaf's members first, once, each through its own guarded read, and reads
+ * the site only after, over that copy. So it answers a typed
+ * `DecisionHistoryUnavailable` that names the leaf's event as what could not be read,
+ * carries no `event` of its own, and never throws, before the site is read.
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as Result from "effect/Result";
