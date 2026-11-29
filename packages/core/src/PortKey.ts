@@ -261,9 +261,9 @@ const toLength = (claimed: number): number =>
  * walk and the question encoder ask this before they write one. A magnitude of at least 10^`limit` has more than
  * `limit` digits, and a power of two at or past 10^`limit` is found with one shift, so no power of ten is built.
  * The bound is one-sided: `true` is always right, and `false` proves nothing, so a bigint between 10^`limit` and
- * that power of two is written, a text of a few hundred thousand digits at the limits a key has, and the walk's own
- * count refuses it if it is too long. The bound takes the whole limit and not the room left after what the walk has
- * spent, so that count decides every refusal the bound does not.
+ * that power of two (for a negative one, up to and including it) is written, a text of a few hundred thousand digits
+ * at the limits a key has, and the walk's own count refuses it if it is too long. The bound takes the whole limit and
+ * not the room left after what the walk has spent, so that count decides every refusal the bound does not.
  *
  * Package-private: exported for `Question.ts` and for its test, and not in the barrel.
  */
@@ -273,7 +273,9 @@ export const decimalLongerThan = (n: bigint, limit: number): boolean => {
   const bits = Math.ceil(limit * Math.log2(10)) + 1;
   // No bigint has that many bits: a `limit` past this is not one anyone set, and `NaN` has no size.
   if (!Number.isSafeInteger(bits)) return false;
-  return (n < 0n ? -n : n) >> BigInt(bits) !== 0n;
+  // Shifted right, a magnitude under 2^bits leaves 0, or -1 for a negative, so only a larger one leaves anything else.
+  const high = n >> BigInt(bits);
+  return high !== 0n && high !== -1n;
 };
 
 /** The refusal a throw at `path` is. `path` is copied, because a walk moves it on. */

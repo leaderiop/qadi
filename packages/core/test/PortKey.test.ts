@@ -937,11 +937,12 @@ describe("decimalLongerThan", () => {
   /** The smallest power of two the bound refuses at `limit`: at least 10^limit, and one more doubling for rounding. */
   const power = (limit: number): bigint => 2n ** BigInt(Math.ceil(limit * Math.log2(10)) + 1);
 
-  it.each([1, 2, 3, 10, 100, 1000, 262_144])("at limit %i it refuses its power of two and nothing under it, either sign", (limit) => {
+  it.each([1, 2, 3, 10, 100, 1000, 262_144])("at limit %i it refuses its power of two, a negative one past it, and nothing under either", (limit) => {
     assert.isTrue(decimalLongerThan(power(limit), limit));
-    assert.isTrue(decimalLongerThan(-power(limit), limit));
+    assert.isTrue(decimalLongerThan(-(power(limit) + 1n), limit));
     assert.isFalse(decimalLongerThan(power(limit) - 1n, limit));
-    assert.isFalse(decimalLongerThan(-(power(limit) - 1n), limit));
+    // A negative power of two is where an arithmetic shift leaves -1, as it does for every smaller magnitude, so it proves nothing.
+    assert.isFalse(decimalLongerThan(-power(limit), limit));
   });
 
   it("never refuses a bigint whose text fits, at any limit", () => {
