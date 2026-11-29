@@ -18,7 +18,7 @@
  * `Stream.take` against frames the test itself queued.
  */
 import { assert, describe, it } from "@effect/vitest";
-import type * as Cause from "effect/Cause";
+import * as Cause from "effect/Cause";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -714,6 +714,17 @@ describe("decodeDecisionStream — the prelude (ADR-QD-097)", () => {
         assert.isTrue(Exit.isSuccess(got.live), "the live half ended interrupted");
         if (Exit.isSuccess(got.live)) assert.deepStrictEqual(ids(Array.from(got.live.value)), ["m1", "m2", "m3", "m4", "m5"]);
       }));
+
+    it.effect("frames that die after synced end the live half with that defect", () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const frames = Stream.concat(Stream.fromIterable([synced(0), message("m1")]), Stream.die("the transport broke"));
+          const read = yield* decodeDecisionStream(frames, { decodeRecord: fromCodec });
+          const live = yield* Effect.exit(Stream.runCollect(read.live));
+          assert.isTrue(Exit.isFailure(live), "the live half ended as if the frames had");
+          if (Exit.isFailure(live)) assert.strictEqual(Cause.squash(live.cause), "the transport broke");
+        }),
+      ));
   });
 });
 
