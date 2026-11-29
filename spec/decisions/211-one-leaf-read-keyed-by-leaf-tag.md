@@ -146,11 +146,11 @@ export function readLeaf<L extends PortLeaf>(
 
 - **The keys are derived.** `PortLeafTag` is every key of the five descriptions' `asks`: `HasAttribute`, `HasActed`, `HasNotActed`,
   `HasRelationship`, `HasCustom` and `HasSignature`. A tag added to an `asks` asks for its entry (TS2741).
-- **Each entry is its port's own traced span.** One builder, `leafRead(d, route)`, makes each entry once, at load, as
-  `Effect.fn(d.span)` over a route that builds the request through `d.asks` and calls `readScoped` or `readUnscoped`
+- **Each scoped and custom entry is its port's own traced span.** One builder, `leafRead(d, route)`, makes each such entry once,
+  at load, as `Effect.fn(d.span)` over a route that builds the request through `d.asks` and calls `readScoped` or `readUnscoped`
   ([ADR-QD-109](./109-a-ports-span-is-projected-once-and-every-read-is-one-body.md)'s one body). Both acted tags share one entry.
-  `HasAttribute`'s entry consults the subject first, outside any traced call, so a subject hit opens no span; a miss calls the
-  builder's `qadi.attribute` read.
+  `HasAttribute`'s entry is a plain function that consults the subject first, outside any traced call, so a subject hit opens no
+  span; a miss calls `resolveAttribute`, the `qadi.attribute` read the same builder makes.
 - **The types are one table.** `LeafReadTypes` states per tag the interpreter admitted, the port's answer and service and the
   error: `LeafInterpreters` admits both interpreters for the attribute and acted tags and `"evaluate"` alone for relationship,
   custom and signature, so a translator's read of those is a compile error ([ADR-QD-055](./055-a-named-registered-custom-predicate.md)).

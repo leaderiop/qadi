@@ -854,6 +854,10 @@ ADR-QD-211 (CCR-QD-490).
 
 ## BEH-QD-829: Every port-reading leaf is read through one table keyed by its tag, each entry its port's own traced span
 
+> **Amended in CCR-QD-490 (ARCH-145, 2026-11-29).** The title says "each entry its port's own traced span", and it is kept as the
+> record's anchor. Each scoped and custom entry is its port's own `Effect.fn`; the attribute entry is a plain function whose miss
+> calls `resolveAttribute`, the attribute port's `Effect.fn`, as the second requirement below states.
+
 > **Decision:** [ADR-QD-211](../decisions/211-one-leaf-read-keyed-by-leaf-tag.md) ·
 > **Scope:** [ADR-QD-109](../decisions/109-a-ports-span-is-projected-once-and-every-read-is-one-body.md) ·
 > **Invariant:** [INV-QD-425](../invariants.md#inv-qd-425-each-per-port-fact-is-stated-once)

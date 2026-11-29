@@ -525,8 +525,9 @@ const HAS_CUSTOM_EXEMPT_PREFIXES = ["packages/core/src/", "packages/testing/src/
  * no friction becomes the default, so a new `Effect.fnUntraced` call site
  * anywhere is a conscious, reviewed edit to this list and to AGENTS.md §5's
  * table, not a convention left to be remembered. The port reads in
- * `PortAccess.ts` (`LEAF_READS`, one `Effect.fn` per port read through
- * `readLeaf`, and the `resolveAttribute` span under its attribute entry) and the root
+ * `PortAccess.ts` (`LEAF_READS`, read through `readLeaf`: each scoped and
+ * custom entry its port's own `Effect.fn`, the attribute entry a plain function
+ * whose miss calls `resolveAttribute`) and the root
  * `evaluate` are deliberately **not** in this budget — ADR-QD-051 keeps those
  * traced as product observability, not incidental cost — and neither is
  * `readScoped`, a plain function that opens no span of its own (ARCH-70,

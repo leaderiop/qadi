@@ -406,9 +406,11 @@ const readUnscoped: <K extends Exclude<PortName, ScopedPort>>(
 // ---------------------------------------------------------------------------
 // The reads. One table, `LEAF_READS`, holds every port-reading leaf's read,
 // keyed by the leaf's tag, and `readLeaf` is the one accessor both interpreters
-// call. Each entry is its port's own `Effect.fn`, named for the port's span and
-// made once, at load, by `leafRead` from the port's description and its route
+// call. Each scoped and custom entry is its port's own `Effect.fn`, named for the
+// port's span and made once, at load, by `leafRead` from its description and route
 // (ADR-QD-051: a span says what was asked, and a tracer is what reads it back).
+// The attribute entry is a plain function whose miss calls `resolveAttribute`,
+// the attribute port's `Effect.fn`, made by the same builder.
 // That is why none is in `UNTRACED_BUDGET`: none runs once per policy *node*
 // the way `evaluateAllOf`/`evaluateAnyOf`/`evaluateRules` do, and the port call
 // under it is the expensive part. A route builds the leaf's request through the
@@ -423,10 +425,11 @@ const readUnscoped: <K extends Exclude<PortName, ScopedPort>>(
  * Builds one port's read: an `Effect.fn` named for the description's span,
  * which runs `route` with the description and every argument it was called with.
  *
- * Called once per port, at load, so each entry of {@link LEAF_READS} is its
+ * Called once per port, at load, so each scoped and custom entry of
+ * {@link LEAF_READS}, and `resolveAttribute` under its attribute entry, is its
  * port's own named, traced function, and the span's name is the description's
- * literal rather than one restated beside it. Every entry's definition frame is
- * this builder's line, since that is where `Effect.fn` is called.
+ * literal rather than one restated beside it. Each such function's definition
+ * frame is this builder's line, since that is where `Effect.fn` is called.
  */
 const leafRead = <D extends { readonly span: string }, Args extends Array<unknown>, A, E, R>(
   d: D,
