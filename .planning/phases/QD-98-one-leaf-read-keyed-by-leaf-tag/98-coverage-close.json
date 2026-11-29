@@ -1,0 +1,192 @@
+{
+ "phase_base": "1e791b0316ed1472d651d7ee6d9732e75dd9cf97",
+ "head": "5618f2cebe68d900711a3905c78cc138a92df078",
+ "command": {
+  "core": "pnpm exec vitest run packages/core/test --coverage.enabled --coverage.include=packages/core/src/** --coverage.exclude=packages/core/src/index.ts --coverage.reporter=json-summary --coverage.reportsDirectory=/private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd98/coverage-close-core",
+  "http": "pnpm exec vitest run packages/http/test --coverage.enabled --coverage.include=packages/http/src/** --coverage.reporter=json-summary --coverage.reportsDirectory=/private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd98/coverage-close-http"
+ },
+ "packages": {
+  "core": {
+   "files": 92,
+   "totals": {
+    "lines": 99.89,
+    "functions": 99.78,
+    "branches": 98.41,
+    "statements": 99.64
+   },
+   "touched": {
+    "packages/core/src/PortAccess.ts": {
+     "lines": {
+      "covered": 57,
+      "total": 57
+     },
+     "functions": {
+      "covered": 31,
+      "total": 31
+     },
+     "branches": {
+      "covered": 12,
+      "total": 12
+     },
+     "statements": {
+      "covered": 62,
+      "total": 62
+     }
+    },
+    "packages/core/src/ScopedLeaf.ts": {
+     "lines": {
+      "covered": 8,
+      "total": 8
+     },
+     "functions": {
+      "covered": 3,
+      "total": 3
+     },
+     "branches": {
+      "covered": 8,
+      "total": 8
+     },
+     "statements": {
+      "covered": 9,
+      "total": 9
+     }
+    },
+    "packages/core/src/PortDescription.ts": {
+     "lines": {
+      "covered": 13,
+      "total": 13
+     },
+     "functions": {
+      "covered": 9,
+      "total": 9
+     },
+     "branches": {
+      "covered": 2,
+      "total": 2
+     },
+     "statements": {
+      "covered": 14,
+      "total": 14
+     }
+    },
+    "packages/core/src/Errors.ts": {
+     "lines": {
+      "covered": 12,
+      "total": 12
+     },
+     "functions": {
+      "covered": 3,
+      "total": 3
+     },
+     "branches": {
+      "covered": 0,
+      "total": 0
+     },
+     "statements": {
+      "covered": 12,
+      "total": 12
+     }
+    },
+    "packages/core/src/DecisionHistory.ts": {
+     "lines": {
+      "covered": 60,
+      "total": 60
+     },
+     "functions": {
+      "covered": 36,
+      "total": 36
+     },
+     "branches": {
+      "covered": 11,
+      "total": 12
+     },
+     "statements": {
+      "covered": 62,
+      "total": 62
+     }
+    },
+    "packages/core/src/SignatureHistory.ts": {
+     "lines": {
+      "covered": 66,
+      "total": 66
+     },
+     "functions": {
+      "covered": 40,
+      "total": 40
+     },
+     "branches": {
+      "covered": 28,
+      "total": 28
+     },
+     "statements": {
+      "covered": 70,
+      "total": 70
+     }
+    },
+    "packages/core/src/RelationshipResolver.ts": {
+     "lines": {
+      "covered": 33,
+      "total": 33
+     },
+     "functions": {
+      "covered": 19,
+      "total": 19
+     },
+     "branches": {
+      "covered": 6,
+      "total": 6
+     },
+     "statements": {
+      "covered": 38,
+      "total": 38
+     }
+    },
+    "packages/core/src/Walk.ts": {
+     "lines": {
+      "covered": 167,
+      "total": 167
+     },
+     "functions": {
+      "covered": 46,
+      "total": 46
+     },
+     "branches": {
+      "covered": 104,
+      "total": 107
+     },
+     "statements": {
+      "covered": 182,
+      "total": 182
+     }
+    },
+    "packages/core/src/Predicate.ts": {
+     "lines": {
+      "covered": 178,
+      "total": 178
+     },
+     "functions": {
+      "covered": 92,
+      "total": 92
+     },
+     "branches": {
+      "covered": 67,
+      "total": 67
+     },
+     "statements": {
+      "covered": 207,
+      "total": 207
+     }
+    }
+   }
+  },
+  "http": {
+   "files": 22,
+   "totals": {
+    "lines": 100,
+    "functions": 100,
+    "branches": 100,
+    "statements": 100
+   }
+  }
+ }
+}
