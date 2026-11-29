@@ -345,6 +345,13 @@ describe("sourceFromEventSource", () => {
       });
     }
 
+    it("a refused capacity says why zero is refused", () => {
+      assert.throws(
+        () => sourceFromEventSource({ url: "/__decisions", open: () => fakeEventSource().open(), capacity: 0 }),
+        /zero is refused because a sliding queue of zero keeps nothing, and a reader of zero would silently stream nothing/,
+      );
+    });
+
     it.effect("a prelude larger than capacity arrives whole, and the live records after it are intact", () =>
       Effect.gen(function* () {
         const fake = fakeEventSource();

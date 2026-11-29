@@ -30,6 +30,8 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 import fc from "fast-check";
+import * as v8 from "node:v8";
+import * as vm from "node:vm";
 import {
   Allow,
   DEFAULT_LOG_CAPACITY,
@@ -61,6 +63,21 @@ import type {
   ReceivedFrame,
   SinkRecord,
 } from "../src/index.ts";
+
+// A `WeakRef` target lives for the rest of the job that made it, so a collection needs a macrotask
+// between its passes. `v8` and `vm` hand back the collector when the run was not started with
+// `--expose-gc`, the way `@qadi/react`'s `collect` does.
+v8.setFlagsFromString("--expose-gc");
+const gc: unknown = vm.runInNewContext("gc");
+const collect = async (): Promise<void> => {
+  if (typeof gc !== "function") throw new Error("collect: the garbage collector is not exposed");
+  for (let i = 0; i < 5; i += 1) {
+    gc();
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 0);
+    });
+  }
+};
 
 const entry = (seq: number, evaluationId = `r${seq}`): LogEntry => ({
   cursor: { epoch: 7, seq },
@@ -492,6 +509,57 @@ describe("decodeDecisionStream — the prelude (ADR-QD-097)", () => {
         );
       });
     }
+
+    it("a refused capacity says why zero is refused", () => {
+      assert.throws(
+        () => decodeDecisionStream(Stream.empty, { decodeRecord: fromCodec, capacity: 0 }),
+        /zero is refused because a sliding queue of zero keeps nothing, and a reader of zero would silently stream nothing/,
+        undefined,
+        UNREFUSED,
+      );
+    });
+
+    it.effect("a zero syncTimeout still reads the prelude the frames already hold", () =>
+      Effect.gen(function* () {
+        const reading = yield* Effect.forkChild(
+          readCappedOpen(
+            [backlog("b1", 1), synced(1), message("m1")],
+            3,
+            "0 millis",
+            (read) => Effect.succeed({ hasBacklog: "backlog" in read, backlog: read.backlog }),
+          ),
+          { startImmediately: true },
+        );
+        yield* TestClock.adjust("1 millis");
+        const got = yield* Fiber.join(reading);
+        assert.isTrue(got.hasBacklog, "the timeout fired before the frames already there were read");
+        assert.deepStrictEqual(ids(got.backlog), ["b1"]);
+      }));
+
+    it.effect("a read lets the frames of its prelude go once it is read, while the frames upstream keep running", () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const source = yield* Queue.unbounded<ReceivedFrame, Cause.Done>();
+          const prelude: Array<WeakRef<ReceivedFrame>> = [];
+          const offerPrelude = (): void => {
+            // The message is live, so the live half keeps it on purpose: only the backlog and `synced` are tracked.
+            for (const frame of [backlog("b1", 1), synced(1)]) {
+              prelude.push(new WeakRef(frame));
+              Queue.offerUnsafe(source, frame);
+            }
+            Queue.offerUnsafe(source, message("m1", 2));
+          };
+          offerPrelude();
+          const read = yield* decodeDecisionStream(Stream.fromQueue(source), { decodeRecord: fromCodec, capacity: 3 });
+          assert.deepStrictEqual(ids(read.backlog), ["b1"]);
+          yield* Effect.promise(() => collect());
+          assert.deepStrictEqual(
+            prelude.map((ref) => ref.deref() === undefined),
+            [true, true],
+            "the read kept the frames of a prelude it had already read",
+          );
+        }),
+      ));
 
     it.effect("a prelude larger than capacity, in one chunk, arrives whole, and the live half after it is intact", () =>
       Effect.gen(function* () {
