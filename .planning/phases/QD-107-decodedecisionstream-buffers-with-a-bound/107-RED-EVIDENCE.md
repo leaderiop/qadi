@@ -110,3 +110,19 @@ Commands (stdin closed, from the repository root):
 - `pnpm typecheck`: exit 0.
 
 No owner decision needed: the only moved assertion is the design-forced options pin
+
+## GREEN
+
+Fix commit: `1ac6d09a` (`fix(107-05): a decision stream reader bounds its live half by capacity, never its prelude`).
+
+- The sixteen regressions pass: 21 tests under the two capacity describes (nine core, seven devtools, plus the three prelude pins and two acceptance tests), 21 passed, 0 not passed (`pnpm vitest run packages/core packages/devtools --reporter=json`, 5595 tests, 0 failed).
+- The three prelude pins and the two acceptance tests, red against the sliding-only reader in the earlier plan, stay green.
+- Moved rows resolved: the one design-forced row, `packages/devtools/test/model/Source.tst.ts:28` (class a), now lists `readonly capacity?: number;` after `syncTimeout`. No class b or c row existed, so no owner answer was needed.
+
+| Command | Result |
+| ------- | ------ |
+| `pnpm test:tstyche` | exit 0, both passes: 83 files passed, 993 assertions passed |
+| `pnpm typecheck` | exit 0 |
+| `pnpm lint` | exit 0, `house-style: 656 file(s) clean` |
+| `pnpm circular` | exit 0, no circular dependency |
+| `pnpm vitest run packages/core packages/devtools` | 5595 tests passed, 0 failed |
