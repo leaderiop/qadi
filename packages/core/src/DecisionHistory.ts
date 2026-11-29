@@ -431,6 +431,9 @@ const actedLookup = (
  * is the lookup's, naming the field. The site is read once, through `readGuarded`,
  * where the request is built, so a subject or resource that throws fails with the
  * leaf's own `event`, which the site does not decide, and the refusal's sentence.
+ * The refusal reads the event once more, guarded too: an `event` an untyped
+ * caller's getter cannot give is what the refusal names, with no `event` of its
+ * own, so the judgement still never throws.
  * The agreement with the acted read (`LEAF_READS.HasActed`)
  * over the fixture layer is pinned by `DecisionHistory.test.ts`.
  */
@@ -445,13 +448,19 @@ export const actedOutcomeFromEvents = (
   Result.gen(function* () {
     const [query] = yield* Result.mapError(
       readGuarded(["site"], () => decisionHistoryPort.asks.HasActed(leaf, site)),
-      (refusal) => {
-        const event = decisionHistoryPort.leafName(leaf);
-        return new DecisionHistoryUnavailable({
-          ...(isEvent(event) ? { event } : {}),
-          cause: describeKeyRefusal(refusal),
-        });
-      },
+      (refusal) =>
+        Result.match(
+          readGuarded(["leaf", "event"], () => decisionHistoryPort.leafName(leaf)),
+          {
+            onSuccess: (event) =>
+              new DecisionHistoryUnavailable({
+                ...(isEvent(event) ? { event } : {}),
+                cause: describeKeyRefusal(refusal),
+              }),
+            onFailure: (unread) =>
+              new DecisionHistoryUnavailable({ cause: describeKeyRefusal(unread) }),
+          },
+        ),
     );
     yield* requireResourceId(leaf, query.resourceId, decisionHistoryPort, leaf);
     const answer = yield* Result.mapError(actedLookup(events)(query), (refusal) =>
