@@ -380,7 +380,8 @@ export const questionEncoder = (plain: PlainWalk): QuestionEncoder => {
    * for `limit` is refused before its keys are listed.
    */
   const arrayToken = (array: ReadonlyArray<unknown>, limit: number, depth: number): string | undefined => {
-    const length = Number(array.length);
+    // Unary plus is `ToNumber`, as the walk's `ToLength` reads it: a bigint `length` throws, and the plain walk refuses it.
+    const length = +array.length;
     if (length + 2 > limit) return undefined;
     if (Object.getPrototypeOf(array) !== Array.prototype || Reflect.ownKeys(array).length !== length + 1) {
       return plain(array, limit);

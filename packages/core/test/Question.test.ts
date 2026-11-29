@@ -1259,3 +1259,46 @@ describe("the question key lists a part's own keys once", () => {
     }
   });
 });
+
+describe("the question key reads an array's length as the walk does", () => {
+  /** `target` as a host value that answers `length` with `claimed`, and everything else as the array does. */
+  const claiming = (target: Array<unknown>, claimed: unknown): Array<unknown> =>
+    new Proxy(target, { get: (t, key, receiver) => (key === "length" ? claimed : Reflect.get(t, key, receiver)) });
+
+  const tupleOf = (question: Question): unknown => [
+    question.policy,
+    question.subject,
+    question.resource,
+    question.action,
+    question.maxDepth,
+  ];
+  const resourceHolding = (items: unknown): Question => questionOf(subject, policy, { resource: { id: "r", items } });
+
+  /** The question's key is refused as the tuple's `canonicalKey` refuses it, with the tag the walk gives. */
+  const refusedAsTheWalkDoes = (question: Question, tag: string): void => {
+    const key = questionKey(question);
+    assert.isTrue(Result.isFailure(key));
+    if (Result.isFailure(key)) assert.strictEqual(key.failure._tag, tag);
+    assert.deepStrictEqual(key, canonicalKey(tupleOf(question)));
+  };
+
+  const handed = "<walk>";
+  const standIn = questionEncoder(() => handed);
+
+  describe("an array", () => {
+    it("whose length is a bigint is refused, as the walk refuses it, and is not keyed as the real array is", () => {
+      const real = questionKey(resourceHolding([1, 2, 3, 4, 5]));
+      assert.isTrue(Result.isSuccess(real));
+      refusedAsTheWalkDoes(resourceHolding(claiming([1, 2, 3, 4, 5], 5n)), "Unreadable");
+    });
+
+    it("whose length coerces to a bigint is refused in a subject attribute too", () => {
+      const claimed = claiming([1, 2, 3], { [Symbol.toPrimitive]: () => 3n });
+      refusedAsTheWalkDoes(questionOf(subjectWith({ attributes: { list: claimed } }), policy), "Unreadable");
+    });
+
+    it("whose length is a bigint makes the encoder throw, which sends the question to the plain walk", () => {
+      assert.throws(() => standIn.value(claiming([1, 2, 3, 4, 5], 5n), 1000));
+    });
+  });
+});
