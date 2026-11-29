@@ -126,6 +126,8 @@ Each of the eleven rows above, in the order of the table. "Fixture" or "assertio
 - `AuditWriteOutput.test.ts:206` and `:215` (rows 6 and 7, assertion): `... and stage breaker open`, from `LOST_CLAUSE.shed`.
 - `AuditWriteOutcome.test.ts:102` (row 8), `:162` (row 9) and `:222` (row 10), assertion: the same three words.
 - `Metrics.test.ts` (row 11, assertion and test split): `the stage breaker's transitions metric is declared once, with its own id` pins `qadi_audit_stage_circuit_breaker_transitions_total` and `Stage circuit breaker state transitions, by the state transitioned to.`; a sibling `the commit breaker's transitions metric …` pins the commit metric's id and description. `METRIC_ID_LITERAL_BUDGET`'s entry for the file moves 5 to 6 in the same commit.
+- `AuditSinkDeadline.test.ts` `with staging wired, a claimed window is kept for one deadline, the write's` (plan 106-16, WR-02, scene only): the probe's write is now `AuditPortReply.HeldUninterruptibly`, so it outlives its 7 s deadline and the window's age decides; the scene's clock steps (8 s, 8.5 s, 8.999 s, 9 s) and its comment moved. Title, claim, options and the five expected outcomes are unchanged. A companion `with staging wired, a claimed window is not aged out before one deadline` pins the other side.
+- `AuditPortReply.tst.ts` `the reply union is exactly the seven modes` (plan 106-16, design-forced): retitled `…the eight modes` and its union gains `"HeldUninterruptibly"`; a closed pin names every member.
 
 Retitles, a title only, body and expectations untouched unless said:
 
@@ -138,3 +140,21 @@ Retitles, a title only, body and expectations untouched unless said:
 ## GREEN (three breakers)
 
 Whole audit suite after the three tasks of plan 106-15 (`pnpm vitest run packages/audit --reporter=json --outputFile=reports/106-15.json`): 826 tests, 826 passed, 0 failed, 0 unloaded files; `regressions 3` of `a record does not wait on a staging store its breaker has shed (ADR-QD-219)` pass, among them the commit leg ending `["Written/CommitFailed", "Written/CommitShed"]`. `pnpm typecheck`, `pnpm lint` (house-style clean) and `pnpm test:tstyche` (83 files, 454 passed, 2 skipped by design) pass.
+
+## Discrimination (one deadline)
+
+Plan 106-16, review finding WR-02. `probeBound` in `AuditDecisionSinkLive.ts` is `storeCallTimeout`; each run below replaced that one line temporarily, ran `pnpm vitest run packages/audit/test/AuditSinkDeadline.test.ts -t "the probe's bound comes from the sink" < /dev/null`, and restored the file with `git checkout -- packages/audit/src/AuditDecisionSinkLive.ts`.
+
+The weakness, on the unchanged test (the old scene, with an interruptible `Latch` probe), with `const probeBound = Duration.times(storeCallTimeout, 2);`: `Tests  2 passed | 19 skipped (21)`. The test passed under a bound of two deadlines, because the probe's own timeout reopens the breaker at its deadline before any window ages out.
+
+With the strengthened scene and the companion:
+
+| `probeBound` | `kept for one deadline, the write's` | `not aged out before one deadline` | first failing assertion |
+| ------------ | ------------------------------------ | ---------------------------------- | ----------------------- |
+| `storeCallTimeout` (as written) | pass | pass | none |
+| `Duration.times(storeCallTimeout, 2)` | fail | pass | `expected [ 'WriteFailed/Staged', …(4) ] to deeply equal [ 'WriteFailed/Staged', …(4) ]`: received `"Skipped/Staged"` where `"Written/Committed"` was expected (the probe at 9 s) |
+| `Duration.zero` | pass | fail | `expected [ 'WriteFailed/Staged', …(4) ] to deeply equal [ 'WriteFailed/Staged', …(4) ]`: received `"Written/Committed"` where `"Skipped/Staged"` was expected (9.499 s) |
+
+Under the zero bound the neighbouring test `with no deadline, a hung probe's window is kept one more cooldown, and the next probe writes` also fails (`"Written/NotWired"` where `"Skipped/NotWired"`): a second guard of the same side, not relied on.
+
+Restore checks: after each of the three runs `git status --porcelain -- packages/audit/src` printed nothing. As written, the whole file passes.

@@ -459,16 +459,17 @@ describe("a record does not wait on a staging store its breaker has shed (ADR-QD
 describe("the probe's bound comes from the sink (ADR-QD-158)", () => {
   it.effect("with staging wired, a claimed window is kept for one deadline, the write's", () =>
     Effect.gen(function* () {
-      // The window begins at 1 s and the probe's one call runs to its 7 s deadline; a window kept for the write's
-      // deadline (to 8 s) is still the probe's at 6.999 s, so the probe's failure reopens the breaker at 7 s and 7.999 s
-      // is still refused; a window that aged out unclaimed at 2 s would have reopened at 6.999 s and let 7.999 s through.
+      // The window begins at 1 s and is kept one deadline past the reset, to 8 s. The probe's write cannot be interrupted, so
+      // it outlives its 7 s deadline and still holds its claim; a window kept two deadlines would still be the probe's at 8 s,
+      // so the probe's late failure would reopen the breaker at 8.5 s and 9 s would be refused.
       const probeStarted = yield* Latch.make();
+      const release = yield* Latch.make();
       const trail = AuditTrailPortTest({
         write: (_entry, call) =>
           call === 0
             ? AuditPortReply.Fail({ cause: "offline" })
             : call === 1
-              ? AuditPortReply.Latch({ latch: probeStarted })
+              ? AuditPortReply.HeldUninterruptibly({ started: probeStarted, release })
               : undefined,
       });
       const staging = AuditStagingPortTest();
@@ -485,13 +486,60 @@ describe("the probe's bound comes from the sink (ADR-QD-158)", () => {
         yield* TestClock.adjust("1 second");
         const probe = yield* forkRecord(decisionRecord({ evaluationId: "probe" }));
         yield* probeStarted.await;
-        yield* TestClock.adjust("5999 millis"); // 6.999 s
-        yield* record("inside-the-window");
-        yield* TestClock.adjust("1 milli"); // 7 s: the probe's write times out and reopens the breaker
-        yield* Fiber.join(probe);
-        yield* TestClock.adjust("999 millis"); // 7.999 s
+        yield* TestClock.adjust("7 seconds"); // 8 s: the probe's deadline has passed, its write still runs
+        yield* record("at-one-deadline");
+        yield* TestClock.adjust("500 millis"); // 8.5 s
+        yield* release.open;
+        yield* Fiber.join(probe); // the probe's failure is for a window already reopened, and moves nothing
+        yield* TestClock.adjust("499 millis"); // 8.999 s
         yield* record("just-inside-the-reopened-reset");
-        yield* TestClock.adjust("1 milli"); // 8 s
+        yield* TestClock.adjust("1 milli"); // 9 s
+        yield* record("next-probe");
+        assert.deepStrictEqual(sink.outcomes(), [
+          "WriteFailed/Staged",
+          "Skipped/Staged",
+          "WriteFailed/Staged",
+          "Skipped/Staged",
+          "Written/Committed",
+        ]);
+      }).pipe(Effect.provide(sink.layer));
+    }));
+
+  it.effect("with staging wired, a claimed window is not aged out before one deadline", () =>
+    Effect.gen(function* () {
+      // A window aged out before one deadline would have reopened at 7.999 s, so 9.499 s would be the next probe.
+      const probeStarted = yield* Latch.make();
+      const release = yield* Latch.make();
+      const trail = AuditTrailPortTest({
+        write: (_entry, call) =>
+          call === 0
+            ? AuditPortReply.Fail({ cause: "offline" })
+            : call === 1
+              ? AuditPortReply.HeldUninterruptibly({ started: probeStarted, release })
+              : undefined,
+      });
+      const staging = AuditStagingPortTest();
+      const sink = sinkOver(Layer.merge(trail.layer, staging.layer), {
+        failureThreshold: 1,
+        resetTimeoutMs: 1000,
+        storeCallTimeout: "6 seconds",
+      });
+
+      yield* Effect.gen(function* () {
+        const record = (evaluationId: string) =>
+          DecisionSink.use((s) => s.record(decisionRecord({ evaluationId })));
+        yield* record("opens");
+        yield* TestClock.adjust("1 second");
+        const probe = yield* forkRecord(decisionRecord({ evaluationId: "probe" }));
+        yield* probeStarted.await;
+        yield* TestClock.adjust("6999 millis"); // 7.999 s
+        yield* record("inside-the-window");
+        yield* TestClock.adjust("501 millis"); // 8.5 s
+        yield* release.open;
+        yield* Fiber.join(probe); // the probe's failure is its own window's, and reopens the breaker at 8.5 s
+        yield* TestClock.adjust("999 millis"); // 9.499 s
+        yield* record("just-inside-the-reopened-reset");
+        yield* TestClock.adjust("1 milli"); // 9.5 s
         yield* record("next-probe");
         assert.deepStrictEqual(sink.outcomes(), [
           "WriteFailed/Staged",
