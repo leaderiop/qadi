@@ -21,3 +21,46 @@ phase_base: 329d3a4245e6a60024f23e71485387810485706b
 `packages/core/test/DecisionStream.tst.ts` and `packages/devtools/test/model/Source.tst.ts` passed under `pnpm test:tstyche`.
 
 Plans 107-02 and 107-04 append the RED text.
+
+
+## RED (core)
+
+Commit `f4e20b0b` (`test(107-02): a decision stream reader keeps every live frame it has not pulled`) on the unchanged source. The twelve tests sit in `describe("the live half is bounded by capacity, the prelude never")`, inside `decodeDecisionStream — the prelude (ADR-QD-097)`, in `packages/core/test/DecisionStream.test.ts`.
+
+| # | Title | On the base |
+| - | ----- | ----------- |
+| 1 | a reader that has not pulled live keeps only the newest capacity live frames | red |
+| 2 | frames arriving one at a time to a reader that never pulls live are drained, and it keeps only the newest capacity | red |
+| 3 | more than capacity messages before synced: the live half keeps the newest capacity and no backlog frame is evicted | red |
+| 4 | more than capacity frames before syncTimeout: the backlog is absent and the live half keeps the newest capacity | red |
+| 5a-e | capacity 0, -1, 1.5, NaN, Infinity is refused at the call, before anything runs | red (five tests) |
+| 6 | a prelude larger than capacity, in one chunk, arrives whole, and the live half after it is intact | green |
+| 7 | a prelude larger than capacity, in one chunk with more than capacity live frames after synced, keeps synced and the whole backlog | green |
+| 8 | capacity 1 and an absent capacity are accepted at the call | green |
+
+Command: `pnpm vitest run packages/core --reporter=json --outputFile=reports/107-red-core.json < /dev/null` (exit 1).
+
+Reader output: `red 9 by-assertion 9 outside 0 unloaded 0 pins 3 passed 3468` (3477 tests, 9 failed). Every red test is in the nested describe, each by its assertion message, none by timeout; no failed test outside it and no file failing to load.
+
+First line of each failure, as vitest printed it:
+
+- a reader that has not pulled live ...: `AssertionError: the reader kept more than capacity live frames: expected [ 'm1', 'm2', 'm3', 'm4', 'm5' ] to deeply equal [ 'm3', 'm4', 'm5' ]`
+- frames arriving one at a time ...: `AssertionError: the reader kept more than capacity live frames: expected [ 'm0', 'm1', 'm2', 'm3', 'm4', …(45) ] to deeply equal [ 'm47', 'm48', 'm49' ]`
+- more than capacity messages before synced ...: `AssertionError: the reader kept more than capacity live frames: expected [ 'm1', 'm2', 'm3', 'm4', 'm5' ] to deeply equal [ 'm3', 'm4', 'm5' ]`
+- more than capacity frames before syncTimeout ...: `AssertionError: the reader kept more than capacity live frames: expected [ 'partial', 'm1', 'm2' ] to deeply equal [ 'm3', 'm4', 'm5' ]`
+- capacity 0, -1, 1.5, NaN, Infinity (five tests, same text): `AssertionError: a bad capacity was not refused at the call: expected [Function] to throw an error`
+
+These nine turn green in plan 107-05, and every other core test stays green until then.
+
+## The prelude pins against a sliding-only reader
+
+Scratch edit, never committed: in `packages/core/src/DecisionStream.ts`, `Stream.toQueue(frames, { capacity: "unbounded" })` became `Stream.toQueue(frames, { capacity: 3, strategy: "sliding" })`.
+
+Command: `pnpm vitest run packages/core/test/DecisionStream.test.ts -t "a prelude larger than capacity" --reporter=json --outputFile=reports/107-sliding-only.json < /dev/null` (exit 1). Reader output: `failed 2 truncated 1 evicted 1`.
+
+- a prelude larger than capacity, in one chunk, arrives whole, and the live half after it is intact: `AssertionError: the backlog was truncated: expected [] to deeply equal [ 'b1', 'b2', 'b3', 'b4', 'b5' ]`
+- a prelude larger than capacity, in one chunk with more than capacity live frames after synced, keeps synced and the whole backlog: `AssertionError: synced was evicted: the backlog is absent: expected false to be true`
+
+Restore: `git checkout -- packages/core/src/DecisionStream.ts`; `git status --porcelain -- packages` printed nothing afterwards.
+
+Each pin is thereby shown able to fail: the first by a short backlog (present, and here empty, because the one-chunk offer drops the oldest `k + 1` frames), the second by `synced` evicted so the backlog is absent.
