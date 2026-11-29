@@ -953,6 +953,18 @@ describe("the budgeted walk at its edges", () => {
     assert.deepStrictEqual(requestKey(claiming(-1)), Result.succeed("[]"));
   });
 
+  it("a length that is a bigint is unreadable, as ToLength refuses it, rather than keyed as a number", () => {
+    const claiming = (length: unknown) =>
+      new Proxy<Array<unknown>>([], {
+        get: (target, key, receiver) => (key === "length" ? length : Reflect.get(target, key, receiver)),
+      });
+    assert.strictEqual(tagOf(requestKey(claiming(5n))), "Unreadable");
+    assert.strictEqual(tagOf(canonicalKey(claiming(5n))), "Unreadable");
+    assert.strictEqual(tagOf(requestKey(claiming({ [Symbol.toPrimitive]: () => 3n }))), "Unreadable");
+    // What the bigint length would have claimed to equal.
+    assert.deepStrictEqual(requestKey(Array.from({ length: 5 })), Result.succeed("[u,u,u,u,u]"));
+  });
+
   it("a length is read once through requestKey, a budgeted walk and canonicalKey", () => {
     const requested = lengthReads([1, 2, 3]);
     assert.isTrue(Result.isSuccess(requestKey(requested.array)));

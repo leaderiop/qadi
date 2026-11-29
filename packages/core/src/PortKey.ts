@@ -72,7 +72,7 @@
  *
  * Each walk and copy has a stated cost. The size pre-check is O(1) per container.
  * An array's `length` is read once and coerced once, then taken as `ToLength` takes
- * it, and its frame is lazy, so a length that changes or coerces anew after that
+ * it (a bigint is `Unreadable`, as `ToLength` throws on one), and its frame is lazy, so a length that changes or coerces anew after that
  * read is not read again and no list of children is built; a length past
  * 2^32 - 1, which no array has, is `Unreadable`. An object's own keys are listed
  * once. A `Set` or `Map` is copied through its own iterator
@@ -347,7 +347,8 @@ export const walkKey = <E>(
     if (Equal.isEqual(child)) return unkeyable("instance", brandOf(child));
     // Each element, member or entry is at least one code unit, and a container two.
     if (Array.isArray(child)) {
-      const length = toLength(Number(child.length));
+      // Unary plus is `ToNumber`, which throws on a bigint as `ToLength` does; `Number(...)` would convert one.
+      const length = toLength(+child.length);
       const refused = exceeds(2 + length);
       if (refused !== undefined) return refused;
       // What `Array.from({ length })` throws for a length no array can have, where a lazy walk would not end.
