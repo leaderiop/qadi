@@ -24,9 +24,9 @@ files_reviewed_list:
   - apps/website/src/content/docs/docs/reference/upgrading.md
 findings:
   critical: 0
-  warning: 4
-  info: 10
-  total: 14
+  warning: 3
+  info: 4
+  total: 7
   necessity: 0
 status: issues_found
 ---
@@ -253,3 +253,165 @@ _Depth: deep_
 - `Map` entries are read by index.
 
 After the fix, plan 108-11 measured `compare` and `fresh` at 100 for all six files, and `pnpm check:pr` exited 0 at `7aa45d61`.
+
+## Iteration 2
+
+**Reviewed:** 2026-11-29T18:26:50Z
+**Depth:** deep
+**Scope:** `git diff 15830306 HEAD` (HEAD `c3e110c4`) over `packages/core/src/PortKey.ts`; `packages/core/test/PortKey.test.ts`, `Question.test.ts`, `PortConformance.test.ts`, `SignatureHistory.test.ts`, `PortKeyAbort.test.ts`, `portKeyChild.ts`; `packages/devtools/test/model/Capture.test.ts`; the changeset; and the `## 0.13: a port request key refuses…` entry of `upgrading.md`. I traced into `Question.ts` (its encoder), `PortDescription.ts` (`describeKeyRefusal`) and effect 4.1.2's `Equal.ts:239-249` and `Hash.ts:118-126`.
+**Status:** issues_found
+
+### Summary
+
+Testing:
+- The six in-scope test files pass: 450 tests, `npx vitest run …`. Before the run, two checks 3 s apart showed no vitest or Stryker process.
+- I ran probes from the scratchpad (`r2/`) against three trees, under Node 26 type stripping: HEAD, iteration 1's tree (`git archive 15830306`) and the phase base.
+
+Iteration 1's findings:
+
+| Finding | Iteration 2 verdict |
+| ------- | ------------------- |
+| WR-01 | **Fixed for arrays and objects.** The 28,000-deep `{"\u0000": child, "\u0001": 1}` nest refuses in 14 ms. The `Set`/`Map` residual is stated honestly. The name/token pairing is sound: `names[i]` is pushed when child `i` is yielded, and its token is pushed before the next `next()`; a refusal in between ends the walk. The prefix-free argument also holds. A JSON string ends at its first unescaped quote, and both strings share the backslash parity of a common prefix, so no name is a proper prefix of another. Keys are distinct because a proxy's `ownKeys` result is checked for duplicates, and `JSON.stringify` is injective on strings, lone surrogates included. A probe over `""`, `"`, `\`, U+001F, `a\0`, a lone high and a lone low surrogate, U+FFFF and U+1F600 keys gives the base's text. `joined` gives `join(",")`'s text for 0, 1 and n tokens. The 100,000-deep array nest's rope text flattens and hashes as a `Map` key. **But the key-name spend opened a new defect: WR-05.** |
+| WR-02 | **The double read is fixed; the collision it proved is not, and it is not named as a residual** (IN-11). |
+| WR-03 | **The string half is fixed; a numeric `getTime` lie still collides** (WR-07). |
+| WR-04 | Fixed. Both new rows fail with the copy cap removed: 2.6 M `next()` calls against a bound of 262,144. |
+| IN-01 | **Not fixed for its own table's third row.** A `5n` length still keys as `[u,u,u,u,u]`, where the base refused it (WR-06). The `2.5` and `1e-9` rows now match the base. |
+| IN-02 | Fixed. A length past 2^32 - 1 is `Unreadable` only where no budget refuses it first. Under `requestKey` it is always `TooLarge`, as before, so the new path is reached only by `canonicalKey` or a budget of 2^32 or more, which is what the two new describes and the child rows drive. |
+| IN-03, IN-04, IN-06, IN-07, IN-09, IN-10 | Fixed as described. |
+| IN-05 | Fixed. The new row fails with destructuring restored: the entry's iterator is called once. Its non-array half fails at iteration 1 on the message. |
+| IN-08 | Fixed. The second row's title still says "four times", which the row above now pins alone; harmless. |
+
+`toLength` is right for every number. `NaN`, `-0`, `±Infinity`, fractions and negatives all give what `ToLength` gives. `Math.floor` and truncation differ only below zero, where the clamp makes both 0. The hole is the coercion before it, `Number(…)` (WR-06). The single `Reflect.ownKeys` loop gives the base's text and refusal for every real object, because a real object lists its strings before its symbols. Removing `hold`'s `slots > 0` guard is safe: every count passed to it is now a non-negative integer.
+
+Within the bound, real values key as before. The text matched the base for every real value I probed. The new spend counts at most what the text writes: a name's length less 1, against `name:` written. So no value within the bound is newly refused.
+
+Necessity, per the rubric: no finding. Every guard the fixes added sits on the host-value trust boundary.
+
+### Warnings
+
+#### WR-05: A key's JSON name is built before the budget sees it, so one long key allocates what its size chooses and can turn `TooLarge` into `Unreadable`
+
+**File:** `packages/core/src/PortKey.ts:162-168` (`keyedChildren`), `:413-415` (the spend after the yield)
+**Issue:**
+- **Cause.** `keyedChildren` runs `JSON.stringify(key)` when the key's turn comes, and only then does the walk `spend(written)`. Iteration 1 spent `segment.length + 1` first, with no allocation. Nothing before the yield bounds a key's own length: `exceeds(2 + keys.length)` counts keys, not their lengths.
+- **Measured: refusal kind.** For a plain object `{ [k]: 1 }` with `k = "\u0000".repeat(90_000_000)`, HEAD returns `Unreadable` ("Invalid string length", path `[]`) after 428 ms. `JSON.stringify` passed V8's maximum string length and the walk's `Result.try` caught the `RangeError`. Iteration 1 returned `TooLarge` at `[k]` in 0 ms.
+- **Measured: allocation.** For `k = "a".repeat(200_000_000)`, both refuse `TooLarge`. HEAD's RSS grows 602 MB and iteration 1's 202 MB: HEAD makes a 400 MB transient copy before it refuses.
+- **What this contradicts.**
+  - The module comment: "a refusal costs O(limit) reads, allocations and time".
+  - The fix note: "no name is built for a key the budget has not reached". The key the budget does reach is built in full, however long it is.
+  - The string-value path (`:317`) and the question encoder's `recordToken` (`Question.ts`, `key.length + 5 > limit - used` before its `JSON.stringify`) both check the raw length first.
+- **Introduced by the WR-01 fix** (`c8186b38`).
+
+**Fix:** Spend the raw length before writing the name, then spend the escape surplus. A name over the limit is then refused at its key, as in iteration 1, with nothing built:
+```ts
+// Child gains a fourth element, the escapes its name writes, computed only once the raw length is spent.
+function* keyedChildren(container: object, keys: ReadonlyArray<string>, names: Array<string>): Generator<Child> {
+  for (const key of keys) {
+    yield [key, () => Reflect.get(container, key), key.length + 1, () => {
+      const name = JSON.stringify(key);
+      names.push(name);
+      return name.length - 2 - key.length;
+    }];
+  }
+}
+// walk(): next = spend(written) ?? spend(escapes()) ?? visit(read());   (escapes is () => 0 for an index or a member)
+```
+Add a row with a 300,000-code-unit plain key that asserts `TooLarge` at `[key]` and counts `JSON.stringify` calls, for example through a spy that sees no call for that key.
+
+#### WR-06: `Number(length)` converts a BigInt, where `ToLength` throws, so IN-01's `5n` row still keys, and collides
+
+**File:** `packages/core/src/PortKey.ts:339`; ADR-QD-221 decision 9 ("as `Array.from({ length })` took it before"); `.changeset/core-port-request-key-walks-under-a-budget.md:8`; `upgrading.md:1670`
+**Issue:**
+- **Cause.** `Number(x)` is not `ToNumber(x)`. It runs `ToNumeric` and then converts a BigInt to a Number. `ToLength`, which `Array.from({ length })` applied at the base, throws on a BigInt.
+- **Measured at HEAD.**
+  - A proxy over `[]` whose `length` is `5n` keys as `[u,u,u,u,u]`.
+  - A proxy whose `length` is an object with `[Symbol.toPrimitive]: () => 3n` keys as `[u,u,u]`.
+  - The base refuses both as `Unreadable` ("Cannot mix BigInt and other types…").
+- **Collision.** `requestKey(Array.from({ length: 5 }))` is also `[u,u,u,u,u]`. `Equal.equals` cannot treat the two as equal: on the proxy it throws `TypeError: Cannot convert a BigInt value to a number` (from `Hash.array`). So the key claims an equality `Equal` never grants. This is the collision class IN-01 named.
+- **The record is wrong.** The disposition marks IN-01 "fixed, verified by the orchestrator". The new row ("a length is taken as an array's own would be…") has no BigInt case, so it passes.
+
+**Fix:** Coerce with unary plus. It is `ToNumber`: one `valueOf` read (measured), and it throws on a BigInt inside the walk's `Result.try`, so the result is `Unreadable`, as at the base:
+```ts
+const length = toLength(+child.length);
+```
+Add `claiming(5n)` (typed through a `Proxy<Array<unknown>>` getter, as the existing rows are) with `assert.strictEqual(tagOf(requestKey(…)), "Unreadable")`.
+
+#### WR-07: A `Date` whose own `getTime` answers another number keys as that time, while `Equal` hashes its `toISOString` (pre-existing, on the line WR-03's fix touched)
+
+**File:** `packages/core/src/PortKey.ts:325-329`
+**Issue:**
+- **The check is too narrow.** The fix refuses a non-number `getTime`. A number is still taken from whatever the instance's own `getTime` answers.
+- **How `Equal` reads a `Date`.** `Equal.compareStructure` compares `Hash.hash` first, and `Hash` hashes a valid `Date` by `toISOString()` (`Hash.ts:120-124`). Only after that does it compare `getTime()`.
+- **Proven at HEAD.**
+  - `const lying = new Date(0); Object.defineProperty(lying, "getTime", { value: () => 5 })`.
+  - `requestKey(lying)` and `requestKey(new Date(5))` are both `D5;`.
+  - `Equal.equals(lying, new Date(5))` is `false`.
+  - So a replay or a fixture answers one with the other's capture. This is WR-03's impact by a different value, and ADR-QD-221 decision 9's title is "writes nothing a host can forge".
+
+**Fix:** Refuse a `Date` that answers its time through anything but the intrinsics `Equal` and `Hash` reach. Then read the time intrinsically. A refusal is always sound, and every real `Date` and every subclass that does not override them keeps its text:
+```ts
+if (child instanceof Date) {
+  if (Reflect.get(child, "getTime") !== Date.prototype.getTime || Reflect.get(child, "toISOString") !== Date.prototype.toISOString) {
+    return unkeyable("instance", brandOf(child));
+  }
+  return Result.succeed(`D${String(Date.prototype.getTime.call(child))};`);
+}
+```
+Extend the WR-03 row with the numeric lie.
+
+### Info
+
+#### IN-11: WR-02's collision remains, and neither the module comment nor the ADR says so
+
+**File:** `packages/core/src/PortKey.ts:368-373`, `:75-76`; ADR-QD-221 decision 9 ("An object's own keys are listed once"); `packages/core/test/PortKey.test.ts` row "an object's own keys are listed once…"
+**Issue:**
+- **Still proven.** The proof case iteration 1 gave still keys as `{"a":d1;}`, the same as a plain `{ a: 1 }`: a proxy over `{ a: 1, [sym]: 2 }` whose `ownKeys` answers `["a"]` first and the full list after.
+- **Equal disagrees.** It makes its own listing after the key's, sees the symbol, and answers `false` (probed).
+- **The new row pins the collision as the expected text.** The disposition explains why no RED outcome was possible, but the ADR's sentence ("Two listings let a proxy answer the symbol check without its symbol…") reads as though one listing closes the hole. It cannot: a proxy whose listing changes between calls can always make any key disagree with a later `Equal`.
+
+**Fix:** Name it as a residual beside the `ownKeys` one: "a proxy whose `ownKeys` answers differently on each call is keyed by the walk's one answer, which `Equal`'s own listing need not repeat".
+
+#### IN-12: "A request within the bound keys to the same text as before" lists the `Date` change but not the other host-lie changes
+
+**File:** `.changeset/core-port-request-key-walks-under-a-budget.md:8`; `upgrading.md:1670`
+**Issue:** Probed against the phase base:
+- A `Map` whose iterator yields the string `"ab"` keyed as `M{s"a"=s"b"}` and is now `Unreadable`.
+- The proxy whose second `ownKeys` answer is `[sym]` keyed as `{}` and now keys as `{"a":d1;}`.
+- A `5n` length was refused and now keys; that one is WR-06.
+
+Each of these is a lying host object, as the `Date` is, and the guide names only the `Date`.
+**Fix:** Qualify the sentence as "every value that is not a host object lying about its contents", or list the `Map` entry change too.
+
+#### IN-13: A key-name refusal now often carries the whole over-bound key into its sentence
+
+**File:** `packages/core/src/PortKey.ts:413-415`; `packages/core/src/PortDescription.ts:98` (`where` is `path.join(".")`)
+**Issue:**
+- **What moved.** WR-01's escape count moved the refusal of an escaped key from the root to the key. `{ ["\u0000".repeat(50_000)]: "x" }` now refuses at `[name]`; iteration 1 refused it at `[]`.
+- **The sentence.** `describeKeyRefusal` writes the path raw, so this refusal's sentence is 50,043 code units of control characters. A 300,000-code-unit plain key gives a sentence longer than the bound itself. It was already so at iteration 1, so that part is pre-existing.
+- **Where it goes.** The sentence travels in the port's typed error.
+- **What it contradicts.** The row title "the refusal sentence names where and the limit, never the value" holds only for the root-path case it tests.
+
+**Fix:** Have `where` name a segment longer than some small bound by its length, for example `<key of 50000 code units>`. Alternatively, refuse a key-name overflow at the object's path.
+
+#### IN-14: The name-order row tests an unreachable comparator arm through a global prototype spy
+
+**File:** `packages/core/test/PortKey.test.ts` describe "the object frame's order of names"
+**Issue:**
+- **How it reads the comparator.** It spies on `Array.prototype.toSorted` and takes the first comparator any call passed. It then asserts the comparator's `0` arm.
+- **The arm cannot be reached.** An object's names are distinct, so no input reaches it. The row exists to kill a mutant, and it pins the implementation's shape: any close that orders the names without `toSorted(fn)` fails it with "sorted with no comparator", even when its text is right.
+
+**Fix:** Keep the less and greater assertions only through observable text, such as `{ b: 1, a: 2 }` against `{"a":d2;,"b":d1;}` and a pair whose order differs between code-unit and locale order. Argue the `0` arm as an equivalent mutant rather than pinning it.
+
+### Iteration 2 counts
+
+| Severity | Count |
+| -------- | ----- |
+| Critical | 0 |
+| Warning | 3 (WR-05, WR-06, WR-07) |
+| Info | 4 (IN-11, IN-12, IN-13, IN-14) |
+| Total | 7 |
+| Necessity | 0 |
+
+_Reviewed: 2026-11-29T18:26:50Z_
+_Reviewer: Claude (gsd-code-reviewer), iteration 2_
+_Depth: deep_
