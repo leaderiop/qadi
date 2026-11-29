@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-221                                                       |
-> | Revision       | 1.1                                                                |
+> | Revision       | 1.2                                                                |
 > | Effective Date | 2026-11-29                                                         |
 > | Status         | Accepted — amends ADR-QD-216, ADR-QD-094 and ADR-QD-133            |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.1 (2026-11-29): the Related list links BEH-QD-847 and INV-QD-450, which now exist, and the planning-local decision markers are removed; no decision changes (CCR-QD-501)<br>1.0 (2026-11-29): accepted (CCR-QD-501)                            |
+> | Change History | 1.2 (2026-11-29): decision 9 added after the code review: a close concatenates and an object sorts by name, so arrays and objects close in linear time; a key counts its escapes; own keys are listed once; a Date whose time is not a number is refused; an array length is ToLength of one coercion and none passes 2^32 - 1; a Map entry is read by index. Complexity and Consequences state the Set and Map nest as O(limit x its depth), measured; decision 7's slot tally names arrays, and the Iterable.take row says how a cap at or below zero refuses (CCR-QD-501)<br>1.1 (2026-11-29): the Related list links BEH-QD-847 and INV-QD-450, which now exist, and the planning-local decision markers are removed; no decision changes (CCR-QD-501)<br>1.0 (2026-11-29): accepted (CCR-QD-501)                            |
 
 ---
 
@@ -109,8 +109,8 @@ key's reference definition (decision 1), so those three are reproduced on it by 
      code units. The copy uses the instance's own iterator, as `Equal` does, and never `Set.prototype.values.call`. A
      further member than the budget allows refuses with `TooLarge`, so a lying `size` or an endless iterator refuses in
      O(limit) `next()` calls.
-   - The walk keeps a count of the child slots it holds, walk-wide, for sets, maps and objects (an array's lazy children
-     are not counted), and refuses once the count passes `limit`. It is sound: a key that fits has at most as many child
+   - The walk keeps a count of the child slots it holds, walk-wide, for every container, arrays included, and refuses once
+     the count passes `limit`. It is sound: a key that fits has at most as many child
      slots as visited values, each of which writes at least one code unit. It is what stops the chain above, where each
      container is within every per-container check.
 
@@ -122,17 +122,45 @@ key's reference definition (decision 1), so those three are reproduced on it by 
    permissions and attributes) inside `readGuarded([], …)` and hands it to `requestKey`, so a getter that throws or a
    `null` subject is `Unreadable`, as the derived key already is.
 
+9. **The walk closes in linear time, lists once, and writes nothing a host can forge.** Added after the phase's code review,
+   with no change to the text of any real value, nor to the order in which the walk reads a container's children:
+   - **A close does not copy its children.** `Array.prototype.join` copies every child's text into one flat string, and
+     an object's close sorted its whole `"k":v` texts, so each level of a nest copied the whole text below it again: a
+     nest of `{ a: child, b: 1 }` 28,000 deep took 1.1 s to refuse. Every close now concatenates its children's texts, and
+     an object sorts its entries by their JSON names alone. A JSON name is prefix-free and an object's keys are distinct,
+     so the order of the names is the order of the whole entries, and the text is the same. Measured below.
+   - **A key name is counted as it is written, less its quotes.** The count spent a key's own length plus 1, while the
+     text writes `JSON.stringify(key)`, up to six times longer for a control character, so the walk built a text several
+     times the limit before the check at the root refused it. A key now spends its JSON name less the two quotes, plus its
+     colon. An escaped name is refused at that key; an unescaped one spends what it spent before, so no refusal of one
+     moves. Counting the quotes too would move an earlier regression's path, so they stay uncounted.
+   - **An object's own keys are listed once.** `Reflect.ownKeys` gives one listing, from which the symbol check and the
+     key both read. Two listings let a proxy answer the symbol check without its symbol and the key with a different list.
+   - **A `Date` whose `getTime` does not answer a number is refused**, `Unkeyable` (`instance`), because its text could
+     write the delimiters of the tokens after it. A real `Date`, an invalid one included, keeps its text.
+   - **An array's one coerced `length` is taken as `ToLength` takes it**: a fraction is cut, and one at or under zero, or
+     `NaN`, is none, as `Array.from({ length })` took it before. A length past 2^32 - 1, which no array has, is `Unreadable`
+     with the `RangeError` `Array.from` raised, so the unbudgeted walk refuses a claimed `Infinity` rather than walking it
+     without end.
+   - **A `Map`'s copied entries are read by index**, `entry[0]` and `entry[1]`, as a real entry is read, so no entry's own
+     iterator or `return()` runs. An entry that is not an array is `Unreadable`, as one that is not iterable was, rather
+     than keyed as `undefined=undefined`.
+
 **The order in `classify`**, for a container: the size check first (an array's `length`, a `Set`'s `size`, twice a `Map`'s
 `size`), then the bounded copy, then the check against what was copied, then the slot count. It is the only order in which
 an honest large container is refused without iterating a member: a 100,000-member `Set` refuses at the size check with
 zero calls to its iterator. The copy and the second check are what a lying `size` meets.
 
 **Complexity.** The size check is O(1) per container. A `Set` copy makes at most `remaining + 1` `next()` calls and a `Map`
-copy at most `floor(remaining / 2) + 1`. The slot count is O(1) per container. A refusal therefore costs O(limit) reads
-and allocations, plus the items named under Consequences that stay O(the value's own size): an own-key listing, a
-`RegExp`'s strings and a bigint's decimal text. The walk reads each getter, index, `size` and iterator at most as often as
-before: an array's `length` falls from two reads to one, and a `RegExp`'s `source` and `flags`, each read twice, are
-unchanged. A host `return()` is never called, where a `for…of` with a `break` would call it.
+copy at most `floor(remaining / 2) + 1`. The slot count is O(1) per container. Closing an array or an object is O(its
+children), so a nest of them refuses in time linear in its text. A `Set` or `Map` must sort its members' texts, and
+comparing two texts that share a first code unit copies each into one flat string, so a nest of them costs
+**O(limit × the depth of that nest)** in time, measured at about 2.4 s for a nest of `Set{child, Set{}}` 65,000 deep. A
+refusal therefore costs O(limit) reads and allocations, and O(limit) time apart from that nest, plus the items named under
+Consequences that stay O(the value's own size): an own-key listing, a `RegExp`'s strings and a bigint's decimal text. The
+walk reads each getter, index, `size` and iterator at most as often as before: an array's `length` falls from two reads to
+one, an object's own keys from two listings to one, and a `RegExp`'s `source` and `flags`, each read twice, are unchanged.
+A host `return()` is never called, where a `for…of` with a `break` would call it, and neither is a `Map` entry's.
 
 **Concurrency.** Every count the walk keeps, the spent budget and the held slots, is a `let` inside one call of `walkKey`,
 so two keys computed at once share nothing, and the module-state budget (AGENTS.md §6) does not move.
@@ -170,7 +198,7 @@ The installed `effect` (4.1.2) was read for a module that does each of these bef
 
 | Module | Name | Read at | Verdict |
 | ------ | ---- | ------- | ------- |
-| `effect/Iterable` | `take` | `Iterable.ts:947` (declaration), `:1020-1037` (implementation); `Count.normalize`, `internal/count.ts:7` | Used. Its iterator has only `next()`, so it never calls the host iterator's `return()`. `take(x, Infinity)` is every member, so the unbudgeted walk shares the code path. A count at or below zero, or `NaN`, takes none (`n > 0 ? Math.floor(n) : 0`). The copy's count is `floor(remaining / per) + 1` after the size check has passed, so it is at least 1 and that case is not reached, and no clamp is written for it. It holds no state across calls and copies through the instance's own iterator, so two concurrent keys of one `Set` each take their own. |
+| `effect/Iterable` | `take` | `Iterable.ts:947` (declaration), `:1020-1037` (implementation); `Count.normalize`, `internal/count.ts:7` | Used. Its iterator has only `next()`, so it never calls the host iterator's `return()`. `take(x, Infinity)` is every member, so the unbudgeted walk shares the code path. A count at or below zero, or `NaN`, takes none (`n > 0 ? Math.floor(n) : 0`). The copy's count is `floor(remaining / per) + 1`. A `NaN` or negative `size` can pass the size check when `spent + 2` is past the limit, and the count is then at or below zero: the copy takes none and the check after it refuses, so no clamp is written. It holds no state across calls and copies through the instance's own iterator, so two concurrent keys of one `Set` each take their own. |
 | `effect/Equal` | `equals` (internals) | array `Equal.ts:255-256` (`Array.isArray`, `self.length !== that.length`); `Map` `:280-281`; `Set` `:285-286` (`size`); the multiset match `compareHashed` `:337`, iterating `for (const item of that)` at `:345`; `RegExp` `:247` | Read only. `Equal` reads the instance's `size` and iterator, which the copy matches, so the key agrees with it over its domain. Not called by the walk. |
 | `effect/Hash` | `structure` | `Hash.ts:530` (`structureKeys(o, getAllObjectKeys(o))`) | Rejected. It yields a number, not an injective text, walks unbounded, and caches by identity. |
 
@@ -180,6 +208,22 @@ The installed `effect` (4.1.2) was read for a module that does each of these bef
 request it used to key, one whose text is over 262,144 code units. `@qadi/devtools` is a patch, for the comments in
 `Capture.ts` that list the refusal kinds. No export is added or removed, so the API-surface and packed-install gates see the
 same names.
+
+**Closing in linear time, measured** (decision 9, `requestKey` on plain values, no proxy, best of three, before and after):
+
+| Value | Before | After | Answer |
+| ----- | ------ | ----- | ------ |
+| `{ a: child, b: 1 }` nested 10,000 deep | 102 ms | 13 ms | keyed, 140,003 code units |
+| `{ a: child, b: 1 }` nested 20,000 deep | 568 ms | 15 ms | `TooLarge` |
+| `{ a: child, b: 1 }` nested 28,000 deep | 1.14 s | 24 ms | `TooLarge` |
+| `{ "\u0000": child, "\u0001": 1 }` nested 10,000 deep | 236 ms | 8 ms | keyed, 240,003 code units |
+| `{ "\u0000": child, "\u0001": 1 }` nested 28,000 deep | 1.92 s | 7 ms | `TooLarge`, now inside the nest |
+| `{ "\u0000": child }` nested 40,000 deep | 19 ms | 7 ms | `TooLarge`, now inside the nest |
+| `[child, 1]` nested 43,690 deep, the deepest that keys | 708 ms | 19 ms | keyed, 262,143 code units |
+| `Set{child, 1}` nested 40,000 deep | 795 ms | 35 ms | `TooLarge` |
+
+`Set{child, 1}` closes quickly because its two members' texts differ in their first code unit; the residual below is the
+nest whose members do not.
 
 **What a refusal costs, measured** (prototype of the walk in this decision, a 262,144 limit, hostile inputs): **15 to 120 ms
 and up to about 100 MB of transient allocation.** Arrays refuse in about 40 ms and 32 MB; a chain of lying `Set`s refuses
@@ -219,7 +263,15 @@ level.
 - **`RegExp`.** A subclass's `source`, `flags` and `toString` cost the host's own string (10^7 units refuses in 8 ms; keyed
   unbudgeted in full), with no abort. `source` and `flags` are read twice, unchanged. A throw is `Unreadable`.
 - **A getter that answers differently on each read.** An object getter, an array index, a `Set`'s or `Map`'s `size` and its
-  iterator are each read once. Only an array's `length` was read twice, now once, and a `RegExp`'s `source` and `flags`.
+  iterator are each read once. Only an array's `length` and an object's own-key listing were read twice, now once each, and
+  a `RegExp`'s `source` and `flags` still are.
+- **A nest of `Set`s or `Map`s closes in O(limit × its depth), and is accepted.** Closing a `Set` or `Map` sorts its
+  members' texts, which must compare them, and V8 copies two texts that share a first code unit into flat strings to
+  compare them, so each level of the nest copies the text below it again. Measured on `requestKey`, best of three:
+  `Set{child, Set{}}` nested 20,000 deep keys in 216 ms, and refuses in 820 ms at 37,449 deep, 959 ms at 40,000 and 2.41 s
+  at 65,000 (271 ms, 1.20 s, 1.42 s and 3.72 s before the review fixes); `Map{child=1, Map{}=1}` refuses in 459 ms at
+  20,000 deep and 692 ms at 40,000. A JSON-decoded value holds no `Set` or `Map`, so only host code that builds them meets
+  it; a fix needs an order of the members that compares no text, which is a decision of its own.
 - **The refusal's sentence can be long.** `describeKeyRefusal` joins the whole path, and a refusal inside deep nesting
   carries a path of up to about `limit / 2` segments for arrays, a few hundred kilobytes. That is O(limit), as
   `Circular` and `Unreadable` already behave, and no test asserts a deep-nesting sentence verbatim.
@@ -233,7 +285,8 @@ covers for every port today.
 **Moved assertions.** No existing assertion is expected to move. The folding of decision 4 keeps the tag, `limit` and path
 of every refusal the question key's tests read, and `requestKey` equals `canonicalKey` whenever the latter is within the
 bound. The implementation plan inventories each assertion it could touch; a move in any earlier regression stops for the
-owner.
+owner. Decision 9 moved none: counting a key's two quotes as well would have moved one, the refusal path of `{ abcde: 1 }`
+under a limit of 12 from `[7]` to `[7, "abcde"]` in the budget's boundary row, so the quotes stay uncounted.
 
 The close's mutation scores and the test counts are added here when the phase closes.
 
