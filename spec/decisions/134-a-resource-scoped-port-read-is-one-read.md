@@ -111,8 +111,8 @@ leaf asks.
 
 > **Note (2026-11-29, ADR-QD-211, CCR-QD-490).** The name `MissingResourceId` carries is the scoped port description's own fact,
 > `leafName` (`ScopedName`), stated once on `decisionHistoryPort`, `relationshipResolverPort` and `signatureHistoryPort`.
-> `requireResourceId` takes the description and calls `leafName` only when the id is missing, and `readScoped` has no
-> `relation` parameter. `relation` is optional and absent when the name is not a string, so the read fails typed there. The
+> `requireResourceId` takes the description and calls `leafName` only when the id is missing, the acted judgement's site
+> refusal is the one other reader, and `readScoped` has no `relation` parameter. `relation` is optional and absent when the name is not a string, so the read fails typed there. The
 > reads the next section lists are the entries of one table keyed by the leaf's tag, `LEAF_READS`, read through `readLeaf` ([ADR-QD-211](./211-one-leaf-read-keyed-by-leaf-tag.md)).
 
 ### D-03. Every read takes its leaf

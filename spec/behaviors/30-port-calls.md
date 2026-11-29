@@ -787,8 +787,9 @@ REQUIREMENT: Each resource-scoped port's description (`decisionHistoryPort`,
 
 REQUIREMENT: The scoped read and both fixture judgements MUST read the name through
              the port's description and MUST NOT spell a leaf member as the name,
-             and the name MUST be read only when the request has no usable
-             resource id.
+             and the name MUST be read only when a request is refused: for a
+             missing resource id (`requireResourceId`), and in the acted
+             judgement's site refusal.
 ```
 
 `readScoped` requires `DescriptionOf<K> & ScopedName<ScopedLeafOf<K>>`, so a port whose leaf is newly stated as asking about one
