@@ -126,3 +126,31 @@ Fix commit: `1ac6d09a` (`fix(107-05): a decision stream reader bounds its live h
 | `pnpm lint` | exit 0, `house-style: 656 file(s) clean` |
 | `pnpm circular` | exit 0, no circular dependency |
 | `pnpm vitest run packages/core packages/devtools` | 5595 tests passed, 0 failed |
+
+## Review regressions
+
+The code review (`107-REVIEW.md`, CR-01) found that the masked pull loop let `syncTimeout` interrupt the caller's upstream pull. Two regressions were written first, in `describe("syncTimeout never interrupts the frames' upstream")` inside `decodeDecisionStream — the prelude (ADR-QD-097)`, `packages/core/test/DecisionStream.test.ts`. Both are driven by `TestClock` (`syncTimeout: "10 millis"`, one upstream effect of 50 ms).
+
+RED commit: `12d6d095` (`test(107): a decision stream reader's timeout never interrupts the frames' upstream`), on the unchanged source of `bc9b3d7b`.
+
+Command: `pnpm vitest run packages/core/test/DecisionStream.test.ts -t "syncTimeout never interrupts" < /dev/null` (exit 1; 2 failed, 51 skipped). Both fail by their assertion message, neither by timeout:
+
+| # | Title | On `bc9b3d7b` |
+| - | ----- | ------------- |
+| a | a Stream.unwrap source still opening when syncTimeout elapses is opened once | `AssertionError: the timeout opened the source again: expected 2 to equal 1` |
+| b | a concurrent stage with a slow element across syncTimeout delivers every record live | `AssertionError: the live half ended interrupted: expected false to be true` |
+
+GREEN commit: `45e5e479` (`fix(107): one forked collector reads a decision stream's frames, and the timeout never interrupts it`). The same command passes both; `pnpm vitest run packages/core packages/devtools` passes 5614 of 5614 on that commit. No existing expectation moved; the one existing test retitled there ("a timeout interrupts no read of the frames: nothing taken is lost, and the next frame is live", formerly "a timeout interrupts only a waiting pull: …") keeps its assertions unchanged.
+
+### The early hold (WR-01, IN-02)
+
+Commit `951784be` replaces `holdEarly` with the package-private `makeHeld(capacity) => { hold, frames }`. The six unit tests take the new helper shape with their expected outputs unchanged, and a seventh holds 100,000 backlog frames then capacity + 1000 messages (capacity 500) and counts reads of `frame.event`: at most two per frame.
+
+Scratch runs, never committed. `packages/core/src/DecisionStream.ts` was copied to the scratchpad first, and after each run restored from it; `cmp` matched both times.
+
+1. `makeHeld` as the review's one-guard variant (an array, `filter(isMessage)` on each message push, `splice` on eviction): `pnpm vitest run packages/core/test/DecisionStream.test.ts -t "makeHeld"` exit 1; `AssertionError: holding frames took more than linear steps: expected 250728750 to be at most 203000` (5.2 s). The six behaviour rows passed.
+2. The eviction removed (every message kept): the full file exit 1, four failed: "one message over capacity drops the oldest message and keeps every backlog frame" (`expected [ 'b1', 'm1', 'b2', 'm2', 'm3' ] to deeply equal [ 'b1', 'b2', 'm2', 'm3' ]`), "the oldest message goes wherever it sits among backlog frames", "capacity 1 holds only the newest message" and the linear-steps row (`expected 101500 to equal 100500`). The integration tests stay green under this mutant, as the review said: the sliding queue trims to the same frames, so the hold's memory bound is pinned by the unit rows.
+
+### Gate 14's probe (IN-03)
+
+Commit `5dc47471` makes the `decodeDecisionStream` probe compare the kept evaluation ids with the newest two. Scratch run, never committed: the live queue in `packages/core/src/DecisionStream.ts` became `Queue.dropping` (keeps the oldest two). `pnpm spec:package` exit 1: `Error: consumer: decodeDecisionStream keeps the newest capacity live frames was ea034b91-…,0c21490a-…, wanted 54bc6a44-…,fe8a2b1c-…`. The source was restored from the scratchpad copy (`cmp` equal), the script was compared with its scratchpad copy taken before the run (`cmp` equal), `pnpm build` rebuilt `lib/`, and `pnpm spec:package` then exited 0.
