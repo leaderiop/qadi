@@ -520,7 +520,7 @@ So the low-conflict order is **100, 101, 102, 105, 107 first**, then rebase onto
 - [x] **Phase 103: A hydration seed is never served to another subject** - `read` spends the seed on a subject change to a different id and on defined to `undefined`, and a seed for X never reaches Y (F3, react) (completed 2026-11-28)
 - [x] **Phase 104: Children see `Rechecking` while a subject change is pending** - While the provider's subject prop and the registry's subject differ, every surface reports `Rechecking`, with no render-phase write (F7, react) (completed 2026-11-28)
 - [x] **Phase 105: The audit circuit breaker never abandons a live probe** - The transition function does not age out a claimed probe before the probe's own bound, whatever the config, and a probe that never settles is still released (F5, audit) (completed 2026-11-28)
-- [ ] **Phase 106: Audit staging has its own breaker** - Stage and commit run under their own breaker instance, outside the trail permit, with shed outcomes and a never-silent guarantee (F6, audit; Breaking)
+- [x] **Phase 106: Audit staging has its own breaker** - Stage and commit run under their own breaker instance, outside the trail permit, with shed outcomes and a never-silent guarantee (F6, audit; Breaking) (completed 2026-11-29)
 - [ ] **Phase 107: `decodeDecisionStream` buffers with a bound** - The backlog prelude is drained whole and the live half goes through a sliding bounded queue, in core and in devtools' `Source.ts` (F8, core and devtools)
 - [ ] **Phase 108: A port request key refuses a host value it cannot walk within a budget** - Every port request key walks under a budget, and a proxied array claiming length 2^32−1 is refused typed instead of aborting the process (Phase 102 finding, core)
 
@@ -799,7 +799,7 @@ Plans:
   4. A `@qadi/audit` minor changeset with an upgrade-guide entry ships, and the affected BEH, INV, ADR-QD-056, 126, 158 and 161 entries and the traceability move (STAGE-04).
 
 **Planning notes**: **Research flag: commit-leg and metric design at discuss.** Reuse the same `makeCircuitBreaker` and `Effect.timeoutOrElse`/`timeoutOption`/`Effect.exit`; `Data.taggedEnum` for the new variants (the full closed union, never a widened one). A probe spans stage plus write today (2 × `storeCallTimeout`); moving stage out of the trail permit drops the trail bound to 1 × `storeCallTimeout`, so derive each bound in one place. Declare the second breaker's metric once, with its own id and description: a label on the existing metric was rejected, and a second `Metric.frequency` with the same id and another description reads zero. A leaked staging probe wedges staging half-open, so release on every exit. `Semaphore.withPermitsIfAvailable` is a bulkhead with no Open state (use it only if a staging concurrency cap is wanted). Tests script broken ports with `AuditTrailPortTest` and `AuditStagingPortTest` (`PORT_DOUBLE_BUDGET`, `AUDIT_HAND_LAYER_BUDGET`); `METRIC_ID_LITERAL_BUDGET` and `[metric-table]` apply; re-take mutation for the touched files. Rejected in CONTEXT: skipping `stage` while the trail breaker is open (staging is the recovery path in exactly that case).
-**Plans**: 22/22 plans executed (10 gap closure plans, from the code review)
+**Plans**: 22/22 plans complete (10 gap closure plans, from the code review)
 **Wave 1**
 - [x] 106-01-PLAN.md — the ADR and CCR ids reserved, the mutation scorer and the base of the seven audit source files, the base suites
 
@@ -889,7 +889,7 @@ Phases execute in numeric order: 100 → 101 → 101.1 → 102 → 103 → 104 �
 | 103. A hydration seed is never served to another subject | 15/15 | Complete    | 2026-11-28 |
 | 104. Children see `Rechecking` while a subject change is pending | 10/10 | Complete    | 2026-11-28 |
 | 105. The audit circuit breaker never abandons a live probe | 8/8 | Complete    | 2026-11-28 |
-| 106. Audit staging has its own breaker | 22/22 | In Progress | - |
+| 106. Audit staging has its own breaker | 22/22 | Complete    | 2026-11-29 |
 | 107. `decodeDecisionStream` buffers with a bound | 0/TBD | Not started | - |
 | 108. A port request key refuses a host value it cannot walk within a budget | 0/TBD | Not started | - |
 

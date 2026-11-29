@@ -129,15 +129,15 @@ The owner attached these to v1.13 on 2026-11-27, moving them out of Future Requi
 
 ### Audit staging has its own breaker (F6, audit, Breaking minor)
 
-- [ ] **STAGE-01**: A regression test on the phase base is RED. With a hung staging store, every decision waits `storeCallTimeout` on stage, and again on commit, even while the trail breaker is open.
-- [ ] **STAGE-02**: Staging (stage and commit) runs under its own breaker instance:
+- [x] **STAGE-01**: A regression test on the phase base is RED. With a hung staging store, every decision waits `storeCallTimeout` on stage, and again on commit, even while the trail breaker is open.
+- [x] **STAGE-02**: Staging (stage and commit) runs under its own breaker instance:
   - it uses the same transition function and its own permit;
   - it sits outside the trail permit;
   - it reports its own transitions metric, declared once with a row in `25-inspection.md`.
-- [ ] **STAGE-03**: The closed outcome unions gain full shed variants (`StageShed`, `CommitShed`, with their `UnwrittenRow` and report words).
+- [x] **STAGE-03**: The closed outcome unions gain full shed variants (`StageShed`, `CommitShed`, with their `UnwrittenRow` and report words).
   - A record is never silently dropped: trail shed plus staging shed is `Lost`, reported, with the entry passed to `onOutcome`.
   - A breaker-state matrix test and the never-silent property cover every combination.
-- [ ] **STAGE-04**: A `@qadi/audit` minor changeset with an upgrade-guide entry ships. The affected BEH, INV and ADR entries (ADR-QD-056/126/158/161) and traceability move.
+- [x] **STAGE-04**: A `@qadi/audit` minor changeset with an upgrade-guide entry ships. The affected BEH, INV and ADR entries (ADR-QD-056/126/158/161) and traceability move.
 
 ### `decodeDecisionStream` buffers with a bound (F8, core + devtools)
 
@@ -233,10 +233,10 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | PROBE-02 | Phase 105 | Complete |
 | PROBE-03 | Phase 105 | Complete |
 | PROBE-04 | Phase 105 | Complete |
-| STAGE-01 | Phase 106 | Pending |
-| STAGE-02 | Phase 106 | Pending |
-| STAGE-03 | Phase 106 | Pending |
-| STAGE-04 | Phase 106 | Pending |
+| STAGE-01 | Phase 106 | Complete |
+| STAGE-02 | Phase 106 | Complete |
+| STAGE-03 | Phase 106 | Complete |
+| STAGE-04 | Phase 106 | Complete |
 | FEED-01 | Phase 107 | Pending |
 | FEED-02 | Phase 107 | Pending |
 | FEED-03 | Phase 107 | Pending |

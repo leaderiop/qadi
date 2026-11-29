@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.13
 milestone_name: Audit Fixes
-current_phase: 106
-current_phase_name: Audit staging has its own breaker
-status: verifying
-stopped_at: Completed 106-22-PLAN.md
-last_updated: "2026-11-29T10:32:18.753Z"
-last_activity: 2026-11-28
-last_activity_desc: Phase 106 execution started
-state_head: c03e64c075278cedc3bffb3c52abfc2be0410d79
+current_phase: 107
+current_phase_name: "`decodeDecisionStream` buffers with a bound"
+status: planning
+stopped_at: Phase 106 complete, ready to plan Phase 107
+last_updated: "2026-11-29T11:11:47.921Z"
+last_activity: 2026-11-29
+last_activity_desc: Phase 106 complete, transitioned to Phase 107
+state_head: 0024b8204ac30b3e7a73a5705c23befca1d7ed64
 progress:
   total_phases: 10
-  completed_phases: 7
+  completed_phases: 8
   total_plans: 97
   completed_plans: 97
-  percent: 70
+  percent: 80
 ---
 
 # Project State
@@ -29,18 +29,18 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 
 ## Current Position
 
-Phase: 106 (Audit staging has its own breaker) — EXECUTING
-Plan: 12 of 12
-Status: Phase complete — ready for verification
-Last activity: 2026-11-28 — Phase 106 execution started
+Phase: 107 — `decodeDecisionStream` buffers with a bound
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-11-29 — Phase 106 complete, transitioned to Phase 107
 
-Progress: [███████░░░] 70%
+Progress: [████████░░] 80%
 
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 698
+- Total plans completed: 720
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -137,6 +137,7 @@ Progress: [███████░░░] 70%
 | 103 | 15 | - | - |
 | 104 | 10 | - | - |
 | 105 | 8 | - | - |
+| 106 | 22 | - | - |
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -1626,7 +1627,7 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 ## Session Continuity
 
 Last session: 2026-11-29T10:32:18.420Z
-Stopped at: Completed 106-22-PLAN.md
+Stopped at: Phase 106 complete, ready to plan Phase 107
 Resume file: None
 
 ## Operator Next Steps
