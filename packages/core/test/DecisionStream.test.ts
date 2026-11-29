@@ -18,6 +18,7 @@
  * `Stream.take` against frames the test itself queued.
  */
 import { assert, describe, it } from "@effect/vitest";
+import type * as Cause from "effect/Cause";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -372,6 +373,164 @@ describe("decodeDecisionStream — the prelude (ADR-QD-097)", () => {
       assert.isTrue(got.hasBacklog);
       assert.deepStrictEqual(ids(got.live), ["m"]);
     }));
+
+  describe("the live half is bounded by capacity, the prelude never", () => {
+    const LAG = "the reader kept more than capacity live frames";
+    const UNREFUSED = "a bad capacity was not refused at the call";
+
+    // Each options object is a variable, not a literal at the call: the options are
+    // named by `capacity` whether or not the reader accepts it.
+    const readCapped = (frames: ReadonlyArray<ReceivedFrame>, capacity: number) =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const options = { decodeRecord: fromCodec, capacity };
+          const read = yield* decodeDecisionStream(Stream.fromIterable(frames), options);
+          const live = Array.from(yield* Stream.runCollect(read.live));
+          return { hasBacklog: "backlog" in read, backlog: read.backlog, live };
+        }),
+      );
+
+    const readCappedOpen = <A>(
+      frames: ReadonlyArray<ReceivedFrame>,
+      capacity: number,
+      syncTimeout: Duration.Input,
+      use: (read: DecisionStreamRead) => Effect.Effect<A>,
+    ) =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const queue = yield* Queue.unbounded<ReceivedFrame>();
+          for (const frame of frames) Queue.offerUnsafe(queue, frame);
+          const options = { decodeRecord: fromCodec, capacity, syncTimeout };
+          const read = yield* decodeDecisionStream(Stream.fromQueue(queue), options);
+          return yield* use(read);
+        }),
+      );
+
+    it.effect("a reader that has not pulled live keeps only the newest capacity live frames", () =>
+      Effect.gen(function* () {
+        const got = yield* readCapped(
+          [synced(0), message("m1"), message("m2"), message("m3"), message("m4"), message("m5")],
+          3,
+        );
+        assert.deepStrictEqual(ids(got.live), ["m3", "m4", "m5"], LAG);
+        assert.deepStrictEqual(got.backlog, []);
+      }));
+
+    it.effect(
+      "frames arriving one at a time to a reader that never pulls live are drained, and it keeps only the newest capacity",
+      () =>
+        Effect.scoped(
+          Effect.gen(function* () {
+            const source = yield* Queue.unbounded<ReceivedFrame, Cause.Done>();
+            Queue.offerUnsafe(source, synced(0));
+            const options = { decodeRecord: fromCodec, capacity: 3 };
+            const read = yield* decodeDecisionStream(Stream.fromQueue(source), options);
+            for (let i = 0; i < 50; i++) {
+              Queue.offerUnsafe(source, message(`m${i}`, i));
+              yield* Effect.yieldNow;
+            }
+            assert.strictEqual(Queue.sizeUnsafe(source), 0, "the reader left frames in its source");
+            Queue.endUnsafe(source);
+            const live = Array.from(yield* Stream.runCollect(read.live));
+            assert.deepStrictEqual(ids(live), ["m47", "m48", "m49"], LAG);
+          }),
+        ));
+
+    it.effect(
+      "more than capacity messages before synced: the live half keeps the newest capacity and no backlog frame is evicted",
+      () =>
+        Effect.gen(function* () {
+          const got = yield* readCapped(
+            [
+              message("m1"),
+              backlog("b1", 10),
+              message("m2"),
+              message("m3"),
+              backlog("b2", 20),
+              message("m4"),
+              message("m5"),
+              synced(2),
+            ],
+            3,
+          );
+          assert.deepStrictEqual(ids(got.backlog), ["b1", "b2"]);
+          assert.deepStrictEqual(ids(got.live), ["m3", "m4", "m5"], LAG);
+        }));
+
+    it.effect(
+      "more than capacity frames before syncTimeout: the backlog is absent and the live half keeps the newest capacity",
+      () =>
+        Effect.gen(function* () {
+          const reading = yield* Effect.forkChild(
+            readCappedOpen(
+              [backlog("partial"), message("m1"), message("m2"), message("m3"), message("m4"), message("m5")],
+              3,
+              "1 second",
+              firstLive(3),
+            ),
+            { startImmediately: true },
+          );
+          yield* TestClock.adjust("999 millis");
+          assert.isUndefined(reading.pollUnsafe());
+          yield* TestClock.adjust("1 millis");
+          const got = yield* Fiber.join(reading);
+          assert.isFalse(got.hasBacklog);
+          assert.deepStrictEqual(ids(got.live), ["m3", "m4", "m5"], LAG);
+        }));
+
+    for (const capacity of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      it(`capacity ${capacity} is refused at the call, before anything runs`, () => {
+        const options = { decodeRecord: fromCodec, capacity };
+        assert.throws(
+          () => decodeDecisionStream(Stream.empty, options),
+          `decodeDecisionStream: capacity must be a positive integer, got ${capacity}`,
+          undefined,
+          UNREFUSED,
+        );
+      });
+    }
+
+    it.effect("a prelude larger than capacity, in one chunk, arrives whole, and the live half after it is intact", () =>
+      Effect.gen(function* () {
+        const got = yield* readCapped(
+          [backlog("b1", 1), backlog("b2", 2), backlog("b3", 3), backlog("b4", 4), backlog("b5", 5), synced(5), message("m1"), message("m2")],
+          3,
+        );
+        assert.deepStrictEqual(ids(got.backlog), ["b1", "b2", "b3", "b4", "b5"], "the backlog was truncated");
+        assert.deepStrictEqual(ids(got.live), ["m1", "m2"]);
+      }));
+
+    it.effect(
+      "a prelude larger than capacity, in one chunk with more than capacity live frames after synced, keeps synced and the whole backlog",
+      () =>
+        Effect.gen(function* () {
+          const got = yield* readCapped(
+            [
+              backlog("b1", 1),
+              backlog("b2", 2),
+              backlog("b3", 3),
+              backlog("b4", 4),
+              backlog("b5", 5),
+              synced(5),
+              message("m1"),
+              message("m2"),
+              message("m3"),
+              message("m4"),
+              message("m5"),
+            ],
+            3,
+          );
+          assert.isTrue(got.hasBacklog, "synced was evicted: the backlog is absent");
+          assert.deepStrictEqual(ids(got.backlog), ["b1", "b2", "b3", "b4", "b5"], "the backlog was truncated");
+          assert.strictEqual(ids(got.live).at(-1), "m5");
+        }));
+
+    it("capacity 1 and an absent capacity are accepted at the call", () => {
+      const options = { decodeRecord: fromCodec, capacity: 1 };
+      assert.doesNotThrow(() => decodeDecisionStream(Stream.empty, options));
+      assert.doesNotThrow(() => decodeDecisionStream(Stream.empty, { decodeRecord: fromCodec }));
+    });
+  });
 });
 
 /** One arrival in a generated log: what it is, when it says it was decided, and who made it. */
