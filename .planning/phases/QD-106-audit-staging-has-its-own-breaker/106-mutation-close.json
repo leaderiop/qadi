@@ -1,0 +1,161 @@
+{
+  "close_head": "1433f9077cad6ad94b3dba0c10a22a9dc6bc7550",
+  "files": {
+    "packages/audit/src/CircuitBreaker.ts": {
+      "Killed": 141,
+      "Timeout": 0,
+      "Survived": 13,
+      "NoCoverage": 0,
+      "Ignored": 58,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 91.56,
+      "open": [
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 556
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 560
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "StringLiteral",
+          "replacement": "\"\"",
+          "line": 579
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ObjectLiteral",
+          "replacement": "{}",
+          "line": 585
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "LogicalOperator",
+          "replacement": "permit._tag === \"Admitted\" || permit.probe",
+          "line": 587
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "line": 587
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 587
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 587
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "EqualityOperator",
+          "replacement": "permit._tag !== \"Admitted\"",
+          "line": 587
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "StringLiteral",
+          "replacement": "\"\"",
+          "line": 587
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 590
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "LogicalOperator",
+          "replacement": "permit._tag === \"Admitted\" || permit.probe",
+          "line": 590
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 590
+        }
+      ]
+    },
+    "packages/audit/src/AuditDecisionSinkLive.ts": {
+      "Killed": 60,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 7,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    },
+    "packages/audit/src/AuditWriteOutcome.ts": {
+      "Killed": 2,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 6,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    },
+    "packages/audit/src/UnwrittenRow.ts": {
+      "Killed": 5,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 8,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    },
+    "packages/audit/src/AuditWriteReport.ts": {
+      "Killed": 97,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 101,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    },
+    "packages/audit/src/AuditPortReply.ts": {
+      "Killed": 0,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 0,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    },
+    "packages/audit/src/AuditPortReplyInterpreter.ts": {
+      "Killed": 7,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 9,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    }
+  }
+}
