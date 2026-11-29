@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-221                                                       |
-> | Revision       | 1.0                                                                |
+> | Revision       | 1.1                                                                |
 > | Effective Date | 2026-11-29                                                         |
 > | Status         | Accepted — amends ADR-QD-216, ADR-QD-094 and ADR-QD-133            |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.0 (2026-11-29): accepted (CCR-QD-501)                            |
+> | Change History | 1.1 (2026-11-29): the Related list links BEH-QD-847 and INV-QD-450, which now exist, and the planning-local decision markers are removed; no decision changes (CCR-QD-501)<br>1.0 (2026-11-29): accepted (CCR-QD-501)                            |
 
 ---
 
@@ -52,7 +52,7 @@ key's reference definition (decision 1), so those three are reproduced on it by 
 
 ## Decision
 
-1. **One walker, `walkKey`, and one entry point.** [D-01] `requestKey(value)` is `walkKey(value, [], { limit:
+1. **One walker, `walkKey`, and one entry point.** `requestKey(value)` is `walkKey(value, [], { limit:
    PORT_KEY_BOUND, overflow })` and returns `Result<string, KeyRefusal>`, so `PortDescription.key`'s signature does not
    change. Both source callers switch to it: `makePortDescription`'s derived `key` and `customPredicatePort.key`.
    `walkKey`'s signature does not change. `canonicalKey` keeps its signature and its unbudgeted meaning as the key's
@@ -60,24 +60,24 @@ key's reference definition (decision 1), so those three are reproduced on it by 
    package-private, absent from the barrel and the `exports` map, so no host can reach the unbudgeted walk. Making
    `canonicalKey` itself budgeted is rejected (below).
 
-2. **Every registered port's key is pinned to the budget by one row over the registry.** [D-02] A conformance row runs
+2. **Every registered port's key is pinned to the budget by one row over the registry.** A conformance row runs
    over every registered port, puts an over-budget value in each argument position, through an untyped caller for the
    derived ports' string members, and expects `TooLarge`. A sixth port or a hand-written key cannot skip the budget
    unnoticed. The row runs in process, because a budgeted key refuses quickly. Rows that would abort the base run in a
    child process.
 
-3. **`KeyRefusal` gains a closed member, `TooLarge`.** [D-03] `TooLarge: { readonly path: WirePath; readonly limit:
+3. **`KeyRefusal` gains a closed member, `TooLarge`.** `TooLarge: { readonly path: WirePath; readonly limit:
    number }`. `describeKeyRefusal` gains its arm, which `Match.tagsExhaustive` requires, and its sentence names where the
    walk was and the limit, never the value. This is the public union, so an exhaustive match over `KeyRefusal` stops
    compiling: `@qadi/core` is a Breaking minor. Widening `PortDescription.key` to `KeyRefusal | PortKeyTooLarge`, and
    reporting the overflow as `Unreadable`, are rejected (below).
 
-4. **The question key's refusal folds into it.** [D-04] `QuestionKeyTooLarge` and `QuestionKeyRefusal` are deleted, and
+4. **The question key's refusal folds into it.** `QuestionKeyTooLarge` and `QuestionKeyRefusal` are deleted, and
    `questionKey` and `questionKeyParts` return `Result<…, KeyRefusal>`. The question key's text, its bound
    (`QUESTION_KEY_BOUND`, 65,536), its tag (`"TooLarge"`), its `path` and its `limit` field are unchanged. This
    supersedes ADR-QD-216's sentence that the refusal union is "package-private" and "closed".
 
-5. **A refused key takes each consumer's existing refusal path.** [D-05] No branch and no policy is added.
+5. **A refused key takes each consumer's existing refusal path.** No branch and no policy is added.
    - History fixtures (`decisionHistoryFromRecord`, `signatureHistoryFromRecord`, their lookups and judgements) fail with
      the port's own typed error, `describeKeyRefusal`'s sentence as the cause.
    - `replyTable` and `scriptedPort` fail typed with `PortReply.fail`, never `none`, because `not(...)` of that default
@@ -89,7 +89,7 @@ key's reference definition (decision 1), so those three are reproduced on it by 
    So a request that is not served unkeyed fails typed and closed, by consumer, as today; a refusal is never a throw and
    never a defect.
 
-6. **`PORT_KEY_BOUND = 262144` UTF-16 code units, package-private.** [D-06] Four times `QUESTION_KEY_BOUND`, a constant in
+6. **`PORT_KEY_BOUND = 262144` UTF-16 code units, package-private.** Four times `QUESTION_KEY_BOUND`, a constant in
    `PortKey.ts` and not exported, not a setting. The rule: a port request is built from one question's parts and holds
    one copy of them and no policy, so it keys at most as long as the question key (the measured worst case is 50 code
    units under it, below), and the bound is four times that for margin, as a power of two. It matters because an
@@ -97,8 +97,8 @@ key's reference definition (decision 1), so those three are reproduced on it by 
    or a replay, which is a different one: the port bound must not refuse a request whose question the cache would key.
    Reusing 65,536 is rejected (below). A conformance pin states `PORT_KEY_BOUND >= 2 * QUESTION_KEY_BOUND`.
 
-7. **The walk never trusts a size the value can change, and builds nothing for a size it has not paid for.** [D-07,
-   widened by the research's probes] Four edits inside `walkKey`, with no change to the text it returns:
+7. **The walk never trusts a size the value can change, and builds nothing for a size it has not paid for.** Widened
+   beyond the first design by the probes above, it is four edits inside `walkKey`, with no change to the text it returns:
    - An array's `length` is read once and coerced once, with `Number(child.length)`. That one number feeds the size
      check and the frame, so a trap that answers small and then huge, or a `valueOf` that lies on its second coercion,
      cannot pass the check and then allocate.
@@ -249,4 +249,5 @@ The close's mutation scores and the test counts are added here when the phase cl
 - [BEH-QD-410](../behaviors/06-services.md#beh-qd-410-a-request-the-key-refuses-fails-closed)
 - [BEH-QD-440](../behaviors/06-services.md#beh-qd-440-a-derived-port-states-no-key-and-no-defect)
 - [BEH-QD-844](../behaviors/21-decision-cache.md#beh-qd-844-the-key-has-a-bound-and-a-question-over-it-is-refused)
-- BEH-QD-847 and INV-QD-450, reserved with this decision and written when the behaviours and invariants are restated
+- [BEH-QD-847](../behaviors/06-services.md#beh-qd-847-a-port-request-key-over-its-bound-refuses-in-time-proportional-to-the-bound)
+- [INV-QD-450](../invariants.md#inv-qd-450-no-host-value-aborts-or-hangs-a-port-request-keys-walk)
