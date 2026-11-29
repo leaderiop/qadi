@@ -888,6 +888,10 @@ describe("the stage and commit breakers (ADR-QD-219)", () => {
   const probeScript = (held: Latch.Latch) => (_entry: unknown, call: number) =>
     call === 0 ? stageFails : call === 1 ? AuditPortReply.Latch({ latch: held }) : undefined;
 
+  /** Commit call 0 fails and opens the commit breaker at once; call 1 is held (the probe); later calls succeed. */
+  const commitProbeScript = (held: Latch.Latch) => (_handle: unknown, _entry: unknown, call: number) =>
+    call === 0 ? commitFails : call === 1 ? AuditPortReply.Latch({ latch: held }) : undefined;
+
   const opened = (frequency: Metric.FrequencyState): number => frequency.occurrences.get("Open") ?? 0;
 
   it.effect(
@@ -1000,6 +1004,51 @@ describe("the stage and commit breakers (ADR-QD-219)", () => {
         yield* sink.record(record("at-reset"));
       }).pipe(Effect.provide(layer));
       assert.deepStrictEqual(pathsOf(outcomes), ["Written/CommitFailed", "Written/CommitShed", "Written/Committed"]);
+    }));
+
+  it.effect(
+    "interrupting a record while its commit is the commit probe releases the claim, and the next window's record is the probe",
+    () =>
+      Effect.gen(function* () {
+        const held = yield* Latch.make();
+        const trail = AuditTrailPortTest();
+        const staging = AuditStagingPortTest({ commit: commitProbeScript(held) });
+        const { outcomes, layer } = sinkOver(trail, staging, { failureThreshold: 1, resetTimeoutMs: 1000 });
+        yield* Effect.gen(function* () {
+          const sink = yield* DecisionSink;
+          yield* sink.record(record("opens"));
+          yield* TestClock.adjust("1 second");
+          const probe = yield* Effect.forkChild(sink.record(record("probe")));
+          yield* held.await;
+          yield* Fiber.interrupt(probe);
+          // The release reopened the commit breaker at this instant (BEH-QD-251), so a record at once is shed.
+          yield* sink.record(record("at-once"));
+          yield* TestClock.adjust("1 second");
+          yield* sink.record(record("next-window"));
+        }).pipe(Effect.provide(layer));
+        assert.deepStrictEqual(pathsOf(outcomes), ["Written/CommitFailed", "Written/CommitShed", "Written/Committed"]);
+        assert.strictEqual(staging.commitCalls().length, 3);
+        assert.strictEqual(trail.written().length, 4);
+      }),
+  );
+
+  it.effect("while one record's commit is the commit probe, a concurrent record's commit is shed", () =>
+    Effect.gen(function* () {
+      const held = yield* Latch.make();
+      const trail = AuditTrailPortTest();
+      const staging = AuditStagingPortTest({ commit: commitProbeScript(held) });
+      const { outcomes, layer } = sinkOver(trail, staging, { failureThreshold: 1, resetTimeoutMs: 1000 });
+      yield* Effect.gen(function* () {
+        const sink = yield* DecisionSink;
+        yield* sink.record(record("opens"));
+        yield* TestClock.adjust("1 second");
+        const probe = yield* Effect.forkChild(sink.record(record("probe")));
+        yield* held.await;
+        yield* sink.record(record("concurrent"));
+        yield* Fiber.interrupt(probe);
+      }).pipe(Effect.provide(layer));
+      assert.deepStrictEqual(pathsOf(outcomes), ["Written/CommitFailed", "Written/CommitShed"]);
+      assert.strictEqual(staging.commitCalls().length, 2, "the concurrent record's commit never reached the store");
     }));
 
   it.effect("the three breakers move independently, each on its own metric", () =>
