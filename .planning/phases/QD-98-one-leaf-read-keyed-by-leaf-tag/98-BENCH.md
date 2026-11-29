@@ -257,3 +257,237 @@ b566a1374667edfb05b5b8a5847cb07f3b639ddf6789b87ad186f5e2c3592ec1  slice-3.load-b
 
 The slice may land (plan 12) as the registered `bench/slice.patch`. Run 2 is made only after it lands, at `docs(98-12): record the slice's
 proof`.
+
+## Run 2: the keyed read
+
+Run once, as pre-registered, in the scratch clone `<S>/bench2` of the commit `docs(98-12): record the slice's proof`, `2fdf2769`, with
+`packages/` clean. HEAD was that commit's metadata commit `bb8a5d4c`, so the clone was made by sha. Outside `.planning/` nothing differs
+between the two. Neither `ab.sh` nor the analyzer was started a second time.
+
+### Invocations
+
+```text
+scripts/bench/ab.sh .planning/phases/QD-98-one-leaf-read-keyed-by-leaf-tag/bench/keyed-read.patch <S>/bench-keyed 4 slice keyed packages/core/bench/Evaluate.bench.ts .
+node scripts/bench/analyze.mjs <S>/bench-keyed slice keyed .planning/phases/QD-98-one-leaf-read-keyed-by-leaf-tag/bench/workloads.txt
+```
+
+`<S>` is the scratch root `qd98` under the temporary directory. Both ran from the clone's root with stdin closed; `ab.sh` was started
+from a wrapper script under `<S>`, which ran the command above verbatim. `ab.sh` exited 0, started with `quiet: load 5.30 on 12 cpus,
+top process at 15%`, and left `packages/` clean (`packages/ restored to HEAD`). The analyzer exited 0. Its standard output is
+`bench/analysis-keyed.txt`, byte for byte.
+
+### Meta (`bench/keyed-read.meta.txt`, verbatim)
+
+```text
+head: 2fdf27691c28b92a6dd6955a3b2c6d7db38606bf
+patch: /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd98/bench2/.planning/phases/QD-98-one-leaf-read-keyed-by-leaf-tag/bench/keyed-read.patch
+patch_sha256: d1eecbef5cbc73f75a8e039a3e4c598ad0bcd6c0c0f43827326aa2c48223ab58
+head_label: slice
+patched_label: keyed
+rounds: 4
+order: slice-1 keyed-1 keyed-2 slice-2 slice-3 keyed-3 keyed-4 slice-4
+bench_file: packages/core/bench/Evaluate.bench.ts
+pattern: .
+host: quiet: load 5.30 on 12 cpus, top process at 15%
+node: v26.13.0
+cpu: Apple M3 Pro
+start: 2026-11-29T15:19:22Z
+```
+
+### The four new and the two scoped-heavy workloads
+
+The analysis's rows, verbatim (minima in ns, the delta of the medians of per-run minima, the reference arm's spread):
+
+| workload | slice min (ns) | keyed min (ns) | d_min_pct | slice spread (%) | verdict |
+| -------- | -------------- | -------------- | --------- | ---------------- | ------- |
+| `evaluate :: scoped-heavy — allOf of 8 resource-scoped port leaves, id present` | 67479 | 66646 | -1.2 | 1.9 | ok |
+| `evaluate :: scoped-heavy — allOf of 8 Any-scoped port leaves` | 56041 | 55063 | -1.7 | 2.6 | ok |
+| `evaluate :: custom-heavy — allOf of 8 HasCustom leaves` | 42562 | 41834 | -1.7 | 0.8 | ok |
+| `evaluate :: acted-heavy — allOf of 8 acted leaves, both polarities, Resource and Any` | 57604 | 57146 | -0.8 | 2.5 | ok |
+| `evaluate :: translate — toPredicate of an attribute miss and 4 Any-scoped acted leaves` | 37146 | 37312 | 0.4 | 1.8 | ok |
+| `evaluate :: attribute-hit — allOf of 8 HasAttribute leaves the subject carries` | 14812 | 14896 | 0.6 | 7.3 | ok |
+
+The keyed read replaces the five reads with one table keyed by the leaf's tag. The six workloads that take a port read sit within -1.7%
+to +0.6%, each inside or near its own reference spread (0.8% to 7.3%). `custom-heavy` at -1.7% is outside its 0.8% spread, which this
+record reads as no measurable cost, not as a gain.
+
+### Analysis summary (`bench/analysis-keyed.txt`, the `#` lines verbatim)
+
+```text
+# workloads: 41
+# slower: 0
+# geomean_d_min_pct: 0.52
+# max_slowdown_pct: 5.0
+# max_geomean_pct: 2.0
+# worst_d_min: 4.7 evaluate :: one node
+# gate: pass
+```
+
+All 41 workloads read `ok`. The largest delta, +4.7%, is `evaluate :: one node`, which reads no port (its reference spread is 6.7%).
+The next two, `depth 20` at +4.5% and `depth 40` at +4.3%, read no port either (spreads 6.2% and 5.7%). The geometric mean of the 41
+deltas is +0.52%.
+
+### Every workload's reference spread
+
+The reference arm's per-workload spread (`ref_min_spread_pct`, the range of its four per-run minima over their median), with the delta
+beside it, both verbatim from the analysis: minimum 0.5%, median 3.3%, maximum 9.7% over the 41 workloads.
+
+| workload | slice min (ns) | keyed min (ns) | d_min_pct | slice spread (%) | verdict |
+| -------- | -------------- | -------------- | --------- | ---------------- | ------- |
+| `evaluate :: one node` | 6229 | 6521 | 4.7 | 6.7 | ok |
+| `evaluate :: wide — allOf of 8` | 8145 | 8291 | 1.8 | 1.5 | ok |
+| `evaluate :: deep — 10 levels` | 10458 | 10521 | 0.6 | 3.2 | ok |
+| `evaluate :: wrapper-heavy — 10 nested labeled/not/obliged` | 8750 | 8667 | -1.0 | 2.9 | ok |
+| `evaluate :: matcher-heavy — 3 refs` | 11542 | 11688 | 1.3 | 5.8 | ok |
+| `evaluate :: field-heavy — allOf of 8 under Intersection` | 17375 | 17750 | 2.2 | 7.9 | ok |
+| `evaluate :: field-heavy — anyOf of 8 under Union` | 8938 | 9146 | 2.3 | 3.3 | ok |
+| `evaluate :: obligation-heavy — allOf of 8 distinct obligations` | 12667 | 12771 | 0.8 | 3.0 | ok |
+| `evaluate :: resolver miss — one port call` | 11896 | 11875 | -0.2 | 2.8 | ok |
+| `evaluate :: anyOf First — 8, last allows` | 8250 | 8499 | 3.0 | 3.5 | ok |
+| `evaluate :: anyOf Union — 8` | 8312 | 8479 | 2.0 | 3.5 | ok |
+| `evaluate :: rules FirstApplicable — 8, last applies` | 8417 | 8438 | 0.2 | 6.9 | ok |
+| `evaluate :: rules DenyOverrides — 8 permits` | 7937 | 8166 | 2.9 | 6.3 | ok |
+| `evaluate :: rules PermitOverrides — 8 denies` | 9438 | 9313 | -1.3 | 7.5 | ok |
+| `evaluate :: deep rules — 10 nested` | 10750 | 10625 | -1.2 | 7.4 | ok |
+| `evaluate :: leaf-heavy — allOf of 8, matchers reference action and resource` | 9917 | 9937 | 0.2 | 9.7 | ok |
+| `evaluate :: leaf-heavy — allOf of 8, matchers reference neither` | 10001 | 9958 | -0.4 | 5.4 | ok |
+| `evaluate :: scoped-heavy — allOf of 8 resource-scoped port leaves, id present` | 67479 | 66646 | -1.2 | 1.9 | ok |
+| `evaluate :: scoped-heavy — allOf of 8 Any-scoped port leaves` | 56041 | 55063 | -1.7 | 2.6 | ok |
+| `evaluate :: custom-heavy — allOf of 8 HasCustom leaves` | 42562 | 41834 | -1.7 | 0.8 | ok |
+| `evaluate :: acted-heavy — allOf of 8 acted leaves, both polarities, Resource and Any` | 57604 | 57146 | -0.8 | 2.5 | ok |
+| `evaluate :: translate — toPredicate of an attribute miss and 4 Any-scoped acted leaves` | 37146 | 37312 | 0.4 | 1.8 | ok |
+| `evaluate :: attribute-hit — allOf of 8 HasAttribute leaves the subject carries` | 14812 | 14896 | 0.6 | 7.3 | ok |
+| `filter — 500 items :: hasPermission` | 4396396 | 4365500 | -0.7 | 0.7 | ok |
+| `decideSubjects — 500 subjects :: hasPermission` | 5542834 | 5476688 | -1.2 | 4.1 | ok |
+| `evaluate — depth scaling :: depth 5` | 12083 | 11812 | -2.2 | 6.2 | ok |
+| `evaluate — depth scaling :: depth 10` | 16208 | 16500 | 1.8 | 2.1 | ok |
+| `evaluate — depth scaling :: depth 20` | 24771 | 25896 | 4.5 | 6.2 | ok |
+| `evaluate — depth scaling :: depth 40` | 41916 | 43730 | 4.3 | 5.7 | ok |
+| `evaluate — width scaling :: width 4` | 8937 | 9000 | 0.7 | 2.3 | ok |
+| `evaluate — width scaling :: width 8` | 10812 | 10792 | -0.2 | 1.5 | ok |
+| `evaluate — width scaling :: width 16` | 14312 | 14437 | 0.9 | 2.6 | ok |
+| `evaluate — width scaling :: width 32` | 21438 | 21750 | 1.5 | 3.3 | ok |
+| `evaluate — wide, concurrency :: sequential (default)` | 8312 | 8333 | 0.3 | 5.0 | ok |
+| `evaluate — wide, concurrency :: concurrency: unbounded` | 8438 | 8437 | -0.0 | 6.9 | ok |
+| `evaluate — anyOf Union 8, concurrency :: sequential (default)` | 8312 | 8145 | -2.0 | 4.0 | ok |
+| `evaluate — anyOf Union 8, concurrency :: concurrency: unbounded` | 8417 | 8479 | 0.7 | 0.5 | ok |
+| `evaluate — rules DenyOverrides 8, concurrency :: sequential (default)` | 8020 | 7958 | -0.8 | 5.7 | ok |
+| `evaluate — rules DenyOverrides 8, concurrency :: concurrency: unbounded` | 10020 | 10125 | 1.0 | 2.5 | ok |
+| `filter — 500 items, concurrency :: sequential (default)` | 4427917 | 4425875 | -0.0 | 2.1 | ok |
+| `filter — 500 items, concurrency :: concurrency: unbounded` | 4487625 | 4481292 | -0.1 | 2.2 | ok |
+
+### Host load (`uptime` 1-minute load average, 12 CPUs, before each run)
+
+| run | load |
+| --- | ---- |
+| slice-1 | 5.30 |
+| keyed-1 | 3.65 |
+| keyed-2 | 3.56 |
+| slice-2 | 3.22 |
+| slice-3 | 2.50 |
+| keyed-3 | 2.47 |
+| keyed-4 | 2.38 |
+| slice-4 | 2.49 |
+
+### Other processes during the run
+
+No process of another checkout ran during the run. Before the start no `vitest`, `stryker`, `tstyche` or `ab.sh` process ran; the only
+`node` processes were two editors' TypeScript servers, idle. While it ran, this executor ran only small file reads and one directory
+listing. The top processes `ab.sh` logged before and after each of the eight arms are the window server, the browser's helpers,
+`coreaudiod`, and once each `XprotectService`, `claude`, `corebrightnessd` and `mdworker_shared`; none is a bench, test, mutation or build
+run.
+
+### Raw run files (SHA-256, every file under `<S>/bench-keyed`, sorted by name)
+
+`analysis.tsv` is the analyzer's own table; every other file is `ab.sh`'s.
+
+```text
+2fdc556ef190625657b379ef8f39a4357a126e34d98860c4b81d5b3605ad20ac  analysis.tsv
+1daf1057bc25542510ce9c09f2d13c6340faa47f9e6a7c566744f08f116c530e  done.txt
+2ed5f4d8267efb5486d444c73471ce8a8f6217e77620ba10eb7696ded0d1d5b4  keyed-1.json
+ed59e426054f590a883af17a8e6c92b206ff28325265e978ffd5b2806a426b79  keyed-1.load-after
+5141501cde7850a7048b8220627e8cd3db1325cfac20b3a9237adbea8a660968  keyed-1.load-before
+fd264609ad7c55fb835a24e8c93164853d60bf4747873792232197f2322ebac3  keyed-1.log
+d8795d225ce5aa0cf6804582a292f0ff6bbb0e1947f01c86adc7ce8b0c8430fb  keyed-2.json
+2579d79722f55420643a6d69059921e1c72c0cf6ccd4af063577d9ef78355ace  keyed-2.load-after
+ed59e426054f590a883af17a8e6c92b206ff28325265e978ffd5b2806a426b79  keyed-2.load-before
+fdda69788871b509d99364cfa1f7dfeca280ab2465e17efd68d542a9d4e8df99  keyed-2.log
+1f37eff11db7bb4ec8adc44509eab9c0e5f31bd0bd38672809b7cd3d13536d6d  keyed-3.json
+08671fc4d0b27ac3a9961746af31934326152a8d3a977f6e7f7e5c13f2ca1e38  keyed-3.load-after
+2c7c372ce17bb4cf3c55f3f6146649aa41bdd4c450b058649d2936cc749efd2a  keyed-3.load-before
+1673842cd5c4b681379143e4221023ddf9b803067d67b0e428a55f3969e9bc99  keyed-3.log
+0590e4b1e41500d4118d0af442f70da003bc0525eeeb39ad58fbd0d9d884c707  keyed-4.json
+0a1fb8c8eb265eacb988337d0f42d8777ebba8492381f69a31c3e5b1fe8a19bf  keyed-4.load-after
+0169db08d69bc3d8a074e64ec4b6438ae9a3c2833dc8f55e45e1f3f53d55c667  keyed-4.load-before
+b9e6d4f8ce044d1390b6ae7ebc0922cbb14d9be82638b723c5098d0733f0db45  keyed-4.log
+793098012da3c2cc5287ad43c6fa383fc96d90ad3ad3faa4b1697ec581a34ee2  meta.txt
+fa0c3b3e54f7c3ffef99b68849824d96603ec5e803e78455139d050ce8cb24f8  slice-1.json
+bae3041a6ad1456d8126f66e7a9001bea2c758f306f04737510cfdc283f0f4ad  slice-1.load-after
+29f98aa987c5afa246b5ada24e4e941ec17fbe171fbcbb2bbea5ddc52e47326f  slice-1.load-before
+5af4b7fc13d5384dc2627eb9f7ca1ec5a128c07e7822df032ee02f7efe5818f4  slice-1.log
+8183a2fd0498fae4e73bddf953e7c3d4e807efd168ac7e52c2e842f1ce0ea15e  slice-2.json
+db6202fd2b3378e6f70cf69fff01c63db9a96b21acef1d026f87376c35df9365  slice-2.load-after
+2579d79722f55420643a6d69059921e1c72c0cf6ccd4af063577d9ef78355ace  slice-2.load-before
+2d7aca2a2202b3b451d72631c045e07678a2437a23338349efe3c579699f127b  slice-2.log
+15fd7881ae9dbce8e1491a6acc1d429082587fa13330afcffee10e9e8ce40f11  slice-3.json
+dc049c70c4f8c736f6dfcef9a63dfe7533a79cdc4374839c70e4c201c8cb940a  slice-3.load-after
+db6202fd2b3378e6f70cf69fff01c63db9a96b21acef1d026f87376c35df9365  slice-3.load-before
+1b4213142a6d67b5ad17962f5f2f39247b6b260ec0edbf01e1d26a4571f321fa  slice-3.log
+8a689c06b55485cc94d3d198e896d433cb734e409ac22a7ec1ff0662fc1255fb  slice-4.json
+0a7d78979326bf32b909d68806ba032a88bb04c6f178b7091bd58d0ece3e464a  slice-4.load-after
+7555258e0f7704ab272e050c8fb08de4c925100f098862be8d396af1443fcd62  slice-4.load-before
+a4e99cdd739e9d3bee5b23c27a576208c6a9693c573e9312ce4c15de5d328846  slice-4.log
+```
+
+### Verdict of run 2
+
+# gate: pass
+
+## Verdict
+
+verdict: lands
+
+Computed from the two committed records and nothing else: `spike/typing.txt` ends `typing: pass`, and run 2's analysis ends
+`# gate: pass`.
+
+### The two gates
+
+- The typing gate, the last line of `spike/typing.txt` (committed with the spike), verbatim:
+
+```text
+typing: pass
+```
+
+- Its obstacle, quoted from `98-SPIKE.md` `## The typing gate`: "No obstacle: every allowed form compiled." Every base pin maps to a
+  variant pin of equal expectation (`spike/pins.tsv`, 22 pins, all equal).
+- Run 1, the slice against the base (`bench/analysis-slice.txt`, last line verbatim):
+
+```text
+# gate: pass
+```
+
+- Run 2, the keyed read against the landed slice (`bench/analysis-keyed.txt`, last line verbatim):
+
+```text
+# gate: pass
+```
+
+| run | workloads | slower | geomean_d_min_pct | worst_d_min |
+| --- | --------- | ------ | ----------------- | ----------- |
+| 1, slice | 41 | 0 | -0.05 | 3.4 `evaluate :: deep — 10 levels` |
+| 2, keyed | 41 | 0 | 0.52 | 4.7 `evaluate :: one node` |
+
+### The span comparison (D-03, from `98-SPIKE.md` `## The span probe`)
+
+- Span names, attribute maps and span counts are equal for all six tags. Each read opens exactly one span, named for its port.
+- The typed error of a forced defect is equal for five tags. `HasCustom` differs only in `reason`, which is `Cause.pretty` of the cause
+  and so carries the frames.
+- The frames differ, as the builder makes them. In the slice each read's definition frame names its own definition, and a direct call's
+  call-site frame names the caller. In the keyed read every entry's definition frame is the builder's line (`PortAccess.ts:435`, where
+  `leafRead` calls `Effect.fn`), and every call-site frame is `readLeaf`'s dispatch line (`PortAccess.ts:661`). A keyed trace still names
+  the span and the port, but its frames stop at `readLeaf`.
+
+### The branch that follows
+
+The keyed read lands: plan 14 lands `bench/keyed-read.patch` and `bench/keyed-read-tests.patch` as the keyed commit, and plans 15 to 19
+run the `lands` branch. No gate refused, so no refusing workload or command is named.

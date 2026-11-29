@@ -1,0 +1,13 @@
+head: 2fdf27691c28b92a6dd6955a3b2c6d7db38606bf
+patch: /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd98/bench2/.planning/phases/QD-98-one-leaf-read-keyed-by-leaf-tag/bench/keyed-read.patch
+patch_sha256: d1eecbef5cbc73f75a8e039a3e4c598ad0bcd6c0c0f43827326aa2c48223ab58
+head_label: slice
+patched_label: keyed
+rounds: 4
+order: slice-1 keyed-1 keyed-2 slice-2 slice-3 keyed-3 keyed-4 slice-4
+bench_file: packages/core/bench/Evaluate.bench.ts
+pattern: .
+host: quiet: load 5.30 on 12 cpus, top process at 15%
+node: v26.13.0
+cpu: Apple M3 Pro
+start: 2026-11-29T15:19:22Z
