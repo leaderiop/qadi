@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 107
 current_phase_name: "`decodeDecisionStream` buffers with a bound"
 status: executing
-stopped_at: Completed QD-107-02-PLAN.md
-last_updated: "2026-11-29T12:37:23.620Z"
+stopped_at: Completed QD-107-03-PLAN.md
+last_updated: "2026-11-29T12:40:55.504Z"
 last_activity: 2026-11-29
 last_activity_desc: Phase 106 complete, transitioned to Phase 107
-state_head: 16a7712ff5a201e9d8a6a3b2a805d6e10ebda8b1
+state_head: aa99ea2f12444a1b17bfd501a15af438a75df94f
 progress:
   total_phases: 10
   completed_phases: 8
   total_plans: 108
-  completed_plans: 99
+  completed_plans: 100
   percent: 80
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 ## Current Position
 
 Phase: 107 (`decodeDecisionStream` buffers with a bound) — READY TO EXECUTE
-Plan: 3 of 11
+Plan: 4 of 11
 Status: Ready to execute
 Last activity: 2026-11-29 — Phase 106 complete, transitioned to Phase 107
 
@@ -852,6 +852,7 @@ Progress: [████████░░] 80%
 | Phase QD-106 P22 | 35 min | 3 tasks | 1 files |
 | Phase QD-107 P01 | 15min | 2 tasks | 3 files |
 | Phase QD-107 P02 | 12min | 3 tasks | 2 files |
+| Phase QD-107 P03 | 10min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -1537,6 +1538,7 @@ Progress: [████████░░] 80%
 - [Phase QD-106]: Phase 106 re-closed after the gap closure: six scans clean on the three-breaker code, no id added in the gap range, eight review findings addressed, pnpm check:pr exit 0 at 7aa0608e
 - [Phase QD-107]: Ids reserved once each: ADR-QD-220, INV-QD-449, CCR-QD-500; mutation base DecisionStream.ts 97.22, Source.ts 100
 - [Phase QD-107]: 107-02: every options object naming capacity is a const variable, so the test commit type-checks on the base
+- [Phase QD-107]: ADR-QD-220: a decision stream reader bounds its live half by capacity, never its prelude; timeout interrupts only a waiting pull (uninterruptibleMask + restore)
 
 ### Pending Todos
 
@@ -1630,8 +1632,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-29T12:37:23.229Z
-Stopped at: Completed QD-107-02-PLAN.md
+Last session: 2026-11-29T12:40:55.121Z
+Stopped at: Completed QD-107-03-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
