@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 107
 current_phase_name: "`decodeDecisionStream` buffers with a bound"
 status: executing
-stopped_at: Completed QD-107-09-PLAN.md
-last_updated: "2026-11-29T12:57:42.738Z"
+stopped_at: Completed QD-107-10-PLAN.md
+last_updated: "2026-11-29T13:54:07.848Z"
 last_activity: 2026-11-29
 last_activity_desc: Phase 106 complete, transitioned to Phase 107
-state_head: f3e5c84b2112b90e4985fa0ad084db2a6ddff4a2
+state_head: b6578815f9a65d187228157dacfa96bcaf0676bb
 progress:
   total_phases: 10
   completed_phases: 8
   total_plans: 108
-  completed_plans: 106
+  completed_plans: 107
   percent: 80
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 ## Current Position
 
 Phase: 107 (`decodeDecisionStream` buffers with a bound) — READY TO EXECUTE
-Plan: 10 of 11
+Plan: 11 of 11
 Status: Ready to execute
 Last activity: 2026-11-29 — Phase 106 complete, transitioned to Phase 107
 
@@ -859,6 +859,7 @@ Progress: [████████░░] 80%
 | Phase QD-107 P07 | 8min | 2 tasks | 4 files |
 | Phase QD-107 P08 | 25 min | 2 tasks | 1 files |
 | Phase QD-107 P09 | 20min | 2 tasks | 6 files |
+| Phase QD-107 P10 | 25 min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -1548,6 +1549,7 @@ Progress: [████████░░] 80%
 - [Phase QD-107]: 107-05: Task 2 owner decision not reached; inventory had only the design-forced options pin
 - [Phase QD-107]: 107-06: all seventeen edge and holdEarly rows passed against the plan 05 reader first time; no source fix
 - [Phase QD-107]: Gate 14's consumer builds its five live frames from five real evaluations: a record whose id differs from its decision's is refused on decode
+- [Phase QD-107]: 107-10: seven first-pass survivors killed with tests (refusal reasons, zero syncTimeout, release by collection); three argued equivalent in 107-mutation-equivalent.json
 
 ### Pending Todos
 
@@ -1641,8 +1643,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-29T12:57:42.277Z
-Stopped at: Completed QD-107-09-PLAN.md
+Last session: 2026-11-29T13:54:07.427Z
+Stopped at: Completed QD-107-10-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
