@@ -862,9 +862,12 @@ REQUIREMENT: A read of a resource-scoped port, and the acted and signature fixtu
 
 REQUIREMENT: Neither MUST throw or die on the leaf's name: for a name that is a
              number, a symbol, `undefined`, `null` or an object, a judgement MUST
-             answer a `Result` failure and a read a typed failure, and every row
-             with a usable id or at `Any` scope MUST answer as it does for a
-             string name.
+             answer a `Result` failure and a read a typed failure where the id is
+             missing, and every row with a usable id or at `Any` scope MUST
+             answer as the port answers that name: as it does for a string name
+             where the port's request key reads the name, and with the port's
+             own error where the key refuses it (`DecisionHistoryUnavailable`
+             for an acted leaf named by a symbol).
 ```
 
 A policy decoded from JSON holds strings, so only an untyped caller builds such a leaf, and that caller is the one a typed refusal
