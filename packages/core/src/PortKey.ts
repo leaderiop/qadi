@@ -14,7 +14,9 @@
  * - Numbers by value, with `-0` keyed as `0` and `NaN` as itself, distinct
  *   from `null` and `±Infinity`: `Equal` has `-0` equal to `0` and `NaN` to
  *   `NaN`.
- * - A `Date` by its time; every invalid `Date` keys alike, as `Equal` has them.
+ * - A `Date` by its time; every invalid `Date` keys alike, as `Equal` has them. One
+ *   whose `getTime` answers anything but a number is refused, because its text could
+ *   write the delimiters of the tokens after it.
  * - A `RegExp` by its source and flags (`String(x)`), which is what `Equal`
  *   compares.
  * - An array by its indices only: a hole keys as `undefined`, and an extra own
@@ -57,8 +59,9 @@
  * exactly when the whole text is at most `limit` UTF-16 code units, and then
  * returns the same text `canonicalKey` does. While it walks it counts each
  * visited value's least contribution to that text: a leaf's token length, 2 for a
- * container, a key name's JSON text less its two quotes, plus 1. The count is at most the final length
- * and at least the number of visits, so a refusal costs O(limit) reads. Before it
+ * container, and for a key its JSON name less the two quotes, plus 1, so a name's
+ * escapes are counted. The count is at most the final length and at least the
+ * number of visits, so a refusal costs O(limit) reads. Before it
  * builds a frame or a token it checks a size it already holds against what
  * remains: an array's `length`, a `Set`'s `size`, twice a `Map`'s `size`, an
  * object's own-key count, a string's or a `RegExp`'s length. That is what keeps a
@@ -66,25 +69,38 @@
  * refusal.
  *
  * Each walk and copy has a stated cost. The size pre-check is O(1) per container.
- * An array's `length` is read once, as `Number(length)`, and its frame is lazy, so
- * a length that changes or coerces anew after that read is not read again and no
- * list of children is built. A `Set` or `Map` is copied through its own iterator
+ * An array's `length` is read once and coerced once, then taken as `ToLength` takes
+ * it, and its frame is lazy, so a length that changes or coerces anew after that
+ * read is not read again and no list of children is built; a length past
+ * 2^32 - 1, which no array has, is `Unreadable`. An object's own keys are listed
+ * once. A `Set` or `Map` is copied through its own iterator
  * with `Iterable.take`, at most `remaining + 1` `next()` calls for a `Set` and
  * `floor(remaining / 2) + 1` for a `Map` (the size check before it has refused
  * when `spent + 2` passes the limit, so a set or map that reports a small size and
  * never ends is cut off); the copy is checked against the budget again, so what it
- * found is counted, not what it claimed. The walk also counts the child slots of
- * every container it has entered, O(1) per container, and refuses once they pass
- * the limit, so a chain of containers that each claim many children is refused
- * within the budget. A refusal costs O(limit) reads and allocations. Two costs stay
- * O(the value's own size) and are the accepted residuals of ADR-QD-221: one own-key
- * listing per visited object, and a bigint's decimal conversion.
+ * found is counted, not what it claimed, and a `Map`'s copied entries are read by
+ * index. The walk also counts the child slots of every container it has entered,
+ * O(1) per container, and refuses once they pass the limit, so a chain of
+ * containers that each claim many children is refused within the budget.
+ *
+ * A container's close concatenates its children's texts rather than joining them,
+ * and an object sorts its entries by their names alone, so neither copies a child's
+ * text, and a nest of arrays and objects closes in time linear in its text. A `Set`
+ * or `Map` must sort its members' texts, and comparing two texts that share a first
+ * code unit copies each into one flat string, so a nest of them costs
+ * O(limit × the depth of that nest): measured, a nest of `Set{child, Set{}}` 65,000
+ * deep refuses in about 2.4 s. A JSON-decoded value holds no `Set` or `Map`, so only
+ * host code that builds them meets it. Apart from that, a refusal costs O(limit)
+ * reads, allocations and time. Two more costs stay O(the value's own size) and are
+ * the accepted residuals of ADR-QD-221: one own-key listing per visited object, which
+ * a proxy that fabricates its keys can make abort the process, and a bigint's decimal
+ * conversion, which at its largest stalls for minutes.
  *
  * `canonicalKey` is this walk with no budget, which skips every check.
  * {@link requestKey} is this walk under {@link PORT_KEY_BOUND}, the key every port
  * request takes (ADR-QD-221): a host value too large to key is a
- * {@link KeyRefusal.TooLarge}, and never an abort, a hang or an allocation the
- * value's own size chooses.
+ * {@link KeyRefusal.TooLarge}, and, apart from the residuals named above, never an
+ * abort, a hang or an allocation the value's own size chooses.
  */
 import * as Equal from "effect/Equal";
 import * as Iterable from "effect/Iterable";
@@ -281,7 +297,8 @@ export const walkKey = <E>(
   /**
    * How many members to copy out of a `Set` (`per` 1) or a `Map` (`per` 2).
    *
-   * The size check before it has refused when `spent + 2` passes the limit, so the cap is at least 1.
+   * A `NaN` or negative `size` can pass the size check when `spent + 2` is past the limit; the
+   * cap is then at or below zero, `Iterable.take` copies none, and the check after the copy refuses.
    */
   const copyCap = (per: number): number =>
     budget === undefined ? Infinity : Math.floor((budget.limit - spent - 2) / per) + 1;
@@ -424,8 +441,9 @@ export const canonicalKey = (value: unknown): Result.Result<string, KeyRefusal> 
  * would be longer is refused with {@link KeyRefusal.TooLarge} (ADR-QD-221).
  *
  * Not a setting, and not in the barrel. A port request is built from one
- * question's parts, so it keys within about twice `QUESTION_KEY_BOUND` plus
- * a constant; four times gives a margin of two, and is a power of two.
+ * question's parts and holds one copy of them and no policy, so it keys at most as
+ * long as the question key (the measured worst case is 50 code units under it); the
+ * bound is four times `QUESTION_KEY_BOUND` for margin, as a power of two.
  */
 export const PORT_KEY_BOUND = 262144;
 
@@ -436,7 +454,8 @@ const portBudget: KeyBudget<KeyRefusal> = {
 
 /**
  * The key every port request takes: `value`'s key, or why it has none, refusing
- * past {@link PORT_KEY_BOUND} code units in O(the bound) reads.
+ * past {@link PORT_KEY_BOUND} code units in O(the bound) reads, apart from the
+ * residuals the module comment names.
  *
  * It is {@link walkKey} under `PORT_KEY_BOUND`, never a second walker, and within
  * the bound it returns the text {@link canonicalKey} does. Never throws.
