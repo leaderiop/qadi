@@ -236,9 +236,9 @@ describe("SignatureHistory", () => {
       }));
 
     it("a request with no key would fail the read with the port's own error, never answer an empty list", () => {
-      // No typed `SubjectId`/`ResourceId` pair can be refused (both are
-      // strings), so only an untyped caller reaches the fixture's refusal
-      // branch (the fixture-entry test below). What it answers is pinned here: the port's
+      // A typed `SubjectId`/`ResourceId` pair is refused only when its strings
+      // are too long to key within the port's bound; every other refusal needs an
+      // untyped caller (the fixture-entry test below). What it answers is pinned here: the port's
       // typed error carrying the refusal's sentence. An empty list would deny
       // `hasSignature` and grant `not(...)`.
       const asked = { subjectId: makeSubjectId("alice"), resourceId: makeResourceId("doc-1") };
