@@ -419,6 +419,41 @@ describe("a record does not wait on a staging store its breaker has shed (ADR-QD
         assert.strictEqual(staging.commitCalls().length, 1);
       }).pipe(Effect.provide(sink.layer));
     }));
+
+  it.effect("a hung commit at the default failureThreshold: once the commit breaker is open, later records settle without waiting on commit", () =>
+    Effect.gen(function* () {
+      // With one breaker for both staging calls, each record's successful stage reset the count its failed commit had just
+      // raised, so above a threshold of one a hung commit never opened a breaker and every record waited the deadline; with
+      // a breaker of its own five commit failures open it at 29 s (the fifth commit started at 24 s), inside the 30 s reset.
+      const trail = AuditTrailPortTest();
+      const staging = AuditStagingPortTest({ commit: () => AuditPortReply.Never() });
+      const sink = sinkOver(Layer.merge(trail.layer, staging.layer));
+
+      yield* Effect.gen(function* () {
+        for (const evaluationId of ["hung-1", "hung-2", "hung-3", "hung-4", "hung-5"]) {
+          const fiber = yield* forkRecord(decisionRecord({ evaluationId }));
+          yield* TestClock.adjust(PAST_DEADLINE);
+          yield* Fiber.join(fiber);
+        }
+        for (const evaluationId of ["after-1", "after-2"]) {
+          const fiber = yield* forkRecord(decisionRecord({ evaluationId }));
+          assert.isTrue(yield* settledWithoutTheClock(fiber), "the record waited on the staging store");
+          yield* Fiber.join(fiber);
+        }
+        assert.deepStrictEqual(sink.outcomes(), [
+          "Written/CommitFailed",
+          "Written/CommitFailed",
+          "Written/CommitFailed",
+          "Written/CommitFailed",
+          "Written/CommitFailed",
+          "Written/CommitShed",
+          "Written/CommitShed",
+        ]);
+        assert.strictEqual(staging.stageCalls().length, 7, "the stage breaker stayed closed");
+        assert.strictEqual(staging.commitCalls().length, 5, "the shed commits never reached the staging store");
+        assert.strictEqual(trail.written().length, 7);
+      }).pipe(Effect.provide(sink.layer));
+    }));
 });
 
 describe("the probe's bound comes from the sink (ADR-QD-158)", () => {

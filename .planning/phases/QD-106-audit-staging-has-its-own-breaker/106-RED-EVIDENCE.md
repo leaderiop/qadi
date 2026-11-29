@@ -76,3 +76,17 @@ After the source change, `pnpm vitest run packages/audit/test/AuditSinkDeadline.
 - `a hung commit: once the staging breaker is open, a record settles without waiting on commit`: passes (`Written/CommitFailed`, `Written/StageShed`)
 
 Whole audit suite after Task 3 (`pnpm vitest run packages/audit --reporter=json --outputFile=reports/106-07.json`): 37 files, 781 passed, 0 failed, 0 unloaded; `failed 0 one-deadline 1 two-deadline 0 unloaded 0`. `pnpm typecheck`, `pnpm lint` (house-style clean) and `pnpm circular` pass.
+
+## RED (the default failureThreshold)
+
+Regression: `a hung commit at the default failureThreshold: once the commit breaker is open, later records settle without waiting on commit`, in `packages/audit/test/AuditSinkDeadline.test.ts`, describe `a record does not wait on a staging store its breaker has shed (ADR-QD-219)`. `git status --porcelain -- packages/audit/src` was empty for the run: the source is the reviewed code, unedited.
+
+Command: `pnpm vitest run packages/audit --reporter=json --outputFile=reports/106-13-red.json < /dev/null` (exit 1, as expected).
+
+Check line, verbatim: `red 1 outside 0 unloaded 0 by-assertion 1 passed 824`
+
+First line of the failure message, as vitest printed it (an assertion, not a timeout): `AssertionError: the record waited on the staging store: expected false to be true`
+
+Clock arithmetic: five hung commits each started at 0, 6, 12, 18 and 24 s and timed out 5 s later, so with a breaker of its own for commit the fifth failure opens it at 29 s, and the sixth and seventh records at 30 s sit inside the 30 s reset and shed their commit without waiting; on today's code one breaker serves both staging calls, each stage's success resets the count the failed commit raised, and the sixth record waits.
+
+The regression commit is recorded in `106-13-SUMMARY.md`.
