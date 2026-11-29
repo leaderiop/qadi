@@ -21,6 +21,7 @@ import { assert, describe, it } from "@effect/vitest";
 import type * as Cause from "effect/Cause";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
@@ -658,6 +659,61 @@ describe("decodeDecisionStream — the prelude (ADR-QD-097)", () => {
           assert.deepStrictEqual(ids(Array.from(yield* Stream.runCollect(read.live))), ["b1", "m1", "m2"]);
         }),
       ));
+  });
+
+  describe("syncTimeout never interrupts the frames' upstream", () => {
+    const syncTimeout: Duration.Input = "10 millis";
+
+    /** Reads `frames` past a timeout that fires while an upstream effect is in flight: the backlog's presence and how `live` ended. */
+    const readAcrossTimeout = (frames: Stream.Stream<ReceivedFrame>) =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const options = { decodeRecord: fromCodec, capacity: 5, syncTimeout };
+          const reading = yield* Effect.forkChild(
+            Effect.flatMap(decodeDecisionStream(frames, options), (read) =>
+              Effect.map(Effect.exit(Stream.runCollect(read.live)), (live) => ({ hasBacklog: "backlog" in read, live }))),
+            { startImmediately: true },
+          );
+          yield* TestClock.adjust(syncTimeout);
+          yield* TestClock.adjust("100 millis");
+          return yield* Fiber.join(reading);
+        }),
+      );
+
+    it.effect("a Stream.unwrap source still opening when syncTimeout elapses is opened once", () =>
+      Effect.gen(function* () {
+        let opened = 0;
+        const frames = Stream.unwrap(
+          Effect.map(
+            Effect.andThen(
+              Effect.sync(() => {
+                opened += 1;
+              }),
+              Effect.sleep("50 millis"),
+            ),
+            () => Stream.fromIterable([message("m1"), message("m2")]),
+          ),
+        );
+        const got = yield* readAcrossTimeout(frames);
+        assert.strictEqual(opened, 1, "the timeout opened the source again");
+        assert.isFalse(got.hasBacklog);
+        assert.isTrue(Exit.isSuccess(got.live), "the live half ended interrupted");
+        if (Exit.isSuccess(got.live)) assert.deepStrictEqual(ids(Array.from(got.live.value)), ["m1", "m2"]);
+      }));
+
+    it.effect("a concurrent stage with a slow element across syncTimeout delivers every record live", () =>
+      Effect.gen(function* () {
+        const slow = message("m2");
+        const frames = Stream.fromIterable([message("m1"), slow, message("m3"), message("m4"), message("m5")]).pipe(
+          Stream.mapEffect((frame) => (frame === slow ? Effect.as(Effect.sleep("50 millis"), frame) : Effect.succeed(frame)), {
+            concurrency: 2,
+          }),
+        );
+        const got = yield* readAcrossTimeout(frames);
+        assert.isFalse(got.hasBacklog);
+        assert.isTrue(Exit.isSuccess(got.live), "the live half ended interrupted");
+        if (Exit.isSuccess(got.live)) assert.deepStrictEqual(ids(Array.from(got.live.value)), ["m1", "m2", "m3", "m4", "m5"]);
+      }));
   });
 });
 
