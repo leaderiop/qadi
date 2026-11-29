@@ -1,6 +1,7 @@
 /**
- * Pins that a port read takes its policy leaf, so a meaning and a signer role,
- * or any two names, cannot be swapped and still type-check (ARCH-70, SCOPE-03).
+ * Pins that a port read takes its policy leaf: a loose string in the leaf's
+ * place does not type-check, whether it is a name the leaf would carry or the
+ * leaf's own tag, so no read can be handed a name where its leaf belongs.
  *
  * No deliberate compile error lives here, because `tsconfig.test.json` also
  * compiles every `*.tst.ts`; a refusal is asserted with `not.toBeCallableWith`,
@@ -59,7 +60,7 @@ declare const paramsOf: <A extends ReadonlyArray<unknown>>(
 ) => (...args: A) => void;
 
 test("a signature read cannot be called with loose strings", () => {
-  expect(paramsOf(readLeaf)).type.not.toBeCallableWith("evaluate", subject, "approved", resource);
+  expect(paramsOf(readLeaf)).type.not.toBeCallableWith("evaluate", subject, "HasSignature", resource);
 });
 
 test("a signature read is called with its leaf and the resource", () => {
