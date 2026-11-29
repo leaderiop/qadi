@@ -2,40 +2,36 @@
 gsd_state_version: "1.0"
 milestone: v1.13
 milestone_name: Audit Fixes
-current_phase: 108
-current_plan: Not started
-status: completed
+status: Awaiting next milestone
 stopped_at: Phase 108 complete — all phases complete
-last_updated: "2026-11-29T22:35:04.324Z"
+last_updated: "2026-11-29T22:40:48.306Z"
 last_activity: 2026-11-29
-last_activity_desc: Phase 108 complete
-state_head: 918423d1cb18104cd04250ecabf6948f72eddeab
+last_activity_desc: Milestone v1.13 completed and archived
+state_head: bd5ed5d6d3de3124fcb4844e18cb6fe4a1efecd9
 progress:
   total_phases: 10
   completed_phases: 10
   total_plans: 120
   completed_plans: 120
   percent: 100
+current_phase: 108
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-28)
+See: .planning/PROJECT.md (updated 2026-11-29)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase 106 — Audit staging has its own breaker
+**Current focus:** v1.13 complete and archived (not merged, not released); planning the next milestone
 
 ## Current Position
 
-Phase: 108
-Current Plan: Not started
-Total Plans in Phase: 12
-Status: All phases complete
-Last activity: 2026-11-29 — Phase 108 complete
-
-Progress: [██████████] 100%
+Phase: Milestone v1.13 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-11-29 — Milestone v1.13 completed and archived
 
 
 ## Performance Metrics
@@ -1664,6 +1660,13 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 | deferred_items | 24 | `spec/behaviors/29-devtools-simulator.md` carries BEH-QD-219..221 twice (pre-existing) | v1.2, 2026-11-12 |
 | deferred_items | 24 | `spec/traceability.md` behaviour 29 names `model/Sources.ts`; the module is `Source.ts` (pre-existing) | v1.2, 2026-11-12 |
 
+Recorded at the v1.13 close (2026-11-29, closeout_type: override_closeout, decided by the autonomous run; disclosure only, not `audit-open acknowledge`):
+
+| Category | Phase | Item | Recorded |
+|----------|-------|------|----------|
+| stale_verification | 100, 101, 102, 103, 105, 106, 107 | VERIFICATION.md digest stale: a later v1.13 phase edited covered files; seams verified wired by the milestone audit, not re-verified | v1.13, 2026-11-29 |
+| verification_override | 108 | A proxy's fabricated `ownKeys` list is not bounded (AR-108-02, ADR-QD-221) | v1.13, 2026-11-29 |
+
 ## Session Continuity
 
 Last session: 2026-11-29T18:18:17.171Z
@@ -1675,4 +1678,5 @@ Resume file: None
 
 
 
-- Discuss Phase 103 with /gsd-discuss-phase 103, then /gsd-plan-phase 103
+
+- Start the next milestone with /gsd-new-milestone

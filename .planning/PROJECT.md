@@ -1,4 +1,4 @@
-# Qadi — Architecture Waves (current: v1.13 Audit Fixes)
+# Qadi — Architecture Waves (last completed: v1.13 Audit Fixes)
 
 ## What This Is
 
@@ -13,7 +13,7 @@ module was a shallow pass-through.
 The review is at https://claude.ai/artifact/LH5dLGadz28NyzmZez9jcX, with a local copy at
 `/tmp/claude-1002/-home-yopu-Project-Perso-qadi/588341bb-9f42-4e6e-b1a3-ed991ed47acf/scratchpad/qadi-architecture-review.html`.
 
-## Current Milestone: v1.13 Audit Fixes
+## Previous Milestone: v1.13 Audit Fixes (completed 2026-11-29; not merged, not released)
 
 **Goal:** Fix the eight findings of the 2026-11-27 whole-repo audit. Each one is a live defect or a fail-open, and each phase opens with a regression test that is RED on the phase base. Runs in parallel with v1.12 (Arch Wave 17, Phases 92–99 on `arch-wave-17`) in the `audit-fixes` worktree, off `origin/main` at `d2cc3e06`. Phases start at 100. Decisions and rejected options: `.planning/milestones/v1.13-CONTEXT.md` (the consumed `MILESTONE-CONTEXT.md`).
 
@@ -579,9 +579,7 @@ logged, counted or spanned.
 
 ### Active
 
-v1.13 Audit Fixes: see `.planning/REQUIREMENTS.md` (eight findings, one requirement group each). v1.11's requirements are archived in `.planning/milestones/v1.11-REQUIREMENTS.md`.
-
-- [ ] Port request keys walk host values with no budget: a proxied array claiming length 2^32−1 aborts the process (V8 out of memory). Pre-existing, found in Phase 102; the question key's budgeted walker refuses the same input. Owner decided 2026-11-28: it joins v1.13 as Phase 108.
+None. v1.13 Audit Fixes is complete; its requirements are archived in `.planning/milestones/v1.13-REQUIREMENTS.md` (50/50 satisfied). The next milestone defines new ones (`/gsd-new-milestone`). v1.12 (Arch Wave 17) runs separately on `arch-wave-17`.
 
 ### Out of Scope
 
@@ -636,6 +634,15 @@ v1.13 Audit Fixes: see `.planning/REQUIREMENTS.md` (eight findings, one requirem
   - ADR Document IDs must equal the file number (`verify-traceability.sh`, gate 10).
 - **Hot spots** (churn over the last 15 commits): react `QadiAtoms`/`Hydration`/`hooks`; http
   `RequirePermission`/`DecisionStreamRoute`; core `SinkCodec`/`Evaluate`/`PortAccess`.
+
+### Known Issues (carried forward from v1.13)
+
+- The v1.13 audit (`.planning/milestones/v1.13-MILESTONE-AUDIT.md`) is `tech_debt`: 50/50 requirements, 6/6 seams, 5/5 flows, no blockers. The close is an override closeout. Seven phase verifications (100, 101, 102, 103, 105, 106, 107) read stale, because a later phase of the milestone edited files they cover. The audit's integration check verified those seams, but the verifiers were not re-run.
+- Phase 108: a proxy's fabricated `ownKeys` list is not bounded (AR-108-02, a verification override). Detecting it needs a Node built-in. Also accepted: Set/Map nesting costs O(limit × depth), about 2.4 s at 65k deep. Open: IN-13 (long or control-character keys in refusal sentences), `readRows` (deferred), security UF-3 (a RegExp subclass's string cost), three vacuous `Question.test.ts` spy rows, and an unused `FILES` in `108-mutation.mjs`.
+- Phase 107 UF-2: `syncTimeout` is not validated.
+- Phase 106 UF-1: an interrupted `record()` reports no outcome.
+- `packages/react/test/GateWriter.useGates.test.tsx:146` carries a "(D-04)" title (AX-08).
+- The 0.13 changelog heading is the owner's call. The runtime half of the gate-14 probe is open.
 
 ### Known Issues (carried forward from v1.11)
 
@@ -901,4 +908,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-29 after Phase 108*
+*Last updated: 2026-11-29 after v1.13 milestone*
