@@ -3724,7 +3724,7 @@ const signatureLeafRule = RULES.find((rule) => rule.id === "signature-row-leaf")
 const signatureLeafRefused = [
   'import { LEAF_NEEDS } from "./LeafNeeds.ts";',
   'import { anything } from "./SignatureHistory.ts";',
-  'import { askSignature } from "./PortAccess.ts";',
+  'import { readLeaf } from "./PortAccess.ts";',
   'const loaded = import("./PortAccess.ts");',
   "const loaded = import(`./PortAccess.ts`);",
   'import type { Port } from "./PortAccess.ts";',
@@ -3846,7 +3846,7 @@ const signatureLeafMayHold = (reach) =>
   reach.attributes === false &&
   SIGNATURE_LEAF_MODULES.has(reach.specifier);
 const signatureLeafScanPlants = [
-  { what: "value import of a port module", text: 'import { askSignature } from "./PortAccess.ts";\n', refused: true },
+  { what: "value import of a port module", text: 'import { readLeaf } from "./PortAccess.ts";\n', refused: true },
   { what: "value import of an allowed module", text: 'import { isLeaf } from "./Policy.ts";\n', refused: true },
   { what: "type import of a port module", text: 'import type { Port } from "./PortAccess.ts";\n', refused: true },
   { what: "inline `type` in an import of an allowed module", text: 'import { type Policy } from "./Policy.ts";\n', refused: true },

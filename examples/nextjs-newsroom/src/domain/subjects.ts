@@ -17,8 +17,8 @@
  * user may do. What it need **not** disclose is why — which is what
  * `dehydrateDecisions` withholds by default, and what `/edge/leakage` shows.
  *
- * **`standing` is deliberately not here.** `readAttribute` consults the subject
- * first and calls `AttributeResolver` only on a miss — which is what preserves
+ * **`standing` is deliberately not here.** The attribute read (`readLeaf`'s
+ * `HasAttribute` entry) consults the subject first and calls `AttributeResolver` only on a miss — which is what preserves
  * short-circuiting, and which means an attribute *present* on the subject is
  * frozen for the life of that subject object. A browser holding a subject that
  * carries a mutable attribute can never learn it changed. `clearance` is static

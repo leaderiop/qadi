@@ -1,7 +1,7 @@
 /**
  * Answers "which signatures does this subject/resource have on file?" — the
- * port `PortAccess.ts`'s `askSignature` reads from to answer a
- * `hasSignature` policy node.
+ * port `PortAccess.ts`'s signature read (`LEAF_READS.HasSignature`, through
+ * `readLeaf`) reads from to answer a `hasSignature` policy node.
  *
  * Wayfinder ticket #14 (`hasSignature`) is implemented end to end
  * (ADR-QD-057, ADR-QD-058): this was once the port declared ahead of that
@@ -80,8 +80,8 @@ export interface SignatureHistoryShape {
    * Returns every signature on file matching the query.
    *
    * An implementation is not required to fail cleanly. `PortAccess.ts`'s
-   * `askSignature` catches a defect from this call and converts it
-   * into this same `SignatureHistoryUnavailable`, matching
+   * signature read (`LEAF_READS.HasSignature`) catches a defect from this call
+   * and converts it into this same `SignatureHistoryUnavailable`, matching
    * `AttributeResolverShape.resolve`'s own contract — see its doc comment for
    * why (issue #100).
    */
@@ -275,8 +275,8 @@ export const signatureHistoryPort: PortDescription<
     /**
      * What the signature question and answer look like on a wire (ARCH-31).
      *
-     * The answer is the **full `Signature` records** — more than `askSignature`
-     * reads (`meaning`, `signerRole`) — because redacting them would fabricate a
+     * The answer is the **full `Signature` records** — more than the signature
+     * read (`LEAF_READS.HasSignature`) uses (`meaning`, `signerRole`) — because redacting them would fabricate a
      * `signerId` and `signedAt` the client would then read as real (D-31-e). The
      * query is scoped to the asking subject, so these are the subject's own
      * records; a host opts in to serving them (`signatureServing`, below).
@@ -351,8 +351,8 @@ export const SignatureHistoryNone: Layer.Layer<SignatureHistory> = nonePort(sign
  * `signedAt` defaults to `0` — `hasSignature`'s trust-on-presence semantics
  * (wayfinder ticket #14) never compare it to anything, so a fixture author
  * should not have to invent a timestamp to describe "this subject signed
- * this". The same is true of `algorithm` and `keyId` below: `askSignature`
- * (`PortAccess.ts`) matches only on `meaning` and, when given, `signerRole` — an
+ * this". The same is true of `algorithm` and `keyId` below: the signature
+ * read (`PortAccess.ts`'s `LEAF_READS.HasSignature`) matches only on `meaning` and, when given, `signerRole` — an
  * on-file signature with an unrecognized `algorithm` or a stale `keyId` still
  * matches, and no expiry is derived from `signedAt` either. `Signature`'s doc
  * comment on the type itself carries the full statement of this limitation;
@@ -456,7 +456,7 @@ const signatureLookup = (
  * `MissingResourceId`, before any row is read (`requireResourceId`). Otherwise it
  * reads the lookup `signatureHistoryFromSignatures` reads and applies the leaf's
  * row to the list (`signatureOutcomeOf`), the row the walk applies to what
- * `askSignature` returns. A row or a request the key refuses fails with
+ * the signature read (`LEAF_READS.HasSignature`) returns. A row or a request the key refuses fails with
  * `SignatureHistoryUnavailable` carrying `describeKeyRefusal`'s sentence, never
  * `NoneOnFile`, which would deny `hasSignature` and grant `not(hasSignature(…))`
  * (INV-QD-007).
@@ -466,7 +466,7 @@ const signatureLookup = (
  * is the lookup's, naming the field. The site is read once, through `readGuarded`,
  * where the request is built, so a subject or resource that throws fails with no
  * `subjectId` and no `resourceId`, as no request exists to name them from. The
- * agreement with `askSignature` over the fixture layer is pinned by
+ * agreement with the signature read over the fixture layer is pinned by
  * `SignatureHistory.test.ts`.
  */
 export const signatureOutcomeFromSignatures = (

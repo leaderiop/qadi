@@ -90,7 +90,7 @@ export interface RelationshipCheck {
  * answer it too, for a relation it has genuinely no answer for (a graph store
  * with no namespace for this relation, say). The port cannot tell the two
  * apart, which is why `evaluateHasRelationship` (`Walk.ts`, over
- * `PortAccess.ts`'s `askRelationship`) does not name wiring as the cause in the denial it produces (BEH-QD-045) — doing so would
+ * `PortAccess.ts`'s relationship read, `LEAF_READS.HasRelationship`) does not name wiring as the cause in the denial it produces (BEH-QD-045) — doing so would
  * assert a fact about a store INV-QD-029 forbids asserting without having
  * consulted it. A resolver that is wired and unreachable is a
  * `RelationshipResolveError`, which is an error, not an answer.
@@ -106,14 +106,14 @@ export interface RelationshipResolverShape {
    * Answers a relationship question.
    *
    * An implementation is not required to fail cleanly. `PortAccess.ts`'s
-   * `askRelationship` catches a defect from this call and converts it
-   * into this same `RelationshipResolveError`, matching
+   * relationship read (`LEAF_READS.HasRelationship`) catches a defect from this
+   * call and converts it into this same `RelationshipResolveError`, matching
    * `AttributeResolverShape.resolve`'s own contract — see its doc comment for
    * why (issue #100).
    *
    * `request.subjectId` carries the same width `AttributeResolverShape.resolve`'s
-   * `subjectId` does, for the same reason (JF-03): `askRelationship`'s only call
-   * site (`PortAccess.ts`) always asks about the subject being evaluated, but the
+   * `subjectId` does, for the same reason (JF-03): the relationship read
+   * (`LEAF_READS.HasRelationship`, `PortAccess.ts`) always asks about the subject being evaluated, but the
    * field is not narrowed to that in the type, because `@qadi/devtools`'s capture/sweep
    * tooling checks relationships for subjects outside the evaluation it is
    * instrumenting. An implementation must authorize an arbitrary subject id

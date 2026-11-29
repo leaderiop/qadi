@@ -135,8 +135,9 @@ export interface DecisionHistoryShape {
   /**
    * Answers `hasActed`/`hasNotActed`.
    *
-   * An implementation is not required to fail cleanly. `PortAccess.ts`'s
-   * `askActed` catches a defect from this call and converts it into this same
+   * An implementation is not required to fail cleanly. `PortAccess.ts`'s acted
+   * read (`LEAF_READS.HasActed` and `LEAF_READS.HasNotActed`, through `readLeaf`)
+   * catches a defect from this call and converts it into this same
    * `DecisionHistoryUnavailable`, matching `AttributeResolverShape.resolve`'s own
    * contract — see its doc comment for why (issue #100).
    */
@@ -430,7 +431,7 @@ const actedLookup = (
  * is the lookup's, naming the field. The site is read once, through `readGuarded`,
  * where the request is built, so a subject or resource that throws fails with the
  * leaf's own `event`, which the site does not decide, and the refusal's sentence.
- * The agreement with `askActed`
+ * The agreement with the acted read (`LEAF_READS.HasActed`)
  * over the fixture layer is pinned by `DecisionHistory.test.ts`.
  */
 export const actedOutcomeFromEvents = (
