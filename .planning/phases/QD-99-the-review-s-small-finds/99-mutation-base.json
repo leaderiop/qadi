@@ -1,0 +1,1895 @@
+{
+ "phase": "99",
+ "phase_base": "90292c451c57269190bedf3ab86b4b62d24e4f4e",
+ "unmeasured_why": {
+  "packages/react/src/DeveloperSignals.ts": "outside `stryker.react.mjs`'s `mutate`; its behaviour lines are proven by scratch variants that fail a named test",
+  "packages/react/src/GateWriter.ts": "a comment only; outside `stryker.react.mjs`'s `mutate`",
+  "packages/react/src/QadiAtoms.ts": "outside `stryker.react.mjs`'s `mutate`; an import line moves",
+  "packages/react/src/SeededQuestion.ts": "outside `stryker.react.mjs`'s `mutate` (its survivors are in the seed precedence, ADR-QD-155); a type declaration and import lines move",
+  "packages/react/src/SeededDecision.ts": "a comment only; outside `stryker.react.mjs`'s `mutate`",
+  "packages/react/src/index.ts": "the barrel; outside `stryker.react.mjs`'s `mutate` and outside coverage",
+  "packages/devtools/src/react": "`stryker.devtools.mjs` mutates `src/model/` only; its behaviour lines are proven by scratch variants that fail a named test",
+  "scripts/check-api-surface.mjs": "a comment only; outside coverage and mutation",
+  "scripts/check-package-install.mjs": "outside coverage and mutation; its probe's evidence is a planted variant",
+  "packages/core/test": "test files; no Stryker configuration mutates tests",
+  "packages/react/test": "test files; no Stryker configuration mutates tests",
+  "packages/devtools/test": "test files; no Stryker configuration mutates tests",
+  "spec": "documentation; nothing to mutate",
+  ".changeset": "release notes; nothing to mutate"
+ },
+ "close_invocation": {
+  "react": {
+   "normal": "pnpm exec stryker run <S>/mutation-close-react-normal/stryker.config.mjs",
+   "static": "pnpm exec stryker run <S>/mutation-close-react-static/stryker.config.mjs"
+  },
+  "devtools": {
+   "normal": "pnpm exec stryker run <S>/mutation-close-devtools-normal/stryker.config.mjs",
+   "static": "pnpm exec stryker run <S>/mutation-close-devtools-static/stryker.config.mjs"
+  },
+  "core": {
+   "normal": "pnpm exec stryker run <S>/mutation-close-core-normal/stryker.config.mjs",
+   "static": "pnpm exec stryker run <S>/mutation-close-core-static/stryker.config.mjs"
+  }
+ },
+ "config_sha": {
+  "react": "4974e44defdbfb9e984ffa584e2a4ef4db0ba83fee92286481a8d98fddb2ad7d",
+  "devtools": "f1d04caf7c77e7c2f60f151645d9d8fd7f9aacfaeeb994f10ce38914087dd448",
+  "core": "2faea187af955c8fd958cab92d125801caaffa9fa64176b3192c311087785ea6"
+ },
+ "close_clean": {
+  "react": [
+   "packages/react/src/HydrationEngine.ts"
+  ],
+  "devtools": [
+   "packages/devtools/src/model/TimelineStore.ts",
+   "packages/devtools/src/model/ExternalStore.ts",
+   "packages/devtools/src/model/HydrationView.ts"
+  ],
+  "core": [
+   "packages/core/src/SignatureMatch.ts"
+  ]
+ },
+ "carried_survivors": [
+  {
+   "file": "packages/core/src/DecisionHistory.ts",
+   "lineText": "const read: LeafOf[\"HasActed\"] = { _tag: \"HasActed\", ...members };",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "groups": [
+    "normal",
+    "static"
+   ]
+  },
+  {
+   "file": "packages/core/src/SignatureHistory.ts",
+   "lineText": "const read: LeafOf[\"HasSignature\"] = { _tag: \"HasSignature\", ...members };",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "groups": [
+    "normal",
+    "static"
+   ]
+  }
+ ],
+ "packages": {
+  "react": {
+   "groups": {
+    "normal": {
+     "head": "90292c451c57269190bedf3ab86b4b62d24e4f4e",
+     "invocation": "pnpm exec stryker run <S>/mutation-base-react-normal/stryker.config.mjs",
+     "files": {
+      "packages/react/src/HydrationEvent.ts": {
+       "killed": 36,
+       "survived": 0,
+       "noCoverage": 0,
+       "timeout": 1,
+       "ignored": 10,
+       "detected": 37,
+       "valid": 37,
+       "open": [
+        {
+         "status": "Timeout",
+         "mutator": "AssignmentOperator",
+         "replacement": "index -= 1",
+         "line": 228,
+         "column": 38,
+         "lineText": "for (let index = 0; index < count; index += 1) {"
+        }
+       ],
+       "ignoredMutants": [
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 242,
+         "column": 26,
+         "lineText": "Match.tagsExhaustive({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 244,
+         "column": 9,
+         "lineText": "({ count }) =>"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 249,
+         "column": 9,
+         "lineText": "({ reason, entries }) =>"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 267,
+         "column": 24,
+         "lineText": "Match.tagsExhaustive({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 269,
+         "column": 7,
+         "lineText": "({ reason, entries }) =>"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 275,
+         "column": 7,
+         "lineText": "({ reason, entries }) =>"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 281,
+         "column": 7,
+         "lineText": "({ count }) =>"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 298,
+         "column": 24,
+         "lineText": "Match.tagsExhaustive({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 300,
+         "column": 7,
+         "lineText": "({ mismatch }) =>"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 331,
+         "column": 28,
+         "lineText": "export const emitRecheck = (event: RecheckEvent, hooks: RecheckHooks): void => projectRecheck(event)(hooks);"
+        }
+       ]
+      },
+      "packages/react/src/HydrationEngine.ts": {
+       "killed": 126,
+       "survived": 0,
+       "noCoverage": 0,
+       "timeout": 0,
+       "ignored": 43,
+       "detected": 126,
+       "valid": 126,
+       "open": [],
+       "ignoredMutants": [
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 99,
+         "column": 40,
+         "lineText": "const AllowEntry = Schema.TaggedStruct(\"Allow\", AllowSeedFields.fields);"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 101,
+         "column": 39,
+         "lineText": "const DenyEntry = Schema.TaggedStruct(\"Deny\", DenySeedFields.fields);"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 113,
+         "column": 43,
+         "lineText": "const DehydratedEntryWire = Schema.Struct({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrayDeclaration",
+         "replacement": "[]",
+         "line": 116,
+         "column": 26,
+         "lineText": "decision: Schema.Union([AllowEntry, DenyEntry]),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 125,
+         "column": 47,
+         "lineText": "const DehydratedDecisionsWire = Schema.Struct({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 154,
+         "column": 17,
+         "lineText": "Struct.assign({ entries: Schema.Array(Schema.Unknown) }),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 182,
+         "column": 53,
+         "lineText": "const decodePolicy = untrustedDecoder(PolicySchema, { unknownKeys: \"refuse\" }).decode;"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 182,
+         "column": 68,
+         "lineText": "const decodePolicy = untrustedDecoder(PolicySchema, { unknownKeys: \"refuse\" }).decode;"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 200,
+         "column": 22,
+         "lineText": "const checkVersion = (input: unknown): Result.Result<unknown, PayloadVersionRefusal> =>"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 211,
+         "column": 51,
+         "lineText": "const decodeEnvelope = untrustedDecoder(Envelope, {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 212,
+         "column": 16,
+         "lineText": "unknownKeys: \"refuse\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrayDeclaration",
+         "replacement": "[]",
+         "line": 213,
+         "column": 13,
+         "lineText": "unwalked: [\"entries\"],"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 213,
+         "column": 14,
+         "lineText": "unwalked: [\"entries\"],"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 245,
+         "column": 34,
+         "lineText": "export const PAYLOAD_PRODUCERS = {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 246,
+         "column": 27,
+         "lineText": "PayloadSubjectMismatch: \"SubjectCheck\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 247,
+         "column": 30,
+         "lineText": "UnsupportedPayloadVersion: \"UnsupportedPayloadVersion\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 248,
+         "column": 21,
+         "lineText": "MalformedPayload: \"Malformed\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 249,
+         "column": 19,
+         "lineText": "PayloadTooDeep: \"TooDeep\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 287,
+         "column": 88,
+         "lineText": "export const PAYLOAD_REASONS: { readonly [P in PayloadProducer]: ReasonRaisedBy<P> } = {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 288,
+         "column": 12,
+         "lineText": "TooDeep: \"PayloadTooDeep\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 289,
+         "column": 14,
+         "lineText": "Malformed: \"MalformedPayload\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 290,
+         "column": 30,
+         "lineText": "UnsupportedPayloadVersion: \"UnsupportedPayloadVersion\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 291,
+         "column": 17,
+         "lineText": "SubjectCheck: \"PayloadSubjectMismatch\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 294,
+         "column": 59,
+         "lineText": "const decodeEntry = untrustedDecoder(DehydratedEntryWire, { unknownKeys: \"refuse\" }).decode;"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 294,
+         "column": 74,
+         "lineText": "const decodeEntry = untrustedDecoder(DehydratedEntryWire, { unknownKeys: \"refuse\" }).decode;"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 302,
+         "column": 25,
+         "lineText": "const entryDropReason = (refusal: UntrustedValueRefusal, malformed: EntryDropReason): EntryDropReason =>"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 368,
+         "column": 59,
+         "lineText": "const VERDICTS: { readonly [V in WireVerdict]: Row<V> } = {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 369,
+         "column": 10,
+         "lineText": "Allow: {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 370,
+         "column": 12,
+         "lineText": "entry: (wire, includeTrace) => ({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 374,
+         "column": 11,
+         "lineText": "seed: (entry, subjectId) => new SeededAllow({ ...entry, subjectId }),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 375,
+         "column": 12,
+         "lineText": "claim: (entry) => ({ verdict: \"Allow\", visibleFields: entry.visibleFields, obligations: entry.obligations }),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 377,
+         "column": 9,
+         "lineText": "Deny: {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 378,
+         "column": 12,
+         "lineText": "entry: (wire, includeTrace) => ({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 384,
+         "column": 11,
+         "lineText": "seed: (entry, subjectId) => new SeededDeny({ ...entry, subjectId }),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 385,
+         "column": 12,
+         "lineText": "claim: (_entry, disclosure) => ({ verdict: \"Deny\", reason: disclosure.reason, obligations: [] }),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 390,
+         "column": 15,
+         "lineText": "const rowOf = <V extends WireVerdict>(tag: V): Row<V> => VERDICTS[tag];"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 392,
+         "column": 17,
+         "lineText": "const entryOf = <V extends WireVerdict>(wire: WireOf[V] & { readonly _tag: V }, includeTrace: boolean): EntryOf[V] =>"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 395,
+         "column": 16,
+         "lineText": "const seedOf = <V extends WireVerdict>(entry: EntryOf[V] & { readonly _tag: V }, subjectId: SubjectId): SeedOf[V] =>"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 398,
+         "column": 17,
+         "lineText": "const claimOf = <V extends WireVerdict>("
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 403,
+         "column": 27,
+         "lineText": "const dehydrateDecision = (decision: Decision, includeTrace: boolean): DehydratedEntry[\"decision\"] =>"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 413,
+         "column": 24,
+         "lineText": "const dehydrateEntry = (entry: DecisionEntry, includeTrace: boolean): Option.Option<DehydratedEntry> =>"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 477,
+         "column": 17,
+         "lineText": "const rebuild = (entry: DehydratedEntry, subjectId: SubjectId): SeededDecision =>"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 774,
+         "column": 33,
+         "lineText": "export const hydrateDecisions = ("
+        }
+       ]
+      }
+     }
+    },
+    "static": {
+     "head": "90292c451c57269190bedf3ab86b4b62d24e4f4e",
+     "invocation": "pnpm exec stryker run <S>/mutation-base-react-static/stryker.config.mjs",
+     "files": {
+      "packages/react/src/HydrationEvent.ts": {
+       "killed": 46,
+       "survived": 0,
+       "noCoverage": 0,
+       "timeout": 1,
+       "ignored": 0,
+       "detected": 47,
+       "valid": 47,
+       "open": [
+        {
+         "status": "Timeout",
+         "mutator": "AssignmentOperator",
+         "replacement": "index -= 1",
+         "line": 228,
+         "column": 38,
+         "lineText": "for (let index = 0; index < count; index += 1) {"
+        }
+       ],
+       "ignoredMutants": []
+      },
+      "packages/react/src/HydrationEngine.ts": {
+       "killed": 163,
+       "survived": 0,
+       "noCoverage": 0,
+       "timeout": 0,
+       "ignored": 0,
+       "detected": 163,
+       "valid": 163,
+       "open": [],
+       "ignoredMutants": []
+      }
+     }
+    }
+   },
+   "static_survivors": [
+    {
+     "file": "packages/react/src/HydrationEvent.ts",
+     "line": 228,
+     "lineText": "for (let index = 0; index < count; index += 1) {",
+     "mutator": "AssignmentOperator",
+     "replacement": "index -= 1",
+     "status": "Timeout"
+    }
+   ]
+  },
+  "devtools": {
+   "groups": {
+    "normal": {
+     "head": "90292c451c57269190bedf3ab86b4b62d24e4f4e",
+     "invocation": "pnpm exec stryker run <S>/mutation-base-devtools-normal/stryker.config.mjs",
+     "files": {
+      "packages/devtools/src/model/DiagnosticsFeed.ts": {
+       "killed": 44,
+       "survived": 0,
+       "noCoverage": 0,
+       "timeout": 0,
+       "ignored": 14,
+       "detected": 44,
+       "valid": 44,
+       "open": [],
+       "ignoredMutants": [
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 70,
+         "column": 52,
+         "lineText": "export const diagnosticsOff: DiagnosticsSnapshot = {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 76,
+         "column": 57,
+         "lineText": "export const diagnosticsStarting: DiagnosticsSnapshot = {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 88,
+         "column": 24,
+         "lineText": "Match.tagsExhaustive({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 89,
+         "column": 10,
+         "lineText": "Off: () => false,"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 90,
+         "column": 15,
+         "lineText": "Starting: () => true,"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 91,
+         "column": 11,
+         "lineText": "Live: () => false,"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 92,
+         "column": 14,
+         "lineText": "Stopped: (stopped) => !stopped.sampled,"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 122,
+         "column": 14,
+         "lineText": "const idle = (snapshot: DiagnosticsSnapshot): DiagnosticsReadout => ({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 122,
+         "column": 70,
+         "lineText": "const idle = (snapshot: DiagnosticsSnapshot): DiagnosticsReadout => ({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 123,
+         "column": 14,
+         "lineText": "subscribe: () => () => {},"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 124,
+         "column": 16,
+         "lineText": "getSnapshot: () => snapshot,"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 136,
+         "column": 32,
+         "lineText": "export const idleDiagnostics = (options: DiagnosticsOptions | undefined): DiagnosticsReadout =>"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 148,
+         "column": 43,
+         "lineText": "export const completeDiagnosticsOptions = ("
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 163,
+         "column": 46,
+         "lineText": "export const makeDiagnosticsFeed = Effect.fn(\"qadi.devtools.makeDiagnosticsFeed\")(function* (): Effect.fn.Return<"
+        }
+       ]
+      },
+      "packages/devtools/src/model/TimelineFeed.ts": {
+       "killed": 24,
+       "survived": 0,
+       "noCoverage": 0,
+       "timeout": 0,
+       "ignored": 11,
+       "detected": 24,
+       "valid": 24,
+       "open": [],
+       "ignoredMutants": [
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 113,
+         "column": 39,
+         "lineText": "export const completeTimelineInputs = ("
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrayDeclaration",
+         "replacement": "[\"Stryker was here\"]",
+         "line": 121,
+         "column": 45,
+         "lineText": "const NO_SOURCE: Source = sourceFromRecords([]);"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 142,
+         "column": 44,
+         "lineText": "export const idleTimeline: TimelineStore = {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 143,
+         "column": 14,
+         "lineText": "subscribe: () => () => {},"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 144,
+         "column": 16,
+         "lineText": "getSnapshot: () => IDLE_TIMELINE,"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 147,
+         "column": 11,
+         "lineText": "resize: () => false,"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 149,
+         "column": 13,
+         "lineText": "isPaused: () => false,"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 153,
+         "column": 58,
+         "lineText": "export const idleTimelineStatus: TimelineStatusReadout = {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 154,
+         "column": 14,
+         "lineText": "subscribe: () => () => {},"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 155,
+         "column": 16,
+         "lineText": "getSnapshot: () => READING,"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 165,
+         "column": 43,
+         "lineText": "export const makeTimelineFeed = Effect.fn(\"qadi.devtools.makeTimelineFeed\")(function* (): Effect.fn.Return<"
+        }
+       ]
+      },
+      "packages/devtools/src/model/TimelineStore.ts": {
+       "killed": 39,
+       "survived": 0,
+       "noCoverage": 0,
+       "timeout": 0,
+       "ignored": 1,
+       "detected": 39,
+       "valid": 39,
+       "open": [],
+       "ignoredMutants": [
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 115,
+         "column": 36,
+         "lineText": "export const runSource = Effect.fn(\"qadi.devtools.runSource\")(function* ("
+        }
+       ]
+      },
+      "packages/devtools/src/model/ExternalStore.ts": {
+       "killed": 94,
+       "survived": 0,
+       "noCoverage": 0,
+       "timeout": 0,
+       "ignored": 3,
+       "detected": 94,
+       "valid": 94,
+       "open": [],
+       "ignoredMutants": [
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 128,
+         "column": 29,
+         "lineText": "export const sameElements = <A>(a: ReadonlyArray<A>, b: ReadonlyArray<A>): boolean =>"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 198,
+         "column": 35,
+         "lineText": "export const sameFieldsOrAbsent = <K extends object>("
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 226,
+         "column": 43,
+         "lineText": "export const makeDerivedStore = Effect.fn(\"qadi.devtools.makeDerivedStore\")(function* <"
+        }
+       ]
+      },
+      "packages/devtools/src/model/HydrationView.ts": {
+       "killed": 41,
+       "survived": 0,
+       "noCoverage": 0,
+       "timeout": 0,
+       "ignored": 0,
+       "detected": 41,
+       "valid": 41,
+       "open": [],
+       "ignoredMutants": []
+      }
+     }
+    },
+    "static": {
+     "head": "90292c451c57269190bedf3ab86b4b62d24e4f4e",
+     "invocation": "pnpm exec stryker run <S>/mutation-base-devtools-static/stryker.config.mjs",
+     "files": {
+      "packages/devtools/src/model/DiagnosticsFeed.ts": {
+       "killed": 57,
+       "survived": 1,
+       "noCoverage": 0,
+       "timeout": 0,
+       "ignored": 0,
+       "detected": 57,
+       "valid": 58,
+       "open": [
+        {
+         "status": "Survived",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 163,
+         "column": 46,
+         "lineText": "export const makeDiagnosticsFeed = Effect.fn(\"qadi.devtools.makeDiagnosticsFeed\")(function* (): Effect.fn.Return<"
+        }
+       ],
+       "ignoredMutants": []
+      },
+      "packages/devtools/src/model/TimelineFeed.ts": {
+       "killed": 33,
+       "survived": 2,
+       "noCoverage": 0,
+       "timeout": 0,
+       "ignored": 0,
+       "detected": 33,
+       "valid": 35,
+       "open": [
+        {
+         "status": "Survived",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 165,
+         "column": 43,
+         "lineText": "export const makeTimelineFeed = Effect.fn(\"qadi.devtools.makeTimelineFeed\")(function* (): Effect.fn.Return<"
+        },
+        {
+         "status": "Survived",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 154,
+         "column": 14,
+         "lineText": "subscribe: () => () => {},"
+        }
+       ],
+       "ignoredMutants": []
+      },
+      "packages/devtools/src/model/TimelineStore.ts": {
+       "killed": 40,
+       "survived": 0,
+       "noCoverage": 0,
+       "timeout": 0,
+       "ignored": 0,
+       "detected": 40,
+       "valid": 40,
+       "open": [],
+       "ignoredMutants": []
+      },
+      "packages/devtools/src/model/ExternalStore.ts": {
+       "killed": 97,
+       "survived": 0,
+       "noCoverage": 0,
+       "timeout": 0,
+       "ignored": 0,
+       "detected": 97,
+       "valid": 97,
+       "open": [],
+       "ignoredMutants": []
+      },
+      "packages/devtools/src/model/HydrationView.ts": {
+       "killed": 41,
+       "survived": 0,
+       "noCoverage": 0,
+       "timeout": 0,
+       "ignored": 0,
+       "detected": 41,
+       "valid": 41,
+       "open": [],
+       "ignoredMutants": []
+      }
+     }
+    }
+   },
+   "static_survivors": [
+    {
+     "file": "packages/devtools/src/model/DiagnosticsFeed.ts",
+     "line": 163,
+     "lineText": "export const makeDiagnosticsFeed = Effect.fn(\"qadi.devtools.makeDiagnosticsFeed\")(function* (): Effect.fn.Return<",
+     "mutator": "StringLiteral",
+     "replacement": "\"\"",
+     "status": "Survived"
+    },
+    {
+     "file": "packages/devtools/src/model/TimelineFeed.ts",
+     "line": 165,
+     "lineText": "export const makeTimelineFeed = Effect.fn(\"qadi.devtools.makeTimelineFeed\")(function* (): Effect.fn.Return<",
+     "mutator": "StringLiteral",
+     "replacement": "\"\"",
+     "status": "Survived"
+    },
+    {
+     "file": "packages/devtools/src/model/TimelineFeed.ts",
+     "line": 154,
+     "lineText": "subscribe: () => () => {},",
+     "mutator": "ArrowFunction",
+     "replacement": "() => undefined",
+     "status": "Survived"
+    }
+   ]
+  },
+  "core": {
+   "groups": {
+    "normal": {
+     "head": "90292c451c57269190bedf3ab86b4b62d24e4f4e",
+     "invocation": "pnpm exec stryker run <S>/mutation-base-core-normal/stryker.config.mjs",
+     "files": {
+      "packages/core/src/DecisionHistory.ts": {
+       "killed": 86,
+       "survived": 1,
+       "noCoverage": 0,
+       "timeout": 0,
+       "ignored": 50,
+       "detected": 86,
+       "valid": 87,
+       "open": [
+        {
+         "status": "Survived",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 457,
+         "column": 46,
+         "lineText": "const read: LeafOf[\"HasActed\"] = { _tag: \"HasActed\", ...members };"
+        }
+       ],
+       "ignoredMutants": [
+        {
+         "status": "Ignored",
+         "mutator": "ArrayDeclaration",
+         "replacement": "[]",
+         "line": 64,
+         "column": 44,
+         "lineText": "export const ActedResult = Schema.Literals([\"Acted\", \"NotActed\", \"Unknown\"]);"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 64,
+         "column": 45,
+         "lineText": "export const ActedResult = Schema.Literals([\"Acted\", \"NotActed\", \"Unknown\"]);"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 64,
+         "column": 54,
+         "lineText": "export const ActedResult = Schema.Literals([\"Acted\", \"NotActed\", \"Unknown\"]);"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 64,
+         "column": 66,
+         "lineText": "export const ActedResult = Schema.Literals([\"Acted\", \"NotActed\", \"Unknown\"]);"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "BlockStatement",
+         "replacement": "{}",
+         "line": 95,
+         "column": 16,
+         "lineText": "): ActedRow<O> {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 113,
+         "column": 27,
+         "lineText": "export const ACTED_ROWS = {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 114,
+         "column": 22,
+         "lineText": "HasActed: actedRow(\"Acted\", \"NotPerformed\"),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 114,
+         "column": 31,
+         "lineText": "HasActed: actedRow(\"Acted\", \"NotPerformed\"),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 115,
+         "column": 25,
+         "lineText": "HasNotActed: actedRow(\"NotActed\", \"Performed\"),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 115,
+         "column": 37,
+         "lineText": "HasNotActed: actedRow(\"NotActed\", \"Performed\"),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 152,
+         "column": 5,
+         "lineText": ">()(\"qadi/DecisionHistory\") {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 153,
+         "column": 30,
+         "lineText": "static readonly hasActed = (query: ActedQuery) =>"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 162,
+         "column": 3,
+         "lineText": "{"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrayDeclaration",
+         "replacement": "[]",
+         "line": 164,
+         "column": 47,
+         "lineText": "scope: Schema.optionalKey(Schema.Literals([\"Any\", \"Resource\"])),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 164,
+         "column": 48,
+         "lineText": "scope: Schema.optionalKey(Schema.Literals([\"Any\", \"Resource\"])),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 164,
+         "column": 55,
+         "lineText": "scope: Schema.optionalKey(Schema.Literals([\"Any\", \"Resource\"])),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 168,
+         "column": 3,
+         "lineText": "{"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 169,
+         "column": 12,
+         "lineText": "event: \"qadi.event\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 170,
+         "column": 12,
+         "lineText": "scope: \"qadi.scope\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 171,
+         "column": 17,
+         "lineText": "resourceId: \"qadi.resource_id\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 176,
+         "column": 28,
+         "lineText": "const actedSpan = portSpan({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 178,
+         "column": 22,
+         "lineText": "answer: spanStruct({ answer: Schema.optionalKey(ActedResult) }, { answer: \"qadi.answer\" }),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 178,
+         "column": 67,
+         "lineText": "answer: spanStruct({ answer: Schema.optionalKey(ActedResult) }, { answer: \"qadi.answer\" }),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 178,
+         "column": 77,
+         "lineText": "answer: spanStruct({ answer: Schema.optionalKey(ActedResult) }, { answer: \"qadi.answer\" }),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 179,
+         "column": 9,
+         "lineText": "pose: ([query]: [query: ActedQuery]) => ({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 185,
+         "column": 13,
+         "lineText": "disclose: (answer: ActedResult) => ({ answer }),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 199,
+         "column": 20,
+         "lineText": "const askedActed = ("
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 215,
+         "column": 19,
+         "lineText": "const actedAsks = { HasActed: askedActed, HasNotActed: askedActed };"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 224,
+         "column": 80,
+         "lineText": "const actedServing: PortServingFacet<\"DecisionHistory\", [query: ActedQuery]> = {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 225,
+         "column": 14,
+         "lineText": "allowlist: \"open\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 226,
+         "column": 10,
+         "lineText": "asked: ([query]) => query.event,"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 227,
+         "column": 13,
+         "lineText": "admitted: (declaration) => declaration.events,"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 228,
+         "column": 12,
+         "lineText": "declare: ({ names }) => ({ DecisionHistory: { events: names } }),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 262,
+         "column": 23,
+         "lineText": "const actedSpanName = \"qadi.acted\";"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 285,
+         "column": 60,
+         "lineText": "ScopedName<LeafOf[\"HasActed\"] | LeafOf[\"HasNotActed\"]> = {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 286,
+         "column": 26,
+         "lineText": "...makePortDescription({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 287,
+         "column": 11,
+         "lineText": "port: \"DecisionHistory\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 288,
+         "column": 13,
+         "lineText": "method: \"hasActed\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 298,
+         "column": 11,
+         "lineText": "wire: {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 299,
+         "column": 31,
+         "lineText": "question: Schema.Struct({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 305,
+         "column": 19,
+         "lineText": "toQuestion: ([query]) => ({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 310,
+         "column": 21,
+         "lineText": "fromQuestion: (question, subject): [query: ActedQuery] => ["
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 317,
+         "column": 13,
+         "lineText": "invoke: (shape) => (query) => shape.hasActed(query),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 318,
+         "column": 11,
+         "lineText": "make: (name, call) => ({ name, hasActed: call }),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 321,
+         "column": 14,
+         "lineText": "failure: ([query], cause) =>"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 326,
+         "column": 11,
+         "lineText": "none: { name: \"DecisionHistoryUnknown\", answer: \"Unknown\" },"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 326,
+         "column": 19,
+         "lineText": "none: { name: \"DecisionHistoryUnknown\", answer: \"Unknown\" },"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 326,
+         "column": 53,
+         "lineText": "none: { name: \"DecisionHistoryUnknown\", answer: \"Unknown\" },"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 330,
+         "column": 13,
+         "lineText": "leafName: (leaf) => leaf.event,"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 441,
+         "column": 39,
+         "lineText": "export const actedOutcomeFromEvents = ("
+        }
+       ]
+      },
+      "packages/core/src/SignatureHistory.ts": {
+       "killed": 123,
+       "survived": 2,
+       "noCoverage": 0,
+       "timeout": 0,
+       "ignored": 39,
+       "detected": 123,
+       "valid": 125,
+       "open": [
+        {
+         "status": "Survived",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 492,
+         "column": 50,
+         "lineText": "const read: LeafOf[\"HasSignature\"] = { _tag: \"HasSignature\", ...members };"
+        },
+        {
+         "status": "Survived",
+         "mutator": "ConditionalExpression",
+         "replacement": "false",
+         "line": 414,
+         "column": 17,
+         "lineText": "row.resourceId === undefined ? undefined : makeResourceId(row.resourceId),"
+        }
+       ],
+       "ignoredMutants": [
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 96,
+         "column": 5,
+         "lineText": ">()(\"qadi/SignatureHistory\") {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 97,
+         "column": 35,
+         "lineText": "static readonly signaturesFor = (query: SignatureQuery) =>"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrayDeclaration",
+         "replacement": "[\"Stryker was here\"]",
+         "line": 106,
+         "column": 63,
+         "lineText": "const NO_SIGNATURES: ReadonlyArray<Signature> = Object.freeze([]);"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 120,
+         "column": 3,
+         "lineText": "{"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrayDeclaration",
+         "replacement": "[]",
+         "line": 122,
+         "column": 47,
+         "lineText": "scope: Schema.optionalKey(Schema.Literals([\"Any\", \"Resource\"])),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 122,
+         "column": 48,
+         "lineText": "scope: Schema.optionalKey(Schema.Literals([\"Any\", \"Resource\"])),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 122,
+         "column": 55,
+         "lineText": "scope: Schema.optionalKey(Schema.Literals([\"Any\", \"Resource\"])),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 127,
+         "column": 3,
+         "lineText": "{"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 128,
+         "column": 14,
+         "lineText": "meaning: \"qadi.meaning\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 129,
+         "column": 12,
+         "lineText": "scope: \"qadi.scope\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 130,
+         "column": 17,
+         "lineText": "signerRole: \"qadi.signer_role\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 131,
+         "column": 17,
+         "lineText": "resourceId: \"qadi.resource_id\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 136,
+         "column": 32,
+         "lineText": "const signatureSpan = portSpan({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 138,
+         "column": 22,
+         "lineText": "answer: spanStruct({ matched: Schema.optionalKey(Schema.Boolean) }, { matched: \"qadi.matched\" }),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 138,
+         "column": 71,
+         "lineText": "answer: spanStruct({ matched: Schema.optionalKey(Schema.Boolean) }, { matched: \"qadi.matched\" }),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 138,
+         "column": 82,
+         "lineText": "answer: spanStruct({ matched: Schema.optionalKey(Schema.Boolean) }, { matched: \"qadi.matched\" }),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 139,
+         "column": 9,
+         "lineText": "pose: ([query]: [query: SignatureQuery]) => ({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 146,
+         "column": 13,
+         "lineText": "disclose: ("
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 166,
+         "column": 23,
+         "lineText": "const signatureAsks = {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 167,
+         "column": 17,
+         "lineText": "HasSignature: (leaf: LeafOf[\"HasSignature\"], site: ReadSite): [query: SignatureQuery] => ["
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 186,
+         "column": 89,
+         "lineText": "const signatureServing: PortServingFacet<\"SignatureHistory\", [query: SignatureQuery]> = {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 187,
+         "column": 14,
+         "lineText": "allowlist: \"opt-in\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 190,
+         "column": 12,
+         "lineText": "declare: ({ asked }) => (asked ? { SignatureHistory: { signatures: \"own-records\" } } : {}),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 234,
+         "column": 27,
+         "lineText": "const signatureSpanName = \"qadi.hasSignature\";"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 268,
+         "column": 40,
+         "lineText": "ScopedName<LeafOf[\"HasSignature\"]> = {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 269,
+         "column": 26,
+         "lineText": "...makePortDescription({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 270,
+         "column": 11,
+         "lineText": "port: \"SignatureHistory\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 271,
+         "column": 13,
+         "lineText": "method: \"signaturesFor\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 291,
+         "column": 11,
+         "lineText": "wire: {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 292,
+         "column": 31,
+         "lineText": "question: Schema.Struct({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 299,
+         "column": 19,
+         "lineText": "toQuestion: ([query]) => ({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 305,
+         "column": 21,
+         "lineText": "fromQuestion: (question, subject): [query: SignatureQuery] => ["
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 317,
+         "column": 13,
+         "lineText": "invoke: (shape) => (query) => shape.signaturesFor(query),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 318,
+         "column": 11,
+         "lineText": "make: (name, call) => ({ name, signaturesFor: call }),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 321,
+         "column": 14,
+         "lineText": "failure: ([query], cause) =>"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 327,
+         "column": 11,
+         "lineText": "none: { name: \"SignatureHistoryNone\", answer: NO_SIGNATURES },"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 327,
+         "column": 19,
+         "lineText": "none: { name: \"SignatureHistoryNone\", answer: NO_SIGNATURES },"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 331,
+         "column": 13,
+         "lineText": "leafName: (leaf) => leaf.meaning,"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 476,
+         "column": 47,
+         "lineText": "export const signatureOutcomeFromSignatures = ("
+        }
+       ]
+      },
+      "packages/core/src/SignatureMatch.ts": {
+       "killed": 19,
+       "survived": 0,
+       "noCoverage": 0,
+       "timeout": 0,
+       "ignored": 2,
+       "detected": 19,
+       "valid": 19,
+       "open": [],
+       "ignoredMutants": [
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 26,
+         "column": 33,
+         "lineText": "export const signatureMatches = ("
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 43,
+         "column": 35,
+         "lineText": "export const signatureOutcomeOf = ("
+        }
+       ]
+      }
+     }
+    },
+    "static": {
+     "head": "90292c451c57269190bedf3ab86b4b62d24e4f4e",
+     "invocation": "pnpm exec stryker run <S>/mutation-base-core-static/stryker.config.mjs",
+     "files": {
+      "packages/core/src/DecisionHistory.ts": {
+       "killed": 132,
+       "survived": 1,
+       "noCoverage": 0,
+       "timeout": 0,
+       "ignored": 0,
+       "detected": 132,
+       "valid": 133,
+       "open": [
+        {
+         "status": "Survived",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 457,
+         "column": 46,
+         "lineText": "const read: LeafOf[\"HasActed\"] = { _tag: \"HasActed\", ...members };"
+        }
+       ],
+       "ignoredMutants": []
+      },
+      "packages/core/src/SignatureHistory.ts": {
+       "killed": 158,
+       "survived": 2,
+       "noCoverage": 0,
+       "timeout": 0,
+       "ignored": 0,
+       "detected": 158,
+       "valid": 160,
+       "open": [
+        {
+         "status": "Survived",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 492,
+         "column": 50,
+         "lineText": "const read: LeafOf[\"HasSignature\"] = { _tag: \"HasSignature\", ...members };"
+        },
+        {
+         "status": "Survived",
+         "mutator": "ConditionalExpression",
+         "replacement": "false",
+         "line": 414,
+         "column": 17,
+         "lineText": "row.resourceId === undefined ? undefined : makeResourceId(row.resourceId),"
+        }
+       ],
+       "ignoredMutants": []
+      },
+      "packages/core/src/SignatureMatch.ts": {
+       "killed": 21,
+       "survived": 0,
+       "noCoverage": 0,
+       "timeout": 0,
+       "ignored": 0,
+       "detected": 21,
+       "valid": 21,
+       "open": [],
+       "ignoredMutants": []
+      }
+     }
+    }
+   },
+   "static_survivors": [
+    {
+     "file": "packages/core/src/DecisionHistory.ts",
+     "line": 457,
+     "lineText": "const read: LeafOf[\"HasActed\"] = { _tag: \"HasActed\", ...members };",
+     "mutator": "StringLiteral",
+     "replacement": "\"\"",
+     "status": "Survived"
+    },
+    {
+     "file": "packages/core/src/SignatureHistory.ts",
+     "line": 492,
+     "lineText": "const read: LeafOf[\"HasSignature\"] = { _tag: \"HasSignature\", ...members };",
+     "mutator": "StringLiteral",
+     "replacement": "\"\"",
+     "status": "Survived"
+    },
+    {
+     "file": "packages/core/src/SignatureHistory.ts",
+     "line": 414,
+     "lineText": "row.resourceId === undefined ? undefined : makeResourceId(row.resourceId),",
+     "mutator": "ConditionalExpression",
+     "replacement": "false",
+     "status": "Survived"
+    }
+   ]
+  }
+ }
+}
