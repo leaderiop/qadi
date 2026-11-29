@@ -1661,7 +1661,7 @@ const parsedFiles = (files) => {
 
 /** The child, or children, a field of `n` names: a node, an array of nodes, or undefined. */
 const fld = (n, name) => {
-  const v = n.f?.[name];
+  const v = n?.f?.[name];
   return v === undefined ? undefined : Array.isArray(v) ? v.map((i) => n.c[i]) : n.c[v];
 };
 /** The nodes a field names, as an array (empty when there is none). */
@@ -2684,6 +2684,1014 @@ const recordsMode = (args) => {
   return done(bad, close ? "records --close: ADR-QD-212, its amendments and the phase's records as stated, every reserved id written or named Unused and every changed spec document bumped once" : `records: what exists is as stated, ${missing.length} part(s) not written yet`);
 };
 
+// ---- the late modes: the sub-plans and their stages ----
+
+// Each structural mode reads its files through the syntax-tree reader, never a regular expression over source lines, and is
+// staged: it reads which of its sub-plan's code commits exist since phase_base and judges the facts of that stage, the base facts
+// before the first and the final facts from the last on. Every judge takes its constants as arguments, so the self-test plants
+// its own and reads no real one.
+
+const devtoolsTest = (names) => names.map((n) => `packages/devtools/test/${n}`);
+const coreTest = (names) => names.map((n) => `packages/core/test/${n}`);
+/**
+ * The five sub-plans: their code commits in table order, and what `revert` runs once they are reverted on a clone: the vitest
+ * project and files, and for the two that pin types, the type-test files their test commits do not add.
+ */
+const SUBPLANS = {
+  "99c": {
+    codes: [TEST_0907, REFACTOR_0907],
+    tests: { project: "react", files: reactTest(["DeveloperSignalReporters.test.tsx", "DeveloperSignals.test.ts", "QadiProvider.signals.test.tsx"]), typeTests: [] },
+  },
+  "99b": {
+    codes: [TEST_0908, VOCABULARY_0908, SEED_0908],
+    tests: {
+      project: "react",
+      files: reactTest(["Hydration.test.ts", "HydrationConformance.test.ts", "HydrationCounts.test.ts", "HydrationEngine.test.ts", "HydrationEvent.test.ts", "HydrationPayload.test.ts", "HydrationPlan.test.ts", "HydrationSeedFields.test.ts", "SeededQuestion.test.ts", "UntrustedSeams.test.ts", "DeveloperSignalReporters.test.tsx"]),
+      typeTests: reactTest(["DeveloperSignals.tst.ts", "Hydration.tst.ts", "HydrationEvent.tst.ts", "HydrationTarget.tst.ts"]),
+    },
+  },
+  "99a": {
+    codes: [TEST_0909, REFACTOR_0909, FIX_0909],
+    tests: {
+      project: "devtools",
+      files: devtoolsTest(["model/ExternalStore.test.ts", "model/DiagnosticsFeed.test.ts", "model/DiagnosticsFeed.characterisation.test.ts", "model/TimelineFeed.test.ts", "model/TimelineStore.test.ts", "model/HydrationView.test.ts", "model/DockModel.characterisation.test.ts", "react/useSimulationSession.test.tsx", "react/ConfigureFirstRender.characterisation.test.tsx", "react/QuestionsPanel.hydration.characterisation.test.tsx"]),
+      typeTests: [],
+    },
+  },
+  "99d": {
+    codes: [TEST_0910, REFACTOR_0910],
+    tests: { project: "devtools", files: devtoolsTest(["react/DiagnosticsNotice.test.tsx", "react/TimelineNotice.test.tsx", "react/useStopNotice.test.tsx", "react/Simulator.broke.test.tsx", "react/DockFrame.stops.characterisation.test.tsx"]), typeTests: [] },
+  },
+  "99e": {
+    codes: [TEST_0911, REFACTOR_0911],
+    tests: {
+      project: "core",
+      files: coreTest(["ActedLeafEvent.test.ts", "MissingResourceName.test.ts", "DecisionHistory.test.ts", "SignatureHistory.test.ts", "LeafRowAgreement.test.ts"]),
+      typeTests: coreTest(["DecisionHistory.tst.ts", "SignatureHistory.tst.ts"]),
+    },
+  },
+};
+/** The code commits of `subplan` that exist since phase_base, in table order: the stage its judge reads. */
+const stageOf = (subplan, h, subplans = SUBPLANS) => subplans[subplan].codes.filter((s) => h.commits.some((c) => c.subject === s));
+/** How a mode names the stage it judged. */
+const stageName = (stage) => (stage.length === 0 ? "base stage" : `stage after ${stage.at(-1)}`);
+
+// ---- the late modes: reading declarations, strings and comments off the syntax tree ----
+
+/** Calls `visit(node, parent, index)` on every node of a tree, parents first, in source order. */
+const walkNodes = (tree, visit) => {
+  const go = (n, parent, i) => {
+    visit(n, parent, i);
+    n.c.forEach((child, j) => go(child, n, j));
+  };
+  go(tree, undefined, 0);
+};
+/** The nodes under `tree` (itself included) that `pred` holds of, in source order. */
+const nodesWhere = (tree, pred) => {
+  const out = [];
+  if (tree !== undefined) walkNodes(tree, (n) => {
+    if (pred(n)) out.push(n);
+  });
+  return out;
+};
+/** The text a node's `name` field holds: an identifier's, a string key's. */
+const nameOf = (n) => fld(n, "name")?.t;
+const EXPRESSION_WRAPPERS = new Set(["SatisfiesExpression", "AsExpression", "ParenthesizedExpression", "NonNullExpression"]);
+/** An expression with its `satisfies`, `as`, `!` and parentheses taken off. */
+const unwrapExpr = (n) => (n !== undefined && EXPRESSION_WRAPPERS.has(n.k) ? unwrapExpr(fld(n, "expression")) : n);
+const isExported = (st) => fldAll(st, "modifiers").some((m) => m.k === "ExportKeyword");
+/**
+ * The top-level declarations of a source file in order, `{ name, kind, decl, statement, index, exported, constant }`: one per
+ * name of a variable statement (`kind` `VariableDeclaration`), and one per named function, class, interface, type or enum.
+ */
+const topDeclarations = (tree) =>
+  statementsOf(tree).flatMap((st, index) => {
+    if (st.k === "VariableStatement") {
+      const list = fld(st, "declarationList");
+      return fldAll(list, "declarations")
+        .filter((d) => fld(d, "name")?.k === "Identifier")
+        .map((d) => ({ name: nameOf(d), kind: d.k, decl: d, statement: st, index, exported: isExported(st), constant: list?.cn === true }));
+    }
+    const name = nameOf(st);
+    return name === undefined ? [] : [{ name, kind: st.k, decl: st, statement: st, index, exported: isExported(st), constant: false }];
+  });
+const declsNamed = (tree, name) => topDeclarations(tree).filter((d) => d.name === name);
+/** The value a declaration holds: a variable's initializer with its wrappers off, or the function itself. */
+const valueOf = (d) => (d === undefined ? undefined : d.kind === "VariableDeclaration" ? unwrapExpr(fld(d.decl, "initializer")) : d.decl);
+/** The calls under `n` whose callee is the identifier `callee`. */
+const callsOf = (n, callee) => nodesWhere(n, (x) => x.k === "CallExpression" && fld(x, "expression")?.k === "Identifier" && fld(x, "expression").t === callee);
+const MEMBER_KINDS = new Set(["PropertyAssignment", "ShorthandPropertyAssignment", "MethodDeclaration", "PropertySignature", "MethodSignature", "GetAccessor", "SetAccessor"]);
+/** The names an object literal, type literal or interface states as its own members, in order; a spread states none. */
+const memberNames = (n) => (n === undefined ? [] : n.c.filter((m) => MEMBER_KINDS.has(m.k) && nameOf(m) !== undefined).map(nameOf));
+/** The member of an object literal named `name`. */
+const memberNamed = (n, name) => n?.c.find((m) => MEMBER_KINDS.has(m.k) && nameOf(m) === name);
+/** The text of a node, its whitespace collapsed. */
+const nodeText = (n, text) => (n === undefined ? undefined : collapse(text.slice(n.s, n.e)));
+/**
+ * The strings under `n`, whitespace collapsed, in source order: each string literal and template with no substitution, a `+` of
+ * such operands as one string, JSX text, and an identifier naming one of `constants` as that constant's string. A property's own
+ * name is not one of them.
+ */
+const stringsIn = (n, constants = new Map()) => {
+  const whole = (x) => {
+    if (x.k === "StringLiteral" || x.k === "NoSubstitutionTemplateLiteral") return x.t;
+    if (x.k === "ParenthesizedExpression") return whole(fld(x, "expression"));
+    if (x.k === "Identifier" && constants.has(x.t)) return constants.get(x.t);
+    if (x.k === "BinaryExpression" && fld(x, "operatorToken")?.k === "PlusToken") {
+      const [l, r] = [whole(fld(x, "left")), whole(fld(x, "right"))];
+      return l === undefined || r === undefined ? undefined : `${l}${r}`;
+    }
+    return undefined;
+  };
+  const out = [];
+  const visit = (x) => {
+    const w = whole(x);
+    if (w !== undefined) return void out.push(collapse(w));
+    if (x.k === "JsxText") return void (collapse(x.t ?? "") === "" ? undefined : out.push(collapse(x.t)));
+    const key = MEMBER_KINDS.has(x.k) ? fld(x, "name") : undefined;
+    for (const c of x.c) if (c !== key) visit(c);
+  };
+  if (n !== undefined) visit(n);
+  return out;
+};
+/** The top-level `const` declarations of a file that hold one string: a name read as its string where a row names it. */
+const stringConstants = (tree) =>
+  new Map(
+    topDeclarations(tree).flatMap((d) => {
+      const v = valueOf(d);
+      const s = d.constant && v !== undefined && ["StringLiteral", "NoSubstitutionTemplateLiteral", "BinaryExpression"].includes(v.k) ? stringsIn(v) : [];
+      return s.length === 1 ? [[d.name, s[0]]] : [];
+    }),
+  );
+/** The text before a node back to its previous sibling, or to its parent's start (the file's for the file's first child). */
+const gapBefore = (n, parent, i, text) => text.slice(parent === undefined ? 0 : i > 0 ? parent.c[i - 1].e : parent.k === "SourceFile" ? 0 : parent.s, n.s);
+/** The line comments on the lines right above a node, in order: the run of `//` lines that ends on the line before its own. */
+const lineCommentsAbove = (gap) => {
+  const ls = gap.split("\n");
+  if (ls.length < 2 || ls.at(-1).trim() !== "") return [];
+  const out = [];
+  for (let i = ls.length - 2; i >= 0 && ls[i].trim().startsWith("//"); i--) out.unshift(ls[i].trim().replace(/^\/\/\s?/, ""));
+  return out;
+};
+/** Every stretch of text between the nodes of a tree: where its comments are, and where no string, template or pattern is. */
+const triviaOf = (tree, text) => {
+  const out = [];
+  walkNodes(tree, (n, parent, i) => {
+    // The root's own gap is its first child's, so it is read once.
+    if (parent !== undefined) out.push(gapBefore(n, parent, i, text));
+    if (n.c.length > 0) out.push(text.slice(n.c.at(-1).e, n.e));
+  });
+  return out;
+};
+/** The chain of `{ n, parent, i }` from the root down to the first node `pred` holds of, or undefined. */
+const chainTo = (tree, pred) => {
+  const go = (n, parent, i, above) => {
+    const here = [...above, { n, parent, i }];
+    if (pred(n)) return here;
+    for (let j = 0; j < n.c.length; j++) {
+      const found = go(n.c[j], n, j, here);
+      if (found !== undefined) return found;
+    }
+    return undefined;
+  };
+  return go(tree, undefined, 0, []);
+};
+/** Whether a node is what holds an expression for the reader of its comment: a property or a statement. */
+const isHolder = (n) => n.k === "PropertyAssignment" || n.k.endsWith("Statement") || n.k === "FunctionDeclaration";
+/**
+ * The line comments right above the call of `callee` inside the top-level declaration `within`: read on the call itself, then on
+ * each node holding it up to the first property or statement, and the first that has one is the comment. `{ bad }` when the
+ * declaration or the call is not there.
+ */
+const commentAboveCall = (parsed, within, callee) => {
+  const [d] = declsNamed(parsed.tree, within);
+  if (d === undefined) return { bad: `declares no ${within}` };
+  const chain = chainTo(parsed.tree, (n) => n.s >= d.statement.s && n.e <= d.statement.e && n.k === "CallExpression" && fld(n, "expression")?.k === "Identifier" && fld(n, "expression").t === callee);
+  if (chain === undefined) return { bad: `holds no ${callee} call in ${within}` };
+  for (let at = chain.length - 1; at > 0; at--) {
+    const { n, parent, i } = chain[at];
+    const comments = lineCommentsAbove(gapBefore(n, parent, i, parsed.text));
+    if (comments.length > 0) return { comments };
+    if (isHolder(n)) break;
+  }
+  return { comments: [] };
+};
+/** Every `export … from` and `export { … }` of a file: `{ file, module, typeOnly, names, star }`, `module` empty with no `from`. */
+const exportGroupsOf = (file, tree) =>
+  statementsOf(tree)
+    .filter((st) => st.k === "ExportDeclaration")
+    .map((st) => ({ file, module: fld(st, "moduleSpecifier")?.t ?? "", typeOnly: st.ty === true, names: fldAll(fld(st, "exportClause"), "elements").map(nameOf), star: fld(st, "exportClause") === undefined }));
+/** Every import of a file: `{ module, typeOnly, names: [{ name, ty }], text }`, a specifier typed when it or its clause is. */
+const importsOf = (parsed) =>
+  statementsOf(parsed.tree)
+    .filter((st) => st.k === "ImportDeclaration")
+    .map((st) => {
+      const clause = fld(st, "importClause");
+      const typeOnly = clause?.ty === true;
+      const names = fldAll(fld(clause, "namedBindings"), "elements").map((el) => ({ name: nameOf(el), ty: typeOnly || el.ty === true }));
+      const value = !typeOnly && (fld(clause, "name") !== undefined || names.some((x) => !x.ty) || fld(clause, "namedBindings")?.k === "NamespaceImport");
+      return { module: fld(st, "moduleSpecifier")?.t ?? "", typeOnly: !value, names, text: parsed.text.slice(st.s, st.e) };
+    });
+/** The titles of the `it` and `test` calls of a test file, and the `describe` titles around each. */
+const testTitles = (parsed) => titleCalls(parsed.tree, parsed.text).filter((c) => c.kind !== "describe");
+/** Reasons a multiset of strings differs from the wanted one: what is there beyond it, and what of it is missing. */
+const listDiff = (got, want, what) => {
+  const left = [...want];
+  const extra = [];
+  for (const g of got) {
+    const at = left.indexOf(g);
+    if (at < 0) extra.push(g);
+    else left.splice(at, 1);
+  }
+  return [...extra.map((x) => `${what}: ${x} is there and is not stated`), ...left.map((x) => `${what}: ${x} is stated and is not there`)];
+};
+/** A reader of parsed files by repository path, over the files of the tree that exist; one syntax-tree child reads them all. */
+const parsedTree = (paths) => {
+  const present = [...new Set(paths)].filter((p) => existsSync(p));
+  const parsed = parsedFiles(new Map(present.map((p) => [p, readText(p)])));
+  return (p) => parsed.get(p);
+};
+
+// ---- the late modes: timing (99c) ----
+
+const TIMING_DESCRIBE = "when each reporter is resolved";
+/** The (signal, entry point) pairs of `SIGNALS`, in its order, each with the titles of `TIMING_DESCRIBE` that pin its timing. */
+const TIMING_ROWS = [
+  { signal: "SeedSuperseded", entry: "makeQadiAtoms", titles: ["an atom set built in development keeps its mismatch default after the environment turns to production"] },
+  { signal: "GateIdCollision", entry: "makeQadiAtoms", titles: ["an atom set built in development keeps its console default after the environment turns to production"] },
+  { signal: "GateIdCollision", entry: "makeGateRegistry", titles: ["a registry built in development keeps its console default after the environment turns to production", "a registry built in production stays silent after the environment turns to development"] },
+  { signal: "DehydrationDropped", entry: "dehydrateDecisions", titles: ["dehydrateDecisions reads the environment at each call"] },
+  { signal: "HydrationDropped", entry: "hydrateDecisions", titles: ["hydrateDecisions reads the environment at each call, not when its atom set was built"] },
+  { signal: "InstrumentedInProduction", entry: "QadiProvider", titles: ["a reporter supplied on a later render is the one told the next production-instrumentation signal"] },
+  { signal: "AtomsReplaced", entry: "QadiProvider", titles: ["a reporter supplied on a later render is the one told the next signal"] },
+  { signal: "UnwritableGateRegistry", entry: "QadiProvider", titles: ["a reporter supplied on a later render is the one told the next unwritable-registry signal"] },
+];
+/** The five titles the describe holds at phase_base. */
+const TIMING_BASE = [
+  "an atom set built in development keeps its console default after the environment turns to production",
+  "a registry built in development keeps its console default after the environment turns to production",
+  "a registry built in production stays silent after the environment turns to development",
+  "hydrateDecisions reads the environment at each call, not when its atom set was built",
+  "a reporter supplied on a later render is the one told the next signal",
+];
+const TIMING_FILES = {
+  signals: "packages/react/src/DeveloperSignals.ts",
+  reporters: "packages/react/test/DeveloperSignalReporters.test.tsx",
+  table: "packages/react/test/DeveloperSignals.test.ts",
+};
+/** Where an entry point resolves its reporter: the `reporterFor` call inside each, whose comment states its moment. */
+const RESOLUTION_SITES = [
+  { file: "packages/react/src/GateWriter.ts", within: "makeGateRegistry" },
+  { file: "packages/react/src/HydrationEngine.ts", within: "hydrateWith" },
+  { file: "packages/react/src/HydrationEngine.ts", within: "dehydrateDecisions" },
+];
+/** The identifiers a resolution site's comment may not name: the resolver, the planners and the emitters the budgets count. */
+const COUNTED_NAMES = ["reporterFor", "planDehydration", "planHydration", "emitDehydrate", "emitHydrate", "emitRecheck"];
+const TIMING_DEFAULTS = { rows: TIMING_ROWS, baseTitles: TIMING_BASE, describe: TIMING_DESCRIBE, files: TIMING_FILES, sites: RESOLUTION_SITES, counted: COUNTED_NAMES };
+/** The files `timing` reads. */
+const timingPaths = (c = TIMING_DEFAULTS) => [...Object.values(c.files), ...c.sites.map((s) => s.file)];
+
+/** `timing`'s verdict over the parsed files `P` (a reader by path) at `stage`: `{ bad, said }`. */
+const timingOf = (P, stage, c = TIMING_DEFAULTS) => {
+  const tested = stage.includes(TEST_0907);
+  const refactored = stage.includes(REFACTOR_0907);
+  const absent = [...new Set([c.files.signals, c.files.reporters, ...(refactored ? [c.files.table, ...c.sites.map((s) => s.file)] : [])])].filter((p) => P(p) === undefined);
+  if (absent.length > 0) return { bad: absent.map((p) => `timing: ${p} does not exist`) };
+  const signals = P(c.files.signals);
+  const table = valueOf(declsNamed(signals.tree, "SIGNALS")[0]);
+  if (table?.k !== "ObjectLiteralExpression") return { bad: [`timing: ${c.files.signals} declares no SIGNALS object literal`] };
+  const bad = [];
+  const pairs = [];
+  for (const row of table.c) {
+    const entries = unwrapExpr(fld(memberNamed(unwrapExpr(fld(row, "initializer")), "entries"), "initializer"));
+    if (row.k !== "PropertyAssignment" || entries?.k !== "ObjectLiteralExpression") bad.push(`timing: a row of SIGNALS cannot be read as a property with an entries object: ${nodeText(row, signals.text).slice(0, 80)}`);
+    else for (const entry of memberNames(entries)) pairs.push({ signal: nameOf(row), entry });
+  }
+  if (pairs.length === 0) bad.push("timing: SIGNALS names no (signal, entry point) pair");
+  const resolved = nodesWhere(table, (n) => n.k === "PropertyAssignment" && nameOf(n) === "resolved").length;
+  const reporters = P(c.files.reporters);
+  const calls = titleCalls(reporters.tree, reporters.text);
+  const describes = calls.filter((x) => x.kind === "describe" && x.title === c.describe).length;
+  const inside = calls.filter((x) => x.kind !== "describe" && x.path.includes(c.describe)).map((x) => x.title);
+  const outside = new Set(calls.filter((x) => x.kind !== "describe" && !x.path.includes(c.describe)).map((x) => x.title));
+  if (describes !== 1) bad.push(`timing: ${c.files.reporters} holds ${describes} describe("${c.describe}") calls, not one`);
+  else if (inside.length === 0) bad.push(`timing: describe("${c.describe}") holds no row`);
+  const key = (p) => `${p.signal}/${p.entry}`;
+  const rowOf = new Map(c.rows.map((r) => [key(r), r]));
+  for (const p of pairs) if (!rowOf.has(key(p))) bad.push(`timing: SIGNALS names ${key(p)}, which no timing row names`);
+  const named = new Set(pairs.map(key));
+  for (const r of c.rows) if (!named.has(key(r))) bad.push(`timing: the timing row ${key(r)} names a pair SIGNALS does not`);
+  if (!refactored && resolved !== pairs.length) bad.push(`timing: SIGNALS holds ${resolved} resolved properties, not one per pair (${pairs.length})`);
+  if (!tested) bad.push(...listDiff(inside, c.baseTitles, `timing: describe("${c.describe}") at the base stage`));
+  else
+    for (const p of pairs)
+      for (const t of rowOf.get(key(p))?.titles ?? [])
+        if (!inside.includes(t)) bad.push(outside.has(t) ? `timing: the row "${t}" of ${key(p)} is outside describe("${c.describe}")` : `timing: ${key(p)} has no row "${t}" in describe("${c.describe}")`);
+  if (refactored) {
+    if (resolved > 0) bad.push(`timing: SIGNALS still holds ${resolved} resolved properties`);
+    if (declsNamed(signals.tree, "Resolution").some((d) => d.kind === "TypeAliasDeclaration")) bad.push(`timing: ${c.files.signals} still declares the type Resolution`);
+    const facts = declsNamed(signals.tree, "EntryFacts").find((d) => d.kind === "InterfaceDeclaration");
+    if (facts === undefined) bad.push(`timing: ${c.files.signals} declares no EntryFacts`);
+    else if (JSON.stringify(memberNames(facts.decl)) !== JSON.stringify(["option"])) bad.push(`timing: EntryFacts' members are ${memberNames(facts.decl).join(", ")}, not option alone`);
+    const tableTest = P(c.files.table);
+    const [written] = declsNamed(tableTest.tree, "writtenOutTable");
+    if (written === undefined) bad.push(`timing: ${c.files.table} declares no writtenOutTable`);
+    else {
+      if (nodesWhere(fld(written.decl, "initializer"), (n) => n.k === "PropertyAssignment" && nameOf(n) === "resolved").length > 0) bad.push("timing: writtenOutTable still states a resolved property");
+      if ((nodeText(fld(written.decl, "type"), tableTest.text) ?? "").includes("Record<string")) bad.push("timing: writtenOutTable is typed Record<string, …>, not closed over the table's keys");
+    }
+    for (const site of c.sites) {
+      const read = commentAboveCall(P(site.file), site.within, "reporterFor");
+      if (read.bad !== undefined) bad.push(`timing: ${site.file} ${read.bad}`);
+      else if (read.comments.length === 0) bad.push(`timing: the resolution site in ${site.within} (${site.file}) has no comment line immediately above it`);
+      else for (const name of c.counted.filter((n) => read.comments.some((line) => hasWord(line, n)))) bad.push(`timing: the comment above the resolution site in ${site.within} names ${name}`);
+    }
+  }
+  return { bad, said: `timing: ${stageName(stage)}: ${pairs.length} pairs read off SIGNALS, ${resolved} resolved properties, ${inside.length} titles in describe("${c.describe}")${refactored ? `, ${c.sites.length} resolution sites each with its comment` : ""}` };
+};
+
+// ---- the late modes: vocabulary and sources (99b) ----
+
+const VOCABULARY = ["DecisionEntry", "HydrationDrop", "HydrationDropReporter", "HydrationMismatch", "HydrationMismatchReporter"];
+const SEED_LOOKUP = "HydrationSeedLookup";
+const REACT_SRC_DIR = "packages/react/src";
+/** The react sources the vocabulary is read in, by name under `packages/react/src`. */
+const VOCABULARY_FILES = { home: "HydrationEvent.ts", signals: "DeveloperSignals.ts", engine: "HydrationEngine.ts", seed: "SeededQuestion.ts", barrel: "index.ts", slot: "SeedSlot" };
+/** What plan 03 probed at phase_base: each declaration by `<name> <file>`, each re-export naming one of the five by `<file> <module> <name>`. */
+const VOCABULARY_BASE = {
+  decls: ["DecisionEntry HydrationEvent.ts", "HydrationDrop DeveloperSignals.ts", "HydrationDropReporter DeveloperSignals.ts", "HydrationMismatch DeveloperSignals.ts", "HydrationMismatchReporter DeveloperSignals.ts", "HydrationSeedLookup HydrationEngine.ts"],
+  exports: [
+    "HydrationEngine.ts ./DeveloperSignals.ts HydrationMismatch",
+    "HydrationEngine.ts ./DeveloperSignals.ts HydrationMismatchReporter",
+    "HydrationEngine.ts ./HydrationEvent.ts DecisionEntry",
+    "QadiAtoms.ts ./HydrationEngine.ts HydrationMismatch",
+    "QadiAtoms.ts ./HydrationEngine.ts HydrationMismatchReporter",
+    "index.ts ./DeveloperSignals.ts HydrationDrop",
+    "index.ts ./DeveloperSignals.ts HydrationDropReporter",
+    "index.ts ./HydrationEvent.ts DecisionEntry",
+    "index.ts ./QadiAtoms.ts HydrationMismatch",
+    "index.ts ./QadiAtoms.ts HydrationMismatchReporter",
+  ],
+};
+const VOCABULARY_DEFAULTS = { names: VOCABULARY, seedLookup: SEED_LOOKUP, base: VOCABULARY_BASE, f: VOCABULARY_FILES };
+/** The value imports of `./<home>` in a parsed file, by text. */
+const valueImportsOf = (parsed, module) => (parsed === undefined ? [] : importsOf(parsed).filter((i) => i.module === module && !i.typeOnly).map((i) => i.text));
+
+/**
+ * `vocabulary`'s verdict over `files` (a Map from a file's name under `packages/react/src` to its parse) and phase_base's engine
+ * (`baseEngine`), at `stage`.
+ */
+const vocabularyOf = (files, baseEngine, stage, c = VOCABULARY_DEFAULTS) => {
+  const { names, seedLookup, f } = c;
+  if (files.size === 0) return { bad: [`vocabulary: ${REACT_SRC_DIR} holds no file`] };
+  const moved = stage.includes(VOCABULARY_0908);
+  const seeded = stage.includes(SEED_0908);
+  const watched = [...names, seedLookup];
+  const decls = sorted([...files].flatMap(([file, p]) => topDeclarations(p.tree).filter((d) => (d.kind === "InterfaceDeclaration" || d.kind === "TypeAliasDeclaration") && watched.includes(d.name)).map((d) => `${d.name} ${file}`)));
+  if (decls.length === 0) return { bad: [`vocabulary: no file of ${REACT_SRC_DIR} declares any of ${watched.join(", ")}`] };
+  const groups = [...files].flatMap(([file, p]) => exportGroupsOf(file, p.tree));
+  const naming = sorted(groups.flatMap((g) => g.names.filter((n) => names.includes(n)).map((n) => `${g.file} ${g.module} ${n}`)));
+  const homesOf = (name) => decls.filter((d) => d.split(" ")[0] === name).map((d) => d.split(" ")[1]);
+  const bad = [];
+  if (!moved) bad.push(...listDiff(decls, c.base.decls, "vocabulary: a declaration at the base stage"), ...listDiff(naming, c.base.exports, "vocabulary: a re-export at the base stage"));
+  else {
+    for (const n of names) if (JSON.stringify(homesOf(n)) !== JSON.stringify([f.home])) bad.push(`vocabulary: ${n} is declared in ${homesOf(n).join(", ") || "no file"}, not once in ${f.home}`);
+    const home = files.get(f.home);
+    if (home !== undefined && importsOf(home).some((i) => i.module === `./${f.signals}`)) bad.push(`vocabulary: ${f.home} imports from ./${f.signals}`);
+    for (const g of groups.filter((x) => x.file !== f.barrel)) for (const n of g.names.filter((x) => names.includes(x))) bad.push(`vocabulary: ${g.file} re-exports ${n}${g.module === "" ? "" : ` from ${g.module}`}, outside ${f.barrel}`);
+    const barrel = groups.filter((g) => g.file === f.barrel);
+    const homeGroups = barrel.filter((g) => g.module === `./${f.home}` && g.typeOnly);
+    if (homeGroups.length !== 1) bad.push(`vocabulary: ${f.barrel} holds ${homeGroups.length} type groups from ./${f.home}, not one`);
+    else {
+      const [g] = homeGroups;
+      const extra = g.names.filter((x) => !names.includes(x));
+      const missing = names.filter((x) => !g.names.includes(x));
+      if (extra.length > 0) bad.push(`vocabulary: ${f.barrel}'s ./${f.home} type group names ${extra.join(", ")} beside the five`);
+      if (missing.length > 0) bad.push(`vocabulary: ${f.barrel}'s ./${f.home} type group does not name ${missing.join(", ")}`);
+      if (extra.length === 0 && missing.length === 0 && JSON.stringify(g.names) !== JSON.stringify(names)) bad.push(`vocabulary: ${f.barrel}'s ./${f.home} type group names the five out of ASCII order: ${g.names.join(", ")}`);
+    }
+    for (const g of barrel.filter((x) => x !== homeGroups[0])) for (const n of g.names.filter((x) => names.includes(x))) bad.push(`vocabulary: ${f.barrel} names ${n} in a second group, from ${g.module || "itself"}`);
+    const lookupAt = seeded ? f.seed : f.engine;
+    if (JSON.stringify(homesOf(seedLookup)) !== JSON.stringify([lookupAt])) bad.push(`vocabulary: ${seedLookup} is declared in ${homesOf(seedLookup).join(", ") || "no file"}, not once in ${lookupAt}`);
+  }
+  const headImport = valueImportsOf(files.get(f.engine), `./${f.home}`);
+  const baseImport = valueImportsOf(baseEngine, `./${f.home}`);
+  if (headImport.length === 0) bad.push(`vocabulary: ${f.engine} holds no value import from ./${f.home}`);
+  else if (JSON.stringify(headImport) !== JSON.stringify(baseImport)) bad.push(`vocabulary: ${f.engine}'s value import from ./${f.home} is not phase_base's byte for byte: ${headImport.join(" | ")}`);
+  if (seeded) {
+    const seed = files.get(f.seed);
+    const ds = seed === undefined ? [] : topDeclarations(seed.tree);
+    const lookup = ds.find((d) => d.name === seedLookup);
+    const slot = ds.find((d) => d.name === f.slot);
+    if (lookup === undefined || slot === undefined || Math.abs(lookup.index - slot.index) !== 1) bad.push(`vocabulary: ${seedLookup} is not the declaration next to ${f.slot} in ${f.seed}`);
+    const imported = importsOf(files.get(f.engine) ?? { tree: { c: [] }, text: "" }).filter((i) => i.module === `./${f.seed}`).flatMap((i) => i.names).filter((x) => x.name === seedLookup);
+    if (imported.length !== 1 || !imported[0].ty) bad.push(`vocabulary: ${f.engine} does not import ${seedLookup} from ./${f.seed} as a type`);
+  }
+  return { bad, said: `vocabulary: ${stageName(stage)}: ${files.size} files of ${REACT_SRC_DIR} read, ${decls.length} declarations and ${naming.length} re-exports of the vocabulary as the stage states, ${f.engine}'s value import from ./${f.home} as at phase_base` };
+};
+
+const OVERVIEW = "spec/overview.md";
+/** The five names whose Source cells `sources` reads in the overview. */
+const SOURCE_NAMES = ["DecisionEntry", "HydrationDrop", "HydrationDropReporter", "HydrationMismatch", "HydrationMismatchReporter"];
+/** The three rows plan 03 probed at phase_base: their names and the module their Source cell begins with. */
+const SOURCES_BASE = [
+  { names: ["HydrationMismatch", "HydrationMismatchReporter"], head: "QadiAtoms.ts" },
+  { names: ["DehydratedDecisions", "DehydratedEntry", "DecisionEntry", "DehydrateOptions"], head: "HydrationEngine.ts" },
+  { names: ["HydrationDrop", "HydrationDropReporter"], head: "DeveloperSignals.ts" },
+];
+const SOURCES_DEFAULTS = { names: SOURCE_NAMES, base: SOURCES_BASE, home: "HydrationEvent.ts", stale: ["DeveloperSignals.ts", "HydrationEngine.ts"], api: API_SURFACE };
+/** The cells of a markdown table line, split on the pipes no backslash escapes. */
+const tableCells = (line) => line.replace(/\\\|/g, "\u0000").split("|").slice(1, -1).map((x) => x.replaceAll("\u0000", "\\|").trim());
+/** The rows of every `| Export | Kind | Source |` table of a markdown text: `{ line, names, source }`. */
+const overviewRows = (md) => {
+  const out = [];
+  let inTable = false;
+  md.split("\n").forEach((line, i) => {
+    if (!line.startsWith("|")) {
+      inTable = false;
+      return;
+    }
+    const cells = tableCells(line);
+    if (cells[0] === "Export" && cells[1] === "Kind" && cells[2] === "Source") inTable = true;
+    else if (inTable && !/^-+$/.test(cells[0] ?? "")) out.push({ line: i + 1, names: (cells[0] ?? "").split(",").map((n) => n.trim().replace(/^`|`$/g, "")), source: cells[2] ?? "" });
+  });
+  return out;
+};
+/** The module a Source cell begins with: its first backticked span, or its first word. */
+const sourceHead = (cell) => /^`([^`]+)`/.exec(cell)?.[1] ?? cell.split(/\s/)[0];
+
+/** `sources`' verdict over the overview's text and the parsed api-surface script, at `stage`. */
+const sourcesOf = (md, api, stage, c = SOURCES_DEFAULTS) => {
+  if (md === undefined) return { bad: [`sources: ${OVERVIEW} does not exist`] };
+  if (api === undefined) return { bad: [`sources: ${c.api} does not exist`] };
+  const rows = overviewRows(md);
+  if (rows.length === 0) return { bad: [`sources: ${OVERVIEW} holds no Export | Kind | Source row`] };
+  const named = rows.filter((r) => r.names.some((n) => c.names.includes(n)));
+  const mentions = triviaOf(api.tree, api.text).reduce((n, t) => n + t.split(c.stale[0]).length - 1, 0);
+  const bad = [];
+  if (!stage.includes(VOCABULARY_0908)) {
+    const got = named.map((r) => JSON.stringify({ names: r.names, head: sourceHead(r.source) }));
+    bad.push(...listDiff(got, c.base.map((r) => JSON.stringify(r)), "sources: a row naming the vocabulary at the base stage"));
+  } else {
+    if (named.length === 0) bad.push(`sources: no row of ${OVERVIEW} names the vocabulary`);
+    for (const n of c.names) if (!named.some((r) => r.names.includes(n))) bad.push(`sources: no row of ${OVERVIEW} names ${n}`);
+    for (const r of named) {
+      if (sourceHead(r.source) !== c.home) bad.push(`sources: ${OVERVIEW}:${r.line}: the Source of ${r.names.join(", ")} begins ${sourceHead(r.source)}, not ${c.home}`);
+      for (const stale of c.stale) if (r.source.includes(`declared in \`${stale}\``)) bad.push(`sources: ${OVERVIEW}:${r.line}: the Source of ${r.names.join(", ")} names ${stale} as the declaring module`);
+    }
+    if (mentions > 0) bad.push(`sources: ${c.api}'s comments still name ${c.stale[0]} (${mentions} times)`);
+  }
+  return { bad, said: `sources: ${stageName(stage)}: ${rows.length} overview rows read, ${named.length} naming the vocabulary with the Source the stage states; ${c.api}'s comments name ${c.stale[0]} ${mentions} times` };
+};
+
+// ---- the late modes: identity (99a) ----
+
+const IDENTITY_FILES = {
+  store: "packages/devtools/src/model/ExternalStore.ts",
+  diagnostics: "packages/devtools/src/model/DiagnosticsFeed.ts",
+  timeline: "packages/devtools/src/model/TimelineFeed.ts",
+  timelineStore: "packages/devtools/src/model/TimelineStore.ts",
+  view: "packages/devtools/src/model/HydrationView.ts",
+  panel: "packages/devtools/src/react/QuestionsPanel.tsx",
+  session: "packages/devtools/src/react/useSimulationSession.ts",
+  snapshotTest: "packages/devtools/test/model/PreBuildSnapshot.test.ts",
+  sessionTest: "packages/devtools/test/react/useSimulationSession.test.tsx",
+  storeTest: "packages/devtools/test/model/ExternalStore.test.ts",
+};
+/** The six rows of `the pre-build snapshot`: two green at phase_base, four RED until the fix. */
+const IDENTITY_TITLES = [
+  "a bare diagnostics feed shows the snapshot the readout without options shows",
+  "a bare timeline feed's status shows the snapshot the pre-build status shows",
+  "a feed handed options shows first the very snapshot the readout with options shows",
+  "a bare timeline feed's store shows the very snapshot the pre-build store shows",
+  "a bare dock's hydration store shows the very snapshot the view gives a reading with no hydration",
+  "a recompute that keeps the hydration view unwired keeps the very snapshot and notifies no listener",
+];
+const SESSION_TITLE = "the first pass reads no snapshot and the pass after the session exists reads its snapshot";
+const IDLE_TITLE = "an idle store answers one value on every read, never calls a listener, and its release can be called twice";
+const IDLE_STORE = "idleStore";
+/** The readouts each feed builds for the pass before it exists. */
+const IDLE_READOUTS = { diagnostics: ["idle"], timeline: ["idleTimeline", "idleTimelineStatus"] };
+/** What plan 03 probed at phase_base: each name declared once at the top of its file until the refactor. */
+const IDENTITY_BASE = { diagnostics: ["idle", "IDLE_OFF", "IDLE_STARTING", "idleDiagnostics"], timeline: ["IDLE_TIMELINE", "idleTimeline", "idleTimelineStatus"], panel: ["NO_HYDRATION", "UNWIRED"], session: ["noSubscription", "useSnapshotOf"] };
+const IDENTITY_DEFAULTS = { files: IDENTITY_FILES, titles: IDENTITY_TITLES, session: SESSION_TITLE, idle: IDLE_TITLE, readouts: IDLE_READOUTS, base: IDENTITY_BASE, red: RED_PHRASE };
+/** The readable stores a top-level declaration builds: an `idleStore` or `makeExternalStore` call, or an object holding `getSnapshot`. */
+const buildsStore = (d) => {
+  const v = valueOf(d);
+  return v !== undefined && (callsOf(v, IDLE_STORE).length > 0 || callsOf(v, "makeExternalStore").length > 0 || nodesWhere(v, (n) => MEMBER_KINDS.has(n.k) && nameOf(n) === "getSnapshot").length > 0);
+};
+/** The expression arms a function returns: every return of its body, each conditional split into its arms. */
+const returnedArms = (fn) => {
+  const arms = (x) => {
+    const e = unwrapExpr(x);
+    return e?.k === "ConditionalExpression" ? [...arms(fld(e, "whenTrue")), ...arms(fld(e, "whenFalse"))] : e === undefined ? [] : [e];
+  };
+  const body = fld(fn, "body");
+  if (body === undefined) return [];
+  return body.k === "Block" ? nodesWhere(body, (n) => n.k === "ReturnStatement").flatMap((r) => arms(fld(r, "expression"))) : arms(body);
+};
+
+/** `identity`'s verdict over the parsed files `P` and the devtools barrels (`barrels`, parsed), at `stage`. */
+const identityOf = (P, barrels, stage, c = IDENTITY_DEFAULTS) => {
+  const tested = stage.includes(TEST_0909);
+  const refactored = stage.includes(REFACTOR_0909);
+  const fixed = stage.includes(FIX_0909);
+  const f = c.files;
+  const needed = ["store", "diagnostics", "timeline", "timelineStore", "view", "panel", "session", ...(tested ? ["snapshotTest", "sessionTest"] : []), ...(refactored ? ["storeTest"] : [])];
+  const absent = needed.filter((k) => P(f[k]) === undefined);
+  if (absent.length > 0) return { bad: absent.map((k) => `identity: ${f[k]} does not exist`) };
+  const top = (k) => topDeclarations(P(f[k]).tree);
+  const count = (k, name) => top(k).filter((d) => d.name === name).length;
+  const bad = [];
+  if (!refactored) {
+    for (const [k, ns] of Object.entries(c.base)) for (const n of ns) if (count(k, n) !== 1) bad.push(`identity: ${f[k]} declares ${n} ${count(k, n)} times at the base stage, not once`);
+    if (count("store", IDLE_STORE) > 0) bad.push(`identity: ${f.store} declares ${IDLE_STORE} before the refactor`);
+  }
+  if (tested) {
+    const titles = testTitles(P(f.snapshotTest)).map((x) => x.title);
+    for (const t of c.titles) if (!titles.includes(t)) bad.push(`identity: ${f.snapshotTest} holds no row "${t}"`);
+    for (const t of titles.filter((x) => x.includes(c.red) && !c.titles.includes(x))) bad.push(`identity: ${f.snapshotTest} holds a RED row the identity titles do not name: "${t}"`);
+    if (!testTitles(P(f.sessionTest)).some((x) => x.title === c.session)) bad.push(`identity: ${f.sessionTest} holds no row "${c.session}"`);
+  }
+  let alone;
+  if (refactored) {
+    const idle = top("store").find((d) => d.name === IDLE_STORE);
+    if (idle === undefined) bad.push(`identity: ${f.store} declares no ${IDLE_STORE}`);
+    else if (!idle.exported) bad.push(`identity: ${f.store} does not export ${IDLE_STORE}`);
+    for (const [path, parsed] of barrels)
+      for (const g of exportGroupsOf(path, parsed.tree))
+        if (g.names.includes(IDLE_STORE) || (g.star && g.module.endsWith("ExternalStore.ts"))) bad.push(`identity: the barrel ${path} exports ${IDLE_STORE}`);
+    for (const [k, ns] of Object.entries(c.readouts))
+      for (const n of ns) {
+        const d = top(k).find((x) => x.name === n);
+        if (d === undefined) bad.push(`identity: ${f[k]} declares no readout ${n}`);
+        else if (callsOf(valueOf(d), IDLE_STORE).length === 0) bad.push(`identity: the readout ${n} of ${f[k]} is not built over ${IDLE_STORE}`);
+        else if (nodesWhere(valueOf(d), (x) => MEMBER_KINDS.has(x.k) && ["subscribe", "getSnapshot"].includes(nameOf(x))).length > 0) bad.push(`identity: the readout ${n} of ${f[k]} writes its subscribe or getSnapshot by hand`);
+      }
+    const noSession = top("session").find((d) => d.name === "NO_SESSION");
+    const call = valueOf(noSession);
+    if (noSession === undefined || !noSession.constant) bad.push(`identity: ${f.session} declares no module-scope const NO_SESSION`);
+    else if (!(call?.k === "CallExpression" && fld(call, "expression")?.t === IDLE_STORE && fldAll(call, "arguments").map((a) => a.t).join() === "undefined")) bad.push(`identity: NO_SESSION is not idleStore(undefined)`);
+    for (const n of ["noSubscription", "useSnapshotOf"]) if (nodesWhere(P(f.session).tree, (x) => ["VariableDeclaration", "FunctionDeclaration"].includes(x.k) && nameOf(x) === n).length > 0) bad.push(`identity: ${f.session} still declares ${n}`);
+    for (const n of ["UNWIRED", "NO_HYDRATION"]) if (count("panel", n) > 0) bad.push(`identity: ${f.panel} still declares ${n}`);
+    for (const d of top("panel").filter(buildsStore)) bad.push(`identity: ${f.panel} declares the store ${d.name} of its own`);
+    const stores = top("view").filter((d) => d.exported && callsOf(valueOf(d), IDLE_STORE).length > 0 && valueOf(d)?.k === "CallExpression");
+    if (stores.length !== 1) bad.push(`identity: ${f.view} exports ${stores.length} stores built by ${IDLE_STORE}, not the one panel-alone store`);
+    else [alone] = stores;
+    if (!testTitles(P(f.storeTest)).some((x) => x.title === c.idle)) bad.push(`identity: ${f.storeTest} holds no row "${c.idle}"`);
+  }
+  if (fixed) {
+    if (count("timeline", "IDLE_TIMELINE") > 0) bad.push(`identity: ${f.timeline} still declares IDLE_TIMELINE`);
+    const shared = top("timelineStore").filter((d) => d.constant && valueOf(d)?.k === "CallExpression" && fld(valueOf(d), "expression")?.t === "emptyTimeline" && fldAll(valueOf(d), "arguments").length === 0);
+    if (shared.length !== 1) bad.push(`identity: ${f.timelineStore} declares ${shared.length} default-bound empty timelines, not one`);
+    else {
+      const [s] = shared;
+      if (!s.exported) bad.push(`identity: ${f.timelineStore} does not export the shared empty timeline ${s.name} to the feed`);
+      for (const [path, parsed] of barrels) if (exportGroupsOf(path, parsed.tree).some((g) => g.names.includes(s.name) || (g.star && g.module.endsWith("TimelineStore.ts")))) bad.push(`identity: the barrel ${path} exports ${s.name}`);
+      const make = top("timelineStore").find((d) => d.name === "makeTimelineStore");
+      if (nodesWhere(valueOf(make), (x) => x.k === "Identifier" && x.t === s.name).length === 0) bad.push(`identity: makeTimelineStore does not start from ${s.name}`);
+      const idle = top("timeline").find((d) => d.name === "idleTimeline");
+      if (!callsOf(valueOf(idle), IDLE_STORE).some((x) => fldAll(x, "arguments").map((a) => a.t).join() === s.name)) bad.push(`identity: idleTimeline does not show ${s.name}`);
+    }
+    const views = { UNWIRED: "HydrationView.Unwired()", PENDING: "HydrationView.Pending()" };
+    const consts = new Set(top("view").filter((d) => d.constant).map((d) => d.name));
+    for (const [n, init] of Object.entries(views)) {
+      const ds = top("view").filter((d) => d.name === n);
+      if (ds.length !== 1 || !ds[0].constant || nodeText(valueOf(ds[0]), P(f.view).text) !== init) bad.push(`identity: ${f.view} does not declare ${n} once as ${init}`);
+    }
+    const fn = valueOf(top("view").find((d) => d.name === "hydrationView"));
+    const arms = fn === undefined ? [] : returnedArms(fn);
+    if (arms.length === 0) bad.push(`identity: ${f.view} declares no hydrationView returning a value`);
+    for (const a of arms.filter((x) => x.k === "CallExpression" && fldAll(x, "arguments").length === 0)) bad.push(`identity: hydrationView returns a fresh ${nodeText(a, P(f.view).text)} in a nullary arm`);
+    const named = arms.filter((x) => x.k === "Identifier");
+    for (const a of named.filter((x) => !consts.has(x.t))) bad.push(`identity: hydrationView returns ${a.t}, which ${f.view} does not bind at module scope`);
+    if (JSON.stringify(sorted(new Set(named.map((x) => x.t)))) !== JSON.stringify(sorted(Object.keys(views)))) bad.push(`identity: hydrationView's nullary arms return ${named.map((x) => x.t).join(", ") || "nothing named"}, not UNWIRED and PENDING`);
+    if (alone !== undefined && fldAll(valueOf(alone), "arguments").map((a) => a.t).join() !== "UNWIRED") bad.push(`identity: the panel-alone store ${alone.name} is not idleStore(UNWIRED)`);
+  }
+  return { bad, said: `identity: ${stageName(stage)}: ${needed.length} files and ${barrels.size} barrels read${fixed ? ", the shared constants declared once and read by every pre-build store" : refactored ? ", every pre-build store built over idleStore" : ""}` };
+};
+/** Reasons the identity rows did not all pass in a vitest report's rows. */
+const judgeIdentityRun = (rows, titles = IDENTITY_TITLES) =>
+  titles.flatMap((t) => {
+    const row = rows.find((r) => r.fullName.endsWith(t));
+    return row?.status === "passed" ? [] : [`identity: the row "${t}" ${row === undefined ? "did not run" : `is ${row.status}`}`];
+  });
+
+// ---- the late modes: copy (99d) ----
+
+/** The stop copy, focus target and test-id prefix of each stopped feed, as plan 03 read them at phase_base. */
+const STOP_COPY = {
+  diagnostics: {
+    hooks: "qadi-diagnostics",
+    focusTarget: "[data-diagnostics-status]",
+    lead: "Diagnostics stopped.",
+    body: [
+      "The sampler failed with an unexpected error and is no longer polling. The reading below is the last one it took and is not updating.",
+      "The sampler failed with an unexpected error before it took a reading, and is no longer polling. Nothing below was sampled by this dock.",
+    ],
+    reasonLabel: "Why diagnostics stopped",
+    restartLabel: "Restart diagnostics",
+  },
+  timeline: {
+    hooks: "qadi-timeline",
+    focusTarget: "[data-testid='qadi-dock-body']",
+    lead: "Timeline stopped.",
+    body: ["The source failed with an unexpected error and is no longer delivering decisions. What it delivered before it stopped is kept, and nothing new will arrive."],
+    reasonLabel: "Why the timeline stopped",
+    restartLabel: "Restart timeline",
+  },
+};
+/** Every string a feed's row states, and the ones its notice held at phase_base. */
+const rowStrings = (copy) => [copy.hooks, copy.focusTarget, copy.lead, ...copy.body, copy.reasonLabel, copy.restartLabel];
+const noticeStrings = (copy) => [copy.lead, ...copy.body, copy.reasonLabel, copy.restartLabel];
+const BOX_PROPS_BASE = ["notice", "reason", "lead", "body", "reasonLabel", "restartLabel", "feed", "sampled"];
+const BOX_PROPS = ["notice", "feed", "stop"];
+const FEED_ROW_KEYS_BASE = ["hooks", "focusTarget"];
+const FEED_ROW_KEYS = ["hooks", "focusTarget", "lead", "body", "reasonLabel", "restartLabel", "sampled"];
+const COPY_FILES = {
+  box: "packages/devtools/src/react/StoppedBox.tsx",
+  notices: { diagnostics: "packages/devtools/src/react/DiagnosticsNotice.tsx", timeline: "packages/devtools/src/react/TimelineNotice.tsx" },
+  spec: "spec/behaviors/28-devtools-screens.md",
+};
+/** The behaviour whose requirement states the timeline's stop copy (the diagnostics stop copy has no spec statement). */
+const COPY_SPEC = "BEH-QD-520";
+const COPY_DEFAULTS = { copy: STOP_COPY, files: COPY_FILES, spec: COPY_SPEC, specFeed: "timeline", propsBase: BOX_PROPS_BASE, props: BOX_PROPS, keysBase: FEED_ROW_KEYS_BASE, keys: FEED_ROW_KEYS };
+/** The lead, body and reason label a behaviour's section states in double quotes, whitespace collapsed. */
+const specCopyOf = (md, id) => {
+  const section = recordSection(md, id);
+  if (section === undefined) return undefined;
+  const text = flat(section);
+  const quoted = (re) => re.exec(text)?.[1];
+  return { lead: quoted(/the lead "([^"]*)"/), body: quoted(/the body "([^"]*)"/), reasonLabel: quoted(/labelled "([^"]*)"/) };
+};
+const sameSet = (a, b) => JSON.stringify(sorted(new Set(a))) === JSON.stringify(sorted(new Set(b)));
+
+/** `copy`'s verdict over the parsed files `P`, phase_base's box (`baseBox`, parsed) and the spec's text, at `stage`. */
+const copyOf = (P, baseBox, md, stage, c = COPY_DEFAULTS) => {
+  const refactored = stage.includes(REFACTOR_0910);
+  const absent = [c.files.box, ...Object.values(c.files.notices)].filter((p) => P(p) === undefined);
+  if (absent.length > 0) return { bad: absent.map((p) => `copy: ${p} does not exist`) };
+  if (md === undefined) return { bad: [`copy: ${c.files.spec} does not exist`] };
+  const box = P(c.files.box);
+  const constants = stringConstants(box.tree);
+  const bad = [];
+  // The props' members.
+  const props = declsNamed(box.tree, "StoppedBoxProps").find((d) => d.kind === "InterfaceDeclaration");
+  if (props === undefined) bad.push(`copy: ${c.files.box} declares no StoppedBoxProps`);
+  else bad.push(...listDiff(memberNames(props.decl), refactored ? c.props : c.propsBase, "copy: a member of StoppedBoxProps"));
+  // FEEDS' rows.
+  const [feeds] = declsNamed(box.tree, "FEEDS");
+  const table = valueOf(feeds);
+  const rows = table?.k === "ObjectLiteralExpression" ? table.c.filter((m) => m.k === "PropertyAssignment") : [];
+  if (feeds === undefined || table?.k !== "ObjectLiteralExpression") bad.push(`copy: ${c.files.box} declares no FEEDS object literal`);
+  else if (rows.length === 0) bad.push("copy: FEEDS holds no row");
+  else {
+    bad.push(...listDiff(rows.map(nameOf), Object.keys(c.copy), "copy: a row of FEEDS"));
+    const annotation = fld(feeds.decl, "type");
+    const mapped = annotation?.k === "MappedType" && annotation.c.some((tp) => tp.k === "TypeParameter" && nodeText(fld(tp, "constraint"), box.text) === "StoppedFeed");
+    if (refactored && !mapped) bad.push("copy: FEEDS is not annotated with a mapped type over StoppedFeed");
+    for (const row of rows) {
+      const copy = c.copy[nameOf(row)];
+      const obj = unwrapExpr(fld(row, "initializer"));
+      if (copy === undefined || obj?.k !== "ObjectLiteralExpression") continue;
+      bad.push(...listDiff(memberNames(obj), refactored ? c.keys : c.keysBase, `copy: a member of FEEDS' ${nameOf(row)} row`));
+      const want = refactored ? rowStrings(copy) : [copy.hooks, copy.focusTarget];
+      const got = stringsIn(obj, constants);
+      if (!sameSet(got, want)) bad.push(`copy: FEEDS' ${nameOf(row)} row states ${JSON.stringify(sorted(new Set(got)))}, not ${JSON.stringify(sorted(new Set(want)))}`);
+    }
+  }
+  if (refactored)
+    for (const imp of importsOf(box).filter((i) => i.module.startsWith("../model/") && !i.typeOnly))
+      if (!(baseBox === undefined ? [] : importsOf(baseBox)).some((b) => !b.typeOnly && collapse(b.text) === collapse(imp.text))) bad.push(`copy: ${c.files.box} imports ${imp.module} as a value: ${collapse(imp.text)}`);
+  // The notices.
+  const everyStop = Object.values(c.copy).flatMap(rowStrings);
+  for (const [feed, path] of Object.entries(c.files.notices)) {
+    const held = new Set(stringsIn(P(path).tree));
+    if (refactored) for (const s of everyStop.filter((x) => held.has(x))) bad.push(`copy: ${path} still holds the stop copy "${s}"`);
+    else for (const s of noticeStrings(c.copy[feed]).filter((x) => !held.has(x))) bad.push(`copy: ${path} does not hold the stop copy "${s}" at the base stage`);
+  }
+  // The spec.
+  const spec = specCopyOf(md, c.spec);
+  const row = rows.find((r) => nameOf(r) === c.specFeed);
+  const read = (key) => stringsIn(memberNamed(unwrapExpr(fld(row, "initializer")), key), constants);
+  const stated = refactored && row !== undefined ? { lead: read("lead"), body: read("body"), reasonLabel: read("reasonLabel") } : { lead: [c.copy[c.specFeed].lead], body: c.copy[c.specFeed].body, reasonLabel: [c.copy[c.specFeed].reasonLabel] };
+  if (spec === undefined) bad.push(`copy: ${c.files.spec} has no ${c.spec} section`);
+  else
+    for (const key of ["lead", "body", "reasonLabel"]) {
+      if (spec[key] === undefined) bad.push(`copy: ${c.spec} states no ${key} in double quotes`);
+      else if (JSON.stringify(stated[key]) !== JSON.stringify([collapse(spec[key])])) bad.push(`copy: ${c.spec}'s ${key} "${collapse(spec[key])}" is not the ${c.specFeed} row's ${JSON.stringify(stated[key])}`);
+    }
+  return { bad, said: `copy: ${stageName(stage)}: StoppedBoxProps' ${props === undefined ? 0 : memberNames(props.decl).length} members, FEEDS' ${rows.length} rows, both notices and ${c.spec}'s ${c.specFeed} copy as the stage states` };
+};
+
+// ---- the late modes: members (99e) ----
+
+/** The members each fixture judgement's ask reads. */
+const ASKED_MEMBERS = { askedActed: ["event", "scope"], HasSignature: ["meaning", "signerRole", "scope"], signatureOutcomeOf: ["meaning", "signerRole"] };
+const MEMBER_FILES = { acted: "packages/core/src/DecisionHistory.ts", signature: "packages/core/src/SignatureHistory.ts", match: "packages/core/src/SignatureMatch.ts", install: PACKAGE_INSTALL, red: RED_TYPE_FILE };
+/** What plan 03 probed at phase_base: each ask's first parameter type and each description's `ScopedName` argument, by text. */
+const MEMBERS_BASE = {
+  askedActed: 'LeafOf["HasActed"] | LeafOf["HasNotActed"]',
+  HasSignature: 'LeafOf["HasSignature"]',
+  signatureOutcomeOf: 'Extract<LeafPolicy, { readonly _tag: "HasSignature" }>',
+  scoped: { acted: 'LeafOf["HasActed"] | LeafOf["HasNotActed"]', signature: 'LeafOf["HasSignature"]' },
+};
+/** The two asks the packed consumer calls with a members-only value. */
+const CONSUMER_ASKS = ["decisionHistoryPort.asks.HasActed", "signatureHistoryPort.asks.HasSignature"];
+const MEMBERS_DEFAULTS = { asked: ASKED_MEMBERS, files: MEMBER_FILES, base: MEMBERS_BASE, asks: CONSUMER_ASKS };
+/** The declarations under `tree` whose value is an object literal holding a `_tag` property and a spread: a leaf copy. */
+const leafCopies = (parsed) =>
+  nodesWhere(parsed.tree, (n) => {
+    if (n.k !== "VariableDeclaration") return false;
+    const v = unwrapExpr(fld(n, "initializer"));
+    return v?.k === "ObjectLiteralExpression" && v.c.some((m) => m.k === "PropertyAssignment" && nameOf(m) === "_tag") && v.c.some((m) => m.k === "SpreadAssignment");
+  }).map((n) => nodeText(n, parsed.text));
+/** A function's first parameter's type node. */
+const firstParamType = (fn) => fld(fldAll(fn, "parameters")[0] ?? { c: [] }, "type");
+/** The keys of a `Pick<…, "a" | "b">` reference, sorted, or undefined when the type is no such `Pick`. */
+const pickKeys = (type, text) => {
+  if (type?.k !== "TypeReference" || nodeText(fld(type, "typeName"), text) !== "Pick") return undefined;
+  const args = fldAll(type, "typeArguments");
+  if (args.length !== 2) return undefined;
+  const parts = args[1].k === "UnionType" ? fldAll(args[1], "types") : [args[1]];
+  const keys = parts.map((p) => (p.k === "LiteralType" && fld(p, "literal")?.k === "StringLiteral" ? fld(p, "literal").t : undefined));
+  return keys.includes(undefined) ? undefined : sorted(keys);
+};
+/** The first type argument of each `ScopedName<…>` reference of a file. */
+const scopedArgsOf = (parsed) => nodesWhere(parsed.tree, (n) => n.k === "TypeReference" && nodeText(fld(n, "typeName"), parsed.text) === "ScopedName").map((n) => fldAll(n, "typeArguments")[0]);
+/** The packed consumer's source: the text of the install script's `FIXTURE` template, or `{ bad }`. */
+const consumerTextOf = (install) => {
+  const v = valueOf(declsNamed(install.tree, "FIXTURE")[0]);
+  return v?.k === "NoSubstitutionTemplateLiteral" ? { text: v.t } : { bad: `declares no FIXTURE template without substitutions` };
+};
+/** Whether the consumer calls `callee` with a value naming members only: an object literal with no `_tag` and no spread, inline or a declaration's. */
+const membersOnlyCall = (consumer, callee) => {
+  const literalOk = (v) => v?.k === "ObjectLiteralExpression" && !v.c.some((m) => m.k === "SpreadAssignment" || nameOf(m) === "_tag");
+  const declared = (name) => nodesWhere(consumer.tree, (n) => n.k === "VariableDeclaration" && nameOf(n) === name).map((n) => unwrapExpr(fld(n, "initializer")));
+  return nodesWhere(consumer.tree, (n) => n.k === "CallExpression" && nodeText(fld(n, "expression"), consumer.text) === callee).some((call) => {
+    const arg = unwrapExpr(fldAll(call, "arguments")[0]);
+    return literalOk(arg) || (arg?.k === "Identifier" && declared(arg.t).some(literalOk));
+  });
+};
+
+/**
+ * `members`' verdict over the parsed files `P`, phase_base's `SignatureMatch.ts` (`baseMatch`, parsed), the parsed consumer source
+ * (undefined when the install script holds none), whether a path exists, at `stage`.
+ */
+const membersOf = (P, baseMatch, consumer, exists, stage, c = MEMBERS_DEFAULTS) => {
+  const tested = stage.includes(TEST_0911);
+  const refactored = stage.includes(REFACTOR_0911);
+  const f = c.files;
+  const absent = [f.acted, f.signature, f.match, ...(refactored ? [f.install] : [])].filter((p) => P(p) === undefined);
+  if (absent.length > 0) return { bad: absent.map((p) => `members: ${p} does not exist`) };
+  const acted = P(f.acted);
+  const signature = P(f.signature);
+  const match = P(f.match);
+  const bad = [];
+  const asks = {
+    askedActed: { file: f.acted, parsed: acted, fn: valueOf(declsNamed(acted.tree, "askedActed")[0]) },
+    HasSignature: { file: f.signature, parsed: signature, fn: (() => { const m = memberNamed(valueOf(declsNamed(signature.tree, "signatureAsks")[0]), "HasSignature"); return m?.k === "MethodDeclaration" ? m : unwrapExpr(fld(m, "initializer")); })() },
+    signatureOutcomeOf: { file: f.match, parsed: match, fn: valueOf(declsNamed(match.tree, "signatureOutcomeOf")[0]) },
+  };
+  const scoped = { acted: { file: f.acted, args: scopedArgsOf(acted), parsed: acted, keys: c.asked.askedActed }, signature: { file: f.signature, args: scopedArgsOf(signature), parsed: signature, keys: c.asked.HasSignature } };
+  for (const [name, a] of Object.entries(asks)) {
+    const type = a.fn === undefined ? undefined : firstParamType(a.fn);
+    if (type === undefined) {
+      bad.push(`members: ${a.file} declares no ask ${name} with a typed first parameter`);
+      continue;
+    }
+    const text = nodeText(type, a.parsed.text);
+    if (!refactored && text !== c.base[name]) bad.push(`members: ${name}'s first parameter is ${text} at the base stage, not ${c.base[name]}`);
+    if (refactored) {
+      const keys = pickKeys(type, a.parsed.text);
+      if (keys === undefined) bad.push(`members: ${name}'s first parameter ${text} is not a Pick of string keys`);
+      else if (JSON.stringify(keys) !== JSON.stringify(sorted(c.asked[name]))) bad.push(`members: ${name}'s first parameter picks ${keys.join(", ")}, not ${sorted(c.asked[name]).join(", ")}`);
+    }
+  }
+  for (const [which, s] of Object.entries(scoped)) {
+    if (s.args.length !== 1 || s.args[0] === undefined) {
+      bad.push(`members: ${s.file} holds ${s.args.length} ScopedName references, not one`);
+      continue;
+    }
+    const text = nodeText(s.args[0], s.parsed.text);
+    if (!refactored && text !== c.base.scoped[which]) bad.push(`members: ${s.file}'s ScopedName argument is ${text} at the base stage, not ${c.base.scoped[which]}`);
+    if (refactored) {
+      const keys = pickKeys(s.args[0], s.parsed.text);
+      if (JSON.stringify(keys) !== JSON.stringify(sorted(s.keys))) bad.push(`members: ${s.file}'s ScopedName argument ${text} is not a Pick of ${sorted(s.keys).join(", ")}`);
+    }
+  }
+  for (const [file, parsed] of [[f.acted, acted], [f.signature, signature]]) {
+    const copies = leafCopies(parsed);
+    if (refactored) for (const copy of copies) bad.push(`members: ${file} still builds a leaf copy with a _tag literal: ${copy}`);
+    else if (copies.length !== 1) bad.push(`members: ${file} builds ${copies.length} leaf copies with a _tag literal at the base stage, not one`);
+  }
+  const importTexts = (p) => (p === undefined ? [] : importsOf(p).map((i) => collapse(i.text)));
+  if (JSON.stringify(importTexts(match)) !== JSON.stringify(importTexts(baseMatch))) bad.push(`members: ${f.match}'s imports are not phase_base's: ${importTexts(match).join(" | ")}`);
+  if (tested && !exists(f.red)) bad.push(`members: ${f.red} does not exist after its test commit`);
+  if (refactored) {
+    if (consumer === undefined) bad.push(`members: ${f.install} holds no consumer source to read`);
+    else for (const callee of c.asks) if (!membersOnlyCall(consumer, callee)) bad.push(`members: ${f.install}'s consumer makes no members-only call of ${callee}`);
+  }
+  return { bad, said: `members: ${stageName(stage)}: three asks' first parameters, two ScopedName arguments and the leaf copies of two judgements as the stage states, ${f.match}'s imports as at phase_base${refactored ? ", the consumer's two members-only calls" : ""}` };
+};
+
+// ---- the late modes: budgets, surface and revert ----
+
+const HOUSE_STYLE = "scripts/check-house-style.mjs";
+/** The budgets the phase holds at their base, and the one exempt file of the ambient-console rule (named by its rule). */
+const BUDGET_NAMES = ["MODULE_STATE_BUDGET", "HYDRATION_SEAM_BUDGET", "DECISION_READ_BUDGET", "NOT_CALLABLE_PIN_BUDGET", "UNTRUSTED_DECODE_BUDGET", "no-ambient-console"];
+/** The type-test files the house-style gate counted at phase_base. */
+const BASE_TYPE_TESTS = 88;
+/** The type-test count a stage holds: the base, one more from each test commit that adds a type-test file. */
+const typeTestsWanted = (commits, base = BASE_TYPE_TESTS) => base + [TEST_0908, TEST_0911].filter((s) => commits.some((c) => c.subject === s)).length;
+/** Each budget's declaration in the parsed house-style script by name, `{ name, text }`, and the names found nowhere. */
+const budgetDeclarations = (parsed, names = BUDGET_NAMES) => {
+  const found = [];
+  const missing = [];
+  for (const name of names) {
+    const [d] = declsNamed(parsed.tree, name);
+    const exempt = topDeclarations(parsed.tree).flatMap((x) => (valueOf(x)?.k === "ObjectLiteralExpression" ? valueOf(x).c : [])).find((m) => m.k === "PropertyAssignment" && stringsIn(fld(m, "initializer")).includes(name));
+    const node = d?.decl ?? exempt;
+    if (node === undefined) missing.push(name);
+    else found.push({ name, text: nodeText(node, parsed.text) });
+  }
+  return { found, missing };
+};
+/** Reasons the budgets moved: a held file differs from phase_base, a declaration is gone, the gate fails, or its type-test count is not the stage's. */
+const judgeBudgets = ({ differs, missing, gate, count, want }) => [
+  ...differs.map((p) => `budgets: ${p} is not byte-identical to phase_base`),
+  ...missing.map((n) => `budgets: ${HOUSE_STYLE} declares no ${n}`),
+  ...(gate.code === 0 ? [] : [`budgets: node ${HOUSE_STYLE} exited ${gate.code}: ${gate.last}`]),
+  ...(count === want ? [] : [`budgets: the gate counts ${count ?? "no"} type-test files, not ${want}`]),
+];
+/** The type-test file count of the house-style gate's summary line. */
+const typeTestCountOf = (last) => {
+  const m = /(\d+) type-test file\(s\)/.exec(last ?? "");
+  return m === null ? undefined : Number(m[1]);
+};
+/** The held paths of `base` that differ at `cwd`: changed, untracked or missing. */
+const heldDiffers = (base, paths, cwd = process.cwd()) => {
+  const facts = unchangedFacts(base, paths, [], cwd);
+  return sorted(new Set([...facts.changed, ...facts.untracked, ...facts.missing]));
+};
+
+/** The number of entries and names a surface snapshot's text holds; an unreadable or empty one holds none. */
+const snapshotSize = (text) => {
+  const j = parseJson(text ?? "");
+  const entries = j?.entries !== null && typeof j?.entries === "object" ? Object.keys(j.entries).length : 0;
+  return { entries, total: typeof j?.total === "number" ? j.total : 0 };
+};
+/** Reasons the built surface is not the base's: the build failed, the snapshot is empty, the compare names a difference, or gate 13's figure moved. */
+const judgeSurface = ({ build, snapshot, compare, figure }) => {
+  if (build.code !== 0) return [`surface: pnpm build exited ${build.code}: ${build.last}`];
+  const size = snapshotSize(snapshot);
+  return [
+    ...(size.entries > 0 && size.total > 0 ? [] : ["surface: the snapshot holds no entry, so it is no surface"]),
+    ...(compare.code === 0 && compare.last.startsWith("surface-diff: equal") ? [] : [`surface: the built surface differs from ${SURFACE_BASE}: ${compare.text.join(" | ")}`]),
+    ...(figure === API_FIGURE ? [] : [`surface: ${API_SURFACE} prints ${figure ?? "no figure"}, not ${API_FIGURE}`]),
+  ];
+};
+/** What a run's output reads as for a judge: its exit, its last line and its first lines. */
+const outcomeOf = (r, re) => ({ code: r.code, last: lastLineOf(r, re), text: lines(stripAnsi(`${r.out}\n${r.err}`)).slice(0, 20) });
+
+/** The commands `revert` runs on a sub-plan's reverted clone: its vitest files, its type tests when it has any, and the typecheck. */
+const revertCommands = (tests) => [
+  ["pnpm", "exec", "vitest", "run", "--project", tests.project, ...tests.files],
+  ...(tests.typeTests.length > 0 ? [["node", "scripts/run-tstyche.mjs", ...tests.typeTests]] : []),
+  ["pnpm", "typecheck"],
+];
+/**
+ * Reverts the landed code commits of one sub-plan, newest first, on a clone `cloneOf(name)` makes of HEAD, restores `.planning`
+ * from HEAD, and runs `commands` there through `exec`; the clone is removed afterwards. A conflict outside `.planning/` fails,
+ * naming the files; one inside it is taken from HEAD, because `.planning` is restored anyway. `{ skipped }` when nothing of the
+ * sub-plan has landed.
+ */
+const revertOne = ({ name, codes, commits, commands, cloneOf, exec = run }) => {
+  const landed = commits.filter((x) => codes.includes(x.subject));
+  if (landed.length === 0) return { skipped: true, bad: [] };
+  const dir = cloneOf(name);
+  try {
+    for (const x of [...landed].reverse()) {
+      const r = exec(["git", "revert", "--no-commit", x.sha], dir);
+      if (r.code === 0) continue;
+      const conflicted = lines(gitIn(dir, "diff", "--name-only", "--diff-filter=U"));
+      const code = conflicted.filter((p) => !p.startsWith(".planning/"));
+      if (conflicted.length === 0 || code.length > 0) return { bad: [`revert: ${name}: reverting ${x.sha.slice(0, 8)} ${x.subject} conflicts in ${code.join(", ") || lastLineOf(r)}`] };
+      gitIn(dir, "checkout", "HEAD", "--", ...conflicted);
+      exec(["git", "revert", "--quit"], dir);
+    }
+    if (lines(gitIn(dir, "ls-tree", "--name-only", "HEAD", ".planning")).length > 0) gitIn(dir, "checkout", "HEAD", "--", ".planning");
+    for (const argv of commands) {
+      const r = exec(argv, dir);
+      if (r.code !== 0) return { bad: [`revert: ${name}: ${argv.join(" ")} exited ${r.code} after the revert: ${lastLineOf(r)}`] };
+    }
+    return { bad: [], reverted: landed.length };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+};
+
+/** The parsed react sources the vocabulary is read in, by name under `packages/react/src`. */
+const reactSources = () => {
+  const names = sorted(filesUnder(REACT_SRC_DIR).map((p) => relative(REACT_SRC_DIR, p).split(sep).join("/")).filter((p) => /\.tsx?$/.test(p)));
+  const parsed = parsedFiles(new Map(names.map((n) => [n, readText(join(REACT_SRC_DIR, n))])));
+  return new Map(names.map((n) => [n, parsed.get(n)]));
+};
+/** The parsed text of `path` at `rev`, or undefined. */
+const parsedAt = (rev, path) => {
+  const text = showAt(rev, path);
+  return text === undefined ? undefined : parsedFiles(new Map([[path, text]])).get(path);
+};
+/** The `index.ts` files under `packages/devtools/src`, parsed. */
+const devtoolsBarrels = () => {
+  const paths = filesUnder("packages/devtools/src").filter((p) => basename(p) === "index.ts").map((p) => p.split(sep).join("/"));
+  const parsed = parsedFiles(new Map(paths.map((p) => [p, readText(p)])));
+  return new Map(paths.map((p) => [p, parsed.get(p)]));
+};
+const noArgs = (mode, args) => (args.length > 0 ? fail([`usage: ${mode}`]) : false);
+
+const surfaceMode = (args) => {
+  if (noArgs("surface", args)) return undefined;
+  readBase();
+  const build = outcomeOf(run(["pnpm", "build"], process.cwd()));
+  if (build.code !== 0) return fail(judgeSurface({ build, snapshot: "", compare: { code: 1, last: "", text: [] }, figure: undefined }));
+  const root = scratchRoot();
+  mkdirSync(root, { recursive: true });
+  const snapshot = join(root, "surface-head.json");
+  try {
+    const taken = run(["node", "scripts/surface-diff.mjs", "snapshot", snapshot], process.cwd());
+    if (taken.code !== 0) return fail([`surface: the snapshot exited ${taken.code}: ${lastLineOf(taken)}`]);
+    const text = maybe(snapshot) ?? "";
+    const compare = outcomeOf(run(["node", "scripts/surface-diff.mjs", "compare", SURFACE_BASE, snapshot], process.cwd()));
+    const figure = apiFigureOf(lastLineOf(run(["node", API_SURFACE], process.cwd()), /^api-surface: /));
+    const size = snapshotSize(text);
+    return done(judgeSurface({ build, snapshot: text, compare, figure }), `surface: built, ${size.total} exports over ${size.entries} entries equal to ${SURFACE_BASE} name by name and kind by kind; ${API_SURFACE} prints ${figure}`);
+  } finally {
+    rmSync(snapshot, { force: true });
+    if (readdirSync(root).length === 0) rmSync(root, { recursive: true });
+  }
+};
+
+const revertMode = (args) => {
+  const named = args[0] === "--subplan" && args.length === 2 ? args[1] : undefined;
+  if (args.length > 0 && (named === undefined || !Object.hasOwn(SUBPLANS, named))) return fail([`usage: revert [--subplan ${Object.keys(SUBPLANS).join("|")}]`]);
+  const dirt = [...dirtOf(git("status", "--porcelain")), ...leftInRepo()];
+  if (dirt.length > 0) return fail([`revert: the tree is not clean: ${dirt.join(", ")}`]);
+  const h = historyOf(readBase());
+  const head = git("rev-parse", "HEAD").trim();
+  const out = [];
+  const bad = [];
+  for (const name of named === undefined ? Object.keys(SUBPLANS) : [named]) {
+    const sub = SUBPLANS[name];
+    const r = revertOne({ name, codes: sub.codes, commits: h.commits, commands: revertCommands(sub.tests), cloneOf: (n) => makeClone(`revert-${n}`, head) });
+    if (r.skipped) out.push(`revert: ${name} skipped: none of its code commits has landed`);
+    else if (r.bad.length > 0) bad.push(...r.bad);
+    else out.push(`revert: ${name}: its ${r.reverted} code commit(s) reverted alone on a clone of HEAD, its tests and pnpm typecheck green`);
+  }
+  for (const line of out) console.log(line);
+  return done(bad, `revert: ${out.length} sub-plan(s) judged on clones of ${head.slice(0, 8)}`);
+};
+
+/** A staged mode's reader: the stage of `subplan` since phase_base, handed with the base to `judge`, whose `{ bad, said }` it reports. */
+const stagedMode = (mode, subplan, judge) => (args) => {
+  if (noArgs(mode, args)) return undefined;
+  const base = readBase();
+  const r = judge(stageOf(subplan, historyOf(base)), base);
+  return done(r.bad, r.said);
+};
+const timingMode = stagedMode("timing", "99c", (stage) => timingOf(parsedTree(timingPaths()), stage));
+const vocabularyMode = stagedMode("vocabulary", "99b", (stage, base) => vocabularyOf(reactSources(), parsedAt(base, `${REACT_SRC_DIR}/${VOCABULARY_FILES.engine}`), stage));
+const sourcesMode = stagedMode("sources", "99b", (stage) => sourcesOf(maybe(OVERVIEW), parsedTree([API_SURFACE])(API_SURFACE), stage));
+const identityMode = stagedMode("identity", "99a", (stage) => {
+  const r = identityOf(parsedTree(Object.values(IDENTITY_FILES)), devtoolsBarrels(), stage);
+  if (!stage.includes(FIX_0909) || r.bad.length > 0) return r;
+  const report = vitestReport([IDENTITY_FILES.snapshotTest], process.cwd(), ".*", ["devtools"]);
+  const parsed = parseJson(report.text ?? "");
+  const bad = parsed === undefined ? [`identity: ${report.command} wrote no report (exit ${report.code})`] : judgeIdentityRun(rowsOfReport(parsed));
+  return { bad, said: `${r.said}; the ${IDENTITY_TITLES.length} identity rows green` };
+});
+const copyMode = stagedMode("copy", "99d", (stage, base) => copyOf(parsedTree([COPY_FILES.box, ...Object.values(COPY_FILES.notices)]), parsedAt(base, COPY_FILES.box), maybe(COPY_FILES.spec), stage));
+const membersMode = stagedMode("members", "99e", (stage, base) => {
+  const f = MEMBER_FILES;
+  const P = parsedTree([f.acted, f.signature, f.match, f.install]);
+  const source = P(f.install) === undefined ? undefined : consumerTextOf(P(f.install));
+  const consumer = source?.text === undefined ? undefined : parsedFiles(new Map([["consumer.ts", source.text]])).get("consumer.ts");
+  return membersOf(P, parsedAt(base, f.match), consumer, existsSync, stage);
+});
+const budgetsMode = (args) => {
+  if (noArgs("budgets", args)) return undefined;
+  const base = readBase();
+  const h = historyOf(base);
+  const parsed = parsedTree([HOUSE_STYLE])(HOUSE_STYLE);
+  const { found, missing } = parsed === undefined ? { found: [], missing: BUDGET_NAMES } : budgetDeclarations(parsed);
+  for (const d of found) console.log(`budgets: held ${d.name}: ${d.text}`);
+  const r = run(["node", HOUSE_STYLE], process.cwd());
+  const gate = outcomeOf(r, /^house-style: /);
+  const count = typeTestCountOf(gate.last);
+  const want = typeTestsWanted(h.commits);
+  return done(judgeBudgets({ differs: heldDiffers(base, [AGENTS_MD, HOUSE_STYLE]), missing, gate, count, want }), `budgets: ${AGENTS_MD} and ${HOUSE_STYLE} as at phase_base, ${found.length} budgets held, the gate green with ${count} type-test files`);
+};
+
 // ---- the late modes: the close ----
 
 const MUTATION = join(dirname(SELF), "99-mutation.mjs");
@@ -2903,6 +3911,15 @@ const MODES = {
   proof: proofMode,
   records: recordsMode,
   close: closeMode,
+  timing: timingMode,
+  vocabulary: vocabularyMode,
+  sources: sourcesMode,
+  identity: identityMode,
+  copy: copyMode,
+  members: membersMode,
+  budgets: budgetsMode,
+  surface: surfaceMode,
+  revert: revertMode,
   "--self-test": () => selfTest(),
 };
 
@@ -3876,7 +4893,7 @@ const selfTest = () => {
   }
 
   // The modes of this script, its constants, and what its own source may do.
-  eq("the modes registered are exactly the shared modes", sorted(Object.keys(MODES)), sorted(["base", "commit", "unchanged", "trailers", "stray", "scratch", "scratch-clean", "variant", "seen-failing", "evidence", "circular", "scan-ids", "scan-forbidden", "net-held", "rows", "proof", "records", "close", "--self-test"]));
+  eq("the modes registered are exactly the shared modes", sorted(Object.keys(MODES)), sorted(["base", "commit", "unchanged", "trailers", "stray", "scratch", "scratch-clean", "variant", "seen-failing", "evidence", "circular", "scan-ids", "scan-forbidden", "net-held", "rows", "proof", "records", "close", "timing", "vocabulary", "sources", "identity", "copy", "members", "budgets", "surface", "revert", "--self-test"]));
   eq(
     "the reserved ids and the figures the later modes read are the phase's",
     [RESERVED_IDS, API_FIGURE, MADGE_BASE, RED_PHRASE, RED_TYPE_FILE, TABLE_SHAPE, ANCHOR, BRANCH, READ_BRANCHES],
@@ -4120,13 +5137,413 @@ const selfTest = () => {
     eq("close: the order is the fixed one, then the evidence per plan, then the sibling scripts", order, [...CLOSE_ORDER.map((m) => `99-check.mjs ${m}`), "99-check.mjs evidence --plan 05", "99-check.mjs evidence --plan 09", "99-mutation.mjs landed close", "99-mutation.mjs landed coverage-close", "99-earlier-checks.mjs"]);
     eq("close: CLOSE_ORDER is the plan's", CLOSE_ORDER, ["scratch-clean --check", "base", "trailers", "stray", "unchanged", "net-held", "scan-ids", "scan-forbidden", "circular", "rows --close", "timing", "vocabulary", "sources", "identity", "copy", "members", "budgets", "surface", "revert", "proof", "records --close"]);
     eq("close: each plan's evidence is one child with its tokens", closeChildren([{ plan: "05", token: "t1" }, { plan: "05", token: "t2" }]).find((c) => c.label.includes("evidence"))?.argv.slice(-4), ["--plan", "05", "t1", "t2"]);
-    eq("close: the second build plan's modes are reported missing until it lands", judgeCloseModes(CLOSE_ORDER, MODES), LATER_MODES.map((m) => `close: ${m} is a mode of the second build plan, not defined yet`));
-    eq("close: with every mode defined nothing is missing", judgeCloseModes(CLOSE_ORDER, { ...MODES, ...Object.fromEntries(LATER_MODES.map((m) => [m, () => {}])) }), []);
+    eq("close: every CLOSE_ORDER entry names a mode MODES defines", CLOSE_ORDER.map((e) => e.split(" ")[0]).filter((m) => !Object.hasOwn(MODES, m)), []);
+    eq("close: with every mode defined nothing is missing", judgeCloseModes(CLOSE_ORDER, MODES), []);
+    const withoutTiming = Object.fromEntries(Object.entries(MODES).filter(([m]) => m !== "timing"));
+    eq("close: a later mode taken out is reported as that plan's", judgeCloseModes(CLOSE_ORDER, withoutTiming), ["close: timing is a mode of the second build plan, not defined yet"]);
     has("close: an entry no mode defines and no later plan owns is refused", judgeCloseModes(["base", "nonesuch"], MODES), "close: nonesuch is no mode of this script");
-    eq("close: every entry but the later plan's is a mode defined now", CLOSE_ORDER.map((e) => e.split(" ")[0]).filter((m) => !LATER_MODES.includes(m) && !Object.hasOwn(MODES, m)), []);
     has("close: HEAD moving during the close is refused", judgeCloseTree({ head: hex("a"), status: "" }, { head: hex("b"), status: "" }), "HEAD moved");
     has("close: the working tree changing during the close is refused", judgeCloseTree({ head: hex("a"), status: "" }, { head: hex("a"), status: " M x" }), "the working tree changed");
     eq("close: the required table rows no commit carries are named in table order", judgeCloseTable([{ subject: "b" }], [{ subject: "a" }, { subject: "b" }, { subject: "c", optional: true }]), ["a"]);
+  }
+
+  // The staged modes: each judge over planted files, every planted file read through one syntax-tree child.
+  {
+    const K = new Map();
+    const plant = (key, text) => {
+      K.set(key, text);
+      return key;
+    };
+    const L = (...ls) => `${ls.join("\n")}\n`;
+
+    // timing
+    const sigBase = plant("t-sig-base.ts", L('type Resolution = "OncePerAtomSet" | "EachCall";', "interface EntryFacts<Option> { readonly option: Option; readonly resolved: Resolution }", "export const SIGNALS = {", '  A: { entries: { e1: { option: "x", resolved: "EachCall" } } },', '  B: { entries: { e1: { option: "y", resolved: "EachCall" }, e2: { option: "z", resolved: "OncePerAtomSet" } } },', "  R: { entries: {} },", "} satisfies SignalTable;"));
+    const sigDoneText = K.get(sigBase).replace(/, resolved: "\w+"/g, "").replace(/^type Resolution.*\n/, "").replace("; readonly resolved: Resolution", "");
+    const sigDone = plant("t-sig-done.ts", sigDoneText);
+    const sigOne = plant("t-sig-one.ts", sigDoneText.replace('option: "x"', 'option: "x", resolved: "EachCall"'));
+    const sigEmpty = plant("t-sig-empty.ts", "export const SIGNALS = {} satisfies SignalTable;\n");
+    const sigExtra = plant("t-sig-extra.ts", K.get(sigBase).replace("  R: {", '  C: { entries: { e9: { option: "q", resolved: "EachCall" } } },\n  R: {'));
+    const repOf = (inside, outside = []) => L('describe("when", () => {', ...inside.map((t) => `  it("${t}", () => {});`), "});", ...outside.map((t) => `it("${t}", () => {});`));
+    const repBase = plant("t-rep-base.tsx", repOf(["a1", "b2"], ["b1"]));
+    const repTested = plant("t-rep-tested.tsx", repOf(["a1", "b1", "b2", "b3", "a row beyond the table"]));
+    const repEmpty = plant("t-rep-empty.tsx", repOf([]));
+    const tableDone = plant("t-table-done.ts", 'const writtenOutTable: { readonly [K in SignalTag]: { entries: { readonly [E in EntryOf<K>]: { option: unknown } } } } = { A: { entries: { e1: { option: "x" } } } };\n');
+    const tableWide = plant("t-table-wide.ts", 'const writtenOutTable: Record<SignalTag, { entries: Record<string, { option: unknown }> }> = { A: { entries: { e1: { option: "x" } } } };\n');
+    const tableResolved = plant("t-table-resolved.ts", K.get(tableDone).replace('option: "x" }', 'option: "x", resolved: "EachCall" }'));
+    const siteText = L("export const makeReg = (options?: O) =>", "  build(", "    // Read once, when the registry is built.", '    reporterFor(SIGNALS.A, "makeReg", options?.on),', "  );");
+    const siteGood = plant("t-site-good.ts", siteText);
+    const siteBare = plant("t-site-bare.ts", siteText.replace(/ *\/\/.*\n/, ""));
+    const siteNames = plant("t-site-names.ts", siteText.replace("Read once", "reporterFor reads once"));
+    const hydText = L("const hydrateWith = (plan: P) => {", "  // Emitted after the whole plan.", "  emit(plan.events, {", "    // Read at each call.", '    dropped: reporterFor(SIGNALS.B, "e1", undefined),', "  });", "};");
+    const hydGood = plant("t-hyd-good.ts", hydText);
+    const hydStmt = plant("t-hyd-stmt.ts", hydText.replace("    // Read at each call.\n", ""));
+
+    // vocabulary
+    const v = {
+      ev0: plant("v-ev0.ts", L("export interface DecisionEntry { readonly a: 1 }", "export const emitHydrate = () => 1;")),
+      ds0: plant("v-ds0.ts", L("export type HydrationDrop = { readonly b: 1 };")),
+      en0: plant("v-en0.ts", L('import { emitHydrate } from "./HydrationEvent.ts";', 'export type { DecisionEntry } from "./HydrationEvent.ts";', "export type Lookup = () => SeedSlot;")),
+      sq0: plant("v-sq0.ts", L("export type SeedSlot = 1;")),
+      ix0: plant("v-ix0.ts", L('export type { HydrationDrop } from "./DeveloperSignals.ts";', 'export type { DecisionEntry } from "./HydrationEvent.ts";')),
+      ev1: plant("v-ev1.ts", L("export interface DecisionEntry { readonly a: 1 }", "export type HydrationDrop = { readonly b: 1 };", "export const emitHydrate = () => 1;")),
+      ds1: plant("v-ds1.ts", L("export const signals = 1;")),
+      en1: plant("v-en1.ts", L('import { emitHydrate } from "./HydrationEvent.ts";', "export type Lookup = () => SeedSlot;")),
+      ix1: plant("v-ix1.ts", L('export type { DecisionEntry, HydrationDrop } from "./HydrationEvent.ts";')),
+      sq2: plant("v-sq2.ts", L("export type SeedSlot = 1;", "export type Lookup = () => SeedSlot;", "export const seed = 1;")),
+      en2: plant("v-en2.ts", L('import { emitHydrate } from "./HydrationEvent.ts";', 'import type { Lookup } from "./SeededQuestion.ts";', "export const engine = (l: Lookup) => l;")),
+      en2inline: plant("v-en2inline.ts", L('import { emitHydrate } from "./HydrationEvent.ts";', 'import { type Lookup } from "./SeededQuestion.ts";', "export const engine = (l: Lookup) => l;")),
+      en2value: plant("v-en2value.ts", L('import { emitHydrate } from "./HydrationEvent.ts";', 'import { Lookup } from "./SeededQuestion.ts";', "export const engine = (l: Lookup) => l;")),
+      sq2far: plant("v-sq2far.ts", L("export type SeedSlot = 1;", "export const seed = 1;", "export type Lookup = () => SeedSlot;")),
+      ev1imp: plant("v-ev1imp.ts", L('import type { X } from "./DeveloperSignals.ts";', "export interface DecisionEntry { readonly a: 1 }", "export type HydrationDrop = { readonly b: 1 };", "export const emitHydrate = () => 1;")),
+      ixOrder: plant("v-ixorder.ts", L('export type { HydrationDrop, DecisionEntry } from "./HydrationEvent.ts";')),
+      ixExtra: plant("v-ixextra.ts", L('export type { DecisionEntry, HydrationDrop, Other } from "./HydrationEvent.ts";')),
+      ixSplit: plant("v-ixsplit.ts", L('export type { DecisionEntry } from "./HydrationEvent.ts";', 'export type { HydrationDrop } from "./HydrationEvent.ts";')),
+      enImp: plant("v-enimp.ts", L('import { emitHydrate, other } from "./HydrationEvent.ts";', "export type Lookup = () => SeedSlot;")),
+      enNoImp: plant("v-ennoimp.ts", L("export type Lookup = () => SeedSlot;")),
+    };
+
+    // sources
+    const apiClean = plant("s-api-clean.ts", L('const s = "DeveloperSignals.ts";', "export const REEXPORT_FROM = 1;"));
+    const apiStale = plant("s-api-stale.ts", L("// The types re-exported from DeveloperSignals.ts.", "export const REEXPORT_FROM = 1;"));
+
+    // identity
+    const idl = {
+      es0: plant("i-es0.ts", L("export const makeExternalStore = () => 1;")),
+      es1: plant("i-es1.ts", L("export const makeExternalStore = () => 1;", "export const idleStore = (v: unknown) => ({ subscribe: () => () => {}, getSnapshot: () => v });")),
+      esHidden: plant("i-eshidden.ts", L("export const makeExternalStore = () => 1;", "const idleStore = (v: unknown) => ({ subscribe: () => () => {}, getSnapshot: () => v });")),
+      df0: plant("i-df0.ts", L("const idle = (snapshot: S) => ({ subscribe: () => () => {}, getSnapshot: () => snapshot, restart: () => {} });", "const IDLE_OFF = idle(1);", "const IDLE_STARTING = idle(2);", "export const idleDiagnostics = (x: boolean) => (x ? IDLE_OFF : IDLE_STARTING);")),
+      df1: plant("i-df1.ts", L("const idle = (snapshot: S) => ({ ...idleStore(snapshot), restart: () => {} });", "const IDLE_OFF = idle(1);", "const IDLE_STARTING = idle(2);", "export const idleDiagnostics = (x: boolean) => (x ? IDLE_OFF : IDLE_STARTING);")),
+      dfHand: plant("i-dfhand.ts", L("const idle = (snapshot: S) => ({ ...idleStore(snapshot), getSnapshot: () => snapshot, restart: () => {} });")),
+      tf0: plant("i-tf0.ts", L("const IDLE_TIMELINE = emptyTimeline();", "export const idleTimeline = { subscribe: () => () => {}, getSnapshot: () => IDLE_TIMELINE, accept: () => {} };", "export const idleTimelineStatus = { subscribe: () => () => {}, getSnapshot: () => READING };")),
+      tf1: plant("i-tf1.ts", L("const IDLE_TIMELINE = emptyTimeline();", "export const idleTimeline = { ...idleStore(IDLE_TIMELINE), accept: () => {} };", "export const idleTimelineStatus = idleStore(READING);")),
+      tfNotOver: plant("i-tfnotover.ts", L("const IDLE_TIMELINE = emptyTimeline();", "export const idleTimeline = { ...idleStore(IDLE_TIMELINE), accept: () => {} };", "export const idleTimelineStatus = { subscribe: () => () => {}, getSnapshot: () => READING };")),
+      tf2: plant("i-tf2.ts", L("export const idleTimeline = { ...idleStore(EMPTY), accept: () => {} };", "export const idleTimelineStatus = idleStore(READING);")),
+      ts0: plant("i-ts0.ts", L("export const makeTimelineStore = (o?: O) => {", "  let t = emptyTimeline(o);", "  return t;", "};")),
+      ts2: plant("i-ts2.ts", L("export const EMPTY = emptyTimeline();", "export const makeTimelineStore = (o?: O) => {", "  let t = o === undefined ? EMPTY : emptyTimeline(o);", "  return t;", "};")),
+      ts2two: plant("i-ts2two.ts", L("export const EMPTY = emptyTimeline();", "export const OTHER = emptyTimeline();", "export const makeTimelineStore = (o?: O) => (o === undefined ? EMPTY : emptyTimeline(o));")),
+      ts2noRead: plant("i-ts2noread.ts", L("export const EMPTY = emptyTimeline();", "export const makeTimelineStore = (o?: O) => emptyTimeline(o);")),
+      ts2hidden: plant("i-ts2hidden.ts", L("const EMPTY = emptyTimeline();", "export const makeTimelineStore = (o?: O) => (o === undefined ? EMPTY : emptyTimeline(o));")),
+      hv0: plant("i-hv0.ts", L("export const hydrationView = (input: I) => (input.h !== undefined ? countsOf(input.h) : input.u ? HydrationView.Pending() : HydrationView.Unwired());")),
+      hv1: plant("i-hv1.ts", L("export const hydrationView = (input: I) => (input.h !== undefined ? countsOf(input.h) : input.u ? HydrationView.Pending() : HydrationView.Unwired());", "export const hydrationAlone = idleStore(HydrationView.Unwired());")),
+      hv2: plant("i-hv2.ts", L("export const UNWIRED = HydrationView.Unwired();", "export const PENDING = HydrationView.Pending();", "export const hydrationAlone = idleStore(UNWIRED);", "export const hydrationView = (input: I) => (input.h !== undefined ? countsOf(input.h) : input.u ? PENDING : UNWIRED);")),
+      hv2fresh: plant("i-hv2fresh.ts", L("export const UNWIRED = HydrationView.Unwired();", "export const PENDING = HydrationView.Pending();", "export const hydrationAlone = idleStore(UNWIRED);", "export const hydrationView = (input: I) => (input.h !== undefined ? countsOf(input.h) : input.u ? HydrationView.Pending() : UNWIRED);")),
+      hv2alone: plant("i-hv2alone.ts", L("export const UNWIRED = HydrationView.Unwired();", "export const PENDING = HydrationView.Pending();", "export const hydrationAlone = idleStore(HydrationView.Unwired());", "export const hydrationView = (input: I) => (input.h !== undefined ? countsOf(input.h) : input.u ? PENDING : UNWIRED);")),
+      qp0: plant("i-qp0.tsx", L("const UNWIRED = HydrationView.Unwired();", "const NO_HYDRATION = { subscribe: () => () => {}, getSnapshot: () => UNWIRED };", "export const Panel = () => <div />;")),
+      qp1: plant("i-qp1.tsx", L("export const Panel = () => <div />;")),
+      qpStore: plant("i-qpstore.tsx", L("export const Panel = () => <div />;", "const S = idleStore(1);")),
+      ss0: plant("i-ss0.ts", L("const noSubscription = () => () => {};", "export const useSnapshotOf = (s: S) => s;")),
+      ss1: plant("i-ss1.ts", L("const NO_SESSION = idleStore(undefined);", "export const useSession = () => NO_SESSION;")),
+      ssLeft: plant("i-ssleft.ts", L("const NO_SESSION = idleStore(undefined);", "const noSubscription = () => () => {};")),
+      ssNull: plant("i-ssnull.ts", L("const NO_SESSION = idleStore(null);")),
+      pb: plant("i-pb.test.ts", L('it("one row", () => {});', 'it("two the very row", () => {});')),
+      pbExtra: plant("i-pbextra.test.ts", L('it("one row", () => {});', 'it("two the very row", () => {});', 'it("three the very row", () => {});')),
+      pbMissing: plant("i-pbmissing.test.ts", L('it("one row", () => {});')),
+      us: plant("i-us.test.tsx", L('it("session row", () => {});')),
+      est: plant("i-est.test.ts", L('it("idle row", () => {});')),
+      estNone: plant("i-estnone.test.ts", L('it("another row", () => {});')),
+      bOk: plant("i-bok.ts", L('export { makeExternalStore } from "./model/ExternalStore.ts";')),
+      bIdle: plant("i-bidle.ts", L('export { idleStore } from "./model/ExternalStore.ts";')),
+      bStar: plant("i-bstar.ts", L('export * from "./model/ExternalStore.ts";')),
+      bEmpty: plant("i-bempty.ts", L('export { EMPTY } from "./model/TimelineStore.ts";')),
+    };
+
+    // copy
+    const box0 = plant("c-box0.tsx", L('import { stoppedKey } from "../model/StopLedger.ts";', 'type StoppedFeed = "a" | "b";', "const FEEDS: { readonly [K in StoppedFeed]: { readonly hooks: string; readonly focusTarget: string } } = {", '  a: { hooks: "qa", focusTarget: "[fa]" },', '  b: { hooks: "qb", focusTarget: "[fb]" },', "};", "export interface StoppedBoxProps<S> { readonly notice: S; readonly reason: string; readonly lead: string; readonly body: string; readonly reasonLabel: string; readonly restartLabel: string; readonly feed: StoppedFeed; readonly sampled: boolean }"));
+    const box1Text = L('import { stoppedKey } from "../model/StopLedger.ts";', 'import type { DiagnosticsStatus } from "../model/DiagnosticsFeed.ts";', 'type StoppedFeed = "a" | "b";', 'const B_SAMPLED = "B one.";', "const FEEDS: { readonly [K in StoppedFeed]: StoppedFacts<StopOf<K>> } = {", '  a: { hooks: "qa", focusTarget: "[fa]", lead: "A stopped.", body: () => "A body.", reasonLabel: "Why A", restartLabel: "Restart A", sampled: () => undefined },', '  b: { hooks: "qb", focusTarget: "[fb]", lead: "B stopped.", body: (stop: S) => (stop.sampled ? B_SAMPLED : "B " + "two."), reasonLabel: "Why B", restartLabel: "Restart B", sampled: (stop: S) => stop.sampled },', "};", "export interface StoppedBoxProps<K extends StoppedFeed> { readonly notice: N; readonly feed: K; readonly stop: StopOf<K> }");
+    const box1 = plant("c-box1.tsx", box1Text);
+    const boxNear = plant("c-boxnear.tsx", box1Text.replace('lead: "A stopped."', 'lead: "A stopped!"'));
+    const boxValue = plant("c-boxvalue.tsx", box1Text.replace("import type { DiagnosticsStatus }", "import { DiagnosticsStatus }"));
+    const boxEmpty = plant("c-boxempty.tsx", box1Text.replace(/= \{\n {2}a:[^\n]*\n {2}b:[^\n]*\n\};/, "= {};"));
+    const boxRecord = plant("c-boxrecord.tsx", box1Text.replace("{ readonly [K in StoppedFeed]: StoppedFacts<StopOf<K>> }", "Record<StoppedFeed, StoppedFacts<Stop>>"));
+    const boxNoSampled = plant("c-boxnosampled.tsx", box1Text.replace(', sampled: () => undefined }', " }"));
+    const na0 = plant("c-na0.tsx", L('const STOPPED_LEAD = "A stopped.";', 'const BODY = "A body.";', 'export const N = () => <p aria-label="Why A">{STOPPED_LEAD}{BODY}<button>Restart A</button></p>;'));
+    const nb0 = plant("c-nb0.ts", L('export const N = () => ["B stopped.", "B one.", "B two.", "Why B", "Restart B", "B starting."];'));
+    const na1 = plant("c-na1.tsx", L("export const N = () => <p>{lead}</p>;"));
+    const nb1 = plant("c-nb1.ts", L('export const N = () => ["B starting."];'));
+    const naLeft = plant("c-naleft.tsx", L("export const N = () => <p>{lead}</p>;", 'const L = "Why A";'));
+    const naNear = plant("c-nanear.tsx", L("export const N = () => <p>{lead}</p>;", 'const L = "Why A!";'));
+
+    // members
+    const dhText = L('const askedActed = (leaf: LeafOf["HasActed"] | LeafOf["HasNotActed"], site: ReadSite) => leaf.event;', 'export const decisionHistoryPort: PortDescription<X> & ScopedName<LeafOf["HasActed"] | LeafOf["HasNotActed"]> = make();', "export const f = (members: M) => {", '  const read: LeafOf["HasActed"] = { _tag: "HasActed", ...members };', "  return read;", "};");
+    const dh0 = plant("m-dh0.ts", dhText);
+    const dh1Text = L('const askedActed = (leaf: Pick<LeafOf["HasActed"], "scope" | "event">, site: ReadSite) => leaf.event;', 'export const decisionHistoryPort: PortDescription<X> & ScopedName<Pick<LeafOf["HasActed"], "event" | "scope">> = make();', "export const f = (members: M) => {", "  const read = { ...members };", "  return read;", "};");
+    const dh1 = plant("m-dh1.ts", dh1Text);
+    const dhNarrow = plant("m-dhnarrow.ts", dh1Text.replace('"scope" | "event">, site', '"event">, site'));
+    const dhCopy = plant("m-dhcopy.ts", dh1Text.replace("{ ...members }", '{ _tag: "HasActed", ...members }'));
+    const dhNoAsk = plant("m-dhnoask.ts", dh1Text.replace("const askedActed", "const askedOther"));
+    const dhTwoScoped = plant("m-dhtwo.ts", `${dh1Text}type Again = ScopedName<Pick<LeafOf["HasActed"], "event" | "scope">>;\n`);
+    const sh0 = plant("m-sh0.ts", L('const signatureAsks = { HasSignature: (leaf: LeafOf["HasSignature"], site: ReadSite) => leaf.meaning };', 'export const signatureHistoryPort: P & ScopedName<LeafOf["HasSignature"]> = make();', 'const read: LeafOf["HasSignature"] = { _tag: "HasSignature", ...members };'));
+    const sh1 = plant("m-sh1.ts", L('const signatureAsks = { HasSignature(leaf: Pick<LeafOf["HasSignature"], "meaning" | "signerRole" | "scope">, site: ReadSite) { return leaf.meaning; } };', 'export const signatureHistoryPort: P & ScopedName<Pick<LeafOf["HasSignature"], "meaning" | "signerRole" | "scope">> = make();'));
+    const smText = L('import type { LeafPolicy } from "./Policy.ts";', 'export const signatureOutcomeOf = (leaf: Extract<LeafPolicy, { readonly _tag: "HasSignature" }>, signatures: S) => 1;');
+    const sm0 = plant("m-sm0.ts", smText);
+    const sm1 = plant("m-sm1.ts", smText.replace('Extract<LeafPolicy, { readonly _tag: "HasSignature" }>,', 'Pick<Extract<LeafPolicy, { readonly _tag: "HasSignature" }>, "signerRole" | "meaning">,'));
+    const smImport = plant("m-smimport.ts", `import { decisionHistoryPort } from "./DecisionHistory.ts";\n${K.get(sm1)}`);
+    const consumerText = L('const e = { event: "x", scope: s };', "dp.asks.HasActed(e, site);", 'sp.asks.HasSignature({ meaning: "m", signerRole: "r", scope: s }, site);');
+    const inst = plant("m-inst.ts", `const FIXTURE = \`${consumerText}\`;\n`);
+    const instSub = plant("m-instsub.ts", "const FIXTURE = `a ${b}`;\n");
+    const consumer = plant("m-consumer.ts", consumerText);
+    const consumerTag = plant("m-consumertag.ts", consumerText.replace("{ event: \"x\", scope: s }", '{ _tag: "HasActed", ...members }'));
+
+    // budgets
+    const houseStyle = plant("b-house.ts", L("const MODULE_STATE_BUDGET = { a: 1 };", 'const EXEMPTIONS = { "x.ts": ["no-ambient-console"] };'));
+
+    const T = parsedFiles(K);
+    /** A reader of planted files by the path a judge asks: `paths` maps each path to its planted key. */
+    const reader = (paths) => (p) => (Object.hasOwn(paths, p) ? T.get(paths[p]) : undefined);
+
+    // ---- timing
+    const tc = { ...TIMING_DEFAULTS, rows: [{ signal: "A", entry: "e1", titles: ["a1"] }, { signal: "B", entry: "e1", titles: ["b1"] }, { signal: "B", entry: "e2", titles: ["b2", "b3"] }], baseTitles: ["a1", "b2"], describe: "when", files: { signals: "s.ts", reporters: "r.tsx", table: "tt.ts" }, sites: [{ file: "g.ts", within: "makeReg" }, { file: "h.ts", within: "hydrateWith" }] };
+    const tAt = (stage, over = {}) => timingOf(reader({ "s.ts": sigBase, "r.tsx": repBase, "tt.ts": tableDone, "g.ts": siteGood, "h.ts": hydGood, ...over }), stage, tc).bad;
+    const tTest = [TEST_0907];
+    const tDone = [TEST_0907, REFACTOR_0907];
+    const tDoneFiles = { "s.ts": sigDone, "r.tsx": repTested };
+    eq("timing: the stage is the sub-plan's code commits that exist, in table order", stageOf("99c", { commits: [{ subject: REFACTOR_0907 }, { subject: TEST_0907 }, { subject: "other" }] }), [TEST_0907, REFACTOR_0907]);
+    eq("timing: the base stage passes on the planted base", tAt([]), []);
+    has("timing: a pair whose resolved property is gone at the base stage is refused", tAt([], { "s.ts": sigOne }), "resolved properties, not one per pair");
+    has("timing: a describe title beyond the base's at the base stage is refused", tAt([], { "r.tsx": repTested }), "a row beyond the table is there and is not stated");
+    eq("timing: the test stage passes with every row's title in the describe, an extra title allowed", tAt(tTest, { "r.tsx": repTested }), []);
+    has("timing: a row's title only outside the describe is refused as itself", tAt(tTest), 'the row "b1" of B/e1 is outside describe("when")');
+    has("timing: a missing row's title is named with its pair", tAt(tTest), 'B/e2 has no row "b3"');
+    has("timing: an empty describe is refused", tAt(tTest, { "r.tsx": repEmpty }), 'describe("when") holds no row');
+    has("timing: an empty SIGNALS is refused", tAt([], { "s.ts": sigEmpty }), "SIGNALS names no (signal, entry point) pair");
+    has("timing: a pair no timing row names is refused", tAt([], { "s.ts": sigExtra }), "SIGNALS names C/e9, which no timing row names");
+    eq("timing: the refactor stage passes on the planted refactor", tAt(tDone, tDoneFiles), []);
+    has("timing: one resolved property left after the refactor is refused", tAt(tDone, { ...tDoneFiles, "s.ts": sigOne }), "SIGNALS still holds 1 resolved properties");
+    has("timing: the Resolution alias left after the refactor is refused", tAt(tDone, { ...tDoneFiles, "s.ts": sigBase }), "still declares the type Resolution");
+    has("timing: EntryFacts keeping resolved after the refactor is refused", tAt(tDone, { ...tDoneFiles, "s.ts": sigBase }), "EntryFacts' members are option, resolved");
+    has("timing: a written-out table typed Record<string, …> is refused", tAt(tDone, { ...tDoneFiles, "tt.ts": tableWide }), "typed Record<string");
+    has("timing: a written-out table stating resolved is refused", tAt(tDone, { ...tDoneFiles, "tt.ts": tableResolved }), "writtenOutTable still states a resolved property");
+    has("timing: a resolution site with no comment above it is refused", tAt(tDone, { ...tDoneFiles, "g.ts": siteBare }), "the resolution site in makeReg (g.ts) has no comment line immediately above it");
+    has("timing: a resolution site's comment naming a counted identifier is refused", tAt(tDone, { ...tDoneFiles, "g.ts": siteNames }), "names reporterFor");
+    has("timing: a comment on the statement does not stand for the property's", tAt(tDone, { ...tDoneFiles, "h.ts": hydStmt }), "the resolution site in hydrateWith (h.ts) has no comment line");
+    has("timing: a resolution site's file gone after the refactor is refused", timingOf(reader({ "s.ts": sigDone, "r.tsx": repTested, "tt.ts": tableDone, "h.ts": hydGood }), tDone, tc).bad, "g.ts does not exist");
+    eq("timing: the real rows are eight pairs with nine titles", [TIMING_ROWS.length, TIMING_ROWS.flatMap((r) => r.titles).length], [8, 9]);
+    eq("timing: every base title is one of the rows' titles", TIMING_BASE.filter((t) => !TIMING_ROWS.some((r) => r.titles.includes(t))), []);
+
+    // ---- vocabulary
+    const vc = { ...VOCABULARY_DEFAULTS, names: ["DecisionEntry", "HydrationDrop"], seedLookup: "Lookup", base: { decls: ["DecisionEntry HydrationEvent.ts", "HydrationDrop DeveloperSignals.ts", "Lookup HydrationEngine.ts"], exports: ["HydrationEngine.ts ./HydrationEvent.ts DecisionEntry", "index.ts ./DeveloperSignals.ts HydrationDrop", "index.ts ./HydrationEvent.ts DecisionEntry"] } };
+    const vFiles = (o) => new Map(Object.entries({ "HydrationEvent.ts": v.ev0, "DeveloperSignals.ts": v.ds0, "HydrationEngine.ts": v.en0, "SeededQuestion.ts": v.sq0, "index.ts": v.ix0, ...o }).map(([n, k]) => [n, T.get(k)]));
+    const vMoved = { "HydrationEvent.ts": v.ev1, "DeveloperSignals.ts": v.ds1, "HydrationEngine.ts": v.en1, "index.ts": v.ix1 };
+    const vSeeded = { ...vMoved, "HydrationEngine.ts": v.en2, "SeededQuestion.ts": v.sq2 };
+    const vAt = (stage, o = {}) => vocabularyOf(vFiles(o), T.get(v.en0), stage, vc).bad;
+    const vMove = [TEST_0908, VOCABULARY_0908];
+    const vSeed = [TEST_0908, VOCABULARY_0908, SEED_0908];
+    eq("vocabulary: the base stage passes on the planted base", vAt([]), []);
+    has("vocabulary: a declaration moved before its commit is refused", vAt([], { "HydrationEvent.ts": v.ev1 }), "HydrationDrop HydrationEvent.ts is there and is not stated");
+    eq("vocabulary: the vocabulary stage passes on the planted move", vAt(vMove, vMoved), []);
+    has("vocabulary: a name still declared in DeveloperSignals.ts is refused", vAt(vMove, { ...vMoved, "DeveloperSignals.ts": v.ds0 }), "HydrationDrop is declared in DeveloperSignals.ts, HydrationEvent.ts, not once in HydrationEvent.ts");
+    has("vocabulary: HydrationEvent.ts importing DeveloperSignals.ts is refused", vAt(vMove, { ...vMoved, "HydrationEvent.ts": v.ev1imp }), "HydrationEvent.ts imports from ./DeveloperSignals.ts");
+    has("vocabulary: a re-export outside the barrel is refused", vAt(vMove, { ...vMoved, "HydrationEngine.ts": v.en0 }), "HydrationEngine.ts re-exports DecisionEntry from ./HydrationEvent.ts, outside index.ts");
+    has("vocabulary: the barrel group out of ASCII order is refused", vAt(vMove, { ...vMoved, "index.ts": v.ixOrder }), "out of ASCII order");
+    has("vocabulary: the barrel group naming another type is refused", vAt(vMove, { ...vMoved, "index.ts": v.ixExtra }), "names Other beside the five");
+    has("vocabulary: the barrel naming the five in two groups is refused", vAt(vMove, { ...vMoved, "index.ts": v.ixSplit }), "holds 2 type groups from ./HydrationEvent.ts, not one");
+    has("vocabulary: a name still in a second barrel group is refused", vAt(vMove, { ...vMoved, "index.ts": v.ix0 }), "index.ts names HydrationDrop in a second group");
+    has("vocabulary: the barrel group missing a name is refused", vAt(vMove, { ...vMoved, "index.ts": v.ix0 }), "does not name HydrationDrop");
+    has("vocabulary: the engine's value import changed is refused", vAt(vMove, { ...vMoved, "HydrationEngine.ts": v.enImp }), "is not phase_base's byte for byte");
+    has("vocabulary: the engine's value import gone is refused", vAt(vMove, { ...vMoved, "HydrationEngine.ts": v.enNoImp }), "holds no value import from ./HydrationEvent.ts");
+    has("vocabulary: the seed lookup moved before its commit is refused", vAt(vMove, vSeeded), "Lookup is declared in SeededQuestion.ts, not once in HydrationEngine.ts");
+    eq("vocabulary: the seed stage passes on the planted seed", vAt(vSeed, vSeeded), []);
+    eq("vocabulary: the seed lookup imported with an inline type modifier passes", vAt(vSeed, { ...vSeeded, "HydrationEngine.ts": v.en2inline }), []);
+    has("vocabulary: the seed lookup imported as a value is refused", vAt(vSeed, { ...vSeeded, "HydrationEngine.ts": v.en2value }), "does not import Lookup from ./SeededQuestion.ts as a type");
+    has("vocabulary: the seed lookup not next to SeedSlot is refused", vAt(vSeed, { ...vSeeded, "SeededQuestion.ts": v.sq2far }), "is not the declaration next to SeedSlot");
+    has("vocabulary: no file is refused", vocabularyOf(new Map(), undefined, [], vc).bad, "holds no file");
+    eq("vocabulary: the real five are in ASCII order", VOCABULARY, sorted(VOCABULARY));
+
+    // ---- sources
+    const mdRow = (names, source) => `| ${names.map((n) => `\`${n}\``).join(", ")} | type | ${source} |`;
+    const mdOf = (rows) => L("## Types", "", "| Export | Kind | Source |", "| ------ | ---- | ------ |", ...rows, "", "| Other | Kind |", "| ----- | ---- |", "| `DecisionEntry` | type |");
+    const rowsAt = (m, e, d) => [mdRow(["HydrationMismatch", "HydrationMismatchReporter"], m), mdRow(["DehydratedDecisions", "DecisionEntry"], e), mdRow(["HydrationDrop", "HydrationDropReporter"], d), mdRow(["Other"], "`X.ts`")];
+    const md0 = mdOf(rowsAt("`QadiAtoms.ts`", "`HydrationEngine.ts` — re-exported", "`DeveloperSignals.ts` — a \\| b"));
+    const md1 = mdOf(rowsAt("`HydrationEvent.ts`", "`HydrationEvent.ts` — re-exported", "`HydrationEvent.ts` — a \\| b"));
+    const sc = { ...SOURCES_DEFAULTS, base: [{ names: ["HydrationMismatch", "HydrationMismatchReporter"], head: "QadiAtoms.ts" }, { names: ["DehydratedDecisions", "DecisionEntry"], head: "HydrationEngine.ts" }, { names: ["HydrationDrop", "HydrationDropReporter"], head: "DeveloperSignals.ts" }] };
+    const sAt = (md, api, stage) => sourcesOf(md, T.get(api), stage, sc).bad;
+    eq("sources: an escaped pipe stays in its cell", tableCells("| a \\| b | c |"), ["a \\| b", "c"]);
+    eq("sources: the base stage passes on the planted base, a stale comment allowed", sAt(md0, apiStale, []), []);
+    has("sources: a row moved before its commit is refused", sAt(md1, apiClean, []), "is there and is not stated");
+    eq("sources: the vocabulary stage passes, a string naming the old module not being a comment", sAt(md1, apiClean, vMove), []);
+    has("sources: a row still beginning with the old module is refused", sAt(md1.replace("`HydrationEvent.ts` — a", "`DeveloperSignals.ts` — a"), apiClean, vMove), "begins DeveloperSignals.ts, not HydrationEvent.ts");
+    has("sources: a row naming a stale declaring module is refused", sAt(md1.replace("— re-exported", "— declared in `HydrationEngine.ts`"), apiClean, vMove), "names HydrationEngine.ts as the declaring module");
+    has("sources: a name no row names is refused", sAt(md1.replace(", `HydrationDropReporter`", ""), apiClean, vMove), "no row of spec/overview.md names HydrationDropReporter");
+    has("sources: the api-surface script's comment naming the old module is refused", sAt(md1, apiStale, vMove), "comments still name DeveloperSignals.ts (1 times)");
+    has("sources: an overview with no Export | Kind | Source row is refused", sAt("# x\n", apiClean, vMove), "holds no Export | Kind | Source row");
+    has("sources: a missing overview is refused", sAt(undefined, apiClean, []), "does not exist");
+
+    // ---- identity
+    const ic = { ...IDENTITY_DEFAULTS, files: { store: "es.ts", diagnostics: "df.ts", timeline: "tf.ts", timelineStore: "ts.ts", view: "hv.ts", panel: "qp.tsx", session: "ss.ts", snapshotTest: "pb.test.ts", sessionTest: "us.test.tsx", storeTest: "est.test.ts" }, titles: ["one row", "two the very row"], session: "session row", idle: "idle row", red: "the very" };
+    const iBase = { "es.ts": idl.es0, "df.ts": idl.df0, "tf.ts": idl.tf0, "ts.ts": idl.ts0, "hv.ts": idl.hv0, "qp.tsx": idl.qp0, "ss.ts": idl.ss0, "pb.test.ts": idl.pb, "us.test.tsx": idl.us };
+    const iRef = { ...iBase, "es.ts": idl.es1, "df.ts": idl.df1, "tf.ts": idl.tf1, "hv.ts": idl.hv1, "qp.tsx": idl.qp1, "ss.ts": idl.ss1, "est.test.ts": idl.est };
+    const iFix = { ...iRef, "tf.ts": idl.tf2, "ts.ts": idl.ts2, "hv.ts": idl.hv2 };
+    const barrelsOf = (...keys) => new Map(keys.map((k, i) => [`b${i}/index.ts`, T.get(k)]));
+    const iAt = (stage, files, barrels = barrelsOf(idl.bOk)) => identityOf(reader(files), barrels, stage, ic).bad;
+    const iTest = [TEST_0909];
+    const iRefS = [TEST_0909, REFACTOR_0909];
+    const iFixS = [TEST_0909, REFACTOR_0909, FIX_0909];
+    eq("identity: the base stage passes on the planted base", iAt([], iBase), []);
+    has("identity: idleStore declared before the refactor is refused", iAt([], { ...iBase, "es.ts": idl.es1 }), "declares idleStore before the refactor");
+    eq("identity: the test stage passes with the rows and the session row", iAt(iTest, iBase), []);
+    has("identity: an identity row missing at the test stage is refused", iAt(iTest, { ...iBase, "pb.test.ts": idl.pbMissing }), 'holds no row "two the very row"');
+    has("identity: a RED row the titles do not name is refused", iAt(iTest, { ...iBase, "pb.test.ts": idl.pbExtra }), 'a RED row the identity titles do not name: "three the very row"');
+    eq("identity: the refactor stage passes on the planted refactor", iAt(iRefS, iRef), []);
+    has("identity: idleStore not exported is refused", iAt(iRefS, { ...iRef, "es.ts": idl.esHidden }), "does not export idleStore");
+    has("identity: a barrel naming idleStore is refused", iAt(iRefS, iRef, barrelsOf(idl.bOk, idl.bIdle)), "the barrel b1/index.ts exports idleStore");
+    has("identity: a barrel's export * of the store module is refused", iAt(iRefS, iRef, barrelsOf(idl.bStar)), "the barrel b0/index.ts exports idleStore");
+    has("identity: a readout writing its own getSnapshot is refused", iAt(iRefS, { ...iRef, "df.ts": idl.dfHand }), "the readout idle of df.ts writes its subscribe or getSnapshot by hand");
+    has("identity: a readout not built over idleStore is refused", iAt(iRefS, { ...iRef, "tf.ts": idl.tfNotOver }), "the readout idleTimelineStatus of tf.ts is not built over idleStore");
+    has("identity: noSubscription left is refused", iAt(iRefS, { ...iRef, "ss.ts": idl.ssLeft }), "ss.ts still declares noSubscription");
+    has("identity: NO_SESSION over anything but undefined is refused", iAt(iRefS, { ...iRef, "ss.ts": idl.ssNull }), "NO_SESSION is not idleStore(undefined)");
+    has("identity: the panel's UNWIRED left is refused", iAt(iRefS, { ...iRef, "qp.tsx": idl.qp0 }), "qp.tsx still declares UNWIRED");
+    has("identity: a store the panel declares is refused", iAt(iRefS, { ...iRef, "qp.tsx": idl.qpStore }), "qp.tsx declares the store S of its own");
+    has("identity: the idle store's row missing is refused", iAt(iRefS, { ...iRef, "est.test.ts": idl.estNone }), 'holds no row "idle row"');
+    eq("identity: the fix stage passes on the planted fix", iAt(iFixS, iFix), []);
+    has("identity: IDLE_TIMELINE left after the fix is refused", iAt(iFixS, { ...iFix, "tf.ts": idl.tf1 }), "tf.ts still declares IDLE_TIMELINE");
+    has("identity: the idle timeline not showing the shared empty timeline is refused", iAt(iFixS, { ...iFix, "tf.ts": idl.tf1 }), "idleTimeline does not show EMPTY");
+    has("identity: two default-bound empty timelines are refused", iAt(iFixS, { ...iFix, "ts.ts": idl.ts2two }), "declares 2 default-bound empty timelines, not one");
+    has("identity: the store not starting from the shared empty timeline is refused", iAt(iFixS, { ...iFix, "ts.ts": idl.ts2noRead }), "makeTimelineStore does not start from EMPTY");
+    has("identity: the shared empty timeline not exported to the feed is refused", iAt(iFixS, { ...iFix, "ts.ts": idl.ts2hidden }), "does not export the shared empty timeline EMPTY");
+    has("identity: a barrel exporting the shared empty timeline is refused", iAt(iFixS, iFix, barrelsOf(idl.bEmpty)), "the barrel b0/index.ts exports EMPTY");
+    has("identity: a nullary arm building a fresh view is refused", iAt(iFixS, { ...iFix, "hv.ts": idl.hv2fresh }), "hydrationView returns a fresh HydrationView.Pending() in a nullary arm");
+    has("identity: the panel-alone store over a fresh view is refused", iAt(iFixS, { ...iFix, "hv.ts": idl.hv2alone }), "is not idleStore(UNWIRED)");
+    has("identity: a file gone is refused", iAt([], { ...iBase, "ts.ts": undefined }), "ts.ts does not exist");
+    eq("identity: rows all passed pass", judgeIdentityRun([{ fullName: "snap one row", status: "passed" }, { fullName: "snap two the very row", status: "passed" }], ic.titles), []);
+    eq("identity: a row failing or not run is named", judgeIdentityRun([{ fullName: "snap one row", status: "failed" }], ic.titles), ['identity: the row "one row" is failed', 'identity: the row "two the very row" did not run']);
+    eq("identity: four of the six real rows hold the RED phrase", IDENTITY_TITLES.filter((t) => t.includes(RED_PHRASE)).length, 4);
+
+    // ---- copy
+    const md = L("## BEH-X: a stop", "", 'It shows the lead "A stopped." and the body "A', 'body." in a block', 'labelled "Why A".', "", "## BEH-Y: other", "", 'the lead "Z".');
+    const cc = { ...COPY_DEFAULTS, copy: { a: { hooks: "qa", focusTarget: "[fa]", lead: "A stopped.", body: ["A body."], reasonLabel: "Why A", restartLabel: "Restart A" }, b: { hooks: "qb", focusTarget: "[fb]", lead: "B stopped.", body: ["B one.", "B two."], reasonLabel: "Why B", restartLabel: "Restart B" } }, files: { box: "box.tsx", notices: { a: "na.tsx", b: "nb.ts" }, spec: "spec.md" }, spec: "BEH-X", specFeed: "a" };
+    const cAt = (stage, o = {}, text = md) => copyOf(reader({ "box.tsx": box0, "na.tsx": na0, "nb.ts": nb0, ...o }), T.get(box0), text, stage, cc).bad;
+    const cDone = [TEST_0910, REFACTOR_0910];
+    const cRef = { "box.tsx": box1, "na.tsx": na1, "nb.ts": nb1 };
+    eq("copy: the base stage passes on the planted base", cAt([]), []);
+    has("copy: a notice without its stop copy at the base stage is refused", cAt([], { "na.tsx": na1 }), 'na.tsx does not hold the stop copy "A stopped." at the base stage');
+    eq("copy: the refactor stage passes, a constant and a + read as their strings", cAt(cDone, cRef), []);
+    has("copy: the props unchanged after the refactor are refused", cAt(cDone, { ...cRef, "box.tsx": box0 }), "a member of StoppedBoxProps: reason is there and is not stated");
+    has("copy: a row missing a key is refused", cAt(cDone, { ...cRef, "box.tsx": boxNoSampled }), "a member of FEEDS' a row: sampled is stated and is not there");
+    has("copy: FEEDS with no rows is refused", cAt(cDone, { ...cRef, "box.tsx": boxEmpty }), "FEEDS holds no row");
+    has("copy: FEEDS not annotated with a mapped type over StoppedFeed is refused", cAt(cDone, { ...cRef, "box.tsx": boxRecord }), "is not annotated with a mapped type over StoppedFeed");
+    has("copy: a value import from the model beyond the base's is refused", cAt(cDone, { ...cRef, "box.tsx": boxValue }), "imports ../model/DiagnosticsFeed.ts as a value");
+    has("copy: a stop string left in a notice is refused", cAt(cDone, { ...cRef, "na.tsx": naLeft }), 'na.tsx still holds the stop copy "Why A"');
+    eq("copy: a notice string one character off a stop string is not stop copy", cAt(cDone, { ...cRef, "na.tsx": naNear }), []);
+    has("copy: a row one character off the spec is named by the spec check", cAt(cDone, { ...cRef, "box.tsx": boxNear }), "BEH-X's lead \"A stopped.\" is not the a row's");
+    has("copy: a spec with no section is refused", cAt(cDone, cRef, "## BEH-Y: other\n"), "spec.md has no BEH-X section");
+    const order = cAt(cDone, { ...cRef, "box.tsx": box0, "na.tsx": naLeft }, "## BEH-Y: other\n").map((r) => (r.includes("StoppedBoxProps") ? 0 : r.includes("FEEDS") ? 1 : r.includes("na.tsx") || r.includes("nb.ts") ? 2 : 3));
+    eq("copy: the props, then FEEDS, then the notices, then the spec", [order.length > 3, order.join() === [...order].sort().join(), new Set(order).size], [true, true, 4]);
+    eq("copy: the real spec feed is the timeline", COPY_SPEC === "BEH-QD-520" && COPY_DEFAULTS.specFeed === "timeline", true);
+
+    // ---- members
+    const mc = { ...MEMBERS_DEFAULTS, files: { acted: "dh.ts", signature: "sh.ts", match: "sm.ts", install: "inst.mjs", red: "red.tst.ts" }, asks: ["dp.asks.HasActed", "sp.asks.HasSignature"] };
+    const mBase = { "dh.ts": dh0, "sh.ts": sh0, "sm.ts": sm0 };
+    const mRef = { "dh.ts": dh1, "sh.ts": sh1, "sm.ts": sm1, "inst.mjs": inst };
+    const mAt = (stage, files, cons = consumer, exists = () => true) => membersOf(reader(files), T.get(sm0), cons === null ? undefined : T.get(cons), exists, stage, mc).bad;
+    const mDone = [TEST_0911, REFACTOR_0911];
+    eq("members: the consumer is the FIXTURE template's text", consumerTextOf(T.get(inst)).text, consumerText);
+    has("members: a FIXTURE with a substitution is no consumer", [consumerTextOf(T.get(instSub)).bad ?? ""], "no FIXTURE template without substitutions");
+    eq("members: the base stage passes on the planted base", mAt([], mBase), []);
+    has("members: a Pick before the refactor is refused", mAt([], { ...mBase, "dh.ts": dh1 }), "askedActed's first parameter is Pick<");
+    has("members: the type file missing after its test commit is refused", mAt([TEST_0911], mBase, consumer, () => false), "red.tst.ts does not exist after its test commit");
+    eq("members: the refactor stage passes, a spread with no _tag allowed", mAt(mDone, mRef), []);
+    has("members: the base types after the refactor are refused", mAt(mDone, { ...mRef, "dh.ts": dh0 }), "is not a Pick of string keys");
+    has("members: a leaf copy spreading and adding _tag is refused", mAt(mDone, { ...mRef, "dh.ts": dhCopy }), "dh.ts still builds a leaf copy with a _tag literal");
+    has("members: a Pick of the wrong keys is refused", mAt(mDone, { ...mRef, "dh.ts": dhNarrow }), "askedActed's first parameter picks event, not event, scope");
+    has("members: a file with no ask is refused", mAt(mDone, { ...mRef, "dh.ts": dhNoAsk }), "dh.ts declares no ask askedActed");
+    has("members: two ScopedName references are refused", mAt(mDone, { ...mRef, "dh.ts": dhTwoScoped }), "dh.ts holds 2 ScopedName references, not one");
+    has("members: SignatureMatch.ts's imports moving is refused", mAt(mDone, { ...mRef, "sm.ts": smImport }), "sm.ts's imports are not phase_base's");
+    has("members: a consumer call with a tagged value is refused", mAt(mDone, mRef, consumerTag), "makes no members-only call of dp.asks.HasActed");
+    has("members: no consumer after the refactor is refused", mAt(mDone, mRef, null), "holds no consumer source to read");
+    has("members: the install script gone after the refactor is refused", mAt(mDone, { ...mRef, "inst.mjs": undefined }), "inst.mjs does not exist");
+
+    // ---- budgets
+    eq("budgets: each budget is found by name, the exempt file by its rule", budgetDeclarations(T.get(houseStyle), ["MODULE_STATE_BUDGET", "no-ambient-console", "GONE_BUDGET"]), { found: [{ name: "MODULE_STATE_BUDGET", text: "MODULE_STATE_BUDGET = { a: 1 }" }, { name: "no-ambient-console", text: '"x.ts": ["no-ambient-console"]' }], missing: ["GONE_BUDGET"] });
+    eq("budgets: the type-test count is read off the gate's line", typeTestCountOf("house-style: 664 file(s) clean (3 declared switch(es), 88 type-test file(s))"), 88);
+    eq("budgets: the wanted count is the base, one more per landed type-test commit", [typeTestsWanted([]), typeTestsWanted([{ subject: TEST_0908 }]), typeTestsWanted([{ subject: TEST_0908 }, { subject: TEST_0911 }])], [88, 89, 90]);
+    const gateOk = { code: 0, last: "house-style: ok" };
+    eq("budgets: nothing moved passes", judgeBudgets({ differs: [], missing: [], gate: gateOk, count: 88, want: 88 }), []);
+    has("budgets: a type-test count one off is refused", judgeBudgets({ differs: [], missing: [], gate: gateOk, count: 89, want: 88 }), "counts 89 type-test files, not 88");
+    has("budgets: the gate failing is refused", judgeBudgets({ differs: [], missing: [], gate: { code: 1, last: "x" }, count: 88, want: 88 }), "exited 1");
+  }
+
+  // surface, revert and the held files of budgets, on planted files and a planted repository.
+  {
+    const parent = scratchRoot();
+    if (parent === toplevel() || parent.startsWith(`${toplevel()}${sep}`)) failures.push("self-test: FAIL the scratch root lies inside the repository, so no planted repository is made");
+    else {
+      mkdirSync(parent, { recursive: true });
+      const dir = mkdtempSync(join(parent, "late-"));
+      try {
+        // surface: a real compare of planted snapshots.
+        const snap = (names) => JSON.stringify({ entries: { "@p/x": { both: 0, count: names.length, names: names.map((name) => ({ kind: "value", name })) } }, total: names.length });
+        const write = (rel, text) => {
+          writeFileSync(join(dir, rel), text);
+          return join(dir, rel);
+        };
+        const a = write("a.json", snap(["a", "b"]));
+        const b = write("b.json", snap(["a", "b"]));
+        const c = write("c.json", snap(["a"]));
+        const cmp = (x, y) => outcomeOf(run(["node", "scripts/surface-diff.mjs", "compare", x, y], process.cwd()));
+        const built = { code: 0, last: "" };
+        eq("surface: an equal snapshot with the figure passes", judgeSurface({ build: built, snapshot: maybe(b), compare: cmp(a, b), figure: API_FIGURE }), []);
+        has("surface: one removed name is refused", judgeSurface({ build: built, snapshot: maybe(c), compare: cmp(a, c), figure: API_FIGURE }), "the built surface differs from");
+        has("surface: a figure of 945 is refused", judgeSurface({ build: built, snapshot: maybe(b), compare: cmp(a, b), figure: "945" }), "prints 945, not 946");
+        has("surface: a figure of 947 is refused", judgeSurface({ build: built, snapshot: maybe(b), compare: cmp(a, b), figure: "947" }), "prints 947, not 946");
+        has("surface: an empty snapshot is refused, never equal", judgeSurface({ build: built, snapshot: '{"entries":{},"total":0}', compare: { code: 0, last: "surface-diff: equal, 0 exports over 0 entries", text: [] }, figure: API_FIGURE }), "the snapshot holds no entry");
+        has("surface: a failed build is refused", judgeSurface({ build: { code: 1, last: "tsc failed" }, snapshot: "", compare: { code: 0, last: "", text: [] }, figure: API_FIGURE }), "pnpm build exited 1");
+        const src = surfaceMode.toString();
+        eq("surface: the build runs before the snapshot", src.indexOf('"build"') >= 0 && src.indexOf('"build"') < src.indexOf('"snapshot"'), true);
+
+        // revert: a planted repository whose code commits are reverted alone on clones of it.
+        const repo = join(dir, "repo");
+        mkdirSync(repo);
+        const g = (...xs) => gitIn(repo, "-c", "user.name=Planted", "-c", "user.email=planted@example.invalid", "-c", "commit.gpgsign=false", ...xs);
+        const put = (rel, text) => {
+          mkdirSync(dirname(join(repo, rel)), { recursive: true });
+          writeFileSync(join(repo, rel), text);
+        };
+        const make = (subject) => {
+          g("add", "-A");
+          g("commit", "-q", "-m", subject);
+        };
+        g("init", "-q", "-b", BRANCH);
+        put("a.txt", "a0\n");
+        put("b.txt", "b0\n");
+        put(".planning/x.md", "p0\n");
+        put(AGENTS_MD, "rules\n");
+        make("base");
+        const base = g("rev-parse", "HEAD").trim();
+        put("b.txt", "b1\n");
+        put(".planning/x.md", "p1\n");
+        make("code-b");
+        put(".planning/x.md", "p2\n");
+        make("planning after");
+        put("a.txt", "a1\n");
+        make("code-a");
+        put("a.txt", "a2\n");
+        make("a after");
+        const commits = commitsSince(base, repo);
+        let n = 0;
+        const cloneOf = (name) => {
+          const d = join(dir, `clone-${name}-${n++}`);
+          gitIn(dir, "clone", "-q", repo, d);
+          return d;
+        };
+        const check = (file, want) => ["sh", "-c", `test "$(cat ${file})" = "${want}"`];
+        eq("revert: a sub-plan with no landed commit is skipped", revertOne({ name: "p", codes: ["nonesuch"], commits, commands: [], cloneOf }), { skipped: true, bad: [] });
+        eq("revert: a conflict inside .planning is taken from HEAD and the tests run on the reverted code", revertOne({ name: "p", codes: ["code-b"], commits, commands: [check("b.txt", "b0"), check(".planning/x.md", "p2")], cloneOf }), { bad: [], reverted: 1 });
+        has("revert: a conflict in code is refused, naming the file", revertOne({ name: "p", codes: ["code-a"], commits, commands: [], cloneOf }).bad, "conflicts in a.txt");
+        has("revert: a test failing after the revert is refused", revertOne({ name: "p", codes: ["code-b"], commits, commands: [["sh", "-c", "exit 3"]], cloneOf }).bad, "sh -c exit 3 exited 3 after the revert");
+        eq("revert: every clone is removed afterwards", readdirSync(dir).filter((x) => x.startsWith("clone-")), []);
+        eq("revert: each sub-plan runs its tests and the typecheck", Object.values(SUBPLANS).map((s) => revertCommands(s.tests).at(-1).join(" ")), Object.keys(SUBPLANS).map(() => "pnpm typecheck"));
+        eq("revert: the two sub-plans pinning types run tstyche", Object.entries(SUBPLANS).filter(([, s]) => revertCommands(s.tests).some((x) => x.includes("scripts/run-tstyche.mjs"))).map(([k]) => k), ["99b", "99e"]);
+
+        // budgets: a held file edited after phase_base.
+        eq("budgets: the held files unchanged pass", heldDiffers(base, [AGENTS_MD], repo), []);
+        put(AGENTS_MD, "rules, edited\n");
+        const edited = heldDiffers(base, [AGENTS_MD], repo);
+        has("budgets: a planted AGENTS.md edit is refused", judgeBudgets({ differs: edited, missing: [], gate: { code: 0, last: "" }, count: 88, want: 88 }), "AGENTS.md is not byte-identical to phase_base");
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+        if (readdirSync(parent).length === 0) rmSync(parent, { recursive: true });
+      }
+    }
   }
 
   for (const f of failures) console.error(f);
