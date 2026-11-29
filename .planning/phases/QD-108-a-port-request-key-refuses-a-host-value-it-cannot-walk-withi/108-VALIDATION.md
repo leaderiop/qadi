@@ -49,7 +49,7 @@ Filled by the planner per task; requirement-level map from research:
 | PKEY-01 | 1,000,000-element array, 100,000-member `Set` and `Map`, 100,000-deep objects, >131,072-deep arrays refuse `TooLarge` after O(bound) counted reads | unit, counted | `pnpm vitest run packages/core/test/PortKey.test.ts < /dev/null` | extend | ⬜ pending |
 | PKEY-02 | `requestKey(v)` equals `canonicalKey(v)` within the bound (property) | property | same | extend | ⬜ pending |
 | PKEY-02 | every registered port refuses an over-budget value in each argument position; `PORT_KEY_BOUND >= 2 * QUESTION_KEY_BOUND` | unit | `pnpm vitest run packages/core/test/PortConformance.test.ts < /dev/null` | extend | ⬜ pending |
-| PKEY-02 | custom key with a throwing subject getter is `Unreadable`, never a throw | unit | `pnpm vitest run packages/core/test/PortDescription.test.ts < /dev/null` | extend | ⬜ pending |
+| PKEY-02 | custom key with a throwing subject getter is `Unreadable`, never a throw | unit | `pnpm vitest run packages/core/test/PortConformance.test.ts < /dev/null` | extend | ⬜ pending |
 | PKEY-02 | `questionKey` refusal is `KeyRefusal.TooLarge`; existing rows unchanged | unit | `pnpm vitest run packages/core/test/Question.test.ts < /dev/null` | exists | ⬜ pending |
 | PKEY-02 | history fixtures, `replyTable`, devtools capture (pass-through, unrecorded) and replay (fails naming the refusal) | unit, e2e | `pnpm vitest run packages/core/test/DecisionHistory.test.ts packages/core/test/SignatureHistory.test.ts packages/devtools/test/model/Capture.test.ts < /dev/null` | extend | ⬜ pending |
 | PKEY-03 | ADR, BEH, INV, traceability, overview, changeset, upgrade guide, gate-14 probe | gates | `pnpm check:pr < /dev/null` | exists | ⬜ pending |

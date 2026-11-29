@@ -936,4 +936,35 @@ Phases execute in numeric order: 100 → 101 → 101.1 → 102 → 103 → 104 �
   4. The budget and what a refused key does to the request are recorded in an ADR, and the affected BEH, INV, ADR entries, traceability and a changeset move (PKEY-03).
 
 **Planning notes**: Reuse `walkKey` rather than a second walker; grep every `canonicalKey` caller (ports, `Question.ts`'s key over the tuple) and keep `canonicalKey`'s own signature unless discuss decides otherwise. Mutation covers `PortKey.ts` through the core gate; its floor must not fall. Re-read at the Phase 108 base.
-**Plans**: TBD
+**Plans**: 12 plans
+
+Plans:
+**Wave 1**
+- [ ] 108-01-PLAN.md — reserve the ids, record the mutation base of six files, run the base suites (wave 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 108-02-PLAN.md — thirteen in-process regressions red on the base, two preservation pins (wave 2)
+- [ ] 108-03-PLAN.md — the new ADR "A port request key walks under a budget"; ADR-QD-216/094/133 amended (wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 108-04-PLAN.md — eleven abort-class regressions in a child process; whole-suite RED proof (wave 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 108-05-PLAN.md — tracer: `requestKey`, `KeyRefusal.TooLarge`, read-once length, bounded copy, slot tally (wave 4)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 108-06-PLAN.md — the walk's edge rows, read-once pins, the bound's relation and worst case (wave 5)
+- [ ] 108-07-PLAN.md — Breaking changeset, 0.13 upgrade entry, devtools comments (wave 5)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 108-08-PLAN.md — the registry row over every port and position; fixture, double, capture and replay rows (wave 6)
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 108-09-PLAN.md — behaviours, invariants, traceability, overview and the CCR row (wave 7)
+- [ ] 108-10-PLAN.md — gate 14 probes the four-member `KeyRefusal` and the shipped bound (wave 7)
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 108-11-PLAN.md — mutation close at or above base (wave 8)
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 108-12-PLAN.md — close record, scans and `pnpm check:pr` (wave 9)
