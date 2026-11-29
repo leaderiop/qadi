@@ -1075,7 +1075,7 @@ describe("a request whose array claims more elements than it holds", () => {
         CustomPredicate.evaluate("echo", subject, undefined, claiming).pipe(Effect.provide(capture.layer)),
       );
 
-      assert.isTrue(Exit.isSuccess(captured));
+      assert.deepStrictEqual(captured, Exit.succeed(true));
       assert.strictEqual((yield* capture.answers).CustomPredicate.size, 0);
     }));
 });
