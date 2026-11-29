@@ -24,13 +24,17 @@ const ZERO: { readonly [K in SeriesKey]: number } = {
   "staging.skipped_open": 0,
   "staging.failed_open": 0,
   "staging.commit_failed": 0,
+  "staging.stage_shed": 0,
+  "staging.commit_shed": 0,
   "lost.write_failed.not_wired": 0,
   "lost.write_failed.failed": 0,
   "lost.skipped_open.not_wired": 0,
   "lost.skipped_open.failed": 0,
+  "lost.write_failed.shed": 0,
+  "lost.skipped_open.shed": 0,
 };
 
-/** The full thirteen-series record with these series at 1 and the rest at 0. */
+/** The full seventeen-series record with these series at 1 and the rest at 0. */
 const moved = (...keys: ReadonlyArray<SeriesKey>): { readonly [K in SeriesKey]: number } => {
   const counters = { ...ZERO };
   for (const key of keys) counters[key] = 1;
@@ -170,6 +174,47 @@ const BY_LEAF: { readonly [P in LeafPath]: LeafRow & { readonly leaf: P } } = {
     lines: [line("Warn", "audit entry dropped: circuit breaker open and staging failed")],
     durability: "Lost",
     counters: moved("writes.skipped_open", "staging.failed_open", "lost.skipped_open.failed"),
+    rows: 0,
+  },
+  "Written.StageShed": {
+    leaf: "Written.StageShed",
+    emits: "no line, written and staging.stage_shed",
+    stagingKeys: ["_tag"],
+    lines: [],
+    durability: "Trail",
+    counters: moved("writes.written", "staging.stage_shed"),
+    rows: 1,
+  },
+  "Written.CommitShed": {
+    leaf: "Written.CommitShed",
+    emits: "one warning, durable in the trail, staged and commit_shed, no lost counter",
+    stagingKeys: ["_tag"],
+    lines: [
+      line(
+        "Warn",
+        "audit staging commit shed: entry is durable in the trail, but its staged copy will remain marked uncommitted in the staging store, because the staging breaker is open",
+      ),
+    ],
+    durability: "Trail",
+    counters: moved("writes.written", "staging.staged", "staging.commit_shed"),
+    rows: 1,
+  },
+  "WriteFailed.StageShed": {
+    leaf: "WriteFailed.StageShed",
+    emits: "one warning, Lost, lost.write_failed.shed",
+    stagingKeys: ["_tag"],
+    lines: [line("Warn", "audit entry dropped: trail write failed and staging breaker open")],
+    durability: "Lost",
+    counters: moved("writes.write_failed", "staging.stage_shed", "lost.write_failed.shed"),
+    rows: 0,
+  },
+  "Skipped.StageShed": {
+    leaf: "Skipped.StageShed",
+    emits: "one warning, Lost, lost.skipped_open.shed",
+    stagingKeys: ["_tag"],
+    lines: [line("Warn", "audit entry dropped: circuit breaker open and staging breaker open")],
+    durability: "Lost",
+    counters: moved("writes.skipped_open", "staging.stage_shed", "lost.skipped_open.shed"),
     rows: 0,
   },
 };

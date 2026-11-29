@@ -235,7 +235,7 @@ describe("qadi_audit_entries_lost_total", () => {
   const writeFails = AuditPortReply.Fail({ cause: "offline" });
   const stageFails = AuditPortReply.Fail({ cause: "stage offline" });
   const hangs = AuditPortReply.Never();
-  const base: ExitSpec = { wired: false, open: false, encode: "ok", stage: ok, write: ok, commit: ok };
+  const base: ExitSpec = { wired: false, open: false, encode: "ok", stage: ok, write: ok, commit: ok, shed: "none" };
   const cases: ReadonlyArray<{ readonly name: string; readonly spec: ExitSpec; readonly labels: ReadonlyArray<string> }> = [
     { name: "unwired, write failed", spec: { ...base, write: writeFails }, labels: ["write_failed/not_wired"] },
     { name: "unwired, write never settled", spec: { ...base, write: hangs }, labels: ["write_failed/not_wired"] },

@@ -5,11 +5,13 @@
  */
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
+import * as Latch from "effect/Latch";
 import * as Layer from "effect/Layer";
 import * as Metric from "effect/Metric";
 import * as Record from "effect/Record";
 import * as TestClock from "effect/testing/TestClock";
 import { DecisionSink } from "@qadi/core";
+import type { DecisionSinkShape, SinkRecord } from "@qadi/core";
 import { collectingLogger, isolatedMetrics } from "@qadi/testing";
 import { AuditDecisionSinkLive } from "../src/AuditDecisionSinkLive.ts";
 import type { AuditEntry } from "../src/AuditEntry.ts";
@@ -31,6 +33,12 @@ export interface ExitSpec {
   readonly stage: AuditPortReply;
   readonly write: AuditPortReply;
   readonly commit: AuditPortReply;
+  /**
+   * The staging breaker's state around the target. `stage`: it is open when the target arrives, a
+   * record whose stage failed having opened it. `commit`: it opens while the target's write runs, so
+   * the target's commit is shed.
+   */
+  readonly shed: "none" | "stage" | "commit";
 }
 
 /** The harness's own deadline, explicit so a hung row's clock adjustment is read off it. */
@@ -58,6 +66,10 @@ export interface ExitObservation {
   readonly logs: ReadonlyArray<ObservedLog>;
   readonly rows: number;
   readonly hookCalls: number;
+  /** How many times the staging port's `stage` ran for the target. */
+  readonly stageCalls: number;
+  /** How many times the staging port's `commit` ran during the target. */
+  readonly commitCalls: number;
 }
 
 /** Every audit counter series, read through its export (ADR-QD-123). */
@@ -97,17 +109,80 @@ const lostTotal = (counts: Counts): number => Object.values(counts.lost).reduce(
 const lostLabelsMoved = (before: Counts, after: Counts): ReadonlyArray<string> =>
   Record.keys(after.lost).filter((label) => after.lost[label] > before.lost[label]);
 
+/** Opened by the harness: the target's write has started, and the target's write may finish. */
+export interface HeldLatches {
+  readonly started: Latch.Latch;
+  readonly release: Latch.Latch;
+}
+
+/** The scripted trail write for one record: the target answers the spec, `shed` succeeds, any other trips the breaker. */
+export const trailReplyFor = (spec: ExitSpec, evaluationId: string, held: HeldLatches): AuditPortReply | undefined =>
+  evaluationId === "target"
+    ? spec.shed === "commit"
+      ? AuditPortReply.Held(held)
+      : spec.write
+    : evaluationId === "shed"
+      ? undefined
+      : AuditPortReply.Fail({ cause: "trip" });
+
+/** The scripted stage for one record: the target answers the spec, `shed` fails (opening the staging breaker). */
+export const stageReplyFor = (spec: ExitSpec, evaluationId: string): AuditPortReply | undefined =>
+  evaluationId === "target"
+    ? spec.stage
+    : evaluationId === "shed"
+      ? AuditPortReply.Fail({ cause: "shed" })
+      : undefined;
+
+/**
+ * Sends the target through the sink as `spec` describes and returns `snapshot`'s value, taken after
+ * every record that sets the scene and before the target settles: the `shed` record of `shed: "stage"`
+ * (its stage fails, opening the staging breaker at `failureThreshold: 1`) goes first, then the `trip`
+ * record of `open`. For `shed: "commit"` the target's write is held while `shed` is sent, so its
+ * commit meets an open staging breaker. A hung reply settles only at the sink's deadline, so the
+ * clock is moved past it. Shared by both harnesses, so the scene is written once.
+ */
+export const sendTarget = <A>(
+  sink: DecisionSinkShape,
+  spec: ExitSpec,
+  target: SinkRecord,
+  held: HeldLatches,
+  snapshot: Effect.Effect<A>,
+): Effect.Effect<A> =>
+  Effect.gen(function* () {
+    if (spec.shed === "stage") yield* sink.record(decisionRecord({ evaluationId: "shed" }));
+    if (spec.open) yield* sink.record(decisionRecord({ evaluationId: "trip" }));
+    if (spec.shed === "commit") {
+      const fiber = yield* Effect.forkChild(sink.record(target));
+      yield* held.started.await;
+      yield* sink.record(decisionRecord({ evaluationId: "shed" }));
+      const marks = yield* snapshot;
+      yield* held.release.open;
+      yield* Fiber.join(fiber);
+      return marks;
+    }
+    const marks = yield* snapshot;
+    if (hangs(spec.stage) || hangs(spec.write) || hangs(spec.commit)) {
+      const fiber = yield* Effect.forkChild(sink.record(target));
+      yield* TestClock.adjust(PAST_DEADLINE);
+      yield* Fiber.join(fiber);
+    } else {
+      yield* sink.record(target);
+    }
+    return marks;
+  });
+
 export const driveExit = (spec: ExitSpec): Effect.Effect<ExitObservation, InvalidAuditSinkOption> =>
   Effect.gen(function* () {
     const outcomes: Array<AuditWriteOutcome> = [];
     const isTarget = (entry: AuditEntry) => entry.record.evaluationId === "target";
 
-    // Any other entry is the `open` row's tripping record: its write fails.
+    const held: HeldLatches = { started: yield* Latch.make(), release: yield* Latch.make() };
+    // Any record that is neither the target nor `shed` is the `open` row's tripping record: its write fails.
     const trail = AuditTrailPortTest({
-      write: (entry) => (isTarget(entry) ? spec.write : AuditPortReply.Fail({ cause: "trip" })),
+      write: (entry) => trailReplyFor(spec, entry.record.evaluationId, held),
     });
     const staging = AuditStagingPortTest({
-      stage: (entry) => (isTarget(entry) ? spec.stage : undefined),
+      stage: (entry) => stageReplyFor(spec, entry.record.evaluationId),
       commit: () => spec.commit,
     });
     const { lines, layer: logger } = collectingLogger();
@@ -127,18 +202,21 @@ export const driveExit = (spec: ExitSpec): Effect.Effect<ExitObservation, Invali
     return yield* isolatedMetrics(
       Effect.gen(function* () {
         const sink = yield* DecisionSink;
-        if (spec.open) yield* sink.record(decisionRecord({ evaluationId: "trip" }));
-        const before = yield* readCounts;
-        const logsBefore = lines.length;
-        const outcomesBefore = outcomes.length;
-        // A hung reply settles only at the sink's deadline, so the clock is moved past it.
-        if (hangs(spec.stage) || hangs(spec.write) || hangs(spec.commit)) {
-          const fiber = yield* Effect.forkChild(sink.record(target));
-          yield* TestClock.adjust(PAST_DEADLINE);
-          yield* Fiber.join(fiber);
-        } else {
-          yield* sink.record(target);
-        }
+        const marks = yield* sendTarget(
+          sink,
+          spec,
+          target,
+          held,
+          Effect.gen(function* () {
+            return {
+              before: yield* readCounts,
+              logsBefore: lines.length,
+              outcomesBefore: outcomes.length,
+              commitsBefore: staging.commitCalls().length,
+            };
+          }),
+        );
+        const { before, logsBefore, outcomesBefore, commitsBefore } = marks;
         const after = yield* readCounts;
         const writes = (label: WritesLabel) => after.writes[label] - before.writes[label];
         const stagingOf = (label: StagingLabel) => after.staging[label] - before.staging[label];
@@ -172,6 +250,8 @@ export const driveExit = (spec: ExitSpec): Effect.Effect<ExitObservation, Invali
           ),
           rows: trail.written().filter(isTarget).length,
           hookCalls: outcomes.length - outcomesBefore,
+          stageCalls: staging.stageCalls().filter(isTarget).length,
+          commitCalls: staging.commitCalls().length - commitsBefore,
         };
         return observation;
       }).pipe(Effect.provide(sinkLayer)),

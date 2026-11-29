@@ -9,6 +9,7 @@
  */
 import type * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
+import * as Latch from "effect/Latch";
 import * as Layer from "effect/Layer";
 import * as Logger from "effect/Logger";
 import * as Metric from "effect/Metric";
@@ -25,10 +26,11 @@ import { AuditTrailPortTest } from "../src/AuditTrailPortTest.ts";
 import type { AuditWriteOutcome } from "../src/AuditWriteOutcome.ts";
 import { LOST_COUNTERS, STAGING_COUNTERS, WRITES_COUNTERS } from "../src/AuditWriteReport.ts";
 import type { InvalidAuditSinkOption } from "../src/InvalidAuditSinkOption.ts";
-import type { ExitSpec } from "./driveExit.ts";
+import type { ExitSpec, HeldLatches } from "./driveExit.ts";
+import { sendTarget, stageReplyFor, trailReplyFor } from "./driveExit.ts";
 import { decisionRecord } from "./helpers.ts";
 
-/** The eleven outcome leaves, named as BEH-QD-252's table names them. */
+/** The fifteen outcome leaves, named as BEH-QD-252's table names them. */
 export type LeafPath =
   | "Refused"
   | "Written.NotWired"
@@ -40,7 +42,11 @@ export type LeafPath =
   | "WriteFailed.StageFailed"
   | "Skipped.NotWired"
   | "Skipped.Staged"
-  | "Skipped.StageFailed";
+  | "Skipped.StageFailed"
+  | "Written.StageShed"
+  | "Written.CommitShed"
+  | "WriteFailed.StageShed"
+  | "Skipped.StageShed";
 
 const ok = AuditPortReply.Ok();
 const stageFails = AuditPortReply.Fail({ cause: "stage offline" });
@@ -54,6 +60,7 @@ const base: ExitSpec = {
   stage: ok,
   write: ok,
   commit: ok,
+  shed: "none",
 };
 
 /** How each leaf is driven: which ports are wired, whether the breaker is open, and how each store answers. */
@@ -69,14 +76,18 @@ export const LEAF_SPECS: { readonly [P in LeafPath]: ExitSpec } = {
   "Skipped.NotWired": { ...base, open: true },
   "Skipped.Staged": { ...base, wired: true, open: true },
   "Skipped.StageFailed": { ...base, wired: true, open: true, stage: stageFails },
+  "Written.StageShed": { ...base, wired: true, shed: "stage" },
+  "Written.CommitShed": { ...base, wired: true, shed: "commit" },
+  "WriteFailed.StageShed": { ...base, wired: true, shed: "stage", write: writeFails },
+  "Skipped.StageShed": { ...base, wired: true, shed: "stage", open: true },
 };
 
 const isLeafPath = (key: string): key is LeafPath => Object.hasOwn(LEAF_SPECS, key);
 
-/** The eleven leaves, read off {@link LEAF_SPECS}'s keys, so a list built from it cannot drop one. */
+/** The fifteen leaves, read off {@link LEAF_SPECS}'s keys, so a list built from it cannot drop one. */
 export const LEAF_PATHS: ReadonlyArray<LeafPath> = Object.keys(LEAF_SPECS).filter(isLeafPath);
 
-/** The thirteen audit counter series, as `<family>.<label>` (the lost ones as `lost.<after>.<staging>`). */
+/** The seventeen audit counter series, as `<family>.<label>` (the lost ones as `lost.<after>.<staging>`). */
 export type SeriesKey =
   | "writes.encode_failed"
   | "writes.written"
@@ -87,10 +98,14 @@ export type SeriesKey =
   | "staging.skipped_open"
   | "staging.failed_open"
   | "staging.commit_failed"
+  | "staging.stage_shed"
+  | "staging.commit_shed"
   | "lost.write_failed.not_wired"
   | "lost.write_failed.failed"
   | "lost.skipped_open.not_wired"
-  | "lost.skipped_open.failed";
+  | "lost.skipped_open.failed"
+  | "lost.write_failed.shed"
+  | "lost.skipped_open.shed";
 
 /** One emitted log line with everything a logger can see of it. */
 export interface ObservedLine {
@@ -128,10 +143,14 @@ const readSeries = Effect.gen(function* () {
     "staging.skipped_open": yield* count(STAGING_COUNTERS.skipped_open),
     "staging.failed_open": yield* count(STAGING_COUNTERS.failed_open),
     "staging.commit_failed": yield* count(STAGING_COUNTERS.commit_failed),
+    "staging.stage_shed": yield* count(STAGING_COUNTERS.stage_shed),
+    "staging.commit_shed": yield* count(STAGING_COUNTERS.commit_shed),
     "lost.write_failed.not_wired": yield* count(LOST_COUNTERS.write_failed.not_wired),
     "lost.write_failed.failed": yield* count(LOST_COUNTERS.write_failed.failed),
     "lost.skipped_open.not_wired": yield* count(LOST_COUNTERS.skipped_open.not_wired),
     "lost.skipped_open.failed": yield* count(LOST_COUNTERS.skipped_open.failed),
+    "lost.write_failed.shed": yield* count(LOST_COUNTERS.write_failed.shed),
+    "lost.skipped_open.shed": yield* count(LOST_COUNTERS.skipped_open.shed),
   } satisfies { readonly [K in SeriesKey]: number };
 });
 
@@ -158,12 +177,13 @@ export const observeLeaf = (
     const spans: Array<Tracer.Span> = [];
     const isTarget = (entry: AuditEntry) => entry.record.evaluationId === "target";
 
-    // Any other entry is the open leaves' tripping record: its write fails.
+    const held: HeldLatches = { started: yield* Latch.make(), release: yield* Latch.make() };
+    // Any record that is neither the target nor `shed` is the open leaves' tripping record: its write fails.
     const trail = AuditTrailPortTest({
-      write: (entry) => (isTarget(entry) ? spec.write : AuditPortReply.Fail({ cause: "trip" })),
+      write: (entry) => trailReplyFor(spec, entry.record.evaluationId, held),
     });
     const staging = AuditStagingPortTest({
-      stage: (entry) => (isTarget(entry) ? spec.stage : undefined),
+      stage: (entry) => stageReplyFor(spec, entry.record.evaluationId),
       commit: () => spec.commit,
     });
     const logger = Logger.layer([
@@ -193,22 +213,31 @@ export const observeLeaf = (
     return yield* isolatedMetrics(
       Effect.gen(function* () {
         const sink = yield* DecisionSink;
-        if (spec.open) yield* sink.record(decisionRecord({ evaluationId: "trip" }));
-        const before = yield* readSeries;
-        const linesBefore = lines.length;
-        const spansBefore = spans.length;
-        const outcomesBefore = outcomes.length;
-        const refusalsBefore = refusals.length;
-        yield* sink.record(target);
+        const spansAtStart = spans.length;
+        const { before, linesBefore, spansBefore, outcomesBefore, refusalsBefore } = yield* sendTarget(
+          sink,
+          spec,
+          target,
+          held,
+          Effect.gen(function* () {
+            return {
+              before: yield* readSeries,
+              linesBefore: lines.length,
+              spansBefore: spans.length,
+              outcomesBefore: outcomes.length,
+              refusalsBefore: refusals.length,
+            };
+          }),
+        );
         const after = yield* readSeries;
         const outcome = outcomes[outcomes.length - 1];
         if (outcomes.length === outcomesBefore || outcome === undefined) {
           return yield* Effect.die(new Error("onOutcome was never called for the target"));
         }
-        const span = spans
-          .slice(spansBefore)
-          .filter((s) => s.name === "qadi.audit.record")
-          .pop();
+        // The target's span opens before the record that sheds its commit is sent, so for that leaf it is
+        // the first record span of the run and not the last one after the snapshot.
+        const recordSpans = (from: number) => spans.slice(from).filter((s) => s.name === "qadi.audit.record");
+        const span = spec.shed === "commit" ? recordSpans(spansAtStart)[0] : recordSpans(spansBefore).pop();
         if (span === undefined) return yield* Effect.die(new Error("no qadi.audit.record span for the target"));
         const delta = (key: SeriesKey) => after[key] - before[key];
         const observation: LeafObservation = {
@@ -227,10 +256,14 @@ export const observeLeaf = (
             "staging.skipped_open": delta("staging.skipped_open"),
             "staging.failed_open": delta("staging.failed_open"),
             "staging.commit_failed": delta("staging.commit_failed"),
+            "staging.stage_shed": delta("staging.stage_shed"),
+            "staging.commit_shed": delta("staging.commit_shed"),
             "lost.write_failed.not_wired": delta("lost.write_failed.not_wired"),
             "lost.write_failed.failed": delta("lost.write_failed.failed"),
             "lost.skipped_open.not_wired": delta("lost.skipped_open.not_wired"),
             "lost.skipped_open.failed": delta("lost.skipped_open.failed"),
+            "lost.write_failed.shed": delta("lost.write_failed.shed"),
+            "lost.skipped_open.shed": delta("lost.skipped_open.shed"),
           },
           refusals: refusals.slice(refusalsBefore),
           rows: trail.written().filter(isTarget).length,
