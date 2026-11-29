@@ -1,0 +1,17 @@
+# packages/core/src (bench/keyed-read.patch):
+packages/core/src/PortAccess.ts
+packages/core/src/Predicate.ts
+packages/core/src/Walk.ts
+
+# the rest outside .planning (bench/keyed-read-tests.patch):
+AGENTS.md
+features/features/port-calls/port-calls.steps.test.ts
+packages/core/test/DecisionHistory.test.ts
+packages/core/test/LeafRowAgreement.test.ts
+packages/core/test/MissingResourceName.test.ts
+packages/core/test/PortAccess.test.ts
+packages/core/test/PortAccess.tst.ts
+packages/core/test/PortFacts.characterisation.test.ts
+packages/core/test/PortRemote.test.ts
+packages/core/test/SignatureHistory.test.ts
+scripts/check-house-style.mjs

@@ -1,0 +1,6 @@
+packages/core/src/DecisionHistory.ts
+packages/core/src/PortAccess.ts
+packages/core/src/PortDescription.ts
+packages/core/src/RelationshipResolver.ts
+packages/core/src/ScopedLeaf.ts
+packages/core/src/SignatureHistory.ts

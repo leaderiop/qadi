@@ -1,0 +1,152 @@
+diff --git a/packages/core/src/Errors.ts b/packages/core/src/Errors.ts
+index dca887076448ad220f8c64d53bc5f46075d1f41c..46d6da9e9efb62b34bcce47ec6186af93e6b54e7 100644
+--- a/packages/core/src/Errors.ts
++++ b/packages/core/src/Errors.ts
+@@ -104,12 +104,16 @@ export class RelationshipResolveError extends Schema.TaggedError<RelationshipRes
+  * under `scope: "Resource"`. One error rather than two: it is the same failure with
+  * the same diagnosis, and a second code meaning the same thing would be worse
+  * than a field named for the more general case.
++ *
++ * `relation` is set exactly when the name the leaf asks about is a string, so a
++ * leaf an untyped caller built with any other name still fails as this error and
++ * never as a defect.
+  */
+ export class MissingResourceId extends Schema.TaggedError<MissingResourceId>()(
+   "MissingResourceId",
+   {
+-    /** The relation or event the policy asked about. */
+-    relation: Schema.String,
++    /** The event, the relation or the meaning the policy asked about, when it is a string. */
++    relation: Schema.optional(Schema.String),
+   },
+ ) {}
+ 
+diff --git a/packages/core/src/ScopedLeaf.ts b/packages/core/src/ScopedLeaf.ts
+index 78f0407f3b3ed6cf0351d6d92c4e091169488bb4..d04ccb71e9828f4dbb959350def744ae47d75678 100644
+--- a/packages/core/src/ScopedLeaf.ts
++++ b/packages/core/src/ScopedLeaf.ts
+@@ -25,12 +25,16 @@
+  * modules and `PortAccess.ts`, not importable from outside `@qadi/core`.
+  */
+ import * as Result from "effect/Result";
++import * as Schema from "effect/Schema";
+ import { MissingResourceId } from "./Errors.ts";
+ import type { ResourceId } from "./Identity.ts";
+ import type { ScopedName } from "./PortDescription.ts";
+ import { resourceIdOf } from "./Resource.ts";
+ import type { Resource } from "./Resource.ts";
+ 
++/** Whether a leaf's name is one `MissingResourceId.relation` admits. */
++const isName = Schema.is(Schema.String);
++
+ /** A policy leaf that says whether it asks about one resource or the subject alone. */
+ interface ScopedLeaf {
+   readonly scope: "Resource" | "Any";
+@@ -59,7 +63,9 @@ export const scopedResourceIdOf = (
+  * (`readScoped`) has it without a second test. `named` is the port's description,
+  * whose `leafName` states the event, the relation or the meaning `leaf` asks
+  * about; it is called only when the request is refused, so a request with its id
+- * does no work for the name.
++ * does no work for the name. The error carries the name exactly when it is a
++ * string, so a leaf an untyped caller built with any other name still fails as
++ * `MissingResourceId`, never as a throw or a defect.
+  */
+ export function requireResourceId<L>(
+   scoped: { readonly scope: "Resource" },
+@@ -79,7 +85,9 @@ export function requireResourceId<L>(
+   named: ScopedName<L>,
+   leaf: L,
+ ): Result.Result<ResourceId | undefined, MissingResourceId> {
+-  return isResourceScoped(scoped) && resourceId === undefined
+-    ? Result.fail(new MissingResourceId({ relation: named.leafName(leaf) }))
+-    : Result.succeed(resourceId);
++  if (isResourceScoped(scoped) && resourceId === undefined) {
++    const name = named.leafName(leaf);
++    return Result.fail(new MissingResourceId(isName(name) ? { relation: name } : {}));
++  }
++  return Result.succeed(resourceId);
+ }
+diff --git a/packages/core/test/SinkCodec.test.ts b/packages/core/test/SinkCodec.test.ts
+index 0dac9dfb379ee0107a7d65bab262b6e7a98ae77f..d43e82a9b6409a38ef110de76c807372e7746c86 100644
+--- a/packages/core/test/SinkCodec.test.ts
++++ b/packages/core/test/SinkCodec.test.ts
+@@ -567,7 +567,6 @@ describe("the wire is untrusted", () => {
+       const payloads: ReadonlyArray<unknown> = [
+         { _tag: "MissingResource" }, // missing `attribute`
+         { _tag: "RelationshipResolveError", relation: "owner" }, // missing `resourceId`/`cause`
+-        { _tag: "MissingResourceId" }, // missing `relation`
+         { _tag: "DecisionHistoryUnavailable", event: "approved" }, // missing `cause`
+         { _tag: "PolicyTooDeep" }, // missing `maxDepth`
+         { _tag: "SignatureHistoryUnavailable" }, // missing `cause`
+@@ -2621,4 +2620,48 @@ without one",
+         }
+       }),
+   );
++
++  it.effect(
++    "a MissingResourceId with no relation round-trips without one",
++    () =>
++      Effect.gen(function* () {
++        const encoded = jsonOf(
++          new DecisionRecord({
++            evaluationId: "e",
++            at: 0,
++            subjectId: makeSubjectId("u1"),
++            policy: P.hasPermission(read),
++            outcome: new Failed({ error: new MissingResourceId({}) }),
++          }),
++        );
++        const wire = wireErrorOf(encoded);
++        assert.isTrue(Predicate.isObject(wire));
++        if (Predicate.isObject(wire)) assert.isFalse(Object.hasOwn(wire, "relation"));
++
++        // What this codec wrote, and the bare payload a sender with no relation writes.
++        const sent: ReadonlyArray<unknown> = [
++          JSON.parse(JSON.stringify(encoded)),
++          {
++            _tag: "Decision",
++            version: 2,
++            evaluationId: "e",
++            at: 0,
++            subjectId: "u1",
++            policy: P.hasPermission(read),
++            outcome: { _tag: "Failed", error: { _tag: "MissingResourceId" } },
++          },
++        ];
++        for (const input of sent) {
++          const decoded = yield* decodeEffect(input);
++          const failure =
++            decoded._tag === "Decision" && decoded.outcome._tag === "Failed"
++              ? decoded.outcome.error
++              : undefined;
++          assert.instanceOf(failure, MissingResourceId);
++          if (failure instanceof MissingResourceId) {
++            assert.isFalse(Object.hasOwn(failure, "relation"));
++          }
++        }
++      }),
++  );
+ });
+diff --git a/scripts/check-package-install.mjs b/scripts/check-package-install.mjs
+index fce8d94f1e7615325df083b1b22dabdaa83477b7..548576af1113cda72c18301e930012bee988abe2 100644
+--- a/scripts/check-package-install.mjs
++++ b/scripts/check-package-install.mjs
+@@ -598,6 +598,7 @@ import {
+   isHeld,
+   type LeafOutcome,
+   type LeafRequests,
++  type MissingResourceId,
+   permission,
+   PORT_FIXTURES,
+   PORT_NAMES,
+@@ -775,6 +776,10 @@ expect(
+   Result.match(actedOutcomeFromEvents([], actedResource, noResource), actedOf),
+   "MissingResourceId",
+ );
++// \`MissingResourceId.relation\` is optional: this compiles only when \`undefined\` is one of
++// its values, the error a leaf whose name is not a string fails with.
++const absentRelation: Extract<MissingResourceId["relation"], undefined> = undefined;
++expect("a MissingResourceId's relation may be absent", absentRelation, undefined);
+ 
+ // @qadi/devtools ships TWO entry points, and check 3's import probe only
+ // reaches package roots — so the second one is exercised here or nowhere.

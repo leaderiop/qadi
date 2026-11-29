@@ -446,3 +446,30 @@ a scoped read and its judgement, under each kind of leaf name the read of a HasA
 a scoped read and its judgement, under each kind of leaf name the read of a HasActed leaf at Resource scope named undefined, at a site with no resource, fails typed with a MissingResourceId without a relation: AssertionError: expected { _tag: 'Died', …(1) } to deeply equal { _tag: 'MissingResourceId', …(1) }
 ```
 - result: seen failing
+
+## Plan 10
+
+The keyed read's two forbidden forms, each seen failing through `pnpm lint` on a scratch variant of the keyed build clone that differs
+by one planted edit: an entry made with `Effect.fnUntraced` and an accessor dispatching with a `switch` on the leaf's tag.
+
+### k: an entry of the keyed table made with Effect.fnUntraced fails the untraced budget
+- edit: LEAF_READS.HasCustom in packages/core/src/PortAccess.ts made with Effect.fnUntraced instead of the builder, its body the same read, uncommitted; the clone's core src compiles clean
+- command: pnpm lint
+- exit: 1
+```
+packages/core/src/PortAccess.ts:626  [untraced-budget] New Effect.fnUntraced(...) usage.
+    Add it to UNTRACED_BUDGET in scripts/check-house-style.mjs and AGENTS.md §5's table with a benchmark backing it — a conscious, reviewed opt-in, not a silent grep hit (ADR-QD-073).
+1 house-style violation(s). See AGENTS.md.
+```
+- result: seen failing
+
+### l: an accessor dispatching with a switch on the leaf's tag fails the switch budget
+- edit: readLeaf in packages/core/src/PortAccess.ts wraps its table read in a switch on leaf._tag with one default arm, uncommitted; the clone's core src compiles clean
+- command: pnpm lint
+- exit: 1
+```
+packages/core/src/PortAccess.ts:661  [no-switch] Dispatch with effect/Match, not switch — AGENTS.md §5a.
+    A hot path that genuinely needs one is declared in SWITCH_BUDGET with its reason.
+1 house-style violation(s). See AGENTS.md.
+```
+- result: seen failing

@@ -1,0 +1,4 @@
+packages/core/src/Errors.ts
+packages/core/src/ScopedLeaf.ts
+packages/core/test/SinkCodec.test.ts
+scripts/check-package-install.mjs
