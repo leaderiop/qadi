@@ -27,7 +27,7 @@ import { toJson, toJsonRecord } from "./JsonHazard.ts";
 import { ownValue } from "./Operand.ts";
 import { boundedPort, nonePort, retryingPort, timingOutPort } from "./PortDerivation.ts";
 import type { LeafOf, PortDescription, ReadSite } from "./PortDescription.ts";
-import { canonicalKey } from "./PortKey.ts";
+import { readGuarded, requestKey } from "./PortKey.ts";
 import {
   portSpan,
   sharedQuestionFields,
@@ -227,9 +227,10 @@ const customSpanName = "qadi.hasCustom";
  * is not, for two reasons. A request is keyed by everything the predicate
  * receives — the subject's id, the name, the params, the resource and the rest
  * of the subject, its roles, permissions and attributes — through
- * `canonicalKey`, the injective request key `PortKey.ts` defines and
- * documents, whereas the wire question carries only the subject's id and JSON
- * `resource` and `params`; so a what-if that drops a role, or a simulation
+ * `requestKey`, the injective, budgeted request key `PortKey.ts` defines and
+ * documents (a subject that cannot be read, a throwing getter or a `null`, is an
+ * `Unreadable` refusal at the request root, never a throw), whereas the wire
+ * question carries only the subject's id and JSON `resource` and `params`; so a what-if that drops a role, or a simulation
  * that edits the resource, never replays an answer given to a different
  * question (ARCH-45 I1), and a key derived from the question could not say so.
  * And `CustomPredicateError` has no `cause` field, so `failure` renders the
@@ -266,7 +267,7 @@ export const customPredicatePort: PortDescription<
   failure: ([name], cause) => new CustomPredicateError({ name, reason: thrownMessage(cause) }),
   defect: ([name], cause) => new CustomPredicateError({ name, reason: causeMessage(cause) }),
   key: ([name, subject, resource, params]) =>
-    canonicalKey([
+    readGuarded([], () => [
       subject.id,
       name,
       params,
@@ -276,7 +277,7 @@ export const customPredicatePort: PortDescription<
         permissions: subject.permissions,
         attributes: subject.attributes,
       },
-    ]),
+    ]).pipe(Result.flatMap(requestKey)),
   none: { name: "CustomPredicateNone", answer: false },
   fixture: (answers) =>
     customPredicateFromRecord(Record.map(answers, (answer) => () => Effect.succeed(answer))),

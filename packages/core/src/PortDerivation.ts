@@ -33,7 +33,7 @@ import { InvalidBoundedPermits } from "./Errors.ts";
 import type { SubjectId } from "./Identity.ts";
 import { carryDefault, markDefault } from "./PortDefault.ts";
 import type { LeafRequests, PortDescription, PortShape } from "./PortDescription.ts";
-import { canonicalKey, readGuarded } from "./PortKey.ts";
+import { readGuarded, requestKey } from "./PortKey.ts";
 import { annotateSpan, attemptsStruct } from "./PortSpanEncode.ts";
 import { portRetriesTotal, portTimeoutsTotal } from "./PortMetrics.ts";
 import type { PortName } from "./PortName.ts";
@@ -69,7 +69,7 @@ export type DerivedWireSpec<
  * tuple of their arguments by hand for `key`, and a tuple a forgotten field
  * compiled through (ARCH-69, ADR-QD-133). The key law is the wire question's
  * (BEH-QD-440, INV-QD-286): two requests share a key exactly when they ask the
- * same question, so the key is `canonicalKey` over the question the spec's
+ * same question, so the key is `requestKey` over the question the spec's
  * `wire.toQuestion` writes, and the defect is the squashed cause through
  * `failure`, the same line each of the four restated.
  *
@@ -114,7 +114,7 @@ export const makePortDescription = <
     // and a key is refused, never thrown (`PortDescription.key`).
     key: (args) =>
       readGuarded([], () => presentMembers(wire.toQuestion(args))).pipe(
-        Result.flatMap(canonicalKey),
+        Result.flatMap(requestKey),
       ),
     defect: (args, cause) => spec.failure(args, Cause.squash(cause)),
   };

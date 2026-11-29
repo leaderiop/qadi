@@ -12,14 +12,13 @@
  * Also declares {@link EvaluateOptions} beside {@link QuestionOptions}, so
  * `Evaluate.ts` and `Lifecycle.ts` both read the options from below them.
  */
-import * as Data from "effect/Data";
 import * as Result from "effect/Result";
 import type { Concurrency } from "effect/Types";
 import type { AuthSubject } from "./AuthSubject.ts";
 import type { WirePath } from "./JsonRefusal.ts";
 import { DEFAULT_MAX_DEPTH } from "./Policy.ts";
 import type { Policy } from "./Policy.ts";
-import type { KeyRefusal } from "./PortDescription.ts";
+import { KeyRefusal } from "./PortDescription.ts";
 import { walkKey } from "./PortKey.ts";
 import type { Resource } from "./Resource.ts";
 
@@ -212,23 +211,6 @@ export const questionOf = (
  */
 export const QUESTION_KEY_BOUND = 65536;
 
-/** A question's key would pass {@link QUESTION_KEY_BOUND}; `path` is where the walk was. */
-export type QuestionKeyTooLarge = Data.TaggedEnum<{
-  TooLarge: { readonly path: WirePath; readonly limit: number };
-}>;
-
-/** Constructors and guards for {@link QuestionKeyTooLarge}. */
-export const QuestionKeyTooLarge = Data.taggedEnum<QuestionKeyTooLarge>();
-
-/**
- * Why a question has no key: the public {@link KeyRefusal}, or the question is too
- * large.
- *
- * Closed and package-private, so the public refusal, `describeKeyRefusal` and
- * `canonicalKey`'s signature stay as they are and no export changes (ADR-QD-216).
- */
-export type QuestionKeyRefusal = KeyRefusal | QuestionKeyTooLarge;
-
 /**
  * The key result of each policy object that was asked.
  *
@@ -239,20 +221,19 @@ export type QuestionKeyRefusal = KeyRefusal | QuestionKeyTooLarge;
  * **never** remembered, by identity or otherwise, because an object changed in place
  * answering with its old key is the defect this key exists to remove.
  */
-const policyKeys = new WeakMap<Policy, Result.Result<string, QuestionKeyRefusal>>();
+const policyKeys = new WeakMap<Policy, Result.Result<string, KeyRefusal>>();
 
-const tooLarge = (path: WirePath): QuestionKeyTooLarge =>
-  QuestionKeyTooLarge.TooLarge({ path, limit: QUESTION_KEY_BOUND });
+const tooLarge = (path: WirePath): KeyRefusal => KeyRefusal.TooLarge({ path, limit: QUESTION_KEY_BOUND });
 
 /** `value`, the tuple's part at `index`, keyed in at most `limit` code units. */
 const keyPart = (value: unknown, index: number, limit: number) =>
-  walkKey<QuestionKeyTooLarge>(value, [index], { limit, overflow: tooLarge });
+  walkKey<KeyRefusal>(value, [index], { limit, overflow: tooLarge });
 
 /** The tuple's `[`, its `]` and its four `,`. */
 const TUPLE_OVERHEAD = 6;
 
 /** The policy's token, read once per policy object, a refusal included. */
-const policyKeyOf = (policy: Policy): Result.Result<string, QuestionKeyRefusal> => {
+const policyKeyOf = (policy: Policy): Result.Result<string, KeyRefusal> => {
   const remembered = policyKeys.get(policy);
   if (remembered !== undefined) return remembered;
   const key = keyPart(policy, 0, QUESTION_KEY_BOUND - TUPLE_OVERHEAD);
@@ -261,7 +242,7 @@ const policyKeyOf = (policy: Policy): Result.Result<string, QuestionKeyRefusal> 
 };
 
 /** The subject, resource, action and depth limit, each walked with what the policy's token left of the bound. */
-const walkRest = (question: Question, policyLength: number): Result.Result<string, QuestionKeyRefusal> => {
+const walkRest = (question: Question, policyLength: number): Result.Result<string, KeyRefusal> => {
   const tokens: Array<string> = [];
   let remaining = QUESTION_KEY_BOUND - TUPLE_OVERHEAD - policyLength;
   for (const [offset, part] of [question.subject, question.resource, question.action, question.maxDepth].entries()) {
@@ -399,7 +380,7 @@ export const questionEncoder = (plain: PlainWalk): QuestionEncoder => {
    * for `limit` is refused before its keys are listed.
    */
   const arrayToken = (array: ReadonlyArray<unknown>, limit: number, depth: number): string | undefined => {
-    const length = array.length;
+    const length = Number(array.length);
     if (length + 2 > limit) return undefined;
     if (Object.getPrototypeOf(array) !== Array.prototype || Reflect.ownKeys(array).length !== length + 1) {
       return plain(array, limit);
@@ -451,7 +432,7 @@ const encoder = questionEncoder(walked);
  * The rest of the tuple: the encoder's text when it owns every part's shape, the
  * plain walk otherwise, which is also where every refusal comes from.
  */
-const restKeyOf = (question: Question, policyLength: number): Result.Result<string, QuestionKeyRefusal> => {
+const restKeyOf = (question: Question, policyLength: number): Result.Result<string, KeyRefusal> => {
   const encoded = Result.getOrUndefined(
     Result.try({
       try: () => encoder.rest(question, QUESTION_KEY_BOUND - TUPLE_OVERHEAD - policyLength),
@@ -487,7 +468,7 @@ export interface QuestionKeyParts {
  */
 export const questionKeyParts = (
   question: Question,
-): Result.Result<QuestionKeyParts, QuestionKeyRefusal> => {
+): Result.Result<QuestionKeyParts, KeyRefusal> => {
   const policyKey = policyKeyOf(question.policy);
   if (Result.isFailure(policyKey)) return Result.fail(policyKey.failure);
   const policy = policyKey.success;
@@ -507,7 +488,7 @@ export const questionKeyParts = (
  * what the earlier parts left of the bound, and the policy's part is read once per
  * policy object. Never throws.
  */
-export const questionKey = (question: Question): Result.Result<string, QuestionKeyRefusal> => {
+export const questionKey = (question: Question): Result.Result<string, KeyRefusal> => {
   // The remembered refusal itself, not a copy: its identity is what the memo's tests pin.
   const policyKey = policyKeyOf(question.policy);
   return Result.isFailure(policyKey) ? policyKey : Result.map(questionKeyParts(question), (parts) => parts.key);

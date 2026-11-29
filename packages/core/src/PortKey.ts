@@ -2,9 +2,9 @@
  * The request key: one text per value that two values share exactly when
  * `Equal.equals` says they are equal, or a typed refusal.
  *
- * Every port description writes its `key` as `canonicalKey` over a tuple of
- * its arguments (ADR-QD-094). The JSON text this replaced collided requests
- * the evaluator tells apart — a `Date` and its ISO string, `NaN` and `null`,
+ * Every port description writes its `key` as `requestKey` over a tuple of
+ * its arguments (ADR-QD-094), which is `canonicalKey` under a budget. The JSON
+ * text this replaced collided requests the evaluator tells apart — a `Date` and its ISO string, `NaN` and `null`,
  * `{ a: undefined }` and `{}`, a `Set` and the array of its members — so a
  * replay could answer one question with another's capture (ARCH-65).
  *
@@ -63,12 +63,31 @@
  * remains: an array's `length`, a `Set`'s `size`, twice a `Map`'s `size`, an
  * object's own-key count, a string's or a `RegExp`'s length. That is what keeps a
  * 1,000,000-element array, or a string as long, from being allocated before the
- * refusal (the frames are not made lazy, because a lazy `Set` iterator would read
- * the live value during the walk). Two costs stay O(the value's own size): one
- * own-key listing per visited object, and a bigint's decimal conversion.
+ * refusal.
+ *
+ * Each walk and copy has a stated cost. The size pre-check is O(1) per container.
+ * An array's `length` is read once, as `Number(length)`, and its frame is lazy, so
+ * a length that changes or coerces anew after that read is not read again and no
+ * list of children is built. A `Set` or `Map` is copied through its own iterator
+ * with `Iterable.take`, at most `remaining + 1` `next()` calls for a `Set` and
+ * `floor(remaining / 2) + 1` for a `Map` (the size check before it has refused
+ * when `spent + 2` passes the limit, so a set or map that reports a small size and
+ * never ends is cut off); the copy is checked against the budget again, so what it
+ * found is counted, not what it claimed. The walk also counts the child slots of
+ * every container it has entered, O(1) per container, and refuses once they pass
+ * the limit, so a chain of containers that each claim many children is refused
+ * within the budget. A refusal costs O(limit) reads and allocations. Two costs stay
+ * O(the value's own size) and are the accepted residuals of ADR-QD-221: one own-key
+ * listing per visited object, and a bigint's decimal conversion.
+ *
  * `canonicalKey` is this walk with no budget, which skips every check.
+ * {@link requestKey} is this walk under {@link PORT_KEY_BOUND}, the key every port
+ * request takes (ADR-QD-221): a host value too large to key is a
+ * {@link KeyRefusal.TooLarge}, and never an abort, a hang or an allocation the
+ * value's own size chooses.
  */
 import * as Equal from "effect/Equal";
+import * as Iterable from "effect/Iterable";
 import * as Result from "effect/Result";
 import type { WirePath } from "./JsonRefusal.ts";
 import { KeyRefusal } from "./PortDescription.ts";
@@ -89,9 +108,9 @@ interface KeyFrame {
 
 const frame = (
   container: object,
-  children: ReadonlyArray<Child>,
+  children: Iterable<Child>,
   close: (tokens: ReadonlyArray<string>) => string,
-): KeyFrame => ({ container, children: children.values(), close, tokens: [] });
+): KeyFrame => ({ container, children: children[Symbol.iterator](), close, tokens: [] });
 
 /**
  * The constructor's name, or the `Object.prototype.toString` brand without one.
@@ -116,26 +135,31 @@ const objectFrame = (container: object, keys: ReadonlyArray<string>): KeyFrame =
     (tokens) => `{${tokens.map((token, index) => `${JSON.stringify(keys[index])}:${token}`).toSorted().join(",")}}`,
   );
 
-/** Indices only, a hole read as `undefined`. */
-const arrayFrame = (container: ReadonlyArray<unknown>): KeyFrame =>
-  frame(
-    container,
-    Array.from({ length: container.length }, (_, index): Child => [index, () => container[index]]),
-    (tokens) => `[${tokens.join(",")}]`,
-  );
+/** The first `length` indices of `container`, each read when its turn comes, so no list of children is allocated. */
+function* indices(container: ReadonlyArray<unknown>, length: number): Generator<Child> {
+  for (let index = 0; index < length; index++) yield [index, () => container[index]];
+}
 
-const setFrame = (container: ReadonlySet<unknown>): KeyFrame =>
+/** Indices only, a hole read as `undefined`; `length` is the one read the walk made of `container.length`. */
+const arrayFrame = (container: ReadonlyArray<unknown>, length: number): KeyFrame =>
+  frame(container, indices(container, length), (tokens) => `[${tokens.join(",")}]`);
+
+/** `members`, the copy the walk took of the set's members. */
+const setFrame = (container: ReadonlySet<unknown>, members: ReadonlyArray<unknown>): KeyFrame =>
   frame(
     container,
-    Array.from(container, (member, index): Child => [index, () => member]),
+    members.map((member, index): Child => [index, () => member]),
     (tokens) => `S{${tokens.toSorted().join(",")}}`,
   );
 
-/** Each entry is two children, its key then its value, closed as `k=v`. */
-const mapFrame = (container: ReadonlyMap<unknown, unknown>): KeyFrame =>
+/** Each entry is two children, its key then its value, closed as `k=v`; `entries` is the walk's copy. */
+const mapFrame = (
+  container: ReadonlyMap<unknown, unknown>,
+  entries: ReadonlyArray<readonly [unknown, unknown]>,
+): KeyFrame =>
   frame(
     container,
-    Array.from(container).flatMap(([key, value], index): Array<Child> => [
+    entries.flatMap(([key, value], index): Array<Child> => [
       [index, () => key],
       [index, () => value],
     ]),
@@ -183,6 +207,12 @@ export const walkKey = <E>(
   const path: Array<string | number> = [...root];
   /** The least the text can be, from what the walk has visited so far. */
   let spent = 0;
+  /**
+   * The child slots of every container entered so far.
+   *
+   * Each slot writes at least one code unit, so more slots than the limit means a text over it.
+   */
+  let held = 0;
 
   /** The overflow, when `least` more code units than `spent` would pass the limit. */
   const exceeds = (least: number): Result.Result<never, E> | undefined =>
@@ -196,6 +226,21 @@ export const walkKey = <E>(
     spent += least;
     return refused;
   };
+
+  /** Counts `slots` more child slots held, and refuses once they pass the limit. */
+  const hold = (slots: number): Result.Result<never, E> | undefined => {
+    // A NaN length has no children, and must not poison the tally.
+    if (slots > 0) held += slots;
+    return budget !== undefined && held > budget.limit ? Result.fail(budget.overflow([...path])) : undefined;
+  };
+
+  /**
+   * How many members to copy out of a `Set` (`per` 1) or a `Map` (`per` 2).
+   *
+   * The size check before it has refused when `spent + 2` passes the limit, so the cap is at least 1.
+   */
+  const copyCap = (per: number): number =>
+    budget === undefined ? Infinity : Math.floor((budget.limit - spent - 2) / per) + 1;
 
   const unkeyable = (kind: UnkeyableKind, brand: string) =>
     Result.fail(KeyRefusal.Unkeyable({ path: [...path], kind, brand }));
@@ -225,14 +270,31 @@ export const walkKey = <E>(
     }
     if (Equal.isEqual(child)) return unkeyable("instance", brandOf(child));
     // Each element, member or entry is at least one code unit, and a container two.
-    if (Array.isArray(child)) return exceeds(2 + child.length) ?? Result.succeed(arrayFrame(child));
-    if (child instanceof Set) return exceeds(2 + child.size) ?? Result.succeed(setFrame(child));
-    if (child instanceof Map) return exceeds(2 + 2 * child.size) ?? Result.succeed(mapFrame(child));
+    if (Array.isArray(child)) {
+      const length = Number(child.length);
+      return exceeds(2 + length) ?? hold(length) ?? Result.succeed(arrayFrame(child, length));
+    }
+    if (child instanceof Set) {
+      const refused = exceeds(2 + child.size);
+      if (refused !== undefined) return refused;
+      const members = Array.from(Iterable.take(child, copyCap(1)));
+      return exceeds(2 + members.length) ?? hold(members.length) ?? Result.succeed(setFrame(child, members));
+    }
+    if (child instanceof Map) {
+      const refused = exceeds(2 + 2 * child.size);
+      if (refused !== undefined) return refused;
+      const entries = Array.from(Iterable.take(child, copyCap(2)));
+      return (
+        exceeds(2 + 2 * entries.length) ??
+        hold(2 * entries.length) ??
+        Result.succeed(mapFrame(child, entries))
+      );
+    }
     const proto: unknown = Object.getPrototypeOf(child);
     if (proto !== Object.prototype && proto !== null) return unkeyable("instance", brandOf(child));
     if (Object.getOwnPropertySymbols(child).length > 0) return unkeyable("symbol-key", brandOf(child));
     const keys = Object.getOwnPropertyNames(child);
-    return exceeds(2 + keys.length) ?? Result.succeed(objectFrame(child, keys));
+    return exceeds(2 + keys.length) ?? hold(keys.length) ?? Result.succeed(objectFrame(child, keys));
   };
 
   /** `classify`, with what its answer is worth counted against the budget. */
@@ -288,11 +350,39 @@ export const walkKey = <E>(
 /**
  * The request key of `value`, or the first reason it has none.
  *
- * Never throws and never overflows the stack; see the module comment for the
- * domain, the format and its agreement with `Equal.equals`.
+ * The key's reference definition, unbudgeted: the law and format tests compare
+ * against it and no request path calls it, because a request key walks under
+ * {@link PORT_KEY_BOUND} (see {@link requestKey}). Never throws and never
+ * overflows the stack; see the module comment for the domain, the format and its
+ * agreement with `Equal.equals`.
  */
 export const canonicalKey = (value: unknown): Result.Result<string, KeyRefusal> =>
   walkKey<never>(value, [], undefined);
+
+/**
+ * The most UTF-16 code units a port's request key may have; a request whose key
+ * would be longer is refused with {@link KeyRefusal.TooLarge} (ADR-QD-221).
+ *
+ * Not a setting, and not in the barrel. A port request is built from one
+ * question's parts, so it keys within about twice `QUESTION_KEY_BOUND` plus
+ * a constant; four times gives a margin of two, and is a power of two.
+ */
+export const PORT_KEY_BOUND = 262144;
+
+const portBudget: KeyBudget<KeyRefusal> = {
+  limit: PORT_KEY_BOUND,
+  overflow: (path) => KeyRefusal.TooLarge({ path, limit: PORT_KEY_BOUND }),
+};
+
+/**
+ * The key every port request takes: `value`'s key, or why it has none, refusing
+ * past {@link PORT_KEY_BOUND} code units in O(the bound) reads.
+ *
+ * It is {@link walkKey} under `PORT_KEY_BOUND`, never a second walker, and within
+ * the bound it returns the text {@link canonicalKey} does. Never throws.
+ */
+export const requestKey = (value: unknown): Result.Result<string, KeyRefusal> =>
+  walkKey<KeyRefusal>(value, [], portBudget);
 
 /**
  * `read()`, or the refusal that its throw is.
