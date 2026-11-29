@@ -18,7 +18,7 @@ import { questionKeyParts } from "../src/Question.ts";
 import type { EvaluateOptions, Question, QuestionOptions } from "../src/Question.ts";
 import type { Resource } from "../src/Resource.ts";
 import { policyArbitrary, subjectWith, testLayer } from "./helpers.ts";
-import { coercingLength } from "./hostileKeys.ts";
+import { coercingLength, lyingMap, lyingSet } from "./hostileKeys.ts";
 
 const subject = subjectWith({});
 const policy = hasRole("admin");
@@ -1377,11 +1377,79 @@ describe("the question key reads an array's length and a Set's size as the walk 
       assert.deepStrictEqual(events, ["size", "members"]);
     });
 
-    it("is written by the encoder at the limit its size and two make, and handed over one below", () => {
-      const members = new Set<unknown>([null]);
-      assert.strictEqual(standIn.value(sizing(members, () => 3), 5), "S{n}");
+    for (const claimed of [2, 5]) {
+      it(`whose size is ${claimed} and which yields 3 members is refused, as the walk refuses it`, () => {
+        const members = (): Set<unknown> => sizing(new Set([1, 2, 3]), () => claimed);
+        refusedAsTheWalkDoes(resourceHolding(members()), "Unkeyable");
+        refusedAsTheWalkDoes(questionOf(subjectWith({ attributes: { list: members() } }), policy), "Unkeyable");
+        refusedAsTheWalkDoes(resourceHolding(lyingSet(claimed, 3).set), "Unkeyable");
+        refusedAsTheWalkDoes(questionOf(subjectWith({ attributes: { list: lyingSet(claimed, 3).set } }), policy), "Unkeyable");
+      });
+
+      it(`whose size is ${claimed} and which yields 3 members is handed to the plain walk, once read`, () => {
+        const reads = { size: 0 };
+        const counted = sizing(new Set([1, 2, 3]), () => {
+          reads.size++;
+          return claimed;
+        });
+        assert.strictEqual(standIn.value(counted, 1000), handed);
+        assert.strictEqual(reads.size, 1);
+      });
+    }
+
+    it("is keyed as before when its size is the number of its members", () => {
+      const real = questionKey(resourceHolding(new Set([1, 2, 3])));
+      assert.isTrue(Result.isSuccess(real));
+      assert.deepStrictEqual(questionKey(resourceHolding(sizing(new Set([1, 2, 3]), () => 3))), real);
+      assert.deepStrictEqual(
+        questionKey(resourceHolding(lyingSet(3, 3).set)),
+        questionKey(resourceHolding(new Set([0, 1, 2]))),
+      );
+      assert.strictEqual(standIn.value(sizing(new Set([1, 2, 3]), () => 3), 1000), "S{d1;,d2;,d3;}");
+    });
+
+    it("is written by the encoder at the least limit its members fit, and handed over one below", () => {
+      const members = new Set<unknown>([null, true, false]);
+      assert.strictEqual(standIn.value(sizing(members, () => 3), 8), "S{f,n,t}");
+      assert.strictEqual(standIn.value(sizing(members, () => 3), 7), handed);
       assert.strictEqual(standIn.value(sizing(members, () => 4), 5), handed);
       assert.strictEqual(standIn.value(sizing(members, () => 1e9), 1000), handed);
+    });
+
+    it("begins to read its members at the limit its size and two make, and not one below", () => {
+      const members = new Set<unknown>([null, true, false]);
+      const begun = (limit: number): boolean => {
+        const events: Array<string> = [];
+        const watched = new Proxy(members, {
+          get: (t, key) => {
+            if (key === Symbol.iterator) events.push("members");
+            const read: unknown = key === "size" ? t.size : Reflect.get(t, key, t);
+            return typeof read === "function" ? read.bind(t) : read;
+          },
+        });
+        standIn.value(watched, limit);
+        return events.length > 0;
+      };
+      assert.isTrue(begun(5));
+      assert.isFalse(begun(4));
+    });
+  });
+
+  describe("a Map", () => {
+    for (const claimed of [0, 5]) {
+      it(`whose size is ${claimed} and which yields 3 entries is refused, as the walk refuses it`, () => {
+        refusedAsTheWalkDoes(resourceHolding(lyingMap(claimed, 3).map), "Unkeyable");
+        refusedAsTheWalkDoes(questionOf(subjectWith({ attributes: { list: lyingMap(claimed, 3).map } }), policy), "Unkeyable");
+      });
+    }
+
+    it("is keyed as before when its size is the number of its entries", () => {
+      const real = questionKey(resourceHolding(new Map([[0, 0], [1, 1], [2, 2]])));
+      assert.isTrue(Result.isSuccess(real));
+      assert.deepStrictEqual(
+        questionKey(resourceHolding(lyingMap(3, 3).map)),
+        questionKey(resourceHolding(new Map([[0, 0], [1, 1], [2, 2]]))),
+      );
     });
   });
 });

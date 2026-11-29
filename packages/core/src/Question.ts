@@ -358,6 +358,8 @@ export const questionEncoder = (plain: PlainWalk): QuestionEncoder => {
       used += token.length + 1;
       tokens.push(token);
     }
+    // `Equal` compares `size` first: members that are not that many are the walk's to refuse.
+    if (tokens.length !== size) return plain(set, limit);
     return `S{${tokens.toSorted().join(",")}}`;
   };
 

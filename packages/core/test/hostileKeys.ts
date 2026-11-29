@@ -175,7 +175,7 @@ export const objectClaimChain = (
 };
 
 /**
- * A `Set` claiming no members that yields `members` of them, the first the next level, `depth` levels
+ * A `Set` that claims `members` members and yields that many, the first the next level, `depth` levels
  * in all. `entered` counts the levels whose iteration began.
  */
 export const setClaimChain = (
@@ -185,7 +185,7 @@ export const setClaimChain = (
   const entered = { count: 0 };
   const level = (at: number): Set<unknown> => {
     const set = new Set<unknown>();
-    Object.defineProperty(set, "size", { get: () => 0 });
+    Object.defineProperty(set, "size", { get: () => members });
     Object.defineProperty(set, Symbol.iterator, {
       value: function* (): Generator<unknown> {
         entered.count++;

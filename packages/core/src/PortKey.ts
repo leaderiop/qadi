@@ -373,13 +373,20 @@ export const walkKey = <E>(
       return hold(length) ?? Result.succeed(arrayFrame(child, length));
     }
     if (child instanceof Set) {
-      const refused = exceeds(2 + child.size);
+      const size = child.size;
+      const refused = exceeds(2 + size);
       if (refused !== undefined) return refused;
       const members = Array.from(Iterable.take(child, copyCap(1)));
-      return exceeds(2 + members.length) ?? hold(members.length) ?? Result.succeed(setFrame(child, members));
+      return (
+        exceeds(2 + members.length) ??
+        hold(members.length) ??
+        // `Equal` compares `size` first, so members that are not that many are a key for a container it tells apart.
+        (members.length === size ? Result.succeed(setFrame(child, members)) : unkeyable("instance", brandOf(child)))
+      );
     }
     if (child instanceof Map) {
-      const refused = exceeds(2 + 2 * child.size);
+      const size = child.size;
+      const refused = exceeds(2 + 2 * size);
       if (refused !== undefined) return refused;
       const entries = Array.from(Iterable.take(child, copyCap(2)));
       // A real entry is an array; anything else would key as `undefined=undefined`.
@@ -389,7 +396,7 @@ export const walkKey = <E>(
       return (
         exceeds(2 + 2 * entries.length) ??
         hold(2 * entries.length) ??
-        Result.succeed(mapFrame(child, entries))
+        (entries.length === size ? Result.succeed(mapFrame(child, entries)) : unkeyable("instance", brandOf(child)))
       );
     }
     const proto: unknown = Object.getPrototypeOf(child);

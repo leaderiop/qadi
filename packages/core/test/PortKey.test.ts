@@ -1015,6 +1015,7 @@ describe("the budgeted walk at its edges", () => {
       },
     });
     const map = new Map<number, number>();
+    Object.defineProperty(map, "size", { value: 1 });
     Object.defineProperty(map, Symbol.iterator, { value: () => [entry].values() });
     assert.deepStrictEqual(requestKey(map), Result.succeed("M{d1;=d2;}"));
     assert.strictEqual(calls.count, 0);
@@ -1045,11 +1046,45 @@ describe("the budgeted walk at its edges", () => {
     );
   });
 
-  it("a Set whose size lies is keyed by the members its iterator yields", () => {
+  it("a Set whose size disagrees with the members its iterator yields is refused, as Equal compares size first", () => {
     const honest = requestKey(new Set([0, 1, 2]));
     assert.isTrue(Result.isSuccess(honest));
-    assert.deepStrictEqual(requestKey(lyingSet(0, 3).set), honest);
-    assert.deepStrictEqual(requestKey(lyingSet(5, 3).set), honest);
+    const refused = Result.fail(KeyRefusal.Unkeyable({ path: [], kind: "instance", brand: "Set" }));
+    assert.deepStrictEqual(requestKey(lyingSet(0, 3).set), refused);
+    assert.deepStrictEqual(requestKey(lyingSet(5, 3).set), refused);
+  });
+
+  it("a Map whose size disagrees with the entries its iterator yields is refused, as Equal compares size first", () => {
+    const honest = requestKey(new Map([[0, 0], [1, 1], [2, 2]]));
+    assert.isTrue(Result.isSuccess(honest));
+    const refused = Result.fail(KeyRefusal.Unkeyable({ path: [], kind: "instance", brand: "Map" }));
+    assert.deepStrictEqual(requestKey(lyingMap(0, 3).map), refused);
+    assert.deepStrictEqual(requestKey(lyingMap(5, 3).map), refused);
+  });
+
+  it("a Set or Map whose size disagrees with its members is refused at its place, through every entry", () => {
+    const set = lyingSet(5, 3);
+    const map = lyingMap(5, 3);
+    assert.deepStrictEqual(
+      requestKey({ held: [set.set] }),
+      Result.fail(KeyRefusal.Unkeyable({ path: ["held", 0], kind: "instance", brand: "Set" })),
+    );
+    assert.deepStrictEqual(
+      requestKey([map.map]),
+      Result.fail(KeyRefusal.Unkeyable({ path: [0], kind: "instance", brand: "Map" })),
+    );
+    // Its size is read once and its members once, and the iterator runs to its end, so nothing is abandoned half read.
+    assert.deepStrictEqual(set.counts, { sizes: 1, iterated: 1, nexts: 3, returns: 0 });
+    assert.deepStrictEqual(map.counts, { sizes: 1, iterated: 1, nexts: 3, returns: 0 });
+    assert.strictEqual(tagOf(canonicalKey(lyingSet(0, 3).set)), "Unkeyable");
+    assert.strictEqual(tagOf(canonicalKey(lyingMap(0, 3).map)), "Unkeyable");
+  });
+
+  it("a Set or Map whose size is the number of its members keys as a real one does", () => {
+    assert.deepStrictEqual(requestKey(lyingSet(3, 3).set), requestKey(new Set([0, 1, 2])));
+    assert.deepStrictEqual(requestKey(lyingMap(3, 3).map), requestKey(new Map([[0, 0], [1, 1], [2, 2]])));
+    assert.deepStrictEqual(requestKey(new Set([0, 1, 2])), Result.succeed("S{d0;,d1;,d2;}"));
+    assert.deepStrictEqual(requestKey(new Map([[0, 0], [1, 1], [2, 2]])), Result.succeed("M{d0;=d0;,d1;=d1;,d2;=d2;}"));
   });
 
   it("a Set that reports the bound in members is refused by its size without iterating", () => {
