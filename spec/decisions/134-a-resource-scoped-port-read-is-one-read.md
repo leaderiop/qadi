@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-134                                   |
-> | Revision       | 1.2                                            |
+> | Revision       | 1.3                                            |
 > | Effective Date | 2026-11-11                                     |
-> | Status         | Accepted — amends ADR-QD-077, ADR-QD-094, ADR-QD-109, ADR-QD-114; reads ADR-QD-051, ADR-QD-073; amended 2026-11-26 (ADR-QD-203) |
+> | Status         | Accepted — amends ADR-QD-077, ADR-QD-094, ADR-QD-109, ADR-QD-114; reads ADR-QD-051, ADR-QD-073; amended 2026-11-26 (ADR-QD-203); amended 2026-11-29 (ADR-QD-211: the name MissingResourceId carries is the scoped description's leafName, absent when it is not a string) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.2 (2026-11-26): amended: the scoped ports are derived from the rows and readScoped routes every scoped read (ADR-QD-203, ARCH-137, CCR-QD-482)<br>1.1 (2026-11-11): D-01 names the one scope test the acted and signature reads share with their asks (ARCH-70, CCR-QD-412)<br>1.0 (2026-11-11): Initial (ARCH-70, CCR-QD-412) |
+> | Change History | 1.3 (2026-11-29): note under the no-nested-span decision: the name MissingResourceId carries is the scoped description's leafName, absent when it is not a string, and the reads are LEAF_READS's entries (ADR-QD-211, CCR-QD-490)<br>1.2 (2026-11-26): amended: the scoped ports are derived from the rows and readScoped routes every scoped read (ADR-QD-203, ARCH-137, CCR-QD-482)<br>1.1 (2026-11-11): D-01 names the one scope test the acted and signature reads share with their asks (ARCH-70, CCR-QD-412)<br>1.0 (2026-11-11): Initial (ARCH-70, CCR-QD-412) |
 
 ---
 
@@ -108,6 +108,12 @@ nothing else**: no other span opens, the port is not called and no call is count
 is deleted. The span names and `UNTRACED_BUDGET` are unchanged. `MissingResourceId.relation` stays (it
 is a field on the sink wire, so it is not renamed) and names the event, the relation or the meaning the
 leaf asks.
+
+> **Note (2026-11-29, ADR-QD-211, CCR-QD-490).** The name `MissingResourceId` carries is the scoped port description's own fact,
+> `leafName` (`ScopedName`), stated once on `decisionHistoryPort`, `relationshipResolverPort` and `signatureHistoryPort`.
+> `requireResourceId` takes the description and calls `leafName` only when the id is missing, and `readScoped` has no
+> `relation` parameter. `relation` is optional and absent when the name is not a string, so the read fails typed there. The
+> reads the next section lists are the entries of one table keyed by the leaf's tag, `LEAF_READS`, read through `readLeaf` ([ADR-QD-211](./211-one-leaf-read-keyed-by-leaf-tag.md)).
 
 ### D-03. Every read takes its leaf
 

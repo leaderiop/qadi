@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-203                                   |
-> | Revision       | 1.0                                            |
+> | Revision       | 1.1                                            |
 > | Effective Date | 2026-11-26                                     |
-> | Status         | Accepted — amends ADR-QD-094, ADR-QD-163 and ADR-QD-134 |
+> | Status         | Accepted — amends ADR-QD-094, ADR-QD-163 and ADR-QD-134; amended 2026-11-29 (ADR-QD-211: the name is a per-port fact on the scoped descriptions, and the routing is the keyed table, measured) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.0 (2026-11-26): Initial (ARCH-137, CCR-QD-482) |
+> | Change History | 1.1 (2026-11-29): note under the reopening rule: the name joins the per-port facts, the two new measurements, and the routing is the keyed table (ADR-QD-211, CCR-QD-490)<br>1.0 (2026-11-26): Initial (ARCH-137, CCR-QD-482) |
 
 ---
 
@@ -322,6 +322,14 @@ interpreter, so the move is judged by the same rows before and after.
   functions, 98.40 branches and 99.64 statements, against 99.89, 99.78, 98.33 and 99.63 at the base, and every one of the
   thirteen files is at its base or above.
 - **Reopening the routing needs a new measurement.** The bench gate of record is one run of `routing-review.patch`.
+
+> **Note (2026-11-29, ADR-QD-211, CCR-QD-490).** The name a scoped port's leaves ask about joins the per-port facts the description
+> states: `ScopedName`'s `leafName`, on the three scoped descriptions, which `readScoped` requires. Two new runs measured the
+> change over 41 workloads, the four added being `custom-heavy`, `acted-heavy`, `translate` and `attribute-hit`. The name
+> slice against the base source: `# geomean_d_min_pct: -0.05`, `# worst_d_min: 3.4 evaluate :: deep — 10 levels`,
+> `# gate: pass`. The keyed read against the landed slice: `# geomean_d_min_pct: 0.52`, `# worst_d_min: 4.7 evaluate :: one
+> node`, `# gate: pass`. The reopening this gate asks for is answered by the second run, and the routing is the keyed table,
+> `LEAF_READS`, each entry calling `readScoped` or `readUnscoped` ([ADR-QD-211](./211-one-leaf-read-keyed-by-leaf-tag.md)).
 
 ## What enforces it
 

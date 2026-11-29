@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-189                                   |
-> | Revision       | 1.10                                            |
+> | Revision       | 1.11                                            |
 > | Effective Date | 2026-11-23                                     |
-> | Status         | Accepted — amends ADR-QD-058 and ADR-QD-094; amended 2026-11-28 (ADR-QD-210: the judgements return the row outcome and Remedies reads held through isHeld) |
+> | Status         | Accepted — amends ADR-QD-058 and ADR-QD-094; amended 2026-11-28 (ADR-QD-210: the judgements return the row outcome and Remedies reads held through isHeld); amended 2026-11-29 (ADR-QD-211: the totality covers MissingResourceId, whose relation is set only when the leaf's name is a string) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.10 (2026-11-28): the 2026-11-28 note on the judgements' outcome, their renamed titles and Remedies reading held through isHeld (ADR-QD-210, CCR-QD-489)<br>1.9 (2026-11-23): Decision 1 states that the change was decided autonomously under the owner's standing instruction, not chosen by the owner at the time<br>1.8 (2026-11-23): decision 4: the refusal sentence names the member and the kind of value, never the value itself (code review iteration 2 IN-03, CCR-QD-468)<br>1.7 (2026-11-23): decision 4: the absent member is stated as unreadable or refused by its schema, and the acted judgement's site failure carries the leaf's event (code review iteration 2 IN-02, CCR-QD-468)<br>1.6 (2026-11-23): decision 4: the list of rows is read through readRows, and its pins are named (code review iteration 2 WR-01, CCR-QD-468)<br>1.5 (2026-11-23): decisions 1 and 7 state the decision and its reason in the spec's own terms (code review IN-05, CCR-QD-468)<br>1.4 (2026-11-23): enforcement: the custom-predicate sentence, each fact checked once (code review IN-06, CCR-QD-468)<br>1.3 (2026-11-23): decision 4: a member is absent exactly when its schema refuses the value, and the cause is the store's own when the key admits it (code review WR-02, CCR-QD-468)<br>1.2 (2026-11-23): decision 4 and 5: the refusal is total over a row, a subject and a resource that throw, through one guarded read (code review WR-01, CCR-QD-468)<br>1.1 (2026-11-23): what enforces it: the compiler, the scripts, the tests by title and what review keeps; the acted evidence (ARCH-123, CCR-QD-468)<br>1.0 (2026-11-23): Initial release (ARCH-123, CCR-QD-468) |
+> | Change History | 1.11 (2026-11-29): note under decision 4: the totality covers MissingResourceId, whose relation is set only when the leaf's name is a string (ADR-QD-211, CCR-QD-490)<br>1.10 (2026-11-28): the 2026-11-28 note on the judgements' outcome, their renamed titles and Remedies reading held through isHeld (ADR-QD-210, CCR-QD-489)<br>1.9 (2026-11-23): Decision 1 states that the change was decided autonomously under the owner's standing instruction, not chosen by the owner at the time<br>1.8 (2026-11-23): decision 4: the refusal sentence names the member and the kind of value, never the value itself (code review iteration 2 IN-03, CCR-QD-468)<br>1.7 (2026-11-23): decision 4: the absent member is stated as unreadable or refused by its schema, and the acted judgement's site failure carries the leaf's event (code review iteration 2 IN-02, CCR-QD-468)<br>1.6 (2026-11-23): decision 4: the list of rows is read through readRows, and its pins are named (code review iteration 2 WR-01, CCR-QD-468)<br>1.5 (2026-11-23): decisions 1 and 7 state the decision and its reason in the spec's own terms (code review IN-05, CCR-QD-468)<br>1.4 (2026-11-23): enforcement: the custom-predicate sentence, each fact checked once (code review IN-06, CCR-QD-468)<br>1.3 (2026-11-23): decision 4: a member is absent exactly when its schema refuses the value, and the cause is the store's own when the key admits it (code review WR-02, CCR-QD-468)<br>1.2 (2026-11-23): decision 4 and 5: the refusal is total over a row, a subject and a resource that throw, through one guarded read (code review WR-01, CCR-QD-468)<br>1.1 (2026-11-23): what enforces it: the compiler, the scripts, the tests by title and what review keeps; the acted evidence (ARCH-123, CCR-QD-468)<br>1.0 (2026-11-23): Initial release (ARCH-123, CCR-QD-468) |
 
 ---
 
@@ -111,6 +111,13 @@ leaves were the two it did not ask.
    representation is the error class itself, so `SinkCodec` and `@qadi/http`'s response body
    carry an absent member with no second schema (ADR-QD-060), and the response body's two
    members become optional with it.
+
+> **Note (2026-11-29, ADR-QD-211, CCR-QD-490).** The totality covers `MissingResourceId`. A judgement or a read whose leaf's name (an
+> acted leaf's event, a signature leaf's meaning) is not a string, at a site with no usable resource id, fails typed with a
+> `MissingResourceId` that has no `relation`, and never throws or dies: `relation` is optional and set only when the name is a
+> string (`Schema.is(Schema.String)`), the rule this decision applies to `SignatureHistoryUnavailable.subjectId` and
+> `DecisionHistoryUnavailable.event` ([ADR-QD-211](./211-one-leaf-read-keyed-by-leaf-tag.md)).
+
 5. **The remedy table asks.** The site is `subjectOf`'s subject and the form's resource. For a
    signature, met is no row, unmet is one `AddSignature` row whose resource id is the request's
    (from the description's `asks`), `MissingResourceId` is skipped with "the check names no
