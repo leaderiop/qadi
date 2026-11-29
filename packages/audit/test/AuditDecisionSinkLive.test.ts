@@ -22,7 +22,7 @@ import { collectingLogger, isolatedMetrics, qadiTestLayer, subjectWith } from "@
 import { decodeAuditEntry } from "../src/AuditEntry.ts";
 import { AuditDecisionSinkLive } from "../src/AuditDecisionSinkLive.ts";
 import type { AuditDecisionSinkOptions } from "../src/AuditDecisionSinkLive.ts";
-import { stagingBreakerTransitionsTotal, trailBreakerTransitionsTotal } from "../src/CircuitBreaker.ts";
+import { stageBreakerTransitionsTotal, trailBreakerTransitionsTotal } from "../src/CircuitBreaker.ts";
 import { AuditPortReply } from "../src/AuditPortReply.ts";
 import { AuditTrailPortTest } from "../src/AuditTrailPortTest.ts";
 import { AuditStagingPortTest } from "../src/AuditStagingPortTest.ts";
@@ -972,7 +972,7 @@ describe("the staging breaker (ADR-QD-219)", () => {
               yield* sink.record(record("second"));
               return {
                 trail: opened(yield* Metric.value(trailBreakerTransitionsTotal)),
-                staging: opened(yield* Metric.value(stagingBreakerTransitionsTotal)),
+                staging: opened(yield* Metric.value(stageBreakerTransitionsTotal)),
               };
             }).pipe(Effect.provide(layer)),
           );
@@ -1042,7 +1042,7 @@ describe("the staging breaker (ADR-QD-219)", () => {
           const sink = yield* DecisionSink;
           yield* sink.record(record("fails"));
           yield* sink.record(record("skipped"));
-          return yield* Metric.value(stagingBreakerTransitionsTotal);
+          return yield* Metric.value(stageBreakerTransitionsTotal);
         }).pipe(Effect.provide(layer)),
       );
       assert.deepStrictEqual(pathsOf(outcomes), ["WriteFailed/NotWired", "Skipped/NotWired"]);
