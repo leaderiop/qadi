@@ -140,7 +140,24 @@ const TYPE_ONLY_PROBES = [
  * reads a property of it, so deleting the probe, or leaving it in code that
  * never runs, fails the gate.
  */
-const RUNTIME_PROBES = ["PORT_NAMES", "WIRE_VERSIONS", "diffTraces", "effectiveEffect", "tabulatePorts"];
+const RUNTIME_PROBES = [
+  "PORT_NAMES",
+  "WIRE_VERSIONS",
+  "decodeDecisionStream",
+  "diffTraces",
+  "effectiveEffect",
+  "tabulatePorts",
+];
+
+/**
+ * The `@qadi/devtools` functions check 4's consumer must call when it runs, beside every `make*Feed`.
+ *
+ * They share no name pattern, so they are written out, and the module hook wraps each one that the
+ * packed root exports. A function is a probe here when its signature carries an option a consumer can
+ * misspell or a build can drop (`sourceFromEventSource`'s `capacity`), so deleting the call, or leaving
+ * it in code that never runs, fails the gate.
+ */
+const DEVTOOLS_RUNTIME_PROBES = ["sourceFromEventSource"];
 
 /**
  * The `@qadi/react` calls check 4's consumer must make when it runs, each a function name
@@ -565,6 +582,7 @@ import * as Latch from "effect/Latch";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as Result from "effect/Result";
+import * as Stream from "effect/Stream";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint";
@@ -587,9 +605,12 @@ import {
   type DecisionCacheShape,
   DecisionHistoryUnknown,
   DecisionRecord,
+  decodeDecisionStream,
+  decodeStoredRecordString,
   denyWhen,
   diffTraces,
   effectiveEffect,
+  encodeStoredRecordString,
   type ErrorOf,
   evaluate,
   EvaluationIdLive,
@@ -638,6 +659,7 @@ import {
   QadiProvider,
 } from "@qadi/react";
 import {
+  type DecisionEventSource,
   type Diagnostics,
   type DiagnosticsOptions,
   emptyTimeline,
@@ -648,6 +670,7 @@ import {
   makeDiagnosticsFeed,
   makeGatesFeed,
   makeTimelineFeed,
+  sourceFromEventSource,
   sourceFromRecords,
   verdictOf,
   WiringRead,
@@ -825,6 +848,117 @@ const fed = await Effect.runPromise(
 );
 expect("devtools feed", fed.status, "Reading");
 expect("devtools feed entries", fed.entries, 1);
+
+// Both readers of a decision stream bound their live half by \`capacity\` and never the prelude, and refuse a
+// capacity that is not a positive integer at the call. Five live frames follow a \`synced\`; a capacity of two
+// keeps the newest two. The hook counts these calls, so the probe cannot be deleted into silence.
+const frameData = (decision: Awaited<ReturnType<typeof decide>>, at: number) =>
+  Result.match(
+    encodeStoredRecordString(
+      new StoredRecord({
+        environment: "Server",
+        record: new DecisionRecord({
+          evaluationId: decision.evaluationId,
+          at,
+          subjectId: decision.subjectId,
+          policy: hasPermission(read),
+          outcome: new Decided({ decision }),
+        }),
+      }),
+    ),
+    {
+      onFailure: () => {
+        throw new Error("consumer: a stored record did not encode");
+      },
+      onSuccess: (data) => data,
+    },
+  );
+// Each frame is its own evaluation: a record whose id differs from its decision's is refused on decode.
+const liveDecisions = await Promise.all([1, 2, 3, 4, 5].map(() => decide(hasPermission(read))));
+const streamFrames = [
+  { event: "synced" as const, data: '{"backlog":0}' },
+  ...liveDecisions.map((decision, at) => ({ event: "message" as const, data: frameData(decision, at) })),
+];
+const decodeRecord = (data: string) => Effect.succeed(Result.getSuccess(decodeStoredRecordString(data)));
+const refusalOf = (call: () => unknown): string => {
+  try {
+    call();
+    return "";
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+};
+
+const decodedLive = await Effect.runPromise(
+  Effect.scoped(
+    Effect.gen(function* () {
+      const read = yield* decodeDecisionStream(Stream.fromIterable(streamFrames), { capacity: 2, decodeRecord });
+      return Array.from(yield* Stream.runCollect(read.live));
+    }),
+  ),
+);
+expect("decodeDecisionStream keeps capacity live frames", decodedLive.length, 2);
+expect(
+  "decodeDecisionStream refuses a capacity of zero",
+  refusalOf(() => decodeDecisionStream(Stream.empty, { capacity: 0, decodeRecord })).includes(
+    "capacity must be a positive integer",
+  ),
+  true,
+);
+
+// A fake EventSource that holds its frames until the adapter has attached the three event handlers and the
+// error handler, then delivers them, so nothing here is timed.
+const fakeEventSource = (): DecisionEventSource => {
+  const handlers = new Map<string, (data: string) => void>();
+  let errorHandler: (() => void) | undefined;
+  const queued = [...streamFrames];
+  const flush = () => {
+    if (handlers.size < 3 || errorHandler === undefined) return;
+    for (const frame of queued.splice(0)) handlers.get(frame.event)?.(frame.data);
+  };
+  return {
+    onEvent: (event, handler) => {
+      handlers.set(event, handler);
+      flush();
+    },
+    onError: (handler) => {
+      errorHandler = handler;
+      flush();
+    },
+    close: () => {},
+  };
+};
+const sourcedLive = await Effect.runPromise(
+  Effect.scoped(
+    Effect.gen(function* () {
+      const read = yield* sourceFromEventSource({ url: "/__decisions", open: fakeEventSource, capacity: 2 }).read;
+      const live = yield* Stream.runCollect(Stream.take(read.live, 2));
+      return Array.from(live).map((record) => record.record.evaluationId);
+    }),
+  ),
+);
+expect(
+  "sourceFromEventSource keeps the newest capacity live frames",
+  sourcedLive.join(),
+  liveDecisions.slice(3).map((decision) => decision.evaluationId).join(),
+);
+let opened = false;
+const sourceRefusal = refusalOf(() =>
+  sourceFromEventSource({
+    url: "/__decisions",
+    open: () => {
+      opened = true;
+      return fakeEventSource();
+    },
+    capacity: 0,
+  }),
+);
+expect(
+  "sourceFromEventSource refuses a capacity of zero",
+  sourceRefusal.includes("sourceFromEventSource: capacity must be a positive integer"),
+  true,
+);
+expect("sourceFromEventSource refuses before it opens", opened, false);
 
 // A feed takes its inputs only through \`configure\`: each alias is \`true\` only when the packed constructor
 // has no parameter, so a constructor that takes one makes the \`true\` below a compile error.
@@ -1246,7 +1380,7 @@ if (failures.length === 0) {
 }
 
 // The consumer runs under a module hook that hands it `@qadi/devtools` with each make*Feed wrapped
-// to record its name when called, `@qadi/core` with each `RUNTIME_PROBES` name wrapped to record
+// to record its name when called (and each `DEVTOOLS_RUNTIME_PROBES` name beside it), `@qadi/core` with each `RUNTIME_PROBES` name wrapped to record
 // its name when called or read, and `@qadi/react` with each `REACT_RUNTIME_PROBES` function wrapped
 // to record its name and the shape of its first argument when called, so the probe guard below
 // reads what the run used rather than what the fixture spells. The hook reads the feed names from
@@ -1256,6 +1390,7 @@ writeFileSync(
   join(SANDBOX, "probe-hooks.mjs"),
   `const SCHEMES = { "@qadi/devtools": "qadi-feed-calls:", "@qadi/core": "qadi-core-reads:", "@qadi/react": "qadi-react-calls:" };
 const RUNTIME_PROBES = ${JSON.stringify(RUNTIME_PROBES)};
+const DEVTOOLS_RUNTIME_PROBES = ${JSON.stringify(DEVTOOLS_RUNTIME_PROBES)};
 const REACT_FUNCTIONS = ${JSON.stringify([...new Set(REACT_RUNTIME_PROBES.map((probe) => probe.split(":")[0]))])};
 const OUT = ${JSON.stringify(new URL(`file://${join(SANDBOX, "out")}/`).href)};
 export const resolve = async (specifier, context, next) => {
@@ -1270,7 +1405,7 @@ export const load = async (url, context, next) => {
   const keys = Object.keys(await import(real));
   const names =
     scheme === SCHEMES["@qadi/devtools"]
-      ? keys.filter((key) => /^make\\w*Feed$/.test(key))
+      ? keys.filter((key) => /^make\\w*Feed$/.test(key) || DEVTOOLS_RUNTIME_PROBES.includes(key))
       : scheme === SCHEMES["@qadi/react"]
         ? REACT_FUNCTIONS.filter((name) => keys.includes(name))
         : RUNTIME_PROBES.filter((name) => keys.includes(name));
@@ -1342,6 +1477,10 @@ if (consumerReady) {
     if (absent.length > 0) {
       fail(`the packed @qadi/core root does not export ${absent.join(", ")}; its runtime probe would be vacuous`);
     }
+    const devtoolsAbsent = DEVTOOLS_RUNTIME_PROBES.filter((name) => !(packed.devtools ?? []).includes(name));
+    if (devtoolsAbsent.length > 0) {
+      fail(`the packed @qadi/devtools root does not export ${devtoolsAbsent.join(", ")}; its runtime probe would be vacuous`);
+    }
     const reactFunctions = [...new Set([...REACT_RUNTIME_PROBES.map((probe) => probe.split(":")[0]), ...REFUSED_CALL_PROBES.keys()])];
     const reactAbsent = reactFunctions.filter((name) => !(packed.react ?? []).includes(name));
     if (reactAbsent.length > 0) {
@@ -1383,6 +1522,12 @@ if (consumerReady) {
     if (unprobed.length > 0) {
       fail(
         `the consumer fixture never calls ${unprobed.join(", ")}: every make*Feed the packed @qadi/devtools root exports must be probed`,
+      );
+    }
+    const devtoolsUncalled = DEVTOOLS_RUNTIME_PROBES.filter((name) => !called.has(name));
+    if (devtoolsUncalled.length > 0) {
+      fail(
+        `the consumer fixture never calls ${devtoolsUncalled.join(", ")}: every devtools runtime probe of the packed @qadi/devtools root must be called by the run`,
       );
     }
     const unused = RUNTIME_PROBES.filter((name) => !called.has(name));
