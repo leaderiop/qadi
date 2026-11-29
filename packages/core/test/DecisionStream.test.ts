@@ -642,7 +642,7 @@ describe("decodeDecisionStream — the prelude (ADR-QD-097)", () => {
         }),
       ));
 
-    it.effect("a timeout interrupts only a waiting pull: nothing pulled is lost, and the next frame is live", () =>
+    it.effect("a timeout interrupts no read of the frames: nothing taken is lost, and the next frame is live", () =>
       Effect.scoped(
         Effect.gen(function* () {
           const source = yield* Queue.unbounded<ReceivedFrame, Cause.Done>();

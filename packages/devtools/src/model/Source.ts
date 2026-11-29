@@ -171,9 +171,9 @@ export const sourceFromEventSource = (options: {
 
   return {
     read: Effect.gen(function* () {
-      // Unbounded, and kept small by core's reader, which drains it while waiting for
-      // the prelude and through its live feeder after, so it holds only what arrived
-      // since that fiber last ran; a count bound here would truncate the prelude (ADR-QD-220).
+      // Unbounded, and kept small by core's reader, whose one collector fiber drains it
+      // while waiting for the prelude and after, so it holds only what arrived since
+      // that fiber last ran; a count bound here would truncate the prelude (ADR-QD-220).
       const frames = yield* Queue.unbounded<ReceivedFrame>();
       // The connection lives exactly as long as the read's scope, so closing
       // the panel closes it rather than leaving a browser retrying a stream

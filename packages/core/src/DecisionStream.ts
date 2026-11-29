@@ -32,9 +32,13 @@
  * (`decode(encode(log))` is the log's read) and the resume that the old order
  * broke are properties of this module's own tests.
  */
+import type * as Cause from "effect/Cause";
+import * as Deferred from "effect/Deferred";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as Option from "effect/Option";
+import * as Queue from "effect/Queue";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
@@ -230,10 +234,15 @@ const DEFAULT_SYNC_TIMEOUT: Duration.Input = "2 seconds";
  * frames held while waiting and everything after `synced`, is a sliding queue of
  * `capacity` frames, a reconnect's `synced` included until it is skipped, so a
  * reader more than `capacity` live frames behind loses the oldest it has not
- * pulled, silently, as `DecisionLog.live` does. A frames stream whose pull has an
- * effect in flight when syncTimeout elapses can lose that one element; a queue- or
- * iterable-backed stream loses nothing. A `capacity` that is not a positive
- * integer throws at the call, and the effect still never fails (ADR-QD-220).
+ * pulled, silently, as `DecisionLog.live` does. A `capacity` that is not a
+ * positive integer throws at the call, and the effect still never fails
+ * (ADR-QD-220).
+ *
+ * **One fiber reads the frames**, forked into the read's scope, and nothing
+ * interrupts it but that scope: `syncTimeout` ends only the wait. So no upstream
+ * effect is cut short or run twice, a source opened by `Stream.unwrap` is opened
+ * once, a concurrent stage in the frames is never interrupted, and no frame is
+ * lost to the timeout, whatever the frames stream is.
  *
  * **`synced`'s count is not read** (ARCH-28 D-28-e). Inside one connection the
  * transport delivers every frame the writer sent, and `decodeRecord` reports each
@@ -296,71 +305,78 @@ const readFrames = Effect.fn("qadi.decisionStream.decode")(function* (
   syncTimeout: Duration.Input,
   capacity: number,
 ): Effect.fn.Return<DecisionStreamRead, never, Scope.Scope> {
-  // A pulled stream, not a queue, so the prelude is never bounded and a chunk is
-  // never split before `synced`: frames after `synced` in the same chunk start the
-  // live half in order rather than being dropped or filed as backlog.
-  const pull = yield* Stream.toPull(frames);
-  const decode = (frame: ReceivedFrame) =>
-    Effect.map(decodeRecord(frame.data), (record) => Result.fromOption(record, () => undefined));
-
-  // Frames taken while waiting for the prelude, in arrival order. Kept outside
-  // the timed wait, so a timeout loses none of them: they go to the live half.
+  // A sliding queue, so the collector drains the frames whether or not `live` is
+  // pulled and a reader that falls behind loses the oldest, as the server's
+  // `PubSub.sliding` does.
+  const live = yield* Queue.sliding<ReceivedFrame, Cause.Done>(capacity);
+  const waited = yield* Deferred.make<void>();
+  // Frames taken while waiting for the prelude, in arrival order.
   const early: Array<ReceivedFrame> = [];
-  const wait: {
-    phase: "waiting" | "synced";
-    rest: ReadonlyArray<ReceivedFrame>;
-    after: Stream.Stream<ReceivedFrame>;
-  } = { phase: "waiting", rest: [], after: Stream.fromPull(Effect.succeed(pull)) };
-  const absorb = (chunk: ReadonlyArray<ReceivedFrame>): void => {
-    for (const [index, frame] of chunk.entries()) {
+  // Changed only inside one synchronous step, by the collector or by the reader,
+  // so no batch can land between reading the phase and changing it.
+  const state: { synced: boolean; live: boolean; ended: Exit.Exit<void> | undefined } = {
+    synced: false,
+    live: false,
+    ended: undefined,
+  };
+  const end = (exit: Exit.Exit<void>): void => {
+    if (Exit.isSuccess(exit)) Queue.endUnsafe(live);
+    else Queue.failCauseUnsafe(live, exit.cause);
+  };
+  const goLive = (start: ReadonlyArray<ReceivedFrame>): void => {
+    state.live = true;
+    Queue.offerAllUnsafe(live, start);
+    if (state.ended !== undefined) end(state.ended);
+  };
+  const collect = (batch: ReadonlyArray<ReceivedFrame>): void => {
+    if (state.live) {
+      Queue.offerAllUnsafe(live, batch);
+      return;
+    }
+    for (const [index, frame] of batch.entries()) {
       if (frame.event === "synced") {
-        wait.rest = chunk.slice(index + 1);
-        wait.phase = "synced";
+        // The prelude is complete: the held messages, then the rest of the batch, start the live half.
+        state.synced = true;
+        goLive([...early.filter(isMessage), ...batch.slice(index + 1)]);
+        Deferred.doneUnsafe(waited, Exit.void);
         return;
       }
       holdEarly(early, frame, capacity);
     }
   };
-  // Masked, so a timeout interrupts only a pull that is waiting: a chunk already
-  // pulled is absorbed whole and loses nothing.
-  const awaitPrelude = Effect.uninterruptibleMask((restore) => {
-    const next: Effect.Effect<void> = Effect.flatMap(Effect.orElseSucceed(restore(pull), () => undefined), (chunk) => {
-      // The frames ended before a prelude: the same as none arriving.
-      if (chunk === undefined) {
-        wait.after = Stream.empty;
-        return Effect.void;
-      }
-      absorb(chunk);
-      return wait.phase === "waiting" ? next : Effect.void;
-    });
-    return next;
-  });
-  yield* Effect.timeoutOption(awaitPrelude, syncTimeout);
-
-  // A sliding queue, so its forked feeder drains the frames whether or not `live`
-  // is pulled and a reader that falls behind loses the oldest, as the server's
-  // `PubSub.sliding` does.
-  const liveFrom = (start: ReadonlyArray<ReceivedFrame>) =>
-    Effect.map(
-      Stream.toQueue(Stream.concat(Stream.fromIterable(start), wait.after), { capacity, strategy: "sliding" }),
-      (queue) =>
-        Stream.fromQueue(queue).pipe(
-          // A `synced` on the live half is a reconnect's, and it took a slot: nothing to decode.
-          Stream.filter((frame) => frame.event !== "synced"),
-          Stream.filterMapEffect(decode),
-        ),
-    );
-
+  // One fiber reads the frames for as long as the read lives, and the timeout
+  // never interrupts it, so no upstream effect is cut short or run twice.
+  yield* Effect.forkScoped(
+    Effect.onExit(
+      Stream.runForEachArray(frames, (batch) => Effect.sync(() => collect(batch))),
+      (exit) =>
+        Effect.sync(() => {
+          state.ended = exit;
+          if (state.live) end(exit);
+          // The frames ended before a prelude: the same as none arriving.
+          else Deferred.doneUnsafe(waited, Exit.void);
+        }),
+    ),
+    { startImmediately: true },
+  );
+  yield* Effect.timeoutOption(Deferred.await(waited), syncTimeout);
   // No prelude in time, or the frames ended: the backlog is absent and every held
   // frame is live, so the bound applies to all of them.
-  if (wait.phase !== "synced") return { live: yield* liveFrom(early) };
+  yield* Effect.sync(() => {
+    if (!state.live) goLive(early);
+  });
+
+  const stream = Stream.fromQueue(live).pipe(
+    // A `synced` on the live half is a reconnect's, and it took a slot: nothing to decode.
+    Stream.filter((frame) => frame.event !== "synced"),
+    Stream.filterMapEffect((frame: ReceivedFrame) =>
+      Effect.map(decodeRecord(frame.data), (record) => Result.fromOption(record, () => undefined))),
+  );
+  if (!state.synced) return { live: stream };
 
   // The prelude completed: its `backlog` frames are the backlog, and a `message`
   // frame that arrived before `synced` is live, not history.
   const backlog = yield* Effect.forEach(early.filter((frame) => frame.event === "backlog"), (frame) =>
     decodeRecord(frame.data));
-  return {
-    backlog: backlog.flatMap(Option.toArray).toSorted(storedRecordOrder),
-    live: yield* liveFrom([...early.filter(isMessage), ...wait.rest]),
-  };
+  return { backlog: backlog.flatMap(Option.toArray).toSorted(storedRecordOrder), live: stream };
 });
