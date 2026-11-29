@@ -25,11 +25,15 @@
  * modules and `PortAccess.ts`, not importable from outside `@qadi/core`.
  */
 import * as Result from "effect/Result";
+import * as Schema from "effect/Schema";
 import { MissingResourceId } from "./Errors.ts";
 import type { ResourceId } from "./Identity.ts";
 import type { ScopedName } from "./PortDescription.ts";
 import { resourceIdOf } from "./Resource.ts";
 import type { Resource } from "./Resource.ts";
+
+/** Whether a leaf's name is one `MissingResourceId.relation` admits. */
+const isName = Schema.is(Schema.String);
 
 /** A policy leaf that says whether it asks about one resource or the subject alone. */
 interface ScopedLeaf {
@@ -59,7 +63,9 @@ export const scopedResourceIdOf = (
  * (`readScoped`) has it without a second test. `named` is the port's description,
  * whose `leafName` states the event, the relation or the meaning `leaf` asks
  * about; it is called only when the request is refused, so a request with its id
- * does no work for the name.
+ * does no work for the name. The error carries the name exactly when it is a
+ * string, so a leaf an untyped caller built with any other name still fails as
+ * `MissingResourceId`, never as a throw or a defect.
  */
 export function requireResourceId<L>(
   scoped: { readonly scope: "Resource" },
@@ -79,7 +85,9 @@ export function requireResourceId<L>(
   named: ScopedName<L>,
   leaf: L,
 ): Result.Result<ResourceId | undefined, MissingResourceId> {
-  return isResourceScoped(scoped) && resourceId === undefined
-    ? Result.fail(new MissingResourceId({ relation: named.leafName(leaf) }))
-    : Result.succeed(resourceId);
+  if (isResourceScoped(scoped) && resourceId === undefined) {
+    const name = named.leafName(leaf);
+    return Result.fail(new MissingResourceId(isName(name) ? { relation: name } : {}));
+  }
+  return Result.succeed(resourceId);
 }

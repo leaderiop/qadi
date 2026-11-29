@@ -104,12 +104,16 @@ export class RelationshipResolveError extends Schema.TaggedError<RelationshipRes
  * under `scope: "Resource"`. One error rather than two: it is the same failure with
  * the same diagnosis, and a second code meaning the same thing would be worse
  * than a field named for the more general case.
+ *
+ * `relation` is set exactly when the name the leaf asks about is a string, so a
+ * leaf an untyped caller built with any other name still fails as this error and
+ * never as a defect.
  */
 export class MissingResourceId extends Schema.TaggedError<MissingResourceId>()(
   "MissingResourceId",
   {
-    /** The relation or event the policy asked about. */
-    relation: Schema.String,
+    /** The event, the relation or the meaning the policy asked about, when it is a string. */
+    relation: Schema.optional(Schema.String),
   },
 ) {}
 

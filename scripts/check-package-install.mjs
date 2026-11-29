@@ -598,6 +598,7 @@ import {
   isHeld,
   type LeafOutcome,
   type LeafRequests,
+  type MissingResourceId,
   permission,
   PORT_FIXTURES,
   PORT_NAMES,
@@ -775,6 +776,10 @@ expect(
   Result.match(actedOutcomeFromEvents([], actedResource, noResource), actedOf),
   "MissingResourceId",
 );
+// \`MissingResourceId.relation\` is optional: this compiles only when \`undefined\` is one of
+// its values, the error a leaf whose name is not a string fails with.
+const absentRelation: Extract<MissingResourceId["relation"], undefined> = undefined;
+expect("a MissingResourceId's relation may be absent", absentRelation, undefined);
 
 // @qadi/devtools ships TWO entry points, and check 3's import probe only
 // reaches package roots — so the second one is exercised here or nowhere.

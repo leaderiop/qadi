@@ -120,177 +120,177 @@ Totals: 682 titles and 1149 assertions in eleven files.
 | `packages/http/test/QadiHttpError.test.ts` | the projection of a real AccessDenied drops the trace before the encoder | kept | |
 | `packages/http/test/QadiHttpError.test.ts` | every HttpApi wire schema encodes only its declared fields | kept | |
 | `packages/http/test/QadiHttpError.test.ts` | ${tag}: exact key set, and none of the sensitive values | kept | |
-| `packages/core/test/SinkCodec.test.ts` | a record survives the wire | open | |
-| `packages/core/test/SinkCodec.test.ts` | an allow round-trips through validation | open | |
-| `packages/core/test/SinkCodec.test.ts` | a path-shaped, wildcarded field spec round-trips opaquely | open | |
-| `packages/core/test/SinkCodec.test.ts` | a denial keeps its reason | open | |
-| `packages/core/test/SinkCodec.test.ts` | an obligation record round-trips | open | |
-| `packages/core/test/SinkCodec.test.ts` | a nested policy and trace survive | open | |
-| `packages/core/test/SinkCodec.test.ts` | optional fields normalise | open | |
-| `packages/core/test/SinkCodec.test.ts` | an explicitly-undefined optional arrives absent, and reads the same | open | |
-| `packages/core/test/SinkCodec.test.ts` | every error variant crosses, and its stable code is derivable from _tag | open | |
-| `packages/core/test/SinkCodec.test.ts` | each one round-trips to the same tag and fields | open | |
-| `packages/core/test/SinkCodec.test.ts` | an Error cause survives round-trip recognizably, via Schema.Defect | open | |
-| `packages/core/test/SinkCodec.test.ts` | a cause that cannot be JSON-represented does not take the record down | open | |
-| `packages/core/test/SinkCodec.test.ts` | every literal the wire admits is exercised | open | |
-| `packages/core/test/SinkCodec.test.ts` | each cache outcome round-trips | open | |
-| `packages/core/test/SinkCodec.test.ts` | each obligation outcome round-trips | open | |
-| `packages/core/test/SinkCodec.test.ts` | an absent optional is absent from the JSON text, not written as undefined or null | open | |
-| `packages/core/test/SinkCodec.test.ts` | an absent MissingAction expectation is absent on the JSON wire | open | |
-| `packages/core/test/SinkCodec.test.ts` | a present MissingAction expectation is carried onto the JSON wire | open | |
-| `packages/core/test/SinkCodec.test.ts` | the wire is untrusted | open | |
-| `packages/core/test/SinkCodec.test.ts` | a malformed payload fails rather than half-building a record | open | |
-| `packages/core/test/SinkCodec.test.ts` | an unknown tag is refused | open | |
-| `packages/core/test/SinkCodec.test.ts` | a pre-0.10 Decision record with no subjectId is UnsupportedVersion, never given a sentinel subject | open | |
-| `packages/core/test/SinkCodec.test.ts` | a policy that is not a policy is refused | open | |
-| `packages/core/test/SinkCodec.test.ts` | a decode refuses an error payload missing a field its tag requires | open | |
-| `packages/core/test/SinkCodec.test.ts` | a Deny arriving with no reason is refused, not given an invented one | open | |
-| `packages/core/test/SinkCodec.test.ts` | an Allow carrying a reason is refused | open | |
-| `packages/core/test/SinkCodec.test.ts` | the wire's recursive positions are depth-bounded before Schema recurses | open | |
-| `packages/core/test/SinkCodec.test.ts` | a policy nested past MAX_DECODE_DEPTH fails typed, naming the bound | open | |
-| `packages/core/test/SinkCodec.test.ts` | a trace nested past MAX_DECODE_DEPTH fails typed, naming the bound | open | |
-| `packages/core/test/SinkCodec.test.ts` | a policy nested well within the bound still decodes | open | |
-| `packages/core/test/SinkCodec.test.ts` | an extreme depth (60,000) fails through the Effect channel, never as a defect | open | |
-| `packages/core/test/SinkCodec.test.ts` | decodeSinkRecord rejects an excess property inside its embedded Policy, matching Policy.ts | open | |
-| `packages/core/test/SinkCodec.test.ts` | a typo'd field inside the embedded policy is a decode failure, not a silent drop | open | |
-| `packages/core/test/SinkCodec.test.ts` | the positive control: the same embedded policy with no excess key still decodes | open | |
-| `packages/core/test/SinkCodec.test.ts` | decodeSinkRecord ignores an unknown envelope key and refuses one anywhere nested | open | |
-| `packages/core/test/SinkCodec.test.ts` | a record with an unknown top-level key decodes, to the record without it (a newer sender) | open | |
-| `packages/core/test/SinkCodec.test.ts` | an obligation record with an unknown top-level key decodes | open | |
-| `packages/core/test/SinkCodec.test.ts` | an unknown key inside the decision is still refused | open | |
-| `packages/core/test/SinkCodec.test.ts` | an unknown key inside the error is still refused | open | |
-| `packages/core/test/SinkCodec.test.ts` | an unknown key inside the embedded policy is still refused, beside an ignored envelope key | open | |
-| `packages/core/test/SinkCodec.test.ts` | an array is not an envelope: refused, never projected into an empty record | open | |
-| `packages/core/test/SinkCodec.test.ts` | a stored `at` of 1e400 or -1e400 (which JSON.parse reads as ±Infinity) is Malformed: the inbound twin of wireHazard's NonFinite | open | |
-| `packages/core/test/SinkCodec.test.ts` | an in-memory record with `at: NaN` is Malformed | open | |
-| `packages/core/test/SinkCodec.test.ts` | encodeSinkRecord — the outbound operation (ARCH-09) | open | |
-| `packages/core/test/SinkCodec.test.ts` | a resolver cause crosses through Schema.Defect(), never refused | open | |
-| `packages/core/test/SinkCodec.test.ts` | an Error cause becomes {name, message} | open | |
-| `packages/core/test/SinkCodec.test.ts` | a cyclic cause is accepted with the cycle dropped | open | |
-| `packages/core/test/SinkCodec.test.ts` | a BigInt cause becomes "10n" | open | |
-| `packages/core/test/SinkCodec.test.ts` | NaN in a cause becomes null | open | |
-| `packages/core/test/SinkCodec.test.ts` | the HTTP-client error becomes {name, message} | open | |
-| `packages/core/test/SinkCodec.test.ts` | a value that would not round-trip is refused, with its path | open | |
-| `packages/core/test/SinkCodec.test.ts` | a cyclic resource is Circular where the repeat is met | open | |
-| `packages/core/test/SinkCodec.test.ts` | a Set in the resource is Opaque Set | open | |
-| `packages/core/test/SinkCodec.test.ts` | a Map, a RegExp, binary data, a Promise and a boxed primitive are each Opaque, by kind | open | |
-| `packages/core/test/SinkCodec.test.ts` | a HasCustom.params holding a BigInt is Unrepresentable bigint under [policy, params] | open | |
-| `packages/core/test/SinkCodec.test.ts` | a function and a symbol are Unrepresentable, by kind | open | |
-| `packages/core/test/SinkCodec.test.ts` | an object with an enumerable symbol key is Unrepresentable symbol — JSON drops the key | open | |
-| `packages/core/test/SinkCodec.test.ts` | NaN and the infinities in the resource are NonFinite | open | |
-| `packages/core/test/SinkCodec.test.ts` | an invalid Date is NonFinite | open | |
-| `packages/core/test/SinkCodec.test.ts` | an undefined array element is Unrepresentable undefined-element | open | |
-| `packages/core/test/SinkCodec.test.ts` | a URL is Opaque CustomToJSON | open | |
-| `packages/core/test/SinkCodec.test.ts` | an Error inside the resource is Opaque Error | open | |
-| `packages/core/test/SinkCodec.test.ts` | any other built-in is Opaque OtherBuiltIn | open | |
-| `packages/core/test/SinkCodec.test.ts` | a throwing getter is EncodeFailed, never a throw | open | |
-| `packages/core/test/SinkCodec.test.ts` | a thrown value that cannot even be described is still EncodeFailed, never a throw | open | |
-| `packages/core/test/SinkCodec.test.ts` | a thrown Error whose message is not a string is EncodeFailed with its string form | open | |
-| `packages/core/test/SinkCodec.test.ts` | the refusal names the record it refused | open | |
-| `packages/core/test/SinkCodec.test.ts` | what is accepted | open | |
-| `packages/core/test/SinkCodec.test.ts` | an undefined property arrives with the key absent | open | |
-| `packages/core/test/SinkCodec.test.ts` | a valid Date arrives as its ISO string | open | |
-| `packages/core/test/SinkCodec.test.ts` | a shared, non-cyclic child reached twice is accepted | open | |
-| `packages/core/test/SinkCodec.test.ts` | every finite number is accepted, zero and negatives included | open | |
-| `packages/core/test/SinkCodec.test.ts` | a HasCustom.params that is itself JSON-safe is accepted | open | |
-| `packages/core/test/SinkCodec.test.ts` | an ObligationRecord is accepted as it is | open | |
-| `packages/core/test/SinkCodec.test.ts` | depth is bounded by what a receiver accepts, and the encode cannot overflow | open | |
-| `packages/core/test/SinkCodec.test.ts` | a 5,000-deep policy is TooDeep at [policy], with no throw | open | |
-| `packages/core/test/SinkCodec.test.ts` | a cyclic policy is Circular at [policy] | open | |
-| `packages/core/test/SinkCodec.test.ts` | a hand-built 300-deep trace is TooDeep at [outcome, decision, trace] | open | |
-| `packages/core/test/SinkCodec.test.ts` | an allOf×130 record — one a receiver refuses — is TooDeep | open | |
-| `packages/core/test/SinkCodec.test.ts` | an allOf×90 record succeeds | open | |
-| `packages/core/test/SinkCodec.test.ts` | a deep resource is TooDeep at the first value past the bound | open | |
-| `packages/core/test/SinkCodec.test.ts` | a policy exactly MAX_DECODE_DEPTH deep is TooDeep at the path one past the bound | open | |
-| `packages/core/test/SinkCodec.test.ts` | a trace exactly MAX_DECODE_DEPTH deep is TooDeep at the path one past the bound | open | |
-| `packages/core/test/SinkCodec.test.ts` | properties | open | |
-| `packages/core/test/SinkCodec.test.ts` | totality: encodeSinkRecord never throws, over hostile resources, params and causes (INV-QD-097) | open | |
-| `packages/core/test/SinkCodec.test.ts` | agreement: a resource is TooDeep exactly when the receiver's depth guard would refuse the wire | open | |
-| `packages/core/test/SinkCodec.test.ts` | decodeSinkRecord — the inbound operation (ARCH-09) | open | |
-| `packages/core/test/SinkCodec.test.ts` | each reason | open | |
-| `packages/core/test/SinkCodec.test.ts` | text that does not parse is NotJson | open | |
-| `packages/core/test/SinkCodec.test.ts` | a 60,000-deep input is TooDeep, naming the bound, and nothing throws | open | |
-| `packages/core/test/SinkCodec.test.ts` | an unknown tag is Malformed | open | |
-| `packages/core/test/SinkCodec.test.ts` | an input that is not an object is Malformed, not a version question | open | |
-| `packages/core/test/SinkCodec.test.ts` | an object naming no version is UnsupportedVersion, with version undefined | open | |
-| `packages/core/test/SinkCodec.test.ts` | a typo'd field inside the embedded policy is Malformed, not a silent drop (CCR-QD-139) | open | |
-| `packages/core/test/SinkCodec.test.ts` | a refusal is a SinkRecordNotDecodable with its own stable code | open | |
-| `packages/core/test/SinkCodec.test.ts` | the value form agrees with the text form | open | |
-| `packages/core/test/SinkCodec.test.ts` | what the receiver keeps doing | open | |
-| `packages/core/test/SinkCodec.test.ts` | a pre-0.10 Decision record with no subjectId is UnsupportedVersion, never given a sentinel subject | open | |
-| `packages/core/test/SinkCodec.test.ts` | a Deny with no reason is refused | open | |
-| `packages/core/test/SinkCodec.test.ts` | an Allow carrying a reason is refused | open | |
-| `packages/core/test/SinkCodec.test.ts` | a record naming no outcome is refused, not given an invented error (ticket 96) | open | |
-| `packages/core/test/SinkCodec.test.ts` | a pre-0.10 record naming both outcomes is refused, not silently given one (ticket 155) | open | |
-| `packages/core/test/SinkCodec.test.ts` | an Error cause comes back as an Error carrying its message | open | |
-| `packages/core/test/SinkCodec.test.ts` | properties | open | |
-| `packages/core/test/SinkCodec.test.ts` | round trip: whatever encodeSinkRecordString emits, decodeSinkRecordString rebuilds, up to the named normalisations (INV-QD-096) | open | |
-| `packages/core/test/SinkCodec.test.ts` | every record shape round-trips (ARCH-71) | open | |
-| `packages/core/test/SinkCodec.test.ts` | an optional key is present after the trip exactly when it held a value, and every envelope key survives | open | |
-| `packages/core/test/SinkCodec.test.ts` | one version: any record's pre-0.10 bytes are UnsupportedVersion, never upgraded into a record | open | |
-| `packages/core/test/SinkCodec.test.ts` | totality: decodeSinkRecordString never throws, over any string (INV-QD-097) | open | |
-| `packages/core/test/SinkCodec.test.ts` | totality: decodeSinkRecord never throws, over any JSON value (INV-QD-097) | open | |
-| `packages/core/test/SinkCodec.test.ts` | v2 bytes: the writer writes the version-2 goldens | open | |
-| `packages/core/test/SinkCodec.test.ts` | a decided record | open | |
-| `packages/core/test/SinkCodec.test.ts` | a Failed record | open | |
-| `packages/core/test/SinkCodec.test.ts` | a Failed record whose resolver cause is an Error | open | |
-| `packages/core/test/SinkCodec.test.ts` | an obligation record | open | |
-| `packages/core/test/SinkCodec.test.ts` | an obligation record carrying subjectId, action and resourceId | open | |
-| `packages/core/test/SinkCodec.test.ts` | a decision carrying resource, action and cache | open | |
-| `packages/core/test/SinkCodec.test.ts` | decodeSinkRecord reads wire version 2, and only it | open | |
-| `packages/core/test/SinkCodec.test.ts` | ${name}: the v2 bytes decode to the record that was encoded | open | |
-| `packages/core/test/SinkCodec.test.ts` | a row written before the identity keys decodes with them absent, and re-encodes byte-identically | open | |
-| `packages/core/test/SinkCodec.test.ts` | an obligation row's identity keys survive a round trip as typed values | open | |
-| `packages/core/test/SinkCodec.test.ts` | a v2 record with an unknown top-level key decodes; a stray pre-0.10 `decided` beside `outcome` is one | open | |
-| `packages/core/test/SinkCodec.test.ts` | a malformed v2 outcome is Malformed | open | |
-| `packages/core/test/SinkCodec.test.ts` | name | open | |
-| `packages/core/test/SinkCodec.test.ts` | no subjectId: required in version 2 | open | |
-| `packages/core/test/SinkCodec.test.ts` | any other version, or none, is UnsupportedVersion, naming what was sent and what is read | open | |
-| `packages/core/test/SinkCodec.test.ts` | version: ${JSON.stringify(version)} | open | |
-| `packages/core/test/SinkCodec.test.ts` | no version key at all: version undefined | open | |
-| `packages/core/test/SinkCodec.test.ts` | the supported version is 2, alone | open | |
-| `packages/core/test/SinkCodec.test.ts` | the read set, written out: supported is [2], and version 2 decodes | open | |
-| `packages/core/test/SinkCodec.test.ts` | no version key: supported is [2], written out | open | |
-| `packages/core/test/SinkCodec.test.ts` | version 1: supported is [2], written out | open | |
-| `packages/core/test/SinkCodec.test.ts` | version 3: supported is [2], written out | open | |
-| `packages/core/test/SinkCodec.test.ts` | the string 2: supported is [2], written out | open | |
-| `packages/core/test/SinkCodec.test.ts` | version 2, written out, decodes | open | |
-| `packages/core/test/SinkCodec.test.ts` | every version in the read set decodes: ${version} | open | |
-| `packages/core/test/SinkCodec.test.ts` | pre-0.10 bytes (wire version 1) are refused whole, never upgraded (0.11.0) | open | |
-| `packages/core/test/SinkCodec.test.ts` | ${name} is UnsupportedVersion, version undefined | open | |
-| `packages/core/test/SinkCodec.test.ts` | the same record labelled version 1 is UnsupportedVersion, version 1 | open | |
-| `packages/core/test/SinkCodec.test.ts` | property: a v2 record naming no outcome, a malformed one, or an unknown nested key never decodes, and never throws (INV-QD-098) | open | |
-| `packages/core/test/SinkCodec.test.ts` | the stored-record envelope (ARCH-11 D-11-e) | open | |
-| `packages/core/test/SinkCodec.test.ts` | a decision, a failure and an obligation record round-trip with three labels | open | |
-| `packages/core/test/SinkCodec.test.ts` | the rebuilt record keeps its class, and a failure's cause is preserved | open | |
-| `packages/core/test/SinkCodec.test.ts` | the environment is the producer's and survives unchanged, whatever it says | open | |
-| `packages/core/test/SinkCodec.test.ts` | pins the encoded envelope | open | |
-| `packages/core/test/SinkCodec.test.ts` | an unknown top-level envelope key is ignored, as on the record (ADR-QD-096 D-15-c) | open | |
-| `packages/core/test/SinkCodec.test.ts` | an envelope with a bad environment or no record is Malformed | open | |
-| `packages/core/test/SinkCodec.test.ts` | each envelope refusal names its own reason | open | |
-| `packages/core/test/SinkCodec.test.ts` | a record the envelope carries is decoded by decodeSinkRecord's rules | open | |
-| `packages/core/test/SinkCodec.test.ts` | a bare record — what a server older than 0.10 sends — is refused as Malformed, never stamped | open | |
-| `packages/core/test/SinkCodec.test.ts` | a non-JSON-safe resource is refused, not thrown | open | |
-| `packages/core/test/SinkCodec.test.ts` | a backlog served through the envelope decodes element by element | open | |
-| `packages/core/test/SinkCodec.test.ts` | ARCH-71: the encoded value keeps today's keys | open | |
-| `packages/core/test/SinkCodec.test.ts` | ${name}: today's ordered keys, none undefined | open | |
-| `packages/core/test/SinkCodec.test.ts` | the Malformed message decodeSinkRecord gives, written out | open | |
-| `packages/core/test/SinkCodec.test.ts` | at is Infinity | open | |
-| `packages/core/test/SinkCodec.test.ts` | at is NaN | open | |
-| `packages/core/test/SinkCodec.test.ts` | an unknown decision _tag | open | |
-| `packages/core/test/SinkCodec.test.ts` | a subjectId that is not a string | open | |
-| `packages/core/test/SinkCodec.test.ts` | no outcome | open | |
-| `packages/core/test/SinkCodec.test.ts` | a stray second outcome | open | |
-| `packages/core/test/SinkCodec.test.ts` | a typo inside the embedded policy | open | |
-| `packages/core/test/SinkCodec.test.ts` | decodeSinkRecordWithJson: the record and its JSON form from one decode | open | |
-| `packages/core/test/SinkCodec.test.ts` | each version-2 golden reads to its record and to its own text | open | |
-| `packages/core/test/SinkCodec.test.ts` | an unknown envelope key is absent from the JSON form | open | |
-| `packages/core/test/SinkCodec.test.ts` | a record whose keys are reversed gives its JSON form in schema order | open | |
-| `packages/core/test/SinkCodec.test.ts` | an explicit undefined optional field keeps its key | open | |
-| `packages/core/test/SinkCodec.test.ts` | it refuses exactly what decodeSinkRecord refuses | open | |
-| `packages/core/test/SinkCodec.test.ts` | an error member a refused request could not fill stays absent across the wire | open | |
-| `packages/core/test/SinkCodec.test.ts` | a SignatureHistoryUnavailable with no subject id round-trips without one | open | |
-| `packages/core/test/SinkCodec.test.ts` | a DecisionHistoryUnavailable with no event round-trips without one | open | |
+| `packages/core/test/SinkCodec.test.ts` | a record survives the wire | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an allow round-trips through validation | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a path-shaped, wildcarded field spec round-trips opaquely | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a denial keeps its reason | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an obligation record round-trips | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a nested policy and trace survive | kept | |
+| `packages/core/test/SinkCodec.test.ts` | optional fields normalise | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an explicitly-undefined optional arrives absent, and reads the same | kept | |
+| `packages/core/test/SinkCodec.test.ts` | every error variant crosses, and its stable code is derivable from _tag | kept | |
+| `packages/core/test/SinkCodec.test.ts` | each one round-trips to the same tag and fields | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an Error cause survives round-trip recognizably, via Schema.Defect | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a cause that cannot be JSON-represented does not take the record down | kept | |
+| `packages/core/test/SinkCodec.test.ts` | every literal the wire admits is exercised | kept | |
+| `packages/core/test/SinkCodec.test.ts` | each cache outcome round-trips | kept | |
+| `packages/core/test/SinkCodec.test.ts` | each obligation outcome round-trips | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an absent optional is absent from the JSON text, not written as undefined or null | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an absent MissingAction expectation is absent on the JSON wire | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a present MissingAction expectation is carried onto the JSON wire | kept | |
+| `packages/core/test/SinkCodec.test.ts` | the wire is untrusted | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a malformed payload fails rather than half-building a record | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an unknown tag is refused | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a pre-0.10 Decision record with no subjectId is UnsupportedVersion, never given a sentinel subject | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a policy that is not a policy is refused | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a decode refuses an error payload missing a field its tag requires | retargeted | its `{ _tag: "MissingResourceId" }` payload moves to `a MissingResourceId with no relation round-trips without one`, because `relation` is optional |
+| `packages/core/test/SinkCodec.test.ts` | a Deny arriving with no reason is refused, not given an invented one | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an Allow carrying a reason is refused | kept | |
+| `packages/core/test/SinkCodec.test.ts` | the wire's recursive positions are depth-bounded before Schema recurses | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a policy nested past MAX_DECODE_DEPTH fails typed, naming the bound | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a trace nested past MAX_DECODE_DEPTH fails typed, naming the bound | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a policy nested well within the bound still decodes | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an extreme depth (60,000) fails through the Effect channel, never as a defect | kept | |
+| `packages/core/test/SinkCodec.test.ts` | decodeSinkRecord rejects an excess property inside its embedded Policy, matching Policy.ts | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a typo'd field inside the embedded policy is a decode failure, not a silent drop | kept | |
+| `packages/core/test/SinkCodec.test.ts` | the positive control: the same embedded policy with no excess key still decodes | kept | |
+| `packages/core/test/SinkCodec.test.ts` | decodeSinkRecord ignores an unknown envelope key and refuses one anywhere nested | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a record with an unknown top-level key decodes, to the record without it (a newer sender) | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an obligation record with an unknown top-level key decodes | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an unknown key inside the decision is still refused | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an unknown key inside the error is still refused | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an unknown key inside the embedded policy is still refused, beside an ignored envelope key | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an array is not an envelope: refused, never projected into an empty record | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a stored `at` of 1e400 or -1e400 (which JSON.parse reads as ±Infinity) is Malformed: the inbound twin of wireHazard's NonFinite | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an in-memory record with `at: NaN` is Malformed | kept | |
+| `packages/core/test/SinkCodec.test.ts` | encodeSinkRecord — the outbound operation (ARCH-09) | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a resolver cause crosses through Schema.Defect(), never refused | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an Error cause becomes {name, message} | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a cyclic cause is accepted with the cycle dropped | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a BigInt cause becomes "10n" | kept | |
+| `packages/core/test/SinkCodec.test.ts` | NaN in a cause becomes null | kept | |
+| `packages/core/test/SinkCodec.test.ts` | the HTTP-client error becomes {name, message} | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a value that would not round-trip is refused, with its path | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a cyclic resource is Circular where the repeat is met | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a Set in the resource is Opaque Set | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a Map, a RegExp, binary data, a Promise and a boxed primitive are each Opaque, by kind | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a HasCustom.params holding a BigInt is Unrepresentable bigint under [policy, params] | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a function and a symbol are Unrepresentable, by kind | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an object with an enumerable symbol key is Unrepresentable symbol — JSON drops the key | kept | |
+| `packages/core/test/SinkCodec.test.ts` | NaN and the infinities in the resource are NonFinite | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an invalid Date is NonFinite | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an undefined array element is Unrepresentable undefined-element | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a URL is Opaque CustomToJSON | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an Error inside the resource is Opaque Error | kept | |
+| `packages/core/test/SinkCodec.test.ts` | any other built-in is Opaque OtherBuiltIn | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a throwing getter is EncodeFailed, never a throw | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a thrown value that cannot even be described is still EncodeFailed, never a throw | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a thrown Error whose message is not a string is EncodeFailed with its string form | kept | |
+| `packages/core/test/SinkCodec.test.ts` | the refusal names the record it refused | kept | |
+| `packages/core/test/SinkCodec.test.ts` | what is accepted | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an undefined property arrives with the key absent | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a valid Date arrives as its ISO string | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a shared, non-cyclic child reached twice is accepted | kept | |
+| `packages/core/test/SinkCodec.test.ts` | every finite number is accepted, zero and negatives included | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a HasCustom.params that is itself JSON-safe is accepted | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an ObligationRecord is accepted as it is | kept | |
+| `packages/core/test/SinkCodec.test.ts` | depth is bounded by what a receiver accepts, and the encode cannot overflow | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a 5,000-deep policy is TooDeep at [policy], with no throw | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a cyclic policy is Circular at [policy] | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a hand-built 300-deep trace is TooDeep at [outcome, decision, trace] | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an allOf×130 record — one a receiver refuses — is TooDeep | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an allOf×90 record succeeds | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a deep resource is TooDeep at the first value past the bound | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a policy exactly MAX_DECODE_DEPTH deep is TooDeep at the path one past the bound | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a trace exactly MAX_DECODE_DEPTH deep is TooDeep at the path one past the bound | kept | |
+| `packages/core/test/SinkCodec.test.ts` | properties | kept | |
+| `packages/core/test/SinkCodec.test.ts` | totality: encodeSinkRecord never throws, over hostile resources, params and causes (INV-QD-097) | kept | |
+| `packages/core/test/SinkCodec.test.ts` | agreement: a resource is TooDeep exactly when the receiver's depth guard would refuse the wire | kept | |
+| `packages/core/test/SinkCodec.test.ts` | decodeSinkRecord — the inbound operation (ARCH-09) | kept | |
+| `packages/core/test/SinkCodec.test.ts` | each reason | kept | |
+| `packages/core/test/SinkCodec.test.ts` | text that does not parse is NotJson | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a 60,000-deep input is TooDeep, naming the bound, and nothing throws | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an unknown tag is Malformed | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an input that is not an object is Malformed, not a version question | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an object naming no version is UnsupportedVersion, with version undefined | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a typo'd field inside the embedded policy is Malformed, not a silent drop (CCR-QD-139) | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a refusal is a SinkRecordNotDecodable with its own stable code | kept | |
+| `packages/core/test/SinkCodec.test.ts` | the value form agrees with the text form | kept | |
+| `packages/core/test/SinkCodec.test.ts` | what the receiver keeps doing | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a pre-0.10 Decision record with no subjectId is UnsupportedVersion, never given a sentinel subject | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a Deny with no reason is refused | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an Allow carrying a reason is refused | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a record naming no outcome is refused, not given an invented error (ticket 96) | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a pre-0.10 record naming both outcomes is refused, not silently given one (ticket 155) | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an Error cause comes back as an Error carrying its message | kept | |
+| `packages/core/test/SinkCodec.test.ts` | properties | kept | |
+| `packages/core/test/SinkCodec.test.ts` | round trip: whatever encodeSinkRecordString emits, decodeSinkRecordString rebuilds, up to the named normalisations (INV-QD-096) | kept | |
+| `packages/core/test/SinkCodec.test.ts` | every record shape round-trips (ARCH-71) | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an optional key is present after the trip exactly when it held a value, and every envelope key survives | kept | |
+| `packages/core/test/SinkCodec.test.ts` | one version: any record's pre-0.10 bytes are UnsupportedVersion, never upgraded into a record | kept | |
+| `packages/core/test/SinkCodec.test.ts` | totality: decodeSinkRecordString never throws, over any string (INV-QD-097) | kept | |
+| `packages/core/test/SinkCodec.test.ts` | totality: decodeSinkRecord never throws, over any JSON value (INV-QD-097) | kept | |
+| `packages/core/test/SinkCodec.test.ts` | v2 bytes: the writer writes the version-2 goldens | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a decided record | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a Failed record | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a Failed record whose resolver cause is an Error | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an obligation record | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an obligation record carrying subjectId, action and resourceId | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a decision carrying resource, action and cache | kept | |
+| `packages/core/test/SinkCodec.test.ts` | decodeSinkRecord reads wire version 2, and only it | kept | |
+| `packages/core/test/SinkCodec.test.ts` | ${name}: the v2 bytes decode to the record that was encoded | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a row written before the identity keys decodes with them absent, and re-encodes byte-identically | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an obligation row's identity keys survive a round trip as typed values | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a v2 record with an unknown top-level key decodes; a stray pre-0.10 `decided` beside `outcome` is one | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a malformed v2 outcome is Malformed | kept | |
+| `packages/core/test/SinkCodec.test.ts` | name | kept | |
+| `packages/core/test/SinkCodec.test.ts` | no subjectId: required in version 2 | kept | |
+| `packages/core/test/SinkCodec.test.ts` | any other version, or none, is UnsupportedVersion, naming what was sent and what is read | kept | |
+| `packages/core/test/SinkCodec.test.ts` | version: ${JSON.stringify(version)} | kept | |
+| `packages/core/test/SinkCodec.test.ts` | no version key at all: version undefined | kept | |
+| `packages/core/test/SinkCodec.test.ts` | the supported version is 2, alone | kept | |
+| `packages/core/test/SinkCodec.test.ts` | the read set, written out: supported is [2], and version 2 decodes | kept | |
+| `packages/core/test/SinkCodec.test.ts` | no version key: supported is [2], written out | kept | |
+| `packages/core/test/SinkCodec.test.ts` | version 1: supported is [2], written out | kept | |
+| `packages/core/test/SinkCodec.test.ts` | version 3: supported is [2], written out | kept | |
+| `packages/core/test/SinkCodec.test.ts` | the string 2: supported is [2], written out | kept | |
+| `packages/core/test/SinkCodec.test.ts` | version 2, written out, decodes | kept | |
+| `packages/core/test/SinkCodec.test.ts` | every version in the read set decodes: ${version} | kept | |
+| `packages/core/test/SinkCodec.test.ts` | pre-0.10 bytes (wire version 1) are refused whole, never upgraded (0.11.0) | kept | |
+| `packages/core/test/SinkCodec.test.ts` | ${name} is UnsupportedVersion, version undefined | kept | |
+| `packages/core/test/SinkCodec.test.ts` | the same record labelled version 1 is UnsupportedVersion, version 1 | kept | |
+| `packages/core/test/SinkCodec.test.ts` | property: a v2 record naming no outcome, a malformed one, or an unknown nested key never decodes, and never throws (INV-QD-098) | kept | |
+| `packages/core/test/SinkCodec.test.ts` | the stored-record envelope (ARCH-11 D-11-e) | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a decision, a failure and an obligation record round-trip with three labels | kept | |
+| `packages/core/test/SinkCodec.test.ts` | the rebuilt record keeps its class, and a failure's cause is preserved | kept | |
+| `packages/core/test/SinkCodec.test.ts` | the environment is the producer's and survives unchanged, whatever it says | kept | |
+| `packages/core/test/SinkCodec.test.ts` | pins the encoded envelope | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an unknown top-level envelope key is ignored, as on the record (ADR-QD-096 D-15-c) | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an envelope with a bad environment or no record is Malformed | kept | |
+| `packages/core/test/SinkCodec.test.ts` | each envelope refusal names its own reason | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a record the envelope carries is decoded by decodeSinkRecord's rules | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a bare record — what a server older than 0.10 sends — is refused as Malformed, never stamped | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a non-JSON-safe resource is refused, not thrown | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a backlog served through the envelope decodes element by element | kept | |
+| `packages/core/test/SinkCodec.test.ts` | ARCH-71: the encoded value keeps today's keys | kept | |
+| `packages/core/test/SinkCodec.test.ts` | ${name}: today's ordered keys, none undefined | kept | |
+| `packages/core/test/SinkCodec.test.ts` | the Malformed message decodeSinkRecord gives, written out | kept | |
+| `packages/core/test/SinkCodec.test.ts` | at is Infinity | kept | |
+| `packages/core/test/SinkCodec.test.ts` | at is NaN | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an unknown decision _tag | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a subjectId that is not a string | kept | |
+| `packages/core/test/SinkCodec.test.ts` | no outcome | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a stray second outcome | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a typo inside the embedded policy | kept | |
+| `packages/core/test/SinkCodec.test.ts` | decodeSinkRecordWithJson: the record and its JSON form from one decode | kept | |
+| `packages/core/test/SinkCodec.test.ts` | each version-2 golden reads to its record and to its own text | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an unknown envelope key is absent from the JSON form | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a record whose keys are reversed gives its JSON form in schema order | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an explicit undefined optional field keeps its key | kept | |
+| `packages/core/test/SinkCodec.test.ts` | it refuses exactly what decodeSinkRecord refuses | kept | |
+| `packages/core/test/SinkCodec.test.ts` | an error member a refused request could not fill stays absent across the wire | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a SignatureHistoryUnavailable with no subject id round-trips without one | kept | |
+| `packages/core/test/SinkCodec.test.ts` | a DecisionHistoryUnavailable with no event round-trips without one | kept | |
 | `packages/core/test/PortAccess.test.ts` | catchPortDefect | open | |
 | `packages/core/test/PortAccess.test.ts` | a typed failure passes through as the same instance | open | |
 | `packages/core/test/PortAccess.test.ts` | a defect becomes the typed error carrying it | open | |
@@ -781,6 +781,7 @@ Totals: 682 titles and 1149 assertions in eleven files.
 | `packages/core/test/MissingResourceName.test.ts` | ${caseWords(row)} ${outcomeWords(row.expect)} | each row green at the base, one test per row of the literal table |
 | `packages/core/test/MissingResourceName.test.ts` | ${caseWords(row)} fails typed with a MissingResourceId without a relation | each row red at the base: a name that is not a string, at `Resource` scope with no usable id, fails typed with no `relation` |
 | `packages/http/test/QadiHttpError.test.ts` | a MissingResourceId body decodes to the error without a relation | red at the base: the response body without `relation` decodes to a `MissingResourceId` without one |
+| `packages/core/test/SinkCodec.test.ts` | a MissingResourceId with no relation round-trips without one | the refused-on-decode payload `{ _tag: "MissingResourceId" }`, moved: a `MissingResourceId` with no relation encodes and decodes without one |
 
 ## Cited rows
 
