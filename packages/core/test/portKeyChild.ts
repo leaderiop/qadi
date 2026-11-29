@@ -76,6 +76,8 @@ const CASES: Record<string, () => void> = {
   "port-endless-map": () => report(custom({}, undefined, lyingMap(0, Infinity).map)),
   "question-endless-set": () => report(asked({ members: lyingSet(0, Infinity).set })),
   "port-array-claim-chain": () => report(custom({}, undefined, arrayClaimChain(1_000, 30_000))),
+  "canonical-infinite-length": () => report(canonicalKey(claimedLength(Infinity))),
+  "canonical-length-2-33": () => report(canonicalKey(claimedLength(2 ** 33))),
 };
 
 const name = process.argv[2] ?? "";

@@ -200,6 +200,16 @@ const mapFrame = (
       )}}`,
   );
 
+/** The most elements an array can have. */
+const MAX_ARRAY_LENGTH = 2 ** 32 - 1;
+
+/**
+ * The length a claimed `length` gives an array, as `ToLength` takes it: a fraction is cut, and one
+ * at or under zero, or `NaN`, is none.
+ */
+const toLength = (claimed: number): number =>
+  claimed > 0 ? Math.min(Math.floor(claimed), Number.MAX_SAFE_INTEGER) : 0;
+
 /** The refusal a throw at `path` is. `path` is copied, because a walk moves it on. */
 const unreadable = (path: WirePath, error: unknown): KeyRefusal =>
   KeyRefusal.Unreadable({ path: [...path], message: thrownMessage(error) });
@@ -259,8 +269,7 @@ export const walkKey = <E>(
 
   /** Counts `slots` more child slots held, and refuses once they pass the limit. */
   const hold = (slots: number): Result.Result<never, E> | undefined => {
-    // A NaN length has no children, and must not poison the tally.
-    if (slots > 0) held += slots;
+    held += slots;
     return budget !== undefined && held > budget.limit ? Result.fail(budget.overflow([...path])) : undefined;
   };
 
@@ -305,8 +314,12 @@ export const walkKey = <E>(
     if (Equal.isEqual(child)) return unkeyable("instance", brandOf(child));
     // Each element, member or entry is at least one code unit, and a container two.
     if (Array.isArray(child)) {
-      const length = Number(child.length);
-      return exceeds(2 + length) ?? hold(length) ?? Result.succeed(arrayFrame(child, length));
+      const length = toLength(Number(child.length));
+      const refused = exceeds(2 + length);
+      if (refused !== undefined) return refused;
+      // What `Array.from({ length })` throws for a length no array can have, where a lazy walk would not end.
+      if (length > MAX_ARRAY_LENGTH) return Result.fail(unreadable(path, new RangeError("Invalid array length")));
+      return hold(length) ?? Result.succeed(arrayFrame(child, length));
     }
     if (child instanceof Set) {
       const refused = exceeds(2 + child.size);
@@ -388,8 +401,11 @@ export const walkKey = <E>(
  * The key's reference definition, unbudgeted: the law and format tests compare
  * against it and no request path calls it, because a request key walks under
  * {@link PORT_KEY_BOUND} (see {@link requestKey}). Never throws and never
- * overflows the stack; see the module comment for the domain, the format and its
- * agreement with `Equal.equals`.
+ * overflows the stack, but it is not total on a lying container: with no budget it
+ * walks every element an array claims, up to 2^32 - 1 of them, and every member a
+ * `Set` or `Map` yields, so one that claims billions or never ends may not finish.
+ * See the module comment for the domain, the format and its agreement with
+ * `Equal.equals`.
  */
 export const canonicalKey = (value: unknown): Result.Result<string, KeyRefusal> =>
   walkKey<never>(value, [], undefined);

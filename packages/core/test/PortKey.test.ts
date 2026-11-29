@@ -931,6 +931,17 @@ describe("the budgeted walk at its edges", () => {
     60_000,
   );
 
+  it("a length is taken as an array's own would be: a fraction is cut, and one at or under zero is empty", () => {
+    const claiming = (length: number) =>
+      new Proxy<Array<unknown>>(["a", "b", "c"], {
+        get: (target, key, receiver) => (key === "length" ? length : Reflect.get(target, key, receiver)),
+      });
+    assert.deepStrictEqual(canonicalKey(claiming(2.5)), Result.succeed('[s"a",s"b"]'));
+    assert.deepStrictEqual(requestKey(claiming(2.5)), Result.succeed('[s"a",s"b"]'));
+    assert.deepStrictEqual(requestKey(claiming(1e-9)), Result.succeed("[]"));
+    assert.deepStrictEqual(requestKey(claiming(-1)), Result.succeed("[]"));
+  });
+
   it("a length is read once through requestKey, a budgeted walk and canonicalKey", () => {
     const requested = lengthReads([1, 2, 3]);
     assert.isTrue(Result.isSuccess(requestKey(requested.array)));

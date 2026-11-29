@@ -11,6 +11,7 @@ const CHILD = fileURLToPath(new URL("./portKeyChild.ts", import.meta.url));
 interface ChildLine {
   readonly outcome: string;
   readonly limit?: unknown;
+  readonly path?: unknown;
   readonly text?: string;
   readonly expected?: string;
 }
@@ -65,4 +66,16 @@ describe("a port request key refuses a host value that would abort the process",
   it("a question holding a Set that reports no members and never ends is refused", refused("question-endless-set", QUESTION_KEY_BOUND), 30_000);
 
   it("a custom request holding a chain of arrays that each claim 30,000 elements is refused", refused("port-array-claim-chain", PORT_KEY_BOUND), 30_000);
+});
+
+describe("the unbudgeted key refuses a length no array can have", () => {
+  const unreadable = (name: string) => () => {
+    const line = run(name);
+    assert.strictEqual(line.outcome, "Unreadable");
+    assert.deepStrictEqual(line.path, []);
+  };
+
+  it("an array that claims an infinite length is unreadable, not walked", unreadable("canonical-infinite-length"), 30_000);
+
+  it("an array that claims 2^33 elements is unreadable, not walked", unreadable("canonical-length-2-33"), 30_000);
 });
