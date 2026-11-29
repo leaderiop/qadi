@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 106
 current_phase_name: Audit staging has its own breaker
 status: executing
-stopped_at: Completed 106-07-PLAN.md
-last_updated: "2026-11-28T16:13:26.567Z"
+stopped_at: Completed 106-08-PLAN.md
+last_updated: "2026-11-29T08:28:48.588Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase 106 execution started
-state_head: 7d9e54d89780d47e3802bd12dadf0345be6ca790
+state_head: 6892dbd62163462c68bf712cd9b2d4355f207528
 progress:
   total_phases: 10
   completed_phases: 7
   total_plans: 87
-  completed_plans: 82
+  completed_plans: 83
   percent: 70
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 ## Current Position
 
 Phase: 106 (Audit staging has its own breaker) — EXECUTING
-Plan: 8 of 12
+Plan: 9 of 12
 Status: Ready to execute
 Last activity: 2026-11-28 — Phase 106 execution started
 
@@ -834,6 +834,7 @@ Progress: [███████░░░] 70%
 | Phase QD-106 P05 | 12 min | 2 tasks | 8 files |
 | Phase QD-106 P06 | 12min | 3 tasks | 9 files |
 | Phase QD-106 P07 | 25min | 3 tasks | 3 files |
+| Phase QD-106 P08 | 25min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -1509,6 +1510,7 @@ Progress: [███████░░░] 70%
 - [Phase QD-106]: Held is built on Latch (open/await), not Deferred: nobody needs a carried value
 - [Phase QD-106]: A breaker is told its transitions metric (required option); trail and staging metrics are separate declarations
 - [Phase QD-106]: 106-07: a design-forced row moves the assertion, not the fixture, when a never-failing staging store would stop the test testing a staging timeout
+- [Phase QD-106]: 106-08: the shed scene (sendTarget) is written once in driveExit.ts and both leaf harnesses call it; the class (b) lost-agreement edits landed with the harness commit because LEAVES is keyed by LeafPath
 
 ### Pending Todos
 
@@ -1602,8 +1604,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-28T16:13:26.217Z
-Stopped at: Completed 106-07-PLAN.md
+Last session: 2026-11-29T08:28:48.235Z
+Stopped at: Completed 106-08-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
