@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-221                                                       |
-> | Revision       | 1.4                                                                |
+> | Revision       | 1.5                                                                |
 > | Effective Date | 2026-11-29                                                         |
 > | Status         | Accepted — amends ADR-QD-216, ADR-QD-094 and ADR-QD-133            |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.4 (2026-11-29): decision 9 extended after the second code review: a key spends its own length before its name is written; an array length is coerced with ToNumber, so a bigint is Unreadable; a Date keys only when its own getTime and toISOString agree with its intrinsic time; a proxy whose ownKeys answer changes between calls is a named residual (CCR-QD-501)<br>1.3 (2026-11-29): CCR-QD-501 completed: the close's scores in its consequences<br>1.2 (2026-11-29): decision 9 added after the code review: a close concatenates and an object sorts by name, so arrays and objects close in linear time; a key counts its escapes; own keys are listed once; a Date whose time is not a number is refused; an array length is ToLength of one coercion and none passes 2^32 - 1; a Map entry is read by index. Complexity and Consequences state the Set and Map nest as O(limit x its depth), measured; decision 7's slot tally names arrays, and the Iterable.take row says how a cap at or below zero refuses (CCR-QD-501)<br>1.1 (2026-11-29): the Related list links BEH-QD-847 and INV-QD-450, which now exist, and the planning-local decision markers are removed; no decision changes (CCR-QD-501)<br>1.0 (2026-11-29): accepted (CCR-QD-501)                            |
+> | Change History | 1.5 (2026-11-29): CCR-QD-501: the close re-taken after the second code review, its scores in the consequences<br>1.4 (2026-11-29): decision 9 extended after the second code review: a key spends its own length before its name is written; an array length is coerced with ToNumber, so a bigint is Unreadable; a Date keys only when its own getTime and toISOString agree with its intrinsic time; a proxy whose ownKeys answer changes between calls is a named residual (CCR-QD-501)<br>1.3 (2026-11-29): CCR-QD-501 completed: the close's scores in its consequences<br>1.2 (2026-11-29): decision 9 added after the code review: a close concatenates and an object sorts by name, so arrays and objects close in linear time; a key counts its escapes; own keys are listed once; a Date whose time is not a number is refused; an array length is ToLength of one coercion and none passes 2^32 - 1; a Map entry is read by index. Complexity and Consequences state the Set and Map nest as O(limit x its depth), measured; decision 7's slot tally names arrays, and the Iterable.take row says how a cap at or below zero refuses (CCR-QD-501)<br>1.1 (2026-11-29): the Related list links BEH-QD-847 and INV-QD-450, which now exist, and the planning-local decision markers are removed; no decision changes (CCR-QD-501)<br>1.0 (2026-11-29): accepted (CCR-QD-501)                            |
 
 ---
 
@@ -309,19 +309,23 @@ under a limit of 12 from `[7]` to `[7, "abcde"]` in the budget's boundary row, s
 
 **The close (2026-11-29).** The same two Stryker invocations as the base, one at a time and alone, over the six files the
 change touches, compared with the base: `packages/core/src/PortKey.ts` 100 at the base (217 killed, 12 timeout) and 100 at the
-close (307 killed, 4 timeout, none survived), `PortDerivation.ts` 100 and 100 (47 killed at both), `CustomPredicate.ts` 100 and
+close (314 killed, 5 timeout, none survived), `PortDerivation.ts` 100 and 100 (47 killed at both), `CustomPredicate.ts` 100 and
 100 (33 and 35 killed), `PortDescription.ts` 100 and 100 (16 and 17 killed), `Question.ts` 100 and 100 (217 killed at both) and
-`packages/devtools/src/model/Capture.ts` 100 and 100 (52 killed at both), so no file fell. On the added lines there were 162
-mutants in `PortKey.ts` (223 lines), 3 in `CustomPredicate.ts`, 2 in `PortDescription.ts` and 9 in `Question.ts`, and none is
+`packages/devtools/src/model/Capture.ts` 100 and 100 (52 killed at both), so no file fell. On the added lines there were 171
+mutants in `PortKey.ts` (248 lines), 3 in `CustomPredicate.ts`, 2 in `PortDescription.ts` and 9 in `Question.ts`, and none is
 uncovered or open. The first close run left 14 open in `PortKey.ts` (95.60) and 1 in `Question.ts` (99.54), all in the review
 fixes' code (decision 9). Six tests killed them: five in `PortKey.test.ts` (an array or an object whose count passes the limit is
 refused at the container before an element is read; a claimed length of 2^32 is `Unreadable` with the engine's own words at
-any limit, and 2^32 - 1 is walked on; the object frame's names compare as less, greater and equal in code-unit order) and one
+any limit, and 2^32 - 1 is walked on; the object frame's names compare as less, greater and equal in code-unit order, since asserted on the comparator
+directly) and one
 in `Question.test.ts` (a `Date` among a subject's and a resource's values leaves each part listed once). Three mutants then
 survived that no input could tell from the code (`toLength`'s `claimed >= 0`, and the `filter` and its predicate over the
 object's own keys); they were not argued equivalent but removed by changing the code, which now lists the keys in one loop and
 takes a length without a branch, so no argued equivalent exists and the phase holds none. Nothing was re-baselined and no
 `Stryker disable` exists. The core suite ran 92 files and 3,572 tests green after the last change.
+The close was re-taken after the second code review, because decision 9's later fixes changed the source: the same two
+invocations, each alone, on the code at `d51d0c15`. Every file stayed at 100 with none open, `compare` and `fresh` exited 0,
+and no test was added for it; the scores above are the re-taken ones.
 
 ## Related
 

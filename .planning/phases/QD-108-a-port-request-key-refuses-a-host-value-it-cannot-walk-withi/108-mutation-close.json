@@ -1,12 +1,12 @@
 {
-  "close_head": "475bfa16e11c8fc50e3fdae19d6632f9b0180803",
+  "close_head": "d51d0c1568b8c9878e82a1e7ff9f654d72a4af10",
   "files": {
     "packages/core/src/PortKey.ts": {
-      "Killed": 307,
-      "Timeout": 4,
+      "Killed": 314,
+      "Timeout": 5,
       "Survived": 0,
       "NoCoverage": 0,
-      "Ignored": 15,
+      "Ignored": 16,
       "CompileError": 0,
       "RuntimeError": 2,
       "score": 100,

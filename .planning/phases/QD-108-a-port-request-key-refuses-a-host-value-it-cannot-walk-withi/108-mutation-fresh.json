@@ -1,5 +1,5 @@
 {
-  "close_head": "475bfa16e11c8fc50e3fdae19d6632f9b0180803",
+  "close_head": "d51d0c1568b8c9878e82a1e7ff9f654d72a4af10",
   "files": {
     "packages/core/src/PortKey.ts": {
       "added": [
@@ -9,13 +9,13 @@
         17,
         18,
         19,
-        62,
-        63,
+        20,
+        21,
         64,
-        69,
-        70,
-        71,
-        72,
+        65,
+        66,
+        67,
+        68,
         73,
         74,
         75,
@@ -42,28 +42,29 @@
         96,
         97,
         98,
+        99,
         100,
         101,
         102,
         103,
-        106,
+        104,
+        105,
+        107,
+        108,
+        109,
+        110,
         113,
-        114,
-        115,
-        116,
-        117,
-        130,
-        132,
-        149,
-        150,
-        151,
-        152,
-        153,
-        154,
-        155,
-        156,
-        158,
-        159,
+        120,
+        121,
+        122,
+        123,
+        124,
+        125,
+        126,
+        127,
+        128,
+        141,
+        143,
         160,
         161,
         162,
@@ -72,7 +73,6 @@
         165,
         166,
         167,
-        168,
         169,
         170,
         171,
@@ -94,18 +94,24 @@
         187,
         188,
         189,
-        190,
         191,
         192,
+        193,
         194,
         195,
+        196,
+        197,
         198,
         199,
+        200,
+        201,
         202,
         203,
         204,
         205,
         206,
+        207,
+        208,
         209,
         210,
         211,
@@ -113,54 +119,56 @@
         213,
         214,
         215,
-        216,
-        217,
+        218,
         219,
-        220,
-        221,
+        222,
+        223,
         224,
         225,
         226,
-        227,
-        228,
         229,
         230,
         231,
         232,
         233,
-        271,
-        272,
-        273,
-        274,
-        275,
-        276,
+        234,
+        235,
+        236,
+        237,
+        239,
+        240,
+        241,
+        244,
+        245,
+        246,
+        247,
+        248,
+        249,
+        250,
+        251,
+        252,
+        253,
         291,
         292,
         293,
         294,
         295,
         296,
-        297,
-        298,
-        299,
-        300,
-        301,
-        302,
-        303,
-        304,
-        305,
+        311,
+        312,
+        313,
+        314,
+        315,
+        316,
+        317,
+        318,
+        319,
+        320,
+        321,
+        322,
+        323,
+        324,
         325,
-        326,
-        327,
-        328,
-        329,
-        338,
-        339,
-        340,
-        341,
-        342,
-        343,
-        344,
         345,
         346,
         347,
@@ -170,18 +178,12 @@
         351,
         352,
         353,
-        354,
-        355,
-        356,
-        357,
-        358,
-        359,
-        360,
-        361,
         362,
         363,
         364,
         365,
+        366,
+        367,
         368,
         369,
         370,
@@ -189,29 +191,31 @@
         372,
         373,
         374,
-        413,
-        415,
-        429,
-        430,
-        431,
-        432,
-        433,
-        434,
-        435,
-        436,
-        441,
-        442,
-        443,
-        444,
-        445,
-        446,
-        447,
-        448,
-        449,
-        450,
-        451,
-        452,
-        453,
+        375,
+        376,
+        377,
+        378,
+        379,
+        380,
+        381,
+        382,
+        383,
+        384,
+        385,
+        386,
+        387,
+        388,
+        389,
+        390,
+        393,
+        394,
+        395,
+        396,
+        397,
+        398,
+        399,
+        438,
+        440,
         454,
         455,
         456,
@@ -220,205 +224,198 @@
         459,
         460,
         461,
-        462,
-        463,
-        464,
-        465,
         466,
-        467
+        467,
+        468,
+        469,
+        470,
+        471,
+        472,
+        473,
+        474,
+        475,
+        476,
+        477,
+        478,
+        479,
+        480,
+        481,
+        482,
+        483,
+        484,
+        485,
+        486,
+        487,
+        488,
+        489,
+        490,
+        491,
+        492
       ],
       "mutants": [
         {
-          "id": "181",
+          "id": "160",
           "status": "Ignored",
           "mutatorName": "ArrowFunction",
           "replacement": "() => undefined",
-          "line": 155
+          "line": 128
         },
         {
-          "id": "188",
+          "id": "182",
           "status": "Ignored",
           "mutatorName": "ArrowFunction",
           "replacement": "() => undefined",
-          "line": 159
+          "line": 166
         },
         {
-          "id": "220",
+          "id": "189",
           "status": "Ignored",
           "mutatorName": "ArrowFunction",
           "replacement": "() => undefined",
-          "line": 191
+          "line": 174
         },
         {
-          "id": "223",
+          "id": "224",
           "status": "Ignored",
           "mutatorName": "ArrowFunction",
           "replacement": "() => undefined",
-          "line": 195
+          "line": 211
         },
         {
-          "id": "229",
+          "id": "227",
           "status": "Ignored",
           "mutatorName": "ArrowFunction",
           "replacement": "() => undefined",
-          "line": 203
+          "line": 215
         },
         {
-          "id": "247",
+          "id": "233",
+          "status": "Ignored",
+          "mutatorName": "ArrowFunction",
+          "replacement": "() => undefined",
+          "line": 223
+        },
+        {
+          "id": "251",
           "status": "Ignored",
           "mutatorName": "ArithmeticOperator",
           "replacement": "2 ** 32 + 1",
-          "line": 225
+          "line": 245
         },
         {
-          "id": "248",
+          "id": "252",
           "status": "Ignored",
           "mutatorName": "ArrowFunction",
           "replacement": "() => undefined",
-          "line": 231
+          "line": 251
         },
         {
-          "id": "477",
+          "id": "486",
           "status": "Ignored",
           "mutatorName": "ObjectLiteral",
           "replacement": "{}",
-          "line": 452
+          "line": 477
         },
         {
-          "id": "478",
+          "id": "487",
           "status": "Ignored",
           "mutatorName": "ArrowFunction",
           "replacement": "() => undefined",
-          "line": 454
+          "line": 479
         },
         {
-          "id": "480",
+          "id": "489",
           "status": "Ignored",
           "mutatorName": "ArrowFunction",
           "replacement": "() => undefined",
-          "line": 465
+          "line": 490
         },
         {
-          "id": "213",
+          "id": "217",
           "status": "Killed",
           "mutatorName": "BlockStatement",
           "replacement": "{}",
-          "line": 186
-        },
-        {
-          "id": "214",
-          "status": "Killed",
-          "mutatorName": "ConditionalExpression",
-          "replacement": "false",
-          "line": 187
+          "line": 206
         },
         {
           "id": "218",
           "status": "Killed",
-          "mutatorName": "ArrayDeclaration",
-          "replacement": "[]",
-          "line": 187
-        },
-        {
-          "id": "219",
-          "status": "Killed",
-          "mutatorName": "ArrowFunction",
-          "replacement": "() => undefined",
-          "line": 187
-        },
-        {
-          "id": "221",
-          "status": "Killed",
-          "mutatorName": "ArrowFunction",
-          "replacement": "() => undefined",
-          "line": 192
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "line": 207
         },
         {
           "id": "222",
           "status": "Killed",
-          "mutatorName": "StringLiteral",
-          "replacement": "``",
-          "line": 192
+          "mutatorName": "ArrayDeclaration",
+          "replacement": "[]",
+          "line": 207
         },
         {
-          "id": "224",
+          "id": "223",
           "status": "Killed",
           "mutatorName": "ArrowFunction",
           "replacement": "() => undefined",
-          "line": 198
+          "line": 207
         },
         {
           "id": "225",
           "status": "Killed",
-          "mutatorName": "ArrayDeclaration",
-          "replacement": "[]",
-          "line": 198
+          "mutatorName": "ArrowFunction",
+          "replacement": "() => undefined",
+          "line": 212
         },
         {
           "id": "226",
           "status": "Killed",
-          "mutatorName": "ArrowFunction",
-          "replacement": "() => undefined",
-          "line": 198
-        },
-        {
-          "id": "227",
-          "status": "Killed",
-          "mutatorName": "ArrowFunction",
-          "replacement": "() => undefined",
-          "line": 199
+          "mutatorName": "StringLiteral",
+          "replacement": "``",
+          "line": 212
         },
         {
           "id": "228",
           "status": "Killed",
-          "mutatorName": "StringLiteral",
-          "replacement": "``",
-          "line": 199
+          "mutatorName": "ArrowFunction",
+          "replacement": "() => undefined",
+          "line": 218
         },
         {
-          "id": "215",
-          "status": "Killed",
-          "mutatorName": "EqualityOperator",
-          "replacement": "index <= length",
-          "line": 187
-        },
-        {
-          "id": "231",
+          "id": "229",
           "status": "Killed",
           "mutatorName": "ArrayDeclaration",
           "replacement": "[]",
-          "line": 213
-        },
-        {
-          "id": "232",
-          "status": "Killed",
-          "mutatorName": "ArrayDeclaration",
-          "replacement": "[]",
-          "line": 214
+          "line": 218
         },
         {
           "id": "230",
           "status": "Killed",
-          "mutatorName": "BlockStatement",
-          "replacement": "{}",
-          "line": 210
+          "mutatorName": "ArrowFunction",
+          "replacement": "() => undefined",
+          "line": 218
         },
         {
-          "id": "233",
+          "id": "231",
           "status": "Killed",
           "mutatorName": "ArrowFunction",
           "replacement": "() => undefined",
-          "line": 214
+          "line": 219
+        },
+        {
+          "id": "219",
+          "status": "Killed",
+          "mutatorName": "EqualityOperator",
+          "replacement": "index <= length",
+          "line": 207
         },
         {
           "id": "234",
           "status": "Killed",
-          "mutatorName": "ArrayDeclaration",
-          "replacement": "[]",
-          "line": 215
+          "mutatorName": "BlockStatement",
+          "replacement": "{}",
+          "line": 230
         },
         {
-          "id": "237",
+          "id": "232",
           "status": "Killed",
           "mutatorName": "StringLiteral",
           "replacement": "``",
@@ -427,940 +424,1031 @@
         {
           "id": "235",
           "status": "Killed",
-          "mutatorName": "ArrowFunction",
-          "replacement": "() => undefined",
-          "line": 215
+          "mutatorName": "ArrayDeclaration",
+          "replacement": "[]",
+          "line": 233
+        },
+        {
+          "id": "236",
+          "status": "Killed",
+          "mutatorName": "ArrayDeclaration",
+          "replacement": "[]",
+          "line": 234
         },
         {
           "id": "238",
           "status": "Killed",
-          "mutatorName": "ArrowFunction",
-          "replacement": "() => undefined",
-          "line": 220
-        },
-        {
-          "id": "240",
-          "status": "Killed",
-          "mutatorName": "ConditionalExpression",
-          "replacement": "false",
-          "line": 220
-        },
-        {
-          "id": "243",
-          "status": "Killed",
           "mutatorName": "ArrayDeclaration",
           "replacement": "[]",
-          "line": 220
+          "line": 235
+        },
+        {
+          "id": "237",
+          "status": "Killed",
+          "mutatorName": "ArrowFunction",
+          "replacement": "() => undefined",
+          "line": 234
         },
         {
           "id": "239",
           "status": "Killed",
-          "mutatorName": "ConditionalExpression",
-          "replacement": "true",
-          "line": 220
-        },
-        {
-          "id": "242",
-          "status": "Killed",
-          "mutatorName": "ArithmeticOperator",
-          "replacement": "index * 2",
-          "line": 220
+          "mutatorName": "ArrowFunction",
+          "replacement": "() => undefined",
+          "line": 235
         },
         {
           "id": "241",
           "status": "Killed",
-          "mutatorName": "EqualityOperator",
-          "replacement": "index % 2 !== 1",
-          "line": 220
+          "mutatorName": "StringLiteral",
+          "replacement": "``",
+          "line": 239
+        },
+        {
+          "id": "242",
+          "status": "Killed",
+          "mutatorName": "ArrowFunction",
+          "replacement": "() => undefined",
+          "line": 240
         },
         {
           "id": "244",
           "status": "Killed",
-          "mutatorName": "StringLiteral",
-          "replacement": "``",
-          "line": 220
-        },
-        {
-          "id": "249",
-          "status": "Killed",
-          "mutatorName": "MethodExpression",
-          "replacement": "Math.min(0, Math.min(Math.floor(claimed) || 0, Number.MAX_SAFE_INTEGER))",
-          "line": 232
-        },
-        {
-          "id": "245",
-          "status": "Killed",
-          "mutatorName": "ArithmeticOperator",
-          "replacement": "index + 1",
-          "line": 220
-        },
-        {
-          "id": "250",
-          "status": "Killed",
-          "mutatorName": "MethodExpression",
-          "replacement": "Math.max(Math.floor(claimed) || 0, Number.MAX_SAFE_INTEGER)",
-          "line": 232
-        },
-        {
-          "id": "252",
-          "status": "Killed",
           "mutatorName": "ConditionalExpression",
           "replacement": "false",
-          "line": 232
+          "line": 240
+        },
+        {
+          "id": "243",
+          "status": "Killed",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 240
         },
         {
           "id": "246",
           "status": "Killed",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "index * 2",
+          "line": 240
+        },
+        {
+          "id": "245",
+          "status": "Killed",
+          "mutatorName": "EqualityOperator",
+          "replacement": "index % 2 !== 1",
+          "line": 240
+        },
+        {
+          "id": "247",
+          "status": "Killed",
+          "mutatorName": "ArrayDeclaration",
+          "replacement": "[]",
+          "line": 240
+        },
+        {
+          "id": "248",
+          "status": "Killed",
+          "mutatorName": "StringLiteral",
+          "replacement": "``",
+          "line": 240
+        },
+        {
+          "id": "249",
+          "status": "Killed",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "index + 1",
+          "line": 240
+        },
+        {
+          "id": "250",
+          "status": "Killed",
           "mutatorName": "ArrayDeclaration",
           "replacement": "[\"Stryker was here\"]",
-          "line": 220
+          "line": 240
         },
         {
           "id": "253",
           "status": "Killed",
-          "mutatorName": "LogicalOperator",
-          "replacement": "Math.floor(claimed) && 0",
-          "line": 232
+          "mutatorName": "MethodExpression",
+          "replacement": "Math.min(0, Math.min(Math.floor(claimed) || 0, Number.MAX_SAFE_INTEGER))",
+          "line": 252
         },
         {
-          "id": "251",
+          "id": "254",
           "status": "Killed",
-          "mutatorName": "ConditionalExpression",
-          "replacement": "true",
-          "line": 232
+          "mutatorName": "MethodExpression",
+          "replacement": "Math.max(Math.floor(claimed) || 0, Number.MAX_SAFE_INTEGER)",
+          "line": 252
         },
         {
-          "id": "286",
+          "id": "256",
           "status": "Killed",
           "mutatorName": "ConditionalExpression",
           "replacement": "false",
-          "line": 304
+          "line": 252
         },
         {
-          "id": "287",
+          "id": "257",
           "status": "Killed",
-          "mutatorName": "EqualityOperator",
-          "replacement": "budget !== undefined",
-          "line": 304
+          "mutatorName": "LogicalOperator",
+          "replacement": "Math.floor(claimed) && 0",
+          "line": 252
         },
         {
-          "id": "283",
+          "id": "255",
           "status": "Killed",
-          "mutatorName": "ArrayDeclaration",
-          "replacement": "[]",
-          "line": 294
-        },
-        {
-          "id": "288",
-          "status": "Killed",
-          "mutatorName": "ArithmeticOperator",
-          "replacement": "Math.floor((budget.limit - spent - 2) / per) - 1",
-          "line": 304
-        },
-        {
-          "id": "289",
-          "status": "Killed",
-          "mutatorName": "ArithmeticOperator",
-          "replacement": "(budget.limit - spent - 2) * per",
-          "line": 304
-        },
-        {
-          "id": "291",
-          "status": "Killed",
-          "mutatorName": "ArithmeticOperator",
-          "replacement": "budget.limit + spent",
-          "line": 304
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 252
         },
         {
           "id": "290",
           "status": "Killed",
-          "mutatorName": "ArithmeticOperator",
-          "replacement": "budget.limit - spent + 2",
-          "line": 304
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "line": 324
         },
         {
-          "id": "346",
+          "id": "287",
           "status": "Killed",
-          "mutatorName": "BlockStatement",
-          "replacement": "{}",
-          "line": 325
+          "mutatorName": "ArrayDeclaration",
+          "replacement": "[]",
+          "line": 314
         },
         {
-          "id": "285",
+          "id": "291",
+          "status": "Killed",
+          "mutatorName": "EqualityOperator",
+          "replacement": "budget !== undefined",
+          "line": 324
+        },
+        {
+          "id": "292",
+          "status": "Killed",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "Math.floor((budget.limit - spent - 2) / per) - 1",
+          "line": 324
+        },
+        {
+          "id": "295",
+          "status": "Killed",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "budget.limit + spent",
+          "line": 324
+        },
+        {
+          "id": "293",
+          "status": "Killed",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "(budget.limit - spent - 2) * per",
+          "line": 324
+        },
+        {
+          "id": "289",
           "status": "Killed",
           "mutatorName": "ConditionalExpression",
           "replacement": "true",
-          "line": 304
+          "line": 324
         },
         {
-          "id": "349",
+          "id": "294",
           "status": "Killed",
-          "mutatorName": "EqualityOperator",
-          "replacement": "typeof time !== \"number\"",
-          "line": 328
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "budget.limit - spent + 2",
+          "line": 324
         },
         {
           "id": "350",
           "status": "Killed",
-          "mutatorName": "StringLiteral",
-          "replacement": "\"\"",
-          "line": 328
-        },
-        {
-          "id": "348",
-          "status": "Killed",
-          "mutatorName": "ConditionalExpression",
-          "replacement": "false",
-          "line": 328
+          "mutatorName": "BlockStatement",
+          "replacement": "{}",
+          "line": 345
         },
         {
           "id": "352",
           "status": "Killed",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "line": 350
+        },
+        {
+          "id": "356",
+          "status": "Killed",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "line": 351
+        },
+        {
+          "id": "355",
+          "status": "Killed",
+          "mutatorName": "LogicalOperator",
+          "replacement": "Number.isNaN(time) && child.toISOString() === Date.prototype.toISOString.call(child)",
+          "line": 351
+        },
+        {
+          "id": "357",
+          "status": "Killed",
+          "mutatorName": "EqualityOperator",
+          "replacement": "child.toISOString() !== Date.prototype.toISOString.call(child)",
+          "line": 351
+        },
+        {
+          "id": "359",
+          "status": "Killed",
           "mutatorName": "StringLiteral",
           "replacement": "\"\"",
-          "line": 328
+          "line": 352
+        },
+        {
+          "id": "358",
+          "status": "Killed",
+          "mutatorName": "StringLiteral",
+          "replacement": "``",
+          "line": 352
         },
         {
           "id": "351",
           "status": "Killed",
-          "mutatorName": "StringLiteral",
-          "replacement": "``",
-          "line": 328
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 350
         },
         {
-          "id": "365",
+          "id": "353",
+          "status": "Killed",
+          "mutatorName": "LogicalOperator",
+          "replacement": "Object.is(child.getTime(), time) || Number.isNaN(time) || child.toISOString() === Date.prototype.toISOString.call(child)",
+          "line": 350
+        },
+        {
+          "id": "354",
+          "status": "Killed",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 351
+        },
+        {
+          "id": "372",
           "status": "Killed",
           "mutatorName": "BlockStatement",
           "replacement": "{}",
-          "line": 338
-        },
-        {
-          "id": "367",
-          "status": "Killed",
-          "mutatorName": "ConditionalExpression",
-          "replacement": "true",
-          "line": 341
-        },
-        {
-          "id": "347",
-          "status": "Killed",
-          "mutatorName": "ConditionalExpression",
-          "replacement": "true",
-          "line": 328
-        },
-        {
-          "id": "369",
-          "status": "Killed",
-          "mutatorName": "EqualityOperator",
-          "replacement": "refused === undefined",
-          "line": 341
-        },
-        {
-          "id": "370",
-          "status": "Killed",
-          "mutatorName": "ConditionalExpression",
-          "replacement": "true",
-          "line": 343
+          "line": 362
         },
         {
           "id": "373",
           "status": "Killed",
-          "mutatorName": "EqualityOperator",
-          "replacement": "length <= MAX_ARRAY_LENGTH",
-          "line": 343
-        },
-        {
-          "id": "374",
-          "status": "Killed",
-          "mutatorName": "StringLiteral",
-          "replacement": "\"\"",
-          "line": 343
+          "mutatorName": "UnaryOperator",
+          "replacement": "-child.length",
+          "line": 364
         },
         {
           "id": "375",
           "status": "Killed",
-          "mutatorName": "LogicalOperator",
-          "replacement": "hold(length) && Result.succeed(arrayFrame(child, length))",
-          "line": 344
-        },
-        {
-          "id": "380",
-          "status": "Killed",
           "mutatorName": "ConditionalExpression",
           "replacement": "true",
-          "line": 348
+          "line": 366
         },
         {
           "id": "378",
           "status": "Killed",
-          "mutatorName": "BlockStatement",
-          "replacement": "{}",
-          "line": 346
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 368
+        },
+        {
+          "id": "377",
+          "status": "Killed",
+          "mutatorName": "EqualityOperator",
+          "replacement": "refused === undefined",
+          "line": 366
         },
         {
           "id": "382",
           "status": "Killed",
-          "mutatorName": "EqualityOperator",
-          "replacement": "refused === undefined",
-          "line": 348
+          "mutatorName": "StringLiteral",
+          "replacement": "\"\"",
+          "line": 368
         },
         {
           "id": "383",
           "status": "Killed",
           "mutatorName": "LogicalOperator",
-          "replacement": "(exceeds(2 + members.length) ?? hold(members.length)) && Result.succeed(setFrame(child, members))",
-          "line": 350
-        },
-        {
-          "id": "379",
-          "status": "Killed",
-          "mutatorName": "ArithmeticOperator",
-          "replacement": "2 - child.size",
-          "line": 347
+          "replacement": "hold(length) && Result.succeed(arrayFrame(child, length))",
+          "line": 369
         },
         {
           "id": "381",
           "status": "Killed",
-          "mutatorName": "ConditionalExpression",
-          "replacement": "false",
-          "line": 348
+          "mutatorName": "EqualityOperator",
+          "replacement": "length <= MAX_ARRAY_LENGTH",
+          "line": 368
+        },
+        {
+          "id": "386",
+          "status": "Killed",
+          "mutatorName": "BlockStatement",
+          "replacement": "{}",
+          "line": 371
         },
         {
           "id": "388",
           "status": "Killed",
-          "mutatorName": "BlockStatement",
-          "replacement": "{}",
-          "line": 352
-        },
-        {
-          "id": "391",
-          "status": "Killed",
           "mutatorName": "ConditionalExpression",
           "replacement": "true",
-          "line": 354
+          "line": 373
         },
         {
           "id": "390",
           "status": "Killed",
-          "mutatorName": "ArithmeticOperator",
-          "replacement": "2 / child.size",
-          "line": 353
-        },
-        {
-          "id": "389",
-          "status": "Killed",
-          "mutatorName": "ArithmeticOperator",
-          "replacement": "2 - 2 * child.size",
-          "line": 353
-        },
-        {
-          "id": "393",
-          "status": "Killed",
           "mutatorName": "EqualityOperator",
           "replacement": "refused === undefined",
-          "line": 354
+          "line": 373
         },
         {
-          "id": "394",
-          "status": "Killed",
-          "mutatorName": "BooleanLiteral",
-          "replacement": "entries.every(entry => Array.isArray(entry))",
-          "line": 357
-        },
-        {
-          "id": "384",
+          "id": "391",
           "status": "Killed",
           "mutatorName": "LogicalOperator",
-          "replacement": "exceeds(2 + members.length) && hold(members.length)",
-          "line": 350
+          "replacement": "(exceeds(2 + members.length) ?? hold(members.length)) && Result.succeed(setFrame(child, members))",
+          "line": 375
         },
         {
-          "id": "395",
-          "status": "Killed",
-          "mutatorName": "ConditionalExpression",
-          "replacement": "true",
-          "line": 357
-        },
-        {
-          "id": "392",
-          "status": "Killed",
-          "mutatorName": "ConditionalExpression",
-          "replacement": "false",
-          "line": 354
-        },
-        {
-          "id": "385",
+          "id": "387",
           "status": "Killed",
           "mutatorName": "ArithmeticOperator",
-          "replacement": "2 - members.length",
-          "line": 350
-        },
-        {
-          "id": "397",
-          "status": "Killed",
-          "mutatorName": "MethodExpression",
-          "replacement": "entries.some(entry => Array.isArray(entry))",
-          "line": 357
-        },
-        {
-          "id": "398",
-          "status": "Killed",
-          "mutatorName": "ArrowFunction",
-          "replacement": "() => undefined",
-          "line": 357
-        },
-        {
-          "id": "400",
-          "status": "Killed",
-          "mutatorName": "StringLiteral",
-          "replacement": "\"\"",
-          "line": 358
-        },
-        {
-          "id": "399",
-          "status": "Killed",
-          "mutatorName": "BlockStatement",
-          "replacement": "{}",
-          "line": 357
-        },
-        {
-          "id": "401",
-          "status": "Killed",
-          "mutatorName": "LogicalOperator",
-          "replacement": "(exceeds(2 + 2 * entries.length) ?? hold(2 * entries.length)) && Result.succeed(mapFrame(child, entries))",
-          "line": 361
+          "replacement": "2 - child.size",
+          "line": 372
         },
         {
           "id": "396",
           "status": "Killed",
+          "mutatorName": "BlockStatement",
+          "replacement": "{}",
+          "line": 377
+        },
+        {
+          "id": "389",
+          "status": "Killed",
           "mutatorName": "ConditionalExpression",
           "replacement": "false",
-          "line": 357
+          "line": 373
         },
         {
-          "id": "404",
+          "id": "399",
+          "status": "Killed",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 379
+        },
+        {
+          "id": "398",
           "status": "Killed",
           "mutatorName": "ArithmeticOperator",
-          "replacement": "2 / entries.length",
-          "line": 361
+          "replacement": "2 / child.size",
+          "line": 378
         },
         {
-          "id": "405",
+          "id": "397",
           "status": "Killed",
           "mutatorName": "ArithmeticOperator",
-          "replacement": "2 / entries.length",
-          "line": 362
-        },
-        {
-          "id": "420",
-          "status": "Killed",
-          "mutatorName": "StringLiteral",
-          "replacement": "\"\"",
-          "line": 371
+          "replacement": "2 - 2 * child.size",
+          "line": 378
         },
         {
           "id": "402",
           "status": "Killed",
-          "mutatorName": "LogicalOperator",
-          "replacement": "exceeds(2 + 2 * entries.length) && hold(2 * entries.length)",
-          "line": 361
+          "mutatorName": "BooleanLiteral",
+          "replacement": "entries.every(entry => Array.isArray(entry))",
+          "line": 382
+        },
+        {
+          "id": "401",
+          "status": "Killed",
+          "mutatorName": "EqualityOperator",
+          "replacement": "refused === undefined",
+          "line": 379
+        },
+        {
+          "id": "400",
+          "status": "Killed",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "line": 379
         },
         {
           "id": "403",
           "status": "Killed",
-          "mutatorName": "ArithmeticOperator",
-          "replacement": "2 - 2 * entries.length",
-          "line": 361
-        },
-        {
-          "id": "479",
-          "status": "Killed",
-          "mutatorName": "ObjectLiteral",
-          "replacement": "{}",
-          "line": 454
-        },
-        {
-          "id": "366",
-          "status": "Killed",
-          "mutatorName": "ArithmeticOperator",
-          "replacement": "2 - length",
-          "line": 340
-        },
-        {
-          "id": "372",
-          "status": "Killed",
-          "mutatorName": "EqualityOperator",
-          "replacement": "length >= MAX_ARRAY_LENGTH",
-          "line": 343
-        },
-        {
-          "id": "368",
-          "status": "Killed",
           "mutatorName": "ConditionalExpression",
-          "replacement": "false",
-          "line": 341
+          "replacement": "true",
+          "line": 382
         },
         {
-          "id": "371",
+          "id": "405",
           "status": "Killed",
-          "mutatorName": "ConditionalExpression",
-          "replacement": "false",
-          "line": 343
+          "mutatorName": "MethodExpression",
+          "replacement": "entries.some(entry => Array.isArray(entry))",
+          "line": 382
         },
         {
-          "id": "216",
-          "status": "Timeout",
-          "mutatorName": "EqualityOperator",
-          "replacement": "index >= length",
-          "line": 187
-        },
-        {
-          "id": "217",
-          "status": "Timeout",
-          "mutatorName": "UpdateOperator",
-          "replacement": "index--",
-          "line": 187
-        },
-        {
-          "id": "161",
+          "id": "393",
           "status": "Killed",
-          "mutatorName": "ObjectLiteral",
-          "replacement": "{}",
-          "line": 132
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "2 - members.length",
+          "line": 375
         },
         {
-          "id": "182",
+          "id": "392",
+          "status": "Killed",
+          "mutatorName": "LogicalOperator",
+          "replacement": "exceeds(2 + members.length) && hold(members.length)",
+          "line": 375
+        },
+        {
+          "id": "406",
           "status": "Killed",
           "mutatorName": "ArrowFunction",
           "replacement": "() => undefined",
-          "line": 156
+          "line": 382
+        },
+        {
+          "id": "407",
+          "status": "Killed",
+          "mutatorName": "BlockStatement",
+          "replacement": "{}",
+          "line": 382
+        },
+        {
+          "id": "408",
+          "status": "Killed",
+          "mutatorName": "StringLiteral",
+          "replacement": "\"\"",
+          "line": 383
+        },
+        {
+          "id": "409",
+          "status": "Killed",
+          "mutatorName": "LogicalOperator",
+          "replacement": "(exceeds(2 + 2 * entries.length) ?? hold(2 * entries.length)) && Result.succeed(mapFrame(child, entries))",
+          "line": 386
+        },
+        {
+          "id": "404",
+          "status": "Killed",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "line": 382
+        },
+        {
+          "id": "412",
+          "status": "Killed",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "2 / entries.length",
+          "line": 386
+        },
+        {
+          "id": "413",
+          "status": "Killed",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "2 / entries.length",
+          "line": 387
+        },
+        {
+          "id": "428",
+          "status": "Killed",
+          "mutatorName": "StringLiteral",
+          "replacement": "\"\"",
+          "line": 396
+        },
+        {
+          "id": "410",
+          "status": "Killed",
+          "mutatorName": "LogicalOperator",
+          "replacement": "exceeds(2 + 2 * entries.length) && hold(2 * entries.length)",
+          "line": 386
+        },
+        {
+          "id": "411",
+          "status": "Killed",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "2 - 2 * entries.length",
+          "line": 386
+        },
+        {
+          "id": "488",
+          "status": "Killed",
+          "mutatorName": "ObjectLiteral",
+          "replacement": "{}",
+          "line": 479
+        },
+        {
+          "id": "374",
+          "status": "Killed",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "2 - length",
+          "line": 365
+        },
+        {
+          "id": "376",
+          "status": "Killed",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "line": 366
+        },
+        {
+          "id": "380",
+          "status": "Killed",
+          "mutatorName": "EqualityOperator",
+          "replacement": "length >= MAX_ARRAY_LENGTH",
+          "line": 368
+        },
+        {
+          "id": "379",
+          "status": "Killed",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "line": 368
+        },
+        {
+          "id": "220",
+          "status": "Timeout",
+          "mutatorName": "EqualityOperator",
+          "replacement": "index >= length",
+          "line": 207
+        },
+        {
+          "id": "221",
+          "status": "Timeout",
+          "mutatorName": "UpdateOperator",
+          "replacement": "index--",
+          "line": 207
         },
         {
           "id": "162",
           "status": "Killed",
+          "mutatorName": "ObjectLiteral",
+          "replacement": "{}",
+          "line": 143
+        },
+        {
+          "id": "163",
+          "status": "Killed",
           "mutatorName": "ArrayDeclaration",
           "replacement": "[\"Stryker was here\"]",
-          "line": 132
+          "line": 143
         },
         {
           "id": "183",
           "status": "Killed",
-          "mutatorName": "ConditionalExpression",
-          "replacement": "true",
-          "line": 156
-        },
-        {
-          "id": "186",
-          "status": "Killed",
-          "mutatorName": "StringLiteral",
-          "replacement": "``",
-          "line": 156
-        },
-        {
-          "id": "189",
-          "status": "Killed",
-          "mutatorName": "ConditionalExpression",
-          "replacement": "true",
-          "line": 159
-        },
-        {
-          "id": "190",
-          "status": "Killed",
-          "mutatorName": "ConditionalExpression",
-          "replacement": "false",
-          "line": 159
-        },
-        {
-          "id": "192",
-          "status": "Killed",
-          "mutatorName": "EqualityOperator",
-          "replacement": "a >= b",
-          "line": 159
-        },
-        {
-          "id": "193",
-          "status": "Killed",
-          "mutatorName": "UnaryOperator",
-          "replacement": "+1",
-          "line": 159
+          "mutatorName": "ArrowFunction",
+          "replacement": "() => undefined",
+          "line": 167
         },
         {
           "id": "184",
           "status": "Killed",
           "mutatorName": "ConditionalExpression",
-          "replacement": "false",
-          "line": 156
+          "replacement": "true",
+          "line": 167
         },
         {
-          "id": "185",
+          "id": "186",
           "status": "Killed",
           "mutatorName": "EqualityOperator",
           "replacement": "index !== 0",
-          "line": 156
+          "line": 167
         },
         {
-          "id": "198",
+          "id": "187",
           "status": "Killed",
-          "mutatorName": "BlockStatement",
-          "replacement": "{}",
-          "line": 162
+          "mutatorName": "StringLiteral",
+          "replacement": "``",
+          "line": 167
         },
         {
           "id": "191",
           "status": "Killed",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "line": 174
+        },
+        {
+          "id": "190",
+          "status": "Killed",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 174
+        },
+        {
+          "id": "193",
+          "status": "Killed",
           "mutatorName": "EqualityOperator",
-          "replacement": "a <= b",
-          "line": 159
+          "replacement": "a >= b",
+          "line": 174
+        },
+        {
+          "id": "194",
+          "status": "Killed",
+          "mutatorName": "UnaryOperator",
+          "replacement": "+1",
+          "line": 174
         },
         {
           "id": "199",
           "status": "Killed",
           "mutatorName": "BlockStatement",
           "replacement": "{}",
-          "line": 163
+          "line": 180
         },
         {
-          "id": "194",
+          "id": "185",
           "status": "Killed",
           "mutatorName": "ConditionalExpression",
-          "replacement": "true",
-          "line": 159
+          "replacement": "false",
+          "line": 167
+        },
+        {
+          "id": "200",
+          "status": "Killed",
+          "mutatorName": "BlockStatement",
+          "replacement": "{}",
+          "line": 181
+        },
+        {
+          "id": "192",
+          "status": "Killed",
+          "mutatorName": "EqualityOperator",
+          "replacement": "a <= b",
+          "line": 174
         },
         {
           "id": "195",
           "status": "Killed",
           "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 174
+        },
+        {
+          "id": "196",
+          "status": "Killed",
+          "mutatorName": "ConditionalExpression",
           "replacement": "false",
-          "line": 159
-        },
-        {
-          "id": "200",
-          "status": "Killed",
-          "mutatorName": "CallExpression",
-          "replacement": ";",
-          "line": 165
-        },
-        {
-          "id": "201",
-          "status": "Killed",
-          "mutatorName": "ArrayDeclaration",
-          "replacement": "[]",
-          "line": 167
+          "line": 174
         },
         {
           "id": "202",
           "status": "Killed",
           "mutatorName": "ArrowFunction",
           "replacement": "() => undefined",
-          "line": 167
+          "line": 183
         },
         {
-          "id": "196",
+          "id": "201",
           "status": "Killed",
-          "mutatorName": "EqualityOperator",
-          "replacement": "a >= b",
-          "line": 159
+          "mutatorName": "ArrayDeclaration",
+          "replacement": "[]",
+          "line": 183
         },
         {
           "id": "204",
           "status": "Killed",
           "mutatorName": "BlockStatement",
           "replacement": "{}",
-          "line": 177
+          "line": 183
+        },
+        {
+          "id": "198",
+          "status": "Killed",
+          "mutatorName": "EqualityOperator",
+          "replacement": "a <= b",
+          "line": 174
         },
         {
           "id": "197",
           "status": "Killed",
           "mutatorName": "EqualityOperator",
-          "replacement": "a <= b",
-          "line": 159
-        },
-        {
-          "id": "187",
-          "status": "Killed",
-          "mutatorName": "StringLiteral",
-          "replacement": "\"Stryker was here!\"",
-          "line": 156
-        },
-        {
-          "id": "206",
-          "status": "Killed",
-          "mutatorName": "BlockStatement",
-          "replacement": "{}",
-          "line": 179
-        },
-        {
-          "id": "207",
-          "status": "Killed",
-          "mutatorName": "ArrowFunction",
-          "replacement": "() => undefined",
-          "line": 180
-        },
-        {
-          "id": "208",
-          "status": "Killed",
-          "mutatorName": "ObjectLiteral",
-          "replacement": "{}",
-          "line": 180
+          "replacement": "a >= b",
+          "line": 174
         },
         {
           "id": "205",
           "status": "Killed",
-          "mutatorName": "ArrayDeclaration",
-          "replacement": "[\"Stryker was here\"]",
-          "line": 178
+          "mutatorName": "CallExpression",
+          "replacement": ";",
+          "line": 185
         },
         {
-          "id": "209",
-          "status": "Killed",
-          "mutatorName": "ArrowFunction",
-          "replacement": "() => undefined",
-          "line": 180
-        },
-        {
-          "id": "210",
+          "id": "188",
           "status": "Killed",
           "mutatorName": "StringLiteral",
-          "replacement": "``",
-          "line": 181
+          "replacement": "\"Stryker was here!\"",
+          "line": 167
+        },
+        {
+          "id": "208",
+          "status": "Killed",
+          "mutatorName": "BlockStatement",
+          "replacement": "{}",
+          "line": 197
         },
         {
           "id": "211",
           "status": "Killed",
           "mutatorName": "ArrowFunction",
           "replacement": "() => undefined",
-          "line": 181
+          "line": 200
+        },
+        {
+          "id": "210",
+          "status": "Killed",
+          "mutatorName": "BlockStatement",
+          "replacement": "{}",
+          "line": 199
+        },
+        {
+          "id": "209",
+          "status": "Killed",
+          "mutatorName": "ArrayDeclaration",
+          "replacement": "[\"Stryker was here\"]",
+          "line": 198
+        },
+        {
+          "id": "212",
+          "status": "Killed",
+          "mutatorName": "ObjectLiteral",
+          "replacement": "{}",
+          "line": 200
         },
         {
           "id": "203",
           "status": "Killed",
           "mutatorName": "ArithmeticOperator",
-          "replacement": "name.length + 1",
-          "line": 167
+          "replacement": "key.length - 1",
+          "line": 183
         },
         {
-          "id": "212",
+          "id": "213",
+          "status": "Killed",
+          "mutatorName": "ArrowFunction",
+          "replacement": "() => undefined",
+          "line": 200
+        },
+        {
+          "id": "207",
+          "status": "Killed",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "name.length + 2",
+          "line": 186
+        },
+        {
+          "id": "206",
+          "status": "Killed",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "name.length - 2 + key.length",
+          "line": 186
+        },
+        {
+          "id": "214",
           "status": "Killed",
           "mutatorName": "StringLiteral",
           "replacement": "``",
-          "line": 181
+          "line": 201
         },
         {
-          "id": "275",
+          "id": "215",
           "status": "Killed",
-          "mutatorName": "ConditionalExpression",
-          "replacement": "true",
-          "line": 294
+          "mutatorName": "ArrowFunction",
+          "replacement": "() => undefined",
+          "line": 201
         },
         {
-          "id": "277",
+          "id": "216",
           "status": "Killed",
-          "mutatorName": "LogicalOperator",
-          "replacement": "budget !== undefined || held > budget.limit",
-          "line": 294
+          "mutatorName": "StringLiteral",
+          "replacement": "``",
+          "line": 201
         },
         {
           "id": "279",
           "status": "Killed",
-          "mutatorName": "EqualityOperator",
-          "replacement": "budget === undefined",
-          "line": 294
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 314
         },
         {
-          "id": "278",
+          "id": "281",
+          "status": "Killed",
+          "mutatorName": "LogicalOperator",
+          "replacement": "budget !== undefined || held > budget.limit",
+          "line": 314
+        },
+        {
+          "id": "282",
           "status": "Killed",
           "mutatorName": "ConditionalExpression",
           "replacement": "true",
-          "line": 294
+          "line": 314
+        },
+        {
+          "id": "283",
+          "status": "Killed",
+          "mutatorName": "EqualityOperator",
+          "replacement": "budget === undefined",
+          "line": 314
+        },
+        {
+          "id": "284",
+          "status": "Killed",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 314
+        },
+        {
+          "id": "286",
+          "status": "Killed",
+          "mutatorName": "EqualityOperator",
+          "replacement": "held <= budget.limit",
+          "line": 314
+        },
+        {
+          "id": "288",
+          "status": "Killed",
+          "mutatorName": "ArrowFunction",
+          "replacement": "() => undefined",
+          "line": 323
+        },
+        {
+          "id": "285",
+          "status": "Killed",
+          "mutatorName": "EqualityOperator",
+          "replacement": "held >= budget.limit",
+          "line": 314
+        },
+        {
+          "id": "348",
+          "status": "Killed",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 345
+        },
+        {
+          "id": "277",
+          "status": "Killed",
+          "mutatorName": "BlockStatement",
+          "replacement": "{}",
+          "line": 312
         },
         {
           "id": "280",
           "status": "Killed",
           "mutatorName": "ConditionalExpression",
-          "replacement": "true",
-          "line": 294
+          "replacement": "false",
+          "line": 314
         },
         {
-          "id": "282",
-          "status": "Killed",
-          "mutatorName": "EqualityOperator",
-          "replacement": "held <= budget.limit",
-          "line": 294
-        },
-        {
-          "id": "284",
-          "status": "Killed",
-          "mutatorName": "ArrowFunction",
-          "replacement": "() => undefined",
-          "line": 303
-        },
-        {
-          "id": "281",
-          "status": "Killed",
-          "mutatorName": "EqualityOperator",
-          "replacement": "held >= budget.limit",
-          "line": 294
-        },
-        {
-          "id": "273",
-          "status": "Killed",
-          "mutatorName": "BlockStatement",
-          "replacement": "{}",
-          "line": 292
-        },
-        {
-          "id": "344",
-          "status": "Killed",
-          "mutatorName": "ConditionalExpression",
-          "replacement": "true",
-          "line": 325
-        },
-        {
-          "id": "345",
+          "id": "349",
           "status": "Killed",
           "mutatorName": "ConditionalExpression",
           "replacement": "false",
-          "line": 325
+          "line": 345
         },
         {
-          "id": "274",
+          "id": "370",
+          "status": "Killed",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 362
+        },
+        {
+          "id": "371",
+          "status": "Killed",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "line": 362
+        },
+        {
+          "id": "384",
+          "status": "Killed",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 371
+        },
+        {
+          "id": "385",
+          "status": "Killed",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "line": 371
+        },
+        {
+          "id": "394",
+          "status": "Killed",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 377
+        },
+        {
+          "id": "395",
+          "status": "Killed",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "line": 377
+        },
+        {
+          "id": "278",
           "status": "Killed",
           "mutatorName": "AssignmentOperator",
           "replacement": "held -= slots",
-          "line": 293
-        },
-        {
-          "id": "377",
-          "status": "Killed",
-          "mutatorName": "ConditionalExpression",
-          "replacement": "false",
-          "line": 346
-        },
-        {
-          "id": "376",
-          "status": "Killed",
-          "mutatorName": "ConditionalExpression",
-          "replacement": "true",
-          "line": 346
-        },
-        {
-          "id": "364",
-          "status": "Killed",
-          "mutatorName": "ConditionalExpression",
-          "replacement": "false",
-          "line": 338
-        },
-        {
-          "id": "363",
-          "status": "Killed",
-          "mutatorName": "ConditionalExpression",
-          "replacement": "true",
-          "line": 338
-        },
-        {
-          "id": "276",
-          "status": "Killed",
-          "mutatorName": "ConditionalExpression",
-          "replacement": "false",
-          "line": 294
-        },
-        {
-          "id": "386",
-          "status": "Killed",
-          "mutatorName": "ConditionalExpression",
-          "replacement": "true",
-          "line": 352
-        },
-        {
-          "id": "387",
-          "status": "Killed",
-          "mutatorName": "ConditionalExpression",
-          "replacement": "false",
-          "line": 352
-        },
-        {
-          "id": "415",
-          "status": "Killed",
-          "mutatorName": "BlockStatement",
-          "replacement": "{}",
-          "line": 370
-        },
-        {
-          "id": "416",
-          "status": "Killed",
-          "mutatorName": "ConditionalExpression",
-          "replacement": "true",
-          "line": 371
-        },
-        {
-          "id": "414",
-          "status": "Killed",
-          "mutatorName": "ArrayDeclaration",
-          "replacement": "[\"Stryker was here\"]",
-          "line": 369
-        },
-        {
-          "id": "417",
-          "status": "Killed",
-          "mutatorName": "ConditionalExpression",
-          "replacement": "false",
-          "line": 371
-        },
-        {
-          "id": "419",
-          "status": "Killed",
-          "mutatorName": "StringLiteral",
-          "replacement": "\"\"",
-          "line": 371
-        },
-        {
-          "id": "418",
-          "status": "Killed",
-          "mutatorName": "EqualityOperator",
-          "replacement": "typeof key === \"string\"",
-          "line": 371
-        },
-        {
-          "id": "421",
-          "status": "Killed",
-          "mutatorName": "CallExpression",
-          "replacement": ";",
-          "line": 372
-        },
-        {
-          "id": "422",
-          "status": "Killed",
-          "mutatorName": "LogicalOperator",
-          "replacement": "(exceeds(2 + keys.length) ?? hold(keys.length)) && Result.succeed(objectFrame(child, keys))",
-          "line": 374
+          "line": 313
         },
         {
           "id": "423",
           "status": "Killed",
-          "mutatorName": "LogicalOperator",
-          "replacement": "exceeds(2 + keys.length) && hold(keys.length)",
-          "line": 374
+          "mutatorName": "BlockStatement",
+          "replacement": "{}",
+          "line": 395
         },
         {
           "id": "424",
           "status": "Killed",
-          "mutatorName": "ArithmeticOperator",
-          "replacement": "2 - keys.length",
-          "line": 374
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 396
         },
         {
-          "id": "471",
-          "status": "Killed",
-          "mutatorName": "LogicalOperator",
-          "replacement": "spend(written) && visit(read())",
-          "line": 415
-        },
-        {
-          "id": "481",
+          "id": "422",
           "status": "Killed",
           "mutatorName": "ArrayDeclaration",
           "replacement": "[\"Stryker was here\"]",
-          "line": 466
+          "line": 394
+        },
+        {
+          "id": "426",
+          "status": "Killed",
+          "mutatorName": "EqualityOperator",
+          "replacement": "typeof key === \"string\"",
+          "line": 396
+        },
+        {
+          "id": "427",
+          "status": "Killed",
+          "mutatorName": "StringLiteral",
+          "replacement": "\"\"",
+          "line": 396
+        },
+        {
+          "id": "425",
+          "status": "Killed",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "line": 396
+        },
+        {
+          "id": "430",
+          "status": "Killed",
+          "mutatorName": "LogicalOperator",
+          "replacement": "(exceeds(2 + keys.length) ?? hold(keys.length)) && Result.succeed(objectFrame(child, keys))",
+          "line": 399
+        },
+        {
+          "id": "429",
+          "status": "Killed",
+          "mutatorName": "CallExpression",
+          "replacement": ";",
+          "line": 397
+        },
+        {
+          "id": "432",
+          "status": "Killed",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "2 - keys.length",
+          "line": 399
+        },
+        {
+          "id": "431",
+          "status": "Killed",
+          "mutatorName": "LogicalOperator",
+          "replacement": "exceeds(2 + keys.length) && hold(keys.length)",
+          "line": 399
+        },
+        {
+          "id": "480",
+          "status": "Killed",
+          "mutatorName": "LogicalOperator",
+          "replacement": "spend(written) && spend(escapes())",
+          "line": 440
+        },
+        {
+          "id": "479",
+          "status": "Killed",
+          "mutatorName": "LogicalOperator",
+          "replacement": "(spend(written) ?? spend(escapes())) && visit(read())",
+          "line": 440
+        },
+        {
+          "id": "490",
+          "status": "Killed",
+          "mutatorName": "ArrayDeclaration",
+          "replacement": "[\"Stryker was here\"]",
+          "line": 491
         }
       ]
     },
@@ -1384,17 +1472,17 @@
       ],
       "mutants": [
         {
-          "id": "62",
-          "status": "Killed",
-          "mutatorName": "ArrayDeclaration",
-          "replacement": "[]",
-          "line": 270
-        },
-        {
           "id": "61",
           "status": "Killed",
           "mutatorName": "ArrowFunction",
           "replacement": "() => undefined",
+          "line": 270
+        },
+        {
+          "id": "62",
+          "status": "Killed",
+          "mutatorName": "ArrayDeclaration",
+          "replacement": "[]",
           "line": 270
         },
         {
@@ -1449,63 +1537,63 @@
       ],
       "mutants": [
         {
-          "id": "494",
+          "id": "503",
           "status": "Ignored",
           "mutatorName": "ArrowFunction",
           "replacement": "() => undefined",
           "line": 226
         },
         {
-          "id": "498",
+          "id": "507",
           "status": "Killed",
           "mutatorName": "ObjectLiteral",
           "replacement": "{}",
           "line": 230
         },
         {
-          "id": "499",
+          "id": "508",
           "status": "Killed",
           "mutatorName": "BlockStatement",
           "replacement": "{}",
           "line": 236
         },
         {
-          "id": "505",
+          "id": "514",
           "status": "Killed",
           "mutatorName": "BlockStatement",
           "replacement": "{}",
           "line": 245
         },
         {
-          "id": "495",
+          "id": "504",
           "status": "Killed",
           "mutatorName": "ObjectLiteral",
           "replacement": "{}",
           "line": 226
         },
         {
-          "id": "497",
+          "id": "506",
           "status": "Killed",
           "mutatorName": "ArrayDeclaration",
           "replacement": "[]",
           "line": 230
         },
         {
-          "id": "695",
+          "id": "704",
           "status": "Killed",
           "mutatorName": "BlockStatement",
           "replacement": "{}",
           "line": 435
         },
         {
-          "id": "705",
+          "id": "714",
           "status": "Killed",
           "mutatorName": "BlockStatement",
           "replacement": "{}",
           "line": 471
         },
         {
-          "id": "710",
+          "id": "719",
           "status": "Killed",
           "mutatorName": "BlockStatement",
           "replacement": "{}",
