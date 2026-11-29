@@ -269,8 +269,9 @@ Ticket #101 measured a named `Effect.fn(name)` at about **2.7–2.9 µs** per ca
 
 The boundary stops exactly at these three. The port reads in `PortAccess.ts` —
 the entries of `LEAF_READS`, one table keyed by the leaf's tag and read through
-`readLeaf`, each its port's own `Effect.fn` (and the `resolveAttribute` span under
-the attribute entry) — and the root `evaluate` stay `Effect.fn` and traced:
+`readLeaf`, each scoped and custom entry its port's own `Effect.fn`, and the
+attribute entry a plain function whose miss calls `resolveAttribute`, the
+attribute port's `Effect.fn` — and the root `evaluate` stay `Effect.fn` and traced:
 ADR-QD-051 ("a span says what was asked, and a tracer is what reads it back") treats those spans as product
 observability a deployment wires a real tracer to consume, not incidental cost,
 and none of them runs once per policy *node* the way the three above do. (They
@@ -278,9 +279,9 @@ moved there from `Evaluate.ts` in ADR-QD-077 so that `toPredicate` reads its
 ports the same way; `Walk.ts`'s `evaluateActed` family are now plain
 functions that turn an answer into a verdict.) `requireScopedResourceId`, the
 small helper that used to sit under the acted and signature reads, was removed by
-ARCH-70 (ADR-QD-134): its check is now `readScoped` in `PortAccess.ts`, a plain
-function that opens no span of its own, so a missing resource id leaves the
-port's span and nothing else.
+ARCH-70 (ADR-QD-134): its check is now `requireResourceId` (`ScopedLeaf.ts`),
+called from `readScoped` in `PortAccess.ts`, a plain function that opens no span
+of its own, so a missing resource id leaves the port's span and nothing else.
 
 Converting anything not in the table above needs a benchmark first, the same
 qualifier §5a's `SWITCH_BUDGET` carries — `scripts/check-house-style.mjs`'s
