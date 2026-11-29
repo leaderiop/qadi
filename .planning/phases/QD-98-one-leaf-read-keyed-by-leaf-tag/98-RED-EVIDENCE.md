@@ -565,3 +565,37 @@ the keyed commit's packages/core/src diff differs from .planning/phases/QD-98-on
   - recorded: index 76828fae9ab37de8479b3dd964dbee87f58311ab..94c6636f175919d085286e04a6da777022537ca1 100644
 ```
 - result: seen failing
+
+- circular: fix(98): a read of a union-typed leaf admits only what every member admits cd2bc80cae7e7c36ca66a16c102c41c8acf991c0 244 files, no cycle
+
+- circular: fix(98): state that the acted judgement's site refusal reads the leaf's name too 6fbd74923df904eb116dcfc396207af3dfe4bbe8 244 files, no cycle
+
+- circular: fix(98): name the leaf reads that exist in doc comments, gate fixtures and the example 9f99a96160d0fdf831c73e50bd8f53e2031ff9a9 244 files, no cycle
+
+- circular: fix(98): state that the attribute entry is a plain function and the id check is requireResourceId b75f88a82b4216832b566c4d0a58c4a4b4041d9c 244 files, no cycle
+
+- circular: fix(98): pin that a union-typed leaf admits only the interpreters every member admits cfb3b4022703dee38033a9d288ceb67bf00b3135 244 files, no cycle
+
+- circular: fix(98): give the four arity-blind negative pins readLeaf's arity f750cf1f4914ba783abaccb547d7ca45f3940181 244 files, no cycle
+
+- circular: fix(98): name readLeaf in the remaining doc comments 74abd7c3cfa913969ab050ce313122f1836a297d 244 files, no cycle
+
+- circular: fix(98): read an acted leaf's event once b49a354ccada9a2a4355675968d9217e9822d39a 244 files, no cycle
+
+- circular: fix(98): pin the http body of a MissingResourceId without a relation 1a234e349b820d2ce9414a8521718123ccd58a61 244 files, no cycle
+
+- circular: fix(98): refuse the translator for a leaf whose tag may be one that refuses it b1bd7a37795355d4d4190fef1918dbeab5709053 244 files, no cycle
+
+- circular: fix(98): state that only the scoped and custom leaf reads are their port's own Effect.fn 19e1daf194e3b0af166d1e9034163adade3a005c 244 files, no cycle
+
+- circular: fix(98): make the signature read's loose-string pin refuse the leaf's own tag 9d3cd2abd87bacebfcfed514aaf341b8623c501e 244 files, no cycle
+
+- circular: fix(98): read each judgement's leaf members guarded before its site, naming the member that throws 57f07230e3c1ee8327293ecb957bb4c77a5b1ece 244 files, no cycle
+
+- circular: fix(98): read a wire schema's status through one shared http test helper 876b7e6064702928426853343923cf9aca31b6ca 244 files, no cycle
+
+- circular: fix(98): drop the defect table's unread tag field and call it the per-port table 6f6f7d88d8d1c56c5a202c6e0cd5ccf36db451a6 244 files, no cycle
+
+- circular: fix(98): describe the acted judgement's read order, the leaf's members first and guarded, in the event test, its row and INV-QD-442 0a888e3cd18a7cd9b6f778629eb71fdd558e219a 244 files, no cycle
+
+- circular: fix(98): throw from an acted leaf's event at all eight scope and site pairs, as the event test's title says 67e74693ec9d38a248941ceb04c17b29ad23570b 244 files, no cycle
