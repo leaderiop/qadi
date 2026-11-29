@@ -57,9 +57,11 @@
  *
  * **The budget** (ADR-QD-216). A shared, acyclic sub-tree is keyed at each place it
  * occurs, so a value's text can be exponentially longer than the value, and
- * {@link walkKey} can refuse one that would pass a stated length. It succeeds
- * exactly when the whole text is at most `limit` UTF-16 code units, and then
- * returns the same text `canonicalKey` does. While it walks it counts each
+ * {@link walkKey} can refuse one that would pass a stated length. It succeeds only
+ * when the whole text is at most `limit` UTF-16 code units, and then returns the same
+ * text `canonicalKey` does; it can also refuse a text that fits, when a container
+ * claims more children than the limit before its members are read (the size pre-check
+ * below), though the members it holds would fit. While it walks it counts each
  * visited value's least contribution to that text: a leaf's token length, 2 for a
  * container, and for a key its JSON name less the two quotes, plus 1, so a name's
  * escapes are counted. A key spends its own length plus 1 before its name is written,
@@ -272,9 +274,11 @@ export interface KeyBudget<E> {
  *
  * `root` is where `value` sits in whatever the caller is keying a part of, so a
  * refusal names the path in the whole. Without a `budget` this is exactly
- * `canonicalKey`; with one, it succeeds exactly when the text is at most
+ * `canonicalKey`; with one, it succeeds only when the text is at most
  * `budget.limit`, and otherwise refuses with `budget.overflow` or with the
- * reason `canonicalKey` gives. See the module comment for what the budget counts
+ * reason `canonicalKey` gives. It may also refuse a container whose claimed
+ * length or size is over the limit though its members would fit, so a text that
+ * fits is not always keyed. See the module comment for what the budget counts
  * and checks. Never throws and never overflows the stack.
  */
 export const walkKey = <E>(

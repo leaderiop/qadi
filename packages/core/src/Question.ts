@@ -331,7 +331,10 @@ export interface QuestionEncoder {
  *
  * `plain` is a parameter so a test can name where the encoder hands a value over: the
  * text is the same whichever writes it, and without a stand-in nothing else shows who did.
- * The question's own encoder is `questionEncoder(walked)`.
+ * So is the refusal: where the budgeted walk would refuse a value, even a container whose
+ * claimed length or size is over the limit though its members would fit, the encoder
+ * answers `undefined` or hands the value over, never a text. The question's own encoder is
+ * `questionEncoder(walked)`.
  */
 export const questionEncoder = (plain: PlainWalk): QuestionEncoder => {
   /**
@@ -489,9 +492,10 @@ export const questionKeyParts = (
  *
  * It is `canonicalKey` of the tuple policy, subject, resource, action and `maxDepth`,
  * in that order, so whatever `canonicalKey` refuses it refuses and whatever it keys
- * within {@link QUESTION_KEY_BOUND} it keys to the same text. Each part is walked with
- * what the earlier parts left of the bound, and the policy's part is read once per
- * policy object. Never throws.
+ * within {@link QUESTION_KEY_BOUND} it keys to the same text, except a container whose
+ * claimed length or size is over the bound though its members would fit, which it refuses.
+ * Each part is walked with what the earlier parts left of the bound, and the policy's
+ * part is read once per policy object. Never throws.
  */
 export const questionKey = (question: Question): Result.Result<string, KeyRefusal> => {
   // The remembered refusal itself, not a copy: its identity is what the memo's tests pin.
