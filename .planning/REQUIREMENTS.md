@@ -141,11 +141,11 @@ The owner attached these to v1.13 on 2026-11-27, moving them out of Future Requi
 
 ### `decodeDecisionStream` buffers with a bound (F8, core + devtools)
 
-- [ ] **FEED-01**: Regression tests on the phase base:
+- [x] **FEED-01**: Regression tests on the phase base:
   - RED: a reader that never drains grows its queue without bound.
   - A prelude larger than the planned capacity arrives in one chunk. The test pins that the backlog and `synced` are never truncated.
-- [ ] **FEED-02**: Only the live half is bounded. The backlog prelude up to `synced` is drained whole, then live frames go through `Stream.toQueue` with `{ capacity, strategy: "sliding" }`, matching the server's `PubSub.sliding`. The capacity is validated as a positive integer.
-- [ ] **FEED-03**: `@qadi/devtools` `Source.ts`'s own unbounded queue and its `early` array are bounded by the same rule.
+- [x] **FEED-02**: Only the live half is bounded. The backlog prelude up to `synced` is drained whole, then live frames go through `Stream.toQueue` with `{ capacity, strategy: "sliding" }`, matching the server's `PubSub.sliding`. The capacity is validated as a positive integer.
+- [x] **FEED-03**: `@qadi/devtools` `Source.ts`'s own unbounded queue and its `early` array are bounded by the same rule.
   - Whether a drop is counted or silent is decided at discuss. `Queue` has no drop hook in 4.1.2.
   - BEH-QD-201/203/314/349 and `26-decision-stream.md` move.
 
@@ -237,9 +237,9 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | STAGE-02 | Phase 106 | Complete |
 | STAGE-03 | Phase 106 | Complete |
 | STAGE-04 | Phase 106 | Complete |
-| FEED-01 | Phase 107 | Pending |
-| FEED-02 | Phase 107 | Pending |
-| FEED-03 | Phase 107 | Pending |
+| FEED-01 | Phase 107 | Complete |
+| FEED-02 | Phase 107 | Complete |
+| FEED-03 | Phase 107 | Complete |
 | PKEY-01 | Phase 108 | Pending |
 | PKEY-02 | Phase 108 | Pending |
 | PKEY-03 | Phase 108 | Pending |
