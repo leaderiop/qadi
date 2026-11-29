@@ -76,15 +76,17 @@ or record a gap marker yourself; `durabilityOf(outcome)` says whether it was
 | Outcome | Where the entry is | `writes_total` | `staging_total` | Log |
 | ------- | ------------------ | -------------- | --------------- | --- |
 | `Refused` | nowhere (never encodable) | `encode_failed` | | `onRefused`, else a warning naming the refusal |
-| `Written` | the trail | `written` | `staged` (committed), `staged` + `commit_failed`, `failed`, or none | a warning only if the commit failed |
+| `Written` | the trail | `written` | `staged` (committed), `staged` + `commit_failed`, `staged` + `commit_shed`, `failed`, `stage_shed`, or none | a warning only if the commit failed or was shed |
 | `WriteFailed`, unwired | **lost** | `write_failed` | none | warning: `audit entry dropped: trail write failed and no staging port wired` |
 | `WriteFailed`, staged | staging only | `write_failed` | `staged` | info: `audit entry not written: trail write failed; its staged copy is left for reconciliation` |
 | `WriteFailed`, stage failed | **lost** | `write_failed` | `failed` | warning: `audit entry dropped: trail write failed and staging failed` |
+| `WriteFailed`, staging shed | **lost** | `write_failed` | `stage_shed` | warning: `audit entry dropped: trail write failed and staging breaker open` |
 | `Skipped`, unwired | **lost** | `skipped_open` | `skipped_open` | warning: `audit entry dropped: circuit breaker open and no staging port wired` |
 | `Skipped`, staged | staging only | `skipped_open` | `staged` | info: `audit entry not written: circuit breaker open; its staged copy is left for reconciliation` |
 | `Skipped`, stage failed | **lost** | `skipped_open` | `failed_open` | warning: `audit entry dropped: circuit breaker open and staging failed` |
+| `Skipped`, staging shed | **lost** | `skipped_open` | `stage_shed` | warning: `audit entry dropped: circuit breaker open and staging breaker open` |
 
-`qadi_audit_entries_lost_total{after, staging}` counts the four **lost** rows.
+`qadi_audit_entries_lost_total{after, staging}` counts the six **lost** rows.
 
 ## A deadline on every store call
 
@@ -93,13 +95,19 @@ the decision with it. `AuditDecisionSinkOptions.storeCallTimeout` (5 seconds by
 default) gives each `stage`, `write` and `commit` call its own deadline. A call
 that reaches it is interrupted and fails with the port's own error, its cause a
 `TimeoutError`: a late write is `WriteFailed` and counts toward the breaker, and a
-late stage or commit is a staging failure, reported as in the table above. Raise it
+late stage or commit is a staging failure and counts toward the staging breaker, reported as in the table above. Raise it
 for a store that is healthy but slow, or pass `Duration.infinity` for no deadline.
 A `storeCallTimeout` that is not a positive duration (zero, a negative, `NaN`) is refused when the
 layer is built, with `InvalidAuditSinkOption`, as is a `failureThreshold` that is not a positive safe
 integer or a `resetTimeoutMs` that is not a finite, positive, whole number of milliseconds within the
 safe integers.
 An adapter that makes itself uninterruptible is not bounded by it.
+
+With a staging port wired, staging runs under its own circuit breaker, built from the same
+three options. While it is open a record's stage or commit is shed without calling the
+store (`StageShed`, `CommitShed`), reported like any other outcome and counted on
+`qadi_audit_staging_circuit_breaker_transitions_total`. A staging failure never trips
+the trail breaker, and a trail failure never trips the staging breaker.
 
 ```typescript
 import * as Duration from "effect/Duration";
@@ -252,8 +260,8 @@ in-memory `Layer` factories for any consumer's own tests, and `SignatureLedgerTe
 is the in-memory `SignatureLedger` (with `signatureHistoryFromLedger` to read it back).
 
 Each double answers every call from a script returning an `AuditPortReply` (`Ok`,
-`Fail`, `Die`, `Interrupt`, `Never`, `Latch`); the script gets the entry and the
-call's 0-based index, and `undefined` is `Ok`. On `Fail` the double builds the
+`Fail`, `Die`, `Interrupt`, `Never`, `Latch`, `Held`); the script gets the entry and the
+call's 0-based index, and `undefined` is `Ok`. `Held` opens `started` when the call starts, then answers `Ok` once `release` opens. On `Fail` the double builds the
 port's own error, so a test never constructs `AuditWriteError` or `AuditStagingError`.
 
 ```typescript
