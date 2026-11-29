@@ -409,6 +409,14 @@ event when the error has none",
     },
   );
 
+  it("a MissingResourceId body decodes to the error without a relation", () => {
+    const decoded = Schema.decodeUnknownSync(MissingResourceIdResponse)({
+      _tag: "MissingResourceId",
+    });
+    expect(decoded).toBeInstanceOf(MissingResourceId);
+    expect(Object.hasOwn(decoded, "relation")).toBe(false);
+  });
+
   it("the projection of a real AccessDenied drops the trace before the encoder", () => {
     const projected = projectHttpEnforcementFailure(everyHttpEnforcementFailure.AccessDenied());
     expect(Object.keys(projected).sort()).toEqual(["_tag", "policyTag", "reason", "subjectId"]);

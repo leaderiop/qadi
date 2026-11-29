@@ -91,35 +91,35 @@ Totals: 682 titles and 1149 assertions in eleven files.
 | `packages/core/test/PortAccess.tst.ts` | an attribute read takes the interpreter first, then its leaf | kept | |
 | `packages/core/test/PortAccess.tst.ts` | a custom read cannot be called with loose strings | kept | |
 | `packages/core/test/PortAccess.tst.ts` | a custom read is called with its leaf and the resource | kept | |
-| `packages/http/test/QadiHttpError.test.ts` | toResponse | open | |
-| `packages/http/test/QadiHttpError.test.ts` | maps every EnforcementError tag to its documented status code | open | |
-| `packages/http/test/QadiHttpError.test.ts` | answers an EnforcementError with an empty body, and logs nothing | open | |
-| `packages/http/test/QadiHttpError.test.ts` | answers SubjectExtractionFailed with its tag-only JSON 502, and never the reason | open | |
-| `packages/http/test/QadiHttpError.test.ts` | classifyHttpEnforcementFailure | open | |
-| `packages/http/test/QadiHttpError.test.ts` | agrees with every wire entry's class, and calls an extraction failure an outage | open | |
-| `packages/http/test/QadiHttpError.test.ts` | logDenial | open | |
-| `packages/http/test/QadiHttpError.test.ts` | logs an AccessDenied's stable code, subject and reason, exactly | open | |
-| `packages/http/test/QadiHttpError.test.ts` | logs an UndischargedObligation's stable code, subject and every obligation id, comma-joined | open | |
-| `packages/http/test/QadiHttpError.test.ts` | the redacted *Response schemas | open | |
-| `packages/http/test/QadiHttpError.test.ts` | RelationshipResolveErrorResponse encodes the tag and the safe fields, never `cause` | open | |
-| `packages/http/test/QadiHttpError.test.ts` | DecisionHistoryUnavailableResponse encodes the tag and `event`, never `cause` | open | |
-| `packages/http/test/QadiHttpError.test.ts` | CustomPredicateErrorResponse encodes the tag and `name`, never `reason` | open | |
-| `packages/http/test/QadiHttpError.test.ts` | SignatureHistoryUnavailableResponse encodes the tag, subjectId and resourceId, never `cause` | open | |
-| `packages/http/test/QadiHttpError.test.ts` | AttributeResolveErrorResponse encodes the tag and `attribute`, never `cause` | open | |
-| `packages/http/test/QadiHttpError.test.ts` | the two routing shapes | open | |
-| `packages/http/test/QadiHttpError.test.ts` | answer the same status for every tag | open | |
-| `packages/http/test/QadiHttpError.test.ts` | ENFORCEMENT_ERROR_WIRE | open | |
-| `packages/http/test/QadiHttpError.test.ts` | ${tag}: status, annotation and class all agree | open | |
-| `packages/http/test/QadiHttpError.test.ts` | holds exactly the twelve tags, in the declared OpenAPI order | open | |
-| `packages/http/test/QadiHttpError.test.ts` | each entry's class is what classifyEnforcementError says for its real error | open | |
-| `packages/http/test/QadiHttpError.test.ts` | ${tag}: projecting then encoding leaks none of the sensitive values | open | |
-| `packages/http/test/QadiHttpError.test.ts` | SignatureHistoryUnavailable's projection carries resourceId only when the error had one | open | |
-| `packages/http/test/QadiHttpError.test.ts` | the DecisionHistoryUnavailable projection and body carry its event | open | |
-| `packages/http/test/QadiHttpError.test.ts` | the SignatureHistoryUnavailable projection and response body carry no subject id when the error has none | open | |
-| `packages/http/test/QadiHttpError.test.ts` | the DecisionHistoryUnavailable projection and response body carry no event when the error has none | open | |
-| `packages/http/test/QadiHttpError.test.ts` | the projection of a real AccessDenied drops the trace before the encoder | open | |
-| `packages/http/test/QadiHttpError.test.ts` | every HttpApi wire schema encodes only its declared fields | open | |
-| `packages/http/test/QadiHttpError.test.ts` | ${tag}: exact key set, and none of the sensitive values | open | |
+| `packages/http/test/QadiHttpError.test.ts` | toResponse | kept | |
+| `packages/http/test/QadiHttpError.test.ts` | maps every EnforcementError tag to its documented status code | kept | |
+| `packages/http/test/QadiHttpError.test.ts` | answers an EnforcementError with an empty body, and logs nothing | kept | |
+| `packages/http/test/QadiHttpError.test.ts` | answers SubjectExtractionFailed with its tag-only JSON 502, and never the reason | kept | |
+| `packages/http/test/QadiHttpError.test.ts` | classifyHttpEnforcementFailure | kept | |
+| `packages/http/test/QadiHttpError.test.ts` | agrees with every wire entry's class, and calls an extraction failure an outage | kept | |
+| `packages/http/test/QadiHttpError.test.ts` | logDenial | kept | |
+| `packages/http/test/QadiHttpError.test.ts` | logs an AccessDenied's stable code, subject and reason, exactly | kept | |
+| `packages/http/test/QadiHttpError.test.ts` | logs an UndischargedObligation's stable code, subject and every obligation id, comma-joined | kept | |
+| `packages/http/test/QadiHttpError.test.ts` | the redacted *Response schemas | kept | |
+| `packages/http/test/QadiHttpError.test.ts` | RelationshipResolveErrorResponse encodes the tag and the safe fields, never `cause` | kept | |
+| `packages/http/test/QadiHttpError.test.ts` | DecisionHistoryUnavailableResponse encodes the tag and `event`, never `cause` | kept | |
+| `packages/http/test/QadiHttpError.test.ts` | CustomPredicateErrorResponse encodes the tag and `name`, never `reason` | kept | |
+| `packages/http/test/QadiHttpError.test.ts` | SignatureHistoryUnavailableResponse encodes the tag, subjectId and resourceId, never `cause` | kept | |
+| `packages/http/test/QadiHttpError.test.ts` | AttributeResolveErrorResponse encodes the tag and `attribute`, never `cause` | kept | |
+| `packages/http/test/QadiHttpError.test.ts` | the two routing shapes | kept | |
+| `packages/http/test/QadiHttpError.test.ts` | answer the same status for every tag | kept | |
+| `packages/http/test/QadiHttpError.test.ts` | ENFORCEMENT_ERROR_WIRE | kept | |
+| `packages/http/test/QadiHttpError.test.ts` | ${tag}: status, annotation and class all agree | kept | |
+| `packages/http/test/QadiHttpError.test.ts` | holds exactly the twelve tags, in the declared OpenAPI order | kept | |
+| `packages/http/test/QadiHttpError.test.ts` | each entry's class is what classifyEnforcementError says for its real error | kept | |
+| `packages/http/test/QadiHttpError.test.ts` | ${tag}: projecting then encoding leaks none of the sensitive values | kept | |
+| `packages/http/test/QadiHttpError.test.ts` | SignatureHistoryUnavailable's projection carries resourceId only when the error had one | kept | |
+| `packages/http/test/QadiHttpError.test.ts` | the DecisionHistoryUnavailable projection and body carry its event | kept | |
+| `packages/http/test/QadiHttpError.test.ts` | the SignatureHistoryUnavailable projection and response body carry no subject id when the error has none | kept | |
+| `packages/http/test/QadiHttpError.test.ts` | the DecisionHistoryUnavailable projection and response body carry no event when the error has none | kept | |
+| `packages/http/test/QadiHttpError.test.ts` | the projection of a real AccessDenied drops the trace before the encoder | kept | |
+| `packages/http/test/QadiHttpError.test.ts` | every HttpApi wire schema encodes only its declared fields | kept | |
+| `packages/http/test/QadiHttpError.test.ts` | ${tag}: exact key set, and none of the sensitive values | kept | |
 | `packages/core/test/SinkCodec.test.ts` | a record survives the wire | open | |
 | `packages/core/test/SinkCodec.test.ts` | an allow round-trips through validation | open | |
 | `packages/core/test/SinkCodec.test.ts` | a path-shaped, wildcarded field spec round-trips opaquely | open | |
@@ -777,6 +777,10 @@ Totals: 682 titles and 1149 assertions in eleven files.
 | `packages/core/test/PortAccess.tst.ts` | a relationship read answers the relation and can fail for a missing resource id | the relationship read's result type |
 | `packages/core/test/PortAccess.tst.ts` | a custom read answers a boolean and cannot fail for a missing resource id | the custom read's result type |
 | `packages/core/test/PortAccess.tst.ts` | a signature read answers the signatures and can fail for a missing resource id | the signature read's result type |
+| `packages/core/test/MissingResourceName.test.ts` | a scoped read and its judgement, under each kind of leaf name | the literal table of what a scoped read, its judgement and `evaluate` do with each kind of leaf name |
+| `packages/core/test/MissingResourceName.test.ts` | ${caseWords(row)} ${outcomeWords(row.expect)} | each row green at the base, one test per row of the literal table |
+| `packages/core/test/MissingResourceName.test.ts` | ${caseWords(row)} fails typed with a MissingResourceId without a relation | each row red at the base: a name that is not a string, at `Resource` scope with no usable id, fails typed with no `relation` |
+| `packages/http/test/QadiHttpError.test.ts` | a MissingResourceId body decodes to the error without a relation | red at the base: the response body without `relation` decodes to a `MissingResourceId` without one |
 
 ## Cited rows
 
