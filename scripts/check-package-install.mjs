@@ -598,7 +598,7 @@ import {
   isHeld,
   type LeafOutcome,
   type LeafRequests,
-  type MissingResourceId,
+  MissingResourceId,
   permission,
   PORT_FIXTURES,
   PORT_NAMES,
@@ -780,6 +780,10 @@ expect(
 // its values, the error a leaf whose name is not a string fails with.
 const absentRelation: Extract<MissingResourceId["relation"], undefined> = undefined;
 expect("a MissingResourceId's relation may be absent", absentRelation, undefined);
+// The key may be left out, not only hold \`undefined\`: an error built with no \`relation\`
+// compiles only while the key is optional, and holds no such key.
+const bare: MissingResourceId = new MissingResourceId({});
+expect("a MissingResourceId built without a relation holds no relation key", Object.hasOwn(bare, "relation"), false);
 
 // @qadi/devtools ships TWO entry points, and check 3's import probe only
 // reaches package roots — so the second one is exercised here or nowhere.
