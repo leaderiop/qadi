@@ -502,7 +502,7 @@ describe("the probe's bound comes from the sink (ADR-QD-158)", () => {
           "Skipped/Staged",
           "Written/Committed",
         ]);
-      }).pipe(Effect.provide(sink.layer));
+      }).pipe(Effect.ensuring(release.open), Effect.provide(sink.layer));
     }));
 
   it.effect("with staging wired, a claimed window is not aged out before one deadline", () =>
@@ -548,7 +548,7 @@ describe("the probe's bound comes from the sink (ADR-QD-158)", () => {
           "Skipped/Staged",
           "Written/Committed",
         ]);
-      }).pipe(Effect.provide(sink.layer));
+      }).pipe(Effect.ensuring(release.open), Effect.provide(sink.layer));
     }));
 
   it.effect("with no deadline, a hung probe's window is kept one more cooldown, and the next probe writes", () =>

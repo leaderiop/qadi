@@ -41,7 +41,9 @@ import type { AuditStagingHandle } from "./AuditStagingPort.ts";
  *   interruptible, so a store deadline still bounds it.
  * - `HeldUninterruptibly`: as `Held`, but the call cannot be interrupted, so an
  *   interruption (a store deadline included) waits until `release` opens: an
- *   adapter that makes itself uninterruptible, which no deadline bounds.
+ *   adapter that makes itself uninterruptible, which no deadline bounds. A
+ *   test using it opens `release` on every exit (`Effect.ensuring`), or a
+ *   failure before the release waits on the latch until the test times out.
  */
 export type AuditPortReply = Data.TaggedEnum<{
   Ok: {};
