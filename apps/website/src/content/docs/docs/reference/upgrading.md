@@ -1590,7 +1590,7 @@ Four things change for a consumer:
 - **A match over the staging unions gains arms.** `WrittenStaging` gains `StageShed` (the stage was shed) and `CommitShed` (the commit was shed, the entry is durable in the trail), and `UnwrittenStaging` gains `StageShed`. An exhaustive match over either stops compiling until the arms are added.
 - **The metrics gain words.** `qadi_audit_staging_total` gains `stage_shed` and `commit_shed`, and `qadi_audit_entries_lost_total` gains `staging: "shed"` (a lost entry whose staging was shed, after `write_failed` or `skipped_open`). A dashboard or alert keyed on the old words meets new ones.
 - **There are two new metrics.** `qadi_audit_stage_circuit_breaker_transitions_total` counts the stage breaker's transitions and `qadi_audit_commit_circuit_breaker_transitions_total` the commit breaker's. The trail breaker's metric is unchanged.
-- **There are two new replies for the doubles.** `AuditPortReply.Held({ started, release })` opens `started` when the call starts and answers `Ok` once `release` opens, so a test can hold a store call open. `AuditPortReply.HeldUninterruptibly({ started, release })` does the same but holds even through a store deadline.
+- **There are two new replies for the doubles.** `AuditPortReply.Held({ started, release })` opens `started` when the call starts and answers `Ok` once `release` opens, so a test can hold a store call open. `AuditPortReply.HeldUninterruptibly({ started, release })` does the same but holds even through a store deadline. `AuditPortReply` is a union too, so an exhaustive match over it needs two more arms.
 
 Before:
 

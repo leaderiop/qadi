@@ -44,7 +44,7 @@ it("the lists cover the fifteen leaves, eight of them unwritten", () => {
   assert.strictEqual(UNWRITTEN.length, 8);
 });
 
-describe("durability, the lost counter and the span agree on every leaf (D-06)", () => {
+describe("durability, the lost counter and the span agree on every leaf", () => {
   for (const leaf of ALL) {
     it.effect(`${leaf}: lost is ${LEAVES[leaf].lost} by durability, counter and span`, () =>
       Effect.gen(function* () {
