@@ -1,0 +1,2588 @@
+{
+ "phase": "98",
+ "phase_base": "1e791b0316ed1472d651d7ee6d9732e75dd9cf97",
+ "unmeasured_why": {
+  "packages/http/src": "not touched by the phase (its test gains a row, its source does not change), so not measured; `stryker.http.mjs` is the committed gate's",
+  "packages/core/test": "test files; no Stryker configuration mutates tests",
+  "packages/http/test": "test files; no Stryker configuration mutates tests",
+  "features": "the acceptance suite's step files; no Stryker configuration mutates them",
+  "packages/core/bench/Evaluate.bench.ts": "a bench, outside the committed gate's `mutate`",
+  "scripts": "outside coverage and mutation; their evidence is the planted variants",
+  "stryker.config.mjs": "the committed gate is not edited by the phase; the phase measures its nine files by a scratch config",
+  "AGENTS.md": "documentation; nothing to mutate",
+  "spec": "documentation; nothing to mutate",
+  ".changeset": "release notes; nothing to mutate",
+  "apps/website/src/content/docs/docs/reference/upgrading.md": "documentation; its example is compiled by the doc-fence gate, not mutated"
+ },
+ "close_invocation": {
+  "core": {
+   "normal": "pnpm exec stryker run <S>/mutation-close-core-normal/stryker.config.mjs",
+   "static": "pnpm exec stryker run <S>/mutation-close-core-static/stryker.config.mjs"
+  }
+ },
+ "config_sha": {
+  "core": "2faea187af955c8fd958cab92d125801caaffa9fa64176b3192c311087785ea6"
+ },
+ "close_clean": {
+  "core": [
+   "packages/core/src/ScopedLeaf.ts",
+   "packages/core/src/PortDescription.ts",
+   "packages/core/src/Errors.ts",
+   "packages/core/src/DecisionHistory.ts",
+   "packages/core/src/Predicate.ts"
+  ]
+ },
+ "packages": {
+  "core": {
+   "groups": {
+    "normal": {
+     "head": "1e791b0316ed1472d651d7ee6d9732e75dd9cf97",
+     "invocation": "pnpm exec stryker run <S>/mutation-base-core-normal/stryker.config.mjs",
+     "files": {
+      "packages/core/src/PortAccess.ts": {
+       "killed": 51,
+       "survived": 0,
+       "noCoverage": 0,
+       "timeout": 0,
+       "ignored": 24,
+       "detected": 51,
+       "valid": 51,
+       "open": [],
+       "ignoredMutants": [
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 93,
+         "column": 26,
+         "lineText": "const annotateQuestion = <Q extends SpanFields>("
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 108,
+         "column": 24,
+         "lineText": "const annotateAnswer = <Ans extends SpanFields>("
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 145,
+         "column": 3,
+         "lineText": "<E>(onDefect: (cause: Cause.Cause<E>) => E) =>"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 165,
+         "column": 16,
+         "lineText": "Match.when(\"evaluate\", () => (port: PortName) => Metric.update(portCallsTotal, port)),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 165,
+         "column": 28,
+         "lineText": "Match.when(\"evaluate\", () => (port: PortName) => Metric.update(portCallsTotal, port)),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 166,
+         "column": 16,
+         "lineText": "Match.when(\"toPredicate\", () => (port: PortName) => Metric.update(predicatePortCallsTotal, port)),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 166,
+         "column": 31,
+         "lineText": "Match.when(\"toPredicate\", () => (port: PortName) => Metric.update(predicatePortCallsTotal, port)),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 167,
+         "column": 16,
+         "lineText": "Match.when(\"remote\", () => (port: PortName) => Metric.update(servedPortCallsTotal, port)),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 167,
+         "column": 26,
+         "lineText": "Match.when(\"remote\", () => (port: PortName) => Metric.update(servedPortCallsTotal, port)),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 197,
+         "column": 18,
+         "lineText": "const readPort = <K extends PortName>("
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 307,
+         "column": 67,
+         "lineText": "const scopedCall: { readonly [K in ScopedPort]: ScopedCall<K> } = {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 308,
+         "column": 20,
+         "lineText": "DecisionHistory: {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 309,
+         "column": 11,
+         "lineText": "need: \"ByScope\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 310,
+         "column": 13,
+         "lineText": "withId: (request) => request,"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 311,
+         "column": 11,
+         "lineText": "bare: (request) => request,"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 314,
+         "column": 25,
+         "lineText": "RelationshipResolver: {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 315,
+         "column": 11,
+         "lineText": "need: \"Always\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 316,
+         "column": 13,
+         "lineText": "withId: ([request], resourceId) => [{ ...request, resourceId }],"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 318,
+         "column": 21,
+         "lineText": "SignatureHistory: {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 319,
+         "column": 11,
+         "lineText": "need: \"ByScope\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 320,
+         "column": 13,
+         "lineText": "withId: (request) => request,"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 321,
+         "column": 11,
+         "lineText": "bare: (request) => request,"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 482,
+         "column": 31,
+         "lineText": "export const isAnyActedLeaf = (leaf: ActedLeaf): leaf is AnyActedLeaf => leaf.scope === \"Any\";"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 621,
+         "column": 30,
+         "lineText": "export const servePortRead = <K extends PortName>("
+        }
+       ]
+      },
+      "packages/core/src/ScopedLeaf.ts": {
+       "killed": 11,
+       "survived": 0,
+       "noCoverage": 0,
+       "timeout": 0,
+       "ignored": 2,
+       "detected": 11,
+       "valid": 11,
+       "open": [],
+       "ignoredMutants": [
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 37,
+         "column": 33,
+         "lineText": "export const isResourceScoped = (leaf: ScopedLeaf): boolean => leaf.scope === \"Resource\";"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 44,
+         "column": 35,
+         "lineText": "export const scopedResourceIdOf = ("
+        }
+       ]
+      },
+      "packages/core/src/PortDescription.ts": {
+       "killed": 16,
+       "survived": 0,
+       "noCoverage": 0,
+       "timeout": 0,
+       "ignored": 11,
+       "detected": 16,
+       "valid": 16,
+       "open": [],
+       "ignoredMutants": [
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 95,
+         "column": 15,
+         "lineText": "const where = (path: WirePath): string => (path.length === 0 ? \"the request\" : path.join(\".\"));"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 105,
+         "column": 24,
+         "lineText": "Match.tagsExhaustive({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 106,
+         "column": 15,
+         "lineText": "Circular: (refusal) => `${where(refusal.path)}: a circular reference has no request key`,"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 107,
+         "column": 16,
+         "lineText": "Unkeyable: (refusal) => `${where(refusal.path)}: an unkeyable ${refusal.kind} (${refusal.brand}) has no request key`,"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 108,
+         "column": 17,
+         "lineText": "Unreadable: (refusal) => `${where(refusal.path)}: reading it threw: ${refusal.message}`,"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 365,
+         "column": 26,
+         "lineText": "export const PortReply = {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 366,
+         "column": 11,
+         "lineText": "answer: <A>(value: A): PortReply<A> => ({ _tag: \"Answer\", value }),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 367,
+         "column": 9,
+         "lineText": "fail: (cause: unknown): PortReply<never> => ({ _tag: \"Fail\", cause }),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 368,
+         "column": 8,
+         "lineText": "die: (defect: unknown): PortReply<never> => ({ _tag: \"Die\", defect }),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 369,
+         "column": 10,
+         "lineText": "throw: (error: unknown): PortReply<never> => ({ _tag: \"Throw\", error }),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 391,
+         "column": 30,
+         "lineText": "export const isPortDefault = (d: { readonly port: PortName }, service: unknown): boolean =>"
+        }
+       ]
+      },
+      "packages/core/src/Errors.ts": {
+       "killed": 1,
+       "survived": 0,
+       "noCoverage": 0,
+       "timeout": 0,
+       "ignored": 35,
+       "detected": 1,
+       "valid": 1,
+       "open": [],
+       "ignoredMutants": [
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 61,
+         "column": 76,
+         "lineText": "export class MissingResource extends Schema.TaggedError<MissingResource>()(\"MissingResource\", {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 61,
+         "column": 95,
+         "lineText": "export class MissingResource extends Schema.TaggedError<MissingResource>()(\"MissingResource\", {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 71,
+         "column": 72,
+         "lineText": "export class MissingAction extends Schema.TaggedError<MissingAction>()(\"MissingAction\", {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 71,
+         "column": 89,
+         "lineText": "export class MissingAction extends Schema.TaggedError<MissingAction>()(\"MissingAction\", {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 83,
+         "column": 3,
+         "lineText": "\"AttributeResolveError\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 84,
+         "column": 3,
+         "lineText": "{"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 92,
+         "column": 3,
+         "lineText": "\"RelationshipResolveError\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 93,
+         "column": 3,
+         "lineText": "{"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 109,
+         "column": 3,
+         "lineText": "\"MissingResourceId\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 110,
+         "column": 3,
+         "lineText": "{"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 125,
+         "column": 3,
+         "lineText": "\"DecisionHistoryUnavailable\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 126,
+         "column": 3,
+         "lineText": "{"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 142,
+         "column": 3,
+         "lineText": "\"SignatureHistoryUnavailable\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 143,
+         "column": 3,
+         "lineText": "{"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 154,
+         "column": 72,
+         "lineText": "export class PolicyTooDeep extends Schema.TaggedError<PolicyTooDeep>()(\"PolicyTooDeep\", {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 154,
+         "column": 89,
+         "lineText": "export class PolicyTooDeep extends Schema.TaggedError<PolicyTooDeep>()(\"PolicyTooDeep\", {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 160,
+         "column": 3,
+         "lineText": "\"CircularRoleInheritance\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 178,
+         "column": 3,
+         "lineText": "\"DuplicateRoleDefinition\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 196,
+         "column": 3,
+         "lineText": "\"InvalidPermissionSegment\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 217,
+         "column": 70,
+         "lineText": "export class AccessDenied extends Schema.TaggedError<AccessDenied>()(\"AccessDenied\", {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 217,
+         "column": 86,
+         "lineText": "export class AccessDenied extends Schema.TaggedError<AccessDenied>()(\"AccessDenied\", {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 249,
+         "column": 82,
+         "lineText": "export class AccessDeniedPublic extends Schema.TaggedError<AccessDeniedPublic>()(\"AccessDenied\", {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 249,
+         "column": 98,
+         "lineText": "export class AccessDeniedPublic extends Schema.TaggedError<AccessDeniedPublic>()(\"AccessDenied\", {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 256,
+         "column": 37,
+         "lineText": "export const toAccessDeniedPublic = (self: AccessDenied): AccessDeniedPublic =>"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 272,
+         "column": 3,
+         "lineText": "\"UndischargedObligation\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 273,
+         "column": 3,
+         "lineText": "{"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 289,
+         "column": 3,
+         "lineText": "\"CustomPredicateError\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 290,
+         "column": 3,
+         "lineText": "{"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 305,
+         "column": 3,
+         "lineText": "\"PolicyNotTranslatable\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 352,
+         "column": 62,
+         "lineText": "export class PredicateNotRenderable extends Data.TaggedError(\"PredicateNotRenderable\")<{"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 374,
+         "column": 61,
+         "lineText": "export class InvalidBoundedPermits extends Data.TaggedError(\"InvalidBoundedPermits\")<{"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 393,
+         "column": 62,
+         "lineText": "export class SinkRecordNotEncodable extends Data.TaggedError(\"SinkRecordNotEncodable\")<{"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 406,
+         "column": 62,
+         "lineText": "export class SinkRecordNotDecodable extends Data.TaggedError(\"SinkRecordNotDecodable\")<{"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 480,
+         "column": 26,
+         "lineText": "export const errorCode = (self: { readonly _tag: QadiError[\"_tag\"] }): string =>"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 567,
+         "column": 41,
+         "lineText": "export const classifyEnforcementError = (self: {"
+        }
+       ]
+      },
+      "packages/core/src/DecisionHistory.ts": {
+       "killed": 74,
+       "survived": 0,
+       "noCoverage": 0,
+       "timeout": 0,
+       "ignored": 48,
+       "detected": 74,
+       "valid": 74,
+       "open": [],
+       "ignoredMutants": [
+        {
+         "status": "Ignored",
+         "mutator": "ArrayDeclaration",
+         "replacement": "[]",
+         "line": 64,
+         "column": 44,
+         "lineText": "export const ActedResult = Schema.Literals([\"Acted\", \"NotActed\", \"Unknown\"]);"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 64,
+         "column": 45,
+         "lineText": "export const ActedResult = Schema.Literals([\"Acted\", \"NotActed\", \"Unknown\"]);"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 64,
+         "column": 54,
+         "lineText": "export const ActedResult = Schema.Literals([\"Acted\", \"NotActed\", \"Unknown\"]);"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 64,
+         "column": 66,
+         "lineText": "export const ActedResult = Schema.Literals([\"Acted\", \"NotActed\", \"Unknown\"]);"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "BlockStatement",
+         "replacement": "{}",
+         "line": 95,
+         "column": 16,
+         "lineText": "): ActedRow<O> {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 113,
+         "column": 27,
+         "lineText": "export const ACTED_ROWS = {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 114,
+         "column": 22,
+         "lineText": "HasActed: actedRow(\"Acted\", \"NotPerformed\"),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 114,
+         "column": 31,
+         "lineText": "HasActed: actedRow(\"Acted\", \"NotPerformed\"),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 115,
+         "column": 25,
+         "lineText": "HasNotActed: actedRow(\"NotActed\", \"Performed\"),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 115,
+         "column": 37,
+         "lineText": "HasNotActed: actedRow(\"NotActed\", \"Performed\"),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 151,
+         "column": 5,
+         "lineText": ">()(\"qadi/DecisionHistory\") {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 152,
+         "column": 30,
+         "lineText": "static readonly hasActed = (query: ActedQuery) =>"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 161,
+         "column": 3,
+         "lineText": "{"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrayDeclaration",
+         "replacement": "[]",
+         "line": 163,
+         "column": 47,
+         "lineText": "scope: Schema.optionalKey(Schema.Literals([\"Any\", \"Resource\"])),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 163,
+         "column": 48,
+         "lineText": "scope: Schema.optionalKey(Schema.Literals([\"Any\", \"Resource\"])),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 163,
+         "column": 55,
+         "lineText": "scope: Schema.optionalKey(Schema.Literals([\"Any\", \"Resource\"])),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 167,
+         "column": 3,
+         "lineText": "{"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 168,
+         "column": 12,
+         "lineText": "event: \"qadi.event\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 169,
+         "column": 12,
+         "lineText": "scope: \"qadi.scope\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 170,
+         "column": 17,
+         "lineText": "resourceId: \"qadi.resource_id\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 175,
+         "column": 28,
+         "lineText": "const actedSpan = portSpan({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 177,
+         "column": 22,
+         "lineText": "answer: spanStruct({ answer: Schema.optionalKey(ActedResult) }, { answer: \"qadi.answer\" }),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 177,
+         "column": 67,
+         "lineText": "answer: spanStruct({ answer: Schema.optionalKey(ActedResult) }, { answer: \"qadi.answer\" }),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 177,
+         "column": 77,
+         "lineText": "answer: spanStruct({ answer: Schema.optionalKey(ActedResult) }, { answer: \"qadi.answer\" }),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 178,
+         "column": 9,
+         "lineText": "pose: ([query]: [query: ActedQuery]) => ({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 184,
+         "column": 13,
+         "lineText": "disclose: (answer: ActedResult) => ({ answer }),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 198,
+         "column": 20,
+         "lineText": "const askedActed = ("
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 214,
+         "column": 19,
+         "lineText": "const actedAsks = { HasActed: askedActed, HasNotActed: askedActed };"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 223,
+         "column": 80,
+         "lineText": "const actedServing: PortServingFacet<\"DecisionHistory\", [query: ActedQuery]> = {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 224,
+         "column": 14,
+         "lineText": "allowlist: \"open\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 225,
+         "column": 10,
+         "lineText": "asked: ([query]) => query.event,"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 226,
+         "column": 13,
+         "lineText": "admitted: (declaration) => declaration.events,"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 227,
+         "column": 12,
+         "lineText": "declare: ({ names }) => ({ DecisionHistory: { events: names } }),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 261,
+         "column": 23,
+         "lineText": "const actedSpanName = \"qadi.acted\";"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 283,
+         "column": 25,
+         "lineText": "> = makePortDescription({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 284,
+         "column": 9,
+         "lineText": "port: \"DecisionHistory\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 285,
+         "column": 11,
+         "lineText": "method: \"hasActed\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 295,
+         "column": 9,
+         "lineText": "wire: {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 296,
+         "column": 29,
+         "lineText": "question: Schema.Struct({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 302,
+         "column": 17,
+         "lineText": "toQuestion: ([query]) => ({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 307,
+         "column": 19,
+         "lineText": "fromQuestion: (question, subject): [query: ActedQuery] => ["
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 314,
+         "column": 11,
+         "lineText": "invoke: (shape) => (query) => shape.hasActed(query),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 315,
+         "column": 9,
+         "lineText": "make: (name, call) => ({ name, hasActed: call }),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 318,
+         "column": 12,
+         "lineText": "failure: ([query], cause) =>"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 323,
+         "column": 9,
+         "lineText": "none: { name: \"DecisionHistoryUnknown\", answer: \"Unknown\" },"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 323,
+         "column": 17,
+         "lineText": "none: { name: \"DecisionHistoryUnknown\", answer: \"Unknown\" },"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 323,
+         "column": 51,
+         "lineText": "none: { name: \"DecisionHistoryUnknown\", answer: \"Unknown\" },"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 431,
+         "column": 39,
+         "lineText": "export const actedOutcomeFromEvents = ("
+        }
+       ]
+      },
+      "packages/core/src/SignatureHistory.ts": {
+       "killed": 109,
+       "survived": 1,
+       "noCoverage": 0,
+       "timeout": 0,
+       "ignored": 37,
+       "detected": 109,
+       "valid": 110,
+       "open": [
+        {
+         "status": "Survived",
+         "mutator": "ConditionalExpression",
+         "replacement": "false",
+         "line": 409,
+         "column": 17,
+         "lineText": "row.resourceId === undefined ? undefined : makeResourceId(row.resourceId),"
+        }
+       ],
+       "ignoredMutants": [
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 96,
+         "column": 5,
+         "lineText": ">()(\"qadi/SignatureHistory\") {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 97,
+         "column": 35,
+         "lineText": "static readonly signaturesFor = (query: SignatureQuery) =>"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrayDeclaration",
+         "replacement": "[\"Stryker was here\"]",
+         "line": 106,
+         "column": 63,
+         "lineText": "const NO_SIGNATURES: ReadonlyArray<Signature> = Object.freeze([]);"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 120,
+         "column": 3,
+         "lineText": "{"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrayDeclaration",
+         "replacement": "[]",
+         "line": 122,
+         "column": 47,
+         "lineText": "scope: Schema.optionalKey(Schema.Literals([\"Any\", \"Resource\"])),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 122,
+         "column": 48,
+         "lineText": "scope: Schema.optionalKey(Schema.Literals([\"Any\", \"Resource\"])),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 122,
+         "column": 55,
+         "lineText": "scope: Schema.optionalKey(Schema.Literals([\"Any\", \"Resource\"])),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 127,
+         "column": 3,
+         "lineText": "{"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 128,
+         "column": 14,
+         "lineText": "meaning: \"qadi.meaning\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 129,
+         "column": 12,
+         "lineText": "scope: \"qadi.scope\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 130,
+         "column": 17,
+         "lineText": "signerRole: \"qadi.signer_role\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 131,
+         "column": 17,
+         "lineText": "resourceId: \"qadi.resource_id\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 136,
+         "column": 32,
+         "lineText": "const signatureSpan = portSpan({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 138,
+         "column": 22,
+         "lineText": "answer: spanStruct({ matched: Schema.optionalKey(Schema.Boolean) }, { matched: \"qadi.matched\" }),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 138,
+         "column": 71,
+         "lineText": "answer: spanStruct({ matched: Schema.optionalKey(Schema.Boolean) }, { matched: \"qadi.matched\" }),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 138,
+         "column": 82,
+         "lineText": "answer: spanStruct({ matched: Schema.optionalKey(Schema.Boolean) }, { matched: \"qadi.matched\" }),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 139,
+         "column": 9,
+         "lineText": "pose: ([query]: [query: SignatureQuery]) => ({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 146,
+         "column": 13,
+         "lineText": "disclose: ("
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 166,
+         "column": 23,
+         "lineText": "const signatureAsks = {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 167,
+         "column": 17,
+         "lineText": "HasSignature: (leaf: LeafOf[\"HasSignature\"], site: ReadSite): [query: SignatureQuery] => ["
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 186,
+         "column": 89,
+         "lineText": "const signatureServing: PortServingFacet<\"SignatureHistory\", [query: SignatureQuery]> = {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 187,
+         "column": 14,
+         "lineText": "allowlist: \"opt-in\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 190,
+         "column": 12,
+         "lineText": "declare: ({ asked }) => (asked ? { SignatureHistory: { signatures: \"own-records\" } } : {}),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 234,
+         "column": 27,
+         "lineText": "const signatureSpanName = \"qadi.hasSignature\";"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 267,
+         "column": 25,
+         "lineText": "> = makePortDescription({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 268,
+         "column": 9,
+         "lineText": "port: \"SignatureHistory\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 269,
+         "column": 11,
+         "lineText": "method: \"signaturesFor\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 289,
+         "column": 9,
+         "lineText": "wire: {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 290,
+         "column": 29,
+         "lineText": "question: Schema.Struct({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 297,
+         "column": 17,
+         "lineText": "toQuestion: ([query]) => ({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 303,
+         "column": 19,
+         "lineText": "fromQuestion: (question, subject): [query: SignatureQuery] => ["
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 315,
+         "column": 11,
+         "lineText": "invoke: (shape) => (query) => shape.signaturesFor(query),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 316,
+         "column": 9,
+         "lineText": "make: (name, call) => ({ name, signaturesFor: call }),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 319,
+         "column": 12,
+         "lineText": "failure: ([query], cause) =>"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 325,
+         "column": 9,
+         "lineText": "none: { name: \"SignatureHistoryNone\", answer: NO_SIGNATURES },"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 325,
+         "column": 17,
+         "lineText": "none: { name: \"SignatureHistoryNone\", answer: NO_SIGNATURES },"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 467,
+         "column": 47,
+         "lineText": "export const signatureOutcomeFromSignatures = ("
+        }
+       ]
+      },
+      "packages/core/src/RelationshipResolver.ts": {
+       "killed": 29,
+       "survived": 0,
+       "noCoverage": 0,
+       "timeout": 0,
+       "ignored": 38,
+       "detected": 29,
+       "valid": 29,
+       "open": [],
+       "ignoredMutants": [
+        {
+         "status": "Ignored",
+         "mutator": "ArrayDeclaration",
+         "replacement": "[]",
+         "line": 98,
+         "column": 46,
+         "lineText": "export const RelatedResult = Schema.Literals([\"Related\", \"Unrelated\", \"Unknown\"]);"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 98,
+         "column": 47,
+         "lineText": "export const RelatedResult = Schema.Literals([\"Related\", \"Unrelated\", \"Unknown\"]);"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 98,
+         "column": 58,
+         "lineText": "export const RelatedResult = Schema.Literals([\"Related\", \"Unrelated\", \"Unknown\"]);"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 98,
+         "column": 71,
+         "lineText": "export const RelatedResult = Schema.Literals([\"Related\", \"Unrelated\", \"Unknown\"]);"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 130,
+         "column": 5,
+         "lineText": ">()(\"qadi/RelationshipResolver\") {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 131,
+         "column": 27,
+         "lineText": "static readonly check = (request: RelationshipCheck) =>"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 150,
+         "column": 35,
+         "lineText": "const relationshipSpan = portSpan({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 152,
+         "column": 5,
+         "lineText": "{"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 158,
+         "column": 5,
+         "lineText": "{"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 159,
+         "column": 17,
+         "lineText": "relation: \"qadi.relation\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 160,
+         "column": 19,
+         "lineText": "resourceId: \"qadi.resource_id\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 161,
+         "column": 14,
+         "lineText": "depth: \"qadi.depth\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 165,
+         "column": 22,
+         "lineText": "answer: spanStruct({ answer: Schema.optionalKey(RelatedResult) }, { answer: \"qadi.answer\" }),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 165,
+         "column": 69,
+         "lineText": "answer: spanStruct({ answer: Schema.optionalKey(RelatedResult) }, { answer: \"qadi.answer\" }),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 165,
+         "column": 79,
+         "lineText": "answer: spanStruct({ answer: Schema.optionalKey(RelatedResult) }, { answer: \"qadi.answer\" }),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 168,
+         "column": 9,
+         "lineText": "pose: ([request]: [request: PendingRelationshipCheck]) => ({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 174,
+         "column": 13,
+         "lineText": "disclose: (answer: RelatedResult) => ({ answer }),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 228,
+         "column": 26,
+         "lineText": "const relationshipAsks = {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 229,
+         "column": 20,
+         "lineText": "HasRelationship: ("
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 253,
+         "column": 5,
+         "lineText": "> = {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 254,
+         "column": 14,
+         "lineText": "allowlist: \"open\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 255,
+         "column": 10,
+         "lineText": "asked: ([request]) => request.relation,"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 256,
+         "column": 13,
+         "lineText": "admitted: (declaration) => declaration.relations,"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 257,
+         "column": 12,
+         "lineText": "declare: ({ names }) => ({ RelationshipResolver: { relations: names } }),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 293,
+         "column": 30,
+         "lineText": "const relationshipSpanName = \"qadi.hasRelationship\";"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 318,
+         "column": 25,
+         "lineText": "> = makePortDescription({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 319,
+         "column": 9,
+         "lineText": "port: \"RelationshipResolver\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 320,
+         "column": 11,
+         "lineText": "method: \"check\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 334,
+         "column": 9,
+         "lineText": "wire: {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 335,
+         "column": 29,
+         "lineText": "question: Schema.Struct({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 342,
+         "column": 17,
+         "lineText": "toQuestion: ([request]) => ({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 348,
+         "column": 19,
+         "lineText": "fromQuestion: (question, subject): [request: RelationshipCheck] => ["
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 360,
+         "column": 11,
+         "lineText": "invoke: (shape) => (request) => shape.check(request),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 361,
+         "column": 9,
+         "lineText": "make: (name, call) => ({ name, check: call }),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 362,
+         "column": 12,
+         "lineText": "failure: ([request], cause) =>"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 368,
+         "column": 9,
+         "lineText": "none: { name: \"RelationshipResolverNever\", answer: \"Unknown\" },"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 368,
+         "column": 17,
+         "lineText": "none: { name: \"RelationshipResolverNever\", answer: \"Unknown\" },"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 368,
+         "column": 54,
+         "lineText": "none: { name: \"RelationshipResolverNever\", answer: \"Unknown\" },"
+        }
+       ]
+      },
+      "packages/core/src/Walk.ts": {
+       "killed": 260,
+       "survived": 11,
+       "noCoverage": 2,
+       "timeout": 0,
+       "ignored": 27,
+       "detected": 260,
+       "valid": 273,
+       "open": [
+        {
+         "status": "NoCoverage",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 432,
+         "column": 47,
+         "lineText": ": deny(\"Obliged\", child.reason ?? \"the obliged policy denied\", [child]),"
+        },
+        {
+         "status": "NoCoverage",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 484,
+         "column": 42,
+         "lineText": "return deny(\"AllOf\", trace.reason ?? \"a required policy denied\", fold.children);"
+        },
+        {
+         "status": "Survived",
+         "mutator": "ArithmeticOperator",
+         "replacement": "depth - 1",
+         "line": 574,
+         "column": 59,
+         "lineText": "(child) => Effect.exit(evaluateNode(child, request, depth + 1)),"
+        },
+        {
+         "status": "Survived",
+         "mutator": "ArithmeticOperator",
+         "replacement": "depth - 1",
+         "line": 438,
+         "column": 48,
+         "lineText": "evaluateNode(policy.policy, request, depth + 1),"
+        },
+        {
+         "status": "Survived",
+         "mutator": "ArithmeticOperator",
+         "replacement": "depth - 1",
+         "line": 420,
+         "column": 48,
+         "lineText": "evaluateNode(policy.policy, request, depth + 1),"
+        },
+        {
+         "status": "Survived",
+         "mutator": "ArithmeticOperator",
+         "replacement": "depth - 1",
+         "line": 405,
+         "column": 48,
+         "lineText": "evaluateNode(policy.policy, request, depth + 1),"
+        },
+        {
+         "status": "Survived",
+         "mutator": "ArithmeticOperator",
+         "replacement": "depth - 1",
+         "line": 702,
+         "column": 59,
+         "lineText": "(child) => Effect.exit(evaluateNode(child, request, depth + 1)),"
+        },
+        {
+         "status": "Survived",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 703,
+         "column": 7,
+         "lineText": "{ concurrency: request.concurrency },"
+        },
+        {
+         "status": "Survived",
+         "mutator": "ArithmeticOperator",
+         "replacement": "depth - 1",
+         "line": 806,
+         "column": 51,
+         "lineText": "evaluateNode(rule.condition, request, depth + 1),"
+        },
+        {
+         "status": "Survived",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 810,
+         "column": 7,
+         "lineText": "{ concurrency: request.concurrency },"
+        },
+        {
+         "status": "Survived",
+         "mutator": "ArithmeticOperator",
+         "replacement": "depth - 1",
+         "line": 554,
+         "column": 45,
+         "lineText": "yield* evaluateNode(child, request, depth + 1),"
+        },
+        {
+         "status": "Survived",
+         "mutator": "ArithmeticOperator",
+         "replacement": "depth - 1",
+         "line": 688,
+         "column": 45,
+         "lineText": "yield* evaluateNode(child, request, depth + 1),"
+        },
+        {
+         "status": "Survived",
+         "mutator": "ArithmeticOperator",
+         "replacement": "depth - 1",
+         "line": 783,
+         "column": 66,
+         "lineText": "const trace = yield* evaluateNode(rule.condition, request, depth + 1);"
+        }
+       ],
+       "ignoredMutants": [
+        {
+         "status": "Ignored",
+         "mutator": "ArrayDeclaration",
+         "replacement": "[\"Stryker was here\"]",
+         "line": 65,
+         "column": 51,
+         "lineText": "const NO_OBLIGATIONS: ReadonlyArray<Obligation> = [];"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrayDeclaration",
+         "replacement": "[\"Stryker was here\"]",
+         "line": 68,
+         "column": 43,
+         "lineText": "const NO_CHILDREN: ReadonlyArray<Trace> = [];"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 70,
+         "column": 15,
+         "lineText": "const allow = ("
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 86,
+         "column": 14,
+         "lineText": "const deny = ("
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 135,
+         "column": 85,
+         "lineText": "const DENIAL_TEXT: Record<Exclude<Verdict, \"Held\">, (matcher: Matcher) => string> = {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 136,
+         "column": 12,
+         "lineText": "NotHeld: (matcher) => (matcher._tag === \"Neq\" ? \"matched an excluded value\" : \"did not match\"),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 137,
+         "column": 16,
+         "lineText": "ValueAbsent: () => \"has no value\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 138,
+         "column": 20,
+         "lineText": "ReferenceAbsent: () => \"has no reference value to compare against\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 139,
+         "column": 17,
+         "lineText": "Incomparable: () => \"is not a value this matcher can compare\","
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 142,
+         "column": 25,
+         "lineText": "const attributeReason = ("
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 167,
+         "column": 5,
+         "lineText": "> = {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 168,
+         "column": 12,
+         "lineText": "Unknown: (_subject, event) => `no history is available for '${event}'`,"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 169,
+         "column": 14,
+         "lineText": "Performed: (subject, event) => `subject '${subject.id}' has already performed '${event}'`,"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 170,
+         "column": 17,
+         "lineText": "NotPerformed: (subject, event) => `subject '${subject.id}' has not performed '${event}'`,"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 183,
+         "column": 23,
+         "lineText": "const evaluateActed = ("
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 216,
+         "column": 5,
+         "lineText": "> = {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 217,
+         "column": 14,
+         "lineText": "Unrelated: (subject, policy, resourceId) =>"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 219,
+         "column": 12,
+         "lineText": "Unknown: (_subject, policy, resourceId) =>"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 232,
+         "column": 5,
+         "lineText": "> = {"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 233,
+         "column": 15,
+         "lineText": "NoneOnFile: (subject) => `no signatures are on file for subject '${subject.id}'`,"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 234,
+         "column": 17,
+         "lineText": "NoneMatching: (subject, policy) =>"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 258,
+         "column": 27,
+         "lineText": "const evaluateHasCustom = ("
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 276,
+         "column": 30,
+         "lineText": "const evaluateHasSignature = ("
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 470,
+         "column": 20,
+         "lineText": "const beginAllOf = (): AllOfFold => ({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 493,
+         "column": 21,
+         "lineText": "const finishAllOf = ("
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 609,
+         "column": 20,
+         "lineText": "const beginAnyOf = (policy: Extract<Policy, { _tag: \"AnyOf\" }>): AnyOfFold => ({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 869,
+         "column": 21,
+         "lineText": "export const walk = ("
+        }
+       ]
+      },
+      "packages/core/src/Predicate.ts": {
+       "killed": 282,
+       "survived": 0,
+       "noCoverage": 0,
+       "timeout": 0,
+       "ignored": 22,
+       "detected": 282,
+       "valid": 282,
+       "open": [],
+       "ignoredMutants": [
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 83,
+         "column": 25,
+         "lineText": "const TRUE: Predicate = { _tag: \"True\" };"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 83,
+         "column": 33,
+         "lineText": "const TRUE: Predicate = { _tag: \"True\" };"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 84,
+         "column": 26,
+         "lineText": "const FALSE: Predicate = { _tag: \"False\" };"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 84,
+         "column": 34,
+         "lineText": "const FALSE: Predicate = { _tag: \"False\" };"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 86,
+         "column": 18,
+         "lineText": "const constant = (value: boolean): Predicate => (value ? TRUE : FALSE);"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 164,
+         "column": 24,
+         "lineText": "Match.tagsExhaustive({"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 165,
+         "column": 11,
+         "lineText": "True: () => (_row: Row) => true,"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 166,
+         "column": 12,
+         "lineText": "False: () => (_row: Row) => false,"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 167,
+         "column": 14,
+         "lineText": "Compare: (p) => (row: Row) => holdsLocal(compareLocal(p.op, ownValueLocal(row, p.column), p.value)),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 168,
+         "column": 15,
+         "lineText": "MemberOf: (p) => (row: Row) => holdsLocal(memberLocal(ownValueLocal(row, p.column), p.values)),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 169,
+         "column": 10,
+         "lineText": "And: (p) => (row: Row) => p.predicates.every((inner) => evaluatePredicate(inner, row)),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 170,
+         "column": 9,
+         "lineText": "Or: (p) => (row: Row) => p.predicates.some((inner) => evaluatePredicate(inner, row)),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 171,
+         "column": 13,
+         "lineText": "Negate: (p) => (row: Row) => !evaluatePredicate(p.predicate, row),"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 175,
+         "column": 34,
+         "lineText": "export const evaluatePredicate = ("
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 204,
+         "column": 24,
+         "lineText": "const untranslatable = ("
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 221,
+         "column": 21,
+         "lineText": "const constantRef = (ref: ValueRef, context: MatcherContext): Folded =>"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 269,
+         "column": 16,
+         "lineText": "const isTrue = (value: boolean): boolean => value;"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 283,
+         "column": 25,
+         "lineText": "const restrictsFields = (policy: Policy): boolean =>"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 339,
+         "column": 17,
+         "lineText": "const planned = (plan: Plan): Compiled => plan;"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 341,
+         "column": 17,
+         "lineText": "const refused = (policyTag: string, reason: string): Compiled => new Refusal(policyTag, reason);"
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 577,
+         "column": 13,
+         "lineText": "const run = ("
+        },
+        {
+         "status": "Ignored",
+         "mutator": "ArrowFunction",
+         "replacement": "() => undefined",
+         "line": 645,
+         "column": 23,
+         "lineText": "const answerFailure = <A, E extends { readonly _tag: string }, R>("
+        }
+       ]
+      }
+     }
+    },
+    "static": {
+     "head": "1e791b0316ed1472d651d7ee6d9732e75dd9cf97",
+     "invocation": "pnpm exec stryker run <S>/mutation-base-core-static/stryker.config.mjs",
+     "files": {
+      "packages/core/src/PortAccess.ts": {
+       "killed": 74,
+       "survived": 1,
+       "noCoverage": 0,
+       "timeout": 0,
+       "ignored": 0,
+       "detected": 74,
+       "valid": 75,
+       "open": [
+        {
+         "status": "Survived",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 315,
+         "column": 11,
+         "lineText": "need: \"Always\","
+        }
+       ],
+       "ignoredMutants": []
+      },
+      "packages/core/src/ScopedLeaf.ts": {
+       "killed": 13,
+       "survived": 0,
+       "noCoverage": 0,
+       "timeout": 0,
+       "ignored": 0,
+       "detected": 13,
+       "valid": 13,
+       "open": [],
+       "ignoredMutants": []
+      },
+      "packages/core/src/PortDescription.ts": {
+       "killed": 27,
+       "survived": 0,
+       "noCoverage": 0,
+       "timeout": 0,
+       "ignored": 0,
+       "detected": 27,
+       "valid": 27,
+       "open": [],
+       "ignoredMutants": []
+      },
+      "packages/core/src/Errors.ts": {
+       "killed": 36,
+       "survived": 0,
+       "noCoverage": 0,
+       "timeout": 0,
+       "ignored": 0,
+       "detected": 36,
+       "valid": 36,
+       "open": [],
+       "ignoredMutants": []
+      },
+      "packages/core/src/DecisionHistory.ts": {
+       "killed": 119,
+       "survived": 0,
+       "noCoverage": 0,
+       "timeout": 0,
+       "ignored": 0,
+       "detected": 119,
+       "valid": 119,
+       "open": [],
+       "ignoredMutants": []
+      },
+      "packages/core/src/SignatureHistory.ts": {
+       "killed": 143,
+       "survived": 1,
+       "noCoverage": 0,
+       "timeout": 0,
+       "ignored": 0,
+       "detected": 143,
+       "valid": 144,
+       "open": [
+        {
+         "status": "Survived",
+         "mutator": "ConditionalExpression",
+         "replacement": "false",
+         "line": 409,
+         "column": 17,
+         "lineText": "row.resourceId === undefined ? undefined : makeResourceId(row.resourceId),"
+        }
+       ],
+       "ignoredMutants": []
+      },
+      "packages/core/src/RelationshipResolver.ts": {
+       "killed": 63,
+       "survived": 1,
+       "noCoverage": 0,
+       "timeout": 0,
+       "ignored": 0,
+       "detected": 63,
+       "valid": 64,
+       "open": [
+        {
+         "status": "Survived",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 130,
+         "column": 5,
+         "lineText": ">()(\"qadi/RelationshipResolver\") {"
+        }
+       ],
+       "ignoredMutants": []
+      },
+      "packages/core/src/Walk.ts": {
+       "killed": 287,
+       "survived": 11,
+       "noCoverage": 2,
+       "timeout": 0,
+       "ignored": 0,
+       "detected": 287,
+       "valid": 300,
+       "open": [
+        {
+         "status": "NoCoverage",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 432,
+         "column": 47,
+         "lineText": ": deny(\"Obliged\", child.reason ?? \"the obliged policy denied\", [child]),"
+        },
+        {
+         "status": "NoCoverage",
+         "mutator": "StringLiteral",
+         "replacement": "\"\"",
+         "line": 484,
+         "column": 42,
+         "lineText": "return deny(\"AllOf\", trace.reason ?? \"a required policy denied\", fold.children);"
+        },
+        {
+         "status": "Survived",
+         "mutator": "ArithmeticOperator",
+         "replacement": "depth - 1",
+         "line": 574,
+         "column": 59,
+         "lineText": "(child) => Effect.exit(evaluateNode(child, request, depth + 1)),"
+        },
+        {
+         "status": "Survived",
+         "mutator": "ArithmeticOperator",
+         "replacement": "depth - 1",
+         "line": 438,
+         "column": 48,
+         "lineText": "evaluateNode(policy.policy, request, depth + 1),"
+        },
+        {
+         "status": "Survived",
+         "mutator": "ArithmeticOperator",
+         "replacement": "depth - 1",
+         "line": 420,
+         "column": 48,
+         "lineText": "evaluateNode(policy.policy, request, depth + 1),"
+        },
+        {
+         "status": "Survived",
+         "mutator": "ArithmeticOperator",
+         "replacement": "depth - 1",
+         "line": 405,
+         "column": 48,
+         "lineText": "evaluateNode(policy.policy, request, depth + 1),"
+        },
+        {
+         "status": "Survived",
+         "mutator": "ArithmeticOperator",
+         "replacement": "depth - 1",
+         "line": 702,
+         "column": 59,
+         "lineText": "(child) => Effect.exit(evaluateNode(child, request, depth + 1)),"
+        },
+        {
+         "status": "Survived",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 703,
+         "column": 7,
+         "lineText": "{ concurrency: request.concurrency },"
+        },
+        {
+         "status": "Survived",
+         "mutator": "ArithmeticOperator",
+         "replacement": "depth - 1",
+         "line": 806,
+         "column": 51,
+         "lineText": "evaluateNode(rule.condition, request, depth + 1),"
+        },
+        {
+         "status": "Survived",
+         "mutator": "ObjectLiteral",
+         "replacement": "{}",
+         "line": 810,
+         "column": 7,
+         "lineText": "{ concurrency: request.concurrency },"
+        },
+        {
+         "status": "Survived",
+         "mutator": "ArithmeticOperator",
+         "replacement": "depth - 1",
+         "line": 554,
+         "column": 45,
+         "lineText": "yield* evaluateNode(child, request, depth + 1),"
+        },
+        {
+         "status": "Survived",
+         "mutator": "ArithmeticOperator",
+         "replacement": "depth - 1",
+         "line": 688,
+         "column": 45,
+         "lineText": "yield* evaluateNode(child, request, depth + 1),"
+        },
+        {
+         "status": "Survived",
+         "mutator": "ArithmeticOperator",
+         "replacement": "depth - 1",
+         "line": 783,
+         "column": 66,
+         "lineText": "const trace = yield* evaluateNode(rule.condition, request, depth + 1);"
+        }
+       ],
+       "ignoredMutants": []
+      },
+      "packages/core/src/Predicate.ts": {
+       "killed": 304,
+       "survived": 0,
+       "noCoverage": 0,
+       "timeout": 0,
+       "ignored": 0,
+       "detected": 304,
+       "valid": 304,
+       "open": [],
+       "ignoredMutants": []
+      }
+     }
+    }
+   },
+   "static_survivors": [
+    {
+     "file": "packages/core/src/PortAccess.ts",
+     "line": 315,
+     "lineText": "need: \"Always\",",
+     "mutator": "StringLiteral",
+     "replacement": "\"\"",
+     "status": "Survived"
+    },
+    {
+     "file": "packages/core/src/SignatureHistory.ts",
+     "line": 409,
+     "lineText": "row.resourceId === undefined ? undefined : makeResourceId(row.resourceId),",
+     "mutator": "ConditionalExpression",
+     "replacement": "false",
+     "status": "Survived"
+    },
+    {
+     "file": "packages/core/src/RelationshipResolver.ts",
+     "line": 130,
+     "lineText": ">()(\"qadi/RelationshipResolver\") {",
+     "mutator": "StringLiteral",
+     "replacement": "\"\"",
+     "status": "Survived"
+    },
+    {
+     "file": "packages/core/src/Walk.ts",
+     "line": 432,
+     "lineText": ": deny(\"Obliged\", child.reason ?? \"the obliged policy denied\", [child]),",
+     "mutator": "StringLiteral",
+     "replacement": "\"\"",
+     "status": "NoCoverage"
+    },
+    {
+     "file": "packages/core/src/Walk.ts",
+     "line": 484,
+     "lineText": "return deny(\"AllOf\", trace.reason ?? \"a required policy denied\", fold.children);",
+     "mutator": "StringLiteral",
+     "replacement": "\"\"",
+     "status": "NoCoverage"
+    },
+    {
+     "file": "packages/core/src/Walk.ts",
+     "line": 574,
+     "lineText": "(child) => Effect.exit(evaluateNode(child, request, depth + 1)),",
+     "mutator": "ArithmeticOperator",
+     "replacement": "depth - 1",
+     "status": "Survived"
+    },
+    {
+     "file": "packages/core/src/Walk.ts",
+     "line": 438,
+     "lineText": "evaluateNode(policy.policy, request, depth + 1),",
+     "mutator": "ArithmeticOperator",
+     "replacement": "depth - 1",
+     "status": "Survived"
+    },
+    {
+     "file": "packages/core/src/Walk.ts",
+     "line": 420,
+     "lineText": "evaluateNode(policy.policy, request, depth + 1),",
+     "mutator": "ArithmeticOperator",
+     "replacement": "depth - 1",
+     "status": "Survived"
+    },
+    {
+     "file": "packages/core/src/Walk.ts",
+     "line": 405,
+     "lineText": "evaluateNode(policy.policy, request, depth + 1),",
+     "mutator": "ArithmeticOperator",
+     "replacement": "depth - 1",
+     "status": "Survived"
+    },
+    {
+     "file": "packages/core/src/Walk.ts",
+     "line": 702,
+     "lineText": "(child) => Effect.exit(evaluateNode(child, request, depth + 1)),",
+     "mutator": "ArithmeticOperator",
+     "replacement": "depth - 1",
+     "status": "Survived"
+    },
+    {
+     "file": "packages/core/src/Walk.ts",
+     "line": 703,
+     "lineText": "{ concurrency: request.concurrency },",
+     "mutator": "ObjectLiteral",
+     "replacement": "{}",
+     "status": "Survived"
+    },
+    {
+     "file": "packages/core/src/Walk.ts",
+     "line": 806,
+     "lineText": "evaluateNode(rule.condition, request, depth + 1),",
+     "mutator": "ArithmeticOperator",
+     "replacement": "depth - 1",
+     "status": "Survived"
+    },
+    {
+     "file": "packages/core/src/Walk.ts",
+     "line": 810,
+     "lineText": "{ concurrency: request.concurrency },",
+     "mutator": "ObjectLiteral",
+     "replacement": "{}",
+     "status": "Survived"
+    },
+    {
+     "file": "packages/core/src/Walk.ts",
+     "line": 554,
+     "lineText": "yield* evaluateNode(child, request, depth + 1),",
+     "mutator": "ArithmeticOperator",
+     "replacement": "depth - 1",
+     "status": "Survived"
+    },
+    {
+     "file": "packages/core/src/Walk.ts",
+     "line": 688,
+     "lineText": "yield* evaluateNode(child, request, depth + 1),",
+     "mutator": "ArithmeticOperator",
+     "replacement": "depth - 1",
+     "status": "Survived"
+    },
+    {
+     "file": "packages/core/src/Walk.ts",
+     "line": 783,
+     "lineText": "const trace = yield* evaluateNode(rule.condition, request, depth + 1);",
+     "mutator": "ArithmeticOperator",
+     "replacement": "depth - 1",
+     "status": "Survived"
+    }
+   ]
+  }
+ }
+}
