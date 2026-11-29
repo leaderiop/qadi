@@ -893,11 +893,15 @@ const decodedLive = await Effect.runPromise(
   Effect.scoped(
     Effect.gen(function* () {
       const read = yield* decodeDecisionStream(Stream.fromIterable(streamFrames), { capacity: 2, decodeRecord });
-      return Array.from(yield* Stream.runCollect(read.live));
+      return Array.from(yield* Stream.runCollect(read.live)).map((record) => record.record.evaluationId);
     }),
   ),
 );
-expect("decodeDecisionStream keeps capacity live frames", decodedLive.length, 2);
+expect(
+  "decodeDecisionStream keeps the newest capacity live frames",
+  decodedLive.join(),
+  liveDecisions.slice(3).map((decision) => decision.evaluationId).join(),
+);
 expect(
   "decodeDecisionStream refuses a capacity of zero",
   refusalOf(() => decodeDecisionStream(Stream.empty, { capacity: 0, decodeRecord })).includes(
