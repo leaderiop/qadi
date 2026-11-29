@@ -163,19 +163,19 @@ const base: ExitSpec = {
 };
 
 /**
- * How one trail outcome meets one staging outcome. For an unwritten trail the three commit columns share
- * the stage-succeeds spec, because a commit never runs after an unwritten trail: the commit-shed column
- * has no breaker to open mid-write there, so it is the same scene with `shed: "none"`.
+ * How one trail outcome meets one staging outcome. For an unwritten trail a commit never runs, so the
+ * commit-failed column's failing commit is never reached and the commit-shed column's open commit
+ * breaker is never asked; each row's `commitCalls: 0` pins that.
  */
 const specOf = (trail: Trail, staging: Staging): ExitSpec => {
   const withTrail: ExitSpec = trail === "written" ? base : trail === "write failed" ? { ...base, write: writeFails } : { ...base, open: true };
   return Match.value(staging).pipe(
     Match.when("not wired", () => withTrail),
-    Match.when("committed", () => ({ ...withTrail, wired: true })),
-    Match.when("stage failed", () => ({ ...withTrail, wired: true, stage: stageFails })),
-    Match.when("stage shed", () => ({ ...withTrail, wired: true, shed: "stage" as const })),
-    Match.when("commit failed", () => ({ ...withTrail, wired: true, commit: commitFails })),
-    Match.when("commit shed", () => ({ ...withTrail, wired: true, shed: trail === "written" ? ("commit" as const) : ("none" as const) })),
+    Match.when("committed", (): ExitSpec => ({ ...withTrail, wired: true })),
+    Match.when("stage failed", (): ExitSpec => ({ ...withTrail, wired: true, stage: stageFails })),
+    Match.when("stage shed", (): ExitSpec => ({ ...withTrail, wired: true, shed: "stage" })),
+    Match.when("commit failed", (): ExitSpec => ({ ...withTrail, wired: true, commit: commitFails })),
+    Match.when("commit shed", (): ExitSpec => ({ ...withTrail, wired: true, shed: "commit" })),
     Match.exhaustive,
   );
 };

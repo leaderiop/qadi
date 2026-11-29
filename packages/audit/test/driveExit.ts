@@ -5,7 +5,6 @@
  */
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
-import * as Latch from "effect/Latch";
 import * as Layer from "effect/Layer";
 import * as Metric from "effect/Metric";
 import * as Record from "effect/Record";
@@ -34,9 +33,9 @@ export interface ExitSpec {
   readonly write: AuditPortReply;
   readonly commit: AuditPortReply;
   /**
-   * The staging breaker's state around the target. `stage`: it is open when the target arrives, a
-   * record whose stage failed having opened it. `commit`: it opens while the target's write runs, so
-   * the target's commit is shed.
+   * Which staging breaker is open when the target arrives, and how: `stage`, a record whose stage
+   * failed opened the stage breaker; `commit`, a record whose commit failed opened the commit
+   * breaker. Either record is sent before the target.
    */
   readonly shed: "none" | "stage" | "commit";
 }
@@ -109,57 +108,42 @@ const lostTotal = (counts: Counts): number => Object.values(counts.lost).reduce(
 const lostLabelsMoved = (before: Counts, after: Counts): ReadonlyArray<string> =>
   Record.keys(after.lost).filter((label) => after.lost[label] > before.lost[label]);
 
-/** Opened by the harness: the target's write has started, and the target's write may finish. */
-export interface HeldLatches {
-  readonly started: Latch.Latch;
-  readonly release: Latch.Latch;
-}
-
 /** The scripted trail write for one record: the target answers the spec, `shed` succeeds, any other trips the breaker. */
-export const trailReplyFor = (spec: ExitSpec, evaluationId: string, held: HeldLatches): AuditPortReply | undefined =>
-  evaluationId === "target"
-    ? spec.shed === "commit"
-      ? AuditPortReply.Held(held)
-      : spec.write
-    : evaluationId === "shed"
-      ? undefined
-      : AuditPortReply.Fail({ cause: "trip" });
+export const trailReplyFor = (spec: ExitSpec, evaluationId: string): AuditPortReply | undefined =>
+  evaluationId === "target" ? spec.write : evaluationId === "shed" ? undefined : AuditPortReply.Fail({ cause: "trip" });
 
-/** The scripted stage for one record: the target answers the spec, `shed` fails (opening the staging breaker). */
+/** The scripted stage for one record: the target answers the spec, `shed` fails when it is to open the stage breaker. */
 export const stageReplyFor = (spec: ExitSpec, evaluationId: string): AuditPortReply | undefined =>
   evaluationId === "target"
     ? spec.stage
-    : evaluationId === "shed"
+    : evaluationId === "shed" && spec.shed === "stage"
+      ? AuditPortReply.Fail({ cause: "shed" })
+      : undefined;
+
+/** The scripted commit for one record: the target answers the spec, `shed` fails when it is to open the commit breaker. */
+export const commitReplyFor = (spec: ExitSpec, evaluationId: string): AuditPortReply | undefined =>
+  evaluationId === "target"
+    ? spec.commit
+    : evaluationId === "shed" && spec.shed === "commit"
       ? AuditPortReply.Fail({ cause: "shed" })
       : undefined;
 
 /**
  * Sends the target through the sink as `spec` describes and returns `snapshot`'s value, taken after
- * every record that sets the scene and before the target settles: the `shed` record of `shed: "stage"`
- * (its stage fails, opening the staging breaker at `failureThreshold: 1`) goes first, then the `trip`
- * record of `open`. For `shed: "commit"` the target's write is held while `shed` is sent, so its
- * commit meets an open staging breaker. A hung reply settles only at the sink's deadline, so the
- * clock is moved past it. Shared by both harnesses, so the scene is written once.
+ * every record that sets the scene and before the target settles: the `shed` record first (its stage
+ * or its commit fails, opening that breaker at `failureThreshold: 1`), then the `trip` record of
+ * `open`. A hung reply settles only at the sink's deadline, so the clock is moved past it. Shared by
+ * both harnesses, so the scene is written once.
  */
 export const sendTarget = <A>(
   sink: DecisionSinkShape,
   spec: ExitSpec,
   target: SinkRecord,
-  held: HeldLatches,
   snapshot: Effect.Effect<A>,
 ): Effect.Effect<A> =>
   Effect.gen(function* () {
-    if (spec.shed === "stage") yield* sink.record(decisionRecord({ evaluationId: "shed" }));
+    if (spec.shed !== "none") yield* sink.record(decisionRecord({ evaluationId: "shed" }));
     if (spec.open) yield* sink.record(decisionRecord({ evaluationId: "trip" }));
-    if (spec.shed === "commit") {
-      const fiber = yield* Effect.forkChild(sink.record(target));
-      yield* held.started.await;
-      yield* sink.record(decisionRecord({ evaluationId: "shed" }));
-      const marks = yield* snapshot;
-      yield* held.release.open;
-      yield* Fiber.join(fiber);
-      return marks;
-    }
     const marks = yield* snapshot;
     if (hangs(spec.stage) || hangs(spec.write) || hangs(spec.commit)) {
       const fiber = yield* Effect.forkChild(sink.record(target));
@@ -176,14 +160,13 @@ export const driveExit = (spec: ExitSpec): Effect.Effect<ExitObservation, Invali
     const outcomes: Array<AuditWriteOutcome> = [];
     const isTarget = (entry: AuditEntry) => entry.record.evaluationId === "target";
 
-    const held: HeldLatches = { started: yield* Latch.make(), release: yield* Latch.make() };
     // Any record that is neither the target nor `shed` is the `open` row's tripping record: its write fails.
     const trail = AuditTrailPortTest({
-      write: (entry) => trailReplyFor(spec, entry.record.evaluationId, held),
+      write: (entry) => trailReplyFor(spec, entry.record.evaluationId),
     });
     const staging = AuditStagingPortTest({
       stage: (entry) => stageReplyFor(spec, entry.record.evaluationId),
-      commit: () => spec.commit,
+      commit: (_handle, entry) => commitReplyFor(spec, entry.record.evaluationId),
     });
     const { lines, layer: logger } = collectingLogger();
     const sinkLayer = Layer.provideMerge(
@@ -206,7 +189,6 @@ export const driveExit = (spec: ExitSpec): Effect.Effect<ExitObservation, Invali
           sink,
           spec,
           target,
-          held,
           Effect.gen(function* () {
             return {
               before: yield* readCounts,

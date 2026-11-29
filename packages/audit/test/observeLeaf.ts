@@ -9,7 +9,6 @@
  */
 import type * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
-import * as Latch from "effect/Latch";
 import * as Layer from "effect/Layer";
 import * as Logger from "effect/Logger";
 import * as Metric from "effect/Metric";
@@ -26,8 +25,8 @@ import { AuditTrailPortTest } from "../src/AuditTrailPortTest.ts";
 import type { AuditWriteOutcome } from "../src/AuditWriteOutcome.ts";
 import { LOST_COUNTERS, STAGING_COUNTERS, WRITES_COUNTERS } from "../src/AuditWriteReport.ts";
 import type { InvalidAuditSinkOption } from "../src/InvalidAuditSinkOption.ts";
-import type { ExitSpec, HeldLatches } from "./driveExit.ts";
-import { sendTarget, stageReplyFor, trailReplyFor } from "./driveExit.ts";
+import type { ExitSpec } from "./driveExit.ts";
+import { commitReplyFor, sendTarget, stageReplyFor, trailReplyFor } from "./driveExit.ts";
 import { decisionRecord } from "./helpers.ts";
 
 /** The fifteen outcome leaves, named as BEH-QD-252's table names them. */
@@ -177,14 +176,13 @@ export const observeLeaf = (
     const spans: Array<Tracer.Span> = [];
     const isTarget = (entry: AuditEntry) => entry.record.evaluationId === "target";
 
-    const held: HeldLatches = { started: yield* Latch.make(), release: yield* Latch.make() };
     // Any record that is neither the target nor `shed` is the open leaves' tripping record: its write fails.
     const trail = AuditTrailPortTest({
-      write: (entry) => trailReplyFor(spec, entry.record.evaluationId, held),
+      write: (entry) => trailReplyFor(spec, entry.record.evaluationId),
     });
     const staging = AuditStagingPortTest({
       stage: (entry) => stageReplyFor(spec, entry.record.evaluationId),
-      commit: () => spec.commit,
+      commit: (_handle, entry) => commitReplyFor(spec, entry.record.evaluationId),
     });
     const logger = Logger.layer([
       Logger.make((o) => {
@@ -213,12 +211,10 @@ export const observeLeaf = (
     return yield* isolatedMetrics(
       Effect.gen(function* () {
         const sink = yield* DecisionSink;
-        const spansAtStart = spans.length;
         const { before, linesBefore, spansBefore, outcomesBefore, refusalsBefore } = yield* sendTarget(
           sink,
           spec,
           target,
-          held,
           Effect.gen(function* () {
             return {
               before: yield* readSeries,
@@ -234,10 +230,7 @@ export const observeLeaf = (
         if (outcomes.length === outcomesBefore || outcome === undefined) {
           return yield* Effect.die(new Error("onOutcome was never called for the target"));
         }
-        // The target's span opens before the record that sheds its commit is sent, so for that leaf it is
-        // the first record span of the run and not the last one after the snapshot.
-        const recordSpans = (from: number) => spans.slice(from).filter((s) => s.name === "qadi.audit.record");
-        const span = spec.shed === "commit" ? recordSpans(spansAtStart)[0] : recordSpans(spansBefore).pop();
+        const span = spans.slice(spansBefore).filter((s) => s.name === "qadi.audit.record").pop();
         if (span === undefined) return yield* Effect.die(new Error("no qadi.audit.record span for the target"));
         const delta = (key: SeriesKey) => after[key] - before[key];
         const observation: LeafObservation = {
