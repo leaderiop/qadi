@@ -68,7 +68,7 @@ interface StagingReport {
   readonly log: LogLine | undefined;
 }
 
-/** What stopped the trail write, as an unwritten line words it. */
+/** What stopped the trail write, as an unwritten line words it; "circuit breaker open" is the trail breaker's. */
 type NotWrittenBecause = "trail write failed" | "circuit breaker open";
 
 /** Why a lost entry's staging could not hold it, keyed by the row's word. */
@@ -169,7 +169,7 @@ export const outcomePath: (self: AuditWriteOutcome) => string = Match.type<Audit
 
 /**
  * Records received, by what became of them. Every record `record()` is handed
- * is counted exactly once, including those the breaker refused (`skipped_open`)
+ * is counted exactly once, including those the trail breaker refused (`skipped_open`)
  * — module scope, like every `qadi_*` metric (ADR-QD-123). Read it through
  * {@link WRITES_COUNTERS}: the untagged base reads zero and registers a
  * phantom series, so it is deliberately not exported.
@@ -203,7 +203,7 @@ const stagingTotal = Metric.counter("qadi_audit_staging_total", {
  *   attempted. The entry is recoverable through the trail only if that write
  *   then succeeds; if it fails, it is lost, and `WriteFailed.StageFailed` logs
  *   and counts it as such.
- * - `failed_open`: `stage()` failed while the breaker was Open, so neither
+ * - `failed_open`: `stage()` failed while the trail breaker was Open, so neither
  *   staging nor the trail will ever hold the entry. Kept distinct from
  *   `failed` because the operator responses differ: that one says "staging is
  *   unhealthy", this one says "this entry is gone".

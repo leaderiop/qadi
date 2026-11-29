@@ -130,8 +130,8 @@ const DEFAULT_STORE_CALL_TIMEOUT: Duration.Input = Duration.seconds(5);
  *
  * `commit` exists on `Staged` alone, so a check that must agree with the tag
  * cannot drift from it: a handle plus an optional commit needed two checks that
- * a new variant would pass silently (ARCH-95, ADR-QD-161). It runs under its own
- * staging permit and answers the commit's `WrittenStaging` (`Committed`,
+ * a new variant would pass silently (ARCH-95, ADR-QD-161). It runs under the
+ * commit breaker's permit and answers the commit's `WrittenStaging` (`Committed`,
  * `CommitFailed` or `CommitShed`), so the caller has nothing left to classify.
  */
 type StageResult = Data.TaggedEnum<{
@@ -153,8 +153,8 @@ interface GuardedStaging {
 
 const StageResult = Data.taggedEnum<StageResult>();
 
-// A staged copy is committed only once the trail write succeeded, under its own
-// staging permit; a commit that fails, dies, times out or is shed is the staging
+// A staged copy is committed only once the trail write succeeded, under the
+// commit breaker's permit; a commit that fails, dies, times out or is shed is the staging
 // store's bookkeeping, never the entry.
 const writtenStaging: (self: StageResult) => Effect.Effect<WrittenStaging> = Match.type<StageResult>().pipe(
   Match.tagsExhaustive({

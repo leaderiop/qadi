@@ -54,7 +54,7 @@ export const WrittenStaging = Data.taggedEnum<WrittenStaging>();
 
 /**
  * The staging result of a record whose trail write **did not succeed** —
- * because it failed, or because the circuit breaker refused it.
+ * because it failed, or because the trail breaker refused it.
  *
  * - `NotWired`: no `AuditStagingPort` is wired, so nothing holds the entry.
  * - `Staged`: `stage()` succeeded; the staged copy is left alone for the
@@ -80,9 +80,9 @@ export const UnwrittenStaging = Data.taggedEnum<UnwrittenStaging>();
  *   staging, no write attempt. Carries the refusal, not an entry, because none
  *   was produced.
  * - `Written`: the trail write succeeded.
- * - `WriteFailed`: the breaker admitted the record and the trail write failed
+ * - `WriteFailed`: the trail breaker admitted the record and the trail write failed
  *   or died.
- * - `Skipped`: the breaker refused the record, so no write was attempted.
+ * - `Skipped`: the trail breaker refused the record, so no write was attempted.
  *
  * Every non-`Refused` case carries the encoded `entry`, so a caller's
  * `onOutcome` can dead-letter a lost entry or write ADR-QD-056's gap marker
