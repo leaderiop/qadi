@@ -5,12 +5,12 @@
 > | Property       | Value                                                                              |
 > | -------------- | ---------------------------------------------------------------------------------- |
 > | Document ID    | QADI-ADR-219                                                                       |
-> | Revision       | 1.0                                                                                |
+> | Revision       | 1.1                                                                                |
 > | Effective Date | 2026-11-28                                                                         |
 > | Status         | Accepted — amends ADR-QD-056, ADR-QD-126, ADR-QD-158 and ADR-QD-161               |
 > | Author         | Qadi Engineering                                                                   |
 > | Classification | Architecture Decision Record                                                       |
-> | Change History | 1.0 (2026-11-28): accepted (CCR-QD-499)                                            |
+> | Change History | 1.1 (2026-11-29): CCR-QD-499 completed: the close measured<br>1.0 (2026-11-28): accepted (CCR-QD-499)                                            |
 
 ---
 
@@ -134,6 +134,11 @@ The installed `effect` (4.1.2) was read for a module that does each of these bef
 - **The trail's longest claimed window** with staging wired falls from `resetTimeoutMs + 2 × storeCallTimeout` to
   `resetTimeoutMs + storeCallTimeout`, and the staging breaker's is the same.
 - The close's mutation scores are added here by the closing plan.
+- **(2026-11-28, CCR-QD-499) The close measured.** Over the seven touched files, taken once at the base and once at the close
+  with one invocation, alone: `CircuitBreaker.ts` 91.56 at both, `AuditDecisionSinkLive.ts`, `AuditWriteOutcome.ts`,
+  `UnwrittenRow.ts`, `AuditWriteReport.ts` and `AuditPortReplyInterpreter.ts` 100 at both, and `AuditPortReply.ts` 100 over no
+  mutant, so no file fell. Of the 71 mutants on the 191 lines the change added, 44 were killed and 27 ignored as static; none
+  survived and none was uncovered. No test was added to close a survivor and nothing was re-baselined.
 
 ## Related
 
