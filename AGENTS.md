@@ -556,6 +556,7 @@ an API.
 | `packages/core/test/Explanation.tst.ts` | 2 | 0 | `foldExplanationCases`: plain return |
 | `packages/core/test/FloatingEffectPins.tst.ts` | 7 | 3 | The characterisation: its bare pins on an `Effect`, a `Stream` and a constructor pin the tool |
 | `packages/core/test/HydrationMetrics.tst.ts` | 2 | 0 | `hydrationDropMeaning`: plain return |
+| `packages/core/test/LeafReadUnion.tst.ts` | 1 | 0 | `readLeaf` returns an `Effect`: refused through `paramsOf(…)`, inferred at the call, for a leaf typed as a union one member of which admits no translator |
 | `packages/core/test/Matcher.tst.ts` | 2 | 0 | `foldMatcherCases`: plain return |
 | `packages/core/test/Policy.tst.ts` | 2 | 0 | `foldPolicyCases`: plain return |
 | `packages/core/test/PortAccess.tst.ts` | 9 | 0 | `readLeaf` returns an `Effect`: refused through `paramsOf(…)`, inferred at the call, and the three leaves that admit no translator |
