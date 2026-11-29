@@ -1004,6 +1004,17 @@ describe("the budgeted walk at its edges", () => {
     assert.strictEqual(swapped.calls.count, 1);
   });
 
+  it("a Date whose time is not a number is refused, so it cannot forge the tokens after it", () => {
+    const forged = new Date(0);
+    Object.defineProperty(forged, "getTime", { value: () => "1;,d2" });
+    assert.deepStrictEqual(
+      requestKey([forged]),
+      Result.fail(KeyRefusal.Unkeyable({ path: [0], kind: "instance", brand: "Date" })),
+    );
+    assert.deepStrictEqual(requestKey([new Date(1), 2]), Result.succeed("[D1;,d2;]"));
+    assert.deepStrictEqual(requestKey(new Date(Number.NaN)), Result.succeed("DNaN;"));
+  });
+
   it("the refusal sentence names where and the limit, never the value", () => {
     const root = requestKey("x".repeat(300_000));
     assert.strictEqual(

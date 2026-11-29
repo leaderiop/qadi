@@ -291,7 +291,11 @@ export const walkKey = <E>(
     // `Equal` reads a Date, a RegExp, an array, a Set and a Map alike whatever
     // their subclass, so the key does too; it checks the first two before an
     // `Equal` implementation of the value's own.
-    if (child instanceof Date) return Result.succeed(`D${String(child.getTime())};`);
+    if (child instanceof Date) {
+      // An instance's own `getTime` could answer text that writes its own delimiters.
+      const time: unknown = child.getTime();
+      return typeof time === "number" ? Result.succeed(`D${String(time)};`) : unkeyable("instance", brandOf(child));
+    }
     if (child instanceof RegExp) {
       return (
         exceeds(child.source.length + child.flags.length + 3) ??
