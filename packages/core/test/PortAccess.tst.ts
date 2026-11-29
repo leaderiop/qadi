@@ -7,10 +7,11 @@
  * and what each read does take with `toBeCallableWith`: the leaf it answers
  * (`LeafOf`), and the resource where the request needs one.
  *
- * It also pins what each read answers for a call, its error channel included:
- * an `Any`-scoped acted leaf cannot fail with `MissingResourceId`, and the
- * relationship, custom and signature reads admit no translator, because they
- * take no interpreter.
+ * Every read is `readLeaf`, typed by the leaf it is given. It also pins what
+ * each read answers for a call, its error channel included: an `Any`-scoped
+ * acted leaf cannot fail with `MissingResourceId`, and a relationship, custom
+ * or signature leaf admits no translator, because its read admits only the
+ * evaluator.
  */
 import type * as Effect from "effect/Effect";
 import { expect, test } from "tstyche";
@@ -26,13 +27,7 @@ import type {
   RelationshipResolveError,
   SignatureHistoryUnavailable,
 } from "../src/Errors.ts";
-import {
-  askActed,
-  askCustom,
-  askRelationship,
-  askSignature,
-  readAttribute,
-} from "../src/PortAccess.ts";
+import { readLeaf } from "../src/PortAccess.ts";
 import type { AnyActedLeaf } from "../src/PortAccess.ts";
 import type { LeafOf } from "../src/PortDescription.ts";
 import type { RelatedResult, RelationshipResolver } from "../src/RelationshipResolver.ts";
@@ -51,101 +46,105 @@ declare const signatureLeaf: LeafOf["HasSignature"];
 declare const anyActedLeaf: AnyActedLeaf;
 
 /**
- * A read's parameters with its result dropped. The reads return an `Effect`.
- * tstyche compiles under `tsconfig.tstyche.json`, where `floatingEffect` is off, so
- * a bare `not.toBeCallableWith` on a read could fail there; the form stays because
- * it states the refusal through the parameter type, so it holds whichever way
- * `floatingEffect` is set, including `pnpm typecheck`'s compile with the rule on.
+ * A read's call with its result dropped and its type parameter kept. The read
+ * returns an `Effect`. tstyche compiles under `tsconfig.tstyche.json`, where
+ * `floatingEffect` is off, so a bare `not.toBeCallableWith` on a read could fail
+ * there; this form states the refusal through the parameter types, so it holds
+ * whichever way `floatingEffect` is set, including `pnpm typecheck`'s compile with
+ * the rule on. The leaf's type parameter survives it, so each pin's arguments are
+ * inferred at the call as a caller's are.
  */
-type Params<F> = F extends (...args: infer A) => unknown ? (...args: A) => void : never;
+declare const paramsOf: <A extends ReadonlyArray<unknown>>(
+  f: (...args: A) => unknown,
+) => (...args: A) => void;
 
 test("a signature read cannot be called with loose strings", () => {
-  expect<Params<typeof askSignature>>().type.not.toBeCallableWith(subject, "approved", "manager", "Resource", undefined);
+  expect(paramsOf(readLeaf)).type.not.toBeCallableWith("evaluate", subject, "approved", "manager", "Resource", undefined);
 });
 
 test("a signature read is called with its leaf and the resource", () => {
-  expect<Params<typeof askSignature>>().type.toBeCallableWith(subject, signatureLeaf, resource);
+  expect(paramsOf(readLeaf)).type.toBeCallableWith("evaluate", subject, signatureLeaf, resource);
 });
 
 test("a signature read admits no translator", () => {
-  expect<Params<typeof askSignature>>().type.not.toBeCallableWith("toPredicate", subject, signatureLeaf, resource);
+  expect(paramsOf(readLeaf)).type.not.toBeCallableWith("toPredicate", subject, signatureLeaf, resource);
 });
 
 test("a relationship read cannot be called with loose strings", () => {
-  expect<Params<typeof askRelationship>>().type.not.toBeCallableWith(subject, "owner", undefined, 2);
+  expect(paramsOf(readLeaf)).type.not.toBeCallableWith("evaluate", subject, "owner", undefined, 2);
 });
 
 test("a relationship read is called with its leaf and the resource", () => {
-  expect<Params<typeof askRelationship>>().type.toBeCallableWith(subject, relationshipLeaf, resource);
+  expect(paramsOf(readLeaf)).type.toBeCallableWith("evaluate", subject, relationshipLeaf, resource);
 });
 
 test("a relationship read admits no translator", () => {
-  expect<Params<typeof askRelationship>>().type.not.toBeCallableWith("toPredicate", subject, relationshipLeaf, resource);
+  expect(paramsOf(readLeaf)).type.not.toBeCallableWith("toPredicate", subject, relationshipLeaf, resource);
 });
 
 test("an acted read cannot be called with loose strings", () => {
-  expect<Params<typeof askActed>>().type.not.toBeCallableWith("evaluate", subject, "approved", undefined);
-  expect<Params<typeof askActed>>().type.not.toBeCallableWith("toPredicate", subject, "approved");
+  expect(paramsOf(readLeaf)).type.not.toBeCallableWith("evaluate", subject, "approved", undefined);
+  expect(paramsOf(readLeaf)).type.not.toBeCallableWith("toPredicate", subject, "approved");
 });
 
 test("an acted read takes the interpreter first, then either acted leaf and the resource", () => {
-  expect<Params<typeof askActed>>().type.toBeCallableWith("evaluate", subject, actedLeaf, resource);
-  expect<Params<typeof askActed>>().type.toBeCallableWith("toPredicate", subject, notActedLeaf, undefined);
+  expect(paramsOf(readLeaf)).type.toBeCallableWith("evaluate", subject, actedLeaf, resource);
+  expect(paramsOf(readLeaf)).type.toBeCallableWith("toPredicate", subject, notActedLeaf, undefined);
 });
 
 test("an attribute read cannot be called with loose strings", () => {
-  expect<Params<typeof readAttribute>>().type.not.toBeCallableWith("evaluate", subject, "level");
+  expect(paramsOf(readLeaf)).type.not.toBeCallableWith("evaluate", subject, "level", undefined);
 });
 
 test("an attribute read takes the interpreter first, then its leaf", () => {
-  expect<Params<typeof readAttribute>>().type.toBeCallableWith("evaluate", subject, attributeLeaf);
-  expect<Params<typeof readAttribute>>().type.toBeCallableWith("toPredicate", subject, attributeLeaf);
+  expect(paramsOf(readLeaf)).type.toBeCallableWith("evaluate", subject, attributeLeaf, undefined);
+  expect(paramsOf(readLeaf)).type.toBeCallableWith("toPredicate", subject, attributeLeaf, undefined);
 });
 
 test("a custom read cannot be called with loose strings", () => {
-  expect<Params<typeof askCustom>>().type.not.toBeCallableWith(subject, undefined, "isOwner", {});
+  expect(paramsOf(readLeaf)).type.not.toBeCallableWith("evaluate", subject, undefined, "isOwner", {});
 });
 
 test("a custom read is called with its leaf and the resource", () => {
-  expect<Params<typeof askCustom>>().type.toBeCallableWith(subject, customLeaf, resource);
+  expect(paramsOf(readLeaf)).type.toBeCallableWith("evaluate", subject, customLeaf, resource);
 });
 
 test("a custom read admits no translator", () => {
-  expect<Params<typeof askCustom>>().type.not.toBeCallableWith("toPredicate", subject, customLeaf, resource);
+  expect(paramsOf(readLeaf)).type.not.toBeCallableWith("toPredicate", subject, customLeaf, resource);
 });
 
 test("an acted read of an Any-scoped leaf cannot fail for a missing resource id", () => {
-  expect(askActed("toPredicate", subject, anyActedLeaf, undefined)).type.toBe<
+  expect(readLeaf("toPredicate", subject, anyActedLeaf, undefined)).type.toBe<
     Effect.Effect<ActedResult, DecisionHistoryUnavailable, DecisionHistory>
   >();
 });
 
 test("an acted read of either scope can fail for a missing resource id", () => {
-  expect(askActed("evaluate", subject, actedLeaf, resource)).type.toBe<
+  expect(readLeaf("evaluate", subject, actedLeaf, resource)).type.toBe<
     Effect.Effect<ActedResult, DecisionHistoryUnavailable | MissingResourceId, DecisionHistory>
   >();
 });
 
 test("an attribute read answers the value and fails only as its resolver does", () => {
-  expect(readAttribute("evaluate", subject, attributeLeaf)).type.toBe<
+  expect(readLeaf("evaluate", subject, attributeLeaf, undefined)).type.toBe<
     Effect.Effect<unknown, AttributeResolveError, AttributeResolver>
   >();
 });
 
 test("a relationship read answers the relation and can fail for a missing resource id", () => {
-  expect(askRelationship(subject, relationshipLeaf, resource)).type.toBe<
+  expect(readLeaf("evaluate", subject, relationshipLeaf, resource)).type.toBe<
     Effect.Effect<RelatedResult, MissingResourceId | RelationshipResolveError, RelationshipResolver>
   >();
 });
 
 test("a custom read answers a boolean and cannot fail for a missing resource id", () => {
-  expect(askCustom(subject, customLeaf, resource)).type.toBe<
+  expect(readLeaf("evaluate", subject, customLeaf, resource)).type.toBe<
     Effect.Effect<boolean, CustomPredicateError, CustomPredicate>
   >();
 });
 
 test("a signature read answers the signatures and can fail for a missing resource id", () => {
-  expect(askSignature(subject, signatureLeaf, resource)).type.toBe<
+  expect(readLeaf("evaluate", subject, signatureLeaf, resource)).type.toBe<
     Effect.Effect<ReadonlyArray<Signature>, MissingResourceId | SignatureHistoryUnavailable, SignatureHistory>
   >();
 });

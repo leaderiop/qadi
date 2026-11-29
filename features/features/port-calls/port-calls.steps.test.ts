@@ -247,8 +247,8 @@ describeFeature(feature, World.layer, ({ Before, Given, When, Then }) => {
     }));
   });
 
-  // A `resolve` that throws rather than failing — the shape `Evaluate.ts`'s
-  // `PortAccess.ts`'s `readAttribute` must catch and convert into `AttributeResolveError`
+  // A `resolve` that throws rather than failing — the shape `PortAccess.ts`'s
+  // attribute read (`readLeaf`) must catch and convert into `AttributeResolveError`
   // (issue #100), not the shape any implementation is asked to produce.
   Given("a resolver that dies unexpectedly", function* () {
     yield* patch(() => ({

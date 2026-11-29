@@ -39,7 +39,7 @@ import { evaluate } from "../src/Evaluate.ts";
 import { EvaluationIdLive } from "../src/EvaluationId.ts";
 import type { EvaluationServices } from "../src/EvaluationServices.ts";
 import type { Policy } from "../src/Policy.ts";
-import { askActed, askRelationship, askSignature } from "../src/PortAccess.ts";
+import { readLeaf } from "../src/PortAccess.ts";
 import type { ReadSite } from "../src/PortDescription.ts";
 import { fixturePortsLayer } from "../src/Ports.ts";
 import type { PortServices } from "../src/Ports.ts";
@@ -491,12 +491,12 @@ const READS: {
     resource: Resource | undefined,
   ) => Effect.Effect<unknown, Refusal, PortServices>;
 } = {
-  HasActed: (leaf, resource) => askActed("evaluate", alice, leafOf("HasActed", leaf), resource),
+  HasActed: (leaf, resource) => readLeaf("evaluate", alice, leafOf("HasActed", leaf), resource),
   HasNotActed: (leaf, resource) =>
-    askActed("evaluate", alice, leafOf("HasNotActed", leaf), resource),
+    readLeaf("evaluate", alice, leafOf("HasNotActed", leaf), resource),
   HasRelationship: (leaf, resource) =>
-    askRelationship(alice, leafOf("HasRelationship", leaf), resource),
-  HasSignature: (leaf, resource) => askSignature(alice, leafOf("HasSignature", leaf), resource),
+    readLeaf("evaluate", alice, leafOf("HasRelationship", leaf), resource),
+  HasSignature: (leaf, resource) => readLeaf("evaluate", alice, leafOf("HasSignature", leaf), resource),
 };
 
 const JUDGEMENTS: {

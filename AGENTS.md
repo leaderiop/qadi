@@ -268,10 +268,10 @@ Ticket #101 measured a named `Effect.fn(name)` at about **2.7–2.9 µs** per ca
 `walk` (`Walk.ts`) is a plain function returning `Effect.suspend`, neither traced nor in the budget: it runs once per evaluation and the root span is `evaluate`'s.
 
 The boundary stops exactly at these three. The port reads in `PortAccess.ts` —
-`readAttribute` (and the `resolveAttribute` span under it), `askActed`,
-`askRelationship`, `askCustom`, `askSignature` — and the
-root `evaluate` stay `Effect.fn` and traced: ADR-QD-051 ("a span says what was
-asked, and a tracer is what reads it back") treats those spans as product
+the entries of `LEAF_READS`, one table keyed by the leaf's tag and read through
+`readLeaf`, each its port's own `Effect.fn` (and the `resolveAttribute` span under
+the attribute entry) — and the root `evaluate` stay `Effect.fn` and traced:
+ADR-QD-051 ("a span says what was asked, and a tracer is what reads it back") treats those spans as product
 observability a deployment wires a real tracer to consume, not incidental cost,
 and none of them runs once per policy *node* the way the three above do. (They
 moved there from `Evaluate.ts` in ADR-QD-077 so that `toPredicate` reads its
@@ -520,10 +520,11 @@ A bare negative pin is for a subject that returns a plain value. A pin on a
 function that returns an `Effect` or a `Stream` states its refusal through the
 parameter type, so it holds whichever way the rule is set: `Params<F>` for a
 whole call, `expect<Params<typeof f>>().type.not.toBeCallableWith(…)`
-(`PortAccess.tst.ts`), or `Parameters<typeof f>[i]` with `not.toBeAssignableTo`
+(`Diagnostics.tst.ts`), or `Parameters<typeof f>[i]` with `not.toBeAssignableTo`
 for one parameter (`DecisionLog.tst.ts`). A generic function whose pin must infer
 its type parameters as a writer's call does goes through a `declare`d `paramsOf`,
-`expect(paramsOf(f)).type.not.toBeCallableWith(…)` (`EvaluationSpan.tst.ts`): it
+`expect(paramsOf(f)).type.not.toBeCallableWith(…)` (`EvaluationSpan.tst.ts`,
+`PortAccess.tst.ts`): it
 drops the result and keeps the type parameters, where `Params<F>` on a generic
 needs an explicit instantiation, which can hide an inference regression.
 `Params<F>`, `Parameters<F>` and `paramsOf` read only the last overload of an
@@ -557,7 +558,7 @@ an API.
 | `packages/core/test/HydrationMetrics.tst.ts` | 2 | 0 | `hydrationDropMeaning`: plain return |
 | `packages/core/test/Matcher.tst.ts` | 2 | 0 | `foldMatcherCases`: plain return |
 | `packages/core/test/Policy.tst.ts` | 2 | 0 | `foldPolicyCases`: plain return |
-| `packages/core/test/PortAccess.tst.ts` | 9 | 0 | The five port reads return an `Effect`: refused through `Params<…>`, and the three that admit no translator |
+| `packages/core/test/PortAccess.tst.ts` | 9 | 0 | `readLeaf` returns an `Effect`: refused through `paramsOf(…)`, inferred at the call, and the three leaves that admit no translator |
 | `packages/core/test/PortDefault.tst.ts` | 1 | 0 | `isPortDefault`: plain return |
 | `packages/core/test/PortSpan.tst.ts` | 4 | 0 | `spanStruct`: plain return |
 | `packages/core/test/Ports.tst.ts` | 1 | 0 | `portsLayer`: plain return |

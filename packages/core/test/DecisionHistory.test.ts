@@ -21,7 +21,7 @@ import { makeResourceId, makeSubjectId } from "../src/Identity.ts";
 import { makeSubject } from "../src/AuthSubject.ts";
 import type { DecisionHistoryUnavailable, MissingResourceId } from "../src/Errors.ts";
 import { hasActed, hasNotActed } from "../src/Policy.ts";
-import { askActed } from "../src/PortAccess.ts";
+import { readLeaf } from "../src/PortAccess.ts";
 import { scriptedPort } from "../src/PortDoubles.ts";
 import { describeKeyRefusal, PortReply } from "../src/PortDescription.ts";
 import type { LeafOf, ReadSite } from "../src/PortDescription.ts";
@@ -167,7 +167,7 @@ DecisionHistoryUnavailable, never answering NotActed",
           resource: undefined,
         });
         const result = yield* Effect.result(
-          askActed("evaluate", subject, leaf, undefined).pipe(
+          readLeaf("evaluate", subject, leaf, undefined).pipe(
             Effect.provide(decisionHistoryFromEvents([])),
           ),
         );
@@ -190,7 +190,7 @@ its cause, never answering NotActed",
           resource: undefined,
         });
         const result = yield* Effect.result(
-          askActed("evaluate", alice, leaf, undefined).pipe(
+          readLeaf("evaluate", alice, leaf, undefined).pipe(
             Effect.provide(decisionHistoryFromEvents([])),
           ),
         );
@@ -216,7 +216,7 @@ NotActed",
           [approved, undefined],
         ] as const) {
           const result = yield* Effect.result(
-            askActed("evaluate", alice, leaf, resource).pipe(Effect.provide(layer)),
+            readLeaf("evaluate", alice, leaf, resource).pipe(Effect.provide(layer)),
           );
           const failure = unavailable(result);
           assert.strictEqual(failure.event, "approved");
@@ -235,7 +235,7 @@ NotActed",
         row.event = revoked.proxy;
         const result = yield* Effect.result(
           Effect.suspend(() =>
-            askActed("evaluate", alice, approvedOnDoc, { id: "doc-1" }).pipe(
+            readLeaf("evaluate", alice, approvedOnDoc, { id: "doc-1" }).pipe(
               Effect.provide(decisionHistoryFromEvents([row])),
             ),
           ),
@@ -276,7 +276,7 @@ const readOf = (
   leaf: LeafOf["HasActed"],
   site: ReadSite,
 ) =>
-  Effect.result(askActed("evaluate", site.subject, leaf, site.resource)).pipe(
+  Effect.result(readLeaf("evaluate", site.subject, leaf, site.resource)).pipe(
     Effect.provide(decisionHistoryFromEvents(events)),
     Effect.map(Result.map(ACTED_ROWS.HasActed)),
   );

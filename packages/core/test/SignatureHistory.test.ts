@@ -13,7 +13,7 @@ import { SignatureHistoryUnavailable } from "../src/Errors.ts";
 import type { MissingResourceId } from "../src/Errors.ts";
 import { makeResourceId, makeSubjectId } from "../src/Identity.ts";
 import { hasSignature } from "../src/Policy.ts";
-import { askSignature } from "../src/PortAccess.ts";
+import { readLeaf } from "../src/PortAccess.ts";
 import { scriptedPort } from "../src/PortDoubles.ts";
 import { describeKeyRefusal, KeyRefusal, PortReply } from "../src/PortDescription.ts";
 import type { LeafOf, ReadSite } from "../src/PortDescription.ts";
@@ -325,7 +325,7 @@ its cause, never dying",
         if (Result.isSuccess(refusal)) return assert.fail("the key admitted the request");
 
         const result = yield* Effect.result(
-          askSignature(subject, leaf, undefined).pipe(
+          readLeaf("evaluate", subject, leaf, undefined).pipe(
             Effect.provide(signatureHistoryFromSignatures([])),
           ),
         );
@@ -372,7 +372,7 @@ const readOf = (
   leaf: LeafOf["HasSignature"],
   site: ReadSite,
 ) =>
-  Effect.result(askSignature(site.subject, leaf, site.resource)).pipe(
+  Effect.result(readLeaf("evaluate", site.subject, leaf, site.resource)).pipe(
     Effect.provide(signatureHistoryFromSignatures(rows)),
     Effect.map(Result.map((signatures) => signatureOutcomeOf(leaf, signatures))),
   );

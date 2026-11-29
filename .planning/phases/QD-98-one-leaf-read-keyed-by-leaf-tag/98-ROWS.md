@@ -81,16 +81,16 @@ Totals: 682 titles and 1149 assertions in eleven files.
 
 | File | Base title | Fate | Target or reason |
 | ---- | ---------- | ---- | ---------------- |
-| `packages/core/test/PortAccess.tst.ts` | a signature read cannot be called with loose strings | kept | |
-| `packages/core/test/PortAccess.tst.ts` | a signature read is called with its leaf and the resource | kept | |
-| `packages/core/test/PortAccess.tst.ts` | a relationship read cannot be called with loose strings | kept | |
-| `packages/core/test/PortAccess.tst.ts` | a relationship read is called with its leaf and the resource | kept | |
-| `packages/core/test/PortAccess.tst.ts` | an acted read cannot be called with loose strings | kept | |
-| `packages/core/test/PortAccess.tst.ts` | an acted read takes the interpreter first, then either acted leaf and the resource | kept | |
-| `packages/core/test/PortAccess.tst.ts` | an attribute read cannot be called with loose strings | kept | |
-| `packages/core/test/PortAccess.tst.ts` | an attribute read takes the interpreter first, then its leaf | kept | |
-| `packages/core/test/PortAccess.tst.ts` | a custom read cannot be called with loose strings | kept | |
-| `packages/core/test/PortAccess.tst.ts` | a custom read is called with its leaf and the resource | kept | |
+| `packages/core/test/PortAccess.tst.ts` | a signature read cannot be called with loose strings | retargeted | the same pins over `readLeaf`, through `paramsOf(readLeaf)`, mapped as `98-check.mjs typing --variant` maps them |
+| `packages/core/test/PortAccess.tst.ts` | a signature read is called with its leaf and the resource | retargeted | the same pins over `readLeaf`, through `paramsOf(readLeaf)`, mapped as `98-check.mjs typing --variant` maps them |
+| `packages/core/test/PortAccess.tst.ts` | a relationship read cannot be called with loose strings | retargeted | the same pins over `readLeaf`, through `paramsOf(readLeaf)`, mapped as `98-check.mjs typing --variant` maps them |
+| `packages/core/test/PortAccess.tst.ts` | a relationship read is called with its leaf and the resource | retargeted | the same pins over `readLeaf`, through `paramsOf(readLeaf)`, mapped as `98-check.mjs typing --variant` maps them |
+| `packages/core/test/PortAccess.tst.ts` | an acted read cannot be called with loose strings | retargeted | the same pins over `readLeaf`, through `paramsOf(readLeaf)`, mapped as `98-check.mjs typing --variant` maps them |
+| `packages/core/test/PortAccess.tst.ts` | an acted read takes the interpreter first, then either acted leaf and the resource | retargeted | the same pins over `readLeaf`, through `paramsOf(readLeaf)`, mapped as `98-check.mjs typing --variant` maps them |
+| `packages/core/test/PortAccess.tst.ts` | an attribute read cannot be called with loose strings | retargeted | the same pins over `readLeaf`, through `paramsOf(readLeaf)`, mapped as `98-check.mjs typing --variant` maps them |
+| `packages/core/test/PortAccess.tst.ts` | an attribute read takes the interpreter first, then its leaf | retargeted | the same pins over `readLeaf`, through `paramsOf(readLeaf)`, mapped as `98-check.mjs typing --variant` maps them |
+| `packages/core/test/PortAccess.tst.ts` | a custom read cannot be called with loose strings | retargeted | the same pins over `readLeaf`, through `paramsOf(readLeaf)`, mapped as `98-check.mjs typing --variant` maps them |
+| `packages/core/test/PortAccess.tst.ts` | a custom read is called with its leaf and the resource | retargeted | the same pins over `readLeaf`, through `paramsOf(readLeaf)`, mapped as `98-check.mjs typing --variant` maps them |
 | `packages/http/test/QadiHttpError.test.ts` | toResponse | kept | |
 | `packages/http/test/QadiHttpError.test.ts` | maps every EnforcementError tag to its documented status code | kept | |
 | `packages/http/test/QadiHttpError.test.ts` | answers an EnforcementError with an empty body, and logs nothing | kept | |
@@ -291,212 +291,212 @@ Totals: 682 titles and 1149 assertions in eleven files.
 | `packages/core/test/SinkCodec.test.ts` | an error member a refused request could not fill stays absent across the wire | kept | |
 | `packages/core/test/SinkCodec.test.ts` | a SignatureHistoryUnavailable with no subject id round-trips without one | kept | |
 | `packages/core/test/SinkCodec.test.ts` | a DecisionHistoryUnavailable with no event round-trips without one | kept | |
-| `packages/core/test/PortAccess.test.ts` | catchPortDefect | open | |
-| `packages/core/test/PortAccess.test.ts` | a typed failure passes through as the same instance | open | |
-| `packages/core/test/PortAccess.test.ts` | a defect becomes the typed error carrying it | open | |
-| `packages/core/test/PortAccess.test.ts` | a synchronous throw becomes the typed error | open | |
-| `packages/core/test/PortAccess.test.ts` | an interruption is never converted | open | |
-| `packages/core/test/PortAccess.test.ts` | a cause with both a Fail and a Die passes through unchanged | open | |
-| `packages/core/test/PortAccess.test.ts` | a cause with a Die and an Interrupt is converted | open | |
-| `packages/core/test/PortAccess.test.ts` | a success is untouched | open | |
-| `packages/core/test/PortAccess.test.ts` | a read's defect error is its port description's | open | |
-| `packages/core/test/PortAccess.test.ts` | AttributeResolver | open | |
-| `packages/core/test/PortAccess.test.ts` | DecisionHistory | open | |
-| `packages/core/test/PortAccess.test.ts` | RelationshipResolver | open | |
-| `packages/core/test/PortAccess.test.ts` | CustomPredicate, whose reason is still the rendered cause | open | |
-| `packages/core/test/PortAccess.test.ts` | SignatureHistory | open | |
-| `packages/core/test/PortAccess.test.ts` | a read is one body, locally and served (ARCH-47) | open | |
-| `packages/core/test/PortAccess.test.ts` | a signature question leaves equal local and served spans, apart from the interpreter | open | |
-| `packages/core/test/PortAccess.test.ts` | the signature answer keys are the struct's, and onFile is recorded on neither span | open | |
-| `packages/core/test/PortAccess.test.ts` | a served read whose store throws is the port's typed error, never a defect | open | |
-| `packages/core/test/PortAccess.test.ts` | a local read equals a served read, port by port (ARCH-47) | open | |
-| `packages/core/test/PortAccess.test.ts` | d.port | open | |
-| `packages/core/test/PortAccess.test.ts` | row.name | open | |
-| `packages/core/test/PortAccess.test.ts` | leaves equal spans, apart from the interpreter, when answered | open | |
-| `packages/core/test/PortAccess.test.ts` | a store that fails is the port's typed error on both, with the same question | open | |
-| `packages/core/test/PortAccess.test.ts` | a store that ${how} is the port's typed error on both, never a defect | open | |
-| `packages/core/test/PortAccess.test.ts` | counts once in the asker's own metric and never in the served one | open | |
-| `packages/core/test/PortAccess.test.ts` | a missing resource id still leaves its question on the span (D-07) | open | |
-| `packages/core/test/PortAccess.test.ts` | row.name | open | |
-| `packages/core/test/PortAccess.test.ts` | a scoped read reaches its port only with the id its leaf's scope calls for (INV-QD-288) | open | |
-| `packages/core/test/PortAccess.test.ts` | ${name} at ${scope} scope | open | |
-| `packages/core/test/PortAccess.test.ts` | readAttribute consults the resolver only for a key the subject does not own | open | |
-| `packages/core/test/PortAccess.test.ts` | an own key, even one holding undefined, never reaches the resolver | open | |
-| `packages/core/test/PortAccess.test.ts` | a missing key and an inherited name each reach the resolver once | open | |
-| `packages/core/test/PortFacts.characterisation.test.ts` | each port states its own facts | open | |
-| `packages/core/test/PortFacts.characterisation.test.ts` | AttributeResolver states its facts | open | |
-| `packages/core/test/PortFacts.characterisation.test.ts` | DecisionHistory states its facts | open | |
-| `packages/core/test/PortFacts.characterisation.test.ts` | RelationshipResolver states its facts | open | |
-| `packages/core/test/PortFacts.characterisation.test.ts` | CustomPredicate states its facts | open | |
-| `packages/core/test/PortFacts.characterisation.test.ts` | SignatureHistory states its facts | open | |
-| `packages/core/test/PortFacts.characterisation.test.ts` | the registry lists the ports in one order | open | |
-| `packages/core/test/PortFacts.characterisation.test.ts` | forEveryPort visits the five ports in registry order | open | |
-| `packages/core/test/PortFacts.characterisation.test.ts` | tabulatePorts keys its rows in registry order | open | |
-| `packages/core/test/PortFacts.characterisation.test.ts` | each port metric preregisters its words | open | |
-| `packages/core/test/PortFacts.characterisation.test.ts` | portCallsTotal preregisters the five ports, in order | open | |
-| `packages/core/test/PortFacts.characterisation.test.ts` | portRetriesTotal preregisters the five ports, in order | open | |
-| `packages/core/test/PortFacts.characterisation.test.ts` | portTimeoutsTotal preregisters the five ports, in order | open | |
-| `packages/core/test/PortFacts.characterisation.test.ts` | servedPortCallsTotal preregisters the five ports, in order | open | |
-| `packages/core/test/PortFacts.characterisation.test.ts` | predicatePortCallsTotal preregisters the two ports toPredicate reads, in order | open | |
-| `packages/core/test/PortFacts.characterisation.test.ts` | each port's question and answer travel as one fixed text | open | |
-| `packages/core/test/PortFacts.characterisation.test.ts` | AttributeResolver's question | open | |
-| `packages/core/test/PortFacts.characterisation.test.ts` | AttributeResolver's answer | open | |
-| `packages/core/test/PortFacts.characterisation.test.ts` | DecisionHistory's question | open | |
-| `packages/core/test/PortFacts.characterisation.test.ts` | DecisionHistory's answer | open | |
-| `packages/core/test/PortFacts.characterisation.test.ts` | RelationshipResolver's question | open | |
-| `packages/core/test/PortFacts.characterisation.test.ts` | RelationshipResolver's answer | open | |
-| `packages/core/test/PortFacts.characterisation.test.ts` | CustomPredicate's question | open | |
-| `packages/core/test/PortFacts.characterisation.test.ts` | CustomPredicate's answer | open | |
-| `packages/core/test/PortFacts.characterisation.test.ts` | SignatureHistory's question | open | |
-| `packages/core/test/PortFacts.characterisation.test.ts` | SignatureHistory's answer | open | |
-| `packages/core/test/PortFacts.characterisation.test.ts` | a host answers one fixed question per port | open | |
-| `packages/core/test/PortFacts.characterisation.test.ts` | AttributeResolver answers a served attribute | open | |
-| `packages/core/test/PortFacts.characterisation.test.ts` | DecisionHistory answers a served event | open | |
-| `packages/core/test/PortFacts.characterisation.test.ts` | RelationshipResolver answers a served relation | open | |
-| `packages/core/test/PortFacts.characterisation.test.ts` | CustomPredicate answers a served predicate | open | |
-| `packages/core/test/PortFacts.characterisation.test.ts` | SignatureHistory answers once its records are opted in | open | |
-| `packages/core/test/PortFacts.characterisation.test.ts` | servingFor declares what one policy per port asks | open | |
-| `packages/core/test/PortFacts.characterisation.test.ts` | a scoped read at every site | open | |
-| `packages/core/test/PortFacts.characterisation.test.ts` | title(route) | open | |
-| `packages/core/test/PortRemote.test.ts` | d.port | open | |
-| `packages/core/test/PortRemote.test.ts` | an answer round-trips | open | |
-| `packages/core/test/PortRemote.test.ts` | the port's own facet names the one name an allowlist admits | open | |
-| `packages/core/test/PortRemote.test.ts` | the shape is named for what it is | open | |
-| `packages/core/test/PortRemote.test.ts` | an outage reaches the asker as the port's own error, with no server cause | open | |
-| `packages/core/test/PortRemote.test.ts` | a store that dies is an outage, never a defect | open | |
-| `packages/core/test/PortRemote.test.ts` | a store that throws is answered Unavailable, never a defect | open | |
-| `packages/core/test/PortRemote.test.ts` | a question about another subject is refused, not answered | open | |
-| `packages/core/test/PortRemote.test.ts` | a question outside the declaration is refused | open | |
-| `packages/core/test/PortRemote.test.ts` | a malformed body is refused by the serving half, never thrown | open | |
-| `packages/core/test/PortRemote.test.ts` | a transport failure is the port's error carrying it | open | |
-| `packages/core/test/PortRemote.test.ts` | a reply that is not a reply is undecodable | open | |
-| `packages/core/test/PortRemote.test.ts` | a remote port (ADR-QD-107) | open | |
-| `packages/core/test/PortRemote.test.ts` | an attribute with no JSON form is refused as unencodable | open | |
-| `packages/core/test/PortRemote.test.ts` | a question the serving half receives names the session's subject, not the body's | open | |
-| `packages/core/test/PortRemote.test.ts` | a declaration is admitted through the port's facet (SERV-02) | open | |
-| `packages/core/test/PortRemote.test.ts` | a required attribute list declared empty admits nothing, not even inherited names | open | |
-| `packages/core/test/PortRemote.test.ts` | a required predicate list declared empty admits nothing | open | |
-| `packages/core/test/PortRemote.test.ts` | a required attribute list that is missing or not a list serves nothing | open | |
-| `packages/core/test/PortRemote.test.ts` | a required predicate list that is missing or not a list serves nothing | open | |
-| `packages/core/test/PortRemote.test.ts` | an open port with no list admits any name | open | |
-| `packages/core/test/PortRemote.test.ts` | a signature question asked remotely (PORT-04) | open | |
-| `packages/core/test/PortRemote.test.ts` | leaves a local and a served span equal apart from the interpreter | open | |
-| `packages/core/test/PortRemote.test.ts` | says a requirement that matches nothing on file did not match, on both spans | open | |
-| `packages/core/test/PortRemote.test.ts` | a malformed signature answer from a store is never a defect (WR-01) | open | |
-| `packages/core/test/PortRemote.test.ts` | a served read fails with the port's typed error | open | |
-| `packages/core/test/PortRemote.test.ts` | a local read fails with the port's typed error | open | |
-| `packages/core/test/PortRemote.test.ts` | answerRemotely replies Unavailable and does not die | open | |
-| `packages/core/test/PortRemote.test.ts` | the signature question carries the asker's requirement (D-03) | open | |
-| `packages/core/test/PortRemote.test.ts` | meaning and signerRole survive encode, decode and args | open | |
-| `packages/core/test/PortRemote.test.ts` | their absence survives the round trip, and an old question still decodes | open | |
-| `packages/core/test/PortRemote.test.ts` | an excess property is still refused | open | |
-| `packages/core/test/PortRemote.test.ts` | a requirement that is not a string is refused | open | |
-| `packages/core/test/PortRemote.test.ts` | an outage on the answering side fails the asker's evaluation | open | |
-| `packages/core/test/PortRemote.test.ts` | not(hasRelationship) is a failure, not a grant | open | |
-| `packages/core/test/PortRemote.test.ts` | hasRelationship is a failure, not a denial | open | |
-| `packages/core/test/PortRemote.test.ts` | hasNotActed is a failure, not a grant | open | |
-| `packages/core/test/PortRemote.test.ts` | hasActed is a failure, not a denial | open | |
-| `packages/core/test/PortRemote.test.ts` | an attribute read is a failure | open | |
-| `packages/core/test/PortRemote.test.ts` | a genuine Unknown still crosses as an answer | open | |
-| `packages/core/test/PortRemote.test.ts` | hasRelationship under a serving RelationshipResolverNever is a denial | open | |
-| `packages/core/test/PortRemote.test.ts` | servingFor | open | |
-| `packages/core/test/PortRemote.test.ts` | collects exactly the names the policies ask about | open | |
-| `packages/core/test/PortRemote.test.ts` | serves the signature port only when a policy asks it | open | |
-| `packages/core/test/PortRemote.test.ts` | admits every question evaluate asks a port, for any generated policy | open | |
-| `packages/core/test/PortRemote.test.ts` | a served name is what a leaf's request asks (ARCH-70) | open | |
-| `packages/core/test/PortRemote.test.ts` | ${d.port}: ${tag} asks the same name at every site, and servingFor serves it | open | |
-| `packages/core/test/PortRemote.test.ts` | is stated for every tag a port reads | open | |
-| `packages/core/test/PortRemote.test.ts` | serving facets (SERV-02) | open | |
-| `packages/core/test/PortRemote.test.ts` | names each port-reading leaf under exactly one port, and no other policy tag | open | |
-| `packages/core/test/PortRemote.test.ts` | states each port's allowlist word | open | |
-| `packages/core/test/PortRemote.test.ts` | declares what it admits: declare and admitted agree, per port | open | |
-| `packages/core/test/LeafRowAgreement.test.ts` | a signature leaf's outcome is the same through the port read, the fixture judgement and the span | open | |
-| `packages/core/test/LeafRowAgreement.test.ts` | every signature row reads as its literal outcome through the port, the fixture judgement and the span | open | |
-| `packages/core/test/LeafRowAgreement.test.ts` | an empty list is none on file and an unmatched one none matching, through each reader | open | |
-| `packages/core/test/LeafRowAgreement.test.ts` | a resource-scoped signature leaf at a site with no id fails with the missing id and leaves no matched value | open | |
-| `packages/core/test/LeafRowAgreement.test.ts` | the span says matched exactly when the signature row holds | open | |
-| `packages/core/test/LeafRowAgreement.test.ts` | an acted leaf's outcome is the same through the port read, the fixture judgement and the span | open | |
-| `packages/core/test/LeafRowAgreement.test.ts` | every acted row reads as its literal outcome through the port and the span, and through the fixture judgement where the fixture can answer it | open | |
-| `packages/core/test/LeafRowAgreement.test.ts` | a store that cannot say is Unknown for both polarities and both scopes, through the port and the span | open | |
-| `packages/core/test/LeafRowAgreement.test.ts` | a resource-scoped acted leaf at a site with no id fails with the missing id and leaves no answer, whatever the store would say | open | |
-| `packages/core/test/DecisionHistory.test.ts` | DecisionHistory | open | |
-| `packages/core/test/DecisionHistory.test.ts` | DecisionHistoryUnknown | open | |
-| `packages/core/test/DecisionHistory.test.ts` | says Unknown regardless of what's asked | open | |
-| `packages/core/test/DecisionHistory.test.ts` | decisionHistoryFromEvents | open | |
-| `packages/core/test/DecisionHistory.test.ts` | Acted for an exact (subject, event, resource) match | open | |
-| `packages/core/test/DecisionHistory.test.ts` | NotActed — closed world, not Unknown — for anything unlisted | open | |
-| `packages/core/test/DecisionHistory.test.ts` | Acted for 'ever, at all' (resourceId undefined) when any matching event exists | open | |
-| `packages/core/test/DecisionHistory.test.ts` | collision-immune: a subject/event split that would collide under a space-joined key does not | open | |
-| `packages/core/test/DecisionHistory.test.ts` | decisionHistoryPort's wire | open | |
-| `packages/core/test/DecisionHistory.test.ts` | writes an Any-scoped question with no resourceId key, rather than refusing it | open | |
-| `packages/core/test/DecisionHistory.test.ts` | a history read whose request or fixture row the key refuses | open | |
-| `packages/core/test/DecisionHistory.test.ts` | a subject whose id is a symbol fails as DecisionHistoryUnavailable, never answering NotActed | open | |
-| `packages/core/test/DecisionHistory.test.ts` | an event that is a symbol fails with no event and the refusal as its cause, never answering NotActed | open | |
-| `packages/core/test/DecisionHistory.test.ts` | a fixture row whose subject id is a symbol fails every read, never answering NotActed | open | |
-| `packages/core/test/DecisionHistory.test.ts` | a fixture row whose event cannot be read fails every read, never throwing | open | |
-| `packages/core/test/DecisionHistory.test.ts` | actedOutcomeFromEvents | open | |
-| `packages/core/test/DecisionHistory.test.ts` | answers as askActed over the fixture layer does, on every case of the product | open | |
-| `packages/core/test/DecisionHistory.test.ts` | a site whose subject id is a symbol fails as the read does, with the refusal and never NotActed | open | |
-| `packages/core/test/DecisionHistory.test.ts` | an event row whose subject id is a symbol fails as the read does, with the refusal and never NotActed | open | |
-| `packages/core/test/DecisionHistory.test.ts` | a refused event fails as the read does, with no event and never NotActed | open | |
-| `packages/core/test/DecisionHistory.test.ts` | a history fixture whose rows or site cannot be read | open | |
-| `packages/core/test/DecisionHistory.test.ts` | a fixture row that cannot be read fails every read, naming the field and what was thrown | open | |
-| `packages/core/test/DecisionHistory.test.ts` | a site subject that cannot be read fails the judgement with the leaf's event, naming the site | open | |
-| `packages/core/test/DecisionHistory.test.ts` | a resource id that throws fails a Resource leaf, which an Any leaf never reads | open | |
-| `packages/core/test/DecisionHistory.test.ts` | a history fixture whose list of rows cannot be read | open | |
-| `packages/core/test/DecisionHistory.test.ts` | a list that cannot be read fails every read, naming the list and what was thrown | open | |
-| `packages/core/test/DecisionHistory.test.ts` | a history fixture holding an object whose class name is not text | open | |
-| `packages/core/test/DecisionHistory.test.ts` | a row and a site fail with a sentence that names the class generically | open | |
-| `packages/core/test/DecisionHistory.test.ts` | a history store that fails on an event the key admits | open | |
-| `packages/core/test/DecisionHistory.test.ts` | the error has no event and the cause is the store's own | open | |
-| `packages/core/test/DecisionHistory.test.ts` | a history row with one field that cannot be read | open | |
-| `packages/core/test/DecisionHistory.test.ts` | a row whose subjectId cannot be read is refused naming subjectId | open | |
-| `packages/core/test/DecisionHistory.test.ts` | a row whose resourceId cannot be read is refused naming resourceId | open | |
-| `packages/core/test/SignatureHistory.test.ts` | SignatureHistory | open | |
-| `packages/core/test/SignatureHistory.test.ts` | a HasSignature leaf asks the signature port for its own records, naming no one (ADR-QD-114, ARCH-70) | open | |
-| `packages/core/test/SignatureHistory.test.ts` | SignatureHistoryNone | open | |
-| `packages/core/test/SignatureHistory.test.ts` | returns no signatures regardless of what's asked — fail-closed default | open | |
-| `packages/core/test/SignatureHistory.test.ts` | a wired implementation | open | |
-| `packages/core/test/SignatureHistory.test.ts` | resource-scoped and subject-global queries are one method, not two | open | |
-| `packages/core/test/SignatureHistory.test.ts` | a lookup failure is a typed SignatureHistoryUnavailable, distinct from an empty answer | open | |
-| `packages/core/test/SignatureHistory.test.ts` | signatureHistoryFromSignatures | open | |
-| `packages/core/test/SignatureHistory.test.ts` | a resource-scoped query sees only rows stored with that resourceId | open | |
-| `packages/core/test/SignatureHistory.test.ts` | a subject-global query sees only rows stored with no resourceId | open | |
-| `packages/core/test/SignatureHistory.test.ts` | an unlisted subject answers empty, closed-world | open | |
-| `packages/core/test/SignatureHistory.test.ts` | signedAt defaults to 0 when omitted, and is kept when given | open | |
-| `packages/core/test/SignatureHistory.test.ts` | keeps signerRole, algorithm and keyId when given, and leaves each out when omitted | open | |
-| `packages/core/test/SignatureHistory.test.ts` | collision-immune: a subject/resource split that would collide under a colon-joined key does not | open | |
-| `packages/core/test/SignatureHistory.test.ts` | each colliding-looking pair answers only its own row | open | |
-| `packages/core/test/SignatureHistory.test.ts` | a query carrying the asker's requirement reads the pair's rows: the grouping is requirement-free | open | |
-| `packages/core/test/SignatureHistory.test.ts` | a request with no key would fail the read with the port's own error, never answer an empty list | open | |
-| `packages/core/test/SignatureHistory.test.ts` | an untyped fixture entry with an unkeyable subject fails every read, never an empty list | open | |
-| `packages/core/test/SignatureHistory.test.ts` | returns a fresh array per query, not the layer's own internal reference | open | |
-| `packages/core/test/SignatureHistory.test.ts` | signatureHistoryPort's wire | open | |
-| `packages/core/test/SignatureHistory.test.ts` | writes a subject-global question with no resourceId key, rather than refusing it | open | |
-| `packages/core/test/SignatureHistory.test.ts` | a signature read whose request the key refuses | open | |
-| `packages/core/test/SignatureHistory.test.ts` | fails as SignatureHistoryUnavailable with no subject id and the refusal as its cause, never dying | open | |
-| `packages/core/test/SignatureHistory.test.ts` | signatureOutcomeFromSignatures | open | |
-| `packages/core/test/SignatureHistory.test.ts` | answers as askSignature over the fixture layer does, on every case of the product | open | |
-| `packages/core/test/SignatureHistory.test.ts` | a refused fixture row fails as the read does, with the refusal and never NoneOnFile | open | |
-| `packages/core/test/SignatureHistory.test.ts` | at a Resource site with no id, the missing id is answered before any row is read | open | |
-| `packages/core/test/SignatureHistory.test.ts` | a refused query key fails as the read does, with no subject id and never NoneOnFile | open | |
-| `packages/core/test/SignatureHistory.test.ts` | a signature fixture whose rows or site cannot be read | open | |
-| `packages/core/test/SignatureHistory.test.ts` | a fixture row that cannot be read fails every read, naming the field and what was thrown | open | |
-| `packages/core/test/SignatureHistory.test.ts` | a site subject that cannot be read fails the judgement with no subject id, naming the site | open | |
-| `packages/core/test/SignatureHistory.test.ts` | a resource id that throws fails a Resource leaf, which an Any leaf never reads | open | |
-| `packages/core/test/SignatureHistory.test.ts` | a signature fixture whose list of rows cannot be read | open | |
-| `packages/core/test/SignatureHistory.test.ts` | a list that cannot be read fails every read, naming the list and what was thrown | open | |
-| `packages/core/test/SignatureHistory.test.ts` | a signature fixture holding an object whose class name is not text | open | |
-| `packages/core/test/SignatureHistory.test.ts` | a row and a site fail with a sentence that names the class generically | open | |
-| `packages/core/test/SignatureHistory.test.ts` | a signature store that fails on a subject id the key admits | open | |
-| `packages/core/test/SignatureHistory.test.ts` | the error has no subject id and the cause is the store's own | open | |
-| `packages/core/test/SignatureHistory.test.ts` | a signature row with one field that cannot be read | open | |
-| `packages/core/test/SignatureHistory.test.ts` | a row whose subjectId cannot be read is refused naming subjectId | open | |
-| `packages/core/test/SignatureHistory.test.ts` | a row whose resourceId cannot be read is refused naming resourceId | open | |
-| `packages/core/test/SignatureHistory.test.ts` | a row whose signerRole cannot be read is refused naming signerRole | open | |
-| `packages/core/test/SignatureHistory.test.ts` | a row whose signedAt cannot be read is refused naming signedAt | open | |
-| `packages/core/test/SignatureHistory.test.ts` | a row whose algorithm cannot be read is refused naming algorithm | open | |
-| `packages/core/test/SignatureHistory.test.ts` | a row whose keyId cannot be read is refused naming keyId | open | |
+| `packages/core/test/PortAccess.test.ts` | catchPortDefect | kept | |
+| `packages/core/test/PortAccess.test.ts` | a typed failure passes through as the same instance | kept | |
+| `packages/core/test/PortAccess.test.ts` | a defect becomes the typed error carrying it | kept | |
+| `packages/core/test/PortAccess.test.ts` | a synchronous throw becomes the typed error | kept | |
+| `packages/core/test/PortAccess.test.ts` | an interruption is never converted | kept | |
+| `packages/core/test/PortAccess.test.ts` | a cause with both a Fail and a Die passes through unchanged | kept | |
+| `packages/core/test/PortAccess.test.ts` | a cause with a Die and an Interrupt is converted | kept | |
+| `packages/core/test/PortAccess.test.ts` | a success is untouched | kept | |
+| `packages/core/test/PortAccess.test.ts` | a read's defect error is its port description's | kept | |
+| `packages/core/test/PortAccess.test.ts` | AttributeResolver | moved | `packages/core/test/PortAccess.test.ts :: a read's defect error is its port description's` |
+| `packages/core/test/PortAccess.test.ts` | DecisionHistory | moved | `packages/core/test/PortAccess.test.ts :: a read's defect error is its port description's` |
+| `packages/core/test/PortAccess.test.ts` | RelationshipResolver | moved | `packages/core/test/PortAccess.test.ts :: a read's defect error is its port description's` |
+| `packages/core/test/PortAccess.test.ts` | CustomPredicate, whose reason is still the rendered cause | moved | `packages/core/test/PortAccess.test.ts :: a read's defect error is its port description's` |
+| `packages/core/test/PortAccess.test.ts` | SignatureHistory | moved | `packages/core/test/PortAccess.test.ts :: a read's defect error is its port description's` |
+| `packages/core/test/PortAccess.test.ts` | a read is one body, locally and served (ARCH-47) | kept | |
+| `packages/core/test/PortAccess.test.ts` | a signature question leaves equal local and served spans, apart from the interpreter | kept | |
+| `packages/core/test/PortAccess.test.ts` | the signature answer keys are the struct's, and onFile is recorded on neither span | kept | |
+| `packages/core/test/PortAccess.test.ts` | a served read whose store throws is the port's typed error, never a defect | kept | |
+| `packages/core/test/PortAccess.test.ts` | a local read equals a served read, port by port (ARCH-47) | kept | |
+| `packages/core/test/PortAccess.test.ts` | d.port | kept | |
+| `packages/core/test/PortAccess.test.ts` | row.name | kept | |
+| `packages/core/test/PortAccess.test.ts` | leaves equal spans, apart from the interpreter, when answered | kept | |
+| `packages/core/test/PortAccess.test.ts` | a store that fails is the port's typed error on both, with the same question | kept | |
+| `packages/core/test/PortAccess.test.ts` | a store that ${how} is the port's typed error on both, never a defect | kept | |
+| `packages/core/test/PortAccess.test.ts` | counts once in the asker's own metric and never in the served one | kept | |
+| `packages/core/test/PortAccess.test.ts` | a missing resource id still leaves its question on the span (D-07) | kept | |
+| `packages/core/test/PortAccess.test.ts` | row.name | kept | |
+| `packages/core/test/PortAccess.test.ts` | a scoped read reaches its port only with the id its leaf's scope calls for (INV-QD-288) | kept | |
+| `packages/core/test/PortAccess.test.ts` | ${name} at ${scope} scope | kept | |
+| `packages/core/test/PortAccess.test.ts` | readAttribute consults the resolver only for a key the subject does not own | kept | |
+| `packages/core/test/PortAccess.test.ts` | an own key, even one holding undefined, never reaches the resolver | kept | |
+| `packages/core/test/PortAccess.test.ts` | a missing key and an inherited name each reach the resolver once | kept | |
+| `packages/core/test/PortFacts.characterisation.test.ts` | each port states its own facts | kept | |
+| `packages/core/test/PortFacts.characterisation.test.ts` | AttributeResolver states its facts | kept | |
+| `packages/core/test/PortFacts.characterisation.test.ts` | DecisionHistory states its facts | kept | |
+| `packages/core/test/PortFacts.characterisation.test.ts` | RelationshipResolver states its facts | kept | |
+| `packages/core/test/PortFacts.characterisation.test.ts` | CustomPredicate states its facts | kept | |
+| `packages/core/test/PortFacts.characterisation.test.ts` | SignatureHistory states its facts | kept | |
+| `packages/core/test/PortFacts.characterisation.test.ts` | the registry lists the ports in one order | kept | |
+| `packages/core/test/PortFacts.characterisation.test.ts` | forEveryPort visits the five ports in registry order | kept | |
+| `packages/core/test/PortFacts.characterisation.test.ts` | tabulatePorts keys its rows in registry order | kept | |
+| `packages/core/test/PortFacts.characterisation.test.ts` | each port metric preregisters its words | kept | |
+| `packages/core/test/PortFacts.characterisation.test.ts` | portCallsTotal preregisters the five ports, in order | kept | |
+| `packages/core/test/PortFacts.characterisation.test.ts` | portRetriesTotal preregisters the five ports, in order | kept | |
+| `packages/core/test/PortFacts.characterisation.test.ts` | portTimeoutsTotal preregisters the five ports, in order | kept | |
+| `packages/core/test/PortFacts.characterisation.test.ts` | servedPortCallsTotal preregisters the five ports, in order | kept | |
+| `packages/core/test/PortFacts.characterisation.test.ts` | predicatePortCallsTotal preregisters the two ports toPredicate reads, in order | kept | |
+| `packages/core/test/PortFacts.characterisation.test.ts` | each port's question and answer travel as one fixed text | kept | |
+| `packages/core/test/PortFacts.characterisation.test.ts` | AttributeResolver's question | kept | |
+| `packages/core/test/PortFacts.characterisation.test.ts` | AttributeResolver's answer | kept | |
+| `packages/core/test/PortFacts.characterisation.test.ts` | DecisionHistory's question | kept | |
+| `packages/core/test/PortFacts.characterisation.test.ts` | DecisionHistory's answer | kept | |
+| `packages/core/test/PortFacts.characterisation.test.ts` | RelationshipResolver's question | kept | |
+| `packages/core/test/PortFacts.characterisation.test.ts` | RelationshipResolver's answer | kept | |
+| `packages/core/test/PortFacts.characterisation.test.ts` | CustomPredicate's question | kept | |
+| `packages/core/test/PortFacts.characterisation.test.ts` | CustomPredicate's answer | kept | |
+| `packages/core/test/PortFacts.characterisation.test.ts` | SignatureHistory's question | kept | |
+| `packages/core/test/PortFacts.characterisation.test.ts` | SignatureHistory's answer | kept | |
+| `packages/core/test/PortFacts.characterisation.test.ts` | a host answers one fixed question per port | kept | |
+| `packages/core/test/PortFacts.characterisation.test.ts` | AttributeResolver answers a served attribute | kept | |
+| `packages/core/test/PortFacts.characterisation.test.ts` | DecisionHistory answers a served event | kept | |
+| `packages/core/test/PortFacts.characterisation.test.ts` | RelationshipResolver answers a served relation | kept | |
+| `packages/core/test/PortFacts.characterisation.test.ts` | CustomPredicate answers a served predicate | kept | |
+| `packages/core/test/PortFacts.characterisation.test.ts` | SignatureHistory answers once its records are opted in | kept | |
+| `packages/core/test/PortFacts.characterisation.test.ts` | servingFor declares what one policy per port asks | kept | |
+| `packages/core/test/PortFacts.characterisation.test.ts` | a scoped read at every site | kept | |
+| `packages/core/test/PortFacts.characterisation.test.ts` | title(route) | kept | |
+| `packages/core/test/PortRemote.test.ts` | d.port | kept | |
+| `packages/core/test/PortRemote.test.ts` | an answer round-trips | kept | |
+| `packages/core/test/PortRemote.test.ts` | the port's own facet names the one name an allowlist admits | kept | |
+| `packages/core/test/PortRemote.test.ts` | the shape is named for what it is | kept | |
+| `packages/core/test/PortRemote.test.ts` | an outage reaches the asker as the port's own error, with no server cause | kept | |
+| `packages/core/test/PortRemote.test.ts` | a store that dies is an outage, never a defect | kept | |
+| `packages/core/test/PortRemote.test.ts` | a store that throws is answered Unavailable, never a defect | kept | |
+| `packages/core/test/PortRemote.test.ts` | a question about another subject is refused, not answered | kept | |
+| `packages/core/test/PortRemote.test.ts` | a question outside the declaration is refused | kept | |
+| `packages/core/test/PortRemote.test.ts` | a malformed body is refused by the serving half, never thrown | kept | |
+| `packages/core/test/PortRemote.test.ts` | a transport failure is the port's error carrying it | kept | |
+| `packages/core/test/PortRemote.test.ts` | a reply that is not a reply is undecodable | kept | |
+| `packages/core/test/PortRemote.test.ts` | a remote port (ADR-QD-107) | kept | |
+| `packages/core/test/PortRemote.test.ts` | an attribute with no JSON form is refused as unencodable | kept | |
+| `packages/core/test/PortRemote.test.ts` | a question the serving half receives names the session's subject, not the body's | kept | |
+| `packages/core/test/PortRemote.test.ts` | a declaration is admitted through the port's facet (SERV-02) | kept | |
+| `packages/core/test/PortRemote.test.ts` | a required attribute list declared empty admits nothing, not even inherited names | kept | |
+| `packages/core/test/PortRemote.test.ts` | a required predicate list declared empty admits nothing | kept | |
+| `packages/core/test/PortRemote.test.ts` | a required attribute list that is missing or not a list serves nothing | kept | |
+| `packages/core/test/PortRemote.test.ts` | a required predicate list that is missing or not a list serves nothing | kept | |
+| `packages/core/test/PortRemote.test.ts` | an open port with no list admits any name | kept | |
+| `packages/core/test/PortRemote.test.ts` | a signature question asked remotely (PORT-04) | kept | |
+| `packages/core/test/PortRemote.test.ts` | leaves a local and a served span equal apart from the interpreter | kept | |
+| `packages/core/test/PortRemote.test.ts` | says a requirement that matches nothing on file did not match, on both spans | kept | |
+| `packages/core/test/PortRemote.test.ts` | a malformed signature answer from a store is never a defect (WR-01) | kept | |
+| `packages/core/test/PortRemote.test.ts` | a served read fails with the port's typed error | kept | |
+| `packages/core/test/PortRemote.test.ts` | a local read fails with the port's typed error | kept | |
+| `packages/core/test/PortRemote.test.ts` | answerRemotely replies Unavailable and does not die | kept | |
+| `packages/core/test/PortRemote.test.ts` | the signature question carries the asker's requirement (D-03) | kept | |
+| `packages/core/test/PortRemote.test.ts` | meaning and signerRole survive encode, decode and args | kept | |
+| `packages/core/test/PortRemote.test.ts` | their absence survives the round trip, and an old question still decodes | kept | |
+| `packages/core/test/PortRemote.test.ts` | an excess property is still refused | kept | |
+| `packages/core/test/PortRemote.test.ts` | a requirement that is not a string is refused | kept | |
+| `packages/core/test/PortRemote.test.ts` | an outage on the answering side fails the asker's evaluation | kept | |
+| `packages/core/test/PortRemote.test.ts` | not(hasRelationship) is a failure, not a grant | kept | |
+| `packages/core/test/PortRemote.test.ts` | hasRelationship is a failure, not a denial | kept | |
+| `packages/core/test/PortRemote.test.ts` | hasNotActed is a failure, not a grant | kept | |
+| `packages/core/test/PortRemote.test.ts` | hasActed is a failure, not a denial | kept | |
+| `packages/core/test/PortRemote.test.ts` | an attribute read is a failure | kept | |
+| `packages/core/test/PortRemote.test.ts` | a genuine Unknown still crosses as an answer | kept | |
+| `packages/core/test/PortRemote.test.ts` | hasRelationship under a serving RelationshipResolverNever is a denial | kept | |
+| `packages/core/test/PortRemote.test.ts` | servingFor | kept | |
+| `packages/core/test/PortRemote.test.ts` | collects exactly the names the policies ask about | kept | |
+| `packages/core/test/PortRemote.test.ts` | serves the signature port only when a policy asks it | kept | |
+| `packages/core/test/PortRemote.test.ts` | admits every question evaluate asks a port, for any generated policy | kept | |
+| `packages/core/test/PortRemote.test.ts` | a served name is what a leaf's request asks (ARCH-70) | kept | |
+| `packages/core/test/PortRemote.test.ts` | ${d.port}: ${tag} asks the same name at every site, and servingFor serves it | kept | |
+| `packages/core/test/PortRemote.test.ts` | is stated for every tag a port reads | kept | |
+| `packages/core/test/PortRemote.test.ts` | serving facets (SERV-02) | kept | |
+| `packages/core/test/PortRemote.test.ts` | names each port-reading leaf under exactly one port, and no other policy tag | kept | |
+| `packages/core/test/PortRemote.test.ts` | states each port's allowlist word | kept | |
+| `packages/core/test/PortRemote.test.ts` | declares what it admits: declare and admitted agree, per port | kept | |
+| `packages/core/test/LeafRowAgreement.test.ts` | a signature leaf's outcome is the same through the port read, the fixture judgement and the span | kept | |
+| `packages/core/test/LeafRowAgreement.test.ts` | every signature row reads as its literal outcome through the port, the fixture judgement and the span | kept | |
+| `packages/core/test/LeafRowAgreement.test.ts` | an empty list is none on file and an unmatched one none matching, through each reader | kept | |
+| `packages/core/test/LeafRowAgreement.test.ts` | a resource-scoped signature leaf at a site with no id fails with the missing id and leaves no matched value | kept | |
+| `packages/core/test/LeafRowAgreement.test.ts` | the span says matched exactly when the signature row holds | kept | |
+| `packages/core/test/LeafRowAgreement.test.ts` | an acted leaf's outcome is the same through the port read, the fixture judgement and the span | kept | |
+| `packages/core/test/LeafRowAgreement.test.ts` | every acted row reads as its literal outcome through the port and the span, and through the fixture judgement where the fixture can answer it | kept | |
+| `packages/core/test/LeafRowAgreement.test.ts` | a store that cannot say is Unknown for both polarities and both scopes, through the port and the span | kept | |
+| `packages/core/test/LeafRowAgreement.test.ts` | a resource-scoped acted leaf at a site with no id fails with the missing id and leaves no answer, whatever the store would say | kept | |
+| `packages/core/test/DecisionHistory.test.ts` | DecisionHistory | kept | |
+| `packages/core/test/DecisionHistory.test.ts` | DecisionHistoryUnknown | kept | |
+| `packages/core/test/DecisionHistory.test.ts` | says Unknown regardless of what's asked | kept | |
+| `packages/core/test/DecisionHistory.test.ts` | decisionHistoryFromEvents | kept | |
+| `packages/core/test/DecisionHistory.test.ts` | Acted for an exact (subject, event, resource) match | kept | |
+| `packages/core/test/DecisionHistory.test.ts` | NotActed — closed world, not Unknown — for anything unlisted | kept | |
+| `packages/core/test/DecisionHistory.test.ts` | Acted for 'ever, at all' (resourceId undefined) when any matching event exists | kept | |
+| `packages/core/test/DecisionHistory.test.ts` | collision-immune: a subject/event split that would collide under a space-joined key does not | kept | |
+| `packages/core/test/DecisionHistory.test.ts` | decisionHistoryPort's wire | kept | |
+| `packages/core/test/DecisionHistory.test.ts` | writes an Any-scoped question with no resourceId key, rather than refusing it | kept | |
+| `packages/core/test/DecisionHistory.test.ts` | a history read whose request or fixture row the key refuses | kept | |
+| `packages/core/test/DecisionHistory.test.ts` | a subject whose id is a symbol fails as DecisionHistoryUnavailable, never answering NotActed | kept | |
+| `packages/core/test/DecisionHistory.test.ts` | an event that is a symbol fails with no event and the refusal as its cause, never answering NotActed | kept | |
+| `packages/core/test/DecisionHistory.test.ts` | a fixture row whose subject id is a symbol fails every read, never answering NotActed | kept | |
+| `packages/core/test/DecisionHistory.test.ts` | a fixture row whose event cannot be read fails every read, never throwing | kept | |
+| `packages/core/test/DecisionHistory.test.ts` | actedOutcomeFromEvents | kept | |
+| `packages/core/test/DecisionHistory.test.ts` | answers as askActed over the fixture layer does, on every case of the product | kept | |
+| `packages/core/test/DecisionHistory.test.ts` | a site whose subject id is a symbol fails as the read does, with the refusal and never NotActed | kept | |
+| `packages/core/test/DecisionHistory.test.ts` | an event row whose subject id is a symbol fails as the read does, with the refusal and never NotActed | kept | |
+| `packages/core/test/DecisionHistory.test.ts` | a refused event fails as the read does, with no event and never NotActed | kept | |
+| `packages/core/test/DecisionHistory.test.ts` | a history fixture whose rows or site cannot be read | kept | |
+| `packages/core/test/DecisionHistory.test.ts` | a fixture row that cannot be read fails every read, naming the field and what was thrown | kept | |
+| `packages/core/test/DecisionHistory.test.ts` | a site subject that cannot be read fails the judgement with the leaf's event, naming the site | kept | |
+| `packages/core/test/DecisionHistory.test.ts` | a resource id that throws fails a Resource leaf, which an Any leaf never reads | kept | |
+| `packages/core/test/DecisionHistory.test.ts` | a history fixture whose list of rows cannot be read | kept | |
+| `packages/core/test/DecisionHistory.test.ts` | a list that cannot be read fails every read, naming the list and what was thrown | kept | |
+| `packages/core/test/DecisionHistory.test.ts` | a history fixture holding an object whose class name is not text | kept | |
+| `packages/core/test/DecisionHistory.test.ts` | a row and a site fail with a sentence that names the class generically | kept | |
+| `packages/core/test/DecisionHistory.test.ts` | a history store that fails on an event the key admits | kept | |
+| `packages/core/test/DecisionHistory.test.ts` | the error has no event and the cause is the store's own | kept | |
+| `packages/core/test/DecisionHistory.test.ts` | a history row with one field that cannot be read | kept | |
+| `packages/core/test/DecisionHistory.test.ts` | a row whose subjectId cannot be read is refused naming subjectId | kept | |
+| `packages/core/test/DecisionHistory.test.ts` | a row whose resourceId cannot be read is refused naming resourceId | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | SignatureHistory | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | a HasSignature leaf asks the signature port for its own records, naming no one (ADR-QD-114, ARCH-70) | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | SignatureHistoryNone | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | returns no signatures regardless of what's asked — fail-closed default | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | a wired implementation | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | resource-scoped and subject-global queries are one method, not two | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | a lookup failure is a typed SignatureHistoryUnavailable, distinct from an empty answer | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | signatureHistoryFromSignatures | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | a resource-scoped query sees only rows stored with that resourceId | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | a subject-global query sees only rows stored with no resourceId | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | an unlisted subject answers empty, closed-world | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | signedAt defaults to 0 when omitted, and is kept when given | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | keeps signerRole, algorithm and keyId when given, and leaves each out when omitted | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | collision-immune: a subject/resource split that would collide under a colon-joined key does not | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | each colliding-looking pair answers only its own row | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | a query carrying the asker's requirement reads the pair's rows: the grouping is requirement-free | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | a request with no key would fail the read with the port's own error, never answer an empty list | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | an untyped fixture entry with an unkeyable subject fails every read, never an empty list | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | returns a fresh array per query, not the layer's own internal reference | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | signatureHistoryPort's wire | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | writes a subject-global question with no resourceId key, rather than refusing it | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | a signature read whose request the key refuses | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | fails as SignatureHistoryUnavailable with no subject id and the refusal as its cause, never dying | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | signatureOutcomeFromSignatures | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | answers as askSignature over the fixture layer does, on every case of the product | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | a refused fixture row fails as the read does, with the refusal and never NoneOnFile | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | at a Resource site with no id, the missing id is answered before any row is read | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | a refused query key fails as the read does, with no subject id and never NoneOnFile | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | a signature fixture whose rows or site cannot be read | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | a fixture row that cannot be read fails every read, naming the field and what was thrown | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | a site subject that cannot be read fails the judgement with no subject id, naming the site | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | a resource id that throws fails a Resource leaf, which an Any leaf never reads | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | a signature fixture whose list of rows cannot be read | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | a list that cannot be read fails every read, naming the list and what was thrown | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | a signature fixture holding an object whose class name is not text | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | a row and a site fail with a sentence that names the class generically | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | a signature store that fails on a subject id the key admits | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | the error has no subject id and the cause is the store's own | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | a signature row with one field that cannot be read | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | a row whose subjectId cannot be read is refused naming subjectId | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | a row whose resourceId cannot be read is refused naming resourceId | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | a row whose signerRole cannot be read is refused naming signerRole | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | a row whose signedAt cannot be read is refused naming signedAt | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | a row whose algorithm cannot be read is refused naming algorithm | kept | |
+| `packages/core/test/SignatureHistory.test.ts` | a row whose keyId cannot be read is refused naming keyId | kept | |
 | `packages/core/test/Evaluate.test.ts` | leaf policies | open | |
 | `packages/core/test/Evaluate.test.ts` | HasPermission allows when the key is present, with an empty trace | open | |
 | `packages/core/test/Evaluate.test.ts` | HasPermission denies with a reason naming the key, and an empty trace | open | |
@@ -734,35 +734,35 @@ Totals: 682 titles and 1149 assertions in eleven files.
 | `packages/core/test/Evaluate.test.ts` | a 100k-deep ${name} chain evaluates with maxDepth: Infinity, not a defect | open | |
 | `packages/core/test/Evaluate.test.ts` | a ref path that names an inherited member reads as absent | open | |
 | `packages/core/test/Evaluate.test.ts` | ResourceRef and SubjectRef paths read own keys only | open | |
-| `features/features/port-calls/port-calls.steps.test.ts` | a subject {string} carrying no attributes | open | |
-| `features/features/port-calls/port-calls.steps.test.ts` | a subject {string} carrying {string} as {int} | open | |
-| `features/features/port-calls/port-calls.steps.test.ts` | a subject {string} holding the role {string} | open | |
-| `features/features/port-calls/port-calls.steps.test.ts` | a resolver answering {string} with {int} | open | |
-| `features/features/port-calls/port-calls.steps.test.ts` | a resolver answering {string} with the secret {string} | open | |
-| `features/features/port-calls/port-calls.steps.test.ts` | a resolver that has no attributes at all | open | |
-| `features/features/port-calls/port-calls.steps.test.ts` | a resolver that is down | open | |
-| `features/features/port-calls/port-calls.steps.test.ts` | a resolver that dies unexpectedly | open | |
-| `features/features/port-calls/port-calls.steps.test.ts` | an edge making {string} the {string} of {string} | open | |
-| `features/features/port-calls/port-calls.steps.test.ts` | the host has wired its own tracer | open | |
-| `features/features/port-calls/port-calls.steps.test.ts` | the collector keeps only {int} call | open | |
-| `features/features/port-calls/port-calls.steps.test.ts` | the {string} policy is evaluated under a collector | open | |
-| `features/features/port-calls/port-calls.steps.test.ts` | the {string} policy is compiled to a predicate under a collector | open | |
-| `features/features/port-calls/port-calls.steps.test.ts` | the {string} policy is evaluated under a collector against {string} | open | |
-| `features/features/port-calls/port-calls.steps.test.ts` | the {string} policy is evaluated under a collector against a resource with no id | open | |
-| `features/features/port-calls/port-calls.steps.test.ts` | one AttributeResolver call is recorded | open | |
-| `features/features/port-calls/port-calls.steps.test.ts` | that call was made by the {string} interpreter | open | |
-| `features/features/port-calls/port-calls.steps.test.ts` | one RelationshipResolver call is recorded | open | |
-| `features/features/port-calls/port-calls.steps.test.ts` | no port calls are recorded | open | |
-| `features/features/port-calls/port-calls.steps.test.ts` | that call names the attribute {string} | open | |
-| `features/features/port-calls/port-calls.steps.test.ts` | that call names the subject {string} | open | |
-| `features/features/port-calls/port-calls.steps.test.ts` | that call reports that a value came back | open | |
-| `features/features/port-calls/port-calls.steps.test.ts` | that call reports that no value came back | open | |
-| `features/features/port-calls/port-calls.steps.test.ts` | that call reports no answer at all | open | |
-| `features/features/port-calls/port-calls.steps.test.ts` | that call reports the answer {string} | open | |
-| `features/features/port-calls/port-calls.steps.test.ts` | no span carries the secret | open | |
-| `features/features/port-calls/port-calls.steps.test.ts` | the host's tracer saw the evaluation span | open | |
-| `features/features/port-calls/port-calls.steps.test.ts` | the log reports {int} dropped | open | |
-| `features/features/port-calls/port-calls.steps.test.ts` | evaluation fails with an AttributeResolveError, not a defect | open | |
+| `features/features/port-calls/port-calls.steps.test.ts` | a subject {string} carrying no attributes | kept | |
+| `features/features/port-calls/port-calls.steps.test.ts` | a subject {string} carrying {string} as {int} | kept | |
+| `features/features/port-calls/port-calls.steps.test.ts` | a subject {string} holding the role {string} | kept | |
+| `features/features/port-calls/port-calls.steps.test.ts` | a resolver answering {string} with {int} | kept | |
+| `features/features/port-calls/port-calls.steps.test.ts` | a resolver answering {string} with the secret {string} | kept | |
+| `features/features/port-calls/port-calls.steps.test.ts` | a resolver that has no attributes at all | kept | |
+| `features/features/port-calls/port-calls.steps.test.ts` | a resolver that is down | kept | |
+| `features/features/port-calls/port-calls.steps.test.ts` | a resolver that dies unexpectedly | kept | |
+| `features/features/port-calls/port-calls.steps.test.ts` | an edge making {string} the {string} of {string} | kept | |
+| `features/features/port-calls/port-calls.steps.test.ts` | the host has wired its own tracer | kept | |
+| `features/features/port-calls/port-calls.steps.test.ts` | the collector keeps only {int} call | kept | |
+| `features/features/port-calls/port-calls.steps.test.ts` | the {string} policy is evaluated under a collector | kept | |
+| `features/features/port-calls/port-calls.steps.test.ts` | the {string} policy is compiled to a predicate under a collector | kept | |
+| `features/features/port-calls/port-calls.steps.test.ts` | the {string} policy is evaluated under a collector against {string} | kept | |
+| `features/features/port-calls/port-calls.steps.test.ts` | the {string} policy is evaluated under a collector against a resource with no id | kept | |
+| `features/features/port-calls/port-calls.steps.test.ts` | one AttributeResolver call is recorded | kept | |
+| `features/features/port-calls/port-calls.steps.test.ts` | that call was made by the {string} interpreter | kept | |
+| `features/features/port-calls/port-calls.steps.test.ts` | one RelationshipResolver call is recorded | kept | |
+| `features/features/port-calls/port-calls.steps.test.ts` | no port calls are recorded | kept | |
+| `features/features/port-calls/port-calls.steps.test.ts` | that call names the attribute {string} | kept | |
+| `features/features/port-calls/port-calls.steps.test.ts` | that call names the subject {string} | kept | |
+| `features/features/port-calls/port-calls.steps.test.ts` | that call reports that a value came back | kept | |
+| `features/features/port-calls/port-calls.steps.test.ts` | that call reports that no value came back | kept | |
+| `features/features/port-calls/port-calls.steps.test.ts` | that call reports no answer at all | kept | |
+| `features/features/port-calls/port-calls.steps.test.ts` | that call reports the answer {string} | kept | |
+| `features/features/port-calls/port-calls.steps.test.ts` | no span carries the secret | kept | |
+| `features/features/port-calls/port-calls.steps.test.ts` | the host's tracer saw the evaluation span | kept | |
+| `features/features/port-calls/port-calls.steps.test.ts` | the log reports {int} dropped | kept | |
+| `features/features/port-calls/port-calls.steps.test.ts` | evaluation fails with an AttributeResolveError, not a defect | kept | |
 
 ## Added titles
 
@@ -782,6 +782,7 @@ Totals: 682 titles and 1149 assertions in eleven files.
 | `packages/core/test/MissingResourceName.test.ts` | ${caseWords(row)} fails typed with a MissingResourceId without a relation | each row red at the base: a name that is not a string, at `Resource` scope with no usable id, fails typed with no `relation` |
 | `packages/http/test/QadiHttpError.test.ts` | a MissingResourceId body decodes to the error without a relation | red at the base: the response body without `relation` decodes to a `MissingResourceId` without one |
 | `packages/core/test/SinkCodec.test.ts` | a MissingResourceId with no relation round-trips without one | the refused-on-decode payload `{ _tag: "MissingResourceId" }`, moved: a `MissingResourceId` with no relation encodes and decodes without one |
+| `packages/core/test/PortAccess.test.ts` | row.title | the leaf-tag table `rows` of `a read's defect error is its port description's`: one test per port-reading leaf tag, each row keeping its base title and its literals, read through `readLeaf` |
 
 ## Cited rows
 

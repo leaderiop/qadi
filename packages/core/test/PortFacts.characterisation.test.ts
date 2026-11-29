@@ -55,7 +55,7 @@ import {
   tabulatePorts,
 } from "../src/index.ts";
 import type { PortName, Resource } from "../src/index.ts";
-import { askActed, askRelationship, askSignature } from "../src/PortAccess.ts";
+import { readLeaf } from "../src/PortAccess.ts";
 import * as M from "../src/Matcher.ts";
 import * as P from "../src/Policy.ts";
 import { collectingTracer, isolatedMetrics, leafOf } from "./helpers.ts";
@@ -565,7 +565,7 @@ describe("a scoped read at every site", () => {
       const port = scriptedPort(PORTS.RelationshipResolver, () => PortReply.answer("Related"));
       return Effect.map(
         Effect.result(
-          askRelationship(alice, leafOf("HasRelationship", P.hasRelationship("owner", { depth: 2 })), resource).pipe(
+          readLeaf("evaluate", alice, leafOf("HasRelationship", P.hasRelationship("owner", { depth: 2 })), resource).pipe(
             Effect.provide(port.layer),
           ),
         ),
@@ -577,7 +577,7 @@ describe("a scoped read at every site", () => {
       const scope = route.scope ?? "Resource";
       return Effect.map(
         Effect.result(
-          askActed(route.interpreter, alice, leafOf("HasActed", P.hasActed("approved", { scope })), resource).pipe(
+          readLeaf(route.interpreter, alice, leafOf("HasActed", P.hasActed("approved", { scope })), resource).pipe(
             Effect.provide(port.layer),
           ),
         ),
@@ -589,7 +589,7 @@ describe("a scoped read at every site", () => {
       const scope = route.scope ?? "Resource";
       return Effect.map(
         Effect.result(
-          askActed(route.interpreter, alice, leafOf("HasNotActed", P.hasNotActed("approved", { scope })), resource).pipe(
+          readLeaf(route.interpreter, alice, leafOf("HasNotActed", P.hasNotActed("approved", { scope })), resource).pipe(
             Effect.provide(port.layer),
           ),
         ),
@@ -601,7 +601,8 @@ describe("a scoped read at every site", () => {
       const scope = route.scope ?? "Resource";
       return Effect.map(
         Effect.result(
-          askSignature(
+          readLeaf(
+            "evaluate",
             alice,
             leafOf("HasSignature", P.hasSignature("approved", { scope, signerRole: "manager" })),
             resource,

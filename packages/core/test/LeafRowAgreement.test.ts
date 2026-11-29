@@ -22,7 +22,7 @@ import {
 } from "../src/DecisionHistory.ts";
 import type { ActedEventInput, ActedResult, DecisionHistory } from "../src/DecisionHistory.ts";
 import { hasActed, hasNotActed, hasSignature } from "../src/Policy.ts";
-import { askActed, askSignature } from "../src/PortAccess.ts";
+import { readLeaf } from "../src/PortAccess.ts";
 import { PortReply } from "../src/PortDescription.ts";
 import type { LeafOf, ReadSite } from "../src/PortDescription.ts";
 import { scriptedPort } from "../src/PortDoubles.ts";
@@ -145,7 +145,7 @@ const EXPECTED_SIGNATURE_OUTCOMES: ReadonlyArray<SignatureRow> = [
 const failed = (error: { readonly _tag: string }) => ({ failure: error._tag });
 
 const readSignatureThroughPort = (row: SignatureRow): Effect.Effect<SignatureRead> =>
-  Effect.result(askSignature(row.site.subject, row.leaf, row.site.resource)).pipe(
+  Effect.result(readLeaf("evaluate", row.site.subject, row.leaf, row.site.resource)).pipe(
     Effect.provide(signatureHistoryFromSignatures(row.signatures)),
     Effect.map((result) =>
       Result.match(result, {
@@ -166,7 +166,7 @@ const readSignatureThroughJudgement = (row: SignatureRow): Effect.Effect<Signatu
 const readSignatureThroughSpan = (row: SignatureRow): Effect.Effect<MatchedRead> =>
   Effect.gen(function* () {
     const spans: Array<Tracer.Span> = [];
-    yield* Effect.result(askSignature(row.site.subject, row.leaf, row.site.resource)).pipe(
+    yield* Effect.result(readLeaf("evaluate", row.site.subject, row.leaf, row.site.resource)).pipe(
       Effect.provide(
         Layer.mergeAll(signatureHistoryFromSignatures(row.signatures), collectingTracer(spans)),
       ),
@@ -256,7 +256,7 @@ const storeOf = (row: ActedRow): Layer.Layer<DecisionHistory> =>
     : decisionHistoryFromEvents(row.events);
 
 const readActedThroughPort = (row: ActedRow): Effect.Effect<ActedRead> =>
-  Effect.result(askActed("evaluate", row.site.subject, row.leaf, row.site.resource)).pipe(
+  Effect.result(readLeaf("evaluate", row.site.subject, row.leaf, row.site.resource)).pipe(
     Effect.provide(storeOf(row)),
     Effect.map((result) =>
       Result.match(result, {
@@ -282,7 +282,7 @@ const readActedThroughJudgement = (row: ActedRow): Effect.Effect<ActedRead | und
 const readActedThroughSpan = (row: ActedRow): Effect.Effect<ActedResult | "absent"> =>
   Effect.gen(function* () {
     const spans: Array<Tracer.Span> = [];
-    yield* Effect.result(askActed("evaluate", row.site.subject, row.leaf, row.site.resource)).pipe(
+    yield* Effect.result(readLeaf("evaluate", row.site.subject, row.leaf, row.site.resource)).pipe(
       Effect.provide(Layer.mergeAll(storeOf(row), collectingTracer(spans))),
     );
     const span = spans.find((s) => s.name === decisionHistoryPort.span);

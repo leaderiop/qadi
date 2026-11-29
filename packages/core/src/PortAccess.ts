@@ -11,13 +11,15 @@
  * ARCH-01's E4/E6). Each read lives here once, and each interpreter keeps only
  * what is genuinely its own: what to do with the answer.
  *
- * Every read is, or wraps, a named `Effect.fn` that owns its span (`askActed`
- * wraps `readActed`, `readAttribute` calls `resolveAttribute`). It takes the
- * policy leaf it answers and builds its request through the port's description
- * (`asks`, the one statement of what a leaf asks, ARCH-70), then runs `readPort`
- * (ADR-QD-109), a plain function that opens no span of its own, or `readScoped`
- * for a port whose question can be about one resource, which routes on its
- * port's need, the type its leaves' `LEAF_NEEDS` rows compute. A host answering
+ * Every read is an entry of one table keyed by the leaf's tag (`LEAF_READS`,
+ * read through `readLeaf`), and each entry is its port's own named `Effect.fn`
+ * that owns its span (the attribute entry calls `resolveAttribute` on a miss).
+ * It takes the policy leaf it answers and builds its request through the port's
+ * description (`asks`, the one statement of what a leaf asks, ARCH-70), then
+ * runs `readPort` (ADR-QD-109), a plain function that opens no span of its
+ * own, or `readScoped` for a port whose question can be about one resource,
+ * which routes on its port's need, the type its leaves' `LEAF_NEEDS` rows
+ * compute. A host answering
  * another process (`servePortRead`) runs the same body under the port's span, so
  * a served span is a local one of the same request apart from `qadi.interpreter`.
  *
@@ -36,19 +38,17 @@ import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
 import * as Metric from "effect/Metric";
 import * as Result from "effect/Result";
-import type { AttributeResolver } from "./AttributeResolver.ts";
 import { attributeResolverPort } from "./AttributeResolver.ts";
 import type { AuthSubject } from "./AuthSubject.ts";
 import { customPredicatePort } from "./CustomPredicate.ts";
-import type { ActedResult, DecisionHistory } from "./DecisionHistory.ts";
 import { decisionHistoryPort } from "./DecisionHistory.ts";
-import type { AttributeResolveError, DecisionHistoryUnavailable } from "./Errors.ts";
 import type { MissingResourceId } from "./Errors.ts";
 import type { ResourceId } from "./Identity.ts";
 import type { LEAF_NEEDS } from "./LeafNeeds.ts";
 import { isOwnKey, ownValue } from "./Operand.ts";
 import type { LeafOf, ScopedName } from "./PortDescription.ts";
 import { portCallsTotal, predicatePortCallsTotal, servedPortCallsTotal } from "./PortMetrics.ts";
+import type { Policy } from "./Policy.ts";
 import type { PortName } from "./PortName.ts";
 import { relationshipResolverPort } from "./RelationshipResolver.ts";
 import type { Resource } from "./Resource.ts";
@@ -74,7 +74,7 @@ import { signatureHistoryPort } from "./SignatureHistory.ts";
  * error everywhere it is matched rather than a word that silently falls into
  * the wrong series. `"remote"`, the third member of {@link PortInterpreter}, is
  * not an interpreter of a policy at all but a host answering another process
- * (`servePortRead`), and is excluded here so no `ask*` read can claim it: it is
+ * (`servePortRead`), and is excluded here so no leaf read can claim it: it is
  * the one word `servePortRead` passes to {@link readPort} itself.
  */
 type Interpreter = Exclude<PortInterpreter, "remote">;
@@ -176,7 +176,7 @@ const countFor: (interpreter: PortInterpreter) => (port: PortName) => Effect.Eff
  * `disclose` states, and return the answer; a defect in the call or in
  * `disclose` becomes the port's own typed error. A plain function and not an `Effect.fn`, so it opens **no**
  * span of its own: each caller owns the one span its read is named for, the
- * `ask*` reads through their `Effect.fn(<port>.span)` and `servePortRead`
+ * leaf reads through their `Effect.fn(<port>.span)` and `servePortRead`
  * through `Effect.withSpan(d.span)` (ADR-QD-051, AGENTS.md §5, `UNTRACED_BUDGET`
  * untouched).
  *
@@ -404,28 +404,127 @@ const readUnscoped: <K extends Exclude<PortName, ScopedPort>>(
 ) => Effect.Effect<AnswerOf<PortTypes[K]>, ErrorOf<PortTypes[K]>, ServiceOf<PortTypes[K]>> = readPort;
 
 // ---------------------------------------------------------------------------
-// The reads. Each is a named `Effect.fn`, because each owns a span (ADR-QD-051:
-// a span says what was asked, and a tracer is what reads it back). That is why
-// none is in `UNTRACED_BUDGET` — none runs once per policy *node* the way
-// `evaluateAllOf`/`evaluateAnyOf`/`evaluateRules` do, and the port call under
-// them is the expensive part. Each takes the leaf it answers, builds its request
-// through the port's description, `<port>Port.asks.<Tag>(leaf, { subject,
-// resource })`, and hands the rest to `readUnscoped`, the one body (`readPort`,
-// ADR-QD-109) typed for a port whose question is about no one resource, or
-// to `readScoped` for a leaf of a scoped port; the signature match is the
-// one thing a read does after. That call is all a read does with a description's
+// The reads. One table, `LEAF_READS`, holds every port-reading leaf's read,
+// keyed by the leaf's tag, and `readLeaf` is the one accessor both interpreters
+// call. Each entry is its port's own `Effect.fn`, named for the port's span and
+// made once, at load, by `leafRead` from the port's description and its route
+// (ADR-QD-051: a span says what was asked, and a tracer is what reads it back).
+// That is why none is in `UNTRACED_BUDGET`: none runs once per policy *node*
+// the way `evaluateAllOf`/`evaluateAnyOf`/`evaluateRules` do, and the port call
+// under it is the expensive part. A route builds the leaf's request through the
+// port's description, `<port>Port.asks.<Tag>(leaf, { subject, resource })`, and
+// hands the rest to `readUnscoped`, the one body (`readPort`, ADR-QD-109) typed
+// for a port whose question is about no one resource, or to `readScoped` for a
+// leaf of a scoped port. That call is all a read does with a description's
 // statement of what is served: serving work never runs on the evaluation path.
 // ---------------------------------------------------------------------------
 
 /**
+ * Builds one port's read: an `Effect.fn` named for the description's span,
+ * which runs `route` with the description and every argument it was called with.
+ *
+ * Called once per port, at load, so each entry of {@link LEAF_READS} is its
+ * port's own named, traced function, and the span's name is the description's
+ * literal rather than one restated beside it. Every entry's definition frame is
+ * this builder's line, since that is where `Effect.fn` is called.
+ */
+const leafRead = <D extends { readonly span: string }, Args extends Array<unknown>, A, E, R>(
+  d: D,
+  route: (d: D, interpreter: Interpreter, ...args: Args) => Effect.Effect<A, E, R>,
+): ((interpreter: Interpreter, ...args: Args) => Effect.Effect<A, E, R>) =>
+  Effect.fn(d.span)(function* (interpreter: Interpreter, ...args: Args) {
+    return yield* route(d, interpreter, ...args);
+  });
+
+/** The leaf tags that read a port: every key of the five descriptions' `asks`. */
+type PortLeafTag = {
+  readonly [K in PortName]: keyof PortTypes[K]["asks"] & Policy["_tag"];
+}[PortName];
+
+/** A policy leaf that reads a port. */
+type PortLeaf = LeafOf[PortLeafTag];
+
+/** The port a leaf tag reads: the one whose `asks` lists it. */
+type PortOf<T extends PortLeafTag> = {
+  readonly [K in PortName]: T extends keyof PortTypes[K]["asks"] ? K : never;
+}[PortName];
+
+/**
+ * The interpreters a read of each port-reading leaf admits.
+ *
+ * `toPredicate` translates an attribute and an acted leaf; it refuses a
+ * relationship, a custom predicate and a signature before it would ask (none of
+ * them folds into a row filter), so their reads admit the evaluator alone and the
+ * refusal stays a compile error (ADR-QD-055). A tag no row names is a compile
+ * error in {@link LeafReadTypes}.
+ */
+interface LeafInterpreters {
+  readonly HasAttribute: Interpreter;
+  readonly HasActed: Interpreter;
+  readonly HasNotActed: Interpreter;
+  readonly HasRelationship: "evaluate";
+  readonly HasCustom: "evaluate";
+  readonly HasSignature: "evaluate";
+}
+
+/**
+ * What a read of each port-reading leaf takes and answers, keyed by the leaf's
+ * tag: the interpreter it admits, its port's answer and service, and its error,
+ * the port's own and `MissingResourceId` where the tag's `LEAF_NEEDS` row needs a
+ * resource id.
+ */
+type LeafReadTypes = {
+  readonly [T in PortLeafTag]: {
+    readonly interpreter: LeafInterpreters[T];
+    readonly answer: AnswerOf<PortTypes[PortOf<T>]>;
+    readonly service: ServiceOf<PortTypes[PortOf<T>]>;
+    readonly portError: ErrorOf<PortTypes[PortOf<T>]>;
+    readonly error:
+      | ErrorOf<PortTypes[PortOf<T>]>
+      | (T extends ScopedLeafTag ? MissingResourceId : never);
+  };
+};
+
+/** A read of a leaf tagged `T` failing with `E`: its port's answer and service, and `E`. */
+type LeafReadOf<T extends PortLeafTag, E> = Effect.Effect<
+  LeafReadTypes[T]["answer"],
+  E,
+  LeafReadTypes[T]["service"]
+>;
+
+/** What a read of a leaf tagged `T` is called with after its interpreter: the site and the leaf. */
+type LeafArgs<T extends PortLeafTag> = [
+  subject: AuthSubject,
+  leaf: LeafOf[T],
+  resource: Resource | undefined,
+];
+
+/**
+ * What a read of leaf `L` fails with: its tag's error, except that a leaf asking
+ * about the subject alone (`scope: "Any"`) has no resource id to miss and fails
+ * only as its port does, so an {@link AnyActedLeaf} read keeps `toPredicate`'s
+ * errors what they are (ADR-QD-134).
+ */
+type LeafReadError<L extends PortLeaf> = L extends { readonly scope: "Any" }
+  ? LeafReadTypes[L["_tag"]]["portError"]
+  : LeafReadTypes[L["_tag"]]["error"];
+
+/** The read of one leaf tag, as {@link LeafReadTypes} states it. */
+type LeafRead<T extends PortLeafTag> = (
+  interpreter: LeafReadTypes[T]["interpreter"],
+  ...args: LeafArgs<T>
+) => LeafReadOf<T, LeafReadTypes[T]["error"]>;
+
+/**
  * The port call, when the subject did not already have the attribute.
  *
- * A span here and not in {@link readAttribute} above it, so that a **subject hit
- * emits nothing at all**. The distinction is the one the reader wants: a span
- * named `qadi.attribute` means the resolver was asked, which is the same event
- * the call metric counts, so the trace and the metric agree about what happened
- * rather than counting two different things. It also keeps the commonest branch
- * — the attribute the subject already carries — free of any tracing cost at all.
+ * A span here and not in the table's `HasAttribute` entry above it, so that a
+ * **subject hit emits nothing at all**. The distinction is the one the reader
+ * wants: a span named `qadi.attribute` means the resolver was asked, which is
+ * the same event the call metric counts, so the trace and the metric agree about
+ * what happened rather than counting two different things. It also keeps the
+ * commonest branch — the attribute the subject already carries — free of any
+ * tracing cost at all.
  *
  * **The value is never recorded**, and the only path from it to a span is the
  * description's `disclose` (`attributeResolverPort.attributes`,
@@ -434,35 +533,11 @@ const readUnscoped: <K extends Exclude<PortName, ScopedPort>>(
  * question before the call, so a resolver that fails still leaves a span saying
  * what it was asked.
  */
-const resolveAttribute = Effect.fn(attributeResolverPort.span)(function* (
-  interpreter: Interpreter,
-  request: ArgsOf<PortTypes["AttributeResolver"]>,
-) {
-  return yield* readUnscoped(attributeResolverPort, interpreter, request);
-});
-
-/**
- * Reads an attribute, consulting the subject first.
- *
- * The miss-only call to the resolver is what preserves short-circuiting: a
- * branch that is never evaluated never triggers a lookup. An own attribute is the
- * subject's answer even when it holds undefined; only a name the subject does not
- * own, an inherited member included, reaches the resolver. The subject-first
- * lookup is stated here once — both interpreters used to carry their own copy —
- * and it reads the attribute from the request `asks` built, so the subject
- * lookup and the port request cannot name different attributes.
- */
-export const readAttribute = (
-  interpreter: Interpreter,
-  subject: AuthSubject,
-  leaf: LeafOf["HasAttribute"],
-): Effect.Effect<unknown, AttributeResolveError, AttributeResolver> => {
-  const request = attributeResolverPort.asks.HasAttribute(leaf, { subject, resource: undefined });
-  const [, attribute] = request;
-  return isOwnKey(subject.attributes, attribute)
-    ? Effect.succeed(ownValue(subject.attributes, attribute))
-    : resolveAttribute(interpreter, request);
-};
+const resolveAttribute = leafRead(
+  attributeResolverPort,
+  (d, interpreter, request: ArgsOf<PortTypes["AttributeResolver"]>) =>
+    readUnscoped(d, interpreter, request),
+);
 
 /** A `HasActed` or `HasNotActed` leaf, of either scope. */
 type ActedLeaf = LeafOf["HasActed"] | LeafOf["HasNotActed"];
@@ -474,7 +549,7 @@ type ActedLeaf = LeafOf["HasActed"] | LeafOf["HasNotActed"];
  *
  * Its own type so the read can say what it cannot do: an `Any`-scoped question
  * has no resource id to miss, so it never fails with `MissingResourceId`, and
- * `toPredicate`'s errors stay what they were.
+ * `toPredicate`'s errors stay what they are ({@link LeafReadError}).
  */
 export type AnyActedLeaf = ActedLeaf & { readonly scope: "Any" };
 
@@ -482,122 +557,109 @@ export type AnyActedLeaf = ActedLeaf & { readonly scope: "Any" };
 export const isAnyActedLeaf = (leaf: ActedLeaf): leaf is AnyActedLeaf => leaf.scope === "Any";
 
 /**
- * Reads the decision history for an acted leaf, of either scope, under the
- * `qadi.acted` span.
+ * The decision history's read for an acted leaf, of either scope, under the
+ * `qadi.acted` span: both acted tags' entry.
  *
- * The one body behind {@link askActed}, which only narrows its type. Both
- * scopes go through `readScoped`: a `Resource`-scoped leaf with no resource id
- * is the port's own span and a `MissingResourceId`, and an `Any`-scoped one
- * asks about the subject alone. The leaf's scope decides the request (`asks`)
- * and, through its `ByScope` row, whether the read needs an id, by the one
- * shared test (`isResourceScoped`, INV-QD-288).
+ * Both scopes go through `readScoped`: a `Resource`-scoped leaf with no resource
+ * id is the port's own span and a `MissingResourceId`, and an `Any`-scoped one
+ * asks about the subject alone, even where the site has a resource, and the span
+ * says what was asked rather than what was available. The leaf's scope decides the
+ * request (`asks`) and, through its `ByScope` row, whether the read needs an id, by
+ * the one shared test (`isResourceScoped`, INV-QD-288). The answer is three-valued
+ * (`"Unknown"` matches neither polarity, so both deny under an unwired port,
+ * ADR-QD-020); what to do with it is the caller's. `toPredicate` refuses a
+ * resource-scoped history question because it is keyed by the row, but the entry
+ * admits either interpreter all the same, because nothing about the read itself
+ * is evaluator-specific.
  */
-const readActed = Effect.fn(decisionHistoryPort.span)(function* (
-  interpreter: Interpreter,
-  subject: AuthSubject,
-  leaf: ActedLeaf,
-  resource: Resource | undefined,
-) {
-  const request = decisionHistoryPort.asks[leaf._tag](leaf, { subject, resource });
-  return yield* readScoped(decisionHistoryPort, interpreter, leaf, request);
-});
+const actedLeafRead = leafRead(
+  decisionHistoryPort,
+  (d, interpreter, ...[subject, leaf, resource]: LeafArgs<ActedLeaf["_tag"]>) =>
+    readScoped(d, interpreter, leaf, d.asks[leaf._tag](leaf, { subject, resource })),
+);
 
 /**
- * Asks whether the subject has ever performed `leaf`'s event: about no resource
- * in particular for an `Any`-scoped leaf, and about the one `resource` for a
- * `Resource`-scoped one.
+ * Every port-reading leaf's read, keyed by the leaf's tag.
  *
- * The answer is three-valued (`"Unknown"` matches neither polarity, so both deny
- * under an unwired port, ADR-QD-020); what to do with it is the caller's. An
- * `Any`-scoped question asks about no resource even where the site has one, and
- * the span says what was asked rather than what was available. A
- * `Resource`-scoped one with no usable resource id fails with
- * `MissingResourceId` (`readScoped`), which an {@link AnyActedLeaf} cannot, and
- * the first signature says so. The two scopes were two reads before, told apart
- * by what the caller passed; the leaf's own `scope` decides now, as
- * `askSignature`'s always did, under the one span.
+ * Its keys are derived from the five descriptions' `asks` ({@link PortLeafTag}),
+ * so a tag added to any `asks` asks for its entry here (TS2741). Indexed only by
+ * {@link readLeaf}, with a tag its own leaf carries, so no key falls outside the
+ * table and it needs no fail-closed row (AGENTS.md §5a's third dispatch form).
  *
- * `toPredicate` refuses a resource-scoped history question because it is keyed
- * by the row, but the parameter is `Interpreter` all the same, because nothing
- * about the read itself is evaluator-specific.
+ * - `HasAttribute` consults the subject first, outside the traced call: an own
+ *   attribute is the subject's answer even when it holds undefined, and only a
+ *   name the subject does not own, an inherited member included, reaches the
+ *   resolver. The miss-only call is what preserves short-circuiting: a branch
+ *   that is never evaluated never triggers a lookup. The lookup reads the
+ *   attribute from the request `asks` built, so the subject lookup and the port
+ *   request cannot name different attributes.
+ * - `HasRelationship` is evaluator-only: `toPredicate` refuses it before it would
+ *   ask (a relationship is keyed by the row's id and cannot fold). It fails with
+ *   `MissingResourceId` when the resource has no usable id (`readScoped`), and the
+ *   request's `depth` is the clamped one `asks` built.
+ * - `HasCustom` is evaluator-only (ADR-QD-055). `CustomPredicateError` has no
+ *   `cause` field, so the description renders a defect into `reason` with
+ *   `causeMessage` (`customPredicatePort.defect`).
+ * - `HasSignature` is evaluator-only (INV-QD-056) and answers the port's own
+ *   list. The leaf's row turns the list into an outcome
+ *   (`LEAF_VERDICTS.HasSignature`), and the span's `disclose` reads the same list
+ *   through the same match, so `qadi.matched` is on the span however the verdict is
+ *   built. A `Resource`-scoped leaf with no usable resource id fails with
+ *   `MissingResourceId` on the port's own span (`readScoped`, BEH-QD-227,
+ *   ADR-QD-077); an `Any`-scoped one asks about the subject alone.
  */
-export function askActed(
-  interpreter: Interpreter,
-  subject: AuthSubject,
-  leaf: AnyActedLeaf,
-  resource: Resource | undefined,
-): Effect.Effect<ActedResult, DecisionHistoryUnavailable, DecisionHistory>;
-export function askActed(
-  interpreter: Interpreter,
-  subject: AuthSubject,
-  leaf: ActedLeaf,
-  resource: Resource | undefined,
-): ReturnType<typeof readActed>;
-export function askActed(...args: Parameters<typeof readActed>): ReturnType<typeof readActed> {
-  return readActed(...args);
-}
-
-/**
- * Asks the relationship resolver whether the subject holds `leaf`'s relation to
- * the resource.
- *
- * Evaluator-only: `toPredicate` refuses `HasRelationship` before it would ask
- * (a relationship is keyed by the row's id and cannot fold), so the span's
- * `qadi.interpreter` is the constant `"evaluate"` and no parameter admits
- * `"toPredicate"`. Fails with `MissingResourceId` when the resource has no usable
- * id (`readScoped`). The request's `depth` is the clamped one `asks` built.
- */
-export const askRelationship = Effect.fn(relationshipResolverPort.span)(function* (
-  subject: AuthSubject,
-  leaf: LeafOf["HasRelationship"],
-  resource: Resource | undefined,
-) {
-  const request = relationshipResolverPort.asks.HasRelationship(leaf, { subject, resource });
-  return yield* readScoped(relationshipResolverPort, "evaluate", leaf, request);
-});
-
-/**
- * Asks a registered custom predicate. Evaluator-only (translation refuses
- * `HasCustom`, ADR-QD-055).
- *
- * `CustomPredicateError` has no `cause` field, so the description renders a
- * defect into `reason` with `causeMessage` (`customPredicatePort.defect`).
- */
-export const askCustom = Effect.fn(customPredicatePort.span)(function* (
-  subject: AuthSubject,
-  leaf: LeafOf["HasCustom"],
-  resource: Resource | undefined,
-) {
-  return yield* readUnscoped(
+const LEAF_READS: { readonly [T in PortLeafTag]: LeafRead<T> } = {
+  HasAttribute: (interpreter, subject, leaf, resource) => {
+    const request = attributeResolverPort.asks.HasAttribute(leaf, { subject, resource });
+    const [, attribute] = request;
+    return isOwnKey(subject.attributes, attribute)
+      ? Effect.succeed(ownValue(subject.attributes, attribute))
+      : resolveAttribute(interpreter, request);
+  },
+  HasActed: actedLeafRead,
+  HasNotActed: actedLeafRead,
+  HasRelationship: leafRead(
+    relationshipResolverPort,
+    (d, interpreter, ...[subject, leaf, resource]: LeafArgs<"HasRelationship">) =>
+      readScoped(d, interpreter, leaf, d.asks.HasRelationship(leaf, { subject, resource })),
+  ),
+  HasCustom: leafRead(
     customPredicatePort,
-    "evaluate",
-    customPredicatePort.asks.HasCustom(leaf, { subject, resource }),
-  );
-});
+    (d, interpreter, ...[subject, leaf, resource]: LeafArgs<"HasCustom">) =>
+      readUnscoped(d, interpreter, d.asks.HasCustom(leaf, { subject, resource })),
+  ),
+  HasSignature: leafRead(
+    signatureHistoryPort,
+    (d, interpreter, ...[subject, leaf, resource]: LeafArgs<"HasSignature">) =>
+      readScoped(d, interpreter, leaf, d.asks.HasSignature(leaf, { subject, resource })),
+  ),
+};
 
 /**
- * Asks the signature history for `leaf`'s subject and resource and answers the
- * port's own list. Evaluator-only (translation refuses `HasSignature`,
- * INV-QD-056).
+ * Reads the port `leaf` asks, for `subject` at `resource`, through its entry in
+ * {@link LEAF_READS}: the one read both interpreters make of a port.
  *
- * The leaf's row turns the list into an outcome (`LEAF_VERDICTS.HasSignature`),
- * and the span's `disclose` reads the same list through the same match, so
- * `qadi.matched` is on the span however the verdict is built. `qadi.matched`
- * rather than a three-valued `qadi.answer`: a signature either matches or it
- * doesn't, with no analogous middle state.
- *
- * A `Resource`-scoped leaf with no usable resource id fails with
- * `MissingResourceId` on the port's own span (`readScoped`, BEH-QD-227,
- * ADR-QD-077); an `Any`-scoped one asks about the subject alone.
+ * Typed by the leaf: the interpreter its tag admits ({@link LeafInterpreters}, so
+ * a translator's read of a relationship, custom or signature leaf does not
+ * compile), its port's answer and service, and {@link LeafReadError}, which leaves
+ * `MissingResourceId` out for a leaf asking about the subject alone. The table is
+ * indexed by the leaf's own tag, with no `Match` and no `switch` per read.
  */
-export const askSignature = Effect.fn(signatureHistoryPort.span)(function* (
+export function readLeaf<L extends PortLeaf>(
+  interpreter: LeafReadTypes[L["_tag"]]["interpreter"],
   subject: AuthSubject,
-  leaf: LeafOf["HasSignature"],
+  leaf: L,
   resource: Resource | undefined,
-) {
-  const request = signatureHistoryPort.asks.HasSignature(leaf, { subject, resource });
-  return yield* readScoped(signatureHistoryPort, "evaluate", leaf, request);
-});
+): LeafReadOf<L["_tag"], LeafReadError<L>>;
+export function readLeaf<T extends PortLeafTag>(
+  interpreter: LeafReadTypes[T]["interpreter"],
+  subject: AuthSubject,
+  leaf: LeafOf[T] & { readonly _tag: T },
+  resource: Resource | undefined,
+): LeafReadOf<T, LeafReadTypes[T]["error"]> {
+  const tag: T = leaf._tag;
+  return LEAF_READS[tag](interpreter, subject, leaf, resource);
+}
 
 /**
  * The served read of any port: ask it on behalf of a remote asker, with the
