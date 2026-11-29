@@ -234,6 +234,13 @@
 // The counts are those of the plants. A commit that adds more or fewer dated notes, ids or lines than its plan says is a finding of
 // the rehearsal, which corrects this ledger in its own commit when it is; the restatements the lands branch makes of earlier records
 // are not planted, and the phase's reconcile states them.
+// The reconcile, read from the landed commits. The keyed read also rewrites `packages/core/test/PortAccess.test.ts`'s import line (Phase
+// 90's and 91's pinned checks, plain and `--all-applied`, and Phase 97's `net-held`) and `packages/core/test/LeafRowAgreement.test.ts`'s
+// adapters beyond its imports (Phase 97's `base-pins-held`, a computed row that passes at the base), and with the call-type pins it moves
+// AGENTS.md by 8 added and 7 removed lines and `scripts/check-house-style.mjs` by 3 and 3 against `phase_base`. Of the behaviours commit's
+// dated notes, one in `06-services.md`, one in `30-port-calls.md` and one in `invariants.md` state the name and its totality; the nine that
+// restate a deleted read name (three in each) and BEH-QD-824's Decided-by sentence, which does not name `askSignature`, are written
+// only where the keyed read lands, so they are keyed on both subjects.
 //
 // The line compared is the last stdout line when the run exits 0, and otherwise the first stderr line that is not blank, not
 // indented and does not begin `node:` (Node's own stack header); a `reasons` row compares every such stderr line.
@@ -798,6 +805,9 @@ const SHAPE_97_PASSES = "shape: the eight files hold the rows, the acted record,
 /** What `97-check.mjs rule` prints at the base: it passes. */
 const RULE_97_PASSES = "rule: signature-row-leaf lists exactly packages/core/src/SignatureMatch.ts, refuses the 9 planted lines and lets 3 legitimate ones through, its self-test pins raw and the files, [rule-file-missing] exists and AGENTS.md carries its one sentence";
 
+/** What `97-check.mjs base-pins-held` prints at the base: it passes. */
+const BASE_PINS_97_PASSES = "base-pins-held: packages/core/test/LeafRowAgreement.test.ts: its titles, EXPECTED_SIGNATURE_OUTCOMES and EXPECTED_ACTED_OUTCOMES and everything but its imports and 4 adapters, each as its birth commit made it";
+
 /** What `97-check.mjs records --close` prints at the base: it passes. */
 const RECORDS_97_PASSES = "records: every dated note is exactly one of the two shapes and dated as its document's one revision, every id defined is reserved and ASCII, ADR-QD-210's Status is the pinned line and the notes equal the decisions it amends, and every record of the phase is written";
 
@@ -830,6 +840,7 @@ const MOVES = {
       [],
       [
         "features/features/port-calls/port-calls.steps.test.ts: differs from its base text at line <n>",
+        "packages/core/test/PortAccess.test.ts: differs from its base text at line <n>",
       ],
     ),
   ],
@@ -867,6 +878,7 @@ const MOVES = {
       [],
       [
         "features/features/port-calls/port-calls.steps.test.ts: differs from its base text at line <n>",
+        "packages/core/test/PortAccess.test.ts: differs from its base text at line <n>",
       ],
     ),
   ],
@@ -954,7 +966,6 @@ const MOVES = {
       [
         "spec/behaviors/06-services.md gained 2 Change History entries since phase_base, not one: 1.26, 1.25",
         "spec/behaviors/06-services.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
-        "spec/behaviors/06-services.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
         "spec/behaviors/30-port-calls.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
         "spec/invariants.md gained 5 Change History entries since phase_base, not one: 1.243, 1.242, 1.241, 1.240, 1.239",
         "spec/invariants.md:<n>: the note is dated 2026-11-27, the revision 1.243 is dated <date>",
@@ -970,6 +981,21 @@ const MOVES = {
         "spec/behaviors/30-port-calls.md:<n> defines BEH-QD-829, which is not a reserved id",
         "spec/invariants.md:<n> defines INV-QD-441, which is not a reserved id",
         "spec/invariants.md:<n> defines INV-QD-442, which is not a reserved id",
+      ],
+    ),
+    change(
+      [SUBJECT.behaviours, SUBJECT.keyed],
+      [],
+      [
+        "spec/behaviors/06-services.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
+        "spec/behaviors/06-services.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
+        "spec/behaviors/06-services.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
+        "spec/behaviors/30-port-calls.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
+        "spec/behaviors/30-port-calls.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
+        "spec/behaviors/30-port-calls.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
+        "spec/invariants.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
+        "spec/invariants.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
+        "spec/invariants.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
       ],
     ),
   ],
@@ -993,9 +1019,9 @@ const MOVES = {
         "AGENTS.md adds 3 lines against phase_base, not the one sentence of section 13",
       ],
       [
-        "scripts/check-house-style.mjs loses 2 line(s) against phase_base: the rule's commit only adds its one entry and one check",
-        "AGENTS.md loses 2 line(s) against phase_base: the rule's commit adds one sentence",
-        "AGENTS.md adds 4 lines against phase_base, not the one sentence of section 13",
+        "scripts/check-house-style.mjs loses 3 line(s) against phase_base: the rule's commit only adds its one entry and one check",
+        "AGENTS.md loses 7 line(s) against phase_base: the rule's commit adds one sentence",
+        "AGENTS.md adds 10 lines against phase_base, not the one sentence of section 13",
       ],
     ),
   ],
@@ -1026,9 +1052,9 @@ const MOVES = {
         "scripts/check-house-style.mjs loses 1 line(s) against phase_base: the rule's commit only adds",
       ],
       [
-        "AGENTS.md loses 2 line(s) against phase_base: the rule's commit only adds",
-        "AGENTS.md adds 4 lines against phase_base, not 1",
-        "scripts/check-house-style.mjs loses 2 line(s) against phase_base: the rule's commit only adds",
+        "AGENTS.md loses 7 line(s) against phase_base: the rule's commit only adds",
+        "AGENTS.md adds 10 lines against phase_base, not 1",
+        "scripts/check-house-style.mjs loses 3 line(s) against phase_base: the rule's commit only adds",
       ],
     ),
   ],
@@ -1080,7 +1106,6 @@ const MOVES = {
         "spec/behaviors/06-services.md gained 2 Change History entries since phase_base, not one: 1.26, 1.25",
         "spec/behaviors/06-services.md moves its Revision from 1.24 to 1.26, not by one step",
         "spec/behaviors/06-services.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
-        "spec/behaviors/06-services.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
         "spec/behaviors/30-port-calls.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
         "spec/invariants.md gained 3 Change History entries since phase_base, not one: 1.243, 1.242, 1.241",
         "spec/invariants.md moves its Revision from 1.240 to 1.243, not by one step",
@@ -1100,6 +1125,21 @@ const MOVES = {
         "spec/traceability.md:<n> adds a row for BEH-QD-830, which is not a reserved id",
         "spec/traceability.md:<n> adds a row for INV-QD-441, which is not a reserved id",
         "spec/traceability.md:<n> adds a row for INV-QD-442, which is not a reserved id",
+      ],
+    ),
+    change(
+      [SUBJECT.behaviours, SUBJECT.keyed],
+      [],
+      [
+        "spec/behaviors/06-services.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
+        "spec/behaviors/06-services.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
+        "spec/behaviors/06-services.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
+        "spec/behaviors/30-port-calls.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
+        "spec/behaviors/30-port-calls.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
+        "spec/behaviors/30-port-calls.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
+        "spec/invariants.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
+        "spec/invariants.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
+        "spec/invariants.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
       ],
     ),
   ],
@@ -1156,9 +1196,9 @@ const MOVES = {
         "scripts/check-house-style.mjs loses 1 line(s) against phase_base: the rule's commit only adds",
       ],
       [
-        "AGENTS.md loses 2 line(s) against phase_base: the rule's commit only adds",
-        "AGENTS.md adds 3 lines against phase_base, not 1",
-        "scripts/check-house-style.mjs loses 2 line(s) against phase_base: the rule's commit only adds",
+        "AGENTS.md loses 7 line(s) against phase_base: the rule's commit only adds",
+        "AGENTS.md adds 9 lines against phase_base, not 1",
+        "scripts/check-house-style.mjs loses 3 line(s) against phase_base: the rule's commit only adds",
       ],
     ),
   ],
@@ -1175,6 +1215,22 @@ const MOVES = {
       [],
       [
         "packages/core/test/SinkCodec.test.ts differs from phase_base (M)",
+      ],
+    ),
+    change(
+      SUBJECT.keyed,
+      [],
+      [
+        "packages/core/test/PortAccess.test.ts differs from phase_base (M)",
+      ],
+    ),
+  ],
+  basePins97: [
+    change(
+      SUBJECT.keyed,
+      [],
+      [
+        "packages/core/test/LeafRowAgreement.test.ts differs from its birth commit beyond its imports and its adapters",
       ],
     ),
   ],
@@ -1205,9 +1261,9 @@ const MOVES = {
         "AGENTS.md adds 2 lines against phase_base, not the one sentence of section 9",
       ],
       [
-        "scripts/check-house-style.mjs loses 2 line(s) against phase_base: the rule's commit only adds its one entry and one check",
-        "AGENTS.md loses 2 line(s) against phase_base: the rule's commit adds one sentence",
-        "AGENTS.md adds 3 lines against phase_base, not the one sentence of section 9",
+        "scripts/check-house-style.mjs loses 3 line(s) against phase_base: the rule's commit only adds its one entry and one check",
+        "AGENTS.md loses 7 line(s) against phase_base: the rule's commit adds one sentence",
+        "AGENTS.md adds 9 lines against phase_base, not the one sentence of section 9",
       ],
     ),
   ],
@@ -1259,7 +1315,6 @@ const MOVES = {
         "spec/behaviors/06-services.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
         "spec/behaviors/06-services.md:<n>: the note is dated 2026-11-28, the revision 1.26 is dated <date>",
         "spec/behaviors/06-services.md:<n>: the note is dated 2026-11-28, the revision 1.26 is dated <date>",
-        "spec/behaviors/06-services.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
         "spec/behaviors/30-port-calls.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
         "spec/invariants.md gained 2 Change History entries since phase_base, not one: 1.243, 1.242",
         "spec/invariants.md moves its Revision from 1.241 to 1.243, not by one step",
@@ -1287,6 +1342,22 @@ const MOVES = {
         "the CCR-QD-489 row does not list spec/behaviors/30-port-calls.md, a document changed since phase_base",
       ],
     ),
+    change(
+      [SUBJECT.behaviours, SUBJECT.keyed],
+      [],
+      [
+        "spec/behaviors/06-services.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
+        "spec/behaviors/06-services.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
+        "spec/behaviors/06-services.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
+        "spec/behaviors/30-port-calls.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
+        "spec/behaviors/30-port-calls.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
+        "spec/behaviors/30-port-calls.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
+        "spec/invariants.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
+        "spec/invariants.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
+        "spec/invariants.md:<n> opens a dated note that is not exactly its record shape: > **Amended in CCR-QD-490 (ARCH-145, <date>).** <text>",
+        "BEH-QD-824 does not name askSignature, the declaration that decides it, in its Decided by sentence",
+      ],
+    ),
   ],
 };
 
@@ -1304,6 +1375,7 @@ const COMPUTED = {
   changesets96: (have) => rowAfter(CHANGESETS_96, "", MOVES.changesets96, have),
   unchanged97: (have) => rowAfter([], UNCHANGED_97_PASSES, MOVES.unchanged97, have),
   netHeld97: (have) => rowAfter([], NET_HELD_97_PASSES, MOVES.netHeld97, have),
+  basePins97: (have) => rowAfter([], BASE_PINS_97_PASSES, MOVES.basePins97, have),
   shape97: (have) => rowAfter([], SHAPE_97_PASSES, MOVES.shape97, have),
   rule97: (have) => rowAfter([], RULE_97_PASSES, MOVES.rule97, have),
   records97: (have) => rowAfter([], RECORDS_97_PASSES, MOVES.records97, have),
@@ -1590,7 +1662,7 @@ const LEDGER = [
   { label: "97-check.mjs base", exit: 0, line: "base: phase_base cdb174c98b37620bcb9351b84a64e6c82e8a6446 descends from 76eef07c with nothing outside .planning/ changed, on arch-wave-17, arch-wave-16 kept" },
   { label: "97-check.mjs unchanged", computed: "unchanged97" },
   { label: "97-check.mjs net-held", computed: "netHeld97" },
-  { label: "97-check.mjs base-pins-held", exit: 0, line: "base-pins-held: packages/core/test/LeafRowAgreement.test.ts: its titles, EXPECTED_SIGNATURE_OUTCOMES and EXPECTED_ACTED_OUTCOMES and everything but its imports and 4 adapters, each as its birth commit made it" },
+  { label: "97-check.mjs base-pins-held", computed: "basePins97" },
   { label: "97-check.mjs rows --close", exit: 0, line: "rows: 210 base titles of 9 files, each with its fate and every assertion kept or named in table four, none open, table three complete, the added titles listed" },
   { label: "97-check.mjs shape", computed: "shape97" },
   { label: "97-check.mjs rule", computed: "rule97" },
@@ -1702,14 +1774,14 @@ const selfTest = () => {
   // of each computed row.
   const PINNED = ["90-pinned-check.mjs", "90-pinned-check.mjs --all-applied", "91-pinned-check.mjs", "91-pinned-check.mjs --all-applied"];
   const RECORDS = ["93-check.mjs records", "94-check.mjs records", "96-check.mjs records", "97-check.mjs records --close"];
-  const COMPUTED_LABELS = [...PINNED, "93-check.mjs records", "94-check.mjs records", "96-check.mjs rule", "96-check.mjs unchanged", "96-check.mjs records", "96-check.mjs changesets", "97-check.mjs unchanged", "97-check.mjs net-held", "97-check.mjs shape", "97-check.mjs rule", "97-check.mjs records --close"];
+  const COMPUTED_LABELS = [...PINNED, "93-check.mjs records", "94-check.mjs records", "96-check.mjs rule", "96-check.mjs unchanged", "96-check.mjs records", "96-check.mjs changesets", "97-check.mjs unchanged", "97-check.mjs net-held", "97-check.mjs base-pins-held", "97-check.mjs shape", "97-check.mjs rule", "97-check.mjs records --close"];
   const MOVES_BY_SUBJECT = {
     workloads: PINNED.slice(2),
     pins: [...PINNED, "96-check.mjs rule", "96-check.mjs unchanged", "97-check.mjs unchanged", "97-check.mjs net-held", "97-check.mjs rule"],
     nameRows: PINNED,
     refactor: ["97-check.mjs unchanged"],
     fix: [...PINNED, "97-check.mjs unchanged", "97-check.mjs net-held"],
-    keyed: [...PINNED, "96-check.mjs unchanged", "97-check.mjs unchanged", "97-check.mjs shape"],
+    keyed: [...PINNED, "96-check.mjs unchanged", "97-check.mjs unchanged", "97-check.mjs net-held", "97-check.mjs base-pins-held", "97-check.mjs shape"],
     changesets: ["96-check.mjs changesets"],
     decision: RECORDS,
     amendments: RECORDS,
