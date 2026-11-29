@@ -5,12 +5,28 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-220                                                       |
-> | Revision       | 1.0                                                                |
+> | Revision       | 1.1                                                                |
 > | Effective Date | 2026-11-29                                                         |
 > | Status         | Accepted — amends ADR-QD-097                                       |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.0 (2026-11-29): accepted (CCR-QD-500)                            |
+> | Change History | 1.1 (2026-11-29): revised after review: one forked collector replaces the masked pull loop, so the timeout never interrupts the frames' upstream (CCR-QD-500)<br>1.0 (2026-11-29): accepted (CCR-QD-500)                            |
+>
+> **Revised 2026-11-29 (1.1), after review: the forked collector replaced the masked pull loop.** Pulling the frames on the
+> reading fiber under the timed wait let `syncTimeout` interrupt the caller's upstream pull: a concurrent stage in the frames
+> ended the whole live half interrupted, and a `Stream.unwrap` source was opened twice. One forked collector now reads the
+> frames and the timeout ends only the wait. Decisions 1, 2, 3 and 8, the last rejected alternative and the modules table are
+> restated. Decision 1 read: "The prelude is pulled with `Stream.toPull(frames)` on the reading fiber until `synced`; a chunk is
+> never split before `synced`, and no bound applies to the prelude. The frame `synced` is the prelude's last frame; the rest of
+> its chunk, then `Stream.fromPull` of the same pull, is the live half. The live half is offered through
+> `Stream.toQueue(…, { capacity, strategy: "sliding" })`, whose forked feeder drains the frames whether or not `live` is
+> pulled." Decision 2 read: "The timeout keeps today's semantics and bounds only the wait. The loop runs under
+> `Effect.uninterruptibleMask` with only the pull inside `restore(...)`, and each pulled chunk is absorbed outside the timed
+> effect, so a timeout loses no frame already pulled. A frames stream whose pull has an effect in flight when syncTimeout
+> elapses can lose that one element; a queue- or iterable-backed stream loses nothing. An interrupted `toPull` pull can be
+> pulled again (it is semaphore-guarded), and `Stream.fromQueue` is `Queue.takeAll`, which takes nothing when interrupted, so
+> no forked feeder is needed for the prelude." The rejected alternative read: "**A forked feeder for the prelude** that the
+> timeout does not interrupt. It is not needed: the re-pull after an interrupted pull works."
 
 ---
 
@@ -24,20 +40,21 @@ the oldest at a limit on the side that has one.
 
 ## Decision
 
-1. The prelude is pulled with `Stream.toPull(frames)` on the reading fiber until `synced`; a chunk is never split before
-   `synced`, and no bound applies to the prelude. The frame `synced` is the prelude's last frame; the rest of its chunk, then
-   `Stream.fromPull` of the same pull, is the live half. The live half is offered through
-   `Stream.toQueue(…, { capacity, strategy: "sliding" })`, whose forked feeder drains the frames whether or not `live` is
-   pulled.
-2. The timeout keeps today's semantics and bounds only the wait. The loop runs under `Effect.uninterruptibleMask` with only the
-   pull inside `restore(...)`, and each pulled chunk is absorbed outside the timed effect, so a timeout loses no frame already
-   pulled. A frames stream whose pull has an effect in flight when syncTimeout elapses can lose that one element; a queue- or iterable-backed stream loses nothing.
-   An interrupted `toPull` pull can be pulled again (it is semaphore-guarded), and `Stream.fromQueue` is `Queue.takeAll`,
-   which takes nothing when interrupted, so no forked feeder is needed for the prelude.
-3. Frames pulled during the wait stay in arrival order in `early`. Backlog frames are never evicted; at most `capacity` message
-   frames are held, the oldest going first. On `synced` the backlog frames are the backlog, presented in `storedRecordOrder`,
-   and the held messages, then the rest of the stream, start the live queue. On a timeout, or when the frames end before
-   `synced`, the backlog is absent and every held frame starts the live queue, so the bound applies to all of them.
+1. One collector fiber, forked into the read's scope, reads the frames with `Stream.runForEachArray` for as long as the read
+   lives. Each batch is routed in one synchronous step: while the reader waits, frames are held; the first `synced` ends the
+   wait, and the frames after it in the same batch start the live half; once the live half has started, a batch is offered to
+   a `Queue.sliding(capacity)` with `Queue.offerAllUnsafe`. A batch is never split before `synced`, and no bound applies to the
+   prelude. The collector drains the frames whether or not `live` is pulled, and `live` is `Stream.fromQueue` of that queue,
+   which ends with `Queue.endUnsafe` once the frames end.
+2. The timeout bounds only the wait. The reader awaits a `Deferred` that `synced`, or the frames ending, completes, within
+   `syncTimeout`; nothing interrupts the collector but the read's scope. So no upstream effect is cut short or run twice: a
+   `Stream.unwrap` source is opened once, a concurrent stage in the frames is never interrupted, and no frame is lost to the
+   timeout, whatever the frames stream is.
+3. Frames held during the wait stay in arrival order. Backlog frames are never evicted; at most `capacity` message frames are
+   held, the oldest going first, and each hold is one step. On `synced` the collector moves the held messages, then the rest of
+   its batch, into the live queue in that same step, and the backlog frames are the backlog, presented in `storedRecordOrder`.
+   On a timeout, or when the frames end before `synced`, the reader moves every held frame into the live queue in one
+   `Effect.sync`, so no batch can land between, and the backlog is absent: the bound applies to all of them.
 4. A `synced` on the live half is a reconnect's and is skipped; its backlog frames arrive live and are bounded. The bound counts
    live frames, not records: such a `synced` takes a slot before it is skipped. Its count is still not read.
 5. The option is `capacity`, optional, on `decodeDecisionStream`'s and `sourceFromEventSource`'s options (the latter passes it
@@ -51,8 +68,8 @@ the oldest at a limit on the side that has one.
    `sourceFromEventSource` checks at construction, beside its `EventSource` check.
 7. A drop is silent, as on the server: a reader more than `capacity` live frames behind loses the oldest it has not pulled, never
    the newest, as `DecisionLog.live` states.
-8. `sourceFromEventSource`'s handoff queue gets no bound of its own: the decoder drains it in both phases (the prelude pull,
-   then the live feeder), so it holds only what arrived since that fiber last ran.
+8. `sourceFromEventSource`'s handoff queue gets no bound of its own: the decoder's one collector drains it while the reader
+   waits and after, so it holds only what arrived since that fiber last ran.
 
 ## Alternatives rejected
 
@@ -67,8 +84,9 @@ the oldest at a limit on the side that has one.
   timeline that consumes `live` already evicts silently at the same bound.
 - **A second bound on the handoff** in `sourceFromEventSource`. A sliding handoff cannot tell the prelude from the live half and
   would truncate the prelude, and a count there would restate core's protocol rules in devtools.
-- **A forked feeder for the prelude** that the timeout does not interrupt. It is not needed: the re-pull after an interrupted
-  pull works.
+- **A masked pull loop on the reading fiber**: `Stream.toPull` under `Effect.uninterruptibleMask`, with only the pull
+  interruptible, the shape this decision first took. Rejected after review: the timeout interrupts the caller's upstream pull,
+  so a concurrent stage ended the live half interrupted and a `Stream.unwrap` source was opened twice.
 
 ## Effect modules checked
 
@@ -77,25 +95,26 @@ The installed `effect` (4.1.2) was read for a module that does each of these bef
 
 | Mechanism | Module and place | Used, or why not |
 | --------- | ---------------- | ---------------- |
-| Pulling the prelude chunk by chunk on the reading fiber | `Stream.toPull`, `Stream.ts:20044` | Used: a pull that was interrupted can be pulled again. |
-| The rest of the stream after `synced`, as a stream again | `Stream.fromPull`, `Stream.ts:581` | Used: the same pull continues as the live half. |
-| A bounded queue the feeder fills whether or not `live` is pulled | `Stream.toQueue`, `Stream.ts:21112` | Used, with `strategy: "sliding"` and `capacity`. |
-| The held frames, then the rest, as one stream | `Stream.concat`, `Stream.ts:3904` | Used: the live half's start precedes the pulled rest. |
-| The held frames as a stream | `Stream.fromIterable`, `Stream.ts:999` | Used: the early messages start the live queue. |
-| A queue-backed `frames` stream | `Stream.fromQueue`, `Stream.ts:1190` | Used, unchanged: it is `Queue.takeAll`, which takes nothing when interrupted. |
+| Reading every frame on one fiber, a batch at a time | `Stream.runForEachArray`, `Stream.ts:19926` | Used: each batch is routed in one synchronous step. |
+| Running that fiber as long as the read | `Effect.forkScoped`, `Effect.ts:18379` | Used, with `startImmediately`: the fiber lives in the read's scope, and the timeout never interrupts it. |
+| One routing step, never split by another batch | `Effect.sync`, `Effect.ts:1824` | Used: the collector routes a batch, and the reader moves the held frames on a timeout, each in one step. |
+| Ending the wait when `synced` arrives or the frames end | `Deferred.make`, `Deferred.ts:178`; `Deferred.doneUnsafe`, `Deferred.ts:1697` | Used: the collector completes it inside its routing step. |
+| Waiting for that end, within `syncTimeout` | `Deferred.await`, `Deferred.ts:180`; `Effect.timeoutOption`, `Effect.ts:9053` | Used: only the wait is timed, and `TestClock` drives it. |
+| Ending the live half when the frames end | `Effect.onExit`, `Effect.ts:14232`; `Queue.endUnsafe`, `Queue.ts:1343`; `Queue.failCauseUnsafe`, `Queue.ts:1230` | Used: the frames' end, or their defect, ends the live queue. |
+| A queue that drops its oldest | `Queue.sliding`, `Queue.ts:571` | Used: it matches the server's `PubSub.sliding`. |
+| The offer that discards the excess of a batch | `Queue.offerAllUnsafe`, `Queue.ts:980` | Used for the live half, and the reason sliding-only is rejected: a whole batch is appended, then the oldest are taken. |
+| The live half as a stream | `Stream.fromQueue`, `Stream.ts:1190` | Used: `live` reads the sliding queue. |
+| Pulling the frames on the reading fiber | `Stream.toPull`, `Stream.ts:20044` | Not used: a timeout interrupts the upstream pull (Decision 2's first form). |
+| A queue the stream feeds by itself | `Stream.toQueue`, `Stream.ts:21112` | Not used: it cannot route a batch between the held frames and the live queue. |
 | Splitting off the prelude with a sink | `Stream.peel`, `Stream.ts:7225` | Not used: a timeout loses the sink's partial state. |
 | Bounding `live` by a buffer | `Stream.buffer`, `Stream.ts:7343` | Not used: it forks only when `live` is pulled. |
 | A single callback-fed buffer | `Stream.callback`, `Stream.ts:725` | Not used: one buffer, one strategy. |
-| Pulling under a mask so only the wait is interruptible | `Effect.uninterruptibleMask`, `Effect.ts:15463` | Used: only the pull is under `restore(...)`. |
-| The timeout's absent answer | `Effect.orElseSucceed`, `Effect.ts:8746` | Used, unchanged: a failed pull ends the prelude as a timeout does. |
-| A timed wait that answers `None` | `Effect.timeoutOption`, `Effect.ts:9053` | Used, unchanged: `syncTimeout` is driven by `TestClock`. |
-| A queue that drops its oldest | `Queue.sliding`, `Queue.ts:571` | Used through `toQueue`'s `strategy`: it matches the server's `PubSub.sliding`. |
-| The offer that discards the excess of a chunk | `Queue.offerAllUnsafe`, `Queue.ts:980` | Read, the reason sliding-only is rejected: a whole chunk is appended, then the oldest are taken. |
-| A pull that takes everything and nothing when interrupted | `Queue.takeAll`, `Queue.ts:1549` | Read: the reason a queue-backed stream loses nothing to the timeout. |
 
 ## Consequences
 
-- The live lag of a reader is at most `capacity` frames; the prelude is never truncated.
+- The live lag of a reader is at most `capacity` frames. The prelude is never truncated: when `synced` arrives within
+  `syncTimeout` the backlog is whole; when it does not, there is no backlog, and its frames are bounded with the live ones.
+- The timeout never interrupts the frames' upstream.
 - A slow reader loses the oldest live frames silently, as it does on the server.
 - Two public options gain `capacity`, optional and defaulting to the server's bound.
 - The mutation scores are added when the phase closes.
