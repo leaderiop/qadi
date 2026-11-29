@@ -472,7 +472,7 @@ const HasCustom = Schema.TaggedStruct("HasCustom", {
  *
  * `signerRole` is unbranded for a different reason than `meaning`, not the
  * same one. It is not a closed, policy-authored vocabulary like `HasRole.role`
- * — `askSignature` (`PortAccess.ts`) never checks it against
+ * — the signature read (`PortAccess.ts`'s `LEAF_READS.HasSignature`) never checks it against
  * `subject.roles`, the `Set<RoleName>` `HasRole` matches against. It is
  * compared, by plain equality, only to `Signature.signerRole` (`Signature.ts`),
  * a field an external signature-capture flow populates (typically
@@ -738,7 +738,8 @@ export interface SignatureOptions extends FieldOptions {
  * signature itself (settled during this map's charting; see wayfinder
  * ticket #14's resolution).
  *
- * Trust-on-presence means exactly this: `askSignature` matches on
+ * Trust-on-presence means exactly this: the signature read (`readLeaf`'s
+ * `HasSignature` entry) matches on
  * `meaning` and, when given, `signerRole` — nothing else. `Signature`'s
  * `algorithm` and `keyId` fields are captured for audit and downstream
  * verification (`@qadi/audit`'s capture flow), but this evaluation never
