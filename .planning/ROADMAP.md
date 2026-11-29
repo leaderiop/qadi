@@ -873,12 +873,12 @@ Plans:
   4. BEH-QD-201, 203, 314 and 349 and `26-decision-stream.md` are restated (FEED-03).
 
 **Planning notes**: **Research flag: a RED reproduction of the prelude hazard decides the design.** `{ capacity: n }` alone is `"suspend"` (back-pressure), not a bound on loss, so the strategy must be `"sliding"` (`Stream.ts:21112`); sliding evicts the oldest, which before `synced` is the backlog (up to `DEFAULT_LOG_CAPACITY` = 500, then `synced`), so write the test with `capacity + k` backlog frames in one chunk before choosing sliding-only or the pull-based fallback (`Stream.toPull` or `Stream.peel` for the prelude, then the live half through the sliding queue). Whether a drop is silent (parity with the server) or counted is decided at discuss; `Queue` has no drop hook in 4.1.2. Tests must not assert wall-clock time (`TestClock`). The audit did not read `@qadi/devtools`, so grep every changed symbol and run the devtools tests. Re-read at the Phase 107 base.
-**Plans**: 1/11 plans executed
+**Plans**: 2/11 plans executed
 **Wave 1**
 - [x] 107-01-PLAN.md — the ADR, INV and CCR ids reserved, the two-group mutation scorer and the base of `DecisionStream.ts` and `Source.ts`, the base suites
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 107-02-PLAN.md — the core regressions red on the base, the prelude pins green, and the pins seen red against a scratch sliding-only reader
+- [x] 107-02-PLAN.md — the core regressions red on the base, the prelude pins green, and the pins seen red against a scratch sliding-only reader
 - [ ] 107-03-PLAN.md — the new ADR (a decision stream reader bounds its live half, never its prelude), ADR-QD-097 amended, the CCR row opened
 
 **Wave 3** *(blocked on Wave 2 completion)*
@@ -916,7 +916,7 @@ Phases execute in numeric order: 100 → 101 → 101.1 → 102 → 103 → 104 �
 | 104. Children see `Rechecking` while a subject change is pending | 10/10 | Complete    | 2026-11-28 |
 | 105. The audit circuit breaker never abandons a live probe | 8/8 | Complete    | 2026-11-28 |
 | 106. Audit staging has its own breaker | 22/22 | Complete    | 2026-11-29 |
-| 107. `decodeDecisionStream` buffers with a bound | 1/11 | In Progress | - |
+| 107. `decodeDecisionStream` buffers with a bound | 2/11 | In Progress | - |
 | 108. A port request key refuses a host value it cannot walk within a budget | 0/TBD | Not started | - |
 
 ### Phase 108: A port request key refuses a host value it cannot walk within a budget
