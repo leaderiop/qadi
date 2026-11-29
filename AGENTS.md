@@ -557,7 +557,7 @@ an API.
 | `packages/core/test/HydrationMetrics.tst.ts` | 2 | 0 | `hydrationDropMeaning`: plain return |
 | `packages/core/test/Matcher.tst.ts` | 2 | 0 | `foldMatcherCases`: plain return |
 | `packages/core/test/Policy.tst.ts` | 2 | 0 | `foldPolicyCases`: plain return |
-| `packages/core/test/PortAccess.tst.ts` | 6 | 0 | The five port reads return an `Effect`: refused through `Params<…>` |
+| `packages/core/test/PortAccess.tst.ts` | 9 | 0 | The five port reads return an `Effect`: refused through `Params<…>`, and the three that admit no translator |
 | `packages/core/test/PortDefault.tst.ts` | 1 | 0 | `isPortDefault`: plain return |
 | `packages/core/test/PortSpan.tst.ts` | 4 | 0 | `spanStruct`: plain return |
 | `packages/core/test/Ports.tst.ts` | 1 | 0 | `portsLayer`: plain return |

@@ -81,16 +81,16 @@ Totals: 682 titles and 1149 assertions in eleven files.
 
 | File | Base title | Fate | Target or reason |
 | ---- | ---------- | ---- | ---------------- |
-| `packages/core/test/PortAccess.tst.ts` | a signature read cannot be called with loose strings | open | |
-| `packages/core/test/PortAccess.tst.ts` | a signature read is called with its leaf and the resource | open | |
-| `packages/core/test/PortAccess.tst.ts` | a relationship read cannot be called with loose strings | open | |
-| `packages/core/test/PortAccess.tst.ts` | a relationship read is called with its leaf and the resource | open | |
-| `packages/core/test/PortAccess.tst.ts` | an acted read cannot be called with loose strings | open | |
-| `packages/core/test/PortAccess.tst.ts` | an acted read takes the interpreter first, then either acted leaf and the resource | open | |
-| `packages/core/test/PortAccess.tst.ts` | an attribute read cannot be called with loose strings | open | |
-| `packages/core/test/PortAccess.tst.ts` | an attribute read takes the interpreter first, then its leaf | open | |
-| `packages/core/test/PortAccess.tst.ts` | a custom read cannot be called with loose strings | open | |
-| `packages/core/test/PortAccess.tst.ts` | a custom read is called with its leaf and the resource | open | |
+| `packages/core/test/PortAccess.tst.ts` | a signature read cannot be called with loose strings | kept | |
+| `packages/core/test/PortAccess.tst.ts` | a signature read is called with its leaf and the resource | kept | |
+| `packages/core/test/PortAccess.tst.ts` | a relationship read cannot be called with loose strings | kept | |
+| `packages/core/test/PortAccess.tst.ts` | a relationship read is called with its leaf and the resource | kept | |
+| `packages/core/test/PortAccess.tst.ts` | an acted read cannot be called with loose strings | kept | |
+| `packages/core/test/PortAccess.tst.ts` | an acted read takes the interpreter first, then either acted leaf and the resource | kept | |
+| `packages/core/test/PortAccess.tst.ts` | an attribute read cannot be called with loose strings | kept | |
+| `packages/core/test/PortAccess.tst.ts` | an attribute read takes the interpreter first, then its leaf | kept | |
+| `packages/core/test/PortAccess.tst.ts` | a custom read cannot be called with loose strings | kept | |
+| `packages/core/test/PortAccess.tst.ts` | a custom read is called with its leaf and the resource | kept | |
 | `packages/http/test/QadiHttpError.test.ts` | toResponse | open | |
 | `packages/http/test/QadiHttpError.test.ts` | maps every EnforcementError tag to its documented status code | open | |
 | `packages/http/test/QadiHttpError.test.ts` | answers an EnforcementError with an empty body, and logs nothing | open | |
@@ -768,6 +768,15 @@ Totals: 682 titles and 1149 assertions in eleven files.
 
 | File | Added title | Reason |
 | ---- | ----------- | ------ |
+| `packages/core/test/PortAccess.tst.ts` | a signature read admits no translator | the signature read takes no interpreter, so a leading `"toPredicate"` is refused |
+| `packages/core/test/PortAccess.tst.ts` | a relationship read admits no translator | the relationship read takes no interpreter, so a leading `"toPredicate"` is refused |
+| `packages/core/test/PortAccess.tst.ts` | a custom read admits no translator | the custom read takes no interpreter, so a leading `"toPredicate"` is refused |
+| `packages/core/test/PortAccess.tst.ts` | an acted read of an Any-scoped leaf cannot fail for a missing resource id | the `AnyActedLeaf` overload's result, which `Params<typeof askActed>` cannot read |
+| `packages/core/test/PortAccess.tst.ts` | an acted read of either scope can fail for a missing resource id | the general acted call's result, `MissingResourceId` in its error channel |
+| `packages/core/test/PortAccess.tst.ts` | an attribute read answers the value and fails only as its resolver does | `readAttribute`'s result type, unpinned at the base |
+| `packages/core/test/PortAccess.tst.ts` | a relationship read answers the relation and can fail for a missing resource id | the relationship read's result type |
+| `packages/core/test/PortAccess.tst.ts` | a custom read answers a boolean and cannot fail for a missing resource id | the custom read's result type |
+| `packages/core/test/PortAccess.tst.ts` | a signature read answers the signatures and can fail for a missing resource id | the signature read's result type |
 
 ## Cited rows
 
