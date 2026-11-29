@@ -59,6 +59,7 @@ import { nonePort } from "../src/PortDerivation.ts";
 import { recordingPort, replyTable, scriptedPort } from "../src/PortDoubles.ts";
 import { PORT_KEY_BOUND } from "../src/PortKey.ts";
 import { portRetriesTotal, portTimeoutsTotal } from "../src/PortMetrics.ts";
+import { PORT_NAMES } from "../src/PortName.ts";
 import type { PortName } from "../src/PortName.ts";
 import type { ArgsOf, PortTypes } from "../src/Ports.ts";
 import {
@@ -840,12 +841,10 @@ describe("every registered port refuses a request too large to key", () => {
     }
   };
 
+  const checkPort = <K extends PortName>(name: K) => check(name, POSITIONS[name]);
+
   it("every argument position of every registered port refuses a value too large to key", () => {
-    check("AttributeResolver", POSITIONS.AttributeResolver);
-    check("DecisionHistory", POSITIONS.DecisionHistory);
-    check("RelationshipResolver", POSITIONS.RelationshipResolver);
-    check("CustomPredicate", POSITIONS.CustomPredicate);
-    check("SignatureHistory", POSITIONS.SignatureHistory);
+    for (const name of PORT_NAMES) checkPort(name);
   });
 
   const doubleFails: CaseVisitor = (c) => {
