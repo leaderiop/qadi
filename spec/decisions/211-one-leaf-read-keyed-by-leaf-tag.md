@@ -335,10 +335,14 @@ These run in `pnpm check`, or are named as review-time where they are not:
   scoped port's name by literal.
 - **A name that is not a string fails typed** (INV-QD-442, BEH-QD-827, BEH-QD-830): `MissingResourceName.test.ts`'s rows for each
   scoped tag, scope, site and kind of name, through the read, the judgement and `evaluate`, each with its literal expectation;
-  `SinkCodec.test.ts`'s round trip of a `MissingResourceId` without a relation; `QadiHttpError.test.ts`'s body without one; and gate
-  14's packed consumer, which reads `MissingResourceId["relation"]` as `string | undefined` (`scripts/check-package-install.mjs`).
-- **Each read's call types** (BEH-QD-828): `PortAccess.tst.ts`'s pins, each negative pin beside its positive twin, through
-  `paramsOf(readLeaf)`, counted by `NOT_CALLABLE_PIN_BUDGET`.
+  `SinkCodec.test.ts`'s round trip of a `MissingResourceId` without a relation; `QadiHttpError.test.ts`'s body without one and
+  `MissingResourceIdBody.test.ts`'s encoded and projected body of its tag alone, with its 500; `ActedLeafEvent.test.ts` and
+  `FixtureJudgementLeaf.test.ts`, a leaf member whose getter throws failing each judgement typed, named as that member; and gate 14's
+  packed consumer, which compiles only when `MissingResourceId["relation"]` may be `undefined` and builds a `MissingResourceId`
+  with no `relation` that holds no such key (`scripts/check-package-install.mjs`).
+- **Each read's call types** (BEH-QD-828): `PortAccess.tst.ts`'s pins and `LeafReadUnion.tst.ts`'s, for a leaf typed as a union or
+  as one object whose tag is a union, each negative pin beside its positive twin, through `paramsOf(readLeaf)`, counted by
+  `NOT_CALLABLE_PIN_BUDGET`.
 - **Every port-reading leaf is read through the table** (BEH-QD-829): the compiler, through the mapped key set of `LEAF_READS`;
   `PortAccess.test.ts`'s per-port table, one row per port, each read through `readLeaf`; `UNTRACED_BUDGET`, which no entry joins; and `pnpm circular`.
 
