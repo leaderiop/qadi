@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 107
 current_phase_name: "`decodeDecisionStream` buffers with a bound"
 status: executing
-stopped_at: Phase 107 context gathered
-last_updated: "2026-11-29T12:30:09.923Z"
+stopped_at: Completed 107-01-PLAN.md
+last_updated: "2026-11-29T12:34:54.682Z"
 last_activity: 2026-11-29
 last_activity_desc: Phase 106 complete, transitioned to Phase 107
-state_head: cdf52d75a583e916e3153eb24e7d090907507e3f
+state_head: 380684de9a86b5f82312bebfb8bd7a27cbcb2fdb
 progress:
   total_phases: 10
   completed_phases: 8
   total_plans: 108
-  completed_plans: 97
+  completed_plans: 98
   percent: 80
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 ## Current Position
 
 Phase: 107 (`decodeDecisionStream` buffers with a bound) — READY TO EXECUTE
-Plan: Not started
+Plan: 2 of 11
 Status: Ready to execute
 Last activity: 2026-11-29 — Phase 106 complete, transitioned to Phase 107
 
@@ -850,6 +850,7 @@ Progress: [████████░░] 80%
 | Phase QD-106 P20 | 30min | 3 tasks | 5 files |
 | Phase QD-106 P21 | 15min | 3 tasks | 4 files |
 | Phase QD-106 P22 | 35 min | 3 tasks | 1 files |
+| Phase QD-107 P01 | 15min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -1533,6 +1534,7 @@ Progress: [████████░░] 80%
 - [Phase QD-106]: Plan 106-14: stage and commit each run under a breaker of their own (D-19); the commit runs after the trail permit is released; commit-leg regression moved as owner-approved.
 - [Phase QD-106]: 106-15: the harness opens the commit breaker with a record whose commit fails, sent before the target; no held write, no spec field overridden
 - [Phase QD-106]: Phase 106 re-closed after the gap closure: six scans clean on the three-breaker code, no id added in the gap range, eight review findings addressed, pnpm check:pr exit 0 at 7aa0608e
+- [Phase QD-107]: Ids reserved once each: ADR-QD-220, INV-QD-449, CCR-QD-500; mutation base DecisionStream.ts 97.22, Source.ts 100
 
 ### Pending Todos
 
@@ -1626,9 +1628,9 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-29T11:20:41.900Z
-Stopped at: Phase 107 context gathered
-Resume file: .planning/phases/QD-107-decodedecisionstream-buffers-with-a-bound/107-CONTEXT.md
+Last session: 2026-11-29T12:34:50.827Z
+Stopped at: Completed 107-01-PLAN.md
+Resume file: None
 
 ## Operator Next Steps
 
