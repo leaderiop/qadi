@@ -4,18 +4,18 @@ milestone: v1.13
 milestone_name: Audit Fixes
 current_phase: 108
 current_phase_name: A port request key refuses a host value it cannot walk within a budget
-current_plan: 8
+current_plan: 9
 status: executing
-stopped_at: Completed 108-07-PLAN.md
-last_updated: "2026-11-29T16:20:21.653Z"
+stopped_at: Completed 108-08-PLAN.md
+last_updated: "2026-11-29T16:55:18.891Z"
 last_activity: 2026-11-29
 last_activity_desc: Phase 107 complete, transitioned to Phase 108
-state_head: a003d0e246c9dcb84d2545ed187e070ec0965cab
+state_head: 31bcdea501b2bc0a333f415e496ae6926c675f08
 progress:
   total_phases: 10
   completed_phases: 9
   total_plans: 120
-  completed_plans: 115
+  completed_plans: 116
   percent: 90
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 ## Current Position
 
 Phase: QD-108 (A port request key refuses a host value it cannot walk within a budget) — READY TO EXECUTE
-Current Plan: 8
+Current Plan: 9
 Total Plans in Phase: 12
 Status: Ready to execute
 Last activity: 2026-11-29 — Phase 107 complete, transitioned to Phase 108
@@ -871,6 +871,7 @@ Progress: [█████████░] 90%
 | Phase QD-108 P05 | 40 min | 3 tasks | 8 files |
 | Phase QD-108 P06 | 25 min | 2 tasks | 1 files |
 | Phase QD-108 P07 | 10 min | 2 tasks | 3 files |
+| Phase QD-108 P08 | 40 min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -1564,6 +1565,7 @@ Progress: [█████████░] 90%
 - [Phase QD-108]: 108-01: ids reserved ADR-QD-221, BEH-QD-847, INV-QD-450, CCR-QD-501; mutation base of six files recorded at phase_base f630e3a0 (all 100)
 - [Phase QD-108]: Plan 108-02: lying Set/Map iterate through a hand-rolled next/return iterator so a host return() on an unstarted iterator is counted; a claim chain of depth N has N levels
 - [Phase QD-108]: Plan 05: slot tally runs at the limit (no fallback needed); hold ignores non-positive counts so a NaN length cannot disable it
+- [Phase QD-108]: 108-08: the signature fixture keys only the subject and resource pair, so its over-bound row sets the subject id, not signerRole
 
 ### Pending Todos
 
@@ -1657,8 +1659,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-29T16:20:20.652Z
-Stopped at: Completed 108-07-PLAN.md
+Last session: 2026-11-29T16:55:18.375Z
+Stopped at: Completed 108-08-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
