@@ -322,7 +322,7 @@ The noun is the leaf read: one read per port, keyed by a closed union of leaf ta
 it named the `HasCustom` leaf and its `CustomPredicate` port, not a configurable or selectable option. The keyed table is closed over
 the six port-reading tags and no caller selects an entry, and the missing-resource name is one fact per scoped description that no
 caller chooses. The companion tests are `packages/core/test/MissingResourceName.test.ts`, the literal table of what a scoped read,
-its judgement and `evaluate` do with each kind of leaf name, and the leaf-tag table of `packages/core/test/PortAccess.test.ts` that
+its judgement and `evaluate` do with each kind of leaf name, and the per-port table of `packages/core/test/PortAccess.test.ts` that
 replaces the per-read defect cases, each row keeping its title and its literals. Decided autonomously on 2026-11-29 under the
 owner's standing instruction.
 
@@ -340,7 +340,7 @@ These run in `pnpm check`, or are named as review-time where they are not:
 - **Each read's call types** (BEH-QD-828): `PortAccess.tst.ts`'s pins, each negative pin beside its positive twin, through
   `paramsOf(readLeaf)`, counted by `NOT_CALLABLE_PIN_BUDGET`.
 - **Every port-reading leaf is read through the table** (BEH-QD-829): the compiler, through the mapped key set of `LEAF_READS`;
-  `PortAccess.test.ts`'s leaf-tag table, one row per tag; `UNTRACED_BUDGET`, which no entry joins; and `pnpm circular`.
+  `PortAccess.test.ts`'s per-port table, one row per port, each read through `readLeaf`; `UNTRACED_BUDGET`, which no entry joins; and `pnpm circular`.
 
 ## Consequences
 

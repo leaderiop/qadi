@@ -144,17 +144,15 @@ describe("a read's defect error is its port description's", () => {
     Effect.map(Effect.result(effect), (r) => (r._tag === "Failure" ? r.failure : undefined));
 
   /**
-   * One row per port-reading leaf tag, each its port's read under a port that
-   * dies or throws: the read is `readLeaf` for every row, and the row states the
-   * error its description builds.
+   * One row per port, each its port's read under a port that dies or throws: the
+   * read is `readLeaf` for every row, and the row states the error its
+   * description builds.
    */
   const rows: ReadonlyArray<{
-    readonly tag: "HasAttribute" | "HasActed" | "HasRelationship" | "HasCustom" | "HasSignature";
     readonly title: string;
     readonly run: Effect.Effect<void>;
   }> = [
     {
-      tag: "HasAttribute",
       title: "AttributeResolver",
       run: Effect.gen(function* () {
         const port = scriptedPort(attributeResolverPort, () => PortReply.die("dead"));
@@ -167,7 +165,6 @@ describe("a read's defect error is its port description's", () => {
       }),
     },
     {
-      tag: "HasActed",
       title: "DecisionHistory",
       run: Effect.gen(function* () {
         const port = scriptedPort(decisionHistoryPort, () => PortReply.throw("dead"));
@@ -186,7 +183,6 @@ describe("a read's defect error is its port description's", () => {
       }),
     },
     {
-      tag: "HasRelationship",
       title: "RelationshipResolver",
       run: Effect.gen(function* () {
         const port = scriptedPort(relationshipResolverPort, () => PortReply.die("dead"));
@@ -208,7 +204,6 @@ describe("a read's defect error is its port description's", () => {
       }),
     },
     {
-      tag: "HasCustom",
       title: "CustomPredicate, whose reason is still the rendered cause",
       run: Effect.gen(function* () {
         const port = scriptedPort(customPredicatePort, () => PortReply.die("dead"));
@@ -231,7 +226,6 @@ describe("a read's defect error is its port description's", () => {
       }),
     },
     {
-      tag: "HasSignature",
       title: "SignatureHistory",
       run: Effect.gen(function* () {
         const port = scriptedPort(signatureHistoryPort, () => PortReply.die("dead"));

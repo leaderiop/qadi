@@ -885,6 +885,6 @@ span counts are those of a read per port, for every tag; a trace's frames name t
 `readLeaf`'s dispatch line as its call site. `servePortRead` keeps `Effect.withSpan(d.span)`, since it answers a routed question
 and is not a leaf read. Decided by `LEAF_READS` in `PortAccess.ts`, built by `leafRead` and read through `readLeaf`.
 
-Pinned by `packages/core/test/PortAccess.test.ts` (the leaf-tag table of "a read's defect error is its port description's", one row
+Pinned by `packages/core/test/PortAccess.test.ts` (the per-port table of "a read's defect error is its port description's", one row
 per port, each keeping its title and its literals), `packages/core/test/PortAccess.tst.ts` and `pnpm typecheck`, which refuses a
 missing entry. Specified in ADR-QD-211 (CCR-QD-490).
