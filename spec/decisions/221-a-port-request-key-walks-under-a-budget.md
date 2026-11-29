@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-221                                                       |
-> | Revision       | 1.3                                                                |
+> | Revision       | 1.4                                                                |
 > | Effective Date | 2026-11-29                                                         |
 > | Status         | Accepted — amends ADR-QD-216, ADR-QD-094 and ADR-QD-133            |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.3 (2026-11-29): CCR-QD-501 completed: the close's scores in its consequences<br>1.2 (2026-11-29): decision 9 added after the code review: a close concatenates and an object sorts by name, so arrays and objects close in linear time; a key counts its escapes; own keys are listed once; a Date whose time is not a number is refused; an array length is ToLength of one coercion and none passes 2^32 - 1; a Map entry is read by index. Complexity and Consequences state the Set and Map nest as O(limit x its depth), measured; decision 7's slot tally names arrays, and the Iterable.take row says how a cap at or below zero refuses (CCR-QD-501)<br>1.1 (2026-11-29): the Related list links BEH-QD-847 and INV-QD-450, which now exist, and the planning-local decision markers are removed; no decision changes (CCR-QD-501)<br>1.0 (2026-11-29): accepted (CCR-QD-501)                            |
+> | Change History | 1.4 (2026-11-29): decision 9 extended after the second code review: a key spends its own length before its name is written; an array length is coerced with ToNumber, so a bigint is Unreadable; a Date keys only when its own getTime and toISOString agree with its intrinsic time; a proxy whose ownKeys answer changes between calls is a named residual (CCR-QD-501)<br>1.3 (2026-11-29): CCR-QD-501 completed: the close's scores in its consequences<br>1.2 (2026-11-29): decision 9 added after the code review: a close concatenates and an object sorts by name, so arrays and objects close in linear time; a key counts its escapes; own keys are listed once; a Date whose time is not a number is refused; an array length is ToLength of one coercion and none passes 2^32 - 1; a Map entry is read by index. Complexity and Consequences state the Set and Map nest as O(limit x its depth), measured; decision 7's slot tally names arrays, and the Iterable.take row says how a cap at or below zero refuses (CCR-QD-501)<br>1.1 (2026-11-29): the Related list links BEH-QD-847 and INV-QD-450, which now exist, and the planning-local decision markers are removed; no decision changes (CCR-QD-501)<br>1.0 (2026-11-29): accepted (CCR-QD-501)                            |
 
 ---
 
@@ -99,9 +99,9 @@ key's reference definition (decision 1), so those three are reproduced on it by 
 
 7. **The walk never trusts a size the value can change, and builds nothing for a size it has not paid for.** Widened
    beyond the first design by the probes above, it is four edits inside `walkKey`, with no change to the text it returns:
-   - An array's `length` is read once and coerced once, with `Number(child.length)`. That one number feeds the size
-     check and the frame, so a trap that answers small and then huge, or a `valueOf` that lies on its second coercion,
-     cannot pass the check and then allocate.
+   - An array's `length` is read once and coerced once, with unary plus (`+child.length`, decision 9). That one number
+     feeds the size check and the frame, so a trap that answers small and then huge, or a `valueOf` that lies on its
+     second coercion, cannot pass the check and then allocate.
    - An array's children are built lazily, by index, so a claimed length allocates nothing. Each visited element spends
      at least one code unit, so the reads stay O(limit).
    - A `Set` or a `Map` is copied through `Iterable.take(container, remaining + 1)` for a `Set` and `Iterable.take(container,
@@ -133,13 +133,27 @@ key's reference definition (decision 1), so those three are reproduced on it by 
      text writes `JSON.stringify(key)`, up to six times longer for a control character, so the walk built a text several
      times the limit before the check at the root refused it. A key now spends its JSON name less the two quotes, plus its
      colon. An escaped name is refused at that key; an unescaped one spends what it spent before, so no refusal of one
-     moves. Counting the quotes too would move an earlier regression's path, so they stay uncounted.
+     moves. Counting the quotes too would move an earlier regression's path, so they stay uncounted. The spend is in two
+     steps, so no name is written before the budget has room for it: first the key's own length plus 1, the least its name
+     can write, and only once that passes is the name written, kept for the close, and its escapes spent. Writing the name
+     first let one long key allocate what its size chose: a key of 90,000,000 `U+0000`s passed V8's longest string while
+     it was written and was `Unreadable` at the root rather than `TooLarge` at the key.
    - **An object's own keys are listed once.** `Reflect.ownKeys` gives one listing, from which the symbol check and the
      key both read. Two listings let a proxy answer the symbol check without its symbol and the key with a different list.
-   - **A `Date` whose `getTime` does not answer a number is refused**, `Unkeyable` (`instance`), because its text could
-     write the delimiters of the tokens after it. A real `Date`, an invalid one included, keeps its text.
+     One listing does not make the key agree with `Equal` for a proxy whose `ownKeys` answers differently on each call:
+     `Equal` lists again, so it need not see what the walk saw. That is a named residual, below.
+   - **A `Date` keys only when what `Equal` reads of it agrees with its own time.** `Equal` hashes a valid `Date`'s own
+     `toISOString()` and then compares its own `getTime()`. The walk reads the intrinsic time,
+     `Date.prototype.getTime.call(date)`, which throws for a receiver that is not a `Date` (`Unreadable`), then the
+     instance's `getTime()` once, and for a valid time its `toISOString()` once and the intrinsic one. A `Date` whose own
+     `getTime` differs from the intrinsic time (`NaN` equal to `NaN`), or whose own `toISOString` differs from the
+     intrinsic text, is `Unkeyable` (`instance`). That covers a `getTime` that is not a number, whose text could write the
+     delimiters of the tokens after it, and one that answers another number: `new Date(0)` with an own `getTime` of 5
+     keyed as `new Date(5)` does, which `Equal` denies. A real `Date`, an invalid one included, keeps its text.
    - **An array's one coerced `length` is taken as `ToLength` takes it**: a fraction is cut, and one at or under zero, or
-     `NaN`, is none, as `Array.from({ length })` took it before. A length past 2^32 - 1, which no array has, is `Unreadable`
+     `NaN`, is none, as `Array.from({ length })` took it before. The coercion is unary plus, `ToNumber`, which throws on a
+     bigint as `ToLength` does, so a length of `5n` is `Unreadable`; `Number(...)` converted it and keyed a proxy claiming
+     it as five `undefined`s, a text `Equal` never grants it. A length past 2^32 - 1, which no array has, is `Unreadable`
      with the `RangeError` `Array.from` raised, so the unbudgeted walk refuses a claimed `Infinity` rather than walking it
      without end.
    - **A `Map`'s copied entries are read by index**, `entry[0]` and `entry[1]`, as a real entry is read, so no entry's own
@@ -262,6 +276,11 @@ level.
   walk", and it holds for every own-key listing in the library, not this key alone.
 - **`RegExp`.** A subclass's `source`, `flags` and `toString` cost the host's own string (10^7 units refuses in 8 ms; keyed
   unbudgeted in full), with no abort. `source` and `flags` are read twice, unchanged. A throw is `Unreadable`.
+- **A proxy whose `ownKeys` answers differently on each call is keyed by the walk's one answer, and is accepted.** The
+  walk lists an object's own keys once, and `Equal` makes its own listing, which such a proxy need not repeat: a proxy over
+  `{ a: 1, [symbol]: 2 }` whose first listing is `["a"]` keys as `{"a":d1;}`, the text of a plain `{ a: 1 }`, while
+  `Equal` lists again, sees the symbol and denies the equality. No key can agree with a listing that changes between calls,
+  so this is not fixed; the single-listing row pins the text the walk's one answer gives.
 - **A getter that answers differently on each read.** An object getter, an array index, a `Set`'s or `Map`'s `size` and its
   iterator are each read once. Only an array's `length` and an object's own-key listing were read twice, now once each, and
   a `RegExp`'s `source` and `flags` still are.
