@@ -1,6 +1,6 @@
 ---
 phase: QD-108-a-port-request-key-refuses-a-host-value-it-cannot-walk-withi
-reviewed: 2026-11-29T18:30:00Z
+reviewed: 2026-11-29T19:36:43Z
 depth: deep
 files_reviewed: 18
 files_reviewed_list:
@@ -24,9 +24,9 @@ files_reviewed_list:
   - apps/website/src/content/docs/docs/reference/upgrading.md
 findings:
   critical: 0
-  warning: 3
-  info: 4
-  total: 7
+  warning: 2
+  info: 1
+  total: 3
   necessity: 0
 status: issues_found
 ---
@@ -430,3 +430,108 @@ new row and the equivalence run are in `108-RED-EVIDENCE.md` under `## Review fi
 | IN-12 | fixed | `7e143fe8` | Within the bound, plain data keys as before; a `Date` whose `getTime` or `toISOString` disagrees with its time, an array whose `length` is a bigint, a `Map` entry that is not a pair and a proxy whose key listing changes may key or refuse differently. |
 | IN-13 | deferred, pre-existing, carried to the milestone audit | none | An over-long or control-character key reaching `describeKeyRefusal`'s sentence predates this phase and affects every refusal kind; escaping or truncating a segment in `where` would move existing sentence assertions. |
 | IN-14 | fixed | `192dcfa8` | `byCodeUnit` is exported from `PortKey.ts` (not the barrel; `index.ts` unchanged) and asserted directly; the spy row, added by plan 108-11 and not a RED regression, is replaced, and a reverse-ordered object's text is asserted. |
+
+## Iteration 3
+
+**Reviewed:** 2026-11-29T19:36:43Z
+**Depth:** standard
+**Scope:** `git diff 8d355819..HEAD -- packages` (HEAD `28e998ea`): `packages/core/src/PortKey.ts` and `packages/core/test/PortKey.test.ts`. I also read `packages/core/src/Question.ts`'s `questionEncoder`, `restKeyOf` and `questionKey`, and effect 4.1.2's `Equal.ts:239-290` and `Hash.ts:109-126`.
+**Status:** issues_found
+
+### Summary
+
+Testing:
+- `PortKey.test.ts` and `Question.test.ts` pass: 228 tests, `npx vitest run …`. Before the run, two checks 3 s apart showed no vitest or Stryker process.
+- I ran probes from the scratchpad (`r3/fastpath.ts`, `r3/fixes.ts`) under Node 26 type stripping, against three trees: HEAD, iteration 2's tree (`git archive 8d355819`) and the phase base (`f630e3a0`).
+
+Iteration 2's findings:
+
+| Finding | Iteration 3 verdict |
+| ------- | ------------------- |
+| WR-05 | **Fixed.** A 90,000,000 `U+0000` key and a 200,000,000 `a` key both refuse `TooLarge` at the key in under 1 ms, with no `JSON.stringify` call and no RSS growth. A 60,000 `U+0000` key, whose raw length fits but whose escapes do not, refuses at the key after one 360,002-unit name. That is at most six times the limit, so still O(limit). A 40,000 `U+0000` key fits. The name and token pairing still holds: `escapes()` runs only when `spend(written)` has passed, `??` short-circuits on a refusal, and with no budget every key's `escapes()` runs, so `canonicalKey`'s close still has every name. `requestKey` equals `canonicalKey` for keys `""`, `"`, `\`, U+001F, `a\0`, a lone high and a lone low surrogate, U+FFFF, U+1F600, `B` and `a`. |
+| WR-06 | **Fixed in the walk; the question key's fast path still converts the bigint** (WR-08). In the walk, a length of `5n`, a `valueOf` giving `3n` or a symbol is `Unreadable`. `"3"`, `true`, a `valueOf` giving 3 and `-0` key as they did. Each is read once. |
+| WR-07 | **Fixed.** Measured: a real, an invalid and a year-275760 `Date` key as before. So does a subclass whose overrides are faithful, and so does an own `getTime` that is the intrinsic. An own `getTime` answering 5 is refused (`Equal` false against `new Date(5)`). An own `toISOString` that throws, `Object.create(Date.prototype)` and a proxy over a `Date` are `Unreadable`, and `Equal` throws on all three. An invalid `Date` whose own `toISOString` lies keys `DNaN;`, which is right, because `Hash` does not call `toISOString` for `NaN`. One over-refusal: an own `getTime` that answers `-0` on `new Date(0)` is refused, though `Equal` grants equality. A refusal is sound, so this is not a finding. |
+| IN-11 | Fixed as described. |
+| IN-12 | Fixed as described. |
+| IN-14 | Fixed. `byCodeUnit` is asserted directly, the spy is gone, and the `{ c, b, a }` row asserts observable text. `byCodeUnit` is exported from `PortKey.ts` only; `index.ts` does not name it, and nothing in `pnpm check` lists unused module exports. |
+
+**The bigint-length question, measured.** The fixer's belief holds. A proxy over the real array `[1, 2, 3, 4, 5]` whose `length` trap answers `5n` passes every fast-path check: `Number(5n)` is 5, `Reflect.ownKeys` lists 6 keys and each index is own. So `encoder.value` writes `[d1;,d2;,d3;,d4;,d5;]` with 0 plain-walk calls. The plain walk, `requestKey` and `canonicalKey` of the tuple all refuse it, `Unreadable` ("Cannot convert a BigInt value to a number"). A proxy over `[]` with the same trap fails the `ownKeys` check, so it goes to the plain walk and agrees. The three trees:
+
+| Tree | `encoder.value` | plain walk | `questionKey` |
+| ---- | --------------- | ---------- | ------------- |
+| phase base `f630e3a0` | threw ("Cannot mix BigInt…"), so `restKeyOf` fell back | `Unreadable` | `Unreadable` |
+| iteration 2 `8d355819` | `[d1;,…,d5;]` | `[d1;,…,d5;]` | keyed, agrees |
+| HEAD | `[d1;,…,d5;]` | `Unreadable` | **keyed, disagrees** |
+
+Searching for other disagreements, I found one more shape, the `Set` whose `size` lies (WR-09, pre-existing). I also checked these shapes, and none of them disagrees:
+- A `Date`, a `Map` and a `RegExp` all go to the plain walk.
+- A record with a symbol key, or with a key the fast path cannot fit, returns `undefined`, so the whole rest is written by the plain walk.
+- An array `length` that is a string, a boolean, a `valueOf` object, a symbol or `-0` coerces the same under `Number(…)` and unary plus. `Number(x)` and `+x` differ only on a bigint.
+
+Necessity, per the rubric: no finding. Both fixes proposed below sit on the host-value trust boundary.
+
+### Warnings
+
+#### WR-08: The question key's array fast path still converts a bigint `length`, so `questionKey` keys what `canonicalKey` refuses, and collides with a real array
+
+**File:** `packages/core/src/Question.ts:383` (`arrayToken`); the contracts at `Question.ts:333` ("the text is the same whichever writes it") and `:486` ("whatever `canonicalKey` refuses it refuses")
+**Issue:**
+- **Cause.** WR-06 changed the walk to `toLength(+child.length)`, which throws on a bigint. `arrayToken` still reads `Number(array.length)`, which converts one. The disposition row notes this and leaves it.
+- **Measured at HEAD** (`r3/fastpath.ts`). Take a proxy over `[1, 2, 3, 4, 5]` whose `length` trap answers `5n`, placed in a resource or in a subject attribute:
+  - `questionKey` keys it, and its text is **identical** to the key of the same question holding the real `[1, 2, 3, 4, 5]`.
+  - `canonicalKey` of the tuple is `Unreadable`.
+  - `Equal.equals(proxy, real)` throws, because `Hash.array` iterates and `ToLength(5n)` throws. Its `length` comparison would also have said `false`.
+  - A `length` whose `Symbol.toPrimitive` gives `3n`, over `[1, 2, 3]`, behaves the same way.
+- **Impact.** The decision cache keys the question under the real array's text, so it can serve the real array's verdict for a value whose own evaluation reads a bigint `length`. That is the collision class WR-06 closed for the port key, reopened on the question key.
+- **Regression.** At the phase base this question was refused, because the fast path threw and the walk refused it. At iteration 2 both paths keyed it alike. Only HEAD disagrees, so the WR-06 fix (`61523708`) introduced it.
+
+**Fix:** Coerce as the walk does. The value is read once, and a bigint throws inside `restKeyOf`'s `Result.try`, so the plain walk runs and refuses it:
+```ts
+const length = +array.length;
+```
+Add a `Question.test.ts` row: for a question holding `claiming([1, 2, 3, 4, 5], 5n)`, assert that `questionKey` is `Unreadable` and deep-equals `canonicalKey` of the tuple. Add one for `encoder.value` too, so the seam test names the writer.
+
+#### WR-09: The fast path's `Set` never reads `size`, so a `Set` whose `size` throws, is a bigint or is a symbol keys there and is refused by the walk (pre-existing)
+
+**File:** `packages/core/src/Question.ts:343-355` (`setToken`); `packages/core/src/PortKey.ts:372` (the walk's `exceeds(2 + child.size)`)
+**Issue:**
+- **Cause.** `setToken` checks the prototype and own keys, then iterates. It never reads `size`. The walk reads `size` first, and `2 + size` throws for a bigint or a symbol, so the walk refuses it `Unreadable`. A `size` getter that throws is refused the same way.
+- **Measured at HEAD.** Take a proxy over the real `Set {1, 2}` that binds the target's methods and answers `size` as `2n`, as a symbol, or by throwing:
+  - `encoder.value` writes `S{d1;,d2;}` with 0 plain-walk calls.
+  - `questionKey` keys the question with the same text as the real `Set {1, 2}`'s question.
+  - `canonicalKey` of the tuple is `Unreadable`.
+  - `Equal.equals(proxy, real)` is `false` for `2n` and for the symbol, because `self.size !== that.size`. It throws for the throwing getter.
+- **Pre-existing.** The same result holds at the phase base and at iteration 2. This is the same contract as WR-08: the question key keys what `canonicalKey` refuses.
+
+**Fix:** Read `size` once, as the walk does, and hand anything a real `Set` cannot have to the plain walk. A throw lands in `restKeyOf`'s catch, which is also the plain walk:
+```ts
+const size: unknown = set.size;
+if (typeof size !== "number") return plain(set, limit);
+```
+Add a row beside WR-08's for the `2n` and the throwing `size`.
+
+### Info
+
+#### IN-15: "succeeds exactly when the text is at most `budget.limit`" is false for a container that claims more than it holds, so who writes the question key changes its answer
+
+**File:** `packages/core/src/PortKey.ts:275-276` (`walkKey`'s doc); `packages/core/src/Question.ts:333`
+**Issue:**
+- **Measured.** Take a proxy `Set {1, 2}` whose `size` is `1e9`. `canonicalKey` keys it `S{d1;,d2;}`, and so does the fast path. The budgeted walk refuses it `TooLarge` at the size pre-check, though the text is 10 code units.
+- **Two answers for one value.** Whether `questionKey` keys such a question depends on which path writes the rest. A shallow position is keyed by the fast path. Below `ENCODED_DEPTH`, or when any sibling part sends the whole rest to the plain walk, it is refused.
+- **Pre-existing and sound.** The behaviour dates from iteration 1's size check, and a refusal is sound. Only the two sentences overclaim.
+
+**Fix:** Qualify `walkKey`'s doc: "…succeeds when the text is at most `budget.limit`, unless a container claims more children than that before it is read". Qualify `questionEncoder`'s sentence the same way, or have `setToken` refuse (`undefined`) when `2 + size` is over its limit, as the walk does. A numeric `size` then answers alike on both paths.
+
+### Iteration 3 counts
+
+| Severity | Count |
+| -------- | ----- |
+| Critical | 0 |
+| Warning | 2 (WR-08, WR-09) |
+| Info | 1 (IN-15) |
+| Total | 3 |
+| Necessity | 0 |
+
+_Reviewed: 2026-11-29T19:36:43Z_
+_Reviewer: Claude (gsd-code-reviewer), iteration 3_
+_Depth: standard_
