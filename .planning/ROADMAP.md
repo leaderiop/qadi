@@ -917,7 +917,7 @@ Phases execute in numeric order: 100 → 101 → 101.1 → 102 → 103 → 104 �
 | 105. The audit circuit breaker never abandons a live probe | 8/8 | Complete    | 2026-11-28 |
 | 106. Audit staging has its own breaker | 22/22 | Complete    | 2026-11-29 |
 | 107. `decodeDecisionStream` buffers with a bound | 11/11 | Complete    | 2026-11-29 |
-| 108. A port request key refuses a host value it cannot walk within a budget | 1/12 | In Progress | - |
+| 108. A port request key refuses a host value it cannot walk within a budget | 2/12 | In Progress | - |
 
 ### Phase 108: A port request key refuses a host value it cannot walk within a budget
 
@@ -936,14 +936,14 @@ Phases execute in numeric order: 100 → 101 → 101.1 → 102 → 103 → 104 �
   4. The budget and what a refused key does to the request are recorded in an ADR, and the affected BEH, INV, ADR entries, traceability and a changeset move (PKEY-03).
 
 **Planning notes**: Reuse `walkKey` rather than a second walker; grep every `canonicalKey` caller (ports, `Question.ts`'s key over the tuple) and keep `canonicalKey`'s own signature unless discuss decides otherwise. Mutation covers `PortKey.ts` through the core gate; its floor must not fall. Re-read at the Phase 108 base.
-**Plans**: 1/12 plans executed
+**Plans**: 2/12 plans executed
 
 Plans:
 **Wave 1**
 - [x] 108-01-PLAN.md — reserve the ids, record the mutation base of six files, run the base suites (wave 1)
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 108-02-PLAN.md — thirteen in-process regressions red on the base, two preservation pins (wave 2)
+- [x] 108-02-PLAN.md — thirteen in-process regressions red on the base, two preservation pins (wave 2)
 - [ ] 108-03-PLAN.md — the new ADR "A port request key walks under a budget"; ADR-QD-216/094/133 amended (wave 2)
 
 **Wave 3** *(blocked on Wave 2 completion)*

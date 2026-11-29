@@ -4,18 +4,18 @@ milestone: v1.13
 milestone_name: Audit Fixes
 current_phase: 108
 current_phase_name: A port request key refuses a host value it cannot walk within a budget
-current_plan: 2
+current_plan: 3
 status: executing
-stopped_at: Completed QD-108-01-PLAN.md
-last_updated: "2026-11-29T15:55:59.963Z"
+stopped_at: Completed 108-02-PLAN.md
+last_updated: "2026-11-29T16:00:13.864Z"
 last_activity: 2026-11-29
 last_activity_desc: Phase 107 complete, transitioned to Phase 108
-state_head: 5431f786b76c071fa503ce32c86a6dd9937907ce
+state_head: 2ceb36cb502f24adf52bbef895a0b245f15d44dc
 progress:
   total_phases: 10
   completed_phases: 9
   total_plans: 120
-  completed_plans: 109
+  completed_plans: 110
   percent: 90
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 ## Current Position
 
 Phase: QD-108 (A port request key refuses a host value it cannot walk within a budget) — READY TO EXECUTE
-Current Plan: 2
+Current Plan: 3
 Total Plans in Phase: 12
 Status: Ready to execute
 Last activity: 2026-11-29 — Phase 107 complete, transitioned to Phase 108
@@ -865,6 +865,7 @@ Progress: [█████████░] 90%
 | Phase QD-107 P10 | 25 min | 2 tasks | 5 files |
 | Phase QD-107 P11 | 45 min | 3 tasks | 3 files |
 | Phase QD-108 P01 | 25 min | 2 tasks | 3 files |
+| Phase QD-108 P02 | 20 min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -1556,6 +1557,7 @@ Progress: [█████████░] 90%
 - [Phase QD-107]: Gate 14's consumer builds its five live frames from five real evaluations: a record whose id differs from its decision's is refused on decode
 - [Phase QD-107]: 107-10: seven first-pass survivors killed with tests (refusal reasons, zero syncTimeout, release by collection); three argued equivalent in 107-mutation-equivalent.json
 - [Phase QD-108]: 108-01: ids reserved ADR-QD-221, BEH-QD-847, INV-QD-450, CCR-QD-501; mutation base of six files recorded at phase_base f630e3a0 (all 100)
+- [Phase QD-108]: Plan 108-02: lying Set/Map iterate through a hand-rolled next/return iterator so a host return() on an unstarted iterator is counted; a claim chain of depth N has N levels
 
 ### Pending Todos
 
@@ -1649,8 +1651,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-29T15:55:53.782Z
-Stopped at: Completed QD-108-01-PLAN.md
+Last session: 2026-11-29T16:00:13.434Z
+Stopped at: Completed 108-02-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
