@@ -1,7 +1,9 @@
 // The phase's shared check, run from the repository root as `node <this file> <mode> [args]`. Each mode is a pure judge over
 // text plus a thin reader that gathers the text from git or the tree; a failure prints its reasons to stderr and exits 1. A
 // mode reads and judges: it never commits, stages or edits a tracked file. Only `scratch`, `scratch-clean`, `variant`,
-// `seen-failing --plan` and `circular --record` write, under the scratch directory <S> or to the phase's evidence file. Every
+// `seen-failing --plan`, `circular --record`, `proof --record` and `typing --gate` write: under the scratch directory <S>, to the
+// phase's evidence file, to `98-COMMITS.md`, or to the new record `--out` names (a tracked one is refused); the syntax-tree
+// reader and `bench --smoke` write only under <S> and remove what they wrote. Every
 // range is read from `git diff <phase_base>`, never an absolute line number, and phase_base is read from the committed mutation
 // base record: no judge accepts an override of it. The subjects and paths every mode judges are the rows of the table of the
 // first plan's "Commit subjects of the phase", read when the script starts; a row's clause "the paths `<D>spike/<name>.files`
@@ -64,6 +66,29 @@
 //                                            byte-identical now, none deleted or renamed (a new file passes), and every test file the
 //                                            two base characterisation commits add or edit stays as its last such commit made it but
 //                                            for a commit whose spike list admits it
+//   rows [--inventory [<file>]|--close]      `--inventory` prints every title of the eleven ledger files (or one) at phase_base, read
+//                                            through TypeScript's parse; plain: `98-ROWS.md`'s four tables against the titles at
+//                                            phase_base and HEAD in both directions, every lost assertion named and no literal
+//                                            expectation of a kept title changed but the one SinkCodec payload; `--close` refuses an
+//                                            open fate on a file changed since phase_base
+//   shape                                    `packages/core/src` read through its parse is at the stage the history reaches (base,
+//                                            refactor, fix or keyed), each mismatch named by file and declaration
+//   names                                    from the refactor on, no `readScoped` or `requireResourceId` call passes the leaf's name,
+//                                            `MissingResourceId` is built only in `requireResourceId`; before it, the base counts the
+//                                            evidence's `## Plan 03` block records
+//   typing --variant <file> | --held | --gate --clone <dir> --out <file> [--slice] [--variant <file>]
+//                                            the base pins mapped to the keyed read's equal a variant's as a multiset; `--held` the pins
+//                                            file byte-equal to the pins commit's; `--gate` runs the typing gate in a clone and writes
+//                                            each exit and a last line `typing: pass` or `typing: fail (<command>)` to a new file
+//   bench [--smoke|--pre]                    `--smoke` runs the evaluate group once in a scratch clone and prints its exit and failure
+//                                            lines only, never a timing line; `--pre` the pre-registration commit; plain: each meta and
+//                                            analysis of record and the verdict line against them
+//   landed slice|keyed                       each landing is its recorded patch byte for byte; the keyed one exists exactly on lands
+//   proof [--record "<subject>"]             `--record` runs a code commit's proof at HEAD and appends its block to `98-COMMITS.md`;
+//                                            plain: one passing block per code commit that exists, in the table's order
+//   records [--part <part>|--close]          ADR-QD-211, the amendments, the records, the read-name sweep, the changesets and the
+//                                            upgrade guide as the verdict's branch states them; refuses before the verdict
+//   close                                    every judge in one order, each its own process, stopping at the first failure
 //   --self-test                              drives every judge with planted inputs, on a planted repository and on planted values
 // A commit's subject is the first line of its raw message, so a subject that differs from its row by trailing whitespace alone is
 // not the row's commit. Shortcuts: the comment and string blanking does not understand regex literals (a quote inside one is read
@@ -74,11 +99,12 @@
 // to accept it.
 
 import { execFileSync, spawnSync } from "node:child_process";
-import { appendFileSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { appendFileSync, closeSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { failureCause, runTypescriptChild } from "../../../scripts/lib/typescript-server-child.mjs";
+import { failureCause, nameServerPids, runTypescriptChild } from "../../../scripts/lib/typescript-server-child.mjs";
 
 const SELF = fileURLToPath(import.meta.url);
 /** This script's own directory, relative to the repository root, with a trailing slash. */
@@ -1409,6 +1435,2148 @@ const seenRun = ({ cwd, patterns, flags, files }) => {
   return { exit: code, rows, command, text: rows.filter((r) => r.status === "failed").map((r) => `${r.fullName}: ${r.text}`).slice(0, 3) };
 };
 
+// ---- the late modes: the syntax-tree reader ----
+
+// The tree the reader hands back is the child's JSON: every node is `{ k, s, e, t?, c, f?, ty?, cn? }`, its kind name, its start and
+// end in the text, the text of a name or a literal, its children in source order, the children a field names by index (so a
+// judge asks for `initializer` and never for "the third child"), `ty` on a type-only import or export, and `cn` on a `const` list.
+// Titles, assertions, pins and declarations are read from it; a regular expression is never run over source text to find one.
+
+/** The fields a node reports by name; the children a node holds are all in `c` whether or not a field names them. */
+const AST_FIELDS = [
+  "name", "propertyName", "type", "initializer", "properties", "expression", "arguments", "body", "parameters", "left", "right", "operatorToken", "members",
+  "declarations", "declarationList", "modifiers", "elements", "argumentExpression", "typeName", "typeArguments", "moduleSpecifier", "importClause",
+  "namedBindings", "exportClause", "statements", "types", "literal", "operand", "condition", "whenTrue", "whenFalse", "typeParameters", "heritageClauses",
+  "questionToken", "dotDotDotToken", "objectType", "indexType", "elementType", "tag", "template", "parameterName", "constraint", "asteriskToken",
+];
+const AST_TIMEOUT_MS = 300_000;
+
+/**
+ * The child of `astOf`: reads the files `names` of the scratch project in `dir` through the repository's TypeScript server and
+ * writes their trees to `out.json` there. The tree is written to a file and not to stdout, because a child's output is capped.
+ */
+const astChild = async ([dir, ...names]) => {
+  try {
+    const { API } = await import("typescript/unstable/sync");
+    const { NodeFlags, SyntaxKind } = await import("typescript/unstable/ast");
+    // The enum maps an aliased value to its last name (a variable statement reads `FirstStatement`), so a kind takes its first name that is no range marker.
+    const kindName = new Map();
+    for (const [name, value] of Object.entries(SyntaxKind)) if (typeof value === "number" && !/^(?:First|Last)/.test(name) && !kindName.has(value)) kindName.set(value, name);
+    const api = new API({ cwd: dir });
+    nameServerPids();
+    try {
+      const program = api.updateSnapshot({ openProject: join(dir, "tsconfig.json") }).getProjects()[0]?.program;
+      const trees = names.map((name) => {
+        const file = program?.getSourceFile(join(dir, name));
+        if (file === undefined) throw new Error(`the project holds no ${name}`);
+        const keyOf = (node) => `${node.kind}:${node.getStart(file)}:${node.end}`;
+        const dump = (node) => {
+          const c = [];
+          node.forEachChild((child) => {
+            c.push(child);
+          });
+          const at = new Map(c.map((child, i) => [keyOf(child), i]));
+          const f = {};
+          for (const field of AST_FIELDS) {
+            const v = node[field];
+            if (Array.isArray(v)) {
+              const idx = v.map((x) => at.get(keyOf(x)));
+              if (idx.every((i) => i !== undefined)) f[field] = idx;
+            } else if (v !== null && typeof v === "object" && typeof v.kind === "number") {
+              const i = at.get(keyOf(v));
+              if (i !== undefined) f[field] = i;
+            }
+          }
+          return {
+            k: kindName.get(node.kind) ?? String(node.kind),
+            s: node.getStart(file),
+            e: node.end,
+            ...(typeof node.text === "string" && node.kind !== SyntaxKind.SourceFile ? { t: node.text } : {}),
+            ...(node.isTypeOnly === true ? { ty: true } : {}),
+            ...(node.kind === SyntaxKind.VariableDeclarationList && (node.flags & NodeFlags.Const) !== 0 ? { cn: true } : {}),
+            c: c.map(dump),
+            ...(Object.keys(f).length > 0 ? { f } : {}),
+          };
+        };
+        return dump(file);
+      });
+      writeFileSync(join(dir, "out.json"), JSON.stringify(trees));
+    } finally {
+      api.close();
+    }
+  } catch (error) {
+    process.stderr.write(String(error));
+    process.exitCode = 1;
+  }
+};
+
+/**
+ * The trees of `inputs`, `{ ext, text }` each, in order: one child, one scratch project under <S>, removed afterwards. A planted
+ * text and a file of the tree are read the same way. A failure to read is a failure of the mode that asked.
+ */
+const astOf = (inputs) => {
+  if (inputs.length === 0) return [];
+  const root = scratchRoot();
+  mkdirSync(root, { recursive: true });
+  const dir = mkdtempSync(join(root, "ast-"));
+  try {
+    const names = inputs.map((input, i) => `f${i}${input.ext}`);
+    inputs.forEach((input, i) => writeFileSync(join(dir, names[i]), input.text));
+    writeFileSync(join(dir, "tsconfig.json"), JSON.stringify({ compilerOptions: { noEmit: true, noResolve: true, noLib: true, types: [], jsx: "preserve", allowImportingTsExtensions: true }, files: names }));
+    runTypescriptChild(SELF, ["--ast-child", dir, ...names], { timeoutMs: AST_TIMEOUT_MS });
+    return JSON.parse(readText(join(dir, "out.json")));
+  } catch (error) {
+    return fail([`the syntax-tree reader failed: ${failureCause(error, AST_TIMEOUT_MS)}`]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    if (readdirSync(root).length === 0) rmSync(root, { recursive: true });
+  }
+};
+/** The `.ts` or `.tsx` extension a path is read with. */
+const extOf = (path) => (path.endsWith(".tsx") ? ".tsx" : ".ts");
+/** `{ tree, text }` for each file of `files` (a Map from a path to its text), read with one child. */
+const parsedFiles = (files) => {
+  const entries = [...files];
+  const trees = astOf(entries.map(([path, text]) => ({ ext: extOf(path), text })));
+  return new Map(entries.map(([path, text], i) => [path, { tree: trees[i], text }]));
+};
+
+/** The child, or children, a field of `n` names: a node, an array of nodes, or undefined. */
+const fld = (n, name) => {
+  const v = n.f?.[name];
+  return v === undefined ? undefined : Array.isArray(v) ? v.map((i) => n.c[i]) : n.c[v];
+};
+/** The nodes a field names, as an array (empty when there is none). */
+const fldAll = (n, name) => {
+  const v = fld(n, name);
+  return v === undefined ? [] : Array.isArray(v) ? v : [v];
+};
+/** `visit(node, ancestors)` for `root` and every node under it, in source order; `ancestors` is the live path from the root, never kept. */
+const walkTree = (root, visit) => {
+  const up = [];
+  const go = (n) => {
+    visit(n, up);
+    up.push(n);
+    for (const c of n.c) go(c);
+    up.pop();
+  };
+  go(root);
+};
+/** Every node under `root` (and `root` itself) for which `test(node, ancestors)` holds. */
+const nodesWhere = (root, test) => {
+  const found = [];
+  walkTree(root, (n, up) => {
+    if (test(n, up)) found.push(n);
+  });
+  return found;
+};
+/** The text of the name or string literal a node's `name` field holds. */
+const nameOfNode = (n) => fld(n, "name")?.t;
+const statementsOf = (tree) => fldAll(tree, "statements");
+const modifiersOf = (n) => fldAll(n, "modifiers").map((m) => m.k);
+const declsOf = (statement) => fldAll(fld(statement, "declarationList") ?? { c: [] }, "declarations");
+const isExported = (n) => modifiersOf(n).includes("ExportKeyword");
+/** A run of whitespace is one space, and the ends are trimmed: how an assertion's text and a body are compared. */
+const collapse = (s) => s.replace(/\s+/g, " ").trim();
+/** The expression under any `satisfies`, `as` and parentheses around it. */
+const unwrapped = (n) => (n !== undefined && ["SatisfiesExpression", "AsExpression", "ParenthesizedExpression"].includes(n.k) ? unwrapped(fld(n, "expression")) : n);
+const DECLARING_KINDS = ["FunctionDeclaration", "TypeAliasDeclaration", "InterfaceDeclaration", "ClassDeclaration", "EnumDeclaration"];
+/**
+ * The top-level declarations of a file, one per declarator, as `{ name, kind, node, exported }`, and the names its `export { … }`
+ * clauses name (a re-export included), so a judge asking whether a name is declared or exported reads both.
+ */
+const topDecls = (tree) => {
+  const declared = statementsOf(tree).flatMap((st) =>
+    st.k === "VariableStatement"
+      ? declsOf(st).map((d) => ({ name: nameOfNode(d), kind: "const", node: d, exported: isExported(st) }))
+      : DECLARING_KINDS.includes(st.k)
+        ? [{ name: nameOfNode(st), kind: st.k, node: st, exported: isExported(st) }]
+        : [],
+  );
+  const exportedNames = new Set(
+    statementsOf(tree)
+      .filter((st) => st.k === "ExportDeclaration")
+      .flatMap((st) => fldAll(fld(st, "exportClause") ?? { c: [] }, "elements"))
+      .flatMap((e) => [nameOfNode(e), fld(e, "propertyName")?.t].filter((x) => x !== undefined)),
+  );
+  return { declared, exportedNames };
+};
+/** The top-level `const` declarators of a file named `name`. */
+const declsNamed = (tree, name) => topDecls(tree).declared.filter((d) => d.kind === "const" && d.name === name).map((d) => d.node);
+/** Whether a node under `root` passes `test`. */
+const someNode = (root, test) => root !== undefined && nodesWhere(root, test).length > 0;
+/** The calls under `root` whose callee is the identifier `name`. */
+const callsNamedIn = (root, name) => nodesWhere(root, (n) => n.k === "CallExpression" && fld(n, "expression")?.k === "Identifier" && fld(n, "expression").t === name);
+/** A node's own text, whitespace collapsed. */
+const textAt = (text, n) => collapse(text.slice(n.s, n.e));
+
+// ---- the late modes: titles, assertions and literal expectations ----
+
+/** The calls a title opens: a vitest `describe`, `it` or `test`, and an acceptance step file's `Given`, `When`, `Then`, `And` or `But` step, whose pattern is its title. */
+const TEST_ROOTS = new Set(["describe", "it", "test", "Given", "When", "Then", "And", "But"]);
+/** The identifiers an assertion's callee chain starts at. An assertion made through a helper is not counted: a title whose assertions all go through helpers has none and is judged by its title alone, a stated limit reviewed by hand. */
+const ASSERT_ROOTS = new Set(["assert", "expect"]);
+/** The first identifier of a call's callee chain (`it` of `it.effect`, of `it.layer(layer)`, of `describe.skip`), or undefined. */
+const calleeRoot = (n) => {
+  let cur = n;
+  while (cur !== undefined) {
+    if (cur.k === "Identifier") return cur.t;
+    if (cur.k !== "PropertyAccessExpression" && cur.k !== "CallExpression") return undefined;
+    cur = fld(cur, "expression");
+  }
+  return undefined;
+};
+/**
+ * The assertions of one title call, as source texts with comments blanked, whitespace collapsed and no closing semicolon: every
+ * call anywhere in the title's own callback whose callee chain starts at an identifier of `ASSERT_ROOTS` and that is not itself
+ * inside another such call. A nested `describe`, `it` or `test` is a title of its own and is not read here.
+ */
+const assertionsOf = (call, kept) => {
+  const found = [];
+  const visit = (n, inside) => {
+    let now = inside;
+    if (n.k === "CallExpression") {
+      const root = calleeRoot(fld(n, "expression"));
+      if (TEST_ROOTS.has(root)) return;
+      if (!inside && ASSERT_ROOTS.has(root)) {
+        found.push(collapse(kept.slice(n.s, n.e)));
+        now = true;
+      }
+    }
+    for (const c of n.c) visit(c, now);
+  };
+  for (const arg of fldAll(call, "arguments").slice(1)) visit(arg, false);
+  return found;
+};
+const SCALAR_LITERALS = new Set(["StringLiteral", "NumericLiteral", "BigIntLiteral", "NoSubstitutionTemplateLiteral", "TrueKeyword", "FalseKeyword", "NullKeyword"]);
+/** Whether a node is a literal value with nothing computed in it: a scalar literal, a negative number, or an object or array of such. */
+const isPureLiteral = (n) =>
+  SCALAR_LITERALS.has(n.k) ||
+  (n.k === "PrefixUnaryExpression" && fld(n, "operand")?.k === "NumericLiteral") ||
+  (n.k === "ObjectLiteralExpression" && n.c.every((p) => p.k === "PropertyAssignment" && fld(p, "initializer") !== undefined && isPureLiteral(fld(p, "initializer")))) ||
+  (n.k === "ArrayLiteralExpression" && n.c.every(isPureLiteral));
+/**
+ * The literal expectations of one title call: each literal value its callback holds, outside a nested title, as its text with
+ * comments blanked and whitespace collapsed. A literal array counts as its elements, so a table of payloads is one row per
+ * payload and a payload moved out of it is one literal gone; a literal object is one value.
+ */
+const literalsOf = (call, kept) => {
+  const out = [];
+  const units = (n) => (n.k === "ArrayLiteralExpression" ? n.c.flatMap(units) : [collapse(kept.slice(n.s, n.e))]);
+  const visit = (n) => {
+    if (n.k === "CallExpression" && TEST_ROOTS.has(calleeRoot(fld(n, "expression")))) return;
+    if (isPureLiteral(n)) {
+      out.push(...units(n));
+      return;
+    }
+    for (const c of n.c) visit(c);
+  };
+  for (const arg of fldAll(call, "arguments").slice(1)) visit(arg);
+  return out;
+};
+/**
+ * Every `describe`, `it` and `test` call of a test file, in source order, as `{ title, kind, path, line, s, e, body, assertions,
+ * literals }`: `path` the titles of the `describe` calls around it, `line` the line of the call's own opening, `body` the call's
+ * text with comments blanked and whitespace collapsed (a `describe` has none), `assertions` its own assertions and `literals` its
+ * literal expectations. A title with no fixed text (a template with a substitution, a call such as `title(route)`, a name) is one
+ * call site that the runner expands into many tests: it is listed once, as written. `.skip`, `.only`, `.each`, `.effect`, `.live`,
+ * `.scoped` and `.layer(layer)(...)` calls are read like the plain ones, and the call that builds the callee of another call is
+ * no title.
+ */
+const titleCalls = (tree, text) => {
+  const kept = blank(text, true);
+  const lineOf = lineIndex(text);
+  const out = [];
+  const titleOf = (first) => {
+    if (first.k === "StringLiteral" || first.k === "NoSubstitutionTemplateLiteral") return first.t;
+    if (first.k === "ArrowFunction" || first.k === "FunctionExpression") return undefined;
+    return first.k === "TemplateExpression" ? text.slice(first.s + 1, first.e - 1) : collapse(text.slice(first.s, first.e));
+  };
+  const visit = (n, path, calleeOfCall) => {
+    let next = path;
+    if (n.k === "CallExpression" && !calleeOfCall) {
+      const [first] = fldAll(n, "arguments");
+      const root = calleeRoot(fld(n, "expression"));
+      const title = TEST_ROOTS.has(root) && first !== undefined ? titleOf(first) : undefined;
+      if (title !== undefined) {
+        out.push({ title, kind: root, path, line: lineOf(n.s), s: n.s, e: n.e, body: root === "describe" ? "" : collapse(kept.slice(n.s, n.e)), assertions: assertionsOf(n, kept), literals: root === "describe" ? [] : literalsOf(n, kept) });
+        if (root === "describe") next = [...path, title];
+      }
+    }
+    const callee = n.k === "CallExpression" ? fld(n, "expression") : undefined;
+    for (const c of n.c) visit(c, next, c === callee);
+  };
+  visit(tree, [], false);
+  return out;
+};
+const tallyOf = (xs) => {
+  const counts = new Map();
+  for (const x of xs) counts.set(x, (counts.get(x) ?? 0) + 1);
+  return counts;
+};
+const countOf = (xs, x) => xs.filter((y) => y === x).length;
+/** The `rows --inventory` text: per file its titles in source order with their nesting, line and assertion count. */
+const inventoryText = (base) =>
+  [...base].flatMap(([file, calls]) => {
+    const kinds = tallyOf(calls.map((c) => c.kind));
+    const asserted = calls.reduce((n, c) => n + c.assertions.length, 0);
+    return [
+      `${file}: ${calls.length} titles (${[...TEST_ROOTS].filter((k) => kinds.has(k) || ["describe", "it", "test"].includes(k)).map((k) => `${kinds.get(k) ?? 0} ${k}`).join(", ")}), ${asserted} assertions`,
+      ...calls.map((c) => `  ${String(c.line).padStart(4)}  ${[...c.path.map(() => "describe"), c.kind].join(" > ")} :: ${c.title}  [${c.assertions.length} assertions]`),
+    ];
+  });
+
+// ---- the late modes: the rows ledger ----
+
+const ROWS_MD = `${D}98-ROWS.md`;
+/** The eleven title-bearing test files the ledger is born with: the three static edits and the predicted keyed set. */
+const ROW_FILES = [
+  ...EDITED_TESTS_STATIC,
+  "packages/core/test/PortAccess.test.ts",
+  "packages/core/test/PortFacts.characterisation.test.ts",
+  "packages/core/test/PortRemote.test.ts",
+  "packages/core/test/LeafRowAgreement.test.ts",
+  "packages/core/test/DecisionHistory.test.ts",
+  "packages/core/test/SignatureHistory.test.ts",
+  "packages/core/test/Evaluate.test.ts",
+  "features/features/port-calls/port-calls.steps.test.ts",
+];
+/** A title-bearing test file: a vitest or tstyche file under a package's tests or the acceptance suite. */
+const TITLE_FILE = /^(?:packages\/[^/]+\/test|features)\/.*\.(?:test|tst)\.tsx?$/;
+const ROW_FATES = ["open", "kept", "retargeted", "renamed", "moved", "deleted"];
+/** The one changed expectation the run rules allow: the refused-on-decode payload the fix commit moves to a round-trip row. */
+const ALLOWED_LITERAL_CHANGE = { file: "packages/core/test/SinkCodec.test.ts", title: "a decode refuses an error payload missing a field its tag requires", literal: '{ _tag: "MissingResourceId" }' };
+
+/** The text of a ledger cell wholly wrapped in one code span (of any backtick count), without it. */
+const unwrapCell = (s) => {
+  const m = /^(`+) ?([\s\S]*?) ?\1$/.exec(s);
+  return m === null || m[2].includes(m[1]) ? s : m[2];
+};
+/** The cells of a ledger table line: `\|` is a pipe inside a cell. */
+const ledgerCells = (line) =>
+  line
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/\|$/, "")
+    .split(/(?<!\\)\|/)
+    .map((c) => c.replaceAll("\\|", "|").trim());
+/** An assertion as the ledger and the reader compare it: a code span stripped, whitespace collapsed, no closing semicolon. */
+const normalizeAssertion = (s) => collapse(unwrapCell(s)).replace(/;$/, "");
+/**
+ * The four tables of the ledger, each named by its header line: `base` (`| File | Base title | Fate | Target or reason |`),
+ * `added` (`| File | Added title | Reason |`), `cited` (`| Outcome or skip | Cited title | File |`) and `removed` (`| File | Title |
+ * Removed assertion | Reason |`); `path` the judged file the File cell names (by path or by name) or undefined. A line of a table
+ * that has the wrong number of cells, or that follows no header, is `malformed`.
+ */
+const ledgerTables = (md, files) => {
+  const pathOf = (file) => files.find((p) => p === unwrapCell(file) || basename(p) === unwrapCell(file));
+  const out = { base: [], added: [], cited: [], removed: [], malformed: [] };
+  let cur;
+  for (const line of md.split("\n")) {
+    if (!line.startsWith("|")) {
+      cur = undefined;
+      continue;
+    }
+    const cells = ledgerCells(line);
+    if (cells.every((x) => /^:?-+:?$/.test(x))) continue;
+    const [a, b, c] = cells;
+    if (a === "File" && b === "Base title") cur = "base";
+    else if (a === "File" && b === "Added title") cur = "added";
+    else if (a === "Outcome or skip" && b === "Cited title") cur = "cited";
+    else if (a === "File" && b === "Title" && c === "Removed assertion") cur = "removed";
+    else if (cur === "base" && cells.length === 4) out.base.push({ path: pathOf(a), file: unwrapCell(a), title: unwrapCell(b), fate: unwrapCell(c), target: cells[3] });
+    else if (cur === "added" && cells.length === 3) out.added.push({ path: pathOf(a), file: unwrapCell(a), title: unwrapCell(b), reason: c });
+    else if (cur === "cited" && cells.length === 3) out.cited.push({ outcome: unwrapCell(a), title: unwrapCell(b), file: unwrapCell(c) });
+    else if (cur === "removed" && cells.length === 4) out.removed.push({ path: pathOf(a), file: unwrapCell(a), title: unwrapCell(b), text: normalizeAssertion(c), reason: cells[3] });
+    else out.malformed.push(line.trim());
+  }
+  return out;
+};
+/**
+ * Reasons the ledger is not the base titles with their fates, the added titles, the cited rows and the removed assertions, in both
+ * directions:
+ *   - a base title without exactly its rows, a row for a title the base did not hold or for a file the ledger does not judge, an
+ *     unknown fate, a `renamed` or `moved` fate with no target that exists, a fate the tree does not bear out, an `open` fate once the
+ *     title changed (with `close`, an `open` fate at all for a file `changed` holds; a byte-identical file keeps it), or an added
+ *     title the second table does not list exactly;
+ *   - an assertion lost with no table-four row, and a table-four row that is not exact (a line still in the title and a line gone
+ *     with no row both fail);
+ *   - a literal expectation of a `kept` or `open` title that changed value: a literal its body held at phase_base with fewer copies
+ *     now, but for `allowed` (the one payload the run rules let the fix commit move), named by its file and title;
+ *   - a cited row whose title is not in its file.
+ * `base` and `head` map each judged file to its `titleCalls` (a file new since phase_base has no base entry, so every title it holds
+ * is an added one); `targetCalls(file)` reads the calls of the file a `moved` fate or a cited row names, or undefined. A file of
+ * `required` must exist at phase_base with a title. An empty ledger is refused.
+ */
+const judgeRows = ({ md, base, head, close, targetCalls, files, required = ROW_FILES, changed = new Set(), allowed = ALLOWED_LITERAL_CHANGE }) => {
+  if (md === undefined || md.trim() === "") return [`${ROWS_MD} does not exist or is empty`];
+  const bad = [];
+  const { base: rows, added, cited, removed, malformed } = ledgerTables(md, files);
+  for (const line of malformed) bad.push(`${ROWS_MD} has a table line that is no row of its table: ${line}`);
+  for (const r of [...rows, ...added, ...removed]) if (r.path === undefined) bad.push(`${ROWS_MD} has a row for ${r.file}, which is no test file the ledger judges`);
+  const named = (calls, title) => calls.filter((c) => c.title === title);
+  const bodiesOf = (calls, title) => named(calls, title).map((c) => c.body);
+  const assertionsAt = (calls, title) => named(calls, title).flatMap((c) => c.assertions);
+  const landedOf = (r, now) => {
+    const target = unwrapCell(r.target);
+    if (r.fate === "renamed") return named(now, target);
+    if (r.fate === "moved") {
+      const m = /^(\S.*?) :: (\S.*)$/.exec(target);
+      const calls = m === null ? undefined : targetCalls(unwrapCell(m[1]));
+      return calls === undefined ? undefined : named(calls, unwrapCell(m[2]));
+    }
+    return r.fate === "deleted" ? [] : named(now, r.title);
+  };
+  for (const path of files) {
+    const f = basename(path);
+    const atBase = base.get(path);
+    if (required.includes(path) && (atBase === undefined || atBase.length === 0)) {
+      bad.push(atBase === undefined ? `${path} does not exist at phase_base` : `${path} holds no title at phase_base`);
+      continue;
+    }
+    const was = atBase ?? [];
+    const mine = rows.filter((r) => r.path === path);
+    const wanted = tallyOf(was.map((c) => c.title));
+    const given = tallyOf(mine.map((r) => r.title));
+    for (const [t, n] of wanted) if ((given.get(t) ?? 0) !== n) bad.push(`${ROWS_MD} has ${given.get(t) ?? 0} rows for the base title of ${f}: ${t}${n > 1 ? ` (${n} at phase_base)` : ""}`);
+    for (const t of given.keys()) if (!wanted.has(t)) bad.push(`${ROWS_MD} has a row for a title ${f} did not hold at phase_base: ${t}`);
+    const now = head.get(path) ?? [];
+    for (const r of mine) {
+      const where = `the row of ${f}: ${r.title}`;
+      const target = unwrapCell(r.target);
+      const bodied = !was.some((c) => c.title === r.title && c.kind === "describe");
+      const landed = ROW_FATES.includes(r.fate) ? landedOf(r, now) : [];
+      if (!ROW_FATES.includes(r.fate)) bad.push(`${where} has the fate ${r.fate}, not one of ${ROW_FATES.join(", ")}`);
+      else if (r.fate === "open") {
+        if (close && changed.has(path)) bad.push(`${where} is still open and ${f} changed since phase_base`);
+        else if (JSON.stringify(bodiesOf(was, r.title)) !== JSON.stringify(bodiesOf(now, r.title))) bad.push(`${where} is open and its title changed in ${f}`);
+      } else if (r.fate === "kept" || r.fate === "retargeted") {
+        if (landed.length === 0) bad.push(`${where} says ${r.fate} and the title is not in ${f} now`);
+        else if (r.fate === "retargeted" && bodied && JSON.stringify(bodiesOf(was, r.title)) === JSON.stringify(bodiesOf(now, r.title))) bad.push(`${where} says retargeted and its body is unchanged`);
+      } else if (r.fate === "renamed") {
+        if (target === "") bad.push(`${where} says renamed and names no new title`);
+        else {
+          if (named(now, r.title).length > 0) bad.push(`${where} says renamed and the old title is still in ${f}`);
+          if (landed.length === 0) bad.push(`${where} says renamed to ${target}, which is not in ${f} now`);
+        }
+      } else if (r.fate === "moved") {
+        const m = /^(\S.*?) :: (\S.*)$/.exec(target);
+        if (m === null) bad.push(`${where} says moved and names no target as <file> :: <title>`);
+        else if (landed === undefined || landed.length === 0) bad.push(`${where} says moved to ${m[1]} :: ${m[2]}, which does not exist`);
+      } else if (r.target.trim() === "") bad.push(`${where} says deleted and gives no reason`);
+      else if (!/`[^`]+`/.test(r.target)) bad.push(`${where} says deleted and names no holder of the property in backticks`);
+      if (landed !== undefined && landed.length > 0 && r.fate !== "deleted") {
+        const was1 = assertionsAt(was, r.title);
+        const now1 = landed.flatMap((c) => c.assertions);
+        const mineRemoved = removed.filter((x) => x.path === path && x.title === r.title);
+        if (r.fate !== "open" && now1.length < was1.length - mineRemoved.length) bad.push(`${where} lost ${was1.length - mineRemoved.length - now1.length} assertion(s) with no table-four row: ${was1.length} at phase_base, ${now1.length} now, ${mineRemoved.length} named in table four`);
+        if (r.fate === "kept" || r.fate === "open") {
+          for (const t of new Set(was1)) if (countOf(now1, t) < countOf(was1, t) - mineRemoved.filter((x) => x.text === t).length) bad.push(`${where} says ${r.fate} and lost the assertion: ${t}`);
+          const litWas = named(was, r.title).flatMap((c) => c.literals);
+          const litNow = landed.flatMap((c) => c.literals);
+          const free = path === allowed.file && r.title === allowed.title;
+          for (const t of new Set(litWas)) if (countOf(litNow, t) < countOf(litWas, t) && !(free && t === allowed.literal)) bad.push(`${where} says ${r.fate} and its literal expectation changed value in ${path}: ${t}`);
+        }
+      }
+    }
+    // The titles the file gained: what it holds now beyond its base titles, less each rename's target; the second table lists exactly those.
+    const gained = tallyOf(now.map((c) => c.title));
+    for (const [t, n] of wanted) gained.set(t, (gained.get(t) ?? 0) - n);
+    for (const r of mine) if (r.fate === "renamed" && unwrapCell(r.target) !== "") gained.set(unwrapCell(r.target), (gained.get(unwrapCell(r.target)) ?? 0) - 1);
+    const listed = tallyOf(added.filter((a) => a.path === path).map((a) => a.title));
+    for (const [t, n] of gained) if (n > 0 && (listed.get(t) ?? 0) !== n) bad.push(`${ROWS_MD} lists ${listed.get(t) ?? 0} of the ${n} copies of the title ${f} gained: ${t}`);
+    for (const t of listed.keys()) if ((gained.get(t) ?? 0) <= 0) bad.push(`${ROWS_MD} lists an added title ${f} did not gain: ${t}`);
+  }
+  // Table four, judged row by row against what phase_base and HEAD hold.
+  const judged = new Set();
+  for (const r of removed) {
+    if (r.path === undefined) continue;
+    const f = basename(r.path);
+    const where = `the table-four row of ${f}: ${r.title}`;
+    const fates = rows.filter((x) => x.path === r.path && x.title === r.title);
+    if (fates.length === 0) {
+      bad.push(`${where} names a title that is no base title of ${f}`);
+      continue;
+    }
+    const barred = fates.find((x) => x.fate === "deleted" || x.fate === "open");
+    if (barred !== undefined) {
+      bad.push(`${where} names a title whose fate is ${barred.fate}, which loses no assertion by a row`);
+      continue;
+    }
+    const was1 = assertionsAt(base.get(r.path) ?? [], r.title);
+    if (!was1.includes(r.text)) {
+      bad.push(`${where} names an assertion the title did not hold at phase_base: ${r.text}`);
+      continue;
+    }
+    const key = `${r.path}\0${r.title}\0${r.text}`;
+    if (judged.has(key)) continue;
+    judged.add(key);
+    const k = removed.filter((x) => x.path === r.path && x.title === r.title && x.text === r.text).length;
+    const b = countOf(was1, r.text);
+    if (k > b) {
+      bad.push(`${where} is written ${k} times for an assertion the title held ${b} time(s): ${r.text}`);
+      continue;
+    }
+    const landed = (() => {
+      const fate = fates[0];
+      const target = unwrapCell(fate.target);
+      if (fate.fate === "renamed") return named(head.get(r.path) ?? [], target);
+      if (fate.fate === "moved") {
+        const m = /^(\S.*?) :: (\S.*)$/.exec(target);
+        const calls = m === null ? undefined : targetCalls(unwrapCell(m[1]));
+        return calls === undefined ? undefined : named(calls, unwrapCell(m[2]));
+      }
+      return named(head.get(r.path) ?? [], r.title);
+    })();
+    if (landed === undefined || landed.length === 0) continue;
+    const c = countOf(landed.flatMap((x) => x.assertions), r.text);
+    if (c > b - k) bad.push(`${where} names an assertion still in the title: ${c} cop${c === 1 ? "y" : "ies"} now, ${b - k} expected after ${k} removal(s): ${r.text}`);
+    else if (c < b - k) bad.push(`${where} names ${k} removal(s) of an assertion the title lost ${b - c} time(s): ${r.text}`);
+  }
+  for (const r of cited) {
+    const calls = targetCalls(r.file);
+    if (calls === undefined) bad.push(`${ROWS_MD} cites ${r.file}, which is no test file of the repository`);
+    else if (named(calls, r.title).length === 0) bad.push(`${ROWS_MD} cites ${r.title}, which is not in ${r.file}`);
+  }
+  return [...new Set(bad)];
+};
+/** The one title-bearing test file a ledger cell names, by path or by its unique name among `candidates`, or undefined. */
+const resolveTitleFile = (cell, candidates) => {
+  const name = unwrapCell(cell);
+  if (candidates.includes(name)) return name;
+  const found = candidates.filter((p) => basename(p) === name);
+  return found.length === 1 ? found[0] : undefined;
+};
+const rowsMode = (args) => {
+  const usage = ["usage: rows [--inventory [<file>]|--close]"];
+  const inventory = args[0] === "--inventory";
+  if (inventory ? args.length > 2 : args.length > 1 || (args.length === 1 && args[0] !== "--close")) return fail(usage);
+  const base = readBase();
+  if (inventory) {
+    const files = args.length === 2 ? [args[1]] : ROW_FILES;
+    const texts = files.map((p) => showAt(base, p));
+    const gone = files.filter((_p, i) => texts[i] === undefined);
+    if (gone.length > 0) return fail(gone.map((p) => `${p} does not exist at phase_base`));
+    const parsed = parsedFiles(new Map(files.map((p, i) => [p, texts[i]])));
+    const calls = new Map(files.map((p) => [p, titleCalls(parsed.get(p).tree, parsed.get(p).text)]));
+    const empty = files.filter((p) => calls.get(p).length === 0);
+    if (empty.length > 0) return fail(empty.map((p) => `${p} holds no title at phase_base`));
+    const all = [...calls.values()].flat();
+    return console.log([...inventoryText(calls), `total: ${all.length} titles, ${all.reduce((n, c) => n + c.assertions.length, 0)} assertions in ${calls.size} files at phase_base`].join("\n"));
+  }
+  const md = maybe(ROWS_MD);
+  if (md === undefined || md.trim() === "") return fail([`${ROWS_MD} does not exist or is empty`]);
+  const roots = ["packages", "features"];
+  const changed = new Set([...lines(git("diff", "--name-only", "--no-renames", base, "--", ...roots)), ...lines(git("ls-files", "--others", "--exclude-standard", "--", ...roots))]);
+  const candidates = sorted(new Set([...lines(git("ls-tree", "-r", "--name-only", base, "--", ...roots)), ...lines(git("ls-files", "--cached", "--others", "--exclude-standard", "--", ...roots))].filter((p) => TITLE_FILE.test(p))));
+  const cells = ledgerTables(md, []);
+  const named = [...cells.base, ...cells.added, ...cells.removed].flatMap((r) => resolveTitleFile(r.file, candidates) ?? []);
+  const files = sorted(new Set([...ROW_FILES, ...[...changed].filter((p) => TITLE_FILE.test(p)), ...named]));
+  const baseTexts = new Map(files.flatMap((p) => {
+    const t = showAt(base, p);
+    return t === undefined ? [] : [[`base:${p}`, t]];
+  }));
+  const headTexts = new Map(files.flatMap((p) => {
+    const t = maybe(p);
+    return t === undefined ? [] : [[`head:${p}`, t]];
+  }));
+  const parsed = parsedFiles(new Map([...baseTexts, ...headTexts].map(([k, t]) => [k, t])));
+  const callsAt = (side) => new Map(files.flatMap((p) => (parsed.has(`${side}:${p}`) ? [[p, titleCalls(parsed.get(`${side}:${p}`).tree, parsed.get(`${side}:${p}`).text)]] : [])));
+  const baseCalls = callsAt("base");
+  const headCalls = callsAt("head");
+  const targetCalls = (name) => {
+    const path = resolveTitleFile(name, candidates);
+    if (path === undefined) return undefined;
+    if (headCalls.has(path)) return headCalls.get(path);
+    const text = maybe(path);
+    if (text === undefined) return undefined;
+    const [tree] = astOf([{ ext: extOf(path), text }]);
+    return titleCalls(tree, text);
+  };
+  const close = args[0] === "--close";
+  const titles = [...baseCalls.values()].reduce((n, calls) => n + calls.length, 0);
+  return done(judgeRows({ md, base: baseCalls, head: headCalls, close, targetCalls, files, changed }), `rows: ${titles} base titles of ${files.length} files, each with its fate, every assertion and literal kept or named${close ? ", none open in a changed file" : ""}, the added titles listed`);
+};
+
+// ---- the late modes: the shape of the slice and the keyed landing, and the names no call site spells ----
+
+const CORE_SRC = "packages/core/src/";
+const coreSrc = (name) => `${CORE_SRC}${name}`;
+/** The five port descriptions and the module each is declared in. */
+const PORT_DESCRIPTIONS = new Map([
+  ["attributeResolverPort", "AttributeResolver.ts"],
+  ["customPredicatePort", "CustomPredicate.ts"],
+  ["decisionHistoryPort", "DecisionHistory.ts"],
+  ["relationshipResolverPort", "RelationshipResolver.ts"],
+  ["signatureHistoryPort", "SignatureHistory.ts"],
+]);
+/** The three descriptions of a resource-scoped port, each of which states the name its leaves ask about from the refactor on. */
+const SCOPED_DESCRIPTIONS = ["decisionHistoryPort", "relationshipResolverPort", "signatureHistoryPort"];
+/** The modules of `packages/core/src` that hold or read a port: `ScopedLeaf.ts` imports none of them, so it stays a leaf. */
+const PORT_MODULES = [...PORT_DESCRIPTIONS.values(), "PortAccess.ts", "Ports.ts", "PortDerivation.ts", "PortDoubles.ts", "PortRemote.ts", "PortServing.ts", "PortDefault.ts"];
+/** The five port reads; on `verdict: lands` the keyed table replaces every one. */
+const READ_NAMES = ["readAttribute", "askActed", "askRelationship", "askCustom", "askSignature"];
+/** The leaf members the base passes as the missing-resource name, and which no call site passes from the refactor on. */
+const LEAF_MEMBERS = ["event", "relation", "meaning"];
+/** The calls `names` judges, found by callee name over the whole package, so a moved call is still seen. */
+const NAME_SITES = ["readScoped", "requireResourceId"];
+const SHAPE_STAGES = ["base", "refactor", "fix", "keyed"];
+const atLeast = (stage, s) => SHAPE_STAGES.indexOf(stage) >= SHAPE_STAGES.indexOf(s);
+/**
+ * The stage the history has reached: `keyed` once the keyed commit exists under `verdict: lands`, `fix` once the fix commit
+ * exists, `refactor` once the refactor commit exists, `base` before. A tree with uncommitted changes under `packages/core/src` is
+ * the landing of the next stage being made (each landing's plan runs `shape` and `names` before its commit), so it is judged as
+ * that stage; after the fix the next stage exists only on `verdict: lands`.
+ */
+const stageOf = (h, verdict, dirty) => {
+  const reached = oneCommit(h, KEYED_SUBJECT) !== undefined && verdict === "lands" ? "keyed" : oneCommit(h, FIX_SUBJECT) !== undefined ? "fix" : oneCommit(h, REFACTOR_SUBJECT) !== undefined ? "refactor" : "base";
+  if (!dirty) return reached;
+  return { base: "refactor", refactor: "fix", fix: verdict === "lands" ? "keyed" : "fix", keyed: "keyed" }[reached];
+};
+/** Each call of `name` under `under` across `files`, as `{ file, line, args }`, an argument `{ k, name, text }`. */
+const siteCalls = (files, name, under = CORE_SRC) =>
+  [...files].flatMap(([file, { tree, text }]) =>
+    file.startsWith(under)
+      ? callsNamedIn(tree, name).map((n) => ({
+          file,
+          line: lineIndex(text)(n.s),
+          args: fldAll(n, "arguments").map((a) => ({ k: a.k, name: a.k === "PropertyAccessExpression" ? nameOfNode(a) : a.k === "Identifier" ? a.t : undefined, text: textAt(text, a) })),
+        }))
+      : [],
+  );
+/** Whether an argument passes the leaf's name: a property access on `event`, `relation` or `meaning`, or the identifier `relation`. */
+const passesName = (a) => (a.k === "PropertyAccessExpression" && LEAF_MEMBERS.includes(a.name)) || (a.k === "Identifier" && a.name === "relation");
+/**
+ * Reasons the source is not at the stage the history has reached, each naming its file and declaration. `files` maps a path of
+ * `packages/*\/src` to its `{ tree, text }`. At every stage `ScopedLeaf.ts` imports no port module and imports `PortDescription.ts`
+ * only as a type, and `servePortRead` keeps `Effect.withSpan(d.span)`. At the base: three `readScoped` calls pass a leaf member,
+ * `readScoped` takes `relation`, every `requireResourceId` signature takes `relation: string`, and no description states a name.
+ * From the refactor: `ScopedName` exported from `PortDescription.ts`, exactly the three scoped descriptions typed as an intersection
+ * with `ScopedName<…>` and stating `leafName` once each, the two unscoped ones stating none, `readScoped` (where it remains) with no
+ * `relation`. From the fix: `MissingResourceId.relation` is `Schema.optional(Schema.String)` (before it, `Schema.String`) and
+ * `isName` is `Schema.is(Schema.String)`, declared once. At `keyed`: no read name declared or exported anywhere; before it, the
+ * five declared and exported in `PortAccess.ts` as at the base.
+ */
+const judgeShape = ({ stage, files }) => {
+  const bad = [];
+  const need = (name) => {
+    const f = files.get(coreSrc(name));
+    if (f === undefined) bad.push(`${coreSrc(name)} does not exist`);
+    return f;
+  };
+  const leaf = need("ScopedLeaf.ts");
+  if (leaf !== undefined) {
+    for (const imp of statementsOf(leaf.tree).filter((s) => s.k === "ImportDeclaration")) {
+      const spec = fld(imp, "moduleSpecifier")?.t ?? "";
+      if (PORT_MODULES.includes(basename(spec))) bad.push(`${coreSrc("ScopedLeaf.ts")} imports ${spec}, a port module: it stays a leaf`);
+      if (basename(spec) === "PortDescription.ts" && fld(imp, "importClause")?.ty !== true) bad.push(`${coreSrc("ScopedLeaf.ts")} imports ${spec} as a value: its import of PortDescription.ts is import type`);
+    }
+  }
+  const access = need("PortAccess.ts");
+  const serve = [...files].flatMap(([file, f]) => declsNamed(f.tree, "servePortRead").map((d) => ({ file, f, d })));
+  if (serve.length !== 1) bad.push(`servePortRead is declared ${serve.length} times in packages/*/src, not once`);
+  else if (!someNode(serve[0].d, (n) => n.k === "CallExpression" && textAt(serve[0].f.text, fld(n, "expression")) === "Effect.withSpan" && fldAll(n, "arguments").map((a) => textAt(serve[0].f.text, a)).join(", ") === "d.span")) bad.push(`servePortRead (${serve[0].file}) does not keep Effect.withSpan(d.span)`);
+  if (access !== undefined) {
+    const [rs] = declsNamed(access.tree, "readScoped");
+    const fn = rs === undefined ? undefined : unwrapped(fld(rs, "initializer"));
+    const params = fn === undefined ? undefined : fldAll(fn, "parameters").map((p) => nameOfNode(p));
+    if (params === undefined) {
+      if (stage !== "keyed") bad.push(`${coreSrc("PortAccess.ts")} declares no readScoped function`);
+    } else if (atLeast(stage, "refactor") && params.includes("relation")) bad.push(`readScoped (${coreSrc("PortAccess.ts")}) keeps its relation parameter: the name is the description's from the refactor on`);
+    else if (stage === "base" && !params.includes("relation")) bad.push(`readScoped (${coreSrc("PortAccess.ts")}) takes no relation parameter, which the base form passes`);
+  }
+  if (stage === "base") {
+    const calls = siteCalls(files, "readScoped");
+    const passing = calls.filter((c) => c.args.length > 0 && passesName(c.args.at(-1)) && c.args.at(-1).k === "PropertyAccessExpression");
+    if (calls.length !== 3 || passing.length !== 3) bad.push(`the base form has three readScoped calls passing a leaf member last; this tree has ${calls.length} calls, ${passing.length} passing one`);
+    const signatures = leaf === undefined ? [] : statementsOf(leaf.tree).filter((s) => s.k === "FunctionDeclaration" && nameOfNode(s) === "requireResourceId");
+    if (signatures.length === 0) bad.push(`${coreSrc("ScopedLeaf.ts")} declares no requireResourceId`);
+    for (const s of signatures) {
+      const relation = fldAll(s, "parameters").find((p) => nameOfNode(p) === "relation");
+      if (relation === undefined || fld(relation, "type") === undefined || textAt(leaf.text, fld(relation, "type")) !== "string") bad.push(`requireResourceId (${coreSrc("ScopedLeaf.ts")}:${lineIndex(leaf.text)(s.s)}) does not take relation: string, as the base form does`);
+    }
+  }
+  if (atLeast(stage, "refactor")) {
+    const pd = need("PortDescription.ts");
+    if (pd !== undefined && !topDecls(pd.tree).declared.some((d) => d.name === "ScopedName" && d.exported)) bad.push(`${coreSrc("PortDescription.ts")} exports no ScopedName`);
+  }
+  const namesScoped = (type) => type !== undefined && someNode(type, (n) => n.k === "TypeReference" && fld(n, "typeName")?.t === "ScopedName");
+  for (const [desc, module] of PORT_DESCRIPTIONS) {
+    const f = need(module);
+    if (f === undefined) continue;
+    const [d] = declsNamed(f.tree, desc);
+    if (d === undefined) {
+      bad.push(`${coreSrc(module)} declares no ${desc}`);
+      continue;
+    }
+    const type = fld(d, "type");
+    const init = fld(d, "initializer");
+    const leafNames = init === undefined ? 0 : nodesWhere(init, (n) => ["PropertyAssignment", "ShorthandPropertyAssignment", "MethodDeclaration"].includes(n.k) && nameOfNode(n) === "leafName").length;
+    const where = `${desc} (${coreSrc(module)})`;
+    if (atLeast(stage, "refactor") && SCOPED_DESCRIPTIONS.includes(desc)) {
+      if (type?.k !== "IntersectionType" || !namesScoped(type)) bad.push(`${where} is not typed as an intersection with ScopedName<…>`);
+      if (leafNames !== 1) bad.push(`${where} states leafName ${leafNames} times, not once`);
+    } else {
+      if (namesScoped(type)) bad.push(`${where} is typed with ScopedName, which ${stage === "base" ? "the base form has not" : "only a scoped port's description is"}`);
+      if (leafNames !== 0) bad.push(`${where} states leafName ${leafNames} time(s), where ${stage === "base" ? "the base form states none" : "an unscoped port's description states none"}`);
+    }
+  }
+  const errors = need("Errors.ts");
+  if (errors !== undefined) {
+    const cls = statementsOf(errors.tree).find((s) => s.k === "ClassDeclaration" && nameOfNode(s) === "MissingResourceId");
+    const rel = cls === undefined ? undefined : nodesWhere(cls, (n) => n.k === "PropertyAssignment" && nameOfNode(n) === "relation")[0];
+    const value = rel === undefined || fld(rel, "initializer") === undefined ? undefined : textAt(errors.text, fld(rel, "initializer"));
+    const want = atLeast(stage, "fix") ? "Schema.optional(Schema.String)" : "Schema.String";
+    if (value !== want) bad.push(`MissingResourceId.relation (${coreSrc("Errors.ts")}) is ${value ?? "not declared"}, not ${want}`);
+  }
+  if (atLeast(stage, "fix")) {
+    const isNames = [...files].flatMap(([file, f]) => (file.startsWith(CORE_SRC) ? nodesWhere(f.tree, (n) => n.k === "VariableDeclaration" && nameOfNode(n) === "isName").map((d) => ({ file, f, d })) : []));
+    if (isNames.length !== 1) bad.push(`isName is declared ${isNames.length} times in packages/core/src, not once`);
+    else if (fld(isNames[0].d, "initializer") === undefined || textAt(isNames[0].f.text, fld(isNames[0].d, "initializer")) !== "Schema.is(Schema.String)") bad.push(`isName (${isNames[0].file}) is not Schema.is(Schema.String)`);
+  }
+  if (stage === "keyed") {
+    for (const [file, f] of files) {
+      const { declared, exportedNames } = topDecls(f.tree);
+      for (const d of declared) if (READ_NAMES.includes(d.name)) bad.push(`${file} declares ${d.name}, a read the keyed table replaces`);
+      for (const name of exportedNames) if (READ_NAMES.includes(name)) bad.push(`${file} exports ${name}, a read the keyed table replaces`);
+    }
+  } else if (access !== undefined) {
+    const declared = topDecls(access.tree).declared;
+    for (const name of READ_NAMES) if (!declared.some((d) => d.name === name && d.exported)) bad.push(`${coreSrc("PortAccess.ts")} does not declare and export ${name}, as the base does and every stage before the keyed landing keeps`);
+  }
+  return bad;
+};
+/** The words a count is written with in the evidence's `## Plan 03` block. */
+const COUNT_WORDS = { once: 1, twice: 2, "one times": 1, "two times": 2, "three times": 3, "four times": 4, "five times": 5, "six times": 6 };
+/** The site the third probe count names: the site refusal's read of the leaf's event. */
+const EVENT_SITE = "isEvent(leaf.event)";
+/**
+ * The base counts the `## Plan 03` block of the evidence records, as a Map from a site (`readScoped`, `requireResourceId`,
+ * `isEvent(leaf.event)`) to `{ count, args, files }`: per bullet, the first code span is the site, the count word its count, the
+ * code spans that are a leaf member or `relation` the arguments it records and the `.ts` code spans its files. Undefined when the
+ * block does not exist.
+ */
+const planThreeCounts = (evidence) => {
+  const at = (evidence ?? "").search(/^## Plan 03\s*$/m);
+  if (at < 0) return undefined;
+  const rest = evidence.slice(at + 3);
+  const end = rest.search(/^## /m);
+  const block = end < 0 ? rest : rest.slice(0, end);
+  const out = new Map();
+  for (const bullet of block.split(/\n(?=- )/).filter((b) => b.startsWith("- ")).map(collapse)) {
+    const ticks = [...bullet.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+    const word = /\b(once|twice|(?:one|two|three|four|five|six) times)\b/.exec(bullet)?.[1];
+    if (ticks.length === 0 || word === undefined) continue;
+    out.set(ticks[0], { count: COUNT_WORDS[word], args: sorted(ticks.filter((t) => /^(?:leaf\.\w+|relation)$/.test(t))), files: sorted(new Set(ticks.filter((t) => t.endsWith(".ts")))) });
+  }
+  return out;
+};
+/** The facts `names` judges in `packages/core/src`: each site's calls, the `MissingResourceId` constructions, and the event reads. */
+const nameFacts = (files) => {
+  const news = [];
+  for (const [file, { tree, text }] of files) {
+    if (!file.startsWith(CORE_SRC)) continue;
+    walkTree(tree, (n, up) => {
+      if (n.k === "NewExpression" && fld(n, "expression")?.t === "MissingResourceId") news.push({ file, line: lineIndex(text)(n.s), inside: up.some((a) => a.k === "FunctionDeclaration" && nameOfNode(a) === "requireResourceId" && fld(a, "body") !== undefined) });
+    });
+  }
+  return {
+    sites: new Map(NAME_SITES.map((s) => [s, siteCalls(files, s)])),
+    events: siteCalls(files, "isEvent").filter((c) => c.args.map((a) => a.text).join(", ") === "leaf.event"),
+    news,
+  };
+};
+/**
+ * Reasons the names are wrong at the stage reached. From the refactor on: a `readScoped` or `requireResourceId` call passing a
+ * leaf member or `relation`, a `MissingResourceId` built outside `requireResourceId`'s body, an `isEvent(leaf.event)` read in
+ * `DecisionHistory.ts`. Before it: the counts the `## Plan 03` block records (each site's calls, the argument it passes as the
+ * name, `readScoped`'s last and `requireResourceId`'s third, and their files).
+ */
+const judgeNames = ({ refactored, facts, counts }) => {
+  const bad = [];
+  if (refactored) {
+    for (const [site, calls] of facts.sites) for (const c of calls) for (const a of c.args) if (passesName(a)) bad.push(`${c.file}:${c.line}: ${site} passes ${a.text}, the leaf's name, which only the port's description states`);
+    for (const n of facts.news) if (!n.inside) bad.push(`${n.file}:${n.line} builds a MissingResourceId outside requireResourceId's body`);
+    for (const c of facts.events) if (basename(c.file) === "DecisionHistory.ts") bad.push(`${c.file}:${c.line} reads isEvent(leaf.event): the name is the description's`);
+    return bad;
+  }
+  if (counts === undefined) return [`${D}98-RED-EVIDENCE.md holds no ## Plan 03 block of the base counts`];
+  const measured = new Map([
+    ["readScoped", facts.sites.get("readScoped").map((c) => ({ file: c.file, arg: c.args.at(-1)?.text }))],
+    ["requireResourceId", facts.sites.get("requireResourceId").map((c) => ({ file: c.file, arg: c.args[2]?.text }))],
+    [EVENT_SITE, facts.events.map((c) => ({ file: c.file, arg: undefined }))],
+  ]);
+  for (const [site, got] of measured) {
+    const want = counts.get(site);
+    if (want === undefined) {
+      bad.push(`the ## Plan 03 block records no count for ${site}`);
+      continue;
+    }
+    const args = sorted(got.flatMap((g) => (g.arg === undefined ? [] : [g.arg])));
+    const files = sorted(new Set(got.map((g) => basename(g.file))));
+    if (got.length !== want.count) bad.push(`${site} is called ${got.length} times in packages/core/src, the ## Plan 03 block records ${want.count}`);
+    if (site !== EVENT_SITE && JSON.stringify(args) !== JSON.stringify(want.args)) bad.push(`${site} passes ${args.join(", ")} as the name, the ## Plan 03 block records ${want.args.join(", ")}`);
+    if (JSON.stringify(files) !== JSON.stringify(want.files)) bad.push(`${site} is called in ${files.join(", ")}, the ## Plan 03 block records ${want.files.join(", ")}`);
+  }
+  return bad;
+};
+/** Every source file of `packages/*\/src` in the working tree, read with one child. */
+const srcFilesNow = () => {
+  const paths = lines(git("ls-files", "--cached", "--others", "--exclude-standard", "--", "packages")).filter((p) => isSrc(p) && existsSync(p));
+  return parsedFiles(new Map(paths.map((p) => [p, readText(p)])));
+};
+/** The stage `shape` and `names` judge, read from the history, the verdict and whether `packages/core/src` has uncommitted changes. */
+const stageNow = () => {
+  const h = historyOf(readBase());
+  const verdict = verdictOf(h);
+  if (verdict === "malformed") return fail([`${BENCH_MD} at the verdict commit holds no single verdict line of the pinned form`]);
+  const dirty = git("status", "--porcelain", "--", CORE_SRC).trim() !== "";
+  return { h, verdict, dirty, stage: stageOf(h, verdict, dirty) };
+};
+const shapeMode = (args) => {
+  if (args.length > 0) return fail(["usage: shape"]);
+  const { stage, dirty } = stageNow();
+  return done(judgeShape({ stage, files: srcFilesNow() }), `shape: packages/core/src is at the ${stage} stage${dirty ? " (an uncommitted landing of it)" : ""}, as the history reaches`);
+};
+const namesMode = (args) => {
+  if (args.length > 0) return fail(["usage: names"]);
+  const { stage, dirty } = stageNow();
+  const refactored = atLeast(stage, "refactor");
+  return done(
+    judgeNames({ refactored, facts: nameFacts(srcFilesNow()), counts: planThreeCounts(maybe(EVIDENCE)) }),
+    refactored ? `names: no call of ${NAME_SITES.join(" or ")} passes the leaf's name, MissingResourceId is built only in requireResourceId and DecisionHistory.ts reads no isEvent(leaf.event)${dirty ? " (an uncommitted landing)" : ""}` : "names: the base counts are the ## Plan 03 block's",
+  );
+};
+
+// ---- the late modes: the typing pins and the typing gate ----
+
+const BASE_PINS_FILE = "packages/core/test/PortAccess.tst.ts";
+const INTERPRETER_LITERALS = ['"evaluate"', '"toPredicate"'];
+/** How each base pin's arguments become the keyed read's: an evaluator-only read gains `"evaluate"` first, an attribute read gains `undefined` last, an acted read is unchanged. */
+const ARG_MAP = { askRelationship: "evaluate-first", askCustom: "evaluate-first", askSignature: "evaluate-first", readAttribute: "undefined-last", askActed: "unchanged" };
+const mapArgs = (name, args) =>
+  ({
+    "evaluate-first": () => (INTERPRETER_LITERALS.includes(args[0]) ? args : ['"evaluate"', ...args]),
+    "undefined-last": () => [...args, "undefined"],
+    unchanged: () => args,
+  })[ARG_MAP[name]]();
+const PARAMS_SUBJECT = /^expect<Params<typeof (\w+)>>\(\)$/;
+/**
+ * The pins of a type-test file: every `expect(…).type….<matcher>(…)` call, as `{ neg, subject, expectation, args, inner, line }`:
+ * `subject` the `expect` call's text (a call subject normalised to `expect(<callee>(<args joined by ", ">))`), `expectation` the
+ * chain after it with its type arguments and no whitespace around a dot, `args` the matcher's arguments, each collapsed.
+ */
+const pinsOf = ({ tree, text }) => {
+  const kept = blank(text, true);
+  return nodesWhere(tree, (n) => n.k === "CallExpression").flatMap((n) => {
+    const names = [];
+    let cur = fld(n, "expression");
+    while (cur?.k === "PropertyAccessExpression") {
+      names.unshift(nameOfNode(cur));
+      cur = fld(cur, "expression");
+    }
+    if (cur?.k !== "CallExpression" || fld(cur, "expression")?.k !== "Identifier" || fld(cur, "expression").t !== "expect" || names[0] !== "type") return [];
+    const open = kept.indexOf("(", Math.max(fld(n, "expression").e, ...fldAll(n, "typeArguments").map((t) => t.e)));
+    const [first] = fldAll(cur, "arguments");
+    const inner = first?.k === "CallExpression" && fld(first, "expression")?.k === "Identifier" ? { name: fld(first, "expression").t, args: fldAll(first, "arguments").map((a) => textAt(kept, a)) } : undefined;
+    return [
+      {
+        neg: names.includes("not"),
+        subject: inner === undefined ? textAt(kept, cur) : `expect(${inner.name}(${inner.args.join(", ")}))`,
+        expectation: collapse(kept.slice(cur.e, open)).replace(/\s*\.\s*/g, "."),
+        args: fldAll(n, "arguments").map((a) => textAt(kept, a)),
+        inner,
+        line: lineIndex(text)(n.s),
+      },
+    ];
+  });
+};
+/** A base pin as the keyed read states it: a `Params<typeof X>` subject becomes `paramsOf(readLeaf)` with X's arguments mapped, an `X(…)` subject becomes `readLeaf(…)` with them mapped. */
+const mapPin = (p) => {
+  const m = PARAMS_SUBJECT.exec(p.subject);
+  if (m !== null && Object.hasOwn(ARG_MAP, m[1])) return { ...p, subject: "expect(paramsOf(readLeaf))", args: mapArgs(m[1], p.args) };
+  if (p.inner !== undefined && Object.hasOwn(ARG_MAP, p.inner.name)) return { ...p, subject: `expect(readLeaf(${mapArgs(p.inner.name, p.inner.args).join(", ")}))` };
+  return p;
+};
+const pinKey = (p) => JSON.stringify([p.neg, p.subject, p.expectation, p.args]);
+const pinText = (key) => {
+  const [neg, subject, expectation, args] = JSON.parse(key);
+  return `${neg ? "negative" : "positive"} ${subject}${expectation}(${args.join(", ")})`;
+};
+/**
+ * Reasons a variant's pins are not the base pins mapped: compared as an unordered multiset keyed by kind, subject, expectation and
+ * arguments, so a reordered file passes and a dropped, changed or added pin fails. Every mapped pin is in the variant as often as
+ * the base has it, no negative pin is in it that the mapping does not produce, and every negative pin of the variant has a
+ * positive twin with its subject. An empty base is a refusal.
+ */
+const judgeTyping = ({ base, variant }) => {
+  if (base.length === 0) return [`${BASE_PINS_FILE} holds no pin at the base pins commit`];
+  const bad = [];
+  const want = tallyOf(base.map(mapPin).map(pinKey));
+  const got = tallyOf(variant.map(pinKey));
+  for (const [k, n] of want) if ((got.get(k) ?? 0) < n) bad.push(`the base pin has ${got.get(k) ?? 0} variant pin(s) of equal expectation, not ${n}: ${pinText(k)}`);
+  for (const [k, n] of got) if (JSON.parse(k)[0] && n > (want.get(k) ?? 0)) bad.push(`the variant holds a negative pin the mapping does not produce: ${pinText(k)}`);
+  const positives = new Set(variant.filter((p) => !p.neg).map((p) => p.subject));
+  for (const p of variant.filter((x) => x.neg)) if (!positives.has(p.subject)) bad.push(`the variant's negative pin at line ${p.line} has no positive twin with the subject ${p.subject}`);
+  return [...new Set(bad)];
+};
+/** The commands of the typing gate, in order, each run in the clone with stdin closed; `--slice` adds the build and gate 14. */
+const TYPING_COMMANDS = [
+  ["pnpm", "exec", "tsc", "-b", "tsconfig.json"],
+  ["pnpm", "exec", "tsc", "-p", "tsconfig.test.json", "--noEmit"],
+  ["node", "scripts/run-tstyche.mjs"],
+  ["pnpm", "lint"],
+  ["pnpm", "circular"],
+  ["pnpm", "exec", "vitest", "run", "--project", "core", "--project", "http"],
+];
+const SLICE_COMMANDS = [["pnpm", "build"], ["node", "scripts/check-package-install.mjs"]];
+/**
+ * The typing gate's record: each command, its exit and its last five lines, then the pin comparison when one is given, then the
+ * last line `typing: pass` or `typing: fail (<the first command that failed>)` (`pins` when only the comparison failed). Every
+ * command runs whatever an earlier one exits, so the record says each one's state. `exec(argv)` answers `{ code, out, err }`.
+ */
+const typingGateText = ({ commands, exec, pins }) => {
+  const out = [];
+  let failed;
+  for (const argv of commands) {
+    const r = exec(argv);
+    const cmd = argv.join(" ");
+    out.push(`- ${cmd}: exit ${r.code}`, ...lines(stripAnsi(`${r.out}\n${r.err}`)).slice(-5).map((l) => `    ${l.trimEnd()}`));
+    if (r.code !== 0 && failed === undefined) failed = cmd;
+  }
+  if (pins !== undefined) {
+    out.push(`- pins: ${pins.length === 0 ? "pass" : "fail"}`, ...pins.map((r) => `    ${r}`));
+    if (pins.length > 0 && failed === undefined) failed = "pins";
+  }
+  out.push(failed === undefined ? "typing: pass" : `typing: fail (${failed})`);
+  return `${out.join("\n")}\n`;
+};
+/** The heavy runs a timed or full-suite run never starts beside: a `vitest bench`, a `stryker run` or the bench harness. */
+const HEAVY_RUN = /vitest bench|stryker run|scripts\/bench\/ab\.sh|(?:^|[\s/])ab\.sh\b/;
+/** The lines of a `ps -Ao pid=,command=` listing that are a heavy run. */
+const busyOf = (psText) => lines(psText).map((l) => l.trim()).filter((l) => HEAVY_RUN.test(l));
+const QUIET_POLL_SECONDS = 30;
+const QUIET_POLLS = 240;
+/** Waits, polling and never signalling, until no heavy run is active; refuses after `QUIET_POLLS` polls. */
+const waitQuiet = (label) => {
+  for (let i = 0; i <= QUIET_POLLS; i++) {
+    const busy = busyOf(run(["ps", "-Ao", "pid=,command="], process.cwd()).out);
+    if (busy.length === 0) return;
+    if (i === 0) console.log(`${label}: waiting, polling every ${QUIET_POLL_SECONDS}s and signalling nothing, for ${busy.length} heavy run(s) to end: ${busy.join("; ").slice(0, 300)}`);
+    run(["sleep", String(QUIET_POLL_SECONDS)], process.cwd());
+  }
+  fail([`${label} refuses to start: a vitest bench, stryker run or ab.sh process is still running after ${QUIET_POLLS} polls`]);
+};
+/** The base pins: `PortAccess.tst.ts` at the base pins commit, or undefined before it exists. */
+const basePinsText = (h) => {
+  const pins = oneCommit(h, PINS_SUBJECT);
+  return pins === undefined ? undefined : h.show(pins.sha, BASE_PINS_FILE);
+};
+/** Reasons `variantText` does not hold the base pins mapped, reading both with one child. */
+const pinComparison = (baseText, variantText) => {
+  if (baseText === undefined) return [`no commit since phase_base has the subject ${PINS_SUBJECT}, so there is no base pin`];
+  if (variantText === undefined) return ["the variant file does not exist"];
+  const [b, v] = astOf([{ ext: ".ts", text: baseText }, { ext: ".ts", text: variantText }]);
+  return judgeTyping({ base: pinsOf({ tree: b, text: baseText }), variant: pinsOf({ tree: v, text: variantText }) });
+};
+const typingMode = (args) => {
+  const usage = ["usage: typing --variant <file> | typing --held | typing --gate --clone <dir> --out <file> [--slice] [--variant <file>]"];
+  const h = historyOf(readBase());
+  if (args.length === 2 && args[0] === "--variant") return done(pinComparison(basePinsText(h), maybe(args[1])), `typing: every base pin of ${BASE_PINS_FILE} maps to a pin of ${args[1]} with its expectation, and no other negative pin is there`);
+  if (args.length === 1 && args[0] === "--held") {
+    const baseText = basePinsText(h);
+    if (baseText === undefined) return fail([`no commit since phase_base has the subject ${PINS_SUBJECT}`]);
+    return done(maybe(BASE_PINS_FILE) === baseText ? [] : [`${BASE_PINS_FILE} differs from the base pins commit's`], `typing: ${BASE_PINS_FILE} is byte-equal to the base pins commit's`);
+  }
+  if (args[0] !== "--gate") return fail(usage);
+  const slice = args.includes("--slice");
+  const { flags, rest, bad } = parseFlags(args.slice(1).filter((a) => a !== "--slice"), ["--clone", "--out"], ["--variant"]);
+  if (bad.length > 0 || rest.length > 0) return fail([...bad, ...usage]);
+  const clone = cloneDirOf(flags["--clone"]);
+  const outFile = flags["--out"];
+  if (gitOk("ls-files", "--error-unmatch", "--", outFile)) return fail([`${outFile} is a tracked file: the gate writes only a new record`]);
+  waitQuiet("typing --gate");
+  const pins = flags["--variant"] === undefined ? undefined : pinComparison(basePinsText(h), maybe(join(clone, flags["--variant"])));
+  const text = typingGateText({ commands: [...TYPING_COMMANDS, ...(slice ? SLICE_COMMANDS : [])], exec: (argv) => run(argv, clone), pins });
+  writeFileSync(outFile, text);
+  const last = text.trimEnd().split("\n").at(-1);
+  console.log(`${last}, recorded in ${outFile}`);
+  if (last !== "typing: pass") process.exit(1);
+};
+
+// ---- the late modes: the bench of record ----
+
+const PRE_SUBJECT = "docs(98-10): pre-register the slice and keyed-read bench";
+const RUN1_SUBJECT = "docs(98-11): record the slice bench of record";
+const SLICE_PROOF_SUBJECT = "docs(98-12): record the slice's proof";
+const BENCH_DIR = `${D}bench/`;
+const WORKLOADS_TXT = `${BENCH_DIR}workloads.txt`;
+/** The three registered patches: the two the runs measure and the rest of the keyed landing. */
+const BENCH_PATCHES = { slice: `${BENCH_DIR}slice.patch`, keyed: `${BENCH_DIR}keyed-read.patch`, tests: `${BENCH_DIR}keyed-read-tests.patch` };
+/** The two runs of record: the meta and analysis files, the patch each measures, the commit its `head:` names and the commit that records it. */
+const BENCH_RUNS = [
+  { run: "slice", heading: "Run 1: the slice", meta: `${BENCH_DIR}slice.meta.txt`, analysis: `${BENCH_DIR}analysis-slice.txt`, patch: "slice", head: PRE_SUBJECT, recorded: RUN1_SUBJECT },
+  { run: "keyed", heading: "Run 2: the keyed read", meta: `${BENCH_DIR}keyed-read.meta.txt`, analysis: `${BENCH_DIR}analysis-keyed.txt`, patch: "keyed", head: SLICE_PROOF_SUBJECT, recorded: VERDICT_SUBJECT },
+];
+const TYPING_TXT = `${SPIKE_DIR}typing.txt`;
+/** The workloads of the bench file: 37 at phase_base and the four the workloads commit adds, keyed `evaluate :: <title>`. */
+const WORKLOAD_COUNT = 41;
+const NEW_WORKLOADS = [
+  "custom-heavy — allOf of 8 HasCustom leaves",
+  "acted-heavy — allOf of 8 acted leaves, both polarities, Resource and Any",
+  "translate — toPredicate of an attribute miss and 4 Any-scoped acted leaves",
+  "attribute-hit — allOf of 8 HasAttribute leaves the subject carries",
+];
+const SMOKE_ARGV = ["pnpm", "exec", "vitest", "bench", "--run", BENCH_FILE, "-t", "^evaluate$"];
+/** The two run commands of the pre-registration, verbatim, with `<D>` the phase directory and `<S>` the scratch root, each written as the placeholder or expanded. */
+const RUN_COMMANDS = [
+  "ab.sh <D>bench/slice.patch <S>/bench-slice 4 base slice packages/core/bench/Evaluate.bench.ts .",
+  "ab.sh <D>bench/keyed-read.patch <S>/bench-keyed 4 slice keyed packages/core/bench/Evaluate.bench.ts .",
+];
+/** What the pre-registration states besides the hashes and the commands: the gate rules, the no-repeat rule, the deviations and the machine notes, each by a phrase it holds. */
+const PRE_REG_PHRASES = ["scripts/bench/analyze.mjs", "+5%", "+2%", "# gate:", "no run is repeated", "Phase 90", "no fallback", "node --version", "CPU", "quiet"];
+for (const s of [PRE_SUBJECT, RUN1_SUBJECT, SLICE_PROOF_SUBJECT]) if (!PHASE_COMMITS.some((r) => r.subject === s)) fail([`the script names a subject the table does not hold: ${s}`]);
+
+const sha256 = (data) => createHash("sha256").update(data).digest("hex");
+/** The paths a patch's `diff --git` headers name, both sides, in order. */
+const patchPaths = (text) => [...(text ?? "").matchAll(/^diff --git a\/(\S+) b\/(\S+)$/gm)].flatMap((m) => [m[1], m[2]]);
+/** The `key: value` lines of an `ab.sh` meta file. */
+const metaOf = (text) => new Map(lines(text ?? "").flatMap((l) => {
+  const m = /^([a-z_0-9]+): (.*)$/.exec(l);
+  return m === null ? [] : [[m[1], m[2]]];
+}));
+/** The last `# gate:` line of an analysis, trimmed, or undefined. */
+const gateOf = (text) => lines(text ?? "").map((l) => l.trim()).filter((l) => l.startsWith("# gate:")).at(-1);
+/** The `## <heading>` section of a markdown text, up to the next `## ` heading, or undefined. */
+const sectionOf = (text, heading) => {
+  const start = (text ?? "").search(new RegExp(`^## ${escapeRe(heading)}`, "m"));
+  if (start < 0) return undefined;
+  const rest = text.slice(start + 3);
+  const next = rest.search(/^## /m);
+  return next < 0 ? rest : rest.slice(0, next);
+};
+/** The `<test title> :: <bench name>` key of every `bench(…)` call of a bench file, in order, read from its tree. */
+const benchKeysOf = ({ tree, text }) => {
+  const out = [];
+  const visit = (n, group) => {
+    let next = group;
+    if (n.k === "CallExpression" && fld(n, "expression")?.k === "Identifier") {
+      const [first] = fldAll(n, "arguments");
+      const title = first !== undefined && (first.k === "StringLiteral" || first.k === "NoSubstitutionTemplateLiteral") ? first.t : first === undefined ? undefined : textAt(text, first);
+      if (fld(n, "expression").t === "test") next = title;
+      if (fld(n, "expression").t === "bench") out.push(`${group} :: ${title}`);
+    }
+    for (const c of n.c) visit(c, next);
+  };
+  visit(tree, undefined);
+  return out;
+};
+/**
+ * The facts the bench judges read from a history: the commits, the files at the pre-registration commit and at HEAD, the bench
+ * file's keys at the pre-registration commit (parsed by `keysOf`), each run's meta and analysis, the quoted gate lines and the
+ * verdict lines. Every read is through `h`, so a planted history is read exactly as the tree's.
+ */
+const benchFacts = (h, keysOf) => {
+  const indexOf = (c) => (c === undefined ? -1 : h.commits.findIndex((x) => x.sha === c.sha));
+  const pre = oneCommit(h, PRE_SUBJECT);
+  const workloads = oneCommit(h, WORKLOADS_SUBJECT);
+  const at = (rev) => (path) => (rev === undefined ? undefined : h.show(rev, path));
+  const preShow = at(pre?.sha);
+  const headShow = at("HEAD");
+  const patchesAt = (show) => Object.fromEntries(Object.entries(BENCH_PATCHES).map(([k, p]) => [k, { text: show(p), sidecar: show(`${p}.sha256`) }]));
+  const benchAtPre = preShow(BENCH_FILE);
+  const record = /bench\/(?:[^/]+\.meta\.txt|analysis-[^/]+\.txt)$/;
+  return {
+    pre,
+    preIndex: indexOf(pre),
+    paths: pre?.paths ?? [],
+    rowPaths: h.table.find((r) => r.subject === PRE_SUBJECT)?.paths ?? [],
+    workloads: preShow(WORKLOADS_TXT),
+    benchKeys: benchAtPre === undefined ? [] : keysOf(benchAtPre),
+    benchAtPre,
+    benchAtWorkloads: workloads === undefined ? undefined : h.show(workloads.sha, BENCH_FILE),
+    patchesAtPre: patchesAt(preShow),
+    patchesNow: patchesAt(headShow),
+    benchMdAtPre: preShow(BENCH_MD),
+    benchMd: headShow(BENCH_MD),
+    earlierRecords: h.commits.slice(0, indexOf(pre) + 1).flatMap((c) => c.paths.filter((p) => record.test(p))),
+    runs: BENCH_RUNS.map((r) => {
+      const headCommit = oneCommit(h, r.head);
+      const meta = headShow(r.meta);
+      const metaHead = metaOf(meta).get("head");
+      return {
+        ...r,
+        metaPath: r.meta,
+        analysisPath: r.analysis,
+        recordedExists: oneCommit(h, r.recorded) !== undefined,
+        meta,
+        analysis: headShow(r.analysis),
+        firstIndex: h.commits.findIndex((c) => c.paths.includes(r.meta)),
+        expectedHead: headCommit?.sha,
+        benchAtHead: metaHead === undefined ? undefined : h.show(metaHead, BENCH_FILE),
+      };
+    }),
+    typingLast: lines(headShow(TYPING_TXT) ?? "").at(-1)?.trim(),
+    verdictExists: oneCommit(h, VERDICT_SUBJECT) !== undefined,
+  };
+};
+/** The pre-registration's statements: the commands with `<D>` written either as the placeholder or as the directory. */
+const commandStated = (section, command, root = scratchRoot()) =>
+  [command, command.replaceAll("<D>", D), command.replaceAll("<S>", root), command.replaceAll("<D>", D).replaceAll("<S>", root)].some((c) => collapse(section).includes(collapse(c)));
+/**
+ * Reasons the pre-registration commit is not what the bench of record needs: it holds exactly the table's paths; `workloads.txt`
+ * holds `WORKLOAD_COUNT` distinct keys equal, as a set, to the bench file's at that commit, and the bench file is the workloads
+ * commit's blob; each sidecar is its patch's SHA-256 and names it; the two measured patches change `packages/core/src` only and the
+ * tests patch none of it; `98-BENCH.md`'s `## Pre-registration` section names the three SHA-256s, the run commands and every
+ * stated rule; and no meta or analysis file exists at or before it.
+ */
+const judgeBenchPre = (f) => {
+  if (f.pre === undefined) return [`no commit since phase_base has the subject ${PRE_SUBJECT}`];
+  const bad = [];
+  if (JSON.stringify(sorted(f.paths)) !== JSON.stringify(sorted(f.rowPaths))) bad.push(`the pre-registration commit holds ${sorted(f.paths).join(", ")}, not exactly the table's paths`);
+  const keys = lines(f.workloads ?? "").map((l) => l.trim());
+  if (f.workloads === undefined) bad.push(`${WORKLOADS_TXT} does not exist at the pre-registration commit`);
+  else if (keys.length !== WORKLOAD_COUNT || new Set(keys).size !== keys.length) bad.push(`${WORKLOADS_TXT} holds ${keys.length} lines (${new Set(keys).size} distinct), not ${WORKLOAD_COUNT} distinct keys`);
+  for (const k of keys) if (!f.benchKeys.includes(k)) bad.push(`${WORKLOADS_TXT} names ${k}, which the bench file does not hold`);
+  for (const k of f.benchKeys) if (!keys.includes(k)) bad.push(`the bench file holds ${k}, which ${WORKLOADS_TXT} does not name`);
+  if (f.benchAtPre === undefined || f.benchAtPre !== f.benchAtWorkloads) bad.push(`${BENCH_FILE} at the pre-registration commit is not the workloads commit's blob`);
+  for (const [name, { text, sidecar }] of Object.entries(f.patchesAtPre)) {
+    const path = BENCH_PATCHES[name];
+    if (text === undefined) {
+      bad.push(`${path} does not exist at the pre-registration commit`);
+      continue;
+    }
+    const [hash, file] = (sidecar ?? "").trim().split(/\s+/);
+    if (hash !== sha256(text)) bad.push(`${path}.sha256 is not the SHA-256 of ${path}`);
+    else if (file === undefined || basename(file) !== basename(path)) bad.push(`${path}.sha256 does not name ${basename(path)}`);
+    const paths = patchPaths(text);
+    if (paths.length === 0) bad.push(`${path} changes no path`);
+    for (const p of paths) {
+      if (name !== "tests" && !p.startsWith(CORE_SRC)) bad.push(`${path} changes ${p}, outside ${CORE_SRC}`);
+      if (name === "tests" && p.startsWith(CORE_SRC)) bad.push(`${path} changes ${p}, which the measured patches hold`);
+    }
+  }
+  const section = sectionOf(f.benchMdAtPre, "Pre-registration");
+  if (section === undefined) bad.push(`${BENCH_MD} has no ## Pre-registration section at the pre-registration commit`);
+  else {
+    for (const [name, { text }] of Object.entries(f.patchesAtPre)) if (text !== undefined && !section.includes(sha256(text))) bad.push(`the ## Pre-registration section does not name the SHA-256 of ${BENCH_PATCHES[name]}`);
+    for (const c of RUN_COMMANDS) if (!commandStated(section, c)) bad.push(`the ## Pre-registration section does not state the command: ${c}`);
+    for (const p of PRE_REG_PHRASES) if (!section.includes(p)) bad.push(`the ## Pre-registration section does not state ${p}`);
+  }
+  for (const p of f.earlierRecords) bad.push(`${p} exists at or before the pre-registration commit: no timing record may precede it`);
+  return bad;
+};
+/** The verdict line the two records say: `lands` exactly when the typing gate passed and run 2's gate passed. */
+const expectedVerdict = (typingLast, gate) => {
+  const typing = typingLast === "typing: pass";
+  const bench = gate === "# gate: pass";
+  return typing && bench ? "verdict: lands" : `verdict: rejected (${[...(typing ? [] : ["typing"]), ...(bench ? [] : ["bench"])].join(" and ")})`;
+};
+/**
+ * Reasons the bench of record is not what its pre-registration fixed: the pre-registration's own reasons, then for each run whose
+ * meta exists or whose recording commit does: the meta first committed after the pre-registration, naming its registered patch
+ * with that patch's sidecar SHA-256 and its fixed head; the bench file at that head the workloads commit's blob; the analysis's
+ * last `# gate:` line the one `98-BENCH.md` quotes for the run; every patch and sidecar now the pre-registration's; and the one
+ * `verdict:` line, once the verdict exists, the one the typing record and run 2's gate say.
+ */
+const judgeBench = (f) => {
+  if (f.pre === undefined) return f.runs.some((r) => r.meta !== undefined) ? ["a bench meta exists and the pre-registration commit does not"] : [];
+  const bad = [...judgeBenchPre({ ...f, earlierRecords: f.earlierRecords })];
+  for (const r of f.runs) {
+    if (r.meta === undefined) {
+      if (r.recordedExists) bad.push(`${r.metaPath}: the run ${r.run} is recorded and its meta does not exist`);
+      continue;
+    }
+    const meta = metaOf(r.meta);
+    const where = basename(r.metaPath);
+    if (r.firstIndex <= f.preIndex) bad.push(`${where} is first committed at or before the pre-registration commit`);
+    const patchPath = BENCH_PATCHES[r.patch];
+    if (!(meta.get("patch") ?? "").endsWith(`/${patchPath}`)) bad.push(`${where} names the patch ${meta.get("patch") ?? "nothing"}, not ${patchPath}`);
+    const [sidecar] = (f.patchesNow[r.patch].sidecar ?? "").trim().split(/\s+/);
+    if (meta.get("patch_sha256") !== sidecar) bad.push(`${where}'s patch_sha256 ${meta.get("patch_sha256") ?? "is missing"}, not the sidecar's ${sidecar ?? "missing"}`);
+    if (r.expectedHead === undefined) bad.push(`${where} needs the commit ${r.head} as its head, and it does not exist`);
+    else if (meta.get("head") !== r.expectedHead) bad.push(`${where}'s head is ${meta.get("head") ?? "missing"}, not ${r.expectedHead.slice(0, 8)} (${r.head})`);
+    if (r.benchAtHead === undefined || r.benchAtHead !== f.benchAtWorkloads) bad.push(`${BENCH_FILE} at ${where}'s head is not the workloads commit's blob`);
+    const gate = gateOf(r.analysis);
+    if (r.analysis === undefined || gate === undefined) bad.push(`${basename(r.analysisPath)}: the run ${r.run} has no analysis ending with a # gate: line`);
+    const quoted = lines(sectionOf(f.benchMd, r.heading) ?? "").map((l) => l.trim()).filter((l) => l.startsWith("# gate:"));
+    if (quoted.length === 0) bad.push(`${BENCH_MD} has no ## ${r.heading} section quoting its # gate: line`);
+    else if (quoted.some((q) => q !== gate)) bad.push(`${BENCH_MD} quotes ${quoted.join(" / ")} for ${r.heading}, and the analysis's last gate line is ${gate ?? "missing"}`);
+  }
+  for (const [name, now] of Object.entries(f.patchesNow)) {
+    const was = f.patchesAtPre[name];
+    if (now.text !== was.text) bad.push(`${BENCH_PATCHES[name]} differs from the pre-registration commit's: nothing about a patch changes after it`);
+    if (now.sidecar !== was.sidecar) bad.push(`${BENCH_PATCHES[name]}.sha256 differs from the pre-registration commit's`);
+  }
+  const verdicts = lines(f.benchMd ?? "").filter((l) => l.startsWith("verdict:")).map((l) => l.trimEnd());
+  if (f.verdictExists || verdicts.length > 0) {
+    const keyed = f.runs.find((r) => r.run === "keyed");
+    const want = expectedVerdict(f.typingLast, gateOf(keyed.analysis));
+    if (verdicts.length !== 1) bad.push(`${BENCH_MD} holds ${verdicts.length} verdict: lines, not one`);
+    else if (verdicts[0] !== want) bad.push(`${BENCH_MD} says ${verdicts[0]}, and ${TYPING_TXT} ends ${f.typingLast ?? "nothing"} and run 2's gate is ${gateOf(keyed.analysis) ?? "missing"}, which say ${want}`);
+  }
+  return [...new Set(bad)];
+};
+/** Whether a line of the smoke run's output is an assertion failure or an error and holds no timing figure: only those are printed. */
+const SMOKE_FAILURE = /AssertionError|\bError\b|\bFAIL\b|\bfailed\b|✗|×/;
+const SMOKE_TIMING = /\d[.,]\d|\bhz\b|ops\/s|±|\d\s*(?:ns|µs|us|ms|s)\b|\b(?:min|max|mean|p75|p99|p995|p999|rme|samples)\b/i;
+/** The lines of a smoke run's output that it may print: failure or error lines that carry no timing figure, ANSI stripped. */
+const smokeLines = (text) => lines(stripAnsi(text)).map((l) => l.trim()).filter((l) => SMOKE_FAILURE.test(l) && !SMOKE_TIMING.test(l));
+/** Reasons the smoke run fails: a non-zero exit, a bench count other than `WORKLOAD_COUNT`, or a new workload's title missing. */
+const judgeSmoke = ({ code, keys }) => [
+  ...(code === 0 ? [] : [`the evaluate group exited ${code}`]),
+  ...(keys.length === WORKLOAD_COUNT ? [] : [`${BENCH_FILE} holds ${keys.length} bench( calls, not ${WORKLOAD_COUNT}`]),
+  ...NEW_WORKLOADS.filter((t) => !keys.includes(`evaluate :: ${t}`)).map((t) => `${BENCH_FILE} holds no evaluate workload titled ${t}`),
+];
+const benchKeysOfText = (text) => benchKeysOf({ tree: astOf([{ ext: ".ts", text }])[0], text });
+const smokeMode = () => {
+  waitQuiet("bench --smoke");
+  const head = git("rev-parse", "HEAD").trim();
+  const dir = makeClone("bench-smoke", head);
+  const report = join(scratchRoot(), "bench-smoke.out");
+  let code;
+  let text;
+  try {
+    const fd = openSync(report, "w");
+    try {
+      code = spawnSync(SMOKE_ARGV[0], SMOKE_ARGV.slice(1), { cwd: dir, stdio: ["ignore", fd, fd] }).status ?? 1;
+    } finally {
+      closeSync(fd);
+    }
+    text = readText(report);
+  } finally {
+    rmSync(report, { force: true });
+    rmSync(dir, { recursive: true, force: true });
+  }
+  const shown = smokeLines(text);
+  const keys = benchKeysOfText(maybe(BENCH_FILE) ?? "");
+  console.log(`bench --smoke: exit ${code}`);
+  for (const l of shown) console.log(l);
+  return done(judgeSmoke({ code, keys }), `bench --smoke: ${keys.length} bench( calls, the four titles present`);
+};
+const benchMode = (args) => {
+  if (args.length > 1 || (args.length === 1 && !["--smoke", "--pre"].includes(args[0]))) return fail(["usage: bench [--smoke|--pre]"]);
+  if (args[0] === "--smoke") return smokeMode();
+  const h = historyOf(readBase());
+  const f = benchFacts(h, benchKeysOfText);
+  if (args[0] === "--pre") return done(judgeBenchPre(f), `bench --pre: the pre-registration holds its paths, ${WORKLOAD_COUNT} workload keys equal to the bench file's, each patch's SHA-256 and every stated rule, and no timing record precedes it`);
+  if (f.pre === undefined && judgeBench(f).length === 0) return console.log("bench: nothing to judge: the pre-registration commit does not exist");
+  return done(judgeBench(f), `bench: ${f.runs.filter((r) => r.meta !== undefined).length} run(s) of record each measured the registered patch at its fixed head, with the quoted gate line${f.verdictExists ? ", and the verdict follows from the two records" : ""}`);
+};
+
+// ---- the late modes: the landings against their recorded patches ----
+
+/** The first hunk where `got` differs from `want`, both patch texts, as lines to print: the differing line of each and the hunk header above it. */
+const firstDifference = (want, got) => {
+  const a = want.split("\n");
+  const b = got.split("\n");
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  if (i === a.length && i === b.length) return [];
+  let head = i;
+  while (head > 0 && !/^(?:@@ |diff --git )/.test(b[head] ?? a[head] ?? "")) head--;
+  return [`  first difference at line ${i + 1}, under ${b[head] ?? a[head] ?? "the start"}:`, ...a.slice(i, i + 3).map((l) => `  - recorded: ${l}`), ...b.slice(i, i + 3).map((l) => `  + landed:   ${l}`)];
+};
+/** Reasons one landing is not its recorded patch byte for byte: `{ label, patch, want, got }`, `got` undefined when its commit does not exist. */
+const judgeLanding = ({ label, patch, want, got }) => {
+  if (want === undefined) return [`${patch} does not exist`];
+  if (got === undefined) return [`${label}: its commit does not exist`];
+  return want === got ? [] : [`${label} differs from ${patch}`, ...firstDifference(want, got)];
+};
+const diffAt = (a, b, ...paths) => git("diff", "--binary", "--full-index", "--no-color", "--no-ext-diff", a, b, "--", ...paths);
+const landedMode = (args) => {
+  if (args.length !== 1 || !["slice", "keyed"].includes(args[0])) return fail(["usage: landed slice|keyed"]);
+  const h = historyOf(readBase());
+  const read = (p) => h.show("HEAD", p);
+  if (args[0] === "slice") {
+    const refactor = oneCommit(h, REFACTOR_SUBJECT);
+    const fix = oneCommit(h, FIX_SUBJECT);
+    const outside = [".", ":!.planning"];
+    return done(
+      [
+        ...judgeLanding({ label: "the refactor commit's diff outside .planning/", patch: `${SPIKE_DIR}slice-refactor.patch`, want: read(`${SPIKE_DIR}slice-refactor.patch`), got: refactor === undefined ? undefined : diffAt(`${refactor.sha}^`, refactor.sha, ...outside) }),
+        ...judgeLanding({ label: "the fix commit's diff outside .planning/", patch: `${SPIKE_DIR}slice-fix.patch`, want: read(`${SPIKE_DIR}slice-fix.patch`), got: fix === undefined ? undefined : diffAt(`${fix.sha}^`, fix.sha, ...outside) }),
+        ...judgeLanding({ label: "the slice's packages/core/src diff", patch: BENCH_PATCHES.slice, want: read(BENCH_PATCHES.slice), got: refactor === undefined || fix === undefined ? undefined : diffAt(`${refactor.sha}^`, fix.sha, "packages/core/src") }),
+      ],
+      "landed slice: the refactor and fix commits are their recorded patches byte for byte, and their packages/core/src union is the measured patch",
+    );
+  }
+  const verdict = verdictOf(h);
+  const keyed = oneCommit(h, KEYED_SUBJECT);
+  const present = h.commits.some((c) => c.subject === KEYED_SUBJECT);
+  return done(judgeLandedKeyed({ verdict, present, src: keyed === undefined ? undefined : diffAt(`${keyed.sha}^`, keyed.sha, "packages/core/src"), rest: keyed === undefined ? undefined : diffAt(`${keyed.sha}^`, keyed.sha, ".", ":!.planning", ":!packages/core/src"), want: { src: read(BENCH_PATCHES.keyed), rest: read(BENCH_PATCHES.tests) } }), verdict === "lands" ? "landed keyed: the keyed commit is its two recorded patches byte for byte" : "landed keyed: the verdict is a rejection and no keyed commit exists");
+};
+/** Reasons the keyed landing disagrees with the verdict: on `lands` the commit is its two patches byte for byte; on a rejection no keyed commit exists; before the verdict there is nothing to judge, which is a refusal. */
+const judgeLandedKeyed = ({ verdict, present, src, rest, want }) => {
+  if (verdict === "none") return ["landed keyed refuses: the verdict is not made yet, so no keyed landing can be judged"];
+  if (verdict === "malformed") return [`${BENCH_MD} at the verdict commit holds no single verdict line of the pinned form`];
+  if (verdict === "rejected") return present ? [`a commit has the subject ${KEYED_SUBJECT} and the verdict is a rejection`] : [];
+  return [
+    ...judgeLanding({ label: "the keyed commit's packages/core/src diff", patch: BENCH_PATCHES.keyed, want: want.src, got: src }),
+    ...judgeLanding({ label: "the keyed commit's other diff outside .planning/", patch: BENCH_PATCHES.tests, want: want.rest, got: rest }),
+  ];
+};
+
+// ---- the late modes: the per-commit proof ----
+
+const COMMITS_MD = join(MAIN_TREE, D, "98-COMMITS.md");
+const SURFACE_BASE = `${D}98-surface-base.json`;
+const PACKAGE_INSTALL = "scripts/check-package-install.mjs";
+/** The table's code commits, in its order: each has exactly one proof block. */
+const CODE_SUBJECTS = PHASE_COMMITS.filter((r) => r.code).map((r) => r.subject);
+/** The vitest filter that leaves the intentionally RED rows out until the fix commit exists. */
+const RED_FILTER = `^(?!.*${RED_PHRASE})`;
+const PROOF_STEPS = ["typecheck", "build", "house-style", "vitest", "red-exclusion", "tstyche", "api-surface", "surface"];
+const PROOF_LINE = /^- ([a-z-]+): exit (-?\d+) \| (.*)$/;
+/** The blocks of the proof record as `{ subject, sha, steps }`, `steps` a Map from a step's name to its `{ code, last }`. */
+const proofBlocksOf = (text) => {
+  const blocks = [];
+  let cur;
+  for (const l of text.split("\n")) {
+    const head = /^## (\S.*)$/.exec(l);
+    if (head !== null) {
+      cur = { subject: head[1].trim(), sha: undefined, steps: new Map() };
+      blocks.push(cur);
+      continue;
+    }
+    if (cur === undefined) continue;
+    const sha = /^- sha: ([0-9a-f]{40})$/.exec(l);
+    if (sha !== null && cur.sha === undefined) {
+      cur.sha = sha[1];
+      continue;
+    }
+    const step = PROOF_LINE.exec(l);
+    if (step !== null && !cur.steps.has(step[1])) cur.steps.set(step[1], { code: Number(step[2]), last: step[3] });
+  }
+  return blocks;
+};
+const apiFigureOf = (last) => /^api-surface: (\d+) export\(s\) documented/.exec(last)?.[1];
+/** The last non-blank line of a run's output (its error output when it printed none), or with `re` the last line that matches it, cut to 300 characters. */
+const lastLineOf = (r, re) => {
+  const pick = (s) => lines(stripAnsi(s)).map((l) => l.trim()).filter((l) => l !== "" && (re === undefined || re.test(l))).at(-1);
+  return (pick(r.out) ?? pick(r.err) ?? (re === undefined ? "" : lastLineOf(r))).slice(0, 300);
+};
+/** Whether the RED exclusion applies to a commit: the fix commit is not at or before it in `commits`. */
+const redExcluded = (commits, c) => {
+  const fix = commits.findIndex((x) => x.subject === FIX_SUBJECT);
+  return fix < 0 || commits.findIndex((x) => x.sha === c.sha) < fix;
+};
+/**
+ * Reasons the proof record is not one passing block per code commit that exists: a commit without exactly one block, a block for a
+ * subject that is no code commit or whose commit does not exist or carrying another sha, blocks out of order, a missing or non-zero
+ * step, an api-surface figure other than `API_FIGURE`, a surface compare that did not print `surface-diff: equal`, a test run that
+ * reports no passing test, a vitest step run with the RED exclusion at or after the fix commit or without it before, and a
+ * package-install step missing for a commit touching that script or present for one that does not. Nothing to judge is no reason.
+ */
+const judgeProof = (text, commits, subjects = CODE_SUBJECTS) => {
+  const code = commits.filter((c) => subjects.includes(c.subject));
+  const blocks = proofBlocksOf(text ?? "");
+  const bad = [];
+  const where = `${D}98-COMMITS.md`;
+  for (const b of blocks) {
+    const hit = code.find((c) => c.subject === b.subject);
+    if (!subjects.includes(b.subject)) bad.push(`${where} has a block for ${b.subject}, which is no code commit of the phase table`);
+    else if (hit === undefined) bad.push(`${where} has a block for ${b.subject}, whose commit does not exist since phase_base`);
+    else if (b.sha !== hit.sha) bad.push(`the block of ${b.subject} carries ${b.sha === undefined ? "no sha" : b.sha.slice(0, 8)}, not the commit's ${hit.sha.slice(0, 8)}`);
+  }
+  for (const c of code) {
+    const name = `${c.sha.slice(0, 8)} ${c.subject}`;
+    const mine = blocks.filter((b) => b.subject === c.subject);
+    if (mine.length !== 1) {
+      bad.push(`${where} holds ${mine.length} blocks for ${name}, not one`);
+      continue;
+    }
+    const [b] = mine;
+    const install = c.paths.includes(PACKAGE_INSTALL);
+    for (const step of [...PROOF_STEPS, ...(install ? ["package-install"] : [])]) {
+      const s = b.steps.get(step);
+      if (s === undefined) bad.push(`the block of ${name} has no ${step} step`);
+      else if (s.code !== 0) bad.push(`the block of ${name} has ${step} at exit ${s.code}, not 0: ${s.last}`);
+    }
+    if (!install && b.steps.has("package-install")) bad.push(`the block of ${name} has a package-install step and the commit does not touch ${PACKAGE_INSTALL}`);
+    const api = b.steps.get("api-surface");
+    if (api?.code === 0 && apiFigureOf(api.last) !== API_FIGURE) bad.push(`the block of ${name} documents ${apiFigureOf(api.last) ?? "no figure"} at api-surface, not ${API_FIGURE}`);
+    const surface = b.steps.get("surface");
+    if (surface?.code === 0 && !surface.last.startsWith("surface-diff: equal")) bad.push(`the block of ${name} did not print surface-diff: equal: ${surface.last}`);
+    for (const step of ["vitest", "tstyche"]) {
+      const s = b.steps.get(step);
+      if (s?.code === 0 && (!/\d+ passed/.test(s.last) || /\d+ failed/.test(s.last))) bad.push(`the block of ${name} reports no passing ${step} tests: ${s.last}`);
+    }
+    const red = b.steps.get("red-exclusion");
+    const want = redExcluded(commits, c) ? `-t ${RED_FILTER}` : "none";
+    if (red !== undefined && red.last !== want) bad.push(`the block of ${name} ran vitest with ${red.last}, not ${want}: the RED rows are excluded exactly before the fix commit`);
+  }
+  const at = (b) => ({ table: subjects.indexOf(b.subject), history: commits.findIndex((c) => c.sha === b.sha) });
+  blocks.slice(1).forEach((b, i) => {
+    const [p, n] = [at(blocks[i]), at(b)];
+    if (p.table >= 0 && n.table >= 0 && n.table <= p.table) bad.push(`the block of ${b.subject} is out of the table's order or recorded twice: it follows the block of ${blocks[i].subject}`);
+    else if (p.history >= 0 && n.history >= 0 && n.history < p.history) bad.push(`the block of ${b.subject} is out of history's order: it follows the block of ${blocks[i].subject}`);
+  });
+  return bad;
+};
+const PROOF_HEADER = [
+  "# Per-commit proof",
+  "",
+  "One block per code commit of the phase, written by the phase check's `proof --record \"<subject>\"` right after the commit exists. A",
+  "block lists the commit's sha and one `- <step>: exit <code> | <key figure>` line per command: the type check, the build, the house-style",
+  "gate, the core and http tests and the filter they ran with, the type tests, the api-surface gate, the built surface compared with the",
+  "base, and gate 14 for a commit touching its script. The check's `proof` passes only when every code commit of the table that exists",
+  "has exactly one block, in the table's order, every step at exit 0, the api-surface at its figure and the surface equal to the base.",
+  "",
+].join("\n");
+/** The commands of a commit's proof but the surface, each with the lines whose text is its key figure. */
+const proofCommands = ({ red, install }) => [
+  { step: "typecheck", argv: ["pnpm", "typecheck"] },
+  { step: "build", argv: ["pnpm", "build"] },
+  { step: "house-style", argv: ["node", "scripts/check-house-style.mjs"] },
+  { step: "vitest", argv: ["pnpm", "exec", "vitest", "run", "--project", "core", "--project", "http", ...(red ? ["-t", RED_FILTER] : [])], figures: [/^Test Files\s/, /^Tests\s/] },
+  { step: "tstyche", argv: ["node", "scripts/run-tstyche.mjs"], figures: [/^Tests:/] },
+  { step: "api-surface", argv: ["node", "scripts/check-api-surface.mjs"] },
+  ...(install ? [{ step: "package-install", argv: ["node", PACKAGE_INSTALL] }] : []),
+];
+/** Runs one commit's proof against the tree, every step whatever one says: `{ step, code, last }` each. */
+const runProofSteps = (sha, { red, install }) => {
+  const cwd = process.cwd();
+  const root = scratchRoot();
+  mkdirSync(root, { recursive: true });
+  const snapshot = join(root, `surface-${sha.slice(0, 8)}.json`);
+  const hadVitest = existsSync(join(cwd, ".vitest"));
+  try {
+    const steps = proofCommands({ red, install }).map(({ step, argv, figures }) => {
+      const r = run(argv, cwd);
+      return { step, code: r.code, last: figures === undefined ? lastLineOf(r) : figures.map((re) => lastLineOf(r, re)).join("; ") };
+    });
+    const taken = run(["node", "scripts/surface-diff.mjs", "snapshot", snapshot], cwd);
+    const compared = taken.code === 0 ? run(["node", "scripts/surface-diff.mjs", "compare", SURFACE_BASE, snapshot], cwd) : taken;
+    const surface = { step: "surface", code: compared.code, last: lastLineOf(compared) };
+    const vitestAt = steps.findIndex((s) => s.step === "vitest");
+    return [...steps.slice(0, vitestAt + 1), { step: "red-exclusion", code: 0, last: red ? `-t ${RED_FILTER}` : "none" }, ...steps.slice(vitestAt + 1), surface];
+  } finally {
+    rmSync(snapshot, { force: true });
+    if (!hadVitest) rmSync(join(cwd, ".vitest"), { recursive: true, force: true });
+  }
+};
+const proofBlock = (sha, subject, steps) => [`## ${subject}`, `- sha: ${sha}`, ...steps.map((s) => `- ${s.step}: exit ${s.code} | ${s.last}`), ""].join("\n");
+/** Reasons a commit cannot be recorded: no code commit, not exactly one commit with the subject, the tree not at its content or dirty, a runner directory left, or its block already written. */
+const judgeProofRecord = ({ subject, hits, content, dirt, left, recorded }) => [
+  ...(CODE_SUBJECTS.includes(subject) ? [] : [`${subject} is not a code commit of the phase table`]),
+  ...(hits === 1 ? [] : [`${hits} commits since phase_base have the subject: ${subject}`]),
+  ...content.map((p) => `${p} differs between the commit and HEAD, so the tree is not at the commit's content`),
+  ...dirt.map((p) => `the tree is not clean outside .planning: ${p}`),
+  ...left.map((p) => `${p} is left in the repository`),
+  ...(recorded ? [`${D}98-COMMITS.md holds a block for ${subject} already`] : []),
+];
+const proofRecord = (subject) => {
+  const all = commitsSince(readBase());
+  const empty = judgeScanRange(all.length, "proof");
+  if (empty.length > 0) return fail(empty);
+  const hits = all.filter((c) => c.subject === subject);
+  const recorded = maybe(COMMITS_MD) ?? "";
+  const bad = judgeProofRecord({
+    subject,
+    hits: hits.length,
+    content: hits.length === 1 ? lines(git("diff", "--name-only", hits[0].sha, "HEAD", "--", ".", ...OUTSIDE)) : [],
+    dirt: dirtOf(git("status", "--porcelain")),
+    left: [".stryker-tmp", ".vitest"].filter((p) => existsSync(p)),
+    recorded: proofBlocksOf(recorded).some((b) => b.subject === subject),
+  });
+  if (bad.length > 0) return fail(bad);
+  const [hit] = hits;
+  const steps = runProofSteps(hit.sha, { red: redExcluded(all, hit), install: hit.paths.includes(PACKAGE_INSTALL) });
+  const block = proofBlock(hit.sha, subject, steps);
+  const verdict = judgeProof(block, all.filter((c) => c.sha === hit.sha || c.subject === FIX_SUBJECT));
+  if (verdict.length > 0) return fail([...steps.map((s) => `- ${s.step}: exit ${s.code} | ${s.last}`), ...verdict, "nothing was recorded"]);
+  if (recorded === "") writeFileSync(COMMITS_MD, `${PROOF_HEADER}\n${block}`);
+  else appendFileSync(COMMITS_MD, joinBlock(recorded, block));
+  return console.log(`proof: ${subject}: ${steps.length} steps passed, recorded in ${D}98-COMMITS.md`);
+};
+const proofMode = (args) => {
+  if (args.length === 0) {
+    const all = commitsSince(readBase());
+    const empty = judgeScanRange(all.length, "proof");
+    if (empty.length > 0) return fail(empty);
+    const code = all.filter((c) => CODE_SUBJECTS.includes(c.subject));
+    const text = maybe(COMMITS_MD);
+    if (code.length === 0 && proofBlocksOf(text ?? "").length === 0) return console.log("proof: nothing to judge: no code commit of the table exists since phase_base");
+    return done(judgeProof(text, all), `proof: ${code.length} code commits since phase_base, each with one passing block`);
+  }
+  if (args.length !== 2 || args[0] !== "--record") return fail(['usage: proof [--record "<subject>"]']);
+  return proofRecord(args[1]);
+};
+
+// ---- the late modes: the records ----
+
+const DECISION_DIR = "spec/decisions";
+const INDEX_YAML = `${DECISION_DIR}/index.yaml`;
+const SPEC_README = "spec/README.md";
+const TRACEABILITY = "spec/traceability.md";
+const INVARIANTS = "spec/invariants.md";
+const BEHAVIOR_DIR = "spec/behaviors";
+const UPGRADE_GUIDE = "apps/website/src/content/docs/docs/reference/upgrading.md";
+const ADR211_FILE = `${DECISION_DIR}/211-one-leaf-read-keyed-by-leaf-tag.md`;
+/** The Status and the title ADR-QD-211 carries, per branch of the verdict: each is required byte for byte. */
+const ADR211_STATUS = {
+  lands: "Accepted — amends ADR-QD-109, ADR-QD-134, ADR-QD-189, ADR-QD-203 and INV-QD-425; keeps ADR-QD-060 and ADR-QD-099",
+  rejected: "Accepted — amends ADR-QD-134, ADR-QD-189, ADR-QD-203 and INV-QD-425; keeps ADR-QD-060, ADR-QD-099 and ADR-QD-109",
+};
+const ADR211_TITLE = {
+  lands: "ADR-QD-211 — One leaf read keyed by leaf tag, and the missing-resource name stated once",
+  rejected: "ADR-QD-211 — One leaf read keyed by leaf tag is measured and rejected, and the missing-resource name is stated once",
+};
+/** The two record shapes a dated note of the phase takes: a decision's note, and a restated record's amended blockquote. */
+const NOTE_SHAPES = [/^> \*\*Note \((\d{4}-\d{2}-\d{2}), ADR-QD-211, CCR-QD-490\)\.\*\*/, /^> \*\*Amended in CCR-QD-490 \(ARCH-145, (\d{4}-\d{2}-\d{2})\)\.\*\*/];
+/** The opener of a restated record's amended blockquote: what `restatedOf` reads and the sweep never counts. */
+const CCR490_OPENER = "> **Amended in CCR-QD-490 (ARCH-145, ";
+/** The document each record the phase defines lives in. */
+const RECORD_HOMES = new Map([
+  ["BEH-QD-826", `${BEHAVIOR_DIR}/30-port-calls.md`],
+  ["BEH-QD-827", `${BEHAVIOR_DIR}/06-services.md`],
+  ["BEH-QD-828", `${BEHAVIOR_DIR}/30-port-calls.md`],
+  ["BEH-QD-829", `${BEHAVIOR_DIR}/30-port-calls.md`],
+  ["BEH-QD-830", `${BEHAVIOR_DIR}/23-http.md`],
+  ["INV-QD-441", INVARIANTS],
+  ["INV-QD-442", INVARIANTS],
+]);
+/** The records of a branch: BEH-QD-829 states the keyed table and exists exactly on `lands`. */
+const recordsOf = (verdict) => [...RECORD_HOMES.keys()].filter((id) => id !== "BEH-QD-829" || verdict === "lands");
+/** The declaration each record's own field names, per branch; `keyed` is the keyed table's name, read from the keyed commit. */
+const decidingFieldsOf = (verdict, keyed) =>
+  new Map([
+    ["BEH-QD-826", ["ScopedName"]],
+    ["BEH-QD-827", ["requireResourceId"]],
+    ["BEH-QD-828", [verdict === "lands" ? keyed : "askActed"]],
+    ...(verdict === "lands" ? [["BEH-QD-829", [keyed]]] : []),
+    ["BEH-QD-830", ["MissingResourceId"]],
+    ["INV-QD-441", ["ScopedName"]],
+    ["INV-QD-442", ["requireResourceId"]],
+  ]);
+const CHANGESETS = [
+  { file: ".changeset/core-missing-resource-name-stated-once.md", front: '"@qadi/core": minor' },
+  { file: ".changeset/http-missing-resource-id-relation-optional.md", front: '"@qadi/http": minor' },
+];
+const CLOSING = "See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.";
+const UPGRADE_HEADING = "## 0.13: MissingResourceId may omit relation";
+/** The documents the read-name sweep reads: every document the third records commit edits but the README, whose CCR rows are history. */
+const SWEEP_DOCS = [`${BEHAVIOR_DIR}/06-services.md`, `${BEHAVIOR_DIR}/23-http.md`, `${BEHAVIOR_DIR}/30-port-calls.md`, INVARIANTS, TRACEABILITY];
+/** The first cell of a table line, or the empty string. */
+const firstCellOf = (line) => (line.startsWith("|") ? ledgerCells(line)[0] : "");
+/**
+ * The lines the sweep allows a read name on, fixed with the plan that wrote the judge and never edited after: a mention outside
+ * every allowance is restated, never allowed by editing this list.
+ */
+const SWEEP_ALLOW = [
+  {
+    file: `${BEHAVIOR_DIR}/06-services.md`,
+    test: (line) => line === "## BEH-QD-824: askSignature hands the walk the port's own answer, and the span says matched and never onFile",
+    reason: "a record's title is its identity and its anchor, linked from other documents; its body carries the Amended block",
+  },
+  {
+    file: TRACEABILITY,
+    test: (line) => firstCellOf(line).includes("#beh-qd-824-"),
+    reason: "the BEH-QD-824 row names the record by its title, which is its anchor",
+  },
+  {
+    file: TRACEABILITY,
+    test: (line) => firstCellOf(line).includes("](decisions/"),
+    reason: "a row of the ADR table summarises its decision as it was decided, and the decision carries its own dated note",
+  },
+];
+/**
+ * The four passages restated in place, fixed with the plan that wrote the judge and never edited after: each `replaces` is the
+ * passage at phase_base, copied from it and stored flattened by `flat`, and `adds` the identifier its restatement must name.
+ */
+const SWEEP_RESTATED = [
+  {
+    doc: `${BEHAVIOR_DIR}/30-port-calls.md`,
+    section: "BEH-QD-445",
+    passage: "the first requirement",
+    replaces:
+      "A read of a resource-scoped port (`DecisionHistory` at Resource scope, `RelationshipResolver`, `SignatureHistory`) whose resource is absent, has no `id`, or has an `id` that is not a string MUST fail with `MissingResourceId`, whose `relation` is the name the leaf asks (the event, the relation or the meaning).",
+    adds: "ScopedName",
+    reason: "the relation the leaf asks becomes its port description's fact, absent when it is not a string",
+  },
+  {
+    doc: `${BEHAVIOR_DIR}/06-services.md`,
+    section: "BEH-QD-717",
+    passage: "the second requirement, its one-check sentence",
+    replaces:
+      "`readScoped` and both judgements MUST decide that a resource-scoped request has no resource id with one function, `requireResourceId` in `ScopedLeaf.ts`, and MUST fail with the `MissingResourceId` it returns, so no second copy of the check or of the error remains.",
+    adds: "ScopedName",
+    reason: "the one check reads the name on the description, and its MissingResourceId may omit relation",
+  },
+  {
+    doc: `${BEHAVIOR_DIR}/06-services.md`,
+    section: "BEH-QD-410",
+    passage: "the second sentence of the dated note",
+    replaces:
+      "Every value a request member, the list of fixture rows, a fixture row, a site subject or a site resource holds that reaches one of these consumers fails typed, never a throw and never an answer, and that includes a `null` or `undefined` row, a getter that throws and a proxy whose trap throws, a list that is a revoked proxy and a `length` that throws: the list and each field are read through one guarded read (`readGuarded`, `readRows`, `PortKey.ts`), so what was thrown is a `KeyRefusal.Unreadable` and its sentence names the field.",
+    adds: "MissingResourceId",
+    reason: "the totality covers the leaf's name",
+  },
+  {
+    doc: INVARIANTS,
+    section: "INV-QD-425",
+    passage: "the **Source**: paragraph",
+    replaces:
+      "`packages/core/src/PortName.ts` (`PORT_NAMES`, in a module with no imports, and `PortName`, its element type) and `packages/core/src/Ports.ts` (`PortTypes` and `PORTS`, which applies `DistinctSpanNames`, and `PortSpanOf`, `PortSpanName`, `PortFixtureData` and `PORT_FIXTURES`, each read from the descriptions); `packages/core/src/PortDescription.ts` (`span`, `fixture`, `wire`, `serving`, `asks` and `none` as members of one description), each port module, `packages/core/src/PortMetrics.ts` (the metric domains read the tuple) and `packages/core/src/PortServing.ts` (the hand-written declaration).",
+    adds: "ScopedName",
+    reason: "the invariant's source gains the description's name fact",
+  },
+];
+/** Text as the restatement judge compares it: each line's `>` and one space dropped, the `REQUIREMENT:` and `**Source**:` labels left out, whitespace collapsed. */
+const flat = (text) => collapse(text.split("\n").map((l) => l.replace(/^>\s?/, "")).join("\n").replace(/REQUIREMENT:|\*\*Source\*\*:/g, " "));
+const nonAscii = (s) => [...s].some((c) => c.codePointAt(0) > 127);
+const hasId = (text) => ID_TOKENS.some(([re]) => re.test(text)) || /\b(?:ADR|CCR|BEH|INV)-QD-\d+|\bARCH-\d+/.test(text);
+const wordRe = (name, flags = "") => new RegExp(`(?<![\\w$])${escapeRe(name)}(?![\\w$])`, flags);
+const hasWord = (text, name) => wordRe(name).test(text);
+const countWord = (text, name) => [...text.matchAll(wordRe(name, "g"))].length;
+/** The `## <id>:` section of a record document, or undefined. */
+const recordSection = (text, id) => sectionOf(text ?? "", `${id}:`);
+/** The lines of a text with each blockquote opening with one of `openers`, through its last `>` line, replaced by an empty line. */
+const withoutQuotes = (text, openers) => {
+  let inside = false;
+  return text
+    .split("\n")
+    .map((l) => {
+      if (openers.some((o) => l.startsWith(o))) inside = true;
+      else if (inside && !l.startsWith(">")) inside = false;
+      return inside ? "" : l;
+    })
+    .join("\n");
+};
+/** The blockquotes of a text opening with `opener`, each through its last `>` line. */
+const quotesOf = (text, opener) => {
+  const out = [];
+  let cur;
+  for (const l of text.split("\n")) {
+    if (l.startsWith(opener)) {
+      cur = [l];
+      out.push(cur);
+    } else if (cur !== undefined && l.startsWith(">")) cur.push(l);
+    else cur = undefined;
+  }
+  return out.map((q) => q.join("\n"));
+};
+/**
+ * Reasons `entry`'s section in `text` is not restated in the house form: an Amended in CCR-QD-490 blockquote in it quotes
+ * `replaces` in double quotes, `replaces` occurs nowhere in the section outside those blockquotes, and the section outside them
+ * names `adds` more often than at phase_base. Read on `flat` text, so a line wrap or a `> ` prefix never decides it.
+ */
+const restatedOf = (entry, text, baseText) => {
+  const section = recordSection(text, entry.section);
+  const was = recordSection(baseText, entry.section);
+  const where = `${entry.section} (${entry.doc}, ${entry.passage})`;
+  if (section === undefined) return [`${where}: the section does not exist`];
+  const bad = [];
+  if (!quotesOf(section, CCR490_OPENER).some((q) => flat(q).includes(`"${entry.replaces}"`))) bad.push(`${where}: no Amended in CCR-QD-490 blockquote quotes what it said, in double quotes and verbatim`);
+  const outside = withoutQuotes(section, [CCR490_OPENER]);
+  if (flat(outside).includes(entry.replaces)) bad.push(`${where}: what it said is still stated outside the Amended in CCR-QD-490 blockquote`);
+  if (countWord(outside, entry.adds) <= countWord(withoutQuotes(was ?? "", [CCR490_OPENER]), entry.adds)) bad.push(`${where}: the restatement does not name ${entry.adds}`);
+  return bad;
+};
+/** The openers of a blockquote the sweep reads as history: a dated note, an amended block and a superseded block. */
+const HISTORY_OPENERS = ["> **Note (", "> **Amended in ", "> **Superseded"];
+/**
+ * The lines of a sweep document as the sweep counts them: a history blockquote and a Change History line become empty, a line an
+ * allowance of `allow` matches becomes empty, and a double-quoted span equal to a test title of `titles` is blanked.
+ */
+const sweptLines = (file, text, titles, allow = SWEEP_ALLOW) => {
+  const rules = allow.filter((a) => a.file === file);
+  return withoutQuotes(text ?? "", HISTORY_OPENERS)
+    .split("\n")
+    .map((l) => (l.includes("| Change History |") || rules.some((a) => a.test(l)) ? "" : l.replace(/"([^"\n]+)"/g, (m, inner) => (titles.has(inner) ? " ".repeat(m.length) : m))));
+};
+/** The `## ` sections of swept lines, as `{ heading, lines }`, the text before the first heading under the heading "". */
+const sweptSections = (swept, raw) => {
+  const out = [{ heading: "", lines: [] }];
+  raw.forEach((l, i) => {
+    if (l.startsWith("## ")) out.push({ heading: l, lines: [] });
+    out.at(-1).lines.push(swept[i]);
+  });
+  return out;
+};
+const RESERVED_HEADING = /^## ((?:BEH|INV)-QD-\d+):/;
+/**
+ * Reasons the five read names are stated where the verdict says they no longer may be. On `lands`, every mention left outside the
+ * history blockquotes, the Change History cells, the double-quoted test titles and `allow`, by file, line and name. On a rejection,
+ * section by section, each name's count against its count at phase_base: a section `restated` lists is judged only once
+ * `restatedOf` accepts it, and then its count is the base's less the name's count in `replaces` where `replaces` lay outside the
+ * history blockquotes; a section headed by a reserved id is the phase's own and exempt. Before the verdict it refuses. `docs` are
+ * `{ file, text, baseText }`, `titles` a Set.
+ */
+const judgeSweep = ({ verdict, docs, titles, allow = SWEEP_ALLOW, restated = SWEEP_RESTATED }) => {
+  if (verdict === "none") return ["the sweep refuses: the verdict is not made yet, so which names may stay is unknown"];
+  if (verdict === "malformed") return [`${BENCH_MD} at the verdict commit holds no single verdict line of the pinned form`];
+  const bad = [];
+  for (const { file, text, baseText } of docs) {
+    if (text === undefined) {
+      bad.push(`${file} does not exist`);
+      continue;
+    }
+    const swept = sweptLines(file, text, titles, allow);
+    if (verdict === "lands") {
+      swept.forEach((l, i) => {
+        for (const name of READ_NAMES) if (hasWord(l, name)) bad.push(`${file}:${i + 1} names ${name}, a read the keyed table replaced`);
+      });
+      continue;
+    }
+    const counts = (sections) => new Map(sections.map((s) => [s.heading, new Map(READ_NAMES.map((n) => [n, s.lines.reduce((k, l) => k + countWord(l, n), 0)]))]));
+    const now = counts(sweptSections(swept, text.split("\n")));
+    const baseLines = (baseText ?? "").split("\n");
+    const baseSwept = sweptLines(file, baseText ?? "", titles, allow);
+    const was = counts(sweptSections(baseSwept, baseLines));
+    for (const heading of new Set([...now.keys(), ...was.keys()])) {
+      const id = RESERVED_HEADING.exec(heading)?.[1];
+      if (id !== undefined && RESERVED_IDS.includes(id)) continue;
+      const listed = restated.find((r) => r.doc === file && heading.startsWith(`## ${r.section}:`));
+      const where = `${file}, ${heading === "" ? "the text before the first section" : heading.slice(0, 60)}`;
+      if (listed !== undefined) {
+        const reasons = restatedOf(listed, text, baseText);
+        if (reasons.length > 0) {
+          bad.push(...reasons.map((r) => `the sweep judges a listed section only once it is restated: ${r}`));
+          continue;
+        }
+      }
+      const outside = listed !== undefined && flat(withoutQuotes(recordSection(baseText, listed.section) ?? "", HISTORY_OPENERS)).includes(listed.replaces);
+      for (const name of READ_NAMES) {
+        const want = (was.get(heading)?.get(name) ?? 0) - (outside ? countWord(listed.replaces, name) : 0);
+        const got = now.get(heading)?.get(name) ?? 0;
+        if (got !== want) bad.push(`${where}: ${name} is named ${got} times outside the history blocks, ${want} expected on a rejection`);
+      }
+    }
+  }
+  return bad;
+};
+/** The `version` and `date` of every entry of a document's Change History row. */
+const changeHistoryOf = (text) =>
+  text === undefined
+    ? []
+    : (text.split("\n").find((l) => l.startsWith("> | Change History |")) ?? "")
+        .split("<br>")
+        .map((seg) => /(\d+\.\d+) \((\d{4}-\d{2}-\d{2})\)/.exec(seg))
+        .filter((m) => m !== null)
+        .map((m) => ({ version: m[1], date: m[2] }));
+const revisionOf = (text) => /^>\s*\|\s*Revision\s*\|\s*(\d+\.\d+)\s*\|/m.exec(text ?? "")?.[1];
+const stepOf = (rev) => {
+  const m = /^(\d+)\.(\d+)$/.exec(rev ?? "");
+  return m === null ? undefined : `${m[1]}.${Number(m[2]) + 1}`;
+};
+/** The Change History entries a document gained since phase_base. */
+const gainedOf = ({ text, baseText }) => {
+  const was = new Set(changeHistoryOf(baseText).map((h) => h.version));
+  return changeHistoryOf(text).filter((h) => !was.has(h.version));
+};
+/**
+ * Reasons a dated note added since the base is not exactly one of the two record shapes or is not dated as its document's one
+ * revision, or a document was bumped more than once or by more than one step. A doc is `{ file, text, baseText, added }`.
+ */
+const judgeNotes = (docs) => {
+  const bad = [];
+  for (const doc of docs) {
+    const { file, text, baseText } = doc;
+    const gained = gainedOf(doc);
+    if (gained.length > 1) bad.push(`${file} gained ${gained.length} Change History entries since phase_base, not one: ${gained.map((g) => g.version).join(", ")}`);
+    const rev = revisionOf(text);
+    const revWas = revisionOf(baseText);
+    if (rev !== undefined && revWas !== undefined && rev !== revWas && rev !== stepOf(revWas)) bad.push(`${file} moves its Revision from ${revWas} to ${rev}, not by one step`);
+    for (const { n, line } of addedOf(doc)) {
+      const opens = line.startsWith("> **Note (") ? 0 : line.startsWith("> **Amended in CCR-QD-490") ? 1 : -1;
+      if (opens < 0) continue;
+      const m = NOTE_SHAPES[opens].exec(line);
+      if (m === null) bad.push(`${file}:${n} opens a dated note that is not exactly its record shape: ${line.slice(0, 90)}`);
+      else if (gained.length === 0) bad.push(`${file}:${n} holds a dated note and ${file} was not revised since phase_base`);
+      else if (m[1] !== gained[0].date) bad.push(`${file}:${n}: the note is dated ${m[1]}, the revision ${gained[0].version} is dated ${gained[0].date}`);
+    }
+  }
+  return bad;
+};
+const ID_DEFINITIONS = [/^#{1,6}\s+((?:ADR|CCR|BEH|INV)-QD-\d+|ARCH-\d+)\b/, /^\s*-?\s*id:\s*"?((?:ADR|CCR|BEH|INV)-QD-\d+|ARCH-\d+)"?/];
+const ROW_ID = /^\|\s*\[?((?:ADR|CCR|BEH|INV)-QD-\d+|ARCH-\d+)(?![\w-])/;
+const ID_LIKE = /(?:ADR|CCR|BEH|INV)\p{Pd}QD\p{Pd}[\p{L}\p{N}]+|ARCH\p{Pd}[\p{L}\p{N}]+/gu;
+/** Reasons a line added since the base defines an id that is not reserved, or names an id that is not ASCII or ends in `NEXT`. */
+const judgeRecordIds = (docs) =>
+  docs.flatMap((doc) => {
+    const known = new Set((doc.baseText ?? "").split("\n").flatMap((l) => ROW_ID.exec(l)?.[1] ?? []));
+    return addedOf(doc).flatMap(({ n, line }) => {
+      const bad = [];
+      for (const re of ID_DEFINITIONS) {
+        const id = re.exec(line)?.[1];
+        if (id !== undefined && !RESERVED_IDS.includes(id)) bad.push(`${doc.file}:${n} defines ${id}, which is not a reserved id`);
+      }
+      const row = ROW_ID.exec(line)?.[1];
+      if (row !== undefined && !RESERVED_IDS.includes(row) && !known.has(row)) bad.push(`${doc.file}:${n} adds a row for ${row}, which is not a reserved id`);
+      for (const m of line.matchAll(ID_LIKE)) if (nonAscii(m[0]) || m[0].endsWith("NEXT")) bad.push(`${doc.file}:${n} names ${m[0]}, which is no id`);
+      return bad;
+    });
+  });
+const familyOf = (id) => id.split("-")[0];
+const numberOf = (id) => Number(/(\d+)$/.exec(id)?.[1] ?? "0");
+const judgeAscending = (where, ids) => {
+  const bad = [];
+  const last = new Map();
+  for (const id of ids) {
+    const prev = last.get(familyOf(id));
+    if (prev !== undefined && numberOf(id) <= numberOf(prev)) bad.push(`${where} names ${id} after ${prev}: ids appear in ascending order`);
+    last.set(familyOf(id), id);
+  }
+  return bad;
+};
+/** Every `## <id>:` heading of a reserved behaviour or invariant, as `{ id, file }`, in document order. */
+const definedHeadings = (recordDocs) =>
+  recordDocs.flatMap(({ file, text }) => text.split("\n").flatMap((l) => {
+    const id = RESERVED_HEADING.exec(l)?.[1];
+    return id !== undefined && RESERVED_IDS.includes(id) ? [{ id, file }] : [];
+  }));
+const adrIdOf = (file) => {
+  const m = /\/(\d{3})-[^/]+\.md$/.exec(file);
+  return m === null ? undefined : `ADR-QD-${m[1]}`;
+};
+const amendsOf = (status) => [...(/amends ([^;]*)/.exec(status ?? "")?.[1] ?? "").matchAll(/ADR-QD-\d+/g)].map((m) => m[0]);
+const indexEntryOf = (index, id) => new RegExp(`^\\s*-\\s*id:\\s*"${id}"[\\s\\S]*?(?=^\\s*-\\s*id:|(?![\\s\\S]))`, "m").exec(index ?? "")?.[0];
+const yamlField = (entry, field) => new RegExp(`^\\s*${field}:\\s*"(.*)"\\s*$`, "m").exec(entry ?? "")?.[1];
+const docStatusOf = (text) => {
+  const s = /^>\s*\|\s*Status\s*\|\s*(.*?)\s*\|\s*$/m.exec(text ?? "")?.[1];
+  return s === undefined ? undefined : collapse(s);
+};
+const STATUS_CLAUSE = /; amended (\d{4}-\d{2}-\d{2}) \(ADR-QD-211: .+\)$/;
+/** The row of the README for the phase's change record, or undefined. */
+const ccrRowOf = (readme) => (readme ?? "").split("\n").find((l) => l.startsWith("| CCR-QD-490 |"));
+/** The ids a row names as unused: those after `Unused`, up to the end of its clause. */
+const unusedOf = (row) => [...((/\bUnused\b:?([^|.;]*)/.exec(row ?? "")?.[1]) ?? "").matchAll(/(?:ADR|CCR|BEH|INV)-QD-\d+|ARCH-\d+/g)].map((m) => m[0]);
+/**
+ * Reasons the decision is not ADR-QD-211 as the branch states it: its document (Document ID, Revision 1.0, the title line and the
+ * Status), its index entry (file, title and status), the CCR-QD-490 row (BEH-QD-829 named unused exactly on a rejection, INV-QD-425
+ * named as amended) and a traceability line closing ARCH-145 with ADR-QD-211.
+ */
+const judgeDecision = ({ verdict, read }) => {
+  const bad = [];
+  const adr = read(ADR211_FILE);
+  if (adr === undefined) bad.push(`${ADR211_FILE} does not exist`);
+  else {
+    if (!/^>\s*\|\s*Document ID\s*\|\s*QADI-ADR-211\s*\|/m.test(adr)) bad.push(`${ADR211_FILE} has no Document ID QADI-ADR-211`);
+    if (revisionOf(adr) !== "1.0") bad.push(`${ADR211_FILE} is not at Revision 1.0`);
+    if (adr.split("\n")[0] !== `# ${ADR211_TITLE[verdict]}`) bad.push(`${ADR211_FILE}'s title line is not: # ${ADR211_TITLE[verdict]}`);
+    if (docStatusOf(adr) !== ADR211_STATUS[verdict]) bad.push(`${ADR211_FILE}'s Status is not: ${ADR211_STATUS[verdict]}`);
+  }
+  const entry = indexEntryOf(read(INDEX_YAML), "ADR-QD-211");
+  if (entry === undefined) bad.push(`${INDEX_YAML} holds no ADR-QD-211 entry`);
+  else {
+    if (yamlField(entry, "file") !== basename(ADR211_FILE)) bad.push(`the ADR-QD-211 entry of ${INDEX_YAML} does not name ${basename(ADR211_FILE)}`);
+    if (yamlField(entry, "title") !== ADR211_TITLE[verdict].replace("ADR-QD-211 — ", "")) bad.push(`the ADR-QD-211 entry of ${INDEX_YAML} has not the title of the branch`);
+    if (yamlField(entry, "status") !== ADR211_STATUS[verdict]) bad.push(`the ADR-QD-211 entry of ${INDEX_YAML} has not the status: ${ADR211_STATUS[verdict]}`);
+  }
+  const row = ccrRowOf(read(SPEC_README));
+  if (row === undefined) bad.push(`${SPEC_README} holds no row | CCR-QD-490 |`);
+  else {
+    const unused = unusedOf(row);
+    const want = verdict === "lands" ? [] : ["BEH-QD-829"];
+    if (JSON.stringify(sorted(unused)) !== JSON.stringify(want)) bad.push(`the CCR-QD-490 row names ${unused.length === 0 ? "no id" : unused.join(", ")} as Unused, not ${want.length === 0 ? "none" : want.join(", ")}`);
+    if (!hasWord(row, "INV-QD-425") || !/\bamend/.test(row)) bad.push("the CCR-QD-490 row does not name INV-QD-425 as amended");
+  }
+  if (!(read(TRACEABILITY) ?? "").split("\n").some((l) => l.includes("ARCH-145") && l.includes("ADR-QD-211"))) bad.push(`${TRACEABILITY} holds no line closing ARCH-145 with ADR-QD-211`);
+  return bad;
+};
+/**
+ * Reasons the amendments are not the ones the branch's Status names: every decision named under `amends` holds exactly one dated
+ * ADR-QD-211 note and no other decision holds one, and its index entry and its own Status end with the clause `; amended <date>
+ * (ADR-QD-211: …)` dated as its note. `decisions` are `{ file, text }`.
+ */
+const judgeDecisions = ({ verdict, decisions, index }) => {
+  const bad = [];
+  const amended = amendsOf(ADR211_STATUS[verdict]);
+  const noted = new Map();
+  for (const d of decisions) {
+    const id = adrIdOf(d.file);
+    if (d.file === ADR211_FILE || id === undefined) continue;
+    const dates = d.text.split("\n").flatMap((l) => NOTE_SHAPES[0].exec(l)?.[1] ?? []);
+    if (dates.length > 0) noted.set(id, dates);
+  }
+  for (const id of noted.keys()) if (!amended.includes(id)) bad.push(`${id} carries a dated ADR-QD-211 note and is not named under amends in the Status of the branch`);
+  for (const id of amended) {
+    const dates = noted.get(id) ?? [];
+    if (dates.length !== 1) {
+      bad.push(`${id} holds ${dates.length} dated ADR-QD-211 notes, not one`);
+      continue;
+    }
+    const clause = STATUS_CLAUSE.exec(yamlField(indexEntryOf(index, id), "status") ?? "");
+    if (clause === null) bad.push(`the ${id} entry of ${INDEX_YAML} does not end with ; amended <date> (ADR-QD-211: …)`);
+    else if (clause[1] !== dates[0]) bad.push(`the ${id} status clause is dated ${clause[1]}, not as its note is`);
+    const doc = decisions.find((x) => adrIdOf(x.file) === id && x.file !== ADR211_FILE);
+    const inDoc = STATUS_CLAUSE.exec(docStatusOf(doc?.text) ?? "");
+    if (inDoc === null) bad.push(`the Status of ${id} does not end with ; amended <date> (ADR-QD-211: …)`);
+    else if (inDoc[1] !== dates[0]) bad.push(`the Status of ${id} is dated ${inDoc[1]}, not as its note is`);
+  }
+  for (const m of (index ?? "").matchAll(/^\s*-\s*id:\s*"(ADR-QD-\d+)"/gm)) {
+    const status = yamlField(indexEntryOf(index, m[1]), "status") ?? "";
+    if (m[1] !== "ADR-QD-211" && status.includes("(ADR-QD-211:") && !amended.includes(m[1])) bad.push(`the ${m[1]} entry of ${INDEX_YAML} carries an ADR-QD-211 clause and ${m[1]} is not named under amends`);
+  }
+  return bad;
+};
+/** A record's section without its CCR-QD-490 amended blockquote: the banner may say what moved, the record may not. */
+const withoutBanner = (section) => withoutQuotes(section, [CCR490_OPENER]);
+/**
+ * The field of a record that names the declaration deciding it: an invariant's `**Source**:` paragraph, a behaviour's text from
+ * `Decided by` to the end of its paragraph, both read outside its amended blockquote. Undefined when the record has none.
+ */
+const decidingFieldOf = (id, section) => {
+  const paragraphs = withoutBanner(section).split(/\n\s*\n/).map(collapse);
+  if (id.startsWith("INV-")) return paragraphs.find((para) => para.startsWith("**Source**:"));
+  const para = paragraphs.find((x) => x.includes("Decided by"));
+  return para === undefined ? undefined : para.slice(para.indexOf("Decided by"));
+};
+/** Reasons a record's own field does not name each of its deciders: read from the field alone, never from the rest of its section. */
+const judgeDeciders = (id, section, deciders) => {
+  const label = id.startsWith("INV-") ? "**Source**: paragraph" : "Decided by sentence";
+  const field = decidingFieldOf(id, section);
+  if (field === undefined) return [`${id} has no ${label}`];
+  return deciders.filter((name) => name === undefined || !hasWord(field, name)).map((name) => `${id} does not name ${name ?? "the keyed table"}, the declaration that decides it, in its ${label}`);
+};
+/**
+ * Reasons the behaviour and invariant records are not as the branch states them: each record defined once, in its home, and
+ * BEH-QD-829 exactly on `lands`; each naming its decider in its own field; INV-QD-425's Source naming `ScopedName`; each passage of
+ * `restated` accepted by `restatedOf`, with no second heading for its record; and the reserved ids defined in ascending order.
+ * `recordDocs` are `{ file, text, baseText }`.
+ */
+const judgeBehaviours = ({ verdict, recordDocs, keyed, restated = SWEEP_RESTATED }) => {
+  const bad = [];
+  const defined = definedHeadings(recordDocs);
+  const fields = decidingFieldsOf(verdict, keyed);
+  for (const [id, home] of RECORD_HOMES) {
+    const at = defined.filter((d) => d.id === id);
+    const wanted = recordsOf(verdict).includes(id);
+    if (!wanted) {
+      if (at.length > 0) bad.push(`${id} is defined in ${at.map((d) => d.file).join(", ")}, and it exists only when the verdict is lands`);
+      continue;
+    }
+    if (at.length !== 1 || at[0].file !== home) {
+      bad.push(`${id} is defined ${at.length} times (${at.map((d) => d.file).join(", ") || "nowhere"}), not once in ${home}`);
+      continue;
+    }
+    const section = recordSection(recordDocs.find((d) => d.file === home).text, id);
+    bad.push(...judgeDeciders(id, section, fields.get(id)));
+  }
+  const inv = recordDocs.find((d) => d.file === INVARIANTS);
+  const source = decidingFieldOf("INV-QD-425", recordSection(inv?.text, "INV-QD-425") ?? "");
+  if (source === undefined || !hasWord(source, "ScopedName")) bad.push("INV-QD-425's **Source**: paragraph does not name ScopedName");
+  for (const entry of restated) {
+    const doc = recordDocs.find((d) => d.file === entry.doc);
+    const headings = (doc?.text ?? "").split("\n").filter((l) => l.startsWith(`## ${entry.section}:`)).length;
+    if (headings !== 1) bad.push(`${entry.doc} holds ${headings} headings for ${entry.section}, not one: a restatement is in place`);
+    bad.push(...restatedOf(entry, doc?.text, doc?.baseText));
+  }
+  for (const doc of recordDocs) bad.push(...judgeAscending(doc.file, definedHeadings([doc]).map((d) => d.id)));
+  return bad;
+};
+const changesetParts = (text) => {
+  const m = /^---\n([\s\S]*?)\n---\n+([\s\S]*)$/.exec(text ?? "");
+  return m === null ? undefined : { front: m[1], body: m[2].trim() };
+};
+/**
+ * Reasons the changesets since the base are not the two the phase adds: each added, with its front matter exactly, a body opening
+ * `**Breaking.**` and ending with the pointer to the guide, ASCII and naming no id; no other `.changeset/` path added or changed.
+ * `added` are `{ file, text }`, `others` the other changed paths.
+ */
+const judgeChangesets = ({ added, others }) => {
+  const bad = [];
+  for (const { file } of CHANGESETS) if (!added.some((a) => a.file === file)) bad.push(`${file} is not added since phase_base`);
+  for (const { file } of added) if (!CHANGESETS.some((c) => c.file === file)) bad.push(`${file} is a changeset added since phase_base besides the two the phase adds`);
+  for (const file of others) bad.push(`${file} is a .changeset/ path changed since phase_base besides the two the phase adds`);
+  for (const { file, text } of added) {
+    const want = CHANGESETS.find((c) => c.file === file);
+    if (want === undefined) continue;
+    if (nonAscii(text)) bad.push(`${file} is not ASCII`);
+    if (hasId(text)) bad.push(`${file} names an id: a changeset is read by a consumer`);
+    const parts = changesetParts(text);
+    if (parts === undefined) bad.push(`${file} has no front matter`);
+    else {
+      if (parts.front !== want.front) bad.push(`${file} front matter is not exactly ${want.front}`);
+      if (!parts.body.startsWith("**Breaking.**")) bad.push(`${file} does not open **Breaking.**`);
+      if (!parts.body.endsWith(CLOSING)) bad.push(`${file} does not end with: ${CLOSING}`);
+    }
+  }
+  return bad;
+};
+/**
+ * Reasons the upgrade guide's section is not the one the phase adds: `UPGRADE_HEADING` once, after the last `## 0.13:` heading of
+ * phase_base, holding a `| Change | Before | After |` table, a link naming ADR-QD-211 and exactly one `typescript` fence.
+ */
+const judgeUpgrade = ({ text, baseText }) => {
+  if (text === undefined) return [`${UPGRADE_GUIDE} does not exist`];
+  const all = text.split("\n");
+  const at = all.flatMap((l, i) => (l === UPGRADE_HEADING ? [i] : []));
+  if (at.length !== 1) return [`${UPGRADE_GUIDE} holds ${at.length} headings ${UPGRADE_HEADING}, not one`];
+  const lastBase = (baseText ?? "").split("\n").filter((l) => l.startsWith("## 0.13:")).at(-1);
+  const bad = [];
+  const before = lastBase === undefined ? -1 : all.indexOf(lastBase);
+  if (lastBase === undefined || before < 0) bad.push(`${UPGRADE_GUIDE} no longer holds the last 0.13 heading of phase_base`);
+  else if (at[0] < before) bad.push(`${UPGRADE_HEADING} comes before the last 0.13 section of phase_base (${lastBase})`);
+  const section = sectionOf(text, UPGRADE_HEADING.slice(3)) ?? "";
+  if (!section.split("\n").some((l) => /^\|\s*Change\s*\|\s*Before\s*\|\s*After\s*\|/.test(l))) bad.push(`the ${UPGRADE_HEADING} section has no | Change | Before | After | table`);
+  if (!/\[[^\]]*ADR-QD-211[^\]]*\]\(/.test(section)) bad.push(`the ${UPGRADE_HEADING} section has no link naming ADR-QD-211`);
+  const fences = section.split("\n").filter((l) => /^```typescript\s*$/.test(l)).length;
+  if (fences !== 1) bad.push(`the ${UPGRADE_HEADING} section has ${fences} typescript fences, not one`);
+  return bad;
+};
+/**
+ * Reasons the records are not complete at the close: every reserved id written (ADR-QD-211's document, the CCR-QD-490 row, a
+ * traceability line for ARCH-145, a heading for each record) or named Unused, and every spec document changed since phase_base
+ * that has a control table bumped exactly once.
+ */
+const judgeRecordsClose = ({ read, recordDocs, docs }) => {
+  const bad = [];
+  const row = ccrRowOf(read(SPEC_README));
+  const unused = unusedOf(row);
+  const defined = new Set(definedHeadings(recordDocs).map((d) => d.id));
+  const written = new Map([
+    ["ADR-QD-211", read(ADR211_FILE) !== undefined],
+    ["CCR-QD-490", row !== undefined],
+    ["ARCH-145", (read(TRACEABILITY) ?? "").includes("ARCH-145")],
+  ]);
+  for (const id of RESERVED_IDS) if (!(written.get(id) ?? defined.has(id)) && !unused.includes(id)) bad.push(`${id} is reserved and neither written nor named Unused`);
+  for (const doc of docs) {
+    if (!(doc.text ?? "").includes("> | Change History |")) continue;
+    const n = gainedOf(doc).length;
+    if (n !== 1) bad.push(`${doc.file} changed since phase_base and gained ${n} Change History entries, not one`);
+  }
+  return bad;
+};
+const RECORD_PARTS = ["changesets", "decision", "amendments", "behaviours", "sweep", "upgrade"];
+/**
+ * Every reason the records are wrong for the parts asked: `ctx` holds the verdict and what each part reads. Before the verdict, and
+ * on a malformed one, every part refuses.
+ */
+const judgeRecords = (ctx, parts = RECORD_PARTS, close = false) => {
+  if (ctx.verdict === "none") return ["records refuses: the verdict is not made yet, so the branch is unknown"];
+  if (ctx.verdict === "malformed") return [`${BENCH_MD} at the verdict commit holds no single verdict line of the pinned form`];
+  const judges = {
+    changesets: () => judgeChangesets(ctx.changesets),
+    decision: () => judgeDecision(ctx),
+    amendments: () => [...judgeNotes(ctx.docs), ...judgeRecordIds(ctx.docs), ...judgeDecisions(ctx)],
+    behaviours: () => judgeBehaviours(ctx),
+    sweep: () => judgeSweep({ verdict: ctx.verdict, docs: ctx.sweepDocs, titles: ctx.titles }),
+    upgrade: () => judgeUpgrade(ctx.upgrade),
+  };
+  return [...parts.flatMap((p) => judges[p]()), ...(close ? judgeRecordsClose(ctx) : [])];
+};
+/** The keyed table's name: the one top-level const the keyed commit adds to `PortAccess.ts` whose value is an object of five or more keys. */
+const keyedTableOf = (headText, parentText) => {
+  const [head, parent] = astOf([{ ext: ".ts", text: headText ?? "" }, { ext: ".ts", text: parentText ?? "" }]);
+  const was = new Set(topDecls(parent).declared.map((d) => d.name));
+  const tables = topDecls(head).declared.filter((d) => {
+    const init = d.kind === "const" ? unwrapped(fld(d.node, "initializer")) : undefined;
+    return !was.has(d.name) && init?.k === "ObjectLiteralExpression" && init.c.length >= 5;
+  });
+  return tables.length === 1 ? tables[0].name : undefined;
+};
+/** The spec documents changed since `base`, each `{ file, text, baseText, added }`; an untracked one counts as wholly added. */
+const specChanges = (base) => {
+  const diff = parseDiff(git("diff", "-U0", "--no-renames", "--no-color", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/", base, "--", "spec"));
+  const fresh = lines(git("ls-files", "--others", "--exclude-standard", "--", "spec")).filter((p) => !diff.has(p));
+  return [
+    ...[...diff].filter(([file]) => existsSync(file)).map(([file, added]) => ({ file, text: readText(file), baseText: showAt(base, file), added })),
+    ...fresh.map((file) => ({ file, text: readText(file), baseText: undefined, added: new Set(readText(file).split("\n").map((_, i) => i + 1)) })),
+  ];
+};
+/** The test titles of every `packages/*\/test` type and unit test file at HEAD, read with one child. */
+const headTitles = () => {
+  const paths = lines(git("ls-files", "--cached", "--others", "--exclude-standard", "--", "packages")).filter((p) => /^packages\/[^/]+\/test\/.*\.(?:test|tst)\.tsx?$/.test(p) && existsSync(p));
+  const parsed = parsedFiles(new Map(paths.map((p) => [p, readText(p)])));
+  return new Set([...parsed.values()].flatMap(({ tree, text }) => titleCalls(tree, text).map((c) => c.title)));
+};
+/** The parts and the close flag `records` was asked for, or the reasons its arguments are refused: `--close` is never combined with `--part`. */
+const recordsArgs = (args) => {
+  const usage = ["usage: records [--part changesets|decision|amendments|behaviours|sweep|upgrade] | records --close"];
+  const close = args.length === 1 && args[0] === "--close";
+  const part = args.length === 2 && args[0] === "--part" ? args[1] : undefined;
+  if (args.length === 0 || close) return { parts: RECORD_PARTS, close, part: undefined, bad: [] };
+  if (part !== undefined && RECORD_PARTS.includes(part)) return { parts: [part], close: false, part, bad: [] };
+  return { bad: part === undefined ? usage : [`${part} is not a part of records`, ...usage] };
+};
+const recordsMode = (args) => {
+  const { parts, close, part, bad: argBad } = recordsArgs(args);
+  if (argBad.length > 0) return fail(argBad);
+  const base = readBase();
+  const h = historyOf(base);
+  const verdict = verdictOf(h);
+  if (verdict === "none" || verdict === "malformed") return fail(judgeRecords({ verdict }));
+  const need = (p) => parts.includes(p) || close;
+  const keyedCommit = oneCommit(h, KEYED_SUBJECT);
+  const keyed = verdict === "lands" && keyedCommit !== undefined && need("behaviours") ? keyedTableOf(h.show(keyedCommit.sha, coreSrc("PortAccess.ts")), h.show(`${keyedCommit.sha}^`, coreSrc("PortAccess.ts"))) : undefined;
+  const recordDocs = [INVARIANTS, ...filesUnder(BEHAVIOR_DIR).filter((p) => p.endsWith(".md"))].filter((p) => existsSync(p)).map((file) => ({ file, text: readText(file), baseText: showAt(base, file) }));
+  const changed = [...lines(git("diff", "--name-status", "--no-renames", base, "--", ".changeset")).map((l) => l.split("\t")), ...lines(git("ls-files", "--others", "--exclude-standard", "--", ".changeset")).map((p) => ["A", p])];
+  const ctx = {
+    verdict,
+    read: maybe,
+    keyed,
+    docs: specChanges(base),
+    decisions: filesUnder(DECISION_DIR).filter((p) => p.endsWith(".md")).map((file) => ({ file, text: readText(file) })),
+    index: maybe(INDEX_YAML),
+    recordDocs,
+    changesets: { added: changed.filter(([s, p]) => s === "A" && existsSync(p)).map(([, file]) => ({ file, text: readText(file) })), others: changed.filter(([s]) => s !== "A").map(([, p]) => p) },
+    upgrade: { text: maybe(UPGRADE_GUIDE), baseText: showAt(base, UPGRADE_GUIDE) },
+    titles: need("sweep") ? headTitles() : new Set(),
+    sweepDocs: SWEEP_DOCS.map((file) => ({ file, text: maybe(file), baseText: showAt(base, file) })),
+  };
+  return done(judgeRecords(ctx, parts, close), `records${part === undefined ? "" : ` --part ${part}`}: ${parts.join(", ")} as the ${verdict} branch states them${close ? ", every reserved id written or named Unused and every changed spec document bumped once" : ""}`);
+};
+
+// ---- the late modes: the close ----
+
+const MUTATION = join(dirname(SELF), "98-mutation.mjs");
+const EARLIER = join(dirname(SELF), "98-earlier-checks.mjs");
+/** The subjects of the table's required rows that no commit since the base carries, in table order. */
+const judgeCloseTable = (commits, table) => table.filter((r) => r.optional !== true && !commits.some((c) => c.subject === r.subject)).map((r) => r.subject);
+/** The order `close` runs its judges in, `typing` by the verdict; then the evidence of each plan and the two sibling scripts. */
+const CLOSE_ORDER = (verdict) => [
+  "scratch-clean --check", "base", "trailers", "stray", "unchanged", "net-held", "scan-ids", "scan-forbidden", "circular", "rows --close", "shape", "names",
+  verdict === "lands" ? `typing --variant ${BASE_PINS_FILE}` : "typing --held",
+  "bench", "landed slice", "landed keyed", "proof", "records --close",
+];
+/** The children `close` runs, each `{ label, argv }`, in `CLOSE_ORDER`: the modes, one evidence check per plan with its tokens, the mutation script's two landed checks and the earlier-phase checks. */
+const closeChildren = (verdict, blocks) => {
+  const mode = (m) => ({ label: `98-check.mjs ${m}`, argv: ["node", SELF, ...m.split(" ")] });
+  const plans = new Map();
+  for (const b of blocks) if (b.plan !== undefined) plans.set(b.plan, [...(plans.get(b.plan) ?? []), b.token]);
+  return [
+    ...CLOSE_ORDER(verdict).map(mode),
+    ...[...plans].map(([plan, tokens]) => ({ label: `98-check.mjs evidence --plan ${plan}`, argv: ["node", SELF, "evidence", "--plan", plan, ...tokens] })),
+    ...["landed close", "landed coverage-close"].map((m) => ({ label: `98-mutation.mjs ${m}`, argv: ["node", MUTATION, ...m.split(" ")] })),
+    { label: "98-earlier-checks.mjs", argv: ["node", EARLIER] },
+  ];
+};
+/** Runs each child through `exec` (`{ code, last, text }`) in order and stops at the first that exits non-zero: its label and its own reasons are the failure. */
+const runChildren = (children, exec) => {
+  if (children.length === 0) return { lines: [], bad: ["the child list is empty"] };
+  const out = [];
+  for (const child of children) {
+    const { code, last, text = [] } = exec(child);
+    if (code !== 0) return { lines: out, bad: [`${child.label} exited ${code}`, ...text] };
+    out.push(`${child.label}: ok: ${last}`);
+  }
+  return { lines: out, bad: [] };
+};
+/** Reasons the tree the close judged is not one tree: HEAD moved, or the working tree changed, while the children ran. */
+const judgeCloseTree = (before, after) => [
+  ...(before.head === after.head ? [] : [`HEAD moved during the close: ${before.head.slice(0, 8)} to ${after.head.slice(0, 8)}`]),
+  ...(before.status === after.status ? [] : ["the working tree changed during the close"]),
+];
+const closeMode = (args) => {
+  if (args.length > 0) return fail(["usage: close"]);
+  const h = historyOf(readBase());
+  const missing = judgeCloseTable(h.commits, PHASE_COMMITS);
+  if (missing.length > 0) return fail([`close: ${missing.length} required table commits have no commit since phase_base, the first is ${missing[0]}`, ...missing.map((s) => `  ${s}`)]);
+  const verdict = verdictOf(h);
+  if (verdict !== "lands" && verdict !== "rejected") return fail([`close refuses: the verdict is ${verdict}`]);
+  const before = { head: git("rev-parse", "HEAD").trim(), status: git("status", "--porcelain") };
+  const { lines: printed, bad } = runChildren(closeChildren(verdict, parseEvidence(maybe(EVIDENCE) ?? "")), (child) => {
+    const r = run(child.argv, process.cwd());
+    return { code: r.code, last: lastLineOf(r), text: lines(stripAnsi(`${r.err}\n${r.out}`)).slice(0, 40) };
+  });
+  for (const line of printed) console.log(line);
+  const tree = bad.length > 0 ? [] : judgeCloseTree(before, { head: git("rev-parse", "HEAD").trim(), status: git("status", "--porcelain") });
+  return done([...bad, ...tree], `close: ${printed.length} checks pass on one HEAD`);
+};
+
 // ---- the modes ----
 
 /** The commits and their facts the `circular --record` reader gathers. */
@@ -1563,6 +3731,15 @@ const MODES = {
     const { bad, judged, held } = netOf(historyOf(readBase()));
     return done(bad, `net-held: ${judged} test files of phase_base under ${NET_DIRS.join(", ")} byte-identical, none deleted or renamed${held.length === 0 ? "" : `; ${held.join(", ")} as the characterisation commits left them`}`);
   },
+  rows: rowsMode,
+  shape: shapeMode,
+  names: namesMode,
+  typing: typingMode,
+  bench: benchMode,
+  landed: landedMode,
+  proof: proofMode,
+  records: recordsMode,
+  close: closeMode,
   "--self-test": () => selfTest(),
 };
 
@@ -1576,7 +3753,7 @@ const judgeNoLiteralDir = (source, dir) => (source.includes(dir) ? [`the source 
 /** The first arguments of every call that writes or removes a file in `source`. */
 const writeTargetsOf = (source) => [...source.matchAll(/\b(?:appendFileSync|writeFileSync|rmSync|mkdirSync|renameSync|copyFileSync|unlinkSync)\(\s*([^,)]+)/g)].map((m) => m[1].trim());
 /** The targets a mode of this script may write: the evidence file, the scratch root and the clones under it, a report under <S>, and a clone's own files. */
-const WRITE_TARGETS = ["EVIDENCE", "root", "dir", "report", "exclude", "join(dir", "join(cwd"];
+const WRITE_TARGETS = ["EVIDENCE", "COMMITS_MD", "root", "dir", "report", "snapshot", "outFile", "exclude", "join(dir", "join(cwd"];
 /** Reasons the source writes or removes a file other than the allowed targets (a tracked file of the tree is never one). */
 const judgeWrites = (source, allowed = WRITE_TARGETS) => writeTargetsOf(source).filter((t) => !allowed.includes(t)).map((t) => `a mode writes ${t}`);
 
@@ -2535,7 +4712,7 @@ const selfTest = () => {
   }
 
   // The modes of this script, its constants, and what its own source may do.
-  eq("the modes registered are exactly the shared modes", sorted(Object.keys(MODES)), sorted(["base", "commit", "unchanged", "trailers", "stray", "scratch", "scratch-clean", "variant", "seen-failing", "evidence", "circular", "scan-ids", "scan-forbidden", "net-held", "--self-test"]));
+  eq("the modes registered are exactly the shared modes", sorted(Object.keys(MODES)), sorted(["base", "commit", "unchanged", "trailers", "stray", "scratch", "scratch-clean", "variant", "seen-failing", "evidence", "circular", "scan-ids", "scan-forbidden", "net-held", "rows", "shape", "names", "typing", "bench", "landed", "proof", "records", "close", "--self-test"]));
   eq(
     "the reserved ids and the figures the later modes read are the phase's",
     [RESERVED_IDS, API_FIGURE, MADGE_BASE, RED_PHRASE, TABLE_SHAPE, ANCHOR, BRANCH, READ_BRANCHES],
@@ -2566,6 +4743,444 @@ const selfTest = () => {
   eq("a planted write to the evidence file is allowed", judgeWrites("appendFileSync(EVIDENCE, x)"), []);
   has("a planted literal phase directory is refused", judgeNoLiteralDir(`x ${PHASE_DIR} y`, PHASE_DIR), "literally");
 
+  // ---- the late modes, each judge planted both ways; the planted texts are read with one syntax-tree child ----
+  {
+    const tsFile = (rows) => rows.join("\n");
+    const rowsBase = tsFile([
+      'describe("g", () => {',
+      '  it("a", () => { expect(f(1)).toBe(2); });',
+      '  it("b", () => { expect(g()).toEqual({ x: 1 }); });',
+      "});",
+    ]);
+    const rowsGone = tsFile(['describe("g", () => {', '  it("b", () => { expect(g()).toEqual({ x: 1 }); });', "});"]);
+    const rowsAdded = tsFile([...rowsBase.split("\n").slice(0, 3), '  it("c", () => { expect(h()).toBe(3); });', "});"]);
+    const rowsLost = tsFile(['describe("g", () => {', '  it("a", () => { f(1); });', '  it("b", () => { expect(g()).toEqual({ x: 1 }); });', "});"]);
+    const rowsLiteral = tsFile(['describe("g", () => {', '  it("a", () => { expect(f(1)).toBe(2); });', '  it("b", () => { expect(g()).toEqual({ x: 9 }); });', "});"]);
+    const sinkTitle = "a decode refuses an error payload missing a field its tag requires";
+    const sinkBase = tsFile(['describe("d", () => {', `  it("${sinkTitle}", () => {`, '    for (const p of [{ _tag: "MissingResourceId" }, { _tag: "MissingAction" }]) expect(dec(p)).toBe(false);', "  });", "});"]);
+    const sinkMoved = tsFile(['describe("d", () => {', `  it("${sinkTitle}", () => {`, '    for (const p of [{ _tag: "MissingAction" }]) expect(dec(p)).toBe(false);', "  });", "});"]);
+    const sinkTwo = tsFile(['describe("d", () => {', `  it("${sinkTitle}", () => {`, '    for (const p of [{ _tag: "MissingAction2" }]) expect(dec(p)).toBe(false);', "  });", "});"]);
+    // The core sources of each stage of the slice, planted.
+    const descOf = (name, port, scoped, extra = "") => `export const ${name}: PortDescriptionOf<"${port}">${scoped ? " & ScopedName<Leaf>" : ""} = makePortDescription({ span: "s"${scoped ? ", leafName: (leaf) => leaf.x" : ""}${extra} });`;
+    const reads = READ_NAMES.map((n) => `export const ${n} = (leaf) => readScoped(d, "evaluate", leaf, {});`).join("\n");
+    const accessOf = ({ relation = false, readsText = reads, extra = "" } = {}) =>
+      [`const readScoped = (d, interpreter, leaf, request${relation ? ", relation" : ""}) => requireResourceId(leaf, request.resourceId);`, readsText, `export const servePortRead = (d) => body.pipe(Effect.withSpan(d.span));`, extra].join("\n");
+    const errorsOf = (relation) => `export class MissingResourceId extends Schema.TaggedError<MissingResourceId>()("MissingResourceId", { relation: ${relation} }) {}`;
+    const leafOf = (imp = 'import type { ScopedName } from "./PortDescription.ts";') => `${imp}\nexport function requireResourceId(leaf, resourceId) { return new MissingResourceId({}); }`;
+    const refactorSet = {
+      "PortDescription.ts": "export interface ScopedName<L> { readonly leafName: (leaf: L) => string }",
+      "AttributeResolver.ts": descOf("attributeResolverPort", "AttributeResolver", false),
+      "CustomPredicate.ts": descOf("customPredicatePort", "CustomPredicate", false),
+      "DecisionHistory.ts": descOf("decisionHistoryPort", "DecisionHistory", true),
+      "RelationshipResolver.ts": descOf("relationshipResolverPort", "RelationshipResolver", true),
+      "SignatureHistory.ts": descOf("signatureHistoryPort", "SignatureHistory", true),
+      "ScopedLeaf.ts": leafOf(),
+      "PortAccess.ts": accessOf(),
+      "Errors.ts": errorsOf("Schema.String"),
+    };
+    const fixSet = { ...refactorSet, "Errors.ts": `${errorsOf("Schema.optional(Schema.String)")}\nconst isName = Schema.is(Schema.String);` };
+    const keyedTable = "export const readLeaf = (leaf) => LEAF_READS[leaf._tag](leaf);\nconst LEAF_READS = { HasAttribute: a, HasCustom: b, HasRelationship: c, HasActed: d, HasNotActed: e, HasSignature: f };";
+    const keyedSet = { ...fixSet, "PortAccess.ts": accessOf({ readsText: keyedTable }) };
+    const baseAccess = [
+      "const readScoped = (d, interpreter, leaf, request, relation) => requireResourceId(leaf, request.resourceId, relation);",
+      "export const readAttribute = (leaf) => read(leaf);",
+      "export const askCustom = (leaf) => read(leaf);",
+      'export const askActed = (leaf) => readScoped(d, "evaluate", leaf, {}, leaf.event);',
+      'export const askRelationship = (leaf) => readScoped(d, "evaluate", leaf, {}, leaf.relation);',
+      'export const askSignature = (leaf) => readScoped(d, "evaluate", leaf, {}, leaf.meaning);',
+      "export const servePortRead = (d) => body.pipe(Effect.withSpan(d.span));",
+    ].join("\n");
+    const baseSet = {
+      ...refactorSet,
+      "PortDescription.ts": "export interface PortDescription {}",
+      "DecisionHistory.ts": `${descOf("decisionHistoryPort", "DecisionHistory", false)}\nconst site = (leaf) => isEvent(leaf.event) && requireResourceId(leaf, r, leaf.event);`,
+      "RelationshipResolver.ts": descOf("relationshipResolverPort", "RelationshipResolver", false),
+      "SignatureHistory.ts": `${descOf("signatureHistoryPort", "SignatureHistory", false)}\nconst site = (leaf) => requireResourceId(leaf, r, leaf.meaning);`,
+      "ScopedLeaf.ts": 'import type { PortDescription } from "./PortDescription.ts";\nexport function requireResourceId(leaf: Leaf, resourceId: unknown, relation: string): Id;\nexport function requireResourceId(leaf, resourceId, relation: string) { return new MissingResourceId({ relation }); }',
+      "PortAccess.ts": baseAccess,
+    };
+    // The pins, the bench file and the keyed table, planted.
+    const pinsBase = tsFile([
+      'test("x", () => {',
+      '  expect<Params<typeof askRelationship>>().type.not.toBeCallableWith(subject, "owner");',
+      "  expect<Params<typeof askRelationship>>().type.toBeCallableWith(subject, leaf, resource);",
+      '  expect<Params<typeof readAttribute>>().type.toBeCallableWith("evaluate", subject, leaf);',
+      '  expect<Params<typeof askActed>>().type.toBeCallableWith("toPredicate", subject, leaf, undefined);',
+      "});",
+    ]);
+    const mapped = [
+      '  expect(paramsOf(readLeaf)).type.not.toBeCallableWith("evaluate", subject, "owner");',
+      '  expect(paramsOf(readLeaf)).type.toBeCallableWith("evaluate", subject, leaf, resource);',
+      '  expect(paramsOf(readLeaf)).type.toBeCallableWith("evaluate", subject, leaf, undefined);',
+      '  expect(paramsOf(readLeaf)).type.toBeCallableWith("toPredicate", subject, leaf, undefined);',
+    ];
+    const pinsVariant = tsFile(['test("x", () => {', ...mapped, "});"]);
+    const pinsReordered = tsFile(['test("x", () => {', ...[...mapped].reverse(), "});"]);
+    const pinsChanged = tsFile(['test("x", () => {', mapped[0].replace("toBeCallableWith", "toBeConstructableWith"), ...mapped.slice(1), "});"]);
+    const pinsDropped = tsFile(['test("x", () => {', ...mapped.slice(0, 3), "});"]);
+    const pinsExtraNeg = tsFile(['test("x", () => {', ...mapped, '  expect(paramsOf(readLeaf)).type.not.toBeCallableWith(1);', "});"]);
+    const pinsNoTwin = tsFile(['test("x", () => {', ...mapped, '  expect(readLeaf("evaluate", subject)).type.not.toBeCallableWith(1);', "});"]);
+    const benchNames = [...Array.from({ length: WORKLOAD_COUNT - NEW_WORKLOADS.length }, (_, i) => `w${i}`), ...NEW_WORKLOADS];
+    const benchText = tsFile(['describe("bench", () => {', '  test("evaluate", () => {', ...benchNames.map((n) => `    bench(${JSON.stringify(n)}, () => {});`), "  });", "});"]);
+    const plants = new Map([
+      ["rows:base", rowsBase], ["rows:gone", rowsGone], ["rows:added", rowsAdded], ["rows:lost", rowsLost], ["rows:literal", rowsLiteral],
+      ["sink:base", sinkBase], ["sink:moved", sinkMoved], ["sink:two", sinkTwo],
+      ...Object.entries(refactorSet).map(([k, v]) => [`refactor:${k}`, v]),
+      ...Object.entries(fixSet).map(([k, v]) => [`fix:${k}`, v]),
+      ...Object.entries(keyedSet).map(([k, v]) => [`keyed:${k}`, v]),
+      ...Object.entries(baseSet).map(([k, v]) => [`base:${k}`, v]),
+      ["v:fourth", descOf("customPredicatePort", "CustomPredicate", false, ", leafName: (leaf) => leaf.x")],
+      ["v:attr", descOf("attributeResolverPort", "AttributeResolver", false, ", leafName: (leaf) => leaf.x")],
+      ["v:relation", accessOf({ relation: true })],
+      ["v:valueImport", leafOf('import { ScopedName } from "./PortDescription.ts";')],
+      ["v:secondIsName", "const isName = Schema.is(Schema.String);"],
+      ["v:keyedLeft", accessOf({ readsText: `${keyedTable}\nexport const askRelationship = (leaf) => readLeaf(leaf);` })],
+      ["v:noSpan", `${keyedTable}\nexport const servePortRead = (d) => body;`],
+      ["n:reqEvent", `${accessOf()}\nconst x = (leaf) => requireResourceId(leaf, query.resourceId, leaf.event);`],
+      ["n:readRelation", `${accessOf()}\nconst y = (leaf) => readScoped(d, interpreter, leaf, request, leaf.relation);`],
+      ["n:newOutside", `${accessOf()}\nconst z = () => new MissingResourceId({});`],
+      ["n:isEvent", `${descOf("decisionHistoryPort", "DecisionHistory", true)}\nconst site = (leaf) => isEvent(leaf.event);`],
+      ["pins:base", pinsBase], ["pins:variant", pinsVariant], ["pins:reordered", pinsReordered], ["pins:changed", pinsChanged],
+      ["pins:dropped", pinsDropped], ["pins:extraNeg", pinsExtraNeg], ["pins:noTwin", pinsNoTwin],
+      ["bench", benchText],
+    ]);
+    const keys = [...plants.keys()];
+    const trees = astOf(keys.map((k) => ({ ext: ".ts", text: plants.get(k) })));
+    const P = new Map(keys.map((k, i) => [k, { tree: trees[i], text: plants.get(k) }]));
+    const calls = (k) => titleCalls(P.get(k).tree, P.get(k).text);
+
+    // rows: the ledger in both directions.
+    const XF = "packages/core/test/X.test.ts";
+    const SF = "packages/core/test/SinkCodec.test.ts";
+    const allowed = { file: SF, title: sinkTitle, literal: '{ _tag: "MissingResourceId" }' };
+    const table1 = (rows) => ["| File | Base title | Fate | Target or reason |", "| --- | --- | --- | --- |", ...rows.map((r) => `| ${r.join(" | ")} |`)].join("\n");
+    const table2 = (rows) => ["", "| File | Added title | Reason |", "| --- | --- | --- |", ...rows.map((r) => `| ${r.join(" | ")} |`)].join("\n");
+    const table4 = (rows) => ["", "| File | Title | Removed assertion | Reason |", "| --- | --- | --- | --- |", ...rows.map((r) => `| ${r.join(" | ")} |`)].join("\n");
+    const keptAll = [["X.test.ts", "g", "kept", ""], ["X.test.ts", "a", "kept", ""], ["X.test.ts", "b", "kept", ""]];
+    const rowsJudge = (md, headKey, opts = {}) =>
+      judgeRows({ md, base: new Map([[XF, calls("rows:base")]]), head: new Map([[XF, calls(headKey)]]), close: false, targetCalls: () => undefined, files: [XF], required: [], allowed, ...opts });
+    eq("rows: a ledger of every base title kept on an unchanged file passes", rowsJudge(table1(keptAll), "rows:base"), []);
+    has("rows: a base title missing from table one is refused", rowsJudge(table1(keptAll.slice(0, 2)), "rows:base"), "has 0 rows for the base title of X.test.ts: b");
+    has("rows: a fate kept whose title is gone at HEAD is refused", rowsJudge(table1(keptAll), "rows:gone"), "says kept and the title is not in X.test.ts now");
+    has("rows: a moved target that does not exist is refused", rowsJudge(table1([keptAll[0], ["X.test.ts", "a", "moved", "`Y.test.ts :: zz`"], keptAll[2]]), "rows:gone"), "which does not exist");
+    has("rows: an added title missing from table two is refused", rowsJudge(table1(keptAll), "rows:added"), "lists 0 of the 1 copies of the title X.test.ts gained: c");
+    eq("rows: an added title table two lists passes", rowsJudge(`${table1(keptAll)}\n${table2([["X.test.ts", "c", "a new row"]])}`, "rows:added"), []);
+    const retargeted = table1([keptAll[0], ["X.test.ts", "a", "retargeted", "the read moved"], keptAll[2]]);
+    has("rows: a removed assertion not in table four is refused", rowsJudge(retargeted, "rows:lost"), "lost 1 assertion(s) with no table-four row");
+    eq("rows: the same removed assertion listed in table four passes", rowsJudge(`${retargeted}\n${table4([["X.test.ts", "a", "`expect(f(1)).toBe(2)`", "the read is gone"]])}`, "rows:lost"), []);
+    has("rows: a kept title whose literal expectation changed value is refused", rowsJudge(table1(keptAll), "rows:literal"), "its literal expectation changed value in packages/core/test/X.test.ts: { x: 1 }");
+    const sinkMd = table1([["SinkCodec.test.ts", "d", "kept", ""], ["SinkCodec.test.ts", sinkTitle, "kept", ""]]);
+    const sinkJudge = (headKey) => judgeRows({ md: sinkMd, base: new Map([[SF, calls("sink:base")]]), head: new Map([[SF, calls(headKey)]]), close: false, targetCalls: () => undefined, files: [SF], required: [], allowed });
+    eq("rows: the SinkCodec payload the fix moves passes", sinkJudge("sink:moved"), []);
+    has("rows: a second payload changed is refused with its file and title", sinkJudge("sink:two"), `in ${SF}: { _tag: "MissingAction" }`);
+    const openAll = table1(keptAll.map((r) => [r[0], r[1], "open", ""]));
+    has("rows --close: an open fate on a changed file is refused", rowsJudge(openAll, "rows:base", { close: true, changed: new Set([XF]) }), "is still open and X.test.ts changed since phase_base");
+    eq("rows --close: an open fate on a byte-identical file passes", rowsJudge(openAll, "rows:base", { close: true, changed: new Set() }), []);
+    eq("rows: an empty ledger is refused", rowsJudge("", "rows:base").length, 1);
+    eq("rows: a template title is listed once as written", titleCalls(astOf([{ ext: ".ts", text: "for (const t of xs) it(`${t}: holds`, () => {});" }])[0], "for (const t of xs) it(`${t}: holds`, () => {});").map((c) => c.title), ["${t}: holds"]);
+
+    // shape: each stage, and each mismatch named.
+    const setOf = (prefix, over = {}) => new Map([...keys.filter((k) => k.startsWith(`${prefix}:`)).map((k) => [coreSrc(k.slice(prefix.length + 1)), P.get(k)]), ...Object.entries(over).map(([f, k]) => [coreSrc(f), P.get(k)])]);
+    eq("shape: the planted base form passes at the base", judgeShape({ stage: "base", files: setOf("base") }), []);
+    eq("shape: the planted refactor passes after the refactor commit", judgeShape({ stage: "refactor", files: setOf("refactor") }), []);
+    eq("shape: the planted fix passes after the fix commit", judgeShape({ stage: "fix", files: setOf("fix") }), []);
+    eq("shape: the planted keyed landing passes under verdict: lands", judgeShape({ stage: "keyed", files: setOf("keyed") }), []);
+    has("shape: a fourth leafName is refused", judgeShape({ stage: "refactor", files: setOf("refactor", { "CustomPredicate.ts": "v:fourth" }) }), "customPredicatePort (packages/core/src/CustomPredicate.ts) states leafName 1 time(s)");
+    has("shape: a leafName on attributeResolverPort is refused", judgeShape({ stage: "refactor", files: setOf("refactor", { "AttributeResolver.ts": "v:attr" }) }), "attributeResolverPort (packages/core/src/AttributeResolver.ts) states leafName");
+    has("shape: a readScoped keeping relation is refused", judgeShape({ stage: "refactor", files: setOf("refactor", { "PortAccess.ts": "v:relation" }) }), "keeps its relation parameter");
+    has("shape: a value import of PortDescription.ts by ScopedLeaf.ts is refused", judgeShape({ stage: "refactor", files: setOf("refactor", { "ScopedLeaf.ts": "v:valueImport" }) }), "imports ./PortDescription.ts as a value");
+    has("shape: relation: Schema.String after the fix commit is refused", judgeShape({ stage: "fix", files: setOf("fix", { "Errors.ts": "refactor:Errors.ts" }) }), "MissingResourceId.relation (packages/core/src/Errors.ts) is Schema.String, not Schema.optional(Schema.String)");
+    has("shape: a second isName is refused", judgeShape({ stage: "fix", files: setOf("fix", { "Other.ts": "v:secondIsName" }) }), "isName is declared 2 times");
+    has("shape: an export const askRelationship left beside the table is refused under lands", judgeShape({ stage: "keyed", files: setOf("keyed", { "PortAccess.ts": "v:keyedLeft" }) }), "declares askRelationship, a read the keyed table replaces");
+    has("shape: a servePortRead without Effect.withSpan is refused", judgeShape({ stage: "keyed", files: setOf("keyed", { "PortAccess.ts": "v:noSpan" }) }), "does not keep Effect.withSpan(d.span)");
+    has("shape: the refactor form is refused at the base", judgeShape({ stage: "base", files: setOf("refactor") }), "takes no relation parameter");
+    const hs = (...subjects) => ({ commits: subjects.map((subject, i) => ({ sha: hex(String(i)), subject, paths: [] })) });
+    eq("shape: the stage is read from the history", [stageOf(hs(), "none", false), stageOf(hs(REFACTOR_SUBJECT), "none", false), stageOf(hs(REFACTOR_SUBJECT, FIX_SUBJECT), "rejected", false), stageOf(hs(REFACTOR_SUBJECT, FIX_SUBJECT, KEYED_SUBJECT), "lands", false)], ["base", "refactor", "fix", "keyed"]);
+    eq("shape: an uncommitted landing is judged as the next stage, and the keyed one only on lands", [stageOf(hs(), "none", true), stageOf(hs(REFACTOR_SUBJECT, FIX_SUBJECT), "rejected", true), stageOf(hs(REFACTOR_SUBJECT, FIX_SUBJECT), "lands", true)], ["refactor", "fix", "keyed"]);
+
+    // names: the leaf's name passed nowhere from the refactor on, and the base counts before it.
+    const namesOf = (over) => nameFacts(setOf("refactor", over));
+    eq("names: the planted refactor passes", judgeNames({ refactored: true, facts: namesOf({}) }), []);
+    has("names: requireResourceId passing leaf.event after the refactor is refused", judgeNames({ refactored: true, facts: namesOf({ "PortAccess.ts": "n:reqEvent" }) }), "requireResourceId passes leaf.event");
+    has("names: readScoped passing leaf.relation after the refactor is refused", judgeNames({ refactored: true, facts: namesOf({ "PortAccess.ts": "n:readRelation" }) }), "readScoped passes leaf.relation");
+    has("names: a MissingResourceId built outside requireResourceId is refused", judgeNames({ refactored: true, facts: namesOf({ "PortAccess.ts": "n:newOutside" }) }), "builds a MissingResourceId outside requireResourceId's body");
+    has("names: isEvent(leaf.event) in DecisionHistory.ts is refused", judgeNames({ refactored: true, facts: namesOf({ "DecisionHistory.ts": "n:isEvent" }) }), "reads isEvent(leaf.event)");
+    const planThree = [
+      "## Plan 03",
+      "",
+      "- `readScoped` is called three times, all in `PortAccess.ts`, passing `leaf.event`, `leaf.relation` and `leaf.meaning`.",
+      "- `requireResourceId` is called three times: `relation` (`PortAccess.ts`), `leaf.event` in `DecisionHistory.ts` and `leaf.meaning` in",
+      "  `SignatureHistory.ts`.",
+      "- The site refusal reads `isEvent(leaf.event)` once, in `DecisionHistory.ts`.",
+      "",
+      "## Plan 04",
+    ].join("\n");
+    const baseFacts = nameFacts(setOf("base"));
+    eq("names: the planted base matches the planted ## Plan 03 counts", judgeNames({ refactored: false, facts: baseFacts, counts: planThreeCounts(planThree) }), []);
+    has("names: a base whose counts differ from the ## Plan 03 block is refused", judgeNames({ refactored: false, facts: baseFacts, counts: planThreeCounts(planThree.replace("three times, all", "four times, all")) }), "readScoped is called 3 times in packages/core/src, the ## Plan 03 block records 4");
+    has("names: no ## Plan 03 block is refused", judgeNames({ refactored: false, facts: baseFacts, counts: planThreeCounts("## Plan 02\n") }), "holds no ## Plan 03 block");
+
+    // typing: the base pins mapped to the keyed read's, as a multiset.
+    const pinsAt = (k) => pinsOf(P.get(k));
+    const typingOf = (k) => judgeTyping({ base: pinsAt("pins:base"), variant: pinsAt(k) });
+    eq("typing: a correct planted mapping passes", typingOf("pins:variant"), []);
+    eq("typing: a reordered variant passes", typingOf("pins:reordered"), []);
+    has("typing: a variant pin with a changed expectation is refused", typingOf("pins:changed"), "the base pin has 0 variant pin(s) of equal expectation");
+    has("typing: a dropped pin is refused", typingOf("pins:dropped"), "toPredicate");
+    has("typing: an extra negative pin is refused", typingOf("pins:extraNeg"), "a negative pin the mapping does not produce");
+    has("typing: a negative pin with no positive twin is refused", typingOf("pins:noTwin"), "has no positive twin");
+    eq("typing: an empty base is refused", judgeTyping({ base: [], variant: pinsAt("pins:variant") }).length, 1);
+    const gate = typingGateText({ commands: [["pnpm", "exec", "tsc"], ["pnpm", "lint"], ["pnpm", "circular"]], exec: (argv) => ({ code: argv[1] === "lint" ? 1 : 0, out: "one\ntwo\n", err: "" }), pins: [] });
+    eq("typing --gate: a planted lint failure is the last line", gate.trimEnd().split("\n").at(-1), "typing: fail (pnpm lint)");
+    eq("typing --gate: every command passing and the pins passing is typing: pass", typingGateText({ commands: [["pnpm", "lint"]], exec: () => ({ code: 0, out: "", err: "" }), pins: [] }).trimEnd().split("\n").at(-1), "typing: pass");
+    eq("typing --gate: a pin failure alone is typing: fail (pins)", typingGateText({ commands: [["pnpm", "lint"]], exec: () => ({ code: 0, out: "", err: "" }), pins: ["x"] }).trimEnd().split("\n").at(-1), "typing: fail (pins)");
+    eq("typing --gate: a heavy run is seen in a process listing", busyOf("12 node vitest bench --run\n13 node scripts/x.mjs\n14 sh scripts/bench/ab.sh p o 4\n15 npx stryker run"), ["12 node vitest bench --run", "14 sh scripts/bench/ab.sh p o 4", "15 npx stryker run"]);
+
+    // bench: the pre-registration and the runs of record, read from a planted history.
+    const benchKeys = benchKeysOf(P.get("bench"));
+    eq("bench: the planted bench file parses to its keys", [benchKeys.length, benchKeys[0]], [WORKLOAD_COUNT, "evaluate :: w0"]);
+    const patch = (path, body = "+x") => `diff --git a/${path} b/${path}\n--- a/${path}\n+++ b/${path}\n@@ -1 +1 @@\n-y\n${body}\n`;
+    const patches = { slice: patch("packages/core/src/A.ts"), keyed: patch("packages/core/src/B.ts"), tests: patch("packages/core/test/B.test.ts") };
+    const sidecar = (name, text) => `${sha256(text)}  ${basename(BENCH_PATCHES[name])}\n`;
+    const preSection = ["## Pre-registration", "", ...Object.values(patches).map(sha256), ...RUN_COMMANDS, ...PRE_REG_PHRASES, ""].join("\n");
+    const [W, PR, R1, SP, V] = ["1", "2", "3", "4", "5"].map(hex);
+    const metaText = (head, name) => `head: ${head}\npatch: /abs/${BENCH_PATCHES[name]}\npatch_sha256: ${sha256(patches[name])}\n`;
+    const preFiles = {
+      [WORKLOADS_TXT]: `${benchKeys.join("\n")}\n`,
+      [BENCH_FILE]: benchText,
+      [BENCH_MD]: preSection,
+      ...Object.fromEntries(Object.entries(patches).flatMap(([k, t]) => [[BENCH_PATCHES[k], t], [`${BENCH_PATCHES[k]}.sha256`, sidecar(k, t)]])),
+    };
+    const headFiles = {
+      ...preFiles,
+      [BENCH_MD]: `${preSection}\n## Run 1: the slice\n\n# gate: pass\n\n## Run 2: the keyed read\n\n# gate: pass\n\nverdict: lands\n`,
+      [BENCH_RUNS[0].meta]: metaText(PR, "slice"),
+      [BENCH_RUNS[0].analysis]: "rows\n# gate: pass\n",
+      [BENCH_RUNS[1].meta]: metaText(SP, "keyed"),
+      [BENCH_RUNS[1].analysis]: "rows\n# gate: pass\n",
+      [TYPING_TXT]: "- pnpm lint: exit 0\ntyping: pass\n",
+    };
+    const prePaths = Object.keys(preFiles).filter((p) => p !== BENCH_FILE);
+    const benchH = {
+      table: [{ subject: PRE_SUBJECT, paths: prePaths }],
+      commits: [
+        { sha: W, subject: WORKLOADS_SUBJECT, paths: [BENCH_FILE] },
+        { sha: PR, subject: PRE_SUBJECT, paths: prePaths },
+        { sha: R1, subject: RUN1_SUBJECT, paths: [BENCH_RUNS[0].meta, BENCH_RUNS[0].analysis, BENCH_MD] },
+        { sha: SP, subject: SLICE_PROOF_SUBJECT, paths: [] },
+        { sha: V, subject: VERDICT_SUBJECT, paths: [BENCH_RUNS[1].meta, BENCH_RUNS[1].analysis, BENCH_MD] },
+      ],
+      show: (rev, path) => (rev === "HEAD" ? headFiles[path] : [W, PR, SP].includes(rev) && path === BENCH_FILE ? benchText : rev === PR ? preFiles[path] : undefined),
+    };
+    const facts = benchFacts(benchH, () => benchKeys);
+    eq("bench --pre: the planted pre-registration passes", judgeBenchPre(facts), []);
+    eq("bench: the planted runs of record and their verdict pass", judgeBench(facts), []);
+    const withPre = (over) => ({ ...facts, patchesAtPre: { ...facts.patchesAtPre, ...over } });
+    has("bench --pre: a sidecar that differs is refused", judgeBenchPre(withPre({ slice: { text: patches.slice, sidecar: `${"0".repeat(64)}  slice.patch` } })), "slice.patch.sha256 is not the SHA-256");
+    has("bench --pre: a 40-key workloads.txt is refused", judgeBenchPre({ ...facts, workloads: benchKeys.slice(1).join("\n") }), `not ${WORKLOAD_COUNT} distinct keys`);
+    has("bench --pre: a key the bench file lacks is refused", judgeBenchPre({ ...facts, workloads: [...benchKeys.slice(1), "evaluate :: zz"].join("\n") }), "names evaluate :: zz, which the bench file does not hold");
+    const testsPatch = patch("packages/core/test/A.test.ts");
+    has("bench --pre: a src patch touching packages/core/test/ is refused", judgeBenchPre(withPre({ slice: { text: testsPatch, sidecar: sidecar("slice", testsPatch) } })), "changes packages/core/test/A.test.ts, outside packages/core/src/");
+    has("bench --pre: a tests patch touching packages/core/src/ is refused", judgeBenchPre(withPre({ tests: { text: patches.slice, sidecar: sidecar("tests", patches.slice) } })), "which the measured patches hold");
+    has("bench --pre: a meta file present at the pre-registration commit is refused", judgeBenchPre({ ...facts, earlierRecords: [BENCH_RUNS[0].meta] }), "no timing record may precede it");
+    has("bench --pre: a pre-registration without a run command is refused", judgeBenchPre({ ...facts, benchMdAtPre: preSection.replace(RUN_COMMANDS[1], "") }), "does not state the command");
+    const withRun = (i, over) => ({ ...facts, runs: facts.runs.map((r, j) => (j === i ? { ...r, ...over } : r)) });
+    has("bench: variant (h), a meta whose patch_sha256 differs from its sidecar, is refused", judgeBench(withRun(0, { meta: metaText(PR, "slice").replace(sha256(patches.slice), "0".repeat(64)) })), "patch_sha256");
+    has("bench: variant (i), a bench file edited after the workloads commit, is refused", judgeBench(withRun(1, { benchAtHead: `${benchText}\n// edited` })), "is not the workloads commit's blob");
+    has("bench: variant (j), a meta whose head precedes the pre-registration commit, is refused", judgeBench(withRun(0, { meta: metaText(W, "slice") })), `'s head is ${W}`);
+    has("bench: a patch edited after a meta exists is refused", judgeBench({ ...facts, patchesNow: { ...facts.patchesNow, keyed: { ...facts.patchesNow.keyed, text: `${patches.keyed}+y\n` } } }), "differs from the pre-registration commit's");
+    has("bench: an analysis whose last # gate: line differs from the quoted one is refused", judgeBench(withRun(1, { analysis: "# gate: pass\n# gate: fail\n" })), "the analysis's last gate line is # gate: fail");
+    has("bench: verdict: lands beside typing: fail is refused", judgeBench({ ...facts, typingLast: "typing: fail (pnpm lint)" }), "which say verdict: rejected (typing)");
+    has("bench: verdict: rejected (bench) beside a passing gate and typing is refused", judgeBench({ ...facts, benchMd: headFiles[BENCH_MD].replace("verdict: lands", "verdict: rejected (bench)") }), "which say verdict: lands");
+    eq("bench: the verdict follows from both records", [expectedVerdict("typing: pass", "# gate: pass"), expectedVerdict("typing: fail (x)", "# gate: pass"), expectedVerdict("typing: pass", "# gate: fail"), expectedVerdict(undefined, "# gate: fail")], ["verdict: lands", "verdict: rejected (typing)", "verdict: rejected (bench)", "verdict: rejected (typing and bench)"]);
+    const timing = " ✓ packages/core/bench/Evaluate.bench.ts > evaluate  1,234.5678 ops/s ±0.52%  mean 0.81ms";
+    eq("bench --smoke: a timing line is never printed", smokeLines(`${timing}\n name  hz  min  max\n`), []);
+    eq("bench --smoke: a run printing a timing line passes on exit 0", judgeSmoke({ code: 0, keys: benchKeys }), []);
+    eq("bench --smoke: a planted failing assert is printed", smokeLines(`${timing}\n FAIL evaluate > custom-heavy\nAssertionError: expected false to be true\n`), ["FAIL evaluate > custom-heavy", "AssertionError: expected false to be true"]);
+    has("bench --smoke: a failing run exits 1", judgeSmoke({ code: 1, keys: benchKeys }), "the evaluate group exited 1");
+    has("bench --smoke: a missing new title is refused", judgeSmoke({ code: 0, keys: benchKeys.filter((k) => !k.endsWith(NEW_WORKLOADS[0])) }), `holds no evaluate workload titled ${NEW_WORKLOADS[0]}`);
+
+    // landed: each landing byte for byte, and the keyed one by the verdict.
+    const oneByte = (t) => t.replace("+x", "+z");
+    for (const label of ["the refactor commit's diff outside .planning/", "the fix commit's diff outside .planning/", "the slice's packages/core/src diff"]) {
+      has(`landed slice: variant (m), one changed byte in ${label}, is refused`, judgeLanding({ label, patch: "p", want: patches.slice, got: oneByte(patches.slice) }), "first difference at line 6");
+      eq(`landed slice: ${label} equal to its patch passes`, judgeLanding({ label, patch: "p", want: patches.slice, got: patches.slice }), []);
+    }
+    const keyedWant = { src: patches.keyed, rest: patches.tests };
+    has("landed keyed: a one-byte difference under lands is refused", judgeLandedKeyed({ verdict: "lands", present: true, src: oneByte(patches.keyed), rest: patches.tests, want: keyedWant }), "differs from");
+    eq("landed keyed: the keyed commit equal to both patches under lands passes", judgeLandedKeyed({ verdict: "lands", present: true, src: patches.keyed, rest: patches.tests, want: keyedWant }), []);
+    has("landed keyed: a keyed commit present under a rejection is refused", judgeLandedKeyed({ verdict: "rejected", present: true, want: keyedWant }), "the verdict is a rejection");
+    eq("landed keyed: no keyed commit under a rejection passes", judgeLandedKeyed({ verdict: "rejected", present: false, want: keyedWant }), []);
+    has("landed keyed: before the verdict it refuses", judgeLandedKeyed({ verdict: "none", present: false, want: keyedWant }), "refuses");
+
+    // proof: one passing block per code commit.
+    const pc = [
+      { sha: hex("a"), subject: WORKLOADS_SUBJECT, paths: [BENCH_FILE] },
+      { sha: hex("c"), subject: "docs(98-12): record the slice's proof", paths: [] },
+      { sha: hex("b"), subject: FIX_SUBJECT, paths: [coreSrc("Errors.ts"), PACKAGE_INSTALL] },
+    ];
+    const pSubjects = [WORKLOADS_SUBJECT, FIX_SUBJECT];
+    const stepLines = (red, install, over = {}) => {
+      const last = { typecheck: "ok", build: "ok", "house-style": "house-style: ok", vitest: "Test Files 3 passed (3); Tests 10 passed (10)", "red-exclusion": red, tstyche: "Tests: 5 passed", "api-surface": `api-surface: ${API_FIGURE} export(s) documented across 9 packages`, surface: "surface-diff: equal, 3 entries", ...(install ? { "package-install": "ok" } : {}), ...over };
+      return Object.entries(last).map(([s, l]) => `- ${s}: exit 0 | ${l}`);
+    };
+    const block = (c, red, install, over) => [`## ${c.subject}`, `- sha: ${c.sha}`, ...stepLines(red, install, over), ""].join("\n");
+    const proofText = (b1 = block(pc[0], `-t ${RED_FILTER}`, false), b2 = block(pc[2], "none", true)) => [PROOF_HEADER, b1, b2].join("\n");
+    eq("proof: one passing block per code commit passes", judgeProof(proofText(), pc, pSubjects), []);
+    has("proof: a block missing for a code commit is refused", judgeProof(proofText(undefined, ""), pc, pSubjects), "holds 0 blocks");
+    has("proof: a block for a non-code commit is refused", judgeProof(`${proofText()}\n${block(pc[1], "none", false)}`, pc, pSubjects), "which is no code commit");
+    has("proof: an api-surface other than the figure is refused", judgeProof(proofText(block(pc[0], `-t ${RED_FILTER}`, false, { "api-surface": "api-surface: 945 export(s) documented across 9 packages" })), pc, pSubjects), `documents 945 at api-surface, not ${API_FIGURE}`);
+    has("proof: a surface difference is refused", judgeProof(proofText(block(pc[0], `-t ${RED_FILTER}`, false, { surface: "surface-diff: 1 difference" })), pc, pSubjects), "did not print surface-diff: equal");
+    has("proof: a vitest step without the RED exclusion before the fix commit is refused", judgeProof(proofText(block(pc[0], "none", false)), pc, pSubjects), "the RED rows are excluded exactly before the fix commit");
+    has("proof: a vitest step with the RED exclusion from the fix commit on is refused", judgeProof(proofText(undefined, block(pc[2], `-t ${RED_FILTER}`, true)), pc, pSubjects), "the RED rows are excluded exactly before the fix commit");
+    has("proof: a commit touching the install script without its step is refused", judgeProof(proofText(undefined, block(pc[2], "none", false)), pc, pSubjects), "has no package-install step");
+  }
+
+  // ---- the records and the close, planted ----
+  {
+    const RA = "## BEH-QD-445: a scoped read";
+    // decidingFieldOf's five cases, and the three the earlier phase pinned.
+    eq("decidingFieldOf: an invariant's field is its Source paragraph", decidingFieldOf("INV-QD-1", "a\n\n**Source**: s\nt\n\nb"), "**Source**: s t");
+    eq("decidingFieldOf: a behaviour's field runs from Decided by to its paragraph's end", decidingFieldOf("BEH-QD-1", "a. Decided by d e.\n\nb"), "Decided by d e.");
+    eq("decidingFieldOf: a record with no field has none", decidingFieldOf("INV-QD-1", "a\n\nb"), undefined);
+    eq("deciders: the decider in its field passes", judgeDeciders("INV-QD-441", "x\n\n**Source**: `ScopedName` in `PortDescription.ts`\n", ["ScopedName"]), []);
+    has("deciders: the decider removed from its field alone, still in the section, is refused", judgeDeciders("INV-QD-441", "It names `ScopedName` here.\n\n**Source**: `PortDescription.ts`\n", ["ScopedName"]), "does not name ScopedName, the declaration that decides it, in its **Source**: paragraph");
+    has("deciders: the decider absent from the section is refused", judgeDeciders("BEH-QD-827", "One check. Decided by the port.\n", ["requireResourceId"]), "does not name requireResourceId");
+    has("deciders: a Source paragraph naming another declaration is refused", judgeDeciders("INV-QD-442", "x\n\n**Source**: `ScopedName`\n", ["requireResourceId"]), "does not name requireResourceId");
+    has("deciders: a behaviour with no Decided by sentence is refused", judgeDeciders("BEH-QD-830", "It names `MissingResourceId`.\n", ["MissingResourceId"]), "has no Decided by sentence");
+    eq("deciders: a decider named only in the amended blockquote is refused", judgeDeciders("INV-QD-441", `${CCR490_OPENER}2026-12-01).** It names ScopedName.\n\n**Source**: x\n`, ["ScopedName"]).length, 1);
+
+    // The decision, per branch.
+    const adrDoc = (v) => [`# ${ADR211_TITLE[v]}`, "", "> | Document ID    | QADI-ADR-211 |", "> | Revision       | 1.0 |", `> | Status         | ${ADR211_STATUS[v]} |`, ""].join("\n");
+    const indexOf = (v, extra = "") => [`  - id: "ADR-QD-211"`, `    file: "${basename(ADR211_FILE)}"`, `    title: "${ADR211_TITLE[v].replace("ADR-QD-211 — ", "")}"`, `    status: "${ADR211_STATUS[v]}"`, extra].join("\n");
+    const rowOf = (v) => `| CCR-QD-490 | 2026-12-01 | INV-QD-425 amended${v === "rejected" ? "; Unused: BEH-QD-829." : "."} |`;
+    const decisionRead = (v, over = {}) => (p) => ({ [ADR211_FILE]: adrDoc(v), [INDEX_YAML]: indexOf(v), [SPEC_README]: rowOf(v), [TRACEABILITY]: "| ARCH-145 | closed by ADR-QD-211 |", ...over })[p];
+    eq("records decision: the lands branch as written passes", judgeDecision({ verdict: "lands", read: decisionRead("lands") }), []);
+    eq("records decision: the rejected branch as written passes", judgeDecision({ verdict: "rejected", read: decisionRead("rejected") }), []);
+    has("records decision: the rejected status under lands is refused", judgeDecision({ verdict: "lands", read: decisionRead("lands", { [ADR211_FILE]: adrDoc("lands").replace(ADR211_STATUS.lands, ADR211_STATUS.rejected) }) }), "Status is not");
+    has("records decision: the lands status under a rejection is refused", judgeDecision({ verdict: "rejected", read: decisionRead("rejected", { [ADR211_FILE]: adrDoc("rejected").replace(ADR211_STATUS.rejected, ADR211_STATUS.lands) }) }), "Status is not");
+    has("records decision: the title of the wrong branch is refused", judgeDecision({ verdict: "lands", read: decisionRead("lands", { [ADR211_FILE]: adrDoc("lands").replace(ADR211_TITLE.lands, ADR211_TITLE.rejected) }) }), "title line is not");
+    has("records decision: BEH-QD-829 named Unused under lands is refused", judgeDecision({ verdict: "lands", read: decisionRead("lands", { [SPEC_README]: rowOf("rejected") }) }), "as Unused");
+    has("records decision: BEH-QD-829 not named Unused under a rejection is refused", judgeDecision({ verdict: "rejected", read: decisionRead("rejected", { [SPEC_README]: rowOf("lands") }) }), "as Unused");
+
+    // The amendments: one note per amended decision, dated as its bump.
+    const note = (d) => `> **Note (${d}, ADR-QD-211, CCR-QD-490).** The read moved.`;
+    const amended = (v) => amendsOf(ADR211_STATUS[v]);
+    const decisionsOf = (ids, d = "2026-12-01") => ids.map((id) => ({ file: `${DECISION_DIR}/${id.slice(-3)}-x.md`, text: `> | Status | Accepted; amended ${d} (ADR-QD-211: x) |\n\n${note(d)}\n` }));
+    const indexAmended = (ids, d = "2026-12-01") => ids.map((id) => `  - id: "${id}"\n    status: "Accepted; amended ${d} (ADR-QD-211: x)"`).join("\n");
+    eq("records amendments: one note on each decision the rejected branch amends passes", judgeDecisions({ verdict: "rejected", decisions: decisionsOf(amended("rejected")), index: indexAmended(amended("rejected")) }), []);
+    eq("records amendments: one note on each decision the lands branch amends passes", judgeDecisions({ verdict: "lands", decisions: decisionsOf(amended("lands")), index: indexAmended(amended("lands")) }), []);
+    has("records amendments: an ADR-QD-109 note under a rejection is refused", judgeDecisions({ verdict: "rejected", decisions: decisionsOf(amended("lands")), index: indexAmended(amended("rejected")) }), "ADR-QD-109 carries a dated ADR-QD-211 note");
+    has("records amendments: no ADR-QD-109 note under lands is refused", judgeDecisions({ verdict: "lands", decisions: decisionsOf(amended("rejected")), index: indexAmended(amended("lands")) }), "ADR-QD-109 holds 0 dated ADR-QD-211 notes");
+    const bumped = (versions) => `> | Change History | ${versions.map((v) => `${v} (2026-12-01): x`).join("<br>")} |\n`;
+    const noteDoc = (date) => ({ file: "spec/decisions/134-x.md", text: `${bumped(["1.2", "1.1"])}\n${note(date)}\n`, baseText: bumped(["1.1"]), added: new Set([3]) });
+    eq("records amendments: a note dated as its bump passes", judgeNotes([noteDoc("2026-12-01")]), []);
+    has("records amendments: a note dated differently from its bump is refused", judgeNotes([noteDoc("2026-12-02")]), "the note is dated 2026-12-02, the revision 1.2 is dated 2026-12-01");
+    has("records: a spec document bumped twice is refused", judgeNotes([{ file: "spec/x.md", text: bumped(["1.3", "1.2", "1.1"]), baseText: bumped(["1.1"]), added: new Set() }]), "gained 2 Change History entries");
+    has("records --close: a changed spec document not bumped is refused", judgeRecordsClose({ read: () => undefined, recordDocs: [], docs: [{ file: "spec/x.md", text: bumped(["1.1"]), baseText: bumped(["1.1"]) }] }), "gained 0 Change History entries, not one");
+    has("records --close: a reserved id neither written nor Unused is refused", judgeRecordsClose({ read: () => undefined, recordDocs: [], docs: [] }), "BEH-QD-826 is reserved and neither written nor named Unused");
+
+    // The behaviours: each record once, in its home, BEH-QD-829 by the branch, each naming its decider in its own field.
+    const rec = (id, field) => `## ${id}: t\n\nText. Decided by ${field}.\n`;
+    const inv = (id, field) => `## ${id}: t\n\n**Source**: ${field}\n`;
+    const recordDocsOf = (v, keyed = "LEAF_READS") => [
+      { file: `${BEHAVIOR_DIR}/30-port-calls.md`, text: [rec("BEH-QD-826", "`ScopedName`"), rec("BEH-QD-828", v === "lands" ? `\`${keyed}\`` : "`askActed`"), ...(v === "lands" ? [rec("BEH-QD-829", `\`${keyed}\``)] : [])].join("\n") },
+      { file: `${BEHAVIOR_DIR}/06-services.md`, text: rec("BEH-QD-827", "`requireResourceId`") },
+      { file: `${BEHAVIOR_DIR}/23-http.md`, text: rec("BEH-QD-830", "`MissingResourceId`") },
+      { file: INVARIANTS, text: [inv("INV-QD-425", "`ScopedName` in `PortDescription.ts`"), inv("INV-QD-441", "`ScopedName`"), inv("INV-QD-442", "`requireResourceId`")].join("\n") },
+    ];
+    eq("records behaviours: the rejected branch's records pass", judgeBehaviours({ verdict: "rejected", recordDocs: recordDocsOf("rejected"), restated: [] }), []);
+    eq("records behaviours: the lands branch's records pass", judgeBehaviours({ verdict: "lands", recordDocs: recordDocsOf("lands"), keyed: "LEAF_READS", restated: [] }), []);
+    has("records behaviours: BEH-QD-829 present under a rejection is refused", judgeBehaviours({ verdict: "rejected", recordDocs: recordDocsOf("lands").map((d) => ({ ...d, text: d.text.replace("`LEAF_READS`.\n\n## BEH-QD-829", "`askActed`.\n\n## BEH-QD-829") })), restated: [] }), "BEH-QD-829 is defined in");
+    has("records behaviours: BEH-QD-829 absent under lands is refused", judgeBehaviours({ verdict: "lands", recordDocs: recordDocsOf("rejected"), keyed: "LEAF_READS", restated: [] }), "BEH-QD-829 is defined 0 times");
+    has("records behaviours: INV-QD-425's Source not naming ScopedName is refused", judgeBehaviours({ verdict: "rejected", recordDocs: recordDocsOf("rejected").map((d) => ({ ...d, text: d.text.replace("`ScopedName` in `PortDescription.ts`", "`PortDescription.ts`") })), restated: [] }), "INV-QD-425's **Source**: paragraph does not name ScopedName");
+
+    // The changesets and the upgrade guide.
+    const cs = (c, body = `**Breaking.** It moved.\n\n${CLOSING}`) => ({ file: c.file, text: `---\n${c.front}\n---\n\n${body}\n` });
+    eq("records changesets: the two changesets pass", judgeChangesets({ added: CHANGESETS.map((c) => cs(c)), others: [] }), []);
+    has("records changesets: a third changeset is refused", judgeChangesets({ added: [...CHANGESETS.map((c) => cs(c)), cs({ file: ".changeset/x.md", front: '"@qadi/react": patch' })], others: [] }), "besides the two the phase adds");
+    has("records changesets: a changeset without **Breaking.** is refused", judgeChangesets({ added: [cs(CHANGESETS[0], `It moved.\n\n${CLOSING}`), cs(CHANGESETS[1])], others: [] }), "does not open **Breaking.**");
+    const ctxOf = (over = {}) => ({ verdict: "rejected", read: () => undefined, changesets: { added: CHANGESETS.map((c) => cs(c)), others: [] }, docs: [], decisions: [], index: "", recordDocs: [], upgrade: {}, titles: new Set(), sweepDocs: [], ...over });
+    eq("records --part changesets passes on a tree with the two changesets and no ADR", judgeRecords(ctxOf(), ["changesets"]), []);
+    has("records: plain records fails on that tree", judgeRecords(ctxOf()), `${ADR211_FILE} does not exist`);
+    has("records: before the verdict it refuses", judgeRecords(ctxOf({ verdict: "none" })), "records refuses: the verdict is not made yet");
+    has("records: an unknown --part is refused", recordsArgs(["--part", "quotes"]).bad, "quotes is not a part of records");
+    has("records: --close with --part is refused", recordsArgs(["--part", "sweep", "--close"]).bad, "usage: records");
+    eq("records: --part names the one part", recordsArgs(["--part", "sweep"]).parts, ["sweep"]);
+    const guideBase = "# Upgrading\n\n## 0.13: an earlier change\n\nx\n";
+    const guideSection = `${UPGRADE_HEADING}\n\n| Change | Before | After |\n| --- | --- | --- |\n| a | b | c |\n\nSee [ADR-QD-211](/x).\n\n\`\`\`typescript\nconst a = 1;\n\`\`\`\n`;
+    eq("records upgrade: the section after the last earlier 0.13 section passes", judgeUpgrade({ text: `${guideBase}\n${guideSection}`, baseText: guideBase }), []);
+    has("records upgrade: the heading twice is refused", judgeUpgrade({ text: `${guideBase}\n${guideSection}\n${guideSection}`, baseText: guideBase }), "holds 2 headings");
+    has("records upgrade: the heading before an earlier 0.13 section is refused", judgeUpgrade({ text: `# Upgrading\n\n${guideSection}\n## 0.13: an earlier change\n\nx\n`, baseText: guideBase }), "comes before the last 0.13 section of phase_base");
+    has("records upgrade: a second typescript fence is refused", judgeUpgrade({ text: `${guideBase}\n${guideSection.replace("\n\nSee", "\n\n```typescript\nb\n```\n\nSee")}`, baseText: guideBase }), "has 2 typescript fences");
+
+    // The sweep: under lands every mention outside its allowances, under a rejection the counts section by section.
+    const SV = `${BEHAVIOR_DIR}/06-services.md`;
+    const TITLE = "a scoped read through askActed refuses";
+    const sweepLands = (text) => judgeSweep({ verdict: "lands", docs: [{ file: SV, text, baseText: text }], titles: new Set([TITLE]) });
+    has("sweep lands: a stale askActed in a REQUIREMENT: fence is refused", sweepLands("## BEH-QD-900: t\n\n```\nREQUIREMENT: askActed answers.\n```\n"), `${SV}:4 names askActed`);
+    eq("sweep lands: inside a > **Note ( block it is allowed", sweepLands("## BEH-QD-900: t\n\n> **Note (2026-01-01, ADR-QD-1):** askActed\n> answers.\n"), []);
+    eq("sweep lands: inside a > **Amended in block it is allowed", sweepLands("## BEH-QD-900: t\n\n> **Amended in CCR-QD-1 (ARCH-1, 2026-01-01).** askActed\n"), []);
+    eq("sweep lands: in a Change History cell it is allowed", sweepLands("> | Change History | 1.1 (2026-01-01): askActed moved |\n"), []);
+    eq("sweep lands: in a quoted span equal to a test title it is allowed", sweepLands(`Pinned by "${TITLE}".\n`), []);
+    has("sweep lands: the same span with one word changed is refused", sweepLands(`Pinned by "${TITLE.replace("refuses", "fails")}".\n`), "names askActed");
+    has("sweep lands: a plain blockquote with no Note or Amended opener is refused", sweepLands("> askActed answers.\n"), "names askActed");
+    eq("sweep lands: the BEH-QD-824 heading is allowed", sweepLands("## BEH-QD-824: askSignature hands the walk the port's own answer, and the span says matched and never onFile\n"), []);
+    has("sweep: before the verdict it refuses", judgeSweep({ verdict: "none", docs: [], titles: new Set() }), "the sweep refuses");
+    const sweepRej = (text, baseText, restated = SWEEP_RESTATED, file = SV) => judgeSweep({ verdict: "rejected", docs: [{ file, text, baseText }], titles: new Set(), restated });
+    const sv = "## BEH-QD-900: t\n\naskActed and askActed.\n\n## BEH-QD-901: u\n\naskCustom.\n";
+    eq("sweep rejected: the documents as at phase_base pass", sweepRej(sv, sv), []);
+    has("sweep rejected: a section that drops one mention is refused", sweepRej(sv.replace("askActed and askActed", "askActed"), sv), "askActed is named 1 times outside the history blocks, 2 expected");
+    eq("sweep rejected: a new phase record naming askActed passes", sweepRej(`${sv}\n## BEH-QD-827: new\n\naskActed.\n`, sv), []);
+    for (const entry of SWEEP_RESTATED) {
+      const at = flat(recordSection(showAt(readBase(), entry.doc), entry.section) ?? "");
+      eq(`sweep: the replaces of ${entry.section} is found once in its section at phase_base`, at.split(entry.replaces).length - 1, 1);
+      eq(`sweep: the replaces of ${entry.section} holds no read name`, READ_NAMES.filter((n) => hasWord(entry.replaces, n)), []);
+    }
+    const [E445, E717] = SWEEP_RESTATED;
+    const PC = `${BEHAVIOR_DIR}/30-port-calls.md`;
+    const block490 = (r) => `${CCR490_OPENER}2026-12-01).** The first requirement said\n> "${r}"`;
+    const base445 = `${RA}\n\n\`\`\`\nREQUIREMENT: ${E445.replaces}\n\`\`\`\n\nThe askActed read is one.\n`;
+    const restated445 = `${RA}\n\n${block490(E445.replaces)}\n\n\`\`\`\nREQUIREMENT: A read whose resource has no id MUST fail with the name its port's ScopedName states.\n\`\`\`\n\nThe askActed read is one.\n`;
+    const behOf = (text, baseText) => judgeBehaviours({ verdict: "rejected", recordDocs: [{ file: PC, text, baseText }], restated: [E445] }).filter((r) => r.includes("BEH-QD-445"));
+    eq("restated: BEH-QD-445 in the pinned form passes --part behaviours", behOf(restated445, base445), []);
+    eq("restated: BEH-QD-445 in the pinned form passes --part sweep", sweepRej(restated445, base445, [E445], PC), []);
+    has("restated: BEH-QD-445's rewritten requirement gaining an askActed is refused by the sweep", sweepRej(restated445.replace("MUST fail with the name", "MUST fail through askActed with the name"), base445, [E445], PC), "askActed is named 2 times");
+    const changedQuote = restated445.replace(`"${E445.replaces}"`, `"${E445.replaces.replace("absent", "missing")}"`);
+    has("restated: a quote with one word changed is refused by --part behaviours", behOf(changedQuote, base445), "no Amended in CCR-QD-490 blockquote quotes what it said");
+    has("restated: a quote with one word changed is refused by --part sweep", sweepRej(changedQuote, base445, [E445], PC), "no Amended in CCR-QD-490 blockquote quotes what it said");
+    const leftBeside = `${RA}\n\n${block490(E445.replaces)}\n\n\`\`\`\nREQUIREMENT: ${E445.replaces} ScopedName.\n\`\`\`\n\nThe askActed read is one.\n`;
+    has("restated: replaces left in the requirement beside the block is refused by --part behaviours", behOf(leftBeside, base445), "still stated outside");
+    has("restated: replaces left in the requirement beside the block is refused by --part sweep", sweepRej(leftBeside, base445, [E445], PC), "still stated outside");
+    const R717 = "## BEH-QD-717: one check";
+    const base717 = `${R717}\n\n\`\`\`\nREQUIREMENT: The askSignature read is one.\n\nREQUIREMENT: ${E717.replaces}\n\`\`\`\n`;
+    const restated717 = `${R717}\n\n${block490(E717.replaces)}\n\n\`\`\`\nREQUIREMENT: The read is one.\n\nREQUIREMENT: One check reads the ScopedName.\n\`\`\`\n`;
+    has("restated: BEH-QD-717 restated with an unquoted askSignature drop is refused by the sweep", sweepRej(restated717, base717, [E717]), "askSignature is named 0 times outside the history blocks, 1 expected");
+    const H824 = "## BEH-QD-824: askSignature hands the walk the port's own answer, and the span says matched and never onFile";
+    has("restated: an unlisted section dropping one mention is refused", sweepRej(`${H824}\n\nThe askSignature read.\n`, `${H824}\n\nThe askSignature read and askSignature.\n`), "askSignature is named 1 times outside the history blocks, 2 expected");
+    const planted = { doc: SV, section: "BEH-QD-901", passage: "p", replaces: "The read askActed answers.", adds: "ScopedName", reason: "planted" };
+    const b901 = "## BEH-QD-901: u\n\nREQUIREMENT: The read askActed answers.\n";
+    const r901 = `## BEH-QD-901: u\n\n${block490(planted.replaces)}\n\nREQUIREMENT: The read states its ScopedName.\n`;
+    eq("restated: a planted replaces naming askActed restated without it passes", sweepRej(r901, b901, [planted]), []);
+    has("restated: the same drop with the quote removed is refused", sweepRej("## BEH-QD-901: u\n\nREQUIREMENT: The read states its ScopedName.\n", b901, [planted]), "no Amended in CCR-QD-490 blockquote quotes what it said");
+
+    // The close: one order, each child its own process, stopping at the first failure.
+    const kids = [{ label: "one" }, { label: "two" }, { label: "three" }];
+    const ran = [];
+    const stopped = runChildren(kids, (c) => {
+      ran.push(c.label);
+      return c.label === "two" ? { code: 1, last: "", text: ["two: the planted reason"] } : { code: 0, last: `${c.label} ok` };
+    });
+    eq("close: a planted failing second judge stops the run and is printed", [ran, stopped.lines, stopped.bad], [["one", "two"], ["one: ok: one ok"], ["two exited 1", "two: the planted reason"]]);
+    eq("close: every child passing prints each", runChildren(kids, () => ({ code: 0, last: "ok" })).bad, []);
+    eq("close: an empty child list is refused", runChildren([], () => ({ code: 0 })).bad, ["the child list is empty"]);
+    const order = closeChildren("lands", [{ plan: "05", token: "t1" }, { plan: "05", token: "t2" }, { plan: "09", token: "u" }]).map((c) => c.label);
+    eq("close: the order opens with the hygiene modes and ends with the sibling scripts", [order[0], order[1], order.at(-3), order.at(-2), order.at(-1)], ["98-check.mjs scratch-clean --check", "98-check.mjs base", "98-mutation.mjs landed close", "98-mutation.mjs landed coverage-close", "98-earlier-checks.mjs"]);
+    eq("close: typing reads the variant on lands and the held pins on a rejection", [order.includes(`98-check.mjs typing --variant ${BASE_PINS_FILE}`), closeChildren("rejected", []).some((c) => c.label === "98-check.mjs typing --held")], [true, true]);
+    eq("close: each plan's evidence is one child with its tokens", closeChildren("lands", [{ plan: "05", token: "t1" }, { plan: "05", token: "t2" }]).find((c) => c.label.includes("evidence"))?.argv.slice(-4), ["--plan", "05", "t1", "t2"]);
+    has("close: HEAD moving during the close is refused", judgeCloseTree({ head: hex("a"), status: "" }, { head: hex("b"), status: "" }), "HEAD moved");
+  }
+
   for (const f of failures) console.error(f);
   if (failures.length > 0) process.exit(1);
   console.log(`self-test: ${passed} passed`);
@@ -2573,4 +5188,5 @@ const selfTest = () => {
 
 const [mode, ...args] = process.argv.slice(2);
 const usage = () => fail([`usage: node ${D}98-check.mjs ${Object.keys(MODES).join(" | ")}`]);
-(Object.hasOwn(MODES, mode ?? "") ? MODES[mode] : usage)(args);
+if (mode === "--ast-child") await astChild(args);
+else (Object.hasOwn(MODES, mode ?? "") ? MODES[mode] : usage)(args);
