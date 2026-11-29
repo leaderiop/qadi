@@ -1659,3 +1659,48 @@ export const source = sourceFromEventSource({
 Omit `capacity` to keep `DEFAULT_LOG_CAPACITY`.
 
 The decision is [ADR-QD-220](https://github.com/leaderiop/qadi/blob/main/spec/decisions/220-a-decision-stream-reader-bounds-its-live-half-never-its-prelude.md).
+
+## 0.13: a port request key refuses a value too large to key
+
+A port request key walked a host value with no bound, so a proxy claiming 2^32 - 1 elements, or an endless `Set`, in a subject attribute, a resource attribute or a `hasCustom` param aborted the process, and a request whose text was merely enormous was keyed in full. Every port's request key now walks under a bound of 262,144 UTF-16 code units and refuses a request that would pass it, in time proportional to the bound.
+
+Three things change for a consumer:
+
+- **`KeyRefusal` has a fourth member.** `TooLarge` carries the `path` where the walk was and the `limit` it passed, and `describeKeyRefusal` writes it as `<where>: too large to key within 262144 code units`. An exhaustive match over `KeyRefusal` stops compiling until it has the arm.
+- **A request over the bound is refused.** A request whose text would pass 262,144 UTF-16 code units has no key. A history fixture and a scripted or tabled double fail it with the port's own typed error carrying the sentence, never a default answer. Devtools capture serves the live port and records nothing for it, and a replay of such a request fails naming the refusal. A request within the bound keys to the same text as before.
+- **A custom key never throws.** A custom predicate's key reads its subject inside the same guard, so a subject whose getter throws is refused as unreadable instead of throwing.
+
+A consumer that never matches `KeyRefusal` changes nothing. Before:
+
+```ts
+import * as Match from "effect/Match";
+import type { KeyRefusal } from "@qadi/core";
+
+export const label: (self: KeyRefusal) => string = Match.type<KeyRefusal>().pipe(
+  Match.tagsExhaustive({
+    Circular: () => "circular",
+    Unkeyable: () => "unkeyable",
+    Unreadable: () => "unreadable",
+  }),
+);
+```
+
+After:
+
+```typescript
+import * as Match from "effect/Match";
+import { describeKeyRefusal, type KeyRefusal } from "@qadi/core";
+
+export const label: (self: KeyRefusal) => string = Match.type<KeyRefusal>().pipe(
+  Match.tagsExhaustive({
+    Circular: () => "circular",
+    Unkeyable: () => "unkeyable",
+    Unreadable: () => "unreadable",
+    TooLarge: (refusal) => `too large: more than ${refusal.limit} code units`,
+  }),
+);
+
+export const sentence = (refusal: KeyRefusal): string => describeKeyRefusal(refusal);
+```
+
+The decision is [ADR-QD-221](https://github.com/leaderiop/qadi/blob/main/spec/decisions/221-a-port-request-key-walks-under-a-budget.md).
