@@ -561,7 +561,9 @@ else if (escapes === 0) {
 
 const FIXTURE = `import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
+import * as Latch from "effect/Latch";
 import * as Layer from "effect/Layer";
+import * as Match from "effect/Match";
 import * as Result from "effect/Result";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
@@ -653,7 +655,13 @@ import {
 import { DevtoolsDock, type DevtoolsDockProps } from "@qadi/devtools/react";
 import { compileSql } from "@qadi/predicate-sql";
 import { compilePrismaWhere } from "@qadi/predicate-prisma";
-import { AuditDecisionSinkLive, AuditTrailPortTest } from "@qadi/audit";
+import {
+  AuditDecisionSinkLive,
+  AuditPortReply,
+  AuditTrailPortTest,
+  UnwrittenStaging,
+  WrittenStaging,
+} from "@qadi/audit";
 import {
   PermissionRegistryLive,
   RequiredPermission,
@@ -1123,6 +1131,36 @@ const auditDecision = await Effect.runPromise(
 );
 expect("audit decision allow", auditDecision._tag, "Allow");
 expect("audit trail wrote one entry", written().length, 1);
+
+// The audit outcome unions and the held replies. An exhaustive match over each union compiles only while every arm
+// is present, so a packed declaration that lost a shed arm, or a consumer's match that missed one, fails at compile.
+const writtenTag = Match.type<WrittenStaging>().pipe(
+  Match.tagsExhaustive({
+    NotWired: () => "NotWired",
+    StageFailed: () => "StageFailed",
+    StageShed: () => "StageShed",
+    Committed: () => "Committed",
+    CommitFailed: () => "CommitFailed",
+    CommitShed: () => "CommitShed",
+  }),
+);
+const unwrittenTag = Match.type<UnwrittenStaging>().pipe(
+  Match.tagsExhaustive({
+    NotWired: () => "NotWired",
+    Staged: () => "Staged",
+    StageFailed: () => "StageFailed",
+    StageShed: () => "StageShed",
+  }),
+);
+expect("written stage shed", writtenTag(WrittenStaging.StageShed()), "StageShed");
+expect("written commit shed", writtenTag(WrittenStaging.CommitShed()), "CommitShed");
+expect("unwritten stage shed", unwrittenTag(UnwrittenStaging.StageShed()), "StageShed");
+const heldLatches = {
+  started: await Effect.runPromise(Latch.make()),
+  release: await Effect.runPromise(Latch.make()),
+};
+expect("held reply", AuditPortReply.Held(heldLatches)._tag, "Held");
+expect("held uninterruptibly reply", AuditPortReply.HeldUninterruptibly(heldLatches)._tag, "HeldUninterruptibly");
 
 // @qadi/http: a real request/response round trip through HttpRouter.toWebHandler
 // (standard Web Request/Response, no @effect/platform-node dependency needed) —
