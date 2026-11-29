@@ -27,7 +27,7 @@ import {
   retryingPort,
   timingOutPort,
 } from "./PortDerivation.ts";
-import type { LeafOf, PortDescription, ReadSite } from "./PortDescription.ts";
+import type { LeafOf, PortDescription, ReadSite, ScopedName } from "./PortDescription.ts";
 import {
   portSpan,
   sharedQuestionFields,
@@ -315,59 +315,64 @@ export const relationshipResolverPort: PortDescription<
   typeof relationshipAsks,
   typeof relationshipSpanName,
   ReadonlyArray<RelationshipEdgeInput>
-> = makePortDescription({
-  port: "RelationshipResolver",
-  method: "check",
-  span: relationshipSpanName,
-  attributes: relationshipSpan,
-  asks: relationshipAsks,
-  /**
-   * What the relationship question and answer look like on a wire (ARCH-31).
-   *
-   * `depth` is the same bounded integer a decoded policy holds
-   * (`RelationshipDepth`), so a question the serving side receives is held to
-   * the bound the traversal resolver spends it against; a non-integer `depth`
-   * is a malformed question, never `NaN` fuel. The answer is core's own
-   * three-valued `RelatedResult`, so `"Unknown"` crosses only as an answer the
-   * serving port gave and an outage is never written as one.
-   */
-  wire: {
-    question: Schema.Struct({
-      subjectId: SubjectIdSchema,
-      relation: Schema.String,
-      resourceId: ResourceIdSchema,
-      depth: Schema.optionalKey(RelationshipDepth),
-    }),
-    answer: RelatedResult,
-    toQuestion: ([request]) => ({
-      subjectId: request.subjectId,
-      relation: request.relation,
-      resourceId: request.resourceId,
-      depth: request.depth,
-    }),
-    fromQuestion: (question, subject): [request: RelationshipCheck] => [
-      {
-        subjectId: subject.id,
-        relation: question.relation,
-        resourceId: question.resourceId,
-        depth: question.depth,
-      },
-    ],
-    ...sameAnswer<RelatedResult>(),
-  },
-  serving: relationshipServing,
-  service: RelationshipResolver,
-  invoke: (shape) => (request) => shape.check(request),
-  make: (name, call) => ({ name, check: call }),
-  failure: ([request], cause) =>
-    new RelationshipResolveError({
-      relation: request.relation,
-      resourceId: request.resourceId,
-      cause,
-    }),
-  none: { name: "RelationshipResolverNever", answer: "Unknown" },
-  fixture: relationshipResolverFromEdges,
-});
+> &
+  ScopedName<LeafOf["HasRelationship"]> = {
+  ...makePortDescription({
+    port: "RelationshipResolver",
+    method: "check",
+    span: relationshipSpanName,
+    attributes: relationshipSpan,
+    asks: relationshipAsks,
+    /**
+     * What the relationship question and answer look like on a wire (ARCH-31).
+     *
+     * `depth` is the same bounded integer a decoded policy holds
+     * (`RelationshipDepth`), so a question the serving side receives is held to
+     * the bound the traversal resolver spends it against; a non-integer `depth`
+     * is a malformed question, never `NaN` fuel. The answer is core's own
+     * three-valued `RelatedResult`, so `"Unknown"` crosses only as an answer the
+     * serving port gave and an outage is never written as one.
+     */
+    wire: {
+      question: Schema.Struct({
+        subjectId: SubjectIdSchema,
+        relation: Schema.String,
+        resourceId: ResourceIdSchema,
+        depth: Schema.optionalKey(RelationshipDepth),
+      }),
+      answer: RelatedResult,
+      toQuestion: ([request]) => ({
+        subjectId: request.subjectId,
+        relation: request.relation,
+        resourceId: request.resourceId,
+        depth: request.depth,
+      }),
+      fromQuestion: (question, subject): [request: RelationshipCheck] => [
+        {
+          subjectId: subject.id,
+          relation: question.relation,
+          resourceId: question.resourceId,
+          depth: question.depth,
+        },
+      ],
+      ...sameAnswer<RelatedResult>(),
+    },
+    serving: relationshipServing,
+    service: RelationshipResolver,
+    invoke: (shape) => (request) => shape.check(request),
+    make: (name, call) => ({ name, check: call }),
+    failure: ([request], cause) =>
+      new RelationshipResolveError({
+        relation: request.relation,
+        resourceId: request.resourceId,
+        cause,
+      }),
+    none: { name: "RelationshipResolverNever", answer: "Unknown" },
+    fixture: relationshipResolverFromEdges,
+  }),
+  /** The relation a leaf of this port asks about: the name `MissingResourceId` carries. */
+  leafName: (leaf) => leaf.relation,
+};
 
 /**
  * Knows nothing, so every relationship policy denies.

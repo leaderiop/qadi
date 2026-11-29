@@ -42,7 +42,7 @@ import {
   timingOutPort,
 } from "./PortDerivation.ts";
 import { describeKeyRefusal } from "./PortDescription.ts";
-import type { KeyRefusal, LeafOf, PortDescription, ReadSite } from "./PortDescription.ts";
+import type { KeyRefusal, LeafOf, PortDescription, ReadSite, ScopedName } from "./PortDescription.ts";
 import { readGuarded, readRows } from "./PortKey.ts";
 import {
   portSpan,
@@ -264,67 +264,72 @@ export const signatureHistoryPort: PortDescription<
   typeof signatureAsks,
   typeof signatureSpanName,
   ReadonlyArray<SignatureInput>
-> = makePortDescription({
-  port: "SignatureHistory",
-  method: "signaturesFor",
-  span: signatureSpanName,
-  attributes: signatureSpan,
-  asks: signatureAsks,
-  /**
-   * What the signature question and answer look like on a wire (ARCH-31).
-   *
-   * The answer is the **full `Signature` records** — more than `askSignature`
-   * reads (`meaning`, `signerRole`) — because redacting them would fabricate a
-   * `signerId` and `signedAt` the client would then read as real (D-31-e). The
-   * query is scoped to the asking subject, so these are the subject's own
-   * records; a host opts in to serving them (`signatureServing`, below).
-   *
-   * The question carries the asker's requirement, `meaning` and `signerRole`,
-   * as optional keys, so the served span can say what was asked and whether the
-   * records matched it, as the local span does (ADR-QD-109). They are strings
-   * the span records and no store filters by, and a question without them
-   * still decodes, so an older client's question is read as before. The decode
-   * stays strict: any other key is refused.
-   */
-  wire: {
-    question: Schema.Struct({
-      subjectId: SubjectIdSchema,
-      resourceId: Schema.optionalKey(ResourceIdSchema),
-      meaning: Schema.optionalKey(Schema.String),
-      signerRole: Schema.optionalKey(Schema.String),
-    }),
-    answer: Schema.Array(Signature),
-    toQuestion: ([query]) => ({
-      subjectId: query.subjectId,
-      resourceId: query.resourceId,
-      meaning: query.meaning,
-      signerRole: query.signerRole,
-    }),
-    fromQuestion: (question, subject): [query: SignatureQuery] => [
-      {
-        subjectId: subject.id,
-        resourceId: question.resourceId,
-        ...(question.meaning === undefined ? {} : { meaning: question.meaning }),
-        ...(question.signerRole === undefined ? {} : { signerRole: question.signerRole }),
-      },
-    ],
-    ...sameAnswer<ReadonlyArray<Signature>>(),
-  },
-  serving: signatureServing,
-  service: SignatureHistory,
-  invoke: (shape) => (query) => shape.signaturesFor(query),
-  make: (name, call) => ({ name, signaturesFor: call }),
-  // Each member is set only when its schema admits the request's value, so a
-  // refused request fails as this error and never as a defect.
-  failure: ([query], cause) =>
-    new SignatureHistoryUnavailable({
-      ...(isSubjectId(query.subjectId) ? { subjectId: query.subjectId } : {}),
-      ...(isResourceId(query.resourceId) ? { resourceId: query.resourceId } : {}),
-      cause,
-    }),
-  none: { name: "SignatureHistoryNone", answer: NO_SIGNATURES },
-  fixture: signatureHistoryFromSignatures,
-});
+> &
+  ScopedName<LeafOf["HasSignature"]> = {
+  ...makePortDescription({
+    port: "SignatureHistory",
+    method: "signaturesFor",
+    span: signatureSpanName,
+    attributes: signatureSpan,
+    asks: signatureAsks,
+    /**
+     * What the signature question and answer look like on a wire (ARCH-31).
+     *
+     * The answer is the **full `Signature` records** — more than `askSignature`
+     * reads (`meaning`, `signerRole`) — because redacting them would fabricate a
+     * `signerId` and `signedAt` the client would then read as real (D-31-e). The
+     * query is scoped to the asking subject, so these are the subject's own
+     * records; a host opts in to serving them (`signatureServing`, below).
+     *
+     * The question carries the asker's requirement, `meaning` and `signerRole`,
+     * as optional keys, so the served span can say what was asked and whether the
+     * records matched it, as the local span does (ADR-QD-109). They are strings
+     * the span records and no store filters by, and a question without them
+     * still decodes, so an older client's question is read as before. The decode
+     * stays strict: any other key is refused.
+     */
+    wire: {
+      question: Schema.Struct({
+        subjectId: SubjectIdSchema,
+        resourceId: Schema.optionalKey(ResourceIdSchema),
+        meaning: Schema.optionalKey(Schema.String),
+        signerRole: Schema.optionalKey(Schema.String),
+      }),
+      answer: Schema.Array(Signature),
+      toQuestion: ([query]) => ({
+        subjectId: query.subjectId,
+        resourceId: query.resourceId,
+        meaning: query.meaning,
+        signerRole: query.signerRole,
+      }),
+      fromQuestion: (question, subject): [query: SignatureQuery] => [
+        {
+          subjectId: subject.id,
+          resourceId: question.resourceId,
+          ...(question.meaning === undefined ? {} : { meaning: question.meaning }),
+          ...(question.signerRole === undefined ? {} : { signerRole: question.signerRole }),
+        },
+      ],
+      ...sameAnswer<ReadonlyArray<Signature>>(),
+    },
+    serving: signatureServing,
+    service: SignatureHistory,
+    invoke: (shape) => (query) => shape.signaturesFor(query),
+    make: (name, call) => ({ name, signaturesFor: call }),
+    // Each member is set only when its schema admits the request's value, so a
+    // refused request fails as this error and never as a defect.
+    failure: ([query], cause) =>
+      new SignatureHistoryUnavailable({
+        ...(isSubjectId(query.subjectId) ? { subjectId: query.subjectId } : {}),
+        ...(isResourceId(query.resourceId) ? { resourceId: query.resourceId } : {}),
+        cause,
+      }),
+    none: { name: "SignatureHistoryNone", answer: NO_SIGNATURES },
+    fixture: signatureHistoryFromSignatures,
+  }),
+  /** The meaning a leaf of this port asks about: the name `MissingResourceId` carries. */
+  leafName: (leaf) => leaf.meaning,
+};
 
 /**
  * Knows of no signatures, so every `hasSignature` policy denies.
@@ -475,7 +480,7 @@ export const signatureOutcomeFromSignatures = (
       (refusal) =>
         new SignatureHistoryUnavailable({ cause: describeKeyRefusal(refusal) }),
     );
-    yield* requireResourceId(leaf, query.resourceId, leaf.meaning);
+    yield* requireResourceId(leaf, query.resourceId, signatureHistoryPort, leaf);
     const rows = yield* Result.mapError(signatureLookup(signatures)(query), (refusal) =>
       signatureHistoryPort.failure([query], describeKeyRefusal(refusal)),
     );

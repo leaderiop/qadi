@@ -47,7 +47,7 @@ import type { MissingResourceId } from "./Errors.ts";
 import type { ResourceId } from "./Identity.ts";
 import type { LEAF_NEEDS } from "./LeafNeeds.ts";
 import { isOwnKey, ownValue } from "./Operand.ts";
-import type { LeafOf } from "./PortDescription.ts";
+import type { LeafOf, ScopedName } from "./PortDescription.ts";
 import { portCallsTotal, predicatePortCallsTotal, servedPortCallsTotal } from "./PortMetrics.ts";
 import type { PortName } from "./PortName.ts";
 import { relationshipResolverPort } from "./RelationshipResolver.ts";
@@ -347,8 +347,9 @@ const RESOURCE_SCOPED = { scope: "Resource" } as const;
  * no `scope` drops it). A present id is `readPort` alone, which annotates the
  * question once.
  *
- * `relation` is what `MissingResourceId` names: the event, the relation or the
- * meaning the leaf asks. A plain function, like `readPort`: it runs under the
+ * The name `MissingResourceId` carries is the description's own `leafName`
+ * (`ScopedName`): the event, the relation or the meaning the leaf asks, read only
+ * when the id is missing. A plain function, like `readPort`: it runs under the
  * calling read's span and opens none, so it is not an `Effect.fn` and not in
  * `UNTRACED_BUDGET`. The one id test is `requireResourceId` (`ScopedLeaf.ts`),
  * which the fixture judgements call too, over the request `asks` built, whose
@@ -356,11 +357,10 @@ const RESOURCE_SCOPED = { scope: "Resource" } as const;
  * reader's.
  */
 const readScoped = <K extends ScopedPort>(
-  d: DescriptionOf<K>,
+  d: DescriptionOf<K> & ScopedName<ScopedLeafOf<K>>,
   interpreter: Interpreter,
   leaf: ScopedLeafOf<K>,
   request: ScopedRequest<K>,
-  relation: string,
 ): Effect.Effect<
   AnswerOf<PortTypes[K]>,
   ErrorOf<PortTypes[K]> | MissingResourceId,
@@ -372,7 +372,7 @@ const readScoped = <K extends ScopedPort>(
   }
   return Effect.gen(function* () {
     const [{ resourceId }] = request;
-    const found = requireResourceId(RESOURCE_SCOPED, resourceId, relation);
+    const found = requireResourceId(RESOURCE_SCOPED, resourceId, d, leaf);
     if (Result.isFailure(found)) {
       yield* annotateQuestion<SpanFields>(d, {
         ...d.attributes.pose(request),
@@ -499,7 +499,7 @@ const readActed = Effect.fn(decisionHistoryPort.span)(function* (
   resource: Resource | undefined,
 ) {
   const request = decisionHistoryPort.asks[leaf._tag](leaf, { subject, resource });
-  return yield* readScoped(decisionHistoryPort, interpreter, leaf, request, leaf.event);
+  return yield* readScoped(decisionHistoryPort, interpreter, leaf, request);
 });
 
 /**
@@ -553,7 +553,7 @@ export const askRelationship = Effect.fn(relationshipResolverPort.span)(function
   resource: Resource | undefined,
 ) {
   const request = relationshipResolverPort.asks.HasRelationship(leaf, { subject, resource });
-  return yield* readScoped(relationshipResolverPort, "evaluate", leaf, request, leaf.relation);
+  return yield* readScoped(relationshipResolverPort, "evaluate", leaf, request);
 });
 
 /**
@@ -596,7 +596,7 @@ export const askSignature = Effect.fn(signatureHistoryPort.span)(function* (
   resource: Resource | undefined,
 ) {
   const request = signatureHistoryPort.asks.HasSignature(leaf, { subject, resource });
-  return yield* readScoped(signatureHistoryPort, "evaluate", leaf, request, leaf.meaning);
+  return yield* readScoped(signatureHistoryPort, "evaluate", leaf, request);
 });
 
 /**

@@ -17,7 +17,9 @@
  * `signatureOutcomeFromSignatures`) call it, so the three cannot disagree on when a
  * request is missing one or on what that fails as. It builds `MissingResourceId`
  * here, and not through `LeafNeeds.ts`, because that module's imports of the
- * port modules would close a cycle through them.
+ * port modules would close a cycle through them. The name the error carries is
+ * the port description's own (`ScopedName`), taken by type alone, so this
+ * module imports no port module.
  *
  * Deliberately out of the barrel (AGENTS.md §9): scaffolding for the port
  * modules and `PortAccess.ts`, not importable from outside `@qadi/core`.
@@ -25,6 +27,7 @@
 import * as Result from "effect/Result";
 import { MissingResourceId } from "./Errors.ts";
 import type { ResourceId } from "./Identity.ts";
+import type { ScopedName } from "./PortDescription.ts";
 import { resourceIdOf } from "./Resource.ts";
 import type { Resource } from "./Resource.ts";
 
@@ -47,30 +50,36 @@ export const scopedResourceIdOf = (
 ): ResourceId | undefined => (isResourceScoped(leaf) ? resourceIdOf(resource) : undefined);
 
 /**
- * The id a request about the leaf's resource carries, or `MissingResourceId` for
- * `relation` when the leaf asks about one resource and the request has none.
+ * The id a request about one resource carries, or `MissingResourceId` naming the
+ * leaf when the request asks about one resource and has none.
  *
- * An `Any`-scoped leaf asks about the subject alone, so it needs no id and the
- * answer is `undefined`; for a leaf whose `scope` is `"Resource"` the answer is the
- * id, so a caller holding one such leaf (`readScoped`) has it without a second
- * test. `relation` is the event, the relation or the meaning the leaf asks.
+ * `scoped` decides whether an id is needed: an `Any`-scoped leaf asks about the
+ * subject alone, so it needs no id and the answer is `undefined`; for a value
+ * whose `scope` is `"Resource"` the answer is the id, so a caller holding one
+ * (`readScoped`) has it without a second test. `named` is the port's description,
+ * whose `leafName` states the event, the relation or the meaning `leaf` asks
+ * about; it is called only when the request is refused, so a request with its id
+ * does no work for the name.
  */
-export function requireResourceId(
-  leaf: { readonly scope: "Resource" },
+export function requireResourceId<L>(
+  scoped: { readonly scope: "Resource" },
   resourceId: ResourceId | undefined,
-  relation: string,
+  named: ScopedName<L>,
+  leaf: L,
 ): Result.Result<ResourceId, MissingResourceId>;
-export function requireResourceId(
-  leaf: ScopedLeaf,
+export function requireResourceId<L>(
+  scoped: ScopedLeaf,
   resourceId: ResourceId | undefined,
-  relation: string,
+  named: ScopedName<L>,
+  leaf: L,
 ): Result.Result<ResourceId | undefined, MissingResourceId>;
-export function requireResourceId(
-  leaf: ScopedLeaf,
+export function requireResourceId<L>(
+  scoped: ScopedLeaf,
   resourceId: ResourceId | undefined,
-  relation: string,
+  named: ScopedName<L>,
+  leaf: L,
 ): Result.Result<ResourceId | undefined, MissingResourceId> {
-  return isResourceScoped(leaf) && resourceId === undefined
-    ? Result.fail(new MissingResourceId({ relation }))
+  return isResourceScoped(scoped) && resourceId === undefined
+    ? Result.fail(new MissingResourceId({ relation: named.leafName(leaf) }))
     : Result.succeed(resourceId);
 }

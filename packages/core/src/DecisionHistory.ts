@@ -37,7 +37,7 @@ import {
   timingOutPort,
 } from "./PortDerivation.ts";
 import { describeKeyRefusal } from "./PortDescription.ts";
-import type { KeyRefusal, LeafOf, PortDescription, ReadSite } from "./PortDescription.ts";
+import type { KeyRefusal, LeafOf, PortDescription, ReadSite, ScopedName } from "./PortDescription.ts";
 import { readGuarded, readRows } from "./PortKey.ts";
 import {
   portSpan,
@@ -280,49 +280,54 @@ export const decisionHistoryPort: PortDescription<
   typeof actedAsks,
   typeof actedSpanName,
   ReadonlyArray<ActedEventInput>
-> = makePortDescription({
-  port: "DecisionHistory",
-  method: "hasActed",
-  span: actedSpanName,
-  attributes: actedSpan,
-  asks: actedAsks,
-  /**
-   * What the history question and answer look like on a wire (ARCH-31).
-   *
-   * An absent `resourceId` is an "ever, at all" question (`scope: "Any"`); the
-   * span says which it was.
-   */
-  wire: {
-    question: Schema.Struct({
-      subjectId: SubjectIdSchema,
-      event: Schema.String,
-      resourceId: Schema.optionalKey(ResourceIdSchema),
-    }),
-    answer: ActedResult,
-    toQuestion: ([query]) => ({
-      subjectId: query.subjectId,
-      event: query.event,
-      resourceId: query.resourceId,
-    }),
-    fromQuestion: (question, subject): [query: ActedQuery] => [
-      { subjectId: subject.id, event: question.event, resourceId: question.resourceId },
-    ],
-    ...sameAnswer<ActedResult>(),
-  },
-  serving: actedServing,
-  service: DecisionHistory,
-  invoke: (shape) => (query) => shape.hasActed(query),
-  make: (name, call) => ({ name, hasActed: call }),
-  // The event is set only when its schema admits the request's value, so a refused
-  // request fails as this error and never as a defect.
-  failure: ([query], cause) =>
-    new DecisionHistoryUnavailable({
-      ...(isEvent(query.event) ? { event: query.event } : {}),
-      cause,
-    }),
-  none: { name: "DecisionHistoryUnknown", answer: "Unknown" },
-  fixture: decisionHistoryFromEvents,
-});
+> &
+  ScopedName<LeafOf["HasActed"] | LeafOf["HasNotActed"]> = {
+  ...makePortDescription({
+    port: "DecisionHistory",
+    method: "hasActed",
+    span: actedSpanName,
+    attributes: actedSpan,
+    asks: actedAsks,
+    /**
+     * What the history question and answer look like on a wire (ARCH-31).
+     *
+     * An absent `resourceId` is an "ever, at all" question (`scope: "Any"`); the
+     * span says which it was.
+     */
+    wire: {
+      question: Schema.Struct({
+        subjectId: SubjectIdSchema,
+        event: Schema.String,
+        resourceId: Schema.optionalKey(ResourceIdSchema),
+      }),
+      answer: ActedResult,
+      toQuestion: ([query]) => ({
+        subjectId: query.subjectId,
+        event: query.event,
+        resourceId: query.resourceId,
+      }),
+      fromQuestion: (question, subject): [query: ActedQuery] => [
+        { subjectId: subject.id, event: question.event, resourceId: question.resourceId },
+      ],
+      ...sameAnswer<ActedResult>(),
+    },
+    serving: actedServing,
+    service: DecisionHistory,
+    invoke: (shape) => (query) => shape.hasActed(query),
+    make: (name, call) => ({ name, hasActed: call }),
+    // The event is set only when its schema admits the request's value, so a refused
+    // request fails as this error and never as a defect.
+    failure: ([query], cause) =>
+      new DecisionHistoryUnavailable({
+        ...(isEvent(query.event) ? { event: query.event } : {}),
+        cause,
+      }),
+    none: { name: "DecisionHistoryUnknown", answer: "Unknown" },
+    fixture: decisionHistoryFromEvents,
+  }),
+  /** The event a leaf of this port asks about: the name `MissingResourceId` carries. */
+  leafName: (leaf) => leaf.event,
+};
 
 /**
  * Knows nothing, so every history policy denies.
@@ -439,13 +444,15 @@ export const actedOutcomeFromEvents = (
   Result.gen(function* () {
     const [query] = yield* Result.mapError(
       readGuarded(["site"], () => decisionHistoryPort.asks.HasActed(leaf, site)),
-      (refusal) =>
-        new DecisionHistoryUnavailable({
-          ...(isEvent(leaf.event) ? { event: leaf.event } : {}),
+      (refusal) => {
+        const event = decisionHistoryPort.leafName(leaf);
+        return new DecisionHistoryUnavailable({
+          ...(isEvent(event) ? { event } : {}),
           cause: describeKeyRefusal(refusal),
-        }),
+        });
+      },
     );
-    yield* requireResourceId(leaf, query.resourceId, leaf.event);
+    yield* requireResourceId(leaf, query.resourceId, decisionHistoryPort, leaf);
     const answer = yield* Result.mapError(actedLookup(events)(query), (refusal) =>
       decisionHistoryPort.failure([query], describeKeyRefusal(refusal)),
     );
