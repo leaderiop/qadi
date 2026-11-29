@@ -89,6 +89,11 @@ const fakeEventSource = () => {
     queue: (frames: ReadonlyArray<string>) => pending.push(...frames.map((data) => ({ event: "message" as const, data }))),
     /** Queues one frame of any event. */
     queueEvent: (event: DecisionStreamEvent, data: string) => pending.push({ event, data }),
+    /** Sends one frame now, as a server does after its prelude; before every handler is attached it queues it. */
+    emit: (event: DecisionStreamEvent, data: string) => {
+      if (handlers.size >= 3 && onError !== undefined) handlers.get(event)?.(data);
+      else pending.push({ event, data });
+    },
     queueFailure: () => {
       failFirst = true;
     },
@@ -273,6 +278,89 @@ describe("sourceFromEventSource", () => {
         assert.deepStrictEqual(ids(got.backlog), ["kept"]);
         assert.deepStrictEqual(reported, [["}{ not json", DecodeRefusal.NotJson()]]);
       }));
+  });
+
+  describe("a reader's live lag is bounded by capacity, its prelude never", () => {
+    const LAG = "the reader kept more than capacity live frames";
+    const UNREFUSED = "a bad capacity was not refused at construction";
+
+    // `options` is a variable, so the call type-checks whether or not the source names `capacity` yet.
+    const capped = (fake: ReturnType<typeof fakeEventSource>, capacity: number) => {
+      const options = { url: "/__decisions", open: fake.open, capacity };
+      return sourceFromEventSource(options);
+    };
+    const readCapped = (fake: ReturnType<typeof fakeEventSource>, count: number, capacity: number) =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const read = yield* capped(fake, capacity).read;
+          const live = Array.from(yield* Stream.runCollect(Stream.take(read.live, count)));
+          return { hasBacklog: "backlog" in read, backlog: read.backlog, live };
+        }),
+      );
+    const record = (id: string, at: number) => frameOf(decisionRecord({ evaluationId: id, at }));
+
+    it.effect("a reader that has not pulled live reads only the newest capacity records", () =>
+      Effect.gen(function* () {
+        const fake = fakeEventSource();
+        fake.queueEvent("synced", '{"backlog":0}');
+        fake.queue([record("m1", 1), record("m2", 2), record("m3", 3), record("m4", 4), record("m5", 5)]);
+
+        const got = yield* readCapped(fake, 3, 3);
+        assert.deepStrictEqual(ids(got.live), ["m3", "m4", "m5"], LAG);
+      }));
+
+    it.effect("records arriving after the read, one at a time, to a reader that has not pulled live: it reads only the newest capacity", () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const fake = fakeEventSource();
+          fake.queueEvent("synced", '{"backlog":0}');
+          const read = yield* capped(fake, 3).read;
+          for (let i = 0; i < 50; i += 1) {
+            fake.emit("message", record(`m${i}`, i + 1));
+            yield* Effect.yieldNow;
+          }
+          const live = Array.from(yield* Stream.runCollect(Stream.take(read.live, 3)));
+          assert.deepStrictEqual(ids(live), ["m47", "m48", "m49"], LAG);
+        }),
+      ));
+
+    for (const capacity of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      it(`capacity ${capacity} is refused at construction, before anything is opened`, () => {
+        let opened = false;
+        const options = {
+          url: "/__decisions",
+          open: () => {
+            opened = true;
+            return fakeEventSource().open();
+          },
+          capacity,
+        };
+        assert.throws(
+          () => sourceFromEventSource(options),
+          `sourceFromEventSource: capacity must be a positive integer, got ${capacity}`,
+          undefined,
+          UNREFUSED,
+        );
+        assert.isFalse(opened);
+      });
+    }
+
+    it.effect("a prelude larger than capacity arrives whole, and the live records after it are intact", () =>
+      Effect.gen(function* () {
+        const fake = fakeEventSource();
+        for (let n = 1; n <= 5; n += 1) fake.queueEvent("backlog", record(`b${n}`, n));
+        fake.queueEvent("synced", '{"backlog":5}');
+        fake.queue([record("m1", 6), record("m2", 7)]);
+
+        const got = yield* readCapped(fake, 2, 3);
+        assert.deepStrictEqual(ids(got.backlog), ["b1", "b2", "b3", "b4", "b5"], "the backlog was truncated");
+        assert.deepStrictEqual(ids(got.live), ["m1", "m2"]);
+      }));
+
+    it("capacity 1 and an absent capacity are accepted at construction", () => {
+      assert.doesNotThrow(() => capped(fakeEventSource(), 1));
+      assert.doesNotThrow(() => sourceFromEventSource({ url: "/__decisions", open: fakeEventSource().open }));
+    });
   });
 
   describe("the environment comes off the wire", () => {
