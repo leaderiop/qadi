@@ -509,6 +509,21 @@ type LeafReadError<L extends PortLeaf> = L extends { readonly scope: "Any" }
   ? LeafReadTypes[L["_tag"]]["portError"]
   : LeafReadTypes[L["_tag"]]["error"];
 
+/**
+ * The interpreters a read of leaf `L` admits: those every member of `L` admits.
+ *
+ * Indexing {@link LeafReadTypes} by a union of tags gives the union of their
+ * interpreters, so a leaf typed as an attribute or a signature leaf would admit
+ * the translator. Removing every interpreter some member refuses keeps the
+ * refusal a compile error whatever the leaf's type.
+ */
+type AdmittedBy<L extends PortLeaf> = Exclude<Interpreter, RefusedBy<L>>;
+
+/** The interpreters some member of `L` refuses, read one member at a time. */
+type RefusedBy<L extends PortLeaf> = L extends PortLeaf
+  ? Exclude<Interpreter, LeafReadTypes[L["_tag"]]["interpreter"]>
+  : never;
+
 /** The read of one leaf tag, as {@link LeafReadTypes} states it. */
 type LeafRead<T extends PortLeafTag> = (
   interpreter: LeafReadTypes[T]["interpreter"],
@@ -639,14 +654,15 @@ const LEAF_READS: { readonly [T in PortLeafTag]: LeafRead<T> } = {
  * Reads the port `leaf` asks, for `subject` at `resource`, through its entry in
  * {@link LEAF_READS}: the one read both interpreters make of a port.
  *
- * Typed by the leaf: the interpreter its tag admits ({@link LeafInterpreters}, so
- * a translator's read of a relationship, custom or signature leaf does not
- * compile), its port's answer and service, and {@link LeafReadError}, which leaves
+ * Typed by the leaf: the interpreters every member of its type admits
+ * ({@link AdmittedBy} over {@link LeafInterpreters}, so a translator's read of a
+ * relationship, custom or signature leaf does not compile, nor of a union holding
+ * one), its port's answer and service, and {@link LeafReadError}, which leaves
  * `MissingResourceId` out for a leaf asking about the subject alone. The table is
  * indexed by the leaf's own tag, with no `Match` and no `switch` per read.
  */
 export function readLeaf<L extends PortLeaf>(
-  interpreter: LeafReadTypes[L["_tag"]]["interpreter"],
+  interpreter: AdmittedBy<L>,
   subject: AuthSubject,
   leaf: L,
   resource: Resource | undefined,
