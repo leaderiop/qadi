@@ -9,17 +9,9 @@
  */
 import { MissingResourceId } from "@qadi/core";
 import * as Schema from "effect/Schema";
-import * as SchemaAST from "effect/SchemaAST";
 import { describe, expect, it } from "vitest";
 import { MissingResourceIdResponse, projectHttpEnforcementFailure, toResponse } from "../src/index.ts";
-
-/** The `httpApiStatus` a schema states, on itself or on its key context, as `HttpApiBuilder`'s encoder reads it. */
-const httpApiStatusOf = (schema: Schema.Top): number | undefined => {
-  const own = SchemaAST.resolveAt<number>("httpApiStatus")(schema.ast);
-  if (own !== undefined) return own;
-  const keyed = schema.ast.context?.annotations?.["httpApiStatus"];
-  return typeof keyed === "number" ? keyed : undefined;
-};
+import { httpApiStatusOf } from "./fixtures/httpApiStatus.ts";
 
 describe("a MissingResourceId without a relation", () => {
   it("encodes and projects to a body of its tag alone, answered with a 500", () => {
