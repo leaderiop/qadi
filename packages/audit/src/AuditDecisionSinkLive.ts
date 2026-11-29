@@ -1,5 +1,5 @@
 /**
- * The assembled pipeline: audit trail, staging, and the circuit breaker wired
+ * The assembled pipeline: audit trail, staging, and the circuit breakers wired
  * into one `DecisionSink` implementation.
  *
  * This is the piece that exists specifically to avoid the defect
@@ -37,17 +37,24 @@ import { AuditStagingError, AuditStagingPort } from "./AuditStagingPort.ts";
 import type { AuditStagingHandle, AuditStagingPortShape } from "./AuditStagingPort.ts";
 import { AuditWriteOutcome, durabilityOf, UnwrittenStaging, WrittenStaging } from "./AuditWriteOutcome.ts";
 import { emitWriteOutcome, outcomePath } from "./AuditWriteReport.ts";
-import { makeCircuitBreaker, stagingBreakerTransitionsTotal, trailBreakerTransitionsTotal } from "./CircuitBreaker.ts";
+import {
+  commitBreakerTransitionsTotal,
+  makeCircuitBreaker,
+  stageBreakerTransitionsTotal,
+  trailBreakerTransitionsTotal,
+} from "./CircuitBreaker.ts";
 import type { CircuitBreaker, Permit } from "./CircuitBreaker.ts";
 import type { InvalidAuditSinkOption } from "./InvalidAuditSinkOption.ts";
 import { checkStoreCallTimeout } from "./SinkOptionChecks.ts";
 
 export interface AuditDecisionSinkOptions {
   /**
-   * Consecutive `AuditWriteError`s before the breaker trips. Defaults to 5.
+   * Consecutive failed store calls before a breaker trips: `AuditWriteError`s
+   * for the trail breaker, and `AuditStagingError`s from `stage` for the stage
+   * breaker and from `commit` for the commit breaker. Defaults to 5.
    * Must be a positive safe integer; any other value is refused with
    * `InvalidAuditSinkOption` when the layer is built. It applies to each
-   * breaker, the trail's and, when staging is wired, staging's.
+   * breaker, the trail's and, when staging is wired, the stage's and the commit's.
    */
   readonly failureThreshold?: number;
   /**
@@ -57,7 +64,8 @@ export interface AuditDecisionSinkOptions {
    * refused with `InvalidAuditSinkOption` when the layer is built. A plain
    * number is tested for being whole; a string or `Duration` is read to the
    * nanosecond, as `Duration` keeps it, and must come to whole milliseconds.
-   * It applies to each breaker, the trail's and, when staging is wired, staging's.
+   * It applies to each breaker, the trail's and, when staging is wired, the
+   * stage's and the commit's.
    *
    * `Duration.Input`, not a bare `number` — see `CircuitBreaker.ts`'s
    * `CircuitBreakerOptions.resetTimeoutMs` doc comment (issue #107). A plain
@@ -75,8 +83,9 @@ export interface AuditDecisionSinkOptions {
    * calls that end — stayed `Closed` (ARCH-62, ADR-QD-126). Each of `stage`,
    * `write` and `commit` gets its own deadline. A write past it fails with
    * `AuditWriteError` whose `cause` is a `Cause.TimeoutError`, and counts on
-   * the trail breaker as a failed attempt; a stage or commit past it is
-   * `StageFailed`/`CommitFailed` and counts against the staging breaker. A
+   * the trail breaker as a failed attempt; a stage past it is `StageFailed` and
+   * counts against the stage breaker, a commit past it is `CommitFailed` and
+   * counts against the commit breaker. A
    * caller interrupting `record` is still not a store failure (BEH-QD-251).
    *
    * The limit is `Effect.timeoutOrElse`'s, shared with core's `…TimingOut`
@@ -132,10 +141,14 @@ type StageResult = Data.TaggedEnum<{
   Staged: { readonly commit: () => Effect.Effect<WrittenStaging> };
 }>;
 
-/** The staging port with the breaker that guards it, present only when staging is wired. */
+/**
+ * The staging port with the two breakers that guard it, one for `stage` and one
+ * for `commit`, present only when staging is wired.
+ */
 interface GuardedStaging {
   readonly port: AuditStagingPortShape;
-  readonly breaker: CircuitBreaker;
+  readonly stageBreaker: CircuitBreaker;
+  readonly commitBreaker: CircuitBreaker;
 }
 
 const StageResult = Data.taggedEnum<StageResult>();
@@ -176,7 +189,7 @@ export const AuditDecisionSinkLive = (
       // Checked before the breakers are built, so an input with several invalid
       // options is refused for this one.
       const storeCallTimeout = yield* checkStoreCallTimeout(options?.storeCallTimeout ?? DEFAULT_STORE_CALL_TIMEOUT);
-      // Each permit covers one store call bounded by storeCallTimeout (the trail's the write, staging's one stage or one commit), so a probe runs at most one deadline (ADR-QD-219).
+      // Each permit covers one store call bounded by storeCallTimeout (the trail breaker's the write, the stage breaker's one stage, the commit breaker's one commit), so a probe runs at most one deadline (ADR-QD-219).
       const probeBound = storeCallTimeout;
       const rules = {
         failureThreshold: options?.failureThreshold ?? DEFAULT_FAILURE_THRESHOLD,
@@ -184,14 +197,18 @@ export const AuditDecisionSinkLive = (
         probeBound,
       };
       const trailBreaker = yield* makeCircuitBreaker({ ...rules, transitions: trailBreakerTransitionsTotal });
-      // Staging gets a breaker of its own, built only when the port is wired: the same transition
-      // function, told its own metric, and neither breaker reads or moves the other.
+      // Staging gets two breakers of its own, built only when the port is wired, one for `stage` and
+      // one for `commit`, so a stage's success cannot reset the commit's failure count (ADR-QD-219):
+      // the same transition function, each told its own metric, and none reads or moves another.
       const staging: Option.Option<GuardedStaging> = yield* Effect.transposeOption(
         Option.map(yield* Effect.serviceOption(AuditStagingPort), (port) =>
-          Effect.map(makeCircuitBreaker({ ...rules, transitions: stagingBreakerTransitionsTotal }), (breaker) => ({
-            port,
-            breaker,
-          })),
+          Effect.map(
+            Effect.all({
+              stageBreaker: makeCircuitBreaker({ ...rules, transitions: stageBreakerTransitionsTotal }),
+              commitBreaker: makeCircuitBreaker({ ...rules, transitions: commitBreakerTransitionsTotal }),
+            }),
+            (breakers) => ({ port, ...breakers }),
+          ),
         ),
       );
       const emitOptions = { onRefused: options?.onRefused, onOutcome: options?.onOutcome };
@@ -219,16 +236,16 @@ export const AuditDecisionSinkLive = (
             ),
         });
 
-      // Commits a staged copy under the staging breaker's own permit, taken after
-      // the trail write and never inside the trail's. A commit past the deadline,
-      // a failure or a defect counts against the staging breaker and is
+      // Commits a staged copy under the commit breaker's own permit, taken after
+      // the trail permit is released and never inside it. A commit past the deadline,
+      // a failure or a defect counts against the commit breaker and is
       // `CommitFailed`; a refused permit is `CommitShed`.
       const commitEntry = (
         guarded: GuardedStaging,
         handle: AuditStagingHandle,
         entry: AuditEntry,
       ): Effect.Effect<WrittenStaging> =>
-        guarded.breaker.withPermit((permit) =>
+        guarded.commitBreaker.withPermit((permit) =>
           Match.value(permit).pipe(
             Match.tagsExhaustive({
               Refused: () => Effect.succeed(WrittenStaging.CommitShed()),
@@ -242,7 +259,7 @@ export const AuditDecisionSinkLive = (
           ),
         );
 
-      // Stages the entry under the staging breaker's own permit, before and outside
+      // Stages the entry under the stage breaker's own permit, before and outside
       // the trail's, whatever the trail breaker says (BEH-QD-251: a tripped trail
       // breaker skips the write, not the stage). `attempt` runs the call under
       // `Effect.exit`, so a `stage()` that defects (a misbehaving adapter throwing
@@ -253,7 +270,7 @@ export const AuditDecisionSinkLive = (
         Option.match(staging, {
           onNone: () => Effect.succeed(StageResult.NotWired()),
           onSome: (guarded) =>
-            guarded.breaker.withPermit((permit) =>
+            guarded.stageBreaker.withPermit((permit) =>
               Match.value(permit).pipe(
                 Match.tagsExhaustive({
                   Refused: () => Effect.succeed(StageResult.StageShed()),
@@ -268,8 +285,9 @@ export const AuditDecisionSinkLive = (
             ),
         });
 
-      // The trail write and the commit after it, and nothing else (the stage ran
-      // before, outside this permit): no metric is updated and no line is
+      // The trail write and nothing else: the stage ran before this permit and the
+      // commit runs after it is released, so this answers what is left of the
+      // record, to run once the permit is gone. No metric is updated and no line is
       // logged here. `attempt` runs the write under `Effect.exit` and records
       // the result on the breaker (ticket #47: a defecting adapter must reach
       // the breaker the same as a typed `AuditWriteError`). A *caller's*
@@ -279,39 +297,36 @@ export const AuditDecisionSinkLive = (
       // a caller's interruption still is not. A staged entry whose write
       // failed is left alone — ticket #5's reconciliation contract, not this
       // pipeline's to discard.
-      const attemptWrite = (entry: AuditEntry, staged: StageResult, permit: Permit): Effect.Effect<AuditWriteOutcome> =>
-        Effect.gen(function* () {
-          return yield* Match.value(permit).pipe(
-            Match.tagsExhaustive({
-              Refused: () => Effect.succeed(AuditWriteOutcome.Skipped({ entry, staging: unwrittenOf(staged) })),
-              Admitted: (admitted) =>
-                Effect.gen(function* () {
-                  const written = yield* admitted.attempt(bounded(trailPort.write(entry), entry, AuditWriteError));
-                  if (Exit.isFailure(written)) {
-                    return AuditWriteOutcome.WriteFailed({ entry, staging: unwrittenOf(staged) });
-                  }
-                  return AuditWriteOutcome.Written({ entry, staging: yield* writtenStaging(staged) });
-                }),
-            }),
-          );
-        });
+      const attemptWrite = (
+        entry: AuditEntry,
+        staged: StageResult,
+        permit: Permit,
+      ): Effect.Effect<Effect.Effect<AuditWriteOutcome>> =>
+        Match.value(permit).pipe(
+          Match.tagsExhaustive({
+            Refused: () => Effect.succeed(Effect.succeed(AuditWriteOutcome.Skipped({ entry, staging: unwrittenOf(staged) }))),
+            Admitted: (admitted) =>
+              Effect.map(admitted.attempt(bounded(trailPort.write(entry), entry, AuditWriteError)), (written) =>
+                Exit.isFailure(written)
+                  ? Effect.succeed(AuditWriteOutcome.WriteFailed({ entry, staging: unwrittenOf(staged) }))
+                  : Effect.map(writtenStaging(staged), (staging) => AuditWriteOutcome.Written({ entry, staging })),
+              ),
+          }),
+        );
 
       const record = Effect.fn("qadi.audit.record")(function* (sinkRecord: SinkRecord) {
         // 1. Encode. A refusal never reaches staging or the trail at all.
         const encoded = yield* Effect.result(encodeAuditEntry(sinkRecord));
-        // 2. Stage first, under its own breaker and outside the trail's permit,
-        // then ask the trail breaker for a permit. The admission protocol (one
-        // probe per half-open window, the lost-claim re-read, release on every
-        // exit) lives in `CircuitBreaker.ts`'s `withPermit`. The outcome is
-        // emitted inside the trail permit, so its metrics land in the scope they
-        // always did.
+        // 2. Stage under the stage breaker, outside the trail's permit; write under
+        // the trail permit; once that permit is released, commit under the commit
+        // breaker. The outcome is emitted once, after the last of them. The
+        // admission protocol (one probe per half-open window, the lost-claim
+        // re-read, release on every exit) lives in `CircuitBreaker.ts`'s `withPermit`.
         const outcome = yield* Result.isFailure(encoded)
           ? Effect.succeed(AuditWriteOutcome.Refused({ refusal: encoded.failure })).pipe(Effect.tap(emit))
           : Effect.flatMap(stageEntry(encoded.success), (staged) =>
-              trailBreaker.withPermit((permit) =>
-                attemptWrite(encoded.success, staged, permit).pipe(Effect.tap(emit)),
-              ),
-            );
+              Effect.flatten(trailBreaker.withPermit((permit) => attemptWrite(encoded.success, staged, permit))),
+            ).pipe(Effect.tap(emit));
         yield* Effect.annotateCurrentSpan({
           "qadi.audit.outcome": outcomePath(outcome),
           "qadi.audit.durability": durabilityOf(outcome),

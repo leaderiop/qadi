@@ -381,7 +381,7 @@ describe("a record does not wait on a staging store its breaker has shed (ADR-QD
   it.effect("a hung stage: once the staging breaker is open, a record with the trail breaker open settles without waiting", () =>
     Effect.gen(function* () {
       // On the base the second record stages under no breaker of its own, so it waits the store's deadline; with the fix
-      // the staging breaker opened at the first timeout sheds that call.
+      // the stage breaker opened at the first timeout sheds that call.
       const trail = trailBy((_entry, call) => (call === 0 ? AuditPortReply.Fail({ cause: "offline" }) : undefined));
       const staging = AuditStagingPortTest({ stage: () => AuditPortReply.Never() });
       const sink = sinkOver(Layer.merge(trail.layer, staging.layer), { failureThreshold: 1 });
@@ -398,10 +398,10 @@ describe("a record does not wait on a staging store its breaker has shed (ADR-QD
       }).pipe(Effect.provide(sink.layer));
     }));
 
-  it.effect("a hung commit: once the staging breaker is open, a record settles without waiting on commit", () =>
+  it.effect("a hung commit: once the commit breaker is open, a record settles without waiting on commit", () =>
     Effect.gen(function* () {
       // On the base the second record commits under no breaker of its own, so it waits the store's deadline; with the fix
-      // the staging breaker opened at the first timeout sheds that call.
+      // the commit breaker opened at the first commit timeout sheds the second record's commit.
       const trail = AuditTrailPortTest();
       const staging = AuditStagingPortTest({ commit: () => AuditPortReply.Never() });
       const sink = sinkOver(Layer.merge(trail.layer, staging.layer), { failureThreshold: 1 });
@@ -413,9 +413,9 @@ describe("a record does not wait on a staging store its breaker has shed (ADR-QD
         const fiber = yield* forkRecord(decisionRecord({ evaluationId: "after" }));
         assert.isTrue(yield* settledWithoutTheClock(fiber), "the record waited on the staging store");
         yield* Fiber.join(fiber);
-        assert.deepStrictEqual(sink.outcomes(), ["Written/CommitFailed", "Written/StageShed"]);
+        assert.deepStrictEqual(sink.outcomes(), ["Written/CommitFailed", "Written/CommitShed"]);
         assert.strictEqual(trail.written().length, 2);
-        assert.strictEqual(staging.stageCalls().length, 1);
+        assert.strictEqual(staging.stageCalls().length, 2);
         assert.strictEqual(staging.commitCalls().length, 1);
       }).pipe(Effect.provide(sink.layer));
     }));

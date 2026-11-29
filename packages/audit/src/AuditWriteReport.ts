@@ -75,7 +75,7 @@ type NotWrittenBecause = "trail write failed" | "circuit breaker open";
 const LOST_CLAUSE: Record<LostWord, string> = {
   not_wired: "no staging port wired",
   failed: "staging failed",
-  shed: "staging breaker open",
+  shed: "stage breaker open",
 };
 const NOT_WRITTEN_STAGED_SUFFIX = "its staged copy is left for reconciliation";
 const COMMIT_FAILED =
@@ -83,7 +83,7 @@ const COMMIT_FAILED =
   "staged copy will remain marked uncommitted in the staging store";
 const COMMIT_SHED =
   "audit staging commit shed: entry is durable in the trail, but its " +
-  "staged copy will remain marked uncommitted in the staging store, because the staging breaker is open";
+  "staged copy will remain marked uncommitted in the staging store, because the commit breaker is open";
 
 // Builders, not literals: a `Match` arm returning an object literal infers
 // `string` for its labels, and the closed label unions are the point.
@@ -185,6 +185,13 @@ export const WRITES_COUNTERS: Record<WritesLabel, Metric.Counter<number>> = {
   skipped_open: Metric.withAttributes(writesTotal, { outcome: "skipped_open" }),
 };
 
+/**
+ * The staging outcomes, stage and commit alike, shed ones included, one series per
+ * {@link StagingLabel}.
+ *
+ * Its description string predates the commit and shed words and stays, because it is part
+ * of the registry key (ADR-QD-123).
+ */
 const stagingTotal = Metric.counter("qadi_audit_staging_total", {
   description: "AuditStagingPort.stage attempts, tagged by outcome.",
 });
@@ -203,9 +210,9 @@ const stagingTotal = Metric.counter("qadi_audit_staging_total", {
  * - `commit_failed`: a `commit` raised, typed or defect. A staging-side cleanup
  *   failure, not a compliance-record loss: `commit` only runs after the trail
  *   write succeeded, so the entry is already durable.
- * - `stage_shed`: the staging breaker was open, so `stage()` was never
+ * - `stage_shed`: the stage breaker was open, so `stage()` was never
  *   attempted, whatever the trail did.
- * - `commit_shed`: the staging breaker was open, so `commit` was never
+ * - `commit_shed`: the commit breaker was open, so `commit` was never
  *   attempted. Like `commit_failed`, the entry is already durable in the trail.
  */
 export const STAGING_COUNTERS: Record<StagingLabel, Metric.Counter<number>> = {

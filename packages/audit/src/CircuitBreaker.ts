@@ -1,6 +1,7 @@
 /**
- * A half-open circuit breaker that admits, guards and settles one write at a
- * time, protecting `AuditTrailPort.write` from a caller's store being down.
+ * A half-open circuit breaker that admits, guards and settles one store call at a
+ * time, protecting one kind of audit store call (the trail's write, or staging's
+ * stage or commit) from a caller's store being down.
  *
  * The probe protocol is this module's own detail: read status, claim the one
  * half-open probe, re-read on a lost claim, settle the outcome, and release an
@@ -98,16 +99,18 @@ export interface CircuitBreakerOptions {
    *
    * Resolved once, rounded up to whole milliseconds and capped at
    * `Number.MAX_SAFE_INTEGER`; `Duration.infinity` (no bound) gives a claimed
-   * window one more `resetTimeoutMs`. A breaker built directly in a test passes
-   * `Duration.zero`. It is not checked, because only a product of a checked
-   * positive deadline or `Duration.zero` reaches it.
+   * window one more `resetTimeoutMs`. The sink passes its checked `storeCallTimeout`,
+   * because each permit covers one store call (ADR-QD-219); a breaker built directly
+   * in a test passes `Duration.zero`. It is not checked, because only that checked
+   * deadline (a positive duration or `Duration.infinity`) or a test's `Duration.zero`
+   * reaches it.
    */
   readonly probeBound: Duration.Duration;
   /**
    * The frequency this breaker announces each status it moves to.
    *
-   * The sink builds one breaker per store, each told its own metric so a dashboard tells
-   * them apart; the metric is declared once at module scope and passed in, so a breaker
+   * The sink builds one breaker per kind of store call (the trail write, the stage, the
+   * commit), each told its own metric so a dashboard tells them apart; the metric is declared once at module scope and passed in, so a breaker
    * declares nothing of its own (ADR-QD-123, ADR-QD-219).
    */
   readonly transitions: Metric.Frequency;
@@ -392,8 +395,9 @@ interface Moved {
 }
 
 /**
- * Every `CircuitBreakerStatus` — {@link trailBreakerTransitionsTotal}'s and
- * {@link stagingBreakerTransitionsTotal}'s closed domain.
+ * Every `CircuitBreakerStatus` — {@link trailBreakerTransitionsTotal}'s,
+ * {@link stageBreakerTransitionsTotal}'s and {@link commitBreakerTransitionsTotal}'s
+ * closed domain.
  *
  * A `Record<CircuitBreakerStatus, true>` rather than an array literal, the
  * `EvaluationMetrics.ts` `*_BY_TAG` idiom: TypeScript requires every key
@@ -414,7 +418,7 @@ const CIRCUIT_BREAKER_STATUSES: ReadonlyArray<CircuitBreakerStatus> = Record.key
 /**
  * Circuit breaker state transitions, by the state transitioned to.
  *
- * This is the trail breaker's; the staging breaker reports to its own.
+ * This is the trail breaker's; the stage and commit breakers report to their own.
  *
  * **A tagged frequency, not a `0 = Closed, 1 = HalfOpen, 2 = Open` gauge**
  * (issue #107). The gauge encoded state as a number a reader could only
@@ -445,15 +449,26 @@ export const trailBreakerTransitionsTotal = Metric.frequency("qadi_audit_circuit
 });
 
 /**
- * The staging breaker's state transitions, by the state transitioned to.
+ * The stage breaker's state transitions, by the state transitioned to.
  *
- * A second declaration rather than a label on {@link trailBreakerTransitionsTotal}, so a
+ * A declaration of its own rather than a label on {@link trailBreakerTransitionsTotal}, so a
  * dashboard reading the trail's series keeps reading it unchanged. Re-declaring the trail's
  * id with another description would read zero, because the registry keys on the
  * description (ADR-QD-219).
  */
-export const stagingBreakerTransitionsTotal = Metric.frequency("qadi_audit_staging_circuit_breaker_transitions_total", {
-  description: "Staging circuit breaker state transitions, by the state transitioned to.",
+export const stageBreakerTransitionsTotal = Metric.frequency("qadi_audit_stage_circuit_breaker_transitions_total", {
+  description: "Stage circuit breaker state transitions, by the state transitioned to.",
+  preregisteredWords: CIRCUIT_BREAKER_STATUSES,
+});
+
+/**
+ * The commit breaker's state transitions, by the state transitioned to.
+ *
+ * A declaration of its own for the reason {@link stageBreakerTransitionsTotal} is one: a
+ * dashboard tells the three breakers apart by series (ADR-QD-219).
+ */
+export const commitBreakerTransitionsTotal = Metric.frequency("qadi_audit_commit_circuit_breaker_transitions_total", {
+  description: "Commit circuit breaker state transitions, by the state transitioned to.",
   preregisteredWords: CIRCUIT_BREAKER_STATUSES,
 });
 
