@@ -963,6 +963,45 @@ describe("the stage and commit breakers (ADR-QD-219)", () => {
       assert.deepStrictEqual(pathsOf(outcomes), ["Written/StageFailed", "Written/StageShed", "Written/Committed"]);
     }));
 
+  it.effect(
+    "the commit breaker opens at failureThreshold commit failures, a stage success between them resetting nothing",
+    () =>
+      Effect.gen(function* () {
+        const trail = AuditTrailPortTest();
+        const staging = AuditStagingPortTest({ commit: () => commitFails });
+        const { outcomes, layer } = sinkOver(trail, staging, { failureThreshold: 2 });
+        yield* Effect.gen(function* () {
+          const sink = yield* DecisionSink;
+          for (const id of ["a", "b", "c"]) yield* sink.record(record(id));
+        }).pipe(Effect.provide(layer));
+        // Each record's stage succeeds between the two commit failures, and the commit breaker is not the stage's,
+        // so the second failure still opens it.
+        assert.deepStrictEqual(
+          pathsOf(outcomes),
+          ["Written/CommitFailed", "Written/CommitFailed", "Written/CommitShed"],
+          "a stage success reset the commit breaker",
+        );
+        assert.strictEqual(staging.stageCalls().length, 3);
+        assert.strictEqual(staging.commitCalls().length, 2);
+      }),
+  );
+
+  it.effect("a record at the commit breaker's reset is its probe; one a millisecond before is shed", () =>
+    Effect.gen(function* () {
+      const trail = AuditTrailPortTest();
+      const staging = AuditStagingPortTest({ commit: (_handle, _entry, call) => (call === 0 ? commitFails : undefined) });
+      const { outcomes, layer } = sinkOver(trail, staging, { failureThreshold: 1, resetTimeoutMs: 1000 });
+      yield* Effect.gen(function* () {
+        const sink = yield* DecisionSink;
+        yield* sink.record(record("opens"));
+        yield* TestClock.adjust("999 millis");
+        yield* sink.record(record("just-before"));
+        yield* TestClock.adjust("1 millis");
+        yield* sink.record(record("at-reset"));
+      }).pipe(Effect.provide(layer));
+      assert.deepStrictEqual(pathsOf(outcomes), ["Written/CommitFailed", "Written/CommitShed", "Written/Committed"]);
+    }));
+
   it.effect("the three breakers move independently, each on its own metric", () =>
     Effect.gen(function* () {
       const scene = (
