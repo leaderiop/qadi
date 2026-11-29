@@ -30,13 +30,13 @@ import { unwrittenRow } from "./UnwrittenRow.ts";
  * - `StageFailed`: `stage()` failed or died; the write still ran and succeeded,
  *   so the entry is in the trail without a staged copy. Carries no cause: the
  *   pipeline has never logged one.
- * - `StageShed`: the staging breaker was open, so `stage()` was never attempted;
+ * - `StageShed`: the stage breaker was open, so `stage()` was never attempted;
  *   the write still ran and succeeded, so the entry is in the trail without a
  *   staged copy.
  * - `Committed`: staged, written, and the staged copy committed.
  * - `CommitFailed`: staged and written, but `commit` failed or died. The entry
  *   is durable in the trail; only the staging store's bookkeeping is stale.
- * - `CommitShed`: staged and written, but the staging breaker was open, so
+ * - `CommitShed`: staged and written, but the commit breaker was open, so
  *   `commit` was never attempted. The entry is durable in the trail; only the
  *   staging store's bookkeeping is stale.
  */
@@ -60,7 +60,7 @@ export const WrittenStaging = Data.taggedEnum<WrittenStaging>();
  * - `Staged`: `stage()` succeeded; the staged copy is left alone for the
  *   caller's reconciliation (ticket #5), so the entry is recoverable.
  * - `StageFailed`: `stage()` failed or died; nothing holds the entry.
- * - `StageShed`: the staging breaker was open, so `stage()` was never
+ * - `StageShed`: the stage breaker was open, so `stage()` was never
  *   attempted; nothing holds the entry.
  */
 export type UnwrittenStaging = Data.TaggedEnum<{

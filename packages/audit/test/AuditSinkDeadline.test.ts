@@ -308,9 +308,9 @@ describe("AuditDecisionSinkLive — the deadline's boundaries", () => {
       assert.deepStrictEqual(sink.outcomes(), []);
     }));
 
-  for (const [label, script, outcome] of [
-    ["stage", { stage: (_entry: unknown, call: number) => (call === 0 ? AuditPortReply.Never() : undefined) }, "Written/StageFailed"],
-    ["commit", { commit: (_h: unknown, _e: unknown, call: number) => (call === 0 ? AuditPortReply.Never() : undefined) }, "Written/CommitFailed"],
+  for (const [label, script, outcome, shed] of [
+    ["stage", { stage: (_entry: unknown, call: number) => (call === 0 ? AuditPortReply.Never() : undefined) }, "Written/StageFailed", "Written/StageShed"],
+    ["commit", { commit: (_h: unknown, _e: unknown, call: number) => (call === 0 ? AuditPortReply.Never() : undefined) }, "Written/CommitFailed", "Written/CommitShed"],
   ] as const) {
     it.effect(`a ${label} past the deadline changes only the staging status and does not move the breaker`, () =>
       Effect.gen(function* () {
@@ -322,8 +322,8 @@ describe("AuditDecisionSinkLive — the deadline's boundaries", () => {
           yield* TestClock.adjust(PAST_DEADLINE);
           yield* Fiber.join(fiber);
           yield* DecisionSink.use((s) => s.record(decisionRecord({ evaluationId: "next" })));
-          // The staging breaker opened at the first staging timeout (threshold 1), so the next stage is shed; the trail breaker is the one that stayed Closed.
-          assert.deepStrictEqual(sink.outcomes(), [outcome, "Written/StageShed"]);
+          // The breaker the first staging timeout counted against, the stage's or the commit's, opened at threshold 1, so the next record's call of that kind is shed; the trail breaker stayed Closed.
+          assert.deepStrictEqual(sink.outcomes(), [outcome, shed]);
           assert.strictEqual(trail.written().length, 2, "the breaker stayed Closed");
         }).pipe(Effect.provide(sink.layer));
       }));

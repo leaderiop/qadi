@@ -192,7 +192,7 @@ const BY_LEAF: { readonly [P in LeafPath]: LeafRow & { readonly leaf: P } } = {
     lines: [
       line(
         "Warn",
-        "audit staging commit shed: entry is durable in the trail, but its staged copy will remain marked uncommitted in the staging store, because the staging breaker is open",
+        "audit staging commit shed: entry is durable in the trail, but its staged copy will remain marked uncommitted in the staging store, because the commit breaker is open",
       ),
     ],
     durability: "Trail",
@@ -203,7 +203,7 @@ const BY_LEAF: { readonly [P in LeafPath]: LeafRow & { readonly leaf: P } } = {
     leaf: "WriteFailed.StageShed",
     emits: "one warning, Lost, lost.write_failed.shed",
     stagingKeys: ["_tag"],
-    lines: [line("Warn", "audit entry dropped: trail write failed and staging breaker open")],
+    lines: [line("Warn", "audit entry dropped: trail write failed and stage breaker open")],
     durability: "Lost",
     counters: moved("writes.write_failed", "staging.stage_shed", "lost.write_failed.shed"),
     rows: 0,
@@ -212,7 +212,7 @@ const BY_LEAF: { readonly [P in LeafPath]: LeafRow & { readonly leaf: P } } = {
     leaf: "Skipped.StageShed",
     emits: "one warning, Lost, lost.skipped_open.shed",
     stagingKeys: ["_tag"],
-    lines: [line("Warn", "audit entry dropped: circuit breaker open and staging breaker open")],
+    lines: [line("Warn", "audit entry dropped: circuit breaker open and stage breaker open")],
     durability: "Lost",
     counters: moved("writes.skipped_open", "staging.stage_shed", "lost.skipped_open.shed"),
     rows: 0,

@@ -99,7 +99,7 @@ const ROWS: ReadonlyArray<Row> = [
         level: "Warn",
         message:
           "audit staging commit shed: entry is durable in the trail, but its staged copy will remain " +
-          "marked uncommitted in the staging store, because the staging breaker is open",
+          "marked uncommitted in the staging store, because the commit breaker is open",
         cause: undefined,
       },
     },
@@ -159,7 +159,7 @@ const ROWS: ReadonlyArray<Row> = [
       lost: { after: "write_failed", staging: "shed" },
       log: {
         level: "Warn",
-        message: "audit entry dropped: trail write failed and staging breaker open",
+        message: "audit entry dropped: trail write failed and stage breaker open",
         cause: undefined,
       },
     },
@@ -219,7 +219,7 @@ const ROWS: ReadonlyArray<Row> = [
       lost: { after: "skipped_open", staging: "shed" },
       log: {
         level: "Warn",
-        message: "audit entry dropped: circuit breaker open and staging breaker open",
+        message: "audit entry dropped: circuit breaker open and stage breaker open",
         cause: undefined,
       },
     },

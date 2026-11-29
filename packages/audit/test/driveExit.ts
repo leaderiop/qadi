@@ -33,7 +33,7 @@ export interface ExitSpec {
   readonly write: AuditPortReply;
   readonly commit: AuditPortReply;
   /**
-   * Which staging breaker is open when the target arrives, and how: `stage`, a record whose stage
+   * Which of the two breakers over staging is open when the target arrives, and how: `stage`, a record whose stage
    * failed opened the stage breaker; `commit`, a record whose commit failed opened the commit
    * breaker. Either record is sent before the target.
    */
