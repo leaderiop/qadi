@@ -38,6 +38,19 @@ is killed by the existing seam row "writes an array itself" (a dense array writt
 row was needed for it. The third review's added source lines (`git diff -U0 d51d0c15 HEAD -- 'packages/*/src/*'`) hold none of scan 1's
 constructs, no Node built-in and no id. Scans 1 to 7 were not re-run in full.
 
+**2026-11-29: the close was re-taken after the security fix.** The audit's UF-1 fix (`d2391f92`: the walk refuses a `Set` or `Map` whose
+copied count differs from the `size` it read, `Unkeyable`, after the copy and its `TooLarge`; the question key's `Set` path hands such a
+`Set` to the plain walk) changed `PortKey.ts` and `Question.ts` and their tests after `b5af9b98`, so the scores above were stale. Both
+Stryker invocations of `108-mutation.mjs`'s header ran again, unchanged, each alone after two quiet checks 3 s apart, on `close_head`
+`51c56ce149da571cc02373a3bea890a92b75a34f` (the source last changed at `d2391f92`): `PortKey.ts` 100 (322 killed, 5 timeout, 0 survived,
+0 no coverage; 2 runtime errors as before), `PortDerivation.ts` 100 (47), `CustomPredicate.ts` 100 (35), `PortDescription.ts` 100 (17),
+`Question.ts` 100 (231 killed, up from 228) and `Capture.ts` 100 (52). `record close` (exit 0), then `compare` (exit 0, every file 100
+against a base of 100) and `fresh` (exit 0; `PortKey.ts` 179 mutants on 264 added lines, `Question.ts` 23 on 25, `CustomPredicate.ts`
+3 on 7, `PortDescription.ts` 2 on 8, none open). No mutant survived, so no row was added for the close; nothing was re-baselined and no
+`Stryker disable` exists. The rows the fix added carry it, among them the row that begins to read a `Set`'s members at the limit its size
+and two make and not one below, which is what a `>` to `>=` mutant on the encoder's size check needs now that an honest `Set` is never
+written at that limit.
+
 Scratch files (the diffs and their added lines) live in the session scratchpad, not in the repo. Every scan ran under `LC_ALL=C`, in a
 shell that first read `PHASE_BASE` and refused an empty value. Each git command's output was captured into a file before it was
 piped, and its exit status printed, so a failed `git diff` cannot read as a clean scan.
@@ -185,7 +198,7 @@ No source file other than `PortKey.ts` calls `canonicalKey` (`Question.ts` names
 | AX-02 | The four ids were reserved once with `scripts/next-id.mjs` in plan 108-01 and recorded in `108-01-SUMMARY.md` (ADR-QD-221, BEH-QD-847, INV-QD-450, CCR-QD-501); the spec rows are those of PKEY-03. `pnpm spec:verify:strict` (21 pass, 0 fail) and `spec-revise.mjs --check` exit 0 at `831f9e92`. |
 | AX-03 | ADR-QD-221's Effect modules table names `effect/Iterable` `take`, `effect/Equal` and `effect/Hash` `structure` with the `file:line` read in the installed `effect` (4.1.2), each with its verdict; the walk uses `Iterable.take` at two call sites (scan 7). |
 | AX-04 | Scans 1, 2 and 7: no `switch`, `fnUntraced`, cast, non-null, `any`, `async`, ambient `console`/`process.env`/clock, `Record<string, unknown>`, `Stryker disable` or module-scope `let` added, the one `Math.max(0` and the one function-scope `let` read, no budget or AGENTS.md table moved, and no source caller of `canonicalKey` outside `PortKey.ts`. |
-| AX-05 | Coverage: the `coverage` step of the `pnpm check:pr` run in `108-12-SUMMARY.md`, with the in-process rows of plans 108-02, 108-06 and 108-08 carrying core's threshold (assumption A2). Mutation: all six touched files at 100 against a base of 100 (`108-mutation-close.json`, `compare` exit 0); no mutant on an added line is open (`108-mutation-fresh.json`, `fresh` exit 0; `PortKey.ts` 171 mutants on 257 added lines at the close re-taken after review iteration 3); nothing re-baselined; no `Stryker disable`. |
+| AX-05 | Coverage: the `coverage` step of the `pnpm check:pr` run in `108-12-SUMMARY.md`, with the in-process rows of plans 108-02, 108-06 and 108-08 carrying core's threshold (assumption A2). Mutation: all six touched files at 100 against a base of 100 (`108-mutation-close.json`, `compare` exit 0); no mutant on an added line is open (`108-mutation-fresh.json`, `fresh` exit 0; `PortKey.ts` 179 mutants on 264 added lines at the close re-taken after the security fix); nothing re-baselined; no `Stryker disable`. |
 | AX-06 | `108-RED-EVIDENCE.md`: the base suites green first, then the twenty-four RED rows with their failing text recorded on the unchanged tree, then the review's rows in `## Review fixes`; the abort-class rows run in a child process with a heap cap, so the vitest worker never holds a hostile value. |
 | AX-07 | Gate 13: `spec/overview.md` keeps 485 table lines at the base and HEAD, four changed in place for `KeyRefusal` and `describeKeyRefusal`; scan 3 shows no barrel changed. Gate 14: the packed consumer in `scripts/check-package-install.mjs` matches `Circular`, `Unkeyable`, `Unreadable` and `TooLarge` and probes the refusal (plan 108-10). One changeset for `@qadi/core` and `@qadi/devtools` (a breaking minor for core), plus the upgrade-guide entry. |
 | AX-08 | Scans 4 and 6: no D-number, plan id, requirement id or phase number is added to shipped source, test titles, BDD, the changeset or the website text; nothing was pushed, released, published or merged; nothing under `.planning/milestones`, `.planning/config.json` or `.planning/state.json` was staged. |

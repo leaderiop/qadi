@@ -267,3 +267,49 @@ resource. The harness was checked against a proxied `Set` whose `size` is `2n`, 
 treats the two as equal: an over-refusal, which is safe.
 
 No existing assertion moved.
+
+## Security fix
+
+Source: `108-SECURITY.md` UF-1, decided by the orchestrator in the autonomous run: a `Set` or `Map` whose numeric `size` differs from
+the number of members its iterator yields is refused `Unkeyable` (`instance`), after the copy and its `TooLarge`. The rows were added to
+`PortKey.test.ts` and `Question.test.ts` and run (`pnpm vitest run packages/core/test/PortKey.test.ts packages/core/test/Question.test.ts`)
+against `d2a3dbc8`'s `PortKey.ts` and `Question.ts`. The first run held 9 failures by assertion, 241 passes, the three control rows among
+the passes.
+
+| Row (file) | First failure line at `d2a3dbc8` |
+| ---------- | -------------------------------- |
+| a Set whose size disagrees with the members its iterator yields is refused, as Equal compares size first (`PortKey.test.ts`; the 108-06 row, moved) | `AssertionError: expected { Object (success) } to deeply equal { Object (failure) }` (`lyingSet(0, 3)` and `lyingSet(5, 3)` keyed as the honest `Set`) |
+| a Map whose size disagrees with the entries its iterator yields is refused, as Equal compares size first (`PortKey.test.ts`) | `AssertionError: expected { Object (success) } to deeply equal { Object (failure) }` (`lyingMap(0, 3)` and `lyingMap(5, 3)` keyed as the honest `Map`) |
+| a Set or Map whose size disagrees with its members is refused at its place, through every entry (`PortKey.test.ts`) | `AssertionError: expected { Object (success) } to deeply equal { Object (failure) }` (`{ held: [set] }` and `[map]` keyed) |
+| a Set whose size is 2 / 5 and which yields 3 members is refused, as the walk refuses it (two rows, `Question.test.ts`: a proxied `Set` and a `lyingSet`, in a resource and in a subject attribute) | `AssertionError: expected false to be true` (`Result.isFailure(questionKey(…))`: HEAD keyed it) |
+| a Set whose size is 2 / 5 and which yields 3 members is handed to the plain walk, once read (two rows) | `AssertionError: expected 'S{d1;,d2;,d3;}' to equal '<walk>'` (the encoder wrote the members of a proxy whose `size` answered 2 or 5) |
+| a Map whose size is 0 / 5 and which yields 3 entries is refused, as the walk refuses it (two rows) | `AssertionError: expected false to be true` (keyed in a resource and in a subject attribute) |
+
+Controls, green at `d2a3dbc8` and after: "a Set or Map whose size is the number of its members keys as a real one does" (`PortKey.test.ts`),
+"is keyed as before when its size is the number of its members" (a `Set`, then a `Map`, `Question.test.ts`).
+
+**The rule's order.** `classify` reads `size` once, runs the size check, the copy and the check against what was copied, and the slot
+count, and then compares the copied count with the size it read. Every `TooLarge` row, the endless ones (`lyingSet(0, Infinity)`) and
+the "claims 100,000, yields ten times the bound" ones included, kept its tag, path and read counts; `PortKeyAbort.test.ts` passed.
+
+**Moved rows.** Approved by the project owner (AskUserQuestion), 2026-11-29, on the choice "Refuse it, amend 3 rows"; the 108-06 row
+by the orchestrator's instruction. After the source change `packages/core`, `packages/devtools` and `packages/react` ran 6,604 passes and three rows besides the 108-06
+row failed; each of the four was amended as below. Each of the three keeps its asserted outcome; only its fixture was dishonest about size.
+
+| Row | Before | After |
+| --- | ------ | ----- |
+| `PortKey.test.ts` "a Set whose size lies is keyed by the members its iterator yields" (plan 108-06, an edge row, not a RED regression; authorized by the orchestrator) | title as given; `requestKey(lyingSet(0, 3).set)` and `requestKey(lyingSet(5, 3).set)` each deep-equal the honest `Set`'s key | title "a Set whose size disagrees with the members its iterator yields is refused, as Equal compares size first"; both cases deep-equal `Result.fail(KeyRefusal.Unkeyable({ path: [], kind: "instance", brand: "Set" }))`; the honest `Set` keeps its success assertion |
+| `PortKey.test.ts` "a request holding a chain of Sets that each yield 30,000 members is refused after entering at most the bound of levels" | `setClaimChain` built `Set`s whose `size` answered 0 and which yielded 30,000 members; `outcome(got)` is `"TooLarge"`. Output after the source change: `AssertionError: the request was keyed in full: no budget refused it: expected 'Unkeyable' to equal 'TooLarge'` (the first level was refused as a size mismatch) | `setClaimChain`'s `size` answers `members`, so each `Set` is honest about its size; the row is unchanged and asserts `"TooLarge"` with the same `entered.count` bound. The helper is used by this row alone (`grep`: `portKeyChild.ts` and every other row use `lyingSet`, `lyingMap`, `arrayClaimChain` and `objectClaimChain`) |
+| `PortKey.test.ts` "a Map's entries are read by index, so no entry's own iterator runs" | a `Map` with an own iterator over one entry and its real `size` of 0; `requestKey(map)` is `Result.succeed("M{d1;=d2;}")`. Output after the source change: `Failure { _tag: "Unkeyable", brand: "Map", kind: "instance", path: [] }` in place of the success | the `Map` gets `Object.defineProperty(map, "size", { value: 1 })`; `M{d1;=d2;}` and `calls.count === 0` are unchanged |
+| `Question.test.ts` "is written by the encoder at the limit its size and two make, and handed over one below" (iteration 3's `Set` row) | `new Set([null])` behind a proxy whose `size` answered 3: `standIn.value(…, 5)` is `"S{n}"`; size 4 at limit 5 and size 1e9 at limit 1000 are handed over. Output after the source change: `AssertionError: expected '<walk>' to equal 'S{n}'` | title "is written by the encoder at the least limit its members fit, and handed over one below"; `new Set([null, true, false])` behind a proxy whose `size` answers 3: written as `"S{f,n,t}"` at limit 8 and handed over at limit 7; the size-4 assertion at limit 5 and the size-1e9 assertion at limit 1000 are unchanged |
+
+**What the third row could not keep.** The coordinator asked that the limit be moved so the row still pins the boundary `2 + size = limit`
+by being written at it. A `Set` honest about its size cannot be written there: each member's token is at least one code unit and its comma
+one more, so a `Set` of `size` members needs at least `2 + 2 * size` code units and is never written at `2 + size`. Only the lie made the
+old row do it. The title therefore names the boundary a honest `Set` has, its least writable limit (8 for three one-code-unit members),
+and the boundary of the size check is pinned by a new row, "begins to read its members at the limit its size and two make, and not one
+below": the iterator is read at limit 5 for a size of 3 and not at limit 4. That row passes at `d2a3dbc8` too (it is a boundary pin, not a
+regression), and it is what kills a `>` to `>=` mutant on the size check, which no outcome of an honest `Set` can show.
+
+**Text and refusal kept.** The suite of `packages/core`, `packages/devtools` and `packages/react` ran 6,604 passes with these three rows
+(and the 108-06 row, amended first) the only failures before they were amended, so no other existing assertion moved.
