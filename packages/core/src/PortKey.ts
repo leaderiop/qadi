@@ -229,7 +229,7 @@ const MAX_ARRAY_LENGTH = 2 ** 32 - 1;
  * at or under zero, or `NaN`, is none.
  */
 const toLength = (claimed: number): number =>
-  claimed > 0 ? Math.min(Math.floor(claimed), Number.MAX_SAFE_INTEGER) : 0;
+  Math.max(0, Math.min(Math.floor(claimed) || 0, Number.MAX_SAFE_INTEGER));
 
 /** The refusal a throw at `path` is. `path` is copied, because a walk moves it on. */
 const unreadable = (path: WirePath, error: unknown): KeyRefusal =>
@@ -366,9 +366,11 @@ export const walkKey = <E>(
     const proto: unknown = Object.getPrototypeOf(child);
     if (proto !== Object.prototype && proto !== null) return unkeyable("instance", brandOf(child));
     // One listing: two would let a proxy answer the symbol check and the key differently.
-    const own = Reflect.ownKeys(child);
-    if (own.some((key) => typeof key === "symbol")) return unkeyable("symbol-key", brandOf(child));
-    const keys = own.filter((key): key is string => typeof key === "string");
+    const keys: Array<string> = [];
+    for (const key of Reflect.ownKeys(child)) {
+      if (typeof key !== "string") return unkeyable("symbol-key", brandOf(child));
+      keys.push(key);
+    }
     return exceeds(2 + keys.length) ?? hold(keys.length) ?? Result.succeed(objectFrame(child, keys));
   };
 
