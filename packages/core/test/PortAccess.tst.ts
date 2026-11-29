@@ -59,7 +59,7 @@ declare const paramsOf: <A extends ReadonlyArray<unknown>>(
 ) => (...args: A) => void;
 
 test("a signature read cannot be called with loose strings", () => {
-  expect(paramsOf(readLeaf)).type.not.toBeCallableWith("evaluate", subject, "approved", "manager", "Resource", undefined);
+  expect(paramsOf(readLeaf)).type.not.toBeCallableWith("evaluate", subject, "approved", resource);
 });
 
 test("a signature read is called with its leaf and the resource", () => {
@@ -71,7 +71,7 @@ test("a signature read admits no translator", () => {
 });
 
 test("a relationship read cannot be called with loose strings", () => {
-  expect(paramsOf(readLeaf)).type.not.toBeCallableWith("evaluate", subject, "owner", undefined, 2);
+  expect(paramsOf(readLeaf)).type.not.toBeCallableWith("evaluate", subject, "owner", resource);
 });
 
 test("a relationship read is called with its leaf and the resource", () => {
@@ -83,8 +83,8 @@ test("a relationship read admits no translator", () => {
 });
 
 test("an acted read cannot be called with loose strings", () => {
-  expect(paramsOf(readLeaf)).type.not.toBeCallableWith("evaluate", subject, "approved", undefined);
-  expect(paramsOf(readLeaf)).type.not.toBeCallableWith("toPredicate", subject, "approved");
+  expect(paramsOf(readLeaf)).type.not.toBeCallableWith("evaluate", subject, "approved", resource);
+  expect(paramsOf(readLeaf)).type.not.toBeCallableWith("toPredicate", subject, "approved", undefined);
 });
 
 test("an acted read takes the interpreter first, then either acted leaf and the resource", () => {
@@ -102,7 +102,7 @@ test("an attribute read takes the interpreter first, then its leaf", () => {
 });
 
 test("a custom read cannot be called with loose strings", () => {
-  expect(paramsOf(readLeaf)).type.not.toBeCallableWith("evaluate", subject, undefined, "isOwner", {});
+  expect(paramsOf(readLeaf)).type.not.toBeCallableWith("evaluate", subject, "isOwner", resource);
 });
 
 test("a custom read is called with its leaf and the resource", () => {
