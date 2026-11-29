@@ -982,6 +982,28 @@ describe("the budgeted walk at its edges", () => {
     assert.deepStrictEqual(counts, { sizes: 1, iterated: 1, nexts: 3, returns: 0 });
   });
 
+  it("a Map's entries are read by index, so no entry's own iterator runs", () => {
+    const calls = { count: 0 };
+    const entry = [1, 2];
+    Object.defineProperty(entry, Symbol.iterator, {
+      value: () => {
+        calls.count++;
+        return [1, 2].values();
+      },
+    });
+    const map = new Map<number, number>();
+    Object.defineProperty(map, Symbol.iterator, { value: () => [entry].values() });
+    assert.deepStrictEqual(requestKey(map), Result.succeed("M{d1;=d2;}"));
+    assert.strictEqual(calls.count, 0);
+    // An entry that is not an array has no key and value to read, so it is refused rather than keyed as `u=u`.
+    const notEntries = new Map<number, number>();
+    Object.defineProperty(notEntries, Symbol.iterator, { value: () => [1].values() });
+    assert.deepStrictEqual(
+      requestKey([notEntries]),
+      Result.fail(KeyRefusal.Unreadable({ path: [0], message: "a Map entry is not an array" })),
+    );
+  });
+
   it("a Set or Map keys alike whatever order its members were inserted in", () => {
     assert.deepStrictEqual(requestKey(new Set([3, 1, 2])), requestKey(new Set([1, 2, 3])));
     assert.deepStrictEqual(

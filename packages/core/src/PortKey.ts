@@ -190,10 +190,15 @@ const mapFrame = (
 ): KeyFrame =>
   frame(
     container,
-    entries.flatMap(([key, value], index): Array<Child> => [
-      [index, () => key, 0],
-      [index, () => value, 0],
-    ]),
+    // By index, as a real entry is read: destructuring would run an entry's own iterator and its `return()`.
+    entries.flatMap((entry, index): Array<Child> => {
+      const key = entry[0];
+      const value = entry[1];
+      return [
+        [index, () => key, 0],
+        [index, () => value, 0],
+      ];
+    }),
     (tokens) =>
       `M{${joined(
         tokens.flatMap((token, index) => (index % 2 === 1 ? [`${tokens[index - 1]}=${token}`] : [])).toSorted(),
@@ -331,6 +336,10 @@ export const walkKey = <E>(
       const refused = exceeds(2 + 2 * child.size);
       if (refused !== undefined) return refused;
       const entries = Array.from(Iterable.take(child, copyCap(2)));
+      // A real entry is an array; anything else would key as `undefined=undefined`.
+      if (!entries.every((entry) => Array.isArray(entry))) {
+        return Result.fail(unreadable(path, new TypeError("a Map entry is not an array")));
+      }
       return (
         exceeds(2 + 2 * entries.length) ??
         hold(2 * entries.length) ??
