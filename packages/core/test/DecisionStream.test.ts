@@ -28,6 +28,7 @@ import * as Queue from "effect/Queue";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
+import type * as Tracer from "effect/Tracer";
 import * as TestClock from "effect/testing/TestClock";
 import fc from "fast-check";
 import * as v8 from "node:v8";
@@ -53,6 +54,7 @@ import {
   StoredRecord,
 } from "../src/index.ts";
 import { makeHeld } from "../src/DecisionStream.ts";
+import { collectingTracer } from "./helpers.ts";
 import type {
   DecisionLog,
   DecisionLogEntries,
@@ -392,6 +394,16 @@ describe("decodeDecisionStream — the prelude (ADR-QD-097)", () => {
       const got = yield* readOpen([backlog("b"), synced(1), message("m")], "1 second", firstLive(1));
       assert.isTrue(got.hasBacklog);
       assert.deepStrictEqual(ids(got.live), ["m"]);
+    }));
+
+  it.effect("a read opens the qadi.decisionStream.decode span", () =>
+    Effect.gen(function* () {
+      const spans: Array<Tracer.Span> = [];
+      yield* readAll([synced(0)]).pipe(Effect.provide(collectingTracer(spans)));
+      assert.include(
+        spans.map((span) => span.name),
+        "qadi.decisionStream.decode",
+      );
     }));
 
   describe("the live half is bounded by capacity, the prelude never", () => {
