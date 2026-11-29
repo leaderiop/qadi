@@ -1,0 +1,40 @@
+{
+  "phase_base": "329d3a4245e6a60024f23e71485387810485706b",
+  "files": {
+    "packages/core/src/DecisionStream.ts": {
+      "Killed": 70,
+      "Timeout": 0,
+      "Survived": 2,
+      "NoCoverage": 0,
+      "Ignored": 14,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 97.22,
+      "open": [
+        {
+          "status": "Survived",
+          "mutatorName": "StringLiteral",
+          "replacement": "\"\"",
+          "line": 255
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ObjectLiteral",
+          "replacement": "{}",
+          "line": 255
+        }
+      ]
+    },
+    "packages/devtools/src/model/Source.ts": {
+      "Killed": 80,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 4,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    }
+  }
+}
