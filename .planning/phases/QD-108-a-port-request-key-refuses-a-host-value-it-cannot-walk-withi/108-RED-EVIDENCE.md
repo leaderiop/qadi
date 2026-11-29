@@ -101,3 +101,26 @@ Devtools has no child row. A child that imports `@qadi/core` from source (`packa
 Command: `pnpm vitest run packages/core packages/devtools --reporter=json --outputFile=reports/108-red.json < /dev/null` (exit 1), on the same tree (`git status --porcelain -- packages` empty).
 
 Reader's counts: `red 24 by-assertion 24 outside 0 unloaded 0 kept 3` (5650 tests, 5626 passed). The twenty-four are the thirteen in-process rows of plan 108-02 and the eleven child-process rows above, each failing on its assertion message. The `kept 3` are the child control and the two preservation pins, all passed.
+
+## Owner checkpoint
+
+checkpoint: not reached (inventory: 0 failing tests after the fix, so no class (b) or (c) entry; the one class (a) entry is the literal swap below)
+
+## Moved-assertion inventory
+
+Method: `reports/108-fix.json` (the five source files, test files untouched) read against `reports/108-base.json` (passed on the base) and `reports/108-red.json` (the twenty-four red). Result: `failed 0 total 5650 base-lost 0 red-not-green 0 red 24`. No test that passed on the base failed after the fix, so no assertion moved because of the design.
+
+| File | Test | Class | Before | After | Why |
+| ---- | ---- | ----- | ------ | ----- | --- |
+| `packages/core/test/PortKey.test.ts` (describe "a port request key walks under a budget", was line 639) | the ten rows of that describe that name the bound | (a) | `const PORT_BOUND = 262_144;` | `PORT_KEY_BOUND` imported from `../src/PortKey.ts` | the phase's own literal replaced by the declaration it duplicated; the value is the same |
+| `packages/core/test/PortKeyAbort.test.ts` (lines 9-10) | the eight rows that pass a bound to `refused(...)` | (a) | `const PORT_BOUND = 262_144;` and `const QUESTION_BOUND = 65_536;` | `PORT_KEY_BOUND` and `QUESTION_KEY_BOUND`, imported | same values, read from their declarations |
+
+Slot tally threshold: the limit (`held > budget.limit`). The fallback to twice the limit was not needed: no earlier budget row moved its refusal path or count.
+
+## GREEN
+
+- Fix commit `32ea822f` (`fix(108-05): a port request key walks under a budget and reads each size once`); test commit `a5b2eeec` (`test(108-05): the regressions read the bounds from their declarations`).
+- `pnpm typecheck`, `pnpm lint` (house-style: 659 files clean), `pnpm circular` (no cycle), `pnpm test:tstyche` (83 files, 454 passed, 2 skipped, as on the base): exit 0.
+- `pnpm vitest run packages/core packages/devtools --reporter=json --outputFile=reports/108-green.json` exit 0, reader's counts `failed 0 total 5650 passed 5650 base-lost 0 red-not-green 0 red 24`.
+- `git diff --stat "$PHASE_BASE"..HEAD -- packages/devtools` and `-- packages/core/src/index.ts packages/core/test/surface.test.ts` are empty.
+- The twenty-four titles of RED (in process) and RED (child process) above all pass: the two `PortConformance.test.ts` custom-key rows, the ten `PortKey.test.ts` budget rows, the one `Question.test.ts` length row, and the eleven `PortKeyAbort.test.ts` rows (the child control stays green as before).
