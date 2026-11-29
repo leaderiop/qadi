@@ -694,6 +694,28 @@ describe("a port request key walks under a budget", () => {
   );
 
   it(
+    "a request holding a Set that claims 100,000 members and yields ten times the bound is refused after reading at most the bound of its members",
+    () => {
+      const { set, counts } = lyingSet(100_000, 10 * PORT_KEY_BOUND);
+      const got = ask(set);
+      assert.strictEqual(outcome(got), "TooLarge", KEYED);
+      assert.isAtMost(counts.nexts, PORT_KEY_BOUND, OVERREAD);
+    },
+    60_000,
+  );
+
+  it(
+    "a request holding a Map that claims 100,000 entries and yields ten times the bound is refused after reading at most the bound of its entries",
+    () => {
+      const { map, counts } = lyingMap(100_000, 10 * PORT_KEY_BOUND);
+      const got = ask(map);
+      assert.strictEqual(outcome(got), "TooLarge", KEYED);
+      assert.isAtMost(counts.nexts, PORT_KEY_BOUND, OVERREAD);
+    },
+    60_000,
+  );
+
+  it(
     "a request holding a Set of 300,000 members is refused without iterating one",
     () => {
       const { set, counts } = lyingSet(300_000, 300_000);
