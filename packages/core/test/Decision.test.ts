@@ -88,6 +88,38 @@ describe("TraceSchema's tag list (ARCH-02 C5)", () => {
   });
 });
 
+describe("TraceSchema refuses the undetermined mark on an allowing node (ADR-QD-214)", () => {
+  const decode = Schema.decodeUnknownSync(TraceSchema);
+  const leaf = (allowed: boolean, undetermined?: true) => ({
+    policyTag: "HasRelationship",
+    allowed,
+    ...(undetermined === undefined ? {} : { undetermined }),
+    children: [],
+    obligations: [],
+  });
+  const refusal = /an allowing node carries no undetermined mark/;
+
+  it("decodes the mark on a denying node, and an allowing node without it", () => {
+    assert.isTrue(decode(leaf(false, true)).undetermined);
+    assert.isUndefined(decode(leaf(true)).undetermined);
+    assert.isUndefined(decode(leaf(false)).undetermined);
+  });
+
+  it("refuses an allowing node that carries the mark, at the root and below it, and says why", () => {
+    assert.throws(() => decode(leaf(true, true)), refusal);
+    assert.throws(
+      () =>
+        decode({
+          policyTag: "AllOf",
+          allowed: false,
+          children: [leaf(false, true), leaf(true, true)],
+          obligations: [],
+        }),
+      refusal,
+    );
+  });
+});
+
 describe("foldTrace (ARCH-22 D-22-a)", () => {
   const node = (policyTag: Trace["policyTag"], children: ReadonlyArray<Trace> = []): Trace => ({
     policyTag,
@@ -144,6 +176,21 @@ describe("foldTrace (ARCH-22 D-22-a)", () => {
       node("Labeled"),
     ]);
     assert.strictEqual(foldTrace(tree, describing), "all(not(role),rules(perm,act),any(),labeled(-))");
+  });
+
+  it("hands a denying node's case the node with its undetermined mark (ADR-QD-214)", () => {
+    const marked: Trace = { ...node("HasRelationship"), allowed: false, undetermined: true };
+    assert.strictEqual(
+      foldTrace(marked, { ...describing, HasRelationship: (n) => String(n.undetermined) }),
+      "true",
+    );
+    assert.strictEqual(
+      foldTrace(
+        { ...marked, undetermined: undefined },
+        { ...describing, HasRelationship: (n) => String(n.undetermined) },
+      ),
+      "undefined",
+    );
   });
 
   it("does not walk a leaf's children, and a wrapper's walk is its first child", () => {

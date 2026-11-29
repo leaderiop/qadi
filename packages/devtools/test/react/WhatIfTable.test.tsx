@@ -33,10 +33,10 @@ import {
 import type { DecisionOutcome, Policy } from "@qadi/core";
 import { live } from "../../src/model/SimulationSource.ts";
 import type { SimulationInput } from "../../src/model/SimulationInput.ts";
-import { whatIf } from "../../src/model/WhatIf.ts";
+import { compareOutcomes, whatIf } from "../../src/model/WhatIf.ts";
 import type { Comparison, WhatIfReport, WhatIfRow } from "../../src/model/WhatIf.ts";
 import { WhatIfTable } from "../../src/react/WhatIfTable.tsx";
-import { allow, deny, read } from "../helpers.ts";
+import { allow, deny, denyTrace, read } from "../helpers.ts";
 
 const brokenPorts = portsLayer({
   AttributeResolver: scriptedPort(attributeResolverPort, () => PortReply.fail("down"), "broken").layer,
@@ -203,6 +203,26 @@ describe("the rows a fixture-backed sweep cannot produce", () => {
     );
 
     assert.include(cells().join(""), "decided, where the unedited input could not");
+  });
+
+  it("words a change of the undetermined mark alone, with the verdict and reason held", () => {
+    const established = new Decided({ decision: deny() });
+    const unanswered = new Decided({
+      decision: deny({ trace: { ...denyTrace, undetermined: true } }),
+    });
+
+    render(
+      <WhatIfTable
+        report={reportOf([
+          rowWith("mark only", compareOutcomes(established, unanswered), unanswered),
+        ])}
+      />,
+    );
+
+    assert.include(
+      screen.getAllByTestId("qadi-whatif-kinds").map((k) => k.textContent).join(" "),
+      "whether the answer could be established",
+    );
   });
 
   it("tells the same failure from a different one", () => {

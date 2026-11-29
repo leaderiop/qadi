@@ -18,6 +18,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import { DecisionSink } from "@qadi/core";
 import { makeCircuitBreaker } from "../src/CircuitBreaker.ts";
+import { trailBreakerTransitionsTotal } from "../src/CircuitBreaker.ts";
 import type { CircuitBreakerOptions } from "../src/CircuitBreaker.ts";
 import { AuditDecisionSinkLive } from "../src/AuditDecisionSinkLive.ts";
 import type { AuditDecisionSinkOptions } from "../src/AuditDecisionSinkLive.ts";
@@ -26,7 +27,12 @@ import { InvalidAuditSinkOption } from "../src/InvalidAuditSinkOption.ts";
 import type { AuditWriteOutcome } from "../src/AuditWriteOutcome.ts";
 import { decisionRecord } from "./helpers.ts";
 
-const OPTIONS = { failureThreshold: 3, resetTimeoutMs: 10_000 };
+const OPTIONS = {
+  failureThreshold: 3,
+  resetTimeoutMs: 10_000,
+  probeBound: Duration.zero,
+  transitions: trailBreakerTransitionsTotal,
+};
 
 /** The refusal's shape: the typed failure is an `InvalidAuditSinkOption` naming the option and the raw value received. */
 const assertRefusal = (cause: Cause.Cause<unknown>, option: string, received: unknown, message?: string) => {
@@ -208,4 +214,6 @@ describe("AuditDecisionSinkLive refuses an option that cannot work (BRKR-03)", (
   // `Duration.fromInput` reads the string "Infinity" as `Duration.infinity`, so it is the same opt-out.
   it.effect("storeCallTimeout 'Infinity' is accepted (no deadline)", () =>
     acceptedBySink({ storeCallTimeout: "Infinity" }));
+  it.effect("an invalid storeCallTimeout is refused before an invalid failureThreshold", () =>
+    refusedBySink({ failureThreshold: 0, storeCallTimeout: 0 }, "storeCallTimeout", 0));
 });

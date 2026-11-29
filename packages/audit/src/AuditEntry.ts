@@ -73,9 +73,11 @@ const SequenceNumber = Schema.optional(Schema.Int);
  *
  * `record` is the encoded wire (see this module's doc comment); its `Type` is
  * already JSON-shaped, so a store persists `JSON.stringify(entry)` as it is, and
- * the bytes are the fields and nothing else. `record` is version-2 bytes
- * (`version: 2`, one tagged `outcome`, ADR-QD-096), the only wire version this
- * release reads or writes. A row written before 0.10 carries version-1 bytes (no
+ * the bytes are the fields and nothing else. `record` is version-3 bytes when this
+ * release wrote it (`version: 3`, one tagged `outcome`, ADR-QD-096; version 3 adds the
+ * trace's `undetermined` mark, ADR-QD-214), and version-2 bytes (no mark) read as
+ * they always did: versions 2 and 3 are the wire versions this release reads. A row
+ * written before 0.10 carries version-1 bytes (no
  * `version` key, `decided`/`failed`), which 0.11.0 does not read: re-encode such
  * rows with 0.10.x (`decodeAuditEntry` then `encodeAuditEntry` from
  * `@qadi/audit@0.10`) before upgrading, or {@link decodeAuditEntry} refuses them
@@ -138,8 +140,8 @@ const madeByCodec = (
  * with `@qadi/core`'s `SinkRecordNotEncodable`, exactly as `encodeSinkRecord`
  * returns it, never partially written or silently dropped (ADR-QD-161).
  *
- * Written as wire version 2 (ADR-QD-096), which every reader since 0.10.0
- * reads; a reader of the store older than 0.10 must upgrade first.
+ * Written as wire version 3 (ADR-QD-096, ADR-QD-214), which reads back with the trace's
+ * `undetermined` mark; a reader of the store that reads only version 2 must upgrade first.
  */
 export const encodeAuditEntry = Effect.fn("qadi.audit.encodeAuditEntry")(function* (
   record: SinkRecord,
@@ -179,13 +181,13 @@ const decodeRow = untrustedDecoder(
  * is refused by the decode itself rather than dropped by a second lenient read
  * (ADR-QD-110, ADR-QD-153).
  *
- * Reads wire version 2 only (ADR-QD-096's 2026-10-06 amendment), and whatever
- * leniency and strictness `decodeSinkRecordWithJson` applies, a record of any
- * other `version` refused as `UnsupportedVersion`, applies here too. That
+ * Reads wire versions 2 and 3 (ADR-QD-096's 2026-10-06 amendment, ADR-QD-214), and
+ * whatever leniency and strictness `decodeSinkRecordWithJson` applies, a record of
+ * any other `version` refused as `UnsupportedVersion`, applies here too. That
  * includes a row written before 0.10, whose record has no `version` at all: it
  * is refused as `UnsupportedVersion` with `version: undefined`, never upgraded.
  * Such rows are re-encoded with 0.10.x before upgrading, which reads both
- * versions and writes version 2.
+ * versions 1 and 2 and writes version 2.
  */
 export const decodeAuditEntry = (
   input: unknown,

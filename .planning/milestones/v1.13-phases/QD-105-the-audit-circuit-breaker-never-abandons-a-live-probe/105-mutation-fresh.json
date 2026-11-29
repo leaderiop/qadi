@@ -1,0 +1,312 @@
+{
+  "close_head": "e4c72a969ea3d77ed6cddc371d20638cc6ea60ea",
+  "files": {
+    "packages/audit/src/CircuitBreaker.ts": {
+      "added": [
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        58,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        133,
+        134,
+        147,
+        148,
+        149,
+        165,
+        166,
+        219,
+        220,
+        249,
+        250,
+        251,
+        252,
+        257,
+        258,
+        259,
+        260,
+        292,
+        293,
+        294,
+        295,
+        296,
+        298,
+        299,
+        300,
+        303,
+        304,
+        305,
+        306,
+        307,
+        308,
+        309,
+        326,
+        365,
+        366,
+        367,
+        368,
+        369,
+        370,
+        371,
+        372,
+        373,
+        374,
+        375,
+        376,
+        377,
+        378,
+        379,
+        457,
+        458,
+        459,
+        503,
+        504,
+        505,
+        506,
+        507,
+        508,
+        509,
+        510,
+        511,
+        512,
+        515
+      ],
+      "mutants": [
+        {
+          "id": "119",
+          "status": "Ignored",
+          "line": 298
+        },
+        {
+          "id": "121",
+          "status": "Ignored",
+          "line": 299
+        },
+        {
+          "id": "123",
+          "status": "Ignored",
+          "line": 300
+        },
+        {
+          "id": "145",
+          "status": "Ignored",
+          "line": 326
+        },
+        {
+          "id": "171",
+          "status": "Ignored",
+          "line": 375
+        },
+        {
+          "id": "79",
+          "status": "Killed",
+          "line": 257
+        },
+        {
+          "id": "80",
+          "status": "Killed",
+          "line": 257
+        },
+        {
+          "id": "83",
+          "status": "Killed",
+          "line": 257
+        },
+        {
+          "id": "81",
+          "status": "Killed",
+          "line": 257
+        },
+        {
+          "id": "82",
+          "status": "Killed",
+          "line": 257
+        },
+        {
+          "id": "84",
+          "status": "Killed",
+          "line": 258
+        },
+        {
+          "id": "85",
+          "status": "Killed",
+          "line": 260
+        },
+        {
+          "id": "122",
+          "status": "Killed",
+          "line": 299
+        },
+        {
+          "id": "120",
+          "status": "Killed",
+          "line": 298
+        },
+        {
+          "id": "124",
+          "status": "Killed",
+          "line": 300
+        },
+        {
+          "id": "125",
+          "status": "Killed",
+          "line": 303
+        },
+        {
+          "id": "126",
+          "status": "Killed",
+          "line": 303
+        },
+        {
+          "id": "127",
+          "status": "Killed",
+          "line": 303
+        },
+        {
+          "id": "128",
+          "status": "Killed",
+          "line": 303
+        },
+        {
+          "id": "129",
+          "status": "Killed",
+          "line": 303
+        },
+        {
+          "id": "130",
+          "status": "Killed",
+          "line": 304
+        },
+        {
+          "id": "131",
+          "status": "Killed",
+          "line": 307
+        },
+        {
+          "id": "132",
+          "status": "Killed",
+          "line": 309
+        },
+        {
+          "id": "146",
+          "status": "Killed",
+          "line": 326
+        },
+        {
+          "id": "172",
+          "status": "Killed",
+          "line": 377
+        },
+        {
+          "id": "184",
+          "status": "Killed",
+          "line": 459
+        },
+        {
+          "id": "202",
+          "status": "Killed",
+          "line": 515
+        },
+        {
+          "id": "203",
+          "status": "Killed",
+          "line": 515
+        },
+        {
+          "id": "204",
+          "status": "Killed",
+          "line": 515
+        },
+        {
+          "id": "206",
+          "status": "Killed",
+          "line": 515
+        },
+        {
+          "id": "207",
+          "status": "Killed",
+          "line": 515
+        },
+        {
+          "id": "208",
+          "status": "Killed",
+          "line": 515
+        },
+        {
+          "id": "205",
+          "status": "Killed",
+          "line": 515
+        }
+      ]
+    },
+    "packages/audit/src/AuditDecisionSinkLive.ts": {
+      "added": [
+        36,
+        37,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        117,
+        118,
+        119,
+        120,
+        121,
+        122,
+        123,
+        124,
+        125,
+        126,
+        127,
+        128,
+        129,
+        130,
+        131,
+        132,
+        183,
+        184,
+        185,
+        186,
+        187,
+        191
+      ],
+      "mutants": [
+        {
+          "id": "0",
+          "status": "Ignored",
+          "line": 128
+        },
+        {
+          "id": "10",
+          "status": "Killed",
+          "line": 187
+        },
+        {
+          "id": "11",
+          "status": "Killed",
+          "line": 187
+        }
+      ]
+    }
+  }
+}

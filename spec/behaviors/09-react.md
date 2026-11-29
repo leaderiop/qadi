@@ -5,12 +5,12 @@
 > | Property       | Value                                                        |
 > | -------------- | ------------------------------------------------------------ |
 > | Document ID    | QADI-BEH-09                                                  |
-> | Revision       | 3.24                                                          |
+> | Revision       | 3.29                                                          |
 > | Effective Date | 2026-10-08                                                   |
 > | Status         | Effective                                                    |
 > | Author         | Qadi Engineering                                             |
 > | Classification | Functional Specification                                     |
-> | Change History | 3.24 (2026-11-26): BEH-QD-793 and BEH-QD-795 new: makeGateRegistry is built where the registry's store lives, and each named barrel lists exactly its package's root surface; the server-rendering requirement names HydrationEngine.ts (ARCH-138, ADR-QD-204, CCR-QD-483)<br>3.23 (2026-11-25): BEH-QD-766 and BEH-QD-767 new; BEH-QD-747 to BEH-QD-750 restated for the owner, with its rows first in each Pinned by; BEH-QD-067 gains an amendment note and a Pinned by paragraph (CCR-QD-478)<br>3.22 (2026-11-25): BEH-QD-749: the recycle writes back the subject of the last commit whose effects ran, even when the reset throws, and the first frame of a reveal after a change made while hidden reads the previous subject; LT6, LT16 to LT18 cited (CCR-QD-474)<br>3.21 (2026-11-25): BEH-QD-067 and BEH-QD-516 restated: the provider holds one registry for its life and recycles it, nothing is disposed; the invariants linked (ADR-QD-195, CCR-QD-474)<br>3.20 (2026-11-25): BEH-QD-746 to BEH-QD-750: a provider's registry has one owner for its lifetime (ARCH-129, ADR-QD-195, CCR-QD-474)<br>3.19 (2026-11-24): BEH-QD-740: the instrument-toggle test is quoted by its current title (CCR-QD-472)<br>3.18 (2026-11-24): BEH-QD-740: QadiContextValue is the atoms, the registry and the gates (ADR-QD-193, CCR-QD-472)<br>3.17 (2026-11-22): BEH-QD-703: pinned by the reconcile test on a real registry (CCR-QD-465)<br>3.16 (2026-11-22): BEH-QD-702: states the writer's contract once and cites only the tests that pin it (CCR-QD-465)<br>3.15 (2026-11-22): BEH-QD-703: pinned by the surviving same-input reconcile test (CCR-QD-465)<br>3.14 (2026-11-22): BEH-QD-702: the writer's contract replaces the failure rule (CCR-QD-465)<br>3.13 (2026-11-22): BEH-QD-701 to BEH-QD-705: gate registration as one keyed reconcile (ARCH-120, CCR-QD-465)<br>3.12 (2026-11-22): BEH-QD-691, BEH-QD-693 and BEH-QD-694: the table-facts test detects a changed row and is no evidence of timing; the provider reads InstrumentedInProduction's condition through holdsHere; the latch is the one rebindable module-scope binding (ARCH-118, CCR-QD-463)<br>3.11 (2026-11-22): BEH-QD-691, BEH-QD-693, BEH-QD-694: one developer-signal table, each default's condition, the once-per-process line (ARCH-118, ADR-QD-184, CCR-QD-463)<br>3.10 (2026-11-19): BEH-QD-327: DiagnosticsOptions.layer (ARCH-107, CCR-QD-451)<br>3.9 (2026-11-18): BEH-QD-327: the feed hands questions beside gates (ARCH-103, CCR-QD-447)<br>3.8 (2026-11-16): BEH-QD-327: the feed hands over the gate registry (ARCH-96, CCR-QD-440)<br>3.7 (2026-11-12): BEH-QD-516 new: the subject stays in the registry for the provider's lifetime; BEH-QD-067's later-change requirement names it (CCR-QD-427)<br>3.6 (2026-11-12): BEH-QD-512..515 new (one sweeper per atom set; the sweep after the pressure; no provider fork and no manual sweep; the bound after unmount); BEH-QD-065 restated without sweepEvictions (ARCH-83, CCR-QD-426)<br>3.5 (2026-10-08): BEH-QD-327 added — a devtools feed reads the provider's own runtime: `useDevtoolsFeed` and `runtimeLayer` (ARCH-34, ADR-QD-053 amendment, CCR-QD-240)<br>3.4 (2026-10-08): BEH-QD-067 — `onDeveloperSignal`, and the requirement that the provider never writes to the console itself (ADR-QD-041 amendment, CCR-QD-203)<br>3.3 (2026-10-07): ARCH-23 — BEH-QD-065's `QadiAtoms` listing takes `decision(policy, resource?)` (`decisionFor` is removed), `decisions`, `gates`, `sweepEvictions` and the `maxTrackedQuestions`/`onGateIdCollision` options it omitted, and "the same atom" becomes "for as long as the atom set tracks the question, whatever the garbage collector does"; BEH-QD-068 gains `useQuestions` and the grouped-registration note (ADR-QD-103, ADR-QD-053 amendment, INV-QD-105, CCR-QD-201)<br>3.2 (2026-10-06): `QadiAtoms.hydrate` takes `DehydratedDecisions` — `DehydratedPayload` is removed with the version-1 payload reader (ADR-QD-078 amendment, CCR-QD-182)<br>3.1 (2026-10-05): ARCH-14 — BEH-QD-066 gains `DecisionOutcome`/`outcomeOf`, a complete state table (`Initial` with `waiting: true`, a `Failure` being re-checked, and `previousSuccess` never read) and the requirement that every surface reads through `outcomeOf`; BEH-QD-307 added (a decision result reads as one of five outcomes); BEH-QD-068's `useCan` paragraph names `outcomeOf` (ADR-QD-093, INV-QD-094, CCR-QD-175)<br>3.0 (2026-10-04): ARCH-05 — `DecisionResult` and `currentDecision` hold a `ClientDecision` (the closed union of an evaluated or a seeded decision), `useDecisionSuspense` returns one, `DeniedNode`'s function takes `Deny | SeededDeny`, and `useProjected` projects through `permits`/`projectVisible`; `QadiAtoms` gains `hydrate`; the `subject` atom compares with `subjectEquivalence` (BEH-QD-066, BEH-QD-068, BEH-QD-065, BEH-QD-067, CCR-QD-156)<br>2.9 (2026-09-19): AC-02/EY-03 — the "depends on `effect` and `react` only" and `getServerSnapshot` paragraphs corrected for CCR-QD-150's `@effect/atom-react` reversal (2026-09-13), which this revision had missed; `useCan`'s "pending, denied and failed" corrected to the fourth state, a re-check, `hooks.ts`'s own doc comment already named<br>2.8 (2026-09-19): BEH-QD-067 — the subject-seeding requirement scoped to initial construction, and a requirement added for a later `subject` prop change: written in an effect, with an accepted one-frame stale-decision window (AC-03/EY-02)<br>2.7 (2026-09-08): The `Can` RECOMMENDED note corrected — `failure ?? fallback` could not distinguish an omitted `failure` from an explicit `failure={null}`; `Can` now renders `fallback` only when `failure` is omitted, and an explicit `null` opts out of it (issue #79, CCR-QD-138)<br>2.6 (2026-09-08): BEH-QD-065 — the `QadiAtoms` interface fence was missing `asked`, cross-referenced to its normative home at BEH-QD-198 (CCR-QD-126)<br>2.5 (2026-08-30): BEH-QD-068 — an already-settled decision MUST still resolve its suspense promise, and a re-checking one MUST still suspend (COMPAT-01, gap G-01-1)<br>2.4 (2026-08-23): BEH-QD-067 — `"use client"` per module, and the server-rendering guarantee (ADR-QD-042 companion work, CCR-QD-057)<br>2.3 (2026-08-23): BEH-QD-065 — `makeQadiAtoms` takes `QadiAtomsOptions` (ADR-QD-041, BEH-QD-152, CCR-QD-056)<br>2.2 (2026-08-23): BEH-QD-072 — a guard hands its denial to the node that replaces it (CCR-QD-054)<br>2.1 (2026-07-26): BEH-QD-071 corrected — atom keying is structural, not by reference (CCR-QD-013)<br>2.0 (2026-07-26): Rebuilt on `effect/reactivity` (CCR-QD-003)<br>1.0 (2026-07-25): Initial release (CCR-QD-001) |
+> | Change History | 3.29 (2026-11-28): BEH-QD-067, BEH-QD-068, BEH-QD-846: a pending subject change reads as a re-check (ADR-QD-218, CCR-QD-497)<br>3.28 (2026-11-28): BEH-QD-766: every carried atom set is written because the registry's record is not an atom (ADR-QD-217, CCR-QD-496)<br>3.27 (2026-11-28): BEH-QD-766: the subject is written to every atom set the registry has carried (ADR-QD-217, CCR-QD-496)<br>3.26 (2026-11-28): BEH-QD-067, BEH-QD-750: a refresh of the subject atom keeps the subject; a recycle keeps the record of the subjects held (ADR-QD-217, CCR-QD-496)<br>3.25 (2026-11-28): BEH-QD-750: a recycle keeps a spent seed spent (ADR-QD-217, CCR-QD-496)<br>3.24 (2026-11-26): BEH-QD-793 and BEH-QD-795 new: makeGateRegistry is built where the registry's store lives, and each named barrel lists exactly its package's root surface; the server-rendering requirement names HydrationEngine.ts (ARCH-138, ADR-QD-204, CCR-QD-483)<br>3.23 (2026-11-25): BEH-QD-766 and BEH-QD-767 new; BEH-QD-747 to BEH-QD-750 restated for the owner, with its rows first in each Pinned by; BEH-QD-067 gains an amendment note and a Pinned by paragraph (CCR-QD-478)<br>3.22 (2026-11-25): BEH-QD-749: the recycle writes back the subject of the last commit whose effects ran, even when the reset throws, and the first frame of a reveal after a change made while hidden reads the previous subject; LT6, LT16 to LT18 cited (CCR-QD-474)<br>3.21 (2026-11-25): BEH-QD-067 and BEH-QD-516 restated: the provider holds one registry for its life and recycles it, nothing is disposed; the invariants linked (ADR-QD-195, CCR-QD-474)<br>3.20 (2026-11-25): BEH-QD-746 to BEH-QD-750: a provider's registry has one owner for its lifetime (ARCH-129, ADR-QD-195, CCR-QD-474)<br>3.19 (2026-11-24): BEH-QD-740: the instrument-toggle test is quoted by its current title (CCR-QD-472)<br>3.18 (2026-11-24): BEH-QD-740: QadiContextValue is the atoms, the registry and the gates (ADR-QD-193, CCR-QD-472)<br>3.17 (2026-11-22): BEH-QD-703: pinned by the reconcile test on a real registry (CCR-QD-465)<br>3.16 (2026-11-22): BEH-QD-702: states the writer's contract once and cites only the tests that pin it (CCR-QD-465)<br>3.15 (2026-11-22): BEH-QD-703: pinned by the surviving same-input reconcile test (CCR-QD-465)<br>3.14 (2026-11-22): BEH-QD-702: the writer's contract replaces the failure rule (CCR-QD-465)<br>3.13 (2026-11-22): BEH-QD-701 to BEH-QD-705: gate registration as one keyed reconcile (ARCH-120, CCR-QD-465)<br>3.12 (2026-11-22): BEH-QD-691, BEH-QD-693 and BEH-QD-694: the table-facts test detects a changed row and is no evidence of timing; the provider reads InstrumentedInProduction's condition through holdsHere; the latch is the one rebindable module-scope binding (ARCH-118, CCR-QD-463)<br>3.11 (2026-11-22): BEH-QD-691, BEH-QD-693, BEH-QD-694: one developer-signal table, each default's condition, the once-per-process line (ARCH-118, ADR-QD-184, CCR-QD-463)<br>3.10 (2026-11-19): BEH-QD-327: DiagnosticsOptions.layer (ARCH-107, CCR-QD-451)<br>3.9 (2026-11-18): BEH-QD-327: the feed hands questions beside gates (ARCH-103, CCR-QD-447)<br>3.8 (2026-11-16): BEH-QD-327: the feed hands over the gate registry (ARCH-96, CCR-QD-440)<br>3.7 (2026-11-12): BEH-QD-516 new: the subject stays in the registry for the provider's lifetime; BEH-QD-067's later-change requirement names it (CCR-QD-427)<br>3.6 (2026-11-12): BEH-QD-512..515 new (one sweeper per atom set; the sweep after the pressure; no provider fork and no manual sweep; the bound after unmount); BEH-QD-065 restated without sweepEvictions (ARCH-83, CCR-QD-426)<br>3.5 (2026-10-08): BEH-QD-327 added — a devtools feed reads the provider's own runtime: `useDevtoolsFeed` and `runtimeLayer` (ARCH-34, ADR-QD-053 amendment, CCR-QD-240)<br>3.4 (2026-10-08): BEH-QD-067 — `onDeveloperSignal`, and the requirement that the provider never writes to the console itself (ADR-QD-041 amendment, CCR-QD-203)<br>3.3 (2026-10-07): ARCH-23 — BEH-QD-065's `QadiAtoms` listing takes `decision(policy, resource?)` (`decisionFor` is removed), `decisions`, `gates`, `sweepEvictions` and the `maxTrackedQuestions`/`onGateIdCollision` options it omitted, and "the same atom" becomes "for as long as the atom set tracks the question, whatever the garbage collector does"; BEH-QD-068 gains `useQuestions` and the grouped-registration note (ADR-QD-103, ADR-QD-053 amendment, INV-QD-105, CCR-QD-201)<br>3.2 (2026-10-06): `QadiAtoms.hydrate` takes `DehydratedDecisions` — `DehydratedPayload` is removed with the version-1 payload reader (ADR-QD-078 amendment, CCR-QD-182)<br>3.1 (2026-10-05): ARCH-14 — BEH-QD-066 gains `DecisionOutcome`/`outcomeOf`, a complete state table (`Initial` with `waiting: true`, a `Failure` being re-checked, and `previousSuccess` never read) and the requirement that every surface reads through `outcomeOf`; BEH-QD-307 added (a decision result reads as one of five outcomes); BEH-QD-068's `useCan` paragraph names `outcomeOf` (ADR-QD-093, INV-QD-094, CCR-QD-175)<br>3.0 (2026-10-04): ARCH-05 — `DecisionResult` and `currentDecision` hold a `ClientDecision` (the closed union of an evaluated or a seeded decision), `useDecisionSuspense` returns one, `DeniedNode`'s function takes `Deny | SeededDeny`, and `useProjected` projects through `permits`/`projectVisible`; `QadiAtoms` gains `hydrate`; the `subject` atom compares with `subjectEquivalence` (BEH-QD-066, BEH-QD-068, BEH-QD-065, BEH-QD-067, CCR-QD-156)<br>2.9 (2026-09-19): AC-02/EY-03 — the "depends on `effect` and `react` only" and `getServerSnapshot` paragraphs corrected for CCR-QD-150's `@effect/atom-react` reversal (2026-09-13), which this revision had missed; `useCan`'s "pending, denied and failed" corrected to the fourth state, a re-check, `hooks.ts`'s own doc comment already named<br>2.8 (2026-09-19): BEH-QD-067 — the subject-seeding requirement scoped to initial construction, and a requirement added for a later `subject` prop change: written in an effect, with an accepted one-frame stale-decision window (AC-03/EY-02)<br>2.7 (2026-09-08): The `Can` RECOMMENDED note corrected — `failure ?? fallback` could not distinguish an omitted `failure` from an explicit `failure={null}`; `Can` now renders `fallback` only when `failure` is omitted, and an explicit `null` opts out of it (issue #79, CCR-QD-138)<br>2.6 (2026-09-08): BEH-QD-065 — the `QadiAtoms` interface fence was missing `asked`, cross-referenced to its normative home at BEH-QD-198 (CCR-QD-126)<br>2.5 (2026-08-30): BEH-QD-068 — an already-settled decision MUST still resolve its suspense promise, and a re-checking one MUST still suspend (COMPAT-01, gap G-01-1)<br>2.4 (2026-08-23): BEH-QD-067 — `"use client"` per module, and the server-rendering guarantee (ADR-QD-042 companion work, CCR-QD-057)<br>2.3 (2026-08-23): BEH-QD-065 — `makeQadiAtoms` takes `QadiAtomsOptions` (ADR-QD-041, BEH-QD-152, CCR-QD-056)<br>2.2 (2026-08-23): BEH-QD-072 — a guard hands its denial to the node that replaces it (CCR-QD-054)<br>2.1 (2026-07-26): BEH-QD-071 corrected — atom keying is structural, not by reference (CCR-QD-013)<br>2.0 (2026-07-26): Rebuilt on `effect/reactivity` (CCR-QD-003)<br>1.0 (2026-07-25): Initial release (CCR-QD-001) |
 
 ---
 
@@ -266,7 +266,7 @@ export type ProviderSignalReporter = (signal: ProviderSignal) => void;
 ```
 REQUIREMENT: The subject MUST be seeded when the registry is constructed, not
              written afterwards in an effect. Writing it afterwards shows every
-             guarded control in its pending state for one frame.
+             guarded control in its pending state until that effect has run.
 ```
 
 This requirement governs the **initial** render only — the first `subject` a
@@ -280,12 +280,13 @@ after the fact.
 REQUIREMENT: A later `subject` prop change MUST be written to the registry in
              an effect, after commit. A render-phase write was tried (ticket
              34) and reverted: it reproducibly hung an in-flight re-check on a
-             page where `subject` never changed at all. The accepted cost is a
-             one-frame window, on a genuine subject change only, where a
-             guarded control still reads the previous subject's settled
-             decision — `currentDecision` cannot report it as pending, because
-             the atom has not been told the subject changed yet. See
-             ADR-QD-017's Consequences and the react integration guide's §8.
+             page where `subject` never changed at all. While the provider's
+             `subject` prop is not the registry's subject by
+             `subjectEquivalence`, every surface MUST read a settled result as
+             a re-check (`Rechecking`), and a raw `DecisionResult` MUST carry
+             the waiting flag; a `Pending` result stays `Pending`, and an equal
+             subject rebuilt on each render MUST NOT read as pending
+             (BEH-QD-846). See ADR-QD-218 and the react integration guide's §8.
              The written subject MUST stay in the registry whether or not a
              gate reads it (BEH-QD-516).
 ```
@@ -293,6 +294,16 @@ REQUIREMENT: A later `subject` prop change MUST be written to the registry in
 > **Amended 2026-11-12 (CCR-QD-427).** The requirement above gains its last
 > sentence: "The written subject MUST stay in the registry whether or not a gate
 > reads it (BEH-QD-516)." The rest is unchanged.
+
+> **Amended (2026-11-28, [ADR-QD-218](../decisions/218-a-pending-subject-change-reads-as-a-re-check.md), CCR-QD-497).**
+> The requirement above read, after "… on a page where `subject` never changed at all.": "The accepted cost is a
+> one-frame window, on a genuine subject change only, where a guarded control still reads the previous subject's
+> settled decision — `currentDecision` cannot report it as pending, because the atom has not been told the subject
+> changed yet. See ADR-QD-017's Consequences and the react integration guide's §8." That sentence is replaced by the two
+> that now follow the reverted write: the window is closed, on every surface but `useSubject`, without moving the write,
+> which stays in the effect after commit. The seeding requirement before it ended "… in its pending state for one
+> frame."; it now ends "… until that effect has run", the same cost under a wording that does not call it a frame.
+> The rest is unchanged.
 
 ```
 REQUIREMENT: Writing a subject equal to the current one MUST NOT re-evaluate any
@@ -369,9 +380,16 @@ unsubscribed (`LT15`).
 > current subject, where a write that read the node first let the refresh reset it.
 > The rest is unchanged.
 
+> **Amended 2026-11-28 (ADR-QD-217, CCR-QD-496).** A refresh of the subject atom keeps
+> the current subject whether or not anything has read it, because the atom's build
+> returns its own last value (`SubjectAtom.ts`), so the note above holds for every
+> refresh and not only one made before a gate has read the subject. The subject atom's own write also records the subject for the seed
+> rule ([BEH-QD-845](./19-hydration.md#beh-qd-845-a-seed-is-spent-when-its-registrys-subject-is-another-or-leaves)).
+
 Pinned by `packages/react/test/RegistryOwner.test.ts` (RO11; RO16),
 `packages/react/test/QadiProvider.owner.characterisation.test.tsx` (C1; C5; C9),
-`packages/react/test/QadiProvider.subject.test.tsx` (SUBJ1 to SUBJ3) and
+`packages/react/test/QadiProvider.subject.test.tsx` (SUBJ1 to SUBJ3),
+`packages/react/test/QadiProvider.pending.test.tsx` (W1 to W14, K1 to K4: the window, and an equal subject never in it) and
 `packages/react/test/QadiAtoms.test.ts` (RC-01). Specified in
 [ADR-QD-199](../decisions/199-a-providers-registry-lifetime-has-a-react-free-owner.md) (CCR-QD-478).
 
@@ -549,6 +567,26 @@ REQUIREMENT: A decision being re-checked MUST still suspend. The previous
              verdict is not an answer to the current question — see
              [ADR-QD-017](../decisions/017-stale-decisions-are-not-decisions.md).
 ```
+
+```
+REQUIREMENT: While a subject change is pending ([BEH-QD-846](#beh-qd-846-while-a-subject-change-is-pending-every-surface-reads-rechecking)),
+             `useDecisionSuspense` MUST read the decision of its question asked
+             for the provider's subject. It MUST suspend until that subject's own
+             decision settles, and MUST NOT return the previous subject's.
+             Where React commits the changing render it resolves once the
+             registry holds the new subject; where React cannot commit until
+             the reader resolves (a transition over a boundary already
+             revealed, a boundary above the provider) it resolves with the new
+             subject's own decision, because the provider's commit, the only
+             writer of the registry's subject, cannot run first. A change to no
+             subject leaves it suspended, as a reader with no subject is at
+             mount.
+```
+
+> **Amended (2026-11-28, [ADR-QD-218](../decisions/218-a-pending-subject-change-reads-as-a-re-check.md), CCR-QD-497).**
+> The requirement above is new: before it, a suspending reader that mounted in the render that changed the subject read
+> the registry's, which still held the previous subject's settled decision, and resolved with it. The two requirements
+> before it, that a settled decision resolves its promise and that a re-checked one suspends, are unchanged.
 
 ## BEH-QD-072: A guard hands its denial to the node that replaces it
 
@@ -1198,8 +1236,9 @@ which the provider's one commit effect on `[atoms, subject]` writes through `com
 reaches it, and with an `atoms` change the owner holds the current atom set's `subject` atom. A consumer that subscribes on the reveal therefore reads the subject the last
 commit whose effects ran held. A hidden tree renders with its new props and runs no effect, so a subject that changed
 while the tree was hidden is not that subject: the first frame after such a reveal reads the previous one, and the
-provider's commit effect, which runs after every consumer has subscribed, writes the new one. That is the one-frame
-tradeoff [BEH-QD-067](#beh-qd-067-provider) records, not a gap in the recycle. A subject or an atom set committed while
+provider's commit effect, which runs after every consumer has subscribed, writes the new one. That frame reads
+`Rechecking`, because the gate compares the subject it was asked for with the registry's
+([BEH-QD-846](#beh-qd-846-while-a-subject-change-is-pending-every-surface-reads-rechecking)), and it is not a gap in the recycle. A subject or an atom set committed while
 the tree was visible is the one written back, so the first frame reads it. A finalizer that makes the reset throw
 cannot skip the write: the nodes the reset had cleared would otherwise leave the consumers a subject nothing wrote, and
 the error then escapes from the deferral's timer with the lease still usable.
@@ -1231,7 +1270,11 @@ recycle writes back the latest commit and nothing else. In this package it is `h
 [ADR-QD-149](../decisions/149-a-seed-is-held-by-its-question.md), and a seed is not an authority
 ([ADR-QD-039](../decisions/039-a-seed-is-not-an-authority.md)): writing a server's allow back after a hide would show
 it again while the client re-evaluates, and a client that had since answered with a denial would render the
-superseded allow. The losses are recorded, each one fail-closed:
+superseded allow. A recycle keeps a seed this registry has spent spent, because the standing is kept per registry
+object and a recycle keeps the object, and it removes the grant anyway, so a spent seed cannot come back through a
+recycle. It also keeps the registry's record of the subjects it has held, which lives outside the
+registry's nodes, so a change made before a recycle spends a seed given again after it
+([ADR-QD-217](../decisions/217-a-seed-is-read-only-by-its-own-subject.md)). The losses are recorded, each one fail-closed:
 
 - a seeded gate whose resolver never answers renders `Pending` after a long hide, never the seed;
 - with `subject={undefined}` a seeded gate stays `Pending` after a long hide until a subject arrives;
@@ -1270,7 +1313,9 @@ with that one, so the first commit compares with the set the registry was built 
 reports nothing. It calls the callback the provider hands it, which is where `AtomsReplaced` is reported, so the owner knows
 nothing of developer signals. The report runs first, so a reporter that reads the new atom set's subject sees its default, and
 the latest is recorded before the write, so a write that throws still leaves a later recycle writing the commit that was
-made. A reporter that throws is contained by the developer-signal reporter and raises `ReporterThrew`, so it cannot stop a
+made. The subject is written to every atom set the registry has carried, in the order they were first carried: the
+record of the subjects held is the registry's, but it is not an atom, and only a write to a set's own subject atom makes a
+question that set read before a swap read again ([BEH-QD-845](19-hydration.md#beh-qd-845-a-seed-is-spent-when-its-registrys-subject-is-another-or-leaves); `RegistryOwner.test.ts` RO19, RO20). A reporter that throws is contained by the developer-signal reporter and raises `ReporterThrew`, so it cannot stop a
 commit; a callback that does throw stops the transition before anything is recorded or written. The subject is written on
 every commit without a read first, and the subject atom ignores a write equal to the one it holds, so an equal subject notifies
 no one and re-evaluates nothing ([BEH-QD-067](#beh-qd-067-provider)).
@@ -1377,6 +1422,61 @@ wholly public, stay pure `export *`, and the roots of `@qadi/promise` and the tw
 implementation, not a barrel ([ADR-QD-204](../decisions/204-named-barrels-and-visibility-only-files-folded-away.md)).
 
 Pinned by `packages/react/test/surface.test.ts` ("exports exactly these runtime values", "reaches useQadiContext from the package root"), `packages/core/test/surface.test.ts` ("exports exactly these runtime values") and `packages/audit/test/surface.test.ts` ("exports exactly these runtime values"); `packages/devtools/test/surface.test.ts` holds the devtools roots' values the same way; the form of each barrel is `node scripts/check-house-style.mjs`'s `named-barrel` rule, the names are gate 13's (`node scripts/check-api-surface.mjs`), and the kinds against the recorded baseline are `node scripts/surface-diff.mjs compare`'s, run by hand or by a phase and no merge step.
+
+## BEH-QD-846: While a subject change is pending, every surface reads Rechecking
+
+> **Decision:** [ADR-QD-218](../decisions/218-a-pending-subject-change-reads-as-a-re-check.md)
+> **See:** [BEH-QD-067](#beh-qd-067-provider), [BEH-QD-068](#beh-qd-068-hooks-and-components), [INV-QD-094](../invariants.md#inv-qd-094-a-decision-being-re-checked-or-that-failed-never-reads-as-a-verdict), [ADR-QD-017](../decisions/017-stale-decisions-are-not-decisions.md)
+
+A subject change is pending while the provider's `subject` prop is not the registry's subject by `subjectEquivalence`,
+lifted over `Option` as `SubjectAtom.ts` lifts it: `undefined` equals only `undefined`. The provider writes a changed prop
+to the registry in an effect after commit, and a child's effect runs before its parent's, so a child that mounts in the
+changing render reads, in that render, the settled result of the previous subject and can act on it before the registry
+holds the new one. The window closes where it is read: the gate compares the subject it was asked for with the registry's.
+
+```
+REQUIREMENT: While a subject change is pending, `Can`, `Cannot`, `useCan`,
+             `useDecision`, `useProjected`, `usePolicies`, `useQuestions` and the
+             gate registry's recorded state MUST read a settled result of the
+             registry's subject (an allow, a denial or a failure) as a re-check,
+             `Rechecking`. A result that has not settled stays `Pending`. A raw
+             `DecisionResult` handed back MUST carry the waiting flag, and
+             `useProjected` MUST project nothing. `useSubject` is the exception:
+             it returns the registry's subject, unmarked, the one decisions are
+             computed for.
+
+REQUIREMENT: The rule MUST hold for each of these, and a test MUST exercise each:
+             a child mounting in the changing render; a sign-out to `undefined`;
+             the same id with changed roles or attributes; a seed hydrated for
+             the previous subject, which is marked like any other result while
+             the change is pending and never shown for the previous subject;
+             StrictMode; a reveal of an `<Activity>` across a change made while
+             it was hidden; and the gate registry's recorded state, which is
+             `Rechecking` and never the previous subject's `Allowed`.
+
+REQUIREMENT: A subject equal to the registry's MUST NOT be pending: an equal
+             subject rebuilt on every provider render MUST read no `Rechecking`
+             and MUST NOT re-render a gate on that account, and the server's
+             first render, whose registry is seeded with the subject it renders
+             for, MUST NOT be pending.
+```
+
+A subject with the same id whose roles or attributes changed is pending, because its answers may change and showing the old
+ones is the same stale allow; the seed rule's comparison by id
+([ADR-QD-217](../decisions/217-a-seed-is-read-only-by-its-own-subject.md)) is a different question, whose subject may read a
+seed. The provider holds the subject it was asked for in a ref and replaces it only when the new prop is not equivalent to the
+held one, so an equal subject keeps the gate scope's identity, and the ref holds only what was asked, never what was committed.
+`useDecisionSuspense` reads the decision asked for the provider's subject while pending
+([BEH-QD-068](#beh-qd-068-hooks-and-components)). A suspending reader whose change came in a transition over a boundary already
+revealed, or whose boundary sits above the provider, resolves with the new subject's own decision for the one commit before the
+registry holds that subject, and the gate registry's entry for it is `Rechecking` there: the one place the recorded state and
+the render differ ([INV-QD-046](../invariants.md#inv-qd-046-instrumentation-never-changes-what-a-guard-renders)).
+
+Pinned by `packages/react/test/QadiProvider.pending.test.tsx` (W1 to W14: each surface and each case above; K1 to K4: an
+equal subject rebuilt on every render reads no `Rechecking` and re-renders no hoisted gate, and `renderToString` renders the
+verdict; S1 to S4 and the sign-out row: the suspending reader), `packages/react/test/SeededQuestion.test.ts`
+(`makeSubjectDecisions`, the decision of a question for a named subject) and `packages/react/test/DecisionOutcome.test.ts`
+(`awaitingSubject`).
 
 ---
 

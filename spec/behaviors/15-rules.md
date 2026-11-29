@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-15                                    |
-> | Revision       | 1.1                                            |
+> | Revision       | 1.4                                            |
 > | Effective Date | 2026-07-26                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.1 (2026-10-05): BEH-QD-112 — a `combining` outside the union decides as `DenyOverrides` in both interpreters (ADR-QD-092, CCR-QD-174)<br>1.0 (2026-07-26): Initial release (CCR-QD-019) |
+> | Change History | 1.4 (2026-11-27): BEH-QD-840: a negation of a condition that cannot be established refuses; the not-is-not-monotone consequence replaced (ADR-QD-215, CCR-QD-494)<br>1.3 (2026-11-27): BEH-QD-837: a deny row whose condition cannot be established applies; BEH-QD-111 amended (ADR-QD-214, CCR-QD-493)<br>1.2 (2026-11-27): BEH-QD-111 — a rule effect outside the union decides as Deny in both interpreters and is rendered named (ADR-QD-213, CCR-QD-492)<br>1.1 (2026-10-05): BEH-QD-112 — a `combining` outside the union decides as `DenyOverrides` in both interpreters (ADR-QD-092, CCR-QD-174)<br>1.0 (2026-07-26): Initial release (CCR-QD-019) |
 
 _Previous: [14 — Subject Sets](./14-subject-sets.md)_
 
@@ -18,7 +18,8 @@ _Previous: [14 — Subject Sets](./14-subject-sets.md)_
 
 ## BEH-QD-111: A rule carries an effect of its own
 
-> **See:** [ADR-QD-023](../decisions/023-combining-algorithms.md)
+> **See:** [ADR-QD-023](../decisions/023-combining-algorithms.md),
+> [ADR-QD-213](../decisions/213-a-closed-union-policy-field-read-in-process-fails-closed.md)
 
 ```ts
 export type Combining = "FirstApplicable" | "DenyOverrides" | "PermitOverrides";
@@ -42,6 +43,27 @@ REQUIREMENT: A rule's `condition` is evaluated for APPLICABILITY, not outcome.
              Allowing means "this rule applies"; `effect` says what applying
              means.
 ```
+
+> **Amended 2026-11-27 (ADR-QD-214, CCR-QD-493).** "This rule applies" meant that the
+> condition allowed. A `Deny` row whose condition is a denial that could not be
+> established now applies too; [BEH-QD-837](#beh-qd-837-a-deny-row-whose-condition-cannot-be-established-applies)
+> states the rule, and a `Permit` row still applies only when its condition allowed.
+
+```
+REQUIREMENT: An `effect` value outside the union MUST decide as `Deny`, in
+             `evaluate` and `toPredicate` alike, and `explain` MUST render it
+             named, with the effect it is evaluated as.
+```
+
+Decode rejects such a value, so only a rule built in process carries one. Every
+interpreter reads a rule's effect through `effectiveEffect`, which answers `Permit`
+for `"Permit"` and `Deny` for anything else, so the walk, the predicate's plan, the
+rendering and the aligned tree cannot disagree about which rows permit. It used to
+walk as `Permit`, to appear in neither formula list of `toPredicate`, and to make
+`renderExplanation` throw on a non-string value. `Deny` is the one fallback that
+cannot permit what the author's lost effect would have refused
+([ADR-QD-213](../decisions/213-a-closed-union-policy-field-read-in-process-fails-closed.md),
+[INV-QD-445](../invariants.md#inv-qd-445-a-closed-union-policy-field-outside-its-union-is-read-as-the-member-that-fails-closed)).
 
 That second bit is the whole of E3. Boolean composition has one bit per child, so
 under `anyOf` a child that denies and a child that is irrelevant are the same
@@ -250,6 +272,185 @@ Under `DenyOverrides` this asks every row, because a permit is only knowable onc
 nothing has denied. Swapping to `FirstApplicable` stops at row 2 and answers the
 same here — and would answer differently the moment a deny row sat below a permit
 that applied.
+
+## BEH-QD-837: A deny row whose condition cannot be established applies
+
+> **See:** [ADR-QD-214](../decisions/214-a-deny-rule-that-cannot-get-an-answer-refuses.md),
+> [ADR-QD-023](../decisions/023-combining-algorithms.md)
+>
+> **Invariant:** [INV-QD-446](../invariants.md#inv-qd-446-a-deny-row-whose-condition-cannot-be-established-refuses-in-every-reader)
+
+```
+REQUIREMENT: A `Deny` row whose condition is a denial that could not be
+             established MUST apply, in `evaluate`, `toPredicate` and `explain`
+             alike. Which answers cannot be established is the leaf table of
+             ADR-QD-214, and no other document restates it.
+```
+
+```
+REQUIREMENT: Under `DenyOverrides` and `FirstApplicable` such a row MUST decide
+             and stop the walk, as an applying `Deny` row does. Under
+             `PermitOverrides` an applying `Permit` row anywhere MUST still win;
+             when none applies, the undetermined `Deny` row MUST be the
+             deciding row.
+```
+
+```
+REQUIREMENT: An undetermined `Permit` row MUST NOT apply, and its denial MUST
+             NOT be read as a refusal that decides.
+```
+
+```
+REQUIREMENT: The reason of a refusal decided by such a row MUST read
+             `rules[i] could not be established`, naming the row and never a
+             cause, and the refusal MUST carry no visible fields and no
+             obligations.
+```
+
+```
+REQUIREMENT: A `Rules` denial MUST be marked undetermined exactly when an
+             evaluated undetermined answer could have turned it into an allow,
+             by the `Rules` marking rule of ADR-QD-214, and the sequential and
+             the concurrent walk MUST give identical traces.
+```
+
+The member example is the whole defect. A member is asked whether a relationship
+holds, and the default `RelationshipResolverNever` answers `"Unknown"`, so the
+`Deny` row's condition could not be answered. It used to read as "does not
+apply", and the `Permit` row behind it allowed the member. It now refuses:
+
+```typescript
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import {
+  EvaluationIdLive,
+  check,
+  currentSubjectLayer,
+  denyWhen,
+  hasRelationship,
+  hasRole,
+  makeSubject,
+  permitWhen,
+  portsLayer,
+  rules,
+} from "@qadi/core";
+
+const table = rules([denyWhen(hasRelationship("blocked")), permitWhen(hasRole("member"))], {
+  combining: "DenyOverrides",
+});
+
+// `false`: no resolver can say whether the member is blocked, so the deny row
+// applies and the permit row behind it never gets to allow.
+const allowed = check(table, { resource: { id: "doc-1" } }).pipe(
+  Effect.provide(
+    Layer.mergeAll(
+      portsLayer(),
+      currentSubjectLayer(makeSubject({ id: "u-1", roles: ["member"] })),
+      EvaluationIdLive,
+    ),
+  ),
+);
+```
+
+Five consequences follow, and each is stated by
+[ADR-QD-214](../decisions/214-a-deny-rule-that-cannot-get-an-answer-refuses.md), the first
+as amended by [ADR-QD-215](../decisions/215-not-and-a-composite-matcher-keep-an-open-answer-open.md):
+
+- **`not(...)` keeps a refusal that could not be established.**
+  `not(rules([denyWhen(U), permitWhen(P)]))` refuses, marked, where `U` has no
+  answer, so the walk never allows a policy the walk before ADR-QD-214 refused
+  ([BEH-QD-840](#beh-qd-840-a-negation-of-a-condition-that-cannot-be-established-refuses)).
+  No spelling of the policy restores "unknown means allow": `hasNotActed(e)`
+  refuses under an unwired port as `hasActed(e)` does
+  ([INV-QD-014](../invariants.md#inv-qd-014-an-unwired-history-port-denies-both-polarities)).
+  The reading is written by answering the question, which is wiring the port so
+  history or a relationship resolver says `NotPerformed` or `Unrelated`, or
+  comparing a field directly.
+- **A `null` cell is not a missing key.** A resource whose `level` is `null` has
+  no order against a bound, so a `Deny` row on `level >= 3` applies; a resource
+  with no `level` key means the row does not apply, which is the rule for an
+  absent attribute and is unchanged.
+- **Order decides what is marked.** An `AllOf` that stops at an undetermined child
+  is marked, where a later child that would have settled it false is never
+  evaluated: the walk refuses more and asks no further port.
+- **`denyWhen(hasSignature(...))` with no signature store wired does not apply.**
+  Nothing on file is an answer, not an undetermined one.
+- **A leaf that is a failure stays a failure** ([INV-QD-006](../invariants.md#inv-qd-006-failure-is-not-denial)):
+  an outage in a port fails the evaluation and is never turned into this refusal.
+
+## BEH-QD-840: A negation of a condition that cannot be established refuses
+
+> **See:** [ADR-QD-215](../decisions/215-not-and-a-composite-matcher-keep-an-open-answer-open.md),
+> [ADR-QD-020](../decisions/020-decision-history-port.md),
+> [ADR-QD-214](../decisions/214-a-deny-rule-that-cannot-get-an-answer-refuses.md)
+>
+> **Invariant:** [INV-QD-446](../invariants.md#inv-qd-446-a-deny-row-whose-condition-cannot-be-established-refuses-in-every-reader)
+
+```
+REQUIREMENT: A `Not` whose child is a denial that could not be established
+             MUST deny and carry the mark, with the reason `negated policy
+             could not be established`. It MUST carry no visible fields and no
+             obligations, and the reason MUST name the node and never a cause.
+```
+
+```
+REQUIREMENT: A `Not` whose child is an established denial MUST allow, and a
+             `Not` whose child allows MUST deny with the reason `negated policy
+             allowed`. Neither is marked.
+```
+
+```
+REQUIREMENT: `evaluate`, `toPredicate` and `explain` MUST agree: where the
+             evaluator refuses a `Not` because its child could not be
+             established, the translation MUST admit no row there, and the
+             trace MUST carry the mark that `renderTrace` and `diffTraces`
+             read.
+```
+
+In Kleene terms `not(U)` is `U`. A negation inverted a refusal because it could not tell "the
+condition is false" from "the condition could not be answered", so a table such as the one below
+allowed under the default `RelationshipResolverNever`, which answers `"Unknown"`:
+
+```typescript
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import {
+  EvaluationIdLive,
+  check,
+  currentSubjectLayer,
+  denyWhen,
+  hasRelationship,
+  hasRole,
+  makeSubject,
+  not,
+  permitWhen,
+  portsLayer,
+  rules,
+} from "@qadi/core";
+
+const table = not(
+  rules([denyWhen(hasRelationship("blocked")), permitWhen(hasRole("member"))], {
+    combining: "DenyOverrides",
+  }),
+);
+
+// `false`: no resolver can say whether the member is blocked, so the table
+// refuses, and `not` keeps that refusal and does not turn it into an allow.
+const allowed = check(table, { resource: { id: "doc-1" } }).pipe(
+  Effect.provide(
+    Layer.mergeAll(
+      portsLayer(),
+      currentSubjectLayer(makeSubject({ id: "u-1", roles: ["member"] })),
+      EvaluationIdLive,
+    ),
+  ),
+);
+```
+
+`permitWhen(not(U))` is an undetermined `Permit` row, so it does not apply, and `denyWhen(not(U))`
+applies, now marked. The `Not` evaluates
+its one child, as it always did, and reads the mark the child already carries
+([INV-QD-005](../invariants.md#inv-qd-005-short-circuit-preservation)).
 
 ---
 

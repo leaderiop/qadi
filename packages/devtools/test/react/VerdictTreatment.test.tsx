@@ -7,7 +7,17 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import { render, screen } from "@testing-library/react";
-import { hasPermission, permission } from "@qadi/core";
+import {
+  denyWhen,
+  hasPermission,
+  hasRelationship,
+  hasRole,
+  permission,
+  permitWhen,
+  rules,
+} from "@qadi/core";
+import type { RuleEffect, Trace } from "@qadi/core";
+import { inspect } from "../../src/model/Inspect.ts";
 import type { InspectNode } from "../../src/model/Inspect.ts";
 import type { DisplayState } from "../../src/model/Verdict.ts";
 import { PolicyTree } from "../../src/react/PolicyTree.tsx";
@@ -25,6 +35,7 @@ const node = (status: InspectNode["status"]): InspectNode => ({
   detail: undefined,
   status,
   reason: status === "Denied" ? "missing permission" : undefined,
+  undetermined: false,
   visibleFields: undefined,
   restrictsFields: undefined,
   obligations: [],
@@ -60,9 +71,91 @@ describe("PolicyTree", () => {
     assert.strictEqual(screen.getByTestId("qadi-node").dataset["status"], "Denied");
   });
 
+  it("says a denial could not be established beside the marked node only, and only with statuses shown", () => {
+    const memberTable = rules(
+      [denyWhen(hasRelationship("blocked")), permitWhen(hasRole("reader"))],
+      { combining: "DenyOverrides" },
+    );
+    const refusal: Trace = {
+      policyTag: "Rules",
+      allowed: false,
+      reason: "rules[0] could not be established",
+      undetermined: true,
+      children: [
+        {
+          policyTag: "HasRelationship",
+          allowed: false,
+          reason: "no resolver could confirm the relationship",
+          undetermined: true,
+          children: [],
+          obligations: [],
+        },
+      ],
+      obligations: [],
+    };
+    const tree = inspect(memberTable, refusal);
+    const shown = render(<PolicyTree node={tree} showStatus />);
+    const rows = shown.container.querySelectorAll<HTMLElement>("[data-testid='qadi-node']");
+    assert.strictEqual(rows.length, 3);
+    // rows[0] is the table, rows[1] the deny row, rows[2] the permit row that never ran.
+    assert.isNotNull(rows[1]?.querySelector("[data-undetermined='true']"));
+    assert.isNull(rows[2]?.querySelector("[data-undetermined]"));
+    const marks = shown.container.querySelectorAll<HTMLElement>("[data-undetermined]");
+    assert.strictEqual(marks.length, 2);
+    assert.strictEqual(marks[0]?.textContent?.trim(), "could not be established");
+    shown.unmount();
+
+    const hidden = render(<PolicyTree node={tree} showStatus={false} />);
+    assert.isNull(hidden.container.querySelector("[data-undetermined]"));
+    assert.notInclude(hidden.container.textContent ?? "", "could not be established");
+  });
+
   it("marks each node with the state its treatment came from", () => {
     const { container } = render(<PolicyTree node={node("NeverResolved")} showStatus />);
     assert.strictEqual(markOf(container)?.dataset["treatment"], "NotReached");
+  });
+
+  /**
+   * Every value outside the closed union a rule's effect can hold in process, as JSON text, or
+   * `undefined` for one left out, each built through `JSON.parse` (ADR-QD-006 rejects them all
+   * on decode, so only a policy built in code carries one).
+   */
+  const OUTSIDE_EFFECTS: ReadonlyArray<string | undefined> = [
+    '"Xor"',
+    '"deny"',
+    '""',
+    '"toString"',
+    '"constructor"',
+    '"__proto__"',
+    '"hasOwnProperty"',
+    "42",
+    "true",
+    "{}",
+    "null",
+    undefined,
+    '"permit"',
+  ];
+
+  const effectFrom = (json: string | undefined): RuleEffect => {
+    const held: { readonly effect: RuleEffect } = JSON.parse(
+      json === undefined ? "{}" : `{"effect":${json}}`,
+    );
+    return held.effect;
+  };
+
+  it("a rule effect outside its closed union renders as deny when, and never throws", () => {
+    for (const json of OUTSIDE_EFFECTS) {
+      const policy = rules([
+        { condition: hasPermission(permission("doc", "read")), effect: effectFrom(json) },
+      ]);
+      const { container, unmount } = render(
+        <PolicyTree node={inspect(policy, undefined)} showStatus={false} />,
+      );
+      const text = container.textContent ?? "";
+      assert.include(text, "deny when", json ?? "undefined");
+      assert.notInclude(text, "xor when", json ?? "undefined");
+      unmount();
+    }
   });
 });
 

@@ -38,7 +38,7 @@ import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as FastCheck from "fast-check";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DecisionOutcome, DecisionResult } from "../src/DecisionOutcome.ts";
-import { currentDecision, outcomeOf } from "../src/DecisionOutcome.ts";
+import { awaitingSubject, currentDecision, outcomeOf, subjectPending } from "../src/DecisionOutcome.ts";
 import { dehydrateDecisions, hydrateDecisions } from "../src/HydrationEngine.ts";
 import { makeQadiAtoms } from "../src/QadiAtoms.ts";
 import type { ClientDecision } from "../src/SeededDecision.ts";
@@ -298,6 +298,98 @@ describe("outcomeOf, over every result", () => {
         }
         if (AsyncResult.isSuccess(result) && !result.waiting) expect(decision).toBe(result.value);
       }),
+    );
+  });
+});
+
+// Catches: dropping the negation, comparing by identity, comparing by id alone.
+describe("subjectPending", () => {
+  const held = makeSubject({ id: "u1", permissions: ["doc:read"], attributes: { team: { name: "a" } } });
+
+  it("is not pending when neither side has a subject", () => {
+    expect(subjectPending(undefined, undefined)).toBe(false);
+  });
+
+  it("is pending when only the asked subject is missing", () => {
+    expect(subjectPending(undefined, held)).toBe(true);
+  });
+
+  it("is pending when only the held subject is missing", () => {
+    expect(subjectPending(held, undefined)).toBe(true);
+  });
+
+  it("is not pending for the same object", () => {
+    expect(subjectPending(held, held)).toBe(false);
+  });
+
+  it("is not pending for a fresh subject equal by structure", () => {
+    expect(
+      subjectPending(
+        makeSubject({ id: "u1", permissions: ["doc:read"], attributes: { team: { name: "a" } } }),
+        held,
+      ),
+    ).toBe(false);
+  });
+
+  it("is pending for the same id with a role added", () => {
+    expect(
+      subjectPending(makeSubject({ id: "u1", roles: ["admin"] }), makeSubject({ id: "u1" })),
+    ).toBe(true);
+  });
+
+  it("is pending for another id", () => {
+    expect(subjectPending(makeSubject({ id: "u2" }), makeSubject({ id: "u1" }))).toBe(true);
+  });
+
+  it("is not pending for equal nested attributes built separately", () => {
+    expect(
+      subjectPending(
+        makeSubject({ id: "u1", attributes: { profile: { tags: ["x", "y"], limits: { n: 1 } } } }),
+        makeSubject({ id: "u1", attributes: { profile: { tags: ["x", "y"], limits: { n: 1 } } } }),
+      ),
+    ).toBe(false);
+  });
+});
+
+// Catches: marking regardless of `pending`, and a mark that reads a settled result as an answer.
+describe("awaitingSubject", () => {
+  it("returns the very result it was given when nothing is pending", () => {
+    FastCheck.assert(
+      FastCheck.property(resultArbitrary, (result) => {
+        expect(awaitingSubject(result, false)).toBe(result);
+      }),
+    );
+  });
+
+  it("reads Pending for a first ask and Rechecking for anything else while pending", () => {
+    FastCheck.assert(
+      FastCheck.property(resultArbitrary, (result) => {
+        const tag = outcomeOf(awaitingSubject(result, true))._tag;
+        expect(tag).toBe(AsyncResult.isInitial(result) ? "Pending" : "Rechecking");
+      }),
+    );
+  });
+
+  it("returns a result that is already waiting as the same object", () => {
+    FastCheck.assert(
+      FastCheck.property(
+        resultArbitrary.filter((result) => result.waiting),
+        (result) => {
+          expect(awaitingSubject(result, true)).toBe(result);
+        },
+      ),
+    );
+  });
+
+  it("keeps a failure's cause", () => {
+    FastCheck.assert(
+      FastCheck.property(
+        resultArbitrary.filter(AsyncResult.isFailure),
+        (result) => {
+          const marked = awaitingSubject(result, true);
+          expect(AsyncResult.isFailure(marked) && marked.cause).toBe(result.cause);
+        },
+      ),
     );
   });
 });

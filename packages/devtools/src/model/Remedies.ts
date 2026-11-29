@@ -22,6 +22,7 @@ import * as Match from "effect/Match";
 import * as Result from "effect/Result";
 import {
   actedAnswerFromEvents,
+  effectiveEffect,
   foldMatcherCases,
   foldPolicyCases,
   getByPath,
@@ -386,9 +387,15 @@ const requirementCases: PolicyCases<ReadonlyArray<Requirement>> = {
   // and satisfying a `Deny` row's condition makes *that* row apply, which
   // means denying, not allowing. Descending into it here would offer "grant
   // this" as a fix for exactly the thing that would trigger the deny — the
-  // same anti-remedy `Not` is excluded for below, and for the same reason.
+  // same anti-remedy `Not` is excluded for below, and for the same reason. The
+  // row is read as evaluated (`effectiveEffect`, ADR-QD-213), so a value outside
+  // the closed union is a `Deny` row here as it is to the evaluator.
   Rules: (_p, rows) =>
-    concat(rows.filter(({ rule }) => rule.effect === "Permit").map(({ result }) => result)),
+    concat(
+      rows
+        .filter(({ rule }) => effectiveEffect(rule.effect) === "Permit")
+        .map(({ result }) => result),
+    ),
   Not: () => [],
   Obliged: (_p, child) => child,
   Labeled: (_p, child) => child,

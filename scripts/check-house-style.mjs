@@ -146,10 +146,11 @@ const ROOT = new URL("..", import.meta.url).pathname;
  * bans built from a common word and a common operator, which is why — unlike
  * those two — they stay per-line rather than getting the same conversion.
  *
- * `files`, when present, scopes a rule to exactly those repo-relative paths, and
- * `skipLineComments` makes a `raw` rule ignore a line that is only a `//` comment.
+ * `files`, when present, scopes a rule to exactly those repo-relative paths, `under`
+ * to the paths that start with that prefix, and `skipLineComments` makes a `raw` rule
+ * ignore a line that is only a comment: a `//` line, or a `*` line inside a block comment.
  *
- * @type {ReadonlyArray<{ id: string, re: RegExp, message: string, raw?: boolean, testScope?: boolean, files?: ReadonlyArray<string>, skipLineComments?: boolean }>}
+ * @type {ReadonlyArray<{ id: string, re: RegExp, message: string, raw?: boolean, testScope?: boolean, files?: ReadonlyArray<string>, under?: string, skipLineComments?: boolean }>}
  */
 const RULES = [
   {
@@ -287,6 +288,23 @@ const RULES = [
     raw: true,
   },
   {
+    id: "no-node-builtin-import",
+    // Qadi is an Effect-native library for any JavaScript runtime (browsers, edge
+    // workers, Deno, Bun, Node), so its package source names no Node built-in: an
+    // Effect platform service or a runtime-neutral API does the job instead. Every
+    // `node:` specifier, and the bare spellings of the built-ins, in a static or
+    // dynamic import, an `export … from` or a `require`. `under` keeps it off
+    // `features/step-definitions`, which run on Node by design (`node:assert`). The
+    // rule reads one line at a time, so a specifier written on the line after
+    // `from` is out of its reach.
+    re: /(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|^\s*import\s*)["'](?:node:[^"']+|(?:assert|async_hooks|buffer|child_process|cluster|console|constants|crypto|dgram|diagnostics_channel|dns|domain|events|fs|http|http2|https|inspector|module|net|os|path|perf_hooks|process|punycode|querystring|readline|repl|stream|string_decoder|sys|timers|trace_events|tls|tty|url|util|v8|vm|wasi|worker_threads|zlib)(?:\/[^"']*)?)["']/,
+    message:
+      "Qadi runs on any JavaScript runtime: no Node built-in in package source. Use an Effect platform service (FileSystem, Path, …) or a runtime-neutral API.",
+    raw: true,
+    skipLineComments: true,
+    under: "packages/",
+  },
+  {
     id: "no-refusal-annotation-outside-core",
     // A refused record's path and annotations are read once, in
     // `packages/core/src/JsonRefusal.ts` (`encodeRefusalPath`,
@@ -348,6 +366,12 @@ const RULES = [
     raw: true,
   },
 ];
+
+/** A line that is only a `//` comment or a `*` line inside a block comment, which a `skipLineComments` rule ignores. */
+const isCommentOnlyLine = (raw) => {
+  const text = raw.trimStart();
+  return text.startsWith("//") || text.startsWith("*");
+};
 
 /**
  * Files exempt from specific rules, with the reason.
@@ -616,8 +640,10 @@ const MAX_DEPTH_DEFAULT = /maxDepth\b.*\?\?\s*DEFAULT_MAX_DEPTH/;
 const MAX_DEPTH_DEFAULT_HOME = "packages/core/src/Question.ts";
 
 const DECISION_READ_BUDGET = {
-  // `outcomeOf`'s `AsyncResult.isInitial(` and `result.waiting` — the read itself.
-  "packages/react/src/DecisionOutcome.ts": 2,
+  // `outcomeOf`'s `AsyncResult.isInitial(` and `result.waiting` — the read itself —
+  // and `awaitingSubject`'s one call that marks a result as a re-check, the write
+  // that read is fed by.
+  "packages/react/src/DecisionOutcome.ts": 3,
   // Seed precedence and mismatch reporting (`makeSeededQuestion`'s `read`):
   // one `isInitial` deciding whether the computed result replaces the seed, and
   // one `isSuccess` deciding whether it disagrees with it (the `Rechecked`
@@ -635,7 +661,7 @@ const DECISION_READ_BUDGET = {
  * @type {Readonly<Record<string, ReadonlyArray<string>>>}
  */
 const DECISION_READ_BUDGET_NAMES = {
-  "packages/react/src/DecisionOutcome.ts": ["outcomeOf"],
+  "packages/react/src/DecisionOutcome.ts": ["outcomeOf", "awaitingSubject"],
   "packages/react/src/SeededQuestion.ts": ["makeSeededQuestion"],
 };
 
@@ -749,7 +775,7 @@ const MODULE_STATE_SCAN_TIMEOUT_MS = 120_000;
  * @type {Readonly<Record<string, { readonly callable: number, readonly constructable: number }>>}
  */
 const NOT_CALLABLE_PIN_BUDGET = {
-  "packages/audit/test/AuditPortReply.tst.ts": { callable: 2, constructable: 0 },
+  "packages/audit/test/AuditPortReply.tst.ts": { callable: 3, constructable: 0 },
   "packages/audit/test/AuditWriteOutcome.tst.ts": { callable: 3, constructable: 0 },
   "packages/audit/test/Retention.tst.ts": { callable: 3, constructable: 0 },
   "packages/core/test/Decision.tst.ts": { callable: 0, constructable: 7 },
@@ -1368,7 +1394,8 @@ for (const file of sources) {
       if (isTestFile && !rule.testScope) continue;
       if (exempt.includes(rule.id)) continue;
       if (rule.files !== undefined && !rule.files.includes(rel)) continue;
-      if (rule.skipLineComments === true && raw.trimStart().startsWith("//")) continue;
+      if (rule.under !== undefined && !rel.startsWith(rule.under)) continue;
+      if (rule.skipLineComments === true && isCommentOnlyLine(raw)) continue;
       if (rule.id === "no-type-assertion" && importActive) continue;
       if (rule.re.test(rule.raw === true ? raw : line)) {
         failures += 1;
@@ -2416,8 +2443,8 @@ const METRIC_BASE_UNEXPORTED = {
  * @type {Readonly<Record<string, number>>}
  */
 const METRIC_ID_LITERAL_BUDGET = {
-  // The four audit pins: writes, circuit-breaker transitions, staging, entries lost.
-  "packages/audit/test/Metrics.test.ts": 4,
+  // The six audit pins: writes, the trail's, the stage's and the commit's circuit-breaker transitions, staging, entries lost.
+  "packages/audit/test/Metrics.test.ts": 6,
   // Seven golden rows (the registry key an exporter sees), six declaration pins and
   // the `"qadi_port_"` prefix that keeps the port metrics out of the golden.
   "packages/core/test/EvaluationMetrics.test.ts": 14,
@@ -3185,6 +3212,36 @@ if (spanKeyRule) {
         "tsconfig.base.json",
         `sets floatingEffect to ${JSON.stringify(severity)}; the second tstyche pass compiles under tsconfig.test.json, ` +
           'which inherits it, and needs the rule on: unset (its default, an error) or "error".',
+      );
+    }
+  }
+}
+
+// `no-node-builtin-import` plants: each `hit` line must be refused and each other line
+// must pass, read through the same comment skip the scan uses, so an edit to the
+// pattern, the built-in list or the comment skip that stops seeing a spelling fails here.
+{
+  const rule = RULES.find((candidate) => candidate.id === "no-node-builtin-import");
+  const plants = [
+    { raw: 'import x from "node:fs";', hit: true },
+    { raw: 'import x from "path";', hit: true },
+    { raw: 'import x from "domain";', hit: true },
+    { raw: 'import x from "wasi";', hit: true },
+    { raw: 'export * from "node:crypto";', hit: true },
+    { raw: 'const x = await import("node:os");', hit: true },
+    { raw: 'const x = require("sys");', hit: true },
+    { raw: 'import "node:process";', hit: true },
+    { raw: ' * import x from "path";', hit: false },
+    { raw: '// import x from "node:fs";', hit: false },
+    { raw: 'import x from "effect/Path";', hit: false },
+    { raw: 'import x from "./path.ts";', hit: false },
+  ];
+  for (const { raw, hit } of plants) {
+    const refused = rule !== undefined && !isCommentOnlyLine(raw) && rule.re.test(raw);
+    if (refused !== hit) {
+      failures += 1;
+      console.error(
+        `scripts/check-house-style.mjs  [no-node-builtin-import-self-test] a planted ${hit ? "violation was not refused" : "clean line was refused"}: ${raw}`,
       );
     }
   }

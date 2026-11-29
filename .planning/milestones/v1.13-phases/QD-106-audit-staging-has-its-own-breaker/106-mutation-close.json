@@ -1,0 +1,155 @@
+{
+  "close_head": "1a746e3bd0a4ea0c52f9efd60ec134805bffa05e",
+  "files": {
+    "packages/audit/src/CircuitBreaker.ts": {
+      "Killed": 142,
+      "Timeout": 0,
+      "Survived": 12,
+      "NoCoverage": 0,
+      "Ignored": 61,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 92.21,
+      "open": [
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 571
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 575
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ObjectLiteral",
+          "replacement": "{}",
+          "line": 600
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 602
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "LogicalOperator",
+          "replacement": "permit._tag === \"Admitted\" || permit.probe",
+          "line": 602
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "line": 602
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "EqualityOperator",
+          "replacement": "permit._tag !== \"Admitted\"",
+          "line": 602
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 602
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "StringLiteral",
+          "replacement": "\"\"",
+          "line": 602
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 605
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "LogicalOperator",
+          "replacement": "permit._tag === \"Admitted\" || permit.probe",
+          "line": 605
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 605
+        }
+      ]
+    },
+    "packages/audit/src/AuditDecisionSinkLive.ts": {
+      "Killed": 59,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 7,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    },
+    "packages/audit/src/AuditWriteOutcome.ts": {
+      "Killed": 2,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 6,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    },
+    "packages/audit/src/UnwrittenRow.ts": {
+      "Killed": 5,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 8,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    },
+    "packages/audit/src/AuditWriteReport.ts": {
+      "Killed": 97,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 101,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    },
+    "packages/audit/src/AuditPortReply.ts": {
+      "Killed": 0,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 0,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    },
+    "packages/audit/src/AuditPortReplyInterpreter.ts": {
+      "Killed": 8,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 10,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    }
+  }
+}

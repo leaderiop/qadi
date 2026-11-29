@@ -7,11 +7,25 @@
  * recycled sits beside one that pins a recycle, so a recycle that never happens cannot
  * satisfy both. The rows are lettered `RO`.
  */
-import { EvaluationServicesNone, makeSubject } from "@qadi/core";
+import {
+  Allow,
+  AttributeResolver,
+  EvaluationIdLive,
+  EvaluationServicesNone,
+  eq,
+  hasAttribute,
+  literal,
+  makeSubject,
+  makeSubjectId,
+} from "@qadi/core";
 import type { AuthSubject } from "@qadi/core";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
+import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { makeQadiAtoms } from "../src/index.ts";
+import { dehydrateDecisions, hydrateDecisions, makeQadiAtoms } from "../src/index.ts";
 import type { InitialValues } from "../src/HydrationEngine.ts";
 import type { LeaseDefer } from "../src/RegistryLease.ts";
 import { makeRegistryOwner } from "../src/RegistryOwner.ts";
@@ -26,6 +40,43 @@ const host = Atom.make("default").pipe(Atom.keepAlive);
 const seededHost: InitialValues = [[host, "seeded"]];
 
 const unreported = (): void => undefined;
+
+/** A question whose check never answers, so only a seed can settle it. */
+const standing = hasAttribute("standing", eq(literal("good")));
+const pendingAtoms = () =>
+  makeQadiAtoms(
+    Layer.merge(
+      Layer.merge(EvaluationServicesNone, Layer.succeed(AttributeResolver, { resolve: () => Effect.never })),
+      EvaluationIdLive,
+    ),
+    { onHydrationMismatch: () => {} },
+  );
+/** The grant entries that seed `standing` for `reader`. */
+const seedsFor = (atoms: ReturnType<typeof makeQadiAtoms>): InitialValues => [
+  ...hydrateDecisions(
+    atoms,
+    dehydrateDecisions([
+      {
+        policy: standing,
+        decision: new Allow({
+          evaluationId: "seeded-allow",
+          subjectId: makeSubjectId("u1"),
+          durationMillis: 1,
+          trace: { policyTag: "HasAttribute", allowed: true, children: [], obligations: [] },
+        }),
+      },
+    ]),
+    reader,
+  ),
+];
+/** Whether a registry serves `standing` from its seed. */
+const seedServedIn = (registry: AtomRegistry.AtomRegistry, atoms: ReturnType<typeof makeQadiAtoms>) =>
+  AsyncResult.isSuccess(registry.get(atoms.decision(standing)));
+/** What a host's own `reset` leaves, with the grants written again: only tests re-grant. */
+const resetAndRegrant = (registry: AtomRegistry.AtomRegistry, grants: InitialValues): void => {
+  registry.reset();
+  for (const [atom, value] of grants) if (Atom.isWritable(atom)) registry.set(atom, value);
+};
 
 /** A callback that counts how often it was called. */
 const counting = () => {
@@ -397,9 +448,8 @@ describe("makeRegistryOwner", () => {
     expect(owner.registry.get(atoms.subject)).toBe(otherReader);
   });
 
-  // A commit writes the subject without reading it first. A read built the node before the
-  // write, which cleared the flag a seeded node nothing has read carries, so a host refresh
-  // of the subject atom then reset it to its default; the write that does not read keeps it.
+  // The subject is kept across the refresh because the subject atom's build returns its own
+  // last value, whether or not anything read the node first.
   it("RO16 a host refresh of the subject atom after the first commit keeps the current subject", () => {
     const atoms = makeQadiAtoms(EvaluationServicesNone);
     const owner = makeRegistryOwner({ atoms, subject: reader, initialValues: undefined });
@@ -410,5 +460,124 @@ describe("makeRegistryOwner", () => {
 
     owner.commit(atoms, otherReader, unreported);
     expect(owner.registry.get(atoms.subject)).toBe(otherReader);
+  });
+
+  // A node given two initial values is valid with no build, and the build is where a read
+  // records the subject. So the owner gives one, and a read records it before any reset.
+  it("RO17 the host's last entry for the subject atom is its one initial value, so a read records it", () => {
+    const atoms = pendingAtoms();
+    const grants = seedsFor(atoms);
+    const owner = makeRegistryOwner({
+      atoms,
+      subject: reader,
+      initialValues: [...grants, [atoms.subject, reader], [host, "seeded"], [atoms.subject, otherReader]],
+    });
+    expect(owner.registry.get(atoms.subject)).toBe(otherReader);
+    expect(owner.registry.get(host)).toBe("seeded");
+
+    resetAndRegrant(owner.registry, grants);
+    owner.registry.set(atoms.subject, reader);
+    expect(seedServedIn(owner.registry, atoms)).toBe(false);
+  });
+
+  it("RO18 a read of the host's last entry for the seed's own subject keeps the seed after a reset", () => {
+    const atoms = pendingAtoms();
+    const grants = seedsFor(atoms);
+    const owner = makeRegistryOwner({
+      atoms,
+      subject: otherReader,
+      initialValues: [...grants, [atoms.subject, otherReader], [atoms.subject, reader]],
+    });
+    expect(owner.registry.get(atoms.subject)).toBe(reader);
+    expect(seedServedIn(owner.registry, atoms)).toBe(true);
+
+    resetAndRegrant(owner.registry, grants);
+    owner.registry.set(atoms.subject, reader);
+    expect(seedServedIn(owner.registry, atoms)).toBe(true);
+  });
+
+  // Each atom set keeps its own record, so a commit writes every set the registry has
+  // carried: a set committed again after a swap has seen the subjects held meanwhile.
+  it("RO19 an atom set committed again after a swap does not serve its seed once another subject was held meanwhile", () => {
+    const first = pendingAtoms();
+    const second = pendingAtoms();
+    const owner = makeRegistryOwner({ atoms: first, subject: reader, initialValues: seedsFor(first) });
+
+    owner.commit(first, reader, unreported);
+    expect(seedServedIn(owner.registry, first)).toBe(true);
+    owner.commit(second, reader, unreported);
+    owner.commit(second, otherReader, unreported);
+    owner.commit(second, reader, unreported);
+    owner.commit(first, reader, unreported);
+    expect(owner.registry.get(first.subject)).toBe(reader);
+    expect(seedServedIn(owner.registry, first)).toBe(false);
+  });
+
+  it("RO20 an atom set committed again after a swap that kept its own subject still serves its seed", () => {
+    const first = pendingAtoms();
+    const second = pendingAtoms();
+    const owner = makeRegistryOwner({ atoms: first, subject: reader, initialValues: seedsFor(first) });
+
+    owner.commit(first, reader, unreported);
+    owner.commit(second, reader, unreported);
+    owner.commit(first, reader, unreported);
+    expect(owner.registry.get(second.subject)).toBe(reader);
+    expect(seedServedIn(owner.registry, first)).toBe(true);
+  });
+
+  it("RO21 the atom set a registry is built from is carried before its first commit", () => {
+    const first = pendingAtoms();
+    const second = pendingAtoms();
+    const owner = makeRegistryOwner({ atoms: first, subject: reader, initialValues: seedsFor(first) });
+
+    owner.commit(second, otherReader, unreported);
+    owner.commit(first, reader, unreported);
+    expect(seedServedIn(owner.registry, first)).toBe(false);
+  });
+
+  it("RO22 an atom set first committed after the build is carried from its first commit", () => {
+    const first = pendingAtoms();
+    const second = pendingAtoms();
+    const owner = makeRegistryOwner({ atoms: first, subject: reader, initialValues: seedsFor(second) });
+
+    owner.commit(second, reader, unreported);
+    owner.commit(first, otherReader, unreported);
+    owner.commit(first, reader, unreported);
+    owner.commit(second, reader, unreported);
+    expect(seedServedIn(owner.registry, second)).toBe(false);
+  });
+
+  it("RO23 a seed hydrated through an atom set never carried is spent by a change another set held", () => {
+    const first = pendingAtoms();
+    const second = pendingAtoms();
+    const owner = makeRegistryOwner({ atoms: first, subject: reader, initialValues: seedsFor(second) });
+
+    owner.commit(first, reader, unreported);
+    owner.commit(first, otherReader, unreported);
+    owner.commit(first, reader, unreported);
+    owner.commit(second, reader, unreported);
+    expect(owner.registry.get(second.subject)).toBe(reader);
+    expect(seedServedIn(owner.registry, second)).toBe(false);
+  });
+
+  it("RO24 a seed hydrated through an atom set never carried still serves when no other subject was held", () => {
+    const first = pendingAtoms();
+    const second = pendingAtoms();
+    const owner = makeRegistryOwner({ atoms: first, subject: reader, initialValues: seedsFor(second) });
+
+    owner.commit(first, reader, unreported);
+    owner.commit(second, reader, unreported);
+    expect(seedServedIn(owner.registry, second)).toBe(true);
+  });
+
+  it("RO25 a question the build's atom set read is not served after a first commit holds another subject through another set", () => {
+    const first = pendingAtoms();
+    const second = pendingAtoms();
+    const owner = makeRegistryOwner({ atoms: first, subject: reader, initialValues: seedsFor(first) });
+
+    expect(seedServedIn(owner.registry, first)).toBe(true);
+    owner.commit(second, otherReader, unreported);
+    expect(owner.registry.get(first.subject)).toBe(otherReader);
+    expect(seedServedIn(owner.registry, first)).toBe(false);
   });
 });

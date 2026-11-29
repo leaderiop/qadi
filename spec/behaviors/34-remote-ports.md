@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-34                                    |
-> | Revision       | 1.8                                            |
+> | Revision       | 1.9                                            |
 > | Effective Date | 2026-10-08                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.8 (2026-11-22): BEH-QD-684: the port wire and the HTTP transport refuse a hostile thrown value with its message (ADR-QD-182, CCR-QD-461)<br>1.7 (2026-11-11): BEH-QD-331 — which leaves ask a port, and the request each asks, are the description's asks; BEH-QD-446 (the request a policy leaf asks a port is stated once, and servingFor serves exactly the names those requests ask) (ARCH-70, ADR-QD-134, CCR-QD-412)<br>1.6 (2026-11-10): The unguarded port routes' once-at-construction warning is stated here, agreeing with ADR-QD-107 (ARCH-61, CCR-QD-402)<br>1.5 (2026-11-08): BEH-QD-331 — a required allowlist that is missing or not a list is refused `NotServed` at run time, the store never read (code review WR-01)<br>1.4 (2026-11-08): BEH-QD-331 — the serving facts are stated once on the port's description, PortDescription.serving (ARCH-53, ADR-QD-114, CCR-QD-392)<br>1.3 (2026-11-08): BEH-QD-333 points to BEH-QD-338, where the port route address and the reply-body contract are defined once (ARCH-52, CCR-QD-391)<br>1.2 (2026-11-08): BEH-QD-332 — an answer the span's `disclose` cannot read is the port's typed error, answered `Unavailable`, never a defect (code review WR-01)<br>1.1 (2026-11-08): BEH-QD-332 — a served span equals a local one through pose and disclose, carries a signature asker's requirement, and a store that throws is the port's typed error (ARCH-47, ADR-QD-109, CCR-QD-386)<br>1.0 (2026-10-08): Initial (ARCH-31, CCR-QD-382) |
+> | Change History | 1.9 (2026-11-27): BEH-QD-329: an outage read as Unknown would be an unexplained refusal, where it once made the negated forms a grant (ADR-QD-215, CCR-QD-494)<br>1.8 (2026-11-22): BEH-QD-684: the port wire and the HTTP transport refuse a hostile thrown value with its message (ADR-QD-182, CCR-QD-461)<br>1.7 (2026-11-11): BEH-QD-331 — which leaves ask a port, and the request each asks, are the description's asks; BEH-QD-446 (the request a policy leaf asks a port is stated once, and servingFor serves exactly the names those requests ask) (ARCH-70, ADR-QD-134, CCR-QD-412)<br>1.6 (2026-11-10): The unguarded port routes' once-at-construction warning is stated here, agreeing with ADR-QD-107 (ARCH-61, CCR-QD-402)<br>1.5 (2026-11-08): BEH-QD-331 — a required allowlist that is missing or not a list is refused `NotServed` at run time, the store never read (code review WR-01)<br>1.4 (2026-11-08): BEH-QD-331 — the serving facts are stated once on the port's description, PortDescription.serving (ARCH-53, ADR-QD-114, CCR-QD-392)<br>1.3 (2026-11-08): BEH-QD-333 points to BEH-QD-338, where the port route address and the reply-body contract are defined once (ARCH-52, CCR-QD-391)<br>1.2 (2026-11-08): BEH-QD-332 — an answer the span's `disclose` cannot read is the port's typed error, answered `Unavailable`, never a defect (code review WR-01)<br>1.1 (2026-11-08): BEH-QD-332 — a served span equals a local one through pose and disclose, carries a signature asker's requirement, and a store that throws is the port's typed error (ARCH-47, ADR-QD-109, CCR-QD-386)<br>1.0 (2026-10-08): Initial (ARCH-31, CCR-QD-382) |
 
 _Previous: [33 — Audit Pipeline](./33-audit-pipeline.md)_
 
@@ -62,8 +62,9 @@ nothing. `"Unknown"` crosses only as an `Answered` value that the serving port i
 unreadable reply, a transport failure and a refusal are the port's own error too, never an answer.
 
 A remote outage therefore makes `not(hasRelationship(...))` and `not(hasActed(...))` a failure,
-where reading it as `"Unknown"` made them a grant ([INV-QD-241](../invariants.md),
-[INV-QD-006](../invariants.md)).
+where reading it as `"Unknown"` would make them an unexplained refusal that nobody could tell
+from an unanswered question ([INV-QD-241](../invariants.md), [INV-QD-006](../invariants.md);
+ADR-QD-215 closed the grant these once were).
 
 ## BEH-QD-330: A question about any subject but the session's MUST be refused
 

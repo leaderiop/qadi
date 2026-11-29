@@ -1,6 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import * as Clock from "effect/Clock";
 import * as Deferred from "effect/Deferred";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Latch from "effect/Latch";
@@ -9,10 +10,15 @@ import * as Metric from "effect/Metric";
 import * as TestClock from "effect/testing/TestClock";
 import * as FastCheck from "fast-check";
 import { isolatedMetrics } from "@qadi/testing";
-import { makeCircuitBreaker, transitionsTotal } from "../src/CircuitBreaker.ts";
+import { makeCircuitBreaker, trailBreakerTransitionsTotal } from "../src/CircuitBreaker.ts";
 import type { CircuitBreaker } from "../src/CircuitBreaker.ts";
 
-const OPTIONS = { failureThreshold: 3, resetTimeoutMs: 10_000 };
+const OPTIONS = {
+  failureThreshold: 3,
+  resetTimeoutMs: 10_000,
+  probeBound: Duration.zero,
+  transitions: trailBreakerTransitionsTotal,
+};
 
 /** One admitted write that fails, as the sink's `attempt` reports it. */
 const failOnce = (b: CircuitBreaker) =>
@@ -140,8 +146,9 @@ describe("CircuitBreaker — threshold boundary, scripted rather than generated"
         // Defense-in-depth path (H4, ticket #38): a probe whose `use` returned
         // without ever calling `attempt` would otherwise wedge `HalfOpen`
         // forever. `status` itself ages a stale claim out once
-        // `resetTimeoutMs` has elapsed since the window began, independent of
-        // the release finalizer (which only fires on a failing exit).
+        // `resetTimeoutMs` plus the probe bound (zero here) has elapsed since
+        // the window began, independent of the release finalizer (which only
+        // fires on a failing exit).
         const breaker = yield* makeCircuitBreaker(OPTIONS);
         yield* trip(breaker);
         yield* TestClock.adjust("10 seconds");
@@ -151,8 +158,8 @@ describe("CircuitBreaker — threshold boundary, scripted rather than generated"
         yield* TestClock.adjust("9999 millis");
         assert.strictEqual(yield* breaker.status, "HalfOpen");
 
-        // Past resetTimeoutMs since the window began, with the claim never
-        // settled: the fallback in `status` reopens it.
+        // Past resetTimeoutMs plus the probe bound since the window began, with
+        // the claim never settled: the fallback in `status` reopens it.
         yield* TestClock.adjust("1 milli");
         assert.strictEqual(yield* breaker.status, "Open");
 
@@ -300,7 +307,7 @@ describe("CircuitBreaker — threshold boundary, scripted rather than generated"
           const prober = yield* holdPermit(breaker, held);
           yield* held.await;
           yield* Fiber.interrupt(prober);
-          return yield* Metric.value(transitionsTotal);
+          return yield* Metric.value(trailBreakerTransitionsTotal);
         }),
       );
       const occurrences = transitions.occurrences;
@@ -362,7 +369,7 @@ describe("CircuitBreaker — a failure landing on an already-Open breaker is not
           yield* Fiber.join(late);
           yield* TestClock.adjust("1 second");
           assert.strictEqual(yield* breaker.status, "HalfOpen", "the window is measured from the trip");
-          return yield* Metric.value(transitionsTotal);
+          return yield* Metric.value(trailBreakerTransitionsTotal);
         }),
       );
       assert.strictEqual(transitions.occurrences.get("Open"), 1);
@@ -372,13 +379,13 @@ describe("CircuitBreaker — a failure landing on an already-Open breaker is not
     Effect.gen(function* () {
       const transitions = yield* isolatedMetrics(
         Effect.gen(function* () {
-          const breaker = yield* makeCircuitBreaker({ failureThreshold: 25, resetTimeoutMs: 10_000 });
+          const breaker = yield* makeCircuitBreaker({ ...OPTIONS, failureThreshold: 25 });
           yield* Effect.all(
             Array.from({ length: 30 }, () => failOnce(breaker)),
             { concurrency: "unbounded" },
           );
           assert.strictEqual(yield* breaker.status, "Open");
-          return yield* Metric.value(transitionsTotal);
+          return yield* Metric.value(trailBreakerTransitionsTotal);
         }),
       );
       assert.strictEqual(transitions.occurrences.get("Open"), 1);
@@ -466,7 +473,7 @@ describe("CircuitBreaker — an outcome counts only toward the window that admit
 
   it.effect("only a permit's first attempt counts, even within the same window", () =>
     Effect.gen(function* () {
-      const breaker = yield* makeCircuitBreaker({ failureThreshold: 2, resetTimeoutMs: 10_000 });
+      const breaker = yield* makeCircuitBreaker({ ...OPTIONS, failureThreshold: 2 });
       yield* breaker.withPermit((p) =>
         p._tag === "Admitted"
           ? p.attempt(Effect.void).pipe(Effect.andThen(p.attempt(Effect.fail("offline"))))
@@ -499,7 +506,7 @@ describe("CircuitBreaker — concurrent record() calls (Qadi.ts's filter/filterS
       Effect.gen(function* () {
         const transitions = yield* isolatedMetrics(
           Effect.gen(function* () {
-            const breaker = yield* makeCircuitBreaker({ failureThreshold: 25, resetTimeoutMs: 10_000 });
+            const breaker = yield* makeCircuitBreaker({ ...OPTIONS, failureThreshold: 25 });
 
             yield* Effect.all(
               Array.from({ length: 25 }, () => failOnce(breaker)),
@@ -509,7 +516,7 @@ describe("CircuitBreaker — concurrent record() calls (Qadi.ts's filter/filterS
             // A lost update (two fibers reading the same stale count) would
             // leave this still Closed.
             assert.strictEqual(yield* breaker.status, "Open");
-            return yield* Metric.value(transitionsTotal);
+            return yield* Metric.value(trailBreakerTransitionsTotal);
           }),
         );
 
@@ -631,7 +638,7 @@ describe("PROPERTY: the breaker matches a pure reference model", () => {
         const { failureThreshold, resetTimeoutMs } = scenario;
         const outcome = yield* isolatedMetrics(
           Effect.gen(function* () {
-            const breaker = yield* makeCircuitBreaker({ failureThreshold, resetTimeoutMs });
+            const breaker = yield* makeCircuitBreaker({ ...OPTIONS, failureThreshold, resetTimeoutMs });
             const model: Model = {
               tag: "Closed",
               failures: 0,
@@ -708,7 +715,7 @@ describe("PROPERTY: the breaker matches a pure reference model", () => {
               assert.strictEqual(yield* breaker.status, model.tag, JSON.stringify(command));
             }
 
-            return { frequency: yield* Metric.value(transitionsTotal), expected: model.transitions };
+            return { frequency: yield* Metric.value(trailBreakerTransitionsTotal), expected: model.transitions };
           }),
         );
         const frequency = outcome.frequency;

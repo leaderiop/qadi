@@ -99,7 +99,7 @@ const AllowEntry = Schema.TaggedStruct("Allow", AllowSeedFields.fields);
 const DenyEntry = Schema.TaggedStruct("Deny", DenySeedFields.fields);
 
 /**
- * One entry of a version-2 payload.
+ * One entry of a version-3 payload.
  *
  * `policy` is declared as `Schema.Unknown` rather than left off so decoding with
  * the module's strict decode — `onExcessProperty: "error"` — flags a
@@ -117,8 +117,14 @@ const DehydratedEntryWire = Schema.Struct({
 /** One dehydrated entry. `policy` is a plain JSON value, not a `Policy`. */
 export type DehydratedEntry = typeof DehydratedEntryWire.Type;
 
-/** The payload's version: the only one `hydrateWith` reads (ADR-QD-078). */
-const PAYLOAD_VERSION = 2;
+/**
+ * The payload's version: the only one `hydrateWith` reads (ADR-QD-078).
+ *
+ * Version 3 added the trace's optional `undetermined` mark to a disclosed trace (ADR-QD-214).
+ * It is a version of its own, apart from the sink wire's, because a client of the previous
+ * release must refuse such a payload by its version, not by an excess key it cannot read.
+ */
+const PAYLOAD_VERSION = 3;
 
 const DehydratedDecisionsWire = Schema.Struct({
   version: Schema.Literal(PAYLOAD_VERSION),
@@ -188,10 +194,12 @@ type PayloadVersionRefusal = Data.TaggedEnum<{ UnsupportedPayloadVersion: {} }>;
 const PayloadVersionRefusal = Data.taggedEnum<PayloadVersionRefusal>();
 
 /**
- * Only `version: 2` is read. Any other value — or none, the format 0.9 and
- * earlier wrote, whose reader 0.11.0 removed (ADR-QD-078's 2026-10-06
- * amendment) — is a format this client does not read, which is not the same as
- * a malformed one and is the signature of mismatched releases. A value that is
+ * Only `version: 3` is read. Any other value — version 2, the previous release's
+ * format, or none, the format 0.9 and earlier wrote, whose reader 0.11.0 removed
+ * (ADR-QD-078's 2026-10-06 amendment) — is a format this client does not read,
+ * which is not the same as a malformed one. A payload is written and read by the
+ * same release, so a version mismatch is the signature of mismatched releases
+ * and no older version is retained. A value that is
  * not an object (an array included) passes through for the decode to call
  * malformed.
  */
@@ -203,7 +211,7 @@ const checkVersion = (input: unknown): Result.Result<unknown, PayloadVersionRefu
 /**
  * The payload decoder. `entries` is unwalked, since each entry is guarded from its
  * own root below (INV-QD-306), and the version is checked after the guard and
- * before the strict decode, so a version-3 payload nested past the bound is
+ * before the strict decode, so a version-4 payload nested past the bound is
  * `PayloadTooDeep`, not `UnsupportedPayloadVersion` (BEH-QD-488).
  */
 const decodeEnvelope = untrustedDecoder(Envelope, {
@@ -475,7 +483,7 @@ const planDehydration = (
 };
 
 /**
- * Projects decisions into a version-2 payload bound to one subject, dropping,
+ * Projects decisions into a version-3 payload bound to one subject, dropping,
  * counting and reporting every entry decided for another or whose policy does
  * not encode. Never throws.
  *
@@ -758,9 +766,9 @@ export const dehydrateDecisions = (
  * which made a page that re-decided everything from scratch indistinguishable
  * from one that had nothing to hydrate.
  *
- * Reads `version: 2` payloads only — what `dehydrateDecisions` has written
- * since 0.10. A payload with any other `version`, or none (the format 0.9 and
- * earlier wrote, read until 0.11.0), is dropped whole as
+ * Reads `version: 3` payloads only — what `dehydrateDecisions` writes now. A payload
+ * with any other `version`, or none (the format 0.9 and earlier wrote, read until
+ * 0.11.0), is dropped whole as
  * `UnsupportedPayloadVersion` (ADR-QD-078).
  *
  * Delegates to the target's `hydrate`, the capability an atom set closes over

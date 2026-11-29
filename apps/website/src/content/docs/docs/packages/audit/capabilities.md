@@ -32,9 +32,12 @@ forwarding emit for that record (`encodeSinkRecord`'s output), so a store persis
 depth-guarded reader, which is also the one route a store's sequence number
 reaches a row: `decodeAuditEntry({ record, sequenceNumber })`.
 
-Rows are versioned. A row's `record` is wire version 2, with `version: 2` and
-the decision's outcome as one tagged `outcome`. It is the only version 0.11
-reads or writes. A row written before 0.10 is wire version 1: it has no
+Rows are versioned. A row's `record` carries a `version` and the decision's
+outcome as one tagged `outcome`. 0.13 writes wire version 3 (the trace may carry
+`undetermined`) and reads versions 2 and 3, so a retained version-2 row still
+decodes, as established, and is written back as version 3
+([Upgrading to 0.13](/docs/reference/upgrading/#013-a-deny-rule-that-cannot-get-an-answer-refuses)).
+A row written before 0.10 is wire version 1: it has no
 `version` key, and `decodeAuditEntry` refuses it as `UnsupportedVersion`.
 Re-encode such rows with 0.10.x before upgrading; see
 [Upgrading to 0.11](/docs/reference/upgrading/#audit-rows-written-before-010).
@@ -58,20 +61,29 @@ never blocks or fails the write that follows it; a `commit()` failure is
 still tracked, never silently swallowed.
 
 **Circuit breaker** — internal, no port and no public error type for a tripped breaker; a breaker whose options cannot work is never built (`InvalidAuditSinkOption`). It trips
-only on `AuditWriteError`, never on `AuditStagingError`, which is tracked
-separately. While open, `record()` still calls `stage()` if staging is wired
-but skips `write()` entirely. Every state transition is computed and written
+only on `AuditWriteError`, never on `AuditStagingError`, which the stage and commit breakers count. While open, `record()` still calls `stage()` if staging is wired
+(and the stage breaker is closed) but skips `write()` entirely. Every state transition is computed and written
 back in one atomic `Ref.modify`, since `filter`/`filterStream` evaluate items
 concurrently and concurrent `record()` calls reaching the same breaker are
 the ordinary case, not an edge case. Every transition is one pure function applied in one atomic `Ref.modify`.
+
+**The stage and commit breakers** — with a staging port wired, `stage` and `commit` each run under a circuit breaker of
+their own, built from the same three options. While the stage breaker is open a record's
+stage is shed (`StageShed`), and while the commit breaker is open its commit is shed
+(`CommitShed`), each without calling the store, reported like any other outcome and counted
+on `qadi_audit_stage_circuit_breaker_transitions_total` and
+`qadi_audit_commit_circuit_breaker_transitions_total`. A stage that succeeds never resets
+the commit breaker. A staging failure never trips the trail breaker, and a trail failure
+never trips either staging breaker. The commit runs after the trail write's permit is
+released.
 
 **A deadline on every store call** — `storeCallTimeout`, 5 seconds by default.
 `evaluate` waits for `record()`, so a store call that never answered used to hold
 the decision with it. Now each `stage`, `write` and `commit` call gets its own
 deadline. A call that reaches it is interrupted and fails with the port's own error,
 its cause a `TimeoutError`. A late write is `WriteFailed` and counts toward the
-breaker like any other failed write, and a late stage or commit is a staging
-failure. A store that is healthy but slower than the deadline now loses writes,
+breaker like any other failed write, and a late stage is a staging
+failure and counts toward the stage breaker, and a late commit one that counts toward the commit breaker. A store that is healthy but slower than the deadline now loses writes,
 which is reported as above. Raise the deadline for such a store, or pass
 `Duration.infinity` to wait without limit. An adapter that makes itself
 uninterruptible is not bounded by the deadline.
@@ -110,15 +122,17 @@ or record a gap marker yourself; `durabilityOf(outcome)` says whether it was
 | Outcome | Where the entry is | `writes_total` | `staging_total` | Log |
 | ------- | ------------------ | -------------- | --------------- | --- |
 | `Refused` | nowhere (never encodable) | `encode_failed` | | `onRefused`, else a warning naming the refusal |
-| `Written` | the trail | `written` | `staged` (committed), `staged` + `commit_failed`, `failed`, or none | a warning only if the commit failed |
+| `Written` | the trail | `written` | `staged` (committed), `staged` + `commit_failed`, `staged` + `commit_shed`, `failed`, `stage_shed`, or none | a warning only if the commit failed or was shed |
 | `WriteFailed`, unwired | **lost** | `write_failed` | none | warning: `audit entry dropped: trail write failed and no staging port wired` |
 | `WriteFailed`, staged | staging only | `write_failed` | `staged` | info: `audit entry not written: trail write failed; its staged copy is left for reconciliation` |
 | `WriteFailed`, stage failed | **lost** | `write_failed` | `failed` | warning: `audit entry dropped: trail write failed and staging failed` |
+| `WriteFailed`, staging shed | **lost** | `write_failed` | `stage_shed` | warning: `audit entry dropped: trail write failed and stage breaker open` |
 | `Skipped`, unwired | **lost** | `skipped_open` | `skipped_open` | warning: `audit entry dropped: circuit breaker open and no staging port wired` |
 | `Skipped`, staged | staging only | `skipped_open` | `staged` | info: `audit entry not written: circuit breaker open; its staged copy is left for reconciliation` |
 | `Skipped`, stage failed | **lost** | `skipped_open` | `failed_open` | warning: `audit entry dropped: circuit breaker open and staging failed` |
+| `Skipped`, staging shed | **lost** | `skipped_open` | `stage_shed` | warning: `audit entry dropped: circuit breaker open and stage breaker open` |
 
-`qadi_audit_entries_lost_total{after, staging}` counts the four **lost** rows.
+`qadi_audit_entries_lost_total{after, staging}` counts the six **lost** rows.
 
 ## Structurally outside the pipeline
 
@@ -200,8 +214,8 @@ if (Result.isSuccess(archive)) {
 
 `AuditTrailPortTest` and `AuditStagingPortTest` are public, in-memory doubles
 for your own tests. Each takes a script that answers every call with an
-`AuditPortReply`: `Ok`, `Fail`, `Die`, `Interrupt`, `Never`, or `Latch` (opens a
-latch, then never settles). The script receives the entry and the call's 0-based
+`AuditPortReply`: `Ok`, `Fail`, `Die`, `Interrupt`, `Never`, `Latch` (opens a
+latch, then never settles), `Held` (opens `started` when the call starts, then answers `Ok` once `release` opens), or `HeldUninterruptibly` (as `Held`, but a store deadline waits for it). The script receives the entry and the call's 0-based
 index, and `undefined` means `Ok`. On `Fail` the double builds the port's own error
 (`AuditWriteError`, `AuditStagingError`) from the call, so a test never constructs
 one. `calls()`, `stageCalls()` and `commitCalls()` record every call, whatever the reply.

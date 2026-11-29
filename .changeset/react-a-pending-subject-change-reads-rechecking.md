@@ -1,0 +1,4 @@
+---
+"@qadi/react": patch
+---
+While `QadiProvider`'s `subject` changes, every guard and hook now reads a decision as being re-checked until the registry holds the new subject: `<Can>` and `<Cannot>` render `pending`, `useCan` is `false`, `useProjected` projects `{}`, `useDecision`, `useQuestions` and `usePolicies` return the result with `waiting: true` so `outcomeOf` reads `Rechecking`, and the devtools panel lists the guard as re-checking. Before, a component mounting in the render that changed the subject could read the previous subject's allow, denial or failure and act on it in its own effect. A subject rebuilt equal on every render is not a change, and `useSubject` is unchanged. While a subject change is pending, `useDecisionSuspense` suspends until the new subject's own decision settles and never returns the outgoing subject's. No export changes.

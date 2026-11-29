@@ -1,5 +1,42 @@
 # Milestones
 
+## v1.13 Audit Fixes (Shipped: 2026-11-29)
+
+**Delivered:** fixes for all eight findings of the 2026-11-27 whole-repo audit, on branch `audit-fixes` (off `origin/main` at `d2cc3e06`), each opened by a regression test red on the phase base. Not merged, not released, not pushed.
+
+**Phases completed:** 10 phases (100–108, with 101.1 inserted), 120 plans. 673 commits; 237 files, +21,182 / −1,690 outside `.planning`.
+
+**Key accomplishments:**
+- An effect outside `"Permit"` is Deny and a scope outside `"Any"` is Resource, read once by evaluate, toPredicate, explain and Remedies (Phase 100, ADR-QD-213).
+- A Deny row that cannot get an answer applies and refuses, marked on the trace, through evaluate, toPredicate (PGlite, SQLite and Prisma agree), explain and sink wire v3. `not(...)` and composite matchers keep the mark (Phases 101 and 101.1, ADR-QD-214 and 215). Breaking.
+- The decision cache and its in-flight table key on a bounded string snapshot of the question, so an object changed in place is a new question and colliding hashes stay O(1). The measured cost was accepted by the owner (Phase 102, ADR-QD-216).
+- `@qadi/react` never serves a hydration seed to another subject, and children see `Rechecking` while a subject change is pending (Phases 103 and 104, ADR-QD-217 and 218).
+- The audit breaker keeps a claimed probe for its own bound, and stage and commit each get their own breaker (Phases 105 and 106, ADR-QD-158 amended and ADR-QD-219).
+- `decodeDecisionStream` bounds its live half through one forked collector, the same rule as the devtools feed (Phase 107, ADR-QD-220).
+- Every port request key walks under one budget and refuses, typed, a host value it cannot walk: claimed lengths, lying `Set`/`Map` sizes, disagreeing `Date`s, and huge bigints measured before they are written (Phase 108, ADR-QD-221).
+
+**Quality:**
+- Every phase was code-reviewed with fix rounds and had mutation re-taken; no touched file's score fell, and 108's six files are at 100.
+- Every phase was secured (0 open threats), Nyquist-validated and verified as passed. 108 passed with one override: a proxy's fabricated `ownKeys` list (AR-108-02).
+- The audit is `tech_debt`: 50/50 requirements, 6/6 integration seams, 5/5 flows, no blockers.
+- `check:pr` was last green at `b1a9272c` (8,056 tests).
+- 15 changesets: `@qadi/core` 3 minor and 3 patch, `@qadi/audit` 1 minor and 2 patch, `@qadi/react` 4 patch, `@qadi/devtools` 4 patch. Api-surface: 945 exports.
+
+**Closeout:** verified_closeout. At the close, the verifications of Phases 100, 101, 102, 103, 105, 106 and 107 read stale, because a later v1.13 phase edited files they cover:
+- 100 by 101/101.1 (the walk);
+- 102 by 108 (`PortKey.ts`, `Question.ts`);
+- 103 by 104 (`SubjectAtom.ts`);
+- 105 by 106 (`CircuitBreaker.ts`);
+- 101, 106 and 107 by shared spec, docs and gate-14 files.
+
+All seven were re-verified in parallel at `f45e938a` and passed: 4/4, 13/13, 5/5, 5/5, 4/4, 14/14 and 8/8. Their phase test files ran green, and gate 14 ran for 106. No truth broke. Two statements were superseded on purpose, and recorded as such: 101's "`not(...)` unchanged" (by 101.1, ADR-QD-215) and 105's two-call probe bound (by 106, ADR-QD-219).
+
+**Known verification overrides:** 0 newly acknowledged, 2 carried forward from a prior close (see STATE.md Deferred Items). Separately: the 108 `ownKeys` verifier override (AR-108-02).
+
+**Tech debt carried:** see `milestones/v1.13-MILESTONE-AUDIT.md` (14 items, including 106 UF-1, 107 UF-2, the 0.13 heading, and 108's accepted residuals).
+
+---
+
 ## v1.11 Arch Wave 16 (Shipped: 2026-11-27)
 
 **Delivered:** all seven candidates of the 2026-11-25 architecture review, on branch `arch-wave-16` (off `main` at `ac7578f3`). Not merged, not released.

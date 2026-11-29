@@ -308,9 +308,9 @@ describe("AuditDecisionSinkLive — the deadline's boundaries", () => {
       assert.deepStrictEqual(sink.outcomes(), []);
     }));
 
-  for (const [label, script, outcome] of [
-    ["stage", { stage: (_entry: unknown, call: number) => (call === 0 ? AuditPortReply.Never() : undefined) }, "Written/StageFailed"],
-    ["commit", { commit: (_h: unknown, _e: unknown, call: number) => (call === 0 ? AuditPortReply.Never() : undefined) }, "Written/CommitFailed"],
+  for (const [label, script, outcome, shed] of [
+    ["stage", { stage: (_entry: unknown, call: number) => (call === 0 ? AuditPortReply.Never() : undefined) }, "Written/StageFailed", "Written/StageShed"],
+    ["commit", { commit: (_h: unknown, _e: unknown, call: number) => (call === 0 ? AuditPortReply.Never() : undefined) }, "Written/CommitFailed", "Written/CommitShed"],
   ] as const) {
     it.effect(`a ${label} past the deadline changes only the staging status and does not move the breaker`, () =>
       Effect.gen(function* () {
@@ -322,9 +322,335 @@ describe("AuditDecisionSinkLive — the deadline's boundaries", () => {
           yield* TestClock.adjust(PAST_DEADLINE);
           yield* Fiber.join(fiber);
           yield* DecisionSink.use((s) => s.record(decisionRecord({ evaluationId: "next" })));
-          assert.deepStrictEqual(sink.outcomes(), [outcome, "Written/Committed"]);
+          // The breaker the first staging timeout counted against, the stage's or the commit's, opened at threshold 1, so the next record's call of that kind is shed; the trail breaker stayed Closed.
+          assert.deepStrictEqual(sink.outcomes(), [outcome, shed]);
           assert.strictEqual(trail.written().length, 2, "the breaker stayed Closed");
         }).pipe(Effect.provide(sink.layer));
       }));
   }
+});
+
+describe("a live probe is not abandoned at the reset timeout (ADR-QD-158)", () => {
+  it.effect("a probe still running when the reset timeout passes settles, and its success closes the breaker", () =>
+    Effect.gen(function* () {
+      // The trail write itself is the slow probe: it is held from 5 s until the test lets it answer at 10 s, after the
+      // reset timeout passed and before its own 11 s deadline, so the probe outlives the reset and its success closes the breaker.
+      const started = yield* Latch.make();
+      const release = yield* Latch.make();
+      const trail = AuditTrailPortTest({
+        write: (_entry, call) =>
+          call === 0 ? AuditPortReply.Fail({ cause: "offline" }) : AuditPortReply.Held({ started, release }),
+      });
+      const staging = AuditStagingPortTest();
+      const sink = sinkOver(Layer.merge(trail.layer, staging.layer), {
+        failureThreshold: 1,
+        resetTimeoutMs: 5000,
+        storeCallTimeout: "6 seconds",
+      });
+
+      yield* Effect.gen(function* () {
+        yield* DecisionSink.use((s) => s.record(decisionRecord({ evaluationId: "opens" })));
+        yield* TestClock.adjust("5 seconds");
+        const probe = yield* forkRecord(decisionRecord({ evaluationId: "probe" }));
+        yield* started.await;
+        yield* TestClock.adjust("5 seconds");
+        yield* DecisionSink.use((s) => s.record(decisionRecord({ evaluationId: "while-the-probe-runs" })));
+        yield* release.open;
+        yield* Fiber.join(probe);
+        yield* DecisionSink.use((s) => s.record(decisionRecord({ evaluationId: "after" })));
+        assert.deepStrictEqual(
+          sink.outcomes(),
+          ["WriteFailed/Staged", "Skipped/Staged", "Written/Committed", "Written/Committed"],
+          "the probe's success closed the breaker",
+        );
+        assert.strictEqual(trail.written().length, 2);
+      }).pipe(Effect.provide(sink.layer));
+    }));
+});
+
+describe("a record does not wait on a staging store its breaker has shed (ADR-QD-219)", () => {
+  /** Yields ten times without moving the clock, then answers whether the fiber has settled; an unsettled one is interrupted. */
+  const settledWithoutTheClock = (fiber: Fiber.Fiber<Option.Option<void>>) =>
+    Effect.gen(function* () {
+      for (let turn = 0; turn < 10; turn++) yield* Effect.yieldNow;
+      const settled = fiber.pollUnsafe() !== undefined;
+      if (!settled) yield* Fiber.interrupt(fiber);
+      return settled;
+    });
+
+  it.effect("a hung stage: once the staging breaker is open, a record with the trail breaker open settles without waiting", () =>
+    Effect.gen(function* () {
+      // On the base the second record stages under no breaker of its own, so it waits the store's deadline; with the fix
+      // the stage breaker opened at the first timeout sheds that call.
+      const trail = trailBy((_entry, call) => (call === 0 ? AuditPortReply.Fail({ cause: "offline" }) : undefined));
+      const staging = AuditStagingPortTest({ stage: () => AuditPortReply.Never() });
+      const sink = sinkOver(Layer.merge(trail.layer, staging.layer), { failureThreshold: 1 });
+
+      yield* Effect.gen(function* () {
+        const first = yield* forkRecord(decisionRecord({ evaluationId: "trips-both" }));
+        yield* TestClock.adjust(PAST_DEADLINE);
+        yield* Fiber.join(first);
+        const fiber = yield* forkRecord(decisionRecord({ evaluationId: "after" }));
+        assert.isTrue(yield* settledWithoutTheClock(fiber), "the record waited on the staging store");
+        yield* Fiber.join(fiber);
+        assert.deepStrictEqual(sink.outcomes(), ["WriteFailed/StageFailed", "Skipped/StageShed"]);
+        assert.strictEqual(staging.stageCalls().length, 1, "the shed record never reached the staging store");
+      }).pipe(Effect.provide(sink.layer));
+    }));
+
+  it.effect("a hung commit: once the commit breaker is open, a record settles without waiting on commit", () =>
+    Effect.gen(function* () {
+      // On the base the second record commits under no breaker of its own, so it waits the store's deadline; with the fix
+      // the commit breaker opened at the first commit timeout sheds the second record's commit.
+      const trail = AuditTrailPortTest();
+      const staging = AuditStagingPortTest({ commit: () => AuditPortReply.Never() });
+      const sink = sinkOver(Layer.merge(trail.layer, staging.layer), { failureThreshold: 1 });
+
+      yield* Effect.gen(function* () {
+        const first = yield* forkRecord(decisionRecord({ evaluationId: "hung-commit" }));
+        yield* TestClock.adjust(PAST_DEADLINE);
+        yield* Fiber.join(first);
+        const fiber = yield* forkRecord(decisionRecord({ evaluationId: "after" }));
+        assert.isTrue(yield* settledWithoutTheClock(fiber), "the record waited on the staging store");
+        yield* Fiber.join(fiber);
+        assert.deepStrictEqual(sink.outcomes(), ["Written/CommitFailed", "Written/CommitShed"]);
+        assert.strictEqual(trail.written().length, 2);
+        assert.strictEqual(staging.stageCalls().length, 2);
+        assert.strictEqual(staging.commitCalls().length, 1);
+      }).pipe(Effect.provide(sink.layer));
+    }));
+
+  it.effect("a hung commit at the default failureThreshold: once the commit breaker is open, later records settle without waiting on commit", () =>
+    Effect.gen(function* () {
+      // With one breaker for both staging calls, each record's successful stage reset the count its failed commit had just
+      // raised, so above a threshold of one a hung commit never opened a breaker and every record waited the deadline; with
+      // a breaker of its own five commit failures open it at 29 s (the fifth commit started at 24 s), inside the 30 s reset.
+      const trail = AuditTrailPortTest();
+      const staging = AuditStagingPortTest({ commit: () => AuditPortReply.Never() });
+      const sink = sinkOver(Layer.merge(trail.layer, staging.layer));
+
+      yield* Effect.gen(function* () {
+        for (const evaluationId of ["hung-1", "hung-2", "hung-3", "hung-4", "hung-5"]) {
+          const fiber = yield* forkRecord(decisionRecord({ evaluationId }));
+          yield* TestClock.adjust(PAST_DEADLINE);
+          yield* Fiber.join(fiber);
+        }
+        for (const evaluationId of ["after-1", "after-2"]) {
+          const fiber = yield* forkRecord(decisionRecord({ evaluationId }));
+          assert.isTrue(yield* settledWithoutTheClock(fiber), "the record waited on the staging store");
+          yield* Fiber.join(fiber);
+        }
+        assert.deepStrictEqual(sink.outcomes(), [
+          "Written/CommitFailed",
+          "Written/CommitFailed",
+          "Written/CommitFailed",
+          "Written/CommitFailed",
+          "Written/CommitFailed",
+          "Written/CommitShed",
+          "Written/CommitShed",
+        ]);
+        assert.strictEqual(staging.stageCalls().length, 7, "the stage breaker stayed closed");
+        assert.strictEqual(staging.commitCalls().length, 5, "the shed commits never reached the staging store");
+        assert.strictEqual(trail.written().length, 7);
+      }).pipe(Effect.provide(sink.layer));
+    }));
+});
+
+describe("the probe's bound comes from the sink (ADR-QD-158)", () => {
+  it.effect("with staging wired, a claimed window is kept for one deadline, the write's", () =>
+    Effect.gen(function* () {
+      // The window begins at 1 s and is kept one deadline past the reset, to 8 s. The probe's write cannot be interrupted, so
+      // it outlives its 7 s deadline and still holds its claim; a window kept two deadlines would still be the probe's at 8 s,
+      // so the probe's late failure would reopen the breaker at 8.5 s and 9 s would be refused.
+      const probeStarted = yield* Latch.make();
+      const release = yield* Latch.make();
+      const trail = AuditTrailPortTest({
+        write: (_entry, call) =>
+          call === 0
+            ? AuditPortReply.Fail({ cause: "offline" })
+            : call === 1
+              ? AuditPortReply.HeldUninterruptibly({ started: probeStarted, release })
+              : undefined,
+      });
+      const staging = AuditStagingPortTest();
+      const sink = sinkOver(Layer.merge(trail.layer, staging.layer), {
+        failureThreshold: 1,
+        resetTimeoutMs: 1000,
+        storeCallTimeout: "6 seconds",
+      });
+
+      yield* Effect.gen(function* () {
+        const record = (evaluationId: string) =>
+          DecisionSink.use((s) => s.record(decisionRecord({ evaluationId })));
+        yield* record("opens");
+        yield* TestClock.adjust("1 second");
+        const probe = yield* forkRecord(decisionRecord({ evaluationId: "probe" }));
+        yield* probeStarted.await;
+        yield* TestClock.adjust("7 seconds"); // 8 s: the probe's deadline has passed, its write still runs
+        yield* record("at-one-deadline");
+        yield* TestClock.adjust("500 millis"); // 8.5 s
+        yield* release.open;
+        yield* Fiber.join(probe); // the probe's failure is for a window already reopened, and moves nothing
+        yield* TestClock.adjust("499 millis"); // 8.999 s
+        yield* record("just-inside-the-reopened-reset");
+        yield* TestClock.adjust("1 milli"); // 9 s
+        yield* record("next-probe");
+        assert.deepStrictEqual(sink.outcomes(), [
+          "WriteFailed/Staged",
+          "Skipped/Staged",
+          "WriteFailed/Staged",
+          "Skipped/Staged",
+          "Written/Committed",
+        ]);
+      }).pipe(Effect.ensuring(release.open), Effect.provide(sink.layer));
+    }));
+
+  /**
+   * The trail row's scene with the held, uninterruptible call on the staging store instead: call 0 of the scripted leg
+   * fails and opens its breaker at 0 s, call 1 is the 1 s probe, held from its 7 s deadline until 8.5 s. A window kept two
+   * deadlines would still be the probe's at 8 s, so its late failure would reopen the breaker at 8.5 s and 9 s would be
+   * shed; kept one, the breaker reopened at 8 s and 9 s is the next probe, which commits.
+   */
+  const heldStagingProbe = (
+    leg: (reply: (call: number) => AuditPortReply | undefined) => AuditStagingPortTestOptions,
+    expected: ReadonlyArray<string>,
+  ) =>
+    Effect.gen(function* () {
+      const probeStarted = yield* Latch.make();
+      const release = yield* Latch.make();
+      const reply = (call: number) =>
+        call === 0
+          ? AuditPortReply.Fail({ cause: "offline" })
+          : call === 1
+            ? AuditPortReply.HeldUninterruptibly({ started: probeStarted, release })
+            : undefined;
+      const staging = AuditStagingPortTest(leg(reply));
+      const sink = sinkOver(Layer.merge(AuditTrailPortTest().layer, staging.layer), {
+        failureThreshold: 1,
+        resetTimeoutMs: 1000,
+        storeCallTimeout: "6 seconds",
+      });
+
+      yield* Effect.gen(function* () {
+        const record = (evaluationId: string) =>
+          DecisionSink.use((s) => s.record(decisionRecord({ evaluationId })));
+        yield* record("opens");
+        yield* TestClock.adjust("1 second");
+        const probe = yield* forkRecord(decisionRecord({ evaluationId: "probe" }));
+        yield* probeStarted.await;
+        yield* TestClock.adjust("7 seconds"); // 8 s: the probe's deadline has passed, its call still runs
+        yield* record("at-one-deadline");
+        yield* TestClock.adjust("500 millis"); // 8.5 s
+        yield* release.open;
+        yield* Fiber.join(probe); // the probe's failure is for a window already reopened, and moves nothing
+        yield* TestClock.adjust("499 millis"); // 8.999 s
+        yield* record("just-inside-the-reopened-reset");
+        yield* TestClock.adjust("1 milli"); // 9 s
+        yield* record("next-probe");
+        assert.deepStrictEqual(sink.outcomes(), expected);
+      }).pipe(Effect.ensuring(release.open), Effect.provide(sink.layer));
+    });
+
+  it.effect("a held stage probe's claimed window is kept for one deadline, the stage's", () =>
+    heldStagingProbe(
+      (reply) => ({ stage: (_entry, call) => reply(call) }),
+      ["Written/StageFailed", "Written/StageShed", "Written/StageFailed", "Written/StageShed", "Written/Committed"],
+    ));
+
+  it.effect("a held commit probe's claimed window is kept for one deadline, the commit's", () =>
+    heldStagingProbe(
+      (reply) => ({ commit: (_handle, _entry, call) => reply(call) }),
+      ["Written/CommitFailed", "Written/CommitShed", "Written/CommitFailed", "Written/CommitShed", "Written/Committed"],
+    ));
+
+  it.effect("with staging wired, a claimed window is not aged out before one deadline", () =>
+    Effect.gen(function* () {
+      // A window aged out before one deadline would have reopened at 7.999 s, so 9.499 s would be the next probe.
+      const probeStarted = yield* Latch.make();
+      const release = yield* Latch.make();
+      const trail = AuditTrailPortTest({
+        write: (_entry, call) =>
+          call === 0
+            ? AuditPortReply.Fail({ cause: "offline" })
+            : call === 1
+              ? AuditPortReply.HeldUninterruptibly({ started: probeStarted, release })
+              : undefined,
+      });
+      const staging = AuditStagingPortTest();
+      const sink = sinkOver(Layer.merge(trail.layer, staging.layer), {
+        failureThreshold: 1,
+        resetTimeoutMs: 1000,
+        storeCallTimeout: "6 seconds",
+      });
+
+      yield* Effect.gen(function* () {
+        const record = (evaluationId: string) =>
+          DecisionSink.use((s) => s.record(decisionRecord({ evaluationId })));
+        yield* record("opens");
+        yield* TestClock.adjust("1 second");
+        const probe = yield* forkRecord(decisionRecord({ evaluationId: "probe" }));
+        yield* probeStarted.await;
+        yield* TestClock.adjust("6999 millis"); // 7.999 s
+        yield* record("inside-the-window");
+        yield* TestClock.adjust("501 millis"); // 8.5 s
+        yield* release.open;
+        yield* Fiber.join(probe); // the probe's failure is its own window's, and reopens the breaker at 8.5 s
+        yield* TestClock.adjust("999 millis"); // 9.499 s
+        yield* record("just-inside-the-reopened-reset");
+        yield* TestClock.adjust("1 milli"); // 9.5 s
+        yield* record("next-probe");
+        assert.deepStrictEqual(sink.outcomes(), [
+          "WriteFailed/Staged",
+          "Skipped/Staged",
+          "WriteFailed/Staged",
+          "Skipped/Staged",
+          "Written/Committed",
+        ]);
+      }).pipe(Effect.ensuring(release.open), Effect.provide(sink.layer));
+    }));
+
+  it.effect("with no deadline, a hung probe's window is kept one more cooldown, and the next probe writes", () =>
+    Effect.gen(function* () {
+      const probeStarted = yield* Latch.make();
+      const trail = trailBy((_entry, call) =>
+        call === 0
+          ? AuditPortReply.Fail({ cause: "offline" })
+          : call === 1
+            ? AuditPortReply.Latch({ latch: probeStarted })
+            : undefined,
+      );
+      const sink = sinkOver(trail.layer, {
+        failureThreshold: 1,
+        resetTimeoutMs: 5000,
+        storeCallTimeout: Duration.infinity,
+      });
+
+      yield* Effect.gen(function* () {
+        const record = (evaluationId: string) =>
+          DecisionSink.use((s) => s.record(decisionRecord({ evaluationId })));
+        yield* record("opens");
+        yield* TestClock.adjust("5 seconds");
+        const probe = yield* forkRecord(decisionRecord({ evaluationId: "hung-probe" }));
+        yield* probeStarted.await;
+        yield* TestClock.adjust("9999 millis"); // 14.999 s
+        yield* record("just-inside-the-window");
+        yield* TestClock.adjust("1 milli"); // 15 s: the claimed window has aged out
+        yield* record("at-the-limit");
+        yield* TestClock.adjust("4999 millis"); // 19.999 s
+        yield* record("just-inside-the-reopened-reset");
+        yield* TestClock.adjust("1 milli"); // 20 s
+        yield* record("next-probe");
+        yield* Fiber.interrupt(probe);
+        yield* record("after-the-hung-probe-is-gone");
+        assert.deepStrictEqual(sink.outcomes(), [
+          "WriteFailed/NotWired",
+          "Skipped/NotWired",
+          "Skipped/NotWired",
+          "Skipped/NotWired",
+          "Written/NotWired",
+          "Written/NotWired",
+        ]);
+        assert.strictEqual(trail.attempts(), 4);
+      }).pipe(Effect.provide(sink.layer));
+    }));
 });

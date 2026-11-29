@@ -51,7 +51,7 @@ import {
   subject,
   subjectId,
 } from "@qadi/core";
-import type { Matcher, MatcherContext } from "@qadi/core";
+import type { Matcher, MatcherContext, RuleEffect } from "@qadi/core";
 import { remedyEdits, satisfyingValue } from "../../src/model/Remedies.ts";
 import { NO_CUSTOM_PREDICATE_FIELD } from "../../src/model/SimulationFields.ts";
 import type { SimulationInput } from "../../src/model/SimulationInput.ts";
@@ -570,6 +570,43 @@ describe("remedyEdits — walking the tree", () => {
       ),
       ["with role editor"],
     );
+  });
+
+  /**
+   * A rule effect outside the closed union is a Deny (ADR-QD-213), so its row is not a Permit row
+   * and its condition gets no remedy, exactly as a `Deny` row's gets none. Each value is built
+   * through `JSON.parse`, never a cast, as a policy assembled in code can carry one (decode rejects it).
+   */
+  it("offers no remedy for a rule effect outside its closed union, as for a Deny row", () => {
+    const OUTSIDE_EFFECTS: ReadonlyArray<string | undefined> = [
+      '"Xor"',
+      '"deny"',
+      '""',
+      '"toString"',
+      '"constructor"',
+      '"__proto__"',
+      '"hasOwnProperty"',
+      "42",
+      "true",
+      "{}",
+      "null",
+      undefined,
+      '"permit"',
+    ];
+    for (const json of OUTSIDE_EFFECTS) {
+      const held: { readonly effect: RuleEffect } = JSON.parse(
+        json === undefined ? "{}" : `{"effect":${json}}`,
+      );
+      assert.deepStrictEqual(
+        labels(
+          rules([{ condition: hasRole("banned"), effect: held.effect }, permitWhen(hasRole("editor"))], {
+            combining: "DenyOverrides",
+          }),
+        ),
+        ["with role editor"],
+        json ?? "undefined",
+      );
+    }
   });
 
   it("proposes nothing for hasNotActed, whose remedy is a removal", () => {

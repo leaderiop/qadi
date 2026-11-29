@@ -29,7 +29,14 @@ import type { LostWord } from "./UnwrittenRow.ts";
 export type WritesLabel = "encode_failed" | "written" | "write_failed" | "skipped_open";
 
 /** `qadi_audit_staging_total`'s `outcome` values. */
-export type StagingLabel = "staged" | "failed" | "skipped_open" | "failed_open" | "commit_failed";
+export type StagingLabel =
+  | "staged"
+  | "failed"
+  | "skipped_open"
+  | "failed_open"
+  | "commit_failed"
+  | "stage_shed"
+  | "commit_shed";
 
 /** `qadi_audit_entries_lost_total`'s labels: what stopped the write, and what staging did. */
 export interface LostLabel {
@@ -61,18 +68,22 @@ interface StagingReport {
   readonly log: LogLine | undefined;
 }
 
-/** What stopped the trail write, as an unwritten line words it. */
+/** What stopped the trail write, as an unwritten line words it; "circuit breaker open" is the trail breaker's. */
 type NotWrittenBecause = "trail write failed" | "circuit breaker open";
 
 /** Why a lost entry's staging could not hold it, keyed by the row's word. */
 const LOST_CLAUSE: Record<LostWord, string> = {
   not_wired: "no staging port wired",
   failed: "staging failed",
+  shed: "stage breaker open",
 };
 const NOT_WRITTEN_STAGED_SUFFIX = "its staged copy is left for reconciliation";
 const COMMIT_FAILED =
   "audit staging commit failed: entry is durable in the trail, but its " +
   "staged copy will remain marked uncommitted in the staging store";
+const COMMIT_SHED =
+  "audit staging commit shed: entry is durable in the trail, but its " +
+  "staged copy will remain marked uncommitted in the staging store, because the commit breaker is open";
 
 // Builders, not literals: a `Match` arm returning an object literal infers
 // `string` for its labels, and the closed label unions are the point.
@@ -102,9 +113,12 @@ const writtenStagingReport: (self: WrittenStaging) => StagingReport = Match.type
   Match.tagsExhaustive({
     NotWired: () => stagingReport([], undefined),
     StageFailed: () => stagingReport(["failed"], undefined),
+    StageShed: () => stagingReport(["stage_shed"], undefined),
     Committed: () => stagingReport(["staged"], undefined),
     CommitFailed: (s) =>
       stagingReport(["staged", "commit_failed"], { level: "Warn", message: COMMIT_FAILED, cause: s.cause }),
+    CommitShed: () =>
+      stagingReport(["staged", "commit_shed"], { level: "Warn", message: COMMIT_SHED, cause: undefined }),
   }),
 );
 
@@ -113,6 +127,7 @@ const writeFailedStagingReport: (self: UnwrittenStaging) => StagingReport = Matc
     NotWired: (s) => stagingReport([], unwrittenLine("trail write failed", s)),
     Staged: (s) => stagingReport(["staged"], unwrittenLine("trail write failed", s)),
     StageFailed: (s) => stagingReport(["failed"], unwrittenLine("trail write failed", s)),
+    StageShed: (s) => stagingReport(["stage_shed"], unwrittenLine("trail write failed", s)),
   }),
 );
 
@@ -121,6 +136,7 @@ const skippedStagingReport: (self: UnwrittenStaging) => StagingReport = Match.ty
     NotWired: (s) => stagingReport(["skipped_open"], unwrittenLine("circuit breaker open", s)),
     Staged: (s) => stagingReport(["staged"], unwrittenLine("circuit breaker open", s)),
     StageFailed: (s) => stagingReport(["failed_open"], unwrittenLine("circuit breaker open", s)),
+    StageShed: (s) => stagingReport(["stage_shed"], unwrittenLine("circuit breaker open", s)),
   }),
 );
 
@@ -153,7 +169,7 @@ export const outcomePath: (self: AuditWriteOutcome) => string = Match.type<Audit
 
 /**
  * Records received, by what became of them. Every record `record()` is handed
- * is counted exactly once, including those the breaker refused (`skipped_open`)
+ * is counted exactly once, including those the trail breaker refused (`skipped_open`)
  * — module scope, like every `qadi_*` metric (ADR-QD-123). Read it through
  * {@link WRITES_COUNTERS}: the untagged base reads zero and registers a
  * phantom series, so it is deliberately not exported.
@@ -169,6 +185,13 @@ export const WRITES_COUNTERS: Record<WritesLabel, Metric.Counter<number>> = {
   skipped_open: Metric.withAttributes(writesTotal, { outcome: "skipped_open" }),
 };
 
+/**
+ * The staging outcomes, stage and commit alike, shed ones included, one series per
+ * {@link StagingLabel}.
+ *
+ * Its description string predates the commit and shed words and stays, because it is part
+ * of the registry key (ADR-QD-123).
+ */
 const stagingTotal = Metric.counter("qadi_audit_staging_total", {
   description: "AuditStagingPort.stage attempts, tagged by outcome.",
 });
@@ -180,13 +203,17 @@ const stagingTotal = Metric.counter("qadi_audit_staging_total", {
  *   attempted. The entry is recoverable through the trail only if that write
  *   then succeeds; if it fails, it is lost, and `WriteFailed.StageFailed` logs
  *   and counts it as such.
- * - `failed_open`: `stage()` failed while the breaker was Open, so neither
+ * - `failed_open`: `stage()` failed while the trail breaker was Open, so neither
  *   staging nor the trail will ever hold the entry. Kept distinct from
  *   `failed` because the operator responses differ: that one says "staging is
  *   unhealthy", this one says "this entry is gone".
  * - `commit_failed`: a `commit` raised, typed or defect. A staging-side cleanup
  *   failure, not a compliance-record loss: `commit` only runs after the trail
  *   write succeeded, so the entry is already durable.
+ * - `stage_shed`: the stage breaker was open, so `stage()` was never
+ *   attempted, whatever the trail did.
+ * - `commit_shed`: the commit breaker was open, so `commit` was never
+ *   attempted. Like `commit_failed`, the entry is already durable in the trail.
  */
 export const STAGING_COUNTERS: Record<StagingLabel, Metric.Counter<number>> = {
   staged: Metric.withAttributes(stagingTotal, { outcome: "staged" }),
@@ -194,6 +221,8 @@ export const STAGING_COUNTERS: Record<StagingLabel, Metric.Counter<number>> = {
   skipped_open: Metric.withAttributes(stagingTotal, { outcome: "skipped_open" }),
   failed_open: Metric.withAttributes(stagingTotal, { outcome: "failed_open" }),
   commit_failed: Metric.withAttributes(stagingTotal, { outcome: "commit_failed" }),
+  stage_shed: Metric.withAttributes(stagingTotal, { outcome: "stage_shed" }),
+  commit_shed: Metric.withAttributes(stagingTotal, { outcome: "commit_shed" }),
 };
 
 const entriesLostTotal = Metric.counter("qadi_audit_entries_lost_total", {
@@ -204,10 +233,12 @@ export const LOST_COUNTERS: Record<LostLabel["after"], Record<LostLabel["staging
   write_failed: {
     not_wired: Metric.withAttributes(entriesLostTotal, { after: "write_failed", staging: "not_wired" }),
     failed: Metric.withAttributes(entriesLostTotal, { after: "write_failed", staging: "failed" }),
+    shed: Metric.withAttributes(entriesLostTotal, { after: "write_failed", staging: "shed" }),
   },
   skipped_open: {
     not_wired: Metric.withAttributes(entriesLostTotal, { after: "skipped_open", staging: "not_wired" }),
     failed: Metric.withAttributes(entriesLostTotal, { after: "skipped_open", staging: "failed" }),
+    shed: Metric.withAttributes(entriesLostTotal, { after: "skipped_open", staging: "shed" }),
   },
 };
 

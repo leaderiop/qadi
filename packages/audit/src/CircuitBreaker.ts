@@ -1,6 +1,7 @@
 /**
- * A half-open circuit breaker that admits, guards and settles one write at a
- * time, protecting `AuditTrailPort.write` from a caller's store being down.
+ * A half-open circuit breaker that admits, guards and settles one store call at a
+ * time, protecting one kind of audit store call (the trail's write, or staging's
+ * stage or commit) from a caller's store being down.
  *
  * The probe protocol is this module's own detail: read status, claim the one
  * half-open probe, re-read on a lost claim, settle the outcome, and release an
@@ -44,12 +45,18 @@
  * is recorded. `status`'s own age-out check is the last fallback — so none of
  * these can wedge the breaker `HalfOpen` forever.
  *
+ * **The age-out is the last fallback, not the probe's deadline.** A half-open
+ * window ages out `resetTimeoutMs` after it began, or `resetTimeoutMs` plus the
+ * probe bound once its probe is claimed, so a probe that is still running is not
+ * abandoned and its success is not dropped, and one that never settles is still
+ * released (ADR-QD-158).
+ *
  * Package-private: not exported from the barrel or any entry point
  * (ADR-QD-099); this module is assembly-internal.
  */
 import * as Clock from "effect/Clock";
 import * as Data from "effect/Data";
-import type * as Duration from "effect/Duration";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Exit from "effect/Exit";
@@ -81,6 +88,32 @@ export interface CircuitBreakerOptions {
    * as `Duration` keeps it, and must come to whole milliseconds.
    */
   readonly resetTimeoutMs: Duration.Input;
+  /**
+   * How long a half-open probe can run before its permit's `attempt` settles.
+   *
+   * The caller that makes the store calls states it (the sink, from its deadline
+   * and the calls a probe makes), so the breaker holds no opinion of its own. A
+   * claimed half-open window is kept this much longer than an unclaimed one, so a
+   * probe that is still running is not abandoned at `resetTimeoutMs` and its
+   * success is not dropped (ADR-QD-158).
+   *
+   * Resolved once, rounded up to whole milliseconds and capped at
+   * `Number.MAX_SAFE_INTEGER`; `Duration.infinity` (no bound) gives a claimed
+   * window one more `resetTimeoutMs`. The sink passes its checked `storeCallTimeout`,
+   * because each permit covers one store call (ADR-QD-219); a breaker built directly
+   * in a test passes `Duration.zero`. It is not checked, because only that checked
+   * deadline (a positive duration or `Duration.infinity`) or a test's `Duration.zero`
+   * reaches it.
+   */
+  readonly probeBound: Duration.Duration;
+  /**
+   * The frequency this breaker announces each status it moves to.
+   *
+   * The sink builds one breaker per kind of store call (the trail write, the stage, the
+   * commit), each told its own metric so a dashboard tells them apart; the metric is declared once at module scope and passed in, so a breaker
+   * declares nothing of its own (ADR-QD-123, ADR-QD-219).
+   */
+  readonly transitions: Metric.Frequency;
 }
 
 /** No write this time: the breaker is Open, or another caller holds this half-open window's probe. */
@@ -108,7 +141,8 @@ export type Permit = Refused | Admitted;
 export interface CircuitBreaker {
   /**
    * Current status, transitioning `Open` to `HalfOpen` as a side effect of
-   * the read once `resetTimeoutMs` has elapsed — that transition only ever
+   * the read once `resetTimeoutMs` has elapsed, and reopening a half-open window
+   * at its limit (see the module header) — that transition only ever
    * matters at the moment something is about to ask "should I attempt a
    * write", so there is no separate ambient timer to keep in sync.
    */
@@ -121,7 +155,9 @@ export interface CircuitBreaker {
    * and must behave as though the breaker were still `Open`. Without this,
    * `Qadi.ts`'s `filter`/`filterStream` fan-out would let a recovering store
    * receive the whole fan-out the instant `resetTimeoutMs` elapses, not the
-   * one trial write half-open's own name promises.
+   * one trial write half-open's own name promises. A claim made at or past the
+   * unclaimed window's `resetTimeoutMs` reopens the window and is lost, so that
+   * caller is refused too.
    *
    * **A lost claim has two causes** a single `Refused` fallback would
    * conflate (ticket #46): another caller holds this window's slot (still
@@ -137,7 +173,8 @@ export interface CircuitBreaker {
    * settled the window, so a finalizer after a normal completion cannot
    * double-transition the state or restart the reset-timeout window. A `use`
    * that succeeds without calling `attempt` on a probe permit leaves the claim
-   * to `status`'s age-out.
+   * to `status`'s age-out, `resetTimeoutMs` plus the probe bound after the
+   * window began.
    *
    * `attempt` records only its first outcome per permit, and only toward the
    * window that admitted it: a write admitted before a trip and settling after
@@ -190,6 +227,8 @@ export type Event = Observe | Success | Failure | Claim | Release;
 export interface Rules {
   readonly failureThreshold: number;
   readonly resetTimeoutMillis: number;
+  /** Whole, non-negative milliseconds a claimed half-open window is kept past `resetTimeoutMillis`. */
+  readonly probeBoundMillis: number;
 }
 
 export interface Transition {
@@ -218,13 +257,18 @@ const ENTER: Record<CircuitBreakerStatus, (generation: number, now: number) => S
 };
 
 // Defense in depth alongside the release finalizer (ticket #38 / H4): a
-// half-open window that has outlived `resetTimeoutMillis` without resolving is
-// reopened on the next read, rather than left to wedge forever.
+// half-open window ages out `resetTimeoutMillis` after it began, or
+// `resetTimeoutMillis + probeBoundMillis` once its probe is claimed, and is
+// reopened on the next read. A probe that is still running is never abandoned,
+// and one that never settles is still released rather than left to wedge forever.
 const observeState: (state: State) => Arm = Match.type<State>().pipe(
   Match.tagsExhaustive({
     Closed: (closed): Arm => () => closed,
     HalfOpen: (halfOpen): Arm => (now, rules) =>
-      now - halfOpen.halfOpenAt < rules.resetTimeoutMillis ? halfOpen : "Open",
+      now - halfOpen.halfOpenAt <
+      rules.resetTimeoutMillis + (halfOpen.probeClaimed ? rules.probeBoundMillis : 0)
+        ? halfOpen
+        : "Open",
     Open: (open): Arm => (now, rules) =>
       now - open.openedAt < rules.resetTimeoutMillis ? open : "HalfOpen",
   }),
@@ -256,18 +300,24 @@ const failureState: (state: State) => (rules: Rules) => Move = Match.type<State>
   }),
 );
 
-const claimState: (state: State) => Move = Match.type<State>().pipe(
+// An unclaimed window is claimed in place only while it is inside its own
+// `resetTimeoutMillis`; at or past that limit the claim reopens the window and is
+// lost (ADR-QD-158), so a late claim cannot start a probe the age-out would
+// already have released.
+const claimState: (state: State) => Arm = Match.type<State>().pipe(
   Match.tagsExhaustive({
-    Closed: (closed): Move => closed,
-    Open: (open): Move => open,
-    HalfOpen: (halfOpen): Move =>
+    Closed: (closed): Arm => () => closed,
+    Open: (open): Arm => () => open,
+    HalfOpen: (halfOpen): Arm => (now, rules) =>
       halfOpen.probeClaimed
         ? halfOpen
-        : new StateHalfOpen({
-            generation: halfOpen.generation,
-            halfOpenAt: halfOpen.halfOpenAt,
-            probeClaimed: true,
-          }),
+        : now - halfOpen.halfOpenAt < rules.resetTimeoutMillis
+          ? new StateHalfOpen({
+              generation: halfOpen.generation,
+              halfOpenAt: halfOpen.halfOpenAt,
+              probeClaimed: true,
+            })
+          : "Open",
   }),
 );
 
@@ -284,7 +334,7 @@ const decide: (event: Event) => Decide = Match.type<Event>().pipe(
     Observe: (): Decide => (state, now, rules) => observeState(state)(now, rules),
     Success: (): Decide => (state) => successState(state),
     Failure: (): Decide => (state, _now, rules) => failureState(state)(rules),
-    Claim: (): Decide => (state) => claimState(state),
+    Claim: (): Decide => (state, now, rules) => claimState(state)(now, rules),
     Release: (): Decide => (state) => releaseState(state),
   }),
 );
@@ -323,6 +373,21 @@ export const step =
       : { next: move, announced: undefined };
   };
 
+/**
+ * The bound a claimed half-open window is kept past `resetTimeoutMillis`, in whole milliseconds.
+ *
+ * A sub-millisecond bound rounds up so it never shortens the window, and the
+ * answer is capped at `Number.MAX_SAFE_INTEGER`, so it is always a safe integer
+ * and no `Infinity` reaches a sum of limits. That sum of two such terms may pass
+ * the safe integers, which is harmless: it is only compared with an elapsed time.
+ * A non-finite bound answers one more cooldown: a probe with no deadline cannot be
+ * told from a hung one, and a hung probe must still be released (ADR-QD-158).
+ */
+export const probeBoundMillisOf = (bound: Duration.Duration, resetTimeoutMillis: number): number =>
+  Duration.isFinite(bound)
+    ? Math.min(Math.ceil(Duration.toMillis(bound)), Number.MAX_SAFE_INTEGER)
+    : resetTimeoutMillis;
+
 /** What one event did, as `run` answers it: the state it found and the state it left. */
 interface Moved {
   readonly before: State;
@@ -330,7 +395,9 @@ interface Moved {
 }
 
 /**
- * Every `CircuitBreakerStatus` — {@link transitionsTotal}'s closed domain.
+ * Every `CircuitBreakerStatus` — {@link trailBreakerTransitionsTotal}'s,
+ * {@link stageBreakerTransitionsTotal}'s and {@link commitBreakerTransitionsTotal}'s
+ * closed domain.
  *
  * A `Record<CircuitBreakerStatus, true>` rather than an array literal, the
  * `EvaluationMetrics.ts` `*_BY_TAG` idiom: TypeScript requires every key
@@ -350,6 +417,8 @@ const CIRCUIT_BREAKER_STATUSES: ReadonlyArray<CircuitBreakerStatus> = Record.key
 
 /**
  * Circuit breaker state transitions, by the state transitioned to.
+ *
+ * This is the trail breaker's; the stage and commit breakers report to their own.
  *
  * **A tagged frequency, not a `0 = Closed, 1 = HalfOpen, 2 = Open` gauge**
  * (issue #107). The gauge encoded state as a number a reader could only
@@ -374,8 +443,32 @@ const CIRCUIT_BREAKER_STATUSES: ReadonlyArray<CircuitBreakerStatus> = Record.key
  * second time series to diff against, is churn: how many times has this
  * breaker gone `Open`, not just whether it is `Open` at this instant.
  */
-export const transitionsTotal = Metric.frequency("qadi_audit_circuit_breaker_transitions_total", {
+export const trailBreakerTransitionsTotal = Metric.frequency("qadi_audit_circuit_breaker_transitions_total", {
   description: "Circuit breaker state transitions, by the state transitioned to.",
+  preregisteredWords: CIRCUIT_BREAKER_STATUSES,
+});
+
+/**
+ * The stage breaker's state transitions, by the state transitioned to.
+ *
+ * A declaration of its own rather than a label on {@link trailBreakerTransitionsTotal}, so a
+ * dashboard reading the trail's series keeps reading it unchanged. Re-declaring the trail's
+ * id with another description would read zero, because the registry keys on the
+ * description (ADR-QD-219).
+ */
+export const stageBreakerTransitionsTotal = Metric.frequency("qadi_audit_stage_circuit_breaker_transitions_total", {
+  description: "Stage circuit breaker state transitions, by the state transitioned to.",
+  preregisteredWords: CIRCUIT_BREAKER_STATUSES,
+});
+
+/**
+ * The commit breaker's state transitions, by the state transitioned to.
+ *
+ * A declaration of its own for the reason {@link stageBreakerTransitionsTotal} is one: a
+ * dashboard tells the three breakers apart by series (ADR-QD-219).
+ */
+export const commitBreakerTransitionsTotal = Metric.frequency("qadi_audit_commit_circuit_breaker_transitions_total", {
+  description: "Commit circuit breaker state transitions, by the state transitioned to.",
   preregisteredWords: CIRCUIT_BREAKER_STATUSES,
 });
 
@@ -383,10 +476,13 @@ export const transitionsTotal = Metric.frequency("qadi_audit_circuit_breaker_tra
  * Emits the transition-frequency update for a status this call actually
  * caused — never called for a `Ref.modify` that left status unchanged, so
  * reading `status` while already half-open does not re-count a transition
- * that happened on an earlier call.
+ * that happened on an earlier call. It updates the metric the breaker was
+ * given, and no other.
  */
-const announceTransition = (to: CircuitBreakerStatus): Effect.Effect<void> =>
-  Metric.update(transitionsTotal, to);
+const announceTransition = (
+  transitions: Metric.Frequency,
+  to: CircuitBreakerStatus,
+): Effect.Effect<void> => Metric.update(transitions, to);
 
 export const makeCircuitBreaker = Effect.fn("qadi.audit.makeCircuitBreaker")(function* (
   options: CircuitBreakerOptions,
@@ -400,7 +496,9 @@ export const makeCircuitBreaker = Effect.fn("qadi.audit.makeCircuitBreaker")(fun
 
   const ref = yield* Ref.make<State>(new StateClosed({ generation: 0, consecutiveFailures: 0 }));
 
-  const transition = step({ failureThreshold, resetTimeoutMillis });
+  const probeBoundMillis = probeBoundMillisOf(options.probeBound, resetTimeoutMillis);
+
+  const transition = step({ failureThreshold, resetTimeoutMillis, probeBoundMillis });
 
   /**
    * Applies one event to `ref` through `step`: every event reads and writes `ref`
@@ -423,7 +521,7 @@ export const makeCircuitBreaker = Effect.fn("qadi.audit.makeCircuitBreaker")(fun
           return [[{ before, next }, announced], next];
         },
       );
-      if (announced !== undefined) yield* announceTransition(announced);
+      if (announced !== undefined) yield* announceTransition(options.transitions, announced);
       return moved;
     });
 
@@ -444,10 +542,19 @@ export const makeCircuitBreaker = Effect.fn("qadi.audit.makeCircuitBreaker")(fun
 
   // The claim is one step: the check and the claim are one atomic `Ref.modify`, so
   // two concurrent callers cannot both believe they hold the one probe slot. Won
-  // exactly when the state changed; answers the window's generation then.
+  // only when the state changed and the window it left was half-open; answers the
+  // window's generation then. A claim that found the window aged out reopened it,
+  // and is lost.
+  //
+  // `admit` observes and claims in two separate reads of the clock, and the claim
+  // applies the unclaimed age-out against its own read. When the clock passes
+  // `halfOpenAt + resetTimeoutMillis` between the two, the claim is lost, `admit`
+  // answers `Refused`, and the next `record` finds a fresh window. Only a
+  // `resetTimeoutMs` of a few milliseconds, within one scheduler tick of the gap
+  // between the reads, makes that likely.
   const claimProbe: Effect.Effect<number | undefined> = run(new Claim()).pipe(
     Effect.map(({ before, next }): number | undefined =>
-      Equal.equals(before, next) ? undefined : next.generation,
+      next._tag === "HalfOpen" && !Equal.equals(before, next) ? next.generation : undefined,
     ),
   );
 

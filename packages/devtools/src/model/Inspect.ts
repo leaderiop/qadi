@@ -77,6 +77,15 @@ export interface InspectNode {
   /** Why, when the trace gave a reason. A denial always carries one. */
   readonly reason: string | undefined;
   /**
+   * True when this node's evaluation denied and its answer could not be established.
+   *
+   * Read from the aligned node's trace mark (`Trace.undetermined`), never from `reason`:
+   * the wording of a reason is not a contract a reader may parse (INV-QD-040, ADR-QD-214).
+   * It is a flag beside `status` rather than a fourth `NodeStatus`, because the node is
+   * still `Denied`; a reviewer needs to see the refusal and that it was not a "no".
+   */
+  readonly undetermined: boolean;
+  /**
    * Fields visible when this node allowed.
    *
    * `undefined` is the **top** of the lattice and means *all fields*, not none
@@ -116,6 +125,8 @@ export const inspect = (policy: Policy, trace: Trace | undefined): InspectNode =
     ...shapeOf(node.explanation),
     status: statusOf(node.trace),
     reason: node.trace?.reason,
+    undetermined:
+      node.trace !== undefined && !node.trace.allowed && node.trace.undetermined === true,
     visibleFields: node.trace?.visibleFields,
     obligations: node.trace?.obligations ?? [],
     effect: node.effect,

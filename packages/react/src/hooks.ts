@@ -12,10 +12,11 @@ import { useAtomSuspense } from "@effect/atom-react/Hooks";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import type { GateInstance } from "./GateWriter.ts";
 import type { DecisionResult } from "./DecisionOutcome.ts";
+import { subjectPending } from "./DecisionOutcome.ts";
 import type { AskedQuestion } from "./QuestionBook.ts";
 import { useAtomValue, useQadiContext } from "./QadiProvider.tsx";
 import type { ClientDecision } from "./SeededDecision.ts";
-import { useGate, useGates } from "./useGate.ts";
+import { useGate, useGateScope, useGates } from "./useGate.ts";
 
 /** The subject under authorization, or `undefined` while it is still loading. */
 export const useSubject = (): AuthSubject | undefined => {
@@ -60,10 +61,20 @@ export const useCan = (policy: Policy, resource?: Resource): boolean =>
  * as a hidden button.
  */
 export const useDecisionSuspense = (policy: Policy, resource?: Resource): ClientDecision => {
-  // `useGate` both registers this instance and opens the atom this hook suspends
-  // on, so the question is opened once; its own `result` read is unused here,
-  // `useAtomSuspense` below does the actual suspending read of the same atom.
+  // `useGate` both registers this instance and opens the gate's atom, so the question is
+  // opened once; its own `result` read is unused here, `useAtomSuspense` below does the
+  // actual suspending read.
   const { atom } = useGate("useDecisionSuspense", policy, resource);
+  const scope = useGateScope("useDecisionSuspense");
+  const held = useAtomValue(scope.atoms.subject);
+  // While a subject change is pending it reads the decision asked for the provider's
+  // subject, so it suspends until that subject's own answer settles, never returns the
+  // previous subject's, and waits on no commit: the provider's effect that writes the
+  // subject does not run for every tree that suspends (ADR-QD-218). Not pending, it reads
+  // the gate's atom as before.
+  const read = subjectPending(scope.subject, held)
+    ? scope.subjectDecision({ policy, resource }, scope.subject)
+    : atom;
   // Replaces `settled.ts`'s hand-rolled Suspense-race fix with
   // `@effect/atom-react`'s own `useAtomSuspense` — closed, not experimental;
   // see ADR-QD-014's Reversal section for why. `suspendOnWaiting: true`
@@ -71,7 +82,7 @@ export const useDecisionSuspense = (policy: Policy, resource?: Resource): Client
   // the library's default only suspends on `Initial`, not on `waiting`. This is
   // the one read of a result `outcomeOf` delegates rather than performs, and
   // `DecisionOutcome.ts`'s module comment says why (ARCH-14 D-14-e).
-  return useAtomSuspense(atom, { suspendOnWaiting: true }).value;
+  return useAtomSuspense(read, { suspendOnWaiting: true }).value;
 };
 
 /**

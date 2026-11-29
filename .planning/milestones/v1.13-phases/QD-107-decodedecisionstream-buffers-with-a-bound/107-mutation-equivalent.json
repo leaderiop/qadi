@@ -1,0 +1,23 @@
+[
+  {
+    "file": "packages/core/src/DecisionStream.ts",
+    "line": 324,
+    "mutatorName": "ConditionalExpression",
+    "replacement": "false",
+    "argument": "`else if (messages.length < capacity) messages.push(entry)` with its condition false, so every message takes the ring write `messages[oldest] = entry; oldest = (oldest + 1) % capacity`. Before the n-th write (n at most capacity) the code holds n-1 messages with `oldest` 0, the mutant holds n-1 messages with `oldest` n-1, which is `messages.length`, so its write lands at the same index the code's push does; after it `oldest` is n (or 0 at n = capacity), where `frames()` reads `messages.slice(oldest)` as empty and `messages.slice(0, oldest)` as the whole ring, the same list in the same order, and at capacity both have `oldest` 0. From then on both overwrite index `oldest` and advance it the same way. So for every sequence of `hold` calls, `frames()` and what `release` clears are the same."
+  },
+  {
+    "file": "packages/core/src/DecisionStream.ts",
+    "line": 335,
+    "mutatorName": "EqualityOperator",
+    "replacement": "entry.at <= at",
+    "argument": "`messagesBefore(at)` is called with the `at` of a backlog entry or with infinity, and compares it with the `at` of a kept message. `at` is `arrived`, a counter taken once per `hold` and incremented after it, so no two held entries, backlog or message, share one, and infinity equals none: `entry.at < at` and `entry.at <= at` differ only when the two are equal, which no sequence of `hold` calls produces."
+  },
+  {
+    "file": "packages/core/src/DecisionStream.ts",
+    "line": 370,
+    "mutatorName": "ObjectLiteral",
+    "replacement": "{}",
+    "argument": "The collector's `state` initialiser with its three fields removed. The fields are read only as `state.live` and `state.synced` in a truthiness test and `state.ended !== undefined`; the code starts them at `false`, `false` and `undefined`, the mutant leaves all three `undefined`, which tests the same way each time (`undefined` is falsy, and `ended` is `undefined` in both), and every later write sets the field outright. No input can tell the two apart; only the type annotation, which a mutant does not compile against, names a difference."
+  }
+]

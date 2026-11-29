@@ -64,11 +64,15 @@ test("decodeRecord is required, and decoding needs a Scope and cannot fail", () 
   expect<{ readonly syncTimeout: Duration.Input }>().type.not.toBeAssignableTo<Options>();
   expect<{ readonly syncTimeout: Duration.Input; readonly decodeRecord: typeof decodeRecord }>()
     .type.toBeAssignableTo<Options>();
+  expect<{ readonly capacity: number; readonly decodeRecord: typeof decodeRecord }>().type.toBeAssignableTo<Options>();
   expect<undefined>().type.not.toBeAssignableTo<Options>();
   expect(decodeDecisionStream(frames, { decodeRecord })).type.toBe<
     Effect.Effect<DecisionStreamRead, never, Scope.Scope>
   >();
   expect(decodeDecisionStream(frames, { decodeRecord, syncTimeout: "1 second" })).type.toBe<
+    Effect.Effect<DecisionStreamRead, never, Scope.Scope>
+  >();
+  expect(decodeDecisionStream(frames, { decodeRecord, capacity: 3 })).type.toBe<
     Effect.Effect<DecisionStreamRead, never, Scope.Scope>
   >();
 });

@@ -1,21 +1,33 @@
 @wire-versions @REQ-QD-032
-Feature: A decision record is read from wire version 2, and refused from any other
+Feature: A decision record is read from wire versions 2 and 3, and refused from any other
 
   A decision record leaves one process and is read by another: a devtools
   panel, an aggregator, a compliance review reading an audit row later. The
   two may run different releases, so the wire is versioned and a reader says
-  which version it was handed. Since 0.11.0 one version is read: version 2. A
-  record written before 0.10 — version 1, with no version at all — is refused
-  as an unsupported version and never upgraded, because the fix is to
-  re-encode it with 0.10.x or upgrade its sender. A record from a newer
-  release is refused the same way, because the fix is to upgrade the reader.
-  Neither is refused as malformed, and no record is given an outcome or a
-  subject its sender did not send.
+  which version it was handed. Versions 2 and 3 are read and version 3 is
+  written: version 3 added the mark a trace carries when a denial could not
+  be established, and a version-2 record, which has no mark, is read as
+  established. A record written before 0.10 — version 1, with no version at
+  all — is refused as an unsupported version and never upgraded, because the
+  fix is to re-encode it with 0.10.x or upgrade its sender. A record from a
+  newer release is refused the same way, because the fix is to upgrade the
+  reader. Neither is refused as malformed, and no record is given an outcome
+  or a subject its sender did not send.
 
   Scenario: A record from this version is read
     Given a failed decision record carried as wire version 2
     When the record is read
     Then it is read as the record that was sent
+
+  Scenario: A record of version 2 still reads, as established
+    Given a denied decision record carried as wire version 2
+    When the record is read
+    Then it is read as a denial no node of whose trace is marked undetermined
+
+  Scenario: A record whose trace could not be established reads back with its mark
+    Given a denied decision record carried as wire version 3 whose trace could not be established
+    When the record is read
+    Then it is read as a denial whose trace is marked undetermined at its root and at its row's condition
 
   Scenario: A newer sender's extra envelope field is ignored
     Given a failed decision record carried as wire version 2
@@ -40,7 +52,7 @@ Feature: A decision record is read from wire version 2, and refused from any oth
 
   Scenario: A record of an unknown version is refused as unsupported, not as malformed
     Given a failed decision record carried as wire version 2
-    And the sender marked it as wire version 3
+    And the sender marked it as wire version 4
     When the record is read
     Then it is refused as an unsupported version
 
@@ -54,8 +66,8 @@ Feature: A decision record is read from wire version 2, and refused from any oth
     When the audit row is read back
     Then it is read as the record that was sent
 
-  Scenario: This version writes wire version 2, with the outcome as one tagged value
+  Scenario: This version writes wire version 3, with the outcome as one tagged value
     Given a failed decision record
     When it is written
-    Then the bytes are wire version 2, naming the outcome "Failed"
+    Then the bytes are wire version 3, naming the outcome "Failed"
     And they read back as the record that was sent

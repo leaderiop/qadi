@@ -236,9 +236,9 @@ describe("SignatureHistory", () => {
       }));
 
     it("a request with no key would fail the read with the port's own error, never answer an empty list", () => {
-      // No typed `SubjectId`/`ResourceId` pair can be refused (both are
-      // strings), so only an untyped caller reaches the fixture's refusal
-      // branch (the fixture-entry test below). What it answers is pinned here: the port's
+      // A typed `SubjectId`/`ResourceId` pair is refused only when its strings
+      // are too long to key within the port's bound; every other refusal needs an
+      // untyped caller (the fixture-entry test below). What it answers is pinned here: the port's
       // typed error carrying the refusal's sentence. An empty list would deny
       // `hasSignature` and grant `not(...)`.
       const asked = { subjectId: makeSubjectId("alice"), resourceId: makeResourceId("doc-1") };
@@ -821,4 +821,18 @@ describe("a signature row with one field that cannot be read", () => {
   it.effect("a row whose keyId cannot be read is refused naming keyId", () =>
     refusesNaming("keyId"),
   );
+});
+
+describe("a signature history fixture asked a request too large to key", () => {
+  it.effect("fails with its typed error naming the refusal, too large to key", () =>
+    Effect.gen(function* () {
+      const error = yield* Effect.flip(
+        SignatureHistory.signaturesFor({
+          subjectId: makeSubjectId("x".repeat(300_000)),
+          resourceId: makeResourceId("doc-1"),
+        }).pipe(Effect.provide(signatureHistoryFromSignatures([]))),
+      );
+      assert.strictEqual(error._tag, "SignatureHistoryUnavailable");
+      assert.include(causeText(error), "too large to key within 262144 code units");
+    }));
 });

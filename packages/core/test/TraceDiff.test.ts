@@ -3,6 +3,7 @@ import * as FastCheck from "fast-check";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { AttributeResolver } from "../src/AttributeResolver.ts";
+import { renderTrace } from "../src/Decision.ts";
 import type { Trace } from "../src/Decision.ts";
 import { evaluate } from "../src/Evaluate.ts";
 import * as M from "../src/Matcher.ts";
@@ -111,6 +112,62 @@ describe("diffTraces", () => {
       assert.strictEqual(diff[0]?._tag, "ReasonChanged");
       assert.isUndefined(flippedAt(a.trace, b.trace));
     }).pipe(Effect.provide(testLayer(subjectWith({})))));
+
+  describe("the undetermined mark (ADR-QD-214)", () => {
+    const denied = baseTrace({ allowed: false, reason: "no" });
+    const marked: Trace = { ...denied, undetermined: true };
+
+    it("a mark-only change is one UndeterminedChanged, with booleans", () => {
+      assert.deepStrictEqual(diffTraces(marked, denied), [
+        {
+          _tag: "UndeterminedChanged",
+          path: [],
+          policyTag: "HasPermission",
+          before: true,
+          after: false,
+        },
+      ]);
+      assert.deepStrictEqual(
+        diffTraces(denied, marked).map((d) => d._tag === "UndeterminedChanged" && [d.before, d.after]),
+        [[false, true]],
+      );
+    });
+
+    it("two identical marked traces differ nowhere", () => {
+      assert.deepStrictEqual(diffTraces(marked, { ...marked }), []);
+    });
+
+    it("a nested mark-only change is reported at its path", () => {
+      const parent = (child: Trace): Trace =>
+        baseTrace({ policyTag: "AllOf", allowed: false, reason: "no", children: [child] });
+      assert.deepStrictEqual(diffTraces(parent(denied), parent(marked)), [
+        {
+          _tag: "UndeterminedChanged",
+          path: [0],
+          policyTag: "HasPermission",
+          before: false,
+          after: true,
+        },
+      ]);
+    });
+
+    it("a verdict change with a mark change reports only the verdict for that node", () => {
+      const allowing = baseTrace({ allowed: true });
+      assert.deepStrictEqual(
+        diffTraces(allowing, marked).map((d) => d._tag),
+        ["VerdictChanged"],
+      );
+    });
+
+    it("a stray mark on an allowing node is no difference, as the renderer reads it", () => {
+      const allowing = baseTrace({ allowed: true });
+      const stray: Trace = { ...allowing, undetermined: true };
+      assert.deepStrictEqual(diffTraces(allowing, stray), []);
+      assert.deepStrictEqual(diffTraces(stray, allowing), []);
+      assert.deepStrictEqual(oracleDiffTraces(allowing, stray), []);
+      assert.strictEqual(renderTrace(stray), renderTrace(allowing));
+    });
+  });
 
   it.effect("a field-visibility change is reported", () =>
     Effect.gen(function* () {

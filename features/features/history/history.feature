@@ -39,11 +39,11 @@ Feature: Decision history
     When they must have raised the resource
     Then access is denied
 
-  Scenario: Negating the positive question is not the negative question
+  Scenario: Negating a question that cannot be answered does not answer it
     Given a subject "samir"
     And the resource "inv-1"
     When the negation of having raised the resource is evaluated
-    Then access is granted
+    Then access is denied
 
   Scenario: An unreachable history store is an error, not a denial
     Given a subject "samir"

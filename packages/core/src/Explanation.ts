@@ -23,13 +23,21 @@ import { foldMatcherCases } from "./Matcher.ts";
 import type { Matcher, MatcherCases, ValueRef } from "./Matcher.ts";
 import type { Obligation } from "./Obligation.ts";
 import { permissionKey } from "./Permission.ts";
-import { defaultFieldStrategy, foldPolicyCases } from "./Policy.ts";
+import { defaultFieldStrategy, effectiveEffect, foldPolicyCases, isRuleEffect } from "./Policy.ts";
+import { isHistoryScope, isResourceScoped } from "./ScopedLeaf.ts";
 import { effectiveCombining, isCombining } from "./ShortCircuit.ts";
 import { childKey } from "./TraceKey.ts";
 import { foldTree, foldTreeBy } from "./TreeFold.ts";
 import { valueLabel, valueText } from "./ValueText.ts";
 import { defaultTerm, fieldsClause } from "./Wording.ts";
-import type { Combining, FieldStrategy, Policy, PolicyCases } from "./Policy.ts";
+import type {
+  Combining,
+  FieldStrategy,
+  HistoryScope,
+  Policy,
+  PolicyCases,
+  RuleEffect,
+} from "./Policy.ts";
 
 /** What kind of leaf a {@link Requirement} came from. */
 export type RequirementKind =
@@ -228,14 +236,16 @@ export const foldExplanationCases = <R>(self: Explanation, cases: ExplanationCas
  * `trace` is `undefined` when evaluation never reached the position: a branch a
  * short-circuit skipped, everything beneath it, or no trace at all. `key` is the
  * position's canonical address, equal to `tracePathKey` of the path that reaches
- * it. `effect` is the row's effect when the position is a `Table` row's
- * condition, and `undefined` anywhere else.
+ * it. `effect` is the effect the row is evaluated as (`effectiveEffect`, so
+ * `"Deny"` for a written value outside the closed union) when the position is a
+ * `Table` row's condition, and `undefined` anywhere else. The written value
+ * stays on `Row.effect`, where the rendering names it (ADR-QD-213).
  */
 export interface AlignedNode {
   readonly explanation: Explanation;
   readonly trace: Trace | undefined;
   readonly key: string;
-  readonly effect: Row["effect"] | undefined;
+  readonly effect: RuleEffect | undefined;
 }
 
 /**
@@ -274,12 +284,15 @@ export const foldAligned = <R>(
   foldTree<AlignedNode, R>(
     { explanation, trace, key: "$", effect: undefined },
     (node) =>
-      explanationChildrenOf(node.explanation).map((part, i) => ({
-        explanation: part,
-        trace: node.trace?.children[i],
-        key: childKey(node.key, i),
-        effect: node.explanation._tag === "Table" ? node.explanation.rows[i]?.effect : undefined,
-      })),
+      explanationChildrenOf(node.explanation).map((part, i) => {
+        const row = node.explanation._tag === "Table" ? node.explanation.rows[i] : undefined;
+        return {
+          explanation: part,
+          trace: node.trace?.children[i],
+          key: childKey(node.key, i),
+          effect: row === undefined ? undefined : effectiveEffect(row.effect),
+        };
+      }),
     combine,
   );
 
@@ -392,14 +405,14 @@ const explainCases: PolicyCases<Explanation> = {
   HasActed: (p) =>
     requirement(
       "history",
-      `the subject has ${p.event} ${p.scope === "Any" ? "anything" : "this resource"}`,
+      `the subject has ${p.event} ${scopeText(p, "anything", "this resource")}`,
       p.fields,
     ),
 
   HasNotActed: (p) =>
     requirement(
       "history",
-      `the subject has not ${p.event} ${p.scope === "Any" ? "anything" : "this resource"}`,
+      `the subject has not ${p.event} ${scopeText(p, "anything", "this resource")}`,
       p.fields,
     ),
 
@@ -415,7 +428,7 @@ const explainCases: PolicyCases<Explanation> = {
       `the subject has a signature meaning '${p.meaning}'` +
         (p.signerRole === undefined ? "" : ` from a '${p.signerRole}'`) +
         // A signature's "Any" is the subject-wide record, not HasActed's "any resource".
-        (p.scope === "Any" ? " on file subject-wide, not for a resource" : " for this resource"),
+        scopeText(p, " on file subject-wide, not for a resource", " for this resource"),
       p.fields,
     ),
 
@@ -505,6 +518,44 @@ const combiningText = (self: Combining): string => {
     `evaluated under ${walkedUnder}, so ${knownCombiningText(walkedUnder)}`
   );
 };
+
+/**
+ * A rule row's effect in words, lower-cased: `permit` or `deny`, and, for a value
+ * outside the closed union, that value verbatim and the effect the row is
+ * evaluated as.
+ *
+ * Decode rejects such a value (ADR-QD-006), so only a policy built in code
+ * carries one. It was lower-cased as written, which throws on a non-string
+ * (BEH-QD-141) and, for a string, rendered a row the walk does not read that way.
+ * The value is named, not folded into its evaluated member, because a rendering
+ * denotes exactly one policy (INV-QD-031), the pattern {@link combiningText}
+ * follows (CCR-QD-183). The fallback is not restated here: `effectiveEffect` is
+ * what every interpreter reads (ADR-QD-213).
+ */
+const effectText = (effect: RuleEffect): string => {
+  const evaluated = effectiveEffect(effect);
+  if (isRuleEffect(effect)) return evaluated.toLowerCase();
+  return (
+    `${evaluated.toLowerCase()} (the effect ${verbatim(effect)} is outside the closed ` +
+    `union and is evaluated as ${evaluated})`
+  );
+};
+
+/**
+ * A history leaf's scope in words: `wide` for `"Any"`, `narrow` for `"Resource"`, and,
+ * for a value outside the closed union, `narrow` with that value verbatim and what it
+ * is read as.
+ *
+ * Decode rejects such a value (ADR-QD-006), so only a policy built in code carries
+ * one. It is named, not folded into `"Resource"`, because a rendering denotes exactly
+ * one policy (INV-QD-031, BEH-QD-141), as {@link effectText} does.
+ */
+const scopeText = (leaf: { readonly scope: HistoryScope }, wide: string, narrow: string): string =>
+  !isResourceScoped(leaf)
+    ? wide
+    : isHistoryScope(leaf.scope)
+      ? narrow
+      : `${narrow} (the scope ${verbatim(leaf.scope)} is outside the closed union and is read as "Resource")`;
 
 /**
  * How a composite's `fieldStrategy` merges its parts' visible fields — the
@@ -669,7 +720,14 @@ const renderCases = (context: RenderContext): ExplanationCases<Piece> => {
       atomic: isAtomic(e),
     }),
 
-    Negated: (e, part) => ({ text: `does not hold that ${embed(part)}`, atomic: isAtomic(e) }),
+    // A negation does not allow over an operand that cannot be established
+    // (ADR-QD-215), and `explain` takes no subject and no trace to know whether any
+    // can, so the clause is unconditional: a rendering states the policy the
+    // evaluator runs (INV-QD-031), not "holds whenever its operand does not".
+    Negated: (e, part) => ({
+      text: `does not hold that ${embed(part)}, and does not allow when that cannot be established`,
+      atomic: isAtomic(e),
+    }),
 
     Named: (e, part) => ({
       text: `${embed(part)} (${term(e.label)})`,
@@ -683,12 +741,22 @@ const renderCases = (context: RenderContext): ExplanationCases<Piece> => {
       atomic: isAtomic(e),
     }),
 
+    // A table with a row evaluated as Deny states the rule that row is read under: a deny
+    // row whose condition cannot be established applies and refuses (INV-QD-031: a
+    // rendering states the policy the evaluator runs; ADR-QD-214). The sentence is chosen by
+    // `effectiveEffect`, so a written effect outside the closed union, evaluated as Deny,
+    // earns it too. Leaf sentences are unchanged: they already say what could not be
+    // confirmed. A table with no Deny row reads as it always did.
     Table: (e, rows) => ({
       text:
         rows.length === 0
           ? "never allows (an empty rule table)"
-          : `a rule table where ${combiningText(e.combining)}: ${rows
-              .map(({ row, result }, i) => `[${i}] ${row.effect.toLowerCase()} when ${embed(result)}`)
+          : `a rule table where ${combiningText(e.combining)}${
+              rows.some(({ row }) => effectiveEffect(row.effect) === "Deny")
+                ? ", and a deny row whose condition cannot be established applies"
+                : ""
+            }: ${rows
+              .map(({ row, result }, i) => `[${i}] ${effectText(row.effect)} when ${embed(result)}`)
               .join("; ")}`,
       atomic: isAtomic(e),
     }),
@@ -710,8 +778,8 @@ const renderCases = (context: RenderContext): ExplanationCases<Piece> => {
  * depth. `explain` already was, and its output used to overflow here at about
  * 700 levels (ARCH-02 N1).
  *
- * Total over a policy built in code, too: a `fieldStrategy` or `combining`
- * outside its closed union — which decode rejects, and the smart constructors
+ * Total over a policy built in code, too: a `fieldStrategy`, `combining` or rule
+ * `effect` outside its closed union — which decode rejects, and the smart constructors
  * do not — is named verbatim with what it is evaluated as, where it used to
  * throw a `MatchError` (ADR-QD-092 amendment, CCR-QD-183).
  */

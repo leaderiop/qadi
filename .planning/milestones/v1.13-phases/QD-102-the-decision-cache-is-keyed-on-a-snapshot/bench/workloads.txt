@@ -1,0 +1,10 @@
+DecisionCache.getOrCompute — hit :: repeated lookup, same subject/policy/resource
+DecisionCache.getOrCompute — hit, realistic tree :: repeated lookup, same subject/tree/resource
+DecisionCache.getOrCompute — hit, fresh-but-equal subject per lookup :: distinct-but-equal subject object per call
+DecisionCache.getOrCompute — miss :: distinct policy per call, cache grows across the run
+DecisionCache.getOrCompute — miss, capacity-bound :: distinct policy per call, each insert evicts the oldest
+DecisionCache.getOrCompute — hit, an eight-attribute subject :: repeated lookup, subject with nested object and array attributes
+DecisionCache.getOrCompute — hit, an eight-field resource :: repeated lookup, same eight-field resource
+DecisionCache.getOrCompute — hit, a 64-row rules policy :: repeated lookup, one 64-row policy reference
+DecisionCache.getOrCompute — hit, fresh-but-equal policy per lookup :: distinct-but-equal policy object per call
+DecisionCache.getOrCompute — hit among 1,024 colliding resource ids :: repeated lookup among colliding resource ids

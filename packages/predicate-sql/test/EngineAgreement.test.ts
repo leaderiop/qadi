@@ -3,9 +3,31 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Result from "effect/Result";
 import * as FastCheck from "fast-check";
-import { evaluatePredicate, type Predicate } from "@qadi/core";
+import {
+  denyWhen,
+  eq,
+  evaluate,
+  evaluatePredicate,
+  hasActed,
+  hasResourceAttribute,
+  hasRole,
+  isAllowed,
+  permitWhen,
+  rules,
+  subject,
+  toPredicate,
+  type Predicate,
+} from "@qadi/core";
+import { qadiTestLayer, subjectWith } from "@qadi/testing";
 import { compileSql } from "../src/index.ts";
-import { leaf, treeOf } from "./generators.ts";
+import {
+  holdsComposite,
+  holdsNot,
+  leaf,
+  treeOf,
+  undeterminedAttributes,
+  undeterminedPolicyArbitrary,
+} from "./generators.ts";
 import {
   EngineRefused,
   PgliteEngine,
@@ -29,6 +51,7 @@ import {
 
 const tree: FastCheck.Arbitrary<Predicate> = treeOf(leaf);
 const predicates = FastCheck.sample(tree, { numRuns: 300, seed: 2048 });
+const undeterminedPolicies = FastCheck.sample(undeterminedPolicyArbitrary, { numRuns: 300, seed: 214 });
 
 type Dialect = "postgres" | "sqlite";
 
@@ -252,6 +275,104 @@ layer(Layer.mergeAll(PgliteEngineTest, SqliteEngineTest), { timeout: "120 second
           assert.deepStrictEqual(yield* pg.query(postgres), threes, JSON.stringify(predicate));
           const sqlite = yield* compileSql(predicate, { dialect: "sqlite" });
           assert.deepStrictEqual(yield* lite.query(sqlite), threes, JSON.stringify(predicate));
+        }
+      }));
+
+    // ADR-QD-214: a deny row whose condition cannot be established applies as a
+    // refusal in `evaluate`, so the filter built from the same policy returns no row.
+    it.effect("a deny row that cannot be established returns the rows evaluate admits (PGlite)", () =>
+      Effect.gen(function* () {
+        const pg = yield* PgliteEngine;
+        const policy = rules(
+          [denyWhen(hasActed("flagged", { scope: "Any" })), permitWhen(hasRole("member"))],
+          { combining: "DenyOverrides" },
+        );
+        const environment = qadiTestLayer(subjectWith({ id: "u-1", roles: ["member"] }));
+        const predicate = yield* toPredicate(policy).pipe(Effect.provide(environment));
+        assert.deepStrictEqual(predicate, { _tag: "False" });
+        const fragment = yield* compileSql(predicate, { dialect: "postgres" });
+        const returned = yield* pg.query(fragment);
+        const admitted: Array<number> = [];
+        for (const row of ROWS_PG) {
+          const decision = yield* evaluate(policy, { resource: row }).pipe(Effect.provide(environment));
+          if (isAllowed(decision)) admitted.push(row.id);
+        }
+        assert.deepStrictEqual(returned, admitted);
+        assert.deepStrictEqual(returned, []);
+      }));
+
+    // ADR-QD-214 over generated tables: a deny row over a `level` that is NULL or past a
+    // bound, or over a reference the subject lacks, applies as a refusal in `evaluate`;
+    // the filter built from the same policy returns the same rows on both engines.
+    it.effect("policies with a deny row that cannot be established agree with evaluate", () =>
+      Effect.gen(function* () {
+        const pg = yield* PgliteEngine;
+        const lite = yield* SqliteEngine;
+        const subjects = [
+          subjectWith({ id: "u-1", roles: ["member"], attributes: undeterminedAttributes["u-1"] }),
+          subjectWith({ id: "u-2", roles: ["member"], attributes: undeterminedAttributes["u-2"] }),
+          subjectWith({ id: "u-3", roles: ["admin"], attributes: undeterminedAttributes["u-3"] }),
+        ];
+        const withNot = undeterminedPolicies.filter(holdsNot).length;
+        const withComposite = undeterminedPolicies.filter(holdsComposite).length;
+        assert.isAtLeast(withNot, 100, "at least 100 of the sampled policies hold a not");
+        assert.isAtLeast(withComposite, 100, "at least 100 of the sampled policies hold a composite matcher leaf");
+        let unestablished = 0;
+        for (const policy of undeterminedPolicies) {
+          for (const caller of subjects) {
+            const environment = qadiTestLayer(caller);
+            const predicate = yield* toPredicate(policy).pipe(Effect.provide(environment));
+            for (const [dialect, engine] of [
+              ["postgres", pg],
+              ["sqlite", lite],
+            ] as const) {
+              const fragment = yield* compileSql(predicate, { dialect });
+              const returned = yield* engine
+                .query(fragment)
+                .pipe(Effect.mapError(mapRefused({ policy, fragment })));
+              const admitted: Array<number> = [];
+              let marked = false;
+              for (const row of ROWS_OF[dialect]) {
+                const decision = yield* evaluate(policy, { resource: row }).pipe(Effect.provide(environment));
+                if (isAllowed(decision)) admitted.push(row.id);
+                if (decision.trace.undetermined === true) marked = true;
+              }
+              assert.deepStrictEqual(
+                returned,
+                admitted,
+                JSON.stringify({ dialect, policy, subject: caller.id, predicate, fragment }),
+              );
+              if (dialect === "postgres" && marked) unestablished += 1;
+            }
+          }
+        }
+        // Not vacuous: at least a third of the samples hold a row that refuses without an answer.
+        assert.isAbove(unestablished, 100);
+      }));
+
+    // The shape `@qadi/predicate-prisma` refuses on a NOT NULL column (NullOnNonNullableColumn)
+    // renders here, because SQL can say a column is present; both engines return no row.
+    it.effect("a deny row over an absent reference on a required column renders and admits no row", () =>
+      Effect.gen(function* () {
+        const policy = rules(
+          [denyWhen(hasResourceAttribute("tenantId", eq(subject("manager")))), permitWhen(hasRole("member"))],
+          { combining: "DenyOverrides" },
+        );
+        const environment = qadiTestLayer(subjectWith({ id: "u-2", roles: ["member"] }));
+        const predicate = yield* toPredicate(policy).pipe(Effect.provide(environment));
+        for (const [dialect, engine] of [
+          ["postgres", yield* PgliteEngine],
+          ["sqlite", yield* SqliteEngine],
+        ] as const) {
+          const fragment = yield* compileSql(predicate, { dialect });
+          const returned = yield* engine.query(fragment);
+          const admitted: Array<number> = [];
+          for (const row of ROWS_OF[dialect]) {
+            const decision = yield* evaluate(policy, { resource: row }).pipe(Effect.provide(environment));
+            if (isAllowed(decision)) admitted.push(row.id);
+          }
+          assert.deepStrictEqual(returned, admitted, dialect);
+          assert.deepStrictEqual(returned, [], dialect);
         }
       }));
 

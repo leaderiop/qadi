@@ -102,6 +102,12 @@ re-checked is not yet an answer, whichever answer it held before.
   integration guide's [§8](../appendices/react-integration.md#8-re-checking-after-authority-changes)
   for where this is disclosed to a consumer.
 
+> **Amended (2026-11-28, [ADR-QD-218](./218-a-pending-subject-change-reads-as-a-re-check.md), CCR-QD-497).**
+> The window this bullet accepts is closed on every surface but `useSubject`. While the provider's subject and
+> the registry's differ, a settled result is marked as a re-check, so it reads `Rechecking` and a raw reader sees the
+> not-a-decision signal this ADR defines: the outgoing subject's allow, denial or failure is no longer read as a
+> decision for one frame.
+
 **Trade-off accepted**: the flash is visible and harmless; a stale allow is
 invisible and is a grant nobody authorised. Where the flash matters — a control
 that would jump on every refresh — `useDecision` gives the caller the raw

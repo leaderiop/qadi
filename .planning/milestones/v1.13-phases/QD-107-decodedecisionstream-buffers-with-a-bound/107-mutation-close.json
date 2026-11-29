@@ -1,0 +1,46 @@
+{
+  "close_head": "1da601f579ab70f185fe4628fc7dc5f9aed3fe85",
+  "files": {
+    "packages/core/src/DecisionStream.ts": {
+      "Killed": 154,
+      "Timeout": 1,
+      "Survived": 3,
+      "NoCoverage": 0,
+      "Ignored": 15,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 98.1,
+      "open": [
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "line": 324
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "EqualityOperator",
+          "replacement": "entry.at <= at",
+          "line": 335
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ObjectLiteral",
+          "replacement": "{}",
+          "line": 370
+        }
+      ]
+    },
+    "packages/devtools/src/model/Source.ts": {
+      "Killed": 94,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 4,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    }
+  }
+}

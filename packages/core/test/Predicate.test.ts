@@ -12,7 +12,11 @@ import { AttributeResolver, attributeResolverPort } from "../src/AttributeResolv
 import type { Decision } from "../src/Decision.ts";
 import { isAllowed } from "../src/Decision.ts";
 import type { ActedResult } from "../src/DecisionHistory.ts";
-import { DecisionHistory, decisionHistoryPort } from "../src/DecisionHistory.ts";
+import {
+  DecisionHistory,
+  decisionHistoryFromEvents,
+  decisionHistoryPort,
+} from "../src/DecisionHistory.ts";
 import {
   AttributeResolveError,
   DecisionHistoryUnavailable,
@@ -33,18 +37,28 @@ import {
   chain,
   collectingTracer,
   isolatedMetrics,
+  OUTSIDE_UNION,
   subjectWith,
   testLayer,
 } from "./helpers.ts";
 import { scriptedPort } from "../src/PortDoubles.ts";
 import { PortReply } from "../src/PortDescription.ts";
 import { encodeSpan } from "../src/PortSpanEncode.ts";
+import { signatureHistoryFromSignatures } from "../src/SignatureHistory.ts";
 
 const tenant = subjectWith({
   id: "u-1",
   roles: ["editor"],
   permissions: ["doc:read"],
-  attributes: { tenantId: "t-1", seniority: 4 },
+  // `scores` holds and `mixed` carries an element that cannot be compared (`null`): the arrays and the
+  // object the INV-QD-018 property reads with the composite matchers.
+  attributes: {
+    tenantId: "t-1",
+    seniority: 4,
+    scores: [4, 5],
+    mixed: [1, null],
+    profile: { level: 4 },
+  },
 });
 
 /** Resolved rather than held, so translation has to reach the resolver. */
@@ -931,6 +945,8 @@ describe("INV-QD-018: a predicate admits exactly the rows the evaluator allows",
     FastCheck.constant(P.hasResourceAttribute("tenantId", M.eq(M.subject("tenantId")))),
     FastCheck.constant(P.hasResourceAttribute("ownerId", M.eq(M.subjectId()))),
     FastCheck.constant(P.hasResourceAttribute("ownerId", M.neq(M.subjectId()))),
+    // The `tenant` subject carries no `manager`, so this reference cannot be resolved.
+    FastCheck.constant(P.hasResourceAttribute("ownerId", M.eq(M.subject("manager")))),
     FastCheck.integer({ min: 0, max: 5 }).map((n) =>
       P.hasResourceAttribute("level", M.gte(n)),
     ),
@@ -976,6 +992,72 @@ describe("INV-QD-018: a predicate admits exactly the rows the evaluator allows",
     FastCheck.constantFrom("onboarded", "never").map((e) =>
       P.hasActed(e, { scope: "Any" }),
     ),
+    // Composites over the subject's own arrays and object, whose inner answer is open: the
+    // `tenant` carries no `manager` (a reference that cannot be resolved), and `mixed` holds a
+    // `null` that `gte` cannot compare. These are what a composite can lose from the leaf
+    // that holds it. They are weighted up, because a policy drawn from them is rare otherwise.
+    {
+      weight: 6,
+      arbitrary: FastCheck.constantFrom(
+        P.hasAttribute("scores", M.someMatch(M.gte(3))),
+        P.hasAttribute("scores", M.everyMatch(M.gte(5))),
+        P.hasAttribute("mixed", M.someMatch(M.gte(3))),
+        P.hasAttribute("mixed", M.everyMatch(M.gte(0))),
+        P.hasAttribute("scores", M.someMatch(M.eq(M.subject("manager")))),
+        P.hasAttribute("scores", M.size(M.eq(M.subject("manager")))),
+        P.hasAttribute("profile", M.fieldMatch("level", M.eq(M.subject("manager")))),
+      ),
+    },
+  );
+
+  /** What the sampled policies hold, so a generator that stops drawing a shape fails the property. */
+  interface Shape {
+    /** The subtree holds an attribute leaf, which a row or a subject can leave without an answer. */
+    readonly open: boolean;
+    /** The subtree holds a composite matcher leaf. */
+    readonly composite: boolean;
+    /** Some `Not` has an attribute leaf under it. */
+    readonly notOverOpen: boolean;
+    /** Some `Not` has a composite matcher leaf under it. */
+    readonly notOverComposite: boolean;
+  }
+  const COMPOSITE_TAGS: ReadonlySet<string> = new Set(["FieldMatch", "SomeMatch", "EveryMatch", "Size"]);
+  const shapeOf = (policy: P.Policy): Shape =>
+    P.foldPolicy<Shape>(policy, (node, children) => {
+      const attribute = node._tag === "HasAttribute" || node._tag === "HasResourceAttribute";
+      const open = attribute || children.some((c) => c.open);
+      const composite =
+        ((node._tag === "HasAttribute" || node._tag === "HasResourceAttribute") &&
+          COMPOSITE_TAGS.has(node.matcher._tag)) ||
+        children.some((c) => c.composite);
+      return {
+        open,
+        composite,
+        notOverOpen: (node._tag === "Not" && open) || children.some((c) => c.notOverOpen),
+        notOverComposite: (node._tag === "Not" && composite) || children.some((c) => c.notOverComposite),
+      };
+    });
+
+  /** An `effect` of the type, from any value: an absent value stays absent. Built through `JSON.parse`, never a cast. */
+  const effectOf = (value: unknown): P.RuleEffect => {
+    const held: { readonly effect: P.RuleEffect } = JSON.parse(JSON.stringify({ effect: value }));
+    return held.effect;
+  };
+
+  /** Every value an effect is drawn from outside the union (ADR-QD-213): the shared list, as rows. */
+  const OUTSIDE_EFFECTS: ReadonlyArray<P.RuleEffect> = OUTSIDE_UNION.map(({ value }) =>
+    effectOf(value),
+  );
+
+  /**
+   * A rule row's effect: the two members half the time, a value outside the union the other
+   * half, so the property meets the shape a rule table can hold in process and not only
+   * the one decode admits (INV-QD-018 was broken three times by a generator that did not
+   * draw the failing shape).
+   */
+  const ruleEffect: FastCheck.Arbitrary<P.RuleEffect> = FastCheck.oneof(
+    FastCheck.constantFrom<P.RuleEffect>("Permit", "Deny"),
+    FastCheck.constantFrom(...OUTSIDE_EFFECTS),
   );
 
   const tree: FastCheck.Arbitrary<P.Policy> = FastCheck.letrec<{ node: P.Policy }>((tie) => ({
@@ -992,9 +1074,10 @@ describe("INV-QD-018: a predicate admits exactly the rows the evaluator allows",
       tie("node").map((p) => P.labeled("l", p)),
       FastCheck.tuple(
         FastCheck.array(
-          FastCheck.tuple(tie("node"), FastCheck.boolean()).map(([c, permits]) =>
-            permits ? P.permitWhen(c) : P.denyWhen(c),
-          ),
+          FastCheck.tuple(tie("node"), ruleEffect).map(([condition, effect]): P.Rule => ({
+            condition,
+            effect,
+          })),
           { maxLength: 3 },
         ),
         FastCheck.constantFrom(
@@ -1013,6 +1096,11 @@ describe("INV-QD-018: a predicate admits exactly the rows the evaluator allows",
       // because the predicate is executable (ADR-QD-024).
       const policies = FastCheck.sample(tree, { numRuns: 120, seed: 1024 });
       const sample = FastCheck.sample(rows, { numRuns: 12, seed: 1024 });
+      const shapes = policies.map(shapeOf);
+      const notOverOpen = shapes.filter((shape) => shape.notOverOpen).length;
+      const notOverComposite = shapes.filter((shape) => shape.notOverComposite).length;
+      assert.isAtLeast(notOverOpen, 15, "at least 15 sampled policies hold a not over a leaf that can be undetermined");
+      assert.isAtLeast(notOverComposite, 5, "at least 5 sampled policies hold a not over a composite matcher");
 
       for (const policy of policies) {
         const predicate = yield* translate(policy);
@@ -1031,6 +1119,177 @@ describe("INV-QD-018: a predicate admits exactly the rows the evaluator allows",
     }),
     60_000,
   );
+
+  describe("an out-of-union value reads as the member that permits least (ADR-QD-213)", () => {
+    /** A policy as written and the policy the written one must not be told apart from. */
+    type Pair = readonly [P.Policy, P.Policy];
+    type RowEffects = readonly [P.RuleEffect, P.RuleEffect];
+
+    const same = (policy: P.Policy): Pair => [policy, policy];
+
+    /**
+     * Pairs of a written tree and its twin, built together so the two have one shape. The
+     * twin values are written out where the pair is drawn, not computed from the code
+     * under test: the test states the rule, `Deny` for an effect and `Resource` for a scope.
+     */
+    const pairs = (
+      edge: FastCheck.Arbitrary<Pair>,
+      rowEffects: FastCheck.Arbitrary<RowEffects>,
+    ): FastCheck.Arbitrary<Pair> =>
+      FastCheck.letrec<{ node: Pair }>((tie) => ({
+        node: FastCheck.oneof(
+          { maxDepth: 4, withCrossShrink: true },
+          edge,
+          FastCheck.array(tie("node"), { maxLength: 3 }).map((ps): Pair => [
+            P.allOf(ps.map(([written]) => written)),
+            P.allOf(ps.map(([, twin]) => twin)),
+          ]),
+          FastCheck.array(tie("node"), { maxLength: 3 }).map((ps): Pair => [
+            P.anyOf(ps.map(([written]) => written)),
+            P.anyOf(ps.map(([, twin]) => twin)),
+          ]),
+          tie("node").map(([written, twin]): Pair => [P.not(written), P.not(twin)]),
+          tie("node").map(([written, twin]): Pair => [P.labeled("l", written), P.labeled("l", twin)]),
+          FastCheck.tuple(
+            FastCheck.array(FastCheck.tuple(tie("node"), rowEffects), { maxLength: 3 }),
+            FastCheck.constantFrom<P.Combining>("FirstApplicable", "DenyOverrides", "PermitOverrides"),
+          ).map(([rs, combining]): Pair => [
+            P.rules(
+              rs.map(([[condition], [effect]]): P.Rule => ({ condition, effect })),
+              { combining },
+            ),
+            P.rules(
+              rs.map(([[, condition], [, effect]]): P.Rule => ({ condition, effect })),
+              { combining },
+            ),
+          ]),
+        ),
+      })).node;
+
+    const memberEffects: FastCheck.Arbitrary<RowEffects> = FastCheck.constantFrom<RowEffects>(
+      ["Permit", "Permit"],
+      ["Deny", "Deny"],
+    );
+    const outsideEffects: FastCheck.Arbitrary<RowEffects> = FastCheck.constantFrom(
+      ...OUTSIDE_EFFECTS.map((written): RowEffects => [written, "Deny"]),
+    );
+
+    type ScopedTag = "HasActed" | "HasNotActed" | "HasSignature";
+    type ScopePair = readonly [unknown, unknown];
+
+    /** A scoped leaf with `scope` as given: an absent value leaves the key out. */
+    const scopedLeaf = (tag: ScopedTag, asked: string, scope: unknown): P.Policy =>
+      JSON.parse(
+        JSON.stringify({
+          _tag: tag,
+          ...(tag === "HasSignature" ? { meaning: asked } : { event: asked }),
+          scope,
+        }),
+      );
+
+    const scopePairs: FastCheck.Arbitrary<ScopePair> = FastCheck.oneof(
+      FastCheck.constantFrom<ScopePair>(["Any", "Any"], ["Resource", "Resource"]),
+      FastCheck.constantFrom(...OUTSIDE_UNION.map(({ value }): ScopePair => [value, "Resource"])),
+    );
+
+    const scopedLeafPairs: FastCheck.Arbitrary<Pair> = FastCheck.tuple(
+      FastCheck.constantFrom<readonly [ScopedTag, string]>(
+        ["HasActed", "onboarded"],
+        ["HasActed", "never"],
+        ["HasNotActed", "onboarded"],
+        ["HasNotActed", "never"],
+        ["HasSignature", "approved"],
+        ["HasSignature", "never"],
+      ),
+      scopePairs,
+    ).map(([[tag, asked], [written, twin]]): Pair => [
+      scopedLeaf(tag, asked, written),
+      scopedLeaf(tag, asked, twin),
+    ]);
+
+    const environment = testLayer(tenant, {
+      AttributeResolver: resolving,
+      DecisionHistory: decisionHistoryFromEvents([
+        { subjectId: "u-1", event: "onboarded", resourceId: "r1" },
+      ]),
+      SignatureHistory: signatureHistoryFromSignatures([
+        { subjectId: "u-1", meaning: "approved" },
+        { subjectId: "u-1", resourceId: "r2", meaning: "approved" },
+      ]),
+    });
+
+    const base = { tenantId: "t-1", ownerId: "u-1", level: 3, tag: "red" };
+    const TWIN_ROWS: ReadonlyArray<Row> = [
+      { id: "r1", ...base, sealed: false },
+      { id: "r2", ...base, sealed: true },
+      { ...base, sealed: true },
+    ];
+
+    const translation = (policy: P.Policy) =>
+      Effect.map(Effect.result(toPredicate(policy).pipe(Effect.provide(environment))), (r) =>
+        r._tag === "Failure"
+          ? `refused:${r.failure._tag}:${
+              r.failure instanceof PolicyNotTranslatable
+                ? `${r.failure.policyTag}:${r.failure.reason}`
+                : ""
+            }`
+          : JSON.stringify(r.success),
+      );
+
+    const evaluation = (policy: P.Policy, row: Row) =>
+      Effect.map(
+        Effect.result(evaluate(policy, { resource: row }).pipe(Effect.provide(environment))),
+        (r) =>
+          r._tag === "Failure"
+            ? `failed:${r.failure._tag}`
+            : `${isAllowed(r.success)}:${JSON.stringify(r.success.trace)}`,
+      );
+
+    /**
+     * Samples `arbitrary`, asserts the sample holds enough pairs that differ in the value
+     * under test, and compares both interpreters on each pair.
+     */
+    const indistinguishable = (
+      arbitrary: FastCheck.Arbitrary<Pair>,
+      sampling: { readonly numRuns: number; readonly seed: number },
+    ) =>
+      Effect.gen(function* () {
+        const sample = FastCheck.sample(arbitrary, sampling);
+        const differing = sample.filter(([written, twin]) => show(written) !== show(twin));
+        assert.isAtLeast(differing.length, 20, "the sample carries too few out-of-union pairs");
+        for (const [written, twin] of sample) {
+          const shown = `${show(written)} against ${show(twin)}`;
+          assert.strictEqual(yield* translation(written), yield* translation(twin), `translation of ${shown}`);
+          for (const row of TWIN_ROWS) {
+            assert.strictEqual(
+              yield* evaluation(written, row),
+              yield* evaluation(twin, row),
+              `evaluation of ${shown} on ${show(row)}`,
+            );
+          }
+        }
+      });
+
+    it.effect(
+      "PROPERTY: a rule effect outside its closed union is indistinguishable from Deny, to both interpreters",
+      () =>
+        indistinguishable(pairs(leaf.map(same), FastCheck.oneof(memberEffects, outsideEffects)), {
+          numRuns: 150,
+          seed: 213,
+        }),
+      60_000,
+    );
+
+    it.effect(
+      "PROPERTY: a leaf scope outside its closed union is indistinguishable from Resource, to both interpreters",
+      () =>
+        indistinguishable(pairs(FastCheck.oneof(leaf.map(same), scopedLeafPairs), memberEffects), {
+          numRuns: 150,
+          seed: 213,
+        }),
+      60_000,
+    );
+  });
 
   // OPND-01, T-53-04: `row[p.column]` read an inherited member, so a column
   // named after one made the predicate admit a row `evaluate` denies. The
@@ -1942,5 +2201,298 @@ describe("qadi.toPredicate names the translation it was asked", () => {
         }),
         ...encodeSpan(toPredicateSpan.answer, { predicateTag: "True" }),
       });
+    }));
+});
+
+describe("translation carries a deny row that cannot be established (ADR-QD-214)", () => {
+  const member = subjectWith({ id: "u-1", roles: ["member"] });
+  const memberPermit = P.permitWhen(P.hasRole("member"));
+  /** An acted question the default history cannot answer: `Unknown`, so a deny row over it is unestablished. */
+  const flagged = P.hasActed("flagged", { scope: "Any" });
+  const COMBININGS: ReadonlyArray<P.Combining> = ["DenyOverrides", "FirstApplicable", "PermitOverrides"];
+
+  const translated = (policy: P.Policy) =>
+    toPredicate(policy).pipe(Effect.provide(testLayer(member)));
+
+  it.effect("an unestablished deny row settles a table to False under the algorithms that deny first", () =>
+    Effect.gen(function* () {
+      for (const combining of ["DenyOverrides", "FirstApplicable"] as const) {
+        const predicate = yield* translated(P.rules([P.denyWhen(flagged), memberPermit], { combining }));
+        assert.deepStrictEqual(predicate, { _tag: "False" }, combining);
+      }
+    }));
+
+  it.effect("under PermitOverrides the permit row still wins", () =>
+    Effect.gen(function* () {
+      const predicate = yield* translated(
+        P.rules([P.denyWhen(flagged), memberPermit], { combining: "PermitOverrides" }),
+      );
+      assert.deepStrictEqual(predicate, { _tag: "True" });
+    }));
+
+  it.effect("not over an unestablished answer stays unestablished: it refuses, as evaluate does", () =>
+    Effect.gen(function* () {
+      const table = P.rules([P.permitWhen(P.not(flagged))]);
+      const predicate = yield* translated(table);
+      assert.deepStrictEqual(predicate, { _tag: "False" });
+      const decision = yield* evaluate(table, { resource: { id: "r1" } }).pipe(
+        Effect.provide(testLayer(member)),
+      );
+      assert.isFalse(isAllowed(decision));
+    }));
+
+  /** A history that records every question it is asked and answers `Unknown`. */
+  const countingHistory = (asked: Array<string>) =>
+    testLayer(member, {
+      DecisionHistory: scriptedPort(decisionHistoryPort, (query) => {
+        asked.push(query.event);
+        return PortReply.answer("Unknown" as const);
+      }).layer,
+    });
+
+  const tables: ReadonlyArray<(combining: P.Combining) => P.Policy> = [
+    (combining) =>
+      P.rules(
+        [P.denyWhen(P.hasActed("never", { scope: "Any" })), P.denyWhen(P.hasNotActed("never", { scope: "Any" }))],
+        { combining },
+      ),
+    (combining) => P.rules([P.denyWhen(flagged), memberPermit], { combining }),
+    (combining) =>
+      P.rules([memberPermit, P.permitWhen(flagged), P.denyWhen(P.hasActed("other", { scope: "Any" }))], { combining }),
+    (combining) =>
+      P.rules([P.permitWhen(flagged), P.denyWhen(P.hasActed("other", { scope: "Any" })), memberPermit], { combining }),
+  ];
+
+  it.effect("translation asks the history exactly as often as the walk does", () =>
+    Effect.gen(function* () {
+      for (const make of tables) {
+        for (const combining of COMBININGS) {
+          const policy = make(combining);
+          const translatedAsked: Array<string> = [];
+          yield* toPredicate(policy).pipe(Effect.provide(countingHistory(translatedAsked)));
+          const evaluatedAsked: Array<string> = [];
+          yield* evaluate(policy, { resource: { id: "r1" } }).pipe(
+            Effect.provide(countingHistory(evaluatedAsked)),
+          );
+          assert.deepStrictEqual(translatedAsked, evaluatedAsked, `${combining}: ${JSON.stringify(policy)}`);
+        }
+      }
+    }));
+
+  /** One cell of the `level` column, or no `level` key at all. */
+  const cell = (level: unknown): Readonly<Record<string, unknown>> => ({ id: "r1", ownerId: "u-2", level });
+  const withoutLevel: Readonly<Record<string, unknown>> = { id: "r1", ownerId: "u-2" };
+
+  /** Asserts, per row, that the translation admits exactly what `evaluate` allows and what is written here. */
+  const admitsAs = (
+    policy: P.Policy,
+    expected: ReadonlyArray<readonly [name: string, row: Readonly<Record<string, unknown>>, admits: boolean]>,
+  ) =>
+    Effect.gen(function* () {
+      const predicate = yield* translated(policy);
+      for (const [name, row, admits] of expected) {
+        assert.strictEqual(evaluatePredicate(predicate, row), admits, `predicate on ${name}`);
+        const decision = yield* evaluate(policy, { resource: row }).pipe(Effect.provide(testLayer(member)));
+        assert.strictEqual(isAllowed(decision), admits, `evaluate on ${name}`);
+      }
+    });
+
+  const denyLevel = (matcher: M.Matcher) =>
+    P.rules([P.denyWhen(P.hasResourceAttribute("level", matcher)), memberPermit], {
+      combining: "DenyOverrides",
+    });
+
+  it.effect("a cell that cannot be compared to a finite bound refuses a deny row, and a missing key does not", () =>
+    admitsAs(denyLevel(M.gte(3)), [
+      ["level 1", cell(1), true],
+      ["no level key", withoutLevel, true],
+      ["level 4", cell(4), false],
+      ["level null", cell(null), false],
+      ['level "3"', cell("3"), false],
+      ["level NaN", cell(Number.NaN), false],
+    ]));
+
+  it.effect("the same holds over lt", () =>
+    admitsAs(denyLevel(M.lt(3)), [
+      ["level 1", cell(1), false],
+      ["no level key", withoutLevel, true],
+      ["level 4", cell(4), true],
+      ["level null", cell(null), false],
+      ['level "3"', cell("3"), false],
+      ["level NaN", cell(Number.NaN), false],
+    ]));
+
+  it.effect("no cell is undetermined under eq: a value that differs only does not apply", () =>
+    admitsAs(denyLevel(M.eq(M.literal(3))), [
+      ["level 3", cell(3), false],
+      ["level 4", cell(4), true],
+      ["level null", cell(null), true],
+      ['level "3"', cell("3"), true],
+      ["no level key", withoutLevel, true],
+    ]));
+
+  it.effect("a reference the subject does not carry makes every present cell undetermined", () =>
+    admitsAs(
+      P.rules([P.denyWhen(P.hasResourceAttribute("ownerId", M.eq(M.subject("manager")))), memberPermit], {
+        combining: "DenyOverrides",
+      }),
+      [
+        ["an owner", { id: "r1", ownerId: "u-2" }, false],
+        ["a null owner", { id: "r1", ownerId: null }, false],
+        ["no owner key", { id: "r1" }, true],
+      ],
+    ));
+
+  it.effect("a non-finite bound makes every present cell undetermined", () =>
+    Effect.gen(function* () {
+      for (const matcher of [M.gte(Number.NaN), M.gte(Number.POSITIVE_INFINITY), M.lt(Number.NEGATIVE_INFINITY)]) {
+        yield* admitsAs(denyLevel(matcher), [
+          ["level 1", cell(1), false],
+          ["level null", cell(null), false],
+          ["no level key", withoutLevel, true],
+        ]);
+      }
+    }));
+
+  it.effect("at the bound: a cell equal to gte(3) is held, one equal to lt(3) is not", () =>
+    Effect.gen(function* () {
+      yield* admitsAs(denyLevel(M.gte(3)), [["level 3", cell(3), false]]);
+      yield* admitsAs(denyLevel(M.lt(3)), [["level 3", cell(3), true]]);
+    }));
+
+  it.effect("precision: cells beside the bound agree with evaluate", () =>
+    admitsAs(denyLevel(M.gte(3)), [
+      ["2.9999999", cell(2.9999999), true],
+      ["-0", cell(-0), true],
+      ["Number.MAX_VALUE", cell(Number.MAX_VALUE), false],
+      ["NaN", cell(Number.NaN), false],
+      ["Infinity", cell(Number.POSITIVE_INFINITY), false],
+    ]));
+
+  it.effect("a permit row that cannot be established does not apply, and stays false", () =>
+    admitsAs(P.rules([P.permitWhen(P.hasResourceAttribute("level", M.gte(3)))]), [
+      ["level 4", cell(4), true],
+      ["level 1", cell(1), false],
+      ["level null", cell(null), false],
+      ["no level key", withoutLevel, false],
+    ]));
+});
+
+describe("a table's formulas admit exactly the rows evaluate allows, cell by cell (ADR-QD-214)", () => {
+  const member = subjectWith({ id: "u-1", roles: ["member"] });
+  const COMBININGS: ReadonlyArray<P.Combining> = ["DenyOverrides", "FirstApplicable", "PermitOverrides"];
+  /** Held, not held, and not comparable to `gte(3)`: the three answers a column cell can give. */
+  const CELL_VALUES: ReadonlyArray<unknown> = [4, 1, null];
+  const column = (index: number): string => `c${index}`;
+  const over = (index: number) => P.hasResourceAttribute(column(index), M.gte(3));
+
+  /** Every assignment of the three cell values to `width` columns. */
+  const assignments = (width: number): ReadonlyArray<ReadonlyArray<unknown>> =>
+    Array.from({ length: width }, (_, i) => i).reduce<ReadonlyArray<ReadonlyArray<unknown>>>(
+      (heads) => heads.flatMap((head) => CELL_VALUES.map((value) => [...head, value])),
+      [[]],
+    );
+
+  const rowOf = (values: ReadonlyArray<unknown>): Readonly<Record<string, unknown>> =>
+    Object.fromEntries([["id", "r1"], ...values.map((value, i) => [column(i), value] as const)]);
+
+  /** Both readers over every assignment; returns how many rows were admitted and refused. */
+  const agree = (policy: P.Policy, width: number, label: string) =>
+    Effect.gen(function* () {
+      const predicate = yield* toPredicate(policy).pipe(Effect.provide(testLayer(member)));
+      let admitted = 0;
+      let refused = 0;
+      for (const values of assignments(width)) {
+        const row = rowOf(values);
+        const decision = yield* evaluate(policy, { resource: row }).pipe(Effect.provide(testLayer(member)));
+        const admits = evaluatePredicate(predicate, row);
+        assert.strictEqual(admits, isAllowed(decision), `${label} on ${JSON.stringify(values)}`);
+        if (admits) admitted += 1;
+        else refused += 1;
+      }
+      return { admitted, refused };
+    });
+
+  it.effect("four rows of every effect order, under every combining", () =>
+    Effect.gen(function* () {
+      let admitted = 0;
+      let refused = 0;
+      for (const combining of COMBININGS) {
+        for (let mask = 0; mask < 16; mask += 1) {
+          const rows = [0, 1, 2, 3].map((i) =>
+            (mask >> i) % 2 === 1 ? P.denyWhen(over(i)) : P.permitWhen(over(i)),
+          );
+          const result = yield* agree(P.rules(rows, { combining }), 4, `${combining} ${mask.toString(2)}`);
+          admitted += result.admitted;
+          refused += result.refused;
+        }
+      }
+      assert.isAbove(admitted, 0, "some rows are admitted");
+      assert.isAbove(refused, 0, "some rows are refused");
+    }));
+
+  // A table's `cannot` is read only by what it is nested in, so a root table never shows it.
+  it.effect("a table that cannot be established, inside a deny row, refuses as evaluate does", () =>
+    Effect.gen(function* () {
+      for (const inner of COMBININGS) {
+        for (let mask = 0; mask < 8; mask += 1) {
+          const rows = [0, 1, 2].map((i) =>
+            (mask >> i) % 2 === 1 ? P.denyWhen(over(i)) : P.permitWhen(over(i)),
+          );
+          const nested = P.rules(rows, { combining: inner });
+          // Beside a fourth cell, so the table is one conjunct whose own answer can differ from the whole's.
+          for (const [shape, condition] of [
+            ["alone", nested],
+            ["allOf", P.allOf([nested, over(3)])],
+          ] as const) {
+            const table = P.rules([P.denyWhen(condition), P.permitWhen(P.hasRole("member"))], {
+              combining: "DenyOverrides",
+            });
+            yield* agree(table, 4, `${inner} ${mask.toString(2)} ${shape} inside a deny row`);
+          }
+        }
+      }
+    }));
+
+  it.effect("a deny row over anyOf or allOf of two cells, under every combining", () =>
+    Effect.gen(function* () {
+      for (const combining of COMBININGS) {
+        for (const [name, condition] of [
+          ["anyOf", P.anyOf([over(0), over(1)])],
+          ["allOf", P.allOf([over(0), over(1)])],
+        ] as const) {
+          yield* agree(
+            P.rules([P.denyWhen(condition), P.permitWhen(P.hasRole("member"))], { combining }),
+            2,
+            `${combining} ${name}`,
+          );
+        }
+      }
+    }));
+
+  /** Every bound a range comparison (`Gte`, `Lt`) in the formula carries. */
+  const comparedValues = (predicate: Predicate): ReadonlyArray<unknown> =>
+    predicate._tag === "Compare"
+      ? predicate.op === "Gte" || predicate.op === "Lt"
+        ? [predicate.value]
+        : []
+      : "predicates" in predicate
+        ? predicate.predicates.flatMap(comparedValues)
+        : "predicate" in predicate
+          ? comparedValues(predicate.predicate)
+          : [];
+
+  it.effect("a range bound that is not a finite number never reaches the formula", () =>
+    Effect.gen(function* () {
+      for (const matcher of [M.gte(Number.NaN), M.gte(Number.POSITIVE_INFINITY), M.lt(Number.NEGATIVE_INFINITY)]) {
+        const policy = P.rules(
+          [P.denyWhen(P.hasResourceAttribute("c0", matcher)), P.permitWhen(P.hasRole("member"))],
+          { combining: "DenyOverrides" },
+        );
+        const predicate = yield* toPredicate(policy).pipe(Effect.provide(testLayer(member)));
+        for (const value of comparedValues(predicate)) {
+          assert.isTrue(Number.isFinite(value), `a range bound ${String(value)}`);
+        }
+      }
     }));
 });

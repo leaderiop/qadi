@@ -1,0 +1,41 @@
+{
+  "close_head": "47ad5952d2d26cf9cdabef2fa4a2fa213c9b3da7",
+  "files": {
+    "packages/react/src/SeededQuestion.ts": {
+      "Killed": 58,
+      "Timeout": 0,
+      "Survived": 4,
+      "NoCoverage": 0,
+      "Ignored": 2,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 93.55,
+      "open": [
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 173
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "LogicalOperator",
+          "replacement": "Option.isSome(held) || held.value instanceof SeedGrant",
+          "line": 173
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "StringLiteral",
+          "replacement": "\"\"",
+          "line": 77
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "line": 194
+        }
+      ]
+    }
+  }
+}

@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-12                                    |
-> | Revision       | 1.6                                            |
+> | Revision       | 1.8                                            |
 > | Effective Date | 2026-07-26                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.6 (2026-11-23): BEH-QD-093: a member is absent when the request's value is unreadable or not admitted by its schema (code review iteration 2 IN-02, ADR-QD-189, CCR-QD-468)<br>1.5 (2026-11-23): BEH-QD-093: the event is absent whenever its schema refuses the value, and the cause is the store's own when the key admits it (code review WR-02, ADR-QD-189, CCR-QD-468)<br>1.4 (2026-11-23): BEH-QD-093: a row that cannot be read fails typed, and its pinning rows (code review WR-01, ADR-QD-189, CCR-QD-468)<br>1.3 (2026-11-23): BEH-QD-093: the event is optional, and the fixture fails a row or request the key refuses (ARCH-123, ADR-QD-189, CCR-QD-468)<br>1.2 (2026-11-18): BEH-QD-607 (ARCH-101, CCR-QD-445)<br>1.1 (2026-11-10): BEH-QD-092 — HasSignature reads "Any" narrower than history does: signatures on file subject-wide, and a discharge on a resource without a string id is refused (ARCH-59, ADR-QD-117, CCR-QD-395)<br>1.0 (2026-07-26): Initial release (CCR-QD-016) |
+> | Change History | 1.8 (2026-11-27): BEH-QD-091 and BEH-QD-094: not(hasActed(e)) refuses under an unwired port as hasActed(e) and hasNotActed(e) do (ADR-QD-215, CCR-QD-494)<br>1.7 (2026-11-27): BEH-QD-092 — a leaf scope outside the union is read as Resource by every reader (ADR-QD-213, CCR-QD-492)<br>1.6 (2026-11-23): BEH-QD-093: a member is absent when the request's value is unreadable or not admitted by its schema (code review iteration 2 IN-02, ADR-QD-189, CCR-QD-468)<br>1.5 (2026-11-23): BEH-QD-093: the event is absent whenever its schema refuses the value, and the cause is the store's own when the key admits it (code review WR-02, ADR-QD-189, CCR-QD-468)<br>1.4 (2026-11-23): BEH-QD-093: a row that cannot be read fails typed, and its pinning rows (code review WR-01, ADR-QD-189, CCR-QD-468)<br>1.3 (2026-11-23): BEH-QD-093: the event is optional, and the fixture fails a row or request the key refuses (ARCH-123, ADR-QD-189, CCR-QD-468)<br>1.2 (2026-11-18): BEH-QD-607 (ARCH-101, CCR-QD-445)<br>1.1 (2026-11-10): BEH-QD-092 — HasSignature reads "Any" narrower than history does: signatures on file subject-wide, and a discharge on a resource without a string id is refused (ARCH-59, ADR-QD-117, CCR-QD-395)<br>1.0 (2026-07-26): Initial release (CCR-QD-016) |
 
 _Previous: [11 — Obligations](./11-obligations.md)_
 
@@ -83,15 +83,27 @@ export const hasNotActed: (event: string, options?: HistoryOptions) => Policy;
 ```
 
 ```
-REQUIREMENT: `HasActed` and `HasNotActed` MUST be distinct variants. `not`
-             inverts a decision, so under `"Unknown"` — where `hasActed` denies
-             — `not(hasActed(e))` ALLOWS, from an unwired port. `hasNotActed`
-             denies.
+REQUIREMENT: `HasActed` and `HasNotActed` MUST be distinct variants. Under
+             `"Unknown"` `hasActed(e)`, `hasNotActed(e)` and `not(hasActed(e))`
+             MUST all refuse, and `not(hasActed(e))` MUST be marked as not
+             established. The variants differ in the question their trace and
+             reason name, and in what an answering store's `"NotActed"` means.
 ```
 
-This is the one rule in this document that is a security property rather than a
-modelling preference, and it is the one somebody will later try to simplify away.
-A comment would not hold it; the schema does.
+> **Amended 2026-11-27 (ADR-QD-215, CCR-QD-494).** The requirement said that `not`
+> inverts a decision, so `not(hasActed(e))` allowed from an unwired port while
+> `hasNotActed(e)` denied. A `Not` over a refusal that could not be established now
+> keeps it ([BEH-QD-840](./15-rules.md#beh-qd-840-a-negation-of-a-condition-that-cannot-be-established-refuses)),
+> so the two spellings no longer differ in what an unwired port decides. They stay
+> distinct variants: `hasNotActed(e)` names the negative question in its trace and
+> reason (`no history is available for 'e'`), and under an answering store its meaning
+> does not depend on whether the port could answer.
+
+This was the one rule in this document that was a security property rather than a
+modelling preference, and it is the one somebody will later try to simplify away:
+`not(hasActed(e))` is a different policy from `hasNotActed(e)`, with a different
+trace and reason, and a schema that gave both one shape would lose that. A comment
+would not hold it; the schema does.
 
 ## BEH-QD-092: Scope
 
@@ -123,6 +135,21 @@ REQUIREMENT: `scope: "Resource"` without `resource.id` MUST fail with
              `MissingResourceId`. It is a wiring error, not a decision — the
              same rule `HasRelationship` already follows, and the same error.
 ```
+
+```
+REQUIREMENT: A `scope` value outside the union, on a history or a signature leaf,
+             MUST be read as `"Resource"` by every reader, so it asks about this
+             resource and fails `MissingResourceId` without one. `"Any"` is the
+             one value read subject-wide.
+```
+
+Decode rejects such a value, so only a leaf built in process carries one. It used to
+be read subject-wide, so a resource-scoped `hasActed` could allow on any resource.
+`"Resource"` is the narrower question: for `hasActed` and `hasSignature` that only
+denies more, and for `hasNotActed` it can allow where a subject-wide reading denied
+(the subject acted on another resource but not this one), which is accepted because
+no decoded policy carries such a value
+([ADR-QD-213](../decisions/213-a-closed-union-policy-field-read-in-process-fails-closed.md)).
 
 ## BEH-QD-093: Unknown is a denial; unavailable is a failure
 
@@ -211,9 +238,16 @@ const withinWall = (conflictClass: string): Policy =>
 
 ```
 REQUIREMENT: The first branch MUST be `hasNotActed`, never `not(hasActed(…))`.
-             With no store wired the second grants access to every company in
-             the class, which is the whole of what Chinese Wall forbids.
+             Its reason names the question asked, `no history is available for
+             …`, and its meaning does not depend on the port's mark. With no
+             store wired both refuse, so every wall is sealed and none opens.
 ```
+
+> **Amended 2026-11-27 (ADR-QD-215, CCR-QD-494).** The requirement said that with no
+> store wired `not(hasActed(…))` grants access to every company in the class. It now
+> refuses ([BEH-QD-840](./15-rules.md#beh-qd-840-a-negation-of-a-condition-that-cannot-be-established-refuses)),
+> so the unwired port no longer opens the wall under either spelling. `hasNotActed`
+> stays required for the trace and the reason it gives.
 
 ## BEH-QD-095: Layers
 

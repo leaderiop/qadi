@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-33                                    |
-> | Revision       | 1.34                                           |
+> | Revision       | 1.38                                           |
 > | Effective Date | 2026-10-08                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.34 (2026-11-26): BEH-QD-794 new: verifySequenceIntegrity and SequenceIntegrityError are declared with the archive facts that compute the check, and BEH-QD-254's note names ArchiveFacts.ts (ARCH-138, ADR-QD-204, CCR-QD-483)<br>1.33 (2026-11-26): BEH-QD-781 to BEH-QD-785 new: one admission step, each entry point refuses what it refuses, the sequence check's span opens only for admitted rows, NowNotFinite shared by both refusal enums, maxAgeMs read once; BEH-QD-722 restated; BEH-QD-253 and BEH-QD-254 link BEH-QD-781 (ADR-QD-202, ARCH-136, CCR-QD-481)<br>1.32 (2026-11-24): BEH-QD-253, BEH-QD-254 and BEH-QD-722: a refusal is a closed tagged enum, and entries that is not a list is refused; keyMaterial is read once (ADR-QD-190, CCR-QD-469)<br>1.31 (2026-11-24): BEH-QD-254 and BEH-QD-722: the writer refuses a keyMaterial its reader would refuse (ADR-QD-190, CCR-QD-469)<br>1.30 (2026-11-24): BEH-QD-253, BEH-QD-254 and BEH-QD-722 state the run-time refusal of an entry the codec did not make (ADR-QD-190, CCR-QD-469)<br>1.29 (2026-11-23): BEH-QD-250's listing declares AuditEntry as the codec-made type; BEH-QD-312 states the envelope-first order; BEH-QD-253 drops undated; BEH-QD-254 names ArchiveInputInvalid and drops SequenceNumberInvalid (ADR-QD-190, CCR-QD-469)<br>1.28 (2026-11-23): BEH-QD-721 and BEH-QD-722 new: a stored row is read envelope first, and the archive writer refuses a non-finite now and writes key material as declared (ADR-QD-190, CCR-QD-469)<br>1.27 (2026-11-19): the archive's time order is sinkRecordOrder (ARCH-105, CCR-QD-449)<br>1.26 (2026-11-19): BEH-QD-625, a deep unknown key inside an audit row's record is ignored (ADR-QD-170)<br>1.25 (2026-11-16): BEH-QD-577: encodeRefusalAnnotations carries no value from the record, but qadi.path names its keys (INV-QD-104, CCR-QD-439)<br>1.24 (2026-11-16): BEH-QD-578: the unwritten line's wording reads the row too (ARCH-95, CCR-QD-439)<br>1.23 (2026-11-16): BEH-QD-577: describeEncodeRefusal may carry caller text, so it is for diagnosis, not a log line (ARCH-95, CCR-QD-439)<br>1.22 (2026-11-16): BEH-QD-576 to 580 new; BEH-QD-249 and 250 restated, the audit refusal is core's SinkRecordNotEncodable and carries no reason; BEH-QD-252 note (ARCH-95, ADR-QD-161, CCR-QD-439)<br>1.21 (2026-11-15): BEH-QD-561 — a failureThreshold is a positive safe integer; a resetTimeoutMs is whole and within the safe integers, a raw non-whole number refused (ARCH-92, CCR-QD-436)<br>1.20 (2026-11-15): BEH-QD-561 new — an option that cannot work is refused when built; BEH-QD-249 the layer's error; BEH-QD-251 one transition function; BEH-QD-379 a zero deadline is refused (ARCH-92, CCR-QD-436)<br>1.19 (2026-11-12): BEH-QD-254 lists ArchiveRefusal.TooDeep; BEH-QD-312 reads a row through untrustedDecoder; BEH-QD-489 new (ARCH-78, CCR-QD-421)<br>1.18 (2026-11-10): BEH-QD-249 gains storeCallTimeout; BEH-QD-251 — the sink's own deadline is a failure, a caller's interruption still is not; BEH-QD-379 (a store call is bounded; Duration.zero pinned; an uninterruptible adapter is not bounded) and BEH-QD-380 (the doubles' script; failWith, failStageWith and failCommitWith removed) added (ARCH-62, ADR-QD-126, CCR-QD-404)<br>1.17 (2026-11-10): BEH-QD-256 — a resource with no string id refuses the discharge before capture. BEH-QD-326 — the ledger is a keyed store read through ledgerKeyOf; a foreign row fails the read; scope "Any" reads subject-wide rows. BEH-QD-339 added — a ledger adapter can be checked (ARCH-59, ADR-QD-117, INV-QD-120, CCR-QD-395)<br>1.16 (2026-11-08): BEH-QD-254 — the writer and the reader compute an archive's order, claim and sequence break once, and the reader accepts every bundle the writer writes; a sequence number outside the safe integers fails `SequenceNumberInvalid` at the writer (code review WR-01) (ARCH-48, ADR-QD-110, CCR-QD-387)<br>1.15 (2026-10-08): BEH-QD-312 — a stored row whose record contradicts its own trace is refused as `Inconsistent` (ADR-QD-106, INV-QD-170, CCR-QD-301)<br>1.14 (2026-10-08): BEH-QD-256 — the capture request is derived from the discharged question (signer, `resourceId`, `action`, `resource`, `evaluationId`), not the ambient subject, and a capture that returns a signature for a different signer or meaning fails the discharge. BEH-QD-255 — a ledger is a store, not a capture. BEH-QD-326 — a signature captured for a discharged question answers that question's `hasSignature`, and no other (`SignatureLedger`; INV-QD-120, ADR-QD-105, CCR-QD-220)<br>1.13 (2026-10-08): BEH-QD-253 — a purge selects only rows a `VerifiedArchive` holds (`planPurge`); `planRetention` reports `expired`; `getPurgeableEntries` and `enforceRetention` removed. BEH-QD-254 — `readAuditArchive` reads a stored bundle back, each failure its own `ArchiveRefusal` (ARCH-38, CCR-QD-230)<br>1.12 (2026-10-08): BEH-QD-249 gains `AuditDecisionSinkOptions.onOutcome`. BEH-QD-251 — an entry neither written nor staged is reported by a warning naming its evaluation id, including after a failed trail write; `qadi_audit_writes_total` counts every record received exactly once, breaker-refused ones as `skipped_open`. BEH-QD-252 — a staged entry that was not written is reported at info; the eleven outcomes are tabled; `qadi_audit_entries_lost_total` (INV-QD-106, ADR-QD-056, CCR-QD-204)<br>1.11 (2026-10-07): BEH-QD-250 — a refused record is reported (`AuditDecisionSinkOptions.onRefused`, else a warning naming the refusal, its path and the evaluation id), never dropped silently, and a hook that throws never fails the record; `AuditEntryNotEncodable` carries `evaluationId` and its `reason` is core's `describeEncodeRefusal`. BEH-QD-249's signature fence gains `onRefused` and its `resetTimeoutMs` is `Duration.Input` as the code has it (CCR-QD-193)<br>1.10 (2026-10-07): BEH-QD-253 — retention is `planRetention`, which purges only with a finite age past a valid limit and refuses an impossible `now` or `maxAgeMs`; a non-finite `at` is retained and reported `undated`. BEH-QD-312 — a non-finite `at` and a non-integer `sequenceNumber` are `Malformed` (INV-QD-101, ADR-QD-095 amendment, CCR-QD-186)<br>1.9 (2026-10-07): BEH-QD-254 — entries carrying no `sequenceNumber` follow every sequenced entry in the order given, and are never ordered by `at` (pins what `archiveAuditTrail` already did; CCR-QD-185)<br>1.8 (2026-10-06): BEH-QD-312 — `decodeAuditEntry` reads wire version 2 only: a pre-0.10 row is refused as `UnsupportedVersion`, reported, never upgraded, and migrated with 0.10.x; `AuditEntry.record` is version-2 bytes (ADR-QD-096 amendment, CCR-QD-182)<br>1.7 (2026-10-05): BEH-QD-312 — `decodeAuditEntry` applies every check `decodeSinkRecord` applies, and reads rows of both wire versions; the row schema alone is not a reader. BEH-QD-250 — rows are written as wire version 2 (ADR-QD-096, CCR-QD-180)<br>1.6 (2026-10-05): BEH-QD-250 restated — a row's `record` is `encodeSinkRecord`'s encoded wire, byte-identical to the stream and forwarding; the refusal carries core's `EncodeRefusal`; a `cause` is never a reason to refuse. BEH-QD-312 — `decodeAuditEntry`, the guarded reader (ADR-QD-095, CCR-QD-179)<br>1.5 (2026-10-05): BEH-QD-250 widened — the guard walks the outcome as well: a resolver error's `cause` carrying a reference cycle or a `BigInt` used to pass it and then throw at the store's `JSON.stringify`, which counted as a write failure and could trip the breaker; `Map`/`Set`/`RegExp`/binary data are refused rather than persisted as `{}` (CCR-QD-178)<br>1.4 (2026-10-04): BEH-QD-251 — the half-open probe claim is released on every exit including interruption during staging; a failure settling on an already-`Open` breaker is a no-op; outcomes count only toward the window that admitted them; the interruption prose corrected (`Effect.exit` folds a typed failure, a defect and an adapter's self-interruption, not a caller's interruption) (CCR-QD-154)<br>1.3 (2026-09-09): BEH-QD-250 widened — `encodeAuditEntry` guarded only `resource` via `isJsonSafe`, not the whole record; `policy`'s `HasCustom.params` (ADR-QD-055's escape hatch) is a second caller-supplied `unknown` a `SinkRecord` can carry, and a circular or `BigInt`-valued one sailed past the narrow guard uncaught. Now guarded via `isRecordJsonSafe` (`SinkCodec.ts`), which walks `resource` **and** `policy` (issue #104)<br>1.2 (2026-09-07): BEH-QD-250 and BEH-QD-251 widened — `isJsonSafe` walks iteratively so a merely-deep (non-cyclic) value no longer risks the same stack exhaustion the circular-reference case was already guarded against; `stage()`/`write()` now run under `Effect.exit` rather than `Effect.result`, so a defect or interruption from either — not just a typed `AuditWriteError`/`AuditStagingError` — reaches the breaker and the metrics the same way a typed failure already did (CCR-QD-113)<br>1.1 (2026-09-06): BEH-QD-254 renamed — `verifyChainIntegrity`/`ChainIntegrityError` read as cryptographic tamper-evidence to a compliance reviewer and are not; renamed to `verifySequenceIntegrity`/`SequenceIntegrityError` (CCR-QD-094)<br>1.0 (2026-08-25): Initial release (CCR-QD-086) |
+> | Change History | 1.38 (2026-11-29): BEH-QD-251, 252 and 379: three breakers, the commit after the trail permit (ADR-QD-219, CCR-QD-499)<br>1.37 (2026-11-28): BEH-QD-251, 252, 379, 380 and 578 to 580: audit staging runs under its own breaker, fifteen leaves (ADR-QD-219, CCR-QD-499)<br>1.36 (2026-11-28): BEH-QD-251 and BEH-QD-379: a claimed half-open window lasts as long as its probe can (CCR-QD-498)<br>1.35 (2026-11-27): wire version 3 written, versions 2 and 3 read (ADR-QD-214, CCR-QD-493)<br>1.34 (2026-11-26): BEH-QD-794 new: verifySequenceIntegrity and SequenceIntegrityError are declared with the archive facts that compute the check, and BEH-QD-254's note names ArchiveFacts.ts (ARCH-138, ADR-QD-204, CCR-QD-483)<br>1.33 (2026-11-26): BEH-QD-781 to BEH-QD-785 new: one admission step, each entry point refuses what it refuses, the sequence check's span opens only for admitted rows, NowNotFinite shared by both refusal enums, maxAgeMs read once; BEH-QD-722 restated; BEH-QD-253 and BEH-QD-254 link BEH-QD-781 (ADR-QD-202, ARCH-136, CCR-QD-481)<br>1.32 (2026-11-24): BEH-QD-253, BEH-QD-254 and BEH-QD-722: a refusal is a closed tagged enum, and entries that is not a list is refused; keyMaterial is read once (ADR-QD-190, CCR-QD-469)<br>1.31 (2026-11-24): BEH-QD-254 and BEH-QD-722: the writer refuses a keyMaterial its reader would refuse (ADR-QD-190, CCR-QD-469)<br>1.30 (2026-11-24): BEH-QD-253, BEH-QD-254 and BEH-QD-722 state the run-time refusal of an entry the codec did not make (ADR-QD-190, CCR-QD-469)<br>1.29 (2026-11-23): BEH-QD-250's listing declares AuditEntry as the codec-made type; BEH-QD-312 states the envelope-first order; BEH-QD-253 drops undated; BEH-QD-254 names ArchiveInputInvalid and drops SequenceNumberInvalid (ADR-QD-190, CCR-QD-469)<br>1.28 (2026-11-23): BEH-QD-721 and BEH-QD-722 new: a stored row is read envelope first, and the archive writer refuses a non-finite now and writes key material as declared (ADR-QD-190, CCR-QD-469)<br>1.27 (2026-11-19): the archive's time order is sinkRecordOrder (ARCH-105, CCR-QD-449)<br>1.26 (2026-11-19): BEH-QD-625, a deep unknown key inside an audit row's record is ignored (ADR-QD-170)<br>1.25 (2026-11-16): BEH-QD-577: encodeRefusalAnnotations carries no value from the record, but qadi.path names its keys (INV-QD-104, CCR-QD-439)<br>1.24 (2026-11-16): BEH-QD-578: the unwritten line's wording reads the row too (ARCH-95, CCR-QD-439)<br>1.23 (2026-11-16): BEH-QD-577: describeEncodeRefusal may carry caller text, so it is for diagnosis, not a log line (ARCH-95, CCR-QD-439)<br>1.22 (2026-11-16): BEH-QD-576 to 580 new; BEH-QD-249 and 250 restated, the audit refusal is core's SinkRecordNotEncodable and carries no reason; BEH-QD-252 note (ARCH-95, ADR-QD-161, CCR-QD-439)<br>1.21 (2026-11-15): BEH-QD-561 — a failureThreshold is a positive safe integer; a resetTimeoutMs is whole and within the safe integers, a raw non-whole number refused (ARCH-92, CCR-QD-436)<br>1.20 (2026-11-15): BEH-QD-561 new — an option that cannot work is refused when built; BEH-QD-249 the layer's error; BEH-QD-251 one transition function; BEH-QD-379 a zero deadline is refused (ARCH-92, CCR-QD-436)<br>1.19 (2026-11-12): BEH-QD-254 lists ArchiveRefusal.TooDeep; BEH-QD-312 reads a row through untrustedDecoder; BEH-QD-489 new (ARCH-78, CCR-QD-421)<br>1.18 (2026-11-10): BEH-QD-249 gains storeCallTimeout; BEH-QD-251 — the sink's own deadline is a failure, a caller's interruption still is not; BEH-QD-379 (a store call is bounded; Duration.zero pinned; an uninterruptible adapter is not bounded) and BEH-QD-380 (the doubles' script; failWith, failStageWith and failCommitWith removed) added (ARCH-62, ADR-QD-126, CCR-QD-404)<br>1.17 (2026-11-10): BEH-QD-256 — a resource with no string id refuses the discharge before capture. BEH-QD-326 — the ledger is a keyed store read through ledgerKeyOf; a foreign row fails the read; scope "Any" reads subject-wide rows. BEH-QD-339 added — a ledger adapter can be checked (ARCH-59, ADR-QD-117, INV-QD-120, CCR-QD-395)<br>1.16 (2026-11-08): BEH-QD-254 — the writer and the reader compute an archive's order, claim and sequence break once, and the reader accepts every bundle the writer writes; a sequence number outside the safe integers fails `SequenceNumberInvalid` at the writer (code review WR-01) (ARCH-48, ADR-QD-110, CCR-QD-387)<br>1.15 (2026-10-08): BEH-QD-312 — a stored row whose record contradicts its own trace is refused as `Inconsistent` (ADR-QD-106, INV-QD-170, CCR-QD-301)<br>1.14 (2026-10-08): BEH-QD-256 — the capture request is derived from the discharged question (signer, `resourceId`, `action`, `resource`, `evaluationId`), not the ambient subject, and a capture that returns a signature for a different signer or meaning fails the discharge. BEH-QD-255 — a ledger is a store, not a capture. BEH-QD-326 — a signature captured for a discharged question answers that question's `hasSignature`, and no other (`SignatureLedger`; INV-QD-120, ADR-QD-105, CCR-QD-220)<br>1.13 (2026-10-08): BEH-QD-253 — a purge selects only rows a `VerifiedArchive` holds (`planPurge`); `planRetention` reports `expired`; `getPurgeableEntries` and `enforceRetention` removed. BEH-QD-254 — `readAuditArchive` reads a stored bundle back, each failure its own `ArchiveRefusal` (ARCH-38, CCR-QD-230)<br>1.12 (2026-10-08): BEH-QD-249 gains `AuditDecisionSinkOptions.onOutcome`. BEH-QD-251 — an entry neither written nor staged is reported by a warning naming its evaluation id, including after a failed trail write; `qadi_audit_writes_total` counts every record received exactly once, breaker-refused ones as `skipped_open`. BEH-QD-252 — a staged entry that was not written is reported at info; the eleven outcomes are tabled; `qadi_audit_entries_lost_total` (INV-QD-106, ADR-QD-056, CCR-QD-204)<br>1.11 (2026-10-07): BEH-QD-250 — a refused record is reported (`AuditDecisionSinkOptions.onRefused`, else a warning naming the refusal, its path and the evaluation id), never dropped silently, and a hook that throws never fails the record; `AuditEntryNotEncodable` carries `evaluationId` and its `reason` is core's `describeEncodeRefusal`. BEH-QD-249's signature fence gains `onRefused` and its `resetTimeoutMs` is `Duration.Input` as the code has it (CCR-QD-193)<br>1.10 (2026-10-07): BEH-QD-253 — retention is `planRetention`, which purges only with a finite age past a valid limit and refuses an impossible `now` or `maxAgeMs`; a non-finite `at` is retained and reported `undated`. BEH-QD-312 — a non-finite `at` and a non-integer `sequenceNumber` are `Malformed` (INV-QD-101, ADR-QD-095 amendment, CCR-QD-186)<br>1.9 (2026-10-07): BEH-QD-254 — entries carrying no `sequenceNumber` follow every sequenced entry in the order given, and are never ordered by `at` (pins what `archiveAuditTrail` already did; CCR-QD-185)<br>1.8 (2026-10-06): BEH-QD-312 — `decodeAuditEntry` reads wire version 2 only: a pre-0.10 row is refused as `UnsupportedVersion`, reported, never upgraded, and migrated with 0.10.x; `AuditEntry.record` is version-2 bytes (ADR-QD-096 amendment, CCR-QD-182)<br>1.7 (2026-10-05): BEH-QD-312 — `decodeAuditEntry` applies every check `decodeSinkRecord` applies, and reads rows of both wire versions; the row schema alone is not a reader. BEH-QD-250 — rows are written as wire version 2 (ADR-QD-096, CCR-QD-180)<br>1.6 (2026-10-05): BEH-QD-250 restated — a row's `record` is `encodeSinkRecord`'s encoded wire, byte-identical to the stream and forwarding; the refusal carries core's `EncodeRefusal`; a `cause` is never a reason to refuse. BEH-QD-312 — `decodeAuditEntry`, the guarded reader (ADR-QD-095, CCR-QD-179)<br>1.5 (2026-10-05): BEH-QD-250 widened — the guard walks the outcome as well: a resolver error's `cause` carrying a reference cycle or a `BigInt` used to pass it and then throw at the store's `JSON.stringify`, which counted as a write failure and could trip the breaker; `Map`/`Set`/`RegExp`/binary data are refused rather than persisted as `{}` (CCR-QD-178)<br>1.4 (2026-10-04): BEH-QD-251 — the half-open probe claim is released on every exit including interruption during staging; a failure settling on an already-`Open` breaker is a no-op; outcomes count only toward the window that admitted them; the interruption prose corrected (`Effect.exit` folds a typed failure, a defect and an adapter's self-interruption, not a caller's interruption) (CCR-QD-154)<br>1.3 (2026-09-09): BEH-QD-250 widened — `encodeAuditEntry` guarded only `resource` via `isJsonSafe`, not the whole record; `policy`'s `HasCustom.params` (ADR-QD-055's escape hatch) is a second caller-supplied `unknown` a `SinkRecord` can carry, and a circular or `BigInt`-valued one sailed past the narrow guard uncaught. Now guarded via `isRecordJsonSafe` (`SinkCodec.ts`), which walks `resource` **and** `policy` (issue #104)<br>1.2 (2026-09-07): BEH-QD-250 and BEH-QD-251 widened — `isJsonSafe` walks iteratively so a merely-deep (non-cyclic) value no longer risks the same stack exhaustion the circular-reference case was already guarded against; `stage()`/`write()` now run under `Effect.exit` rather than `Effect.result`, so a defect or interruption from either — not just a typed `AuditWriteError`/`AuditStagingError` — reaches the breaker and the metrics the same way a typed failure already did (CCR-QD-113)<br>1.1 (2026-09-06): BEH-QD-254 renamed — `verifyChainIntegrity`/`ChainIntegrityError` read as cryptographic tamper-evidence to a compliance reviewer and are not; renamed to `verifySequenceIntegrity`/`SequenceIntegrityError` (CCR-QD-094)<br>1.0 (2026-08-25): Initial release (CCR-QD-086) |
 
 _Previous: [32 — Custom Predicates](./32-custom-predicates.md)_
 
@@ -219,8 +219,8 @@ REQUIREMENT: decodeAuditEntry MUST refuse as `Malformed` a record whose `at` is
              not a finite number (a stored `1e400` reads as `Infinity`) and a
              row whose `sequenceNumber` is not an integer (`1.5`, `NaN`) —
              what no encoder emits, so no valid row is refused.
-REQUIREMENT: decodeAuditEntry MUST read a row whose record is wire version 2,
-             MUST tolerate what `decodeSinkRecord` tolerates (an unknown
+REQUIREMENT: decodeAuditEntry MUST read a row whose record is wire version 2 or
+             3, MUST tolerate what `decodeSinkRecord` tolerates (an unknown
              top-level envelope key) rather than refuse the row at its own
              decode, and MUST refuse a row of any other version — one written
              before 0.10, with no `version`, included — as
@@ -241,15 +241,24 @@ REQUIREMENT: decodeAuditEntry MUST refuse a row whose record's decision
 > [ADR-QD-096](../decisions/096-the-sink-wire-is-versioned-and-its-outcome-exclusive.md)'s
 > 2026-10-06 amendment.
 
+> **Amended in CCR-QD-493 (ADR-QD-214).** The requirement above read: "decodeAuditEntry
+> MUST read a row whose record is wire version 2". The wire moved to version 3 and
+> kept reading version 2, so a retained version-2 row still reads, its trace carrying
+> no `undetermined` mark and so reading as established
+> ([ADR-QD-096](../decisions/096-the-sink-wire-is-versioned-and-its-outcome-exclusive.md)'s
+> 2026-11-27 amendment).
+
 A store keeps every row it was ever handed, so a store that predates 0.10 holds
-version-1 rows. 0.11.0 reads version 2 only
+version-1 rows. Since 0.11.0 the reader has not read version 1
 ([ADR-QD-096](../decisions/096-the-sink-wire-is-versioned-and-its-outcome-exclusive.md)),
 so such a store is **migrated before its readers upgrade**: every pre-0.10 row is
 re-encoded with 0.10.x — `decodeAuditEntry` then `encodeAuditEntry` from
 `@qadi/audit@0.10`, which reads version 1 and writes version 2. A row left
 unmigrated is not lost silently: `decodeAuditEntry` refuses it as
 `UnsupportedVersion` with `version: undefined`, which a reader can count and
-report. `AuditEntry.record` is `SinkRecordJson`, the version-2 encoded type, and
+report. A migrated or later-written version-2 row stays readable, and
+`encodeAuditEntry` now writes version 3. `AuditEntry.record` is `SinkRecordJson`,
+the version-3 encoded type, and
 `AuditArchive`'s `archiveVersion` stays `"1"`: each entry names its own wire
 version, and an archive bundled before 0.10 is migrated entry by entry.
 
@@ -275,9 +284,12 @@ rebuilt record beside the row so a reader does not decode twice.
 REQUIREMENT: The breaker MUST trip on any AuditTrailPort.write failure — a
              typed AuditWriteError or an unexpected defect/interruption from
              a misbehaving store adapter alike — and MUST NOT trip on
-             AuditStagingError, which is tracked separately.
-REQUIREMENT: While open, record() MUST still call stage() if AuditStagingPort
-             is wired, and MUST skip write() entirely.
+             AuditStagingError, which the stage breaker counts when it comes
+             from stage() and the commit breaker counts when it comes from
+             commit() (BEH-QD-252).
+REQUIREMENT: While the trail breaker is open, record() MUST still offer the
+             stage to the stage breaker if AuditStagingPort is wired, and
+             MUST skip write() entirely.
 REQUIREMENT: A state transition MUST be computed and written back to the
              breaker's Ref as one atomic step. Two concurrent record() calls
              MUST NOT be able to read the same stale consecutive-failure
@@ -285,10 +297,18 @@ REQUIREMENT: A state transition MUST be computed and written back to the
 REQUIREMENT: No public error type MAY be constructed for a tripped breaker.
              Trip state is a check record() makes internally before
              attempting a write.
-REQUIREMENT: A half-open probe claim MUST be released on every exit path from
-             the moment it is claimed — including an interruption during
-             staging — so the next half-open window opens resetTimeoutMs
-             after the probe ends.
+REQUIREMENT: A half-open probe claim, the trail breaker's, the stage
+             breaker's or the commit breaker's, MUST be released on every exit
+             path from the moment it is claimed — including an interruption
+             during the call the permit guards — so the next half-open window
+             opens resetTimeoutMs after the probe ends.
+REQUIREMENT: A claimed half-open window MUST NOT age out before
+             resetTimeoutMs plus its probe's bound has passed since the window
+             began, and an unclaimed one ages out resetTimeoutMs after it
+             began. A claim made at or past that point MUST be lost and the
+             caller refused. The bound is storeCallTimeout: each permit covers
+             one store call. With Duration.infinity it is one more
+             resetTimeoutMs.
 REQUIREMENT: A write failure that settles while the breaker is already Open
              MUST NOT count as a transition and MUST NOT restart the open
              window.
@@ -306,8 +326,16 @@ REQUIREMENT: Every record record() receives MUST be counted exactly once in
              of records received.
 REQUIREMENT: An entry that is in neither the trail nor staging — the breaker
              refused it, or the trail write failed or died, and staging was
-             not wired or failed — MUST be reported by a warning naming its
-             evaluationId, and counted in qadi_audit_entries_lost_total.
+             not wired, failed or was shed by the stage breaker — MUST be
+             reported by a warning naming its evaluationId, and counted in
+             qadi_audit_entries_lost_total.
+REQUIREMENT: The commit breaker MUST count only commits: a stage's success
+             MUST NOT reset its consecutive-failure count, so at the default
+             failureThreshold a hung commit opens it, and the records after
+             that end Written/CommitShed without waiting on the store.
+REQUIREMENT: record() MUST run commit after the trail permit is released, not
+             inside it, and MUST emit the record's outcome once, after the
+             commit.
 ```
 
 `Qadi.ts`'s `filter`/`filterStream` evaluate items concurrently, so
@@ -357,6 +385,47 @@ interrupts the attempt itself, from outside.
 > [BEH-QD-561](#beh-qd-561-a-breaker-or-audit-sink-option-that-cannot-work-is-refused-when-it-is-built))
 > is not an error for a tripped breaker, so the no-public-error requirement stands.
 
+> **Amended in CCR-QD-498 (2026-11-28).** A half-open window used to age out
+> `resetTimeoutMs` after it began whether or not its probe was still running, so a
+> probe slower than that was abandoned, its success dropped as stale, and the
+> breaker never closed against a slow but healthy store. The claimed window now
+> lasts as long as its probe can, the sink states the bound once from
+> `storeCallTimeout`, and a claim the clock carried past the unclaimed limit is
+> lost, so `Open` still writes nothing
+> ([ADR-QD-158](../decisions/158-the-breakers-rules-are-one-transition-function.md),
+> [INV-QD-052](../invariants.md#inv-qd-052-once-a-circuit-breaker-trips-write-is-never-attempted-again-until-reset)).
+
+> **Amended in CCR-QD-499 (2026-11-28).** The staging store has a breaker of its own
+> ([ADR-QD-219](../decisions/219-audit-staging-runs-under-its-own-breaker.md), [BEH-QD-252](#beh-qd-252-staging-is-best-effort-and-provably-non-observable-in-the-happy-path)),
+> so four statements above are restated. The first requirement read: "…and MUST NOT
+> trip on AuditStagingError, which is tracked separately." The second read: "While
+> open, record() MUST still call stage() if AuditStagingPort is wired, and MUST skip
+> write() entirely." The claim-release requirement read: "…including an interruption
+> during staging…". The probe bound read: "The bound is storeCallTimeout times the
+> store calls a probe makes before its attempt settles (two with staging wired, one
+> without), and with Duration.infinity it is one more resetTimeoutMs." The lost-entry
+> requirement read: "…and staging was not wired or failed…". Stage and commit now run
+> under permits of the staging breaker, outside the trail permit, so the trail's probe
+> is one write: its window is kept `resetTimeoutMs` plus one `storeCallTimeout`
+> whether or not staging is wired, and the staging breaker's probe is one stage or one
+> commit, kept for the same.
+
+> **Amended in CCR-QD-499 (2026-11-29).** Staging has two breakers, not one
+> ([ADR-QD-219](../decisions/219-audit-staging-runs-under-its-own-breaker.md)): a
+> stage breaker guarding `stage` and a commit breaker guarding `commit`. With one,
+> a record's successful stage reset the count its predecessor's failed commit had
+> raised, so a hung commit never opened it at any `failureThreshold` above one. The
+> first requirement read: "…and MUST NOT trip on AuditStagingError, which the
+> staging breaker counts (BEH-QD-252)." The second read: "…MUST still offer the
+> stage to the staging breaker if AuditStagingPort is wired…". The claim-release
+> requirement read: "A half-open probe claim, the trail breaker's or the staging
+> breaker's…". The lost-entry requirement read: "…or was shed by its own breaker…".
+> The 2026-11-28 note above says the staging breaker's probe is one stage or one
+> commit: it is the stage breaker's one stage or the commit breaker's one commit.
+> The two requirements after the lost-entry one are new: the commit breaker counts
+> only commits, and the commit runs once the trail permit is released, so no permit
+> of the trail's spans it and the outcome is emitted once, after it.
+
 ## BEH-QD-379: A store call is bounded by the sink's deadline
 
 > **Invariant:** [INV-QD-035](../invariants.md#inv-qd-035-a-sink-cannot-change-a-decision)
@@ -381,7 +450,12 @@ REQUIREMENT: A write that reaches the deadline MUST fail with AuditWriteError,
 REQUIREMENT: A stage that reaches the deadline MUST make the record's staging
              StageFailed, and a commit that reaches it MUST make it
              CommitFailed, carrying an AuditStagingError for the staged entry
-             whose cause is a Cause.TimeoutError. Neither moves the breaker.
+             whose cause is a Cause.TimeoutError. Neither moves the trail
+             breaker.
+REQUIREMENT: A stage that reaches the deadline MUST count as one failed
+             attempt of the stage breaker and a commit that reaches it as one
+             failed attempt of the commit breaker, as a write that reaches it
+             counts toward the trail breaker (BEH-QD-252).
 REQUIREMENT: storeCallTimeout MUST default to 5 seconds when omitted, and
              Duration.infinity MUST leave the store call unbounded.
 REQUIREMENT: A caller's interruption of record() is still not a store failure
@@ -428,6 +502,13 @@ once, so every record was `WriteFailed` and the breaker tripped from configurati
 alone: the sink refuses it when the layer is built
 ([BEH-QD-561](#beh-qd-561-a-breaker-or-audit-sink-option-that-cannot-work-is-refused-when-it-is-built)).
 `Duration.infinity` is still no deadline.
+
+> **Amended in CCR-QD-498 (2026-11-28).** With `storeCallTimeout: Duration.infinity`
+> a half-open probe has no deadline, so the breaker cannot tell a slow probe from a
+> hung one: its claimed window is kept one more `resetTimeoutMs`, after which a hung
+> probe is released and the next window's probe may write
+> ([BEH-QD-251](#beh-qd-251-a-tripped-circuit-breaker-skips-the-write-not-the-stage-and-its-transitions-are-atomic-under-concurrency),
+> [ADR-QD-158](../decisions/158-the-breakers-rules-are-one-transition-function.md)).
 
 > **Amended in CCR-QD-436 (ARCH-92).** This paragraph read: "**`Duration.zero` is
 > pinned, not chosen.** With a zero deadline the store call starts — a `Latch`
@@ -508,11 +589,24 @@ The tests are `packages/audit/test/CircuitBreakerOptions.test.ts` (each refused 
 accepted value, through the breaker and through the layer) and
 `packages/audit/test/AuditDecisionSinkLive.tst.ts` (the layer's type).
 
+> **Amended in CCR-QD-499 (2026-11-28).** The third requirement read: "…whose cause
+> is a Cause.TimeoutError. Neither moves the breaker." A stage or commit that reaches
+> the deadline now moves the staging breaker, so the sentence names the trail breaker
+> and the requirement after it states the staging one
+> ([ADR-QD-219](../decisions/219-audit-staging-runs-under-its-own-breaker.md)).
+
+> **Amended in CCR-QD-499 (2026-11-29).** The requirement after it read: "A stage or
+> a commit that reaches the deadline MUST count as one failed attempt of the staging
+> breaker, as a write that reaches it counts toward the trail breaker (BEH-QD-252)."
+> A late stage is now a failed attempt of the stage breaker and a late commit of the
+> commit breaker ([ADR-QD-219](../decisions/219-audit-staging-runs-under-its-own-breaker.md)).
+
 ## BEH-QD-380: The audit doubles answer each call from a script
 
 ```ts
 export type AuditPortReply =
-  | Ok | Fail { cause: unknown } | Die { defect: unknown } | Interrupt | Never | Latch { latch: Latch };
+  | Ok | Fail { cause: unknown } | Die { defect: unknown } | Interrupt | Never | Latch { latch: Latch }
+  | Held { started: Latch; release: Latch };
 export type AuditTrailScript = (entry: AuditEntry, call: number) => AuditPortReply | undefined;
 export type AuditStageScript = (entry: AuditEntry, call: number) => AuditPortReply | undefined;
 export type AuditCommitScript = (handle: AuditStagingHandle, entry: AuditEntry, call: number) => AuditPortReply | undefined;
@@ -534,6 +628,9 @@ REQUIREMENT: Fail MUST fail with the port's own error (AuditWriteError,
 REQUIREMENT: Die MUST die with the reply's defect; Interrupt MUST interrupt the
              call; Never MUST never settle; Latch MUST open its latch when the
              call starts and then never settle.
+REQUIREMENT: Held MUST open `started` when the call starts and answer Ok once
+             `release` opens; until then it MUST stay interruptible, so a store
+             deadline still bounds it.
 REQUIREMENT: Each double MUST log every call it receives, whatever the reply
              (calls(), stageCalls(), commitCalls()).
 REQUIREMENT: The doubles MUST NOT join @qadi/core's port registry
@@ -573,6 +670,12 @@ A commit of a handle the double never issued is answered with the entry of the m
 recent `stage` call, whatever its reply; a scripted commit before any `stage` call
 dies, since there is no entry to answer with.
 
+> **Amended in CCR-QD-499 (2026-11-28).** The reply union listed six variants and the
+> requirements named five of them as recording nothing; `Held` is the seventh. A test
+> that must see a call start and then let it finish when it chooses needs a call that
+> is slow on purpose and then healthy, which `Latch` (never settles) and `Ok` (settles
+> at once) cannot express ([ADR-QD-219](../decisions/219-audit-staging-runs-under-its-own-breaker.md)).
+
 ## BEH-QD-252: Staging is best-effort, and provably non-observable in the happy path
 
 > **Invariant:** [INV-QD-051](../invariants.md#inv-qd-051-staging-presence-or-absence-never-changes-the-committed-audit-entries)
@@ -601,6 +704,25 @@ REQUIREMENT: record() MUST give each record exactly one write outcome
              AuditDecisionSinkOptions.onOutcome is set, call it once after
              the metrics and the log. A hook that throws MUST be logged and
              never fail the record (INV-QD-035).
+REQUIREMENT: Staging MUST run under two circuit breakers of its own, a stage
+             breaker guarding stage() and a commit breaker guarding commit(),
+             each built by makeCircuitBreaker with the sink's
+             failureThreshold, resetTimeoutMs and storeCallTimeout, and only
+             when AuditStagingPort is wired.
+REQUIREMENT: stage() MUST take a permit of the stage breaker and commit() a
+             permit of the commit breaker, each permit one store call. While
+             the stage breaker is open a stage MUST be shed, and while the
+             commit breaker is open a commit MUST be shed: a refused stage MUST
+             make the record's staging StageShed and a refused commit
+             CommitShed, and neither MUST call the store.
+REQUIREMENT: An AuditStagingError from stage() MUST count on the stage breaker
+             and one from commit() on the commit breaker. A stage's success
+             MUST NOT reset the commit breaker's count, nor a commit's success
+             the stage breaker's.
+REQUIREMENT: A trail failure MUST NOT move the stage breaker or the commit
+             breaker, and a staging failure MUST NOT move the trail breaker.
+REQUIREMENT: The order per record MUST stay stage, then write, then commit,
+             and the commit MUST run after the trail permit is released.
 ```
 
 "WAL" is deliberately not this port's name: `@qadi/audit` owns no storage of
@@ -617,7 +739,7 @@ already applied to `commit_failed`, extended to `stage()`'s two outcomes
 (`failed`, `failed_open`) instead of leaving them the one path in this
 pipeline still blind to a defecting adapter.
 
-The eleven outcomes, by what `record()` did (`Refused`, or a write result by a
+The fifteen outcomes, by what `record()` did (`Refused`, or a write result by a
 staging result). `Lost` is in neither the trail nor staging; each row is one
 leaf of `AuditWriteOutcome` and one arm of the projection in
 `packages/audit/src/AuditWriteReport.ts`:
@@ -629,12 +751,16 @@ leaf of `AuditWriteOutcome` and one arm of the projection in
 | `Written.StageFailed` | trail | `written` | `failed` | |
 | `Written.Committed` | trail | `written` | `staged` | |
 | `Written.CommitFailed` | trail | `written` | `staged`, `commit_failed` | warning: `audit staging commit failed: ...` |
+| `Written.StageShed` | trail | `written` | `stage_shed` | |
+| `Written.CommitShed` | trail | `written` | `staged`, `commit_shed` | warning: `audit staging commit shed: ...` |
 | `WriteFailed.NotWired` | **Lost** | `write_failed` | | warning: `audit entry dropped: trail write failed and no staging port wired` |
 | `WriteFailed.Staged` | staging only | `write_failed` | `staged` | info: `audit entry not written: trail write failed; its staged copy is left for reconciliation` |
 | `WriteFailed.StageFailed` | **Lost** | `write_failed` | `failed` | warning: `audit entry dropped: trail write failed and staging failed` |
+| `WriteFailed.StageShed` | **Lost** | `write_failed` | `stage_shed` | warning: `audit entry dropped: trail write failed and stage breaker open` |
 | `Skipped.NotWired` | **Lost** | `skipped_open` | `skipped_open` | warning: `audit entry dropped: circuit breaker open and no staging port wired` |
 | `Skipped.Staged` | staging only | `skipped_open` | `staged` | info: `audit entry not written: circuit breaker open; its staged copy is left for reconciliation` |
 | `Skipped.StageFailed` | **Lost** | `skipped_open` | `failed_open` | warning: `audit entry dropped: circuit breaker open and staging failed` |
+| `Skipped.StageShed` | **Lost** | `skipped_open` | `stage_shed` | warning: `audit entry dropped: circuit breaker open and stage breaker open` |
 
 Every log line annotates `evaluationId` only (INV-QD-104's reasoning). `onOutcome`
 receives the same value with the encoded entry, which is how a deployment builds
@@ -645,6 +771,33 @@ the gap marker ADR-QD-056 leaves open: the library writes none.
 > six unwritten rows are one row per staging variant ([BEH-QD-578](#beh-qd-578-one-row-per-unwritten-staging-decides-whether-the-entry-is-lost));
 > `Written.CommitFailed` and `Refused` warn without being lost ([BEH-QD-579](#beh-qd-579-the-spans-durability-the-lost-counter-and-the-unwritten-lines-level-agree-on-every-leaf)).
 
+> **Amended in CCR-QD-499 (2026-11-28).** Staging has a breaker of its own
+> ([ADR-QD-219](../decisions/219-audit-staging-runs-under-its-own-breaker.md)), so the four requirements after the hook requirement are new, and the
+> table's lead-in read: "The eleven outcomes, by what `record()` did". The four new
+> rows are the shed leaves, in the order the staging unions declare them: a refused
+> stage (`StageShed`, under a written, failed or skipped trail) and a refused commit
+> (`CommitShed`, only under a written trail, since a commit runs only after the trail
+> write succeeded). `stage_shed` is the one `qadi_audit_staging_total` word a shed stage
+> counts under every trail outcome, and `commit_shed` joins `staged` for a shed commit,
+> as `commit_failed` does for a failed one. The CCR-QD-439 note above counts six
+> unwritten rows, which was true then; they are now eight, and `Written.CommitShed`
+> warns without being lost, as `Written.CommitFailed` does.
+
+> **Amended in CCR-QD-499 (2026-11-29).** Staging has two breakers
+> ([ADR-QD-219](../decisions/219-audit-staging-runs-under-its-own-breaker.md)), so five
+> statements above are restated. The staging requirement read: "Staging MUST run
+> under its own circuit breaker, built by makeCircuitBreaker with the sink's
+> failureThreshold, resetTimeoutMs and storeCallTimeout, and only when
+> AuditStagingPort is wired." The permit requirement read: "stage() and commit() MUST
+> each take their own permit of that breaker." The independence requirement read: "A
+> staging failure MUST NOT move the trail breaker, and a trail failure MUST NOT move
+> the staging breaker." The order requirement ended "…then commit." The two
+> `StageShed` warn lines ended "and staging breaker open", and now end "and stage
+> breaker open", the clause the code gives a lost `shed` row. The `Written.CommitShed`
+> warning ends "because the commit breaker is open". Two requirements are new: a
+> failure counts on the breaker of the call that failed, and a stage's success never
+> resets the commit breaker, which is what lets a hung commit open it.
+
 ## BEH-QD-578: One row per unwritten staging decides whether the entry is lost
 
 > **Invariant:** [INV-QD-341](../invariants.md#inv-qd-341-an-unwritten-audit-entry-is-lost-exactly-when-its-stagings-row-says-so)
@@ -652,14 +805,14 @@ the gap marker ADR-QD-056 leaves open: the library writes none.
 ```
 REQUIREMENT: Each UnwrittenStaging variant MUST have exactly one row:
              NotWired is Lost with the word not_wired; Staged is StagingOnly
-             with no word; StageFailed is Lost with the word failed. The row is
-             typed so that a Lost row carries its word and a StagingOnly row
-             carries none.
+             with no word; StageFailed is Lost with the word failed; StageShed
+             is Lost with the word shed. The row is typed so that a Lost row
+             carries its word and a StagingOnly row carries none.
 REQUIREMENT: `durabilityOf`, the `qadi_audit_entries_lost_total` label and the
              unwritten line's level and wording MUST be read from that row: a
              Lost row's line says "audit entry dropped" and names its word's
              clause, a StagingOnly row's says "audit entry not written" and that
-             the staged copy is left. A fourth variant MUST be a compile error
+             the staged copy is left. A fifth variant MUST be a compile error
              at the row's reader.
 ```
 
@@ -669,26 +822,43 @@ lost label and in the line's level, and they agreed by accident
 The row (`UnwrittenRow.ts`) is package-private. Pinned by `UnwrittenRow.test.ts`
 and `UnwrittenRow.tst.ts`.
 
+> **Amended in CCR-QD-499 (2026-11-28).** This requirement read: "Each UnwrittenStaging
+> variant MUST have exactly one row: NotWired is Lost with the word not_wired; Staged
+> is StagingOnly with no word; StageFailed is Lost with the word failed." and its
+> closing sentence "A fourth variant MUST be a compile error at the row's reader."
+> A stage the staging breaker refused under an unwritten trail is in neither the trail
+> nor staging, so `StageShed` is a fourth row, Lost with the word `shed`
+> ([ADR-QD-219](../decisions/219-audit-staging-runs-under-its-own-breaker.md)).
+
 ## BEH-QD-579: The span's durability, the lost counter and the unwritten line's level agree on every leaf
 
 > **Invariant:** [INV-QD-341](../invariants.md#inv-qd-341-an-unwritten-audit-entry-is-lost-exactly-when-its-stagings-row-says-so)
 
 ```
-REQUIREMENT: For each of the eleven leaves of AuditWriteOutcome, `durabilityOf`
+REQUIREMENT: For each of the fifteen leaves of AuditWriteOutcome, `durabilityOf`
              MUST be "Lost" exactly when a `qadi_audit_entries_lost_total`
              series increments and exactly when the span's
              `qadi.audit.durability` is "Lost".
-REQUIREMENT: Over the six unwritten leaves (WriteFailed and Skipped, each by
-             three stagings), the same MUST hold of the line: it is a warning
+REQUIREMENT: Over the eight unwritten leaves (WriteFailed and Skipped, each by
+             four stagings), the same MUST hold of the line: it is a warning
              exactly when the entry is Lost.
-REQUIREMENT: Written.CommitFailed (durability Trail) and Refused (durability
-             Refused) MUST warn without being lost.
+REQUIREMENT: Written.CommitFailed and Written.CommitShed (durability Trail) and
+             Refused (durability Refused) MUST warn without being lost.
 ```
 
-The warning leg is scoped to the six unwritten leaves because two others warn for
-a different reason: a failed commit is the staging store's bookkeeping, and a
+The warning leg is scoped to the eight unwritten leaves because three others warn for
+a different reason: a failed or shed commit is the staging store's bookkeeping, and a
 refusal is reported, not lost (the entry never existed). Pinned by
-`AuditLostAgreement.test.ts` (nineteen rows).
+`AuditLostAgreement.test.ts` (twenty-six rows, and the eighteen-row matrix of every
+trail outcome against every staging outcome).
+
+> **Amended in CCR-QD-499 (2026-11-28).** The first requirement read "the eleven
+> leaves", the second "the six unwritten leaves (WriteFailed and Skipped, each by three
+> stagings)" and the third named `Written.CommitFailed` alone; the closing paragraph
+> read "the six unwritten leaves because two others warn for a different reason: a
+> failed commit is the staging store's bookkeeping" and "(nineteen rows)". The leaves
+> are fifteen with the four shed leaves, and a shed commit is bookkeeping the same way
+> a failed one is ([ADR-QD-219](../decisions/219-audit-staging-runs-under-its-own-breaker.md)).
 
 ## BEH-QD-580: The stage result is a closed union, and every branch on an outcome is exhaustive
 
@@ -696,15 +866,21 @@ refusal is reported, not lost (the entry never existed). Pinned by
 REQUIREMENT: The stage result MUST be a closed union in which only Staged carries
              `commit`.
 REQUIREMENT: The written staging MUST be chosen by an exhaustive match over it
-             (NotWired, StageFailed, or the commit, then Committed or
-             CommitFailed on any cause); an unwritten outcome's `staging` MUST
-             carry only its tag.
+             (NotWired, StageFailed, StageShed, or the commit, then Committed,
+             CommitFailed on any cause, or CommitShed); an unwritten outcome's
+             `staging` MUST carry only its tag.
 REQUIREMENT: The evaluation id, the outcome path and the refusal dispatch MUST
              be exhaustive matches, so a new variant is a compile error.
 ```
 
 No output changed. Pinned by `AuditWriteOutput.test.ts` (the unwritten leaves'
 staging keys) and `AuditWriteOutcome.test.ts` (the path per leaf).
+
+> **Amended in CCR-QD-499 (2026-11-28).** The written staging's match read "(NotWired,
+> StageFailed, or the commit, then Committed or CommitFailed on any cause)". The stage
+> result is `NotWired | StageFailed | StageShed | Staged`, and `Staged` alone carries
+> the commit, whose result is `Committed`, `CommitFailed` or `CommitShed`
+> ([ADR-QD-219](../decisions/219-audit-staging-runs-under-its-own-breaker.md)).
 
 ## BEH-QD-253: Retention partitions entries, by construction
 

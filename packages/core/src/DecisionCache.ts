@@ -13,20 +13,31 @@
  * `@qadi/react` does not need it: the atom graph already shares one evaluation per
  * policy across every component that asks.
  */
-import * as Chunk from "effect/Chunk";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as Metric from "effect/Metric";
+import * as Option from "effect/Option";
+import * as Result from "effect/Result";
 import type { Trace } from "./Decision.ts";
 import type { EvaluationError } from "./Errors.ts";
 import { decisionCacheLookupsTotal } from "./EvaluationMetrics.ts";
 import type { CacheOutcome } from "./EvaluationMetrics.ts";
 import type { PortServices } from "./Ports.ts";
-import type { EvaluateOptions, Question } from "./Question.ts";
+import { questionKeyParts } from "./Question.ts";
+import type { EvaluateOptions, Question, QuestionKeyParts } from "./Question.ts";
 import { makeSharedComputation } from "./SharedComputation.ts";
 import { walk } from "./Walk.ts";
+
+/**
+ * One stored answer's place in the eviction order: its two keys, and the inner map
+ * that holds it, so leaving needs no lookup that could miss.
+ */
+interface Held {
+  readonly policy: string;
+  readonly rest: string;
+  readonly inner: Map<string, Trace>;
+}
 
 /** A trace, and how the cache came by it. */
 export interface CacheLookup {
@@ -163,6 +174,17 @@ export class DecisionCache extends Context.Service<
  * Qadi cannot choose this. It has no notion of a request boundary, and inventing one
  * would be inventing a framework.
  *
+ * **A cached answer is for the question as it stood when its lookup ran.** The key
+ * is a text snapshot of the subject, policy, resource, action and depth limit, taken
+ * when the lookup starts, so a subject or a resource the caller changes in place is
+ * a different question at its next lookup and does not inherit the old answer.
+ * Changing an object while an evaluation of it is running is out of contract: the
+ * walk reads the question as it is, and what it stores is stored under the key taken
+ * before it began. A question the key cannot read, or whose key would pass
+ * `QUESTION_KEY_BOUND`, is not cached at all: it is walked on every ask, shares
+ * nothing with a concurrent ask for it, and is counted as a `miss`
+ * ([ADR-QD-216](../../../spec/decisions/216-the-decision-cache-is-keyed-on-a-snapshot-of-the-question.md)).
+ *
  * **Provide it around the unit of work, not around each evaluation.**
  * `Effect.provide` builds a layer per *execution*, so
  *
@@ -181,7 +203,7 @@ export class DecisionCache extends Context.Service<
  *
  * `DecisionCache.test.ts` asserts the trap as well as the correct shape.
  *
- * **Unbounded by default** — `entries` is never evicted unless `capacity` is
+ * **Unbounded by default** — a completed entry is never evicted unless `capacity` is
  * given. That matches every behaviour this doc comment already describes: a
  * cache scoped to one request's lifetime never grows large enough for it to
  * matter, and inventing a default limit for the one caller who *does* provide
@@ -192,19 +214,18 @@ export class DecisionCache extends Context.Service<
  * than an absence noticed later, in production, as memory growth.
  *
  * Eviction, when `capacity` is set, is **insertion order (FIFO)**, not
- * least-recently-used: recording an access on every hit would cost every
- * lookup something to buy a policy this cache has no stated need for, since
- * nothing here claims "recently used" predicts "will be asked again" better
- * than "recently completed" does.
+ * least-recently-used: a hit does not move an entry, because recording an access
+ * on every hit would cost every lookup something to buy a policy this cache has no
+ * stated need for, since nothing here claims "recently used" predicts "will be
+ * asked again" better than "recently completed" does. The order is a native
+ * `Set`'s, which iterates in insertion order, and eviction leaves from its front.
  *
- * `capacity`, when given, must be a non-negative integer. Eviction splits
- * `size(entries) - capacity` keys off the front of the insertion order, and
- * `Chunk.splitAt` rounds that count down to a whole number and reads a
- * negative or `NaN` one as zero. A negative `capacity` would therefore evict
- * every entry as it settled, a cache that silently retains nothing, and a
- * `NaN` one would evict none, silently turning "bounded" into unbounded. This
- * is checked here, at construction, rather than left to go wrong in either of
- * those two ways at the first eviction.
+ * `capacity`, when given, must be a non-negative integer. Eviction leaves entries
+ * while more than `capacity` are held, and a `capacity` that is negative or `NaN`
+ * would satisfy that after every settle, so it would evict every entry as it
+ * settled, a cache that silently retains nothing. The check here rejects both at
+ * construction, before eviction can run, rather than leaving them to go wrong at
+ * the first one.
  *
  * A bad `capacity` is a defect and not a typed error, unlike a port's
  * `…Bounded(permits)` (`InvalidBoundedPermits`): the `…Bounded` wrappers are
@@ -232,67 +253,81 @@ export const decisionCacheLayer = (options?: {
         );
       }
 
-      let entries = HashMap.empty<Question, Trace>();
-      // Parallel to `entries`, in insertion order, so a bounded cache knows what
-      // to evict without walking `entries` itself — a `HashMap` has no order to
-      // walk. Only ever grows where `entries` does, and only ever shrinks by
-      // eviction, so it can never hold a key `entries` does not. Left empty and
-      // unwritten-to when `capacity` is unset — the common case, per this file's
-      // own doc comment — since nothing would ever read it.
-      //
-      // A `Chunk`, not an `Array`: eviction removes the oldest keys from the
-      // front, which `Array.prototype.shift` or `splice` does by re-indexing
-      // every key that remains. `Chunk.splitAt` is `Chunk.take` and
-      // `Chunk.drop`, and neither copies the keys it keeps: each builds a view
-      // over the chunks it already holds.
-      let insertionOrder: Chunk.Chunk<Question> = Chunk.empty();
+      // Two levels, so a lookup never hashes the whole key to find a stored
+      // answer: the outer map is keyed by the policy's token (one string object
+      // per policy, whose hash the engine keeps) and the inner by the rest of the
+      // question's key, which holds the subject and the resource. Native maps over
+      // strings compare by value, so no stored question is ever compared.
+      const entries = new Map<string, Map<string, Trace>>();
+      // Insertion order of the completed entries, kept only when `capacity` was
+      // given — the unbounded default (the common case, per this file's own doc
+      // comment) has nothing that will ever read it. A `Set` iterates in insertion
+      // order, and a deletion during iteration is safe. One handle per entry, so its
+      // size is the number of entries held.
+      const order = new Set<Held>();
+      const capacity = options?.capacity;
+
+      const remember = (parts: QuestionKeyParts, trace: Trace): void => {
+        const inner = entries.get(parts.policy) ?? new Map<string, Trace>();
+        inner.set(parts.rest, trace);
+        entries.set(parts.policy, inner);
+        if (capacity === undefined) return;
+        order.add({ policy: parts.policy, rest: parts.rest, inner });
+        // FIFO eviction: the oldest entries beyond `capacity` leave together, in
+        // the step that inserted the newest. A key is claimed by one fiber at a
+        // time and a hit never claims, so each handle has exactly one entry.
+        for (const oldest of order) {
+          if (order.size <= capacity) break;
+          order.delete(oldest);
+          oldest.inner.delete(oldest.rest);
+          if (oldest.inner.size === 0) entries.delete(oldest.policy);
+        }
+      };
+
       // Single-flight (claim, join, hit, every waiter settled, last-leaver
       // interrupt) and its staleness rule (a reset supersedes every in-flight
       // claim) live in `SharedComputation.ts`, with their own comments. What
-      // stays here is what a settled answer does to this cache.
-      const shared = makeSharedComputation<Question, Trace, EvaluationError>({
-        cached: (key) => HashMap.get(entries, key),
-        settle: (key, exit) => {
-          if (exit._tag === "Success") {
-            entries = HashMap.set(entries, key, exit.value);
-            // Recorded, and evicted from, only when `capacity` was given —
-            // the unbounded default (the common case, per this file's own
-            // doc comment) has nothing that will ever read this order, so
-            // it stays empty rather than growing in lockstep with `entries`
-            // for the life of the cache.
-            if (options?.capacity === undefined) return;
-            insertionOrder = Chunk.append(insertionOrder, key);
-            // FIFO eviction: the oldest keys beyond `capacity` leave together,
-            // in the step that inserted the newest. `Chunk.size(insertionOrder)
-            // === HashMap.size(entries)` always: a key is claimed by one fiber
-            // at a time and a hit never claims, so each append here has exactly
-            // one `entries` insert, and eviction removes the same keys from
-            // both. The split therefore takes exactly the overflow, and nothing
-            // when there is none: `Chunk.splitAt` takes no keys for a count of
-            // zero or below.
-            const [evicted, kept] = Chunk.splitAt(
-              insertionOrder,
-              HashMap.size(entries) - options.capacity,
-            );
-            entries = HashMap.removeMany(entries, evicted);
-            insertionOrder = kept;
-          }
-        },
+      // stays here is what a settled answer does to this cache, handed to each
+      // ask as its memory because its address is the question's two pieces.
+      const shared = makeSharedComputation<string, Trace, EvaluationError>({
         onOutcome: (outcome) => Metric.update(decisionCacheLookupsTotal, outcome),
       });
 
-      const getOrCompute: DecisionCacheShape["getOrCompute"] = (key, options) =>
-        Effect.map(shared.run(key, walk(key, options?.concurrency)), (found) => ({
-          trace: found.value,
-          outcome: found.outcome,
-        }));
+      const getOrCompute: DecisionCacheShape["getOrCompute"] = (question, options) =>
+        // The key is taken when the lookup runs, not when this effect is built, so
+        // an effect run twice reads the question as it stands each time.
+        Effect.suspend(() => {
+          const parts = questionKeyParts(question);
+          if (Result.isFailure(parts)) {
+            // Not claimed, joined or stored: a question the key cannot tell apart
+            // from another must not share an answer with it.
+            return Metric.update(decisionCacheLookupsTotal, "miss").pipe(
+              Effect.andThen(walk(question, options?.concurrency)),
+              Effect.map((trace): CacheLookup => ({ trace, outcome: "miss" })),
+            );
+          }
+          const { success } = parts;
+          return Effect.map(
+            shared.run(success.key, walk(question, options?.concurrency), {
+              cached: () => Option.fromUndefinedOr(entries.get(success.policy)?.get(success.rest)),
+              settle: (exit) => {
+                if (exit._tag === "Success") remember(success, exit.value);
+              },
+            }),
+            (found): CacheLookup => ({ trace: found.value, outcome: found.outcome }),
+          );
+        });
 
       return {
         getOrCompute,
-        size: Effect.sync(() => HashMap.size(entries)),
+        size: Effect.sync(() => {
+          let held = 0;
+          for (const inner of entries.values()) held += inner.size;
+          return held;
+        }),
         clear: Effect.sync(() => {
-          entries = HashMap.empty<Question, Trace>();
-          insertionOrder = Chunk.empty();
+          entries.clear();
+          order.clear();
           // Resetting the in-flight claims supersedes every walk already
           // running, so none of them writes into the emptied cache and an ask
           // after this claims afresh instead of coalescing onto a walk that

@@ -105,6 +105,37 @@ export type Combining = typeof Combining.Type;
 export const RuleEffect = Schema.Literals(["Permit", "Deny"]);
 export type RuleEffect = typeof RuleEffect.Type;
 
+const RULE_EFFECTS: Record<RuleEffect, true> = { Permit: true, Deny: true };
+
+/**
+ * Whether `value` is one of the closed union's rule effects.
+ *
+ * A bare lookup reads an inherited member for a key `Object.prototype` supplies
+ * (`"toString"`, `"constructor"`), so membership goes through `Object.hasOwn`
+ * over the module's own table, the idiom `isCombining` follows (CCR-QD-174). A
+ * value that is not a string at all is outside the union too. `Explanation.ts`
+ * reads it to name an out-of-union effect rather than lower-case it.
+ */
+export const isRuleEffect = (value: unknown): value is RuleEffect =>
+  typeof value === "string" && Object.hasOwn(RULE_EFFECTS, value);
+
+/**
+ * The effect a rule row is evaluated as: `Permit` for `"Permit"`, `Deny` for any
+ * other value.
+ *
+ * Decode rejects such a value (ADR-QD-006), so only a policy built in process
+ * carries one. `Deny` is the member that cannot permit what the author's lost
+ * value might have refused, the rule `effectiveCombining` and the field
+ * lattice's fail-closed row already follow (CCR-QD-174, ADR-QD-092, ADR-QD-213).
+ * Strict equality against one literal is already safe for prototype keys and
+ * non-strings, so it needs no table. The walk's two comparisons, `toPredicate`'s
+ * plan, `explain`, `foldAligned` and `@qadi/devtools`' remedies read it, which is
+ * why it is public while `effectiveCombining` stays package-private (devtools
+ * reads effects, never combining).
+ */
+export const effectiveEffect = (effect: RuleEffect): RuleEffect =>
+  effect === "Permit" ? "Permit" : "Deny";
+
 /**
  * One row of a rule table.
  *
@@ -688,11 +719,15 @@ export const hasActed = (event: string, options?: HistoryOptions): Policy => ({
  * The subject has **not** performed the named event — "approve, unless you
  * raised it".
  *
- * **This is not `not(hasActed(e))`, and the difference is a security one.** The
- * port is three-valued: an unwired one answers `"Unknown"`, under which
- * `hasActed` denies — so `not(hasActed(e))` *allows*. This denies. Anyone
- * tempted to collapse the two should read
- * [ADR-QD-020](../../../spec/decisions/020-decision-history-port.md) first.
+ * **This is the negative question's own node, not `not(hasActed(e))`, though the
+ * two now decide alike.** The port is three-valued: an unwired one answers
+ * `"Unknown"`, under which `hasActed`, `hasNotActed` and `not(hasActed(e))` all
+ * refuse, the last because `not` keeps a refusal that could not be established
+ * ([ADR-QD-215](../../../spec/decisions/215-not-and-a-composite-matcher-keep-an-open-answer-open.md)).
+ * For every answer the port gives they allow and deny alike; what differs is the
+ * trace and the reason, which here name what was asked, so it is not to be
+ * rewritten as `not(hasActed(e))`. Anyone tempted to collapse the two should
+ * read [ADR-QD-020](../../../spec/decisions/020-decision-history-port.md) first.
  */
 export const hasNotActed = (event: string, options?: HistoryOptions): Policy => ({
   _tag: "HasNotActed",
@@ -849,6 +884,10 @@ export const rules = (
 
 /**
  * Inverts a decision. Carries no field visibility of its own.
+ *
+ * A child that was refused because its condition could not be established is not
+ * inverted: `not` refuses too, marked, with `negated policy could not be established`
+ * ([ADR-QD-215](../../../spec/decisions/215-not-and-a-composite-matcher-keep-an-open-answer-open.md)).
  *
  * `not` is a verdict inverter, not a lattice operation: it flips
  * allow/deny and drops everything else the child carried, so `not(not(p))`

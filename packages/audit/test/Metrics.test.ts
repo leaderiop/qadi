@@ -7,7 +7,11 @@ import { DecisionSink } from "@qadi/core";
 import { isolatedMetrics } from "@qadi/testing";
 import { AuditDecisionSinkLive } from "../src/AuditDecisionSinkLive.ts";
 import { LOST_COUNTERS, STAGING_COUNTERS, WRITES_COUNTERS } from "../src/AuditWriteReport.ts";
-import { transitionsTotal } from "../src/CircuitBreaker.ts";
+import {
+  commitBreakerTransitionsTotal,
+  stageBreakerTransitionsTotal,
+  trailBreakerTransitionsTotal,
+} from "../src/CircuitBreaker.ts";
 import { AuditTrailPortTest } from "../src/AuditTrailPortTest.ts";
 import { AuditPortReply } from "../src/AuditPortReply.ts";
 import { AuditStagingPortTest } from "../src/AuditStagingPortTest.ts";
@@ -41,7 +45,7 @@ describe("qadi_audit_writes_total", () => {
 describe("qadi_audit_circuit_breaker_transitions_total", () => {
   // Issue #107: the `0 = Closed, 1 = HalfOpen, 2 = Open` gauge this describe
   // block used to assert on is gone, replaced by this one tagged frequency
-  // (`CircuitBreaker.ts`'s own doc comment on `transitionsTotal` explains the
+  // (`CircuitBreaker.ts`'s own doc comment on `trailBreakerTransitionsTotal` explains the
   // trade). "Current state" is still checked below, through
   // `AuditDecisionSinkLive`'s own `breaker.status` read where a test needs
   // it — the channel that trade-off comment says is the right one for that
@@ -57,7 +61,7 @@ describe("qadi_audit_circuit_breaker_transitions_total", () => {
         Effect.gen(function* () {
           const sink = yield* DecisionSink;
           for (let i = 0; i < 5; i++) yield* sink.record(decisionRecord({ evaluationId: `e-${i}` }));
-          return yield* Metric.value(transitionsTotal);
+          return yield* Metric.value(trailBreakerTransitionsTotal);
         }).pipe(Effect.provide(Layer.provideMerge(AuditDecisionSinkLive(), trail))),
       );
 
@@ -80,7 +84,7 @@ describe("qadi_audit_circuit_breaker_transitions_total", () => {
           Effect.gen(function* () {
             const sink = yield* DecisionSink;
             for (let i = 0; i < 5; i++) yield* sink.record(decisionRecord({ evaluationId: `e-${i}` }));
-            return yield* Metric.value(transitionsTotal);
+            return yield* Metric.value(trailBreakerTransitionsTotal);
           }).pipe(Effect.provide(Layer.provideMerge(AuditDecisionSinkLive(), brokenTrail))),
         );
 
@@ -105,14 +109,14 @@ describe("qadi_audit_circuit_breaker_transitions_total", () => {
         Effect.gen(function* () {
           const sink = yield* DecisionSink;
           for (let i = 0; i < 5; i++) yield* sink.record(decisionRecord({ evaluationId: `e-${i}` }));
-          return yield* Metric.value(transitionsTotal);
+          return yield* Metric.value(trailBreakerTransitionsTotal);
         }).pipe(Effect.provide(Layer.provideMerge(AuditDecisionSinkLive(), trail))),
       );
 
-      assert.strictEqual(transitionsTotal.id, "qadi_audit_circuit_breaker_transitions_total");
-      assert.strictEqual(transitionsTotal.type, "Frequency");
+      assert.strictEqual(trailBreakerTransitionsTotal.id, "qadi_audit_circuit_breaker_transitions_total");
+      assert.strictEqual(trailBreakerTransitionsTotal.type, "Frequency");
       assert.strictEqual(
-        transitionsTotal.description,
+        trailBreakerTransitionsTotal.description,
         "Circuit breaker state transitions, by the state transitioned to.",
       );
       assert.deepStrictEqual(
@@ -124,6 +128,30 @@ describe("qadi_audit_circuit_breaker_transitions_total", () => {
         ],
       );
     }));
+
+  it("the stage breaker's transitions metric is declared once, with its own id", () => {
+    assert.strictEqual(
+      stageBreakerTransitionsTotal.id,
+      "qadi_audit_stage_circuit_breaker_transitions_total",
+    );
+    assert.strictEqual(stageBreakerTransitionsTotal.type, "Frequency");
+    assert.strictEqual(
+      stageBreakerTransitionsTotal.description,
+      "Stage circuit breaker state transitions, by the state transitioned to.",
+    );
+  });
+
+  it("the commit breaker's transitions metric is declared once, with its own id", () => {
+    assert.strictEqual(
+      commitBreakerTransitionsTotal.id,
+      "qadi_audit_commit_circuit_breaker_transitions_total",
+    );
+    assert.strictEqual(commitBreakerTransitionsTotal.type, "Frequency");
+    assert.strictEqual(
+      commitBreakerTransitionsTotal.description,
+      "Commit circuit breaker state transitions, by the state transitioned to.",
+    );
+  });
 
   it.effect("closing from half-open counts a transition to 'HalfOpen' and one to 'Closed'", () =>
     Effect.gen(function* () {
@@ -142,7 +170,7 @@ describe("qadi_audit_circuit_breaker_transitions_total", () => {
           // A status read transitions Open -> HalfOpen; the next successful
           // write then closes it.
           yield* sink.record(decisionRecord({ evaluationId: "recovers" }));
-          return yield* Metric.value(transitionsTotal);
+          return yield* Metric.value(trailBreakerTransitionsTotal);
         }).pipe(Effect.provide(Layer.provideMerge(AuditDecisionSinkLive(), trail))),
       );
 
@@ -158,7 +186,7 @@ describe("qadi_audit_circuit_breaker_transitions_total", () => {
         Effect.gen(function* () {
           const sink = yield* DecisionSink;
           yield* sink.record(decisionRecord());
-          return yield* Metric.value(transitionsTotal);
+          return yield* Metric.value(trailBreakerTransitionsTotal);
         }).pipe(Effect.provide(Layer.provideMerge(AuditDecisionSinkLive(), trail))),
       );
 
@@ -223,7 +251,7 @@ describe("qadi_audit_entries_lost_total", () => {
   const writeFails = AuditPortReply.Fail({ cause: "offline" });
   const stageFails = AuditPortReply.Fail({ cause: "stage offline" });
   const hangs = AuditPortReply.Never();
-  const base: ExitSpec = { wired: false, open: false, encode: "ok", stage: ok, write: ok, commit: ok };
+  const base: ExitSpec = { wired: false, open: false, encode: "ok", stage: ok, write: ok, commit: ok, shed: "none" };
   const cases: ReadonlyArray<{ readonly name: string; readonly spec: ExitSpec; readonly labels: ReadonlyArray<string> }> = [
     { name: "unwired, write failed", spec: { ...base, write: writeFails }, labels: ["write_failed/not_wired"] },
     { name: "unwired, write never settled", spec: { ...base, write: hangs }, labels: ["write_failed/not_wired"] },

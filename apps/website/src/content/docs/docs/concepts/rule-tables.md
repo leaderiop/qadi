@@ -95,5 +95,19 @@ row applying is a denial, same as an empty list. A caller who genuinely wants
 "permit everything not otherwise denied" writes that as the explicit final
 row, `permitWhen(allOf([]))`, rather than relying on an implicit fallthrough.
 
+A deny row's condition can also fail to get an answer: a relationship or a
+history that nothing can answer (no resolver wired, or one answering
+`"Unknown"`), a reference that resolved to nothing, or a value that has no order
+against the bound. A `Deny` row whose condition cannot be established
+*applies*, so it refuses where the condition's `false` would not. Under
+`DenyOverrides` and `FirstApplicable` that row decides and the walk stops there;
+under `PermitOverrides` an applying `Permit` row anywhere still wins, and when
+none applies the denial names the undetermined row, as `rules[0] could not be
+established`, instead of "no rule applied". A `Permit` row whose condition
+cannot be established does not apply. This is not the case for a missing
+attribute or for nothing on file: those are answers, and a row that reads them
+still does not apply. See [Upgrading to 0.13](/docs/reference/upgrading/#013-a-deny-rule-that-cannot-get-an-answer-refuses),
+which also shows how to keep the old reading where it is what you mean.
+
 For the full requirements and the interaction with obligations, see
 [15 — Rules](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/15-rules.md).

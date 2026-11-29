@@ -344,12 +344,13 @@ describe("decodeAuditEntry reads the record strictly", () => {
 });
 
 /**
- * A row is version-2 bytes, the one wire version 0.11.0 reads (ADR-QD-096's
- * 2026-10-06 amendment). A row written before 0.10 — version 1, no `version`
+ * A row is version-3 bytes, or retained version-2 bytes with no mark: the two wire
+ * versions this release reads (ADR-QD-096's 2026-10-06 amendment, ADR-QD-214). A
+ * row written before 0.10 — version 1, no `version`
  * key — is refused as `UnsupportedVersion`, never upgraded: the documented
  * migration re-encodes it with 0.10.x before upgrading.
  */
-describe("decodeAuditEntry reads version-2 rows, and refuses a pre-0.10 row", () => {
+describe("decodeAuditEntry reads version-2 and version-3 rows, and refuses a pre-0.10 row", () => {
   const ROW_V1 =
     '{"_tag":"Decision","evaluationId":"g","at":1,"subjectId":"u1","policy":{"_tag":"HasPermission","permission":{"resource":"doc","action":"read"}},"failed":{"_tag":"MissingResource","attribute":"owner"}}';
   const ROW_V1_PRE05 =
@@ -390,16 +391,23 @@ describe("decodeAuditEntry reads version-2 rows, and refuses a pre-0.10 row", ()
     if (Result.isSuccess(row)) assert.notInclude(JSON.stringify(row.success.entry), "traceparent");
   });
 
+  it("a version-3 row decodes too, as the same record a version-2 row of it gives", () => {
+    const v3 = read(JSON.stringify({ ...JSON.parse(ROW_V2), version: 3 }), 2);
+    const v2 = read(ROW_V2, 2);
+    assert.isTrue(Result.isSuccess(v3));
+    assert.deepStrictEqual(Result.getOrUndefined(v3)?.record, Result.getOrUndefined(v2)?.record);
+  });
+
   it("a row of an unknown version is UnsupportedVersion, not Malformed", () => {
-    const row = read(JSON.stringify({ ...JSON.parse(ROW_V2), version: 3 }));
+    const row = read(JSON.stringify({ ...JSON.parse(ROW_V2), version: 4 }));
     assert.strictEqual(Result.isFailure(row) ? row.failure.refusal._tag : undefined, "UnsupportedVersion");
   });
 
-  it.effect("a row encodeAuditEntry writes is version 2, and reads back to the record", () =>
+  it.effect("a row encodeAuditEntry writes is version 3, and reads back to the record", () =>
     Effect.gen(function* () {
       const original = failedRecord({ evaluationId: "e2" });
       const entry = yield* encodeAuditEntry(original);
-      assert.isTrue("version" in entry.record);
+      assert.include(JSON.stringify(entry.record), '"version":3');
       const row = decodeAuditEntry(JSON.parse(JSON.stringify(entry)));
       assert.deepStrictEqual(Result.getOrUndefined(row)?.record, original);
     }));

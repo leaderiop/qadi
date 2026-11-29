@@ -84,8 +84,9 @@ Feature: Chinese Wall
 
   Scenario: With nobody wired to answer, every wall is sealed
     # Not even the company the analyst is engaged with. This is the failure the
-    # `not(hasActed(...))` spelling would have produced: under an unwired port
-    # the first branch would ALLOW, opening every wall in the firm at once.
+    # `not(hasActed(...))` spelling used to produce: under an unwired port the
+    # first branch would ALLOW, opening every wall in the firm at once. `not` now
+    # refuses there too, but `hasNotActed` is the spelling that names the question.
     Given a subject "an-1"
     And the subject has role "analyst"
     And the resource "shell"

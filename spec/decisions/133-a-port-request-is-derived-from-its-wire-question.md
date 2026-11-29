@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-133                                   |
-> | Revision       | 1.0                                            |
+> | Revision       | 1.2                                            |
 > | Effective Date | 2026-11-11                                     |
-> | Status         | Accepted — amends ADR-QD-094; reads ADR-QD-107, ADR-QD-109 |
+> | Status         | Accepted — amends ADR-QD-094; reads ADR-QD-107, ADR-QD-109; amended 2026-11-29 (CCR-QD-501) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.0 (2026-11-11): Initial (ARCH-69, CCR-QD-411) |
+> | Change History | 1.2 (2026-11-29): amended by ADR-QD-221: a derived port's key is requestKey of its wire question (CCR-QD-501)<br>1.1 (2026-11-28): note: the decision cache keys on a snapshot (CCR-QD-495)<br>1.0 (2026-11-11): Initial (ARCH-69, CCR-QD-411) |
 
 ---
 
@@ -45,6 +45,8 @@ text and "every argument reaches the key"). Nothing else saw it (21-01, PREQ-04)
 `pairKey`. A dropped field was therefore a wrong replay or a wrong test-double answer, which can hide
 or invent a decision during review. It was never a production grant, and this record does not
 claim one.
+
+> **Note (2026-11-28, CCR-QD-495):** the sentence above that `DecisionCache` and `Question` use `Equal.equals` described the cache then. The cache now keys on `canonicalKey`'s snapshot of the question ([ADR-QD-216](./216-the-decision-cache-is-keyed-on-a-snapshot-of-the-question.md)), so that sentence describes `Question`'s own value equality and no longer the cache's key. The port request key this record derives is unchanged.
 
 ## Decision
 
@@ -123,6 +125,12 @@ exactly, per port, for a full and a sparse request (`PortSpan.test.ts`).
 - The deferred idea of a type-level check that every wire-question member is on the span question or
   in a declared exclusion list is not taken. The exclusions are disclosure decisions (INV-QD-044) and
   the question types are module-private.
+
+> **Amended 2026-11-29 by ADR-QD-221 (CCR-QD-501): a derived port's key is `requestKey` of its wire question.**
+> Decision 2 said the derived key is `canonicalKey` over the wire question. [ADR-QD-221](./221-a-port-request-key-walks-under-a-budget.md)
+> makes it `requestKey`, which is the same walk under a budget of 262,144 code units, with the same text for every question
+> that keys within it, and a typed `KeyRefusal.TooLarge` for one that does not. `canonicalKey` stays the key's reference
+> definition, unbudgeted, and no request path calls it.
 
 ## Related
 

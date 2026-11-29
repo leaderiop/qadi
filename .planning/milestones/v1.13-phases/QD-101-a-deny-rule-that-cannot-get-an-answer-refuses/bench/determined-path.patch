@@ -1,0 +1,1025 @@
+diff --git a/packages/core/src/Decision.ts b/packages/core/src/Decision.ts
+index 8c36078e..7d03daac 100644
+--- a/packages/core/src/Decision.ts
++++ b/packages/core/src/Decision.ts
+@@ -28,16 +28,6 @@ export interface Trace {
+   /** Present only for `Labeled` nodes. */
+   readonly label?: string | undefined;
+   readonly allowed: boolean;
+-  /**
+-   * Present, and `true`, only on a denying node whose denial an unanswered question
+-   * could have turned into an allow (ADR-QD-214); omitted on every other node.
+-   *
+-   * Read it, never the reason text: the sentence says what could not be confirmed and
+-   * is free to change, the mark is what a Deny row's combining, `explain` and the wire
+-   * read. Omitted rather than `false`, so an established trace is byte-identical to one
+-   * written before the mark existed.
+-   */
+-  readonly undetermined?: true | undefined;
+   /**
+    * The sentence explaining this node's outcome.
+    *
+@@ -91,7 +81,6 @@ export const TraceSchema: Schema.Codec<Trace> = Schema.suspend(
+       policyTag: Schema.Literals(POLICY_TAGS),
+       label: Schema.optional(Schema.String),
+       allowed: Schema.Boolean,
+-      undetermined: Schema.optional(Schema.Literal(true)),
+       reason: Schema.optional(Schema.String),
+       children: Schema.Array(TraceSchema),
+       visibleFields: Schema.optional(Schema.Array(Schema.String)),
+@@ -252,12 +241,8 @@ const claimDisagreement: (
+   claim: DecisionClaim,
+ ) => (trace: Trace) => DecisionDisagreement | undefined = Match.type<DecisionClaim>().pipe(
+   Match.discriminatorsExhaustive("verdict")({
+-    // A marked root is a denial whose answer could not be established, so an allow
+-    // claimed over it is a contradiction, not a field mismatch (ADR-QD-214). It is
+-    // checked before the fields so the fixed order (verdict, fields, obligations,
+-    // reason) holds.
+     Allow: (claim) => (trace: Trace) =>
+-      !trace.allowed || trace.undetermined === true
++      !trace.allowed
+         ? "Verdict"
+         : !sameFields(claim.visibleFields, trace.visibleFields)
+           ? "VisibleFields"
+@@ -562,10 +547,9 @@ export const renderTrace = (
+     const { node, depth } = next;
+     const mark = node.allowed ? "✓" : "✗";
+     const named =
+-      (node.label === undefined
++      node.label === undefined
+         ? node.policyTag
+-        : `${node.policyTag} (${term(node.label)})`) +
+-      (!node.allowed && node.undetermined === true ? " (could not be established)" : "");
++        : `${node.policyTag} (${term(node.label)})`;
+     const because = node.reason === undefined ? "" : ` — ${node.reason}`;
+     // Past the limit a line keeps `limit` levels of indent and says its depth,
+     // so output grows with the node count, not its square (ARCH-22 N3).
+diff --git a/packages/core/src/Explanation.ts b/packages/core/src/Explanation.ts
+index fabfe007..e35d9ea8 100644
+--- a/packages/core/src/Explanation.ts
++++ b/packages/core/src/Explanation.ts
+@@ -734,21 +734,11 @@ const renderCases = (context: RenderContext): ExplanationCases<Piece> => {
+       atomic: isAtomic(e),
+     }),
+ 
+-    // A table with a row evaluated as Deny states the rule that row is read under: a deny
+-    // row whose condition cannot be established applies and refuses (INV-QD-031: a
+-    // rendering states the policy the evaluator runs; ADR-QD-214). The sentence is chosen by
+-    // `effectiveEffect`, so a written effect outside the closed union, evaluated as Deny,
+-    // earns it too. Leaf sentences are unchanged: they already say what could not be
+-    // confirmed. A table with no Deny row reads as it always did.
+     Table: (e, rows) => ({
+       text:
+         rows.length === 0
+           ? "never allows (an empty rule table)"
+-          : `a rule table where ${combiningText(e.combining)}${
+-              rows.some(({ row }) => effectiveEffect(row.effect) === "Deny")
+-                ? ", and a deny row whose condition cannot be established applies"
+-                : ""
+-            }: ${rows
++          : `a rule table where ${combiningText(e.combining)}: ${rows
+               .map(({ row, result }, i) => `[${i}] ${effectText(row.effect)} when ${embed(result)}`)
+               .join("; ")}`,
+       atomic: isAtomic(e),
+diff --git a/packages/core/src/LeafNeeds.ts b/packages/core/src/LeafNeeds.ts
+index 0c6334b6..c54fdfba 100644
+--- a/packages/core/src/LeafNeeds.ts
++++ b/packages/core/src/LeafNeeds.ts
+@@ -386,33 +386,3 @@ export const LEAF_VERDICTS = {
+   HasSignature: ({ matched, onFile }) =>
+     matched ? "Held" : onFile === 0 ? "NoneOnFile" : "NoneMatching",
+ } satisfies LeafVerdicts;
+-
+-/**
+- * Whether a leaf's answer leaves a Deny row's condition undetermined, stated once.
+- *
+- * A Deny row applies when its condition holds, and since ADR-QD-214 also when the
+- * condition could not be established, so the walk, `explain` and `toPredicate` each
+- * need to tell the two denials apart. This table is the one place that says which
+- * outcomes are the second kind: a relationship or history nobody could confirm
+- * (`Unknown`), and a comparison whose reference is absent (`ReferenceAbsent`) or
+- * whose value cannot be compared (`Incomparable`).
+- *
+- * `ValueAbsent` and `NoneOnFile` are answers, not gaps: a missing attribute and
+- * "nothing on file" mean "the rule does not apply" (the owner rule of ADR-QD-214),
+- * so they read `false` here. A closed `Record`, so an outcome added to
+- * {@link LeafOutcome} is TS2741 until it says which kind it is; package-private,
+- * read through the walk and never restated.
+- */
+-export const isUndetermined: Record<LeafOutcome, boolean> = {
+-  Held: false,
+-  NotHeld: false,
+-  ValueAbsent: false,
+-  ReferenceAbsent: true,
+-  Incomparable: true,
+-  Unrelated: false,
+-  Unknown: true,
+-  Performed: false,
+-  NotPerformed: false,
+-  NoneOnFile: false,
+-  NoneMatching: false,
+-};
+diff --git a/packages/core/src/Predicate.ts b/packages/core/src/Predicate.ts
+index 08dd1acd..072f3cf4 100644
+--- a/packages/core/src/Predicate.ts
++++ b/packages/core/src/Predicate.ts
+@@ -19,7 +19,7 @@ import * as Result from "effect/Result";
+ import { admit } from "./Admission.ts";
+ import type { Admitted } from "./Admission.ts";
+ import type { AttributeResolver } from "./AttributeResolver.ts";
+-import { compareVerdict, holds, isFiniteNumber, memberVerdict } from "./Compare.ts";
++import { compareVerdict, holds, memberVerdict } from "./Compare.ts";
+ import type { CompareOp } from "./Compare.ts";
+ import type { AuthSubject } from "./AuthSubject.ts";
+ import { CurrentSubject } from "./CurrentSubject.ts";
+@@ -32,8 +32,8 @@ import { askedOf, toPredicateSpan } from "./EvaluationSpan.ts";
+ import type { Matcher, MatcherContext, ValueRef } from "./Matcher.ts";
+ import { referencesResource } from "./Matcher.ts";
+ import { getByPath, ownValue } from "./Operand.ts";
+-import { LEAF_VERDICTS, absenceOf, errorOf, isHeld, isUndetermined } from "./LeafNeeds.ts";
+-import type { ActionAbsence, LeafOutcome } from "./LeafNeeds.ts";
++import { LEAF_VERDICTS, absenceOf, errorOf, isHeld } from "./LeafNeeds.ts";
++import type { ActionAbsence } from "./LeafNeeds.ts";
+ import { effectiveEffect, fieldsOf, foldPolicy, foldPolicyCases } from "./Policy.ts";
+ import { askActed, isAnyActedLeaf, readAttribute } from "./PortAccess.ts";
+ import type { AnyActedLeaf } from "./PortAccess.ts";
+@@ -122,34 +122,6 @@ const negate = (predicate: Predicate): Predicate => {
+   return { _tag: "Negate", predicate };
+ };
+ 
+-/**
+- * What a node answers under translation: when it holds, and when it is a denial that
+- * could not be established.
+- *
+- * Two formulas rather than one, because the walk reads them differently (ADR-QD-214):
+- * a `Deny` row applies when its condition holds *or* cannot be established, while `Not`
+- * reads only `holds`, so a denial that could not be established still permits under
+- * negation. `cannot` is a formula of its own and never a `False` constant that `negate`
+- * could turn into an allow. Private to this module and out of the barrel (AGENTS.md §9).
+- */
+-interface Judged {
+-  readonly holds: Predicate;
+-  readonly cannot: Predicate;
+-}
+-
+-/** A condition that was established, whether it held or not. */
+-const established = (holds: Predicate): Judged => ({ holds, cannot: FALSE });
+-
+-/** A leaf translation could not ask: it does not hold, and it cannot be established. */
+-const UNDETERMINED: Judged = { holds: FALSE, cannot: TRUE };
+-
+-/**
+- * One leaf's answer: undetermined exactly when `isUndetermined` says its outcome is, so
+- * the table `Walk.ts` reads stays the only statement of which outcomes those are.
+- */
+-const answered = (outcome: LeafOutcome): Judged =>
+-  isUndetermined[outcome] ? UNDETERMINED : established(constant(isHeld(outcome)));
+-
+ /*
+  * Module-local bindings of `Compare.ts`'s verdicts and `Operand.ts`'s own-property
+  * read, read once at load: `evaluatePredicate` runs once per node per row, and
+@@ -294,54 +266,6 @@ const columnPredicate = (
+   );
+ };
+ 
+-/**
+- * `cell !== undefined`, written in existing tags: `column = value OR column <> value`.
+- *
+- * `evaluatePredicate` reads an absent key as `ValueAbsent`, which neither comparison
+- * holds for, so only a present cell satisfies it. Without it a missing key would read
+- * as undetermined, and a deny row over a column a row does not carry would refuse
+- * where `evaluate` says the rule does not apply (an absent value is established,
+- * ADR-QD-214). `value` is any literal of the column's type; `null` is the one that
+- * needs no type.
+- */
+-const presentWith = (column: string, value: unknown): Predicate =>
+-  or([
+-    { _tag: "Compare", column, op: "Eq", value },
+-    { _tag: "Compare", column, op: "Neq", value },
+-  ]);
+-
+-/**
+- * The answer of a column leaf: when it holds, and for which rows `evaluate` could not
+- * establish it (ADR-QD-214).
+- *
+- * `cannot` mirrors `Compare.ts`'s verdicts for a *present* cell: a reference that
+- * resolved absent, or a range bound that is not finite, makes every present cell
+- * undetermined; a finite range bound does so for a cell that is neither at least nor
+- * below it (a string, `null`, `NaN`, an infinity). `Eq`, `Neq` and membership never are
+- * (`Compare.ts` gives them only `Held` and `NotHeld` for a present cell). The formula
+- * is written with the same two comparisons `evaluatePredicate` applies, so a cell the
+- * reference calls incomparable is exactly one neither comparison holds for.
+- */
+-const columnJudged = (leaf: Predicate): Judged => {
+-  if (leaf._tag !== "Compare") return established(leaf);
+-  const { column, op, value } = leaf;
+-  const range = op === "Gte" || op === "Lt";
+-  if (value === undefined || (range && !isFiniteNumber(value))) {
+-    // Every present cell is `ReferenceAbsent` or `Incomparable`, so the leaf never holds.
+-    return { holds: FALSE, cannot: presentWith(column, null) };
+-  }
+-  return range
+-    ? {
+-        holds: leaf,
+-        cannot: and([
+-          presentWith(column, value),
+-          negate({ _tag: "Compare", column, op: "Gte", value }),
+-          negate({ _tag: "Compare", column, op: "Lt", value }),
+-        ]),
+-      }
+-    : established(leaf);
+-};
+-
+ const isTrue = (value: boolean): boolean => value;
+ 
+ /**
+@@ -379,7 +303,7 @@ type RunError = AttributeResolveError | DecisionHistoryUnavailable | MissingActi
+  */
+ type Plan =
+   | { readonly _tag: "Constant"; readonly value: boolean }
+-  | { readonly _tag: "Column"; readonly judged: Judged }
++  | { readonly _tag: "Column"; readonly predicate: Predicate }
+   | { readonly _tag: "AskAttribute"; readonly leaf: LeafOf["HasAttribute"] }
+   | { readonly _tag: "AskActed"; readonly leaf: AnyActedLeaf }
+   | { readonly _tag: "NeedAction"; readonly absence: ActionAbsence }
+@@ -501,7 +425,7 @@ const compileTree = (admitted: Admitted<"row">): Compiled => {
+             "HasResourceAttribute",
+             `matcher '${p.matcher._tag}' on column '${p.attribute}' has no predicate form`,
+           )
+-        : planned({ _tag: "Column", judged: columnJudged(column) });
++        : planned({ _tag: "Column", predicate: column });
+     },
+ 
+     HasActed: history,
+@@ -588,82 +512,41 @@ const compileTree = (admitted: Admitted<"row">): Compiled => {
+ };
+ 
+ /**
+- * One rule row `run` asked: what its condition answered, and whether the row applies.
++ * A rule table as a set-based formula, over the conditions `run` asked.
+  *
+- * A `Deny` row applies when its condition holds or cannot be established; a `Permit`
+- * row only when it holds (ADR-QD-214). The effect is the one the row is evaluated as.
+- */
+-interface TableRow {
+-  readonly effect: RuleEffect;
+-  readonly holds: Predicate;
+-  readonly cannot: Predicate;
+-  readonly applies: Predicate;
+-}
+-
+-/**
+- * A rule table as a set-based formula, over the rows `run` asked: when it holds, and when
+- * its refusal could not be established.
+- *
+- * The overrides do not depend on position, so each is a few lines. `FirstApplicable`
++ * The overrides do not depend on position, so each is one line. `FirstApplicable`
+  * does, and pays for it: every `Permit` row must exclude every row above it, so
+  * an n-row table becomes O(n²) conjuncts. That is the honest cost of pushing an
+  * ordered walk into an engine that has no order.
+- *
+- * `cannot` mirrors the walk's mark (`Walk.ts`, ADR-QD-214): the table's refusal is
+- * unestablished when the first applying `Deny` row is, or when no row applied and a
+- * `Permit` row could not be asked. It is a formula over the same rows as `holds`, so
+- * the two cannot disagree about which row decided.
+  */
+-const formulaFor = (combining: Combining, rows: ReadonlyArray<TableRow>): Judged => {
+-  const permits = rows.filter(({ effect }) => effect === "Permit");
+-  const denies = rows.filter(({ effect }) => effect === "Deny");
+-  const permitHolds = or(permits.map(({ holds }) => holds));
+-  const anyPermitCannot = or(permits.map(({ cannot }) => cannot));
+-  const anyDenyApplies = or(denies.map(({ applies }) => applies));
+-  // The first applying Deny row, by index among the Deny rows, is the one that cannot be established.
+-  const firstDenyCannot = or(
+-    denies.map(({ cannot }, k) =>
+-      and([cannot, ...denies.slice(0, k).map(({ applies }) => negate(applies))]),
+-    ),
+-  );
+-  const above = (index: number): ReadonlyArray<Predicate> =>
+-    rows.slice(0, index).map(({ applies }) => negate(applies));
++const formulaFor = (
++  combining: Combining,
++  translated: ReadonlyArray<{ readonly effect: RuleEffect; readonly condition: Predicate }>,
++): Predicate => {
++  const permits = translated
++    .filter(({ effect }) => effect === "Permit")
++    .map(({ condition }) => condition);
++  const denies = translated
++    .filter(({ effect }) => effect === "Deny")
++    .map(({ condition }) => condition);
+ 
+   return Match.value(combining).pipe(
+     // A Permit anywhere decides; otherwise a Deny does, or nothing applied.
+     // Both remaining cases refuse.
+-    Match.when("PermitOverrides", (): Judged => ({
+-      holds: permitHolds,
+-      cannot: and([negate(permitHolds), or([firstDenyCannot, anyPermitCannot])]),
+-    })),
+-    Match.when("DenyOverrides", (): Judged => ({
+-      holds: and([negate(anyDenyApplies), permitHolds]),
+-      cannot: or([
+-        firstDenyCannot,
+-        and([negate(anyDenyApplies), negate(permitHolds), anyPermitCannot]),
+-      ]),
+-    })),
+-    Match.when("FirstApplicable", (): Judged => ({
+-      holds: or(
+-        rows.map(({ effect, holds }, index) =>
+-          effect === "Permit" ? and([...above(index), holds]) : FALSE,
+-        ),
+-      ),
+-      // A refusal at row `i` stands unestablished when the row is, or when an unasked Permit row above could have beaten it.
+-      cannot: or([
+-        ...rows.map(({ effect, applies, cannot }, index) =>
+-          effect === "Deny"
++    Match.when("PermitOverrides", () => or(permits)),
++    Match.when("DenyOverrides", () => and([negate(or(denies)), or(permits)])),
++    Match.when("FirstApplicable", () =>
++      or(
++        translated.map(({ effect, condition }, index) =>
++          effect === "Permit"
+             ? and([
+-                ...above(index),
+-                applies,
+-                // An earlier Deny row's `cannot` implies its `applies`, which `above` already negates, so only a Permit row's can add here.
+-                or([cannot, ...rows.slice(0, index).map((earlier) => earlier.cannot)]),
++                ...translated.slice(0, index).map(({ condition: c }) => negate(c)),
++                condition,
+               ])
+             : FALSE,
+         ),
+-        and([...above(rows.length), anyPermitCannot]),
+-      ]),
+-    })),
++      ),
++    ),
+     Match.exhaustive,
+   );
+ };
+@@ -672,33 +555,23 @@ const formulaFor = (combining: Combining, rows: ReadonlyArray<TableRow>): Judged
+  * Walks a {@link Plan}, asking ports through `PortAccess.ts`, and stops where the
+  * evaluator stops.
+  *
+- * Answers a {@link Judged} pair, built from existing `Predicate` tags only: a leaf the
+- * walk could not ask is `{ holds: False, cannot: True }`, and `Not` reads `holds` alone,
+- * so an unestablished denial still permits under negation, as `evaluate` allows
+- * (ADR-QD-214). `toPredicate` returns the root's `holds`.
+- *
+  * A composite stops at the first child that runs to a *constant* that settles it
+- * under the evaluator's own rule (`ShortCircuit.ts`): a `False` `holds` for `allOf`
+- * (an undetermined child is one), a `True` for an `anyOf` that may stop at an allow,
+- * and for a rule table the row whose *applies* formula is `True` with the effect
+- * nothing later can beat (INV-QD-017). A `Deny` row applies when it holds or cannot be
+- * established, so the stop moves with the walk's. So translation asks no port the
+- * evaluator would not, and fails on no port the evaluator would not reach
+- * (INV-QD-058).
++ * under the evaluator's own rule (`ShortCircuit.ts`): a `False` for `allOf`, a
++ * `True` for an `anyOf` that may stop at an allow, and for a rule table the
++ * condition that is `True` with the effect nothing later can beat (INV-QD-017).
++ * So translation asks no port the evaluator would not, and fails on no port the
++ * evaluator would not reach (INV-QD-058).
+  *
+  * **Pruning never changes a successful predicate**, which is why it is safe to
+  * stop early and what Stryker cannot tell a reader. A pruned `Conjunction` child
+- * could only have been `and`-ed with a `False`, so `holds` is `False` regardless, and
+- * the pruned child's `cannot` sits behind that `False` prefix. A pruned `Disjunction`
+- * child could only have been `or`-ed with a `True`, so `holds` is `True` regardless.
+- * A pruned `RuleTable` suffix contributes only `False` terms: every later formula
+- * conjoins the negation of the settled `True` applies formula, and under
+- * `PermitOverrides` a `True` permit leaves nothing for `cannot` to say. Pruning
+- * therefore removes port calls and failures the evaluator would also never reach, and
+- * nothing else.
+- *
+- * Sequential on purpose: a concurrent translation would ask ports past the evaluator's
+- * stop (INV-QD-017), and `Effect.forEach` has no way to stop at a settling child.
++ * could only have been `and`-ed with a `False`, so the result is `False`
++ * regardless. A pruned `Disjunction` child could only have been `or`-ed with a
++ * `True`, so the result is `True` regardless. A pruned `RuleTable` suffix
++ * contributes only `False` terms under `FirstApplicable` (each later permit
++ * conjoins the negation of the settled `True` condition, which is `False`),
++ * cannot undo a `True` permit under `PermitOverrides`, and cannot undo
++ * `Negate(Or(denies)) = False` under `DenyOverrides`. Pruning therefore removes
++ * port calls and failures the evaluator would also never reach, and nothing else.
+  *
+  * A plain function, not `Effect.fn`: it runs once per translation, not per row,
+  * and a port read inside it owns its own span.
+@@ -707,69 +580,60 @@ const run = (
+   plan: Plan,
+   subject: AuthSubject,
+   context: MatcherContext,
+-): Effect.Effect<Judged, RunError, AttributeResolver | DecisionHistory> =>
++): Effect.Effect<Predicate, RunError, AttributeResolver | DecisionHistory> =>
+   Match.value(plan).pipe(
+     Match.tagsExhaustive({
+-      Constant: (p) => Effect.succeed(established(constant(p.value))),
+-      Column: (p) => Effect.succeed(p.judged),
++      Constant: (p) => Effect.succeed(constant(p.value)),
++      Column: (p) => Effect.succeed(p.predicate),
+       AskAttribute: (p) =>
+         Effect.map(readAttribute("toPredicate", subject, p.leaf), (value) =>
+-          answered(LEAF_VERDICTS.HasAttribute(p.leaf, value, context)),
++          constant(isHeld(LEAF_VERDICTS.HasAttribute(p.leaf, value, context))),
+         ),
+       AskActed: (p) =>
+         Effect.map(askActed("toPredicate", subject, p.leaf, undefined), (answer) =>
+-          answered(LEAF_VERDICTS[p.leaf._tag](answer)),
++          constant(isHeld(LEAF_VERDICTS[p.leaf._tag](answer))),
+         ),
+       NeedAction: (p) => Effect.fail(errorOf(p.absence)),
+       // Suspended: building the child eagerly recursed natively once per `Not`
+       // level, so a deep chain under a large `maxDepth` overflowed the stack.
+-      Negation: (p) =>
+-        Effect.map(Effect.suspend(() => run(p.plan, subject, context)), ({ holds }) =>
+-          established(negate(holds)),
+-        ),
++      Negation: (p) => Effect.map(Effect.suspend(() => run(p.plan, subject, context)), negate),
+       Conjunction: (p) =>
+         Effect.gen(function* () {
+-          const holding: Array<Predicate> = [];
+-          const cannots: Array<Predicate> = [];
++          const collected: Array<Predicate> = [];
+           for (const inner of p.plans) {
+             const result = yield* run(inner, subject, context);
+-            // A child is the first denial only if every one before it held.
+-            cannots.push(and([...holding, result.cannot]));
+-            holding.push(result.holds);
+             // `False` settles an `and`: nothing after it can matter.
+-            if (result.holds._tag === "False") break;
++            if (result._tag === "False") return FALSE;
++            collected.push(result);
+           }
+-          return { holds: and(holding), cannot: or(cannots) };
++          return and(collected);
+         }),
+       Disjunction: (p) =>
+         Effect.gen(function* () {
+-          const holding: Array<Predicate> = [];
+-          const cannots: Array<Predicate> = [];
++          const collected: Array<Predicate> = [];
+           for (const inner of p.plans) {
+             const result = yield* run(inner, subject, context);
+-            holding.push(result.holds);
+-            cannots.push(result.cannot);
+-            if (p.stopsAtTrue && result.holds._tag === "True") break;
++            if (p.stopsAtTrue && result._tag === "True") return TRUE;
++            collected.push(result);
+           }
+-          // The denial is unestablished when some child's was and none held.
+-          return { holds: or(holding), cannot: and([or(cannots), negate(or(holding))]) };
++          return or(collected);
+         }),
+       RuleTable: (p) =>
+         Effect.gen(function* () {
+           const decisive = rulesDecisiveEffect(p.combining);
+-          const rows: Array<TableRow> = [];
++          const translated: Array<{ readonly effect: RuleEffect; readonly condition: Predicate }> =
++            [];
+           for (const rule of p.rules) {
+-            const { holds, cannot } = yield* run(rule.plan, subject, context);
+-            const applies = rule.effect === "Deny" ? or([holds, cannot]) : holds;
+-            rows.push({ effect: rule.effect, holds, cannot, applies });
+-            // A row that applies to every row settles the walk when the evaluator
+-            // would stop there: any applying rule under `FirstApplicable`, the
+-            // overriding effect under the others.
+-            if (applies._tag === "True" && (decisive === undefined || rule.effect === decisive)) {
++            const condition = yield* run(rule.plan, subject, context);
++            translated.push({ effect: rule.effect, condition });
++            // A condition that holds for every row settles the walk when the
++            // evaluator would stop there: any applying rule under
++            // `FirstApplicable`, the overriding effect under the others.
++            if (condition._tag === "True" && (decisive === undefined || rule.effect === decisive)) {
+               break;
+             }
+           }
+-          return formulaFor(p.combining, rows);
++          return formulaFor(p.combining, translated);
+         }),
+     }),
+   );
+@@ -834,7 +698,7 @@ export const toPredicate = Effect.fn(toPredicateSpan.name)(function* (
+   if (compiled instanceof Refusal) {
+     return yield* untranslatable(compiled.policyTag, compiled.reason);
+   }
+-  const { holds: predicate } = yield* run(compiled, subject, admitted.success.matcherContext);
++  const predicate = yield* run(compiled, subject, admitted.success.matcherContext);
+ 
+   yield* annotateSpan(toPredicateSpan.answer, { predicateTag: predicate._tag });
+ 
+diff --git a/packages/core/src/SinkCodec.ts b/packages/core/src/SinkCodec.ts
+index afe5905f..b54646c9 100644
+--- a/packages/core/src/SinkCodec.ts
++++ b/packages/core/src/SinkCodec.ts
+@@ -42,8 +42,8 @@
+  *
+  * **The seam for the wire's shape.** How the outcome is carried and the wire
+  * version check live behind `decodeSinkRecord`, so they change in this module
+- * and nowhere else. Version 3 is written and versions 2 and 3 are read (ADR-QD-096,
+- * ADR-QD-214; the version-1 reader was removed in 0.11.0).
++ * and nowhere else. One version is read and written: version 2 (ADR-QD-096;
++ * the version-1 reader was removed in 0.11.0).
+  *
+  * **A stored record's envelope** ({@link StoredRecordJson}, ARCH-11). A decision
+  * log's reader — `/__decisions`'s frames, `/__decisions/backlog`'s elements —
+@@ -124,7 +124,7 @@ const EvaluationErrorSchema = Schema.Union([
+ ]);
+ 
+ // ---------------------------------------------------------------------------
+-// Versions 2 and 3 (ADR-QD-096, ADR-QD-214) — version 3 written, both read
++// Version 2 (ADR-QD-096) — the only version read or written since 0.11.0
+ // ---------------------------------------------------------------------------
+ 
+ /**
+@@ -140,44 +140,35 @@ const OutcomeWire = Schema.Union([
+ type OutcomeWire = typeof OutcomeWire.Type;
+ 
+ /**
+- * A decision's fields on the wire, in the order they are written: the envelope
++ * A version-2 decision's fields, in the order they are written: the envelope
+  * `_tag` and `version`, the record's own fields (`SinkRecordFields.ts`, which also
+  * documents `at`'s finiteness) and the outcome as the wire carries it.
+- *
+- * `version` reads every {@link WIRE_VERSIONS} member and the encoder writes
+- * {@link WIRE_VERSION}. One struct serves both versions with no per-version check: a
+- * version-3 trace differs from a version-2 one only by the optional `undetermined`
+- * mark, so a version-2 record has no mark and reads as established. A version-2
+- * record that did carry the mark (no released writer produced one) is read as
+- * written: the trace schema is one, and a per-version check would refuse a row
+- * for a field the schema already reads.
+  */
+-const decisionWireFields = {
++const decisionV2Fields = {
+   _tag: Schema.Literal(DECISION_RECORD_TAG),
+-  version: Schema.Literals(WIRE_VERSIONS),
++  version: Schema.Literal(WIRE_VERSION),
+   ...decisionRecordFields.fields,
+   outcome: OutcomeWire,
+ };
+ 
+-/** An obligation record's fields on the wire, in the order they are written. */
+-const obligationsWireFields = {
++/** A version-2 obligation record's fields, in the order they are written. */
++const obligationsV2Fields = {
+   _tag: Schema.Literal(OBLIGATION_RECORD_TAG),
+-  version: Schema.Literals(WIRE_VERSIONS),
++  version: Schema.Literal(WIRE_VERSION),
+   ...obligationRecordFields.fields,
+ };
+ 
+ /**
+- * The wire form of a {@link SinkRecord}, versions 2 and 3: the one wire type.
++ * The wire form of a {@link SinkRecord}, version 2: the one wire type.
+  *
+  * Module-private: callers see only `SinkRecordJson`, its encoded side, and the
+- * four operations. Version 3 is the one this module writes and versions 2 and 3
+- * are the ones it reads (ADR-QD-214): the version-1 reader, which upgraded
+- * pre-0.10 bytes into this type, was removed in 0.11.0 (ADR-QD-096's 2026-10-06
+- * amendment).
++ * four operations. Version 2 is the only version this module reads or writes
++ * (ADR-QD-096's 2026-10-06 amendment): the version-1 reader, which upgraded
++ * pre-0.10 bytes into this type, was removed in 0.11.0.
+  */
+ const SinkRecordWire = Schema.Union([
+-  Schema.Struct(decisionWireFields),
+-  Schema.Struct(obligationsWireFields),
++  Schema.Struct(decisionV2Fields),
++  Schema.Struct(obligationsV2Fields),
+ ]);
+ 
+ type SinkRecordWire = typeof SinkRecordWire.Type;
+@@ -267,7 +258,7 @@ const rebuildOutcome: (
+   );
+ 
+ /**
+- * Rebuilds a record from an already-validated wire value of either read version.
++ * Rebuilds a record from an already-validated version-2 wire value.
+  *
+  * **Not a validating step, and module-private for that reason.** It
+  * `Match`-matches an already-typed `SinkRecordWire` into the record classes:
+@@ -304,13 +295,13 @@ const rebuild: (wire: SinkRecordWire) => Result.Result<SinkRecord, DecisionDisag
+   );
+ 
+ /**
+- * The encoded form of a record: what {@link encodeSinkRecord} writes (version 3),
+- * what {@link decodeSinkRecord} reads (versions 2 and 3), what an audit row holds
+- * and what forwarding's `send` receives.
++ * The encoded form of a record — version-2 bytes: what {@link encodeSinkRecord}
++ * writes, what {@link decodeSinkRecord} reads, what an audit row holds and what
++ * forwarding's `send` receives.
+  *
+- * One struct whose `version` is the read set, not a union of two structs (ADR-QD-214).
+- * Until 0.11.0 this was `version-2 | version-1`, because a store kept pre-0.10 rows
+- * for good; 0.11.0 dropped version 1, and a version-1 row is re-encoded with
++ * One version, not a union of them (ADR-QD-096's 2026-10-06 amendment). Until
++ * 0.11.0 this was `version-2 | version-1`, because a store kept pre-0.10 rows
++ * for good; 0.11.0 reads version 2 only, and a version-1 row is re-encoded with
+  * 0.10.x before upgrading (the documented migration).
+  *
+  * Derived from the wire schema (ADR-QD-002), never hand-written:
+@@ -365,7 +356,7 @@ const preEncodeHazard: (record: SinkRecord) => EncodeRefusal | undefined = Match
+   }),
+ );
+ 
+-/** The wire schema's encoder, built once. It writes {@link WIRE_VERSION}. */
++/** The wire schema's encoder, built once. It writes version 2, the one version there is. */
+ const encodeWire = Schema.encodeResult(SinkRecordWire);
+ 
+ const encodeFailed = (thrown: unknown): EncodeRefusal =>
+@@ -374,9 +365,8 @@ const encodeFailed = (thrown: unknown): EncodeRefusal =>
+ /**
+  * A record as a verified JSON wire value, or the reason it cannot be one.
+  *
+- * Written as wire version 3 (ADR-QD-214), which a reader of this release reads
+- * beside version 2; an older reader refuses it as `UnsupportedVersion` by its
+- * version rather than by an excess key (ADR-QD-096).
++ * Written as wire version 2 (ADR-QD-096), which every reader since 0.10.0
++ * reads; a reader older than 0.10 reads only version 1 and must upgrade.
+  *
+  * Runs the depth pre-checks, the schema encode (so every resolver error's
+  * `cause` crosses through `Schema.Defect()`, ADR-QD-060), and then one walk
+diff --git a/packages/core/src/SinkWire.ts b/packages/core/src/SinkWire.ts
+index e40329cb..029c1564 100644
+--- a/packages/core/src/SinkWire.ts
++++ b/packages/core/src/SinkWire.ts
+@@ -37,42 +37,35 @@ export type SinkRecordTag = typeof DECISION_RECORD_TAG | typeof OBLIGATION_RECOR
+ 
+ /**
+  * The record-wire version `encodeSinkRecord` writes, stated once (ADR-QD-096,
+- * ADR-QD-151, ADR-QD-214).
++ * ADR-QD-151).
+  *
+  * The schema literals, the encoder, {@link WIRE_VERSIONS} and {@link WireVersion}
+  * derive from it, so retyping the version is one edit. `as const` because a bare
+- * `= 3` widens to `number` in the encoder's spread. Exported and declared in this
++ * `= 2` widens to `number` in the encoder's spread. Exported and declared in this
+  * leaf because {@link DecodeRefusal}'s `supported` lives here and this leaf cannot
+  * import `SinkCodec.ts` (ADR-QD-037); the barrel's `export *` makes it public.
+- *
+- * Version 3 added one optional trace field, `undetermined` (ADR-QD-214): ADR-QD-096's
+- * rule for the future says a change to the trace content needs a new version, so a
+- * strict older reader refuses a marked record by its version rather than by an excess key.
+  */
+-export const WIRE_VERSION = 3 as const;
++export const WIRE_VERSION = 2 as const;
+ 
+ /**
+- * Every wire version `decodeSinkRecord` reads: version 2 and version 3.
++ * Every wire version `decodeSinkRecord` reads: version 2, and only it.
+  *
+- * The read set, a separate idea from the write version {@link WIRE_VERSION}: a reader
+- * that keeps an older version lists it here beside a schema for it (ADR-QD-151).
+- * Version 2 stays because a retained audit row of that version must not be stranded
+- * (ADR-QD-214); the one struct reads both, since a version-2 trace is a version-3
+- * trace with no mark.
++ * The read set, a separate idea from the write version {@link WIRE_VERSION}:
++ * today it is that one version, and a reader that keeps an older version lists it
++ * here beside a schema for it (ADR-QD-151).
+  */
+-export const WIRE_VERSIONS = [2, WIRE_VERSION] as const;
++export const WIRE_VERSIONS = [WIRE_VERSION] as const;
+ 
+ /**
+  * A version of the record wire that `decodeSinkRecord` reads (ADR-QD-096).
+  *
+- * Both carry a decision's outcome as one tagged value. Version 3 added the trace's
+- * optional `undetermined` mark (ADR-QD-214); a version-2 trace carries none, so it
+- * reads as established. Version 1 — spelled by the absence of a `version` key, the
+- * outcome as two optional fields `decided`/`failed`, written by every `@qadi/core`
+- * before 0.10 — was read until 0.11.0 and is refused as `UnsupportedVersion`
+- * (ADR-QD-096's 2026-10-06 amendment, ADR-QD-151). Derived from
+- * {@link WIRE_VERSIONS}, so it is `2 | 3`, and kept because {@link DecodeRefusal}'s
+- * `UnsupportedVersion.supported` reports it.
++ * Version 2 carries `version: 2` and a decision's outcome as one tagged value.
++ * It is the only one: version 1 — spelled by the absence of a `version` key,
++ * the outcome as two optional fields `decided`/`failed`, written by every
++ * `@qadi/core` before 0.10 — was read until 0.11.0 and is now refused as
++ * `UnsupportedVersion` (ADR-QD-096's 2026-10-06 amendment). Derived from
++ * {@link WIRE_VERSIONS}, so it is `2` while the read set is `[2]`, and kept
++ * because {@link DecodeRefusal}'s `UnsupportedVersion.supported` reports it.
+  *
+  * Declared here rather than in `SinkCodec.ts` because {@link DecodeRefusal}
+  * names it, and this leaf cannot import `SinkCodec.ts` (ADR-QD-037).
+@@ -88,7 +81,7 @@ export type WireVersion = (typeof WIRE_VERSIONS)[number];
+  * - `TooDeep`: the input nests deeper than `maxDepth`; refused before the
+  *   schema recurses into it.
+  * - `Malformed`: the input is not a record of the version it claims — not a
+- *   JSON object at all, or a record of a read version whose content does not match
++ *   JSON object at all, or a `version: 2` record whose content does not match
+  *   (an unknown `_tag`, a typo inside the embedded policy, a field of the wrong
+  *   type).
+  * - `UnsupportedVersion`: the input is an object whose `version` is not one
+diff --git a/packages/core/src/TraceDiff.ts b/packages/core/src/TraceDiff.ts
+index 9e982935..92a93d14 100644
+--- a/packages/core/src/TraceDiff.ts
++++ b/packages/core/src/TraceDiff.ts
+@@ -58,20 +58,6 @@ export interface ReasonChanged {
+   readonly after?: string | undefined;
+ }
+ 
+-/**
+- * The node kept its verdict; whether its answer could be established changed.
+- *
+- * `before`/`after` are the mark as a boolean, not the `true | undefined` the trace
+- * carries: a node without the mark was established (ADR-QD-214).
+- */
+-export interface UndeterminedChanged {
+-  readonly _tag: "UndeterminedChanged";
+-  readonly path: TracePath;
+-  readonly policyTag: Trace["policyTag"];
+-  readonly before: boolean;
+-  readonly after: boolean;
+-}
+-
+ /** The node's own policy tag changed — a different kind of node sits here now. */
+ export interface PolicyTagChanged {
+   readonly _tag: "PolicyTagChanged";
+@@ -131,7 +117,6 @@ export interface ObligationsChanged {
+ export type TraceDifference =
+   | VerdictChanged
+   | ReasonChanged
+-  | UndeterminedChanged
+   | PolicyTagChanged
+   | LabelChanged
+   | ChildCountChanged
+@@ -257,17 +242,6 @@ export const diffTraces = (before: Trace, after: Trace): ReadonlyArray<TraceDiff
+         after: b.reason,
+       });
+     }
+-    // A verdict change already says the node's answer moved; the mark is only
+-    // news when the verdict held and the mark alone changed (ADR-QD-214).
+-    if (a.allowed === b.allowed && (a.undetermined === true) !== (b.undetermined === true)) {
+-      out.push({
+-        _tag: "UndeterminedChanged",
+-        path: here(),
+-        policyTag: b.policyTag,
+-        before: a.undetermined === true,
+-        after: b.undetermined === true,
+-      });
+-    }
+ 
+     if (!sameVisibleFields(a.visibleFields, b.visibleFields)) {
+       out.push({
+diff --git a/packages/core/src/Walk.ts b/packages/core/src/Walk.ts
+index a7b335dd..5a27485b 100644
+--- a/packages/core/src/Walk.ts
++++ b/packages/core/src/Walk.ts
+@@ -20,10 +20,9 @@ import { PolicyTooDeep } from "./Errors.ts";
+ import type { VisibleFields } from "./FieldLattice.ts";
+ import { mergeFields } from "./FieldLattice.ts";
+ import type { Matcher, Verdict } from "./Matcher.ts";
+-import { LEAF_VERDICTS, absenceOf, errorOf, isHeld, isUndetermined } from "./LeafNeeds.ts";
++import { LEAF_VERDICTS, absenceOf, errorOf, isHeld } from "./LeafNeeds.ts";
+ import type {
+   ActedOutcome,
+-  LeafOutcome,
+   RelationshipOutcome,
+   SignatureOutcome,
+ } from "./LeafNeeds.ts";
+@@ -103,27 +102,6 @@ const deny = (
+   obligations: NO_OBLIGATIONS,
+ });
+ 
+-/** A denial whose condition could not be established: {@link deny}'s shape plus the mark. */
+-const denyMarked = (
+-  policyTag: Policy["_tag"],
+-  reason: string,
+-  children: ReadonlyArray<Trace> = NO_CHILDREN,
+-  label?: string,
+-): Trace => ({ ...deny(policyTag, reason, children, label), undetermined: true });
+-
+-/** A denial that wraps a denying child: marked exactly when that child's refusal was. */
+-const denyOver = (
+-  child: Trace,
+-  policyTag: Policy["_tag"],
+-  reason: string,
+-  children: ReadonlyArray<Trace>,
+-): Trace =>
+-  child.undetermined === true ? denyMarked(policyTag, reason, children) : deny(policyTag, reason, children);
+-
+-/** A leaf denial, marked exactly when the table says its outcome leaves the question open. */
+-const denyFor = (policyTag: Policy["_tag"], outcome: LeafOutcome, reason: string): Trace =>
+-  isUndetermined[outcome] ? denyMarked(policyTag, reason) : deny(policyTag, reason);
+-
+ /**
+  * Why an attribute policy refused, read from the matcher's `Verdict`.
+  *
+@@ -216,7 +194,7 @@ const evaluateActed = (
+     const outcome = LEAF_VERDICTS[policy._tag](answer);
+     return isHeld(outcome)
+       ? allow(policy._tag, policy.fields)
+-      : denyFor(policy._tag, outcome, ACTED_DENIAL[outcome](subject, policy.event));
++      : deny(policy._tag, ACTED_DENIAL[outcome](subject, policy.event));
+   });
+ 
+ /**
+@@ -272,7 +250,7 @@ const evaluateHasRelationship = (
+     const outcome = LEAF_VERDICTS.HasRelationship(related);
+     return isHeld(outcome)
+       ? allow("HasRelationship", policy.fields)
+-      : denyFor("HasRelationship", outcome, RELATIONSHIP_DENIAL[outcome](subject, policy, resourceId));
++      : deny("HasRelationship", RELATIONSHIP_DENIAL[outcome](subject, policy, resourceId));
+   });
+ };
+ 
+@@ -307,7 +285,7 @@ const evaluateHasSignature = (
+     const outcome = LEAF_VERDICTS.HasSignature(answer);
+     return isHeld(outcome)
+       ? allow("HasSignature", policy.fields)
+-      : denyFor("HasSignature", outcome, SIGNATURE_DENIAL[outcome](subject, policy));
++      : deny("HasSignature", SIGNATURE_DENIAL[outcome](subject, policy));
+   });
+ 
+ /**
+@@ -371,11 +349,7 @@ export const evaluateNode = (
+         const verdict = LEAF_VERDICTS.HasAttribute(policy, value, matcherContext);
+         return isHeld(verdict)
+           ? allow("HasAttribute", policy.fields)
+-          : denyFor(
+-              "HasAttribute",
+-              verdict,
+-              attributeReason("subject", policy.attribute, verdict, policy.matcher),
+-            );
++          : deny("HasAttribute", attributeReason("subject", policy.attribute, verdict, policy.matcher));
+       });
+     }
+ 
+@@ -389,9 +363,8 @@ export const evaluateNode = (
+       return Effect.succeed(
+         isHeld(verdict)
+           ? allow("HasResourceAttribute", policy.fields)
+-          : denyFor(
++          : deny(
+               "HasResourceAttribute",
+-              verdict,
+               attributeReason("resource", policy.attribute, verdict, policy.matcher),
+             ),
+       );
+@@ -459,7 +432,7 @@ export const evaluateNode = (
+                 undefined,
+                 unionObligations([policy.obligation], child.obligations),
+               )
+-            : denyOver(child, "Obliged", child.reason ?? "the obliged policy denied", [child]),
++            : deny("Obliged", child.reason ?? "the obliged policy denied", [child]),
+       );
+ 
+     case "Labeled":
+@@ -467,19 +440,15 @@ export const evaluateNode = (
+         Effect.suspend(() =>
+           evaluateNode(policy.policy, request, depth + 1),
+         ),
+-        (child): Trace => {
+-          const labeled: Trace = {
+-            policyTag: "Labeled" as const,
+-            label: policy.label,
+-            allowed: child.allowed,
+-            reason: child.reason,
+-            children: [child],
+-            visibleFields: child.visibleFields,
+-            obligations: child.obligations,
+-          };
+-          // An established node never carries the key at all.
+-          return child.undetermined === true ? { ...labeled, undetermined: true } : labeled;
+-        },
++        (child) => ({
++          policyTag: "Labeled" as const,
++          label: policy.label,
++          allowed: child.allowed,
++          reason: child.reason,
++          children: [child],
++          visibleFields: child.visibleFields,
++          obligations: child.obligations,
++        }),
+       );
+   }
+ };
+@@ -515,8 +484,7 @@ const beginAllOf = (): AllOfFold => ({
+ const stepAllOf = (fold: AllOfFold, trace: Trace): Trace | undefined => {
+   fold.children.push(trace);
+   if (!trace.allowed) {
+-    // The denying child's mark is the node's: it refused only because a question stayed open.
+-    return denyOver(trace, "AllOf", trace.reason ?? "a required policy denied", fold.children);
++    return deny("AllOf", trace.reason ?? "a required policy denied", fold.children);
+   }
+   fold.fieldSets.push(trace.visibleFields);
+   // Every child allowed, so every child's duties apply. Union, never
+@@ -639,8 +607,6 @@ interface AnyOfFold {
+   readonly exhaustive: boolean;
+   obligations: ReadonlyArray<Obligation>;
+   lastReason: string | undefined;
+-  /** A denied child could not be established, so the node's denial is not an established one. */
+-  undetermined: boolean;
+ }
+ 
+ const beginAnyOf = (policy: Extract<Policy, { _tag: "AnyOf" }>): AnyOfFold => ({
+@@ -649,7 +615,6 @@ const beginAnyOf = (policy: Extract<Policy, { _tag: "AnyOf" }>): AnyOfFold => ({
+   exhaustive: !anyOfStopsAtAllow(policy.fieldStrategy),
+   obligations: NO_OBLIGATIONS,
+   lastReason: undefined,
+-  undetermined: false,
+ });
+ 
+ /**
+@@ -679,7 +644,6 @@ const stepAnyOf = (fold: AnyOfFold, trace: Trace): Trace | undefined => {
+     }
+   } else {
+     fold.lastReason = trace.reason;
+-    if (trace.undetermined === true) fold.undetermined = true;
+   }
+   return undefined;
+ };
+@@ -697,10 +661,7 @@ const finishAnyOf = (
+       fold.obligations,
+     );
+   }
+-  const reason = fold.lastReason ?? "no alternative policy allowed";
+-  return fold.undetermined
+-    ? denyMarked("AnyOf", reason, fold.children)
+-    : deny("AnyOf", reason, fold.children);
++  return deny("AnyOf", fold.lastReason ?? "no alternative policy allowed", fold.children);
+ };
+ 
+ /**
+@@ -786,13 +747,9 @@ const evaluateRules = Effect.fnUntraced(function* (
+     readonly index: number;
+     readonly rule: Rule;
+     readonly trace: Trace;
+-    /** The condition denied and could not be established: the row applies as a refusal. */
+-    readonly undetermined: boolean;
+   }
+   let firstApplying: Applied | undefined;
+   let firstDecisive: Applied | undefined;
+-  /** The lowest index of an evaluated Permit row whose condition could not be established. */
+-  let firstUndeterminedPermit: number | undefined;
+ 
+   /**
+    * Folds one condition result at index `index`. Returns `true` when the walk is
+@@ -811,23 +768,14 @@ const evaluateRules = Effect.fnUntraced(function* (
+   // it through costs nothing.
+   const step = (index: number, rule: Rule, trace: Trace): boolean => {
+     children.push(trace);
+-    // The row as evaluated: an out-of-union row is a Deny, so it is decisive under
+-    // `DenyOverrides` (reading only the deciding branch would let an earlier Permit win).
+-    const effect = effectiveEffect(rule.effect);
+-    // The mark is read as a fact on the trace, never from its reason (ADR-QD-214).
+-    const undetermined = !trace.allowed && trace.undetermined === true;
+-    // A Deny row that could not be asked applies as a refusal (ADR-QD-023, ADR-QD-214); a
+-    // Permit row that could not be asked does not apply, and is remembered so a later
+-    // refusal that only stood because of it is marked.
+-    if (!trace.allowed && !(undetermined && effect === "Deny")) {
+-      if (undetermined) firstUndeterminedPermit ??= index;
+-      return false;
+-    }
++    if (!trace.allowed) return false;
+ 
+-    const applied: Applied = { index, rule, trace, undetermined: !trace.allowed };
++    const applied: Applied = { index, rule, trace };
+     firstApplying ??= applied;
+     if (decisiveEffect === undefined) return true;
+-    if (effect === decisiveEffect) {
++    // The row as evaluated: an out-of-union row is a Deny, so it is decisive under
++    // `DenyOverrides` (reading only the deciding branch would let an earlier Permit win).
++    if (effectiveEffect(rule.effect) === decisiveEffect) {
+       firstDecisive = applied;
+       return true;
+     }
+@@ -880,27 +828,13 @@ const evaluateRules = Effect.fnUntraced(function* (
+   const decidingRule = firstDecisive ?? firstApplying;
+ 
+   if (decidingRule === undefined) {
+-    // An unasked Permit row might have applied, so the refusal is not an established one.
+-    return firstUndeterminedPermit === undefined
+-      ? deny("Rules", "no rule applied", children)
+-      : denyMarked("Rules", "no rule applied", children);
+-  }
+-
+-  if (decidingRule.undetermined) {
+-    return denyMarked("Rules", `rules[${decidingRule.index}] could not be established`, children);
++    return deny("Rules", "no rule applied", children);
+   }
+ 
+   if (effectiveEffect(decidingRule.rule.effect) === "Deny") {
+     // `Not`'s rule: a refusal permits nothing, so it carries neither fields nor
+     // obligations — whatever its own condition's trace holds (ADR-QD-023).
+-    const reason = `rules[${decidingRule.index}] denied`;
+-    // Marked when an unasked Permit row the walk evaluated could have beaten this refusal:
+-    // any such row under `PermitOverrides`, one at a lower index under `FirstApplicable`.
+-    const beatable =
+-      firstUndeterminedPermit !== undefined &&
+-      (decisiveEffect === "Permit" ||
+-        (decisiveEffect === undefined && firstUndeterminedPermit < decidingRule.index));
+-    return beatable ? denyMarked("Rules", reason, children) : deny("Rules", reason, children);
++    return deny("Rules", `rules[${decidingRule.index}] denied`, children);
+   }
+ 
+   return {
+diff --git a/packages/core/src/index.ts b/packages/core/src/index.ts
+index 8b793ff9..49e5e142 100644
+--- a/packages/core/src/index.ts
++++ b/packages/core/src/index.ts
+@@ -625,7 +625,6 @@ export type {
+   ReasonChanged,
+   TraceDifference,
+   TracePath,
+-  UndeterminedChanged,
+   VerdictChanged,
+ } from "./TraceDiff.ts";
+ export {

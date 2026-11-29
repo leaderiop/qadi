@@ -244,8 +244,8 @@ describe("hooks", () => {
   // this suite's happy-dom environment could not see, only found by
   // bisecting `examples/nextjs-newsroom`'s own e2e suite down to that commit.
   // Reverted in favor of this effect, which is what the rest of this describe
-  // block already exercises; the flash ticket 34 targeted is a known,
-  // narrower open issue rather than a regression this file pins.
+  // block already exercises. The window it targeted now reads `Rechecking` on
+  // every surface, pinned by `QadiProvider.pending.test.tsx`.
 });
 
 describe("atoms identity (DA-06)", () => {

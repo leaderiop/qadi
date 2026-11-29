@@ -2,10 +2,36 @@ import { assert, layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
 import * as FastCheck from "fast-check";
-import { evaluatePredicate, type Predicate } from "@qadi/core";
-import { compilePrismaWhere, floatingFieldsOf, nullableFieldsOf } from "../src/index.ts";
+import {
+  denyWhen,
+  eq,
+  evaluate,
+  evaluatePredicate,
+  hasResourceAttribute,
+  hasRole,
+  isAllowed,
+  permitWhen,
+  rules,
+  subject,
+  toPredicate,
+  type Predicate,
+} from "@qadi/core";
+import { qadiTestLayer, subjectWith } from "@qadi/testing";
+import {
+  compilePrismaWhere,
+  floatingFieldsOf,
+  nullableFieldsOf,
+  PredicateNotRenderable,
+} from "../src/index.ts";
 import { Prisma } from "../prisma/generated/index.js";
-import { leaf, treeOf } from "./generators.ts";
+import {
+  holdsComposite,
+  holdsNot,
+  leaf,
+  treeOf,
+  undeterminedAttributes,
+  undeterminedPolicyArbitrary,
+} from "./generators.ts";
 import { EngineRefused, PrismaEngine, PrismaEngineTest, ROWS } from "./prismaEngine.ts";
 
 /**
@@ -17,6 +43,7 @@ import { EngineRefused, PrismaEngine, PrismaEngineTest, ROWS } from "./prismaEng
 
 const tree: FastCheck.Arbitrary<Predicate> = treeOf(leaf);
 const predicates = FastCheck.sample(tree, { numRuns: 300, seed: 4096 });
+const undeterminedPolicies = FastCheck.sample(undeterminedPolicyArbitrary, { numRuns: 300, seed: 214 });
 
 /**
  * The fixture schema's truth: `level`, `tag` and `score` are optional, `tenantId`
@@ -290,6 +317,86 @@ layer(PrismaEngineTest, { timeout: "60 seconds" })(
         assert.isTrue(
           ROWS.filter((row) => row.score === Number.POSITIVE_INFINITY).every((row) => bounded.includes(row.id)),
         );
+      }));
+
+    // ADR-QD-214: a deny row over a reference the subject does not carry is undetermined for
+    // every row, and the translation asks whether the column is present, which Prisma cannot
+    // say of a NOT NULL column. That is refused, typed, and never rendered wrong.
+    const refusalOf = (compiled: Result.Result<unknown, { readonly _tag: string }>): string | undefined =>
+      Result.isFailure(compiled) && compiled.failure instanceof PredicateNotRenderable
+        ? compiled.failure.refusal
+        : undefined;
+
+    it.effect("a deny row over an absent reference on a NOT NULL column refuses as NullOnNonNullableColumn", () =>
+      Effect.gen(function* () {
+        const policy = rules(
+          [denyWhen(hasResourceAttribute("tenantId", eq(subject("manager")))), permitWhen(hasRole("member"))],
+          { combining: "DenyOverrides" },
+        );
+        const predicate = yield* toPredicate(policy).pipe(
+          Effect.provide(qadiTestLayer(subjectWith({ id: "u-2", roles: ["member"] }))),
+        );
+        const compiled = yield* Effect.result(
+          compilePrismaWhere(predicate, { floating: TRUE_FLOATING, nullable: TRUE_DECLARATION }),
+        );
+        assert.strictEqual(refusalOf(compiled), "NullOnNonNullableColumn");
+      }));
+
+    it.effect("policies with a deny row that cannot be established agree with evaluate, or refuse typed", () =>
+      Effect.gen(function* () {
+        const engine = yield* PrismaEngine;
+        const subjects = [
+          subjectWith({ id: "u-1", roles: ["member"], attributes: undeterminedAttributes["u-1"] }),
+          subjectWith({ id: "u-2", roles: ["member"], attributes: undeterminedAttributes["u-2"] }),
+          subjectWith({ id: "u-3", roles: ["admin"], attributes: undeterminedAttributes["u-3"] }),
+        ];
+        const withNot = undeterminedPolicies.filter(holdsNot).length;
+        const withComposite = undeterminedPolicies.filter(holdsComposite).length;
+        assert.isAtLeast(withNot, 100, "at least 100 of the sampled policies hold a not");
+        assert.isAtLeast(withComposite, 100, "at least 100 of the sampled policies hold a composite matcher leaf");
+        let unestablished = 0;
+        let refused = 0;
+        for (const policy of undeterminedPolicies) {
+          for (const caller of subjects) {
+            const environment = qadiTestLayer(caller);
+            const predicate = yield* toPredicate(policy).pipe(Effect.provide(environment));
+            const compiled = yield* Effect.result(
+              compilePrismaWhere(predicate, { floating: TRUE_FLOATING, nullable: TRUE_DECLARATION }),
+            );
+            if (Result.isFailure(compiled)) {
+              // The one refusal: a `tenantId` reference with no `manager` to resolve it.
+              assert.strictEqual(refusalOf(compiled), "NullOnNonNullableColumn", JSON.stringify({ policy }));
+              assert.isUndefined(caller.attributes["manager"]);
+              assert.include(JSON.stringify(policy), '"tenantId"');
+              refused += 1;
+              continue;
+            }
+            const where = compiled.success;
+            const returned = yield* engine
+              .query(where)
+              .pipe(
+                Effect.mapError(
+                  (error) => new EngineRefused({ message: `${error.message}\n${JSON.stringify({ policy, where })}` }),
+                ),
+              );
+            const admitted: Array<number> = [];
+            let marked = false;
+            for (const row of ROWS) {
+              const decision = yield* evaluate(policy, { resource: row }).pipe(Effect.provide(environment));
+              if (isAllowed(decision)) admitted.push(row.id);
+              if (decision.trace.undetermined === true) marked = true;
+            }
+            assert.deepStrictEqual(
+              returned,
+              admitted,
+              JSON.stringify({ policy, subject: caller.id, predicate, where }),
+            );
+            if (marked) unestablished += 1;
+          }
+        }
+        // Not vacuous: many samples hold a refusal without an answer, and the refusal path is reached too.
+        assert.isAbove(unestablished, 100);
+        assert.isAbove(refused, 0);
       }));
   },
 );

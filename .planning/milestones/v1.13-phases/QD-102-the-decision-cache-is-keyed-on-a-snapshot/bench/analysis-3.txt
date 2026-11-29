@@ -1,0 +1,18 @@
+workload	ref_min_ns	cand_min_ns	d_min_pct	ref_min_spread_pct	band_pct	verdict	ref_p50_ns	cand_p50_ns	d_p50_pct	ref_mean_ns	cand_mean_ns	d_mean_pct
+DecisionCache.getOrCompute — hit :: repeated lookup, same subject/policy/resource	7542	8291	9.9	7.2	5.0	SLOWER	8228	9000	9.4	8500	15391	81.1
+DecisionCache.getOrCompute — hit, realistic tree :: repeated lookup, same subject/tree/resource	9229	9875	7.0	4.1	5.0	SLOWER	9792	10459	6.8	10152	13330	31.3
+DecisionCache.getOrCompute — hit, fresh-but-equal subject per lookup :: distinct-but-equal subject object per call	14313	12792	-10.6	5.5	5.0	ok	15167	13708	-9.6	16366	16768	2.5
+DecisionCache.getOrCompute — miss :: distinct policy per call, cache grows across the run	13708	16125	17.6	7.6	5.0	SLOWER	15479	17999	16.3	18435	28678	55.6
+DecisionCache.getOrCompute — miss, capacity-bound :: distinct policy per call, each insert evicts the oldest	14584	16083	10.3	8.0	5.0	SLOWER	15875	18229	14.8	24801	29866	20.4
+DecisionCache.getOrCompute — hit, an eight-attribute subject :: repeated lookup, subject with nested object and array attributes	8354	11166	33.7	6.5	5.0	SLOWER	9104	11875	30.4	13385	18652	39.3
+DecisionCache.getOrCompute — hit, an eight-field resource :: repeated lookup, same eight-field resource	8250	10854	31.6	9.6	5.0	SLOWER	8980	11667	29.9	15127	15602	3.1
+DecisionCache.getOrCompute — hit, a 64-row rules policy :: repeated lookup, one 64-row policy reference	8354	8458	1.3	9.0	5.0	ok	9167	9187	0.2	18120	24571	35.6
+DecisionCache.getOrCompute — hit, fresh-but-equal policy per lookup :: distinct-but-equal policy object per call	19583	18770	-4.2	10.2	5.0	ok	21729	20208	-7.0	67342	26818	-60.2
+DecisionCache.getOrCompute — hit among 1,024 colliding resource ids :: repeated lookup among colliding resource ids	499500	8875	-98.2	12.3	5.0	ok	583062	9417	-98.4	1149110	12120	-98.9
+# workloads: 10
+# slower: 6
+# geomean_d_min_pct: -27.28
+# max_slowdown_pct: 5.0
+# max_geomean_pct: 2.0
+# worst_d_min: 33.7 DecisionCache.getOrCompute — hit, an eight-attribute subject :: repeated lookup, subject with nested object and array attributes
+# gate: fail

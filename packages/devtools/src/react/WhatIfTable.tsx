@@ -210,6 +210,7 @@ const Kinds: FC<{ readonly differences: ReadonlyArray<TraceDifference> }> = ({ d
 const wording: Record<TraceDifference["_tag"], string> = {
   VerdictChanged: "verdicts",
   ReasonChanged: "reasons",
+  UndeterminedChanged: "whether the answer could be established",
   // A node's own identity, not its outcome: a `Labeled` rename or a different
   // kind of node sitting at the same position, either possible even when the
   // verdict, reason, fields and obligations all coincide.

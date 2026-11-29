@@ -226,3 +226,11 @@ refactor and the tests would not.
 ## Amendment (2026-11-18, ADR-QD-167, CCR-QD-445)
 
 [ADR-QD-167](./167-each-leafs-answer-becomes-a-verdict-in-one-row.md): the rule above, that `Unknown` is neither wanted answer and so denies both polarities, is now written once, in `actedRow` in `LeafNeeds.ts`; `evaluate` and `toPredicate` both read it. The port stays three-valued and the decision stands.
+
+## Amendment (2026-11-27, ADR-QD-214, CCR-QD-493)
+
+[ADR-QD-214](./214-a-deny-rule-that-cannot-get-an-answer-refuses.md): `not(...)` of an undetermined child is unchanged, and is established-true, so `permitWhen(not(hasRelationship("banned")))` still permits under an unwired resolver. One consequence is new: `not(rules(...))` whose `Deny` row now refuses newly allows, because `not` inverts the refusal; the change is not monotone under `Not`. The newsroom shape, `denyWhen(not(hasActed(...)))`, keeps refusing. The original text above stands as written.
+
+## Amendment (2026-11-27, ADR-QD-215, CCR-QD-494)
+
+[ADR-QD-215](./215-not-and-a-composite-matcher-keep-an-open-answer-open.md): the ADR-QD-214 amendment's sentence that `not(...)` of an undetermined child is established-true is replaced. `not(...)` of an undetermined child is undetermined: it refuses and is marked, so `permitWhen(not(hasRelationship("banned")))` no longer permits under an unwired resolver, and under an unwired history port `not(hasActed(e))` refuses, as `hasActed(e)` and `hasNotActed(e)` do ([INV-QD-014](../invariants.md#inv-qd-014-an-unwired-history-port-denies-both-polarities)). `hasNotActed` stays its own variant, because its trace and reason name the negative question. "Unknown means allow" is expressed only by answering the question, never by a policy spelling. The rationale above stands as written.

@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-149                                   |
-> | Revision       | 1.2                                            |
+> | Revision       | 1.3                                            |
 > | Effective Date | 2026-11-12                                     |
 > | Status         | Accepted — amends ADR-QD-039, ADR-QD-103; reads ADR-QD-148 |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.2 (2026-11-25): amended by ADR-QD-195: a provider's registry is recycled in place, not disposed (CCR-QD-474)<br>1.1 (2026-11-14): Amendment: a seeded question owns its computing atom, in SeededQuestion.ts (ADR-QD-155, CCR-QD-433)<br>1.0 (2026-11-12): Initial (CCR-QD-427)         |
+> | Change History | 1.3 (2026-11-28): amended by ADR-QD-217: a seed is read only by its own subject (CCR-QD-496)<br>1.2 (2026-11-25): amended by ADR-QD-195: a provider's registry is recycled in place, not disposed (CCR-QD-474)<br>1.1 (2026-11-14): Amendment: a seeded question owns its computing atom, in SeededQuestion.ts (ADR-QD-155, CCR-QD-433)<br>1.0 (2026-11-12): Initial (CCR-QD-427)         |
 
 ---
 
@@ -152,3 +152,13 @@ the client's own answer; one whose subject is `undefined`, or whose resolver nev
 fail-closed. An answered question never re-reads its seed, so only the unanswered one loses it. The seed lasts from
 registry construction until the client answers or the atom set drops the question, or until a recycle, whichever is
 first.
+
+## Amendment (2026-11-28, ADR-QD-217, CCR-QD-496)
+
+The per-registry announcement flag this record's Decision section names is now the seed's closed standing,
+`Unclaimed`, `Held` or `Spent`, stepped by `SeedStanding.ts`
+([ADR-QD-217](./217-a-seed-is-read-only-by-its-own-subject.md)). The guard "a seed is never read after this
+registry's client has answered" still holds, and it is joined by "nor once its registry's subject is another or
+leaves": a subject that is another id, or a defined subject that becomes `undefined`, spends the seed in that registry
+and nothing brings it back. A recycle keeps `Spent` and removes the grant as before. The grant, the slot and `seededIn`
+are unchanged.

@@ -196,7 +196,9 @@ it belongs, in the trace.
 - The workaround it replaces was actively hazardous. Hoisting every deny rule
   into one negated guard clause inherits `not`'s inversion of the fail-closed
   default: `not` over a branch that failed closed returns **true**. A `Deny` rule
-  denies because it applied, never because something under it was unavailable.
+  denies because it applied, never because something under it was unavailable (made true by ADR-QD-214, see
+  [the record](./214-a-deny-rule-that-cannot-get-an-answer-refuses.md): a `Deny` row whose condition
+  cannot be established applies, and a missing attribute or nothing on file still does not).
 - `combining` is a required field on a **new** variant, so no serialized policy
   is invalidated by its being required.
 
@@ -260,3 +262,7 @@ exhaustive-path tests passed for the wrong reason — the rows meant to be
 and the resolver count matched by coincidence. Distinguishing "cost a lookup and
 applied" from "cost a lookup and did not" is what those tests are actually
 about, and the fixtures now say so by name.
+
+## Amendment (2026-11-27, ADR-QD-214, CCR-QD-493)
+
+The sentence in the Consequences above, that a `Deny` rule denies because it applied and never because something under it was unavailable, was false while the walk read every condition that was not allowed as "does not apply": a `Deny` row whose condition could not be answered was skipped, and a later `Permit` row won. [ADR-QD-214](./214-a-deny-rule-that-cannot-get-an-answer-refuses.md) makes it true. All three algorithms now treat an undetermined `Deny` row as applying: it is decisive under `DenyOverrides`, the first applicable row under `FirstApplicable`, and under `PermitOverrides` an applying `Permit` row still wins, so the outcome is unchanged, and the reason names the row when none applies. A missing attribute and "nothing on file" still mean that a rule does not apply. The original text above stands as written.

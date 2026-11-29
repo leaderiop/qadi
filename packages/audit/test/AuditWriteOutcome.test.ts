@@ -28,7 +28,7 @@ interface Row {
 }
 
 /**
- * Every leaf of `AuditWriteOutcome` — the eleven rows of BEH-QD-252's table.
+ * Every leaf of `AuditWriteOutcome` — the fifteen rows of BEH-QD-252's table.
  * The projection is exhaustive by construction, but each arm runs per call and
  * is mutated, so each is asserted exactly here (ADR-QD-076).
  */
@@ -55,6 +55,13 @@ const ROWS: ReadonlyArray<Row> = [
     report: { writes: "written", staging: ["failed"], lost: undefined, log: undefined },
   },
   {
+    name: "Written, stage shed",
+    outcome: AuditWriteOutcome.Written({ entry, staging: WrittenStaging.StageShed() }),
+    path: "Written.StageShed",
+    durability: "Trail",
+    report: { writes: "written", staging: ["stage_shed"], lost: undefined, log: undefined },
+  },
+  {
     name: "Written, committed",
     outcome: AuditWriteOutcome.Written({ entry, staging: WrittenStaging.Committed() }),
     path: "Written.Committed",
@@ -76,6 +83,24 @@ const ROWS: ReadonlyArray<Row> = [
           "audit staging commit failed: entry is durable in the trail, but its staged copy will remain " +
           "marked uncommitted in the staging store",
         cause: commitCause,
+      },
+    },
+  },
+  {
+    name: "Written, commit shed",
+    outcome: AuditWriteOutcome.Written({ entry, staging: WrittenStaging.CommitShed() }),
+    path: "Written.CommitShed",
+    durability: "Trail",
+    report: {
+      writes: "written",
+      staging: ["staged", "commit_shed"],
+      lost: undefined,
+      log: {
+        level: "Warn",
+        message:
+          "audit staging commit shed: entry is durable in the trail, but its staged copy will remain " +
+          "marked uncommitted in the staging store, because the commit breaker is open",
+        cause: undefined,
       },
     },
   },
@@ -124,6 +149,22 @@ const ROWS: ReadonlyArray<Row> = [
     },
   },
   {
+    name: "WriteFailed, stage shed",
+    outcome: AuditWriteOutcome.WriteFailed({ entry, staging: UnwrittenStaging.StageShed() }),
+    path: "WriteFailed.StageShed",
+    durability: "Lost",
+    report: {
+      writes: "write_failed",
+      staging: ["stage_shed"],
+      lost: { after: "write_failed", staging: "shed" },
+      log: {
+        level: "Warn",
+        message: "audit entry dropped: trail write failed and stage breaker open",
+        cause: undefined,
+      },
+    },
+  },
+  {
     name: "Skipped, no staging",
     outcome: AuditWriteOutcome.Skipped({ entry, staging: UnwrittenStaging.NotWired() }),
     path: "Skipped.NotWired",
@@ -167,12 +208,28 @@ const ROWS: ReadonlyArray<Row> = [
       },
     },
   },
+  {
+    name: "Skipped, stage shed",
+    outcome: AuditWriteOutcome.Skipped({ entry, staging: UnwrittenStaging.StageShed() }),
+    path: "Skipped.StageShed",
+    durability: "Lost",
+    report: {
+      writes: "skipped_open",
+      staging: ["stage_shed"],
+      lost: { after: "skipped_open", staging: "shed" },
+      log: {
+        level: "Warn",
+        message: "audit entry dropped: circuit breaker open and stage breaker open",
+        cause: undefined,
+      },
+    },
+  },
 ];
 
-describe("AuditWriteOutcome — the eleven leaves", () => {
-  it("covers exactly eleven distinct leaves", () => {
-    assert.strictEqual(ROWS.length, 11);
-    assert.strictEqual(new Set(ROWS.map((r) => r.path)).size, 11);
+describe("AuditWriteOutcome — the fifteen leaves", () => {
+  it("covers exactly fifteen distinct leaves", () => {
+    assert.strictEqual(ROWS.length, 15);
+    assert.strictEqual(new Set(ROWS.map((r) => r.path)).size, 15);
   });
 
   for (const row of ROWS) {

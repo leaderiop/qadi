@@ -49,8 +49,8 @@ export type Answer<A> =
  * Every answer a capture saw, per port, keyed by that port's request key.
  *
  * The keys are the text of each description's `key`. A request with no key
- * (a `KeyRefusal`: a cycle, a function, a class instance among its arguments)
- * is never captured, and always fails on replay.
+ * (a `KeyRefusal`: a cycle, a function, a class instance among its arguments,
+ * or a request too large to key) is never captured, and always fails on replay.
  *
  * Keyed by **port name** and by each port's own description's `key`
  * (`@qadi/core`'s `PortDescription`), so the capture and the replay agree
@@ -100,8 +100,9 @@ export const capturing = (
 
   const layer = decoratePorts(ports, (d, inner) => {
     const call = d.invoke(inner);
-    // A request with no key is passed through unrecorded: capturing never
-    // changes what the live port answers, and a replay fails it on its own.
+    // A request with no key, or one too large to key, is passed through
+    // unrecorded: capturing never changes what the live port answers, and a
+    // replay fails it on its own.
     return d.make(`${inner.name ?? "?"} (capturing)`, (...args) =>
       Result.match(d.key(args), {
         onSuccess: (key) => record(maps[d.port], key, call(...args)),

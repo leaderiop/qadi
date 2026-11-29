@@ -100,8 +100,9 @@ describe("Policy combinators", () => {
   });
 
   it("hasNotActed is a distinct variant, not a Not wrapper", () => {
-    // If this ever becomes `not(hasActed(...))`, an unwired history port starts
-    // granting — ADR-QD-020. The schema is what holds the distinction.
+    // If this ever becomes `not(hasActed(...))`, the node and the reason a reader sees
+    // for the negative question change — ADR-QD-020, as amended by ADR-QD-215 (both
+    // refuse under an unwired port). The schema is what holds the distinction.
     assert.strictEqual(P.hasNotActed("raised")._tag, "HasNotActed");
     assert.notStrictEqual(P.hasNotActed("raised")._tag, "Not");
   });

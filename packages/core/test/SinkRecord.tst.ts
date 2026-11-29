@@ -116,7 +116,7 @@ test("the Decision member of SinkRecordJson has exactly the documented keys", ()
   expect<keyof DecisionJson>().type.toBe<
     "_tag" | "version" | "evaluationId" | "at" | "subjectId" | "policy" | "resource" | "action" | "cache" | "outcome"
   >();
-  expect<DecisionJson["version"]>().type.toBe<2>();
+  expect<DecisionJson["version"]>().type.toBe<2 | 3>();
   expect<DecisionJson["subjectId"]>().type.toBe<string>();
   expect<DecisionJson["cache"]>().type.toBe<"hit" | "coalesced" | "miss" | undefined>();
 });
@@ -133,7 +133,7 @@ test("the Obligations member of SinkRecordJson has exactly the documented keys",
     | "action"
     | "resourceId"
   >();
-  expect<ObligationsJson["version"]>().type.toBe<2>();
+  expect<ObligationsJson["version"]>().type.toBe<2 | 3>();
   expect<ObligationsJson["outcome"]>().type.toBe<ObligationOutcome>();
   expect<ObligationsJson["subjectId"]>().type.toBe<string | undefined>();
   expect<ObligationsJson["resourceId"]>().type.toBe<string | undefined>();

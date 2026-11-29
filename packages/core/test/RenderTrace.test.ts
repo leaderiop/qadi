@@ -36,6 +36,28 @@ describe("renderTrace", () => {
     assert.strictEqual(renderTrace(trace), "✗ HasRole — subject lacks role 'admin'");
   });
 
+  it("says a marked denial could not be established, after the name and before the reason", () => {
+    const marked = leaf({
+      allowed: false,
+      undetermined: true,
+      policyTag: "HasRelationship",
+      reason: "the relationship could not be confirmed",
+    });
+    assert.strictEqual(
+      renderTrace(marked),
+      "✗ HasRelationship (could not be established) — the relationship could not be confirmed",
+    );
+    assert.strictEqual(
+      renderTrace({ ...marked, policyTag: "Labeled", label: "gate" }),
+      "✗ Labeled (`gate`) (could not be established) — the relationship could not be confirmed",
+    );
+  });
+
+  it("renders an unmarked denial and an allow exactly as before", () => {
+    assert.strictEqual(renderTrace(leaf({ allowed: false, reason: "r" })), "✗ HasRole — r");
+    assert.strictEqual(renderTrace(leaf({ allowed: true })), "✓ HasRole");
+  });
+
   it("indents children under the node that combined them", () => {
     const trace: Trace = {
       policyTag: "AllOf",

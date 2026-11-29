@@ -12,6 +12,13 @@
  * Changed in ARCH-45 T4 on purpose: field equality is the lattice's
  * (`sameVisibleFields`), not text, so two spellings of one set are not a
  * difference. Everything else is as it stood.
+ *
+ * Changed on 2026-11-27 on purpose (ADR-QD-214): the walkers read the
+ * undetermined mark; everything else is as it stood.
+ *
+ * Changed again on 2026-11-27 on purpose (ADR-QD-214): the diff reads the mark
+ * only on a denying node, as the renderer already did, so a stray mark on an
+ * allowing node is no difference.
  */
 import * as Equal from "effect/Equal";
 import * as FastCheck from "fast-check";
@@ -39,7 +46,8 @@ export const oracleRenderTrace = (
   const go = (node: Trace, depth: number): ReadonlyArray<string> => {
     const mark = node.allowed ? "✓" : "✗";
     const named =
-      node.label === undefined ? node.policyTag : `${node.policyTag} (${term(node.label)})`;
+      (node.label === undefined ? node.policyTag : `${node.policyTag} (${term(node.label)})`) +
+      (!node.allowed && node.undetermined === true ? " (could not be established)" : "");
     const because = node.reason === undefined ? "" : ` — ${node.reason}`;
     const head = `${indent.repeat(depth)}${mark} ${named}${because}${fieldsText(
       node.visibleFields,
@@ -101,6 +109,17 @@ export const oracleDiffTraces = (before: Trace, after: Trace): ReadonlyArray<Tra
         after: b.reason,
       });
     }
+    const markA = !a.allowed && a.undetermined === true;
+    const markB = !b.allowed && b.undetermined === true;
+    if (a.allowed === b.allowed && markA !== markB) {
+      out.push({
+        _tag: "UndeterminedChanged",
+        path,
+        policyTag: b.policyTag,
+        before: markA,
+        after: markB,
+      });
+    }
     if (!sameVisibleFields(a.visibleFields, b.visibleFields)) {
       out.push({
         _tag: "FieldsChanged",
@@ -159,11 +178,15 @@ export const traceArbitrary = (maxDepth: number): FastCheck.Arbitrary<Trace> => 
       policyTag: FastCheck.constantFrom("AllOf", "AnyOf", "Not", "Labeled", "HasRole", "Rules"),
       label: FastCheck.option(FastCheck.constantFrom("l1", "l2"), { nil: undefined }),
       allowed: FastCheck.boolean(),
+      marked: FastCheck.boolean(),
       reason: FastCheck.option(FastCheck.constantFrom("r1", "r2"), { nil: undefined }),
       children,
       visibleFields: fieldsChoice,
       obligations: obligationsChoice,
-    });
+    }).map(
+      ({ marked, ...rest }): Trace =>
+        !rest.allowed && marked ? { ...rest, undetermined: true } : rest,
+    );
   return FastCheck.letrec<{ trace: Trace }>((tie) => ({
     trace: FastCheck.oneof(
       { maxDepth, depthSize: "small" },
@@ -197,6 +220,12 @@ export const tracePairArbitrary = (
       if (roll === 1) return { ...t, children, reason: t.reason === undefined ? "r3" : undefined };
       if (roll === 2) return { ...t, children: children.slice(0, -1) };
       if (roll === 3) return { ...t, children, label: t.label === undefined ? "l3" : undefined };
+      if (roll === 4 && !t.allowed) {
+        const { undetermined: _marked, ...unmarked } = t;
+        return t.undetermined === true
+          ? { ...unmarked, children }
+          : { ...t, children, undetermined: true };
+      }
       return { ...t, children };
     };
     return [a, perturb(a)] as const;
