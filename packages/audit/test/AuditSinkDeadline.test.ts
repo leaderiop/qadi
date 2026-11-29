@@ -505,6 +505,64 @@ describe("the probe's bound comes from the sink (ADR-QD-158)", () => {
       }).pipe(Effect.ensuring(release.open), Effect.provide(sink.layer));
     }));
 
+  /**
+   * The trail row's scene with the held, uninterruptible call on the staging store instead: call 0 of the scripted leg
+   * fails and opens its breaker at 0 s, call 1 is the 1 s probe, held from its 7 s deadline until 8.5 s. A window kept two
+   * deadlines would still be the probe's at 8 s, so its late failure would reopen the breaker at 8.5 s and 9 s would be
+   * shed; kept one, the breaker reopened at 8 s and 9 s is the next probe, which commits.
+   */
+  const heldStagingProbe = (
+    leg: (reply: (call: number) => AuditPortReply | undefined) => AuditStagingPortTestOptions,
+    expected: ReadonlyArray<string>,
+  ) =>
+    Effect.gen(function* () {
+      const probeStarted = yield* Latch.make();
+      const release = yield* Latch.make();
+      const reply = (call: number) =>
+        call === 0
+          ? AuditPortReply.Fail({ cause: "offline" })
+          : call === 1
+            ? AuditPortReply.HeldUninterruptibly({ started: probeStarted, release })
+            : undefined;
+      const staging = AuditStagingPortTest(leg(reply));
+      const sink = sinkOver(Layer.merge(AuditTrailPortTest().layer, staging.layer), {
+        failureThreshold: 1,
+        resetTimeoutMs: 1000,
+        storeCallTimeout: "6 seconds",
+      });
+
+      yield* Effect.gen(function* () {
+        const record = (evaluationId: string) =>
+          DecisionSink.use((s) => s.record(decisionRecord({ evaluationId })));
+        yield* record("opens");
+        yield* TestClock.adjust("1 second");
+        const probe = yield* forkRecord(decisionRecord({ evaluationId: "probe" }));
+        yield* probeStarted.await;
+        yield* TestClock.adjust("7 seconds"); // 8 s: the probe's deadline has passed, its call still runs
+        yield* record("at-one-deadline");
+        yield* TestClock.adjust("500 millis"); // 8.5 s
+        yield* release.open;
+        yield* Fiber.join(probe); // the probe's failure is for a window already reopened, and moves nothing
+        yield* TestClock.adjust("499 millis"); // 8.999 s
+        yield* record("just-inside-the-reopened-reset");
+        yield* TestClock.adjust("1 milli"); // 9 s
+        yield* record("next-probe");
+        assert.deepStrictEqual(sink.outcomes(), expected);
+      }).pipe(Effect.ensuring(release.open), Effect.provide(sink.layer));
+    });
+
+  it.effect("a held stage probe's claimed window is kept for one deadline, the stage's", () =>
+    heldStagingProbe(
+      (reply) => ({ stage: (_entry, call) => reply(call) }),
+      ["Written/StageFailed", "Written/StageShed", "Written/StageFailed", "Written/StageShed", "Written/Committed"],
+    ));
+
+  it.effect("a held commit probe's claimed window is kept for one deadline, the commit's", () =>
+    heldStagingProbe(
+      (reply) => ({ commit: (_handle, _entry, call) => reply(call) }),
+      ["Written/CommitFailed", "Written/CommitShed", "Written/CommitFailed", "Written/CommitShed", "Written/Committed"],
+    ));
+
   it.effect("with staging wired, a claimed window is not aged out before one deadline", () =>
     Effect.gen(function* () {
       // A window aged out before one deadline would have reopened at 7.999 s, so 9.499 s would be the next probe.
