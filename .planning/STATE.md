@@ -5,16 +5,16 @@ milestone_name: Audit Fixes
 current_phase: 106
 current_phase_name: Audit staging has its own breaker
 status: verifying
-stopped_at: Completed QD-106-14-PLAN.md
-last_updated: "2026-11-29T09:51:37.502Z"
+stopped_at: Completed 106-15-PLAN.md
+last_updated: "2026-11-29T09:55:41.052Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase 106 execution started
-state_head: 80a29fb1f748a075cbe975c59560395fb844a447
+state_head: 91dc3ff53496f6b259b129807f4900a849d3c06f
 progress:
   total_phases: 10
   completed_phases: 7
   total_plans: 97
-  completed_plans: 89
+  completed_plans: 90
   percent: 70
 ---
 
@@ -841,6 +841,7 @@ Progress: [███████░░░] 70%
 | Phase QD-106 P12 | 40min | 2 tasks | 1 files |
 | Phase QD-106 P13 | 10 min | 1 tasks | 2 files |
 | Phase QD-106 P14 | 20min | 3 tasks | 9 files |
+| Phase QD-106 P15 | 25min | 3 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -1522,6 +1523,7 @@ Progress: [███████░░░] 70%
 - [Phase QD-106]: 106-12: the AX-08 scan's literal count of 2 is two re-rendered old-text lines (a Change History cell, an overview row), proven by equal token multisets at base and head; not rewritten
 - [Phase QD-106]: 106-13: the default-threshold hung-commit regression reads only outcomes, call counts and the settled check, so it needs no edit after the fix.
 - [Phase QD-106]: Plan 106-14: stage and commit each run under a breaker of their own (D-19); the commit runs after the trail permit is released; commit-leg regression moved as owner-approved.
+- [Phase QD-106]: 106-15: the harness opens the commit breaker with a record whose commit fails, sent before the target; no held write, no spec field overridden
 
 ### Pending Todos
 
@@ -1615,8 +1617,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-29T09:51:37.142Z
-Stopped at: Completed QD-106-14-PLAN.md
+Last session: 2026-11-29T09:55:40.680Z
+Stopped at: Completed 106-15-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
