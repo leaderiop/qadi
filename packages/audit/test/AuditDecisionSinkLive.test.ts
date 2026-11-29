@@ -4,6 +4,7 @@ import * as Fiber from "effect/Fiber";
 import * as Latch from "effect/Latch";
 import * as Layer from "effect/Layer";
 import * as Metric from "effect/Metric";
+import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Tracer from "effect/Tracer";
 import * as TestClock from "effect/testing/TestClock";
@@ -18,7 +19,7 @@ import {
   rules,
   SinkRecordNotEncodable,
 } from "@qadi/core";
-import { collectingLogger, isolatedMetrics, qadiTestLayer, subjectWith } from "@qadi/testing";
+import { collectingLogger, collectingTracer, isolatedMetrics, qadiTestLayer, subjectWith } from "@qadi/testing";
 import { decodeAuditEntry } from "../src/AuditEntry.ts";
 import { AuditDecisionSinkLive } from "../src/AuditDecisionSinkLive.ts";
 import type { AuditDecisionSinkOptions } from "../src/AuditDecisionSinkLive.ts";
@@ -1162,6 +1163,28 @@ describe("the stage and commit breakers (ADR-QD-219)", () => {
       assert.deepStrictEqual(
         [...stage.occurrences.values(), ...commit.occurrences.values()].filter((n) => n !== 0),
         [],
+      );
+    }));
+
+  it.effect("a record's commit takes its permit after the trail permit is released", () =>
+    Effect.gen(function* () {
+      const spans: Array<Tracer.Span> = [];
+      const { outcomes, layer } = sinkOver(AuditTrailPortTest(), AuditStagingPortTest(), {});
+      yield* Effect.gen(function* () {
+        const sink = yield* DecisionSink;
+        yield* sink.record(record("nested"));
+      }).pipe(Effect.provide(Layer.merge(layer, collectingTracer(spans))));
+      assert.deepStrictEqual(pathsOf(outcomes), ["Written/Committed"]);
+      const recordSpan = spans.find((s) => s.name === "qadi.audit.record");
+      assert.isDefined(recordSpan);
+      const permits = spans.filter((s) => s.name === "qadi.audit.circuitBreaker.withPermit");
+      assert.strictEqual(permits.length, 3);
+      // With the commit inside the trail permit, the commit's span was a child of the trail's, and the trail's
+      // span covered the staging store's latency.
+      assert.deepStrictEqual(
+        permits.map((p) => Option.map(p.parent, (parent) => parent.spanId)),
+        permits.map(() => Option.some(recordSpan?.spanId)),
+        "a permit span was nested in another permit",
       );
     }));
 });
