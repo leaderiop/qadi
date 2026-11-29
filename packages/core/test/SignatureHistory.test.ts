@@ -822,3 +822,17 @@ describe("a signature row with one field that cannot be read", () => {
     refusesNaming("keyId"),
   );
 });
+
+describe("a signature history fixture asked a request too large to key", () => {
+  it.effect("fails with its typed error naming the refusal, too large to key", () =>
+    Effect.gen(function* () {
+      const error = yield* Effect.flip(
+        SignatureHistory.signaturesFor({
+          subjectId: makeSubjectId("x".repeat(300_000)),
+          resourceId: makeResourceId("doc-1"),
+        }).pipe(Effect.provide(signatureHistoryFromSignatures([]))),
+      );
+      assert.strictEqual(error._tag, "SignatureHistoryUnavailable");
+      assert.include(causeText(error), "too large to key within 262144 code units");
+    }));
+});

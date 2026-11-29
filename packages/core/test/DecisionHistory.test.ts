@@ -690,3 +690,12 @@ describe("a history row with one field that cannot be read", () => {
     refusesNaming("resourceId"),
   );
 });
+
+describe("a decision history fixture asked a request too large to key", () => {
+  it.effect("fails with its typed error naming the refusal, too large to key", () =>
+    Effect.gen(function* () {
+      const error = yield* Effect.flip(query(decisionHistoryFromEvents([]), "x".repeat(300_000), undefined));
+      assert.strictEqual(error._tag, "DecisionHistoryUnavailable");
+      assert.include(causeText(error), "too large to key within 262144 code units");
+    }));
+});

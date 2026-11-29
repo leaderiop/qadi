@@ -991,3 +991,91 @@ describe("a replay miss follows one policy per port (ARCH-65, D-04)", () => {
     }
   }
 });
+
+/**
+ * A request too large to key has no key either, and is passed through the same way: the live port
+ * answers it exactly once, nothing is recorded, and a replay fails with the port's own error
+ * naming the refusal, never an answer.
+ */
+describe("a request too large to key", () => {
+  let calls = 0;
+  const withEcho = portsLayer({
+    AttributeResolver: attributeResolverFromRecord({}),
+    CustomPredicate: customPredicateFromRecord({
+      echo: (_subject, _resource, params) =>
+        Effect.sync(() => {
+          calls += 1;
+          return typeof params === "object";
+        }),
+    }),
+  });
+  const subject = makeSubject({ id: "alice", roles: [], permissions: [], attributes: {} });
+  const big = { text: "x".repeat(300_000) };
+  const ask = CustomPredicate.evaluate("echo", subject, undefined, big);
+
+  it.effect("a custom request too large to key is served by the live predicate once and not recorded", () =>
+    Effect.gen(function* () {
+      const capture = capturing(withEcho);
+      calls = 0;
+      const uncaptured = yield* Effect.exit(ask.pipe(Effect.provide(withEcho)));
+      calls = 0;
+      const captured = yield* Effect.exit(ask.pipe(Effect.provide(capture.layer)));
+
+      assert.deepStrictEqual(uncaptured, Exit.succeed(true));
+      assert.deepStrictEqual(captured, uncaptured);
+      assert.strictEqual(calls, 1);
+      assert.strictEqual((yield* capture.answers).CustomPredicate.size, 0);
+    }));
+
+  it.effect("a replay of a custom request too large to key fails naming the refusal", () =>
+    Effect.gen(function* () {
+      const capture = capturing(withEcho);
+      yield* ask.pipe(Effect.provide(capture.layer));
+      const refused = customPredicatePort.key(["echo", subject, undefined, big]);
+      if (Result.isSuccess(refused)) return assert.fail("the request was keyed");
+      assert.strictEqual(refused.failure._tag, "TooLarge");
+
+      const replayed = yield* Effect.flip(ask.pipe(Effect.provide(replayLayer(yield* capture.answers))));
+      assert.strictEqual(replayed._tag, "CustomPredicateError");
+      assert.strictEqual(
+        replayed.reason,
+        `this CustomPredicate request cannot be keyed: ${describeKeyRefusal(refused.failure)}`,
+      );
+    }));
+
+  it.effect("an attribute request too large to key is served live and not recorded", () =>
+    Effect.gen(function* () {
+      const capture = capturing(withEcho);
+      const resolve = AttributeResolver.resolve(makeSubjectId("alice"), "x".repeat(300_000));
+      const uncaptured = yield* Effect.exit(resolve.pipe(Effect.provide(withEcho)));
+      const captured = yield* Effect.exit(resolve.pipe(Effect.provide(capture.layer)));
+
+      assert.deepStrictEqual(captured, uncaptured);
+      assert.strictEqual((yield* capture.answers).AttributeResolver.size, 0);
+    }));
+});
+
+describe("a request whose array claims more elements than it holds", () => {
+  const withEcho = portsLayer({
+    AttributeResolver: attributeResolverFromRecord({}),
+    CustomPredicate: customPredicateFromRecord({
+      echo: (_subject, _resource, params) => Effect.succeed(Array.isArray(params)),
+    }),
+  });
+  const subject = makeSubject({ id: "alice", roles: [], permissions: [], attributes: {} });
+  // On an unbudgeted key this value aborts the process, which `PortKeyAbort.test.ts` observes in a child.
+  const claiming = new Proxy<Array<unknown>>([], {
+    get: (target, key) => (key === "length" ? 2 ** 32 - 1 : Reflect.get(target, key)),
+  });
+
+  it.effect("a custom request holding an array that claims 2^32 - 1 elements is served live and not recorded", () =>
+    Effect.gen(function* () {
+      const capture = capturing(withEcho);
+      const captured = yield* Effect.exit(
+        CustomPredicate.evaluate("echo", subject, undefined, claiming).pipe(Effect.provide(capture.layer)),
+      );
+
+      assert.isTrue(Exit.isSuccess(captured));
+      assert.strictEqual((yield* capture.answers).CustomPredicate.size, 0);
+    }));
+});
