@@ -13,11 +13,16 @@ import * as Result from "effect/Result";
 import * as FastCheck from "fast-check";
 import { vi } from "vitest";
 import { makeSubject } from "../src/AuthSubject.ts";
+import { attributeResolverPort } from "../src/AttributeResolver.ts";
+import type { AuthSubject } from "../src/AuthSubject.ts";
 import { customPredicatePort } from "../src/CustomPredicate.ts";
 import { describeKeyRefusal, KeyRefusal } from "../src/PortDescription.ts";
+import { hasCustom } from "../src/Policy.ts";
 import type { WirePath } from "../src/JsonRefusal.ts";
 import { canonicalKey, PORT_KEY_BOUND, walkKey } from "../src/PortKey.ts";
+import { requestKey } from "../src/PortKey.ts";
 import { QUESTION_KEY_BOUND } from "../src/Question.ts";
+import { questionKey, questionOf } from "../src/Question.ts";
 import { unnamedInstance } from "./fixtureJudgement.ts";
 import { hostile, hostileError } from "./helpers.ts";
 import {
@@ -808,5 +813,222 @@ describe("a port request key keeps the text canonicalKey gives within the bound"
         Result.succeed(`[s"alice",s"p",${token},u,{"attributes":{},"permissions":S{},"roles":S{}}]`),
       );
     }
+  });
+});
+
+describe("the budgeted walk at its edges", () => {
+  const tagOf = (key: Result.Result<string, KeyRefusal>): string => (Result.isSuccess(key) ? "keyed" : key.failure._tag);
+  const pathOf = (key: Result.Result<string, KeyRefusal>): WirePath =>
+    Result.isFailure(key) ? key.failure.path : assert.fail("the request was keyed");
+  const textOf = (key: Result.Result<string, KeyRefusal>): string =>
+    Result.isSuccess(key) ? key.success : assert.fail(`refused: ${key.failure._tag}`);
+  const customRequest = (subject: AuthSubject) => customPredicatePort.key(["p", subject, undefined, { x: 1 }]);
+
+  /** `levels` arrays nested through index 0, each of 20 slots but the deepest, which has `last`. */
+  const chain = (levels: number, last: number): Array<unknown> => {
+    let level: Array<unknown> = Array.from<unknown>({ length: last });
+    for (let depth = 1; depth < levels; depth++) {
+      const above = Array.from<unknown>({ length: 20 });
+      above[0] = level;
+      level = above;
+    }
+    return level;
+  };
+  // The tally refuses past the limit itself, not past twice it, so its threshold is the limit of 100.
+  const THRESHOLD = 100;
+
+  it("an endless Set is refused at the request root after the bound less one member reads", () => {
+    const { set, counts } = lyingSet(0, Infinity);
+    const got = requestKey(set);
+    assert.strictEqual(tagOf(got), "TooLarge");
+    assert.deepStrictEqual(pathOf(got), []);
+    assert.strictEqual(counts.nexts, PORT_KEY_BOUND - 1);
+    assert.strictEqual(counts.iterated, 1);
+    assert.strictEqual(counts.returns, 0);
+  });
+
+  it("an endless Map is refused at the request root after half the bound entry reads", () => {
+    const { map, counts } = lyingMap(0, Infinity);
+    const got = requestKey(map);
+    assert.strictEqual(tagOf(got), "TooLarge");
+    assert.deepStrictEqual(pathOf(got), []);
+    assert.strictEqual(counts.nexts, Math.floor((PORT_KEY_BOUND - 2) / 2) + 1);
+    assert.strictEqual(counts.iterated, 1);
+    assert.strictEqual(counts.returns, 0);
+  });
+
+  it("the walk refuses one child slot past its threshold and not at it", () => {
+    const refusedAt = (value: unknown): WirePath => {
+      const got = walkKey(value, [], { limit: 100, overflow: over });
+      return Result.isFailure(got) && got.failure._tag === "Over" ? got.failure.path : assert.fail("not refused as over");
+    };
+    const deepest = Array<number>(THRESHOLD / 20 - 1).fill(0);
+    // At the threshold the tally holds; the text is what refuses, later in the walk.
+    assert.deepStrictEqual(refusedAt(chain(THRESHOLD / 20, 20)), [14]);
+    // One slot more and the tally refuses at the array that passed it.
+    assert.deepStrictEqual(refusedAt(chain(THRESHOLD / 20, 21)), deepest);
+  });
+
+  it("a length that coerces to NaN leaves the slot tally counting", () => {
+    const got = walkKey([claimedLength(Number.NaN), chain(THRESHOLD / 20, 21)], [], { limit: 100, overflow: over });
+    assert.deepStrictEqual(Result.isFailure(got) ? got.failure : undefined, over([1, 0, 0, 0, 0]));
+  });
+
+  it("a string of the bound less three code units is keyed and one more is refused at the request root", () => {
+    const keyed = requestKey("x".repeat(PORT_KEY_BOUND - 3));
+    assert.strictEqual(textOf(keyed).length, PORT_KEY_BOUND);
+    const refused = requestKey("x".repeat(PORT_KEY_BOUND - 2));
+    assert.strictEqual(tagOf(refused), "TooLarge");
+    assert.deepStrictEqual(pathOf(refused), []);
+  });
+
+  it("the bound counts UTF-16 code units, so an astral character counts two", () => {
+    const astral = (count: number) => requestKey("\u{1F600}".repeat(count));
+    const fits = (PORT_KEY_BOUND - 4) / 2;
+    assert.strictEqual(tagOf(astral(fits)), "keyed");
+    assert.strictEqual(tagOf(astral(fits + 1)), "TooLarge");
+  });
+
+  it(
+    "arrays nested 100,000 deep are keyed with the text canonicalKey gives",
+    () => {
+      let nested: unknown = 1;
+      for (let depth = 0; depth < 100_000; depth++) nested = [nested];
+      const got = requestKey(nested);
+      assert.isTrue(Result.isSuccess(got));
+      assert.deepStrictEqual(got, canonicalKey(nested));
+    },
+    60_000,
+  );
+
+  it("a length is read once through requestKey, a budgeted walk and canonicalKey", () => {
+    const requested = lengthReads([1, 2, 3]);
+    assert.isTrue(Result.isSuccess(requestKey(requested.array)));
+    const walked = lengthReads([1, 2, 3]);
+    assert.isTrue(Result.isSuccess(walkKey(walked.array, [], { limit: 1000, overflow: over })));
+    const plain = lengthReads([1, 2, 3]);
+    assert.isTrue(Result.isSuccess(canonicalKey(plain.array)));
+    assert.deepStrictEqual([requested.reads.count, walked.reads.count, plain.reads.count], [1, 1, 1]);
+  });
+
+  it("a getter, an index, a size and an iterator are each read once", () => {
+    const getter = { reads: 0 };
+    const object = {
+      get x(): number {
+        getter.reads++;
+        return 1;
+      },
+    };
+    assert.isTrue(Result.isSuccess(requestKey(object)));
+    assert.strictEqual(getter.reads, 1);
+
+    const indexes = new Map<string, number>();
+    const proxied = new Proxy([1, 2, 3], {
+      get: (target, key, receiver) => {
+        if (typeof key === "string" && /^\d+$/.test(key)) indexes.set(key, (indexes.get(key) ?? 0) + 1);
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    assert.isTrue(Result.isSuccess(requestKey(proxied)));
+    assert.deepStrictEqual([...indexes], [
+      ["0", 1],
+      ["1", 1],
+      ["2", 1],
+    ]);
+
+    const { set, counts } = lyingSet(3, 3);
+    assert.isTrue(Result.isSuccess(requestKey(set)));
+    assert.deepStrictEqual(counts, { sizes: 1, iterated: 1, nexts: 3, returns: 0 });
+  });
+
+  it("a Set or Map keys alike whatever order its members were inserted in", () => {
+    assert.deepStrictEqual(requestKey(new Set([3, 1, 2])), requestKey(new Set([1, 2, 3])));
+    assert.deepStrictEqual(
+      requestKey(
+        new Map([
+          [2, "b"],
+          [1, "a"],
+        ]),
+      ),
+      requestKey(
+        new Map([
+          [1, "a"],
+          [2, "b"],
+        ]),
+      ),
+    );
+  });
+
+  it("a Set whose size lies is keyed by the members its iterator yields", () => {
+    const honest = requestKey(new Set([0, 1, 2]));
+    assert.isTrue(Result.isSuccess(honest));
+    assert.deepStrictEqual(requestKey(lyingSet(0, 3).set), honest);
+    assert.deepStrictEqual(requestKey(lyingSet(5, 3).set), honest);
+  });
+
+  it("a Set that reports the bound in members is refused by its size without iterating", () => {
+    const { set, counts } = lyingSet(PORT_KEY_BOUND, PORT_KEY_BOUND);
+    assert.strictEqual(tagOf(requestKey(set)), "TooLarge");
+    assert.strictEqual(counts.iterated, 0);
+  });
+
+  it("an object whose key listing claims 2^32 - 1 keys is unreadable, not thrown", () => {
+    const keys: ArrayLike<string> = { length: 2 ** 32 - 1 };
+    const claimed = new Proxy<object>({}, { ownKeys: () => keys });
+    assert.doesNotThrow(() => requestKey(claimed));
+    assert.strictEqual(tagOf(requestKey(claimed)), "Unreadable");
+  });
+
+  it("the refusal sentence names where and the limit, never the value", () => {
+    const root = requestKey("x".repeat(300_000));
+    assert.strictEqual(
+      Result.isFailure(root) ? describeKeyRefusal(root.failure) : "keyed",
+      "the request: too large to key within 262144 code units",
+    );
+    const secret = "s3cr3t".repeat(50_000);
+    const nested = customRequest(makeSubject({ id: "alice", attributes: { secret } }));
+    const path = pathOf(nested);
+    const sentence = Result.isFailure(nested) ? describeKeyRefusal(nested.failure) : "keyed";
+    assert.strictEqual(sentence, `${path.join(".")}: too large to key within 262144 code units`);
+    assert.strictEqual(path[0], 4);
+    assert.include(path, "secret");
+    assert.notInclude(sentence, "s3cr3t");
+  });
+
+  it("the shipped bounds are 262,144 for a port request and four times the question key's", () => {
+    assert.strictEqual(PORT_KEY_BOUND, 262_144);
+    assert.strictEqual(PORT_KEY_BOUND, 4 * QUESTION_KEY_BOUND);
+  });
+
+  it("the port bound is four times the question key's, so at least twice it", () => {
+    assert.strictEqual(PORT_KEY_BOUND, 4 * QUESTION_KEY_BOUND);
+    assert.isAtLeast(PORT_KEY_BOUND, 2 * QUESTION_KEY_BOUND);
+  });
+
+  describe("a question just within its bound", () => {
+    const policy = hasCustom("p", { x: 1 });
+    /** The subject `fill` builds at the largest size whose question still keys, and that key's length. */
+    const sized = (fill: (n: number) => AuthSubject) => {
+      const keyed = (n: number) => questionKey(questionOf(fill(n), policy));
+      let low = 0;
+      let high = QUESTION_KEY_BOUND + 1;
+      while (high - low > 1) {
+        const mid = Math.floor((low + high) / 2);
+        if (Result.isSuccess(keyed(mid))) low = mid;
+        else high = mid;
+      }
+      return { subject: fill(low), length: textOf(keyed(low)).length };
+    };
+
+    it.each([
+      ["a long subject id", (n: number) => makeSubject({ id: "a".repeat(n) })],
+      ["a long subject attribute", (n: number) => makeSubject({ id: "alice", attributes: { big: "a".repeat(n) } })],
+    ])("has its custom and attribute requests keyed within half the port bound through %s", (_name, fill) => {
+      const { subject, length } = sized(fill);
+      assert.isAtLeast(length, QUESTION_KEY_BOUND - 64);
+      assert.isAtMost(length, QUESTION_KEY_BOUND);
+      assert.isAtMost(textOf(customRequest(subject)).length, PORT_KEY_BOUND / 2);
+      assert.isAtMost(textOf(attributeResolverPort.key([subject.id, "big"])).length, PORT_KEY_BOUND / 2);
+    });
   });
 });
