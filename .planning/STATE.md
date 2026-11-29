@@ -4,17 +4,17 @@ milestone: v1.13
 milestone_name: Audit Fixes
 current_phase: 106
 current_phase_name: Audit staging has its own breaker
-status: executing
-stopped_at: Completed QD-106-11-PLAN.md
-last_updated: "2026-11-29T08:45:57.334Z"
+status: verifying
+stopped_at: Completed QD-106-12-PLAN.md
+last_updated: "2026-11-29T08:54:14.086Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase 106 execution started
-state_head: abd1df1337c5fdd8cb5a78ef45813c8f0f63984d
+state_head: ce623a640807389fb36de913048802739319ecb2
 progress:
   total_phases: 10
   completed_phases: 7
   total_plans: 87
-  completed_plans: 86
+  completed_plans: 87
   percent: 70
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 
 Phase: 106 (Audit staging has its own breaker) — EXECUTING
 Plan: 12 of 12
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-11-28 — Phase 106 execution started
 
 Progress: [███████░░░] 70%
@@ -838,6 +838,7 @@ Progress: [███████░░░] 70%
 | Phase QD-106 P10 | 15min | 2 tasks | 5 files |
 | Phase QD-106 P09 | 25min | 3 tasks | 6 files |
 | Phase QD-106 P11 | 20 min | 2 tasks | 4 files |
+| Phase QD-106 P12 | 40min | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -1516,6 +1517,7 @@ Progress: [███████░░░] 70%
 - [Phase QD-106]: 106-08: the shed scene (sendTarget) is written once in driveExit.ts and both leaf harnesses call it; the class (b) lost-agreement edits landed with the harness commit because LEAVES is keyed by LeafPath
 - [Phase QD-106]: A statement the shipped sink falsified is restated in the spec even when the plan did not list it (BEH-QD-379, BEH-QD-251's lost-entry requirement, the overview), each under its own amendment note
 - [Phase QD-106]: 106-11: mutation close measured with the base's invocation; no file fell, 71 mutants on 191 added lines all killed or ignored, Task 2 not needed
+- [Phase QD-106]: 106-12: the AX-08 scan's literal count of 2 is two re-rendered old-text lines (a Change History cell, an overview row), proven by equal token multisets at base and head; not rewritten
 
 ### Pending Todos
 
@@ -1609,8 +1611,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-29T08:45:56.962Z
-Stopped at: Completed QD-106-11-PLAN.md
+Last session: 2026-11-29T08:54:13.726Z
+Stopped at: Completed QD-106-12-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
