@@ -5,17 +5,17 @@ milestone_name: Audit Fixes
 current_phase: 108
 current_phase_name: A port request key refuses a host value it cannot walk within a budget
 current_plan: 12
-status: executing
-stopped_at: Completed QD-108-11-PLAN.md
-last_updated: "2026-11-29T18:09:32.671Z"
+status: verifying
+stopped_at: Completed 108-12-PLAN.md
+last_updated: "2026-11-29T18:18:17.686Z"
 last_activity: 2026-11-29
 last_activity_desc: Phase 107 complete, transitioned to Phase 108
-state_head: 08fba8b56a6b0afedd4b3a4c78c053f7b1f837bc
+state_head: 7aa45d61092e145cee0e61579fa3e09274491c12
 progress:
   total_phases: 10
   completed_phases: 9
   total_plans: 120
-  completed_plans: 119
+  completed_plans: 120
   percent: 90
 ---
 
@@ -33,7 +33,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 Phase: QD-108 (A port request key refuses a host value it cannot walk within a budget) — READY TO EXECUTE
 Current Plan: 12
 Total Plans in Phase: 12
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-11-29 — Phase 107 complete, transitioned to Phase 108
 
 Progress: [█████████░] 90%
@@ -875,6 +875,7 @@ Progress: [█████████░] 90%
 | Phase QD-108 P09 | 35 min | 2 tasks | 7 files |
 | Phase QD-108 P10 | 15 min | 2 tasks | 1 files |
 | Phase QD-108 P11 | 55 min | 3 tasks | 6 files |
+| Phase QD-108 P12 | 30 min | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -1571,6 +1572,7 @@ Progress: [█████████░] 90%
 - [Phase QD-108]: 108-08: the signature fixture keys only the subject and resource pair, so its over-bound row sets the subject id, not signerRole
 - [Phase QD-108]: ADR-QD-221 revised once more (1.1): planning-local markers removed, Related links to BEH-QD-847 and INV-QD-450; no decision changed
 - [Phase QD-108]: 108-11: Orchestrator decision (autonomous run): change-code for the three PortKey.ts mutants that no input could tell from the code; toLength keeps a '|| 0' NaN floor because a NaN length would poison the slot tally
+- [Phase QD-108]: 108-12: the close paragraph states the three mutants first argued equivalent were removed by changing the code, so the phase holds no argued equivalent
 
 ### Pending Todos
 
@@ -1664,8 +1666,8 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 
 ## Session Continuity
 
-Last session: 2026-11-29T18:09:32.156Z
-Stopped at: Completed QD-108-11-PLAN.md
+Last session: 2026-11-29T18:18:17.171Z
+Stopped at: Completed 108-12-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

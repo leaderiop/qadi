@@ -917,7 +917,7 @@ Phases execute in numeric order: 100 → 101 → 101.1 → 102 → 103 → 104 �
 | 105. The audit circuit breaker never abandons a live probe | 8/8 | Complete    | 2026-11-28 |
 | 106. Audit staging has its own breaker | 22/22 | Complete    | 2026-11-29 |
 | 107. `decodeDecisionStream` buffers with a bound | 11/11 | Complete    | 2026-11-29 |
-| 108. A port request key refuses a host value it cannot walk within a budget | 11/12 | In Progress | - |
+| 108. A port request key refuses a host value it cannot walk within a budget | 12/12 | In Progress | - |
 
 ### Phase 108: A port request key refuses a host value it cannot walk within a budget
 
@@ -936,7 +936,7 @@ Phases execute in numeric order: 100 → 101 → 101.1 → 102 → 103 → 104 �
   4. The budget and what a refused key does to the request are recorded in an ADR, and the affected BEH, INV, ADR entries, traceability and a changeset move (PKEY-03).
 
 **Planning notes**: Reuse `walkKey` rather than a second walker; grep every `canonicalKey` caller (ports, `Question.ts`'s key over the tuple) and keep `canonicalKey`'s own signature unless discuss decides otherwise. Mutation covers `PortKey.ts` through the core gate; its floor must not fall. Re-read at the Phase 108 base.
-**Plans**: 11/12 plans executed
+**Plans**: 12/12 plans executed
 
 Plans:
 **Wave 1**
@@ -967,4 +967,4 @@ Plans:
 - [x] 108-11-PLAN.md — mutation close at or above base (wave 8)
 
 **Wave 9** *(blocked on Wave 8 completion)*
-- [ ] 108-12-PLAN.md — close record, scans and `pnpm check:pr` (wave 9)
+- [x] 108-12-PLAN.md — close record, scans and `pnpm check:pr` (wave 9)
