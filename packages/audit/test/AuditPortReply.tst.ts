@@ -1,5 +1,5 @@
 /**
- * Type-level tests for `AuditPortReply`: the union is closed at seven modes, and
+ * Type-level tests for `AuditPortReply`: the union is closed at eight modes, and
  * a script's request types come from the port it answers (ARCH-62, D-05).
  */
 import { expect, test } from "tstyche";
@@ -11,8 +11,10 @@ import type { AuditStagingHandle } from "../src/AuditStagingPort.ts";
 
 declare const latch: Latch.Latch;
 
-test("the reply union is exactly the seven modes", () => {
-  expect<AuditPortReply["_tag"]>().type.toBe<"Ok" | "Fail" | "Die" | "Interrupt" | "Never" | "Latch" | "Held">();
+test("the reply union is exactly the eight modes", () => {
+  expect<AuditPortReply["_tag"]>().type.toBe<
+    "Ok" | "Fail" | "Die" | "Interrupt" | "Never" | "Latch" | "Held" | "HeldUninterruptibly"
+  >();
 });
 
 test("a script's parameters come from the port", () => {

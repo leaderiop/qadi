@@ -1,6 +1,6 @@
 /**
  * A per-call answer for the shipped audit doubles: Ok, Fail, Die, Interrupt,
- * Never, Latch or Held.
+ * Never, Latch, Held or HeldUninterruptibly.
  *
  * `AuditTrailPortTest` and `AuditStagingPortTest` once took only a callback
  * returning a hand-built error, so every other way a store can misbehave — a
@@ -39,6 +39,9 @@ import type { AuditStagingHandle } from "./AuditStagingPort.ts";
  * - `Held`: the call opens `started` when it starts, then answers as `Ok` once
  *   `release` is opened — a slow store the test lets finish. It stays
  *   interruptible, so a store deadline still bounds it.
+ * - `HeldUninterruptibly`: as `Held`, but the call cannot be interrupted, so an
+ *   interruption (a store deadline included) waits until `release` opens: an
+ *   adapter that makes itself uninterruptible, which no deadline bounds.
  */
 export type AuditPortReply = Data.TaggedEnum<{
   Ok: {};
@@ -48,6 +51,7 @@ export type AuditPortReply = Data.TaggedEnum<{
   Never: {};
   Latch: { readonly latch: Latch.Latch };
   Held: { readonly started: Latch.Latch; readonly release: Latch.Latch };
+  HeldUninterruptibly: { readonly started: Latch.Latch; readonly release: Latch.Latch };
 }>;
 
 /** Constructors and guards for {@link AuditPortReply}. */
