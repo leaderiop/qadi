@@ -38,3 +38,26 @@ has exactly one block, in the table's order, every step at exit 0, the api-surfa
 - tstyche: exit 0 | Tests:      490 passed, 2 skipped, 492 total
 - api-surface: exit 0 | api-surface: 946 export(s) documented across 9 package(s)
 - surface: exit 0 | surface-diff: equal, 951 exports over 10 entries
+
+## refactor(98-12): state the missing-resource name once on each scoped port's description
+- sha: 09ba95fcb174daa8dfcffa93dbcd0773d001bdc0
+- typecheck: exit 0 | > tsc -b tsconfig.json && tsc -p tsconfig.test.json
+- build: exit 0 | > tsc -b tsconfig.build.json
+- house-style: exit 0 | house-style: 660 file(s) clean (3 declared switch(es), 87 type-test file(s))
+- vitest: exit 0 | Test Files  108 passed (108); Tests  3457 passed | 94 skipped (3551)
+- red-exclusion: exit 0 | -t ^(?!.*without a relation)
+- tstyche: exit 0 | Tests:      490 passed, 2 skipped, 492 total
+- api-surface: exit 0 | api-surface: 946 export(s) documented across 9 package(s)
+- surface: exit 0 | surface-diff: equal, 951 exports over 10 entries
+
+## fix(98-12)!: a scoped read and its judgement fail typed whatever the leaf's name holds
+- sha: 7889cf8c5f78f19c1a69bc09b39758063e3e347d
+- typecheck: exit 0 | > tsc -b tsconfig.json && tsc -p tsconfig.test.json
+- build: exit 0 | > tsc -b tsconfig.build.json
+- house-style: exit 0 | house-style: 660 file(s) clean (3 declared switch(es), 87 type-test file(s))
+- vitest: exit 0 | Test Files  108 passed (108); Tests  3552 passed (3552)
+- red-exclusion: exit 0 | none
+- tstyche: exit 0 | Tests:      490 passed, 2 skipped, 492 total
+- api-surface: exit 0 | api-surface: 946 export(s) documented across 9 package(s)
+- package-install: exit 0 | package-install: 9 package(s) pack, resolve and authorize (529 runtime export(s))
+- surface: exit 0 | surface-diff: equal, 951 exports over 10 entries

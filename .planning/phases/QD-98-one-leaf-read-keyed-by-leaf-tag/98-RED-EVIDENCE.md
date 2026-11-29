@@ -473,3 +473,80 @@ packages/core/src/PortAccess.ts:661  [no-switch] Dispatch with effect/Match, not
 1 house-style violation(s). See AGENTS.md.
 ```
 - result: seen failing
+
+## Plan 12
+
+- circular: refactor(98-12): state the missing-resource name once on each scoped port's description 09ba95fcb174daa8dfcffa93dbcd0773d001bdc0 244 files, no cycle
+
+- circular: fix(98-12)!: a scoped read and its judgement fail typed whatever the leaf's name holds 7889cf8c5f78f19c1a69bc09b39758063e3e347d 244 files, no cycle
+
+### d: a relationship port whose leafName returns a constant fails the relationship rows' literal relation
+- edit: relationshipResolverPort.leafName in packages/core/src/RelationshipResolver.ts returns the constant string "constant" instead of leaf.relation, uncommitted
+- command: pnpm exec vitest run --project core packages/core/test/MissingResourceName.test.ts
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯ Failed Tests 25 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |core| test/MissingResourceName.test.ts > a scoped read and its judgement, under each kind of leaf name > the read of a HasRelationship leaf named "approved", at a site with no resource, fails with a MissingResourceId naming it
+ FAIL  |core| test/MissingResourceName.test.ts > a scoped read and its judgement, under each kind of leaf name > the read of a HasRelationship leaf named "approved", on a resource with no id, fails with a MissingResourceId naming it
+```
+- result: seen failing
+
+### f: a resource-id check that invents a relation with String(name) fails the rows without a relation
+- edit: requireResourceId in packages/core/src/ScopedLeaf.ts builds new MissingResourceId({ relation: String(name) }) instead of guarding the member with isName, uncommitted
+- command: pnpm exec vitest run --project core packages/core/test/MissingResourceName.test.ts
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯ Failed Tests 93 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |core| test/MissingResourceName.test.ts > a scoped read and its judgement, under each kind of leaf name > the read of a HasActed leaf at Resource scope named 5, at a site with no resource, fails typed with a MissingResourceId without a relation
+ FAIL  |core| test/MissingResourceName.test.ts > a scoped read and its judgement, under each kind of leaf name > the read of a HasActed leaf at Resource scope named 5, on a resource with no id, fails typed with a MissingResourceId without a relation
+```
+- result: seen failing
+
+### g: an acted judgement that passes leaf.event to requireResourceId again fails names
+- edit: actedOutcomeFromEvents in packages/core/src/DecisionHistory.ts passes leaf.event instead of the leaf as requireResourceId's named leaf, committed in the clone as one planted commit on the fix commit
+- command: node .planning/phases/QD-98-one-leaf-read-keyed-by-leaf-tag/98-check.mjs names
+- exit: 1
+```
+packages/core/src/DecisionHistory.ts:455: requireResourceId passes leaf.event, the leaf's name, which only the port's description states
+```
+- result: seen failing
+
+### h: a slice meta whose patch_sha256 differs from its sidecar fails bench
+- edit: the last hex digit of patch_sha256 in bench/slice.meta.txt changed from e to f, committed in the clone as one planted commit on the fix commit
+- command: node .planning/phases/QD-98-one-leaf-read-keyed-by-leaf-tag/98-check.mjs bench
+- exit: 1
+```
+slice.meta.txt's patch_sha256 79ad788d212cc338766292c4fadb3b5b8bd1bdf58864cf0f919d9c40e91423ff, not the sidecar's 79ad788d212cc338766292c4fadb3b5b8bd1bdf58864cf0f919d9c40e91423fe
+```
+- result: seen failing
+
+### j: a slice meta whose head precedes the pre-registration fails bench
+- edit: head in bench/slice.meta.txt set to cf3940bc, the commit before the pre-registration commit 8e666210, committed in the clone as one planted commit on the fix commit
+- command: node .planning/phases/QD-98-one-leaf-read-keyed-by-leaf-tag/98-check.mjs bench
+- exit: 1
+```
+slice.meta.txt's head is cf3940bc2f403533330f61e321618b3eff8bb438, not 8e666210 (docs(98-10): pre-register the slice and keyed-read bench)
+```
+- result: seen failing
+
+### i: a bench file edited after the workloads commit fails unchanged and bench
+- edit: one comment line of packages/core/bench/Evaluate.bench.ts reworded ("as a key" to "as the key") in a planted history: the pre-registration commit rebuilt on cf3940bc with that edit, run 1's meta and 98-BENCH.md re-pointed at the rebuilt commit, and the later commits cherry-picked onto it. A commit planted on top of the fix commit instead fails unchanged and passes bench, which reads the bench file at each run of record's fixed head, not at HEAD
+- command: bash -c node .planning/phases/QD-98-one-leaf-read-keyed-by-leaf-tag/98-check.mjs unchanged; u=$?; node .planning/phases/QD-98-one-leaf-read-keyed-by-leaf-tag/98-check.mjs bench; b=$?; echo "unchanged exit $u, bench exit $b"; [ $u -ne 0 ] && [ $b -ne 0 ] && exit 1; exit 0
+- exit: 1
+```
+packages/core/bench/Evaluate.bench.ts is changed by 27f0fe88 docs(98-10): pre-register the slice and keyed-read bench, which may not change it
+the pre-registration commit holds .planning/phases/QD-98-one-leaf-read-keyed-by-leaf-tag/98-BENCH.md, .planning/phases/QD-98-one-leaf-read-keyed-by-leaf-tag/bench/keyed-read-tests.patch, .planning/phases/QD-98-one-leaf-read-keyed-by-leaf-tag/bench/keyed-read-tests.patch.sha256, .planning/phases/QD-98-one-leaf-read-keyed-by-leaf-tag/bench/keyed-read.patch, .planning/phases/QD-98-one-leaf-read-keyed-by-leaf-tag/bench/keyed-read.patch.sha256, .planning/phases/QD-98-one-leaf-read-keyed-by-leaf-tag/bench/slice.patch, .planning/phases/QD-98-one-leaf-read-keyed-by-leaf-tag/bench/slice.patch.sha256, .planning/phases/QD-98-one-leaf-read-keyed-by-leaf-tag/bench/workloads.txt, packages/core/bench/Evaluate.bench.ts, not exactly the table's paths
+packages/core/bench/Evaluate.bench.ts at the pre-registration commit is not the workloads commit's blob
+```
+- result: seen failing
+
+### m-slice: a refactor landing one byte off its recorded patch fails landed slice
+- edit: a planted history on 79afe0e2: spike/slice-refactor.patch applied with one byte added (a full stop after the first added doc-comment line of readScoped in packages/core/src/PortAccess.ts) and committed under the refactor's subject, then spike/slice-fix.patch applied and committed under the fix's subject
+- command: node .planning/phases/QD-98-one-leaf-read-keyed-by-leaf-tag/98-check.mjs landed slice
+- exit: 1
+```
+the refactor commit's diff outside .planning/ differs from .planning/phases/QD-98-one-leaf-read-keyed-by-leaf-tag/spike/slice-refactor.patch
+  first difference at line 134, under diff --git a/packages/core/src/PortAccess.ts b/packages/core/src/PortAccess.ts:
+  - recorded: index 8fc6b01cfacc0ca87f567d91a2a9376de0bbce6a..76828fae9ab37de8479b3dd964dbee87f58311ab 100644
+```
+- result: seen failing
