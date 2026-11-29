@@ -335,7 +335,6 @@ describe("untranslatable fails loudly and never widens", () => {
   it.effect("a matcher with no predicate form", () =>
     Effect.gen(function* () {
       for (const matcher of [
-        M.exists(),
         M.contains("x"),
         M.someMatch(M.gte(1)),
         M.everyMatch(M.gte(1)),
@@ -1847,9 +1846,9 @@ describe("BEH-QD-123: each refusal names its node and says why", () => {
     ],
     [
       "a resource matcher with no predicate form",
-      P.hasResourceAttribute("name", M.exists()),
+      P.hasResourceAttribute("name", M.contains("x")),
       "HasResourceAttribute",
-      "matcher 'Exists' on column 'name' has no predicate form",
+      "matcher 'Contains' on column 'name' has no predicate form",
     ],
     [
       "a resource-scoped acted question",

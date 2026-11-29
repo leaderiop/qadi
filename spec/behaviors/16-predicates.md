@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-16                                    |
-> | Revision       | 1.9                                            |
+> | Revision       | 1.10                                            |
 > | Effective Date | 2026-10-05                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.9 (2026-11-19): BEH-QD-633 (ARCH-106, CCR-QD-450)<br>1.8 (2026-11-18): BEH-QD-608 (ARCH-101, CCR-QD-445)<br>1.7 (2026-11-18): BEH-QD-602, BEH-QD-603 added: the reference interpreter's column read; agreement on prototype-named keys (ARCH-100, CCR-QD-444)<br>1.6 (2026-10-05): BEH-QD-122 — a `Compare`/`MemberOf` leaf is `Compare.ts`'s verdict, the function `judgeMatcher` applies (ADR-QD-091, CCR-QD-173); BEH-QD-127 — the generated rows include non-finite values, where `toPredicate` failed open until CCR-QD-172<br>1.5 (2026-10-04): BEH-QD-121/122 cross-reference BEH-QD-271 — core still emits no dialect, but now says what is renderable (`toRenderable`) (ADR-QD-079, CCR-QD-158)<br>1.4 (2026-10-04): BEH-QD-266 — an over-deep policy is `PolicyTooDeep` before the fields refusal whatever the child order, and no `maxDepth` raises a defect (ADR-QD-090, CCR-QD-170)<br>1.3 (2026-10-04): BEH-QD-123 — a failing port fails the translation with its own typed error; BEH-QD-264/265/266 — a defecting port fails typed, translation stops where the evaluator stops, a refusal depends on the tree alone; BEH-QD-127 — points at INV-QD-058 for faulty ports (CCR-QD-153, ADR-QD-077)<br>1.2 (2026-09-08): BEH-QD-123 — add missing `HasCustom`/`HasSignature` rows to the translation-subset table (CCR-QD-130)<br>1.1 (2026-08-25): BEH-QD-121 — a companion package may compile the predicate (ADR-QD-054, CCR-QD-079)<br>1.0 (2026-07-26): Initial release (CCR-QD-020) |
+> | Change History | 1.10 (2026-11-29): BEH-QD-123: top-level scalar Exists translates to Neq null with existing renderer metadata checks<br>1.9 (2026-11-19): BEH-QD-633 (ARCH-106, CCR-QD-450)<br>1.8 (2026-11-18): BEH-QD-608 (ARCH-101, CCR-QD-445)<br>1.7 (2026-11-18): BEH-QD-602, BEH-QD-603 added: the reference interpreter's column read; agreement on prototype-named keys (ARCH-100, CCR-QD-444)<br>1.6 (2026-10-05): BEH-QD-122 — a `Compare`/`MemberOf` leaf is `Compare.ts`'s verdict, the function `judgeMatcher` applies (ADR-QD-091, CCR-QD-173); BEH-QD-127 — the generated rows include non-finite values, where `toPredicate` failed open until CCR-QD-172<br>1.5 (2026-10-04): BEH-QD-121/122 cross-reference BEH-QD-271 — core still emits no dialect, but now says what is renderable (`toRenderable`) (ADR-QD-079, CCR-QD-158)<br>1.4 (2026-10-04): BEH-QD-266 — an over-deep policy is `PolicyTooDeep` before the fields refusal whatever the child order, and no `maxDepth` raises a defect (ADR-QD-090, CCR-QD-170)<br>1.3 (2026-10-04): BEH-QD-123 — a failing port fails the translation with its own typed error; BEH-QD-264/265/266 — a defecting port fails typed, translation stops where the evaluator stops, a refusal depends on the tree alone; BEH-QD-127 — points at INV-QD-058 for faulty ports (CCR-QD-153, ADR-QD-077)<br>1.2 (2026-09-08): BEH-QD-123 — add missing `HasCustom`/`HasSignature` rows to the translation-subset table (CCR-QD-130)<br>1.1 (2026-08-25): BEH-QD-121 — a companion package may compile the predicate (ADR-QD-054, CCR-QD-079)<br>1.0 (2026-07-26): Initial release (CCR-QD-020) |
 
 _Previous: [15 — Rule Tables](./15-rules.md)_
 
@@ -116,6 +116,7 @@ where failing loudly costs one error and says the same thing.
 | Node | Translation |
 | ---- | ----------- |
 | `HasResourceAttribute` with `Eq`/`Neq`/`Gte`/`Lt` | `Compare` — the only node that becomes a column reference |
+| `HasResourceAttribute` with `Exists` | `Compare` with `Neq null` — top-level scalar presence |
 | `HasResourceAttribute` with `In` | `MemberOf` |
 | `HasRole`, `HasPermission`, `HasAction` | folds to `True` or `False` |
 | `HasAttribute` | folds, consulting the subject then the resolver |
@@ -129,6 +130,11 @@ where failing loudly costs one error and says the same thing.
 | `HasSignature` | **untranslatable** — looked up through an external port, keyed by subject/resource, not a column any row carries |
 | `Obliged` | **untranslatable** — [BEH-QD-124](#beh-qd-124-a-duty-and-a-column-restriction-both-refuse) |
 | any `fields` in the tree | **untranslatable** — [BEH-QD-124](#beh-qd-124-a-duty-and-a-column-restriction-both-refuse) |
+
+For a top-level nullable scalar column, `exists()` excludes null, absent and
+undefined values and includes empty strings, zero and false. Its negation selects
+the missing values. SQL and Prisma retain their null-comparison metadata checks,
+including refusal when the column is declared NOT NULL.
 
 Which side a `ValueRef` sits on decides the rest. `subject(path)`, `subjectId()`
 and `action()` are constants at translation time; `resource(path)` is a column,

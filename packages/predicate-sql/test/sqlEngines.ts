@@ -71,7 +71,7 @@ const rowsWith = (scores: ReadonlyArray<number | null>): ReadonlyArray<EngineRow
   const rows: Array<EngineRow> = [];
   for (const tenantId of ["t-1", "t-2"]) {
     for (const level of [null, 0, 3, 5]) {
-      for (const tag of [null, "red", "blue"]) {
+      for (const tag of [null, "red", ""]) {
         for (const sealed of [false, true]) {
           const score = scores[rows.length % scores.length] ?? null;
           rows.push({ id: rows.length + 1, tenantId, level, tag, sealed, score });
