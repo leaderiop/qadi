@@ -1260,10 +1260,20 @@ describe("the question key lists a part's own keys once", () => {
   });
 });
 
-describe("the question key reads an array's length as the walk does", () => {
+describe("the question key reads an array's length and a Set's size as the walk does", () => {
   /** `target` as a host value that answers `length` with `claimed`, and everything else as the array does. */
   const claiming = (target: Array<unknown>, claimed: unknown): Array<unknown> =>
     new Proxy(target, { get: (t, key, receiver) => (key === "length" ? claimed : Reflect.get(t, key, receiver)) });
+
+  /** `target` as a host value whose `size` is `claimed()`, and whose methods work on the real Set. */
+  const sizing = (target: Set<unknown>, claimed: () => unknown): Set<unknown> =>
+    new Proxy(target, {
+      get: (t, key) => {
+        if (key === "size") return claimed();
+        const read: unknown = Reflect.get(t, key, t);
+        return typeof read === "function" ? read.bind(t) : read;
+      },
+    });
 
   const tupleOf = (question: Question): unknown => [
     question.policy,
@@ -1299,6 +1309,79 @@ describe("the question key reads an array's length as the walk does", () => {
 
     it("whose length is a bigint makes the encoder throw, which sends the question to the plain walk", () => {
       assert.throws(() => standIn.value(claiming([1, 2, 3, 4, 5], 5n), 1000));
+    });
+  });
+
+  describe("a Set", () => {
+    const throwingSize = (): unknown => {
+      throw new Error("size down");
+    };
+    const handedSizes: ReadonlyArray<readonly [string, () => unknown]> = [
+      ["a bigint", () => 2n],
+      ["a symbol", () => Symbol("size")],
+    ];
+    const refusedSizes: ReadonlyArray<readonly [string, () => unknown]> = [
+      ...handedSizes,
+      ["a getter that throws", throwingSize],
+    ];
+    for (const [name, claimed] of refusedSizes) {
+      it(`whose size is ${name} is refused, as the walk refuses it`, () => {
+        refusedAsTheWalkDoes(resourceHolding(sizing(new Set([1, 2]), claimed)), "Unreadable");
+      });
+    }
+
+    it("whose size claims more than the bound holds is refused as too large, whichever path writes it", () => {
+      const lying = (): Set<unknown> => sizing(new Set([1, 2]), () => 1e9);
+      const shallow = questionKey(resourceHolding(lying()));
+      let deep: unknown = lying();
+      for (let level = 0; level < 40; level++) deep = [deep];
+      const walked = questionKey(resourceHolding(deep));
+      for (const key of [shallow, walked]) {
+        assert.isTrue(Result.isFailure(key));
+        if (Result.isFailure(key)) assert.strictEqual(key.failure._tag, "TooLarge");
+      }
+    });
+
+    it("is keyed as before when its size is a number the bound holds, a real Set among them", () => {
+      const real = questionKey(resourceHolding(new Set([1, 2])));
+      assert.isTrue(Result.isSuccess(real));
+      assert.deepStrictEqual(questionKey(resourceHolding(sizing(new Set([1, 2]), () => 2))), real);
+    });
+
+    it("is handed to the plain walk when its size is not a number, and is not read twice", () => {
+      for (const [, claimed] of handedSizes) {
+        assert.strictEqual(standIn.value(sizing(new Set([1, 2]), claimed), 1000), handed);
+      }
+      assert.throws(() => standIn.value(sizing(new Set([1, 2]), throwingSize), 1000));
+      const reads = { size: 0 };
+      const counted = sizing(new Set([1, 2]), () => {
+        reads.size++;
+        return 2;
+      });
+      assert.strictEqual(standIn.value(counted, 1000), "S{d1;,d2;}");
+      assert.strictEqual(reads.size, 1);
+    });
+
+    it("reads its size before its members", () => {
+      const events: Array<string> = [];
+      const target = new Set([1, 2]);
+      const ordered = new Proxy(target, {
+        get: (t, key) => {
+          if (key === "size") events.push("size");
+          if (key === Symbol.iterator) events.push("members");
+          const read: unknown = Reflect.get(t, key, t);
+          return typeof read === "function" ? read.bind(t) : read;
+        },
+      });
+      assert.strictEqual(standIn.value(ordered, 1000), "S{d1;,d2;}");
+      assert.deepStrictEqual(events, ["size", "members"]);
+    });
+
+    it("is written by the encoder at the limit its size and two make, and handed over one below", () => {
+      const members = new Set<unknown>([null]);
+      assert.strictEqual(standIn.value(sizing(members, () => 3), 5), "S{n}");
+      assert.strictEqual(standIn.value(sizing(members, () => 4), 5), handed);
+      assert.strictEqual(standIn.value(sizing(members, () => 1e9), 1000), handed);
     });
   });
 });

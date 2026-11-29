@@ -343,6 +343,10 @@ export const questionEncoder = (plain: PlainWalk): QuestionEncoder => {
   const setToken = (set: ReadonlySet<unknown>, limit: number): string | undefined => {
     if (Object.getPrototypeOf(set) !== Set.prototype || Reflect.ownKeys(set).length > 0) return plain(set, limit);
     if (limit < 3) return undefined;
+    // Read once, before the members, as the walk reads it: a `size` that throws is the caller's catch, and one that is not
+    // a number, or that claims more than the limit holds, is the plain walk's to refuse.
+    const size: unknown = set.size;
+    if (typeof size !== "number" || 2 + size > limit) return plain(set, limit);
     const tokens: Array<string> = [];
     let used = 2;
     for (const member of set) {
