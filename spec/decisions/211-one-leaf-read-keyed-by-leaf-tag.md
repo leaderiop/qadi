@@ -135,8 +135,9 @@ whose name is not a string.
 accessor, `readLeaf`:
 
 ```ts
+// AdmittedBy<L>: the interpreters every tag the leaf's type may carry admits.
 export function readLeaf<L extends PortLeaf>(
-  interpreter: LeafReadTypes[L["_tag"]]["interpreter"],
+  interpreter: AdmittedBy<L>,
   subject: AuthSubject,
   leaf: L,
   resource: Resource | undefined,
@@ -153,6 +154,9 @@ export function readLeaf<L extends PortLeaf>(
 - **The types are one table.** `LeafReadTypes` states per tag the interpreter admitted, the port's answer and service and the
   error: `LeafInterpreters` admits both interpreters for the attribute and acted tags and `"evaluate"` alone for relationship,
   custom and signature, so a translator's read of those is a compile error ([ADR-QD-055](./055-a-named-registered-custom-predicate.md)).
+  `readLeaf` takes `AdmittedBy<L>`, which removes every interpreter some tag the leaf's type may carry refuses, read one tag at a
+  time, so a leaf typed as a union holding a signature leaf, or as one object whose tag may be `HasSignature`, refuses the
+  translator too.
   The error is the port's own plus `MissingResourceId` for a scoped tag, and `LeafReadError` drops `MissingResourceId` for a leaf of
   `scope: "Any"`, so an `AnyActedLeaf` read keeps `toPredicate`'s public errors what they are.
 - **The dispatch is the table.** `readLeaf`'s implementation indexes `LEAF_READS` by the leaf's own tag, the third dispatch form of

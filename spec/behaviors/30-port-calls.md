@@ -811,8 +811,9 @@ description that states no name. Specified in ADR-QD-211 (CCR-QD-490).
 > **Invariant:** [INV-QD-426](../invariants.md#inv-qd-426-a-scoped-port-read-requires-a-resource-id-exactly-where-its-leafs-row-says)
 
 ```ts
+// AdmittedBy<L>: the interpreters every tag the leaf's type may carry admits.
 export function readLeaf<L extends PortLeaf>(
-  interpreter: LeafReadTypes[L["_tag"]]["interpreter"],
+  interpreter: AdmittedBy<L>,
   subject: AuthSubject,
   leaf: L,
   resource: Resource | undefined,
@@ -823,7 +824,9 @@ export function readLeaf<L extends PortLeaf>(
 REQUIREMENT: A read of a relationship, custom or signature leaf MUST admit the
              evaluator alone: a read of one with `"toPredicate"` MUST NOT
              compile. A read of an attribute or acted leaf MUST admit both
-             interpreters.
+             interpreters. A read of a leaf whose type is a union, or one object
+             whose tag is a union, MUST admit only the interpreters every tag it
+             may carry admits.
 
 REQUIREMENT: A read of an acted leaf of `scope: "Any"` MUST NOT have
              `MissingResourceId` in its error channel, and a read of an acted leaf
@@ -835,14 +838,19 @@ REQUIREMENT: A read of an acted leaf of `scope: "Any"` MUST NOT have
 `toPredicate` refuses a relationship, a custom predicate and a signature before it would ask, since none of them folds into a row
 filter, so the refusal is a compile error and no run-time check exists. An `Any`-scoped acted leaf asks about the subject alone and
 has no resource id to miss, so `toPredicate`'s public error type does not gain `MissingResourceId`. Decided by `LEAF_READS`'s type in
-`PortAccess.ts`, `LeafReadTypes` with `LeafInterpreters` and `LeafReadError`, which `readLeaf`'s signature reads.
+`PortAccess.ts`, `LeafReadTypes` with `LeafInterpreters` and `LeafReadError`, and `AdmittedBy`, which reads `LeafInterpreters` one
+tag at a time; `readLeaf`'s signature reads them.
 
 Pinned by `packages/core/test/PortAccess.tst.ts` ("a signature read admits no translator", "a relationship read admits no
 translator", "a custom read admits no translator", "an acted read of an Any-scoped leaf cannot fail for a missing resource id", "an
 acted read of either scope can fail for a missing resource id", "an attribute read answers the value and fails only as its resolver
 does", "a relationship read answers the relation and can fail for a missing resource id", "a custom read answers a boolean and
-cannot fail for a missing resource id", "a signature read answers the signatures and can fail for a missing resource id"), each
-negative pin beside its positive twin and read through `paramsOf(readLeaf)`. Specified in ADR-QD-211 (CCR-QD-490).
+cannot fail for a missing resource id", "a signature read answers the signatures and can fail for a missing resource id") and by
+`packages/core/test/LeafReadUnion.tst.ts` ("a union holding a leaf that refuses the translator admits no translator", "a union
+holding a leaf that refuses the translator admits the evaluator", "a union whose every member admits the translator admits it", "a
+leaf whose tag may be one that refuses the translator admits no translator", "a leaf whose tag may be one that refuses the
+translator admits the evaluator"), each negative pin beside its positive twin and read through `paramsOf(readLeaf)`. Specified in
+ADR-QD-211 (CCR-QD-490).
 
 ## BEH-QD-829: Every port-reading leaf is read through one table keyed by its tag, each entry its port's own traced span
 
