@@ -515,15 +515,17 @@ const finishAllOf = (
  * function list; `scripts/check-house-style.mjs`'s `UNTRACED_BUDGET` enforces
  * it.
  *
- * The port reads (`PortAccess.ts`'s `LEAF_READS`, each entry its port's own
- * `Effect.fn`) and the root `evaluate` all stay traced — ADR-QD-051 ("a span
+ * The port reads (`PortAccess.ts`'s `LEAF_READS`: each scoped and custom entry
+ * its port's own `Effect.fn`, the attribute entry a plain function whose miss
+ * calls `resolveAttribute`, the attribute port's) and the root `evaluate` all stay traced — ADR-QD-051 ("a span
  * says what was asked, and a tracer is what reads it back") is product
  * observability a caller wires a real tracer to consume, not incidental cost,
  * and none of them runs once per policy *node* the way these three do. `requireScopedResourceId`
  * was a small helper called from inside `evaluateActed`, not a per-node dispatch
  * point, and stayed traced — converting it was considered and rejected as out of
- * scope (issue #102). ARCH-70 removed it: the check is `PortAccess.ts`'s
- * `readScoped`, which opens no span of its own (ADR-QD-134).
+ * scope (issue #102). ARCH-70 removed it: the check is `requireResourceId`
+ * (`ScopedLeaf.ts`), called from `PortAccess.ts`'s `readScoped`, which opens no
+ * span of its own (ADR-QD-134).
  *
  * The behavior this does **not** change: `Trace.children`/`policyTag`/
  * `reason`/`visibleFields`/`obligations` are built by `allow`/`deny`/

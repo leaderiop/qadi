@@ -857,10 +857,12 @@ REQUIREMENT: Every policy leaf that reads a port MUST be read through one
              the leaf's own tag, with no `Match`, no `switch` and no run-time
              admissibility check.
 
-REQUIREMENT: Each entry MUST be its port's own traced span: an `Effect.fn` named
-             for the description's span and made once, at load, by one builder.
-             An attribute the subject carries MUST be answered outside that span,
-             opening none.
+REQUIREMENT: Each scoped and custom entry MUST be its port's own traced span: an
+             `Effect.fn` named for the description's span and made once, at
+             load, by one builder. The attribute entry MUST be a plain function
+             that answers an attribute the subject carries itself, opening no
+             span, and calls `resolveAttribute`, the attribute port's
+             `Effect.fn` made by the same builder, only on a miss.
 ```
 
 The six port-reading tags are `HasAttribute`, `HasActed`, `HasNotActed`, `HasRelationship`, `HasCustom` and `HasSignature`, and
