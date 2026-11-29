@@ -415,3 +415,18 @@ Each of these is a lying host object, as the `Date` is, and the guide names only
 _Reviewed: 2026-11-29T18:26:50Z_
 _Reviewer: Claude (gsd-code-reviewer), iteration 2_
 _Depth: deep_
+
+## Iteration 2 fix disposition
+
+Fixed 2026-11-29 in the main checkout (`workflow.use_worktrees` is `false`), commits `f56268c4..a837a058`. The RED text of each
+new row and the equivalence run are in `108-RED-EVIDENCE.md` under `## Review fixes, iteration 2`. No existing assertion moved.
+
+| Finding | Status | Commit | Note |
+| ------- | ------ | ------ | ---- |
+| WR-05 | fixed | `f56268c4`; spec `a837a058` | A key spends `key.length + 1` first; only after that passes is `JSON.stringify(key)` written, kept for the close, and its surplus `name.length - 2 - key.length` spent. The total per key is unchanged. The `Child` tuple gains `escapes`, `() => 0` for an index or a member. The RED row uses 90,000,000 `U+0000`s, not 300,000: at 300,000 HEAD already refused `TooLarge` at the key. |
+| WR-06 | fixed | `61523708`; spec `a837a058` | `toLength(+child.length)`: a `5n` length, or one whose `toPrimitive` gives `3n`, is `Unreadable`. Read once, as before. `Question.ts`'s own array fast path still coerces with `Number(...)`; it was not in this finding and was not changed. |
+| WR-07 | fixed | `2db487db`; spec `a837a058` | The intrinsic time, then the instance's `getTime` (`Object.is`, so `NaN` equals `NaN`), then for a valid time the instance's and the intrinsic `toISOString`; any disagreement is `Unkeyable` (`instance`). A new row, the WR-03 row unchanged. |
+| IN-11 | fixed | `14b66735`; spec `a837a058` | The module comment, ADR-QD-221 decision 9 and its residuals, and INV-QD-450's residuals name it. The existing row is unchanged but for a comment saying it pins the named residual. |
+| IN-12 | fixed | `7e143fe8` | Within the bound, plain data keys as before; a `Date` whose `getTime` or `toISOString` disagrees with its time, an array whose `length` is a bigint, a `Map` entry that is not a pair and a proxy whose key listing changes may key or refuse differently. |
+| IN-13 | deferred, pre-existing, carried to the milestone audit | none | An over-long or control-character key reaching `describeKeyRefusal`'s sentence predates this phase and affects every refusal kind; escaping or truncating a segment in `where` would move existing sentence assertions. |
+| IN-14 | fixed | `192dcfa8` | `byCodeUnit` is exported from `PortKey.ts` (not the barrel; `index.ts` unchanged) and asserted directly; the spy row, added by plan 108-11 and not a RED regression, is replaced, and a reverse-ordered object's text is asserted. |

@@ -197,3 +197,33 @@ after two quiet checks for vitest and Stryker: `pnpm vitest run packages/core pa
 `pnpm circular` 0, `pnpm coverage` 0 (314 files, 7,998 tests, thresholds held), `pnpm spec:verify:strict` 0,
 `node scripts/spec-revise.mjs --check` 0, `pnpm spec:examples` 0, `pnpm spec:website-examples` 0, `pnpm spec:api` 0,
 `pnpm spec:package` 0. Stryker was not run.
+
+## Review fixes, iteration 2
+
+Source review: `108-REVIEW.md` `## Iteration 2` (committed at `8d355819`). Each RED row was added to `PortKey.test.ts` and run
+alone (`pnpm vitest run packages/core/test/PortKey.test.ts -t "<title>"`) against `8d355819`'s `PortKey.ts` before its
+finding's source change. Each failed by assertion, then passed after the fix with the rest of the file.
+
+| Finding | Title | First failure line before the fix |
+| ------- | ----- | --------------------------------- |
+| WR-05 | a key is spent at its own length before its name is written, so one too long to write is refused at that key | `AssertionError: expected 'Unreadable' to equal 'TooLarge'` (444 ms: the name was written first and passed V8's longest string) |
+| WR-06 | a length that is a bigint is unreadable, as ToLength refuses it, rather than keyed as a number | `AssertionError: expected 'keyed' to equal 'Unreadable'` (`[u,u,u,u,u]` for a `5n` length) |
+| WR-07 | a Date keys only when its own getTime and toISOString agree with its time, as Equal reads both | `AssertionError: expected { Object (success) } to deeply equal { Object (failure) }` (`D5;` for `new Date(0)` with an own `getTime` of 5; the own-`toISOString` case keyed `D0;` at HEAD, probed) |
+
+**WR-05's length.** The planned 300,000 `U+0000`s is not RED by tag and path: at `8d355819` its written name, 1,800,002 code
+units, is spent at the key and refused `TooLarge` at `[key]` (2 ms), as after the fix. The row uses the reviewer's probe length,
+90,000,000, where `JSON.stringify` passes V8's longest string (2^29 - 24) and HEAD returned `Unreadable` at `[]`. The row
+compares the path by identity, so a failure does not print a 90,000,000 code unit diff.
+
+**IN-14** replaced the prototype-spy row (added by plan 108-11, not a RED regression) with direct assertions on the exported
+`byCodeUnit` (-1, 1, 0, and an upper-case name before a lower-case one) and "an object whose keys are in reverse order keys them
+sorted". `packages/core/src/index.ts` is unchanged.
+
+**Text and refusal kept.** A fast-check comparison of `8d355819`'s `walkKey` (from `git archive`) and the fixed one, over real
+values of every container kind (arrays, plain and null-prototype objects with binary key names, `Set`, `Map`, valid and invalid
+`Date`s, `RegExp`, symbols, functions, bigints, strings) and limits of none or 0 to 400: 100,000 runs after each of WR-05, WR-06
+and WR-07, 0 differences in text, refusal tag or path. The harness was checked against iteration 1's tree, where it found the
+known path difference at once. A `Date` subclass, an invalid one, `new Date(8.64e15)`, `new Date(-1)` and
+`Object.create(Date.prototype)` (`Unreadable`, "this is not a Date object.") give HEAD's answer.
+
+No existing assertion moved.
