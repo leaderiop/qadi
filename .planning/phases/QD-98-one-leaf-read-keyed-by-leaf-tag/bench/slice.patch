@@ -1,0 +1,632 @@
+diff --git a/packages/core/src/DecisionHistory.ts b/packages/core/src/DecisionHistory.ts
+index 825425ec6644b60ef76722c7f7cc9f346733cc4a..abe35150839b2a33bfbe6181ab7c52b3faf19c1c 100644
+--- a/packages/core/src/DecisionHistory.ts
++++ b/packages/core/src/DecisionHistory.ts
+@@ -37,7 +37,7 @@ import {
+   timingOutPort,
+ } from "./PortDerivation.ts";
+ import { describeKeyRefusal } from "./PortDescription.ts";
+-import type { KeyRefusal, LeafOf, PortDescription, ReadSite } from "./PortDescription.ts";
++import type { KeyRefusal, LeafOf, PortDescription, ReadSite, ScopedName } from "./PortDescription.ts";
+ import { readGuarded, readRows } from "./PortKey.ts";
+ import {
+   portSpan,
+@@ -280,49 +280,54 @@ export const decisionHistoryPort: PortDescription<
+   typeof actedAsks,
+   typeof actedSpanName,
+   ReadonlyArray<ActedEventInput>
+-> = makePortDescription({
+-  port: "DecisionHistory",
+-  method: "hasActed",
+-  span: actedSpanName,
+-  attributes: actedSpan,
+-  asks: actedAsks,
+-  /**
+-   * What the history question and answer look like on a wire (ARCH-31).
+-   *
+-   * An absent `resourceId` is an "ever, at all" question (`scope: "Any"`); the
+-   * span says which it was.
+-   */
+-  wire: {
+-    question: Schema.Struct({
+-      subjectId: SubjectIdSchema,
+-      event: Schema.String,
+-      resourceId: Schema.optionalKey(ResourceIdSchema),
+-    }),
+-    answer: ActedResult,
+-    toQuestion: ([query]) => ({
+-      subjectId: query.subjectId,
+-      event: query.event,
+-      resourceId: query.resourceId,
+-    }),
+-    fromQuestion: (question, subject): [query: ActedQuery] => [
+-      { subjectId: subject.id, event: question.event, resourceId: question.resourceId },
+-    ],
+-    ...sameAnswer<ActedResult>(),
+-  },
+-  serving: actedServing,
+-  service: DecisionHistory,
+-  invoke: (shape) => (query) => shape.hasActed(query),
+-  make: (name, call) => ({ name, hasActed: call }),
+-  // The event is set only when its schema admits the request's value, so a refused
+-  // request fails as this error and never as a defect.
+-  failure: ([query], cause) =>
+-    new DecisionHistoryUnavailable({
+-      ...(isEvent(query.event) ? { event: query.event } : {}),
+-      cause,
+-    }),
+-  none: { name: "DecisionHistoryUnknown", answer: "Unknown" },
+-  fixture: decisionHistoryFromEvents,
+-});
++> &
++  ScopedName<LeafOf["HasActed"] | LeafOf["HasNotActed"]> = {
++  ...makePortDescription({
++    port: "DecisionHistory",
++    method: "hasActed",
++    span: actedSpanName,
++    attributes: actedSpan,
++    asks: actedAsks,
++    /**
++     * What the history question and answer look like on a wire (ARCH-31).
++     *
++     * An absent `resourceId` is an "ever, at all" question (`scope: "Any"`); the
++     * span says which it was.
++     */
++    wire: {
++      question: Schema.Struct({
++        subjectId: SubjectIdSchema,
++        event: Schema.String,
++        resourceId: Schema.optionalKey(ResourceIdSchema),
++      }),
++      answer: ActedResult,
++      toQuestion: ([query]) => ({
++        subjectId: query.subjectId,
++        event: query.event,
++        resourceId: query.resourceId,
++      }),
++      fromQuestion: (question, subject): [query: ActedQuery] => [
++        { subjectId: subject.id, event: question.event, resourceId: question.resourceId },
++      ],
++      ...sameAnswer<ActedResult>(),
++    },
++    serving: actedServing,
++    service: DecisionHistory,
++    invoke: (shape) => (query) => shape.hasActed(query),
++    make: (name, call) => ({ name, hasActed: call }),
++    // The event is set only when its schema admits the request's value, so a refused
++    // request fails as this error and never as a defect.
++    failure: ([query], cause) =>
++      new DecisionHistoryUnavailable({
++        ...(isEvent(query.event) ? { event: query.event } : {}),
++        cause,
++      }),
++    none: { name: "DecisionHistoryUnknown", answer: "Unknown" },
++    fixture: decisionHistoryFromEvents,
++  }),
++  /** The event a leaf of this port asks about: the name `MissingResourceId` carries. */
++  leafName: (leaf) => leaf.event,
++};
+ 
+ /**
+  * Knows nothing, so every history policy denies.
+@@ -439,13 +444,15 @@ export const actedOutcomeFromEvents = (
+   Result.gen(function* () {
+     const [query] = yield* Result.mapError(
+       readGuarded(["site"], () => decisionHistoryPort.asks.HasActed(leaf, site)),
+-      (refusal) =>
+-        new DecisionHistoryUnavailable({
+-          ...(isEvent(leaf.event) ? { event: leaf.event } : {}),
++      (refusal) => {
++        const event = decisionHistoryPort.leafName(leaf);
++        return new DecisionHistoryUnavailable({
++          ...(isEvent(event) ? { event } : {}),
+           cause: describeKeyRefusal(refusal),
+-        }),
++        });
++      },
+     );
+-    yield* requireResourceId(leaf, query.resourceId, leaf.event);
++    yield* requireResourceId(leaf, query.resourceId, decisionHistoryPort, leaf);
+     const answer = yield* Result.mapError(actedLookup(events)(query), (refusal) =>
+       decisionHistoryPort.failure([query], describeKeyRefusal(refusal)),
+     );
+diff --git a/packages/core/src/Errors.ts b/packages/core/src/Errors.ts
+index dca887076448ad220f8c64d53bc5f46075d1f41c..46d6da9e9efb62b34bcce47ec6186af93e6b54e7 100644
+--- a/packages/core/src/Errors.ts
++++ b/packages/core/src/Errors.ts
+@@ -104,12 +104,16 @@ export class RelationshipResolveError extends Schema.TaggedError<RelationshipRes
+  * under `scope: "Resource"`. One error rather than two: it is the same failure with
+  * the same diagnosis, and a second code meaning the same thing would be worse
+  * than a field named for the more general case.
++ *
++ * `relation` is set exactly when the name the leaf asks about is a string, so a
++ * leaf an untyped caller built with any other name still fails as this error and
++ * never as a defect.
+  */
+ export class MissingResourceId extends Schema.TaggedError<MissingResourceId>()(
+   "MissingResourceId",
+   {
+-    /** The relation or event the policy asked about. */
+-    relation: Schema.String,
++    /** The event, the relation or the meaning the policy asked about, when it is a string. */
++    relation: Schema.optional(Schema.String),
+   },
+ ) {}
+ 
+diff --git a/packages/core/src/PortAccess.ts b/packages/core/src/PortAccess.ts
+index 8fc6b01cfacc0ca87f567d91a2a9376de0bbce6a..76828fae9ab37de8479b3dd964dbee87f58311ab 100644
+--- a/packages/core/src/PortAccess.ts
++++ b/packages/core/src/PortAccess.ts
+@@ -47,7 +47,7 @@ import type { MissingResourceId } from "./Errors.ts";
+ import type { ResourceId } from "./Identity.ts";
+ import type { LEAF_NEEDS } from "./LeafNeeds.ts";
+ import { isOwnKey, ownValue } from "./Operand.ts";
+-import type { LeafOf } from "./PortDescription.ts";
++import type { LeafOf, ScopedName } from "./PortDescription.ts";
+ import { portCallsTotal, predicatePortCallsTotal, servedPortCallsTotal } from "./PortMetrics.ts";
+ import type { PortName } from "./PortName.ts";
+ import { relationshipResolverPort } from "./RelationshipResolver.ts";
+@@ -347,8 +347,9 @@ const RESOURCE_SCOPED = { scope: "Resource" } as const;
+  * no `scope` drops it). A present id is `readPort` alone, which annotates the
+  * question once.
+  *
+- * `relation` is what `MissingResourceId` names: the event, the relation or the
+- * meaning the leaf asks. A plain function, like `readPort`: it runs under the
++ * The name `MissingResourceId` carries is the description's own `leafName`
++ * (`ScopedName`): the event, the relation or the meaning the leaf asks, read only
++ * when the id is missing. A plain function, like `readPort`: it runs under the
+  * calling read's span and opens none, so it is not an `Effect.fn` and not in
+  * `UNTRACED_BUDGET`. The one id test is `requireResourceId` (`ScopedLeaf.ts`),
+  * which the fixture judgements call too, over the request `asks` built, whose
+@@ -356,11 +357,10 @@ const RESOURCE_SCOPED = { scope: "Resource" } as const;
+  * reader's.
+  */
+ const readScoped = <K extends ScopedPort>(
+-  d: DescriptionOf<K>,
++  d: DescriptionOf<K> & ScopedName<ScopedLeafOf<K>>,
+   interpreter: Interpreter,
+   leaf: ScopedLeafOf<K>,
+   request: ScopedRequest<K>,
+-  relation: string,
+ ): Effect.Effect<
+   AnswerOf<PortTypes[K]>,
+   ErrorOf<PortTypes[K]> | MissingResourceId,
+@@ -372,7 +372,7 @@ const readScoped = <K extends ScopedPort>(
+   }
+   return Effect.gen(function* () {
+     const [{ resourceId }] = request;
+-    const found = requireResourceId(RESOURCE_SCOPED, resourceId, relation);
++    const found = requireResourceId(RESOURCE_SCOPED, resourceId, d, leaf);
+     if (Result.isFailure(found)) {
+       yield* annotateQuestion<SpanFields>(d, {
+         ...d.attributes.pose(request),
+@@ -499,7 +499,7 @@ const readActed = Effect.fn(decisionHistoryPort.span)(function* (
+   resource: Resource | undefined,
+ ) {
+   const request = decisionHistoryPort.asks[leaf._tag](leaf, { subject, resource });
+-  return yield* readScoped(decisionHistoryPort, interpreter, leaf, request, leaf.event);
++  return yield* readScoped(decisionHistoryPort, interpreter, leaf, request);
+ });
+ 
+ /**
+@@ -553,7 +553,7 @@ export const askRelationship = Effect.fn(relationshipResolverPort.span)(function
+   resource: Resource | undefined,
+ ) {
+   const request = relationshipResolverPort.asks.HasRelationship(leaf, { subject, resource });
+-  return yield* readScoped(relationshipResolverPort, "evaluate", leaf, request, leaf.relation);
++  return yield* readScoped(relationshipResolverPort, "evaluate", leaf, request);
+ });
+ 
+ /**
+@@ -596,7 +596,7 @@ export const askSignature = Effect.fn(signatureHistoryPort.span)(function* (
+   resource: Resource | undefined,
+ ) {
+   const request = signatureHistoryPort.asks.HasSignature(leaf, { subject, resource });
+-  return yield* readScoped(signatureHistoryPort, "evaluate", leaf, request, leaf.meaning);
++  return yield* readScoped(signatureHistoryPort, "evaluate", leaf, request);
+ });
+ 
+ /**
+diff --git a/packages/core/src/PortDescription.ts b/packages/core/src/PortDescription.ts
+index f1d55a0b8ce4d774821ac93c8f550e74da8501aa..5ed8fe621f19b0620eda5911719391e434da3ecd 100644
+--- a/packages/core/src/PortDescription.ts
++++ b/packages/core/src/PortDescription.ts
+@@ -146,6 +146,22 @@ export type LeafRequests<P extends ReadonlyArray<unknown>> = {
+   readonly [T in Policy["_tag"]]?: (leaf: LeafOf[T], site: ReadSite) => P;
+ };
+ 
++/**
++ * The name a scoped port's leaf asks about: the event, the relation or the
++ * meaning `MissingResourceId` carries when the leaf's request has no resource id.
++ *
++ * Stated once on each scoped port's description, over that port's own scoped
++ * leaves, and read only where a request is refused for its missing id
++ * (`requireResourceId`, `ScopedLeaf.ts`), so the read and the fixture
++ * judgements name the same thing and no call site spells the leaf's member.
++ * `readScoped` (`PortAccess.ts`) requires it of every scoped port, so a port
++ * that becomes scoped is a compile error at its read until its description
++ * states one. The two unscoped ports state none.
++ */
++export interface ScopedName<L> {
++  readonly leafName: (leaf: L) => string;
++}
++
+ /**
+  * One port's description.
+  *
+diff --git a/packages/core/src/RelationshipResolver.ts b/packages/core/src/RelationshipResolver.ts
+index 3d4d6616a26be0ceba54bfde6222eb43f77c3cf4..2dc0d96fe99473f9b23a28fd43004f6d2c215c53 100644
+--- a/packages/core/src/RelationshipResolver.ts
++++ b/packages/core/src/RelationshipResolver.ts
+@@ -27,7 +27,7 @@ import {
+   retryingPort,
+   timingOutPort,
+ } from "./PortDerivation.ts";
+-import type { LeafOf, PortDescription, ReadSite } from "./PortDescription.ts";
++import type { LeafOf, PortDescription, ReadSite, ScopedName } from "./PortDescription.ts";
+ import {
+   portSpan,
+   sharedQuestionFields,
+@@ -315,59 +315,64 @@ export const relationshipResolverPort: PortDescription<
+   typeof relationshipAsks,
+   typeof relationshipSpanName,
+   ReadonlyArray<RelationshipEdgeInput>
+-> = makePortDescription({
+-  port: "RelationshipResolver",
+-  method: "check",
+-  span: relationshipSpanName,
+-  attributes: relationshipSpan,
+-  asks: relationshipAsks,
+-  /**
+-   * What the relationship question and answer look like on a wire (ARCH-31).
+-   *
+-   * `depth` is the same bounded integer a decoded policy holds
+-   * (`RelationshipDepth`), so a question the serving side receives is held to
+-   * the bound the traversal resolver spends it against; a non-integer `depth`
+-   * is a malformed question, never `NaN` fuel. The answer is core's own
+-   * three-valued `RelatedResult`, so `"Unknown"` crosses only as an answer the
+-   * serving port gave and an outage is never written as one.
+-   */
+-  wire: {
+-    question: Schema.Struct({
+-      subjectId: SubjectIdSchema,
+-      relation: Schema.String,
+-      resourceId: ResourceIdSchema,
+-      depth: Schema.optionalKey(RelationshipDepth),
+-    }),
+-    answer: RelatedResult,
+-    toQuestion: ([request]) => ({
+-      subjectId: request.subjectId,
+-      relation: request.relation,
+-      resourceId: request.resourceId,
+-      depth: request.depth,
+-    }),
+-    fromQuestion: (question, subject): [request: RelationshipCheck] => [
+-      {
+-        subjectId: subject.id,
+-        relation: question.relation,
+-        resourceId: question.resourceId,
+-        depth: question.depth,
+-      },
+-    ],
+-    ...sameAnswer<RelatedResult>(),
+-  },
+-  serving: relationshipServing,
+-  service: RelationshipResolver,
+-  invoke: (shape) => (request) => shape.check(request),
+-  make: (name, call) => ({ name, check: call }),
+-  failure: ([request], cause) =>
+-    new RelationshipResolveError({
+-      relation: request.relation,
+-      resourceId: request.resourceId,
+-      cause,
+-    }),
+-  none: { name: "RelationshipResolverNever", answer: "Unknown" },
+-  fixture: relationshipResolverFromEdges,
+-});
++> &
++  ScopedName<LeafOf["HasRelationship"]> = {
++  ...makePortDescription({
++    port: "RelationshipResolver",
++    method: "check",
++    span: relationshipSpanName,
++    attributes: relationshipSpan,
++    asks: relationshipAsks,
++    /**
++     * What the relationship question and answer look like on a wire (ARCH-31).
++     *
++     * `depth` is the same bounded integer a decoded policy holds
++     * (`RelationshipDepth`), so a question the serving side receives is held to
++     * the bound the traversal resolver spends it against; a non-integer `depth`
++     * is a malformed question, never `NaN` fuel. The answer is core's own
++     * three-valued `RelatedResult`, so `"Unknown"` crosses only as an answer the
++     * serving port gave and an outage is never written as one.
++     */
++    wire: {
++      question: Schema.Struct({
++        subjectId: SubjectIdSchema,
++        relation: Schema.String,
++        resourceId: ResourceIdSchema,
++        depth: Schema.optionalKey(RelationshipDepth),
++      }),
++      answer: RelatedResult,
++      toQuestion: ([request]) => ({
++        subjectId: request.subjectId,
++        relation: request.relation,
++        resourceId: request.resourceId,
++        depth: request.depth,
++      }),
++      fromQuestion: (question, subject): [request: RelationshipCheck] => [
++        {
++          subjectId: subject.id,
++          relation: question.relation,
++          resourceId: question.resourceId,
++          depth: question.depth,
++        },
++      ],
++      ...sameAnswer<RelatedResult>(),
++    },
++    serving: relationshipServing,
++    service: RelationshipResolver,
++    invoke: (shape) => (request) => shape.check(request),
++    make: (name, call) => ({ name, check: call }),
++    failure: ([request], cause) =>
++      new RelationshipResolveError({
++        relation: request.relation,
++        resourceId: request.resourceId,
++        cause,
++      }),
++    none: { name: "RelationshipResolverNever", answer: "Unknown" },
++    fixture: relationshipResolverFromEdges,
++  }),
++  /** The relation a leaf of this port asks about: the name `MissingResourceId` carries. */
++  leafName: (leaf) => leaf.relation,
++};
+ 
+ /**
+  * Knows nothing, so every relationship policy denies.
+diff --git a/packages/core/src/ScopedLeaf.ts b/packages/core/src/ScopedLeaf.ts
+index dd471e6e6e6901090152af90e0cff2a7a73b36bf..d04ccb71e9828f4dbb959350def744ae47d75678 100644
+--- a/packages/core/src/ScopedLeaf.ts
++++ b/packages/core/src/ScopedLeaf.ts
+@@ -17,17 +17,24 @@
+  * `signatureOutcomeFromSignatures`) call it, so the three cannot disagree on when a
+  * request is missing one or on what that fails as. It builds `MissingResourceId`
+  * here, and not through `LeafNeeds.ts`, because that module's imports of the
+- * port modules would close a cycle through them.
++ * port modules would close a cycle through them. The name the error carries is
++ * the port description's own (`ScopedName`), taken by type alone, so this
++ * module imports no port module.
+  *
+  * Deliberately out of the barrel (AGENTS.md §9): scaffolding for the port
+  * modules and `PortAccess.ts`, not importable from outside `@qadi/core`.
+  */
+ import * as Result from "effect/Result";
++import * as Schema from "effect/Schema";
+ import { MissingResourceId } from "./Errors.ts";
+ import type { ResourceId } from "./Identity.ts";
++import type { ScopedName } from "./PortDescription.ts";
+ import { resourceIdOf } from "./Resource.ts";
+ import type { Resource } from "./Resource.ts";
+ 
++/** Whether a leaf's name is one `MissingResourceId.relation` admits. */
++const isName = Schema.is(Schema.String);
++
+ /** A policy leaf that says whether it asks about one resource or the subject alone. */
+ interface ScopedLeaf {
+   readonly scope: "Resource" | "Any";
+@@ -47,30 +54,40 @@ export const scopedResourceIdOf = (
+ ): ResourceId | undefined => (isResourceScoped(leaf) ? resourceIdOf(resource) : undefined);
+ 
+ /**
+- * The id a request about the leaf's resource carries, or `MissingResourceId` for
+- * `relation` when the leaf asks about one resource and the request has none.
++ * The id a request about one resource carries, or `MissingResourceId` naming the
++ * leaf when the request asks about one resource and has none.
+  *
+- * An `Any`-scoped leaf asks about the subject alone, so it needs no id and the
+- * answer is `undefined`; for a leaf whose `scope` is `"Resource"` the answer is the
+- * id, so a caller holding one such leaf (`readScoped`) has it without a second
+- * test. `relation` is the event, the relation or the meaning the leaf asks.
++ * `scoped` decides whether an id is needed: an `Any`-scoped leaf asks about the
++ * subject alone, so it needs no id and the answer is `undefined`; for a value
++ * whose `scope` is `"Resource"` the answer is the id, so a caller holding one
++ * (`readScoped`) has it without a second test. `named` is the port's description,
++ * whose `leafName` states the event, the relation or the meaning `leaf` asks
++ * about; it is called only when the request is refused, so a request with its id
++ * does no work for the name. The error carries the name exactly when it is a
++ * string, so a leaf an untyped caller built with any other name still fails as
++ * `MissingResourceId`, never as a throw or a defect.
+  */
+-export function requireResourceId(
+-  leaf: { readonly scope: "Resource" },
++export function requireResourceId<L>(
++  scoped: { readonly scope: "Resource" },
+   resourceId: ResourceId | undefined,
+-  relation: string,
++  named: ScopedName<L>,
++  leaf: L,
+ ): Result.Result<ResourceId, MissingResourceId>;
+-export function requireResourceId(
+-  leaf: ScopedLeaf,
++export function requireResourceId<L>(
++  scoped: ScopedLeaf,
+   resourceId: ResourceId | undefined,
+-  relation: string,
++  named: ScopedName<L>,
++  leaf: L,
+ ): Result.Result<ResourceId | undefined, MissingResourceId>;
+-export function requireResourceId(
+-  leaf: ScopedLeaf,
++export function requireResourceId<L>(
++  scoped: ScopedLeaf,
+   resourceId: ResourceId | undefined,
+-  relation: string,
++  named: ScopedName<L>,
++  leaf: L,
+ ): Result.Result<ResourceId | undefined, MissingResourceId> {
+-  return isResourceScoped(leaf) && resourceId === undefined
+-    ? Result.fail(new MissingResourceId({ relation }))
+-    : Result.succeed(resourceId);
++  if (isResourceScoped(scoped) && resourceId === undefined) {
++    const name = named.leafName(leaf);
++    return Result.fail(new MissingResourceId(isName(name) ? { relation: name } : {}));
++  }
++  return Result.succeed(resourceId);
+ }
+diff --git a/packages/core/src/SignatureHistory.ts b/packages/core/src/SignatureHistory.ts
+index 8ef6b178d3c3901032de3084d2af22e1cb03750d..04e7c38224d35ca21924fe35216414232b6214fd 100644
+--- a/packages/core/src/SignatureHistory.ts
++++ b/packages/core/src/SignatureHistory.ts
+@@ -42,7 +42,7 @@ import {
+   timingOutPort,
+ } from "./PortDerivation.ts";
+ import { describeKeyRefusal } from "./PortDescription.ts";
+-import type { KeyRefusal, LeafOf, PortDescription, ReadSite } from "./PortDescription.ts";
++import type { KeyRefusal, LeafOf, PortDescription, ReadSite, ScopedName } from "./PortDescription.ts";
+ import { readGuarded, readRows } from "./PortKey.ts";
+ import {
+   portSpan,
+@@ -264,67 +264,72 @@ export const signatureHistoryPort: PortDescription<
+   typeof signatureAsks,
+   typeof signatureSpanName,
+   ReadonlyArray<SignatureInput>
+-> = makePortDescription({
+-  port: "SignatureHistory",
+-  method: "signaturesFor",
+-  span: signatureSpanName,
+-  attributes: signatureSpan,
+-  asks: signatureAsks,
+-  /**
+-   * What the signature question and answer look like on a wire (ARCH-31).
+-   *
+-   * The answer is the **full `Signature` records** — more than `askSignature`
+-   * reads (`meaning`, `signerRole`) — because redacting them would fabricate a
+-   * `signerId` and `signedAt` the client would then read as real (D-31-e). The
+-   * query is scoped to the asking subject, so these are the subject's own
+-   * records; a host opts in to serving them (`signatureServing`, below).
+-   *
+-   * The question carries the asker's requirement, `meaning` and `signerRole`,
+-   * as optional keys, so the served span can say what was asked and whether the
+-   * records matched it, as the local span does (ADR-QD-109). They are strings
+-   * the span records and no store filters by, and a question without them
+-   * still decodes, so an older client's question is read as before. The decode
+-   * stays strict: any other key is refused.
+-   */
+-  wire: {
+-    question: Schema.Struct({
+-      subjectId: SubjectIdSchema,
+-      resourceId: Schema.optionalKey(ResourceIdSchema),
+-      meaning: Schema.optionalKey(Schema.String),
+-      signerRole: Schema.optionalKey(Schema.String),
+-    }),
+-    answer: Schema.Array(Signature),
+-    toQuestion: ([query]) => ({
+-      subjectId: query.subjectId,
+-      resourceId: query.resourceId,
+-      meaning: query.meaning,
+-      signerRole: query.signerRole,
+-    }),
+-    fromQuestion: (question, subject): [query: SignatureQuery] => [
+-      {
+-        subjectId: subject.id,
+-        resourceId: question.resourceId,
+-        ...(question.meaning === undefined ? {} : { meaning: question.meaning }),
+-        ...(question.signerRole === undefined ? {} : { signerRole: question.signerRole }),
+-      },
+-    ],
+-    ...sameAnswer<ReadonlyArray<Signature>>(),
+-  },
+-  serving: signatureServing,
+-  service: SignatureHistory,
+-  invoke: (shape) => (query) => shape.signaturesFor(query),
+-  make: (name, call) => ({ name, signaturesFor: call }),
+-  // Each member is set only when its schema admits the request's value, so a
+-  // refused request fails as this error and never as a defect.
+-  failure: ([query], cause) =>
+-    new SignatureHistoryUnavailable({
+-      ...(isSubjectId(query.subjectId) ? { subjectId: query.subjectId } : {}),
+-      ...(isResourceId(query.resourceId) ? { resourceId: query.resourceId } : {}),
+-      cause,
+-    }),
+-  none: { name: "SignatureHistoryNone", answer: NO_SIGNATURES },
+-  fixture: signatureHistoryFromSignatures,
+-});
++> &
++  ScopedName<LeafOf["HasSignature"]> = {
++  ...makePortDescription({
++    port: "SignatureHistory",
++    method: "signaturesFor",
++    span: signatureSpanName,
++    attributes: signatureSpan,
++    asks: signatureAsks,
++    /**
++     * What the signature question and answer look like on a wire (ARCH-31).
++     *
++     * The answer is the **full `Signature` records** — more than `askSignature`
++     * reads (`meaning`, `signerRole`) — because redacting them would fabricate a
++     * `signerId` and `signedAt` the client would then read as real (D-31-e). The
++     * query is scoped to the asking subject, so these are the subject's own
++     * records; a host opts in to serving them (`signatureServing`, below).
++     *
++     * The question carries the asker's requirement, `meaning` and `signerRole`,
++     * as optional keys, so the served span can say what was asked and whether the
++     * records matched it, as the local span does (ADR-QD-109). They are strings
++     * the span records and no store filters by, and a question without them
++     * still decodes, so an older client's question is read as before. The decode
++     * stays strict: any other key is refused.
++     */
++    wire: {
++      question: Schema.Struct({
++        subjectId: SubjectIdSchema,
++        resourceId: Schema.optionalKey(ResourceIdSchema),
++        meaning: Schema.optionalKey(Schema.String),
++        signerRole: Schema.optionalKey(Schema.String),
++      }),
++      answer: Schema.Array(Signature),
++      toQuestion: ([query]) => ({
++        subjectId: query.subjectId,
++        resourceId: query.resourceId,
++        meaning: query.meaning,
++        signerRole: query.signerRole,
++      }),
++      fromQuestion: (question, subject): [query: SignatureQuery] => [
++        {
++          subjectId: subject.id,
++          resourceId: question.resourceId,
++          ...(question.meaning === undefined ? {} : { meaning: question.meaning }),
++          ...(question.signerRole === undefined ? {} : { signerRole: question.signerRole }),
++        },
++      ],
++      ...sameAnswer<ReadonlyArray<Signature>>(),
++    },
++    serving: signatureServing,
++    service: SignatureHistory,
++    invoke: (shape) => (query) => shape.signaturesFor(query),
++    make: (name, call) => ({ name, signaturesFor: call }),
++    // Each member is set only when its schema admits the request's value, so a
++    // refused request fails as this error and never as a defect.
++    failure: ([query], cause) =>
++      new SignatureHistoryUnavailable({
++        ...(isSubjectId(query.subjectId) ? { subjectId: query.subjectId } : {}),
++        ...(isResourceId(query.resourceId) ? { resourceId: query.resourceId } : {}),
++        cause,
++      }),
++    none: { name: "SignatureHistoryNone", answer: NO_SIGNATURES },
++    fixture: signatureHistoryFromSignatures,
++  }),
++  /** The meaning a leaf of this port asks about: the name `MissingResourceId` carries. */
++  leafName: (leaf) => leaf.meaning,
++};
+ 
+ /**
+  * Knows of no signatures, so every `hasSignature` policy denies.
+@@ -475,7 +480,7 @@ export const signatureOutcomeFromSignatures = (
+       (refusal) =>
+         new SignatureHistoryUnavailable({ cause: describeKeyRefusal(refusal) }),
+     );
+-    yield* requireResourceId(leaf, query.resourceId, leaf.meaning);
++    yield* requireResourceId(leaf, query.resourceId, signatureHistoryPort, leaf);
+     const rows = yield* Result.mapError(signatureLookup(signatures)(query), (refusal) =>
+       signatureHistoryPort.failure([query], describeKeyRefusal(refusal)),
+     );

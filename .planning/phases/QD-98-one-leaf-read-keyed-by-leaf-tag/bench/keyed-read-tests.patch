@@ -1,0 +1,842 @@
+diff --git a/AGENTS.md b/AGENTS.md
+index 1adb58f67d493a9810f058ba093d8357688790d5..c002d965a0326fc0e4a9046ace06c9c914f6bfdf 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -268,10 +268,10 @@ Ticket #101 measured a named `Effect.fn(name)` at about **2.7–2.9 µs** per ca
+ `walk` (`Walk.ts`) is a plain function returning `Effect.suspend`, neither traced nor in the budget: it runs once per evaluation and the root span is `evaluate`'s.
+ 
+ The boundary stops exactly at these three. The port reads in `PortAccess.ts` —
+-`readAttribute` (and the `resolveAttribute` span under it), `askActed`,
+-`askRelationship`, `askCustom`, `askSignature` — and the
+-root `evaluate` stay `Effect.fn` and traced: ADR-QD-051 ("a span says what was
+-asked, and a tracer is what reads it back") treats those spans as product
++the entries of `LEAF_READS`, one table keyed by the leaf's tag and read through
++`readLeaf`, each its port's own `Effect.fn` (and the `resolveAttribute` span under
++the attribute entry) — and the root `evaluate` stay `Effect.fn` and traced:
++ADR-QD-051 ("a span says what was asked, and a tracer is what reads it back") treats those spans as product
+ observability a deployment wires a real tracer to consume, not incidental cost,
+ and none of them runs once per policy *node* the way the three above do. (They
+ moved there from `Evaluate.ts` in ADR-QD-077 so that `toPredicate` reads its
+@@ -520,10 +520,11 @@ A bare negative pin is for a subject that returns a plain value. A pin on a
+ function that returns an `Effect` or a `Stream` states its refusal through the
+ parameter type, so it holds whichever way the rule is set: `Params<F>` for a
+ whole call, `expect<Params<typeof f>>().type.not.toBeCallableWith(…)`
+-(`PortAccess.tst.ts`), or `Parameters<typeof f>[i]` with `not.toBeAssignableTo`
++(`Diagnostics.tst.ts`), or `Parameters<typeof f>[i]` with `not.toBeAssignableTo`
+ for one parameter (`DecisionLog.tst.ts`). A generic function whose pin must infer
+ its type parameters as a writer's call does goes through a `declare`d `paramsOf`,
+-`expect(paramsOf(f)).type.not.toBeCallableWith(…)` (`EvaluationSpan.tst.ts`): it
++`expect(paramsOf(f)).type.not.toBeCallableWith(…)` (`EvaluationSpan.tst.ts`,
++`PortAccess.tst.ts`): it
+ drops the result and keeps the type parameters, where `Params<F>` on a generic
+ needs an explicit instantiation, which can hide an inference regression.
+ `Params<F>`, `Parameters<F>` and `paramsOf` read only the last overload of an
+@@ -557,7 +558,7 @@ an API.
+ | `packages/core/test/HydrationMetrics.tst.ts` | 2 | 0 | `hydrationDropMeaning`: plain return |
+ | `packages/core/test/Matcher.tst.ts` | 2 | 0 | `foldMatcherCases`: plain return |
+ | `packages/core/test/Policy.tst.ts` | 2 | 0 | `foldPolicyCases`: plain return |
+-| `packages/core/test/PortAccess.tst.ts` | 9 | 0 | The five port reads return an `Effect`: refused through `Params<…>`, and the three that admit no translator |
++| `packages/core/test/PortAccess.tst.ts` | 9 | 0 | `readLeaf` returns an `Effect`: refused through `paramsOf(…)`, inferred at the call, and the three leaves that admit no translator |
+ | `packages/core/test/PortDefault.tst.ts` | 1 | 0 | `isPortDefault`: plain return |
+ | `packages/core/test/PortSpan.tst.ts` | 4 | 0 | `spanStruct`: plain return |
+ | `packages/core/test/Ports.tst.ts` | 1 | 0 | `portsLayer`: plain return |
+diff --git a/features/features/port-calls/port-calls.steps.test.ts b/features/features/port-calls/port-calls.steps.test.ts
+index 2389564916f909509be1eee22107249fc55fe8e3..bdfafa73cf846f8375d98650609b5d0abd393505 100644
+--- a/features/features/port-calls/port-calls.steps.test.ts
++++ b/features/features/port-calls/port-calls.steps.test.ts
+@@ -247,8 +247,8 @@ describeFeature(feature, World.layer, ({ Before, Given, When, Then }) => {
+     }));
+   });
+ 
+-  // A `resolve` that throws rather than failing — the shape `Evaluate.ts`'s
+-  // `PortAccess.ts`'s `readAttribute` must catch and convert into `AttributeResolveError`
++  // A `resolve` that throws rather than failing — the shape `PortAccess.ts`'s
++  // attribute read (`readLeaf`) must catch and convert into `AttributeResolveError`
+   // (issue #100), not the shape any implementation is asked to produce.
+   Given("a resolver that dies unexpectedly", function* () {
+     yield* patch(() => ({
+diff --git a/packages/core/test/DecisionHistory.test.ts b/packages/core/test/DecisionHistory.test.ts
+index be7a0fee690040af61ad9021edfbf20a7bf4a683..e466a513cdddf360eaf8b42768c414a9fb2bfa16 100644
+--- a/packages/core/test/DecisionHistory.test.ts
++++ b/packages/core/test/DecisionHistory.test.ts
+@@ -21,7 +21,7 @@ import { makeResourceId, makeSubjectId } from "../src/Identity.ts";
+ import { makeSubject } from "../src/AuthSubject.ts";
+ import type { DecisionHistoryUnavailable, MissingResourceId } from "../src/Errors.ts";
+ import { hasActed, hasNotActed } from "../src/Policy.ts";
+-import { askActed } from "../src/PortAccess.ts";
++import { readLeaf } from "../src/PortAccess.ts";
+ import { scriptedPort } from "../src/PortDoubles.ts";
+ import { describeKeyRefusal, PortReply } from "../src/PortDescription.ts";
+ import type { LeafOf, ReadSite } from "../src/PortDescription.ts";
+@@ -167,7 +167,7 @@ DecisionHistoryUnavailable, never answering NotActed",
+           resource: undefined,
+         });
+         const result = yield* Effect.result(
+-          askActed("evaluate", subject, leaf, undefined).pipe(
++          readLeaf("evaluate", subject, leaf, undefined).pipe(
+             Effect.provide(decisionHistoryFromEvents([])),
+           ),
+         );
+@@ -190,7 +190,7 @@ its cause, never answering NotActed",
+           resource: undefined,
+         });
+         const result = yield* Effect.result(
+-          askActed("evaluate", alice, leaf, undefined).pipe(
++          readLeaf("evaluate", alice, leaf, undefined).pipe(
+             Effect.provide(decisionHistoryFromEvents([])),
+           ),
+         );
+@@ -216,7 +216,7 @@ NotActed",
+           [approved, undefined],
+         ] as const) {
+           const result = yield* Effect.result(
+-            askActed("evaluate", alice, leaf, resource).pipe(Effect.provide(layer)),
++            readLeaf("evaluate", alice, leaf, resource).pipe(Effect.provide(layer)),
+           );
+           const failure = unavailable(result);
+           assert.strictEqual(failure.event, "approved");
+@@ -235,7 +235,7 @@ NotActed",
+         row.event = revoked.proxy;
+         const result = yield* Effect.result(
+           Effect.suspend(() =>
+-            askActed("evaluate", alice, approvedOnDoc, { id: "doc-1" }).pipe(
++            readLeaf("evaluate", alice, approvedOnDoc, { id: "doc-1" }).pipe(
+               Effect.provide(decisionHistoryFromEvents([row])),
+             ),
+           ),
+@@ -276,7 +276,7 @@ const readOf = (
+   leaf: LeafOf["HasActed"],
+   site: ReadSite,
+ ) =>
+-  Effect.result(askActed("evaluate", site.subject, leaf, site.resource)).pipe(
++  Effect.result(readLeaf("evaluate", site.subject, leaf, site.resource)).pipe(
+     Effect.provide(decisionHistoryFromEvents(events)),
+     Effect.map(Result.map(ACTED_ROWS.HasActed)),
+   );
+diff --git a/packages/core/test/LeafRowAgreement.test.ts b/packages/core/test/LeafRowAgreement.test.ts
+index 21dcbf8c821fd7d642c0d4e829ad79e9b45e3071..085006fbfa71d757a1181550896bc47a0e8d4ab8 100644
+--- a/packages/core/test/LeafRowAgreement.test.ts
++++ b/packages/core/test/LeafRowAgreement.test.ts
+@@ -22,7 +22,7 @@ import {
+ } from "../src/DecisionHistory.ts";
+ import type { ActedEventInput, ActedResult, DecisionHistory } from "../src/DecisionHistory.ts";
+ import { hasActed, hasNotActed, hasSignature } from "../src/Policy.ts";
+-import { askActed, askSignature } from "../src/PortAccess.ts";
++import { readLeaf } from "../src/PortAccess.ts";
+ import { PortReply } from "../src/PortDescription.ts";
+ import type { LeafOf, ReadSite } from "../src/PortDescription.ts";
+ import { scriptedPort } from "../src/PortDoubles.ts";
+@@ -145,7 +145,7 @@ const EXPECTED_SIGNATURE_OUTCOMES: ReadonlyArray<SignatureRow> = [
+ const failed = (error: { readonly _tag: string }) => ({ failure: error._tag });
+ 
+ const readSignatureThroughPort = (row: SignatureRow): Effect.Effect<SignatureRead> =>
+-  Effect.result(askSignature(row.site.subject, row.leaf, row.site.resource)).pipe(
++  Effect.result(readLeaf("evaluate", row.site.subject, row.leaf, row.site.resource)).pipe(
+     Effect.provide(signatureHistoryFromSignatures(row.signatures)),
+     Effect.map((result) =>
+       Result.match(result, {
+@@ -166,7 +166,7 @@ const readSignatureThroughJudgement = (row: SignatureRow): Effect.Effect<Signatu
+ const readSignatureThroughSpan = (row: SignatureRow): Effect.Effect<MatchedRead> =>
+   Effect.gen(function* () {
+     const spans: Array<Tracer.Span> = [];
+-    yield* Effect.result(askSignature(row.site.subject, row.leaf, row.site.resource)).pipe(
++    yield* Effect.result(readLeaf("evaluate", row.site.subject, row.leaf, row.site.resource)).pipe(
+       Effect.provide(
+         Layer.mergeAll(signatureHistoryFromSignatures(row.signatures), collectingTracer(spans)),
+       ),
+@@ -256,7 +256,7 @@ const storeOf = (row: ActedRow): Layer.Layer<DecisionHistory> =>
+     : decisionHistoryFromEvents(row.events);
+ 
+ const readActedThroughPort = (row: ActedRow): Effect.Effect<ActedRead> =>
+-  Effect.result(askActed("evaluate", row.site.subject, row.leaf, row.site.resource)).pipe(
++  Effect.result(readLeaf("evaluate", row.site.subject, row.leaf, row.site.resource)).pipe(
+     Effect.provide(storeOf(row)),
+     Effect.map((result) =>
+       Result.match(result, {
+@@ -282,7 +282,7 @@ const readActedThroughJudgement = (row: ActedRow): Effect.Effect<ActedRead | und
+ const readActedThroughSpan = (row: ActedRow): Effect.Effect<ActedResult | "absent"> =>
+   Effect.gen(function* () {
+     const spans: Array<Tracer.Span> = [];
+-    yield* Effect.result(askActed("evaluate", row.site.subject, row.leaf, row.site.resource)).pipe(
++    yield* Effect.result(readLeaf("evaluate", row.site.subject, row.leaf, row.site.resource)).pipe(
+       Effect.provide(Layer.mergeAll(storeOf(row), collectingTracer(spans))),
+     );
+     const span = spans.find((s) => s.name === decisionHistoryPort.span);
+diff --git a/packages/core/test/MissingResourceName.test.ts b/packages/core/test/MissingResourceName.test.ts
+index f315e06c9664a3460c8cbaff8317e700cf069938..26b66384e1e08ca4002d890c3884526582ed63f7 100644
+--- a/packages/core/test/MissingResourceName.test.ts
++++ b/packages/core/test/MissingResourceName.test.ts
+@@ -39,7 +39,7 @@ import { evaluate } from "../src/Evaluate.ts";
+ import { EvaluationIdLive } from "../src/EvaluationId.ts";
+ import type { EvaluationServices } from "../src/EvaluationServices.ts";
+ import type { Policy } from "../src/Policy.ts";
+-import { askActed, askRelationship, askSignature } from "../src/PortAccess.ts";
++import { readLeaf } from "../src/PortAccess.ts";
+ import type { ReadSite } from "../src/PortDescription.ts";
+ import { fixturePortsLayer } from "../src/Ports.ts";
+ import type { PortServices } from "../src/Ports.ts";
+@@ -491,12 +491,12 @@ const READS: {
+     resource: Resource | undefined,
+   ) => Effect.Effect<unknown, Refusal, PortServices>;
+ } = {
+-  HasActed: (leaf, resource) => askActed("evaluate", alice, leafOf("HasActed", leaf), resource),
++  HasActed: (leaf, resource) => readLeaf("evaluate", alice, leafOf("HasActed", leaf), resource),
+   HasNotActed: (leaf, resource) =>
+-    askActed("evaluate", alice, leafOf("HasNotActed", leaf), resource),
++    readLeaf("evaluate", alice, leafOf("HasNotActed", leaf), resource),
+   HasRelationship: (leaf, resource) =>
+-    askRelationship(alice, leafOf("HasRelationship", leaf), resource),
+-  HasSignature: (leaf, resource) => askSignature(alice, leafOf("HasSignature", leaf), resource),
++    readLeaf("evaluate", alice, leafOf("HasRelationship", leaf), resource),
++  HasSignature: (leaf, resource) => readLeaf("evaluate", alice, leafOf("HasSignature", leaf), resource),
+ };
+ 
+ const JUDGEMENTS: {
+diff --git a/packages/core/test/PortAccess.test.ts b/packages/core/test/PortAccess.test.ts
+index 90dd32c9d9fbf0fb84803ea2e6491323a5e64142..e06a56e35bb80a1c02335e9f4af3167a844a51d7 100644
+--- a/packages/core/test/PortAccess.test.ts
++++ b/packages/core/test/PortAccess.test.ts
+@@ -13,15 +13,7 @@ import { customPredicatePort } from "../src/CustomPredicate.ts";
+ import { decisionHistoryPort } from "../src/DecisionHistory.ts";
+ import { AttributeResolveError, MissingResourceId } from "../src/Errors.ts";
+ import { makeResourceId, makeSubjectId } from "../src/Identity.ts";
+-import {
+-  askActed,
+-  askCustom,
+-  askRelationship,
+-  askSignature,
+-  catchPortDefect,
+-  readAttribute,
+-  servePortRead,
+-} from "../src/PortAccess.ts";
++import { catchPortDefect, readLeaf, servePortRead } from "../src/PortAccess.ts";
+ import * as M from "../src/Matcher.ts";
+ import * as P from "../src/Policy.ts";
+ import { PortReply } from "../src/PortDescription.ts";
+@@ -151,88 +143,112 @@ describe("a read's defect error is its port description's", () => {
+   const failureOf = <A, E>(effect: Effect.Effect<A, E>) =>
+     Effect.map(Effect.result(effect), (r) => (r._tag === "Failure" ? r.failure : undefined));
+ 
+-  it.effect("AttributeResolver", () =>
+-    Effect.gen(function* () {
+-      const port = scriptedPort(attributeResolverPort, () => PortReply.die("dead"));
+-      const error = yield* failureOf(
+-        readAttribute("evaluate", alice, attributeLeaf("level")).pipe(
+-          Effect.provide(portsLayer({ AttributeResolver: port.layer })),
+-        ),
+-      );
+-      assert.deepStrictEqual(error, attributeResolverPort.defect([alice.id, "level"], dying));
+-    }));
+-
+-  it.effect("DecisionHistory", () =>
+-    Effect.gen(function* () {
+-      const port = scriptedPort(decisionHistoryPort, () => PortReply.throw("dead"));
+-      const error = yield* failureOf(
+-        askActed("toPredicate", alice, actedLeaf("approved", "Any"), undefined).pipe(
+-          Effect.provide(portsLayer({ DecisionHistory: port.layer })),
+-        ),
+-      );
+-      assert.deepStrictEqual(
+-        error,
+-        decisionHistoryPort.defect(
+-          [{ subjectId: alice.id, event: "approved", resourceId: undefined }],
+-          dying,
+-        ),
+-      );
+-    }));
+-
+-  it.effect("RelationshipResolver", () =>
+-    Effect.gen(function* () {
+-      const port = scriptedPort(relationshipResolverPort, () => PortReply.die("dead"));
+-      const error = yield* failureOf(
+-        askRelationship(alice, relationshipLeaf("owner", 3), DOC).pipe(
+-          Effect.provide(portsLayer({ RelationshipResolver: port.layer })),
+-        ),
+-      );
+-      assert.deepStrictEqual(
+-        error,
+-        relationshipResolverPort.defect(
++  /**
++   * One row per port-reading leaf tag, each its port's read under a port that
++   * dies or throws: the read is `readLeaf` for every row, and the row states the
++   * error its description builds.
++   */
++  const rows: ReadonlyArray<{
++    readonly tag: "HasAttribute" | "HasActed" | "HasRelationship" | "HasCustom" | "HasSignature";
++    readonly title: string;
++    readonly run: Effect.Effect<void>;
++  }> = [
++    {
++      tag: "HasAttribute",
++      title: "AttributeResolver",
++      run: Effect.gen(function* () {
++        const port = scriptedPort(attributeResolverPort, () => PortReply.die("dead"));
++        const error = yield* failureOf(
++          readLeaf("evaluate", alice, attributeLeaf("level"), undefined).pipe(
++            Effect.provide(portsLayer({ AttributeResolver: port.layer })),
++          ),
++        );
++        assert.deepStrictEqual(error, attributeResolverPort.defect([alice.id, "level"], dying));
++      }),
++    },
++    {
++      tag: "HasActed",
++      title: "DecisionHistory",
++      run: Effect.gen(function* () {
++        const port = scriptedPort(decisionHistoryPort, () => PortReply.throw("dead"));
++        const error = yield* failureOf(
++          readLeaf("toPredicate", alice, actedLeaf("approved", "Any"), undefined).pipe(
++            Effect.provide(portsLayer({ DecisionHistory: port.layer })),
++          ),
++        );
++        assert.deepStrictEqual(
++          error,
++          decisionHistoryPort.defect(
++            [{ subjectId: alice.id, event: "approved", resourceId: undefined }],
++            dying,
++          ),
++        );
++      }),
++    },
++    {
++      tag: "HasRelationship",
++      title: "RelationshipResolver",
++      run: Effect.gen(function* () {
++        const port = scriptedPort(relationshipResolverPort, () => PortReply.die("dead"));
++        const error = yield* failureOf(
++          readLeaf("evaluate", alice, relationshipLeaf("owner", 3), DOC).pipe(
++            Effect.provide(portsLayer({ RelationshipResolver: port.layer })),
++          ),
++        );
++        assert.deepStrictEqual(
++          error,
++          relationshipResolverPort.defect(
++            [{ subjectId: alice.id, relation: "owner", resourceId: doc, depth: 3 }],
++            dying,
++          ),
++        );
++        assert.deepStrictEqual(port.calls, [
+           [{ subjectId: alice.id, relation: "owner", resourceId: doc, depth: 3 }],
+-          dying,
+-        ),
+-      );
+-      assert.deepStrictEqual(port.calls, [
+-        [{ subjectId: alice.id, relation: "owner", resourceId: doc, depth: 3 }],
+-      ]);
+-    }));
+-
+-  it.effect("CustomPredicate, whose reason is still the rendered cause", () =>
+-    Effect.gen(function* () {
+-      const port = scriptedPort(customPredicatePort, () => PortReply.die("dead"));
+-      const error = yield* failureOf(
+-        askCustom(alice, customLeaf("isOwner", { strict: true }), DOC).pipe(
+-          Effect.provide(portsLayer({ CustomPredicate: port.layer })),
+-        ),
+-      );
+-      assert.strictEqual(error?._tag, "CustomPredicateError");
+-      if (error === undefined) return;
+-      assert.strictEqual(error.name, "isOwner");
+-      // `Cause.pretty` of the cause the port actually died with — which carries
+-      // the read's span annotations — so it is compared by what it must say
+-      // rather than byte for byte against a cause rebuilt here.
+-      assert.include(error.reason, "dead");
+-      assert.strictEqual(
+-        customPredicatePort.defect(["isOwner", alice, undefined, undefined], dying).reason,
+-        Cause.pretty(dying),
+-      );
+-    }));
++        ]);
++      }),
++    },
++    {
++      tag: "HasCustom",
++      title: "CustomPredicate, whose reason is still the rendered cause",
++      run: Effect.gen(function* () {
++        const port = scriptedPort(customPredicatePort, () => PortReply.die("dead"));
++        const error = yield* failureOf(
++          readLeaf("evaluate", alice, customLeaf("isOwner", { strict: true }), DOC).pipe(
++            Effect.provide(portsLayer({ CustomPredicate: port.layer })),
++          ),
++        );
++        assert.strictEqual(error?._tag, "CustomPredicateError");
++        if (error === undefined) return;
++        assert.strictEqual(error.name, "isOwner");
++        // `Cause.pretty` of the cause the port actually died with — which carries
++        // the read's span annotations — so it is compared by what it must say
++        // rather than byte for byte against a cause rebuilt here.
++        assert.include(error.reason, "dead");
++        assert.strictEqual(
++          customPredicatePort.defect(["isOwner", alice, undefined, undefined], dying).reason,
++          Cause.pretty(dying),
++        );
++      }),
++    },
++    {
++      tag: "HasSignature",
++      title: "SignatureHistory",
++      run: Effect.gen(function* () {
++        const port = scriptedPort(signatureHistoryPort, () => PortReply.die("dead"));
++        const error = yield* failureOf(
++          readLeaf("evaluate", alice, signatureLeaf("approved", undefined, "Resource"), DOC).pipe(
++            Effect.provide(portsLayer({ SignatureHistory: port.layer })),
++          ),
++        );
++        assert.deepStrictEqual(
++          error,
++          signatureHistoryPort.defect([{ subjectId: alice.id, resourceId: doc }], dying),
++        );
++      }),
++    },
++  ];
+ 
+-  it.effect("SignatureHistory", () =>
+-    Effect.gen(function* () {
+-      const port = scriptedPort(signatureHistoryPort, () => PortReply.die("dead"));
+-      const error = yield* failureOf(
+-        askSignature(alice, signatureLeaf("approved", undefined, "Resource"), DOC).pipe(
+-          Effect.provide(portsLayer({ SignatureHistory: port.layer })),
+-        ),
+-      );
+-      assert.deepStrictEqual(
+-        error,
+-        signatureHistoryPort.defect([{ subjectId: alice.id, resourceId: doc }], dying),
+-      );
+-    }));
++  for (const row of rows) it.effect(row.title, () => row.run);
+ });
+ 
+ /**
+@@ -253,7 +269,7 @@ describe("a read is one body, locally and served (ARCH-47)", () => {
+   const spansOfSignature = Effect.gen(function* () {
+     const store = scriptedPort(signatureHistoryPort, () => PortReply.answer(signed)).layer;
+     const localSpans: Array<Tracer.Span> = [];
+-    yield* askSignature(alice, signatureLeaf("approved", "manager", "Resource"), DOC).pipe(
++    yield* readLeaf("evaluate", alice, signatureLeaf("approved", "manager", "Resource"), DOC).pipe(
+       Effect.provide(Layer.mergeAll(portsLayer({ SignatureHistory: store }), collectingTracer(localSpans))),
+     );
+     const servedSpans: Array<Tracer.Span> = [];
+@@ -343,14 +359,14 @@ describe("a local read equals a served read, port by port (ARCH-47)", () => {
+       {
+         name: "readAttribute under evaluate",
+         interpreter: "evaluate",
+-        local: readAttribute("evaluate", alice, attributeLeaf("clearance")),
++        local: readLeaf("evaluate", alice, attributeLeaf("clearance"), undefined),
+         served: [aliceId, "clearance"],
+         answer: SECRET,
+       },
+       {
+         name: "readAttribute under toPredicate",
+         interpreter: "toPredicate",
+-        local: readAttribute("toPredicate", alice, attributeLeaf("clearance")),
++        local: readLeaf("toPredicate", alice, attributeLeaf("clearance"), undefined),
+         served: [aliceId, "clearance"],
+         answer: SECRET,
+       },
+@@ -359,21 +375,21 @@ describe("a local read equals a served read, port by port (ARCH-47)", () => {
+       {
+         name: "askActed, scope Any, under evaluate",
+         interpreter: "evaluate",
+-        local: askActed("evaluate", alice, actedLeaf("approved", "Any"), undefined),
++        local: readLeaf("evaluate", alice, actedLeaf("approved", "Any"), undefined),
+         served: [{ subjectId: aliceId, event: "approved", resourceId: undefined }],
+         answer: "Acted",
+       },
+       {
+         name: "askActed, scope Any, under toPredicate",
+         interpreter: "toPredicate",
+-        local: askActed("toPredicate", alice, actedLeaf("approved", "Any"), undefined),
++        local: readLeaf("toPredicate", alice, actedLeaf("approved", "Any"), undefined),
+         served: [{ subjectId: aliceId, event: "approved", resourceId: undefined }],
+         answer: "Acted",
+       },
+       {
+         name: "askActed, scope Resource",
+         interpreter: "evaluate",
+-        local: askActed("evaluate", alice, actedLeaf("approved", "Resource"), DOC),
++        local: readLeaf("evaluate", alice, actedLeaf("approved", "Resource"), DOC),
+         served: [{ subjectId: aliceId, event: "approved", resourceId: doc }],
+         answer: "Acted",
+       },
+@@ -382,7 +398,7 @@ describe("a local read equals a served read, port by port (ARCH-47)", () => {
+       {
+         name: "askRelationship",
+         interpreter: "evaluate",
+-        local: askRelationship(alice, relationshipLeaf("owner", 2), DOC),
++        local: readLeaf("evaluate", alice, relationshipLeaf("owner", 2), DOC),
+         served: [{ subjectId: aliceId, relation: "owner", resourceId: doc, depth: 2 }],
+         answer: "Related",
+       },
+@@ -391,7 +407,7 @@ describe("a local read equals a served read, port by port (ARCH-47)", () => {
+       {
+         name: "askCustom",
+         interpreter: "evaluate",
+-        local: askCustom(alice, customLeaf("isOwner", { strict: true }), DOC),
++        local: readLeaf("evaluate", alice, customLeaf("isOwner", { strict: true }), DOC),
+         served: ["isOwner", alice, { id: "doc-1" }, { strict: true }],
+         answer: true,
+       },
+@@ -400,7 +416,7 @@ describe("a local read equals a served read, port by port (ARCH-47)", () => {
+       {
+         name: "askSignature, scope Any",
+         interpreter: "evaluate",
+-        local: askSignature(alice, signatureLeaf("approved", "manager", "Any"), undefined),
++        local: readLeaf("evaluate", alice, signatureLeaf("approved", "manager", "Any"), undefined),
+         served: [
+           { subjectId: aliceId, resourceId: undefined, meaning: "approved", signerRole: "manager" },
+         ],
+@@ -409,7 +425,7 @@ describe("a local read equals a served read, port by port (ARCH-47)", () => {
+       {
+         name: "askSignature, scope Resource",
+         interpreter: "evaluate",
+-        local: askSignature(alice, signatureLeaf("approved", "manager", "Resource"), DOC),
++        local: readLeaf("evaluate", alice, signatureLeaf("approved", "manager", "Resource"), DOC),
+         served: [{ subjectId: aliceId, resourceId: doc, meaning: "approved", signerRole: "manager" }],
+         answer: signed,
+       },
+@@ -576,7 +592,7 @@ describe("a missing resource id still leaves its question on the span (D-07)", (
+       name: "askActed",
+       span: decisionHistoryPort.span,
+       asked: "approved",
+-      read: askActed("evaluate", alice, actedLeaf("approved", "Resource"), undefined),
++      read: readLeaf("evaluate", alice, actedLeaf("approved", "Resource"), undefined),
+       question: {
+         "qadi.subject_id": "alice",
+         "qadi.event": "approved",
+@@ -588,7 +604,7 @@ describe("a missing resource id still leaves its question on the span (D-07)", (
+       name: "askRelationship",
+       span: relationshipResolverPort.span,
+       asked: "owner",
+-      read: askRelationship(alice, relationshipLeaf("owner", 2), undefined),
++      read: readLeaf("evaluate", alice, relationshipLeaf("owner", 2), undefined),
+       question: {
+         "qadi.subject_id": "alice",
+         "qadi.relation": "owner",
+@@ -600,7 +616,7 @@ describe("a missing resource id still leaves its question on the span (D-07)", (
+       name: "askSignature",
+       span: signatureHistoryPort.span,
+       asked: "approved",
+-      read: askSignature(alice, signatureLeaf("approved", "manager", "Resource"), undefined),
++      read: readLeaf("evaluate", alice, signatureLeaf("approved", "manager", "Resource"), undefined),
+       question: {
+         "qadi.subject_id": "alice",
+         "qadi.meaning": "approved",
+@@ -686,8 +702,11 @@ describe("a scoped read reaches its port only with the id its leaf's scope calls
+     const reads: ReadonlyArray<
+       readonly [string, (resource: Record<string, unknown> | undefined) => Effect.Effect<unknown, unknown, PortServices>]
+     > = [
+-      ["askActed", (resource) => askActed("evaluate", alice, actedLeaf("approved", scope), resource)],
+-      ["askSignature", (resource) => askSignature(alice, signatureLeaf("approved", "manager", scope), resource)],
++      ["askActed", (resource) => readLeaf("evaluate", alice, actedLeaf("approved", scope), resource)],
++      [
++        "askSignature",
++        (resource) => readLeaf("evaluate", alice, signatureLeaf("approved", "manager", scope), resource),
++      ],
+     ];
+     for (const [name, ask] of reads) {
+       it.effect(`${name} at ${scope} scope`, () =>
+@@ -730,7 +749,7 @@ describe("readAttribute consults the resolver only for a key the subject does no
+     Effect.gen(function* () {
+       const subject = makeSubject({ id: "u-1", roles: [], permissions: [], attributes });
+       const port = scriptedPort(attributeResolverPort, () => PortReply.answer("resolved"));
+-      const value = yield* readAttribute("evaluate", subject, attributeLeaf(name)).pipe(
++      const value = yield* readLeaf("evaluate", subject, attributeLeaf(name), undefined).pipe(
+         Effect.provide(portsLayer({ AttributeResolver: port.layer })),
+       );
+       return { subject, value, calls: port.calls };
+diff --git a/packages/core/test/PortAccess.tst.ts b/packages/core/test/PortAccess.tst.ts
+index e51bd204f7d207a39f245a10705afd6ce87f787a..308d695dde2d67fdfc83325544407a5121ff12f6 100644
+--- a/packages/core/test/PortAccess.tst.ts
++++ b/packages/core/test/PortAccess.tst.ts
+@@ -7,10 +7,11 @@
+  * and what each read does take with `toBeCallableWith`: the leaf it answers
+  * (`LeafOf`), and the resource where the request needs one.
+  *
+- * It also pins what each read answers for a call, its error channel included:
+- * an `Any`-scoped acted leaf cannot fail with `MissingResourceId`, and the
+- * relationship, custom and signature reads admit no translator, because they
+- * take no interpreter.
++ * Every read is `readLeaf`, typed by the leaf it is given. It also pins what
++ * each read answers for a call, its error channel included: an `Any`-scoped
++ * acted leaf cannot fail with `MissingResourceId`, and a relationship, custom
++ * or signature leaf admits no translator, because its read admits only the
++ * evaluator.
+  */
+ import type * as Effect from "effect/Effect";
+ import { expect, test } from "tstyche";
+@@ -26,13 +27,7 @@ import type {
+   RelationshipResolveError,
+   SignatureHistoryUnavailable,
+ } from "../src/Errors.ts";
+-import {
+-  askActed,
+-  askCustom,
+-  askRelationship,
+-  askSignature,
+-  readAttribute,
+-} from "../src/PortAccess.ts";
++import { readLeaf } from "../src/PortAccess.ts";
+ import type { AnyActedLeaf } from "../src/PortAccess.ts";
+ import type { LeafOf } from "../src/PortDescription.ts";
+ import type { RelatedResult, RelationshipResolver } from "../src/RelationshipResolver.ts";
+@@ -51,101 +46,105 @@ declare const signatureLeaf: LeafOf["HasSignature"];
+ declare const anyActedLeaf: AnyActedLeaf;
+ 
+ /**
+- * A read's parameters with its result dropped. The reads return an `Effect`.
+- * tstyche compiles under `tsconfig.tstyche.json`, where `floatingEffect` is off, so
+- * a bare `not.toBeCallableWith` on a read could fail there; the form stays because
+- * it states the refusal through the parameter type, so it holds whichever way
+- * `floatingEffect` is set, including `pnpm typecheck`'s compile with the rule on.
++ * A read's call with its result dropped and its type parameter kept. The read
++ * returns an `Effect`. tstyche compiles under `tsconfig.tstyche.json`, where
++ * `floatingEffect` is off, so a bare `not.toBeCallableWith` on a read could fail
++ * there; this form states the refusal through the parameter types, so it holds
++ * whichever way `floatingEffect` is set, including `pnpm typecheck`'s compile with
++ * the rule on. The leaf's type parameter survives it, so each pin's arguments are
++ * inferred at the call as a caller's are.
+  */
+-type Params<F> = F extends (...args: infer A) => unknown ? (...args: A) => void : never;
++declare const paramsOf: <A extends ReadonlyArray<unknown>>(
++  f: (...args: A) => unknown,
++) => (...args: A) => void;
+ 
+ test("a signature read cannot be called with loose strings", () => {
+-  expect<Params<typeof askSignature>>().type.not.toBeCallableWith(subject, "approved", "manager", "Resource", undefined);
++  expect(paramsOf(readLeaf)).type.not.toBeCallableWith("evaluate", subject, "approved", "manager", "Resource", undefined);
+ });
+ 
+ test("a signature read is called with its leaf and the resource", () => {
+-  expect<Params<typeof askSignature>>().type.toBeCallableWith(subject, signatureLeaf, resource);
++  expect(paramsOf(readLeaf)).type.toBeCallableWith("evaluate", subject, signatureLeaf, resource);
+ });
+ 
+ test("a signature read admits no translator", () => {
+-  expect<Params<typeof askSignature>>().type.not.toBeCallableWith("toPredicate", subject, signatureLeaf, resource);
++  expect(paramsOf(readLeaf)).type.not.toBeCallableWith("toPredicate", subject, signatureLeaf, resource);
+ });
+ 
+ test("a relationship read cannot be called with loose strings", () => {
+-  expect<Params<typeof askRelationship>>().type.not.toBeCallableWith(subject, "owner", undefined, 2);
++  expect(paramsOf(readLeaf)).type.not.toBeCallableWith("evaluate", subject, "owner", undefined, 2);
+ });
+ 
+ test("a relationship read is called with its leaf and the resource", () => {
+-  expect<Params<typeof askRelationship>>().type.toBeCallableWith(subject, relationshipLeaf, resource);
++  expect(paramsOf(readLeaf)).type.toBeCallableWith("evaluate", subject, relationshipLeaf, resource);
+ });
+ 
+ test("a relationship read admits no translator", () => {
+-  expect<Params<typeof askRelationship>>().type.not.toBeCallableWith("toPredicate", subject, relationshipLeaf, resource);
++  expect(paramsOf(readLeaf)).type.not.toBeCallableWith("toPredicate", subject, relationshipLeaf, resource);
+ });
+ 
+ test("an acted read cannot be called with loose strings", () => {
+-  expect<Params<typeof askActed>>().type.not.toBeCallableWith("evaluate", subject, "approved", undefined);
+-  expect<Params<typeof askActed>>().type.not.toBeCallableWith("toPredicate", subject, "approved");
++  expect(paramsOf(readLeaf)).type.not.toBeCallableWith("evaluate", subject, "approved", undefined);
++  expect(paramsOf(readLeaf)).type.not.toBeCallableWith("toPredicate", subject, "approved");
+ });
+ 
+ test("an acted read takes the interpreter first, then either acted leaf and the resource", () => {
+-  expect<Params<typeof askActed>>().type.toBeCallableWith("evaluate", subject, actedLeaf, resource);
+-  expect<Params<typeof askActed>>().type.toBeCallableWith("toPredicate", subject, notActedLeaf, undefined);
++  expect(paramsOf(readLeaf)).type.toBeCallableWith("evaluate", subject, actedLeaf, resource);
++  expect(paramsOf(readLeaf)).type.toBeCallableWith("toPredicate", subject, notActedLeaf, undefined);
+ });
+ 
+ test("an attribute read cannot be called with loose strings", () => {
+-  expect<Params<typeof readAttribute>>().type.not.toBeCallableWith("evaluate", subject, "level");
++  expect(paramsOf(readLeaf)).type.not.toBeCallableWith("evaluate", subject, "level", undefined);
+ });
+ 
+ test("an attribute read takes the interpreter first, then its leaf", () => {
+-  expect<Params<typeof readAttribute>>().type.toBeCallableWith("evaluate", subject, attributeLeaf);
+-  expect<Params<typeof readAttribute>>().type.toBeCallableWith("toPredicate", subject, attributeLeaf);
++  expect(paramsOf(readLeaf)).type.toBeCallableWith("evaluate", subject, attributeLeaf, undefined);
++  expect(paramsOf(readLeaf)).type.toBeCallableWith("toPredicate", subject, attributeLeaf, undefined);
+ });
+ 
+ test("a custom read cannot be called with loose strings", () => {
+-  expect<Params<typeof askCustom>>().type.not.toBeCallableWith(subject, undefined, "isOwner", {});
++  expect(paramsOf(readLeaf)).type.not.toBeCallableWith("evaluate", subject, undefined, "isOwner", {});
+ });
+ 
+ test("a custom read is called with its leaf and the resource", () => {
+-  expect<Params<typeof askCustom>>().type.toBeCallableWith(subject, customLeaf, resource);
++  expect(paramsOf(readLeaf)).type.toBeCallableWith("evaluate", subject, customLeaf, resource);
+ });
+ 
+ test("a custom read admits no translator", () => {
+-  expect<Params<typeof askCustom>>().type.not.toBeCallableWith("toPredicate", subject, customLeaf, resource);
++  expect(paramsOf(readLeaf)).type.not.toBeCallableWith("toPredicate", subject, customLeaf, resource);
+ });
+ 
+ test("an acted read of an Any-scoped leaf cannot fail for a missing resource id", () => {
+-  expect(askActed("toPredicate", subject, anyActedLeaf, undefined)).type.toBe<
++  expect(readLeaf("toPredicate", subject, anyActedLeaf, undefined)).type.toBe<
+     Effect.Effect<ActedResult, DecisionHistoryUnavailable, DecisionHistory>
+   >();
+ });
+ 
+ test("an acted read of either scope can fail for a missing resource id", () => {
+-  expect(askActed("evaluate", subject, actedLeaf, resource)).type.toBe<
++  expect(readLeaf("evaluate", subject, actedLeaf, resource)).type.toBe<
+     Effect.Effect<ActedResult, DecisionHistoryUnavailable | MissingResourceId, DecisionHistory>
+   >();
+ });
+ 
+ test("an attribute read answers the value and fails only as its resolver does", () => {
+-  expect(readAttribute("evaluate", subject, attributeLeaf)).type.toBe<
++  expect(readLeaf("evaluate", subject, attributeLeaf, undefined)).type.toBe<
+     Effect.Effect<unknown, AttributeResolveError, AttributeResolver>
+   >();
+ });
+ 
+ test("a relationship read answers the relation and can fail for a missing resource id", () => {
+-  expect(askRelationship(subject, relationshipLeaf, resource)).type.toBe<
++  expect(readLeaf("evaluate", subject, relationshipLeaf, resource)).type.toBe<
+     Effect.Effect<RelatedResult, MissingResourceId | RelationshipResolveError, RelationshipResolver>
+   >();
+ });
+ 
+ test("a custom read answers a boolean and cannot fail for a missing resource id", () => {
+-  expect(askCustom(subject, customLeaf, resource)).type.toBe<
++  expect(readLeaf("evaluate", subject, customLeaf, resource)).type.toBe<
+     Effect.Effect<boolean, CustomPredicateError, CustomPredicate>
+   >();
+ });
+ 
+ test("a signature read answers the signatures and can fail for a missing resource id", () => {
+-  expect(askSignature(subject, signatureLeaf, resource)).type.toBe<
++  expect(readLeaf("evaluate", subject, signatureLeaf, resource)).type.toBe<
+     Effect.Effect<ReadonlyArray<Signature>, MissingResourceId | SignatureHistoryUnavailable, SignatureHistory>
+   >();
+ });
+diff --git a/packages/core/test/PortFacts.characterisation.test.ts b/packages/core/test/PortFacts.characterisation.test.ts
+index 24e30fbff62ab395203adad9bf65e4e31dae9d6e..7009c959fc62c928db85fe14839655658c584076 100644
+--- a/packages/core/test/PortFacts.characterisation.test.ts
++++ b/packages/core/test/PortFacts.characterisation.test.ts
+@@ -55,7 +55,7 @@ import {
+   tabulatePorts,
+ } from "../src/index.ts";
+ import type { PortName, Resource } from "../src/index.ts";
+-import { askActed, askRelationship, askSignature } from "../src/PortAccess.ts";
++import { readLeaf } from "../src/PortAccess.ts";
+ import * as M from "../src/Matcher.ts";
+ import * as P from "../src/Policy.ts";
+ import { collectingTracer, isolatedMetrics, leafOf } from "./helpers.ts";
+@@ -565,7 +565,7 @@ describe("a scoped read at every site", () => {
+       const port = scriptedPort(PORTS.RelationshipResolver, () => PortReply.answer("Related"));
+       return Effect.map(
+         Effect.result(
+-          askRelationship(alice, leafOf("HasRelationship", P.hasRelationship("owner", { depth: 2 })), resource).pipe(
++          readLeaf("evaluate", alice, leafOf("HasRelationship", P.hasRelationship("owner", { depth: 2 })), resource).pipe(
+             Effect.provide(port.layer),
+           ),
+         ),
+@@ -577,7 +577,7 @@ describe("a scoped read at every site", () => {
+       const scope = route.scope ?? "Resource";
+       return Effect.map(
+         Effect.result(
+-          askActed(route.interpreter, alice, leafOf("HasActed", P.hasActed("approved", { scope })), resource).pipe(
++          readLeaf(route.interpreter, alice, leafOf("HasActed", P.hasActed("approved", { scope })), resource).pipe(
+             Effect.provide(port.layer),
+           ),
+         ),
+@@ -589,7 +589,7 @@ describe("a scoped read at every site", () => {
+       const scope = route.scope ?? "Resource";
+       return Effect.map(
+         Effect.result(
+-          askActed(route.interpreter, alice, leafOf("HasNotActed", P.hasNotActed("approved", { scope })), resource).pipe(
++          readLeaf(route.interpreter, alice, leafOf("HasNotActed", P.hasNotActed("approved", { scope })), resource).pipe(
+             Effect.provide(port.layer),
+           ),
+         ),
+@@ -601,7 +601,8 @@ describe("a scoped read at every site", () => {
+       const scope = route.scope ?? "Resource";
+       return Effect.map(
+         Effect.result(
+-          askSignature(
++          readLeaf(
++            "evaluate",
+             alice,
+             leafOf("HasSignature", P.hasSignature("approved", { scope, signerRole: "manager" })),
+             resource,
+diff --git a/packages/core/test/PortRemote.test.ts b/packages/core/test/PortRemote.test.ts
+index 1c098ed64994aa1ecea41faca2091a0988c31748..6fb10d7d2f3c5d590acada7b3880fa6f82ebd29a 100644
+--- a/packages/core/test/PortRemote.test.ts
++++ b/packages/core/test/PortRemote.test.ts
+@@ -36,7 +36,7 @@ import { answerRemotely, askRemotely, remotePorts, servingFor } from "../src/Por
+ import type { PortServing, PortServingOf } from "../src/PortServing.ts";
+ import { RemotePortFailure } from "../src/PortWire.ts";
+ import type { PortWireReply } from "../src/PortWire.ts";
+-import { askSignature, servePortRead } from "../src/PortAccess.ts";
++import { readLeaf, servePortRead } from "../src/PortAccess.ts";
+ import { forEveryPort, PORTS, portsLayer, tabulatePorts } from "../src/Ports.ts";
+ import type { AnswerOf, ArgsOf, DescriptionOf, PortServices, PortTypes, ServiceOf } from "../src/Ports.ts";
+ import { RelationshipResolverNever } from "../src/RelationshipResolver.ts";
+@@ -390,7 +390,7 @@ describe("a signature question asked remotely (PORT-04)", () => {
+       "HasSignature",
+       P.hasSignature(meaning, signerRole === undefined ? {} : { signerRole }),
+     );
+-    return askSignature(alice, leaf, { id: "doc-1" }).pipe(
++    return readLeaf("evaluate", alice, leaf, { id: "doc-1" }).pipe(
+       Effect.provide(
+         Layer.mergeAll(
+           Layer.succeed(SignatureHistory, askRemotely(PORTS.SignatureHistory, send)),
+@@ -453,7 +453,8 @@ describe("a malformed signature answer from a store is never a defect (WR-01)",
+   it.effect("a local read fails with the port's typed error", () =>
+     Effect.gen(function* () {
+       const result = yield* Effect.result(
+-        askSignature(
++        readLeaf(
++          "evaluate",
+           alice,
+           leafOf("HasSignature", P.hasSignature("approved", { signerRole: "manager" })),
+           { id: "doc-1" },
+diff --git a/packages/core/test/SignatureHistory.test.ts b/packages/core/test/SignatureHistory.test.ts
+index 0edfdbdaab305d02c8cc048bd98fb94cf5b116a8..156cf8b249763fa00a29cd39ed6c8eae07e03713 100644
+--- a/packages/core/test/SignatureHistory.test.ts
++++ b/packages/core/test/SignatureHistory.test.ts
+@@ -13,7 +13,7 @@ import { SignatureHistoryUnavailable } from "../src/Errors.ts";
+ import type { MissingResourceId } from "../src/Errors.ts";
+ import { makeResourceId, makeSubjectId } from "../src/Identity.ts";
+ import { hasSignature } from "../src/Policy.ts";
+-import { askSignature } from "../src/PortAccess.ts";
++import { readLeaf } from "../src/PortAccess.ts";
+ import { scriptedPort } from "../src/PortDoubles.ts";
+ import { describeKeyRefusal, KeyRefusal, PortReply } from "../src/PortDescription.ts";
+ import type { LeafOf, ReadSite } from "../src/PortDescription.ts";
+@@ -325,7 +325,7 @@ its cause, never dying",
+         if (Result.isSuccess(refusal)) return assert.fail("the key admitted the request");
+ 
+         const result = yield* Effect.result(
+-          askSignature(subject, leaf, undefined).pipe(
++          readLeaf("evaluate", subject, leaf, undefined).pipe(
+             Effect.provide(signatureHistoryFromSignatures([])),
+           ),
+         );
+@@ -372,7 +372,7 @@ const readOf = (
+   leaf: LeafOf["HasSignature"],
+   site: ReadSite,
+ ) =>
+-  Effect.result(askSignature(site.subject, leaf, site.resource)).pipe(
++  Effect.result(readLeaf("evaluate", site.subject, leaf, site.resource)).pipe(
+     Effect.provide(signatureHistoryFromSignatures(rows)),
+     Effect.map(Result.map((signatures) => signatureOutcomeOf(leaf, signatures))),
+   );
+diff --git a/scripts/check-house-style.mjs b/scripts/check-house-style.mjs
+index f73f30df47760ef952cf37d89f2b567036673a3f..5e9098146fd333597c8abe765aed123c78372954 100755
+--- a/scripts/check-house-style.mjs
++++ b/scripts/check-house-style.mjs
+@@ -525,8 +525,8 @@ const HAS_CUSTOM_EXEMPT_PREFIXES = ["packages/core/src/", "packages/testing/src/
+  * no friction becomes the default, so a new `Effect.fnUntraced` call site
+  * anywhere is a conscious, reviewed edit to this list and to AGENTS.md §5's
+  * table, not a convention left to be remembered. The port reads in
+- * `PortAccess.ts` (`readAttribute` and the `resolveAttribute` span under it,
+- * `askActed`, `askRelationship`, `askCustom`, `askSignature`) and the root
++ * `PortAccess.ts` (`LEAF_READS`, one `Effect.fn` per port read through
++ * `readLeaf`, and the `resolveAttribute` span under its attribute entry) and the root
+  * `evaluate` are deliberately **not** in this budget — ADR-QD-051 keeps those
+  * traced as product observability, not incidental cost — and neither is
+  * `readScoped`, a plain function that opens no span of its own (ARCH-70,
