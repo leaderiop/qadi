@@ -134,6 +134,11 @@ const DETECTED = new Set(["Killed", "Timeout"]);
 const OPEN = new Set(["Survived", "NoCoverage"]);
 /** The statuses that keep a file from closing clean: a timeout is detected, yet it is not a kill by a test. */
 const UNCLEAN = new Set(["Survived", "NoCoverage", "Timeout"]);
+/**
+ * How Stryker's status reason opens for a RuntimeError mutant that broke the suite before any test ran (a module-scope mutant that
+ * makes a test file fail to import): the suite cannot load, so the mutant is detected. A RuntimeError with any other reason is not.
+ */
+const OUTSIDE_TEST_RUN = "An error occurred outside of a test run";
 const METRICS = ["lines", "functions", "branches", "statements"];
 const SUBJECTS = {
   base: "docs(98-01): record the mutation base",
@@ -273,8 +278,10 @@ const relPath = (file) => (isAbsolute(file) ? relative(process.cwd(), file) : fi
 /**
  * Each file's counts and its mutants from a parsed Stryker report holding exactly `files`, and the reasons it cannot be read.
  * `valid` is every detected mutant (Killed or Timeout) plus the Survived and NoCoverage ones; `open` holds each Survived,
- * NoCoverage or Timeout mutant, the ones that keep a file from closing clean; `killedMutants` holds each Killed one (kept in the
- * record only for the static close, where the Ignored mutants of the normal close are looked up). Pure; `source` is checked by `tally`.
+ * NoCoverage or Timeout mutant, the ones that keep a file from closing clean; `killedMutants` holds each Killed one and
+ * `runtimeErrorMutants` each RuntimeError one, with `outsideTestRun` when its status reason says the suite could not load (both
+ * kept in the record only for the static close, where the Ignored mutants of the normal close are looked up). Pure; `source` is
+ * checked by `tally`.
  */
 export const classify = (report, files) => {
   const byFile = {};
@@ -284,11 +291,13 @@ export const classify = (report, files) => {
   const out = {};
   for (const file of files) {
     const lines = (byFile[file].source ?? "").split("\n");
-    const all = (byFile[file].mutants ?? []).map((m) => ({ status: m.status, mutator: m.mutatorName, replacement: m.replacement, line: m.location.start.line, column: m.location.start.column, lineText: (lines[m.location.start.line - 1] ?? "").trim() }));
+    const shapeOf = (m) => ({ status: m.status, mutator: m.mutatorName, replacement: m.replacement, line: m.location.start.line, column: m.location.start.column, lineText: (lines[m.location.start.line - 1] ?? "").trim() });
+    const all = (byFile[file].mutants ?? []).map(shapeOf);
+    const runtimeErrorMutants = (byFile[file].mutants ?? []).filter((m) => m.status === "RuntimeError").map((m) => ({ ...shapeOf(m), outsideTestRun: typeof m.statusReason === "string" && m.statusReason.startsWith(OUTSIDE_TEST_RUN) }));
     const count = (status) => all.filter((m) => m.status === status).length;
     const detected = all.filter((m) => DETECTED.has(m.status)).length;
     const counted = all.filter((m) => OPEN.has(m.status)).length;
-    out[file] = { killed: count("Killed"), survived: count("Survived"), noCoverage: count("NoCoverage"), timeout: count("Timeout"), ignored: count("Ignored"), detected, valid: detected + counted, open: all.filter((m) => UNCLEAN.has(m.status)), ignoredMutants: all.filter((m) => m.status === "Ignored"), killedMutants: all.filter((m) => m.status === "Killed") };
+    out[file] = { killed: count("Killed"), survived: count("Survived"), noCoverage: count("NoCoverage"), timeout: count("Timeout"), ignored: count("Ignored"), detected, valid: detected + counted, open: all.filter((m) => UNCLEAN.has(m.status)), ignoredMutants: all.filter((m) => m.status === "Ignored"), killedMutants: all.filter((m) => m.status === "Killed"), runtimeErrorMutants };
   }
   return { out, bad: [] };
 };
@@ -306,7 +315,10 @@ const tally = (reportFile, files, withKilled) => {
     if (entry.source !== readFileSync(file, "utf8")) fail([`the report for ${file} is not the file on disk`]);
     console.log(`${file} ${out[file].detected} of ${out[file].valid} killed ${out[file].killed} survived ${out[file].survived} no coverage ${out[file].noCoverage} timeout ${out[file].timeout} ignored ${out[file].ignored}`);
     for (const m of out[file].open) console.log(`  ${m.status} ${file}:${m.line} ${m.mutator} -> ${m.replacement}  ${m.lineText}`);
-    if (!withKilled) delete out[file].killedMutants;
+    if (!withKilled) {
+      delete out[file].killedMutants;
+      delete out[file].runtimeErrorMutants;
+    }
   }
   return out;
 };
@@ -375,8 +387,9 @@ export const pooledFor = (verdict, pool) => (verdict === "lands" ? [...pool] : [
  * (at least two of them), which are compared as one pool, because the keyed read moves code between them and a per-file score
  * would read the move as a fall. Every file of `closeClean` holds no open mutant EQUIVALENT does not explain; no open mutant sits
  * on a line added or changed since the phase base (`diffs`) unless EQUIVALENT explains it; and every Ignored mutant of the
- * `normal` close (`normalClose`) on such a line is Killed in this close, or its static counterpart is an open mutant EQUIVALENT
- * explains.
+ * `normal` close (`normalClose`) on such a line is Killed in this close, or its static counterpart is a RuntimeError whose
+ * status reason says the suite could not load (`outsideTestRun`), or an open mutant EQUIVALENT explains. Each counterpart answers
+ * one Ignored mutant.
  */
 export const staticJudge = ({ baseFiles, closeFiles, normalClose, diffs }, files, log = console.log, { closeClean = [], equivalent = EQUIVALENT, pooled = [] } = {}) => {
   const bad = files.filter((file) => baseFiles[file] === undefined || closeFiles[file] === undefined || normalClose[file] === undefined).map((file) => `${file} is missing from a record`);
@@ -402,14 +415,20 @@ export const staticJudge = ({ baseFiles, closeFiles, normalClose, diffs }, files
     const added = addedLines(diffs[file] ?? "");
     for (const m of unexplained(closeFiles[file].open, file, equivalent).filter((x) => added.has(x.line) && !reported.has(x))) bad.push(`${file}:${m.line} has an open ${m.status} mutant on a line added or changed since the phase base: ${m.mutator} -> ${m.replacement}`);
     const killed = [...(closeFiles[file].killedMutants ?? [])];
+    const unloaded = (closeFiles[file].runtimeErrorMutants ?? []).filter((r) => r.outsideTestRun === true);
     for (const x of normalClose[file].ignoredMutants.filter((y) => added.has(y.line))) {
       const at = killed.findIndex((k) => same(k, x));
       if (at !== -1) {
         killed.splice(at, 1);
         continue;
       }
+      const stopped = unloaded.findIndex((u) => same(u, x));
+      if (stopped !== -1) {
+        unloaded.splice(stopped, 1);
+        continue;
+      }
       const counterpart = closeFiles[file].open.find((o) => same(o, x));
-      if (counterpart === undefined || unexplained([counterpart], file, equivalent).length > 0) bad.push(`${file}:${x.line} has an Ignored mutant on an added line the static close does not report Killed: ${x.mutator} -> ${x.replacement}`);
+      if (counterpart === undefined || unexplained([counterpart], file, equivalent).length > 0) bad.push(`${file}:${x.line} has an Ignored mutant on an added line the static close does not report Killed or stopping the suite loading: ${x.mutator} -> ${x.replacement}`);
     }
   }
   return bad;
@@ -717,7 +736,7 @@ const compare = () => {
   bad.push(...untouchedReasons({ baseFiles: staticBase.files, closeFiles: staticClose.files, diffs }, files, "static"));
   bad.push(...equivalentReasons(EQUIVALENT, [normalClose.files, staticClose.files]));
   if (bad.length > 0) fail(bad);
-  console.log("no file has an open mutant its base did not have, no open mutant sits on a line added or changed since the phase base, every untouched file closes equal to its base, every close-clean file is clean in both groups, every Ignored mutant on an added line is Killed when run static, and every score that fell lost only killed mutants");
+  console.log("no file has an open mutant its base did not have, no open mutant sits on a line added or changed since the phase base, every untouched file closes equal to its base, every close-clean file is clean in both groups, every Ignored mutant on an added line is Killed when run static or stops the suite loading, and every score that fell lost only killed mutants");
 };
 
 const coverageMode = (name) => {
@@ -880,6 +899,9 @@ const selfTest = () => {
     check("the counts of a report are its statuses", Object.values(classify({ files: { [F]: entryOf(raw("Killed", 1), raw("Timeout", 2), raw("Survived", 3), raw("NoCoverage", 3), raw("Ignored", 1)) } }, [F]).out[F]).slice(0, 5), [1, 1, 1, 1, 1]);
     const timed = classify({ files: { [F]: entryOf(raw("Killed", 1), raw("Timeout", 2), raw("Survived", 3)) } }, [F]).out[F];
     check("a Timeout mutant is detected and counted valid, and is open", [timed.detected, timed.valid, timed.open.map((x) => x.status)], [2, 3, ["Timeout", "Survived"]]);
+    const reasoned = (statusReason) => ({ ...raw("RuntimeError", 2), statusReason });
+    const runtime = classify({ files: { [F]: entryOf(reasoned("An error occurred outside of a test run: /tmp/x.ts failed to import"), reasoned("TypeError: x is not a function"), { ...raw("RuntimeError", 2) }) } }, [F]).out[F];
+    check("a RuntimeError mutant is listed with whether its reason says the suite could not load, and is neither open nor counted", [runtime.runtimeErrorMutants.map((x) => x.outsideTestRun), runtime.open.length, runtime.valid, runtime.killedMutants.length], [[true, false, false], 0, 0, 0]);
     check("a Killed mutant is neither open nor counted against the score, and is listed", [classify({ files: held([F]) }, [F]).out[F].open, classify({ files: held([F]) }, [F]).out[F].killedMutants.length], [[], 1]);
     for (const [name, config, ignoreStatic, wanted] of [
       ["a report made with the files and the group's ignoreStatic is accepted", { mutate: names, ignoreStatic: true }, true, 0],
@@ -1065,6 +1087,11 @@ const selfTest = () => {
     check("an Ignored normal mutant on an added line that the static close does not hold fails", srun({ ...withIgnored, closeFiles: { [F]: file(5, 5), [S]: file(5, 5) } }), 1);
     check("an Ignored normal mutant on an added line that is Survived passes when an equivalent entry names it", srun({ ...withIgnored, closeFiles: { [F]: file(5, 6, [m("Survived", 31)]), [S]: file(5, 5) } }, { equivalent: [{ file: F, mutatorName: "StringLiteral", replacement: '""', lineText: "const a = 1;", reason: "r" }] }), 0);
     check("an Ignored normal mutant on a line the phase did not add needs no static counterpart", srun({ ...withIgnored, diffs: { [F]: "@@ -0,0 +50,2 @@\n+a\n+b\n" }, closeFiles: { [F]: file(5, 5), [S]: file(5, 5) } }), 0);
+    const stoppedBy = (outsideTestRun) => ({ ...m("RuntimeError", 31), outsideTestRun });
+    check("an Ignored normal mutant on an added line that stops the static suite loading passes", srun({ ...withIgnored, closeFiles: { [F]: { ...file(5, 5), runtimeErrorMutants: [stoppedBy(true)] }, [S]: file(5, 5) } }), 0);
+    check("an Ignored normal mutant on an added line that is a static RuntimeError for another reason fails", srun({ ...withIgnored, closeFiles: { [F]: { ...file(5, 5), runtimeErrorMutants: [stoppedBy(false)] }, [S]: file(5, 5) } }), 1);
+    check("an Ignored normal mutant on an added line with no static counterpart fails though another mutant stops the suite loading", srun({ ...withIgnored, closeFiles: { [F]: { ...file(5, 5), runtimeErrorMutants: [{ ...stoppedBy(true), replacement: "x" }] }, [S]: file(5, 5) } }), 1);
+    check("two Ignored normal mutants on added lines need two counterparts that stop the suite loading", srun({ ...withIgnored, diffs: { [F]: "@@ -0,0 +30,3 @@\n+a\n+b\n+c\n" }, normalClose: { [F]: file(5, 5, [], [m("Ignored", 31), m("Ignored", 32)]), [S]: file(0, 0) }, closeFiles: { [F]: { ...file(5, 5), runtimeErrorMutants: [stoppedBy(true)] }, [S]: file(5, 5) } }), 1);
     check("two Ignored normal mutants on added lines need two Killed counterparts", srun({ ...withIgnored, diffs: { [F]: "@@ -0,0 +30,3 @@\n+a\n+b\n+c\n" }, normalClose: { [F]: file(5, 5, [], [m("Ignored", 31), m("Ignored", 32)]), [S]: file(0, 0) }, closeFiles: { [F]: file(6, 6, [], [], [m("Killed", 31)]), [S]: file(5, 5) } }), 1);
     check("a file missing from the static record fails", srun({ baseFiles: baseS, closeFiles: { [F]: file(1, 1) } }), 1);
     check("the static survivors are listed by file, line text and mutator", staticSurvivors({ [F]: file(1, 2, [m("Survived", 3)]) }), [{ file: F, line: 3, lineText: "const a = 1;", mutator: "StringLiteral", replacement: '""', status: "Survived" }]);

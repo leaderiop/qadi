@@ -151,9 +151,9 @@ const ANCHOR = "96e3c47a";
 const TRAILER = "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>";
 const PLAN_SUBJECT = /^[a-z]+[(]98-[0-9]{2}[)]!?: /;
 /** What the first plan's table must be: its rows, and how many of them are required and how many optional. */
-const TABLE_SHAPE = { rows: 36, required: 28, optional: 8 };
+const TABLE_SHAPE = { rows: 37, required: 28, optional: 9 };
 /** The top-level places a table path may name: the repository's tracked layout, so a path outside it is a typo. */
-const LAYOUT_ROOTS = [".planning/phases/", "packages/", "spec/", "scripts/", ".changeset/", "apps/"];
+const LAYOUT_ROOTS = [".planning/phases/", "packages/", "spec/", "scripts/", ".changeset/", "apps/", "features/"];
 /** The root layout files: a bare one of these after a path stays at the repository root and takes no directory. */
 const LAYOUT_FILES = ["AGENTS.md", "package.json", "pnpm-lock.yaml", "stryker.config.mjs", "tsconfig.json", "tsconfig.base.json", "vitest.config.ts"];
 /** Set on a script run inside a clone, so it writes the evidence file of the main tree. */
@@ -199,6 +199,8 @@ const FIX_SUBJECT = "fix(98-12)!: a scoped read and its judgement fail typed wha
 const VERDICT_SUBJECT = "docs(98-13): record the keyed-read bench of record and the verdict";
 const KEYED_SUBJECT = "refactor(98-14): read every port leaf through one table keyed by its tag";
 const CORRECTION_SUBJECT = "chore(98-19): correct a phase judge after the review";
+/** The judge correction before the mutation close: its own row, since a subject has one commit and the 19 row is the review's. */
+const PRE_CLOSE_CORRECTION_SUBJECT = "chore(98-18): correct the phase judges before the mutation close";
 /** The review disposition's own commit: a metadata commit that holds the disposition file and nothing else. */
 const DISPOSITION_SUBJECT = "docs(98): record the review disposition";
 
@@ -330,7 +332,7 @@ const judgeTableShape = (rows, want = TABLE_SHAPE) => {
 const PHASE_COMMITS = tableOf(maybe(PLAN_ONE) ?? "");
 {
   const bad = judgeTableShape(PHASE_COMMITS);
-  const named = [WORKLOADS_SUBJECT, PINS_SUBJECT, NAME_ROWS_SUBJECT, SPIKE_SUBJECT, REFACTOR_SUBJECT, FIX_SUBJECT, VERDICT_SUBJECT, KEYED_SUBJECT, CORRECTION_SUBJECT];
+  const named = [WORKLOADS_SUBJECT, PINS_SUBJECT, NAME_ROWS_SUBJECT, SPIKE_SUBJECT, REFACTOR_SUBJECT, FIX_SUBJECT, VERDICT_SUBJECT, KEYED_SUBJECT, CORRECTION_SUBJECT, PRE_CLOSE_CORRECTION_SUBJECT];
   for (const s of named) if (!PHASE_COMMITS.some((r) => r.subject === s)) bad.push(`the script names a subject the table does not hold: ${s}`);
   if (bad.length > 0) fail([`${PLAN_ONE} does not give the phase's commit table:`, ...bad]);
 }
@@ -2857,6 +2859,17 @@ const runProofSteps = (sha, { red, install }) => {
   }
 };
 const proofBlock = (sha, subject, steps) => [`## ${subject}`, `- sha: ${sha}`, ...steps.map((s) => `- ${s.step}: exit ${s.code} | ${s.last}`), ""].join("\n");
+/** The ledger as it reads once `block` is recorded after `recorded`: the header first when the ledger is empty. Pure. */
+const proofRecordText = (recorded, block) => (recorded === "" ? `${PROOF_HEADER}\n${block}` : `${recorded}${joinBlock(recorded, block)}`);
+/**
+ * Reasons the block of `hit` may not be recorded, judged on the ledger as it would read with it (`recorded` plus `block`) against
+ * the commits it names: `hit`, the fix commit (whose position decides the RED exclusion, and whose block must then be in the
+ * ledger) and every commit a block of `recorded` is for. Pure.
+ */
+const judgeProofRecorded = (recorded, block, all, hit) => {
+  const named = new Set(proofBlocksOf(recorded).map((b) => b.subject));
+  return judgeProof(proofRecordText(recorded, block), all.filter((c) => c.sha === hit.sha || c.subject === FIX_SUBJECT || named.has(c.subject)));
+};
 /** Reasons a commit cannot be recorded: no code commit, not exactly one commit with the subject, the tree not at its content or dirty, a runner directory left, or its block already written. */
 const judgeProofRecord = ({ subject, hits, content, dirt, left, recorded }) => [
   ...(CODE_SUBJECTS.includes(subject) ? [] : [`${subject} is not a code commit of the phase table`]),
@@ -2884,10 +2897,9 @@ const proofRecord = (subject) => {
   const [hit] = hits;
   const steps = runProofSteps(hit.sha, { red: redExcluded(all, hit), install: hit.paths.includes(PACKAGE_INSTALL) });
   const block = proofBlock(hit.sha, subject, steps);
-  const verdict = judgeProof(block, all.filter((c) => c.sha === hit.sha || c.subject === FIX_SUBJECT));
+  const verdict = judgeProofRecorded(recorded, block, all, hit);
   if (verdict.length > 0) return fail([...steps.map((s) => `- ${s.step}: exit ${s.code} | ${s.last}`), ...verdict, "nothing was recorded"]);
-  if (recorded === "") writeFileSync(COMMITS_MD, `${PROOF_HEADER}\n${block}`);
-  else appendFileSync(COMMITS_MD, joinBlock(recorded, block));
+  writeFileSync(COMMITS_MD, proofRecordText(recorded, block));
   return console.log(`proof: ${subject}: ${steps.length} steps passed, recorded in ${D}98-COMMITS.md`);
 };
 const proofMode = (args) => {
@@ -3836,6 +3848,8 @@ const selfTest = () => {
   has("a row that is neither required nor optional fails", judgeTableShape(swap({ required: false, optional: false }), want), "not exactly one of required and optional");
   has("a path outside the tracked layout fails", judgeTableShape(swap({ paths: ["notes/a.md"] }), want), "outside the repository's tracked layout");
   for (const p of [`${D}x.md`, "packages/core/src/a.ts", "AGENTS.md", "spec/a.md", ".changeset/a.md", "scripts/a.mjs"]) eq(`${p} is a path of the tracked layout`, judgeTablePath(p), []);
+  eq("a path under features is of the tracked layout", judgeTablePath("features/features/port-calls/port-calls.steps.test.ts"), []);
+  eq("a path outside every layout root is still no path of the tracked layout", judgeTablePath("feature/x.ts").length, 1);
   for (const p of ["/etc/passwd", "../x", "packages/../x", "a/b", ""]) eq(`${JSON.stringify(p)} is no path of the tracked layout`, judgeTablePath(p).length, 1);
   eq("an earlier phase's subject is no plan commit and a breaking one is", [PLAN_SUBJECT.test("docs(95-01): x"), PLAN_SUBJECT.test("chore(98-12)!: x"), PLAN_SUBJECT.test("docs(97): x")], [false, true, false]);
 
@@ -4716,14 +4730,15 @@ const selfTest = () => {
   eq(
     "the reserved ids and the figures the later modes read are the phase's",
     [RESERVED_IDS, API_FIGURE, MADGE_BASE, RED_PHRASE, TABLE_SHAPE, ANCHOR, BRANCH, READ_BRANCHES],
-    [["ARCH-145", "ADR-QD-211", "CCR-QD-490", "BEH-QD-826", "BEH-QD-827", "BEH-QD-828", "BEH-QD-829", "BEH-QD-830", "INV-QD-441", "INV-QD-442"], "946", 244, "without a relation", { rows: 36, required: 28, optional: 8 }, "96e3c47a", "arch-wave-17", ["arch-wave-17", "arch-wave-16"]],
+    [["ARCH-145", "ADR-QD-211", "CCR-QD-490", "BEH-QD-826", "BEH-QD-827", "BEH-QD-828", "BEH-QD-829", "BEH-QD-830", "INV-QD-441", "INV-QD-442"], "946", 244, "without a relation", { rows: 37, required: 28, optional: 9 }, "96e3c47a", "arch-wave-17", ["arch-wave-17", "arch-wave-16"]],
   );
-  eq("the real table is the phase's: its rows, its required and optional rows, one row per subject", [PHASE_COMMITS.length, PHASE_COMMITS.filter((r) => r.required).length, PHASE_COMMITS.filter((r) => r.optional).length, new Set(PHASE_COMMITS.map((r) => r.subject)).size], [36, 28, 8, 36]);
+  eq("the real table is the phase's: its rows, its required and optional rows, one row per subject", [PHASE_COMMITS.length, PHASE_COMMITS.filter((r) => r.required).length, PHASE_COMMITS.filter((r) => r.optional).length, new Set(PHASE_COMMITS.map((r) => r.subject)).size], [37, 28, 9, 37]);
   eq("the real table's code rows are the workloads, the two base characterisations, the slice's two, the keyed landing and the kill commit", PHASE_COMMITS.filter((r) => r.code).map((r) => r.plan), ["07", "08", "08", "12", "12", "14", "18"]);
   eq("the real table's list references are the slice's two and the keyed landing's", PHASE_COMMITS.filter((r) => r.listRefs.length > 0).map((r) => [r.subject, r.listRefs.map((x) => basename(x))]), [[REFACTOR_SUBJECT, ["slice-refactor.files"]], [FIX_SUBJECT, ["slice-fix.files"]], [KEYED_SUBJECT, ["keyed-read.files"]]]);
   eq("the real table puts the base pins' AGENTS.md and the keyed landing's at the root", [PINS_SUBJECT, KEYED_SUBJECT].map((s) => PHASE_COMMITS.find((r) => r.subject === s).paths.includes(AGENTS_MD)), [true, true]);
   eq("the real table names every path in the tracked layout and every list reference a spike list", PHASE_COMMITS.flatMap((r) => [...r.paths, ...r.optionalPaths].flatMap((p) => judgeTablePath(p)).concat(r.listRefs.flatMap(judgeListRef))), []);
   eq("the real judge-correction row has the four judges as its optional paths", PHASE_COMMITS.find((r) => r.subject === CORRECTION_SUBJECT)?.optionalPaths.map((p) => basename(p)), ["98-check.mjs", "98-earlier-checks.mjs", "98-mutation.mjs", "98-01-PLAN.md"]);
+  eq("the real pre-close judge-correction row has the four judges as its optional paths, and comes before the 18 rows", [PHASE_COMMITS.find((r) => r.subject === PRE_CLOSE_CORRECTION_SUBJECT)?.optionalPaths.map((p) => basename(p)), PHASE_COMMITS.findIndex((r) => r.subject === PRE_CLOSE_CORRECTION_SUBJECT) === PHASE_COMMITS.findIndex((r) => r.plan === "18")], [["98-check.mjs", "98-earlier-checks.mjs", "98-mutation.mjs", "98-01-PLAN.md"], true]);
   eq("the held paths hold every package's source and manifest, the root manifests, the bench scripts, the house rules, the house-style script and the bench file", [...PACKAGES.flatMap((p) => [`packages/${p}/package.json`, `packages/${p}/src`]), "stryker.config.mjs", "package.json", "pnpm-lock.yaml", "scripts/bench", AGENTS_MD, HOUSE_STYLE, BENCH_FILE].filter((p) => !UNTOUCHED.includes(p)), []);
   eq("every other root Stryker configuration is held", ["stryker.config.mjs", "stryker.http.mjs", "stryker.devtools.mjs"].map((p) => STRYKER_CONFIG.test(p)).concat([STRYKER_CONFIG.test("stryker.config.ts"), STRYKER_CONFIG.test("scripts/stryker.x.mjs")]), [true, true, true, false, false]);
   eq("the packages named are the package directories of the repository", sorted(readdirSync("packages").filter((p) => existsSync(`packages/${p}/package.json`))), sorted(PACKAGES));
@@ -5033,6 +5048,16 @@ const selfTest = () => {
     has("proof: a surface difference is refused", judgeProof(proofText(block(pc[0], `-t ${RED_FILTER}`, false, { surface: "surface-diff: 1 difference" })), pc, pSubjects), "did not print surface-diff: equal");
     has("proof: a vitest step without the RED exclusion before the fix commit is refused", judgeProof(proofText(block(pc[0], "none", false)), pc, pSubjects), "the RED rows are excluded exactly before the fix commit");
     has("proof: a vitest step with the RED exclusion from the fix commit on is refused", judgeProof(proofText(undefined, block(pc[2], `-t ${RED_FILTER}`, true)), pc, pSubjects), "the RED rows are excluded exactly before the fix commit");
+    // proof --record: the new block is judged with the ledger it joins, so a commit after the fix needs the fix block there.
+    const later = { sha: hex("e"), subject: KEYED_SUBJECT, paths: [coreSrc("Walk.ts")] };
+    const recSubjects = [WORKLOADS_SUBJECT, FIX_SUBJECT, KEYED_SUBJECT];
+    const recAll = [...pc, later];
+    const recJudge = (recorded, blk) => judgeProof(proofRecordText(recorded, blk), recAll.filter((c) => c.sha === later.sha || c.subject === FIX_SUBJECT || proofBlocksOf(recorded).some((b) => b.subject === c.subject)), recSubjects);
+    eq("proof --record: a code commit after the fix, the fix block already in the ledger, is accepted", recJudge(proofText(), block(later, "none", false)), []);
+    has("proof --record: a code commit after the fix, the fix block in neither the ledger nor the new block, is refused", recJudge([PROOF_HEADER, block(pc[0], `-t ${RED_FILTER}`, false)].join("\n"), block(later, "none", false)), "holds 0 blocks");
+    eq("proof --record: the real judge of a later commit accepts the ledger holding the fix block", judgeProofRecorded(proofText(), block(later, "none", false), recAll, later), []);
+    has("proof --record: the real judge of a later commit refuses a ledger without the fix block", judgeProofRecorded([PROOF_HEADER, block(pc[0], `-t ${RED_FILTER}`, false)].join("\n"), block(later, "none", false), recAll, later), "holds 0 blocks");
+    eq("proof --record: the ledger reads the header, the recorded blocks and the new block, in that order", [proofRecordText("", "B").startsWith(PROOF_HEADER), proofRecordText("A\n", "B")], [true, "A\n\nB"]);
     has("proof: a commit touching the install script without its step is refused", judgeProof(proofText(undefined, block(pc[2], "none", false)), pc, pSubjects), "has no package-install step");
   }
 
