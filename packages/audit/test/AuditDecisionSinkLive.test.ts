@@ -3,6 +3,7 @@ import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Latch from "effect/Latch";
 import * as Layer from "effect/Layer";
+import * as Metric from "effect/Metric";
 import * as Result from "effect/Result";
 import * as Tracer from "effect/Tracer";
 import * as TestClock from "effect/testing/TestClock";
@@ -17,9 +18,11 @@ import {
   rules,
   SinkRecordNotEncodable,
 } from "@qadi/core";
-import { collectingLogger, qadiTestLayer, subjectWith } from "@qadi/testing";
+import { collectingLogger, isolatedMetrics, qadiTestLayer, subjectWith } from "@qadi/testing";
 import { decodeAuditEntry } from "../src/AuditEntry.ts";
 import { AuditDecisionSinkLive } from "../src/AuditDecisionSinkLive.ts";
+import type { AuditDecisionSinkOptions } from "../src/AuditDecisionSinkLive.ts";
+import { stagingBreakerTransitionsTotal, trailBreakerTransitionsTotal } from "../src/CircuitBreaker.ts";
 import { AuditPortReply } from "../src/AuditPortReply.ts";
 import { AuditTrailPortTest } from "../src/AuditTrailPortTest.ts";
 import { AuditStagingPortTest } from "../src/AuditStagingPortTest.ts";
@@ -852,5 +855,200 @@ describe("an audit row of a deny that could not be established (ADR-QD-214)", ()
       assert.strictEqual(outcome.decision._tag, "Deny");
       assert.strictEqual(outcome.decision.trace.undetermined, true);
       assert.strictEqual(outcome.decision.trace.reason, "rules[0] could not be established");
+    }));
+});
+
+describe("the staging breaker (ADR-QD-219)", () => {
+  const stageFails = AuditPortReply.Fail({ cause: "stage offline" });
+  const writeFails = AuditPortReply.Fail({ cause: "write offline" });
+  const record = (evaluationId: string) => decisionRecord({ evaluationId });
+  const pathsOf = (outcomes: ReadonlyArray<AuditWriteOutcome>): ReadonlyArray<string> =>
+    outcomes.map((o) => (o._tag === "Refused" ? o._tag : `${o._tag}/${o.staging._tag}`));
+
+  /** The sink over scripted ports (`staging` absent: not wired), collecting each outcome it reports. */
+  const sinkOver = (
+    trail: ReturnType<typeof AuditTrailPortTest>,
+    staging: ReturnType<typeof AuditStagingPortTest> | undefined,
+    options: AuditDecisionSinkOptions,
+  ) => {
+    const outcomes: Array<AuditWriteOutcome> = [];
+    const layer = Layer.provideMerge(
+      AuditDecisionSinkLive({ ...options, onOutcome: (o) => void outcomes.push(o) }),
+      staging === undefined ? trail.layer : Layer.mergeAll(trail.layer, staging.layer),
+    );
+    return { outcomes, layer };
+  };
+
+  /** Stage call 0 fails and opens staging at once; call 1 is held (the probe); later calls succeed. */
+  const probeScript = (held: Latch.Latch) => (_entry: unknown, call: number) =>
+    call === 0 ? stageFails : call === 1 ? AuditPortReply.Latch({ latch: held }) : undefined;
+
+  const opened = (frequency: Metric.FrequencyState): number => frequency.occurrences.get("Open") ?? 0;
+
+  it.effect(
+    "interrupting a record while its stage is the staging probe releases the claim, and the next window's record is the probe",
+    () =>
+      Effect.gen(function* () {
+        const held = yield* Latch.make();
+        const trail = AuditTrailPortTest();
+        const staging = AuditStagingPortTest({ stage: probeScript(held) });
+        const { outcomes, layer } = sinkOver(trail, staging, { failureThreshold: 1, resetTimeoutMs: 1000 });
+        yield* Effect.gen(function* () {
+          const sink = yield* DecisionSink;
+          yield* sink.record(record("opens"));
+          yield* TestClock.adjust("1 second");
+          const probe = yield* Effect.forkChild(sink.record(record("probe")));
+          yield* held.await;
+          yield* Fiber.interrupt(probe);
+          // The release reopened staging at this instant (BEH-QD-251), so a record at once is shed.
+          yield* sink.record(record("at-once"));
+          yield* TestClock.adjust("1 second");
+          yield* sink.record(record("next-window"));
+        }).pipe(Effect.provide(layer));
+        assert.deepStrictEqual(pathsOf(outcomes), ["Written/StageFailed", "Written/StageShed", "Written/Committed"]);
+        assert.strictEqual(staging.stageCalls().length, 3);
+      }),
+  );
+
+  it.effect("while one record's stage is the staging probe, a concurrent record's stage is shed", () =>
+    Effect.gen(function* () {
+      const held = yield* Latch.make();
+      const trail = AuditTrailPortTest();
+      const staging = AuditStagingPortTest({ stage: probeScript(held) });
+      const { outcomes, layer } = sinkOver(trail, staging, { failureThreshold: 1, resetTimeoutMs: 1000 });
+      yield* Effect.gen(function* () {
+        const sink = yield* DecisionSink;
+        yield* sink.record(record("opens"));
+        yield* TestClock.adjust("1 second");
+        const probe = yield* Effect.forkChild(sink.record(record("probe")));
+        yield* held.await;
+        yield* sink.record(record("concurrent"));
+        yield* Fiber.interrupt(probe);
+      }).pipe(Effect.provide(layer));
+      assert.deepStrictEqual(pathsOf(outcomes), ["Written/StageFailed", "Written/StageShed"]);
+      assert.strictEqual(staging.stageCalls().length, 2, "the concurrent record never reached the store");
+    }));
+
+  it.effect("the staging breaker opens at failureThreshold staging failures, not one before", () =>
+    Effect.gen(function* () {
+      const trail = AuditTrailPortTest();
+      const staging = AuditStagingPortTest({ stage: () => stageFails });
+      const { outcomes, layer } = sinkOver(trail, staging, { failureThreshold: 2 });
+      yield* Effect.gen(function* () {
+        const sink = yield* DecisionSink;
+        for (const id of ["a", "b", "c"]) yield* sink.record(record(id));
+      }).pipe(Effect.provide(layer));
+      assert.deepStrictEqual(pathsOf(outcomes), ["Written/StageFailed", "Written/StageFailed", "Written/StageShed"]);
+      assert.strictEqual(staging.stageCalls().length, 2);
+    }));
+
+  it.effect("a record at the staging reset is its probe; one a millisecond before is shed", () =>
+    Effect.gen(function* () {
+      const trail = AuditTrailPortTest();
+      const staging = AuditStagingPortTest({ stage: (_entry, call) => (call === 0 ? stageFails : undefined) });
+      const { outcomes, layer } = sinkOver(trail, staging, { failureThreshold: 1, resetTimeoutMs: 1000 });
+      yield* Effect.gen(function* () {
+        const sink = yield* DecisionSink;
+        yield* sink.record(record("opens"));
+        yield* TestClock.adjust("999 millis");
+        yield* sink.record(record("just-before"));
+        yield* TestClock.adjust("1 millis");
+        yield* sink.record(record("at-reset"));
+      }).pipe(Effect.provide(layer));
+      assert.deepStrictEqual(pathsOf(outcomes), ["Written/StageFailed", "Written/StageShed", "Written/Committed"]);
+    }));
+
+  it.effect("the two breakers move independently, each on its own metric", () =>
+    Effect.gen(function* () {
+      const scene = (stage: AuditPortReply | undefined, write: AuditPortReply | undefined) =>
+        Effect.gen(function* () {
+          const trail = AuditTrailPortTest({ write: (_entry, call) => (call === 0 ? write : undefined) });
+          const staging = AuditStagingPortTest({ stage: (_entry, call) => (call === 0 ? stage : undefined) });
+          const { outcomes, layer } = sinkOver(trail, staging, { failureThreshold: 1 });
+          const transitions = yield* isolatedMetrics(
+            Effect.gen(function* () {
+              const sink = yield* DecisionSink;
+              yield* sink.record(record("first"));
+              yield* sink.record(record("second"));
+              return {
+                trail: opened(yield* Metric.value(trailBreakerTransitionsTotal)),
+                staging: opened(yield* Metric.value(stagingBreakerTransitionsTotal)),
+              };
+            }).pipe(Effect.provide(layer)),
+          );
+          return { paths: pathsOf(outcomes), transitions, rows: trail.written().length };
+        });
+
+      const stagingOnly = yield* scene(stageFails, undefined);
+      assert.deepStrictEqual(stagingOnly.paths, ["Written/StageFailed", "Written/StageShed"]);
+      assert.deepStrictEqual(stagingOnly.transitions, { trail: 0, staging: 1 });
+      assert.strictEqual(stagingOnly.rows, 2, "the closed trail breaker kept writing");
+
+      const trailOnly = yield* scene(undefined, writeFails);
+      assert.deepStrictEqual(trailOnly.paths, ["WriteFailed/Staged", "Skipped/Staged"]);
+      assert.deepStrictEqual(trailOnly.transitions, { trail: 1, staging: 0 });
+
+      const both = yield* scene(stageFails, writeFails);
+      assert.deepStrictEqual(both.paths, ["WriteFailed/StageFailed", "Skipped/StageShed"]);
+      assert.deepStrictEqual(both.transitions, { trail: 1, staging: 1 });
+    }));
+
+  it.effect("a record stages, then writes, then commits", () =>
+    Effect.gen(function* () {
+      const calls: Array<string> = [];
+      const scripts = (writeAnswer: AuditPortReply | undefined) => ({
+        trail: AuditTrailPortTest({
+          write: () => {
+            calls.push("write");
+            return writeAnswer;
+          },
+        }),
+        staging: AuditStagingPortTest({
+          stage: () => {
+            calls.push("stage");
+            return undefined;
+          },
+          commit: () => {
+            calls.push("commit");
+            return undefined;
+          },
+        }),
+      });
+
+      const healthy = scripts(undefined);
+      yield* Effect.gen(function* () {
+        const sink = yield* DecisionSink;
+        yield* sink.record(record("one"));
+      }).pipe(Effect.provide(sinkOver(healthy.trail, healthy.staging, {}).layer));
+      assert.deepStrictEqual(calls, ["stage", "write", "commit"]);
+
+      calls.length = 0;
+      const failing = scripts(writeFails);
+      yield* Effect.gen(function* () {
+        const sink = yield* DecisionSink;
+        yield* sink.record(record("fails"));
+        calls.length = 0;
+        yield* sink.record(record("skipped"));
+      }).pipe(Effect.provide(sinkOver(failing.trail, failing.staging, { failureThreshold: 1 }).layer));
+      assert.deepStrictEqual(calls, ["stage"], "with the trail breaker open it stages only");
+    }));
+
+  it.effect("with no staging port, no staging breaker exists", () =>
+    Effect.gen(function* () {
+      const trail = AuditTrailPortTest({ write: () => writeFails });
+      const { outcomes, layer } = sinkOver(trail, undefined, { failureThreshold: 1 });
+      const staging = yield* isolatedMetrics(
+        Effect.gen(function* () {
+          const sink = yield* DecisionSink;
+          yield* sink.record(record("fails"));
+          yield* sink.record(record("skipped"));
+          return yield* Metric.value(stagingBreakerTransitionsTotal);
+        }).pipe(Effect.provide(layer)),
+      );
+      assert.deepStrictEqual(pathsOf(outcomes), ["WriteFailed/NotWired", "Skipped/NotWired"]);
+      assert.deepStrictEqual(
+        [...staging.occurrences.values()].filter((n) => n !== 0),
+        [],
+      );
     }));
 });
