@@ -256,4 +256,68 @@ Thirteen rows, read from the `[edge ...]` lines of plans 106-05, 106-06, 106-08,
 Tally: **13 rows, 12 covered, 1 flagged and unresolved (STAGE-04 unclassified), 0 residual.** The assumption flagged in scan 5
 (the two re-rendered old-text lines) is an AX-08 reading, not an edge.
 
-<!-- gsd:gate -->
+## Gate
+
+Precondition: `git status --porcelain` showed only ` M .planning/config.json` and `?? .planning/state.json`, and `pgrep -f "vitest|stryker"` printed nothing. The tree was at `ed70dae7` (`docs(106-12): scan the phase's whole diff and tally its requirements`), after the last commit of the phase's code, spec, documentation and records; the gate changed no tracked file (`git status --porcelain` after it was the same two lines).
+
+```
+$ pnpm check:pr < /dev/null > check-pr-106-12.log 2>&1; echo "GATE_EXIT=$?"
+GATE_EXIT=0
+```
+
+**Exit status 0** (AX-01). The full output is in the session scratchpad (`check-pr-106-12.log`, 620 lines, not in the repo). `pnpm check` has 19 steps and `check:pr` ran 18, so the count equals `check`'s steps minus one, and the one skipped is `pnpm mutation`, as `scripts/run-check.mjs` requires (the phase's own Stryker records cover it, AX-05). Steps, in order: `pnpm typecheck`, `lint`, `circular`, `test:tstyche`, `coverage`, `test:bdd`, `spec:examples`, `spec:verify:strict`, `spec:gates`, `spec:claims`, `spec:api`, `spec:package`, `example`, `spec:website-examples`, `website`, `spec:publish`, `bench:self-test`, `surface:self-test`. No step reported a failure.
+
+The last 30 lines of its output:
+
+```
+09:53:12 [@astrojs/sitemap] `sitemap-index.xml` created at `dist`
+09:53:12 [starlight:pagefind] Building search index with Pagefind...
+09:53:12 [starlight:pagefind] Found 45 HTML files.
+09:53:12 [starlight:pagefind] Finished building search index in 150ms.
+09:53:12 [build] 45 page(s) built in 1.11s
+09:53:12 [build] Complete!
+
+[run-check 16/18] pnpm spec:publish
+
+> qadi-monorepo@0.4.0 spec:publish /Users/mohammadalmechkor/Projects/Perso/qadi-audit-fixes
+> node scripts/check-publish-status.mjs
+
+publish-status: 9 package(s) and 6 document(s) agree on version (0.12.0)
+
+[run-check 17/18] pnpm bench:self-test
+
+> qadi-monorepo@0.4.0 bench:self-test /Users/mohammadalmechkor/Projects/Perso/qadi-audit-fixes
+> node scripts/bench/analyze.mjs --self-test
+
+self-test: 25 passed
+
+[run-check 18/18] pnpm surface:self-test
+
+> qadi-monorepo@0.4.0 surface:self-test /Users/mohammadalmechkor/Projects/Perso/qadi-audit-fixes
+> node scripts/surface-diff.mjs --self-test
+
+surface-diff self-test: 25 passed
+
+run-check: ran 18 of 19 steps; "pnpm mutation" was skipped (release PRs run it).
+GATE_EXIT=0
+```
+
+Test and coverage lines:
+
+```
+ Test Files  313 passed (313)
+      Tests  7872 passed (7872)
+All files          |    99.7 |    98.84 |   99.65 |   99.86
+ core/src          |   99.66 |    98.63 |   99.78 |    99.9
+ react/src         |   99.73 |     98.8 |   99.24 |    99.7
+ predicate-sql/src |    98.3 |      100 |   97.14 |   98.24
+ ...ate-prisma/src |    98.3 |    96.55 |     100 |     100
+ ...ools/src/model |   99.85 |    99.47 |   99.87 |   99.94
+ ...ools/src/react |   99.25 |    96.81 |   98.44 |   99.51
+```
+
+`@qadi/core` is at 99.66 / 98.63 / 99.78 / 99.9, above its 95% threshold, and every other package is above 90% (the thresholds are enforced in config, so a shortfall fails step 5). The text report prints only files under 100%, and it prints no row for `@qadi/audit`: every `packages/audit/src` file is at 100% on all four measures, including `CircuitBreaker.ts` and `AuditDecisionSinkLive.ts` (AX-05). Other steps: `pnpm test:tstyche` run twice (rule off, rule on), 83 files each; `pnpm test:bdd` 34 files, 570 tests passed; `pnpm spec:verify:strict` PASS 21, FAIL 0, SKIP 0; `pnpm example` 43 unit tests passed and the newsroom e2e 30 passed; `bench:self-test` 25 passed; `surface:self-test` 25 passed. The suite grew from 7808 tests (phase 105's close) to 7872.
+
+## Verdict
+
+The phase closes with clean scans and a green merge gate. Findings: none that needs a fix. The forbidden-construct scan has one hit that is a `Latch.await` property, not the keyword; exactly the two designed budget entries moved, the pin budget with its `AGENTS.md` row in one commit; `CircuitBreaker.ts` gained only the option, the parameter and the two declarations; the lockfile, barrel, options validation and Stryker configuration are unchanged; the one flagged reading is scan 5's (two re-rendered lines of old text carry old ids, proven by token multisets), and the one flagged edge is STAGE-04's `0.13` heading. No settings or milestone file is in any commit, the trailer is once on every commit, and nothing was pushed, released, published or merged.
