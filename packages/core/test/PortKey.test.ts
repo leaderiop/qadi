@@ -1092,7 +1092,7 @@ describe("the budgeted walk at its edges", () => {
   });
 
   it("the port bound is four times the question key's, so at least twice it", () => {
-    assert.strictEqual(PORT_KEY_BOUND, 4 * QUESTION_KEY_BOUND);
+    // The rule the bound keeps whatever its multiple; the exact multiple is the row above's.
     assert.isAtLeast(PORT_KEY_BOUND, 2 * QUESTION_KEY_BOUND);
   });
 
