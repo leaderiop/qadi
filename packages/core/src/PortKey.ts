@@ -60,7 +60,9 @@
  * returns the same text `canonicalKey` does. While it walks it counts each
  * visited value's least contribution to that text: a leaf's token length, 2 for a
  * container, and for a key its JSON name less the two quotes, plus 1, so a name's
- * escapes are counted. The count is at most the final length and at least the
+ * escapes are counted. A key spends its own length plus 1 before its name is written,
+ * and the escapes after, so no name is built for a key whose own length the budget has
+ * no room for. The count is at most the final length and at least the
  * number of visits, so a refusal costs O(limit) reads. Before it
  * builds a frame or a token it checks a size it already holds against what
  * remains: an array's `length`, a `Set`'s `size`, twice a `Map`'s `size`, an
@@ -111,10 +113,14 @@ import type { UnkeyableKind } from "./PortDescription.ts";
 import { thrownMessage } from "./ThrownMessage.ts";
 
 /**
- * One child of a container: where it sits, how to read it when its turn comes, and the least
- * its segment adds to the text (an object key's written name; nothing for an index).
+ * One child of a container: where it sits, how to read it when its turn comes, the least its
+ * segment adds to the text (an object key's own length and its colon; nothing for an index), and
+ * what writing the segment adds on top, asked only once `written` is paid for.
  */
-type Child = readonly [segment: string | number, read: () => unknown, written: number];
+type Child = readonly [segment: string | number, read: () => unknown, written: number, escapes: () => number];
+
+/** The `escapes` of a segment the text does not write: an index or a member. */
+const unwritten = (): number => 0;
 
 /** A container the walk has entered and not yet closed. */
 interface KeyFrame {
@@ -158,13 +164,18 @@ const joined = (tokens: ReadonlyArray<string>): string =>
 /** Code-unit order of two flat strings, the order `toSorted()` gives with no comparator. */
 const byCodeUnit = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
-/** Each of `keys` in own-key order, its JSON name kept in `names` as its turn comes. */
+/**
+ * Each of `keys` in own-key order, its JSON name written and kept in `names` only once the walk has
+ * paid for its own length, so no name is built that the budget has no room for.
+ */
 function* keyedChildren(container: object, keys: ReadonlyArray<string>, names: Array<string>): Generator<Child> {
   for (const key of keys) {
-    const name = JSON.stringify(key);
-    names.push(name);
-    // Its name less the two quotes, and its colon: that leaves the count where it was for a key with no escape.
-    yield [key, () => Reflect.get(container, key), name.length - 1];
+    // Its own length and its colon first, then what its escapes add: in all, its name less the two quotes, plus one.
+    yield [key, () => Reflect.get(container, key), key.length + 1, () => {
+      const name = JSON.stringify(key);
+      names.push(name);
+      return name.length - 2 - key.length;
+    }];
   }
 }
 
@@ -184,7 +195,7 @@ const objectFrame = (container: object, keys: ReadonlyArray<string>): KeyFrame =
 
 /** The first `length` indices of `container`, each read when its turn comes, so no list of children is allocated. */
 function* indices(container: ReadonlyArray<unknown>, length: number): Generator<Child> {
-  for (let index = 0; index < length; index++) yield [index, () => container[index], 0];
+  for (let index = 0; index < length; index++) yield [index, () => container[index], 0, unwritten];
 }
 
 /** Indices only, a hole read as `undefined`; `length` is the one read the walk made of `container.length`. */
@@ -195,7 +206,7 @@ const arrayFrame = (container: ReadonlyArray<unknown>, length: number): KeyFrame
 const setFrame = (container: ReadonlySet<unknown>, members: ReadonlyArray<unknown>): KeyFrame =>
   frame(
     container,
-    members.map((member, index): Child => [index, () => member, 0]),
+    members.map((member, index): Child => [index, () => member, 0, unwritten]),
     (tokens) => `S{${joined(tokens.toSorted())}}`,
   );
 
@@ -211,8 +222,8 @@ const mapFrame = (
       const key = entry[0];
       const value = entry[1];
       return [
-        [index, () => key, 0],
-        [index, () => value, 0],
+        [index, () => key, 0, unwritten],
+        [index, () => value, 0, unwritten],
       ];
     }),
     (tokens) =>
@@ -410,9 +421,9 @@ export const walkKey = <E>(
         stack.pop();
         next = Result.succeed(top.close(top.tokens));
       } else {
-        const [segment, read, written] = step.value;
+        const [segment, read, written, escapes] = step.value;
         path.push(segment);
-        next = spend(written) ?? visit(read());
+        next = spend(written) ?? spend(escapes()) ?? visit(read());
       }
     }
   };

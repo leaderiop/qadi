@@ -912,6 +912,17 @@ describe("the budgeted walk at its edges", () => {
     assert.deepStrictEqual(pathOf(got), [name]);
   });
 
+  it("a key is spent at its own length before its name is written, so one too long to write is refused at that key", () => {
+    // Its written name would pass the engine's longest string; its own length alone passes the bound.
+    const name = "\u0000".repeat(90_000_000);
+    const got = requestKey({ [name]: 1 });
+    assert.strictEqual(tagOf(got), "TooLarge");
+    const path = pathOf(got);
+    // Compared by identity, so a failure does not print a 90,000,000 code unit diff.
+    assert.strictEqual(path.length, 1);
+    assert.isTrue(path[0] === name, "refused at the key");
+  });
+
   it("the bound counts UTF-16 code units, so an astral character counts two", () => {
     const astral = (count: number) => requestKey("\u{1F600}".repeat(count));
     const fits = (PORT_KEY_BOUND - 4) / 2;
