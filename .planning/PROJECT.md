@@ -1,4 +1,4 @@
-# Qadi — Architecture Waves (current: v1.12 Arch Wave 17)
+# Qadi — Architecture Waves (latest: v1.12 Arch Wave 17)
 
 ## What This Is
 
@@ -13,7 +13,7 @@ module was a shallow pass-through.
 The review is at https://claude.ai/artifact/LH5dLGadz28NyzmZez9jcX, with a local copy at
 `/tmp/claude-1002/-home-yopu-Project-Perso-qadi/588341bb-9f42-4e6e-b1a3-ed991ed47acf/scratchpad/qadi-architecture-review.html`.
 
-## Current Milestone: v1.12 Arch Wave 17
+## Previous Milestone: v1.12 Arch Wave 17 (completed 2026-11-30; not released)
 
 **Goal:** Resolve all eight candidates of the 2026-11-27 architecture review, in the order the review ranked them, each
 by a change or by a recorded decision.
@@ -52,6 +52,20 @@ by a change or by a recorded decision.
 (session-scoped; `.planning/phases/_WAVE17-CONTEXT.md` holds everything a planner needs). Branch `arch-wave-17`, off
 `main` at `866622ef` (v1.11 merged as #166). No merge, no release. Scope (all eight), order and research (run) were
 chosen by the owner on 2026-11-27.
+
+v1.12 Arch Wave 17 completed 2026-11-30 on branch `arch-wave-17` (592 commits; 208 files, +14,307 / −3,115 outside
+`.planning`): ARCH-139 to ARCH-146, ADR-QD-205 to ADR-QD-212 with their amendments and dated notes, CCR-QD-484..491,
+BEH-QD-796..835, INV-QD-429..444. All 8 phases `passed`, Nyquist-compliant and secured (0 open threats). Each phase ran
+a review with up to three fix rounds, decided autonomously under the owner's standing instruction (take the most complete,
+clean solution), and re-took its mutation measurement; no touched file's score fell. Phase 98 opened with a
+pre-registered benchmark spike whose verdict (`lands`) was read, not chosen. The audit is `passed`: 47/47 requirements,
+5/5 integration seams, 7/7 flows; it re-verified Phases 92, 93, 95, 96, 97 and 98, which later phases had made stale.
+`check:pr` exited 0 at the end of every phase and last at `cec9e4eb`. Thirteen changesets: four Breaking minors
+(`@qadi/core` ×3: the signature answer is the row's outcome, `MissingResourceId.relation` optional with the name stated
+once per port, the fixture asks take the members they read; `@qadi/http`: the response body's `relation` optional), each
+with a 0.13 upgrade-guide section, and nine patches (`@qadi/devtools` ×4, `@qadi/react` ×3, `@qadi/audit`, and one
+amended earlier `@qadi/core` changeset). api-surface 943 → 946 exports. **Not merged and not released.** Archive:
+`.planning/milestones/v1.12-ROADMAP.md`, `v1.12-REQUIREMENTS.md`, `v1.12-MILESTONE-AUDIT.md`.
 
 ## Previous Milestone: v1.11 Arch Wave 16 (completed 2026-11-27; not released)
 
@@ -302,6 +316,22 @@ threshold that never opens, a failing user sink that loses records unlogged), th
 `arch-wave-9` at `ba0d0615` (v1.4 is not merged). No merge, no release.
 
 ## Current State
+
+v1.12 Arch Wave 17 completed 2026-11-30 on branch `arch-wave-17`, off `main` at `866622ef` (see the v1.12 entry above).
+All eight candidates of the 2026-11-27 architecture review are resolved:
+- the gates join reads the feed's closed unions through two exhaustive matchers, and supplied questions with an
+  unsampled flag cannot be written;
+- hydration has one closed event union and a required hook per side, and is tested through its package-private plans;
+- the audit files that only dodged an import cycle are folded into the modules that own their concepts;
+- the configure prologue owns the held input and the closed guard, with one pair writer and one failure memo;
+- gate-kind facts are one React-free record beside `GateKind`, and `wraps` is derived, never stored;
+- the signature answer goes straight into the one verdict row, and nothing outside the row decides "held";
+- one leaf read keyed by the leaf's tag (`LEAF_READS`/`readLeaf`) replaces the five per-port reads, and the
+  missing-resource name is stated once per port;
+- the review's small finds: pre-build snapshots stated once, the hydration vocabulary in `HydrationEvent.ts`, `SIGNALS`'
+  unread `resolved` deleted, `StoppedBox`'s copy in its `FEEDS` table, and the fixture asks narrowed to what they read.
+
+Not merged and not released. The next milestone is not yet defined.
 
 v1.11 Arch Wave 16 completed 2026-11-27 on branch `arch-wave-16`, off `main` at `ac7578f3` (see the v1.11 entry above).
 All seven candidates of the 2026-11-25 architecture review are resolved:
@@ -600,7 +630,7 @@ logged, counted or spanned.
 
 ### Active
 
-v1.12 Arch Wave 17 (Phases 92–99): see `.planning/REQUIREMENTS.md`. v1.11's requirements are archived in `.planning/milestones/v1.11-REQUIREMENTS.md`.
+Next milestone not yet defined (`/gsd-new-milestone`). v1.12's requirements are archived in `.planning/milestones/v1.12-REQUIREMENTS.md`.
 
 ### Out of Scope
 
@@ -655,6 +685,13 @@ v1.12 Arch Wave 17 (Phases 92–99): see `.planning/REQUIREMENTS.md`. v1.11's re
   - ADR Document IDs must equal the file number (`verify-traceability.sh`, gate 10).
 - **Hot spots** (churn over the last 15 commits): react `QadiAtoms`/`Hydration`/`hooks`; http
   `RequirePermission`/`DecisionStreamRoute`; core `SinkCodec`/`Evaluate`/`PortAccess`.
+
+### Known Issues (carried forward from v1.12)
+
+- The v1.12 audit (`.planning/milestones/v1.12-MILESTONE-AUDIT.md`) is `passed`. It records what was left by decision: each phase's record scripts judge the tree against that phase's own base, so a later phase's committed change shows in an earlier phase's checks (every such line at the close is a computed row in `99-earlier-checks.mjs`, 156 runs); plan SUMMARYs leave `requirements-completed` sparse by brief (requirements were cross-checked by hand); no milestone-level Stryker run was made.
+- Phase 99 review IN-04 (pre-existing, skipped): `StoppedBox` takes the stop twice, as `notice.status` and as `stop`; the copy judge pins the three props (`99-REVIEW-DISPOSITION.md`).
+- Branch history: from `8b52d1ee` to `a59446e2` the spec CCR coverage step of `pnpm check` failed (`spec/overview.md` 1.151 cited CCR-QD-491 before its register row); accepted without rewriting history, green at every phase close.
+- Phase 98 test titles and some comments still name the five deleted per-port reads on purpose (ledgered titles, BEH-QD-829).
 
 ### Known Issues (carried forward from v1.11)
 
@@ -918,4 +955,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-30 after Phase 99*
+*Last updated: 2026-11-30 after v1.12 milestone*

@@ -2,38 +2,36 @@
 gsd_state_version: "1.0"
 milestone: v1.12
 milestone_name: Arch Wave 17
-current_phase: 99
-status: completed
+status: Awaiting next milestone
 stopped_at: Phase 99 complete — all phases complete
-last_updated: "2026-11-30T07:53:32.437Z"
+last_updated: "2026-11-30T08:02:19.250Z"
 last_activity: 2026-11-30
-last_activity_desc: Phase 99 complete
-state_head: d5d31a37cfb202fc61530f2a79034bd99fdd41e3
+last_activity_desc: Milestone v1.12 completed and archived
+state_head: 464f9eee750b7b6ce5df335cc1c22fd664f4a42a
 progress:
   total_phases: 8
   completed_phases: 8
   total_plans: 148
   completed_plans: 148
   percent: 100
+current_phase: 99
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-28)
+See: .planning/PROJECT.md (updated 2026-11-30)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase 97 — The signature answer goes into the one verdict row
+**Current focus:** Planning next milestone (v1.12 Arch Wave 17 completed and archived 2026-11-30; not merged, not released)
 
 ## Current Position
 
-Phase: 99
-Plan: Not started
-Status: All phases complete
-Last activity: 2026-11-30 — Phase 99 complete
-
-Progress: [██████████] 100%
+Phase: Milestone v1.12 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-11-30 — Milestone v1.12 completed and archived
 
 
 ## Performance Metrics
@@ -1541,4 +1539,5 @@ Resume file: None
 
 
 
-- Discuss Phase 95 with /gsd-discuss-phase 95, then /gsd-plan-phase 95
+
+- Start the next milestone with /gsd-new-milestone

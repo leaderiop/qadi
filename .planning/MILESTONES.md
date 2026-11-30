@@ -1,5 +1,27 @@
 # Milestones
 
+## v1.12 Arch Wave 17 (Shipped: 2026-11-30)
+
+**Delivered:** all eight candidates of the 2026-11-27 architecture review, on branch `arch-wave-17` (off `main` at `866622ef`). Not merged, not released.
+
+**Phases completed:** 8 phases (92–99), 148 plans, 161 tasks. 592 commits; 208 files, +14,307 / −3,115 outside `.planning`.
+
+**Key accomplishments:**
+- 92: the gates join reads the feed's closed unions. `joinQuestions` takes a two-member `JoinSources` read through two exhaustive module-scope matchers, so `JoinInput` and its "failed wins" precedence go and supplied questions beside an unsampled flag cannot be written; a 96-cell golden held unchanged (`@qadi/devtools` patch; ADR-QD-205).
+- 93: hydration is tested through its plan. Three closed per-side event unions (`DehydrateEvent`, `HydrateEvent`, `RecheckEvent`), each with a required reporter slot and one emitter; the planners are exported but package-private, held by `HYDRATION_SEAM_BUDGET`; `dehydrateWith` gone (`@qadi/react` patch; ADR-QD-206).
+- 94: the audit files that only dodged an import cycle fold into their owners; the codec's record of the rows it made is one module-private `WeakSet` with one writer and one reader, held by `AUDIT_ROW_RECORD_BUDGET` (`@qadi/audit` patch; ADR-QD-207).
+- 95: the configure prologue owns the held input and the closed guard; one pair writer states "an unchanged two-field snapshot publishes nothing"; `GatesFeed`'s failure memos are one (`@qadi/devtools` patch; ADR-QD-208).
+- 96: gate-kind facts are one closed React-free `KIND_FACTS` record beside `GateKind`; `GateIdentity.wraps` is derived, never stored or compared (`@qadi/react` patch; ADR-QD-209).
+- 97: the signature answer goes into the one verdict row; `SignatureAnswer` removed, and devtools' `Remedies` reads "held" only through core's row outcome (Breaking `@qadi/core` minor; `@qadi/devtools` patch; ADR-QD-210).
+- 98: a pre-registered benchmark spike (verdict `lands`, read not chosen) replaced the five per-port reads with one `LEAF_READS` table read through `readLeaf`, each port's span kept; the missing-resource name is stated once per port and `MissingResourceId.relation` is optional (Breaking `@qadi/core` and `@qadi/http` minors; ADR-QD-211).
+- 99: the review's small finds: pre-build snapshots stated once through `idleStore`, the hydration vocabulary in `HydrationEvent.ts`, `SIGNALS`' unread `resolved` deleted, `StoppedBox`'s copy in its `FEEDS` table, and the fixture asks narrowed to a `Pick` of what they read (Breaking `@qadi/core` minor; react and devtools patches; ADR-QD-212).
+
+**Quality:** every phase was code-reviewed with up to three fix rounds, mutation re-taken (no touched file's score fell), secured (0 open threats) and Nyquist-validated. The audit is `passed` (47/47 requirements, 5/5 integration seams, 7/7 flows); it re-verified Phases 92, 93, 95, 96, 97 and 98, which later phases had made stale. `check:pr` was last green at `cec9e4eb`. Thirteen changesets: four Breaking minors (`@qadi/core` ×3, `@qadi/http`), each with a 0.13 upgrade-guide section, and nine patches; api-surface 943 → 946 exports.
+
+**Known verification overrides:** none newly acknowledged. The audit-open scan was clear, with 2 items acknowledged in an earlier milestone and still suppressed.
+
+---
+
 ## v1.11 Arch Wave 16 (Shipped: 2026-11-27)
 
 **Delivered:** all seven candidates of the 2026-11-25 architecture review, on branch `arch-wave-16` (off `main` at `ac7578f3`). Not merged, not released.
