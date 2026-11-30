@@ -773,3 +773,23 @@ packages/core/src/DecisionHistory.ts(210,17): error TS2339: Property 'fields' do
 - command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs revert --subplan 99c
 - said: revert: 99c: its 2 code commit(s) reverted alone on a clone of HEAD, its tests and pnpm typecheck green
 - result: reverted, react tests and typecheck green
+
+- circular: fix(99): state that the fixture asks refuse a whole leaf written inline 336c0eed0a0f2c03fc2024ef2cbf29deefe83e65 244 files, no cycle
+
+- circular: fix(99): freeze the snapshots every devtools store starts from 35d733905bec971ddda03e71219553252a518006 244 files, no cycle
+
+- circular: fix(99): say that the built diagnostics feed publishes the Starting constant 3fccf5b2f4340fb8afad034a7ccf3a6003c9766c 244 files, no cycle
+
+- circular: fix(99): say the shared empty timeline is where a store with no capacity starts 78a72f7e2440e7225f041002346ccb3405732a2b 244 files, no cycle
+
+- circular: fix(99): place the compile error of an ask's unguarded read where it lands 2562040b2141fb916a9436fa9dc9a5bcb7fd4196 244 files, no cycle
+
+- circular: fix(99): say what the stopped box's row type pins and what the test pins 77dde3952e3077733e7ac6784f138cae113f506d 244 files, no cycle
+
+- circular: fix(99): make each guarded read of a judgement carry every member its ask reads c07ac9200a985ff2249846f4c7b51c6144d3aef8 244 files, no cycle
+
+- circular: fix(99): freeze every shared devtools snapshot with every value it holds 2c0f22ea6d9680c0fe5f2c3185c3b248e204a64d 244 files, no cycle
+
+- circular: fix(99): name the lead among the stop row's plain strings 8b93bf1bf47421271705d4b9c65ea8e38654c745 244 files, no cycle
+
+- circular: fix(99): say the stop type holds only the diagnostics row's body and sampled to its row 36b87add96ce6f8906403c26e92f794445be5839 244 files, no cycle
