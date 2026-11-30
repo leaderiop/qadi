@@ -415,3 +415,70 @@ keyed on a subject the table does not hold, and a commit under a table subject w
 the p95 copy lacks 95-01-PLAN.md
 ```
 - result: seen failing
+
+## Plan 07
+
+- circular: test(99-07): pin when each entry point resolves its reporter a2fe6078c05abf18cacac8bedfb28d30275bd4aa 244 files, no cycle
+
+### timing-atom-set: an atom set whose mismatch reporter is resolved per question speaks by the environment the question is built in
+- edit: QadiAtoms.ts: the book's build hands makeSeededQuestion report: reporterFor(SIGNALS.SeedSuperseded, "makeQadiAtoms", options?.onHydrationMismatch) in place of the report makeQadiAtoms resolved once
+- command: pnpm exec vitest run --project react packages/react/test/DeveloperSignalReporters.test.tsx -t an atom set built in development keeps its mismatch default after the environment turns to production
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |react| test/DeveloperSignalReporters.test.tsx > when each reporter is resolved > an atom set built in development keeps its mismatch default after the environment turns to production
+AssertionError: expected [] to deeply equal [ Array(1) ]
+```
+- result: seen failing
+
+### timing-dehydrate: a dehydration whose default reporter is resolved once at module load speaks by the environment the module was loaded in
+- edit: HydrationEngine.ts: a module-scope const dehydrationDefault = reporterFor(SIGNALS.DehydrationDropped, "dehydrateDecisions", undefined), used as leftOut whenever onDropped is not supplied
+- command: pnpm exec vitest run --project react packages/react/test/DeveloperSignalReporters.test.tsx -t dehydrateDecisions reads the environment at each call
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |react| test/DeveloperSignalReporters.test.tsx > when each reporter is resolved > dehydrateDecisions reads the environment at each call
+AssertionError: expected [ Array(1) ] to deeply equal []
+```
+- result: seen failing
+
+### timing-provider: a provider that keeps the first reporter it is handed tells it, not the one supplied on a later render, both the production-instrumentation and the unwritable-registry signal (2 failed of 2 selected)
+- edit: QadiProvider.tsx: the line signalRef.current = onDeveloperSignal deleted, so the reporter providerSignalReporter is handed on every report is the one the provider was mounted with
+- command: pnpm exec vitest run --project react packages/react/test/DeveloperSignalReporters.test.tsx -t a reporter supplied on a later render is the one told the next (production-instrumentation|unwritable-registry) signal
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |react| test/DeveloperSignalReporters.test.tsx > when each reporter is resolved > a reporter supplied on a later render is the one told the next production-instrumentation signal
+AssertionError: expected [] to deeply equal [ 'InstrumentedInProduction' ]
+```
+- result: seen failing
+
+- circular: refactor(99-07): delete the developer-signal table's unread resolution column 1a099dcbd263bcad3c732452ee20d6f85c45c48e 244 files, no cycle
+
+### resolved-excess: a SIGNALS row given its resolved property back fails the type check as an excess property against satisfies SignalTable
+- edit: DeveloperSignals.ts: DehydrationDropped's entry written { option: "onDropped", resolved: "OncePerCall" }
+- command: pnpm exec tsc -b tsconfig.json
+- exit: 2
+```
+packages/react/src/DeveloperSignals.ts(420,59): error TS2353: Object literal may only specify known properties, and 'resolved' does not exist in type 'EntryFacts<`on${string}`>'.
+```
+- result: seen failing
+
+### option-changed: a SIGNALS row whose option is changed fails the row-by-row comparison with the written-out table
+- edit: DeveloperSignals.ts: GateIdCollision's makeGateRegistry entry given the option onGateIdCollision in place of onIdCollision
+- command: pnpm exec vitest run --project react packages/react/test/DeveloperSignals.test.ts -t agrees with a written-out statement of it, row by row
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |react| test/DeveloperSignals.test.ts > DeveloperSignals > the developer-signal table > agrees with a written-out statement of it, row by row
+AssertionError: expected { SeedSuperseded: { …(3) }, …(7) } to deeply equal { SeedSuperseded: { …(3) }, …(7) }
+```
+- result: seen failing
+
+- earlier: test(99-07): pin when each entry point resolves its reporter a2fe6078c05abf18cacac8bedfb28d30275bd4aa differs: 91-pinned-check.mjs --all-applied gains the unexpected reason "packages/react/test/DeveloperSignalReporters.test.tsx: changed by a2fe6078c0 \"test(99-07): pin when each entry point resolves its reporter\", and phase 86's pinned check holds it (only \"refactor(91-11): fold the gate registry constructor into the gate writer\" may)"; 98-check.mjs rows --close exits 1, not 0: ".planning/phases/QD-98-one-leaf-read-keyed-by-leaf-tag/98-ROWS.md has 0 rows for the base title of DeveloperSignalReporters.test.tsx: makeQadiAtoms: onHydrationMismatch and onGateIdCollision" (carried to the reconcile, not fixed here)
+- earlier: refactor(99-07): delete the developer-signal table's unread resolution column 1a099dcbd263bcad3c732452ee20d6f85c45c48e differs: 91-pinned-check.mjs --all-applied gains the unexpected reason "packages/react/test/DeveloperSignals.test.ts: differs from its base text at line 3", beside the test commit's two differences, which it carries (the 91 reason for DeveloperSignalReporters.test.tsx and 98-check.mjs rows --close at exit 1) (carried to the reconcile, not fixed here)
+
+### revert-99c: 99c reverts alone
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs revert --subplan 99c
+- said: revert: 99c: its 2 code commit(s) reverted alone on a clone of HEAD, its tests and pnpm typecheck green
+- result: reverted, react tests and typecheck green
