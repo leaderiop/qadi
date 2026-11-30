@@ -465,6 +465,51 @@
 
 ---
 
+## Milestone: v1.12 — Arch Wave 17
+
+**Shipped:** 2026-11-30 (completed; not merged, not released; off `main` at `866622ef`)
+**Phases:** 8 (92–99) | **Plans:** 148 | **Sessions:** one autonomous run (`/gsd-autonomous`), with context compactions
+
+### What Was Built
+- ARCH-139: the gates join reads the feed's closed unions through two exhaustive matchers; an impossible input cannot be written.
+- ARCH-140: hydration has one closed event union and a required reporter per side, tested through its package-private plans.
+- ARCH-141: the audit files that only dodged an import cycle fold into their owners; the codec's row record has one writer and one reader.
+- ARCH-142: the configure prologue owns the held input and the closed guard; one pair writer, one failure memo.
+- ARCH-143: gate-kind facts are one React-free record beside `GateKind`; `wraps` is derived.
+- ARCH-144: the signature answer goes into the one verdict row; `SignatureAnswer` removed (Breaking `@qadi/core` minor).
+- ARCH-145: a pre-registered benchmark decided that one `LEAF_READS` table read through `readLeaf` replaces the five per-port reads; `MissingResourceId.relation` optional (Breaking `@qadi/core` and `@qadi/http` minors).
+- ARCH-146: the review's small finds, each stated once where it is read; the fixture asks take a `Pick` of what they read (Breaking `@qadi/core` minor).
+
+### What Worked
+- Phase 98's benchmark was pre-registered (workloads, noise rule and patch sha256s committed before any number), so the verdict `lands` was read, not chosen.
+- Each phase's earlier-checks ledger, keyed on exact commit subjects, grew to 156 runs at the last close and named every expected move from a later phase.
+- Review rounds went to three iterations where findings kept coming (phase 99: 12 fixes); the carried mutation survivors from phase 98 were removed by phase 99 rather than labelled.
+- The integration check and six re-verifications ran in parallel at the audit and found no break.
+
+### What Was Inefficient
+- Phase judges refused true records several times (a revert record, a retitled heading, output cut at 64 KiB) and each needed its own correction row; a judge's own doc and its code drifted apart.
+- `pnpm check` was red on the branch for a stretch of phase 99 (a CCR cited before its register row); caught at the phase close, not at the commit.
+- Six of eight phases went verification-stale at the close because later phases edited files their reports covered; each re-verification found only planned moves.
+- `milestone.complete` again wrote a MILESTONES entry of SUMMARY one-liners (130 lines); it was rewritten by hand into the curated shape.
+- Plan SUMMARYs still carry sparse `requirements-completed`; v1.11's lesson to let executors mark them was not applied.
+
+### Patterns Established
+- A structural decision that could go either way opens with a pre-registered benchmark whose verdict a judge recomputes; a recorded rejection is an acceptable outcome.
+- A function narrows its parameter to a `Pick` of the members it reads, held at the call sites by a non-exported `GuardedMembers<M>` `satisfies` check.
+- A value only its codec may make is recorded in one module-private `WeakSet`, with a budget counting every token that names, reaches or imitates it.
+
+### Key Lessons
+1. Have the commit judge run the spec coverage step on any commit that edits `spec/`, so a citation before its register row fails at the commit rather than at the close.
+2. Keep a phase judge's doc comment and its code in one place to check against each other; three of this wave's judge corrections were the code falling behind its own doc.
+3. Apply the previous milestone's lessons in the briefs: marking requirements in SUMMARYs would have saved a manual cross-check again.
+
+### Cost Observations
+- Model mix: opus for the orchestrator and every subagent (executors, fixers, reviewers, verifiers, auditors, the integration check).
+- Sessions: one long autonomous run across several context compactions.
+- Notable: 592 commits over four days. Outside `.planning`, 208 files changed (+14,307 / −3,115). Thirteen changesets, four of them Breaking minors.
+
+---
+
 ## Cross-Milestone Trends
 
 ### Process Evolution
@@ -482,6 +527,7 @@
 | v1.9 | 1 (autonomous) | 4 | Base-held characterisations with declared flips; headless sessions under the mutation gate; earlier phases' record scripts re-run at each phase close |
 | v1.10 | 1 (autonomous) | 4 | Two live defects RED on base with load-bearing scratch variants; audit, integration and re-verifications run in parallel; review choices pinned by type refusals |
 | v1.11 | 1 (autonomous) | 7 | Every structural move measured on scratch clones first; a declared-surface diff as a merge step; parser-checked named barrels; four stale phases re-verified in parallel at the audit |
+| v1.12 | 1 (autonomous) | 8 | A pre-registered benchmark decides a structural phase; review rounds up to three; `Pick` parameters held by guarded call sites; six stale phases re-verified in parallel at the audit |
 
 ### Cumulative Quality
 
@@ -498,9 +544,10 @@
 | v1.9 | vitest 6550 tests, BDD 568, examples 43, tstyche 77 files / 415 tests | 99.67% statements / 99.83% lines overall; every phase's mutation compare passes after review, the new LensSession at 52/52 | 0 |
 | v1.10 | vitest 280 files / 6638 tests, BDD 568, examples 43, tstyche 78 files / 425 tests | 99.67% statements / 99.83% lines overall; every phase's mutation compare passes after review (LensSession 47/47, RegistryLease 28/28) | 0 |
 | v1.11 | vitest 6981 tests (`check:pr` at `32f9c3ff`) | core ≥95%, others ≥90% (enforced); no touched file's mutation score fell (PortSpanEncode 23/23, ArchiveFacts 54/54, RegistryLease 28/28, StopLedger 12/12) | 0 |
+| v1.12 | vitest core 3246, react 739, devtools 2150, http 312, audit 751 (at audit); tstyche 1098 | core 99.89 / react 99.5 / devtools 99.83 lines; no touched file's mutation score fell after review | 0 |
 
 ### Top Lessons (Verified Across Milestones)
 
-1. Re-verify at close: a later phase that touches shared files makes earlier verification stale (v1.0: 4 phases; v1.2: 3 phases; v1.3: 6 phases; v1.4: 3 phases; v1.5: 5 phases). v1.6 relied on each phase's own verifier plus the milestone integration check (2649 core and 1647 devtools tests at the audit head) instead of per-phase re-verification. v1.7 made it mechanical: a staleness script names the stale phases and a driver re-verifies them (63, 67, 68 and 68.1 after the final fixes). v1.8: six of eight phases went stale at the close (69–72, 74, 75), and re-verification found one real break, a phase's record check failing because a later phase edited a shared test helper. v1.9: two of four went stale (78, 79), only through line moves; no break, because each phase close re-ran the earlier phases' record scripts. v1.10: two of four went stale (81, 83), through later phases' real edits to shared files; no break, and every earlier-script report traced to a later phase's record. v1.11: four of seven went stale (86, 87, 89, 90); re-verified in parallel at the audit, no break.
+1. Re-verify at close: a later phase that touches shared files makes earlier verification stale (v1.0: 4 phases; v1.2: 3 phases; v1.3: 6 phases; v1.4: 3 phases; v1.5: 5 phases). v1.6 relied on each phase's own verifier plus the milestone integration check (2649 core and 1647 devtools tests at the audit head) instead of per-phase re-verification. v1.7 made it mechanical: a staleness script names the stale phases and a driver re-verifies them (63, 67, 68 and 68.1 after the final fixes). v1.8: six of eight phases went stale at the close (69–72, 74, 75), and re-verification found one real break, a phase's record check failing because a later phase edited a shared test helper. v1.9: two of four went stale (78, 79), only through line moves; no break, because each phase close re-ran the earlier phases' record scripts. v1.10: two of four went stale (81, 83), through later phases' real edits to shared files; no break, and every earlier-script report traced to a later phase's record. v1.11: four of seven went stale (86, 87, 89, 90); re-verified in parallel at the audit, no break. v1.12: six of eight went stale (92, 93, 95, 96, 97, 98); re-verified in parallel at the audit, no break.
 2. Run review → fix after verification passes: it found warnings verification missed in every milestone.
 3. Shape tooling inputs so tools can read them: v1.0's requirement ranges and v1.2's grouped traceability rows both forced hand edits.
