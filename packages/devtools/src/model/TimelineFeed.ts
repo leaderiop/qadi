@@ -13,7 +13,7 @@ import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import type * as Scope from "effect/Scope";
 import { makeConfigure } from "./ConfigurePrologue.ts";
-import { callAll, makeExternalStore, sameFields } from "./ExternalStore.ts";
+import { callAll, idleStore, makeExternalStore, sameFields } from "./ExternalStore.ts";
 import { sourceFromRecords, type Source } from "./Source.ts";
 import { makeStatedRun, type RunPlan } from "./StatedRun.ts";
 import { DEFAULT_TIMELINE_CAPACITY, emptyTimeline, type Timeline } from "./Timeline.ts";
@@ -140,8 +140,7 @@ const IDLE_TIMELINE: Timeline = emptyTimeline();
  * `clear`, `resize` and `setPaused` change nothing, and it is never paused.
  */
 export const idleTimeline: TimelineStore = {
-  subscribe: () => () => {},
-  getSnapshot: () => IDLE_TIMELINE,
+  ...idleStore(IDLE_TIMELINE),
   accept: () => {},
   clear: () => {},
   resize: () => false,
@@ -151,8 +150,7 @@ export const idleTimeline: TimelineStore = {
 
 /** What a hook reads on the pass before the feed exists. */
 export const idleTimelineStatus: TimelineStatusReadout = {
-  subscribe: () => () => {},
-  getSnapshot: () => READING,
+  ...idleStore(READING),
   restart: () => {},
 };
 

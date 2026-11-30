@@ -29,7 +29,7 @@ import {
   type Diagnostics,
   type DiagnosticsOptions,
 } from "./Diagnostics.ts";
-import { makeExternalStore, makePairWriter, sameFieldsOrAbsent } from "./ExternalStore.ts";
+import { idleStore, makeExternalStore, makePairWriter, sameFieldsOrAbsent } from "./ExternalStore.ts";
 import { makeStatedRun, type RunPlan } from "./StatedRun.ts";
 
 /**
@@ -120,8 +120,7 @@ export interface DiagnosticsFeed extends DiagnosticsReadout {
 }
 
 const idle = (snapshot: DiagnosticsSnapshot): DiagnosticsReadout => ({
-  subscribe: () => () => {},
-  getSnapshot: () => snapshot,
+  ...idleStore(snapshot),
   restart: () => {},
 });
 

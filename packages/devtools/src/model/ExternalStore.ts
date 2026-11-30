@@ -9,7 +9,9 @@
  * rebuild-per-command, and the diagnostics reading's per-field `Equal.equals`, folded by
  * `foldReading` in `Diagnostics.ts`. This file owns the mechanics and the derived store built
  * on them (ADR-QD-047's split, one level down). `makePairWriter` is the one statement of
- * when a two-part snapshot is rebuilt: only when a part moved.
+ * when a two-part snapshot is rebuilt: only when a part moved. `idleStore` is the one
+ * statement of a store that holds one value and never notifies, the store a reader holds
+ * before its feed exists.
  *
  * **The identity contract.** `getSnapshot` returns the same reference until the
  * value changed, because `useSyncExternalStore` compares snapshots by identity
@@ -117,6 +119,18 @@ export const makeExternalStore = <A>(initial: A): ExternalStore<A> => {
     },
   };
 };
+
+/**
+ * A store that holds one value and never notifies: what a reader holds before its feed exists.
+ *
+ * Its `subscribe` registers nothing and returns a release that does nothing, so the release
+ * can be called any number of times. Exported from this module only, not from a barrel, as
+ * `sameFields` and `callAll` are.
+ */
+export const idleStore = <A>(snapshot: A): ReadableStore<A> => ({
+  subscribe: () => () => {},
+  getSnapshot: () => snapshot,
+});
 
 /**
  * Whether two lists hold the very same elements in the same order.

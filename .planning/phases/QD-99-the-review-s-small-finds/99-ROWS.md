@@ -352,52 +352,52 @@ and 15 assertions for `DeveloperSignals.tst.ts` and 9 tests and 32 assertions fo
 | `packages/react/test/HydrationSeedFields.test.ts` | an allow with visibleFields | kept | |
 | `packages/react/test/HydrationSeedFields.test.ts` | an allow with obligations | kept | |
 | `packages/react/test/HydrationSeedFields.test.ts` | a deny | kept | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | makeExternalStore | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | returns the initial value, and the same reference until something changes | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | notifies once when set to a different reference | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | does not notify when set to the reference it already holds | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | publish notifies even when the reference is unchanged | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | stops notifying a listener once it unsubscribes, and only that one | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | calls every later listener when an earlier one throws | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | rethrows two thrown values as one AggregateError holding both in call order, with the fixed message | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | rethrows a single thrown value itself once every listener ran, undefined and null included | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | decides by how many threw, not by what: two undefined throws are an AggregateError of two | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | keeps an AggregateError a listener throws as one value: alone it is rethrown itself, beside another it is one element | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | with no throw, calls every listener once in subscription order and throws nothing | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | does not call a listener removed during the notification before its turn | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | calls a listener added during the notification in the same pass | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | holds the new value before any listener runs, and keeps it when one throws | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | never reads what a listener throws: a value whose every trap throws comes back by identity, alone and beside another | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | makeDerivedStore | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | the first compute runs at construction and notifies no listener | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | each field of a three-field key moved alone recomputes and notifies once | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | a one-field and a five-field key each recompute once when one field moves | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | an unchanged key calls neither the compute nor any listener | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | a repeat trigger after a change calls neither the compute nor a listener | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | a key that loses a field holding undefined counts as changed | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | a key that gains a field counts as changed | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | a key that swaps a field for another holding undefined counts as changed | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | a key with an inherited enumerable field compares equal to itself | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | a key differing only in an inherited, non-enumerable or symbol-keyed field is equal | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | a compute that returns the held reference notifies nothing | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | a throwing compute commits nothing and the next trigger recomputes | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | a listener that calls refresh during its notification hears it once | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | refresh recomputes once for a key input that is not a parent | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | a listener added to either parent after construction reads the new value | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | one throwing listener: the rest run and the parent rethrows that value | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | two throwing listeners: the rest run and the parent rethrows one AggregateError | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | after the scope closes nothing is read or computed and each parent is released | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | a parent whose subscribe throws leaves no earlier parent subscribed after close | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | a release that throws leaves no later parent subscribed and fails the close | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | two throwing releases fail the close with one AggregateError holding both | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | makeDerivedStore is built under a span named for it | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | sameFields and sameFieldsOrAbsent | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | sameFields holds for two fresh records with the same field values and fails when one field differs | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | sameFieldsOrAbsent holds for two absent inputs | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | sameFieldsOrAbsent tells an absent input from an empty record on either side | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | sameFieldsOrAbsent compares two present records field by field | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | sameElements | open | |
-| `packages/devtools/test/model/ExternalStore.test.ts` | a list holding NaN is the same as itself, though no element of it equals itself | open | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | makeExternalStore | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | returns the initial value, and the same reference until something changes | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | notifies once when set to a different reference | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | does not notify when set to the reference it already holds | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | publish notifies even when the reference is unchanged | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | stops notifying a listener once it unsubscribes, and only that one | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | calls every later listener when an earlier one throws | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | rethrows two thrown values as one AggregateError holding both in call order, with the fixed message | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | rethrows a single thrown value itself once every listener ran, undefined and null included | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | decides by how many threw, not by what: two undefined throws are an AggregateError of two | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | keeps an AggregateError a listener throws as one value: alone it is rethrown itself, beside another it is one element | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | with no throw, calls every listener once in subscription order and throws nothing | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | does not call a listener removed during the notification before its turn | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | calls a listener added during the notification in the same pass | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | holds the new value before any listener runs, and keeps it when one throws | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | never reads what a listener throws: a value whose every trap throws comes back by identity, alone and beside another | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | makeDerivedStore | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | the first compute runs at construction and notifies no listener | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | each field of a three-field key moved alone recomputes and notifies once | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | a one-field and a five-field key each recompute once when one field moves | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | an unchanged key calls neither the compute nor any listener | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | a repeat trigger after a change calls neither the compute nor a listener | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | a key that loses a field holding undefined counts as changed | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | a key that gains a field counts as changed | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | a key that swaps a field for another holding undefined counts as changed | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | a key with an inherited enumerable field compares equal to itself | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | a key differing only in an inherited, non-enumerable or symbol-keyed field is equal | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | a compute that returns the held reference notifies nothing | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | a throwing compute commits nothing and the next trigger recomputes | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | a listener that calls refresh during its notification hears it once | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | refresh recomputes once for a key input that is not a parent | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | a listener added to either parent after construction reads the new value | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | one throwing listener: the rest run and the parent rethrows that value | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | two throwing listeners: the rest run and the parent rethrows one AggregateError | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | after the scope closes nothing is read or computed and each parent is released | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | a parent whose subscribe throws leaves no earlier parent subscribed after close | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | a release that throws leaves no later parent subscribed and fails the close | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | two throwing releases fail the close with one AggregateError holding both | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | makeDerivedStore is built under a span named for it | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | sameFields and sameFieldsOrAbsent | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | sameFields holds for two fresh records with the same field values and fails when one field differs | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | sameFieldsOrAbsent holds for two absent inputs | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | sameFieldsOrAbsent tells an absent input from an empty record on either side | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | sameFieldsOrAbsent compares two present records field by field | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | sameElements | kept | |
+| `packages/devtools/test/model/ExternalStore.test.ts` | a list holding NaN is the same as itself, though no element of it equals itself | kept | |
 | `packages/devtools/test/react/useSimulationSession.test.tsx` | the component that owns a session's scope | kept | |
 | `packages/devtools/test/react/useSimulationSession.test.tsx` | keeps a run alive through StrictMode's double mount, and stops it on unmount | kept | |
 | `packages/devtools/test/react/useSimulationSession.test.tsx` | the scope a build that threw had already filled | kept | |
@@ -435,6 +435,8 @@ and 15 assertions for `DeveloperSignals.tst.ts` and 9 tests and 32 assertions fo
 | `packages/devtools/test/model/PreBuildSnapshot.test.ts` | a bare timeline feed's store shows the very snapshot the pre-build store shows | the pre-build snapshot is the built feed's own, by reference |
 | `packages/devtools/test/model/PreBuildSnapshot.test.ts` | a bare dock's hydration store shows the very snapshot the view gives a reading with no hydration | the pre-build snapshot is the built feed's own, by reference |
 | `packages/devtools/test/model/PreBuildSnapshot.test.ts` | a recompute that keeps the hydration view unwired keeps the very snapshot and notifies no listener | a nullary view kept is one constant, so no listener is told |
+| `packages/devtools/test/model/ExternalStore.test.ts` | idleStore | the one statement of a store before its feed exists |
+| `packages/devtools/test/model/ExternalStore.test.ts` | an idle store answers one value on every read, never calls a listener, and its release can be called twice | the one statement of a store before its feed exists |
 | `packages/devtools/test/react/useSimulationSession.test.tsx` | the first pass reads no snapshot and the pass after the session exists reads its snapshot | the placeholder before the session exists |
 
 ## Cited rows
