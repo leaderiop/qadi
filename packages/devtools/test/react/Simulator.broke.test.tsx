@@ -22,21 +22,21 @@ import { makeSimulationSession } from "../../src/model/SimulationSession.ts";
 import type { SimulationSessionInit } from "../../src/model/SimulationSession.ts";
 import { Simulator } from "../../src/react/Simulator.tsx";
 import { noStops } from "../../src/model/StopLedger.ts";
+import { TimelineStatus } from "../../src/model/TimelineFeed.ts";
 import { StoppedBox } from "../../src/react/StoppedBox.tsx";
 import { sighting } from "../simulationFixtures.ts";
 
 /** The stopped box the first and last rows render, so both read the one box. */
-const timelineBox = (reason: string) => (
-  <StoppedBox
-    notice={{ status: "stopped", onRestart: () => undefined, announced: { ledger: noStops, record: () => undefined } }}
-    reason={reason}
-    lead="Timeline stopped."
-    body="It stopped."
-    reasonLabel="Why the timeline stopped"
-    restartLabel="Restart timeline"
-    feed="timeline"
-  />
-);
+const timelineBox = (reason: string) => {
+  const stop = TimelineStatus.Stopped({ reason });
+  return (
+    <StoppedBox
+      notice={{ status: stop, onRestart: () => undefined, announced: { ledger: noStops, record: () => undefined } }}
+      feed="timeline"
+      stop={stop}
+    />
+  );
+};
 
 /**
  * A deliberate golden: the `style` attribute of the stopped box's reason block, measured when the

@@ -407,12 +407,12 @@ and 15 assertions for `DeveloperSignals.tst.ts` and 9 tests and 32 assertions fo
 | `packages/devtools/test/react/useSimulationSession.test.tsx` | useSimulationSession | kept | |
 | `packages/devtools/test/react/useSimulationSession.test.tsx` | is nothing before its session exists, then a view of it | kept | |
 | `packages/devtools/test/react/useSimulationSession.test.tsx` | seeds the session when its seed prop arrives, and not before | kept | |
-| `packages/devtools/test/react/Simulator.broke.test.tsx` | the stopped box reason | open | |
-| `packages/devtools/test/react/Simulator.broke.test.tsx` | SB1 the stopped box shows its reason in a labelled focusable pre whose style is the reason style | open | |
-| `packages/devtools/test/react/Simulator.broke.test.tsx` | a broken simulation | open | |
-| `packages/devtools/test/react/Simulator.broke.test.tsx` | SB2 a broken simulation shows its message in a labelled focusable pre | open | |
-| `packages/devtools/test/react/Simulator.broke.test.tsx` | SB3 the broken simulation pre holds the message exactly, its first line the error | open | |
-| `packages/devtools/test/react/Simulator.broke.test.tsx` | SB4 the broken simulation pre has the stopped box reason style | open | |
+| `packages/devtools/test/react/Simulator.broke.test.tsx` | the stopped box reason | kept | |
+| `packages/devtools/test/react/Simulator.broke.test.tsx` | SB1 the stopped box shows its reason in a labelled focusable pre whose style is the reason style | kept | |
+| `packages/devtools/test/react/Simulator.broke.test.tsx` | a broken simulation | kept | |
+| `packages/devtools/test/react/Simulator.broke.test.tsx` | SB2 a broken simulation shows its message in a labelled focusable pre | kept | |
+| `packages/devtools/test/react/Simulator.broke.test.tsx` | SB3 the broken simulation pre holds the message exactly, its first line the error | kept | |
+| `packages/devtools/test/react/Simulator.broke.test.tsx` | SB4 the broken simulation pre has the stopped box reason style | kept | |
 
 ## Added titles
 

@@ -13,12 +13,6 @@ import * as Match from "effect/Match";
 import type { TimelineStatus } from "../model/TimelineFeed.ts";
 import { StoppedBox, type StopNoticeProps } from "./StoppedBox.tsx";
 
-const STOPPED_LEAD = "Timeline stopped.";
-const STOPPED_BODY =
-  "The source failed with an unexpected error and is no longer delivering decisions. What it delivered before it stopped is kept, and nothing new will arrive.";
-const RESTART_LABEL = "Restart timeline";
-const REASON_LABEL = "Why the timeline stopped";
-
 /** What the dock hands the timeline notice. */
 export type TimelineNoticeProps = StopNoticeProps<TimelineStatus>;
 
@@ -28,15 +22,7 @@ const noticeOf: (self: TimelineStatus) => (notice: TimelineNoticeProps) => React
       Reading: () => () => null,
       Stopped: (status) => (notice: TimelineNoticeProps) => (
         <div data-testid="qadi-timeline-notice-slot" style={{ padding: "12px 12px 0" }}>
-          <StoppedBox<TimelineStatus>
-            notice={notice}
-            reason={status.reason}
-            lead={STOPPED_LEAD}
-            body={STOPPED_BODY}
-            reasonLabel={REASON_LABEL}
-            restartLabel={RESTART_LABEL}
-            feed="timeline"
-          />
+          <StoppedBox notice={notice} feed="timeline" stop={status} />
         </div>
       ),
     }),
