@@ -157,7 +157,8 @@ Each pre-build snapshot is the value the built feed starts from, by reference:
 - **Timeline.** `EMPTY_AT_DEFAULT_BOUND`, one `emptyTimeline()` declared in `TimelineStore.ts` and exported from that module only, is
   where a store built with no capacity starts and what `idleTimeline` shows; a store handed a capacity, the default one included,
   starts from its own. Every timeline transition returns a new value, so
-  nothing writes through it, and the public `emptyTimeline` stays a fresh value per call. `READING` is the one status constant both
+  nothing in the package writes through it, and it is frozen with its entries, as `diagnosticsStarting` is, so a host's write to
+  the snapshot it holds throws instead of reaching every other store. The public `emptyTimeline` stays a fresh value per call. `READING` is the one status constant both
   the feed and `idleTimelineStatus` read.
 - **Hydration.** `HydrationView.ts` declares `UNWIRED` and `PENDING` once, and `hydrationView`'s two nullary arms answer them, so a
   recompute that keeps a nullary view notifies no listener, the identity contract `ExternalStore.ts` states. A nullary view carries
@@ -293,7 +294,8 @@ These run in `pnpm check`:
   through the root and was written before the move and held through it; the `named-barrel` rule of `scripts/check-house-style.mjs`;
   `pnpm circular`, which refuses the reverse edge; and gate 13 (`node scripts/check-api-surface.mjs`), whose figure is unchanged.
 - **A pre-build snapshot is the built feed's own** (BEH-QD-833, INV-QD-443): `packages/devtools/test/model/PreBuildSnapshot.test.ts`
-  ("the pre-build snapshot"), every comparison `toBe`; `packages/devtools/test/model/ExternalStore.test.ts` ("an idle store answers
+  ("the pre-build snapshot"), every comparison `toBe`; `packages/devtools/test/model/SharedSnapshot.test.ts` ("a snapshot shared
+  by every store that starts from it"), a host's write to either shared snapshot throwing and the next store unchanged; `packages/devtools/test/model/ExternalStore.test.ts` ("an idle store answers
   one value on every read, never calls a listener, and its release can be called twice");
   `packages/devtools/test/react/useSimulationSession.test.tsx` ("the first pass reads no snapshot and the pass after the session
   exists reads its snapshot"); and the held characterisations named in decision 3.
