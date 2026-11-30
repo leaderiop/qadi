@@ -438,6 +438,22 @@ and 15 assertions for `DeveloperSignals.tst.ts` and 9 tests and 32 assertions fo
 | `packages/devtools/test/model/ExternalStore.test.ts` | idleStore | the one statement of a store before its feed exists |
 | `packages/devtools/test/model/ExternalStore.test.ts` | an idle store answers one value on every read, never calls a listener, and its release can be called twice | the one statement of a store before its feed exists |
 | `packages/devtools/test/react/useSimulationSession.test.tsx` | the first pass reads no snapshot and the pass after the session exists reads its snapshot | the placeholder before the session exists |
+| `packages/devtools/test/react/StopNotices.characterisation.test.tsx` | the diagnostics notice as it renders | the notice's copy, ids, focus and roles as the base renders them, held through the move |
+| `packages/devtools/test/react/StopNotices.characterisation.test.tsx` | Off renders the empty polite region alone | the notice's copy, ids, focus and roles as the base renders them, held through the move |
+| `packages/devtools/test/react/StopNotices.characterisation.test.tsx` | Starting renders the waiting copy inside the polite region | the notice's copy, ids, focus and roles as the base renders them, held through the move |
+| `packages/devtools/test/react/StopNotices.characterisation.test.tsx` | Live renders the empty polite region alone | the notice's copy, ids, focus and roles as the base renders them, held through the move |
+| `packages/devtools/test/react/StopNotices.characterisation.test.tsx` | a sampled stop with an empty reason renders the alert with the sampled body and Restart, and no reason block | the notice's copy, ids, focus and roles as the base renders them, held through the move |
+| `packages/devtools/test/react/StopNotices.characterisation.test.tsx` | a sampled stop with a reason renders the labelled reason block between the alert and Restart | the notice's copy, ids, focus and roles as the base renders them, held through the move |
+| `packages/devtools/test/react/StopNotices.characterisation.test.tsx` | an unsampled stop with an empty reason renders the alert with the unsampled body and Restart, and no reason block | the notice's copy, ids, focus and roles as the base renders them, held through the move |
+| `packages/devtools/test/react/StopNotices.characterisation.test.tsx` | an unsampled stop with a reason renders the labelled reason block between the alert and Restart | the notice's copy, ids, focus and roles as the base renders them, held through the move |
+| `packages/devtools/test/react/StopNotices.characterisation.test.tsx` | Restart puts focus on the screen root that carries the diagnostics status | the notice's copy, ids, focus and roles as the base renders them, held through the move |
+| `packages/devtools/test/react/StopNotices.characterisation.test.tsx` | a second mount of the same diagnostics stop announces nothing | the notice's copy, ids, focus and roles as the base renders them, held through the move |
+| `packages/devtools/test/react/StopNotices.characterisation.test.tsx` | the timeline notice as it renders | the notice's copy, ids, focus and roles as the base renders them, held through the move |
+| `packages/devtools/test/react/StopNotices.characterisation.test.tsx` | Reading renders nothing | the notice's copy, ids, focus and roles as the base renders them, held through the move |
+| `packages/devtools/test/react/StopNotices.characterisation.test.tsx` | a stop with an empty reason renders the slot, the alert and Restart, and no reason block | the notice's copy, ids, focus and roles as the base renders them, held through the move |
+| `packages/devtools/test/react/StopNotices.characterisation.test.tsx` | a stop with a reason renders the labelled reason block between the alert and Restart | the notice's copy, ids, focus and roles as the base renders them, held through the move |
+| `packages/devtools/test/react/StopNotices.characterisation.test.tsx` | Restart puts focus on the dock body | the notice's copy, ids, focus and roles as the base renders them, held through the move |
+| `packages/devtools/test/react/StopNotices.characterisation.test.tsx` | a second mount of the same timeline stop announces nothing | the notice's copy, ids, focus and roles as the base renders them, held through the move |
 
 ## Cited rows
 
