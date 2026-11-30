@@ -674,3 +674,7 @@ entries:
     file: "211-one-leaf-read-keyed-by-leaf-tag.md"
     title: "One leaf read keyed by leaf tag, and the missing-resource name stated once"
     status: "Accepted — amends ADR-QD-109, ADR-QD-134, ADR-QD-189, ADR-QD-203 and INV-QD-425; keeps ADR-QD-060 and ADR-QD-099"
+  - id: "ADR-QD-212"
+    file: "212-five-small-facts-each-stated-once-where-it-is-read.md"
+    title: "Five small facts, each stated once where it is read"
+    status: "Accepted — amends ADR-QD-173, ADR-QD-184, ADR-QD-201 and INV-QD-387; keeps ADR-QD-197"
