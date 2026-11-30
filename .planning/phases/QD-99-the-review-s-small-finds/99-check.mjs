@@ -3606,21 +3606,32 @@ const revertCommands = (tests) => [
   ["pnpm", "typecheck"],
 ];
 /**
- * Reverts the landed code commits of one sub-plan, newest first, on a clone `cloneOf(name)` makes of HEAD, restores `.planning`
- * from HEAD, and runs `commands` there through `exec`; the clone is removed afterwards. A conflict outside `.planning/` fails,
- * naming the files; one inside it is taken from HEAD, because `.planning` is restored anyway. `{ skipped }` when nothing of the
+ * The review fixes the disposition names (`reviewShas`) that amend a sub-plan: each touches a `packages/` path one of the sub-plan's
+ * landed code commits touches, so the sub-plan cannot be reverted without it. A named review fix touching no such path is not one.
+ */
+const amendingFixes = (landed, commits, reviewShas) => {
+  const touched = new Set(landed.flatMap((x) => x.paths.filter((p) => p.startsWith("packages/"))));
+  return commits.filter((x) => isReviewFix(x, reviewShas) && x.paths.some((p) => touched.has(p)));
+};
+/**
+ * Reverts the landed code commits of one sub-plan, with the review fixes the disposition names that amend it (`amendingFixes`),
+ * newest first, on a clone `cloneOf(name)` makes of HEAD, restores `.planning` from HEAD, and runs `commands` there through `exec`;
+ * the clone is removed afterwards. A conflict outside `.planning/` fails, naming the files; one inside it is taken from HEAD, because
+ * `.planning` is restored anyway. A review fix's conflict outside `packages/` (a record or a changeset a later commit edits again) is
+ * taken from HEAD too, because no command the revert runs reads it; one inside `packages/` fails. `{ skipped }` when nothing of the
  * sub-plan has landed.
  */
-const revertOne = ({ name, codes, commits, commands, cloneOf, exec = run }) => {
+const revertOne = ({ name, codes, commits, commands, cloneOf, reviewShas = [], exec = run }) => {
   const landed = commits.filter((x) => codes.includes(x.subject));
   if (landed.length === 0) return { skipped: true, bad: [] };
+  const fixes = amendingFixes(landed, commits, reviewShas);
   const dir = cloneOf(name);
   try {
-    for (const x of [...landed].reverse()) {
+    for (const x of commits.filter((c) => landed.includes(c) || fixes.includes(c)).reverse()) {
       const r = exec(["git", "revert", "--no-commit", x.sha], dir);
       if (r.code === 0) continue;
       const conflicted = lines(gitIn(dir, "diff", "--name-only", "--diff-filter=U"));
-      const code = conflicted.filter((p) => !p.startsWith(".planning/"));
+      const code = conflicted.filter((p) => !p.startsWith(".planning/") && (!fixes.includes(x) || p.startsWith("packages/")));
       if (conflicted.length === 0 || code.length > 0) return { bad: [`revert: ${name}: reverting ${x.sha.slice(0, 8)} ${x.subject} conflicts in ${code.join(", ") || lastLineOf(r)}`] };
       gitIn(dir, "checkout", "HEAD", "--", ...conflicted);
       exec(["git", "revert", "--quit"], dir);
@@ -3630,7 +3641,7 @@ const revertOne = ({ name, codes, commits, commands, cloneOf, exec = run }) => {
       const r = exec(argv, dir);
       if (r.code !== 0) return { bad: [`revert: ${name}: ${argv.join(" ")} exited ${r.code} after the revert: ${lastLineOf(r)}`] };
     }
-    return { bad: [], reverted: landed.length };
+    return { bad: [], reverted: landed.length, fixes: fixes.length };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -3688,10 +3699,10 @@ const revertMode = (args) => {
   const bad = [];
   for (const name of named === undefined ? Object.keys(SUBPLANS) : [named]) {
     const sub = SUBPLANS[name];
-    const r = revertOne({ name, codes: sub.codes, commits: h.commits, commands: revertCommands(sub.tests), cloneOf: (n) => makeClone(`revert-${n}`, head) });
+    const r = revertOne({ name, codes: sub.codes, commits: h.commits, commands: revertCommands(sub.tests), cloneOf: (n) => makeClone(`revert-${n}`, head), reviewShas: h.reviewShas });
     if (r.skipped) out.push(`revert: ${name} skipped: none of its code commits has landed`);
     else if (r.bad.length > 0) bad.push(...r.bad);
-    else out.push(`revert: ${name}: its ${r.reverted} code commit(s) reverted alone on a clone of HEAD, its tests and pnpm typecheck green`);
+    else out.push(`revert: ${name}: its ${r.reverted} code commit(s)${r.fixes > 0 ? ` and the ${r.fixes} review fix(es) amending it` : ""} reverted alone on a clone of HEAD, its tests and pnpm typecheck green`);
   }
   for (const line of out) console.log(line);
   return done(bad, `revert: ${out.length} sub-plan(s) judged on clones of ${head.slice(0, 8)}`);
@@ -5607,9 +5618,35 @@ const selfTest = () => {
         };
         const check = (file, want) => ["sh", "-c", `test "$(cat ${file})" = "${want}"`];
         eq("revert: a sub-plan with no landed commit is skipped", revertOne({ name: "p", codes: ["nonesuch"], commits, commands: [], cloneOf }), { skipped: true, bad: [] });
-        eq("revert: a conflict inside .planning is taken from HEAD and the tests run on the reverted code", revertOne({ name: "p", codes: ["code-b"], commits, commands: [check("b.txt", "b0"), check(".planning/x.md", "p2")], cloneOf }), { bad: [], reverted: 1 });
+        eq("revert: a conflict inside .planning is taken from HEAD and the tests run on the reverted code", revertOne({ name: "p", codes: ["code-b"], commits, commands: [check("b.txt", "b0"), check(".planning/x.md", "p2")], cloneOf }), { bad: [], reverted: 1, fixes: 0 });
         has("revert: a conflict in code is refused, naming the file", revertOne({ name: "p", codes: ["code-a"], commits, commands: [], cloneOf }).bad, "conflicts in a.txt");
         has("revert: a test failing after the revert is refused", revertOne({ name: "p", codes: ["code-b"], commits, commands: [["sh", "-c", "exit 3"]], cloneOf }).bad, "sh -c exit 3 exited 3 after the revert");
+        // A sub-plan a later review fix amends: code-c sets packages/c.txt, review-c amends it and edits spec.md, a later record
+        // edits spec.md again; code-d and review-d the same on packages/d.txt, then a later commit edits packages/d.txt again.
+        put("packages/c.txt", "c0\n");
+        put("packages/d.txt", "d0\n");
+        put("spec.md", "s0\n");
+        make("layout");
+        put("packages/c.txt", "c1\n");
+        make("code-c");
+        put("packages/c.txt", "c2\n");
+        put("spec.md", "s2\n");
+        make("review-c");
+        put("spec.md", "s3\n");
+        make("records after");
+        put("packages/d.txt", "d1\n");
+        make("code-d");
+        put("packages/d.txt", "d2\n");
+        make("review-d");
+        put("packages/d.txt", "d3\n");
+        make("d after");
+        const later = commitsSince(base, repo);
+        const shaOf = (subject) => later.find((x) => x.subject === subject).sha;
+        const named = [shaOf("review-c").slice(0, 8), shaOf("review-d").slice(0, 8)];
+        eq("revert: a named review fix amending the sub-plan is reverted first with it, its conflict outside packages/ taken from HEAD", revertOne({ name: "p", codes: ["code-c"], commits: later, commands: [check("packages/c.txt", "c0"), check("spec.md", "s3"), check("packages/d.txt", "d3")], cloneOf, reviewShas: named }), { bad: [], reverted: 1, fixes: 1 });
+        has("revert: the same sub-plan with the review fix not named is refused, naming the amended file", revertOne({ name: "p", codes: ["code-c"], commits: later, commands: [], cloneOf, reviewShas: [named[1]] }).bad, "reverting " + shaOf("code-c").slice(0, 8) + " code-c conflicts in packages/c.txt");
+        has("revert: a named review fix whose revert conflicts inside packages/ is refused, naming the file", revertOne({ name: "p", codes: ["code-d"], commits: later, commands: [], cloneOf, reviewShas: named }).bad, "reverting " + shaOf("review-d").slice(0, 8) + " review-d conflicts in packages/d.txt");
+        eq("revert: a named review fix amends a sub-plan only through a packages/ path its code commits touch", [amendingFixes(later.filter((x) => x.subject === "code-c"), later, named).map((x) => x.subject), amendingFixes(later.filter((x) => x.subject === "code-b"), later, named).map((x) => x.subject), amendingFixes(later.filter((x) => x.subject === "code-c"), later, []).map((x) => x.subject)], [["review-c"], [], []]);
         eq("revert: every clone is removed afterwards", readdirSync(dir).filter((x) => x.startsWith("clone-")), []);
         eq("revert: each sub-plan runs its tests and the typecheck", Object.values(SUBPLANS).map((s) => revertCommands(s.tests).at(-1).join(" ")), Object.keys(SUBPLANS).map(() => "pnpm typecheck"));
         eq("revert: the two sub-plans pinning types run tstyche", Object.entries(SUBPLANS).filter(([, s]) => revertCommands(s.tests).some((x) => x.includes("scripts/run-tstyche.mjs"))).map(([k]) => k), ["99b", "99e"]);

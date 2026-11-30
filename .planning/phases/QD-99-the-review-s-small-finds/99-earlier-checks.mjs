@@ -245,8 +245,9 @@
 // compared after its ANSI escapes are stripped and its trailing whitespace trimmed, and after no other normalisation, so a line one
 // character off its row is a finding, and a run that prints nothing where its row holds a line is one too.
 //
-// Every run is made, in `RUNS` order (Phase 85's first, Phase 98's last), each with stdin closed, and every mismatch is listed,
-// each under its run's label, the first printed first; an empty `RUNS` is refused before anything runs.
+// Every run is made, in `RUNS` order (Phase 85's first, Phase 98's last), each with stdin closed and its stdout and stderr read whole
+// from files (`runWhole`), and every mismatch is listed, each under its run's label, the first printed first; an empty `RUNS` is
+// refused before anything runs.
 //
 // Prints `<check>: exit <n>: <line>` for each run and exits 0 only when every run matches its row. From the repository root:
 //   node <this directory>/99-earlier-checks.mjs           judges HEAD
@@ -259,7 +260,7 @@
 // Shortcuts: the ledger is a few lines per row, written by hand from `--measure`'s output; a row that holds a count (`self-test:
 // <n> passed`) is the count of the day the earlier script was archived, so editing an earlier script is a finding of its own.
 import { execFileSync, spawnSync } from "node:child_process";
-import { appendFileSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, closeSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, realpathSync, rmdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -369,9 +370,16 @@ const SUBJECT = {
 const USED_SUBJECTS = Object.values(SUBJECT);
 /**
  * The review fixes that move a run, each the exact subject of its commit, which the review disposition names and the table does
- * not: so `judgeSubjects` does not read them and `judgeReviewSubjects` does. None exists before the review.
+ * not: so `judgeSubjects` does not read them and `judgeReviewSubjects` does. None exists before the review; each was measured on a
+ * clone of its own commit.
  */
-const REVIEW_SUBJECT = {};
+const REVIEW_SUBJECT = {
+  inlineLeaf: "fix(99): state that the fixture asks refuse a whole leaf written inline",
+  frozenStarts: "fix(99): freeze the snapshots every devtools store starts from",
+  compileError: "fix(99): place the compile error of an ask's unguarded read where it lands",
+  guardedMembers: "fix(99): make each guarded read of a judgement carry every member its ask reads",
+  deepFreeze: "fix(99): freeze every shared devtools snapshot with every value it holds",
+};
 const REVIEW_SUBJECTS = Object.values(REVIEW_SUBJECT);
 /** The prefix every review fix of this phase carries. */
 const REVIEW_PREFIX = "fix(99): ";
@@ -507,13 +515,13 @@ const OVERVIEW_STEPS = "spec/overview.md moves its Revision from 1.149 to 1.151,
 const NEW_CHANGESETS = [".changeset/react-hydration-vocabulary-in-its-module.md", ".changeset/devtools-pre-build-snapshot-stated-once.md", ".changeset/core-fixture-judgement-asks-read-members.md"];
 /**
  * The lines `98-check.mjs rows --close` prints for a test file changed since its base: a base title its rows ledger gives no row, and
- * a title the file gained that the ledger does not list. The run's stderr is cut at 65,536 bytes (it exits while the pipe is still
- * being written), so its row holds the lines that fit and the one line the cut falls in, in the order the run prints them.
+ * a title the file gained that the ledger does not list. The run writes more than 65,536 bytes to stderr and exits at once, so it is
+ * read from a file (`runWhole`), never a pipe, and its row holds every line it prints.
  */
 const ROWS_98 = ".planning/phases/QD-98-one-leaf-read-keyed-by-leaf-tag/98-ROWS.md";
 const baseTitles98 = (file, titles) => titles.map((t) => `${ROWS_98} has 0 rows for the base title of ${file}: ${t}`);
 const gainedTitles98 = (file, titles) => titles.map((t) => `${ROWS_98} lists 0 of the 1 copies of the title ${file} gained: ${t}`);
-const allowanceBroken = (file) => `${file} is changed by <text> ${SUBJECT.members}, which may not change it`;
+const allowanceBroken = (file, subject = SUBJECT.members) => `${file} is changed by <text> ${subject}, which may not change it`;
 
 /**
  * Why a run moves under the reconcile's rows, by run: each reads a file or a record that a landed commit of this phase changes, as
@@ -525,7 +533,7 @@ const RECONCILED_WHY = {
   "96-check.mjs records": "96-check.mjs records reads every spec document changed since 860c43e9 as its phase's own: a document the commit bumps gains an entry and a revision step beyond the one it allows, and an id the commit defines or adds a row for is not one phase 96 reserved",
   "97-check.mjs records --close": "97-check.mjs records --close reads every spec document changed since cdb174c9 as its phase's own: an entry and a revision step beyond the one it allows, a note dated off its revision or not in its record shape, an id phase 97 did not reserve, a document its CCR-QD-489 row does not list, and pnpm spec:verify:strict, which fails while the overview cites CCR-QD-491 before the register holds it",
   "98-check.mjs records --close": "98-check.mjs records --close reads every spec document changed since 1e791b03 as its phase's own: an entry and a revision step beyond the one it allows, a note dated off its revision or not in its record shape, and an id phase 98 did not reserve",
-  "98-check.mjs rows --close": "98-check.mjs rows --close holds every title of a test file changed since 1e791b03 to 98-ROWS.md: the commit edits or adds such a file, whose titles 99-ROWS.md records, and lines the cut at 65,536 bytes no longer reaches leave the row",
+  "98-check.mjs rows --close": "98-check.mjs rows --close holds every title of a test file changed since 1e791b03 to 98-ROWS.md: the commit edits or adds such a file, whose titles 99-ROWS.md records",
 };
 /** A move measured on a landed commit (see `RECONCILED_WHY`). */
 const reconciled = (label, subjects, edits) => move(label, subjects, { ...edits, why: RECONCILED_WHY[label] });
@@ -1011,22 +1019,6 @@ const MOVES = [
   }),
   // 3ddce86e refactor(99-09): build every pre-build store with one idle store
   reconciled("98-check.mjs rows --close", SUBJECT.idleStore, {
-    drops: [
-      ...baseTitles98("UntrustedSeams.test.ts", [
-        "an entry the guard admits by exactly one frame -> seeded; one frame deeper -> EntryTooDeep",
-        "an entry with an excess key -> MalformedEntry",
-        "an entry whose policy has an unknown _tag -> UndecodablePolicy",
-        "one entry of each of the three entry reasons -> the three reasons in the order they arrive",
-        "the hydration payload per policy: refuse (KEYP-05, D-11)",
-        "H1 a shallow unknown envelope key -> MalformedPayload, nothing seeded",
-        "H2 an unknown envelope key 266 deep -> PayloadTooDeep, nothing seeded",
-        "H3 an excess key inside an entry -> MalformedEntry",
-        "H4 an excess key inside an entry policy -> UndecodablePolicy",
-        "H5 5, null and [] -> MalformedPayload",
-        "H6 two unknown envelope keys -> MalformedPayload, nothing seeded: refusing is not refusing the first",
-        "H7 an unknown key nested under a kept value of an entry -> MalformedEntry, nothing seeded",
-      ]),
-    ],
     adds: [
       ...baseTitles98("ExternalStore.test.ts", [
         "makeExternalStore",
@@ -1080,37 +1072,10 @@ const MOVES = [
         "idleStore",
         "an idle store answers one value on every read, never calls a listener, and its release can be called twice",
       ]),
-      ".planning/phases/QD-98-one-leaf-read-keyed-by-leaf-tag/98-ROWS.md has 0 rows for the base title of UntrustedSea",
     ],
   }),
   // 4c219251 test(99-10): pin every string, test id, focus target and role of both stop notices
   reconciled("98-check.mjs rows --close", SUBJECT.noticeRows, {
-    drops: [
-      ...baseTitles98("SeededQuestion.test.ts", [
-        "reads the decision of the grant a registry was given",
-        "reads none in a registry given no grant, and creates no node for it",
-      ]),
-      ...baseTitles98("UntrustedSeams.test.ts", [
-        "hydrateDecisions",
-        "a valid payload with one entry -> seeded 1, no drop",
-        "5 -> MalformedPayload",
-        "null -> MalformedPayload",
-        "{} -> UnsupportedPayloadVersion",
-        "[] -> MalformedPayload (an array is not an object, so it never reaches the version check)",
-        "version 3 -> UnsupportedPayloadVersion",
-        "a shallow excess envelope key -> MalformedPayload",
-        "an excess envelope key holding a value nested past the bound -> PayloadTooDeep",
-        "an array payload nested past the bound -> PayloadTooDeep (the guard runs first)",
-        "nested past the bound and version 3 -> PayloadTooDeep, the guard first",
-        "a subjectId value nested past the bound -> PayloadTooDeep",
-        "a valid envelope with entries: [] -> nothing seeded, nothing dropped",
-        "a payload with no entries key -> MalformedPayload",
-        "the subjectId of another subject -> PayloadSubjectMismatch",
-        "three entries, the middle one nested past the bound -> seeded 2, EntryTooDeep (each entry on its own)",
-        "an entry 60,000 deep -> EntryTooDeep, no throw (the entries slot is not walked by the envelope decode)",
-      ]),
-      ".planning/phases/QD-98-one-leaf-read-keyed-by-leaf-tag/98-ROWS.md has 0 rows for the base title of UntrustedSea",
-    ],
     adds: [
       ...gainedTitles98("StopNotices.characterisation.test.tsx", [
         "the diagnostics notice as it renders",
@@ -1130,24 +1095,10 @@ const MOVES = [
         "Restart puts focus on the dock body",
         "a second mount of the same timeline stop announces nothing",
       ]),
-      ...baseTitles98("SeededQuestion.test.ts", [
-        "read",
-      ]),
     ],
   }),
   // fe2938b0 refactor(99-10): state each stopped feed's copy in its row of the box's table
   reconciled("98-check.mjs rows --close", SUBJECT.stopCopy, {
-    drops: [
-      ...baseTitles98("SeededQuestion.test.ts", [
-        "reads the seed while the subject is unknown, and drops it once the client answers",
-        "carries the seed's evaluation id into the client's own evaluation (BEH-QD-186)",
-        "a seed given after the first read does not re-run the computation",
-        "an unhydrated question leaves no grant node, after a computation has run",
-        "a seed slot gives each registry its own grant",
-        "returns one grant atom for a question and a distinct grant per call",
-        "read",
-      ]),
-    ],
     adds: [
       ...baseTitles98("Simulator.broke.test.tsx", [
         "the stopped box reason",
@@ -1157,27 +1108,10 @@ const MOVES = [
         "SB3 the broken simulation pre holds the message exactly, its first line the error",
         "SB4 the broken simulation pre has the stopped box reason style",
       ]),
-      ...baseTitles98("SeededQuestion.test.ts", [
-        "reads the seed while the subject is unknown, and dr",
-      ]),
     ],
   }),
   // 7af98239 test(99-11): pin the members each fixture judgement asks with
   reconciled("98-check.mjs rows --close", SUBJECT.memberPins, {
-    drops: [
-      ...gainedTitles98("HydrationVocabulary.tst.ts", [
-        "HydrationDropReporter is the hook handed one drop of the same entry and reason",
-        "HydrationMismatch carries the question, the server's seed and this client's decision",
-        "HydrationMismatchReporter is the hook handed one mismatch",
-        "DecisionEntry carries the policy, an optional resource and the decision",
-      ]),
-      ...baseTitles98("SeededQuestion.test.ts", [
-        "makeSeededQuestion, through a real atom runtime",
-        "counts the question live before its computation reads the subject, once per computation",
-        "announces a disagreement once per registry, not once per question",
-        "reads the seed while the subject is unknown, and dr",
-      ]),
-    ],
     adds: [
       ...gainedTitles98("FixtureJudgementMembers.tst.ts", [
         "the members each fixture judgement asks with",
@@ -1188,7 +1122,6 @@ const MOVES = [
         "the signature-history port names a leaf from the meaning, the signer role and the scope the judgement reads",
         "a signature leaf's outcome reads the meaning and the signer role alone",
       ]),
-      ".planning/phases/QD-98-one-leaf-read-keyed-",
     ],
   }),
   // a59446e2 docs(99-13): record the small-finds decision
@@ -1488,6 +1421,47 @@ const MOVES = [
       "spec/behaviors/06-services.md changed since phase_base and gained 2 Change History entries, not one",
       "spec/invariants.md changed since phase_base and gained 2 Change History entries, not one",
     ],
+  }),
+  // The review fixes: each line a review fix moves, measured on a clone of that fix's commit with the whole output read, and keyed
+  // on its subject (`REVIEW_SUBJECT`).
+  // 336c0eed, 2562040b and c07ac920 edit the doc comments of the two judgements, and c07ac920 their guarded reads too.
+  ...[REVIEW_SUBJECT.inlineLeaf, REVIEW_SUBJECT.compileError, REVIEW_SUBJECT.guardedMembers].map((subject) =>
+    move("98-check.mjs unchanged", subject, {
+      adds: [allowanceBroken("packages/core/src/DecisionHistory.ts", subject), allowanceBroken("packages/core/src/SignatureHistory.ts", subject)],
+      why: "DecisionHistory.ts and SignatureHistory.ts are allowed only to the slice's two commits and the keyed landing, and the review fix changes both",
+    }),
+  ),
+  // 35d73390 adds packages/devtools/test/model/SharedSnapshot.test.ts.
+  move("95-check.mjs comments", [SUBJECT.snapshotRows, SUBJECT.noticeRows, REVIEW_SUBJECT.frozenStarts], {
+    line: "comments --stage memo: 220 files name no symbol a commit up to memo removes",
+    why: "SharedSnapshot.test.ts is a third new file under packages/devtools/test, beside the two the phase's pin commits add",
+  }),
+  move("98-check.mjs rows --close", REVIEW_SUBJECT.frozenStarts, {
+    adds: gainedTitles98("SharedSnapshot.test.ts", [
+      "a snapshot shared by every store that starts from it",
+      "a write to the default-bound empty timeline throws, and the next store starts empty at the default bound",
+      "a write to the diagnostics Starting snapshot throws, and the next feed handed options still starts from it",
+    ]),
+    why: "SharedSnapshot.test.ts is a test file added since 1e791b03, so its titles are titles a file gained that 98-ROWS.md does not list",
+  }),
+  // c07ac920 declares the guarded read's record type in PortKey.ts.
+  ...["97-check.mjs unchanged", "98-check.mjs unchanged"].map((label) =>
+    move(label, REVIEW_SUBJECT.guardedMembers, { adds: ["packages/core/src/PortKey.ts differs from phase_base"], why: "PortKey.ts has no allowance, and the review fix declares the record type each guarded read satisfies there" }),
+  ),
+  // 2c0f22ea freezes the shared snapshots and every value they hold.
+  move("85-check.mjs no-react-in-model", REVIEW_SUBJECT.deepFreeze, {
+    adds: [`${NOT_PURE}: Object.freeze(UNWIRED);`, `${NOT_PURE}: Object.freeze(PENDING);`],
+    why: "HydrationView.ts freezes UNWIRED and PENDING in two module-scope statements after their declarations, which kindOf reads as other",
+  }),
+  ...["97-check.mjs unchanged", "98-check.mjs unchanged"].map((label) =>
+    move(label, REVIEW_SUBJECT.deepFreeze, { adds: ["packages/devtools/src/model/Diagnostics.ts differs from phase_base"], why: "Diagnostics.ts has no allowance, and the review fix freezes noDiagnostics there, with its wiring and its activity" }),
+  ),
+  move("98-check.mjs rows --close", REVIEW_SUBJECT.deepFreeze, {
+    adds: gainedTitles98("SharedSnapshot.test.ts", [
+      "a write to the diagnostics Off snapshot throws, and the next built feed still starts from it",
+      "a write to the timeline's reading status or a nullary hydration view throws, and the next reader shows it unchanged",
+    ]),
+    why: "the review fix adds two titles to SharedSnapshot.test.ts, a test file added since 1e791b03 that 98-ROWS.md does not list",
   }),
 ];
 
@@ -1929,6 +1903,9 @@ const selfTest = () => {
   gitIn(bare, "commit", "-q", "-m", "one");
   makeTree(bare, join(tmp, "tree-without-earlier"));
   const withoutEarlier = gitIn(join(tmp, "tree-without-earlier"), "branch", "--list", EARLIER_BRANCH);
+  // A run that writes 200,000 bytes to stderr in one write and exits: a pipe would hand back only the first 65,536.
+  const big = runWhole(["-e", "process.stdout.write('o'.repeat(100000) + '\\nlast\\n'); process.stderr.write('e'.repeat(200000) + '\\nend\\n'); process.exit(1)"], tmp, join(tmp, "output"));
+  const bigRead = big.status === 1 && big.stderr.length === 200005 && big.stderr.endsWith("\nend\n") && big.stdout.length === 100006 && lineOf(1, big.stdout, big.stderr) === "e".repeat(200000) && reasonsOf(big.stderr).at(-1) === "end" && !existsSync(join(tmp, "output"));
   rmSync(tmp, { recursive: true, force: true });
   const ESC = String.fromCharCode(27);
   const cases = [
@@ -1950,6 +1927,7 @@ const selfTest = () => {
     ["a reason holding regular expression characters is matched as text", one({ row: reasonsRow(["a (b) [c] line <n>"]), run: reasonsRow(["a (b) [c] line 4"]) }).length === 0 && one({ row: reasonsRow(["a (b) [c] line <n>"]), run: reasonsRow(["a b c line 4"]) }).length === 2],
     // What a run prints.
     ["a run that exits 0 is judged by its last stdout line, and one that fails by its first plain stderr line", lineOf(0, "a\nb\n\n", "ignored") === "b" && lineOf(1, "out", "\nnode:internal/x:1\n  throw err;\n  ^\n\nError: gone\n  at y\n") === "Error: gone" && lineOf(1, "", "node:internal/x:1\n  throw err;\n") === ""],
+    ["a run that writes more than 64 KiB to stdout and stderr and exits at once is read whole, to its last line, and leaves no output file", bigRead],
     ["a reason set is every plain stderr line", reasonsOf("a\n\n  at b\nnode:x\nc\n").join() === "a,c"],
     ["ANSI escapes are stripped and trailing whitespace trimmed per line, and nothing else is normalised", lineOf(0, `${ESC}[32mshape: ok${ESC}[0m  \t\n`, "") === "shape: ok" && reasonsOf(`${ESC}[1;31mbad ${ESC}[0mline \nnext\n`).join("|") === "bad line|next" && lineOf(0, "a  b\n", "") === "a  b" && lineOf(0, "A\n", "") !== "a" && reasonsOf("  indented\n").length === 0],
     ["a line that differs only by trailing whitespace or an escape is the row's line, one that differs by a character inside is not", judgeLedger(swap(0, { line: lineOf(0, `${ESC}[2m${ledger[0].line}${ESC}[22m \n`, "") }), ledger).length === 0 && judgeLedger(swap(0, { line: lineOf(0, `${ledger[0].line.replace("the ", "the  ")}\n`, "") }), ledger).length === 1],
@@ -2064,12 +2042,32 @@ const removeCopies = (out = OUT) => {
   }
 };
 
+/**
+ * Runs `node <args>` in `cwd` with stdin closed and its stdout and stderr written to two files under `dir`, which are then read
+ * whole. A pipe is not used: on macOS Node writes to a pipe asynchronously, so a script that writes more than the pipe holds
+ * (65,536 bytes) and then calls `process.exit` loses the rest, and its run would be judged on the lines that happened to fit. A
+ * file is written synchronously, so every byte the run wrote is read.
+ */
+const runWhole = (args, cwd, dir) => {
+  mkdirSync(dir, { recursive: true });
+  const [outPath, errPath] = [join(dir, "stdout"), join(dir, "stderr")];
+  const [out, err] = [openSync(outPath, "w"), openSync(errPath, "w")];
+  try {
+    const r = spawnSync("node", args, { cwd, stdio: ["ignore", out, err] });
+    return { status: r.status, stdout: readFileSync(outPath, "utf8"), stderr: readFileSync(errPath, "utf8") };
+  } finally {
+    closeSync(out);
+    closeSync(err);
+    rmSync(dir, { recursive: true, force: true });
+  }
+};
+
 /** The runs, each from its copy: the repository root is the working directory, except for the `--self-test`s of Phases 90 to 97 and the modes of Phases 96 and 97. */
 const runAll = (root, echo) => {
   const runs = [];
   for (const row of RUNS) {
     const place = placeOf(row, root);
-    const r = spawnSync("node", [place.script, ...row.args], { cwd: place.cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+    const r = runWhole([place.script, ...row.args], place.cwd, join(OUT, "output"));
     const result = { label: row.label, status: r.status, line: lineOf(r.status, r.stdout, r.stderr), set: reasonsOf(r.stderr) };
     echo(result);
     runs.push(result);
