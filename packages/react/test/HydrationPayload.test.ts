@@ -30,7 +30,7 @@ import * as Effect from "effect/Effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as FastCheck from "fast-check";
 import { describe, expect, it } from "vitest";
-import type { HydrationDrop } from "../src/DeveloperSignals.ts";
+import type { HydrationDrop } from "../src/HydrationEvent.ts";
 import type { HydrateOptions } from "../src/HydrationEngine.ts";
 import type { DecisionEntry } from "../src/HydrationEvent.ts";
 import { isSeeded, permits } from "../src/SeededDecision.ts";

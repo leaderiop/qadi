@@ -34,7 +34,7 @@ import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import type { HydrationMismatchReporter } from "./DeveloperSignals.ts";
+import type { HydrationMismatchReporter } from "./HydrationEvent.ts";
 import { RecheckEvent, emitRecheck } from "./HydrationEvent.ts";
 import type { ClientDecision, SeededDecision } from "./SeededDecision.ts";
 import { permits } from "./SeededDecision.ts";

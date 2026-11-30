@@ -17,7 +17,6 @@
  */
 export { DecisionOutcome, currentDecision, outcomeOf } from "./DecisionOutcome.ts";
 export type { DecisionResult } from "./DecisionOutcome.ts";
-export type { HydrationDrop, HydrationDropReporter } from "./DeveloperSignals.ts";
 export { runtimeLayer, useDevtoolsFeed } from "./DevtoolsFeed.ts";
 export type { DevtoolsDiagnosticsFeed, DevtoolsFeed } from "./DevtoolsFeed.ts";
 export { makeGateRegistry } from "./GateWriter.ts";
@@ -35,12 +34,10 @@ export type {
   DehydratedEntry,
   HydrateOptions,
 } from "./HydrationEngine.ts";
-export type { DecisionEntry } from "./HydrationEvent.ts";
+export type { DecisionEntry, HydrationDrop, HydrationDropReporter, HydrationMismatch, HydrationMismatchReporter } from "./HydrationEvent.ts";
 export { makeQadiAtoms } from "./QadiAtoms.ts";
 export type {
   AskedQuestion,
-  HydrationMismatch,
-  HydrationMismatchReporter,
   QadiAtoms,
   QadiAtomsOptions,
   QadiLayer,

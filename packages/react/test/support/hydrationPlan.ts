@@ -22,12 +22,11 @@ import * as Atom from "effect/reactivity/Atom";
 import { Allow, MAX_DECODE_DEPTH, makeSubject, makeSubjectId } from "@qadi/core";
 import type { Policy, Resource } from "@qadi/core";
 import type {
-  DecisionEntry,
   DehydrationPlan,
   HydrationPlan,
   HydrationSeedLookup,
 } from "../../src/HydrationEngine.ts";
-import type { HydrationEvent } from "../../src/HydrationEvent.ts";
+import type { DecisionEntry, HydrationEvent } from "../../src/HydrationEvent.ts";
 import type { SeededDecision } from "../../src/SeededDecision.ts";
 
 // ---------------------------------------------------------------------------

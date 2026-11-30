@@ -23,10 +23,9 @@ import type {
 } from "@qadi/core";
 import { isAllowed } from "@qadi/core";
 import type { DeniedNode } from "../src/components.tsx";
-import type { HydrationDrop } from "../src/DeveloperSignals.ts";
 import type { DehydrateOptions, DehydratedDecisions, HydrateOptions } from "../src/HydrationEngine.ts";
 import { dehydrateDecisions } from "../src/HydrationEngine.ts";
-import type { DecisionEntry, EntryDropReason, PayloadRefusalReason } from "../src/HydrationEvent.ts";
+import type { DecisionEntry, EntryDropReason, HydrationDrop, PayloadRefusalReason } from "../src/HydrationEvent.ts";
 import type {
   AllowDisclosure,
   AllowSeedFields,

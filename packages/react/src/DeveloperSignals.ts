@@ -38,32 +38,13 @@
  * `no-ambient-console` rule now fails any other package source file that reaches
  * for either.
  */
-import type {
-  ClientHydrationDropReason,
-  Decision,
-  DehydrationDropReason,
-  HydrationDropReason,
-  Policy,
-  Resource,
-} from "@qadi/core";
+import type { ClientHydrationDropReason, Decision, DehydrationDropReason } from "@qadi/core";
 import { hydrationDropMeaning, thrownMessage } from "@qadi/core";
 import * as Data from "effect/Data";
 import * as Match from "effect/Match";
+import type { HydrationDrop, HydrationMismatch } from "./HydrationEvent.ts";
 import type { SeededDecision } from "./SeededDecision.ts";
 import { permits } from "./SeededDecision.ts";
-
-/** A server seed and this client's own answer, disagreeing about one question. */
-export interface HydrationMismatch {
-  readonly policy: Policy;
-  /** The resource the question was asked about, if any. */
-  readonly resource: Resource | undefined;
-  /** What the server said, as hydrated — a projection, not an evaluation. */
-  readonly seeded: SeededDecision;
-  /** What this client decided — the answer now in effect. */
-  readonly decided: Decision;
-}
-
-export type HydrationMismatchReporter = (mismatch: HydrationMismatch) => void;
 
 /**
  * Whether the code is running in a development build, as far as it can tell.
@@ -90,7 +71,10 @@ const isDevelopment = (): boolean =>
  * members `QadiProvider` raises are also the public {@link ProviderSignal}.
  */
 type DeveloperSignal = Data.TaggedEnum<{
-  /** `HydrationMismatch` is the public interface above; the member is named for the event. */
+  /**
+   * `HydrationMismatch` is the public interface `HydrationEvent.ts` declares; the
+   * member is named for the event.
+   */
   SeedSuperseded: { readonly mismatch: HydrationMismatch };
   GateIdCollision: { readonly id: string };
   /** `dehydrateDecisions` left entries out of a payload, for one reason. */
@@ -240,40 +224,6 @@ const contain =
       unconditionally(SIGNALS.ReporterThrew)(DeveloperSignal.ReporterThrew({ reporter, error }));
     }
   };
-
-/**
- * Entries a payload discarded, and why: the one drop shape both ends report.
- *
- * Generic in the entry, so this module needs no import from `HydrationEvent.ts`
- * (a cycle, and a needless one: nothing here reads an entry), and in the reason,
- * so the dehydrate side's hook says `DehydrationDropReason` and the hydrate
- * side's says `ClientHydrationDropReason` — the default, so `HydrationDrop<A>`
- * still means the hydrate side. One function typed over the whole
- * `HydrationDropReason` union serves both (ARCH-60, D-53-b option-a).
- *
- * The reason is carried because each case has a different cause and a different
- * fix, and a bare count cannot tell them apart. The payload-level ones
- * (`PayloadSubjectMismatch`, `UnsupportedPayloadVersion`, `MalformedPayload`,
- * `PayloadTooDeep`) reject the payload whole, so `entries` is then every entry in
- * it. The dehydrate side builds a payload and never refuses one whole, so its
- * `wholePayload` is always `false`.
- */
-export interface HydrationDrop<A, R extends HydrationDropReason = ClientHydrationDropReason> {
-  readonly reason: R;
-  readonly entries: ReadonlyArray<A>;
-  /**
-   * Whether the payload was refused whole rather than entry by entry.
-   *
-   * `entries` is then every entry the payload carried (possibly none, where the
-   * value was not an envelope at all), and a count of them says nothing about
-   * what was lost: the refusal is the event.
-   */
-  readonly wholePayload: boolean;
-}
-
-export type HydrationDropReporter<A, R extends HydrationDropReason = ClientHydrationDropReason> = (
-  drop: HydrationDrop<A, R>,
-) => void;
 
 /** The environments a default's condition is read against: one build, and not the other. */
 type Gated = "Development" | "Production";

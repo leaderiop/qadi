@@ -23,7 +23,7 @@ import {
 import type { DehydrationDropReason, HydrationDropReason } from "@qadi/core";
 import * as Context from "effect/Context";
 import { describe, expect, it } from "vitest";
-import type { HydrationDrop, HydrationMismatch } from "../src/DeveloperSignals.ts";
+import type { HydrationDrop, HydrationMismatch } from "../src/HydrationEvent.ts";
 import type { DecisionEntry } from "../src/HydrationEvent.ts";
 import {
   DehydrateEvent,

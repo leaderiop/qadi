@@ -24,12 +24,10 @@
  *
  * The barrel names an exact list of this module's names, and those are public:
  * the two entry points and the payload and option types, which it names here, and
- * `InitialValues`, `HydrationMismatch` and `HydrationMismatchReporter`, which it
- * names through the re-exports of `QadiProvider.tsx` and `QadiAtoms.ts` (the last
- * two are declared in `DeveloperSignals.ts` and re-exported here). Every name it
- * does not list is package-private (AGENTS.md §9). A consumer that could reach a
- * seed slot could write an authorization decision straight into the registry,
- * bypassing the subject check and the evaluator
+ * `InitialValues`, which it names through the re-export of `QadiProvider.tsx`.
+ * Every name it does not list is package-private (AGENTS.md §9). A consumer
+ * that could reach a seed slot could write an authorization decision straight
+ * into the registry, bypassing the subject check and the evaluator
  * ([ADR-QD-039](../../../spec/decisions/039-a-seed-is-not-an-authority.md)). The
  * entry points sit with the codec because the structural target removed the cycle
  * that kept them apart (ADR-QD-204). This file imports nothing from `QadiAtoms.ts`
@@ -67,19 +65,13 @@ import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as Atom from "effect/reactivity/Atom";
-import type { HydrationDropReporter } from "./DeveloperSignals.ts";
 import { reporterFor, SIGNALS } from "./DeveloperSignals.ts";
 import { dehydrationBuckets, dropEvents, entryBuckets } from "./HydrationBuckets.ts";
-import type { DecisionEntry, EntryDropReason, PayloadRefusalReason } from "./HydrationEvent.ts";
+import type { DecisionEntry, EntryDropReason, HydrationDropReporter, PayloadRefusalReason } from "./HydrationEvent.ts";
 import { DehydrateEvent, HydrateEvent, emitDehydrate, emitHydrate } from "./HydrationEvent.ts";
 import type { SeededDecision } from "./SeededDecision.ts";
 import { ALLOW_WITHHELD, AllowSeedFields, DENY_WITHHELD, DenySeedFields, SeededAllow, SeededDeny } from "./SeededDecision.ts";
 import type { SeedSlot } from "./SeededQuestion.ts";
-
-// Named here rather than reached through the barrel: `DeveloperSignals.ts` stays
-// out of it (AGENTS.md §9), and `.d.ts` emission has to be able to name them.
-export type { HydrationMismatch, HydrationMismatchReporter } from "./DeveloperSignals.ts";
-export type { DecisionEntry } from "./HydrationEvent.ts";
 
 /** Seed values applied when the provider creates its registry. */
 export type InitialValues = Iterable<readonly [Atom.Atom<unknown>, unknown]>;

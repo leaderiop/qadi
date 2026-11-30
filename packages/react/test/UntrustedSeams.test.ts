@@ -6,7 +6,7 @@
  */
 import { EvaluationServicesNone, MAX_DECODE_DEPTH, makeSubject } from "@qadi/core";
 import { describe, expect, it } from "vitest";
-import type { HydrationDrop } from "../src/DeveloperSignals.ts";
+import type { HydrationDrop } from "../src/HydrationEvent.ts";
 import { hydrateDecisions } from "../src/HydrationEngine.ts";
 import { makeQadiAtoms } from "../src/QadiAtoms.ts";
 

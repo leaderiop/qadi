@@ -16,9 +16,8 @@ import {
 import { assert, describe, it } from "@effect/vitest";
 import * as Context from "effect/Context";
 import * as Atom from "effect/reactivity/Atom";
-import type { HydrationDrop } from "../src/DeveloperSignals.ts";
+import type { DecisionEntry, HydrationDrop } from "../src/HydrationEvent.ts";
 import { dehydrateDecisions, hydrateWith } from "../src/HydrationEngine.ts";
-import type { DecisionEntry } from "../src/HydrationEngine.ts";
 import type { SeededDecision } from "../src/SeededDecision.ts";
 import { SeededAllow, SeededDeny } from "../src/SeededDecision.ts";
 import { recordingLookup, serverAllow } from "./support/hydrationPlan.ts";

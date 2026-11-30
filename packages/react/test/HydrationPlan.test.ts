@@ -14,7 +14,7 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import { gte, hasAttribute, hasPermission, hasRelationship, permission } from "@qadi/core";
-import type { DecisionEntry } from "../src/HydrationEngine.ts";
+import type { DecisionEntry } from "../src/HydrationEvent.ts";
 import { planDehydration, planHydration } from "../src/HydrationEngine.ts";
 import {
   alice,

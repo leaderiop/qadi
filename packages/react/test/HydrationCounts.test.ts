@@ -30,7 +30,7 @@ import type { HydrationDropReason } from "@qadi/core";
 import * as Context from "effect/Context";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { describe, expect, it, vi } from "vitest";
-import type { HydrationDrop } from "../src/DeveloperSignals.ts";
+import type { HydrationDrop } from "../src/HydrationEvent.ts";
 import type { DehydratedDecisions } from "../src/HydrationEngine.ts";
 import { dehydrateDecisions, hydrateDecisions } from "../src/HydrationEngine.ts";
 import { currentDecision } from "../src/DecisionOutcome.ts";

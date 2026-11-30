@@ -22,11 +22,14 @@
  * INV-QD-045 — and a reporter called before the work it reported could stop the
  * work.
  *
- * Deliberately out of the barrel (AGENTS.md §9), same as `HydrationEngine.ts`
- * and `DeveloperSignals.ts`: this is the write side of an internal metric, not
- * something a consumer should be updating directly. `DecisionEntry` is public
- * and the root names it from here; it lives here because the dehydrate event
- * speaks about it and this file imports nothing from the engine.
+ * Part-public (AGENTS.md §9): the root names five types from here, the hydration
+ * vocabulary a consumer holds (`DecisionEntry`, `HydrationDrop`,
+ * `HydrationDropReporter`, `HydrationMismatch` and `HydrationMismatchReporter`).
+ * They live here because the events speak about them; `DeveloperSignals.ts`
+ * imports them from here and this file imports nothing from it or from the
+ * engine. The write side, the events and their emitters, stays internal: it
+ * is the write side of an internal metric, not something a consumer should be
+ * updating directly.
  *
  * Every function here is **synchronous and total**, because its callers are.
  * `dehydrateDecisions` and `hydrateDecisions` are documented as pure and
@@ -55,6 +58,7 @@
  * where one spread across three call sites dissolves into convention.
  */
 import type {
+  ClientHydrationDropReason,
   Decision,
   DehydrationDropReason,
   HydrationDropReason,
@@ -72,11 +76,7 @@ import {
 import * as Context from "effect/Context";
 import * as Data from "effect/Data";
 import * as Match from "effect/Match";
-import type {
-  HydrationDropReporter,
-  HydrationMismatch,
-  HydrationMismatchReporter,
-} from "./DeveloperSignals.ts";
+import type { SeededDecision } from "./SeededDecision.ts";
 
 /** One decision the server made, ready to be dehydrated. */
 export interface DecisionEntry {
@@ -85,6 +85,51 @@ export interface DecisionEntry {
   readonly resource?: Resource | undefined;
   readonly decision: Decision;
 }
+
+/** A server seed and this client's own answer, disagreeing about one question. */
+export interface HydrationMismatch {
+  readonly policy: Policy;
+  /** The resource the question was asked about, if any. */
+  readonly resource: Resource | undefined;
+  /** What the server said, as hydrated — a projection, not an evaluation. */
+  readonly seeded: SeededDecision;
+  /** What this client decided — the answer now in effect. */
+  readonly decided: Decision;
+}
+
+export type HydrationMismatchReporter = (mismatch: HydrationMismatch) => void;
+
+/**
+ * Entries a payload discarded, and why: the one drop shape both ends report.
+ *
+ * Generic in the entry, and in the reason, so the dehydrate side's hook says
+ * `DehydrationDropReason` and the hydrate side's says `ClientHydrationDropReason`
+ * — the default, so `HydrationDrop<A>` still means the hydrate side. One function
+ * typed over the whole `HydrationDropReason` union serves both (ARCH-60).
+ *
+ * The reason is carried because each case has a different cause and a different
+ * fix, and a bare count cannot tell them apart. The payload-level ones
+ * (`PayloadSubjectMismatch`, `UnsupportedPayloadVersion`, `MalformedPayload`,
+ * `PayloadTooDeep`) reject the payload whole, so `entries` is then every entry in
+ * it. The dehydrate side builds a payload and never refuses one whole, so its
+ * `wholePayload` is always `false`.
+ */
+export interface HydrationDrop<A, R extends HydrationDropReason = ClientHydrationDropReason> {
+  readonly reason: R;
+  readonly entries: ReadonlyArray<A>;
+  /**
+   * Whether the payload was refused whole rather than entry by entry.
+   *
+   * `entries` is then every entry the payload carried (possibly none, where the
+   * value was not an envelope at all), and a count of them says nothing about
+   * what was lost: the refusal is the event.
+   */
+  readonly wholePayload: boolean;
+}
+
+export type HydrationDropReporter<A, R extends HydrationDropReason = ClientHydrationDropReason> = (
+  drop: HydrationDrop<A, R>,
+) => void;
 
 /**
  * The reasons that refuse a payload **whole**.

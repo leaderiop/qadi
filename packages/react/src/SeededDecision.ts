@@ -8,12 +8,12 @@
  * cannot take a withheld trace for an evaluated one, and no trace root or deny
  * reason has to be invented to make a seed look like what it is not.
  *
- * A leaf module, imported by `HydrationEngine.ts`, `SeededQuestion.ts` and
- * `DeveloperSignals.ts` (whose `HydrationMismatch` names a `SeededDecision`):
- * declaring these in the engine would make the warning module import it back,
- * and madge counts that type-only edge as a cycle (ADR-QD-037). Not in the
- * barrel but for the names the root lists from it, which are what a consumer
- * may hold.
+ * A leaf module, imported by `HydrationEngine.ts`, `SeededQuestion.ts`,
+ * `DeveloperSignals.ts` and `HydrationEvent.ts` (whose `HydrationMismatch` names
+ * a `SeededDecision`): declaring these in the engine would make the event module
+ * import it back, and madge counts that type-only edge as a cycle (ADR-QD-037).
+ * Not in the barrel but for the names the root lists from it, which are what a
+ * consumer may hold.
  *
  * No `"use client"`: this must also run under a server render.
  */

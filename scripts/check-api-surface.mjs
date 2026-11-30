@@ -71,9 +71,9 @@ const BARREL = /^export \* from "\.\/([^"]+)"/;
  *
  * Understood rather than rejected, because the names are on the line whether or not
  * a `from` clause follows them: no module resolution is needed to know what this
- * adds to the surface. The `from` form appears where a module is deliberately out of
- * the barrel and only its types are public (`DeveloperSignals.ts`, whose
- * ambient-global boundary is not a public surface).
+ * adds to the surface. The `from` form appears where a barrel names a part-public
+ * module's exports one group per module (the `@qadi/react` barrel, whose type group
+ * from `HydrationEvent.ts` names the hydration vocabulary).
  */
 const REEXPORT_FROM = /^export (?:type )?\{([^}]*)\} from "/;
 

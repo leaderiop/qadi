@@ -51,8 +51,7 @@ import * as Layer from "effect/Layer";
 import * as Record from "effect/Record";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { outcomeOf } from "../src/DecisionOutcome.ts";
-import type { HydrationDrop, HydrationMismatch } from "../src/DeveloperSignals.ts";
-import type { DecisionEntry } from "../src/HydrationEngine.ts";
+import type { DecisionEntry, HydrationDrop, HydrationMismatch } from "../src/HydrationEvent.ts";
 import {
   dehydrateDecisions,
   hydrateDecisions,
