@@ -358,3 +358,60 @@ revert: 99b skipped: none of its code commits has landed
 revert: 99a skipped: none of its code commits has landed
 ```
 - result: seen failing
+
+## Plan 06
+
+The earlier-phase checks seen failing once, each on a scratch variant of a clone of the commit that adds them, which passes the same
+command: a ledger row's line one character off, a row's exit flipped, a file a copy reads taken out of its earlier directory, a move
+keyed on a subject the table does not hold, and a commit under a table subject whose edit no move predicts.
+
+### move-unknown: a move keyed on a subject the table does not hold is refused before any run
+- edit: a MOVES row for 98-check.mjs shape keyed on refactor(99-08): declare the hydration types in HydrationEvent.ts, a paraphrase of a table subject, put first in MOVES
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-earlier-checks.mjs
+- exit: 1
+```
+98-check.mjs shape: the move is keyed on a subject that is no table row of 99-01-PLAN.md nor a review fix: refactor(99-08): declare the hydration types in HydrationEvent.ts
+```
+- result: seen failing
+
+### ledger-line: a run whose line is one character off its ledger row is a finding
+- edit: the 98-check.mjs --self-test row's line changed from self-test: 805 passed to self-test: 806 passed
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-earlier-checks.mjs
+- exit: 1
+```
+98-check.mjs --self-test: expected the line "self-test: 806 passed", got "self-test: 805 passed"
+85-check.mjs no-react-in-model: exit 0: no-react-in-model: the hydration view is pure, and no model file imports React
+85-check.mjs three-predicates: exit 1: packages/devtools/src/model/DockModel.ts: the questions guard "supplied === undefined && isUnsampled(" appears 0 times, not once
+```
+- result: seen failing
+
+### ledger-exit: a run whose exit differs from its ledger row is a finding
+- edit: the 98-earlier-checks.mjs --self-test row's exit changed from 0 to 1, its line kept
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-earlier-checks.mjs
+- exit: 1
+```
+98-earlier-checks.mjs --self-test: expected exit 1, got exit 0: self-test: 78 passed
+85-check.mjs no-react-in-model: exit 0: no-react-in-model: the hydration view is pure, and no model file imports React
+85-check.mjs three-predicates: exit 1: packages/devtools/src/model/DockModel.ts: the questions guard "supplied === undefined && isUnsampled(" appears 0 times, not once
+```
+- result: seen failing
+
+### move-unpredicted: a landed commit under a table subject whose edit no move predicts is a finding
+- edit: a commit under the subject refactor(99-08): declare the hydration drop and mismatch types in HydrationEvent.ts that only reorders the names of HydrationEngine.ts's import of reporterFor and SIGNALS from ./DeveloperSignals.ts, so the moves keyed on that subject apply and the files they name are unchanged
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-earlier-checks.mjs
+- exit: 1
+```
+86-pinned-check.mjs: missing reason "packages/react/test/DeveloperSignals.tst.ts is reported as M against its base, not unchanged"
+86-pinned-check.mjs: missing reason "packages/react/test/SeededQuestion.test.ts is reported as M against its base, not unchanged"
+91-pinned-check.mjs: missing reason "packages/react/test/DeveloperSignals.tst.ts: differs from its base text at line <n>"
+```
+- result: seen failing
+
+### copy-missing: a copy missing a file its script reads is refused
+- edit: 95-01-PLAN.md, a file of P95_COPIED, removed from the variant's .planning/phases/QD-95 directory; Phase 95 is copied from the working tree, where Phase 98, which runs at home in a clone of the commit, would not see the removal
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-earlier-checks.mjs
+- exit: 1
+```
+the p95 copy lacks 95-01-PLAN.md
+```
+- result: seen failing
