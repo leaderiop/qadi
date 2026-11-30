@@ -195,9 +195,14 @@ const actedSpan = portSpan({
  * the request is stated as far as the site allows, and what to do about the
  * rest is the read's. The only place these leaves become a request (ARCH-70,
  * ADR-QD-134).
+ *
+ * It takes the leaf's members the fixture judgement reads guarded, `event` and
+ * `scope`, so the judgement asks with its guarded read and a whole leaf is
+ * still such a value; a member read here that the judgement does not guard is a
+ * compile error at its guarded read.
  */
 const askedActed = (
-  leaf: LeafOf["HasActed"] | LeafOf["HasNotActed"],
+  leaf: Pick<LeafOf["HasActed"] | LeafOf["HasNotActed"], "event" | "scope">,
   site: ReadSite,
 ): [query: ActedQuery] => [
   {
@@ -282,7 +287,7 @@ export const decisionHistoryPort: PortDescription<
   typeof actedSpanName,
   ReadonlyArray<ActedEventInput>
 > &
-  ScopedName<LeafOf["HasActed"] | LeafOf["HasNotActed"]> = {
+  ScopedName<Pick<LeafOf["HasActed"] | LeafOf["HasNotActed"], "event" | "scope">> = {
   ...makePortDescription({
     port: "DecisionHistory",
     method: "hasActed",
@@ -326,7 +331,10 @@ export const decisionHistoryPort: PortDescription<
     none: { name: "DecisionHistoryUnknown", answer: "Unknown" },
     fixture: decisionHistoryFromEvents,
   }),
-  /** The event a leaf of this port asks about: the name `MissingResourceId` carries. */
+  /**
+   * The event a leaf of this port asks about: the name `MissingResourceId`
+   * carries, read from the leaf's members the fixture judgement reads guarded.
+   */
   leafName: (leaf) => leaf.event,
 };
 
@@ -431,10 +439,10 @@ const actedLookup = (
  * is the lookup's, naming the field. The leaf is read first, once, each member
  * through its own `readGuarded`, so an `event` or a `scope` an untyped
  * caller's getter cannot give fails with no `event`, naming that member of the
- * leaf, and the site is then never read. The request is built from that copy, so
- * the site's guard covers the site alone: a subject or resource that throws fails
- * with the leaf's own `event`, which the site does not decide, and the refusal's
- * sentence naming the site.
+ * leaf, and the site is then never read. The request is built from those
+ * members, so the site's guard covers the site alone: a subject or resource
+ * that throws fails with the leaf's own `event`, which the site does not
+ * decide, and the refusal's sentence naming the site.
  * The agreement with the acted read (`LEAF_READS.HasActed`)
  * over the fixture layer is pinned by `DecisionHistory.test.ts`.
  */
@@ -454,18 +462,17 @@ export const actedOutcomeFromEvents = (
       }),
       (unread) => new DecisionHistoryUnavailable({ cause: describeKeyRefusal(unread) }),
     );
-    const read: LeafOf["HasActed"] = { _tag: "HasActed", ...members };
     const [query] = yield* Result.mapError(
-      readGuarded(["site"], () => decisionHistoryPort.asks.HasActed(read, site)),
+      readGuarded(["site"], () => decisionHistoryPort.asks.HasActed(members, site)),
       (refusal) => {
-        const event = decisionHistoryPort.leafName(read);
+        const event = decisionHistoryPort.leafName(members);
         return new DecisionHistoryUnavailable({
           ...(isEvent(event) ? { event } : {}),
           cause: describeKeyRefusal(refusal),
         });
       },
     );
-    yield* requireResourceId(read, query.resourceId, decisionHistoryPort, read);
+    yield* requireResourceId(members, query.resourceId, decisionHistoryPort, members);
     const answer = yield* Result.mapError(actedLookup(events)(query), (refusal) =>
       decisionHistoryPort.failure([query], describeKeyRefusal(refusal)),
     );

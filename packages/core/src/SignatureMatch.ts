@@ -39,9 +39,13 @@ export type SignatureOutcome = "Held" | "NoneOnFile" | "NoneMatching";
  * A signature leaf's row: whether `signatures` meet the leaf, and when they do
  * not, whether there were any at all (the denial says "nothing on file" apart
  * from "none match").
+ *
+ * It takes the two members of the leaf the match reads, `meaning` and
+ * `signerRole`, so the signature judgement hands its guarded read and the
+ * walk's verdict table a whole leaf.
  */
 export const signatureOutcomeOf = (
-  leaf: Extract<LeafPolicy, { readonly _tag: "HasSignature" }>,
+  leaf: Pick<Extract<LeafPolicy, { readonly _tag: "HasSignature" }>, "meaning" | "signerRole">,
   signatures: ReadonlyArray<Signature>,
 ): SignatureOutcome =>
   signatureMatches(signatures, leaf.meaning, leaf.signerRole)

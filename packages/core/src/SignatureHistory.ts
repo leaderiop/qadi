@@ -162,9 +162,17 @@ const signatureSpan = portSpan({
  * leaf at a site with no usable resource id is a request with no `resourceId`,
  * which the read refuses (`readScoped`, `PortAccess.ts`). The only place this
  * leaf becomes a request (ARCH-70, ADR-QD-134).
+ *
+ * It takes the leaf's members the fixture judgement reads guarded, `meaning`,
+ * `signerRole` and `scope`, so the judgement asks with its guarded read and a
+ * whole leaf is still such a value; a member read here that the judgement does
+ * not guard is a compile error at its guarded read.
  */
 const signatureAsks = {
-  HasSignature: (leaf: LeafOf["HasSignature"], site: ReadSite): [query: SignatureQuery] => [
+  HasSignature: (
+    leaf: Pick<LeafOf["HasSignature"], "meaning" | "signerRole" | "scope">,
+    site: ReadSite,
+  ): [query: SignatureQuery] => [
     {
       subjectId: site.subject.id,
       resourceId: scopedResourceIdOf(leaf, site.resource),
@@ -265,7 +273,7 @@ export const signatureHistoryPort: PortDescription<
   typeof signatureSpanName,
   ReadonlyArray<SignatureInput>
 > &
-  ScopedName<LeafOf["HasSignature"]> = {
+  ScopedName<Pick<LeafOf["HasSignature"], "meaning" | "signerRole" | "scope">> = {
   ...makePortDescription({
     port: "SignatureHistory",
     method: "signaturesFor",
@@ -327,7 +335,10 @@ export const signatureHistoryPort: PortDescription<
     none: { name: "SignatureHistoryNone", answer: NO_SIGNATURES },
     fixture: signatureHistoryFromSignatures,
   }),
-  /** The meaning a leaf of this port asks about: the name `MissingResourceId` carries. */
+  /**
+   * The meaning a leaf of this port asks about: the name `MissingResourceId`
+   * carries, read from the leaf's members the fixture judgement reads guarded.
+   */
   leafName: (leaf) => leaf.meaning,
 };
 
@@ -466,10 +477,10 @@ const signatureLookup = (
  * is the lookup's, naming the field. The leaf is read first, once, each member
  * through its own `readGuarded`, so a `meaning`, a `signerRole` or a
  * `scope` an untyped caller's getter cannot give fails naming that member of the
- * leaf, and the site is then never read. The request is built from that copy, so
- * the site's guard covers the site alone: a subject or resource that throws fails
- * naming the site. Either fails with no `subjectId` and no `resourceId`, as no
- * request exists to name them from. The
+ * leaf, and the site is then never read. The request is built from those
+ * members, so the site's guard covers the site alone: a subject or resource
+ * that throws fails naming the site. Either fails with no `subjectId` and no
+ * `resourceId`, as no request exists to name them from. The
  * agreement with the signature read over the fixture layer is pinned by
  * `SignatureHistory.test.ts`.
  */
@@ -489,16 +500,15 @@ export const signatureOutcomeFromSignatures = (
       }),
       unavailable,
     );
-    const read: LeafOf["HasSignature"] = { _tag: "HasSignature", ...members };
     const [query] = yield* Result.mapError(
-      readGuarded(["site"], () => signatureHistoryPort.asks.HasSignature(read, site)),
+      readGuarded(["site"], () => signatureHistoryPort.asks.HasSignature(members, site)),
       unavailable,
     );
-    yield* requireResourceId(read, query.resourceId, signatureHistoryPort, read);
+    yield* requireResourceId(members, query.resourceId, signatureHistoryPort, members);
     const rows = yield* Result.mapError(signatureLookup(signatures)(query), (refusal) =>
       signatureHistoryPort.failure([query], describeKeyRefusal(refusal)),
     );
-    return signatureOutcomeOf(read, rows);
+    return signatureOutcomeOf(members, rows);
   });
 
 /**

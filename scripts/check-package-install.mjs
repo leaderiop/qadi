@@ -583,6 +583,7 @@ import {
   DecisionCache,
   decisionCacheLayer,
   type DecisionCacheShape,
+  decisionHistoryPort,
   DecisionHistoryUnknown,
   DecisionRecord,
   type ErrorOf,
@@ -607,11 +608,13 @@ import {
   PORTS,
   type PortSpanName,
   type PortSpanOf,
+  type ReadSite,
   RelationshipResolverNever,
   role,
   type ServiceOf,
   type ShapeOf,
   SignatureHistoryNone,
+  signatureHistoryPort,
   type SignatureOutcome,
   signatureOutcomeFromSignatures,
   type SpanOf,
@@ -775,6 +778,22 @@ expect(
   "acted outcome of a Resource leaf at a site with no resource",
   Result.match(actedOutcomeFromEvents([], actedResource, noResource), actedOf),
   "MissingResourceId",
+);
+// Each fixture judgement's ask takes the members the judgement reads guarded, so a value holding those members alone,
+// read off a built leaf, is asked with as the judgement asks with its guarded read.
+const membersSite: ReadSite = { subject: alice, resource: { id: "doc-1" } };
+expect(
+  "the acted ask of the leaf's members alone asks about their event",
+  decisionHistoryPort.asks.HasActed({ event: actedAny.event, scope: actedAny.scope }, membersSite)[0].event,
+  "approved",
+);
+expect(
+  "the signature ask of the leaf's members alone asks about their meaning",
+  signatureHistoryPort.asks.HasSignature(
+    { meaning: resourceLeaf.meaning, signerRole: resourceLeaf.signerRole, scope: resourceLeaf.scope },
+    membersSite,
+  )[0].meaning,
+  "approved",
 );
 // \`MissingResourceId.relation\` is optional: this compiles only when \`undefined\` is one of
 // its values, the error a leaf whose name is not a string fails with.
