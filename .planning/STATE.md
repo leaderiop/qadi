@@ -4,17 +4,17 @@ milestone: v1.12
 milestone_name: Arch Wave 17
 current_phase: 99
 current_phase_name: The review's small finds
-status: executing
+status: verifying
 stopped_at: Phase 98 complete, ready to plan Phase 99
-last_updated: "2026-11-30T03:48:49.061Z"
+last_updated: "2026-11-30T04:46:10.515Z"
 last_activity: 2026-11-29
 last_activity_desc: Phase 99 execution started
-state_head: 3c996ab6db0e4c1ce0cd7bceb4625c461f643106
+state_head: eaf40509300d232d1874028f8e3be967291d6d37
 progress:
   total_phases: 8
   completed_phases: 7
   total_plans: 148
-  completed_plans: 147
+  completed_plans: 148
   percent: 88
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 
 Phase: 99 (The review's small finds) — EXECUTING
 Plan: 15 of 15
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-11-29 — Phase 99 execution started
 
 Progress: [█████████░] 88%
