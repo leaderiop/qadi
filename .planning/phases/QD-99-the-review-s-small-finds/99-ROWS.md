@@ -398,15 +398,15 @@ and 15 assertions for `DeveloperSignals.tst.ts` and 9 tests and 32 assertions fo
 | `packages/devtools/test/model/ExternalStore.test.ts` | sameFieldsOrAbsent compares two present records field by field | open | |
 | `packages/devtools/test/model/ExternalStore.test.ts` | sameElements | open | |
 | `packages/devtools/test/model/ExternalStore.test.ts` | a list holding NaN is the same as itself, though no element of it equals itself | open | |
-| `packages/devtools/test/react/useSimulationSession.test.tsx` | the component that owns a session's scope | open | |
-| `packages/devtools/test/react/useSimulationSession.test.tsx` | keeps a run alive through StrictMode's double mount, and stops it on unmount | open | |
-| `packages/devtools/test/react/useSimulationSession.test.tsx` | the scope a build that threw had already filled | open | |
-| `packages/devtools/test/react/useSimulationSession.test.tsx` | is closed, not left open behind the error | open | |
-| `packages/devtools/test/react/useSimulationSession.test.tsx` | a hidden-then-shown tree (React's Activity) | open | |
-| `packages/devtools/test/react/useSimulationSession.test.tsx` | never leaves a child holding the closed session its owner replaced | open | |
-| `packages/devtools/test/react/useSimulationSession.test.tsx` | useSimulationSession | open | |
-| `packages/devtools/test/react/useSimulationSession.test.tsx` | is nothing before its session exists, then a view of it | open | |
-| `packages/devtools/test/react/useSimulationSession.test.tsx` | seeds the session when its seed prop arrives, and not before | open | |
+| `packages/devtools/test/react/useSimulationSession.test.tsx` | the component that owns a session's scope | kept | |
+| `packages/devtools/test/react/useSimulationSession.test.tsx` | keeps a run alive through StrictMode's double mount, and stops it on unmount | kept | |
+| `packages/devtools/test/react/useSimulationSession.test.tsx` | the scope a build that threw had already filled | kept | |
+| `packages/devtools/test/react/useSimulationSession.test.tsx` | is closed, not left open behind the error | kept | |
+| `packages/devtools/test/react/useSimulationSession.test.tsx` | a hidden-then-shown tree (React's Activity) | kept | |
+| `packages/devtools/test/react/useSimulationSession.test.tsx` | never leaves a child holding the closed session its owner replaced | kept | |
+| `packages/devtools/test/react/useSimulationSession.test.tsx` | useSimulationSession | kept | |
+| `packages/devtools/test/react/useSimulationSession.test.tsx` | is nothing before its session exists, then a view of it | kept | |
+| `packages/devtools/test/react/useSimulationSession.test.tsx` | seeds the session when its seed prop arrives, and not before | kept | |
 | `packages/devtools/test/react/Simulator.broke.test.tsx` | the stopped box reason | open | |
 | `packages/devtools/test/react/Simulator.broke.test.tsx` | SB1 the stopped box shows its reason in a labelled focusable pre whose style is the reason style | open | |
 | `packages/devtools/test/react/Simulator.broke.test.tsx` | a broken simulation | open | |
@@ -428,6 +428,14 @@ and 15 assertions for `DeveloperSignals.tst.ts` and 9 tests and 32 assertions fo
 | `packages/react/test/HydrationVocabulary.tst.ts` | HydrationMismatch carries the question, the server's seed and this client's decision | the shape a consumer reads from the root, held through the move |
 | `packages/react/test/HydrationVocabulary.tst.ts` | HydrationMismatchReporter is the hook handed one mismatch | the shape a consumer reads from the root, held through the move |
 | `packages/react/test/HydrationVocabulary.tst.ts` | DecisionEntry carries the policy, an optional resource and the decision | the shape a consumer reads from the root, held through the move |
+| `packages/devtools/test/model/PreBuildSnapshot.test.ts` | the pre-build snapshot | the pre-build snapshot is the built feed's own, by reference |
+| `packages/devtools/test/model/PreBuildSnapshot.test.ts` | a bare diagnostics feed shows the snapshot the readout without options shows | the pre-build snapshot is the built feed's own, by reference |
+| `packages/devtools/test/model/PreBuildSnapshot.test.ts` | a feed handed options shows first the very snapshot the readout with options shows | the pre-build snapshot is the built feed's own, by reference |
+| `packages/devtools/test/model/PreBuildSnapshot.test.ts` | a bare timeline feed's status shows the snapshot the pre-build status shows | the pre-build snapshot is the built feed's own, by reference |
+| `packages/devtools/test/model/PreBuildSnapshot.test.ts` | a bare timeline feed's store shows the very snapshot the pre-build store shows | the pre-build snapshot is the built feed's own, by reference |
+| `packages/devtools/test/model/PreBuildSnapshot.test.ts` | a bare dock's hydration store shows the very snapshot the view gives a reading with no hydration | the pre-build snapshot is the built feed's own, by reference |
+| `packages/devtools/test/model/PreBuildSnapshot.test.ts` | a recompute that keeps the hydration view unwired keeps the very snapshot and notifies no listener | a nullary view kept is one constant, so no listener is told |
+| `packages/devtools/test/react/useSimulationSession.test.tsx` | the first pass reads no snapshot and the pass after the session exists reads its snapshot | the placeholder before the session exists |
 
 ## Cited rows
 
