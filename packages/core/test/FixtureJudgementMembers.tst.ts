@@ -2,8 +2,10 @@
  * Pins the members each fixture judgement asks with: the acted and signature
  * asks, each port's `leafName` and `signatureOutcomeOf` take only the members
  * of the leaf the judgement reads guarded, written out as a `Pick`, so the
- * guarded read is their argument and an ask that starts reading another member
- * is a compile error at that read.
+ * guarded read is their argument. An ask that starts reading another member does
+ * not compile in its own body, and widening its `Pick` to admit that member is
+ * then a compile error at the judgement's guarded read until the member is
+ * guarded too.
  *
  * Each also pins what the `Pick` accepts: a whole leaf held as a value fits, and
  * an object literal that names a member outside the `Pick`, `_tag` included, is

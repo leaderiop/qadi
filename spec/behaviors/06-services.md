@@ -1183,8 +1183,9 @@ REQUIREMENT: A whole leaf held as a value MUST still be accepted wherever it was
              inline passes it as a value or drops those members.
 ```
 
-The form is closed on purpose: a member an ask starts reading that the judgement does not guard is a compile error at the
-guarded read, where an `Omit` of the tag would keep the optional `fields` and compile. A copy that set the tag read it unguarded,
+The form is closed on purpose: a member an ask starts reading outside its `Pick` does not compile, in the ask's own body, and
+widening the `Pick` to admit it is then a compile error at the judgement's guarded read until that member is guarded too, where an
+`Omit` of the tag would keep the optional `fields` and compile. A copy that set the tag read it unguarded,
 or carried a literal a mutant could change unseen. `signatureOutcomeOf` stays package-private and its file adds no import, so the
 `signature-row-leaf` rule of `scripts/check-house-style.mjs` holds; `readLeaf`, `LEAF_VERDICTS.HasSignature` and `readScoped` pass
 the whole leaf, because a function over fewer members is assignable where one over the whole leaf is asked for. The emitted types

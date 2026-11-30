@@ -252,8 +252,8 @@ that says so. The public `LeafRequests` is unchanged. The emitted types of the t
 descriptions widen the parameters of their asks and their `leafName`, and no name moves; gate 14
 (`node scripts/check-package-install.mjs`) compiles a packed consumer that calls each ask with a value holding only those members.
 
-The form is closed on purpose: a member an ask starts reading that the judgement does not guard is a compile error at the guarded
-read.
+The form is closed on purpose: a member an ask starts reading outside its `Pick` does not compile, in the ask's own body, and
+widening the `Pick` to admit it is then a compile error at the judgement's guarded read until that member is guarded too.
 
 - **Rejected: `Omit<…, "_tag">`.** It is open: it keeps the optional `fields`, so an ask that began reading `fields` would read
   `undefined` off the guarded value and compile.

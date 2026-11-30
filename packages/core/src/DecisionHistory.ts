@@ -199,8 +199,10 @@ const actedSpan = portSpan({
  * It takes the leaf's members the fixture judgement reads guarded, `event` and
  * `scope`, so the judgement asks with its guarded read. A whole leaf held as a
  * value is still such a value; an object literal that names another member,
- * `_tag` included, is refused as an excess property. A member read here that
- * the judgement does not guard is a compile error at its guarded read.
+ * `_tag` included, is refused as an excess property. A member read here outside
+ * the `Pick` does not compile in this body, and widening the `Pick` to admit it
+ * is then a compile error at the judgement's guarded read until that member is
+ * guarded too.
  */
 const askedActed = (
   leaf: Pick<LeafOf["HasActed"] | LeafOf["HasNotActed"], "event" | "scope">,
