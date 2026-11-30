@@ -56,6 +56,18 @@
  * `METRIC_ID_LITERAL_BUDGET` (`packages/<pkg>/test` and `bench`), and also walks
  * `features/features` and every type-test file tstyche selects; it and
  * `[span-key-source]` are described where they run, below (ADR-QD-188).
+ * The fourteenth, `HYDRATION_SEAM_BUDGET`, is `packages/*\/src` only: the hydration
+ * planners and their event emitters are named only in the hydration engine, the
+ * event module and the seeded question, so no in-package caller can take a plan's
+ * payload or seeds without its report (ADR-QD-206, AGENTS.md section 13). A count
+ * is per file, so `[hydration-seam-calls]` also reads each entry point's own body
+ * for its planner call and its emitter call.
+ * The fifteenth, `AUDIT_ROW_RECORD_BUDGET`, is `packages/audit/src` only: the record
+ * of the rows the audit codec made has one declaration, one write and one read, and
+ * only the admission step asks the guard that reads it, so no host can record a row of
+ * its own (ADR-QD-207, AGENTS.md section 6). Its counts are per file, so
+ * `[audit-row-record-calls]` also reads the body of each function that writes, reads
+ * or asks the record, and the rule reads the syntax tree and not the text.
  *
  * The three whole-file, cross-line-break checks below (`no-prefixed-error-tag`,
  * `no-catchtags-object-form`, `no-named-effect-submodule-import`) already run
@@ -360,6 +372,45 @@ const RULES = [
     raw: true,
   },
   {
+    id: "react-free-write-side",
+    // The gate write side (`GateWriter.ts`) is the lower layer both `useGate.ts`
+    // and the atom set stand on. A React import into it is a layering break no
+    // behaviour test sees, and this rule alone holds the claim that the leaf is
+    // React-free. A fixed file list with zero allowed, and a raw per-line
+    // pattern over `from` and `import` (a static, side-effect, multi-line or
+    // dynamic form each carries one of the two words and the quoted specifier on
+    // one line), so a `//` comment naming a module is not exempt: the rule reads
+    // every line of the file.
+    files: ["packages/react/src/GateWriter.ts"],
+    re: /\b(?:from|import)\s*\(?\s*(?:\/\*.*?\*\/\s*)?["'`](?:react|react-dom|@effect\/atom-react)(?:\/[^"'`]*)?["'`]/,
+    message:
+      "The gate write side is the React-free leaf below the atom set (ADR-QD-140): GateWriter.ts imports nothing from react, react-dom or @effect/atom-react. React-aware code belongs in useGate.ts or a component module.",
+    raw: true,
+  },
+  {
+    id: "signature-row-leaf",
+    // `SignatureMatch.ts` is the leaf both the signature span's `disclose` and the
+    // verdict row import, and it imports only the types of `Policy.ts` and
+    // `Signature.ts`. `pnpm circular` finds a cycle only once a loop closes, and a
+    // forward import of a port module or of `LeafNeeds.ts` closes none, yet it
+    // stops the module being a leaf, so this rule holds the import list itself. A
+    // fixed one-file list, and an allow-list read line by line over the raw text:
+    // every line carrying `from` or `import` before a quoted specifier is refused
+    // unless the whole line is a single-line `import type` of one of the two
+    // modules, so a value, re-export, side-effect, multi-line, dynamic or
+    // template-literal form fails closed, and a `//` comment naming a module is
+    // not exempt. A line-by-line pattern cannot see a specifier on a different
+    // line from its `from` or `import(`, so the file is read as a whole too, twice
+    // and independently: `signatureLeafReaches`, near the self-test below, reads its
+    // text, and `scripts/lib/signature-leaf-scan.mjs` reads its syntax tree, which a
+    // regex literal holding a quote cannot hide an import from.
+    files: ["packages/core/src/SignatureMatch.ts"],
+    re: /^(?!import type \{[^}]*\} from "\.\/(?:Policy|Signature)\.ts";$).*\b(?:from|import)\s*\(?\s*(?:\/\*.*?\*\/\s*)?["'`]/,
+    message:
+      "SignatureMatch.ts is a leaf that imports only types from Policy.ts and Signature.ts, each as a single-line `import type`. A port module or LeafNeeds.ts imported here passes `pnpm circular` and still ends the leaf.",
+    raw: true,
+  },
+  {
     id: "no-effect-either",
     re: /from\s+["']effect\/Either["']|\bEffect\.either\b/,
     message: "Use Effect.result + Result.isSuccess/isFailure, not Effect.either/effect/Either.",
@@ -498,8 +549,9 @@ const HAS_CUSTOM_EXEMPT_PREFIXES = ["packages/core/src/", "packages/testing/src/
  * no friction becomes the default, so a new `Effect.fnUntraced` call site
  * anywhere is a conscious, reviewed edit to this list and to AGENTS.md §5's
  * table, not a convention left to be remembered. The port reads in
- * `PortAccess.ts` (`readAttribute` and the `resolveAttribute` span under it,
- * `askActed`, `askRelationship`, `askCustom`, `askSignature`) and the root
+ * `PortAccess.ts` (`LEAF_READS`, read through `readLeaf`: each scoped and
+ * custom entry its port's own `Effect.fn`, the attribute entry a plain function
+ * whose miss calls `resolveAttribute`) and the root
  * `evaluate` are deliberately **not** in this budget — ADR-QD-051 keeps those
  * traced as product observability, not incidental cost — and neither is
  * `readScoped`, a plain function that opens no span of its own (ARCH-70,
@@ -714,6 +766,128 @@ const UNTRUSTED_DECODE_TOKEN = /\bonExcessProperty\b|\bexceedsJsonDepth\b|\bSche
 const UNTRUSTED_DECODE_LINES = new Map();
 
 /**
+ * The hydration seam in library source, by file and exact count of the tokens
+ * that name a planner or one of the three event emitters (ADR-QD-206, AGENTS.md section 13).
+ *
+ * The planners are exported from `HydrationEngine.ts` so a test can read a plan
+ * as a value, and kept out of the barrel and the `exports` map (ADR-QD-099), so a
+ * consumer cannot reach them. In package source this rule holds what their
+ * privacy once did: each entry point calls its planner and then its emitter, and
+ * a planner or an emitter (`emitDehydrate`, `emitHydrate`, `emitRecheck`) named
+ * anywhere else in `packages/*\/src` fails, so no
+ * caller can take a plan's payload or seeds without its report. A budgeted
+ * file's count moving fails too. Checked in both directions, with a names guard
+ * and a check that AGENTS.md section 13's table lists exactly these files, like
+ * `UNTRUSTED_DECODE_BUDGET`. Test scope is exempt: a test calls the planners on
+ * purpose.
+ *
+ * @type {Readonly<Record<string, number>>}
+ */
+const HYDRATION_SEAM_BUDGET = {
+  // The two planner declarations, each planner's one call in its entry point, the two emitters' names on the import line, and each emitter's one call.
+  "packages/react/src/HydrationEngine.ts": 8,
+  // The three emitters' declarations, one per side.
+  "packages/react/src/HydrationEvent.ts": 3,
+  // The re-check's import of its emitter and its one call.
+  "packages/react/src/SeededQuestion.ts": 2,
+};
+
+/**
+ * The declaration each `HYDRATION_SEAM_BUDGET` file's tokens belong to,
+ * checked to exist verbatim (the rename guard `UNTRUSTED_DECODE_BUDGET_NAMES` gives its table).
+ *
+ * @type {Readonly<Record<string, ReadonlyArray<string>>>}
+ */
+const HYDRATION_SEAM_BUDGET_NAMES = {
+  "packages/react/src/HydrationEngine.ts": ["planDehydration", "planHydration", "dehydrateDecisions", "hydrateWith"],
+  "packages/react/src/HydrationEvent.ts": ["emitDehydrate", "emitHydrate", "emitRecheck"],
+  "packages/react/src/SeededQuestion.ts": ["makeSeededQuestion"],
+};
+
+/**
+ * The two calls each entry point of `HydrationEngine.ts` makes, its planner and then its side's emitter. The count above
+ * cannot see a call moved to another function of the same file, because the file's total stays the same, so the body of
+ * each entry point is read for both calls (`[hydration-seam-calls]`). A body runs from its declaration to the next
+ * top-level declaration, read on comment-blanked text.
+ *
+ * @type {Readonly<Record<string, ReadonlyArray<string>>>}
+ */
+const HYDRATION_ENTRY_CALLS = {
+  dehydrateDecisions: ["planDehydration", "emitDehydrate"],
+  hydrateWith: ["planHydration", "emitHydrate"],
+};
+
+/** What names the hydration seam: global, so a line with two tokens counts two. */
+const HYDRATION_SEAM_TOKEN = /\bplanDehydration\b|\bplanHydration\b|\bemitDehydrate\b|\bemitHydrate\b|\bemitRecheck\b/g;
+
+/** @type {Map<string, number[]>} */
+const HYDRATION_SEAM_LINES = new Map();
+
+/**
+ * The audit package's record of the rows its codec made, by file and exact token count
+ * (ADR-QD-207, AGENTS.md section 6).
+ *
+ * A row is a value only the codec makes (ADR-QD-190). The type refuses a literal, but a store
+ * client hands rows back as `any`, so the codec records each row it makes in one weak set,
+ * and the admission step asks the one guard that reads it, by identity. The record is useful
+ * only while nobody else can write it, and the guard only while nothing else narrows a value
+ * to a row, so in `packages/audit/src` what names, reaches or imitates it is counted per file,
+ * read from the file's syntax tree (`scripts/lib/audit-row-record-scan.mjs`) and not from its
+ * text, so a line break, an alias or a string is not a way round: any type predicate, the name
+ * of any weak registry (`WeakSet`, `WeakMap`, `WeakRef`, `FinalizationRegistry`), `codecMade`
+ * and `isCodecMade` as an identifier or as a string whose whole text is that name, a namespace
+ * import, `export *` or dynamic `import()` of the row's module or whose specifier is not a
+ * string literal, and `instanceof`,
+ * `globalThis` and `Symbol.for`, which count nothing in a budgeted file because a class check
+ * is answered by a prototype and a registry shared by every loaded copy would let a host
+ * record a row. Checked in both directions, with a names guard, a check that AGENTS.md
+ * section 6's table lists exactly these files, and, because a count is per file, a read of
+ * the body of the function that writes the record, the one that reads it and the one that
+ * asks the guard. Test scope is exempt: a test builds a foreign row on purpose.
+ *
+ * @type {Readonly<Record<string, number>>}
+ */
+const AUDIT_ROW_RECORD_BUDGET = {
+  // `WeakSet` and `codecMade` in the declaration, `codecMade.add` in `madeByCodec`, `isCodecMade` and its type predicate in the guard's signature, `codecMade.has` in its body.
+  "packages/audit/src/AuditEntry.ts": 6,
+  // The guard's import and its one call in `admitRows`.
+  "packages/audit/src/HostBatch.ts": 2,
+};
+
+/**
+ * The declaration each `AUDIT_ROW_RECORD_BUDGET` file's tokens belong to, checked to exist verbatim
+ * (the rename guard `UNTRUSTED_DECODE_BUDGET_NAMES` gives its table).
+ *
+ * @type {Readonly<Record<string, ReadonlyArray<string>>>}
+ */
+const AUDIT_ROW_RECORD_BUDGET_NAMES = {
+  "packages/audit/src/AuditEntry.ts": ["codecMade", "madeByCodec", "isCodecMade"],
+  "packages/audit/src/HostBatch.ts": ["admitRows"],
+};
+
+/**
+ * The call each function of the record makes, in the file that declares it. The count above cannot see
+ * a write moved to another function of the same file, because the file's total stays the same, so the
+ * body of each is read (`[audit-row-record-calls]`). A body runs from its declaration to the next
+ * top-level declaration, read on comment-blanked text.
+ *
+ * @type {ReadonlyArray<{ readonly file: string, readonly fn: string, readonly call: string }>}
+ */
+const AUDIT_ROW_RECORD_CALLS = [
+  { file: "packages/audit/src/AuditEntry.ts", fn: "madeByCodec", call: "codecMade.add" },
+  { file: "packages/audit/src/AuditEntry.ts", fn: "isCodecMade", call: "codecMade.has" },
+  { file: "packages/audit/src/HostBatch.ts", fn: "admitRows", call: "isCodecMade" },
+];
+
+/**
+ * Where the scan of the audit row record reads each file, and how long it may take: the TypeScript server
+ * behind it has no timeout of its own, so a call that never returns is killed here, with that server
+ * (`scripts/lib/typescript-server-child.mjs`), and fails the check.
+ */
+const AUDIT_ROW_RECORD_SCAN = join(ROOT, "scripts", "lib", "audit-row-record-scan.mjs");
+const AUDIT_ROW_RECORD_SCAN_TIMEOUT_MS = 120_000;
+
+/**
  * Module-scope `let` and `var` bindings in library source, by file and exact count
  * (ADR-QD-184).
  *
@@ -786,9 +960,10 @@ const NOT_CALLABLE_PIN_BUDGET = {
   // The characterisation of tstyche's reading under each `floatingEffect` setting: its bare negative pins pin the tool, not an API.
   [CHARACTERISATION]: { callable: 7, constructable: 3 },
   "packages/core/test/HydrationMetrics.tst.ts": { callable: 2, constructable: 0 },
+  "packages/core/test/LeafReadUnion.tst.ts": { callable: 2, constructable: 0 },
   "packages/core/test/Matcher.tst.ts": { callable: 2, constructable: 0 },
   "packages/core/test/Policy.tst.ts": { callable: 2, constructable: 0 },
-  "packages/core/test/PortAccess.tst.ts": { callable: 6, constructable: 0 },
+  "packages/core/test/PortAccess.tst.ts": { callable: 9, constructable: 0 },
   "packages/core/test/PortDefault.tst.ts": { callable: 1, constructable: 0 },
   "packages/core/test/PortSpan.tst.ts": { callable: 4, constructable: 0 },
   "packages/core/test/Ports.tst.ts": { callable: 1, constructable: 0 },
@@ -796,6 +971,7 @@ const NOT_CALLABLE_PIN_BUDGET = {
   "packages/core/test/UntrustedDecode.tst.ts": { callable: 9, constructable: 0 },
   "packages/core/test/WalkEnvironment.tst.ts": { callable: 2, constructable: 0 },
   "packages/devtools/test/model/Diagnostics.tst.ts": { callable: 3, constructable: 0 },
+  "packages/devtools/test/model/Gates.tst.ts": { callable: 2, constructable: 0 },
   "packages/http/test/DecisionLogHttp.tst.ts": { callable: 1, constructable: 0 },
   "packages/http/test/DecisionStreamRoute.tst.ts": { callable: 4, constructable: 0 },
   "packages/http/test/DevtoolsRouteAddress.tst.ts": { callable: 6, constructable: 0 },
@@ -1354,6 +1530,15 @@ for (const file of sources) {
         UNTRUSTED_DECODE_LINES.set(rel, found);
       }
     }
+    // Library source only, like the scans above: a test calls the planners on purpose.
+    if (!isTestFile && rel.startsWith("packages/")) {
+      const matches = line.match(HYDRATION_SEAM_TOKEN) ?? [];
+      if (matches.length > 0) {
+        const found = HYDRATION_SEAM_LINES.get(rel) ?? [];
+        for (let i = 0; i < matches.length; i += 1) found.push(index + 1);
+        HYDRATION_SEAM_LINES.set(rel, found);
+      }
+    }
     // Library source only: the sink is read in one place (`SinkEmit.ts`), so
     // "an observer can never deny" (INV-QD-035) has locality. A presence read
     // for reporting, not an emission, is allowlisted by file.
@@ -1838,6 +2023,261 @@ for (const [rel, names] of Object.entries(UNTRUSTED_DECODE_BUDGET_NAMES)) {
     if (listed.has(rel)) continue;
     failures += 1;
     console.error(`AGENTS.md  [untrusted-decode-table] ${rel} is in UNTRUSTED_DECODE_BUDGET with no row in section 7a's table.`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// AGENTS.md section 13 / ADR-QD-206 — the hydration planners and the event emitter are named
+// only where each side's entry point calls them. Checked in both directions like the budgets
+// above: a planner or emitter anywhere else in library source is a caller that can take a plan
+// without its report, and a budgeted count moving means the table describes code that changed.
+// ---------------------------------------------------------------------------
+
+for (const [rel, budget] of Object.entries(HYDRATION_SEAM_BUDGET)) {
+  const found = HYDRATION_SEAM_LINES.get(rel) ?? [];
+  if (found.length !== budget) {
+    failures += 1;
+    console.error(
+      `${rel}  [hydration-seam] declares ${budget} hydration seam token(s), found ${found.length}` +
+        `${found.length > 0 ? ` at line(s) ${found.join(", ")}` : ""}.\n` +
+        `    Call the planner only from its entry point; update HYDRATION_SEAM_BUDGET and AGENTS.md section 13's table together.`,
+    );
+  }
+}
+
+for (const [rel, found] of HYDRATION_SEAM_LINES) {
+  if (rel in HYDRATION_SEAM_BUDGET) continue;
+  failures += 1;
+  console.error(
+    `${rel}:${found.join(", ")}  [hydration-seam] A hydration planner or the event emitter outside the hydration engine, the event module and the seeded question.\n` +
+      `    Call the planner only from its entry point; update HYDRATION_SEAM_BUDGET and AGENTS.md section 13's table together.`,
+  );
+}
+
+for (const [rel, names] of Object.entries(HYDRATION_SEAM_BUDGET_NAMES)) {
+  const content = readFileSync(join(ROOT, rel), "utf8");
+  for (const name of names) {
+    if (new RegExp(`\\b(?:const|function)\\s+${name}\\b`).test(content)) continue;
+    failures += 1;
+    console.error(
+      `${rel}  [hydration-seam-names] HYDRATION_SEAM_BUDGET_NAMES names \`${name}\`, but no ` +
+        `such declaration appears in this file: it was renamed without the budget's names following.`,
+    );
+  }
+}
+
+// A count is per file, so a call moved to another function of the engine keeps it. Each entry point's own body must hold both of
+// its side's calls.
+{
+  const engine = "packages/react/src/HydrationEngine.ts";
+  const code = blankCode(readFileSync(join(ROOT, engine), "utf8").replace(/\r\n/g, "\n"));
+  const nextDeclaration = /^(?:export\s+)?(?:const|function|interface|type|class)\b/m;
+  for (const [entry, calls] of Object.entries(HYDRATION_ENTRY_CALLS)) {
+    const at = code.search(new RegExp(`^(?:export\\s+)?const\\s+${entry}\\b`, "m"));
+    if (at === -1) {
+      failures += 1;
+      console.error(`${engine}  [hydration-seam-calls] no top-level declaration of \`${entry}\` was found.`);
+      continue;
+    }
+    const rest = code.slice(at + 1);
+    const next = rest.search(nextDeclaration);
+    const body = next === -1 ? rest : rest.slice(0, next);
+    for (const call of calls) {
+      if (new RegExp(`\\b${call}\\(`).test(body)) continue;
+      failures += 1;
+      console.error(
+        `${engine}  [hydration-seam-calls] \`${entry}\` does not call \`${call}\`.\n` +
+          `    An entry point calls its planner and then its emitter itself; a call moved elsewhere in the file keeps the count and loses the report.`,
+      );
+    }
+  }
+}
+
+// AGENTS.md section 13's table is the budget stated for readers: its file column must be exactly the budget's keys, with the same counts.
+{
+  const agents = readFileSync(join(ROOT, "AGENTS.md"), "utf8").replace(/\r\n/g, "\n").split("\n");
+  const header = agents.findIndex((l) => /^\|\s*Hydration seam\s*\|\s*Count\s*\|\s*Why\s*\|/.test(l));
+  /** @type {Map<string, number>} */
+  const listed = new Map();
+  if (header !== -1) {
+    for (let i = header + 2; i < agents.length && agents[i].startsWith("|"); i += 1) {
+      const m = /^\|\s*`([^`]+)`\s*\|\s*(\d+)\s*\|/.exec(agents[i]);
+      if (m !== null) listed.set(m[1], Number(m[2]));
+    }
+  }
+  if (header === -1) {
+    failures += 1;
+    console.error("AGENTS.md  [hydration-seam-table] the section 13 `| Hydration seam | Count | Why |` table was not found.");
+  }
+  for (const [rel, count] of listed) {
+    if (rel in HYDRATION_SEAM_BUDGET && HYDRATION_SEAM_BUDGET[rel] === count) continue;
+    failures += 1;
+    console.error(`AGENTS.md  [hydration-seam-table] section 13 lists ${rel} (${count}), which HYDRATION_SEAM_BUDGET does not match.`);
+  }
+  for (const rel of Object.keys(HYDRATION_SEAM_BUDGET)) {
+    if (listed.has(rel)) continue;
+    failures += 1;
+    console.error(`AGENTS.md  [hydration-seam-table] ${rel} is in HYDRATION_SEAM_BUDGET with no row in section 13's table.`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// AGENTS.md section 6 / ADR-QD-207 — the audit codec's record of the rows it made has one
+// declaration, one write and one read, and only the admission step asks the guard that reads
+// it. Checked in both directions like the budgets above: a second writer, reader or predicate
+// is a way for a host to record or claim a row, and a budgeted count moving means the table
+// describes code that changed.
+// ---------------------------------------------------------------------------
+
+/**
+ * What the scan found naming, reaching or imitating the audit row record, by repo-relative path.
+ *
+ * @type {Map<string, Array<{ kind: string, text: string, line: number }>>}
+ */
+const AUDIT_ROW_RECORD_FOUND = new Map();
+{
+  const auditSources = srcSources.filter((file) => relative(ROOT, file).startsWith("packages/audit/src/"));
+  try {
+    const out = runTypescriptChild(AUDIT_ROW_RECORD_SCAN, [ROOT, ...auditSources], {
+      timeoutMs: AUDIT_ROW_RECORD_SCAN_TIMEOUT_MS,
+    });
+    const scanned = JSON.parse(out);
+    for (const [file, tokens] of Object.entries(scanned.tokens)) {
+      AUDIT_ROW_RECORD_FOUND.set(relative(ROOT, file), tokens);
+    }
+    for (const file of scanned.unparsed) {
+      failures += 1;
+      console.error(
+        `${relative(ROOT, file)}  [audit-row-record-scan] is in no packages/audit/tsconfig.src.json ` +
+          `project, so what it says about the audit row record was not read.`,
+      );
+    }
+  } catch (error) {
+    failures += 1;
+    console.error(
+      `scripts/lib/audit-row-record-scan.mjs  [audit-row-record-scan] could not read the audit source ` +
+        `with typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a ` +
+        `TypeScript upgrade can move: ${failureCause(error, AUDIT_ROW_RECORD_SCAN_TIMEOUT_MS)}`,
+    );
+  }
+}
+
+/** A file's tokens as `text (line n)`, for a failure message. */
+const describeAuditTokens = (found) => found.map(({ text, line }) => `\`${text}\` (line ${line})`).join(", ");
+
+for (const [rel, budget] of Object.entries(AUDIT_ROW_RECORD_BUDGET)) {
+  const found = AUDIT_ROW_RECORD_FOUND.get(rel) ?? [];
+  if (found.length !== budget) {
+    failures += 1;
+    console.error(
+      `${rel}  [audit-row-record] declares ${budget} audit row record token(s), found ${found.length}` +
+        `${found.length > 0 ? `: ${describeAuditTokens(found)}` : ""}.\n` +
+        `    The record has one declaration, one write and one read; update AUDIT_ROW_RECORD_BUDGET and AGENTS.md section 6's table together.`,
+    );
+  }
+}
+
+for (const [rel, found] of AUDIT_ROW_RECORD_FOUND) {
+  if (rel in AUDIT_ROW_RECORD_BUDGET) continue;
+  failures += 1;
+  console.error(
+    `${rel}  [audit-row-record] The audit row record, its guard, a type predicate, a weak registry, \`instanceof\`, \`globalThis\`, \`Symbol.for\` or a whole-module reach of the row's module outside the row's module and the admission step: ${describeAuditTokens(found)}.\n` +
+      `    Only the codec records a row and only the admission step asks the guard; update AUDIT_ROW_RECORD_BUDGET and AGENTS.md section 6's table together.`,
+  );
+}
+
+/**
+ * A budgeted file's code with comments and strings blanked, or `undefined` when it is not there.
+ *
+ * A budgeted file that was renamed or removed is a failure of the rule that read it, reported once
+ * per file under `tag`, and the rules after it still run.
+ */
+const auditRowRecordMissing = new Set();
+const readAuditRowRecordCode = (rel, tag) => {
+  const path = join(ROOT, rel);
+  if (existsSync(path)) return blankCode(readFileSync(path, "utf8").replace(/\r\n/g, "\n"));
+  if (!auditRowRecordMissing.has(rel)) {
+    auditRowRecordMissing.add(rel);
+    failures += 1;
+    console.error(
+      `${rel}  [${tag}] ${rel} is named by AUDIT_ROW_RECORD_BUDGET but does not exist: ` +
+        `it was renamed or removed without the budget following.`,
+    );
+  }
+  return undefined;
+};
+
+for (const [rel, names] of Object.entries(AUDIT_ROW_RECORD_BUDGET_NAMES)) {
+  const code = readAuditRowRecordCode(rel, "audit-row-record-names");
+  if (code === undefined) continue;
+  for (const name of names) {
+    if (new RegExp(`\\b(?:const|function)\\s+${name}\\b`).test(code)) continue;
+    failures += 1;
+    console.error(
+      `${rel}  [audit-row-record-names] AUDIT_ROW_RECORD_BUDGET_NAMES names \`${name}\`, but no ` +
+        `such declaration appears in this file's code: it was renamed without the budget's names following.`,
+    );
+  }
+}
+
+// A count is per file, so a call moved to another function of the file keeps it. Each function's own body must hold its call,
+// and the record itself is a `const` that is not exported.
+{
+  const nextDeclaration = /^(?:export\s+)?(?:const|function|interface|type|class)\b/m;
+  for (const { file, fn, call } of AUDIT_ROW_RECORD_CALLS) {
+    const code = readAuditRowRecordCode(file, "audit-row-record-calls");
+    if (code === undefined) continue;
+    const at = code.search(new RegExp(`^(?:export\\s+)?const\\s+${fn}\\b`, "m"));
+    if (at === -1) {
+      failures += 1;
+      console.error(`${file}  [audit-row-record-calls] no top-level declaration of \`${fn}\` was found.`);
+      continue;
+    }
+    const rest = code.slice(at + 1);
+    const next = rest.search(nextDeclaration);
+    const body = next === -1 ? rest : rest.slice(0, next);
+    if (new RegExp(`\\b${call.replace(".", "\\.")}\\(`).test(body)) continue;
+    failures += 1;
+    console.error(
+      `${file}  [audit-row-record-calls] \`${fn}\` does not call \`${call}\`.\n` +
+        `    The record is written only by the codec's own function and read only by the guard; a call moved elsewhere in the file keeps the count and loses the rule.`,
+    );
+  }
+  const entry = readAuditRowRecordCode("packages/audit/src/AuditEntry.ts", "audit-row-record-calls");
+  if (entry !== undefined && !/^const\s+codecMade\s*=\s*new\s+WeakSet\b/m.test(entry)) {
+    failures += 1;
+    console.error(
+      "packages/audit/src/AuditEntry.ts  [audit-row-record-calls] `codecMade` is not declared as a top-level `const` that is not exported.\n" +
+        "    The record is module-private: an exported or rebound record lets a host record a row of its own.",
+    );
+  }
+}
+
+// AGENTS.md section 6's table is the budget stated for readers: its file column must be exactly the budget's keys, with the same counts.
+{
+  const agents = readFileSync(join(ROOT, "AGENTS.md"), "utf8").replace(/\r\n/g, "\n").split("\n");
+  const header = agents.findIndex((l) => /^\|\s*Audit row record\s*\|\s*Count\s*\|\s*Why\s*\|/.test(l));
+  /** @type {Map<string, number>} */
+  const listed = new Map();
+  if (header !== -1) {
+    for (let i = header + 2; i < agents.length && agents[i].startsWith("|"); i += 1) {
+      const m = /^\|\s*`([^`]+)`\s*\|\s*(\d+)\s*\|/.exec(agents[i]);
+      if (m !== null) listed.set(m[1], Number(m[2]));
+    }
+  }
+  if (header === -1) {
+    failures += 1;
+    console.error("AGENTS.md  [audit-row-record-table] the section 6 `| Audit row record | Count | Why |` table was not found.");
+  }
+  for (const [rel, count] of listed) {
+    if (rel in AUDIT_ROW_RECORD_BUDGET && AUDIT_ROW_RECORD_BUDGET[rel] === count) continue;
+    failures += 1;
+    console.error(`AGENTS.md  [audit-row-record-table] section 6 lists ${rel} (${count}), which AUDIT_ROW_RECORD_BUDGET does not match.`);
+  }
+  for (const rel of Object.keys(AUDIT_ROW_RECORD_BUDGET)) {
+    if (listed.has(rel)) continue;
+    failures += 1;
+    console.error(`AGENTS.md  [audit-row-record-table] ${rel} is in AUDIT_ROW_RECORD_BUDGET with no row in section 6's table.`);
   }
 }
 
@@ -3263,6 +3703,296 @@ for (const key of Object.keys(EXEMPTIONS)) {
     console.error(
       `${key}  [stale-exemption] names no file; delete the entry or fix the path.`,
     );
+  }
+}
+
+// A rule's file list is a set of paths, and a path outlives the file it named:
+// renaming a listed file would leave the rule gating nothing under the new name.
+// Each listed file must exist.
+for (const rule of RULES) {
+  if (rule.files?.length === 0) {
+    failures += 1;
+    console.error(
+      `${rule.id}  [rule-file-missing] a rule's file list is empty, so it gates nothing; list a file or delete the list.`,
+    );
+  }
+  for (const path of rule.files ?? []) {
+    let exists = false;
+    try {
+      exists = statSync(join(ROOT, path)).isFile();
+    } catch {
+      exists = false;
+    }
+    if (!exists) {
+      failures += 1;
+      console.error(
+        `${path}  [rule-file-missing] a rule's file list names no file; fix the path or delete the entry.`,
+      );
+    }
+  }
+}
+
+// The `react-free-write-side` rule is checked against fixed lines: each form a React
+// import takes in the write side must be refused, and an import it is allowed to
+// make must pass. An edit to the pattern that stops it reading one form fails here
+// and not in a review.
+const reactFreeRule = RULES.find((rule) => rule.id === "react-free-write-side");
+const reactFreeRefused = [
+  'import type { ReactNode } from "react";',
+  '} from "react";',
+  'import "react-dom/client";',
+  'const hooks = import("@effect/atom-react/Hooks");',
+  "const hooks = import(`react`);",
+  'const hooks = import(/* c */ "react");',
+  'export * from "react";',
+];
+const reactFreeAllowed = [
+  'import { CurrentSubject } from "@qadi/core";',
+  'import { warnOnce } from "./DeveloperSignals.ts";',
+  'import * as Atom from "effect/reactivity/Atom";',
+];
+for (const line of reactFreeRefused) {
+  if (reactFreeRule === undefined || !reactFreeRule.re.test(line)) {
+    failures += 1;
+    console.error(`${line}  [react-free-write-side-self-test] the rule did not refuse this line.`);
+  }
+}
+for (const line of reactFreeAllowed) {
+  if (reactFreeRule === undefined || reactFreeRule.re.test(line)) {
+    failures += 1;
+    console.error(`${line}  [react-free-write-side-self-test] the rule refused this line.`);
+  }
+}
+// The scan loop tests the unprocessed line only for a `raw` rule, and reads only the
+// files it lists; a rule that loses either stops firing where it is meant to.
+if (
+  reactFreeRule === undefined ||
+  reactFreeRule.raw !== true ||
+  reactFreeRule.files?.join() !== "packages/react/src/GateWriter.ts"
+) {
+  failures += 1;
+  console.error(
+    "[react-free-write-side-self-test] the rule is not raw, or does not list exactly GateWriter.ts.",
+  );
+}
+
+// The `signature-row-leaf` rule is an allow-list, so it is checked against fixed lines
+// in both directions: each form that is not a single-line type import of `Policy.ts` or
+// `Signature.ts` must be refused, and the three allowed ones must pass.
+const signatureLeafRule = RULES.find((rule) => rule.id === "signature-row-leaf");
+const signatureLeafRefused = [
+  'import { LEAF_NEEDS } from "./LeafNeeds.ts";',
+  'import { anything } from "./SignatureHistory.ts";',
+  'import { readLeaf } from "./PortAccess.ts";',
+  'const loaded = import("./PortAccess.ts");',
+  "const loaded = import(`./PortAccess.ts`);",
+  'import type { Port } from "./PortAccess.ts";',
+  'import { isLeaf } from "./Policy.ts";',
+  'export { LEAF_NEEDS } from "./LeafNeeds.ts";',
+  '} from "./Policy.ts";',
+];
+const signatureLeafAllowed = [
+  'import type { Signature } from "./Signature.ts";',
+  'import type { Policy } from "./Policy.ts";',
+  'import type { HasSignature, Policy } from "./Policy.ts";',
+];
+for (const line of signatureLeafRefused) {
+  if (signatureLeafRule === undefined || !signatureLeafRule.re.test(line)) {
+    failures += 1;
+    console.error(`${line}  [signature-row-leaf-self-test] the rule did not refuse this line.`);
+  }
+}
+for (const line of signatureLeafAllowed) {
+  if (signatureLeafRule === undefined || signatureLeafRule.re.test(line)) {
+    failures += 1;
+    console.error(`${line}  [signature-row-leaf-self-test] the rule refused this line.`);
+  }
+}
+if (
+  signatureLeafRule === undefined ||
+  signatureLeafRule.raw !== true ||
+  signatureLeafRule.files?.join() !== "packages/core/src/SignatureMatch.ts"
+) {
+  failures += 1;
+  console.error(
+    "[signature-row-leaf-self-test] the rule is not raw, or does not list exactly SignatureMatch.ts.",
+  );
+}
+
+// The per-line pattern above reads one line at a time, so a specifier on a different line from
+// its `from` or `import(` passes it. This reads the leaf as a whole and fails closed: with
+// comments blanked, every single-line `import type` of `Policy.ts` or `Signature.ts` is
+// removed, then the text of every string, and any `import`, `from` or `require` left is a way
+// into another module, however its lines are broken. `Array.from` is refused too, which the
+// leaf has no use for. `blankCode` reads a regex literal as code, so one holding a quote
+// opens a string that is not there and can blank an import after it: the syntax-tree reading
+// below does not have that gap, and this one is kept as a second, independent reading.
+/** Each `import`, `from` or `require` of `source` outside an allowed single-line `import type`, as `{ line, word }`. */
+const signatureLeafReaches = (source) => {
+  const allowed = /^import type \{[^}\n]*\} from "\.\/(?:Policy|Signature)\.ts";[ \t]*$/gm;
+  const withoutAllowed = blankCode(source, { keepStrings: true }).replace(allowed, (statement) =>
+    " ".repeat(statement.length),
+  );
+  const code = blankCode(withoutAllowed);
+  return [...code.matchAll(/\b(?:import|from|require)\b/g)].map((found) => ({
+    line: code.slice(0, found.index).split("\n").length,
+    word: found[0],
+  }));
+};
+// Each source is a whole file, so a break inside a statement is a form the per-line refused
+// list above cannot hold. Every refused line above is read here too, as a one-line file.
+const signatureLeafRefusedFiles = [
+  'import { LEAF_NEEDS } from\n  "./LeafNeeds.ts";\n',
+  'const loaded = await import(\n  "./PortAccess.ts",\n);\n',
+  'import\n  "./PortAccess.ts";\n',
+  'export * from\n  "./LeafNeeds.ts";\n',
+  'export type { Port }\n  from "./PortAccess.ts";\n',
+  'import type {\n  Policy,\n} from "./Policy.ts";\n',
+  'const loaded = require("./PortAccess.ts");\n',
+  'import type { Policy } from "./Policy.ts"; import { LEAF_NEEDS } from "./LeafNeeds.ts";\n',
+  ...signatureLeafRefused.map((line) => `${line}\n`),
+];
+const signatureLeafAllowedFiles = [
+  // A comment or a string that names a module or says `from` is not an import.
+  '// import { LEAF_NEEDS } from "./LeafNeeds.ts";\n/* from\n  "./PortAccess.ts" */\nimport type { Policy } from "./Policy.ts";\nexport const word = "import from";\n',
+  ...signatureLeafAllowed.map((line) => `${line}\n`),
+];
+for (const source of signatureLeafRefusedFiles) {
+  if (signatureLeafReaches(source).length === 0) {
+    failures += 1;
+    console.error(
+      `${JSON.stringify(source)}  [signature-row-leaf-self-test] the whole-file reading did not refuse this file.`,
+    );
+  }
+}
+for (const source of signatureLeafAllowedFiles) {
+  if (signatureLeafReaches(source).length > 0) {
+    failures += 1;
+    console.error(
+      `${JSON.stringify(source)}  [signature-row-leaf-self-test] the whole-file reading refused this file.`,
+    );
+  }
+}
+for (const rel of signatureLeafRule?.files ?? []) {
+  const path = join(ROOT, rel);
+  if (!existsSync(path)) continue; // `[rule-file-missing]` reports a listed file that is gone
+  for (const reach of signatureLeafReaches(readFileSync(path, "utf8").replace(/\r\n/g, "\n"))) {
+    failures += 1;
+    console.error(
+      `${rel}:${reach.line}  [signature-row-leaf] \`${reach.word}\` outside a single-line \`import type\`. ` +
+        signatureLeafRule.message,
+    );
+  }
+}
+
+// The same leaf read through its syntax tree (`scripts/lib/signature-leaf-scan.mjs`), the way
+// module state and the audit row record are read. It lists every import declaration,
+// `import x =`, `export … from`, `import()`, `require()` and `import("…")` type and every
+// `/// <reference path>` and `/// <reference types>` directive, and the leaf
+// may hold only a `import type { … }` of `./Policy.ts` or `./Signature.ts` with no inline
+// `type`, no attributes and no default or namespace.
+const SIGNATURE_LEAF_SCAN = join(ROOT, "scripts", "lib", "signature-leaf-scan.mjs");
+const SIGNATURE_LEAF_SCAN_TIMEOUT_MS = 120_000;
+const SIGNATURE_LEAF_MODULES = new Set(["./Policy.ts", "./Signature.ts"]);
+/** What a reach found by the scan is, for a failure message. */
+const describeSignatureLeafReach = (reach) =>
+  `${reach.form}${reach.specifier === null ? "" : ` of \`${reach.specifier}\``}`;
+/** Whether the leaf may hold this reach: a named `import type` of one of its two modules. */
+const signatureLeafMayHold = (reach) =>
+  reach.form === "import" &&
+  reach.typeOnly === true &&
+  reach.bindings === "named" &&
+  reach.attributes === false &&
+  SIGNATURE_LEAF_MODULES.has(reach.specifier);
+const signatureLeafScanPlants = [
+  { what: "value import of a port module", text: 'import { readLeaf } from "./PortAccess.ts";\n', refused: true },
+  { what: "value import of an allowed module", text: 'import { isLeaf } from "./Policy.ts";\n', refused: true },
+  { what: "type import of a port module", text: 'import type { Port } from "./PortAccess.ts";\n', refused: true },
+  { what: "inline `type` in an import of an allowed module", text: 'import { type Policy } from "./Policy.ts";\n', refused: true },
+  { what: "default type import of an allowed module", text: 'import type Policy from "./Policy.ts";\n', refused: true },
+  { what: "namespace type import of an allowed module", text: 'import type * as Policy from "./Policy.ts";\n', refused: true },
+  { what: "import with attributes", text: 'import type { Policy } from "./Policy.ts" with { type: "json" };\n', refused: true },
+  { what: "`from` and its specifier on two lines", text: 'import { LEAF_NEEDS } from\n  "./LeafNeeds.ts";\n', refused: true },
+  { what: "side-effect import with the specifier on the next line", text: 'import\n  "./PortAccess.ts";\n', refused: true },
+  { what: "`await import(` with the specifier on the next line", text: 'const loaded = await import(\n  "./PortAccess.ts",\n);\n', refused: true },
+  { what: "dynamic import of a template literal", text: "const loaded = import(`./PortAccess.ts`);\n", refused: true },
+  { what: "dynamic import of a name", text: "const loaded = import(specifier);\n", refused: true },
+  { what: "`export * from` with the specifier on the next line", text: 'export * from\n  "./LeafNeeds.ts";\n', refused: true },
+  { what: "`export … from`", text: 'export { LEAF_NEEDS } from "./LeafNeeds.ts";\n', refused: true },
+  { what: "`export type … from`", text: 'export type { Port }\n  from "./PortAccess.ts";\n', refused: true },
+  { what: "`require`", text: 'const loaded = require("./PortAccess.ts");\n', refused: true },
+  { what: "`import x = require`", text: 'import loaded = require("./PortAccess.ts");\n', refused: true },
+  { what: "`typeof import(…)` type", text: 'type Loaded = typeof import("./PortAccess.ts");\n', refused: true },
+  { what: "`import(…)` type", text: 'type Port = import("./PortAccess.ts").Port;\n', refused: true },
+  {
+    what: "import after a regex literal holding a quote",
+    text: "const quote = /'/; import x from \"./PortAccess.ts\"; const again = /'/;\n",
+    refused: true,
+  },
+  {
+    what: "both allowed modules, and a comment and a string that name others",
+    text: '// import { LEAF_NEEDS } from "./LeafNeeds.ts";\nimport type { Policy } from "./Policy.ts";\nimport type {\n  Signature,\n} from "./Signature.ts";\nexport const word = "import from ./PortAccess.ts";\n',
+    refused: false,
+  },
+  { what: "`/// <reference path>` to a port module", text: '/// <reference path="./PortAccess.ts" />\nexport const none = 1;\n', refused: true },
+  { what: "`/// <reference types>`", text: '/// <reference types="node" />\nexport const none = 1;\n', refused: true },
+  { what: "`/// <reference lib>`, which names no module", text: '/// <reference lib="es2020" />\nexport const none = 1;\n', refused: false },
+  { what: "a file with no import", text: "export const none = 1;\n", refused: false },
+];
+{
+  const scratch = mkdtempSync(join(tmpdir(), "signature-leaf-"));
+  try {
+    const realRels = signatureLeafRule?.files ?? [];
+    const texts = [
+      ...realRels.map((rel) => (existsSync(join(ROOT, rel)) ? readFileSync(join(ROOT, rel), "utf8") : undefined)),
+      ...signatureLeafScanPlants.map((plant) => plant.text),
+    ];
+    const names = texts.map((_, i) => `f${i}.ts`);
+    texts.forEach((text, i) => {
+      if (text !== undefined) writeFileSync(join(scratch, names[i]), text);
+    });
+    const present = names.filter((_, i) => texts[i] !== undefined);
+    writeFileSync(
+      join(scratch, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: { noEmit: true, noResolve: true, types: [], allowImportingTsExtensions: true },
+        files: present,
+      }),
+    );
+    const parsed = JSON.parse(
+      runTypescriptChild(SIGNATURE_LEAF_SCAN, [scratch, ...present], { timeoutMs: SIGNATURE_LEAF_SCAN_TIMEOUT_MS }),
+    );
+    const reachesOf = (i) => parsed[present.indexOf(names[i])];
+    realRels.forEach((rel, i) => {
+      // `[rule-file-missing]` reports a listed file that is gone
+      if (texts[i] === undefined) return;
+      for (const reach of reachesOf(i).filter((one) => !signatureLeafMayHold(one))) {
+        failures += 1;
+        console.error(
+          `${rel}:${reach.line}  [signature-row-leaf] a ${describeSignatureLeafReach(reach)} outside a named ` +
+            `\`import type\` of Policy.ts or Signature.ts. ${signatureLeafRule.message}`,
+        );
+      }
+    });
+    signatureLeafScanPlants.forEach((plant, j) => {
+      const refused = reachesOf(realRels.length + j).some((one) => !signatureLeafMayHold(one));
+      if (refused !== plant.refused) {
+        failures += 1;
+        console.error(
+          `${JSON.stringify(plant.text)}  [signature-row-leaf-self-test] the syntax-tree reading ` +
+            `${plant.refused ? "did not refuse" : "refused"} a planted ${plant.what}.`,
+        );
+      }
+    });
+  } catch (error) {
+    failures += 1;
+    console.error(
+      `scripts/lib/signature-leaf-scan.mjs  [signature-row-leaf-scan] could not read the leaf with ` +
+        `typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a TypeScript ` +
+        `upgrade can move: ${failureCause(error, SIGNATURE_LEAF_SCAN_TIMEOUT_MS)}`,
+    );
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
   }
 }
 

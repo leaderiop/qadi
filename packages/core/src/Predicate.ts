@@ -35,7 +35,7 @@ import { getByPath, ownValue } from "./Operand.ts";
 import { LEAF_UNDETERMINED, LEAF_VERDICTS, absenceOf, errorOf, isHeld } from "./LeafNeeds.ts";
 import type { ActionAbsence, LeafOutcome } from "./LeafNeeds.ts";
 import { effectiveEffect, fieldsOf, foldPolicy, foldPolicyCases } from "./Policy.ts";
-import { askActed, isAnyActedLeaf, readAttribute } from "./PortAccess.ts";
+import { isAnyActedLeaf, readLeaf } from "./PortAccess.ts";
 import type { AnyActedLeaf } from "./PortAccess.ts";
 import type { LeafOf } from "./PortDescription.ts";
 import { annotateAsked, annotateSpan } from "./PortSpanEncode.ts";
@@ -714,11 +714,11 @@ const run = (
       Constant: (p) => Effect.succeed(established(constant(p.value))),
       Column: (p) => Effect.succeed(p.judged),
       AskAttribute: (p) =>
-        Effect.map(readAttribute("toPredicate", subject, p.leaf), (value) =>
+        Effect.map(readLeaf("toPredicate", subject, p.leaf, undefined), (value) =>
           answered(LEAF_VERDICTS.HasAttribute(p.leaf, value, context)),
         ),
       AskActed: (p) =>
-        Effect.map(askActed("toPredicate", subject, p.leaf, undefined), (answer) =>
+        Effect.map(readLeaf("toPredicate", subject, p.leaf, undefined), (answer) =>
           answered(LEAF_VERDICTS[p.leaf._tag](answer)),
         ),
       NeedAction: (p) => Effect.fail(errorOf(p.absence)),

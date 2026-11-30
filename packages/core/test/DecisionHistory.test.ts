@@ -9,18 +9,19 @@ import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as Result from "effect/Result";
 import {
+  ACTED_ROWS,
   DecisionHistory,
   DecisionHistoryUnknown,
-  actedAnswerFromEvents,
+  actedOutcomeFromEvents,
   decisionHistoryFromEvents,
   decisionHistoryPort,
 } from "../src/DecisionHistory.ts";
-import type { ActedEventInput, ActedResult } from "../src/DecisionHistory.ts";
+import type { ActedEventInput, ActedOutcome } from "../src/DecisionHistory.ts";
 import { makeResourceId, makeSubjectId } from "../src/Identity.ts";
 import { makeSubject } from "../src/AuthSubject.ts";
 import type { DecisionHistoryUnavailable, MissingResourceId } from "../src/Errors.ts";
 import { hasActed, hasNotActed } from "../src/Policy.ts";
-import { askActed } from "../src/PortAccess.ts";
+import { readLeaf } from "../src/PortAccess.ts";
 import { scriptedPort } from "../src/PortDoubles.ts";
 import { describeKeyRefusal, PortReply } from "../src/PortDescription.ts";
 import type { LeafOf, ReadSite } from "../src/PortDescription.ts";
@@ -166,7 +167,7 @@ DecisionHistoryUnavailable, never answering NotActed",
           resource: undefined,
         });
         const result = yield* Effect.result(
-          askActed("evaluate", subject, leaf, undefined).pipe(
+          readLeaf("evaluate", subject, leaf, undefined).pipe(
             Effect.provide(decisionHistoryFromEvents([])),
           ),
         );
@@ -189,7 +190,7 @@ its cause, never answering NotActed",
           resource: undefined,
         });
         const result = yield* Effect.result(
-          askActed("evaluate", alice, leaf, undefined).pipe(
+          readLeaf("evaluate", alice, leaf, undefined).pipe(
             Effect.provide(decisionHistoryFromEvents([])),
           ),
         );
@@ -215,7 +216,7 @@ NotActed",
           [approved, undefined],
         ] as const) {
           const result = yield* Effect.result(
-            askActed("evaluate", alice, leaf, resource).pipe(Effect.provide(layer)),
+            readLeaf("evaluate", alice, leaf, resource).pipe(Effect.provide(layer)),
           );
           const failure = unavailable(result);
           assert.strictEqual(failure.event, "approved");
@@ -234,7 +235,7 @@ NotActed",
         row.event = revoked.proxy;
         const result = yield* Effect.result(
           Effect.suspend(() =>
-            askActed("evaluate", alice, approvedOnDoc, { id: "doc-1" }).pipe(
+            readLeaf("evaluate", alice, approvedOnDoc, { id: "doc-1" }).pipe(
               Effect.provide(decisionHistoryFromEvents([row])),
             ),
           ),
@@ -246,8 +247,8 @@ NotActed",
   );
 });
 
-/** What a judgement or a read gave: an answer, or one of the two failures. */
-type Judged = Result.Result<ActedResult, MissingResourceId | DecisionHistoryUnavailable>;
+/** What a judgement or a read gave: an outcome, or one of the two failures. */
+type Judged = Result.Result<ActedOutcome, MissingResourceId | DecisionHistoryUnavailable>;
 
 const failureOf = Match.type<MissingResourceId | DecisionHistoryUnavailable>().pipe(
   Match.tagsExhaustive({
@@ -275,11 +276,12 @@ const readOf = (
   leaf: LeafOf["HasActed"],
   site: ReadSite,
 ) =>
-  Effect.result(askActed("evaluate", site.subject, leaf, site.resource)).pipe(
+  Effect.result(readLeaf("evaluate", site.subject, leaf, site.resource)).pipe(
     Effect.provide(decisionHistoryFromEvents(events)),
+    Effect.map(Result.map(ACTED_ROWS.HasActed)),
   );
 
-describe("actedAnswerFromEvents", () => {
+describe("actedOutcomeFromEvents", () => {
   // `JSON.parse` returns `any`, which is what an untyped JavaScript caller hands
   // over (no `as`); a symbol is the one value it cannot carry, so it is set on the
   // parsed object afterwards.
@@ -350,7 +352,7 @@ askActed over the fixture layer does, on every case of the product",
               compared += 1;
               const found = disagreement(
                 `${siteName} | ${leafName} | ${listName}`,
-                answerOf(actedAnswerFromEvents(rows, leaf, site)),
+                answerOf(actedOutcomeFromEvents(rows, leaf, site)),
                 answerOf(yield* readOf(rows, leaf, site)),
               );
               if (found !== undefined) mismatches.push(found);
@@ -387,7 +389,7 @@ the read does, with the refusal and never NotActed",
             ["Resource", LEAVES.resource],
             ["Any", LEAVES.any],
           ] as const) {
-            const judged = answerOf(actedAnswerFromEvents(rows, leaf, at));
+            const judged = answerOf(actedOutcomeFromEvents(rows, leaf, at));
             assert.deepStrictEqual(judged, answerOf(yield* readOf(rows, leaf, at)));
             assert.strictEqual(judged._tag, tags[scope]);
             if (judged._tag === "DecisionHistoryUnavailable") {
@@ -409,7 +411,7 @@ the read does, with the refusal and never NotActed",
             ["Resource", LEAVES.resource],
             ["Any", LEAVES.any],
           ] as const) {
-            const judged = answerOf(actedAnswerFromEvents(rows, leaf, site));
+            const judged = answerOf(actedOutcomeFromEvents(rows, leaf, site));
             assert.deepStrictEqual(judged, answerOf(yield* readOf(rows, leaf, site)));
             assert.strictEqual(judged._tag, tags[scope]);
             if (judged._tag === "DecisionHistoryUnavailable") {
@@ -428,7 +430,7 @@ the read does, with no event and never NotActed",
         const rows = [{ subjectId: "alice", event: "approved", resourceId: "doc-1" }];
         for (const scope of ["Any", "Resource"] as const) {
           const leaf = untypedLeaf(scope);
-          const judged = answerOf(actedAnswerFromEvents(rows, leaf, SITES.withId));
+          const judged = answerOf(actedOutcomeFromEvents(rows, leaf, SITES.withId));
           const read = answerOf(yield* readOf(rows, leaf, SITES.withId));
           assert.deepStrictEqual(judged, read);
           assert.strictEqual(judged._tag, "DecisionHistoryUnavailable");
@@ -480,7 +482,7 @@ what was thrown",
           const layer = decisionHistoryFromEvents(rows);
           const direct = yield* Effect.result(query(layer, "approved", "doc-1", "alice"));
           const read = yield* readOf(rows, anyLeaf, SITES.withId);
-          const judged = actedAnswerFromEvents(rows, anyLeaf, SITES.withId);
+          const judged = actedOutcomeFromEvents(rows, anyLeaf, SITES.withId);
           const results: ReadonlyArray<
             Result.Result<unknown, MissingResourceId | DecisionHistoryUnavailable>
           > = [direct, read, judged];
@@ -500,7 +502,7 @@ what was thrown",
 event, naming the site", () => {
     for (const [name, build] of Object.entries(HOSTILE_RECORDS)) {
       const subject = build(JSON.stringify(alice), "id", "boom");
-      const judged = actedAnswerFromEvents([typed], anyLeaf, {
+      const judged = actedOutcomeFromEvents([typed], anyLeaf, {
         subject,
         resource: undefined,
       });
@@ -519,14 +521,14 @@ event, naming the site", () => {
       Effect.gen(function* () {
         const resource = HOSTILE_RECORDS.throwingGetter("{}", "id", "boom");
         const site: ReadSite = { subject: alice, resource };
-        const refused = actedAnswerFromEvents([typed], resourceLeaf, site);
+        const refused = actedOutcomeFromEvents([typed], resourceLeaf, site);
         if (Result.isSuccess(refused)) return assert.fail("answered");
         if (refused.failure._tag !== "DecisionHistoryUnavailable") {
           return assert.fail(refused.failure._tag);
         }
         assert.strictEqual(refused.failure.event, "approved");
         assert.strictEqual(causeText(refused.failure), "site: reading it threw: boom");
-        const answered = actedAnswerFromEvents([typed], anyLeaf, site);
+        const answered = actedOutcomeFromEvents([typed], anyLeaf, site);
         assert.isTrue(Result.isSuccess(answered));
         const read = yield* readOf([typed], anyLeaf, site);
         assert.deepStrictEqual(answerOf(answered), answerOf(read));
@@ -573,7 +575,7 @@ describe("a history fixture whose list of rows cannot be read", () => {
           const layer = decisionHistoryFromEvents(rows);
           const direct = yield* Effect.result(query(layer, "approved", "doc-1", "alice"));
           const read = yield* readOf(rows, anyLeaf, SITES.withId);
-          const judged = actedAnswerFromEvents(rows, anyLeaf, SITES.withId);
+          const judged = actedOutcomeFromEvents(rows, anyLeaf, SITES.withId);
           const results: ReadonlyArray<
             Result.Result<unknown, MissingResourceId | DecisionHistoryUnavailable>
           > = [direct, read, judged];
@@ -616,8 +618,8 @@ describe("a history fixture holding an object whose class name is not text", () 
       const row = untypedWith(json, "subjectId", odd);
       const subject = untypedWith(JSON.stringify(alice), "id", odd);
       for (const judged of [
-        actedAnswerFromEvents([row], anyLeaf, SITES.withId),
-        actedAnswerFromEvents([], anyLeaf, { subject, resource: undefined }),
+        actedOutcomeFromEvents([row], anyLeaf, SITES.withId),
+        actedOutcomeFromEvents([], anyLeaf, { subject, resource: undefined }),
       ]) {
         if (Result.isSuccess(judged)) return assert.fail(`${name}: answered`);
         if (judged.failure._tag !== "DecisionHistoryUnavailable") {
@@ -670,7 +672,7 @@ describe("a history row with one field that cannot be read", () => {
       const rows = [HOSTILE_RECORDS.throwingGetter(ROW, field, "boom")];
       const layer = decisionHistoryFromEvents(rows);
       const read = yield* Effect.result(query(layer, "approved", "doc-1", "alice"));
-      const judged = actedAnswerFromEvents(rows, anyLeaf, SITES.withId);
+      const judged = actedOutcomeFromEvents(rows, anyLeaf, SITES.withId);
       const results: ReadonlyArray<
         Result.Result<unknown, MissingResourceId | DecisionHistoryUnavailable>
       > = [read, judged];

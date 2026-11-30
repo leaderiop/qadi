@@ -1,0 +1,185 @@
+[
+ {
+  "count": 1,
+  "defect": {
+   "error": {
+    "_tag": "AttributeResolveError",
+    "attribute": "level",
+    "cause": "probe"
+   },
+   "frames": [
+    "at Object.failure (packages/core/src/AttributeResolver.ts:230:38)",
+    "at Object.defect (packages/core/src/PortDerivation.ts:119:35)",
+    "at packages/core/src/PortAccess.ts:214:36",
+    "at qadi.attribute (packages/core/src/PortAccess.ts:464:7)",
+    "at qadi.attribute (packages/core/src/PortAccess.ts:437:33) {"
+   ]
+  },
+  "spans": [
+   {
+    "attributes": {
+     "qadi.attribute": "level",
+     "qadi.interpreter": "evaluate",
+     "qadi.resolved": true,
+     "qadi.subject_id": "alice"
+    },
+    "name": "qadi.attribute"
+   }
+  ],
+  "tag": "HasAttribute"
+ },
+ {
+  "count": 1,
+  "defect": {
+   "error": {
+    "_tag": "DecisionHistoryUnavailable",
+    "cause": "probe",
+    "event": "approved"
+   },
+   "frames": [
+    "at Object.failure (packages/core/src/DecisionHistory.ts:321:7)",
+    "at Object.defect (packages/core/src/PortDerivation.ts:119:35)",
+    "at packages/core/src/PortAccess.ts:214:36",
+    "at qadi.acted (packages/core/src/PortAccess.ts:537:10)",
+    "at qadi.acted (packages/core/src/PortAccess.ts:495:26) {"
+   ]
+  },
+  "spans": [
+   {
+    "attributes": {
+     "qadi.answer": "Acted",
+     "qadi.event": "approved",
+     "qadi.interpreter": "evaluate",
+     "qadi.resource_id": "doc-1",
+     "qadi.scope": "Resource",
+     "qadi.subject_id": "alice"
+    },
+    "name": "qadi.acted"
+   }
+  ],
+  "tag": "HasActed"
+ },
+ {
+  "count": 1,
+  "defect": {
+   "error": {
+    "_tag": "DecisionHistoryUnavailable",
+    "cause": "probe",
+    "event": "approved"
+   },
+   "frames": [
+    "at Object.failure (packages/core/src/DecisionHistory.ts:321:7)",
+    "at Object.defect (packages/core/src/PortDerivation.ts:119:35)",
+    "at packages/core/src/PortAccess.ts:214:36",
+    "at qadi.acted (packages/core/src/PortAccess.ts:537:10)",
+    "at qadi.acted (packages/core/src/PortAccess.ts:495:26) {"
+   ]
+  },
+  "spans": [
+   {
+    "attributes": {
+     "qadi.answer": "NotActed",
+     "qadi.event": "approved",
+     "qadi.interpreter": "evaluate",
+     "qadi.scope": "Any",
+     "qadi.subject_id": "alice"
+    },
+    "name": "qadi.acted"
+   }
+  ],
+  "tag": "HasNotActed"
+ },
+ {
+  "count": 1,
+  "defect": {
+   "error": {
+    "_tag": "RelationshipResolveError",
+    "cause": "probe",
+    "relation": "owner",
+    "resourceId": "doc-1"
+   },
+   "frames": [
+    "at Object.failure (packages/core/src/RelationshipResolver.ts:365:7)",
+    "at Object.defect (packages/core/src/PortDerivation.ts:119:35)",
+    "at packages/core/src/PortAccess.ts:214:36",
+    "at qadi.hasRelationship (packages/core/test/span-probe.base.test.ts:53:10)",
+    "at qadi.hasRelationship (packages/core/src/PortAccess.ts:550:39) {"
+   ]
+  },
+  "spans": [
+   {
+    "attributes": {
+     "qadi.answer": "Related",
+     "qadi.depth": 2,
+     "qadi.interpreter": "evaluate",
+     "qadi.relation": "owner",
+     "qadi.resource_id": "doc-1",
+     "qadi.subject_id": "alice"
+    },
+    "name": "qadi.hasRelationship"
+   }
+  ],
+  "tag": "HasRelationship"
+ },
+ {
+  "count": 1,
+  "defect": {
+   "error": {
+    "_tag": "CustomPredicateError",
+    "name": "isOwner",
+    "reason": "Error: probe\n    at qadi.hasCustom (packages/core/test/span-probe.base.test.ts:59:10)\n    at qadi.hasCustom (definition) (packages/core/src/PortAccess.ts:566:33)"
+   },
+   "frames": [
+    "at Object.defect (packages/core/src/CustomPredicate.ts:267:30)",
+    "at packages/core/src/PortAccess.ts:214:36",
+    "at qadi.hasCustom (packages/core/test/span-probe.base.test.ts:59:10)",
+    "at qadi.hasCustom (packages/core/src/PortAccess.ts:566:33)"
+   ]
+  },
+  "spans": [
+   {
+    "attributes": {
+     "qadi.answer": true,
+     "qadi.custom_predicate": "isOwner",
+     "qadi.interpreter": "evaluate",
+     "qadi.subject_id": "alice"
+    },
+    "name": "qadi.hasCustom"
+   }
+  ],
+  "tag": "HasCustom"
+ },
+ {
+  "count": 1,
+  "defect": {
+   "error": {
+    "_tag": "SignatureHistoryUnavailable",
+    "cause": "probe",
+    "resourceId": "doc-1",
+    "subjectId": "alice"
+   },
+   "frames": [
+    "at Object.failure (packages/core/src/SignatureHistory.ts:322:7)",
+    "at Object.defect (packages/core/src/PortDerivation.ts:119:35)",
+    "at packages/core/src/PortAccess.ts:214:36",
+    "at qadi.hasSignature (packages/core/test/span-probe.base.test.ts:65:10)",
+    "at qadi.hasSignature (packages/core/src/PortAccess.ts:593:36) {"
+   ]
+  },
+  "spans": [
+   {
+    "attributes": {
+     "qadi.interpreter": "evaluate",
+     "qadi.matched": false,
+     "qadi.meaning": "approved",
+     "qadi.resource_id": "doc-1",
+     "qadi.scope": "Resource",
+     "qadi.signer_role": "manager",
+     "qadi.subject_id": "alice"
+    },
+    "name": "qadi.hasSignature"
+   }
+  ],
+  "tag": "HasSignature"
+ }
+]

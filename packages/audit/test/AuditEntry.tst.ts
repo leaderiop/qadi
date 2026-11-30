@@ -9,7 +9,8 @@
  * `pnpm test:tstyche` (`checkSuppressedErrors`, on by default) the text after the
  * directive is a fragment the one suppressed error's message must contain, and a second
  * error on the line fails. Every negative has a positive twin that makes the same
- * subject valid, so each is seen to fail for the reason it names.
+ * subject valid, so each is seen to fail for the reason it names. The codec-made guard's type
+ * is pinned as an identity.
  */
 import type * as Effect from "effect/Effect";
 import type * as Result from "effect/Result";
@@ -76,4 +77,8 @@ test("the row is not a schema", () => {
 test("retention and purge accept the rows the codec makes", () => {
   expect(planRetention).type.toBeCallableWith([encoded, decoded], policy, 0);
   expect(planPurge).type.toBeCallableWith([encoded, decoded], policy, 0, archive);
+});
+
+test("the codec-made guard narrows an unknown entry to a row", () => {
+  expect(Row.isCodecMade).type.toBe<(entry: unknown) => entry is AuditEntry>();
 });

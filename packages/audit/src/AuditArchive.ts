@@ -152,7 +152,7 @@ const ARCHIVE_VERSION = "1";
  * The rows are made by the codec, so each is one `readAuditArchive` decodes back
  * (ADR-QD-190). The type says so for a typed caller; a row a store client returned
  * as `any`, or a JavaScript caller's literal, is refused by the run-time check
- * (`CodecMade.ts`), which only `encodeAuditEntry` and `decodeAuditEntry` can
+ * (`isCodecMade`), which only `encodeAuditEntry` and `decodeAuditEntry` can
  * satisfy. `keyMaterial` is the same kind of input and is held to the reader's own
  * schema, so a `keyId` typed `any` that is a number is refused here and not archived
  * for the reader to refuse. Each item is read once, as its three declared fields, and

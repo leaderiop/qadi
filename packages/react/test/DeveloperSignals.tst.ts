@@ -14,13 +14,8 @@
 import { expect, test } from "tstyche";
 import type { DehydrationDropReason } from "@qadi/core";
 import { holdsHere, reporterFor, SIGNALS } from "../src/DeveloperSignals.ts";
-import type {
-  HydrationDropReporter,
-  ReporterName,
-  SignalTable,
-  SignalTag,
-} from "../src/DeveloperSignals.ts";
-import type { DecisionEntry } from "../src/HydrationEvent.ts";
+import type { ReporterName, SignalTable, SignalTag } from "../src/DeveloperSignals.ts";
+import type { DecisionEntry, HydrationDropReporter } from "../src/HydrationEvent.ts";
 
 // The tags and option names written out, so a signal or option added later fails these pins
 // rather than following the table silently. Each `expect` below compares a subject to one of

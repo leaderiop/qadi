@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-186                                   |
-> | Revision       | 1.5                                            |
+> | Revision       | 1.6                                            |
 > | Effective Date | 2026-11-22                                     |
-> | Status         | Accepted — extends ADR-QD-140 and ADR-QD-111   |
+> | Status         | Accepted — extends ADR-QD-140 and ADR-QD-111; amended 2026-11-28 (ADR-QD-209: the marker's element is read from the kind, and sameIdentity compares kind, atom and marker) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.5 (2026-11-22): Alternatives: the rejected count rule says what it counted and cites ADR-QD-177 (CCR-QD-465)<br>1.4 (2026-11-22): Decision 6 states the writer's contract and the registry's true reasons for keeping it, with no idempotence; What enforces it cites only the tests that pin it (CCR-QD-465)<br>1.3 (2026-11-22): What enforces it: review alone keeps that no other module diffs states, that reconcile adds no handler for a throw and that the hook's one ref holds only its registrations (CCR-QD-465)<br>1.2 (2026-11-22): What enforces it: the hook's one ref holding its registrations and nothing beyond them is kept by review (CCR-QD-465)<br>1.1 (2026-11-22): Decision 6 is the writer's contract, not a failure rule: reconcile handles no throw of its own (CCR-QD-465)<br>1.0 (2026-11-22): new — gate registration is one keyed reconcile (ARCH-120, CCR-QD-465) |
+> | Change History | 1.6 (2026-11-28): three dated notes: the marker's element is read from the kind, sameIdentity compares kind, atom and marker, and what else enforces it (ADR-QD-209, CCR-QD-488)<br>1.5 (2026-11-22): Alternatives: the rejected count rule says what it counted and cites ADR-QD-177 (CCR-QD-465)<br>1.4 (2026-11-22): Decision 6 states the writer's contract and the registry's true reasons for keeping it, with no idempotence; What enforces it cites only the tests that pin it (CCR-QD-465)<br>1.3 (2026-11-22): What enforces it: review alone keeps that no other module diffs states, that reconcile adds no handler for a throw and that the hook's one ref holds only its registrations (CCR-QD-465)<br>1.2 (2026-11-22): What enforces it: the hook's one ref holding its registrations and nothing beyond them is kept by review (CCR-QD-465)<br>1.1 (2026-11-22): Decision 6 is the writer's contract, not a failure rule: reconcile handles no throw of its own (CCR-QD-465)<br>1.0 (2026-11-22): new — gate registration is one keyed reconcile (ARCH-120, CCR-QD-465) |
 
 ---
 
@@ -45,9 +45,18 @@ rule could not be tested beside the rest of `reconcile`.
    `state`, and the marker's element for a wrapping identity. Unregistering runs before
    registering, so a changed identity re-registers under its own id without colliding with
    itself. The step returns a new `Map` and never mutates `live`.
+
+> **Note (2026-11-28, ADR-QD-209, CCR-QD-488).** The marker's element for a wrapping identity is read from
+> the kind: `reconcile` reads `KIND_FACTS[identity.kind].wraps` once, and `GateIdentity` holds no wrap field ([ADR-QD-209](./209-the-gate-kind-facts-live-beside-gatekind.md)).
+
 3. **`sameIdentity` compares exactly `kind`, `atom`, `wraps` and `marker`.** A changed
    `policy` or `resource` alone does not re-register: the atom changes with the question,
    so a different question is a different atom, and the kept handle is told the new state.
+
+> **Note (2026-11-28, ADR-QD-209, CCR-QD-488).** `sameIdentity` compares exactly `kind`, `atom` and
+> `marker`. The wrap fact needs no term of its own: it is `KIND_FACTS[kind].wraps`, so it cannot differ while `kind` is equal, and
+> the `kind` term is what makes a change across the fact re-register ([ADR-QD-209](./209-the-gate-kind-facts-live-beside-gatekind.md)).
+
 4. **The equal-state rule is written once, in `GateHandle.update`** (`buildGateRegistry`).
    `reconcile` tells every kept handle its wanted state and compares nothing; `Registered`
    holds no copy of the state; the hook holds no state diff.
@@ -105,6 +114,15 @@ in what state and with how many notifications
 Neither enforces that no other module diffs states, that `reconcile` adds no handler for a
 throw its writer's contract rules out, or that the hook's one ref holds its registrations
 and nothing beyond them. Review does.
+
+> **Note (2026-11-28, ADR-QD-209, CCR-QD-488).** The compiler also refuses a fresh `GateIdentity`
+> literal that names `wraps`, pinned by `packages/react/test/GateWriter.reconcile.tst.ts` ("a GateIdentity literal with a wraps is
+> refused"), and the record `KIND_FACTS` is held by `packages/react/test/GateKindFacts.tst.ts`. Tests also pin the kind change
+> across the wrap fact in `packages/react/test/GateWriter.reconcile.test.ts` ("re-registers when the kind changes from useCan to
+> Can, updating its sibling" and "re-registers when the kind changes from Can to useCan, updating its sibling"), the element
+> table over every kind in the same file ("registers the marker's element for exactly the kinds that wrap") and the record's
+> golden in `packages/react/test/GateKindFacts.test.ts` ("holds exactly the wrap and grouped facts of the eight kinds")
+> ([ADR-QD-209](./209-the-gate-kind-facts-live-beside-gatekind.md)).
 
 ## Alternatives considered
 

@@ -1,0 +1,574 @@
+{
+ "phase": "95",
+ "phase_base": "e32704f0c6380aeeebbed7c64d544abfadeacce1",
+ "renamed": {},
+ "unmeasured_why": {
+  "packages/devtools/test": "test files; no Stryker configuration mutates tests"
+ },
+ "static_unmeasured": [
+  {
+   "file": "packages/devtools/src/model/ConfigurePrologue.ts",
+   "lineText": "<Raw, Held>(rule: ConfigureRule<Raw, Held>, steps: (wanted: Held, before: Held) => void) =>",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/devtools/src/model/ExternalStore.ts",
+   "lineText": "export const sameElements = <A>(a: ReadonlyArray<A>, b: ReadonlyArray<A>): boolean =>",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/devtools/src/model/ExternalStore.ts",
+   "lineText": "export const sameFieldsOrAbsent = <K extends object>(",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/devtools/src/model/ExternalStore.ts",
+   "lineText": "export const makeDerivedStore = Effect.fn(\"qadi.devtools.makeDerivedStore\")(function* <",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/devtools/src/model/TimelineFeed.ts",
+   "lineText": "export const completeTimelineInputs = (",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/devtools/src/model/TimelineFeed.ts",
+   "lineText": "const NO_SOURCE: Source = sourceFromRecords([]);",
+   "mutator": "ArrayDeclaration",
+   "replacement": "[\"Stryker was here\"]",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/devtools/src/model/TimelineFeed.ts",
+   "lineText": "export const idleTimeline: TimelineStore = {",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/devtools/src/model/TimelineFeed.ts",
+   "lineText": "subscribe: () => () => {},",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/devtools/src/model/TimelineFeed.ts",
+   "lineText": "getSnapshot: () => IDLE_TIMELINE,",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/devtools/src/model/TimelineFeed.ts",
+   "lineText": "resize: () => false,",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/devtools/src/model/TimelineFeed.ts",
+   "lineText": "isPaused: () => false,",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/devtools/src/model/TimelineFeed.ts",
+   "lineText": "export const idleTimelineStatus: TimelineStatusReadout = {",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/devtools/src/model/TimelineFeed.ts",
+   "lineText": "subscribe: () => () => {},",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/devtools/src/model/TimelineFeed.ts",
+   "lineText": "getSnapshot: () => READING,",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/devtools/src/model/TimelineFeed.ts",
+   "lineText": "export const makeTimelineFeed = Effect.fn(\"qadi.devtools.makeTimelineFeed\")(function* (): Effect.fn.Return<",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/devtools/src/model/DiagnosticsFeed.ts",
+   "lineText": "export const diagnosticsOff: DiagnosticsSnapshot = {",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/devtools/src/model/DiagnosticsFeed.ts",
+   "lineText": "export const diagnosticsStarting: DiagnosticsSnapshot = {",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/devtools/src/model/DiagnosticsFeed.ts",
+   "lineText": "Match.tagsExhaustive({",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/devtools/src/model/DiagnosticsFeed.ts",
+   "lineText": "Off: () => false,",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/devtools/src/model/DiagnosticsFeed.ts",
+   "lineText": "Starting: () => true,",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/devtools/src/model/DiagnosticsFeed.ts",
+   "lineText": "Live: () => false,",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/devtools/src/model/DiagnosticsFeed.ts",
+   "lineText": "Stopped: (stopped) => !stopped.sampled,",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/devtools/src/model/DiagnosticsFeed.ts",
+   "lineText": "const idle = (snapshot: DiagnosticsSnapshot): DiagnosticsReadout => ({",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/devtools/src/model/DiagnosticsFeed.ts",
+   "lineText": "const idle = (snapshot: DiagnosticsSnapshot): DiagnosticsReadout => ({",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/devtools/src/model/DiagnosticsFeed.ts",
+   "lineText": "subscribe: () => () => {},",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/devtools/src/model/DiagnosticsFeed.ts",
+   "lineText": "getSnapshot: () => snapshot,",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/devtools/src/model/DiagnosticsFeed.ts",
+   "lineText": "export const idleDiagnostics = (options: DiagnosticsOptions | undefined): DiagnosticsReadout =>",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/devtools/src/model/DiagnosticsFeed.ts",
+   "lineText": "export const completeDiagnosticsOptions = (",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/devtools/src/model/DiagnosticsFeed.ts",
+   "lineText": "export const makeDiagnosticsFeed = Effect.fn(\"qadi.devtools.makeDiagnosticsFeed\")(function* (): Effect.fn.Return<",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/devtools/src/model/GatesFeed.ts",
+   "lineText": "export const completeGatesInputs = (inputs: GatesFeedInputs): Required<GatesFeedInputs> => ({",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/devtools/src/model/GatesFeed.ts",
+   "lineText": "const UNREADABLE_KEY = \"unreadable\";",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/devtools/src/model/GatesFeed.ts",
+   "lineText": "const snapshotOf = (registry: RegistryRead, asked: AskedRead): GatesSnapshot => ({ registry, asked });",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/devtools/src/model/GatesFeed.ts",
+   "lineText": "export const makeGatesFeed = Effect.fn(\"qadi.devtools.makeGatesFeed\")(function* (): Effect.fn.Return<",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  }
+ ],
+ "close_invocation": "pnpm exec stryker run stryker.devtools.mjs --mutate packages/devtools/src/model/ConfigurePrologue.ts,packages/devtools/src/model/ExternalStore.ts,packages/devtools/src/model/TimelineFeed.ts,packages/devtools/src/model/DiagnosticsFeed.ts,packages/devtools/src/model/GatesFeed.ts",
+ "groups": {
+  "devtools": {
+   "head": "e32704f0c6380aeeebbed7c64d544abfadeacce1",
+   "invocation": "pnpm exec stryker run stryker.devtools.mjs --mutate packages/devtools/src/model/ConfigurePrologue.ts,packages/devtools/src/model/ExternalStore.ts,packages/devtools/src/model/TimelineFeed.ts,packages/devtools/src/model/DiagnosticsFeed.ts,packages/devtools/src/model/GatesFeed.ts",
+   "files": {
+    "packages/devtools/src/model/ConfigurePrologue.ts": {
+     "killed": 7,
+     "timeout": 0,
+     "survived": 0,
+     "noCoverage": 0,
+     "ignored": 1,
+     "detected": 7,
+     "valid": 7,
+     "open": [],
+     "ignoredMutants": [
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 41,
+       "column": 3,
+       "lineText": "<Raw, Held>(rule: ConfigureRule<Raw, Held>, steps: (wanted: Held, before: Held) => void) =>"
+      }
+     ]
+    },
+    "packages/devtools/src/model/ExternalStore.ts": {
+     "killed": 84,
+     "timeout": 0,
+     "survived": 0,
+     "noCoverage": 0,
+     "ignored": 3,
+     "detected": 84,
+     "valid": 84,
+     "open": [],
+     "ignoredMutants": [
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 127,
+       "column": 29,
+       "lineText": "export const sameElements = <A>(a: ReadonlyArray<A>, b: ReadonlyArray<A>): boolean =>"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 169,
+       "column": 35,
+       "lineText": "export const sameFieldsOrAbsent = <K extends object>("
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 197,
+       "column": 43,
+       "lineText": "export const makeDerivedStore = Effect.fn(\"qadi.devtools.makeDerivedStore\")(function* <"
+      }
+     ]
+    },
+    "packages/devtools/src/model/TimelineFeed.ts": {
+     "killed": 26,
+     "timeout": 0,
+     "survived": 0,
+     "noCoverage": 0,
+     "ignored": 11,
+     "detected": 26,
+     "valid": 26,
+     "open": [],
+     "ignoredMutants": [
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 113,
+       "column": 39,
+       "lineText": "export const completeTimelineInputs = ("
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrayDeclaration",
+       "replacement": "[\"Stryker was here\"]",
+       "line": 121,
+       "column": 45,
+       "lineText": "const NO_SOURCE: Source = sourceFromRecords([]);"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 142,
+       "column": 44,
+       "lineText": "export const idleTimeline: TimelineStore = {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 143,
+       "column": 14,
+       "lineText": "subscribe: () => () => {},"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 144,
+       "column": 16,
+       "lineText": "getSnapshot: () => IDLE_TIMELINE,"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 147,
+       "column": 11,
+       "lineText": "resize: () => false,"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 149,
+       "column": 13,
+       "lineText": "isPaused: () => false,"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 153,
+       "column": 58,
+       "lineText": "export const idleTimelineStatus: TimelineStatusReadout = {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 154,
+       "column": 14,
+       "lineText": "subscribe: () => () => {},"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 155,
+       "column": 16,
+       "lineText": "getSnapshot: () => READING,"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 165,
+       "column": 43,
+       "lineText": "export const makeTimelineFeed = Effect.fn(\"qadi.devtools.makeTimelineFeed\")(function* (): Effect.fn.Return<"
+      }
+     ]
+    },
+    "packages/devtools/src/model/DiagnosticsFeed.ts": {
+     "killed": 51,
+     "timeout": 0,
+     "survived": 0,
+     "noCoverage": 0,
+     "ignored": 14,
+     "detected": 51,
+     "valid": 51,
+     "open": [],
+     "ignoredMutants": [
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 70,
+       "column": 52,
+       "lineText": "export const diagnosticsOff: DiagnosticsSnapshot = {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 76,
+       "column": 57,
+       "lineText": "export const diagnosticsStarting: DiagnosticsSnapshot = {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 88,
+       "column": 24,
+       "lineText": "Match.tagsExhaustive({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 89,
+       "column": 10,
+       "lineText": "Off: () => false,"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 90,
+       "column": 15,
+       "lineText": "Starting: () => true,"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 91,
+       "column": 11,
+       "lineText": "Live: () => false,"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 92,
+       "column": 14,
+       "lineText": "Stopped: (stopped) => !stopped.sampled,"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 122,
+       "column": 14,
+       "lineText": "const idle = (snapshot: DiagnosticsSnapshot): DiagnosticsReadout => ({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 122,
+       "column": 70,
+       "lineText": "const idle = (snapshot: DiagnosticsSnapshot): DiagnosticsReadout => ({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 123,
+       "column": 14,
+       "lineText": "subscribe: () => () => {},"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 124,
+       "column": 16,
+       "lineText": "getSnapshot: () => snapshot,"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 136,
+       "column": 32,
+       "lineText": "export const idleDiagnostics = (options: DiagnosticsOptions | undefined): DiagnosticsReadout =>"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 148,
+       "column": 43,
+       "lineText": "export const completeDiagnosticsOptions = ("
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 163,
+       "column": 46,
+       "lineText": "export const makeDiagnosticsFeed = Effect.fn(\"qadi.devtools.makeDiagnosticsFeed\")(function* (): Effect.fn.Return<"
+      }
+     ]
+    },
+    "packages/devtools/src/model/GatesFeed.ts": {
+     "killed": 121,
+     "timeout": 0,
+     "survived": 0,
+     "noCoverage": 0,
+     "ignored": 4,
+     "detected": 121,
+     "valid": 121,
+     "open": [],
+     "ignoredMutants": [
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 57,
+       "column": 36,
+       "lineText": "export const completeGatesInputs = (inputs: GatesFeedInputs): Required<GatesFeedInputs> => ({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 85,
+       "column": 24,
+       "lineText": "const UNREADABLE_KEY = \"unreadable\";"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 111,
+       "column": 20,
+       "lineText": "const snapshotOf = (registry: RegistryRead, asked: AskedRead): GatesSnapshot => ({ registry, asked });"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 120,
+       "column": 40,
+       "lineText": "export const makeGatesFeed = Effect.fn(\"qadi.devtools.makeGatesFeed\")(function* (): Effect.fn.Return<"
+      }
+     ]
+    }
+   }
+  }
+ }
+}

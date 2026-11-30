@@ -37,8 +37,9 @@ import {
   timingOutPort,
 } from "./PortDerivation.ts";
 import { describeKeyRefusal } from "./PortDescription.ts";
-import type { KeyRefusal, LeafOf, PortDescription, ReadSite } from "./PortDescription.ts";
+import type { KeyRefusal, LeafOf, PortDescription, ReadSite, ScopedName } from "./PortDescription.ts";
 import { readGuarded, readRows } from "./PortKey.ts";
+import type { GuardedMembers } from "./PortKey.ts";
 import {
   portSpan,
   sharedQuestionFields,
@@ -65,6 +66,56 @@ export const ActedResult = Schema.Literals(["Acted", "NotActed", "Unknown"]);
 
 export type ActedResult = typeof ActedResult.Type;
 
+/**
+ * The outcome of an acted leaf. `Performed` and `NotPerformed` say which opposite
+ * answer came back (Acted to a `HasNotActed` leaf, NotActed to a `HasActed` one),
+ * so a denial can name it without the walk knowing either polarity.
+ */
+export type ActedOutcome = "Held" | "Unknown" | "Performed" | "NotPerformed";
+
+/**
+ * An acted row. Called with an answer that is never `Unknown`, it never answers
+ * `Unknown` either; called with any answer, it can.
+ */
+interface ActedRow<O extends Exclude<ActedOutcome, "Held" | "Unknown">> {
+  (answer: Exclude<ActedResult, "Unknown">): "Held" | O;
+  (answer: ActedResult): "Held" | "Unknown" | O;
+}
+
+/**
+ * An acted leaf's row: `Held` for the answer it wants, `Unknown` for no answer, and
+ * `opposite` for the other one.
+ *
+ * Written once for `HasActed` and `HasNotActed`, which differ only in the answer
+ * they want. The overloads are on the returned row, so a closed-world answer (a
+ * fixture's, which is never `Unknown`) reads as a narrow outcome with no cast.
+ */
+function actedRow<O extends Exclude<ActedOutcome, "Held" | "Unknown">>(
+  wanted: Exclude<ActedResult, "Unknown">,
+  opposite: O,
+): ActedRow<O> {
+  function row(answer: Exclude<ActedResult, "Unknown">): "Held" | O;
+  function row(answer: ActedResult): "Held" | "Unknown" | O;
+  function row(answer: ActedResult): "Held" | "Unknown" | O {
+    return answer === wanted ? "Held" : answer === "Unknown" ? "Unknown" : opposite;
+  }
+  return row;
+}
+
+/**
+ * The two acted leaves' rows, one per polarity: the answer each reads, to the
+ * outcome it decides.
+ *
+ * The rows differ only in the answer they want. `Unknown` is neither, so both
+ * polarities deny under an unwired port; that is why the port is three-valued
+ * rather than boolean (ADR-QD-020). `LEAF_VERDICTS` reads these, and so does
+ * {@link actedOutcomeFromEvents}.
+ */
+export const ACTED_ROWS = {
+  HasActed: actedRow("Acted", "NotPerformed"),
+  HasNotActed: actedRow("NotActed", "Performed"),
+} satisfies Record<"HasActed" | "HasNotActed", ActedRow<Exclude<ActedOutcome, "Held" | "Unknown">>>;
+
 export interface ActedQuery {
   readonly subjectId: SubjectId;
   /**
@@ -85,8 +136,9 @@ export interface DecisionHistoryShape {
   /**
    * Answers `hasActed`/`hasNotActed`.
    *
-   * An implementation is not required to fail cleanly. `PortAccess.ts`'s
-   * `askActed` catches a defect from this call and converts it into this same
+   * An implementation is not required to fail cleanly. `PortAccess.ts`'s acted
+   * read (`LEAF_READS.HasActed` and `LEAF_READS.HasNotActed`, through `readLeaf`)
+   * catches a defect from this call and converts it into this same
    * `DecisionHistoryUnavailable`, matching `AttributeResolverShape.resolve`'s own
    * contract — see its doc comment for why (issue #100).
    */
@@ -144,9 +196,18 @@ const actedSpan = portSpan({
  * the request is stated as far as the site allows, and what to do about the
  * rest is the read's. The only place these leaves become a request (ARCH-70,
  * ADR-QD-134).
+ *
+ * It takes the leaf's members the fixture judgement reads guarded, `event` and
+ * `scope`, so the judgement asks with its guarded read. A whole leaf held as a
+ * value is still such a value; an object literal that names another member,
+ * `_tag` included, is refused as an excess property. A member read here outside
+ * the `Pick` does not compile in this body, and widening the `Pick` to admit it
+ * is then a compile error at the judgement's guarded read until that member is
+ * guarded too, an optional one included, because that read's record `satisfies`
+ * `GuardedMembers` of this parameter.
  */
 const askedActed = (
-  leaf: LeafOf["HasActed"] | LeafOf["HasNotActed"],
+  leaf: Pick<LeafOf["HasActed"] | LeafOf["HasNotActed"], "event" | "scope">,
   site: ReadSite,
 ): [query: ActedQuery] => [
   {
@@ -230,49 +291,57 @@ export const decisionHistoryPort: PortDescription<
   typeof actedAsks,
   typeof actedSpanName,
   ReadonlyArray<ActedEventInput>
-> = makePortDescription({
-  port: "DecisionHistory",
-  method: "hasActed",
-  span: actedSpanName,
-  attributes: actedSpan,
-  asks: actedAsks,
+> &
+  ScopedName<Pick<LeafOf["HasActed"] | LeafOf["HasNotActed"], "event" | "scope">> = {
+  ...makePortDescription({
+    port: "DecisionHistory",
+    method: "hasActed",
+    span: actedSpanName,
+    attributes: actedSpan,
+    asks: actedAsks,
+    /**
+     * What the history question and answer look like on a wire (ARCH-31).
+     *
+     * An absent `resourceId` is an "ever, at all" question (`scope: "Any"`); the
+     * span says which it was.
+     */
+    wire: {
+      question: Schema.Struct({
+        subjectId: SubjectIdSchema,
+        event: Schema.String,
+        resourceId: Schema.optionalKey(ResourceIdSchema),
+      }),
+      answer: ActedResult,
+      toQuestion: ([query]) => ({
+        subjectId: query.subjectId,
+        event: query.event,
+        resourceId: query.resourceId,
+      }),
+      fromQuestion: (question, subject): [query: ActedQuery] => [
+        { subjectId: subject.id, event: question.event, resourceId: question.resourceId },
+      ],
+      ...sameAnswer<ActedResult>(),
+    },
+    serving: actedServing,
+    service: DecisionHistory,
+    invoke: (shape) => (query) => shape.hasActed(query),
+    make: (name, call) => ({ name, hasActed: call }),
+    // The event is set only when its schema admits the request's value, so a refused
+    // request fails as this error and never as a defect.
+    failure: ([query], cause) =>
+      new DecisionHistoryUnavailable({
+        ...(isEvent(query.event) ? { event: query.event } : {}),
+        cause,
+      }),
+    none: { name: "DecisionHistoryUnknown", answer: "Unknown" },
+    fixture: decisionHistoryFromEvents,
+  }),
   /**
-   * What the history question and answer look like on a wire (ARCH-31).
-   *
-   * An absent `resourceId` is an "ever, at all" question (`scope: "Any"`); the
-   * span says which it was.
+   * The event a leaf of this port asks about: the name `MissingResourceId`
+   * carries, read from the leaf's members the fixture judgement reads guarded.
    */
-  wire: {
-    question: Schema.Struct({
-      subjectId: SubjectIdSchema,
-      event: Schema.String,
-      resourceId: Schema.optionalKey(ResourceIdSchema),
-    }),
-    answer: ActedResult,
-    toQuestion: ([query]) => ({
-      subjectId: query.subjectId,
-      event: query.event,
-      resourceId: query.resourceId,
-    }),
-    fromQuestion: (question, subject): [query: ActedQuery] => [
-      { subjectId: subject.id, event: question.event, resourceId: question.resourceId },
-    ],
-    ...sameAnswer<ActedResult>(),
-  },
-  serving: actedServing,
-  service: DecisionHistory,
-  invoke: (shape) => (query) => shape.hasActed(query),
-  make: (name, call) => ({ name, hasActed: call }),
-  // The event is set only when its schema admits the request's value, so a refused
-  // request fails as this error and never as a defect.
-  failure: ([query], cause) =>
-    new DecisionHistoryUnavailable({
-      ...(isEvent(query.event) ? { event: query.event } : {}),
-      cause,
-    }),
-  none: { name: "DecisionHistoryUnknown", answer: "Unknown" },
-  fixture: decisionHistoryFromEvents,
-});
+  leafName: (leaf) => leaf.event,
+};
 
 /**
  * Knows nothing, so every history policy denies.
@@ -316,7 +385,7 @@ export interface ActedEventInput {
  * `undefined` or whose property read throws, are a refusal like one the key makes
  * and not a throw.
  *
- * `decisionHistoryFromEvents` and `actedAnswerFromEvents` both read it, so the
+ * `decisionHistoryFromEvents` and `actedOutcomeFromEvents` both read it, so the
  * layer and the judgement cannot answer differently.
  */
 const actedLookup = (
@@ -356,48 +425,63 @@ const actedLookup = (
 };
 
 /**
- * What the history port, read for a `hasActed` leaf at `site` over these fixture
- * events, answers, with no Effect.
+ * The outcome the history port, read for a `hasActed` leaf at `site` over these
+ * fixture events, gives that leaf's row, with no Effect.
  *
  * It asks the description's own request (`decisionHistoryPort.asks`), so an
  * `Any`-scoped leaf asks about no resource even where the site has one. A
  * resource-scoped leaf at a site with no usable resource id fails with
  * `MissingResourceId`, before any event is read (`requireResourceId`). Otherwise
- * it reads the lookup `decisionHistoryFromEvents` reads. The fixture is a closed
- * world, so it never answers `"Unknown"`, and its type says so. A row or a request
- * the key refuses fails with `DecisionHistoryUnavailable` carrying
- * `describeKeyRefusal`'s sentence, never `"NotActed"`, which `hasNotActed` would
- * read as an allow.
+ * it reads the lookup `decisionHistoryFromEvents` reads and applies `ACTED_ROWS`'
+ * `HasActed` row to it. The fixture is a closed world, so it never answers
+ * `"Unknown"` and the outcome is `"Held"` or `"NotPerformed"`, and its type says
+ * so. A row or a request the key refuses fails with `DecisionHistoryUnavailable`
+ * carrying `describeKeyRefusal`'s sentence, never a not-acted answer, which
+ * `hasNotActed` would read as an allow.
  *
  * It never throws, whatever a row, the site's subject or the site's resource holds
  * (BEH-QD-410): a `null` row, a getter or a proxy that throws is a refusal. A row's
- * is the lookup's, naming the field. The site is read once, through `readGuarded`,
- * where the request is built, so a subject or resource that throws fails with the
- * leaf's own `event`, which the site does not decide, and the refusal's sentence.
- * The agreement with `askActed`
+ * is the lookup's, naming the field. The leaf is read first, once, each member
+ * through its own `readGuarded`, so an `event` or a `scope` an untyped
+ * caller's getter cannot give fails with no `event`, naming that member of the
+ * leaf, and the site is then never read. The request is built from those
+ * members, so the site's guard covers the site alone: a subject or resource
+ * that throws fails with the leaf's own `event`, which the site does not
+ * decide, and the refusal's sentence naming the site.
+ * The agreement with the acted read (`LEAF_READS.HasActed`)
  * over the fixture layer is pinned by `DecisionHistory.test.ts`.
  */
-export const actedAnswerFromEvents = (
+export const actedOutcomeFromEvents = (
   events: ReadonlyArray<ActedEventInput>,
   leaf: LeafOf["HasActed"],
   site: ReadSite,
 ): Result.Result<
-  "Acted" | "NotActed",
+  "Held" | "NotPerformed",
   MissingResourceId | DecisionHistoryUnavailable
 > =>
   Result.gen(function* () {
-    const [query] = yield* Result.mapError(
-      readGuarded(["site"], () => decisionHistoryPort.asks.HasActed(leaf, site)),
-      (refusal) =>
-        new DecisionHistoryUnavailable({
-          ...(isEvent(leaf.event) ? { event: leaf.event } : {}),
-          cause: describeKeyRefusal(refusal),
-        }),
+    const members = yield* Result.mapError(
+      Result.all({
+        event: readGuarded(["leaf", "event"], () => leaf.event),
+        scope: readGuarded(["leaf", "scope"], () => leaf.scope),
+      } satisfies GuardedMembers<Parameters<typeof askedActed>[0]>),
+      (unread) => new DecisionHistoryUnavailable({ cause: describeKeyRefusal(unread) }),
     );
-    yield* requireResourceId(leaf, query.resourceId, leaf.event);
-    return yield* Result.mapError(actedLookup(events)(query), (refusal) =>
+    const [query] = yield* Result.mapError(
+      readGuarded(["site"], () => decisionHistoryPort.asks.HasActed(members, site)),
+      (refusal) => {
+        const event = decisionHistoryPort.leafName(members);
+        return new DecisionHistoryUnavailable({
+          ...(isEvent(event) ? { event } : {}),
+          cause: describeKeyRefusal(refusal),
+        });
+      },
+    );
+    yield* requireResourceId(members, query.resourceId, decisionHistoryPort, members);
+    const answer = yield* Result.mapError(actedLookup(events)(query), (refusal) =>
       decisionHistoryPort.failure([query], describeKeyRefusal(refusal)),
     );
+    return ACTED_ROWS.HasActed(answer);
   });
 
 /**

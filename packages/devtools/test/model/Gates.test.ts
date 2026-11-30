@@ -16,9 +16,18 @@ import {
   instancesAsking,
   isLocatable,
   joinQuestions,
+  joinSourcesOf,
   locatableIds,
+  AskedRead,
+  RegistryRead,
 } from "../../src/model/Gates.ts";
-import type { AskedQuestionLike, GateGroup, GateInstanceLike, QuestionsSnapshot } from "../../src/model/Gates.ts";
+import type {
+  AskedQuestionLike,
+  GateGroup,
+  GateInstanceLike,
+  JoinSources,
+  QuestionsSnapshot,
+} from "../../src/model/Gates.ts";
 import { displayOfNodeStatus, displayOfVerdict } from "../../src/model/Verdict.ts";
 import { readPolicy } from "../helpers.ts";
 
@@ -259,13 +268,21 @@ describe("displayOfNodeStatus and displayOfVerdict", () => {
 
 describe("joinQuestions: the panel's rows, decided once", () => {
   const canWrite = hasPermission(permission("doc", "write"));
-  const noQuestions = {
-    questions: undefined,
-    gates: undefined,
-    failed: undefined,
-    questionsFailed: undefined,
-    unsampled: false,
-  };
+
+  /** The join's sources from named parts, each defaulting to the empty case. */
+  const sourcesWith = (
+    parts: {
+      readonly registry?: RegistryRead;
+      readonly asked?: AskedRead;
+      readonly supplied?: ReadonlyArray<AskedQuestionLike>;
+      readonly pollUnsampled?: boolean;
+    } = {},
+  ): JoinSources =>
+    joinSourcesOf(
+      { registry: parts.registry ?? RegistryRead.Unwatched(), asked: parts.asked ?? AskedRead.Unhanded() },
+      parts.supplied,
+      parts.pollUnsampled ?? false,
+    );
 
   /** The ids asking each question, row by row; `undefined` when the view is not `Rows`. */
   const askingIds = (snapshot: QuestionsSnapshot): ReadonlyArray<ReadonlyArray<string> | undefined> | undefined =>
@@ -274,8 +291,8 @@ describe("joinQuestions: the panel's rows, decided once", () => {
       : undefined;
 
   it("an absent registry is Absent, and its instances are one empty constant", () => {
-    const first = joinQuestions(noQuestions);
-    const second = joinQuestions(noQuestions);
+    const first = joinQuestions(sourcesWith());
+    const second = joinQuestions(sourcesWith());
 
     assert.strictEqual(first.gates._tag, "Absent");
     assert.deepStrictEqual(first.instances, []);
@@ -284,7 +301,7 @@ describe("joinQuestions: the panel's rows, decided once", () => {
 
   it("an empty registry is Empty, not Absent, and its instances are that very array", () => {
     const none: ReadonlyArray<GateInstanceLike> = [];
-    const snapshot = joinQuestions({ ...noQuestions, gates: none });
+    const snapshot = joinQuestions(sourcesWith({ registry: RegistryRead.Read({ instances: none }) }));
 
     assert.strictEqual(snapshot.gates._tag, "Empty");
     assert.strictEqual(snapshot.instances, none);
@@ -292,19 +309,19 @@ describe("joinQuestions: the panel's rows, decided once", () => {
 
   it("a registry with guards is Listed, carrying the registry's own array", () => {
     const guards = [instance({ id: "a" }), instance({ id: "b", policy: isAdmin })];
-    const snapshot = joinQuestions({ ...noQuestions, gates: guards });
+    const snapshot = joinQuestions(sourcesWith({ registry: RegistryRead.Read({ instances: guards }) }));
 
     assert.strictEqual(snapshot.gates._tag, "Listed");
     assert.strictEqual(snapshot.instances, guards);
   });
 
   it("no questions is Unsampled while the poll has not sampled, and Absent once it has", () => {
-    assert.strictEqual(joinQuestions({ ...noQuestions, unsampled: true }).questions._tag, "Unsampled");
-    assert.strictEqual(joinQuestions({ ...noQuestions, unsampled: false }).questions._tag, "Absent");
+    assert.strictEqual(joinQuestions(sourcesWith({ pollUnsampled: true })).questions._tag, "Unsampled");
+    assert.strictEqual(joinQuestions(sourcesWith({ pollUnsampled: false })).questions._tag, "Absent");
   });
 
   it("an empty list of questions is Empty", () => {
-    assert.strictEqual(joinQuestions({ ...noQuestions, questions: [] }).questions._tag, "Empty");
+    assert.strictEqual(joinQuestions(sourcesWith({ supplied: [] })).questions._tag, "Empty");
   });
 
   it("pairs each question with the guards asking it, in registry order", () => {
@@ -323,7 +340,9 @@ describe("joinQuestions: the panel's rows, decided once", () => {
       instance({ id: "d", policy: readPolicy, resource: { id: "x" } }),
     ];
 
-    const snapshot = joinQuestions({ questions, gates: guards, failed: undefined, questionsFailed: undefined, unsampled: false });
+    const snapshot = joinQuestions(
+      sourcesWith({ supplied: questions, registry: RegistryRead.Read({ instances: guards }) }),
+    );
 
     assert.deepStrictEqual(askingIds(snapshot), [["a", "b"], ["c"], ["d"], []]);
     if (snapshot.questions._tag === "Rows") {
@@ -335,26 +354,15 @@ describe("joinQuestions: the panel's rows, decided once", () => {
   });
 
   it("a question with no registry is a row asked by nobody", () => {
-    const snapshot = joinQuestions({
-      questions: [{ policy: readPolicy }],
-      gates: undefined,
-      failed: undefined,
-      questionsFailed: undefined,
-      unsampled: false,
-    });
+    const snapshot = joinQuestions(sourcesWith({ supplied: [{ policy: readPolicy }] }));
 
     assert.deepStrictEqual(askingIds(snapshot), [[]]);
   });
 
   it("a registry that could not be read is Failed with its reason, lists no guard and makes no claim in any row", () => {
-    const guards = [instance({ id: "a" })];
-    const snapshot = joinQuestions({
-      questions: [{ policy: readPolicy }],
-      gates: guards,
-      failed: "boom",
-      questionsFailed: undefined,
-      unsampled: false,
-    });
+    const snapshot = joinQuestions(
+      sourcesWith({ supplied: [{ policy: readPolicy }], registry: RegistryRead.Failed({ reason: "boom" }) }),
+    );
 
     assert.strictEqual(snapshot.gates._tag, "Failed");
     if (snapshot.gates._tag === "Failed") assert.strictEqual(snapshot.gates.reason, "boom");
@@ -362,14 +370,33 @@ describe("joinQuestions: the panel's rows, decided once", () => {
     assert.deepStrictEqual(askingIds(snapshot), [undefined]);
   });
 
-  it("a failed read keeps the questions view as it is", () => {
-    assert.strictEqual(joinQuestions({ ...noQuestions, failed: "boom" }).questions._tag, "Absent");
-    assert.strictEqual(joinQuestions({ ...noQuestions, failed: "boom", questions: [] }).questions._tag, "Empty");
+  it("a failed registry read forged to carry guards still lists none and makes no claim in any row", () => {
+    const guards = [instance({ id: "a" })];
+    // Not a fresh literal, so the extra field is past the compile-time check that refuses it there.
+    const forged = { reason: "boom", instances: guards };
+    const registry = RegistryRead.Failed(forged);
+
+    assert.deepStrictEqual(Object.keys(registry).includes("instances"), true);
+
+    const snapshot = joinQuestions(sourcesWith({ supplied: [{ policy: readPolicy }], registry }));
+
+    assert.strictEqual(snapshot.gates._tag, "Failed");
+    if (snapshot.gates._tag === "Failed") assert.strictEqual(snapshot.gates.reason, "boom");
+    assert.deepStrictEqual(snapshot.instances, []);
+    assert.deepStrictEqual(askingIds(snapshot), [undefined]);
+  });
+
+  it("a failed registry read leaves the questions view alone", () => {
+    const registry = RegistryRead.Failed({ reason: "boom" });
+
+    assert.strictEqual(joinQuestions(sourcesWith({ registry })).questions._tag, "Absent");
+    assert.strictEqual(joinQuestions(sourcesWith({ registry, supplied: [] })).questions._tag, "Empty");
   });
 
   it("a thunk's failure is stated when no questions are read, before unsampled and absent", () => {
-    const failed = joinQuestions({ ...noQuestions, questionsFailed: "boom" });
-    const failedUnsampled = joinQuestions({ ...noQuestions, questionsFailed: "boom", unsampled: true });
+    const asked = AskedRead.Failed({ reason: "boom" });
+    const failed = joinQuestions(sourcesWith({ asked }));
+    const failedUnsampled = joinQuestions(sourcesWith({ asked, pollUnsampled: true }));
 
     for (const snapshot of [failed, failedUnsampled]) {
       assert.strictEqual(snapshot.questions._tag, "Failed");
@@ -377,29 +404,44 @@ describe("joinQuestions: the panel's rows, decided once", () => {
     }
   });
 
-  it("questions read win over a thunk's failure", () => {
+  it("supplied questions win over a thunk's failure, which is then not stated", () => {
+    const asked = AskedRead.Failed({ reason: "boom" });
+
     // The failure alone is stated, so the two reads below are won by the questions and not by its absence.
-    assert.strictEqual(joinQuestions({ ...noQuestions, questionsFailed: "boom" }).questions._tag, "Failed");
-    assert.strictEqual(joinQuestions({ ...noQuestions, questions: [], questionsFailed: "boom" }).questions._tag, "Empty");
+    assert.strictEqual(joinQuestions(sourcesWith({ asked })).questions._tag, "Failed");
+    assert.strictEqual(joinQuestions(sourcesWith({ asked, supplied: [] })).questions._tag, "Empty");
     assert.strictEqual(
-      joinQuestions({
-        ...noQuestions,
-        questions: [{ policy: readPolicy }],
-        questionsFailed: "boom",
-      }).questions._tag,
+      joinQuestions(sourcesWith({ asked, supplied: [{ policy: readPolicy }] })).questions._tag,
       "Rows",
     );
   });
 
   it("the two failures are independent", () => {
     const guards = [instance({ id: "a" })];
-    const onlyQuestions = joinQuestions({ ...noQuestions, gates: guards, questionsFailed: "no questions" });
+    const onlyQuestions = joinQuestions(
+      sourcesWith({
+        registry: RegistryRead.Read({ instances: guards }),
+        asked: AskedRead.Failed({ reason: "no questions" }),
+      }),
+    );
 
     assert.strictEqual(onlyQuestions.gates._tag, "Listed");
     assert.strictEqual(onlyQuestions.instances, guards);
     assert.strictEqual(onlyQuestions.questions._tag, "Failed");
 
-    const both = joinQuestions({ ...noQuestions, gates: guards, failed: "no registry", questionsFailed: "no questions" });
+    const onlyRegistry = joinQuestions(sourcesWith({ registry: RegistryRead.Failed({ reason: "no registry" }) }));
+
+    assert.strictEqual(onlyRegistry.gates._tag, "Failed");
+    if (onlyRegistry.gates._tag === "Failed") assert.strictEqual(onlyRegistry.gates.reason, "no registry");
+    assert.strictEqual(onlyRegistry.questions._tag, "Absent");
+    assert.deepStrictEqual(onlyRegistry.instances, []);
+
+    const both = joinQuestions(
+      sourcesWith({
+        registry: RegistryRead.Failed({ reason: "no registry" }),
+        asked: AskedRead.Failed({ reason: "no questions" }),
+      }),
+    );
 
     assert.strictEqual(both.gates._tag, "Failed");
     if (both.gates._tag === "Failed") assert.strictEqual(both.gates.reason, "no registry");

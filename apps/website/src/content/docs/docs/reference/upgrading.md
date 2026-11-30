@@ -1467,6 +1467,112 @@ A port added to the registry whose span overlaps another port's, or whose span i
 
 The decision is [ADR-QD-203](https://github.com/leaderiop/qadi/blob/main/spec/decisions/203-the-remaining-per-port-facts-live-on-the-port-description.md).
 
+## 0.13: SignatureAnswer is removed, and the fixture judgements answer a leaf's row outcome
+
+`SignatureAnswer` is removed from `@qadi/core`, and nothing replaces it for a host. It read `matched` and `onFile` only from a value the library built, so a host that wants the answer reads the outcome the judgement returns, or the signature list itself.
+
+`signatureOutcomeFromSignatures` and `actedOutcomeFromEvents` are the names of the two fixture judgements, and each answers the leaf's row outcome: a `SignatureOutcome` (`"Held"`, `"NoneOnFile"` or `"NoneMatching"`), and `"Held"` or `"NotPerformed"`. Both names belong to the pending 0.13 release, and each replaces the name the pending release introduced, so a host on a published release has nothing to rename, and `SignatureAnswer` is the one break. `isHeld` is the one way to ask whether an outcome holds, so no other outcome, `Unknown` included, reads as held.
+
+| Change | Before | After |
+| ------ | ------ | ----- |
+| `SignatureAnswer` | a type exported by `@qadi/core` | removed; read the outcome, or the signature list |
+| `signatureAnswerFromSignatures` | the pending release's name, answering `{ matched, onFile }` | `signatureOutcomeFromSignatures`, answering a `SignatureOutcome` |
+| `actedAnswerFromEvents` | the pending release's name, answering `"Acted"` or `"NotActed"` | `actedOutcomeFromEvents`, answering `"Held"` or `"NotPerformed"` |
+| whether a leaf is held | compare a field or a literal of the answer | `isHeld(outcome)` |
+| `isHeld`, `LeafOutcome`, `SignatureOutcome` and `ActedOutcome` | absent | exported |
+
+A host that reads a fixture's answer builds the leaf, narrows it, and reads the outcome through `isHeld`:
+
+```typescript
+import * as Result from "effect/Result";
+import {
+  fromRoles,
+  hasSignature,
+  isHeld,
+  signatureOutcomeFromSignatures,
+} from "@qadi/core";
+
+const leaf = hasSignature("approved", { scope: "Any" });
+if (leaf._tag !== "HasSignature") {
+  throw new Error("hasSignature built another node");
+}
+
+const site = { subject: fromRoles({ id: "alice", roles: [] }), resource: undefined };
+
+// "held", or the name of the failure the fixture could not answer through.
+export const reading = Result.match(
+  signatureOutcomeFromSignatures([{ subjectId: "alice", meaning: "approved" }], leaf, site),
+  {
+    onSuccess: (outcome) => (isHeld(outcome) ? "held" : "not held"),
+    onFailure: (failure) => failure._tag,
+  },
+);
+```
+
+The failures are `MissingResourceId`, for a resource-scoped leaf at a site with no resource id, and `SignatureHistoryUnavailable`, for a row or a request the fixture cannot key.
+
+The decision is [ADR-QD-210](https://github.com/leaderiop/qadi/blob/main/spec/decisions/210-the-signature-answer-goes-into-the-one-verdict-row.md).
+
+## 0.13: MissingResourceId may omit relation
+
+`MissingResourceId.relation` is optional in `@qadi/core`. It is absent exactly when the leaf's name is not a string: an acted leaf's event, a relationship leaf's relation or a signature leaf's meaning. A scoped read with no resource id, and its fixture judgement, fail with that typed error for such a leaf, where they threw or died before. `@qadi/http`'s `MissingResourceIdResponse` carries `relation` only when the error has it. A string name, the empty string included, is carried exactly as the leaf holds it, so a reader that takes `relation` unconditionally checks for it first.
+
+| Change | Before | After |
+| ------ | ------ | ----- |
+| `MissingResourceId.relation` | always present | optional, absent when the leaf's name is not a string |
+| a scoped read or fixture judgement whose leaf's name is not a string | threw or died | fails with `MissingResourceId` without `relation` |
+| `MissingResourceIdResponse.relation` | always present | present only when the error has it |
+
+A host that logs the error reads `relation` only after checking for it:
+
+```typescript
+import { MissingResourceId } from "@qadi/core";
+
+// The line a host logs when a scoped leaf is asked at a site with no resource id.
+const describeMissing = (error: MissingResourceId): string =>
+  error.relation === undefined
+    ? "a scoped leaf whose name is not a string had no resource id"
+    : `the leaf for "${error.relation}" had no resource id`;
+
+export const lines = [
+  describeMissing(new MissingResourceId({ relation: "approved" })),
+  describeMissing(new MissingResourceId({})),
+];
+```
+
+The decision is [ADR-QD-211](https://github.com/leaderiop/qadi/blob/main/spec/decisions/211-one-leaf-read-keyed-by-leaf-tag.md).
+
+## 0.13: the acted and signature asks take the members they read
+
+The `HasActed` and `HasNotActed` asks and the `leafName` of `decisionHistoryPort`, and the `HasSignature` ask and the `leafName` of `signatureHistoryPort`, take a `Pick` of the leaf's members they read, where they took the whole leaf. No export changes. A whole leaf held as a value is still accepted, so a call that passes a leaf from a variable compiles as it did. An object literal is checked for excess properties, so one that names `_tag` or `fields` is refused.
+
+| Change | Before | After |
+| ------ | ------ | ----- |
+| the parameter of the acted asks and `decisionHistoryPort.leafName` | the whole `HasActed` or `HasNotActed` leaf | its `event` and `scope` |
+| the parameter of the signature ask and `signatureHistoryPort.leafName` | the whole `HasSignature` leaf | its `meaning`, `signerRole` and `scope` |
+| a whole leaf held as a value | accepted | accepted |
+| a whole leaf written inline as an object literal | accepted | refused: `_tag` is an excess property (TS2353) |
+
+A call that wrote the leaf inline passes the leaf as a value, or writes only the members the ask reads:
+
+```typescript
+import { fromRoles, hasSignature, signatureHistoryPort } from "@qadi/core";
+
+const leaf = hasSignature("approved", { scope: "Any" });
+if (leaf._tag !== "HasSignature") {
+  throw new Error("hasSignature built another node");
+}
+
+const site = { subject: fromRoles({ id: "alice", roles: [] }), resource: undefined };
+
+// The leaf held as a value is accepted as it was.
+export const fromLeaf = signatureHistoryPort.asks.HasSignature(leaf, site);
+
+// Written inline, the call states only the members the ask reads.
+export const fromMembers = signatureHistoryPort.asks.HasSignature({ meaning: "approved", scope: "Any" }, site);
+```
+
+The decision is [ADR-QD-212](https://github.com/leaderiop/qadi/blob/main/spec/decisions/212-five-small-facts-each-stated-once-where-it-is-read.md).
 ## 0.13: a deny rule that cannot get an answer refuses
 
 A `Deny` row of a rule table whose condition cannot be established now applies, so the table refuses. Before, such a row was read as "does not apply", and a later `Permit` row won. A condition cannot be established when:

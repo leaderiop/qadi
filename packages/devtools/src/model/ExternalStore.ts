@@ -8,7 +8,10 @@
  * stays in each is its *policy*: the timeline's `ingest` identity, the session's
  * rebuild-per-command, and the diagnostics reading's per-field `Equal.equals`, folded by
  * `foldReading` in `Diagnostics.ts`. This file owns the mechanics and the derived store built
- * on them (ADR-QD-047's split, one level down).
+ * on them (ADR-QD-047's split, one level down). `makePairWriter` is the one statement of
+ * when a two-part snapshot is rebuilt: only when a part moved. `idleStore` is the one
+ * statement of a store that holds one value and never notifies, the store a reader holds
+ * before its feed exists.
  *
  * **The identity contract.** `getSnapshot` returns the same reference until the
  * value changed, because `useSyncExternalStore` compares snapshots by identity
@@ -118,6 +121,18 @@ export const makeExternalStore = <A>(initial: A): ExternalStore<A> => {
 };
 
 /**
+ * A store that holds one value and never notifies: what a reader holds before its feed exists.
+ *
+ * Its `subscribe` registers nothing and returns a release that does nothing, so the release
+ * can be called any number of times. Exported from this module only, not from a barrel, as
+ * `sameFields` and `callAll` are.
+ */
+export const idleStore = <A>(snapshot: A): ReadableStore<A> => ({
+  subscribe: () => () => {},
+  getSnapshot: () => snapshot,
+});
+
+/**
  * Whether two lists hold the very same elements in the same order.
  *
  * Reference equality per element, on purpose: a store's `setSightings` or
@@ -126,6 +141,34 @@ export const makeExternalStore = <A>(initial: A): ExternalStore<A> => {
  */
 export const sameElements = <A>(a: ReadonlyArray<A>, b: ReadonlyArray<A>): boolean =>
   a === b || (a.length === b.length && a.every((one, index) => one === b[index]));
+
+/**
+ * A writer of a two-part snapshot that builds and sets a new one only when a part moved.
+ *
+ * Each part is compared by identity with the held snapshot's, the identity `set` uses, so
+ * an unchanged pair builds nothing and notifies no listener, which comparing a snapshot
+ * already built with `sameFields` cannot give: it pays for the build first. A fresh part
+ * equal by value to the held one is a change, as it is for `set`. The keys are typed so
+ * that a snapshot with a third field, or one key named twice, is a compile error at the
+ * call, and a field added to a snapshot cannot go uncompared. Exported from this module
+ * only, not from a barrel, as `sameFields` and `callAll` are.
+ */
+export const makePairWriter = <
+  S,
+  First extends keyof S,
+  Second extends Exclude<keyof S, First>,
+>(
+  store: ExternalStore<S>,
+  first: First,
+  second: [Exclude<keyof S, First | Second>] extends [never] ? Second : never,
+  build: (a: S[First], b: S[Second]) => S,
+): ((a: S[First], b: S[Second]) => void) => {
+  return (a, b) => {
+    const current = store.getSnapshot();
+    if (current[first] === a && current[second] === b) return;
+    store.set(build(a, b));
+  };
+};
 
 /** A store computed from a key; it can also be told to read that key again. */
 export interface DerivedStore<A> extends ReadableStore<A> {

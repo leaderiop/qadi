@@ -81,7 +81,7 @@ export {
   ActedResult,
   DecisionHistory,
   DecisionHistoryUnknown,
-  actedAnswerFromEvents,
+  actedOutcomeFromEvents,
   decisionHistoryBounded,
   decisionHistoryFromEvents,
   decisionHistoryPort,
@@ -90,6 +90,7 @@ export {
 } from "./DecisionHistory.ts";
 export type {
   ActedEventInput,
+  ActedOutcome,
   ActedQuery,
   DecisionHistoryShape,
 } from "./DecisionHistory.ts";
@@ -269,6 +270,8 @@ export type {
   UnrepresentableKind,
   WirePath,
 } from "./JsonRefusal.ts";
+export { isHeld } from "./LeafNeeds.ts";
+export type { LeafOutcome } from "./LeafNeeds.ts";
 export {
   Matcher,
   ValueRef,
@@ -561,19 +564,19 @@ export type { SignatureMeaning } from "./Signature.ts";
 export {
   SignatureHistory,
   SignatureHistoryNone,
-  signatureAnswerFromSignatures,
   signatureHistoryBounded,
   signatureHistoryFromSignatures,
   signatureHistoryPort,
   signatureHistoryRetrying,
   signatureHistoryTimingOut,
+  signatureOutcomeFromSignatures,
 } from "./SignatureHistory.ts";
 export type {
-  SignatureAnswer,
   SignatureHistoryShape,
   SignatureInput,
   SignatureQuery,
 } from "./SignatureHistory.ts";
+export type { SignatureOutcome } from "./SignatureMatch.ts";
 export { simplify } from "./Simplify.ts";
 export {
   SinkRecordJson,

@@ -712,7 +712,7 @@ const readingOf = (
     HasActed: () => leaf(answerOf(LEAF_VERDICTS.HasActed(world.acted))),
     HasNotActed: () => leaf(answerOf(LEAF_VERDICTS.HasNotActed(world.acted))),
     HasCustom: () => leaf("F"),
-    HasSignature: () => leaf(answerOf(LEAF_VERDICTS.HasSignature({ matched: false, onFile: 0 }))),
+    HasSignature: (p) => leaf(answerOf(LEAF_VERDICTS.HasSignature(p, []))),
     AllOf: (_, children) => (positive, optimistic) => children.every((c) => c(positive, optimistic)),
     AnyOf: (_, children) => (positive, optimistic) => children.some((c) => c(positive, optimistic)),
     Rules: (p, rows) => (positive, optimistic) =>

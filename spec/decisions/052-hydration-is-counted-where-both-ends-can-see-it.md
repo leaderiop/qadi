@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-052                                   |
-> | Revision       | 1.5                                            |
+> | Revision       | 1.6                                            |
 > | Effective Date | 2026-10-08                                     |
-> | Status         | Accepted; amended 2026-11-10 (one hydration event, projected once); amended 2026-11-22 (each end's onDropped default read from its signal's row, ADR-QD-184) |
+> | Status         | Accepted; amended 2026-11-10 (one hydration event, projected once); amended 2026-11-10 (generalised by ADR-QD-123); amended 2026-11-22 (each end's onDropped default read from its signal's row, ADR-QD-184); amended 2026-11-27 (ADR-QD-206: the outcome vocabulary is three closed unions, each with its own emitter) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.5 (2026-11-22): Amendment: each end's onDropped default is read from its signal's row (ADR-QD-184, CCR-QD-463)<br>1.4 (2026-11-10): generalised by ADR-QD-123 — the rule written here for the hydration metrics is the rule for every `qadi_*` metric (ARCH-61, CCR-QD-401)<br>1.3 (2026-11-10): amended — every hydration outcome is one HydrationEvent projected once by HydrationEvent.ts; a refusal is counted at least once; UnencodablePolicy; the Context.empty() confinement file is HydrationEvent.ts (HydrationCounts.ts deleted) (ARCH-60, INV-QD-045, INV-QD-251, CCR-QD-398)<br>1.2 (2026-10-08): amended: at effect 4.0.0 a metric looks its registry up on every update; writer and reader agree because both name the default registry, not because a metric remembers one (ARCH-45 I8, CCR-QD-269)<br>1.1 (2026-10-04): The drop-reason set changes — `UnregisteredAtoms` removed, `UnsupportedPayloadVersion` and `MalformedPayload` added; the five metrics, their ids and descriptions are unchanged (ADR-QD-078, CCR-QD-156)<br>1.0 (2026-08-24): Initial release (CCR-QD-072) |
+> | Change History | 1.6 (2026-11-27): a dated note: the outcome vocabulary is the sum of three closed unions, projected by emitDehydrate, emitHydrate and emitRecheck, and the engine joins the react Stryker run (ADR-QD-206, CCR-QD-485)<br>1.5 (2026-11-22): Amendment: each end's onDropped default is read from its signal's row (ADR-QD-184, CCR-QD-463)<br>1.4 (2026-11-10): generalised by ADR-QD-123 — the rule written here for the hydration metrics is the rule for every `qadi_*` metric (ARCH-61, CCR-QD-401)<br>1.3 (2026-11-10): amended — every hydration outcome is one HydrationEvent projected once by HydrationEvent.ts; a refusal is counted at least once; UnencodablePolicy; the Context.empty() confinement file is HydrationEvent.ts (HydrationCounts.ts deleted) (ARCH-60, INV-QD-045, INV-QD-251, CCR-QD-398)<br>1.2 (2026-10-08): amended: at effect 4.0.0 a metric looks its registry up on every update; writer and reader agree because both name the default registry, not because a metric remembers one (ARCH-45 I8, CCR-QD-269)<br>1.1 (2026-10-04): The drop-reason set changes — `UnregisteredAtoms` removed, `UnsupportedPayloadVersion` and `MalformedPayload` added; the five metrics, their ids and descriptions are unchanged (ADR-QD-078, CCR-QD-156)<br>1.0 (2026-08-24): Initial release (CCR-QD-072) |
 
 ---
 
@@ -152,6 +152,14 @@ between the ends — and a number cannot tell a developer which they have.
 >   ends' `onDropped` take one `HydrationDrop` shape (12-03's checkpoint answer,
 >   `option-a`: "One `HydrationDrop` type for both ends (Breaking dehydrate
 >   `onDropped`); `HydrationEvent.ts` joins the react Stryker run").
+
+> **Note (2026-11-27, ADR-QD-206, CCR-QD-485).** The outcome vocabulary is `HydrationEvent`, the sum of three closed unions,
+> `DehydrateEvent` (`Dehydrated`, `LeftOut`), `HydrateEvent` (`PayloadRefused`, `EntriesDropped`, `Seeded`) and
+> `RecheckEvent` (`Rechecked`), and it has no constructor of its own. `emitHydration` is replaced by `emitDehydrate`,
+> `emitHydrate` and `emitRecheck`, each over its own side with one required hook slot and each the only writer of that side's
+> metrics; the count rules and the count-then-announce order are those of the amendment above. `dehydrateWith`, named there,
+> is folded into `dehydrateDecisions`, and `HydrationEngine.ts` joins the react Stryker run beside `HydrationEvent.ts`
+> ([ADR-QD-206](./206-hydration-is-tested-through-its-plan.md)).
 
 > **Amendment (2026-11-22, ADR-QD-184, CCR-QD-463).** The decision stands. Each end's
 > default is now its signal's row in `SIGNALS` (`DehydrationDropped` and

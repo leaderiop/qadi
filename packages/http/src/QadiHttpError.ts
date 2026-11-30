@@ -198,7 +198,7 @@ const wire = <K extends HttpEnforcementTag, S extends Schema.Top & { readonly Ty
  * `AttributeResolveError`, `RelationshipResolveError`,
  * `DecisionHistoryUnavailable`, `SignatureHistoryUnavailable` (each with a
  * `cause: Schema.Defect()`) and `CustomPredicateError` (whose `reason` can
- * embed `Cause.pretty` output, `PortAccess.ts`'s `askCustom`) do carry a
+ * embed `Cause.pretty` output, `@qadi/core`'s custom read) do carry a
  * disclosure concern: the real class schema would encode the wrapped defect
  * straight into a client-visible 502 body — a resolver's connection string, a
  * stack-shaped object, whatever the backing store actually threw. Those five

@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-190                                   |
-> | Revision       | 1.8                                            |
+> | Revision       | 1.9                                            |
 > | Effective Date | 2026-11-23                                     |
-> | Status         | Accepted — amends ADR-QD-110 and ADR-QD-056; amended 2026-11-24; amended 2026-11-26 (ADR-QD-202) |
+> | Status         | Accepted — amends ADR-QD-110 and ADR-QD-056; amended 2026-11-24; amended 2026-11-26 (ADR-QD-202); amended 2026-11-27 (ADR-QD-207: the codec-made record is module-private to AuditEntry.ts and RowsRefusalCases is declared in HostBatch.ts) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.8 (2026-11-26): a dated note says `SequenceIntegrity.ts` is folded into `ArchiveFacts.ts` (ARCH-138, CCR-QD-483)<br>1.7 (2026-11-26): fourth amendment: NowNotFinite joins the discipline of RowsRefusalCases as NowRefusalCases in HostBatch.ts, and the rows are asked once, by the admission step; notes under decisions 2 and 3 (ADR-QD-202, CCR-QD-481)<br>1.6 (2026-11-24): third amendment: entries that is not a list is refused, and a refusal is a closed enum (code review WR-02, WR-03, IN-01, CCR-QD-469)<br>1.5 (2026-11-24): third amendment: the writer reads keyMaterial once and writes what it checked (code review WR-01, CCR-QD-469)<br>1.4 (2026-11-24): second amendment: the codec freezes each row it makes and its record, one level, so INV-QD-400 holds for the life of the row (code review IN-02, CCR-QD-469)<br>1.3 (2026-11-24): second amendment: the record of what the codec made is per loaded copy of the module, and the limit is recorded (code review IN-01, CCR-QD-469)<br>1.2 (2026-11-24): second amendment: archiveAuditTrail holds keyMaterial to the reader's schema; ArchiveInputInvalid gains the field keyMaterial and its value is unknown (code review, CCR-QD-469)<br>1.1 (2026-11-24): amendment — a row is also checked at run time, through a package-private record of what the codec made; ArchiveInputInvalid and RetentionInputInvalid gain the field entries (code review WR-01, CCR-QD-469)<br>1.0 (2026-11-23): Initial (ARCH-124, CCR-QD-469) |
+> | Change History | 1.9 (2026-11-27): three dated notes: the codec-made record is module-private to AuditEntry.ts, its one-copy limit is stated beside it, and RowsRefusalCases and isCodecMade are declared in HostBatch.ts and AuditEntry.ts (ADR-QD-207, CCR-QD-486)<br>1.8 (2026-11-26): a dated note says `SequenceIntegrity.ts` is folded into `ArchiveFacts.ts` (ARCH-138, CCR-QD-483)<br>1.7 (2026-11-26): fourth amendment: NowNotFinite joins the discipline of RowsRefusalCases as NowRefusalCases in HostBatch.ts, and the rows are asked once, by the admission step; notes under decisions 2 and 3 (ADR-QD-202, CCR-QD-481)<br>1.6 (2026-11-24): third amendment: entries that is not a list is refused, and a refusal is a closed enum (code review WR-02, WR-03, IN-01, CCR-QD-469)<br>1.5 (2026-11-24): third amendment: the writer reads keyMaterial once and writes what it checked (code review WR-01, CCR-QD-469)<br>1.4 (2026-11-24): second amendment: the codec freezes each row it makes and its record, one level, so INV-QD-400 holds for the life of the row (code review IN-02, CCR-QD-469)<br>1.3 (2026-11-24): second amendment: the record of what the codec made is per loaded copy of the module, and the limit is recorded (code review IN-01, CCR-QD-469)<br>1.2 (2026-11-24): second amendment: archiveAuditTrail holds keyMaterial to the reader's schema; ArchiveInputInvalid gains the field keyMaterial and its value is unknown (code review, CCR-QD-469)<br>1.1 (2026-11-24): amendment — a row is also checked at run time, through a package-private record of what the codec made; ArchiveInputInvalid and RetentionInputInvalid gain the field entries (code review WR-01, CCR-QD-469)<br>1.0 (2026-11-23): Initial (ARCH-124, CCR-QD-469) |
 
 ---
 
@@ -276,6 +276,14 @@ Both were written as tests first (`ForeignRows.test.ts`) and were red on the cod
    they construct, through `markCodecMade`, and nothing else calls it. `firstNotCodecMade(entries)` answered the index of
    the first entry that is not a recorded object (the third amendment's `rowsRefusal` replaces it), `null` and a primitive included. The module is out of the barrel
    (ADR-QD-099), so a host cannot record a row of its own, and a `WeakSet` keeps no row alive.
+
+> **Note (2026-11-27, ADR-QD-207, CCR-QD-486).** The record is `codecMade` in `AuditEntry.ts`, and `CodecMade.ts` and
+> `markCodecMade` are deleted: `madeByCodec` adds the row to the set inline, after freezing the record and the row, and it is
+> the one writer of a set that is module-private to `AuditEntry.ts`. The set is still a module-scope `const` `WeakSet<object>`
+> and still not a row of `MODULE_STATE_BUDGET`, and `isCodecMade(entry: unknown): entry is AuditEntry` in `AuditEntry.ts` is
+> the one reader. A host still cannot record a row of its own
+> ([ADR-QD-207](./207-the-audit-files-that-dodge-a-cycle-fold-into-their-owners.md)).
+
 2. **The functions that compute a fact from a host's rows ask.** `verifiedArchiveFacts` does, so `archiveAuditTrail`
    and `verifySequenceIntegrity` do, and `planRetention` does, so `planPurge` does. The pure `archiveFacts` is the
    reader's, over rows `readAuditArchive` has just decoded, and asks nothing. The check follows the `now` and `maxAgeMs`
@@ -359,6 +367,12 @@ codec-made row and `now` of `1`:
    record a row of its own and so forge membership, which is the check this amendment adds. A second loaded copy of
    `@qadi/audit` is already a configuration to fix, and one install of the package avoids it. A host that sees the symptom checks `pnpm why @qadi/audit` (or its package manager's equivalent) for
    two copies.
+
+> **Note (2026-11-27, ADR-QD-207, CCR-QD-486).** The limit is unchanged and is stated beside the `WeakSet` in `AuditEntry.ts`:
+> the set belongs to one loaded copy of that module, and a registry on `globalThis` that would lift the limit is refused again
+> for the reason given here, that it would let any host record a row of its own
+> ([ADR-QD-207](./207-the-audit-files-that-dodge-a-cycle-fold-into-their-owners.md)).
+
 7. **A row the codec made is frozen, so the check is about what the row holds as well as who made it.** The record of
    makers attests who made an object, and a JavaScript caller could still run `entry.sequenceNumber = 1.5` or
    `entry.record.at = null` on a recorded row, which the type refuses to a typed caller (the fields are `readonly`).
@@ -439,6 +453,13 @@ the defect this record set out to close, reached through the input the second am
    > **Amended 2026-11-26 ([ADR-QD-202](202-one-admission-step-for-a-hosts-audit-batch.md)).** The two members are
    > still stated once, as `RowsRefusalCases` in `CodecMade.ts`. The question that answers them is `admitRows` in
    > `HostBatch.ts`, which builds both, and its answer is still assignable to each enum with no mapping.
+
+> **Note (2026-11-27, ADR-QD-207, CCR-QD-486).** `RowsRefusalCases` is declared in `HostBatch.ts` directly after
+> `NowRefusalCases`, its members unchanged, and `isCodecMade` is `AuditEntry.ts`'s and narrows to `AuditEntry` itself, so the
+> reads of `CodecMade.ts` and of the codec's record in decisions 3 and 5 and in the fourth amendment are to be read as those two
+> declarations. `HostBatch.ts` holds no guard of its own, and the step's answer is still assignable to each public enum with no
+> mapping ([ADR-QD-207](./207-the-audit-files-that-dodge-a-cycle-fold-into-their-owners.md)).
+
 6. **Breaking, in the release this record already marks Breaking.** `RetentionInputInvalid` and `ArchiveInputInvalid`
    gain `refusal` and lose `field` and `value`, and `ArchiveInputRefusal` and `RetentionInputRefusal` are two new
    exports, each a type and its constructors. `RetentionInputInvalid` is older than the release and its shape changes

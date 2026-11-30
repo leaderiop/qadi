@@ -1,0 +1,1079 @@
+{
+ "phase": "94",
+ "phase_base": "22967ce93438ee28a4192bb381691d62452d6be0",
+ "groups": {
+  "audit": {
+   "head": "5c6096d9e27ceeb4b0a4d39f112eff90ff81dd0e",
+   "invocation": "pnpm exec stryker run stryker.audit.mjs --mutate packages/audit/src/AuditEntry.ts,packages/audit/src/HostBatch.ts,packages/audit/src/ArchiveFacts.ts,packages/audit/src/Retention.ts,packages/audit/src/AuditArchive.ts,packages/audit/src/AuditWriteOutcome.ts,packages/audit/src/AuditWriteReport.ts",
+   "files": {
+    "packages/audit/src/AuditEntry.ts": {
+     "killed": 17,
+     "timeout": 0,
+     "survived": 0,
+     "noCoverage": 0,
+     "ignored": 7,
+     "detected": 17,
+     "valid": 17,
+     "open": [],
+     "ignoredMutants": [
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 164,
+       "column": 28,
+       "lineText": "export const isCodecMade = (entry: unknown): entry is AuditEntry =>"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 183,
+       "column": 43,
+       "lineText": "export const encodeAuditEntry = Effect.fn(\"qadi.audit.encodeAuditEntry\")(function* ("
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 198,
+       "column": 17,
+       "lineText": "Schema.Struct({ record: Schema.Unknown, sequenceNumber: SequenceNumber }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 199,
+       "column": 3,
+       "lineText": "{ unknownKeys: \"refuse\", unwalked: [\"record\"] },"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 199,
+       "column": 18,
+       "lineText": "{ unknownKeys: \"refuse\", unwalked: [\"record\"] },"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrayDeclaration",
+       "replacement": "[]",
+       "line": 199,
+       "column": 38,
+       "lineText": "{ unknownKeys: \"refuse\", unwalked: [\"record\"] },"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 199,
+       "column": 39,
+       "lineText": "{ unknownKeys: \"refuse\", unwalked: [\"record\"] },"
+      }
+     ]
+    },
+    "packages/audit/src/HostBatch.ts": {
+     "killed": 38,
+     "timeout": 0,
+     "survived": 0,
+     "noCoverage": 0,
+     "ignored": 0,
+     "detected": 38,
+     "valid": 38,
+     "open": [],
+     "ignoredMutants": []
+    },
+    "packages/audit/src/ArchiveFacts.ts": {
+     "killed": 54,
+     "timeout": 0,
+     "survived": 0,
+     "noCoverage": 0,
+     "ignored": 4,
+     "detected": 54,
+     "valid": 54,
+     "open": [],
+     "ignoredMutants": [
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 67,
+       "column": 22,
+       "lineText": "const archiveOrder = (a: AuditEntry, b: AuditEntry): number =>"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 166,
+       "column": 59,
+       "lineText": "export class ArchiveInputInvalid extends Data.TaggedError(\"ArchiveInputInvalid\")<{"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 175,
+       "column": 62,
+       "lineText": "export class SequenceIntegrityError extends Data.TaggedError(\"SequenceIntegrityError\")<{"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 190,
+       "column": 47,
+       "lineText": "export const verifiedArchiveFacts = Effect.fn(\"qadi.audit.verifySequenceIntegrity\")(function* ("
+      }
+     ]
+    },
+    "packages/audit/src/Retention.ts": {
+     "killed": 61,
+     "timeout": 0,
+     "survived": 0,
+     "noCoverage": 0,
+     "ignored": 1,
+     "detected": 61,
+     "valid": 61,
+     "open": [],
+     "ignoredMutants": [
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 70,
+       "column": 61,
+       "lineText": "export class RetentionInputInvalid extends Data.TaggedError(\"RetentionInputInvalid\")<{"
+      }
+     ]
+    },
+    "packages/audit/src/AuditArchive.ts": {
+     "killed": 78,
+     "timeout": 0,
+     "survived": 0,
+     "noCoverage": 0,
+     "ignored": 14,
+     "detected": 78,
+     "valid": 78,
+     "open": [],
+     "ignoredMutants": [
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 55,
+       "column": 41,
+       "lineText": "const KeyMaterialSchema = Schema.Struct({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 137,
+       "column": 25,
+       "lineText": "const ARCHIVE_VERSION = \"1\";"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 179,
+       "column": 44,
+       "lineText": "export const archiveAuditTrail = Effect.fn(\"qadi.audit.archiveAuditTrail\")(function* ("
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 250,
+       "column": 58,
+       "lineText": "export class ArchiveNotVerified extends Data.TaggedError(\"ArchiveNotVerified\")<{"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 317,
+       "column": 39,
+       "lineText": "const ArchiveEnvelope = Schema.Struct({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 319,
+       "column": 27,
+       "lineText": "metadata: Schema.Struct({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 328,
+       "column": 58,
+       "lineText": "const decodeEnvelope = untrustedDecoder(ArchiveEnvelope, { unknownKeys: \"refuse\", unwalked: [\"entries\"] }).decode;"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 328,
+       "column": 73,
+       "lineText": "const decodeEnvelope = untrustedDecoder(ArchiveEnvelope, { unknownKeys: \"refuse\", unwalked: [\"entries\"] }).decode;"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrayDeclaration",
+       "replacement": "[]",
+       "line": 328,
+       "column": 93,
+       "lineText": "const decodeEnvelope = untrustedDecoder(ArchiveEnvelope, { unknownKeys: \"refuse\", unwalked: [\"entries\"] }).decode;"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 328,
+       "column": 94,
+       "lineText": "const decodeEnvelope = untrustedDecoder(ArchiveEnvelope, { unknownKeys: \"refuse\", unwalked: [\"entries\"] }).decode;"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 331,
+       "column": 24,
+       "lineText": "Match.tagsExhaustive({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 332,
+       "column": 14,
+       "lineText": "TooDeep: ({ maxDepth }) => ArchiveRefusal.TooDeep({ maxDepth }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 333,
+       "column": 16,
+       "lineText": "Malformed: ({ message }) => ArchiveRefusal.Malformed({ message }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 337,
+       "column": 16,
+       "lineText": "const refuse = (refusal: ArchiveRefusal) => Result.fail(new ArchiveNotVerified({ refusal }));"
+      }
+     ]
+    },
+    "packages/audit/src/AuditWriteOutcome.ts": {
+     "killed": 6,
+     "timeout": 0,
+     "survived": 0,
+     "noCoverage": 0,
+     "ignored": 13,
+     "detected": 6,
+     "valid": 6,
+     "open": [],
+     "ignoredMutants": [
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 73,
+       "column": 17,
+       "lineText": "const lostRow = (lost: LostWord): UnwrittenRow => ({ durability: \"Lost\", lost });"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 74,
+       "column": 36,
+       "lineText": "const STAGING_ONLY: UnwrittenRow = { durability: \"StagingOnly\" };"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 74,
+       "column": 50,
+       "lineText": "const STAGING_ONLY: UnwrittenRow = { durability: \"StagingOnly\" };"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 86,
+       "column": 24,
+       "lineText": "Match.tagsExhaustive({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 87,
+       "column": 15,
+       "lineText": "NotWired: () => lostRow(\"not_wired\"),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 88,
+       "column": 13,
+       "lineText": "Staged: () => STAGING_ONLY,"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 89,
+       "column": 18,
+       "lineText": "StageFailed: () => lostRow(\"failed\"),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 129,
+       "column": 20,
+       "lineText": "const durability = (d: Durability): Durability => d;"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 139,
+       "column": 24,
+       "lineText": "Match.tagsExhaustive({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 140,
+       "column": 14,
+       "lineText": "Refused: () => durability(\"Refused\"),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 141,
+       "column": 14,
+       "lineText": "Written: () => durability(\"Trail\"),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 142,
+       "column": 18,
+       "lineText": "WriteFailed: (o) => unwrittenRow(o.staging).durability,"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 143,
+       "column": 14,
+       "lineText": "Skipped: (o) => unwrittenRow(o.staging).durability,"
+      }
+     ]
+    },
+    "packages/audit/src/AuditWriteReport.ts": {
+     "killed": 84,
+     "timeout": 0,
+     "survived": 0,
+     "noCoverage": 0,
+     "ignored": 84,
+     "detected": 84,
+     "valid": 84,
+     "open": [],
+     "ignoredMutants": [
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 67,
+       "column": 47,
+       "lineText": "const LOST_CLAUSE: Record<LostWord, string> = {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 68,
+       "column": 14,
+       "lineText": "not_wired: \"no staging port wired\","
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 69,
+       "column": 11,
+       "lineText": "failed: \"staging failed\","
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 71,
+       "column": 35,
+       "lineText": "const NOT_WRITTEN_STAGED_SUFFIX = \"its staged copy is left for reconciliation\";"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 73,
+       "column": 3,
+       "lineText": "\"audit staging commit failed: entry is durable in the trail, but its \" +"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 74,
+       "column": 3,
+       "lineText": "\"staged copy will remain marked uncommitted in the staging store\";"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 78,
+       "column": 23,
+       "lineText": "const stagingReport = (staging: ReadonlyArray<StagingLabel>, log: StagingReport[\"log\"]): StagingReport => ({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 82,
+       "column": 21,
+       "lineText": "const auditReport = ("
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 101,
+       "column": 24,
+       "lineText": "Match.tagsExhaustive({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 102,
+       "column": 15,
+       "lineText": "NotWired: () => stagingReport([], undefined),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 103,
+       "column": 18,
+       "lineText": "StageFailed: () => stagingReport([\"failed\"], undefined),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 104,
+       "column": 16,
+       "lineText": "Committed: () => stagingReport([\"staged\"], undefined),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 105,
+       "column": 19,
+       "lineText": "CommitFailed: (s) =>"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 111,
+       "column": 24,
+       "lineText": "Match.tagsExhaustive({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 112,
+       "column": 15,
+       "lineText": "NotWired: (s) => stagingReport([], unwrittenLine(\"trail write failed\", s)),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 113,
+       "column": 13,
+       "lineText": "Staged: (s) => stagingReport([\"staged\"], unwrittenLine(\"trail write failed\", s)),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 114,
+       "column": 18,
+       "lineText": "StageFailed: (s) => stagingReport([\"failed\"], unwrittenLine(\"trail write failed\", s)),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 119,
+       "column": 24,
+       "lineText": "Match.tagsExhaustive({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 120,
+       "column": 15,
+       "lineText": "NotWired: (s) => stagingReport([\"skipped_open\"], unwrittenLine(\"circuit breaker open\", s)),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 121,
+       "column": 13,
+       "lineText": "Staged: (s) => stagingReport([\"staged\"], unwrittenLine(\"circuit breaker open\", s)),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 122,
+       "column": 18,
+       "lineText": "StageFailed: (s) => stagingReport([\"failed_open\"], unwrittenLine(\"circuit breaker open\", s)),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 136,
+       "column": 24,
+       "lineText": "Match.tagsExhaustive({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 137,
+       "column": 14,
+       "lineText": "Refused: () => auditReport(\"encode_failed\", stagingReport([], undefined), undefined),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 138,
+       "column": 14,
+       "lineText": "Written: (o) => auditReport(\"written\", writtenStagingReport(o.staging), undefined),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 139,
+       "column": 18,
+       "lineText": "WriteFailed: (o) =>"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 141,
+       "column": 14,
+       "lineText": "Skipped: (o) =>"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 148,
+       "column": 13,
+       "lineText": "Match.tag(\"Refused\", (o) => o._tag),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 148,
+       "column": 24,
+       "lineText": "Match.tag(\"Refused\", (o) => o._tag),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 149,
+       "column": 13,
+       "lineText": "Match.tag(\"Written\", \"WriteFailed\", \"Skipped\", (o) => `${o._tag}.${o.staging._tag}`),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 149,
+       "column": 24,
+       "lineText": "Match.tag(\"Written\", \"WriteFailed\", \"Skipped\", (o) => `${o._tag}.${o.staging._tag}`),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 149,
+       "column": 39,
+       "lineText": "Match.tag(\"Written\", \"WriteFailed\", \"Skipped\", (o) => `${o._tag}.${o.staging._tag}`),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 149,
+       "column": 50,
+       "lineText": "Match.tag(\"Written\", \"WriteFailed\", \"Skipped\", (o) => `${o._tag}.${o.staging._tag}`),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 160,
+       "column": 36,
+       "lineText": "const writesTotal = Metric.counter(\"qadi_audit_writes_total\", {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 160,
+       "column": 63,
+       "lineText": "const writesTotal = Metric.counter(\"qadi_audit_writes_total\", {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 161,
+       "column": 16,
+       "lineText": "description: \"SinkRecords the audit pipeline received, tagged by outcome.\","
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 164,
+       "column": 77,
+       "lineText": "export const WRITES_COUNTERS: Record<WritesLabel, Metric.Counter<number>> = {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 165,
+       "column": 53,
+       "lineText": "encode_failed: Metric.withAttributes(writesTotal, { outcome: \"encode_failed\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 165,
+       "column": 64,
+       "lineText": "encode_failed: Metric.withAttributes(writesTotal, { outcome: \"encode_failed\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 166,
+       "column": 47,
+       "lineText": "written: Metric.withAttributes(writesTotal, { outcome: \"written\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 166,
+       "column": 58,
+       "lineText": "written: Metric.withAttributes(writesTotal, { outcome: \"written\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 167,
+       "column": 52,
+       "lineText": "write_failed: Metric.withAttributes(writesTotal, { outcome: \"write_failed\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 167,
+       "column": 63,
+       "lineText": "write_failed: Metric.withAttributes(writesTotal, { outcome: \"write_failed\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 168,
+       "column": 52,
+       "lineText": "skipped_open: Metric.withAttributes(writesTotal, { outcome: \"skipped_open\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 168,
+       "column": 63,
+       "lineText": "skipped_open: Metric.withAttributes(writesTotal, { outcome: \"skipped_open\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 171,
+       "column": 37,
+       "lineText": "const stagingTotal = Metric.counter(\"qadi_audit_staging_total\", {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 171,
+       "column": 65,
+       "lineText": "const stagingTotal = Metric.counter(\"qadi_audit_staging_total\", {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 172,
+       "column": 16,
+       "lineText": "description: \"AuditStagingPort.stage attempts, tagged by outcome.\","
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 190,
+       "column": 79,
+       "lineText": "export const STAGING_COUNTERS: Record<StagingLabel, Metric.Counter<number>> = {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 191,
+       "column": 47,
+       "lineText": "staged: Metric.withAttributes(stagingTotal, { outcome: \"staged\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 191,
+       "column": 58,
+       "lineText": "staged: Metric.withAttributes(stagingTotal, { outcome: \"staged\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 192,
+       "column": 47,
+       "lineText": "failed: Metric.withAttributes(stagingTotal, { outcome: \"failed\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 192,
+       "column": 58,
+       "lineText": "failed: Metric.withAttributes(stagingTotal, { outcome: \"failed\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 193,
+       "column": 53,
+       "lineText": "skipped_open: Metric.withAttributes(stagingTotal, { outcome: \"skipped_open\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 193,
+       "column": 64,
+       "lineText": "skipped_open: Metric.withAttributes(stagingTotal, { outcome: \"skipped_open\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 194,
+       "column": 52,
+       "lineText": "failed_open: Metric.withAttributes(stagingTotal, { outcome: \"failed_open\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 194,
+       "column": 63,
+       "lineText": "failed_open: Metric.withAttributes(stagingTotal, { outcome: \"failed_open\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 195,
+       "column": 54,
+       "lineText": "commit_failed: Metric.withAttributes(stagingTotal, { outcome: \"commit_failed\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 195,
+       "column": 65,
+       "lineText": "commit_failed: Metric.withAttributes(stagingTotal, { outcome: \"commit_failed\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 198,
+       "column": 41,
+       "lineText": "const entriesLostTotal = Metric.counter(\"qadi_audit_entries_lost_total\", {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 198,
+       "column": 74,
+       "lineText": "const entriesLostTotal = Metric.counter(\"qadi_audit_entries_lost_total\", {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 199,
+       "column": 16,
+       "lineText": "description: \"Audit entries in neither the trail nor staging, by what failed.\","
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 202,
+       "column": 112,
+       "lineText": "export const LOST_COUNTERS: Record<LostLabel[\"after\"], Record<LostLabel[\"staging\"], Metric.Counter<number>>> = {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 203,
+       "column": 17,
+       "lineText": "write_failed: {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 204,
+       "column": 56,
+       "lineText": "not_wired: Metric.withAttributes(entriesLostTotal, { after: \"write_failed\", staging: \"not_wired\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 204,
+       "column": 65,
+       "lineText": "not_wired: Metric.withAttributes(entriesLostTotal, { after: \"write_failed\", staging: \"not_wired\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 204,
+       "column": 90,
+       "lineText": "not_wired: Metric.withAttributes(entriesLostTotal, { after: \"write_failed\", staging: \"not_wired\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 205,
+       "column": 53,
+       "lineText": "failed: Metric.withAttributes(entriesLostTotal, { after: \"write_failed\", staging: \"failed\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 205,
+       "column": 62,
+       "lineText": "failed: Metric.withAttributes(entriesLostTotal, { after: \"write_failed\", staging: \"failed\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 205,
+       "column": 87,
+       "lineText": "failed: Metric.withAttributes(entriesLostTotal, { after: \"write_failed\", staging: \"failed\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 207,
+       "column": 17,
+       "lineText": "skipped_open: {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 208,
+       "column": 56,
+       "lineText": "not_wired: Metric.withAttributes(entriesLostTotal, { after: \"skipped_open\", staging: \"not_wired\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 208,
+       "column": 65,
+       "lineText": "not_wired: Metric.withAttributes(entriesLostTotal, { after: \"skipped_open\", staging: \"not_wired\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 208,
+       "column": 90,
+       "lineText": "not_wired: Metric.withAttributes(entriesLostTotal, { after: \"skipped_open\", staging: \"not_wired\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 209,
+       "column": 53,
+       "lineText": "failed: Metric.withAttributes(entriesLostTotal, { after: \"skipped_open\", staging: \"failed\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 209,
+       "column": 62,
+       "lineText": "failed: Metric.withAttributes(entriesLostTotal, { after: \"skipped_open\", staging: \"failed\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 209,
+       "column": 87,
+       "lineText": "failed: Metric.withAttributes(entriesLostTotal, { after: \"skipped_open\", staging: \"failed\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 220,
+       "column": 13,
+       "lineText": "Match.tag(\"Refused\", (o) => o.refusal.evaluationId),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 220,
+       "column": 24,
+       "lineText": "Match.tag(\"Refused\", (o) => o.refusal.evaluationId),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 221,
+       "column": 13,
+       "lineText": "Match.tag(\"Written\", \"WriteFailed\", \"Skipped\", (o) => o.entry.record.evaluationId),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 221,
+       "column": 24,
+       "lineText": "Match.tag(\"Written\", \"WriteFailed\", \"Skipped\", (o) => o.entry.record.evaluationId),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 221,
+       "column": 39,
+       "lineText": "Match.tag(\"Written\", \"WriteFailed\", \"Skipped\", (o) => o.entry.record.evaluationId),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 221,
+       "column": 50,
+       "lineText": "Match.tag(\"Written\", \"WriteFailed\", \"Skipped\", (o) => o.entry.record.evaluationId),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 226,
+       "column": 17,
+       "lineText": "const logLine = (line: AuditWriteReport[\"log\"], evaluationId: string): Effect.Effect<void> =>"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 242,
+       "column": 43,
+       "lineText": "export const emitWriteOutcome = Effect.fn(\"qadi.audit.emitWriteOutcome\")(function* ("
+      }
+     ]
+    }
+   }
+  }
+ }
+}

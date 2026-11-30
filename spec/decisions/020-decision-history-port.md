@@ -1,7 +1,18 @@
 # ADR-QD-020: History is a three-valued port, because a boolean cannot fail closed under negation
 
-> **Status:** Accepted
-> **Date:** 2026-07-26
+> **Document Control**
+>
+> | Property       | Value                                          |
+> | -------------- | ---------------------------------------------- |
+> | Document ID    | QADI-ADR-020                                   |
+> | Revision       | 1.0                                            |
+> | Effective Date | 2026-07-26                                     |
+> | Status         | Accepted; amended 2026-11-28 (ADR-QD-210: the acted rows are ACTED_ROWS in DecisionHistory.ts) |
+> | Author         | Qadi Engineering                               |
+> | Classification | Architecture Decision Record                   |
+> | Change History | 1.0 (2026-11-28): a Document Control table, and a dated note on the move of the acted rows (ADR-QD-210, CCR-QD-489) |
+
+---
 
 ## Context
 
@@ -234,3 +245,8 @@ refactor and the tests would not.
 ## Amendment (2026-11-27, ADR-QD-215, CCR-QD-494)
 
 [ADR-QD-215](./215-not-and-a-composite-matcher-keep-an-open-answer-open.md): the ADR-QD-214 amendment's sentence that `not(...)` of an undetermined child is established-true is replaced. `not(...)` of an undetermined child is undetermined: it refuses and is marked, so `permitWhen(not(hasRelationship("banned")))` no longer permits under an unwired resolver, and under an unwired history port `not(hasActed(e))` refuses, as `hasActed(e)` and `hasNotActed(e)` do ([INV-QD-014](../invariants.md#inv-qd-014-an-unwired-history-port-denies-both-polarities)). `hasNotActed` stays its own variant, because its trace and reason name the negative question. "Unknown means allow" is expressed only by answering the question, never by a policy spelling. The rationale above stands as written.
+> **Note (2026-11-28, ADR-QD-210, CCR-QD-489).** The acted rows are `ACTED_ROWS` in `DecisionHistory.ts`, one closed record
+> of `HasActed` and `HasNotActed` built by a private `actedRow`, and `LeafNeeds.ts` assigns them to `LEAF_VERDICTS` without
+> building either. `ActedOutcome` is declared beside `ActedResult`, and the fixture judgement is `actedOutcomeFromEvents`.
+> The rule above is still written once: `Unknown` is neither wanted answer, so both polarities deny.
+> ([ADR-QD-210](./210-the-signature-answer-goes-into-the-one-verdict-row.md))

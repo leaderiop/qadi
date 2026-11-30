@@ -1,0 +1,404 @@
+{
+ "phase_base": "90292c451c57269190bedf3ab86b4b62d24e4f4e",
+ "head": "90292c451c57269190bedf3ab86b4b62d24e4f4e",
+ "command": {
+  "core": "pnpm exec vitest run packages/core/test --coverage.enabled \"--coverage.include=packages/core/src/**\" --coverage.exclude=packages/core/src/index.ts --coverage.reporter=json-summary --coverage.reportsDirectory=/private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd99/coverage-base-core",
+  "react": "pnpm exec vitest run packages/react/test --coverage.enabled \"--coverage.include=packages/react/src/**\" --coverage.exclude=packages/react/src/index.ts --coverage.reporter=json-summary --coverage.reportsDirectory=/private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd99/coverage-base-react",
+  "devtools": "pnpm exec vitest run packages/devtools/test --coverage.enabled \"--coverage.include=packages/devtools/src/**\" --coverage.exclude=packages/devtools/src/index.ts --coverage.reporter=json-summary --coverage.reportsDirectory=/private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd99/coverage-base-devtools"
+ },
+ "packages": {
+  "core": {
+   "files": 92,
+   "totals": {
+    "lines": 99.89,
+    "functions": 99.78,
+    "branches": 98.41,
+    "statements": 99.64
+   },
+   "touched": {
+    "packages/core/src/DecisionHistory.ts": {
+     "lines": {
+      "covered": 65,
+      "total": 65
+     },
+     "functions": {
+      "covered": 39,
+      "total": 39
+     },
+     "branches": {
+      "covered": 11,
+      "total": 12
+     },
+     "statements": {
+      "covered": 67,
+      "total": 67
+     }
+    },
+    "packages/core/src/SignatureHistory.ts": {
+     "lines": {
+      "covered": 72,
+      "total": 72
+     },
+     "functions": {
+      "covered": 43,
+      "total": 43
+     },
+     "branches": {
+      "covered": 28,
+      "total": 28
+     },
+     "statements": {
+      "covered": 76,
+      "total": 76
+     }
+    },
+    "packages/core/src/SignatureMatch.ts": {
+     "lines": {
+      "covered": 5,
+      "total": 5
+     },
+     "functions": {
+      "covered": 3,
+      "total": 3
+     },
+     "branches": {
+      "covered": 7,
+      "total": 7
+     },
+     "statements": {
+      "covered": 5,
+      "total": 5
+     }
+    }
+   }
+  },
+  "react": {
+   "files": 19,
+   "totals": {
+    "lines": 99.5,
+    "functions": 98.68,
+    "branches": 99.04,
+    "statements": 99.54
+   },
+   "touched": {
+    "packages/react/src/HydrationEvent.ts": {
+     "lines": {
+      "covered": 33,
+      "total": 33
+     },
+     "functions": {
+      "covered": 16,
+      "total": 16
+     },
+     "branches": {
+      "covered": 2,
+      "total": 2
+     },
+     "statements": {
+      "covered": 38,
+      "total": 38
+     }
+    },
+    "packages/react/src/HydrationEngine.ts": {
+     "lines": {
+      "covered": 96,
+      "total": 96
+     },
+     "functions": {
+      "covered": 27,
+      "total": 27
+     },
+     "branches": {
+      "covered": 37,
+      "total": 37
+     },
+     "statements": {
+      "covered": 103,
+      "total": 103
+     }
+    },
+    "packages/react/src/DeveloperSignals.ts": {
+     "lines": {
+      "covered": 59,
+      "total": 59
+     },
+     "functions": {
+      "covered": 31,
+      "total": 31
+     },
+     "branches": {
+      "covered": 22,
+      "total": 22
+     },
+     "statements": {
+      "covered": 63,
+      "total": 63
+     }
+    },
+    "packages/react/src/GateWriter.ts": {
+     "lines": {
+      "covered": 59,
+      "total": 59
+     },
+     "functions": {
+      "covered": 14,
+      "total": 14
+     },
+     "branches": {
+      "covered": 25,
+      "total": 25
+     },
+     "statements": {
+      "covered": 62,
+      "total": 62
+     }
+    },
+    "packages/react/src/QadiAtoms.ts": {
+     "lines": {
+      "covered": 29,
+      "total": 29
+     },
+     "functions": {
+      "covered": 11,
+      "total": 11
+     },
+     "branches": {
+      "covered": 8,
+      "total": 8
+     },
+     "statements": {
+      "covered": 31,
+      "total": 31
+     }
+    },
+    "packages/react/src/SeededQuestion.ts": {
+     "lines": {
+      "covered": 44,
+      "total": 44
+     },
+     "functions": {
+      "covered": 7,
+      "total": 7
+     },
+     "branches": {
+      "covered": 27,
+      "total": 28
+     },
+     "statements": {
+      "covered": 47,
+      "total": 47
+     }
+    },
+    "packages/react/src/SeededDecision.ts": {
+     "lines": {
+      "covered": 18,
+      "total": 19
+     },
+     "functions": {
+      "covered": 9,
+      "total": 10
+     },
+     "branches": {
+      "covered": 0,
+      "total": 0
+     },
+     "statements": {
+      "covered": 20,
+      "total": 21
+     }
+    }
+   }
+  },
+  "devtools": {
+   "files": 73,
+   "totals": {
+    "lines": 99.83,
+    "functions": 99.52,
+    "branches": 98.78,
+    "statements": 99.71
+   },
+   "touched": {
+    "packages/devtools/src/model/DiagnosticsFeed.ts": {
+     "lines": {
+      "covered": 41,
+      "total": 41
+     },
+     "functions": {
+      "covered": 20,
+      "total": 20
+     },
+     "branches": {
+      "covered": 10,
+      "total": 10
+     },
+     "statements": {
+      "covered": 45,
+      "total": 45
+     }
+    },
+    "packages/devtools/src/model/TimelineFeed.ts": {
+     "lines": {
+      "covered": 27,
+      "total": 27
+     },
+     "functions": {
+      "covered": 21,
+      "total": 21
+     },
+     "branches": {
+      "covered": 4,
+      "total": 4
+     },
+     "statements": {
+      "covered": 31,
+      "total": 31
+     }
+    },
+    "packages/devtools/src/model/TimelineStore.ts": {
+     "lines": {
+      "covered": 25,
+      "total": 25
+     },
+     "functions": {
+      "covered": 10,
+      "total": 10
+     },
+     "branches": {
+      "covered": 12,
+      "total": 12
+     },
+     "statements": {
+      "covered": 31,
+      "total": 31
+     }
+    },
+    "packages/devtools/src/model/ExternalStore.ts": {
+     "lines": {
+      "covered": 54,
+      "total": 54
+     },
+     "functions": {
+      "covered": 20,
+      "total": 20
+     },
+     "branches": {
+      "covered": 25,
+      "total": 25
+     },
+     "statements": {
+      "covered": 63,
+      "total": 63
+     }
+    },
+    "packages/devtools/src/model/HydrationView.ts": {
+     "lines": {
+      "covered": 10,
+      "total": 10
+     },
+     "functions": {
+      "covered": 6,
+      "total": 6
+     },
+     "branches": {
+      "covered": 14,
+      "total": 14
+     },
+     "statements": {
+      "covered": 11,
+      "total": 11
+     }
+    },
+    "packages/devtools/src/react/QuestionsPanel.tsx": {
+     "lines": {
+      "covered": 67,
+      "total": 67
+     },
+     "functions": {
+      "covered": 34,
+      "total": 34
+     },
+     "branches": {
+      "covered": 32,
+      "total": 32
+     },
+     "statements": {
+      "covered": 71,
+      "total": 71
+     }
+    },
+    "packages/devtools/src/react/useSimulationSession.ts": {
+     "lines": {
+      "covered": 19,
+      "total": 19
+     },
+     "functions": {
+      "covered": 9,
+      "total": 9
+     },
+     "branches": {
+      "covered": 14,
+      "total": 16
+     },
+     "statements": {
+      "covered": 24,
+      "total": 24
+     }
+    },
+    "packages/devtools/src/react/StoppedBox.tsx": {
+     "lines": {
+      "covered": 16,
+      "total": 16
+     },
+     "functions": {
+      "covered": 5,
+      "total": 5
+     },
+     "branches": {
+      "covered": 10,
+      "total": 10
+     },
+     "statements": {
+      "covered": 18,
+      "total": 18
+     }
+    },
+    "packages/devtools/src/react/TimelineNotice.tsx": {
+     "lines": {
+      "covered": 11,
+      "total": 11
+     },
+     "functions": {
+      "covered": 4,
+      "total": 4
+     },
+     "branches": {
+      "covered": 0,
+      "total": 0
+     },
+     "statements": {
+      "covered": 12,
+      "total": 12
+     }
+    },
+    "packages/devtools/src/react/DiagnosticsNotice.tsx": {
+     "lines": {
+      "covered": 21,
+      "total": 21
+     },
+     "functions": {
+      "covered": 8,
+      "total": 8
+     },
+     "branches": {
+      "covered": 2,
+      "total": 2
+     },
+     "statements": {
+      "covered": 26,
+      "total": 26
+     }
+    }
+   }
+  }
+ }
+}

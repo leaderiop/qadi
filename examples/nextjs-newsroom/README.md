@@ -94,9 +94,11 @@ Hydration drops were collected into a module-level array, so one visitor's
 `PayloadSubjectMismatch` appeared in the next visitor's HTML on a page where no
 such thing had happened. Per render now, through a context.
 
-### 5. `readAttribute` consults the subject before the resolver
+### 5. The attribute read consults the subject before the resolver
 
-An attribute *present* on `AuthSubject` never reaches `AttributeResolver` — the
+The attribute read (`readLeaf`'s `HasAttribute` entry in `@qadi/core`'s
+`PortAccess.ts`) checks the subject first. An attribute *present* on `AuthSubject`
+never reaches `AttributeResolver` — the
 miss-only call is what preserves short-circuiting. The consequence: an attribute
 carried on the subject is frozen for the life of that subject object, and a
 browser holding it can never learn it changed. `/edge/divergent` could not

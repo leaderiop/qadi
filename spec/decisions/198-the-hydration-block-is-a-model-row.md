@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-198                                   |
-> | Revision       | 1.0                                            |
+> | Revision       | 1.1                                            |
 > | Effective Date | 2026-11-25                                     |
-> | Status         | Accepted — extends ADR-QD-168, amends ADR-QD-185 |
+> | Status         | Accepted — extends ADR-QD-168, amends ADR-QD-185; amended 2026-11-27 (ADR-QD-205: the questions key's guard is the join's fold) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.0 (2026-11-25): Initial (ARCH-132, CCR-QD-477) |
+> | Change History | 1.1 (2026-11-27): note: the questions key's guard is the join's fold (ARCH-139, ADR-QD-205, CCR-QD-484)<br>1.0 (2026-11-25): Initial (ARCH-132, CCR-QD-477) |
 
 ---
 
@@ -76,6 +76,11 @@ was written before any source moved, so this decision changes where the rules li
    reference and copies nothing, so the reference the diagnostics fold keeps for an equal field
    ([INV-QD-411](../invariants.md#inv-qd-411-the-diagnostics-reading-changes-identity-only-when-a-field-moved-and-an-equal-field-keeps-its-reference))
    is the identity the store compares, and a poll that read the same counts publishes nothing.
+
+> **Note (2026-11-27, ADR-QD-205, CCR-QD-484).** The `questions` key's guard is the join's fold: `joinSourcesOf` in
+> `model/Gates.ts` takes the poll's flag as a boolean and fixes it at `false` when questions are supplied, and the key calls
+> it over `isUnsampled(status)`, which replaces the inline `supplied === undefined && isUnsampled(status)`. The three
+> predicates stay distinct, as written above ([ADR-QD-205](./205-the-gates-join-reads-the-feeds-closed-unions.md)).
 
 4. **The wording is unchanged.** `0 dehydrated entries` is correct English and stays; no fourth state for "nothing hydrated yet"
    is added, because it would change the DOM a host can read. Every sentence and every `data-testid` of the block, for every

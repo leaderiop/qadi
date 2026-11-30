@@ -5,12 +5,12 @@
 > | Property       | Value                                                                    |
 > | -------------- | ------------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-109                                                             |
-> | Revision       | 1.8                                                                      |
+> | Revision       | 1.9                                                                      |
 > | Effective Date | 2026-11-08                                                               |
-> | Status         | Accepted — amends ADR-QD-077, ADR-QD-094, ADR-QD-107, ADR-QD-058         |
+> | Status         | Accepted — amends ADR-QD-077, ADR-QD-094, ADR-QD-107, ADR-QD-058; amended 2026-11-29 (ADR-QD-211: every read is one builder's entry of LEAF_READS, each its port's own Effect.fn) |
 > | Author         | Qadi Engineering                                                         |
 > | Classification | Architecture Decision Record                                             |
-> | Change History | 1.8 (2026-11-23): The ADR-QD-188 amendment: a batch span's question is built from its policy and options, not from a built question (code review, CCR-QD-467)<br>1.7 (2026-11-23): The 2026-11-23 amendment claims exactly what carries over: the struct pattern and a question written whole through PoseOf (code review, ADR-QD-188, CCR-QD-467)<br>1.6 (2026-11-23): amendment — the question and answer structs are applied outside the port registry, by the evaluate family's own declaration (ARCH-122, ADR-QD-188, CCR-QD-467)<br>1.5 (2026-11-11): amendment — ARCH-70: the accepted duplicate early annotation is retired; readScoped annotates early only when the id is missing (ADR-QD-134, CCR-QD-412)<br>1.4 (2026-11-08): Consequences — an unseen signature requirement replays as `SignatureHistoryUnavailable`, not an empty list; the replay fails closed rather than accepting the regression (code review WR-04)<br>1.3 (2026-11-08): Consequences — correct the claim that over-keying can only deny: an unseen requirement replays as an empty list, which `not(hasSignature)` grants, in devtools' what-if (code review WR-03)<br>1.2 (2026-11-08): Alternatives — the annotate-before-validate question is derived from the description's `pose`, not hand-written in the three resource-scoped reads (code review WR-02)<br>1.1 (2026-11-08): Decision 3 — `disclose` runs under the defect mapping, so a malformed store answer is the port's typed error, never a defect (code review WR-01)<br>1.0 (2026-11-08): Initial (ARCH-47, CCR-QD-386)                          |
+> | Change History | 1.9 (2026-11-29): note under decision 3: every read is still one body, each LEAF_READS entry one builder's Effect.fn (ADR-QD-211, CCR-QD-490)<br>1.8 (2026-11-23): The ADR-QD-188 amendment: a batch span's question is built from its policy and options, not from a built question (code review, CCR-QD-467)<br>1.7 (2026-11-23): The 2026-11-23 amendment claims exactly what carries over: the struct pattern and a question written whole through PoseOf (code review, ADR-QD-188, CCR-QD-467)<br>1.6 (2026-11-23): amendment — the question and answer structs are applied outside the port registry, by the evaluate family's own declaration (ARCH-122, ADR-QD-188, CCR-QD-467)<br>1.5 (2026-11-11): amendment — ARCH-70: the accepted duplicate early annotation is retired; readScoped annotates early only when the id is missing (ADR-QD-134, CCR-QD-412)<br>1.4 (2026-11-08): Consequences — an unseen signature requirement replays as `SignatureHistoryUnavailable`, not an empty list; the replay fails closed rather than accepting the regression (code review WR-04)<br>1.3 (2026-11-08): Consequences — correct the claim that over-keying can only deny: an unseen requirement replays as an empty list, which `not(hasSignature)` grants, in devtools' what-if (code review WR-03)<br>1.2 (2026-11-08): Alternatives — the annotate-before-validate question is derived from the description's `pose`, not hand-written in the three resource-scoped reads (code review WR-02)<br>1.1 (2026-11-08): Decision 3 — `disclose` runs under the defect mapping, so a malformed store answer is the port's typed error, never a defect (code review WR-01)<br>1.0 (2026-11-08): Initial (ARCH-47, CCR-QD-386)                          |
 
 ---
 
@@ -73,6 +73,12 @@ own).
    annotate-before-validate order, the relationship depth clamp, and the signature match. The six
    span names and `UNTRACED_BUDGET` are unchanged, because the named `Effect.fn` that owns a span
    stays the one that calls `readPort`.
+
+> **Note (2026-11-29, ADR-QD-211, CCR-QD-490).** Every read is still one body. The reads are the entries of one table keyed by the
+> leaf's tag, `LEAF_READS`, each made once at load by one builder, `leafRead`, as its port's own `Effect.fn(d.span)` over
+> `readScoped` or `readUnscoped`, which call `readPort`; `readLeaf` is the one accessor. The span names and `UNTRACED_BUDGET`
+> are unchanged ([ADR-QD-211](./211-one-leaf-read-keyed-by-leaf-tag.md)).
+
 4. **The local and the served signature spans are equal, and carry the requirement.**
    BEH-QD-227 promises `qadi.meaning`, `qadi.signer_role` and `qadi.matched` on `qadi.hasSignature`,
    and `@qadi/devtools` renders them, so the served span gains them and the local one keeps them.

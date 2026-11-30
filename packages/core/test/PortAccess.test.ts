@@ -13,15 +13,7 @@ import { customPredicatePort } from "../src/CustomPredicate.ts";
 import { decisionHistoryPort } from "../src/DecisionHistory.ts";
 import { AttributeResolveError, MissingResourceId } from "../src/Errors.ts";
 import { makeResourceId, makeSubjectId } from "../src/Identity.ts";
-import {
-  askActed,
-  askCustom,
-  askRelationship,
-  askSignature,
-  catchPortDefect,
-  readAttribute,
-  servePortRead,
-} from "../src/PortAccess.ts";
+import { catchPortDefect, readLeaf, servePortRead } from "../src/PortAccess.ts";
 import * as M from "../src/Matcher.ts";
 import * as P from "../src/Policy.ts";
 import { PortReply } from "../src/PortDescription.ts";
@@ -151,88 +143,106 @@ describe("a read's defect error is its port description's", () => {
   const failureOf = <A, E>(effect: Effect.Effect<A, E>) =>
     Effect.map(Effect.result(effect), (r) => (r._tag === "Failure" ? r.failure : undefined));
 
-  it.effect("AttributeResolver", () =>
-    Effect.gen(function* () {
-      const port = scriptedPort(attributeResolverPort, () => PortReply.die("dead"));
-      const error = yield* failureOf(
-        readAttribute("evaluate", alice, attributeLeaf("level")).pipe(
-          Effect.provide(portsLayer({ AttributeResolver: port.layer })),
-        ),
-      );
-      assert.deepStrictEqual(error, attributeResolverPort.defect([alice.id, "level"], dying));
-    }));
-
-  it.effect("DecisionHistory", () =>
-    Effect.gen(function* () {
-      const port = scriptedPort(decisionHistoryPort, () => PortReply.throw("dead"));
-      const error = yield* failureOf(
-        askActed("toPredicate", alice, actedLeaf("approved", "Any"), undefined).pipe(
-          Effect.provide(portsLayer({ DecisionHistory: port.layer })),
-        ),
-      );
-      assert.deepStrictEqual(
-        error,
-        decisionHistoryPort.defect(
-          [{ subjectId: alice.id, event: "approved", resourceId: undefined }],
-          dying,
-        ),
-      );
-    }));
-
-  it.effect("RelationshipResolver", () =>
-    Effect.gen(function* () {
-      const port = scriptedPort(relationshipResolverPort, () => PortReply.die("dead"));
-      const error = yield* failureOf(
-        askRelationship(alice, relationshipLeaf("owner", 3), DOC).pipe(
-          Effect.provide(portsLayer({ RelationshipResolver: port.layer })),
-        ),
-      );
-      assert.deepStrictEqual(
-        error,
-        relationshipResolverPort.defect(
+  /**
+   * One row per port, each its port's read under a port that dies or throws: the
+   * read is `readLeaf` for every row, and the row states the error its
+   * description builds.
+   */
+  const rows: ReadonlyArray<{
+    readonly title: string;
+    readonly run: Effect.Effect<void>;
+  }> = [
+    {
+      title: "AttributeResolver",
+      run: Effect.gen(function* () {
+        const port = scriptedPort(attributeResolverPort, () => PortReply.die("dead"));
+        const error = yield* failureOf(
+          readLeaf("evaluate", alice, attributeLeaf("level"), undefined).pipe(
+            Effect.provide(portsLayer({ AttributeResolver: port.layer })),
+          ),
+        );
+        assert.deepStrictEqual(error, attributeResolverPort.defect([alice.id, "level"], dying));
+      }),
+    },
+    {
+      title: "DecisionHistory",
+      run: Effect.gen(function* () {
+        const port = scriptedPort(decisionHistoryPort, () => PortReply.throw("dead"));
+        const error = yield* failureOf(
+          readLeaf("toPredicate", alice, actedLeaf("approved", "Any"), undefined).pipe(
+            Effect.provide(portsLayer({ DecisionHistory: port.layer })),
+          ),
+        );
+        assert.deepStrictEqual(
+          error,
+          decisionHistoryPort.defect(
+            [{ subjectId: alice.id, event: "approved", resourceId: undefined }],
+            dying,
+          ),
+        );
+      }),
+    },
+    {
+      title: "RelationshipResolver",
+      run: Effect.gen(function* () {
+        const port = scriptedPort(relationshipResolverPort, () => PortReply.die("dead"));
+        const error = yield* failureOf(
+          readLeaf("evaluate", alice, relationshipLeaf("owner", 3), DOC).pipe(
+            Effect.provide(portsLayer({ RelationshipResolver: port.layer })),
+          ),
+        );
+        assert.deepStrictEqual(
+          error,
+          relationshipResolverPort.defect(
+            [{ subjectId: alice.id, relation: "owner", resourceId: doc, depth: 3 }],
+            dying,
+          ),
+        );
+        assert.deepStrictEqual(port.calls, [
           [{ subjectId: alice.id, relation: "owner", resourceId: doc, depth: 3 }],
-          dying,
-        ),
-      );
-      assert.deepStrictEqual(port.calls, [
-        [{ subjectId: alice.id, relation: "owner", resourceId: doc, depth: 3 }],
-      ]);
-    }));
+        ]);
+      }),
+    },
+    {
+      title: "CustomPredicate, whose reason is still the rendered cause",
+      run: Effect.gen(function* () {
+        const port = scriptedPort(customPredicatePort, () => PortReply.die("dead"));
+        const error = yield* failureOf(
+          readLeaf("evaluate", alice, customLeaf("isOwner", { strict: true }), DOC).pipe(
+            Effect.provide(portsLayer({ CustomPredicate: port.layer })),
+          ),
+        );
+        assert.strictEqual(error?._tag, "CustomPredicateError");
+        if (error === undefined) return;
+        assert.strictEqual(error.name, "isOwner");
+        // `Cause.pretty` of the cause the port actually died with — which carries
+        // the read's span annotations — so it is compared by what it must say
+        // rather than byte for byte against a cause rebuilt here.
+        assert.include(error.reason, "dead");
+        assert.strictEqual(
+          customPredicatePort.defect(["isOwner", alice, undefined, undefined], dying).reason,
+          Cause.pretty(dying),
+        );
+      }),
+    },
+    {
+      title: "SignatureHistory",
+      run: Effect.gen(function* () {
+        const port = scriptedPort(signatureHistoryPort, () => PortReply.die("dead"));
+        const error = yield* failureOf(
+          readLeaf("evaluate", alice, signatureLeaf("approved", undefined, "Resource"), DOC).pipe(
+            Effect.provide(portsLayer({ SignatureHistory: port.layer })),
+          ),
+        );
+        assert.deepStrictEqual(
+          error,
+          signatureHistoryPort.defect([{ subjectId: alice.id, resourceId: doc }], dying),
+        );
+      }),
+    },
+  ];
 
-  it.effect("CustomPredicate, whose reason is still the rendered cause", () =>
-    Effect.gen(function* () {
-      const port = scriptedPort(customPredicatePort, () => PortReply.die("dead"));
-      const error = yield* failureOf(
-        askCustom(alice, customLeaf("isOwner", { strict: true }), DOC).pipe(
-          Effect.provide(portsLayer({ CustomPredicate: port.layer })),
-        ),
-      );
-      assert.strictEqual(error?._tag, "CustomPredicateError");
-      if (error === undefined) return;
-      assert.strictEqual(error.name, "isOwner");
-      // `Cause.pretty` of the cause the port actually died with — which carries
-      // the read's span annotations — so it is compared by what it must say
-      // rather than byte for byte against a cause rebuilt here.
-      assert.include(error.reason, "dead");
-      assert.strictEqual(
-        customPredicatePort.defect(["isOwner", alice, undefined, undefined], dying).reason,
-        Cause.pretty(dying),
-      );
-    }));
-
-  it.effect("SignatureHistory", () =>
-    Effect.gen(function* () {
-      const port = scriptedPort(signatureHistoryPort, () => PortReply.die("dead"));
-      const error = yield* failureOf(
-        askSignature(alice, signatureLeaf("approved", undefined, "Resource"), DOC).pipe(
-          Effect.provide(portsLayer({ SignatureHistory: port.layer })),
-        ),
-      );
-      assert.deepStrictEqual(
-        error,
-        signatureHistoryPort.defect([{ subjectId: alice.id, resourceId: doc }], dying),
-      );
-    }));
+  for (const row of rows) it.effect(row.title, () => row.run);
 });
 
 /**
@@ -253,7 +263,7 @@ describe("a read is one body, locally and served (ARCH-47)", () => {
   const spansOfSignature = Effect.gen(function* () {
     const store = scriptedPort(signatureHistoryPort, () => PortReply.answer(signed)).layer;
     const localSpans: Array<Tracer.Span> = [];
-    yield* askSignature(alice, signatureLeaf("approved", "manager", "Resource"), DOC).pipe(
+    yield* readLeaf("evaluate", alice, signatureLeaf("approved", "manager", "Resource"), DOC).pipe(
       Effect.provide(Layer.mergeAll(portsLayer({ SignatureHistory: store }), collectingTracer(localSpans))),
     );
     const servedSpans: Array<Tracer.Span> = [];
@@ -343,14 +353,14 @@ describe("a local read equals a served read, port by port (ARCH-47)", () => {
       {
         name: "readAttribute under evaluate",
         interpreter: "evaluate",
-        local: readAttribute("evaluate", alice, attributeLeaf("clearance")),
+        local: readLeaf("evaluate", alice, attributeLeaf("clearance"), undefined),
         served: [aliceId, "clearance"],
         answer: SECRET,
       },
       {
         name: "readAttribute under toPredicate",
         interpreter: "toPredicate",
-        local: readAttribute("toPredicate", alice, attributeLeaf("clearance")),
+        local: readLeaf("toPredicate", alice, attributeLeaf("clearance"), undefined),
         served: [aliceId, "clearance"],
         answer: SECRET,
       },
@@ -359,21 +369,21 @@ describe("a local read equals a served read, port by port (ARCH-47)", () => {
       {
         name: "askActed, scope Any, under evaluate",
         interpreter: "evaluate",
-        local: askActed("evaluate", alice, actedLeaf("approved", "Any"), undefined),
+        local: readLeaf("evaluate", alice, actedLeaf("approved", "Any"), undefined),
         served: [{ subjectId: aliceId, event: "approved", resourceId: undefined }],
         answer: "Acted",
       },
       {
         name: "askActed, scope Any, under toPredicate",
         interpreter: "toPredicate",
-        local: askActed("toPredicate", alice, actedLeaf("approved", "Any"), undefined),
+        local: readLeaf("toPredicate", alice, actedLeaf("approved", "Any"), undefined),
         served: [{ subjectId: aliceId, event: "approved", resourceId: undefined }],
         answer: "Acted",
       },
       {
         name: "askActed, scope Resource",
         interpreter: "evaluate",
-        local: askActed("evaluate", alice, actedLeaf("approved", "Resource"), DOC),
+        local: readLeaf("evaluate", alice, actedLeaf("approved", "Resource"), DOC),
         served: [{ subjectId: aliceId, event: "approved", resourceId: doc }],
         answer: "Acted",
       },
@@ -382,7 +392,7 @@ describe("a local read equals a served read, port by port (ARCH-47)", () => {
       {
         name: "askRelationship",
         interpreter: "evaluate",
-        local: askRelationship(alice, relationshipLeaf("owner", 2), DOC),
+        local: readLeaf("evaluate", alice, relationshipLeaf("owner", 2), DOC),
         served: [{ subjectId: aliceId, relation: "owner", resourceId: doc, depth: 2 }],
         answer: "Related",
       },
@@ -391,7 +401,7 @@ describe("a local read equals a served read, port by port (ARCH-47)", () => {
       {
         name: "askCustom",
         interpreter: "evaluate",
-        local: askCustom(alice, customLeaf("isOwner", { strict: true }), DOC),
+        local: readLeaf("evaluate", alice, customLeaf("isOwner", { strict: true }), DOC),
         served: ["isOwner", alice, { id: "doc-1" }, { strict: true }],
         answer: true,
       },
@@ -400,7 +410,7 @@ describe("a local read equals a served read, port by port (ARCH-47)", () => {
       {
         name: "askSignature, scope Any",
         interpreter: "evaluate",
-        local: askSignature(alice, signatureLeaf("approved", "manager", "Any"), undefined),
+        local: readLeaf("evaluate", alice, signatureLeaf("approved", "manager", "Any"), undefined),
         served: [
           { subjectId: aliceId, resourceId: undefined, meaning: "approved", signerRole: "manager" },
         ],
@@ -409,7 +419,7 @@ describe("a local read equals a served read, port by port (ARCH-47)", () => {
       {
         name: "askSignature, scope Resource",
         interpreter: "evaluate",
-        local: askSignature(alice, signatureLeaf("approved", "manager", "Resource"), DOC),
+        local: readLeaf("evaluate", alice, signatureLeaf("approved", "manager", "Resource"), DOC),
         served: [{ subjectId: aliceId, resourceId: doc, meaning: "approved", signerRole: "manager" }],
         answer: signed,
       },
@@ -576,7 +586,7 @@ describe("a missing resource id still leaves its question on the span (D-07)", (
       name: "askActed",
       span: decisionHistoryPort.span,
       asked: "approved",
-      read: askActed("evaluate", alice, actedLeaf("approved", "Resource"), undefined),
+      read: readLeaf("evaluate", alice, actedLeaf("approved", "Resource"), undefined),
       question: {
         "qadi.subject_id": "alice",
         "qadi.event": "approved",
@@ -588,7 +598,7 @@ describe("a missing resource id still leaves its question on the span (D-07)", (
       name: "askRelationship",
       span: relationshipResolverPort.span,
       asked: "owner",
-      read: askRelationship(alice, relationshipLeaf("owner", 2), undefined),
+      read: readLeaf("evaluate", alice, relationshipLeaf("owner", 2), undefined),
       question: {
         "qadi.subject_id": "alice",
         "qadi.relation": "owner",
@@ -600,7 +610,7 @@ describe("a missing resource id still leaves its question on the span (D-07)", (
       name: "askSignature",
       span: signatureHistoryPort.span,
       asked: "approved",
-      read: askSignature(alice, signatureLeaf("approved", "manager", "Resource"), undefined),
+      read: readLeaf("evaluate", alice, signatureLeaf("approved", "manager", "Resource"), undefined),
       question: {
         "qadi.subject_id": "alice",
         "qadi.meaning": "approved",
@@ -686,8 +696,11 @@ describe("a scoped read reaches its port only with the id its leaf's scope calls
     const reads: ReadonlyArray<
       readonly [string, (resource: Record<string, unknown> | undefined) => Effect.Effect<unknown, unknown, PortServices>]
     > = [
-      ["askActed", (resource) => askActed("evaluate", alice, actedLeaf("approved", scope), resource)],
-      ["askSignature", (resource) => askSignature(alice, signatureLeaf("approved", "manager", scope), resource)],
+      ["askActed", (resource) => readLeaf("evaluate", alice, actedLeaf("approved", scope), resource)],
+      [
+        "askSignature",
+        (resource) => readLeaf("evaluate", alice, signatureLeaf("approved", "manager", scope), resource),
+      ],
     ];
     for (const [name, ask] of reads) {
       it.effect(`${name} at ${scope} scope`, () =>
@@ -730,7 +743,7 @@ describe("readAttribute consults the resolver only for a key the subject does no
     Effect.gen(function* () {
       const subject = makeSubject({ id: "u-1", roles: [], permissions: [], attributes });
       const port = scriptedPort(attributeResolverPort, () => PortReply.answer("resolved"));
-      const value = yield* readAttribute("evaluate", subject, attributeLeaf(name)).pipe(
+      const value = yield* readLeaf("evaluate", subject, attributeLeaf(name), undefined).pipe(
         Effect.provide(portsLayer({ AttributeResolver: port.layer })),
       );
       return { subject, value, calls: port.calls };

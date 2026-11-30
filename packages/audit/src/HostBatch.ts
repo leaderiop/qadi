@@ -10,19 +10,28 @@
  */
 import * as Data from "effect/Data";
 import * as Result from "effect/Result";
+import { isCodecMade } from "./AuditEntry.ts";
 import type { AuditEntry } from "./AuditEntry.ts";
-import { isCodecMade } from "./CodecMade.ts";
-import type { RowsRefusalCases } from "./CodecMade.ts";
 
 /**
  * Why a `now` is refused: it is not a finite number.
  *
- * Stated once, beside the check that answers it, and shared into both public refusal unions as `RowsRefusalCases` is,
- * so a `now` is refused in one place and by one reading of "finite".
+ * This step states the two refusal fragments every function that takes a batch shares, the `now` fragment and the
+ * rows fragment, beside the checks that answer them. Each is spread into both public refusal unions
+ * (`ArchiveInputRefusal`, `RetentionInputRefusal`), so a `now` and a list of rows are each refused in one place by one
+ * reading.
  */
 export type NowRefusalCases = {
   /** `now` is not a finite number; `value` is what was given. */
   readonly NowNotFinite: { readonly value: unknown };
+};
+
+/** Why a host's rows are refused: `entries` is not a list, or an entry is not a row the codec made. */
+export type RowsRefusalCases = {
+  /** `entries` is not a list; `value` is what was given. */
+  readonly EntriesNotAList: { readonly value: unknown };
+  /** The entry at `index` is not a row the codec made. */
+  readonly EntryNotMadeByCodec: { readonly index: number };
 };
 
 type NowRefusal = Data.TaggedEnum<NowRefusalCases>;
@@ -66,15 +75,6 @@ export interface AdmittedBatch<Terms> {
 }
 
 /**
- * Whether `entry` is a row the codec made, read as the row type: the question the step asks of each entry.
- *
- * `CodecMade.ts` records only the rows the codec makes, and the codec makes only `AuditEntry`s, so membership is the
- * evidence for the narrowing. The guard is here, not beside the record, because the record cannot name the row type:
- * `AuditEntry.ts` imports it to fill it.
- */
-const isCodecMadeRow = (entry: unknown): entry is AuditEntry => isCodecMade(entry);
-
-/**
  * Admits `entries` as rows the codec made, or says why not, checking each entry as it reads it.
  *
  * A value that is not a list, or a list whose `length` is not a number (only a proxy can answer one), is refused as
@@ -96,7 +96,7 @@ export const admitRows = (entries: unknown): Result.Result<AdmittedRows, RowsRef
   const taken: Array<AuditEntry> = [];
   for (let index = 0; index < length; index += 1) {
     const entry: unknown = entries[index];
-    if (!isCodecMadeRow(entry)) {
+    if (!isCodecMade(entry)) {
       return Result.fail(EntryNotMadeByCodec({ index }));
     }
     taken.push(entry);

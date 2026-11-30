@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-06                                    |
-> | Revision       | 1.30                                            |
+> | Revision       | 1.33                                            |
 > | Effective Date | 2026-10-05                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.30 (2026-11-29): BEH-QD-847: a bigint too long for the limit is refused by its size before its decimal text is written, in the walk and in the question key's encoder (ADR-QD-221, CCR-QD-501)<br>1.29 (2026-11-29): BEH-QD-847: a Set or Map whose size is not the number of members its iterator yields is refused Unkeyable, the question key's fast path handing it to the walk (ADR-QD-221, CCR-QD-501)<br>1.28 (2026-11-29): BEH-QD-847: the question key's fast path answers only where the walk would key the same value to the same text, and the key succeeds only when its text fits, so a container whose claimed length or size is over the bound may be refused (code review, ADR-QD-221, CCR-QD-501)<br>1.27 (2026-11-29): BEH-QD-847: a key name is not written before the budget has room for its own length, an array length is coerced by ToNumber so a bigint is Unreadable, a Date is refused when its own getTime or toISOString disagrees with its intrinsic time, and a changing own-key listing is named a residual (ADR-QD-221, CCR-QD-501)<br>1.26 (2026-11-29): BEH-QD-847: a key name is counted with its escapes, own keys are listed once, an array length is taken as ToLength takes it, arrays and objects close without copying their children, a Set or Map nest costs O(PORT_KEY_BOUND x its depth) as ADR-QD-221 measures, the no-abort requirement names its residuals, and a Date whose time is not a number is refused (code review, ADR-QD-221, CCR-QD-501)<br>1.25 (2026-11-29): BEH-QD-409, BEH-QD-410 and BEH-QD-440 hold within PORT_KEY_BOUND and name requestKey and the TooLarge refusal; BEH-QD-847 added: a port request key over its bound refuses in time proportional to the bound (ADR-QD-221, CCR-QD-501)<br>1.24 (2026-11-23): BEH-QD-716's Pinned-by list names the rows that pin each guarded field's refusal (code review, CCR-QD-468)<br>1.23 (2026-11-23): BEH-QD-410 and BEH-QD-716: the absent member is stated as unreadable or refused by its schema, and an unreadable site keeps the acted leaf's event (code review iteration 2 IN-02, ADR-QD-189, CCR-QD-468)<br>1.22 (2026-11-23): BEH-QD-410 and BEH-QD-716: the refusal covers the list of rows, which is read through readRows (code review iteration 2 WR-01, ADR-QD-189, CCR-QD-468)<br>1.21 (2026-11-23): BEH-QD-410 and BEH-QD-716: the absent member and the cause stated for a value the key admits (code review WR-02, ADR-QD-189, CCR-QD-468)<br>1.20 (2026-11-23): BEH-QD-410, BEH-QD-716 and BEH-QD-717: a row, a site subject or a site resource that throws is a typed refusal, through one guarded read (code review WR-01, ADR-QD-189, CCR-QD-468)<br>1.19 (2026-11-23): BEH-QD-717: one check, requireResourceId, that a resource-scoped request has its id, called by readScoped and both judgements (code review WR-03, ADR-QD-189, CCR-QD-468)<br>1.18 (2026-11-23): BEH-QD-716 and BEH-QD-717: the fixture judgements and their one lookup; BEH-QD-410 names the history fixture and the judgements as consumers of the key and notes that the refusal is total (ARCH-123, ADR-QD-189, CCR-QD-468)<br>1.17 (2026-11-22): BEH-QD-681: the one rule covers every value a caller's code threw and every `Cause.pretty` call, and names its exceptions (code review IN-02, ADR-QD-182, CCR-QD-461)<br>1.16 (2026-11-22): BEH-QD-681 and BEH-QD-682: one total rule for a caught value or a cause, and the conversions stated as total; the custom predicate defect through causeMessage (ADR-QD-182, CCR-QD-461)<br>1.15 (2026-11-18): BEH-QD-609 (ARCH-101, CCR-QD-445)<br>1.14 (2026-11-18): BEH-QD-604 added: attributeResolverFromRecord answers undefined for a name its table does not own (ARCH-100, CCR-QD-444)<br>1.13 (2026-11-12): BEH-QD-501..503: one evaluation environment that states its shadowing (ARCH-81, ADR-QD-146, CCR-QD-424)<br>1.12 (2026-11-12): EvaluationServices is declared in EvaluationServices.ts (ARCH-80, CCR-QD-423)<br>1.11 (2026-11-11): the PortDescription listing gains asks and its request and asks type parameters (ARCH-70, ADR-QD-134, CCR-QD-412)<br>1.10 (2026-11-11): BEH-QD-409's key law reads over a derived port's wire question; BEH-QD-440 (a derived port states no key and no defect) and BEH-QD-441 (a port's question and span question name every member) (ARCH-69, CCR-QD-411)<br>1.9 (2026-11-10): BEH-QD-409 (a request key agrees with Equal over its domain) and BEH-QD-410 (a request the key refuses fails closed); BEH-QD-310's replyTable requirement matches by key text and fails a refused request with the port's typed error (ARCH-65, CCR-QD-407)<br>1.8 (2026-10-05): BEH-QD-043's listing gains `CustomPredicateNone` and `SignatureHistoryNone`, which it had omitted since both ports shipped, and states that each port's default is derived from its description's `none`; BEH-QD-308 (every port has the standard wrapper set), BEH-QD-309 (an environment names only what it overrides) and BEH-QD-310 (a port can be scripted) added (ADR-QD-094, CCR-QD-177)<br>1.7 (2026-10-05): BEH-QD-045's reason table is built from the matcher's `Verdict` — an `Eq` or `Dominates` against an unresolved reference reads "has no reference value to compare against" (only `Neq` did), and a value the matcher cannot compare reads "is not a value this matcher can compare" (ADR-QD-091, CCR-QD-173)<br>1.6 (2026-09-19): BEH-QD-044 gained a normative "Trust model" paragraph — `CurrentSubject`'s provenance and what the evaluator does and does not re-verify had no single stated answer anywhere in `spec/` (WD-05)<br>1.5 (2026-09-07): BEH-QD-045's denial reads corrected — "no relationship resolver is wired" claimed a fact only true of `RelationshipResolverNever`, when a wired resolver may answer `"Unknown"` too; the sentence no longer names wiring as the cause (issue 45, CCR-QD-114)<br>1.4 (2026-09-06): BEH-QD-042's table brought current — `CustomPredicate`, `SignatureHistory` and `DecisionSink` had been wired since ADR-QD-055/CCR-QD-087/ADR-QD-044 without ever reaching this table; "the six services, five required" corrected to nine and seven, matching `EvaluationServices` in `Evaluate.ts`. The website's `services-resolvers.md` had already said nine/seven and linked here for "the full service list", landing readers on a table that contradicted the page that sent them (CCR-QD-103)<br>1.3 (2026-08-23): `RelationshipResolver` is three-valued, for the sentence rather than the verdict; BEH-QD-045 added (ADR-QD-040, INV-QD-029, CCR-QD-055)<br>1.2 (2026-07-26): The sixth service, `DecisionCache`; the optionality that hid it recorded (CCR-QD-034)<br>1.0 (2026-07-25): Initial release (CCR-QD-001) |
+> | Change History | 1.33 (2026-11-30): BEH-QD-835 new: a fixture judgement asks its port with the members it read and builds no leaf copy; BEH-QD-821's listing restated (ARCH-146, ADR-QD-212, CCR-QD-491)<br>1.32 (2026-11-29): BEH-QD-827 new: a scoped read or judgement whose leaf's name is not a string fails with a MissingResourceId without relation; BEH-QD-410's note, BEH-QD-716, BEH-QD-717 and BEH-QD-824 restated for the keyed read and the name stated once (ARCH-145, ADR-QD-211, CCR-QD-490)<br>1.31 (2026-11-28): BEH-QD-821 to BEH-QD-825 new; BEH-QD-410, BEH-QD-716 and BEH-QD-717 restated in place for the outcome judgements and the signature row (ARCH-144, ADR-QD-210, CCR-QD-489)<br>1.30 (2026-11-29): BEH-QD-847: a bigint too long for the limit is refused by its size before its decimal text is written, in the walk and in the question key's encoder (ADR-QD-221, CCR-QD-501)<br>1.29 (2026-11-29): BEH-QD-847: a Set or Map whose size is not the number of members its iterator yields is refused Unkeyable, the question key's fast path handing it to the walk (ADR-QD-221, CCR-QD-501)<br>1.28 (2026-11-29): BEH-QD-847: the question key's fast path answers only where the walk would key the same value to the same text, and the key succeeds only when its text fits, so a container whose claimed length or size is over the bound may be refused (code review, ADR-QD-221, CCR-QD-501)<br>1.27 (2026-11-29): BEH-QD-847: a key name is not written before the budget has room for its own length, an array length is coerced by ToNumber so a bigint is Unreadable, a Date is refused when its own getTime or toISOString disagrees with its intrinsic time, and a changing own-key listing is named a residual (ADR-QD-221, CCR-QD-501)<br>1.26 (2026-11-29): BEH-QD-847: a key name is counted with its escapes, own keys are listed once, an array length is taken as ToLength takes it, arrays and objects close without copying their children, a Set or Map nest costs O(PORT_KEY_BOUND x its depth) as ADR-QD-221 measures, the no-abort requirement names its residuals, and a Date whose time is not a number is refused (code review, ADR-QD-221, CCR-QD-501)<br>1.25 (2026-11-29): BEH-QD-409, BEH-QD-410 and BEH-QD-440 hold within PORT_KEY_BOUND and name requestKey and the TooLarge refusal; BEH-QD-847 added: a port request key over its bound refuses in time proportional to the bound (ADR-QD-221, CCR-QD-501)<br>1.24 (2026-11-23): BEH-QD-716's Pinned-by list names the rows that pin each guarded field's refusal (code review, CCR-QD-468)<br>1.23 (2026-11-23): BEH-QD-410 and BEH-QD-716: the absent member is stated as unreadable or refused by its schema, and an unreadable site keeps the acted leaf's event (code review iteration 2 IN-02, ADR-QD-189, CCR-QD-468)<br>1.22 (2026-11-23): BEH-QD-410 and BEH-QD-716: the refusal covers the list of rows, which is read through readRows (code review iteration 2 WR-01, ADR-QD-189, CCR-QD-468)<br>1.21 (2026-11-23): BEH-QD-410 and BEH-QD-716: the absent member and the cause stated for a value the key admits (code review WR-02, ADR-QD-189, CCR-QD-468)<br>1.20 (2026-11-23): BEH-QD-410, BEH-QD-716 and BEH-QD-717: a row, a site subject or a site resource that throws is a typed refusal, through one guarded read (code review WR-01, ADR-QD-189, CCR-QD-468)<br>1.19 (2026-11-23): BEH-QD-717: one check, requireResourceId, that a resource-scoped request has its id, called by readScoped and both judgements (code review WR-03, ADR-QD-189, CCR-QD-468)<br>1.18 (2026-11-23): BEH-QD-716 and BEH-QD-717: the fixture judgements and their one lookup; BEH-QD-410 names the history fixture and the judgements as consumers of the key and notes that the refusal is total (ARCH-123, ADR-QD-189, CCR-QD-468)<br>1.17 (2026-11-22): BEH-QD-681: the one rule covers every value a caller's code threw and every `Cause.pretty` call, and names its exceptions (code review IN-02, ADR-QD-182, CCR-QD-461)<br>1.16 (2026-11-22): BEH-QD-681 and BEH-QD-682: one total rule for a caught value or a cause, and the conversions stated as total; the custom predicate defect through causeMessage (ADR-QD-182, CCR-QD-461)<br>1.15 (2026-11-18): BEH-QD-609 (ARCH-101, CCR-QD-445)<br>1.14 (2026-11-18): BEH-QD-604 added: attributeResolverFromRecord answers undefined for a name its table does not own (ARCH-100, CCR-QD-444)<br>1.13 (2026-11-12): BEH-QD-501..503: one evaluation environment that states its shadowing (ARCH-81, ADR-QD-146, CCR-QD-424)<br>1.12 (2026-11-12): EvaluationServices is declared in EvaluationServices.ts (ARCH-80, CCR-QD-423)<br>1.11 (2026-11-11): the PortDescription listing gains asks and its request and asks type parameters (ARCH-70, ADR-QD-134, CCR-QD-412)<br>1.10 (2026-11-11): BEH-QD-409's key law reads over a derived port's wire question; BEH-QD-440 (a derived port states no key and no defect) and BEH-QD-441 (a port's question and span question name every member) (ARCH-69, CCR-QD-411)<br>1.9 (2026-11-10): BEH-QD-409 (a request key agrees with Equal over its domain) and BEH-QD-410 (a request the key refuses fails closed); BEH-QD-310's replyTable requirement matches by key text and fails a refused request with the port's typed error (ARCH-65, CCR-QD-407)<br>1.8 (2026-10-05): BEH-QD-043's listing gains `CustomPredicateNone` and `SignatureHistoryNone`, which it had omitted since both ports shipped, and states that each port's default is derived from its description's `none`; BEH-QD-308 (every port has the standard wrapper set), BEH-QD-309 (an environment names only what it overrides) and BEH-QD-310 (a port can be scripted) added (ADR-QD-094, CCR-QD-177)<br>1.7 (2026-10-05): BEH-QD-045's reason table is built from the matcher's `Verdict` — an `Eq` or `Dominates` against an unresolved reference reads "has no reference value to compare against" (only `Neq` did), and a value the matcher cannot compare reads "is not a value this matcher can compare" (ADR-QD-091, CCR-QD-173)<br>1.6 (2026-09-19): BEH-QD-044 gained a normative "Trust model" paragraph — `CurrentSubject`'s provenance and what the evaluator does and does not re-verify had no single stated answer anywhere in `spec/` (WD-05)<br>1.5 (2026-09-07): BEH-QD-045's denial reads corrected — "no relationship resolver is wired" claimed a fact only true of `RelationshipResolverNever`, when a wired resolver may answer `"Unknown"` too; the sentence no longer names wiring as the cause (issue 45, CCR-QD-114)<br>1.4 (2026-09-06): BEH-QD-042's table brought current — `CustomPredicate`, `SignatureHistory` and `DecisionSink` had been wired since ADR-QD-055/CCR-QD-087/ADR-QD-044 without ever reaching this table; "the six services, five required" corrected to nine and seven, matching `EvaluationServices` in `Evaluate.ts`. The website's `services-resolvers.md` had already said nine/seven and linked here for "the full service list", landing readers on a table that contradicted the page that sent them (CCR-QD-103)<br>1.3 (2026-08-23): `RelationshipResolver` is three-valued, for the sentence rather than the verdict; BEH-QD-045 added (ADR-QD-040, INV-QD-029, CCR-QD-055)<br>1.2 (2026-07-26): The sixth service, `DecisionCache`; the optionality that hid it recorded (CCR-QD-034)<br>1.0 (2026-07-25): Initial release (CCR-QD-001) |
 
 ---
 
@@ -461,6 +461,11 @@ identity ([ADR-QD-094](../decisions/094-a-port-is-described-once.md)).
 
 > **Invariant:** [INV-QD-280](../invariants.md#inv-qd-280-a-request-key-is-equals-text)
 
+> **Amended in CCR-QD-489 (ARCH-144, 2026-11-28).** The requirement named the fixture judgements `signatureAnswerFromSignatures` and
+> `actedAnswerFromEvents`. They are `signatureOutcomeFromSignatures` and `actedOutcomeFromEvents` and answer the leaf's row
+> outcome; what the requirement asks, that a refusal fails the request with the port's own typed error, moved in no word
+> ([ADR-QD-210](../decisions/210-the-signature-answer-goes-into-the-one-verdict-row.md)).
+
 ```ts
 export type UnkeyableKind = "function" | "symbol" | "symbol-key" | "instance";
 export type KeyRefusal =
@@ -484,8 +489,8 @@ REQUIREMENT: A request holding a value outside the key's domain — a cycle, a
 REQUIREMENT: Every consumer of a key MUST fail closed on a refusal: `replyTable`,
              the signature fixture (`signatureHistoryFromSignatures`), the
              history fixture (`decisionHistoryFromEvents`) and the two fixture
-             judgements (`signatureAnswerFromSignatures`,
-             `actedAnswerFromEvents`) MUST fail the request with the port's own
+             judgements (`signatureOutcomeFromSignatures`,
+             `actedOutcomeFromEvents`) MUST fail the request with the port's own
              typed error, whose cause is `describeKeyRefusal`'s sentence;
              devtools' capture MUST pass the request to the live port
              unrecorded, whatever the refusal (a `TooLarge` one included, so a
@@ -501,14 +506,29 @@ From typed input the signature fixture sees a refusal only for a string past
 `PORT_KEY_BOUND`, since its key is two strings and a requirement and none of the
 other kinds is reachable; the rest of its branch is kept for an untyped caller.
 
+> **Amended in CCR-QD-490 (ARCH-145, 2026-11-29).** The second sentence of the note below said "Every value a request member, the
+> list of fixture rows, a fixture row, a site subject or a site resource holds that reaches one of these consumers fails typed, never
+> a throw and never an answer, and that includes a `null` or `undefined` row, a getter that throws and a proxy whose trap throws, a
+> list that is a revoked proxy and a `length` that throws: the list and each field are read through one guarded read
+> (`readGuarded`, `readRows`, `PortKey.ts`), so what was thrown is a `KeyRefusal.Unreadable` and its sentence names the field."
+> The totality covers the leaf's name too: a name that is not a string fails as a `MissingResourceId` with no `relation`
+> ([ADR-QD-211](../decisions/211-one-leaf-read-keyed-by-leaf-tag.md)). Each judgement reads the leaf first, once, each member
+> through its own guarded read, and reads the site only once the leaf is read, so a leaf member that throws is named as that member
+> (`leaf.event`, `leaf.scope`, `leaf.meaning`, `leaf.signerRole`), never as the site, and the error carries no member a request would
+> have named; a site that throws is named as the site, and the acted error keeps the leaf's `event`. Pinned by
+> `packages/core/test/ActedLeafEvent.test.ts` ("an acted leaf whose event getter throws") and
+> `packages/core/test/FixtureJudgementLeaf.test.ts` ("a fixture judgement over a leaf whose member getter throws").
+
 > **Note (2026-11-23, ADR-QD-189):** the refusal is total. Every value a request
-> member, the list of fixture rows, a fixture row, a site subject or a site resource
-> holds that reaches one of these consumers fails typed, never a throw and never an
-> answer, and that includes a `null` or `undefined` row, a getter that throws and a
-> proxy whose trap throws, a list that is a revoked proxy and a `length` that throws:
-> the list and each field are read through one guarded read (`readGuarded`,
-> `readRows`, `PortKey.ts`), so what was
-> thrown is a `KeyRefusal.Unreadable` and its sentence names the field. A site is read
+> member, the list of fixture rows, a fixture row, a site subject, a site resource or a
+> leaf's name holds that reaches one of these consumers fails typed, never a throw and
+> never an answer, and that includes a `null` or `undefined` row, a getter that throws
+> and a proxy whose trap throws, a list that is a revoked proxy and a `length` that
+> throws: the list and each field are read through one guarded read (`readGuarded`,
+> `readRows`, `PortKey.ts`), so what was thrown is a `KeyRefusal.Unreadable` and its
+> sentence names the field, and a leaf's name that is not a string fails as a
+> `MissingResourceId` with no `relation`
+> ([BEH-QD-827](#beh-qd-827-a-scoped-read-or-judgement-whose-leafs-name-is-not-a-string-fails-with-a-missingresourceid-without-relation-never-a-throw-or-a-defect)). A site is read
 > once, where the judgement builds the request, and a subject or resource that throws
 > is named as the site. The port's error leaves absent the member whose request value is
 > unreadable or is refused by its schema (`SignatureHistoryUnavailable.subjectId`,
@@ -540,67 +560,80 @@ other kinds is reachable; the rest of its branch is kept for an untyped caller.
 > **Invariant:** [INV-QD-398](../invariants.md#inv-qd-398-core-states-once-which-signature-or-event-on-file-meets-a-leaf-at-a-site)
 > **See:** [ADR-QD-189](../decisions/189-remedies-asks-core-whether-a-fixture-row-meets-a-signature-or-acted-leaf.md)
 
+> **Amended in CCR-QD-489 (ARCH-144, 2026-11-28).** The judgements were `signatureAnswerFromSignatures` and `actedAnswerFromEvents`,
+> answering `{ matched, onFile }` and `"Acted"` or `"NotActed"`. They are `signatureOutcomeFromSignatures` and
+> `actedOutcomeFromEvents` and answer the row's outcome in a closed union. The listing and the requirements below are restated
+> for the outcome, with the same refusal, missing-id and never-throws clauses, and the two type tests carry the renamed titles
+> ([ADR-QD-210](../decisions/210-the-signature-answer-goes-into-the-one-verdict-row.md)).
+
+> **Amended in CCR-QD-490 (ARCH-145, 2026-11-29).** The two requirements said each judgement answers what `askSignature` or
+> `askActed` answers over the fixture layer, and the paragraph below named the same two reads. They are the signature and acted
+> leaves' reads through `readLeaf`, entries of `LEAF_READS`; what each judgement answers moved in no word ([ADR-QD-211](../decisions/211-one-leaf-read-keyed-by-leaf-tag.md)).
+
 ```ts
-export const signatureAnswerFromSignatures: (
+export const signatureOutcomeFromSignatures: (
   signatures: ReadonlyArray<SignatureInput>,
   leaf: LeafOf["HasSignature"],
   site: ReadSite,
-) => Result.Result<SignatureAnswer, MissingResourceId | SignatureHistoryUnavailable>;
+) => Result.Result<SignatureOutcome, MissingResourceId | SignatureHistoryUnavailable>;
 
-export const actedAnswerFromEvents: (
+export const actedOutcomeFromEvents: (
   events: ReadonlyArray<ActedEventInput>,
   leaf: LeafOf["HasActed"],
   site: ReadSite,
-) => Result.Result<"Acted" | "NotActed", MissingResourceId | DecisionHistoryUnavailable>;
+) => Result.Result<"Held" | "NotPerformed", MissingResourceId | DecisionHistoryUnavailable>;
 ```
 
 ```
-REQUIREMENT: `signatureAnswerFromSignatures(signatures, leaf, site)` MUST answer
-             what `askSignature` answers over
+REQUIREMENT: `signatureOutcomeFromSignatures(signatures, leaf, site)` MUST answer
+             the outcome of what the signature leaf's read (`readLeaf`) answers over
              `signatureHistoryFromSignatures(signatures)` for that leaf at that
-             site, with no Effect: `{ matched, onFile }` by the rule `askSignature`
-             uses. A resource-scoped leaf at a site with no usable resource id MUST
-             fail with `MissingResourceId` before any row is read. A row or a
-             request the key refuses MUST fail with `SignatureHistoryUnavailable`
-             carrying `describeKeyRefusal`'s sentence, with no subject id when the
-             query's own was refused, and MUST NOT answer `matched: false`.
+             site, with no Effect: the outcome `signatureOutcomeOf` gives that
+             list, `Held`, `NoneOnFile` or `NoneMatching`. A resource-scoped leaf at
+             a site with no usable resource id MUST fail with `MissingResourceId`
+             before any row is read. A row or a request the key refuses MUST fail
+             with `SignatureHistoryUnavailable` carrying `describeKeyRefusal`'s
+             sentence, with no subject id when the query's own was refused, and
+             MUST NOT answer `NoneOnFile`.
              It MUST NOT throw, for any value the list of rows, a row, the site's
              subject or the site's resource holds: a list that is a revoked proxy
              or whose `length` throws, a `null` row, a getter or a proxy that
              throws is a refusal naming the list (`signatures`), the field (a row)
              or the site (a subject or resource) and what was thrown.
 
-REQUIREMENT: `actedAnswerFromEvents(events, leaf, site)` MUST answer what
-             `askActed` answers over `decisionHistoryFromEvents(events)` for that
-             leaf at that site, with no Effect: `"Acted"` or `"NotActed"`, never
-             `"Unknown"`, because the fixture is a closed world. It MUST ask the
-             description's own request, so an `Any`-scoped leaf asks about no
-             resource even where the site has one, and a resource-scoped leaf at a
-             site with no usable resource id MUST fail with `MissingResourceId`
-             before any event is read. A row or a request the key refuses MUST fail
-             with `DecisionHistoryUnavailable` carrying `describeKeyRefusal`'s
-             sentence, and MUST NOT answer `"NotActed"`. It MUST NOT throw, for
-             any value the list of events (named `events`), a row, the site's
-             subject or the site's resource holds, as for the signature judgement.
+REQUIREMENT: `actedOutcomeFromEvents(events, leaf, site)` MUST answer the outcome of
+             what the acted leaf's read (`readLeaf`) answers over `decisionHistoryFromEvents(events)` for
+             that leaf at that site, with no Effect: `"Held"` or `"NotPerformed"`,
+             never `"Unknown"` and never `"Performed"`, because the fixture is a
+             closed world and `"Performed"` is the `hasNotActed` row's outcome. It
+             MUST ask the description's own request, so an `Any`-scoped leaf asks
+             about no resource even where the site has one, and a resource-scoped
+             leaf at a site with no usable resource id MUST fail with
+             `MissingResourceId` before any event is read. A row or a request the
+             key refuses MUST fail with `DecisionHistoryUnavailable` carrying
+             `describeKeyRefusal`'s sentence, and MUST NOT answer `"NotPerformed"`.
+             It MUST NOT throw, for any value the list of events (named `events`),
+             a row, the site's subject or the site's resource holds, as for the
+             signature judgement.
 ```
 
-`matched: false` would deny `hasSignature` and grant `not(hasSignature(...))`, and
-`"NotActed"` would grant `hasNotActed`, so a refusal is a typed failure
+`NoneOnFile` would deny `hasSignature` and grant `not(hasSignature(...))`, and
+`"NotPerformed"` would deny `hasActed` and grant `not(hasActed(...))`, so a refusal is a typed failure
 ([INV-QD-007](../invariants.md#inv-qd-007-defaults-fail-closed)). Only an untyped
 caller reaches one, since a typed row or request always has a key, and every
 refusal fails typed for any value the list, the rows or the site hold, never a throw:
 the list, a row's fields and the site are read through one guarded read, and each
 error's member whose value is unreadable or is refused by its schema is absent
-([BEH-QD-410](#beh-qd-410-a-request-the-key-refuses-fails-closed)). `askSignature`
-and `askActed` over the fixture layer answer a row that cannot be read the same
+([BEH-QD-410](#beh-qd-410-a-request-the-key-refuses-fails-closed)). The signature and
+acted reads over the fixture layer answer a row that cannot be read the same
 way, since the layer reads the same lookup; their own site is the evaluation's, and
 only the judgements, which take a site a form built, guard it.
 
 Pinned by `packages/core/test/SignatureHistory.test.ts`
 ("answers as askSignature over the fixture layer does, on every case of the product",
-"a refused fixture row fails as the read does, with the refusal and never matched: false",
+"a refused fixture row fails as the read does, with the refusal and never NoneOnFile",
 "at a Resource site with no id, the missing id is answered before any row is read",
-"a refused query key fails as the read does, with no subject id and never matched: false",
+"a refused query key fails as the read does, with no subject id and never NoneOnFile",
 "fails as SignatureHistoryUnavailable with no subject id and the refusal as its cause, never dying",
 "a fixture row that cannot be read fails every read, naming the field and what was thrown",
 "a row whose subjectId cannot be read is refused naming subjectId",
@@ -630,9 +663,9 @@ Pinned by `packages/core/test/SignatureHistory.test.ts`
 "a list that cannot be read fails every read, naming the list and what was thrown",
 "a row and a site fail with a sentence that names the class generically")
 and the two type tests, `packages/core/test/SignatureHistory.tst.ts`
-("signatureAnswerFromSignatures answers a SignatureAnswer or exactly its two failures") and
+("signatureOutcomeFromSignatures answers a SignatureOutcome or exactly its two failures") and
 `packages/core/test/DecisionHistory.tst.ts`
-("actedAnswerFromEvents answers Acted or NotActed, or fails as the history read fails").
+("actedOutcomeFromEvents answers Held or NotPerformed, or fails as the history read fails").
 The compiler holds the result types through the type tests; the tests hold the
 agreement and the refusals.
 
@@ -641,17 +674,32 @@ agreement and the refusals.
 > **Invariant:** [INV-QD-398](../invariants.md#inv-qd-398-core-states-once-which-signature-or-event-on-file-meets-a-leaf-at-a-site)
 > **See:** [ADR-QD-189](../decisions/189-remedies-asks-core-whether-a-fixture-row-meets-a-signature-or-acted-leaf.md)
 
+> **Amended in CCR-QD-489 (ARCH-144, 2026-11-28).** The requirement said `askSignature` and `signatureAnswerFromSignatures` built
+> `{ matched, onFile }` with one rule, `signatureAnswerOf`. `askSignature` answers the port's own list and no answer is built:
+> the one rule is the row `signatureOutcomeOf`, which turns a signature list into an outcome for the walk and for
+> `signatureOutcomeFromSignatures` alike ([ADR-QD-210](../decisions/210-the-signature-answer-goes-into-the-one-verdict-row.md)).
+
+> **Amended in CCR-QD-490 (ARCH-145, 2026-11-29).** The first requirement named the list `askSignature` answers; it is the list
+> the signature leaf's read through `readLeaf` answers. The second requirement said "`readScoped` and both judgements MUST decide
+> that a resource-scoped request has no resource id with one function, `requireResourceId` in `ScopedLeaf.ts`, and MUST fail with
+> the `MissingResourceId` it returns, so no second copy of the check or of the error remains." The one check takes the port
+> description's `ScopedName` and reads the name there, so no copy of the name remains either, and the `MissingResourceId` it
+> returns has no `relation` when the name is not a string ([ADR-QD-211](../decisions/211-one-leaf-read-keyed-by-leaf-tag.md)).
+
 ```
 REQUIREMENT: Each fixture's layer and its judgement MUST read one module-private
-             lookup, keyed by its port's `key`, and `askSignature` and
-             `signatureAnswerFromSignatures` MUST build `{ matched, onFile }` with
-             one rule, `signatureAnswerOf` in `SignatureMatch.ts`, which stays out
-             of the barrel.
+             lookup, keyed by its port's `key`, and the walk, over the list the
+             signature leaf's read (`readLeaf`) answers, and `signatureOutcomeFromSignatures` MUST
+             turn a signature list into an outcome with one rule,
+             `signatureOutcomeOf` in `SignatureMatch.ts`, which stays out of the
+             barrel.
 
 REQUIREMENT: `readScoped` and both judgements MUST decide that a resource-scoped
              request has no resource id with one function, `requireResourceId` in
-             `ScopedLeaf.ts`, and MUST fail with the `MissingResourceId` it
-             returns, so no second copy of the check or of the error remains.
+             `ScopedLeaf.ts`, which takes the port description's `ScopedName`
+             and calls its `leafName` only when the id is missing, and MUST fail
+             with the `MissingResourceId` it returns, so no second copy of the
+             check, of the error or of the name remains.
 ```
 
 A change to scoping or matching reaches both sides. The conformance rows compare
@@ -663,6 +711,198 @@ reads that route on it. Pinned by `packages/core/test/SignatureHistory.test.ts`
 ("answers as askSignature over the fixture layer does, on every case of the product") and
 `packages/core/test/DecisionHistory.test.ts`
 ("answers as askActed over the fixture layer does, on every case of the product").
+
+## BEH-QD-821: A signature leaf's row is a function of the leaf and the signatures on file, in a leaf module
+
+> **Decision:** [ADR-QD-210](../decisions/210-the-signature-answer-goes-into-the-one-verdict-row.md) ·
+> **Scope:** [ADR-QD-167](../decisions/167-each-leafs-answer-becomes-a-verdict-in-one-row.md) ·
+> **Invariant:** [INV-QD-439](../invariants.md#inv-qd-439-no-reader-outside-a-leafs-row-decides-held-for-a-signature-or-acted-leaf)
+
+> **Amended in CCR-QD-491 (ARCH-146, 2026-11-30).** The listing gave the row's leaf as the whole signature leaf,
+> `Extract<LeafPolicy, { readonly _tag: "HasSignature" }>`. It takes a `Pick` of that leaf's `meaning` and `signerRole`, the
+> two members a fixture judgement reads guarded, and a whole leaf is still such a value
+> ([BEH-QD-835](#beh-qd-835-a-fixture-judgement-asks-its-port-with-the-members-it-read-and-builds-no-leaf-copy),
+> [ADR-QD-212](../decisions/212-five-small-facts-each-stated-once-where-it-is-read.md)).
+
+```ts
+export type SignatureOutcome = "Held" | "NoneOnFile" | "NoneMatching";
+export const signatureOutcomeOf: (
+  leaf: Pick<Extract<LeafPolicy, { readonly _tag: "HasSignature" }>, "meaning" | "signerRole">,
+  signatures: ReadonlyArray<Signature>,
+) => SignatureOutcome;
+```
+
+```
+REQUIREMENT: A signature leaf's row MUST answer from the leaf and the list of signatures on file alone: `Held` when some
+             signature meets the leaf's meaning and, when the leaf names a signer role, that role as well, `NoneOnFile`
+             when the list is empty and nothing meets the leaf, and `NoneMatching` when the list holds signatures and none
+             meets it.
+REQUIREMENT: The row MUST live in a module that imports types only, from `Policy.ts` and `Signature.ts`, so that the verdict
+             table, the fixture judgement and the span's projection can each read it without a cycle.
+```
+
+The row is one function of two arguments, and an empty list is not `Held`, whatever the leaf names. The match it reads,
+`signatureMatches`, compares `meaning` and `signerRole` and nothing else, so `signedAt`, `algorithm` and `keyId` stay
+trust-on-presence. `LEAF_VERDICTS.HasSignature` is this function itself, so the table's row takes the leaf and the list and not an
+answer another function built. Decided by `signatureOutcomeOf` in `SignatureMatch.ts`.
+
+Pinned by `packages/core/test/LeafRowAgreement.test.ts` ("every signature row reads as its literal outcome through the port, the
+fixture judgement and the span", "an empty list is none on file and an unmatched one none matching, through each reader") and
+`packages/core/test/LeafNeeds.test.ts` ("answers a relationship, a custom predicate and a signature"). Specified in ADR-QD-210
+(CCR-QD-489).
+
+## BEH-QD-822: An acted leaf's rows are one closed record beside ActedResult, and Unknown is neither wanted nor opposite
+
+> **Decision:** [ADR-QD-210](../decisions/210-the-signature-answer-goes-into-the-one-verdict-row.md) ·
+> **Scope:** [ADR-QD-020](../decisions/020-decision-history-port.md) ·
+> **Invariant:** [INV-QD-439](../invariants.md#inv-qd-439-no-reader-outside-a-leafs-row-decides-held-for-a-signature-or-acted-leaf)
+
+```ts
+export type ActedOutcome = "Held" | "Unknown" | "Performed" | "NotPerformed";
+export const ACTED_ROWS: {
+  readonly HasActed: ActedRow<"NotPerformed">;
+  readonly HasNotActed: ActedRow<"Performed">;
+};
+```
+
+```
+REQUIREMENT: The two acted leaves' rows MUST be one closed record with one row per acted leaf tag, declared beside `ActedResult`
+             in `DecisionHistory.ts`, each built by one maker from the answer it wants and the outcome that opposes it.
+REQUIREMENT: An answer of `Unknown` MUST read as `Unknown` for both polarities, so it is neither held nor the opposing outcome and
+             both `hasActed` and `hasNotActed` deny.
+```
+
+`hasActed` holds on `Acted` and otherwise reads `NotPerformed`; `hasNotActed` holds on `NotActed` and otherwise reads `Performed`;
+`Unknown` is neither wanted answer, so the port stays three-valued and a store that cannot say never grants a negation. The overloads
+sit on the row the maker returns, so an answer that is never `Unknown`, a fixture's, reads as a narrow outcome and needs no cast.
+The rows have no module of their own: the answer type, the rows and the judgement share a module that imports nothing from
+`LeafNeeds.ts`. Decided by `ACTED_ROWS` in `DecisionHistory.ts`.
+
+Pinned by `packages/core/test/LeafRowAgreement.test.ts` ("every acted row reads as its literal outcome through the port and the
+span, and through the fixture judgement where the fixture can answer it", "a store that cannot say is Unknown for both polarities
+and both scopes, through the port and the span") and `packages/core/test/LeafNeeds.test.ts` ("gives the two acted rows opposite
+polarities, and Unknown is never Held (ADR-QD-020)"). Specified in ADR-QD-210 (CCR-QD-489).
+
+## BEH-QD-823: A fixture judgement answers the row's outcome, a closed union, and fails as the port read fails
+
+> **Decision:** [ADR-QD-210](../decisions/210-the-signature-answer-goes-into-the-one-verdict-row.md) ·
+> **Scope:** [ADR-QD-189](../decisions/189-remedies-asks-core-whether-a-fixture-row-meets-a-signature-or-acted-leaf.md) ·
+> **Invariant:** [INV-QD-398](../invariants.md#inv-qd-398-core-states-once-which-signature-or-event-on-file-meets-a-leaf-at-a-site)
+
+```
+REQUIREMENT: `signatureOutcomeFromSignatures` MUST answer the signature row's outcome over the lookup the fixture layer reads, and
+             `actedOutcomeFromEvents` MUST answer the acted row's outcome over its own, so each answers what the port read for
+             that leaf at that site answers, in the row's terms.
+REQUIREMENT: The acted judgement's outcome MUST be `"Held"` or `"NotPerformed"` by its type, because a closed-world fixture never
+             answers `Unknown` and `Performed` is the other polarity's outcome.
+REQUIREMENT: Each judgement MUST fail with exactly the port's own refusal, `MissingResourceId` or its port's unavailable error,
+             where the read fails, and MUST NOT answer an outcome in its place.
+```
+
+A judgement and the layer it mirrors read one module-private lookup and one row, so they cannot answer differently
+([BEH-QD-716](#beh-qd-716-a-fixture-judgement-answers-what-the-port-read-answers),
+[BEH-QD-717](#beh-qd-717-a-fixture-layer-and-its-judgement-read-one-lookup)); this record states what they answer. The two names
+the judgements had before they answered an outcome were unreleased additions and are not kept as aliases. Decided by
+`signatureOutcomeFromSignatures` in `SignatureHistory.ts` and `actedOutcomeFromEvents` in `DecisionHistory.ts`.
+
+Pinned by `packages/core/test/SignatureHistory.test.ts`
+("answers as askSignature over the fixture layer does, on every case of the product"),
+`packages/core/test/DecisionHistory.test.ts`
+("answers as askActed over the fixture layer does, on every case of the product"), `packages/core/test/LeafRowAgreement.test.ts` ("a resource-scoped signature leaf at a site with no id fails with the
+missing id and leaves no matched value", "a resource-scoped acted leaf at a site with no id fails with the missing id and leaves no
+answer, whatever the store would say") and the two type tests of BEH-QD-716. Specified in ADR-QD-210 (CCR-QD-489).
+
+## BEH-QD-824: askSignature hands the walk the port's own answer, and the span says matched and never onFile
+
+> **Decision:** [ADR-QD-210](../decisions/210-the-signature-answer-goes-into-the-one-verdict-row.md) ·
+> **Scope:** [ADR-QD-109](../decisions/109-a-ports-span-is-projected-once-and-every-read-is-one-body.md) ·
+> **Invariant:** [INV-QD-439](../invariants.md#inv-qd-439-no-reader-outside-a-leafs-row-decides-held-for-a-signature-or-acted-leaf)
+
+> **Amended in CCR-QD-490 (ARCH-145, 2026-11-29).** The first requirement and the deciding declaration named `askSignature`. The
+> signature leaf's read is `LEAF_READS`'s `HasSignature` entry, read through `readLeaf`, and it answers the port's own list as the
+> record states; the title keeps the name, since a record's title is its anchor ([ADR-QD-211](../decisions/211-one-leaf-read-keyed-by-leaf-tag.md)).
+
+```
+REQUIREMENT: The signature leaf's read (`LEAF_READS`'s `HasSignature` entry, through `readLeaf`) MUST answer the signatures the
+             port answered, as the port's own list, and MUST NOT build an answer
+             record from them: the walk turns that list into an outcome with the leaf's row.
+REQUIREMENT: The signature span's projection MUST record `qadi.matched`, true exactly when the signature row holds, and MUST NOT
+             record `onFile`, whether the read was served or local.
+```
+
+A pass-through that wrapped the list in a record would be a second place that decides. The span reads the signatures and the
+request's requirement through `signatureMatches`, because a served read makes no row and sees only the wire answer; the span and the
+row are the two readers of the match, and the agreement test holds them to one literal. `onFile` is not a span key and never has
+been, which keeps the count of signatures off the span. Decided by `LEAF_READS`'s `HasSignature` entry in `PortAccess.ts`.
+
+Pinned by `packages/core/test/LeafRowAgreement.test.ts` ("the span says matched exactly when the signature row holds") and
+`packages/core/test/PortRemote.test.ts`. Specified in ADR-QD-210 (CCR-QD-489).
+
+## BEH-QD-825: Remedies reads held through isHeld, never collapses the outcome and keeps every skip reason
+
+> **Decision:** [ADR-QD-210](../decisions/210-the-signature-answer-goes-into-the-one-verdict-row.md) ·
+> **Scope:** [ADR-QD-189](../decisions/189-remedies-asks-core-whether-a-fixture-row-meets-a-signature-or-acted-leaf.md) ·
+> **Invariant:** [INV-QD-439](../invariants.md#inv-qd-439-no-reader-outside-a-leafs-row-decides-held-for-a-signature-or-acted-leaf)
+
+```
+REQUIREMENT: The remedy table MUST read whether a fixture row meets a signature leaf, an acted leaf or a matcher leaf through
+             `isHeld` over the outcome core answers, and through no comparison of its own.
+REQUIREMENT: A refusal from a judgement MUST stay a skip with the refusal as its reason, and an outcome other than held MUST
+             still offer the edit that makes it held; the outcome MUST NOT be collapsed to a boolean before either is decided.
+```
+
+`isHeld(outcome)` is true for `"Held"` only and narrows to it, over the whole `LeafOutcome` union, so a `Verdict` from the matcher
+judgement is a member. The remedy table reads it at three sites, one for each kind of leaf. An acted `Unknown` is never read as
+not held, since the fixture judgement cannot produce it. Decided by `isHeld` in `LeafNeeds.ts`.
+
+Pinned by `packages/core/test/LeafNeeds.test.ts` ("isHeld is true for Held only, and agrees with holds over the five verdicts"),
+`packages/devtools/test/model/Remedies.test.ts` ("stays silent about a signature the fixtures already hold", "offers a signature
+when the fixtures hold a different one", "stays silent about an edge or event the fixtures already list") and
+`packages/devtools/test/model/RemedySignatureConformance.test.ts` and `RemedyActedConformance.test.ts`, which compare the table with
+core's evaluation on a closed product. Specified in ADR-QD-210 (CCR-QD-489).
+
+## BEH-QD-827: A scoped read or judgement whose leaf's name is not a string fails with a MissingResourceId without relation, never a throw or a defect
+
+> **Decision:** [ADR-QD-211](../decisions/211-one-leaf-read-keyed-by-leaf-tag.md) ·
+> **Scope:** [ADR-QD-189](../decisions/189-remedies-asks-core-whether-a-fixture-row-meets-a-signature-or-acted-leaf.md) ·
+> **Invariant:** [INV-QD-442](../invariants.md#inv-qd-442-a-scoped-read-and-its-fixture-judgement-never-throw-or-die-on-the-leafs-name)
+
+```ts
+export function requireResourceId<L>(
+  scoped: ScopedLeaf,
+  resourceId: ResourceId | undefined,
+  named: ScopedName<L>,
+  leaf: L,
+): Result.Result<ResourceId | undefined, MissingResourceId>;
+```
+
+```
+REQUIREMENT: A read of a resource-scoped port, and the acted and signature fixture
+             judgements, for a leaf at `Resource` scope with no usable resource
+             id MUST fail with `MissingResourceId` whatever the leaf's name holds:
+             its `relation` MUST be the name when the name is a string, the empty
+             string included, and MUST be absent when it is not.
+
+REQUIREMENT: Neither MUST throw or die on the leaf's name: for a name that is a
+             number, a symbol, `undefined`, `null` or an object, a judgement MUST
+             answer a `Result` failure and a read a typed failure where the id is
+             missing, and every row with a usable id or at `Any` scope MUST
+             answer as the port answers that name: as it does for a string name
+             where the port's request key reads the name, and with the port's
+             own error where the key refuses it (`DecisionHistoryUnavailable`
+             for an acted leaf named by a symbol).
+```
+
+A policy decoded from JSON holds strings, so only an untyped caller builds such a leaf, and that caller is the one a typed refusal
+protects. The error class is the schema (ADR-QD-060), and its constructor validates, so the member is set only when its schema
+admits the value, the rule [BEH-QD-410](#beh-qd-410-a-request-the-key-refuses-fails-closed) applies to the other two members a
+fixture judgement may leave absent. Decided by `requireResourceId` in `ScopedLeaf.ts`, which builds
+`new MissingResourceId(isName(name) ? { relation: name } : {})` with `isName = Schema.is(Schema.String)`.
+
+Pinned by `packages/core/test/MissingResourceName.test.ts` ("a scoped read and its judgement, under each kind of leaf name": a
+literal row for each scoped tag, scope, site and kind of name, through the read, the judgement and `evaluate`, the rows of a name
+that is not a string titled to end "fails typed with a MissingResourceId without a relation"). Specified in ADR-QD-211
+(CCR-QD-490).
 
 ## BEH-QD-440: A derived port states no key and no defect
 
@@ -1040,6 +1280,64 @@ REQUIREMENT: A port's request key MUST refuse with `Unreadable` and the caught
 `toString` threw escaped the key, the wire encodes and `toJson`, each documented as a
 refusal. [BEH-QD-410](#beh-qd-410-a-request-the-key-refuses-fails-closed)'s refusal
 now holds for every thrown value, and the refusal's text is `thrownMessage`'s.
+
+## BEH-QD-835: A fixture judgement asks its port with the members it read, and builds no leaf copy
+
+> **Decision:** [ADR-QD-212](../decisions/212-five-small-facts-each-stated-once-where-it-is-read.md) ·
+> **Scope:** [ADR-QD-189](../decisions/189-remedies-asks-core-whether-a-fixture-row-meets-a-signature-or-acted-leaf.md) ·
+> **Invariant:** [INV-QD-442](../invariants.md#inv-qd-442-a-scoped-read-and-its-fixture-judgement-never-throw-or-die-on-the-leafs-name)
+
+```ts
+// DecisionHistory.ts, the acted ask
+(leaf: Pick<LeafOf["HasActed"] | LeafOf["HasNotActed"], "event" | "scope">, site: ReadSite) => [query: ActedQuery];
+// SignatureHistory.ts, the signature ask
+(leaf: Pick<LeafOf["HasSignature"], "meaning" | "signerRole" | "scope">, site: ReadSite) => [query: SignatureQuery];
+// SignatureMatch.ts, package-private
+const signatureOutcomeOf: (
+  leaf: Pick<Extract<LeafPolicy, { readonly _tag: "HasSignature" }>, "meaning" | "signerRole">,
+  signatures: ReadonlyArray<Signature>,
+) => SignatureOutcome;
+```
+
+```
+REQUIREMENT: The acted and signature asks, the `leafName` of `decisionHistoryPort` and
+             of `signatureHistoryPort`, and `signatureOutcomeOf` MUST each take exactly
+             the leaf members the fixture judgement reads guarded: the event and the
+             scope for an acted leaf, the meaning, the signer role and the scope for a
+             signature leaf, and the meaning and the signer role for the row.
+REQUIREMENT: `actedOutcomeFromEvents` and `signatureOutcomeFromSignatures` MUST pass
+             their guarded read of the leaf's members to the ask, to `leafName`, to
+             `requireResourceId` and, for a signature, to `signatureOutcomeOf`, and MUST
+             build no copy of the leaf with a literal tag.
+REQUIREMENT: A whole leaf held as a value MUST still be accepted wherever it was,
+             and the public `LeafRequests` MUST NOT change. An object literal that
+             names a member outside the `Pick`, `_tag` or `fields` included, is
+             refused as an excess property, so a caller that wrote the whole leaf
+             inline passes it as a value or drops those members.
+```
+
+The form is closed on purpose: a member an ask starts reading outside its `Pick` does not compile, in the ask's own body, and
+widening the `Pick` to admit it is then a compile error at the judgement's guarded read until that member is guarded too, an
+optional member included: each judgement's record of guarded reads `satisfies` `GuardedMembers` of its ask's parameter, which needs
+every member as a key, where a value lacking an optional member would still fit the `Pick`. An `Omit` of the tag would keep the
+optional `fields`, which no ask reads. A copy that set the tag read it unguarded,
+or carried a literal a mutant could change unseen. `signatureOutcomeOf` stays package-private and its file adds no import, so the
+`signature-row-leaf` rule of `scripts/check-house-style.mjs` holds; `readLeaf`, `LEAF_VERDICTS.HasSignature` and `readScoped` pass
+the whole leaf, because a function over fewer members is assignable where one over the whole leaf is asked for. The emitted types
+of the two exported descriptions widen the parameters of their asks and their `leafName`, and no name moves; the one call they refuse
+that the whole-leaf parameter accepted is a whole leaf written inline as an object literal, refused for its `_tag`. Decided by
+`decisionHistoryPort` in `packages/core/src/DecisionHistory.ts` and `signatureHistoryPort` in
+`packages/core/src/SignatureHistory.ts`, each declared over the same `Pick` as its asks.
+
+Pinned by `packages/core/test/FixtureJudgementMembers.tst.ts` ("the members each fixture judgement asks with": "the acted ask of
+HasActed takes the event and the scope the judgement reads", "the acted ask of HasNotActed takes the event and the scope the
+judgement reads", "the decision-history port names a leaf from the event and the scope the judgement reads", "the signature ask
+takes the meaning, the signer role and the scope the judgement reads", "the signature-history port names a leaf from the
+meaning, the signer role and the scope the judgement reads", "a signature leaf's outcome reads the meaning and the signer role
+alone"), each of which also pins that a whole leaf held as a value is accepted and an object literal naming `_tag` is refused,
+the signature ask's row also pinning that a guarded-read record lacking the optional `signerRole` is refused by `GuardedMembers`,
+and by gate 14 (`node scripts/check-package-install.mjs`), whose packed consumer calls each ask with a value holding
+only those members. Specified in ADR-QD-212 (CCR-QD-491).
 
 ---
 

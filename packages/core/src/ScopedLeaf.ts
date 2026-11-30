@@ -14,20 +14,27 @@
  * (INV-QD-288, ADR-QD-134). `"Any"` is the one wide value; any other value, in the
  * closed union or outside it, is a resource-scoped question (ADR-QD-213).
  * {@link requireResourceId} is the check that a resource-scoped request has its id:
- * `readScoped` (`PortAccess.ts`) and both judgements (`actedAnswerFromEvents`,
- * `signatureAnswerFromSignatures`) call it, so the three cannot disagree on when a
+ * `readScoped` (`PortAccess.ts`) and both judgements (`actedOutcomeFromEvents`,
+ * `signatureOutcomeFromSignatures`) call it, so the three cannot disagree on when a
  * request is missing one or on what that fails as. It builds `MissingResourceId`
- * here, and not through `LeafNeeds.ts`, because that module's type imports of the
- * port modules would close a cycle through them.
+ * here, and not through `LeafNeeds.ts`, because that module's imports of the
+ * port modules would close a cycle through them. The name the error carries is
+ * the port description's own (`ScopedName`), taken by type alone, so this
+ * module imports no port module.
  *
  * Deliberately out of the barrel (AGENTS.md §9): scaffolding for the port
  * modules and `PortAccess.ts`, not importable from outside `@qadi/core`.
  */
 import * as Result from "effect/Result";
+import * as Schema from "effect/Schema";
 import { MissingResourceId } from "./Errors.ts";
 import type { ResourceId } from "./Identity.ts";
+import type { ScopedName } from "./PortDescription.ts";
 import { resourceIdOf } from "./Resource.ts";
 import type { Resource } from "./Resource.ts";
+
+/** Whether a leaf's name is one `MissingResourceId.relation` admits. */
+const isName = Schema.is(Schema.String);
 
 /** A policy leaf that says whether it asks about one resource or the subject alone. */
 interface ScopedLeaf {
@@ -71,30 +78,40 @@ export const scopedResourceIdOf = (
 ): ResourceId | undefined => (isResourceScoped(leaf) ? resourceIdOf(resource) : undefined);
 
 /**
- * The id a request about the leaf's resource carries, or `MissingResourceId` for
- * `relation` when the leaf asks about one resource and the request has none.
+ * The id a request about one resource carries, or `MissingResourceId` naming the
+ * leaf when the request asks about one resource and has none.
  *
- * The `"Any"`-scoped leaf asks about the subject alone, so it needs no id and the
- * answer is `undefined`; every other leaf needs one, and for a leaf whose `scope` is
- * `"Resource"` the answer is the id, so a caller holding one such leaf (`readScoped`)
- * has it without a second test. `relation` is the event, the relation or the meaning the leaf asks.
+ * `scoped` decides whether an id is needed: the `"Any"`-scoped leaf asks about the
+ * subject alone, so it needs no id and the answer is `undefined`; every other leaf
+ * needs one, and for a value whose `scope` is `"Resource"` the answer is the id, so a
+ * caller holding one (`readScoped`) has it without a second test. `named` is the
+ * port's description, whose `leafName` states the event, the relation or the meaning
+ * `leaf` asks about; it is called only when the request is refused, so a request with
+ * its id does no work for the name. The error carries the name exactly when it is a
+ * string, so a leaf an untyped caller built with any other name still fails as
+ * `MissingResourceId`, never as a throw or a defect.
  */
-export function requireResourceId(
-  leaf: { readonly scope: "Resource" },
+export function requireResourceId<L>(
+  scoped: { readonly scope: "Resource" },
   resourceId: ResourceId | undefined,
-  relation: string,
+  named: ScopedName<L>,
+  leaf: L,
 ): Result.Result<ResourceId, MissingResourceId>;
-export function requireResourceId(
-  leaf: ScopedLeaf,
+export function requireResourceId<L>(
+  scoped: ScopedLeaf,
   resourceId: ResourceId | undefined,
-  relation: string,
+  named: ScopedName<L>,
+  leaf: L,
 ): Result.Result<ResourceId | undefined, MissingResourceId>;
-export function requireResourceId(
-  leaf: ScopedLeaf,
+export function requireResourceId<L>(
+  scoped: ScopedLeaf,
   resourceId: ResourceId | undefined,
-  relation: string,
+  named: ScopedName<L>,
+  leaf: L,
 ): Result.Result<ResourceId | undefined, MissingResourceId> {
-  return isResourceScoped(leaf) && resourceId === undefined
-    ? Result.fail(new MissingResourceId({ relation }))
-    : Result.succeed(resourceId);
+  if (isResourceScoped(scoped) && resourceId === undefined) {
+    const name = named.leafName(leaf);
+    return Result.fail(new MissingResourceId(isName(name) ? { relation: name } : {}));
+  }
+  return Result.succeed(resourceId);
 }

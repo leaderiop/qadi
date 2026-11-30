@@ -61,7 +61,8 @@ export interface AttributeResolverShape {
    * broke, which propagates as an evaluation error rather than a denial.
    *
    * An implementation is not required to fail cleanly. `PortAccess.ts`'s
-   * `readAttribute` — the one place either interpreter reads this port —
+   * attribute read (`LEAF_READS.HasAttribute`, through `readLeaf`) — the one
+   * place either interpreter reads this port —
    * catches a defect from this call — a throw, a rejected
    * promise lifted through `Effect.tryPromise`, an `Effect.die` — and
    * converts it into this same `AttributeResolveError`, so a caller wrapping
@@ -71,7 +72,8 @@ export interface AttributeResolverShape {
    * instead is no longer a silent gap in that guarantee.
    *
    * `subjectId` is an arbitrary id, not implicitly `CurrentSubject`'s own
-   * (JF-03) — `PortAccess.ts`'s `readAttribute`, the one call site both
+   * (JF-03) — `PortAccess.ts`'s attribute read, `readLeaf`'s `HasAttribute`
+   * entry, the one call site both
    * `Walk.ts` and `Predicate.ts` reach this through, always passes the
    * subject being evaluated, so neither interpreter ever asks about anyone else, but the
    * parameter's width is real and belongs to a different consumer:

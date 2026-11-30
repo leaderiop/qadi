@@ -21,18 +21,19 @@
 import * as Match from "effect/Match";
 import * as Result from "effect/Result";
 import {
-  actedAnswerFromEvents,
+  actedOutcomeFromEvents,
   effectiveEffect,
   foldMatcherCases,
   foldPolicyCases,
   getByPath,
+  isHeld,
   isSecurityLabel,
   judgeMatcher,
   makeSubjectId,
   permissionKey,
   resourceIdOf,
-  signatureAnswerFromSignatures,
   signatureHistoryPort,
+  signatureOutcomeFromSignatures,
   thrownMessage,
   valueLabel,
 } from "@qadi/core";
@@ -83,18 +84,19 @@ export interface RemedySweep {
  * "Does not already meet" is a **syntactic** check, and deliberately so for
  * roles, permissions and edges: those are set membership, and asking the
  * evaluator would cost one run per candidate to learn what a lookup answers.
- * For events and signatures it is core's answer (`actedAnswerFromEvents`,
- * `signatureAnswerFromSignatures`), because the leaf's scope decides which row
- * answers and that rule is the port's. A check the port refuses is skipped with
- * the port's refusal, never offered a row, and the two agreement tests
- * (`RemedySignatureConformance.test.ts`, `RemedyActedConformance.test.ts`)
- * compare the table with core's evaluation. `remedyEdits` never throws, for any
- * value a signature row, an event row, the list of them, the form's subject or
- * the form's resource holds: a requirement whose form cannot be read is a skip
- * naming what was thrown, whichever kind of requirement it is. Attributes get no
- * such check — a key present with the wrong value is precisely the case worth a
- * row — so a remedy that changes nothing is offered, and the sweep reports it as
- * *no change*. That is a finding too: it says the attribute was never the problem.
+ * For events and signatures it is core's outcome (`actedOutcomeFromEvents`,
+ * `signatureOutcomeFromSignatures`), read through `isHeld`, because the leaf's
+ * scope decides which row answers and that rule is the port's. A check the port
+ * refuses is skipped with the port's refusal, never offered a row, and the two
+ * agreement tests (`RemedySignatureConformance.test.ts`,
+ * `RemedyActedConformance.test.ts`) compare the table with core's evaluation.
+ * `remedyEdits` never throws, for any value a signature row, an event row, the
+ * list of them, the form's subject or the form's resource holds: a requirement
+ * whose form cannot be read is a skip naming what was thrown, whichever kind of
+ * requirement it is. Attributes get no such check — a key present with the wrong
+ * value is precisely the case worth a row — so a remedy that changes nothing is
+ * offered, and the sweep reports it as *no change*. That is a finding too: it says
+ * the attribute was never the problem.
  *
  * **`Not` is not descended into**, and neither is a `Rules` row whose `effect`
  * is `"Deny"`. Satisfying a requirement under a negation, or under a deny row's
@@ -179,7 +181,7 @@ const contextOf = (input: SimulationInput): MatcherContext => ({
  * call it; a wrapper's witness passes through unjudged (see `satisfyingValue`).
  */
 const checked = (node: Matcher, found: Synthesised, context: MatcherContext): Synthesised =>
-  found._tag === "Value" && judgeMatcher(node, found.value, context) !== "Held"
+  found._tag === "Value" && !isHeld(judgeMatcher(node, found.value, context))
     ? cannot("the synthesised value does not satisfy the matcher")
     : found;
 
@@ -367,7 +369,7 @@ const requirementCases: PolicyCases<ReadonlyArray<Requirement>> = {
   HasRelationship: (p) => [{ _tag: "Relationship" as const, relation: p.relation }],
   HasAction: (p) => [{ _tag: "Action" as const, action: p.action }],
   // The node itself goes to core, which answers whether the form's events meet
-  // it at the site (`actedAnswerFromEvents`), so the remedy reads the port's scoping.
+  // it at the site (`actedOutcomeFromEvents`), so the remedy reads the port's scoping.
   HasActed: (p) => [{ _tag: "Acted" as const, leaf: p }],
   // The remedy for "has not acted" is to remove the event, which `singleEdits`
   // already offers for every event the fixtures list.
@@ -594,7 +596,7 @@ const remedyFor: (self: Requirement) => (input: SimulationInput) => Built | unde
           : edit(grant("relationships", edge, `with relationship ${self.relation} on ${resourceId}`));
       },
 
-      // Met is core's answer, so an `Any` leaf is met by the subject's event on any
+      // Met is core's outcome, so an `Any` leaf is met by the subject's event on any
       // resource. A refusal is skipped with `skipReason`. An unmet node needs the
       // site's resource id for its row, because an event record carries one and
       // `Any` widens the question, not the fixture.
@@ -605,11 +607,11 @@ const remedyFor: (self: Requirement) => (input: SimulationInput) => Built | unde
           Result.gen(function* () {
             const site = siteOf(input);
             const rows = fieldOps("history").elements(input);
-            const answer = yield* Result.mapError(
-              actedAnswerFromEvents(rows, leaf, site),
+            const outcome = yield* Result.mapError(
+              actedOutcomeFromEvents(rows, leaf, site),
               skipReason,
             );
-            if (answer === "Acted") return undefined;
+            if (isHeld(outcome)) return undefined;
             const resourceId = resourceIdOf(input.resource);
             if (resourceId === undefined) return yield* Result.fail(NO_RESOURCE_ID);
             const row = { subjectId: site.subject.id, event, resourceId };
@@ -622,7 +624,7 @@ const remedyFor: (self: Requirement) => (input: SimulationInput) => Built | unde
         );
       },
 
-      // Met is core's answer for this node at this site over the form's rows, not
+      // Met is core's outcome for this node at this site over the form's rows, not
       // a restated match. An unmet node is one row whose resource id is the
       // request's own, so the row carries the id exactly when the question does.
       // A failure, a refusal included, is skipped with `skipReason`. The port's
@@ -635,11 +637,11 @@ const remedyFor: (self: Requirement) => (input: SimulationInput) => Built | unde
           Result.gen(function* () {
             const site = siteOf(input);
             const rows = fieldOps("signatures").elements(input);
-            const answer = yield* Result.mapError(
-              signatureAnswerFromSignatures(rows, leaf, site),
+            const outcome = yield* Result.mapError(
+              signatureOutcomeFromSignatures(rows, leaf, site),
               skipReason,
             );
-            if (answer.matched) return undefined;
+            if (isHeld(outcome)) return undefined;
             const [{ resourceId }] = signatureHistoryPort.asks.HasSignature(leaf, site);
             const on = resourceId === undefined ? "" : ` on ${resourceId}`;
             const as = signerRole === undefined ? "" : ` as ${signerRole}`;

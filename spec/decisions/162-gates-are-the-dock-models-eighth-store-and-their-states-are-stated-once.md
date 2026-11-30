@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-162                                   |
-> | Revision       | 1.7                                            |
+> | Revision       | 1.8                                            |
 > | Effective Date | 2026-11-16                                     |
-> | Status         | Accepted — amends ADR-QD-047; applies ADR-QD-152; keeps ADR-QD-053, ADR-QD-080; amended 2026-11-22 (ADR-QD-185: the store count is BEH-QD-700's; the join is a derived store) |
+> | Status         | Accepted — amends ADR-QD-047; applies ADR-QD-152; keeps ADR-QD-053, ADR-QD-080; amended 2026-11-22 (ADR-QD-185: the store count is BEH-QD-700's; the join is a derived store); amended 2026-11-27 (ADR-QD-205: the join reads the feed's registry read through one matcher) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.7 (2026-11-22): note — the 2026-11-22 note says what the store-list test holds (CCR-QD-464)<br>1.6 (2026-11-22): notes — the store is a derived store and the count is BEH-QD-700's (ARCH-119, CCR-QD-464)<br>1.5 (2026-11-16): decision 5: a release that throws is not stated, a failed subscribe is keyed like a failed read, stating a throw is total, configure swaps before it re-merges; the failure copy is one neutral sentence (review iteration 3 IN-01, IN-02, IN-03, IN-05; ARCH-96, CCR-QD-440)<br>1.4 (2026-11-16): decision 5: a configure after a failed watch subscribes again; a silent mend is read at the next announcement, changed poll or configure (review iteration 2 IN-03)<br>1.3 (2026-11-16): decision 5: the same failure is compared by name and message, not by the stack its reason renders (review iteration 2 IN-02)<br>1.2 (2026-11-16): decision 5: releasing the old registry's subscription is guarded and stated, never repeated (review iteration 2 WR-01)<br>1.1 (2026-11-16): decision 5: a registry that throws is stated as GatesView.Failed and its rows make no claim; the first version's rationale was false for react's own registry (review WR-01)<br>1.0 (2026-11-16): Initial release (ARCH-96, CCR-QD-440) |
+> | Change History | 1.8 (2026-11-27): note: the registry's failure rule is the join's Failed arm over the feed's own read (ARCH-139, ADR-QD-205, CCR-QD-484)<br>1.7 (2026-11-22): note — the 2026-11-22 note says what the store-list test holds (CCR-QD-464)<br>1.6 (2026-11-22): notes — the store is a derived store and the count is BEH-QD-700's (ARCH-119, CCR-QD-464)<br>1.5 (2026-11-16): decision 5: a release that throws is not stated, a failed subscribe is keyed like a failed read, stating a throw is total, configure swaps before it re-merges; the failure copy is one neutral sentence (review iteration 3 IN-01, IN-02, IN-03, IN-05; ARCH-96, CCR-QD-440)<br>1.4 (2026-11-16): decision 5: a configure after a failed watch subscribes again; a silent mend is read at the next announcement, changed poll or configure (review iteration 2 IN-03)<br>1.3 (2026-11-16): decision 5: the same failure is compared by name and message, not by the stack its reason renders (review iteration 2 IN-02)<br>1.2 (2026-11-16): decision 5: releasing the old registry's subscription is guarded and stated, never repeated (review iteration 2 WR-01)<br>1.1 (2026-11-16): decision 5: a registry that throws is stated as GatesView.Failed and its rows make no claim; the first version's rationale was false for react's own registry (review WR-01)<br>1.0 (2026-11-16): Initial release (ARCH-96, CCR-QD-440) |
 
 ---
 
@@ -107,6 +107,12 @@ released by its finalizer. ADR-QD-152 is the shape of the vocabulary. No record 
    `questions` store joins the polled questions with `instances()` in one synchronous step, whichever of the two moved,
    keeping its reference when nothing moved. The join is `joinQuestions` in `model/Gates.ts`; the panel renders one
    snapshot and calls neither `gateGroups` nor `instancesAsking`.
+
+> **Note (2026-11-27, ADR-QD-205, CCR-QD-484).** The join reads the feed's own snapshot: `RegistryRead`, `AskedRead` and
+> `GatesSnapshot` are declared in `model/Gates.ts` beside `joinQuestions`, and `joinQuestions` takes a two-member
+> `JoinSources` built by `joinSourcesOf`, which the questions store holds as its key
+> ([ADR-QD-205](./205-the-gates-join-reads-the-feeds-closed-unions.md)).
+
 3. **The dock's `gates` prop takes the registry only, and the feed hands it over** (D-09, D-18). `DevtoolsDock`'s `gates` is
    `GateRegistryLike`, with no array-or-registry union, and `useDevtoolsFeed()` returns the provider's effective registry as
    `gates` (its `gates` prop, else `atoms.gates`), so `<DevtoolsDock {...feed} />` is unchanged. Both are **Breaking**: for
@@ -157,6 +163,13 @@ released by its finalizer. ADR-QD-152 is the shape of the vocabulary. No record 
 
 > **Amended 2026-11-22 (CCR-QD-464).** The join is a derived store, which the registry's publish refreshes through its parents, and the model holds no
 > closed flag: the derived store stops with the model's scope ([ADR-QD-185](./185-the-dock-models-computed-stores-are-derived-stores.md)).
+
+> **Note (2026-11-27, ADR-QD-205, CCR-QD-484).** The rule that a failed registry lists no guard and makes no claim is stated
+> by one arm, the `Failed` arm of `fromRegistry` in `model/Gates.ts`: `instances` is the shared empty constant and every row's
+> `asking` is `undefined`. The join reads the gates feed's `RegistryRead` directly, and a `Failed` read has no `instances`
+> field, so a fresh literal of a registry read carrying guards beside a failure does not compile, and a forged value that
+> carries them still fails closed through the `Failed` arm
+> ([ADR-QD-205](./205-the-gates-join-reads-the-feeds-closed-unions.md)).
 
 ## Consequences
 

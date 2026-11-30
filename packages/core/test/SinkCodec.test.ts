@@ -568,7 +568,6 @@ describe("the wire is untrusted", () => {
       const payloads: ReadonlyArray<unknown> = [
         { _tag: "MissingResource" }, // missing `attribute`
         { _tag: "RelationshipResolveError", relation: "owner" }, // missing `resourceId`/`cause`
-        { _tag: "MissingResourceId" }, // missing `relation`
         { _tag: "DecisionHistoryUnavailable", event: "approved" }, // missing `cause`
         { _tag: "PolicyTooDeep" }, // missing `maxDepth`
         { _tag: "SignatureHistoryUnavailable" }, // missing `cause`
@@ -2739,6 +2738,50 @@ without one",
         if (failure instanceof DecisionHistoryUnavailable) {
           assert.isFalse(Object.hasOwn(failure, "event"));
           assert.strictEqual(failure.cause, "store down");
+        }
+      }),
+  );
+
+  it.effect(
+    "a MissingResourceId with no relation round-trips without one",
+    () =>
+      Effect.gen(function* () {
+        const encoded = jsonOf(
+          new DecisionRecord({
+            evaluationId: "e",
+            at: 0,
+            subjectId: makeSubjectId("u1"),
+            policy: P.hasPermission(read),
+            outcome: new Failed({ error: new MissingResourceId({}) }),
+          }),
+        );
+        const wire = wireErrorOf(encoded);
+        assert.isTrue(Predicate.isObject(wire));
+        if (Predicate.isObject(wire)) assert.isFalse(Object.hasOwn(wire, "relation"));
+
+        // What this codec wrote, and the bare payload a sender with no relation writes.
+        const sent: ReadonlyArray<unknown> = [
+          JSON.parse(JSON.stringify(encoded)),
+          {
+            _tag: "Decision",
+            version: 2,
+            evaluationId: "e",
+            at: 0,
+            subjectId: "u1",
+            policy: P.hasPermission(read),
+            outcome: { _tag: "Failed", error: { _tag: "MissingResourceId" } },
+          },
+        ];
+        for (const input of sent) {
+          const decoded = yield* decodeEffect(input);
+          const failure =
+            decoded._tag === "Decision" && decoded.outcome._tag === "Failed"
+              ? decoded.outcome.error
+              : undefined;
+          assert.instanceOf(failure, MissingResourceId);
+          if (failure instanceof MissingResourceId) {
+            assert.isFalse(Object.hasOwn(failure, "relation"));
+          }
         }
       }),
   );

@@ -17,6 +17,7 @@ import { useDockModel } from "../../src/react/useDockModel.ts";
 import { useScoped } from "../../src/react/useScoped.ts";
 import { gte, hasAttribute } from "@qadi/core";
 import type { DockModel } from "../../src/model/DockModel.ts";
+import type { SimulationSnapshot } from "../../src/model/SimulationSession.ts";
 import { sourceFromRecords } from "../../src/model/Source.ts";
 import { useSimulationSession } from "../../src/react/useSimulationSession.ts";
 import type { UseSimulationSessionInput } from "../../src/react/useSimulationSession.ts";
@@ -140,6 +141,21 @@ describe("useSimulationSession", () => {
     assert.isUndefined(seen[0]);
     assert.isDefined(result.current);
     assert.deepStrictEqual(result.current?.snapshot.sightings, sightings);
+  });
+
+  it("the first pass reads no snapshot and the pass after the session exists reads its snapshot", () => {
+    const seen: Array<SimulationSnapshot | undefined> = [];
+    const { result } = renderHook(() => {
+      const view = useSimulationSession({ sightings });
+      seen.push(view?.snapshot);
+      return view;
+    });
+
+    assert.isUndefined(seen[0]);
+    const view = result.current;
+    assert.isDefined(view);
+    if (view === undefined) return;
+    assert.strictEqual(seen.at(-1), view.session.getSnapshot());
   });
 
   it("seeds the session when its seed prop arrives, and not before", () => {

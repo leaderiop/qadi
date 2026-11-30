@@ -1,8 +1,9 @@
 /**
- * The write side of a gate registry: the types a registry holds, the private
- * writer slot, the store that builds one (`buildGateRegistry`), the one step
- * that brings a guard's wanted registrations, keyed by gate id, in line with the
- * live ones, and the public constructor, `makeGateRegistry`.
+ * The write side of a gate registry: the types a registry holds, the facts each
+ * kind carries (`KIND_FACTS`), the private writer slot, the store that builds one
+ * (`buildGateRegistry`), the one step that brings a guard's wanted registrations,
+ * keyed by gate id, in line with the live ones, and the public constructor,
+ * `makeGateRegistry`.
  *
  * The barrel names `makeGateRegistry`, `GateRegistryOptions` and the four public
  * types (`GateInstance`, `GateKind`, `GateRegistry`, `GateRenderState`) here and
@@ -39,6 +40,46 @@ export type GateKind =
   | "useProjected"
   | "useQuestions";
 
+/** What one kind is, as the two readers of {@link KIND_FACTS} need it. */
+export interface KindFacts {
+  /**
+   * Whether the surface has a node to point at. Only `Can` and `Cannot` wrap children.
+   *
+   * A hook returns a value to a component that may render nothing, so it is
+   * enumerable and not locatable.
+   */
+  readonly wraps: boolean;
+  /**
+   * Whether one hook instance asks several questions and so mints one id per entry
+   * name (`usePolicies`, `useQuestions`).
+   */
+  readonly grouped: boolean;
+}
+
+/**
+ * What each kind is, stated once.
+ *
+ * Two readers take a kind's facts: {@link reconcile} (whether an instance carries an
+ * element) and `useGates` in `useGate.ts` (whether it renders a marker and how its id
+ * is built). A fact two layers read lives in the lower one, and this module cannot
+ * import the hooks.
+ *
+ * A `Record` over {@link GateKind}, so a ninth kind fails to compile until both facts
+ * are decided and a row for a kind that does not exist is an excess-property error.
+ * Indexed directly with no default row, because `kind` always comes from a literal
+ * call site.
+ */
+export const KIND_FACTS: Readonly<Record<GateKind, KindFacts>> = {
+  Can: { wraps: true, grouped: false },
+  Cannot: { wraps: true, grouped: false },
+  useCan: { wraps: false, grouped: false },
+  useDecision: { wraps: false, grouped: false },
+  useDecisionSuspense: { wraps: false, grouped: false },
+  usePolicies: { wraps: false, grouped: true },
+  useProjected: { wraps: false, grouped: false },
+  useQuestions: { wraps: false, grouped: true },
+};
+
 /**
  * What the instance rendered, at the moment it last rendered.
  *
@@ -74,7 +115,7 @@ export interface GateInstance {
   /**
    * The marker element wrapping what this instance rendered.
    *
-   * Present only for `Can` and `Cannot`, which have children to wrap. A hook
+   * Present only for a kind that wraps ({@link KindFacts.wraps}). A hook
    * has no node of its own, so it is enumerable and **not locatable** — a
    * distinction a panel offering to highlight things has to keep, or it offers
    * a button that silently does nothing.
@@ -295,7 +336,9 @@ export const gateWriterFor = (registry: object): GateWriter | undefined =>
  * What one guard is, as it renders.
  *
  * It has no id: the gate id is the key a {@link GateWanted} or a {@link Registered}
- * is stored under, so a key and an id cannot disagree.
+ * is stored under, so a key and an id cannot disagree. It has no wrap field either:
+ * the kind decides whether the guard wraps a marker ({@link KIND_FACTS}), so a field
+ * for it could only disagree with `kind`.
  */
 export interface GateIdentity {
   readonly kind: GateKind;
@@ -305,22 +348,22 @@ export interface GateIdentity {
    * resource, so an inline policy does not churn registration.
    */
   readonly atom: object;
-  readonly wraps: boolean;
   readonly policy: Policy;
   readonly resource: Resource | undefined;
   readonly marker: { readonly current: HTMLSpanElement | null };
 }
 
 /**
- * Whether two identities register as the same instance: `kind`, `atom`, `wraps` and
- * `marker`.
+ * Whether two identities register as the same instance: `kind`, `atom` and `marker`.
  *
- * `policy` and `resource` are left out because the atom changes with the question,
- * so a different question is a different atom. Not exported: `reconcile` is the one
- * place identities are compared.
+ * The wrap fact needs no term of its own: it is `KIND_FACTS[kind].wraps`, so it cannot
+ * differ while `kind` is equal, and the `kind` term is what makes a change of the fact
+ * re-register. `policy` and `resource` are left out because the atom changes with the
+ * question, so a different question is a different atom. Not exported: `reconcile` is
+ * the one place identities are compared.
  */
 const sameIdentity = (a: GateIdentity, b: GateIdentity): boolean =>
-  a.kind === b.kind && a.atom === b.atom && a.wraps === b.wraps && a.marker === b.marker;
+  a.kind === b.kind && a.atom === b.atom && a.marker === b.marker;
 
 /** One live registration: the identity it was made for, and the handle that ends it. */
 export interface Registered {
@@ -385,7 +428,7 @@ export const reconcile = (
       state,
       // Read when React has attached it. `?? undefined` because a ref holds
       // `null` and the registry's type says absent.
-      element: identity.wraps ? (identity.marker.current ?? undefined) : undefined,
+      element: KIND_FACTS[identity.kind].wraps ? (identity.marker.current ?? undefined) : undefined,
     });
     next.set(id, { identity, handle });
   }
@@ -422,5 +465,6 @@ export interface GateRegistryOptions {
  */
 export const makeGateRegistry = (options?: GateRegistryOptions): GateRegistry =>
   buildGateRegistry(
+    // Resolved once per registry, when it is built, so its default is decided then.
     reporterFor(SIGNALS.GateIdCollision, "makeGateRegistry", options?.onIdCollision),
   );

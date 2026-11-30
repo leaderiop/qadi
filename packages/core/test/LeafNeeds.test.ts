@@ -14,7 +14,7 @@ import * as Result from "effect/Result";
 import * as Core from "../src/index.ts";
 import { MissingAction, MissingResource, MissingResourceId } from "../src/Errors.ts";
 import { holds } from "../src/Compare.ts";
-import { actedAnswerFromEvents } from "../src/DecisionHistory.ts";
+import { actedOutcomeFromEvents } from "../src/DecisionHistory.ts";
 import { evaluate } from "../src/Evaluate.ts";
 import { makeSubjectId } from "../src/Identity.ts";
 import {
@@ -35,7 +35,7 @@ import { permission } from "../src/Permission.ts";
 import * as P from "../src/Policy.ts";
 import type { LeafPolicy } from "../src/Policy.ts";
 import type { Resource } from "../src/Resource.ts";
-import { signatureAnswerFromSignatures } from "../src/SignatureHistory.ts";
+import { signatureOutcomeFromSignatures } from "../src/SignatureHistory.ts";
 import type { Fixture } from "./LeafFixtures.ts";
 import {
   FIXTURES,
@@ -47,7 +47,7 @@ import {
   oracle,
   predicateLabel,
 } from "./LeafFixtures.ts";
-import { subjectWith } from "./helpers.ts";
+import { leafOf, subjectWith } from "./helpers.ts";
 
 const ALL = Object.values(FIXTURES).flat();
 
@@ -158,10 +158,10 @@ describe("a scoped read requires an id exactly where its leaf's row says", () =>
     const refuses = (answer: Result.Result<unknown, unknown>) =>
       Result.isFailure(answer) && answer.failure instanceof MissingResourceId;
     if (policy._tag === "HasActed" || policy._tag === "HasNotActed") {
-      return refuses(actedAnswerFromEvents([], { ...policy, _tag: "HasActed" }, site));
+      return refuses(actedOutcomeFromEvents([], { ...policy, _tag: "HasActed" }, site));
     }
     if (policy._tag === "HasSignature") {
-      return refuses(signatureAnswerFromSignatures([], policy, site));
+      return refuses(signatureOutcomeFromSignatures([], policy, site));
     }
     return undefined;
   };
@@ -331,10 +331,12 @@ describe("LEAF_VERDICTS", () => {
     assert.strictEqual(LEAF_VERDICTS.HasRelationship("Unknown"), "Unknown");
     assert.strictEqual(LEAF_VERDICTS.HasCustom(true), "Held");
     assert.strictEqual(LEAF_VERDICTS.HasCustom(false), "NotHeld");
-    assert.strictEqual(LEAF_VERDICTS.HasSignature({ matched: true, onFile: 1 }), "Held");
-    assert.strictEqual(LEAF_VERDICTS.HasSignature({ matched: true, onFile: 0 }), "Held");
-    assert.strictEqual(LEAF_VERDICTS.HasSignature({ matched: false, onFile: 0 }), "NoneOnFile");
-    assert.strictEqual(LEAF_VERDICTS.HasSignature({ matched: false, onFile: 2 }), "NoneMatching");
+    const leaf = leafOf("HasSignature", P.hasSignature("approved"));
+    const approved = { signerId: makeSubjectId("alice"), meaning: "approved", signedAt: 0 };
+    const reviewed = { ...approved, meaning: "reviewed" };
+    assert.strictEqual(LEAF_VERDICTS.HasSignature(leaf, [approved]), "Held");
+    assert.strictEqual(LEAF_VERDICTS.HasSignature(leaf, []), "NoneOnFile");
+    assert.strictEqual(LEAF_VERDICTS.HasSignature(leaf, [reviewed, reviewed]), "NoneMatching");
   });
 
   it("answers a role, a permission and an action from the subject and the request", () => {
@@ -436,7 +438,6 @@ describe("the barrel", () => {
       "holdsPermission",
       "holdsAction",
       "LEAF_VERDICTS",
-      "isHeld",
       "LEAF_UNDETERMINED",
     ]) {
       assert.isFalse(Object.hasOwn(Core, name), name);

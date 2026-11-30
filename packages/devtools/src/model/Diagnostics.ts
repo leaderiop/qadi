@@ -83,13 +83,18 @@ export interface Diagnostics {
   readonly portCalls: PortCallLog | undefined;
 }
 
-/** The reading before anything has been sampled. A constant, so it keeps its identity. */
-export const noDiagnostics: Diagnostics = {
-  wiring: WiringRead.NotHanded(),
-  activity: [],
+/**
+ * The reading before anything has been sampled. A constant, so it keeps its identity.
+ *
+ * Every feed's unsampled snapshots carry it, so it is frozen with its wiring and its activity,
+ * and a host's write to any of them throws instead of changing every feed's first reading.
+ */
+export const noDiagnostics: Diagnostics = Object.freeze({
+  wiring: Object.freeze(WiringRead.NotHanded()),
+  activity: Object.freeze([]),
   hydration: undefined,
   portCalls: undefined,
-};
+});
 
 /**
  * A reading taken elsewhere (another process, a fixture), field by field.

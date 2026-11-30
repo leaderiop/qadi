@@ -24,14 +24,8 @@ import {
   type DockModel,
   type DockModelInputs,
 } from "../../src/model/DockModel.ts";
-import {
-  AskedRead,
-  RegistryRead,
-  makeGatesFeed,
-  type GatesFeed,
-  type GatesFeedInputs,
-} from "../../src/model/GatesFeed.ts";
-import type { AskedQuestionLike } from "../../src/model/Gates.ts";
+import { makeGatesFeed, type GatesFeed, type GatesFeedInputs } from "../../src/model/GatesFeed.ts";
+import { AskedRead, RegistryRead, type AskedQuestionLike } from "../../src/model/Gates.ts";
 import type { PortCallCollector, PortCallLog } from "../../src/model/PortCalls.ts";
 import type { Source } from "../../src/model/Source.ts";
 import { DEFAULT_TIMELINE_CAPACITY } from "../../src/model/Timeline.ts";

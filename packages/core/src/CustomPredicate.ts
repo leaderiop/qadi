@@ -53,7 +53,8 @@ export interface CustomPredicateShape {
    * caller validates its shape.
    *
    * An implementation is not required to fail cleanly. `PortAccess.ts`'s
-   * `askCustom` catches a defect from this call and converts it into
+   * custom read (`LEAF_READS.HasCustom`, through `readLeaf`) catches a defect
+   * from this call and converts it into
    * this same `CustomPredicateError` — its `reason` then renders the defect
    * (`causeMessage`: its `Cause.pretty` text, or the died value's own text when
    * that cannot render), the same way it already renders an unregistered name as

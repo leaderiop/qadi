@@ -13,8 +13,8 @@
  * union member, and the compiler asks for its sentence.
  *
  * **Resolution.** Every reporter is resolved by {@link reporterFor} from the signal's
- * row in {@link SIGNALS}, which states where its default speaks, how often, when the
- * entry point resolves it and the option each entry point passes it under. A supplied
+ * row in {@link SIGNALS}, which states where its default speaks, how often and the
+ * option each entry point passes it under. A supplied
  * reporter replaces the default outright and runs in production: a caller routing
  * signals to telemetry does not also want them on the console, and one that does can
  * call `console.warn` itself. The default speaks only under its own condition, which is
@@ -38,32 +38,13 @@
  * `no-ambient-console` rule now fails any other package source file that reaches
  * for either.
  */
-import type {
-  ClientHydrationDropReason,
-  Decision,
-  DehydrationDropReason,
-  HydrationDropReason,
-  Policy,
-  Resource,
-} from "@qadi/core";
+import type { ClientHydrationDropReason, Decision, DehydrationDropReason } from "@qadi/core";
 import { hydrationDropMeaning, thrownMessage } from "@qadi/core";
 import * as Data from "effect/Data";
 import * as Match from "effect/Match";
+import type { HydrationDrop, HydrationMismatch } from "./HydrationEvent.ts";
 import type { SeededDecision } from "./SeededDecision.ts";
 import { permits } from "./SeededDecision.ts";
-
-/** A server seed and this client's own answer, disagreeing about one question. */
-export interface HydrationMismatch {
-  readonly policy: Policy;
-  /** The resource the question was asked about, if any. */
-  readonly resource: Resource | undefined;
-  /** What the server said, as hydrated — a projection, not an evaluation. */
-  readonly seeded: SeededDecision;
-  /** What this client decided — the answer now in effect. */
-  readonly decided: Decision;
-}
-
-export type HydrationMismatchReporter = (mismatch: HydrationMismatch) => void;
 
 /**
  * Whether the code is running in a development build, as far as it can tell.
@@ -90,7 +71,10 @@ const isDevelopment = (): boolean =>
  * members `QadiProvider` raises are also the public {@link ProviderSignal}.
  */
 type DeveloperSignal = Data.TaggedEnum<{
-  /** `HydrationMismatch` is the public interface above; the member is named for the event. */
+  /**
+   * `HydrationMismatch` is the public interface `HydrationEvent.ts` declares; the
+   * member is named for the event.
+   */
   SeedSuperseded: { readonly mismatch: HydrationMismatch };
   GateIdCollision: { readonly id: string };
   /** `dehydrateDecisions` left entries out of a payload, for one reason. */
@@ -241,40 +225,6 @@ const contain =
     }
   };
 
-/**
- * Entries a payload discarded, and why: the one drop shape both ends report.
- *
- * Generic in the entry, so this module needs no import from `HydrationEvent.ts`
- * (a cycle, and a needless one: nothing here reads an entry), and in the reason,
- * so the dehydrate side's hook says `DehydrationDropReason` and the hydrate
- * side's says `ClientHydrationDropReason` — the default, so `HydrationDrop<A>`
- * still means the hydrate side. One function typed over the whole
- * `HydrationDropReason` union serves both (ARCH-60, D-53-b option-a).
- *
- * The reason is carried because each case has a different cause and a different
- * fix, and a bare count cannot tell them apart. The payload-level ones
- * (`PayloadSubjectMismatch`, `UnsupportedPayloadVersion`, `MalformedPayload`,
- * `PayloadTooDeep`) reject the payload whole, so `entries` is then every entry in
- * it. The dehydrate side builds a payload and never refuses one whole, so its
- * `wholePayload` is always `false`.
- */
-export interface HydrationDrop<A, R extends HydrationDropReason = ClientHydrationDropReason> {
-  readonly reason: R;
-  readonly entries: ReadonlyArray<A>;
-  /**
-   * Whether the payload was refused whole rather than entry by entry.
-   *
-   * `entries` is then every entry the payload carried (possibly none, where the
-   * value was not an envelope at all), and a count of them says nothing about
-   * what was lost: the refusal is the event.
-   */
-  readonly wholePayload: boolean;
-}
-
-export type HydrationDropReporter<A, R extends HydrationDropReason = ClientHydrationDropReason> = (
-  drop: HydrationDrop<A, R>,
-) => void;
-
 /** The environments a default's condition is read against: one build, and not the other. */
 type Gated = "Development" | "Production";
 
@@ -289,13 +239,9 @@ type Speaks = Gated | "Everywhere";
 /** How often a default speaks once its condition holds. */
 type Often = "PerEvent" | "OncePerProcess";
 
-/** When an entry point resolves the reporter it was handed. */
-type Resolution = "OncePerAtomSet" | "OncePerRegistry" | "OncePerCall" | "OnEveryReport";
-
-/** What one entry point states about a signal: its reporter option, and when it reads it. */
+/** What one entry point states about a signal: its reporter option. */
 interface EntryFacts<Option extends string> {
   readonly option: Option;
-  readonly resolved: Resolution;
 }
 
 /**
@@ -393,25 +339,24 @@ const once =
  *
  * Total over the union, so a signal added without a row does not compile, and
  * {@link ReporterName} is read off it rather than kept by hand. `OncePerProcess` is the
- * one latch in the library (ADR-QD-184). The provider's rows say `OnEveryReport` because
- * it reads its reporter through a ref on every report, so an inline callback stays
- * current. `says` is what the default writes: the hydration defaults count entries and
- * never print them, and four signals use `say` as it is.
+ * one latch in the library (ADR-QD-184). `says` is what the default writes: the
+ * hydration defaults count entries and never print them, and four signals use `say`
+ * as it is.
  */
 export const SIGNALS = {
   SeedSuperseded: {
     speaks: "Development",
     often: "PerEvent",
     says: (mismatch: HydrationMismatch) => say(DeveloperSignal.SeedSuperseded({ mismatch })),
-    entries: { makeQadiAtoms: { option: "onHydrationMismatch", resolved: "OncePerAtomSet" } },
+    entries: { makeQadiAtoms: { option: "onHydrationMismatch" } },
   },
   GateIdCollision: {
     speaks: "Development",
     often: "PerEvent",
     says: (id: string) => say(DeveloperSignal.GateIdCollision({ id })),
     entries: {
-      makeQadiAtoms: { option: "onGateIdCollision", resolved: "OncePerAtomSet" },
-      makeGateRegistry: { option: "onIdCollision", resolved: "OncePerRegistry" },
+      makeQadiAtoms: { option: "onGateIdCollision" },
+      makeGateRegistry: { option: "onIdCollision" },
     },
   },
   DehydrationDropped: {
@@ -422,33 +367,33 @@ export const SIGNALS = {
     // to prevent.
     says: ({ reason, entries }: HydrationDrop<unknown, DehydrationDropReason>) =>
       say(DeveloperSignal.DehydrationDropped({ reason, count: entries.length })),
-    entries: { dehydrateDecisions: { option: "onDropped", resolved: "OncePerCall" } },
+    entries: { dehydrateDecisions: { option: "onDropped" } },
   },
   HydrationDropped: {
     speaks: "Development",
     often: "PerEvent",
     says: ({ reason, entries, wholePayload }: HydrationDrop<unknown>) =>
       say(DeveloperSignal.HydrationDropped({ reason, count: entries.length, wholePayload })),
-    entries: { hydrateDecisions: { option: "onDropped", resolved: "OncePerCall" } },
+    entries: { hydrateDecisions: { option: "onDropped" } },
   },
   ReporterThrew: { speaks: "Everywhere", often: "PerEvent", says: say, entries: {} },
   InstrumentedInProduction: {
     speaks: "Production",
     often: "OncePerProcess",
     says: say,
-    entries: { QadiProvider: { option: "onDeveloperSignal", resolved: "OnEveryReport" } },
+    entries: { QadiProvider: { option: "onDeveloperSignal" } },
   },
   AtomsReplaced: {
     speaks: "Development",
     often: "PerEvent",
     says: say,
-    entries: { QadiProvider: { option: "onDeveloperSignal", resolved: "OnEveryReport" } },
+    entries: { QadiProvider: { option: "onDeveloperSignal" } },
   },
   UnwritableGateRegistry: {
     speaks: "Development",
     often: "PerEvent",
     says: say,
-    entries: { QadiProvider: { option: "onDeveloperSignal", resolved: "OnEveryReport" } },
+    entries: { QadiProvider: { option: "onDeveloperSignal" } },
   },
 } satisfies SignalTable;
 

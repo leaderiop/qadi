@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-184                                   |
-> | Revision       | 1.2                                            |
+> | Revision       | 1.3                                            |
 > | Effective Date | 2026-11-22                                     |
-> | Status         | Accepted — extends ADR-QD-041 and ADR-QD-052   |
+> | Status         | Accepted — extends ADR-QD-041 and ADR-QD-052; amended 2026-11-30 (ADR-QD-212: a row states no moment, and each entry point's moment is pinned per pair by a behaviour row) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.2 (2026-11-22): The module-state budget's exclusions name a declared binding, and why<br>1.1 (2026-11-22): A row's condition is read in one place, holdsHere, and a row that speaks everywhere takes no condition; the budget counts every let or var binding outside a function or class body from the syntax tree; the characterisation's rows are unchanged, not unedited (ARCH-118, CCR-QD-463)<br>1.0 (2026-11-22): Initial release (ARCH-118, CCR-QD-463) |
+> | Change History | 1.3 (2026-11-30): note: a row states no moment, each entry point's moment pinned per pair by a behaviour row, and pointers under decision 6 and the Consequences (ADR-QD-212, CCR-QD-491)<br>1.2 (2026-11-22): The module-state budget's exclusions name a declared binding, and why<br>1.1 (2026-11-22): A row's condition is read in one place, holdsHere, and a row that speaks everywhere takes no condition; the budget counts every let or var binding outside a function or class body from the syntax tree; the characterisation's rows are unchanged, not unedited (ARCH-118, CCR-QD-463)<br>1.0 (2026-11-22): Initial release (ARCH-118, CCR-QD-463) |
 
 ---
 
@@ -42,6 +42,15 @@ production-instrumentation line's once-per-process latch was exactly that.
    option it is passed under and when the entry point resolves it (`OncePerAtomSet`,
    `OncePerRegistry`, `OncePerCall` or `OnEveryReport`). `ReporterThrew` has no entry
    point, because it is never routed to a supplied reporter.
+
+> **Note (2026-11-30, ADR-QD-212, CCR-QD-491).** A row states where its default speaks, how often, the default
+> and, for each entry point, the option; it states no moment. `Resolution` and the `resolved` member are deleted, not
+> enforced. The moment each entry point resolves its reporter is that entry point's own, stated by a comment at its call of
+> `reporterFor` and pinned per pair by the nine "when each reporter is resolved" rows of
+> `packages/react/test/DeveloperSignalReporters.test.tsx`, four of them added before the deletion. Decision 6's moments are
+> unchanged, and the Consequences' admission that no code reads `resolved` is answered by the deletion: each moment is pinned by
+> those rows, not compared with a written-out table ([ADR-QD-212](./212-five-small-facts-each-stated-once-where-it-is-read.md)).
+
 2. **`ReporterName` is derived from the table**: the union of every option any row names.
    A `ReporterThrew` carries a member of it.
 3. **One resolver, `reporterFor(row, entry, supplied)`.** A supplied reporter is contained
@@ -69,6 +78,10 @@ production-instrumentation line's once-per-process latch was exactly that.
 6. **Every reporter is resolved where it was, and the table says when**: once per atom set,
    once per registry, once per call, and on every report for `QadiProvider`, which reads
    its reporter through a ref so that an inline callback stays current.
+
+> **See the ADR-QD-212 note under decision 1.** The moments are the same; the table does not state them, and a behaviour row
+> pins each pair ([ADR-QD-212](./212-five-small-facts-each-stated-once-where-it-is-read.md)).
+
 7. **The production-instrumentation latch stays process-scoped**, as the one rebindable
    module-scope binding in library source. Several providers can share a process and the
    point of the default is one line per bundle. It is counted by `MODULE_STATE_BUDGET` in
@@ -122,6 +135,10 @@ than the registry guessing it (decision 4).
   `InstrumentedInProduction`'s tests in development, and `holdsHere`'s own. That an entry
   point passes its own name is held by the regression pair in `GateRegistry.store.test.ts`:
   a call site could name another entry point of the same row, which compiles.
+
+  > **See the ADR-QD-212 note under decision 1.** `resolved` is deleted, and each entry point's moment is pinned by the nine
+  > "when each reporter is resolved" rows ([ADR-QD-212](./212-five-small-facts-each-stated-once-where-it-is-read.md)).
+
 - `MODULE_STATE_BUDGET` counts every `let` or `var` binding a library file declares outside
   a function or class body, read from the file's syntax tree and not from its lines, so an
   indented declaration, `export let`, one in a top-level block and each name of `let a, b`

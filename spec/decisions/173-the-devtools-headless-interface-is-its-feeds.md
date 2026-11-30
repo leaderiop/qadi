@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-173                                   |
-> | Revision       | 1.4                                            |
+> | Revision       | 1.5                                            |
 > | Effective Date | 2026-11-19                                     |
-> | Status         | Accepted — amends ADR-QD-047, ADR-QD-099, ADR-QD-169; applies ADR-QD-137; amended 2026-11-20 (ADR-QD-177: every listener is called); amended 2026-11-21 (the port cards stay package-private); amended 2026-11-24 (the feeds take their inputs only through configure, ADR-QD-192) |
+> | Status         | Accepted — amends ADR-QD-047, ADR-QD-099, ADR-QD-169; applies ADR-QD-137; amended 2026-11-20 (ADR-QD-177: every listener is called); amended 2026-11-21 (the port cards stay package-private); amended 2026-11-24 (the feeds take their inputs only through configure, ADR-QD-192); amended 2026-11-30 (ADR-QD-212: each placeholder is built by one idle store and is the built feed's own value by reference) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.4 (2026-11-25): amendment: the diagnostics engine takes a sink, and its options are declared in Diagnostics.ts (ARCH-130, ADR-QD-196, CCR-QD-475)<br>1.3 (2026-11-24): amended by ADR-QD-192 (CCR-QD-471)<br>1.2 (2026-11-21): amendment: the port cards stay package-private, and a headless consumer reads the diagnostics feed's reading (ARCH-115, CCR-QD-459)<br>1.1 (2026-11-20): amendment — every listener is called (ARCH-111, ADR-QD-177, CCR-QD-455)<br>1.0 (2026-11-19): Initial release (ARCH-107, CCR-QD-451) |
+> | Change History | 1.5 (2026-11-30): note: each placeholder is built by one idle store and is the built feed's own value by reference (ADR-QD-212, CCR-QD-491)<br>1.4 (2026-11-25): amendment: the diagnostics engine takes a sink, and its options are declared in Diagnostics.ts (ARCH-130, ADR-QD-196, CCR-QD-475)<br>1.3 (2026-11-24): amended by ADR-QD-192 (CCR-QD-471)<br>1.2 (2026-11-21): amendment: the port cards stay package-private, and a headless consumer reads the diagnostics feed's reading (ARCH-115, CCR-QD-459)<br>1.1 (2026-11-20): amendment — every listener is called (ARCH-111, ADR-QD-177, CCR-QD-455)<br>1.0 (2026-11-19): Initial release (ARCH-107, CCR-QD-451) |
 
 ---
 
@@ -59,6 +59,12 @@ The owner decided (HDLS-01, 2026-11-19) to **pursue** the change, with **all thr
    `DiagnosticsOptions`.
 5. **The idle placeholders stay private.** `idleTimeline` and the like exist so the React shell can render before a feed is
    built; a headless shell builds the feed in its scope and has no pass-before-build.
+
+> **Note (2026-11-30, ADR-QD-212, CCR-QD-491).** The placeholders stay private. Each is built by one idle store,
+> `idleStore` in `model/ExternalStore.ts`, and each holds the built feed's own value by reference: `diagnosticsOff` and
+> `diagnosticsStarting`, the timeline's `READING` and its one empty timeline at the default bound, and the hydration view's
+> `Unwired` constant, so the hand-over from a placeholder to the built feed is no change ([ADR-QD-212](./212-five-small-facts-each-stated-once-where-it-is-read.md)).
+
 6. **No entry point is added.** The feeds go in the existing root `.`; the `exports` map and the overview's "Entry points"
    table are unchanged, and the only non-root entry is still `@qadi/devtools/react` ([ADR-QD-099](./099-entry-points-are-a-closed-list.md)).
 7. **A stop's `reason` must not cross a trust boundary (D-17).** The public `Stopped.reason` and `Failed.reason` are a

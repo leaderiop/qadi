@@ -9,6 +9,7 @@
  */
 import { useLayoutEffect } from "react";
 import type { PolicySighting } from "../model/Catalogue.ts";
+import { idleStore, type ReadableStore } from "../model/ExternalStore.ts";
 import {
   makeSimulationSession,
   type SimulationSession,
@@ -36,13 +37,8 @@ export const useSimulationSnapshot = (session: SimulationSession): SimulationSes
   return { session, snapshot };
 };
 
-const noSubscription = (): (() => void) => () => undefined;
-
-/** A snapshot read that waits for the session: it subscribes to nothing until one exists. */
-const useSnapshotOf = (session: SimulationSession | undefined): SimulationSnapshot | undefined => {
-  const read = () => session?.getSnapshot();
-  return useStoreSnapshot({ subscribe: session?.subscribe ?? noSubscription, getSnapshot: read });
-};
+/** What is read before the session exists: no snapshot, and nothing to subscribe to. */
+const NO_SESSION: ReadableStore<SimulationSnapshot | undefined> = idleStore(undefined);
 
 /**
  * Creates a session from props and keeps it in step with them, and is the view of it.
@@ -84,6 +80,6 @@ export const useSimulationSession = (
     if (session !== undefined) session.setPorts(input.ports);
   }, [session, input.ports]);
 
-  const snapshot = useSnapshotOf(session);
+  const snapshot = useStoreSnapshot<SimulationSnapshot | undefined>(session ?? NO_SESSION);
   return session === undefined || snapshot === undefined ? undefined : { session, snapshot };
 };

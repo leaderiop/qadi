@@ -591,7 +591,8 @@ import * as HttpApiGroup from "effect/http-api/HttpApiGroup";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServer from "effect/http/HttpServer";
 import {
-  actedAnswerFromEvents,
+  type ActedOutcome,
+  actedOutcomeFromEvents,
   type AnswerOf,
   type ArgsOf,
   type AskedOf,
@@ -605,6 +606,7 @@ import {
   DecisionCache,
   decisionCacheLayer,
   type DecisionCacheShape,
+  decisionHistoryPort,
   DecisionHistoryUnknown,
   DecisionRecord,
   decodeDecisionStream,
@@ -626,9 +628,12 @@ import {
   hasRelationship,
   hasRole,
   hasSignature,
+  isHeld,
   KeyRefusal,
+  type LeafOutcome,
   type LeafRequests,
   makeSubjectId,
+  MissingResourceId,
   permission,
   permitWhen,
   PORT_FIXTURES,
@@ -638,13 +643,16 @@ import {
   PORTS,
   type PortSpanName,
   type PortSpanOf,
+  type ReadSite,
   RelationshipResolverNever,
   role,
   rules,
   type ServiceOf,
   type ShapeOf,
-  signatureAnswerFromSignatures,
   SignatureHistoryNone,
+  signatureHistoryPort,
+  type SignatureOutcome,
+  signatureOutcomeFromSignatures,
   type SpanOf,
   StoredRecord,
   tabulatePorts,
@@ -771,14 +779,15 @@ if (anyLeaf._tag !== "HasSignature" || resourceLeaf._tag !== "HasSignature") {
   throw new Error("consumer: hasSignature built another node");
 }
 const noResource = { subject: alice, resource: undefined };
+const heldOf = (outcome: LeafOutcome): boolean => isHeld(outcome);
 const answered = {
-  onSuccess: (answer: { readonly matched: boolean }) => answer.matched,
+  onSuccess: (outcome: SignatureOutcome) => heldOf(outcome),
   onFailure: (failure: { readonly _tag: string }) => failure._tag,
 };
 expect(
-  "signature answer of a matching Any row",
+  "signature outcome of a matching Any row is held",
   Result.match(
-    signatureAnswerFromSignatures(
+    signatureOutcomeFromSignatures(
       [{ subjectId: "alice", meaning: "approved" }],
       anyLeaf,
       noResource,
@@ -788,8 +797,8 @@ expect(
   true,
 );
 expect(
-  "signature answer of a Resource leaf at a site with no resource",
-  Result.match(signatureAnswerFromSignatures([], resourceLeaf, noResource), answered),
+  "signature outcome of a Resource leaf at a site with no resource",
+  Result.match(signatureOutcomeFromSignatures([], resourceLeaf, noResource), answered),
   "MissingResourceId",
 );
 const actedAny = hasActed("approved", { scope: "Any" });
@@ -798,26 +807,50 @@ if (actedAny._tag !== "HasActed" || actedResource._tag !== "HasActed") {
   throw new Error("consumer: hasActed built another node");
 }
 const actedOf = {
-  onSuccess: (answer: string) => answer,
+  onSuccess: (outcome: ActedOutcome) => outcome,
   onFailure: (failure: { readonly _tag: string }) => failure._tag,
 };
 expect(
-  "acted answer of an Any leaf over an event on another resource",
+  "acted outcome of an Any leaf over an event on another resource",
   Result.match(
-    actedAnswerFromEvents(
+    actedOutcomeFromEvents(
       [{ subjectId: "alice", event: "approved", resourceId: "doc-9" }],
       actedAny,
       { subject: alice, resource: { id: "doc-1" } },
     ),
     actedOf,
   ),
-  "Acted",
+  "Held",
 );
 expect(
-  "acted answer of a Resource leaf at a site with no resource",
-  Result.match(actedAnswerFromEvents([], actedResource, noResource), actedOf),
+  "acted outcome of a Resource leaf at a site with no resource",
+  Result.match(actedOutcomeFromEvents([], actedResource, noResource), actedOf),
   "MissingResourceId",
 );
+// Each fixture judgement's ask takes the members the judgement reads guarded, so a value holding those members alone,
+// read off a built leaf, is asked with as the judgement asks with its guarded read.
+const membersSite: ReadSite = { subject: alice, resource: { id: "doc-1" } };
+expect(
+  "the acted ask of the leaf's members alone asks about their event",
+  decisionHistoryPort.asks.HasActed({ event: actedAny.event, scope: actedAny.scope }, membersSite)[0].event,
+  "approved",
+);
+expect(
+  "the signature ask of the leaf's members alone asks about their meaning",
+  signatureHistoryPort.asks.HasSignature(
+    { meaning: resourceLeaf.meaning, signerRole: resourceLeaf.signerRole, scope: resourceLeaf.scope },
+    membersSite,
+  )[0].meaning,
+  "approved",
+);
+// \`MissingResourceId.relation\` is optional: this compiles only when \`undefined\` is one of
+// its values, the error a leaf whose name is not a string fails with.
+const absentRelation: Extract<MissingResourceId["relation"], undefined> = undefined;
+expect("a MissingResourceId's relation may be absent", absentRelation, undefined);
+// The key may be left out, not only hold \`undefined\`: an error built with no \`relation\`
+// compiles only while the key is optional, and holds no such key.
+const bare: MissingResourceId = new MissingResourceId({});
+expect("a MissingResourceId built without a relation holds no relation key", Object.hasOwn(bare, "relation"), false);
 
 // @qadi/devtools ships TWO entry points, and check 3's import probe only
 // reaches package roots — so the second one is exercised here or nowhere.

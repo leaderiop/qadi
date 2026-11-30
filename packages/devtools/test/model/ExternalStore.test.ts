@@ -5,6 +5,7 @@ import * as Exit from "effect/Exit";
 import * as Scope from "effect/Scope";
 import * as Tracer from "effect/Tracer";
 import {
+  idleStore,
   makeDerivedStore,
   makeExternalStore,
   sameElements,
@@ -274,6 +275,24 @@ describe("makeExternalStore", () => {
     assert.isTrue(errors[0] === hostile);
     assert.isTrue(errors[1] === other);
     assert.deepStrictEqual(traps, []);
+  });
+});
+
+describe("idleStore", () => {
+  it("an idle store answers one value on every read, never calls a listener, and its release can be called twice", () => {
+    const value = { n: 1 };
+    const store = idleStore(value);
+    let heard = 0;
+    const release = store.subscribe(() => {
+      heard += 1;
+    });
+
+    assert.strictEqual(store.getSnapshot(), value);
+    assert.strictEqual(store.getSnapshot(), value);
+    release();
+    release();
+    assert.strictEqual(heard, 0);
+    assert.strictEqual(store.getSnapshot(), value);
   });
 });
 

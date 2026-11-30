@@ -21,9 +21,8 @@ import * as Metric from "effect/Metric";
 import { reportEncodeRefusal } from "@qadi/core";
 import type { SinkRecordNotEncodable } from "@qadi/core";
 import type { AuditStagingError } from "./AuditStagingPort.ts";
-import type { AuditWriteOutcome, UnwrittenStaging, WrittenStaging } from "./AuditWriteOutcome.ts";
-import { unwrittenRow } from "./UnwrittenRow.ts";
-import type { LostWord } from "./UnwrittenRow.ts";
+import { unwrittenRow } from "./AuditWriteOutcome.ts";
+import type { AuditWriteOutcome, LostWord, UnwrittenStaging, WrittenStaging } from "./AuditWriteOutcome.ts";
 
 /** `qadi_audit_writes_total`'s `outcome` values. */
 export type WritesLabel = "encode_failed" | "written" | "write_failed" | "skipped_open";

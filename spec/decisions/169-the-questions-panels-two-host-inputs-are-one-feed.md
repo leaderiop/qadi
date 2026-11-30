@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-169                                   |
-> | Revision       | 1.3                                            |
+> | Revision       | 1.5                                            |
 > | Effective Date | 2026-11-18                                     |
-> | Status         | Accepted — amends ADR-QD-047; applies ADR-QD-137; keeps ADR-QD-162, ADR-QD-150; corrected 2026-11-22 (ADR-QD-185: the model keeps no closed flag and no last join) |
+> | Status         | Accepted — amends ADR-QD-047; applies ADR-QD-137; keeps ADR-QD-162, ADR-QD-150; amended 2026-11-19 (ADR-QD-173: makeGatesFeed is exported from the root); corrected 2026-11-22 (ADR-QD-185: the model keeps no closed flag and no last join); amended 2026-11-27 (ADR-QD-205: the reads are declared beside the join, and the join reads them); amended 2026-11-28 (ADR-QD-208: the private failure key is held by one memo per source) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.3 (2026-11-25): amendment: Diagnostics.questions is removed (ARCH-130, ADR-QD-196, CCR-QD-475)<br>1.2 (2026-11-22): notes — the store is a derived store and the count is BEH-QD-700's (ARCH-119, CCR-QD-464)<br>1.1 (2026-11-19): amendment — makeGatesFeed is exported from the root (ARCH-107, ADR-QD-173, CCR-QD-451)<br>1.0 (2026-11-18): Initial release (ARCH-103, CCR-QD-447) |
+> | Change History | 1.5 (2026-11-28): a dated note: the private failure key is held by one memo per source, makeFailureMemo (ADR-QD-208, CCR-QD-487)<br>1.4 (2026-11-27): note: the reads are declared beside the join and the join reads them (ARCH-139, ADR-QD-205, CCR-QD-484)<br>1.3 (2026-11-25): amendment: Diagnostics.questions is removed (ARCH-130, ADR-QD-196, CCR-QD-475)<br>1.2 (2026-11-22): notes — the store is a derived store and the count is BEH-QD-700's (ARCH-119, CCR-QD-464)<br>1.1 (2026-11-19): amendment — makeGatesFeed is exported from the root (ARCH-107, ADR-QD-173, CCR-QD-451)<br>1.0 (2026-11-18): Initial release (ARCH-103, CCR-QD-447) |
 
 ---
 
@@ -39,10 +39,22 @@ The owner decided (D-01) that one feed owns both inputs, taking the complete des
 2. **The snapshot is `{ registry: RegistryRead, asked: AskedRead }`**, each a closed tagged enum: `RegistryRead` is
    `Unwatched | Read | Failed` and `AskedRead` is `Unhanded | Read | Failed`. Both halves travel in one value, so no reader
    sees one without the other.
+
+> **Note (2026-11-27, ADR-QD-205, CCR-QD-484).** `RegistryRead`, `AskedRead` and `GatesSnapshot` are declared in
+> `model/Gates.ts` beside the join, and `GatesFeed.ts` imports them; the root names them as before, with `AskedRead` and
+> `RegistryRead` as a value group at `./model/Gates.ts`, and the snapshot's shape and the three cases of each read are as
+> written ([ADR-QD-205](./205-the-gates-join-reads-the-feeds-closed-unions.md)).
+
 3. **One failure policy, with a private key.** Nothing the host throws leaves the feed: a throw from `instances`, `subscribe`
    or the thunk (or from comparing its answer) is a `Failed { reason }` in the snapshot. Two throws compare by a key (an
    error's name and message, else its rendering), private to the feed, so one failure that arrives by two paths publishes
    once.
+
+> **Note (2026-11-28, ADR-QD-208, CCR-QD-487).** The private key is held by one memo per source, `makeFailureMemo` in
+> `GatesFeed.ts`, built once for the registry and once for the questions: it compares the key and never the reason, holds each
+> key with the `Failed` it decided, and keeps the previous `Failed` while the key repeats. `Failed` carries a `reason` and no key
+> ([ADR-QD-208](./208-the-configure-prologue-owns-the-held-input.md)).
+
 4. **The thunk is read at the build, on `configure` and every `intervalMillis`** (default
    `DEFAULT_DIAGNOSTICS_INTERVAL_MILLIS`), and each answer is compared with `Equal.equals` inside the same `try`, because
    `asked()` returns a fresh array on every call and has no change signal (D-04 as amended by the research). An answer equal
@@ -53,6 +65,12 @@ The owner decided (D-01) that one feed owns both inputs, taking the complete des
    with the code and changed in no word.
 6. **`QuestionsView.Failed { reason }` is new**, which the panel prints under `qadi-questions-failed` as one sentence and
    the reason, with no rows. `JoinInput` carries the questions' failure beside the registry's, independently.
+
+> **Note (2026-11-27, ADR-QD-205, CCR-QD-484).** The join reads the two reads themselves, so each failure lives in its own
+> read: `RegistryRead.Failed` and `AskedRead.Failed` each carry a `reason`, the registry's view and the questions' view stay
+> independent, and a registry read has no member that carries guards beside a failure. `JoinInput` is replaced by the two-member
+> `JoinSources` ([ADR-QD-205](./205-the-gates-join-reads-the-feeds-closed-unions.md)).
+
 7. **`DockModel`'s join is pure** over the feed's snapshot, the supplied reading's questions and the poll's status, and
    `configure` reconfigures the feed before it re-merges the reading, so one `configure` publishes one snapshot. The model
    keeps its closed flag and its last join and holds no gate-watch state beyond them.

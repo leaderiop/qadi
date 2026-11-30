@@ -11,10 +11,13 @@
  * status, because the decision reads only those two. The fixed advice of the unwired state
  * and the pending phrase are not rules and stay beside the markup.
  *
- * Package-private: the dock model holds the result and nothing exports it. Every sentence
- * is built inside a function body, so no literal runs once at import.
+ * Package-private: the dock model holds the result, a panel rendered alone reads
+ * `unwiredHydration`, and no barrel exports either. Every sentence is built inside a function
+ * body, so no literal runs once at import; the two views built at import are nullary and
+ * carry no sentence.
  */
 import * as Data from "effect/Data";
+import { idleStore, type ReadableStore } from "./ExternalStore.ts";
 import { unaccountedEntries } from "./Hydration.ts";
 import type { HydrationActivity, HydrationDrops } from "./Hydration.ts";
 
@@ -104,6 +107,17 @@ function countsOf(activity: HydrationActivity): HydrationView {
 }
 
 /**
+ * The unwired view, one value: a recompute that keeps it notifies no listener. Every panel
+ * shows it, so it is frozen, and a host's write to it throws instead of reaching them all.
+ */
+const UNWIRED: HydrationView = HydrationView.Unwired();
+Object.freeze(UNWIRED);
+
+/** The pending view, one value and frozen, for the same reasons. */
+const PENDING: HydrationView = HydrationView.Pending();
+Object.freeze(PENDING);
+
+/**
  * The hydration block for one reading: the one place its decision and words are made.
  *
  * Counts that are present win whatever `unsampled` says, because a host that passed them
@@ -113,6 +127,9 @@ export function hydrationView(input: HydrationInput): HydrationView {
   return input.hydration !== undefined
     ? countsOf(input.hydration)
     : input.unsampled
-      ? HydrationView.Pending()
-      : HydrationView.Unwired();
+      ? PENDING
+      : UNWIRED;
 }
+
+/** The store of a panel rendered alone, outside the dock: one value, so its snapshot is stable. */
+export const unwiredHydration: ReadableStore<HydrationView> = idleStore(UNWIRED);

@@ -1,10 +1,12 @@
 /**
  * The hydration payload codec, in both directions, and the two entry points over it.
  *
- * That is `dehydrateWith` and `hydrateWith`, then `dehydrateDecisions` and
- * `hydrateDecisions`, which a consumer calls. Each direction is a module-private
- * planner returning the `HydrationEvent`s a call implies, and `HydrationEvent.ts`
- * is the one place those become counts and reports (ARCH-60). The seed slot a
+ * That is `dehydrateDecisions` and `hydrateDecisions`, which a consumer calls
+ * (the latter through the atom set's `hydrateWith`). Each direction is a
+ * planner, exported for tests and kept out of the barrel, that returns the
+ * `HydrationEvent`s a call implies and writes no count and calls no reporter, and
+ * its entry point is its only caller in package source. `HydrationEvent.ts` is
+ * the one place those events become counts and reports (ARCH-60). The seed slot a
  * question keeps its seeds in, the rule that the client's own answer wins
  * ([INV-QD-028](../../../spec/invariants.md)) and the once-per-registry
  * announcement of a disagreement are `SeededQuestion.ts`'s (ADR-QD-155); this
@@ -22,12 +24,10 @@
  *
  * The barrel names an exact list of this module's names, and those are public:
  * the two entry points and the payload and option types, which it names here, and
- * `InitialValues`, `HydrationMismatch` and `HydrationMismatchReporter`, which it
- * names through the re-exports of `QadiProvider.tsx` and `QadiAtoms.ts` (the last
- * two are declared in `DeveloperSignals.ts` and re-exported here). Every name it
- * does not list is package-private (AGENTS.md §9). A consumer that could reach a
- * seed slot could write an authorization decision straight into the registry,
- * bypassing the subject check and the evaluator
+ * `InitialValues`, which it names through the re-export of `QadiProvider.tsx`.
+ * Every name it does not list is package-private (AGENTS.md §9). A consumer
+ * that could reach a seed slot could write an authorization decision straight
+ * into the registry, bypassing the subject check and the evaluator
  * ([ADR-QD-039](../../../spec/decisions/039-a-seed-is-not-an-authority.md)). The
  * entry points sit with the codec because the structural target removed the cycle
  * that kept them apart (ADR-QD-204). This file imports nothing from `QadiAtoms.ts`
@@ -47,7 +47,6 @@ import type {
   DecisionWire,
   DehydrationDropReason,
   Policy,
-  Resource,
   SubjectId,
 } from "@qadi/core";
 import {
@@ -65,19 +64,13 @@ import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as Atom from "effect/reactivity/Atom";
-import type { HydrationDropReporter } from "./DeveloperSignals.ts";
 import { reporterFor, SIGNALS } from "./DeveloperSignals.ts";
 import { dehydrationBuckets, dropEvents, entryBuckets } from "./HydrationBuckets.ts";
-import type { DecisionEntry, EntryDropReason, HydrationHooks, PayloadRefusalReason } from "./HydrationEvent.ts";
-import { HydrationEvent, emitHydration } from "./HydrationEvent.ts";
+import type { DecisionEntry, EntryDropReason, HydrationDropReporter, PayloadRefusalReason } from "./HydrationEvent.ts";
+import { DehydrateEvent, HydrateEvent, emitDehydrate, emitHydrate } from "./HydrationEvent.ts";
 import type { SeededDecision } from "./SeededDecision.ts";
 import { ALLOW_WITHHELD, AllowSeedFields, DENY_WITHHELD, DenySeedFields, SeededAllow, SeededDeny } from "./SeededDecision.ts";
-import type { SeedSlot } from "./SeededQuestion.ts";
-
-// Named here rather than reached through the barrel: `DeveloperSignals.ts` stays
-// out of it (AGENTS.md §9), and `.d.ts` emission has to be able to name them.
-export type { HydrationMismatch, HydrationMismatchReporter } from "./DeveloperSignals.ts";
-export type { DecisionEntry } from "./HydrationEvent.ts";
+import type { HydrationSeedLookup } from "./SeededQuestion.ts";
 
 /** Seed values applied when the provider creates its registry. */
 export type InitialValues = Iterable<readonly [Atom.Atom<unknown>, unknown]>;
@@ -414,7 +407,7 @@ const dehydrateDecision = (decision: Decision, includeTrace: boolean): Dehydrate
  *
  * Derived from `encodeDecision`, so the fields a decision ships are the ones
  * `@qadi/core` says it has. The trace, and a denial's reason, ship only under
- * `includeTrace`. Reached only through {@link dehydrateWith}.
+ * `includeTrace`. Reached only through {@link dehydrateDecisions}.
  */
 const dehydrateEntry = (entry: DecisionEntry, includeTrace: boolean): Option.Option<DehydratedEntry> =>
   Option.map(encodePolicy(entry.policy), (policy) => ({
@@ -423,17 +416,15 @@ const dehydrateEntry = (entry: DecisionEntry, includeTrace: boolean): Option.Opt
     decision: dehydrateDecision(entry.decision, includeTrace),
   }));
 
-/** Emits a call's events in order. */
-const emitAll = (events: ReadonlyArray<HydrationEvent>, hooks: HydrationHooks): void => {
-  for (const event of events) emitHydration(event, hooks);
-};
-
 /**
- * What {@link dehydrateWith} produces, and the events it implies.
+ * What {@link dehydrateDecisions} produces, and the events it implies.
  *
- * Pure: writes no metric and calls no reporter. Private on purpose: were it
- * exported, a second caller could build a payload that skipped the subject
- * filter, its count or its report (ARCH-51, ADR-QD-078).
+ * A plan is pure: it writes no metric and calls no reporter. `dehydrateDecisions`
+ * is its one caller in the package, which `HYDRATION_SEAM_BUDGET` in
+ * `scripts/check-house-style.mjs` holds, so no payload is built that skips the
+ * subject filter, its count or its report (ARCH-51, ADR-QD-078). Consumers cannot
+ * reach it, because the package's `exports` map is a closed list and the barrel
+ * does not name it (ADR-QD-099).
  *
  * The first entry's `subjectId` names the payload and any entry disagreeing with
  * it is **dropped**, because a payload mixing subjects is a bug whose only safe
@@ -442,10 +433,10 @@ const emitAll = (events: ReadonlyArray<HydrationEvent>, hooks: HydrationHooks): 
  * `LeftOut` per non-empty reason, then `Dehydrated` for what was written. The
  * left-out events come from the side's bucket record.
  */
-const planDehydration = (
+export const planDehydration = (
   entries: ReadonlyArray<DecisionEntry>,
   includeTrace: boolean,
-): { readonly payload: DehydratedDecisions; readonly events: ReadonlyArray<HydrationEvent> } => {
+): DehydrationPlan => {
   // `undefined`, not `""` (EC-06): an empty `entries` names no subject at
   // all, and `""` is not a value `SubjectId` can actually hold, so it read as
   // data rather than as "nothing here." `subjectId` is `undefined` only when
@@ -472,40 +463,14 @@ const planDehydration = (
   // and see nothing wrong. And counted: `qadi_hydration_seeded_total` next to the
   // dehydrated count is the difference between "hydration ran" and "hydration
   // ran and did nothing".
-  const events: ReadonlyArray<HydrationEvent> = [
+  const events: ReadonlyArray<DehydrateEvent> = [
     ...dropEvents(drops, (reason, dropped) =>
-      HydrationEvent.LeftOut({ reason, entries: dropped }),
+      DehydrateEvent.LeftOut({ reason, entries: dropped }),
     ),
-    HydrationEvent.Dehydrated({ count: written.length }),
+    DehydrateEvent.Dehydrated({ count: written.length }),
   ];
 
   return { payload: { version: PAYLOAD_VERSION, subjectId, entries: written }, events };
-};
-
-/**
- * Projects decisions into a version-3 payload bound to one subject, dropping,
- * counting and reporting every entry decided for another or whose policy does
- * not encode. Never throws.
- *
- * The mirror of {@link hydrateWith}. It owns both the subject filter and the
- * envelope, so a payload cannot be built from unfiltered entries (ARCH-51,
- * ADR-QD-078). Counts go to the default registry and the default warning to the
- * console, both through `HydrationEvent.ts` (ADR-QD-052, ADR-QD-041), after the
- * payload is built.
- */
-export const dehydrateWith = (
-  entries: ReadonlyArray<DecisionEntry>,
-  options?: DehydrateOptions,
-): DehydratedDecisions => {
-  const plan = planDehydration(entries, options?.includeTrace ?? false);
-  emitAll(plan.events, {
-    leftOut: reporterFor(
-      SIGNALS.DehydrationDropped,
-      "dehydrateDecisions",
-      options?.onDropped,
-    ),
-  });
-  return plan.payload;
 };
 
 const rebuild = (entry: DehydratedEntry, subjectId: SubjectId): SeededDecision =>
@@ -592,28 +557,39 @@ export interface HydrationTarget {
   ) => InitialValues;
 }
 
+/** What a dehydration writes, and the events it implies. */
+export interface DehydrationPlan {
+  readonly payload: DehydratedDecisions;
+  readonly events: ReadonlyArray<DehydrateEvent>;
+}
+
 /** What a hydration seeds, and the events it implies. */
-interface HydrationPlan {
+export interface HydrationPlan {
   readonly initialValues: InitialValues;
-  readonly events: ReadonlyArray<HydrationEvent>;
+  readonly events: ReadonlyArray<HydrateEvent>;
 }
 
 /**
  * What {@link hydrateWith} seeds, and the events it implies.
  *
- * Pure: writes no metric and calls no reporter, so nothing a reporter does can
- * stop an entry being seeded or counted. Private, like {@link planDehydration}.
- * Every refused entry is collected in the entry bucket record, and the
+ * A plan writes no metric and calls no reporter, so nothing a reporter does can
+ * stop an entry being seeded or counted. It does hand each seed to the lookup it is
+ * given, and the library's lookup keeps what it is handed, so planning a payload
+ * twice plants two seeds: a plan is not a read. `hydrateWith` is its
+ * one caller in the package, which `HYDRATION_SEAM_BUDGET` in
+ * `scripts/check-house-style.mjs` holds; consumers cannot reach it, because the
+ * package's `exports` map is a closed list and the barrel does not name it
+ * (ADR-QD-099). Every refused entry is collected in the entry bucket record, and the
  * entry-drop events come from that record alone; a refused payload is one
  * `PayloadRefused` event, raised under the reason its producer's row names
  * (`PAYLOAD_REASONS`), with no bucket.
  */
-const planHydration = (seedFor: HydrationSeedLookup, payload: unknown, subject: AuthSubject): HydrationPlan => {
+export const planHydration = (seedFor: HydrationSeedLookup, payload: unknown, subject: AuthSubject): HydrationPlan => {
   // The count rule — a refused payload is at least one drop — is the
   // `PayloadRefused` arm's, not this function's (INV-QD-045).
   const refuse = (reason: PayloadRefusalReason, entries: ReadonlyArray<unknown>): HydrationPlan => ({
     initialValues: [],
-    events: [HydrationEvent.PayloadRefused({ reason, entries })],
+    events: [HydrateEvent.PayloadRefused({ reason, entries })],
   });
 
   const visible: ReadonlyArray<unknown> =
@@ -676,11 +652,11 @@ const planHydration = (seedFor: HydrationSeedLookup, payload: unknown, subject: 
     seeded.push(seedFor(decoded.success, fields.success.resource).hold(rebuild(fields.success, subject.id)));
   }
 
-  const events: ReadonlyArray<HydrationEvent> = [
+  const events: ReadonlyArray<HydrateEvent> = [
     ...dropEvents(drops, (reason, dropped) =>
-      HydrationEvent.EntriesDropped({ reason, entries: dropped }),
+      HydrateEvent.EntriesDropped({ reason, entries: dropped }),
     ),
-    HydrationEvent.Seeded({ count: seeded.length }),
+    HydrateEvent.Seeded({ count: seeded.length }),
   ];
 
   return { initialValues: seeded, events };
@@ -710,6 +686,8 @@ const planHydration = (seedFor: HydrationSeedLookup, payload: unknown, subject: 
  * `seedFor` is the atom set's own closure over its families
  * (`QadiAtoms.hydrate`), so the seed slots stay unreachable from outside it
  * (ADR-QD-039) without a module-scope side table keyed on the atom set.
+ *
+ * The mirror of {@link dehydrateDecisions}.
  */
 export const hydrateWith = (
   seedFor: HydrationSeedLookup,
@@ -719,14 +697,12 @@ export const hydrateWith = (
 ): InitialValues => {
   const plan = planHydration(seedFor, payload, subject);
   // Emitted after the whole plan, never interleaved with it.
-  emitAll(plan.events, {
+  emitHydrate(plan.events, {
+    // Resolved at each call, from the environment that call runs in.
     dropped: reporterFor(SIGNALS.HydrationDropped, "hydrateDecisions", options?.onDropped),
   });
   return plan.initialValues;
 };
-
-/** Finds the slot standing behind one decision. Closure-private to an atom set. */
-export type HydrationSeedLookup = (policy: Policy, resource: Resource | undefined) => SeedSlot;
 
 // ---------------------------------------------------------------------------
 // The entry points
@@ -741,11 +717,28 @@ export type HydrationSeedLookup = (policy: Policy, resource: Resource | undefine
  * Every entry left out — for another subject, or for a policy the schema cannot
  * carry — is counted and reported to `onDropped` as a `HydrationDrop`, once per
  * reason.
+ *
+ * The mirror of {@link hydrateWith}. It owns both the subject filter and the
+ * envelope, so a payload cannot be built from unfiltered entries (ARCH-51,
+ * ADR-QD-078). Counts go to the default registry and the default warning to the
+ * console, both through `HydrationEvent.ts` (ADR-QD-052, ADR-QD-041), after the
+ * payload is built.
  */
 export const dehydrateDecisions = (
   entries: ReadonlyArray<DecisionEntry>,
   options?: DehydrateOptions,
-): DehydratedDecisions => dehydrateWith(entries, options);
+): DehydratedDecisions => {
+  const plan = planDehydration(entries, options?.includeTrace ?? false);
+  emitDehydrate(plan.events, {
+    // Resolved at each call, from the environment that call runs in.
+    leftOut: reporterFor(
+      SIGNALS.DehydrationDropped,
+      "dehydrateDecisions",
+      options?.onDropped,
+    ),
+  });
+  return plan.payload;
+};
 
 /**
  * Turns a payload into `initialValues` for `QadiProvider`.

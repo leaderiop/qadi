@@ -2,9 +2,9 @@
  * Runs a script that reads source through `typescript/unstable/sync` as a child process,
  * and leaves no TypeScript server behind when the child is killed.
  *
- * It is shared by the two gates that do (`scripts/check-package-install.mjs`, whose child
- * is `scripts/lib/probe-guard-parse.mjs`, and `scripts/check-house-style.mjs`, whose child
- * is `scripts/lib/module-state-scan.mjs`), so the fix for CCR-QD-460 lives in one place.
+ * It is shared by every script that reads source through `typescript/unstable/sync` (the
+ * gates and tools that start `scripts/lib/*-scan.mjs` and `probe-guard-parse.mjs` children),
+ * so the fix for CCR-QD-460 lives in one place.
  *
  * The server behind the `API` has no timeout of its own and works on a request without
  * reading its pipe, so killing the Node process that started it does not end it. The child

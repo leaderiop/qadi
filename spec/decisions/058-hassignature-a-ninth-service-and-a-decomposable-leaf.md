@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-058                                   |
-> | Revision       | 1.3                                            |
+> | Revision       | 1.4                                            |
 > | Effective Date | 2026-08-25                                     |
-> | Status         | Accepted; amended 2026-10-08 (ADR-QD-105), 2026-11-08 (ADR-QD-109), 2026-11-10 (ADR-QD-117), 2026-11-23 (ADR-QD-189) |
+> | Status         | Accepted; amended 2026-10-08 (ADR-QD-105), 2026-11-08 (ADR-QD-109), 2026-11-10 (ADR-QD-117), 2026-11-23 (ADR-QD-189); amended 2026-11-28 (ADR-QD-210: the match is signatureMatches, read by the row and the span, and the judgements answer the row outcome) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.3 (2026-11-23): amendment — the match rule and the answer serve the fixture judgements too, and the error's subject id is optional (ARCH-123, ADR-QD-189, CCR-QD-468)<br>1.2 (2026-11-10): amendment — a signature's scope "Any" reads signatures on file subject-wide, unlike HasActed's any resource; "Resource" keeps HasActed's meaning (ARCH-59, ADR-QD-117, CCR-QD-395)<br>1.1 (2026-11-08): amendment — the signature query carries the asker's requirement as optional context (ARCH-47, ADR-QD-109, CCR-QD-386)<br>1.0 (2026-08-25): Initial release (CCR-QD-089) |
+> | Change History | 1.4 (2026-11-28): the 2026-11-28 note on the match rule and the fixture judgements (ADR-QD-210, CCR-QD-489)<br>1.3 (2026-11-23): amendment — the match rule and the answer serve the fixture judgements too, and the error's subject id is optional (ARCH-123, ADR-QD-189, CCR-QD-468)<br>1.2 (2026-11-10): amendment — a signature's scope "Any" reads signatures on file subject-wide, unlike HasActed's any resource; "Resource" keeps HasActed's meaning (ARCH-59, ADR-QD-117, CCR-QD-395)<br>1.1 (2026-11-08): amendment — the signature query carries the asker's requirement as optional context (ARCH-47, ADR-QD-109, CCR-QD-386)<br>1.0 (2026-08-25): Initial release (CCR-QD-089) |
 
 ---
 
@@ -265,3 +265,10 @@ not a string, fails as this error and the sink record and the response body carr
 cause naming the refusal. `SinkCodec.ts`'s `subjectId` wire field is the error class's own optional member, so an
 absent one decodes absent. `hasActed`'s fixture gains the same pure judgement, `actedAnswerFromEvents`. See
 [ADR-QD-189](./189-remedies-asks-core-whether-a-fixture-row-meets-a-signature-or-acted-leaf.md).
+
+> **Note (2026-11-28, ADR-QD-210, CCR-QD-489).** The match rule is `signatureMatches`, read by the signature row
+> `signatureOutcomeOf` in `SignatureMatch.ts` and by the span's `disclose` and by nothing else. `signatureAnswerOf` and the
+> `{ matched, onFile }` answer are gone: `askSignature` answers the port's own signature list, and the fixture judgement,
+> now `signatureOutcomeFromSignatures`, answers the row's outcome, so a read and a judgement still cannot answer
+> differently. The `hasActed` fixture's judgement is `actedOutcomeFromEvents`. The module stays out of the barrel.
+> ([ADR-QD-210](./210-the-signature-answer-goes-into-the-one-verdict-row.md))

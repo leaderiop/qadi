@@ -21,11 +21,8 @@ import * as Option from "effect/Option";
 import * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as Reactivity from "effect/reactivity/Reactivity";
-import {
-  type HydrationMismatchReporter,
-  type HydrationTarget,
-  hydrateWith,
-} from "./HydrationEngine.ts";
+import { type HydrationTarget, hydrateWith } from "./HydrationEngine.ts";
+import type { HydrationMismatchReporter } from "./HydrationEvent.ts";
 import { reporterFor, SIGNALS } from "./DeveloperSignals.ts";
 import type { GateRegistry } from "./GateWriter.ts";
 import { buildGateRegistry } from "./GateWriter.ts";
@@ -36,9 +33,6 @@ import { type SeededQuestion, DECISIONS_KEY, makeSeededQuestion } from "./Seeded
 import { makeSubjectAtom } from "./SubjectAtom.ts";
 import { makeSweepScheduler, sweepForkOf } from "./SweepScheduler.ts";
 
-// `DeveloperSignals.ts` is out of the barrel — its ambient-global boundary is
-// not a public surface — so the two types callers name are re-exported here.
-export type { HydrationMismatch, HydrationMismatchReporter } from "./HydrationEngine.ts";
 // Declared in `QuestionBook.ts`, which imports nothing local (ADR-QD-037).
 export type { AskedQuestion } from "./QuestionBook.ts";
 

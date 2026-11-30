@@ -1,0 +1,72 @@
+{
+ "phase_base": "73dc1a6250883f4b7ab32d1842598f3e5f5ae3cc",
+ "head": "73dc1a6250883f4b7ab32d1842598f3e5f5ae3cc",
+ "command": "pnpm exec vitest run packages/devtools/test --coverage.enabled --coverage.include=packages/devtools/src/** --coverage.exclude=packages/devtools/src/index.ts --coverage.exclude=packages/devtools/src/react/index.ts --coverage.reporter=json-summary --coverage.reportsDirectory=/private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd92/coverage-base-devtools",
+ "packages": {
+  "devtools": {
+   "files": 72,
+   "totals": {
+    "lines": 99.83,
+    "functions": 99.52,
+    "branches": 98.79,
+    "statements": 99.71
+   },
+   "touched": {
+    "packages/devtools/src/model/Gates.ts": {
+     "lines": {
+      "covered": 45,
+      "total": 45
+     },
+     "functions": {
+      "covered": 19,
+      "total": 19
+     },
+     "branches": {
+      "covered": 34,
+      "total": 34
+     },
+     "statements": {
+      "covered": 51,
+      "total": 51
+     }
+    },
+    "packages/devtools/src/model/DockModel.ts": {
+     "lines": {
+      "covered": 61,
+      "total": 61
+     },
+     "functions": {
+      "covered": 31,
+      "total": 31
+     },
+     "branches": {
+      "covered": 10,
+      "total": 10
+     },
+     "statements": {
+      "covered": 67,
+      "total": 67
+     }
+    },
+    "packages/devtools/src/model/GatesFeed.ts": {
+     "lines": {
+      "covered": 88,
+      "total": 88
+     },
+     "functions": {
+      "covered": 19,
+      "total": 20
+     },
+     "branches": {
+      "covered": 50,
+      "total": 50
+     },
+     "statements": {
+      "covered": 96,
+      "total": 96
+     }
+    }
+   }
+  }
+ }
+}

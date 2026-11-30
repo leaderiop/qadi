@@ -29,7 +29,7 @@ import {
   type Diagnostics,
   type DiagnosticsOptions,
 } from "./Diagnostics.ts";
-import { makeExternalStore, sameFieldsOrAbsent } from "./ExternalStore.ts";
+import { idleStore, makeExternalStore, makePairWriter, sameFieldsOrAbsent } from "./ExternalStore.ts";
 import { makeStatedRun, type RunPlan } from "./StatedRun.ts";
 
 /**
@@ -66,17 +66,29 @@ export interface DiagnosticsSnapshot {
   readonly reading: Diagnostics;
 }
 
-/** Nothing runs and nothing was sampled. A constant, so it keeps its identity. */
-export const diagnosticsOff: DiagnosticsSnapshot = {
-  status: DiagnosticsStatus.Off(),
+/**
+ * Nothing runs and nothing was sampled. A constant, so it keeps its identity.
+ *
+ * It is every built feed's first snapshot and what every feed shows once it is configured
+ * off, so it is frozen with its status, over the frozen `noDiagnostics`, and a host's write
+ * to any of it throws instead of reaching every feed.
+ */
+export const diagnosticsOff: DiagnosticsSnapshot = Object.freeze({
+  status: Object.freeze(DiagnosticsStatus.Off()),
   reading: noDiagnostics,
-};
+});
 
-/** Handed options and no feed built yet: what a reader shows on the pass before its feed exists. */
-export const diagnosticsStarting: DiagnosticsSnapshot = {
-  status: DiagnosticsStatus.Starting(),
+/**
+ * The `Starting` snapshot over the empty reading: what a reader handed options shows on the
+ * pass before its feed exists, and the very value a built feed publishes for that pair
+ * (`show`), so the handover from the one to the other is no change. Frozen with its status,
+ * over the frozen `noDiagnostics`, because every built feed handed options shows it too, so a
+ * host's write to any of it throws instead of reaching them all.
+ */
+export const diagnosticsStarting: DiagnosticsSnapshot = Object.freeze({
+  status: Object.freeze(DiagnosticsStatus.Starting()),
   reading: noDiagnostics,
-};
+});
 
 /**
  * Whether a panel must withhold claims that read an absent field as "not handed over".
@@ -120,8 +132,7 @@ export interface DiagnosticsFeed extends DiagnosticsReadout {
 }
 
 const idle = (snapshot: DiagnosticsSnapshot): DiagnosticsReadout => ({
-  subscribe: () => () => {},
-  getSnapshot: () => snapshot,
+  ...idleStore(snapshot),
   restart: () => {},
 });
 
@@ -165,7 +176,6 @@ export const makeDiagnosticsFeed = Effect.fn("qadi.devtools.makeDiagnosticsFeed"
   never,
   Scope.Scope
 > {
-  let held: Required<DiagnosticsOptions> | undefined;
   // Whether the reading shown holds an accepted sample: reset only by `Off`.
   let sampled = false;
   const view = makeExternalStore<DiagnosticsSnapshot>(diagnosticsOff);
@@ -175,12 +185,14 @@ export const makeDiagnosticsFeed = Effect.fn("qadi.devtools.makeDiagnosticsFeed"
   );
 
   // One publish per transition, carrying status and reading together: the snapshot is the
-  // only place the reading lives. An unchanged pair publishes nothing.
-  const show = (status: DiagnosticsStatus, reading: Diagnostics) => {
-    const current = view.getSnapshot();
-    if (current.status === status && current.reading === reading) return;
-    view.set({ status, reading });
-  };
+  // only place the reading lives. An unchanged pair publishes nothing: that is the writer's
+  // rule. The `Starting` over the empty reading is the readout's own constant, so the
+  // handover from the pre-build readout to the feed is no change.
+  const show = makePairWriter(view, "status", "reading", (status, reading) =>
+    status === diagnosticsStarting.status && reading === noDiagnostics
+      ? diagnosticsStarting
+      : { status, reading },
+  );
 
   // The `Starting` value is the one constant, so `show` drops a repeat.
   const plan = (next: Required<DiagnosticsOptions>): RunPlan => ({
@@ -205,16 +217,13 @@ export const makeDiagnosticsFeed = Effect.fn("qadi.devtools.makeDiagnosticsFeed"
       ),
   });
 
-  const configure = makeConfigure(
+  const { configure, held } = makeConfigure(
+    runs,
     {
-      closed: runs.closed,
-      complete: (next: DiagnosticsOptions | undefined) =>
+      initial: undefined,
+      complete: (next: DiagnosticsOptions | undefined): Required<DiagnosticsOptions> | undefined =>
         next === undefined ? undefined : completeDiagnosticsOptions(next),
-      held: () => held,
       same: sameFieldsOrAbsent,
-      hold: (wanted) => {
-        held = wanted;
-      },
     },
     (wanted) => {
       if (wanted === undefined) {
@@ -226,7 +235,8 @@ export const makeDiagnosticsFeed = Effect.fn("qadi.devtools.makeDiagnosticsFeed"
   );
 
   const restart = () => {
-    if (held !== undefined) runs.start(plan(held));
+    const now = held();
+    if (now !== undefined) runs.start(plan(now));
   };
 
   return { subscribe: view.subscribe, getSnapshot: view.getSnapshot, configure, restart };

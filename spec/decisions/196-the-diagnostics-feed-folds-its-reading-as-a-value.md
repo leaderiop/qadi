@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-196                                   |
-> | Revision       | 1.4                                            |
+> | Revision       | 1.5                                            |
 > | Effective Date | 2026-11-25                                     |
-> | Status         | Accepted — amends ADR-QD-173, ADR-QD-169 and ADR-QD-047 |
+> | Status         | Accepted — amends ADR-QD-173, ADR-QD-169 and ADR-QD-047; amended 2026-11-28 (ADR-QD-208: show is makePairWriter over the view, so the unchanged-pair rule is the writer's) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.4 (2026-11-25): decision 4 amended by ADR-QD-200: the stated run's stop states Stopped (CCR-QD-479)<br>1.3 (2026-11-25): the new test file DiagnosticsFeed.superseded.test.ts is named where a superseded run's sample and the sampled flag are pinned (CCR-QD-475)<br>1.2 (2026-11-25): the test that pins a sample's four fields reads the raw sample and is named for it (CCR-QD-475)<br>1.1 (2026-11-25): its Related list links the behaviours and invariants that state it (CCR-QD-475)<br>1.0 (2026-11-25): new (CCR-QD-475) |
+> | Change History | 1.5 (2026-11-28): a dated note: show is makePairWriter over the view, so the unchanged-pair rule is the writer's (ADR-QD-208, CCR-QD-487)<br>1.4 (2026-11-25): decision 4 amended by ADR-QD-200: the stated run's stop states Stopped (CCR-QD-479)<br>1.3 (2026-11-25): the new test file DiagnosticsFeed.superseded.test.ts is named where a superseded run's sample and the sampled flag are pinned (CCR-QD-475)<br>1.2 (2026-11-25): the test that pins a sample's four fields reads the raw sample and is named for it (CCR-QD-475)<br>1.1 (2026-11-25): its Related list links the behaviours and invariants that state it (CCR-QD-475)<br>1.0 (2026-11-25): new (CCR-QD-475) |
 
 ---
 
@@ -54,6 +54,10 @@
    store, no `let reading` beside the snapshot and no `marking`. `show(status, reading)` takes the pair together and drops an
    unchanged pair, so one transition is one publish. `Off` is `runs.stop(); sampled = false; view.set(diagnosticsOff)`:
    `diagnosticsOff.reading` is `noDiagnostics`, so the reading resets by the constant and nothing is replaced.
+
+> **Note (2026-11-28, ADR-QD-208, CCR-QD-487).** `show` is `makePairWriter(view, "status", "reading", …)` in
+> `DiagnosticsFeed.ts`, so the unchanged-pair rule is the writer's: it compares the two parts by identity and builds a
+> snapshot only when a part moved ([ADR-QD-208](./208-the-configure-prologue-owns-the-held-input.md)).
 
 3. **The engine takes a sink.** `runDiagnostics(sink: DiagnosticsSink, options?: DiagnosticsOptions)`, where
    `DiagnosticsSink` is `{ readonly accept: (sample: Diagnostics) => void }`, declared in `Diagnostics.ts`, package-private and

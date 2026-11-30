@@ -39,7 +39,6 @@
  * Package-private (ADR-QD-099): the dock is the one thing that drives it.
  */
 import * as Effect from "effect/Effect";
-import * as Match from "effect/Match";
 import type * as Scope from "effect/Scope";
 import type { Role } from "@qadi/core";
 import { catalogueOf, type Catalogue, type PolicySighting } from "./Catalogue.ts";
@@ -60,18 +59,12 @@ import { makeExplorerSession, type ExplorerSession } from "./ExplorerSession.ts"
 import { callAll, makeDerivedStore, type ReadableStore } from "./ExternalStore.ts";
 import {
   joinQuestions,
+  joinSourcesOf,
   type AskedQuestionLike,
   type GateRegistryLike,
-  type JoinInput,
   type QuestionsSnapshot,
 } from "./Gates.ts";
-import {
-  makeGatesFeed,
-  type AskedRead,
-  type GatesFeedInputs,
-  type GatesSnapshot,
-  type RegistryRead,
-} from "./GatesFeed.ts";
+import { makeGatesFeed, type GatesFeedInputs } from "./GatesFeed.ts";
 import { makeHeldChoiceStore, type HeldChoiceStore } from "./HeldChoice.ts";
 import { hydrationView, type HydrationInput, type HydrationView } from "./HydrationView.ts";
 import { makeLensSession, type LensSession } from "./LensSession.ts";
@@ -261,54 +254,6 @@ export interface DockModel {
   readonly configure: (inputs: DockModelInputs) => void;
 }
 
-/** What the join reads of the registry: its guards, or why it could not be read. */
-const registryInput: (read: RegistryRead) => Pick<JoinInput, "gates" | "failed"> = Match.type<RegistryRead>().pipe(
-  Match.tagsExhaustive({
-    Unwatched: () => ({}),
-    Read: ({ instances }) => ({ gates: instances }),
-    Failed: ({ reason }) => ({ failed: reason }),
-  }),
-);
-
-/** What the join reads of the questions thunk: its answer, or why it threw. */
-const askedInput: (read: AskedRead) => {
-  readonly read?: ReadonlyArray<AskedQuestionLike> | undefined;
-  readonly failed?: string | undefined;
-} = Match.type<AskedRead>().pipe(
-  Match.tagsExhaustive({
-    Unhanded: () => ({}),
-    Read: ({ questions }) => ({ read: questions }),
-    Failed: ({ reason }) => ({ failed: reason }),
-  }),
-);
-
-/**
- * The three things the join reads, compared by identity: the feed's snapshot, the supplied questions and
- * whether the poll's lack of a sample matters, which it does only with no supplied questions.
- */
-interface JoinKey {
-  readonly feed: GatesSnapshot;
-  readonly supplied: ReadonlyArray<AskedQuestionLike> | undefined;
-  readonly unsampled: boolean;
-}
-
-/**
- * The join's input: supplied questions win, then the thunk's, which a poll that has not sampled withholds.
- *
- * A thunk's failure is carried even then; the view states it only when no questions are read, so a
- * supplied list makes it moot.
- */
-const joinInputOf = (key: JoinKey): JoinInput => {
-  const registry = registryInput(key.feed.registry);
-  const asked = askedInput(key.feed.asked);
-  return {
-    questions: key.supplied ?? (key.unsampled ? undefined : asked.read),
-    ...registry,
-    questionsFailed: asked.failed,
-    unsampled: key.unsampled,
-  };
-};
-
 /** The two things the shown reading is merged from, compared by identity. */
 interface MergeKey {
   readonly fed: DiagnosticsSnapshot;
@@ -400,16 +345,13 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
   // and the cards move first.
   const questions = yield* makeDerivedStore({
     parents: [gatesFeed, shownReading],
-    key: (): JoinKey => {
-      const supplied = held.reading?.questions;
-      const { status } = shownReading.getSnapshot();
-      return {
-        feed: gatesFeed.getSnapshot(),
-        supplied,
-        unsampled: supplied === undefined && isUnsampled(status),
-      };
-    },
-    compute: (key) => joinQuestions(joinInputOf(key)),
+    key: () =>
+      joinSourcesOf(
+        gatesFeed.getSnapshot(),
+        held.reading?.questions,
+        isUnsampled(shownReading.getSnapshot().status),
+      ),
+    compute: joinQuestions,
   });
   // The port cards are a function of the shown reading alone: no host code is read, so nothing here is guarded.
   const services = yield* makeDerivedStore({

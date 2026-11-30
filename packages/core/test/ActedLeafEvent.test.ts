@@ -1,0 +1,40 @@
+/**
+ * What the acted judgement does with a leaf whose `event` cannot be read.
+ *
+ * An untyped caller can hand over a leaf whose `event` getter throws. The judgement
+ * reads the leaf's members first, once, each through its own guarded read, and reads
+ * the site only after, over that copy. So it answers a typed
+ * `DecisionHistoryUnavailable` that names the leaf's event as what could not be read,
+ * carries no `event` of its own, and never throws, before the site is read.
+ */
+import { assert, describe, it } from "@effect/vitest";
+import * as Result from "effect/Result";
+import { actedOutcomeFromEvents } from "../src/DecisionHistory.ts";
+import type { ReadSite } from "../src/PortDescription.ts";
+import { causeText, HOSTILE_RECORDS, SITES } from "./fixtureJudgement.ts";
+import { leafOf } from "./helpers.ts";
+
+/** An acted leaf of `scope` whose `event` getter throws `boom`. */
+const throwingEvent = (scope: "Resource" | "Any") =>
+  leafOf("HasActed", HOSTILE_RECORDS.throwingGetter(JSON.stringify({ _tag: "HasActed", scope }), "event", "boom"));
+
+const SCOPES = ["Resource", "Any"] as const;
+const SITE_NAMES = ["withId", "withoutId", "withNonStringId", "withoutResource"] as const;
+
+describe("an acted leaf whose event getter throws", () => {
+  it("fails the judgement typed, naming the event as unreadable, at every scope and site", () => {
+    for (const scope of SCOPES) {
+      for (const site of SITE_NAMES) {
+        const name = `${scope} ${site}`;
+        const at: ReadSite = SITES[site];
+        const judged = actedOutcomeFromEvents([{ subjectId: "alice", event: "approved", resourceId: "doc-1" }], throwingEvent(scope), at);
+        if (Result.isSuccess(judged)) return assert.fail(`${name}: answered`);
+        if (judged.failure._tag !== "DecisionHistoryUnavailable") {
+          return assert.fail(`${name}: ${judged.failure._tag}`);
+        }
+        assert.isFalse(Object.hasOwn(judged.failure, "event"), name);
+        assert.strictEqual(causeText(judged.failure), "leaf.event: reading it threw: boom", name);
+      }
+    }
+  });
+});

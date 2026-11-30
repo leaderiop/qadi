@@ -1,0 +1,1997 @@
+{
+ "phase": "94",
+ "phase_base": "22967ce93438ee28a4192bb381691d62452d6be0",
+ "renamed": {
+  "packages/audit/src/AuditEntry.ts": [
+   "packages/audit/src/AuditEntry.ts",
+   "packages/audit/src/CodecMade.ts"
+  ],
+  "packages/audit/src/AuditWriteOutcome.ts": [
+   "packages/audit/src/AuditWriteOutcome.ts",
+   "packages/audit/src/UnwrittenRow.ts"
+  ]
+ },
+ "unmeasured_why": {
+  "packages/audit/src/index.ts": "the barrel; stryker.audit.mjs excludes it and the phase does not edit it",
+  "packages/audit/test": "test files; no Stryker configuration mutates tests"
+ },
+ "static_unmeasured": [
+  {
+   "file": "packages/audit/src/AuditEntry.ts",
+   "lineText": "export const encodeAuditEntry = Effect.fn(\"qadi.audit.encodeAuditEntry\")(function* (",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditEntry.ts",
+   "lineText": "Schema.Struct({ record: Schema.Unknown, sequenceNumber: SequenceNumber }),",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditEntry.ts",
+   "lineText": "{ unknownKeys: \"refuse\", unwalked: [\"record\"] },",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditEntry.ts",
+   "lineText": "{ unknownKeys: \"refuse\", unwalked: [\"record\"] },",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditEntry.ts",
+   "lineText": "{ unknownKeys: \"refuse\", unwalked: [\"record\"] },",
+   "mutator": "ArrayDeclaration",
+   "replacement": "[]",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditEntry.ts",
+   "lineText": "{ unknownKeys: \"refuse\", unwalked: [\"record\"] },",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/CodecMade.ts",
+   "lineText": "export const isCodecMade = (entry: unknown): boolean =>",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/HostBatch.ts",
+   "lineText": "const isCodecMadeRow = (entry: unknown): entry is AuditEntry => isCodecMade(entry);",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/ArchiveFacts.ts",
+   "lineText": "const archiveOrder = (a: AuditEntry, b: AuditEntry): number =>",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/ArchiveFacts.ts",
+   "lineText": "export class ArchiveInputInvalid extends Data.TaggedError(\"ArchiveInputInvalid\")<{",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/ArchiveFacts.ts",
+   "lineText": "export class SequenceIntegrityError extends Data.TaggedError(\"SequenceIntegrityError\")<{",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/ArchiveFacts.ts",
+   "lineText": "export const verifiedArchiveFacts = Effect.fn(\"qadi.audit.verifySequenceIntegrity\")(function* (",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/Retention.ts",
+   "lineText": "export class RetentionInputInvalid extends Data.TaggedError(\"RetentionInputInvalid\")<{",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditArchive.ts",
+   "lineText": "const KeyMaterialSchema = Schema.Struct({",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditArchive.ts",
+   "lineText": "const ARCHIVE_VERSION = \"1\";",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditArchive.ts",
+   "lineText": "export const archiveAuditTrail = Effect.fn(\"qadi.audit.archiveAuditTrail\")(function* (",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditArchive.ts",
+   "lineText": "export class ArchiveNotVerified extends Data.TaggedError(\"ArchiveNotVerified\")<{",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditArchive.ts",
+   "lineText": "const ArchiveEnvelope = Schema.Struct({",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditArchive.ts",
+   "lineText": "metadata: Schema.Struct({",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditArchive.ts",
+   "lineText": "const decodeEnvelope = untrustedDecoder(ArchiveEnvelope, { unknownKeys: \"refuse\", unwalked: [\"entries\"] }).decode;",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditArchive.ts",
+   "lineText": "const decodeEnvelope = untrustedDecoder(ArchiveEnvelope, { unknownKeys: \"refuse\", unwalked: [\"entries\"] }).decode;",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditArchive.ts",
+   "lineText": "const decodeEnvelope = untrustedDecoder(ArchiveEnvelope, { unknownKeys: \"refuse\", unwalked: [\"entries\"] }).decode;",
+   "mutator": "ArrayDeclaration",
+   "replacement": "[]",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditArchive.ts",
+   "lineText": "const decodeEnvelope = untrustedDecoder(ArchiveEnvelope, { unknownKeys: \"refuse\", unwalked: [\"entries\"] }).decode;",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditArchive.ts",
+   "lineText": "Match.tagsExhaustive({",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditArchive.ts",
+   "lineText": "TooDeep: ({ maxDepth }) => ArchiveRefusal.TooDeep({ maxDepth }),",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditArchive.ts",
+   "lineText": "Malformed: ({ message }) => ArchiveRefusal.Malformed({ message }),",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditArchive.ts",
+   "lineText": "const refuse = (refusal: ArchiveRefusal) => Result.fail(new ArchiveNotVerified({ refusal }));",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteOutcome.ts",
+   "lineText": "const durability = (d: Durability): Durability => d;",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteOutcome.ts",
+   "lineText": "Match.tagsExhaustive({",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteOutcome.ts",
+   "lineText": "Refused: () => durability(\"Refused\"),",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteOutcome.ts",
+   "lineText": "Written: () => durability(\"Trail\"),",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteOutcome.ts",
+   "lineText": "WriteFailed: (o) => unwrittenRow(o.staging).durability,",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteOutcome.ts",
+   "lineText": "Skipped: (o) => unwrittenRow(o.staging).durability,",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/UnwrittenRow.ts",
+   "lineText": "const lostRow = (lost: LostWord): UnwrittenRow => ({ durability: \"Lost\", lost });",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/UnwrittenRow.ts",
+   "lineText": "const STAGING_ONLY: UnwrittenRow = { durability: \"StagingOnly\" };",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/UnwrittenRow.ts",
+   "lineText": "const STAGING_ONLY: UnwrittenRow = { durability: \"StagingOnly\" };",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/UnwrittenRow.ts",
+   "lineText": "Match.tagsExhaustive({",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/UnwrittenRow.ts",
+   "lineText": "NotWired: () => lostRow(\"not_wired\"),",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/UnwrittenRow.ts",
+   "lineText": "Staged: () => STAGING_ONLY,",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/UnwrittenRow.ts",
+   "lineText": "StageFailed: () => lostRow(\"failed\"),",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "const LOST_CLAUSE: Record<LostWord, string> = {",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "not_wired: \"no staging port wired\",",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "failed: \"staging failed\",",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "const NOT_WRITTEN_STAGED_SUFFIX = \"its staged copy is left for reconciliation\";",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "\"audit staging commit failed: entry is durable in the trail, but its \" +",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "\"staged copy will remain marked uncommitted in the staging store\";",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "const stagingReport = (staging: ReadonlyArray<StagingLabel>, log: StagingReport[\"log\"]): StagingReport => ({",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "const auditReport = (",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "Match.tagsExhaustive({",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "NotWired: () => stagingReport([], undefined),",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "StageFailed: () => stagingReport([\"failed\"], undefined),",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "Committed: () => stagingReport([\"staged\"], undefined),",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "CommitFailed: (s) =>",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "Match.tagsExhaustive({",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "NotWired: (s) => stagingReport([], unwrittenLine(\"trail write failed\", s)),",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "Staged: (s) => stagingReport([\"staged\"], unwrittenLine(\"trail write failed\", s)),",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "StageFailed: (s) => stagingReport([\"failed\"], unwrittenLine(\"trail write failed\", s)),",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "Match.tagsExhaustive({",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "NotWired: (s) => stagingReport([\"skipped_open\"], unwrittenLine(\"circuit breaker open\", s)),",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "Staged: (s) => stagingReport([\"staged\"], unwrittenLine(\"circuit breaker open\", s)),",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "StageFailed: (s) => stagingReport([\"failed_open\"], unwrittenLine(\"circuit breaker open\", s)),",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "Match.tagsExhaustive({",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "Refused: () => auditReport(\"encode_failed\", stagingReport([], undefined), undefined),",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "Written: (o) => auditReport(\"written\", writtenStagingReport(o.staging), undefined),",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "WriteFailed: (o) =>",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "Skipped: (o) =>",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "Match.tag(\"Refused\", (o) => o._tag),",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "Match.tag(\"Refused\", (o) => o._tag),",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "Match.tag(\"Written\", \"WriteFailed\", \"Skipped\", (o) => `${o._tag}.${o.staging._tag}`),",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "Match.tag(\"Written\", \"WriteFailed\", \"Skipped\", (o) => `${o._tag}.${o.staging._tag}`),",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "Match.tag(\"Written\", \"WriteFailed\", \"Skipped\", (o) => `${o._tag}.${o.staging._tag}`),",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "Match.tag(\"Written\", \"WriteFailed\", \"Skipped\", (o) => `${o._tag}.${o.staging._tag}`),",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "const writesTotal = Metric.counter(\"qadi_audit_writes_total\", {",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "const writesTotal = Metric.counter(\"qadi_audit_writes_total\", {",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "description: \"SinkRecords the audit pipeline received, tagged by outcome.\",",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "export const WRITES_COUNTERS: Record<WritesLabel, Metric.Counter<number>> = {",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "encode_failed: Metric.withAttributes(writesTotal, { outcome: \"encode_failed\" }),",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "encode_failed: Metric.withAttributes(writesTotal, { outcome: \"encode_failed\" }),",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "written: Metric.withAttributes(writesTotal, { outcome: \"written\" }),",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "written: Metric.withAttributes(writesTotal, { outcome: \"written\" }),",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "write_failed: Metric.withAttributes(writesTotal, { outcome: \"write_failed\" }),",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "write_failed: Metric.withAttributes(writesTotal, { outcome: \"write_failed\" }),",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "skipped_open: Metric.withAttributes(writesTotal, { outcome: \"skipped_open\" }),",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "skipped_open: Metric.withAttributes(writesTotal, { outcome: \"skipped_open\" }),",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "const stagingTotal = Metric.counter(\"qadi_audit_staging_total\", {",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "const stagingTotal = Metric.counter(\"qadi_audit_staging_total\", {",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "description: \"AuditStagingPort.stage attempts, tagged by outcome.\",",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "export const STAGING_COUNTERS: Record<StagingLabel, Metric.Counter<number>> = {",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "staged: Metric.withAttributes(stagingTotal, { outcome: \"staged\" }),",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "staged: Metric.withAttributes(stagingTotal, { outcome: \"staged\" }),",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "failed: Metric.withAttributes(stagingTotal, { outcome: \"failed\" }),",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "failed: Metric.withAttributes(stagingTotal, { outcome: \"failed\" }),",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "skipped_open: Metric.withAttributes(stagingTotal, { outcome: \"skipped_open\" }),",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "skipped_open: Metric.withAttributes(stagingTotal, { outcome: \"skipped_open\" }),",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "failed_open: Metric.withAttributes(stagingTotal, { outcome: \"failed_open\" }),",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "failed_open: Metric.withAttributes(stagingTotal, { outcome: \"failed_open\" }),",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "commit_failed: Metric.withAttributes(stagingTotal, { outcome: \"commit_failed\" }),",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "commit_failed: Metric.withAttributes(stagingTotal, { outcome: \"commit_failed\" }),",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "const entriesLostTotal = Metric.counter(\"qadi_audit_entries_lost_total\", {",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "const entriesLostTotal = Metric.counter(\"qadi_audit_entries_lost_total\", {",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "description: \"Audit entries in neither the trail nor staging, by what failed.\",",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "export const LOST_COUNTERS: Record<LostLabel[\"after\"], Record<LostLabel[\"staging\"], Metric.Counter<number>>> = {",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "write_failed: {",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "not_wired: Metric.withAttributes(entriesLostTotal, { after: \"write_failed\", staging: \"not_wired\" }),",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "not_wired: Metric.withAttributes(entriesLostTotal, { after: \"write_failed\", staging: \"not_wired\" }),",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "not_wired: Metric.withAttributes(entriesLostTotal, { after: \"write_failed\", staging: \"not_wired\" }),",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "failed: Metric.withAttributes(entriesLostTotal, { after: \"write_failed\", staging: \"failed\" }),",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "failed: Metric.withAttributes(entriesLostTotal, { after: \"write_failed\", staging: \"failed\" }),",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "failed: Metric.withAttributes(entriesLostTotal, { after: \"write_failed\", staging: \"failed\" }),",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "skipped_open: {",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "not_wired: Metric.withAttributes(entriesLostTotal, { after: \"skipped_open\", staging: \"not_wired\" }),",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "not_wired: Metric.withAttributes(entriesLostTotal, { after: \"skipped_open\", staging: \"not_wired\" }),",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "not_wired: Metric.withAttributes(entriesLostTotal, { after: \"skipped_open\", staging: \"not_wired\" }),",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "failed: Metric.withAttributes(entriesLostTotal, { after: \"skipped_open\", staging: \"failed\" }),",
+   "mutator": "ObjectLiteral",
+   "replacement": "{}",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "failed: Metric.withAttributes(entriesLostTotal, { after: \"skipped_open\", staging: \"failed\" }),",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "failed: Metric.withAttributes(entriesLostTotal, { after: \"skipped_open\", staging: \"failed\" }),",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "Match.tag(\"Refused\", (o) => o.refusal.evaluationId),",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "Match.tag(\"Refused\", (o) => o.refusal.evaluationId),",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "Match.tag(\"Written\", \"WriteFailed\", \"Skipped\", (o) => o.entry.record.evaluationId),",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "Match.tag(\"Written\", \"WriteFailed\", \"Skipped\", (o) => o.entry.record.evaluationId),",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "Match.tag(\"Written\", \"WriteFailed\", \"Skipped\", (o) => o.entry.record.evaluationId),",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "Match.tag(\"Written\", \"WriteFailed\", \"Skipped\", (o) => o.entry.record.evaluationId),",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "const logLine = (line: AuditWriteReport[\"log\"], evaluationId: string): Effect.Effect<void> =>",
+   "mutator": "ArrowFunction",
+   "replacement": "() => undefined",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  },
+  {
+   "file": "packages/audit/src/AuditWriteReport.ts",
+   "lineText": "export const emitWriteOutcome = Effect.fn(\"qadi.audit.emitWriteOutcome\")(function* (",
+   "mutator": "StringLiteral",
+   "replacement": "\"\"",
+   "why": "module-scope, run once at import, hidden by ignoreStatic (ADR-QD-076)"
+  }
+ ],
+ "close_invocation": "pnpm exec stryker run stryker.audit.mjs --mutate packages/audit/src/AuditEntry.ts,packages/audit/src/HostBatch.ts,packages/audit/src/ArchiveFacts.ts,packages/audit/src/Retention.ts,packages/audit/src/AuditArchive.ts,packages/audit/src/AuditWriteOutcome.ts,packages/audit/src/AuditWriteReport.ts",
+ "groups": {
+  "audit": {
+   "head": "22967ce93438ee28a4192bb381691d62452d6be0",
+   "invocation": "pnpm exec stryker run stryker.audit.mjs --mutate packages/audit/src/AuditEntry.ts,packages/audit/src/CodecMade.ts,packages/audit/src/HostBatch.ts,packages/audit/src/ArchiveFacts.ts,packages/audit/src/Retention.ts,packages/audit/src/AuditArchive.ts,packages/audit/src/AuditWriteOutcome.ts,packages/audit/src/UnwrittenRow.ts,packages/audit/src/AuditWriteReport.ts",
+   "files": {
+    "packages/audit/src/AuditEntry.ts": {
+     "killed": 13,
+     "timeout": 0,
+     "survived": 0,
+     "noCoverage": 0,
+     "ignored": 6,
+     "detected": 13,
+     "valid": 13,
+     "open": [],
+     "ignoredMutants": [
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 144,
+       "column": 43,
+       "lineText": "export const encodeAuditEntry = Effect.fn(\"qadi.audit.encodeAuditEntry\")(function* ("
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 159,
+       "column": 17,
+       "lineText": "Schema.Struct({ record: Schema.Unknown, sequenceNumber: SequenceNumber }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 160,
+       "column": 3,
+       "lineText": "{ unknownKeys: \"refuse\", unwalked: [\"record\"] },"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 160,
+       "column": 18,
+       "lineText": "{ unknownKeys: \"refuse\", unwalked: [\"record\"] },"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrayDeclaration",
+       "replacement": "[]",
+       "line": 160,
+       "column": 38,
+       "lineText": "{ unknownKeys: \"refuse\", unwalked: [\"record\"] },"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 160,
+       "column": 39,
+       "lineText": "{ unknownKeys: \"refuse\", unwalked: [\"record\"] },"
+      }
+     ]
+    },
+    "packages/audit/src/CodecMade.ts": {
+     "killed": 5,
+     "timeout": 0,
+     "survived": 0,
+     "noCoverage": 0,
+     "ignored": 1,
+     "detected": 5,
+     "valid": 5,
+     "open": [],
+     "ignoredMutants": [
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 58,
+       "column": 28,
+       "lineText": "export const isCodecMade = (entry: unknown): boolean =>"
+      }
+     ]
+    },
+    "packages/audit/src/HostBatch.ts": {
+     "killed": 38,
+     "timeout": 0,
+     "survived": 0,
+     "noCoverage": 0,
+     "ignored": 1,
+     "detected": 38,
+     "valid": 38,
+     "open": [],
+     "ignoredMutants": [
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 75,
+       "column": 24,
+       "lineText": "const isCodecMadeRow = (entry: unknown): entry is AuditEntry => isCodecMade(entry);"
+      }
+     ]
+    },
+    "packages/audit/src/ArchiveFacts.ts": {
+     "killed": 54,
+     "timeout": 0,
+     "survived": 0,
+     "noCoverage": 0,
+     "ignored": 4,
+     "detected": 54,
+     "valid": 54,
+     "open": [],
+     "ignoredMutants": [
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 68,
+       "column": 22,
+       "lineText": "const archiveOrder = (a: AuditEntry, b: AuditEntry): number =>"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 167,
+       "column": 59,
+       "lineText": "export class ArchiveInputInvalid extends Data.TaggedError(\"ArchiveInputInvalid\")<{"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 176,
+       "column": 62,
+       "lineText": "export class SequenceIntegrityError extends Data.TaggedError(\"SequenceIntegrityError\")<{"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 191,
+       "column": 47,
+       "lineText": "export const verifiedArchiveFacts = Effect.fn(\"qadi.audit.verifySequenceIntegrity\")(function* ("
+      }
+     ]
+    },
+    "packages/audit/src/Retention.ts": {
+     "killed": 61,
+     "timeout": 0,
+     "survived": 0,
+     "noCoverage": 0,
+     "ignored": 1,
+     "detected": 61,
+     "valid": 61,
+     "open": [],
+     "ignoredMutants": [
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 71,
+       "column": 61,
+       "lineText": "export class RetentionInputInvalid extends Data.TaggedError(\"RetentionInputInvalid\")<{"
+      }
+     ]
+    },
+    "packages/audit/src/AuditArchive.ts": {
+     "killed": 78,
+     "timeout": 0,
+     "survived": 0,
+     "noCoverage": 0,
+     "ignored": 14,
+     "detected": 78,
+     "valid": 78,
+     "open": [],
+     "ignoredMutants": [
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 55,
+       "column": 41,
+       "lineText": "const KeyMaterialSchema = Schema.Struct({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 137,
+       "column": 25,
+       "lineText": "const ARCHIVE_VERSION = \"1\";"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 179,
+       "column": 44,
+       "lineText": "export const archiveAuditTrail = Effect.fn(\"qadi.audit.archiveAuditTrail\")(function* ("
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 250,
+       "column": 58,
+       "lineText": "export class ArchiveNotVerified extends Data.TaggedError(\"ArchiveNotVerified\")<{"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 317,
+       "column": 39,
+       "lineText": "const ArchiveEnvelope = Schema.Struct({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 319,
+       "column": 27,
+       "lineText": "metadata: Schema.Struct({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 328,
+       "column": 58,
+       "lineText": "const decodeEnvelope = untrustedDecoder(ArchiveEnvelope, { unknownKeys: \"refuse\", unwalked: [\"entries\"] }).decode;"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 328,
+       "column": 73,
+       "lineText": "const decodeEnvelope = untrustedDecoder(ArchiveEnvelope, { unknownKeys: \"refuse\", unwalked: [\"entries\"] }).decode;"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrayDeclaration",
+       "replacement": "[]",
+       "line": 328,
+       "column": 93,
+       "lineText": "const decodeEnvelope = untrustedDecoder(ArchiveEnvelope, { unknownKeys: \"refuse\", unwalked: [\"entries\"] }).decode;"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 328,
+       "column": 94,
+       "lineText": "const decodeEnvelope = untrustedDecoder(ArchiveEnvelope, { unknownKeys: \"refuse\", unwalked: [\"entries\"] }).decode;"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 331,
+       "column": 24,
+       "lineText": "Match.tagsExhaustive({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 332,
+       "column": 14,
+       "lineText": "TooDeep: ({ maxDepth }) => ArchiveRefusal.TooDeep({ maxDepth }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 333,
+       "column": 16,
+       "lineText": "Malformed: ({ message }) => ArchiveRefusal.Malformed({ message }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 337,
+       "column": 16,
+       "lineText": "const refuse = (refusal: ArchiveRefusal) => Result.fail(new ArchiveNotVerified({ refusal }));"
+      }
+     ]
+    },
+    "packages/audit/src/AuditWriteOutcome.ts": {
+     "killed": 2,
+     "timeout": 0,
+     "survived": 0,
+     "noCoverage": 0,
+     "ignored": 6,
+     "detected": 2,
+     "valid": 2,
+     "open": [],
+     "ignoredMutants": [
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 101,
+       "column": 20,
+       "lineText": "const durability = (d: Durability): Durability => d;"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 111,
+       "column": 24,
+       "lineText": "Match.tagsExhaustive({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 112,
+       "column": 14,
+       "lineText": "Refused: () => durability(\"Refused\"),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 113,
+       "column": 14,
+       "lineText": "Written: () => durability(\"Trail\"),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 114,
+       "column": 18,
+       "lineText": "WriteFailed: (o) => unwrittenRow(o.staging).durability,"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 115,
+       "column": 14,
+       "lineText": "Skipped: (o) => unwrittenRow(o.staging).durability,"
+      }
+     ]
+    },
+    "packages/audit/src/UnwrittenRow.ts": {
+     "killed": 4,
+     "timeout": 0,
+     "survived": 0,
+     "noCoverage": 0,
+     "ignored": 7,
+     "detected": 4,
+     "valid": 4,
+     "open": [],
+     "ignoredMutants": [
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 30,
+       "column": 17,
+       "lineText": "const lostRow = (lost: LostWord): UnwrittenRow => ({ durability: \"Lost\", lost });"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 31,
+       "column": 36,
+       "lineText": "const STAGING_ONLY: UnwrittenRow = { durability: \"StagingOnly\" };"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 31,
+       "column": 50,
+       "lineText": "const STAGING_ONLY: UnwrittenRow = { durability: \"StagingOnly\" };"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 35,
+       "column": 24,
+       "lineText": "Match.tagsExhaustive({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 36,
+       "column": 15,
+       "lineText": "NotWired: () => lostRow(\"not_wired\"),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 37,
+       "column": 13,
+       "lineText": "Staged: () => STAGING_ONLY,"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 38,
+       "column": 18,
+       "lineText": "StageFailed: () => lostRow(\"failed\"),"
+      }
+     ]
+    },
+    "packages/audit/src/AuditWriteReport.ts": {
+     "killed": 84,
+     "timeout": 0,
+     "survived": 0,
+     "noCoverage": 0,
+     "ignored": 84,
+     "detected": 84,
+     "valid": 84,
+     "open": [],
+     "ignoredMutants": [
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 68,
+       "column": 47,
+       "lineText": "const LOST_CLAUSE: Record<LostWord, string> = {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 69,
+       "column": 14,
+       "lineText": "not_wired: \"no staging port wired\","
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 70,
+       "column": 11,
+       "lineText": "failed: \"staging failed\","
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 72,
+       "column": 35,
+       "lineText": "const NOT_WRITTEN_STAGED_SUFFIX = \"its staged copy is left for reconciliation\";"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 74,
+       "column": 3,
+       "lineText": "\"audit staging commit failed: entry is durable in the trail, but its \" +"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 75,
+       "column": 3,
+       "lineText": "\"staged copy will remain marked uncommitted in the staging store\";"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 79,
+       "column": 23,
+       "lineText": "const stagingReport = (staging: ReadonlyArray<StagingLabel>, log: StagingReport[\"log\"]): StagingReport => ({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 83,
+       "column": 21,
+       "lineText": "const auditReport = ("
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 102,
+       "column": 24,
+       "lineText": "Match.tagsExhaustive({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 103,
+       "column": 15,
+       "lineText": "NotWired: () => stagingReport([], undefined),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 104,
+       "column": 18,
+       "lineText": "StageFailed: () => stagingReport([\"failed\"], undefined),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 105,
+       "column": 16,
+       "lineText": "Committed: () => stagingReport([\"staged\"], undefined),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 106,
+       "column": 19,
+       "lineText": "CommitFailed: (s) =>"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 112,
+       "column": 24,
+       "lineText": "Match.tagsExhaustive({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 113,
+       "column": 15,
+       "lineText": "NotWired: (s) => stagingReport([], unwrittenLine(\"trail write failed\", s)),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 114,
+       "column": 13,
+       "lineText": "Staged: (s) => stagingReport([\"staged\"], unwrittenLine(\"trail write failed\", s)),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 115,
+       "column": 18,
+       "lineText": "StageFailed: (s) => stagingReport([\"failed\"], unwrittenLine(\"trail write failed\", s)),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 120,
+       "column": 24,
+       "lineText": "Match.tagsExhaustive({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 121,
+       "column": 15,
+       "lineText": "NotWired: (s) => stagingReport([\"skipped_open\"], unwrittenLine(\"circuit breaker open\", s)),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 122,
+       "column": 13,
+       "lineText": "Staged: (s) => stagingReport([\"staged\"], unwrittenLine(\"circuit breaker open\", s)),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 123,
+       "column": 18,
+       "lineText": "StageFailed: (s) => stagingReport([\"failed_open\"], unwrittenLine(\"circuit breaker open\", s)),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 137,
+       "column": 24,
+       "lineText": "Match.tagsExhaustive({"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 138,
+       "column": 14,
+       "lineText": "Refused: () => auditReport(\"encode_failed\", stagingReport([], undefined), undefined),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 139,
+       "column": 14,
+       "lineText": "Written: (o) => auditReport(\"written\", writtenStagingReport(o.staging), undefined),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 140,
+       "column": 18,
+       "lineText": "WriteFailed: (o) =>"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 142,
+       "column": 14,
+       "lineText": "Skipped: (o) =>"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 149,
+       "column": 13,
+       "lineText": "Match.tag(\"Refused\", (o) => o._tag),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 149,
+       "column": 24,
+       "lineText": "Match.tag(\"Refused\", (o) => o._tag),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 150,
+       "column": 13,
+       "lineText": "Match.tag(\"Written\", \"WriteFailed\", \"Skipped\", (o) => `${o._tag}.${o.staging._tag}`),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 150,
+       "column": 24,
+       "lineText": "Match.tag(\"Written\", \"WriteFailed\", \"Skipped\", (o) => `${o._tag}.${o.staging._tag}`),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 150,
+       "column": 39,
+       "lineText": "Match.tag(\"Written\", \"WriteFailed\", \"Skipped\", (o) => `${o._tag}.${o.staging._tag}`),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 150,
+       "column": 50,
+       "lineText": "Match.tag(\"Written\", \"WriteFailed\", \"Skipped\", (o) => `${o._tag}.${o.staging._tag}`),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 161,
+       "column": 36,
+       "lineText": "const writesTotal = Metric.counter(\"qadi_audit_writes_total\", {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 161,
+       "column": 63,
+       "lineText": "const writesTotal = Metric.counter(\"qadi_audit_writes_total\", {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 162,
+       "column": 16,
+       "lineText": "description: \"SinkRecords the audit pipeline received, tagged by outcome.\","
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 165,
+       "column": 77,
+       "lineText": "export const WRITES_COUNTERS: Record<WritesLabel, Metric.Counter<number>> = {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 166,
+       "column": 53,
+       "lineText": "encode_failed: Metric.withAttributes(writesTotal, { outcome: \"encode_failed\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 166,
+       "column": 64,
+       "lineText": "encode_failed: Metric.withAttributes(writesTotal, { outcome: \"encode_failed\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 167,
+       "column": 47,
+       "lineText": "written: Metric.withAttributes(writesTotal, { outcome: \"written\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 167,
+       "column": 58,
+       "lineText": "written: Metric.withAttributes(writesTotal, { outcome: \"written\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 168,
+       "column": 52,
+       "lineText": "write_failed: Metric.withAttributes(writesTotal, { outcome: \"write_failed\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 168,
+       "column": 63,
+       "lineText": "write_failed: Metric.withAttributes(writesTotal, { outcome: \"write_failed\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 169,
+       "column": 52,
+       "lineText": "skipped_open: Metric.withAttributes(writesTotal, { outcome: \"skipped_open\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 169,
+       "column": 63,
+       "lineText": "skipped_open: Metric.withAttributes(writesTotal, { outcome: \"skipped_open\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 172,
+       "column": 37,
+       "lineText": "const stagingTotal = Metric.counter(\"qadi_audit_staging_total\", {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 172,
+       "column": 65,
+       "lineText": "const stagingTotal = Metric.counter(\"qadi_audit_staging_total\", {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 173,
+       "column": 16,
+       "lineText": "description: \"AuditStagingPort.stage attempts, tagged by outcome.\","
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 191,
+       "column": 79,
+       "lineText": "export const STAGING_COUNTERS: Record<StagingLabel, Metric.Counter<number>> = {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 192,
+       "column": 47,
+       "lineText": "staged: Metric.withAttributes(stagingTotal, { outcome: \"staged\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 192,
+       "column": 58,
+       "lineText": "staged: Metric.withAttributes(stagingTotal, { outcome: \"staged\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 193,
+       "column": 47,
+       "lineText": "failed: Metric.withAttributes(stagingTotal, { outcome: \"failed\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 193,
+       "column": 58,
+       "lineText": "failed: Metric.withAttributes(stagingTotal, { outcome: \"failed\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 194,
+       "column": 53,
+       "lineText": "skipped_open: Metric.withAttributes(stagingTotal, { outcome: \"skipped_open\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 194,
+       "column": 64,
+       "lineText": "skipped_open: Metric.withAttributes(stagingTotal, { outcome: \"skipped_open\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 195,
+       "column": 52,
+       "lineText": "failed_open: Metric.withAttributes(stagingTotal, { outcome: \"failed_open\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 195,
+       "column": 63,
+       "lineText": "failed_open: Metric.withAttributes(stagingTotal, { outcome: \"failed_open\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 196,
+       "column": 54,
+       "lineText": "commit_failed: Metric.withAttributes(stagingTotal, { outcome: \"commit_failed\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 196,
+       "column": 65,
+       "lineText": "commit_failed: Metric.withAttributes(stagingTotal, { outcome: \"commit_failed\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 199,
+       "column": 41,
+       "lineText": "const entriesLostTotal = Metric.counter(\"qadi_audit_entries_lost_total\", {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 199,
+       "column": 74,
+       "lineText": "const entriesLostTotal = Metric.counter(\"qadi_audit_entries_lost_total\", {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 200,
+       "column": 16,
+       "lineText": "description: \"Audit entries in neither the trail nor staging, by what failed.\","
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 203,
+       "column": 112,
+       "lineText": "export const LOST_COUNTERS: Record<LostLabel[\"after\"], Record<LostLabel[\"staging\"], Metric.Counter<number>>> = {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 204,
+       "column": 17,
+       "lineText": "write_failed: {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 205,
+       "column": 56,
+       "lineText": "not_wired: Metric.withAttributes(entriesLostTotal, { after: \"write_failed\", staging: \"not_wired\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 205,
+       "column": 65,
+       "lineText": "not_wired: Metric.withAttributes(entriesLostTotal, { after: \"write_failed\", staging: \"not_wired\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 205,
+       "column": 90,
+       "lineText": "not_wired: Metric.withAttributes(entriesLostTotal, { after: \"write_failed\", staging: \"not_wired\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 206,
+       "column": 53,
+       "lineText": "failed: Metric.withAttributes(entriesLostTotal, { after: \"write_failed\", staging: \"failed\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 206,
+       "column": 62,
+       "lineText": "failed: Metric.withAttributes(entriesLostTotal, { after: \"write_failed\", staging: \"failed\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 206,
+       "column": 87,
+       "lineText": "failed: Metric.withAttributes(entriesLostTotal, { after: \"write_failed\", staging: \"failed\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 208,
+       "column": 17,
+       "lineText": "skipped_open: {"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 209,
+       "column": 56,
+       "lineText": "not_wired: Metric.withAttributes(entriesLostTotal, { after: \"skipped_open\", staging: \"not_wired\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 209,
+       "column": 65,
+       "lineText": "not_wired: Metric.withAttributes(entriesLostTotal, { after: \"skipped_open\", staging: \"not_wired\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 209,
+       "column": 90,
+       "lineText": "not_wired: Metric.withAttributes(entriesLostTotal, { after: \"skipped_open\", staging: \"not_wired\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ObjectLiteral",
+       "replacement": "{}",
+       "line": 210,
+       "column": 53,
+       "lineText": "failed: Metric.withAttributes(entriesLostTotal, { after: \"skipped_open\", staging: \"failed\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 210,
+       "column": 62,
+       "lineText": "failed: Metric.withAttributes(entriesLostTotal, { after: \"skipped_open\", staging: \"failed\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 210,
+       "column": 87,
+       "lineText": "failed: Metric.withAttributes(entriesLostTotal, { after: \"skipped_open\", staging: \"failed\" }),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 221,
+       "column": 13,
+       "lineText": "Match.tag(\"Refused\", (o) => o.refusal.evaluationId),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 221,
+       "column": 24,
+       "lineText": "Match.tag(\"Refused\", (o) => o.refusal.evaluationId),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 222,
+       "column": 13,
+       "lineText": "Match.tag(\"Written\", \"WriteFailed\", \"Skipped\", (o) => o.entry.record.evaluationId),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 222,
+       "column": 24,
+       "lineText": "Match.tag(\"Written\", \"WriteFailed\", \"Skipped\", (o) => o.entry.record.evaluationId),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 222,
+       "column": 39,
+       "lineText": "Match.tag(\"Written\", \"WriteFailed\", \"Skipped\", (o) => o.entry.record.evaluationId),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 222,
+       "column": 50,
+       "lineText": "Match.tag(\"Written\", \"WriteFailed\", \"Skipped\", (o) => o.entry.record.evaluationId),"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "ArrowFunction",
+       "replacement": "() => undefined",
+       "line": 227,
+       "column": 17,
+       "lineText": "const logLine = (line: AuditWriteReport[\"log\"], evaluationId: string): Effect.Effect<void> =>"
+      },
+      {
+       "status": "Ignored",
+       "mutator": "StringLiteral",
+       "replacement": "\"\"",
+       "line": 243,
+       "column": 43,
+       "lineText": "export const emitWriteOutcome = Effect.fn(\"qadi.audit.emitWriteOutcome\")(function* ("
+      }
+     ]
+    }
+   }
+  }
+ }
+}

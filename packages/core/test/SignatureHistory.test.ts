@@ -13,18 +13,20 @@ import { SignatureHistoryUnavailable } from "../src/Errors.ts";
 import type { MissingResourceId } from "../src/Errors.ts";
 import { makeResourceId, makeSubjectId } from "../src/Identity.ts";
 import { hasSignature } from "../src/Policy.ts";
-import { askSignature } from "../src/PortAccess.ts";
+import { readLeaf } from "../src/PortAccess.ts";
 import { scriptedPort } from "../src/PortDoubles.ts";
 import { describeKeyRefusal, KeyRefusal, PortReply } from "../src/PortDescription.ts";
 import type { LeafOf, ReadSite } from "../src/PortDescription.ts";
 import {
   SignatureHistory,
   SignatureHistoryNone,
-  signatureAnswerFromSignatures,
   signatureHistoryFromSignatures,
   signatureHistoryPort,
+  signatureOutcomeFromSignatures,
 } from "../src/SignatureHistory.ts";
-import type { SignatureAnswer, SignatureInput } from "../src/SignatureHistory.ts";
+import type { SignatureInput } from "../src/SignatureHistory.ts";
+import { signatureOutcomeOf } from "../src/SignatureMatch.ts";
+import type { SignatureOutcome } from "../src/SignatureMatch.ts";
 import {
   alice,
   causeText,
@@ -323,7 +325,7 @@ its cause, never dying",
         if (Result.isSuccess(refusal)) return assert.fail("the key admitted the request");
 
         const result = yield* Effect.result(
-          askSignature(subject, leaf, undefined).pipe(
+          readLeaf("evaluate", subject, leaf, undefined).pipe(
             Effect.provide(signatureHistoryFromSignatures([])),
           ),
         );
@@ -337,9 +339,9 @@ its cause, never dying",
   );
 });
 
-/** What a judgement or a read gave: an answer, or one of the two failures. */
+/** What a judgement or a read gave: an outcome, or one of the two failures. */
 type Judged = Result.Result<
-  SignatureAnswer,
+  SignatureOutcome,
   MissingResourceId | SignatureHistoryUnavailable
 >;
 
@@ -361,7 +363,7 @@ const failureOf = Match.type<MissingResourceId | SignatureHistoryUnavailable>().
 
 const answerOf = (result: Judged) =>
   Result.match(result, {
-    onSuccess: ({ matched, onFile }) => ({ matched, onFile }),
+    onSuccess: (outcome) => outcome,
     onFailure: failureOf,
   });
 
@@ -370,13 +372,15 @@ const readOf = (
   leaf: LeafOf["HasSignature"],
   site: ReadSite,
 ) =>
-  Effect.result(askSignature(site.subject, leaf, site.resource)).pipe(
+  Effect.result(readLeaf("evaluate", site.subject, leaf, site.resource)).pipe(
     Effect.provide(signatureHistoryFromSignatures(rows)),
+    Effect.map(Result.map((signatures) => signatureOutcomeOf(leaf, signatures))),
   );
 
 /**
- * `signatureAnswerFromSignatures` answers what `askSignature` answers over
- * `signatureHistoryFromSignatures` for the same rows, leaf and site.
+ * `signatureOutcomeFromSignatures` gives the outcome the leaf's row gives what
+ * `askSignature` answers over `signatureHistoryFromSignatures` for the same rows,
+ * leaf and site.
  *
  * The product is every subject, resource id, meaning and signer role a row can
  * carry, as a lone row and after an unrelated one, plus no rows, over four leaves
@@ -384,7 +388,7 @@ const readOf = (
  * `@qadi/devtools`, written out again here because a test cannot import another
  * package's tests and no shipped module carries test data.
  */
-describe("signatureAnswerFromSignatures", () => {
+describe("signatureOutcomeFromSignatures", () => {
   const SUBJECTS = ["alice", "bob"];
   const RESOURCE_IDS = [undefined, "doc-1", "doc-2"];
   const MEANINGS = ["approved", "reviewed"];
@@ -477,7 +481,7 @@ askSignature over the fixture layer does, on every case of the product",
               compared += 1;
               const found = disagreement(
                 `${siteName} | ${leafName} | ${listName}`,
-                answerOf(signatureAnswerFromSignatures(rows, leaf, site)),
+                answerOf(signatureOutcomeFromSignatures(rows, leaf, site)),
                 answerOf(yield* readOf(rows, leaf, site)),
               );
               if (found !== undefined) mismatches.push(found);
@@ -491,7 +495,7 @@ askSignature over the fixture layer does, on every case of the product",
 
   it.effect(
     "a refused fixture row fails as \
-the read does, with the refusal and never matched: false",
+the read does, with the refusal and never NoneOnFile",
     () =>
       Effect.gen(function* () {
         const rows = [
@@ -499,7 +503,7 @@ the read does, with the refusal and never matched: false",
           unkeyableRow('{"meaning":"approved"}'),
         ];
         for (const { leaf } of ROLE_FREE) {
-          const judged = signatureAnswerFromSignatures(rows, leaf, SITES.withId);
+          const judged = signatureOutcomeFromSignatures(rows, leaf, SITES.withId);
           const read = yield* readOf(rows, leaf, SITES.withId);
           assert.isTrue(Result.isFailure(judged) && Result.isFailure(read));
           assert.deepStrictEqual(answerOf(judged), answerOf(read));
@@ -526,7 +530,7 @@ row is read",
           [typedRows, { subject: unkeyableSubject(), resource: undefined }],
         ];
         for (const [rows, site] of cases) {
-          const judged = signatureAnswerFromSignatures(rows, leaf, site);
+          const judged = signatureOutcomeFromSignatures(rows, leaf, site);
           const read = yield* readOf(rows, leaf, site);
           const wanted = { _tag: "MissingResourceId", relation: "approved" } as const;
           assert.deepStrictEqual(answerOf(judged), wanted);
@@ -537,13 +541,13 @@ row is read",
 
   it.effect(
     "a refused query key fails as \
-the read does, with no subject id and never matched: false",
+the read does, with no subject id and never NoneOnFile",
     () =>
       Effect.gen(function* () {
         const rows = [{ subjectId: "alice", meaning: "approved" }];
         const site: ReadSite = { subject: unkeyableSubject(), resource: { id: "doc-1" } };
         for (const { leaf } of ROLE_FREE) {
-          const judged = signatureAnswerFromSignatures(rows, leaf, site);
+          const judged = signatureOutcomeFromSignatures(rows, leaf, site);
           const read = yield* readOf(rows, leaf, site);
           assert.isTrue(Result.isFailure(judged) && Result.isFailure(read));
           assert.deepStrictEqual(answerOf(judged), answerOf(read));
@@ -599,7 +603,7 @@ what was thrown",
           const layer = signatureHistoryFromSignatures(rows);
           const direct = yield* Effect.result(query(layer, "alice", "doc-1"));
           const read = yield* readOf(rows, anyLeaf, SITES.withId);
-          const judged = signatureAnswerFromSignatures(rows, anyLeaf, SITES.withId);
+          const judged = signatureOutcomeFromSignatures(rows, anyLeaf, SITES.withId);
           const results: ReadonlyArray<
             Result.Result<unknown, MissingResourceId | SignatureHistoryUnavailable>
           > = [direct, read, judged];
@@ -619,7 +623,7 @@ what was thrown",
 naming the site", () => {
     for (const [name, build] of Object.entries(HOSTILE_RECORDS)) {
       const subject = build(JSON.stringify(alice), "id", "boom");
-      const judged = signatureAnswerFromSignatures([typed], anyLeaf, {
+      const judged = signatureOutcomeFromSignatures([typed], anyLeaf, {
         subject,
         resource: undefined,
       });
@@ -638,14 +642,14 @@ naming the site", () => {
       Effect.gen(function* () {
         const resource = HOSTILE_RECORDS.throwingGetter("{}", "id", "boom");
         const site: ReadSite = { subject: alice, resource };
-        const refused = signatureAnswerFromSignatures([typed], resourceLeaf, site);
+        const refused = signatureOutcomeFromSignatures([typed], resourceLeaf, site);
         if (Result.isSuccess(refused)) return assert.fail("answered");
         if (refused.failure._tag !== "SignatureHistoryUnavailable") {
           return assert.fail(refused.failure._tag);
         }
         assert.isFalse(Object.hasOwn(refused.failure, "resourceId"));
         assert.strictEqual(causeText(refused.failure), "site: reading it threw: boom");
-        const answered = signatureAnswerFromSignatures([typed], anyLeaf, site);
+        const answered = signatureOutcomeFromSignatures([typed], anyLeaf, site);
         assert.isTrue(Result.isSuccess(answered));
         const read = yield* readOf([typed], anyLeaf, site);
         assert.deepStrictEqual(answerOf(answered), answerOf(read));
@@ -692,7 +696,7 @@ describe("a signature fixture whose list of rows cannot be read", () => {
           const layer = signatureHistoryFromSignatures(rows);
           const direct = yield* Effect.result(query(layer, "alice", "doc-1"));
           const read = yield* readOf(rows, anyLeaf, SITES.withId);
-          const judged = signatureAnswerFromSignatures(rows, anyLeaf, SITES.withId);
+          const judged = signatureOutcomeFromSignatures(rows, anyLeaf, SITES.withId);
           const results: ReadonlyArray<
             Result.Result<unknown, MissingResourceId | SignatureHistoryUnavailable>
           > = [direct, read, judged];
@@ -734,8 +738,8 @@ describe("a signature fixture holding an object whose class name is not text", (
       const row = untypedWith('{"meaning":"approved"}', "subjectId", odd);
       const subject = untypedWith(JSON.stringify(alice), "id", odd);
       for (const judged of [
-        signatureAnswerFromSignatures([row], anyLeaf, SITES.withId),
-        signatureAnswerFromSignatures([], anyLeaf, { subject, resource: undefined }),
+        signatureOutcomeFromSignatures([row], anyLeaf, SITES.withId),
+        signatureOutcomeFromSignatures([], anyLeaf, { subject, resource: undefined }),
       ]) {
         if (Result.isSuccess(judged)) return assert.fail(`${name}: answered`);
         if (judged.failure._tag !== "SignatureHistoryUnavailable") {
@@ -790,7 +794,7 @@ describe("a signature row with one field that cannot be read", () => {
       const rows = [HOSTILE_RECORDS.throwingGetter(ROW, field, "boom")];
       const layer = signatureHistoryFromSignatures(rows);
       const read = yield* Effect.result(query(layer, "alice", "doc-1"));
-      const judged = signatureAnswerFromSignatures(rows, anyLeaf, SITES.withId);
+      const judged = signatureOutcomeFromSignatures(rows, anyLeaf, SITES.withId);
       const results: ReadonlyArray<
         Result.Result<unknown, MissingResourceId | SignatureHistoryUnavailable>
       > = [read, judged];

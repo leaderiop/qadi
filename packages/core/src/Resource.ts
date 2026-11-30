@@ -19,8 +19,9 @@ export type Resource = Readonly<Record<string, unknown>>;
  *
  * The id rule for both the writer and every reader: a string `id` is the
  * resource's id, anything else (absent, a number, a nested object) is "no id".
- * The scoped ports' `asks` read a resource with it (`askSignature`, `askActed`
- * and `askRelationship` in `PortAccess.ts` build their requests through them),
+ * The scoped ports' `asks` read a resource with it (the signature, acted and
+ * relationship entries of `PortAccess.ts`'s `LEAF_READS`, read through
+ * `readLeaf`, build their requests through them),
  * so a request with no id fails with `MissingResourceId` on every scoped port,
  * whichever way the id was missing: the reads never told "no id" from "a
  * non-string id" either. A capture flow that stores a signature for a resource

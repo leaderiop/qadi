@@ -1,7 +1,9 @@
-import { assert, describe, it } from "@effect/vitest";
+import { assert, describe, it, vi } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 import * as Predicate from "effect/Predicate";
 import * as Result from "effect/Result";
+import * as Tracer from "effect/Tracer";
 import {
   DecisionSink,
   decisionSinkForwarding,
@@ -16,6 +18,7 @@ import {
   WIRE_VERSIONS,
 } from "@qadi/core";
 import { decodeAuditEntry, encodeAuditEntry } from "../src/AuditEntry.ts";
+import { admitRows } from "../src/HostBatch.ts";
 import {
   decisionRecord,
   failedRecord,
@@ -30,6 +33,24 @@ describe("encodeAuditEntry", () => {
       assert.strictEqual(entry.record._tag, "Decision");
       assert.strictEqual(entry.record.evaluationId, "e1");
       assert.isUndefined(entry.sequenceNumber);
+    }));
+
+  it.effect("encoding a record opens a span named qadi.audit.encodeAuditEntry", () =>
+    Effect.gen(function* () {
+      const names: Array<string> = [];
+      const tracer = Layer.succeed(
+        Tracer.Tracer,
+        Tracer.make({
+          span: (options) => {
+            names.push(options.name);
+            return new Tracer.NativeSpan(options);
+          },
+        }),
+      );
+
+      yield* encodeAuditEntry(decisionRecord()).pipe(Effect.provide(tracer));
+
+      assert.deepStrictEqual(names, ["qadi.audit.encodeAuditEntry"]);
     }));
 
   it.effect("encodes a Failed record", () =>
@@ -460,4 +481,29 @@ describe("the entry's record is the strict decode's JSON form", () => {
       assert.isTrue(text.indexOf('"_tag"') < text.indexOf('"evaluationId"'));
     }
   });
+});
+
+/**
+ * The record of the rows the codec made is one per loaded copy of the module, and that is the
+ * limit, not a defect: a registry shared by every copy would let a host record a row of its own.
+ * A second copy is made here by resetting the module registry and importing the modules again.
+ */
+describe("a row made by another loaded copy of the entry module", () => {
+  const refusal = (result: ReturnType<typeof admitRows>) =>
+    Result.isFailure(result) ? { ...result.failure } : assert.fail("the step admitted the row");
+
+  it.effect("is refused as a row the codec did not make, and so is a row of this copy by the other", () =>
+    Effect.gen(function* () {
+      const mine = yield* encodeAuditEntry(decisionRecord({ evaluationId: "mine" }));
+      yield* Effect.sync(() => vi.resetModules());
+      const entry = yield* Effect.promise(() => import("../src/AuditEntry.ts"));
+      const batch = yield* Effect.promise(() => import("../src/HostBatch.ts"));
+      const theirs = yield* entry.encodeAuditEntry(decisionRecord({ evaluationId: "theirs" }));
+
+      assert.notStrictEqual(entry.encodeAuditEntry, encodeAuditEntry);
+      assert.isTrue(Result.isSuccess(admitRows([mine])));
+      assert.isTrue(Result.isSuccess(batch.admitRows([theirs])));
+      assert.deepStrictEqual(refusal(admitRows([theirs])), { _tag: "EntryNotMadeByCodec", index: 0 });
+      assert.deepStrictEqual(refusal(batch.admitRows([mine])), { _tag: "EntryNotMadeByCodec", index: 0 });
+    }));
 });

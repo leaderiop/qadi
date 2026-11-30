@@ -9,10 +9,9 @@
  * wrong row compiled and failed open. The verdict rows are pinned the same way.
  */
 import { expect, test } from "tstyche";
-import type { ActedResult } from "../src/DecisionHistory.ts";
+import type { ActedOutcome, ActedResult } from "../src/DecisionHistory.ts";
 import { LEAF_NEEDS, LEAF_VERDICTS } from "../src/LeafNeeds.ts";
 import type {
-  ActedOutcome,
   LeafNeedOf,
   LeafNeedOfVariant,
   LeafVerdictOf,
@@ -131,4 +130,7 @@ test("a tag that is not a leaf has no row", () => {
 test("a record missing a row is refused, and the record is one", () => {
   expect<LeafVerdicts>().type.not.toBeAssignableFrom<Omit<LeafVerdicts, "HasCustom">>();
   expect<typeof LEAF_VERDICTS>().type.toBeAssignableTo<LeafVerdicts>();
+  // Exactly `LeafVerdicts`, not a narrower inferred type: the acted rows carry no private row type.
+  expect<typeof LEAF_VERDICTS>().type.toBe<LeafVerdicts>();
+  expect<(typeof LEAF_VERDICTS)["HasActed"]>().type.toBe<LeafVerdictOf<"HasActed">>();
 });

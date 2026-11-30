@@ -268,19 +268,20 @@ Ticket #101 measured a named `Effect.fn(name)` at about **2.7–2.9 µs** per ca
 `walk` (`Walk.ts`) is a plain function returning `Effect.suspend`, neither traced nor in the budget: it runs once per evaluation and the root span is `evaluate`'s.
 
 The boundary stops exactly at these three. The port reads in `PortAccess.ts` —
-`readAttribute` (and the `resolveAttribute` span under it), `askActed`,
-`askRelationship`, `askCustom`, `askSignature` — and the
-root `evaluate` stay `Effect.fn` and traced: ADR-QD-051 ("a span says what was
-asked, and a tracer is what reads it back") treats those spans as product
+the entries of `LEAF_READS`, one table keyed by the leaf's tag and read through
+`readLeaf`, each scoped and custom entry its port's own `Effect.fn`, and the
+attribute entry a plain function whose miss calls `resolveAttribute`, the
+attribute port's `Effect.fn` — and the root `evaluate` stay `Effect.fn` and traced:
+ADR-QD-051 ("a span says what was asked, and a tracer is what reads it back") treats those spans as product
 observability a deployment wires a real tracer to consume, not incidental cost,
 and none of them runs once per policy *node* the way the three above do. (They
 moved there from `Evaluate.ts` in ADR-QD-077 so that `toPredicate` reads its
 ports the same way; `Walk.ts`'s `evaluateActed` family are now plain
 functions that turn an answer into a verdict.) `requireScopedResourceId`, the
 small helper that used to sit under the acted and signature reads, was removed by
-ARCH-70 (ADR-QD-134): its check is now `readScoped` in `PortAccess.ts`, a plain
-function that opens no span of its own, so a missing resource id leaves the
-port's span and nothing else.
+ARCH-70 (ADR-QD-134): its check is now `requireResourceId` (`ScopedLeaf.ts`),
+called from `readScoped` in `PortAccess.ts`, a plain function that opens no span
+of its own, so a missing resource id leaves the port's span and nothing else.
 
 Converting anything not in the table above needs a benchmark first, the same
 qualifier §5a's `SWITCH_BUDGET` carries — `scripts/check-house-style.mjs`'s
@@ -521,10 +522,11 @@ A bare negative pin is for a subject that returns a plain value. A pin on a
 function that returns an `Effect` or a `Stream` states its refusal through the
 parameter type, so it holds whichever way the rule is set: `Params<F>` for a
 whole call, `expect<Params<typeof f>>().type.not.toBeCallableWith(…)`
-(`PortAccess.tst.ts`), or `Parameters<typeof f>[i]` with `not.toBeAssignableTo`
+(`Diagnostics.tst.ts`), or `Parameters<typeof f>[i]` with `not.toBeAssignableTo`
 for one parameter (`DecisionLog.tst.ts`). A generic function whose pin must infer
 its type parameters as a writer's call does goes through a `declare`d `paramsOf`,
-`expect(paramsOf(f)).type.not.toBeCallableWith(…)` (`EvaluationSpan.tst.ts`): it
+`expect(paramsOf(f)).type.not.toBeCallableWith(…)` (`EvaluationSpan.tst.ts`,
+`PortAccess.tst.ts`): it
 drops the result and keeps the type parameters, where `Params<F>` on a generic
 needs an explicit instantiation, which can hide an inference regression.
 `Params<F>`, `Parameters<F>` and `paramsOf` read only the last overload of an
@@ -556,9 +558,10 @@ an API.
 | `packages/core/test/Explanation.tst.ts` | 2 | 0 | `foldExplanationCases`: plain return |
 | `packages/core/test/FloatingEffectPins.tst.ts` | 7 | 3 | The characterisation: its bare pins on an `Effect`, a `Stream` and a constructor pin the tool |
 | `packages/core/test/HydrationMetrics.tst.ts` | 2 | 0 | `hydrationDropMeaning`: plain return |
+| `packages/core/test/LeafReadUnion.tst.ts` | 2 | 0 | `readLeaf` returns an `Effect`: refused through `paramsOf(…)`, inferred at the call, for a leaf typed as a union one member of which admits no translator, and for one object type whose tag may be such a leaf's |
 | `packages/core/test/Matcher.tst.ts` | 2 | 0 | `foldMatcherCases`: plain return |
 | `packages/core/test/Policy.tst.ts` | 2 | 0 | `foldPolicyCases`: plain return |
-| `packages/core/test/PortAccess.tst.ts` | 6 | 0 | The five port reads return an `Effect`: refused through `Params<…>` |
+| `packages/core/test/PortAccess.tst.ts` | 9 | 0 | `readLeaf` returns an `Effect`: refused through `paramsOf(…)`, inferred at the call, and the three leaves that admit no translator |
 | `packages/core/test/PortDefault.tst.ts` | 1 | 0 | `isPortDefault`: plain return |
 | `packages/core/test/PortSpan.tst.ts` | 4 | 0 | `spanStruct`: plain return |
 | `packages/core/test/Ports.tst.ts` | 1 | 0 | `portsLayer`: plain return |
@@ -566,6 +569,7 @@ an API.
 | `packages/core/test/UntrustedDecode.tst.ts` | 9 | 0 | `untrustedDecoder`: plain return |
 | `packages/core/test/WalkEnvironment.tst.ts` | 2 | 0 | `admit`: plain return |
 | `packages/devtools/test/model/Diagnostics.tst.ts` | 3 | 0 | `runDiagnostics` returns an `Effect`: refused through `Params<…>` |
+| `packages/devtools/test/model/Gates.tst.ts` | 2 | 0 | `RegistryRead.Failed`, `joinQuestions`: plain return |
 | `packages/http/test/DecisionLogHttp.tst.ts` | 1 | 0 | `decisionBacklogRoute`: plain return |
 | `packages/http/test/DecisionStreamRoute.tst.ts` | 4 | 0 | `decisionStreamRoute`, `sseText`: plain return |
 | `packages/http/test/DevtoolsRouteAddress.tst.ts` | 6 | 0 | `devtoolsPath`, `devtoolsRoutes`, `decisionStreamRoute`: plain return |
@@ -625,6 +629,43 @@ reviewed edit to the budget and this table together.
 | Module-scope state | Count | Why |
 | ------------------ | ----- | --- |
 | `packages/react/src/DeveloperSignals.ts` | 1 | `warnedInstrumentedInProduction`: the production-instrumentation line is printed once per process however many providers mount, and an atom set or a provider is narrower than a process (ADR-QD-184). |
+
+**The audit codec's record of the rows it made has one writer and one reader:
+`AUDIT_ROW_RECORD_BUDGET`** (ADR-QD-207). A row is a value only its codec makes
+(ADR-QD-190), and a store client returns rows as `any`, so the codec records each row it
+makes in one `const` `WeakSet` and the admission step asks the one guard that reads it, by
+identity. The record protects only while nothing else can write it, and the guard only
+while nothing else narrows a value to a row, so in `packages/audit/src` what names, reaches
+or imitates it is counted per file and allowed only in the files below, checked in both
+directions (`[audit-row-record]`). It is read from each file's syntax tree
+(`scripts/lib/audit-row-record-scan.mjs`, through `typescript`'s own parse, as
+`MODULE_STATE_BUDGET` reads module state) and not from its text, so a line break, an alias
+or a string is not a way round it. What it counts: any type predicate (`x is T`,
+`asserts x is T`), whatever its type is spelled as; the name of any weak registry
+(`WeakSet`, `WeakMap`, `WeakRef`, `FinalizationRegistry`) wherever it appears; `codecMade`
+and `isCodecMade`, as an identifier or as a string whose whole text is that name; a namespace
+import, an `export *` or a dynamic `import()` of the row's module or whose specifier is not a
+string literal, since it could be that module; and `instanceof`,
+`globalThis` and `Symbol.for`, none of which a budgeted file holds (a class check is
+answered by a prototype, and a registry shared by every loaded copy would let a host record
+a row of its own). Comments are not read, and no string is read but one whose whole text is
+`codecMade` or `isCodecMade`, so a doc comment may name any of them and a string may not be
+either name. A registry that is not weak, a `Set` or a `Map`, is not read: it would hold every
+row it recorded for the process's life, and a review finds that. A new token fails, and so
+does a count silently moving; a file no `packages/audit/tsconfig.src.json` contains, or a
+scan that cannot run, fails too (`[audit-row-record-scan]`). A count is per file, so
+`[audit-row-record-calls]` also reads the body of `madeByCodec` for the one write, of
+`isCodecMade` for the one read and of `admitRows` for the one call of the guard, and requires
+`codecMade` to be a top-level `const` that is not exported. The names are checked to exist
+in each file's code (`[audit-row-record-names]`), and a budgeted file that is gone is reported by
+the rule that reads it and not by a crash, so the rules after it still run; this table is
+checked against the budget (`[audit-row-record-table]`). Test scope is exempt, because a test builds a foreign row on
+purpose. A new row is a reviewed edit to the budget and this table together.
+
+| Audit row record | Count | Why |
+| ---------------- | ----- | --- |
+| `packages/audit/src/AuditEntry.ts` | 6 | The record's declaration (`WeakSet`, `codecMade`), its one write in `madeByCodec`, the guard's signature (`isCodecMade` and its one type predicate) and its one read in the guard's body. |
+| `packages/audit/src/HostBatch.ts` | 2 | The guard's import and its one call in `admitRows`, the admission step. |
 
 ## 7. Schema
 
@@ -769,6 +810,7 @@ part-public module's every other name, by the same rule. Gate 13
 (`check-package-install.mjs`, check 3b) checks the packed artifact. The only
 non-root entry point is `@qadi/devtools/react`; adding one is an edit to that
 table. A module another package needs is exported from the barrel instead.
+`packages/core/src/SignatureMatch.ts` is a leaf that imports only types from `Policy.ts` and `Signature.ts`, because the verdict row it holds is read by the signature span and by `LEAF_VERDICTS` and a port module may not be a dependency of it; the `signature-row-leaf` rule in `scripts/check-house-style.mjs` holds the import list, which `pnpm circular` alone does not (ADR-QD-210).
 
 ## 10. Tests
 
@@ -846,6 +888,26 @@ state-management layer of its own. The rules that keep it that way:
   (`check-doc-examples.mjs`, `check-website-doc-examples.mjs`) refuse it in a
   compiled fence that imports `@qadi/react`, unless the fence says why with a
   `// qadi:raw-decision-read — <reason>` line.
+- **The hydration seam has one caller per side.** The planners
+  (`planDehydration`, `planHydration`) are exported from `HydrationEngine.ts`
+  so a test can read a plan as a value, and kept out of the barrel and the
+  `exports` map (ADR-QD-099), so a consumer cannot reach them. Each entry point
+  calls its planner and then its side's emitter (`emitDehydrate`, `emitHydrate`;
+  the seeded question's re-check calls `emitRecheck`), and nothing else in
+  package source may: `HYDRATION_SEAM_BUDGET` in `scripts/check-house-style.mjs`
+  refuses the planners and the three emitters anywhere outside the files below, checked in both
+  directions (a count moving fails too), and `[hydration-seam-calls]` reads each
+  entry point's own body for both of its calls, because a count is per file and a
+  call moved to another function of the engine keeps it, so no in-package caller
+  takes a plan's payload or seeds without its report. Test scope is exempt, because a test
+  calls the planners on purpose (ADR-QD-206).
+
+| Hydration seam | Count | Why |
+| -------------- | ----- | --- |
+| `packages/react/src/HydrationEngine.ts` | 8 | The two planner declarations, each planner's one call in its entry point (`dehydrateDecisions` and `hydrateWith`), the two emitters' names on the import line, and each emitter's one call. |
+| `packages/react/src/HydrationEvent.ts` | 3 | The three emitters' declarations, one per side. |
+| `packages/react/src/SeededQuestion.ts` | 2 | The re-check's import of its emitter and its one call. |
+
 - **Atoms are keyed structurally.** The atom set's question book
   (`QuestionBook.ts`, a `MutableHashMap`, which compares with `Equal.equals` as
   `Atom.family` does) holds each question's handle strongly while it is tracked,
@@ -899,6 +961,7 @@ state-management layer of its own. The rules that keep it that way:
   for the pick gesture, each inside an effect so a server-rendered host never
   reaches them. `QuestionsPanel.tsx` makes one `scrollIntoView` call, from a
   ref, to bring a picked row into view.
+- **The gate write side imports nothing from React.** `GateWriter.ts` is the React-free leaf below the atom set and imports nothing from `react`, `react-dom` or `@effect/atom-react` (`react-free-write-side`, ADR-QD-140).
 
 ## 14. `@qadi/promise`
 

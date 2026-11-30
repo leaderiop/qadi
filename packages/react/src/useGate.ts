@@ -17,7 +17,7 @@
  * and again inside its callers would report one `<Can>` as two instances, one of
  * them mislabelled. `useDecision` is simply the case whose name is `"useDecision"`.
  *
- * The read, the identity, the marker rule and the registration all live in this
+ * The read, the identity, the kind's facts and the registration all live in this
  * module's `useGates`, which reads the result once with `outcomeOf` and registers
  * through the write side's `reconcile`; the one object it returns is both what
  * the registry records and what the surface renders from, so the panel and the
@@ -32,34 +32,11 @@ import { createContext, useContext, useEffect, useId, useMemo, useRef } from "re
 import type { RefObject } from "react";
 import type { DecisionOutcome, DecisionResult } from "./DecisionOutcome.ts";
 import { awaitingSubject, outcomeOf, subjectPending } from "./DecisionOutcome.ts";
-import { reconcile } from "./GateWriter.ts";
+import { KIND_FACTS, reconcile } from "./GateWriter.ts";
 import type { GateKind, GateWanted, GateWriter, Registered } from "./GateWriter.ts";
 import { MissingQadiProviderError } from "./MissingQadiProviderError.ts";
 import type { QadiAtoms } from "./QadiAtoms.ts";
 import type { AskedQuestion } from "./QuestionBook.ts";
-
-/**
- * What each kind is, stated once.
- *
- * `wraps`: whether the surface has a node to point at. `Can` and `Cannot` wrap
- * children; a hook returns a value to a component that may render nothing, so it
- * is enumerable and not locatable. `grouped`: whether one hook instance asks
- * several questions and so mints one id per entry name (`usePolicies`,
- * `useQuestions`). A `Record` over {@link GateKind}, so a ninth kind fails to
- * compile until both are decided.
- */
-const KIND_FACTS: Readonly<
-  Record<GateKind, { readonly wraps: boolean; readonly grouped: boolean }>
-> = {
-  Can: { wraps: true, grouped: false },
-  Cannot: { wraps: true, grouped: false },
-  useCan: { wraps: false, grouped: false },
-  useDecision: { wraps: false, grouped: false },
-  useDecisionSuspense: { wraps: false, grouped: false },
-  usePolicies: { wraps: false, grouped: true },
-  useProjected: { wraps: false, grouped: false },
-  useQuestions: { wraps: false, grouped: true },
-};
 
 /**
  * Registers a guard's wanted registrations with `writer` while it is mounted.
@@ -204,11 +181,11 @@ export const useGateScope = (kind: GateKind): GateScope => {
  * instrumentation is on.
  *
  * The one hook every gate kind goes through: the grouped read, the per-entry
- * atom lookup, {@link GateIdentity} construction, the rule that only `Can` and
- * `Cannot` wrap a marker, the marker ref, and registration. A one-question
- * surface passes a record of one. Every hook runs unconditionally, because the
- * rules of hooks do not bend for a debug feature; what the flag changes is what
- * the effects *do*, which is nothing when the writer is `undefined`.
+ * atom lookup, {@link GateIdentity} construction, the kind's facts, the marker
+ * ref, and registration. A one-question surface passes a record of one. Every
+ * hook runs unconditionally, because the rules of hooks do not bend for a debug
+ * feature; what the flag changes is what the effects *do*, which is nothing when
+ * the writer is `undefined`.
  *
  * Each entry's result is read once, with `outcomeOf`, and that one object is both
  * what the registry records (`outcome._tag`) and what the surface renders from,
@@ -270,7 +247,6 @@ export const useGates = <K extends string>(
           identity: {
             kind,
             atom: atomOf[name],
-            wraps,
             policy: question.policy,
             resource: question.resource,
             marker,

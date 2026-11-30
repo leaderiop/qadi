@@ -1,43 +1,43 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.13
-milestone_name: Audit Fixes
+milestone: v1.12
+milestone_name: Arch Wave 17
 status: Awaiting next milestone
-stopped_at: Phase 108 complete — all phases complete
-last_updated: "2026-11-29T22:40:48.306Z"
-last_activity: 2026-11-29
-last_activity_desc: Milestone v1.13 completed and archived
-state_head: bd5ed5d6d3de3124fcb4844e18cb6fe4a1efecd9
+stopped_at: Phase 99 complete — all phases complete
+last_updated: "2026-11-30T08:02:19.250Z"
+last_activity: 2026-11-30
+last_activity_desc: Milestone v1.12 completed and archived
+state_head: 464f9eee750b7b6ce5df335cc1c22fd664f4a42a
 progress:
-  total_phases: 10
-  completed_phases: 10
-  total_plans: 120
-  completed_plans: 120
+  total_phases: 8
+  completed_phases: 8
+  total_plans: 148
+  completed_plans: 148
   percent: 100
-current_phase: 108
+current_phase: 99
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-29)
+See: .planning/PROJECT.md (updated 2026-11-30)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** v1.13 complete and archived (not merged, not released); planning the next milestone
+**Current focus:** Planning next milestone (v1.12 Arch Wave 17 completed and archived 2026-11-30; not merged, not released)
 
 ## Current Position
 
-Phase: Milestone v1.13 complete
+Phase: Milestone v1.12 complete
 Plan: —
 Status: Awaiting next milestone
-Last activity: 2026-11-29 — Milestone v1.13 completed and archived
+Last activity: 2026-11-30 — Milestone v1.12 completed and archived
 
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 743
+- Total plans completed: 891
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -127,6 +127,14 @@ Last activity: 2026-11-29 — Milestone v1.13 completed and archived
 | 89 | 11 | - | - |
 | 90 | 16 | - | - |
 | 91 | 21 | - | - |
+| 92 | 16 | - | - |
+| 93 | 18 | - | - |
+| 94 | 22 | - | - |
+| 95 | 21 | - | - |
+| 96 | 19 | - | - |
+| 97 | 18 | - | - |
+| 98 | 19 | - | - |
+| 99 | 15 | - | - |
 | 100 | 6 | - | - |
 | 101 | 15 | - | - |
 | QD-101.1 | 10 | - | - |
@@ -752,6 +760,56 @@ Last activity: 2026-11-29 — Milestone v1.13 completed and archived
 | Phase 91 P19 | 60 min | 3 tasks | 21 files |
 | Phase 91 P20 | 25min | 2 tasks | 1 files |
 | Phase QD-91 P21 | 30min | 3 tasks | 5 files |
+| Phase 92 P01 | 19min | 2 tasks | 4 files |
+| Phase 92 P02 | 16min | 1 tasks | 2 files |
+| Phase 92 P03 | 12 min | 2 tasks | 1 files |
+| Phase 92 P04 | 35 min | 1 tasks | 1 files |
+| Phase QD-92 P05 | 25 min | 2 tasks | 1 files |
+| Phase 92 P06 | 15 min | 1 tasks | 1 files |
+| Phase QD-92 P07 | 12 min | 2 tasks | 2 files |
+| Phase 92 P08 | 15 min | 2 tasks | 6 files |
+| Phase 92 P09 | 15 min | 2 tasks | 7 files |
+| Phase QD-92 P10 | 12 min | 1 tasks | 2 files |
+| Phase QD-92 P11 | 12 min | 2 tasks | 5 files |
+| Phase 92 P12 | 14 min | 2 tasks | 8 files |
+| Phase QD-92 P13 | 25 min | 1 tasks | 4 files |
+| Phase QD-92 P14 | 6 min | 2 tasks | 3 files |
+| Phase 92 P15 | 10 min | 2 tasks | 6 files |
+| Phase 92 P16 | 5 min | 2 tasks | 1 files |
+| Phase 93 P01 | 12 min | 2 tasks | 4 files |
+| Phase 93 P02 | one session | 2 tasks | 2 files |
+| Phase 93 P03 | one session | 2 tasks | 2 files |
+| Phase 93 P04 | 50 min | 2 tasks | 1 files |
+| Phase 93 P05 | 40min | 2 tasks | 2 files |
+| Phase 93 P06 | 25 min | 3 tasks | 4 files |
+| Phase 93 P07 | 35min | 2 tasks | 4 files |
+| Phase 93 P08 | 8 min | 2 tasks | 2 files |
+| Phase 93 P09 | 25 min | 2 tasks | 9 files |
+| Phase 93 P10 | 12 min | 2 tasks | 2 files |
+| Phase 93 P11 | 25 min | 2 tasks | 4 files |
+| Phase 93 P12 | 15 min | 2 tasks | 4 files |
+| Phase 93 P13 | 8 min | 2 tasks | 2 files |
+| Phase 93 P14 | 25 min | 2 tasks | 7 files |
+| Phase 93 P15 | 40 min | 3 tasks | 4 files |
+| Phase 93 P17 | 8 min | 2 tasks | 4 files |
+| Phase 93 P18 | 76 min | 2 tasks | 2 files |
+| Phase 94 P01 | 10 min | 2 tasks | 2 files |
+| Phase 94 P02 | 6 min | 2 tasks | 3 files |
+| Phase 94 P03 | 35 min | 2 tasks | 2 files |
+| Phase 94 P04 | 3 sessions | 2 tasks | 1 files |
+| Phase 94 P05 | 30 min | 2 tasks | 3 files |
+| Phase 94 P06 | 25 min | 2 tasks | 1 files |
+| Phase 94 P07 | 20 min | 2 tasks | 1 files |
+| Phase 94 P09 | 20 min | 2 tasks | 1 files |
+| Phase 94 P11 | 15 min | 2 tasks | 3 files |
+| Phase 94 P13 | 14 min | 2 tasks | 8 files |
+| Phase 94 P14 | 10 min | 2 tasks | 1 files |
+| Phase 94 P18 | 20 min | 2 tasks | 9 files |
+| Phase 94 P19 | 30 min | 2 tasks | 4 files |
+| Phase 94 P20 | 12 min | 2 tasks | 2 files |
+| Phase 94 P21 | 6 min | 2 tasks | 1 files |
+| Phase 94 P22 | 45 min | 2 tasks | 3 files |
+| Phase 98 P01 | 20 min | 2 tasks | 2 files |
 | Phase 100 P01 | 40 min | 3 tasks | 10 files |
 | Phase QD-100 P02 | 15min | 2 tasks | 8 files |
 | Phase 100 P03 | 10min | 2 tasks | 3 files |
@@ -1466,6 +1524,49 @@ Last activity: 2026-11-29 — Milestone v1.13 completed and archived
 - [Phase 91]: 91-20: the records close judge reads a required phrase with whitespace collapsed, because the documents it reads wrap by hand (decided autonomously)
 - [Phase QD-91]: 21-mutation-close: every base survivor of PortSpanEncode.ts killed by three rows in PortSpanFold.mutation.test.ts, none labelled equivalent (decided autonomously)
 - [Phase QD-91]: 91-21: EXAMINED stays empty because the four portInterpreter literal mutants sit inside the base side of PortSpan.ts; the examined run is recorded as a comment and in the summary (decided autonomously)
+- [Phase 92]: 92-01: moved static mutants are matched across Gates.ts and GatesFeed.ts by kind and line text (none sit in the moved declarations at the base), decided autonomously
+- [Phase 92]: 92-02: a seen-failing evidence line names its file as '<file> :: <title>'; the commit table carries optional rows and paths; the feed's ./Gates.ts type imports may omit GateInstanceLike (decided autonomously)
+- [Phase 92]: Probe (a) clean: the three unions are declared in Gates.ts and imported by GatesFeed.ts; probes (b) and (c) cycle as read, so the unions stay out of the feed's and diagnostics' direction (decided autonomously)
+- [Phase 92]: 92-04: earlier-phase history modes not run (v1.11 squash merge left no earlier phase_base an ancestor); the branch pin of 90 and 91 check scripts is rewritten in their scratch copies only (decided autonomously)
+- [Phase QD-92]: 92-05: no correction commit; the rehearsal on a clone with all nineteen later table subjects planted flipped every computed row at exactly its subject (decided autonomously)
+- [Phase 92]: Plan 06: the join golden's 96 expected records were derived from the stated precedence by a scratch script and held only as literals; the base agreed with all of them (decided autonomously)
+- [Phase QD-92]: Plan 07: a fourth scratch variant (golden-shared-empty) was added so the golden's second title is seen failing; decided autonomously
+- [Phase 92]: 92-08: GatesFeed.ts imports three types from Gates.ts (not four): GateInstanceLike is unused there after the move and noUnusedLocals rejects it (decided autonomously)
+- [Phase 92]: 92-09: fromRegistry's Unwatched and Read arms share one listing helper; Failed answers every row's askingOf with undefined (decided autonomously)
+- [Phase 92]: ADR-QD-205 records the gates join over the feed's closed unions; ADR-QD-185 and ADR-QD-198 are amended beyond the two named, and the dated notes open 'Note (2026-11-27, ADR-QD-205, CCR-QD-484)', decided autonomously
+- [Phase QD-92]: 92-13: all seven reserved BEH/INV ids used; the amendment notes of INV-QD-343/357/358 read 'Amended in CCR-QD-484 (ARCH-139, 2026-11-27)' (decided autonomously)
+- [Phase QD-92]: 92-14: GatesSnapshot has a row of its own in the overview (kind type) ahead of the feed's row, rather than joining the reads' row; decided autonomously
+- [Phase 92]: Plan 15: the eight static mutants of Gates.ts's two matcher tables are allowed through EXAMINED after a by-hand run with ignoreStatic false saw every Gates.ts mutant Killed; the one new survivor (joinSourcesOf's flag) was killed by a direct test, decided autonomously
+- [Phase 92]: 92-16: WX-01 and WX-07 left unmarked at the close; both are cross-cutting over phases 92-99 and the plan text asks for no marking (decided autonomously)
+- [Phase 93]: 93-01: the scorer prints the earlier waves' figures beside the re-taken ones and judges none (each predates the file's last change); a new Ignored mutant passes only on an added module-scope line named by a STATIC_PROVEN entry with a reason (decided autonomously)
+- [Phase 93]: 93-02: PHASE_COMMITS is parsed from the first plan's subject table, and the export judge compares whitespace-collapsed expected text (decided autonomously)
+- [Phase 93]: 93-03: the rows ledger table carries a File column and variant labels start with the mode name, because the rows judge and the close's judgeEvidence read them so (decided autonomously)
+- [Phase 93]: 93-04: pinned checks 86 and 91 hold the react tests the phase edits, so three earlier-phase ledger rows are computed on narrow, retarget and retire (decided autonomously)
+- [Phase 93]: 93-04: Phase 92's pins mode is kept in the earlier-phase ledger because the history it reads is an ancestor of this branch (decided autonomously)
+- [Phase 93]: 93-05: no correction commit; every earlier-phase ledger prediction held on the planted rehearsal (decided autonomously)
+- [Phase 93]: 93-05: the retire row is not widened to accept git's moved-to wording; the pairing risk is measured and recorded as the earlier-pair block (decided autonomously)
+- [Phase 93]: Seam budget first-landing counts are 6, 1 and 2; the planners are guarded in source by a counted house-style rule and kept out of the barrel (decided autonomously)
+- [Phase 93]: Plan 07: the plan golden's serializer is a planRecord object over the full event union, a recorded seed is its index, tag, subject, policy tag and resource, and variants run through the vitest kind with an added --project react (decided autonomously)
+- [Phase 93]: Plan 08: conformance re-check rows read the seeded question synchronously and assert the settled outcome through outcomeOf; delta drop reasons come from a test-local list of all nine reasons (decided autonomously)
+- [Phase 93]: Plan 09: each hydration side declared as its own closed union with one required hook slot, one hoisted Match projection and one emitter; the seam budget moved to 8/3/2 (decided autonomously)
+- [Phase 93]: Plan 10: the per-side pins also refuse every plan-side and re-check emitter parameter against every foreign side, each block with its own variant (decided autonomously)
+- [Phase 93]: 93-11: each drop-event row moves to the plan golden under its verbatim title, or is deleted with the plan row and the conformance row named as holders; the SeedFields rows are retargeted only where the body calls dehydrateDecisions
+- [Phase 93]: 93-12: internal dehydrate name folded into dehydrateDecisions (no alias); spec text naming retired seams left to plans 14/15 (decided autonomously)
+- [Phase 93]: 93-14: ADR-QD-206 traceability row names its BEH and INV ids as plain text until plan 15 creates the anchors (decided autonomously)
+- [Phase 93]: BEH-QD-805 stays unused; the CCR-QD-485 row gives its reason before the Unused marker so the close check does not read BEH-QD-802 as unused (decided autonomously)
+- [Phase 93]: 93-17: the two new Ignored static mutants of HydrationEvent.ts (empty projection arm tables) are allowed through STATIC_PROVEN after an ignoreStatic false run saw all 47 mutants of the file Killed; no kill test needed (decided autonomously)
+- [Phase 93]: Plan 18: the close's three defects of the phase's own tooling (evidence labels, stray rule, scratch residue) corrected in one reviewed commit; earlier-phase ledger unchanged (decided autonomously)
+- [Phase 94]: 94-01: the phase scorer locates coverage-base, surface-base, close and coverage-close commits by exact subject and order, not position (decided autonomously)
+- [Phase 94]: seen-failing lines are file-qualified; scan-ids exempts only a line the base already holds in the same file (or the same package's tests); a variant script run refuses a clone with no copy of the script
+- [Phase 94]: 94-04: the phase modes write only the folds file, a surface snapshot and their own run directories; close runs evidence once per plan, and only plan 05's list names circular
+- [Phase 94]: Plan 05: the evidence mode is shown failing by an empty file and by a block under another plan; the variant over a block reading the not-evidence phrase is left unrecorded because its judge message repeats the phrase and would fail the final evidence check (decided autonomously)
+- [Phase 94]: Plan 09: the Phase 93 records row is computed on the decision and behaviours commits with exact versions; every copy is judged complete before any run (decided autonomously)
+- [Phase 94]: 94-10: held-file defect redone on ArchiveRoundTrip.test.ts, since RowListAdmission.test.ts is not held by 89-pinned-check (decided autonomously)
+- [Phase 94]: 94-11: the foreign-row block restates retentionInvalid and rowRefused inside its own describe so no base line changes (decided autonomously)
+- [Phase 94]: scan-ids reads a spec Change History row by the entry a bump adds (decided autonomously)
+- [Phase 94]: 94-20: the mutation close scored 100% over the seven audit files with nothing open and all eight moved static mutants Killed; no kill commit was needed, and the two STAGING_ONLY mutants are cited by the plain test Staged: staging only, with no word after it was seen to fail on each (decided autonomously)
+- [Phase 94]: 94-21: coverage close holds 100 on all four metrics over 21 audit files, the seven close files fully covered; no reconcile commit, the earlier-phase ledger matched the landed commits (decided autonomously)
+- [Phase 94]: Plan 22 close: two defects the close found (a phase-relative phrase in an added spec line; the stray rule unable to explain a commit touching a path outside .planning/) fixed in their own commits d9432b71 and 79bd974c with STRAY_EXPLAINED entries, check:pr re-run on the corrected tree (decided autonomously)
 - [Phase 100]: Stryker for the phase runs with --ignorePatterns .claude (linked-worktree symlinks break the sandbox copy); the close must use the same flag. Rejected: editing stryker config or removing the symlinks.
 - [Phase 100]: Row-by-row agreement generator draws rule effects half members, half out-of-union values; rejected a flat constantFrom that starves Permit/Deny rows.
 - [Phase QD-100]: effectiveEffect is public and isRuleEffect package-private; AlignedNode.effect carries the evaluated effect (ADR-QD-213, decided autonomously; rejected: a table-based effectiveEffect, Schema.is on the walk)
@@ -1640,6 +1741,11 @@ Last activity: 2026-11-29 — Milestone v1.13 completed and archived
 - [Phase 84] Review (84-REVIEW-DISPOSITION.md): 0 critical, 0 open; three iterations, 8 findings, all fixed (WR-01 BEH-QD-756 claimed three pinned refusals with one pinned, now pinned; WR-02/WR-03 the records named a "lens group" of `stryker.devtools.mjs`, now the real mutate glob; IN-01..IN-03 iteration 1 wraps, the `Configurable` doc and a `.ts` generic comma; iteration 2 IN-01 the type-test header and IN-02 the property-not-method choice, now pinned by a fourth refusal seen failing under a method signature). The ledger dropped the two iteration-1 IN ids reused in iteration 2; they are recorded in its "Findings dropped by id reuse" section. `LensSession.ts` unchanged since the close (47/47), check:pr and spec:package green at ce02fbc7 after the fixes. Validate 16/16, secure 31/31 (none accepted), verify 5/5.
 - [Phase 85] Review (85-REVIEW-DISPOSITION.md): 0 critical, 0 warning; IN-01 (optional `hydration` prop, fallback reached by tests only) and IN-02 ("1 dehydrated entry have", "All 1 reasons" wording, predates the phase) deferred with reasons. Verification passed 7/7; VALIDATION validated; SECURITY 22/22 closed. `phase.complete` ticks WX-01..07 on every phase close: return them to Pending until the wave ends.
 - [Phase 86] Review (86-REVIEW-DISPOSITION.md): 0 critical, 0 warning; IN-01, IN-03, IN-04, IN-05 fixed in e435ee33 (owner interface doc, provider comment, test defer honours an in-batch cancel, refresh edge scoped in the changeset and owner header); IN-02 (`RegistryLease.ts` header names the provider) deferred, the file held byte for byte. Verification passed 9/9; VALIDATION validated; SECURITY 24/24 closed; `check:pr` green on f51b72b5. `phase.complete` left PREG-05 unticked (ticked by hand) and ticked WX-01..07 (returned to Pending).
+- [Phase 92] Review (92-REVIEW-DISPOSITION.md): 0 critical, 0 open; one fix round, 4 findings fixed (WR-01 the records said the fold decides supplied-wins, now `joinQuestions`' own branch, bec99a42; WR-02 "cannot be written" restated as a fresh-literal refusal plus a runtime row pinning a forged `Failed`, 9acde650; IN-01 two titles renamed with a `renamed` fate in `92-check.mjs rows`, 82380447; IN-02 the `JoinSources` comment, 301bfc16); re-review clean. `phase.complete` marked the cross-cutting WX-01..07 complete with the first phase; reset to Pending by hand (79bffcd7), and a plan-14 executor's premature marks were reverted (25541118). v1.11's squash merge means earlier phases' history-reading checks cannot run from this branch (92-04); keep the local `arch-wave-16` branch, which the pinned rows read.
+- [Phase 93] Review (93-REVIEW-DISPOSITION.md): 0 critical, 0 open; two fix rounds, 10 findings fixed (WR-01 `PayloadTooDeep` counted again, 8152c984; WR-02 the conformance reason list total by type, f71c9d79; WR-03/IN-01 BEH-QD-803 and INV-QD-045 scoped to exits that write, seed, drop or refuse, 28a4f46e; IN-02 `[hydration-seam-calls]`, 0f885434; IN-03..IN-06 fixture literal, counts and ADR status lines, shared test support, tooling messages; round 2 ADR-QD-078's index status, fbf60dcf); re-review clean. `check:pr` green at cb7fb4fc; verification 5/5. `phase.complete` left HPLAN-05 unticked (ticked by hand) and ticked WX-01..07 (returned to Pending). `QuestionBook.ts` keeps 3 Stryker survivors (lines 109, 170) in a file no phase touched: backlog, not a phase-93 gap.
+- [Phase 94] Review (94-REVIEW-DISPOSITION.md): 0 critical, 0 open; three rounds (the --auto cap), 13 findings, 12 fixed, 1 skipped by design (every commit held to its explanation). WR-01 moved the codec record's one-writer/one-reader rule into the merge gate as `AUDIT_ROW_RECORD_BUDGET`, later read from the syntax tree (35136fa7, 631c252a); WR-02 pinned the `qadi.audit.encodeAuditEntry` span name (027b5d31). Regression at 70fd1459: `pnpm check:pr` 18/19 green (7029 tests), `94-check.mjs close` 53; verification passed 5/5; security 31/31 closed; validation nyquist-compliant.
+- [Phase 96] Review (96-REVIEW-DISPOSITION.md): 0 critical, 0 open; three rounds, the last clean; 7 findings, 6 fixed, 1 skipped (an `it.each` table would rename ledgered titles). WR-01 gave the `react-free-write-side` rule a standing self-test, a backtick specifier and an empty-list refusal (7413bc20); f7f99757 pinned its `raw` flag and file list and read a comment before the specifier; f1e9f853 rewrapped two doc comments and dropped two implied type assertions. After the loop the records judge reads the deciding field, not the section (1e1918c3, plant 7 seen failing), the review fix's madge line came from a clone of its own sha (b5acb56b), and mutation and coverage re-taken equal the close (f5aec1b1). Verification passed 7/7; security 39/39 closed; validation compliant.
+- [Phase 97] Review (97-REVIEW-DISPOSITION.md): 0 critical, 0 open; three rounds (the --auto cap), 12 findings, 9 fixed, 1 partial, 2 skipped (a locked agreement-test header; an `AGENTS.md` paragraph split that would add a second line). WR-01 made the `signature-row-leaf` rule read the whole file (38682429), then the syntax tree through `scripts/lib/signature-leaf-scan.mjs` (429ec612) and triple-slash references (9e7b607c); 32715840 pinned the verdict table's type exactly. After the loop two phase judges were corrected through a table row (776474cb: a bare root file in the commit table, and D-09's one barrel type line), the review fixes' madge lines came from clones of their own shas (d6b291ba), and mutation and coverage re-taken equal the close (6efda868). Regression at 06852de3: `pnpm check:pr` exit 0 (7074 + 568 + 43 tests, 946 exports), `97-check.mjs close` 59, earlier checks 121; verification passed 5/5; security 26/26 closed; validation compliant. `phase.complete` left SROW-05 unticked (ticked by hand) and ticked WX-01..07 (returned to Pending).
 
 ### Roadmap Evolution
 
@@ -1649,6 +1755,7 @@ Last activity: 2026-11-29 — Milestone v1.13 completed and archived
 - v1.9 completed 2026-11-24: Phases 77-80 archived to `.planning/milestones/v1.9-phases/`; audit `passed` (28/28, 9/9, 4/4)
 - v1.10 roadmap created 2026-11-24: Phases 81-84, one per review candidate (ARCH-128 to ARCH-131), strictly serial (decision D2); 27 of 27 requirements mapped (20 phase-specific, 7 cross-cutting WX-01 to WX-07 on every phase); research flag on 82
 - v1.11 roadmap created 2026-11-25: Phases 85-91, one per review candidate (ARCH-132 to ARCH-138), strictly serial (decision D4); 41 of 41 requirements mapped (34 phase-specific, 7 cross-cutting WX-01 to WX-07 on every phase); research flags (spike or research as plan 1) on 87, 90 and 91
+- v1.12 roadmap created 2026-11-27: Phases 92-99, one per review candidate (ARCH-139 to ARCH-146), strictly serial (decision D3); 47 of 47 requirements mapped (40 phase-specific, 7 cross-cutting WX-01 to WX-07 on every phase); Phase 97 Breaking (`@qadi/core`); research flags on 92, 93, 95 and 97 (characterisation first) and 98 (benchmark spike first; a recorded rejection is an acceptable outcome); 94 and 96 standard patterns
 - v1.13 roadmap created 2026-11-27: Phases 100-107, one per audit finding (F4, F1, F2, F3, F7, F5, F6, F8), serial in that order; 43 of 43 requirements mapped (35 phase-specific, 8 cross-cutting AX-01 to AX-08 on every phase); runs in parallel with v1.12 in the `audit-fixes` worktree
 
 ## Deferred Items
@@ -1669,8 +1776,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-11-29T18:18:17.171Z
-Stopped at: Phase 108 complete — all phases complete
+Last session: 2026-11-29T10:21:05.656Z
+Stopped at: Phase 99 complete — all phases complete
 Resume file: None
 
 ## Operator Next Steps

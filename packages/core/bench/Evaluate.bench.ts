@@ -106,6 +106,7 @@ import {
   hasActed,
   hasAction,
   hasAttribute,
+  hasCustom,
   hasNotActed,
   hasPermission,
   hasRelationship,
@@ -118,6 +119,8 @@ import {
   rules,
 } from "../src/Policy.ts";
 import type { Policy } from "../src/Policy.ts";
+import { toPredicate } from "../src/Predicate.ts";
+import type { Predicate } from "../src/Predicate.ts";
 import { fixturePortsLayer, portsLayer } from "../src/Ports.ts";
 import { filter } from "../src/Qadi.ts";
 import { decideSubjects } from "../src/SubjectSet.ts";
@@ -208,6 +211,55 @@ const scopedFixtures = Layer.mergeAll(
   currentSubjectLayer(alice),
 );
 const scopedRuntime = ManagedRuntime.make(scopedFixtures);
+
+/**
+ * The environment `customHeavy` evaluates in: the custom-predicate port
+ * answering from its fixture, which registers each of the eight names that
+ * workload asks and answers true for every one, so each `HasCustom` leaf reads
+ * the port and holds.
+ */
+const customRuntime = ManagedRuntime.make(
+  Layer.mergeAll(
+    fixturePortsLayer({
+      CustomPredicate: {
+        answers: {
+          "is-on-call": true,
+          "in-office-hours": true,
+          "has-training": true,
+          "is-not-suspended": true,
+          "is-in-region": true,
+          "has-device": true,
+          "has-mfa": true,
+          "is-employee": true,
+        },
+      },
+    }),
+    EvaluationIdLive,
+    currentSubjectLayer(alice),
+  ),
+);
+
+/**
+ * The environment `translated` is compiled in: the attribute port answering
+ * `tier` with 5 from its fixture, and the history port holding alice's rows, so
+ * the translator's attribute read and its `Any`-scoped acted reads each ask a
+ * port that holds the answer rather than one at its fail-closed default.
+ */
+const translateRuntime = ManagedRuntime.make(
+  Layer.mergeAll(
+    fixturePortsLayer({
+      AttributeResolver: { answers: { tier: 5 } },
+      DecisionHistory: {
+        answers: [
+          { subjectId: "alice", event: "raised", resourceId: "doc-1" },
+          { subjectId: "alice", event: "viewed", resourceId: "doc-1" },
+        ],
+      },
+    }),
+    EvaluationIdLive,
+    currentSubjectLayer(alice),
+  ),
+);
 
 const run = (policy: Policy): void => {
   runtime.runSync(evaluate(policy));
@@ -475,6 +527,75 @@ const scopedHeavyAny = allOf([
   hasSignature("approved", { scope: "Any" }),
 ]);
 
+/**
+ * What the custom read costs: eight `HasCustom` leaves over distinct names, each
+ * asking the custom-predicate port, which holds for every one so the whole fold
+ * runs. No workload above carries a `HasCustom` leaf, so none reaches that read.
+ */
+const customHeavy = allOf([
+  hasCustom("is-on-call"),
+  hasCustom("in-office-hours"),
+  hasCustom("has-training"),
+  hasCustom("is-not-suspended"),
+  hasCustom("is-in-region"),
+  hasCustom("has-device"),
+  hasCustom("has-mfa"),
+  hasCustom("is-employee"),
+]);
+
+/**
+ * What the acted read costs through `evaluate` with both of its leaves' scopes:
+ * eight history leaves, both polarities, three at `Resource` scope with the
+ * request's resource id present and five at `scope: "Any"`, and every one holds
+ * so the whole fold runs. The scoped-heavy workloads mix the history leaves with
+ * relationship and signature leaves; this one asks the history port alone.
+ */
+const actedHeavy = allOf([
+  hasActed("raised"),
+  hasActed("viewed"),
+  hasNotActed("approved"),
+  hasActed("raised", { scope: "Any" }),
+  hasActed("viewed", { scope: "Any" }),
+  hasNotActed("approved", { scope: "Any" }),
+  hasNotActed("rejected", { scope: "Any" }),
+  hasNotActed("archived", { scope: "Any" }),
+]);
+
+/**
+ * What the translator's two port reads cost: `toPredicate` over an attribute the
+ * subject lacks, which the attribute port answers, and four `Any`-scoped acted
+ * leaves, which the history port answers. Every one holds, so the translation
+ * folds to the constant-true predicate and no read is pruned. No workload above
+ * runs `toPredicate`, so neither read is measured anywhere else.
+ */
+const translated = allOf([
+  hasAttribute("tier", gte(3)),
+  hasActed("raised", { scope: "Any" }),
+  hasActed("viewed", { scope: "Any" }),
+  hasNotActed("approved", { scope: "Any" }),
+  hasNotActed("rejected", { scope: "Any" }),
+]);
+
+/** What `translated` must compile to: the predicate that admits every row. */
+const admitsEveryRow: Predicate = { _tag: "True" };
+
+/**
+ * What the attribute read costs when the subject carries the attribute: eight
+ * `HasAttribute` leaves over `department` and `clearance`, which alice holds, so
+ * every read is answered from the subject, no port is asked and no span is
+ * opened. Every one holds so the whole fold runs.
+ */
+const attributeHit = allOf([
+  hasAttribute("department", eq(literal("cardiology"))),
+  hasAttribute("department", neq(literal("oncology"))),
+  hasAttribute("department", eq(subject("department"))),
+  hasAttribute("department", neq(subjectId())),
+  hasAttribute("clearance", fieldMatch("level", gte(3))),
+  hasAttribute("clearance", fieldMatch("level", gte(1))),
+  hasAttribute("clearance", fieldMatch("level", eq(literal(3)))),
+  hasAttribute("department", neq(literal("radiology"))),
+]);
+
 const items = Array.from({ length: 500 }, (_, index) => ({
   id: `doc-${index}`,
   ownerId: index % 2 === 0 ? "alice" : "bob",
@@ -505,6 +626,17 @@ test("evaluate", async ({ bench }) => {
     isAllowed(scopedRuntime.runSync(evaluate(scopedHeavyAny))),
     "scoped-heavy (Any-scoped) must decide Allow",
   );
+  assert(isAllowed(customRuntime.runSync(evaluate(customHeavy))), "custom-heavy must decide Allow");
+  assert(
+    isAllowed(scopedRuntime.runSync(evaluate(actedHeavy, scopedRequest))),
+    "acted-heavy must decide Allow",
+  );
+  assert.deepStrictEqual(
+    translateRuntime.runSync(toPredicate(translated)),
+    admitsEveryRow,
+    "translate must compile to the predicate that admits every row",
+  );
+  assert(isAllowed(runtime.runSync(evaluate(attributeHit))), "attribute-hit must decide Allow");
   assert(isAllowed(runtime.runSync(evaluate(someMatchLast))), "someMatch (last holds) must decide Allow");
   assert(isAllowed(runtime.runSync(evaluate(everyMatchAll))), "everyMatch (every holds) must decide Allow");
   assert(isAllowed(runtime.runSync(evaluate(sizeEight))), "size (8 elements) must decide Allow");
@@ -537,6 +669,18 @@ test("evaluate", async ({ bench }) => {
     }),
     bench("scoped-heavy — allOf of 8 Any-scoped port leaves", () => {
       scopedRuntime.runSync(evaluate(scopedHeavyAny));
+    }),
+    bench("custom-heavy — allOf of 8 HasCustom leaves", () => {
+      customRuntime.runSync(evaluate(customHeavy));
+    }),
+    bench("acted-heavy — allOf of 8 acted leaves, both polarities, Resource and Any", () => {
+      scopedRuntime.runSync(evaluate(actedHeavy, scopedRequest));
+    }),
+    bench("translate — toPredicate of an attribute miss and 4 Any-scoped acted leaves", () => {
+      translateRuntime.runSync(toPredicate(translated));
+    }),
+    bench("attribute-hit — allOf of 8 HasAttribute leaves the subject carries", () => {
+      runtime.runSync(evaluate(attributeHit));
     }),
     bench("someMatch — 8 elements, the last holds", () => run(someMatchLast)),
     bench("everyMatch — 8 elements, every one holds", () => run(everyMatchAll)),

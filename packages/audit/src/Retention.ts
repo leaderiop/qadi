@@ -26,9 +26,8 @@ import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import type { VerifiedArchive } from "./AuditArchive.ts";
 import type { AuditEntry } from "./AuditEntry.ts";
-import type { RowsRefusalCases } from "./CodecMade.ts";
 import { admitBatch } from "./HostBatch.ts";
-import type { AdmittedBatch, NowRefusalCases } from "./HostBatch.ts";
+import type { AdmittedBatch, NowRefusalCases, RowsRefusalCases } from "./HostBatch.ts";
 
 export interface RetentionPolicy {
   /** An entry older than this, relative to `now`, is past its age. */
@@ -44,12 +43,12 @@ export interface RetentionPolicy {
  *   is the value given.
  * - `EntriesNotAList`: `entries` is not a list, and `value` is the value given.
  * - `EntryNotMadeByCodec`: the entry at `index`, the first, is not a row the codec made
- *   (`CodecMade.ts`, ADR-QD-190).
+ *   (`isCodecMade`, ADR-QD-190).
  *
  * `unknown` appears only where a member holds a value the caller gave, and `index` is
  * always a number. The last two members are the ones `ArchiveInputRefusal`
- * (`ArchiveFacts.ts`) has too, stated once in `CodecMade.ts`, and `NowNotFinite` is the
- * fragment `ArchiveInputRefusal` shares, stated once in `HostBatch.ts`.
+ * (`ArchiveFacts.ts`) has too, stated once in `HostBatch.ts`, and `NowNotFinite` is the
+ * fragment `ArchiveInputRefusal` shares, stated there too.
  */
 export type RetentionInputRefusal = Data.TaggedEnum<
   RowsRefusalCases &

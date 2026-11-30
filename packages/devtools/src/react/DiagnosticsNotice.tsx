@@ -24,13 +24,6 @@ import { colors, font, muted, panel } from "./theme.ts";
 const STARTING_LEAD = "Waiting for the first sample.";
 const STARTING_BODY =
   "Diagnostics has started and has not read anything yet. This screen fills in when the first sample arrives.";
-const STOPPED_LEAD = "Diagnostics stopped.";
-const STOPPED_BODY_SAMPLED =
-  "The sampler failed with an unexpected error and is no longer polling. The reading below is the last one it took and is not updating.";
-const STOPPED_BODY_UNSAMPLED =
-  "The sampler failed with an unexpected error before it took a reading, and is no longer polling. Nothing below was sampled by this dock.";
-const RESTART_LABEL = "Restart diagnostics";
-const REASON_LABEL = "Why diagnostics stopped";
 
 /** What a screen hands the shared notice. */
 export type DiagnosticsNoticeProps = StopNoticeProps<DiagnosticsStatus>;
@@ -80,16 +73,7 @@ const noticeOf: (self: DiagnosticsStatus) => (notice: DiagnosticsNoticeProps) =>
       Stopped: (status) => (notice: DiagnosticsNoticeProps) => ({
         region: null,
         stopped: (
-          <StoppedBox<DiagnosticsStatus>
-            notice={notice}
-            reason={status.reason}
-            lead={STOPPED_LEAD}
-            body={status.sampled ? STOPPED_BODY_SAMPLED : STOPPED_BODY_UNSAMPLED}
-            reasonLabel={REASON_LABEL}
-            restartLabel={RESTART_LABEL}
-            feed="diagnostics"
-            sampled={status.sampled}
-          />
+          <StoppedBox notice={notice} feed="diagnostics" stop={status} />
         ),
       }),
     }),

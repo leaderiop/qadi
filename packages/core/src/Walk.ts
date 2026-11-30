@@ -15,35 +15,26 @@ import { admit } from "./Admission.ts";
 import type { Admitted } from "./Admission.ts";
 import type { AuthSubject } from "./AuthSubject.ts";
 import type { Trace } from "./Decision.ts";
+import type { ActedOutcome } from "./DecisionHistory.ts";
 import type { EvaluationError } from "./Errors.ts";
 import { PolicyTooDeep } from "./Errors.ts";
 import type { VisibleFields } from "./FieldLattice.ts";
 import { mergeFields } from "./FieldLattice.ts";
 import type { Matcher, Verdict } from "./Matcher.ts";
 import { LEAF_UNDETERMINED, LEAF_VERDICTS, absenceOf, errorOf, isHeld } from "./LeafNeeds.ts";
-import type {
-  ActedOutcome,
-  LeafOutcome,
-  RelationshipOutcome,
-  SignatureOutcome,
-} from "./LeafNeeds.ts";
+import type { LeafOutcome, RelationshipOutcome } from "./LeafNeeds.ts";
 import type { Obligation } from "./Obligation.ts";
 import { unionObligations } from "./Obligation.ts";
 import { ownValue } from "./Operand.ts";
 import { permissionKey } from "./Permission.ts";
 import type { PortServices } from "./Ports.ts";
-import {
-  askActed,
-  askCustom,
-  askRelationship,
-  askSignature,
-  readAttribute,
-} from "./PortAccess.ts";
+import { readLeaf } from "./PortAccess.ts";
 import { effectiveEffect } from "./Policy.ts";
 import type { Policy, Rule, RuleEffect } from "./Policy.ts";
 import type { Resource } from "./Resource.ts";
 import { resourceIdOf } from "./Resource.ts";
 import { anyOfStopsAtAllow, rulesDecisiveEffect } from "./ShortCircuit.ts";
+import type { SignatureOutcome } from "./SignatureMatch.ts";
 import type { Question } from "./Question.ts";
 
 /**
@@ -212,7 +203,7 @@ const evaluateActed = (
   subject: AuthSubject,
   resource: Resource | undefined,
 ) =>
-  Effect.map(askActed("evaluate", subject, policy, resource), (answer) => {
+  Effect.map(readLeaf("evaluate", subject, policy, resource), (answer) => {
     // An `Unknown` answer is `Held` under neither row, so both polarities deny
     // under an unwired port (ADR-QD-020).
     const outcome = LEAF_VERDICTS[policy._tag](answer);
@@ -251,7 +242,7 @@ const RELATIONSHIP_DENIAL: Record<
  * The sentence each way a signature leaf denies, keyed by the outcome that says which.
  *
  * The two are told apart at no extra cost, since the port returns the full list
- * before `askSignature` filters it.
+ * before the leaf's row matches it.
  */
 const SIGNATURE_DENIAL: Record<
   Exclude<SignatureOutcome, "Held">,
@@ -270,7 +261,7 @@ const evaluateHasRelationship = (
   resource: Resource | undefined,
 ) => {
   const resourceId = resourceIdOf(resource);
-  return Effect.map(askRelationship(subject, policy, resource), (related) => {
+  return Effect.map(readLeaf("evaluate", subject, policy, resource), (related) => {
     const outcome = LEAF_VERDICTS.HasRelationship(related);
     return isHeld(outcome)
       ? allow("HasRelationship", policy.fields)
@@ -287,7 +278,7 @@ const evaluateHasCustom = (
   subject: AuthSubject,
   resource: Resource | undefined,
 ) =>
-  Effect.map(askCustom(subject, policy, resource), (allowed) =>
+  Effect.map(readLeaf("evaluate", subject, policy, resource), (allowed) =>
     isHeld(LEAF_VERDICTS.HasCustom(allowed))
       ? allow("HasCustom", policy.fields)
       : deny("HasCustom", `custom predicate '${policy.name}' returned false`),
@@ -305,8 +296,8 @@ const evaluateHasSignature = (
   subject: AuthSubject,
   resource: Resource | undefined,
 ) =>
-  Effect.map(askSignature(subject, policy, resource), (answer) => {
-    const outcome = LEAF_VERDICTS.HasSignature(answer);
+  Effect.map(readLeaf("evaluate", subject, policy, resource), (signatures) => {
+    const outcome = LEAF_VERDICTS.HasSignature(policy, signatures);
     return isHeld(outcome)
       ? allow("HasSignature", policy.fields)
       : denyFor("HasSignature", outcome, SIGNATURE_DENIAL[outcome](subject, policy));
@@ -368,7 +359,7 @@ export const evaluateNode = (
     case "HasAttribute": {
       const absent = absenceOf(policy, supplied);
       if (absent !== undefined) return Effect.fail(errorOf(absent));
-      return Effect.map(readAttribute("evaluate", subject, policy), (value) => {
+      return Effect.map(readLeaf("evaluate", subject, policy, undefined), (value) => {
         // One judgement gives both the decision and, on a denial, its reason.
         const verdict = LEAF_VERDICTS.HasAttribute(policy, value, matcherContext);
         return isHeld(verdict)
@@ -563,16 +554,17 @@ const finishAllOf = (
  * function list; `scripts/check-house-style.mjs`'s `UNTRACED_BUDGET` enforces
  * it.
  *
- * `resolveAttribute`, `evaluateActed`, `evaluateHasRelationship`,
- * `evaluateHasCustom`, `evaluateHasSignature` (the port-call wrappers) and the
- * root `evaluate` all stay traced — ADR-QD-051 ("a span says what was asked,
- * and a tracer is what reads it back") is product observability a caller
- * wires a real tracer to consume, not incidental cost, and none of those six
- * run once per policy *node* the way these three do. `requireScopedResourceId`
+ * The port reads (`PortAccess.ts`'s `LEAF_READS`: each scoped and custom entry
+ * its port's own `Effect.fn`, the attribute entry a plain function whose miss
+ * calls `resolveAttribute`, the attribute port's) and the root `evaluate` all stay traced — ADR-QD-051 ("a span
+ * says what was asked, and a tracer is what reads it back") is product
+ * observability a caller wires a real tracer to consume, not incidental cost,
+ * and none of them runs once per policy *node* the way these three do. `requireScopedResourceId`
  * was a small helper called from inside `evaluateActed`, not a per-node dispatch
  * point, and stayed traced — converting it was considered and rejected as out of
- * scope (issue #102). ARCH-70 removed it: the check is `PortAccess.ts`'s
- * `readScoped`, which opens no span of its own (ADR-QD-134).
+ * scope (issue #102). ARCH-70 removed it: the check is `requireResourceId`
+ * (`ScopedLeaf.ts`), called from `PortAccess.ts`'s `readScoped`, which opens no
+ * span of its own (ADR-QD-134).
  *
  * The behavior this does **not** change: `Trace.children`/`policyTag`/
  * `reason`/`visibleFields`/`obligations` are built by `allow`/`deny`/

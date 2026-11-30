@@ -22,54 +22,23 @@
  * Exported from the package root (ADR-QD-173): a shell builds it in a scope it owns.
  */
 import * as Cause from "effect/Cause";
-import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
+import * as Result from "effect/Result";
 import * as Schedule from "effect/Schedule";
 import type * as Scope from "effect/Scope";
 import { causeMessage } from "@qadi/core";
 import { makeConfigure } from "./ConfigurePrologue.ts";
 import { DEFAULT_DIAGNOSTICS_INTERVAL_MILLIS } from "./Diagnostics.ts";
-import { makeExternalStore, sameFields } from "./ExternalStore.ts";
-import type { AskedQuestionLike, GateInstanceLike, GateRegistryLike } from "./Gates.ts";
+import { makeExternalStore, makePairWriter, sameFields } from "./ExternalStore.ts";
+import {
+  AskedRead,
+  RegistryRead,
+  type AskedQuestionLike,
+  type GateRegistryLike,
+  type GatesSnapshot,
+} from "./Gates.ts";
 import { makeSupersedingRun } from "./SupersedingRun.ts";
-
-/** What the registry reads as: absent, the registry's own list, or why the read or the watch threw. */
-export type RegistryRead = Data.TaggedEnum<{
-  /** No registry was handed. */
-  Unwatched: {};
-  /** The registry's own array, never copied. */
-  Read: { readonly instances: ReadonlyArray<GateInstanceLike> };
-  /**
-   * `instances` or `subscribe` threw. `reason` is `causeMessage`'s text of the throw, a
-   * `Cause.pretty` trace whenever one renders, for the host's own process: it must not cross
-   * a trust boundary.
-   */
-  Failed: { readonly reason: string };
-}>;
-
-export const RegistryRead = Data.taggedEnum<RegistryRead>();
-
-/** What the questions thunk reads as: absent, its answer, or why it threw. */
-export type AskedRead = Data.TaggedEnum<{
-  /** No thunk was handed. */
-  Unhanded: {};
-  Read: { readonly questions: ReadonlyArray<AskedQuestionLike> };
-  /**
-   * The thunk, or comparing its answer, threw. `reason` is `causeMessage`'s text of the
-   * throw, a `Cause.pretty` trace whenever one renders, for the host's own process: it must
-   * not cross a trust boundary.
-   */
-  Failed: { readonly reason: string };
-}>;
-
-export const AskedRead = Data.taggedEnum<AskedRead>();
-
-/** Both halves, in one value so no reader sees one without the other. */
-export interface GatesSnapshot {
-  readonly registry: RegistryRead;
-  readonly asked: AskedRead;
-}
 
 /** What a host hands over: a registry to watch and a thunk to read, both its own. */
 export interface GatesFeedInputs {
@@ -143,6 +112,30 @@ const UNHANDED = AskedRead.Unhanded();
 const snapshotOf = (registry: RegistryRead, asked: AskedRead): GatesSnapshot => ({ registry, asked });
 
 /**
+ * Keeps a source's previous `Failed` while each new failure has the same key.
+ *
+ * The key decides and the reason never does: the reason is the throw's text with its stack, and
+ * two throws of one failure from two call paths differ there. Keeping the previous reference lets
+ * the store notify nothing. Each `Failed` this memo builds is associated with the key that decided
+ * it, so the key a read compares with is the one of the `Failed` it was handed, however many reads
+ * the host code made in between. A read that is handed anything else has no key to compare, so a
+ * failure, a success and the same failure again build a new `Failed`. The association stays in this
+ * memo, and no public `Failed` carries the key.
+ */
+const makeFailureMemo = <R extends object>(isFailed: (read: R) => boolean, failedOf: (reason: string) => R) => {
+  const keyOfFailed = new WeakMap<R, string>();
+  return (previous: R, read: () => Result.Result<R, Stated>): R => {
+    const outcome = read();
+    if (Result.isSuccess(outcome)) return outcome.success;
+    const key = outcome.failure.key;
+    if (isFailed(previous) && keyOfFailed.get(previous) === key) return previous;
+    const failed = failedOf(outcome.failure.reason);
+    keyOfFailed.set(failed, key);
+    return failed;
+  };
+};
+
+/**
  * Builds the feed bare in the caller's scope; closing it releases the subscription and
  * interrupts the cadence.
  *
@@ -154,13 +147,12 @@ export const makeGatesFeed = Effect.fn("qadi.devtools.makeGatesFeed")(function* 
   never,
   Scope.Scope
 > {
-  let held = completeGatesInputs({});
-  let registryNow = held.gates;
+  let registryNow: GateRegistryLike | undefined;
   let release = () => {};
   // Why `subscribe` threw, if it did: the registry's changes then may not reach the feed, until `configure` watches again.
   let watchFailure: Stated | undefined;
-  let registryKey: string | undefined;
-  let askedKey: string | undefined;
+  // The token of the configure whose steps ran last: a read that host code overtook with another publishes nothing.
+  let latest: object = {};
   const store = makeExternalStore<GatesSnapshot>(snapshotOf(UNWATCHED, UNHANDED));
 
   // Registered before the run, so on close the run's finalizer (interrupt, `closed()` true) runs first.
@@ -177,59 +169,63 @@ export const makeGatesFeed = Effect.fn("qadi.devtools.makeGatesFeed")(function* 
   );
   const runs = yield* makeSupersedingRun();
 
+  const registryFailures = makeFailureMemo<RegistryRead>(RegistryRead.$is("Failed"), (reason) =>
+    RegistryRead.Failed({ reason }),
+  );
+  const askedFailures = makeFailureMemo<AskedRead>(AskedRead.$is("Failed"), (reason) =>
+    AskedRead.Failed({ reason }),
+  );
+
+  const registryOutcome = (previous: RegistryRead): Result.Result<RegistryRead, Stated> => {
+    // A watch failure always names a registry, so with none handed there is none to read.
+    if (watchFailure !== undefined) return Result.fail(watchFailure);
+    if (registryNow === undefined) return Result.succeed(UNWATCHED);
+    try {
+      const instances = registryNow.instances();
+      return Result.succeed(
+        RegistryRead.$is("Read")(previous) && previous.instances === instances
+          ? previous
+          : RegistryRead.Read({ instances }),
+      );
+    } catch (thrown) {
+      return Result.fail(stated(thrown));
+    }
+  };
+
+  const askedOutcome = (previous: AskedRead): Result.Result<AskedRead, Stated> => {
+    const thunk = inputs.held().questions;
+    if (thunk === undefined) return Result.succeed(UNHANDED);
+    try {
+      const questions = thunk();
+      return Result.succeed(
+        AskedRead.$is("Read")(previous) && Equal.equals(previous.questions, questions)
+          ? previous
+          : AskedRead.Read({ questions }),
+      );
+    } catch (thrown) {
+      return Result.fail(stated(thrown));
+    }
+  };
+
   const readRegistry = (): RegistryRead => {
     const previous = store.getSnapshot().registry;
-    const previousKey = registryKey;
-    registryKey = undefined;
-    // A watch failure always names a registry, so with none handed there is none to read.
-    let failure = watchFailure;
-    if (failure === undefined) {
-      if (registryNow === undefined) return UNWATCHED;
-      try {
-        const instances = registryNow.instances();
-        return RegistryRead.$is("Read")(previous) && previous.instances === instances
-          ? previous
-          : RegistryRead.Read({ instances });
-      } catch (thrown) {
-        failure = stated(thrown);
-      }
-    }
-    registryKey = failure.key;
-    return RegistryRead.$is("Failed")(previous) && previousKey === failure.key
-      ? previous
-      : RegistryRead.Failed({ reason: failure.reason });
+    return registryFailures(previous, () => registryOutcome(previous));
   };
 
   const readAsked = (): AskedRead => {
-    const thunk = held.questions;
     const previous = store.getSnapshot().asked;
-    const previousKey = askedKey;
-    askedKey = undefined;
-    if (thunk === undefined) return UNHANDED;
-    try {
-      const questions = thunk();
-      return AskedRead.$is("Read")(previous) && Equal.equals(previous.questions, questions)
-        ? previous
-        : AskedRead.Read({ questions });
-    } catch (thrown) {
-      const failure = stated(thrown);
-      askedKey = failure.key;
-      return AskedRead.$is("Failed")(previous) && previousKey === failure.key
-        ? previous
-        : AskedRead.Failed({ reason: failure.reason });
-    }
+    return askedFailures(previous, () => askedOutcome(previous));
   };
 
-  const publish = (registry: RegistryRead, asked: AskedRead) => {
-    const current = store.getSnapshot();
-    if (current.registry === registry && current.asked === asked) return;
-    store.set(snapshotOf(registry, asked));
-  };
+  // An unchanged pair builds and publishes nothing, by the writer's rule.
+  const publish = makePairWriter(store, "registry", "asked", snapshotOf);
 
   // A closed feed runs no host code: a notification after close reads no registry.
   const onRegistry = () => {
     if (runs.closed()) return;
-    publish(readRegistry(), store.getSnapshot().asked);
+    const seen = latest;
+    const registry = readRegistry();
+    if (seen === latest) publish(registry, store.getSnapshot().asked);
   };
 
   // Releases the held subscription and takes the new one; both are host code and both are guarded.
@@ -255,17 +251,20 @@ export const makeGatesFeed = Effect.fn("qadi.devtools.makeGatesFeed")(function* 
 
   // Only the cadence's run calls it, and closing the scope interrupts that run: a closed feed never ticks.
   const tick = () => {
+    const seen = latest;
     const asked = readAsked();
     if (asked === store.getSnapshot().asked) return;
-    publish(readRegistry(), asked);
+    const registry = readRegistry();
+    if (seen === latest) publish(registry, asked);
   };
 
   const cadence = () => {
-    if (held.questions === undefined) {
+    const now = inputs.held();
+    if (now.questions === undefined) {
       runs.stop();
       return;
     }
-    const interval = held.intervalMillis ?? DEFAULT_DIAGNOSTICS_INTERVAL_MILLIS;
+    const interval = now.intervalMillis ?? DEFAULT_DIAGNOSTICS_INTERVAL_MILLIS;
     runs.fork(
       runs.begin(),
       Effect.sleep(interval).pipe(
@@ -275,32 +274,30 @@ export const makeGatesFeed = Effect.fn("qadi.devtools.makeGatesFeed")(function* 
     );
   };
 
-  return {
-    subscribe: store.subscribe,
-    getSnapshot: store.getSnapshot,
-    configure: makeConfigure(
-      {
-        closed: runs.closed,
-        complete: completeGatesInputs,
-        held: () => held,
-        // A failed watch is retried by any configure: the rule's one stated exception.
-        same: (a, b) => sameFields(a, b) && watchFailure === undefined,
-        hold: (wanted) => {
-          held = wanted;
-        },
-      },
-      (wanted, before) => {
-        if (wanted.gates !== registryNow || watchFailure !== undefined) {
-          registryNow = wanted.gates;
-          watch(registryNow);
-        }
-        let asked = store.getSnapshot().asked;
-        if (wanted.questions !== before.questions || wanted.intervalMillis !== before.intervalMillis) {
-          asked = readAsked();
-          cadence();
-        }
-        publish(readRegistry(), asked);
-      },
-    ),
-  };
+  const inputs = makeConfigure(
+    runs,
+    {
+      initial: completeGatesInputs({}),
+      complete: completeGatesInputs,
+      // A failed watch is retried by any configure: the rule's one stated exception.
+      same: (a, b) => sameFields(a, b) && watchFailure === undefined,
+    },
+    (wanted, before) => {
+      const seen = {};
+      latest = seen;
+      if (wanted.gates !== registryNow || watchFailure !== undefined) {
+        registryNow = wanted.gates;
+        watch(registryNow);
+      }
+      let asked = store.getSnapshot().asked;
+      if (wanted.questions !== before.questions || wanted.intervalMillis !== before.intervalMillis) {
+        asked = readAsked();
+        cadence();
+      }
+      const registry = readRegistry();
+      if (seen === latest) publish(registry, asked);
+    },
+  );
+
+  return { subscribe: store.subscribe, getSnapshot: store.getSnapshot, configure: inputs.configure };
 });

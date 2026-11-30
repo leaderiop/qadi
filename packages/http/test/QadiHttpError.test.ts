@@ -36,7 +36,6 @@ import { collectingLogger, qadiTestLayer, subjectWith } from "@qadi/testing";
 import * as Effect from "effect/Effect";
 import * as References from "effect/References";
 import * as Schema from "effect/Schema";
-import * as SchemaAST from "effect/SchemaAST";
 import { describe, expect, it } from "vitest";
 import {
   AccessDeniedRefused,
@@ -62,6 +61,7 @@ import {
   toResponse,
 } from "../src/index.ts";
 import { everyHttpEnforcementFailure } from "./fixtures/everyHttpEnforcementFailure.ts";
+import { httpApiStatusOf } from "./fixtures/httpApiStatus.ts";
 
 /**
  * Runs `effect`, capturing every `Effect.log*` message emitted during it —
@@ -246,24 +246,6 @@ const wireSchemaByTag = {
   SubjectExtractionFailed: SubjectExtractionRefused,
 } as const;
 
-/**
- * Reads the `httpApiStatus` annotation that `HttpApiSchema.status` writes and
- * `HttpApiBuilder`'s encoder reads.
- *
- * `HttpApiSchema.getStatusErrorSchema` is `@internal`, and it defaults to 500,
- * which would hide a missing annotation. So this mirrors its resolution order
- * with public API instead. Since `effect@4.1`, `status` writes through
- * `annotateKey` (the AST's key context) unless the schema already carries a
- * status. So the schema's own annotation is checked first, then the key
- * context, as `resolveHttpApiStatus` does.
- */
-const httpApiStatusOf = (schema: Schema.Top): number | undefined => {
-  const own = SchemaAST.resolveAt<number>("httpApiStatus")(schema.ast);
-  if (own !== undefined) return own;
-  const keyed = schema.ast.context?.annotations?.["httpApiStatus"];
-  return typeof keyed === "number" ? keyed : undefined;
-};
-
 describe("the two routing shapes", () => {
   it("answer the same status for every tag", () => {
     const tags = [
@@ -415,6 +397,14 @@ event when the error has none",
       expect("event" in encoded).toBe(false);
     },
   );
+
+  it("a MissingResourceId body decodes to the error without a relation", () => {
+    const decoded = Schema.decodeUnknownSync(MissingResourceIdResponse)({
+      _tag: "MissingResourceId",
+    });
+    expect(decoded).toBeInstanceOf(MissingResourceId);
+    expect(Object.hasOwn(decoded, "relation")).toBe(false);
+  });
 
   it("the projection of a real AccessDenied drops the trace before the encoder", () => {
     const projected = projectHttpEnforcementFailure(everyHttpEnforcementFailure.AccessDenied());

@@ -1,8 +1,8 @@
 /**
  * Mutation testing for `@qadi/react`'s **decision read**, its **question
- * book**, its **hydration event projection**, its **sweep scheduler**, its
- * **registry lease**, its **registry owner**, its **seed standing** and its **subject atom**, and
- * nothing else in that package.
+ * book**, its **hydration event projection**, its **hydration engine**, its **sweep
+ * scheduler**, its **registry lease**, its **registry owner**, its **seed standing** and its
+ * **subject atom**, and nothing else in that package.
  *
  * `stryker.config.mjs` keeps `@qadi/react` out of the core run because the
  * package is "a thin binding over `effect/reactivity` plus render code" — and
@@ -22,6 +22,10 @@
  * `RegistryOwner.ts` is the one place a provider's registry is built, committed to and recycled, so a
  * surviving mutant there is a registry seeded wrongly, a subject written from the wrong commit, or an
  * atom-set swap that goes unreported (ADR-QD-199).
+ * `HydrationEngine.ts` holds the two hydration planners, which decide which entry a payload trusts and
+ * what every exit of a call implies, so a surviving mutant there is a payload that trusts the wrong
+ * entry or an exit left unplanned (ADR-QD-206); `SeededQuestion.ts` stays out because its survivors
+ * are in the seed precedence (ADR-QD-155).
  * `SeedStanding.ts` is the one place a seed is spent, so a surviving mutant there is a seed shown to another
  * subject or brought back (ADR-QD-217).
  * `SubjectAtom.ts` is the one place a registry's subject is written and recorded, so a surviving mutant there is a
@@ -32,9 +36,10 @@
  * here gives: `stryker.config.mjs` pins `vitest.dir` to `packages/core`, so a
  * mutant in this package would have no covering test there. The covering tests
  * are `packages/react/test/DecisionOutcome.test.ts`, `QuestionBook.test.ts`,
- * `HydrationEvent.test.ts`, `SweepScheduler.test.ts`, `RegistryLease.test.ts`,
- * `RegistryOwner.test.ts` and `SeedStanding.test.ts` (no rendering, fast), plus whatever else in
- * the package reaches the module — `perTest` coverage analysis runs only those.
+ * `HydrationEvent.test.ts`, `HydrationPlan.test.ts`, `HydrationConformance.test.ts`,
+ * `HydrationEngine.test.ts`, `HydrationPayload.test.ts`, `SweepScheduler.test.ts`,
+ * `RegistryLease.test.ts`, `RegistryOwner.test.ts` and `SeedStanding.test.ts` (no rendering, fast),
+ * plus whatever else in the package reaches the module — `perTest` coverage analysis runs only those.
  *
  * @type {import('@stryker-mutator/api/core').PartialStrykerOptions}
  */
@@ -67,6 +72,7 @@ export default {
     "packages/react/src/DecisionOutcome.ts",
     "packages/react/src/QuestionBook.ts",
     "packages/react/src/HydrationEvent.ts",
+    "packages/react/src/HydrationEngine.ts",
     "packages/react/src/SweepScheduler.ts",
     "packages/react/src/RegistryLease.ts",
     "packages/react/src/RegistryOwner.ts",

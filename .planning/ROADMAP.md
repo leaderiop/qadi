@@ -14,6 +14,7 @@
 - ✅ **v1.9 Arch Wave 14** — Phases 77-80 (completed 2026-11-24; not released) — [archive](milestones/v1.9-ROADMAP.md)
 - ✅ **v1.10 Arch Wave 15** — Phases 81-84 (completed 2026-11-25; not released) — [archive](milestones/v1.10-ROADMAP.md)
 - ✅ **v1.11 Arch Wave 16** — Phases 85-91 (completed 2026-11-27; not released) — [archive](milestones/v1.11-ROADMAP.md)
+- ✅ **v1.12 Arch Wave 17** — Phases 92-99 (completed 2026-11-30; not released) — [archive](milestones/v1.12-ROADMAP.md)
 - ✅ **v1.13 Audit Fixes** — Phases 100-108, plus inserted 101.1 (completed 2026-11-29; not merged, not released; worktree `audit-fixes` off `origin/main` at `d2cc3e06`) — [archive](milestones/v1.13-ROADMAP.md)
 
 ## Phases
@@ -455,6 +456,20 @@ Full details: [milestones/v1.11-ROADMAP.md](milestones/v1.11-ROADMAP.md) · requ
 </details>
 
 <details>
+<summary>✅ v1.12 Arch Wave 17 (Phases 92-99) — COMPLETED 2026-11-30 (not released)</summary>
+
+- [x] Phase 92: The gates join reads the feed's closed unions, ARCH-139 (devtools patch) (16/16 plans) — completed 2026-11-27
+- [x] Phase 93: Hydration is tested through its plan, ARCH-140 (react patch) (18/18 plans) — completed 2026-11-27
+- [x] Phase 94: The audit files that dodge a cycle fold into their owners, ARCH-141 (audit patch) (22/22 plans) — completed 2026-11-27
+- [x] Phase 95: The configure prologue owns the held input, ARCH-142 (devtools patch) (21/21 plans) — completed 2026-11-28
+- [x] Phase 96: Gate-kind facts live beside `GateKind`, ARCH-143 (react patch) (19/19 plans) — completed 2026-11-28
+- [x] Phase 97: The signature answer goes into the one verdict row, ARCH-144 (core minor, Breaking; devtools patch) (18/18 plans) — completed 2026-11-28
+- [x] Phase 98: One leaf read keyed by leaf tag, ARCH-145 (core and http minors, Breaking) (19/19 plans) — completed 2026-11-29
+- [x] Phase 99: The review's small finds, ARCH-146 (core minor, Breaking; react and devtools patches) (15/15 plans) — completed 2026-11-30
+
+Full details: [milestones/v1.12-ROADMAP.md](milestones/v1.12-ROADMAP.md) · requirements:
+[milestones/v1.12-REQUIREMENTS.md](milestones/v1.12-REQUIREMENTS.md) · audit:
+[milestones/v1.12-MILESTONE-AUDIT.md](milestones/v1.12-MILESTONE-AUDIT.md)
 <summary>✅ v1.13 Audit Fixes (Phases 100-108, plus 101.1) — COMPLETED 2026-11-29 (not released)</summary>
 
 - [x] Phase 100: A rule effect or leaf scope outside its union fails closed (core, devtools patches) (6/6 plans) — completed 2026-11-27

@@ -36,11 +36,12 @@ import { answerRemotely, askRemotely, remotePorts, servingFor } from "../src/Por
 import type { PortServing, PortServingOf } from "../src/PortServing.ts";
 import { RemotePortFailure } from "../src/PortWire.ts";
 import type { PortWireReply } from "../src/PortWire.ts";
-import { askSignature, servePortRead } from "../src/PortAccess.ts";
+import { readLeaf, servePortRead } from "../src/PortAccess.ts";
 import { forEveryPort, PORTS, portsLayer, tabulatePorts } from "../src/Ports.ts";
 import type { AnswerOf, ArgsOf, DescriptionOf, PortServices, PortTypes, ServiceOf } from "../src/Ports.ts";
 import { RelationshipResolverNever } from "../src/RelationshipResolver.ts";
 import { SignatureHistory, SignatureHistoryNone } from "../src/SignatureHistory.ts";
+import { signatureOutcomeOf } from "../src/SignatureMatch.ts";
 import {
   allAttributesOf,
   collectingTracer,
@@ -384,24 +385,26 @@ describe("a signature question asked remotely (PORT-04)", () => {
       Effect.provide(Layer.merge(store, currentSubjectLayer(alice))),
       Effect.map(overTheWire),
     );
-  const signed = (spans: Array<Tracer.Span>, meaning: string, signerRole: string | undefined) =>
-    askSignature(
-      alice,
-      leafOf("HasSignature", P.hasSignature(meaning, signerRole === undefined ? {} : { signerRole })),
-      { id: "doc-1" },
-    ).pipe(
+  const signed = (spans: Array<Tracer.Span>, meaning: string, signerRole: string | undefined) => {
+    const leaf = leafOf(
+      "HasSignature",
+      P.hasSignature(meaning, signerRole === undefined ? {} : { signerRole }),
+    );
+    return readLeaf("evaluate", alice, leaf, { id: "doc-1" }).pipe(
       Effect.provide(
         Layer.mergeAll(
           Layer.succeed(SignatureHistory, askRemotely(PORTS.SignatureHistory, send)),
           collectingTracer(spans),
         ),
       ),
+      Effect.map((signatures) => signatureOutcomeOf(leaf, signatures)),
     );
+  };
   it.effect("leaves a local and a served span equal apart from the interpreter", () =>
     Effect.gen(function* () {
       const spans: Array<Tracer.Span> = [];
-      const answer = yield* signed(spans, "approved", "manager");
-      assert.isTrue(answer.matched);
+      const outcome = yield* signed(spans, "approved", "manager");
+      assert.strictEqual(outcome, "Held");
       const found = allAttributesOf(spans, PORTS.SignatureHistory.span);
       assert.strictEqual(found.length, 2);
       const local = found.find((a) => a["qadi.interpreter"] === "evaluate");
@@ -419,8 +422,8 @@ describe("a signature question asked remotely (PORT-04)", () => {
   it.effect("says a requirement that matches nothing on file did not match, on both spans", () =>
     Effect.gen(function* () {
       const spans: Array<Tracer.Span> = [];
-      const answer = yield* signed(spans, "approved", "director");
-      assert.isFalse(answer.matched);
+      const outcome = yield* signed(spans, "approved", "director");
+      assert.strictEqual(outcome, "NoneMatching");
       const found = allAttributesOf(spans, PORTS.SignatureHistory.span);
       assert.strictEqual(found.length, 2);
       for (const attributes of found) assert.strictEqual(attributes["qadi.matched"], false);
@@ -450,7 +453,8 @@ describe("a malformed signature answer from a store is never a defect (WR-01)", 
   it.effect("a local read fails with the port's typed error", () =>
     Effect.gen(function* () {
       const result = yield* Effect.result(
-        askSignature(
+        readLeaf(
+          "evaluate",
           alice,
           leafOf("HasSignature", P.hasSignature("approved", { signerRole: "manager" })),
           { id: "doc-1" },

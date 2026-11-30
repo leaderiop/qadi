@@ -7,9 +7,10 @@
  * interpreter, with a check order that differed between leaves. The table below
  * says, per leaf, which input it reads itself and whether its matcher is asked what
  * it references; {@link absenceOf} applies one rule to a row, and {@link errorOf}
- * says which error each absence becomes. Package-private, out of the barrel
- * (ADR-QD-099), and stated as a table so that a leaf added to the policy is a
- * compile error here until it has a row (ADR-QD-163 applying ADR-QD-152, ARCH-97).
+ * says which error each absence becomes. Package-private except `isHeld` and
+ * `LeafOutcome`, which the barrel names (ADR-QD-099, ADR-QD-210), and stated as a
+ * table so that a leaf added to the policy is a compile error here until it has a
+ * row (ADR-QD-163 applying ADR-QD-152, ARCH-97).
  *
  * The rule: a leaf's own input first, then what its matcher references, the action
  * before the resource. A matcher holds at most one reference, so the second half of
@@ -18,7 +19,8 @@
  */
 import * as Match from "effect/Match";
 import type { AuthSubject } from "./AuthSubject.ts";
-import type { ActedResult } from "./DecisionHistory.ts";
+import type { ActedOutcome, ActedResult } from "./DecisionHistory.ts";
+import { ACTED_ROWS } from "./DecisionHistory.ts";
 import { VERDICT_UNDETERMINED } from "./Compare.ts";
 import { MissingAction, MissingResource } from "./Errors.ts";
 import type { Matcher, MatcherContext, Verdict } from "./Matcher.ts";
@@ -26,7 +28,9 @@ import { judgeMatcher, referencesAction, referencesResource } from "./Matcher.ts
 import { permissionKey } from "./Permission.ts";
 import type { LeafPolicy } from "./Policy.ts";
 import type { RelatedResult } from "./RelationshipResolver.ts";
-import type { SignatureAnswer } from "./SignatureHistory.ts";
+import type { Signature } from "./Signature.ts";
+import type { SignatureOutcome } from "./SignatureMatch.ts";
+import { signatureOutcomeOf } from "./SignatureMatch.ts";
 
 type LeafTag = LeafPolicy["_tag"];
 
@@ -273,16 +277,6 @@ export type BinaryOutcome = "Held" | "NotHeld";
  */
 export type RelationshipOutcome = "Held" | "Unrelated" | "Unknown";
 
-/**
- * The outcome of an acted leaf. `Performed` and `NotPerformed` say which opposite
- * answer came back (Acted to a `HasNotActed` leaf, NotActed to a `HasActed` one),
- * so a denial can name it without the walk knowing either polarity.
- */
-export type ActedOutcome = "Held" | "Unknown" | "Performed" | "NotPerformed";
-
-/** The outcome of a signature leaf: held, none on file at all, or none matching. */
-export type SignatureOutcome = "Held" | "NoneOnFile" | "NoneMatching";
-
 /** Every outcome a leaf's row can give. */
 export type LeafOutcome =
   | Verdict
@@ -302,22 +296,6 @@ export type LeafOutcome =
 export const isHeld = (outcome: LeafOutcome): outcome is "Held" => outcome === "Held";
 
 const binary = (held: boolean): BinaryOutcome => (held ? "Held" : "NotHeld");
-
-/**
- * An acted leaf's row: `Held` for the answer it wants, `Unknown` for no answer, and
- * `opposite` for the other one.
- *
- * Written once for `HasActed` and `HasNotActed`, which differ only in the answer
- * they want. `Unknown` is neither, so both polarities deny under an unwired port;
- * that is why the port is three-valued rather than boolean (ADR-QD-020).
- */
-function actedRow(
-  wanted: Exclude<ActedResult, "Unknown">,
-  opposite: Exclude<ActedOutcome, "Held" | "Unknown">,
-) {
-  return (answer: ActedResult): ActedOutcome =>
-    answer === wanted ? "Held" : answer === "Unknown" ? "Unknown" : opposite;
-}
 
 /**
  * One verdict row's signature per leaf tag.
@@ -351,7 +329,10 @@ export interface LeafVerdictRows {
   readonly HasActed: (answer: ActedResult) => ActedOutcome;
   readonly HasNotActed: (answer: ActedResult) => ActedOutcome;
   readonly HasCustom: (allowed: boolean) => BinaryOutcome;
-  readonly HasSignature: (answer: SignatureAnswer) => SignatureOutcome;
+  readonly HasSignature: (
+    leaf: Extract<LeafPolicy, { readonly _tag: "HasSignature" }>,
+    signatures: ReadonlyArray<Signature>,
+  ) => SignatureOutcome;
 }
 
 /** The only row the leaf tagged `Tag` can have; an unlisted tag is `never`, as in {@link OwnOf}. */
@@ -372,21 +353,21 @@ export type LeafVerdicts = { readonly [K in LeafTag]: LeafVerdictOf<K> };
  * a closed outcome; `isHeld` is the one test both read. A missing row is TS2741, an
  * extra one TS2353 and a row of the wrong shape TS2322, so a leaf cannot ship
  * without saying what its answer decides. Every row returns a string literal and
- * allocates nothing, and `actedRow` runs twice at module load.
+ * allocates nothing. The table is annotated, not inferred, so its declaration names
+ * only the row signatures above and not the acted rows' own (private) type.
  */
-export const LEAF_VERDICTS = {
+export const LEAF_VERDICTS: LeafVerdicts = {
   HasPermission: (leaf, subject) => binary(holdsPermission(subject, leaf)),
   HasRole: (leaf, subject) => binary(holdsRole(subject, leaf)),
   HasAttribute: (leaf, value, context) => judgeMatcher(leaf.matcher, value, context),
   HasResourceAttribute: (leaf, value, context) => judgeMatcher(leaf.matcher, value, context),
   HasRelationship: (related) => (related === "Related" ? "Held" : related),
   HasAction: (leaf, action) => binary(holdsAction(leaf, action)),
-  HasActed: actedRow("Acted", "NotPerformed"),
-  HasNotActed: actedRow("NotActed", "Performed"),
+  HasActed: ACTED_ROWS.HasActed,
+  HasNotActed: ACTED_ROWS.HasNotActed,
   HasCustom: binary,
-  HasSignature: ({ matched, onFile }) =>
-    matched ? "Held" : onFile === 0 ? "NoneOnFile" : "NoneMatching",
-} satisfies LeafVerdicts;
+  HasSignature: signatureOutcomeOf,
+};
 
 /**
  * Whether a leaf's answer leaves a Deny row's condition undetermined, stated once.

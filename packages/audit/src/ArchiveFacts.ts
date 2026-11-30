@@ -24,7 +24,7 @@
  * A row's `sequenceNumber` is a safe integer here without being checked here: only
  * `decodeAuditEntry` gives a row one, its codec states the rule once (`AuditEntry.ts`,
  * ADR-QD-190), and {@link verifiedArchiveFacts} takes only rows the admission step of
- * `HostBatch.ts` admitted, which are rows the codec made (`CodecMade.ts`), so a number
+ * `HostBatch.ts` admitted, which are rows `isCodecMade` answers for, so a number
  * outside the safe integers never reaches {@link firstBreakIn}, which never adds one
  * past `2 ** 53`. The pure {@link archiveFacts} is the reader's, over rows it has just
  * decoded.
@@ -33,9 +33,8 @@ import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
 import type { AuditEntry } from "./AuditEntry.ts";
-import type { RowsRefusalCases } from "./CodecMade.ts";
 import { admitRows } from "./HostBatch.ts";
-import type { AdmittedRows, NowRefusalCases } from "./HostBatch.ts";
+import type { AdmittedRows, NowRefusalCases, RowsRefusalCases } from "./HostBatch.ts";
 
 /** The first place a sorted run of sequence numbers is not `previous + 1`. */
 export interface SequenceBreak {
@@ -134,14 +133,14 @@ export const archiveFacts = (entries: ReadonlyArray<AuditEntry>): ArchiveFacts =
  * - `EntriesNotAList`: `entries` is not a list, and `value` is the value given. A store
  *   client's result and a JavaScript caller's argument can be anything.
  * - `EntryNotMadeByCodec`: the entry at `index`, the first, is not a row the codec made
- *   (`CodecMade.ts`). The compiler refuses such a row where it can, and `any` (a store
+ *   (`isCodecMade` says so). The compiler refuses such a row where it can, and `any` (a store
  *   client's `JSON.parse`, an untyped ORM result) and JavaScript callers pass it. A row
  *   the codec did not make may be one `readAuditArchive` refuses, so the writer and
  *   `verifySequenceIntegrity` refuse it first (ADR-QD-190).
  *
  * `unknown` appears only where a member holds a value the caller gave, and `index` is
  * always a number, so a handler narrows by `_tag` alone. The union is the rows fragment
- * (`CodecMade.ts`) and the `now` fragment (`HostBatch.ts`), each shared with
+ * and the `now` fragment (`HostBatch.ts`), each shared with
  * `RetentionInputRefusal` (`Retention.ts`), and the two key-material members, which only
  * this module has.
  */

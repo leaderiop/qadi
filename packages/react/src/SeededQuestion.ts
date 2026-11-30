@@ -38,8 +38,8 @@ import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import type { HydrationMismatchReporter } from "./DeveloperSignals.ts";
-import { HydrationEvent, emitHydration } from "./HydrationEvent.ts";
+import type { HydrationMismatchReporter } from "./HydrationEvent.ts";
+import { RecheckEvent, emitRecheck } from "./HydrationEvent.ts";
 import type { SeedStanding, SubjectsHeld } from "./SeedStanding.ts";
 import { stepSeedIn } from "./SeedStanding.ts";
 import type { AskedQuestion } from "./QuestionBook.ts";
@@ -69,6 +69,9 @@ const isMismatch = (seeded: SeededDecision, decided: Decision): boolean =>
 export interface SeedSlot {
   readonly hold: (decision: SeededDecision) => readonly [Atom.Atom<unknown>, unknown];
 }
+
+/** Finds the slot standing behind one decision. Closure-private to an atom set. */
+export type HydrationSeedLookup = (policy: Policy, resource: Resource | undefined) => SeedSlot;
 
 /**
  * What a registry holds in place of a seed.
@@ -252,7 +255,7 @@ export const makeSeededQuestion = (input: {
         AsyncResult.isSuccess(result) && isMismatch(announced, result.value)
           ? { policy, resource, seeded: announced, decided: result.value }
           : undefined;
-      emitHydration(HydrationEvent.Rechecked({ mismatch }), { mismatch: report });
+      emitRecheck(RecheckEvent.Rechecked({ mismatch }), { mismatch: report });
     }
     // Served only while the seed is not spent: never after this registry's
     // client has answered (even when a later `Initial`, the subject cleared,

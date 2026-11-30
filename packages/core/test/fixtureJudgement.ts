@@ -1,7 +1,7 @@
 /**
  * The fixtures the fixture-judgement tests share.
  *
- * `signatureAnswerFromSignatures` and `actedAnswerFromEvents` are each checked against
+ * `signatureOutcomeFromSignatures` and `actedOutcomeFromEvents` are each checked against
  * the read they must agree with, over one product of sites, rows and untyped values;
  * `SignatureHistory.test.ts` and `DecisionHistory.test.ts` read that product from here.
  * It is a module of its own, not part of `helpers.ts`, because `alice` is built as
@@ -15,8 +15,8 @@ import type { ReadSite } from "../src/PortDescription.ts";
 /**
  * The subject the fixture judgements are asked as.
  *
- * The fixture judgement tests (`signatureAnswerFromSignatures`,
- * `actedAnswerFromEvents`) read their sites, their decoy and their untyped values from
+ * The fixture judgement tests (`signatureOutcomeFromSignatures`,
+ * `actedOutcomeFromEvents`) read their sites, their decoy and their untyped values from
  * here, so the two files walk one product and build one kind of untyped value.
  */
 export const alice = makeSubject({

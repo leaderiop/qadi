@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-161                                   |
-> | Revision       | 1.8                                            |
+> | Revision       | 1.9                                            |
 > | Effective Date | 2026-11-16                                     |
-> | Status         | Accepted — amends ADR-QD-056, ADR-QD-095; amended 2026-11-28 (ADR-QD-219) |
+> | Status         | Accepted — amends ADR-QD-056, ADR-QD-095; amended 2026-11-27 (ADR-QD-207: the unwritten row is declared in AuditWriteOutcome.ts, typed by UnwrittenStaging), 2026-11-28 (ADR-QD-219) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.8 (2026-11-29): amended: three breakers (ADR-QD-219, CCR-QD-499)<br>1.7 (2026-11-28): amended: StageResult and the closed unions gain the shed variants (ADR-QD-219, CCR-QD-499)<br>1.6 (2026-11-16): decision 2: the annotations carry no value from the record, but qadi.path names its keys (INV-QD-104, CCR-QD-439)<br>1.5 (2026-11-16): Consequences: the characterisation's expected values are unchanged and it still runs the default configuration; rows were only added (CCR-QD-439)<br>1.4 (2026-11-16): the behaviours and invariants are linked under Related, not named only (CCR-QD-439)<br>1.3 (2026-11-16): decision 3: the line's wording reads the row; the staging counter's label is per arm (ARCH-95, CCR-QD-439)<br>1.2 (2026-11-16): decision 2: describeEncodeRefusal may carry caller text, so it is for diagnosis, not a log line (ARCH-95, CCR-QD-439); a host logs encodeRefusalAnnotations<br>1.1 (2026-11-16): Related links the behaviours and invariants it names (ARCH-95, CCR-QD-439)<br>1.0 (2026-11-16): accepted (ARCH-95, CCR-QD-439) |
+> | Change History | 1.9 (2026-11-27): a dated note: the unwritten row is declared in AuditWriteOutcome.ts and read over UnwrittenStaging (ADR-QD-207, CCR-QD-486)<br>1.8 (2026-11-29): amended: three breakers (ADR-QD-219, CCR-QD-499)<br>1.7 (2026-11-28): amended: StageResult and the closed unions gain the shed variants (ADR-QD-219, CCR-QD-499)<br>1.6 (2026-11-16): decision 2: the annotations carry no value from the record, but qadi.path names its keys (INV-QD-104, CCR-QD-439)<br>1.5 (2026-11-16): Consequences: the characterisation's expected values are unchanged and it still runs the default configuration; rows were only added (CCR-QD-439)<br>1.4 (2026-11-16): the behaviours and invariants are linked under Related, not named only (CCR-QD-439)<br>1.3 (2026-11-16): decision 3: the line's wording reads the row; the staging counter's label is per arm (ARCH-95, CCR-QD-439)<br>1.2 (2026-11-16): decision 2: describeEncodeRefusal may carry caller text, so it is for diagnosis, not a log line (ARCH-95, CCR-QD-439); a host logs encodeRefusalAnnotations<br>1.1 (2026-11-16): Related links the behaviours and invariants it names (ARCH-95, CCR-QD-439)<br>1.0 (2026-11-16): accepted (ARCH-95, CCR-QD-439) |
 
 ---
 
@@ -84,6 +84,15 @@ branch for `Refused`.
    it, so `unwrittenDurability` and `lostStaging` are deleted and `durabilityOf`'s doc is now true. Only what stopped the
    write ("trail write failed" or "circuit breaker open") comes from the outcome's case. The `qadi_audit_staging_total`
    label each arm adds (`failed_open` among them) records what `stage()` did and is chosen per arm, not read from the row.
+
+> **Note (2026-11-27, ADR-QD-207, CCR-QD-486).** The row is not in `UnwrittenRow.ts`: that file is folded into
+> `AuditWriteOutcome.ts`, where `unwrittenRow` reads it over the real `UnwrittenStaging` with `Match.tagsExhaustive`, so the
+> structural copy of the three tags, `UnwrittenTag`, is deleted and a fourth staging variant is a compile error in the reader
+> itself. `UnwrittenRow` and `LostWord` stay package-private: the barrel names the module's public names and not the module,
+> which also answers the first rejected alternative below, that the row would be public and that a leaf importing the union
+> would be a madge cycle. What the row answers, the durability, the lost word and the line, is unchanged
+> ([ADR-QD-207](./207-the-audit-files-that-dodge-a-cycle-fold-into-their-owners.md)).
+
 4. **The agreement is tested over the eleven leaves** (D-06, D-06a): `durabilityOf(o) === "Lost"` if and only if a lost
    counter is incremented if and only if the span's `qadi.audit.durability` is `"Lost"`. The warning leg is scoped to the
    six unwritten leaves, because `Written.CommitFailed` (durability `Trail`) and `Refused` (durability `Refused`) also warn

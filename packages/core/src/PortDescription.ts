@@ -151,6 +151,23 @@ export type LeafRequests<P extends ReadonlyArray<unknown>> = {
 };
 
 /**
+ * The name a scoped port's leaf asks about: the event, the relation or the
+ * meaning `MissingResourceId` carries when the leaf's request has no resource id.
+ *
+ * Stated once on each scoped port's description, over that port's own scoped
+ * leaves, and read only where a request is refused: for its missing id
+ * (`requireResourceId`, `ScopedLeaf.ts`), and in the acted judgement's site
+ * refusal (`actedOutcomeFromEvents`), so the read and the fixture judgements
+ * name the same thing and no call site spells the leaf's member.
+ * `readScoped` (`PortAccess.ts`) requires it of every scoped port, so a port
+ * that becomes scoped is a compile error at its read until its description
+ * states one. The two unscoped ports state none.
+ */
+export interface ScopedName<L> {
+  readonly leafName: (leaf: L) => string;
+}
+
+/**
  * One port's description.
  *
  * - `N` — the port's name, a member of the closed `PortName`.

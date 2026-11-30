@@ -13,11 +13,11 @@ import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import type * as Scope from "effect/Scope";
 import { makeConfigure } from "./ConfigurePrologue.ts";
-import { callAll, makeExternalStore, sameFields } from "./ExternalStore.ts";
+import { callAll, idleStore, makeExternalStore, sameFields } from "./ExternalStore.ts";
 import { sourceFromRecords, type Source } from "./Source.ts";
 import { makeStatedRun, type RunPlan } from "./StatedRun.ts";
-import { DEFAULT_TIMELINE_CAPACITY, emptyTimeline, type Timeline } from "./Timeline.ts";
-import { makeTimelineStore, runSource, type TimelineStore } from "./TimelineStore.ts";
+import { DEFAULT_TIMELINE_CAPACITY, emptyTimeline } from "./Timeline.ts";
+import { EMPTY_AT_DEFAULT_BOUND, makeTimelineStore, runSource, type TimelineStore } from "./TimelineStore.ts";
 
 /**
  * What a feed reads and how much it keeps.
@@ -53,8 +53,11 @@ export type TimelineStatus = Data.TaggedEnum<{
 
 export const TimelineStatus = Data.taggedEnum<TimelineStatus>();
 
-/** One value, so a repeat `set` notifies nothing. */
-const READING: TimelineStatus = TimelineStatus.Reading();
+/**
+ * One value, so a repeat `set` notifies nothing. Every feed and the pre-build status store
+ * show it, so it is frozen, and a host's write to it throws instead of reaching them all.
+ */
+const READING: TimelineStatus = Object.freeze(TimelineStatus.Reading());
 
 /**
  * Where the read stands, and the one command that reads the current source again.
@@ -131,8 +134,6 @@ export function effectiveCapacity(capacity: number | undefined): number {
   return emptyTimeline({ capacity: capacity ?? DEFAULT_TIMELINE_CAPACITY }).capacity;
 }
 
-const IDLE_TIMELINE: Timeline = emptyTimeline();
-
 /**
  * The store a reader holds on the pass before its feed is built.
  *
@@ -140,8 +141,7 @@ const IDLE_TIMELINE: Timeline = emptyTimeline();
  * `clear`, `resize` and `setPaused` change nothing, and it is never paused.
  */
 export const idleTimeline: TimelineStore = {
-  subscribe: () => () => {},
-  getSnapshot: () => IDLE_TIMELINE,
+  ...idleStore(EMPTY_AT_DEFAULT_BOUND),
   accept: () => {},
   clear: () => {},
   resize: () => false,
@@ -151,8 +151,7 @@ export const idleTimeline: TimelineStore = {
 
 /** What a hook reads on the pass before the feed exists. */
 export const idleTimelineStatus: TimelineStatusReadout = {
-  subscribe: () => () => {},
-  getSnapshot: () => READING,
+  ...idleStore(READING),
   restart: () => {},
 };
 
@@ -167,7 +166,6 @@ export const makeTimelineFeed = Effect.fn("qadi.devtools.makeTimelineFeed")(func
   never,
   Scope.Scope
 > {
-  let held = completeTimelineInputs({});
   const timeline = makeTimelineStore();
 
   const status = makeExternalStore<TimelineStatus>(READING);
@@ -176,32 +174,26 @@ export const makeTimelineFeed = Effect.fn("qadi.devtools.makeTimelineFeed")(func
   const plan = (): RunPlan => ({
     starting: () => status.set(READING),
     engine: ({ guard }) =>
-      runSource({ accept: guard((record) => timeline.accept(record)) }, held.source ?? NO_SOURCE),
+      runSource({ accept: guard((record) => timeline.accept(record)) }, inputs.held().source ?? NO_SOURCE),
   });
   const restart = () => reads.start(plan());
+  // Past the check an input moved, so the read starts again whichever one it was; both
+  // steps run whatever a listener throws on either, and `resize` throws only from its
+  // publish, after it has resized. Each step reads the held inputs when it runs, so a
+  // nested `configure` from a listener decides the capacity and the source.
+  const inputs = makeConfigure(
+    reads,
+    { initial: completeTimelineInputs({}), complete: completeTimelineInputs, same: sameFields },
+    () =>
+      callAll(
+        [() => timeline.resize(inputs.held().capacity), restart],
+        "More than one step of the timeline feed's configure threw.",
+      ),
+  );
 
   return {
     timeline,
     status: { subscribe: status.subscribe, getSnapshot: status.getSnapshot, restart },
-    // Past the check an input moved, so the read starts again whichever one it was; both
-    // steps run whatever a listener throws on either, and `resize` throws only from its
-    // publish, after it has resized. Each step reads the held inputs when it runs, so a
-    // nested `configure` from a listener decides the capacity and the source.
-    configure: makeConfigure(
-      {
-        closed: reads.closed,
-        complete: completeTimelineInputs,
-        held: () => held,
-        same: sameFields,
-        hold: (wanted) => {
-          held = wanted;
-        },
-      },
-      () =>
-        callAll(
-          [() => timeline.resize(held.capacity), restart],
-          "More than one step of the timeline feed's configure threw.",
-        ),
-    ),
+    configure: inputs.configure,
   };
 });

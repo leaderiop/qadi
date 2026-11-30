@@ -1,6 +1,5 @@
-import type { DehydrationDropReason, DenyingTrace, Policy, Resource } from "@qadi/core";
+import type { DehydrationDropReason, DenyingTrace, Policy } from "@qadi/core";
 import {
-  Allow,
   CurrentSubject,
   Deny,
   EvaluationServicesNone,
@@ -23,12 +22,13 @@ import { assert, describe, it } from "@effect/vitest";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Atom from "effect/reactivity/Atom";
-import { vi } from "vitest";
-import type { HydrationDrop } from "../src/DeveloperSignals.ts";
-import { dehydrateWith, hydrateWith } from "../src/HydrationEngine.ts";
-import type { DecisionEntry, HydrationSeedLookup } from "../src/HydrationEngine.ts";
+import type { DecisionEntry, HydrationDrop } from "../src/HydrationEvent.ts";
+import { dehydrateDecisions, hydrateWith } from "../src/HydrationEngine.ts";
 import type { SeededDecision } from "../src/SeededDecision.ts";
 import { SeededAllow, SeededDeny } from "../src/SeededDecision.ts";
+import type { HydrationSeedLookup } from "../src/SeededQuestion.ts";
+import { recordingLookup, serverAllow } from "./support/hydrationPlan.ts";
+import { saying } from "./support/saying.ts";
 
 const denyTrace: DenyingTrace = {
   policyTag: "HasRole",
@@ -41,20 +41,6 @@ const denyTrace: DenyingTrace = {
 // The default registry, which a test cannot scope: every count read is a delta.
 const registry = Context.empty();
 
-const serverAllow = (subject: string, evaluationId: string): Allow =>
-  new Allow({
-    evaluationId,
-    subjectId: makeSubjectId(subject),
-    durationMillis: 3,
-    trace: {
-      policyTag: "HasPermission",
-      allowed: true,
-      children: [],
-      visibleFields: undefined,
-      obligations: [],
-    },
-  });
-
 const serverDeny = (subject: string, evaluationId: string): Deny =>
   new Deny({
     evaluationId,
@@ -63,7 +49,7 @@ const serverDeny = (subject: string, evaluationId: string): Deny =>
     trace: denyTrace,
   });
 
-describe("dehydrateWith and hydrateWith: both directions through the engine (ARCH-51)", () => {
+describe("dehydrateDecisions and hydrateWith: both directions through the engine (ARCH-51)", () => {
   const read = hasPermission(permission("doc", "read"));
   const own: DecisionEntry = { policy: read, decision: serverAllow("u1", "e1") };
   const ownDeny: DecisionEntry = {
@@ -79,27 +65,12 @@ describe("dehydrateWith and hydrateWith: both directions through the engine (ARC
   const foreignCount = () =>
     hydrationDroppedTotal.valueUnsafe(registry).occurrences.get("ForeignSubject") ?? 0;
 
-  /** A lookup recording each call and the fresh seed atom it handed back. */
-  const recordingLookup = () => {
-    const calls: Array<{
-      readonly policy: Policy;
-      readonly resource: Resource | undefined;
-      readonly atom: Atom.Writable<SeededDecision | undefined>;
-    }> = [];
-    const lookup: HydrationSeedLookup = (policy, resource) => {
-      const atom = Atom.make<SeededDecision | undefined>(undefined);
-      calls.push({ policy, resource, atom });
-      return { hold: (decision) => [atom, decision] };
-    };
-    return { calls, lookup };
-  };
-
   it("keeps the first subject's entries, counts and reports the rest, and round-trips", () => {
     const reported: Array<HydrationDrop<DecisionEntry, DehydrationDropReason>> = [];
     const foreignBefore = foreignCount();
     const dehydratedBefore = dehydratedCount();
 
-    const payload = dehydrateWith([own, ownDeny, foreign], {
+    const payload = dehydrateDecisions([own, ownDeny, foreign], {
       onDropped: (drop) => reported.push(drop),
     });
 
@@ -114,7 +85,7 @@ describe("dehydrateWith and hydrateWith: both directions through the engine (ARC
     assert.strictEqual(payload.subjectId, "u1");
     assert.strictEqual(payload.entries.length, 2);
 
-    const { calls, lookup } = recordingLookup();
+    const { seen: calls, lookup } = recordingLookup();
     const drops: Array<unknown> = [];
     const seededBefore = seededCount();
     const pairs = [
@@ -153,7 +124,7 @@ describe("dehydrateWith and hydrateWith: both directions through the engine (ARC
   });
 
   it("discloses only when the engine is told to include the trace", () => {
-    const payload = dehydrateWith([own], { includeTrace: true });
+    const payload = dehydrateDecisions([own], { includeTrace: true });
     const { lookup } = recordingLookup();
     const pairs = [...hydrateWith(lookup, JSON.parse(JSON.stringify(payload)), alice)];
 
@@ -169,42 +140,12 @@ describe("a refused payload is always counted (INV-QD-045, ARCH-60)", () => {
   const mismatchCount = () =>
     hydrationDroppedTotal.valueUnsafe(registry).occurrences.get("PayloadSubjectMismatch") ?? 0;
 
-  it("a value that is not an envelope is refused whole and hands back no entries", () => {
-    const drops: Array<unknown> = [];
-    const pairs = [
-      ...hydrateWith(
-        () => ({ hold: (decision) => [Atom.make<SeededDecision | undefined>(undefined), decision] }),
-        42,
-        makeSubject({ id: "u1" }),
-        { onDropped: (drop) => drops.push(drop) },
-      ),
-    ];
-    assert.strictEqual(pairs.length, 0);
-    assert.deepStrictEqual(drops, [{ reason: "MalformedPayload", entries: [], wholePayload: true }]);
-  });
-
-  it("a payload naming another subject with no entries adds exactly one PayloadSubjectMismatch", () => {
-    const drops: Array<unknown> = [];
-    const before = mismatchCount();
-    const pairs = [
-      ...hydrateWith(
-        () => ({ hold: (decision) => [Atom.make<SeededDecision | undefined>(undefined), decision] }),
-        { version: 3, subjectId: "u2", entries: [] },
-        makeSubject({ id: "u1" }),
-        { onDropped: (drop) => drops.push(drop) },
-      ),
-    ];
-    assert.strictEqual(mismatchCount() - before, 1);
-    assert.strictEqual(pairs.length, 0);
-    assert.deepStrictEqual(drops, [{ reason: "PayloadSubjectMismatch", entries: [], wholePayload: true }]);
-  });
-
   it("a payload naming no subject yet carrying entries is refused whole, its entries handed back", () => {
     const own: DecisionEntry = {
       policy: hasPermission(permission("doc", "read")),
       decision: serverAllow("u1", "e1"),
     };
-    const { subjectId: _named, ...nameless } = JSON.parse(JSON.stringify(dehydrateWith([own])));
+    const { subjectId: _named, ...nameless } = JSON.parse(JSON.stringify(dehydrateDecisions([own])));
     const drops: Array<unknown> = [];
     const before = mismatchCount();
     const pairs = [
@@ -223,71 +164,6 @@ describe("a refused payload is always counted (INV-QD-045, ARCH-60)", () => {
   });
 });
 
-describe("a throwing reporter changes nothing (INT-04, ARCH-60)", () => {
-  const read = hasPermission(permission("doc", "read"));
-  const own: DecisionEntry = { policy: read, decision: serverAllow("u1", "e1") };
-  const foreign: DecisionEntry = { policy: read, decision: serverAllow("u2", "e3") };
-  const alice = makeSubject({ id: "u1" });
-  const boom = (): never => {
-    throw new Error("host boom");
-  };
-  const counts = () => ({
-    dehydrated: hydrationDehydratedTotal.valueUnsafe(registry).count,
-    seeded: hydrationSeededTotal.valueUnsafe(registry).count,
-    foreign: hydrationDroppedTotal.valueUnsafe(registry).occurrences.get("ForeignSubject") ?? 0,
-    undecodable: hydrationDroppedTotal.valueUnsafe(registry).occurrences.get("UndecodablePolicy") ?? 0,
-  });
-  const said = <A,>(act: () => A): { readonly value: A; readonly lines: ReadonlyArray<string> } => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    try {
-      const value = act();
-      return { value, lines: warn.mock.calls.map((call) => String(call[0])) };
-    } finally {
-      warn.mockRestore();
-    }
-  };
-  const threw =
-    "[qadi] the onDropped reporter you supplied threw (Error: host boom). The outcome it was " +
-    "told about stands — nothing was skipped, seeded differently or left uncounted. Fix the reporter.";
-
-  it("a throwing onDropped on hydrate still seeds the good entry and counts both", () => {
-    const shipped = dehydrateWith([own]);
-    const wire: unknown = JSON.parse(
-      JSON.stringify({
-        ...shipped,
-        entries: [...shipped.entries, { ...shipped.entries[0], policy: { _tag: "NotAPolicy" } }],
-      }),
-    );
-    const before = counts();
-    const { value: pairs, lines } = said(() => [
-      ...hydrateWith(
-        () => ({ hold: (decision) => [Atom.make<SeededDecision | undefined>(undefined), decision] }),
-        wire,
-        alice,
-        { onDropped: boom },
-      ),
-    ]);
-    const after = counts();
-
-    assert.strictEqual(pairs.length, 1);
-    assert.strictEqual(after.seeded - before.seeded, 1);
-    assert.strictEqual(after.undecodable - before.undecodable, 1);
-    assert.deepStrictEqual(lines, [threw]);
-  });
-
-  it("a throwing onDropped on dehydrate still returns the payload and counts", () => {
-    const before = counts();
-    const { value: payload, lines } = said(() => dehydrateWith([own, foreign], { onDropped: boom }));
-    const after = counts();
-
-    assert.strictEqual(payload.entries.length, 1);
-    assert.strictEqual(payload.subjectId, "u1");
-    assert.strictEqual(after.foreign - before.foreign, 1);
-    assert.strictEqual(after.dehydrated - before.dehydrated, 1);
-    assert.deepStrictEqual(lines, [threw]);
-  });
-});
-
 describe("dehydrate never throws (INT-03)", () => {
   // Three policies the public constructors accept and the policy schema does not:
   // a non-finite matcher bound and a fractional relationship depth. Each used to
@@ -300,42 +176,23 @@ describe("dehydrate never throws (INT-03)", () => {
   const read = hasPermission(permission("doc", "read"));
   const own: DecisionEntry = { policy: read, decision: serverAllow("u1", "e1") };
   const foreign: DecisionEntry = { policy: read, decision: serverAllow("u2", "e3") };
-  const counts = () => ({
-    dehydrated: hydrationDehydratedTotal.valueUnsafe(registry).count,
-    foreign: hydrationDroppedTotal.valueUnsafe(registry).occurrences.get("ForeignSubject") ?? 0,
-    unencodable: hydrationDroppedTotal.valueUnsafe(registry).occurrences.get("UnencodablePolicy") ?? 0,
-  });
-  const said = <A,>(act: () => A): { readonly value: A; readonly lines: ReadonlyArray<string> } => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    try {
-      const value = act();
-      return { value, lines: warn.mock.calls.map((call) => String(call[0])) };
-    } finally {
-      warn.mockRestore();
-    }
-  };
 
   for (const [name, policy] of unencodable) {
-    it(`${name} is left out as UnencodablePolicy, counted and reported once; the rest is written`, () => {
-      const expected = dehydrateWith([own]).entries;
+    it(`${name} is left out as UnencodablePolicy and reported once; the rest is written`, () => {
+      const expected = dehydrateDecisions([own]).entries;
       const bad: DecisionEntry = { policy, decision: serverAllow("u1", "e9") };
       const drops: Array<HydrationDrop<DecisionEntry, DehydrationDropReason>> = [];
-      const before = counts();
-      const payload = dehydrateWith([own, bad], { onDropped: (drop) => drops.push(drop) });
-      const after = counts();
+      const payload = dehydrateDecisions([own, bad], { onDropped: (drop) => drops.push(drop) });
 
       assert.deepStrictEqual(payload.entries, expected);
       assert.strictEqual(payload.subjectId, "u1");
-      assert.strictEqual(after.unencodable - before.unencodable, 1);
-      assert.strictEqual(after.dehydrated - before.dehydrated, 1);
-      assert.strictEqual(after.foreign - before.foreign, 0);
       assert.deepStrictEqual(drops, [{ reason: "UnencodablePolicy", entries: [bad], wholePayload: false }]);
     });
   }
 
   it("the default names the reason's remedy, never the policy", () => {
     const bad: DecisionEntry = { policy: hasRelationship("owner", { depth: 1.5 }), decision: serverAllow("u1", "e9") };
-    const { lines } = said(() => dehydrateWith([own, bad]));
+    const { lines } = saying(() => dehydrateDecisions([own, bad]));
     assert.deepStrictEqual(lines, [
       "[qadi] dehydrateDecisions dropped 1 decision(s): a policy built in code does not satisfy " +
         "the policy schema — a matcher bound that is not finite, or a relationship depth that is " +
@@ -347,14 +204,9 @@ describe("dehydrate never throws (INT-03)", () => {
   it("a foreign and an unencodable entry: onDropped is called once per reason", () => {
     const bad: DecisionEntry = { policy: hasAttribute("age", gte(Number.NaN)), decision: serverAllow("u1", "e9") };
     const drops: Array<HydrationDrop<DecisionEntry, DehydrationDropReason>> = [];
-    const before = counts();
-    const payload = dehydrateWith([own, foreign, bad], { onDropped: (drop) => drops.push(drop) });
-    const after = counts();
+    const payload = dehydrateDecisions([own, foreign, bad], { onDropped: (drop) => drops.push(drop) });
 
     assert.strictEqual(payload.entries.length, 1);
-    assert.strictEqual(after.foreign - before.foreign, 1);
-    assert.strictEqual(after.unencodable - before.unencodable, 1);
-    assert.strictEqual(after.dehydrated - before.dehydrated, 1);
     assert.deepStrictEqual(drops, [
       { reason: "ForeignSubject", entries: [foreign], wholePayload: false },
       { reason: "UnencodablePolicy", entries: [bad], wholePayload: false },
@@ -382,7 +234,7 @@ describe("a disclosed trace keeps the undetermined mark (ADR-QD-214)", () => {
 
   const hydrated = async (includeTrace: boolean) => {
     const decision = await markedDeny;
-    const payload = dehydrateWith([{ policy: unanswerable, resource, decision }], { includeTrace });
+    const payload = dehydrateDecisions([{ policy: unanswerable, resource, decision }], { includeTrace });
     const text = JSON.stringify(payload);
     const drops: Array<unknown> = [];
     const pairs = [

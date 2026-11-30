@@ -35,7 +35,7 @@ import type {
   QuestionsView,
 } from "../model/Gates.ts";
 import { displayOfGateState, isLocatable, locatableIds } from "../model/Gates.ts";
-import { HydrationDropsView, HydrationView } from "../model/HydrationView.ts";
+import { HydrationDropsView, HydrationView, unwiredHydration } from "../model/HydrationView.ts";
 import type { LensSession, LensSnapshot } from "../model/LensSession.ts";
 import { isPicking, pickedOf } from "../model/LensSession.ts";
 import { DiagnosticsNotice, diagnosticsRootProps } from "./DiagnosticsNotice.tsx";
@@ -88,14 +88,6 @@ export interface QuestionsPanelProps {
 /** What the hydration block reads before any sample was taken. */
 const NO_COUNTS_YET = "no counts read yet.";
 
-const UNWIRED: HydrationView = HydrationView.Unwired();
-
-/** The store of a panel rendered alone, outside the dock: one value, so its snapshot is stable. */
-const NO_HYDRATION: ReadableStore<HydrationView> = {
-  subscribe: () => () => {},
-  getSnapshot: () => UNWIRED,
-};
-
 const GATES_ABSENT_TEXT =
   "No live guards were handed to the dock. Pass gates — usually atoms.gates, from @qadi/react — to list who is asking.";
 const GATES_EMPTY_TEXT =
@@ -116,7 +108,7 @@ export const QuestionsPanel: FC<QuestionsPanelProps> = ({
   onInvalidate,
   diagnostics,
 }) => {
-  const shown = useStoreSnapshot(hydration ?? NO_HYDRATION);
+  const shown = useStoreSnapshot(hydration ?? unwiredHydration);
   const read = useLens(lens, questions);
 
   const view: LensView = { session: lens, snapshot: read.lens };

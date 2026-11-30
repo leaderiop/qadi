@@ -33,6 +33,7 @@
  */
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
+import * as Predicate from "effect/Predicate";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import type { SinkRecord, SinkRecordJson } from "@qadi/core";
@@ -43,7 +44,6 @@ import {
   SinkRecordNotDecodable,
   untrustedDecoder,
 } from "@qadi/core";
-import { markCodecMade } from "./CodecMade.ts";
 
 /**
  * The optional gap-detection field of a row's bytes: a safe integer, so `1.5`,
@@ -65,7 +65,7 @@ const SequenceNumber = Schema.optional(Schema.Int);
  * exported as a type alone, and its private `nominal` member keeps an object
  * literal or a spread of the same shape from passing for one. That is a compile-time
  * guard, and `any` passes it: a store client's `JSON.parse` result is assignable to the
- * type. So each row the codec makes is also recorded in `CodecMade.ts`, and the archive
+ * type. So each row the codec makes is also recorded in `codecMade` below, and the archive
  * writer, `verifySequenceIntegrity` and `planRetention` refuse a row that was not made
  * there, naming its index (ADR-QD-190). The codec also freezes each row and its `record`
  * as it makes them, so a write to `sequenceNumber` or to `record.at` throws in strict
@@ -107,8 +107,34 @@ class AuditEntry extends Data.Class<{
 export type { AuditEntry };
 
 /**
+ * The rows the codec made: the run-time half of the rule that only `encodeAuditEntry` and
+ * `decodeAuditEntry` make an `AuditEntry` (ADR-QD-190).
+ *
+ * The type refuses a literal or a spread of a row, but a store client returns rows as `any`
+ * (`JSON.parse`, a raw SQL row, an untyped ORM result) and a JavaScript caller has no compiler,
+ * so the type alone cannot keep a row the codec never made out of the archive writer. The codec
+ * records each row it makes here, and the admission step (`HostBatch.ts`) asks {@link isCodecMade}
+ * of each entry of a host's rows, as it reads it, before any fact is computed from them.
+ *
+ * Membership is identity, which a class check is not: `instanceof` is answered by a prototype,
+ * and `Object.create` gives any object a row's. A `WeakSet` holds no row alive, and only
+ * {@link madeByCodec} writes it and only {@link isCodecMade} reads it. The set is typed `object`
+ * because the guard asks it of a value narrowed only to `object`. This module is part-public and
+ * the record is not exported, so a host cannot record a row of its own (ADR-QD-099).
+ *
+ * The record is one per loaded copy of the module: one copy of `@qadi/audit` must make a row and
+ * read it. A row made by another copy (two versions installed side by side, two bundles with
+ * separate module graphs, a test that resets modules) is not one the codec made, and the writer
+ * refuses it as `ArchiveInputInvalid` naming `entries`, with nothing in the message to say the
+ * copies differ. A registry on `globalThis` would lift the limit and let any host record a row of
+ * its own, which defeats the check, so the limit stays and a second copy is a configuration to
+ * fix: install one.
+ */
+const codecMade = new WeakSet<object>();
+
+/**
  * Finishes a row the codec made: freezes it and the `record` it holds, then records it
- * ({@link markCodecMade}).
+ * ({@link codecMade}).
  *
  * The record JSON is the codec's own top-level object (the encode and the strict decode
  * each build one), so freezing it touches nothing a host gave. It is one level: the
@@ -124,8 +150,21 @@ const madeByCodec = (
   const row = new AuditEntry({ record, sequenceNumber });
   Object.freeze(record);
   Object.freeze(row);
-  return markCodecMade(row);
+  codecMade.add(row);
+  return row;
 };
+
+/**
+ * Whether `entry` is a row the codec made: the question the admission step asks of each entry of
+ * a host's rows.
+ *
+ * A `true` answer means {@link madeByCodec} recorded the entry, and the codec makes only
+ * `AuditEntry`s, so membership is the evidence for the narrowing. It says nothing about the
+ * entry's fields or prototype. An entry that is not an object, `null` and a hole's `undefined`
+ * included, is not a row the codec made.
+ */
+export const isCodecMade = (entry: unknown): entry is AuditEntry =>
+  Predicate.isObjectKeyword(entry) && codecMade.has(entry);
 
 /**
  * Translates one `SinkRecord` into the row `AuditTrailPort.write` persists.
