@@ -1,6 +1,6 @@
 ---
 phase: QD-92-the-gates-join-reads-the-feed-s-closed-unions
-verified: 2026-11-27T06:35:00Z
+verified: 2026-11-30T07:58:46Z
 status: passed
 score: 5/5 must-haves verified
 covered_files:
@@ -44,17 +44,28 @@ covered_files:
   - packages/devtools/test/model/Gates.join.characterisation.test.ts
   - packages/devtools/test/model/Gates.test.ts
   - packages/devtools/test/model/Gates.tst.ts
-covered_digest: "v4:sha256:378b95f5a2e369f7f75f0fc7e6b811e24e4f095c3211ad8714e5e95241e6717f"
+covered_digest: "v4:sha256:29bdf58329c233cc8f4b7d72f3f3d4293c39bb74a4f18f39991b8b3015924c17"
 behavior_unverified: 0
 overrides_applied: 0
+re_verification:
+  head: f8a950677efdaf572638c4a9e8177be5ac1b00d8
+  previous_verified_commit: 79bffcd7
+  previous_status: passed
+  previous_score: 5/5
+  previous_digest: "v4:sha256:378b95f5a2e369f7f75f0fc7e6b811e24e4f095c3211ad8714e5e95241e6717f"
+  moved_files:
+    - packages/devtools/src/model/GatesFeed.ts
+  gaps_closed: []
+  gaps_remaining: []
+  regressions: []
 ---
 
 # Phase 92: The gates join reads the feed's closed unions Verification Report
 
 **Phase Goal:** The questions join reads the gates feed's closed unions directly, so the join's input cannot express the impossible "registry guards and registry failure together" state, no "failed wins" precedence is re-checked, and the "unsampled" rule is stated once.
-**Verified:** 2026-11-27T06:35:00Z
+**Verified:** 2026-11-30T07:58:46Z (initially 2026-11-27T06:35:00Z)
 **Status:** passed
-**Re-verification:** No, initial verification
+**Re-verification:** Yes, at HEAD f8a95067 after later phases of the wave moved `GatesFeed.ts` (see the section at the end)
 
 ## Goal Achievement
 
@@ -151,7 +162,39 @@ None. The phase moves where a pure function's input is decided; the panel render
 
 No gaps. All five roadmap success criteria hold in the code, were checked against the diff and by running tests, type pins, the circular check and the merge gate.
 
+## Re-verification at HEAD f8a95067
+
+The report was stale because one covered file moved after the phase-92 verification commit (`79bffcd7`): `packages/devtools/src/model/GatesFeed.ts`. Every other covered file (`index.ts`, `DockModel.ts`, `Gates.ts`, `DockModel.test.ts`, `Gates.join.characterisation.test.ts`, `Gates.test.ts`, `Gates.tst.ts`) has no commit in `79bffcd7..HEAD`.
+
+### Later commits that touched covered files
+
+`git log --format='%h %s' 79bffcd7..HEAD -- packages/devtools/src/model/GatesFeed.ts`:
+
+| Commit | Subject |
+| ------ | ------- |
+| `11172d4f` | fix(95): WR-01 each configure's token is an object compared by identity, so the overtaken-read rule leaves no equivalent mutant |
+| `752840e9` | fix(95): WR-01 a read the host code overtakes with a configure publishes nothing, and each failure keeps the key that decided it |
+| `6c5f9a06` | fix(95): WR-01 the failure memo no longer clears its key, so a nested read under the held failure's key publishes nothing |
+| `51bbc54d` | fix(95): WR-01 the failure memo takes and clears its key before the host call runs |
+| `602bd22d` | refactor(95-15): keep each gates source's previous failure in one memo |
+| `ebcb4ef1` | refactor(95-14): publish the gates snapshot through the pair writer |
+| `a615307a` | refactor(95-12): move each feed's held inputs and closed guard into the configure prologue |
+
+All seven are Phase 95's: they change how the feed reads and publishes (configure prologue, pair writer, a per-source failure memo, the overtaken-read token). None of them touches what Phase 92 delivered: the feed still imports `AskedRead`, `RegistryRead` and `type GatesSnapshot` from `./Gates.ts` (`GatesFeed.ts:34-40`) and declares no union of its own; it builds `RegistryRead.Failed({ reason })` / `AskedRead.Failed({ reason })` only (no `instances` beside a failure). Phase 92's own close check `gatesfeed-body-held` (nothing below the import block changed) recorded a fact of the phase-92 close and is superseded by Phase 95's deliberate edits; it is not a truth of the roadmap and was not re-run.
+
+### Truths at HEAD
+
+| # | Truth | Result at HEAD | Evidence |
+| - | ----- | -------------- | -------- |
+| 1 | GJOIN-01 golden over every input combination, and the quiet status-flip row | HOLDS | Golden file untouched since `79bffcd7`; `TABLE.length === 96` and 96 unique ids (`Gates.join.characterisation.test.ts:544,549`); the row "the poll's status while questions are supplied" (`DockModel.test.ts:1481`). `pnpm exec vitest run --project devtools` on `Gates.test.ts`, `Gates.join.characterisation.test.ts`, `DockModel.test.ts`, `GatesFeed.test.ts`: 4 files, 145 passed. |
+| 2 | GJOIN-02 `joinQuestions` over `JoinSources` with two exhaustive module-scope matchers; old projections gone | HOLDS | `Gates.ts:353` `JoinSources`, `:366` `joinSourcesOf`, `:413` `fromRegistry` and `:431` `fromAsked` as `Match.type<...>().pipe(Match.tagsExhaustive(...))`, `:453` `joinQuestions(sources: JoinSources)`. `grep -rn 'registryInput\|askedInput\|joinInputOf\|JoinInput\b\|failed wins' packages/*/src packages/*/test spec/behaviors`: no match. `DockModel.ts:349-354` keys the store with `joinSourcesOf(..., isUnsampled(...))` and computes with `joinQuestions`. |
+| 3 | GJOIN-03 impossible state unwritable (type pins), sibling rows as `RegistryRead.Failed`, unsampled rule once | HOLDS | `Gates.tst.ts:25,29,33,34`: two negative pins with their positive twins, unchanged. `node scripts/run-tstyche.mjs`: exit 0, 90 files, 506 passed, 2 skipped. `Gates.test.ts` unchanged and green in the run above. |
+| 4 | GJOIN-04 no cycle, unions live in `Gates.ts`, key keeps no optional field and the same reference when nothing moved | HOLDS | `pnpm circular`: "No circular dependency found" (244 files). Unions declared in `Gates.ts:267,282,285`; `GatesFeed.ts` only imports them. `GatesFeed.failures.test.ts`, `GatesFeed.reentry.test.ts`, `Gates.join.mutation.test.ts`: 3 files, 20 passed. |
+| 5 | GJOIN-05 records and barrel move together | HOLDS | `spec/decisions/205-the-gates-join-reads-the-feeds-closed-unions.md` present; INV-QD-429/430, BEH-QD-796..800, CCR-QD-484 still present in `spec/`; three `overview.md` rows name `model/Gates.ts` for `RegistryRead`, `AskedRead`, `GatesSnapshot`; barrel `index.ts:51-52` unchanged. `node scripts/check-house-style.mjs`: exit 0, 667 files clean. |
+
+**Score at HEAD:** 5/5 truths hold. No regression, no gap. Fingerprint regenerated with `verification.fingerprint` over the same implementation files.
+
 ---
 
-_Verified: 2026-11-27T06:35:00Z_
+_Verified: 2026-11-27T06:35:00Z; re-verified 2026-11-30T07:58:46Z at HEAD f8a95067_
 _Verifier: Claude (gsd-verifier)_

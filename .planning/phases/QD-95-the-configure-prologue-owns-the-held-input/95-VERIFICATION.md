@@ -1,6 +1,6 @@
 ---
 phase: QD-95-the-configure-prologue-owns-the-held-input
-verified: 2026-11-28T03:40:00Z
+verified: 2026-11-30T07:58:52Z
 status: passed
 score: 12/12 must-haves verified
 covered_files:
@@ -51,9 +51,24 @@ covered_files:
   - packages/devtools/src/model/ExternalStore.ts
   - packages/devtools/src/model/GatesFeed.ts
   - packages/devtools/src/model/TimelineFeed.ts
-covered_digest: "v4:sha256:c9659d554b24317e07e44ffce2a6af2149b0d74c826e9ada7e53ef874d9a8071"
+covered_digest: "v4:sha256:170490cdcf60d44b369974846c161e8f601fc043543da3d2f28dfe003c0e8faa"
 behavior_unverified: 0
 overrides_applied: 0
+re_verification:
+  head: f8a950677efdaf572638c4a9e8177be5ac1b00d8
+  previous_verified_sha: 06500e6c
+  previous_status: passed
+  previous_score: 12/12
+  files_moved:
+    - path: packages/devtools/src/model/DiagnosticsFeed.ts
+      commits: [3ddce86e, 8ee4d44c, 35d73390, 3fccf5b2, 2c0f22ea]
+    - path: packages/devtools/src/model/ExternalStore.ts
+      commits: [3ddce86e]
+    - path: packages/devtools/src/model/TimelineFeed.ts
+      commits: [3ddce86e, 8ee4d44c, 2c0f22ea]
+  gaps_closed: []
+  gaps_remaining: []
+  regressions: []
 advisory:
   - finding: "ADR-QD-208 says seven commits touch packages/devtools/src (four refactor, three review fixes); eight do (four refactor, four review fixes: 51bbc54d, 6c5f9a06, 752840e9, 11172d4f)."
     category: other
@@ -70,7 +85,7 @@ advisory:
 **Phase Goal:** `makeConfigure` owns the held input cell and the closed guard, so the three feeds' `held` and `hold` copies go, and the two remaining restated rules (an unchanged two-field snapshot publishes nothing; keep the previous failure value while its key is the same) are each stated once.
 **Verified:** 2026-11-28 at HEAD 06500e6c (phase base e32704f0)
 **Status:** passed (two non-blocking advisories)
-**Re-verification:** No, initial verification
+**Re-verification:** Yes, at HEAD f8a95067 for the v1.12 milestone audit (see "Re-verification at HEAD f8a95067" at the end); the findings below are the initial verification at 06500e6c, kept as written
 
 ## Goal Achievement
 
@@ -187,3 +202,49 @@ _Verifier: Claude (gsd-verifier)_
    `95-REVIEW-MEASURES.md` (mutation 297/297 over the five files, 0 timeout, 0 survivor; coverage every touched file 100%
    on lines, statements and branches, devtools branches 1458/1476 = 98.78%, the base's). The plan-19/20 records stay as
    measured, because `95-mutation.mjs landed close` allows exactly one close commit.
+
+## Re-verification at HEAD f8a95067
+
+**Re-verified:** 2026-11-30T07:58:52Z, HEAD `f8a950677efdaf572638c4a9e8177be5ac1b00d8` (branch arch-wave-17), against the code, not the SUMMARYs.
+**Why:** `verification.status` read the report as stale because later phases changed three covered files.
+
+### Later commits that touched covered files (`git log 06500e6c..HEAD -- <file>`)
+
+| File | Commits | What moved |
+| ---- | ------- | ---------- |
+| `DiagnosticsFeed.ts` | `3ddce86e` refactor(99-09) one idle store; `8ee4d44c` fix(99-09) pre-build snapshot is the built feed's own value; `35d73390` fix(99) freeze the starting snapshots; `3fccf5b2` fix(99) doc of the Starting constant; `2c0f22ea` fix(99) freeze every shared snapshot | `idle` builds through `idleStore`; `diagnosticsOff`/`diagnosticsStarting` are `Object.freeze`d with their status; `show`'s builder returns the `diagnosticsStarting` constant for the (Starting, `noDiagnostics`) pair, otherwise `{ status, reading }`. The `makePairWriter(view, "status", "reading", ...)` call, `makeConfigure` and `held()` are untouched. |
+| `ExternalStore.ts` | `3ddce86e` | Adds `idleStore` (a store that holds one value and never notifies). `makePairWriter` is unchanged. |
+| `TimelineFeed.ts` | `3ddce86e`, `8ee4d44c`, `2c0f22ea` | `idleTimeline`/`idleTimelineStatus` built through `idleStore`, pre-build snapshot is `EMPTY_AT_DEFAULT_BOUND`, `READING` frozen. `makeConfigure`, `inputs.held()` untouched. |
+| `ConfigurePrologue.ts`, `GatesFeed.ts` | none | byte-identical to 06500e6c |
+
+The phase's own test files (`ConfigurePrologue.test.ts`, `ConfigureHeld.characterisation.test.ts`, `ExternalStore.pairWriter.test.ts`, `GatesFeed.failures.test.ts`, `GatesFeed.reentry.test.ts`, the `.tst.ts` pins) and `Gates.ts` are unchanged since 06500e6c; `ExternalStore.test.ts` only gained an `idleStore` test. The one later edit to ADR-QD-208 is `b675eb5f`, the orchestrator's fix of advisory 1 (eight source commits).
+
+### Checks run at HEAD
+
+| Check | Result |
+| ----- | ------ |
+| `pnpm exec vitest run --project devtools test/model/Configure test/model/DiagnosticsFeed test/model/ExternalStore test/model/GatesFeed test/model/PreBuildSnapshot test/model/SharedSnapshot test/model/TimelineFeed` | 18 files, 258 tests pass |
+| `node scripts/run-tstyche.mjs` | exit 0, 90 files / 506 tests pass on both passes, including `ConfigurePrologue.tst.ts`, `ConfigureInputs.tst.ts`, `ExternalStore.tst.ts` |
+| `node scripts/check-house-style.mjs` | 667 files clean (3 declared switches, 90 type-test files) |
+
+### Each truth at HEAD
+
+| # | Truth | At HEAD | How I know |
+| - | ----- | ------- | ---------- |
+| 1 | CPRO-01 net + write-before-steps pin | HOLDS | Pins CP1..CP9, CH1..CH6 unchanged and green in the run above; `ConfigurePrologue.ts` byte-identical, so the write `held = wanted` before `steps` stands. |
+| 2 | CPRO-02 prologue owns cell and guard | HOLDS | `ConfigurePrologue.ts:57-62` unchanged (`let held = rule.initial`). Grep: no `let held`/`hold` in the three feeds; reads via `inputs.held()` (`TimelineFeed.ts:177,189`, `GatesFeed.ts:196,262`) and `held()` (`DiagnosticsFeed.ts:238`); configure at `TimelineFeed.ts:184`, `DiagnosticsFeed.ts:220`, `GatesFeed.ts:277`; gates sameness at `GatesFeed.ts:283`. |
+| 3 | CPRO-03 unchanged pair stated once | HOLDS | `makePairWriter` at `ExternalStore.ts:156`, unchanged; the only call sites are `DiagnosticsFeed.ts:191` and `GatesFeed.ts:221` (grep). The phase-99 builder change runs only after the writer saw a part move, so "builds only on change" still holds; it only chooses the constant for one pair. PW1..PW7 green. |
+| 4 | CPRO-04 one failure memo | HOLDS | `GatesFeed.ts` and `Gates.ts` unchanged; `makeFailureMemo` at `GatesFeed.ts:125`, used at `:172,175`; `cadence()` at `:295` before `publish` at `:298`. GF1..GF8, RE1..RE10 green. |
+| 5 | CPRO-05 records | HOLDS | ADR-QD-208 changed only by `b675eb5f` (advisory 1's fix); no later commit touches the ids. |
+| 6 | WX-01 gate green | HOLDS (targeted) | The targeted suites, tstyche and house-style above are green at HEAD; full `pnpm check:pr` not re-run (out of scope). |
+| 7 | WX-02 reserved numbers only | HOLDS | Historical to the phase's range; no later commit edits its ids. |
+| 8 | WX-03 overview / changeset | HOLDS | `.changeset/devtools-configure-prologue-owns-held-input.md` unchanged; `idleStore` is module-exported only, not from a barrel (phase 99's concern). |
+| 9 | WX-04 nothing forbidden, no module-scope `let` | HOLDS | House-style clean at HEAD; phase 99's diff to the covered files adds only `Object.freeze` and `idleStore` spreads, no `let`, `as` or `any`. |
+| 10 | WX-05 coverage/mutation not fallen | HOLDS for this phase | The records in `95-REVIEW-MEASURES.md` measure the phase's close; the later edits are phase 99's own and covered by its tests (`PreBuildSnapshot.test.ts`, `SharedSnapshot.test.ts`, the `idleStore` test). Not re-measured here (no Stryker by instruction). |
+| 11 | WX-06 characterisation first, madge | HOLDS | Historical to the phase's commits; unchanged. |
+| 12 | WX-07 no phase ids in source/tests | HOLDS | The covered files' later diff contains no `D-nn`, phase or plan id. |
+
+**Result:** 12/12 still hold at HEAD. Status stays `passed`; no gap, no regression. Both earlier advisories were resolved by the orchestrator (see above).
+
+_Re-verified: 2026-11-30T07:58:52Z_
+_Verifier: Claude (gsd-verifier)_

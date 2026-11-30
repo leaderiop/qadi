@@ -1,6 +1,6 @@
 ---
 phase: QD-96-gate-kind-facts-live-beside-gatekind
-verified: 2026-11-28T09:10:00Z
+verified: 2026-11-30T07:58:52Z
 status: passed
 score: 7/7 must-haves verified
 covered_files:
@@ -55,9 +55,24 @@ covered_files:
   - spec/behaviors/09-react.md
   - spec/decisions/209-the-gate-kind-facts-live-beside-gatekind.md
   - spec/invariants.md
-covered_digest: "v4:sha256:2f53a0f70e76bbe5a16e855509f29ae40d8b1e5af80bfedba603755485d302c7"
+covered_digest: "v4:sha256:6912d881d9b8d84c1171d8dddd6b0ce5b111ad9c174edf093a4f77e9a8174aac"
 behavior_unverified: 0
 overrides_applied: 0
+re_verification:
+  previous_status: passed
+  previous_score: 7/7
+  previous_head: f5aec1b1
+  head: f8a95067
+  reason: "stale for the v1.12 audit: later phases (97 to 99) moved covered files"
+  moved_files:
+    - AGENTS.md
+    - packages/react/src/GateWriter.ts
+    - scripts/check-house-style.mjs
+    - spec/behaviors/09-react.md
+    - spec/invariants.md
+  gaps_closed: []
+  gaps_remaining: []
+  regressions: []
 ---
 
 # Phase 96: Gate-kind facts live beside `GateKind` Verification Report
@@ -65,7 +80,7 @@ overrides_applied: 0
 **Phase Goal:** The per-kind gate facts are one closed record keyed by `GateKind` in React-free code, and `GateIdentity.wraps` is derived from `kind` instead of stored and compared, so a fact the kind decides cannot disagree with it and the "only `Can`/`Cannot` wrap" rule is stated once.
 **Verified:** 2026-11-28
 **Status:** passed
-**Re-verification:** No, initial verification (no earlier VERIFICATION.md)
+**Re-verification:** Yes, at HEAD `f8a95067` (2026-11-30), after phases 97 to 99 moved covered files; originally verified at `f5aec1b1` (2026-11-28). See "Re-verification at HEAD f8a95067" below.
 
 ## Goal Achievement
 
@@ -152,9 +167,41 @@ None. Every truth is covered by a passing behavioral test, a type pin or a gate 
 
 No gaps. The code at HEAD `f5aec1b1` matches the goal: one closed record in the React-free leaf, an identity with no wrap field, both readers on the record, the rule stated once, a standing lint holding the leaf React-free, and the records consistent with the code.
 
+## Re-verification at HEAD f8a95067
+
+Re-checked on 2026-11-30 against the code at HEAD `f8a95067` (branch `arch-wave-17`), not the SUMMARYs. The report was
+stale because commits after the verified HEAD `f5aec1b1` moved five covered files. None of the five reverts or contradicts
+what this phase delivered.
+
+### Later commits that touched covered files (`git log f5aec1b1..HEAD`)
+
+| File | Commits | What they did to phase 96's content |
+| ---- | ------- | ----------------------------------- |
+| `packages/react/src/GateWriter.ts` | `1a099dcb` refactor(99-07) | Adds one comment line inside `makeGateRegistry` ("Resolved once per registry ..."). `KindFacts`, `KIND_FACTS`, `GateIdentity`, `sameIdentity` and `reconcile` are untouched. |
+| `AGENTS.md` | `7ce8df32`, `8434de02`, `ca6c3270`, `cfb3b402`, `1be3077c`, `b1bd7a37` (phases 97, 98) | Sections 5, 6 and 9 (leaf reads, type-pin table, signature-row leaf). No removed line mentions the gate write side; the section 13 sentence is intact at `AGENTS.md:958`. |
+| `scripts/check-house-style.mjs` | `7ce8df32`, `a27f749a`, `38682429`, `429ec612`, `9e7b607c`, `8434de02`, `ca6c3270`, `9f99a961`, `cfb3b402`, `b1bd7a37`, `19e1daf1` (phases 97, 98) | The signature-row leaf rule and leaf-read pins. No removed line names `react-free-write-side`, `[rule-file-missing]` or the self-test; the rule is at `:357`, the missing-file loop at `:3659`/`:3672`, the self-test at `:3678`. |
+| `spec/behaviors/09-react.md` | `4173268a` docs(99-13) | New behaviours for phase 99 plus a change-history row. BEH-QD-816..818 and BEH-QD-702 unchanged (no removed line outside change history names them). |
+| `spec/invariants.md` | `be42bcba`, `38682429`, `a62fff99`, `429ec612`, `9e7b607c`, `b66c2e37`, `2c09ad24`, `8cf395c7`, `0a888e3c`, `4173268a`, `78a72f7e`, `9cb0f89f`, `2c0f22ea` (phases 97 to 99) | Other invariants and change-history rows. INV-QD-437, 438 and 391 unchanged (same check). |
+
+No later commit touched `useGate.ts`, the five phase-96 test files, ADR-QD-209 or the changeset.
+
+### Each truth at HEAD
+
+| # | Truth | Result at HEAD | How known |
+| - | ----- | -------------- | --------- |
+| 1 | GKIND-01 net unedited, kind-change rows exist | HOLDS | `git diff 860c43e9 HEAD -- GateWriter.kinds.test.tsx GateRegistration.characterisation.test.tsx` is empty; `pnpm exec vitest run --project react` on those two plus `GateKindFacts.test.ts`, `GateWriter.reconcile.test.ts`, `GateWriter.test.tsx`: 5 files, 59 tests pass. |
+| 2 | GKIND-02 one closed record in React-free `GateWriter.ts`, pinned both ways | HOLDS | `GateWriter.ts:42-81` (`KindFacts`, `KIND_FACTS: Readonly<Record<GateKind, KindFacts>>`, eight rows); `node scripts/run-tstyche.mjs`: 90 files, 506 passed, 2 skipped, both passes. |
+| 3 | GKIND-03a `wraps` gone from `GateIdentity`, both readers read the record | HOLDS | `GateWriter.ts:343-354` (five keys), `:365` `sameIdentity` is kind/atom/marker, `:431` `KIND_FACTS[identity.kind].wraps`; `useGate.ts:187` unchanged; `KIND_FACTS`/`GateIdentity`/`sameIdentity` appear in `packages/*/src` only in `GateWriter.ts` and `useGate.ts`. |
+| 4 | GKIND-03b rule stated once | HOLDS | "Only `Can` and `Cannot` wrap children." appears once in `packages/*/src`, at `GateWriter.ts:46`. |
+| 5 | GKIND-04 rows converted, pin rewritten, literal expectations | HOLDS | None of the three test files changed since `f5aec1b1`; their runs pass (truth 1, truth 2). |
+| 6 | `react-free-write-side` keeps the leaf React-free | HOLDS | `GateWriter.ts` imports only `@qadi/core` types and `./DeveloperSignals.ts` (`:29-30`); `node scripts/check-house-style.mjs` exit 0, 667 files clean, self-test included; AGENTS.md sentence at `:958`. |
+| 7 | GKIND-05 records match the code | HOLDS | ADR-QD-209 and the changeset unchanged; `index.yaml` names ADR-QD-209; `traceability.md` rows for BEH-QD-816..818 and INV-QD-437..438 present; `README.md` CCR-QD-488 row present; the spec edits above left those entries alone. |
+
+Score at HEAD: 7/7, no gaps, no human items. Not re-run here (targeted runs only, per the brief): the full react project, `96-check.mjs close`, Stryker, coverage and `pnpm check:pr`.
+
 ---
 
-_Verified: 2026-11-28_
+_Verified: 2026-11-28; re-verified 2026-11-30 at HEAD f8a95067_
 _Verifier: Claude (gsd-verifier)_
 
 ## Advisories decided after verification (orchestrator, 2026-11-28, decided autonomously)

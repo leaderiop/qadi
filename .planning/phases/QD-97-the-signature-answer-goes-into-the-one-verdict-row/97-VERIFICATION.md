@@ -1,6 +1,6 @@
 ---
 phase: QD-97-the-signature-answer-goes-into-the-one-verdict-row
-verified: 2026-11-28T17:10:00Z
+verified: 2026-11-30T07:58:30Z
 status: passed
 score: 5/5 must-haves verified
 covered_files:
@@ -53,17 +53,36 @@ covered_files:
   - scripts/check-house-style.mjs
   - scripts/check-package-install.mjs
   - scripts/lib/signature-leaf-scan.mjs
-covered_digest: "v4:sha256:d2ac5e104532245877a3917d717268b64e1a2c7303586856cbe2892286f22c85"
+covered_digest: "v4:sha256:0779db3dccdbbe199b89a93fa78ae47133e84a564e0b18c506c330e4a1ec5640"
 behavior_unverified: 0
 overrides_applied: 0
+re_verification:
+  head: f8a950677efdaf572638c4a9e8177be5ac1b00d8
+  previous_verified_commit: dbfc660c
+  previous_status: passed
+  previous_score: 5/5 must-haves verified
+  reason: "stale after phases 98 and 99 changed covered files"
+  moved_files:
+    - packages/core/src/DecisionHistory.ts
+    - packages/core/src/PortAccess.ts
+    - packages/core/src/ScopedLeaf.ts
+    - packages/core/src/SignatureHistory.ts
+    - packages/core/src/SignatureMatch.ts
+    - packages/core/src/Walk.ts
+    - packages/core/test/LeafRowAgreement.test.ts
+    - scripts/check-house-style.mjs
+    - scripts/check-package-install.mjs
+  gaps_closed: []
+  gaps_remaining: []
+  regressions: []
 ---
 
 # Phase 97: The signature answer goes into the one verdict row - Verification Report
 
 **Phase Goal:** The signature answer goes straight into the one verdict row, so `SignatureAnswer` stops being a pass-through, core's fixture judgements return the row's outcome, and devtools' `Remedies` reads "held" through core instead of re-deciding it, leaving nothing outside the row that decides "held".
-**Verified:** 2026-11-28T17:10:00Z
+**Verified:** 2026-11-28T17:10:00Z (initial); re-verified 2026-11-30T07:58:30Z at HEAD f8a95067
 **Status:** passed
-**Re-verification:** No, initial verification
+**Re-verification:** Yes, at HEAD f8a95067 after phases 98 and 99 moved covered files (see the section below); the original findings that follow are kept as written on 2026-11-28
 
 ## Goal Achievement
 
@@ -147,7 +166,43 @@ None.
 
 No gaps. The signature outcome and its row live in the type-only leaf, the walk and both fixture judgements read it, `askSignature` returns the port's list, the acted twin is handled as decided, `Remedies` reads held only through `isHeld`, and the Breaking change, guide, overview, surface test, gate 14 probe, rule and spec records agree. Everything measured here was run read-only; no source, test, spec or judge was edited.
 
+## Re-verification at HEAD f8a950677efdaf572638c4a9e8177be5ac1b00d8
+
+The report above was recorded at `dbfc660c` (`docs(97): record the phase verification`). Every truth was re-read against the code at HEAD, not the SUMMARYs.
+
+### Later commits touching covered files (`git log dbfc660c..HEAD -- <file>`)
+
+| File | Commits |
+| ---- | ------- |
+| `packages/core/src/DecisionHistory.ts` | c07ac920, 2562040b, 336c0eed, fa4f4053 (99); 57f07230, b49a354c, 9f99a961, 09ba95fc (98) |
+| `packages/core/src/PortAccess.ts` | 19e1daf1, b1bd7a37, cd2bc80c, ca6c3270, 09ba95fc (98) |
+| `packages/core/src/ScopedLeaf.ts` | 7889cf8c, 09ba95fc (98) |
+| `packages/core/src/SignatureHistory.ts` | c07ac920, 2562040b, 336c0eed, fa4f4053 (99); 57f07230, 9f99a961, 09ba95fc (98) |
+| `packages/core/src/SignatureMatch.ts` | fa4f4053 (99-11) |
+| `packages/core/src/Walk.ts` | b75f88a8, ca6c3270 (98) |
+| `packages/core/test/LeafRowAgreement.test.ts` | ca6c3270 (98-14) |
+| `scripts/check-house-style.mjs` | 19e1daf1, b1bd7a37, cfb3b402, 9f99a961, ca6c3270, 8434de02 (98) |
+| `scripts/check-package-install.mjs` | fa4f4053 (99-11); bddab8b6, 7889cf8c (98) |
+| `LeafNeeds.ts`, `index.ts`, `Remedies.ts`, `signature-leaf-scan.mjs` | none |
+
+What moved that matters here: phase 98 (ca6c3270) replaced `askSignature`/`askActed` with one `LEAF_READS` table read through `readLeaf`; phase 99 (fa4f4053) narrowed `signatureOutcomeOf`'s leaf parameter to `Pick<…, "meaning" | "signerRole">` and made both fixture judgements read the leaf's members guarded before asking. Neither reintroduces a second "held" decider.
+
+### Truth results at HEAD
+
+| # | Truth | Result | Evidence at HEAD |
+| - | ----- | ------ | ---------------- |
+| 1 | SC1 / SROW-01 agreement test and Remedies characterisation | HOLDS | `git diff dbfc660c..HEAD -- packages/core/test/LeafRowAgreement.test.ts` changes only the reader import and four calls (`askSignature`/`askActed` -> `readLeaf("evaluate", …)`); no title or expectation row moved. `vitest --project core LeafRowAgreement, SignatureHistory, DecisionHistory, surface`: 4 files, 63 passed. `vitest --project devtools Remedies, RemedyActedConformance, RemedySignatureConformance, RemedyTotality`: 4 files, 111 passed. |
+| 2 | SC2 / SROW-02 row in the leaf, `LEAF_VERDICTS.HasSignature` uses it, port returns the list, old names gone | HOLDS | `SignatureMatch.ts` still imports only `import type` from `Policy.ts`/`Signature.ts` and exports `SignatureOutcome`, `signatureOutcomeOf`. `LeafNeeds.ts:32,368` `HasSignature: signatureOutcomeOf`; no `SignatureHistory.ts` import. The signature read is now `LEAF_READS.HasSignature` (`PortAccess.ts:651-655`), `readScoped(signatureHistoryPort, …)` returning the port's `AnswerOf` = `ReadonlyArray<Signature>`; `Walk.ts:270-280` applies `LEAF_VERDICTS.HasSignature(policy, signatures)` then `isHeld`. The truth's "`askSignature` returns the port's list" now reads through `readLeaf`, same intent. `/usr/bin/grep` of `packages scripts features apps` (.ts/.tsx/.mjs, excluding lib) for `SignatureAnswer\b`, `signatureAnswerOf`, `signatureAnswerFromSignatures`, `actedAnswerFromEvents`: no match. `[signature-row-leaf]` rule present (`check-house-style.mjs:373`, self-test at 3722-3751) and passing. `pnpm circular` not re-run (outside the allowed command set); the type-only import list is read directly. |
+| 3 | SC3 / SROW-03 fixture judgements return the row's outcome; Remedies reads held only via `isHeld` | HOLDS | `signatureOutcomeFromSignatures` (`SignatureHistory.ts:492-517`) returns `Result<SignatureOutcome, …>` ending `signatureOutcomeOf(members, rows)`; `actedOutcomeFromEvents` (`DecisionHistory.ts:454-485`) returns `Result<"Held" \| "NotPerformed", …>` ending `ACTED_ROWS.HasActed(answer)`; `ACTED_ROWS` (`DecisionHistory.ts:114-117`) unchanged in shape. `Remedies.ts` unchanged since `dbfc660c`: imports `isHeld` (line 28), uses at 183, 607, 637; no `=== "Acted"`, `.matched` or `!== "Held"`. `isHeld` still `outcome === "Held"` (`LeafNeeds.ts:295`). |
+| 4 | SC4 / SROW-04 Breaking changeset, guide, overview, surface test, gate 14 probe move together | HOLDS | `surface.test.ts:124,266` list `actedOutcomeFromEvents`, `isHeld`; `check-package-install.mjs:573-779` imports and calls `actedOutcomeFromEvents`, `isHeld`, `signatureOutcomeFromSignatures` (99's fa4f4053 and 98's edits added cases, removed none of these). Barrel `index.ts` unchanged: `isHeld` (273), `LeafOutcome` (274), `signatureOutcomeFromSignatures` (571), `SignatureOutcome` (578), `ActedOutcome`, `actedOutcomeFromEvents`. Changesets and spec rows are not in the moved set. |
+| 5 | SC5 / SROW-05 ADR-QD-210, amendments, mutation baselines | HOLDS (records) | Spec records and `97-mutation-*.json` are not in the moved set and were not re-measured (Stryker not run, by instruction). The two named equivalent mutants (`SignatureHistory.ts:409`, `PortAccess.ts:315`) cite lines that later phases moved; a fresh mutation run belongs to the milestone close, not to this read-only re-check. |
+| 6 | The rule keeps the leaf a leaf | HOLDS | `node scripts/check-house-style.mjs`: `667 file(s) clean (3 declared switch(es), 90 type-test file(s))`, exit 0, which includes `[signature-row-leaf]` and its plant-and-expect self-test. `signature-leaf-scan.mjs` unchanged. |
+
+Additional targeted run: `vitest --project core PortAccess.test.ts Evaluate.test.ts`: 2 files, 294 passed.
+
+**Re-verification score:** 5/5 roadmap success criteria (6/6 with the rule truth) still hold at HEAD; 0 behavior-unverified; no gaps, no regressions. `node scripts/run-tstyche.mjs` was not re-run: no type-test file is in this phase's covered set.
+
 ---
 
-_Verified: 2026-11-28T17:10:00Z_
+_Verified: 2026-11-28T17:10:00Z; re-verified 2026-11-30T07:58:30Z at f8a95067_
 _Verifier: Claude (gsd-verifier)_
