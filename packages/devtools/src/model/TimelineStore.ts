@@ -60,10 +60,14 @@ export interface TimelineStore {
  *
  * One value, shared by every such store and by the feed's pre-build store, so the handover
  * from the one to the other is no change. Every timeline transition returns a new value, so
- * nothing writes through it. Exported from this module only, not from a barrel; the public
- * `emptyTimeline` stays a fresh value per call.
+ * nothing in this package writes through it, and it is frozen with its entries, so a host
+ * that holds a snapshot and writes to it throws instead of changing every other store's
+ * start. Exported from this module only, not from a barrel; the public `emptyTimeline`
+ * stays a fresh value per call.
  */
 export const EMPTY_AT_DEFAULT_BOUND: Timeline = emptyTimeline();
+Object.freeze(EMPTY_AT_DEFAULT_BOUND.entries);
+Object.freeze(EMPTY_AT_DEFAULT_BOUND);
 
 export const makeTimelineStore = (options?: { readonly capacity?: number }): TimelineStore => {
   let timeline = options?.capacity === undefined ? EMPTY_AT_DEFAULT_BOUND : emptyTimeline(options);
