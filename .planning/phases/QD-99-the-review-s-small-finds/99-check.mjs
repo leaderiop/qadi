@@ -48,8 +48,11 @@
 //                                            failing pin of that file; an empty selection, a green test, a differing count or a passing
 //                                            run is refused and never written; with `--plan` a run that holds is appended as a block
 //   evidence --plan NN <token>...            each token heads a `### <token>: <what>` block under `## Plan NN` whose first result
-//                                            line, outside any code fence, reads `- result: seen failing`; everything above the first
-//                                            `## Plan` heading and every `## Measurement:` block counts for nothing
+//                                            line, outside any code fence, reads `- result: seen failing`; a token `revert-<subplan>`
+//                                            (one of the five sub-plans), or `revert-<subplan>-after-<later sub-plan>`, instead needs
+//                                            `- command: node <D>99-check.mjs revert --subplan <subplan>` and `- result: reverted, <its
+//                                            project> tests and typecheck green`; everything
+//                                            above the first `## Plan` heading and every `## Measurement:` block counts for nothing
 //   circular [--record "<subject>" [--clone]]
 //                                            `--record`: the one commit with that subject touches `packages/`; `--clone` reads it in a
 //                                            scratch clone of its own sha, otherwise HEAD must be it on a clean tree; runs `pnpm
@@ -143,7 +146,7 @@ const ANCHOR = "2902beed";
 const TRAILER = "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>";
 const PLAN_SUBJECT = /^[a-z]+[(]99-[0-9]{2}[)]!?: /;
 /** What the first plan's table must be: its rows, and how many of them are required and how many optional. */
-const TABLE_SHAPE = { rows: 40, required: 33, optional: 7 };
+const TABLE_SHAPE = { rows: 41, required: 33, optional: 8 };
 /** The top-level places a table path may name: the repository's tracked layout, so a path outside it is a typo. */
 const LAYOUT_ROOTS = [".planning/phases/", "packages/", "spec/", "scripts/", ".changeset/", "apps/", "features/"];
 /** The root layout files: a bare one of these after a path stays at the repository root and takes no directory. */
@@ -196,10 +199,12 @@ const REFACTOR_0911 = "refactor(99-11): ask each port with the leaf members the 
 const PRE_CLOSE_CORRECTION = "chore(99-14): correct the phase judges before the mutation close";
 /** The judge correction after the review. */
 const POST_REVIEW_CORRECTION = "chore(99-15): correct a phase judge after the review";
+/** The judge correction after plan 07: the evidence judge's reading of a revert record. */
+const REVERT_RECORD_CORRECTION = "chore(99-07): correct the evidence judge's reading of a revert record";
 /** The review disposition's own commit: a metadata commit that holds the disposition file and nothing else. */
 const DISPOSITION_SUBJECT = "docs(99): record the review disposition";
 /** Every subject constant the script reads by name, each a row of the table (the disposition's excepted). */
-const NAMED_SUBJECTS = [TEST_0907, REFACTOR_0907, TEST_0908, VOCABULARY_0908, SEED_0908, TEST_0909, REFACTOR_0909, FIX_0909, TEST_0910, REFACTOR_0910, TEST_0911, REFACTOR_0911, PRE_CLOSE_CORRECTION, POST_REVIEW_CORRECTION];
+const NAMED_SUBJECTS = [TEST_0907, REFACTOR_0907, TEST_0908, VOCABULARY_0908, SEED_0908, TEST_0909, REFACTOR_0909, FIX_0909, TEST_0910, REFACTOR_0910, TEST_0911, REFACTOR_0911, PRE_CLOSE_CORRECTION, POST_REVIEW_CORRECTION, REVERT_RECORD_CORRECTION];
 
 /** The public packages: each one's manifest and source are held equal to phase_base but for the allowances below. */
 const PACKAGES = ["audit", "core", "devtools", "http", "predicate-prisma", "predicate-sql", "promise", "react", "testing"];
@@ -931,22 +936,50 @@ const parseEvidence = (text) => {
     }
     const head = /^### ([A-Za-z][A-Za-z0-9-]*): (\S.*)$/.exec(l);
     if (head !== null) {
-      block = { plan, token: head[1], what: head[2], result: undefined };
+      block = { plan, token: head[1], what: head[2], command: undefined, result: undefined };
       if (plan !== undefined) blocks.push(block);
       continue;
     }
     if (l.startsWith("### ")) block = undefined;
-    else if (block !== undefined && block.result === undefined) block.result = /^- result: (.*)$/.exec(l)?.[1].trim();
+    else if (block !== undefined && block.result === undefined) {
+      block.result = /^- result: (.*)$/.exec(l)?.[1].trim();
+      block.command ??= /^- command: (.*)$/.exec(l)?.[1].trim();
+    }
   }
   return blocks;
 };
-/** Reasons the evidence lacks, for a token, a block reading `seen failing` (under `## Plan NN` when `plan` is given). */
+/**
+ * The sub-plan a revert token reverts, or undefined: any other token is a seen-failing one. A token `revert-<a>` names one of the five
+ * sub-plans; `revert-<a>-after-<b>` is the same proof re-run once a later sub-plan `b` landed, so `b` must come after `a` in the
+ * sub-plans' order.
+ */
+const revertSubplanOf = (token, subplans = SUBPLANS) => {
+  if (!token.startsWith("revert-")) return undefined;
+  const [a, b, ...rest] = token.slice("revert-".length).split("-after-");
+  const order = Object.keys(subplans);
+  if (rest.length > 0 || !order.includes(a)) return undefined;
+  return b === undefined || order.indexOf(b) > order.indexOf(a) ? a : undefined;
+};
+/** What a sub-plan's revert block reads, as the plans state it: its `revert --subplan` command and its package's tests and typecheck green. */
+const revertRecordOf = (subplan) => ({
+  command: `node .planning/phases/${PHASE_DIR}/99-check.mjs revert --subplan ${subplan}`,
+  result: `reverted, ${SUBPLANS[subplan].tests.project} tests and typecheck green`,
+});
+/**
+ * Reasons the evidence lacks, for a token, its block (under `## Plan NN` when `plan` is given): a block reading `seen failing`, or, for
+ * a token `revert-<subplan>`, a block whose command is that sub-plan's `revert --subplan` and whose result is its revert record. A revert
+ * passes where a variant fails, so neither result stands for the other.
+ */
 const judgeEvidence = (text, tokens, plan) => {
   const blocks = parseEvidence(text);
   const bad = tokens.length === 0 ? ["no evidence token was asked for"] : [];
   const where = plan === undefined ? "" : ` under ## Plan ${plan}`;
   for (const t of tokens) {
-    if (!blocks.some((b) => b.token === t && b.result === "seen failing" && (plan === undefined || b.plan === plan))) bad.push(`the evidence holds no ### ${t}: block reading seen failing${where}`);
+    const subplan = revertSubplanOf(t);
+    const want = subplan === undefined ? undefined : revertRecordOf(subplan);
+    const holds = (b) => (want === undefined ? b.result === "seen failing" : b.result === want.result && b.command === want.command);
+    if (blocks.some((b) => b.token === t && holds(b) && (plan === undefined || b.plan === plan))) continue;
+    bad.push(want === undefined ? `the evidence holds no ### ${t}: block reading seen failing${where}` : `the evidence holds no ### ${t}: block with the command ${want.command} reading ${want.result}${where}`);
   }
   return bad;
 };
@@ -3880,7 +3913,9 @@ const MODES = {
     const plan = at < 0 ? undefined : args[at + 1];
     const tokens = at < 0 ? args : [...args.slice(0, at), ...args.slice(at + 2)];
     if (tokens.length === 0 || (at >= 0 && !/^\d+$/.test(plan ?? ""))) return fail(["usage: evidence --plan NN <token>..."]);
-    return done(judgeEvidence(maybe(EVIDENCE) ?? "", tokens, plan?.padStart(2, "0")), `evidence: ${tokens.join(", ")} seen failing${plan === undefined ? "" : ` under ## Plan ${plan.padStart(2, "0")}`}`);
+    const reverts = tokens.filter((t) => revertSubplanOf(t) !== undefined);
+    const said = [tokens.filter((t) => !reverts.includes(t)), reverts].map((ts, i) => (ts.length === 0 ? [] : [`${ts.join(", ")} ${i === 0 ? "seen failing" : "reverted green"}`])).flat().join("; ");
+    return done(judgeEvidence(maybe(EVIDENCE) ?? "", tokens, plan?.padStart(2, "0")), `evidence: ${said}${plan === undefined ? "" : ` under ## Plan ${plan.padStart(2, "0")}`}`);
   },
   circular: (args) => {
     if (args.length === 0) {
@@ -4342,6 +4377,31 @@ const selfTest = () => {
   has("a madge line satisfies no token", judgeEvidence(ev(`${P3}${circularLine("s", hex("a"), 244, true)}`), ["circular"]), "no ### circular:");
   eq("a circular heading block reading seen failing satisfies circular beside a madge line", judgeEvidence(ev(`${P3}${circularLine("s", hex("a"), 244, true)}\n${blk("circular: a cycle", "seen failing")}`), ["circular"]), []);
   has("asking for no token fails", judgeEvidence(ev(P3), []), "no evidence token");
+  const rv = (token, sub, result) => `### ${token}: r\n- command: node .planning/phases/${PHASE_DIR}/99-check.mjs revert --subplan ${sub}\n- said: s\n- result: ${result}\n\n`;
+  const P7 = "## Plan 07\n\n";
+  eq("a revert token with its sub-plan's command and its revert record passes", judgeEvidence(ev(P7 + rv("revert-99c", "99c", "reverted, react tests and typecheck green")), ["revert-99c"], "07"), []);
+  eq("each sub-plan's revert record names its own project", ["99a", "99b", "99c", "99d", "99e"].map((x) => revertRecordOf(x).result), ["devtools", "react", "react", "devtools", "core"].map((x) => `reverted, ${x} tests and typecheck green`));
+  has("a revert token whose command reverts another sub-plan fails", judgeEvidence(ev(P7 + rv("revert-99c", "99b", "reverted, react tests and typecheck green")), ["revert-99c"], "07"), "no ### revert-99c: block with the command");
+  has("a revert token whose record names another project fails", judgeEvidence(ev(P7 + rv("revert-99a", "99a", "reverted, react tests and typecheck green")), ["revert-99a"], "07"), "no ### revert-99a:");
+  has("a revert token whose command is not the revert mode fails", judgeEvidence(ev(`${P7}### revert-99c: r\n- command: node .planning/phases/${PHASE_DIR}/99-check.mjs proof\n- result: reverted, react tests and typecheck green\n\n`), ["revert-99c"], "07"), "no ### revert-99c:");
+  has("a revert token with no command fails", judgeEvidence(ev(`${P7}### revert-99c: r\n- result: reverted, react tests and typecheck green\n\n`), ["revert-99c"], "07"), "no ### revert-99c:");
+  has("a revert token reading seen failing fails", judgeEvidence(ev(P7 + rv("revert-99c", "99c", "seen failing")), ["revert-99c"], "07"), "no ### revert-99c:");
+  has("a non-revert token with the revert record fails", judgeEvidence(ev(P7 + rv("base", "99c", "reverted, react tests and typecheck green")), ["base"], "07"), "no ### base: block reading seen failing");
+  has("a revert token naming no sub-plan needs seen failing", judgeEvidence(ev(P7 + rv("revert-99f", "99f", "reverted, react tests and typecheck green")), ["revert-99f"], "07"), "no ### revert-99f: block reading seen failing");
+  const after = (token, sub, project) => judgeEvidence(ev(P7 + rv(token, sub, `reverted, ${project} tests and typecheck green`)), [token], "07");
+  eq("an after token reverting its own sub-plan once a later one landed passes", [after("revert-99c-after-99b", "99c", "react"), after("revert-99b-after-99a", "99b", "react"), after("revert-99a-after-99d", "99a", "devtools"), after("revert-99d-after-99e", "99d", "devtools"), after("revert-99c-after-99e", "99c", "react")], [[], [], [], [], []]);
+  eq("the sub-plan order is the sub-plans' own: an after token's later sub-plan comes after it", [revertSubplanOf("revert-99c-after-99b"), revertSubplanOf("revert-99c-after-99b", { "99b": {}, "99c": {} })], ["99c", undefined]);
+  has("an after token whose later sub-plan comes before it fails as a seen-failing token", after("revert-99b-after-99c", "99b", "react"), "no ### revert-99b-after-99c: block reading seen failing");
+  has("an after token naming its own sub-plan twice fails", after("revert-99c-after-99c", "99c", "react"), "no ### revert-99c-after-99c: block reading seen failing");
+  has("an after token with an unknown later sub-plan fails", after("revert-99c-after-99f", "99c", "react"), "no ### revert-99c-after-99f: block reading seen failing");
+  has("an after token with an unknown first sub-plan fails", after("revert-99f-after-99e", "99f", "react"), "no ### revert-99f-after-99e: block reading seen failing");
+  has("an after token with two after parts fails", after("revert-99c-after-99b-after-99a", "99c", "react"), "block reading seen failing");
+  has("an after token whose command reverts the later sub-plan fails", after("revert-99c-after-99b", "99b", "react"), "no ### revert-99c-after-99b: block with the command");
+  has("an after token whose command reverts a third sub-plan fails", after("revert-99a-after-99d", "99e", "devtools"), "no ### revert-99a-after-99d: block with the command");
+  has("an after token whose record names the later sub-plan's project fails", after("revert-99d-after-99e", "99d", "core"), "no ### revert-99d-after-99e:");
+  has("an after token reading seen failing fails", judgeEvidence(ev(P7 + rv("revert-99c-after-99b", "99c", "seen failing")), ["revert-99c-after-99b"], "07"), "no ### revert-99c-after-99b:");
+  has("a non-revert token with an after token's revert record fails", judgeEvidence(ev(P7 + rv("after-99b", "99c", "reverted, react tests and typecheck green")), ["after-99b"], "07"), "no ### after-99b: block reading seen failing");
+  has("a revert record whose command comes after its result counts for nothing", judgeEvidence(ev(`${P7}### revert-99c: r\n- result: reverted, react tests and typecheck green\n- command: node .planning/phases/${PHASE_DIR}/99-check.mjs revert --subplan 99c\n\n`), ["revert-99c"], "07"), "no ### revert-99c:");
   eq("a token with capitals, digits and a hyphen heads a block", judgeEvidence(ev(P3 + blk("V1: x", "seen failing") + blk("N3-reconcile: y", "seen failing")), ["V1", "N3-reconcile"]), []);
   eq("a madge line names a subject with spaces and digits, a sha and a count", CIRCULAR_LINE.exec(circularLine("test(99-09): pin that a changed kind re-registers", hex("a"), 244, true).trimEnd())?.slice(1), ["test(99-09): pin that a changed kind re-registers", hex("a"), "244", "no cycle"]);
   const made = evidenceBlock({ label: "base", what: "w", edit: "e", command: "c d", exit: 1, text: ["x", "```"] });
@@ -4897,14 +4957,15 @@ const selfTest = () => {
   eq(
     "the reserved ids and the figures the later modes read are the phase's",
     [RESERVED_IDS, API_FIGURE, MADGE_BASE, RED_PHRASE, RED_TYPE_FILE, TABLE_SHAPE, ANCHOR, BRANCH, READ_BRANCHES],
-    [["ARCH-146", "ADR-QD-212", "CCR-QD-491", "BEH-QD-831", "BEH-QD-832", "BEH-QD-833", "BEH-QD-834", "BEH-QD-835", "INV-QD-443", "INV-QD-444"], "946", 244, "the very snapshot", "packages/core/test/FixtureJudgementMembers.tst.ts", { rows: 40, required: 33, optional: 7 }, "2902beed", "arch-wave-17", ["arch-wave-17", "arch-wave-16"]],
+    [["ARCH-146", "ADR-QD-212", "CCR-QD-491", "BEH-QD-831", "BEH-QD-832", "BEH-QD-833", "BEH-QD-834", "BEH-QD-835", "INV-QD-443", "INV-QD-444"], "946", 244, "the very snapshot", "packages/core/test/FixtureJudgementMembers.tst.ts", { rows: 41, required: 33, optional: 8 }, "2902beed", "arch-wave-17", ["arch-wave-17", "arch-wave-16"]],
   );
-  eq("the real table is the phase's: its rows, its required and optional rows, one row per subject", [PHASE_COMMITS.length, PHASE_COMMITS.filter((r) => r.required).length, PHASE_COMMITS.filter((r) => r.optional).length, new Set(PHASE_COMMITS.map((r) => r.subject)).size], [40, 33, 7, 40]);
+  eq("the real table is the phase's: its rows, its required and optional rows, one row per subject", [PHASE_COMMITS.length, PHASE_COMMITS.filter((r) => r.required).length, PHASE_COMMITS.filter((r) => r.optional).length, new Set(PHASE_COMMITS.map((r) => r.subject)).size], [41, 33, 8, 41]);
   eq("the real table's code rows are the twelve test and code commits of plans 07 to 11 and the kill commit", PHASE_COMMITS.filter((r) => r.code).map((r) => r.plan), ["07", "07", "08", "08", "08", "09", "09", "09", "10", "10", "11", "11", "14"]);
   eq("every subject the script names is a row of the real table, the disposition's excepted", [judgeNamedSubjects(PHASE_COMMITS), PHASE_COMMITS.some((r) => r.subject === DISPOSITION_SUBJECT)], [[], false]);
   has("a named subject the table does not hold is refused", judgeNamedSubjects(PHASE_COMMITS, [...NAMED_SUBJECTS, "test(99-07): a paraphrase"]), "test(99-07): a paraphrase");
   eq("the real table names every path in the tracked layout", PHASE_COMMITS.flatMap((r) => [...r.paths, ...r.optionalPaths].flatMap((p) => judgeTablePath(p))), []);
   eq("the real judge-correction rows have the four judges as their optional paths", [POST_REVIEW_CORRECTION, PRE_CLOSE_CORRECTION].map((s) => PHASE_COMMITS.find((r) => r.subject === s)?.optionalPaths.map((p) => basename(p))), [0, 1].map(() => ["99-check.mjs", "99-earlier-checks.mjs", "99-mutation.mjs", "99-01-PLAN.md"]));
+  eq("the real revert-record correction row is optional, after plan 07's proof, with the evidence judge and the plan as its optional paths", [PHASE_COMMITS.findIndex((r) => r.subject === REVERT_RECORD_CORRECTION) - PHASE_COMMITS.findIndex((r) => r.subject === "docs(99-07): record the signal table's proof"), PHASE_COMMITS.find((r) => r.subject === REVERT_RECORD_CORRECTION)?.optional, PHASE_COMMITS.find((r) => r.subject === REVERT_RECORD_CORRECTION)?.optionalPaths.map((p) => basename(p))], [1, true, ["99-check.mjs", "99-01-PLAN.md"]]);
   eq("the real vocabulary row lists the barrel, the comment-only source and the api-surface script, and no barrel line as a path", ["packages/react/src/index.ts", "packages/react/src/SeededDecision.ts", API_SURFACE].map((p) => PHASE_COMMITS.find((r) => r.subject === VOCABULARY_0908)?.paths.includes(p)), [true, true, true]);
   eq("the held paths hold every package's source and manifest, the root manifests, the house rules, scripts, features, apps and the three held tests", [...PACKAGES.flatMap((p) => [`packages/${p}/package.json`, `packages/${p}/src`]), "package.json", "pnpm-lock.yaml", AGENTS_MD, "scripts", "features", "apps", ...HELD_TESTS].filter((p) => !UNTOUCHED.includes(p)), []);
   eq("every root Stryker configuration is held", ["stryker.config.mjs", "stryker.react.mjs", "stryker.devtools.mjs"].map((p) => STRYKER_CONFIG.test(p)).concat([STRYKER_CONFIG.test("stryker.config.ts"), STRYKER_CONFIG.test("scripts/stryker.x.mjs")]), [true, true, true, false, false]);
