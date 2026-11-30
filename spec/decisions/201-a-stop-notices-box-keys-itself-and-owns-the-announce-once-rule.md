@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-201                                   |
-> | Revision       | 1.0                                            |
+> | Revision       | 1.1                                            |
 > | Effective Date | 2026-11-26                                     |
-> | Status         | Accepted — amends ADR-QD-197                   |
+> | Status         | Accepted — amends ADR-QD-197; amended 2026-11-30 (ADR-QD-212: the box takes the notice props, the feed and the stop, and reads the feed's copy, test ids and focus target from its own table) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.0 (2026-11-26): Initial (ARCH-135, CCR-QD-480) |
+> | Change History | 1.1 (2026-11-30): note: the box takes the notice props, the feed and the stop, and reads the feed's copy, test ids and focus target from its own table (ADR-QD-212, CCR-QD-491)<br>1.0 (2026-11-26): Initial (ARCH-135, CCR-QD-480) |
 
 ---
 
@@ -69,6 +69,11 @@ written, so the rule that nothing is announced twice held because of how the ref
    `status`, `onRestart` and `announced`. The props object is not the memoised value: the dock spreads that value into each
    notice, so every render builds a new one, and nothing keys on it. What holds across a render that changes nothing is the
    `announced` handle, its `record` and its ledger, which is what decision 4's effect is keyed on.
+
+> **Note (2026-11-30, ADR-QD-212, CCR-QD-491).** A notice hands the box three props: the notice props, the
+> feed and the stop. The box looks the feed's copy, test-id prefix and focus target up in its own closed table, `FEEDS`, one row
+> per stopped feed typed by that feed's stop, and reads the reason from the stop. The key it derives, the alert decided at mount
+> and the record at commit are unchanged ([ADR-QD-212](./212-five-small-facts-each-stated-once-where-it-is-read.md)).
 
 4. **The alert is decided at mount and the stop is recorded at commit.** The body decides
    `const [alert] = useState(() => announcesStop(announced.ledger, status))`, a decision made at mount from a prop, and records
