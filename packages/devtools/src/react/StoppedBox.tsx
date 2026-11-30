@@ -84,10 +84,12 @@ const DIAGNOSTICS_BODY_UNSAMPLED =
  * Per feed, the test-id prefix, where focus returns to, and the stop copy.
  *
  * One row per feed, closed over `StoppedFeed` and typed by that feed's own stop, so a
- * row's `body` and `sampled` read that feed's stop and cannot be moved to the other row,
- * and a third feed is a missing key here (TS2741). The prefix, the focus target, the lead
- * and the two labels are plain strings, so swapping one between the rows compiles:
- * `StopNotices.characterisation.test.tsx` pins each row's strings.
+ * third feed is a missing key here (TS2741). The diagnostics row's `body` and `sampled`
+ * read its stop's `sampled`, which the timeline's stop does not have, so they cannot be
+ * moved to the timeline row. The timeline row's `body` and `sampled` read no stop, and the
+ * prefix, the focus target, the lead and the two labels are plain strings, so moving any
+ * of them to the other row compiles: `StopNotices.characterisation.test.tsx` pins each
+ * row's copy and `data-sampled`.
  */
 const FEEDS: { readonly [K in StoppedFeed]: StoppedFacts<StopOf<K>> } = {
   diagnostics: {

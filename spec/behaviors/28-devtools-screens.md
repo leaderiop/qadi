@@ -5010,9 +5010,11 @@ REQUIREMENT: Every element, string, test id, focus target and role the two notic
 
 The box's two callers each owned half its facts: the copy in the notice, and the test ids and the focus target in the box. A
 row typed by its feed's stop holds that feed's prefix, focus target and copy in one place, and the diagnostics row reads
-`stop.sampled` for its body and its `data-sampled`. The type pins the stop each row's `body` and `sampled` read, so neither can
-move to the other row; the prefix, the focus target, the lead and the two labels are plain strings, so the characterisation of the two notices
-is what pins each row's strings. `DiagnosticsNotice.tsx` keeps its `Starting` copy, which is not a stop. The key the box
+`stop.sampled` for its body and its `data-sampled`. The type holds the diagnostics row's `body` and `sampled` to the diagnostics
+stop, because they read its `sampled`, which the timeline's stop does not have, so they cannot move to the timeline row. The
+timeline row's `body` and `sampled` read no stop, and the prefix, the focus target, the lead and the two labels are plain
+strings, so any of them would compile in the other row: the characterisation of the two notices is what pins each row's copy
+and `data-sampled`. `DiagnosticsNotice.tsx` keeps its `Starting` copy, which is not a stop. The key the box
 derives, the alert decided at mount and the record at commit are those of
 [BEH-QD-776](#beh-qd-776-a-stop-notices-box-derives-its-own-key-and-a-notice-passes-none) and
 [BEH-QD-777](#beh-qd-777-a-box-decides-its-alert-as-it-mounts-from-the-committed-ledger-and-records-its-stop-at-commit-never-during-render).
