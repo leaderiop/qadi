@@ -16,8 +16,8 @@ import { makeConfigure } from "./ConfigurePrologue.ts";
 import { callAll, idleStore, makeExternalStore, sameFields } from "./ExternalStore.ts";
 import { sourceFromRecords, type Source } from "./Source.ts";
 import { makeStatedRun, type RunPlan } from "./StatedRun.ts";
-import { DEFAULT_TIMELINE_CAPACITY, emptyTimeline, type Timeline } from "./Timeline.ts";
-import { makeTimelineStore, runSource, type TimelineStore } from "./TimelineStore.ts";
+import { DEFAULT_TIMELINE_CAPACITY, emptyTimeline } from "./Timeline.ts";
+import { EMPTY_AT_DEFAULT_BOUND, makeTimelineStore, runSource, type TimelineStore } from "./TimelineStore.ts";
 
 /**
  * What a feed reads and how much it keeps.
@@ -131,8 +131,6 @@ export function effectiveCapacity(capacity: number | undefined): number {
   return emptyTimeline({ capacity: capacity ?? DEFAULT_TIMELINE_CAPACITY }).capacity;
 }
 
-const IDLE_TIMELINE: Timeline = emptyTimeline();
-
 /**
  * The store a reader holds on the pass before its feed is built.
  *
@@ -140,7 +138,7 @@ const IDLE_TIMELINE: Timeline = emptyTimeline();
  * `clear`, `resize` and `setPaused` change nothing, and it is never paused.
  */
 export const idleTimeline: TimelineStore = {
-  ...idleStore(IDLE_TIMELINE),
+  ...idleStore(EMPTY_AT_DEFAULT_BOUND),
   accept: () => {},
   clear: () => {},
   resize: () => false,

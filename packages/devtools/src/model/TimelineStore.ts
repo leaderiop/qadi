@@ -55,8 +55,18 @@ export interface TimelineStore {
   readonly isPaused: () => boolean;
 }
 
+/**
+ * The empty timeline at the default bound: where a store built at that bound starts.
+ *
+ * One value, shared by every such store and by the feed's pre-build store, so the handover
+ * from the one to the other is no change. Every timeline transition returns a new value, so
+ * nothing writes through it. Exported from this module only, not from a barrel; the public
+ * `emptyTimeline` stays a fresh value per call.
+ */
+export const EMPTY_AT_DEFAULT_BOUND: Timeline = emptyTimeline();
+
 export const makeTimelineStore = (options?: { readonly capacity?: number }): TimelineStore => {
-  let timeline = emptyTimeline(options);
+  let timeline = options?.capacity === undefined ? EMPTY_AT_DEFAULT_BOUND : emptyTimeline(options);
   let frozen: Timeline | undefined;
   // What is rendered: the live timeline, or the one the pause froze.
   const view = makeExternalStore<Timeline>(timeline);

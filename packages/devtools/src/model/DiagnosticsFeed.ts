@@ -174,11 +174,13 @@ export const makeDiagnosticsFeed = Effect.fn("qadi.devtools.makeDiagnosticsFeed"
 
   // One publish per transition, carrying status and reading together: the snapshot is the
   // only place the reading lives. An unchanged pair publishes nothing: that is the writer's
-  // rule.
-  const show = makePairWriter(view, "status", "reading", (status, reading) => ({
-    status,
-    reading,
-  }));
+  // rule. The `Starting` over the empty reading is the readout's own constant, so the
+  // handover from the pre-build readout to the feed is no change.
+  const show = makePairWriter(view, "status", "reading", (status, reading) =>
+    status === diagnosticsStarting.status && reading === noDiagnostics
+      ? diagnosticsStarting
+      : { status, reading },
+  );
 
   // The `Starting` value is the one constant, so `show` drops a repeat.
   const plan = (next: Required<DiagnosticsOptions>): RunPlan => ({

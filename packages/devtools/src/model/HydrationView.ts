@@ -13,8 +13,8 @@
  *
  * Package-private: the dock model holds the result, a panel rendered alone reads
  * `unwiredHydration`, and no barrel exports either. Every sentence is built inside a function
- * body, so no literal runs once at import; the one view built at import is nullary and carries
- * no sentence.
+ * body, so no literal runs once at import; the two views built at import are nullary and
+ * carry no sentence.
  */
 import * as Data from "effect/Data";
 import { idleStore, type ReadableStore } from "./ExternalStore.ts";
@@ -106,6 +106,12 @@ function countsOf(activity: HydrationActivity): HydrationView {
   });
 }
 
+/** The unwired view, one value: a recompute that keeps it notifies no listener. */
+const UNWIRED: HydrationView = HydrationView.Unwired();
+
+/** The pending view, one value for the same reason. */
+const PENDING: HydrationView = HydrationView.Pending();
+
 /**
  * The hydration block for one reading: the one place its decision and words are made.
  *
@@ -116,9 +122,9 @@ export function hydrationView(input: HydrationInput): HydrationView {
   return input.hydration !== undefined
     ? countsOf(input.hydration)
     : input.unsampled
-      ? HydrationView.Pending()
-      : HydrationView.Unwired();
+      ? PENDING
+      : UNWIRED;
 }
 
 /** The store of a panel rendered alone, outside the dock: one value, so its snapshot is stable. */
-export const unwiredHydration: ReadableStore<HydrationView> = idleStore(HydrationView.Unwired());
+export const unwiredHydration: ReadableStore<HydrationView> = idleStore(UNWIRED);
