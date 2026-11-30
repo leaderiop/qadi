@@ -53,8 +53,11 @@ export type TimelineStatus = Data.TaggedEnum<{
 
 export const TimelineStatus = Data.taggedEnum<TimelineStatus>();
 
-/** One value, so a repeat `set` notifies nothing. */
-const READING: TimelineStatus = TimelineStatus.Reading();
+/**
+ * One value, so a repeat `set` notifies nothing. Every feed and the pre-build status store
+ * show it, so it is frozen, and a host's write to it throws instead of reaching them all.
+ */
+const READING: TimelineStatus = Object.freeze(TimelineStatus.Reading());
 
 /**
  * Where the read stands, and the one command that reads the current source again.

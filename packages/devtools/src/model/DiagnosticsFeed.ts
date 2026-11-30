@@ -66,21 +66,27 @@ export interface DiagnosticsSnapshot {
   readonly reading: Diagnostics;
 }
 
-/** Nothing runs and nothing was sampled. A constant, so it keeps its identity. */
-export const diagnosticsOff: DiagnosticsSnapshot = {
-  status: DiagnosticsStatus.Off(),
+/**
+ * Nothing runs and nothing was sampled. A constant, so it keeps its identity.
+ *
+ * It is every built feed's first snapshot and what every feed shows once it is configured
+ * off, so it is frozen with its status, over the frozen `noDiagnostics`, and a host's write
+ * to any of it throws instead of reaching every feed.
+ */
+export const diagnosticsOff: DiagnosticsSnapshot = Object.freeze({
+  status: Object.freeze(DiagnosticsStatus.Off()),
   reading: noDiagnostics,
-};
+});
 
 /**
  * The `Starting` snapshot over the empty reading: what a reader handed options shows on the
  * pass before its feed exists, and the very value a built feed publishes for that pair
- * (`show`), so the handover from the one to the other is no change. Frozen, because every
- * built feed handed options shows it too, so a host's write to it throws instead of reaching
- * them all.
+ * (`show`), so the handover from the one to the other is no change. Frozen with its status,
+ * over the frozen `noDiagnostics`, because every built feed handed options shows it too, so a
+ * host's write to any of it throws instead of reaching them all.
  */
 export const diagnosticsStarting: DiagnosticsSnapshot = Object.freeze({
-  status: DiagnosticsStatus.Starting(),
+  status: Object.freeze(DiagnosticsStatus.Starting()),
   reading: noDiagnostics,
 });
 

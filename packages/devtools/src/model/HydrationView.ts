@@ -106,11 +106,16 @@ function countsOf(activity: HydrationActivity): HydrationView {
   });
 }
 
-/** The unwired view, one value: a recompute that keeps it notifies no listener. */
+/**
+ * The unwired view, one value: a recompute that keeps it notifies no listener. Every panel
+ * shows it, so it is frozen, and a host's write to it throws instead of reaching them all.
+ */
 const UNWIRED: HydrationView = HydrationView.Unwired();
+Object.freeze(UNWIRED);
 
-/** The pending view, one value for the same reason. */
+/** The pending view, one value and frozen, for the same reasons. */
 const PENDING: HydrationView = HydrationView.Pending();
+Object.freeze(PENDING);
 
 /**
  * The hydration block for one reading: the one place its decision and words are made.

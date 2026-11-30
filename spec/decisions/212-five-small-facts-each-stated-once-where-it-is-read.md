@@ -153,16 +153,20 @@ Each pre-build snapshot is the value the built feed starts from, by reference:
 
 - **Diagnostics.** `diagnosticsOff` and `diagnosticsStarting` are the feed's own two unsampled snapshots. The pair writer's build
   answers `diagnosticsStarting` for the pair (`diagnosticsStarting.status`, `noDiagnostics`) and a fresh pair otherwise, so
-  `makePairWriter` stays the one statement of when a snapshot is rebuilt and `plan.starting` is unchanged.
+  `makePairWriter` stays the one statement of when a snapshot is rebuilt and `plan.starting` is unchanged. Both are frozen with
+  their status, and `noDiagnostics`, the reading both hold, is frozen with its wiring and its activity, so a host's write to any of
+  them throws instead of reaching every feed.
 - **Timeline.** `EMPTY_AT_DEFAULT_BOUND`, one `emptyTimeline()` declared in `TimelineStore.ts` and exported from that module only, is
   where a store built with no capacity starts and what `idleTimeline` shows; a store handed a capacity, the default one included,
   starts from its own. Every timeline transition returns a new value, so
-  nothing in the package writes through it, and it is frozen with its entries, as `diagnosticsStarting` is, so a host's write to
+  nothing in the package writes through it, and it is frozen with its entries, as the diagnostics snapshots are, so a host's write to
   the snapshot it holds throws instead of reaching every other store. The public `emptyTimeline` stays a fresh value per call. `READING` is the one status constant both
-  the feed and `idleTimelineStatus` read.
+  the feed and `idleTimelineStatus` read, frozen for the same reason.
 - **Hydration.** `HydrationView.ts` declares `UNWIRED` and `PENDING` once, and `hydrationView`'s two nullary arms answer them, so a
-  recompute that keeps a nullary view notifies no listener, the identity contract `ExternalStore.ts` states. A nullary view carries
-  no sentence, so the module's rule that every sentence is built inside a function body holds.
+  recompute that keeps a nullary view notifies no listener, the identity contract `ExternalStore.ts` states. Both are frozen, for the
+  same reason as the others. A nullary view carries no sentence, so the module's rule that every sentence is built inside a function
+  body holds. Freezing a `Data` value is safe, because `effect` caches a hash and an equality result in a `WeakMap`, never on the
+  value.
 
 The identity of a feed was to be rejected, and its feed to keep only the helper, if it turned red the `Starting, Off, Starting` pin
 of `ConfigureFirstRender.characterisation.test.tsx`, `DiagnosticsFeed.characterisation.test.ts`,
@@ -300,7 +304,7 @@ These run in `pnpm check`:
   `pnpm circular`, which refuses the reverse edge; and gate 13 (`node scripts/check-api-surface.mjs`), whose figure is unchanged.
 - **A pre-build snapshot is the built feed's own** (BEH-QD-833, INV-QD-443): `packages/devtools/test/model/PreBuildSnapshot.test.ts`
   ("the pre-build snapshot"), every comparison `toBe`; `packages/devtools/test/model/SharedSnapshot.test.ts` ("a snapshot shared
-  by every store that starts from it"), a host's write to either shared snapshot throwing and the next store unchanged; `packages/devtools/test/model/ExternalStore.test.ts` ("an idle store answers
+  by every store that starts from it"), a host's write to every shared snapshot and every value it holds throwing and the next store unchanged; `packages/devtools/test/model/ExternalStore.test.ts` ("an idle store answers
   one value on every read, never calls a listener, and its release can be called twice");
   `packages/devtools/test/react/useSimulationSession.test.tsx` ("the first pass reads no snapshot and the pass after the session
   exists reads its snapshot"); and the held characterisations named in decision 3.
