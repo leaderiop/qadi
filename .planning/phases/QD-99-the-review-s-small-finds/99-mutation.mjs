@@ -176,7 +176,11 @@ const CARRIED_SURVIVORS = [
   { file: `${CORE}/DecisionHistory.ts`, mutatorName: "StringLiteral", replacement: '""', lineText: 'const read: LeafOf["HasActed"] = { _tag: "HasActed", ...members };' },
   { file: `${CORE}/SignatureHistory.ts`, mutatorName: "StringLiteral", replacement: '""', lineText: 'const read: LeafOf["HasSignature"] = { _tag: "HasSignature", ...members };' },
 ];
-/** The least each carried survivor's file closes at, per group, as detected over valid: the phase before's figures re-taken without the two. */
+/**
+ * The least each carried survivor's file closes at, per group, as detected over valid: the phase before's figures re-taken without the
+ * two. A close's valid count leaves out each open mutant EQUIVALENT explains, as the static judge's does, so a killed mutant deleted
+ * with a carried survivor's line cannot put a file whose every other open mutant is equivalent below its floor.
+ */
 const CARRIED_FLOORS = {
   [`${CORE}/DecisionHistory.ts`]: { normal: { detected: 86, valid: 86 }, static: { detected: 132, valid: 132 } },
   [`${CORE}/SignatureHistory.ts`]: { normal: { detected: 123, valid: 124 }, static: { detected: 158, valid: 159 } },
@@ -523,7 +527,8 @@ export const carriedBaseReasons = (listed) =>
   listed.length === 0 ? ["carried_survivors is empty"] : listed.filter((c) => c.groups.length === 0).map((c) => `the carried survivor of ${c.file} (${c.lineText}) is Survived in no group of the base`);
 /**
  * Why a close still holds a carried survivor, or names one equivalent, or closes a carried file below its floor. `closeGroups` is
- * name -> { files }; `floors` is file -> group -> { detected, valid }. Pure.
+ * name -> { files }; `floors` is file -> group -> { detected, valid }. A Survived or NoCoverage mutant `equivalent` explains is no
+ * test gap, so it leaves the close's valid count; a carried survivor never does. Pure.
  */
 export const carriedCloseReasons = (closeGroups, equivalent = EQUIVALENT, carried = CARRIED_SURVIVORS, floors = CARRIED_FLOORS) => [
   ...carriedIn(closeGroups, carried).flatMap((c) => c.groups.map((group) => `the carried survivor of ${c.file} (${c.lineText}) is still Survived in the ${group} close`)),
@@ -532,7 +537,8 @@ export const carriedCloseReasons = (closeGroups, equivalent = EQUIVALENT, carrie
     Object.entries(byGroup).flatMap(([group, floor]) => {
       const c = closeGroups?.[group]?.files?.[file];
       if (c === undefined) return [`${file} is missing from the ${group} close`];
-      return c.detected * floor.valid < floor.detected * c.valid ? [`${file} closes at ${c.detected}/${c.valid} in the ${group} group, below its floor ${floor.detected}/${floor.valid}`] : [];
+      const valid = c.valid - (c.open ?? []).filter((m) => OPEN.has(m.status) && !carried.some((k) => isCarried(k, file, m)) && unexplained([m], file, equivalent).length === 0).length;
+      return c.detected * floor.valid < floor.detected * valid ? [`${file} closes at ${c.detected}/${valid} in the ${group} group (equivalent mutants left out), below its floor ${floor.detected}/${floor.valid}`] : [];
     }),
   ),
 ];
@@ -1279,6 +1285,15 @@ const selfTest = () => {
     check("a DecisionHistory static close of 131/132 fails against its floor", reasonsAt(closeOf(file(86, 86), file(131, 132))), 1);
     check("a DecisionHistory static close of 132/132 passes", reasonsAt(closeOf(file(86, 86), file(132, 132))), 0);
     check("a floor is judged by the cross-product, not a rounded percentage", carriedCloseReasons(closeOf(file(86, 86), file(1231, 1240)), [], carried, { [DH]: { static: { detected: 158, valid: 159 } } }).length, 1);
+    const SH = "packages/z/src/SignatureHistory.ts";
+    const ternary = m("Survived", 425, { mutator: "ConditionalExpression", replacement: "false", lineText: "x === undefined ? undefined : f(x)," });
+    const ternaryEntry = [{ file: SH, mutatorName: "ConditionalExpression", replacement: "false", lineText: "x === undefined ? undefined : f(x),", reason: "planted" }];
+    const shFloors = { [SH]: { normal: { detected: 123, valid: 124 } } };
+    const shAt = (c, equivalent) => carriedCloseReasons({ normal: { files: { [SH]: c } } }, equivalent, carried, shFloors);
+    check("a carried file whose one open mutant is equivalent passes its floor though a killed mutant went with the survivor's line", shAt(file(122, 123, [ternary]), ternaryEntry), []);
+    check("the same close fails its floor when no equivalent entry explains the open mutant", shAt(file(122, 123, [ternary]), []).length, 1);
+    check("an unexplained survivor beside the equivalent one still puts the file below its floor", shAt(file(121, 123, [ternary, m("Survived", 10)]), ternaryEntry).length, 1);
+    check("a Timeout an equivalent entry does not name stays in the valid count", shAt(file(122, 123, [m("Timeout", 10)]), ternaryEntry).length, 1);
     check("a carried file missing from a close group fails", carriedCloseReasons({ normal: { files: {} }, static: { files: { [DH]: file(132, 132) } } }, [], carried, floors).length, 1);
   }
   // The react files close equal to their base by line text, mutator and replacement: a type-only move adds or removes no mutant.

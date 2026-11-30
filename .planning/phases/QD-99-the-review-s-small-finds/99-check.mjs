@@ -2478,15 +2478,27 @@ const judgeNotes = (docs) => {
 const ID_DEFINITIONS = [/^#{1,6}\s+((?:ADR|CCR|BEH|INV)-QD-\d+|ARCH-\d+)\b/, /^\s*-?\s*id:\s*"?((?:ADR|CCR|BEH|INV)-QD-\d+|ARCH-\d+)"?/];
 const ROW_ID = /^\|\s*\[?((?:ADR|CCR|BEH|INV)-QD-\d+|ARCH-\d+)(?![\w-])/;
 const ID_LIKE = /(?:ADR|CCR|BEH|INV)\p{Pd}QD\p{Pd}[\p{L}\p{N}]+|ARCH\p{Pd}[\p{L}\p{N}]+/gu;
-/** Reasons a line added since the base defines an id that is not reserved, or names an id that is not ASCII or ends in `NEXT`. */
+/**
+ * Whether a changed heading defining `id` in `doc` restates an amended record: `id` is in AMENDED_RECORDS with `doc` its home, its
+ * section existed at phase_base, and its section carries a CCR-QD-491 Amended blockquote (`restatedOf` judges that blockquote's form).
+ */
+const restatesAmended = (doc, id) =>
+  AMENDED_RECORDS.some((r) => r.id === id && r.doc === doc.file) &&
+  recordSection(doc.baseText, id) !== undefined &&
+  quotesOf(recordSection(doc.text, id) ?? "", CCR491_OPENER).length > 0;
+/**
+ * Reasons a line added since the base defines an id that is not reserved, or names an id that is not ASCII or ends in `NEXT`. A
+ * changed heading of an amended record restated under its CCR-QD-491 blockquote defines nothing new.
+ */
 const judgeRecordIds = (docs) =>
   docs.flatMap((doc) => {
     const known = new Set((doc.baseText ?? "").split("\n").flatMap((l) => ROW_ID.exec(l)?.[1] ?? []));
     return addedOf(doc).flatMap(({ n, line }) => {
       const bad = [];
-      for (const re of ID_DEFINITIONS) {
+      for (const [i, re] of ID_DEFINITIONS.entries()) {
         const id = re.exec(line)?.[1];
-        if (id !== undefined && !RESERVED_IDS.includes(id)) bad.push(`${doc.file}:${n} defines ${id}, which is not a reserved id`);
+        if (id === undefined || RESERVED_IDS.includes(id) || (i === 0 && restatesAmended(doc, id))) continue;
+        bad.push(`${doc.file}:${n} defines ${id}, which is not a reserved id`);
       }
       const row = ROW_ID.exec(line)?.[1];
       if (row !== undefined && !RESERVED_IDS.includes(row) && !known.has(row)) bad.push(`${doc.file}:${n} adds a row for ${row}, which is not a reserved id`);
@@ -5153,6 +5165,13 @@ const selfTest = () => {
     has("records: a spec document bumped twice is refused", judgeNotes([{ file: "spec/x.md", text: bumped(["1.3", "1.2", "1.1"]), baseText: bumped(["1.1"]), added: new Set() }]), "gained 2 Change History entries");
     has("records ids: a line defining an id the phase did not reserve is refused", judgeRecordIds([{ file: "spec/behaviors/09-react.md", text: "## BEH-QD-836: t\n", baseText: "", added: new Set([1]) }]), "defines BEH-QD-836, which is not a reserved id");
     eq("records ids: a line defining a reserved id passes", judgeRecordIds([{ file: "spec/behaviors/09-react.md", text: "## BEH-QD-831: t\n", baseText: "", added: new Set([1]) }]), []);
+    const amendedDoc = AMENDED_RECORDS[0].doc;
+    const retitled = (file, quote, baseText = `## ${AMENDED_RECORDS[0].id}: old\n\nx\n`) => ({ file, text: `## ${AMENDED_RECORDS[0].id}: new\n\n${quote}\n`, baseText, added: new Set([1, 3]) });
+    eq("records ids: an amended record's heading retitled under its CCR-QD-491 blockquote passes", judgeRecordIds([retitled(amendedDoc, `${CCR491_OPENER}2026-12-01).** x`)]), []);
+    has("records ids: an amended record's heading retitled with no CCR-QD-491 blockquote is refused", judgeRecordIds([retitled(amendedDoc, "> **Note (2026-12-01).** x")]), `defines ${AMENDED_RECORDS[0].id}, which is not a reserved id`);
+    has("records ids: an amended record's heading defined in another document is refused", judgeRecordIds([retitled("spec/behaviors/09-react.md", `${CCR491_OPENER}2026-12-01).** x`)]), `defines ${AMENDED_RECORDS[0].id}, which is not a reserved id`);
+    has("records ids: an amended record's heading with no section at phase_base is refused", judgeRecordIds([retitled(amendedDoc, `${CCR491_OPENER}2026-12-01).** x`, "")]), `defines ${AMENDED_RECORDS[0].id}, which is not a reserved id`);
+    has("records ids: an unreserved id that is not amended is refused under a CCR-QD-491 blockquote", judgeRecordIds([{ file: amendedDoc, text: `## BEH-QD-836: t\n\n${CCR491_OPENER}2026-12-01).** x\n`, baseText: "## BEH-QD-836: t\n", added: new Set([1, 3]) }]), "defines BEH-QD-836, which is not a reserved id");
     has("records --close: a changed spec document not bumped is refused", judgeRecordsClose({ read: () => undefined, recordDocs: [], docs: [{ file: "spec/x.md", text: bumped(["1.1"]), baseText: bumped(["1.1"]) }] }), "gained 0 Change History entries, not one");
     has("records --close: a reserved id neither written nor Unused is refused", judgeRecordsClose({ read: () => undefined, recordDocs: [], docs: [] }), "BEH-QD-831 is reserved and neither written nor named Unused");
     eq("records --close: a reserved id named Unused in the CCR row passes that check", judgeRecordsClose({ read: (p) => (p === SPEC_README ? "| CCR-QD-491 | x | Unused: BEH-QD-831, BEH-QD-832, BEH-QD-833, BEH-QD-834, BEH-QD-835, INV-QD-443, INV-QD-444 |" : p === ADR212_FILE ? "x" : p === TRACEABILITY ? "ARCH-146" : undefined), recordDocs: [], docs: [] }), []);
