@@ -73,9 +73,11 @@ export const diagnosticsOff: DiagnosticsSnapshot = {
 };
 
 /**
- * Handed options and no feed built yet: what a reader shows on the pass before its feed exists.
- * Frozen, because every built feed handed options shows it too, so a host's write to it throws
- * instead of reaching them all.
+ * The `Starting` snapshot over the empty reading: what a reader handed options shows on the
+ * pass before its feed exists, and the very value a built feed publishes for that pair
+ * (`show`), so the handover from the one to the other is no change. Frozen, because every
+ * built feed handed options shows it too, so a host's write to it throws instead of reaching
+ * them all.
  */
 export const diagnosticsStarting: DiagnosticsSnapshot = Object.freeze({
   status: DiagnosticsStatus.Starting(),
