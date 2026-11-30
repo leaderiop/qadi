@@ -5327,7 +5327,7 @@ A read of a resource-scoped port and its fixture judgement, for a leaf at `Resou
 
 Every store a devtools reader holds before its feed exists is built by one idle store, and the snapshot it holds is the value the
 built feed starts from, by reference: the diagnostics readout's `Off` and `Starting`, the timeline's status and its empty timeline
-at the default bound, and the hydration view a questions panel rendered alone reads. A recompute that keeps the hydration view on
+at the default bound, the one a store built with no capacity starts from, and the hydration view a questions panel rendered alone reads. A recompute that keeps the hydration view on
 a nullary arm keeps the same snapshot and notifies no listener ([BEH-QD-833](behaviors/28-devtools-screens.md#beh-qd-833-a-store-before-its-feed-exists-is-one-idle-store-and-its-snapshot-is-the-built-feeds-own-value)).
 
 **Source**: `packages/devtools/src/model/ExternalStore.ts` (`idleStore`, the one statement of a store that holds one value and never notifies); `packages/devtools/src/model/DiagnosticsFeed.ts` (`diagnosticsOff`, `diagnosticsStarting`, and the pair writer's build answering `diagnosticsStarting`), `packages/devtools/src/model/TimelineStore.ts` (`EMPTY_AT_DEFAULT_BOUND`), `packages/devtools/src/model/TimelineFeed.ts` (`READING`, `idleTimelineStatus`, `idleTimeline`), `packages/devtools/src/model/HydrationView.ts` (`UNWIRED`, `PENDING`, `unwiredHydration`) and `packages/devtools/src/react/useSimulationSession.ts` (one module-scope `idleStore(undefined)`).

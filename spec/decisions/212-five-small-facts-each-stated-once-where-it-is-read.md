@@ -155,7 +155,8 @@ Each pre-build snapshot is the value the built feed starts from, by reference:
   answers `diagnosticsStarting` for the pair (`diagnosticsStarting.status`, `noDiagnostics`) and a fresh pair otherwise, so
   `makePairWriter` stays the one statement of when a snapshot is rebuilt and `plan.starting` is unchanged.
 - **Timeline.** `EMPTY_AT_DEFAULT_BOUND`, one `emptyTimeline()` declared in `TimelineStore.ts` and exported from that module only, is
-  where a store built at the default bound starts and what `idleTimeline` shows. Every timeline transition returns a new value, so
+  where a store built with no capacity starts and what `idleTimeline` shows; a store handed a capacity, the default one included,
+  starts from its own. Every timeline transition returns a new value, so
   nothing writes through it, and the public `emptyTimeline` stays a fresh value per call. `READING` is the one status constant both
   the feed and `idleTimelineStatus` read.
 - **Hydration.** `HydrationView.ts` declares `UNWIRED` and `PENDING` once, and `hydrationView`'s two nullary arms answer them, so a
