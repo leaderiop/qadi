@@ -1,0 +1,330 @@
+{
+  "close_head": "41ddfaea133641836b8f36ad40b5760cca843b98",
+  "files": {
+    "packages/core/src/Walk.ts": {
+      "Killed": 326,
+      "Timeout": 0,
+      "Survived": 13,
+      "NoCoverage": 2,
+      "Ignored": 30,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 95.6,
+      "open": [
+        {
+          "status": "NoCoverage",
+          "mutatorName": "StringLiteral",
+          "replacement": "\"\"",
+          "line": 462
+        },
+        {
+          "status": "NoCoverage",
+          "mutatorName": "StringLiteral",
+          "replacement": "\"\"",
+          "line": 519
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "depth - 1",
+          "line": 435
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "depth - 1",
+          "line": 450
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "depth - 1",
+          "line": 468
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "depth - 1",
+          "line": 609
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "depth - 1",
+          "line": 744
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ObjectLiteral",
+          "replacement": "{}",
+          "line": 745
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "depth - 1",
+          "line": 589
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "depth - 1",
+          "line": 863
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "depth - 1",
+          "line": 730
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ObjectLiteral",
+          "replacement": "{}",
+          "line": 867
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "EqualityOperator",
+          "replacement": "firstUndeterminedPermit <= decidingRule.index",
+          "line": 902
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 902
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "depth - 1",
+          "line": 840
+        }
+      ]
+    },
+    "packages/core/src/LeafNeeds.ts": {
+      "Killed": 73,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 35,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    },
+    "packages/core/src/Decision.ts": {
+      "Killed": 172,
+      "Timeout": 2,
+      "Survived": 5,
+      "NoCoverage": 0,
+      "Ignored": 18,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 97.21,
+      "open": [
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 376
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "BooleanLiteral",
+          "replacement": "false",
+          "line": 380
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "BooleanLiteral",
+          "replacement": "false",
+          "line": 381
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 598
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "node.children.length + 1",
+          "line": 596
+        }
+      ]
+    },
+    "packages/core/src/Explanation.ts": {
+      "Killed": 235,
+      "Timeout": 0,
+      "Survived": 2,
+      "NoCoverage": 0,
+      "Ignored": 74,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 99.16,
+      "open": [
+        {
+          "status": "Survived",
+          "mutatorName": "StringLiteral",
+          "replacement": "\"\"",
+          "line": 589
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "StringLiteral",
+          "replacement": "\"\"",
+          "line": 719
+        }
+      ]
+    },
+    "packages/core/src/Simplify.ts": {
+      "Killed": 50,
+      "Timeout": 0,
+      "Survived": 1,
+      "NoCoverage": 0,
+      "Ignored": 10,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 98.04,
+      "open": [
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "line": 62
+        }
+      ]
+    },
+    "packages/core/src/Predicate.ts": {
+      "Killed": 359,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 26,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    },
+    "packages/core/src/TraceDiff.ts": {
+      "Killed": 103,
+      "Timeout": 1,
+      "Survived": 6,
+      "NoCoverage": 0,
+      "Ignored": 2,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 94.55,
+      "open": [
+        {
+          "status": "Survived",
+          "mutatorName": "CallExpression",
+          "replacement": ";",
+          "line": 166
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "LogicalOperator",
+          "replacement": "child !== undefined || other !== undefined",
+          "line": 320
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 320
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ArithmeticOperator",
+          "replacement": "a.children.length + 1",
+          "line": 313
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 320
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 320
+        }
+      ]
+    },
+    "packages/core/src/SinkCodec.ts": {
+      "Killed": 119,
+      "Timeout": 1,
+      "Survived": 4,
+      "NoCoverage": 0,
+      "Ignored": 44,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 96.77,
+      "open": [
+        {
+          "status": "Survived",
+          "mutatorName": "EqualityOperator",
+          "replacement": "stack.length >= 0",
+          "line": 332
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "line": 334
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "line": 392
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "line": 396
+        }
+      ]
+    },
+    "packages/core/src/SinkWire.ts": {
+      "Killed": 60,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 13,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    },
+    "packages/devtools/src/model/Inspect.ts": {
+      "Killed": 108,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 16,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    },
+    "packages/react/src/HydrationEngine.ts": {
+      "Killed": 128,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 44,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    }
+  }
+}

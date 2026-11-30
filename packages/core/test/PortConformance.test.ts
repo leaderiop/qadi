@@ -57,7 +57,9 @@ import type { KeyRefusal, PortDescription, PortShape } from "../src/PortDescript
 import { describeKeyRefusal, PortReply } from "../src/PortDescription.ts";
 import { nonePort } from "../src/PortDerivation.ts";
 import { recordingPort, replyTable, scriptedPort } from "../src/PortDoubles.ts";
+import { PORT_KEY_BOUND } from "../src/PortKey.ts";
 import { portRetriesTotal, portTimeoutsTotal } from "../src/PortMetrics.ts";
+import { PORT_NAMES } from "../src/PortName.ts";
 import type { PortName } from "../src/PortName.ts";
 import type { ArgsOf, PortTypes } from "../src/Ports.ts";
 import {
@@ -513,6 +515,45 @@ describe("request keys", () => {
   });
 });
 
+// `JSON.parse` stands for a JavaScript caller the types cannot stop, and a key is refused, never thrown.
+describe("a custom request key that cannot read its subject refuses", () => {
+  const THREW = "the custom request key threw instead of refusing";
+  const keyOf = (
+    subject: unknown,
+  ): { readonly thrown: unknown; readonly key: Result.Result<string, KeyRefusal> | undefined } => {
+    const untyped = JSON.parse('["isOwner", null, null, null]');
+    untyped[1] = subject;
+    try {
+      return { thrown: undefined, key: customPredicatePort.key(untyped) };
+    } catch (error) {
+      return { thrown: error, key: undefined };
+    }
+  };
+  const refusalOf = (got: ReturnType<typeof keyOf>) => {
+    assert.isUndefined(got.thrown, THREW);
+    if (got.key === undefined || Result.isSuccess(got.key)) return assert.fail("the request was keyed");
+    return got.key.failure;
+  };
+
+  it("a subject whose id getter throws is Unreadable at the request root, never a throw", () => {
+    const subject = Object.defineProperty(JSON.parse("{}"), "id", {
+      get: () => {
+        throw new Error("id getter boom");
+      },
+    });
+    const refusal = refusalOf(keyOf(subject));
+    if (refusal._tag !== "Unreadable") return assert.fail(`refused as ${refusal._tag}`);
+    assert.deepStrictEqual(refusal.path, []);
+    assert.strictEqual(refusal.message, "id getter boom");
+  });
+
+  it("a null subject from an untyped caller is Unreadable at the request root, never a throw", () => {
+    const refusal = refusalOf(keyOf(JSON.parse("null")));
+    if (refusal._tag !== "Unreadable") return assert.fail(`refused as ${refusal._tag}`);
+    assert.deepStrictEqual(refusal.path, []);
+  });
+});
+
 /**
  * `CustomPredicateError` has no `cause` field, so a failure's cause is
  * rendered into `reason` — and the rendering must be total, or a failure
@@ -727,6 +768,108 @@ describe("every argument reaches the key", () => {
     assert.isTrue(Result.isFailure(customPredicatePort.key(["isOwner", alice, circular, undefined])));
     assert.isTrue(Result.isFailure(customPredicatePort.key(["isOwner", alice, undefined, () => true])));
   });
+});
+
+/**
+ * Every argument position of every port refuses a request too large to key,
+ * and a double asked one fails with the port's typed error rather than a
+ * default answer (a default under `not(...)` grants). `POSITIONS` is a mapped
+ * type over `PortName`, so a port added to the registry without its positions
+ * is a compile error. A value too large for a request is built by writing a
+ * string of `PORT_KEY_BOUND` code units into an untyped copy of the arguments,
+ * so no argument type is widened and no cast is written.
+ */
+describe("every registered port refuses a request too large to key", () => {
+  interface Positions<Args extends ReadonlyArray<unknown>> {
+    readonly description: { readonly key: (args: Args) => Result.Result<string, KeyRefusal> };
+    readonly base: Args;
+    readonly positions: ReadonlyArray<ReadonlyArray<string | number>>;
+  }
+  const huge = "x".repeat(PORT_KEY_BOUND);
+  const bob = makeSubjectId("bob");
+  const rich = makeSubject({ id: "alice", roles: ["a", "b"], permissions: ["p:read"], attributes: { dept: "eng" } });
+
+  const withHuge = <Args extends ReadonlyArray<unknown>>(
+    base: Args,
+    at: ReadonlyArray<string | number>,
+  ): Args => {
+    const copy: Args = JSON.parse(JSON.stringify(base));
+    let node: unknown = copy;
+    for (const key of at.slice(0, -1)) node = Predicate.isObjectOrArray(node) ? Reflect.get(node, key) : undefined;
+    const last = at[at.length - 1];
+    const written = last !== undefined && Predicate.isObjectOrArray(node) && Reflect.set(node, last, huge);
+    if (!written) return assert.fail(`no value at ${at.join(".")} to replace`);
+    return copy;
+  };
+
+  const POSITIONS: { readonly [K in PortName]: Positions<ArgsOf<PortTypes[K]>> } = {
+    AttributeResolver: {
+      description: attributeResolverPort,
+      base: [aliceId, "level"],
+      positions: [[0], [1]],
+    },
+    DecisionHistory: {
+      description: decisionHistoryPort,
+      base: [{ subjectId: aliceId, event: "approved", resourceId: doc }],
+      positions: [[0, "subjectId"], [0, "event"], [0, "resourceId"]],
+    },
+    RelationshipResolver: {
+      description: relationshipResolverPort,
+      base: [{ subjectId: bob, relation: "owner", resourceId: doc, depth: 3 }],
+      positions: [[0, "subjectId"], [0, "relation"], [0, "resourceId"], [0, "depth"]],
+    },
+    CustomPredicate: {
+      description: customPredicatePort,
+      base: ["isOwner", rich, { id: "doc-1", tags: ["x"] }, { strict: true, n: 1 }],
+      positions: [[0], [1, "id"], [1, "roles"], [1, "permissions"], [1, "attributes"], [2], [3]],
+    },
+    SignatureHistory: {
+      description: signatureHistoryPort,
+      base: [{ subjectId: aliceId, resourceId: doc, meaning: "approved", signerRole: "manager" }],
+      positions: [[0, "subjectId"], [0, "resourceId"], [0, "meaning"], [0, "signerRole"]],
+    },
+  };
+
+  const check = <Args extends ReadonlyArray<unknown>>(name: string, p: Positions<Args>) => {
+    assert.isAbove(p.positions.length, 0, `${name} lists no argument position`);
+    for (const at of p.positions) {
+      const refused = p.description.key(withHuge(p.base, at));
+      const where = `${name} at ${at.join(".")}`;
+      if (Result.isSuccess(refused)) return assert.fail(`${where} was keyed`);
+      assert.strictEqual(refused.failure._tag, "TooLarge", where);
+      if (refused.failure._tag === "TooLarge") assert.strictEqual(refused.failure.limit, PORT_KEY_BOUND, where);
+    }
+  };
+
+  const checkPort = <K extends PortName>(name: K) => check(name, POSITIONS[name]);
+
+  it("every argument position of every registered port refuses a value too large to key", () => {
+    for (const name of PORT_NAMES) checkPort(name);
+  });
+
+  const doubleFails: CaseVisitor = (c) => {
+    const d = c.description;
+    const at = POSITIONS[d.port].positions.at(0);
+    it.effect(`a tabled or scripted double fails a request too large to key with the port's typed error (${d.port})`, () =>
+      Effect.gen(function* () {
+        if (at === undefined) return assert.fail(`${d.port} lists no argument position`);
+        const request = withHuge(c.args, at);
+        const refused = d.key(request);
+        if (Result.isSuccess(refused)) return assert.fail(`${d.port} keyed an over-bound request`);
+        const sentence = describeKeyRefusal(refused.failure);
+        assert.include(sentence, "too large to key within 262144 code units");
+
+        const double = scriptedPort(d, replyTable(d, [[c.args, PortReply.answer(c.answer)]]));
+        const error = yield* Effect.flip(
+          Effect.flatMap(d.service, (shape) => d.invoke(shape)(...request)).pipe(Effect.provide(double.layer)),
+        );
+        assert.deepStrictEqual(error, d.failure(request, sentence));
+        // The sentence is the error's `cause`, or its `reason` for the custom predicate's.
+        const texts = Predicate.isObject(error) ? [Reflect.get(error, "cause"), Reflect.get(error, "reason")] : [];
+        assert.isTrue(texts.some((text) => Predicate.isString(text) && text.includes(sentence)));
+      }));
+  };
+  for (const run of Record.values(RUN)) run(doubleFails);
 });
 
 describe("customPredicatePort's failure reason", () => {

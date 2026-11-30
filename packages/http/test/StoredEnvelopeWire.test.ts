@@ -13,21 +13,32 @@ import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import { jsonElements, recordData } from "../src/DecisionLogHttp.ts";
 
-// Hand-written in `packages/core/test/fixtures/sinkWireV2.ts` (`V2_FAILED_MISSING_RESOURCE`).
+// Hand-written in `packages/core/test/fixtures/sinkWireV3.ts` (`V3_FAILED_MISSING_RESOURCE`).
 const FAILED_MISSING_RESOURCE =
-  '{"_tag":"Decision","version":2,"evaluationId":"g","at":1,"subjectId":"u1","policy":{"_tag":"HasPermission","permission":{"resource":"doc","action":"read"}},"outcome":{"_tag":"Failed","error":{"_tag":"MissingResource","attribute":"owner"}}}';
+  '{"_tag":"Decision","version":3,"evaluationId":"g","at":1,"subjectId":"u1","policy":{"_tag":"HasPermission","permission":{"resource":"doc","action":"read"}},"outcome":{"_tag":"Failed","error":{"_tag":"MissingResource","attribute":"owner"}}}';
 
-// Hand-written in `packages/core/test/fixtures/sinkWireV2.ts` (`V2_OBLIGATIONS`).
+// `sinkWireV2.ts`'s `V2_OBLIGATIONS` with its version re-tagged (`asV3`, `sinkWireV3.ts`).
 const OBLIGATIONS =
-  '{"_tag":"Obligations","version":2,"evaluationId":"g","at":1,"outcome":"Discharged","obligationIds":["audit.log"]}';
+  '{"_tag":"Obligations","version":3,"evaluationId":"g","at":1,"outcome":"Discharged","obligationIds":["audit.log"]}';
 
+// Hand-written in `packages/core/test/fixtures/sinkWireV3.ts` (`V3_DECIDED_DENY_UNDETERMINED`): a deny that
+// could not be established, marked on its root and its leaf (ADR-QD-214).
+const DENY_UNDETERMINED =
+  '{"_tag":"Decision","version":3,"evaluationId":"g","at":1,"subjectId":"u1","policy":{"_tag":"Rules","rules":[{"condition":{"_tag":"HasRelationship","relation":"owner"},"effect":"Deny"}],"combining":"FirstApplicable"},"outcome":{"_tag":"Decided","decision":{"_tag":"Deny","evaluationId":"g","subjectId":"u1","durationMillis":2,"trace":{"policyTag":"Rules","allowed":false,"undetermined":true,"reason":"rules[0] could not be established","children":[{"policyTag":"HasRelationship","allowed":false,"undetermined":true,"reason":"no relationship resolver could confirm the \'owner\' relation to \'doc-1\'","children":[],"obligations":[]}],"obligations":[]},"obligations":[],"reason":"rules[0] could not be established"}}}';
+
+// `FAILED_MISSING_RESOURCE` as a release before wire version 3 wrote it: still read, and written back as version 3.
+const FAILED_MISSING_RESOURCE_V2 = FAILED_MISSING_RESOURCE.replace('"version":3', '"version":2');
+
+/** `text` is what the log ingests; `written` is the bytes the encoders write for it. */
 const RECORDS = [
-  { name: "a failed decision", text: FAILED_MISSING_RESOURCE },
-  { name: "an obligations record", text: OBLIGATIONS },
+  { name: "a failed decision", text: FAILED_MISSING_RESOURCE, written: FAILED_MISSING_RESOURCE },
+  { name: "an obligations record", text: OBLIGATIONS, written: OBLIGATIONS },
+  { name: "an undetermined deny", text: DENY_UNDETERMINED, written: DENY_UNDETERMINED },
+  { name: "a retained version-2 record", text: FAILED_MISSING_RESOURCE_V2, written: FAILED_MISSING_RESOURCE },
 ];
 
-const CASES = RECORDS.flatMap(({ name, text }) =>
-  ["Server", 'a"b'].map((label) => ({ name: `${name} under ${label}`, text, label })),
+const CASES = RECORDS.flatMap(({ name, text, written }) =>
+  ["Server", 'a"b'].map((label) => ({ name: `${name} under ${label}`, text, written, label })),
 );
 
 const composed = (label: string, text: string): string =>
@@ -48,20 +59,20 @@ const storedOf = (text: string, label: string) =>
 describe("the http encoders write the stored envelope's bytes (STOR-02, STOR-03, D-15)", () => {
   it.effect("W1 jsonElements yields one element equal to the parsed composed envelope", () =>
     Effect.gen(function* () {
-      for (const { name, text, label } of CASES) {
+      for (const { name, text, written, label } of CASES) {
         const stored = yield* storedOf(text, label);
         const elements = yield* jsonElements([stored]);
         assert.strictEqual(elements.length, 1, name);
-        assert.deepStrictEqual(elements[0], JSON.parse(composed(label, text)), name);
+        assert.deepStrictEqual(elements[0], JSON.parse(composed(label, written)), name);
       }
     }));
 
   it.effect("W2 recordData yields exactly the composed text", () =>
     Effect.gen(function* () {
-      for (const { name, text, label } of CASES) {
+      for (const { name, text, written, label } of CASES) {
         const stored = yield* storedOf(text, label);
         const data = yield* recordData()(stored);
-        assert.deepStrictEqual(data, Option.some(composed(label, text)), name);
+        assert.deepStrictEqual(data, Option.some(composed(label, written)), name);
       }
     }));
 });

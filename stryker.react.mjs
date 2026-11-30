@@ -1,8 +1,8 @@
 /**
  * Mutation testing for `@qadi/react`'s **decision read**, its **question
  * book**, its **hydration event projection**, its **hydration engine**, its **sweep
- * scheduler**, its **registry lease** and its **registry owner**, and nothing else in
- * that package.
+ * scheduler**, its **registry lease**, its **registry owner**, its **seed standing** and its
+ * **subject atom**, and nothing else in that package.
  *
  * `stryker.config.mjs` keeps `@qadi/react` out of the core run because the
  * package is "a thin binding over `effect/reactivity` plus render code" — and
@@ -26,6 +26,11 @@
  * what every exit of a call implies, so a surviving mutant there is a payload that trusts the wrong
  * entry or an exit left unplanned (ADR-QD-206); `SeededQuestion.ts` stays out because its survivors
  * are in the seed precedence (ADR-QD-155).
+ * `SeedStanding.ts` is the one place a seed is spent, so a surviving mutant there is a seed shown to another
+ * subject or brought back (ADR-QD-217).
+ * `SubjectAtom.ts` is the one place a registry's subject is written and recorded, so a surviving mutant there is a
+ * subject change the seed rule never sees (ADR-QD-217); its covering tests are `SubjectAtom.test.ts` and whatever
+ * else in the package reaches it.
  *
  * A separate configuration for the `vitest.dir` reason every per-package config
  * here gives: `stryker.config.mjs` pins `vitest.dir` to `packages/core`, so a
@@ -33,8 +38,8 @@
  * are `packages/react/test/DecisionOutcome.test.ts`, `QuestionBook.test.ts`,
  * `HydrationEvent.test.ts`, `HydrationPlan.test.ts`, `HydrationConformance.test.ts`,
  * `HydrationEngine.test.ts`, `HydrationPayload.test.ts`, `SweepScheduler.test.ts`,
- * `RegistryLease.test.ts` and `RegistryOwner.test.ts` (no rendering, fast), plus whatever else in the package reaches the module —
- * `perTest` coverage analysis runs only those.
+ * `RegistryLease.test.ts`, `RegistryOwner.test.ts` and `SeedStanding.test.ts` (no rendering, fast),
+ * plus whatever else in the package reaches the module — `perTest` coverage analysis runs only those.
  *
  * @type {import('@stryker-mutator/api/core').PartialStrykerOptions}
  */
@@ -71,6 +76,8 @@ export default {
     "packages/react/src/SweepScheduler.ts",
     "packages/react/src/RegistryLease.ts",
     "packages/react/src/RegistryOwner.ts",
+    "packages/react/src/SeedStanding.ts",
+    "packages/react/src/SubjectAtom.ts",
   ],
 
   thresholds: { high: 90, low: 80, break: 80 },

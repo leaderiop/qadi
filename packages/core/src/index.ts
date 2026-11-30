@@ -349,6 +349,7 @@ export {
   childrenOf,
   defaultFieldStrategy,
   denyWhen,
+  effectiveEffect,
   fieldsOf,
   foldPolicy,
   foldPolicyCases,
@@ -627,6 +628,7 @@ export type {
   ReasonChanged,
   TraceDifference,
   TracePath,
+  UndeterminedChanged,
   VerdictChanged,
 } from "./TraceDiff.ts";
 export {

@@ -390,6 +390,7 @@ justification someone had written down; nothing checked the count (CCR-QD-039).
 | `async` / `await` | `Effect.fn(function* …)` |
 | `new Promise(...)`, `.then(...)` | `Effect` |
 | `import fs from "node:fs"` | `yield* FileSystem.FileSystem` |
+| any Node built-in in `packages/*/src` (`node:path`, `node:crypto`, `"os"`, …) | an Effect platform service or a runtime-neutral API — Qadi runs on any JavaScript runtime, not only Node (`no-node-builtin-import`) |
 | `Date.now()`, `new Date()` | `yield* Clock.currentTimeMillis` / `DateTime` |
 | `performance.now()` | `Effect.timed` |
 | `crypto.randomUUID()` | the `EvaluationId` service |
@@ -547,7 +548,7 @@ an API.
 
 | Type-test file | Callable pins | Constructable pins | Why |
 | -------------- | ------------- | ------------------ | --- |
-| `packages/audit/test/AuditPortReply.tst.ts` | 2 | 0 | `AuditPortReply.Fail`, `AuditPortReply.Latch`: plain return |
+| `packages/audit/test/AuditPortReply.tst.ts` | 3 | 0 | `AuditPortReply.Fail`, `AuditPortReply.Latch`, `AuditPortReply.Held`: plain return |
 | `packages/audit/test/AuditWriteOutcome.tst.ts` | 3 | 0 | `AuditWriteOutcome.Written`, `.WriteFailed`, `.Skipped`: plain return |
 | `packages/audit/test/Retention.tst.ts` | 3 | 0 | `planPurge`: plain return |
 | `packages/core/test/Decision.tst.ts` | 0 | 7 | `new Allow`, `new Deny`: plain instance |
@@ -881,7 +882,9 @@ state-management layer of its own. The rules that keep it that way:
   `scripts/check-house-style.mjs` refuses such a read in `packages/*/src`
   outside its two budgeted files (`DecisionOutcome.ts`, and
   `SeededQuestion.ts`'s seed precedence, which chooses what the atom holds
-  rather than reading it), checked in both directions; the two doc-fence gates
+  rather than reading it), checked in both directions; `DecisionOutcome.ts`'s
+  reads include `awaitingSubject`, which marks a result as a re-check while a
+  subject change is pending, so the marker sits beside the read it feeds; the two doc-fence gates
   (`check-doc-examples.mjs`, `check-website-doc-examples.mjs`) refuse it in a
   compiled fence that imports `@qadi/react`, unless the fence says why with a
   `// qadi:raw-decision-read — <reason>` line.
@@ -925,7 +928,10 @@ state-management layer of its own. The rules that keep it that way:
   `DeveloperSignals.ts` that prints the production-instrumentation line once per
   process however many providers mount (ADR-QD-184, `MODULE_STATE_BUDGET` in §6).
   Everything else belongs to an atom set: hydration's seed lookup is a closure the
-  atom set owns (`QadiAtoms.hydrate`, ADR-QD-078) and so is this registry. Nothing
+  atom set owns (`QadiAtoms.hydrate`, ADR-QD-078) and so is this registry. The one
+  exception belongs to the registry instead: the record of the subjects a registry has
+  held is a module-scope `const` `WeakMap` keyed by the registry (`SubjectAtom.ts`,
+  ADR-QD-217), because a seed's rule is what its registry held, through any atom set. Nothing
   re-renders because a guard registered, and nothing in that file can affect what
   one renders.
 

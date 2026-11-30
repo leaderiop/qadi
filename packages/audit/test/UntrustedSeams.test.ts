@@ -237,7 +237,7 @@ describe("the audit row per policy: refuse (KEYP-05, D-11)", () => {
 
   it("A12 record 5 and record null -> Malformed", () => {
     const message =
-      'Expected { readonly "_tag": "Decision", readonly "version": 2, ... } | { readonly "_tag": "Obligations", readonly "version": 2, ... }';
+      'Expected { readonly "_tag": "Decision", ... } | { readonly "_tag": "Obligations", ... }';
     for (const record of [5, null]) {
       assert.deepStrictEqual(rowRefusalOf({ ...row(0), record }), DecodeRefusal.Malformed({ message }));
     }
@@ -254,10 +254,10 @@ describe("the audit row per policy: refuse (KEYP-05, D-11)", () => {
     });
   });
 
-  it("A8 a deep unknown key and version 3 inside the row record -> UnsupportedVersion carrying 3 (D-20)", () => {
-    const refusal = rowRefusalOf(rowWithRecord(recordWith({ traceparent: nested(OVER), version: 3 })));
+  it("A8 a deep unknown key and version 4 inside the row record -> UnsupportedVersion carrying 4 (D-20)", () => {
+    const refusal = rowRefusalOf(rowWithRecord(recordWith({ traceparent: nested(OVER), version: 4 })));
     assert.strictEqual(refusal?._tag, "UnsupportedVersion");
-    assert.strictEqual(refusal?._tag === "UnsupportedVersion" ? refusal.version : undefined, 3);
+    assert.strictEqual(refusal?._tag === "UnsupportedVersion" ? refusal.version : undefined, 4);
   });
 });
 

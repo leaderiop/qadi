@@ -24,13 +24,15 @@ test("the old backlog-effect-plus-live shape is not a Source", () => {
 });
 
 // ARCH-60 moved the prelude's rules into core's `decodeDecisionStream`; the
-// adapter's exported signature is what it was.
+// adapter's exported signature is what it was, plus `capacity`, which it checks
+// and passes through to core.
 test("sourceFromEventSource's options and result: onMalformed receives core's DecodeRefusal", () => {
   expect(sourceFromEventSource).type.toBe<
     (options: {
       readonly url: string;
       readonly withCredentials?: boolean;
       readonly syncTimeout?: Duration.Input;
+      readonly capacity?: number;
       readonly open?: (url: string, withCredentials: boolean) => DecisionEventSource;
       readonly onMalformed?: (frame: string, refusal: DecodeRefusal) => void;
       readonly onDisconnect?: () => void;

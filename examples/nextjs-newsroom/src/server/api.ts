@@ -67,8 +67,8 @@ const json = (body: unknown) =>
  * question, **refuses one about any subject but the cookie's** (403), refuses one
  * the policies below cannot ask (404), reads the port through the same traced,
  * counted path an evaluation uses, and answers a store outage with a 503 that
- * carries no cause — never as `"Unknown"`, which a `not(...)` would turn into a
- * grant (INV-QD-006). Identity is `subjects` above, the cookie and nothing else.
+ * carries no cause — never as `"Unknown"`, which would refuse like an
+ * unanswered question when an outage has to fail (INV-QD-006). Identity is `subjects` above, the cookie and nothing else.
  *
  * **Unguarded, and said so.** There is no permission to require: every visitor,
  * anonymous included, may ask the server about *themselves*, because that is what

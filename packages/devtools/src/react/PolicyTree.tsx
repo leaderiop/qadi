@@ -79,6 +79,11 @@ export const PolicyTree: FC<PolicyTreeProps> = ({ node, showStatus, depth = 0 })
       {showStatus && node.reason !== undefined ? (
         <span style={{ ...muted, marginLeft: 6 }}>— {node.reason}</span>
       ) : null}
+      {showStatus && node.undetermined ? (
+        <span style={{ ...muted, marginLeft: 6 }} data-undetermined="true">
+          could not be established
+        </span>
+      ) : null}
       {node.restrictsFields === undefined ? null : (
         <span style={{ ...muted, marginLeft: 6 }}>
           exposing only {node.restrictsFields.join(", ")}

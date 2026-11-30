@@ -4,7 +4,7 @@ import * as Schema from "effect/Schema";
 import * as FastCheck from "fast-check";
 import { makeSubjectId } from "../src/Identity.ts";
 import * as M from "../src/Matcher.ts";
-import { chain, matcherArbitrary } from "./helpers.ts";
+import { chain, matcherArbitrary, sparseArray } from "./helpers.ts";
 import {
   compareLabels,
   isSecurityLabel,
@@ -184,10 +184,11 @@ describe("matchers", () => {
   });
 });
 
-// What `judgeMatcher` reports, beyond whether a matcher held (ARCH-08 D-08-b).
+// What `judgeMatcher` reports, beyond whether a matcher held (ARCH-08).
 // The primitive comparisons' verdicts are `Compare.ts`'s and are pinned in
 // `Compare.test.ts` over every operand class; these pin what the structural
-// arms add on top: their own absence and shape, never an inner one.
+// arms add on top: their own absence and shape, and an inner open verdict
+// carried out.
 describe("judgeMatcher: the verdict a matcher reports (BEH-QD-305)", () => {
   it("evaluateMatcher is exactly whether judgeMatcher's verdict holds", () => {
     const matchers = FastCheck.sample(matcherArbitrary(3), { numRuns: 200, seed: 7 });
@@ -197,6 +198,59 @@ describe("judgeMatcher: the verdict a matcher reports (BEH-QD-305)", () => {
         assert.strictEqual(run(matcher, value), judge(matcher, value) === "Held", JSON.stringify(matcher));
       }
     }
+  });
+
+  it("a composite's verdict is the rule over its elements, for every nesting and value", () => {
+    const open = (verdict: M.Verdict): boolean => verdict === "ReferenceAbsent" || verdict === "Incomparable";
+    // The inner verdict as the composite reads it: an open one carries out, and `ValueAbsent` is an answer.
+    const answered = (verdict: M.Verdict): M.Verdict => (open(verdict) || verdict === "Held" ? verdict : "NotHeld");
+    const firstOpen = (verdicts: ReadonlyArray<M.Verdict>): M.Verdict | undefined => verdicts.find(open);
+    const referenceComposite = (matcher: M.Matcher, value: unknown): M.Verdict => {
+      if (
+        matcher._tag !== "FieldMatch" &&
+        matcher._tag !== "SomeMatch" &&
+        matcher._tag !== "EveryMatch" &&
+        matcher._tag !== "Size"
+      ) {
+        return judge(matcher, value);
+      }
+      if (value === undefined) return "ValueAbsent";
+      const inner = (v: unknown): M.Verdict => referenceComposite(matcher.matcher, v);
+      if (matcher._tag === "FieldMatch") {
+        if (typeof value !== "object" || value === null) return "Incomparable";
+        return answered(inner(Object.hasOwn(value, matcher.field) ? Reflect.get(value, matcher.field) : undefined));
+      }
+      if (matcher._tag === "Size") {
+        if (typeof value !== "string" && !Array.isArray(value)) return "Incomparable";
+        return answered(inner(value.length));
+      }
+      if (!Array.isArray(value)) return "Incomparable";
+      const verdicts = value.map(inner);
+      if (matcher._tag === "SomeMatch") {
+        return verdicts.includes("Held") ? "Held" : (firstOpen(verdicts) ?? "NotHeld");
+      }
+      // `everyMatch`: an established non-holding element decides before any open one does.
+      return verdicts.some((v) => !open(v) && v !== "Held") ? "NotHeld" : (firstOpen(verdicts) ?? "Held");
+    };
+    const elements: ReadonlyArray<unknown> = [4, 1, null, "3", undefined, { a: 4 }, { a: 1 }, { a: null }, {}];
+    const arrays: ReadonlyArray<unknown> = [
+      [],
+      ...elements.map((e) => [e]),
+      ...elements.flatMap((e) => elements.map((f) => [e, f])),
+    ];
+    const values: ReadonlyArray<unknown> = [...elements, ...arrays, "abc", 42, true];
+    const matchers = FastCheck.sample(matcherArbitrary(3), { numRuns: 300, seed: 11 });
+    const seen = new Set<M.Verdict>();
+    for (const matcher of matchers) {
+      for (const value of values) {
+        const verdict = judge(matcher, value);
+        assert.strictEqual(verdict, referenceComposite(matcher, value), `${JSON.stringify(matcher)} over ${JSON.stringify(value)}`);
+        assert.strictEqual(run(matcher, value), verdict === "Held", JSON.stringify(matcher));
+        if (matcher._tag !== "Eq" && matcher._tag !== "Neq") seen.add(verdict);
+      }
+    }
+    // Not vacuous: the draws reach every verdict, the two open ones included.
+    assert.sameMembers([...seen], ["Held", "NotHeld", "ValueAbsent", "ReferenceAbsent", "Incomparable"]);
   });
 
   it("a leaf reports the comparison's verdict, from Compare.ts", () => {
@@ -226,19 +280,106 @@ describe("judgeMatcher: the verdict a matcher reports (BEH-QD-305)", () => {
     assert.strictEqual(judge(M.contains("ell"), "hello"), "Held");
   });
 
-  it("a composite reports its own absence and shape, never its inner matcher's", () => {
+  it("a composite reports its own absence and shape, and carries an inner open verdict out", () => {
     const inner = M.eq(M.subject("missing"));
     for (const composite of [M.fieldMatch("f", inner), M.someMatch(inner), M.everyMatch(inner), M.size(inner)]) {
       assert.strictEqual(judge(composite, undefined), "ValueAbsent", composite._tag);
       assert.strictEqual(judge(composite, 42), "Incomparable", composite._tag);
     }
-    // The inner reference is absent, but the composite only says it did not hold.
-    assert.strictEqual(judge(M.fieldMatch("f", inner), { f: "x" }), "NotHeld");
-    assert.strictEqual(judge(M.someMatch(inner), ["x"]), "NotHeld");
-    assert.strictEqual(judge(M.size(inner), "abc"), "NotHeld");
-    // `everyMatch` over an empty array is vacuously held, whatever the inner matcher.
+    // The inner reference is absent, and the composite says so rather than that it did not hold.
+    assert.strictEqual(judge(M.fieldMatch("f", inner), { f: "x" }), "ReferenceAbsent");
+    assert.strictEqual(judge(M.someMatch(inner), ["x"]), "ReferenceAbsent");
+    assert.strictEqual(judge(M.size(inner), "abc"), "ReferenceAbsent");
+    // `everyMatch` over an empty array is vacuously held, and `someMatch` over one is not, whatever the inner matcher.
     assert.strictEqual(judge(M.everyMatch(inner), []), "Held");
+    assert.strictEqual(judge(M.someMatch(inner), []), "NotHeld");
     assert.strictEqual(judge(M.fieldMatch("f", M.eq(M.literal("x"))), { f: "x" }), "Held");
+  });
+});
+
+describe("a hole in a sparse array is not an element", () => {
+  // `Array.prototype.some` and `.every` skip a hole, and so does the verdict loop. An explicit
+  // `undefined` is an element, and a missing one.
+  it("everyMatch holds over holes, and over an array whose other elements hold", () => {
+    assert.strictEqual(judge(M.everyMatch(M.gte(3)), sparseArray(2, [[1, 4]])), "Held");
+    assert.strictEqual(judge(M.everyMatch(M.gte(3)), sparseArray(2)), "Held");
+    assert.strictEqual(judge(M.everyMatch(M.gte(3)), sparseArray(3, [[0, 4], [2, 1]])), "NotHeld");
+  });
+
+  it("someMatch holds past a hole, and does not hold over holes alone", () => {
+    assert.strictEqual(judge(M.someMatch(M.gte(3)), sparseArray(2, [[1, 4]])), "Held");
+    assert.strictEqual(judge(M.someMatch(M.gte(3)), sparseArray(2)), "NotHeld");
+  });
+
+  it("an explicit undefined is still a missing element", () => {
+    assert.strictEqual(judge(M.everyMatch(M.gte(3)), [undefined, 4]), "NotHeld");
+    assert.strictEqual(judge(M.someMatch(M.gte(3)), [undefined, 4]), "Held");
+  });
+});
+
+describe("a composite judges each element of an array once", () => {
+  // The reference an element is compared against is read when the element is judged, so a
+  // reader that counts those reads sees how many elements a composite looked at. This leans on
+  // `Eq` resolving its reference once per element; the cases further down count the reads of the
+  // elements themselves, which does not.
+  const readsOver = (matcher: (inner: M.Matcher) => M.Matcher, elements: ReadonlyArray<unknown>) => {
+    let reads = 0;
+    const subject = {
+      get tier() {
+        reads += 1;
+        return 1;
+      },
+    };
+    const verdict = M.judgeMatcher(matcher(M.eq(M.subject("tier"))), elements, { ...ctx, subject });
+    return { verdict, reads };
+  };
+
+  it("someMatch judges every element and no more when none holds", () => {
+    assert.deepStrictEqual(readsOver(M.someMatch, [2, 3, 4]), { verdict: "NotHeld", reads: 3 });
+    assert.deepStrictEqual(readsOver(M.someMatch, []), { verdict: "NotHeld", reads: 0 });
+  });
+
+  it("someMatch stops at the first element that holds", () => {
+    assert.deepStrictEqual(readsOver(M.someMatch, [2, 1, 3]), { verdict: "Held", reads: 2 });
+  });
+
+  it("everyMatch judges every element and no more when all hold", () => {
+    assert.deepStrictEqual(readsOver(M.everyMatch, [1, 1, 1]), { verdict: "Held", reads: 3 });
+  });
+
+  it("everyMatch stops at the first established element that does not hold", () => {
+    assert.deepStrictEqual(readsOver(M.everyMatch, [1, 2, 1]), { verdict: "NotHeld", reads: 2 });
+  });
+});
+
+describe("an open element does not stop the scan of an array", () => {
+  // An element whose `v` is read when it is judged, so the reads are how far the scan went.
+  const scan = (matcher: (inner: M.Matcher) => M.Matcher, values: ReadonlyArray<unknown>) => {
+    let reads = 0;
+    const elements = values.map((v) => ({
+      get v() {
+        reads += 1;
+        return v;
+      },
+    }));
+    const verdict = judge(matcher(M.fieldMatch("v", M.gte(3))), elements);
+    return { verdict, reads };
+  };
+
+  it("someMatch goes on past an Incomparable element and holds at a later one", () => {
+    assert.deepStrictEqual(scan(M.someMatch, ["x", 4, 5]), { verdict: "Held", reads: 2 });
+  });
+
+  it("someMatch past an open element with none holding reads them all and reports the open one", () => {
+    assert.deepStrictEqual(scan(M.someMatch, ["x", 1, 2]), { verdict: "Incomparable", reads: 3 });
+  });
+
+  it("everyMatch goes on past an Incomparable element and stops at a later one that does not hold", () => {
+    assert.deepStrictEqual(scan(M.everyMatch, ["x", 4, 1, 5]), { verdict: "NotHeld", reads: 3 });
+  });
+
+  it("everyMatch past an open element with all the rest holding reads them all and reports the open one", () => {
+    assert.deepStrictEqual(scan(M.everyMatch, ["x", 4, 5]), { verdict: "Incomparable", reads: 3 });
   });
 });
 
@@ -455,7 +596,7 @@ describe("getByPath / fieldMatch refuse the prototype chain", () => {
     // ordinary "field absent" case — only for names that resolve on the
     // prototype chain. A missing own field reaches the inner matcher as
     // `undefined`, which no matcher accepts (INV-QD-092), so the composite does
-    // not hold — and says `NotHeld`, not the inner `ValueAbsent` (D-08-b). The
+    // not hold — and says `NotHeld`, not the inner `ValueAbsent`, which is an answer. The
     // prototype case is the one that must not hold: `constructor` would
     // resolve `Object.prototype.constructor`, which `exists()` accepts.
     assert.strictEqual(judge(M.fieldMatch("missing", M.exists()), { a: 1 }), "NotHeld");

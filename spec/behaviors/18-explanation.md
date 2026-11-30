@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-18                                    |
-> | Revision       | 1.12                                            |
+> | Revision       | 1.15                                            |
 > | Effective Date | 2026-10-07                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.12 (2026-11-16): BEH-QD-593: a tag outside the union now throws a TypeError, not Match's absurd error; the class is not to be relied on (ARCH-98, review iteration 2 IN-01)<br>1.11 (2026-11-16): BEH-QD-593: a tag outside the union throws before any child's arm runs (ARCH-98, review iteration 1 IN-02)<br>1.10 (2026-11-16): BEH-QD-593 and BEH-QD-595: foldTrace reads the arity record; renderTrace and diffTraces read no arity (ARCH-98, CCR-QD-442)<br>1.9 (2026-11-14): BEH-QD-542: explain reads literals through valueLabel; an unwalkable list is the fixed words (ARCH-88, CCR-QD-432)<br>1.8 (2026-11-14): BEH-QD-542: a literal with no JSON form is explained by a fixed rule, and never throws (ARCH-88, CCR-QD-432)<br>1.7 (2026-10-07): BEH-QD-144 — `renderTrace` is stack-safe and caps indentation (`indentLimit`); BEH-QD-319 added — `foldAligned` and `foldTrace` (ADR-QD-101, CCR-QD-191)<br>1.6 (2026-10-07): BEH-QD-303 gains `foldExplanationCases`, `ExplanationCases` and `RowResult`; `explain` and `renderExplanation` fold case-wise (ADR-QD-090 amendment, CCR-QD-190)<br>1.5 (2026-10-06): BEH-QD-139 — a `fieldStrategy` or `combining` outside its closed union MUST appear verbatim with what it is evaluated as; BEH-QD-141 — `renderExplanation` MUST NOT throw on one; BEH-QD-137 — an empty `All` carrying one is not atomic (ADR-QD-092 amendment, CCR-QD-183)<br>1.4 (2026-10-04): BEH-QD-141 — `explain` and `renderExplanation` MUST NOT exhaust the call stack, matchers included; BEH-QD-303 added (`foldExplanation`) (ADR-QD-090, CCR-QD-170)<br>1.3 (2026-09-07): BEH-QD-139 gains an explicit requirement that `fieldStrategy` and `HasRelationship.depth` appear when non-default; `depth` was missing from the rendering entirely (INV-QD-031, issue 45, CCR-QD-114)<br>1.2 (2026-08-23): BEH-QD-137 — a rendering denotes exactly one policy; composite children are parenthesised (ADR-QD-042, INV-QD-031, CCR-QD-057)<br>1.1 (2026-08-23): BEH-QD-144 — `renderTrace`, the decision-side counterpart to `renderExplanation` (ADR-QD-039, CCR-QD-053)<br>1.0 (2026-07-26): Initial release (CCR-QD-028) |
+> | Change History | 1.15 (2026-11-27): BEH-QD-838: the negation sentence states that it does not allow when its operand cannot be established (ADR-QD-215, CCR-QD-494)<br>1.14 (2026-11-27): BEH-QD-838: the explanation and the inspector show a deny row that cannot be established; BEH-QD-139's rule-table example restated (ADR-QD-214, CCR-QD-493)<br>1.13 (2026-11-27): BEH-QD-141 extends rendering totality to a rule effect and a leaf scope; BEH-QD-319 says a position's effect is the effect the row is evaluated as (ADR-QD-213, CCR-QD-492)<br>1.12 (2026-11-16): BEH-QD-593: a tag outside the union now throws a TypeError, not Match's absurd error; the class is not to be relied on (ARCH-98, review iteration 2 IN-01)<br>1.11 (2026-11-16): BEH-QD-593: a tag outside the union throws before any child's arm runs (ARCH-98, review iteration 1 IN-02)<br>1.10 (2026-11-16): BEH-QD-593 and BEH-QD-595: foldTrace reads the arity record; renderTrace and diffTraces read no arity (ARCH-98, CCR-QD-442)<br>1.9 (2026-11-14): BEH-QD-542: explain reads literals through valueLabel; an unwalkable list is the fixed words (ARCH-88, CCR-QD-432)<br>1.8 (2026-11-14): BEH-QD-542: a literal with no JSON form is explained by a fixed rule, and never throws (ARCH-88, CCR-QD-432)<br>1.7 (2026-10-07): BEH-QD-144 — `renderTrace` is stack-safe and caps indentation (`indentLimit`); BEH-QD-319 added — `foldAligned` and `foldTrace` (ADR-QD-101, CCR-QD-191)<br>1.6 (2026-10-07): BEH-QD-303 gains `foldExplanationCases`, `ExplanationCases` and `RowResult`; `explain` and `renderExplanation` fold case-wise (ADR-QD-090 amendment, CCR-QD-190)<br>1.5 (2026-10-06): BEH-QD-139 — a `fieldStrategy` or `combining` outside its closed union MUST appear verbatim with what it is evaluated as; BEH-QD-141 — `renderExplanation` MUST NOT throw on one; BEH-QD-137 — an empty `All` carrying one is not atomic (ADR-QD-092 amendment, CCR-QD-183)<br>1.4 (2026-10-04): BEH-QD-141 — `explain` and `renderExplanation` MUST NOT exhaust the call stack, matchers included; BEH-QD-303 added (`foldExplanation`) (ADR-QD-090, CCR-QD-170)<br>1.3 (2026-09-07): BEH-QD-139 gains an explicit requirement that `fieldStrategy` and `HasRelationship.depth` appear when non-default; `depth` was missing from the rendering entirely (INV-QD-031, issue 45, CCR-QD-114)<br>1.2 (2026-08-23): BEH-QD-137 — a rendering denotes exactly one policy; composite children are parenthesised (ADR-QD-042, INV-QD-031, CCR-QD-057)<br>1.1 (2026-08-23): BEH-QD-144 — `renderTrace`, the decision-side counterpart to `renderExplanation` (ADR-QD-039, CCR-QD-053)<br>1.0 (2026-07-26): Initial release (CCR-QD-028) |
 
 _Previous: [17 — Concurrent Evaluation](./17-concurrency.md)_
 
@@ -154,7 +154,8 @@ allOf([a, b], { fieldStrategy: "Xor" })
 
 rules([permitWhen(a), denyWhen(b)], { combining: "toString" })
   → a rule table where the combining algorithm "toString" is outside the closed
-    union and is evaluated under DenyOverrides, so any applying deny row wins:
+    union and is evaluated under DenyOverrides, so any applying deny row wins,
+    and a deny row whose condition cannot be established applies:
     [0] permit when …; [1] deny when …
 ```
 
@@ -194,8 +195,17 @@ REQUIREMENT: Every `Policy` variant, every `Matcher` and every `ValueRef` MUST
 REQUIREMENT: `explain` MUST NOT fail and MUST NOT refuse a policy.
              `renderExplanation` MUST NOT throw for any explanation `explain`
              returns — including one built from a policy assembled in code
-             whose `fieldStrategy` or `combining` is outside its closed union.
+             whose `fieldStrategy`, `combining`, a rule's `effect` or a leaf's
+             `scope` is outside its closed union.
 ```
+
+> **Extended in CCR-QD-492.** The totality requirement covers a rule `effect` and
+> a leaf `scope` too. A rule whose `effect` is outside `"Permit" | "Deny"` is
+> rendered with the written value and the effect it is evaluated as (`Deny`), and
+> a history or signature leaf whose `scope` is outside `"Resource" | "Any"` with
+> the written value and the `"Resource"` reading, neither throwing for a
+> non-string value.
+> [ADR-QD-213](../decisions/213-a-closed-union-policy-field-read-in-process-fails-closed.md)
 
 > **Extended in CCR-QD-183.** `explain` itself never threw on such a policy;
 > `renderExplanation` did, through a `Match.exhaustive` over the closed union,
@@ -430,7 +440,7 @@ export interface AlignedNode {
   readonly explanation: Explanation;
   readonly trace: Trace | undefined;
   readonly key: string;
-  readonly effect: Row["effect"] | undefined;
+  readonly effect: RuleEffect | undefined;
 }
 
 export const foldAligned: <R>(
@@ -464,8 +474,9 @@ REQUIREMENT: `foldAligned` MUST call `combine` once per position of the explanat
 REQUIREMENT: A position's `trace` MUST be the `i`th child of its parent's trace, and
              `undefined` when the parent has no `i`th child or has no trace. Its `key`
              MUST equal `tracePathKey` of the path that reaches it, and its `effect`
-             MUST be the row's effect for a `Table` row's condition and `undefined`
-             elsewhere.
+             MUST be the effect the row is evaluated as (`effectiveEffect` of the
+             row's effect) for a `Table` row's condition and `undefined` elsewhere.
+             The written value stays on the explanation's row.
 ```
 
 ```
@@ -543,6 +554,59 @@ reads an arity and a leaf's foreign children are shown and compared, where `fold
 drops them (BEH-QD-593; ADR-QD-164 says why a shared fold fits neither). Pinned by
 `PolicyArity.test.ts`, which renders and diffs a node carrying three children under each of
 the 16 tags, and by `TraceShape.test.ts` on the fold's side.
+
+## BEH-QD-838: The explanation and the inspector show a deny row that cannot be established
+
+> **See:** [ADR-QD-214](../decisions/214-a-deny-rule-that-cannot-get-an-answer-refuses.md),
+> [ADR-QD-215](../decisions/215-not-and-a-composite-matcher-keep-an-open-answer-open.md)
+> **Invariant:** [INV-QD-446](../invariants.md#inv-qd-446-a-deny-row-whose-condition-cannot-be-established-refuses-in-every-reader),
+> [INV-QD-031](../invariants.md#inv-qd-031-a-rendered-explanation-denotes-exactly-one-policy)
+
+```
+REQUIREMENT: The sentence of a rule table with at least one row evaluated as `Deny`
+             MUST say `, and a deny row whose condition cannot be established
+             applies` after its combining text. A table with no such row, and an
+             empty table, MUST read as before.
+```
+
+`explain` takes no subject and no trace, so its static rendering cannot say which
+row was marked; it states the rule the table is walked under, because a rendering
+that kept the old sentence would describe a policy the evaluator no longer runs
+([INV-QD-031](../invariants.md#inv-qd-031-a-rendered-explanation-denotes-exactly-one-policy)).
+The sentence is chosen by the row's evaluated effect, so a row whose written effect is
+outside the union, which is evaluated as `Deny`, earns it too. Leaf sentences do not
+change: they already say what could not be confirmed.
+
+```
+REQUIREMENT: `InspectNode.undetermined` MUST be true exactly when the aligned node's
+             trace is a denial carrying the `undetermined` mark, and MUST be read from
+             that field, never from the reason text. `NodeStatus` stays
+             `Allowed | Denied | NeverResolved`: an undetermined denial is a denial.
+```
+
+A node with no trace, an allow and an established denial each read `undetermined:
+false`. `PolicyTree` shows `could not be established` beside a marked denied node when
+statuses are shown, and `renderTrace` and the What-If table word the same mark
+(`UndeterminedChanged`, in `TraceDiff.ts`). A reviewer who read a refusal that could not be
+established as a refusal that was decided would conclude the policy answered a question
+nobody could answer; the field is how the inspector tells them apart without parsing
+a sentence that may be reworded.
+
+```
+REQUIREMENT: The sentence of a negation MUST read `does not hold that <operand>,
+             and does not allow when that cannot be established`, whatever its
+             operand is. `renderTrace` and `diffTraces` MUST read a marked `Not`
+             node as any other marked denial, with no new member.
+```
+
+> **Amended 2026-11-27 (ADR-QD-215, CCR-QD-494).** A `Not` over a denial that could not be
+> established now denies and carries the mark
+> ([BEH-QD-840](./15-rules.md#beh-qd-840-a-negation-of-a-condition-that-cannot-be-established-refuses)),
+> so the aligned `Not` node reads `undetermined` through the field above. The clause is
+> unconditional because `explain` takes no subject and no trace and cannot know whether
+> any operand cannot be established; a rendering that said a negated condition holds
+> whenever its operand does not would describe a policy the evaluator no longer runs
+> ([INV-QD-031](../invariants.md#inv-qd-031-a-rendered-explanation-denotes-exactly-one-policy)).
 
 ---
 

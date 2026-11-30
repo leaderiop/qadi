@@ -76,12 +76,14 @@ Both read through one port, `DecisionHistory.hasActed`, which answers a
 </svg>
 
 That third value is why `hasNotActed` is its own variant rather than
-`not(hasActed(e))`. `not` inverts a decision — so under `"Unknown"`, where
-`hasActed` denies, `not(hasActed(e))` would **allow**, from a port nobody
-wired. `hasNotActed` denies instead. This is the one rule in the spec that's
-a security property rather than a modelling preference, which is why it's a
-distinct policy variant and not a derived one — a comment doesn't hold it,
-the schema does.
+`not(hasActed(e))`. Under `"Unknown"`, `hasActed(e)`, `hasNotActed(e)` and
+`not(hasActed(e))` all refuse: `not` keeps a refusal that could not be
+established as a refusal, so an unwired port grants under none of them.
+`hasNotActed` is still required, because its trace and its reason name the
+negative question ("has not done e"). The negated form says something else once
+a store answers, and its refusal names no question at all. That makes it a
+distinct policy variant and not a derived one, and the schema holds it where a
+comment would not.
 
 `scope` picks the question's breadth: `"Resource"` (the default) asks about
 this subject, this event, *this resource*; `"Any"` asks *ever*. Brewer–Nash
@@ -102,9 +104,10 @@ const withinWall = (conflictClass: string): Policy =>
   ]);
 ```
 
-The first branch has to be `hasNotActed`, never `not(hasActed(…))` — with no
-store wired, the negated form would grant access to every company in the
-class, which is exactly what Chinese Wall forbids.
+The first branch stays `hasNotActed`, not `not(hasActed(…))`: the two read the
+same once a store answers, but the negated form's refusal under an unwired
+store names no question, where `hasNotActed`'s trace says which one went
+unanswered.
 
 A store that **is** wired but unreachable fails with
 `DecisionHistoryUnavailable` rather than answering `"Unknown"` — an outage is

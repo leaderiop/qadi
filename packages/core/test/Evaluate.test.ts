@@ -246,16 +246,15 @@ describe("leaf policies", () => {
       }
     }).pipe(Effect.provide(testLayer(subjectWith({})))));
 
-  it.effect("a composite over an unresolved reference still reads 'did not match'", () =>
+  it.effect("a composite over an unresolved reference reads 'has no reference value to compare against'", () =>
     Effect.gen(function* () {
-      // `someMatch` reports only whether its inner matcher held for some
-      // element, never why it did not (D-08-b): the known imprecision the bare
-      // `Neq` sentence above does not extend to.
+      // `someMatch` carries its inner matcher's absent reference out, so the reason is
+      // the bare `Neq` sentence above, naming the leaf's attribute and not the reference.
       const policy = P.hasAttribute("tags", M.someMatch(M.eq(M.subject("missing"))));
       const d = yield* evaluate(policy);
       assert.isFalse(isAllowed(d));
       if (d._tag !== "Deny") return;
-      assert.strictEqual(d.reason, "subject attribute 'tags' did not match");
+      assert.strictEqual(d.reason, "subject attribute 'tags' has no reference value to compare against");
     }).pipe(Effect.provide(testLayer(subjectWith({ attributes: { tags: ["a", "b"] } })))));
 
   it.effect("A PRESENT-BUT-UNDEFINED VALUE IS STILL 'has no value'", () =>
@@ -1875,17 +1874,22 @@ describe("decision history", () => {
       assert.strictEqual(notActed.reason, "no history is available for 'raised'");
     }).pipe(Effect.provide(testLayer(clerk, { DecisionHistory: DecisionHistoryUnknown }))));
 
-  it.effect("hasNotActed is NOT not(hasActed) — the difference is a grant", () =>
+  it.effect("hasNotActed is not not(hasActed) — both refuse under an unwired port, with their own nodes and reasons", () =>
     Effect.gen(function* () {
-      // The single most important assertion about this port. `not` inverts a
-      // decision, so under an unwired port — where `hasActed` denies —
-      // `not(hasActed(e))` ALLOWS. `hasNotActed` denies. Anyone "simplifying"
-      // one into the other opens the door this enabler exists to close.
+      // `hasNotActed` is the negative question's own node, so its trace and reason
+      // name what was asked. Under an unwired port `hasActed` cannot be answered, so
+      // `not` keeps that refusal (ADR-QD-215) and both refuse: neither is a way back
+      // to "unknown means allow". They stay different nodes, so anyone "simplifying"
+      // one into the other changes the trace a reader sees.
       const viaNot = yield* evaluate(P.not(P.hasActed("raised")), invoice);
       const viaVariant = yield* evaluate(P.hasNotActed("raised"), invoice);
 
-      assert.isTrue(isAllowed(viaNot), "not(hasActed) allows under an unwired port");
+      assert.isFalse(isAllowed(viaNot), "not(hasActed) denies under an unwired port");
       assert.isFalse(isAllowed(viaVariant), "hasNotActed denies under an unwired port");
+      assert.strictEqual(viaNot.trace.policyTag, "Not");
+      assert.strictEqual(viaNot.trace.reason, "negated policy could not be established");
+      assert.strictEqual(viaVariant.trace.policyTag, "HasNotActed");
+      assert.strictEqual(viaVariant.trace.reason, "no history is available for 'raised'");
     }).pipe(Effect.provide(testLayer(clerk))));
 
   it.effect("scope Any asks without a resource and needs none", () =>
@@ -2004,8 +2008,9 @@ describe("decision history", () => {
 
   it.effect("an unwired port seals every wall rather than opening it", () =>
     Effect.gen(function* () {
-      // The failure `not(hasActed(...))` would have produced: with no store,
-      // the first branch would allow and the analyst would reach every company.
+      // The failure `not(hasActed(...))` used to produce: with no store, the first
+      // branch would allow and the analyst would reach every company. `not` now refuses
+      // there too (ADR-QD-215), but `hasNotActed` is the spelling that names the question.
       const withinWall = P.anyOf([
         P.hasNotActed("oil", { scope: "Any" }),
         P.hasActed("oil", { scope: "Resource" }),

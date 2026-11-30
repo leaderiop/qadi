@@ -117,6 +117,20 @@ What a rule's condition actually answers: *this row applies*, not *this is
 permitted*. So inside a `Deny` row, an allowing condition produces a
 refusal. See [Rule Tables](/docs/concepts/rule-tables/).
 
+### Undetermined
+
+A denial whose condition could not be established, as opposed to one whose
+condition was answered *false*: a relationship or history nothing could answer
+(no resolver wired, or an answer of `"Unknown"`), a reference that resolved to
+nothing, or a value with no order against the bound. A trace marks it with
+`undetermined: true`, and inside a rule table a `Deny` row that is undetermined
+*applies*, so the table refuses. A missing attribute and nothing on file are
+answers and are not undetermined. `not(...)` over an undetermined denial is
+undetermined too, so it refuses, marked, and a composite matcher (`fieldMatch`,
+`someMatch`, `everyMatch`, `size`) carries an inner absent reference or
+incomparable value out as its own answer. See
+[Rule Tables](/docs/concepts/rule-tables/).
+
 ### Combining algorithm
 
 How a rule table resolves the rows that applied: `FirstApplicable`,

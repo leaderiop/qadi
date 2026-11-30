@@ -129,6 +129,46 @@ describe("AuditPortReply through AuditTrailPortTest", () => {
       assert.deepStrictEqual(written(), []);
     }));
 
+  it.effect("Held opens started when the call starts, then answers Ok once release opens", () =>
+    Effect.gen(function* () {
+      const entry = yield* encodeAuditEntry(decisionRecord());
+      const started = yield* Latch.make();
+      const release = yield* Latch.make();
+      const { layer, written } = AuditTrailPortTest({
+        write: () => AuditPortReply.Held({ started, release }),
+      });
+
+      assert.isFalse(Latch.isOpen(started));
+      const fiber = yield* Effect.forkChild(AuditTrailPort.write(entry).pipe(Effect.provide(layer)));
+      yield* started.await;
+      yield* TestClock.adjust("1 hour");
+      assert.isUndefined(fiber.pollUnsafe());
+      assert.deepStrictEqual(written(), []);
+      yield* release.open;
+      yield* Fiber.join(fiber);
+      assert.deepStrictEqual(written(), [entry]);
+    }));
+
+  it.effect("HeldUninterruptibly opens started, and a deadline waits for release before it answers", () =>
+    Effect.gen(function* () {
+      const entry = yield* encodeAuditEntry(decisionRecord());
+      const started = yield* Latch.make();
+      const release = yield* Latch.make();
+      const { layer, written } = AuditTrailPortTest({
+        write: () => AuditPortReply.HeldUninterruptibly({ started, release }),
+      });
+
+      const fiber = yield* Effect.forkChild(
+        Effect.timeoutOption(AuditTrailPort.write(entry).pipe(Effect.provide(layer)), "1 second"),
+      );
+      yield* started.await;
+      yield* TestClock.adjust("1 hour");
+      assert.isUndefined(fiber.pollUnsafe());
+      yield* release.open;
+      assert.isTrue(Option.isNone(yield* Fiber.join(fiber)));
+      assert.deepStrictEqual(written(), [entry]);
+    }));
+
   it.effect("call counts 0, 1, 2 across three writes; calls() logs every mode, written() only Ok", () =>
     Effect.gen(function* () {
       const a = yield* encodeAuditEntry(decisionRecord({ evaluationId: "a" }));

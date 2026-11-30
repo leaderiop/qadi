@@ -108,8 +108,8 @@ export const disagreeing = {
 /** An entry whose policy is nested past the structural bound. */
 export const tooDeep = (evaluationId: string) => ({ ...good(evaluationId), policy: deepPolicy(OVER) });
 
-/** A version-2 payload for the subject `u1`. */
-export const envelope = (entries: ReadonlyArray<unknown>) => ({ version: 2, subjectId: "u1", entries });
+/** A version-3 payload for the subject `u1`. */
+export const envelope = (entries: ReadonlyArray<unknown>) => ({ version: 3, subjectId: "u1", entries });
 
 /** The entries a payload carries, as the caller handed them: none unless `entries` is an array. */
 export const entriesOf = (payload: unknown): ReadonlyArray<unknown> =>

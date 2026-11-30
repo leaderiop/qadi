@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-MOD-09                                    |
-> | Revision       | 1.1                                            |
+> | Revision       | 1.3                                            |
 > | Effective Date | 2026-07-26                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Planning — Model Adoption                      |
-> | Change History | 1.1 (2026-07-26): Deny rows and ordering closed by E3 (CCR-QD-019)<br>1.0 (2026-07-26): Initial release (CCR-QD-007) |
+> | Change History | 1.3 (2026-11-27): the negation consequence restated: not(hasRelationship("banned")) under an unwired resolver refuses, marked (ADR-QD-215, CCR-QD-494)<br>1.2 (2026-11-27): the sentence that a Deny row never denies because something under it was unavailable now holds by reference to ADR-QD-214 (ADR-QD-214, CCR-QD-493)<br>1.1 (2026-07-26): Deny rows and ordering closed by E3 (CCR-QD-019)<br>1.0 (2026-07-26): Initial release (CCR-QD-007) |
 
 ---
 
@@ -173,12 +173,14 @@ allOf([hasRelationship("reader"), not(hasRelationship("banned"))])
 
 That is deny-overrides for one relation, enumerated at authoring time by someone
 who already knew the deny row existed. Two consequences follow, and **both are
-reasons to prefer a `Deny` row now that one exists**. Negation **inverts the
-fail-closed default** — an unwired resolver denies `banned`, so
-`not(hasRelationship("banned"))` returns *true*, and
-[INV-QD-007](../invariants.md#inv-qd-007-defaults-fail-closed) then protects only
-through the positive branch beside it. A `Deny` row refuses because it applied,
-never because something under it was unavailable. And a deny row added after the
+reasons to prefer a `Deny` row now that one exists**. Negation was once an
+**inversion of the fail-closed default**: an unwired resolver denies `banned`, so
+`not(hasRelationship("banned"))` returned *true*. That hole is closed (ADR-QD-215,
+CCR-QD-494, 2026-11-27): under an unwired resolver `not(hasRelationship("banned"))`
+now refuses, marked, so the exclusion cannot grant from a resolver nobody wired.
+A `Deny` row is still the clearer way to state an exception: it refuses because it applied,
+never because something under it was unavailable (made true by ADR-QD-214: a `Deny` row
+whose condition could not be answered applies, and the walk refuses). And a deny row added after the
 policy was written had no effect at all, silently — the exact failure mode
 explicit deny exists to prevent — where a row appended to a `DenyOverrides` table
 takes effect wherever it sits.

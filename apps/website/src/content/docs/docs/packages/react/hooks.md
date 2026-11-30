@@ -52,6 +52,18 @@ underneath — a waiting `Success` as its `value`, a `Failure` as its
 `previousSuccess`, which `AsyncResult.value` and `getOrElse` return — and
 `outcomeOf` is the read that gives neither anywhere to go.
 
+When the provider's `subject` changes, the registry takes the new subject after
+the render commits, and until it does every guard and hook reads a decision as a
+re-check. `<Can>` and `<Cannot>` render `pending`, `useCan` is `false`,
+`useProjected` projects `{}`, and `useDecision`, `useQuestions` and `usePolicies`
+return the result with `waiting: true`, so `outcomeOf` reads `Rechecking` and the
+devtools panel lists the guard as re-checking. A subject rebuilt equal on every
+render is not a change, and `useSubject` returns the subject decisions are
+computed for. `useDecisionSuspense` suspends while the subject is changing until
+the new subject's own decision settles, and never returns the outgoing subject's,
+even inside a transition or under a boundary above the provider; a change to no
+subject leaves it suspended, as it is with no subject at mount.
+
 ```ts
 export type DecisionOutcome =
   | { readonly _tag: "Pending" }

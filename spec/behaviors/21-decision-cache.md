@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-21                                    |
-> | Revision       | 1.12                                            |
+> | Revision       | 1.14                                            |
 > | Effective Date | 2026-10-08                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.12 (2026-11-21): BEH-QD-166's reasons for the validation say what an unvalidated capacity would do to the split eviction; INV-QD-379 linked (ARCH-114, CCR-QD-458)<br>1.11 (2026-11-19): BEH-QD-644's enforcement names the options-identity test (review IN-02)<br>1.10 (2026-11-19): BEH-QD-641..645 — the cache is asked the question and walks it; BEH-QD-166 names the walk (ARCH-108, CCR-QD-452)<br>1.9 (2026-11-12): BEH-QD-491 — a stale answer never re-enters a cleared cache; BEH-QD-439 names the superseded state (ARCH-79, ADR-QD-132, CCR-QD-422)<br>1.8 (2026-11-10): BEH-QD-439 — a shared computation answers everyone still waiting, and nobody else: a claim is joinable only while somebody waits on it, an abandoned computation caches nothing, and the last leaver still waits for a computation parked uninterruptibly (ARCH-68, ADR-QD-132, CCR-QD-410)<br>1.7 (2026-11-10): BEH-QD-166 states why a bad `capacity` is a defect where a port's `…Bounded(permits)` is typed; no behaviour change (ARCH-61, CCR-QD-403)<br>1.6 (2026-10-08): BEH-QD-166 — a completed entry is counted once toward `capacity`; the hit check, the join and the claim are one synchronous step (ARCH-45, CCR-QD-267)<br>1.5 (2026-10-07): BEH-QD-163/168 — `DecisionCacheKey` is replaced by `Question`; the options that are part of the key are the type `QuestionOptions` (ADR-QD-100, CCR-QD-189)<br>1.4 (2026-09-08): BEH-QD-168 corrected twice — `AuthSubject.roles`/`.permissions` are the built-in JS `Set`, not `effect/HashSet` (matching `DecisionCache.ts`'s own corrected doc comment); and the `DecisionCacheKey` listing and BEH-QD-163's requirement gained the `maxDepth` field they omitted, which is in the key for the same reason `action` is (CCR-QD-128)<br>1.3 (2026-08-23): BEH-QD-168 — the key carries the subject, not its id; amends BEH-QD-163 (ADR-QD-043, INV-QD-033, CCR-QD-058)<br>1.2 (2026-08-23): BEH-QD-167 — the key identifies the question structurally; the stringified key could collide (ADR-QD-042, INV-QD-030, CCR-QD-057)<br>1.1 (2026-08-20): `decisionCacheLayer` takes an optional `capacity`; BEH-QD-166 added<br>1.0 (2026-07-26): Initial release (CCR-QD-032) |
+> | Change History | 1.14 (2026-11-29): BEH-QD-844: the refusal is the public KeyRefusal.TooLarge and the walk reads each size once (ADR-QD-221, CCR-QD-501)<br>1.13 (2026-11-28): BEH-QD-166's eviction names the native insertion order and says the validation rejects a negative or NaN capacity before eviction runs; BEH-QD-167 and BEH-QD-168 describe the snapshot key and `canonicalKey`'s sorted `Set`, and BEH-QD-168's listing is `Question`; BEH-QD-842 to BEH-QD-844 added: the snapshot rule, the refusal path and the bound (ADR-QD-216, CCR-QD-495)<br>1.12 (2026-11-21): BEH-QD-166's reasons for the validation say what an unvalidated capacity would do to the split eviction; INV-QD-379 linked (ARCH-114, CCR-QD-458)<br>1.11 (2026-11-19): BEH-QD-644's enforcement names the options-identity test (review IN-02)<br>1.10 (2026-11-19): BEH-QD-641..645 — the cache is asked the question and walks it; BEH-QD-166 names the walk (ARCH-108, CCR-QD-452)<br>1.9 (2026-11-12): BEH-QD-491 — a stale answer never re-enters a cleared cache; BEH-QD-439 names the superseded state (ARCH-79, ADR-QD-132, CCR-QD-422)<br>1.8 (2026-11-10): BEH-QD-439 — a shared computation answers everyone still waiting, and nobody else: a claim is joinable only while somebody waits on it, an abandoned computation caches nothing, and the last leaver still waits for a computation parked uninterruptibly (ARCH-68, ADR-QD-132, CCR-QD-410)<br>1.7 (2026-11-10): BEH-QD-166 states why a bad `capacity` is a defect where a port's `…Bounded(permits)` is typed; no behaviour change (ARCH-61, CCR-QD-403)<br>1.6 (2026-10-08): BEH-QD-166 — a completed entry is counted once toward `capacity`; the hit check, the join and the claim are one synchronous step (ARCH-45, CCR-QD-267)<br>1.5 (2026-10-07): BEH-QD-163/168 — `DecisionCacheKey` is replaced by `Question`; the options that are part of the key are the type `QuestionOptions` (ADR-QD-100, CCR-QD-189)<br>1.4 (2026-09-08): BEH-QD-168 corrected twice — `AuthSubject.roles`/`.permissions` are the built-in JS `Set`, not `effect/HashSet` (matching `DecisionCache.ts`'s own corrected doc comment); and the `DecisionCacheKey` listing and BEH-QD-163's requirement gained the `maxDepth` field they omitted, which is in the key for the same reason `action` is (CCR-QD-128)<br>1.3 (2026-08-23): BEH-QD-168 — the key carries the subject, not its id; amends BEH-QD-163 (ADR-QD-043, INV-QD-033, CCR-QD-058)<br>1.2 (2026-08-23): BEH-QD-167 — the key identifies the question structurally; the stringified key could collide (ADR-QD-042, INV-QD-030, CCR-QD-057)<br>1.1 (2026-08-20): `decisionCacheLayer` takes an optional `capacity`; BEH-QD-166 added<br>1.0 (2026-07-26): Initial release (CCR-QD-032) |
 
 _Previous: [20 — Policy Simplification](./20-simplification.md)_
 
@@ -160,13 +160,15 @@ REQUIREMENT: `decisionCacheLayer`'s `capacity` option, when given, MUST be a
              construction, before any evaluation runs.
 ```
 
-Eviction removes the oldest `size(entries) - capacity` keys in one step, and
-`Chunk.splitAt` rounds that count down to a whole number and reads a negative
-or `NaN` one as zero. A negative `capacity` would therefore evict every entry
-as it settled, a cache that silently retains nothing, and a `NaN` one would
-evict none, silently turning "bounded" into unbounded instead of failing
-loudly. Both are caller misconfiguration, not a runtime condition to recover
-from, so this fails as a defect rather than a typed error. That is
+Eviction runs after a walk has settled and been stored. It deletes entries
+from the front of the cache's insertion order, one handle per completed entry in
+a native `Set`, which iterates in insertion order, until no more than `capacity`
+are held. That loop stops on
+`size <= capacity`, and neither a negative `capacity` nor `NaN` can satisfy it,
+so either would evict every entry as it settled, a cache that silently retains
+nothing. The validation rejects both before eviction can run, and a fractional
+value with them. These are caller misconfiguration, not a runtime condition to
+recover from, so this fails as a defect rather than a typed error. That is
 unlike a port's `…Bounded(permits)`, whose `InvalidBoundedPermits` is typed: those
 wrappers are derived for every port by `PortDerivation.ts`, whose layers already
 carry an error channel, so a composition can report it, while the cache's and
@@ -174,6 +176,11 @@ the decision log's `capacity` is a constant the caller wrote.
 
 > **Amended 2026-11-21 (ARCH-114, CCR-QD-458).** The paragraph above described the
 > eviction loop the cache no longer has; the requirement is unchanged.
+
+> **Restated 2026-11-28 (ADR-QD-216, CCR-QD-495).** The paragraph above is the
+> eviction the cache has now: the 2026-11-21 loop split a `Chunk` and read a
+> `NaN` count as zero, and both are gone with the `HashMap` the entries used to
+> be held in. The requirement is unchanged, and so is the validation.
 
 ```
 REQUIREMENT: Once the number of completed entries exceeds `capacity`, the
@@ -223,10 +230,22 @@ REQUIREMENT: Two equal questions MUST hit regardless of the order their
              properties were written in.
 ```
 
-The key is the `Question` itself, held in the `HashMap` with no
-serialization step. Effect's `Equal`/`Hash` compare plain objects structurally,
-nested included, so equality of keys is equality of questions and neither
-requirement above needs anything else to hold.
+The key is a text snapshot of the question: `canonicalKey` of the five-part
+tuple policy, subject, resource, action and `maxDepth`, taken when the lookup
+runs ([BEH-QD-842](#beh-qd-842-a-cached-answer-is-for-the-question-as-it-stood-when-its-lookup-ran)),
+and the cache compares that text in native `Map`s. `canonicalKey` writes two
+values to one text exactly when `Equal.equals` says they are equal, over the domain
+[ADR-QD-094](../decisions/094-a-port-is-described-once.md) states, with property
+order and a `Set`'s member order ignored, so neither requirement above needs
+anything else to hold. A value outside that domain gets no key at all, and the
+question holding it is not cached
+([BEH-QD-843](#beh-qd-843-a-question-the-key-cannot-read-is-walked-unshared-and-reported-as-a-miss)).
+
+That last clause is what makes the first requirement true of a class instance.
+`Equal.equals` compares one over its own and prototype keys, so a resource
+holding `new Number(1)` and one holding `new Number(2)` were *equal*, and the
+two questions shared an entry until the key was `canonicalKey`
+([ADR-QD-216](../decisions/216-the-decision-cache-is-keyed-on-a-snapshot-of-the-question.md)).
 
 This replaces a `JSON.stringify` key. The first requirement is the one that
 matters: `stringify` maps a `Date` onto its ISO string, drops
@@ -242,8 +261,9 @@ false — a colliding hit differs from a miss in verdict, not only in speed and
 identity.
 
 The second requirement was previously a documented **miss**, defended as the
-safe direction of a stringified key. It is now a hit, and safely: the comparison
-is real structural equality rather than a serialization that happens to agree.
+safe direction of a stringified key. It is now a hit, and safely: the key is a
+text that agrees with structural equality over its domain, rather than a
+serialization that happens to agree, and it sorts what has no order.
 
 ## BEH-QD-168: The key carries the subject, not the subject's id
 
@@ -251,10 +271,10 @@ is real structural equality rather than a serialization that happens to agree.
 > **See:** [ADR-QD-043](../decisions/043-a-decision-is-computed-from-its-inputs.md)
 
 ```ts
-export interface DecisionCacheKey {
+export interface Question {
   readonly subject: AuthSubject;
   readonly policy: Policy;
-  readonly resource: Readonly<Record<string, unknown>> | undefined;
+  readonly resource: Resource | undefined;
   readonly action: string | undefined;
   readonly maxDepth: number;
 }
@@ -278,24 +298,223 @@ REQUIREMENT: Two structurally equal subjects MUST still hit.
 ```
 
 Stated because the fix would otherwise be indistinguishable from disabling the
-cache. `AuthSubject` compares structurally, built-in `Set` grants included, so a
+cache. The key writes the whole subject, built-in `Set` grants included, so a
 subject rebuilt per request from the same token is the same key.
 
-> **Corrected in CCR-QD-128.** `AuthSubject.roles`/`.permissions` are
+> **Corrected in CCR-QD-128, restated in CCR-QD-495.**
+> `AuthSubject.roles`/`.permissions` are
 > `ReadonlySet<RoleName>`/`ReadonlySet<PermissionKey>` — the built-in JS `Set`,
-> not `effect/HashSet`. That is not a gap: `effect@4.0.0-rc.112`'s
-> `Equal.equals`/`Hash.hash` special-case `self instanceof Set` and fold over its
-> elements order-independently, so this still holds. See `DecisionCache.ts`'s own
-> `Question` doc comment, which records the same correction against a
-> prior version of that comment that made the identical mistake, "verified
-> empirically against the installed `effect` build, not assumed from the
-> `Equal`/`Hash` docs."
+> not `effect/HashSet`. That is not a gap: the key writes a `Set` as the sorted
+> multiset of its members' keys (`canonicalKey`,
+> [ADR-QD-094](../decisions/094-a-port-is-described-once.md)), so two subjects
+> whose grants are equal in content but held in two `Set` objects key alike, and
+> the order members were added in never matters. Until
+> [ADR-QD-216](../decisions/216-the-decision-cache-is-keyed-on-a-snapshot-of-the-question.md)
+> the cache compared the subject with `Equal.equals` and `Hash.hash` instead,
+> which special-case a `Set` the same way (verified against `effect@4.0.0-rc.112`
+> rather than assumed from the docs). `Question.ts`'s doc comment records the
+> mechanism the cache has now.
 
 Staleness is narrower than BEH-QD-164 implies and the boundary is worth stating:
 a grant revoked in the **subject** changes the key and is picked up on the next
 request; a grant revoked only in a **store the evaluation consults** is invisible
 to the key and stays cached. Application scope is safe against token downgrade
 and unsafe against backend revocation; per-request scope is safe against both.
+
+## BEH-QD-842: A cached answer is for the question as it stood when its lookup ran
+
+> **Invariant:** [INV-QD-447](../invariants.md#inv-qd-447-a-cached-answer-is-for-the-question-as-it-stood-when-its-lookup-ran), [INV-QD-030](../invariants.md#inv-qd-030-cache-key-uniqueness)
+> **See:** [ADR-QD-216](../decisions/216-the-decision-cache-is-keyed-on-a-snapshot-of-the-question.md), [BEH-QD-167](#beh-qd-167-two-different-questions-never-share-an-entry), [BEH-QD-168](#beh-qd-168-the-key-carries-the-subject-not-the-subjects-id)
+
+```
+REQUIREMENT: The cache's key MUST be taken from the question as it stands when
+             the lookup runs, once per lookup, before the cache is read and
+             before any walk is claimed. An `Effect` that `getOrCompute`
+             returned and that is run again MUST take the key afresh on each
+             run.
+```
+
+```
+REQUIREMENT: An object in the question (the subject, its `attributes` or its
+             `roles` `Set`, the resource) that is changed in place after a
+             lookup MUST be a different question at its next lookup, and an
+             answer cached before the change MUST NOT answer it.
+```
+
+```
+REQUIREMENT: The subject and the resource MUST NOT be remembered by the identity
+             of the object that holds them, in a key, a hash or a memo.
+```
+
+The key was the live `Question`, and `questionOf` keeps the subject and the
+resource by reference, so the key was the caller's own objects. Effect caches an
+object's hash by identity and a pair's equality result by identity, so an allow
+cached for `{ id: "d1", ownerId: "alice" }` was served again after
+`doc.ownerId = "bob"`: the stored hash and the cached comparison still described
+the object as it was. A fresh object equal to the changed one missed, because its
+hash was new, so which answer a caller got depended on which of two equal objects
+it held. In an authorization library that is a stale grant. The key is now a text
+written when the lookup runs, and nothing about the object outlives it.
+
+**What stays out of contract.** A key is taken once, at the start of the lookup.
+Changing an object in the question *while its evaluation runs* is out of
+contract: the walk reads the question as it is, and what it stores is stored
+under the key taken before it began. A **policy** is an immutable value: the
+key's text for a policy is read once per policy object, as `policyDepth`'s memo
+also assumes, so a policy changed in place after it was first asked is not seen
+either. Only the root policy is remembered, and a fresh but equal policy object
+is read again and keys to the same text.
+
+**The stated cost.** Because the subject and the resource are never remembered
+by identity, the key reads the whole of both on every lookup, a hit as much as a
+miss. A lookup therefore costs more the larger the subject's attributes and the
+resource's fields are. The decision-cache bench measured the per-workload
+figures, and
+[ADR-QD-216](../decisions/216-the-decision-cache-is-keyed-on-a-snapshot-of-the-question.md)
+(section i.1) records them with the host's noise stated. That cost is the price of
+the key, not an inefficiency to be recovered by remembering either one.
+
+**Enforcement**: `packages/core/test/DecisionCache.test.ts`'s
+"an object changed in place is a new question at the next lookup (ADR-QD-216)"
+(a resource, a reused subject's `attributes`, a `roles` `Set` that gains a role)
+and "the snapshot key (ADR-QD-216)"'s "one effect run twice, its resource changed
+in place between, misses the second time";
+`packages/core/test/Question.test.ts`'s "remembers the policy and nothing else"
+(a policy object read once however often it is asked, the subject and the
+resource read on every call, and an object changed in place answering for its new
+state at the next call).
+
+## BEH-QD-843: A question the key cannot read is walked unshared and reported as a miss
+
+> **Invariant:** [INV-QD-030](../invariants.md#inv-qd-030-cache-key-uniqueness), [INV-QD-448](../invariants.md#inv-qd-448-a-lookup-walks-one-bounded-key-and-probes-one-native-map)
+> **See:** [ADR-QD-216](../decisions/216-the-decision-cache-is-keyed-on-a-snapshot-of-the-question.md), [BEH-QD-189](./25-inspection.md#beh-qd-189-a-lookup-reports-how-the-cache-answered)
+
+```
+REQUIREMENT: A question the key cannot read, and a question whose key would pass
+             the bound, MUST be walked directly: not claimed, not joined to a
+             walk in flight, not stored. Two concurrent asks of one such
+             question MUST each walk it.
+```
+
+```
+REQUIREMENT: The lookup of such a question MUST be counted once, as `miss`, and
+             the record's `cacheOutcome` MUST be `miss`. `CacheOutcome` MUST NOT
+             gain a member for it, and no span attribute or log line is added.
+```
+
+```
+REQUIREMENT: Such a question MUST NOT disturb the cache: an entry already held
+             stays, nothing is added, and a `clear` while it is walked leaves the
+             cache empty once it settles.
+```
+
+A question the key cannot tell apart from another must not share an answer with
+it. The cache keeps no answer for it and joins it to nothing, and the decision is
+the one an uncached evaluation gives. `"miss"` stays true, in the sense
+[BEH-QD-189](./25-inspection.md#beh-qd-189-a-lookup-reports-how-the-cache-answered)
+gives it: the cache was consulted and did not have it. It is not an error and not
+an outcome of its own, because `CacheOutcome` is on the wire and the metric's
+description is part of its registry key.
+
+**Refused:** any class instance in the subject, the resource or the policy (an ORM
+entity, a `URL`, a boxed primitive, binary data, an `Error`, an Effect data type,
+and `hasCustom` `params` holding one); a function or symbol value; a symbol key;
+a cycle; a getter or proxy trap that throws; anything over the bound
+([BEH-QD-844](#beh-qd-844-the-key-has-a-bound-and-a-question-over-it-is-refused)).
+**Keyed as its base class:** a subclass of `Date`, `RegExp`, `Array`, `Set` or
+`Map`, so a roles `Set` subclass still keys and still hits. **One limit carried
+over from the port request key:** an object marked `Equal.byReference` is keyed by
+its structure, because the mark lives inside `effect`.
+
+This is breaking for a host that relied on the cache for an ORM entity as a
+resource: it now runs uncached. It is the price of
+[INV-QD-030](../invariants.md#inv-qd-030-cache-key-uniqueness) holding.
+
+**Enforcement**: `packages/core/test/DecisionCache.test.ts`'s
+"a question the key cannot read is walked unshared and reported as a miss (ADR-QD-216)"
+(two resources holding different boxed numbers are two questions; a refused
+question asked twice at once is walked twice, each reported as a miss; asked
+twice it reports two misses and no hit) and "the snapshot key (ADR-QD-216)"'s
+"a question the key refuses or bounds" (the cache left empty and a stored entry as
+it was; a question over the bound walked on every ask; two concurrent asks neither
+joined nor interrupted together; a `clear` while it is walked);
+`packages/core/test/Question.test.ts`'s "never throws".
+
+## BEH-QD-844: The key has a bound, and a question over it is refused
+
+> **Invariant:** [INV-QD-448](../invariants.md#inv-qd-448-a-lookup-walks-one-bounded-key-and-probes-one-native-map)
+> **See:** [ADR-QD-216](../decisions/216-the-decision-cache-is-keyed-on-a-snapshot-of-the-question.md), [BEH-QD-843](#beh-qd-843-a-question-the-key-cannot-read-is-walked-unshared-and-reported-as-a-miss)
+
+```
+REQUIREMENT: A question's key MUST be at most `QUESTION_KEY_BOUND` UTF-16 code
+             units, 65536, and a question whose key would be longer MUST be
+             refused, never truncated. The bound is a constant, not a setting.
+             The refusal is `KeyRefusal.TooLarge`, the public member of
+             `KeyRefusal`, carrying the path where the walk was and the limit
+             (`QUESTION_KEY_BOUND`).
+```
+
+```
+REQUIREMENT: The work done before a refusal MUST be proportional to the bound
+             and not to the question: a container's size (an array's length, a
+             `Set`'s size, twice a `Map`'s size, an object's own key count) and a
+             string's or `RegExp`'s length MUST be checked against what the bound
+             has left before any child or token is built.
+```
+
+```
+REQUIREMENT: However the key is written, it MUST be the same text, and a
+             refusal MUST name the same path.
+```
+
+`canonicalKey` keys a shared sub-tree at every place it occurs, so a key can be
+exponentially longer than its question: an `allOf([x, x, x])` policy nested 18
+deep ran 18.8 seconds and then refused as unreadable with "Invalid string length",
+a cost unbounded in the input and a reason that misleads. The bound turns that
+into a refusal, with the reason it is.
+
+The bound was chosen by a fixed rule from a measurement: the smallest power of two
+at least ten times the larger of the largest question a test caches and the largest
+the bench asks, which is 65536
+([ADR-QD-216](../decisions/216-the-decision-cache-is-keyed-on-a-snapshot-of-the-question.md)
+(d)). It is 14 times the largest bench question. Two reads remain that are
+proportional to a value's own size and not to the bound: one native own-key listing
+per visited object, and a bigint's decimal conversion. A question holding either is
+refused all the same.
+
+The walk reads each size once. An array's `length` is read and coerced once and
+feeds the size check and the frame alike, an array's children are built by index
+and not for a claimed length, and a `Set` or `Map` is copied through its own
+iterator for at most what the bound has left, so a size that answers small and then
+huge, or a `size` that lies, cannot pass the check and then allocate
+([ADR-QD-221](../decisions/221-a-port-request-key-walks-under-a-budget.md)). The
+port request keys walk under a bound of their own, four times this one
+([BEH-QD-847](06-services.md#beh-qd-847-a-port-request-key-over-its-bound-refuses-in-time-proportional-to-the-bound)).
+
+**One text, written two ways.** The key is written by an encoder that owns the
+common shapes (a primitive, a `Set` of primitives, a dense array and a plain
+object, the last two to 32 containers deep) and by the plain `canonicalKey` walk
+for everything else. The encoder writes byte for byte what the walk writes, and it
+only ever answers a text within the bound: a refusal, a cycle, a hole, an extra own
+key on an array, an `Equal` implementation, a symbol key, a read that throws, or a
+text over the bound sends the whole rest of the question to the plain walk. So no
+refusal, path or bound is the encoder's, and a property pins that the key equals
+the tuple's `canonicalKey` for every question within the bound.
+
+**Enforcement**: `packages/core/test/Question.test.ts`'s "questionKey (ADR-QD-216)"
+(the agreement property over drawn policies, subjects and resources; "the bound":
+one under, at and one over, growing each way; the astral character counted as two;
+a resource attribute of a million elements, a resource of 100,000 `Set` members and
+a sub-object shared at each of 20 levels refused after at most the bound or twice
+it of reads), "questionKey writes the subject and the resource without the walk's
+frames" and "questionKey writes arrays and nested objects without the walk's
+frames", and "the question key reads an array length once" (a length that coerces
+anew on every read is coerced once); `packages/core/test/PortKey.test.ts`'s
+"walkKey — the budget (ADR-QD-216)" (exact at the boundary; the same text and the
+same refusal as `canonicalKey`) and "a port request key walks under a budget" (the
+reads each size costs); `packages/core/test/PortKeyAbort.test.ts`'s question rows
+(a length that grows after it is read, and a `Set` that reports no members and never
+ends, each refused in a child process rather than aborting it).
 
 ## BEH-QD-439: A shared computation answers everyone still waiting, and nobody else
 

@@ -1,0 +1,45 @@
+workload	ref_min_ns	cand_min_ns	d_min_pct	ref_min_spread_pct	band_pct	verdict	ref_p50_ns	cand_p50_ns	d_p50_pct	ref_mean_ns	cand_mean_ns	d_mean_pct
+evaluate :: one node	6812	6604	-3.1	7.3	5.0	ok	7291	7020	-3.7	14707	10445	-29.0
+evaluate :: rules DenyOverrides — 8 permits	9208	8979	-2.5	6.3	5.0	ok	9812	9500	-3.2	30140	13553	-55.0
+evaluate :: anyOf Union — 8	9208	9104	-1.1	6.3	5.0	ok	9937	9708	-2.3	25913	12910	-50.2
+evaluate :: rules FirstApplicable — 8, last applies	9208	9292	0.9	5.9	5.0	ok	9959	9917	-0.4	29370	14169	-51.8
+evaluate :: anyOf First — 8, last allows	9187	9083	-1.1	6.8	5.0	ok	9833	9667	-1.7	24513	13831	-43.6
+evaluate :: wide — allOf of 8	8938	8958	0.2	6.1	5.0	ok	9501	9500	-0.0	19319	13133	-32.0
+evaluate :: wrapper-heavy — 10 nested labeled/not/obliged	9937	9312	-6.3	6.3	5.0	ok	10563	9937	-5.9	22070	14765	-33.1
+evaluate :: field-heavy — anyOf of 8 under Union	10041	9708	-3.3	5.8	5.0	ok	10750	10167	-5.4	23340	14147	-39.4
+evaluate :: rules PermitOverrides — 8 denies	10562	10333	-2.2	5.5	5.0	ok	11209	10917	-2.6	28189	14743	-47.7
+evaluate :: leaf-heavy — allOf of 8, matchers reference action and resource	11000	10625	-3.4	5.3	5.0	ok	11666	11313	-3.0	32341	15709	-51.4
+evaluate :: leaf-heavy — allOf of 8, matchers reference neither	10813	10687	-1.2	5.4	5.0	ok	11542	11416	-1.1	30851	18801	-39.1
+evaluate :: deep rules — 10 nested	11833	11480	-3.0	4.9	5.0	ok	12500	12375	-1.0	30189	18576	-38.5
+evaluate :: deep — 10 levels	11729	11354	-3.2	7.8	5.0	ok	12437	12042	-3.2	27894	19055	-31.7
+evaluate :: matcher-heavy — 3 refs	13104	12292	-6.2	10.5	5.0	ok	14083	13042	-7.4	33669	21240	-36.9
+evaluate :: resolver miss — one port call	13417	12708	-5.3	10.9	5.0	ok	14520	13666	-5.9	38063	22622	-40.6
+evaluate :: obligation-heavy — allOf of 8 distinct obligations	14145	13584	-4.0	6.5	5.0	ok	14958	14187	-5.2	32618	19594	-39.9
+evaluate :: field-heavy — allOf of 8 under Intersection	18625	18229	-2.1	9.8	5.0	ok	20042	19271	-3.8	41862	24216	-42.2
+evaluate :: scoped-heavy — allOf of 8 resource-scoped port leaves, id present	76688	69833	-8.9	9.6	5.0	ok	83083	76250	-8.2	226985	128454	-43.4
+evaluate :: scoped-heavy — allOf of 8 Any-scoped port leaves	61416	58333	-5.0	14.1	5.0	ok	66917	63229	-5.5	190201	93897	-50.6
+filter — 500 items :: hasPermission	4692666	4534354	-3.4	7.5	5.0	ok	7918490	4686813	-40.8	11008250	7341511	-33.3
+decideSubjects — 500 subjects :: hasPermission	6076750	5826604	-4.1	8.4	5.0	ok	9488990	5968562	-37.1	14545099	9531674	-34.5
+evaluate — depth scaling :: depth 5	12979	12646	-2.6	7.4	5.0	ok	14000	13417	-4.2	29787	22325	-25.1
+evaluate — depth scaling :: depth 10	17667	17271	-2.2	7.8	5.0	ok	18813	18249	-3.0	37642	25659	-31.8
+evaluate — depth scaling :: depth 20	27208	26583	-2.3	7.4	5.0	ok	28646	27834	-2.8	61555	38063	-38.2
+evaluate — depth scaling :: depth 40	45708	44645	-2.3	5.5	5.0	ok	48229	47562	-1.4	100050	70228	-29.8
+evaluate — width scaling :: width 4	9959	9750	-2.1	8.0	5.0	ok	10646	10521	-1.2	23046	15615	-32.2
+evaluate — width scaling :: width 8	11895	11666	-1.9	7.4	5.0	ok	12771	12312	-3.6	29271	17538	-40.1
+evaluate — width scaling :: width 16	15791	15396	-2.5	6.1	5.0	ok	16938	16104	-4.9	39725	24362	-38.7
+evaluate — width scaling :: width 32	23333	22646	-2.9	7.7	5.0	ok	24666	23771	-3.6	53766	34687	-35.5
+evaluate — wide, concurrency :: sequential (default)	8833	8459	-4.2	8.5	5.0	ok	9417	9187	-2.4	18246	13182	-27.8
+evaluate — wide, concurrency :: concurrency: unbounded	9208	8917	-3.2	5.9	5.0	ok	9812	9437	-3.8	21552	13810	-35.9
+evaluate — anyOf Union 8, concurrency :: sequential (default)	8916	8625	-3.3	7.5	5.0	ok	9480	9084	-4.2	18553	13091	-29.4
+evaluate — anyOf Union 8, concurrency :: concurrency: unbounded	9292	8958	-3.6	7.6	5.0	ok	9958	9458	-5.0	21875	12436	-43.1
+evaluate — rules DenyOverrides 8, concurrency :: sequential (default)	8875	8541	-3.8	9.4	5.0	ok	9521	9063	-4.8	20983	12427	-40.8
+evaluate — rules DenyOverrides 8, concurrency :: concurrency: unbounded	11375	11083	-2.6	7.3	5.0	ok	12104	11646	-3.8	25824	16394	-36.5
+filter — 500 items, concurrency :: sequential (default)	4772021	4471084	-6.3	7.4	5.0	ok	7387104	4585677	-37.9	11349084	6011079	-47.0
+filter — 500 items, concurrency :: concurrency: unbounded	4820021	4536333	-5.9	6.8	5.0	ok	8184083	4631468	-43.4	11504246	6593947	-42.7
+# workloads: 37
+# slower: 0
+# geomean_d_min_pct: -3.26
+# max_slowdown_pct: 5.0
+# max_geomean_pct: 2.0
+# worst_d_min: 0.9 evaluate :: rules FirstApplicable — 8, last applies
+# gate: pass

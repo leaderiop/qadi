@@ -13,8 +13,8 @@ export const historyWhenSteps = defineSteps<World>(({ When }) => {
   });
 
   /**
-   * The distinction ADR-QD-020 exists to hold: `not(hasActed(e))` is not
-   * `hasNotActed(e)`. Under an unwired port the first ALLOWS and the second denies.
+   * `not(hasActed(e))` is not `hasNotActed(e)` (ADR-QD-020), though under an unwired
+   * port both deny: `not` keeps a refusal that could not be established (ADR-QD-215).
    */
   When("the negation of having raised the resource is evaluated", function* () {
     yield* run(not(hasActed("raised")));

@@ -7,7 +7,9 @@ description: 0.11 reads and writes one wire format. What that breaks, and the mi
 record is read only as wire version 2, a decision stream is read only as
 stored-record envelopes, and a hydration payload is read only as `version: 2`.
 0.10 already writes all three, so a deployment that is entirely on 0.10 has
-nothing to migrate except **audit rows written before 0.10**.
+nothing to migrate except **audit rows written before 0.10**. (0.13 later moved
+the record wire and the hydration payload to version 3: see
+[0.13: a deny rule that cannot get an answer refuses](#013-a-deny-rule-that-cannot-get-an-answer-refuses).)
 
 Nothing older is upgraded or guessed at. Each one is refused, and each refusal
 is reported with its own reason, so nothing is lost without a trace.
@@ -82,7 +84,8 @@ Each refusal is reported, not swallowed:
 
 ## Hydration payloads from older servers
 
-`hydrateDecisions` reads `version: 2` payloads only. A payload without a
+`hydrateDecisions` reads `version: 2` payloads only (0.13 reads version 3 only; see
+[0.13: a deny rule that cannot get an answer refuses](#013-a-deny-rule-that-cannot-get-an-answer-refuses)). A payload without a
 `version` key is what `@qadi/react` 0.9 and earlier wrote, and 0.10 read it for
 one release. 0.11 drops such a payload whole as `UnsupportedPayloadVersion`,
 the same reason a newer version gets. The drop is counted and reported, and the
@@ -109,7 +112,7 @@ new Allow({ ...stamp, trace: { ...allowingTrace, visibleFields: ["id"] } });
 | - | - | - |
 | `@qadi/core` | `DecodeStoredRecordOptions`, and the `options` argument of `decodeStoredRecord`/`decodeStoredRecordString` | an envelope is the only input read |
 | `@qadi/core` | version-1 bytes as a member of `SinkRecordJson` | `SinkRecordJson` is version 2 |
-| `@qadi/core` | `1` in `WireVersion`/`WIRE_VERSIONS` | `WireVersion` is `2`, `WIRE_VERSIONS` is `[2]` |
+| `@qadi/core` | `1` in `WireVersion`/`WIRE_VERSIONS` | `WireVersion` is `2`, `WIRE_VERSIONS` is `[2]` (0.13: `3` and `[2, 3]`, see [the 0.13 section](#013-a-deny-rule-that-cannot-get-an-answer-refuses)) |
 | `@qadi/devtools` | `sourceFromEventSource`'s `legacyEnvironment` | — |
 | `@qadi/react` | `DehydratedPayload`, `DehydratedDecisionsV1`, `DehydratedEntryV1` | `DehydratedDecisions` |
 | `@qadi/audit` | version-1 rows in `AuditEntry.record` | migrate them with 0.10.x, above |
@@ -1570,3 +1573,240 @@ export const fromMembers = signatureHistoryPort.asks.HasSignature({ meaning: "ap
 ```
 
 The decision is [ADR-QD-212](https://github.com/leaderiop/qadi/blob/main/spec/decisions/212-five-small-facts-each-stated-once-where-it-is-read.md).
+## 0.13: a deny rule that cannot get an answer refuses
+
+A `Deny` row of a rule table whose condition cannot be established now applies, so the table refuses. Before, such a row was read as "does not apply", and a later `Permit` row won. A condition cannot be established when:
+
+- `hasRelationship`, `hasActed` or `hasNotActed` is asked and nothing can answer it: no resolver or history is wired (`RelationshipResolverNever`, `DecisionHistoryUnknown`), or the one that is wired answers `"Unknown"`. Both polarities of an acted leaf refuse, because `"Unknown"` is neither answer.
+- `hasAttribute` or `hasResourceAttribute` compares against a reference that resolved to nothing (a value reference whose source is absent).
+- a comparison's value is present and has no order against the bound, as a string against `gte(3)`, or a `null` cell.
+
+This is the member example, and it is the one that changes. With no relationship resolver wired, the row asks a question nobody can answer:
+
+```typescript
+import { denyWhen, hasRelationship, hasRole, permitWhen, rules } from "@qadi/core";
+
+export const memberUnlessBlocked = rules(
+  [denyWhen(hasRelationship("blocked")), permitWhen(hasRole("member"))],
+  { combining: "DenyOverrides" },
+);
+// 0.12: a member is allowed. The relationship answers "Unknown", the Deny row is
+//       skipped, and the Permit row wins.
+// 0.13: a Deny, with the reason `rules[0] could not be established`, and the
+//       trace's root carries `undetermined: true`.
+```
+
+The reason names the row and never a cause: the library cannot know whether a port is unwired, down or answering `"Unknown"`. `DenyOverrides` and `FirstApplicable` stop at that row; under `PermitOverrides` an applying `Permit` row anywhere still wins, and when none applies the denial names the undetermined row instead of "no rule applied". An undetermined `Permit` row still does not apply, a refusal carries no fields or obligations, and a lookup that *fails* still fails the table instead of denying it.
+
+What does not change: a missing attribute and nothing on file are answers, and both still mean the row does not apply. `denyWhen(hasAttribute("locked", eq(literal(true))))` on a resource with no `locked` attribute is skipped, as is `denyWhen(hasSignature("legal-review"))` when nothing is signed. The [rule tables](/docs/concepts/rule-tables/) page states the rule.
+
+### Keeping the old reading
+
+If "unknown means allow" is what the policy means, say it by giving the question an answer. No spelling of the policy restores it: `not(...)` over a question nobody can answer refuses too (below), and so does `hasNotActed(...)`, because `"Unknown"` is neither answer. Wire the port, so the `Deny` row is read on what the store says and not on what it could not say:
+
+```typescript
+import { relationshipResolverFromEdges } from "@qadi/core";
+
+// Wire the relationship port; "blocked" is then answered "Related" or "Unrelated".
+export const resolver = relationshipResolverFromEdges([
+  { subjectId: "u2", relation: "blocked", resourceId: "doc-1" },
+]);
+```
+
+For an attribute, compare the field directly where an absent value is meant to pass, and do not wrap it in a composite matcher that now carries the open answer out.
+
+### not and composite matchers
+
+Two more shapes refuse where they used to allow, for the same reason: a question with no answer was read as an answer.
+
+`not(...)` over a condition that cannot be established refuses, marked, with the reason `negated policy could not be established`. An established denial still allows through `not`, and an allow still denies:
+
+```typescript
+import { denyWhen, hasRelationship, hasRole, not, permitWhen, rules } from "@qadi/core";
+
+export const notBlockedTable = not(
+  rules([denyWhen(hasRelationship("blocked")), permitWhen(hasRole("member"))], {
+    combining: "DenyOverrides",
+  }),
+);
+// 0.12: with no relationship resolver wired, the table refused and `not` read that
+//       refusal as "false", so the policy allowed.
+// 0.13: a Deny, with the reason `negated policy could not be established`, and the
+//       trace's root carries `undetermined: true`.
+```
+
+`not(hasActed(e))` under an unwired history refuses the same way, as `hasActed(e)` and `hasNotActed(e)` do. `permitWhen(not(...))` over such a question is an undetermined `Permit` row, so it does not apply.
+
+A `Deny` row over `fieldMatch`, `someMatch`, `everyMatch` or `size` refuses when the inner reference is absent or the inner value is not comparable:
+
+```typescript
+import {
+  denyWhen,
+  eq,
+  fieldMatch,
+  hasResourceAttribute,
+  hasRole,
+  permitWhen,
+  rules,
+  subject,
+} from "@qadi/core";
+
+export const ownerUnlessManager = rules([
+  denyWhen(hasResourceAttribute("meta", fieldMatch("ownerId", eq(subject("manager"))))),
+  permitWhen(hasRole("member")),
+]);
+// 0.12: for a subject with no `manager` attribute the inner reference is absent, the
+//       Deny row did not apply, and the member permit won.
+// 0.13: a Deny, with the reason `rules[0] could not be established`.
+```
+
+- An inner value that is absent (a field or an element that is missing) is still an answer, and still means the row does not apply.
+- `judgeMatcher` reports `ReferenceAbsent` or `Incomparable` for a composite that carries one. `evaluateMatcher` is unchanged, because neither verdict holds.
+- `renderExplanation`'s negation sentence gains a clause: "does not hold that `<operand>`, and does not allow when that cannot be established". A test that pins the old sentence moves with it.
+
+The decision is [ADR-QD-215](https://github.com/leaderiop/qadi/blob/main/spec/decisions/215-not-and-a-composite-matcher-keep-an-open-answer-open.md).
+
+### What else moved
+
+- `Trace` gains `undetermined`, an optional `true` present only on a denying node whose answer could not be established. An established trace is byte-identical to what it was, and a decoded trace whose allowing node carries the mark is refused as malformed.
+- The public `DecisionWire` and `encodeDecision` carry the same optional `undetermined` field with no version of their own, so a reader that decodes them strictly must upgrade before a writer.
+- The sink wire writes **version 3** and reads versions 2 and 3. A retained version-2 audit row still decodes (as established, with no mark) and is written back as version 3. A reader of the previous release refuses a version-3 record as `UnsupportedVersion`, so upgrade readers before writers. `WIRE_VERSION` is `3` and `WIRE_VERSIONS` is `[2, 3]`.
+- The hydration payload is **version 3**, and `hydrateDecisions` reads only version 3. A page rendered by a version-2 server and hydrated by a version-3 client (or the reverse) drops its payload as `UnsupportedPayloadVersion` and the client re-decides, so deploy the server and the client together.
+- The `@qadi/http` response body for a refusal is still `AccessDeniedPublic`, which carries no trace, so the mark never reaches an HTTP caller.
+- `diffTraces` gains `UndeterminedChanged`, for a change of the mark alone, and `renderTrace` writes "could not be established" on a marked node. `renderExplanation` adds one sentence to a table that has a `Deny` row: a `Deny` row whose condition cannot be established applies. A test that pins the old explanation text moves with it.
+- `toPredicate` and the SQL and Prisma renderers agree with `evaluate`. One shape is refused instead: a query that asks whether a column declared `NOT NULL` is present, for a reference that resolved absent, is `PredicateNotRenderable` with the reason `NullOnNonNullableColumn`, from Prisma and from `@qadi/predicate-sql` when its `nullable` option leaves the column out.
+- `@qadi/audit`'s `archiveVersion` stays `"1"`: it is the bundle's format, not the wire version of its entries.
+
+### Consequences to read before you upgrade
+
+- **The change is monotone.** 0.13 never allows a policy 0.12 refused, `not(...)` included: `not(...)` over a question that cannot be established refuses, so a `not(rules(...))` that allowed in 0.12 only because a table refused is a Deny now.
+- **A `null` cell is not a missing key.** On `gte` and `lt`, a resource whose `level` is `null` has no order against the bound, so a `Deny` row on `level >= 3` refuses; a resource with no `level` key is a missing attribute and the row does not apply. A SQL `NULL` reads as `null`, so the renderers agree.
+- **`denyWhen(hasSignature(...))` with no signature store wired does not apply.** Nothing on file is an answer, and the row is skipped. A policy that must refuse when signatures cannot be read wires the store, or states the requirement as a `Permit` row.
+- **A composite matcher carries an inner open answer out.** `fieldMatch`, `someMatch`, `everyMatch` and `size` report an inner reference that is absent, or an inner value that is not comparable, as that open answer, so a `Deny` row over one refuses, as the same comparison written directly against the field does. An inner value that is missing still means the row does not apply.
+- **The mark is order-dependent under `allOf`.** An `allOf` that stops at an undetermined child is marked, where a later child that would have settled it false is never evaluated. It refuses more, in the safe direction, and spends no extra lookup.
+
+The decisions are [ADR-QD-214](https://github.com/leaderiop/qadi/blob/main/spec/decisions/214-a-deny-rule-that-cannot-get-an-answer-refuses.md) and [ADR-QD-215](https://github.com/leaderiop/qadi/blob/main/spec/decisions/215-not-and-a-composite-matcher-keep-an-open-answer-open.md).
+
+## 0.13: audit staging has its own circuit breaker
+
+A staging store that hung or kept failing made every record wait its `storeCallTimeout` on each stage and commit, and the half-open probe of the trail breaker waited with it. Staging now runs under two circuit breakers of its own, one for `stage` and one for `commit`, each built from the same three options (`failureThreshold`, `resetTimeoutMs`, `storeCallTimeout`) when a staging port is wired. While the stage breaker is open a record's stage is not attempted and is reported as `StageShed`; while the commit breaker is open its commit is not attempted and is reported as `CommitShed`. A late or failed stage counts toward the stage breaker and a late or failed commit toward the commit breaker, so a stage that succeeds never hides a commit that keeps failing. The trail breaker and the two staging breakers never move one another.
+
+Four things change for a consumer:
+
+- **A match over the staging unions gains arms.** `WrittenStaging` gains `StageShed` (the stage was shed) and `CommitShed` (the commit was shed, the entry is durable in the trail), and `UnwrittenStaging` gains `StageShed`. An exhaustive match over either stops compiling until the arms are added.
+- **The metrics gain words.** `qadi_audit_staging_total` gains `stage_shed` and `commit_shed`, and `qadi_audit_entries_lost_total` gains `staging: "shed"` (a lost entry whose staging was shed, after `write_failed` or `skipped_open`). A dashboard or alert keyed on the old words meets new ones.
+- **There are two new metrics.** `qadi_audit_stage_circuit_breaker_transitions_total` counts the stage breaker's transitions and `qadi_audit_commit_circuit_breaker_transitions_total` the commit breaker's. The trail breaker's metric is unchanged.
+- **There are two new replies for the doubles.** `AuditPortReply.Held({ started, release })` opens `started` when the call starts and answers `Ok` once `release` opens, so a test can hold a store call open. `AuditPortReply.HeldUninterruptibly({ started, release })` does the same but holds even through a store deadline. `AuditPortReply` is a union too, so an exhaustive match over it needs two more arms.
+
+Before:
+
+```ts
+const stagingWord = (staging: WrittenStaging): string =>
+  Match.value(staging).pipe(
+    Match.tag("NotWired", () => "not wired"),
+    Match.tag("StageFailed", () => "stage failed"),
+    Match.tag("Committed", () => "committed"),
+    Match.tag("CommitFailed", () => "commit failed"),
+    Match.exhaustive,
+  );
+```
+
+After:
+
+```typescript
+import * as Match from "effect/Match";
+import type { WrittenStaging } from "@qadi/audit";
+
+export const stagingWord: (staging: WrittenStaging) => string = Match.type<WrittenStaging>().pipe(
+  Match.tagsExhaustive({
+    NotWired: () => "not wired",
+    StageFailed: () => "stage failed",
+    StageShed: () => "stage shed",
+    Committed: () => "committed",
+    CommitFailed: () => "commit failed",
+    CommitShed: () => "commit shed",
+  }),
+);
+```
+
+A match over `UnwrittenStaging` adds a `StageShed` arm the same way. In a test, hold a store call open with `AuditPortReply.Held`, or with `AuditPortReply.HeldUninterruptibly` to model a store a deadline cannot stop: open `release` when the test is done with it.
+
+The decision is [ADR-QD-219](https://github.com/leaderiop/qadi/blob/main/spec/decisions/219-audit-staging-runs-under-its-own-breaker.md).
+
+## 0.13: a decision stream reader keeps at most capacity live frames
+
+A reader that did not pull `live` kept every frame it was sent, and the frames held while it waited for `synced` were unbounded. The live half of a reader now keeps at most `capacity` live frames, a reconnect's `synced` counting as one, and the prelude is never truncated: a backlog whose `synced` arrives within `syncTimeout` arrives whole.
+
+Three things change for a consumer:
+
+- **A slow reader loses the oldest live frames.** A reader more than `capacity` live frames behind loses the oldest it has not pulled, silently, as the server's own subscription does. The backlog sent before `synced` is unaffected when `synced` arrives within `syncTimeout`: it arrives whole. When `synced` comes later there is no backlog, and its frames arrive live under the same bound.
+- **There is a new option.** `decodeDecisionStream` and `sourceFromEventSource` take an optional `capacity`, defaulting to `DEFAULT_LOG_CAPACITY` (500), the server's own bound.
+- **A bad capacity throws.** Zero, a negative number, a fraction, `NaN` and `Infinity` throw when `decodeDecisionStream` is called or when `sourceFromEventSource` builds its source, never inside the stream.
+
+Before:
+
+```ts
+// A reader that never pulled `live` kept every frame it was sent.
+export const source = sourceFromEventSource({ url: devtoolsPath("decisions", "/devtools") });
+```
+
+After:
+
+```typescript
+import { sourceFromEventSource } from "@qadi/devtools";
+import { devtoolsPath } from "@qadi/http";
+
+export const source = sourceFromEventSource({
+  url: devtoolsPath("decisions", "/devtools"),
+  capacity: 1_000,
+});
+```
+
+Omit `capacity` to keep `DEFAULT_LOG_CAPACITY`.
+
+The decision is [ADR-QD-220](https://github.com/leaderiop/qadi/blob/main/spec/decisions/220-a-decision-stream-reader-bounds-its-live-half-never-its-prelude.md).
+
+## 0.13: a port request key refuses a value too large to key
+
+A port request key walked a host value with no bound, so a proxy claiming 2^32 - 1 elements, or an endless `Set`, in a subject attribute, a resource attribute or a `hasCustom` param aborted the process, and a request whose text was merely enormous was keyed in full. Every port's request key now walks under a bound of 262,144 UTF-16 code units and refuses a request that would pass it, in time proportional to the bound. Two host values stay outside that promise: a proxy whose `ownKeys` fabricates millions of keys can still exhaust a small heap, because no JavaScript API lists own keys under a bound; and a deep nest of `Set`s or `Map`s takes time in proportion to its depth as well as the bound. A value decoded from JSON holds no `Set` or `Map`, so only host code that builds them meets the second.
+
+Three things change for a consumer:
+
+- **`KeyRefusal` has a fourth member.** `TooLarge` carries the `path` where the walk was and the `limit` it passed, and `describeKeyRefusal` writes it as `<where>: too large to key within 262144 code units`. An exhaustive match over `KeyRefusal` stops compiling until it has the arm.
+- **A request over the bound is refused.** A request whose text would pass 262,144 UTF-16 code units has no key. A history fixture and a scripted or tabled double fail it with the port's own typed error carrying the sentence, never a default answer. Devtools capture serves the live port and records nothing for it, and a replay of such a request fails naming the refusal. Within the bound, plain data keys to the same text as before. A host value that is not plain data, such as one that answers differently on different reads, may now key or refuse differently: a `Date` whose `getTime` or `toISOString` disagrees with its own time is refused as unkeyable; an array whose `length` is a bigint rather than a number is refused as unreadable; a `Map` whose iterator yields an entry that is not a key and value pair is refused as unreadable; a `Set` or `Map` whose size disagrees with its members, the number its iterator yields, is refused as unkeyable; and a proxy whose list of own keys changes from one listing to the next is keyed by the one list it gives first.
+- **A custom key never throws.** A custom predicate's key reads its subject inside the same guard, so a subject whose getter throws is refused as unreadable instead of throwing.
+
+A consumer that never matches `KeyRefusal` changes nothing. Before:
+
+```ts
+import * as Match from "effect/Match";
+import type { KeyRefusal } from "@qadi/core";
+
+export const label: (self: KeyRefusal) => string = Match.type<KeyRefusal>().pipe(
+  Match.tagsExhaustive({
+    Circular: () => "circular",
+    Unkeyable: () => "unkeyable",
+    Unreadable: () => "unreadable",
+  }),
+);
+```
+
+After:
+
+```typescript
+import * as Match from "effect/Match";
+import { describeKeyRefusal, type KeyRefusal } from "@qadi/core";
+
+export const label: (self: KeyRefusal) => string = Match.type<KeyRefusal>().pipe(
+  Match.tagsExhaustive({
+    Circular: () => "circular",
+    Unkeyable: () => "unkeyable",
+    Unreadable: () => "unreadable",
+    TooLarge: (refusal) => `too large: more than ${refusal.limit} code units`,
+  }),
+);
+
+export const sentence = (refusal: KeyRefusal): string => describeKeyRefusal(refusal);
+```
+
+The decision is [ADR-QD-221](https://github.com/leaderiop/qadi/blob/main/spec/decisions/221-a-port-request-key-walks-under-a-budget.md).

@@ -261,7 +261,7 @@ describeFeature(feature, World.layer, ({ Before, Given, When, Then }) => {
   });
 
   Given("an empty payload built for {string}", function* (id: string) {
-    yield* patch(() => ({ payload: { version: 2, subjectId: id, entries: [] } }));
+    yield* patch(() => ({ payload: { version: 3, subjectId: id, entries: [] } }));
   });
 
   Given(
@@ -269,7 +269,7 @@ describeFeature(feature, World.layer, ({ Before, Given, When, Then }) => {
     function* (id: string, count: number) {
       yield* patch(() => ({
         payload: {
-          version: 2,
+          version: 3,
           subjectId: id,
           entries: Array.from({ length: count }, (_unused, index) => gibberish(index)),
         },
@@ -288,7 +288,7 @@ describeFeature(feature, World.layer, ({ Before, Given, When, Then }) => {
     function* (id: string, count: number) {
       yield* patch(() => ({
         payload: {
-          version: 2,
+          version: 3,
           subjectId: id,
           entries: Array.from({ length: count }, (_unused, index) => malformed(index)),
         },
@@ -301,7 +301,7 @@ describeFeature(feature, World.layer, ({ Before, Given, When, Then }) => {
     function* (id: string, count: number) {
       yield* patch(() => ({
         payload: {
-          version: 2,
+          version: 3,
           subjectId: id,
           entries: Array.from({ length: count }, (_unused, index) => excessField(index)),
         },

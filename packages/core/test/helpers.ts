@@ -6,18 +6,26 @@ import * as Metric from "effect/Metric";
 import * as References from "effect/References";
 import * as Tracer from "effect/Tracer";
 import * as FastCheck from "fast-check";
+import { attributeResolverPort } from "../src/AttributeResolver.ts";
 import type { AuthSubject } from "../src/AuthSubject.ts";
 import { makeSubject } from "../src/AuthSubject.ts";
 import { currentSubjectLayer } from "../src/CurrentSubject.ts";
+import type { ActedResult } from "../src/DecisionHistory.ts";
+import { decisionHistoryPort } from "../src/DecisionHistory.ts";
 import type { EvaluationServices, StandingEvaluationServices } from "../src/EvaluationServices.ts";
 import { evaluationEnvironment } from "../src/EvaluationEnvironment.ts";
 import * as M from "../src/Matcher.ts";
 import { obligation } from "../src/Obligation.ts";
 import { permission } from "../src/Permission.ts";
 import * as P from "../src/Policy.ts";
+import { PortReply } from "../src/PortDescription.ts";
 import type { LeafOf } from "../src/PortDescription.ts";
+import { scriptedPort } from "../src/PortDoubles.ts";
 import { portsLayer } from "../src/Ports.ts";
 import type { PortOverrides } from "../src/Ports.ts";
+import type { RelatedResult } from "../src/RelationshipResolver.ts";
+import { relationshipResolverPort } from "../src/RelationshipResolver.ts";
+import type { Resource } from "../src/Resource.ts";
 
 /** Everything an evaluation needs — `EvaluationServices`, under the name these tests use. */
 export type QadiServices = EvaluationServices;
@@ -216,6 +224,11 @@ const fieldsOption: FastCheck.Arbitrary<{ readonly fields?: ReadonlyArray<string
     FastCheck.constant({ fields: ["title", "body"] }),
   );
 
+const customLeaf: FastCheck.Arbitrary<P.Policy> = FastCheck.oneof(
+  fieldsOption.map((o) => P.hasCustom("isOwner", undefined, o)),
+  FastCheck.constant(P.hasCustom("quota", { limit: 3 })),
+);
+
 /**
  * One generator per `Policy` tag, keyed by tag so a new tag is a compile error
  * here too. Composites take the recursive position as an argument.
@@ -233,10 +246,7 @@ const policyBuilders = (
   HasAction: fieldsOption.map((o) => P.hasAction("read", o)),
   HasActed: fieldsOption.map((o) => P.hasActed("raised", o)),
   HasNotActed: fieldsOption.map((o) => P.hasNotActed("approved", { scope: "Any", ...o })),
-  HasCustom: FastCheck.oneof(
-    fieldsOption.map((o) => P.hasCustom("isOwner", undefined, o)),
-    FastCheck.constant(P.hasCustom("quota", { limit: 3 })),
-  ),
+  HasCustom: customLeaf,
   HasSignature: fieldsOption.map((o) => P.hasSignature("approved", o)),
   AllOf: FastCheck.array(node, { maxLength: 3 }).map((ps) => P.allOf(ps)),
   AnyOf: FastCheck.array(node, { maxLength: 3 }).map((ps) => P.anyOf(ps)),
@@ -254,16 +264,165 @@ const policyBuilders = (
   Labeled: node.map((p) => P.labeled("l", p)),
 });
 
-/** Every one of the 16 `Policy` tags is reachable. */
+/** The tags that name a condition and hold no policy: what `draws: "answers"` replaces. */
+type LeafTag = Exclude<P.Policy["_tag"], "AllOf" | "AnyOf" | "Rules" | "Not" | "Obliged" | "Labeled">;
+
+/**
+ * The leaves `draws: "answers"` uses, keyed by leaf tag so a new leaf tag is a compile error
+ * here too. Each can come back undetermined when {@link AnswerWorld} says so: a relationship
+ * nobody confirms, an acted question with no history, a reference the subject does not carry
+ * and a cell that is `null`, text or not finite. Every leaf names an attribute, event or
+ * relation that {@link answerWorldLayer} answers.
+ *
+ * The attribute leaves also draw the composite matchers (`someMatch`, `everyMatch`, `size`,
+ * `fieldMatch`) over the arrays and the object a world holds. A composite is where an inner
+ * answer can be lost: an inner reference the subject does not carry, or an element that cannot
+ * be compared, is read by the composite and not by the leaf that holds it (ADR-QD-214's
+ * Consequences), so a generator that drew none would never meet the case.
+ */
+const answerLeaves: Record<LeafTag, FastCheck.Arbitrary<P.Policy>> = {
+  HasRole: FastCheck.constantFrom("member", "admin").map((r) => P.hasRole(r)),
+  HasPermission: FastCheck.constant(P.hasPermission(permission("doc", "read"))),
+  HasAttribute: FastCheck.oneof(
+    FastCheck.constant(P.hasAttribute("clearance", M.gte(3))),
+    FastCheck.constantFrom(
+      M.someMatch(M.gte(3)),
+      M.everyMatch(M.gte(3)),
+      M.someMatch(M.eq(M.subject("manager"))),
+      M.everyMatch(M.eq(M.subject("manager"))),
+      M.size(M.eq(M.subject("manager"))),
+      M.size(M.gte(2)),
+    ).map((m) => P.hasAttribute("clearance", m)),
+  ),
+  HasResourceAttribute: FastCheck.oneof(
+    FastCheck.constantFrom(M.gte(3), M.lt(3)).map((m) => P.hasResourceAttribute("level", m)),
+    FastCheck.constantFrom(M.eq(M.subject("manager")), M.eq(M.subjectId())).map((m) =>
+      P.hasResourceAttribute("ownerId", m),
+    ),
+    FastCheck.constantFrom(
+      M.someMatch(M.gte(3)),
+      M.everyMatch(M.lt(3)),
+      M.someMatch(M.eq(M.subject("manager"))),
+      M.size(M.eq(M.subject("manager"))),
+    ).map((m) => P.hasResourceAttribute("scores", m)),
+    FastCheck.constantFrom(
+      M.fieldMatch("ownerId", M.eq(M.subject("manager"))),
+      M.fieldMatch("ownerId", M.gte(3)),
+    ).map((m) => P.hasResourceAttribute("meta", m)),
+  ),
+  HasRelationship: FastCheck.constant(P.hasRelationship("blocked")),
+  HasAction: FastCheck.constant(P.hasAction("read")),
+  HasActed: FastCheck.constant(P.hasActed("flagged", { scope: "Any" })),
+  HasNotActed: FastCheck.constant(P.hasNotActed("cleared", { scope: "Any" })),
+  HasCustom: customLeaf,
+  HasSignature: FastCheck.constant(P.hasSignature("approved", { scope: "Any" })),
+};
+
+/**
+ * Every one of the 16 `Policy` tags is reachable.
+ *
+ * `draws` says what the leaves are drawn to be. `"shapes"` (the default, and what the
+ * option's absence means) draws the leaf shapes the evaluator is walked over and is
+ * unchanged, so every seeded property keeps sampling the policies it always has.
+ * `"answers"` draws leaves that can come back undetermined under {@link answerWorldLayer}:
+ * INV-QD-018 was broken three times by generators that never drew the case that breaks it,
+ * and a deny row whose condition cannot be established is such a case.
+ */
 export const policyArbitrary = (options?: {
   readonly maxDepth?: number;
+  readonly draws?: "shapes" | "answers";
 }): FastCheck.Arbitrary<P.Policy> =>
   FastCheck.letrec<{ node: P.Policy }>((tie) => ({
     node: FastCheck.oneof(
       { maxDepth: options?.maxDepth ?? 4, withCrossShrink: true },
-      ...Object.values(policyBuilders(tie("node"))),
+      ...Object.values(
+        options?.draws === "answers"
+          ? { ...policyBuilders(tie("node")), ...answerLeaves }
+          : policyBuilders(tie("node")),
+      ),
     ),
   })).node;
+
+/** A value a column or attribute can hold in a world: a number, text, or `null`. */
+type Cell = number | string | null;
+
+/**
+ * What the ports answer for one evaluation under `draws: "answers"`.
+ *
+ * An absent value is a property that is missing, never one written as `undefined`: a
+ * missing `manager` is a subject that does not carry one, and a missing `level` is a
+ * resource with no `level` key, which is not the same as `level: null`.
+ *
+ * `clearance` is a cell or an array of cells, so the composite matchers meet elements that
+ * hold, elements that do not, `null`, text and no element at all. `scores` (an array of cells)
+ * and `meta` (an object whose `ownerId` is a cell or missing) are the resource's own keys for
+ * the same reason, and `answerWorldResource` spreads them when present.
+ */
+export interface AnswerWorld {
+  readonly related: RelatedResult;
+  readonly acted: ActedResult;
+  readonly clearance?: Cell | ReadonlyArray<Cell>;
+  readonly level?: Cell;
+  readonly manager?: string;
+  readonly scores?: ReadonlyArray<Cell>;
+  readonly meta?: { readonly ownerId?: Cell };
+}
+
+/** Arrays that mix passing, failing, `null` and text elements, and the empty one. */
+const cellArrays: FastCheck.Arbitrary<ReadonlyArray<Cell>> = FastCheck.constantFrom<
+  ReadonlyArray<Cell>
+>([4, 1], [4, 4], [1, null], ["3", 4], [1, 1], []);
+
+/** Every answer a world can give, with each optional value drawn present or absent. */
+export const answerWorldArbitrary: FastCheck.Arbitrary<AnswerWorld> = FastCheck.record(
+  {
+    related: FastCheck.constantFrom<RelatedResult>("Related", "Unrelated", "Unknown"),
+    acted: FastCheck.constantFrom<ActedResult>("Acted", "NotActed", "Unknown"),
+    clearance: FastCheck.oneof(FastCheck.constantFrom<Cell>(4, 1, null, "3"), cellArrays),
+    level: FastCheck.constantFrom<Cell>(4, 1, null, "3", Number.NaN),
+    manager: FastCheck.constant("u-2"),
+    scores: cellArrays,
+    meta: FastCheck.record(
+      { ownerId: FastCheck.constantFrom<Cell>("u-2", 4, null, "3") },
+      { requiredKeys: [] },
+    ),
+  },
+  { requiredKeys: ["related", "acted"] },
+);
+
+/**
+ * The environment a world describes: the subject carries `manager` when the world has one,
+ * and each port answers what the world holds, whatever it is asked.
+ */
+export const answerWorldLayer = (world: AnswerWorld): Layer.Layer<QadiServices> =>
+  testLayer(
+    subjectWith({
+      id: "u1",
+      roles: ["member"],
+      attributes: world.manager === undefined ? {} : { manager: world.manager },
+    }),
+    {
+      AttributeResolver: scriptedPort(attributeResolverPort, (_subjectId, attribute) =>
+        PortReply.answer(attribute === "clearance" ? world.clearance : undefined),
+      ).layer,
+      RelationshipResolver: scriptedPort(relationshipResolverPort, () =>
+        PortReply.answer(world.related),
+      ).layer,
+      DecisionHistory: scriptedPort(decisionHistoryPort, () => PortReply.answer(world.acted)).layer,
+    },
+  );
+
+/**
+ * The resource a world describes: `r1`, owned by `u-2`, with a `level`, `scores` and `meta`
+ * only when the world has one.
+ */
+export const answerWorldResource = (world: AnswerWorld): Resource => ({
+  id: "r1",
+  ownerId: "u-2",
+  ...(world.level === undefined ? {} : { level: world.level }),
+  ...(world.scores === undefined ? {} : { scores: world.scores }),
+  ...(world.meta === undefined ? {} : { meta: world.meta }),
+});
 
 /**
  * A node composed into a parent that references the *same object* two or three
@@ -357,3 +516,50 @@ export const hostileError = Object.defineProperty(new Error("unread"), "message"
     throw new Error("message threw");
   },
 });
+
+/** One value a closed-union policy field can carry in process, with how a sentence shows it. */
+export interface OutsideUnion {
+  /** The value's JSON text, or `undefined` for the value that is no JSON at all. */
+  readonly label: string | undefined;
+  readonly value: unknown;
+  /** What `renderExplanation` prints for it: a string quoted, an object named, anything else as `String` does. */
+  readonly shown: string;
+}
+
+/**
+ * Every value a closed-union policy field can hold that is no member of the union.
+ *
+ * Decode rejects each of them (ADR-QD-006), so only a policy built in code carries one:
+ * an unknown string, the keys `Object.prototype` supplies, the empty string, the near
+ * miss in the other case, and a value that is not a string at all. Each `value` comes
+ * out of `JSON.parse`, never a cast, and the last is the `absent` key of a parsed
+ * object, which is `undefined` as an untyped caller leaves a field out.
+ */
+export const OUTSIDE_UNION: ReadonlyArray<OutsideUnion> = [
+  { label: '"Xor"', value: JSON.parse('"Xor"'), shown: '"Xor"' },
+  { label: '"deny"', value: JSON.parse('"deny"'), shown: '"deny"' },
+  { label: '""', value: JSON.parse('""'), shown: '""' },
+  { label: '"toString"', value: JSON.parse('"toString"'), shown: '"toString"' },
+  { label: '"constructor"', value: JSON.parse('"constructor"'), shown: '"constructor"' },
+  { label: '"__proto__"', value: JSON.parse('"__proto__"'), shown: '"__proto__"' },
+  { label: '"hasOwnProperty"', value: JSON.parse('"hasOwnProperty"'), shown: '"hasOwnProperty"' },
+  { label: "42", value: JSON.parse("42"), shown: "42" },
+  { label: "true", value: JSON.parse("true"), shown: "true" },
+  { label: "{}", value: JSON.parse("{}"), shown: "an object" },
+  { label: "null", value: JSON.parse("null"), shown: "null" },
+  { label: undefined, value: JSON.parse("{}").absent, shown: "undefined" },
+];
+
+/**
+ * An array of `length` with holes everywhere but the listed indexes: not an array of
+ * `undefined`, which `Array.prototype.some` and `.every` do visit.
+ */
+export const sparseArray = (
+  length: number,
+  present: ReadonlyArray<readonly [number, unknown]> = [],
+): ReadonlyArray<unknown> => {
+  const xs: Array<unknown> = [];
+  xs.length = length;
+  for (const [index, value] of present) xs[index] = value;
+  return xs;
+};

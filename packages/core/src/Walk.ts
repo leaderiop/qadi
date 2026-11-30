@@ -21,14 +21,15 @@ import { PolicyTooDeep } from "./Errors.ts";
 import type { VisibleFields } from "./FieldLattice.ts";
 import { mergeFields } from "./FieldLattice.ts";
 import type { Matcher, Verdict } from "./Matcher.ts";
-import { LEAF_VERDICTS, absenceOf, errorOf, isHeld } from "./LeafNeeds.ts";
-import type { RelationshipOutcome } from "./LeafNeeds.ts";
+import { LEAF_UNDETERMINED, LEAF_VERDICTS, absenceOf, errorOf, isHeld } from "./LeafNeeds.ts";
+import type { LeafOutcome, RelationshipOutcome } from "./LeafNeeds.ts";
 import type { Obligation } from "./Obligation.ts";
 import { unionObligations } from "./Obligation.ts";
 import { ownValue } from "./Operand.ts";
 import { permissionKey } from "./Permission.ts";
 import type { PortServices } from "./Ports.ts";
 import { readLeaf } from "./PortAccess.ts";
+import { effectiveEffect } from "./Policy.ts";
 import type { Policy, Rule, RuleEffect } from "./Policy.ts";
 import type { Resource } from "./Resource.ts";
 import { resourceIdOf } from "./Resource.ts";
@@ -93,6 +94,27 @@ const deny = (
   obligations: NO_OBLIGATIONS,
 });
 
+/** A denial whose condition could not be established: {@link deny}'s shape plus the mark. */
+const denyMarked = (
+  policyTag: Policy["_tag"],
+  reason: string,
+  children: ReadonlyArray<Trace> = NO_CHILDREN,
+  label?: string,
+): Trace => ({ ...deny(policyTag, reason, children, label), undetermined: true });
+
+/** A denial that wraps a denying child: marked exactly when that child's refusal was. */
+const denyOver = (
+  child: Trace,
+  policyTag: Policy["_tag"],
+  reason: string,
+  children: ReadonlyArray<Trace>,
+): Trace =>
+  child.undetermined === true ? denyMarked(policyTag, reason, children) : deny(policyTag, reason, children);
+
+/** A leaf denial, marked exactly when the table says its outcome leaves the question open. */
+const denyFor = (policyTag: Policy["_tag"], outcome: LeafOutcome, reason: string): Trace =>
+  LEAF_UNDETERMINED[outcome] ? denyMarked(policyTag, reason) : deny(policyTag, reason);
+
 /**
  * Why an attribute policy refused, read from the matcher's `Verdict`.
  *
@@ -110,12 +132,14 @@ const deny = (
  * would claim the opposite of what happened; it reads "matched an excluded
  * value" instead (`Qadi.guard`'s INV-QD-032 test exercises that shape).
  *
- * **A composite speaks for itself.** `matcher` is what `HasAttribute`/
- * `HasResourceAttribute` was given, and `judgeMatcher` reports a composite's own
- * absence and shape, never its inner matcher's (D-08-b): `someMatch(neq(…))` or
- * `fieldMatch("f", eq(subject("missing")))` that denies reads "did not match",
- * which is true of the composite over its elements. That imprecision is known
- * and pinned in `Evaluate.test.ts`.
+ * **A composite carries an inner open answer out.** `matcher` is what
+ * `HasAttribute`/`HasResourceAttribute` was given, and `judgeMatcher` reports a
+ * composite's own absence and shape, and otherwise an inner `ReferenceAbsent` or
+ * `Incomparable` as its own verdict (ADR-QD-215): `someMatch(eq(subject("missing")))`
+ * that denies reads "has no reference value to compare against". The sentence
+ * names only the leaf's attribute, never the inner reference, which the composite
+ * did not resolve for every element (INV-QD-029). An inner `ValueAbsent` is an
+ * answer and still reads "did not match".
  *
  * History: before CCR-QD-112 `Neq`'s absent-operand case matched rather than
  * failed; after it, the reason re-derived which operand was absent from the
@@ -185,7 +209,7 @@ const evaluateActed = (
     const outcome = LEAF_VERDICTS[policy._tag](answer);
     return isHeld(outcome)
       ? allow(policy._tag, policy.fields)
-      : deny(policy._tag, ACTED_DENIAL[outcome](subject, policy.event));
+      : denyFor(policy._tag, outcome, ACTED_DENIAL[outcome](subject, policy.event));
   });
 
 /**
@@ -241,7 +265,7 @@ const evaluateHasRelationship = (
     const outcome = LEAF_VERDICTS.HasRelationship(related);
     return isHeld(outcome)
       ? allow("HasRelationship", policy.fields)
-      : deny("HasRelationship", RELATIONSHIP_DENIAL[outcome](subject, policy, resourceId));
+      : denyFor("HasRelationship", outcome, RELATIONSHIP_DENIAL[outcome](subject, policy, resourceId));
   });
 };
 
@@ -276,7 +300,7 @@ const evaluateHasSignature = (
     const outcome = LEAF_VERDICTS.HasSignature(policy, signatures);
     return isHeld(outcome)
       ? allow("HasSignature", policy.fields)
-      : deny("HasSignature", SIGNATURE_DENIAL[outcome](subject, policy));
+      : denyFor("HasSignature", outcome, SIGNATURE_DENIAL[outcome](subject, policy));
   });
 
 /**
@@ -340,7 +364,11 @@ export const evaluateNode = (
         const verdict = LEAF_VERDICTS.HasAttribute(policy, value, matcherContext);
         return isHeld(verdict)
           ? allow("HasAttribute", policy.fields)
-          : deny("HasAttribute", attributeReason("subject", policy.attribute, verdict, policy.matcher));
+          : denyFor(
+              "HasAttribute",
+              verdict,
+              attributeReason("subject", policy.attribute, verdict, policy.matcher),
+            );
       });
     }
 
@@ -354,8 +382,9 @@ export const evaluateNode = (
       return Effect.succeed(
         isHeld(verdict)
           ? allow("HasResourceAttribute", policy.fields)
-          : deny(
+          : denyFor(
               "HasResourceAttribute",
+              verdict,
               attributeReason("resource", policy.attribute, verdict, policy.matcher),
             ),
       );
@@ -401,11 +430,16 @@ export const evaluateNode = (
         (child) =>
           child.allowed
             ? deny("Not", "negated policy allowed", [child])
-            : // Negation carries no field visibility of its own: knowing a
-              // policy did *not* hold says nothing about which fields are safe.
-              // It carries no obligations either, and needs no rule to say so:
-              // the child denied, so it contributed none (ADR-QD-019).
-              allow("Not", undefined, [child]),
+            : child.undetermined === true
+              ? // A refusal that could not be established is no "did not hold": not(U)
+                // is U, so the mark is carried, never inverted into an allow
+                // (ADR-QD-215).
+                denyMarked("Not", "negated policy could not be established", [child])
+              : // Negation carries no field visibility of its own: knowing a
+                // policy did *not* hold says nothing about which fields are safe.
+                // It carries no obligations either, and needs no rule to say so:
+                // the child denied, so it contributed none (ADR-QD-019).
+                allow("Not", undefined, [child]),
       );
 
     case "Obliged":
@@ -423,7 +457,7 @@ export const evaluateNode = (
                 undefined,
                 unionObligations([policy.obligation], child.obligations),
               )
-            : deny("Obliged", child.reason ?? "the obliged policy denied", [child]),
+            : denyOver(child, "Obliged", child.reason ?? "the obliged policy denied", [child]),
       );
 
     case "Labeled":
@@ -431,15 +465,19 @@ export const evaluateNode = (
         Effect.suspend(() =>
           evaluateNode(policy.policy, request, depth + 1),
         ),
-        (child) => ({
-          policyTag: "Labeled" as const,
-          label: policy.label,
-          allowed: child.allowed,
-          reason: child.reason,
-          children: [child],
-          visibleFields: child.visibleFields,
-          obligations: child.obligations,
-        }),
+        (child): Trace => {
+          const labeled: Trace = {
+            policyTag: "Labeled",
+            label: policy.label,
+            allowed: child.allowed,
+            reason: child.reason,
+            children: [child],
+            visibleFields: child.visibleFields,
+            obligations: child.obligations,
+          };
+          // An established node never carries the key at all.
+          return child.undetermined === true ? { ...labeled, undetermined: true } : labeled;
+        },
       );
   }
 };
@@ -475,7 +513,8 @@ const beginAllOf = (): AllOfFold => ({
 const stepAllOf = (fold: AllOfFold, trace: Trace): Trace | undefined => {
   fold.children.push(trace);
   if (!trace.allowed) {
-    return deny("AllOf", trace.reason ?? "a required policy denied", fold.children);
+    // The denying child's mark is the node's: it refused only because a question stayed open.
+    return denyOver(trace, "AllOf", trace.reason ?? "a required policy denied", fold.children);
   }
   fold.fieldSets.push(trace.visibleFields);
   // Every child allowed, so every child's duties apply. Union, never
@@ -599,6 +638,8 @@ interface AnyOfFold {
   readonly exhaustive: boolean;
   obligations: ReadonlyArray<Obligation>;
   lastReason: string | undefined;
+  /** A denied child could not be established, so the node's denial is not an established one. */
+  undetermined: boolean;
 }
 
 const beginAnyOf = (policy: Extract<Policy, { _tag: "AnyOf" }>): AnyOfFold => ({
@@ -607,6 +648,7 @@ const beginAnyOf = (policy: Extract<Policy, { _tag: "AnyOf" }>): AnyOfFold => ({
   exhaustive: !anyOfStopsAtAllow(policy.fieldStrategy),
   obligations: NO_OBLIGATIONS,
   lastReason: undefined,
+  undetermined: false,
 });
 
 /**
@@ -636,6 +678,7 @@ const stepAnyOf = (fold: AnyOfFold, trace: Trace): Trace | undefined => {
     }
   } else {
     fold.lastReason = trace.reason;
+    if (trace.undetermined === true) fold.undetermined = true;
   }
   return undefined;
 };
@@ -653,7 +696,10 @@ const finishAnyOf = (
       fold.obligations,
     );
   }
-  return deny("AnyOf", fold.lastReason ?? "no alternative policy allowed", fold.children);
+  const reason = fold.lastReason ?? "no alternative policy allowed";
+  return fold.undetermined
+    ? denyMarked("AnyOf", reason, fold.children)
+    : deny("AnyOf", reason, fold.children);
 };
 
 /**
@@ -739,9 +785,13 @@ const evaluateRules = Effect.fnUntraced(function* (
     readonly index: number;
     readonly rule: Rule;
     readonly trace: Trace;
+    /** The condition denied and could not be established: the row applies as a refusal. */
+    readonly undetermined: boolean;
   }
   let firstApplying: Applied | undefined;
   let firstDecisive: Applied | undefined;
+  /** The lowest index of an evaluated Permit row whose condition could not be established. */
+  let firstUndeterminedPermit: number | undefined;
 
   /**
    * Folds one condition result at index `index`. Returns `true` when the walk is
@@ -760,12 +810,23 @@ const evaluateRules = Effect.fnUntraced(function* (
   // it through costs nothing.
   const step = (index: number, rule: Rule, trace: Trace): boolean => {
     children.push(trace);
-    if (!trace.allowed) return false;
+    // The row as evaluated: an out-of-union row is a Deny, so it is decisive under
+    // `DenyOverrides` (reading only the deciding branch would let an earlier Permit win).
+    const effect = effectiveEffect(rule.effect);
+    // The mark is read as a fact on the trace, never from its reason (ADR-QD-214).
+    const undetermined = !trace.allowed && trace.undetermined === true;
+    // A Deny row that could not be asked applies as a refusal (ADR-QD-023, ADR-QD-214); a
+    // Permit row that could not be asked does not apply, and is remembered so a later
+    // refusal that only stood because of it is marked.
+    if (!trace.allowed && !(undetermined && effect === "Deny")) {
+      if (undetermined) firstUndeterminedPermit ??= index;
+      return false;
+    }
 
-    const applied: Applied = { index, rule, trace };
+    const applied: Applied = { index, rule, trace, undetermined: !trace.allowed };
     firstApplying ??= applied;
     if (decisiveEffect === undefined) return true;
-    if (rule.effect === decisiveEffect) {
+    if (effect === decisiveEffect) {
       firstDecisive = applied;
       return true;
     }
@@ -818,13 +879,27 @@ const evaluateRules = Effect.fnUntraced(function* (
   const decidingRule = firstDecisive ?? firstApplying;
 
   if (decidingRule === undefined) {
-    return deny("Rules", "no rule applied", children);
+    // An unasked Permit row might have applied, so the refusal is not an established one.
+    return firstUndeterminedPermit === undefined
+      ? deny("Rules", "no rule applied", children)
+      : denyMarked("Rules", "no rule applied", children);
   }
 
-  if (decidingRule.rule.effect === "Deny") {
+  if (decidingRule.undetermined) {
+    return denyMarked("Rules", `rules[${decidingRule.index}] could not be established`, children);
+  }
+
+  if (effectiveEffect(decidingRule.rule.effect) === "Deny") {
     // `Not`'s rule: a refusal permits nothing, so it carries neither fields nor
     // obligations — whatever its own condition's trace holds (ADR-QD-023).
-    return deny("Rules", `rules[${decidingRule.index}] denied`, children);
+    const reason = `rules[${decidingRule.index}] denied`;
+    // Marked when an unasked Permit row the walk evaluated could have beaten this refusal:
+    // any such row under `PermitOverrides`, one at a lower index under `FirstApplicable`.
+    const beatable =
+      firstUndeterminedPermit !== undefined &&
+      (decisiveEffect === "Permit" ||
+        (decisiveEffect === undefined && firstUndeterminedPermit < decidingRule.index));
+    return beatable ? denyMarked("Rules", reason, children) : deny("Rules", reason, children);
   }
 
   return {

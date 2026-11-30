@@ -1,0 +1,1094 @@
+diff --git a/packages/core/src/AuthSubject.ts b/packages/core/src/AuthSubject.ts
+index b5fb1783..c823ec38 100644
+--- a/packages/core/src/AuthSubject.ts
++++ b/packages/core/src/AuthSubject.ts
+@@ -134,9 +134,8 @@ export const anonymous: AuthSubject = {
+  * Ids compare by value, `roles` and `permissions` by content whatever order or
+  * `Set` object holds them, and a nested attribute object by its own structure.
+  *
+- * `DecisionCache`'s key agrees with this rule on every subject it can read, and
+- * refuses the rest: it holds the whole `AuthSubject` as text, and two subjects with
+- * one key are equivalent
++ * This is the rule `DecisionCache`'s key already relies on — it holds the whole
++ * `AuthSubject` and compares it with `Equal.equals`
+  * ([INV-QD-030](../../../spec/invariants.md#inv-qd-030-cache-key-uniqueness),
+  * [INV-QD-033](../../../spec/invariants.md#inv-qd-033-a-cached-decision-belongs-to-the-grants-that-earned-it))
+  * — named here so the library has one definition of "same subject" rather than
+diff --git a/packages/core/src/DecisionCache.ts b/packages/core/src/DecisionCache.ts
+index ef994e1f..10ac5320 100644
+--- a/packages/core/src/DecisionCache.ts
++++ b/packages/core/src/DecisionCache.ts
+@@ -13,32 +13,21 @@
+  * `@qadi/react` does not need it: the atom graph already shares one evaluation per
+  * policy across every component that asks.
+  */
++import * as Chunk from "effect/Chunk";
+ import * as Context from "effect/Context";
+ import * as Effect from "effect/Effect";
++import * as HashMap from "effect/HashMap";
+ import * as Layer from "effect/Layer";
+ import * as Metric from "effect/Metric";
+-import * as Option from "effect/Option";
+-import * as Result from "effect/Result";
+ import type { Trace } from "./Decision.ts";
+ import type { EvaluationError } from "./Errors.ts";
+ import { decisionCacheLookupsTotal } from "./EvaluationMetrics.ts";
+ import type { CacheOutcome } from "./EvaluationMetrics.ts";
+ import type { PortServices } from "./Ports.ts";
+-import { questionKeyParts } from "./Question.ts";
+-import type { EvaluateOptions, Question, QuestionKeyParts } from "./Question.ts";
++import type { EvaluateOptions, Question } from "./Question.ts";
+ import { makeSharedComputation } from "./SharedComputation.ts";
+ import { walk } from "./Walk.ts";
+ 
+-/**
+- * One stored answer's place in the eviction order: its two keys, and the inner map
+- * that holds it, so leaving needs no lookup that could miss.
+- */
+-interface Held {
+-  readonly policy: string;
+-  readonly rest: string;
+-  readonly inner: Map<string, Trace>;
+-}
+-
+ /** A trace, and how the cache came by it. */
+ export interface CacheLookup {
+   readonly trace: Trace;
+@@ -174,17 +163,6 @@ export class DecisionCache extends Context.Service<
+  * Qadi cannot choose this. It has no notion of a request boundary, and inventing one
+  * would be inventing a framework.
+  *
+- * **A cached answer is for the question as it stood when its lookup ran.** The key
+- * is a text snapshot of the subject, policy, resource, action and depth limit, taken
+- * when the lookup starts, so a subject or a resource the caller changes in place is
+- * a different question at its next lookup and does not inherit the old answer.
+- * Changing an object while an evaluation of it is running is out of contract: the
+- * walk reads the question as it is, and what it stores is stored under the key taken
+- * before it began. A question the key cannot read, or whose key would pass
+- * `QUESTION_KEY_BOUND`, is not cached at all: it is walked on every ask, shares
+- * nothing with a concurrent ask for it, and is counted as a `miss`
+- * ([ADR-QD-216](../../../spec/decisions/216-the-decision-cache-is-keyed-on-a-snapshot-of-the-question.md)).
+- *
+  * **Provide it around the unit of work, not around each evaluation.**
+  * `Effect.provide` builds a layer per *execution*, so
+  *
+@@ -203,7 +181,7 @@ export class DecisionCache extends Context.Service<
+  *
+  * `DecisionCache.test.ts` asserts the trap as well as the correct shape.
+  *
+- * **Unbounded by default** — a completed entry is never evicted unless `capacity` is
++ * **Unbounded by default** — `entries` is never evicted unless `capacity` is
+  * given. That matches every behaviour this doc comment already describes: a
+  * cache scoped to one request's lifetime never grows large enough for it to
+  * matter, and inventing a default limit for the one caller who *does* provide
+@@ -214,18 +192,19 @@ export class DecisionCache extends Context.Service<
+  * than an absence noticed later, in production, as memory growth.
+  *
+  * Eviction, when `capacity` is set, is **insertion order (FIFO)**, not
+- * least-recently-used: a hit does not move an entry, because recording an access
+- * on every hit would cost every lookup something to buy a policy this cache has no
+- * stated need for, since nothing here claims "recently used" predicts "will be
+- * asked again" better than "recently completed" does. The order is a native
+- * `Set`'s, which iterates in insertion order, and eviction leaves from its front.
++ * least-recently-used: recording an access on every hit would cost every
++ * lookup something to buy a policy this cache has no stated need for, since
++ * nothing here claims "recently used" predicts "will be asked again" better
++ * than "recently completed" does.
+  *
+- * `capacity`, when given, must be a non-negative integer. Eviction leaves entries
+- * while more than `capacity` are held, and a `capacity` that is negative or `NaN`
+- * would satisfy that after every settle, so it would evict every entry as it
+- * settled, a cache that silently retains nothing. The check here rejects both at
+- * construction, before eviction can run, rather than leaving them to go wrong at
+- * the first one.
++ * `capacity`, when given, must be a non-negative integer. Eviction splits
++ * `size(entries) - capacity` keys off the front of the insertion order, and
++ * `Chunk.splitAt` rounds that count down to a whole number and reads a
++ * negative or `NaN` one as zero. A negative `capacity` would therefore evict
++ * every entry as it settled, a cache that silently retains nothing, and a
++ * `NaN` one would evict none, silently turning "bounded" into unbounded. This
++ * is checked here, at construction, rather than left to go wrong in either of
++ * those two ways at the first eviction.
+  *
+  * A bad `capacity` is a defect and not a typed error, unlike a port's
+  * `…Bounded(permits)` (`InvalidBoundedPermits`): the `…Bounded` wrappers are
+@@ -253,81 +232,67 @@ export const decisionCacheLayer = (options?: {
+         );
+       }
+ 
+-      // Two levels, so a lookup never hashes the whole key to find a stored
+-      // answer: the outer map is keyed by the policy's token (one string object
+-      // per policy, whose hash the engine keeps) and the inner by the rest of the
+-      // question's key, which holds the subject and the resource. Native maps over
+-      // strings compare by value, so no stored question is ever compared.
+-      const entries = new Map<string, Map<string, Trace>>();
+-      // Insertion order of the completed entries, kept only when `capacity` was
+-      // given — the unbounded default (the common case, per this file's own doc
+-      // comment) has nothing that will ever read it. A `Set` iterates in insertion
+-      // order, and a deletion during iteration is safe. One handle per entry, so its
+-      // size is the number of entries held.
+-      const order = new Set<Held>();
+-      const capacity = options?.capacity;
+-
+-      const remember = (parts: QuestionKeyParts, trace: Trace): void => {
+-        const inner = entries.get(parts.policy) ?? new Map<string, Trace>();
+-        inner.set(parts.rest, trace);
+-        entries.set(parts.policy, inner);
+-        if (capacity === undefined) return;
+-        order.add({ policy: parts.policy, rest: parts.rest, inner });
+-        // FIFO eviction: the oldest entries beyond `capacity` leave together, in
+-        // the step that inserted the newest. A key is claimed by one fiber at a
+-        // time and a hit never claims, so each handle has exactly one entry.
+-        for (const oldest of order) {
+-          if (order.size <= capacity) break;
+-          order.delete(oldest);
+-          oldest.inner.delete(oldest.rest);
+-          if (oldest.inner.size === 0) entries.delete(oldest.policy);
+-        }
+-      };
+-
++      let entries = HashMap.empty<Question, Trace>();
++      // Parallel to `entries`, in insertion order, so a bounded cache knows what
++      // to evict without walking `entries` itself — a `HashMap` has no order to
++      // walk. Only ever grows where `entries` does, and only ever shrinks by
++      // eviction, so it can never hold a key `entries` does not. Left empty and
++      // unwritten-to when `capacity` is unset — the common case, per this file's
++      // own doc comment — since nothing would ever read it.
++      //
++      // A `Chunk`, not an `Array`: eviction removes the oldest keys from the
++      // front, which `Array.prototype.shift` or `splice` does by re-indexing
++      // every key that remains. `Chunk.splitAt` is `Chunk.take` and
++      // `Chunk.drop`, and neither copies the keys it keeps: each builds a view
++      // over the chunks it already holds.
++      let insertionOrder: Chunk.Chunk<Question> = Chunk.empty();
+       // Single-flight (claim, join, hit, every waiter settled, last-leaver
+       // interrupt) and its staleness rule (a reset supersedes every in-flight
+       // claim) live in `SharedComputation.ts`, with their own comments. What
+-      // stays here is what a settled answer does to this cache, handed to each
+-      // ask as its memory because its address is the question's two pieces.
+-      const shared = makeSharedComputation<string, Trace, EvaluationError>({
++      // stays here is what a settled answer does to this cache.
++      const shared = makeSharedComputation<Question, Trace, EvaluationError>({
++        cached: (key) => HashMap.get(entries, key),
++        settle: (key, exit) => {
++          if (exit._tag === "Success") {
++            entries = HashMap.set(entries, key, exit.value);
++            // Recorded, and evicted from, only when `capacity` was given —
++            // the unbounded default (the common case, per this file's own
++            // doc comment) has nothing that will ever read this order, so
++            // it stays empty rather than growing in lockstep with `entries`
++            // for the life of the cache.
++            if (options?.capacity === undefined) return;
++            insertionOrder = Chunk.append(insertionOrder, key);
++            // FIFO eviction: the oldest keys beyond `capacity` leave together,
++            // in the step that inserted the newest. `Chunk.size(insertionOrder)
++            // === HashMap.size(entries)` always: a key is claimed by one fiber
++            // at a time and a hit never claims, so each append here has exactly
++            // one `entries` insert, and eviction removes the same keys from
++            // both. The split therefore takes exactly the overflow, and nothing
++            // when there is none: `Chunk.splitAt` takes no keys for a count of
++            // zero or below.
++            const [evicted, kept] = Chunk.splitAt(
++              insertionOrder,
++              HashMap.size(entries) - options.capacity,
++            );
++            entries = HashMap.removeMany(entries, evicted);
++            insertionOrder = kept;
++          }
++        },
+         onOutcome: (outcome) => Metric.update(decisionCacheLookupsTotal, outcome),
+       });
+ 
+-      const getOrCompute: DecisionCacheShape["getOrCompute"] = (question, options) =>
+-        // The key is taken when the lookup runs, not when this effect is built, so
+-        // an effect run twice reads the question as it stands each time.
+-        Effect.suspend(() => {
+-          const parts = questionKeyParts(question);
+-          if (Result.isFailure(parts)) {
+-            // Not claimed, joined or stored: a question the key cannot tell apart
+-            // from another must not share an answer with it.
+-            return Metric.update(decisionCacheLookupsTotal, "miss").pipe(
+-              Effect.andThen(walk(question, options?.concurrency)),
+-              Effect.map((trace): CacheLookup => ({ trace, outcome: "miss" })),
+-            );
+-          }
+-          const { success } = parts;
+-          return Effect.map(
+-            shared.run(success.key, walk(question, options?.concurrency), {
+-              cached: () => Option.fromUndefinedOr(entries.get(success.policy)?.get(success.rest)),
+-              settle: (exit) => {
+-                if (exit._tag === "Success") remember(success, exit.value);
+-              },
+-            }),
+-            (found): CacheLookup => ({ trace: found.value, outcome: found.outcome }),
+-          );
+-        });
++      const getOrCompute: DecisionCacheShape["getOrCompute"] = (key, options) =>
++        Effect.map(shared.run(key, walk(key, options?.concurrency)), (found) => ({
++          trace: found.value,
++          outcome: found.outcome,
++        }));
+ 
+       return {
+         getOrCompute,
+-        size: Effect.sync(() => {
+-          let held = 0;
+-          for (const inner of entries.values()) held += inner.size;
+-          return held;
+-        }),
++        size: Effect.sync(() => HashMap.size(entries)),
+         clear: Effect.sync(() => {
+-          entries.clear();
+-          order.clear();
++          entries = HashMap.empty<Question, Trace>();
++          insertionOrder = Chunk.empty();
+           // Resetting the in-flight claims supersedes every walk already
+           // running, so none of them writes into the emptied cache and an ask
+           // after this claims afresh instead of coalescing onto a walk that
+diff --git a/packages/core/src/PortKey.ts b/packages/core/src/PortKey.ts
+index 8bf736fc..903cf204 100644
+--- a/packages/core/src/PortKey.ts
++++ b/packages/core/src/PortKey.ts
+@@ -50,23 +50,6 @@
+  * The walk keeps its own stack of frames rather than recursing, so a value
+  * nested 100,000 deep keys without a `RangeError` (the style of `JsonHazard.ts`'s
+  * `wireHazard`). Package-private: not in the barrel.
+- *
+- * **The budget** (ADR-QD-216). A shared, acyclic sub-tree is keyed at each place it
+- * occurs, so a value's text can be exponentially longer than the value, and
+- * {@link walkKey} can refuse one that would pass a stated length. It succeeds
+- * exactly when the whole text is at most `limit` UTF-16 code units, and then
+- * returns the same text `canonicalKey` does. While it walks it counts each
+- * visited value's least contribution to that text: a leaf's token length, 2 for a
+- * container, a key name's length plus 1. The count is at most the final length
+- * and at least the number of visits, so a refusal costs O(limit) reads. Before it
+- * builds a frame or a token it checks a size it already holds against what
+- * remains: an array's `length`, a `Set`'s `size`, twice a `Map`'s `size`, an
+- * object's own-key count, a string's or a `RegExp`'s length. That is what keeps a
+- * 1,000,000-element array, or a string as long, from being allocated before the
+- * refusal (the frames are not made lazy, because a lazy `Set` iterator would read
+- * the live value during the walk). Two costs stay O(the value's own size): one
+- * own-key listing per visited object, and a bigint's decimal conversion.
+- * `canonicalKey` is this walk with no budget, which skips every check.
+  */
+ import * as Equal from "effect/Equal";
+ import * as Result from "effect/Result";
+@@ -108,13 +91,15 @@ const brandOf = (value: object): string => {
+     : Object.prototype.toString.call(value).slice(8, -1);
+ };
+ 
+-/** `keys`, the container's own string keys, non-enumerable included, closed as sorted `"k":v` entries. */
+-const objectFrame = (container: object, keys: ReadonlyArray<string>): KeyFrame =>
+-  frame(
++/** Every own string key, non-enumerable included, closed as sorted `"k":v` entries. */
++const objectFrame = (container: object): KeyFrame => {
++  const keys = Object.getOwnPropertyNames(container);
++  return frame(
+     container,
+     keys.map((key): Child => [key, () => Reflect.get(container, key)]),
+     (tokens) => `{${tokens.map((token, index) => `${JSON.stringify(keys[index])}:${token}`).toSorted().join(",")}}`,
+   );
++};
+ 
+ /** Indices only, a hole read as `undefined`. */
+ const arrayFrame = (container: ReadonlyArray<unknown>): KeyFrame =>
+@@ -151,65 +136,28 @@ const unreadable = (path: WirePath, error: unknown): KeyRefusal =>
+   KeyRefusal.Unreadable({ path: [...path], message: thrownMessage(error) });
+ 
+ /**
+- * A length the whole key may not pass, and the refusal that passing it is.
+- *
+- * `limit` is in UTF-16 code units, the unit `String.prototype.length` counts.
+- * `overflow` is given the path of the value the walk was at, as a fresh array.
+- */
+-export interface KeyBudget<E> {
+-  readonly limit: number;
+-  readonly overflow: (path: WirePath) => E;
+-}
+-
+-/**
+- * The request key of `value`, or the first reason it has none, with an optional
+- * length budget.
++ * The request key of `value`, or the first reason it has none.
+  *
+- * `root` is where `value` sits in whatever the caller is keying a part of, so a
+- * refusal names the path in the whole. Without a `budget` this is exactly
+- * `canonicalKey`; with one, it succeeds exactly when the text is at most
+- * `budget.limit`, and otherwise refuses with `budget.overflow` or with the
+- * reason `canonicalKey` gives. See the module comment for what the budget counts
+- * and checks. Never throws and never overflows the stack.
++ * Never throws and never overflows the stack; see the module comment for the
++ * domain, the format and its agreement with `Equal.equals`.
+  */
+-export const walkKey = <E>(
+-  value: unknown,
+-  root: WirePath,
+-  budget: KeyBudget<E> | undefined,
+-): Result.Result<string, KeyRefusal | E> => {
++export const canonicalKey = (value: unknown): Result.Result<string, KeyRefusal> => {
+   const onPath = new Set<object>();
+   const stack: Array<KeyFrame> = [];
+-  /** Where the value being read sits: the root, then one segment per open container. */
+-  const path: Array<string | number> = [...root];
+-  /** The least the text can be, from what the walk has visited so far. */
+-  let spent = 0;
+-
+-  /** The overflow, when `least` more code units than `spent` would pass the limit. */
+-  const exceeds = (least: number): Result.Result<never, E> | undefined =>
+-    budget !== undefined && spent + least > budget.limit
+-      ? Result.fail(budget.overflow([...path]))
+-      : undefined;
+-
+-  /** `exceeds`, then counts `least` as spent. */
+-  const spend = (least: number): Result.Result<never, E> | undefined => {
+-    const refused = exceeds(least);
+-    spent += least;
+-    return refused;
+-  };
++  /** Where the value being read sits: one segment per open container. */
++  const path: Array<string | number> = [];
+ 
+   const unkeyable = (kind: UnkeyableKind, brand: string) =>
+     Result.fail(KeyRefusal.Unkeyable({ path: [...path], kind, brand }));
+ 
+   /** A leaf's token, a container's frame to walk, or why the value has no key. */
+-  const classify = (child: unknown): Result.Result<string | KeyFrame, KeyRefusal | E> => {
++  const visit = (child: unknown): Result.Result<string | KeyFrame, KeyRefusal> => {
+     if (child === undefined) return Result.succeed("u");
+     if (child === null) return Result.succeed("n");
+     if (typeof child === "boolean") return Result.succeed(child ? "t" : "f");
+     if (typeof child === "number") return Result.succeed(`d${String(child)};`);
+     if (typeof child === "bigint") return Result.succeed(`b${String(child)};`);
+-    if (typeof child === "string") {
+-      return exceeds(child.length + 3) ?? Result.succeed(`s${JSON.stringify(child)}`);
+-    }
++    if (typeof child === "string") return Result.succeed(`s${JSON.stringify(child)}`);
+     if (typeof child === "symbol") return unkeyable("symbol", "Symbol");
+     if (typeof child === "function") return unkeyable("function", "Function");
+     if (onPath.has(child)) return Result.fail(KeyRefusal.Circular({ path: [...path] }));
+@@ -217,33 +165,19 @@ export const walkKey = <E>(
+     // their subclass, so the key does too; it checks the first two before an
+     // `Equal` implementation of the value's own.
+     if (child instanceof Date) return Result.succeed(`D${String(child.getTime())};`);
+-    if (child instanceof RegExp) {
+-      return (
+-        exceeds(child.source.length + child.flags.length + 3) ??
+-        Result.succeed(`R${JSON.stringify(String(child))}`)
+-      );
+-    }
++    if (child instanceof RegExp) return Result.succeed(`R${JSON.stringify(String(child))}`);
+     if (Equal.isEqual(child)) return unkeyable("instance", brandOf(child));
+-    // Each element, member or entry is at least one code unit, and a container two.
+-    if (Array.isArray(child)) return exceeds(2 + child.length) ?? Result.succeed(arrayFrame(child));
+-    if (child instanceof Set) return exceeds(2 + child.size) ?? Result.succeed(setFrame(child));
+-    if (child instanceof Map) return exceeds(2 + 2 * child.size) ?? Result.succeed(mapFrame(child));
++    if (Array.isArray(child)) return Result.succeed(arrayFrame(child));
++    if (child instanceof Set) return Result.succeed(setFrame(child));
++    if (child instanceof Map) return Result.succeed(mapFrame(child));
+     const proto: unknown = Object.getPrototypeOf(child);
+     if (proto !== Object.prototype && proto !== null) return unkeyable("instance", brandOf(child));
+     if (Object.getOwnPropertySymbols(child).length > 0) return unkeyable("symbol-key", brandOf(child));
+-    const keys = Object.getOwnPropertyNames(child);
+-    return exceeds(2 + keys.length) ?? Result.succeed(objectFrame(child, keys));
+-  };
+-
+-  /** `classify`, with what its answer is worth counted against the budget. */
+-  const visit = (child: unknown): Result.Result<string | KeyFrame, KeyRefusal | E> => {
+-    const seen = classify(child);
+-    if (Result.isFailure(seen)) return seen;
+-    return spend(typeof seen.success === "string" ? seen.success.length : 2) ?? seen;
++    return Result.succeed(objectFrame(child));
+   };
+ 
+   /** Folds each finished token into its parent, until the root's token is the key. */
+-  const walk = (): Result.Result<string, KeyRefusal | E> => {
++  const walk = (): Result.Result<string, KeyRefusal> => {
+     let next = visit(value);
+     for (;;) {
+       if (Result.isFailure(next)) return Result.fail(next.failure);
+@@ -251,12 +185,7 @@ export const walkKey = <E>(
+       let top: KeyFrame;
+       if (typeof found === "string") {
+         const parent = stack[stack.length - 1];
+-        if (parent === undefined) {
+-          // What was counted is at most the text, so the text is checked once more.
+-          return budget !== undefined && found.length > budget.limit
+-            ? Result.fail(budget.overflow([...path]))
+-            : Result.succeed(found);
+-        }
++        if (parent === undefined) return Result.succeed(found);
+         parent.tokens.push(found);
+         path.pop();
+         top = parent;
+@@ -273,8 +202,7 @@ export const walkKey = <E>(
+       } else {
+         const [segment, read] = step.value;
+         path.push(segment);
+-        // Only an object's children are named by a string: its key is written too.
+-        next = (typeof segment === "string" ? spend(segment.length + 1) : undefined) ?? visit(read());
++        next = visit(read());
+       }
+     }
+   };
+@@ -285,15 +213,6 @@ export const walkKey = <E>(
+   }).pipe(Result.flatMap((walked) => walked));
+ };
+ 
+-/**
+- * The request key of `value`, or the first reason it has none.
+- *
+- * Never throws and never overflows the stack; see the module comment for the
+- * domain, the format and its agreement with `Equal.equals`.
+- */
+-export const canonicalKey = (value: unknown): Result.Result<string, KeyRefusal> =>
+-  walkKey<never>(value, [], undefined);
+-
+ /**
+  * `read()`, or the refusal that its throw is.
+  *
+diff --git a/packages/core/src/Question.ts b/packages/core/src/Question.ts
+index d99fe0bd..99b193fd 100644
+--- a/packages/core/src/Question.ts
++++ b/packages/core/src/Question.ts
+@@ -12,15 +12,10 @@
+  * Also declares {@link EvaluateOptions} beside {@link QuestionOptions}, so
+  * `Evaluate.ts` and `Lifecycle.ts` both read the options from below them.
+  */
+-import * as Data from "effect/Data";
+-import * as Result from "effect/Result";
+ import type { Concurrency } from "effect/Types";
+ import type { AuthSubject } from "./AuthSubject.ts";
+-import type { WirePath } from "./JsonRefusal.ts";
+ import { DEFAULT_MAX_DEPTH } from "./Policy.ts";
+ import type { Policy } from "./Policy.ts";
+-import type { KeyRefusal } from "./PortDescription.ts";
+-import { walkKey } from "./PortKey.ts";
+ import type { Resource } from "./Resource.ts";
+ 
+ /**
+@@ -103,7 +98,7 @@ export interface EvaluateOptions extends QuestionOptions {
+  * depth limit — everything that can change the answer, built once by
+  * {@link questionOf}.
+  *
+- * It is what the decision cache's key is taken from and the request half of a `DecisionRecord`.
++ * It is the decision cache's key and the request half of a `DecisionRecord`.
+  * Before it existed those facts were restated from `EvaluateOptions` in six
+  * places inside `evaluate`, each reading `options?.…` independently, and
+  * nothing made them agree (ARCH-16, ADR-QD-100). ADR-QD-043's principle — a
+@@ -130,23 +125,25 @@ export interface EvaluateOptions extends QuestionOptions {
+  * (`AuthSubject.ts`), so `@qadi/react`'s `subject` atom decides "same subject"
+  * by the same rule rather than by a second, shallower one.
+  *
+- * **The cache key is a snapshot of it** ([INV-QD-030](../../../spec/invariants.md#inv-qd-030-cache-key-uniqueness),
+- * [ADR-QD-216](../../../spec/decisions/216-the-decision-cache-is-keyed-on-a-snapshot-of-the-question.md)):
+- * {@link questionKey} writes the subject, policy, resource, action and depth limit
+- * to text when the lookup runs, through `canonicalKey`, and the cache compares that
+- * text. Two equal questions key alike however their properties were ordered, and
+- * two different ones cannot share a key. The snapshot is taken when the lookup
+- * runs, so an object changed in place is a new question at its next lookup, and
+- * changing an object while its evaluation is running is out of contract. A question
+- * the key refuses, or whose key would pass {@link QUESTION_KEY_BOUND}, is not cached.
+- *
+- * `AuthSubject.roles`/`.permissions` are `ReadonlySet<RoleName>` /
+- * `ReadonlySet<PermissionKey>` — the built-in JS `Set`, not `effect/HashSet` — and
+- * `canonicalKey` writes a `Set`'s members sorted, so two subjects whose grants are
+- * equal in content but held in two different `Set` objects — the common case, since
+- * `makeSubject`/`fromRoles` each build a fresh `Set` — key alike and this cache
+- * hits. The key agrees with `subjectEquivalence` on every subject it can read, and
+- * refuses the rest (pinned by a property in `Question.test.ts`).
++ * As the cache key it is used in a `HashMap` **directly**, with no serialization step
++ * ([INV-QD-030](../../../spec/invariants.md#inv-qd-030-cache-key-uniqueness)).
++ * Effect's `Equal`/`Hash` compare plain objects structurally, nested included —
++ * the same property `Atom.family` relies on in `@qadi/react` — so two equal
++ * questions hit however their properties were ordered, and two different ones
++ * cannot collide. `AuthSubject.roles`/`.permissions` are `ReadonlySet<RoleName>`
++ * / `ReadonlySet<PermissionKey>` — the built-in JS `Set`, not `effect/HashSet`
++ * — but that is not a gap: the installed `effect@4.0.0`'s
++ * `Equal.equals`/`Hash.hash` special-case `self instanceof Set` (and `Map`)
++ * and fold over their elements order-independently, the same way they fold
++ * over an array's, so two subjects whose grants are equal in content but held
++ * in two different `Set` objects — the common case, since `makeSubject`/
++ * `fromRoles` each build a fresh `Set` — are equal keys and this cache hits.
++ * Verified empirically against the installed `effect` build (checked
++ * 2026-09-19; re-check on the next `effect` bump), not assumed from the
++ * `Equal`/`Hash` docs, since a prior version of this comment called the field
++ * `HashSet` and asserted the same property for the wrong reason;
++ * `DecisionCache.test.ts`'s "equal grants, different Set identity, still a
++ * hit" pins the actual mechanism.
+  *
+  * The predecessor of this was `JSON.stringify`, whose own doc comment claimed
+  * property-order misses were the price of having "no chance of colliding". It
+@@ -177,8 +174,8 @@ export interface Question {
+  * can change the answer.
+  *
+  * All five keys are always present (`undefined`, not absent), so two questions
+- * built by different callers key alike: an `undefined` keys as `u`, an absent key as
+- * nothing. The only place `maxDepth` defaults: `toPredicate` asks through it too (ARCH-41).
++ * built by different callers hash alike. The only place `maxDepth` defaults:
++ * `toPredicate` asks through it too (ARCH-41).
+  */
+ export const questionOf = (
+   subject: AuthSubject,
+@@ -191,324 +188,3 @@ export const questionOf = (
+   action: options?.action,
+   maxDepth: options?.maxDepth ?? DEFAULT_MAX_DEPTH,
+ });
+-
+-/**
+- * The most UTF-16 code units a {@link questionKey} may have; a question whose key
+- * would be longer is refused and runs uncached (ADR-QD-216).
+- *
+- * Not a setting. `canonicalKey` keys a shared sub-tree at each place it occurs, so
+- * a key can be exponentially longer than its question; the bound is what turns that
+- * into a refusal after O(bound) work. Chosen by a fixed rule from the phase's
+- * measurement, ten times the larger of the largest cached test question (348) and
+- * the largest bench question (4,689), rounded up to a power of two, and so
+- * 14 times the largest bench question.
+- *
+- * It is a limit on the whole subject, policy, resource, action and depth limit
+- * together, so a subject holding about two thousand permission strings of thirty
+- * characters each is over it. A question over the bound is not cached, and it is
+- * not shared either: concurrent identical asks each run the walk and each lookup
+- * is reported as `miss`, the same as a cold cache. The bound is the one place a
+- * large but legitimate subject quietly stops being cached.
+- */
+-export const QUESTION_KEY_BOUND = 65536;
+-
+-/** A question's key would pass {@link QUESTION_KEY_BOUND}; `path` is where the walk was. */
+-export type QuestionKeyTooLarge = Data.TaggedEnum<{
+-  TooLarge: { readonly path: WirePath; readonly limit: number };
+-}>;
+-
+-/** Constructors and guards for {@link QuestionKeyTooLarge}. */
+-export const QuestionKeyTooLarge = Data.taggedEnum<QuestionKeyTooLarge>();
+-
+-/**
+- * Why a question has no key: the public {@link KeyRefusal}, or the question is too
+- * large.
+- *
+- * Closed and package-private, so the public refusal, `describeKeyRefusal` and
+- * `canonicalKey`'s signature stay as they are and no export changes (ADR-QD-216).
+- */
+-export type QuestionKeyRefusal = KeyRefusal | QuestionKeyTooLarge;
+-
+-/**
+- * The key result of each policy object that was asked.
+- *
+- * A policy is an immutable value (the rule `policyDepth`'s memo also rests on), so
+- * its key is read once per object, a refusal included, and a fresh but equal object
+- * is read again. A policy changed in place after it was first asked is out of
+- * contract. Only the root policy is remembered: the subject and the resource are
+- * **never** remembered, by identity or otherwise, because an object changed in place
+- * answering with its old key is the defect this key exists to remove.
+- */
+-const policyKeys = new WeakMap<Policy, Result.Result<string, QuestionKeyRefusal>>();
+-
+-const tooLarge = (path: WirePath): QuestionKeyTooLarge =>
+-  QuestionKeyTooLarge.TooLarge({ path, limit: QUESTION_KEY_BOUND });
+-
+-/** `value`, the tuple's part at `index`, keyed in at most `limit` code units. */
+-const keyPart = (value: unknown, index: number, limit: number) =>
+-  walkKey<QuestionKeyTooLarge>(value, [index], { limit, overflow: tooLarge });
+-
+-/** The tuple's `[`, its `]` and its four `,`. */
+-const TUPLE_OVERHEAD = 6;
+-
+-/** The policy's token, read once per policy object, a refusal included. */
+-const policyKeyOf = (policy: Policy): Result.Result<string, QuestionKeyRefusal> => {
+-  const remembered = policyKeys.get(policy);
+-  if (remembered !== undefined) return remembered;
+-  const key = keyPart(policy, 0, QUESTION_KEY_BOUND - TUPLE_OVERHEAD);
+-  policyKeys.set(policy, key);
+-  return key;
+-};
+-
+-/** The subject, resource, action and depth limit, each walked with what the policy's token left of the bound. */
+-const walkRest = (question: Question, policyLength: number): Result.Result<string, QuestionKeyRefusal> => {
+-  const tokens: Array<string> = [];
+-  let remaining = QUESTION_KEY_BOUND - TUPLE_OVERHEAD - policyLength;
+-  for (const [offset, part] of [question.subject, question.resource, question.action, question.maxDepth].entries()) {
+-    const key = keyPart(part, offset + 1, remaining);
+-    if (Result.isFailure(key)) return key;
+-    tokens.push(key.success);
+-    remaining -= key.success.length;
+-  }
+-  return Result.succeed(tokens.join(","));
+-};
+-
+-/**
+- * `value` handed to the plain walk in at most `limit` code units, or `undefined` when it has no such key.
+- *
+- * The refusal is dropped, because a caller that gets `undefined` runs the plain walk over the whole
+- * rest and reads the refusal there, so the index names no slot a reader can see.
+- */
+-const walked = (value: unknown, limit: number): string | undefined => {
+-  const key = keyPart(value, 0, limit);
+-  return Result.isSuccess(key) ? key.success : undefined;
+-};
+-
+-/**
+- * A primitive's token, written as the walk writes it, when it fits `limit` code units.
+- *
+- * `undefined` for any other value, and for a token that does not fit. A string is
+- * measured before it is written, so one far longer than `limit` is never serialised.
+- */
+-const leafToken = (value: unknown, limit: number): string | undefined => {
+-  const token =
+-    value === undefined
+-      ? "u"
+-      : value === null
+-        ? "n"
+-        : typeof value === "boolean"
+-          ? value
+-            ? "t"
+-            : "f"
+-          : typeof value === "number"
+-            ? `d${String(value)};`
+-            : typeof value === "bigint"
+-              ? `b${String(value)};`
+-              : typeof value === "string" && value.length + 3 <= limit
+-                ? `s${JSON.stringify(value)}`
+-                : undefined;
+-  return token !== undefined && token.length <= limit ? token : undefined;
+-};
+-
+-/**
+- * How many containers deep the encoder writes before it hands a value to the plain
+- * walk, which has no depth limit: the text is the same either way, and the cap only
+- * keeps the encoder's own recursion small however deep a value is nested.
+- */
+-const ENCODED_DEPTH = 32;
+-
+-/** The plain walk of one value, in at most `limit` code units, or `undefined` when it has no such key. */
+-export type PlainWalk = (value: unknown, limit: number) => string | undefined;
+-
+-/** What {@link questionEncoder} writes: one value, or the four parts of a question after its policy. */
+-export interface QuestionEncoder {
+-  /** `value` in at most `limit` code units, or `undefined`; not read by the question's own key, which goes through `rest`, so it is the seam a test drives one value through. */
+-  readonly value: (value: unknown, limit: number) => string | undefined;
+-  /**
+-   * The subject, the resource, the action and the depth limit, joined by commas, or `undefined`.
+-   *
+-   * `limit` bounds the four tokens together; the three joining commas are not counted, so the
+-   * returned text is up to three code units longer than `limit`.
+-   */
+-  readonly rest: (question: Question, limit: number) => string | undefined;
+-}
+-
+-/**
+- * The encoder that writes a question's parts without the walk's frames, handing every
+- * shape it does not own to `plain`.
+- *
+- * It owns a primitive, a `Set` of primitives, a dense array and a plain object, the last
+- * two to {@link ENCODED_DEPTH}. Its answer is a text of at most the limit it was given, and
+- * it answers whenever such a text exists for a shape it owns, or `undefined`, which sends the
+- * caller to the plain walk for the reason the value has none: a refusal, a cycle, a throwing
+- * read, a text over the limit. A value holding an `Equal` implementation or a symbol key is
+- * not written here, and nothing is remembered: every read is of the value as it stands now.
+- *
+- * Each container hands a child exactly the room left for it, so no guard has to check a
+- * text after the fact, and a value that does not fit stops the work at its first element
+- * past the limit.
+- *
+- * `plain` is a parameter so a test can name where the encoder hands a value over: the
+- * text is the same whichever writes it, and without a stand-in nothing else shows who did.
+- * The question's own encoder is `questionEncoder(walked)`.
+- */
+-export const questionEncoder = (plain: PlainWalk): QuestionEncoder => {
+-  /**
+-   * A `Set` of primitives as the walk writes it: the sorted multiset of its members' tokens.
+-   *
+-   * Only a `Set` of its own prototype with no own key at all is written here, so none
+-   * carries an `Equal` implementation of its own; any other goes to the plain walk.
+-   */
+-  const setToken = (set: ReadonlySet<unknown>, limit: number): string | undefined => {
+-    if (Object.getPrototypeOf(set) !== Set.prototype || Reflect.ownKeys(set).length > 0) return plain(set, limit);
+-    if (limit < 3) return undefined;
+-    const tokens: Array<string> = [];
+-    let used = 2;
+-    for (const member of set) {
+-      const token = leafToken(member, limit - used - 1);
+-      if (token === undefined) return plain(set, limit);
+-      used += token.length + 1;
+-      tokens.push(token);
+-    }
+-    return `S{${tokens.toSorted().join(",")}}`;
+-  };
+-
+-  /** An own-string-keyed plain object as the walk writes it: `"k":v` entries, sorted. */
+-  const recordToken = (record: object, limit: number, depth: number): string | undefined => {
+-    const keys = Reflect.ownKeys(record);
+-    if (keys.length + 2 > limit) return undefined;
+-    const entries: Array<string> = [];
+-    let used = 1;
+-    for (const key of keys) {
+-      if (typeof key !== "string" || key.length + 5 > limit - used) return undefined;
+-      const name = JSON.stringify(key);
+-      const token = encodedToken(Reflect.get(record, key), limit - used - name.length - 2, depth + 1);
+-      if (token === undefined) return undefined;
+-      const entry = `${name}:${token}`;
+-      used += entry.length + 1;
+-      entries.push(entry);
+-    }
+-    return `{${entries.toSorted().join(",")}}`;
+-  };
+-
+-  /**
+-   * A dense array of its own prototype as the walk writes it: its indices in order.
+-   *
+-   * An array with a hole or an own key beyond its indices (where an `Equal`
+-   * implementation could sit) or a subclass goes to the plain walk, and one too long
+-   * for `limit` is refused before its keys are listed.
+-   */
+-  const arrayToken = (array: ReadonlyArray<unknown>, limit: number, depth: number): string | undefined => {
+-    const length = array.length;
+-    if (length + 2 > limit) return undefined;
+-    if (Object.getPrototypeOf(array) !== Array.prototype || Reflect.ownKeys(array).length !== length + 1) {
+-      return plain(array, limit);
+-    }
+-    const tokens: Array<string> = [];
+-    let used = 1;
+-    for (let index = 0; index < length; index++) {
+-      if (!Object.hasOwn(array, index)) return plain(array, limit);
+-      const token = encodedToken(array[index], limit - used - 1, depth + 1);
+-      if (token === undefined) return undefined;
+-      used += token.length + 1;
+-      tokens.push(token);
+-    }
+-    return `[${tokens.join(",")}]`;
+-  };
+-
+-  /** `value` in at most `limit` code units, written here where its shape is one the encoder owns. */
+-  const encodedToken = (value: unknown, limit: number, depth: number): string | undefined => {
+-    const leaf = leafToken(value, limit);
+-    if (leaf !== undefined) return leaf;
+-    if (typeof value !== "object" || value === null) return undefined;
+-    if (value instanceof Set) return setToken(value, limit);
+-    if (depth >= ENCODED_DEPTH) return plain(value, limit);
+-    if (Array.isArray(value)) return arrayToken(value, limit, depth);
+-    const proto: unknown = Object.getPrototypeOf(value);
+-    return proto === Object.prototype || proto === null ? recordToken(value, limit, depth) : plain(value, limit);
+-  };
+-
+-  return {
+-    value: (value, limit) => encodedToken(value, limit, 0),
+-    rest: (question, limit) => {
+-      const tokens: Array<string> = [];
+-      let used = 0;
+-      for (const part of [question.subject, question.resource, question.action, question.maxDepth]) {
+-        const token = encodedToken(part, limit - used, 0);
+-        if (token === undefined) return undefined;
+-        used += token.length;
+-        tokens.push(token);
+-      }
+-      return tokens.join(",");
+-    },
+-  };
+-};
+-
+-/** The question's own encoder: what it does not own goes to the plain walk. */
+-const encoder = questionEncoder(walked);
+-
+-/**
+- * The rest of the tuple: the encoder's text when it owns every part's shape, the
+- * plain walk otherwise, which is also where every refusal comes from.
+- */
+-const restKeyOf = (question: Question, policyLength: number): Result.Result<string, QuestionKeyRefusal> => {
+-  const encoded = Result.getOrUndefined(
+-    Result.try({
+-      try: () => encoder.rest(question, QUESTION_KEY_BOUND - TUPLE_OVERHEAD - policyLength),
+-      catch: () => undefined,
+-    }),
+-  );
+-  return encoded === undefined ? walkRest(question, policyLength) : Result.succeed(encoded);
+-};
+-
+-/** The tuple's text: the policy's token and the rest, inside the brackets. */
+-const joinKey = (policy: string, rest: string): string => `[${policy},${rest}]`;
+-
+-/**
+- * A question's key in two pieces: the policy's token, and the rest of the tuple.
+- *
+- * `key` is the whole {@link questionKey}, `[policy,rest]`, built by the same
+- * assembly, so the two cannot disagree. The policy's token is read once per policy
+- * object, so it is one string object per policy and the engine hashes it once; a
+- * store that keeps a policy's answers under it never hashes the whole key to find
+- * them (ADR-QD-216).
+- */
+-export interface QuestionKeyParts {
+-  readonly policy: string;
+-  readonly rest: string;
+-  readonly key: string;
+-}
+-
+-/**
+- * {@link questionKey} in {@link QuestionKeyParts}, or why the question has no key.
+- *
+- * A question whose key would pass {@link QUESTION_KEY_BOUND} has none, so the cache
+- * runs it uncached, uncoalesced and reported as `miss`. Never throws.
+- */
+-export const questionKeyParts = (
+-  question: Question,
+-): Result.Result<QuestionKeyParts, QuestionKeyRefusal> => {
+-  const policyKey = policyKeyOf(question.policy);
+-  if (Result.isFailure(policyKey)) return Result.fail(policyKey.failure);
+-  const policy = policyKey.success;
+-  return Result.map(restKeyOf(question, policy.length), (rest) => ({
+-    policy,
+-    rest,
+-    key: joinKey(policy, rest),
+-  }));
+-};
+-
+-/**
+- * The key of `question`, taken from the question as it stands now, or why it has none.
+- *
+- * It is `canonicalKey` of the tuple policy, subject, resource, action and `maxDepth`,
+- * in that order, so whatever `canonicalKey` refuses it refuses and whatever it keys
+- * within {@link QUESTION_KEY_BOUND} it keys to the same text. Each part is walked with
+- * what the earlier parts left of the bound, and the policy's part is read once per
+- * policy object. Never throws.
+- */
+-export const questionKey = (question: Question): Result.Result<string, QuestionKeyRefusal> => {
+-  // The remembered refusal itself, not a copy: its identity is what the memo's tests pin.
+-  const policyKey = policyKeyOf(question.policy);
+-  return Result.isFailure(policyKey) ? policyKey : Result.map(questionKeyParts(question), (parts) => parts.key);
+-};
+diff --git a/packages/core/src/SharedComputation.ts b/packages/core/src/SharedComputation.ts
+index 69e39416..31d56113 100644
+--- a/packages/core/src/SharedComputation.ts
++++ b/packages/core/src/SharedComputation.ts
+@@ -1,5 +1,5 @@
+ /**
+- * Single-flight over a string key (`K extends string`): concurrent asks for one key share one
++ * Single-flight over a generic key: concurrent asks for one key share one
+  * `compute` run.
+  *
+  * The regime: the first asker claims the key and starts `compute` on a fiber of
+@@ -9,12 +9,11 @@
+  * interrupted only when nobody is left waiting**: one waiter that stops waiting
+  * (a timeout, a cancelled request) only ever detaches itself.
+  *
+- * Package-private, and generic over its key (a native `Map` over a string key, so
+- * keys compare by value), so the regime is testable with plain keys and latched
+- * effects and no walk (`SharedComputation.test.ts`). `DecisionCache.ts` is its one
+- * adapter: what is remembered after a claim settles, and FIFO eviction, stay there,
+- * behind the `cached` and `settle` hooks below, or behind the `memory` one `run`
+- * is handed. The staleness rule does not: a
++ * Package-private, and generic over its key (a `HashMap`, so `Equal`
++ * semantics), so the regime is testable with plain keys and latched effects and
++ * no walk (`SharedComputation.test.ts`). `DecisionCache.ts` is its one adapter:
++ * what is remembered after a claim settles, and FIFO eviction, stay there,
++ * behind the `cached` and `settle` hooks below. The staleness rule does not: a
+  * `reset` supersedes every in-flight claim, so no answer computed before it is
+  * ever handed to the adapter.
+  *
+@@ -29,6 +28,7 @@ import * as Deferred from "effect/Deferred";
+ import * as Effect from "effect/Effect";
+ import type * as Exit from "effect/Exit";
+ import * as Fiber from "effect/Fiber";
++import * as HashMap from "effect/HashMap";
+ import * as Option from "effect/Option";
+ import type { CacheOutcome } from "./EvaluationMetrics.ts";
+ 
+@@ -38,17 +38,10 @@ export interface Shared<A> {
+   readonly outcome: CacheOutcome;
+ }
+ 
+-/**
+- * An adapter's memory of settled answers, for one ask: what it already holds, and
+- * what it does with a Live claim's exit.
+- *
+- * Closed over the ask's own storage address, so an adapter whose memory is not one
+- * flat table (`DecisionCache.ts` keeps two levels) reaches it without the claim
+- * table knowing how it is laid out.
+- */
+-export interface SharedMemory<A, E> {
++/** What the adapter supplies: its own memory of settled answers, and its outcome counter. */
++export interface SharedComputationHooks<K, A, E> {
+   /** Read inside the claim step; `Some` answers `hit` without computing. */
+-  readonly cached: () => Option.Option<A>;
++  readonly cached: (key: K) => Option.Option<A>;
+   /**
+    * Records a Live claim's exit, called synchronously in the compute's `onExit`
+    * before any waiter is answered.
+@@ -56,38 +49,14 @@ export interface SharedMemory<A, E> {
+    * It receives the full `Exit`, so the adapter keeps its own failure policy. A
+    * superseded or abandoned claim's exit never reaches it.
+    */
+-  readonly settle: (exit: Exit.Exit<A, E>) => void;
+-}
+-
+-/**
+- * What the adapter supplies: its own memory of settled answers, keyed by the claim
+- * table's key or handed to each `run`, and its outcome counter.
+- *
+- * `cached` and `settle` are the keyed form of {@link SharedMemory}. An adapter
+- * that gives neither, and passes no `memory` to `run`, remembers nothing and only
+- * coalesces.
+- */
+-export interface SharedComputationHooks<K, A, E> {
+-  /** The keyed {@link SharedMemory.cached}. */
+-  readonly cached?: (key: K) => Option.Option<A>;
+-  /** The keyed {@link SharedMemory.settle}. */
+-  readonly settle?: (key: K, exit: Exit.Exit<A, E>) => void;
++  readonly settle: (key: K, exit: Exit.Exit<A, E>) => void;
+   /** Runs once the path is known and before any waiting, so a join still waiting is counted. */
+   readonly onOutcome: (outcome: CacheOutcome) => Effect.Effect<void>;
+ }
+ 
+ export interface SharedComputation<K, A, E> {
+-  /**
+-   * The value for `key`: cached, joined from a compute in flight, or computed here.
+-   *
+-   * `memory`, when given, is the memory for this ask in place of the hooks'
+-   * keyed one; it is read before the claim table, so a hit never touches it.
+-   */
+-  readonly run: <R>(
+-    key: K,
+-    compute: Effect.Effect<A, E, R>,
+-    memory?: SharedMemory<A, E>,
+-  ) => Effect.Effect<Shared<A>, E, R>;
++  /** The value for `key`: cached, joined from a compute in flight, or computed here. */
++  readonly run: <R>(key: K, compute: Effect.Effect<A, E, R>) => Effect.Effect<Shared<A>, E, R>;
+   /**
+    * Supersedes every in-flight claim, so the next ask for any key claims afresh.
+    *
+@@ -150,8 +119,6 @@ const afterLastLeave: { readonly [S in Standing]: Exclude<Standing, "Live"> } =
+  */
+ interface InFlightClaim<A, E> {
+   readonly claim: Deferred.Deferred<A, E>;
+-  /** The claimant's memory records the compute's exit; a joiner never reads it. */
+-  readonly settle: (exit: Exit.Exit<A, E>) => void;
+   fiber: Fiber.Fiber<A, E> | undefined;
+   waiters: number;
+   standing: Standing;
+@@ -178,25 +145,27 @@ type ClaimArm<K, A, E, T extends Claim<A, E>["_tag"]> = <R>(
+ ) => Effect.Effect<Shared<A>, E, R>;
+ 
+ /** A fresh single-flight table, empty, over the adapter's hooks. */
+-export const makeSharedComputation = <K extends string, A, E>(
++export const makeSharedComputation = <K, A, E>(
+   hooks: SharedComputationHooks<K, A, E>,
+ ): SharedComputation<K, A, E> => {
+   // Keys with a `compute` currently running, so a second concurrent ask for
+   // the same key awaits the first's result instead of starting its own.
+   //
+-  // A native `Map` mutated in place, not `Ref`-wrapped: this and the
++  // A plain, directly-reassigned `HashMap`, not `Ref`-wrapped: this and the
+   // adapter's own state live inside one closure, and Effect only
+   // reorders fiber execution at `yield*` boundaries — never mid-callback —
+-  // so a direct mutation inside `Effect.sync` is exactly as atomic as
+-  // `Ref.modify` would be here. A string key compares by value, and the engine
+-  // hashes it, so no stored key is compared one by one.
+-  const inFlight = new Map<K, InFlightClaim<A, E>>();
++  // so a direct reassignment inside `Effect.sync` is exactly as atomic as
++  // `Ref.modify` would be here.
++  let inFlight = HashMap.empty<K, InFlightClaim<A, E>>();
+ 
+   // Removes `entry` only if it is still the claim at `key`: a `reset`, or an
+   // abandonment, may already have let a fresh claim take the slot, and that
+   // claim is not this one's to remove.
+   const forget = (key: K, entry: InFlightClaim<A, E>): void => {
+-    if (inFlight.get(key) === entry) inFlight.delete(key);
++    const current = HashMap.get(inFlight, key);
++    if (Option.isSome(current) && current.value === entry) {
++      inFlight = HashMap.remove(inFlight, key);
++    }
+   };
+ 
+   /**
+@@ -263,7 +232,8 @@ export const makeSharedComputation = <K extends string, A, E>(
+    * nothing: its settle is not called, so nothing is cached from it —
+    * nobody asked for it any more, and a fresh claim may already be
+    * computing the same key, so writing both would be the double
+-   * settle of one key the claim-window fix in `run` exists to prevent. Its `Deferred.done` reaches no waiter when the claim was
++   * insertion-order append the claim-window fix in `run` exists to
++   * prevent. Its `Deferred.done` reaches no waiter when the claim was
+    * abandoned, because none is left; a superseded claim's waiters are
+    * still answered. In the idle-and-interruptible cascade above the claim
+    * is abandoned the same way, so that cascade's `onExit` settles nothing
+@@ -378,7 +348,7 @@ export const makeSharedComputation = <K extends string, A, E>(
+             // Only a Live claim's exit reaches the adapter; a superseded or
+             // abandoned claim's exit still answers every waiter through
+             // `Deferred.done` below (see `awaitShared`).
+-            if (entry.standing === "Live") entry.settle(exit);
++            if (entry.standing === "Live") hooks.settle(key, exit);
+             // A no-op when `reset` or the abandoning leave already did it.
+             forget(key, entry);
+           }).pipe(Effect.flatMap(() => Deferred.done(entry.claim, exit))),
+@@ -411,27 +381,17 @@ export const makeSharedComputation = <K extends string, A, E>(
+     restore: Restore,
+   ): Effect.Effect<Shared<A>, E, R> => arms[claim._tag](claim, key, compute, restore);
+ 
+-  // The hooks' keyed memory as one ask's: no `cached` is an empty memory and no
+-  // `settle` forgets what it is given, so an adapter that gives neither only coalesces.
+-  const keyedMemory = (key: K): SharedMemory<A, E> => ({
+-    cached: () => hooks.cached?.(key) ?? Option.none(),
+-    settle: (exit) => hooks.settle?.(key, exit),
+-  });
+-
+   // Not an `Effect.fn`: it runs on every cached evaluation, as the arrow
+   // returning an Effect that `getOrCompute` always was (AGENTS.md §5's
+   // budget is untouched).
+-  const run = <R>(
+-    key: K,
+-    compute: Effect.Effect<A, E, R>,
+-    memory: SharedMemory<A, E> = keyedMemory(key),
+-  ): Effect.Effect<Shared<A>, E, R> =>
++  const run = <R>(key: K, compute: Effect.Effect<A, E, R>): Effect.Effect<Shared<A>, E, R> =>
+     // The hit check is NOT made before the claim, but inside the
+     // claim's own synchronous step below (ARCH-45 I5). A check made in its
+     // own step could miss, the fiber be preempted, and the owner finish in
+     // the gap (its answer cached, `inFlight[key]` removed): the claim would
+-    // then find nothing in flight and compute `key` a second time, and the
+-    // adapter would settle one key twice. Reading `cached`, then
++    // then find nothing in flight and compute `key` a second time, appending
++    // it to the adapter's insertion order twice, so that a later pop of the
++    // stale copy evicted a freshly recomputed entry. Reading `cached`, then
+     // `inFlight`, then claiming in one synchronous step leaves no gap for an
+     // owner's `onExit` to land in.
+     //
+@@ -469,23 +429,22 @@ export const makeSharedComputation = <K extends string, A, E>(
+         Effect.sync((): Claim<A, E> => {
+           // First, in the same step as the join and the claim: see the
+           // comment at the top of `run`.
+-          const cached = memory.cached();
++          const cached = hooks.cached(key);
+           if (Option.isSome(cached)) return { _tag: "Hit", value: cached.value };
+-          const existing = inFlight.get(key);
+-          if (existing !== undefined) {
++          const existing = HashMap.get(inFlight, key);
++          if (Option.isSome(existing)) {
+             // Joining, not claiming: one more fiber now cares about
+             // this entry's eventual answer — see `awaitShared`.
+-            existing.waiters += 1;
+-            return { _tag: "Joined", entry: existing };
++            existing.value.waiters += 1;
++            return { _tag: "Joined", entry: existing.value };
+           }
+           const entry: InFlightClaim<A, E> = {
+             claim: Deferred.makeUnsafe<A, E>(),
+-            settle: memory.settle,
+             fiber: undefined,
+             waiters: 1,
+             standing: "Live",
+           };
+-          inFlight.set(key, entry);
++          inFlight = HashMap.set(inFlight, key, entry);
+           return { _tag: "Claimed", entry };
+         }),
+         (claimed) => answer(claimed, key, compute, restore),
+@@ -495,8 +454,10 @@ export const makeSharedComputation = <K extends string, A, E>(
+   return {
+     run,
+     reset: () => {
+-      for (const entry of inFlight.values()) entry.standing = afterReset[entry.standing];
+-      inFlight.clear();
++      HashMap.forEach(inFlight, (entry) => {
++        entry.standing = afterReset[entry.standing];
++      });
++      inFlight = HashMap.empty<K, InFlightClaim<A, E>>();
+     },
+   };
+ };

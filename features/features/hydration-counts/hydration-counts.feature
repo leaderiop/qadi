@@ -78,7 +78,7 @@ Feature: Hydration accounts for every entry, and says when it seeds nothing
     And the reported reason is "MalformedEntry"
 
   Scenario: A payload of a version this client does not read is refused by name
-    Given a payload for "alice" of version 3 carrying 2 entries
+    Given a payload for "alice" of version 2 carrying 2 entries
     When the payload is hydrated by "alice"
     Then nothing is seeded
     And 2 entries are counted as dropped for "UnsupportedPayloadVersion"

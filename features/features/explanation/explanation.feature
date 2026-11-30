@@ -69,7 +69,7 @@ Feature: Policy explanation
     # Order is semantic in a rule table, so a description that dropped the indices
     # would omit the thing that decides.
     When the rule table is described
-    Then the description reads "a rule table where any applying deny row wins: [0] deny when requires role `suspended`; [1] permit when requires role `editor`"
+    Then the description reads "a rule table where any applying deny row wins, and a deny row whose condition cannot be established applies: [0] deny when requires role `suspended`; [1] permit when requires role `editor`"
 
   # A field strategy or combining algorithm outside its closed union. Decode
   # rejects one, so only a policy built in code carries it, and the evaluator
@@ -90,5 +90,5 @@ Feature: Policy explanation
 
     Examples:
       | value     | sentence |
-      | Xor       | a rule table where the combining algorithm "Xor" is outside the closed union and is evaluated under DenyOverrides, so any applying deny row wins: [0] permit when requires role `editor`; [1] deny when requires role `suspended` |
-      | __proto__ | a rule table where the combining algorithm "__proto__" is outside the closed union and is evaluated under DenyOverrides, so any applying deny row wins: [0] permit when requires role `editor`; [1] deny when requires role `suspended` |
+      | Xor       | a rule table where the combining algorithm "Xor" is outside the closed union and is evaluated under DenyOverrides, so any applying deny row wins, and a deny row whose condition cannot be established applies: [0] permit when requires role `editor`; [1] deny when requires role `suspended` |
+      | __proto__ | a rule table where the combining algorithm "__proto__" is outside the closed union and is evaluated under DenyOverrides, so any applying deny row wins, and a deny row whose condition cannot be established applies: [0] permit when requires role `editor`; [1] deny when requires role `suspended` |

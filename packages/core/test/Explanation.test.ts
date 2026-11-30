@@ -331,7 +331,7 @@ describe("explain", () => {
 
     assert.strictEqual(
       renderExplanation(explain(P.not(both))),
-      "does not hold that (requires role `a` and requires role `b`)",
+      "does not hold that (requires role `a` and requires role `b`), and does not allow when that cannot be established",
     );
     assert.strictEqual(
       renderExplanation(explain(P.labeled("pair", both))),
@@ -361,7 +361,7 @@ describe("explain", () => {
 
     assert.strictEqual(
       renderExplanation(explain(P.allOf([P.not(P.hasRole("a")), b]))),
-      "(does not hold that requires role `a`) and requires role `b`",
+      "(does not hold that requires role `a`, and does not allow when that cannot be established) and requires role `b`",
     );
     assert.strictEqual(
       renderExplanation(explain(P.allOf([P.labeled("l", P.hasRole("a")), b]))),
@@ -411,9 +411,22 @@ describe("explain", () => {
     );
     assert.strictEqual(
       renderExplanation(explain(policy)),
-      "a rule table where any applying deny row wins: " +
+      "a rule table where any applying deny row wins, " +
+        "and a deny row whose condition cannot be established applies: " +
         "[0] deny when requires role `suspended`; [1] permit when requires role `editor`",
     );
+  });
+
+  it("a table with no deny row reads as before, whatever its algorithm (ADR-QD-214)", () => {
+    for (const combining of ["FirstApplicable", "DenyOverrides", "PermitOverrides"] as const) {
+      assert.notInclude(
+        renderExplanation(
+          explain(P.rules([P.permitWhen(P.hasRole("a")), P.permitWhen(P.hasRole("b"))], { combining })),
+        ),
+        "cannot be established",
+        combining,
+      );
+    }
   });
 
   it("renders all three combining algorithms", () => {
@@ -589,11 +602,14 @@ describe("explain", () => {
     const leaf = renderExplanation(explain(P.hasRole("a")));
     const text = renderExplanation(explain(chain(P.not, n, P.hasRole("a"))));
     const prefix = "does not hold that ";
+    const clause = ", and does not allow when that cannot be established";
     assert.isTrue(text.startsWith(`${prefix}(`));
-    // n prefixes, the leaf, and a parenthesis pair around each of the n - 1
-    // inner Negated nodes (the leaf is atomic and so unwrapped).
-    assert.strictEqual(text.length, prefix.length * n + leaf.length + 2 * (n - 1));
-    assert.isTrue(text.endsWith(`${leaf}${")".repeat(n - 1)}`));
+    // n prefixes and n clauses, the leaf, and a parenthesis pair around each of the
+    // n - 1 inner Negated nodes (the leaf is atomic and so unwrapped); each inner
+    // node's clause sits inside its pair, so the tail is the leaf, a clause, then a
+    // closing parenthesis and a clause per inner node.
+    assert.strictEqual(text.length, (prefix.length + clause.length) * n + leaf.length + 2 * (n - 1));
+    assert.isTrue(text.endsWith(`${leaf}${clause}${`)${clause}`.repeat(n - 1)}`));
   }, 60_000);
 
   it("renderExplanation renders a 250k-wide anyOf with every separator", () => {
@@ -779,7 +795,8 @@ describe("a fieldStrategy or combining value outside its closed union (ADR-QD-09
       assert.strictEqual(
         render(P.rules([P.permitWhen(a), P.denyWhen(b)], { combining: c })),
         `a rule table where the combining algorithm ${JSON.stringify(raw)} is outside the closed ` +
-          `union and is evaluated under DenyOverrides, so any applying deny row wins: ` +
+          `union and is evaluated under DenyOverrides, so any applying deny row wins, ` +
+          `and a deny row whose condition cannot be established applies: ` +
           `[0] permit when ${A}; [1] deny when ${B}`,
         raw,
       );

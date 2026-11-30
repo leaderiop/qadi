@@ -1,0 +1,16 @@
+{
+  "close_head": "e22a71a663b90b1065aafc43b573c4a8c9386353",
+  "files": {
+    "packages/react/src/DecisionOutcome.ts": {
+      "Killed": 9,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 13,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    }
+  }
+}

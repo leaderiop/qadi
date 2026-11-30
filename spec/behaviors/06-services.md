@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-06                                    |
-> | Revision       | 1.27                                            |
+> | Revision       | 1.33                                            |
 > | Effective Date | 2026-10-05                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.27 (2026-11-30): BEH-QD-835 new: a fixture judgement asks its port with the members it read and builds no leaf copy; BEH-QD-821's listing restated (ARCH-146, ADR-QD-212, CCR-QD-491)<br>1.26 (2026-11-29): BEH-QD-827 new: a scoped read or judgement whose leaf's name is not a string fails with a MissingResourceId without relation; BEH-QD-410's note, BEH-QD-716, BEH-QD-717 and BEH-QD-824 restated for the keyed read and the name stated once (ARCH-145, ADR-QD-211, CCR-QD-490)<br>1.25 (2026-11-28): BEH-QD-821 to BEH-QD-825 new; BEH-QD-410, BEH-QD-716 and BEH-QD-717 restated in place for the outcome judgements and the signature row (ARCH-144, ADR-QD-210, CCR-QD-489)<br>1.24 (2026-11-23): BEH-QD-716's Pinned-by list names the rows that pin each guarded field's refusal (code review, CCR-QD-468)<br>1.23 (2026-11-23): BEH-QD-410 and BEH-QD-716: the absent member is stated as unreadable or refused by its schema, and an unreadable site keeps the acted leaf's event (code review iteration 2 IN-02, ADR-QD-189, CCR-QD-468)<br>1.22 (2026-11-23): BEH-QD-410 and BEH-QD-716: the refusal covers the list of rows, which is read through readRows (code review iteration 2 WR-01, ADR-QD-189, CCR-QD-468)<br>1.21 (2026-11-23): BEH-QD-410 and BEH-QD-716: the absent member and the cause stated for a value the key admits (code review WR-02, ADR-QD-189, CCR-QD-468)<br>1.20 (2026-11-23): BEH-QD-410, BEH-QD-716 and BEH-QD-717: a row, a site subject or a site resource that throws is a typed refusal, through one guarded read (code review WR-01, ADR-QD-189, CCR-QD-468)<br>1.19 (2026-11-23): BEH-QD-717: one check, requireResourceId, that a resource-scoped request has its id, called by readScoped and both judgements (code review WR-03, ADR-QD-189, CCR-QD-468)<br>1.18 (2026-11-23): BEH-QD-716 and BEH-QD-717: the fixture judgements and their one lookup; BEH-QD-410 names the history fixture and the judgements as consumers of the key and notes that the refusal is total (ARCH-123, ADR-QD-189, CCR-QD-468)<br>1.17 (2026-11-22): BEH-QD-681: the one rule covers every value a caller's code threw and every `Cause.pretty` call, and names its exceptions (code review IN-02, ADR-QD-182, CCR-QD-461)<br>1.16 (2026-11-22): BEH-QD-681 and BEH-QD-682: one total rule for a caught value or a cause, and the conversions stated as total; the custom predicate defect through causeMessage (ADR-QD-182, CCR-QD-461)<br>1.15 (2026-11-18): BEH-QD-609 (ARCH-101, CCR-QD-445)<br>1.14 (2026-11-18): BEH-QD-604 added: attributeResolverFromRecord answers undefined for a name its table does not own (ARCH-100, CCR-QD-444)<br>1.13 (2026-11-12): BEH-QD-501..503: one evaluation environment that states its shadowing (ARCH-81, ADR-QD-146, CCR-QD-424)<br>1.12 (2026-11-12): EvaluationServices is declared in EvaluationServices.ts (ARCH-80, CCR-QD-423)<br>1.11 (2026-11-11): the PortDescription listing gains asks and its request and asks type parameters (ARCH-70, ADR-QD-134, CCR-QD-412)<br>1.10 (2026-11-11): BEH-QD-409's key law reads over a derived port's wire question; BEH-QD-440 (a derived port states no key and no defect) and BEH-QD-441 (a port's question and span question name every member) (ARCH-69, CCR-QD-411)<br>1.9 (2026-11-10): BEH-QD-409 (a request key agrees with Equal over its domain) and BEH-QD-410 (a request the key refuses fails closed); BEH-QD-310's replyTable requirement matches by key text and fails a refused request with the port's typed error (ARCH-65, CCR-QD-407)<br>1.8 (2026-10-05): BEH-QD-043's listing gains `CustomPredicateNone` and `SignatureHistoryNone`, which it had omitted since both ports shipped, and states that each port's default is derived from its description's `none`; BEH-QD-308 (every port has the standard wrapper set), BEH-QD-309 (an environment names only what it overrides) and BEH-QD-310 (a port can be scripted) added (ADR-QD-094, CCR-QD-177)<br>1.7 (2026-10-05): BEH-QD-045's reason table is built from the matcher's `Verdict` — an `Eq` or `Dominates` against an unresolved reference reads "has no reference value to compare against" (only `Neq` did), and a value the matcher cannot compare reads "is not a value this matcher can compare" (ADR-QD-091, CCR-QD-173)<br>1.6 (2026-09-19): BEH-QD-044 gained a normative "Trust model" paragraph — `CurrentSubject`'s provenance and what the evaluator does and does not re-verify had no single stated answer anywhere in `spec/` (WD-05)<br>1.5 (2026-09-07): BEH-QD-045's denial reads corrected — "no relationship resolver is wired" claimed a fact only true of `RelationshipResolverNever`, when a wired resolver may answer `"Unknown"` too; the sentence no longer names wiring as the cause (issue 45, CCR-QD-114)<br>1.4 (2026-09-06): BEH-QD-042's table brought current — `CustomPredicate`, `SignatureHistory` and `DecisionSink` had been wired since ADR-QD-055/CCR-QD-087/ADR-QD-044 without ever reaching this table; "the six services, five required" corrected to nine and seven, matching `EvaluationServices` in `Evaluate.ts`. The website's `services-resolvers.md` had already said nine/seven and linked here for "the full service list", landing readers on a table that contradicted the page that sent them (CCR-QD-103)<br>1.3 (2026-08-23): `RelationshipResolver` is three-valued, for the sentence rather than the verdict; BEH-QD-045 added (ADR-QD-040, INV-QD-029, CCR-QD-055)<br>1.2 (2026-07-26): The sixth service, `DecisionCache`; the optionality that hid it recorded (CCR-QD-034)<br>1.0 (2026-07-25): Initial release (CCR-QD-001) |
+> | Change History | 1.33 (2026-11-30): BEH-QD-835 new: a fixture judgement asks its port with the members it read and builds no leaf copy; BEH-QD-821's listing restated (ARCH-146, ADR-QD-212, CCR-QD-491)<br>1.32 (2026-11-29): BEH-QD-827 new: a scoped read or judgement whose leaf's name is not a string fails with a MissingResourceId without relation; BEH-QD-410's note, BEH-QD-716, BEH-QD-717 and BEH-QD-824 restated for the keyed read and the name stated once (ARCH-145, ADR-QD-211, CCR-QD-490)<br>1.31 (2026-11-28): BEH-QD-821 to BEH-QD-825 new; BEH-QD-410, BEH-QD-716 and BEH-QD-717 restated in place for the outcome judgements and the signature row (ARCH-144, ADR-QD-210, CCR-QD-489)<br>1.30 (2026-11-29): BEH-QD-847: a bigint too long for the limit is refused by its size before its decimal text is written, in the walk and in the question key's encoder (ADR-QD-221, CCR-QD-501)<br>1.29 (2026-11-29): BEH-QD-847: a Set or Map whose size is not the number of members its iterator yields is refused Unkeyable, the question key's fast path handing it to the walk (ADR-QD-221, CCR-QD-501)<br>1.28 (2026-11-29): BEH-QD-847: the question key's fast path answers only where the walk would key the same value to the same text, and the key succeeds only when its text fits, so a container whose claimed length or size is over the bound may be refused (code review, ADR-QD-221, CCR-QD-501)<br>1.27 (2026-11-29): BEH-QD-847: a key name is not written before the budget has room for its own length, an array length is coerced by ToNumber so a bigint is Unreadable, a Date is refused when its own getTime or toISOString disagrees with its intrinsic time, and a changing own-key listing is named a residual (ADR-QD-221, CCR-QD-501)<br>1.26 (2026-11-29): BEH-QD-847: a key name is counted with its escapes, own keys are listed once, an array length is taken as ToLength takes it, arrays and objects close without copying their children, a Set or Map nest costs O(PORT_KEY_BOUND x its depth) as ADR-QD-221 measures, the no-abort requirement names its residuals, and a Date whose time is not a number is refused (code review, ADR-QD-221, CCR-QD-501)<br>1.25 (2026-11-29): BEH-QD-409, BEH-QD-410 and BEH-QD-440 hold within PORT_KEY_BOUND and name requestKey and the TooLarge refusal; BEH-QD-847 added: a port request key over its bound refuses in time proportional to the bound (ADR-QD-221, CCR-QD-501)<br>1.24 (2026-11-23): BEH-QD-716's Pinned-by list names the rows that pin each guarded field's refusal (code review, CCR-QD-468)<br>1.23 (2026-11-23): BEH-QD-410 and BEH-QD-716: the absent member is stated as unreadable or refused by its schema, and an unreadable site keeps the acted leaf's event (code review iteration 2 IN-02, ADR-QD-189, CCR-QD-468)<br>1.22 (2026-11-23): BEH-QD-410 and BEH-QD-716: the refusal covers the list of rows, which is read through readRows (code review iteration 2 WR-01, ADR-QD-189, CCR-QD-468)<br>1.21 (2026-11-23): BEH-QD-410 and BEH-QD-716: the absent member and the cause stated for a value the key admits (code review WR-02, ADR-QD-189, CCR-QD-468)<br>1.20 (2026-11-23): BEH-QD-410, BEH-QD-716 and BEH-QD-717: a row, a site subject or a site resource that throws is a typed refusal, through one guarded read (code review WR-01, ADR-QD-189, CCR-QD-468)<br>1.19 (2026-11-23): BEH-QD-717: one check, requireResourceId, that a resource-scoped request has its id, called by readScoped and both judgements (code review WR-03, ADR-QD-189, CCR-QD-468)<br>1.18 (2026-11-23): BEH-QD-716 and BEH-QD-717: the fixture judgements and their one lookup; BEH-QD-410 names the history fixture and the judgements as consumers of the key and notes that the refusal is total (ARCH-123, ADR-QD-189, CCR-QD-468)<br>1.17 (2026-11-22): BEH-QD-681: the one rule covers every value a caller's code threw and every `Cause.pretty` call, and names its exceptions (code review IN-02, ADR-QD-182, CCR-QD-461)<br>1.16 (2026-11-22): BEH-QD-681 and BEH-QD-682: one total rule for a caught value or a cause, and the conversions stated as total; the custom predicate defect through causeMessage (ADR-QD-182, CCR-QD-461)<br>1.15 (2026-11-18): BEH-QD-609 (ARCH-101, CCR-QD-445)<br>1.14 (2026-11-18): BEH-QD-604 added: attributeResolverFromRecord answers undefined for a name its table does not own (ARCH-100, CCR-QD-444)<br>1.13 (2026-11-12): BEH-QD-501..503: one evaluation environment that states its shadowing (ARCH-81, ADR-QD-146, CCR-QD-424)<br>1.12 (2026-11-12): EvaluationServices is declared in EvaluationServices.ts (ARCH-80, CCR-QD-423)<br>1.11 (2026-11-11): the PortDescription listing gains asks and its request and asks type parameters (ARCH-70, ADR-QD-134, CCR-QD-412)<br>1.10 (2026-11-11): BEH-QD-409's key law reads over a derived port's wire question; BEH-QD-440 (a derived port states no key and no defect) and BEH-QD-441 (a port's question and span question name every member) (ARCH-69, CCR-QD-411)<br>1.9 (2026-11-10): BEH-QD-409 (a request key agrees with Equal over its domain) and BEH-QD-410 (a request the key refuses fails closed); BEH-QD-310's replyTable requirement matches by key text and fails a refused request with the port's typed error (ARCH-65, CCR-QD-407)<br>1.8 (2026-10-05): BEH-QD-043's listing gains `CustomPredicateNone` and `SignatureHistoryNone`, which it had omitted since both ports shipped, and states that each port's default is derived from its description's `none`; BEH-QD-308 (every port has the standard wrapper set), BEH-QD-309 (an environment names only what it overrides) and BEH-QD-310 (a port can be scripted) added (ADR-QD-094, CCR-QD-177)<br>1.7 (2026-10-05): BEH-QD-045's reason table is built from the matcher's `Verdict` — an `Eq` or `Dominates` against an unresolved reference reads "has no reference value to compare against" (only `Neq` did), and a value the matcher cannot compare reads "is not a value this matcher can compare" (ADR-QD-091, CCR-QD-173)<br>1.6 (2026-09-19): BEH-QD-044 gained a normative "Trust model" paragraph — `CurrentSubject`'s provenance and what the evaluator does and does not re-verify had no single stated answer anywhere in `spec/` (WD-05)<br>1.5 (2026-09-07): BEH-QD-045's denial reads corrected — "no relationship resolver is wired" claimed a fact only true of `RelationshipResolverNever`, when a wired resolver may answer `"Unknown"` too; the sentence no longer names wiring as the cause (issue 45, CCR-QD-114)<br>1.4 (2026-09-06): BEH-QD-042's table brought current — `CustomPredicate`, `SignatureHistory` and `DecisionSink` had been wired since ADR-QD-055/CCR-QD-087/ADR-QD-044 without ever reaching this table; "the six services, five required" corrected to nine and seven, matching `EvaluationServices` in `Evaluate.ts`. The website's `services-resolvers.md` had already said nine/seven and linked here for "the full service list", landing readers on a table that contradicted the page that sent them (CCR-QD-103)<br>1.3 (2026-08-23): `RelationshipResolver` is three-valued, for the sentence rather than the verdict; BEH-QD-045 added (ADR-QD-040, INV-QD-029, CCR-QD-055)<br>1.2 (2026-07-26): The sixth service, `DecisionCache`; the optionality that hid it recorded (CCR-QD-034)<br>1.0 (2026-07-25): Initial release (CCR-QD-001) |
 
 ---
 
@@ -426,7 +426,8 @@ export interface PortDescription<N, Self, Shape, Args, A, E, P = Args, Span = �
 ```
 
 ```
-REQUIREMENT: For every port, two requests MUST share a key exactly when every
+REQUIREMENT: For every port, two requests whose keys are within `PORT_KEY_BOUND`
+             (262,144 UTF-16 code units) MUST share a key exactly when every
              argument is `Equal.equals` (an absent field and an `undefined` one
              alike), over the key's domain: `undefined`, `null`, booleans,
              numbers (`-0` as `0`, `NaN` as itself), strings, bigints, `Date`,
@@ -445,8 +446,12 @@ REQUIREMENT: A key MUST be deterministic text: the same request keys to the same
 ```
 
 Every port description keys through one package-private encoding
-(`PortKey.ts`), so a request has one identity across `Question`, `DecisionCache`,
-devtools capture and replay, and `replyTable`. The JSON text this replaced keyed a
+(`PortKey.ts`'s `requestKey`, the walk `canonicalKey` defines under a bound), so a
+request has one identity across `Question`, `DecisionCache`, devtools capture and
+replay, and `replyTable`. A request whose text would pass the bound has no key and is
+refused ([BEH-QD-847](#beh-qd-847-a-port-request-key-over-its-bound-refuses-in-time-proportional-to-the-bound),
+[BEH-QD-410](#beh-qd-410-a-request-the-key-refuses-fails-closed)); within it the key is
+`canonicalKey`'s text, byte for byte. The JSON text this replaced keyed a
 `Date` like its ISO string, `NaN` like `null`, `{ a: undefined }` like `{}` and a
 `Set` like an array (ARCH-65). One limit is stated rather than hidden: an object
 marked `Equal.byReference` keys by its structure, because a replay cannot preserve
@@ -466,7 +471,8 @@ export type UnkeyableKind = "function" | "symbol" | "symbol-key" | "instance";
 export type KeyRefusal =
   | { readonly _tag: "Circular"; readonly path: WirePath }
   | { readonly _tag: "Unkeyable"; readonly path: WirePath; readonly kind: UnkeyableKind; readonly brand: string }
-  | { readonly _tag: "Unreadable"; readonly path: WirePath; readonly message: string };
+  | { readonly _tag: "Unreadable"; readonly path: WirePath; readonly message: string }
+  | { readonly _tag: "TooLarge"; readonly path: WirePath; readonly limit: number };
 export const describeKeyRefusal: (self: KeyRefusal) => string;
 ```
 
@@ -475,7 +481,10 @@ REQUIREMENT: A request holding a value outside the key's domain — a cycle, a
              function, a symbol or symbol key, a getter or proxy trap that throws,
              a value implementing `Equal` itself, or any other class instance —
              MUST get a typed `KeyRefusal` naming where it sits, never a throw and
-             never a key it shares with another request.
+             never a key it shares with another request. So MUST a request whose
+             key would pass `PORT_KEY_BOUND`: it gets `TooLarge`, which names
+             where the walk was and the limit, never the value
+             (BEH-QD-847).
 
 REQUIREMENT: Every consumer of a key MUST fail closed on a refusal: `replyTable`,
              the signature fixture (`signatureHistoryFromSignatures`), the
@@ -484,15 +493,18 @@ REQUIREMENT: Every consumer of a key MUST fail closed on a refusal: `replyTable`
              `actedOutcomeFromEvents`) MUST fail the request with the port's own
              typed error, whose cause is `describeKeyRefusal`'s sentence;
              devtools' capture MUST pass the request to the live port
-             unrecorded, and a replay MUST fail it with the port's own typed
-             error (BEH-QD-221).
+             unrecorded, whatever the refusal (a `TooLarge` one included, so a
+             request too large to key is served by the live port and recorded
+             nowhere), and a replay MUST fail it with the port's own typed error,
+             naming the refusal (BEH-QD-221).
 ```
 
 A refusal is a fact about the request, not an outage of the port, but answering
 it from a table or a capture would hand one request another's answer, and a
 `none` would grant under `not(...)` ([INV-QD-007](../invariants.md#inv-qd-007-defaults-fail-closed)).
-From typed input the signature fixture never sees a refusal, since its key is two
-strings and a requirement; its branch is kept for an untyped caller.
+From typed input the signature fixture sees a refusal only for a string past
+`PORT_KEY_BOUND`, since its key is two strings and a requirement and none of the
+other kinds is reachable; the rest of its branch is kept for an untyped caller.
 
 > **Amended in CCR-QD-490 (ARCH-145, 2026-11-29).** The second sentence of the note below said "Every value a request member, the
 > list of fixture rows, a fixture row, a site subject or a site resource holds that reaches one of these consumers fails typed, never
@@ -907,11 +919,13 @@ export const makePortDescription: <N, Self, Shape, Args, A, E, P, Span, Asks, Q,
 
 ```
 REQUIREMENT: For `AttributeResolver`, `RelationshipResolver`, `DecisionHistory`
-             and `SignatureHistory`, `key(args)` MUST succeed with `canonicalKey`
+             and `SignatureHistory`, `key(args)` MUST succeed with `requestKey`
              of the wire question `wire.toQuestion(args)` builds, its `undefined`
-             members dropped, and MUST equal `canonicalKey` of the question
+             members dropped, and MUST equal `requestKey` of the question
              `wire.encodeQuestion(args)` encodes, for every request the wire
-             encodes.
+             encodes, within `PORT_KEY_BOUND`; past it `key(args)` MUST refuse
+             with `KeyRefusal.TooLarge` (BEH-QD-847). `requestKey` is
+             `canonicalKey` under that bound, so within it the text is the same.
 
 REQUIREMENT: `defect(args, cause)` MUST be `failure(args, Cause.squash(cause))`
              for those four ports, so a defect and a failure of the same
@@ -920,8 +934,10 @@ REQUIREMENT: `defect(args, cause)` MUST be `failure(args, Cause.squash(cause))`
 REQUIREMENT: `CustomPredicate` MUST state its own `key` and `defect`: its key
              covers the whole subject (roles, permissions, attributes), the
              resource and its `params`, which its wire question does not carry,
-             and its defect renders the cause with `causeMessage` (its `Cause.pretty` text
-             whenever that renders).
+             reads them inside `readGuarded` so a getter that throws or a `null`
+             subject is `KeyRefusal.Unreadable`, and keys them through
+             `requestKey`; and its defect renders the cause with `causeMessage`
+             (its `Cause.pretty` text whenever that renders).
 ```
 
 Before ARCH-69 each of the four listed its request fields as a tuple for `key` and
@@ -932,6 +948,123 @@ answer, not a production grant ([ADR-QD-133](../decisions/133-a-port-request-is-
 The law is checked once, as a property at `PortDescription`'s interface
 (`PortDescription.test.ts`); the per-port rows in `PortConformance.test.ts` keep only
 that every argument reaches the key (BEH-QD-409).
+
+## BEH-QD-847: A port request key over its bound refuses in time proportional to the bound
+
+> **Invariant:** [INV-QD-450](../invariants.md#inv-qd-450-no-host-value-aborts-or-hangs-a-port-request-keys-walk)
+> **See:** [ADR-QD-221](../decisions/221-a-port-request-key-walks-under-a-budget.md), [BEH-QD-409](#beh-qd-409-a-request-key-agrees-with-equal-over-its-domain), [BEH-QD-410](#beh-qd-410-a-request-the-key-refuses-fails-closed), [BEH-QD-440](#beh-qd-440-a-derived-port-states-no-key-and-no-defect)
+
+```ts
+// PortKey.ts, package-private: neither is exported.
+export const PORT_KEY_BOUND: 262144;
+export const requestKey: (value: unknown) => Result.Result<string, KeyRefusal>;
+```
+
+```
+REQUIREMENT: Every port's request key MUST refuse a request whose key text would
+             pass `PORT_KEY_BOUND` (262,144 UTF-16 code units) with
+             `KeyRefusal.TooLarge`, naming where the walk was and the limit and
+             never the value, in an argument of any position, and MUST succeed
+             with `canonicalKey`'s text for one at or under it, apart from a
+             container whose claimed `length` or `size` is over the bound though
+             its members would fit, which MAY be refused `TooLarge` at the
+             container: the key succeeds only when its text fits, and a text
+             that fits is not always keyed.
+
+REQUIREMENT: The key MUST read at most O(`PORT_KEY_BOUND`) of the value whatever
+             sizes it reports: an array's `length` MUST be read and coerced
+             once, by `ToNumber`, so a bigint length is `Unreadable`, and
+             taken as `ToLength` takes it, and an array's children
+             MUST NOT be built for a claimed length; an object's own keys MUST
+             be listed once; a `Set`'s or `Map`'s members MUST be read through
+             its own iterator, at most the budget that remains plus one, so a
+             `size` that lies or an iterator that never ends is refused, not
+             walked; a key name MUST be counted with its escapes, and MUST NOT
+             be written before the budget has room for its own length; and the
+             child slots the walk holds MUST be counted walk-wide, so a chain
+             of containers that each claim a modest size is refused. The
+             question key's fast path MUST answer only where the walk would key
+             the same value to the same text: it reads an array's `length` as
+             the walk does, so a bigint is `Unreadable`, and a `Set`'s `size`
+             once and before its members, handing a `size` that is not a number
+             or is over the limit to the walk, so a value the walk refuses is
+             refused whichever writer reaches it.
+
+REQUIREMENT: A `Set` or a `Map` whose `size` is not the number of members its
+             iterator yields MUST be refused `Unkeyable` (`instance`), once its
+             members have been copied within the budget: `Equal` compares
+             `size` first, so a key written from the members would claim an
+             equality `Equal` denies. A refusal for size over the bound, or for
+             an iterator that yields past the budget, keeps its `TooLarge`; the
+             question key's fast path hands such a `Set` to the walk.
+
+REQUIREMENT: A bigint whose size alone proves its decimal text longer than the
+             limit MUST be refused before its text is written, with the
+             refusal its text would give: the same tag, path and limit. The
+             question key's encoder MUST write no text for such a bigint, so
+             the plain walk refuses it. A bigint is never refused that the
+             text would keep: the bound is one-sided, and one it does not prove
+             is written and counted.
+
+REQUIREMENT: Closing an array or an object MUST NOT copy its children's texts,
+             so a nest of them refuses in time proportional to the bound. A
+             nest of `Set`s or `Map`s costs O(`PORT_KEY_BOUND` × the depth of
+             that nest), the residual ADR-QD-221 names and measures.
+
+REQUIREMENT: The key MUST NOT throw, abort the process or hang for any host
+             value, apart from the residuals ADR-QD-221 names, and MUST NOT
+             call a host iterator's or a `Map` entry's `return()`. A `Date`
+             whose own `getTime` differs from its intrinsic time, or, when the
+             time is valid, whose own `toISOString` differs from the intrinsic
+             text, MUST be refused `Unkeyable`: `Equal` reads both, and a
+             `getTime` that is not a number could write the delimiters of the
+             tokens after it.
+```
+
+Before the bound, every port request key was `canonicalKey`, which has none: a proxy
+claiming an array `length` of 2^32 - 1, a `Set` whose `size` is 0 and whose iterator
+never ends, and a chain of containers each claiming 30,000 elements each aborted the
+process (`SIGABRT`) in a child process with a 64 MB heap, and `customPredicatePort.key`
+threw on a getter that throws or a `null` subject. A request key is computed wherever a
+request is looked up by it (the history fixtures, `replyTable`, `scriptedPort`,
+devtools' capture and replay), so the defect was an availability one wherever capture
+runs; no production evaluation path keys a port request. The refusal is a fact about the
+request, so each consumer takes its existing path for a refusal (BEH-QD-410): a fixture
+or a replay fails typed, a capture serves the live port and records nothing.
+
+One read stays the value's own size and not the bound's, and is accepted: one native
+own-key listing per visited object; `ADR-QD-221` names it and what it costs. A bigint's
+decimal conversion, which took 114 s at 2^30 bits, is not one: its size is measured by a
+shift before its text is written. A proxy whose `ownKeys` answers differently on each call is keyed by
+the walk's one listing, which `Equal`'s own listing need not repeat; no key can agree with a
+listing that changes, and `ADR-QD-221` names it a residual. One cost in time stays above the bound's too: sorting a `Set`'s
+or `Map`'s members compares their texts, and two that share a first code unit are copied
+to be compared, so a nest of them costs O(`PORT_KEY_BOUND` × its depth), about 2.4 s for
+a nest of `Set{child, Set{}}` 65,000 deep. A JSON-decoded value holds no `Set` or `Map`,
+so only host code that builds them meets it. The bound is four times `QUESTION_KEY_BOUND`: a request holds one question's parts and
+no policy, so it keys at most as long as the question key does, and the port bound must
+not refuse a request whose question the cache would key
+([ADR-QD-221](../decisions/221-a-port-request-key-walks-under-a-budget.md)).
+
+```typescript
+import { attributeResolverPort, describeKeyRefusal, makeSubjectId } from "@qadi/core";
+import * as Result from "effect/Result";
+
+// A 300,000 code unit attribute name is over the bound: no key, a sentence.
+const key = attributeResolverPort.key([makeSubjectId("alice"), "x".repeat(300_000)]);
+
+export const sentence: string = Result.isFailure(key)
+  ? describeKeyRefusal(key.failure)
+  : "keyed";
+```
+
+**Pinned by** `packages/core/test/PortKeyAbort.test.ts` (each abort-class value in a
+child process with a capped heap: a refusal, never a signal; and "the unbudgeted key
+refuses a length no array can have");
+`packages/core/test/PortKey.test.ts`'s "a port request key walks under a budget" and
+"the budgeted walk at its edges" (exact at the boundary, the reads each size costs,
+the slot count); `packages/core/test/PortConformance.test.ts`'s "every registered
+port refuses a request too large to key" (every argument position of every port).
 
 ---
 

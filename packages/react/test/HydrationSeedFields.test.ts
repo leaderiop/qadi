@@ -68,18 +68,25 @@ const alice = makeSubject({ id: "u1" });
 // `policyTag: "HasRole"` below, so `entryAgrees` accepts a Disclosed seed.
 const policy = hasRole("admin");
 
-const traceArbitrary: FastCheck.Arbitrary<Trace> = FastCheck.record({
-  policyTag: FastCheck.constant("HasRole"),
-  allowed: FastCheck.boolean(),
-  reason: FastCheck.option(FastCheck.constantFrom("r1", "r2"), { nil: undefined }),
-  children: FastCheck.constant([]),
-  visibleFields: FastCheck.constantFrom(undefined, [], ["a"], ["b", "a"]),
-  obligations: FastCheck.constantFrom(
-    [],
-    [obligation("x")],
-    [obligation("x", { level: "warn" }), obligation("y")],
-  ),
-});
+const undeterminedMark: { readonly undetermined: true } = { undetermined: true };
+
+// The mark is drawn only on a denying node, and spread in rather than set to `undefined`: the
+// trace omits it when the denial was established (ADR-QD-214), so a seed must carry it or not.
+const traceArbitrary: FastCheck.Arbitrary<Trace> = FastCheck.tuple(
+  FastCheck.record({
+    policyTag: FastCheck.constant("HasRole"),
+    allowed: FastCheck.boolean(),
+    reason: FastCheck.option(FastCheck.constantFrom("r1", "r2"), { nil: undefined }),
+    children: FastCheck.constant([]),
+    visibleFields: FastCheck.constantFrom(undefined, [], ["a"], ["b", "a"]),
+    obligations: FastCheck.constantFrom(
+      [],
+      [obligation("x")],
+      [obligation("x", { level: "warn" }), obligation("y")],
+    ),
+  }),
+  FastCheck.boolean(),
+).map(([trace, marked]) => ({ ...trace, ...(marked && !trace.allowed ? undeterminedMark : {}) }));
 
 const decisionArbitrary: FastCheck.Arbitrary<Decision> = FastCheck.tuple(
   traceArbitrary,
@@ -214,37 +221,37 @@ const bytes = (decision: Decision, includeTrace: boolean): string =>
 describe("the payload's bytes are pinned (ADR-QD-157)", () => {
   it("an allow with every field visible", () => {
     expect(bytes(allowAll, false)).toBe(
-      `{"version":2,"subjectId":"u1","entries":[{"policy":{"_tag":"HasRole","role":"admin"},"decision":{"_tag":"Allow","evaluationId":"e1","durationMillis":3,"obligations":[],"disclosure":{"_tag":"Withheld"}}}]}`,
+      `{"version":3,"subjectId":"u1","entries":[{"policy":{"_tag":"HasRole","role":"admin"},"decision":{"_tag":"Allow","evaluationId":"e1","durationMillis":3,"obligations":[],"disclosure":{"_tag":"Withheld"}}}]}`,
     );
     expect(bytes(allowAll, true)).toBe(
-      `{"version":2,"subjectId":"u1","entries":[{"policy":{"_tag":"HasRole","role":"admin"},"decision":{"_tag":"Allow","evaluationId":"e1","durationMillis":3,"obligations":[],"disclosure":{"_tag":"Disclosed","trace":{"policyTag":"HasRole","allowed":true,"children":[],"obligations":[]}}}}]}`,
+      `{"version":3,"subjectId":"u1","entries":[{"policy":{"_tag":"HasRole","role":"admin"},"decision":{"_tag":"Allow","evaluationId":"e1","durationMillis":3,"obligations":[],"disclosure":{"_tag":"Disclosed","trace":{"policyTag":"HasRole","allowed":true,"children":[],"obligations":[]}}}}]}`,
     );
   });
 
   it("an allow with visibleFields", () => {
     expect(bytes(allowFields, false)).toBe(
-      `{"version":2,"subjectId":"u1","entries":[{"policy":{"_tag":"HasRole","role":"admin"},"decision":{"_tag":"Allow","evaluationId":"e2","durationMillis":3,"obligations":[],"visibleFields":["id","title"],"disclosure":{"_tag":"Withheld"}}}]}`,
+      `{"version":3,"subjectId":"u1","entries":[{"policy":{"_tag":"HasRole","role":"admin"},"decision":{"_tag":"Allow","evaluationId":"e2","durationMillis":3,"obligations":[],"visibleFields":["id","title"],"disclosure":{"_tag":"Withheld"}}}]}`,
     );
     expect(bytes(allowFields, true)).toBe(
-      `{"version":2,"subjectId":"u1","entries":[{"policy":{"_tag":"HasRole","role":"admin"},"decision":{"_tag":"Allow","evaluationId":"e2","durationMillis":3,"obligations":[],"visibleFields":["id","title"],"disclosure":{"_tag":"Disclosed","trace":{"policyTag":"HasRole","allowed":true,"children":[],"obligations":[],"visibleFields":["id","title"]}}}}]}`,
+      `{"version":3,"subjectId":"u1","entries":[{"policy":{"_tag":"HasRole","role":"admin"},"decision":{"_tag":"Allow","evaluationId":"e2","durationMillis":3,"obligations":[],"visibleFields":["id","title"],"disclosure":{"_tag":"Disclosed","trace":{"policyTag":"HasRole","allowed":true,"children":[],"obligations":[],"visibleFields":["id","title"]}}}}]}`,
     );
   });
 
   it("an allow with obligations", () => {
     expect(bytes(allowObliged, false)).toBe(
-      `{"version":2,"subjectId":"u1","entries":[{"policy":{"_tag":"HasRole","role":"admin"},"decision":{"_tag":"Allow","evaluationId":"e3","durationMillis":3,"obligations":[{"id":"audit.log","attributes":{"level":"info"},"advisory":false}],"disclosure":{"_tag":"Withheld"}}}]}`,
+      `{"version":3,"subjectId":"u1","entries":[{"policy":{"_tag":"HasRole","role":"admin"},"decision":{"_tag":"Allow","evaluationId":"e3","durationMillis":3,"obligations":[{"id":"audit.log","attributes":{"level":"info"},"advisory":false}],"disclosure":{"_tag":"Withheld"}}}]}`,
     );
     expect(bytes(allowObliged, true)).toBe(
-      `{"version":2,"subjectId":"u1","entries":[{"policy":{"_tag":"HasRole","role":"admin"},"decision":{"_tag":"Allow","evaluationId":"e3","durationMillis":3,"obligations":[{"id":"audit.log","attributes":{"level":"info"},"advisory":false}],"disclosure":{"_tag":"Disclosed","trace":{"policyTag":"HasRole","allowed":true,"children":[],"obligations":[{"id":"audit.log","attributes":{"level":"info"},"advisory":false}]}}}}]}`,
+      `{"version":3,"subjectId":"u1","entries":[{"policy":{"_tag":"HasRole","role":"admin"},"decision":{"_tag":"Allow","evaluationId":"e3","durationMillis":3,"obligations":[{"id":"audit.log","attributes":{"level":"info"},"advisory":false}],"disclosure":{"_tag":"Disclosed","trace":{"policyTag":"HasRole","allowed":true,"children":[],"obligations":[{"id":"audit.log","attributes":{"level":"info"},"advisory":false}]}}}}]}`,
     );
   });
 
   it("a deny", () => {
     expect(bytes(deny, false)).toBe(
-      `{"version":2,"subjectId":"u1","entries":[{"policy":{"_tag":"HasRole","role":"admin"},"decision":{"_tag":"Deny","evaluationId":"e4","durationMillis":3,"disclosure":{"_tag":"Withheld"}}}]}`,
+      `{"version":3,"subjectId":"u1","entries":[{"policy":{"_tag":"HasRole","role":"admin"},"decision":{"_tag":"Deny","evaluationId":"e4","durationMillis":3,"disclosure":{"_tag":"Withheld"}}}]}`,
     );
     expect(bytes(deny, true)).toBe(
-      `{"version":2,"subjectId":"u1","entries":[{"policy":{"_tag":"HasRole","role":"admin"},"decision":{"_tag":"Deny","evaluationId":"e4","durationMillis":3,"disclosure":{"_tag":"Disclosed","trace":{"policyTag":"HasRole","allowed":false,"reason":"lacks role admin","children":[],"obligations":[]},"reason":"lacks role admin"}}}]}`,
+      `{"version":3,"subjectId":"u1","entries":[{"policy":{"_tag":"HasRole","role":"admin"},"decision":{"_tag":"Deny","evaluationId":"e4","durationMillis":3,"disclosure":{"_tag":"Disclosed","trace":{"policyTag":"HasRole","allowed":false,"reason":"lacks role admin","children":[],"obligations":[]},"reason":"lacks role admin"}}}]}`,
     );
   });
 });

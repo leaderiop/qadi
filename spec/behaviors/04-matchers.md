@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-04                                    |
-> | Revision       | 1.9                                            |
+> | Revision       | 1.10                                            |
 > | Effective Date | 2026-10-07                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.9 (2026-11-18): BEH-QD-610 (ARCH-101, CCR-QD-445)<br>1.8 (2026-11-18): BEH-QD-601 added: a leaf's operand is an own-property read made in one module (ARCH-100, CCR-QD-444)<br>1.7 (2026-10-07): BEH-QD-304 gains `foldMatcherCases`, `MatcherCases`, `LeafMatcher` and `leafMatcherCases` — a wrapper arm receives its one child as `R` (ADR-QD-090 amendment, CCR-QD-190)<br>1.6 (2026-10-05): BEH-QD-027 corrected — `lt`'s value guard is load-bearing (`-Infinity < 3`), not cosmetic (CCR-QD-172); `inArray` denies an absent value; BEH-QD-028 lists `judgeMatcher` and `Verdict`; BEH-QD-305 added — comparison semantics have one owner (ADR-QD-091, CCR-QD-173)<br>1.5 (2026-10-04): BEH-QD-304 added (`foldMatcher`, `matcherDepth`) and `referencesAction`/`referencesResource` MUST be stack-safe (ADR-QD-090, CCR-QD-170)<br>1.4 (2026-09-08): `gte`/`lt` extended — both operands, not only the policy-authored bound, MUST be finite; the resolved value side was unguarded, so a `gte(...)` bound matched an `Infinity`-valued attribute regardless of the bound (issue #67, CCR-QD-116)<br>1.3 (2026-09-07): `Eq`/`Neq` corrected to deny on an absent operand on either side — `Neq` matched when a reference resolved to nothing, contradicting this document's own requirement; supersedes the "accepted as-is" call in commit `dab09bc`, which this document's Revision 1.2 never reflected (CCR-QD-112)<br>1.2 (2026-07-26): the `Dominates` matcher (CCR-QD-017)<br>1.1 (2026-07-26): `action()` value reference and `referencesAction` (CCR-QD-012)<br>1.0 (2026-07-25): Initial release (CCR-QD-001) |
+> | Change History | 1.10 (2026-11-27): BEH-QD-841: a composite matcher carries out an answer it cannot get; BEH-QD-305's composite requirement amended (ADR-QD-215, CCR-QD-494)<br>1.9 (2026-11-18): BEH-QD-610 (ARCH-101, CCR-QD-445)<br>1.8 (2026-11-18): BEH-QD-601 added: a leaf's operand is an own-property read made in one module (ARCH-100, CCR-QD-444)<br>1.7 (2026-10-07): BEH-QD-304 gains `foldMatcherCases`, `MatcherCases`, `LeafMatcher` and `leafMatcherCases` — a wrapper arm receives its one child as `R` (ADR-QD-090 amendment, CCR-QD-190)<br>1.6 (2026-10-05): BEH-QD-027 corrected — `lt`'s value guard is load-bearing (`-Infinity < 3`), not cosmetic (CCR-QD-172); `inArray` denies an absent value; BEH-QD-028 lists `judgeMatcher` and `Verdict`; BEH-QD-305 added — comparison semantics have one owner (ADR-QD-091, CCR-QD-173)<br>1.5 (2026-10-04): BEH-QD-304 added (`foldMatcher`, `matcherDepth`) and `referencesAction`/`referencesResource` MUST be stack-safe (ADR-QD-090, CCR-QD-170)<br>1.4 (2026-09-08): `gte`/`lt` extended — both operands, not only the policy-authored bound, MUST be finite; the resolved value side was unguarded, so a `gte(...)` bound matched an `Infinity`-valued attribute regardless of the bound (issue #67, CCR-QD-116)<br>1.3 (2026-09-07): `Eq`/`Neq` corrected to deny on an absent operand on either side — `Neq` matched when a reference resolved to nothing, contradicting this document's own requirement; supersedes the "accepted as-is" call in commit `dab09bc`, which this document's Revision 1.2 never reflected (CCR-QD-112)<br>1.2 (2026-07-26): the `Dominates` matcher (CCR-QD-017)<br>1.1 (2026-07-26): `action()` value reference and `referencesAction` (CCR-QD-012)<br>1.0 (2026-07-25): Initial release (CCR-QD-001) |
 
 ---
 
@@ -325,10 +325,22 @@ REQUIREMENT: A primitive matcher's verdict (`Eq`, `Neq`, `Dominates`, `In`,
 
 ```
 REQUIREMENT: A composite (`FieldMatch`, `SomeMatch`, `EveryMatch`, `Size`) MUST
-             report only its own absence (`ValueAbsent`) and shape
-             (`Incomparable`); otherwise it reports `Held` or `NotHeld`, never
-             its inner matcher's reason.
+             report its own absence (`ValueAbsent`) and shape (`Incomparable`)
+             first. Otherwise it MUST carry an inner `ReferenceAbsent` or
+             `Incomparable` out as its own verdict, read an inner `ValueAbsent`
+             as `NotHeld`, and report `Held` or `NotHeld` for every other inner
+             verdict.
 ```
+
+> **Amended 2026-11-27 (ADR-QD-215, CCR-QD-494).** The requirement said a composite
+> reported only its own absence and shape, "never its inner matcher's reason", so an
+> inner reference with no value, or an inner value that could not be compared, read as
+> `NotHeld` and a `Deny` row over it was established and did not apply. Those two
+> verdicts are open answers, and a composite now carries them out. An inner
+> `ValueAbsent` stays an answer ("the rule does not apply"), and `evaluateMatcher`'s
+> boolean is unchanged for every input, since neither carried verdict holds.
+> [BEH-QD-841](#beh-qd-841-a-composite-matcher-carries-out-an-answer-it-cannot-get)
+> states the rule per matcher.
 
 ```
 REQUIREMENT: The evaluator's denial reason for `HasAttribute` and
@@ -375,6 +387,86 @@ REQUIREMENT: The `HasAttribute` and `HasResourceAttribute` rows MUST return `jud
 Comparison meaning stays with ADR-QD-091 and the operand read with ADR-QD-166; the row is only where the two attribute
 leaves meet the matcher. `Matcher.ts`'s `SWITCH_BUDGET` switches are untouched. Pinned by `LeafVerdict.test.ts`
 and `LeafNeeds.test.ts`.
+
+## BEH-QD-841: A composite matcher carries out an answer it cannot get
+
+> **Invariant:** [INV-QD-446](../invariants.md#inv-qd-446-a-deny-row-whose-condition-cannot-be-established-refuses-in-every-reader), [INV-QD-029](../invariants.md#inv-qd-029-a-denial-names-only-what-was-consulted)
+> **See:** [ADR-QD-215](../decisions/215-not-and-a-composite-matcher-keep-an-open-answer-open.md),
+> [ADR-QD-214](../decisions/214-a-deny-rule-that-cannot-get-an-answer-refuses.md),
+> [ADR-QD-091](../decisions/091-comparison-semantics-have-one-owner.md)
+
+An inner `ReferenceAbsent` or `Incomparable` is a question the composite could not get answered, so it is
+the composite's verdict. Only those two are carried: `core`'s internal `Compare.ts` states which verdicts
+are open once, as `VERDICT_UNDETERMINED`, and the leaf's undetermined table spreads it.
+
+```
+REQUIREMENT: `FieldMatch(f, m)` MUST give `m`'s verdict on the field, with an
+             inner `ValueAbsent` read as `NotHeld`. `Size(m)` MUST give `m`'s
+             verdict on the length.
+```
+
+```
+REQUIREMENT: `SomeMatch(m)` MUST be `Held` at the first element `m` holds for,
+             and stop there. Otherwise it MUST carry out the first open verdict
+             in element order, if any, and otherwise be `NotHeld`. An empty
+             array MUST be `NotHeld`.
+```
+
+```
+REQUIREMENT: `EveryMatch(m)` MUST be `NotHeld` at the first element that is
+             established as not holding (`NotHeld`, or `ValueAbsent` read as
+             `NotHeld`), and stop there. Otherwise it MUST carry out the first
+             open verdict in element order, if any, and otherwise be `Held`. An
+             empty array MUST be `Held`.
+```
+
+```
+REQUIREMENT: A composite's own absence (`ValueAbsent`) and its value having
+             the wrong shape (`Incomparable`) MUST be reported before any inner
+             verdict, and nested composites MUST compose by the same rule.
+```
+
+```
+REQUIREMENT: The reason of a refusal decided by a carried verdict MUST name only
+             the leaf's attribute and the fact (`has no reference value to
+             compare against`, `is not a value this matcher can compare`), and
+             MUST NOT name a reference the composite did not read.
+```
+
+```typescript
+import { eq, fieldMatch, judgeMatcher, literal, makeSubjectId, subject } from "@qadi/core";
+import type { MatcherContext, Verdict } from "@qadi/core";
+
+const context: MatcherContext = {
+  subject: {},
+  subjectId: makeSubjectId("u-1"),
+  resource: undefined,
+  action: undefined,
+};
+
+// `subject.missing` has no value, so the comparison inside the composite could not run.
+const carried: Verdict = judgeMatcher(
+  fieldMatch("ownerId", eq(subject("missing"))),
+  { ownerId: "u-1" },
+  context,
+); // "ReferenceAbsent"
+
+// A field the value does not have is an answer: the matcher does not hold.
+const missingField: Verdict = judgeMatcher(
+  fieldMatch("ownerId", eq(literal("u-1"))),
+  {},
+  context,
+); // "NotHeld"
+```
+
+A matcher may read every element because it is pure over values already resolved, so reading an element
+spends no lookup and the bounds on lookups
+([INV-QD-005](../invariants.md#inv-qd-005-short-circuit-preservation),
+[INV-QD-017](../invariants.md#inv-qd-017-a-rule-list-stops-at-the-first-rule-that-cannot-be-overridden))
+do not apply inside it. "The first in element order" makes the verdict, and with it the reason,
+deterministic. A resource-side composite stays refused by `toPredicate`, unchanged. `judgeMatcher`'s
+`switch` is unchanged and no arm is added, so `SWITCH_BUDGET` holds. Pinned by `Matcher.test.ts` and
+`UndeterminedDeny.test.ts`.
 
 ---
 

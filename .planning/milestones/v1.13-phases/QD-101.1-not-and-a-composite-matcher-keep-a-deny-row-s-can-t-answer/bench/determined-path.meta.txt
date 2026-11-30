@@ -1,0 +1,13 @@
+head: 9597f26aa563a23b84a2e307e897fd67ea06b937
+patch: /Users/mohammadalmechkor/Projects/Perso/qadi-audit-fixes/.planning/phases/QD-101.1-not-and-a-composite-matcher-keep-a-deny-row-s-can-t-answer/bench/determined-path.patch
+patch_sha256: 661e66374228e1474bbb41129874a067e91ebd18d6df6dad85b6b5fbd0fe606e
+head_label: head
+patched_label: base
+rounds: 4
+order: head-1 base-1 base-2 head-2 head-3 base-3 base-4 head-4
+bench_file: packages/core/bench/Evaluate.bench.ts
+pattern: .
+host: quiet: load 10.31 on 12 cpus, top process at 26.7%
+node: v26.13.0
+cpu: Apple M3 Pro
+start: 2026-11-27T22:08:39Z

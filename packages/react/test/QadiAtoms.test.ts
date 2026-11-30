@@ -126,7 +126,7 @@ describe("makeQadiAtoms", () => {
   it("does not re-decide when a fresh but structurally equal subject replaces the current one (RC-01)", async () => {
     // `makeSubject`/`fromRoles` return a fresh object every call — the shape an
     // inline `<QadiProvider subject={makeSubject(...)} />` produces on every
-    // render. `subjectsEqual` (`QadiAtoms.ts`) gives the `subject` atom
+    // render. `subjectsEqual` (`SubjectAtom.ts`) gives the `subject` atom
     // structural equality specifically so a write like this one no-ops before
     // `AtomRegistry`'s `invalidateChildren`, instead of re-running every
     // mounted decision on every render of a component that never changed who

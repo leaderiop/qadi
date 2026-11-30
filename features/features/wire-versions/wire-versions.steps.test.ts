@@ -57,6 +57,13 @@ const DECIDED =
 const SENT_V1 = `{${ENVELOPE_V1},"failed":${FAILED}}`;
 /** `sent`, as wire version 2. */
 const SENT_V2 = `{"_tag":"Decision","version":2,"evaluationId":"g","at":1,"subjectId":"u1","policy":${POLICY},"outcome":{"_tag":"Failed","error":${FAILED}}}`;
+/** `sent`, as wire version 3: only the version differs, since its trace carries no mark. */
+const SENT_V3 = SENT_V2.replace('"version":2', '"version":3');
+/** A denial as wire version 2 (a retained row): its trace carries no mark. */
+const DENIED_V2 = `{"_tag":"Decision","version":2,"evaluationId":"g","at":1,"subjectId":"u1","policy":${POLICY},"outcome":{"_tag":"Decided","decision":${DECIDED}}}`;
+/** A `Rules` table whose one `Deny` row could not be asked, as wire version 3: root and condition marked. */
+const SENT_V3_UNDETERMINED =
+  '{"_tag":"Decision","version":3,"evaluationId":"g","at":1,"subjectId":"u1","policy":{"_tag":"Rules","rules":[{"condition":{"_tag":"HasRelationship","relation":"owner"},"effect":"Deny"}],"combining":"FirstApplicable"},"outcome":{"_tag":"Decided","decision":{"_tag":"Deny","evaluationId":"g","subjectId":"u1","durationMillis":2,"trace":{"policyTag":"Rules","allowed":false,"undetermined":true,"reason":"rules[0] could not be established","children":[{"policyTag":"HasRelationship","allowed":false,"undetermined":true,"reason":"no relationship resolver could confirm the \'owner\' relation to \'doc-1\'","children":[],"obligations":[]}],"obligations":[]},"obligations":[],"reason":"rules[0] could not be established"}}}';
 /** A version-2 decision's envelope with no `outcome`. */
 const ENVELOPE_V2 = `"_tag":"Decision","version":2,"evaluationId":"g","at":1,"subjectId":"u1","policy":${POLICY}`;
 
@@ -103,6 +110,16 @@ const readResult = Effect.fn("wire-versions.readResult")(function* () {
   return read;
 });
 
+/** The trace of the denial that was read, failing the scenario if what was read is anything else. */
+const deniedTraceOf = Effect.fn("wire-versions.deniedTraceOf")(function* () {
+  const read = yield* readResult();
+  assert.ok(Result.isSuccess(read), "the record was refused");
+  const record = read.success;
+  assert.ok(record._tag === "Decision" && record.outcome._tag === "Decided", "not a decided decision record");
+  assert.strictEqual(record.outcome.decision._tag, "Deny");
+  return record.outcome.decision.trace;
+});
+
 describeFeature(feature, World.layer, ({ Before, Given, When, Then }) => {
   Before(function* () {
     const { state } = yield* World;
@@ -119,6 +136,14 @@ describeFeature(feature, World.layer, ({ Before, Given, When, Then }) => {
 
   Given("a failed decision record carried as wire version 2", function* () {
     yield* patch(() => ({ text: SENT_V2 }));
+  });
+
+  Given("a denied decision record carried as wire version 2", function* () {
+    yield* patch(() => ({ text: DENIED_V2 }));
+  });
+
+  Given("a denied decision record carried as wire version 3 whose trace could not be established", function* () {
+    yield* patch(() => ({ text: SENT_V3_UNDETERMINED }));
   });
 
   Given("a failed decision record", function* () {
@@ -179,6 +204,20 @@ describeFeature(feature, World.layer, ({ Before, Given, When, Then }) => {
     assert.deepStrictEqual(read.success, sent);
   });
 
+  Then("it is read as a denial no node of whose trace is marked undetermined", function* () {
+    const trace = yield* deniedTraceOf();
+    assert.ok(!JSON.stringify(trace).includes("undetermined"), JSON.stringify(trace));
+  });
+
+  Then(
+    "it is read as a denial whose trace is marked undetermined at its root and at its row's condition",
+    function* () {
+      const trace = yield* deniedTraceOf();
+      assert.strictEqual(trace.undetermined, true);
+      assert.strictEqual(trace.children[0]?.undetermined, true);
+    },
+  );
+
   Then("they read back as the record that was sent", function* () {
     const read = yield* readResult();
     assert.ok(Result.isSuccess(read), "the record was refused");
@@ -208,13 +247,13 @@ describeFeature(feature, World.layer, ({ Before, Given, When, Then }) => {
     assert.strictEqual(read.failure.refusal._tag, "UnsupportedVersion");
   });
 
-  Then("the bytes are wire version 2, naming the outcome {string}", function* (tag: string) {
+  Then("the bytes are wire version 3, naming the outcome {string}", function* (tag: string) {
     const { text } = yield* readState();
     const bytes: unknown = JSON.parse(text);
-    assert.ok(Predicate.hasProperty(bytes, "version") && bytes.version === 2);
+    assert.ok(Predicate.hasProperty(bytes, "version") && bytes.version === 3);
     assert.ok(Predicate.hasProperty(bytes, "outcome") && Predicate.hasProperty(bytes.outcome, "_tag"));
     assert.strictEqual(bytes.outcome._tag, tag);
     assert.ok(!Object.hasOwn(bytes, "decided") && !Object.hasOwn(bytes, "failed"));
-    assert.strictEqual(text, SENT_V2);
+    assert.strictEqual(text, SENT_V3);
   });
 });

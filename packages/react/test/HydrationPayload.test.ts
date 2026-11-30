@@ -81,14 +81,14 @@ describe("hydrateDecisions never throws, whatever it is handed", () => {
     { subjectId: "u1" },
     { subjectId: "u1", entries: 5 },
     { subjectId: "u1", entries: null },
-    { version: 2 },
-    { version: 2, subjectId: "u1", entries: [null, 5, {}, "x", []] },
-    { version: 3, subjectId: "u1", entries: [{}] },
+    { version: 3 },
+    { version: 3, subjectId: "u1", entries: [null, 5, {}, "x", []] },
+    { version: 4, subjectId: "u1", entries: [{}] },
     { version: "2", subjectId: "u1", entries: [] },
     { version: null, subjectId: "u1", entries: [] },
     { subjectId: "u1", entries: [null, 5, {}, "x", []] },
     { subjectId: 7, entries: [] },
-    { version: 2, subjectId: "u1", entries: [], sneaky: true },
+    { version: 3, subjectId: "u1", entries: [], sneaky: true },
   ];
 
   it.each(hostile.map((payload, index) => [index, payload] as const))(
@@ -100,7 +100,7 @@ describe("hydrateDecisions never throws, whatever it is handed", () => {
   );
 
   it("a payload that is not an envelope is dropped as MalformedPayload, and reported", () => {
-    for (const payload of [5, null, "x", [], { version: 2, subjectId: "u1", entries: 5 }]) {
+    for (const payload of [5, null, "x", [], { version: 3, subjectId: "u1", entries: 5 }]) {
       const drops: Array<HydrationDrop<unknown>> = [];
       const seeded = [...hydrate(payload, alice, { onDropped: (d) => drops.push(d) })];
       expect(seeded).toEqual([]);
@@ -145,14 +145,14 @@ describe("hydrateDecisions never throws, whatever it is handed", () => {
 });
 
 describe("the payload is versioned", () => {
-  it("writes version 2", () => {
-    expect(dehydrateDecisions([]).version).toBe(2);
+  it("writes version 3", () => {
+    expect(dehydrateDecisions([]).version).toBe(3);
   });
 
   it("drops a version it does not read, counting and reporting it by name", () => {
     const drops: Array<HydrationDrop<unknown>> = [];
     const seeded = [
-      ...hydrate({ version: 3, subjectId: "u1", entries: [{}, {}] }, alice, {
+      ...hydrate({ version: 4, subjectId: "u1", entries: [{}, {}] }, alice, {
         onDropped: (d) => drops.push(d),
       }),
     ];
@@ -231,10 +231,10 @@ describe("each whole-payload refusal reason is raised by the producer its row na
   const refusedBy: {
     readonly [P in (typeof PAYLOAD_PRODUCERS)[keyof typeof PAYLOAD_PRODUCERS]]: unknown;
   } = {
-    TooDeep: { version: 2, subjectId: nested(MAX_DECODE_DEPTH + 10), entries: [] },
+    TooDeep: { version: 3, subjectId: nested(MAX_DECODE_DEPTH + 10), entries: [] },
     Malformed: 42,
-    UnsupportedPayloadVersion: { version: 3, subjectId: "u1", entries: [] },
-    SubjectCheck: { version: 2, subjectId: "someone-else", entries: [] },
+    UnsupportedPayloadVersion: { version: 4, subjectId: "u1", entries: [] },
+    SubjectCheck: { version: 3, subjectId: "someone-else", entries: [] },
   };
 
   it("each row's producer refuses the payload whole under that row's reason, once", () => {
@@ -321,7 +321,7 @@ describe("a Disclosed seed that contradicts its own trace is dropped (ARCH-32)",
   });
   const base = { evaluationId: "e1", durationMillis: 0 };
   const payloadOf = (decision: object) => ({
-    version: 2,
+    version: 3,
     subjectId: "u1",
     entries: [{ policy, decision }],
   });
@@ -487,7 +487,7 @@ describe("dehydrateDecisions' output is pinned byte for byte (ARCH-51)", () => {
     const dropped: Array<ReadonlyArray<DecisionEntry>> = [];
     const payload = dehydrateDecisions(fixture, { onDropped: (drop) => dropped.push(drop.entries) });
     expect(JSON.stringify(payload)).toBe(
-      `{"version":2,"subjectId":"u1","entries":[{"policy":{"_tag":"HasPermission","permission":{"resource":"doc","action":"read"}},"decision":{"_tag":"Allow","evaluationId":"e1","durationMillis":3,"obligations":[],"disclosure":{"_tag":"Withheld"}}},{"policy":{"_tag":"HasRole","role":"admin"},"resource":{"id":"doc-1","owner":"u1"},"decision":{"_tag":"Deny","evaluationId":"e2","durationMillis":4,"disclosure":{"_tag":"Withheld"}}}]}`,
+      `{"version":3,"subjectId":"u1","entries":[{"policy":{"_tag":"HasPermission","permission":{"resource":"doc","action":"read"}},"decision":{"_tag":"Allow","evaluationId":"e1","durationMillis":3,"obligations":[],"disclosure":{"_tag":"Withheld"}}},{"policy":{"_tag":"HasRole","role":"admin"},"resource":{"id":"doc-1","owner":"u1"},"decision":{"_tag":"Deny","evaluationId":"e2","durationMillis":4,"disclosure":{"_tag":"Withheld"}}}]}`,
     );
     expect(dropped).toHaveLength(1);
     expect(dropped[0]).toHaveLength(1);
@@ -501,7 +501,7 @@ describe("dehydrateDecisions' output is pinned byte for byte (ARCH-51)", () => {
       onDropped: (drop) => dropped.push(drop.entries),
     });
     expect(JSON.stringify(payload)).toBe(
-      `{"version":2,"subjectId":"u1","entries":[{"policy":{"_tag":"HasPermission","permission":{"resource":"doc","action":"read"}},"decision":{"_tag":"Allow","evaluationId":"e1","durationMillis":3,"obligations":[],"disclosure":{"_tag":"Disclosed","trace":{"policyTag":"HasPermission","allowed":true,"children":[],"obligations":[]}}}},{"policy":{"_tag":"HasRole","role":"admin"},"resource":{"id":"doc-1","owner":"u1"},"decision":{"_tag":"Deny","evaluationId":"e2","durationMillis":4,"disclosure":{"_tag":"Disclosed","trace":{"policyTag":"HasRole","allowed":false,"reason":"no","children":[],"obligations":[]},"reason":"no"}}}]}`,
+      `{"version":3,"subjectId":"u1","entries":[{"policy":{"_tag":"HasPermission","permission":{"resource":"doc","action":"read"}},"decision":{"_tag":"Allow","evaluationId":"e1","durationMillis":3,"obligations":[],"disclosure":{"_tag":"Disclosed","trace":{"policyTag":"HasPermission","allowed":true,"children":[],"obligations":[]}}}},{"policy":{"_tag":"HasRole","role":"admin"},"resource":{"id":"doc-1","owner":"u1"},"decision":{"_tag":"Deny","evaluationId":"e2","durationMillis":4,"disclosure":{"_tag":"Disclosed","trace":{"policyTag":"HasRole","allowed":false,"reason":"no","children":[],"obligations":[]},"reason":"no"}}}]}`,
     );
     expect(dropped).toHaveLength(1);
     expect(dropped[0]).toHaveLength(1);

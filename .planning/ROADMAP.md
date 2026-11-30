@@ -15,6 +15,7 @@
 - ✅ **v1.10 Arch Wave 15** — Phases 81-84 (completed 2026-11-25; not released) — [archive](milestones/v1.10-ROADMAP.md)
 - ✅ **v1.11 Arch Wave 16** — Phases 85-91 (completed 2026-11-27; not released) — [archive](milestones/v1.11-ROADMAP.md)
 - ✅ **v1.12 Arch Wave 17** — Phases 92-99 (completed 2026-11-30; not released) — [archive](milestones/v1.12-ROADMAP.md)
+- ✅ **v1.13 Audit Fixes** — Phases 100-108, plus inserted 101.1 (completed 2026-11-29; not merged, not released; worktree `audit-fixes` off `origin/main` at `d2cc3e06`) — [archive](milestones/v1.13-ROADMAP.md)
 
 ## Phases
 
@@ -469,5 +470,21 @@ Full details: [milestones/v1.11-ROADMAP.md](milestones/v1.11-ROADMAP.md) · requ
 Full details: [milestones/v1.12-ROADMAP.md](milestones/v1.12-ROADMAP.md) · requirements:
 [milestones/v1.12-REQUIREMENTS.md](milestones/v1.12-REQUIREMENTS.md) · audit:
 [milestones/v1.12-MILESTONE-AUDIT.md](milestones/v1.12-MILESTONE-AUDIT.md)
+<summary>✅ v1.13 Audit Fixes (Phases 100-108, plus 101.1) — COMPLETED 2026-11-29 (not released)</summary>
+
+- [x] Phase 100: A rule effect or leaf scope outside its union fails closed (core, devtools patches) (6/6 plans) — completed 2026-11-27
+- [x] Phase 101: A deny rule that cannot get an answer refuses (core minor, Breaking) (15/15 plans) — completed 2026-11-27
+- [x] Phase 101.1: `not(...)` and a composite matcher keep a Deny row's "can't answer" (INSERTED; core, Breaking) (10/10 plans) — completed 2026-11-28
+- [x] Phase 102: The decision cache is keyed on a snapshot (core, react patches) (11/11 plans) — completed 2026-11-28
+- [x] Phase 103: A hydration seed is never served to another subject (react patch) (15/15 plans) — completed 2026-11-28
+- [x] Phase 104: Children see `Rechecking` while a subject change is pending (react patch) (10/10 plans) — completed 2026-11-28
+- [x] Phase 105: The audit circuit breaker never abandons a live probe (audit patch) (8/8 plans) — completed 2026-11-28
+- [x] Phase 106: Audit staging has its own breaker (audit) (22/22 plans) — completed 2026-11-29
+- [x] Phase 107: `decodeDecisionStream` buffers with a bound (core, devtools) (11/11 plans) — completed 2026-11-29
+- [x] Phase 108: A port request key refuses a host value it cannot walk within a budget (core minor, devtools patch) (12/12 plans) — completed 2026-11-29
+
+Full details: [milestones/v1.13-ROADMAP.md](milestones/v1.13-ROADMAP.md) · requirements:
+[milestones/v1.13-REQUIREMENTS.md](milestones/v1.13-REQUIREMENTS.md) · audit:
+[milestones/v1.13-MILESTONE-AUDIT.md](milestones/v1.13-MILESTONE-AUDIT.md)
 
 </details>

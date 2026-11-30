@@ -1,0 +1,565 @@
+# Phase 100: RED evidence on the unchanged source
+
+phase_base: f97ff6cee1d2fc80df133f2ca5ffb7d14e91d083
+
+Every command below ran with stdin closed against a tree where `git diff f97ff6ce -- packages/core/src packages/devtools/src` is empty,
+so each failure is the unfixed reader's. The mutation base (`100-mutation-base.json`) was taken first, on the same tree, and
+committed as `2513a993 docs(100-01): record the mutation base`.
+
+RED case (a) to (e) of the context map to these tests:
+
+- (a) `under DenyOverrides a row with the effect <value> outweighs an earlier Permit`
+- (b) `toPredicate folds a table with the effect <value> before a Permit to False`
+- (c) `explain keeps the effect <value> and renderExplanation names it` (a `TypeError` for `42`, `true`, `{}`, `null` and `undefined`)
+- (d) `evaluate reads the scope <value> of HasActed as Resource`, and the `HasNotActed` twin
+- (e) `evaluate reads the scope <value> of HasSignature as Resource`
+- and `the scope <value> of <leaf> needs a resource id, as Resource does` (an odd scope with no id answers instead of failing
+  `MissingResourceId`), `explain names the scope <value> of <leaf> and what it is read as`, and the scope-test agreement table
+  `the two agree on the scope <value> of both acted leaves` (`isAnyActedLeaf` is not the negation of `isResourceScoped`).
+
+## Command 1
+
+`pnpm vitest run packages/core/test/ClosedUnionReaders.test.ts < /dev/null` exits 1.
+
+Preserved-behaviour pins: `pnpm vitest run packages/core/test/ClosedUnionReaders.test.ts -t "is kept" < /dev/null` exits 0 with
+`6 passed | 233 skipped`. The two further passing tests below are the `"Any"` and `"Resource"` rows of the agreement table,
+which agree today and must keep agreeing.
+
+### packages/core/test/ClosedUnionReaders.test.ts
+
+231 failed, 8 passed of 239.
+
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) evaluate reads the effect "Xor" as Deny, under every algorithm`
+  - AssertionError: "Xor" under FirstApplicable: expected true to equal false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) under DenyOverrides a row with the effect "Xor" outweighs an earlier Permit`
+  - AssertionError: "Xor": expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) the literal answers of a table with the effect "Xor", so a twin cannot agree on a wrong one`
+  - AssertionError: "Xor": expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) a concurrent evaluation reads the effect "Xor" as Deny too`
+  - AssertionError: "Xor": expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) toPredicate reads the effect "Xor" as Deny and agrees with evaluate`
+  - AssertionError: "Xor" under FirstApplicable on {"id":"r1","sealed":true}: expected false to equal true
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) toPredicate folds a table with the effect "Xor" before a Permit to False`
+  - AssertionError: "Xor": expected { _tag: 'True' } to deeply equal { _tag: 'False' }
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) explain keeps the effect "Xor" and renderExplanation names it`
+  - AssertionError: "Xor": expected 'a rule table where the first row that…' to equal 'a rule table where the first row that…'
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) evaluate reads the effect "deny" as Deny, under every algorithm`
+  - AssertionError: "deny" under FirstApplicable: expected true to equal false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) under DenyOverrides a row with the effect "deny" outweighs an earlier Permit`
+  - AssertionError: "deny": expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) the literal answers of a table with the effect "deny", so a twin cannot agree on a wrong one`
+  - AssertionError: "deny": expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) a concurrent evaluation reads the effect "deny" as Deny too`
+  - AssertionError: "deny": expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) toPredicate reads the effect "deny" as Deny and agrees with evaluate`
+  - AssertionError: "deny" under FirstApplicable on {"id":"r1","sealed":true}: expected false to equal true
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) toPredicate folds a table with the effect "deny" before a Permit to False`
+  - AssertionError: "deny": expected { _tag: 'True' } to deeply equal { _tag: 'False' }
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) explain keeps the effect "deny" and renderExplanation names it`
+  - AssertionError: "deny": expected 'a rule table where the first row that…' to equal 'a rule table where the first row that…'
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) evaluate reads the effect "" as Deny, under every algorithm`
+  - AssertionError: "" under FirstApplicable: expected true to equal false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) under DenyOverrides a row with the effect "" outweighs an earlier Permit`
+  - AssertionError: "": expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) the literal answers of a table with the effect "", so a twin cannot agree on a wrong one`
+  - AssertionError: "": expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) a concurrent evaluation reads the effect "" as Deny too`
+  - AssertionError: "": expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) toPredicate reads the effect "" as Deny and agrees with evaluate`
+  - AssertionError: "" under FirstApplicable on {"id":"r1","sealed":true}: expected false to equal true
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) toPredicate folds a table with the effect "" before a Permit to False`
+  - AssertionError: "": expected { _tag: 'True' } to deeply equal { _tag: 'False' }
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) explain keeps the effect "" and renderExplanation names it`
+  - AssertionError: "": expected 'a rule table where the first row that…' to equal 'a rule table where the first row that…'
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) evaluate reads the effect "toString" as Deny, under every algorithm`
+  - AssertionError: "toString" under FirstApplicable: expected true to equal false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) under DenyOverrides a row with the effect "toString" outweighs an earlier Permit`
+  - AssertionError: "toString": expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) the literal answers of a table with the effect "toString", so a twin cannot agree on a wrong one`
+  - AssertionError: "toString": expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) a concurrent evaluation reads the effect "toString" as Deny too`
+  - AssertionError: "toString": expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) toPredicate reads the effect "toString" as Deny and agrees with evaluate`
+  - AssertionError: "toString" under FirstApplicable on {"id":"r1","sealed":true}: expected false to equal true
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) toPredicate folds a table with the effect "toString" before a Permit to False`
+  - AssertionError: "toString": expected { _tag: 'True' } to deeply equal { _tag: 'False' }
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) explain keeps the effect "toString" and renderExplanation names it`
+  - AssertionError: "toString": expected 'a rule table where the first row that…' to equal 'a rule table where the first row that…'
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) evaluate reads the effect "constructor" as Deny, under every algorithm`
+  - AssertionError: "constructor" under FirstApplicable: expected true to equal false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) under DenyOverrides a row with the effect "constructor" outweighs an earlier Permit`
+  - AssertionError: "constructor": expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) the literal answers of a table with the effect "constructor", so a twin cannot agree on a wrong one`
+  - AssertionError: "constructor": expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) a concurrent evaluation reads the effect "constructor" as Deny too`
+  - AssertionError: "constructor": expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) toPredicate reads the effect "constructor" as Deny and agrees with evaluate`
+  - AssertionError: "constructor" under FirstApplicable on {"id":"r1","sealed":true}: expected false to equal true
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) toPredicate folds a table with the effect "constructor" before a Permit to False`
+  - AssertionError: "constructor": expected { _tag: 'True' } to deeply equal { _tag: 'False' }
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) explain keeps the effect "constructor" and renderExplanation names it`
+  - AssertionError: "constructor": expected 'a rule table where the first row that…' to equal 'a rule table where the first row that…'
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) evaluate reads the effect "__proto__" as Deny, under every algorithm`
+  - AssertionError: "__proto__" under FirstApplicable: expected true to equal false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) under DenyOverrides a row with the effect "__proto__" outweighs an earlier Permit`
+  - AssertionError: "__proto__": expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) the literal answers of a table with the effect "__proto__", so a twin cannot agree on a wrong one`
+  - AssertionError: "__proto__": expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) a concurrent evaluation reads the effect "__proto__" as Deny too`
+  - AssertionError: "__proto__": expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) toPredicate reads the effect "__proto__" as Deny and agrees with evaluate`
+  - AssertionError: "__proto__" under FirstApplicable on {"id":"r1","sealed":true}: expected false to equal true
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) toPredicate folds a table with the effect "__proto__" before a Permit to False`
+  - AssertionError: "__proto__": expected { _tag: 'True' } to deeply equal { _tag: 'False' }
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) explain keeps the effect "__proto__" and renderExplanation names it`
+  - AssertionError: "__proto__": expected 'a rule table where the first row that…' to equal 'a rule table where the first row that…'
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) evaluate reads the effect "hasOwnProperty" as Deny, under every algorithm`
+  - AssertionError: "hasOwnProperty" under FirstApplicable: expected true to equal false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) under DenyOverrides a row with the effect "hasOwnProperty" outweighs an earlier Permit`
+  - AssertionError: "hasOwnProperty": expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) the literal answers of a table with the effect "hasOwnProperty", so a twin cannot agree on a wrong one`
+  - AssertionError: "hasOwnProperty": expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) a concurrent evaluation reads the effect "hasOwnProperty" as Deny too`
+  - AssertionError: "hasOwnProperty": expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) toPredicate reads the effect "hasOwnProperty" as Deny and agrees with evaluate`
+  - AssertionError: "hasOwnProperty" under FirstApplicable on {"id":"r1","sealed":true}: expected false to equal true
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) toPredicate folds a table with the effect "hasOwnProperty" before a Permit to False`
+  - AssertionError: "hasOwnProperty": expected { _tag: 'True' } to deeply equal { _tag: 'False' }
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) explain keeps the effect "hasOwnProperty" and renderExplanation names it`
+  - AssertionError: "hasOwnProperty": expected 'a rule table where the first row that…' to equal 'a rule table where the first row that…'
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) evaluate reads the effect 42 as Deny, under every algorithm`
+  - AssertionError: 42 under FirstApplicable: expected true to equal false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) under DenyOverrides a row with the effect 42 outweighs an earlier Permit`
+  - AssertionError: 42: expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) the literal answers of a table with the effect 42, so a twin cannot agree on a wrong one`
+  - AssertionError: 42: expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) a concurrent evaluation reads the effect 42 as Deny too`
+  - AssertionError: 42: expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) toPredicate reads the effect 42 as Deny and agrees with evaluate`
+  - AssertionError: 42 under FirstApplicable on {"id":"r1","sealed":true}: expected false to equal true
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) toPredicate folds a table with the effect 42 before a Permit to False`
+  - AssertionError: 42: expected { _tag: 'True' } to deeply equal { _tag: 'False' }
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) explain keeps the effect 42 and renderExplanation names it`
+  - TypeError: row.effect.toLowerCase is not a function
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) evaluate reads the effect true as Deny, under every algorithm`
+  - AssertionError: true under FirstApplicable: expected true to equal false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) under DenyOverrides a row with the effect true outweighs an earlier Permit`
+  - AssertionError: true: expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) the literal answers of a table with the effect true, so a twin cannot agree on a wrong one`
+  - AssertionError: true: expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) a concurrent evaluation reads the effect true as Deny too`
+  - AssertionError: true: expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) toPredicate reads the effect true as Deny and agrees with evaluate`
+  - AssertionError: true under FirstApplicable on {"id":"r1","sealed":true}: expected false to equal true
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) toPredicate folds a table with the effect true before a Permit to False`
+  - AssertionError: true: expected { _tag: 'True' } to deeply equal { _tag: 'False' }
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) explain keeps the effect true and renderExplanation names it`
+  - TypeError: row.effect.toLowerCase is not a function
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) evaluate reads the effect {} as Deny, under every algorithm`
+  - AssertionError: {} under FirstApplicable: expected true to equal false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) under DenyOverrides a row with the effect {} outweighs an earlier Permit`
+  - AssertionError: {}: expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) the literal answers of a table with the effect {}, so a twin cannot agree on a wrong one`
+  - AssertionError: {}: expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) a concurrent evaluation reads the effect {} as Deny too`
+  - AssertionError: {}: expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) toPredicate reads the effect {} as Deny and agrees with evaluate`
+  - AssertionError: {} under FirstApplicable on {"id":"r1","sealed":true}: expected false to equal true
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) toPredicate folds a table with the effect {} before a Permit to False`
+  - AssertionError: {}: expected { _tag: 'True' } to deeply equal { _tag: 'False' }
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) explain keeps the effect {} and renderExplanation names it`
+  - TypeError: row.effect.toLowerCase is not a function
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) evaluate reads the effect null as Deny, under every algorithm`
+  - AssertionError: null under FirstApplicable: expected true to equal false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) under DenyOverrides a row with the effect null outweighs an earlier Permit`
+  - AssertionError: null: expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) the literal answers of a table with the effect null, so a twin cannot agree on a wrong one`
+  - AssertionError: null: expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) a concurrent evaluation reads the effect null as Deny too`
+  - AssertionError: null: expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) toPredicate reads the effect null as Deny and agrees with evaluate`
+  - AssertionError: null under FirstApplicable on {"id":"r1","sealed":true}: expected false to equal true
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) toPredicate folds a table with the effect null before a Permit to False`
+  - AssertionError: null: expected { _tag: 'True' } to deeply equal { _tag: 'False' }
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) explain keeps the effect null and renderExplanation names it`
+  - TypeError: Cannot read properties of null (reading 'toLowerCase')
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) evaluate reads the effect undefined as Deny, under every algorithm`
+  - AssertionError: undefined under FirstApplicable: expected true to equal false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) under DenyOverrides a row with the effect undefined outweighs an earlier Permit`
+  - AssertionError: undefined: expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) the literal answers of a table with the effect undefined, so a twin cannot agree on a wrong one`
+  - AssertionError: undefined: expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) a concurrent evaluation reads the effect undefined as Deny too`
+  - AssertionError: undefined: expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) toPredicate reads the effect undefined as Deny and agrees with evaluate`
+  - AssertionError: undefined under FirstApplicable on {"id":"r1","sealed":true}: expected false to equal true
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) toPredicate folds a table with the effect undefined before a Permit to False`
+  - AssertionError: undefined: expected { _tag: 'True' } to deeply equal { _tag: 'False' }
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) explain keeps the effect undefined and renderExplanation names it`
+  - TypeError: Cannot read properties of undefined (reading 'toLowerCase')
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) evaluate reads the effect "permit" as Deny, under every algorithm`
+  - AssertionError: "permit" under FirstApplicable: expected true to equal false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) under DenyOverrides a row with the effect "permit" outweighs an earlier Permit`
+  - AssertionError: "permit": expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) the literal answers of a table with the effect "permit", so a twin cannot agree on a wrong one`
+  - AssertionError: "permit": expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) a concurrent evaluation reads the effect "permit" as Deny too`
+  - AssertionError: "permit": expected true to be false
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) toPredicate reads the effect "permit" as Deny and agrees with evaluate`
+  - AssertionError: "permit" under FirstApplicable on {"id":"r1","sealed":true}: expected false to equal true
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) toPredicate folds a table with the effect "permit" before a Permit to False`
+  - AssertionError: "permit": expected { _tag: 'True' } to deeply equal { _tag: 'False' }
+- `a rule effect outside its closed union is a Deny (ADR-QD-213) explain keeps the effect "permit" and renderExplanation names it`
+  - AssertionError: "permit": expected 'a rule table where the first row that…' to equal 'a rule table where the first row that…'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope "Xor" of HasActed as Resource`
+  - AssertionError: "Xor": expected true to equal false
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope "Xor" of HasActed needs a resource id, as Resource does`
+  - AssertionError: "Xor": expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope "Xor" of HasActed and what it is read as`
+  - AssertionError: "Xor": expected 'the subject has viewed this resource' to equal 'the subject has viewed this resource …'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope "Xor" of HasNotActed as Resource`
+  - AssertionError: "Xor": expected false to equal true
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope "Xor" of HasNotActed needs a resource id, as Resource does`
+  - AssertionError: "Xor": expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope "Xor" of HasNotActed and what it is read as`
+  - AssertionError: "Xor": expected 'the subject has not viewed this resou…' to equal 'the subject has not viewed this resou…'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope "Xor" of HasSignature as Resource`
+  - AssertionError: "Xor": expected true to equal false
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope "Xor" of HasSignature needs a resource id, as Resource does`
+  - AssertionError: "Xor": expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope "Xor" of HasSignature and what it is read as`
+  - AssertionError: "Xor": expected 'the subject has a signature meaning \…' to equal 'the subject has a signature meaning \…'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope "deny" of HasActed as Resource`
+  - AssertionError: "deny": expected true to equal false
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope "deny" of HasActed needs a resource id, as Resource does`
+  - AssertionError: "deny": expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope "deny" of HasActed and what it is read as`
+  - AssertionError: "deny": expected 'the subject has viewed this resource' to equal 'the subject has viewed this resource …'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope "deny" of HasNotActed as Resource`
+  - AssertionError: "deny": expected false to equal true
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope "deny" of HasNotActed needs a resource id, as Resource does`
+  - AssertionError: "deny": expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope "deny" of HasNotActed and what it is read as`
+  - AssertionError: "deny": expected 'the subject has not viewed this resou…' to equal 'the subject has not viewed this resou…'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope "deny" of HasSignature as Resource`
+  - AssertionError: "deny": expected true to equal false
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope "deny" of HasSignature needs a resource id, as Resource does`
+  - AssertionError: "deny": expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope "deny" of HasSignature and what it is read as`
+  - AssertionError: "deny": expected 'the subject has a signature meaning \…' to equal 'the subject has a signature meaning \…'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope "" of HasActed as Resource`
+  - AssertionError: "": expected true to equal false
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope "" of HasActed needs a resource id, as Resource does`
+  - AssertionError: "": expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope "" of HasActed and what it is read as`
+  - AssertionError: "": expected 'the subject has viewed this resource' to equal 'the subject has viewed this resource …'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope "" of HasNotActed as Resource`
+  - AssertionError: "": expected false to equal true
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope "" of HasNotActed needs a resource id, as Resource does`
+  - AssertionError: "": expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope "" of HasNotActed and what it is read as`
+  - AssertionError: "": expected 'the subject has not viewed this resou…' to equal 'the subject has not viewed this resou…'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope "" of HasSignature as Resource`
+  - AssertionError: "": expected true to equal false
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope "" of HasSignature needs a resource id, as Resource does`
+  - AssertionError: "": expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope "" of HasSignature and what it is read as`
+  - AssertionError: "": expected 'the subject has a signature meaning \…' to equal 'the subject has a signature meaning \…'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope "toString" of HasActed as Resource`
+  - AssertionError: "toString": expected true to equal false
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope "toString" of HasActed needs a resource id, as Resource does`
+  - AssertionError: "toString": expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope "toString" of HasActed and what it is read as`
+  - AssertionError: "toString": expected 'the subject has viewed this resource' to equal 'the subject has viewed this resource …'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope "toString" of HasNotActed as Resource`
+  - AssertionError: "toString": expected false to equal true
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope "toString" of HasNotActed needs a resource id, as Resource does`
+  - AssertionError: "toString": expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope "toString" of HasNotActed and what it is read as`
+  - AssertionError: "toString": expected 'the subject has not viewed this resou…' to equal 'the subject has not viewed this resou…'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope "toString" of HasSignature as Resource`
+  - AssertionError: "toString": expected true to equal false
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope "toString" of HasSignature needs a resource id, as Resource does`
+  - AssertionError: "toString": expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope "toString" of HasSignature and what it is read as`
+  - AssertionError: "toString": expected 'the subject has a signature meaning \…' to equal 'the subject has a signature meaning \…'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope "constructor" of HasActed as Resource`
+  - AssertionError: "constructor": expected true to equal false
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope "constructor" of HasActed needs a resource id, as Resource does`
+  - AssertionError: "constructor": expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope "constructor" of HasActed and what it is read as`
+  - AssertionError: "constructor": expected 'the subject has viewed this resource' to equal 'the subject has viewed this resource …'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope "constructor" of HasNotActed as Resource`
+  - AssertionError: "constructor": expected false to equal true
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope "constructor" of HasNotActed needs a resource id, as Resource does`
+  - AssertionError: "constructor": expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope "constructor" of HasNotActed and what it is read as`
+  - AssertionError: "constructor": expected 'the subject has not viewed this resou…' to equal 'the subject has not viewed this resou…'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope "constructor" of HasSignature as Resource`
+  - AssertionError: "constructor": expected true to equal false
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope "constructor" of HasSignature needs a resource id, as Resource does`
+  - AssertionError: "constructor": expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope "constructor" of HasSignature and what it is read as`
+  - AssertionError: "constructor": expected 'the subject has a signature meaning \…' to equal 'the subject has a signature meaning \…'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope "__proto__" of HasActed as Resource`
+  - AssertionError: "__proto__": expected true to equal false
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope "__proto__" of HasActed needs a resource id, as Resource does`
+  - AssertionError: "__proto__": expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope "__proto__" of HasActed and what it is read as`
+  - AssertionError: "__proto__": expected 'the subject has viewed this resource' to equal 'the subject has viewed this resource …'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope "__proto__" of HasNotActed as Resource`
+  - AssertionError: "__proto__": expected false to equal true
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope "__proto__" of HasNotActed needs a resource id, as Resource does`
+  - AssertionError: "__proto__": expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope "__proto__" of HasNotActed and what it is read as`
+  - AssertionError: "__proto__": expected 'the subject has not viewed this resou…' to equal 'the subject has not viewed this resou…'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope "__proto__" of HasSignature as Resource`
+  - AssertionError: "__proto__": expected true to equal false
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope "__proto__" of HasSignature needs a resource id, as Resource does`
+  - AssertionError: "__proto__": expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope "__proto__" of HasSignature and what it is read as`
+  - AssertionError: "__proto__": expected 'the subject has a signature meaning \…' to equal 'the subject has a signature meaning \…'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope "hasOwnProperty" of HasActed as Resource`
+  - AssertionError: "hasOwnProperty": expected true to equal false
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope "hasOwnProperty" of HasActed needs a resource id, as Resource does`
+  - AssertionError: "hasOwnProperty": expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope "hasOwnProperty" of HasActed and what it is read as`
+  - AssertionError: "hasOwnProperty": expected 'the subject has viewed this resource' to equal 'the subject has viewed this resource …'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope "hasOwnProperty" of HasNotActed as Resource`
+  - AssertionError: "hasOwnProperty": expected false to equal true
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope "hasOwnProperty" of HasNotActed needs a resource id, as Resource does`
+  - AssertionError: "hasOwnProperty": expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope "hasOwnProperty" of HasNotActed and what it is read as`
+  - AssertionError: "hasOwnProperty": expected 'the subject has not viewed this resou…' to equal 'the subject has not viewed this resou…'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope "hasOwnProperty" of HasSignature as Resource`
+  - AssertionError: "hasOwnProperty": expected true to equal false
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope "hasOwnProperty" of HasSignature needs a resource id, as Resource does`
+  - AssertionError: "hasOwnProperty": expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope "hasOwnProperty" of HasSignature and what it is read as`
+  - AssertionError: "hasOwnProperty": expected 'the subject has a signature meaning \…' to equal 'the subject has a signature meaning \…'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope 42 of HasActed as Resource`
+  - AssertionError: 42: expected true to equal false
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope 42 of HasActed needs a resource id, as Resource does`
+  - AssertionError: 42: expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope 42 of HasActed and what it is read as`
+  - AssertionError: 42: expected 'the subject has viewed this resource' to equal 'the subject has viewed this resource …'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope 42 of HasNotActed as Resource`
+  - AssertionError: 42: expected false to equal true
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope 42 of HasNotActed needs a resource id, as Resource does`
+  - AssertionError: 42: expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope 42 of HasNotActed and what it is read as`
+  - AssertionError: 42: expected 'the subject has not viewed this resou…' to equal 'the subject has not viewed this resou…'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope 42 of HasSignature as Resource`
+  - AssertionError: 42: expected true to equal false
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope 42 of HasSignature needs a resource id, as Resource does`
+  - AssertionError: 42: expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope 42 of HasSignature and what it is read as`
+  - AssertionError: 42: expected 'the subject has a signature meaning \…' to equal 'the subject has a signature meaning \…'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope true of HasActed as Resource`
+  - AssertionError: true: expected true to equal false
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope true of HasActed needs a resource id, as Resource does`
+  - AssertionError: true: expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope true of HasActed and what it is read as`
+  - AssertionError: true: expected 'the subject has viewed this resource' to equal 'the subject has viewed this resource …'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope true of HasNotActed as Resource`
+  - AssertionError: true: expected false to equal true
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope true of HasNotActed needs a resource id, as Resource does`
+  - AssertionError: true: expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope true of HasNotActed and what it is read as`
+  - AssertionError: true: expected 'the subject has not viewed this resou…' to equal 'the subject has not viewed this resou…'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope true of HasSignature as Resource`
+  - AssertionError: true: expected true to equal false
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope true of HasSignature needs a resource id, as Resource does`
+  - AssertionError: true: expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope true of HasSignature and what it is read as`
+  - AssertionError: true: expected 'the subject has a signature meaning \…' to equal 'the subject has a signature meaning \…'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope {} of HasActed as Resource`
+  - AssertionError: {}: expected true to equal false
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope {} of HasActed needs a resource id, as Resource does`
+  - AssertionError: {}: expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope {} of HasActed and what it is read as`
+  - AssertionError: {}: expected 'the subject has viewed this resource' to equal 'the subject has viewed this resource …'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope {} of HasNotActed as Resource`
+  - AssertionError: {}: expected false to equal true
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope {} of HasNotActed needs a resource id, as Resource does`
+  - AssertionError: {}: expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope {} of HasNotActed and what it is read as`
+  - AssertionError: {}: expected 'the subject has not viewed this resou…' to equal 'the subject has not viewed this resou…'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope {} of HasSignature as Resource`
+  - AssertionError: {}: expected true to equal false
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope {} of HasSignature needs a resource id, as Resource does`
+  - AssertionError: {}: expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope {} of HasSignature and what it is read as`
+  - AssertionError: {}: expected 'the subject has a signature meaning \…' to equal 'the subject has a signature meaning \…'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope null of HasActed as Resource`
+  - AssertionError: null: expected true to equal false
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope null of HasActed needs a resource id, as Resource does`
+  - AssertionError: null: expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope null of HasActed and what it is read as`
+  - AssertionError: null: expected 'the subject has viewed this resource' to equal 'the subject has viewed this resource …'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope null of HasNotActed as Resource`
+  - AssertionError: null: expected false to equal true
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope null of HasNotActed needs a resource id, as Resource does`
+  - AssertionError: null: expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope null of HasNotActed and what it is read as`
+  - AssertionError: null: expected 'the subject has not viewed this resou…' to equal 'the subject has not viewed this resou…'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope null of HasSignature as Resource`
+  - AssertionError: null: expected true to equal false
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope null of HasSignature needs a resource id, as Resource does`
+  - AssertionError: null: expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope null of HasSignature and what it is read as`
+  - AssertionError: null: expected 'the subject has a signature meaning \…' to equal 'the subject has a signature meaning \…'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope undefined of HasActed as Resource`
+  - AssertionError: undefined: expected true to equal false
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope undefined of HasActed needs a resource id, as Resource does`
+  - AssertionError: undefined: expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope undefined of HasActed and what it is read as`
+  - AssertionError: undefined: expected 'the subject has viewed this resource' to equal 'the subject has viewed this resource …'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope undefined of HasNotActed as Resource`
+  - AssertionError: undefined: expected false to equal true
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope undefined of HasNotActed needs a resource id, as Resource does`
+  - AssertionError: undefined: expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope undefined of HasNotActed and what it is read as`
+  - AssertionError: undefined: expected 'the subject has not viewed this resou…' to equal 'the subject has not viewed this resou…'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope undefined of HasSignature as Resource`
+  - AssertionError: undefined: expected true to equal false
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope undefined of HasSignature needs a resource id, as Resource does`
+  - AssertionError: undefined: expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope undefined of HasSignature and what it is read as`
+  - AssertionError: undefined: expected 'the subject has a signature meaning \…' to equal 'the subject has a signature meaning \…'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope "any" of HasActed as Resource`
+  - AssertionError: "any": expected true to equal false
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope "any" of HasActed needs a resource id, as Resource does`
+  - AssertionError: "any": expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope "any" of HasActed and what it is read as`
+  - AssertionError: "any": expected 'the subject has viewed this resource' to equal 'the subject has viewed this resource …'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope "any" of HasNotActed as Resource`
+  - AssertionError: "any": expected false to equal true
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope "any" of HasNotActed needs a resource id, as Resource does`
+  - AssertionError: "any": expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope "any" of HasNotActed and what it is read as`
+  - AssertionError: "any": expected 'the subject has not viewed this resou…' to equal 'the subject has not viewed this resou…'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope "any" of HasSignature as Resource`
+  - AssertionError: "any": expected true to equal false
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope "any" of HasSignature needs a resource id, as Resource does`
+  - AssertionError: "any": expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope "any" of HasSignature and what it is read as`
+  - AssertionError: "any": expected 'the subject has a signature meaning \…' to equal 'the subject has a signature meaning \…'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope "resource" of HasActed as Resource`
+  - AssertionError: "resource": expected true to equal false
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope "resource" of HasActed needs a resource id, as Resource does`
+  - AssertionError: "resource": expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope "resource" of HasActed and what it is read as`
+  - AssertionError: "resource": expected 'the subject has viewed this resource' to equal 'the subject has viewed this resource …'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope "resource" of HasNotActed as Resource`
+  - AssertionError: "resource": expected false to equal true
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope "resource" of HasNotActed needs a resource id, as Resource does`
+  - AssertionError: "resource": expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope "resource" of HasNotActed and what it is read as`
+  - AssertionError: "resource": expected 'the subject has not viewed this resou…' to equal 'the subject has not viewed this resou…'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) evaluate reads the scope "resource" of HasSignature as Resource`
+  - AssertionError: "resource": expected true to equal false
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) the scope "resource" of HasSignature needs a resource id, as Resource does`
+  - AssertionError: "resource": expected 'answered' to equal 'MissingResourceId'
+- `a leaf scope outside its closed union is Resource (ADR-QD-213) explain names the scope "resource" of HasSignature and what it is read as`
+  - AssertionError: "resource": expected 'the subject has a signature meaning \…' to equal 'the subject has a signature meaning \…'
+- `a leaf scope test is one test: isAnyActedLeaf is the negation of isResourceScoped (ADR-QD-213) the two agree on the scope "Xor" of both acted leaves`
+  - AssertionError: HasActed "Xor": expected false to equal true
+- `a leaf scope test is one test: isAnyActedLeaf is the negation of isResourceScoped (ADR-QD-213) the two agree on the scope "deny" of both acted leaves`
+  - AssertionError: HasActed "deny": expected false to equal true
+- `a leaf scope test is one test: isAnyActedLeaf is the negation of isResourceScoped (ADR-QD-213) the two agree on the scope "" of both acted leaves`
+  - AssertionError: HasActed "": expected false to equal true
+- `a leaf scope test is one test: isAnyActedLeaf is the negation of isResourceScoped (ADR-QD-213) the two agree on the scope "toString" of both acted leaves`
+  - AssertionError: HasActed "toString": expected false to equal true
+- `a leaf scope test is one test: isAnyActedLeaf is the negation of isResourceScoped (ADR-QD-213) the two agree on the scope "constructor" of both acted leaves`
+  - AssertionError: HasActed "constructor": expected false to equal true
+- `a leaf scope test is one test: isAnyActedLeaf is the negation of isResourceScoped (ADR-QD-213) the two agree on the scope "__proto__" of both acted leaves`
+  - AssertionError: HasActed "__proto__": expected false to equal true
+- `a leaf scope test is one test: isAnyActedLeaf is the negation of isResourceScoped (ADR-QD-213) the two agree on the scope "hasOwnProperty" of both acted leaves`
+  - AssertionError: HasActed "hasOwnProperty": expected false to equal true
+- `a leaf scope test is one test: isAnyActedLeaf is the negation of isResourceScoped (ADR-QD-213) the two agree on the scope 42 of both acted leaves`
+  - AssertionError: HasActed 42: expected false to equal true
+- `a leaf scope test is one test: isAnyActedLeaf is the negation of isResourceScoped (ADR-QD-213) the two agree on the scope true of both acted leaves`
+  - AssertionError: HasActed true: expected false to equal true
+- `a leaf scope test is one test: isAnyActedLeaf is the negation of isResourceScoped (ADR-QD-213) the two agree on the scope {} of both acted leaves`
+  - AssertionError: HasActed {}: expected false to equal true
+- `a leaf scope test is one test: isAnyActedLeaf is the negation of isResourceScoped (ADR-QD-213) the two agree on the scope null of both acted leaves`
+  - AssertionError: HasActed null: expected false to equal true
+- `a leaf scope test is one test: isAnyActedLeaf is the negation of isResourceScoped (ADR-QD-213) the two agree on the scope undefined of both acted leaves`
+  - AssertionError: HasActed undefined: expected false to equal true
+- `a leaf scope test is one test: isAnyActedLeaf is the negation of isResourceScoped (ADR-QD-213) the two agree on the scope "any" of both acted leaves`
+  - AssertionError: HasActed "any": expected false to equal true
+- `a leaf scope test is one test: isAnyActedLeaf is the negation of isResourceScoped (ADR-QD-213) the two agree on the scope "resource" of both acted leaves`
+  - AssertionError: HasActed "resource": expected false to equal true
+
+Passing on the unchanged source:
+
+- `a leaf scope test is one test: isAnyActedLeaf is the negation of isResourceScoped (ADR-QD-213) the two agree on the scope "Any" of both acted leaves`
+- `a leaf scope test is one test: isAnyActedLeaf is the negation of isResourceScoped (ADR-QD-213) the two agree on the scope "Resource" of both acted leaves`
+- `what a closed-union value already meant is kept (ADR-QD-213) the scope Any reads the subject alone and Resource reads r1`
+- `what a closed-union value already meant is kept (ADR-QD-213) a Deny row wins under DenyOverrides and a Permit row under PermitOverrides`
+- `what a closed-union value already meant is kept (ADR-QD-213) an empty rule table denies, under every algorithm`
+- `what a closed-union value already meant is kept (ADR-QD-213) decode refuses every effect outside the union`
+- `what a closed-union value already meant is kept (ADR-QD-213) decode refuses every scope outside the union`
+- `what a closed-union value already meant is kept (ADR-QD-213) toPredicate refuses a history leaf of any scope but Any, with Resource's own reason`
+
+## Command 2
+
+`pnpm vitest run packages/core/test/Predicate.test.ts < /dev/null` exits 1: the rest of the file stays green, and the four tests below fail
+on the unfixed readers. The two twin properties each first assert, and pass, that their 150-policy sample holds at least 20 pairs whose
+written and twin policies differ (seed 213), so the failure is a disagreement and not an empty sample.
+
+### packages/core/test/Predicate.test.ts
+
+- `INV-QD-018: a predicate admits exactly the rows the evaluator allows PROPERTY: the two interpreters agree, row by row`
+  - AssertionError: disagreement on {"policy":{"_tag":"Labeled","label":"l","policy":{"_tag":"Rules","rules":[{"condition":{"_tag":"AllOf","policies":[],"fieldStrategy":"Intersection"},"effect":42}],"combining":"DenyOverrides"}},"row":{"tenantId":"t-1","ownerId":"u-2","level":null,"tag":"blue","sealed":true},"predicate":{"
+- `INV-QD-018: a predicate admits exactly the rows the evaluator allows an out-of-union value reads as the member that permits least (ADR-QD-213) PROPERTY: a rule effect outside its closed union is indistinguishable from Deny, to both interpreters`
+  - AssertionError: evaluation of {"_tag":"AllOf","policies":[{"_tag":"Rules","rules":[{"condition":{"_tag":"HasPermission","permission":{"resource":"doc","action":"delete"}},"effect":true},{"condition":{"_tag":"Not","policy":{"_tag":"Rules","rules":[{"condition":{"_tag":"HasResourceAttribute","attribute":"tag","matcher":{
+- `INV-QD-018: a predicate admits exactly the rows the evaluator allows an out-of-union value reads as the member that permits least (ADR-QD-213) PROPERTY: a leaf scope outside its closed union is indistinguishable from Resource, to both interpreters`
+  - AssertionError: evaluation of {"_tag":"AllOf","policies":[{"_tag":"Rules","rules":[{"condition":{"_tag":"HasRole","role":"editor"},"effect":"Deny"},{"condition":{"_tag":"Rules","rules":[{"condition":{"_tag":"AnyOf","policies":[{"_tag":"HasActed","event":"never","scope":"Any"}],"fieldStrategy":"First"},"effect":"Deny"},
+- `INV-QD-018: a predicate admits exactly the rows the evaluator allows PROPERTY: a translation that succeeds agrees with the evaluator on every row, and a failure is typed`
+  - AssertionError: disagreement on {"policy":{"_tag":"Rules","rules":[{"condition":{"_tag":"AnyOf","policies":[{"_tag":"Rules","rules":[{"condition":{"_tag":"HasResourceAttribute","attribute":"ownerId","matcher":{"_tag":"Neq","ref":{"_tag":"SubjectIdRef"}}},"effect":"Deny"},{"condition":{"_tag":"HasResourceAttribute","att
+
+4 failed, 103 passed of 107.
+
+The row-by-row agreement property now draws rule effects from `Permit`, `Deny` and every out-of-union value (half and half) and fails on the base;
+`PROPERTY: a translation that succeeds agrees with the evaluator on every row, and a failure is typed` reads the same generator and fails with it.
+
+## Command 3
+
+`pnpm vitest run packages/devtools/test/model/Inspect.test.ts packages/devtools/test/react/VerdictTreatment.test.tsx packages/devtools/test/model/Remedies.test.ts < /dev/null` exits 1.
+
+### packages/devtools
+
+- `a rule effect outside its closed union is shown as Deny (ADR-QD-213) a row whose effect is "Xor" is shown as the Deny the walk decided it as`
+  - AssertionError: expected 'Xor' to equal 'Deny'
+- `a rule effect outside its closed union is shown as Deny (ADR-QD-213) a row whose effect is "deny" is shown as the Deny the walk decided it as`
+  - AssertionError: expected 'deny' to equal 'Deny'
+- `a rule effect outside its closed union is shown as Deny (ADR-QD-213) a row whose effect is "" is shown as the Deny the walk decided it as`
+  - AssertionError: expected '' to equal 'Deny'
+- `a rule effect outside its closed union is shown as Deny (ADR-QD-213) a row whose effect is "toString" is shown as the Deny the walk decided it as`
+  - AssertionError: expected 'toString' to equal 'Deny'
+- `a rule effect outside its closed union is shown as Deny (ADR-QD-213) a row whose effect is "constructor" is shown as the Deny the walk decided it as`
+  - AssertionError: expected 'constructor' to equal 'Deny'
+- `a rule effect outside its closed union is shown as Deny (ADR-QD-213) a row whose effect is "__proto__" is shown as the Deny the walk decided it as`
+  - AssertionError: expected '__proto__' to equal 'Deny'
+- `a rule effect outside its closed union is shown as Deny (ADR-QD-213) a row whose effect is "hasOwnProperty" is shown as the Deny the walk decided it as`
+  - AssertionError: expected 'hasOwnProperty' to equal 'Deny'
+- `a rule effect outside its closed union is shown as Deny (ADR-QD-213) a row whose effect is 42 is shown as the Deny the walk decided it as`
+  - AssertionError: expected 42 to equal 'Deny'
+- `a rule effect outside its closed union is shown as Deny (ADR-QD-213) a row whose effect is true is shown as the Deny the walk decided it as`
+  - AssertionError: expected true to equal 'Deny'
+- `a rule effect outside its closed union is shown as Deny (ADR-QD-213) a row whose effect is {} is shown as the Deny the walk decided it as`
+  - AssertionError: expected {} to equal 'Deny'
+- `a rule effect outside its closed union is shown as Deny (ADR-QD-213) a row whose effect is null is shown as the Deny the walk decided it as`
+  - AssertionError: expected null to equal 'Deny'
+- `a rule effect outside its closed union is shown as Deny (ADR-QD-213) a row whose effect is undefined is shown as the Deny the walk decided it as`
+  - AssertionError: expected undefined to equal 'Deny'
+- `a rule effect outside its closed union is shown as Deny (ADR-QD-213) a row whose effect is "permit" is shown as the Deny the walk decided it as`
+  - AssertionError: expected 'permit' to equal 'Deny'
+- `PolicyTree a rule effect outside its closed union renders as deny when, and never throws`
+  - AssertionError: "Xor": expected 'rules(FirstApplicable)xor whendoc:rea…' to include 'deny when'
+
+Passing on the unchanged source (a pin, green today and after):
+
+- `remedyEdits — walking the tree offers no remedy for a rule effect outside its closed union, as for a Deny row`

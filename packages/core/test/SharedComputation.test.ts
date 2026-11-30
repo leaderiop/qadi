@@ -849,3 +849,69 @@ describe("PROPERTY: a reset supersedes its claims", () => {
     60_000,
   );
 });
+
+describe("string keys compare by value", () => {
+  it.effect("a key built at run time joins the claim held under an equal literal key", () =>
+    Effect.gen(function* () {
+      const outcomes: Array<CacheOutcome> = [];
+      const shared = makeSharedComputation<string, number, never>({
+        onOutcome: (outcome) => Effect.sync(() => outcomes.push(outcome)),
+      });
+      const runs = yield* Ref.make(0);
+      const gate = yield* Deferred.make<void>();
+      const compute = Ref.update(runs, (n) => n + 1).pipe(
+        Effect.andThen(Deferred.await(gate)),
+        Effect.as(7),
+      );
+      const built = ["[", "policy", ",", "rest", "]"].join("");
+
+      const first = yield* Effect.forkChild(shared.run("[policy,rest]", compute));
+      for (let i = 0; i < 20; i++) yield* Effect.yieldNow;
+      const second = yield* Effect.forkChild(shared.run(built, compute));
+      for (let i = 0; i < 20; i++) yield* Effect.yieldNow;
+      yield* Deferred.succeed(gate, undefined);
+
+      assert.deepStrictEqual(yield* Fiber.join(first), { value: 7, outcome: "miss" });
+      assert.deepStrictEqual(yield* Fiber.join(second), { value: 7, outcome: "coalesced" });
+      assert.strictEqual(yield* Ref.get(runs), 1);
+      assert.deepStrictEqual(outcomes, ["miss", "coalesced"]);
+    }));
+
+  it.effect("a memory given to one ask answers it, and records its settled exit, in place of the hooks'", () =>
+    Effect.gen(function* () {
+      const kept = new Map<string, number>();
+      const shared = makeSharedComputation<string, number, never>({
+        cached: () => Option.some(-1),
+        settle: () => {
+          kept.set("hooks", 1);
+        },
+        onOutcome: () => Effect.void,
+      });
+      const memory = {
+        cached: () => Option.fromUndefinedOr(kept.get("own")),
+        settle: (exit: Exit.Exit<number, never>) => {
+          if (Exit.isSuccess(exit)) kept.set("own", exit.value);
+        },
+      };
+
+      const first = yield* shared.run("k", Effect.succeed(3), memory);
+      const second = yield* shared.run("k", Effect.succeed(4), memory);
+
+      assert.deepStrictEqual(first, { value: 3, outcome: "miss" });
+      assert.deepStrictEqual(second, { value: 3, outcome: "hit" });
+      assert.deepStrictEqual([...kept.keys()], ["own"]);
+    }));
+
+  it.effect("hooks without a memory only coalesce: nothing is remembered, every settled ask computes again", () =>
+    Effect.gen(function* () {
+      const shared = makeSharedComputation<string, number, never>({ onOutcome: () => Effect.void });
+      const runs = yield* Ref.make(0);
+      const compute = Ref.updateAndGet(runs, (n) => n + 1);
+
+      const first = yield* shared.run("k", compute);
+      const second = yield* shared.run("k", compute);
+
+      assert.deepStrictEqual([first.value, second.value], [1, 2]);
+      assert.deepStrictEqual([first.outcome, second.outcome], ["miss", "miss"]);
+    }));
+});

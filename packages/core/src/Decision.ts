@@ -29,6 +29,16 @@ export interface Trace {
   readonly label?: string | undefined;
   readonly allowed: boolean;
   /**
+   * Present, and `true`, only on a denying node whose denial an unanswered question
+   * could have turned into an allow (ADR-QD-214); omitted on every other node.
+   *
+   * Read it, never the reason text: the sentence says what could not be confirmed and
+   * is free to change, the mark is what a Deny row's combining, `explain` and the wire
+   * read. Omitted rather than `false`, so an established trace is byte-identical to one
+   * written before the mark existed.
+   */
+  readonly undetermined?: true | undefined;
+  /**
    * The sentence explaining this node's outcome.
    *
    * A denial always carries one. An allow carries one only for `Rules`, which
@@ -57,6 +67,22 @@ export interface Trace {
 }
 
 /**
+ * Refuses an allowing trace node that carries the undetermined mark.
+ *
+ * The mark means something only on a denying node (ADR-QD-214), so a decoded
+ * trace that puts it on an allowing node is refused, not left for every reader
+ * to second-guess. Hoisted to module scope so the check exists once, not once
+ * per forcing of `TraceSchema`'s `suspend`.
+ */
+const refuseMarkedAllow = (node: {
+  readonly allowed: boolean;
+  readonly undetermined?: true | undefined;
+}): string | undefined =>
+  node.allowed && node.undetermined === true
+    ? "an allowing node carries no undetermined mark"
+    : undefined;
+
+/**
  * A `Trace` on the wire. Recursive through `children`, like the policy codec.
  *
  * `policyTag` takes its literals from `POLICY_TAGS`, which `Policy.ts` derives
@@ -81,11 +107,12 @@ export const TraceSchema: Schema.Codec<Trace> = Schema.suspend(
       policyTag: Schema.Literals(POLICY_TAGS),
       label: Schema.optional(Schema.String),
       allowed: Schema.Boolean,
+      undetermined: Schema.optional(Schema.Literal(true)),
       reason: Schema.optional(Schema.String),
       children: Schema.Array(TraceSchema),
       visibleFields: Schema.optional(Schema.Array(Schema.String)),
       obligations: Schema.Array(Obligation),
-    }),
+    }).check(Schema.makeFilter(refuseMarkedAllow)),
 );
 
 /**
@@ -241,8 +268,12 @@ const claimDisagreement: (
   claim: DecisionClaim,
 ) => (trace: Trace) => DecisionDisagreement | undefined = Match.type<DecisionClaim>().pipe(
   Match.discriminatorsExhaustive("verdict")({
+    // A marked root is a denial whose answer could not be established, so an allow
+    // claimed over it is a contradiction, not a field mismatch (ADR-QD-214). It is
+    // checked before the fields so the fixed order (verdict, fields, obligations,
+    // reason) holds.
     Allow: (claim) => (trace: Trace) =>
-      !trace.allowed
+      !trace.allowed || trace.undetermined === true
         ? "Verdict"
         : !sameFields(claim.visibleFields, trace.visibleFields)
           ? "VisibleFields"
@@ -547,9 +578,10 @@ export const renderTrace = (
     const { node, depth } = next;
     const mark = node.allowed ? "✓" : "✗";
     const named =
-      node.label === undefined
+      (node.label === undefined
         ? node.policyTag
-        : `${node.policyTag} (${term(node.label)})`;
+        : `${node.policyTag} (${term(node.label)})`) +
+      (!node.allowed && node.undetermined === true ? " (could not be established)" : "");
     const because = node.reason === undefined ? "" : ` — ${node.reason}`;
     // Past the limit a line keeps `limit` levels of indent and says its depth,
     // so output grows with the node count, not its square (ARCH-22 N3).

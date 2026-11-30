@@ -71,7 +71,7 @@ const leaveOutBoth: DehydrateRow = {
   entries: [own1, unenc1, foreign1],
   includeTrace: false,
   expected: {
-    version: 2,
+    version: 3,
     subjectId: "u1",
     written: [{ from: 0, disclosure: "Withheld" }],
     events: [
@@ -86,7 +86,7 @@ const leaveOutUnencodable: DehydrateRow = {
   entries: [own1, unenc1],
   includeTrace: false,
   expected: {
-    version: 2,
+    version: 3,
     subjectId: "u1",
     written: [{ from: 0, disclosure: "Withheld" }],
     events: [
@@ -102,7 +102,7 @@ const dehydrateRows: ReadonlyArray<DehydrateRow> = [
     entries: [],
     includeTrace: false,
     expected: {
-      version: 2,
+      version: 3,
       subjectId: undefined,
       written: [],
       events: [{ _tag: "Dehydrated", count: 0 }],
@@ -113,7 +113,7 @@ const dehydrateRows: ReadonlyArray<DehydrateRow> = [
     entries: [own1, own2],
     includeTrace: false,
     expected: {
-      version: 2,
+      version: 3,
       subjectId: "u1",
       written: [
         { from: 0, disclosure: "Withheld" },
@@ -127,7 +127,7 @@ const dehydrateRows: ReadonlyArray<DehydrateRow> = [
     entries: [own1, foreign1],
     includeTrace: false,
     expected: {
-      version: 2,
+      version: 3,
       subjectId: "u1",
       written: [{ from: 0, disclosure: "Withheld" }],
       events: [
@@ -142,7 +142,7 @@ const dehydrateRows: ReadonlyArray<DehydrateRow> = [
       entries: [own1, { policy, decision: serverAllow("u1", "e9") }],
       includeTrace: false,
       expected: {
-        version: 2,
+        version: 3,
         subjectId: "u1",
         written: [{ from: 0, disclosure: "Withheld" }],
         events: [
@@ -159,7 +159,7 @@ const dehydrateRows: ReadonlyArray<DehydrateRow> = [
     entries: [own1, foreign1, unenc1],
     includeTrace: false,
     expected: {
-      version: 2,
+      version: 3,
       subjectId: "u1",
       written: [{ from: 0, disclosure: "Withheld" }],
       events: [
@@ -174,7 +174,7 @@ const dehydrateRows: ReadonlyArray<DehydrateRow> = [
     entries: [own1, foreignUnenc],
     includeTrace: false,
     expected: {
-      version: 2,
+      version: 3,
       subjectId: "u1",
       written: [{ from: 0, disclosure: "Withheld" }],
       events: [
@@ -188,7 +188,7 @@ const dehydrateRows: ReadonlyArray<DehydrateRow> = [
     entries: [unenc1, foreign1, own1],
     includeTrace: false,
     expected: {
-      version: 2,
+      version: 3,
       subjectId: "u1",
       written: [{ from: 2, disclosure: "Withheld" }],
       events: [
@@ -203,7 +203,7 @@ const dehydrateRows: ReadonlyArray<DehydrateRow> = [
     entries: [foreign1],
     includeTrace: false,
     expected: {
-      version: 2,
+      version: 3,
       subjectId: "u2",
       written: [{ from: 0, disclosure: "Withheld" }],
       events: [{ _tag: "Dehydrated", count: 1 }],
@@ -214,7 +214,7 @@ const dehydrateRows: ReadonlyArray<DehydrateRow> = [
     entries: [own1, own2],
     includeTrace: true,
     expected: {
-      version: 2,
+      version: 3,
       subjectId: "u1",
       written: [
         { from: 0, disclosure: "Disclosed" },
@@ -228,7 +228,7 @@ const dehydrateRows: ReadonlyArray<DehydrateRow> = [
     entries: [own1, own2],
     includeTrace: false,
     expected: {
-      version: 2,
+      version: 3,
       subjectId: "u1",
       written: [
         { from: 0, disclosure: "Withheld" },
@@ -466,7 +466,7 @@ const payloadRows: ReadonlyArray<HydrateRow> = [
   },
   {
     title: "an envelope whose entries is not an array is one MalformedPayload event with no entries",
-    payload: { version: 2, subjectId: "u1", entries: "none" },
+    payload: { version: 3, subjectId: "u1", entries: "none" },
     expected: {
       seeded: [],
       events: [{ _tag: "PayloadRefused", reason: "MalformedPayload", entries: [] }],
@@ -481,8 +481,8 @@ const payloadRows: ReadonlyArray<HydrateRow> = [
     },
   },
   {
-    title: "version 3 is UnsupportedPayloadVersion with every entry it carried",
-    payload: { version: 3, subjectId: "u1", entries: [g1, g2] },
+    title: "version 4 is UnsupportedPayloadVersion with every entry it carried",
+    payload: { version: 4, subjectId: "u1", entries: [g1, g2] },
     expected: {
       seeded: [],
       events: [{ _tag: "PayloadRefused", reason: "UnsupportedPayloadVersion", entries: [0, 1] }],
@@ -498,7 +498,7 @@ const payloadRows: ReadonlyArray<HydrateRow> = [
   },
   {
     title: "a subjectId nested past the bound is PayloadTooDeep",
-    payload: { version: 2, subjectId: nested(OVER), entries: [g1] },
+    payload: { version: 3, subjectId: nested(OVER), entries: [g1] },
     expected: {
       seeded: [],
       events: [{ _tag: "PayloadRefused", reason: "PayloadTooDeep", entries: [0] }],
@@ -506,7 +506,7 @@ const payloadRows: ReadonlyArray<HydrateRow> = [
   },
   {
     title: "another subject is PayloadSubjectMismatch with every entry, malformed ones included",
-    payload: { version: 2, subjectId: "u2", entries: [g1, m1] },
+    payload: { version: 3, subjectId: "u2", entries: [g1, m1] },
     expected: {
       seeded: [],
       events: [{ _tag: "PayloadRefused", reason: "PayloadSubjectMismatch", entries: [0, 1] }],
@@ -514,7 +514,7 @@ const payloadRows: ReadonlyArray<HydrateRow> = [
   },
   {
     title: "another subject with no entries is one PayloadSubjectMismatch event with no entries",
-    payload: { version: 2, subjectId: "u2", entries: [] },
+    payload: { version: 3, subjectId: "u2", entries: [] },
     expected: {
       seeded: [],
       events: [{ _tag: "PayloadRefused", reason: "PayloadSubjectMismatch", entries: [] }],
@@ -522,7 +522,7 @@ const payloadRows: ReadonlyArray<HydrateRow> = [
   },
   {
     title: "entries with no subject are PayloadSubjectMismatch",
-    payload: { version: 2, entries: [g1] },
+    payload: { version: 3, entries: [g1] },
     expected: {
       seeded: [],
       events: [{ _tag: "PayloadRefused", reason: "PayloadSubjectMismatch", entries: [0] }],
@@ -530,7 +530,7 @@ const payloadRows: ReadonlyArray<HydrateRow> = [
   },
   {
     title: "an empty payload with no subject has no event at all",
-    payload: { version: 2, entries: [] },
+    payload: { version: 3, entries: [] },
     expected: { seeded: [], events: [] },
   },
   {

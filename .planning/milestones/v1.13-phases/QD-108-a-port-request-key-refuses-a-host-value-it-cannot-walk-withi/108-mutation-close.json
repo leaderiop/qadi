@@ -1,0 +1,71 @@
+{
+  "close_head": "cc784b2ee52b1fa027f20235dbc311362694cc52",
+  "files": {
+    "packages/core/src/PortKey.ts": {
+      "Killed": 344,
+      "Timeout": 10,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 16,
+      "CompileError": 0,
+      "RuntimeError": 2,
+      "score": 100,
+      "open": []
+    },
+    "packages/core/src/PortDerivation.ts": {
+      "Killed": 47,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 14,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    },
+    "packages/core/src/CustomPredicate.ts": {
+      "Killed": 35,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 35,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    },
+    "packages/core/src/PortDescription.ts": {
+      "Killed": 17,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 12,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    },
+    "packages/core/src/Question.ts": {
+      "Killed": 231,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 7,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    },
+    "packages/devtools/src/model/Capture.ts": {
+      "Killed": 52,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 5,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    }
+  }
+}

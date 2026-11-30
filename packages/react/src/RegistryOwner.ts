@@ -10,14 +10,16 @@
  * calls `reset` through the property so a `reset` replaced on the instance is the one
  * called; it writes back the latest committed subject, never a seed, because a seed is
  * not an authority (ADR-QD-039). The subject is written on every commit without reading
- * first: the subject atom ignores an equal write, and a write that does not read first
- * keeps the seed of a node nothing has read, before any recycle, across a host
- * `registry.refresh` (ADR-QD-199).
+ * first: the subject atom ignores an equal write, and that write is also where the atom
+ * records the subject for the seed rule (`SubjectAtom.ts`, ADR-QD-217). A host
+ * `registry.refresh` keeps the subject because the atom's build returns its own last
+ * value (ADR-QD-199's dated note).
  *
  * Out of the barrel (AGENTS.md §9): `QadiProvider.tsx` is its one caller, and the
  * package's own tests reach it directly.
  */
 import type { AuthSubject } from "@qadi/core";
+import type * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type { InitialValues } from "./HydrationEngine.ts";
 import type { QadiAtoms } from "./QadiAtoms.ts";
@@ -52,17 +54,35 @@ export interface RegistryOwner {
 }
 
 /**
- * Builds an owner over a registry seeded with `seed.subject` for `seed.atoms.subject`,
- * then the host's initial values, so a host entry for the subject atom wins.
+ * Builds an owner over a registry seeded with one initial value for `seed.atoms.subject`,
+ * then the host's other initial values in order.
+ *
+ * The subject's value is the host's last entry for the subject atom when it gives one, and
+ * `seed.subject` otherwise. One entry, because a node given a second initial value is
+ * marked valid and its first read does not build it, and the build is where a read records
+ * the subject for the seed rule (`SubjectAtom.ts`, ADR-QD-217).
  *
  * `defer` is the lease's: `undefined` selects its own default. The built registry passes
  * neither `scheduleTask` nor `defaultIdleTTL` (ADR-QD-014).
  */
 export const makeRegistryOwner = (seed: RegistryOwnerSeed, defer?: LeaseDefer): RegistryOwner => {
+  const host = Array.from(seed.initialValues ?? []);
+  const isSubject = ([atom]: readonly [Atom.Atom<unknown>, unknown]): boolean =>
+    atom === seed.atoms.subject;
+  const subjectEntry: readonly [Atom.Atom<unknown>, unknown] = host.findLast(isSubject) ?? [
+    seed.atoms.subject,
+    seed.subject,
+  ];
   const registry = AtomRegistry.make({
-    initialValues: [[seed.atoms.subject, seed.subject] as const, ...(seed.initialValues ?? [])],
+    initialValues: [subjectEntry, ...host.filter((entry) => !isSubject(entry))],
   });
   let latest = { atoms: seed.atoms, subject: seed.subject };
+  // Every atom set this registry has carried. The record of the subjects held is the
+  // registry's (`SubjectAtom.ts`), but it is not an atom: only a write to a set's own subject
+  // atom makes that set's questions read again, and a question read before a swap would
+  // otherwise keep serving its seed. So a commit writes the subject to each set, in the order
+  // they were first carried. A recycle rebuilds every question, so it writes back only the latest.
+  const carried = new Set<QadiAtoms>([seed.atoms]);
   // The write runs even when a finalizer makes the reset throw: the reset has cleared the
   // nodes by then, and a consumer would otherwise subscribe to an unset subject.
   const lease = makeRegistryLease(() => {
@@ -77,7 +97,8 @@ export const makeRegistryOwner = (seed: RegistryOwnerSeed, defer?: LeaseDefer): 
     commit: (atoms, subject, onAtomsReplaced) => {
       if (latest.atoms !== atoms) onAtomsReplaced();
       latest = { atoms, subject };
-      registry.set(atoms.subject, subject);
+      carried.add(atoms);
+      for (const each of carried) registry.set(each.subject, subject);
     },
     hold: lease.hold,
     release: lease.release,

@@ -1,309 +1,444 @@
 # Pitfalls Research
 
-**Domain:** Effect v4 authorization monorepo, internal architecture wave. v1.12 Arch Wave 17, Phases 92-99 (ARCH-139..146), strictly serial 92 -> 99, on branch `arch-wave-17` off `main` at `866622ef`.
-**Researched:** 2026-11-27 (overwrites the v1.11 file)
-**Confidence:** HIGH for repo mechanics (read from source, scripts and prior-wave records, and four claims run on this tree today). MEDIUM where a claim is derived from reading and has not been seen to fail; each says so.
+**Domain:** Fixing eight audit findings (F1-F8) in an existing Effect v4 authorization library (Qadi), `audit-fixes` worktree, phases from 100
+**Researched:** 2026-11-27
+**Confidence:** HIGH for what the code does today (every claim cites a file or test read in this worktree); MEDIUM for predicted failures (they follow from the code but were not executed)
 
-Evidence labels: **[run]** = observed on this tree today (`pnpm circular` = no cycle at `866622ef`; a scratch `madge` probe showing a type-only import pair is reported as a cycle; Stryker/vitest configs read); **[read]** = read from source, script or spec at the cited place; **[prior]** = a v1.5-v1.11 record (`.planning/RETROSPECTIVE.md`, `v1.11-MILESTONE-AUDIT.md`, `QD-90-*/90-BENCH.md`, `90-mutation.mjs`).
-
-None of the eight phases fixes a live defect. That matters for X-1: there is no RED-on-base regression to write, so "seen RED" has to be earned by characterisation tests and scratch variants (see X-1.2).
+Scope note. Everything below is specific to these eight fixes in this repo. Generic advice ("write tests") is left out. `file:line` references are to the `audit-fixes` worktree at `d2cc3e06`. Where a citation is a test title, grep it.
 
 ---
 
-## Cross-cutting pitfalls (every phase)
+## Critical Pitfalls
 
-### Pitfall X-1: A check that cannot fail
+### Pitfall 1 (F1): "Undetermined" is not one thing, and ValueAbsent inside a deny row refuses every subject that lacks the attribute
 
-**What goes wrong:** A test, pin or mutation run passes whatever the code does, so "behaviour unchanged" is asserted, not proven. Six concrete ways to build one in this wave.
+**What goes wrong:**
+`.planning/milestones/v1.13-CONTEXT.md` lists Unknown, ValueAbsent, ReferenceAbsent, Incomparable and NoneOnFile as "could not establish". Port answers (Unknown relationship, no history) are rare and a deployment wires them or does not. An absent attribute is the *normal* case for a deny row on a sparse flag:
 
-1. **A bare negative tstyche pin on a function that returns an `Effect`.** The Effect language service's `floatingEffect` rule puts a diagnostic on every bare call returning an `Effect`/`Stream`, and tstyche reads any diagnostic as "not callable", so `expect(f).type.not.toBeCallableWith(args)` passes for any args (AGENTS.md section 6, `NOT_CALLABLE_PIN_BUDGET`, ADR-QD-175). **Phase 98 is the live risk**: `core/test/PortAccess.tst.ts` carries 6 callable pins on `askSignature`, `askRelationship`, `askActed`, `readAttribute`, `askCustom`, all stated through `Params<typeof f>` [read]. A keyed read generic over the leaf tag turns `Params<typeof f>` into the last overload of a generic, which AGENTS warns "can hide an inference regression"; the pin must move to the declared `paramsOf(f)` form and keep a positive twin with the same subject text (`[not-callable-control]`). The pure planners of Phase 93 (`planDehydration`, `planHydration`, hook emitters) and Phase 94's guard return plain values, so a bare negative pin on them is legitimate. Phase 97 changes return types of `signatureAnswerFromSignatures`/`actedAnswerFromEvents` (plain `Result`, not Effects): bare form allowed, but its pin lives in `SignatureHistory.tst.ts`, which is outside the callable table today (0 pins); do not add one without a table row.
-2. **A "RED" test for a pure refactor.** Wave 17 phases change structure, not behaviour. A new test of the new seam cannot be RED on base: it fails to *compile*, which is not a failure of an assertion (vacuous evidence). Evidence has two honest forms: (a) a **characterisation on the phase base** that is green before and after, with any intended flip declared in the plan (v1.9 "base-held characterisations with declared flips"); (b) a **scratch variant** that turns the new test red (delete a `Match` arm, make a guard always true, drop a counter) with the failing assertion text recorded in `NN-RED-EVIDENCE.md`. A new test with no recorded way to fail does not count.
-3. **A test whose expected value is computed by the thing under test.** Phase 98's "25 per-read cases a leaf-tag table could replace" and Phase 96's `KIND_FACTS` tests are the risk: a table that builds expectations from the same description/`KIND_FACTS` row the code reads is circular and passes under any row. Expected values are written as literals per tag/kind in the test.
-4. **Deltas of the default metric registry (Phase 93).** Twelve `Hydration*` files read `hydrationDroppedTotal`, `hydrationSeededTotal`, ... as before/after deltas of the default registry, "which a test cannot scope" (`HydrationDropEvents.test.ts` header) [read]. Deltas are sound only when no other writer runs between the two reads: vitest isolates modules per file (default; no `isolate`/`pool` override in `packages/react/vitest.config.ts` [read]) but a concurrent `it.concurrent`, an `await` gap, or a Stryker `perTest` run that re-enters code can pollute one. Moving assertions from deltas to event values *removes the only check that the counter side works*. See 93-B.
-5. **Mutation that cannot see the code.** `ignoreStatic: true` hides module-scope code that runs once at import (every Stryker config), and several touched files are not in any `mutate` list at all (table X-3). A phase that moves logic into an unmeasured file makes "no score fell" vacuous.
-6. **A tautological type pin.** Phase 94: `UnwrittenRow.tst.ts` "every unwritten staging variant is accepted" asserts `UnwrittenStaging` is assignable to a reader typed over `UnwrittenStaging`; after the fold it is true of any union. Only the "a fourth variant is refused" row still bites, and what stops a fourth variant afterwards is `Match.tagsExhaustive` failing to compile inside `unwrittenRow`, which tstyche cannot pin. Keep one row that fails if the reader's parameter is widened to `{ _tag: string }`.
+- `denyWhen(hasAttribute("locked", eq(literal(true))))` in `apps/website/src/content/docs/docs/concepts/rule-tables.md:82`.
+- `denyWhen(hasResourceAttribute("sealed", eq(literal(true))))` in `features/step-definitions/PredicateWhenSteps.ts:44` (`sealedRows`) and `packages/core/test/Predicate.test.ts:781-870`.
 
-**Prevention:** For every new test, pin or script, the plan names the scratch variant that must turn it red, the executor runs it once, and `NN-RED-EVIDENCE.md` records the failing assertion. Every `NN-check.mjs` carries a `--self-test` that plants the defect class (v1.7 lesson).
-**Phase:** all; 93, 96, 98 highest.
+`Matcher.ts:665` (`judgeMatcher` `Eq`) returns `ValueAbsent` when the flag is missing. If a deny row refuses on any non-`Held`/`NotHeld` verdict, every subject or row without that flag is refused, and the fix turns the library's own documented pattern into "deny everyone". `HasSignature`'s `NoneOnFile` (`LeafNeeds.ts:376`, `onFile === 0`) has the same ambiguity: "no signature port wired" and "nobody has signed yet" are one answer today, and `denyWhen(hasSignature(...))` is meant to be false in the second case.
 
-### Pitfall X-2: A type-only import is a cycle, and the folds in this wave are the ones that make cycles
+**Why it happens:**
+`LEAF_VERDICTS` collapses a leaf to one closed outcome, so it is tempting to say "anything that is not Held/NotHeld is undetermined". The context's list was written from the "no port wired" case and then generalised.
 
-**What goes wrong:** `pnpm circular` is `madge --circular --extensions ts,tsx packages/*/src` with no `.madgerc` [read]. A scratch probe confirms that `import type` edges count: two modules importing each other's types are reported `1) a.ts > b.ts` [run]. The repo's own comments say the same (`UnwrittenRow.ts`: importing `UnwrittenStaging` "would be an import cycle"; `SignatureMatch.ts`: "madge counts a type-only import back as a cycle"). Three of this wave's designs, as stated in the context file, create a cycle if built the obvious way:
+**How to avoid:**
+- Before the F1 phase writes code, record an explicit per-outcome table (a new ADR, id from `node scripts/next-id.mjs ADR`) with columns: outcome, undetermined for a Deny row (yes/no), why. Either the owner decides "ValueAbsent counts" with the sealed-flag case in front of them, or an absent attribute is "established not held" and only port unavailability (`Unknown`, and `NoneOnFile` only when it comes from the unwired default) is undetermined.
+- If ValueAbsent stays in: change every docs/example that uses a sparse flag in a deny row (website rule-tables page, README, newsroom example, `sealedRows`), and read Pitfall 3.
+- Add RED tests per outcome class (one per leaf tag), not one per policy.
 
-- **Phase 92.** `joinQuestions(snapshot: GatesSnapshot, ...)` in `Gates.ts` imports `GatesSnapshot`/`RegistryRead`/`AskedRead` from `GatesFeed.ts`, which already imports `AskedQuestionLike, GateInstanceLike, GateRegistryLike` from `Gates.ts` (`GatesFeed.ts:34`) [read]. That is a 2-cycle. Separately, "state the unsampled rule once" by calling `isUnsampled` from inside `Gates.ts` makes `Gates.ts -> DiagnosticsFeed.ts -> Diagnostics.ts -> Gates.ts` (`Diagnostics.ts:48` imports `AskedQuestionLike` from `Gates.ts`) [read]. Home options that stay acyclic: the join moves to a file that imports both (`GatesJoin.ts` style), or the snapshot unions move into `Gates.ts` (then the barrel's `./model/GatesFeed.ts` lines and every overview "Source" cell for `RegistryRead`/`AskedRead`/`GatesSnapshot` change).
-- **Phase 94.** The fold list is the audit cycle map: `AuditEntry.ts` imports only `CodecMade.ts` today, `HostBatch.ts` already imports `AuditEntry`, so folding the mark into `AuditEntry.ts` and the guard onto it is acyclic by reading; `UnwrittenRow.ts` -> `AuditWriteOutcome.ts` is acyclic only because the fold removes the edge `AuditWriteOutcome -> UnwrittenRow`; leaving a type re-export behind would not. Reading is not proof.
-- **Phase 97.** The fixture judgement `signatureAnswerFromSignatures` lives in `SignatureHistory.ts`. If it returns "the row's outcome" by calling `LEAF_VERDICTS.HasSignature`, `SignatureHistory.ts` imports `LeafNeeds.ts`, which imports `SignatureHistory.ts` today (`LeafNeeds.ts:28`, type `SignatureAnswer`) and `PortAccess` imports both [read]. Deleting the `SignatureAnswer` import removes one edge; any other type `LeafNeeds` still takes from `SignatureHistory.ts` keeps the 2-cycle.
+**Warning signs:**
+`Rules.test.ts` and `features/features/rules/rules.feature` stay green but the compiled-predicate-vs-evaluator BDD on `sealedRows` or the Predicate property tests go red; a docs example in `pnpm spec:examples` / `pnpm spec:website-examples` now denies.
 
-**Prevention:** v1.11's rule, kept: measure every fold on a scratch clone first and record the verdict, then replay it on the real tree (`pnpm circular` after each fold commit, not at phase end). A cycle is broken with a package-private structural type or by choosing the home that already depends on both, never by leaving a visibility-only file.
-**Warning signs:** `pnpm circular` prints a path through a file the phase moved; a comment "stated here because X imports this module".
-**Phase:** 92, 94, 97 (and 99, see 99-B).
-
-### Pitfall X-3: Budgets in `scripts/check-house-style.mjs` move and one of the two tables does not
-
-**What goes wrong:** Each budget is an exact count checked in both directions and mirrored by an AGENTS.md table; a plan that moves a counted token edits one side and the gate fails at phase end, or a count moves silently in a file nobody meant to give one. Current values read from the script [read]:
-
-| Budget (AGENTS section) | Current value | What can move it in this wave | Phase |
-|---|---|---|---|
-| `UNTRACED_BUDGET` (5) | `Walk.ts` 3 (`evaluateAllOf`, `evaluateAnyOf`, `evaluateRules`) | A unified leaf read written `Effect.fnUntraced` to win the benchmark; AGENTS says the port reads stay traced `Effect.fn` and ADR-QD-051 treats those spans as product observability. Converting is a reviewed, benchmarked ADR change, not a plan task | 98 (do not touch) |
-| `SWITCH_BUDGET` (5a) | `Walk.ts` 1 (`evaluateNode`), `Matcher.ts` 2 | A `switch` on the leaf tag in the new keyed read, or in `Walk.ts`'s four port arms (`evaluateActed`, `evaluateHasRelationship`, `evaluateHasCustom`, `evaluateHasSignature`); `Match.value(x)` rebuilt per call is 3.5-7.7x slower than a `switch`, a hoisted `Match` 1.6-2.4x. A table indexed by a tag the code itself wrote needs neither (the third dispatch form, `asks[tag]` already is one) | 98; 93 and 99 only for closed-union tables (use hoisted `Match.type`) |
-| `MODULE_STATE_BUDGET` (6) | `DeveloperSignals.ts` 1 (`warnedInstrumentedInProduction`) | Counts `let`/`var` only, parsed from the syntax tree. **Phase 94's module-local `WeakSet` is a `const` and is not counted** (AGENTS: "counts no `const`, and with it no `const` holding a mutable container") [read]. A `let` is the trap: `let codecMade = new WeakSet()` or a lazily initialised guard would add a row. Also 99 if `SIGNALS` loses/gains a latch | 94, 99 |
-| `NOT_CALLABLE_PIN_BUDGET` (6 table, 29 files) | `PortAccess.tst.ts` 6, `Hydration.tst.ts` 1, `Retention.tst.ts` 3, `AuditWriteOutcome.tst.ts` 3 | Any renamed `.tst.ts` (a table key), any new negative pin, any pin that stops being callable-shaped. `UnwrittenRow.tst.ts`/`HostBatch.tst.ts` have no callable pins today; folding `unwrittenRow` into `AuditWriteOutcome.ts` and its pins into `AuditWriteOutcome.tst.ts` changes that file's count only if a bare callable pin is added | 94, 96, 97, 98 |
-| `PORT_DOUBLE_BUDGET` (6, test scope) | `PortAccess.test.ts` 2 (cause matrix), `SignatureHistory.test.ts` 1, `Evaluate.test.ts` 1, `Predicate.test.ts` 1, others | A table replacing 25 per-read cases moves or deletes lines that construct a port error as a value; a test that now scripts a broken port with `scriptedPort` must not hand-build the error. Counts are exact by file | 97, 98 |
-| `METRIC_ID_LITERAL_BUDGET` (6) + `[metric-declaration]`, `[metric-table]` | `HydrationMetrics.test.ts` 5 pins; no other hydration literal | A conformance test that finds a metric by id in `Metric.snapshot`, or re-declares a `Metric.counter` in a test (reads zero forever: registry key is `type:id:description`). Read with `Metric.value(hydrationDroppedTotal.X)` / the exported consts | 93 |
-| `SPAN_KEY_LITERAL_BUDGET` (6) + `[span-key-source]` + `no-port-span-key-literals` | `Evaluate.test.ts` 12, `PortAccess.test.ts` 3, `PortServe.test.ts` 5, ... | A leaf-tag table that spells `qadi.matched`/`qadi.resource_id` in a test, or in `PortAccess.ts`/`PortDerivation.ts`/`PortCalls.ts`. Build expectations with `encodeSpan`/`decodeSpan` | 97, 98 |
-| `DECISION_READ_BUDGET` (13) | `DecisionOutcome.ts` 2, `SeededQuestion.ts` 2 | A new read of `AsyncResult` state (`isSuccess`, `waiting`, `previousSuccess`) while moving hydration code; `SeededQuestion.ts` passes `mismatch` to the hook | 93, 99 |
-| named barrel (`NAMED_BARRELS`, AGENTS 9) | core, react, audit, devtools x2 | Any export added, removed or re-sourced in an index: at most one value group then one type group per module, module-path order, names in ASCII order, no inline `type`. Phase 99's move of four hydration types from `./DeveloperSignals.ts` to `./HydrationEvent.ts` merges into the existing `export type { DecisionEntry } from "./HydrationEvent.ts"` group; the rule refuses a second type group for one module | 93, 97, 99 |
-| `SCHEMA_ERROR_BUDGET`, `ANY_BUDGET`, `HAS_CUSTOM_BUDGET`, `UNTRUSTED_DECODE_BUDGET` | 12 / 7 / 1 / 5 files | Expect no change. Phase 98 must not rename `MissingResourceId`'s field `relation` (it carries an event or a meaning today; the class is one of the nine `SinkRecord` codec errors, a rename is a wire change). Phase 94 must not introduce a `JSON.parse`/`Schema.decode*` | 94, 98 |
-
-**Prevention:** each plan that changes a row edits, in one commit, the script constant, its `_NAMES` rename guard, the AGENTS.md table and the `[...-table]` check input. `pnpm lint` (house-style) runs after every task that touches a budgeted token, not at phase end.
-**Warning sign:** a count in a file the phase did not mean to count; `[…-table]` failure naming AGENTS.md.
-**Phase:** 93, 94, 97, 98, 99.
-
-### Pitfall X-4: Mutation scores must not fall, and half of this wave's files are outside Stryker
-
-**What goes wrong:** Per-file Stryker comparison is the XC-05 rule (`NN-mutation-base.json`, a compare that fails on any drop, re-taken after the review round; "a drop is closed by a test, never re-baselined"). Coverage of the touched files [read]:
-
-| Package config | Mutated | Touched by this wave | Consequence |
-|---|---|---|---|
-| `stryker.devtools.mjs` | `packages/devtools/src/model/**/*.ts` (not `src/react`) | `Gates.ts`, `DockModel.ts` (score 1 since v1.8), `GatesFeed.ts`, `ConfigurePrologue.ts`, `TimelineFeed.ts`, `DiagnosticsFeed.ts`, `Remedies.ts`, `ExternalStore.ts` | Measured. 92, 95, 97, 99 can drop a score; each new branch needs a killing test. `StoppedBox.tsx`, `QuestionsPanel.tsx`, `useSimulationSession.ts` are **not** measured |
-| `stryker.react.mjs` | **six files only**: `DecisionOutcome`, `QuestionBook`, `HydrationEvent`, `SweepScheduler`, `RegistryLease`, `RegistryOwner` | `HydrationEvent.ts` (93, 99) | `HydrationEngine.ts`, `GateWriter.ts`, `useGate.ts`, `DeveloperSignals.ts`, `SeededQuestion.ts`, `QadiAtoms.ts` are **unmeasured**: moving logic into them hides it. A phase moving rules *out of* a measured file (93's counter wiring) lowers nothing but can leave survivors if deltas were the only killers |
-| `stryker.audit.mjs` | all of `packages/audit/src/**` except `index.ts` | `AuditEntry.ts`, `HostBatch.ts`, `CodecMade.ts`, `UnwrittenRow.ts`, `AuditWriteOutcome.ts`, `AuditWriteReport.ts`, `ArchiveFacts.ts`, `Retention.ts` | Measured. A fold deletes files: the deleted file's mutants vanish (a score that fell only because killed mutants were deleted passes under `90-mutation.mjs`'s removed-mutant rule), but a *new* open mutant never passes |
-| `stryker.config.mjs` (core) | all of `packages/core/src/**` except `index.ts` | `PortAccess.ts` (51/51 since v1.11), `LeafNeeds.ts`, `SignatureHistory.ts`, `SignatureMatch.ts`, `Walk.ts`, descriptions | Measured; `LEAF_VERDICTS`/`LEAF_NEEDS` rows are module-scope tables hidden by `ignoreStatic`, so their behaviour is protected only by tests (97) |
-
-**Why it bites:** the drop that matters is rarely in the file the phase meant to change. v1.11's `PortSpanEncode.ts` went 17/21 -> 23/23 only because a fold's review round added tests; a fold that merges two files can leave the merged file with survivors neither parent had.
-**Prevention:** copy `QD-90-*/90-mutation.mjs` per phase (it already has the removed-mutant rule, `EXAMINED`/`STATIC_PROVEN` allowances, the "landed" commit checks and `--self-test`), record base **after the previous phase's post-review score** (`NN-mutation-base.json`), re-take after review (`NN-mutation-review.json`). Add tests at the new seam *before* deleting the old ones (a stated house rule). A new file (e.g. a `GatesJoin.ts`) has no base score: hold it to "no `Survived`, `NoCoverage`" outright. Where a touched file is unmeasured (`GateWriter.ts`, `HydrationEngine.ts`), say so in the phase VALIDATION and lean on characterisation rows, not on a score.
-**Phase:** all.
-
-### Pitfall X-5: Test rows deleted versus moved
-
-**What goes wrong:** A deepening makes some states unrepresentable, and the temptation is to delete the tests of those states plus a few neighbours that fail to compile for incidental reasons. The wave names three impossible-state sets; each deletion hides an assertion that may still be real.
-**Prevention:** a **row ledger** per phase (`NN-ROWS.md`), one line per test row that does not survive as-is: `moved to <file:title>` / `deleted: <reason the state cannot be written, with the type that refuses it>` / `rewritten: <what flipped>`. Deleted rows need the refusing type pinned by a `.tst.ts` or a `@ts-expect-error` row so the impossibility is itself checked (and, for `@ts-expect-error`, confirmed to fail without the error). Counts of `it(`/`test(` titles before and after are compared by script.
-- **92:** `Gates.test.ts:402` (both `gates` and `failed` set) is the impossible row. Its siblings are not: `failed: "boom"` with questions `[]` -> `Empty` and with none -> `Absent` (`:366-367`) keep their meaning as `RegistryRead.Failed` rows. The 19 `joinQuestions(...)` calls, `Lens.adapter.test.tsx`, `Lens.questions.characterisation.test.tsx` and `questionsPanelInput.ts` change input shape; the characterisation tests' *assertions* do not change.
-- **96:** `GateWriter.reconcile.test.ts` `["wraps", { wraps: true }]` (`:337`, "re-registers when only wraps changed") is unreachable once `wraps` follows `kind`; its sibling `["kind", { kind: "useDecision" }]` stays and cannot catch it (both non-wrapping). Add `kind: "useCan" -> "Can"` so the kind row also exercises a kind change that flips `wraps`; and the three "the element" rows (`:135-152`) must set `kind: "Can"`, not `wraps: true`, or the "non-wrapping registers undefined even when the marker holds an element" row passes for the wrong reason. `GateWriter.reconcile.tst.ts` pins `keyof GateIdentity` to include `"wraps"` (`:87`) and two literals pass `wraps: true` (`:63`, `:75`); these fail to compile, which is correct, but the pin must be rewritten to the new key set, not deleted.
-- **98:** the 25 per-read cases in `PortAccess.test.ts`: each is a behaviour (span name, request, `MissingResourceId` naming `leaf.event`/`relation`/`meaning`, interpreter, error mapping). A table is acceptable only if each former case is a *row* with its own literal expectation.
-**Phase:** 92, 96, 98 (and 93: 12 files).
-
-### Pitfall X-6: Spec registers that drift
-
-**What goes wrong:** AGENTS.md section 11/15: spec is normative and each of these is gated.
-- **Identifiers.** Reserved: ADR-QD-205..212, CCR-QD-484..491, BEH-QD-796..835, INV-QD-429..444 (`_WAVE17-CONTEXT.md`; the shared reservation file reads CCR 491 / ADR 212 / BEH 835 / INV 444 [run]). **Never run `scripts/next-id.mjs`** (every call writes a reservation and moves the floor). Unused numbers are named in the phase CCR row ("Unused: ..."); a phase that needs only an amendment leaves its ADR number unused and says so. Never reuse the lost-wave ids (ADR-QD-108..110, CCR-QD-383..391, BEH-QD-334..336, INV-QD-242..245). A placeholder (`ADR-QD-NEXT`) in source or a test title fails `[no-numbering-placeholder]`; write the literal reserved number from the first commit.
-- **ADR amendments, not rewrites.** Every phase amends existing ADRs (162/169 in 92; 078/183 in 93; 161/190/202 in 94; 192/200 in 95; 186/111/140 in 96; 167/189 in 97; 109/134/203 in 98; 173/184/197/201 in 99). Amendments append to the `status:` line in `spec/decisions/index.yaml` with a date and add a dated note in the ADR; change history is exempt from the gates, so never edit old claims to be true. ADR Document IDs must equal the file number (gate 10).
-- **`spec/overview.md` (gate 13, `check-api-surface.mjs`)** names every export of every public package by name. Phase 97 changes public exports (see X-7); 99 moves four re-exports to a new module path (names unchanged, "Source" cells change by hand and gate 13 does not check them, so they drift silently, as v1.11's Change History 1.148 shows); 93 changes nothing public if `dehydrateWith` stays module-private.
-- **Traceability.** `spec:verify:strict` needs a `Pinned by` for every new BEH/INV and a `spec/traceability.md` row per test file. A renamed or deleted test title that spec quotes is a reference: `spec/behaviors/06-services.md:621`, `189-...md:183` and `traceability.md:568` all quote "signatureAnswerFromSignatures answers a SignatureAnswer or exactly its two failures" (Phase 97). Rename test and spec together.
-- **Compiled fences.** `typescript` fences in spec are compiled (`spec:examples`); `06-services.md:536` names `SignatureAnswer` in a signature listing. A removed type in a compiled fence fails the gate.
-- **`spec-revise.mjs` needs `--date`** (it silently drops its document argument without it); the devtools screens change-history cell is a ~10 KB single line, edit only through the script.
-**Phase:** every phase; 97 and 99 touch the most.
-
-### Pitfall X-7: Public-surface changes and changesets nothing enforces
-
-**What goes wrong:** No gate checks that a published change has a changeset (`.changeset/` is a convention in CONTRIBUTING.md; the config is one `fixed` group, so one Breaking minor bumps all nine packages). Wave policy carries over from Wave 16: one patch per edited public package, package-private moves need none; a breaking change gets a **Breaking** changeset and an upgrade-guide entry (D6).
-- **97 is the only phase that is plausibly Breaking.** `signatureAnswerFromSignatures` and `actedAnswerFromEvents` are exported from `@qadi/core` (`index.ts:84`, `:563`) and `SignatureAnswer` is a public type (`:571`, overview row 292). Making them return the row's outcome and `SignatureAnswer` stop being a pass-through changes both signatures, and the outcome type they return is not exported today (`SignatureOutcome` is not in the barrel), so `.d.ts` emission will hit TS2883 until it is named in the barrel (AGENTS 9). Net: a core barrel edit, an overview edit, a `surface.test.ts` value-list line only if a value, a gate 14 consumer probe edit, a `surface-diff` snapshot/compare around the change, and a Breaking changeset with an upgrade-guide section.
-- **93/99:** moving `HydrationDrop`, `HydrationDropReporter`, `HydrationMismatch`, `HydrationMismatchReporter` between modules is invisible to consumers if the barrel names stay (a value turned type-only would not be; run `node scripts/surface-diff.mjs snapshot` before and `compare` after, as v1.11 did). `dehydrateDecisions` is public (`index.ts:31`) and its dev-warning text names `"dehydrateDecisions"` (`HydrationEngine.ts:496`); deleting `dehydrateWith` must keep that string.
-- **92, 94, 95, 96, 98:** internal. Record "no public change, no changeset" in the CCR row rather than leaving it implicit. 94's `markCodecMade` was never exported from the barrel (`CodecMade.ts` is out of the barrel, ADR-QD-099), so removing it changes nothing public.
-**Prevention:** the CCR row of each phase states "changeset: none / patch / Breaking" with the reason; the phase-close script lists `git diff <base> -- packages/*/src/index.ts` and fails on an unexplained difference.
-**Phase:** 97 (Breaking), 93, 99 (surface-diff).
-
-### Pitfall X-8: Serial coupling: the last phases stale the first, and two pairs edit the same lines
-
-**What goes wrong:** (a) v1.0-v1.11 each had 2-6 earlier phases go verification-stale at the close because a later phase edited files their reports cover (v1.11: 86, 87, 89, 90). Phase 99 edits `DiagnosticsFeed.ts`, `TimelineFeed.ts`, `HydrationEvent.ts`, `DeveloperSignals.ts`, `StoppedBox.tsx`, which 93, 95 settle, so expect 93 and 95 (and 96 through `DeveloperSignals`) to read stale. (b) D3's pairs: **92 before 95** (both edit `GatesFeed.ts`; 95 removes `held`/`hold` and rewrites `readRegistry`/`readAsked`, 92 only reads the snapshot types: an executor in 92 who "tidies" the feed creates a 95 conflict) and **97 before 98** (both edit `askSignature`). (c) Phase 98's benchmark base is the **Phase 97 close commit**, not `866622ef`: measuring against `main` credits or charges 98 with 97's change.
-**Prevention:** the earlier-checks ledger from v1.11 (`91-earlier-checks.mjs`, keyed on exact commit subjects, every changed line a computed row) is copied to 99; a staleness script lists which phases the final diff touches; re-verification of the stale ones runs in parallel at the audit, scheduled in the last plan, not discovered. Each phase's `NN-pinned-check.mjs` takes the line ranges it asserts from `git diff <phase-base>`, never absolute line numbers (the context file's lines are against `866622ef` and are already stale for any file an earlier phase touched).
-**Phase:** 95 (vs 92), 98 (vs 97), 99 (vs 93, 95, 96).
-
-### Pitfall X-9: Tooling traps already paid for
-
-- `gsd-tools query commit` writes no co-author trailer. Amend after each tooling commit and read `%(trailers)` (one missed amend in v1.10 cost a 12-commit rebuild). Check trailers per phase close, not at the audit.
-- zsh `grep` is a ugrep alias: verify commands run under `bash -c '...'` or `/usr/bin/grep`, globs quoted, `grep -F` for `$ { }`.
-- `pnpm check:pr < /dev/null` (gate 15 install prompt) on a quiet host; vitest from the repo root with `--project`; a step silent for 10 minutes is hung.
-- `git status` already shows untracked `*-REVIEW*.iter*.md` backups and `.agents/`, `.codex/` [read]: never `git add -A`; add by explicit path (the v1.10 archive nearly committed four).
-- The review disposition ledger keys findings by id and ids restart each iteration: key by `iteration + id`.
-- `String.prototype.replace(str, text)` interprets `` $` `` and `$&` in `text`: use a function replacement in any record script that rewrites a plan or spec.
-- Executors mark the requirements their plan completes (v1.11 lesson 1); a phase's validation record is updated in the same round that closes its gaps (lesson 2). `WX-*` cross-cutting requirements are ticked at milestone close only.
-- Record scripts of archived phases hard-code `.planning/phases/QD-NN-...` paths and now live under `.planning/milestones/v1.11-phases/`: run only this milestone's own scripts at each close; keep a ledger of expected diffs, do not edit archived path constants.
-**Phase:** all.
+**Phase to address:** F1 phase, plan 1 (decision record), before any code.
 
 ---
 
-## Critical pitfalls (per phase)
+### Pitfall 2 (F1): `allOf`/`anyOf` short-circuit makes "undetermined" order-dependent unless a three-valued rule is chosen and kept in both interpreters
 
-### Pitfall 92-A: The join's precedence rules are in the old shape; reading the closed unions can silently change them
+**What goes wrong:**
+The evaluator stops `AllOf` at the first child with `allowed === false` and `AnyOf` at the first allow (`Walk.ts` `evaluateAllOf`/`evaluateAnyOf`, `ShortCircuit.ts`). Inside a deny row, `allOf([hasRelationship("blocked") /*Unknown*/, hasRole("x") /*false*/])` stops at the first child. If that stop reports "undetermined" the row refuses; reorder the children and it does not apply. Policy meaning then depends on child order. Kleene logic (continue past an undetermined child to see whether a later child settles to false) is order-independent but asks ports the evaluator used not to ask, which breaks port-call tests and the `toPredicate` rule "asks no port the evaluator would not" (`Predicate.ts` `run` doc comment, INV-QD-017).
 
-**What goes wrong:** Today the join decides questions in this order (`Gates.ts:325-334`): questions read (rows or none) -> the thunk's failure -> unsampled -> absent. In `DockModel.ts:301-310` the questions read is `supplied ?? (unsampled ? undefined : asked.read)`, `unsampled = supplied === undefined && isUnsampled(status)`, and the thunk's failure is carried **even when unsampled** ("carried even then; the view states it only when no questions are read"). So an `AskedRead.Read` is withheld while the poll has no sample, an `AskedRead.Failed` is not, and a supplied list makes both moot. A rewrite that maps `AskedRead.Read -> questions` directly loses the withholding; one that checks `unsampled` before the failure changes a visible state. `RegistryRead.Failed` also forces `instances = NO_INSTANCES` and `asking = undefined` on every row (`:360-366`).
-**Prevention:** before editing, commit a **golden over the full product** from the base function: registry (`Unwatched`, `Read` empty, `Read` listed, `Failed`) x asked (`Unhanded`, `Read` `[]`, `Read` non-empty, `Failed`) x supplied (`undefined`, `[]`, non-empty) x unsampled (true, false), asserting `gates._tag`, `questions._tag`, row count, `asking` defined-ness and `instances` identity (own array, or one constant). That is 4x4x3x2 = 96 rows from the base `joinQuestions` and `joinInputOf`, the 19 existing calls are not enough. The characterisation holds green across the change; no flip is declared.
-**Warning signs:** the new `joinQuestions` signature takes `unsampled: boolean` *and* the snapshot (the rule is then stated twice, not once); a test that sets `supplied` and an unsampled status together is missing.
-**Phase:** 92.
+**Why it happens:**
+`Trace` and child verdicts are two-valued (`allowed: boolean`, `Decision.ts:30`). The short-circuit steps were written for two values.
 
-### Pitfall 92-B: "Stated once" lands the rule in a file that creates a cycle, or splits one rule into two keys
+**How to avoid:**
+- Pick Kleene or left-biased explicitly in the same ADR and state it for `AllOf`, `AnyOf`, `Rules` rows and the transparent wrappers `Obliged`/`Labeled`. Recommended: Kleene (order-independent); accept that an `AllOf` holding an undetermined child keeps evaluating until a definite false.
+- Keep `Not` exactly as ADR-QD-020 left it: `not(undetermined)` is established-true. Do not let the third value pass through `Not`. Pin that `permitWhen(not(hasRelationship("banned")))` still permits under `RelationshipResolverNever` (the documented hazard stays), and that `denyWhen(not(hasRelationship(...)))` refuses (the newsroom shape, `examples/nextjs-newsroom/src/domain/policies.ts:89`).
+- Add an order-permutation property: shuffling the children of any generated `allOf`/`anyOf` inside a deny row does not change the verdict.
 
-**What goes wrong:** see X-2 for the two cycles. A second trap: `DockModel.ts:409` computes `unsampled` inside the derived store's `key()` so the store recomputes exactly when the *effective* flag flips; the other sites (`shownInputOf`, `:336`) use the unguarded flag for cards and hydration (Phase 85 settled that these are three different predicates and must not be flattened: ADR-QD-198 `:111`). Folding the join's guard into `joinQuestions` and passing the raw status makes the key `{ feed, supplied, status }`, so the store recomputes on every poll status change (`Starting` -> `Live` -> ...) even when `supplied` is set and the answer is identical; `makeDerivedStore` compares key fields by identity (`sameFields`) and `K extends object & Required<K>` refuses an optional field.
-**Prevention:** the join key stays `{ feed, supplied, unsampled }` with `unsampled` the already-reduced flag, or the status is passed and a render-count/recompute-count test shows zero extra recomputations for a supplied-questions host across a `Starting -> Live` transition. Add that count test to the plan first (it is green on base).
-**Phase:** 92.
+**Warning signs:**
+Port-call-count tests (`costly`/`probe` in `Rules.test.ts:195-250`, and the short-circuit tests in `Evaluate.test.ts`) change; the sequential-vs-concurrent properties (`Evaluate.test.ts:3885`, `:3967` "sequential and concurrent agree ... (CCR-QD-152)") diverge.
 
-### Pitfall 93-A: A wrong-side event "compiles, is counted, never reported" - the fix must not move that hole elsewhere
-
-**What goes wrong:** `HydrationEvent.ts:148-152` types hooks as optional slots (`leftOut?`, `dropped?`, `mismatch?`), and `project` calls `hooks.leftOut?.(...)`; `planDehydration`/`planHydration` are typed `ReadonlyArray<HydrationEvent>` (the full union) [read]. Splitting into per-side unions with a required hook makes the wrong-side event a compile error, but: (1) `HydrationHooks` values come from `reporterFor(...)`, which returns `undefined` for "none", so a "required" hook still has `| undefined`; the type then forces the *slot* to be passed, not that it is called. Pin that every event tag of a side reaches its hook slot (below). (2) The hydrate side takes `dropped` from `HydrationEngine.hydrateWith` and `mismatch` from `SeededQuestion.ts:231`: `Rechecked` is emitted by the seeded question, not by the planners, so a "hydrate-side event set" that includes `Rechecked` forces `planHydration`'s return type to claim an event it never returns. (3) Writing two full unions and deriving `HydrationEvent = A | B` is the user's closed-union rule; a single table over the union (`project`) split into two hoisted `Match.type` tables must stay exhaustive in each.
-**Prevention:** tstyche rows (plain-return, bare negative pins legitimate): a `PayloadRefused` assigned to the dehydrate list is refused, a `LeftOut` to the hydrate list is refused, each with its positive twin. Plus a scan in `NN-check.mjs`: no `packages/react/src` file other than `HydrationEngine.ts` imports `planDehydration`/`planHydration` (ADR-QD-078/ARCH-51's "private so a second caller cannot skip the report" is being reopened; `exports` in the manifest keep it unreachable for consumers, but an internal second caller, for example `QadiAtoms.ts`, is what the scan is for).
-**Phase:** 93.
-
-### Pitfall 93-B: Asserting events as values deletes the only test of the counters, the emission order and the "counted before announced" rule
-
-**What goes wrong:** The twelve `Hydration*` files pin three things at once: *what* events a plan holds, *that each event moves the right counter by the right count* (`drop(reason, entries.length)`; `PayloadRefused` counts `Math.max(1, entries.length)`; `Rechecked` moves both re-check counters so `hydrationMismatchesTotal` is a strict subset of `hydrationRechecksTotal`), and the **order**: "inside each reporter call, its reason is already counted and what was seeded or written has not been yet" (`HydrationDropEvents.test.ts` header; `emitAll` runs after the whole plan, never interleaved). Rewriting those as value assertions on `planX(...).events` keeps the first, drops the other two. `HydrationEvent.ts` is the one measured file of the six in react's Stryker (X-4); its `project` arms (`Math.max(1, ...)`, the early return when `mismatch === undefined`, the second counter) are killed today by those deltas, so deleting them makes survivors appear.
-**Prevention:** keep **one conformance table per side over the closed union**, one row per tag, with literal expected counter deltas read by `Metric.value(hydrationDroppedTotal.<Reason>)` (not by id: `METRIC_ID_LITERAL_BUDGET`), through the real `hydrateWith`/`dehydrateWith`/`emitHydration`, and one row for the ordering ("a reporter observes its reason counted, the seeded count not yet written") and one for a throwing reporter (count already written, `contain` announces under the caller's option name). Row ledger (X-5) says which of the 12 files' rows became value assertions and which stayed delta rows. Scratch variants that must turn the table red: drop one `updateUnsafe`; swap `Math.max(1, ...)` for `entries.length`; announce before counting. Record `93-mutation-*.json` for `HydrationEvent.ts`.
-**Warning signs:** a deleted `describe` whose rows have no destination in the ledger; the conformance table written as `for (const tag of Object.keys(table))`, which iterates the thing under test.
-**Phase:** 93.
-
-### Pitfall 93-C: Deleting the duplicate name touches a public doc, a warning string and four test files
-
-**What goes wrong:** `dehydrateDecisions` is the public name (barrel, overview, README, `ServerRender.test.tsx`, four tests use the private `dehydrateWith`), and the public function's TSDoc is where the user-facing contract lives (`HydrationEngine.ts:727-740`). Keeping `dehydrateWith` and deleting `dehydrateDecisions` breaks the barrel, `surface.test.ts` and gate 14; keeping `dehydrateDecisions` and moving the body is correct but the doc on `dehydrateWith` (counts "go to the default registry and the default warning to the console, both through `HydrationEvent.ts` (ADR-QD-052, ADR-QD-041)") is the one carrying the behaviour contract and must move with it. `hydrateWith(seedFor, ...)` is *not* a duplicate of `hydrateDecisions(atoms, ...)` (ADR-QD-039/080 "do not reopen"); a name-hygiene sweep that merges them reopens it.
-**Prevention:** the sweep is `dehydrateWith` only; the plan lists every file using it (the 12-file count above is an upper bound; `grep -F dehydrateWith` under `bash -c`); the warning's entry name string `"dehydrateDecisions"` stays; `surface-diff` snapshot/compare shows no change.
-**Phase:** 93.
-
-### Pitfall 94-A: The mark's guard must stay identity membership and stay a type predicate, and the module must not gain a `let`
-
-**What goes wrong:** `CodecMade.ts`'s own doc says membership is identity because `instanceof` is answered by a prototype and `Object.create` gives any object a row's. Folding into `AuditEntry.ts` tempts `entry instanceof AuditEntry` (the class is right there), which makes `Object.create(AuditEntry.prototype)` pass the admission step and re-opens the defect ADR-QD-190 closed (`ForeignRows.test.ts`, `RowListAdmission.test.ts`, `HostBatch.test.ts` pin it). The guard `isCodecMadeRow` in `HostBatch.ts:75` is `(entry: unknown): entry is AuditEntry`; the replacement must remain a predicate over `WeakSet.has`, exported from `AuditEntry.ts` as a package-private value (the class is exported as a type alone). `markCodecMade` goes away; `madeByCodec` is its only caller and does `WeakSet.add` inline. **No `let` and no `globalThis`**: a lazily created or reassigned set is a `MODULE_STATE_BUDGET` row (and a registry on `globalThis` "defeats the check", per the old doc, which also records the one-copy-per-loaded-module limit: keep that paragraph, it now belongs on the new home).
-**Prevention:** keep the existing foreign-row rows green unchanged (they are characterisations); add the `Object.create(AuditEntry.prototype)` and `structuredClone(row)` rows if absent, with the scratch variant "swap `WeakSet.has` for `instanceof`". `pnpm lint` after the fold shows `[module-state]` unchanged (still `DeveloperSignals.ts` 1 only).
-**Phase:** 94.
-
-### Pitfall 94-B: `RowsRefusalCases` and `unwrittenRow` are public-adjacent through declaration emission
-
-**What goes wrong:** `RowsRefusalCases` feeds `ArchiveInputRefusal` and `RetentionInputRefusal` (public unions); moving the type from `CodecMade.ts` to `HostBatch.ts` changes the path a packed `.d.ts` names, and gate 14 (check 3c) refuses a declaration naming a path outside its package or into `src/` and checks every `@qadi/<pkg>/<subpath>` against the manifest. The public barrel does not export `RowsRefusalCases`/`LostWord`, so TS2883 is the failure mode (a `.d.ts` that cannot name an inferred type); AGENTS 9: re-export internal types explicitly. `Durability` is already exported as a type from `AuditWriteOutcome.ts`; `LostWord` (the `lost` label's word) is read by `AuditWriteReport.ts` and `UnwrittenRow.tst.ts` (`LostLabel["staging"]` equality), so a fold that renames `LostWord` breaks the type pin that ties the row's word to the metric label.
-**Prevention:** run `pnpm build` and gate 14 (`pnpm spec:package`) right after each fold, not at phase end; keep `UnwrittenRow.tst.ts`'s four rows (rewritten for the new import path, with row 1 made non-tautological, X-1.6). The "LostWord equals LostLabel['staging']" row must stay.
-**Phase:** 94.
-
-### Pitfall 95-A: `held`/`closed` moved into the prologue changes who can read them, and the reentrancy order
-
-**What goes wrong:** `makeConfigure` today is `closed? -> complete -> held() -> same? -> hold(wanted) -> steps(wanted, before)`; the held value is written *before* the steps and the steps read it when they run, so a configure nested in a step (a listener configuring again) decides the end state (ADR-QD-192, BEH pinned by `ConfigurePrologue.test.ts`, `ConfigureRule.test.ts`). The three feeds also read `held` outside `configure`: `DiagnosticsFeed.restart` (`held !== undefined`), `TimelineFeed` (`timeline.resize(held.capacity)` inside the step), `GatesFeed.cadence`/`readAsked` (`held.questions`) [read]. A prologue that owns `held` must expose a getter to those readers, and must keep write-before-steps. `GatesFeed`'s `same` has a stated exception: `sameFields(a, b) && watchFailure === undefined` (a failed watch is retried by any configure) - a prologue with a fixed `same` loses it. `DiagnosticsFeed`'s `same` is `sameFieldsOrAbsent` (absent is its own state), the other two use `sameFields`; initial `held` differs (`undefined` for diagnostics, `completeGatesInputs({})` / the timeline defaults for the others). `closed: runs.closed` ties the prologue to a *run*, which the gates feed builds after a finalizer registered earlier ("registered before the run, so on close the run's finalizer runs first"): moving the closed guard into the prologue must not reorder that finalizer.
-**Prevention:** keep `ConfigurePrologue.test.ts`'s call-order rows (161 lines, held/same/hold) as characterisations and run them against the new shape unchanged where the order claim holds; add the nested-configure row per feed if absent (a listener that calls `configure` from inside a step decides the end state) and the "failed watch retried by an identical configure" row for gates. A scratch variant that must turn the nested row red: write `held` *after* the steps. ADR-QD-200 D4 ("one prologue, not this interface") is being amended: record it as amended with the rejected options.
-**Phase:** 95.
-
-### Pitfall 95-B: Merging the failure-key memos by `reason` publishes on every tick
-
-**What goes wrong:** `GatesFeed.readRegistry`/`readAsked` keep the previous `Failed` object when "the failure key is the same" (`previousKey === failure.key`). `stated(thrown)` returns `reason` = `causeMessage(Cause.die(thrown))`, a `Cause.pretty` trace that carries a stack and differs per throw, and `key` = `name: message` (or `reason`, or `"unreadable"` if reading the key throws) [read]. Comparing `reason` instead of `key`, or comparing against the stored snapshot's `reason`, makes every cadence tick publish a fresh `Failed`, a re-render storm for a host whose thunk throws steadily. Two further details the shared helper must keep: the memo key is cleared (`= undefined`) at the start of every read, so failure -> success -> same failure publishes again; and the thunk-undefined path returns before touching the key.
-**Prevention:** a single helper `keepIfSameFailure(previous, previousKey, failure, make)`; tests per source: same message with different stacks keeps identity (zero publishes over N ticks), a different message publishes once, failure -> recovery -> same failure publishes a new `Failed`, an unreadable key (throwing `name` getter) compares equal to another unreadable one. Scratch variant: compare `reason`, which must turn the first row red.
-**Warning signs:** a store listener count growing under a steadily-throwing thunk in `GatesFeed.test.ts` (G-series).
-**Phase:** 95.
-
-### Pitfall 95-C: `sameFields` is not the same predicate as the hand-written two-field guard in one case
-
-**What goes wrong:** `DiagnosticsFeed.show` and `GatesFeed.publish` compare `current.x === next.x` for two named fields and skip `view.set`, because `set` compares only the new *snapshot* reference (`ExternalStore.ts` `set: if (next === current) return`) and every `{ status, reading }` literal is a fresh object. `sameFields(a, b)` is per-field identity over own enumerable string-keyed fields, with a field on one side only counting as a change. For these two-field snapshots they agree, so the reuse is right, but it stops agreeing the day a third field is added or an inherited/optional field appears; and `snapshotOf(registry, asked)` must still build the object only when changed (allocating before comparing costs a snapshot per tick).
-**Prevention:** compare the *parts* (`sameFields({ status, reading }, current)`) and construct the snapshot only on change; one test per feed that an identical sample/read publishes nothing (the "unchanged pair publishes nothing" row, green on base).
-**Phase:** 95.
-
-### Pitfall 96-A: `wraps` derived from `kind` needs `kind` to be the source in every reader, including the one that compares
-
-**What goes wrong:** `wraps` is stored on `GateIdentity` (`GateWriter.ts:308`), compared in `sameIdentity` (`:323`), read in `reconcile` (`:388`, `element: identity.wraps ? marker.current : undefined`) and passed twice by `useGates` (`useGate.ts:245`, `:251`, once as `ref: ... && wraps ? marker : undefined`, once into the identity). `KIND_FACTS` in `useGate.ts:51-61` holds `wraps` and `grouped` per kind. Moving the `Record<GateKind, ...>` beside `GateKind` in `GateWriter.ts` is a pure relocation, but `grouped` is a hook fact (one id per entry name), not a gate-identity fact: if `grouped` moves too, `GateWriter.ts` (React-free, below the atom set, ADR-QD-140) carries a fact only `useGate.ts` reads. `GateIdentity`, `Registered`, `GateWanted` are not barrel exports (only `GateInstance`, `GateKind` are, `index.ts:25-26`), so no public change, but `GateInstance.element`'s doc states the "only `Can`/`Cannot`" rule a third time and must be rewritten to point at the one record.
-**Prevention:** the derived `wraps` is read through one function (`wrapsOf(kind)`) in `reconcile` and `useGates`; `sameIdentity` compares `kind`, `atom`, `marker` only; `GateWriter.reconcile.tst.ts`'s `keyof GateIdentity` row is rewritten (X-5); `QadiProvider`/`DevtoolsDock` lens tests that rely on `element` for `Can`/`Cannot` stay green unchanged. Both `GateWriter.ts` and `useGate.ts` are outside react's Stryker (X-4): the unreachable-row deletion cannot be scored, so the row ledger carries the proof.
-**Phase:** 96.
-
-### Pitfall 96-B: A ninth kind must still fail to compile, in the new place
-
-**What goes wrong:** the `Record<GateKind, ...>` exhaustiveness ("a ninth kind fails to compile until both are decided") is the reason the facts live in a record. Moving it is safe; widening it to `Partial` or reading it through `Object.hasOwn` with a default (the `FieldLattice.ts` style) silently gives a new kind `wraps: false`/`grouped: false`.
-**Prevention:** a tstyche row `keyof typeof facts` equals `GateKind` both ways (twin: a literal missing one kind is refused with `@ts-expect-error`).
-**Phase:** 96.
-
-### Pitfall 97-A: The verdict row now computes `matched` a second time and the span's `disclose` a third
-
-**What goes wrong:** the row `LEAF_VERDICTS.HasSignature` takes a `SignatureAnswer` today; with `(leaf, signatures)` it calls `signatureMatches` itself, while `signatureSpan.disclose` (`SignatureHistory.ts:163-166`) calls `signatureMatches` separately **by design** (a served read makes no answer and must leave the same `qadi.matched`, ADR-QD-109). That is two computations of one rule from two places; `SignatureMatch.ts` exists so they cannot disagree. The `onFile` count (deny reason "nothing on file" vs "none match") must stay off the span (ARCH-21 non-goal, ADR-QD-109's choice) and must remain in the verdict. A row that returns `Met`/`Unmet` without `onFile` loses the deny wording.
-**Prevention:** one agreement test across the three readers over the same fixture rows (`askSignature` under the fixture layer, `signatureAnswerFromSignatures`, the span's `qadi.matched`): matched/unmatched/empty/`signerRole` present/absent, `Any` vs `Resource` scope; it exists partly in `SignatureHistory.test.ts` ("the agreement with `askSignature` over the fixture layer is pinned"), extend rather than replace. `signatureMatches` stays in `SignatureMatch.ts`, imported by the row; do not inline it. Scratch variant: invert `signerRole` handling in the row only.
-**Phase:** 97.
-
-### Pitfall 97-B: Breaking exports and the "held" decision that ends up in a third place anyway
-
-**What goes wrong:** see X-7. In devtools, `Remedies.ts:605` (`answer === "Acted"`) and `:635` (`answer.matched`) are the readers outside the row. Replacing them with the row's outcome is only an improvement if the outcome carries *held*: `Remedies` also needs the not-held path's reasons (`skipReason`: `MissingResourceId | SignatureHistoryUnavailable | DecisionHistoryUnavailable`) unchanged, and for Acted the fixture judgement answers three values (`Acted`/not/`Unknown`; `Unknown` is not "held"). Reading the row's outcome as a boolean "held" re-creates ADR-QD-189's rejected boolean and silently turns `Unknown` into "not held" (a remedy proposed for a port that is simply unwired, or an `Unmet` under `HasNotActed`).
-**Prevention:** pin Remedies' behaviour per outcome with a characterisation (met, unmet-with-row, unknown/unwired, refusal, `Any` vs `Resource`) green on base; the change flips none. `Remedies.ts` is measured by the devtools Stryker; the Acted/Signature arms keep their score. ADR-QD-167/189 amended with a dated note, INV-QD-353 re-worded ("one row both interpreters read" now includes the fixture judgements).
-**Phase:** 97.
-
-### Pitfall 98-A: Benchmark noise: one `pnpm bench` is not a measurement
-
-**What goes wrong:** AGENTS cites about 30% run-to-run variance in absolute throughput. A bare `pnpm bench` before/after, or a single A/B run, can pass or fail a 5% claim by luck, and Phase 90's own bench shows noise near the gate: the two largest deltas (+3.0%) were on workloads that read no scoped port, with reference spreads of 5.5% and 6.4% (`90-BENCH.md`) [prior]. Two failure modes pull in opposite directions: declaring "no regression" off a quiet run, and re-running until the gate passes.
-**Prevention:** use the repo's protocol, not a new one: `scripts/bench/ab.sh` (interleaved, arm order alternating per round, even rounds >= 4, refuses a busy host or a dirty `packages/`, patch touches `packages/` only) and `node scripts/bench/analyze.mjs` (median of per-run minima, a workload is slower above +5%, geometric mean of deltas at most +2%, the verdict is the last `# gate:` line). Before any run, commit: the workloads file (one `<test title> :: <bench name>` per line), the patch and its SHA-256 sidecar (a fixing commit that precedes the run, `77a2209f` style), and a pre-declared rule for a noise-only failure (a failing workload whose code path the patch does not touch: re-run the experiment once or accept; decided before the numbers exist). One run of record; the gate is the verdict, never the narrative. `pnpm bench:self-test` (in `pnpm check`) keeps `analyze.mjs` honest.
-**Warning signs:** a plan step "run `pnpm bench`, compare"; the workloads file edited after the first run; the host load line in `meta.txt` missing.
-**Phase:** 98.
-
-### Pitfall 98-B: The workload set does not cover the code the spike changes
-
-**What goes wrong:** `Evaluate.bench.ts` has the two `scoped-heavy` workloads (acted, not-acted, relationship, signature leaves; `Resource`- and `Any`-scoped) and `resolver miss — one port call` (the attribute read). **No workload reads `HasCustom`** (`askCustom`, `readUnscoped`) [read: the `scopedHeavy`/`scopedHeavyAny` lists contain no `hasCustom`]. A keyed read that unifies all five asks would pass the gate without ever measuring the custom path. Adding a workload after the base run invalidates the comparison (it was not in the pre-registered set).
-**Prevention:** add the custom-predicate workload (and, if the spike touches `Walk.ts`'s arms, one per arm) as a **separate committed base change before** the base measurement, as Phase 90 did (`test(90-06): add the scoped-heavy bench workloads`). Include a `HasNotActed`/`HasActed` overload workload (the two `askActed` overloads).
-**Phase:** 98.
-
-### Pitfall 98-C: A keyed read erases per-port static facts the compiler checks today
-
-**What goes wrong:** (1) **Span names are static**: each read is `Effect.fn(port.span)` with the name a literal; a single read keyed by leaf tag must name its span dynamically, which `Effect.fn` cannot do (the reason `servePortRead` uses `Effect.withSpan(d.span)`), so the unified read would not be `Effect.fn` at all, against AGENTS section 5 ("port reads stay traced `Effect.fn`"); and whether an `Effect.fn` span carries attributes (stack frame) that `withSpan` does not is unverified here [MEDIUM]: the span contract golden (`EvaluationSpan.contract.test.ts`, 96 key literals) and `PortAccess.test.ts` would show it. (2) **Interpreter typing**: relationship/custom/signature never take `"toPredicate"` (parameter is not `Interpreter`), and `askActed` is two overloads (`AnyActedLeaf` -> `Effect<ActedResult, DecisionHistoryUnavailable, DecisionHistory>`, no `MissingResourceId`). A generic over the tag widens these; the negative pins (X-1.1) are what notice. (3) **`MissingResourceId`'s name** is `leaf.event` / `leaf.relation` / `leaf.meaning` today, passed by hand at three sites in `PortAccess.ts` and at `DecisionHistory.ts:397`, `SignatureHistory.ts:491`; stating it on the description is correct, but the error field stays `relation` (X-3 row). (4) `Walk.ts`'s four port arms are per-node hot paths on the same code as `evaluateNode`'s `switch` (budget 1): do not add a second dispatch there.
-**Prevention:** the spike's first output is *measurement plus typing evidence on a scratch clone*: a patch of the keyed read, its `pnpm typecheck` and `test:tstyche` results, the bench gate. The phase may close as a recorded rejection (ADR + CCR, no code change) - D5 - and the plan must say so up front and not treat it as failure; the rejection ADR cites the measured numbers and the typing losses. If it lands: one new row per leaf tag in `PortAccess.test.ts` with literal expectations (X-1.3, X-5), `PortAccess.tst.ts` rewritten through `paramsOf` with the callable table row updated, `PORT_DOUBLE_BUDGET` for `PortAccess.test.ts` re-counted, ADR-QD-203 amended (it is the benchmark gate that stands).
-**Phase:** 98.
-
-### Pitfall 99-A: "State the pre-build snapshot once" reintroduces the `Starting, Off, Starting` coupling
-
-**What goes wrong:** ADR-QD-192 records the bug the coupling produced: a feed's pre-build placeholder that restates "options present => `Starting`" (`idleDiagnostics(options)`), a 7-member inert `TimelineStore` copy (`idleTimeline`), `NO_HYDRATION`, `useSimulationSession.ts:39-45`. ADR-QD-173 D5 keeps placeholders private to their feed. Phase 95 changes where `held` lives in the same feeds, so after it the feed's pre-build state is derived from the prologue's held value rather than from the hook's `options`. If a single `idle*` is generated from the feed's own initial-state definition, one definition serves both the pre-build render and the first built snapshot; if it is a second function that mirrors the first, the drift returns.
-**Prevention:** the existing first-render characterisation (`DiagnosticsFeed.characterisation.test.ts`, v1.9's "diagnostics' first-render sequence") stays green unchanged; add a row asserting the pre-build snapshot is *identical by reference* to the built feed's initial snapshot (one constant, not two equal ones). A placeholder `TimelineStore` that is a restricted copy of the real interface fails the day the interface gains a member (the 7-member copy is exactly that): derive it from the interface or prove with a type pin that it covers `keyof TimelineStore`.
-**Phase:** 99 (after 95).
-
-### Pitfall 99-B: Moving the hydration vocabulary changes the import graph twice, and the barrel and spec once each
-
-**What goes wrong:** `HydrationEvent.ts` imports types from `DeveloperSignals.ts` (`HydrationDropReporter`, `HydrationMismatchReporter`, line 74), and `DeveloperSignals.ts` imports `SeededDecision.ts`. Moving the four types into `HydrationEvent.ts` reverses the edge (`DeveloperSignals.ts` must import them for `SIGNALS.HydrationDropped`'s told type) and keeps `HydrationEvent -> DeveloperSignals` only if anything else (`reporterFor`, `contain`) is still imported there: a leftover import is a type-only cycle (X-2). `HydrationSeedLookup` is declared in the engine (`:721`) and implemented in `QadiAtoms.ts` (`:336`), returning `SeedSlot` from `SeededQuestion.ts`; the chain Engine `:79` -> QadiAtoms `:40` -> index `:42` is the "two re-export hops". `index.ts` lines 20 and 42-43 name `./DeveloperSignals.ts` for four types and `./HydrationEvent.ts` for `DecisionEntry` already (named-barrel rule: one type group per module, ASCII order). Stale comments ("`DeveloperSignals.ts` stays out of the barrel", Engine `:77`, QadiAtoms `:38`) are exactly what v1.11's fix round missed on its first pass (barrel header comments): sweep comments by `grep -F` for every renamed module path.
-**Prevention:** scratch-clone the move and run `pnpm circular`; `surface-diff.mjs snapshot` then `compare` shows no added, removed or kind-changed name; `spec/overview.md` Source cells for the four types and `DecisionEntry` edited by hand (gate 13 will not flag them); comment sweep in the plan's last task.
-**Phase:** 99.
-
-### Pitfall 99-C: Deleting or enforcing `SIGNALS`' `resolved` is a documented column
-
-**What goes wrong:** `EntryFacts.resolved` (`Resolution`: `OncePerAtomSet | OncePerRegistry | OncePerCall | OnEveryReport`) is filled on every `SIGNALS` row (`DeveloperSignals.ts:~406-451`) and never read (only `.often` and `.entries[entry].option` are); `DeveloperSignals.test.ts:~137` admits it. ADR-QD-184 D1 and the spec describe the table as "where it runs, how often, what it is named". Deleting `resolved` is the smaller change but removes a statement of fact that currently *is* wrong-able documentation; enforcing it means a test per entry point that resolves a reporter once per atom set / registry / call (`QadiAtoms`, the registry, `dehydrateWith`, `hydrateWith`) and counts resolutions. `DeveloperSignals.ts` is outside Stryker and `ignoreStatic` hides module tables: enforcement is test-only.
-**Prevention:** decide at discuss, record the rejected option. If deleted, the row ledger shows the test line that admitted it going with it and ADR-QD-184 gets a dated amendment; if enforced, each `Resolution` literal has a test that fails when the resolver is called per event instead (scratch variant). Either way `MODULE_STATE_BUDGET` stays at `DeveloperSignals.ts` 1.
-**Phase:** 99.
-
-### Pitfall 99-D: `StoppedBox`'s copy joins its `FEEDS` table, and the test ids are a contract
-
-**What goes wrong:** `StoppedBox.tsx` has 8 props and a `FEEDS` table (`:55-60`) keyed by test-id prefix and focus target, while lead/body/labels come from `TimelineNotice.tsx` and `DiagnosticsNotice.tsx` (ADR-QD-197/201); its header comment (`:7`) is half wrong. Moving copy into the table is a rename-risk for `data-testid` strings used by BDD steps and the devtools React tests (`qadi-...-stopped`, announce-once ledger rows from Phase 88), and `StoppedBox.tsx` is outside Stryker (`src/react`), so a mistyped string is only caught by a test that asserts it.
-**Prevention:** characterise the rendered output of both notices (text, test ids, focus target, role/aria) on base before the move; assert on exact strings; then move. `pnpm test:bdd` is in `pnpm check` and is the backstop for ids.
-**Phase:** 99.
+**Phase to address:** F1 phase, decision record plus walk implementation.
 
 ---
 
-## Moderate pitfalls
+### Pitfall 3 (F1): `toPredicate` has no third value, and row-level absence cannot be undetermined in SQL without three-valued rendering
 
-### Pitfall M-1: Doc-comment shape and stale citations
-The house rule is a one-line summary first, the *why* (ADR/CCR/predecessor history) after. A fold that merges two doc comments into one leaves "stated here because `X` cannot import `Y`" sentences that are now false (the `UnwrittenRow.ts` header; `HostBatch.ts:isCodecMadeRow`'s "the guard is here, not beside the record"). Prevention: sweep every deleted file name and every deleted export with `/usr/bin/grep -rF` over `packages`, `spec`, `AGENTS.md`, `website` (compiled doc fences are checked by `spec:website-examples`). **Phase:** 94, 96, 99.
+**What goes wrong:**
+`Predicate.ts` `run` turns every port-answered leaf into a `Constant` True/False (`AskAttribute`, `AskActed`) and column leaves into `Compare`. `formulaFor` builds `and([negate(or(denies)), or(permits)])` for `DenyOverrides`. An undetermined deny condition encoded as `FALSE` is negated to `TRUE` and the permit wins: the same fail-open, now in SQL. The `FirstApplicable` formula conjoins `negate(c)` for the rows above each permit, so an undetermined row above a permit must remove that permit's term, not negate to true.
 
-### Pitfall M-2: A test file renamed by a fold is a traceability and budget edit
-`traceability.md` has rows per test file (`SignatureHistory.tst.ts` -> BEH-QD-716 at `:568`); the callable-pin table keys are file paths. A fold that renames `UnwrittenRow.test.ts`/`.tst.ts` or `Hydration*.test.ts` edits both in the same commit. **Phase:** 93, 94.
+Row-level absence is worse. `evaluatePredicate` treats a missing column as "not held" (`Predicate.test.ts:115-131`) and `@qadi/predicate-sql` renders `NullGuard` (`packages/predicate-sql/src/index.ts:161-173`, `AdmitNull`/`ExcludeNull`) to *mirror* that two-valued reading. If row-level absence becomes undetermined in `evaluate`, the compiled predicate must refuse such rows, which means three-valued SQL (`IS NULL` branches inside deny conditions) in both renderers and in `evaluatePredicate`. That is a rewrite of INV-QD-018's agreement, not a tweak.
 
-### Pitfall M-3: Characterisation tests that pin a symptom
-v1.3 lesson: an e2e pin (`Success,Initial+waiting,Success`) encoded a defect as a rule. Phase 99's pre-build placeholders and Phase 95's feed rows pin intermediate states (`Starting`, `Off`, `Starting`); each such row cites the rule it comes from (ADR-QD-192) so a later fix is not blocked by it.
+**Why it happens:**
+`toPredicate` pushes the *answer* of subject-level leaves into constants at translation time; the per-row part is a closed two-valued algebra (`True`, `False`, `Compare`, `And`, `Or`, `Not`).
 
-### Pitfall M-4: Coverage thresholds are enforced
-`packages/core` is held at 95%, everything else at 90%, in config. Deleting tests for removed states (X-5) while the removed code's *branches* survive elsewhere lowers coverage; a fold that deletes a file raises it. Check `pnpm coverage` per phase, not only at close.
+**How to avoid:**
+- Scope decision in the ADR: port-answered undetermined (translation-time, subject-level) is in scope; row-level absence in a deny row is either (a) left established-false in all three readers with the sparse-flag rationale written down, or (b) done properly with a three-valued predicate. Do not do (b) by accident through a constant.
+- Add an explicit `Undetermined` plan result that `formulaFor` consumes (DenyOverrides: whole table FALSE; FirstApplicable: drop the permits at and below the undetermined row; PermitOverrides: unchanged, because an undetermined deny matters only when no permit applies and refusing is then the fallback anyway). Do not add a new `Predicate` tag unless the renderable/SQL/Prisma packages are in scope.
+- `RenderablePredicate.ts` and both compilers keep exhaustive matches; a new `Predicate` tag is a cross-package change (`stryker.predicate-sql.mjs`, `stryker.predicate-prisma.mjs`, `spec/behaviors/31-predicate-compilation.md`).
 
----
+**Warning signs:**
+`Predicate.test.ts` "PROPERTY: the two interpreters agree, row by row" (`:1009`) and "PROPERTY: a translation that succeeds agrees with the evaluator on every row, and a failure is typed" (`:1424`) go red only for policies with deny rows over `HasRelationship`/`HasActed`/`HasSignature`. The generators (`packages/core/test/helpers.ts` `policyArbitrary`) must produce those with unwired ports, or the property never exercises the fix.
 
-## Minor pitfalls
-
-### Pitfall m-1: Formatting
-`oxfmt` is not a gate (AGENTS 17); hand-wrap at about 90 columns like the surrounding files. Do not run `pnpm format` over a touched file.
-
-### Pitfall m-2: Metric registry keying
-Any new `Metric.*` re-declared in a test reads zero (registry key `type:id:description`; user memory). 93's conformance table reads the exported consts.
-
-### Pitfall m-3: Run order of `pnpm check`
-`pnpm check` runs `typecheck && lint && circular && test:tstyche && coverage && test:bdd && spec:examples && spec:verify:strict && spec:gates && spec:claims && spec:api && spec:package && example && mutation && ...`; `check:pr` skips only `mutation`. A phase's `NN-check.mjs` is not a second definition of "done": it adds scoped, fast feedback on top.
+**Phase to address:** F1 phase, `toPredicate` plan. Do not close the phase on the evaluator alone.
 
 ---
 
-## Phase-specific warnings
+### Pitfall 4 (F1): The `Trace` is shared wire; adding an "undetermined" field breaks strict decoders and a frozen oracle
 
-| Phase | Likely pitfall | Mitigation |
-|---|---|---|
-| 92 gates join | Cycle `Gates` <-> `GatesFeed` / `Gates` -> `DiagnosticsFeed` -> `Diagnostics` -> `Gates` (X-2); thunk-withholding and failure precedence lost (92-A); key recomputes on status (92-B); `Gates.test.ts:402` deleted without reason (X-5) | 96-row golden on base; scratch-clone `pnpm circular`; row ledger; `GatesFeed.ts` untouched beyond types (95 owns it) |
-| 93 hydration plan | Wrong-side event still compiles / required hook is `\| undefined` (93-A); counters, order and "counted before announced" lose their only tests (93-B); `dehydrateDecisions` public name/doc/warning string (93-C); `HydrationEvent.ts` survivors | Per-side conformance table via `Metric.value`, ordering and throwing-reporter rows, scratch variants, scan that only the engine imports the planners, surface-diff |
-| 94 audit folds | `instanceof` instead of `WeakSet.has` (94-A); a `let` (MODULE_STATE_BUDGET); cycle by leftover type import (X-2); `.d.ts` naming (94-B); tautological type pin (X-1.6) | Foreign-row characterisations green unchanged; `pnpm circular`, `pnpm build`, `pnpm spec:package` after each fold |
-| 95 configure prologue | `held` write-before-steps and nested configure lost; gates' failed-watch retry exception lost (95-A); key vs reason memo (95-B); `sameFields` vs fresh-snapshot allocation (95-C) | Existing `ConfigurePrologue`/`ConfigureRule` rows unchanged; nested and retry rows per feed; steady-throwing-thunk publish count |
-| 96 gate-kind facts | `wraps: true` fixture rows pass for the wrong reason (X-5); `keyof GateIdentity` pin; `grouped` moved to a React-free module; `Partial`/default row for a new kind (96-A/B) | `kind: "Can"` in element rows; rewritten key-set pin; exhaustive `Record` pin both ways; unmeasured files, so row ledger is the evidence |
-| 97 signature row | Breaking public signatures and unexported outcome type (TS2883) (X-7); `signatureAnswerFromSignatures` -> `LeafNeeds` -> `SignatureHistory` cycle (X-2); `onFile` and `Unknown` lost (97-A/B); spec title quotes in three files (X-6) | Breaking changeset + upgrade-guide entry, barrel + overview + gate 14 probe; agreement test across three readers; rename test and spec together |
-| 98 leaf read | Noise (98-A); `HasCustom` unbenchmarked (98-B); static span names, overloads, `MissingResourceId` field (98-C); bare negative pin on an Effect (X-1.1); `UNTRACED`/`SWITCH` temptations (X-3) | `ab.sh` + `analyze.mjs` protocol, workloads and patch SHA fixed before the run, base = Phase 97 close; accept a recorded rejection |
-| 99 small finds | Placeholder drift returns (99-A); import-graph reversal and stale comments (99-B); documented column removal (99-C); test-id contract (99-D); stales 93, 95, 96 (X-8) | Reference-identity row for the pre-build snapshot; scratch-clone `pnpm circular` + surface-diff; earlier-checks ledger; exact-string characterisation of both notices |
+**What goes wrong:**
+`TraceSchema` (`Decision.ts:80-92`) is one `Schema.Struct` reused by `SinkCodec` (audit and log records), `@qadi/react`'s hydration payload (`HydrationEngine.ts`) and `AccessDenied` in `@qadi/http` (ADR-QD-072). Decode runs with `onExcessProperty: "error"` (`UntrustedDecode.ts`, AGENTS.md §7a). A new field on a server-produced trace is rejected by an older browser bundle or an older reader in a mixed-version deploy, and `WIRE_VERSION = 2` (`SinkWire.ts:48`) is the only version read. `TraceDiff.ts:225`, `TraceKey.ts`, `renderTrace` (`Decision.ts:548`, check/cross only) and the frozen `oracleRenderTrace` in `packages/core/test/TraceOracle.ts` ("Do not improve") all assume two values. `makeDecision` re-stamps `allowed:false` on the root (`Decision.ts:191`) and `decisionDisagreement` (INV-QD-170) compares verdict, fields, obligations and reason.
+
+**Why it happens:**
+The natural place to remember "this leaf was undetermined" is the node that is already carried everywhere.
+
+**How to avoid:**
+- Default: no wire change. Carry the third value in the walk's own return and render it in the existing `reason` text (the leaf denial sentences already say "no relationship resolver could confirm", `Walk.ts:221`). The deny-row result is an ordinary `deny("Rules", "rules[i] denied ...")`. `Trace`, `SinkCodec`, hydration and `AccessDenied` stay byte-identical, so `SinkCodecAgreement.test.ts`, `DecisionAgreement.test.ts` and `wire-versions.feature` need no edit.
+- If the owner wants it visible in the trace: an optional field omitted when absent (see `omitUndefined` in `SinkCodec.ts`), decided together with a `WIRE_VERSION`/compat statement, `TraceOracle.ts` changed in the same commit with a reason, and `TraceDiff`/`TraceKey`/`renderTrace` extended. Treat it as its own phase.
+- Do not use an identity `WeakSet<Trace>` side table: `makeDecision` copies the root, the concurrent path re-associates exits, and `evaluateRules`/`evaluateAllOf` are `Effect.fnUntraced` hot paths with a measured per-call budget (AGENTS.md §5).
+
+**Warning signs:**
+Edits to `TraceSchema`; `wire-versions` BDD or `SinkCodec` golden fixtures changing; a hydration test failing with an excess-property refusal.
+
+**Phase to address:** F1 phase, design step. Reject a wire change unless the owner asks for it.
+
+---
+
+### Pitfall 5 (F1): Rules walk correctness: deciding-row selection, `Effect.exit` per child, concurrent == sequential
+
+**What goes wrong:**
+`evaluateRules` (`Walk.ts:714-840`) selects the deciding row by *index* ("first applying row of the winning effect by index", ADR-QD-023) through one shared `step` used by the sequential loop and the concurrent loop (`Effect.exit` per child, exits folded in input order, ADR-QD-026). Today `step` returns `false` on `!trace.allowed` (`Walk.ts:768-780`), so the walk continues. If the fix makes `step` stop on an undetermined Deny row in only one path, or selects the first-arrived row, two runs of one table owe different duties and sequential and concurrent diverge. Per combining: under `PermitOverrides` an undetermined Deny is the fallback deny (an applying permit later still wins); under `DenyOverrides` and `FirstApplicable` it ends the walk. An undetermined *Permit* row keeps "does not apply". A wrong cell in this matrix turns the fix into a new fail-open.
+
+**How to avoid:**
+- Change `step` once (it serves both paths) and keep its settled-return consistent with `rulesDecisiveEffect`.
+- Write the 3 combining x {deny undetermined, permit undetermined, deny applies, permit applies} matrix as a table test, run each under both `concurrency` settings and compare traces for equality (`Evaluate.test.ts:3967` is the pattern).
+- Keep `evaluateRules` `Effect.fnUntraced` (`UNTRACED_BUDGET`); new logic goes in plain helpers. Do not add or convert a `switch` (`SWITCH_BUDGET` is an exact count), and no `Effect.orDie` (AGENTS.md §4).
+- A failing lookup stays a *failure*, never an undetermined verdict: `Rules.test.ts` "INV-QD-006: a broken lookup inside a condition fails the table".
+
+**Warning signs:**
+A trace-equality failure between `concurrency: undefined` and `concurrency: n`; `Rules.test.ts` "a reordered table decides differently" changing.
+
+**Phase to address:** F1 phase, walk plan.
+
+---
+
+### Pitfall 6 (F1): ADR-QD-023's own sentence reads the opposite way; shipping without an amendment leaves the spec contradicting itself
+
+**What goes wrong:**
+`spec/decisions/023-combining-algorithms.md:199`: "A `Deny` rule denies because it applied, never because something under it was unavailable." Read literally, an unavailable condition must *not* deny. The milestone context treats it as the principle the bug violates. The ADR says it while rejecting the `not`-hoisting workaround, so both readings are defensible, and the spec gates or a reviewer will find the contradiction. `spec/models/09-acl.md:174-181`, `spec/behaviors/15-rules.md:52-56` and `:220` carry the same wording. Explanation text (`Explanation.ts:691`, "deny when ...") and the website page say a deny row refuses when it "applies", and INV-QD-031 requires a rendering to denote exactly one policy, so golden strings in `Explanation.test.ts` and `features/features/explanation` change.
+
+**How to avoid:**
+- New ADR (id from `scripts/next-id.mjs`) that *amends* ADR-QD-023 and rewrites the sentence, BEH-QD-112..114 and the 15-rules/09-acl wording. Update behaviour, invariant (new INV: an unavailable condition in a Deny row refuses), `spec/traceability.md`, the `Change History` of each touched spec file, and a changeset (`@qadi/core` minor, upgrade-guide entry) in the same commit (AGENTS.md §11, §15).
+- Update the explanation wording for deny rows ("... or cannot be established") and every golden string in one pass; run `pnpm spec:examples`, `pnpm spec:website-examples`, `pnpm spec:verify:strict`, `pnpm spec:gates`.
+
+**Phase to address:** F1 phase, spec plan (first plan, with the RED test).
+
+---
+
+### Pitfall 7 (F4): One fact, several readers; fixing `Walk.ts:831` alone leaves the others open
+
+**What goes wrong:**
+A rule's `effect` is read at `Walk.ts:775` (`rule.effect === decisiveEffect` in `step`), `Walk.ts:831` (`=== "Deny"`), `Predicate.ts:494,626,630` (plan and `rule.effect === decisive`), `Predicate.ts:525-545` (`formulaFor`: two `filter`s that drop an unknown-effect row from both lists), `Explanation.ts:691` (`row.effect.toLowerCase()`, which throws on a non-string and breaks explain totality, INV-QD-021) and `packages/devtools/src/model/Remedies.ts:391` (`=== "Permit"`). A leaf `scope` is read through two *different* predicates in one family: `ScopedLeaf.ts:37` `isResourceScoped = scope === "Resource"` (unknown -> Any, the open direction) and `PortAccess.ts:484` `isAnyActedLeaf = scope === "Any"` (unknown -> Resource, the closed direction), plus `Explanation.ts:395/402/418` and `packages/devtools/src/model/PortReading.ts:67`. Normalising only the two lines named in the context lets evaluate and toPredicate drop an unknown-effect row differently (evaluate denies; `formulaFor` loses the row and a permit wins).
+
+**How to avoid:**
+- One normaliser per fact next to the union (for example `ruleEffectOf(rule): "Permit" | "Deny"` with `effect !== "Permit"` -> `"Deny"`, and `scope !== "Any"` -> `"Resource"`), read by every site above. Make `isResourceScoped` and `isAnyActedLeaf` one function so they cannot drift.
+- `step`'s decisive test uses the normalised effect, so an unknown-effect row is decisive under `DenyOverrides` and asks the same ports as a real Deny.
+- Build out-of-union values the existing way, `JSON.parse(JSON.stringify("Xor"))` (`Rules.test.ts` C9 test), never `as`. One test per value (`"Xor"`, `"toString"`, `"__proto__"`, a number, `undefined`) x three readers (evaluate, toPredicate, explain; explain must not throw).
+- Add a compiled-predicate agreement check on a table containing an out-of-union row.
+
+**Phase to address:** F4 phase, after F1 on the same branch (both are `Walk.ts`; the context allows one phase with two plans). Conflict risk with v1.12 is highest here (Pitfall 16).
+
+---
+
+### Pitfall 8 (F2): A canonical key per lookup is O(policy x subject) on the hit path, and exponential for a shared-sub-tree policy
+
+**What goes wrong:**
+Today the `HashMap` key is the live `Question` and `Hash.hash` is cached per object, so a module-scope policy costs one hash for the process. `canonicalKey(question)` (`PortKey.ts:144`) walks the whole `Question` per lookup: the policy tree, `subject.attributes` (claims can be large) and the resource. Its doc says "a shared, acyclic reference is fine and is keyed at each place it occurs". A hoisted sub-policy reused (`allOf([x, x, x])`; `sharedPolicyArbitrary` in `helpers.ts:272` builds exactly this) multiplies key length per level of sharing, so a few levels give a megabyte key per lookup: a CPU and memory DoS on an app-wide cache. The `hit` workloads in `packages/core/bench/DecisionCache.bench.ts` ("hit", "hit, realistic tree", fresh-but-equal subject) regress by construction, and `scripts/bench/analyze.mjs` fails a workload more than 5% slower (median of per-run minima, +2% geomean) while a single `pnpm bench` run is ~30% noisy (AGENTS.md §5a).
+
+**How to avoid:**
+- Snapshot what mutates in place (subject, resource, action, `maxDepth`) through `canonicalKey`; give the policy its own key computed once per policy object (`WeakMap<Policy, string>`, a module-scope `const`, so `MODULE_STATE_BUDGET` is unaffected), with a size cap that yields "no key" (refusal, not cached) instead of a huge string. State in the ADR that a policy mutated in place is out of contract (the audit case is resource and subject).
+- Decide the bench stance before coding: record the hit-path regression as accepted with a number from `scripts/bench/ab.sh`, or keep the cost flat with the policy memo. Do not claim "no regression" from one noisy run.
+- Add a test with a depth-20 shared-node policy: the lookup finishes (bounded timeout) and yields a key or a refusal.
+
+**Warning signs:**
+`DecisionCache.bench.ts` hit rows move far more than noise; `Question.test.ts` equality tests (two separately built equal policies share one entry) fail because the key became identity-memoised.
+
+**Phase to address:** F2 phase, design plan before the regression test goes green.
+
+---
+
+### Pitfall 9 (F2): Changing the cache key type is not enough: `SharedComputation` still holds a `HashMap`, and a refusal must not silently disable caching
+
+**What goes wrong:**
+- `SharedComputation.ts:31,159-167,434-460` keeps in-flight claims in an Effect `HashMap<K, ...>`. With `K = string` it still uses Effect's unseeded string hash, so the hash-flood O(N) lookup the audit named survives in the claim table. The decision says "a native `Map`"; both the cache's `entries` (`DecisionCache.ts` near `HashMap.empty<Question, Trace>()`) and `SharedComputation`'s `inFlight` need it, and the `HashMap.size`/`removeMany`/`Chunk` FIFO eviction code must be rewritten (a `Map` keeps insertion order, which removes the parallel `Chunk`).
+- On `canonicalKey` refusal ("don't cache") there is no claim, so identical concurrent unkeyable questions each walk (single-flight lost) and nothing is counted. `decisionCacheLookupsTotal` is a closed frequency over `CACHE_OUTCOMES` (`EvaluationMetrics.ts:166-189`: hit/coalesced/miss). A deployment whose subjects carry a class instance in `attributes` (refused as "instance", `PortKey.ts` doc) gets a 0% hit rate with no signal. A new outcome word is a row in `spec/behaviors/25-inspection.md`'s metric table (gate `[metric-table]`), a change in every `CacheOutcome` consumer (grep devtools) and `METRIC_ID_LITERAL_BUDGET`.
+- The key is taken before the walk but the walk reads the live objects after yields. An object mutated *during* an evaluation is stored under the pre-mutation key. That residual is out of contract; write it down.
+
+**How to avoid:**
+- Native `Map<string, ...>` in `SharedComputation` and the cache in the same plan; re-run `SharedComputation.test.ts` (claim, join, last-leaver interrupt, reset supersede) with only the key type changed.
+- Add the refusal outcome word (or an explicit documented bypass counter) in the same change, with the spec table row and a test that an unkeyable question evaluates correctly and is counted.
+- RED tests first: mutate `doc.ownerId` in place after a cached Allow, same `doc` object, expect a Miss and the new verdict (`DecisionCache.test.ts`); a reused `AuthSubject` whose `attributes` object is mutated; N colliding client-controlled strings keep lookup cost linear.
+
+**Phase to address:** F2 phase.
+
+---
+
+### Pitfall 10 (F3): `read` has to observe the subject to spend a seed, and "spent" must outlive the read
+
+**What goes wrong:**
+`SeededQuestion.ts` `read` (`:236-239`) reaches the seed through `seededIn(get.registry)` and never calls `get(subject)`; it depends on the subject only through `computed`. Comparing `seeded.subjectId` with the current subject needs a new dependency edge, and the doc comment says an atom set without a reporter "reads exactly the atoms it read before" (`QadiAtoms.test.ts`, `v4-reactivity-smoke.test.ts` pin dependency behaviour; `defaultIdleTTL`/`scheduleTask` are off limits, AGENTS.md §13). "Spent" lives in the per-registry `announceState` WeakMap (`AnnounceState.announced`): if the spend is not recorded there, X -> Y -> X resurrects the seed, and a defined -> `undefined` transition is only observable while the read atom is subscribed. The rule must also not spend the seed on the *initial* `undefined` (SSR page whose session resolves after mount).
+
+**How to avoid:**
+- Record a `spent` flag in `AnnounceState`; spend on (a) any read where the current defined subject's id differs from `seeded.subjectId`, (b) a defined -> `undefined` observation. Never on the initial `undefined`.
+- Do not add `AsyncResult.isSuccess/isInitial/waiting` tokens: `DECISION_READ_BUDGET` (`scripts/check-house-style.mjs:618`) holds `SeededQuestion.ts: 2`. Compare ids only; if a token must change, the budget moves in both directions as a reviewed edit.
+- `hydrate`: refuse when the provider's subject differs from the payload's (`HydrationEngine.ts` `hydrateWith`). The provider's subject lives in the registry, not `hydrate`'s arguments, so the check needs the atom set or registry handle; keep it in the engine (the unit INV-QD-022 names), not in a React file.
+- Amend INV-QD-022's text and `Source` (it says seeded "only when the payload's subject id is the hydrating subject's"; add the read-time rule), the BEH rows and traceability in the same change.
+- RED tests (graph level, no DOM, in `SeededQuestion.test.ts`): seed for X, subject set to Y before the first client answer -> Pending; X -> `undefined` -> Pending forever (`Effect.never`), not Allowed; X -> Y -> X does not resurrect; `undefined` at mount then X -> seed served. Plus a render test in `QadiProvider.seed.test.tsx`.
+- `stryker.react.mjs` does **not** mutate `SeededQuestion.ts` (its list: `DecisionOutcome`, `QuestionBook`, `HydrationEvent`, `SweepScheduler`, `RegistryLease`, `RegistryOwner`). "Re-take mutation on touched files" will not cover F3 unless the pure rule sits in a mutated file or the list is extended (a reviewed change).
+
+**Phase to address:** F3 phase.
+
+---
+
+### Pitfall 11 (F7): The render-phase comparison must use `Equal.equals`, not `===`, or a stable subject shows `Rechecking` forever
+
+**What goes wrong:**
+The provider writes the subject in `useEffect` (`QadiProvider.tsx:272-274`, `RegistryOwner.commit`). `RegistryOwner`'s doc says "the subject atom ignores an equal write" (ADR-QD-199): a re-created but structurally equal subject prop (`subject={makeSubject(...)}` inline, very common) leaves the registry holding the *old* reference. A `prop !== registry` identity check is then true on every render and `useGates` reports `Rechecking` permanently, so every guard sits pending. Putting `subject` into the memoised `gateScope` (`QadiProvider.tsx` `useMemo(() => ({ atoms, writer }), ...)`) keyed on identity also recreates the context value each parent render for an inline subject and re-renders the whole guarded subtree (the existing comment on `value` names exactly that cost).
+
+**How to avoid:**
+- Compare with `Equal.equals` (reference shortcut first; `AuthSubject` is plain data with `Set`s). Do not compare ids only: attributes changing under one id is the privilege-change case.
+- Put the prop into `GateScopeContext` through a stable holder (memoise on a structural key or read from a ref at render), not as a bare new `useMemo` dependency. Test an inline-new-object subject that rerenders 5 times: no `Rechecking`, `GateScope` identity stable, render counts unchanged versus base (the pattern of `hooks.rerender.test.tsx`).
+- Read the registry's subject through a subscribed atom (`useAtomValue(scope.atoms.subject)` from `@effect/atom-react/Hooks`, as `useGates` already does for decisions), not `registry.get(...)` during render. Ticket 34's reverted render-phase *write* hung an in-flight re-check on a page whose subject never changed, and the cause was "not fully isolated" (comment above the commit effect in `QadiProvider.tsx`). Re-run the newsroom e2e ticket 34 bisected on ("a seeded allow is replaced by this client's own denial", `examples/nextjs-newsroom`).
+
+**Phase to address:** F7 phase.
+
+---
+
+### Pitfall 12 (F7): Lifetime and rendering modes: StrictMode, `<Activity>`, lease recycle, Suspense, and `outcomeOf` as the single read rule
+
+**What goes wrong:**
+- A reveal of a hidden `<Activity>` recycles the registry (`RegistryLease`; `makeRegistryOwner` writes `latest.subject` back after `registry.reset()`). The "prop differs from registry" rule must not stick after the recycle write and must hold across the StrictMode double effect (`owner.hold/release`). Guard tests: `QadiProvider.lifetime.test.tsx`, `QadiProvider.owner.characterisation.test.tsx`, `RegistryLease.test.ts`, `RegistryOwner.test.ts`; all must pass unchanged.
+- `DECISION_READ_BUDGET`: map on the `DecisionOutcome` that `outcomeOf` already returned, never on `AsyncResult`, or the gate refuses it and stale allows return. `Rechecking` carries the previous decision (`DecisionOutcome.ts`); do not leak the old subject's `Allowed` payload to a renderer reading it. Return a value consumers read as not-allowed.
+- Consumers: `useDecisionSuspense` suspends on `Pending` and not on `Rechecking`; `useCan` must be `false`. The registry (`reconcile`) sees an extra state change per subject change; `GateWriter.useGates.test.tsx` and `GateRegistry.test.tsx` and the "instrumentation off means absent" rule (AGENTS.md §13: existing React tests pass untouched) must still hold.
+- The reported case: a child mounts in the same render as the subject change and its `useEffect` reads `useCan(adminPolicy)`. It must read `false`. The rule has no effect on a child effect unless the hook's value itself changed in that render, so test that exact case.
+
+**How to avoid:**
+Put the "prop differs from registry -> Rechecking" rule as a pure function beside `outcomeOf` in `DecisionOutcome.ts` (mutated by `stryker.react.mjs`, so mutation covers it), call it once where `useGates` calls `outcomeOf` (`useGate.ts` `asked` map), and keep `DECISION_READ_BUDGET` counts unchanged. Run the F7 tests under `StrictMode`, `<Activity mode="hidden">` then visible, and a server render (`ServerRender.test.tsx`).
+
+**Phase to address:** F7 phase (after F3, which changes the same seed read; one phase with two plans is fine).
+
+---
+
+### Pitfall 13 (F5): The age-out is "defense in depth" for the probe-release finalizer; changing it must not reintroduce a wedge
+
+**What goes wrong:**
+`observeState` for HalfOpen (`CircuitBreaker.ts:226-227`) ages a half-open window out after `resetTimeoutMillis` regardless of `probeClaimed`. It was added "alongside the release finalizer (ticket #38 / H4)" so a half-open window cannot wedge. F5 must stop abandoning a *live* probe, but a probe that never settles (`storeCallTimeout: Duration.infinity`, an uninterruptible adapter that `timeoutOrElse` cannot interrupt) must still be abandoned eventually, or the breaker wedges half-open with `probeClaimed: true` (the same symptom as the bug, from another cause). The probe's lifetime is also longer than one store call: the claim is taken in `admit` and held through `stageEntry` (`AuditDecisionSinkLive.ts:225`, up to `storeCallTimeout`) plus `write` (`:231`, up to `storeCallTimeout`); only the write's result reaches the breaker. "2 x `storeCallTimeout`" holds only while staging is inside the permit, and F6 changes that.
+
+**How to avoid:**
+- Track the claim: add `claimedAt` to `StateHalfOpen` (set by `claimState`; `Claim` still wins exactly when the state changed, so `claimProbe`'s `Equal.equals(before, next)` keeps working) and put a probe bound in `Rules` (required, no default). `step(` call sites in `CircuitBreakerTable.test.ts` and `CircuitBreakerTransition.test.ts` change; grep every `step(` in `packages/audit/test`. Age-out of a claimed window is `now - claimedAt >= probeBoundMillis`; an unclaimed window keeps `resetTimeoutMillis`.
+- Derive the bound in one place in `AuditDecisionSinkLive.ts` (stage + write while both are inside the permit, write only after F6) so F5 and F6 cannot disagree. State the `Duration.infinity` behaviour (no claimed age-out; the finalizer is the only release) and never do `Infinity - x` arithmetic; `checkResetTimeoutMs` guards the reset value, add the same for the bound.
+- Keep `step` pure and `Ref.modify` the single writer (INV-QD-052): no second `Ref`, no fiber, no clock read in `step`.
+- RED test with `TestClock`: `resetTimeoutMs: 5000`, store 3 s per stage and per write: the breaker must reach `Closed` (flaps Open/HalfOpen forever on base). Table rows for (HalfOpen unclaimed/claimed) x (before/after reset, before/after bound) x events. A late `Success(oldGeneration)` after a *legitimate* abandon is still dropped (`CircuitBreaker.test.ts` stale-generation cases).
+- Mutation: `stryker.audit.mjs` covers `CircuitBreaker.ts` (break 80). New boundary comparisons make `<`/`<=` mutants; kill them with exact-boundary rows, never label them EQUIVALENT (house practice, v1.11 notes in `PROJECT.md`).
+
+**Phase to address:** F5 phase, before F6 (F6 reuses the corrected function).
+
+---
+
+### Pitfall 14 (F6): "Its own breaker" means two permits, and commit is a second hang
+
+**What goes wrong:**
+- `stageEntry` runs inside the trail permit today (`attemptWrite`, `AuditDecisionSinkLive.ts:222-225`). A second breaker means two nested permits. A staging probe claimed while the trail permit is `Refused` (or the reverse) must be released on every exit, including interruption: `withPermit`'s release only calls `releaseProbe` on `Exit.isFailure`. A leaked staging probe wedges staging half-open (Pitfall 13's cause, a second time).
+- The hung commit: `writtenStaging` (`:133`, `s.commit()`) is awaited after the write and is bounded only by `storeCallTimeout`. If only `stage` goes through the staging breaker, a hung `commit` still adds seconds to every *Written* record. The staging breaker must count commit failures/timeouts and skip commit when staging is shed. A staged entry whose commit is skipped is reconciled as today ("a staged entry whose write failed is left alone", ticket #5).
+- Never silently dropped (decided): when staging is shed and the trail is also shed, the outcome is still `Skipped` with a staging state `durabilityOf` classifies as `Lost`, and `onOutcome` is told. A new `UnwrittenStaging` variant is a closed-union change across `AuditWriteOutcome.ts:56-110` (`durabilityOf` is `Match.tagsExhaustive`), `AuditWriteReport.ts` (metric labels, log line), `AuditLostAgreement.test.ts`, `surface.test.ts` value lists, `spec/overview.md` rows (api-surface gate) and `spec/behaviors/33-audit-pipeline.md`. The comment at `AuditDecisionSinkLive.ts:~114` ("Stages the entry, identically whether or not the breaker admitted it") becomes false.
+- The module-level `transitionsTotal` (`CircuitBreaker.ts`, `qadi_audit_circuit_breaker_transitions_total`) has no breaker label; two instances add into one series. Either add a closed breaker word (metric-table row, `[metric-table]`, `Metrics.test.ts`) or name the instance. Do not declare a second `Metric.frequency` with the same id and another description: the registry key includes the description (memory: Effect Metric registry keying) and the second reads zero.
+- New `AuditDecisionSinkOptions` fields for staging thresholds are public API (`SinkOptionChecks.ts`, `InvalidAuditSinkOption`, api-surface gate).
+
+**How to avoid:**
+Reuse `makeCircuitBreaker` unchanged for the second instance. A 3x3 test matrix (trail Closed/Open/HalfOpen x staging Closed/Open/HalfOpen) over outcome and durability, plus: staging hangs 5 s with a healthy trail -> after `failureThreshold` decisions latency returns to the trail's alone; trail Open + staging healthy -> record in staging (`StagingOnly`), never `Lost`; both open -> `Skipped`, reported, `Lost`, `onOutcome` fired. Property: every record yields exactly one outcome (`AuditLostAgreement.test.ts` style).
+
+**Phase to address:** F6 phase, directly after F5 (or one phase with F5 first).
+
+---
+
+### Pitfall 15 (F8): `capacity: n` alone is back-pressure, not sliding, and sliding can drop the prelude it must keep
+
+**What goes wrong:**
+In effect 4.1.2 `Stream.toQueue(s, { capacity: n })` without `strategy` builds `Queue.make({ capacity: n, strategy: undefined })` and `Queue.make` defaults to `"suspend"` (`node_modules/effect/dist/Queue.js:187`; `Channel.toQueueArray` at `Channel.js:4434`). The context says "bounded `sliding` capacity"; the option is `{ capacity: n, strategy: "sliding" }`. With `"suspend"`, in `packages/devtools/src/model/Source.ts:167-170` the producer is `Queue.offerUnsafe` into that file's *own* `Queue.unbounded<ReceivedFrame>()`, so memory just moves one buffer upstream and nothing is fixed.
+
+With `"sliding"` the *oldest* frames drop. `decodeDecisionStream` (`DecisionStream.ts:255`) puts the whole prelude (backlog frames then `synced`) in this queue. A server backlog larger than the capacity delivered in one chunk ("frames in the same chunk as `synced`", `DecisionStream.test.ts`) loses the start of the backlog or the `synced` frame itself. A missing `synced` makes the reader time out and treat the server as having sent no prelude: a silent partial backlog, the loss ARCH-28 D-28-e's comment says this module was written to end. Also `early.push` is an unbounded array while waiting for the prelude (bounded only by `syncTimeout`, 2 s), and sliding drops live records without a report.
+
+**How to avoid:**
+- `{ capacity: n, strategy: "sliding" }` with `n` at least a full server backlog plus slack (`makeDecisionLog({ capacity })`, `DecisionLog.ts:195-207`; derive a default from the log's capacity rather than a magic number), as an option on `decodeDecisionStream`. Better: apply the bound to the live half only (the prelude is already drained into `early` by `awaitPrelude`), so sliding can never drop `backlog` or `synced`.
+- Report a drop (a counter or an `onDropped`-style callback, as devtools already does for malformed frames). `Queue` has no drop hook in 4.1.2; this needs a small wrapper or an explicit offer path, so confirm before promising it.
+- Bound or justify `Source.ts`'s queue too. The audit did not read `@qadi/devtools` (context note), and this is the second half of F8.
+- Tests: the round-trip property in `DecisionStream.test.ts` (~`:410-431`, capacity 1-48) stays green; add "a backlog larger than capacity in one chunk keeps every backlog frame and `synced`", and "100k live frames with a stalled consumer keep the queue at capacity and keep the newest" (assert queue size, not wall-clock). BEH-QD-349 order (backlog in `storedRecordOrder`, one `synced`, live in arrival order) is unchanged.
+
+**Phase to address:** F8 phase, including a small devtools `Source.ts` plan.
+
+---
+
+## Moderate Pitfalls
+
+### Pitfall 16: Spec edits land on single shared lines and conflict with the parallel v1.12 branch
+
+**What goes wrong:**
+`spec/invariants.md:13` holds the whole `Change History` as one `<br>`-joined line and a document version (`1.236`); `spec/README.md`'s CCR table, `spec/traceability.md`, `spec/overview.md` rows, `spec/decisions/index.yaml` and `spec/behaviors/index.yaml` are append-style. v1.12 (`arch-wave-17`, Phases 92-99) edits the same places and also `Walk.ts`, `PortAccess.ts`, `SignatureHistory.ts`, `SeededQuestion.ts`, hydration and gate files and the audit folds. `scripts/next-id.mjs` prevents duplicate ids (it reads every worktree and a shared reservation file under the git common dir) but not two branches both bumping `1.236 -> 1.237` or both editing line 13.
+
+**How to avoid:**
+- Reserve every id with `node scripts/next-id.mjs ADR|CCR|BEH|INV` at the start of each phase, never by hand. A reserved but unused number is a tolerated gap; a duplicate is not.
+- Keep edits in conflict-prone files minimal and local (no drive-by reformatting; hand-wrapping, AGENTS.md §17). Put new logic in small new modules where the design allows (the effect/scope normaliser) so the merge is a one-line call site, not a moved block.
+- At each phase end, merge or rebase `arch-wave-17` and re-run the phase's RED tests; resolve the Change History line by hand and take the document version at merge time. Expect textual conflicts in `Walk.ts` (F1, F4), `SeededQuestion.ts` (F3), the gate files (F7) and the audit folds (F5, F6), and a semantic conflict if v1.12 changes `evaluateRules` or `PortAccess` shape.
+- Start a phase that touches a file v1.12 is mid-refactoring only after that part of v1.12 has landed or its plan has been read (the context says to start after v1.12 is archived).
+
+**Phase to address:** every phase; the first plan of the milestone sets up the reservation habit.
+
+---
+
+### Pitfall 17: A behaviour change without the whole spec chain fails the gates, and the gates are long
+
+**What goes wrong:**
+AGENTS.md §11/§15: a behaviour change needs the behaviour doc, the invariant, the traceability matrix and (public surface) `spec/overview.md` in the same change. The gates that catch omissions run late in `pnpm check:pr` (typecheck, lint, circular, test:tstyche, coverage, test:bdd, spec:examples, spec:verify:strict, spec:gates, spec:claims, spec:api, spec:package, example, spec:website-examples, website, spec:publish, bench:self-test, surface:self-test). Coverage floors are enforced (`packages/core` 95%, others 90%). A `.feature` file needs an `@REQ-QD-NNN` tag.
+
+**How to avoid:**
+- Each phase's first plan: RED test committed *and verified RED on the phase base* (record the failure message in the phase notes), then spec/ADR/INV/BEH text, then code. Run the narrow gates (`pnpm spec:verify:strict`, `pnpm spec:gates`) after the spec plan, not only at the end.
+- Public-surface effects per finding: F2 (cache outcome word), F5/F6 (audit options, outcome variant, `surface.test.ts`, overview rows), F8 (new option on `decodeDecisionStream`). Name a gate by its command, never its number (`scripts/check-dod-table.mjs`).
+- `pnpm check:pr` skips mutation; mutation is a separate run per touched package (`stryker.config.mjs`, `stryker.audit.mjs`, `stryker.react.mjs`, `stryker.devtools.mjs`, `stryker.predicate-sql.mjs`). Re-take it on touched files and record the score; close a drop with a test, not an EQUIVALENT label.
+
+**Phase to address:** every phase.
+
+---
+
+### Pitfall 18: House-style budgets silently bind these fixes
+
+**What goes wrong:**
+`scripts/check-house-style.mjs` enforces exact counts in both directions: `UNTRACED_BUDGET` (`evaluateAllOf`, `evaluateAnyOf`, `evaluateRules` stay `Effect.fnUntraced`; a new `fnUntraced` fails), `SWITCH_BUDGET` (the three remaining `switch`es in `Walk.ts`/`Matcher.ts`; F1 must not add or convert one), `MODULE_STATE_BUDGET` (no new module-scope `let`; F2's per-policy memo must be a `const WeakMap`), `DECISION_READ_BUDGET` (Pitfall 12), `METRIC_ID_LITERAL_BUDGET` and `[metric-table]` (F2, F6), `SPAN_KEY_LITERAL_BUDGET`, `NOT_CALLABLE_PIN_BUDGET` (new negative type pins in `.tst.ts`), `UNTRUSTED_DECODE_BUDGET` (no `JSON.parse`/`Schema.decode*` in a new `src` file). `as`, `!`, `any`, `Date.now`, `async`, `console` are banned; `Effect.catchTags` object form is a lint rule; `Effect.orDie` never on evaluation or enforcement paths. Encoding a tri-state as `unknown` or `Record<string, unknown>` to dodge a type is what the maintainer's memory rejects.
+
+**How to avoid:**
+Model the third value as a closed union (`"Held" | "NotHeld" | "Undetermined"`) with `Match.tagsExhaustive` or a `Record` table; read a value outside a union through `Object.hasOwn` with a fail-closed row (the `FieldLattice`/`ShortCircuit` precedent). Run `pnpm lint` and the house-style script after the first compile of each plan.
+
+**Phase to address:** every phase.
+
+---
+
+### Pitfall 19: Hot-path cost of F1 on `Walk.ts`
+
+**What goes wrong:**
+`evaluateAllOf/AnyOf/Rules` run once per composite node and a traced call costs 2.7-2.9 us over untraced (AGENTS.md §5; tickets #101/#102). A per-node allocation for a tuple or a `{ trace, determined }` wrapper on every verdict adds up on composite workloads. The A/B gate (`scripts/bench/analyze.mjs`) allows 5% per workload and +2% geomean on the median of per-run minima. A single `pnpm bench` reading proves nothing.
+
+**How to avoid:**
+Make the determined case free (return the existing `Trace`; allocate the extra value only on the undetermined branch), then measure with `scripts/bench/ab.sh` against the phase base for the Rules and composite workloads in `Evaluate.bench.ts`/`Fold.bench.ts` and put the numbers in the phase evidence.
+
+**Phase to address:** F1 phase, verification plan.
+
+---
+
+### Pitfall 20: Regression tests that are not RED, or are RED for the wrong reason
+
+**What goes wrong:**
+"Each phase opens with a regression test that is RED on the phase base." Failure modes this codebase has already shown: a negative type pin that passes because the Effect language service flags any bare call (`floatingEffect`, AGENTS.md §6); a test that passes on base because a default hides the case (F2: a fresh equal `doc` per call never exercises identity-hash staleness, but in-place mutation of the *same* object does); F7 tests run without StrictMode that miss the double effect; F5 tests with the default `resetTimeoutMs` (30 s) where the probe bound never bites; F8 tests that assert wall-clock time.
+
+**How to avoid:**
+Each RED test names the exact failing case from `v1.13-CONTEXT.md` in its title and uses the minimal reproduction (F1: `rules([denyWhen(hasRelationship("blocked")), permitWhen(hasRole("member"))], { combining: "DenyOverrides" })` under `RelationshipResolverNever`; F5: `resetTimeoutMs: 5000`, store 3 s per stage and write, `TestClock`). Phase notes record the base failure message. `TestClock`, never real time; `it.effect`/`it.layer` (AGENTS.md §10). A pin on an `Effect`-returning function goes through `Params<F>` (AGENTS.md §6).
+
+**Phase to address:** every phase, first plan.
+
+---
+
+## Minor Pitfalls
+
+### Pitfall 21: Comments and doc comments that become false
+
+**What goes wrong:**
+`QadiProvider.tsx` ("A one-frame flash of the previous subject's verdicts ... is the known tradeoff") and `QadiProvider.test.tsx:241-247`; `DecisionCache.ts` doc ("the key includes the whole subject", "Staleness is narrower ...", `HashMap`); `SharedComputation.ts:12` ("a `HashMap`, so `Equal` semantics"); `CircuitBreaker.ts` ("Defense in depth alongside the release finalizer"); `AuditDecisionSinkLive.ts:~114` ("identically whether or not the breaker admitted it"); the `Walk.ts` doc comments on `step` and `evaluateRules`; `DecisionStream.ts`'s unbounded queue. AGENTS.md doc-comment shape: one-line summary first, the why after.
+
+**How to avoid:** grep each phrase when the code changes; `pnpm spec:claims` and `spec:examples` catch only some.
+
+### Pitfall 22: Docs prose that depends on the old deny semantics
+
+**What goes wrong:**
+Website `concepts/rule-tables.md`, `packages/core/advanced.md`, `reference/models.md`, README, `spec/models/09-acl.md`, `19-hierarchy.md`, `25-rubac.md` and `15-rules.md:220` contain deny rows. Fences are compiled by `pnpm spec:examples` / `pnpm spec:website-examples`, but prose about when a deny row refuses is not.
+
+**How to avoid:** a doc-prose sweep (grep `denyWhen`, "applies", "unavailable") in the F1 spec plan, and an upgrade-guide entry for the one Breaking change (`@qadi/core` minor). Do not release anything (memory: no new releases unless explicitly asked).
+
+### Pitfall 23: `@qadi/devtools`, `@qadi/testing`, `examples/` and `apps/` were not audited and consume what changes
+
+**What goes wrong:**
+Devtools `Remedies.ts:391` (`rule.effect === "Permit"`), `Inspect.ts:121`, `PortReading.ts:67`, `Source.ts` (F8), gate lists showing `Rechecking` (F7), `PolicyTree.tsx`, and `@qadi/testing` doubles that may encode the old deny reading.
+
+**How to avoid:** grep each changed symbol across all packages and `examples/`/`apps/` per plan; run `pnpm example` and every package's tests, not only the touched package's.
+
+---
+
+## Technical Debt Patterns
+
+| Shortcut | Immediate Benefit | Long-term Cost | When Acceptable |
+|----------|-------------------|----------------|-----------------|
+| Treat every non-Held/NotHeld matcher verdict as undetermined in a deny row | One line in `LEAF_VERDICTS` | Refuses everyone lacking a sparse flag; `toPredicate` disagrees | Never without the ADR in Pitfall 1 |
+| Encode undetermined as a `FALSE` constant in `toPredicate` | No algebra change | `negate` flips it to TRUE: fail-open in SQL | Never |
+| Add `undetermined` to `Trace` | Visible in devtools | Strict decoders in mixed fleets reject it; oracle, diff, key and render all change | Only with an explicit wire decision |
+| `capacity: n` without `strategy` | Looks bounded | Back-pressure into another unbounded buffer | Never |
+| Keep `HashMap` in `SharedComputation` with string keys | Smaller diff | Hash-flood survives | Never (F2's second named risk) |
+| Skip the staging breaker for `commit` | Smaller F6 | A hung commit still delays each Written record | Never |
+| Age out a claimed probe on the reset timeout again | Simple | F5 returns | Never |
+
+## Integration Gotchas
+
+| Integration | Common Mistake | Correct Approach |
+|-------------|----------------|------------------|
+| `evaluate` / `toPredicate` / `explain` | Fix one interpreter, assume agreement | One shared normaliser or classifier per fact; extend the agreement properties (`Predicate.test.ts:1009,1424`, `Explanation.test.ts:862`) to generate the failing shape |
+| `@qadi/core` -> `@qadi/react` hydration | Changing `TraceSchema` | Keep wire identical (Pitfall 4); INV-QD-022 amended for read time |
+| `@qadi/audit` breaker -> sink | Probe bound derived in two places | One derivation beside the stage/write wiring |
+| `@qadi/core` stream -> `@qadi/devtools` `Source.ts` | Fix only `decodeDecisionStream` | Also bound or justify `Source.ts`'s queue; keep BEH-QD-349 ordering |
+| spec gates | Doc updated, traceability not | Edit behaviour, invariant, traceability, overview in one commit |
+
+## Performance Traps
+
+| Trap | Symptoms | Prevention | When It Breaks |
+|------|----------|------------|----------------|
+| `canonicalKey` over the policy per lookup | Cache hit slower than a walk | Per-policy memoised key (const WeakMap), size cap and refusal | Realistic trees and app-wide caches |
+| Shared sub-policy keyed at each occurrence | Key length x3 per sharing level | Same memo; depth-20 shared-policy test | Hoisted policies reused in `allOf([x,x,x])` |
+| Extra allocation in `evaluateRules` | Composite benches slower | Free determined path; `ab.sh` A/B | Composite workloads in `Evaluate.bench.ts` |
+| Context-value churn from an inline subject (F7) | Whole guarded subtree re-renders on each parent render | Stable holder plus `Equal.equals` | Any app passing an inline subject |
+| Sliding queue smaller than a backlog | Backlog start or `synced` lost | Capacity at least the server log capacity; bound the live half only | Backlog larger than reader capacity in one chunk |
+
+## Security Mistakes
+
+| Mistake | Risk | Prevention |
+|---------|------|------------|
+| Undetermined deny falls through to a later permit | Fail-open (F1) | Three-valued rule decided once; `not` unchanged per ADR-QD-020 |
+| Seed served after a subject change or logout | Wrong subject sees an allow (F3) | Spend on id mismatch and defined -> `undefined`; refuse at `hydrate` |
+| Unknown `effect`/`scope` read as the permissive value | Fail-open (F4) | Normalise toward Deny/Resource in all readers |
+| Cache keyed by identity hash | Stale allow after in-place mutation; hash-flood DoS (F2) | Snapshot string key, native `Map` |
+| Silent audit record loss when staging is shed | Missing evidence | Always one reported outcome; `Lost` is a reported state |
+
+## "Looks Done But Isn't" Checklist
+
+- [ ] **F1:** Per-outcome table exists for every leaf tag and is tested for evaluate, toPredicate and explain; order-permutation property passes; `not(unknown)` still true; trace and wire bytes unchanged (or a recorded wire decision).
+- [ ] **F1:** Docs prose (website, README, spec models) and explanation golden strings updated; ADR-QD-023 amended, not contradicted.
+- [ ] **F2:** `SharedComputation` no longer uses `HashMap`; refusal path counted and tested; hit-path cost measured with `ab.sh`, not one `pnpm bench`.
+- [ ] **F3:** Seed not served on X->Y, X->`undefined`, or X->Y->X; still served for `undefined`->X at mount; INV-QD-022 updated; mutation or equivalent coverage exists for the rule.
+- [ ] **F4:** All effect readers and the scope readers share one normaliser; `explain` does not throw on a non-string effect.
+- [ ] **F5:** Probe bound derived once; `Duration.infinity` behaviour stated; exact-boundary table rows; mutation re-taken on `CircuitBreaker.ts`.
+- [ ] **F6:** Commit goes through the staging breaker; permits released on interruption; 3x3 matrix; breaker-name label on the metric; no record unreported.
+- [ ] **F7:** Equal-by-value compare; no render-phase write; passes under StrictMode, `<Activity>`, SSR; `DECISION_READ_BUDGET` unchanged; the reported child-effect case reads `false`.
+- [ ] **F8:** `strategy: "sliding"` present; prelude cannot be dropped; drops reported; `Source.ts` buffer addressed; BEH-QD-349 order intact.
+- [ ] **Process:** ids from `scripts/next-id.mjs`; spec, invariant, traceability and overview in the same commit; `pnpm check:pr` exit 0; mutation re-taken per touched package; `arch-wave-17` merged at each phase end.
+
+## Pitfall-to-Phase Mapping
+
+Phase numbers are suggestions from the context's order (start at 100); F1+F4 and F5+F6 may share a phase.
+
+| Pitfall | Prevention Phase | Verification |
+|---------|------------------|--------------|
+| 1, 2, 3, 4, 5, 6, 19 (F1) | F1 phase (decision record first) | RED per-outcome tests, agreement properties, concurrent==sequential trace equality, `ab.sh` A/B |
+| 7 (F4) | F4 phase, after F1 | One test per out-of-union value x 3 readers; compiled-predicate agreement |
+| 8, 9 (F2) | F2 phase | In-place-mutation RED test; `SharedComputation.test.ts`; bench A/B; metric-table gate |
+| 10 (F3) | F3 phase | `SeededQuestion.test.ts` graph tests; `QadiProvider.seed.test.tsx` |
+| 11, 12 (F7) | F7 phase, after F3 | Inline-subject rerender test; StrictMode/Activity/SSR tests; `DecisionOutcome` mutation |
+| 13 (F5) | F5 phase, before F6 | `TestClock` flap test; table rows; audit mutation |
+| 14 (F6) | F6 phase | 3x3 matrix; `AuditLostAgreement.test.ts`; `Metrics.test.ts` |
+| 15 (F8) | F8 phase | Sliding-bound test, backlog-larger-than-capacity test, `Source.test.ts` |
+| 16, 17, 18, 20, 21, 22, 23 | Every phase | `pnpm check:pr`; spec gates; merge of `arch-wave-17`; mutation runs |
 
 ## Sources
 
-- `.planning/phases/_WAVE17-CONTEXT.md`, `_SHARED-CONTEXT.md`, `.planning/PROJECT.md` (milestone v1.12 section), `.planning/RETROSPECTIVE.md` (v1.0-v1.11), `.planning/milestones/v1.11-MILESTONE-AUDIT.md`
-- `AGENTS.md` sections 4-9, 13, 15-17 (budgets, tables, dispatch rules, pin rules, named barrels)
-- `scripts/check-house-style.mjs` (budget constants at the lines quoted), `scripts/bench/ab.sh`, `scripts/bench/analyze.mjs`, `scripts/surface-diff.mjs`, `scripts/check-api-surface.mjs`
-- `stryker.config.mjs`, `stryker.devtools.mjs`, `stryker.react.mjs`, `stryker.audit.mjs`; `.planning/milestones/v1.11-phases/QD-90-*/90-BENCH.md`, `90-mutation.mjs`
-- Source read at `866622ef`: `packages/devtools/src/model/{Gates,GatesFeed,DockModel,ConfigurePrologue,DiagnosticsFeed,TimelineFeed,ExternalStore,Remedies}.ts`, `packages/react/src/{HydrationEngine,HydrationEvent,GateWriter,useGate,DeveloperSignals,index}.ts`, `packages/audit/src/{CodecMade,HostBatch,UnwrittenRow,AuditEntry,AuditWriteOutcome,AuditWriteReport,index}.ts`, `packages/core/src/{PortAccess,LeafNeeds,SignatureHistory,SignatureMatch}.ts`, tests named inline
-- Run today: `pnpm circular` (no cycle), a scratch `madge` probe of a two-file `import type` pair (reported as a cycle), shared reservation file (`CCR 491, ADR 212, BEH 835, INV 444`)
+- `.planning/milestones/v1.13-CONTEXT.md`, `.planning/PROJECT.md`, `AGENTS.md` (HIGH).
+- Code read in this worktree: `packages/core/src/{Walk,Predicate,Explanation,ShortCircuit,ScopedLeaf,LeafNeeds,Matcher,Decision,PortKey,DecisionCache,SharedComputation,EvaluationMetrics,DecisionStream,DecisionLog,PortAccess}.ts`; `packages/react/src/{SeededQuestion,RegistryOwner}.ts`, `QadiProvider.tsx`, `useGate.ts`; `packages/audit/src/{CircuitBreaker,AuditDecisionSinkLive,AuditWriteOutcome}.ts`; `packages/devtools/src/model/{Source,Remedies}.ts` (HIGH).
+- Tests and gates cited by name: `Rules.test.ts`, `Predicate.test.ts`, `Evaluate.test.ts`, `Explanation.test.ts`, `DecisionAgreement.test.ts`, `DecisionStream.test.ts`, `Source.test.ts`, `QadiProvider.test.tsx`, `features/features/rules/rules.feature`, `features/step-definitions/PredicateWhenSteps.ts`, `scripts/check-house-style.mjs`, `scripts/bench/analyze.mjs`, `scripts/next-id.mjs`, `stryker.*.mjs` (HIGH).
+- `node_modules/effect@4.1.2` `Stream.toQueue`, `Channel.toQueueArray`, `Queue.make` default strategy (HIGH, read from source).
+- Spec: `spec/decisions/023-combining-algorithms.md`, `spec/decisions/020-decision-history-port.md`, `spec/behaviors/15-rules.md`, `spec/models/09-acl.md`, `spec/invariants.md` INV-QD-022 (HIGH).
+- Failure modes not executed in this research (Pitfalls 2, 3, 11, 12, 14, 15) are MEDIUM until a phase's RED test reproduces them.

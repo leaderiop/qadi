@@ -58,6 +58,20 @@ export interface ReasonChanged {
   readonly after?: string | undefined;
 }
 
+/**
+ * The node kept its verdict; whether its answer could be established changed.
+ *
+ * `before`/`after` are the mark as a boolean, not the `true | undefined` the trace
+ * carries: a node without the mark was established (ADR-QD-214).
+ */
+export interface UndeterminedChanged {
+  readonly _tag: "UndeterminedChanged";
+  readonly path: TracePath;
+  readonly policyTag: Trace["policyTag"];
+  readonly before: boolean;
+  readonly after: boolean;
+}
+
 /** The node's own policy tag changed — a different kind of node sits here now. */
 export interface PolicyTagChanged {
   readonly _tag: "PolicyTagChanged";
@@ -117,6 +131,7 @@ export interface ObligationsChanged {
 export type TraceDifference =
   | VerdictChanged
   | ReasonChanged
+  | UndeterminedChanged
   | PolicyTagChanged
   | LabelChanged
   | ChildCountChanged
@@ -152,6 +167,14 @@ const sameObligationSet = (
   }
   return true;
 };
+
+/**
+ * Whether a node carries the undetermined mark, read as every other reader reads it.
+ *
+ * The mark means something only on a denying node (ADR-QD-214), so a stray mark on
+ * an allowing node is no mark, and two traces differing only there do not differ.
+ */
+const markOf = (t: Trace): boolean => !t.allowed && t.undetermined === true;
 
 /**
  * Every node that differs between two traces, outermost first.
@@ -240,6 +263,17 @@ export const diffTraces = (before: Trace, after: Trace): ReadonlyArray<TraceDiff
         policyTag: b.policyTag,
         before: a.reason,
         after: b.reason,
+      });
+    }
+    // A verdict change already says the node's answer moved; the mark is only
+    // news when the verdict held and the mark alone changed (ADR-QD-214).
+    if (a.allowed === b.allowed && markOf(a) !== markOf(b)) {
+      out.push({
+        _tag: "UndeterminedChanged",
+        path: here(),
+        policyTag: b.policyTag,
+        before: markOf(a),
+        after: markOf(b),
       });
     }
 

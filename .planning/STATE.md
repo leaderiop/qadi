@@ -37,7 +37,7 @@ Last activity: 2026-11-30 — Milestone v1.12 completed and archived
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 771
+- Total plans completed: 891
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -135,6 +135,16 @@ Last activity: 2026-11-30 — Milestone v1.12 completed and archived
 | 97 | 18 | - | - |
 | 98 | 19 | - | - |
 | 99 | 15 | - | - |
+| 100 | 6 | - | - |
+| 101 | 15 | - | - |
+| QD-101.1 | 10 | - | - |
+| 102 | 11 | - | - |
+| 103 | 15 | - | - |
+| 104 | 10 | - | - |
+| 105 | 8 | - | - |
+| 106 | 22 | - | - |
+| 107 | 11 | - | - |
+| 108 | 12 | - | - |
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -800,6 +810,126 @@ Last activity: 2026-11-30 — Milestone v1.12 completed and archived
 | Phase 94 P21 | 6 min | 2 tasks | 1 files |
 | Phase 94 P22 | 45 min | 2 tasks | 3 files |
 | Phase 98 P01 | 20 min | 2 tasks | 2 files |
+| Phase 100 P01 | 40 min | 3 tasks | 10 files |
+| Phase QD-100 P02 | 15min | 2 tasks | 8 files |
+| Phase 100 P03 | 10min | 2 tasks | 3 files |
+| Phase QD-100 P04 | 5min | 2 tasks | 2 files |
+| Phase QD-100 P05 | 25 min | 3 tasks | 10 files |
+| Phase QD-100 P06 | 12min | 2 tasks | 2 files |
+| Phase 101 P01 | 15 min | 3 tasks | 7 files |
+| Phase QD-101 P02 | 15min | 2 tasks | 7 files |
+| Phase QD-101 P03 | 20min | 2 tasks | 5 files |
+| Phase QD-101 P04 | 25 min | 3 tasks | 2 files |
+| Phase QD-101 P05 | 25 min | 2 tasks | 13 files |
+| Phase QD-101 P06 | 12min | 2 tasks | 11 files |
+| Phase QD-101 P07 | 6min | 2 tasks | 11 files |
+| Phase 101 P08 | 20 min | 2 tasks | 10 files |
+| Phase QD-101 P09 | 25 min | 3 tasks | 9 files |
+| Phase QD-101 P10 | 75min | 3 tasks | 8 files |
+| Phase QD-101 P11 | 12 min | 2 tasks | 7 files |
+| Phase 101 P12 | 35 min | 3 tasks | 9 files |
+| Phase QD-101 P13 | 25 min | 2 tasks | 5 files |
+| Phase QD-101 P14 | 25 min | 2 tasks | 9 files |
+| Phase QD-101 P15 | 80min | 3 tasks | 12 files |
+| Phase 101.1 P01 | 12min | 3 tasks | 12 files |
+| Phase QD-101.1 P02 | 15min | 2 tasks | 6 files |
+| Phase QD-101.1 P03 | 25 min | 2 tasks | 3 files |
+| Phase QD-101.1 P04 | 20min | 2 tasks | 7 files |
+| Phase QD-101.1 P05 | 25min | 3 tasks | 12 files |
+| Phase QD-101.1 P06 | 35min | 3 tasks | 8 files |
+| Phase QD-101.1 P07 | 15min | 2 tasks | 3 files |
+| Phase QD-101.1 P08 | 25min | 2 tasks | 9 files |
+| Phase QD-101.1 P09 | 32min | 3 tasks | 10 files |
+| Phase QD-101.1 P10 | 40min | 2 tasks | 1 files |
+| Phase QD-102 P01 | 16min | 3 tasks | 5 files |
+| Phase QD-102 P02 | 25min | 2 tasks | 3 files |
+| Phase QD-102 P03 | 20min | 2 tasks | 8 files |
+| Phase 102 P04 | 30min | 3 tasks | 4 files |
+| Phase QD-102 P05 | 40min | 3 tasks | 9 files |
+| Phase QD-102 P06 | 55min | 2 tasks | 12 files |
+| Phase QD-102 P07 | 100min | 2 tasks | 9 files |
+| Phase QD-102 P08 | 35min | 2 tasks | 4 files |
+| Phase QD-102 P09 | 8min | 2 tasks | 3 files |
+| Phase QD-102 P10 | 70min | 2 tasks | 7 files |
+| Phase QD-102 P11 | 40min | 2 tasks | 1 files |
+| Phase QD-103 P01 | 8min | 2 tasks | 3 files |
+| Phase QD-103 P02 | 12min | 3 tasks | 4 files |
+| Phase QD-103 P03 | 12min | 2 tasks | 6 files |
+| Phase QD-103 P04 | 12min | 2 tasks | 3 files |
+| Phase QD-103 P05 | 8min | 2 tasks | 3 files |
+| Phase QD-103 P07 | 5min | 2 tasks | 2 files |
+| Phase QD-103 P06 | 12min | 2 tasks | 6 files |
+| Phase QD-103 P08 | 12min | 2 tasks | 5 files |
+| Phase QD-103 P09 | 20min | 2 tasks | 1 files |
+| Phase QD-103 P10 | 25min | 2 tasks | 5 files |
+| Phase QD-103 P11 | 15min | 2 tasks | 4 files |
+| Phase QD-103 P12 | 20min | 3 tasks | 8 files |
+| Phase QD-103 P13 | 8 min | 2 tasks | 5 files |
+| Phase QD-103 P14 | 10min | 2 tasks | 6 files |
+| Phase QD-103 P15 | 25min | 3 tasks | 4 files |
+| Phase QD-104 P01 | 15min | 2 tasks | 3 files |
+| Phase QD-104 P02 | 25min | 3 tasks | 3 files |
+| Phase QD-104 P03 | 20min | 2 tasks | 7 files |
+| Phase QD-104 P04 | 25min | 1 tasks | 5 files |
+| Phase QD-104 P06 | 20min | 2 tasks | 6 files |
+| Phase QD-104 P05 | 10min | 2 tasks | 2 files |
+| Phase QD-104 P07 | 25min | 2 tasks | 5 files |
+| Phase QD-104 P08 | 8min | 2 tasks | 3 files |
+| Phase QD-104 P09 | 15min | 2 tasks | 4 files |
+| Phase QD-104 P10 | 25min | 2 tasks | 2 files |
+| Phase QD-105 P01 | 10min | 2 tasks | 3 files |
+| Phase QD-105 P02 | 12min | 3 tasks | 6 files |
+| Phase QD-105 P03 | 10min | 2 tasks | 3 files |
+| Phase QD-105 P04 | 20min | 3 tasks | 7 files |
+| Phase QD-105 P05 | 15min | 3 tasks | 3 files |
+| Phase QD-105 P06 | 20min | 2 tasks | 4 files |
+| Phase QD-105 P07 | 15min | 2 tasks | 4 files |
+| Phase QD-105 P08 | 20min | 2 tasks | 1 files |
+| Phase QD-106 P01 | 10min | 2 tasks | 3 files |
+| Phase QD-106 P02 | 8 min | 2 tasks | 2 files |
+| Phase QD-106 P03 | 12min | 2 tasks | 8 files |
+| Phase QD-106 P04 | 15min | 2 tasks | 8 files |
+| Phase QD-106 P05 | 12 min | 2 tasks | 8 files |
+| Phase QD-106 P06 | 12min | 3 tasks | 9 files |
+| Phase QD-106 P07 | 25min | 3 tasks | 3 files |
+| Phase QD-106 P08 | 25min | 3 tasks | 8 files |
+| Phase QD-106 P10 | 15min | 2 tasks | 5 files |
+| Phase QD-106 P09 | 25min | 3 tasks | 6 files |
+| Phase QD-106 P11 | 20 min | 2 tasks | 4 files |
+| Phase QD-106 P12 | 40min | 2 tasks | 1 files |
+| Phase QD-106 P13 | 10 min | 1 tasks | 2 files |
+| Phase QD-106 P14 | 20min | 3 tasks | 9 files |
+| Phase QD-106 P15 | 25min | 3 tasks | 13 files |
+| Phase QD-106 P16 | 20min | 3 tasks | 6 files |
+| Phase QD-106 P17 | 10min | 3 tasks | 1 files |
+| Phase QD-106 P18 | 10min | 2 tasks | 7 files |
+| Phase QD-106 P19 | 8min | 2 tasks | 4 files |
+| Phase QD-106 P20 | 30min | 3 tasks | 5 files |
+| Phase QD-106 P21 | 15min | 3 tasks | 4 files |
+| Phase QD-106 P22 | 35 min | 3 tasks | 1 files |
+| Phase QD-107 P01 | 15min | 2 tasks | 3 files |
+| Phase QD-107 P02 | 12min | 3 tasks | 2 files |
+| Phase QD-107 P03 | 10min | 2 tasks | 5 files |
+| Phase QD-107 P04 | 8min | 2 tasks | 2 files |
+| Phase QD-107 P05 | 15min | 3 tasks | 5 files |
+| Phase QD-107 P06 | 12min | 2 tasks | 1 files |
+| Phase QD-107 P07 | 8min | 2 tasks | 4 files |
+| Phase QD-107 P08 | 25 min | 2 tasks | 1 files |
+| Phase QD-107 P09 | 20min | 2 tasks | 6 files |
+| Phase QD-107 P10 | 25 min | 2 tasks | 5 files |
+| Phase QD-107 P11 | 45 min | 3 tasks | 3 files |
+| Phase QD-108 P01 | 25 min | 2 tasks | 3 files |
+| Phase QD-108 P02 | 20 min | 3 tasks | 5 files |
+| Phase QD-108 P03 | 25 min | 2 tasks | 7 files |
+| Phase QD-108 P04 | 20 min | 3 tasks | 3 files |
+| Phase QD-108 P05 | 40 min | 3 tasks | 8 files |
+| Phase QD-108 P06 | 25 min | 2 tasks | 1 files |
+| Phase QD-108 P07 | 10 min | 2 tasks | 3 files |
+| Phase QD-108 P08 | 40 min | 3 tasks | 4 files |
+| Phase QD-108 P09 | 35 min | 2 tasks | 7 files |
+| Phase QD-108 P10 | 15 min | 2 tasks | 1 files |
+| Phase QD-108 P11 | 55 min | 3 tasks | 6 files |
+| Phase QD-108 P12 | 30 min | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -1437,9 +1567,113 @@ Last activity: 2026-11-30 — Milestone v1.12 completed and archived
 - [Phase 94]: 94-20: the mutation close scored 100% over the seven audit files with nothing open and all eight moved static mutants Killed; no kill commit was needed, and the two STAGING_ONLY mutants are cited by the plain test Staged: staging only, with no word after it was seen to fail on each (decided autonomously)
 - [Phase 94]: 94-21: coverage close holds 100 on all four metrics over 21 audit files, the seven close files fully covered; no reconcile commit, the earlier-phase ledger matched the landed commits (decided autonomously)
 - [Phase 94]: Plan 22 close: two defects the close found (a phase-relative phrase in an added spec line; the stray rule unable to explain a commit touching a path outside .planning/) fixed in their own commits d9432b71 and 79bd974c with STRAY_EXPLAINED entries, check:pr re-run on the corrected tree (decided autonomously)
+- [Phase 100]: Stryker for the phase runs with --ignorePatterns .claude (linked-worktree symlinks break the sandbox copy); the close must use the same flag. Rejected: editing stryker config or removing the symlinks.
+- [Phase 100]: Row-by-row agreement generator draws rule effects half members, half out-of-union values; rejected a flat constantFrom that starves Permit/Deny rows.
+- [Phase QD-100]: effectiveEffect is public and isRuleEffect package-private; AlignedNode.effect carries the evaluated effect (ADR-QD-213, decided autonomously; rejected: a table-based effectiveEffect, Schema.is on the walk)
+- [Phase 100]: 100-03: isResourceScoped is scope !== Any (out-of-union scope reads as Resource); isHistoryScope is a separate membership test read only by explain; rejected a table normaliser for the scope test
+- [Phase QD-100]: 100-05: BEH-QD-836 reserved and unused; the closed-union rule amends BEH-QD-111/092/141/319 rather than adding a behaviour (decided autonomously; rejected: minting a behaviour with no requirement of its own)
+- [Phase QD-100]: 100-05: ADR-QD-213 records the hasNotActed consequence of reading an out-of-union scope as Resource as accepted; PortAccess.ts line-339 comment left stale for v1.12
+- [Phase QD-100]: 100-06: effectText reads effectiveEffect's result in both arms so no raw effect is lower-cased (rejected: explaining the guarded lower-casing away)
+- [Phase 101]: D-26 generators: fast-check extending policyArbitrary (draws: answers), not effect/Arbitrary: Arbitrary.schema is not a fast-check arbitrary and draws no port answers
+- [Phase 101]: RED explain describe holds three tests all red on the base; the no-deny-row negative case is folded into a test that first asserts the sentence, since alone it passes on the base
+- [Phase QD-101]: ADR-QD-214 records the table, the Trace.undetermined mark, combining, wire version 3 reading [2, 3] and the Judged toPredicate pass before any source edit; ADR-QD-023 and ADR-QD-020 (no Document Control table) take dated amendments without a revision bump
+- [Phase QD-101]: 101-03: denyMarked is deny's shape plus the key (a spread), so an established node never carries an own undetermined key; rejected restating deny's eight keys
+- [Phase QD-101]: 101-04: an undetermined Deny row applies in the rules walk like an applying Deny (same stop points); an undetermined Permit row never applies and is remembered by lowest index so a refusal it could have beaten is marked
+- [Phase QD-101]: 101-05: one wire struct reads version as Schema.Literals(WIRE_VERSIONS); no per-version struct and no per-version mark check, a version-2 record carrying a mark is read as written (rejected: a second TraceSchema without the field)
+- [Phase QD-101]: 101-05: retained version-2 goldens are checked against the writer through asV3 and only four version-3 fixtures are hand-written (rejected: duplicating all eight V2 literals)
+- [Phase QD-101]: 101-06: hydration PAYLOAD_VERSION is 3 and read alone; versions 2, 4 and none refused as UnsupportedPayloadVersion (a payload is written and read by the same release). Rejected: keeping 2 readable.
+- [Phase QD-101]: 101-07: UndeterminedChanged fires only when the verdict held and the mark alone differs; an Allow claim over a marked root is the existing Verdict disagreement (no new DecisionDisagreement member); the oracle render change travels with Decision.ts in one commit (decided autonomously)
+- [Phase 101]: 101-08: the mark is tested through AccessDenied's own schema; the http wire body is AccessDeniedPublic and stays trace-free (rejected: widening the body to carry the trace)
+- [Phase QD-101]: 101-09: the Simplify (allowed, undetermined) property draws a weighted mix (tables over open leaves wrapped in the shapes simplify rewrites, half the worlds with relationship and history unanswered) because the plain generator marked only 128 of 800 samples; no counterexample, Simplify.ts unedited (D-22). The inspector reads the trace mark, never the reason, and NodeStatus stays closed.
+- [Phase QD-101]: 101-10: an absent reference translates to a presence-guarded formula, never a constant False, so a row with no key stays admitted (D-23); the constant-False RED expectation was amended with the owner's approval. Rejected: constant False for an absent reference.
+- [Phase QD-101]: 101-11: each reworded wire/payload requirement keeps its previous text in an Amended-in-CCR-QD-493 note; spec/overview.md revised once per task (autonomous)
+- [Phase 101]: 101-12: ADR-QD-214's response-body line corrected (AccessDenied class schema carries the mark; the body is AccessDeniedPublic, so no HTTP body carries it) with an amended note at Revision 1.1
+- [Phase 101]: 101-12: INV-QD-446 and BEH-QD-837..839 written under the reserved ids; INV-QD-024 restated; all eight named invariants needed an amendment
+- [Phase QD-101]: 101-13: the core changeset says the AccessDenied class schema carries the mark and the @qadi/http body (AccessDeniedPublic) stays trace-free, following ADR-QD-214 rev 1.1 over the plan's older wording — the response body is AccessDeniedPublic and carries no trace; the plan text predates the amendment
+- [Phase QD-101]: 101-14: the upgrade guide restores the old reading with one permitWhen(not(...))-shaped row (101-13's form), and states the hydration payload as version 3 only and the sink wire as 3 written, 2 and 3 read
+- [Phase QD-101]: 101-15: two equivalent-mutant groups were removed with the code that held them (a shared denial helper in Walk.ts, a redundant Permit filter in Predicate.ts) rather than waived; the mutation close was re-run on the final source tree
+- [Phase 101.1]: Plan 01: generator floors sit well under the fixed-seed counts; the mutation base of eight core files is recorded at 5d6f7d80 before any test, bench or source change
+- [Phase QD-101.1]: ADR-QD-215: Not over a marked denial denies marked; composites carry inner ReferenceAbsent/Incomparable out; VERDICT_UNDETERMINED lives in Compare.ts; no policy spelling restores unknown-means-allow
+- [Phase QD-101.1]: 101.1-03: the over-approximation property's floor for a Not over an open question is 100 of 600 samples (220 measured with assertions skipped)
+- [Phase QD-101.1]: 101.1-04: the verdict half of the undetermined fact is VERDICT_UNDETERMINED in Compare.ts, read by the composite arms and spread into LEAF_UNDETERMINED; composites carry inner ReferenceAbsent/Incomparable out, inner ValueAbsent reads NotHeld
+- [Phase QD-101.1]: 101.1-05: Not carries a marked child as a marked denial (negated policy could not be established); toPredicate Negation is { holds: and([negate(holds), negate(cannot)]), cannot }; Simplify unchanged (INV-QD-024 property passes)
+- [Phase QD-101.1]: Plan 06: BEH-QD-840 (negation) and BEH-QD-841 (composite) written; hasNotActed is not named as a way to say 'unknown means allow' (it refuses under Unknown, INV-QD-014); the reading is expressed only by answering the question
+- [Phase QD-101.1]: 101.1-07: no note claims any spelling (not, permitWhen(not), hasNotActed) restores 'unknown means allow'; the rewrites are wiring the port or comparing the field directly
+- [Phase QD-101.1]: [101.1-08] hasNotActed stays its own variant; reason restated: its trace and reason name the negative question, not(hasActed(e)) refuses under an unwired store too
+- [Phase QD-101.1]: A mutant no input can tell apart (an extra read past an array's end) is killed by counting the reads a composite makes, never by a re-recorded base or a Stryker disable
+- [Phase QD-101.1]: 101.1-10: the plan's pathspec 'packages/*/src' selects no file; the close scans use 'packages/*/src/*' (caught by the non-empty guard)
+- [Phase QD-102]: QUESTION_KEY_BOUND is 65536 (ten times the larger of 348 in cached tests and 4689 in the bench, next power of two, at the ceiling)
+- [Phase QD-102]: Storage shape is two-level, by the fixed rule (Ccomp-Ctwo 436.9 ns over the 429.2 ns line); decided autonomously, margin inside the bench timer resolution
+- [Phase QD-102]: Phase ids reserved: ADR-QD-216, CCR-QD-495, INV-QD-447, INV-QD-448, BEH-QD-842, BEH-QD-843, BEH-QD-844
+- [Phase QD-102]: 102-02: the collision regression reads a counting getter on the resource id (33 reads at 16 stored, 129 at 64 on the base); no clock is read
+- [Phase QD-102]: ADR-QD-216 states the two-level storage shape per the spike rule (436.9 ns vs 429.2 ns line; 7.7 ns margin inside timer resolution) and is amended if the A/B of record does not hold it
+- [Phase 102]: questionKey lives in Question.ts (no import cycle), and its final bound check is by construction: each part is walked with what the earlier parts left
+- [Phase 102]: walkKey charges a container's key names as the walk reads each child, so an overflow names the key that tipped the budget
+- [Phase QD-102]: 102-05: two-level store built as 102-BENCH decided; SharedComputation hooks cached/settle optional with a per-ask memory so DecisionCache has no dead hook
+- [Phase QD-102]: 102-05: questionKey and questionKeyParts share policyKeyOf/restKeyOf/joinKey; Result.flatMap rebuilds a failure so a remembered refusal stays one object only through Result.map
+- [Phase QD-102]: 102-06: A/B of record failed twice (run 1: 7 of 10 workloads over +5%, worst +59.7%; run 2 after remedy 1's success-only encoder: 3 of 10, worst +44.5%); CKEY-04 stays pending, plan 102-07 continues
+- [Phase QD-102]: 102-06: remedy 1's encoder answers only a success within the bound and sends every refusal and unowned shape to the plain walk, so no refusal or path changes (decided autonomously)
+- [Phase QD-102]: 102-07: widened the key encoder to arrays and nested objects (32-container cap, then the plain walk); Run 3 still failed the gate; the owner accepted the measured cost, ADR-QD-216 rev 1.1, CKEY-04 ticked (decided by the owner 2026-11-28)
+- [Phase QD-102]: 102-08: the spec states the owner-accepted per-workload cost by reference to ADR-QD-216 (i.1) and the widened encoder as one text written two ways; BEH-QD-166 and INV-QD-379 name a native Set of handles as the eviction order
+- [Phase QD-102]: Plan 09: the website and changeset state the accepted per-lookup cost as plain behaviour
+- [Phase QD-102]: 102-10: the first mutation close fell below the base in three files; closed by pinning the encoder through a plain-walk seam and exact room accounting plus tests, never by a disable comment or a re-recorded base
+- [Phase QD-102]: 102-11: the owner-directed no-node-builtin-import rule (ee6a446a) is recorded as an in-phase gate change, not a budget move; the shipped encoder's cost was not re-measured after plan 10's restructure
+- [Phase QD-102]: review fixes: WR-01/WR-02 documented, not built (no refusal metric, no policy freezing); IN-01..04 fixed; IN-05 skipped (decided autonomously)
+- [Phase QD-103]: Reserved ids ADR-QD-217, CCR-QD-496, BEH-QD-845 (no INV); SeededQuestion.ts mutation base 91.94
+- [Phase QD-103]: Row (f) asserts the re-check count as a delta, and row (b) uses a real 30 ms turn, not TestClock (idle removal is a real macrotask)
+- [Phase QD-103]: ADR-QD-217 records the seed standing (Unclaimed/Held/Spent), the id comparison, the subscribed read and the owner-approved liveness-order expectation before any source edit
+- [Phase QD-103]: 103-07: website paragraph links ADR-QD-217 in the form the page uses for ADR-QD-017; decided autonomously
+- [Phase QD-103]: INV-QD-022's read half sits in a second Enforcement paragraph beside the existing one; BEH-QD-152's reporting rule is a second requirement block
+- [Phase QD-103]: Close of SeededQuestion.ts 93.55 against base 91.94; floor of SeedStanding.ts 29 killed, none open; no killing test needed
+- [Phase QD-103]: The AX-08 scan treats spec ids (ADR, INV, BEH, CCR) as allowed; only decision, requirement, plan and phase ids are refused
+- [Phase QD-103]: 103-10: gap base measures QadiAtoms.ts only (89.47 on the untouched tree); SeededQuestion.ts is held to its phase close, SeedStanding.ts and SubjectAtom.ts to a zero-open floor; ADR-QD-217 1.3 restores the literal rule (SubjectsHeld record), decided by the owner 2026-11-28
+- [Phase QD-103]: 103-11: the provider red rows share one local helper, changedWhileNoGateIsMounted(between, strict); the flipped row is the owner's 'Make it literal' (2026-11-28).
+- [Phase QD-103]: 103-12: the subject atom records every subject a registry holds (WeakMap per registry, written at every write and build); read spends a seed from it
+- [Phase QD-103]: 103-13: the rows of the fold, spend test and composition left the rule code (SeedStanding.ts, SubjectAtom.ts) at 100% with no open mutant; SubjectAtom.ts joins the permanent react mutation gate
+- [Phase QD-103]: The gap's first check:pr failed on a 30 s timeout of an untouched pglite test under machine load; rerun unchanged, green
+- [Phase QD-104]: Ids reserved for the phase: ADR-QD-218 (A), CCR-QD-497 (C), BEH-QD-846 (B); no INV
+- [Phase QD-104]: ADR-QD-218 records the pending mapping before code; CCR-QD-497 opened; ADR-QD-017/093/195 carry dated notes
+- [Phase QD-104]: 104-04: the marker is the waiting constructor called only in DecisionOutcome.ts; DECISION_READ_BUDGET for it 2 to 3 with AGENTS.md section 13, same commit
+- [Phase QD-104]: 104-06: useDecisionSuspense reads the asked subject's own evaluation while a subject change is pending (asked-subject-evaluation, decided autonomously); where React cannot commit until the reader resolves (transition over a revealed boundary, boundary above the provider) it resolves with the new subject's decision
+- [Phase QD-104]: 104-05: SUBJ-02 and SUBJ-03 marked complete: every surface and StrictMode, Activity, SSR and inline-subject case is pinned and green
+- [Phase QD-104]: 104-10: the AX-08 match in spec/README.md's rewritten Change History cell is old history, shown by identical token multisets at base and head; not a finding
+- [Phase QD-105]: CCR-QD-498 reserved (CCR only); mutation base of CircuitBreaker.ts 85.29 and AuditDecisionSinkLive.ts 100 recorded at 0cda2bd8
+- [Phase QD-105]: ADR-QD-158 amended to Rev 1.5 (claimed-window rule, bound stated once by the sink), no new ADR; CCR-QD-498 opened
+- [Phase QD-105]: 105-04: the claimed half-open window is resetTimeoutMillis + probeBoundMillis; a claim at the unclaimed limit is lost
+- [Phase QD-105]: 105-06: D-11 read as text added in place; every existing line of BEH-QD-251, BEH-QD-379 and INV-QD-052 kept
+- [Phase QD-105]: 105-08: the AX-08 id scan's one match is the spec/README.md Change History cell, proven old text by identical token multisets at base and head
+- [Phase QD-106]: 106-01: ids reserved ADR-QD-219, CCR-QD-499; AuditPortReply.ts (no mutant under ignoreStatic) scores 100 over zero mutants via NO_MUTANT_OK in 106-mutation.mjs
+- [Phase QD-106]: 106-02: the staging regressions settle-check through fiber.pollUnsafe() after ten yields with the clock still, so a hung store fails by assertion, never a vitest timeout
+- [Phase QD-106]: ADR-QD-219 written before code: staging runs under a second instance of the one breaker, one permit per store call, shed variants closed; CCR-QD-499 opened
+- [Phase QD-106]: Held is built on Latch (open/await), not Deferred: nobody needs a carried value
+- [Phase QD-106]: A breaker is told its transitions metric (required option); trail and staging metrics are separate declarations
+- [Phase QD-106]: 106-07: a design-forced row moves the assertion, not the fixture, when a never-failing staging store would stop the test testing a staging timeout
+- [Phase QD-106]: 106-08: the shed scene (sendTarget) is written once in driveExit.ts and both leaf harnesses call it; the class (b) lost-agreement edits landed with the harness commit because LEAVES is keyed by LeafPath
+- [Phase QD-106]: A statement the shipped sink falsified is restated in the spec even when the plan did not list it (BEH-QD-379, BEH-QD-251's lost-entry requirement, the overview), each under its own amendment note
+- [Phase QD-106]: 106-11: mutation close measured with the base's invocation; no file fell, 71 mutants on 191 added lines all killed or ignored, Task 2 not needed
+- [Phase QD-106]: 106-12: the AX-08 scan's literal count of 2 is two re-rendered old-text lines (a Change History cell, an overview row), proven by equal token multisets at base and head; not rewritten
+- [Phase QD-106]: 106-13: the default-threshold hung-commit regression reads only outcomes, call counts and the settled check, so it needs no edit after the fix.
+- [Phase QD-106]: Plan 106-14: stage and commit each run under a breaker of their own (D-19); the commit runs after the trail permit is released; commit-leg regression moved as owner-approved.
+- [Phase QD-106]: 106-15: the harness opens the commit breaker with a record whose commit fails, sent before the target; no held write, no spec field overridden
+- [Phase QD-106]: Phase 106 re-closed after the gap closure: six scans clean on the three-breaker code, no id added in the gap range, eight review findings addressed, pnpm check:pr exit 0 at 7aa0608e
+- [Phase QD-107]: Ids reserved once each: ADR-QD-220, INV-QD-449, CCR-QD-500; mutation base DecisionStream.ts 97.22, Source.ts 100
+- [Phase QD-107]: 107-02: every options object naming capacity is a const variable, so the test commit type-checks on the base
+- [Phase QD-107]: ADR-QD-220: a decision stream reader bounds its live half by capacity, never its prelude; timeout interrupts only a waiting pull (uninterruptibleMask + restore)
+- [Phase QD-107]: 107-05: Task 2 owner decision not reached; inventory had only the design-forced options pin
+- [Phase QD-107]: 107-06: all seventeen edge and holdEarly rows passed against the plan 05 reader first time; no source fix
+- [Phase QD-107]: Gate 14's consumer builds its five live frames from five real evaluations: a record whose id differs from its decision's is refused on decode
+- [Phase QD-107]: 107-10: seven first-pass survivors killed with tests (refusal reasons, zero syncTimeout, release by collection); three argued equivalent in 107-mutation-equivalent.json
+- [Phase QD-108]: 108-01: ids reserved ADR-QD-221, BEH-QD-847, INV-QD-450, CCR-QD-501; mutation base of six files recorded at phase_base f630e3a0 (all 100)
+- [Phase QD-108]: Plan 108-02: lying Set/Map iterate through a hand-rolled next/return iterator so a host return() on an unstarted iterator is counted; a claim chain of depth N has N levels
+- [Phase QD-108]: Plan 05: slot tally runs at the limit (no fallback needed); hold ignores non-positive counts so a NaN length cannot disable it
+- [Phase QD-108]: 108-08: the signature fixture keys only the subject and resource pair, so its over-bound row sets the subject id, not signerRole
+- [Phase QD-108]: ADR-QD-221 revised once more (1.1): planning-local markers removed, Related links to BEH-QD-847 and INV-QD-450; no decision changed
+- [Phase QD-108]: 108-11: Orchestrator decision (autonomous run): change-code for the three PortKey.ts mutants that no input could tell from the code; toLength keeps a '|| 0' NaN floor because a NaN length would poison the slot tally
+- [Phase QD-108]: 108-12: the close paragraph states the three mutants first argued equivalent were removed by changing the code, so the phase holds no argued equivalent
 
 ### Pending Todos
 
+- v1.13: Phases 100-107 (numbered from 100 because 92-99 are v1.12's on `arch-wave-17`; never touch that worktree), serial in numeric order unless the owner reorders for the v1.12 rebase (low-conflict first: 100, 101, 102, 105, 107, then 103, 104, 106 after rebasing onto v1.12; hard edges 100 before 101, 105 before 106, 103 before 104 soft). First reserved ids ADR-QD-213, CCR-QD-492, INV-QD-445, BEH-QD-836 (Phase 100 starts from them); every later phase reserves its own with `node scripts/next-id.mjs` at its start. Phases 101 (`@qadi/core` minor) and 106 (`@qadi/audit` minor) are **Breaking**, each with an upgrade-guide entry. Every phase is a live defect or fail-open and opens with a regression test seen RED on its phase base (failing text recorded). Owner decision 2026-11-27: in a Deny row `ValueAbsent` and `NoneOnFile` mean the rule does not apply; only relationship `Unknown`, acted `Unknown`, `ReferenceAbsent` and `Incomparable` refuse. Research flags: 101 decision record plus a `toPredicate` spike before code; 102 bench (`ab.sh`) first; 105 pick design A or B at discuss; 106 commit-leg and metric design at discuss; 107 a RED prelude test decides sliding-only vs the pull-based fallback. `research/SUMMARY.md` "Corrections to v1.13-CONTEXT.md" overrides the context file. `stryker.react.mjs` does not mutate `SeededQuestion.ts` (Phase 103). Evidence: `.planning/milestones/v1.13-CONTEXT.md`, `.planning/research/`.
 - v1.10: strictly serial, 81 then 82 through 84; ids reserved (ADR-QD-194 to 197, CCR-QD-473 to 476, BEH-QD-741 to 760, INV-QD-407 to 414), never run `node scripts/next-id.mjs`. Phases 81 (`@qadi/devtools`) and 82 (`@qadi/react`) are live defects, each opening with a regression test seen RED on its phase base; Phase 81's first plan commits the `DockModel.ts` and `ExternalStore.ts` Stryker baselines alone and records how the archived `79-`/`80-pinned-check.mjs` run from a scratch copy; Phase 82 needs a pre-plan spike first (`/gsd-plan-phase --research-phase 82`); Phase 83 is Breaking only if `Diagnostics.questions` is removed; Phase 84 has no defect, so it opens on green characterisations. Every grey area is decided autonomously at its discuss step (`_WAVE15-CONTEXT.md`, `research/SUMMARY.md`).
 - v1.9: strictly serial, 77 then 78 through 80; ids reserved (ADR-QD-190 to 193, CCR-QD-469 to 472, BEH-QD-721 to 740, INV-QD-399 to 406), never run `node scripts/next-id.mjs`. Phase 77 (`@qadi/audit`, live defect, **Breaking**) opens with a RED regression test written without `as` on its phase base, and needs a pre-plan probe first (`/gsd-plan-phase --research-phase 77`: the brand form's `Equal`/`Hash`/`JSON.stringify`, and the whole-archive writer inputs `entries`, `now`, `keyMaterial`). Phase 78 (`TimelineStore.resize`) is standard, no research. Phase 79 (**Breaking**, `@qadi/devtools`) opens with a first-render characterisation test, plain and under StrictMode, and needs a render-sequence spike first (`/gsd-plan-phase --research-phase 79`); 78 hard-precedes 79. Phase 80 (`LensSession`, `instrument`) is standard, no research; its tab-switch persistence and `instrument` removal are decided once at the discuss step. Soft edge 79 to 80 (`DockModel.ts`, `DevtoolsDock.tsx`); the milestone close re-verifies 77 to 79. Evidence: `.planning/phases/_WAVE14-CONTEXT.md` and `.planning/research/`.
 - v1.8: Phases 69, 70 and 71 are live defects, each opening with a regression test seen RED on its phase base; Phase 70 asks its payload-path question at the discuss step; Phase 75 opens on a human checkpoint (the outcome key and whether the old keys stay; visible to tracers; `@qadi/core` changeset); Phase 76 is speculative and may end in a recorded rejection (ADR-QD-189 and CCR-QD-468, no code change); strictly serial, 69 then 70 through 76; ids reserved (ADR-QD-182 to 189, CCR-QD-461 to 468, BEH-QD-681 to 720, INV-QD-383 to 398), never run `node scripts/next-id.mjs`; soft edges 70 to 71 (`HydrationEngine.ts`), 71 to 73 (`GateRegistry.ts`), 72 to 74 (`DockModel.test.ts`). Evidence: `.planning/phases/_WAVE13-CONTEXT.md`.
@@ -1453,6 +1687,10 @@ Last activity: 2026-11-30 — Milestone v1.12 completed and archived
 
 ### Blockers/Concerns
 
+- [Phase 102] Port request keys walk host values with no budget: a proxied array claiming length 2^32−1 aborts the process (V8 OOM). Pre-existing; owner decided 2026-11-28 to add it to v1.13 as Phase 108.
+- [Phase 102] The snapshot key's cost was not re-measured after plan 10's encoder restructure; the owner accepted Run 3's measured cost (ADR-QD-216 Rev 1.1).
+- [Phase 104] Pre-existing: a test title outside the phase still carries a planning id, `(D-04)` in `packages/react/test/GateWriter.useGates.test.tsx:146` (added 2026-11-09); for the milestone audit.
+- [Phase 102] Review (102-REVIEW-DISPOSITION.md): 0 critical; WR-01/WR-02 documented (d561c028, 5cc0e8ff); IN-01..04 fixed (0e9f3a8b, 4ecc7b25, f91ca918, c413f992); IN-05 skipped.
 - [CI] The Node 26 matrix leg exceeds the 60-min `timeout-minutes` during mutation on a full `pnpm check` (seen at c807b64 and 127d6fa); release PRs will hit it.
 - [Host] `pnpm example` needs sudo on this Fedora host (`playwright install --with-deps`). Route that works: the literal `pnpm check:pr` in a rootless podman Ubuntu Playwright container (`mcr.microsoft.com/playwright:v1.65.0-noble`), or CI.
 - [Host] Run vitest from the repo root with `--project <pkg>`; running inside a package dir fails at collection.
@@ -1518,6 +1756,7 @@ Last activity: 2026-11-30 — Milestone v1.12 completed and archived
 - v1.10 roadmap created 2026-11-24: Phases 81-84, one per review candidate (ARCH-128 to ARCH-131), strictly serial (decision D2); 27 of 27 requirements mapped (20 phase-specific, 7 cross-cutting WX-01 to WX-07 on every phase); research flag on 82
 - v1.11 roadmap created 2026-11-25: Phases 85-91, one per review candidate (ARCH-132 to ARCH-138), strictly serial (decision D4); 41 of 41 requirements mapped (34 phase-specific, 7 cross-cutting WX-01 to WX-07 on every phase); research flags (spike or research as plan 1) on 87, 90 and 91
 - v1.12 roadmap created 2026-11-27: Phases 92-99, one per review candidate (ARCH-139 to ARCH-146), strictly serial (decision D3); 47 of 47 requirements mapped (40 phase-specific, 7 cross-cutting WX-01 to WX-07 on every phase); Phase 97 Breaking (`@qadi/core`); research flags on 92, 93, 95 and 97 (characterisation first) and 98 (benchmark spike first; a recorded rejection is an acceptable outcome); 94 and 96 standard patterns
+- v1.13 roadmap created 2026-11-27: Phases 100-107, one per audit finding (F4, F1, F2, F3, F7, F5, F6, F8), serial in that order; 43 of 43 requirements mapped (35 phase-specific, 8 cross-cutting AX-01 to AX-08 on every phase); runs in parallel with v1.12 in the `audit-fixes` worktree
 
 ## Deferred Items
 
@@ -1527,6 +1766,13 @@ Acknowledged at the v1.2 close (2026-11-12, `audit-open acknowledge`; closeout_t
 |----------|-------|------|--------------|
 | deferred_items | 24 | `spec/behaviors/29-devtools-simulator.md` carries BEH-QD-219..221 twice (pre-existing) | v1.2, 2026-11-12 |
 | deferred_items | 24 | `spec/traceability.md` behaviour 29 names `model/Sources.ts`; the module is `Source.ts` (pre-existing) | v1.2, 2026-11-12 |
+
+Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after re-verification; disclosure only, not `audit-open acknowledge`):
+
+| Category | Phase | Item | Recorded |
+|----------|-------|------|----------|
+| stale_verification (resolved) | 100, 101, 102, 103, 105, 106, 107 | VERIFICATION.md digests went stale through later v1.13 phases; all seven re-verified at `f45e938a`, passed | v1.13, 2026-11-29 |
+| verification_override | 108 | A proxy's fabricated `ownKeys` list is not bounded (AR-108-02, ADR-QD-221) | v1.13, 2026-11-29 |
 
 ## Session Continuity
 

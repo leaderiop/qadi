@@ -1,0 +1,733 @@
+{
+  "close_head": "1a746e3bd0a4ea0c52f9efd60ec134805bffa05e",
+  "files": {
+    "packages/audit/src/CircuitBreaker.ts": {
+      "added": [
+        2,
+        3,
+        4,
+        102,
+        103,
+        104,
+        105,
+        106,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        398,
+        399,
+        400,
+        421,
+        422,
+        446,
+        451,
+        452,
+        453,
+        454,
+        455,
+        456,
+        457,
+        458,
+        459,
+        460,
+        461,
+        462,
+        463,
+        464,
+        465,
+        466,
+        467,
+        468,
+        469,
+        470,
+        471,
+        472,
+        473,
+        474,
+        479,
+        480,
+        482,
+        483,
+        484,
+        485,
+        524
+      ],
+      "mutants": [
+        {
+          "id": "411",
+          "status": "Ignored",
+          "line": 446
+        },
+        {
+          "id": "412",
+          "status": "Ignored",
+          "line": 446
+        },
+        {
+          "id": "414",
+          "status": "Ignored",
+          "line": 459
+        },
+        {
+          "id": "415",
+          "status": "Ignored",
+          "line": 459
+        },
+        {
+          "id": "416",
+          "status": "Ignored",
+          "line": 460
+        },
+        {
+          "id": "417",
+          "status": "Ignored",
+          "line": 470
+        },
+        {
+          "id": "418",
+          "status": "Ignored",
+          "line": 470
+        },
+        {
+          "id": "419",
+          "status": "Ignored",
+          "line": 471
+        },
+        {
+          "id": "420",
+          "status": "Ignored",
+          "line": 482
+        },
+        {
+          "id": "432",
+          "status": "Killed",
+          "line": 524
+        },
+        {
+          "id": "433",
+          "status": "Killed",
+          "line": 524
+        },
+        {
+          "id": "431",
+          "status": "Killed",
+          "line": 524
+        }
+      ]
+    },
+    "packages/audit/src/AuditDecisionSinkLive.ts": {
+      "added": [
+        2,
+        37,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        52,
+        53,
+        54,
+        56,
+        57,
+        67,
+        68,
+        86,
+        87,
+        88,
+        89,
+        95,
+        96,
+        97,
+        98,
+        133,
+        134,
+        135,
+        140,
+        141,
+        144,
+        145,
+        146,
+        147,
+        148,
+        149,
+        150,
+        151,
+        152,
+        153,
+        156,
+        157,
+        158,
+        163,
+        164,
+        168,
+        189,
+        192,
+        193,
+        194,
+        197,
+        198,
+        199,
+        200,
+        201,
+        202,
+        203,
+        204,
+        205,
+        206,
+        207,
+        208,
+        209,
+        210,
+        211,
+        212,
+        213,
+        239,
+        240,
+        241,
+        242,
+        243,
+        244,
+        245,
+        246,
+        247,
+        248,
+        249,
+        250,
+        251,
+        252,
+        253,
+        254,
+        255,
+        256,
+        257,
+        258,
+        259,
+        260,
+        261,
+        262,
+        263,
+        264,
+        265,
+        266,
+        267,
+        268,
+        270,
+        271,
+        272,
+        273,
+        274,
+        275,
+        276,
+        277,
+        278,
+        279,
+        280,
+        281,
+        282,
+        283,
+        284,
+        285,
+        288,
+        289,
+        290,
+        300,
+        301,
+        302,
+        303,
+        304,
+        305,
+        306,
+        307,
+        308,
+        309,
+        310,
+        311,
+        312,
+        313,
+        314,
+        315,
+        320,
+        321,
+        322,
+        323,
+        324,
+        327,
+        328,
+        329
+      ],
+      "mutants": [
+        {
+          "id": "3",
+          "status": "Ignored",
+          "line": 163
+        },
+        {
+          "id": "4",
+          "status": "Ignored",
+          "line": 164
+        },
+        {
+          "id": "17",
+          "status": "Killed",
+          "line": 206
+        },
+        {
+          "id": "16",
+          "status": "Killed",
+          "line": 204
+        },
+        {
+          "id": "10",
+          "status": "Killed",
+          "line": 194
+        },
+        {
+          "id": "15",
+          "status": "Killed",
+          "line": 199
+        },
+        {
+          "id": "18",
+          "status": "Killed",
+          "line": 207
+        },
+        {
+          "id": "20",
+          "status": "Killed",
+          "line": 210
+        },
+        {
+          "id": "19",
+          "status": "Killed",
+          "line": 208
+        },
+        {
+          "id": "21",
+          "status": "Killed",
+          "line": 210
+        },
+        {
+          "id": "31",
+          "status": "Killed",
+          "line": 243
+        },
+        {
+          "id": "32",
+          "status": "Killed",
+          "line": 248
+        },
+        {
+          "id": "33",
+          "status": "Killed",
+          "line": 250
+        },
+        {
+          "id": "36",
+          "status": "Killed",
+          "line": 253
+        },
+        {
+          "id": "35",
+          "status": "Killed",
+          "line": 252
+        },
+        {
+          "id": "39",
+          "status": "Killed",
+          "line": 270
+        },
+        {
+          "id": "40",
+          "status": "Killed",
+          "line": 271
+        },
+        {
+          "id": "41",
+          "status": "Killed",
+          "line": 272
+        },
+        {
+          "id": "42",
+          "status": "Killed",
+          "line": 273
+        },
+        {
+          "id": "43",
+          "status": "Killed",
+          "line": 275
+        },
+        {
+          "id": "47",
+          "status": "Killed",
+          "line": 281
+        },
+        {
+          "id": "44",
+          "status": "Killed",
+          "line": 276
+        },
+        {
+          "id": "45",
+          "status": "Killed",
+          "line": 277
+        },
+        {
+          "id": "46",
+          "status": "Killed",
+          "line": 278
+        },
+        {
+          "id": "34",
+          "status": "Killed",
+          "line": 251
+        },
+        {
+          "id": "48",
+          "status": "Killed",
+          "line": 281
+        },
+        {
+          "id": "49",
+          "status": "Killed",
+          "line": 300
+        },
+        {
+          "id": "50",
+          "status": "Killed",
+          "line": 306
+        },
+        {
+          "id": "51",
+          "status": "Killed",
+          "line": 307
+        },
+        {
+          "id": "37",
+          "status": "Killed",
+          "line": 255
+        },
+        {
+          "id": "52",
+          "status": "Killed",
+          "line": 307
+        },
+        {
+          "id": "57",
+          "status": "Killed",
+          "line": 312
+        },
+        {
+          "id": "53",
+          "status": "Killed",
+          "line": 308
+        },
+        {
+          "id": "54",
+          "status": "Killed",
+          "line": 309
+        },
+        {
+          "id": "56",
+          "status": "Killed",
+          "line": 312
+        },
+        {
+          "id": "55",
+          "status": "Killed",
+          "line": 311
+        },
+        {
+          "id": "61",
+          "status": "Killed",
+          "line": 327
+        },
+        {
+          "id": "62",
+          "status": "Killed",
+          "line": 328
+        }
+      ]
+    },
+    "packages/audit/src/AuditWriteOutcome.ts": {
+      "added": [
+        10,
+        15,
+        33,
+        34,
+        35,
+        39,
+        40,
+        41,
+        46,
+        49,
+        63,
+        64,
+        70
+      ],
+      "mutants": []
+    },
+    "packages/audit/src/UnwrittenRow.ts": {
+      "added": [
+        6,
+        8,
+        16,
+        23,
+        27,
+        28,
+        40
+      ],
+      "mutants": [
+        {
+          "id": "516",
+          "status": "Ignored",
+          "line": 40
+        },
+        {
+          "id": "517",
+          "status": "Killed",
+          "line": 40
+        }
+      ]
+    },
+    "packages/audit/src/AuditWriteReport.ts": {
+      "added": [
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        78,
+        84,
+        85,
+        86,
+        116,
+        120,
+        121,
+        130,
+        139,
+        188,
+        189,
+        190,
+        191,
+        192,
+        193,
+        194,
+        213,
+        214,
+        215,
+        216,
+        224,
+        225,
+        236,
+        241
+      ],
+      "mutants": [
+        {
+          "id": "95",
+          "status": "Ignored",
+          "line": 78
+        },
+        {
+          "id": "99",
+          "status": "Ignored",
+          "line": 85
+        },
+        {
+          "id": "100",
+          "status": "Ignored",
+          "line": 86
+        },
+        {
+          "id": "122",
+          "status": "Ignored",
+          "line": 116
+        },
+        {
+          "id": "134",
+          "status": "Ignored",
+          "line": 120
+        },
+        {
+          "id": "152",
+          "status": "Ignored",
+          "line": 130
+        },
+        {
+          "id": "169",
+          "status": "Ignored",
+          "line": 139
+        },
+        {
+          "id": "224",
+          "status": "Ignored",
+          "line": 224
+        },
+        {
+          "id": "225",
+          "status": "Ignored",
+          "line": 224
+        },
+        {
+          "id": "226",
+          "status": "Ignored",
+          "line": 225
+        },
+        {
+          "id": "227",
+          "status": "Ignored",
+          "line": 225
+        },
+        {
+          "id": "239",
+          "status": "Ignored",
+          "line": 236
+        },
+        {
+          "id": "240",
+          "status": "Ignored",
+          "line": 236
+        },
+        {
+          "id": "241",
+          "status": "Ignored",
+          "line": 236
+        },
+        {
+          "id": "249",
+          "status": "Ignored",
+          "line": 241
+        },
+        {
+          "id": "250",
+          "status": "Ignored",
+          "line": 241
+        },
+        {
+          "id": "251",
+          "status": "Ignored",
+          "line": 241
+        },
+        {
+          "id": "124",
+          "status": "Killed",
+          "line": 116
+        },
+        {
+          "id": "123",
+          "status": "Killed",
+          "line": 116
+        },
+        {
+          "id": "136",
+          "status": "Killed",
+          "line": 121
+        },
+        {
+          "id": "137",
+          "status": "Killed",
+          "line": 121
+        },
+        {
+          "id": "135",
+          "status": "Killed",
+          "line": 121
+        },
+        {
+          "id": "138",
+          "status": "Killed",
+          "line": 121
+        },
+        {
+          "id": "139",
+          "status": "Killed",
+          "line": 121
+        },
+        {
+          "id": "153",
+          "status": "Killed",
+          "line": 130
+        },
+        {
+          "id": "154",
+          "status": "Killed",
+          "line": 130
+        },
+        {
+          "id": "155",
+          "status": "Killed",
+          "line": 130
+        },
+        {
+          "id": "171",
+          "status": "Killed",
+          "line": 139
+        },
+        {
+          "id": "170",
+          "status": "Killed",
+          "line": 139
+        },
+        {
+          "id": "172",
+          "status": "Killed",
+          "line": 139
+        }
+      ]
+    },
+    "packages/audit/src/AuditPortReply.ts": {
+      "added": [
+        3,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        53,
+        54
+      ],
+      "mutants": []
+    },
+    "packages/audit/src/AuditPortReplyInterpreter.ts": {
+      "added": [
+        31,
+        32,
+        33,
+        34,
+        35
+      ],
+      "mutants": [
+        {
+          "id": "80",
+          "status": "Ignored",
+          "line": 31
+        },
+        {
+          "id": "82",
+          "status": "Ignored",
+          "line": 32
+        },
+        {
+          "id": "81",
+          "status": "Killed",
+          "line": 31
+        },
+        {
+          "id": "83",
+          "status": "Killed",
+          "line": 33
+        }
+      ]
+    }
+  }
+}

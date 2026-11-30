@@ -124,7 +124,7 @@ describe("dehydrateDecisions", () => {
     expect(payload.subjectId).toBe("u1");
     expect(payload.entries).toHaveLength(1);
     const { decision } = first(payload.entries);
-    expect(payload.version).toBe(2);
+    expect(payload.version).toBe(3);
     expect(decision._tag).toBe("Allow");
     expect(decision._tag === "Allow" && decision.visibleFields).toEqual(["id", "title"]);
     expect(decision._tag === "Allow" && decision.obligations.map((o) => o.id)).toEqual([
@@ -352,7 +352,7 @@ describe("hydrateDecisions", () => {
     const seeded = hydrateDecisions(
       atoms,
       {
-        version: 2,
+        version: 3,
         subjectId: "u1",
         entries: [{ policy: { _tag: "NotAPolicy" }, decision: { _tag: "Allow", evaluationId: "e", durationMillis: 0, obligations: [], disclosure: { _tag: "Withheld" } } }],
       },
@@ -373,7 +373,7 @@ describe("hydrateDecisions", () => {
     ).policy;
     const dehydrated = JSON.parse(
       JSON.stringify({
-        version: 2,
+        version: 3,
         subjectId: "u1",
         entries: [
           {
@@ -393,7 +393,7 @@ describe("hydrateDecisions", () => {
     ).policy;
     const dehydrated = JSON.parse(
       JSON.stringify({
-        version: 2,
+        version: 3,
         subjectId: "u1",
         entries: [
           {
@@ -413,7 +413,7 @@ describe("hydrateDecisions", () => {
     ).policy;
     const dehydrated = JSON.parse(
       JSON.stringify({
-        version: 2,
+        version: 3,
         subjectId: "u1",
         entries: [
           {
@@ -439,7 +439,7 @@ describe("hydrateDecisions", () => {
     ).policy;
     const dehydrated = JSON.parse(
       JSON.stringify({
-        version: 2,
+        version: 3,
         subjectId: "u1",
         entries: [
           {
@@ -466,7 +466,7 @@ describe("hydrateDecisions", () => {
     ).policy;
     const dehydrated = JSON.parse(
       JSON.stringify({
-        version: 2,
+        version: 3,
         subjectId: "u1",
         entries: [
           {
@@ -489,7 +489,7 @@ describe("hydrateDecisions", () => {
   // instead of being refused as undecodable.
   it("refuses a policy carrying an excess, unrecognized field rather than silently accepting it", () => {
     const dehydrated: DehydratedDecisions = {
-      version: 2,
+      version: 3,
       subjectId: "u1",
       entries: [
         {
@@ -519,7 +519,7 @@ describe("hydrateDecisions", () => {
     for (let i = 0; i < MAX_DECODE_DEPTH + 10; i++) policy = { _tag: "Not", policy };
 
     const dehydrated: DehydratedDecisions = {
-      version: 2,
+      version: 3,
       subjectId: "u1",
       entries: [{ policy, decision: { _tag: "Allow", evaluationId: "e", durationMillis: 0, obligations: [], disclosure: { _tag: "Withheld" } } }],
     };
@@ -539,7 +539,7 @@ describe("hydrateDecisions", () => {
     for (let i = 0; i < 4; i++) policy = { _tag: "Not", policy };
 
     const dehydrated: DehydratedDecisions = {
-      version: 2,
+      version: 3,
       subjectId: "u1",
       entries: [{ policy, decision: { _tag: "Allow", evaluationId: "e", durationMillis: 0, obligations: [], disclosure: { _tag: "Withheld" } } }],
     };
@@ -715,7 +715,7 @@ describe("hydrateDecisions", () => {
     // resource and its trace and reason withheld has to yield a well-formed
     // decision rather than one with `undefined` where a reason belongs.
     const minimal: DehydratedDecisions = {
-      version: 2,
+      version: 3,
       subjectId: "u1",
       entries: [
         {
@@ -751,13 +751,13 @@ describe("hydrateDecisions", () => {
     registry.dispose();
   });
 
-  it("drops a hand-crafted allow missing its obligations, which version 2 requires", () => {
+  it("drops a hand-crafted allow missing its obligations, which version 3 requires", () => {
     // The payload format before `version` made `obligations` optional; 0.11.0
-    // reads version 2 only (ADR-QD-078), where an allow names its obligations,
+    // reads version 3 only (ADR-QD-078), where an allow names its obligations,
     // even when there are none, so a missing list is a malformed entry.
     const minimal = JSON.parse(
       JSON.stringify({
-        version: 2,
+        version: 3,
         subjectId: "u1",
         entries: [
           {

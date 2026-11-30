@@ -37,35 +37,42 @@ export type SinkRecordTag = typeof DECISION_RECORD_TAG | typeof OBLIGATION_RECOR
 
 /**
  * The record-wire version `encodeSinkRecord` writes, stated once (ADR-QD-096,
- * ADR-QD-151).
+ * ADR-QD-151, ADR-QD-214).
  *
  * The schema literals, the encoder, {@link WIRE_VERSIONS} and {@link WireVersion}
  * derive from it, so retyping the version is one edit. `as const` because a bare
- * `= 2` widens to `number` in the encoder's spread. Exported and declared in this
+ * `= 3` widens to `number` in the encoder's spread. Exported and declared in this
  * leaf because {@link DecodeRefusal}'s `supported` lives here and this leaf cannot
  * import `SinkCodec.ts` (ADR-QD-037); the barrel's `export *` makes it public.
+ *
+ * Version 3 added one optional trace field, `undetermined` (ADR-QD-214): ADR-QD-096's
+ * rule for the future says a change to the trace content needs a new version, so a
+ * strict older reader refuses a marked record by its version rather than by an excess key.
  */
-export const WIRE_VERSION = 2 as const;
+export const WIRE_VERSION = 3 as const;
 
 /**
- * Every wire version `decodeSinkRecord` reads: version 2, and only it.
+ * Every wire version `decodeSinkRecord` reads: version 2 and version 3.
  *
- * The read set, a separate idea from the write version {@link WIRE_VERSION}:
- * today it is that one version, and a reader that keeps an older version lists it
- * here beside a schema for it (ADR-QD-151).
+ * The read set, a separate idea from the write version {@link WIRE_VERSION}: a reader
+ * that keeps an older version lists it here beside a schema for it (ADR-QD-151).
+ * Version 2 stays because a retained audit row of that version must not be stranded
+ * (ADR-QD-214); the one struct reads both, since a version-2 trace is a version-3
+ * trace with no mark.
  */
-export const WIRE_VERSIONS = [WIRE_VERSION] as const;
+export const WIRE_VERSIONS = [2, WIRE_VERSION] as const;
 
 /**
  * A version of the record wire that `decodeSinkRecord` reads (ADR-QD-096).
  *
- * Version 2 carries `version: 2` and a decision's outcome as one tagged value.
- * It is the only one: version 1 — spelled by the absence of a `version` key,
- * the outcome as two optional fields `decided`/`failed`, written by every
- * `@qadi/core` before 0.10 — was read until 0.11.0 and is now refused as
- * `UnsupportedVersion` (ADR-QD-096's 2026-10-06 amendment). Derived from
- * {@link WIRE_VERSIONS}, so it is `2` while the read set is `[2]`, and kept
- * because {@link DecodeRefusal}'s `UnsupportedVersion.supported` reports it.
+ * Both carry a decision's outcome as one tagged value. Version 3 added the trace's
+ * optional `undetermined` mark (ADR-QD-214); a version-2 trace carries none, so it
+ * reads as established. Version 1 — spelled by the absence of a `version` key, the
+ * outcome as two optional fields `decided`/`failed`, written by every `@qadi/core`
+ * before 0.10 — was read until 0.11.0 and is refused as `UnsupportedVersion`
+ * (ADR-QD-096's 2026-10-06 amendment, ADR-QD-151). Derived from
+ * {@link WIRE_VERSIONS}, so it is `2 | 3`, and kept because {@link DecodeRefusal}'s
+ * `UnsupportedVersion.supported` reports it.
  *
  * Declared here rather than in `SinkCodec.ts` because {@link DecodeRefusal}
  * names it, and this leaf cannot import `SinkCodec.ts` (ADR-QD-037).
@@ -81,7 +88,7 @@ export type WireVersion = (typeof WIRE_VERSIONS)[number];
  * - `TooDeep`: the input nests deeper than `maxDepth`; refused before the
  *   schema recurses into it.
  * - `Malformed`: the input is not a record of the version it claims — not a
- *   JSON object at all, or a `version: 2` record whose content does not match
+ *   JSON object at all, or a record of a read version whose content does not match
  *   (an unknown `_tag`, a typo inside the embedded policy, a field of the wrong
  *   type).
  * - `UnsupportedVersion`: the input is an object whose `version` is not one

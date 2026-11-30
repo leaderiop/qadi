@@ -1,0 +1,16 @@
+{
+  "close_head": "c90185344a3b9a1696496b0662aca12c2912844e",
+  "files": {
+    "packages/react/src/SeedStanding.ts": {
+      "Killed": 30,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 9,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    }
+  }
+}

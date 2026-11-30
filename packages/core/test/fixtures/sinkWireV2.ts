@@ -1,13 +1,15 @@
 /**
- * Version-2 decision-record bytes, as literals (ADR-QD-096): the one wire
- * version this library writes and, since 0.11.0, the only one it reads.
+ * Version-2 decision-record bytes, as literals (ADR-QD-096): the retained read
+ * fixtures since wire version 3 (ADR-QD-214), no longer the version written.
  *
  * Version 2 carries `version: 2` on both envelope members and a decision's
  * outcome as one tagged value, `outcome: { _tag: "Decided", decision } |
- * { _tag: "Failed", error }`. Hand-written from the ADR and the version-1
- * fixtures that 0.10 kept (removed with the version-1 reader in 0.11.0), not
- * captured from the encoder, so the encoder is checked against them rather
- * than the other way round.
+ * { _tag: "Failed", error }`. Its trace has no `undetermined` mark, so a version-2
+ * record reads as established and re-encodes as version 3 with only the version
+ * changed (`sinkWireV3.ts`). A stored row of this version must still decode.
+ * Hand-written from the ADR and the version-1 fixtures that 0.10 kept (removed
+ * with the version-1 reader in 0.11.0), not captured from the encoder, so the
+ * encoder is checked against them rather than the other way round.
  */
 
 /** An `Allow` with `visibleFields` and an obligation. */

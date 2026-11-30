@@ -77,8 +77,7 @@ const matrix: ReadonlyArray<MatrixRow> = [
     name: "a record that is undefined",
     input: { record: undefined },
     refusal: malformed(
-      'Expected { readonly "_tag": "Decision", readonly "version": 2, ... } | ' +
-        '{ readonly "_tag": "Obligations", readonly "version": 2, ... }',
+      'Expected { readonly "_tag": "Decision", ... } | { readonly "_tag": "Obligations", ... }',
     ),
   },
   {

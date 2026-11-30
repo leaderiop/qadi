@@ -42,8 +42,8 @@
  *
  * **The seam for the wire's shape.** How the outcome is carried and the wire
  * version check live behind `decodeSinkRecord`, so they change in this module
- * and nowhere else. One version is read and written: version 2 (ADR-QD-096;
- * the version-1 reader was removed in 0.11.0).
+ * and nowhere else. Version 3 is written and versions 2 and 3 are read (ADR-QD-096,
+ * ADR-QD-214; the version-1 reader was removed in 0.11.0).
  *
  * **A stored record's envelope** ({@link StoredRecordJson}, ARCH-11). A decision
  * log's reader — `/__decisions`'s frames, `/__decisions/backlog`'s elements —
@@ -124,7 +124,7 @@ const EvaluationErrorSchema = Schema.Union([
 ]);
 
 // ---------------------------------------------------------------------------
-// Version 2 (ADR-QD-096) — the only version read or written since 0.11.0
+// Versions 2 and 3 (ADR-QD-096, ADR-QD-214) — version 3 written, both read
 // ---------------------------------------------------------------------------
 
 /**
@@ -140,35 +140,44 @@ const OutcomeWire = Schema.Union([
 type OutcomeWire = typeof OutcomeWire.Type;
 
 /**
- * A version-2 decision's fields, in the order they are written: the envelope
+ * A decision's fields on the wire, in the order they are written: the envelope
  * `_tag` and `version`, the record's own fields (`SinkRecordFields.ts`, which also
  * documents `at`'s finiteness) and the outcome as the wire carries it.
+ *
+ * `version` reads every {@link WIRE_VERSIONS} member and the encoder writes
+ * {@link WIRE_VERSION}. One struct serves both versions with no per-version check: a
+ * version-3 trace differs from a version-2 one only by the optional `undetermined`
+ * mark, so a version-2 record has no mark and reads as established. A version-2
+ * record that did carry the mark (no released writer produced one) is read as
+ * written: the trace schema is one, and a per-version check would refuse a row
+ * for a field the schema already reads.
  */
-const decisionV2Fields = {
+const decisionWireFields = {
   _tag: Schema.Literal(DECISION_RECORD_TAG),
-  version: Schema.Literal(WIRE_VERSION),
+  version: Schema.Literals(WIRE_VERSIONS),
   ...decisionRecordFields.fields,
   outcome: OutcomeWire,
 };
 
-/** A version-2 obligation record's fields, in the order they are written. */
-const obligationsV2Fields = {
+/** An obligation record's fields on the wire, in the order they are written. */
+const obligationsWireFields = {
   _tag: Schema.Literal(OBLIGATION_RECORD_TAG),
-  version: Schema.Literal(WIRE_VERSION),
+  version: Schema.Literals(WIRE_VERSIONS),
   ...obligationRecordFields.fields,
 };
 
 /**
- * The wire form of a {@link SinkRecord}, version 2: the one wire type.
+ * The wire form of a {@link SinkRecord}, versions 2 and 3: the one wire type.
  *
  * Module-private: callers see only `SinkRecordJson`, its encoded side, and the
- * four operations. Version 2 is the only version this module reads or writes
- * (ADR-QD-096's 2026-10-06 amendment): the version-1 reader, which upgraded
- * pre-0.10 bytes into this type, was removed in 0.11.0.
+ * four operations. Version 3 is the one this module writes and versions 2 and 3
+ * are the ones it reads (ADR-QD-214): the version-1 reader, which upgraded
+ * pre-0.10 bytes into this type, was removed in 0.11.0 (ADR-QD-096's 2026-10-06
+ * amendment).
  */
 const SinkRecordWire = Schema.Union([
-  Schema.Struct(decisionV2Fields),
-  Schema.Struct(obligationsV2Fields),
+  Schema.Struct(decisionWireFields),
+  Schema.Struct(obligationsWireFields),
 ]);
 
 type SinkRecordWire = typeof SinkRecordWire.Type;
@@ -258,7 +267,7 @@ const rebuildOutcome: (
   );
 
 /**
- * Rebuilds a record from an already-validated version-2 wire value.
+ * Rebuilds a record from an already-validated wire value of either read version.
  *
  * **Not a validating step, and module-private for that reason.** It
  * `Match`-matches an already-typed `SinkRecordWire` into the record classes:
@@ -295,13 +304,13 @@ const rebuild: (wire: SinkRecordWire) => Result.Result<SinkRecord, DecisionDisag
   );
 
 /**
- * The encoded form of a record — version-2 bytes: what {@link encodeSinkRecord}
- * writes, what {@link decodeSinkRecord} reads, what an audit row holds and what
- * forwarding's `send` receives.
+ * The encoded form of a record: what {@link encodeSinkRecord} writes (version 3),
+ * what {@link decodeSinkRecord} reads (versions 2 and 3), what an audit row holds
+ * and what forwarding's `send` receives.
  *
- * One version, not a union of them (ADR-QD-096's 2026-10-06 amendment). Until
- * 0.11.0 this was `version-2 | version-1`, because a store kept pre-0.10 rows
- * for good; 0.11.0 reads version 2 only, and a version-1 row is re-encoded with
+ * One struct whose `version` is the read set, not a union of two structs (ADR-QD-214).
+ * Until 0.11.0 this was `version-2 | version-1`, because a store kept pre-0.10 rows
+ * for good; 0.11.0 dropped version 1, and a version-1 row is re-encoded with
  * 0.10.x before upgrading (the documented migration).
  *
  * Derived from the wire schema (ADR-QD-002), never hand-written:
@@ -356,7 +365,7 @@ const preEncodeHazard: (record: SinkRecord) => EncodeRefusal | undefined = Match
   }),
 );
 
-/** The wire schema's encoder, built once. It writes version 2, the one version there is. */
+/** The wire schema's encoder, built once. It writes {@link WIRE_VERSION}. */
 const encodeWire = Schema.encodeResult(SinkRecordWire);
 
 const encodeFailed = (thrown: unknown): EncodeRefusal =>
@@ -365,8 +374,9 @@ const encodeFailed = (thrown: unknown): EncodeRefusal =>
 /**
  * A record as a verified JSON wire value, or the reason it cannot be one.
  *
- * Written as wire version 2 (ADR-QD-096), which every reader since 0.10.0
- * reads; a reader older than 0.10 reads only version 1 and must upgrade.
+ * Written as wire version 3 (ADR-QD-214), which a reader of this release reads
+ * beside version 2; an older reader refuses it as `UnsupportedVersion` by its
+ * version rather than by an excess key (ADR-QD-096).
  *
  * Runs the depth pre-checks, the schema encode (so every resolver error's
  * `cause` crosses through `Schema.Defect()`, ADR-QD-060), and then one walk
@@ -435,8 +445,7 @@ const decoded = (
  *
  * A guard over {@link WIRE_VERSIONS}, the read set, which is a separate idea from
  * {@link WIRE_VERSION}, the version the encoder writes (ADR-QD-151). A `Schema.is`
- * guard because `version` is `unknown`, so `.includes` does not compile, and
- * Stryker's `.some`-to-`.every` mutant is indistinguishable over a one-element set.
+ * guard because `version` is `unknown`, so `.includes` does not compile.
  */
 const isReadVersion = Schema.is(Schema.Literals(WIRE_VERSIONS));
 
@@ -447,7 +456,7 @@ type UnsupportedVersion = Extract<DecodeRefusal, { readonly _tag: "UnsupportedVe
  *
  * It reads the envelope the decoder's `ignore` projection built, so `version` is
  * an own key of a fresh object and a deep unknown key was never in its way
- * (ADR-QD-096, ADR-QD-170). `version: 2` is read; any other value, **or none**,
+ * (ADR-QD-096, ADR-QD-170). Versions 2 and 3 are read; any other value, **or none**,
  * is `UnsupportedVersion` rather than `Malformed` (the same convention ADR-QD-078
  * gives the hydration payload). A value that is not a JSON object passes through
  * unchanged, so the strict decode reports it `Malformed`: it is not a record of

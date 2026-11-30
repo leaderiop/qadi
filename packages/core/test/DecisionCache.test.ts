@@ -4,15 +4,19 @@ import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
+import * as Hash from "effect/Hash";
 import * as Layer from "effect/Layer";
 import * as Metric from "effect/Metric";
 import * as Ref from "effect/Ref";
+import * as Result from "effect/Result";
 import * as Scheduler from "effect/Scheduler";
+import { vi } from "vitest";
 import { AttributeResolver, attributeResolverPort } from "../src/AttributeResolver.ts";
 import type { AuthSubject } from "../src/AuthSubject.ts";
 import { DecisionCache, decisionCacheLayer } from "../src/DecisionCache.ts";
 import { isAllowed } from "../src/Decision.ts";
 import { questionOf } from "../src/Question.ts";
+import { QUESTION_KEY_BOUND, questionKeyParts } from "../src/Question.ts";
 import type { Question } from "../src/Question.ts";
 import { AttributeResolveError } from "../src/Errors.ts";
 import { evaluate } from "../src/Evaluate.ts";
@@ -257,8 +261,8 @@ describe("DecisionCache", () => {
   it.effect("a resource whose keys differ in order is the SAME question", () =>
     Effect.gen(function* () {
       // It used to miss, and that was defended as the safe direction of a
-      // stringified key. The key is now the struct itself, compared with
-      // Effect's structural `Equal`/`Hash`, so property order is not a
+      // stringified key. The key is now `canonicalKey`'s text of the question,
+      // which writes an object's keys sorted, so property order is not a
       // property of the question and this hits.
       const calls: Array<string> = [];
       yield* Effect.gen(function* () {
@@ -313,15 +317,13 @@ describe("DecisionCache", () => {
         // `HashSet`. It is not: `AuthSubject.roles`/`.permissions` are the
         // built-in JS `Set` (`ReadonlySet<RoleName>` / `ReadonlySet<PermissionKey>`).
         // What actually makes two subjects with equal-content grants the same
-        // cache key is that the installed `effect@4.0.0-rc.116`'s `Equal`/`Hash`
-        // special-case `instanceof Set` and fold its elements order-independently
-        // (checked 2026-09-19; re-check on the next `effect` bump) — verified
-        // directly here, not assumed, since a naive audit of "is this a
-        // HashSet?" would answer "no" and wrongly conclude this degrades to
-        // reference equality (a cache-miss-only failure mode, but still a
-        // wrong diagnosis worth pinning against regressing either way: if a
-        // future Effect version stops special-casing built-in `Set`, this
-        // test starts failing where it used to pass, not silently degrading).
+        // cache key is that `canonicalKey` writes a built-in `Set`'s members
+        // sorted, so two `Set` objects with one content have one text. A naive
+        // audit of "is this a HashSet?" would answer "no" and wrongly conclude
+        // this degrades to reference equality (a cache-miss-only failure mode,
+        // but still a wrong diagnosis worth pinning against regressing either
+        // way: if the key stopped writing a `Set` by its content, this test
+        // starts failing where it used to pass, not silently degrading).
         const calls: Array<string> = [];
         // Two independently-built subjects: same content, but `makeSubject`
         // allocates a fresh `Set` on every call, so `roles`/`permissions` are
@@ -357,9 +359,9 @@ describe("DecisionCache", () => {
   it.effect("the same subject still hits, so the cache still caches", () =>
     Effect.gen(function* () {
       // The control. Keying on the whole subject would be worthless if two
-      // requests carrying equal subjects missed — `AuthSubject` compares
-      // structurally, grants included (Effect treats built-in `Set`
-      // structurally too — see the dedicated test above), so a subject
+      // requests carrying equal subjects missed — the key covers the subject's
+      // content, grants included (a built-in `Set` is keyed by its members —
+      // see the dedicated test above), so a subject
       // rebuilt per request from the same token is the same key.
       //
       // The resolver has to be reachable from THIS layer, not an outer one:
@@ -1051,8 +1053,8 @@ describe("DecisionCache", () => {
   describe("capacity", () => {
     it.effect("rejects a negative capacity rather than retaining nothing", () =>
       Effect.gen(function* () {
-        // Unguarded, a negative capacity asks `Chunk.splitAt` to evict more
-        // entries than the cache holds, which it reads as all of them: a cache
+        // Unguarded, a negative capacity would leave eviction running while
+        // more than `capacity` entries are held, which is every entry: a cache
         // that retains nothing, not a small one.
         const exit = yield* Effect.exit(
           evaluate(needsLookup).pipe(
@@ -1074,9 +1076,9 @@ describe("DecisionCache", () => {
 
     it.effect("rejects a NaN capacity rather than silently disabling eviction", () =>
       Effect.gen(function* () {
-        // Unguarded, a NaN capacity makes the eviction count NaN, which
-        // `Chunk.splitAt` reads as zero: eviction a silent no-op, "bounded" in
-        // name only.
+        // Unguarded, a NaN capacity makes every comparison of the entries held
+        // against it false, so the eviction loop would evict every entry as it
+        // settled, a cache that retains nothing.
         const exit = yield* Effect.exit(
           evaluate(needsLookup).pipe(
             Effect.provide(
@@ -1219,7 +1221,7 @@ describe("DecisionCache", () => {
     /**
      * ARCH-45 I5. A joiner that checks `entries` (a miss), is preempted, and then
      * finds the owner finished (`entries[K]` set, `inFlight[K]` gone) used to claim
-     * `K` afresh: `K` walked twice, appended to `insertionOrder` twice, and a
+     * `K` afresh: `K` walked twice, entered in the eviction order twice, and a
      * later pop of the stale copy evicted a freshly walked `K`. The fix makes
      * hit check, join and claim one synchronous step.
      *
@@ -1643,4 +1645,476 @@ describe("DecisionCache", () => {
         );
       }),
   );
+});
+
+describe("an object changed in place is a new question at the next lookup (ADR-QD-216)", () => {
+  // The cache is keyed on the question as it stood at the lookup. A resource or a
+  // subject the caller keeps and edits is the same object the second time and a
+  // different question, so an answer stored for the first state is not the second's.
+  const alice = subjectWith({ id: "u-1" });
+
+  it.effect("a resource changed in place after an allow is checked again", () =>
+    Effect.gen(function* () {
+      const policy = P.hasResourceAttribute("ownerId", M.eq(M.subjectId()));
+      const doc: Record<string, unknown> = { id: "d1", ownerId: alice.id };
+
+      const [before, after] = yield* Effect.gen(function* () {
+        const first = yield* evaluate(policy, { resource: doc });
+        doc.ownerId = "u-2";
+        const second = yield* evaluate(policy, { resource: doc });
+        return [first, second] as const;
+      }).pipe(Effect.provide(Layer.mergeAll(testLayer(alice), decisionCacheLayer())));
+
+      assert.isTrue(isAllowed(before));
+      assert.isFalse(isAllowed(after));
+    }));
+
+  it.effect("a reused subject whose attributes object changes in place is checked again", () =>
+    Effect.gen(function* () {
+      const policy = P.hasAttribute("tier", M.eq(M.literal("gold")));
+      const attributes: { tier: string } = { tier: "gold" };
+      const subject: AuthSubject = { ...alice, attributes };
+
+      const [before, after] = yield* Effect.gen(function* () {
+        const first = yield* evaluate(policy);
+        attributes.tier = "silver";
+        const second = yield* evaluate(policy);
+        return [first, second] as const;
+      }).pipe(Effect.provide(Layer.mergeAll(testLayer(subject), decisionCacheLayer())));
+
+      assert.isTrue(isAllowed(before));
+      assert.isFalse(isAllowed(after));
+    }));
+
+  it.effect("a subject whose roles set gains a role in place is checked again", () =>
+    Effect.gen(function* () {
+      const policy = P.hasRole("admin");
+      const roles = new Set<P.RoleName>();
+      const subject: AuthSubject = { ...alice, roles };
+
+      const [before, after] = yield* Effect.gen(function* () {
+        const first = yield* evaluate(policy);
+        roles.add(P.makeRoleName("admin"));
+        const second = yield* evaluate(policy);
+        return [first, second] as const;
+      }).pipe(Effect.provide(Layer.mergeAll(testLayer(subject), decisionCacheLayer())));
+
+      assert.isFalse(isAllowed(before));
+      assert.isTrue(isAllowed(after));
+    }));
+});
+
+describe("colliding keys do not make a lookup compare stored questions (ADR-QD-216)", () => {
+  /**
+   * `"aA"` and `"FF"` have one `Hash.string`, and a concatenation of either keeps it, so
+   * every id built from `blocks` of them hashes alike: 2^blocks distinct ids, one bucket.
+   */
+  const collidingIds = (blocks: number): ReadonlyArray<string> => {
+    let ids: ReadonlyArray<string> = [""];
+    for (let i = 0; i < blocks; i++) ids = ids.flatMap((id) => [`${id}aA`, `${id}FF`]);
+    return ids;
+  };
+
+  /** A resource whose `id` counts each read, so a lookup's work is a number and not a time. */
+  const countingResource = (id: string, reads: { count: number }): Record<string, unknown> => ({
+    get id() {
+      reads.count += 1;
+      return id;
+    },
+  });
+
+  it.effect("the reads one further colliding lookup makes do not grow with the stored questions", () =>
+    Effect.gen(function* () {
+      const ids = collidingIds(7);
+      assert.strictEqual(new Set(ids).size, ids.length, "the ids must be distinct");
+      assert.strictEqual(
+        new Set(ids.map((id) => Hash.hash({ id }))).size,
+        1,
+        "the fixture's ids must share one hash, or there is no collision to scan",
+      );
+
+      const policy = P.hasRole("admin");
+      const subject = subjectWith({ id: "u-1" });
+      const readsAfterStoring = (stored: number) =>
+        Effect.gen(function* () {
+          const reads = { count: 0 };
+          for (const id of ids.slice(0, stored)) {
+            yield* evaluate(policy, { resource: countingResource(id, reads) });
+          }
+          const cache = yield* DecisionCache;
+          assert.strictEqual(yield* cache.size, stored, "every stored question is its own entry");
+          reads.count = 0;
+          yield* evaluate(policy, { resource: countingResource(ids[stored] ?? "", reads) });
+          return reads.count;
+        }).pipe(Effect.provide(Layer.mergeAll(testLayer(subject), decisionCacheLayer())));
+
+      const small = yield* readsAfterStoring(16);
+      const large = yield* readsAfterStoring(64);
+      assert.strictEqual(
+        large,
+        small,
+        `one lookup read the id ${small} times beside 16 stored questions and ${large} beside 64`,
+      );
+    }));
+});
+
+describe("a question the key cannot read is walked unshared and reported as a miss (ADR-QD-216)", () => {
+  const needsLookup = P.hasAttribute("clearance", M.gte(1));
+  const alice = subjectWith({ id: "u-1" });
+
+  const counting = (calls: Array<string>) =>
+    Layer.succeed(AttributeResolver, {
+      resolve: (id: string, attribute: string) =>
+        Effect.sync(() => {
+          calls.push(`${id}:${attribute}`);
+          return 5;
+        }),
+    });
+
+  it.effect("two resources holding different boxed numbers are two questions", () =>
+    Effect.gen(function* () {
+      const calls: Array<string> = [];
+      yield* Effect.gen(function* () {
+        yield* evaluate(needsLookup, { resource: { n: new Number(1) } });
+        yield* evaluate(needsLookup, { resource: { n: new Number(2) } });
+      }).pipe(
+        Effect.provide(
+          Layer.mergeAll(testLayer(alice, { AttributeResolver: counting(calls) }), decisionCacheLayer()),
+        ),
+      );
+
+      assert.deepStrictEqual(calls, ["u-1:clearance", "u-1:clearance"]);
+    }));
+
+  it.effect("a refused question asked twice at once is walked twice, each reported as a miss", () =>
+    Effect.gen(function* () {
+      const invocations = yield* Ref.make(0);
+      const gate = yield* Deferred.make<void>();
+      const held = Layer.succeed(AttributeResolver, {
+        resolve: () =>
+          Ref.update(invocations, (n) => n + 1).pipe(
+            Effect.flatMap(() => Deferred.await(gate)),
+            Effect.as(5),
+          ),
+      });
+      const question = questionOf(alice, needsLookup, { resource: { n: new Number(1) } });
+
+      const outcomes = yield* Effect.gen(function* () {
+        const cache = yield* DecisionCache;
+        const fibers = yield* forkAllAndSettle([
+          cache.getOrCompute(question),
+          cache.getOrCompute(question),
+        ]);
+        yield* Deferred.succeed(gate, undefined);
+        const settled = yield* Effect.forEach(fibers, Fiber.join);
+        return settled.map((found) => found.outcome);
+      }).pipe(
+        Effect.provide(
+          Layer.mergeAll(testLayer(alice, { AttributeResolver: held }), decisionCacheLayer()),
+        ),
+      );
+
+      assert.strictEqual(yield* Ref.get(invocations), 2);
+      assert.deepStrictEqual(outcomes, ["miss", "miss"]);
+    }));
+
+  it.effect("a refused question asked twice reports two misses and no hit", () =>
+    Effect.gen(function* () {
+      const resource = { n: new Number(1) };
+      const lookups = yield* isolatedMetrics(
+        Effect.gen(function* () {
+          yield* evaluate(needsLookup, { resource });
+          yield* evaluate(needsLookup, { resource });
+          return yield* Metric.value(decisionCacheLookupsTotal);
+        }).pipe(
+          Effect.provide(
+            Layer.mergeAll(testLayer(alice, { AttributeResolver: counting([]) }), decisionCacheLayer()),
+          ),
+        ),
+      );
+
+      assert.strictEqual(lookups.occurrences.get("miss"), 2);
+      assert.isTrue((lookups.occurrences.get("hit") ?? 0) === 0);
+    }));
+});
+
+describe("the snapshot key (ADR-QD-216)", () => {
+  const needsLookup = P.hasAttribute("clearance", M.gte(1));
+  const alice = subjectWith({ id: "u-1" });
+
+  const counting = (calls: Array<string>) =>
+    Layer.succeed(AttributeResolver, {
+      resolve: (id: string, attribute: string) =>
+        Effect.sync(() => {
+          calls.push(`${id}:${attribute}`);
+          return 5;
+        }),
+    });
+
+  const cacheOf = (calls: Array<string>, capacity?: number) =>
+    Layer.mergeAll(
+      testLayer(alice, { AttributeResolver: counting(calls) }),
+      decisionCacheLayer(capacity === undefined ? undefined : { capacity }),
+    );
+
+  /** A lookup of `needsLookup` on a resource named `id`, as the cache is asked it. */
+  const ask = (id: string, policy: P.Policy = needsLookup) =>
+    DecisionCache.use((cache) => cache.getOrCompute(questionOf(alice, policy, { resource: { id } })));
+
+  describe("eviction at the capacity", () => {
+    it.effect("capacity 0 keeps nothing", () =>
+      Effect.gen(function* () {
+        const calls: Array<string> = [];
+        const sizes = yield* Effect.gen(function* () {
+          yield* ask("d0");
+          const afterOne = yield* DecisionCache.use((c) => c.size);
+          const again = yield* ask("d0");
+          return { afterOne, again: again.outcome };
+        }).pipe(Effect.provide(cacheOf(calls, 0)));
+
+        assert.strictEqual(sizes.afterOne, 0);
+        assert.strictEqual(sizes.again, "miss");
+        assert.strictEqual(calls.length, 2);
+      }));
+
+    for (const capacity of [1, 2]) {
+      it.effect(`capacity ${capacity} holds ${capacity} and the oldest settled entry leaves first`, () =>
+        Effect.gen(function* () {
+          const calls: Array<string> = [];
+          const ids = Array.from({ length: capacity + 1 }, (_, n) => `d${n}`);
+          const seen = yield* Effect.gen(function* () {
+            for (const id of ids) yield* ask(id);
+            const size = yield* DecisionCache.use((c) => c.size);
+            const newest = yield* ask(ids[capacity] ?? "");
+            const oldest = yield* ask(ids[0] ?? "");
+            return { size, newest: newest.outcome, oldest: oldest.outcome };
+          }).pipe(Effect.provide(cacheOf(calls, capacity)));
+
+          assert.strictEqual(seen.size, capacity);
+          assert.strictEqual(seen.newest, "hit");
+          assert.strictEqual(seen.oldest, "miss");
+        }));
+    }
+
+    it.effect("a hit does not move an entry: the first one asked leaves first however often it is read", () =>
+      Effect.gen(function* () {
+        const calls: Array<string> = [];
+        const seen = yield* Effect.gen(function* () {
+          yield* ask("d0");
+          yield* ask("d1");
+          yield* ask("d0");
+          yield* ask("d2");
+          const oldest = yield* ask("d0");
+          return oldest.outcome;
+        }).pipe(Effect.provide(cacheOf(calls, 2)));
+
+        assert.strictEqual(seen, "miss");
+      }));
+
+    it.effect("a cleared cache keeps no handle of what it held, so the entries asked next are not evicted in their place", () =>
+      Effect.gen(function* () {
+        const calls: Array<string> = [];
+        const seen = yield* Effect.gen(function* () {
+          const cache = yield* DecisionCache;
+          yield* ask("d0");
+          yield* ask("d1");
+          yield* cache.clear;
+          yield* ask("d2");
+          yield* ask("d3");
+          const size = yield* cache.size;
+          const third = yield* ask("d2");
+          const fourth = yield* ask("d3");
+          return { size, third: third.outcome, fourth: fourth.outcome };
+        }).pipe(Effect.provide(cacheOf(calls, 2)));
+
+        assert.strictEqual(seen.size, 2);
+        assert.strictEqual(seen.third, "hit");
+        assert.strictEqual(seen.fourth, "hit");
+      }));
+
+    it.effect("the entry that was a policy's last takes the policy's bucket with it", () =>
+      Effect.gen(function* () {
+        const calls: Array<string> = [];
+        const other = P.hasAttribute("tier", M.gte(1));
+        const parts = questionKeyParts(questionOf(alice, needsLookup, { resource: { id: "d0" } }));
+        if (Result.isFailure(parts)) return assert.fail("keyable");
+        const dropped = vi.spyOn(Map.prototype, "delete");
+        const keysDropped = yield* Effect.gen(function* () {
+          yield* ask("d0");
+          const before = dropped.mock.calls.filter(([key]) => key === parts.success.policy).length;
+          yield* ask("d1", other);
+          return dropped.mock.calls.filter(([key]) => key === parts.success.policy).length - before;
+        }).pipe(
+          Effect.provide(cacheOf(calls, 1)),
+          Effect.ensuring(Effect.sync(() => dropped.mockRestore())),
+        );
+
+        assert.strictEqual(keysDropped, 1);
+      }));
+
+    it.effect("an entry leaves one policy's entries without taking the policy's others", () =>
+      Effect.gen(function* () {
+        const calls: Array<string> = [];
+        const other = P.hasAttribute("tier", M.gte(1));
+        const seen = yield* Effect.gen(function* () {
+          yield* ask("d0");
+          yield* ask("d1");
+          yield* ask("d2", other);
+          const size = yield* DecisionCache.use((c) => c.size);
+          const kept = yield* ask("d1");
+          const left = yield* ask("d0");
+          return { size, kept: kept.outcome, left: left.outcome };
+        }).pipe(Effect.provide(cacheOf(calls, 2)));
+
+        assert.strictEqual(seen.size, 2);
+        assert.strictEqual(seen.kept, "hit");
+        assert.strictEqual(seen.left, "miss");
+      }));
+  });
+
+  describe("a question the key refuses or bounds", () => {
+    it.effect("leaves the cache empty and a stored entry as it was", () =>
+      Effect.gen(function* () {
+        const calls: Array<string> = [];
+        const refused = questionOf(alice, needsLookup, { resource: { n: new Number(1) } });
+        const seen = yield* Effect.gen(function* () {
+          const cache = yield* DecisionCache;
+          const emptied = yield* cache.getOrCompute(refused);
+          const sizeAfterRefused = yield* cache.size;
+          yield* ask("d0");
+          yield* cache.getOrCompute(refused);
+          const stored = yield* ask("d0");
+          return { emptied: emptied.outcome, sizeAfterRefused, size: yield* cache.size, stored: stored.outcome };
+        }).pipe(Effect.provide(cacheOf(calls)));
+
+        assert.strictEqual(seen.emptied, "miss");
+        assert.strictEqual(seen.sizeAfterRefused, 0);
+        assert.strictEqual(seen.size, 1);
+        assert.strictEqual(seen.stored, "hit");
+      }));
+
+    it.effect("a question whose key passes the bound is walked on every ask and reported as a miss", () =>
+      Effect.gen(function* () {
+        const calls: Array<string> = [];
+        const huge = questionOf(alice, needsLookup, { resource: { id: "x".repeat(QUESTION_KEY_BOUND) } });
+        const seen = yield* Effect.gen(function* () {
+          const cache = yield* DecisionCache;
+          const first = yield* cache.getOrCompute(huge);
+          const second = yield* cache.getOrCompute(huge);
+          return { outcomes: [first.outcome, second.outcome], size: yield* cache.size };
+        }).pipe(Effect.provide(cacheOf(calls)));
+
+        assert.deepStrictEqual(seen.outcomes, ["miss", "miss"]);
+        assert.strictEqual(seen.size, 0);
+        assert.strictEqual(calls.length, 2);
+      }));
+
+    it.effect("two concurrent asks for it are neither joined nor interrupted together", () =>
+      Effect.gen(function* () {
+        const invocations = yield* Ref.make(0);
+        const gate = yield* Deferred.make<void>();
+        const held = Layer.succeed(AttributeResolver, {
+          resolve: () =>
+            Ref.update(invocations, (n) => n + 1).pipe(
+              Effect.flatMap(() => Deferred.await(gate)),
+              Effect.as(5),
+            ),
+        });
+        const refused = questionOf(alice, needsLookup, { resource: { n: new Number(1) } });
+
+        const finished = yield* Effect.gen(function* () {
+          const cache = yield* DecisionCache;
+          const [first, second] = yield* forkAllAndSettle([
+            cache.getOrCompute(refused),
+            cache.getOrCompute(refused),
+          ]);
+          if (first === undefined || second === undefined) return undefined;
+          yield* Fiber.interrupt(first);
+          yield* Deferred.succeed(gate, undefined);
+          return yield* Fiber.join(second);
+        }).pipe(Effect.provide(Layer.mergeAll(testLayer(alice, { AttributeResolver: held }), decisionCacheLayer())));
+
+        assert.strictEqual(finished?.outcome, "miss");
+        assert.strictEqual(yield* Ref.get(invocations), 2);
+      }));
+
+    it.effect("a clear while it is walked leaves the cache empty once it settles", () =>
+      Effect.gen(function* () {
+        const gate = yield* Deferred.make<void>();
+        const held = Layer.succeed(AttributeResolver, {
+          resolve: () => Deferred.await(gate).pipe(Effect.as(5)),
+        });
+        const refused = questionOf(alice, needsLookup, { resource: { n: new Number(1) } });
+
+        const size = yield* Effect.gen(function* () {
+          const cache = yield* DecisionCache;
+          const [walking] = yield* forkAllAndSettle([cache.getOrCompute(refused)]);
+          if (walking === undefined) return -1;
+          yield* cache.clear;
+          yield* Deferred.succeed(gate, undefined);
+          yield* Fiber.join(walking);
+          return yield* cache.size;
+        }).pipe(Effect.provide(Layer.mergeAll(testLayer(alice, { AttributeResolver: held }), decisionCacheLayer())));
+
+        assert.strictEqual(size, 0);
+      }));
+  });
+
+  describe("the key is taken when the lookup runs", () => {
+    it.effect("one effect run twice, its resource changed in place between, misses the second time", () =>
+      Effect.gen(function* () {
+        const calls: Array<string> = [];
+        const resource: Record<string, unknown> = { id: "d1" };
+        const lookup = DecisionCache.use((cache) =>
+          cache.getOrCompute(questionOf(alice, needsLookup, { resource })),
+        );
+
+        const outcomes = yield* Effect.gen(function* () {
+          const first = yield* lookup;
+          resource.id = "d2";
+          const second = yield* lookup;
+          const third = yield* lookup;
+          return [first.outcome, second.outcome, third.outcome];
+        }).pipe(Effect.provide(cacheOf(calls)));
+
+        assert.deepStrictEqual(outcomes, ["miss", "miss", "hit"]);
+      }));
+  });
+
+  describe("an empty cache", () => {
+    it.effect("answers miss, holds nothing, and clear leaves it empty with the next ask claiming afresh", () =>
+      Effect.gen(function* () {
+        const calls: Array<string> = [];
+        const seen = yield* Effect.gen(function* () {
+          const cache = yield* DecisionCache;
+          const before = yield* cache.size;
+          yield* cache.clear;
+          const afterClear = yield* cache.size;
+          const first = yield* ask("d0");
+          return { before, afterClear, first: first.outcome, size: yield* cache.size };
+        }).pipe(Effect.provide(cacheOf(calls)));
+
+        assert.deepStrictEqual(seen, { before: 0, afterClear: 0, first: "miss", size: 1 });
+        assert.strictEqual(calls.length, 1);
+      }));
+  });
+
+  describe("the key compares code units, with no normalisation", () => {
+    it.effect("the composed and the decomposed forms of one accented letter are two questions", () =>
+      Effect.gen(function* () {
+        const composed = "\u00e9";
+        const decomposed = "e\u0301";
+        assert.notStrictEqual(composed, decomposed);
+        assert.strictEqual(composed.normalize("NFD"), decomposed);
+        const calls: Array<string> = [];
+        const size = yield* Effect.gen(function* () {
+          yield* ask(composed);
+          yield* ask(decomposed);
+          return yield* DecisionCache.use((c) => c.size);
+        }).pipe(Effect.provide(cacheOf(calls)));
+
+        assert.strictEqual(size, 2);
+        assert.strictEqual(calls.length, 2);
+      }));
+  });
 });

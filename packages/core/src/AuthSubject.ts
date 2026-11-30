@@ -134,8 +134,9 @@ export const anonymous: AuthSubject = {
  * Ids compare by value, `roles` and `permissions` by content whatever order or
  * `Set` object holds them, and a nested attribute object by its own structure.
  *
- * This is the rule `DecisionCache`'s key already relies on — it holds the whole
- * `AuthSubject` and compares it with `Equal.equals`
+ * `DecisionCache`'s key agrees with this rule on every subject it can read, and
+ * refuses the rest: it holds the whole `AuthSubject` as text, and two subjects with
+ * one key are equivalent
  * ([INV-QD-030](../../../spec/invariants.md#inv-qd-030-cache-key-uniqueness),
  * [INV-QD-033](../../../spec/invariants.md#inv-qd-033-a-cached-decision-belongs-to-the-grants-that-earned-it))
  * — named here so the library has one definition of "same subject" rather than

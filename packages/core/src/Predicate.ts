@@ -19,7 +19,7 @@ import * as Result from "effect/Result";
 import { admit } from "./Admission.ts";
 import type { Admitted } from "./Admission.ts";
 import type { AttributeResolver } from "./AttributeResolver.ts";
-import { compareVerdict, holds, memberVerdict } from "./Compare.ts";
+import { compareVerdict, holds, isFiniteNumber, memberVerdict } from "./Compare.ts";
 import type { CompareOp } from "./Compare.ts";
 import type { AuthSubject } from "./AuthSubject.ts";
 import { CurrentSubject } from "./CurrentSubject.ts";
@@ -32,9 +32,9 @@ import { askedOf, toPredicateSpan } from "./EvaluationSpan.ts";
 import type { Matcher, MatcherContext, ValueRef } from "./Matcher.ts";
 import { referencesResource } from "./Matcher.ts";
 import { getByPath, ownValue } from "./Operand.ts";
-import { LEAF_VERDICTS, absenceOf, errorOf, isHeld } from "./LeafNeeds.ts";
-import type { ActionAbsence } from "./LeafNeeds.ts";
-import { fieldsOf, foldPolicy, foldPolicyCases } from "./Policy.ts";
+import { LEAF_UNDETERMINED, LEAF_VERDICTS, absenceOf, errorOf, isHeld } from "./LeafNeeds.ts";
+import type { ActionAbsence, LeafOutcome } from "./LeafNeeds.ts";
+import { effectiveEffect, fieldsOf, foldPolicy, foldPolicyCases } from "./Policy.ts";
 import { isAnyActedLeaf, readLeaf } from "./PortAccess.ts";
 import type { AnyActedLeaf } from "./PortAccess.ts";
 import type { LeafOf } from "./PortDescription.ts";
@@ -121,6 +121,35 @@ const negate = (predicate: Predicate): Predicate => {
   if (predicate._tag === "False") return TRUE;
   return { _tag: "Negate", predicate };
 };
+
+/**
+ * What a node answers under translation: when it holds, and when it is a denial that
+ * could not be established.
+ *
+ * Two formulas rather than one, because the walk reads them differently (ADR-QD-214):
+ * a `Deny` row applies when its condition holds *or* cannot be established, while `Not`
+ * keeps a denial that could not be established undetermined, so it still denies
+ * (ADR-QD-215). `cannot` is a formula of its own and never a `False` constant that
+ * `negate` could turn into an allow. Private to this module and out of the barrel
+ * (AGENTS.md §9).
+ */
+interface Judged {
+  readonly holds: Predicate;
+  readonly cannot: Predicate;
+}
+
+/** A condition that was established, whether it held or not. */
+const established = (holds: Predicate): Judged => ({ holds, cannot: FALSE });
+
+/** A leaf translation could not ask: it does not hold, and it cannot be established. */
+const UNDETERMINED: Judged = { holds: FALSE, cannot: TRUE };
+
+/**
+ * One leaf's answer: undetermined exactly when `LEAF_UNDETERMINED` says its outcome is, so
+ * the table `Walk.ts` reads stays the only statement of which outcomes those are.
+ */
+const answered = (outcome: LeafOutcome): Judged =>
+  LEAF_UNDETERMINED[outcome] ? UNDETERMINED : established(constant(isHeld(outcome)));
 
 /*
  * Module-local bindings of `Compare.ts`'s verdicts and `Operand.ts`'s own-property
@@ -266,6 +295,54 @@ const columnPredicate = (
   );
 };
 
+/**
+ * `cell !== undefined`, written in existing tags: `column = value OR column <> value`.
+ *
+ * `evaluatePredicate` reads an absent key as `ValueAbsent`, which neither comparison
+ * holds for, so only a present cell satisfies it. Without it a missing key would read
+ * as undetermined, and a deny row over a column a row does not carry would refuse
+ * where `evaluate` says the rule does not apply (an absent value is established,
+ * ADR-QD-214). `value` is any literal of the column's type; `null` is the one that
+ * needs no type.
+ */
+const presentWith = (column: string, value: unknown): Predicate =>
+  or([
+    { _tag: "Compare", column, op: "Eq", value },
+    { _tag: "Compare", column, op: "Neq", value },
+  ]);
+
+/**
+ * The answer of a column leaf: when it holds, and for which rows `evaluate` could not
+ * establish it (ADR-QD-214).
+ *
+ * `cannot` mirrors `Compare.ts`'s verdicts for a *present* cell: a reference that
+ * resolved absent, or a range bound that is not finite, makes every present cell
+ * undetermined; a finite range bound does so for a cell that is neither at least nor
+ * below it (a string, `null`, `NaN`, an infinity). `Eq`, `Neq` and membership never are
+ * (`Compare.ts` gives them only `Held` and `NotHeld` for a present cell). The formula
+ * is written with the same two comparisons `evaluatePredicate` applies, so a cell the
+ * reference calls incomparable is exactly one neither comparison holds for.
+ */
+const columnJudged = (leaf: Predicate): Judged => {
+  if (leaf._tag !== "Compare") return established(leaf);
+  const { column, op, value } = leaf;
+  const range = op === "Gte" || op === "Lt";
+  if (value === undefined || (range && !isFiniteNumber(value))) {
+    // Every present cell is `ReferenceAbsent` or `Incomparable`, so the leaf never holds.
+    return { holds: FALSE, cannot: presentWith(column, null) };
+  }
+  return range
+    ? {
+        holds: leaf,
+        cannot: and([
+          presentWith(column, value),
+          negate({ _tag: "Compare", column, op: "Gte", value }),
+          negate({ _tag: "Compare", column, op: "Lt", value }),
+        ]),
+      }
+    : established(leaf);
+};
+
 const isTrue = (value: boolean): boolean => value;
 
 /**
@@ -303,7 +380,7 @@ type RunError = AttributeResolveError | DecisionHistoryUnavailable | MissingActi
  */
 type Plan =
   | { readonly _tag: "Constant"; readonly value: boolean }
-  | { readonly _tag: "Column"; readonly predicate: Predicate }
+  | { readonly _tag: "Column"; readonly judged: Judged }
   | { readonly _tag: "AskAttribute"; readonly leaf: LeafOf["HasAttribute"] }
   | { readonly _tag: "AskActed"; readonly leaf: AnyActedLeaf }
   | { readonly _tag: "NeedAction"; readonly absence: ActionAbsence }
@@ -425,7 +502,7 @@ const compileTree = (admitted: Admitted<"row">): Compiled => {
             "HasResourceAttribute",
             `matcher '${p.matcher._tag}' on column '${p.attribute}' has no predicate form`,
           )
-        : planned({ _tag: "Column", predicate: column });
+        : planned({ _tag: "Column", judged: columnJudged(column) });
     },
 
     HasActed: history,
@@ -491,7 +568,9 @@ const compileTree = (admitted: Admitted<"row">): Compiled => {
       const rules: Array<{ readonly effect: RuleEffect; readonly plan: Plan }> = [];
       for (const { rule, result } of rows) {
         if (result instanceof Refusal) return result;
-        rules.push({ effect: rule.effect, plan: result });
+        // Each row is planned with the effect it is evaluated as, so `formulaFor` and
+        // the run's stop test see only `Permit` or `Deny` (ADR-QD-213).
+        rules.push({ effect: effectiveEffect(rule.effect), plan: result });
       }
       // The effective algorithm, not the raw field: a value outside the union
       // walks and translates as `DenyOverrides`, as the evaluator decides it
@@ -510,41 +589,82 @@ const compileTree = (admitted: Admitted<"row">): Compiled => {
 };
 
 /**
- * A rule table as a set-based formula, over the conditions `run` asked.
+ * One rule row `run` asked: what its condition answered, and whether the row applies.
  *
- * The overrides do not depend on position, so each is one line. `FirstApplicable`
+ * A `Deny` row applies when its condition holds or cannot be established; a `Permit`
+ * row only when it holds (ADR-QD-214). The effect is the one the row is evaluated as.
+ */
+interface TableRow {
+  readonly effect: RuleEffect;
+  readonly holds: Predicate;
+  readonly cannot: Predicate;
+  readonly applies: Predicate;
+}
+
+/**
+ * A rule table as a set-based formula, over the rows `run` asked: when it holds, and when
+ * its refusal could not be established.
+ *
+ * The overrides do not depend on position, so each is a few lines. `FirstApplicable`
  * does, and pays for it: every `Permit` row must exclude every row above it, so
  * an n-row table becomes O(n²) conjuncts. That is the honest cost of pushing an
  * ordered walk into an engine that has no order.
+ *
+ * `cannot` mirrors the walk's mark (`Walk.ts`, ADR-QD-214): the table's refusal is
+ * unestablished when the first applying `Deny` row is, or when no row applied and a
+ * `Permit` row could not be asked. It is a formula over the same rows as `holds`, so
+ * the two cannot disagree about which row decided.
  */
-const formulaFor = (
-  combining: Combining,
-  translated: ReadonlyArray<{ readonly effect: RuleEffect; readonly condition: Predicate }>,
-): Predicate => {
-  const permits = translated
-    .filter(({ effect }) => effect === "Permit")
-    .map(({ condition }) => condition);
-  const denies = translated
-    .filter(({ effect }) => effect === "Deny")
-    .map(({ condition }) => condition);
+const formulaFor = (combining: Combining, rows: ReadonlyArray<TableRow>): Judged => {
+  const permits = rows.filter(({ effect }) => effect === "Permit");
+  const denies = rows.filter(({ effect }) => effect === "Deny");
+  const permitHolds = or(permits.map(({ holds }) => holds));
+  const anyPermitCannot = or(permits.map(({ cannot }) => cannot));
+  const anyDenyApplies = or(denies.map(({ applies }) => applies));
+  // The first applying Deny row, by index among the Deny rows, is the one that cannot be established.
+  const firstDenyCannot = or(
+    denies.map(({ cannot }, k) =>
+      and([cannot, ...denies.slice(0, k).map(({ applies }) => negate(applies))]),
+    ),
+  );
+  const above = (index: number): ReadonlyArray<Predicate> =>
+    rows.slice(0, index).map(({ applies }) => negate(applies));
 
   return Match.value(combining).pipe(
     // A Permit anywhere decides; otherwise a Deny does, or nothing applied.
     // Both remaining cases refuse.
-    Match.when("PermitOverrides", () => or(permits)),
-    Match.when("DenyOverrides", () => and([negate(or(denies)), or(permits)])),
-    Match.when("FirstApplicable", () =>
-      or(
-        translated.map(({ effect, condition }, index) =>
-          effect === "Permit"
+    Match.when("PermitOverrides", (): Judged => ({
+      holds: permitHolds,
+      cannot: and([negate(permitHolds), or([firstDenyCannot, anyPermitCannot])]),
+    })),
+    Match.when("DenyOverrides", (): Judged => ({
+      holds: and([negate(anyDenyApplies), permitHolds]),
+      cannot: or([
+        firstDenyCannot,
+        and([negate(anyDenyApplies), negate(permitHolds), anyPermitCannot]),
+      ]),
+    })),
+    Match.when("FirstApplicable", (): Judged => ({
+      holds: or(
+        rows.map(({ effect, holds }, index) =>
+          effect === "Permit" ? and([...above(index), holds]) : FALSE,
+        ),
+      ),
+      // A refusal at row `i` stands unestablished when the row is, or when an unasked Permit row above could have beaten it.
+      cannot: or([
+        ...rows.map(({ effect, applies, cannot }, index) =>
+          effect === "Deny"
             ? and([
-                ...translated.slice(0, index).map(({ condition: c }) => negate(c)),
-                condition,
+                ...above(index),
+                applies,
+                // An earlier Deny row's `cannot` implies its `applies`, which `above` already negates, so only a Permit row's can add here.
+                or([cannot, ...rows.slice(0, index).map((earlier) => earlier.cannot)]),
               ])
             : FALSE,
         ),
-      ),
-    ),
+        and([...above(rows.length), anyPermitCannot]),
+      ]),
+    })),
     Match.exhaustive,
   );
 };
@@ -553,23 +673,33 @@ const formulaFor = (
  * Walks a {@link Plan}, asking ports through `PortAccess.ts`, and stops where the
  * evaluator stops.
  *
+ * Answers a {@link Judged} pair, built from existing `Predicate` tags only: a leaf the
+ * walk could not ask is `{ holds: False, cannot: True }`, and `Not` reads both, so a
+ * negated unestablished denial stays undetermined and denies, as `evaluate` does
+ * (ADR-QD-215). `toPredicate` returns the root's `holds`.
+ *
  * A composite stops at the first child that runs to a *constant* that settles it
- * under the evaluator's own rule (`ShortCircuit.ts`): a `False` for `allOf`, a
- * `True` for an `anyOf` that may stop at an allow, and for a rule table the
- * condition that is `True` with the effect nothing later can beat (INV-QD-017).
- * So translation asks no port the evaluator would not, and fails on no port the
- * evaluator would not reach (INV-QD-058).
+ * under the evaluator's own rule (`ShortCircuit.ts`): a `False` `holds` for `allOf`
+ * (an undetermined child is one), a `True` for an `anyOf` that may stop at an allow,
+ * and for a rule table the row whose *applies* formula is `True` with the effect
+ * nothing later can beat (INV-QD-017). A `Deny` row applies when it holds or cannot be
+ * established, so the stop moves with the walk's. So translation asks no port the
+ * evaluator would not, and fails on no port the evaluator would not reach
+ * (INV-QD-058).
  *
  * **Pruning never changes a successful predicate**, which is why it is safe to
  * stop early and what Stryker cannot tell a reader. A pruned `Conjunction` child
- * could only have been `and`-ed with a `False`, so the result is `False`
- * regardless. A pruned `Disjunction` child could only have been `or`-ed with a
- * `True`, so the result is `True` regardless. A pruned `RuleTable` suffix
- * contributes only `False` terms under `FirstApplicable` (each later permit
- * conjoins the negation of the settled `True` condition, which is `False`),
- * cannot undo a `True` permit under `PermitOverrides`, and cannot undo
- * `Negate(Or(denies)) = False` under `DenyOverrides`. Pruning therefore removes
- * port calls and failures the evaluator would also never reach, and nothing else.
+ * could only have been `and`-ed with a `False`, so `holds` is `False` regardless, and
+ * the pruned child's `cannot` sits behind that `False` prefix. A pruned `Disjunction`
+ * child could only have been `or`-ed with a `True`, so `holds` is `True` regardless.
+ * A pruned `RuleTable` suffix contributes only `False` terms: every later formula
+ * conjoins the negation of the settled `True` applies formula, and under
+ * `PermitOverrides` a `True` permit leaves nothing for `cannot` to say. Pruning
+ * therefore removes port calls and failures the evaluator would also never reach, and
+ * nothing else.
+ *
+ * Sequential on purpose: a concurrent translation would ask ports past the evaluator's
+ * stop (INV-QD-017), and `Effect.forEach` has no way to stop at a settling child.
  *
  * A plain function, not `Effect.fn`: it runs once per translation, not per row,
  * and a port read inside it owns its own span.
@@ -578,60 +708,72 @@ const run = (
   plan: Plan,
   subject: AuthSubject,
   context: MatcherContext,
-): Effect.Effect<Predicate, RunError, AttributeResolver | DecisionHistory> =>
+): Effect.Effect<Judged, RunError, AttributeResolver | DecisionHistory> =>
   Match.value(plan).pipe(
     Match.tagsExhaustive({
-      Constant: (p) => Effect.succeed(constant(p.value)),
-      Column: (p) => Effect.succeed(p.predicate),
+      Constant: (p) => Effect.succeed(established(constant(p.value))),
+      Column: (p) => Effect.succeed(p.judged),
       AskAttribute: (p) =>
         Effect.map(readLeaf("toPredicate", subject, p.leaf, undefined), (value) =>
-          constant(isHeld(LEAF_VERDICTS.HasAttribute(p.leaf, value, context))),
+          answered(LEAF_VERDICTS.HasAttribute(p.leaf, value, context)),
         ),
       AskActed: (p) =>
         Effect.map(readLeaf("toPredicate", subject, p.leaf, undefined), (answer) =>
-          constant(isHeld(LEAF_VERDICTS[p.leaf._tag](answer))),
+          answered(LEAF_VERDICTS[p.leaf._tag](answer)),
         ),
       NeedAction: (p) => Effect.fail(errorOf(p.absence)),
       // Suspended: building the child eagerly recursed natively once per `Not`
       // level, so a deep chain under a large `maxDepth` overflowed the stack.
-      Negation: (p) => Effect.map(Effect.suspend(() => run(p.plan, subject, context)), negate),
+      Negation: (p) =>
+        // `cannot` implies `negate(holds)`, so a child that cannot be established stays
+        // undetermined and denies, and an established denial still allows (ADR-QD-215).
+        Effect.map(Effect.suspend(() => run(p.plan, subject, context)), ({ holds, cannot }) => ({
+          holds: and([negate(holds), negate(cannot)]),
+          cannot,
+        })),
       Conjunction: (p) =>
         Effect.gen(function* () {
-          const collected: Array<Predicate> = [];
+          const holding: Array<Predicate> = [];
+          const cannots: Array<Predicate> = [];
           for (const inner of p.plans) {
             const result = yield* run(inner, subject, context);
+            // A child is the first denial only if every one before it held.
+            cannots.push(and([...holding, result.cannot]));
+            holding.push(result.holds);
             // `False` settles an `and`: nothing after it can matter.
-            if (result._tag === "False") return FALSE;
-            collected.push(result);
+            if (result.holds._tag === "False") break;
           }
-          return and(collected);
+          return { holds: and(holding), cannot: or(cannots) };
         }),
       Disjunction: (p) =>
         Effect.gen(function* () {
-          const collected: Array<Predicate> = [];
+          const holding: Array<Predicate> = [];
+          const cannots: Array<Predicate> = [];
           for (const inner of p.plans) {
             const result = yield* run(inner, subject, context);
-            if (p.stopsAtTrue && result._tag === "True") return TRUE;
-            collected.push(result);
+            holding.push(result.holds);
+            cannots.push(result.cannot);
+            if (p.stopsAtTrue && result.holds._tag === "True") break;
           }
-          return or(collected);
+          // The denial is unestablished when some child's was and none held.
+          return { holds: or(holding), cannot: and([or(cannots), negate(or(holding))]) };
         }),
       RuleTable: (p) =>
         Effect.gen(function* () {
           const decisive = rulesDecisiveEffect(p.combining);
-          const translated: Array<{ readonly effect: RuleEffect; readonly condition: Predicate }> =
-            [];
+          const rows: Array<TableRow> = [];
           for (const rule of p.rules) {
-            const condition = yield* run(rule.plan, subject, context);
-            translated.push({ effect: rule.effect, condition });
-            // A condition that holds for every row settles the walk when the
-            // evaluator would stop there: any applying rule under
-            // `FirstApplicable`, the overriding effect under the others.
-            if (condition._tag === "True" && (decisive === undefined || rule.effect === decisive)) {
+            const { holds, cannot } = yield* run(rule.plan, subject, context);
+            const applies = rule.effect === "Deny" ? or([holds, cannot]) : holds;
+            rows.push({ effect: rule.effect, holds, cannot, applies });
+            // A row that applies to every row settles the walk when the evaluator
+            // would stop there: any applying rule under `FirstApplicable`, the
+            // overriding effect under the others.
+            if (applies._tag === "True" && (decisive === undefined || rule.effect === decisive)) {
               break;
             }
           }
-          return formulaFor(p.combining, translated);
+          return formulaFor(p.combining, rows);
         }),
     }),
   );
@@ -696,7 +838,7 @@ export const toPredicate = Effect.fn(toPredicateSpan.name)(function* (
   if (compiled instanceof Refusal) {
     return yield* untranslatable(compiled.policyTag, compiled.reason);
   }
-  const predicate = yield* run(compiled, subject, admitted.success.matcherContext);
+  const { holds: predicate } = yield* run(compiled, subject, admitted.success.matcherContext);
 
   yield* annotateSpan(toPredicateSpan.answer, { predicateTag: predicate._tag });
 

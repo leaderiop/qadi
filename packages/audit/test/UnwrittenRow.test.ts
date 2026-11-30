@@ -19,6 +19,7 @@ const stagings = [
   { name: "NotWired", staging: UnwrittenStaging.NotWired() },
   { name: "Staged", staging: UnwrittenStaging.Staged() },
   { name: "StageFailed", staging: UnwrittenStaging.StageFailed() },
+  { name: "StageShed", staging: UnwrittenStaging.StageShed() },
 ] as const;
 
 const cases = [
@@ -37,6 +38,9 @@ describe("one row per unwritten staging decides lost-ness", () => {
   });
   it("StageFailed: lost, named failed", () => {
     assert.deepStrictEqual(unwrittenRow(UnwrittenStaging.StageFailed()), { durability: "Lost", lost: "failed" });
+  });
+  it("StageShed: lost, named shed", () => {
+    assert.deepStrictEqual(unwrittenRow(UnwrittenStaging.StageShed()), { durability: "Lost", lost: "shed" });
   });
 });
 

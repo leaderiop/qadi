@@ -26,6 +26,7 @@ import {
   Failed,
   fromRoles,
   hasPermission,
+  hasRelationship,
   hasRole,
   labeled,
   MissingResource,
@@ -38,7 +39,15 @@ import {
   role,
   rules,
 } from "@qadi/core";
-import type { Combining, Decision, FieldStrategy, ObligationOutcome, Policy, Trace } from "@qadi/core";
+import type {
+  Combining,
+  Decision,
+  FieldStrategy,
+  ObligationOutcome,
+  Policy,
+  RuleEffect,
+  Trace,
+} from "@qadi/core";
 import {
   describeTracePath,
   flattenTree,
@@ -602,4 +611,88 @@ describe("describeTracePath (ARCH-22 D-22-c)", () => {
     assert.strictEqual(describeTracePath([]), "the root");
     assert.strictEqual(describeTracePath([1, 0]), "$.1.0");
   });
+});
+
+/**
+ * Every value outside the closed union a rule's effect can hold in process, as JSON text, or
+ * `undefined` for one left out. Decode rejects each of them (ADR-QD-006), so only a policy built
+ * in code carries one; each is built through `JSON.parse`, never a cast.
+ */
+const OUTSIDE_EFFECTS: ReadonlyArray<string | undefined> = [
+  '"Xor"',
+  '"deny"',
+  '""',
+  '"toString"',
+  '"constructor"',
+  '"__proto__"',
+  '"hasOwnProperty"',
+  "42",
+  "true",
+  "{}",
+  "null",
+  undefined,
+  '"permit"',
+];
+
+const effectFrom = (json: string | undefined): RuleEffect => {
+  const held: { readonly effect: RuleEffect } = JSON.parse(
+    json === undefined ? "{}" : `{"effect":${json}}`,
+  );
+  return held.effect;
+};
+
+describe("an undetermined denial is read from the trace's mark (ADR-QD-214)", () => {
+  // No relationship resolver is wired, so the deny row's condition cannot be established and
+  // the table refuses before the permit row that would have allowed `alice`.
+  const memberTable = rules([denyWhen(hasRelationship("blocked")), permitWhen(hasRole("reader"))], {
+    combining: "DenyOverrides",
+  });
+  const decideOn = (policy: Policy): Promise<Decision> =>
+    Effect.runPromise(
+      evaluate(policy, { resource: { id: "r1", ownerId: "bob" } }).pipe(
+        Effect.provide(Layer.mergeAll(currentSubjectLayer(alice), services)),
+      ),
+    );
+
+  it("marks the table and the deny row, and not the permit row that never ran", async () => {
+    const decision = await decideOn(memberTable);
+    const tree = inspect(memberTable, decision.trace);
+
+    assert.strictEqual(tree.status, "Denied");
+    assert.isTrue(tree.undetermined);
+    assert.strictEqual(tree.children[0]?.status, "Denied");
+    assert.isTrue(tree.children[0]?.undetermined);
+    assert.isFalse(tree.children[1]?.undetermined);
+  });
+
+  it("reads the field, not the reason", async () => {
+    const decision = await decideOn(memberTable);
+    assert.isTrue(inspect(memberTable, { ...decision.trace, reason: "refused" }).undetermined);
+    const { undetermined: _dropped, ...unmarked } = decision.trace;
+    assert.isFalse(
+      inspect(memberTable, { ...unmarked, reason: "could not be established" }).undetermined,
+    );
+  });
+
+  it("an established denial is not marked anywhere", async () => {
+    const tree = await treeOf(allOf([hasPermission(write), hasPermission(read)]));
+    assert.strictEqual(tree.status, "Denied");
+    assert.isTrue(flattenTree(tree).every((n) => !n.undetermined));
+  });
+
+  it("an allow and a tree with no trace are not marked", async () => {
+    assert.isFalse((await treeOf(hasPermission(read))).undetermined);
+    assert.isTrue(flattenTree(inspect(memberTable, undefined)).every((n) => !n.undetermined));
+  });
+});
+
+describe("a rule effect outside its closed union is shown as Deny (ADR-QD-213)", () => {
+  for (const json of OUTSIDE_EFFECTS) {
+    it(`a row whose effect is ${json ?? "undefined"} is shown as the Deny the walk decided it as`, async () => {
+      const tree = await treeOf(
+        rules([{ condition: hasPermission(read), effect: effectFrom(json) }]),
+      );
+      assert.strictEqual(tree.children[0]?.effect, "Deny");
+    });
+  }
 });

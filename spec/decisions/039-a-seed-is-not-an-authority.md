@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-039                                   |
-> | Revision       | 1.3                                            |
+> | Revision       | 1.4                                            |
 > | Effective Date | 2026-10-04                                     |
 > | Status         | Accepted                                       |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architectural Decision                         |
-> | Change History | 1.3 (2026-11-26): note: hydrateDecisions is declared in the part-public HydrationEngine.ts and is structural over the hydrate capability (ADR-QD-204, CCR-QD-483)<br>1.2 (2026-11-12): Amendment: the seed is held by its question and reached through a grant (ADR-QD-149, CCR-QD-427)<br>1.1 (2026-10-04): The seed lives in `HydrationEngine.ts`, and the lookup is a closure capability of the atom set (`QadiAtoms.hydrate`) rather than a module-scope `WeakMap`; `HydrationSeed.ts` is removed (ADR-QD-078, CCR-QD-156)<br>1.0 (2026-08-23): Initial release (CCR-QD-052) |
+> | Change History | 1.4 (2026-11-28): amended by ADR-QD-217: a seed is read only by its own subject (CCR-QD-496)<br>1.3 (2026-11-26): note: hydrateDecisions is declared in the part-public HydrationEngine.ts and is structural over the hydrate capability (ADR-QD-204, CCR-QD-483)<br>1.2 (2026-11-12): Amendment: the seed is held by its question and reached through a grant (ADR-QD-149, CCR-QD-427)<br>1.1 (2026-10-04): The seed lives in `HydrationEngine.ts`, and the lookup is a closure capability of the atom set (`QadiAtoms.hydrate`) rather than a module-scope `WeakMap`; `HydrationSeed.ts` is removed (ADR-QD-078, CCR-QD-156)<br>1.0 (2026-08-23): Initial release (CCR-QD-052) |
 
 _Amends: [ADR-QD-028](./028-decision-hydration.md), which decided the payload and
 said nothing about what happens to a seed once the client answers._
@@ -111,6 +111,12 @@ subject check and the evaluator.
 > forgotten. The requirement that no consumer can reach a seed holds, and the precedence is still
 > a property of the derivation: `Initial` is the only state the seed covers, in flight or not, and
 > a re-check after an invalidation is `Success(previous, waiting)` and never falls back.
+
+> **Amended (2026-11-28, [ADR-QD-217](./217-a-seed-is-read-only-by-its-own-subject.md), CCR-QD-496).**
+> A seed covers an `Initial` result only while its registry's subject is the seed's subject id or has never
+> been defined. A subject that is another, or a defined subject that leaves, spends the seed for that registry,
+> and it is never read there again. That a seed is not an authority, and that the client's answer supersedes it,
+> are unchanged.
 
 ## Alternatives considered
 

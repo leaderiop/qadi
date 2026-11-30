@@ -286,7 +286,7 @@ interface HydrateRow {
   readonly seeds: ReadonlyArray<string>;
 }
 
-const elsewhere = (entries: ReadonlyArray<unknown>) => ({ version: 2, subjectId: "u2", entries });
+const elsewhere = (entries: ReadonlyArray<unknown>) => ({ version: 3, subjectId: "u2", entries });
 
 const refusedOne = [good("r1")];
 const refusedMany = [good("r2"), good("r3"), good("r4")];
@@ -331,7 +331,7 @@ const HYDRATE: { readonly [T in HydrateEvent["_tag"]]: ReadonlyArray<HydrateRow>
     },
     {
       title: "a payload whose subject is nested past the bound counts one drop and hands the entry back",
-      payload: { version: 2, subjectId: nested(OVER), entries: refusedOne },
+      payload: { version: 3, subjectId: nested(OVER), entries: refusedOne },
       events: [{ _tag: "PayloadRefused", reason: "PayloadTooDeep", entries: [0] }],
       moved: only({ dropped: { PayloadTooDeep: 1 } }),
       calls: [{ reason: "PayloadTooDeep", entries: refusedOne, wholePayload: true }],

@@ -2,9 +2,9 @@
 /**
  * The three port routes, and the browser ports that call them (ARCH-31 T1).
  *
- * A store outage must reach the browser as a **failure**, never as an answer: under
- * `not(...)` a denial is a grant, so an `"Unknown"` that stands for "the store was down"
- * is the one value a negation turns into access (INV-QD-006). A malformed question is a
+ * A store outage must reach the browser as a **failure**, never as an answer: an
+ * `"Unknown"` that stands for "the store was down" would refuse like an unwired port
+ * and could not be told from one, where an outage has to fail (INV-QD-006). A malformed question is a
  * 400, not an answer. `// @vitest-environment node` because happy-dom's `Request` drops
  * the `cookie` header the routes read.
  */

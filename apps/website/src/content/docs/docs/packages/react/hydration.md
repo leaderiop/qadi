@@ -28,8 +28,11 @@ export const hydrateDecisions: (
 ) => InitialValues;
 ```
 
-The payload carries `version: 2`, and that is the only version
-`hydrateDecisions` reads. Any other `version` is dropped as
+The payload carries `version: 3`, and that is the only version
+`hydrateDecisions` reads: the trace it may carry has gained `undetermined`, so
+deploy the server and the client together
+([Upgrading to 0.13](/docs/reference/upgrading/#013-a-deny-rule-that-cannot-get-an-answer-refuses)).
+Any other `version` is dropped as
 `UnsupportedPayloadVersion`, and so is a payload with no `version` at all, the
 format 0.9 and earlier wrote. That is what a page cached by one deploy and
 hydrated by the next looks like. 0.10 still read the version-less format; 0.11
@@ -123,6 +126,19 @@ escalation with no lookup to catch it. A refused payload leaves every atom
 `Initial`, so the client re-decides properly; the page flashes, which is
 exactly what would have happened with no hydration at all, and is the correct
 outcome for a payload that cannot be verified.
+
+The bound holds after the payload is accepted too. A seed is read only while the
+provider's subject is the one it was hydrated for, or while no subject is known
+yet. If the provider's subject becomes someone else, or a signed-in subject signs
+out, the seed is spent for that provider and the question shows as pending until
+the new subject's own answer arrives. A seed is spent once the provider has held
+another subject, or its signed-in subject has signed out, whether or not a guard
+was reading that question at the time. A spent seed never comes back: not when the first subject
+returns, not when the provider's registry is recycled, and not when a host calls
+`registry.refresh(atoms.subject)`, which keeps the current subject. Spending
+a seed this way is not a mismatch, so nothing is reported or counted: another
+subject's answer says nothing about the seed. See
+[ADR-QD-217](https://github.com/leaderiop/qadi/blob/main/spec/decisions/217-a-seed-is-read-only-by-its-own-subject.md).
 
 Every other way `hydrateDecisions` can decline to seed an entry — a policy
 that no longer decodes, a payload naming the wrong subject or a `version` this

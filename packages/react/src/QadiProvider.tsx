@@ -60,6 +60,8 @@ import { MissingQadiProviderError } from "./MissingQadiProviderError.ts";
 import type { QadiAtoms } from "./QadiAtoms.ts";
 import { makeRegistryOwner } from "./RegistryOwner.ts";
 import type { RegistryOwner } from "./RegistryOwner.ts";
+import { makeSubjectDecisions } from "./SeededQuestion.ts";
+import { subjectsEqual } from "./SubjectAtom.ts";
 import { GateScopeContext } from "./useGate.ts";
 
 export interface QadiContextValue {
@@ -266,9 +268,9 @@ export const QadiProvider = ({
   // fired in the failing case, so the regression is in some effect of
   // reading/writing the registry during render that this investigation did
   // not fully isolate before time ran out — recorded rather than silently
-  // worked around. A one-frame flash of the previous subject's verdicts on a
-  // genuine subject change (the real, narrower case ticket 34 was written
-  // for) is the known tradeoff of reverting to this effect.
+  // worked around. The previous subject's verdicts no longer show in that
+  // window, because every gate reads its result as a re-check until the registry
+  // holds the new subject (ADR-QD-218).
   useEffect(() => {
     owner.commit(atoms, subject, () => report(providerSignals.atomsReplaced()));
   }, [owner, atoms, subject]);
@@ -304,6 +306,32 @@ export const QadiProvider = ({
     return () => owner.release();
   }, [owner]);
 
+  // A ref, so a rebuilt equal subject keeps the scope's identity. It holds only what
+  // was asked, never what was committed, so a render React discards cannot leave a
+  // subject the next render reads as committed: that render compares against the
+  // registry again.
+  const asked = useRef(subject);
+  if (!subjectsEqual(asked.current, subject)) asked.current = subject;
+  const askedSubject = asked.current;
+
+  // A ref, so the family and its atoms outlive a suspended render's retry. It holds a
+  // factory keyed by the runtime, never a decision or a subject, so a render React
+  // discards leaves nothing the next render reads as committed.
+  const subjectDecisions = useRef<
+    | {
+        readonly runtime: QadiAtoms["runtime"];
+        readonly open: ReturnType<typeof makeSubjectDecisions>;
+      }
+    | undefined
+  >(undefined);
+  if (subjectDecisions.current?.runtime !== atoms.runtime) {
+    subjectDecisions.current = {
+      runtime: atoms.runtime,
+      open: makeSubjectDecisions(atoms.runtime),
+    };
+  }
+  const subjectDecision = subjectDecisions.current.open;
+
   // Memoised, or every render of the provider gives every consumer a new
   // context value and re-renders the whole guarded subtree.
   const value = useMemo(
@@ -313,7 +341,10 @@ export const QadiProvider = ({
 
   // What gates read through: the atoms and the once-resolved writer, on a context
   // of their own so the writer never reaches the public `value` above.
-  const gateScope = useMemo(() => ({ atoms, writer }), [atoms, writer]);
+  const gateScope = useMemo(
+    () => ({ atoms, writer, subject: askedSubject, subjectDecision }),
+    [atoms, writer, askedSubject, subjectDecision],
+  );
 
   return (
     <RegistryContext.Provider value={registry}>

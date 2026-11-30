@@ -21,6 +21,8 @@ const STAGING_LABELS: ReadonlyArray<StagingLabel> = [
   "skipped_open",
   "failed_open",
   "commit_failed",
+  "stage_shed",
+  "commit_shed",
 ];
 
 // The causes are the ones the harness's hand-written ports used to carry.
@@ -38,6 +40,7 @@ const base: ExitSpec = {
   stage: ok,
   write: ok,
   commit: ok,
+  shed: "none",
 };
 
 /**
@@ -138,11 +141,35 @@ const EXITS: ReadonlyArray<ExitRow> = [
     path: "Skipped.StageFailed",
     rows: 0,
   },
+  {
+    name: "wired, stage breaker open, write ok",
+    spec: { ...base, wired: true, shed: "stage" },
+    path: "Written.StageShed",
+    rows: 1,
+  },
+  {
+    name: "wired, commit breaker open, write ok",
+    spec: { ...base, wired: true, shed: "commit" },
+    path: "Written.CommitShed",
+    rows: 1,
+  },
+  {
+    name: "wired, stage breaker open, write fails",
+    spec: { ...base, wired: true, shed: "stage", write: writeFails },
+    path: "WriteFailed.StageShed",
+    rows: 0,
+  },
+  {
+    name: "wired, stage breaker open, trail breaker open",
+    spec: { ...base, wired: true, shed: "stage", open: true },
+    path: "Skipped.StageShed",
+    rows: 0,
+  },
 ];
 
 describe("AuditDecisionSinkLive — every exit of record has one outcome, and reports exactly it", () => {
   it("covers every leaf of the union", () => {
-    assert.strictEqual(new Set(EXITS.map((r) => r.path)).size, 11);
+    assert.strictEqual(new Set(EXITS.map((r) => r.path)).size, 15);
   });
 
   for (const row of EXITS) {

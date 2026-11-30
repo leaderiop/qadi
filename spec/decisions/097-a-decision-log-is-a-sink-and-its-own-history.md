@@ -5,14 +5,22 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-097                                   |
-> | Revision       | 1.5                                            |
+> | Revision       | 1.6                                            |
 > | Effective Date | 2026-10-08                                     |
-> | Status         | Accepted — amends ADR-QD-045, ADR-QD-046, ADR-QD-047, ADR-QD-050; amended 2026-10-06 (bare frames refused); amended 2026-10-07 (the protocol words are core's); amended 2026-11-10 (the stream's order and cursor are core's); amended 2026-11-19 (a stored record is its envelope in memory too) |
+> | Status         | Accepted — amends ADR-QD-045, ADR-QD-046, ADR-QD-047, ADR-QD-050; amended 2026-10-06 (bare frames refused); amended 2026-10-07 (the protocol words are core's); amended 2026-11-10 (the stream's order and cursor are core's); amended 2026-11-19 (a stored record is its envelope in memory too); amended 2026-11-29 (a reader's live half is bounded, CCR-QD-500) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.5 (2026-11-19): amended: a stored record is its envelope in memory too; the stamp, stampRecord and the Stored* classes are removed (ADR-QD-171, ARCH-105, CCR-QD-449)<br>1.4 (2026-11-10): amended — the stream's order and cursor are @qadi/core's codec-free DecisionStream.ts (encodeDecisionStream, decodeDecisionStream); backlog frames travel in cursor order; @qadi/http's frame, syncedFrame and decisionFrames removed (ARCH-60, BEH-QD-349, INV-QD-250, CCR-QD-397)<br>1.3 (2026-10-08): Document ID corrected from `QADI-ADR-904` to `QADI-ADR-097`; `verify-traceability.sh` now refuses an ADR whose Document ID disagrees with its file number (ARCH-45, CCR-QD-268)<br>1.2 (2026-10-07): amended — the protocol words D-11-f names are declared in `@qadi/core` (ARCH-28, CCR-QD-195)<br>1.1 (2026-10-06): amended — 0.11.0 reads only `{ environment, record }` envelopes: `legacyEnvironment` and `DecodeStoredRecordOptions` removed as D-11-e scheduled, and `sourceFromEventSource` no longer treats a `message` before `synced` as an older server (CCR-QD-182)<br>1.0 (2026-10-05): Initial release (ARCH-11, CCR-QD-181) |
+> | Change History | 1.6 (2026-11-29): amended: a reader's live half is bounded, its prelude never (ADR-QD-220, CCR-QD-500)<br>1.5 (2026-11-19): amended: a stored record is its envelope in memory too; the stamp, stampRecord and the Stored* classes are removed (ADR-QD-171, ARCH-105, CCR-QD-449)<br>1.4 (2026-11-10): amended — the stream's order and cursor are @qadi/core's codec-free DecisionStream.ts (encodeDecisionStream, decodeDecisionStream); backlog frames travel in cursor order; @qadi/http's frame, syncedFrame and decisionFrames removed (ARCH-60, BEH-QD-349, INV-QD-250, CCR-QD-397)<br>1.3 (2026-10-08): Document ID corrected from `QADI-ADR-904` to `QADI-ADR-097`; `verify-traceability.sh` now refuses an ADR whose Document ID disagrees with its file number (ARCH-45, CCR-QD-268)<br>1.2 (2026-10-07): amended — the protocol words D-11-f names are declared in `@qadi/core` (ARCH-28, CCR-QD-195)<br>1.1 (2026-10-06): amended — 0.11.0 reads only `{ environment, record }` envelopes: `legacyEnvironment` and `DecodeStoredRecordOptions` removed as D-11-e scheduled, and `sourceFromEventSource` no longer treats a `message` before `synced` as an older server (CCR-QD-182)<br>1.0 (2026-10-05): Initial release (ARCH-11, CCR-QD-181) |
 
 ---
+
+> **Amendment (2026-11-29, a reader's live half is bounded — CCR-QD-500):**
+> [ADR-QD-220](./220-a-decision-stream-reader-bounds-its-live-half-never-its-prelude.md)
+> bounds the reader this decision describes. `decodeDecisionStream` and
+> `sourceFromEventSource` now hold at most `capacity` live frames (default
+> `DEFAULT_LOG_CAPACITY`, the bound the writer's subscription already had) and never
+> truncate the backlog prelude; a reader more than `capacity` live frames behind
+> loses the oldest silently. The rest of this decision stands.
 
 > **Amendment (2026-11-19, a stored record is its envelope in memory too — ARCH-105,
 > CCR-QD-449):** [ADR-QD-171](./171-a-stored-record-is-its-envelope-in-memory-too.md)

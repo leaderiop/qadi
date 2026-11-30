@@ -81,11 +81,14 @@ export type UnkeyableKind = "function" | "symbol" | "symbol-key" | "instance";
  *   `"Symbol"`.
  * - `Unreadable`: reading the value at `path` threw (a getter, a proxy trap);
  *   `message` is what it threw.
+ * - `TooLarge`: the request's text would pass `limit` UTF-16 code units; `path`
+ *   is where the walk was when it knew.
  */
 export type KeyRefusal = Data.TaggedEnum<{
   Circular: { readonly path: WirePath };
   Unkeyable: { readonly path: WirePath; readonly kind: UnkeyableKind; readonly brand: string };
   Unreadable: { readonly path: WirePath; readonly message: string };
+  TooLarge: { readonly path: WirePath; readonly limit: number };
 }>;
 
 /** Constructors and guards for {@link KeyRefusal}. */
@@ -106,6 +109,7 @@ export const describeKeyRefusal: (self: KeyRefusal) => string = Match.type<KeyRe
     Circular: (refusal) => `${where(refusal.path)}: a circular reference has no request key`,
     Unkeyable: (refusal) => `${where(refusal.path)}: an unkeyable ${refusal.kind} (${refusal.brand}) has no request key`,
     Unreadable: (refusal) => `${where(refusal.path)}: reading it threw: ${refusal.message}`,
+    TooLarge: (refusal) => `${where(refusal.path)}: too large to key within ${refusal.limit} code units`,
   }),
 );
 
@@ -322,7 +326,7 @@ export interface PortDescription<
    * optional member and one stated `undefined` are the same question and share
    * a key (they are two requests to `Equal`, one question on the wire).
    *
-   * A derived port's key is `canonicalKey` (`PortKey.ts`) over its wire
+   * A derived port's key is `requestKey` (`PortKey.ts`) over its wire
    * question (`makePortDescription`, ADR-QD-133), so a member the question
    * names cannot be left out of the key; `CustomPredicate` states its own,
    * over everything it receives (ADR-QD-094, ARCH-65). A capture taken for
@@ -330,9 +334,9 @@ export interface PortDescription<
    * about another, and two equal requests built in another order still share
    * one.
    * A request holding a value outside the key's domain (a cycle, a function,
-   * a class instance) is refused with a {@link KeyRefusal} rather than
-   * collided with another or thrown. A consumer branches on the `Result`;
-   * the `Result` itself is never a map key.
+   * a class instance), or one over the port's key bound, is refused with a
+   * {@link KeyRefusal} rather than collided with another or thrown. A consumer
+   * branches on the `Result`; the `Result` itself is never a map key.
    *
    * `PortKey.test.ts` checks the key's law once, the ARCH-69 describe of
    * `PortDescription.test.ts` checks that a derived key is its question's, and

@@ -1,0 +1,326 @@
+diff --git a/packages/core/src/Compare.ts b/packages/core/src/Compare.ts
+index a24b98a6..5d0fc6a2 100644
+--- a/packages/core/src/Compare.ts
++++ b/packages/core/src/Compare.ts
+@@ -52,27 +52,6 @@ export type Verdict = "Held" | "NotHeld" | "ValueAbsent" | "ReferenceAbsent" | "
+  */
+ export const holds = (verdict: Verdict): verdict is "Held" => verdict === "Held";
+ 
+-/**
+- * Whether a verdict leaves its comparison open: `ReferenceAbsent` and
+- * `Incomparable`, and nothing else.
+- *
+- * The one statement of which verdicts are open, read by `Matcher.ts`'s composite
+- * arms (to decide which inner verdict to carry out) and spread into `LeafNeeds.ts`'s
+- * `LEAF_UNDETERMINED` for the five outcomes that are also verdicts. `ValueAbsent`
+- * is an answer, not a gap: a missing value means "the rule does not apply"
+- * (ADR-QD-214's owner rule). It lives here because `LeafNeeds.ts` imports
+- * `judgeMatcher`, so `Matcher.ts` cannot import `LeafNeeds.ts` (ADR-QD-215). A closed
+- * `Record`, so a `Verdict` added later is TS2741 until it says which kind it is.
+- * Package-private, out of the barrel.
+- */
+-export const VERDICT_UNDETERMINED: Record<Verdict, boolean> = {
+-  Held: false,
+-  NotHeld: false,
+-  ValueAbsent: false,
+-  ReferenceAbsent: true,
+-  Incomparable: true,
+-};
+-
+ /**
+  * A finite number. `Number.isFinite` does not coerce, so a non-number is false
+  * too — which is why no `typeof` half is needed beside it.
+diff --git a/packages/core/src/Explanation.ts b/packages/core/src/Explanation.ts
+index 8a999d61..fabfe007 100644
+--- a/packages/core/src/Explanation.ts
++++ b/packages/core/src/Explanation.ts
+@@ -720,14 +720,7 @@ const renderCases = (context: RenderContext): ExplanationCases<Piece> => {
+       atomic: isAtomic(e),
+     }),
+ 
+-    // A negation does not allow over an operand that cannot be established
+-    // (ADR-QD-215), and `explain` takes no subject and no trace to know whether any
+-    // can, so the clause is unconditional: a rendering states the policy the
+-    // evaluator runs (INV-QD-031), not "holds whenever its operand does not".
+-    Negated: (e, part) => ({
+-      text: `does not hold that ${embed(part)}, and does not allow when that cannot be established`,
+-      atomic: isAtomic(e),
+-    }),
++    Negated: (e, part) => ({ text: `does not hold that ${embed(part)}`, atomic: isAtomic(e) }),
+ 
+     Named: (e, part) => ({
+       text: `${embed(part)} (${term(e.label)})`,
+diff --git a/packages/core/src/LeafNeeds.ts b/packages/core/src/LeafNeeds.ts
+index ded8a4b9..bb406ad3 100644
+--- a/packages/core/src/LeafNeeds.ts
++++ b/packages/core/src/LeafNeeds.ts
+@@ -19,7 +19,6 @@
+ import * as Match from "effect/Match";
+ import type { AuthSubject } from "./AuthSubject.ts";
+ import type { ActedResult } from "./DecisionHistory.ts";
+-import { VERDICT_UNDETERMINED } from "./Compare.ts";
+ import { MissingAction, MissingResource } from "./Errors.ts";
+ import type { Matcher, MatcherContext, Verdict } from "./Matcher.ts";
+ import { judgeMatcher, referencesAction, referencesResource } from "./Matcher.ts";
+@@ -396,9 +395,7 @@ export const LEAF_VERDICTS = {
+  * need to tell the two denials apart. This table is the one place that says which
+  * outcomes are the second kind: a relationship or history nobody could confirm
+  * (`Unknown`), and a comparison whose reference is absent (`ReferenceAbsent`) or
+- * whose value cannot be compared (`Incomparable`). The five rows that are also
+- * verdicts come from `Compare.ts`'s `VERDICT_UNDETERMINED`, the one statement of
+- * them, which a composite matcher reads too (ADR-QD-215).
++ * whose value cannot be compared (`Incomparable`).
+  *
+  * `ValueAbsent` and `NoneOnFile` are answers, not gaps: a missing attribute and
+  * "nothing on file" mean "the rule does not apply" (the owner rule of ADR-QD-214),
+@@ -407,7 +404,11 @@ export const LEAF_VERDICTS = {
+  * read through the walk and never restated.
+  */
+ export const LEAF_UNDETERMINED: Record<LeafOutcome, boolean> = {
+-  ...VERDICT_UNDETERMINED,
++  Held: false,
++  NotHeld: false,
++  ValueAbsent: false,
++  ReferenceAbsent: true,
++  Incomparable: true,
+   Unrelated: false,
+   Unknown: true,
+   Performed: false,
+diff --git a/packages/core/src/Matcher.ts b/packages/core/src/Matcher.ts
+index a6ae38fd..a31c1336 100644
+--- a/packages/core/src/Matcher.ts
++++ b/packages/core/src/Matcher.ts
+@@ -21,7 +21,6 @@ import {
+   equalsVerdict,
+   holds,
+   memberVerdict,
+-  VERDICT_UNDETERMINED,
+ } from "./Compare.ts";
+ import type { Verdict } from "./Compare.ts";
+ import { getByPath, ownValue } from "./Operand.ts";
+@@ -638,7 +637,6 @@ const memberLocal = memberVerdict;
+ const atLeastLocal = atLeastVerdict;
+ const belowLocal = belowVerdict;
+ const holdsLocal = holds;
+-const undeterminedLocal = VERDICT_UNDETERMINED;
+ const getByPathLocal = getByPath;
+ const ownValueLocal = ownValue;
+ 
+@@ -650,10 +648,9 @@ const ownValueLocal = ownValue;
+  * `evaluatePredicate` — so a primitive matcher and its predicate leaf are one
+  * function (INV-QD-091). The structural arms say only what they themselves know:
+  * `ValueAbsent` when their own value is `undefined`, `Incomparable` when it is the
+- * wrong shape. Otherwise a composite carries an inner `ReferenceAbsent` or
+- * `Incomparable` out as its own verdict, so a `FieldMatch` over a missing reference
+- * is `ReferenceAbsent`, and reads an inner `ValueAbsent` (a missing field or
+- * element) as `NotHeld`: that one is an answer (ADR-QD-215).
++ * wrong shape, and otherwise `Held`/`NotHeld`. A composite never passes an inner
++ * absence up, so a `FieldMatch` over a missing reference still reads "did not
++ * match" (D-08-b).
+  *
+  * The evaluator calls this once per matcher-bearing leaf and reads both the
+  * decision and the denial reason from the verdict, rather than re-deriving which
+@@ -700,71 +697,35 @@ export const judgeMatcher = (self: Matcher, value: unknown, context: MatcherCont
+         ? "ValueAbsent"
+         : !isObject(value)
+           ? "Incomparable"
+-          : carryOut(judgeMatcher(self.matcher, ownValueLocal(value, self.field), context));
++          : heldOrNot(
++              holdsLocal(
++                judgeMatcher(self.matcher, ownValueLocal(value, self.field), context),
++              ),
++            );
+     case "SomeMatch":
+       return value === undefined
+         ? "ValueAbsent"
+         : !Array.isArray(value)
+           ? "Incomparable"
+-          : someVerdict(self.matcher, value, context);
++          : heldOrNot(value.some((v) => holdsLocal(judgeMatcher(self.matcher, v, context))));
+     case "EveryMatch":
+       return value === undefined
+         ? "ValueAbsent"
+         : !Array.isArray(value)
+           ? "Incomparable"
+-          : everyVerdict(self.matcher, value, context);
++          : heldOrNot(value.every((v) => holdsLocal(judgeMatcher(self.matcher, v, context))));
+     case "Size": {
+       if (value === undefined) return "ValueAbsent";
+       const length = lengthOf(value);
+       return length === undefined
+         ? "Incomparable"
+-        : carryOut(judgeMatcher(self.matcher, length, context));
++        : heldOrNot(holdsLocal(judgeMatcher(self.matcher, length, context)));
+     }
+   }
+ };
+ 
+-/**
+- * A composite's verdict from its one inner verdict: an open one carries out, any
+- * other is `Held` or `NotHeld`, so an inner `ValueAbsent` is an answer (ADR-QD-215).
+- */
+-const carryOut = (inner: Verdict): Verdict =>
+-  undeterminedLocal[inner] ? inner : holdsLocal(inner) ? "Held" : "NotHeld";
+-
+-/**
+- * `someMatch` over an array: `Held` at the first held element, otherwise the first
+- * open verdict in element order, otherwise `NotHeld` (so `[]` is `NotHeld`).
+- *
+- * An indexed loop and not `Array.prototype.some`: it must say which verdict decided,
+- * and it runs once per element on the per-node path, where a closure per call cost
+- * what the module-local bindings above exist to avoid. No installed `effect` helper
+- * keeps the first open verdict while stopping at the first held one in a single pass
+- * (`Array.findFirst` allocates an `Option`; `Array.some` returns a boolean).
+- */
+-const someVerdict = (matcher: Matcher, values: ReadonlyArray<unknown>, context: MatcherContext): Verdict => {
+-  let open: Verdict = "NotHeld";
+-  for (let i = 0; i < values.length; i++) {
+-    const verdict = judgeMatcher(matcher, values[i], context);
+-    if (holdsLocal(verdict)) return "Held";
+-    if (open === "NotHeld" && undeterminedLocal[verdict]) open = verdict;
+-  }
+-  return open;
+-};
+-
+-/**
+- * `everyMatch` over an array: `NotHeld` at the first established non-holding
+- * element, otherwise the first open verdict in element order, otherwise `Held` (so
+- * `[]` is `Held`). An indexed loop for the reason {@link someVerdict} gives.
+- */
+-const everyVerdict = (matcher: Matcher, values: ReadonlyArray<unknown>, context: MatcherContext): Verdict => {
+-  let open: Verdict = "Held";
+-  for (let i = 0; i < values.length; i++) {
+-    const verdict = judgeMatcher(matcher, values[i], context);
+-    if (undeterminedLocal[verdict]) {
+-      if (open === "Held") open = verdict;
+-    } else if (!holdsLocal(verdict)) return "NotHeld";
+-  }
+-  return open;
+-};
++/** A composite's own answer: whether its inner matcher held, never why it did not (D-08-b). */
++const heldOrNot = (held: boolean): Verdict => (held ? "Held" : "NotHeld");
+ 
+ /**
+  * Evaluates a matcher against a value: whether {@link judgeMatcher}'s verdict
+diff --git a/packages/core/src/Policy.ts b/packages/core/src/Policy.ts
+index b96283f8..f7914f18 100644
+--- a/packages/core/src/Policy.ts
++++ b/packages/core/src/Policy.ts
+@@ -721,11 +721,7 @@ export const hasActed = (event: string, options?: HistoryOptions): Policy => ({
+  *
+  * **This is not `not(hasActed(e))`, and the difference is a security one.** The
+  * port is three-valued: an unwired one answers `"Unknown"`, under which
+- * `hasActed`, `hasNotActed` and `not(hasActed(e))` all refuse, the last because
+- * `not` keeps a refusal that could not be established
+- * ([ADR-QD-215](../../../spec/decisions/215-not-and-a-composite-matcher-keep-an-open-answer-open.md)).
+- * This is the negative question's own node, so its trace and reason name what
+- * was asked, and it is not to be rewritten as `not(hasActed(e))`. Anyone
++ * `hasActed` denies — so `not(hasActed(e))` *allows*. This denies. Anyone
+  * tempted to collapse the two should read
+  * [ADR-QD-020](../../../spec/decisions/020-decision-history-port.md) first.
+  */
+@@ -885,10 +881,6 @@ export const rules = (
+ /**
+  * Inverts a decision. Carries no field visibility of its own.
+  *
+- * A child that was refused because its condition could not be established is not
+- * inverted: `not` refuses too, marked, with `negated policy could not be established`
+- * ([ADR-QD-215](../../../spec/decisions/215-not-and-a-composite-matcher-keep-an-open-answer-open.md)).
+- *
+  * `not` is a verdict inverter, not a lattice operation: it flips
+  * allow/deny and drops everything else the child carried, so `not(not(p))`
+  * is **not** `p` — an allowing `not(not(p))` carries `visibleFields:
+diff --git a/packages/core/src/Predicate.ts b/packages/core/src/Predicate.ts
+index 59b9968b..f6ef1711 100644
+--- a/packages/core/src/Predicate.ts
++++ b/packages/core/src/Predicate.ts
+@@ -128,10 +128,9 @@ const negate = (predicate: Predicate): Predicate => {
+  *
+  * Two formulas rather than one, because the walk reads them differently (ADR-QD-214):
+  * a `Deny` row applies when its condition holds *or* cannot be established, while `Not`
+- * keeps a denial that could not be established undetermined, so it still denies
+- * (ADR-QD-215). `cannot` is a formula of its own and never a `False` constant that
+- * `negate` could turn into an allow. Private to this module and out of the barrel
+- * (AGENTS.md §9).
++ * reads only `holds`, so a denial that could not be established still permits under
++ * negation. `cannot` is a formula of its own and never a `False` constant that `negate`
++ * could turn into an allow. Private to this module and out of the barrel (AGENTS.md §9).
+  */
+ interface Judged {
+   readonly holds: Predicate;
+@@ -674,9 +673,9 @@ const formulaFor = (combining: Combining, rows: ReadonlyArray<TableRow>): Judged
+  * evaluator stops.
+  *
+  * Answers a {@link Judged} pair, built from existing `Predicate` tags only: a leaf the
+- * walk could not ask is `{ holds: False, cannot: True }`, and `Not` reads both, so a
+- * negated unestablished denial stays undetermined and denies, as `evaluate` does
+- * (ADR-QD-215). `toPredicate` returns the root's `holds`.
++ * walk could not ask is `{ holds: False, cannot: True }`, and `Not` reads `holds` alone,
++ * so an unestablished denial still permits under negation, as `evaluate` allows
++ * (ADR-QD-214). `toPredicate` returns the root's `holds`.
+  *
+  * A composite stops at the first child that runs to a *constant* that settles it
+  * under the evaluator's own rule (`ShortCircuit.ts`): a `False` `holds` for `allOf`
+@@ -725,12 +724,9 @@ const run = (
+       // Suspended: building the child eagerly recursed natively once per `Not`
+       // level, so a deep chain under a large `maxDepth` overflowed the stack.
+       Negation: (p) =>
+-        // `cannot` implies `negate(holds)`, so a child that cannot be established stays
+-        // undetermined and denies, and an established denial still allows (ADR-QD-215).
+-        Effect.map(Effect.suspend(() => run(p.plan, subject, context)), ({ holds, cannot }) => ({
+-          holds: and([negate(holds), negate(cannot)]),
+-          cannot,
+-        })),
++        Effect.map(Effect.suspend(() => run(p.plan, subject, context)), ({ holds }) =>
++          established(negate(holds)),
++        ),
+       Conjunction: (p) =>
+         Effect.gen(function* () {
+           const holding: Array<Predicate> = [];
+diff --git a/packages/core/src/Walk.ts b/packages/core/src/Walk.ts
+index ef358421..ad3f1a59 100644
+--- a/packages/core/src/Walk.ts
++++ b/packages/core/src/Walk.ts
+@@ -141,14 +141,12 @@ const denyFor = (policyTag: Policy["_tag"], outcome: LeafOutcome, reason: string
+  * would claim the opposite of what happened; it reads "matched an excluded
+  * value" instead (`Qadi.guard`'s INV-QD-032 test exercises that shape).
+  *
+- * **A composite carries an inner open answer out.** `matcher` is what
+- * `HasAttribute`/`HasResourceAttribute` was given, and `judgeMatcher` reports a
+- * composite's own absence and shape, and otherwise an inner `ReferenceAbsent` or
+- * `Incomparable` as its own verdict (ADR-QD-215): `someMatch(eq(subject("missing")))`
+- * that denies reads "has no reference value to compare against". The sentence
+- * names only the leaf's attribute, never the inner reference, which the composite
+- * did not resolve for every element (INV-QD-029). An inner `ValueAbsent` is an
+- * answer and still reads "did not match".
++ * **A composite speaks for itself.** `matcher` is what `HasAttribute`/
++ * `HasResourceAttribute` was given, and `judgeMatcher` reports a composite's own
++ * absence and shape, never its inner matcher's (D-08-b): `someMatch(neq(…))` or
++ * `fieldMatch("f", eq(subject("missing")))` that denies reads "did not match",
++ * which is true of the composite over its elements. That imprecision is known
++ * and pinned in `Evaluate.test.ts`.
+  *
+  * History: before CCR-QD-112 `Neq`'s absent-operand case matched rather than
+  * failed; after it, the reason re-derived which operand was absent from the
+@@ -439,16 +437,11 @@ export const evaluateNode = (
+         (child) =>
+           child.allowed
+             ? deny("Not", "negated policy allowed", [child])
+-            : child.undetermined === true
+-              ? // A refusal that could not be established is no "did not hold": not(U)
+-                // is U, so the mark is carried, never inverted into an allow
+-                // (ADR-QD-215).
+-                denyMarked("Not", "negated policy could not be established", [child])
+-              : // Negation carries no field visibility of its own: knowing a
+-                // policy did *not* hold says nothing about which fields are safe.
+-                // It carries no obligations either, and needs no rule to say so:
+-                // the child denied, so it contributed none (ADR-QD-019).
+-                allow("Not", undefined, [child]),
++            : // Negation carries no field visibility of its own: knowing a
++              // policy did *not* hold says nothing about which fields are safe.
++              // It carries no obligations either, and needs no rule to say so:
++              // the child denied, so it contributed none (ADR-QD-019).
++              allow("Not", undefined, [child]),
+       );
+ 
+     case "Obliged":

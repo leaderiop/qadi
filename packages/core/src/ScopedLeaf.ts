@@ -11,7 +11,8 @@
  * `asks` reads the id through {@link scopedResourceIdOf} and the read routes on
  * its port's `"ByScope"` need through {@link isResourceScoped}, which the first
  * calls: the request's id and the route cannot disagree on the leaf's `scope`
- * (INV-QD-288, ADR-QD-134).
+ * (INV-QD-288, ADR-QD-134). `"Any"` is the one wide value; any other value, in the
+ * closed union or outside it, is a resource-scoped question (ADR-QD-213).
  * {@link requireResourceId} is the check that a resource-scoped request has its id:
  * `readScoped` (`PortAccess.ts`) and both judgements (`actedOutcomeFromEvents`,
  * `signatureOutcomeFromSignatures`) call it, so the three cannot disagree on when a
@@ -40,13 +41,36 @@ interface ScopedLeaf {
   readonly scope: "Resource" | "Any";
 }
 
-/** Whether a leaf's question is about one resource (`scope: "Resource"`). */
-export const isResourceScoped = (leaf: ScopedLeaf): boolean => leaf.scope === "Resource";
+/**
+ * Whether a leaf's question is about one resource: every `scope` but `"Any"`.
+ *
+ * `"Any"` is the one wide value. A value outside the closed union (only a policy
+ * built in code carries one; decode refuses it, ADR-QD-006) is read as the narrower
+ * `"Resource"`, which needs an id, so it cannot widen a question (ADR-QD-213).
+ * `isAnyActedLeaf` (`PortAccess.ts`) is its negation for history leaves, pinned by
+ * a test.
+ */
+export const isResourceScoped = (leaf: ScopedLeaf): boolean => leaf.scope !== "Any";
+
+/** The closed table {@link isHistoryScope} reads: one row per member of the union. */
+const HISTORY_SCOPES: Record<ScopedLeaf["scope"], true> = { Resource: true, Any: true };
 
 /**
- * The id a leaf's request carries: the site's resource id for a `Resource`-scoped
- * leaf (`undefined` when the site has none, which the read refuses) and none for
- * an `Any`-scoped one.
+ * Whether a value is a member of the leaf scope's closed union.
+ *
+ * Membership is a separate question from {@link isResourceScoped}: `Explanation.ts`
+ * reads it to name an out-of-union scope. A string check comes first, because
+ * `Object.hasOwn` coerces its key and an object whose `toString` returns `"Any"`
+ * would otherwise be a member (CCR-QD-174). Typed through `ScopedLeaf["scope"]`, so
+ * this module imports nothing from the policy module.
+ */
+export const isHistoryScope = (value: unknown): value is ScopedLeaf["scope"] =>
+  typeof value === "string" && Object.hasOwn(HISTORY_SCOPES, value);
+
+/**
+ * The id a leaf's request carries: the site's resource id for a leaf whose scope is
+ * not `"Any"` (a `"Resource"` leaf and any out-of-union value; `undefined` when the
+ * site has none, which the read refuses) and none for an `"Any"` one.
  */
 export const scopedResourceIdOf = (
   leaf: ScopedLeaf,
@@ -57,13 +81,13 @@ export const scopedResourceIdOf = (
  * The id a request about one resource carries, or `MissingResourceId` naming the
  * leaf when the request asks about one resource and has none.
  *
- * `scoped` decides whether an id is needed: an `Any`-scoped leaf asks about the
- * subject alone, so it needs no id and the answer is `undefined`; for a value
- * whose `scope` is `"Resource"` the answer is the id, so a caller holding one
- * (`readScoped`) has it without a second test. `named` is the port's description,
- * whose `leafName` states the event, the relation or the meaning `leaf` asks
- * about; it is called only when the request is refused, so a request with its id
- * does no work for the name. The error carries the name exactly when it is a
+ * `scoped` decides whether an id is needed: the `"Any"`-scoped leaf asks about the
+ * subject alone, so it needs no id and the answer is `undefined`; every other leaf
+ * needs one, and for a value whose `scope` is `"Resource"` the answer is the id, so a
+ * caller holding one (`readScoped`) has it without a second test. `named` is the
+ * port's description, whose `leafName` states the event, the relation or the meaning
+ * `leaf` asks about; it is called only when the request is refused, so a request with
+ * its id does no work for the name. The error carries the name exactly when it is a
  * string, so a leaf an untyped caller built with any other name still fails as
  * `MissingResourceId`, never as a throw or a defect.
  */
