@@ -39,6 +39,7 @@ import {
 import { describeKeyRefusal } from "./PortDescription.ts";
 import type { KeyRefusal, LeafOf, PortDescription, ReadSite, ScopedName } from "./PortDescription.ts";
 import { readGuarded, readRows } from "./PortKey.ts";
+import type { GuardedMembers } from "./PortKey.ts";
 import {
   portSpan,
   sharedQuestionFields,
@@ -202,7 +203,8 @@ const actedSpan = portSpan({
  * `_tag` included, is refused as an excess property. A member read here outside
  * the `Pick` does not compile in this body, and widening the `Pick` to admit it
  * is then a compile error at the judgement's guarded read until that member is
- * guarded too.
+ * guarded too, an optional one included, because that read's record `satisfies`
+ * `GuardedMembers` of this parameter.
  */
 const askedActed = (
   leaf: Pick<LeafOf["HasActed"] | LeafOf["HasNotActed"], "event" | "scope">,
@@ -462,7 +464,7 @@ export const actedOutcomeFromEvents = (
       Result.all({
         event: readGuarded(["leaf", "event"], () => leaf.event),
         scope: readGuarded(["leaf", "scope"], () => leaf.scope),
-      }),
+      } satisfies GuardedMembers<Parameters<typeof askedActed>[0]>),
       (unread) => new DecisionHistoryUnavailable({ cause: describeKeyRefusal(unread) }),
     );
     const [query] = yield* Result.mapError(

@@ -253,10 +253,15 @@ descriptions widen the parameters of their asks and their `leafName`, and no nam
 (`node scripts/check-package-install.mjs`) compiles a packed consumer that calls each ask with a value holding only those members.
 
 The form is closed on purpose: a member an ask starts reading outside its `Pick` does not compile, in the ask's own body, and
-widening the `Pick` to admit it is then a compile error at the judgement's guarded read until that member is guarded too.
+widening the `Pick` to admit it is then a compile error at the judgement's guarded read until that member is guarded too. That holds
+for an optional member as well (`signerRole`, or a `fields` an ask began to pick), because a value that lacks an optional member
+still fits a `Pick` that names it: each judgement's record of guarded reads `satisfies` `GuardedMembers` of its ask's parameter, a
+package-private type in `PortKey.ts` that needs every member of the parameter as a key, so dropping one from the record, or picking
+one the record does not read, is a missing property where the record is built.
 
-- **Rejected: `Omit<…, "_tag">`.** It is open: it keeps the optional `fields`, so an ask that began reading `fields` would read
-  `undefined` off the guarded value and compile.
+- **Rejected: `Omit<…, "_tag">`.** It is open: it keeps the optional `fields`, which no ask reads, so either the guarded read reads
+  it to satisfy `GuardedMembers`, or without that an ask that began reading `fields` would read `undefined` off the guarded value
+  and compile.
 - **Rejected: `{ ...members, _tag: leaf._tag }`.** It reads the tag unguarded, so a throwing `_tag` getter escapes the rule that a
   judgement never throws ([BEH-QD-410](../behaviors/06-services.md), [INV-QD-442](../invariants.md#inv-qd-442-a-scoped-read-and-its-fixture-judgement-never-throw-or-die-on-the-leafs-name)).
 - **Rejected: a `const` holding the tag.** The literal stays, and with it the mutant.
@@ -305,8 +310,9 @@ These run in `pnpm check`:
   each restart's focus target, written before the move and held through it.
 - **A judgement asks with the members it read** (BEH-QD-835): `packages/core/test/FixtureJudgementMembers.tst.ts` ("the members each
   fixture judgement asks with"), which pins each parameter as the written-out `Pick`, a whole leaf held as a value accepted and an
-  object literal naming `_tag` refused; the compiler, which refuses a guarded read that
-  drops a member an ask reads and an ask that reads a member outside its `Pick`; and the packed consumer of gate 14
+  object literal naming `_tag` refused, and a guarded-read record that lacks the optional `signerRole` refused by `GuardedMembers`;
+  the compiler, which refuses a guarded read that drops a member an ask reads, an optional one included, through `GuardedMembers`,
+  and an ask that reads a member outside its `Pick`; and the packed consumer of gate 14
   (`node scripts/check-package-install.mjs`).
 
 ## Consequences

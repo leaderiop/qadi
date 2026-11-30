@@ -1184,8 +1184,10 @@ REQUIREMENT: A whole leaf held as a value MUST still be accepted wherever it was
 ```
 
 The form is closed on purpose: a member an ask starts reading outside its `Pick` does not compile, in the ask's own body, and
-widening the `Pick` to admit it is then a compile error at the judgement's guarded read until that member is guarded too, where an
-`Omit` of the tag would keep the optional `fields` and compile. A copy that set the tag read it unguarded,
+widening the `Pick` to admit it is then a compile error at the judgement's guarded read until that member is guarded too, an
+optional member included: each judgement's record of guarded reads `satisfies` `GuardedMembers` of its ask's parameter, which needs
+every member as a key, where a value lacking an optional member would still fit the `Pick`. An `Omit` of the tag would keep the
+optional `fields`, which no ask reads. A copy that set the tag read it unguarded,
 or carried a literal a mutant could change unseen. `signatureOutcomeOf` stays package-private and its file adds no import, so the
 `signature-row-leaf` rule of `scripts/check-house-style.mjs` holds; `readLeaf`, `LEAF_VERDICTS.HasSignature` and `readScoped` pass
 the whole leaf, because a function over fewer members is assignable where one over the whole leaf is asked for. The emitted types
@@ -1200,6 +1202,7 @@ judgement reads", "the decision-history port names a leaf from the event and the
 takes the meaning, the signer role and the scope the judgement reads", "the signature-history port names a leaf from the
 meaning, the signer role and the scope the judgement reads", "a signature leaf's outcome reads the meaning and the signer role
 alone"), each of which also pins that a whole leaf held as a value is accepted and an object literal naming `_tag` is refused,
+the signature ask's row also pinning that a guarded-read record lacking the optional `signerRole` is refused by `GuardedMembers`,
 and by gate 14 (`node scripts/check-package-install.mjs`), whose packed consumer calls each ask with a value holding
 only those members. Specified in ADR-QD-212 (CCR-QD-491).
 

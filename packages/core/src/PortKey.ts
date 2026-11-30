@@ -233,6 +233,17 @@ export const readGuarded = <A>(
   Result.try({ try: read, catch: (error) => unreadable(path, error) });
 
 /**
+ * The record of guarded reads a fixture judgement builds for an ask that takes `M`: one key
+ * per member of `M`, an optional member included.
+ *
+ * A judgement's record `satisfies` it, so a key dropped from the record, or a member added to
+ * the ask's `Pick` and not read there, is a missing property where the record is built. An
+ * optional member would otherwise let both compile, because a value that lacks it still fits
+ * the `Pick`, and the ask would then read `undefined` where the leaf holds a value.
+ */
+export type GuardedMembers<M> = { readonly [K in keyof M]-?: unknown };
+
+/**
  * `rows` as an array of its elements, or the refusal that reading the list is.
  *
  * The list is the first thing a fixture reads from its caller, before any row:

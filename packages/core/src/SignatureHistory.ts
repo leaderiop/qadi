@@ -44,6 +44,7 @@ import {
 import { describeKeyRefusal } from "./PortDescription.ts";
 import type { KeyRefusal, LeafOf, PortDescription, ReadSite, ScopedName } from "./PortDescription.ts";
 import { readGuarded, readRows } from "./PortKey.ts";
+import type { GuardedMembers } from "./PortKey.ts";
 import {
   portSpan,
   sharedQuestionFields,
@@ -169,7 +170,8 @@ const signatureSpan = portSpan({
  * names another member, `_tag` included, is refused as an excess property. A
  * member read here outside the `Pick` does not compile in this body, and
  * widening the `Pick` to admit it is then a compile error at the judgement's
- * guarded read until that member is guarded too.
+ * guarded read until that member is guarded too, an optional one included,
+ * because that read's record `satisfies` `GuardedMembers` of this parameter.
  */
 const signatureAsks = {
   HasSignature: (
@@ -500,7 +502,7 @@ export const signatureOutcomeFromSignatures = (
         meaning: readGuarded(["leaf", "meaning"], () => leaf.meaning),
         signerRole: readGuarded(["leaf", "signerRole"], () => leaf.signerRole),
         scope: readGuarded(["leaf", "scope"], () => leaf.scope),
-      }),
+      } satisfies GuardedMembers<Parameters<typeof signatureAsks.HasSignature>[0]>),
       unavailable,
     );
     const [query] = yield* Result.mapError(
