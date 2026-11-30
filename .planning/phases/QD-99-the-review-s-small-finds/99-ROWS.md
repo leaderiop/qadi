@@ -422,6 +422,12 @@ and 15 assertions for `DeveloperSignals.tst.ts` and 9 tests and 32 assertions fo
 | `packages/react/test/DeveloperSignalReporters.test.tsx` | dehydrateDecisions reads the environment at each call | the moment one entry point resolves one row's reporter, no row covered it |
 | `packages/react/test/DeveloperSignalReporters.test.tsx` | a reporter supplied on a later render is the one told the next production-instrumentation signal | the moment one entry point resolves one row's reporter, no row covered it |
 | `packages/react/test/DeveloperSignalReporters.test.tsx` | a reporter supplied on a later render is the one told the next unwritable-registry signal | the moment one entry point resolves one row's reporter, no row covered it |
+| `packages/react/test/HydrationVocabulary.tst.ts` | the hydration vocabulary at the package root | the shape a consumer reads from the root, held through the move |
+| `packages/react/test/HydrationVocabulary.tst.ts` | HydrationDrop defaults its reason to the hydrate side's and carries the reason, the entries and whether the payload was refused whole | the shape a consumer reads from the root, held through the move |
+| `packages/react/test/HydrationVocabulary.tst.ts` | HydrationDropReporter is the hook handed one drop of the same entry and reason | the shape a consumer reads from the root, held through the move |
+| `packages/react/test/HydrationVocabulary.tst.ts` | HydrationMismatch carries the question, the server's seed and this client's decision | the shape a consumer reads from the root, held through the move |
+| `packages/react/test/HydrationVocabulary.tst.ts` | HydrationMismatchReporter is the hook handed one mismatch | the shape a consumer reads from the root, held through the move |
+| `packages/react/test/HydrationVocabulary.tst.ts` | DecisionEntry carries the policy, an optional resource and the decision | the shape a consumer reads from the root, held through the move |
 
 ## Cited rows
 
