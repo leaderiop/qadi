@@ -54,45 +54,45 @@ and 15 assertions for `DeveloperSignals.tst.ts` and 9 tests and 32 assertions fo
 
 | File | Base title | Fate | Target or reason |
 | ---- | ---------- | ---- | ---------------- |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | makeQadiAtoms: onHydrationMismatch and onGateIdCollision | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | a superseded seed with no reporter warns once in development, and the decision settles | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | a superseded seed with no reporter says nothing in production | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | a returning onHydrationMismatch is told the mismatch once in production, and nothing is written to the console | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | a throwing onHydrationMismatch is named in development, and the re-check and the mismatch are counted | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | a throwing onHydrationMismatch is named in production, and the re-check and the mismatch are counted | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | three registrations of one gate id with no reporter warn once in development | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | three registrations of one gate id with no reporter say nothing in production | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | a returning onGateIdCollision is told the id once in production, and nothing is written to the console | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | makeGateRegistry: onIdCollision | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | three registrations of one id with no reporter warn once in development, in the exact words | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | dehydrateDecisions: onDropped | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | an entry for another subject with no reporter warns once in development | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | an entry for another subject with no reporter says nothing in production | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | a returning onDropped is told the left-out entry once in production, and nothing is written to the console | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | a throwing onDropped is named in ${environment}, and the payload is written without the entry and the drop counted | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | hydrateDecisions: onDropped | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | a malformed entry with no reporter warns once in development | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | a payload for another subject with no reporter warns once in development, naming the payload whole | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | a malformed entry with no reporter says nothing in production | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | a returning onDropped is told the entry once in production, and nothing is written to the console | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | a throwing onDropped is named in ${environment}, and the good entry is still seeded and the drop counted | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | QadiProvider: onDeveloperSignal | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | an instrumented provider in development with no reporter writes nothing to the console | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | a throwing onDeveloperSignal told an instrumented provider rendered in production is named | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | replacing the atoms prop with no reporter warns once in development | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | replacing the atoms prop with no reporter says nothing in production | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | a throwing onDeveloperSignal told the atoms prop was replaced is named in development | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | a throwing onDeveloperSignal told the atoms prop was replaced is named in production | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | an unwritable gate registry under instrument with no reporter warns once in development | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | an unwritable gate registry under instrument with no reporter says nothing of the registry in production | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | a throwing onDeveloperSignal told of an unwritable gate registry is named in development | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | a throwing onDeveloperSignal under instrument in production is named once for each signal it is told | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | when each reporter is resolved | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | an atom set built in development keeps its console default after the environment turns to production | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | a registry built in development keeps its console default after the environment turns to production | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | a registry built in production stays silent after the environment turns to development | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | hydrateDecisions reads the environment at each call, not when its atom set was built | open | |
-| `packages/react/test/DeveloperSignalReporters.test.tsx` | a reporter supplied on a later render is the one told the next signal | open | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | makeQadiAtoms: onHydrationMismatch and onGateIdCollision | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | a superseded seed with no reporter warns once in development, and the decision settles | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | a superseded seed with no reporter says nothing in production | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | a returning onHydrationMismatch is told the mismatch once in production, and nothing is written to the console | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | a throwing onHydrationMismatch is named in development, and the re-check and the mismatch are counted | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | a throwing onHydrationMismatch is named in production, and the re-check and the mismatch are counted | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | three registrations of one gate id with no reporter warn once in development | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | three registrations of one gate id with no reporter say nothing in production | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | a returning onGateIdCollision is told the id once in production, and nothing is written to the console | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | makeGateRegistry: onIdCollision | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | three registrations of one id with no reporter warn once in development, in the exact words | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | dehydrateDecisions: onDropped | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | an entry for another subject with no reporter warns once in development | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | an entry for another subject with no reporter says nothing in production | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | a returning onDropped is told the left-out entry once in production, and nothing is written to the console | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | a throwing onDropped is named in ${environment}, and the payload is written without the entry and the drop counted | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | hydrateDecisions: onDropped | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | a malformed entry with no reporter warns once in development | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | a payload for another subject with no reporter warns once in development, naming the payload whole | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | a malformed entry with no reporter says nothing in production | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | a returning onDropped is told the entry once in production, and nothing is written to the console | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | a throwing onDropped is named in ${environment}, and the good entry is still seeded and the drop counted | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | QadiProvider: onDeveloperSignal | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | an instrumented provider in development with no reporter writes nothing to the console | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | a throwing onDeveloperSignal told an instrumented provider rendered in production is named | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | replacing the atoms prop with no reporter warns once in development | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | replacing the atoms prop with no reporter says nothing in production | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | a throwing onDeveloperSignal told the atoms prop was replaced is named in development | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | a throwing onDeveloperSignal told the atoms prop was replaced is named in production | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | an unwritable gate registry under instrument with no reporter warns once in development | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | an unwritable gate registry under instrument with no reporter says nothing of the registry in production | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | a throwing onDeveloperSignal told of an unwritable gate registry is named in development | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | a throwing onDeveloperSignal under instrument in production is named once for each signal it is told | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | when each reporter is resolved | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | an atom set built in development keeps its console default after the environment turns to production | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | a registry built in development keeps its console default after the environment turns to production | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | a registry built in production stays silent after the environment turns to development | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | hydrateDecisions reads the environment at each call, not when its atom set was built | kept | |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | a reporter supplied on a later render is the one told the next signal | kept | |
 | `packages/react/test/DeveloperSignals.test.ts` | DeveloperSignals | open | |
 | `packages/react/test/DeveloperSignals.test.ts` | the sentence each signal says by default | open | |
 | `packages/react/test/DeveloperSignals.test.ts` | SeedSuperseded | open | |
@@ -418,6 +418,10 @@ and 15 assertions for `DeveloperSignals.tst.ts` and 9 tests and 32 assertions fo
 
 | File | Added title | Reason |
 | ---- | ----------- | ------ |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | an atom set built in development keeps its mismatch default after the environment turns to production | the moment one entry point resolves one row's reporter, no row covered it |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | dehydrateDecisions reads the environment at each call | the moment one entry point resolves one row's reporter, no row covered it |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | a reporter supplied on a later render is the one told the next production-instrumentation signal | the moment one entry point resolves one row's reporter, no row covered it |
+| `packages/react/test/DeveloperSignalReporters.test.tsx` | a reporter supplied on a later render is the one told the next unwritable-registry signal | the moment one entry point resolves one row's reporter, no row covered it |
 
 ## Cited rows
 

@@ -618,4 +618,97 @@ describe("when each reporter is resolved", () => {
     expect(second.map((signal) => signal._tag)).toEqual(["AtomsReplaced"]);
     expect(first).toEqual([]);
   });
+
+  it("an atom set built in development keeps its mismatch default after the environment turns to production", () => {
+    const atoms = inEnvironment("development", () =>
+      makeQadiAtoms(EvaluationServicesNone),
+    );
+    const subjectValue: readonly [typeof atoms.subject, AuthSubject] = [
+      atoms.subject,
+      alice,
+    ];
+    expect(
+      inEnvironment("production", () =>
+        said(() => {
+          const store = AtomRegistry.make({
+            initialValues: [
+              subjectValue,
+              ...hydrateDecisions(atoms, supersededPayload(), alice),
+            ],
+          });
+          store.get(atoms.decision(isAdmin));
+          store.dispose();
+        }),
+      ),
+    ).toEqual([seedSuperseded]);
+  });
+
+  it("dehydrateDecisions reads the environment at each call", () => {
+    const dehydrate = (): void => void dehydrateDecisions([own, foreign]);
+    expect(inEnvironment("production", () => said(dehydrate))).toEqual([]);
+    expect(inEnvironment("development", () => said(dehydrate))).toEqual([
+      dehydrationDropped,
+    ]);
+  });
+
+  it("a reporter supplied on a later render is the one told the next production-instrumentation signal", () => {
+    const first: Array<ProviderSignal> = [];
+    const second: Array<ProviderSignal> = [];
+    const atoms = makeQadiAtoms(EvaluationServicesNone);
+    inEnvironment("production", () => {
+      const view = render(
+        <QadiProvider
+          atoms={atoms}
+          subject={alice}
+          onDeveloperSignal={(signal) => first.push(signal)}
+        >
+          <Can policy={canRead}>allowed</Can>
+        </QadiProvider>,
+      );
+      view.rerender(
+        <QadiProvider
+          atoms={atoms}
+          subject={alice}
+          instrument
+          onDeveloperSignal={(signal) => second.push(signal)}
+        >
+          <Can policy={canRead}>allowed</Can>
+        </QadiProvider>,
+      );
+    });
+    expect(second.map((signal) => signal._tag)).toEqual(["InstrumentedInProduction"]);
+    expect(first).toEqual([]);
+  });
+
+  it("a reporter supplied on a later render is the one told the next unwritable-registry signal", () => {
+    const first: Array<ProviderSignal> = [];
+    const second: Array<ProviderSignal> = [];
+    const atoms = makeQadiAtoms(EvaluationServicesNone);
+    inEnvironment("development", () => {
+      const view = render(
+        <QadiProvider
+          atoms={atoms}
+          subject={alice}
+          instrument
+          gates={makeGateRegistry()}
+          onDeveloperSignal={(signal) => first.push(signal)}
+        >
+          <Can policy={canRead}>allowed</Can>
+        </QadiProvider>,
+      );
+      view.rerender(
+        <QadiProvider
+          atoms={atoms}
+          subject={alice}
+          instrument
+          gates={unwritable}
+          onDeveloperSignal={(signal) => second.push(signal)}
+        >
+          <Can policy={canRead}>allowed</Can>
+        </QadiProvider>,
+      );
+    });
+    expect(second.map((signal) => signal._tag)).toEqual(["UnwritableGateRegistry"]);
+    expect(first).toEqual([]);
+  });
 });
