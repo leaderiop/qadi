@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-06                                    |
-> | Revision       | 1.26                                            |
+> | Revision       | 1.27                                            |
 > | Effective Date | 2026-10-05                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.26 (2026-11-29): BEH-QD-827 new: a scoped read or judgement whose leaf's name is not a string fails with a MissingResourceId without relation; BEH-QD-410's note, BEH-QD-716, BEH-QD-717 and BEH-QD-824 restated for the keyed read and the name stated once (ARCH-145, ADR-QD-211, CCR-QD-490)<br>1.25 (2026-11-28): BEH-QD-821 to BEH-QD-825 new; BEH-QD-410, BEH-QD-716 and BEH-QD-717 restated in place for the outcome judgements and the signature row (ARCH-144, ADR-QD-210, CCR-QD-489)<br>1.24 (2026-11-23): BEH-QD-716's Pinned-by list names the rows that pin each guarded field's refusal (code review, CCR-QD-468)<br>1.23 (2026-11-23): BEH-QD-410 and BEH-QD-716: the absent member is stated as unreadable or refused by its schema, and an unreadable site keeps the acted leaf's event (code review iteration 2 IN-02, ADR-QD-189, CCR-QD-468)<br>1.22 (2026-11-23): BEH-QD-410 and BEH-QD-716: the refusal covers the list of rows, which is read through readRows (code review iteration 2 WR-01, ADR-QD-189, CCR-QD-468)<br>1.21 (2026-11-23): BEH-QD-410 and BEH-QD-716: the absent member and the cause stated for a value the key admits (code review WR-02, ADR-QD-189, CCR-QD-468)<br>1.20 (2026-11-23): BEH-QD-410, BEH-QD-716 and BEH-QD-717: a row, a site subject or a site resource that throws is a typed refusal, through one guarded read (code review WR-01, ADR-QD-189, CCR-QD-468)<br>1.19 (2026-11-23): BEH-QD-717: one check, requireResourceId, that a resource-scoped request has its id, called by readScoped and both judgements (code review WR-03, ADR-QD-189, CCR-QD-468)<br>1.18 (2026-11-23): BEH-QD-716 and BEH-QD-717: the fixture judgements and their one lookup; BEH-QD-410 names the history fixture and the judgements as consumers of the key and notes that the refusal is total (ARCH-123, ADR-QD-189, CCR-QD-468)<br>1.17 (2026-11-22): BEH-QD-681: the one rule covers every value a caller's code threw and every `Cause.pretty` call, and names its exceptions (code review IN-02, ADR-QD-182, CCR-QD-461)<br>1.16 (2026-11-22): BEH-QD-681 and BEH-QD-682: one total rule for a caught value or a cause, and the conversions stated as total; the custom predicate defect through causeMessage (ADR-QD-182, CCR-QD-461)<br>1.15 (2026-11-18): BEH-QD-609 (ARCH-101, CCR-QD-445)<br>1.14 (2026-11-18): BEH-QD-604 added: attributeResolverFromRecord answers undefined for a name its table does not own (ARCH-100, CCR-QD-444)<br>1.13 (2026-11-12): BEH-QD-501..503: one evaluation environment that states its shadowing (ARCH-81, ADR-QD-146, CCR-QD-424)<br>1.12 (2026-11-12): EvaluationServices is declared in EvaluationServices.ts (ARCH-80, CCR-QD-423)<br>1.11 (2026-11-11): the PortDescription listing gains asks and its request and asks type parameters (ARCH-70, ADR-QD-134, CCR-QD-412)<br>1.10 (2026-11-11): BEH-QD-409's key law reads over a derived port's wire question; BEH-QD-440 (a derived port states no key and no defect) and BEH-QD-441 (a port's question and span question name every member) (ARCH-69, CCR-QD-411)<br>1.9 (2026-11-10): BEH-QD-409 (a request key agrees with Equal over its domain) and BEH-QD-410 (a request the key refuses fails closed); BEH-QD-310's replyTable requirement matches by key text and fails a refused request with the port's typed error (ARCH-65, CCR-QD-407)<br>1.8 (2026-10-05): BEH-QD-043's listing gains `CustomPredicateNone` and `SignatureHistoryNone`, which it had omitted since both ports shipped, and states that each port's default is derived from its description's `none`; BEH-QD-308 (every port has the standard wrapper set), BEH-QD-309 (an environment names only what it overrides) and BEH-QD-310 (a port can be scripted) added (ADR-QD-094, CCR-QD-177)<br>1.7 (2026-10-05): BEH-QD-045's reason table is built from the matcher's `Verdict` — an `Eq` or `Dominates` against an unresolved reference reads "has no reference value to compare against" (only `Neq` did), and a value the matcher cannot compare reads "is not a value this matcher can compare" (ADR-QD-091, CCR-QD-173)<br>1.6 (2026-09-19): BEH-QD-044 gained a normative "Trust model" paragraph — `CurrentSubject`'s provenance and what the evaluator does and does not re-verify had no single stated answer anywhere in `spec/` (WD-05)<br>1.5 (2026-09-07): BEH-QD-045's denial reads corrected — "no relationship resolver is wired" claimed a fact only true of `RelationshipResolverNever`, when a wired resolver may answer `"Unknown"` too; the sentence no longer names wiring as the cause (issue 45, CCR-QD-114)<br>1.4 (2026-09-06): BEH-QD-042's table brought current — `CustomPredicate`, `SignatureHistory` and `DecisionSink` had been wired since ADR-QD-055/CCR-QD-087/ADR-QD-044 without ever reaching this table; "the six services, five required" corrected to nine and seven, matching `EvaluationServices` in `Evaluate.ts`. The website's `services-resolvers.md` had already said nine/seven and linked here for "the full service list", landing readers on a table that contradicted the page that sent them (CCR-QD-103)<br>1.3 (2026-08-23): `RelationshipResolver` is three-valued, for the sentence rather than the verdict; BEH-QD-045 added (ADR-QD-040, INV-QD-029, CCR-QD-055)<br>1.2 (2026-07-26): The sixth service, `DecisionCache`; the optionality that hid it recorded (CCR-QD-034)<br>1.0 (2026-07-25): Initial release (CCR-QD-001) |
+> | Change History | 1.27 (2026-11-30): BEH-QD-835 new: a fixture judgement asks its port with the members it read and builds no leaf copy; BEH-QD-821's listing restated (ARCH-146, ADR-QD-212, CCR-QD-491)<br>1.26 (2026-11-29): BEH-QD-827 new: a scoped read or judgement whose leaf's name is not a string fails with a MissingResourceId without relation; BEH-QD-410's note, BEH-QD-716, BEH-QD-717 and BEH-QD-824 restated for the keyed read and the name stated once (ARCH-145, ADR-QD-211, CCR-QD-490)<br>1.25 (2026-11-28): BEH-QD-821 to BEH-QD-825 new; BEH-QD-410, BEH-QD-716 and BEH-QD-717 restated in place for the outcome judgements and the signature row (ARCH-144, ADR-QD-210, CCR-QD-489)<br>1.24 (2026-11-23): BEH-QD-716's Pinned-by list names the rows that pin each guarded field's refusal (code review, CCR-QD-468)<br>1.23 (2026-11-23): BEH-QD-410 and BEH-QD-716: the absent member is stated as unreadable or refused by its schema, and an unreadable site keeps the acted leaf's event (code review iteration 2 IN-02, ADR-QD-189, CCR-QD-468)<br>1.22 (2026-11-23): BEH-QD-410 and BEH-QD-716: the refusal covers the list of rows, which is read through readRows (code review iteration 2 WR-01, ADR-QD-189, CCR-QD-468)<br>1.21 (2026-11-23): BEH-QD-410 and BEH-QD-716: the absent member and the cause stated for a value the key admits (code review WR-02, ADR-QD-189, CCR-QD-468)<br>1.20 (2026-11-23): BEH-QD-410, BEH-QD-716 and BEH-QD-717: a row, a site subject or a site resource that throws is a typed refusal, through one guarded read (code review WR-01, ADR-QD-189, CCR-QD-468)<br>1.19 (2026-11-23): BEH-QD-717: one check, requireResourceId, that a resource-scoped request has its id, called by readScoped and both judgements (code review WR-03, ADR-QD-189, CCR-QD-468)<br>1.18 (2026-11-23): BEH-QD-716 and BEH-QD-717: the fixture judgements and their one lookup; BEH-QD-410 names the history fixture and the judgements as consumers of the key and notes that the refusal is total (ARCH-123, ADR-QD-189, CCR-QD-468)<br>1.17 (2026-11-22): BEH-QD-681: the one rule covers every value a caller's code threw and every `Cause.pretty` call, and names its exceptions (code review IN-02, ADR-QD-182, CCR-QD-461)<br>1.16 (2026-11-22): BEH-QD-681 and BEH-QD-682: one total rule for a caught value or a cause, and the conversions stated as total; the custom predicate defect through causeMessage (ADR-QD-182, CCR-QD-461)<br>1.15 (2026-11-18): BEH-QD-609 (ARCH-101, CCR-QD-445)<br>1.14 (2026-11-18): BEH-QD-604 added: attributeResolverFromRecord answers undefined for a name its table does not own (ARCH-100, CCR-QD-444)<br>1.13 (2026-11-12): BEH-QD-501..503: one evaluation environment that states its shadowing (ARCH-81, ADR-QD-146, CCR-QD-424)<br>1.12 (2026-11-12): EvaluationServices is declared in EvaluationServices.ts (ARCH-80, CCR-QD-423)<br>1.11 (2026-11-11): the PortDescription listing gains asks and its request and asks type parameters (ARCH-70, ADR-QD-134, CCR-QD-412)<br>1.10 (2026-11-11): BEH-QD-409's key law reads over a derived port's wire question; BEH-QD-440 (a derived port states no key and no defect) and BEH-QD-441 (a port's question and span question name every member) (ARCH-69, CCR-QD-411)<br>1.9 (2026-11-10): BEH-QD-409 (a request key agrees with Equal over its domain) and BEH-QD-410 (a request the key refuses fails closed); BEH-QD-310's replyTable requirement matches by key text and fails a refused request with the port's typed error (ARCH-65, CCR-QD-407)<br>1.8 (2026-10-05): BEH-QD-043's listing gains `CustomPredicateNone` and `SignatureHistoryNone`, which it had omitted since both ports shipped, and states that each port's default is derived from its description's `none`; BEH-QD-308 (every port has the standard wrapper set), BEH-QD-309 (an environment names only what it overrides) and BEH-QD-310 (a port can be scripted) added (ADR-QD-094, CCR-QD-177)<br>1.7 (2026-10-05): BEH-QD-045's reason table is built from the matcher's `Verdict` — an `Eq` or `Dominates` against an unresolved reference reads "has no reference value to compare against" (only `Neq` did), and a value the matcher cannot compare reads "is not a value this matcher can compare" (ADR-QD-091, CCR-QD-173)<br>1.6 (2026-09-19): BEH-QD-044 gained a normative "Trust model" paragraph — `CurrentSubject`'s provenance and what the evaluator does and does not re-verify had no single stated answer anywhere in `spec/` (WD-05)<br>1.5 (2026-09-07): BEH-QD-045's denial reads corrected — "no relationship resolver is wired" claimed a fact only true of `RelationshipResolverNever`, when a wired resolver may answer `"Unknown"` too; the sentence no longer names wiring as the cause (issue 45, CCR-QD-114)<br>1.4 (2026-09-06): BEH-QD-042's table brought current — `CustomPredicate`, `SignatureHistory` and `DecisionSink` had been wired since ADR-QD-055/CCR-QD-087/ADR-QD-044 without ever reaching this table; "the six services, five required" corrected to nine and seven, matching `EvaluationServices` in `Evaluate.ts`. The website's `services-resolvers.md` had already said nine/seven and linked here for "the full service list", landing readers on a table that contradicted the page that sent them (CCR-QD-103)<br>1.3 (2026-08-23): `RelationshipResolver` is three-valued, for the sentence rather than the verdict; BEH-QD-045 added (ADR-QD-040, INV-QD-029, CCR-QD-055)<br>1.2 (2026-07-26): The sixth service, `DecisionCache`; the optionality that hid it recorded (CCR-QD-034)<br>1.0 (2026-07-25): Initial release (CCR-QD-001) |
 
 ---
 
@@ -706,10 +706,16 @@ reads that route on it. Pinned by `packages/core/test/SignatureHistory.test.ts`
 > **Scope:** [ADR-QD-167](../decisions/167-each-leafs-answer-becomes-a-verdict-in-one-row.md) ·
 > **Invariant:** [INV-QD-439](../invariants.md#inv-qd-439-no-reader-outside-a-leafs-row-decides-held-for-a-signature-or-acted-leaf)
 
+> **Amended in CCR-QD-491 (ARCH-146, 2026-11-30).** The listing gave the row's leaf as the whole signature leaf,
+> `Extract<LeafPolicy, { readonly _tag: "HasSignature" }>`. It takes a `Pick` of that leaf's `meaning` and `signerRole`, the
+> two members a fixture judgement reads guarded, and a whole leaf is still such a value
+> ([BEH-QD-835](#beh-qd-835-a-fixture-judgement-asks-its-port-with-the-members-it-read-and-builds-no-leaf-copy),
+> [ADR-QD-212](../decisions/212-five-small-facts-each-stated-once-where-it-is-read.md)).
+
 ```ts
 export type SignatureOutcome = "Held" | "NoneOnFile" | "NoneMatching";
 export const signatureOutcomeOf: (
-  leaf: Extract<LeafPolicy, { readonly _tag: "HasSignature" }>,
+  leaf: Pick<Extract<LeafPolicy, { readonly _tag: "HasSignature" }>, "meaning" | "signerRole">,
   signatures: ReadonlyArray<Signature>,
 ) => SignatureOutcome;
 ```
@@ -1141,6 +1147,55 @@ REQUIREMENT: A port's request key MUST refuse with `Unreadable` and the caught
 `toString` threw escaped the key, the wire encodes and `toJson`, each documented as a
 refusal. [BEH-QD-410](#beh-qd-410-a-request-the-key-refuses-fails-closed)'s refusal
 now holds for every thrown value, and the refusal's text is `thrownMessage`'s.
+
+## BEH-QD-835: A fixture judgement asks its port with the members it read, and builds no leaf copy
+
+> **Decision:** [ADR-QD-212](../decisions/212-five-small-facts-each-stated-once-where-it-is-read.md) ·
+> **Scope:** [ADR-QD-189](../decisions/189-remedies-asks-core-whether-a-fixture-row-meets-a-signature-or-acted-leaf.md) ·
+> **Invariant:** [INV-QD-442](../invariants.md#inv-qd-442-a-scoped-read-and-its-fixture-judgement-never-throw-or-die-on-the-leafs-name)
+
+```ts
+// DecisionHistory.ts, the acted ask
+(leaf: Pick<LeafOf["HasActed"] | LeafOf["HasNotActed"], "event" | "scope">, site: ReadSite) => [query: ActedQuery];
+// SignatureHistory.ts, the signature ask
+(leaf: Pick<LeafOf["HasSignature"], "meaning" | "signerRole" | "scope">, site: ReadSite) => [query: SignatureQuery];
+// SignatureMatch.ts, package-private
+const signatureOutcomeOf: (
+  leaf: Pick<Extract<LeafPolicy, { readonly _tag: "HasSignature" }>, "meaning" | "signerRole">,
+  signatures: ReadonlyArray<Signature>,
+) => SignatureOutcome;
+```
+
+```
+REQUIREMENT: The acted and signature asks, the `leafName` of `decisionHistoryPort` and
+             of `signatureHistoryPort`, and `signatureOutcomeOf` MUST each take exactly
+             the leaf members the fixture judgement reads guarded: the event and the
+             scope for an acted leaf, the meaning, the signer role and the scope for a
+             signature leaf, and the meaning and the signer role for the row.
+REQUIREMENT: `actedOutcomeFromEvents` and `signatureOutcomeFromSignatures` MUST pass
+             their guarded read of the leaf's members to the ask, to `leafName`, to
+             `requireResourceId` and, for a signature, to `signatureOutcomeOf`, and MUST
+             build no copy of the leaf with a literal tag.
+REQUIREMENT: A whole leaf MUST still be accepted wherever it was, and the public
+             `LeafRequests` MUST NOT change.
+```
+
+The form is closed on purpose: a member an ask starts reading that the judgement does not guard is a compile error at the
+guarded read, where an `Omit` of the tag would keep the optional `fields` and compile. A copy that set the tag read it unguarded,
+or carried a literal a mutant could change unseen. `signatureOutcomeOf` stays package-private and its file adds no import, so the
+`signature-row-leaf` rule of `scripts/check-house-style.mjs` holds; `readLeaf`, `LEAF_VERDICTS.HasSignature` and `readScoped` pass
+the whole leaf, because a function over fewer members is assignable where one over the whole leaf is asked for. The emitted types
+of the two exported descriptions widen the parameters of their asks and their `leafName`, and no name moves. Decided by
+`decisionHistoryPort` in `packages/core/src/DecisionHistory.ts` and `signatureHistoryPort` in
+`packages/core/src/SignatureHistory.ts`, each declared over the same `Pick` as its asks.
+
+Pinned by `packages/core/test/FixtureJudgementMembers.tst.ts` ("the members each fixture judgement asks with": "the acted ask of
+HasActed takes the event and the scope the judgement reads", "the acted ask of HasNotActed takes the event and the scope the
+judgement reads", "the decision-history port names a leaf from the event and the scope the judgement reads", "the signature ask
+takes the meaning, the signer role and the scope the judgement reads", "the signature-history port names a leaf from the
+meaning, the signer role and the scope the judgement reads", "a signature leaf's outcome reads the meaning and the signer role
+alone"), and by gate 14 (`node scripts/check-package-install.mjs`), whose packed consumer calls each ask with a value holding
+only those members. Specified in ADR-QD-212 (CCR-QD-491).
 
 ---
 
