@@ -13,8 +13,8 @@
  * union member, and the compiler asks for its sentence.
  *
  * **Resolution.** Every reporter is resolved by {@link reporterFor} from the signal's
- * row in {@link SIGNALS}, which states where its default speaks, how often, when the
- * entry point resolves it and the option each entry point passes it under. A supplied
+ * row in {@link SIGNALS}, which states where its default speaks, how often and the
+ * option each entry point passes it under. A supplied
  * reporter replaces the default outright and runs in production: a caller routing
  * signals to telemetry does not also want them on the console, and one that does can
  * call `console.warn` itself. The default speaks only under its own condition, which is
@@ -289,13 +289,9 @@ type Speaks = Gated | "Everywhere";
 /** How often a default speaks once its condition holds. */
 type Often = "PerEvent" | "OncePerProcess";
 
-/** When an entry point resolves the reporter it was handed. */
-type Resolution = "OncePerAtomSet" | "OncePerRegistry" | "OncePerCall" | "OnEveryReport";
-
-/** What one entry point states about a signal: its reporter option, and when it reads it. */
+/** What one entry point states about a signal: its reporter option. */
 interface EntryFacts<Option extends string> {
   readonly option: Option;
-  readonly resolved: Resolution;
 }
 
 /**
@@ -393,25 +389,24 @@ const once =
  *
  * Total over the union, so a signal added without a row does not compile, and
  * {@link ReporterName} is read off it rather than kept by hand. `OncePerProcess` is the
- * one latch in the library (ADR-QD-184). The provider's rows say `OnEveryReport` because
- * it reads its reporter through a ref on every report, so an inline callback stays
- * current. `says` is what the default writes: the hydration defaults count entries and
- * never print them, and four signals use `say` as it is.
+ * one latch in the library (ADR-QD-184). `says` is what the default writes: the
+ * hydration defaults count entries and never print them, and four signals use `say`
+ * as it is.
  */
 export const SIGNALS = {
   SeedSuperseded: {
     speaks: "Development",
     often: "PerEvent",
     says: (mismatch: HydrationMismatch) => say(DeveloperSignal.SeedSuperseded({ mismatch })),
-    entries: { makeQadiAtoms: { option: "onHydrationMismatch", resolved: "OncePerAtomSet" } },
+    entries: { makeQadiAtoms: { option: "onHydrationMismatch" } },
   },
   GateIdCollision: {
     speaks: "Development",
     often: "PerEvent",
     says: (id: string) => say(DeveloperSignal.GateIdCollision({ id })),
     entries: {
-      makeQadiAtoms: { option: "onGateIdCollision", resolved: "OncePerAtomSet" },
-      makeGateRegistry: { option: "onIdCollision", resolved: "OncePerRegistry" },
+      makeQadiAtoms: { option: "onGateIdCollision" },
+      makeGateRegistry: { option: "onIdCollision" },
     },
   },
   DehydrationDropped: {
@@ -422,33 +417,33 @@ export const SIGNALS = {
     // to prevent.
     says: ({ reason, entries }: HydrationDrop<unknown, DehydrationDropReason>) =>
       say(DeveloperSignal.DehydrationDropped({ reason, count: entries.length })),
-    entries: { dehydrateDecisions: { option: "onDropped", resolved: "OncePerCall" } },
+    entries: { dehydrateDecisions: { option: "onDropped" } },
   },
   HydrationDropped: {
     speaks: "Development",
     often: "PerEvent",
     says: ({ reason, entries, wholePayload }: HydrationDrop<unknown>) =>
       say(DeveloperSignal.HydrationDropped({ reason, count: entries.length, wholePayload })),
-    entries: { hydrateDecisions: { option: "onDropped", resolved: "OncePerCall" } },
+    entries: { hydrateDecisions: { option: "onDropped" } },
   },
   ReporterThrew: { speaks: "Everywhere", often: "PerEvent", says: say, entries: {} },
   InstrumentedInProduction: {
     speaks: "Production",
     often: "OncePerProcess",
     says: say,
-    entries: { QadiProvider: { option: "onDeveloperSignal", resolved: "OnEveryReport" } },
+    entries: { QadiProvider: { option: "onDeveloperSignal" } },
   },
   AtomsReplaced: {
     speaks: "Development",
     often: "PerEvent",
     says: say,
-    entries: { QadiProvider: { option: "onDeveloperSignal", resolved: "OnEveryReport" } },
+    entries: { QadiProvider: { option: "onDeveloperSignal" } },
   },
   UnwritableGateRegistry: {
     speaks: "Development",
     often: "PerEvent",
     says: say,
-    entries: { QadiProvider: { option: "onDeveloperSignal", resolved: "OnEveryReport" } },
+    entries: { QadiProvider: { option: "onDeveloperSignal" } },
   },
 } satisfies SignalTable;
 

@@ -465,5 +465,6 @@ export interface GateRegistryOptions {
  */
 export const makeGateRegistry = (options?: GateRegistryOptions): GateRegistry =>
   buildGateRegistry(
+    // Resolved once per registry, when it is built, so its default is decided then.
     reporterFor(SIGNALS.GateIdCollision, "makeGateRegistry", options?.onIdCollision),
   );

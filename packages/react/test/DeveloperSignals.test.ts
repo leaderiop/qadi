@@ -1,7 +1,7 @@
 /**
  * Every developer signal's exact console sentence, the condition each default speaks
- * under, and the facts the signal table states about where, how often and through which
- * option each entry point resolves a reporter.
+ * under, and the facts the signal table states: where and how often a default speaks,
+ * and the option each entry point passes a reporter under.
  *
  * This file is what pins each arm of `DeveloperSignals.ts`'s `Match` and each literal of
  * its table: a reworded sentence, an arm that says another signal's words, or a table row
@@ -129,45 +129,45 @@ const entryPoints: ReadonlyArray<EntryPoint> = [
   },
 ];
 
-const providerEntry = { QadiProvider: { option: "onDeveloperSignal", resolved: "OnEveryReport" } };
+const providerEntry = { QadiProvider: { option: "onDeveloperSignal" } };
 
 /**
  * A second, independent statement of the table, so a row changed without review fails here.
  *
- * It is a change detector, and `resolved` shows its limit: no code reads that field, so
- * this compares it and proves nothing about when a reporter is resolved. That timing is
- * pinned by the "when each reporter is resolved" tests in `DeveloperSignalReporters.test.tsx`.
+ * It states what the table states: where each default speaks, how often, and the option
+ * each entry point passes a reporter under. When an entry point resolves its reporter is
+ * no fact of the table; the "when each reporter is resolved" tests in
+ * `DeveloperSignalReporters.test.tsx` pin it.
  */
-const writtenOutTable: Record<
-  SignalTag,
-  {
+const writtenOutTable: {
+  readonly [T in SignalTag]: {
     readonly speaks: string;
     readonly often: string;
-    readonly entries: Record<string, { readonly option: string; readonly resolved: string }>;
-  }
-> = {
+    readonly entries: { readonly [entry: string]: { readonly option: string } };
+  };
+} = {
   SeedSuperseded: {
     speaks: "Development",
     often: "PerEvent",
-    entries: { makeQadiAtoms: { option: "onHydrationMismatch", resolved: "OncePerAtomSet" } },
+    entries: { makeQadiAtoms: { option: "onHydrationMismatch" } },
   },
   GateIdCollision: {
     speaks: "Development",
     often: "PerEvent",
     entries: {
-      makeQadiAtoms: { option: "onGateIdCollision", resolved: "OncePerAtomSet" },
-      makeGateRegistry: { option: "onIdCollision", resolved: "OncePerRegistry" },
+      makeQadiAtoms: { option: "onGateIdCollision" },
+      makeGateRegistry: { option: "onIdCollision" },
     },
   },
   DehydrationDropped: {
     speaks: "Development",
     often: "PerEvent",
-    entries: { dehydrateDecisions: { option: "onDropped", resolved: "OncePerCall" } },
+    entries: { dehydrateDecisions: { option: "onDropped" } },
   },
   HydrationDropped: {
     speaks: "Development",
     often: "PerEvent",
-    entries: { hydrateDecisions: { option: "onDropped", resolved: "OncePerCall" } },
+    entries: { hydrateDecisions: { option: "onDropped" } },
   },
   ReporterThrew: { speaks: "Everywhere", often: "PerEvent", entries: {} },
   InstrumentedInProduction: {

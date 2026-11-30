@@ -699,6 +699,7 @@ export const hydrateWith = (
   const plan = planHydration(seedFor, payload, subject);
   // Emitted after the whole plan, never interleaved with it.
   emitHydrate(plan.events, {
+    // Resolved at each call, from the environment that call runs in.
     dropped: reporterFor(SIGNALS.HydrationDropped, "hydrateDecisions", options?.onDropped),
   });
   return plan.initialValues;
@@ -733,6 +734,7 @@ export const dehydrateDecisions = (
 ): DehydratedDecisions => {
   const plan = planDehydration(entries, options?.includeTrace ?? false);
   emitDehydrate(plan.events, {
+    // Resolved at each call, from the environment that call runs in.
     leftOut: reporterFor(
       SIGNALS.DehydrationDropped,
       "dehydrateDecisions",

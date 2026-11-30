@@ -93,34 +93,34 @@ and 15 assertions for `DeveloperSignals.tst.ts` and 9 tests and 32 assertions fo
 | `packages/react/test/DeveloperSignalReporters.test.tsx` | a registry built in production stays silent after the environment turns to development | kept | |
 | `packages/react/test/DeveloperSignalReporters.test.tsx` | hydrateDecisions reads the environment at each call, not when its atom set was built | kept | |
 | `packages/react/test/DeveloperSignalReporters.test.tsx` | a reporter supplied on a later render is the one told the next signal | kept | |
-| `packages/react/test/DeveloperSignals.test.ts` | DeveloperSignals | open | |
-| `packages/react/test/DeveloperSignals.test.ts` | the sentence each signal says by default | open | |
-| `packages/react/test/DeveloperSignals.test.ts` | SeedSuperseded | open | |
-| `packages/react/test/DeveloperSignals.test.ts` | GateIdCollision | open | |
-| `packages/react/test/DeveloperSignals.test.ts` | DehydrationDropped | open | |
-| `packages/react/test/DeveloperSignals.test.ts` | HydrationDropped, entry by entry | open | |
-| `packages/react/test/DeveloperSignals.test.ts` | HydrationDropped, the payload whole | open | |
-| `packages/react/test/DeveloperSignals.test.ts` | InstrumentedInProduction | open | |
-| `packages/react/test/DeveloperSignals.test.ts` | AtomsReplaced | open | |
-| `packages/react/test/DeveloperSignals.test.ts` | UnwritableGateRegistry | open | |
-| `packages/react/test/DeveloperSignals.test.ts` | when the default speaks | open | |
-| `packages/react/test/DeveloperSignals.test.ts` | the four hydration defaults are absent in production, and a supplied reporter replaces them | open | |
-| `packages/react/test/DeveloperSignals.test.ts` | the two development-only provider signals are silent in production | open | |
-| `packages/react/test/DeveloperSignals.test.ts` | InstrumentedInProduction's default is silent in development, whoever asks | open | |
-| `packages/react/test/DeveloperSignals.test.ts` | a row's condition holds in the environment it names and in no other | open | |
-| `packages/react/test/DeveloperSignals.test.ts` | a supplied provider reporter replaces the default and hears every signal | open | |
-| `packages/react/test/DeveloperSignals.test.ts` | the developer-signal table | open | |
-| `packages/react/test/DeveloperSignals.test.ts` | agrees with a written-out statement of it, row by row | open | |
-| `packages/react/test/DeveloperSignals.test.ts` | contains a supplied reporter under its entry point's option, for every entry point of every row | open | |
-| `packages/react/test/DeveloperSignals.test.ts` | a supplied reporter that throws (ReporterThrew, INT-04) | open | |
-| `packages/react/test/DeveloperSignals.test.ts` | in ${environment} | open | |
-| `packages/react/test/DeveloperSignals.test.ts` | title | open | |
-| `packages/react/test/DeveloperSignals.test.ts` | a thrown non-Error is named by its string form | open | |
-| `packages/react/test/DeveloperSignals.test.ts` | a thrown value whose toString and message cannot be read is named by the placeholder | open | |
-| `packages/react/test/DeveloperSignals.test.ts` | a thrown Error whose message cannot be read is named by the placeholder alone | open | |
-| `packages/react/test/DeveloperSignals.test.ts` | a thrown Error whose message is not a string is named by its string form alone | open | |
-| `packages/react/test/DeveloperSignals.test.ts` | a thrown object that is not an Error is named by its string form, whatever its message field | open | |
-| `packages/react/test/DeveloperSignals.test.ts` | a thrown Error whose message is the number 42 is named once, as Error: 42 | open | |
+| `packages/react/test/DeveloperSignals.test.ts` | DeveloperSignals | kept | |
+| `packages/react/test/DeveloperSignals.test.ts` | the sentence each signal says by default | kept | |
+| `packages/react/test/DeveloperSignals.test.ts` | SeedSuperseded | kept | |
+| `packages/react/test/DeveloperSignals.test.ts` | GateIdCollision | kept | |
+| `packages/react/test/DeveloperSignals.test.ts` | DehydrationDropped | kept | |
+| `packages/react/test/DeveloperSignals.test.ts` | HydrationDropped, entry by entry | kept | |
+| `packages/react/test/DeveloperSignals.test.ts` | HydrationDropped, the payload whole | kept | |
+| `packages/react/test/DeveloperSignals.test.ts` | InstrumentedInProduction | kept | |
+| `packages/react/test/DeveloperSignals.test.ts` | AtomsReplaced | kept | |
+| `packages/react/test/DeveloperSignals.test.ts` | UnwritableGateRegistry | kept | |
+| `packages/react/test/DeveloperSignals.test.ts` | when the default speaks | kept | |
+| `packages/react/test/DeveloperSignals.test.ts` | the four hydration defaults are absent in production, and a supplied reporter replaces them | kept | |
+| `packages/react/test/DeveloperSignals.test.ts` | the two development-only provider signals are silent in production | kept | |
+| `packages/react/test/DeveloperSignals.test.ts` | InstrumentedInProduction's default is silent in development, whoever asks | kept | |
+| `packages/react/test/DeveloperSignals.test.ts` | a row's condition holds in the environment it names and in no other | kept | |
+| `packages/react/test/DeveloperSignals.test.ts` | a supplied provider reporter replaces the default and hears every signal | kept | |
+| `packages/react/test/DeveloperSignals.test.ts` | the developer-signal table | kept | |
+| `packages/react/test/DeveloperSignals.test.ts` | agrees with a written-out statement of it, row by row | kept | |
+| `packages/react/test/DeveloperSignals.test.ts` | contains a supplied reporter under its entry point's option, for every entry point of every row | kept | |
+| `packages/react/test/DeveloperSignals.test.ts` | a supplied reporter that throws (ReporterThrew, INT-04) | kept | |
+| `packages/react/test/DeveloperSignals.test.ts` | in ${environment} | kept | |
+| `packages/react/test/DeveloperSignals.test.ts` | title | kept | |
+| `packages/react/test/DeveloperSignals.test.ts` | a thrown non-Error is named by its string form | kept | |
+| `packages/react/test/DeveloperSignals.test.ts` | a thrown value whose toString and message cannot be read is named by the placeholder | kept | |
+| `packages/react/test/DeveloperSignals.test.ts` | a thrown Error whose message cannot be read is named by the placeholder alone | kept | |
+| `packages/react/test/DeveloperSignals.test.ts` | a thrown Error whose message is not a string is named by its string form alone | kept | |
+| `packages/react/test/DeveloperSignals.test.ts` | a thrown object that is not an Error is named by its string form, whatever its message field | kept | |
+| `packages/react/test/DeveloperSignals.test.ts` | a thrown Error whose message is the number 42 is named once, as Error: 42 | kept | |
 | `packages/react/test/DeveloperSignals.tst.ts` | the table has one row per developer signal, written out | open | |
 | `packages/react/test/DeveloperSignals.tst.ts` | a table missing a row is refused | open | |
 | `packages/react/test/DeveloperSignals.tst.ts` | only InstrumentedInProduction may speak once per process | open | |
