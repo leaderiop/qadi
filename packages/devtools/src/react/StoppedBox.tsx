@@ -84,8 +84,10 @@ const DIAGNOSTICS_BODY_UNSAMPLED =
  * Per feed, the test-id prefix, where focus returns to, and the stop copy.
  *
  * One row per feed, closed over `StoppedFeed` and typed by that feed's own stop, so a
- * prefix cannot be paired with the other feed's focus target or copy, and a third feed is
- * a missing key here (TS2741).
+ * row's `body` and `sampled` read that feed's stop and cannot be moved to the other row,
+ * and a third feed is a missing key here (TS2741). The prefix, the focus target and the
+ * labels are plain strings, so swapping one between the rows compiles:
+ * `StopNotices.characterisation.test.tsx` pins each row's strings.
  */
 const FEEDS: { readonly [K in StoppedFeed]: StoppedFacts<StopOf<K>> } = {
   diagnostics: {
