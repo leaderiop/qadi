@@ -544,3 +544,85 @@ vocabulary: DeveloperSignals.ts re-exports HydrationDrop from ./HydrationEvent.t
 - command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs revert --subplan 99c
 - said: revert: 99c: its 2 code commit(s) reverted alone on a clone of HEAD, its tests and pnpm typecheck green
 - result: reverted, react tests and typecheck green
+
+## Plan 09
+
+### c5: a useDiagnostics whose pre-build readout is read from the feed's held input fails C5 with Off before Starting
+- edit: useDiagnostics.ts: the pre-build readout is idleDiagnostics(undefined), the input an unbuilt feed holds (makeConfigure's initial), in place of idleDiagnostics(options)
+- command: pnpm exec vitest run --project devtools packages/devtools/test/react/ConfigureFirstRender.characterisation.test.tsx -t useDiagnostics reads its options on every render, never Off between two Starting
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |devtools| test/react/ConfigureFirstRender.characterisation.test.tsx > the first render of the dock model and the feed hooks > C5 useDiagnostics reads its options on every render, never Off between two Starting
+AssertionError: expected [ 'Off', 'Starting' ] to deeply equal [ 'Starting', 'Starting' ]
+```
+- result: seen failing
+
+- circular: test(99-09): pin each pre-build snapshot against the built feed's own 203c370c5c608be8620b662cf9754fb116ea45e7 244 files, no cycle
+
+### identity-red: the four identity rows fail on the base
+- command: pnpm exec vitest run --project devtools -t the very snapshot --reporter=json --outputFile=/private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd99/identity-red-vitest-78419.json
+- selected: 4, failed: 4
+- exit: 1
+```
+the pre-build snapshot a feed handed options shows first the very snapshot the readout with options shows: AssertionError: expected { status: { _tag: 'Starting' }, …(1) } to be { status: { _tag: 'Starting' }, …(1) } // Object.is equality
+the pre-build snapshot a bare timeline feed's store shows the very snapshot the pre-build store shows: AssertionError: expected { entries: [], capacity: 500 } to be { entries: [], capacity: 500 } // Object.is equality
+the pre-build snapshot a bare dock's hydration store shows the very snapshot the view gives a reading with no hydration: AssertionError: expected { _tag: 'Unwired' } to be { _tag: 'Unwired' } // Object.is equality
+```
+- result: seen failing
+
+- circular: refactor(99-09): build every pre-build store with one idle store 3ddce86e73f4c6cd430b8dbc8e1f2e0baa05eb35 244 files, no cycle
+
+- circular: fix(99-09): a pre-build snapshot is the built feed's own value 8ee4d44cd8a7e844a88c43fcf9cdf97dd551ef2b 244 files, no cycle
+
+### starting-fresh: a pair writer whose build returns a fresh pair for the Starting over the empty reading fails the identity rows
+- edit: DiagnosticsFeed.ts: the pair writer's build returns { status, reading } for every pair, the diagnosticsStarting arm deleted
+- command: pnpm exec vitest run --project devtools packages/devtools/test/model/PreBuildSnapshot.test.ts
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |devtools| test/model/PreBuildSnapshot.test.ts > the pre-build snapshot > a feed handed options shows first the very snapshot the readout with options shows
+AssertionError: expected { status: { _tag: 'Starting' }, …(1) } to be { status: { _tag: 'Starting' }, …(1) } // Object.is equality
+```
+- result: seen failing
+
+### unwired-fresh: a hydrationView whose unwired arm builds a fresh view fails the identity rows
+- edit: HydrationView.ts: hydrationView's unwired arm returns HydrationView.Unwired() in place of UNWIRED
+- command: pnpm exec vitest run --project devtools packages/devtools/test/model/PreBuildSnapshot.test.ts
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |devtools| test/model/PreBuildSnapshot.test.ts > the pre-build snapshot > a bare dock's hydration store shows the very snapshot the view gives a reading with no hydration
+AssertionError: expected { _tag: 'Unwired' } to be { _tag: 'Unwired' } // Object.is equality
+```
+- result: seen failing
+
+### idle-listener: an idle store whose subscribe calls its listener once fails the idle store's row
+- edit: ExternalStore.ts: idleStore's subscribe calls the listener it is handed once before returning its release
+- command: pnpm exec vitest run --project devtools packages/devtools/test/model/ExternalStore.test.ts -t an idle store answers one value on every read, never calls a listener, and its release can be called twice
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |devtools| test/model/ExternalStore.test.ts > idleStore > an idle store answers one value on every read, never calls a listener, and its release can be called twice
+AssertionError: expected 1 to equal +0
+```
+- result: seen failing
+
+- earlier: test(99-09): pin each pre-build snapshot against the built feed's own 203c370c5c608be8620b662cf9754fb116ea45e7 differs, beside the eleven of the 99-07 and 99-08 commits (the 91 reasons for DeveloperSignals.test.ts at line 3, DeveloperSignalReporters.test.tsx, DeveloperSignals.tst.ts at line 17, SeededQuestion.test.ts at line 8 and the five 8b52d1ee44 files, 97-check.mjs records --close at exit 1 and 98-check.mjs rows --close at exit 1), which it carries: 91-pinned-check.mjs --all-applied gains the unexpected reason "packages/devtools/test/react/useSimulationSession.test.tsx: differs from its base text at line 20", and 98-check.mjs rows --close, still at exit 1, now names PreBuildSnapshot.test.ts's titles first (12 differences; carried to the reconcile, not fixed here)
+- earlier: refactor(99-09): build every pre-build store with one idle store 3ddce86e73f4c6cd430b8dbc8e1f2e0baa05eb35 differs, beside the twelve of the test commit, which it carries: 91-pinned-check.mjs --all-applied gains the unexpected reason "packages/devtools/test/model/ExternalStore.test.ts: differs from its base text at line 8", and 98-check.mjs rows --close, still at exit 1, now names ExternalStore.test.ts's base title makeExternalStore first (13 differences; carried to the reconcile, not fixed here)
+- earlier: fix(99-09): a pre-build snapshot is the built feed's own value 8ee4d44cd8a7e844a88c43fcf9cdf97dd551ef2b adds no difference: it carries the thirteen of the refactor commit (carried to the reconcile, not fixed here)
+
+### revert-99a: 99a reverts alone
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs revert --subplan 99a
+- said: revert: 99a: its 3 code commit(s) reverted alone on a clone of HEAD, its tests and pnpm typecheck green
+- result: reverted, devtools tests and typecheck green
+
+### revert-99b-after-99a: 99b reverts alone with 99a landed
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs revert --subplan 99b
+- said: revert: 99b: its 3 code commit(s) reverted alone on a clone of HEAD, its tests and pnpm typecheck green
+- result: reverted, react tests and typecheck green
+
+### revert-99c-after-99a: 99c reverts alone with 99a landed
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs revert --subplan 99c
+- said: revert: 99c: its 2 code commit(s) reverted alone on a clone of HEAD, its tests and pnpm typecheck green
+- result: reverted, react tests and typecheck green

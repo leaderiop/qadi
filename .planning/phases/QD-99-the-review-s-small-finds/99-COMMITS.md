@@ -71,3 +71,42 @@ has exactly one block, in the table's order, every step at exit 0, the api-surfa
 - tstyche-exclusion: exit 0 | none
 - api-surface: exit 0 | api-surface: 946 export(s) documented across 9 package(s)
 - surface: exit 0 | surface-diff: equal, 951 exports over 10 entries
+
+## test(99-09): pin each pre-build snapshot against the built feed's own
+- sha: 203c370c5c608be8620b662cf9754fb116ea45e7
+- typecheck: exit 0 | > tsc -b tsconfig.json && tsc -p tsconfig.test.json
+- build: exit 0 | > tsc -b tsconfig.build.json
+- house-style: exit 0 | house-style: 665 file(s) clean (3 declared switch(es), 89 type-test file(s))
+- oxlint: exit 0 | .codex/hooks/gsd-statusline.js:1471:12: warning eslint(no-unused-vars): Catch parameter 'e' is caught but never used. help: Consider handling this error.
+- vitest: exit 0 | Test Files  274 passed (274); Tests  6424 passed | 4 skipped (6428)
+- red-exclusion: exit 0 | -t ^(?!.*the very snapshot)
+- tstyche: exit 0 | Tests:      500 passed, 2 skipped, 502 total
+- tstyche-exclusion: exit 0 | none
+- api-surface: exit 0 | api-surface: 946 export(s) documented across 9 package(s)
+- surface: exit 0 | surface-diff: equal, 951 exports over 10 entries
+
+## refactor(99-09): build every pre-build store with one idle store
+- sha: 3ddce86e73f4c6cd430b8dbc8e1f2e0baa05eb35
+- typecheck: exit 0 | > tsc -b tsconfig.json && tsc -p tsconfig.test.json
+- build: exit 0 | > tsc -b tsconfig.build.json
+- house-style: exit 0 | house-style: 665 file(s) clean (3 declared switch(es), 89 type-test file(s))
+- oxlint: exit 0 | .codex/hooks/gsd-config-reload.js:133:12: warning eslint(no-unused-vars): Catch parameter 'e' is caught but never used. help: Consider handling this error.
+- vitest: exit 0 | Test Files  274 passed (274); Tests  6425 passed | 4 skipped (6429)
+- red-exclusion: exit 0 | -t ^(?!.*the very snapshot)
+- tstyche: exit 0 | Tests:      500 passed, 2 skipped, 502 total
+- tstyche-exclusion: exit 0 | none
+- api-surface: exit 0 | api-surface: 946 export(s) documented across 9 package(s)
+- surface: exit 0 | surface-diff: equal, 951 exports over 10 entries
+
+## fix(99-09): a pre-build snapshot is the built feed's own value
+- sha: 8ee4d44cd8a7e844a88c43fcf9cdf97dd551ef2b
+- typecheck: exit 0 | > tsc -b tsconfig.json && tsc -p tsconfig.test.json
+- build: exit 0 | > tsc -b tsconfig.build.json
+- house-style: exit 0 | house-style: 665 file(s) clean (3 declared switch(es), 89 type-test file(s))
+- oxlint: exit 0 | .codex/hooks/gsd-config-reload.js:133:12: warning eslint(no-unused-vars): Catch parameter 'e' is caught but never used. help: Consider handling this error.
+- vitest: exit 0 | Test Files  274 passed (274); Tests  6429 passed (6429)
+- red-exclusion: exit 0 | none
+- tstyche: exit 0 | Tests:      500 passed, 2 skipped, 502 total
+- tstyche-exclusion: exit 0 | none
+- api-surface: exit 0 | api-surface: 946 export(s) documented across 9 package(s)
+- surface: exit 0 | surface-diff: equal, 951 exports over 10 entries
