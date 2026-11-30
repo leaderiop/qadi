@@ -528,7 +528,7 @@ Order: the gates join (92), hydration's plan (93), the audit folds (94), the con
 - [x] **Phase 96: Gate-kind facts live beside `GateKind`** - One closed React-free record keyed by `GateKind`, `GateIdentity.wraps` derived from `kind` and no longer stored or compared, and the unreachable "only wraps changed" rows gone (ARCH-143, react) (completed 2026-11-28)
 - [x] **Phase 97: The signature answer goes into the one verdict row** - The row takes `(leaf, signatures)`, `SignatureAnswer` stops being a pass-through, and core's fixture judgements hand devtools' `Remedies` the row's outcome, so nothing outside the row decides "held" (ARCH-144, core + devtools; Breaking) (completed 2026-11-28)
 - [x] **Phase 98: One leaf read keyed by leaf tag** - A benchmark spike decides whether one description-derived read replaces the per-port reads (a recorded rejection is an acceptable outcome), and the missing-resource name is stated once per port either way (ARCH-145, core; opens with a spike) (completed 2026-11-29)
-- [ ] **Phase 99: The review's small finds** - Pre-build snapshots stated once by each feed, the hydration vocabulary moved into `HydrationEvent.ts`, `SIGNALS`' unread `resolved` resolved, and `StoppedBox`'s copy joined to its table (ARCH-146, devtools + react)
+- [x] **Phase 99: The review's small finds** - Pre-build snapshots stated once by each feed, the hydration vocabulary moved into `HydrationEvent.ts`, `SIGNALS`' unread `resolved` resolved, and `StoppedBox`'s copy joined to its table (ARCH-146, devtools + react) (completed 2026-11-30)
 
 ### Phase Details
 
@@ -1052,7 +1052,7 @@ Plans:
   5. ADR-QD-212 records the phase (or the existing ADRs are amended and 212 named unused), changesets ship for `@qadi/devtools` and `@qadi/react`, and the last plan re-verifies Phases 93, 95 and 96, which this phase makes stale (FINDS-05).
 
 **Planning notes**: Plan it as four sub-plans, each with its own characterisation and revertible alone; the discuss step decides their order (research: 99c, 99b, 99a, 99d, shrinking `DeveloperSignals.ts` first), delete vs enforce `resolved` (all three researchers lean to delete: a table field no code reads is a claim nothing keeps true, timing is pinned by "when each reporter is resolved" in `DeveloperSignalReporters.test.tsx`, and enforcing needs a consumer that does not exist) and the `HydrationSeedLookup` home. Re-read every file at the Phase 99 base, not `866622ef`. 99b: any leftover `reporterFor` or `contain` import in `HydrationEvent.ts` re-closes the cycle; retarget the 16 importers in one mechanical commit; hand-edit the overview `Source` cells (gate 13 does not check them) and run `node scripts/surface-diff.mjs snapshot` then `compare`. 99a: derive `idleDiagnostics(options)` from the feed's own initial-state definition, derive `idleTimeline` from the interface or pin it to cover `keyof TimelineStore`, move `NO_HYDRATION` beside `HydrationView.Unwired()`, fix `useSimulationSession.ts:39-45`; an `idleStore` helper in `ExternalStore.ts` is optional; `DiagnosticsFeed.characterisation.test.ts` stays green. 99d: keep `FEEDS` closed over `StoppedFeed`; `pnpm test:bdd` is the test-id backstop; ADR-QD-197 and ADR-QD-201 (alert at mount, record at commit) are kept. Stryker: `stryker.devtools.mjs` measures `DiagnosticsFeed.ts`, `TimelineFeed.ts` and `ExternalStore.ts`; `stryker.react.mjs` measures `HydrationEvent.ts` (keep `HydrationEvent.test.ts` intact); `DeveloperSignals.ts`, `StoppedBox.tsx`, `QuestionsPanel.tsx` and `useSimulationSession.ts` are unmeasured, so list them and prove them with scratch variants. This phase stales 93, 95 and 96: copy v1.11's `91-earlier-checks.mjs` ledger and schedule re-verification in the last plan.
-**Plans**: 15/15 plans executed (sequential: one plan per wave, executed on the main tree)
+**Plans**: 15/15 plans complete (sequential: one plan per wave, executed on the main tree)
 - [x] 99-01-PLAN.md
 - [x] 99-02-PLAN.md
 - [x] 99-03-PLAN.md
@@ -1085,4 +1085,4 @@ Phases execute in numeric order: 92 → 93 → 94 → 95 → 96 → 97 → 98 �
 | 96. Gate-kind facts live beside `GateKind` | 19/19 | Complete    | 2026-11-28 |
 | 97. The signature answer goes into the one verdict row | 18/18 | Complete    | 2026-11-28 |
 | 98. One leaf read keyed by leaf tag | 19/19 | Complete    | 2026-11-29 |
-| 99. The review's small finds | 15/15 | In Progress | - |
+| 99. The review's small finds | 15/15 | Complete    | 2026-11-30 |

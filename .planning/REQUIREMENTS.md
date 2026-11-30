@@ -65,21 +65,21 @@
 
 ### The review's small finds (Phase 99, ARCH-146, devtools + react)
 
-- [ ] **FINDS-01**: `SIGNALS`' unread `resolved` field and its `Resolution` type are deleted or enforced (decided at discuss, rejected option recorded); ADR-QD-184 D6, BEH-QD-695 and INV-QD-387 are amended; `DeveloperSignals.ts` stays the one console-exempt file and its one `MODULE_STATE_BUDGET` row.
-- [ ] **FINDS-02**: The hydration drop/mismatch reporter types move into `HydrationEvent.ts` and `DeveloperSignals.ts` imports them (never the reverse, no re-export from `DeveloperSignals.ts`); `HydrationSeedLookup` moves beside `SeedSlot` (or decided home); the re-export chain and the stale "stays out of the barrel" comments go; `pnpm circular` stays clean and the public names are unchanged.
-- [ ] **FINDS-03**: Each feed's pre-build snapshot is stated once by the feed (`idleDiagnostics`, `idleTimeline`, `NO_HYDRATION`, `useSimulationSession`'s placeholder), with a reference-identity row proving the pre-build snapshot is the built feed's initial snapshot, and the `Starting, Off, Starting` regression pinned first.
-- [ ] **FINDS-04**: `StoppedBox`'s copy (lead, body, labels) joins its `FEEDS` table or one copy object, its header comment is corrected, and a base characterisation pins every string, test id, focus target and role/aria of both notices.
-- [ ] **FINDS-05**: ADR-QD-212 records the phase (or the existing ADRs are amended and 212 named unused); changesets for `@qadi/devtools` and `@qadi/react`; the last plan re-verifies Phases 93, 95 and 96, which this phase makes stale.
+- [x] **FINDS-01**: `SIGNALS`' unread `resolved` field and its `Resolution` type are deleted or enforced (decided at discuss, rejected option recorded); ADR-QD-184 D6, BEH-QD-695 and INV-QD-387 are amended; `DeveloperSignals.ts` stays the one console-exempt file and its one `MODULE_STATE_BUDGET` row.
+- [x] **FINDS-02**: The hydration drop/mismatch reporter types move into `HydrationEvent.ts` and `DeveloperSignals.ts` imports them (never the reverse, no re-export from `DeveloperSignals.ts`); `HydrationSeedLookup` moves beside `SeedSlot` (or decided home); the re-export chain and the stale "stays out of the barrel" comments go; `pnpm circular` stays clean and the public names are unchanged.
+- [x] **FINDS-03**: Each feed's pre-build snapshot is stated once by the feed (`idleDiagnostics`, `idleTimeline`, `NO_HYDRATION`, `useSimulationSession`'s placeholder), with a reference-identity row proving the pre-build snapshot is the built feed's initial snapshot, and the `Starting, Off, Starting` regression pinned first.
+- [x] **FINDS-04**: `StoppedBox`'s copy (lead, body, labels) joins its `FEEDS` table or one copy object, its header comment is corrected, and a base characterisation pins every string, test id, focus target and role/aria of both notices.
+- [x] **FINDS-05**: ADR-QD-212 records the phase (or the existing ADRs are amended and 212 named unused); changesets for `@qadi/devtools` and `@qadi/react`; the last plan re-verifies Phases 93, 95 and 96, which this phase makes stale.
 
 ### Cross-cutting (every v1.12 phase)
 
-- [ ] **WX-01**: `pnpm check:pr < /dev/null` is green at the end of each phase.
-- [ ] **WX-02**: Each phase records its ADR (or names it "Unused" in its CCR row), its CCR row, and its BEH/INV/traceability changes, using only its reserved numbers (ADR-QD-205..212, CCR-QD-484..491, BEH-QD-796..835, INV-QD-429..444; per phase in order: one ADR, one CCR, five BEH, two INV). `node scripts/next-id.mjs` is never run.
-- [ ] **WX-03**: `spec/overview.md` names every added export and drops every removed one (gate 13). Gate 14 probes every changed public signature. The changeset policy carried from v1.11 applies: a patch per edited public package, none for package-private moves, a Breaking minor plus upgrade-guide entry for a Breaking change.
-- [ ] **WX-04**: Nothing new is added from this list: `as`, `!`, `any`, `switch`, `Effect.fnUntraced`, `async`/`await` in src, ambient `console`/`process.env`/clock, `Record<string, unknown>`, `// Stryker disable`, a module-scope `let`. A budget changes only together with its AGENTS.md table, in one commit.
-- [ ] **WX-05**: Coverage thresholds hold (core at least 95%, the others at least 90%). The Stryker score of touched files does not fall: re-taken per phase in `NN-mutation-base.json` at the phase base and at close with the same invocation (a `RENAMED` map for folds). A drop is closed with a test, never re-baselined. Unmeasured files are listed per phase.
-- [ ] **WX-06**: Every behaviour change is preceded by a characterisation or regression test written on the phase base: RED for a change, green for preserved behaviour. Every new check is shown failing once, with the scratch variant and failing text recorded. Every move records its `pnpm circular` verdict.
-- [ ] **WX-07**: No D-numbers, plan-local ids or phase numbers enter shipped source, test titles or BDD scenarios. Nothing is released, published, pushed or merged, and no version-packages PR is merged. Nothing under `.planning/milestones` is staged with `git add -A`.
+- [x] **WX-01**: `pnpm check:pr < /dev/null` is green at the end of each phase.
+- [x] **WX-02**: Each phase records its ADR (or names it "Unused" in its CCR row), its CCR row, and its BEH/INV/traceability changes, using only its reserved numbers (ADR-QD-205..212, CCR-QD-484..491, BEH-QD-796..835, INV-QD-429..444; per phase in order: one ADR, one CCR, five BEH, two INV). `node scripts/next-id.mjs` is never run.
+- [x] **WX-03**: `spec/overview.md` names every added export and drops every removed one (gate 13). Gate 14 probes every changed public signature. The changeset policy carried from v1.11 applies: a patch per edited public package, none for package-private moves, a Breaking minor plus upgrade-guide entry for a Breaking change.
+- [x] **WX-04**: Nothing new is added from this list: `as`, `!`, `any`, `switch`, `Effect.fnUntraced`, `async`/`await` in src, ambient `console`/`process.env`/clock, `Record<string, unknown>`, `// Stryker disable`, a module-scope `let`. A budget changes only together with its AGENTS.md table, in one commit.
+- [x] **WX-05**: Coverage thresholds hold (core at least 95%, the others at least 90%). The Stryker score of touched files does not fall: re-taken per phase in `NN-mutation-base.json` at the phase base and at close with the same invocation (a `RENAMED` map for folds). A drop is closed with a test, never re-baselined. Unmeasured files are listed per phase.
+- [x] **WX-06**: Every behaviour change is preceded by a characterisation or regression test written on the phase base: RED for a change, green for preserved behaviour. Every new check is shown failing once, with the scratch variant and failing text recorded. Every move records its `pnpm circular` verdict.
+- [x] **WX-07**: No D-numbers, plan-local ids or phase numbers enter shipped source, test titles or BDD scenarios. Nothing is released, published, pushed or merged, and no version-packages PR is merged. Nothing under `.planning/milestones` is staged with `git add -A`.
 
 ## Future Requirements
 
@@ -146,18 +146,18 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | LREAD-03 | Phase 98 | Complete |
 | LREAD-04 | Phase 98 | Complete |
 | LREAD-05 | Phase 98 | Complete |
-| FINDS-01 | Phase 99 | Pending |
-| FINDS-02 | Phase 99 | Pending |
-| FINDS-03 | Phase 99 | Pending |
-| FINDS-04 | Phase 99 | Pending |
-| FINDS-05 | Phase 99 | Pending |
-| WX-01 | Phases 92–99 (every phase) | Pending |
-| WX-02 | Phases 92–99 (every phase) | Pending |
-| WX-03 | Phases 92–99 (every phase) | Pending |
-| WX-04 | Phases 92–99 (every phase) | Pending |
-| WX-05 | Phases 92–99 (every phase) | Pending |
-| WX-06 | Phases 92–99 (every phase) | Pending |
-| WX-07 | Phases 92–99 (every phase) | Pending |
+| FINDS-01 | Phase 99 | Complete |
+| FINDS-02 | Phase 99 | Complete |
+| FINDS-03 | Phase 99 | Complete |
+| FINDS-04 | Phase 99 | Complete |
+| FINDS-05 | Phase 99 | Complete |
+| WX-01 | Phases 92–99 (every phase) | Complete |
+| WX-02 | Phases 92–99 (every phase) | Complete |
+| WX-03 | Phases 92–99 (every phase) | Complete |
+| WX-04 | Phases 92–99 (every phase) | Complete |
+| WX-05 | Phases 92–99 (every phase) | Complete |
+| WX-06 | Phases 92–99 (every phase) | Complete |
+| WX-07 | Phases 92–99 (every phase) | Complete |
 
 **Coverage:**
 - v1.12 requirements: 47 total (40 phase-specific + 7 cross-cutting)
