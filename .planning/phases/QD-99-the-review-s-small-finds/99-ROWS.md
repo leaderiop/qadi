@@ -454,6 +454,13 @@ and 15 assertions for `DeveloperSignals.tst.ts` and 9 tests and 32 assertions fo
 | `packages/devtools/test/react/StopNotices.characterisation.test.tsx` | a stop with a reason renders the labelled reason block between the alert and Restart | the notice's copy, ids, focus and roles as the base renders them, held through the move |
 | `packages/devtools/test/react/StopNotices.characterisation.test.tsx` | Restart puts focus on the dock body | the notice's copy, ids, focus and roles as the base renders them, held through the move |
 | `packages/devtools/test/react/StopNotices.characterisation.test.tsx` | a second mount of the same timeline stop announces nothing | the notice's copy, ids, focus and roles as the base renders them, held through the move |
+| `packages/core/test/FixtureJudgementMembers.tst.ts` | the members each fixture judgement asks with | the members a fixture judgement reads, RED until the asks take them |
+| `packages/core/test/FixtureJudgementMembers.tst.ts` | the acted ask of HasActed takes the event and the scope the judgement reads | the members a fixture judgement reads, RED until the asks take them |
+| `packages/core/test/FixtureJudgementMembers.tst.ts` | the acted ask of HasNotActed takes the event and the scope the judgement reads | the members a fixture judgement reads, RED until the asks take them |
+| `packages/core/test/FixtureJudgementMembers.tst.ts` | the decision-history port names a leaf from the event and the scope the judgement reads | the members a fixture judgement reads, RED until the asks take them |
+| `packages/core/test/FixtureJudgementMembers.tst.ts` | the signature ask takes the meaning, the signer role and the scope the judgement reads | the members a fixture judgement reads, RED until the asks take them |
+| `packages/core/test/FixtureJudgementMembers.tst.ts` | the signature-history port names a leaf from the meaning, the signer role and the scope the judgement reads | the members a fixture judgement reads, RED until the asks take them |
+| `packages/core/test/FixtureJudgementMembers.tst.ts` | a signature leaf's outcome reads the meaning and the signer role alone | the members a fixture judgement reads, RED until the asks take them |
 
 ## Cited rows
 
