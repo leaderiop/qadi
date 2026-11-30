@@ -110,3 +110,29 @@ has exactly one block, in the table's order, every step at exit 0, the api-surfa
 - tstyche-exclusion: exit 0 | none
 - api-surface: exit 0 | api-surface: 946 export(s) documented across 9 package(s)
 - surface: exit 0 | surface-diff: equal, 951 exports over 10 entries
+
+## test(99-10): pin every string, test id, focus target and role of both stop notices
+- sha: 4c2192518882d00d023caf7c061c7ef1a002eb83
+- typecheck: exit 0 | > tsc -b tsconfig.json && tsc -p tsconfig.test.json
+- build: exit 0 | > tsc -b tsconfig.build.json
+- house-style: exit 0 | house-style: 666 file(s) clean (3 declared switch(es), 89 type-test file(s))
+- oxlint: exit 0 | .codex/hooks/gsd-secret-read-guard.js:989:40: warning unicorn(no-useless-spread): Using a spread operator here creates a new array unnecessarily. help: `text.slice` returns a new array. Spreading it into an array expression to create a new array is redundant.
+- vitest: exit 0 | Test Files  275 passed (275); Tests  6443 passed (6443)
+- red-exclusion: exit 0 | none
+- tstyche: exit 0 | Tests:      500 passed, 2 skipped, 502 total
+- tstyche-exclusion: exit 0 | none
+- api-surface: exit 0 | api-surface: 946 export(s) documented across 9 package(s)
+- surface: exit 0 | surface-diff: equal, 951 exports over 10 entries
+
+## refactor(99-10): state each stopped feed's copy in its row of the box's table
+- sha: fe2938b06454e9c235b5ab454cf51b75b18679e7
+- typecheck: exit 0 | > tsc -b tsconfig.json && tsc -p tsconfig.test.json
+- build: exit 0 | > tsc -b tsconfig.build.json
+- house-style: exit 0 | house-style: 666 file(s) clean (3 declared switch(es), 89 type-test file(s))
+- oxlint: exit 0 | .codex/hooks/gsd-secret-read-guard.js:989:40: warning unicorn(no-useless-spread): Using a spread operator here creates a new array unnecessarily. help: `text.slice` returns a new array. Spreading it into an array expression to create a new array is redundant.
+- vitest: exit 0 | Test Files  275 passed (275); Tests  6443 passed (6443)
+- red-exclusion: exit 0 | none
+- tstyche: exit 0 | Tests:      500 passed, 2 skipped, 502 total
+- tstyche-exclusion: exit 0 | none
+- api-surface: exit 0 | api-surface: 946 export(s) documented across 9 package(s)
+- surface: exit 0 | surface-diff: equal, 951 exports over 10 entries

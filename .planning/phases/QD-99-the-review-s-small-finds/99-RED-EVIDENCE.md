@@ -626,3 +626,85 @@ AssertionError: expected 1 to equal +0
 - command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs revert --subplan 99c
 - said: revert: 99c: its 2 code commit(s) reverted alone on a clone of HEAD, its tests and pnpm typecheck green
 - result: reverted, react tests and typecheck green
+
+## Plan 10
+
+### restart-label: the two restart labels swapped fail the notices' characterisation
+- edit: TimelineNotice.tsx and DiagnosticsNotice.tsx: RESTART_LABEL swapped, the timeline's "Restart diagnostics" and the diagnostics' "Restart timeline"
+- command: pnpm exec vitest run --project devtools packages/devtools/test/react/StopNotices.characterisation.test.tsx
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |devtools| test/react/StopNotices.characterisation.test.tsx > the diagnostics notice as it renders > a sampled stop with an empty reason renders the alert with the sampled body and Restart, and no reason block
+AssertionError: expected [ { tag: 'div', …(7) }, …(3) ] to deeply equal [ { role: 'status', …(7) }, …(3) ]
+```
+- result: seen failing
+
+### sampled-ignored: a diagnostics stop body that ignores sampled fails the notices' characterisation
+- edit: DiagnosticsNotice.tsx: the stop body is always STOPPED_BODY_SAMPLED, whatever the stop's sampled
+- command: pnpm exec vitest run --project devtools packages/devtools/test/react/StopNotices.characterisation.test.tsx
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |devtools| test/react/StopNotices.characterisation.test.tsx > the diagnostics notice as it renders > an unsampled stop with an empty reason renders the alert with the unsampled body and Restart, and no reason block
+AssertionError: expected [ { tag: 'div', …(7) }, …(3) ] to deeply equal [ { role: 'status', …(7) }, …(3) ]
+```
+- result: seen failing
+
+### focus-swapped: the two focus targets swapped fail the notices' characterisation
+- edit: StoppedBox.tsx: FEEDS' focus targets swapped, diagnostics to [data-testid='qadi-dock-body'] and timeline to [data-diagnostics-status]
+- command: pnpm exec vitest run --project devtools packages/devtools/test/react/StopNotices.characterisation.test.tsx
+- exit: 1
+```
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |devtools| test/react/StopNotices.characterisation.test.tsx > the diagnostics notice as it renders > Restart puts focus on the screen root that carries the diagnostics status
+AssertionError: expected null to equal 'Stopped'
+```
+- result: seen failing
+
+- circular: test(99-10): pin every string, test id, focus target and role of both stop notices 4c2192518882d00d023caf7c061c7ef1a002eb83 244 files, no cycle
+
+- circular: refactor(99-10): state each stopped feed's copy in its row of the box's table fe2938b06454e9c235b5ab454cf51b75b18679e7 244 files, no cycle
+
+### third-feed: a third stopped feed with no row is a compile error on FEEDS (TS2741), and on StatusOf (TS2536)
+- edit: StoppedBox.tsx: StoppedFeed gains a third member "lens", with no row in FEEDS and no entry in StatusOf
+- command: pnpm exec tsc -b tsconfig.json
+- exit: 2
+```
+packages/devtools/src/react/StoppedBox.tsx(58,46): error TS2536: Type 'K' cannot be used to index type 'StatusOf'.
+packages/devtools/src/react/StoppedBox.tsx(90,7): error TS2741: Property 'lens' is missing in type '{ diagnostics: { hooks: string; focusTarget: string; lead: string; body: (stop: { readonly _tag: "Stopped"; readonly reason: string; readonly sampled: boolean; }) => "The sampler failed with an unexpected error and is no longer polling. The reading below is the last one it took and is not updating." | "The sampler failed with an unexpected error before it took a reading, and is no longer polling. Nothing below was sampled by this dock."; reasonLabel: string; restartLabel: string; sampled: (stop: { readonly _tag: "Stopped"; readonly reason: string; readonly sampled: boolean; }) => boolean; }; timeline: { hooks: string; focusTarget: string; lead: string; body: () => string; reasonLabel: string; restartLabel: string; sampled: () => undefined; }; }' but required in type '{ readonly diagnostics: StoppedFacts<{ readonly _tag: "Stopped"; readonly reason: string; readonly sampled: boolean; }>; readonly lens: StoppedFacts<never>; readonly timeline: StoppedFacts<{ readonly _tag: "Stopped"; readonly reason: string; }>; }'.
+packages/devtools/src/react/StoppedBox.tsx(115,36): error TS2536: Type 'K' cannot be used to index type 'StatusOf'.
+```
+- result: seen failing
+
+### copy-left: a stop string re-declared in TimelineNotice.tsx fails the copy judge
+- edit: TimelineNotice.tsx: const RESTART_LABEL = "Restart timeline" declared again above the props type
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs copy
+- exit: 1
+```
+copy: packages/devtools/src/react/TimelineNotice.tsx still holds the stop copy "Restart timeline"
+```
+- result: seen failing
+
+- earlier: test(99-10): pin every string, test id, focus target and role of both stop notices 4c2192518882d00d023caf7c061c7ef1a002eb83 adds no difference: it carries the thirteen of the 99-09 commits (the 91 reasons for ExternalStore.test.ts at line 8, useSimulationSession.test.tsx at line 20, DeveloperSignals.test.ts at line 3, DeveloperSignals.tst.ts at line 17, SeededQuestion.test.ts at line 8, DeveloperSignalReporters.test.tsx and the five 8b52d1ee44 files, 97-check.mjs records --close at exit 1 and 98-check.mjs rows --close at exit 1; carried to the reconcile, not fixed here)
+- earlier: refactor(99-10): state each stopped feed's copy in its row of the box's table fe2938b06454e9c235b5ab454cf51b75b18679e7 differs, beside the thirteen of the test commit, which it carries: 87-pinned-check.mjs gains the unexpected reason "packages/devtools/test/react/Simulator.broke.test.tsx: differs from the commit that added it at line 25" and 91-pinned-check.mjs --all-applied gains "packages/devtools/test/react/Simulator.broke.test.tsx: differs from its base text at line 25"; 98-check.mjs rows --close, still at exit 1, still names ExternalStore.test.ts's base title makeExternalStore first (15 differences; carried to the reconcile, not fixed here)
+
+### revert-99d: 99d reverts alone
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs revert --subplan 99d
+- said: revert: 99d: its 2 code commit(s) reverted alone on a clone of HEAD, its tests and pnpm typecheck green
+- result: reverted, devtools tests and typecheck green
+
+### revert-99a-after-99d: 99a reverts alone with 99d landed
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs revert --subplan 99a
+- said: revert: 99a: its 3 code commit(s) reverted alone on a clone of HEAD, its tests and pnpm typecheck green
+- result: reverted, devtools tests and typecheck green
+
+### revert-99b-after-99d: 99b reverts alone with 99d landed
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs revert --subplan 99b
+- said: revert: 99b: its 3 code commit(s) reverted alone on a clone of HEAD, its tests and pnpm typecheck green
+- result: reverted, react tests and typecheck green
+
+### revert-99c-after-99d: 99c reverts alone with 99d landed
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs revert --subplan 99c
+- said: revert: 99c: its 2 code commit(s) reverted alone on a clone of HEAD, its tests and pnpm typecheck green
+- result: reverted, react tests and typecheck green
