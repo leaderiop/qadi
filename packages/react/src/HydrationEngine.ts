@@ -47,7 +47,6 @@ import type {
   DecisionWire,
   DehydrationDropReason,
   Policy,
-  Resource,
   SubjectId,
 } from "@qadi/core";
 import {
@@ -71,7 +70,7 @@ import type { DecisionEntry, EntryDropReason, HydrationDropReporter, PayloadRefu
 import { DehydrateEvent, HydrateEvent, emitDehydrate, emitHydrate } from "./HydrationEvent.ts";
 import type { SeededDecision } from "./SeededDecision.ts";
 import { ALLOW_WITHHELD, AllowSeedFields, DENY_WITHHELD, DenySeedFields, SeededAllow, SeededDeny } from "./SeededDecision.ts";
-import type { SeedSlot } from "./SeededQuestion.ts";
+import type { HydrationSeedLookup } from "./SeededQuestion.ts";
 
 /** Seed values applied when the provider creates its registry. */
 export type InitialValues = Iterable<readonly [Atom.Atom<unknown>, unknown]>;
@@ -696,9 +695,6 @@ export const hydrateWith = (
   });
   return plan.initialValues;
 };
-
-/** Finds the slot standing behind one decision. Closure-private to an atom set. */
-export type HydrationSeedLookup = (policy: Policy, resource: Resource | undefined) => SeedSlot;
 
 // ---------------------------------------------------------------------------
 // The entry points

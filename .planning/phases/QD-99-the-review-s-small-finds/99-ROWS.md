@@ -340,18 +340,18 @@ and 15 assertions for `DeveloperSignals.tst.ts` and 9 tests and 32 assertions fo
 | `packages/react/test/UntrustedSeams.test.ts` | H5 5, null and [] -> MalformedPayload | kept | |
 | `packages/react/test/UntrustedSeams.test.ts` | H6 two unknown envelope keys -> MalformedPayload, nothing seeded: refusing is not refusing the first | kept | |
 | `packages/react/test/UntrustedSeams.test.ts` | H7 an unknown key nested under a kept value of an entry -> MalformedEntry, nothing seeded | kept | |
-| `packages/react/test/HydrationSeedFields.test.ts` | every wire field is classified as disclosed or withheld | open | |
-| `packages/react/test/HydrationSeedFields.test.ts` | the wire structs' keys are exactly the disclosed and the withheld ones | open | |
-| `packages/react/test/HydrationSeedFields.test.ts` | the engine withholds exactly the fields this file classifies as withheld | open | |
-| `packages/react/test/HydrationSeedFields.test.ts` | a seed keeps every disclosed wire field (BEH-QD-556, INV-QD-333) | open | |
-| `packages/react/test/HydrationSeedFields.test.ts` | PROPERTY: every wire field the payload discloses reaches the seed | open | |
-| `packages/react/test/HydrationSeedFields.test.ts` | a seed's fields are the wire's (ARCH-91) | open | |
-| `packages/react/test/HydrationSeedFields.test.ts` | an allow sent without visibleFields seeds without the key, and [] seeds as [] | open | |
-| `packages/react/test/HydrationSeedFields.test.ts` | the payload's bytes are pinned (ADR-QD-157) | open | |
-| `packages/react/test/HydrationSeedFields.test.ts` | an allow with every field visible | open | |
-| `packages/react/test/HydrationSeedFields.test.ts` | an allow with visibleFields | open | |
-| `packages/react/test/HydrationSeedFields.test.ts` | an allow with obligations | open | |
-| `packages/react/test/HydrationSeedFields.test.ts` | a deny | open | |
+| `packages/react/test/HydrationSeedFields.test.ts` | every wire field is classified as disclosed or withheld | kept | |
+| `packages/react/test/HydrationSeedFields.test.ts` | the wire structs' keys are exactly the disclosed and the withheld ones | kept | |
+| `packages/react/test/HydrationSeedFields.test.ts` | the engine withholds exactly the fields this file classifies as withheld | kept | |
+| `packages/react/test/HydrationSeedFields.test.ts` | a seed keeps every disclosed wire field (BEH-QD-556, INV-QD-333) | kept | |
+| `packages/react/test/HydrationSeedFields.test.ts` | PROPERTY: every wire field the payload discloses reaches the seed | kept | |
+| `packages/react/test/HydrationSeedFields.test.ts` | a seed's fields are the wire's (ARCH-91) | kept | |
+| `packages/react/test/HydrationSeedFields.test.ts` | an allow sent without visibleFields seeds without the key, and [] seeds as [] | kept | |
+| `packages/react/test/HydrationSeedFields.test.ts` | the payload's bytes are pinned (ADR-QD-157) | kept | |
+| `packages/react/test/HydrationSeedFields.test.ts` | an allow with every field visible | kept | |
+| `packages/react/test/HydrationSeedFields.test.ts` | an allow with visibleFields | kept | |
+| `packages/react/test/HydrationSeedFields.test.ts` | an allow with obligations | kept | |
+| `packages/react/test/HydrationSeedFields.test.ts` | a deny | kept | |
 | `packages/devtools/test/model/ExternalStore.test.ts` | makeExternalStore | open | |
 | `packages/devtools/test/model/ExternalStore.test.ts` | returns the initial value, and the same reference until something changes | open | |
 | `packages/devtools/test/model/ExternalStore.test.ts` | notifies once when set to a different reference | open | |

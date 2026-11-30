@@ -25,7 +25,7 @@ import {
 import * as Atom from "effect/reactivity/Atom";
 import * as FastCheck from "fast-check";
 import { describe, expect, it } from "vitest";
-import type { HydrationSeedLookup } from "../src/HydrationEngine.ts";
+import type { HydrationSeedLookup } from "../src/SeededQuestion.ts";
 import { dehydrateDecisions, hydrateWith } from "../src/HydrationEngine.ts";
 import type { SeededDecision } from "../src/SeededDecision.ts";
 import { ALLOW_WITHHELD, DENY_WITHHELD } from "../src/SeededDecision.ts";

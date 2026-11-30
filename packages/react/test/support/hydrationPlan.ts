@@ -21,13 +21,10 @@ import * as Predicate from "effect/Predicate";
 import * as Atom from "effect/reactivity/Atom";
 import { Allow, MAX_DECODE_DEPTH, makeSubject, makeSubjectId } from "@qadi/core";
 import type { Policy, Resource } from "@qadi/core";
-import type {
-  DehydrationPlan,
-  HydrationPlan,
-  HydrationSeedLookup,
-} from "../../src/HydrationEngine.ts";
+import type { DehydrationPlan, HydrationPlan } from "../../src/HydrationEngine.ts";
 import type { DecisionEntry, HydrationEvent } from "../../src/HydrationEvent.ts";
 import type { SeededDecision } from "../../src/SeededDecision.ts";
+import type { HydrationSeedLookup } from "../../src/SeededQuestion.ts";
 
 // ---------------------------------------------------------------------------
 // Builders
