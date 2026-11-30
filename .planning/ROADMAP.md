@@ -1052,7 +1052,7 @@ Plans:
   5. ADR-QD-212 records the phase (or the existing ADRs are amended and 212 named unused), changesets ship for `@qadi/devtools` and `@qadi/react`, and the last plan re-verifies Phases 93, 95 and 96, which this phase makes stale (FINDS-05).
 
 **Planning notes**: Plan it as four sub-plans, each with its own characterisation and revertible alone; the discuss step decides their order (research: 99c, 99b, 99a, 99d, shrinking `DeveloperSignals.ts` first), delete vs enforce `resolved` (all three researchers lean to delete: a table field no code reads is a claim nothing keeps true, timing is pinned by "when each reporter is resolved" in `DeveloperSignalReporters.test.tsx`, and enforcing needs a consumer that does not exist) and the `HydrationSeedLookup` home. Re-read every file at the Phase 99 base, not `866622ef`. 99b: any leftover `reporterFor` or `contain` import in `HydrationEvent.ts` re-closes the cycle; retarget the 16 importers in one mechanical commit; hand-edit the overview `Source` cells (gate 13 does not check them) and run `node scripts/surface-diff.mjs snapshot` then `compare`. 99a: derive `idleDiagnostics(options)` from the feed's own initial-state definition, derive `idleTimeline` from the interface or pin it to cover `keyof TimelineStore`, move `NO_HYDRATION` beside `HydrationView.Unwired()`, fix `useSimulationSession.ts:39-45`; an `idleStore` helper in `ExternalStore.ts` is optional; `DiagnosticsFeed.characterisation.test.ts` stays green. 99d: keep `FEEDS` closed over `StoppedFeed`; `pnpm test:bdd` is the test-id backstop; ADR-QD-197 and ADR-QD-201 (alert at mount, record at commit) are kept. Stryker: `stryker.devtools.mjs` measures `DiagnosticsFeed.ts`, `TimelineFeed.ts` and `ExternalStore.ts`; `stryker.react.mjs` measures `HydrationEvent.ts` (keep `HydrationEvent.test.ts` intact); `DeveloperSignals.ts`, `StoppedBox.tsx`, `QuestionsPanel.tsx` and `useSimulationSession.ts` are unmeasured, so list them and prove them with scratch variants. This phase stales 93, 95 and 96: copy v1.11's `91-earlier-checks.mjs` ledger and schedule re-verification in the last plan.
-**Plans**: 13/15 plans executed (sequential: one plan per wave, executed on the main tree)
+**Plans**: 14/15 plans executed (sequential: one plan per wave, executed on the main tree)
 - [x] 99-01-PLAN.md
 - [x] 99-02-PLAN.md
 - [x] 99-03-PLAN.md
@@ -1066,7 +1066,7 @@ Plans:
 - [x] 99-11-PLAN.md
 - [x] 99-12-PLAN.md
 - [x] 99-13-PLAN.md
-- [ ] 99-14-PLAN.md
+- [x] 99-14-PLAN.md
 - [ ] 99-15-PLAN.md
 
 **UI hint**: no (the notices render the same strings, test ids, focus targets and roles; only where their copy lives moves)
@@ -1085,4 +1085,4 @@ Phases execute in numeric order: 92 → 93 → 94 → 95 → 96 → 97 → 98 �
 | 96. Gate-kind facts live beside `GateKind` | 19/19 | Complete    | 2026-11-28 |
 | 97. The signature answer goes into the one verdict row | 18/18 | Complete    | 2026-11-28 |
 | 98. One leaf read keyed by leaf tag | 19/19 | Complete    | 2026-11-29 |
-| 99. The review's small finds | 13/15 | In Progress | - |
+| 99. The review's small finds | 14/15 | In Progress | - |
