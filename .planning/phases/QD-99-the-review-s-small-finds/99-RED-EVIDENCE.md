@@ -482,3 +482,65 @@ AssertionError: expected { SeedSuperseded: { …(3) }, …(7) } to deeply equal 
 - command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs revert --subplan 99c
 - said: revert: 99c: its 2 code commit(s) reverted alone on a clone of HEAD, its tests and pnpm typecheck green
 - result: reverted, react tests and typecheck green
+
+## Plan 08
+
+### drop-default: a HydrationDrop whose reason has lost its default fails the pins of the vocabulary's shapes
+- edit: DeveloperSignals.ts: HydrationDrop declared <A, R extends HydrationDropReason>, its default ClientHydrationDropReason deleted; HydrationVocabulary.tst.ts copied into the clone as written in the main tree
+- command: node scripts/run-tstyche.mjs packages/react/test/HydrationVocabulary.tst.ts
+- exit: 1
+```
+Error: Generic type 'HydrationDrop<A, R>' requires 2 type argument(s). ts(2314)
+  28 | describe("the hydration vocabulary at the package root", () => {
+  29 |   test("HydrationDrop defaults its reason to the hydrate side's and carries the reason, the entries and whether the payload was refused whole", () => {
+```
+- result: seen failing
+
+- circular: test(99-08): pin the hydration vocabulary's shapes at the package root a572f58d01f099b1a4e4a37758ea9afa85da66af 244 files, no cycle
+
+- circular: refactor(99-08): declare the hydration drop and mismatch types in HydrationEvent.ts 8b52d1ee4486e1b9135ae3f57124c26920b1b8af 244 files, no cycle
+
+- circular: refactor(99-08): declare the seed lookup beside the seed slot b2bc48d2a2e6f7057d67bb07f0b0fce168d6444f 244 files, no cycle
+
+### reverse-edge: a HydrationEvent.ts that imports a type from DeveloperSignals.ts again is refused by the vocabulary judge
+- edit: HydrationEvent.ts: import type { SignalTag } from "./DeveloperSignals.ts"; added above its SeededDecision.ts type import
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs vocabulary
+- exit: 1
+```
+vocabulary: HydrationEvent.ts imports from ./DeveloperSignals.ts
+```
+- result: seen failing
+
+### reverse-edge-madge: a HydrationEvent.ts that imports a type from DeveloperSignals.ts again closes a cycle madge finds
+- edit: HydrationEvent.ts: import type { SignalTag } from "./DeveloperSignals.ts"; added above its SeededDecision.ts type import (the reverse-edge clone)
+- command: pnpm circular
+- exit: 1
+```
+- Finding files
+✖ Found 1 circular dependency!
+> qadi-monorepo@0.4.0 circular /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd99/reverse-edge
+```
+- result: seen failing
+
+### second-home: a DeveloperSignals.ts that re-exports HydrationDrop gives the name a second home the vocabulary judge refuses
+- edit: DeveloperSignals.ts: export type { HydrationDrop } from "./HydrationEvent.ts"; added below its HydrationEvent.ts type import
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs vocabulary
+- exit: 1
+```
+vocabulary: DeveloperSignals.ts re-exports HydrationDrop from ./HydrationEvent.ts, outside index.ts
+```
+- result: seen failing
+
+- earlier: test(99-08): pin the hydration vocabulary's shapes at the package root a572f58d01f099b1a4e4a37758ea9afa85da66af adds no difference: it carries the three differences of the 99-07 commits (the 91 reasons for DeveloperSignals.test.ts at line 3 and DeveloperSignalReporters.test.tsx, and 98-check.mjs rows --close at exit 1), and the predicted move of 96-check.mjs comments (89 files to 90) is the run measured (carried to the reconcile, not fixed here)
+- earlier: refactor(99-08): declare the hydration drop and mismatch types in HydrationEvent.ts 8b52d1ee4486e1b9135ae3f57124c26920b1b8af differs, beside the three differences of the 99-07 commits (the 91 reasons for DeveloperSignals.test.ts at line 3 and DeveloperSignalReporters.test.tsx, and 98-check.mjs rows --close at exit 1), which it carries: 91-pinned-check.mjs --all-applied gains the unexpected reasons "packages/react/test/DeveloperSignals.tst.ts: differs from its base text at line 17" and "packages/react/test/SeededQuestion.test.ts: differs from its base text at line 8", and for each of Hydration.test.ts, Hydration.tst.ts, HydrationCounts.test.ts, HydrationPayload.test.ts, UntrustedSeams.test.ts the unexpected reason "packages/react/test/<file>: changed by 8b52d1ee44 \"refactor(99-08): declare the hydration drop and mismatch types in HydrationEvent.ts\", and phase 86's pinned check holds it (only \"refactor(91-13): fold the hydration entry points into the hydration engine\" may)", where the ledger's move predicts those five held; 97-check.mjs records --close gains the unexpected reason "pnpm spec:verify:strict exits 1: ELIFECYCLE  Command failed with exit code 1." (the overview's 1.151 entry cites CCR-QD-491, which the CCR register holds only from the records plan, so its coverage check fails); every other run that moved (93-check.mjs shape and records, 94-check.mjs records, 96-check.mjs unchanged, records and net-held, 97-check.mjs unchanged and 98-check.mjs unchanged) moved as the ledger predicts (carried to the reconcile, not fixed here)
+- earlier: refactor(99-08): declare the seed lookup beside the seed slot b2bc48d2a2e6f7057d67bb07f0b0fce168d6444f adds no difference: it carries the eleven of the vocabulary commit, and the predicted move of 93-check.mjs shape (the seed lookup's lines in SeededQuestion.ts) is the run measured (carried to the reconcile, not fixed here)
+
+### revert-99b: 99b reverts alone
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs revert --subplan 99b
+- said: revert: 99b: its 3 code commit(s) reverted alone on a clone of HEAD, its tests and pnpm typecheck green
+- result: reverted, react tests and typecheck green
+
+### revert-99c-after-99b: 99c reverts alone with 99b landed
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs revert --subplan 99c
+- said: revert: 99c: its 2 code commit(s) reverted alone on a clone of HEAD, its tests and pnpm typecheck green
+- result: reverted, react tests and typecheck green

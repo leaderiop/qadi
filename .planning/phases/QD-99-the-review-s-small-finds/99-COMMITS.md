@@ -32,3 +32,42 @@ has exactly one block, in the table's order, every step at exit 0, the api-surfa
 - tstyche-exclusion: exit 0 | none
 - api-surface: exit 0 | api-surface: 946 export(s) documented across 9 package(s)
 - surface: exit 0 | surface-diff: equal, 951 exports over 10 entries
+
+## test(99-08): pin the hydration vocabulary's shapes at the package root
+- sha: a572f58d01f099b1a4e4a37758ea9afa85da66af
+- typecheck: exit 0 | > tsc -b tsconfig.json && tsc -p tsconfig.test.json
+- build: exit 0 | > tsc -b tsconfig.build.json
+- house-style: exit 0 | house-style: 664 file(s) clean (3 declared switch(es), 89 type-test file(s))
+- oxlint: exit 0 | .codex/hooks/gsd-check-update-worker.js:184:14: warning eslint(no-unused-vars): Catch parameter 'e2' is caught but never used. help: Consider handling this error.
+- vitest: exit 0 | Test Files  273 passed (273); Tests  6421 passed (6421)
+- red-exclusion: exit 0 | none
+- tstyche: exit 0 | Tests:      500 passed, 2 skipped, 502 total
+- tstyche-exclusion: exit 0 | none
+- api-surface: exit 0 | api-surface: 946 export(s) documented across 9 package(s)
+- surface: exit 0 | surface-diff: equal, 951 exports over 10 entries
+
+## refactor(99-08): declare the hydration drop and mismatch types in HydrationEvent.ts
+- sha: 8b52d1ee4486e1b9135ae3f57124c26920b1b8af
+- typecheck: exit 0 | > tsc -b tsconfig.json && tsc -p tsconfig.test.json
+- build: exit 0 | > tsc -b tsconfig.build.json
+- house-style: exit 0 | house-style: 664 file(s) clean (3 declared switch(es), 89 type-test file(s))
+- oxlint: exit 0 | .codex/hooks/gsd-check-update-worker.js:184:14: warning eslint(no-unused-vars): Catch parameter 'e2' is caught but never used. help: Consider handling this error.
+- vitest: exit 0 | Test Files  273 passed (273); Tests  6421 passed (6421)
+- red-exclusion: exit 0 | none
+- tstyche: exit 0 | Tests:      500 passed, 2 skipped, 502 total
+- tstyche-exclusion: exit 0 | none
+- api-surface: exit 0 | api-surface: 946 export(s) documented across 9 package(s)
+- surface: exit 0 | surface-diff: equal, 951 exports over 10 entries
+
+## refactor(99-08): declare the seed lookup beside the seed slot
+- sha: b2bc48d2a2e6f7057d67bb07f0b0fce168d6444f
+- typecheck: exit 0 | > tsc -b tsconfig.json && tsc -p tsconfig.test.json
+- build: exit 0 | > tsc -b tsconfig.build.json
+- house-style: exit 0 | house-style: 664 file(s) clean (3 declared switch(es), 89 type-test file(s))
+- oxlint: exit 0 | .codex/hooks/gsd-statusline.js:1471:12: warning eslint(no-unused-vars): Catch parameter 'e' is caught but never used. help: Consider handling this error.
+- vitest: exit 0 | Test Files  273 passed (273); Tests  6421 passed (6421)
+- red-exclusion: exit 0 | none
+- tstyche: exit 0 | Tests:      500 passed, 2 skipped, 502 total
+- tstyche-exclusion: exit 0 | none
+- api-surface: exit 0 | api-surface: 946 export(s) documented across 9 package(s)
+- surface: exit 0 | surface-diff: equal, 951 exports over 10 entries
