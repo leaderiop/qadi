@@ -708,3 +708,68 @@ copy: packages/devtools/src/react/TimelineNotice.tsx still holds the stop copy "
 - command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs revert --subplan 99c
 - said: revert: 99c: its 2 code commit(s) reverted alone on a clone of HEAD, its tests and pnpm typecheck green
 - result: reverted, react tests and typecheck green
+
+## Plan 11
+
+- circular: test(99-11): pin the members each fixture judgement asks with 7af982391e770aad8fa9601913700236ba09f73f 244 files, no cycle
+
+### members-red: every members pin fails on the base
+- command: node scripts/run-tstyche.mjs packages/core/test/FixtureJudgementMembers.tst.ts
+- selected: 1, failed: 1
+- exit: 1
+```
+run-tstyche: pass 1 of 2, tstyche.json (tsconfig.tstyche.json, floatingEffect off), skipping "under tsconfig.test.json"
+···· TSTyche 7.2.5 at /private/var/folders/vn/44p0pxgs4z98v7cl11l4_r4c0000gp/T/qd99/red-11
+uses TypeScript 6.0.3 with ./tsconfig.tstyche.json
+```
+- result: seen failing
+
+- circular: refactor(99-11): ask each port with the leaf members the judgement read fa4f4053b1d6236ca46e94bd2f95310cd10b165e 244 files, no cycle
+
+### scope-dropped: the acted judgement's guarded read without scope fails to compile at the ask
+- edit: DecisionHistory.ts: actedOutcomeFromEvents' Result.all reads event alone, its scope readGuarded removed
+- command: pnpm exec tsc -b tsconfig.json
+- exit: 2
+```
+packages/core/src/DecisionHistory.ts(465,69): error TS2741: Property 'scope' is missing in type '{ event: string & Brand<"EventName">; }' but required in type 'Pick<{ readonly _tag: "HasActed"; readonly event: string & Brand<"EventName">; readonly scope: "Any" | "Resource"; readonly fields?: readonly string[] | undefined; } | { readonly _tag: "HasNotActed"; readonly event: string & Brand<"EventName">; readonly scope: "Any" | "Resource"; readonly fields?: readonly string[] | undefined; }, "event" | "scope">'.
+packages/core/src/DecisionHistory.ts(467,52): error TS2741: Property 'scope' is missing in type '{ event: string & Brand<"EventName">; }' but required in type 'Pick<{ readonly _tag: "HasActed"; readonly event: string & Brand<"EventName">; readonly scope: "Any" | "Resource"; readonly fields?: readonly string[] | undefined; } | { readonly _tag: "HasNotActed"; readonly event: string & Brand<"EventName">; readonly scope: "Any" | "Resource"; readonly fields?: readonly string[] | undefined; }, "event" | "scope">'.
+packages/core/src/DecisionHistory.ts(474,30): error TS2769: No overload matches this call.
+```
+- result: seen failing
+
+### fields-read: an acted ask that reads fields fails to compile against the Pick
+- edit: DecisionHistory.ts: askedActed's event reads leaf.fields first, leaf.fields === undefined ? leaf.event : leaf.event
+- command: pnpm exec tsc -b tsconfig.json
+- exit: 2
+```
+packages/core/src/DecisionHistory.ts(210,17): error TS2339: Property 'fields' does not exist on type 'Pick<{ readonly _tag: "HasActed"; readonly event: string & Brand<"EventName">; readonly scope: "Any" | "Resource"; readonly fields?: readonly string[] | undefined; } | { readonly _tag: "HasNotActed"; readonly event: string & Brand<"EventName">; readonly scope: "Any" | "Resource"; readonly fields?: readonly string[] | undefined; }, "event" | "scope">'.
+```
+- result: seen failing
+
+- earlier: test(99-11): pin the members each fixture judgement asks with 7af982391e770aad8fa9601913700236ba09f73f differs, beside the fifteen of the 99-10 commits, which it carries: 98-check.mjs rows --close, still at exit 1, now names first the title FixtureJudgementMembers.tst.ts gained, "the members each fixture judgement asks with", which 98-ROWS.md does not list (15 differences; carried to the reconcile, not fixed here)
+- earlier: refactor(99-11): ask each port with the leaf members the judgement read fa4f4053b1d6236ca46e94bd2f95310cd10b165e adds no difference: it carries the fifteen of the test commit; every Phase 97 and Phase 98 run that reads DecisionHistory.ts, SignatureHistory.ts or SignatureMatch.ts matches the row the move predicts (carried to the reconcile, not fixed here)
+
+### revert-99e: 99e reverts alone
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs revert --subplan 99e
+- said: revert: 99e: its 2 code commit(s) reverted alone on a clone of HEAD, its tests and pnpm typecheck green
+- result: reverted, core tests and typecheck green
+
+### revert-99d-after-99e: 99d reverts alone with 99e landed
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs revert --subplan 99d
+- said: revert: 99d: its 2 code commit(s) reverted alone on a clone of HEAD, its tests and pnpm typecheck green
+- result: reverted, devtools tests and typecheck green
+
+### revert-99a-after-99e: 99a reverts alone with 99e landed
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs revert --subplan 99a
+- said: revert: 99a: its 3 code commit(s) reverted alone on a clone of HEAD, its tests and pnpm typecheck green
+- result: reverted, devtools tests and typecheck green
+
+### revert-99b-after-99e: 99b reverts alone with 99e landed
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs revert --subplan 99b
+- said: revert: 99b: its 3 code commit(s) reverted alone on a clone of HEAD, its tests and pnpm typecheck green
+- result: reverted, react tests and typecheck green
+
+### revert-99c-after-99e: 99c reverts alone with 99e landed
+- command: node .planning/phases/QD-99-the-review-s-small-finds/99-check.mjs revert --subplan 99c
+- said: revert: 99c: its 2 code commit(s) reverted alone on a clone of HEAD, its tests and pnpm typecheck green
+- result: reverted, react tests and typecheck green

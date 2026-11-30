@@ -136,3 +136,30 @@ has exactly one block, in the table's order, every step at exit 0, the api-surfa
 - tstyche-exclusion: exit 0 | none
 - api-surface: exit 0 | api-surface: 946 export(s) documented across 9 package(s)
 - surface: exit 0 | surface-diff: equal, 951 exports over 10 entries
+
+## test(99-11): pin the members each fixture judgement asks with
+- sha: 7af982391e770aad8fa9601913700236ba09f73f
+- typecheck: exit 0 | > tsc -b tsconfig.json && tsc -p tsconfig.test.json
+- build: exit 0 | > tsc -b tsconfig.build.json
+- house-style: exit 0 | house-style: 666 file(s) clean (3 declared switch(es), 90 type-test file(s))
+- oxlint: exit 0 | .codex/hooks/gsd-check-update-worker.js:184:14: warning eslint(no-unused-vars): Catch parameter 'e2' is caught but never used. help: Consider handling this error.
+- vitest: exit 0 | Test Files  275 passed (275); Tests  6443 passed (6443)
+- red-exclusion: exit 0 | none
+- tstyche: exit 0 | Tests:      500 passed, 2 skipped, 502 total
+- tstyche-exclusion: exit 0 | every type test but packages/core/test/FixtureJudgementMembers.tst.ts
+- api-surface: exit 0 | api-surface: 946 export(s) documented across 9 package(s)
+- surface: exit 0 | surface-diff: equal, 951 exports over 10 entries
+
+## refactor(99-11): ask each port with the leaf members the judgement read
+- sha: fa4f4053b1d6236ca46e94bd2f95310cd10b165e
+- typecheck: exit 0 | > tsc -b tsconfig.json && tsc -p tsconfig.test.json
+- build: exit 0 | > tsc -b tsconfig.build.json
+- house-style: exit 0 | house-style: 666 file(s) clean (3 declared switch(es), 90 type-test file(s))
+- oxlint: exit 0 | .codex/hooks/gsd-statusline.js:1471:12: warning eslint(no-unused-vars): Catch parameter 'e' is caught but never used. help: Consider handling this error.
+- vitest: exit 0 | Test Files  275 passed (275); Tests  6443 passed (6443)
+- red-exclusion: exit 0 | none
+- tstyche: exit 0 | Tests:      506 passed, 2 skipped, 508 total
+- tstyche-exclusion: exit 0 | none
+- api-surface: exit 0 | api-surface: 946 export(s) documented across 9 package(s)
+- package-install: exit 0 | package-install: 9 package(s) pack, resolve and authorize (529 runtime export(s))
+- surface: exit 0 | surface-diff: equal, 951 exports over 10 entries
