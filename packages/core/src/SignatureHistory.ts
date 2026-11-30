@@ -164,9 +164,11 @@ const signatureSpan = portSpan({
  * leaf becomes a request (ARCH-70, ADR-QD-134).
  *
  * It takes the leaf's members the fixture judgement reads guarded, `meaning`,
- * `signerRole` and `scope`, so the judgement asks with its guarded read and a
- * whole leaf is still such a value; a member read here that the judgement does
- * not guard is a compile error at its guarded read.
+ * `signerRole` and `scope`, so the judgement asks with its guarded read. A
+ * whole leaf held as a value is still such a value; an object literal that
+ * names another member, `_tag` included, is refused as an excess property. A
+ * member read here that the judgement does not guard is a compile error at its
+ * guarded read.
  */
 const signatureAsks = {
   HasSignature: (

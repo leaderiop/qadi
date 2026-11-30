@@ -241,9 +241,12 @@ export const signatureOutcomeOf = (
 `decisionHistoryPort` and `signatureHistoryPort` are declared `… & ScopedName<Pick<…>>` over the same `Pick`. The two judgements,
 `actedOutcomeFromEvents` and `signatureOutcomeFromSignatures`, pass their guarded read, `members`, to the ask, to `leafName`, to
 `requireResourceId` and, for a signature, to `signatureOutcomeOf`; the leaf copy and its literal tag are deleted. `signatureOutcomeOf`
-is package-private and its file adds no import, so the `signature-row-leaf` rule holds. A whole leaf is still accepted everywhere it
-was (`readLeaf`'s call of `d.asks[leaf._tag]`, `LEAF_VERDICTS.HasSignature`, `readScoped`), because a function over fewer members is
-assignable where one over the whole leaf is asked for. The public `LeafRequests` is unchanged. The emitted types of the two exported
+is package-private and its file adds no import, so the `signature-row-leaf` rule holds. A whole leaf held as a value is still
+accepted everywhere it was (`readLeaf`'s call of `d.asks[leaf._tag]`, `LEAF_VERDICTS.HasSignature`, `readScoped`), because a
+function over fewer members is assignable where one over the whole leaf is asked for. An object literal that names a member outside
+the `Pick`, `_tag` or `fields` included, is refused as an excess property, so a host call that writes the whole leaf inline does not
+compile: it passes the leaf as a value or drops those members. That is the one break, and the `@qadi/core` changeset is a minor
+that says so. The public `LeafRequests` is unchanged. The emitted types of the two exported
 descriptions widen the parameters of their asks and their `leafName`, and no name moves; gate 14
 (`node scripts/check-package-install.mjs`) compiles a packed consumer that calls each ask with a value holding only those members.
 
@@ -298,15 +301,17 @@ These run in `pnpm check`:
   as it renders"), which pins every element's tag, test id, role, label, `tabindex`, `data-announce`, `data-sampled` and text and
   each restart's focus target, written before the move and held through it.
 - **A judgement asks with the members it read** (BEH-QD-835): `packages/core/test/FixtureJudgementMembers.tst.ts` ("the members each
-  fixture judgement asks with"), which pins each parameter as the written-out `Pick`; the compiler, which refuses a guarded read that
+  fixture judgement asks with"), which pins each parameter as the written-out `Pick`, a whole leaf held as a value accepted and an
+  object literal naming `_tag` refused; the compiler, which refuses a guarded read that
   drops a member an ask reads and an ask that reads a member outside its `Pick`; and the packed consumer of gate 14
   (`node scripts/check-package-install.mjs`).
 
 ## Consequences
 
-- **Three patch changesets**, each saying no export changes: `@qadi/react` (the hydration vocabulary in its module, and a table that
-  states no moment), `@qadi/devtools` (each pre-build snapshot the feed's own, and the stop copy in the box's row) and `@qadi/core`
-  (the acted and signature asks accept the members they read). Nothing is versioned or published.
+- **Three changesets**, each saying no export changes: two patches, `@qadi/react` (the hydration vocabulary in its module, and a
+  table that states no moment) and `@qadi/devtools` (each pre-build snapshot the feed's own, and the stop copy in the box's row),
+  and a minor for `@qadi/core` (the acted and signature asks accept the members they read), marked breaking because a whole leaf
+  written inline as an object literal is refused. Nothing is versioned or published.
 - **No export is added or removed.** Gate 13 (`node scripts/check-api-surface.mjs`) reads 946 throughout, and the public surface snapshot is equal.
 - **No budget moves.** `MODULE_STATE_BUDGET`, `HYDRATION_SEAM_BUDGET`, `DECISION_READ_BUDGET`, `NOT_CALLABLE_PIN_BUDGET`,
   `UNTRUSTED_DECODE_BUDGET` and the `no-ambient-console` exempt file are what they were, and AGENTS.md is unchanged.

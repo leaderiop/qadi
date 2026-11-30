@@ -1176,8 +1176,11 @@ REQUIREMENT: `actedOutcomeFromEvents` and `signatureOutcomeFromSignatures` MUST 
              their guarded read of the leaf's members to the ask, to `leafName`, to
              `requireResourceId` and, for a signature, to `signatureOutcomeOf`, and MUST
              build no copy of the leaf with a literal tag.
-REQUIREMENT: A whole leaf MUST still be accepted wherever it was, and the public
-             `LeafRequests` MUST NOT change.
+REQUIREMENT: A whole leaf held as a value MUST still be accepted wherever it was,
+             and the public `LeafRequests` MUST NOT change. An object literal that
+             names a member outside the `Pick`, `_tag` or `fields` included, is
+             refused as an excess property, so a caller that wrote the whole leaf
+             inline passes it as a value or drops those members.
 ```
 
 The form is closed on purpose: a member an ask starts reading that the judgement does not guard is a compile error at the
@@ -1185,7 +1188,8 @@ guarded read, where an `Omit` of the tag would keep the optional `fields` and co
 or carried a literal a mutant could change unseen. `signatureOutcomeOf` stays package-private and its file adds no import, so the
 `signature-row-leaf` rule of `scripts/check-house-style.mjs` holds; `readLeaf`, `LEAF_VERDICTS.HasSignature` and `readScoped` pass
 the whole leaf, because a function over fewer members is assignable where one over the whole leaf is asked for. The emitted types
-of the two exported descriptions widen the parameters of their asks and their `leafName`, and no name moves. Decided by
+of the two exported descriptions widen the parameters of their asks and their `leafName`, and no name moves; the one call they refuse
+that the whole-leaf parameter accepted is a whole leaf written inline as an object literal, refused for its `_tag`. Decided by
 `decisionHistoryPort` in `packages/core/src/DecisionHistory.ts` and `signatureHistoryPort` in
 `packages/core/src/SignatureHistory.ts`, each declared over the same `Pick` as its asks.
 
@@ -1194,7 +1198,8 @@ HasActed takes the event and the scope the judgement reads", "the acted ask of H
 judgement reads", "the decision-history port names a leaf from the event and the scope the judgement reads", "the signature ask
 takes the meaning, the signer role and the scope the judgement reads", "the signature-history port names a leaf from the
 meaning, the signer role and the scope the judgement reads", "a signature leaf's outcome reads the meaning and the signer role
-alone"), and by gate 14 (`node scripts/check-package-install.mjs`), whose packed consumer calls each ask with a value holding
+alone"), each of which also pins that a whole leaf held as a value is accepted and an object literal naming `_tag` is refused,
+and by gate 14 (`node scripts/check-package-install.mjs`), whose packed consumer calls each ask with a value holding
 only those members. Specified in ADR-QD-212 (CCR-QD-491).
 
 ---

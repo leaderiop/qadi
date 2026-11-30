@@ -1538,3 +1538,35 @@ export const lines = [
 ```
 
 The decision is [ADR-QD-211](https://github.com/leaderiop/qadi/blob/main/spec/decisions/211-one-leaf-read-keyed-by-leaf-tag.md).
+
+## 0.13: the acted and signature asks take the members they read
+
+The `HasActed` and `HasNotActed` asks and the `leafName` of `decisionHistoryPort`, and the `HasSignature` ask and the `leafName` of `signatureHistoryPort`, take a `Pick` of the leaf's members they read, where they took the whole leaf. No export changes. A whole leaf held as a value is still accepted, so a call that passes a leaf from a variable compiles as it did. An object literal is checked for excess properties, so one that names `_tag` or `fields` is refused.
+
+| Change | Before | After |
+| ------ | ------ | ----- |
+| the parameter of the acted asks and `decisionHistoryPort.leafName` | the whole `HasActed` or `HasNotActed` leaf | its `event` and `scope` |
+| the parameter of the signature ask and `signatureHistoryPort.leafName` | the whole `HasSignature` leaf | its `meaning`, `signerRole` and `scope` |
+| a whole leaf held as a value | accepted | accepted |
+| a whole leaf written inline as an object literal | accepted | refused: `_tag` is an excess property (TS2353) |
+
+A call that wrote the leaf inline passes the leaf as a value, or writes only the members the ask reads:
+
+```typescript
+import { fromRoles, hasSignature, signatureHistoryPort } from "@qadi/core";
+
+const leaf = hasSignature("approved", { scope: "Any" });
+if (leaf._tag !== "HasSignature") {
+  throw new Error("hasSignature built another node");
+}
+
+const site = { subject: fromRoles({ id: "alice", roles: [] }), resource: undefined };
+
+// The leaf held as a value is accepted as it was.
+export const fromLeaf = signatureHistoryPort.asks.HasSignature(leaf, site);
+
+// Written inline, the call states only the members the ask reads.
+export const fromMembers = signatureHistoryPort.asks.HasSignature({ meaning: "approved", scope: "Any" }, site);
+```
+
+The decision is [ADR-QD-212](https://github.com/leaderiop/qadi/blob/main/spec/decisions/212-five-small-facts-each-stated-once-where-it-is-read.md).
