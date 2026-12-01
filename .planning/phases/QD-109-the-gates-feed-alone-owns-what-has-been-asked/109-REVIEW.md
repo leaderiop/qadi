@@ -9,6 +9,7 @@ files_reviewed_list:
   - apps/website/src/content/docs/docs/packages/devtools.md
   - apps/website/src/content/docs/docs/reference/upgrading.md
   - examples/nextjs-newsroom/src/client/Dock.tsx
+  - packages/devtools/README.md
   - packages/devtools/src/index.ts
   - packages/devtools/src/model/DockModel.ts
   - packages/devtools/src/model/Gates.ts
@@ -51,11 +52,11 @@ files_reviewed_list:
   - spec/traceability.md
 findings:
   critical: 0
-  warning: 1
+  warning: 0
   info: 3
-  total: 4
+  total: 3
   necessity: 0
-status: issues_found
+status: clean
 ---
 
 # Phase QD-109: Code Review Report
@@ -63,63 +64,53 @@ status: issues_found
 **Reviewed:** 2026-12-01
 **Depth:** standard
 **Files Reviewed:** 43
-**Status:** issues_found
+**Status:** clean
 
 ## Summary
 
-The source changes are small and correct. I traced the four areas you named and found no logic defect:
+This is iteration 2 of the review loop. WR-01 from the first pass is resolved, and the second pass found no new Critical or Warning issue.
 
-1. **`GatesFeed.ts` precedence and cadence.**
-   - `askedOutcome` checks `supplied` first, so a supplied list never calls the thunk.
-   - `cadence()` takes the stop branch for a supplied list or a missing thunk. `runs.stop()` is `fork(begin(), Effect.void)`, so it supersedes and interrupts any live timer.
-   - Every flip between a supplied list, a thunk and neither goes through the one `configure` step. It re-reads the asked state and re-runs `cadence()` whenever `questions`, `supplied` or `intervalMillis` moved, so each path either forks one new run or stops the old one. I found no leaked timer and no stale read.
-   - A thunk that previously threw is replaced by `Read` once a list is handed, because the supplied branch returns `Result.succeed`.
-   - The supplied identity memo cannot keep a stale array: the same array keeps the read, and a different one builds a new `Read`.
-   - Handing the list away reads the thunk in that same `configure`, before the single publish.
-2. **`DockModel.ts`.** `supplied: inputs.reading?.questions` and `intervalMillis: inputs.questionsIntervalMillis` are mapped in `feedInputsOf`, the one mapping place. `completeDockInputs` lists the new field, so the `Required<>` return type forces it. The questions store's only parent and key are now the feed snapshot, so a poll status change cannot move it.
-3. **`Gates.ts`.** No path reads the diagnostics status any more. A grep of `packages/*/src` finds no `JoinSources`, `joinSourcesOf`, `QUESTIONS_UNSAMPLED` or `QuestionsView.Unsampled`. `isUnsampled` is still used only for the services and hydration keys, as the locked decision says.
-4. **Docs and the upgrade guide.** The before and after fences match the real API: `questionsIntervalMillis` exists on the dock props, `diagnostics.intervalMillis` is a real option, and `AskedQuestionLike` is `{ policy }`. The "nine inputs, eleven props" counts match `completeDockInputs` and `DevtoolsDockProps`. The `0.13` heading matches the sibling sections and the package version `0.12.0`.
+**WR-01 is resolved.** Commit 7c6a6c20 changes only `packages/devtools/README.md`. I checked its two edits against the code.
 
-The house rules hold in the changed source: no `as`, `!` or `any`; no `switch`; the new `Match` arm table is a module-scope `Match.type`; Effect submodule imports; no Node built-ins. The remaining findings are one stale doc claim and three minor items.
+- The README now says the questions are read "on their own cadence, `questionsIntervalMillis` (two seconds by default), not the sampling's `diagnostics.intervalMillis`".
+  - `DEFAULT_QUESTIONS_INTERVAL_MILLIS = 2_000` is in `GatesFeed.ts:48`.
+  - `cadence()` uses `now.intervalMillis ?? DEFAULT_QUESTIONS_INTERVAL_MILLIS` (`GatesFeed.ts:292`).
+  - `feedInputsOf` maps only `inputs.questionsIntervalMillis` onto the gates record (`DockModel.ts:220`).
+  - `diagnostics.intervalMillis` goes only to the diagnostics poll.
+- The README's claim that a throwing questions thunk "is stated in the React panel while the sampling carries on" matches `askedOutcome`. It catches the throw and returns `Result.fail(stated(thrown))`, which the failure memo turns into `AskedRead.Failed`.
+- The `reading` paragraph now says the reading's `questions` "win over the dock's `questions` input, which the dock then does not read". The code agrees. A supplied list returns early in `askedOutcome` (`GatesFeed.ts:213`), and `cadence()` takes the `runs.stop()` branch (`GatesFeed.ts:288`), so the thunk is neither read nor ticked.
+- The README's other sentence, "A questions cadence tick that throws ends the cadence too" (line 183), also holds. Only a listener's rethrow can escape `tick`, because the thunk is guarded. The feed doc says the same.
 
-## Warnings
+**Second pass over the source diff** (`GatesFeed.ts`, `DockModel.ts`, `Gates.ts`, `QuestionsPanel.tsx`, `index.ts`, `Dock.tsx`). I found no defect.
 
-### WR-01: `packages/devtools/README.md` still says the questions are read "on the same cadence" as the sampling
+- The `configure` step re-reads the asked state and re-runs `cadence()` whenever `questions`, `supplied` or `intervalMillis` changes. Every flip between a list, a thunk and neither therefore forks one new run or stops the old one, and no timer leaks.
+- The supplied-list identity memo keeps the previous read only for the same array, as the join needs.
+- The questions store in `DockModel.ts` now has the feed snapshot as its only parent and key, so a poll status change cannot move it.
+- `joinSourcesOf`, `JoinSources`, `QuestionsView.Unsampled` and `QUESTIONS_UNSAMPLED` are removed from `Gates.ts`. The remaining `Match.tagsExhaustive` arms in `QuestionsPanel.tsx` and `Gates.ts` are complete, so a missing arm is a compile error.
+- The house rules hold: no `as`, `!`, `any` or `switch`, namespace imports for Effect, and no Node built-ins in `src`.
+- The new `DEFAULT_QUESTIONS_INTERVAL_MILLIS` export is a root export in `index.ts`. I did not re-verify the `spec/overview.md` row, the surface test or the type pin for it. The first pass listed those files as reviewed and found nothing.
 
-**File:** `packages/devtools/README.md:146`
-**Issue:** The README sentence is "The questions are the dock's own prop, beside `gates`, read on the same cadence: one that throws is stated in the React panel while the sampling carries on." The "same cadence" it refers to is the diagnostics sampling in the paragraph above. This phase makes that false. The questions now have their own cadence, `questionsIntervalMillis`, and `diagnostics.intervalMillis` no longer paces them.
-
-The package README is the npm landing page, and it is the first place a host that sets `diagnostics={{ intervalMillis }}` will read about pacing. The website page (`apps/website/.../packages/devtools.md`), the dock model doc, the changeset and the upgrade guide were all corrected. This file was missed, and the phase touches nothing under `packages/devtools/README.md`.
-
-The same README paragraph (around line 163) says the reading's `questions` "win over the dock's `questions` input". It omits that the thunk is then not read, which the website page now states.
-
-**Fix:**
-```md
-The questions are the dock's own prop, beside `gates`, read on their own cadence
-(`questionsIntervalMillis`, two seconds by default): one that throws is stated in the
-React panel while the sampling carries on.
-```
-And on the `reading` paragraph: "... win over the dock's `questions` input, which the dock then does not read."
+IN-01 to IN-03 from the first pass still apply and are carried forward unchanged. They are out of the fix scope.
 
 ## Info
 
 ### IN-01: `questionsIntervalMillis` is a new public dock prop and nothing bounds it
 
-**File:** `packages/devtools/src/model/GatesFeed.ts:292`, `packages/devtools/src/model/DockModel.ts:140`
-**Issue:** `cadence()` passes `now.intervalMillis` straight to `Effect.sleep` and `Schedule.spaced`. A host value of `0`, a negative number or `NaN` gives no honest cadence. `0` runs the host's thunk in a tight loop. The input is a new `DevtoolsDockProps` prop, so it is a new way to reach this. `diagnostics.intervalMillis` has the same gap, so this is not a regression. The dock model does refuse a bad `capacity` in its normaliser (ADR-QD-191), and this input could follow that precedent.
-**Fix:** Either validate in `completeGatesInputs` or `completeDockInputs`, the way `effectiveCapacity` refuses a bad capacity, or document in the field's doc that the value must be a positive finite number.
+**File:** `packages/devtools/src/model/GatesFeed.ts:292`, `packages/devtools/src/model/DockModel.ts:145`
+**Issue:** `cadence()` passes `now.intervalMillis` straight to `Effect.sleep` and `Schedule.spaced`. A host value of `0`, a negative number or `NaN` gives no honest cadence. `0` runs the host's thunk in a tight loop. The input is a new `DevtoolsDockProps` prop, so it is a new way to reach this. `diagnostics.intervalMillis` has the same gap, so this is not a regression. The dock model refuses a bad `capacity` in its normaliser (ADR-QD-191), and this input could follow that precedent.
+**Fix:** Either validate in `completeGatesInputs` or `completeDockInputs`, the way `effectiveCapacity` refuses a bad capacity, or state in the field's doc that the value must be a positive finite number.
 
 ### IN-02: the `GatesFeed.ts` module doc does not state the new precedence or the stopped cadence
 
-**File:** `packages/devtools/src/model/GatesFeed.ts:1-20`
+**File:** `packages/devtools/src/model/GatesFeed.ts:1-22`
 **Issue:** The header still describes only the thunk and its cadence. It does not say that a supplied list wins and stops the cadence. That rule is the feed's headline responsibility after this phase, and it appears only in the `supplied` field doc and the `cadence()` inline comment. A reader of the module doc learns of the precedence only from the ADR.
 **Fix:** Add one sentence, for example: "A supplied list wins over the thunk: the thunk is then neither read nor ticked, and the cadence stops until the list is taken away."
 
 ### IN-03: `check-package-install.mjs` hoists a constant to dodge a shadowed name inside the probe
 
 **File:** `scripts/check-package-install.mjs:1049-1056`
-**Issue:** The generated consumer builds `suppliedPolicy = hasPermission(read)` outside the `Effect.gen` because the generator body declares its own `const read = feed.getSnapshot().registry`. That is a fragile shape. A later edit that moves the line into the generator body hits the shadowed `read`, in its temporal dead zone, at runtime. The comment states the reason, but renaming the inner variable would remove the trap.
-**Fix:** Rename the inner `read` (line 1056, and its use at `read: read._tag` and `read.instances`) to `registryRead`, then build the supplied policy inside the generator and drop the hoisted constant and its comment.
+**Issue:** The generated consumer builds `suppliedPolicy = hasPermission(read)` outside the `Effect.gen` because the generator body declares its own `const read = feed.getSnapshot().registry`. That shape is fragile. A later edit that moves the line into the generator body hits the shadowed `read` in its temporal dead zone at runtime. The comment states the reason, but renaming the inner variable would remove the trap.
+**Fix:** Rename the inner `read` (line 1056, and its uses `read: read._tag` and `read.instances`) to `registryRead`, then build the supplied policy inside the generator and drop the hoisted constant and its comment.
 
 ---
 
