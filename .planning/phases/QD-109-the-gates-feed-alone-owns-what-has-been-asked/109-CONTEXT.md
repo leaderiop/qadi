@@ -177,6 +177,11 @@ The code was read at HEAD `2284f3d1`, the v1.14 roadmap commit on `arch-wave-18`
   - `test/model/Gates.join.characterisation.test.ts`, Phase 92's 96-cell golden, loses its poll axis in two commits:
     - The first commit changes the expected values of exactly the 12 cells with the poll unsampled, nothing supplied and the thunk not failed, to their sampled twins' values. A check then shows the unsampled half equal to the sampled half, cell for cell.
     - The second commit removes the axis, 96 → 48 cells. The remaining 48 expected values are byte-identical to the base table's sampled half.
+  - **Widened a second time (owner, 2026-12-01, "Approve all (Recommended)", asked at plan time).** The planner read the files and found three more moves. All are approved:
+    - `test/react/QuestionsPanel.characterisation.test.tsx`, "questions absent, unsampled", becomes the `Absent` view.
+    - The `STARTING`/`STARTING_B` value is the measured thunk's view, `questions=Rows…`, because that test hands `questions: asked`. This corrects the `Absent` forecast above.
+    - `test/react/DiagnosticsScreens.test.tsx` D5 now shows the not-handed copy instead of withholding it.
+    - Also approved: adding `questionsIntervalMillis` to a cell's inputs where it set only the diagnostics `intervalMillis`, with expected values unchanged.
   - **No other expected value in any characterisation may move.** One that does stops the phase and is recorded; it is not amended.
 - **D-18: the join golden keeps its supplied axis, through the dock's real path.**
   - Its adapter composes the feed's precedence and `joinQuestions`: a feed configured with the cell's registry, thunk and supplied list, read once, then joined. It is not a replica of either.

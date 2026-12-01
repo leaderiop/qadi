@@ -569,7 +569,7 @@ Order: the gates feed (109), the audit store call (110), the leaf judgement (111
 
 **Goal**: The Questions tab shows the rows the gates feed holds whether or not the diagnostics poll ever sampled, because the feed alone owns precedence, read state and cadence and the diagnostics status never reaches the questions join.
 **Live defect**: yes (devtools; ADR-QD-169 moved the questions thunk into the gates feed, but the join still waits for the diagnostics poll's first sample, so a dying diagnostics collector blanks the Questions tab while the feed holds the rows; cell 6 of the characterisation pins that empty panel).
-**Breaking**: not expected (`QuestionsView`, `JoinSources`, `joinSourcesOf` and `isUnsampled` are not in the `@qadi/devtools` barrel; `GatesSnapshot`, `GatesFeed` and `GatesFeedInputs` are, so a changed shape there is a Breaking minor with an upgrade-guide entry per WX-03; otherwise a patch). Fixes the contradiction with ADR-QD-169; amends ADR-QD-205 (the unsampled member) and ADR-QD-198 ("three predicates stay distinct").
+**Breaking**: yes, decided at discuss (109-CONTEXT D-14): `GatesSnapshot` gains `supplied`, `joinQuestions` takes the snapshot, and `QuestionsView.Unsampled` goes, so this is a Breaking `@qadi/devtools` minor with a 0.13 upgrade-guide section. The planning-time forecast was "not expected" (`QuestionsView`, `JoinSources`, `joinSourcesOf` and `isUnsampled` are not in the `@qadi/devtools` barrel; `GatesSnapshot`, `GatesFeed` and `GatesFeedInputs` are, so a changed shape there is a Breaking minor with an upgrade-guide entry per WX-03; otherwise a patch). Fixes the contradiction with ADR-QD-169; amends ADR-QD-205 (the unsampled member) and ADR-QD-198 ("three predicates stay distinct").
 **Depends on**: Nothing in v1.14 (first phase; serial order).
 **Requirements**: GOWN-01, GOWN-02, GOWN-03, GOWN-04. Cross-cutting: WX-01, WX-02, WX-03, WX-04, WX-05, WX-06, WX-07
 **Packages**: `@qadi/devtools` (`model/DockModel.ts`, `model/Gates.ts`, `model/GatesFeed.ts`, `react/QuestionsPanel.tsx`, `QuestionsPanel.feed.characterisation.test.tsx`, the Gates and DockModel tests, `spec/behaviors`, `spec/overview.md`, a changeset per the policy)
@@ -583,7 +583,44 @@ Order: the gates feed (109), the audit store call (110), the leaf judgement (111
   4. ADR-QD-222 records the phase (or ADR-QD-169 is amended and 222 named unused in CCR-QD-502), ADR-QD-205 and ADR-QD-198 are amended, the affected BEH/INV entries, overview rows and named-barrel groups move with it, and `pnpm circular` stays clean (GOWN-04).
 
 **Planning notes**: Plan 1 is the base: the RED test and the approved characterisation amendments (panel cells 3, 5 and 6, two `ConfigureFirstRender` lines, the join golden's poll axis), with the approval recorded, and the Stryker base of the touched model files. The discuss step decides the grey areas above. Constraints that are findings: v1.12's Phase 92 recorded that `Gates.ts` importing `GatesFeed.ts` closes a cycle even as `import type`, so any new home for the read state is checked with `pnpm circular` before the move; ADR-QD-205's unsampled member and ADR-QD-198's "three predicates stay distinct" are amended, not silently contradicted; the Questions tests lose their diagnostics double, so deleting it is part of the proof. Stryker: `stryker.devtools.mjs` measures `Gates.ts` and `DockModel.ts`; a changed or new module with no base is held to no `Survived` and no `NoCoverage`.
-**Plans**: TBD
+**Plans**: 12 plans
+
+Plans:
+**Wave 1**
+- [ ] 109-01-PLAN.md — the instruments: the Stryker, coverage and surface bases and the base suites, before any change
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 109-02-PLAN.md — the regressions written on the base and seen RED; the join golden's 12 unsampled cells flipped to their sampled twins
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 109-03-PLAN.md — the characterisation audit, the forecast of every move, and the owner's decision on the moves the approval does not name (checkpoint)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 109-04-PLAN.md — tracer: a supplied list wins inside the gates feed, end to end from the dock, and the thunk is not read
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 109-05-PLAN.md — the join reads the feed's snapshot alone; `JoinSources`, `joinSourcesOf` and `Unsampled` deleted; the approved amendments
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 109-06-PLAN.md — the join golden loses its poll axis, 96 cells to 48
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 109-07-PLAN.md — the questions' own cadence: `questionsIntervalMillis` and `DEFAULT_QUESTIONS_INTERVAL_MILLIS`; the `pnpm circular` verdict
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 109-08-PLAN.md — gate 14 probes, the example, the Breaking changeset and the 0.13 upgrade section
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 109-09-PLAN.md — ADR-QD-222, the amendments of ADR-QD-169, 192, 198 and 205, and the CCR-QD-502 row
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 109-10-PLAN.md — BEH-QD-848..852, INV-QD-451..452, the restated entries, traceability and overview rows
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [ ] 109-11-PLAN.md — the mutation, coverage and surface closes
+
+**Wave 12** *(blocked on Wave 11 completion)*
+- [ ] 109-12-PLAN.md — the phase-close audits and `pnpm check:pr`
 
 **UI hint**: no (the Questions tab renders the same rows with the same markup; the unsampled render path is deleted and a dead diagnostics poll no longer blanks the tab; no visual change)
 

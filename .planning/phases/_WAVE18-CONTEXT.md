@@ -26,7 +26,7 @@ phase's base is its first commit's parent; that rule is unchanged from `_SHARED-
   reading the goldens found that deleting the withholding also flips panel cell 3 ("thunk handed, poll starting"), the
   `STARTING`/`STARTING_B` lines of `ConfigureFirstRender.characterisation.test.tsx` (`questions=Unsampled` → the thunk's
   view) and Phase 92's 96-cell join golden, whose poll axis goes (12 cells change, 84 keep their values). Those are all
-  approved; the phase records the approval in its ADR/CCR. No other expected value of any characterisation changes.
+  approved; the phase records the approval in its ADR/CCR. **Widened again the same day** (Phase 109 planning, owner: "Approve all"). Three more moves are approved: the panel golden's "questions absent, unsampled" (becomes `Absent`); `STARTING`/`STARTING_B` measured as `questions=Rows…`, the thunk's view, because that test hands a thunk; and `DiagnosticsScreens.test.tsx` D5 (the not-handed copy now shows). Cadence-only input additions (`questionsIntervalMillis`) are approved too, with expected values unchanged. No other expected value of any characterisation changes.
 - **D6 (Phase 114):** speculative. Closing it as a recorded rejection (ADR + CCR, no code change) is an acceptable
   outcome; the review's own test is "worth raising only if a new scoped port is planned".
 - **D7 (Phase 113):** re-check ADR-QD-217's reset residual (note 1.5) before committing to the merge. If the residual
