@@ -1,4 +1,4 @@
-# Qadi — Architecture Waves (last completed: v1.12 Arch Wave 17 and v1.13 Audit Fixes)
+# Qadi — Architecture Waves (current: v1.14 Arch Wave 18)
 
 ## What This Is
 
@@ -12,6 +12,37 @@ module was a shallow pass-through.
 
 The review is at https://claude.ai/artifact/LH5dLGadz28NyzmZez9jcX, with a local copy at
 `/tmp/claude-1002/-home-yopu-Project-Perso-qadi/588341bb-9f42-4e6e-b1a3-ed991ed47acf/scratchpad/qadi-architecture-review.html`.
+
+## Current Milestone: v1.14 Arch Wave 18
+
+**Goal:** Resolve all six candidates of the 2026-11-30 architecture review, in the order the review ranked them, each by a
+change or by a recorded decision.
+
+**Target features (Phases 109–114, ARCH-147…152, strictly serial):**
+- 109: The gates feed alone owns "what has been asked": precedence (a supplied list over the thunk), its own read state
+  and its own cadence. `JoinSources`, `joinSourcesOf` and `QuestionsView.Unsampled` are deleted and the diagnostics status
+  stops crossing the seam, so a dead diagnostics collector no longer blanks the Questions tab (fixes the contradiction
+  with ADR-QD-169; amends ADR-QD-205 and ADR-QD-198; characterisation cells 5–6 change, approved by the owner 2026-12-01)
+  (devtools)
+- 110: One package-private guarded store call (permit, deadline inside the attempt, probe bound = its own deadline,
+  three-way `shed | failed | ok`), three instances; the audit sink keeps only the order stage → write → commit (audit;
+  amends ADR-QD-126 on where `bounded` lives; fits ADR-QD-219, keeps ADR-QD-158's `step`)
+- 111: A leaf's judgement is stated once for both interpreters: one step homed in `LeafNeeds.ts`/`PortAccess.ts` returns a
+  closed outcome with its undetermined bit, and the `evaluate`/`toPredicate` arms only translate it; the budgeted
+  `evaluateNode` switch stays, no new file (core; ADR-QD-163 D-2/D-5, ADR-QD-167, ADR-QD-073 untouched)
+- 112: `planHydration` returns the verified seeds as values instead of opening book entries and holding seeds;
+  `hydrateWith` is the one place that opens, holds and emits; the recording lookup double goes (react; ADR-QD-206,
+  `HYDRATION_SEAM_BUDGET` unchanged)
+- 113: One seed-admission rule: the registry's subject history alone decides whose seed it is, and the per-question
+  state shrinks to "answered yet"; the reset residual (ADR-QD-217 note 1.5) is re-checked first (react; amends
+  ADR-QD-217(c))
+- 114: The resource-scoped read gathered into `ScopedLeaf.ts` for both the live read and the fixture judgement; may close
+  as a recorded rejection (core; reopens ADR-QD-203 item 6 and ADR-QD-211, touches ADR-QD-189)
+
+**Source review:** `.planning/phases/_WAVE18-REVIEW.html` (copied from the session's temp file);
+`.planning/phases/_WAVE18-CONTEXT.md` holds everything a planner needs. Branch `arch-wave-18`, off `main` at `184fcf26`
+(v1.12 merged as #173, v1.13 as #172). No push, no merge, no release. Scope (all six), research (skipped) and the
+characterisation approval were chosen by the owner on 2026-12-01.
 
 ## Previous Milestone: v1.13 Audit Fixes (completed 2026-11-29; not merged, not released)
 
@@ -656,7 +687,7 @@ logged, counted or spanned.
 
 ### Active
 
-None. v1.12 Arch Wave 17 and v1.13 Audit Fixes are complete; their requirements are archived in `.planning/milestones/v1.12-REQUIREMENTS.md` (47/47 satisfied) and `.planning/milestones/v1.13-REQUIREMENTS.md` (50/50 satisfied). The next milestone defines new ones (`/gsd-new-milestone`).
+v1.14 Arch Wave 18 (ARCH-147…152): see `.planning/REQUIREMENTS.md`.
 
 ### Out of Scope
 
@@ -999,4 +1030,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-30 after v1.12 milestone, merged with v1.13 from main*
+*Last updated: 2026-12-01 after starting milestone v1.14 Arch Wave 18*

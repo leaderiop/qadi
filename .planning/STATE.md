@@ -1,37 +1,33 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.12
-milestone_name: Arch Wave 17
-status: Awaiting next milestone
-stopped_at: Phase 99 complete — all phases complete
-last_updated: "2026-11-30T08:02:19.250Z"
-last_activity: 2026-11-30
-last_activity_desc: Milestone v1.12 completed and archived
-state_head: 464f9eee750b7b6ce5df335cc1c22fd664f4a42a
+milestone: v1.14
+milestone_name: Arch Wave 18
+status: planning
+last_updated: "2026-12-01T19:13:16.004Z"
+last_activity: 2026-12-01
 progress:
-  total_phases: 8
-  completed_phases: 8
-  total_plans: 148
-  completed_plans: 148
-  percent: 100
-current_phase: 99
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-30)
+See: .planning/PROJECT.md (updated 2026-12-01)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Planning next milestone (v1.12 Arch Wave 17 completed and archived 2026-11-30; not merged, not released)
+**Current focus:** v1.14 Arch Wave 18 — defining requirements (Phases 109–114, branch `arch-wave-18`)
 
 ## Current Position
 
-Phase: Milestone v1.12 complete
+Phase: Not started (defining requirements)
 Plan: —
-Status: Awaiting next milestone
-Last activity: 2026-11-30 — Milestone v1.12 completed and archived
+Status: Defining requirements
+Last activity: 2026-12-01 — Milestone v1.14 started
 
 
 ## Performance Metrics

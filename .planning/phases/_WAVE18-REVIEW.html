@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Architecture review for qadi</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: true, theme: "neutral", securityLevel: "loose" });
+</script>
+<style>
+  .seam { border-style: dashed !important; }
+  .deep { background: linear-gradient(135deg, #0f172a, #1e293b); color: #e2e8f0; }
+  .lbl { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
+  .diag { min-height: 300px; }
+</style>
+</head>
+<body class="bg-stone-50 text-slate-900 font-sans">
+<main class="max-w-5xl mx-auto px-6 py-12 space-y-12">
+
+<header class="space-y-3">
+  <h1 class="font-serif text-4xl">qadi: deepening opportunities</h1>
+  <p class="text-sm text-slate-500">2026-11-30 · scoped to the hot spots from the last 12 milestone merges (devtools model, react hydration, core leaf path, audit sink) · checked against spec/decisions 001–221</p>
+  <div class="flex flex-wrap gap-4 text-xs text-slate-600 pt-2">
+    <span class="flex items-center gap-2"><span class="inline-block w-5 h-4 border-2 border-slate-400 bg-white"></span>module</span>
+    <span class="flex items-center gap-2"><span class="inline-block w-6 border-t-2 border-dashed border-slate-500"></span>seam</span>
+    <span class="flex items-center gap-2"><span class="inline-block w-6 border-t-2 border-red-600"></span>leakage</span>
+    <span class="flex items-center gap-2"><span class="inline-block w-5 h-4 deep"></span>deep module</span>
+  </div>
+</header>
+
+<section id="candidates" class="space-y-10">
+
+<!-- 1 -->
+<article id="c1" class="rounded-xl border border-slate-200 bg-white p-6 space-y-4 shadow-sm">
+  <div class="flex items-start justify-between gap-4">
+    <h2 class="font-serif text-2xl">1 · The gates feed alone owns "what has been asked"</h2>
+    <div class="flex gap-2 shrink-0"><span class="px-2 py-1 rounded text-xs bg-emerald-100 text-emerald-800 font-semibold">Strong</span><span class="px-2 py-1 rounded text-xs bg-slate-100 text-slate-700">in-process</span></div>
+  </div>
+  <ul class="font-mono text-sm text-slate-600 leading-6">
+    <li>packages/devtools/src/model/DockModel.ts:206-213, 346-355</li>
+    <li>packages/devtools/src/model/Gates.ts:353-373 (JoinSources, joinSourcesOf), 431-451</li>
+    <li>packages/devtools/src/model/GatesFeed.ts:261-299</li>
+    <li>packages/devtools/src/react/QuestionsPanel.tsx:179</li>
+  </ul>
+  <div class="grid grid-cols-2 gap-4">
+    <div class="rounded-lg border border-slate-200 p-3 diag"><div class="lbl text-slate-500 mb-2">Before</div>
+<pre class="mermaid">
+flowchart TB
+  T[questions thunk] --> GF[gates feed]
+  D[diagnostics poll] -- intervalMillis --> GF
+  D -- isUnsampled --> J[joinSourcesOf]
+  GF --> J
+  S[reading.questions] --> J
+  J --> Q[questions store]
+  Q --> V["QuestionsView.Unsampled → null"]
+  linkStyle 1,2 stroke:#dc2626,stroke-width:2px
+</pre></div>
+    <div class="rounded-lg border border-slate-200 p-3 diag"><div class="lbl text-slate-500 mb-2">After</div>
+<pre class="mermaid">
+flowchart TB
+  T[questions thunk] --> GF
+  S[reading.questions] --> GF
+  GF["gates feed<br/>precedence + own read state<br/>+ own cadence"]:::deep --> Q[questions store]
+  D[diagnostics poll] --> R[diagnostics cards]
+  classDef deep fill:#1e293b,color:#e2e8f0,stroke:#0f172a,stroke-width:3px
+</pre></div>
+  </div>
+  <p><b>Problem.</b> ADR-QD-169 moved the questions thunk into the gates feed. The join still waits for the <em>diagnostics</em> poll's first sample, so a dying diagnostics collector blanks the Questions tab while the feed holds the rows. Characterisation cell 6 (<code>QuestionsPanel.feed.characterisation.test.tsx:189</code>) pins that empty panel, against ADR-169's "a poll that stops still shows the questions".</p>
+  <p><b>Solution.</b> Precedence (supplied list over thunk), read state and cadence all sit in the gates feed. The diagnostics status stops crossing the seam, and <code>JoinSources</code>, <code>joinSourcesOf</code> and <code>Unsampled</code> are deleted.</p>
+  <ul class="list-disc pl-6 text-sm space-y-1">
+    <li>Locality: one module answers "asked, and from where"</li>
+    <li>Deletes the union, the fold and the view state</li>
+    <li>Questions tests need no diagnostics double</li>
+    <li>Removes the <code>poll</code> axis from the join characterisation</li>
+  </ul>
+  <div class="rounded bg-amber-50 border border-amber-200 p-3 text-sm">Fixes a contradiction with ADR-QD-169. It amends ADR-QD-205 (the <code>unsampled</code> member) and ADR-QD-198 ("three predicates stay distinct"). Cells 5–6 of a "never edited" characterisation change on purpose, so the owner must approve.</div>
+</article>
+
+<!-- 2 -->
+<article id="c2" class="rounded-xl border border-slate-200 bg-white p-6 space-y-4 shadow-sm">
+  <div class="flex items-start justify-between gap-4">
+    <h2 class="font-serif text-2xl">2 · One guarded store call for the audit sink</h2>
+    <div class="flex gap-2 shrink-0"><span class="px-2 py-1 rounded text-xs bg-emerald-100 text-emerald-800 font-semibold">Strong</span><span class="px-2 py-1 rounded text-xs bg-slate-100 text-slate-700">local-substitutable</span></div>
+  </div>
+  <ul class="font-mono text-sm text-slate-600 leading-6">
+    <li>packages/audit/src/AuditDecisionSinkLive.ts:192-315 (commitEntry, stageEntry, attemptWrite)</li>
+    <li>packages/audit/src/CircuitBreaker.ts:100-188 (probeBound, Admitted.probe, generation)</li>
+  </ul>
+  <div class="grid grid-cols-2 gap-4">
+    <div class="rounded-lg border border-slate-200 p-3 diag"><div class="lbl text-slate-500 mb-3">Before: each of three callers repeats the steps</div>
+      <div class="space-y-1 text-xs">
+        <div class="border-l-4 border-slate-400 bg-slate-50 px-3 py-2">breaker.withPermit</div>
+        <div class="border-l-4 border-slate-400 bg-slate-50 px-3 py-2">match Refused / Admitted</div>
+        <div class="border-l-4 border-red-500 bg-red-50 px-3 py-2">bounded(call) placed <em>inside</em> attempt (ADR-126 D-03, restated in 4 comments)</div>
+        <div class="border-l-4 border-slate-400 bg-slate-50 px-3 py-2">admitted.attempt</div>
+        <div class="border-l-4 border-slate-400 bg-slate-50 px-3 py-2">Exit.isFailure → shed | failed | ok</div>
+        <div class="border-l-4 border-red-500 bg-red-50 px-3 py-2">probeBound = storeCallTimeout (an unchecked convention; tests use Duration.zero)</div>
+      </div>
+      <div class="mt-3 text-xs text-slate-500">× commit · × stage · × write</div>
+    </div>
+    <div class="rounded-lg border border-slate-200 p-3 diag"><div class="lbl text-slate-500 mb-3">After</div>
+      <div class="space-y-2 text-xs">
+        <div class="border-2 border-slate-400 px-3 py-2">sink: stage → write → commit (order only)</div>
+        <div class="border-t-2 border-dashed border-slate-500 my-2"></div>
+        <div class="deep rounded px-4 py-6 border-4 border-slate-900">
+          <div class="lbl mb-2 text-slate-300">guarded store call ×3 instances</div>
+          <div class="opacity-50 space-y-1"><div>permit · deadline-inside-attempt</div><div>probe bound = its own deadline</div><div>exit → shed | failed | ok</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p><b>Problem.</b> All three store calls run the same permit → deadline → attempt → classify sequence. Two rules that decide correctness, where the deadline goes and probe bound = deadline, are left for each caller to get right.</p>
+  <p><b>Solution.</b> A package-private module owns one store call under its own breaker and deadline and answers a three-way result. The sink keeps only the order of the calls.</p>
+  <ul class="list-disc pl-6 text-sm space-y-1">
+    <li>Locality: the deadline rule is stated once</li>
+    <li>The probe-bound mismatch can no longer happen</li>
+    <li>Permit interface shrinks (<code>probe</code>, <code>generation</code>)</li>
+    <li>The deadline matrix moves out of the 656-line sink test</li>
+  </ul>
+  <div class="rounded bg-amber-50 border border-amber-200 p-3 text-sm">Fits ADR-QD-219 (three breakers become three instances) and ADR-QD-158 (<code>step</code> unchanged). ADR-QD-126 needs a one-line amendment saying where <code>bounded</code> lives. This does not reopen ADR-126's rejected "join core's port registry".</div>
+</article>
+
+<!-- 3 -->
+<article id="c3" class="rounded-xl border border-slate-200 bg-white p-6 space-y-4 shadow-sm">
+  <div class="flex items-start justify-between gap-4">
+    <h2 class="font-serif text-2xl">3 · A leaf's judgement, stated once for both interpreters</h2>
+    <div class="flex gap-2 shrink-0"><span class="px-2 py-1 rounded text-xs bg-amber-100 text-amber-800 font-semibold">Worth exploring</span><span class="px-2 py-1 rounded text-xs bg-slate-100 text-slate-700">in-process</span></div>
+  </div>
+  <ul class="font-mono text-sm text-slate-600 leading-6">
+    <li>packages/core/src/Walk.ts:115-116, 201-304, 345-414</li>
+    <li>packages/core/src/Predicate.ts:151, 471-497, 717-724</li>
+    <li>packages/core/src/LeafNeeds.ts · packages/core/src/PortAccess.ts:630-682</li>
+  </ul>
+  <div class="grid grid-cols-2 gap-4">
+    <div class="rounded-lg border border-slate-200 p-3 diag"><div class="lbl text-slate-500 mb-2">Before: ~16 arms each write the step order</div>
+<pre class="mermaid">
+flowchart LR
+  subgraph W[evaluate: ~10 arms]
+    a1[absenceOf] --> e1[errorOf] --> r1[readLeaf] --> v1["LEAF_VERDICTS[tag]"] --> d1{"deny or denyFor?"}
+  end
+  subgraph P[toPredicate: ~6 arms]
+    a2[absenceOf] --> e2[errorOf] --> r2[readLeaf] --> v2["LEAF_VERDICTS[tag]"] --> h2[isHeld]
+  end
+  style d1 stroke:#dc2626,stroke-width:2px
+</pre></div>
+    <div class="rounded-lg border border-slate-200 p-3 diag"><div class="lbl text-slate-500 mb-2">After</div>
+<pre class="mermaid">
+flowchart TB
+  A[absence check<br/>stays separate: ADR-163 D-2]
+  J["leaf judgement<br/>closed outcome + undetermined?"]:::deep
+  A --> J
+  J --> E[evaluate: outcome → sentence]
+  J --> T[toPredicate: outcome → fold]
+  classDef deep fill:#1e293b,color:#e2e8f0,stroke:#0f172a,stroke-width:3px
+</pre></div>
+  </div>
+  <p><b>Problem.</b> The tables state each leaf fact once, but the order of steps is restated in every arm. The choice between <code>deny</code> and <code>denyFor</code>, which decides whether the undetermined mark survives, is made per arm and is correct only because some outcomes happen to be binary.</p>
+  <p><b>Solution.</b> One judgement step, homed in <code>LeafNeeds.ts</code>/<code>PortAccess.ts</code>, returns the outcome together with its undetermined bit. The interpreter arms only translate that outcome.</p>
+  <ul class="list-disc pl-6 text-sm space-y-1">
+    <li>The undetermined mark is carried by the type</li>
+    <li>Arms shrink; the budgeted switch stays</li>
+    <li>Leaf matrix tested once, not twice</li>
+  </ul>
+  <div class="rounded bg-amber-50 border border-amber-200 p-3 text-sm">ADR-QD-163 D-5 keeps <code>evaluateNode</code> as the switch, and it does here. ADR-QD-167 rejected a sibling module, so this adds no new file. ADR-QD-073 (composite driver) is not touched.</div>
+</article>
+
+<!-- 4 -->
+<article id="c4" class="rounded-xl border border-slate-200 bg-white p-6 space-y-4 shadow-sm">
+  <div class="flex items-start justify-between gap-4">
+    <h2 class="font-serif text-2xl">4 · The hydration planner returns seeds; it doesn't plant them</h2>
+    <div class="flex gap-2 shrink-0"><span class="px-2 py-1 rounded text-xs bg-amber-100 text-amber-800 font-semibold">Worth exploring</span><span class="px-2 py-1 rounded text-xs bg-slate-100 text-slate-700">in-process</span></div>
+  </div>
+  <ul class="font-mono text-sm text-slate-600 leading-6">
+    <li>packages/react/src/HydrationEngine.ts:572-586, 652 (seedFor(...).hold inside planHydration)</li>
+    <li>packages/react/src/QadiAtoms.ts:309-315 (lookup = book.open)</li>
+    <li>packages/react/test/support/hydrationPlan.ts (recording lookup double)</li>
+  </ul>
+  <div class="grid grid-cols-2 gap-4">
+    <div class="rounded-lg border border-slate-200 p-3 diag"><div class="lbl text-slate-500 mb-3">Before</div>
+      <div class="relative border-2 border-slate-400 rounded p-3 text-xs space-y-2">
+        <div class="lbl text-slate-500">planHydration ("pure")</div>
+        <div class="bg-slate-50 px-2 py-1">decode · verify · bucket drops</div>
+        <div class="bg-red-50 border border-red-400 px-2 py-1 text-red-700">book.open → asked() + capacity</div>
+        <div class="bg-red-50 border border-red-400 px-2 py-1 text-red-700">seed.hold → WeakMap write</div>
+      </div>
+      <div class="mt-3 border-2 border-slate-300 rounded p-3 text-xs">hydrateWith: plan · emitHydrate</div>
+      <div class="mt-2 text-xs text-slate-500">"planning a payload twice plants two seeds"</div>
+    </div>
+    <div class="rounded-lg border border-slate-200 p-3 diag"><div class="lbl text-slate-500 mb-3">After</div>
+      <div class="border-2 border-slate-400 rounded p-3 text-xs space-y-2">
+        <div class="lbl text-slate-500">planHydration (actually pure)</div>
+        <div class="bg-slate-50 px-2 py-1">decode · verify · bucket drops → [question, seed][]</div>
+      </div>
+      <div class="border-t-2 border-dashed border-slate-500 my-3"></div>
+      <div class="deep rounded p-3 text-xs space-y-1 border-4 border-slate-900">
+        <div class="lbl text-slate-300">hydrateWith: every effect together</div>
+        <div class="opacity-60">book.open · hold · emitHydrate</div>
+      </div>
+    </div>
+  </div>
+  <p><b>Problem.</b> ADR-QD-206 makes the planner the tested surface and calls it pure, but it opens book entries and writes seeds while it plans. Its tests need a recording double, and the book admission never appears in the plan's value.</p>
+  <p><b>Solution.</b> The plan carries the verified seeds as values. <code>hydrateWith</code> is the one place that opens, holds and emits.</p>
+  <ul class="list-disc pl-6 text-sm space-y-1">
+    <li>The plan table needs no lookup double</li>
+    <li>Locality: side effects sit in the entry point</li>
+    <li><code>HYDRATION_SEAM_BUDGET</code> unchanged</li>
+  </ul>
+  <div class="rounded bg-amber-50 border border-amber-200 p-3 text-sm">Consistent with ADR-QD-206. It needs no new planner module, which ADR-206 rejected.</div>
+</article>
+
+<!-- 5 -->
+<article id="c5" class="rounded-xl border border-slate-200 bg-white p-6 space-y-4 shadow-sm">
+  <div class="flex items-start justify-between gap-4">
+    <h2 class="font-serif text-2xl">5 · One seed-admission rule, not two state machines</h2>
+    <div class="flex gap-2 shrink-0"><span class="px-2 py-1 rounded text-xs bg-amber-100 text-amber-800 font-semibold">Worth exploring</span><span class="px-2 py-1 rounded text-xs bg-slate-100 text-slate-700">in-process</span></div>
+  </div>
+  <ul class="font-mono text-sm text-slate-600 leading-6">
+    <li>packages/react/src/SeedStanding.ts:60-161 (Unclaimed|Held|Spent + SubjectsHeld, stepSeedIn)</li>
+    <li>packages/react/src/SubjectAtom.ts:62-140 · packages/react/src/SeededQuestion.ts:220-265</li>
+  </ul>
+  <div class="grid grid-cols-2 gap-4">
+    <div class="rounded-lg border border-slate-200 p-3 diag"><div class="lbl text-slate-500 mb-2">Before</div>
+<pre class="mermaid">
+flowchart TB
+  SA[SubjectAtom: SubjectsHeld record per registry] --> SQ[SeededQuestion.read]
+  ST[SeedStanding: Unclaimed / Held / Spent per question] --> SQ
+  SA -. overlapping subject rules .- ST
+  linkStyle 2 stroke:#dc2626,stroke-width:2px
+</pre></div>
+    <div class="rounded-lg border border-slate-200 p-3 diag"><div class="lbl text-slate-500 mb-2">After</div>
+<pre class="mermaid">
+flowchart TB
+  R["seed admission<br/>registry subject history decides ownership"]:::deep --> SQ[SeededQuestion.read]
+  A["per question: answered yet? (spent once, announced once)"] --> SQ
+  classDef deep fill:#1e293b,color:#e2e8f0,stroke:#0f172a,stroke-width:3px
+</pre></div>
+  </div>
+  <p><b>Problem.</b> ADR-QD-217 revision 1.3 added the per-registry record on top of the per-question standing from revision 1.0. Because <code>read</code> folds the subject in first, the record seems to cover every subject case the standing also covers. Following the rule means reading three files and two tables.</p>
+  <p><b>Solution.</b> The registry's subject history alone decides whose seed it is. The per-question state shrinks to "has it been answered yet".</p>
+  <ul class="list-disc pl-6 text-sm space-y-1">
+    <li>One table, one place to read the rule</li>
+    <li><code>SeedStanding.test.ts</code> (259 lines) shrinks</li>
+  </ul>
+  <div class="rounded bg-amber-50 border border-amber-200 p-3 text-sm">Amends ADR-QD-217(c), whose argument for the split predates revision 1.3. The redundancy was found by reading the code, not by running a probe. Re-check the reset residual (note 1.5) before committing.</div>
+</article>
+
+<!-- 6 -->
+<article id="c6" class="rounded-xl border border-slate-200 bg-white p-6 space-y-4 shadow-sm">
+  <div class="flex items-start justify-between gap-4">
+    <h2 class="font-serif text-2xl">6 · The resource-scoped read, gathered into ScopedLeaf</h2>
+    <div class="flex gap-2 shrink-0"><span class="px-2 py-1 rounded text-xs bg-slate-200 text-slate-700 font-semibold">Speculative</span><span class="px-2 py-1 rounded text-xs bg-slate-100 text-slate-700">in-process</span></div>
+  </div>
+  <ul class="font-mono text-sm text-slate-600 leading-6">
+    <li>LeafNeeds.ts:96-118,173-184 · PortAccess.ts:218-386, 576 · ScopedLeaf.ts · PortDescription.ts:166</li>
+    <li>DecisionHistory.ts:183, 454-485 · SignatureHistory.ts:142 · RelationshipResolver.ts:374</li>
+  </ul>
+  <div class="grid grid-cols-2 gap-4">
+    <div class="rounded-lg border border-slate-200 p-3 diag"><div class="lbl text-slate-500 mb-3">Before: one concept, 7 files</div>
+      <div class="grid grid-cols-3 gap-2 text-[11px]">
+        <div class="border border-slate-400 p-2">LeafNeeds<br/>resourceId col</div>
+        <div class="border border-slate-400 p-2">PortAccess<br/>170 lines types</div>
+        <div class="border border-slate-400 p-2">ScopedLeaf</div>
+        <div class="border border-slate-400 p-2">PortDescription<br/>ScopedName</div>
+        <div class="border border-red-400 bg-red-50 p-2">DecisionHistory<br/>"Any"/"Resource"</div>
+        <div class="border border-red-400 bg-red-50 p-2">SignatureHistory<br/>same ternary</div>
+        <div class="border border-slate-400 p-2">RelationshipResolver<br/>leafName</div>
+        <div class="border border-red-400 bg-red-50 p-2 col-span-2">isAnyActedLeaf = ¬isResourceScoped, held only by a test</div>
+      </div>
+    </div>
+    <div class="rounded-lg border border-slate-200 p-3 diag"><div class="lbl text-slate-500 mb-3">After</div>
+      <div class="deep rounded p-5 text-xs border-4 border-slate-900">
+        <div class="lbl text-slate-300 mb-2">ScopedLeaf: the scoped route</div>
+        <div class="opacity-60">live read · fixture judgement · Any/Resource · scope predicate</div>
+      </div>
+      <div class="border-t-2 border-dashed border-slate-500 my-3"></div>
+      <div class="flex gap-2 text-[11px]"><div class="border border-slate-400 p-2">DecisionHistory</div><div class="border border-slate-400 p-2">SignatureHistory</div><div class="border border-slate-400 p-2">Relationship</div></div>
+    </div>
+  </div>
+  <p><b>Problem.</b> The scoped route is written twice, once for the live read and once for the fixture judgement. Agreement tests exist only to keep the two copies in step.</p>
+  <p><b>Solution.</b> <code>ScopedLeaf.ts</code>, which already has no import cycles, owns the whole route for both.</p>
+  <div class="rounded bg-amber-50 border border-amber-200 p-3 text-sm">Reopens ADR-QD-203 item 6 and ADR-QD-211, and touches ADR-QD-189 (fixture judgements kept off the layer). Worth raising only if a new scoped port is planned.</div>
+</article>
+
+</section>
+
+<section class="rounded-xl border border-slate-200 bg-white p-6 text-sm space-y-2">
+  <h3 class="font-serif text-lg">Checked, and not worth changing</h3>
+  <ul class="list-disc pl-6 space-y-1 text-slate-600">
+    <li>The per-port <code>*Retrying/*Bounded/*TimingOut</code> exports: each is a one-line derivation and part of the public interface (ADR-QD-094).</li>
+    <li><code>Evaluate.ts</code> fails the deletion test, but it is the public <code>evaluate</code> name.</li>
+    <li>Hydration drop vocabulary: ADR-QD-152/183/206 already reject the obvious merges.</li>
+    <li>devtools <code>*Like</code> copies of react types: deliberate under ADR-QD-053, and checked by the example's dock-wiring test.</li>
+    <li>SimulationSession's setters: excluded by ADR-QD-192 decision 11.</li>
+  </ul>
+</section>
+
+<section id="top-recommendation" class="rounded-xl deep p-8 space-y-3">
+  <div class="lbl text-emerald-300">Top recommendation</div>
+  <h2 class="font-serif text-3xl"><a href="#c1" class="underline decoration-emerald-400">1 · The gates feed alone owns "what has been asked"</a></h2>
+  <p class="text-slate-300">It is a live contradiction of an accepted ADR with a visible failure: a dead diagnostics collector blanks the Questions tab. The deepening deletes code (a union, a fold, a view state, a crossed interval) and adds none, and its blast radius stays inside <code>@qadi/devtools</code>.</p>
+</section>
+
+</main>
+</body>
+</html>
