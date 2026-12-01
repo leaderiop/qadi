@@ -14,7 +14,7 @@
 // `fresh` reads an optional 109-mutation-equivalent.json, an array of { file, line, mutatorName, replacement, argument }: an open
 // mutant matching an entry on all four of file, line, mutatorName and replacement is printed as `equivalent:` and not counted;
 // an entry with an empty `argument`, or one that matches no open mutant, fails `fresh` (a stale or unargued entry is not evidence).
-// Coverage: `pnpm exec vitest run --project devtools --coverage.enabled --coverage.include='packages/devtools/src/**'
+// Coverage (selected by path, because vitest 5.1.0 instruments nothing under `--project`): `pnpm exec vitest run packages/devtools/ --coverage.enabled --coverage.include='packages/devtools/src/**'
 //   --coverage.exclude=packages/devtools/src/index.ts --coverage.exclude=packages/devtools/src/react/index.ts
 //   --coverage.reporter=json-summary --coverage.reportsDirectory=reports/109-coverage-<base|close> < /dev/null`, then
 //   `node <this directory>/109-mutation.mjs coverage base|close` and `... coverage compare`.
@@ -179,7 +179,11 @@ if (command === "record" && (which === "base" || which === "close")) {
   const record = {};
   if (which === "base") {
     refuseDirtyPackages();
-    record.phase_base = head();
+    // The mutation base's own phase_base: the coverage base is taken after that record's docs commit, which changes no packages file.
+    record.phase_base = JSON.parse(readFileSync(`${ROOT}/109-mutation-base.json`, "utf8")).phase_base;
+    if (execFileSync("git", ["diff", "--stat", record.phase_base, "--", "packages"], { encoding: "utf8" }).trim() !== "") {
+      fail("packages changed since phase_base");
+    }
   } else {
     record.close_head = head();
   }
