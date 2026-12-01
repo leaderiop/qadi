@@ -85,16 +85,46 @@
 
 ## Traceability
 
-Which phases cover which requirements. Updated during roadmap creation.
+Which phases cover which requirements. Each phase-specific requirement maps to exactly one of Phases 109 to 114; the seven cross-cutting requirements (WX-01..07) apply to every phase and are listed under each phase in the roadmap as "Cross-cutting".
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
+| GOWN-01 | Phase 109 | Pending |
+| GOWN-02 | Phase 109 | Pending |
+| GOWN-03 | Phase 109 | Pending |
+| GOWN-04 | Phase 109 | Pending |
+| SCALL-01 | Phase 110 | Pending |
+| SCALL-02 | Phase 110 | Pending |
+| SCALL-03 | Phase 110 | Pending |
+| SCALL-04 | Phase 110 | Pending |
+| LJUDG-01 | Phase 111 | Pending |
+| LJUDG-02 | Phase 111 | Pending |
+| LJUDG-03 | Phase 111 | Pending |
+| LJUDG-04 | Phase 111 | Pending |
+| HSEED-01 | Phase 112 | Pending |
+| HSEED-02 | Phase 112 | Pending |
+| HSEED-03 | Phase 112 | Pending |
+| HSEED-04 | Phase 112 | Pending |
+| SADM-01 | Phase 113 | Pending |
+| SADM-02 | Phase 113 | Pending |
+| SADM-03 | Phase 113 | Pending |
+| SADM-04 | Phase 113 | Pending |
+| SCOPE-01 | Phase 114 | Pending |
+| SCOPE-02 | Phase 114 | Pending |
+| SCOPE-03 | Phase 114 | Pending |
+| WX-01 | Phases 109–114 (every phase) | Pending |
+| WX-02 | Phases 109–114 (every phase) | Pending |
+| WX-03 | Phases 109–114 (every phase) | Pending |
+| WX-04 | Phases 109–114 (every phase) | Pending |
+| WX-05 | Phases 109–114 (every phase) | Pending |
+| WX-06 | Phases 109–114 (every phase) | Pending |
+| WX-07 | Phases 109–114 (every phase) | Pending |
 
 **Coverage:**
-- v1.14 requirements: 30 total (23 phase + 7 cross-cutting)
-- Mapped to phases: 0
-- Unmapped: 30 ⚠️
+- v1.14 requirements: 30 total (23 phase-specific + 7 cross-cutting)
+- Mapped to phases: 30 (23 phase-specific, each to exactly one of Phases 109 to 114: Phase 109 4, Phase 110 4, Phase 111 4, Phase 112 4, Phase 113 4, Phase 114 3; 7 cross-cutting, each applying to all six)
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-12-01*
-*Last updated: 2026-12-01 after initial definition*
+*Last updated: 2026-12-01 after roadmap creation (traceability filled)*

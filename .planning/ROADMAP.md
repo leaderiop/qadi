@@ -16,6 +16,7 @@
 - ✅ **v1.11 Arch Wave 16** — Phases 85-91 (completed 2026-11-27; not released) — [archive](milestones/v1.11-ROADMAP.md)
 - ✅ **v1.12 Arch Wave 17** — Phases 92-99 (completed 2026-11-30; not released) — [archive](milestones/v1.12-ROADMAP.md)
 - ✅ **v1.13 Audit Fixes** — Phases 100-108, plus inserted 101.1 (completed 2026-11-29; not merged, not released; worktree `audit-fixes` off `origin/main` at `d2cc3e06`) — [archive](milestones/v1.13-ROADMAP.md)
+- 🚧 **v1.14 Arch Wave 18** — Phases 109-114 (in progress; branch `arch-wave-18` off `main` at `184fcf26`; not merged, not released)
 
 ## Phases
 
@@ -470,6 +471,10 @@ Full details: [milestones/v1.11-ROADMAP.md](milestones/v1.11-ROADMAP.md) · requ
 Full details: [milestones/v1.12-ROADMAP.md](milestones/v1.12-ROADMAP.md) · requirements:
 [milestones/v1.12-REQUIREMENTS.md](milestones/v1.12-REQUIREMENTS.md) · audit:
 [milestones/v1.12-MILESTONE-AUDIT.md](milestones/v1.12-MILESTONE-AUDIT.md)
+
+</details>
+
+<details>
 <summary>✅ v1.13 Audit Fixes (Phases 100-108, plus 101.1) — COMPLETED 2026-11-29 (not released)</summary>
 
 - [x] Phase 100: A rule effect or leaf scope outside its union fails closed (core, devtools patches) (6/6 plans) — completed 2026-11-27
@@ -488,3 +493,220 @@ Full details: [milestones/v1.13-ROADMAP.md](milestones/v1.13-ROADMAP.md) · requ
 [milestones/v1.13-MILESTONE-AUDIT.md](milestones/v1.13-MILESTONE-AUDIT.md)
 
 </details>
+
+## 🚧 v1.14 Arch Wave 18 (Phases 109-114)
+
+### Overview
+
+Wave 18 resolves the six candidates of the 2026-11-30 architecture review, one phase each, strictly serial, in the order the review ranked them, and every candidate ends in a change or a recorded decision. The review was scoped to the hot spots of the last twelve milestone merges (the devtools model, react hydration, the core leaf path, the audit sink) and checked against `spec/decisions` 001 to 221. Phase 109 is the wave's one contradiction with the spec and the only phase that changes what a user sees: ADR-QD-169 moved the questions thunk into the gates feed, but the join still waits for the diagnostics poll's first sample, so a dying diagnostics collector blanks the Questions tab while the feed holds the rows (devtools; its RED test is the wave's one owner-approved change to a characterisation, cells 5 and 6). Phase 110 gives the audit sink one guarded store call, so the probe bound cannot differ from the deadline and the permit interface shrinks (audit). Phase 111 states a leaf's judgement once, with its undetermined bit carried by the type, for `evaluate` and `toPredicate` alike (core). Phase 112 makes `planHydration` return the verified seeds as values instead of planting them (react). Phase 113 folds the per-question seed standing into the registry's subject history, **opens with a probe of ADR-QD-217's reset residual and may close as a recorded decision** (react). Phase 114 gathers the resource-scoped read into `ScopedLeaf.ts`, **is speculative and may close as a recorded rejection** (core). `.planning/phases/_WAVE18-CONTEXT.md` holds the decisions, order, reserved ids and per-phase evidence, and `.planning/phases/_WAVE18-REVIEW.html` is the review; they are the planner's primary input. No milestone research was run (owner, 2026-12-01): `.planning/research/` holds Wave 17's files and is not this wave's input. Branch `arch-wave-18`, off `main` at `184fcf26` (v1.12 merged as #173, v1.13 as #172). No dependency or version changes: every API the wave needs is installed.
+
+**The six phases and their order are fixed (2026-12-01).** Scope (all six), order and research (skipped) are the owner's decisions; nothing is added, merged, split or reordered, whatever the `fine` granularity setting would suggest: each review candidate is one phase (D1). Phase directories (`.planning/phases/QD-<N>-<kebab-title>`) are created by the discuss and plan steps, not by this roadmap.
+
+**Standing direction (owner, unchanged):** the cleanest, most complete design wins, not the simplest, and the project is not in production, so compatibility is never the tiebreaker. Nobody is asked: each grey area is decided at its phase's discuss step and recorded there as decided, with the rejected options. The changeset policy carries from v1.12 (a patch per edited public package; none for package-private moves; a **Breaking** minor and an upgrade-guide entry for a Breaking change). Nothing is released or published, no version-packages PR is merged, and the branch is not merged and not pushed. Public names near the wave, for the Breaking calls the plans make: `@qadi/core` exports `isHeld` and `LeafOutcome` from `LeafNeeds.ts` (Phase 111 touches that module); `@qadi/devtools` exports `AskedRead`, `RegistryRead`, `GatesSnapshot`, `GatesFeed` and `GatesFeedInputs` (Phase 109); nothing the audit breaker, the hydration planner, `SeedStanding`, `SubjectAtom` or `ScopedLeaf` declares is in a barrel (Phases 110, 112, 113 and 114 are package-private unless a plan finds otherwise).
+
+Order: the gates feed (109), the audit store call (110), the leaf judgement (111), the hydration planner (112), seed admission (113), then the scoped read (114). **Execution order: phases run strictly one at a time, in numeric order (109 → 114).** Every records plan edits the same spec registers (CCR tail, invariants, traceability, `index.yaml`, `overview.md`, behaviour docs) and `use_worktrees` is false, so each phase depends on the previous one. **109, 110, 111 and 112 open with a characterisation or a RED test on the phase base; 113 opens with a probe; 114 opens with its discuss-step decision.**
+
+**Decisions** (`_WAVE18-CONTEXT.md`, all locked):
+
+| Decision | Phase | What it fixes |
+|----------|-------|---------------|
+| D1 | all | All six review candidates become phases (owner, 2026-12-01) |
+| D2 | all | Research skipped at milestone level (owner); `.planning/research/` is Wave 17's and is not input |
+| D3 | all | Order 109 → 114, strictly serial, in the review's rank: 111 before 114 (both edit `LeafNeeds.ts` and `PortAccess.ts`); 112 before 113 (both edit the seed path: `HydrationEngine.ts`, `SeededQuestion.ts`, `QadiAtoms.ts`) |
+| D4 | all | Branch `arch-wave-18` off `main` at `184fcf26`; no merge, no push, no release |
+| D5 | 109 | Cells 5 and 6 of `QuestionsPanel.feed.characterisation.test.tsx` ("5 no thunk, poll starting", "6 thunk handed, stopped before a sample") change on purpose to match ADR-QD-169 ("a poll that stops still shows the questions"); owner-approved 2026-12-01, recorded in the phase's ADR and CCR row; no other cell of that file changes |
+| D6 | 114 | Speculative: closing as a recorded rejection (ADR + CCR, no code change) is an acceptable outcome; the review's own test is "worth raising only if a new scoped port is planned" |
+| D7 | 113 | Re-check ADR-QD-217's reset residual (note 1.5) before committing to the merge; if the two records are not redundant, the phase closes as a recorded decision |
+| D8 | all | Every other choice is decided at its phase's discuss step under the standing instruction and recorded there as decided, with the rejected options |
+
+**Grey areas each phase's discuss step decides** (the requirements leave them open; none is decided here):
+
+| Phase | Decided at the discuss step |
+|-------|-----------------------------|
+| 109 | Where the feed's read state and cadence live, and how a stopped or dying poll is told from a never-started one; whether `GatesSnapshot` or `GatesFeedInputs` change shape (a Breaking minor with an upgrade-guide entry if so); a new ADR-QD-222 or ADR-QD-169 amended with 222 named unused |
+| 110 | The module's name and seam (package-private; no join to core's port registry, which ADR-QD-126 rejected); how the probe bound is derived from the deadline so a mismatch cannot be written; a new ADR-QD-223 or a one-line amendment of ADR-QD-126 |
+| 111 | The step's home (`LeafNeeds.ts` or `PortAccess.ts`; no new file, ADR-QD-167); the closed outcome's shape, and whether the public `isHeld` and `LeafOutcome` move (a Breaking minor with an upgrade-guide entry if so) |
+| 112 | The `[question, seed]` pair's type; whether `HYDRATION_SEAM_BUDGET`'s count moves (then with its AGENTS.md table, in one commit); a new ADR-QD-225 or ADR-QD-206 amended with 225 named unused |
+| 113 | The probe's verdict (proceed, or close as a recorded decision); if proceeding, which subject arms of `stepSeedIn` and which `Unclaimed`/`Held`/`Spent` rows go |
+| 114 | Gather the scoped route into `ScopedLeaf.ts`, or a recorded rejection with the rejected option written down |
+
+**Every phase** carries the seven cross-cutting requirements (WX-01..07): `pnpm check:pr < /dev/null` green at the end of each phase; its ADR (or "Unused" in its CCR row), CCR, BEH/INV and traceability records using only its reserved numbers, never `node scripts/next-id.mjs`; `spec/overview.md` names every added export and drops every removed one (gate 13), and gate 14 probes every changed public signature; no new `as`, `!`, `any`, `switch`, `Effect.fnUntraced`, `async`/`await` in src, ambient `console`/`process.env`/clock, `Record<string, unknown>`, `// Stryker disable` or module-scope `let`, and a budget changes only together with its AGENTS.md table in one commit; coverage held (core at least 95 percent, the others at least 90) and the Stryker score of every touched file re-taken per phase at the phase base and at close with the same invocation (a `RENAMED` map for moves), a drop closed with a test and never re-baselined; a characterisation or regression test written on the phase base before any behaviour change (RED for a change, green for preserved behaviour; a RED expectation is amended only with the owner's approval, which Phase 109's cells 5 and 6 already have), every new check shown failing once with its scratch variant and failing text recorded, every move recording its `pnpm circular` verdict; no D-numbers, plan-local ids or phase numbers in shipped source, test titles or BDD scenarios, and nothing released, published, pushed or merged, and nothing under `.planning/milestones` staged with `git add -A`. House rules, verify-command hygiene and the Stryker procedure are in `.planning/phases/_SHARED-CONTEXT.md`, overridden where `_WAVE18-CONTEXT.md` says so. A record's plan is the phase's last plan. Tooling carry-overs: zsh `grep` is an alias, so use `bash -c` or `/usr/bin/grep`; never `git add -A` (untracked `*-REVIEW*.iter*.md`, `.agents/` and `.codex/`); `spec-revise.mjs` needs `--date`; every line number in this wave is against `184fcf26` and must be re-read at each phase base.
+
+**Soft edges** (from `_WAVE18-CONTEXT.md` and the files each phase edits; serial order covers all of them):
+
+| Edge | Strength | Reason |
+|------|----------|--------|
+| 111 → 114 | hard | both edit `LeafNeeds.ts` and `PortAccess.ts`; 114's scoped route is read against the post-111 judgement step |
+| 112 → 113 | hard | both edit the seed path (`HydrationEngine.ts`, `SeededQuestion.ts`, `QadiAtoms.ts`); 113 reads the post-112 seed path |
+| 109, 110 | independent | `@qadi/devtools` and `@qadi/audit` share no source with the rest; serial order only |
+| all | serial order | every records plan edits the same spec registers (CCR tail, invariants, traceability, `index.yaml`, `overview.md`) |
+
+**Numbering reserved for v1.14** (the whole block is held in the shared reservation file, `$(git rev-parse --git-common-dir)/qadi-reserved-ids.json`, set to CCR 507, ADR 227, BEH 877, INV 462 on 2026-12-01; never run `node scripts/next-id.mjs` while executing these phases, because every call writes a reservation; name an unused reservation "Unused:" in the phase's CCR row; an amendment of an existing ADR leaves its new ADR number unused and says so; pass `--date 2026-12-01`, or the real date of the edit, to `spec-revise`). Next free on `184fcf26`: ADR-QD-222, CCR-QD-502, BEH-QD-848, INV-QD-451. Highest ARCH is ARCH-146; ARCH-147 to 152 are this wave's. ADR Document IDs equal the file number (gate 10).
+
+| Phase | ARCH | ADR-QD | CCR-QD | BEH-QD | INV-QD |
+|---|---|---|---|---|---|
+| 109 | 147 | 222 | 502 | 848–852 | 451–452 |
+| 110 | 148 | 223 | 503 | 853–857 | 453–454 |
+| 111 | 149 | 224 | 504 | 858–862 | 455–456 |
+| 112 | 150 | 225 | 505 | 863–867 | 457–458 |
+| 113 | 151 | 226 | 506 | 868–872 | 459–460 |
+| 114 | 152 | 227 | 507 | 873–877 | 461–462 |
+
+**Out of scope** (recorded, not planned): the per-port `*Retrying`/`*Bounded`/`*TimingOut` exports (one-line derivations and public interface, ADR-QD-094); deleting `Evaluate.ts` (it is the public `evaluate` name); merging the hydration drop vocabulary (ADR-QD-152/183/206 reject the obvious merges); devtools' `*Like` copies of react types (ADR-QD-053, checked by the example's dock-wiring test); `SimulationSession`'s setters (ADR-QD-192 decision 11); a shared child-walk driver for Walk/Predicate (ADR-QD-073, measured and rejected; Phase 111 leaves composites alone); a new module for the leaf judgement or the hydration planner (ADR-QD-167 and ADR-QD-206 rejected sibling modules); joining the audit store call to core's port registry (ADR-QD-126; Phase 110 does not reopen it); upgrading any dependency; formatting with `oxfmt` (AGENTS.md §17); merge, release or publish. Carried forward as future work: aligning `@qadi/react`'s swallowing gate registry with ADR-QD-177's rethrow contract; structural (deep) identity for feed inputs; exporting the lens session from `@qadi/devtools`' barrel; the upstream `@effect/atom-react` `RegistryProvider`, which has the same dispose-in-cleanup shape as the defect v1.10 Phase 82 fixed; `QadiProvider`'s three instrumentation decisions, testable only by rendering; the generic `QuestionBook`'s error message naming `makeQadiAtoms: maxTrackedQuestions`.
+
+### Phases
+
+- [ ] **Phase 109: The gates feed alone owns "what has been asked"** - The feed owns precedence, read state and cadence, so a dying diagnostics collector no longer blanks the Questions tab; `JoinSources`, `joinSourcesOf` and `QuestionsView.Unsampled` are deleted (ARCH-147, devtools; the one phase that changes what a user sees; cells 5 and 6 of the characterisation change on purpose)
+- [ ] **Phase 110: One guarded store call for the audit sink** - A package-private module owns permit, deadline and probe bound with a closed `shed | failed | ok` result, held three times; the sink keeps only the order stage → write → commit and the probe-bound mismatch cannot be written (ARCH-148, audit)
+- [ ] **Phase 111: A leaf's judgement, stated once for both interpreters** - One judgement step returns a closed outcome with its undetermined bit carried by the type, and the `evaluate` and `toPredicate` leaf arms only translate it (ARCH-149, core; opens with a golden over every leaf tag and outcome)
+- [ ] **Phase 112: The hydration planner returns seeds; it doesn't plant them** - `planHydration` takes no lookup and returns `[question, seed]` pairs beside its events, and `hydrateWith` is the one place that opens, holds and emits (ARCH-150, react; opens with a RED test)
+- [ ] **Phase 113: One seed-admission rule, not two state machines** - The registry's subject history alone decides whose seed it is and the per-question state shrinks to "answered yet", or the phase closes as a recorded decision after re-checking ADR-QD-217's reset residual (ARCH-151, react; opens with a probe)
+- [ ] **Phase 114: The resource-scoped read, gathered into ScopedLeaf** - `ScopedLeaf.ts` owns the live read, the fixture judgement, the `Any`/`Resource` choice and the scope predicate for the three scoped ports, or the phase closes as a recorded rejection (ARCH-152, core; speculative)
+
+### Phase Details
+
+### Phase 109: The gates feed alone owns "what has been asked"
+
+**Goal**: The Questions tab shows the rows the gates feed holds whether or not the diagnostics poll ever sampled, because the feed alone owns precedence, read state and cadence and the diagnostics status never reaches the questions join.
+**Live defect**: yes (devtools; ADR-QD-169 moved the questions thunk into the gates feed, but the join still waits for the diagnostics poll's first sample, so a dying diagnostics collector blanks the Questions tab while the feed holds the rows; cell 6 of the characterisation pins that empty panel).
+**Breaking**: not expected (`QuestionsView`, `JoinSources`, `joinSourcesOf` and `isUnsampled` are not in the `@qadi/devtools` barrel; `GatesSnapshot`, `GatesFeed` and `GatesFeedInputs` are, so a changed shape there is a Breaking minor with an upgrade-guide entry per WX-03; otherwise a patch). Fixes the contradiction with ADR-QD-169; amends ADR-QD-205 (the unsampled member) and ADR-QD-198 ("three predicates stay distinct").
+**Depends on**: Nothing in v1.14 (first phase; serial order).
+**Requirements**: GOWN-01, GOWN-02, GOWN-03, GOWN-04. Cross-cutting: WX-01, WX-02, WX-03, WX-04, WX-05, WX-06, WX-07
+**Packages**: `@qadi/devtools` (`model/DockModel.ts`, `model/Gates.ts`, `model/GatesFeed.ts`, `react/QuestionsPanel.tsx`, `QuestionsPanel.feed.characterisation.test.tsx`, the Gates and DockModel tests, `spec/behaviors`, `spec/overview.md`, a changeset per the policy)
+**Records**: ARCH-147; ADR-QD-222 (new, or ADR-QD-169 amended and 222 named unused; ADR-QD-205 and ADR-QD-198 amended; the owner's 2026-12-01 approval of cells 5 and 6 recorded here and in the CCR row); CCR-QD-502; BEH-QD-848 to 852; INV-QD-451 to 452
+**Evidence** (`_WAVE18-CONTEXT.md`, at `184fcf26`; re-verify at the phase base): `DockModel.ts` ≈206-213, ≈281 (`unsampled: isUnsampled(snapshot.status)`) and ≈346-355 (`joinSourcesOf(…, isUnsampled(shownReading.getSnapshot().status))`); `Gates.ts` ≈319-325 (`QuestionsView.Unsampled`), ≈353-373 (`JoinSources`, `joinSourcesOf(…, pollUnsampled)`) and ≈431-451; `GatesFeed.ts` ≈261-299; `QuestionsPanel.tsx` ≈179. After: precedence (supplied list over thunk), read state and cadence sit in the gates feed; the diagnostics poll feeds only the diagnostics cards; blast radius stays inside `@qadi/devtools`.
+
+**Success Criteria** (what must be TRUE):
+  1. A regression test written on the phase base is RED there and green after: with a questions thunk handed and the diagnostics poll stopped, or dying, before its first sample, the Questions tab shows the feed's rows; cells 5 and 6 of `QuestionsPanel.feed.characterisation.test.tsx` change to that outcome with the owner's 2026-12-01 approval recorded in the phase's ADR and CCR row, and every other cell stays unedited and green (GOWN-01).
+  2. The gates feed owns precedence (a supplied list wins over the thunk), its own read state and its own cadence; the diagnostics status no longer crosses into the questions join, and the dock model's questions store reads only the gates feed (GOWN-02).
+  3. `JoinSources`, `joinSourcesOf`, `QuestionsView.Unsampled` and `isUnsampled`'s use in the join are deleted with no replacement union added, the panel's unsampled render path goes with them, and the Questions tests need no diagnostics double (GOWN-03).
+  4. ADR-QD-222 records the phase (or ADR-QD-169 is amended and 222 named unused in CCR-QD-502), ADR-QD-205 and ADR-QD-198 are amended, the affected BEH/INV entries, overview rows and named-barrel groups move with it, and `pnpm circular` stays clean (GOWN-04).
+
+**Planning notes**: Plan 1 is the base: the RED test and the cells 5 and 6 change, with the approval recorded, and the Stryker base of the touched model files. The discuss step decides the grey areas above. Constraints that are findings: v1.12's Phase 92 recorded that `Gates.ts` importing `GatesFeed.ts` closes a cycle even as `import type`, so any new home for the read state is checked with `pnpm circular` before the move; ADR-QD-205's unsampled member and ADR-QD-198's "three predicates stay distinct" are amended, not silently contradicted; the Questions tests lose their diagnostics double, so deleting it is part of the proof. Stryker: `stryker.devtools.mjs` measures `Gates.ts` and `DockModel.ts`; a changed or new module with no base is held to no `Survived` and no `NoCoverage`.
+**Plans**: TBD
+
+**UI hint**: no (the Questions tab renders the same rows with the same markup; the unsampled render path is deleted and a dead diagnostics poll no longer blanks the tab; no visual change)
+
+### Phase 110: One guarded store call for the audit sink
+
+**Goal**: A store call from the audit sink is guarded in exactly one place (permit, deadline placed inside the attempt, probe bound equal to its own deadline by construction, a closed `shed | failed | ok` result), and the sink keeps only the order stage → write → commit.
+**Live defect**: no.
+**Breaking**: no (`@qadi/audit`; the breaker and the sink's internals are not in the barrel, so no export changes are expected and the changeset follows the policy, expected a patch). Fits ADR-QD-219 (three breakers, three instances) and keeps ADR-QD-158's `step`; ADR-QD-126 gets a one-line amendment on where `bounded` lives. Does not reopen ADR-QD-126's rejected "join core's port registry".
+**Depends on**: Phase 109 (serial order only; `@qadi/devtools` and `@qadi/audit` share no source).
+**Requirements**: SCALL-01, SCALL-02, SCALL-03, SCALL-04. Cross-cutting: WX-01, WX-02, WX-03, WX-04, WX-05, WX-06, WX-07
+**Packages**: `@qadi/audit` (`AuditDecisionSinkLive.ts`, `CircuitBreaker.ts`, one new package-private module, the sink and breaker tests, the new module's own test, `spec/behaviors`, a changeset per the policy)
+**Records**: ARCH-148; ADR-QD-223 (new, or ADR-QD-126 amended on where `bounded` lives and 223 named unused; ADR-QD-219 cited); CCR-QD-503; BEH-QD-853 to 857; INV-QD-453 to 454
+**Evidence** (`_WAVE18-CONTEXT.md`, at `184fcf26`; re-verify at the phase base): `AuditDecisionSinkLive.ts` ≈192-315: `commitEntry` ≈243, `stageEntry` ≈269 and `attemptWrite` ≈300 each repeat `breaker.withPermit`, a match on `Refused | Admitted`, `bounded(call)` inside `admitted.attempt` (ADR-QD-126 D-03, restated in four comments), `Exit.isFailure`, then `shed | failed | ok`. `CircuitBreaker.ts` ≈100-188: `probeBound` ≈108 (`= storeCallTimeout` is an unchecked convention; the tests use `Duration.zero`), `Admitted.probe`, and `generation` ≈133. After: the probe-bound mismatch cannot be written, the permit interface shrinks, and the deadline matrix moves out of the 656-line sink test.
+
+**Success Criteria** (what must be TRUE):
+  1. A characterisation written on the phase base pins, for each of commit, stage and write, the outcome matrix (refused → shed, deadline exceeded → failed, store failure → failed, success → ok) and the probe's bound, and is green before and after (SCALL-01).
+  2. One package-private module owns a guarded store call (permit, deadline placed inside the attempt, probe bound equal to its own deadline by construction, a closed three-way `shed | failed | ok` result), the sink holds three instances of it and keeps only the order stage → write → commit (SCALL-02).
+  3. The "probe bound = store-call timeout" convention can no longer be broken: the bound is not a separately supplied value (a scratch variant that supplies one is shown failing), the permit interface no longer exposes `probe` or `generation` to the sink, and ADR-QD-158's `step` is unchanged (SCALL-03).
+  4. The deadline matrix moves from the sink test into the guarded call's own test and the sink test keeps the ordering cases; ADR-QD-223 records the phase (or ADR-QD-126 gets its one-line amendment and 223 is named unused in CCR-QD-503), ADR-QD-219 is cited, and ADR-QD-126's rejected "join core's port registry" stays rejected (SCALL-04).
+
+**Planning notes**: Plan 1 is the characterisation and the Stryker base of `AuditDecisionSinkLive.ts` and `CircuitBreaker.ts`. Constraints that are findings: no join to core's port registry (the audit ports stay outside it, ADR-QD-126), no `Effect.fnUntraced` (`UNTRACED_BUDGET`), no `switch` (`SWITCH_BUDGET`), and the audit port doubles stay scripted through `AuditPortReply` (`AUDIT_HAND_LAYER_BUDGET` is empty today and stays so); the moved matrix keeps every case as a row with its own literal expectation; a new module records its `pnpm circular` verdict.
+**Plans**: TBD
+
+**UI hint**: no
+
+### Phase 111: A leaf's judgement, stated once for both interpreters
+
+**Goal**: A leaf's judgement (held, not held, undetermined or error, with the undetermined bit) is decided in one step whose closed outcome carries the bit in its type, so `evaluate` and `toPredicate` only translate it and neither can drop the undetermined mark.
+**Live defect**: no (correct today only because some outcomes happen to be binary).
+**Breaking**: decided at plan time (`@qadi/core`; `isHeld` and `LeafOutcome` are public from `LeafNeeds.ts`, so a change to either is a Breaking minor with an upgrade-guide entry per WX-03; otherwise a patch). ADR-QD-163 D-2 (the absence check stays separate), D-5 (`evaluateNode` stays the budgeted switch), ADR-QD-167 (no sibling module) and ADR-QD-073 (the composite driver) stand untouched; AGENTS.md §5's traced port reads stay.
+**Depends on**: Phase 110 (serial order only; `@qadi/audit` and `@qadi/core` share no touched source). Phase 114 depends on this phase's settled files.
+**Requirements**: LJUDG-01, LJUDG-02, LJUDG-03, LJUDG-04. Cross-cutting: WX-01, WX-02, WX-03, WX-04, WX-05, WX-06, WX-07
+**Packages**: `@qadi/core` (`Walk.ts`, `Predicate.ts`, `LeafNeeds.ts`, `PortAccess.ts`, the leaf tests and type pins, `spec/behaviors`, `spec/overview.md` if `isHeld` or `LeafOutcome` move, a changeset per the policy)
+**Records**: ARCH-149; ADR-QD-224 (new; ADR-QD-163 and ADR-QD-167 cited as standing); CCR-QD-504; BEH-QD-858 to 862; INV-QD-455 to 456 (the INV/BEH entries naming the per-arm order restated)
+**Evidence** (`_WAVE18-CONTEXT.md`, at `184fcf26`; re-verify at the phase base): `Walk.ts` ≈115-116, ≈201-304 and ≈345-414 (about 10 arms); `Predicate.ts` ≈151, ≈471-497 and ≈717-724 (about 6 arms); `LeafNeeds.ts`; `PortAccess.ts` ≈630-682. Each arm restates `absenceOf → errorOf → readLeaf → LEAF_VERDICTS[tag]` and, in `evaluate`, then chooses `deny` or `denyFor`, which decides whether the undetermined mark (ADR-QD-214/215) survives. After: `evaluate` maps outcome → sentence, `toPredicate` maps outcome → fold, and the leaf matrix is tested once.
+
+**Success Criteria** (what must be TRUE):
+  1. A golden written on the phase base pins, for every leaf tag and every outcome (held, not held, undetermined, error), both `evaluate`'s decision and trace mark and `toPredicate`'s fold, and is green before and after (LJUDG-01).
+  2. One judgement step, homed in `LeafNeeds.ts` or `PortAccess.ts` with no new file (ADR-QD-167), returns a closed outcome together with its undetermined bit, carried by the type; the absence check stays separate (ADR-QD-163 D-2) (LJUDG-02).
+  3. The `evaluate` and `toPredicate` leaf arms only translate that outcome and no arm chooses between `deny` and `denyFor`, so an arm that drops the undetermined mark fails to compile (a scratch variant shown failing); `evaluateNode` stays the budgeted switch (`SWITCH_BUDGET` unchanged), the traced port reads stay `Effect.fn`, and ADR-QD-073 is untouched (LJUDG-03).
+  4. The leaf matrix is tested once against the judgement step, not twice through each interpreter; ADR-QD-224 records the phase, and the INV/BEH entries naming the per-arm order move with it (LJUDG-04).
+
+**Planning notes**: Plan 1 is the golden, green on the base, and the Stryker base of `Walk.ts`, `Predicate.ts`, `LeafNeeds.ts` and `PortAccess.ts`. Constraints that are findings: `evaluateNode` and the two matcher switches are the budgeted three (`SWITCH_BUDGET`), and the three untraced composite functions are the budgeted `Effect.fnUntraced` (`UNTRACED_BUDGET`); neither count moves. The absence check keeps its own place; the judgement step does not read it.
+**Plans**: TBD
+
+**UI hint**: no
+
+### Phase 112: The hydration planner returns seeds; it doesn't plant them
+
+**Goal**: Planning a hydration payload has no side effect: `planHydration` takes no lookup and returns the verified seeds as values beside its events, and `hydrateWith` is the one place that opens book entries, holds seeds and emits.
+**Live defect**: no (ADR-QD-206 calls the planner pure and it is not: planning opens book entries and writes the seed `WeakMap`; the planner is package-private and called once per hydration, so no public path repeats the side effect the RED test pins).
+**Breaking**: no (`@qadi/react`; `planHydration` and `hydrateWith` are not in the barrel and `dehydrateDecisions` and `hydrateDecisions` keep their signatures, so no export changes are expected and the changeset follows the policy, expected a patch). Consistent with ADR-QD-206 (the planner is the tested surface and is called pure); no new planner module (ADR-QD-206 rejected one).
+**Depends on**: Phase 111 (serial order only; `@qadi/core` and `@qadi/react` share no touched source). Phase 113 depends on this phase's settled files.
+**Requirements**: HSEED-01, HSEED-02, HSEED-03, HSEED-04. Cross-cutting: WX-01, WX-02, WX-03, WX-04, WX-05, WX-06, WX-07
+**Packages**: `@qadi/react` (`HydrationEngine.ts`, `QadiAtoms.ts`, `SeededQuestion.ts`, `test/support/hydrationPlan.ts`, the `Hydration*` tests, AGENTS.md §13's `HYDRATION_SEAM_BUDGET` table only if the count moves, `spec/behaviors`, a changeset per the policy)
+**Records**: ARCH-150; ADR-QD-225 (new, or ADR-QD-206 amended and 225 named unused); CCR-QD-505; BEH-QD-863 to 867; INV-QD-457 to 458
+**Evidence** (`_WAVE18-CONTEXT.md`, at `184fcf26`; re-verify at the phase base): `HydrationEngine.ts` ≈572-586, ≈587 (`planHydration(seedFor, payload, subject)`), ≈652 (`seeded.push(seedFor(…).hold(rebuild(…)))`) and ≈693-698 (`hydrateWith`); `QadiAtoms.ts` ≈309-315 (`lookup = book.open`): planning opens book entries (`asked()` and capacity) and writes the seed `WeakMap`, so planning a payload twice plants two seeds; `test/support/hydrationPlan.ts` holds the recording lookup double this removes.
+
+**Success Criteria** (what must be TRUE):
+  1. A test written on the phase base is RED there and green after: planning the same payload twice opens no book entry and holds no seed, and only `hydrateWith` does (HSEED-01).
+  2. `planHydration` takes no lookup and returns the verified seeds as values (`[question, seed]` pairs) beside its events, and `hydrateWith` is the one place that opens book entries, holds seeds and emits (HSEED-02).
+  3. `test/support/hydrationPlan.ts`'s recording lookup double is deleted and the plan tests assert seeds as values; `HYDRATION_SEAM_BUDGET` and its AGENTS.md table are unchanged, or change together in one commit if the count moves (HSEED-03).
+  4. ADR-QD-225 records the phase (or ADR-QD-206 is amended and 225 named unused in CCR-QD-505), and no new planner module is added (HSEED-04).
+
+**Planning notes**: Plan 1 is the RED test and the Stryker base of `HydrationEngine.ts`, `QadiAtoms.ts` and `SeededQuestion.ts`. Constraints that are findings: the planners and the three emitters are called only from the files `HYDRATION_SEAM_BUDGET` lists, and `[hydration-seam-calls]` reads each entry point's own body for both of its calls, so a moved call must keep both; `hydrateDecisions → atoms.hydrate → hydrateWith` is the hop that keeps the seed slot private (ADR-QD-039/080) and stays; the drop vocabulary is not merged (ADR-QD-152/183/206).
+**Plans**: TBD
+
+**UI hint**: no
+
+### Phase 113: One seed-admission rule, not two state machines
+
+**Goal**: Whose seed a hydrated question holds is decided by one rule, the registry's subject history, with the per-question state reduced to "answered yet"; or, if re-checking ADR-QD-217's reset residual shows the two records are not redundant, the phase closes as a recorded decision saying so.
+**Live defect**: no.
+**Breaking**: no (`@qadi/react`; `SeedStanding.ts`, `SubjectAtom.ts` and `SeededQuestion.ts` are not in the barrel, so no export changes are expected; a patch changeset if code lands, none for a recorded decision). Amends ADR-QD-217(c), whose split argument predates revision 1.3; `MODULE_STATE_BUDGET` and the AGENTS.md §13 note on `SubjectAtom.ts`'s `WeakMap` are updated only if they move.
+**Depends on**: Phase 112 (hard: both edit the seed path, `HydrationEngine.ts`, `SeededQuestion.ts` and `QadiAtoms.ts`).
+**Requirements**: SADM-01, SADM-02, SADM-03, SADM-04. Cross-cutting: WX-01, WX-02, WX-03, WX-04, WX-05, WX-06, WX-07
+**Packages**: `@qadi/react` (`SeedStanding.ts`, `SubjectAtom.ts`, `SeededQuestion.ts`, `SeedStanding.test.ts`, the 103/104 regression rows, AGENTS.md §6's `MODULE_STATE_BUDGET` and §13 note only if they move, `spec/behaviors`, a changeset per the policy only if code lands)
+**Records**: ARCH-151; ADR-QD-226 (the outcome: an amendment of ADR-QD-217(c) if the merge lands, or the recorded decision with the residual's evidence and the rejected option if it does not); CCR-QD-506 (names any reservation left unused, including BEH and INV numbers a recorded decision does not need); BEH-QD-868 to 872; INV-QD-459 to 460
+**Evidence** (`_WAVE18-CONTEXT.md`, at `184fcf26`; re-verify at the phase base): `SeedStanding.ts` ≈60-161 (`Unclaimed | Held | Spent` plus `SubjectsHeld`, `stepSeedIn`); `SubjectAtom.ts` ≈62-140 (the per-registry `WeakMap` record, AGENTS.md §13); `SeededQuestion.ts` ≈220-265 (`read` folds the subject in first). ADR-QD-217 revision 1.3 added the per-registry record over revision 1.0's per-question standing, and the record appears to cover every subject case the standing covers: found by reading, not by probe, which is why the phase opens with the probe.
+
+**Success Criteria** (what must be TRUE):
+  1. Before any code change, a probe test on the phase base re-checks ADR-QD-217's reset residual (note 1.5) and records whether the per-registry subject record and the per-question standing are redundant; if they are not, the phase closes as a recorded decision (ADR-QD-226 and CCR-QD-506, no code change) and SADM-02 and SADM-03 are marked superseded (SADM-01).
+  2. If the records are redundant, the seed tests (the 103/104 regression rows and `SeedStanding.test.ts`'s subject cases) pass unedited against one rule: the registry's subject history alone decides whose seed it is (SADM-02).
+  3. If the records are redundant, the per-question state shrinks to "answered yet" (spent once, announced once), `SubjectsHeld` and the subject arms of `stepSeedIn` are deleted, and `SeedStanding.test.ts` shrinks accordingly (SADM-03).
+  4. ADR-QD-226 records the outcome, either way: amending ADR-QD-217(c) when the merge lands, or recording the decision and the residual's evidence when it does not; `MODULE_STATE_BUDGET` and the AGENTS.md §13 note on `SubjectAtom.ts`'s `WeakMap` are updated only if they move (SADM-04).
+
+**Planning notes**: Plan 1 is the probe, written on the phase base and kept whichever way it falls; its verdict decides whether plans for SADM-02 and SADM-03 exist at all. Constraints that are findings: the seed tests must pass unedited if the merge lands (an edited expectation is a RED amendment and needs the owner's approval, WX-06); the one rebindable module-scope name in `@qadi/react` is `DeveloperSignals.ts`'s latch, and the subject record is a module-scope `const` `WeakMap` keyed by the registry (ADR-QD-217), so neither budget moves unless a plan says why; the phase runs after 112 so it reads the post-112 seed path.
+**Plans**: TBD
+
+**UI hint**: no
+
+### Phase 114: The resource-scoped read, gathered into ScopedLeaf
+
+**Goal**: The resource-scoped read (live read, fixture judgement, the `Any`/`Resource` choice and the scope predicate for decision history, signature history and relationships) is written once in `ScopedLeaf.ts`; or, if the discuss step finds it is not worth raising without a new scoped port planned, the phase closes as a recorded rejection with the rejected option written down.
+**Live defect**: no (speculative).
+**Breaking**: no (`@qadi/core`; `ScopedLeaf.ts` is not in the barrel and spans are unchanged, so no export changes are expected; a patch changeset if code lands, none for a recorded rejection). Reopens ADR-QD-203 item 6 and ADR-QD-211, touches ADR-QD-189 (fixture judgements kept off the layer).
+**Depends on**: Phase 113 (serial order), and Phase 111 (hard: both edit `LeafNeeds.ts` and `PortAccess.ts`).
+**Requirements**: SCOPE-01, SCOPE-02, SCOPE-03. Cross-cutting: WX-01, WX-02, WX-03, WX-04, WX-05, WX-06, WX-07
+**Packages**: `@qadi/core` (only if gathered: `ScopedLeaf.ts`, `LeafNeeds.ts`, `PortAccess.ts`, `PortDescription.ts`, `DecisionHistory.ts`, `SignatureHistory.ts`, `RelationshipResolver.ts`, the agreement tests, `spec/behaviors`, a changeset per the policy; a recorded rejection touches only `spec/` and `.planning/`)
+**Records**: ARCH-152; ADR-QD-227 (the decision with the rejected option; ADR-QD-203 item 6, ADR-QD-211 and ADR-QD-189 amended or cited as standing); CCR-QD-507 (names any reservation left unused, including the BEH and INV numbers a recorded rejection does not need); BEH-QD-873 to 877; INV-QD-461 to 462
+**Evidence** (`_WAVE18-CONTEXT.md`, at `184fcf26`; re-verify at the phase base): `LeafNeeds.ts` ≈96-118 and ≈173-184 (`resourceId` column); `PortAccess.ts` ≈218-386 (about 170 lines of types) and ≈576; `ScopedLeaf.ts`; `PortDescription.ts` ≈166 (`ScopedName`); `DecisionHistory.ts` ≈183 and ≈454-485 (`"Any"`/`"Resource"`); `SignatureHistory.ts` ≈142 (the same ternary); `RelationshipResolver.ts` ≈374 (`leafName`); `isAnyActedLeaf = ¬isResourceScoped` is held only by a test. The scoped route is written twice (live read, fixture judgement) and agreement tests exist only to keep the copies in step; `ScopedLeaf.ts` is already cycle-free.
+
+**Success Criteria** (what must be TRUE):
+  1. The discuss step decides between gathering the scoped route into `ScopedLeaf.ts` and a recorded rejection (the review's test: worth it only if a new scoped port is planned), and ADR-QD-227 records the decision with the rejected option; a recorded rejection closes the phase with no code change and SCOPE-02 marked superseded (SCOPE-01).
+  2. If gathered, a characterisation written on the phase base pins the live read and the fixture judgement of decision history, signature history and relationships under both `Any` and `Resource`, green before and after, and `ScopedLeaf.ts` owns the live read, the fixture judgement, the `Any`/`Resource` choice and the scope predicate for all three (SCOPE-02, WX-06).
+  3. If gathered, the three ports' copies (`DecisionHistory.ts`, `SignatureHistory.ts`, `RelationshipResolver.ts`) and the agreement tests that only keep two copies in step are deleted, `isAnyActedLeaf` is removed or read by source, `pnpm circular` stays clean and spans are unchanged (SCOPE-02).
+  4. Either way, ADR-QD-203 item 6, ADR-QD-211 and ADR-QD-189 are amended or cited as standing, and the CCR row names any reservation left unused (SCOPE-03).
+
+**Planning notes**: There is no code in plan 1: the discuss step takes the gather-or-reject decision first, and a recorded rejection ends the phase at its records plan. Constraints that are findings if gathered: AGENTS.md §5's traced port reads stay `Effect.fn` (ADR-QD-051 treats the spans as product observability); `ScopedLeaf.ts` must stay a leaf (`pnpm circular`); `requireResourceId` (ADR-QD-134) opens no span of its own and keeps that; ADR-QD-203 is benchmark-gated (v1.12 recorded it as "benchmark-gated, settled"), so reopening its item 6 is read against that gate and the plan states whether `pnpm bench` is run; the post-111 judgement step is read, not re-opened.
+**Plans**: TBD
+
+**UI hint**: no
+
+### Progress (v1.14)
+
+**Execution Order:**
+Phases execute in numeric order: 109 → 110 → 111 → 112 → 113 → 114
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 109. The gates feed alone owns "what has been asked" | 0/TBD | Not started | - |
+| 110. One guarded store call for the audit sink | 0/TBD | Not started | - |
+| 111. A leaf's judgement, stated once for both interpreters | 0/TBD | Not started | - |
+| 112. The hydration planner returns seeds; it doesn't plant them | 0/TBD | Not started | - |
+| 113. One seed-admission rule, not two state machines | 0/TBD | Not started | - |
+| 114. The resource-scoped read, gathered into ScopedLeaf | 0/TBD | Not started | - |
