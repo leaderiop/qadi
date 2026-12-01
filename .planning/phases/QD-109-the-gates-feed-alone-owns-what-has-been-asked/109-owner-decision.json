@@ -1,0 +1,15 @@
+{
+  "decision": "approve",
+  "date": "2026-12-01",
+  "quote": "Approve all (Recommended)",
+  "approvedKeys": ["questions absent, unsampled"],
+  "startingLine": "questions=Rows",
+  "d5": "approved",
+  "cadenceOnlyInputAdditions": "approved, none needed by the forecast",
+  "forecast": {
+    "questions absent, unsampled": "the Absent view: <p style=\"color: #8b93a3;\" data-testid=\"qadi-questions-absent\">No atom set was handed to the dock. Pass <code>questions</code> — usually <code>atoms.asked()</code> — to list what has been asked.</p> after the pick button's block",
+    "STARTING": "diag=Starting unsampled=true gates=Listed[a] questions=Rows",
+    "STARTING_B": "diag=Starting unsampled=true gates=Listed[b] questions=Rows",
+    "D5": "queryByTestId(\"qadi-questions-absent\") is the not-handed paragraph, not null"
+  }
+}

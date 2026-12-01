@@ -199,3 +199,9 @@ No characterisation fails here that did not fail in the first run: the feed pane
 3. `DiagnosticsScreens.test.tsx`, D5: a poll stopped before any sample shows the not-handed copy instead of withholding it.
 
 Task 2's comparison: the forecast lists exactly these three, plus D-17's named cells 3, 5 and 6, and no cadence-only input change. The owner's recorded answer (below) covers all of them.
+
+## Plan 03: the owner's decision
+
+The orchestrator put the three moves above to the owner in one AskUserQuestion on 2026-12-01, before this plan ran. The owner's answer, verbatim: "Approve all (Recommended)". It approves amending the panel golden's "questions absent, unsampled" to the `Absent` view, ConfigureFirstRender's `STARTING`/`STARTING_B` to the measured `questions=Rows`, and DiagnosticsScreens D5 to show the not-handed copy, and it also approves cadence-only input additions (`questionsIntervalMillis` added where a cell set only the diagnostics `intervalMillis`, expected values unchanged). The forecast needed none of those additions.
+
+`109-owner-decision.json` records `decision: "approve"`, `date: "2026-12-01"`, `approvedKeys: ["questions absent, unsampled"]`, `startingLine: "questions=Rows"`, `d5: "approved"` and the forecast values. The audit reads `approvedKeys` and `startingLine` from it. Plans 109-04 onward may run.
