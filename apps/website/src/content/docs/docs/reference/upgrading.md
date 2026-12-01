@@ -1328,7 +1328,7 @@ The decision is [ADR-QD-191](https://github.com/leaderiop/qadi/blob/main/spec/de
 | a registry that mends without announcing | read by any `configure`, so it left `Failed` on the next host commit | stays `Failed` until it announces, until a tick whose questions changed joins it, or until a `configure` moves an input; a failed watch is retried by any `configure` |
 | a reader subscribed before the first `configure` | heard nothing from a feed built with its inputs | hears that `configure`'s publishes; configure before subscribing |
 | `DiagnosticsOptions` | `layer`, `collector` and `intervalMillis` were present or absent | each accepts `undefined`, so an optional value is forwarded without a conditional spread |
-| `DevtoolsDockProps` | the dock's inputs and the host's two props, written out in the props type and again in the hook's input type | the dock model's eight inputs plus `unknownParents` and `onInvalidate`, each accepting `undefined`, declared once |
+| `DevtoolsDockProps` | the dock's inputs and the host's two props, written out in the props type and again in the hook's input type | the dock model's inputs (nine, with `questionsIntervalMillis` from the last 0.13 section) plus `unknownParents` and `onInvalidate`, each accepting `undefined`, declared once |
 
 A headless host that built its feeds with their inputs builds them bare and configures each:
 
