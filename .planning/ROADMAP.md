@@ -642,7 +642,21 @@ Plans:
   4. The deadline matrix moves from the sink test into the guarded call's own test and the sink test keeps the ordering cases; ADR-QD-223 records the phase (or ADR-QD-126 gets its one-line amendment and 223 is named unused in CCR-QD-503), ADR-QD-219 is cited, and ADR-QD-126's rejected "join core's port registry" stays rejected (SCALL-04).
 
 **Planning notes**: Plan 1 is the characterisation and the Stryker base of `AuditDecisionSinkLive.ts` and `CircuitBreaker.ts`. Constraints that are findings: no join to core's port registry (the audit ports stay outside it, ADR-QD-126), no `Effect.fnUntraced` (`UNTRACED_BUDGET`), no `switch` (`SWITCH_BUDGET`), and the audit port doubles stay scripted through `AuditPortReply` (`AUDIT_HAND_LAYER_BUDGET` is empty today and stays so); the moved matrix keeps every case as a row with its own literal expectation; a new module records its `pnpm circular` verdict.
-**Plans**: TBD
+**Plans**: 12 plans
+
+Plans:
+- [ ] 110-01 (W1): Record the phase base: the Stryker base of the sink, the breaker and the absent guarded-call module, the coverage and surface bases, and the base suites
+- [ ] 110-02 (W2): Characterise, on the base, every audit store call's outcomes and its probe's bound for write, stage and commit, with the discrimination recorded
+- [ ] 110-03 (W3): The characterisation audit, and the BRKR-04 adapter reading probe and generation from the span and the transitions metric (owner-approved, 2026-12-01)
+- [ ] 110-04 (W4): Tracer: the package-private guarded store call, wired through the sink's commit path
+- [ ] 110-05 (W5): The trail and staging calls go through guarded store calls; the sink keeps only the order stage, write, commit
+- [ ] 110-06 (W6): The guarded call's own deadline, bound and refusal rows; the deadline matrix moves out of the sink test (owner-approved, 2026-12-01)
+- [ ] 110-07 (W7): Refuse a separately supplied bound (type pin) and gate the breaker's construction to the guarded call (`[guarded-store-call]`)
+- [ ] 110-08 (W8): The breaker hands out a permit that carries only its attempt; `step` unchanged
+- [ ] 110-09 (W9): ADR-QD-223 and dated amendments to ADR-QD-126, ADR-QD-158 and ADR-QD-219; open CCR-QD-503
+- [ ] 110-10 (W10): BEH-QD-853..857, INV-QD-453..454, traceability, the patch changeset, CCR-QD-503 completed
+- [ ] 110-11 (W11): Mutation, coverage and surface closes against the base
+- [ ] 110-12 (W12): Rerun the phase audits and `pnpm check:pr` at the phase head
 
 **UI hint**: no
 
