@@ -322,7 +322,7 @@ Commits 0fe17af5 (`feat(109-07): the questions have their own cadence`) and b12c
 | `DockRegistryReads.test.tsx` | "a re-render that moves an input of the gates feed reads the registry once" | `inputs(interval)` added `diagnostics: { layer, intervalMillis: interval }` | `inputs(interval)` hands `questionsIntervalMillis: interval`, no diagnostics; assertion unchanged (reads +1) |
 | `QuestionsPanel.thunk.test.tsx` | Q1, Q4 | `diagnostics: { intervalMillis: 10 }` paced the thunk | `questionsIntervalMillis: 10` paces it; `diagnostics` stays because both assert `status()` is `Live` |
 | same | Q2, Q3 | `diagnostics: { intervalMillis: 10 }` | `questionsIntervalMillis: 10`, no diagnostics |
-| same | Q5 | unchanged: no thunk tick is awaited, and it asserts `status()` |
+| same | Q5 | `diagnostics: { intervalMillis: 10 }` | unchanged: no thunk tick is awaited, and it asserts `status()` |
 
 `questionsProp`'s parameter is `DevtoolsDockProps` now. The ninth input is also listed in `dockMovers`, CR16, CR17, `ConfigureInputs.tst.ts`, `DockModel.listeners.test.ts` (`wanted()` hands 700 ms; `applied` asserts at least 3 thunk reads after its 2-second tick) and `surface.tst.ts`'s dock pin.
 

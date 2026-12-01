@@ -5,16 +5,16 @@ milestone_name: Arch Wave 18
 current_phase: 109
 current_phase_name: "The gates feed alone owns \"what has been asked\""
 status: executing
-stopped_at: Completed 109-06-PLAN.md
-last_updated: "2026-12-01T21:29:23.278Z"
+stopped_at: Completed 109-07-PLAN.md
+last_updated: "2026-12-01T21:36:32.476Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 109 execution started
-state_head: 1f8331ed10bb53446600e5d7dd456e02f20d4d2f
+state_head: 48fa891ed8037e7b8041aa4163cfc888261d0580
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 12
-  completed_plans: 6
+  completed_plans: 7
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-01)
 ## Current Position
 
 Phase: 109 (The gates feed alone owns "what has been asked") — EXECUTING
-Plan: 7 of 12
+Plan: 8 of 12
 Status: Ready to execute
 Last activity: 2026-12-01 — Phase 109 execution started
 
@@ -937,6 +937,7 @@ Last activity: 2026-12-01 — Phase 109 execution started
 | Phase 109 P04 | 25min | 2 tasks | 6 files |
 | Phase 109 P05 | 40min | 2 tasks | 18 files |
 | Phase 109 P06 | 10min | 2 tasks | 2 files |
+| Phase QD-109 P07 | 25min | 2 tasks | 15 files |
 
 ## Accumulated Context
 
@@ -1682,6 +1683,7 @@ Last activity: 2026-12-01 — Phase 109 execution started
 - [Phase 109]: 109-04: the supplied branch keeps the previous Read by array identity, not Equal.equals (D-06 deviation; measured at the dock in 109-05)
 - [Phase 109]: 109-05: the join golden's adapter keeps each Failed cell's own read after asserting the feed's reason contains the cell's text, since no throw value makes causeMessage return the bare text
 - [Phase 109]: 109-06: the join golden's adapter needed no change; only the Cell field, axis, ids, header and counts moved (96 to 48 cells)
+- [Phase QD-109]: 109-07: surface.tst.ts dock pin moved into the first commit, since it lists every DevtoolsDockProps key and tstyche fails once the input exists
 
 ### Pending Todos
 
@@ -1790,8 +1792,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-01T21:29:23.237Z
-Stopped at: Completed 109-06-PLAN.md
+Last session: 2026-12-01T21:36:32.415Z
+Stopped at: Completed 109-07-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
