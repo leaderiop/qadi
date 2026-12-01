@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-28                                    |
-> | Revision       | 1.86                                           |
+> | Revision       | 1.88                                           |
 > | Effective Date | 2026-10-08                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.86 (2026-11-30): BEH-QD-833 and BEH-QD-834 new: one idle store with each pre-build snapshot the built feed's own, and a stopped feed's facts its row of one closed table; BEH-QD-776 restated (ARCH-146, ADR-QD-212, CCR-QD-491)<br>1.85 (2026-11-28): BEH-QD-811 to BEH-QD-814 new; BEH-QD-773, BEH-QD-745, BEH-QD-636, BEH-QD-733, BEH-QD-755 and BEH-QD-616 restated for the prologue's cell, the pair writer and the failure memo (ARCH-142, ADR-QD-208, CCR-QD-487)<br>1.84 (2026-11-27): BEH-QD-796 to BEH-QD-800 new: the join reads the gates feed's two reads through two matchers over one folded input (ARCH-139, ADR-QD-205, CCR-QD-484)<br>1.83 (2026-11-26): BEH-QD-776 to BEH-QD-780 new; BEH-QD-759 restated for the reducer, with the three new test files in its Pinned by and its Decision line naming ADR-QD-201; BEH-QD-509 links BEH-QD-776 and BEH-QD-777 (CCR-QD-480)<br>1.82 (2026-11-25): BEH-QD-771 to BEH-QD-773 new; BEH-QD-507, BEH-QD-519 and BEH-QD-637 split an interruption from outside from a run that interrupts itself; BEH-QD-521 to BEH-QD-525, BEH-QD-636, BEH-QD-742, BEH-QD-744 and BEH-QD-745 name the stated run and the prologue in their text or pins; the INV-QD-313 links move (CCR-QD-479)<br>1.81 (2026-11-25): BEH-QD-761 to BEH-QD-765 new; BEH-QD-699 renamed to five computed stores with its links; BEH-QD-700, BEH-QD-735, BEH-QD-741, BEH-QD-742, BEH-QD-743 and BEH-QD-218 restated for the hydration store (CCR-QD-477)<br>1.80 (2026-11-25): BEH-QD-756 states what each of the four pinned refusals of useConfigured refuses, and that only the fourth tells a function property from a method (CCR-QD-476)<br>1.79 (2026-11-25): the mutation enforcement of the lens session names the devtools mutation run over src/model, not a lens group of stryker.devtools.mjs (CCR-QD-476)<br>1.78 (2026-11-25): BEH-QD-756 states the three pinned refusals of useConfigured, each a @ts-expect-error beside an accepted twin (CCR-QD-476)<br>1.77 (2026-11-25): BEH-QD-756 to BEH-QD-760, and BEH-QD-734 and BEH-QD-736 re-pinned (CCR-QD-476)<br>1.76 (2026-11-25): BEH-QD-737 pinned-by: the two subscription titles and the lens questions characterisation (CCR-QD-476)<br>1.75 (2026-11-25): the new test file DiagnosticsFeed.superseded.test.ts is named where a superseded run's sample and the sampled flag are pinned (CCR-QD-475)<br>1.74 (2026-11-25): the test that pins a sample's four fields reads the raw sample and is named for it (CCR-QD-475)<br>1.73 (2026-11-25): BEH-QD-323, BEH-QD-617, BEH-QD-637, BEH-QD-639, BEH-QD-640 and BEH-QD-699 restated; the Invariant lines of BEH-QD-751 to BEH-QD-755 link INV-QD-411 and INV-QD-412 (CCR-QD-475)<br>1.72 (2026-11-25): BEH-QD-751 to BEH-QD-755: the diagnostics fold, its sink, Off by the constant, the reading's fields and the transition table (CCR-QD-475)<br>1.71 (2026-11-25): the module and its two test files are renamed from DiagnosticsStore to Diagnostics (CCR-QD-475)<br>1.70 (2026-11-25): BEH-QD-656 carries the Amended 2026-11-25 banner for the requirement that a listener's throw on a record or a sample ends the read or poll; its Pinned by and BEH-QD-742's name LF1 to LF3 (CCR-QD-473)<br>1.69 (2026-11-25): BEH-QD-656 gains the requirement that a listener's throw on a record or a sample ends the read or poll and says Stopped; the Pinned by of BEH-QD-656, BEH-QD-728, BEH-QD-741, BEH-QD-742 and BEH-QD-745 name DL1 to DL9 and the lens DL10, DL18 to DL20, F32 and TF37's two reads (CCR-QD-473)<br>1.68 (2026-11-24): BEH-QD-742 to BEH-QD-745 new; BEH-QD-465, BEH-QD-656, BEH-QD-699, BEH-QD-700, BEH-QD-728 and BEH-QD-735 restated (CCR-QD-473)<br>1.67 (2026-11-24): BEH-QD-741 (CCR-QD-473)<br>1.66 (2026-11-24): BEH-QD-736, BEH-QD-739: hover and choose from idle are reached only headlessly or by a script in the click's task (CCR-QD-472)<br>1.65 (2026-11-24): BEH-QD-737: the adapter does not catch a subscriber's failure, replacing 'reaches the dispatch' (CCR-QD-472)<br>1.64 (2026-11-24): BEH-QD-736: hover and choose from idle are reached by the adapter between a pick and its listeners coming off (CCR-QD-472)<br>1.63 (2026-11-24): BEH-QD-739: a hover leaves the reveal and moves nothing from idle (CCR-QD-472)<br>1.62 (2026-11-24): BEH-QD-737 and BEH-QD-739 restated: the swallowed click's default action, the click placed by its element when it reports no pointer, the capture wording, and the reveal dropped by cancel and highlight (ADR-QD-193, CCR-QD-472)<br>1.61 (2026-11-24): BEH-QD-737 to BEH-QD-739 new; BEH-QD-234, BEH-QD-700 and BEH-QD-735 restated (ADR-QD-193, CCR-QD-472)<br>1.60 (2026-11-24): BEH-QD-736: the lens is a headless session, and a no-op publishes nothing (ADR-QD-193, CCR-QD-472)<br>1.59 (2026-11-24): BEH-QD-731: a bare timeline feed starts no read and shows what the empty source showed (ADR-QD-192, CCR-QD-471)<br>1.58 (2026-11-24): BEH-QD-731 to BEH-QD-735 new; BEH-QD-465, BEH-QD-584, BEH-QD-619 and BEH-QD-636 to BEH-QD-639 restated (ADR-QD-192, CCR-QD-471)<br>1.57 (2026-11-24): the feeds and the dock model are built bare (ADR-QD-192, CCR-QD-471)<br>1.56 (2026-11-24): the compiled diagnostics fence builds bare and configures (ADR-QD-192, CCR-QD-471)<br>1.55 (2026-11-24): DiagnosticsOptions accepts undefined per field (ADR-QD-192, CCR-QD-471)<br>1.54 (2026-11-24): BEH-QD-726, BEH-QD-727 and BEH-QD-730 new; BEH-QD-636 and BEH-QD-656 restated for the one store and the bound a capacity means (ADR-QD-191, CCR-QD-470)<br>1.53 (2026-11-24): BEH-QD-728 and INV-QD-401: a capacity the timeline refuses changes nothing in configure (ADR-QD-191, CCR-QD-470)<br>1.52 (2026-11-23): BEH-QD-466: the simulation session holds a SeededChoice (ADR-QD-187, CCR-QD-466)<br>1.51 (2026-11-22): BEH-QD-696: the inherited, non-enumerable and symbol-keyed cases are pinned by one test of a key whose such fields differ (CCR-QD-464)<br>1.50 (2026-11-22): BEH-QD-615 and BEH-QD-699: the questions and services store tests are titled for what they hold, once per key field (CCR-QD-464)<br>1.49 (2026-11-22): BEH-QD-698: the two release tests' titles are shortened (CCR-QD-464)<br>1.48 (2026-11-22): BEH-QD-700: the store-list test compares names as a set and the section claims no order (CCR-QD-464)<br>1.47 (2026-11-22): BEH-QD-698: a build whose parent subscribe throws, and a close whose release throws, are stated; its pinned-by paragraph is wrapped (CCR-QD-464)<br>1.46 (2026-11-22): BEH-QD-696 to BEH-QD-700: own enumerable string-keyed key fields, a parent whose subscribe throws, the derived stores named, the ordinal history in a dated note, and what the store-list test holds (CCR-QD-464)<br>1.45 (2026-11-22): BEH-QD-700 cites ADR-QD-185 and the change register only (CCR-QD-464)<br>1.44 (2026-11-22): BEH-QD-696 to BEH-QD-700: a derived store behind the dock model's stores; BEH-QD-465, BEH-QD-583 and BEH-QD-656 amended (ARCH-119, CCR-QD-464)<br>1.43 (2026-11-22): BEH-QD-615 drops the ordinal and is pinned by the per-store test<br>1.42 (2026-11-22): BEH-QD-616: the model holds no gate-watch state; its join is a derived store<br>1.41 (2026-11-22): BEH-QD-465 and BEH-QD-583 name the read half of a store ReadableStore (ARCH-119, CCR-QD-464)<br>1.40 (2026-11-22): BEH-QD-692: a throwing reporter is named by the option the caller passed (ARCH-118, ADR-QD-184, CCR-QD-463)<br>1.39 (2026-11-22): BEH-QD-507, BEH-QD-519 and BEH-QD-637 amended: a stopped reason is causeMessage's text of the cause (ADR-QD-182, CCR-QD-461)<br>1.38 (2026-11-21): BEH-QD-656: a capacity change's publish stops no read, and the diagnostics poll's Stopped is held (ARCH-115, CCR-QD-459)<br>1.37 (2026-11-20): BEH-QD-656 new; BEH-QD-638 amended: every listener is called, and what they threw is rethrown (ARCH-111, ADR-QD-177, CCR-QD-455)<br>1.36 (2026-11-19): BEH-QD-638 says a release that throws is swallowed, not stated (BEH-QD-584) (review iteration 3)<br>1.35 (2026-11-19): BEH-QD-638 narrows its no-escape rule to the registry and the thunk; a feed subscribe listener must not throw; BEH-QD-636's pin names TF24 (review iteration 2)<br>1.34 (2026-11-19): BEH-QD-636: a configure after the scope closed reads and publishes nothing (Phase 60 review WR-02)<br>1.33 (2026-11-19): BEH-QD-636..640; BEH-QD-323, 465, 506, 510 amended (ARCH-107, CCR-QD-451)<br>1.32 (2026-11-18): BEH-QD-616..620; BEH-QD-323, 465, 506, 507, 583, 584, 585 amended (ARCH-103, CCR-QD-447)<br>1.31 (2026-11-18): BEH-QD-611..615; BEH-QD-465, 573, 575, 216 amended (ARCH-102, CCR-QD-446)<br>1.30 (2026-11-16): BEH-QD-583: pinned by M38 and M45, M46 (review iteration 3 IN-04, IN-06; ARCH-96, CCR-QD-440)<br>1.29 (2026-11-16): BEH-QD-584: an unsubscribe that throws is not stated; configure swaps the registry before it re-merges; the same registry is not subscribed again after a watch that worked; an unrenderable throw is a fixed sentence (review iteration 3 IN-01, IN-02, IN-05; ARCH-96, CCR-QD-440)<br>1.28 (2026-11-16): BEH-QD-584: a configure after a failed subscribe subscribes again, with the same registry or another; a silent mend stays Failed until read (review iteration 2 IN-03; ARCH-96, CCR-QD-440)<br>1.27 (2026-11-16): BEH-QD-583: the same failure is the same name and message, not the stack (review iteration 2 IN-02; ARCH-96, CCR-QD-440)<br>1.26 (2026-11-16): BEH-QD-584: an unsubscribe that throws is stated and never repeated (review iteration 2 WR-01; ARCH-96, CCR-QD-440)<br>1.25 (2026-11-16): BEH-QD-583 and BEH-QD-584: a registry that throws is stated as the Failed gates view and its rows make no claim; Listed carries nothing; a closed model reads no registry (review WR-01, IN-02, IN-03; ARCH-96, CCR-QD-440)<br>1.24 (2026-11-16): BEH-QD-581 to 585; BEH-QD-465 amended and BEH-QD-217 corrected: the gate registry is the dock model's eighth store (ARCH-96, CCR-QD-440)<br>1.23 (2026-11-16): BEH-QD-215: a defaulted port with no name reads 'defaulted — unnamed' (ARCH-94 review WR-01)<br>1.22 (2026-11-16): BEH-QD-573 and BEH-QD-575 new; BEH-QD-215's defaulted is read from isPortDefault, not a name (ARCH-94, CCR-QD-438)<br>1.21 (2026-11-14): BEH-QD-521 to BEH-QD-525 new: one module owns a run a newer run supersedes (CCR-QD-428)<br>1.20 (2026-11-12): BEH-QD-519 and BEH-QD-520 new: the timeline states a stop and restarts; BEH-QD-465 (eight readouts), BEH-QD-509 and BEH-QD-510 restated (CCR-QD-427)<br>1.19 (2026-11-12): review fixes: a closed feed and a repeated command publish nothing; the notice keeps a persistent status region, alerts once per stop and shows its focus (ARCH-82, BEH-QD-507, BEH-QD-509, INV-QD-313, CCR-QD-425)<br>1.18 (2026-11-12): BEH-QD-465 restated (seven stores) and BEH-QD-323 restated (the model polls; useDiagnostics returns { status, reading }); BEH-QD-506..510 new (ARCH-82, CCR-QD-425)<br>1.17 (2026-11-11): The one internal hook, useGates, is in useGate.ts (ARCH-76, CCR-QD-418, ADR-QD-140)<br>1.16 (2026-11-11): BEH-QD-465 — the dock is one model (makeDockModel owns the six stores and pushes the rail, one configure, the model reads its source in its own scope); BEH-QD-466 — a choice from a list has one shape (HeldChoice's three arms, one cell in both sessions); BEH-QD-389's note names the dock model, not the owned hook (ARCH-74, ADR-QD-047 amendment, CCR-QD-416)<br>1.15 (2026-11-10): BEH-QD-429 (every panel shows a verdict through one treatment) and BEH-QD-430 (a record's outcome and obligation are read once) (ARCH-67, CCR-QD-409)<br>1.14 (2026-11-10): BEH-QD-399 added: the role tree is the role walk as flat rows, keyed by identity, stack-safe at 20,000 deep, a repeated role a leaf pointing at its first occurrence; BEH-QD-214's diamond requirement amended to match (ADR-QD-128, ARCH-64, CCR-QD-406)<br>1.13 (2026-11-10): BEH-QD-389 — the dock's tab, filters, selection and replay are a session the dock owns: pair the whole timeline then filter, count the whole timeline, select opens the inspector, replay opens the simulator and re-seeds (ARCH-63, ADR-QD-047, CCR-QD-405)<br>1.12 (2026-11-09): BEH-QD-337 — what the explorer shows is a session the dock owns; BEH-QD-211 and BEH-QD-213 gain a sentence each (ARCH-58, ADR-QD-047, CCR-QD-394)<br>1.11 (2026-11-08): BEH-QD-233 — every surface registers through one internal useGates over a writer the provider resolves once (ARCH-49, ADR-QD-111, CCR-QD-388)<br>1.10 (2026-10-08): the screens' mechanics (`policiesSeen`, `PolicyTree`, the lens) are package-private; specified here because the dock relies on them (ARCH-40, ADR-QD-047, CCR-QD-321)<br>1.9 (2026-10-08): BEH-QD-323 — a reading supplied to the dock is one `reading` prop of `DiagnosticsReading`, merged field by field by `mergeReading`, replacing the five props `wiring`, `activity`, `portCalls`, `questions` and `hydration`; the superseded `hydrationMismatches` is removed from the dock and `QuestionsPanel` (**breaking**, ARCH-44, reverses the layout half of ARCH-24's D-24-c, CCR-QD-241)<br>1.8 (2026-10-08): BEH-QD-323 — under a `QadiProvider` the shared build comes from `useDevtoolsFeed()`'s layer, the provider's own build, rather than a hoisted context (ARCH-34, BEH-QD-327, CCR-QD-240)<br>1.7 (2026-10-08): BEH-QD-233 — a registry built by `makeGateRegistry` reports a colliding id by default (ARCH-43, CCR-QD-250)<br>1.6 (2026-10-08): BEH-QD-211 — two structurally equal *declared* policies are one entry under the first declared name, and the explorer and the role viewer keep what they show when their list moves (ARCH-33, INV-QD-107, CCR-QD-206)<br>1.5 (2026-10-07): BEH-QD-233 — a hook that asks several questions (`usePolicies`, `useQuestions`) lists one instance per question, each under `<useId>/<name>`; the panel shows the new kind strings as they are (ARCH-23, ADR-QD-103, CCR-QD-201)<br>1.4 (2026-10-07): BEH-QD-323 — diagnostics are sampled by the model, and a sample that changed nothing changes nothing; BEH-QD-218's table says what the dock can obtain for itself when handed `diagnostics` (ARCH-24, CCR-QD-200)<br>1.3 (2026-10-07): BEH-QD-215 — all seven required services are listed (`CustomPredicate` and `SignatureHistory` were missing); the five port rows are the registry's, in its order, and each says whether it is the description's fail-closed default, or a wrapper around it (`PortReport.defaulted`) (ARCH-21, CCR-QD-198)<br>1.2 (2026-10-05): BEH-QD-216 names a decision log's `clear` rather than the removed `decisionSinkRing`'s (CCR-QD-181)<br>1.1 (2026-08-24): BEH-QD-233, BEH-QD-234 — a guard may record that it exists, and the lens points at one; BEH-QD-217's per-instance prohibition withdrawn and its keying requirement restated; its hydration-counts requirement superseded by BEH-QD-231 (CCR-QD-072, CCR-QD-073)<br>1.0 (2026-08-24): Initial release (CCR-QD-068) |
+> | Change History | 1.88 (2026-12-01): BEH-QD-699, 700 and 754 restated; BEH-QD-754 retitled (ARCH-147, ADR-QD-222, CCR-QD-502)<br>1.87 (2026-12-01): BEH-QD-848..852 new; BEH-QD-617, 619, 796 to 799 and BEH-QD-583, 465, 618, 735 restated (ARCH-147, ADR-QD-222, CCR-QD-502)<br>1.86 (2026-11-30): BEH-QD-833 and BEH-QD-834 new: one idle store with each pre-build snapshot the built feed's own, and a stopped feed's facts its row of one closed table; BEH-QD-776 restated (ARCH-146, ADR-QD-212, CCR-QD-491)<br>1.85 (2026-11-28): BEH-QD-811 to BEH-QD-814 new; BEH-QD-773, BEH-QD-745, BEH-QD-636, BEH-QD-733, BEH-QD-755 and BEH-QD-616 restated for the prologue's cell, the pair writer and the failure memo (ARCH-142, ADR-QD-208, CCR-QD-487)<br>1.84 (2026-11-27): BEH-QD-796 to BEH-QD-800 new: the join reads the gates feed's two reads through two matchers over one folded input (ARCH-139, ADR-QD-205, CCR-QD-484)<br>1.83 (2026-11-26): BEH-QD-776 to BEH-QD-780 new; BEH-QD-759 restated for the reducer, with the three new test files in its Pinned by and its Decision line naming ADR-QD-201; BEH-QD-509 links BEH-QD-776 and BEH-QD-777 (CCR-QD-480)<br>1.82 (2026-11-25): BEH-QD-771 to BEH-QD-773 new; BEH-QD-507, BEH-QD-519 and BEH-QD-637 split an interruption from outside from a run that interrupts itself; BEH-QD-521 to BEH-QD-525, BEH-QD-636, BEH-QD-742, BEH-QD-744 and BEH-QD-745 name the stated run and the prologue in their text or pins; the INV-QD-313 links move (CCR-QD-479)<br>1.81 (2026-11-25): BEH-QD-761 to BEH-QD-765 new; BEH-QD-699 renamed to five computed stores with its links; BEH-QD-700, BEH-QD-735, BEH-QD-741, BEH-QD-742, BEH-QD-743 and BEH-QD-218 restated for the hydration store (CCR-QD-477)<br>1.80 (2026-11-25): BEH-QD-756 states what each of the four pinned refusals of useConfigured refuses, and that only the fourth tells a function property from a method (CCR-QD-476)<br>1.79 (2026-11-25): the mutation enforcement of the lens session names the devtools mutation run over src/model, not a lens group of stryker.devtools.mjs (CCR-QD-476)<br>1.78 (2026-11-25): BEH-QD-756 states the three pinned refusals of useConfigured, each a @ts-expect-error beside an accepted twin (CCR-QD-476)<br>1.77 (2026-11-25): BEH-QD-756 to BEH-QD-760, and BEH-QD-734 and BEH-QD-736 re-pinned (CCR-QD-476)<br>1.76 (2026-11-25): BEH-QD-737 pinned-by: the two subscription titles and the lens questions characterisation (CCR-QD-476)<br>1.75 (2026-11-25): the new test file DiagnosticsFeed.superseded.test.ts is named where a superseded run's sample and the sampled flag are pinned (CCR-QD-475)<br>1.74 (2026-11-25): the test that pins a sample's four fields reads the raw sample and is named for it (CCR-QD-475)<br>1.73 (2026-11-25): BEH-QD-323, BEH-QD-617, BEH-QD-637, BEH-QD-639, BEH-QD-640 and BEH-QD-699 restated; the Invariant lines of BEH-QD-751 to BEH-QD-755 link INV-QD-411 and INV-QD-412 (CCR-QD-475)<br>1.72 (2026-11-25): BEH-QD-751 to BEH-QD-755: the diagnostics fold, its sink, Off by the constant, the reading's fields and the transition table (CCR-QD-475)<br>1.71 (2026-11-25): the module and its two test files are renamed from DiagnosticsStore to Diagnostics (CCR-QD-475)<br>1.70 (2026-11-25): BEH-QD-656 carries the Amended 2026-11-25 banner for the requirement that a listener's throw on a record or a sample ends the read or poll; its Pinned by and BEH-QD-742's name LF1 to LF3 (CCR-QD-473)<br>1.69 (2026-11-25): BEH-QD-656 gains the requirement that a listener's throw on a record or a sample ends the read or poll and says Stopped; the Pinned by of BEH-QD-656, BEH-QD-728, BEH-QD-741, BEH-QD-742 and BEH-QD-745 name DL1 to DL9 and the lens DL10, DL18 to DL20, F32 and TF37's two reads (CCR-QD-473)<br>1.68 (2026-11-24): BEH-QD-742 to BEH-QD-745 new; BEH-QD-465, BEH-QD-656, BEH-QD-699, BEH-QD-700, BEH-QD-728 and BEH-QD-735 restated (CCR-QD-473)<br>1.67 (2026-11-24): BEH-QD-741 (CCR-QD-473)<br>1.66 (2026-11-24): BEH-QD-736, BEH-QD-739: hover and choose from idle are reached only headlessly or by a script in the click's task (CCR-QD-472)<br>1.65 (2026-11-24): BEH-QD-737: the adapter does not catch a subscriber's failure, replacing 'reaches the dispatch' (CCR-QD-472)<br>1.64 (2026-11-24): BEH-QD-736: hover and choose from idle are reached by the adapter between a pick and its listeners coming off (CCR-QD-472)<br>1.63 (2026-11-24): BEH-QD-739: a hover leaves the reveal and moves nothing from idle (CCR-QD-472)<br>1.62 (2026-11-24): BEH-QD-737 and BEH-QD-739 restated: the swallowed click's default action, the click placed by its element when it reports no pointer, the capture wording, and the reveal dropped by cancel and highlight (ADR-QD-193, CCR-QD-472)<br>1.61 (2026-11-24): BEH-QD-737 to BEH-QD-739 new; BEH-QD-234, BEH-QD-700 and BEH-QD-735 restated (ADR-QD-193, CCR-QD-472)<br>1.60 (2026-11-24): BEH-QD-736: the lens is a headless session, and a no-op publishes nothing (ADR-QD-193, CCR-QD-472)<br>1.59 (2026-11-24): BEH-QD-731: a bare timeline feed starts no read and shows what the empty source showed (ADR-QD-192, CCR-QD-471)<br>1.58 (2026-11-24): BEH-QD-731 to BEH-QD-735 new; BEH-QD-465, BEH-QD-584, BEH-QD-619 and BEH-QD-636 to BEH-QD-639 restated (ADR-QD-192, CCR-QD-471)<br>1.57 (2026-11-24): the feeds and the dock model are built bare (ADR-QD-192, CCR-QD-471)<br>1.56 (2026-11-24): the compiled diagnostics fence builds bare and configures (ADR-QD-192, CCR-QD-471)<br>1.55 (2026-11-24): DiagnosticsOptions accepts undefined per field (ADR-QD-192, CCR-QD-471)<br>1.54 (2026-11-24): BEH-QD-726, BEH-QD-727 and BEH-QD-730 new; BEH-QD-636 and BEH-QD-656 restated for the one store and the bound a capacity means (ADR-QD-191, CCR-QD-470)<br>1.53 (2026-11-24): BEH-QD-728 and INV-QD-401: a capacity the timeline refuses changes nothing in configure (ADR-QD-191, CCR-QD-470)<br>1.52 (2026-11-23): BEH-QD-466: the simulation session holds a SeededChoice (ADR-QD-187, CCR-QD-466)<br>1.51 (2026-11-22): BEH-QD-696: the inherited, non-enumerable and symbol-keyed cases are pinned by one test of a key whose such fields differ (CCR-QD-464)<br>1.50 (2026-11-22): BEH-QD-615 and BEH-QD-699: the questions and services store tests are titled for what they hold, once per key field (CCR-QD-464)<br>1.49 (2026-11-22): BEH-QD-698: the two release tests' titles are shortened (CCR-QD-464)<br>1.48 (2026-11-22): BEH-QD-700: the store-list test compares names as a set and the section claims no order (CCR-QD-464)<br>1.47 (2026-11-22): BEH-QD-698: a build whose parent subscribe throws, and a close whose release throws, are stated; its pinned-by paragraph is wrapped (CCR-QD-464)<br>1.46 (2026-11-22): BEH-QD-696 to BEH-QD-700: own enumerable string-keyed key fields, a parent whose subscribe throws, the derived stores named, the ordinal history in a dated note, and what the store-list test holds (CCR-QD-464)<br>1.45 (2026-11-22): BEH-QD-700 cites ADR-QD-185 and the change register only (CCR-QD-464)<br>1.44 (2026-11-22): BEH-QD-696 to BEH-QD-700: a derived store behind the dock model's stores; BEH-QD-465, BEH-QD-583 and BEH-QD-656 amended (ARCH-119, CCR-QD-464)<br>1.43 (2026-11-22): BEH-QD-615 drops the ordinal and is pinned by the per-store test<br>1.42 (2026-11-22): BEH-QD-616: the model holds no gate-watch state; its join is a derived store<br>1.41 (2026-11-22): BEH-QD-465 and BEH-QD-583 name the read half of a store ReadableStore (ARCH-119, CCR-QD-464)<br>1.40 (2026-11-22): BEH-QD-692: a throwing reporter is named by the option the caller passed (ARCH-118, ADR-QD-184, CCR-QD-463)<br>1.39 (2026-11-22): BEH-QD-507, BEH-QD-519 and BEH-QD-637 amended: a stopped reason is causeMessage's text of the cause (ADR-QD-182, CCR-QD-461)<br>1.38 (2026-11-21): BEH-QD-656: a capacity change's publish stops no read, and the diagnostics poll's Stopped is held (ARCH-115, CCR-QD-459)<br>1.37 (2026-11-20): BEH-QD-656 new; BEH-QD-638 amended: every listener is called, and what they threw is rethrown (ARCH-111, ADR-QD-177, CCR-QD-455)<br>1.36 (2026-11-19): BEH-QD-638 says a release that throws is swallowed, not stated (BEH-QD-584) (review iteration 3)<br>1.35 (2026-11-19): BEH-QD-638 narrows its no-escape rule to the registry and the thunk; a feed subscribe listener must not throw; BEH-QD-636's pin names TF24 (review iteration 2)<br>1.34 (2026-11-19): BEH-QD-636: a configure after the scope closed reads and publishes nothing (Phase 60 review WR-02)<br>1.33 (2026-11-19): BEH-QD-636..640; BEH-QD-323, 465, 506, 510 amended (ARCH-107, CCR-QD-451)<br>1.32 (2026-11-18): BEH-QD-616..620; BEH-QD-323, 465, 506, 507, 583, 584, 585 amended (ARCH-103, CCR-QD-447)<br>1.31 (2026-11-18): BEH-QD-611..615; BEH-QD-465, 573, 575, 216 amended (ARCH-102, CCR-QD-446)<br>1.30 (2026-11-16): BEH-QD-583: pinned by M38 and M45, M46 (review iteration 3 IN-04, IN-06; ARCH-96, CCR-QD-440)<br>1.29 (2026-11-16): BEH-QD-584: an unsubscribe that throws is not stated; configure swaps the registry before it re-merges; the same registry is not subscribed again after a watch that worked; an unrenderable throw is a fixed sentence (review iteration 3 IN-01, IN-02, IN-05; ARCH-96, CCR-QD-440)<br>1.28 (2026-11-16): BEH-QD-584: a configure after a failed subscribe subscribes again, with the same registry or another; a silent mend stays Failed until read (review iteration 2 IN-03; ARCH-96, CCR-QD-440)<br>1.27 (2026-11-16): BEH-QD-583: the same failure is the same name and message, not the stack (review iteration 2 IN-02; ARCH-96, CCR-QD-440)<br>1.26 (2026-11-16): BEH-QD-584: an unsubscribe that throws is stated and never repeated (review iteration 2 WR-01; ARCH-96, CCR-QD-440)<br>1.25 (2026-11-16): BEH-QD-583 and BEH-QD-584: a registry that throws is stated as the Failed gates view and its rows make no claim; Listed carries nothing; a closed model reads no registry (review WR-01, IN-02, IN-03; ARCH-96, CCR-QD-440)<br>1.24 (2026-11-16): BEH-QD-581 to 585; BEH-QD-465 amended and BEH-QD-217 corrected: the gate registry is the dock model's eighth store (ARCH-96, CCR-QD-440)<br>1.23 (2026-11-16): BEH-QD-215: a defaulted port with no name reads 'defaulted — unnamed' (ARCH-94 review WR-01)<br>1.22 (2026-11-16): BEH-QD-573 and BEH-QD-575 new; BEH-QD-215's defaulted is read from isPortDefault, not a name (ARCH-94, CCR-QD-438)<br>1.21 (2026-11-14): BEH-QD-521 to BEH-QD-525 new: one module owns a run a newer run supersedes (CCR-QD-428)<br>1.20 (2026-11-12): BEH-QD-519 and BEH-QD-520 new: the timeline states a stop and restarts; BEH-QD-465 (eight readouts), BEH-QD-509 and BEH-QD-510 restated (CCR-QD-427)<br>1.19 (2026-11-12): review fixes: a closed feed and a repeated command publish nothing; the notice keeps a persistent status region, alerts once per stop and shows its focus (ARCH-82, BEH-QD-507, BEH-QD-509, INV-QD-313, CCR-QD-425)<br>1.18 (2026-11-12): BEH-QD-465 restated (seven stores) and BEH-QD-323 restated (the model polls; useDiagnostics returns { status, reading }); BEH-QD-506..510 new (ARCH-82, CCR-QD-425)<br>1.17 (2026-11-11): The one internal hook, useGates, is in useGate.ts (ARCH-76, CCR-QD-418, ADR-QD-140)<br>1.16 (2026-11-11): BEH-QD-465 — the dock is one model (makeDockModel owns the six stores and pushes the rail, one configure, the model reads its source in its own scope); BEH-QD-466 — a choice from a list has one shape (HeldChoice's three arms, one cell in both sessions); BEH-QD-389's note names the dock model, not the owned hook (ARCH-74, ADR-QD-047 amendment, CCR-QD-416)<br>1.15 (2026-11-10): BEH-QD-429 (every panel shows a verdict through one treatment) and BEH-QD-430 (a record's outcome and obligation are read once) (ARCH-67, CCR-QD-409)<br>1.14 (2026-11-10): BEH-QD-399 added: the role tree is the role walk as flat rows, keyed by identity, stack-safe at 20,000 deep, a repeated role a leaf pointing at its first occurrence; BEH-QD-214's diamond requirement amended to match (ADR-QD-128, ARCH-64, CCR-QD-406)<br>1.13 (2026-11-10): BEH-QD-389 — the dock's tab, filters, selection and replay are a session the dock owns: pair the whole timeline then filter, count the whole timeline, select opens the inspector, replay opens the simulator and re-seeds (ARCH-63, ADR-QD-047, CCR-QD-405)<br>1.12 (2026-11-09): BEH-QD-337 — what the explorer shows is a session the dock owns; BEH-QD-211 and BEH-QD-213 gain a sentence each (ARCH-58, ADR-QD-047, CCR-QD-394)<br>1.11 (2026-11-08): BEH-QD-233 — every surface registers through one internal useGates over a writer the provider resolves once (ARCH-49, ADR-QD-111, CCR-QD-388)<br>1.10 (2026-10-08): the screens' mechanics (`policiesSeen`, `PolicyTree`, the lens) are package-private; specified here because the dock relies on them (ARCH-40, ADR-QD-047, CCR-QD-321)<br>1.9 (2026-10-08): BEH-QD-323 — a reading supplied to the dock is one `reading` prop of `DiagnosticsReading`, merged field by field by `mergeReading`, replacing the five props `wiring`, `activity`, `portCalls`, `questions` and `hydration`; the superseded `hydrationMismatches` is removed from the dock and `QuestionsPanel` (**breaking**, ARCH-44, reverses the layout half of ARCH-24's D-24-c, CCR-QD-241)<br>1.8 (2026-10-08): BEH-QD-323 — under a `QadiProvider` the shared build comes from `useDevtoolsFeed()`'s layer, the provider's own build, rather than a hoisted context (ARCH-34, BEH-QD-327, CCR-QD-240)<br>1.7 (2026-10-08): BEH-QD-233 — a registry built by `makeGateRegistry` reports a colliding id by default (ARCH-43, CCR-QD-250)<br>1.6 (2026-10-08): BEH-QD-211 — two structurally equal *declared* policies are one entry under the first declared name, and the explorer and the role viewer keep what they show when their list moves (ARCH-33, INV-QD-107, CCR-QD-206)<br>1.5 (2026-10-07): BEH-QD-233 — a hook that asks several questions (`usePolicies`, `useQuestions`) lists one instance per question, each under `<useId>/<name>`; the panel shows the new kind strings as they are (ARCH-23, ADR-QD-103, CCR-QD-201)<br>1.4 (2026-10-07): BEH-QD-323 — diagnostics are sampled by the model, and a sample that changed nothing changes nothing; BEH-QD-218's table says what the dock can obtain for itself when handed `diagnostics` (ARCH-24, CCR-QD-200)<br>1.3 (2026-10-07): BEH-QD-215 — all seven required services are listed (`CustomPredicate` and `SignatureHistory` were missing); the five port rows are the registry's, in its order, and each says whether it is the description's fail-closed default, or a wrapper around it (`PortReport.defaulted`) (ARCH-21, CCR-QD-198)<br>1.2 (2026-10-05): BEH-QD-216 names a decision log's `clear` rather than the removed `decisionSinkRing`'s (CCR-QD-181)<br>1.1 (2026-08-24): BEH-QD-233, BEH-QD-234 — a guard may record that it exists, and the lens points at one; BEH-QD-217's per-instance prohibition withdrawn and its keying requirement restated; its hydration-counts requirement superseded by BEH-QD-231 (CCR-QD-072, CCR-QD-073)<br>1.0 (2026-08-24): Initial release (CCR-QD-068) |
 
 _Previous: [27 — The Devtools Timeline](./27-devtools-timeline.md)_
 
@@ -646,7 +646,7 @@ _Next: [29 — The Subject Simulator](./29-devtools-simulator.md)_
 > **Decision:** [ADR-QD-047](../decisions/047-a-headless-devtools-model.md) (amended, CCR-QD-200, CCR-QD-425)
 >
 > **Amended 2026-11-18 (CCR-QD-447).** The poll no longer samples the questions: `questions` is a dock input beside `gates`,
-> read by the model's gates feed ([BEH-QD-617](#beh-qd-617-the-questions-are-a-dock-input-read-on-the-diagnostics-cadence)),
+> read by the model's gates feed ([BEH-QD-617](#beh-qd-617-the-questions-are-a-dock-input-read-on-their-own-cadence)),
 > so the dock comment below hands it beside `diagnostics`. `DiagnosticsReading.questions` stays, carried by a supplied reading.
 >
 > **Amended 2026-11-19 (ARCH-107, CCR-QD-451).** The poll's headless interface is `makeDiagnosticsFeed`, exported from the
@@ -920,6 +920,10 @@ Pinned by `DockSession.test.ts`, headlessly, and through the dock by
 > **Decision:** [ADR-QD-047](../decisions/047-a-headless-devtools-model.md) (amended, CCR-QD-416, CCR-QD-425, CCR-QD-427) ·
 > **Scope:** [ADR-QD-137](../decisions/137-a-devtools-session-owns-its-runs-through-a-scope.md)
 >
+> **Amended 2026-12-01 (ARCH-147, ADR-QD-222, CCR-QD-502).** The inputs are nine, not eight: `questionsIntervalMillis` is the questions' own cadence
+> ([BEH-QD-850](#beh-qd-850-the-questions-have-their-own-cadence)), so `DevtoolsDockProps` has eleven props, and the note
+> below names the count as it was.
+>
 > **Restated 2026-11-24 (CCR-QD-471).** `makeDockModel()` takes no argument and `configure` is the only way inputs arrive
 > ([BEH-QD-731](#beh-qd-731-the-feeds-and-the-dock-model-are-built-with-no-inputs)). One rule decides whether an input moved, so
 > a `configure` in which no input moved publishes nothing and reads no registry, thunk or source
@@ -1101,6 +1105,9 @@ diagnostics start at `Starting` with no reading; this is accepted
 > **Decision:** [ADR-QD-185](../decisions/185-the-dock-models-computed-stores-are-derived-stores.md) ·
 > **Scope:** [ADR-QD-047](../decisions/047-a-headless-devtools-model.md) ·
 > **Invariant:** [INV-QD-390](../invariants.md#inv-qd-390-the-dock-models-computed-stores-are-derived-stores-and-their-count-is-stated-once)
+>
+> **Amended 2026-12-01 (ARCH-147, ADR-QD-222, CCR-QD-502).** `questions` is the gates feed's snapshot joined to the guards asking each question, and no poll status is read for it;
+> the count and the names are unchanged ([ADR-QD-222](../decisions/222-the-gates-feed-alone-owns-what-has-been-asked.md)).
 
 ```
 REQUIREMENT: The dock model's stores MUST be exactly the members of `DockModel` that have
@@ -1115,7 +1122,7 @@ when one is added or removed; the list there and the list here are kept equal by
 `dock`, `explorer`, `roles` and `simulation` are the timeline, the dock session, the explorer, the role choice and the
 simulation; `diagnostics` is the poll's status with the sampled reading and a supplied one laid over it;
 `timelineStatus` is whether the timeline's read is running or stopped, with the one command that reads it again;
-`questions` is the gates feed's snapshot joined to the questions and the poll's status
+`questions` is the gates feed's snapshot joined to the guards asking each question
 ([BEH-QD-583](#beh-qd-583-the-questions-store-is-one-moment-and-keeps-its-reference-when-nothing-moved)); `services` is
 the Services tab's port cards
 ([BEH-QD-615](#beh-qd-615-the-services-store-is-one-moment-and-keeps-its-reference-when-nothing-moved)); `lens` is the
@@ -1349,7 +1356,7 @@ characterisation pins were written before the change and hold unchanged after it
 > **Invariant:** [INV-QD-314](../invariants.md#inv-qd-314-the-merged-diagnostics-reading-is-the-models-computed-when-an-input-changes-and-keeps-its-identity)
 >
 > **Amended 2026-11-18 (CCR-QD-447).** `questions` is no longer a diagnostics option, so it is no longer a reason to restart the
-> run: the questions are read by the gates feed ([BEH-QD-617](#beh-qd-617-the-questions-are-a-dock-input-read-on-the-diagnostics-cadence)).
+> run: the questions are read by the gates feed ([BEH-QD-617](#beh-qd-617-the-questions-are-a-dock-input-read-on-their-own-cadence)).
 
 ```ts
 export type DiagnosticsStatus = Data.TaggedEnum<{
@@ -2051,6 +2058,12 @@ in ADR-QD-162 (CCR-QD-440, D-06).
 > **Scope:** [ADR-QD-047](../decisions/047-a-headless-devtools-model.md) ·
 > **Invariant:** [INV-QD-343](../invariants.md#inv-qd-343-a-questions-snapshot-pairs-each-asked-question-with-the-guards-asking-it-at-one-moment)
 >
+> > **Amended 2026-12-01 (ARCH-147, ADR-QD-222, CCR-QD-502).** The join takes the gates feed's snapshot and nothing else
+> ([BEH-QD-848](#beh-qd-848-the-questions-view-is-decided-by-the-gates-feeds-snapshot-alone)): `QuestionsView` has no `Unsampled`,
+> and `Absent` means no question source was handed, neither a thunk nor a supplied list. The fence, the requirement on the
+> meaning of `Absent` and the quiet-recompute requirement below are restated; the 2026-11-18 note under this one is the text
+> as it was ([ADR-QD-222](../decisions/222-the-gates-feed-alone-owns-what-has-been-asked.md)).
+>
 > **Amended 2026-11-22 (ARCH-119, CCR-QD-464).** The sentence below no longer gives the store an ordinal: the stores are listed
 > once, in [BEH-QD-700](#beh-qd-700-the-dock-models-stores-are-listed-once), and the join is a derived store
 > ([BEH-QD-699](#beh-qd-699-the-dock-models-five-computed-stores-are-derived-stores)).
@@ -2058,7 +2071,7 @@ in ADR-QD-162 (CCR-QD-440, D-06).
 > **Amended 2026-11-18 (CCR-QD-447).** The questions joined to the guards are the questions input's answer, read by the gates feed,
 > and not a list the diagnostics poll samples. `QuestionsView` gains `Failed { reason }`, a questions input that threw
 > ([BEH-QD-618](#beh-qd-618-a-questions-input-that-throws-is-stated-and-the-poll-keeps-running)), and `Unsampled` and `Absent`
-> name the questions input below ([BEH-QD-619](#beh-qd-619-the-questions-store-joins-three-readings-and-reads-no-host-code)).
+> name the questions input below ([BEH-QD-619](#beh-qd-619-the-questions-store-joins-the-gates-feeds-snapshot-and-reads-no-host-code)).
 
 The question panel used to pair a polled list with a `gates` prop in the view, from two sources read at two moments.
 `DockModel.questions` is a store of the dock model ([BEH-QD-700](#beh-qd-700-the-dock-models-stores-are-listed-once)) and a
@@ -2078,7 +2091,6 @@ export type GatesView = Data.TaggedEnum<{
   Failed: { readonly reason: string };
 }>;
 export type QuestionsView = Data.TaggedEnum<{
-  Unsampled: {};
   Absent: {};
   Empty: {};
   Rows: { readonly rows: ReadonlyArray<QuestionRow> };
@@ -2102,9 +2114,9 @@ REQUIREMENT: The model MUST recompute `questions` from the questions input's ans
 ```
 REQUIREMENT: `QuestionsSnapshot.instances` MUST be the registry's own array, or one
              constant when there is no registry or it could not be read; a recompute that
-             finds the same questions, the same instances array, the same failure (an error's
+             finds the same questions, the same instances array and the same failure (an error's
              name and message, not the stack its reason renders, which differs by call path)
-             and the same unsampled flag MUST publish nothing.
+             MUST publish nothing.
 ```
 
 ```
@@ -2119,10 +2131,10 @@ REQUIREMENT: A registry that throws from `instances()`, on the build, on `config
 A quiet tick therefore redraws nothing, and a lens that follows `instances` is not rebuilt by one.
 
 ```
-REQUIREMENT: `Unsampled` MUST mean a running poll that has taken no sample yet, with no
-             supplied questions, and `Absent` that no questions input was handed and none
-             was supplied; the panel renders the first as nothing at all and the second as
-             its explanation.
+REQUIREMENT: `Absent` MUST mean that no questions input was handed and none was supplied,
+             and the panel MUST render it as its explanation. No poll status MUST make the
+             questions view anything else: a thunk's rows are `Rows` or `Empty` while the poll
+             is starting and after it stopped before its first sample.
 ```
 
 `joinQuestions` is pure over one input and is the one place the panel's rows are decided; the panel calls neither
@@ -2483,12 +2495,19 @@ Pinned by `packages/devtools/test/model/GatesFeed.test.ts` (the G cases, T1 to T
 `packages/devtools/test/model/GatesFeed.failures.test.ts` (GF1 to GF8, each source's kept failure).
 Specified in ADR-QD-169 (CCR-QD-447, D-01, D-02, D-03).
 
-## BEH-QD-617: The questions are a dock input, read on the diagnostics cadence
+## BEH-QD-617: The questions are a dock input, read on their own cadence
 
 > **Decision:** [ADR-QD-169](../decisions/169-the-questions-panels-two-host-inputs-are-one-feed.md) ·
 > **Invariant:** [INV-QD-357](../invariants.md#inv-qd-357-one-feed-owns-the-gate-registry-its-subscription-its-failure-state-and-the-questions-input)
 >
-> **Restated 2026-11-25 (CCR-QD-475).** `Diagnostics` holds the four fields the poll samples and no `questions`; only `DiagnosticsReading.questions` stays, carried by a supplied reading and read by the dock's questions join from that reading ([BEH-QD-754](#beh-qd-754-diagnostics-carries-only-what-the-poll-samples-and-a-supplied-readings-questions-reach-the-docks-join-beside-it)). The sentence below that says `Diagnostics.questions` stays is the text as it was before that field was removed. Restated by ADR-QD-196 (CCR-QD-475).
+> **Amended 2026-12-01 (ARCH-147, ADR-QD-222, CCR-QD-502).** The thunk's cadence is the questions' own, `DockModelInputs.questionsIntervalMillis`, whose default is
+> `DEFAULT_QUESTIONS_INTERVAL_MILLIS` (2 000 ms), and `diagnostics.intervalMillis` paces only the poll
+> ([BEH-QD-850](#beh-qd-850-the-questions-have-their-own-cadence)); the thunk is not read while a supplied list wins
+> ([BEH-QD-849](#beh-qd-849-a-supplied-list-wins-inside-the-gates-feed-and-the-thunk-is-then-neither-read-nor-ticked)). The title
+> and the second requirement are restated; that requirement named "every `diagnostics.intervalMillis` (else
+> `DEFAULT_DIAGNOSTICS_INTERVAL_MILLIS`)" ([ADR-QD-222](../decisions/222-the-gates-feed-alone-owns-what-has-been-asked.md)).
+>
+> **Restated 2026-11-25 (CCR-QD-475).** `Diagnostics` holds the four fields the poll samples and no `questions`; only `DiagnosticsReading.questions` stays, carried by a supplied reading and read by the dock's questions join from that reading ([BEH-QD-754](#beh-qd-754-diagnostics-carries-only-what-the-poll-samples-and-a-supplied-readings-questions-reach-the-gates-feed-beside-it)). The sentence below that says `Diagnostics.questions` stays is the text as it was before that field was removed. Restated by ADR-QD-196 (CCR-QD-475).
 
 ```
 REQUIREMENT: `questions` MUST be a dock input beside `gates` (`DockModelInputs.questions`,
@@ -2498,26 +2517,33 @@ REQUIREMENT: `questions` MUST be a dock input beside `gates` (`DockModelInputs.q
 
 ```
 REQUIREMENT: The thunk MUST be read when the model is built, on `configure` with a new
-             thunk, and every `diagnostics.intervalMillis` (else
-             `DEFAULT_DIAGNOSTICS_INTERVAL_MILLIS`). An answer `Equal.equals` to the last
-             MUST publish nothing.
+             thunk, and every `questionsIntervalMillis` (else
+             `DEFAULT_QUESTIONS_INTERVAL_MILLIS`), unless a supplied list is held. An answer
+             `Equal.equals` to the last MUST publish nothing.
 ```
 
 `asked()` returns a fresh array on every call and has no change signal, so the answers are compared by value and the first tick
 after a start is one interval away, the build and each new thunk having read it themselves. This is **Breaking** for
 `@qadi/devtools`: a host that wrote `diagnostics={{ ..., questions }}` gets a compile error and hands `questions` beside
-`gates`. `Diagnostics.questions` and `DiagnosticsReading.questions` stay, carried only by a supplied reading.
+`gates`. `Diagnostics.questions` and `DiagnosticsReading.questions` stay, carried only by a supplied reading. Since ARCH-147 it is **Breaking**
+a second time: a host that set `diagnostics={{ intervalMillis }}` to pace its thunk sets `questionsIntervalMillis` instead.
 
 Pinned by `packages/devtools/test/model/GatesFeed.test.ts` (T4 a new thunk is read at once and restarts the cadence, no thunk
-stops it; T5 the cadence follows `intervalMillis`; T6 a fresh array of equal questions keeps its reference),
-`packages/devtools/test/model/DockModel.test.ts` (J3 a questions input with no diagnostics is read at once; J6
-`diagnostics.intervalMillis` paces it) and `packages/devtools/test/model/Diagnostics.tst.ts` (the poll takes no thunk).
+stops it; T5 the cadence follows `intervalMillis`; T6 a fresh array of equal questions keeps its reference; "with no interval
+handed, the cadence is the questions default"),
+`packages/devtools/test/model/DockModel.test.ts` (J3 a questions input with no diagnostics is read at once; J6 the questions
+input is paced by its own interval, never by the diagnostics interval) and `packages/devtools/test/model/Diagnostics.tst.ts` (the
+poll takes no thunk).
 Specified in ADR-QD-169 (CCR-QD-447, D-04).
 
 ## BEH-QD-618: A questions input that throws is stated, and the poll keeps running
 
 > **Decision:** [ADR-QD-169](../decisions/169-the-questions-panels-two-host-inputs-are-one-feed.md) ·
 > **Invariant:** [INV-QD-358](../invariants.md#inv-qd-358-the-questions-panels-two-host-inputs-fail-the-same-way-and-neither-stops-the-diagnostics-poll)
+>
+> **Amended 2026-12-01 (ARCH-147, ADR-QD-222, CCR-QD-502).** J4 is restated: a `Starting` poll withholds nothing, so the thunk's rows are shown as they are read
+> ([BEH-QD-851](#beh-qd-851-a-starting-poll-or-one-stopped-before-its-first-sample-does-not-hide-the-questions)); the failure was
+> always stated whether or not the poll had sampled.
 
 ```
 REQUIREMENT: A questions input that throws MUST be stated as `QuestionsView.Failed { reason }`,
@@ -2540,24 +2566,30 @@ a failed questions read leaves the registry's view alone, and the reverse. See a
 Pinned by `packages/devtools/test/model/GatesFeed.test.ts` (T1 a thunk that throws is stated and the cadence keeps reading it;
 T2 one failure is published once and an answer mends it; T3 an answer that throws when compared is stated),
 `packages/devtools/test/model/DockModel.test.ts` (J2 a throwing input is `Failed` while the poll stays `Live`; J4 a `Starting`
-poll withholds the rows but states the failure), `packages/devtools/test/react/QuestionsPanel.thunk.test.tsx` (Q1 to Q5) and
+poll does not withhold the thunk's rows, and a thunk's failure is stated), `packages/devtools/test/react/QuestionsPanel.thunk.test.tsx` (Q1 to Q5) and
 `packages/devtools/test/model/Gates.test.ts`. Specified in ADR-QD-169 (CCR-QD-447, D-01, D-06, D-13).
 
-## BEH-QD-619: The questions store joins three readings, and reads no host code
+## BEH-QD-619: The questions store joins the gates feed's snapshot, and reads no host code
 
 > **Decision:** [ADR-QD-169](../decisions/169-the-questions-panels-two-host-inputs-are-one-feed.md) ·
 > **Scope:** [ADR-QD-162](../decisions/162-gates-are-the-dock-models-eighth-store-and-their-states-are-stated-once.md) ·
 > **Invariant:** [INV-QD-357](../invariants.md#inv-qd-357-one-feed-owns-the-gate-registry-its-subscription-its-failure-state-and-the-questions-input)
+>
+> **Amended 2026-12-01 (ARCH-147, ADR-QD-222, CCR-QD-502).** The store joins one reading, the gates feed's snapshot, and not three: the supplied reading's questions
+> are chosen against the thunk inside the feed, and the poll's status does not reach the store
+> ([BEH-QD-848](#beh-qd-848-the-questions-view-is-decided-by-the-gates-feeds-snapshot-alone),
+> [BEH-QD-849](#beh-qd-849-a-supplied-list-wins-inside-the-gates-feed-and-the-thunk-is-then-neither-read-nor-ticked)). The title and
+> the first requirement are restated; the requirement as it was read "from the feed's snapshot, the supplied reading's questions
+> and the poll's status, on the build and whenever one of the three changes identity".
 >
 > **Restated 2026-11-24 (CCR-QD-471).** One `configure` publishes at most one snapshot, and none when no input moved
 > ([BEH-QD-732](#beh-qd-732-a-configure-in-which-no-input-moved-changes-nothing)); the feed reads the registry on a
 > `configure` that moves an input, or that retries a failed watch, and not on any other. Restated by ADR-QD-192 (CCR-QD-471).
 
 ```
-REQUIREMENT: `DockModel.questions` MUST be joined, purely, from the feed's snapshot, the
-             supplied reading's questions and the poll's status, on the build and whenever
-             one of the three changes identity, and its listeners MUST be registered
-             before any host listener.
+REQUIREMENT: `DockModel.questions` MUST be joined, purely, from the gates feed's snapshot and
+             nothing else, on the build and whenever the feed publishes, and its listeners
+             MUST be registered before any host listener.
 ```
 
 ```
@@ -3003,15 +3035,18 @@ AggregateError holding both"). Specified in ADR-QD-185 (CCR-QD-464).
 > **Scope:** [ADR-QD-047](../decisions/047-a-headless-devtools-model.md) ·
 > **Invariant:** [INV-QD-390](../invariants.md#inv-qd-390-the-dock-models-computed-stores-are-derived-stores-and-their-count-is-stated-once)
 >
-> **Restated 2026-11-25 (CCR-QD-475).** The shown reading is the four fields the poll samples laid under a supplied reading, and it holds no `questions`: the questions store's key reads a supplied list from the supplied reading, so one `configure` that hands a reading with questions publishes the shown reading once and the questions store once, as before ([BEH-QD-754](#beh-qd-754-diagnostics-carries-only-what-the-poll-samples-and-a-supplied-readings-questions-reach-the-docks-join-beside-it)). Restated by ADR-QD-196 (CCR-QD-475).
+> **Amended 2026-12-01 (ARCH-147, ADR-QD-222, CCR-QD-502).** The `questions` store's key is the gates feed's snapshot alone: it holds neither the supplied questions nor the poll's flag,
+> and the supplied list reaches the store through the feed ([BEH-QD-799](#beh-qd-799-the-questions-stores-key-is-the-gates-feeds-snapshot)).
+> The requirement below is restated; it named the key as "the gates feed's snapshot, the supplied questions and whether the poll has not sampled" ([ADR-QD-222](../decisions/222-the-gates-feed-alone-owns-what-has-been-asked.md)).
+>
+> **Restated 2026-11-25 (CCR-QD-475).** The shown reading is the four fields the poll samples laid under a supplied reading, and it holds no `questions`: the questions store's key reads a supplied list from the supplied reading, so one `configure` that hands a reading with questions publishes the shown reading once and the questions store once, as before ([BEH-QD-754](#beh-qd-754-diagnostics-carries-only-what-the-poll-samples-and-a-supplied-readings-questions-reach-the-gates-feed-beside-it)). Restated by ADR-QD-196 (CCR-QD-475).
 >
 > **Restated 2026-11-25 (CCR-QD-477).** The model has five derived stores: `hydration`, the questions tab's hydration block as a view of the shown reading ([BEH-QD-763](#beh-qd-763-the-hydration-store-is-one-moment-keyed-on-the-counts-and-the-unsampled-flag-by-identity)), joins them after `services`, and `configure` gains no step for it.
 
 ```
 REQUIREMENT: The dock model's sightings rail (its key: the shown timeline and the held
              catalogue), shown reading (its key: the diagnostics feed's snapshot and the
-             supplied reading), `questions` (its key: the gates feed's snapshot, the supplied
-             questions and whether the poll has not sampled) and `services` (its key: the
+             supplied reading), `questions` (its key: the gates feed's snapshot) and `services` (its key: the
              wiring, the activity, the call log and whether the poll has not sampled) and `hydration`
              (its key: the reading's hydration counts and whether the poll has not sampled) MUST be
              derived stores, built in that order.
@@ -3326,6 +3361,12 @@ never"). Specified in ADR-QD-192 (CCR-QD-471).
 > **Scope:** [ADR-QD-185](../decisions/185-the-dock-models-computed-stores-are-derived-stores.md) ·
 > **Invariant:** [INV-QD-404](../invariants.md#inv-qd-404-every-input-field-is-compared-or-the-package-does-not-compile)
 >
+> **Amended 2026-12-01 (ARCH-147, ADR-QD-222, CCR-QD-502).** The dock has nine inputs and eleven props: `questionsIntervalMillis` is the ninth
+> ([BEH-QD-850](#beh-qd-850-the-questions-have-their-own-cadence)). `feedInputsOf` no longer carries the diagnostics interval to
+> the gates feed and carries the reading's questions there. The questions store hears 1 notification of a first `configure`
+> whether the poll is still building or has built, because no poll status reaches it; the other stores' counts are
+> unchanged. The counts below are restated; the notes under this one are the text as it was.
+>
 > **Restated 2026-11-24 (ARCH-128, CCR-QD-473).** The explorer and the simulation hear 2 where they heard 3, because the
 > sightings rail is published once for a `configure` that moves the capacity and the catalogue
 > ([BEH-QD-743](#beh-qd-743-the-sightings-rail-is-a-derived-store-so-a-record-moves-its-readers-whatever-a-listener-throws)),
@@ -3337,9 +3378,10 @@ never"). Specified in ADR-QD-192 (CCR-QD-471).
 ```
 REQUIREMENT: `DevtoolsDockProps` MUST be the dock model's inputs, `DockModelInputs`, plus the host's
              own two props, `unknownParents` and `onInvalidate`, and no other type MUST restate the
-             eight inputs.
+             nine inputs.
 REQUIREMENT: The dock's inputs MUST be mapped onto the three feeds' inputs in one place,
-             `feedInputsOf`, which carries the diagnostics options' interval to the gates feed.
+             `feedInputsOf`, which carries `questionsIntervalMillis` and the held reading's
+             questions to the gates feed and the diagnostics options' interval to the poll alone.
 REQUIREMENT: A field added to an input type MUST fail the compile until the one normaliser that
              lists the fields names it.
 REQUIREMENT: A reader subscribed to a bare dock's stores before its first `configure` MUST hear that
@@ -3356,18 +3398,18 @@ is not compared by the dock.
 
 A reader attached to a bare dock before its first `configure` hears what that `configure` publishes, where a dock
 built with its inputs published nothing to anyone. The counts are, in the order timeline, dock, explorer, simulation, roles,
-diagnostics, timeline status, questions, services, hydration and lens: 2, 2, 2, 2, 0, 1, 0, 2, 1, 1 and 0 while the diagnostics layer is
-still building, and a layer that builds at once adds the poll's `Live` publish to the diagnostics, questions, services and
-hydration stores, which hear 2, 3, 2 and 2, while the lens hears none in either case. A React reader never sees them, because the hook configures before it publishes; a headless
+diagnostics, timeline status, questions, services, hydration and lens: 2, 2, 2, 2, 0, 1, 0, 1, 1, 1 and 0 while the diagnostics layer is
+still building, and a layer that builds at once adds the poll's `Live` publish to the diagnostics, services and
+hydration stores, which hear 2, 2 and 2, while the questions store keeps its 1 and the lens hears none in either case. A React reader never sees them, because the hook configures before it publishes; a headless
 host that subscribes first and configures after does, and so configures before it subscribes.
 
 Pinned by `packages/devtools/test/model/ConfigureInputs.tst.ts` (a golden `Required<…>` pin per input type, the dock's
 included with the return types of `completeDockInputs` and `feedInputsOf`, and a record literal missing one field, refused,
-beside its accepted twin), `packages/devtools/test/surface.tst.ts` ("the dock takes eight model inputs and two host props,
+beside its accepted twin), `packages/devtools/test/surface.tst.ts` ("the dock takes nine model inputs and two host props,
 each accepting undefined"), `packages/devtools/test/model/ConfigureRule.test.ts` (CR22, a reader subscribed to each of the eleven stores of
-a bare dock before its first configure hears the counts above, the lens none of them; CR24, a complete dock record maps onto its feeds, the
-diagnostics interval reaching the gates) and gate 14 (`scripts/check-package-install.mjs`), whose packed consumer passes a
-literal of the dock's ten props. Specified in ADR-QD-192 (CCR-QD-471).
+a bare dock before its first configure hears the counts above, the lens none of them; CR24, a complete dock record maps onto its feeds, each
+with its own interval, the questions' reaching the gates and the diagnostics' the poll alone) and gate 14 (`scripts/check-package-install.mjs`), whose packed consumer passes a
+literal of the dock's eleven props. Specified in ADR-QD-192 (CCR-QD-471).
 
 ## BEH-QD-736: The lens is a headless session, and a no-op publishes nothing
 
@@ -3876,27 +3918,31 @@ by identity; FC10, a start after `Off` folds into the empty reading) and
 `packages/devtools/test/model/DiagnosticsFeed.superseded.test.ts` (SR1, only an accepted sample sets the flag).
 Specified in ADR-QD-196 (CCR-QD-475).
 
-## BEH-QD-754: Diagnostics carries only what the poll samples, and a supplied reading's questions reach the dock's join beside it
+## BEH-QD-754: Diagnostics carries only what the poll samples, and a supplied reading's questions reach the gates feed beside it
 
 > **Decision:** [ADR-QD-196](../decisions/196-the-diagnostics-feed-folds-its-reading-as-a-value.md) ·
 > **Scope:** [ADR-QD-169](../decisions/169-the-questions-panels-two-host-inputs-are-one-feed.md) ·
 > **Invariant:** [INV-QD-412](../invariants.md#inv-qd-412-the-public-diagnostics-holds-exactly-the-fields-the-poll-samples)
+>
+> **Amended 2026-12-01 (ARCH-147, ADR-QD-222, CCR-QD-502).** Retitled: a supplied reading's questions reach the gates feed, through `feedInputsOf`, where they win over the
+> thunk ([BEH-QD-849](#beh-qd-849-a-supplied-list-wins-inside-the-gates-feed-and-the-thunk-is-then-neither-read-nor-ticked)), and
+> no longer reach a join of the dock's own. The title was "...reach the dock's join beside it", and the third requirement and the
+> paragraph below are restated ([ADR-QD-222](../decisions/222-the-gates-feed-alone-owns-what-has-been-asked.md)).
 
 ```
 REQUIREMENT: `Diagnostics` MUST hold exactly `wiring`, `activity`, `hydration` and `portCalls`, and a sample the
              poll takes MUST be those four reads and nothing else.
 REQUIREMENT: `mergeReading` MUST NOT carry a supplied reading's `questions`, and the dock's shown reading MUST
              hold no `questions` key.
-REQUIREMENT: A supplied reading's `questions` MUST reach the dock's questions join from the supplied reading, on
+REQUIREMENT: A supplied reading's `questions` MUST reach the gates feed from the supplied reading, on
              the `configure` that hands them: that one `configure` publishes the shown reading once and the
              questions store once, and the store lists the questions.
 REQUIREMENT: `DiagnosticsReading.questions` MUST stay.
 ```
 
 The shown reading's key is the diagnostics feed's snapshot and the supplied reading by identity
-([BEH-QD-699](#beh-qd-699-the-dock-models-five-computed-stores-are-derived-stores)), and the questions join's key is the gates
-feed's snapshot, the supplied questions and whether the poll has not sampled
-([BEH-QD-617](#beh-qd-617-the-questions-are-a-dock-input-read-on-the-diagnostics-cadence)). Neither key mentions the
+([BEH-QD-699](#beh-qd-699-the-dock-models-five-computed-stores-are-derived-stores)), and the questions store's key is the gates
+feed's snapshot alone ([BEH-QD-799](#beh-qd-799-the-questions-stores-key-is-the-gates-feeds-snapshot)). Neither key mentions the
 questions of the merged reading, so the field's absence moves no value the join reads and no moment it reads it. A reading
 taken in another process still brings its own questions in `DiagnosticsReading`. The public type change is **Breaking** for
 `@qadi/devtools`: a host that read `reading.questions` from a feed's snapshot reads the reading it supplied, or the model's
@@ -4640,6 +4686,9 @@ first timeline tab visited). Specified in ADR-QD-201 (CCR-QD-480).
 > **Scope:** [ADR-QD-162](../decisions/162-gates-are-the-dock-models-eighth-store-and-their-states-are-stated-once.md) ·
 > **Invariant:** [INV-QD-430](../invariants.md#inv-qd-430-the-joins-rule-is-stated-once),
 > [INV-QD-343](../invariants.md#inv-qd-343-a-questions-snapshot-pairs-each-asked-question-with-the-guards-asking-it-at-one-moment)
+>
+> **Amended 2026-12-01 (ARCH-147, ADR-QD-222, CCR-QD-502).** The golden table that pins this has 48 cells and no poll axis: the join no longer reads the poll's
+> flag ([ADR-QD-222](../decisions/222-the-gates-feed-alone-owns-what-has-been-asked.md)).
 
 ```
 REQUIREMENT: A registry read of Unwatched MUST give the Absent gates view, the one shared empty list as `instances`, and a
@@ -4657,7 +4706,7 @@ is not an empty list, which would say "asked, and nothing is mounted" about a re
 [BEH-QD-584](#beh-qd-584-the-gate-registry-is-a-model-input-subscribed-for-the-models-scope)).
 
 Pinned by `packages/devtools/test/model/Gates.join.characterisation.test.ts` (every combination of the registry's read, the
-thunk's read, the supplied list and the poll's flag decides the same two views and rows; a registry that is absent or could
+feed's read and the supplied list decides the same two views and rows, 48 cells; a registry that is absent or could
 not be read hands over one shared empty list, and a read registry its own array) and
 `packages/devtools/test/model/Gates.test.ts` (`joinQuestions`: a failed registry's rows make no claim, and so do a failed
 read forged to carry guards, which the types refuse only as a fresh literal). Specified in ADR-QD-205 (CCR-QD-484).
@@ -4668,79 +4717,93 @@ read forged to carry guards, which the types refuse only as a fresh literal). Sp
 > **Scope:** [ADR-QD-169](../decisions/169-the-questions-panels-two-host-inputs-are-one-feed.md) ·
 > **Invariant:** [INV-QD-430](../invariants.md#inv-qd-430-the-joins-rule-is-stated-once),
 > [INV-QD-358](../invariants.md#inv-qd-358-the-questions-panels-two-host-inputs-fail-the-same-way-and-neither-stops-the-diagnostics-poll)
+>
+> **Amended 2026-12-01 (ARCH-147, ADR-QD-222, CCR-QD-502).** The order is the same and is decided in two places: the gates feed chooses between the supplied list and the
+> thunk ([BEH-QD-849](#beh-qd-849-a-supplied-list-wins-inside-the-gates-feed-and-the-thunk-is-then-neither-read-nor-ticked)), and
+> the join turns the feed's read into the view and withholds nothing for the poll. The requirements are restated. The first read
+> "withheld as Unsampled while the poll has not sampled", and "with no thunk, Unsampled while the poll has not sampled and Absent
+> after"; `QuestionsView.Unsampled` and `joinSourcesOf` are deleted ([ADR-QD-222](../decisions/222-the-gates-feed-alone-owns-what-has-been-asked.md)).
 
 ```
-REQUIREMENT: The questions view MUST be decided by the supplied questions when there are any, giving rows or Empty, and
-             otherwise by the thunk's read: its rows or Empty, withheld as Unsampled while the poll has not sampled; its
-             failure, stated whether or not the poll has sampled; and with no thunk, Unsampled while the poll has not sampled
-             and Absent after.
-REQUIREMENT: The thunk's read MUST be consulted only when no questions are supplied, so supplied questions give rows, or Empty
-             for an empty list, whatever the thunk's read was, and a failure of the thunk is then not stated.
+REQUIREMENT: The gates feed MUST read a supplied list as its `asked` whenever one is supplied, and otherwise
+             the thunk's read; the join MUST decide the questions view from that read alone: `Read` gives
+             its rows or Empty, `Failed` states its failure, and `Unhanded` gives Absent, whatever the
+             poll's status.
+REQUIREMENT: The thunk MUST be consulted only when no list is supplied, so a supplied list gives rows,
+             or Empty for an empty list, whatever the thunk would answer, and a failure of the thunk is
+             then not stated.
 REQUIREMENT: The registry's view MUST be independent of the questions' view: a failed questions read MUST leave the registry's
              view alone, and a failed registry read MUST leave the questions' view alone.
 ```
 
-The first clause is the join's own branch on the supplied list, and `joinSourcesOf` only fixes the flag so the store's key
-stays stable. `fromAsked` is the second, a module-scope `Match.type` over the closed `AskedRead` that returns the view
-for a given flag and row builder. Read withholds its rows while unsampled, Unhanded gives Unsampled or Absent, and Failed
-states its reason in both; the three are exclusive variants of one read, so they hold no order among themselves
+The first clause is the feed's own branch on the supplied list, `askedOutcome` in `GatesFeed.ts`. `fromAsked` is the second, a
+module-scope `Match.type` over the closed `AskedRead` that returns the view for a row builder: Read gives its rows or Empty,
+Unhanded gives Absent, and Failed states its reason; the three are exclusive variants of one read, so they hold no order among
+themselves
 ([BEH-QD-618](#beh-qd-618-a-questions-input-that-throws-is-stated-and-the-poll-keeps-running),
-[BEH-QD-619](#beh-qd-619-the-questions-store-joins-three-readings-and-reads-no-host-code)).
+[BEH-QD-619](#beh-qd-619-the-questions-store-joins-the-gates-feeds-snapshot-and-reads-no-host-code)).
 
-Pinned by `packages/devtools/test/model/Gates.join.characterisation.test.ts` (the 96-cell table, one literal expected value per
-combination), `packages/devtools/test/model/Gates.test.ts` (`joinQuestions`, and a failed read) and
+Pinned by `packages/devtools/test/model/Gates.join.characterisation.test.ts` (the 48-cell table, one literal expected value per
+combination), `packages/devtools/test/model/Gates.test.ts` (`joinQuestions`, and a failed read),
+`packages/devtools/test/model/GatesFeed.supplied.test.ts` (the feed's choice between a list and the thunk) and
 `packages/devtools/test/model/DockModel.test.ts` (J2, a questions input that throws is stated as Failed and the poll stays Live;
-J4, a Starting poll withholds the thunk's rows but states its failure; J5, a supplied list wins over the thunk, whose failure is
-then not stated). Specified in ADR-QD-205 (CCR-QD-484).
+J4, a Starting poll does not withhold the thunk's rows, and a thunk's failure is stated; J5, a supplied list wins over the thunk,
+whose failure is then not stated). Specified in ADR-QD-205 (CCR-QD-484) and ADR-QD-222 (CCR-QD-502).
 
 ## BEH-QD-798: A status flip with supplied questions publishes nothing
 
 > **Decision:** [ADR-QD-205](../decisions/205-the-gates-join-reads-the-feeds-closed-unions.md) ·
 > **Scope:** [ADR-QD-185](../decisions/185-the-dock-models-computed-stores-are-derived-stores.md) ·
-> **Invariant:** [INV-QD-429](../invariants.md#inv-qd-429-the-joins-input-cannot-carry-supplied-questions-with-an-unsampled-flag-and-a-registry-read-cannot-carry-guards-with-a-failure),
+> **Invariant:** [INV-QD-429](../invariants.md#inv-qd-429-the-joins-input-cannot-carry-a-supplied-list-beside-the-feeds-snapshot-and-a-registry-read-cannot-carry-guards-with-a-failure),
 > [INV-QD-343](../invariants.md#inv-qd-343-a-questions-snapshot-pairs-each-asked-question-with-the-guards-asking-it-at-one-moment)
+>
+> **Amended 2026-12-01 (ARCH-147, ADR-QD-222, CCR-QD-502).** The second requirement is restated and the case is general now: no poll status moves the questions store, with
+> or without a supplied list ([BEH-QD-852](#beh-qd-852-a-poll-status-change-publishes-nothing-to-the-questions-store)). The
+> requirement as it was read "With nothing supplied, the same flip MUST move the questions store once", and the paragraph below
+> the fence described the unsampled flag in the store's key, which is deleted ([ADR-QD-222](../decisions/222-the-gates-feed-alone-owns-what-has-been-asked.md)).
 
 ```
 REQUIREMENT: With questions supplied, the poll's status going from Starting to Live MUST leave the questions store unheard, and
              its snapshot MUST be the same reference.
-REQUIREMENT: With nothing supplied, the same flip MUST move the questions store once.
+REQUIREMENT: With nothing supplied, the same flip MUST leave the questions store unheard too.
 ```
 
-The poll's lack of a sample matters only when nothing is supplied, so the key of the questions store carries `false` for the
-flag whenever questions are supplied, and a status flip changes nothing the key compares. With nothing supplied the flag is the
-poll's own, and the flip from unsampled to sampled is the one change the store publishes.
+The questions store's only parent is the gates feed, so a flip of the poll's status is not something its key can see, supplied
+questions or not. The supplied row is kept because a list that wins inside the feed is the case that needs no poll at all.
 
-Pinned by `packages/devtools/test/model/DockModel.test.ts` (the row "the poll's status while questions are supplied" of "the
-questions store moves once per key field", which fails when the fold carries the poll's flag with supplied questions; the row
-"the unsampled flag" of the same test, the flip with nothing supplied moving the store once; and M34, a supplied question list
-keeps one snapshot while the poll goes from Starting to Live). Specified in ADR-QD-205 (CCR-QD-484).
+Pinned by `packages/devtools/test/model/DockModel.test.ts` (the quiet rows "the poll's status while questions are supplied" and
+"the poll's status" of "the questions store moves once per key field", and M34, a supplied question list keeps one snapshot
+while the poll goes from Starting to Live). Specified in ADR-QD-205 (CCR-QD-484) and ADR-QD-222 (CCR-QD-502).
 
-## BEH-QD-799: The poll's lack of a sample matters only with nothing supplied, and the questions store's key is the join's input
+## BEH-QD-799: The questions store's key is the gates feed's snapshot
 
 > **Decision:** [ADR-QD-205](../decisions/205-the-gates-join-reads-the-feeds-closed-unions.md) ·
 > **Scope:** [ADR-QD-185](../decisions/185-the-dock-models-computed-stores-are-derived-stores.md) ·
 > **Invariant:** [INV-QD-430](../invariants.md#inv-qd-430-the-joins-rule-is-stated-once),
 > [INV-QD-343](../invariants.md#inv-qd-343-a-questions-snapshot-pairs-each-asked-question-with-the-guards-asking-it-at-one-moment)
+>
+> **Amended 2026-12-01 (ARCH-147, ADR-QD-222, CCR-QD-502).** Retitled and restated. It was "The poll's lack of a sample matters only with nothing supplied, and the questions
+> store's key is the join's input", and it required a fold that gave a supplied list the flag `false` and an absent list the poll's
+> own flag; `joinSourcesOf` and `JoinSources` are deleted, and the poll's lack of a sample matters to no question
+> ([ADR-QD-222](../decisions/222-the-gates-feed-alone-owns-what-has-been-asked.md)).
 
 ```
-REQUIREMENT: The fold MUST give a supplied list the flag `false` whatever the poll's flag is, and an absent list the poll's own
-             flag.
-REQUIREMENT: The questions store's key MUST be the join's input, compared field by field by identity, so a key built from the
-             same snapshot, the same supplied list and the same flag publishes nothing.
+REQUIREMENT: The questions store's key MUST be the gates feed's snapshot, so a key built from the same snapshot
+             publishes nothing.
 REQUIREMENT: The store's compute MUST be the join, and the dock model MUST declare no key type of its own.
 ```
 
-`joinSourcesOf` takes the poll's flag as a boolean, not a status, because a status parameter would make `Gates.ts` import
-`isUnsampled` from the poll's feed, and that import is a cycle. The dock model calls it once, in the store's key, over
-`gatesFeed.getSnapshot()`, the held reading's questions and `isUnsampled` of the shown reading's status. The three unsampled
-predicates stay distinct
-([ADR-QD-198](../decisions/198-the-hydration-block-is-a-model-row.md)): questions are guarded by whether the host supplied them.
+The dock model builds the key by reading `gatesFeed.getSnapshot()` and nothing else: no shown reading, no held list and no poll
+status. The feed has already chosen between a list and the thunk, so the key has nothing left to fold. The three unsampled
+predicates become two, and both stay distinct from the questions
+([ADR-QD-198](../decisions/198-the-hydration-block-is-a-model-row.md)): the services key and the hydration key read the poll's flag,
+and the questions are guarded by whether the host handed any source.
 
-Pinned by `packages/devtools/test/model/Gates.join.characterisation.test.ts` (its adapter builds the input through the fold, the
-dock model's own path, so each of the 96 cells reads the fold's result) and
-`packages/devtools/test/model/DockModel.test.ts` (the store moves once per key field: the registry's read, the supplied list,
-the unsampled flag, and not for the wiring or the poll's status while questions are supplied). Specified in ADR-QD-205
-(CCR-QD-484).
+Pinned by `packages/devtools/test/model/Gates.join.characterisation.test.ts` (its adapter builds a feed with the cell's reads and
+joins its snapshot, so each of the 48 cells reads the feed's own value) and
+`packages/devtools/test/model/DockModel.test.ts` (the store moves once per key field: the registry's read and the supplied list,
+and not for the wiring, the poll's status or the poll's stop before a sample). Specified in ADR-QD-205 (CCR-QD-484) and
+ADR-QD-222 (CCR-QD-502).
 
 ## BEH-QD-800: The gates feed's two reads and its snapshot are declared with the join's vocabulary, and the package root names them unchanged
 
@@ -5032,3 +5095,125 @@ with a reason renders the labelled reason block between the alert and Restart", 
 mount of the same timeline stop announces nothing"), written before the move and held through it, by
 `packages/devtools/test/react/Simulator.broke.test.tsx` (SB1, the box built from the notice props, the feed and the stop), and by
 the compiler through `FEEDS`' mapped key set. Specified in ADR-QD-212 (CCR-QD-491).
+
+## BEH-QD-848: The questions view is decided by the gates feed's snapshot alone
+
+> **Decision:** [ADR-QD-222](../decisions/222-the-gates-feed-alone-owns-what-has-been-asked.md) ·
+> **Scope:** [ADR-QD-205](../decisions/205-the-gates-join-reads-the-feeds-closed-unions.md) ·
+> **Invariant:** [INV-QD-451](../invariants.md#inv-qd-451-the-questions-view-is-a-function-of-the-gates-feeds-snapshot-alone)
+
+```
+REQUIREMENT: `joinQuestions` MUST take the gates feed's `GatesSnapshot` and nothing beside it: no supplied list, no
+             poll status and no interval.
+REQUIREMENT: An `AskedRead` of `Unhanded` MUST give the `Absent` view, a `Read` its rows or `Empty`, and a `Failed` the
+             `Failed` view with its reason, whatever state the diagnostics poll is in.
+```
+
+A questions view the join withheld while the poll had taken no sample was the defect: the gates feed already held the thunk's
+rows, and the Questions tab showed nothing until the poll's first sample, for good when the poll stopped before it. The join
+withholds nothing now, and `QuestionsView.Unsampled` and `joinSourcesOf` are deleted. `QuestionsView.Absent` means that no
+question source was handed, neither a thunk nor a supplied list. The registry half of the join (`fromRegistry`, `askingOf`,
+`instances`) is unchanged ([BEH-QD-796](#beh-qd-796-the-join-reads-the-registrys-read-through-one-matcher-and-a-registry-that-could-not-be-read-makes-no-claim-in-any-row)).
+
+Pinned by `packages/devtools/test/model/Gates.test.ts` (`joinQuestions`, over `feedWith`'s snapshots: "no question source handed reads
+Absent", "an empty list of questions is Empty", "a failed read of the question source is stated with its reason"),
+`packages/devtools/test/model/Gates.join.characterisation.test.ts` (the 48 cells) and
+`packages/devtools/test/model/Gates.tst.ts` ("the join takes the feed's snapshot and nothing beside it", refused beside its
+accepted twin). Specified in ADR-QD-222 (CCR-QD-502).
+
+## BEH-QD-849: A supplied list wins inside the gates feed, and the thunk is then neither read nor ticked
+
+> **Decision:** [ADR-QD-222](../decisions/222-the-gates-feed-alone-owns-what-has-been-asked.md) ·
+> **Scope:** [ADR-QD-169](../decisions/169-the-questions-panels-two-host-inputs-are-one-feed.md) ·
+> **Invariant:** [INV-QD-452](../invariants.md#inv-qd-452-while-a-supplied-list-is-held-no-host-thunk-is-called-and-no-cadence-tick-runs)
+
+```
+REQUIREMENT: While `GatesFeedInputs.supplied` is defined, the feed's `asked` MUST be `AskedRead.Read` of that list, the
+             thunk MUST NOT be called, on `configure` or on the cadence, and the cadence MUST be stopped.
+REQUIREMENT: A `configure` that takes the list away MUST read the thunk in that same `configure`, and restart the cadence as a
+             newly handed thunk does.
+REQUIREMENT: A fresh list equal to the one held MUST be read as the list handed: the supplied branch keeps its previous read
+             only for the same array, and the thunk's branch keeps its `Equal.equals` memo.
+```
+
+The dock maps the held reading's `questions` into `supplied` in `feedInputsOf`, the one place its inputs are mapped. A thunk
+that throws is never called while a list wins, so a failure that could never be shown is not stated. The identity memo is a
+measured choice and not a taste ([ADR-QD-222](../decisions/222-the-gates-feed-alone-owns-what-has-been-asked.md), decision 2):
+with `Equal.equals` on the list the feed's "a fresh list equal to the held one is read as the list handed" fails.
+
+Pinned by `packages/devtools/test/model/GatesFeed.supplied.test.ts` ("a supplied list is the feed's read, and the thunk is
+neither called nor ticked", "a configure that takes the list away reads the thunk in that configure and restarts its cadence",
+"a fresh list equal to the held one is read as the list handed", "while a list is supplied, moving only the thunk or the interval
+calls nothing and publishes nothing", "a supplied list wins over a thunk that throws, and no failure is stated", "a configure that
+hands a thunk publishes once, and that publish already carries the thunk's read") and
+`packages/devtools/test/model/DockModel.questions.test.ts` ("a supplied list wins and the thunk is never called, at configure or
+on the cadence"). Specified in ADR-QD-222 (CCR-QD-502).
+
+## BEH-QD-850: The questions have their own cadence
+
+> **Decision:** [ADR-QD-222](../decisions/222-the-gates-feed-alone-owns-what-has-been-asked.md) ·
+> **Scope:** [ADR-QD-192](../decisions/192-feeds-and-the-dock-model-take-inputs-only-through-configure.md) ·
+> **Invariant:** [INV-QD-357](../invariants.md#inv-qd-357-one-feed-owns-the-gate-registry-its-subscription-its-failure-state-and-the-questions-input)
+
+```
+REQUIREMENT: `DockModelInputs.questionsIntervalMillis`, also a `DevtoolsDockProps` prop, MUST be the cadence at which the
+             gates feed reads the questions thunk, and its default MUST be `DEFAULT_QUESTIONS_INTERVAL_MILLIS`, 2 000 ms.
+REQUIREMENT: `diagnostics.intervalMillis` MUST pace only the diagnostics poll, and MUST NOT reach the gates feed.
+REQUIREMENT: `GatesFeed.ts` MUST NOT import `Diagnostics.ts`.
+```
+
+Diagnostics and questions are two sources with two cadences, where ADR-QD-192 had made the interval one setting that crossed
+from the poll into the feed. The default is today's value with a new owner. This is **Breaking** for `@qadi/devtools`: a host that
+set `diagnostics={{ intervalMillis }}` to pace its thunk sets `questionsIntervalMillis` instead
+([BEH-QD-617](#beh-qd-617-the-questions-are-a-dock-input-read-on-their-own-cadence)).
+
+Pinned by `packages/devtools/test/model/DockModel.test.ts` (J6, the questions input is paced by its own interval, never by the
+diagnostics interval), `packages/devtools/test/model/GatesFeed.test.ts` ("with no interval handed, the cadence is the questions
+default"), `packages/devtools/test/model/ConfigureRule.test.ts` (CR24, a complete dock record maps onto its feeds, each with its
+own interval), `packages/devtools/test/model/ConfigureInputs.tst.ts` and `packages/devtools/test/surface.tst.ts` ("the dock takes
+nine model inputs and two host props, each accepting undefined") and gate 14 (`scripts/check-package-install.mjs`), whose packed
+consumer names the constant and the eleventh prop. Specified in ADR-QD-222 (CCR-QD-502).
+
+## BEH-QD-851: A starting poll, or one stopped before its first sample, does not hide the questions
+
+> **Decision:** [ADR-QD-222](../decisions/222-the-gates-feed-alone-owns-what-has-been-asked.md) ·
+> **Scope:** [ADR-QD-169](../decisions/169-the-questions-panels-two-host-inputs-are-one-feed.md) ·
+> **Invariant:** [INV-QD-451](../invariants.md#inv-qd-451-the-questions-view-is-a-function-of-the-gates-feeds-snapshot-alone)
+
+```
+REQUIREMENT: A thunk's rows MUST be shown while the diagnostics poll is `Starting`, and after it stopped before its first
+             sample.
+REQUIREMENT: With no question source handed, the questions view MUST be `Absent` at once, whatever the poll's state, and the
+             panel MUST show the not-handed copy.
+```
+
+ADR-QD-169 wrote "A poll that stops still shows the questions", and the code did not keep it. The Questions tab's hydration
+block is the other half of the tab and is not part of this: its counts come from the poll, so its `Pending` state before the
+first sample is right ([ADR-QD-198](../decisions/198-the-hydration-block-is-a-model-row.md)).
+
+Pinned by `packages/devtools/test/model/DockModel.questions.test.ts` ("a thunk's rows are shown while the diagnostics poll is
+starting", "a thunk's rows are shown after the diagnostics poll stopped before its first sample", "with no question source
+handed, a starting poll reads as absent"), `packages/devtools/test/model/DockModel.test.ts` (J4, a Starting poll does not withhold
+the thunk's rows, and a thunk's failure is stated; M32 b, with no question source the view is Absent before the poll samples and
+after), `packages/devtools/test/react/QuestionsPanel.feed.characterisation.test.tsx` (cells 3, 5 and 6, whose expected markup the
+owner approved on 2026-12-01) and `packages/devtools/test/react/DiagnosticsScreens.test.tsx` (D5, a poll stopped before any sample
+states the stop and shows the not-handed copy). Specified in ADR-QD-222 (CCR-QD-502).
+
+## BEH-QD-852: A poll status change publishes nothing to the questions store
+
+> **Decision:** [ADR-QD-222](../decisions/222-the-gates-feed-alone-owns-what-has-been-asked.md) ·
+> **Scope:** [ADR-QD-185](../decisions/185-the-dock-models-computed-stores-are-derived-stores.md) ·
+> **Invariant:** [INV-QD-451](../invariants.md#inv-qd-451-the-questions-view-is-a-function-of-the-gates-feeds-snapshot-alone)
+
+```
+REQUIREMENT: The questions store's only parent MUST be the gates feed, so a change of the diagnostics poll's status, a stop
+             before its first sample included, MUST leave the store unheard and its snapshot the same reference.
+```
+
+The store count is [BEH-QD-700](#beh-qd-700-the-dock-models-stores-are-listed-once)'s and is unchanged. The services and hydration
+stores still read the poll's flag and still move with it ([BEH-QD-615](#beh-qd-615-the-services-store-is-one-moment-and-keeps-its-reference-when-nothing-moved),
+[BEH-QD-763](#beh-qd-763-the-hydration-store-is-one-moment-keyed-on-the-counts-and-the-unsampled-flag-by-identity)). A supplied list
+that wins is the same case with a list ([BEH-QD-798](#beh-qd-798-a-status-flip-with-supplied-questions-publishes-nothing)).
+
+Pinned by `packages/devtools/test/model/DockModel.test.ts` (the quiet rows "the poll's status" and "the poll's stop before a
+sample" of "the questions store moves once per key field"). Specified in ADR-QD-222 (CCR-QD-502).
