@@ -15,7 +15,8 @@ import type { GatesFeed } from "../../src/index.ts";
 import type { AskedQuestionLike } from "../../src/model/Gates.ts";
 import { makeGatesFeed } from "../../src/model/GatesFeed.ts";
 import { gatesFeedOf } from "../builtFeeds.ts";
-import { readPolicy, settleTurns } from "../helpers.ts";
+import { makeGateRegistryDouble } from "../gateRegistryDouble.ts";
+import { guard, readPolicy, settleTurns, tick } from "../helpers.ts";
 
 const listen = (feed: GatesFeed) => {
   const seen = { calls: 0 };
@@ -131,5 +132,19 @@ describe("a supplied list wins inside the gates feed", () => {
       feed.configure({ questions: () => [{ policy: readPolicy }] });
 
       assert.deepStrictEqual(told, ["Read"]);
+    }));
+
+  it.effect("a tick that finds the thunk's list unchanged reads no registry and publishes nothing", () =>
+    Effect.gen(function* () {
+      const double = makeGateRegistryDouble([guard("a", readPolicy)]);
+      const feed = yield* gatesFeedOf({ gates: double.registry, questions: () => [{ policy: readPolicy }] });
+      yield* settleTurns;
+      const heard = listen(feed);
+      const reads = double.reads();
+
+      yield* tick;
+
+      assert.strictEqual(double.reads(), reads);
+      assert.strictEqual(heard.calls, 0);
     }));
 });
