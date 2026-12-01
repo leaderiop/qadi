@@ -3,18 +3,18 @@ gsd_state_version: "1.0"
 milestone: v1.14
 milestone_name: Arch Wave 18
 current_phase: 109
-current_phase_name: The gates feed alone owns what has been asked
-status: planning
-stopped_at: v1.14 roadmap created — Phase 109 not started
-last_updated: "2026-12-01T20:39:36.485Z"
+current_phase_name: "The gates feed alone owns \"what has been asked\""
+status: executing
+stopped_at: Completed 109-01-PLAN.md
+last_updated: "2026-12-01T20:59:32.257Z"
 last_activity: 2026-12-01
-last_activity_desc: Milestone v1.14 roadmap created (Phases 109–114)
-state_head: 02d66dc2cbd385f4a83780b9336faa96fea94af5
+last_activity_desc: Phase 109 execution started
+state_head: 97f99aec121e0676ede53b755825d730d8d95e86
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 12
-  completed_plans: 0
+  completed_plans: 1
   percent: 0
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-01)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** v1.14 Arch Wave 18 — roadmap created, Phase 109 next (Phases 109–114, branch `arch-wave-18`)
+**Current focus:** Phase 109 — The gates feed alone owns "what has been asked"
 
 ## Current Position
 
-Phase: 109 (The gates feed alone owns what has been asked) — READY TO EXECUTE
-Plan: —
-Status: Ready to discuss Phase 109
-Last activity: 2026-12-01 — Milestone v1.14 roadmap created (Phases 109–114)
+Phase: 109 (The gates feed alone owns "what has been asked") — EXECUTING
+Plan: 2 of 12
+Status: Ready to execute
+Last activity: 2026-12-01 — Phase 109 execution started
 
 
 ## Performance Metrics
@@ -931,6 +931,7 @@ Last activity: 2026-12-01 — Milestone v1.14 roadmap created (Phases 109–114)
 | Phase QD-108 P10 | 15 min | 2 tasks | 1 files |
 | Phase QD-108 P11 | 55 min | 3 tasks | 6 files |
 | Phase QD-108 P12 | 30 min | 3 tasks | 3 files |
+| Phase 109 P01 | 25min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -1671,6 +1672,7 @@ Last activity: 2026-12-01 — Milestone v1.14 roadmap created (Phases 109–114)
 - [Phase QD-108]: ADR-QD-221 revised once more (1.1): planning-local markers removed, Related links to BEH-QD-847 and INV-QD-450; no decision changed
 - [Phase QD-108]: 108-11: Orchestrator decision (autonomous run): change-code for the three PortKey.ts mutants that no input could tell from the code; toLength keeps a '|| 0' NaN floor because a NaN length would poison the slot tally
 - [Phase QD-108]: 108-12: the close paragraph states the three mutants first argued equivalent were removed by changing the code, so the phase holds no argued equivalent
+- [Phase 109]: Coverage is taken by path filter because vitest 5.1.0 instruments nothing under --project
 
 ### Pending Todos
 
@@ -1779,8 +1781,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-01
-Stopped at: v1.14 roadmap created — Phase 109 not started
+Last session: 2026-12-01T20:59:32.214Z
+Stopped at: Completed 109-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
