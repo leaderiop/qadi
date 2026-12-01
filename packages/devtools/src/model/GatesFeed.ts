@@ -40,10 +40,18 @@ import {
 } from "./Gates.ts";
 import { makeSupersedingRun } from "./SupersedingRun.ts";
 
-/** What a host hands over: a registry to watch and a thunk to read, both its own. */
+/** What a host hands over: a registry to watch, and questions either as a list or as a thunk to read. */
 export interface GatesFeedInputs {
   readonly gates?: GateRegistryLike | undefined;
   readonly questions?: (() => ReadonlyArray<AskedQuestionLike>) | undefined;
+  /**
+   * Questions asked elsewhere, usually a reading's.
+   *
+   * They win over `questions`, whose thunk is then neither read nor ticked: a list that is
+   * handed leaves nothing to poll. The list is kept by identity, since the host's own array is
+   * what the join shows.
+   */
+  readonly supplied?: ReadonlyArray<AskedQuestionLike> | undefined;
   /** The thunk's cadence. Defaults to `DEFAULT_DIAGNOSTICS_INTERVAL_MILLIS`. */
   readonly intervalMillis?: number | undefined;
 }
@@ -58,6 +66,7 @@ export interface GatesFeedInputs {
 export const completeGatesInputs = (inputs: GatesFeedInputs): Required<GatesFeedInputs> => ({
   gates: inputs.gates,
   questions: inputs.questions,
+  supplied: inputs.supplied,
   intervalMillis: inputs.intervalMillis,
 });
 
@@ -193,7 +202,15 @@ export const makeGatesFeed = Effect.fn("qadi.devtools.makeGatesFeed")(function* 
   };
 
   const askedOutcome = (previous: AskedRead): Result.Result<AskedRead, Stated> => {
-    const thunk = inputs.held().questions;
+    const { supplied, questions: thunk } = inputs.held();
+    if (supplied !== undefined) {
+      // The list is the host's own value and the join shows the array it was handed, so only the same array keeps the read.
+      return Result.succeed(
+        AskedRead.$is("Read")(previous) && previous.questions === supplied
+          ? previous
+          : AskedRead.Read({ questions: supplied }),
+      );
+    }
     if (thunk === undefined) return Result.succeed(UNHANDED);
     try {
       const questions = thunk();
@@ -260,7 +277,8 @@ export const makeGatesFeed = Effect.fn("qadi.devtools.makeGatesFeed")(function* 
 
   const cadence = () => {
     const now = inputs.held();
-    if (now.questions === undefined) {
+    // A supplied list leaves nothing to poll.
+    if (now.supplied !== undefined || now.questions === undefined) {
       runs.stop();
       return;
     }
@@ -290,7 +308,11 @@ export const makeGatesFeed = Effect.fn("qadi.devtools.makeGatesFeed")(function* 
         watch(registryNow);
       }
       let asked = store.getSnapshot().asked;
-      if (wanted.questions !== before.questions || wanted.intervalMillis !== before.intervalMillis) {
+      if (
+        wanted.questions !== before.questions ||
+        wanted.supplied !== before.supplied ||
+        wanted.intervalMillis !== before.intervalMillis
+      ) {
         asked = readAsked();
         cadence();
       }

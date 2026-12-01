@@ -47,8 +47,7 @@ describe("a supplied list wins inside the gates feed", () => {
     Effect.gen(function* () {
       const asked = counting();
       const list: ReadonlyArray<AskedQuestionLike> = [{ policy: readPolicy }];
-      const inputs = { questions: asked.thunk, supplied: list };
-      const feed = yield* gatesFeedOf(inputs);
+      const feed = yield* gatesFeedOf({ questions: asked.thunk, supplied: list });
 
       assert.isTrue(AskedRead.$is("Read")(feed.getSnapshot().asked));
       assert.strictEqual(questionsOf(feed), list);
@@ -64,8 +63,7 @@ describe("a supplied list wins inside the gates feed", () => {
     Effect.gen(function* () {
       const asked = counting();
       const list: ReadonlyArray<AskedQuestionLike> = [{ policy: readPolicy }];
-      const inputs = { questions: asked.thunk, supplied: list };
-      const feed = yield* gatesFeedOf(inputs);
+      const feed = yield* gatesFeedOf({ questions: asked.thunk, supplied: list });
       assert.strictEqual(asked.seen.calls, 0);
 
       feed.configure({ questions: asked.thunk });
@@ -82,12 +80,10 @@ describe("a supplied list wins inside the gates feed", () => {
       const first: ReadonlyArray<AskedQuestionLike> = [{ policy: readPolicy }];
       const second: ReadonlyArray<AskedQuestionLike> = [{ policy: readPolicy }];
       const asked = counting();
-      const held = { questions: asked.thunk, supplied: first };
-      const feed = yield* gatesFeedOf(held);
+      const feed = yield* gatesFeedOf({ questions: asked.thunk, supplied: first });
       const heard = listen(feed);
 
-      const next = { questions: asked.thunk, supplied: second };
-      feed.configure(next);
+      feed.configure({ questions: asked.thunk, supplied: second });
 
       assert.strictEqual(heard.calls, 1);
       assert.strictEqual(questionsOf(feed), second);
@@ -98,14 +94,11 @@ describe("a supplied list wins inside the gates feed", () => {
       const one = counting();
       const two = counting();
       const list: ReadonlyArray<AskedQuestionLike> = [{ policy: readPolicy }];
-      const held = { questions: one.thunk, supplied: list };
-      const feed = yield* gatesFeedOf(held);
+      const feed = yield* gatesFeedOf({ questions: one.thunk, supplied: list });
       const heard = listen(feed);
 
-      const movedThunk = { questions: two.thunk, supplied: list };
-      feed.configure(movedThunk);
-      const movedInterval = { questions: two.thunk, supplied: list, intervalMillis: 500 };
-      feed.configure(movedInterval);
+      feed.configure({ questions: two.thunk, supplied: list });
+      feed.configure({ questions: two.thunk, supplied: list, intervalMillis: 500 });
 
       assert.strictEqual(one.seen.calls, 0);
       assert.strictEqual(two.seen.calls, 0);
@@ -115,13 +108,12 @@ describe("a supplied list wins inside the gates feed", () => {
   it.effect("a supplied list wins over a thunk that throws, and no failure is stated", () =>
     Effect.gen(function* () {
       const list: ReadonlyArray<AskedQuestionLike> = [{ policy: readPolicy }];
-      const inputs = {
+      const feed = yield* gatesFeedOf({
         questions: (): ReadonlyArray<AskedQuestionLike> => {
           throw new Error("questions down");
         },
         supplied: list,
-      };
-      const feed = yield* gatesFeedOf(inputs);
+      });
 
       const { asked } = feed.getSnapshot();
       assert.isFalse(AskedRead.$is("Failed")(asked));

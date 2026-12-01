@@ -451,7 +451,7 @@ describe("the gates feed", () => {
     }),
   );
 
-  it.effect("CR12 an omitted questions thunk and interval and ones holding undefined are one input: nothing is read and nothing is published", () =>
+  it.effect("CR12 an omitted questions thunk, supplied list and interval and ones holding undefined are one input: nothing is read and nothing is published", () =>
     Effect.gen(function* () {
       const double = makeGateRegistryDouble([guard("a", readPolicy)]);
       const feed = yield* gatesFeedOf({ gates: double.registry });
@@ -460,7 +460,7 @@ describe("the gates feed", () => {
       const snapshot = feed.getSnapshot();
       const reads = double.reads();
 
-      feed.configure({ gates: double.registry, questions: undefined, intervalMillis: undefined });
+      feed.configure({ gates: double.registry, questions: undefined, supplied: undefined, intervalMillis: undefined });
       yield* settleTurns;
 
       assert.strictEqual(double.reads(), reads);
@@ -499,6 +499,7 @@ describe("the gates feed", () => {
     readonly reads: number;
     readonly thunk: number;
     readonly asked: string;
+    readonly questions: ReadonlyArray<AskedQuestionLike> | undefined;
     readonly registry: string;
   }
   type GatesMover = Mover<GatesFeedInputs, GatesFeed, GatesObserved>;
@@ -514,13 +515,17 @@ describe("the gates feed", () => {
       return {
         held,
         moved: { ...held, ...move(probe) },
-        read: (feed: GatesFeed): GatesObserved => ({
-          subscriptions: probe.first.subscriptions() + probe.second.subscriptions(),
-          reads: probe.first.reads() + probe.second.reads(),
-          thunk: probe.calls.count,
-          asked: feed.getSnapshot().asked._tag,
-          registry: feed.getSnapshot().registry._tag,
-        }),
+        read: (feed: GatesFeed): GatesObserved => {
+          const { asked, registry } = feed.getSnapshot();
+          return {
+            subscriptions: probe.first.subscriptions() + probe.second.subscriptions(),
+            reads: probe.first.reads() + probe.second.reads(),
+            thunk: probe.calls.count,
+            asked: asked._tag,
+            questions: AskedRead.$is("Read")(asked) ? asked.questions : undefined,
+            registry: registry._tag,
+          };
+        },
       };
     };
 
@@ -532,6 +537,11 @@ describe("the gates feed", () => {
     questions: {
       pair: gatesPair((probe) => ({ questions: probe.questions() })),
       reacted: (before, after) => after.thunk === before.thunk + 1,
+    },
+    supplied: {
+      pair: gatesPair(() => ({ supplied: [{ policy: readPolicy }] })),
+      reacted: (before, after) =>
+        after.thunk === before.thunk && after.questions !== before.questions && after.questions?.length === 1,
     },
     intervalMillis: {
       pair: gatesPair(() => ({ intervalMillis: 7_000 })),
@@ -941,17 +951,19 @@ describe("the dock model", () => {
       const { source } = counted([record("a", 100)]);
       const layer = Layer.effectDiscard(Effect.never);
       const gates = probe.registry;
+      const list: ReadonlyArray<AskedQuestionLike> = [{ policy: readPolicy }];
 
       const on = feedInputsOf(
         completeDockInputs({ capacity: 50, source, gates, questions, diagnostics: { layer, intervalMillis: 250 } }),
       );
       assert.deepStrictEqual(on.timeline, { capacity: 50, source });
-      assert.deepStrictEqual(on.gates, { gates, questions, intervalMillis: 250 });
+      assert.deepStrictEqual(on.gates, { gates, questions, supplied: undefined, intervalMillis: 250 });
+      assert.strictEqual(feedInputsOf(completeDockInputs({ reading: { questions: list } })).gates.supplied, list);
       assert.deepStrictEqual(on.diagnostics, { layer, intervalMillis: 250 });
 
       const off = feedInputsOf(completeDockInputs({ source, gates, questions }));
       assert.deepStrictEqual(off.timeline, { capacity: DEFAULT_TIMELINE_CAPACITY, source });
-      assert.deepStrictEqual(off.gates, { gates, questions, intervalMillis: undefined });
+      assert.deepStrictEqual(off.gates, { gates, questions, supplied: undefined, intervalMillis: undefined });
       assert.isUndefined(off.diagnostics);
     }),
   );

@@ -42,6 +42,7 @@ type DiagnosticsRecord = {
 type GatesRecord = {
   readonly gates: GateRegistryLike | undefined;
   readonly questions: (() => ReadonlyArray<AskedQuestionLike>) | undefined;
+  readonly supplied: ReadonlyArray<AskedQuestionLike> | undefined;
   readonly intervalMillis: number | undefined;
 };
 
@@ -69,15 +70,20 @@ test("a diagnostics feed compares a layer, a collector and an interval, each pre
   expect(missing).type.toBe<Required<DiagnosticsOptions>>();
 });
 
-test("a gates feed compares a registry, a thunk and an interval, each present and possibly undefined", () => {
+test("a gates feed compares a registry, a thunk, a supplied list and an interval, each present and possibly undefined", () => {
   expect<Required<GatesFeedInputs>>().type.toBe<GatesRecord>();
   expect<ReturnType<typeof completeGatesInputs>>().type.toBe<GatesRecord>();
 
-  const whole: Required<GatesFeedInputs> = { gates: undefined, questions: undefined, intervalMillis: undefined };
+  const whole: Required<GatesFeedInputs> = {
+    gates: undefined,
+    questions: undefined,
+    supplied: undefined,
+    intervalMillis: undefined,
+  };
   expect(whole).type.toBe<Required<GatesFeedInputs>>();
 
   // @ts-expect-error is missing in type
-  const missing: Required<GatesFeedInputs> = { gates: undefined, questions: undefined };
+  const missing: Required<GatesFeedInputs> = { gates: undefined, questions: undefined, supplied: undefined };
   expect(missing).type.toBe<Required<GatesFeedInputs>>();
 });
 

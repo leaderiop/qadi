@@ -201,13 +201,15 @@ interface FeedInputs {
  * Maps the dock's inputs onto its three feeds, the one place this is written.
  *
  * The poll's interval is one setting: the diagnostics own it, and the gates read their thunk on the
- * same cadence, so it crosses from one record to the other here and nowhere else (ADR-QD-192).
+ * same cadence, so it crosses from one record to the other here and nowhere else (ADR-QD-192). The
+ * reading's questions reach the gates feed here and win there over the `questions` thunk.
  */
 export const feedInputsOf = (inputs: Required<DockModelInputs>): FeedInputs => ({
   timeline: { capacity: inputs.capacity, source: inputs.source },
   gates: {
     gates: inputs.gates,
     questions: inputs.questions,
+    supplied: inputs.reading?.questions,
     intervalMillis: inputs.diagnostics?.intervalMillis,
   },
   diagnostics: inputs.diagnostics,
