@@ -915,7 +915,7 @@ The decision is [ADR-QD-168](https://github.com/leaderiop/qadi/blob/main/spec/de
 
 Two public breaks, one per package, and both move the same field. The Questions tab reads two things a host hands the dock, a registry of live guards (`gates`) and the questions asked (`questions`), and `questions` used to travel inside the diagnostics options where `gates` did not. It is now the dock's own input, beside `gates`.
 
-`@qadi/devtools`: `questions` is no longer a field of `DiagnosticsDockOptions`, the type of the dock's `diagnostics` prop and of `useDiagnostics`'s options, or of `DiagnosticsOptions`, which `runDiagnostics` takes. It is `DevtoolsDock`'s own `questions` prop, read on the diagnostics cadence. A host that wrote `diagnostics={{ layer, collector, questions }}` writes `diagnostics={{ layer, collector }}` and `questions={…}`, the same function in the new place.
+`@qadi/devtools`: `questions` is no longer a field of `DiagnosticsDockOptions`, the type of the dock's `diagnostics` prop and of `useDiagnostics`'s options, or of `DiagnosticsOptions`, which `runDiagnostics` takes. It is `DevtoolsDock`'s own `questions` prop, read on its own cadence (the last 0.13 section, on `questionsIntervalMillis`, says which). A host that wrote `diagnostics={{ layer, collector, questions }}` writes `diagnostics={{ layer, collector }}` and `questions={…}`, the same function in the new place.
 
 `@qadi/react`: `useDevtoolsFeed()` returns `questions` (`atoms.asked`) beside `gates` and `onInvalidate`, and its `diagnostics` is your extras plus `layer` only. Code that read `feed.diagnostics.questions` reads `feed.questions`. A host that spreads the feed, `<DevtoolsDock {...feed} />`, needs no edit, and setting `layer` or `questions` in the extras is still a compile error.
 
@@ -1810,3 +1810,41 @@ export const sentence = (refusal: KeyRefusal): string => describeKeyRefusal(refu
 ```
 
 The decision is [ADR-QD-221](https://github.com/leaderiop/qadi/blob/main/spec/decisions/221-a-port-request-key-walks-under-a-budget.md).
+
+## 0.13: the questions have their own cadence, and a stopped poll no longer hides them
+
+The Questions tab reads two sources with two cadences. The diagnostics poll samples wiring, activity, hydration and port calls; the questions come from the thunk a host hands the dock as `questions`, which has no change signal and so is read on a schedule. Until now the dock read that thunk on the poll's schedule, so `diagnostics.intervalMillis` paced both. It now has its own: the dock's `questionsIntervalMillis`, which defaults to `DEFAULT_QUESTIONS_INTERVAL_MILLIS`, two seconds. `diagnostics.intervalMillis` paces only the poll.
+
+A host that set `diagnostics.intervalMillis` to pace its questions sets `questionsIntervalMillis` instead. A host that set it to pace the poll changes nothing, and its questions are read every two seconds. Before:
+
+```tsx
+import { DevtoolsDock } from "@qadi/devtools/react";
+
+declare const asked: () => ReadonlyArray<{ readonly policy: import("@qadi/core").Policy }>;
+
+export const Dock = () => (
+  <DevtoolsDock diagnostics={{ intervalMillis: 500 }} questions={asked} />
+);
+```
+
+After:
+
+```tsx
+import { DevtoolsDock } from "@qadi/devtools/react";
+
+declare const asked: () => ReadonlyArray<{ readonly policy: import("@qadi/core").Policy }>;
+
+export const Dock = () => (
+  <DevtoolsDock
+    diagnostics={{ intervalMillis: 500 }}
+    questions={asked}
+    questionsIntervalMillis={500}
+  />
+);
+```
+
+One behaviour is fixed by the move. The Questions tab showed nothing while the diagnostics poll was starting, and nothing after the poll stopped before its first sample, because the questions rode on the poll's reading. They are now read by the gates feed alone, so the tab lists them whether or not the poll has sampled.
+
+Two names are added, and neither breaks a caller. `GatesFeedInputs.supplied` is a list of questions asked elsewhere that wins over `questions`, whose thunk is then neither read nor ticked. `DEFAULT_QUESTIONS_INTERVAL_MILLIS` is the default cadence, exported from `@qadi/devtools`. `DiagnosticsReading.questions` still wins, as before, and now inside the gates feed: the dock hands that list over as `supplied`, and the thunk is then not read.
+
+The decision is [ADR-QD-222](https://github.com/leaderiop/qadi/blob/main/spec/decisions/222-the-gates-feed-alone-owns-what-has-been-asked.md).

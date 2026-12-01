@@ -170,8 +170,9 @@ reading keeps its identity while nothing changed, so the dock does not re-render
 on every tick, and a layer that fails to build is stated on the Services panel,
 with the other reads carrying on. Gates are not sampled: the dock subscribes to
 the registry the feed hands it, for as long as the dock is mounted, and pairs each
-asked question with the guards asking it at one moment. The questions are read on
-the diagnostics cadence, as the dock's own `questions` prop beside `gates`: one
+asked question with the guards asking it at one moment. The questions are the
+dock's own `questions` prop beside `gates`, read on their own cadence
+(`questionsIntervalMillis`, two seconds by default): one
 that throws is stated in the React panel without stopping the samples.
 
 While the first sample is pending, the Services and React screens say so. If the
@@ -192,7 +193,8 @@ first four it carries wins over the sampled one and a field it omits falls
 through to the sample, so a dock can sample this process's activity and show
 another process's wiring. Its `wiring` is a `WiringRead`, so it can state a failed
 read as well as a report. Its `questions` are the questions the dock lists, and
-win over the dock's `questions` input.
+win over the dock's `questions` input, which the dock then does not read.
+The Questions tab shows the questions whether or not the poll has sampled.
 
 **A host reading the diagnostics itself** takes the same options with
 `useDiagnostics`, which returns `{ status, reading }` from the same feed the dock
