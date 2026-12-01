@@ -8,6 +8,7 @@
  * hands one publishes once and that publish already carries the read.
  */
 import { assert, describe, it } from "@effect/vitest";
+import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as TestClock from "effect/testing/TestClock";
 import { AskedRead } from "../../src/index.ts";
@@ -146,5 +147,41 @@ describe("a supplied list wins inside the gates feed", () => {
 
       assert.strictEqual(double.reads(), reads);
       assert.strictEqual(heard.calls, 0);
+    }));
+
+  it.effect("a supplied list leaves no pending sleep, built with it or configured to it, and the thunk beside it stays uncalled", () =>
+    Effect.gen(function* () {
+      const clock = yield* Clock.Clock;
+      const pending = { n: 0 };
+      // The test clock, counting the sleeps still waiting: a stopped cadence is a sleep that is gone.
+      const counted: Clock.Clock = {
+        ...clock,
+        sleep: (duration) =>
+          Effect.suspend(() => {
+            pending.n += 1;
+            return clock.sleep(duration).pipe(
+              Effect.ensuring(
+                Effect.sync(() => {
+                  pending.n -= 1;
+                }),
+              ),
+            );
+          }),
+      };
+      yield* Effect.gen(function* () {
+        const list: ReadonlyArray<AskedQuestionLike> = [{ policy: readPolicy }];
+        const asked = counting();
+        const supplied = yield* gatesFeedOf({ questions: asked.thunk, supplied: list });
+        yield* settleTurns;
+        assert.strictEqual(pending.n, 0);
+
+        const polled = yield* gatesFeedOf({ questions: asked.thunk });
+        yield* settleTurns;
+        assert.strictEqual(pending.n, 1);
+        polled.configure({ questions: asked.thunk, supplied: list });
+        yield* settleTurns;
+        assert.strictEqual(pending.n, 0);
+        assert.strictEqual(supplied.getSnapshot().asked._tag, "Read");
+      }).pipe(Effect.provideService(Clock.Clock, counted));
     }));
 });
