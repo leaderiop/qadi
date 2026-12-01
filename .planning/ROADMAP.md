@@ -583,7 +583,7 @@ Order: the gates feed (109), the audit store call (110), the leaf judgement (111
   4. ADR-QD-222 records the phase (or ADR-QD-169 is amended and 222 named unused in CCR-QD-502), ADR-QD-205 and ADR-QD-198 are amended, the affected BEH/INV entries, overview rows and named-barrel groups move with it, and `pnpm circular` stays clean (GOWN-04).
 
 **Planning notes**: Plan 1 is the base: the RED test and the approved characterisation amendments (panel cells 3, 5 and 6, two `ConfigureFirstRender` lines, the join golden's poll axis), with the approval recorded, and the Stryker base of the touched model files. The discuss step decides the grey areas above. Constraints that are findings: v1.12's Phase 92 recorded that `Gates.ts` importing `GatesFeed.ts` closes a cycle even as `import type`, so any new home for the read state is checked with `pnpm circular` before the move; ADR-QD-205's unsampled member and ADR-QD-198's "three predicates stay distinct" are amended, not silently contradicted; the Questions tests lose their diagnostics double, so deleting it is part of the proof. Stryker: `stryker.devtools.mjs` measures `Gates.ts` and `DockModel.ts`; a changed or new module with no base is held to no `Survived` and no `NoCoverage`.
-**Plans**: 9/12 plans executed
+**Plans**: 10/12 plans executed
 
 Plans:
 **Wave 1**
@@ -614,7 +614,7 @@ Plans:
 - [x] 109-09-PLAN.md — ADR-QD-222, the amendments of ADR-QD-169, 192, 198 and 205, and the CCR-QD-502 row
 
 **Wave 10** *(blocked on Wave 9 completion)*
-- [ ] 109-10-PLAN.md — BEH-QD-848..852, INV-QD-451..452, the restated entries, traceability and overview rows
+- [x] 109-10-PLAN.md — BEH-QD-848..852, INV-QD-451..452, the restated entries, traceability and overview rows
 
 **Wave 11** *(blocked on Wave 10 completion)*
 - [ ] 109-11-PLAN.md — the mutation, coverage and surface closes
@@ -741,7 +741,7 @@ Phases execute in numeric order: 109 → 110 → 111 → 112 → 113 → 114
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 109. The gates feed alone owns "what has been asked" | 9/12 | In Progress | - |
+| 109. The gates feed alone owns "what has been asked" | 10/12 | In Progress | - |
 | 110. One guarded store call for the audit sink | 0/TBD | Not started | - |
 | 111. A leaf's judgement, stated once for both interpreters | 0/TBD | Not started | - |
 | 112. The hydration planner returns seeds; it doesn't plant them | 0/TBD | Not started | - |
