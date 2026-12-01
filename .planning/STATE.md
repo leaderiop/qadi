@@ -5,16 +5,16 @@ milestone_name: Arch Wave 18
 current_phase: 109
 current_phase_name: "The gates feed alone owns \"what has been asked\""
 status: executing
-stopped_at: Completed 109-03-PLAN.md
-last_updated: "2026-12-01T21:12:35.908Z"
+stopped_at: Completed 109-04-PLAN.md
+last_updated: "2026-12-01T21:18:37.427Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 109 execution started
-state_head: 830447c8fc0dc2a7d275337eccaef6fb7f884cb6
+state_head: fb412225f18f964e94ceb478fc68e71a6eee9462
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 12
-  completed_plans: 3
+  completed_plans: 4
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-01)
 ## Current Position
 
 Phase: 109 (The gates feed alone owns "what has been asked") — EXECUTING
-Plan: 4 of 12
+Plan: 5 of 12
 Status: Ready to execute
 Last activity: 2026-12-01 — Phase 109 execution started
 
@@ -934,6 +934,7 @@ Last activity: 2026-12-01 — Phase 109 execution started
 | Phase 109 P01 | 25min | 2 tasks | 5 files |
 | Phase QD-109 P02 | 30min | 2 tasks | 6 files |
 | Phase 109 P03 | 40min | 3 tasks | 3 files |
+| Phase 109 P04 | 25min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -1676,6 +1677,7 @@ Last activity: 2026-12-01 — Phase 109 execution started
 - [Phase QD-108]: 108-12: the close paragraph states the three mutants first argued equivalent were removed by changing the code, so the phase holds no argued equivalent
 - [Phase 109]: Coverage is taken by path filter because vitest 5.1.0 instruments nothing under --project
 - [Phase 109]: Plan 03: the owner approved the three uncovered characterisation moves on 2026-12-01 (Approve all); STARTING lines become questions=Rows, panel golden unsampled cell becomes Absent, D5 shows the not-handed copy
+- [Phase 109]: 109-04: the supplied branch keeps the previous Read by array identity, not Equal.equals (D-06 deviation; measured at the dock in 109-05)
 
 ### Pending Todos
 
@@ -1784,8 +1786,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-01T21:12:35.642Z
-Stopped at: Completed 109-03-PLAN.md
+Last session: 2026-12-01T21:18:37.336Z
+Stopped at: Completed 109-04-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
