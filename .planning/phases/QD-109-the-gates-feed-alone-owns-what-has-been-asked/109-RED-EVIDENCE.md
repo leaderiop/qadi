@@ -236,3 +236,62 @@ Each run alone, then reverted with `git checkout -- packages/devtools/src/model/
 ### The D-06 deviation
 
 D-06 words the supplied branch's memo as `Equal.equals`; the tracer keeps the previous `Read` only when it already holds the same array (identity). The dock's join reads the supplied list by identity today, and D-17 forbids moving any other characterisation value, so a fresh equal list has to publish a `Read` of the list handed, as the base showed it. The Equal-memo scratch above fails a pinned row, so the choice is seen, not argued. Plan 109-05 measures the dock-level consequence when the join reads the feed alone. The thunk branch keeps its `Equal.equals` memo unchanged.
+
+## Plan 05: the join reads the feed alone
+
+Commit 43738fec (`refactor(109-05): the questions view is decided by the gates feed alone`). Run alone, stdin closed, `reports/109-05.json`: 2193 tests, 1 failed, and the 1 is `DockModel.test.ts` J6 (plan 109-07's), no file failed to load. `pnpm test:tstyche` (90 files, 508 tests passed, 2 skipped), `pnpm typecheck`, `pnpm lint` and `109-characterisation-audit.mjs` exit 0; the audit prints `ok` for the feed panel, the panel golden, ConfigureFirstRender, the lens questions file and the join golden, and `unchanged` for the other 12. `git diff` of the join golden shows no added or removed `expected:` line.
+
+### RED to green
+
+| File | Title | Plan 02 base | Now |
+| ---- | ----- | ------------ | --- |
+| `DockModel.questions.test.ts` | a thunk's rows are shown while the diagnostics poll is starting | red | green |
+| `DockModel.questions.test.ts` | a thunk's rows are shown after the diagnostics poll stopped before its first sample | red | green |
+| `DockModel.questions.test.ts` | with no question source handed, a starting poll reads as absent | red | green |
+| `DockModel.questions.test.ts` | a supplied list wins and the thunk is never called, at configure or on the cadence | red | green (since plan 04) |
+| `DockModel.test.ts` | the questions store moves once per key field (quiet rows "the poll's status", "the poll's stop before a sample") | red | green |
+| `DockModel.test.ts` | J6: the questions input is paced by its own interval, never by the diagnostics interval | red | red (plan 109-07) |
+
+### Scratch variants
+
+Each run alone, then reverted with `git checkout -- <file>`; `git diff --quiet -- packages` exits 0 after each.
+
+| Scratch | Edit | Expected | Observed | Verdict |
+| ------- | ---- | -------- | -------- | ------- |
+| Two parents | `DockModel.ts`: the questions store takes `parents: [gatesFeed, shownReading]`, key `() => ({ feed: gatesFeed.getSnapshot(), status: shownReading.getSnapshot().status })`, `compute: (k) => joinQuestions(k.feed)`; run `DockModel.test.ts`, `DockModel.questions.test.ts`, `ConfigureRule.test.ts` | "the questions store moves once per key field" fails on a quiet status row | 4 failed: CR22, M34, "the questions store moves once per key field", J6. The table test stops at its first failing quiet row, which is "the poll's status while questions are supplied": `AssertionError: a status flip with supplied questions keeps the snapshot: expected { gates: { _tag: 'Absent' }, …(2) } to equal { gates: { _tag: 'Absent' }, …(2) }`. A scratch copy of `DockModel.test.ts` (deleted, never committed) whose table ran only the row "the poll's status" fails too: `AssertionError: a status flip with a thunk keeps the snapshot: expected { gates: { _tag: 'Absent' }, …(2) } to equal { gates: { _tag: 'Absent' }, …(2) }` | the single parent is load-bearing; the poll's status moves the store the moment it is a parent |
+| Equal memo | `GatesFeed.ts` supplied branch: `previous.questions === supplied` replaced by `Equal.equals(previous.questions, supplied)`; run `DockModel.characterisation.test.ts`, `DockModel.test.ts`, `QuestionsPanel.feed.characterisation.test.tsx`, `GatesFeed.supplied.test.ts`, `DockModel.questions.test.ts`, `ConfigureRule.test.ts` | a row that re-supplies an equal fresh list names the held array, not the one handed | 3 failed: `GatesFeed.supplied.test.ts` "a fresh list equal to the held one is read as the list handed" (`expected +0 to equal 1`); `DockModel.characterisation.test.ts` "a guard, two moving configures and a repeat notify the stores in one fixed order" (`expected [ 'questions', 'services', …(2) ] to deeply equal [ 'questions', 'services', …(3) ]`: the repeat configure publishes nothing to the questions store); J6 as before. No feed panel cell moved | the identity memo is held at the dock by one characterisation row as well as by the feed's own test, which is what D-17's "no other characterisation value moves" needs |
+
+### The inventory of moved expectations
+
+Every row is the working-tree change of commit 43738fec outside the join golden's `TABLE`.
+
+| File | Test or key | Before | After | Covered by |
+| ---- | ----------- | ------ | ----- | ---------- |
+| `DockModel.test.ts` | M32 title | "…the questions view says unsampled, absent, empty or rows" | "…says absent, empty or rows" | D-16 |
+| `DockModel.test.ts` | M32 b | "a poll that has not sampled reads Unsampled, and Absent once it has…"; asserts `Unsampled` while Starting | "M32 b: with no question source, the questions view is Absent before the poll samples and after"; asserts `Absent` at both points | D-15, D-16 |
+| `DockModel.test.ts` | J4 | "a Starting poll withholds the thunk's rows but states its failure"; `Unsampled` | "J4: a Starting poll does not withhold the thunk's rows, and a thunk's failure is stated"; `Rows` for the answering thunk, `Failed` for `down` | D-15, D-16 |
+| `DockModel.test.ts` | `questionsMoves` row "the unsampled flag" | a mover (1 notification on the poll's first sample) | removed; the services table's row of that name stays (ADR-QD-198) | D-16 |
+| `ConfigureRule.test.ts` | CR22 (measured) | questions 2 while the poll layer is building, 3 once built; title "…2, 2, 2, 2, 0, 1, 0, 2, 1, 1 and 0 … one more on four stores" | questions 1 and 1; title "…2, 2, 2, 2, 0, 1, 0, 1, 1, 1 and 0 … one more on three stores" (the shown reading no longer moves the questions store) | D-09, measured |
+| `Gates.test.ts` | `sourcesWith` | `joinSourcesOf(...)` with `supplied` and `pollUnsampled` | `feedWith({ registry, asked })`; rows that passed `supplied` pass `asked: AskedRead.Read({ questions })` | D-08 |
+| `Gates.test.ts` | "no questions is Unsampled while the poll has not sampled, and Absent once it has" | two asserts | "no question source handed reads Absent" | D-08, D-16 |
+| `Gates.test.ts` | the failed-and-unsampled loop | failed read, and failed read with `pollUnsampled` | "a failed read of the question source is stated with its reason": the failed read only | D-08 |
+| `Gates.test.ts` | "supplied questions win over a thunk's failure, which is then not stated" | present | deleted (that precedence is the feed's, pinned by `GatesFeed.supplied.test.ts`'s throwing-thunk row) | D-06, D-16 |
+| `Gates.join.mutation.test.ts` | the whole file | pins `joinSourcesOf` | `git rm`; its only subject is gone | D-16 |
+| `Gates.tst.ts` | the join pin | "the join's input cannot carry supplied questions and an unsampled flag together" | "the join takes the feed's snapshot and nothing beside it"; still 2 callable pins | D-08 |
+| `surface.tst.ts` | `@ts-expect-error` pins of `joinSourcesOf` and `JoinSources` | 2 pins | deleted: the names no longer exist | D-08 |
+| `Lens.adapter.test.tsx`, `Lens.questions.characterisation.test.tsx` | the input to `joinQuestions` | `joinSourcesOf({ registry, asked: Unhanded }, [], false)` | `{ registry, asked: AskedRead.Read({ questions: [] }) }`; imports only | D-17 (lens file: the audit's header, imports and `snapshotOf`) |
+| `questionsPanelInput.ts` | doc | an `unsampled` paragraph | removed (the view has no such case) | D-08 |
+| `QuestionsPanel.feed.characterisation.test.tsx` | `GOLDEN` cell 3 | 1531 chars, no question block | 3588 chars (3590 as source): three question blocks | D-17, equal to the forecast |
+| same | `GOLDEN` cell 5 | 1531 chars | 1729 chars (1731): the `qadi-questions-absent` paragraph, byte-equal to the forecast's | D-17 |
+| same | `GOLDEN` cell 6 | 2447 chars | 4504 chars (4506): the same three blocks | D-17 |
+| `QuestionsPanel.characterisation.test.tsx` | "questions absent, unsampled" | 1531 chars | 1729 chars (1731): the absent paragraph | owner decision |
+| `ConfigureFirstRender.characterisation.test.tsx` | `STARTING`, `STARTING_B` | `questions=Unsampled` | `questions=Rows` (`startingLine`) | owner decision |
+| `DiagnosticsScreens.test.tsx` | D5 | "…and withholds the not-handed copy"; `isNull(qadi-questions-absent)` | "…and shows the not-handed copy"; `isNotNull(qadi-questions-absent)` | owner decision |
+
+The four moved goldens were measured by a scratch copy of each characterisation file (deleted) that appended the actual markup to a file in place of the assertion, and compared with the forecast: the lengths equal the forecast's counts (3590, 1731, 4506, 1731 as source, two quote characters more than the parsed value); removing the inserted question blocks (cells 3 and 6) or the absent paragraph (cell 5 and the panel golden) from the measured value gives the base value exactly; the paragraph equals the forecast's text. The audit then exits 0.
+
+### Deviations
+
+- **The join golden's adapter and the structural registry (D-18).** The adapter builds each cell's feed with a structural registry (`{ instances: () => own array, subscribe: () => () => {} }`), not `makeGateRegistryDouble`: the dock's path reads `instances()`, and the golden names the registry's own array by identity, which the structural registry keeps.
+- **The throw values (D-18).** `causeMessage(Cause.die(new Error("thunk threw")))` is `Error: thunk threw` followed by a stack trace naming checkout paths; `causeMessage(Cause.die("thunk threw"))` is `Error: thunk threw`. Neither is the cell's `thunk threw`, so the fallback applies: each cell's feed throws the cell's own reason text as a bare string, the adapter asserts the feed's stated reason contains the cell's text and the cell's own tag, and it joins the cell's own `Failed` read. A `Failed` asked read whose cell supplies a list is the feed's `Read` of the list (the thunk is not read), and the adapter keeps it.
+- **A verify grep that cannot reach 0.** The plan's second verify command counts `git grep -e "Unsampled: "` hits in devtools src and test and expects 0. Three hits remain by the plan's own text: `isUnsampled: (status…` (`DiagnosticsFeed.ts`, which the services and hydration keys keep, ADR-QD-198) and the golden's `pollUnsampled` field and its use (`Cell` and the axes do not change until plan 109-06). The other four names have 0 hits.
