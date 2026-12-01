@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-222                                                       |
-> | Revision       | 1.0                                                                |
+> | Revision       | 1.1                                                                |
 > | Effective Date | 2026-12-01                                                         |
 > | Status         | Accepted — amends ADR-QD-169, ADR-QD-192, ADR-QD-198 and ADR-QD-205 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.0 (2026-12-01): accepted (ARCH-147, CCR-QD-502)                  |
+> | Change History | 1.1 (2026-12-01): the close's scores and coverage (CCR-QD-502)<br>1.0 (2026-12-01): accepted (ARCH-147, CCR-QD-502)                  |
 
 ---
 
@@ -165,10 +165,17 @@ sample" join `questionsQuiet`); in `ConfigureRule.test.ts` CR22 and CR24; in `Ga
 deleted because its only subject is gone; and the characterisation moves of decision 10. New: `GatesFeed.supplied.test.ts`,
 `DockModel.questions.test.ts` and J6 ("the questions input is paced by its own interval, never by the diagnostics interval").
 
-**Mutation and coverage: measured at close.** The base is `109-mutation-base.json` (`Gates.ts`, `GatesFeed.ts` and `DockModel.ts`
-each 100, 251 mutants) and `109-coverage-base.json`; the close is recorded in `109-mutation-close.json` and the coverage close
-beside it, and no touched file's score falls. `QuestionsPanel.tsx` is outside the mutation glob, so the panel characterisation
-is its guard.
+**Mutation and coverage, at the close.** The base is `109-mutation-base.json` (`Gates.ts`, `GatesFeed.ts` and `DockModel.ts`
+each 100, 251 mutants) and `109-coverage-base.json`. The close, taken with the base's own invocation and alone on the tree, is
+`109-mutation-close.json`: `Gates.ts` 100, `GatesFeed.ts` 100 and `DockModel.ts` 100, none below its base, and no mutant open on
+any line the phase added (9 mutants on `Gates.ts`'s added lines, 32 on `GatesFeed.ts`'s and 3 on `DockModel.ts`'s, all killed).
+The first close left one survivor in `GatesFeed.ts`, the `supplied` half of the cadence's stop condition; a test closed it
+(`GatesFeed.supplied.test.ts`, "a supplied list leaves no pending sleep"), and the close was re-taken. No equivalent-mutant entry
+was written. Coverage at the close (`109-coverage-close.json`, lines, branches, functions, statements): `Gates.ts` 100, 100, 100,
+100; `GatesFeed.ts` 100, 100, 96, 100; `DockModel.ts` 100, 100, 100, 100; `QuestionsPanel.tsx` 100, 100, 100, 100, each equal to
+its base, so above the 95 and 90 thresholds. `QuestionsPanel.tsx` is outside the mutation glob, so the panel characterisation is
+its guard. The public surface moved by one name, `DEFAULT_QUESTIONS_INTERVAL_MILLIS` (a value of `@qadi/devtools`), with nothing
+removed or re-kinded (`109-surface-close.json`).
 
 ## Related
 

@@ -1,0 +1,35 @@
+{
+  "close_head": "270ed4bd73abf5b60d1f44ab70150a498b0f6696",
+  "total": {
+    "lines": 99.83,
+    "branches": 98.86,
+    "functions": 99.52,
+    "statements": 99.71
+  },
+  "files": {
+    "packages/devtools/src/model/Gates.ts": {
+      "lines": 100,
+      "branches": 100,
+      "functions": 100,
+      "statements": 100
+    },
+    "packages/devtools/src/model/GatesFeed.ts": {
+      "lines": 100,
+      "branches": 100,
+      "functions": 96,
+      "statements": 100
+    },
+    "packages/devtools/src/model/DockModel.ts": {
+      "lines": 100,
+      "branches": 100,
+      "functions": 100,
+      "statements": 100
+    },
+    "packages/devtools/src/react/QuestionsPanel.tsx": {
+      "lines": 100,
+      "branches": 100,
+      "functions": 100,
+      "statements": 100
+    }
+  }
+}

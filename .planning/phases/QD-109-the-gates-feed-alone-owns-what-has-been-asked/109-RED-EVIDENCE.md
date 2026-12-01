@@ -337,3 +337,40 @@ No characterisation file was edited. `109-characterisation-audit.mjs`: exit 0 af
 ### Deviations
 
 - **`surface.tst.ts` moved into the first commit.** The plan lists it in Task 2, but the dock pin there lists every key of `DevtoolsDockProps`, so `pnpm test:tstyche` (a Task 1 verify) fails the moment `DockModelInputs` gains the field. Its title and keys changed in `0fe17af5`; the barrel, `surface.test.ts` and `overview.md` rows followed in `b12c834e`.
+
+## Plan 11: the close
+
+Taken at HEAD `2224e632` (both tests below committed), alone on the tree, stdin closed, with the base's recorded invocations (the Stryker line and the path-selected coverage line in the `109-mutation.mjs` header). No Stryker configuration, `vitest.config.ts` or base record was edited (`git diff --stat bcf4b5df -- stryker.devtools.mjs stryker.config.mjs vitest.config.ts` is empty).
+
+### Mutation
+
+| File | Base | First close | Final close |
+| ---- | ---- | ----------- | ----------- |
+| `Gates.ts` | 100 | 100 | 100 |
+| `GatesFeed.ts` | 100 | 99.31 (one survivor) | 100 |
+| `DockModel.ts` | 100 | 100 | 100 |
+
+The one survivor: `GatesFeed.ts` line 288, `ConditionalExpression` -> `false` on `now.supplied !== undefined` in `cadence`'s stop condition, so a supplied list beside a thunk forked a poll that read nothing. Two tests were added to `GatesFeed.supplied.test.ts`: "a tick that finds the thunk's list unchanged reads no registry and publishes nothing" (written first, from a misreading of the line, and it did not kill the mutant; it pins `tick`'s early return and stays) and "a supplied list leaves no pending sleep, built with it or configured to it, and the thunk beside it stays uncalled" (counts sleeps pending on the clock, as T9 does; it killed the mutant). The close was re-taken: `compare` exit 0, `fresh` exit 0 (mutants on added lines: `Gates.ts` 9, `GatesFeed.ts` 32, `DockModel.ts` 3, none open). No `109-mutation-equivalent.json` was written: no equivalent mutant is argued. `109-characterisation-audit.mjs` ran before each test commit: every characterisation `ok` or `unchanged`.
+
+### Coverage
+
+`pnpm exec vitest run packages/devtools/ --coverage.enabled …` (2196 tests, 119 files, all passed). `coverage compare` exit 0.
+
+| File | Base (lines / branches / functions / statements) | Close |
+| ---- | ------------------------------------------------ | ----- |
+| `Gates.ts` | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 |
+| `GatesFeed.ts` | 100 / 100 / 96 / 100 | 100 / 100 / 96 / 100 |
+| `DockModel.ts` | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 |
+| `QuestionsPanel.tsx` | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 |
+| devtools total | 99.83 / 98.86 / 99.52 / 99.71 | 99.83 / 98.86 / 99.52 / 99.71 |
+
+### Surface
+
+`pnpm build`, then `node scripts/surface-diff.mjs snapshot …/109-surface-close.json` (954 exports over 10 entries), then `compare` of the base and the close:
+
+```
+ADDED @qadi/devtools DEFAULT_QUESTIONS_INTERVAL_MILLIS (value)
+surface-diff: 1 difference(s)
+```
+
+One added value and nothing removed or re-kinded; the compare's exit 1 is its "differences found" status.
