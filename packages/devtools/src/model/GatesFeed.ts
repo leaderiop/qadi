@@ -29,7 +29,6 @@ import * as Schedule from "effect/Schedule";
 import type * as Scope from "effect/Scope";
 import { causeMessage } from "@qadi/core";
 import { makeConfigure } from "./ConfigurePrologue.ts";
-import { DEFAULT_DIAGNOSTICS_INTERVAL_MILLIS } from "./Diagnostics.ts";
 import { makeExternalStore, makePairWriter, sameFields } from "./ExternalStore.ts";
 import {
   AskedRead,
@@ -39,6 +38,14 @@ import {
   type GatesSnapshot,
 } from "./Gates.ts";
 import { makeSupersedingRun } from "./SupersedingRun.ts";
+
+/**
+ * How often the gates feed reads a questions thunk when the host names no interval, in milliseconds.
+ *
+ * Its own constant, not the diagnostics poll's: the questions and the diagnostics are two sources
+ * with two cadences, and the gates feed owes the poll nothing.
+ */
+export const DEFAULT_QUESTIONS_INTERVAL_MILLIS = 2_000;
 
 /** What a host hands over: a registry to watch, and questions either as a list or as a thunk to read. */
 export interface GatesFeedInputs {
@@ -52,7 +59,7 @@ export interface GatesFeedInputs {
    * what the join shows.
    */
   readonly supplied?: ReadonlyArray<AskedQuestionLike> | undefined;
-  /** The thunk's cadence. Defaults to `DEFAULT_DIAGNOSTICS_INTERVAL_MILLIS`. */
+  /** The thunk's cadence. Defaults to `DEFAULT_QUESTIONS_INTERVAL_MILLIS`. */
   readonly intervalMillis?: number | undefined;
 }
 
@@ -282,7 +289,7 @@ export const makeGatesFeed = Effect.fn("qadi.devtools.makeGatesFeed")(function* 
       runs.stop();
       return;
     }
-    const interval = now.intervalMillis ?? DEFAULT_DIAGNOSTICS_INTERVAL_MILLIS;
+    const interval = now.intervalMillis ?? DEFAULT_QUESTIONS_INTERVAL_MILLIS;
     runs.fork(
       runs.begin(),
       Effect.sleep(interval).pipe(

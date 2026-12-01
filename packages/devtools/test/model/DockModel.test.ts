@@ -1626,15 +1626,14 @@ describe("the join of the three feeds (J1..J8)", () => {
   it.effect("J6: the questions input is paced by its own interval, never by the diagnostics interval", () =>
     Effect.gen(function* () {
       const read = { calls: 0 };
-      const inputs = {
+      yield* dockModelOf({
         diagnostics: { intervalMillis: 500 },
         questionsIntervalMillis: 700,
         questions: () => {
           read.calls += 1;
           return [];
         },
-      };
-      yield* dockModelOf(inputs);
+      });
       yield* settleTurns;
       assert.strictEqual(read.calls, 1);
 

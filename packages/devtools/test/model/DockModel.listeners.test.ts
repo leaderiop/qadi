@@ -5,7 +5,7 @@
  * `configure` that stopped at the first throw left later inputs unapplied (roles empty,
  * diagnostics off, the simulation behind the explorer), and an identical second `configure`
  * did not mend it, because the inputs it compared against were already recorded. So each row
- * here throws on one store's first notification, moves all eight inputs at once over a model
+ * here throws on one store's first notification, moves all nine inputs at once over a model
  * whose source has died, and reads every input back after the poll has sampled.
  */
 import { assert, describe, it } from "@effect/vitest";
@@ -177,6 +177,7 @@ const fixtures = () => {
     diagnostics: { collector: collector.collector },
     gates: registry.registry,
     questions,
+    questionsIntervalMillis: 700,
     reading: supplied,
     ports: heldPorts,
     source,
@@ -195,7 +196,7 @@ const setUp = (capacity: number) =>
   });
 
 /**
- * Lets the poll sample, then asserts every one of the eight inputs of `fx.wanted()` reached the model.
+ * Lets the poll sample, then asserts every one of the nine inputs of `fx.wanted()` reached the model.
  *
  * `entries` is what the timeline holds: the new source's two records, after the dying source's own
  * when the capacity did not move, because only a moved capacity empties the timeline.
@@ -238,7 +239,8 @@ const applied = (model: DockModel, fx: Fixtures, entries: ReadonlyArray<string>)
       ["g1"],
     );
     assert.deepStrictEqual(askingIds(asked), [["g1"]]);
-    assert.isAtLeast(fx.thunk.count, 1);
+    // The build read and the 700 ms and 1400 ms ticks: the ninth input reached the model.
+    assert.isAtLeast(fx.thunk.count, 3);
 
     const shown = model.diagnostics.getSnapshot();
     assert.isTrue(DiagnosticsStatus.$is("Live")(shown.status));

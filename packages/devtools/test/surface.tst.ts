@@ -398,7 +398,7 @@ test("a timeline store resizes itself and answers whether it did", () => {
   expect<TimelineFeed["timeline"]>().type.toBe<TimelineStore>();
 });
 
-test("the dock takes eight model inputs and two host props, each accepting undefined", () => {
+test("the dock takes nine model inputs and two host props, each accepting undefined", () => {
   expect<keyof DevtoolsDockProps>().type.toBe<
     | "source"
     | "capacity"
@@ -408,6 +408,7 @@ test("the dock takes eight model inputs and two host props, each accepting undef
     | "reading"
     | "gates"
     | "questions"
+    | "questionsIntervalMillis"
     | "unknownParents"
     | "onInvalidate"
   >();
@@ -420,6 +421,7 @@ test("the dock takes eight model inputs and two host props, each accepting undef
     readonly reading: undefined;
     readonly gates: undefined;
     readonly questions: undefined;
+    readonly questionsIntervalMillis: undefined;
     readonly unknownParents: undefined;
     readonly onInvalidate: undefined;
   }>().type.toBeAssignableTo<DevtoolsDockProps>();

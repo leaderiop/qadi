@@ -93,12 +93,13 @@ type DockRecord = {
   readonly diagnostics: DiagnosticsOptions | undefined;
   readonly gates: GateRegistryLike | undefined;
   readonly questions: (() => ReadonlyArray<AskedQuestionLike>) | undefined;
+  readonly questionsIntervalMillis: number | undefined;
   readonly reading: DiagnosticsReading | undefined;
   readonly ports: EvaluationPortsLayer | undefined;
   readonly source: Source | undefined;
 };
 
-test("a dock model compares eight inputs, each present and possibly undefined, and maps them onto its three feeds", () => {
+test("a dock model compares nine inputs, each present and possibly undefined, and maps them onto its three feeds", () => {
   expect<Required<DockModelInputs>>().type.toBe<DockRecord>();
   expect<ReturnType<typeof completeDockInputs>>().type.toBe<DockRecord>();
   expect<ReturnType<typeof feedInputsOf>>().type.toBe<{
@@ -113,6 +114,7 @@ test("a dock model compares eight inputs, each present and possibly undefined, a
     diagnostics: undefined,
     gates: undefined,
     questions: undefined,
+    questionsIntervalMillis: undefined,
     reading: undefined,
     ports: undefined,
     source: undefined,
@@ -126,6 +128,7 @@ test("a dock model compares eight inputs, each present and possibly undefined, a
     diagnostics: undefined,
     gates: undefined,
     questions: undefined,
+    questionsIntervalMillis: undefined,
     reading: undefined,
     ports: undefined,
   };

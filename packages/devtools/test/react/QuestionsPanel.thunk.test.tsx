@@ -76,7 +76,7 @@ describe("a questions thunk that throws (D-03)", () => {
     const { state, thunk } = throwing("questions down");
     await openPanel(
       <DevtoolsDock
-        {...questionsProp({ gates: guards.registry, diagnostics: { intervalMillis: 10 } }, thunk)}
+        {...questionsProp({ gates: guards.registry, diagnostics: { intervalMillis: 10 }, questionsIntervalMillis: 10 }, thunk)}
       />,
     );
     await eventuallyFailed();
@@ -111,7 +111,7 @@ describe("a questions thunk that throws (D-03)", () => {
     await openPanel(
       <DevtoolsDock
         {...questionsProp(
-          { gates: guards.registry, diagnostics: { intervalMillis: 10 } },
+          { gates: guards.registry, questionsIntervalMillis: 10 },
           throwing(unrenderable).thunk,
         )}
       />,
@@ -129,7 +129,7 @@ describe("a questions thunk that throws (D-03)", () => {
     await openPanel(
       <DevtoolsDock
         {...questionsProp(
-          { gates: guards.registry, diagnostics: { intervalMillis: 10 } },
+          { gates: guards.registry, questionsIntervalMillis: 10 },
           throwing("questions down").thunk,
         )}
       />,
@@ -153,7 +153,7 @@ describe("a questions thunk that throws (D-03)", () => {
     const sick = { failing: true };
     await openPanel(
       <DevtoolsDock
-        {...questionsProp({ gates: guards.registry, diagnostics: { intervalMillis: 10 } }, () => {
+        {...questionsProp({ gates: guards.registry, diagnostics: { intervalMillis: 10 }, questionsIntervalMillis: 10 }, () => {
           if (sick.failing) throw "questions down";
           return [{ policy: canRead }];
         })}

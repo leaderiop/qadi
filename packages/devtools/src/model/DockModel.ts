@@ -131,11 +131,18 @@ export interface DockModelInputs {
   /**
    * The questions asked so far, usually the feed's `questions` or `atoms.asked` from `@qadi/react`.
    *
-   * Read by the gates feed on the diagnostics cadence and never by the poll, so a throw is stated in
-   * the panel and the poll keeps running (ADR-QD-169). Hold it at module scope or in a
+   * Read by the gates feed on its own cadence (`questionsIntervalMillis`) and never by the poll, so a
+   * throw is stated in the panel and the poll keeps running (ADR-QD-169). Hold it at module scope or in a
    * `useMemo`, since the model reads it again when its identity changes.
    */
   readonly questions?: (() => ReadonlyArray<AskedQuestionLike>) | undefined;
+  /**
+   * How often the gates feed reads `questions`, in milliseconds.
+   *
+   * Defaults to `DEFAULT_QUESTIONS_INTERVAL_MILLIS`. It does not pace the diagnostics poll, and
+   * `diagnostics.intervalMillis` does not pace the questions: the two sources keep their own cadences.
+   */
+  readonly questionsIntervalMillis?: number | undefined;
   /**
    * A reading taken elsewhere, such as another process's or a fixture's.
    *
@@ -180,6 +187,7 @@ export const completeDockInputs = (inputs: DockModelInputs): Required<DockModelI
   diagnostics: inputs.diagnostics,
   gates: inputs.gates,
   questions: inputs.questions,
+  questionsIntervalMillis: inputs.questionsIntervalMillis,
   reading: inputs.reading,
   ports: inputs.ports,
   source: inputs.source,
@@ -199,8 +207,8 @@ interface FeedInputs {
 /**
  * Maps the dock's inputs onto its three feeds, the one place this is written.
  *
- * The poll's interval is one setting: the diagnostics own it, and the gates read their thunk on the
- * same cadence, so it crosses from one record to the other here and nowhere else (ADR-QD-192). The
+ * Each feed gets its own record, and the questions and the diagnostics keep their own cadences:
+ * `questionsIntervalMillis` reaches the gates and `diagnostics.intervalMillis` only the poll. The
  * reading's questions reach the gates feed here and win there over the `questions` thunk.
  */
 export const feedInputsOf = (inputs: Required<DockModelInputs>): FeedInputs => ({
@@ -209,7 +217,7 @@ export const feedInputsOf = (inputs: Required<DockModelInputs>): FeedInputs => (
     gates: inputs.gates,
     questions: inputs.questions,
     supplied: inputs.reading?.questions,
-    intervalMillis: inputs.diagnostics?.intervalMillis,
+    intervalMillis: inputs.questionsIntervalMillis,
   },
   diagnostics: inputs.diagnostics,
 });

@@ -694,6 +694,7 @@ const dockProbe = () => {
     diagnostics: { layer: diagnostics.layer(), collector: diagnostics.collector(), intervalMillis: 5_000 },
     gates: firstGates.registry,
     questions: asking(calls, readPolicy),
+    questionsIntervalMillis: 5_000,
     reading: { activity: activityOf(1) },
     ports: heldPorts,
     source: first.source,
@@ -734,7 +735,7 @@ const observe = (probe: DockProbe, model: DockModel): DockObserved => {
 };
 
 describe("the dock model", () => {
-  it.effect("CR16 a fresh literal holding the eight inputs notifies no store and reads no registry, thunk or source", () =>
+  it.effect("CR16 a fresh literal holding the nine inputs notifies no store and reads no registry, thunk or source", () =>
     Effect.gen(function* () {
       const probe = dockProbe();
       const model = yield* dockModelOf(probe.held);
@@ -767,6 +768,7 @@ describe("the dock model", () => {
         catalogue: undefined,
         diagnostics: undefined,
         questions: undefined,
+        questionsIntervalMillis: undefined,
         reading: undefined,
         ports: undefined,
       });
@@ -858,6 +860,11 @@ describe("the dock model", () => {
       pair: dockPair((probe) => ({ questions: asking(probe.calls, writePolicy) })),
       reacted: (before, after) => after.tally.thunk > before.tally.thunk && before.snapshots.questions !== after.snapshots.questions,
     },
+    questionsIntervalMillis: {
+      pair: dockPair(() => ({ questionsIntervalMillis: 7_000 })),
+      // The thunk was read again at the new interval.
+      reacted: (before, after) => after.tally.thunk > before.tally.thunk,
+    },
     reading: {
       pair: dockPair(() => ({ reading: { activity: activityOf(2) } })),
       reacted: (before, after) =>
@@ -944,7 +951,7 @@ describe("the dock model", () => {
     }),
   );
 
-  it.effect("CR24 a complete dock record maps onto its feeds, the diagnostics interval reaching the gates, and without diagnostics the gates interval and the diagnostics record are absent", () =>
+  it.effect("CR24 a complete dock record maps onto its feeds, each with its own interval, and without diagnostics the diagnostics record is absent", () =>
     Effect.gen(function* () {
       const probe = makeGateRegistryDouble([guard("g1", readPolicy)]);
       const questions = asking({ count: 0 }, readPolicy);
@@ -954,10 +961,17 @@ describe("the dock model", () => {
       const list: ReadonlyArray<AskedQuestionLike> = [{ policy: readPolicy }];
 
       const on = feedInputsOf(
-        completeDockInputs({ capacity: 50, source, gates, questions, diagnostics: { layer, intervalMillis: 250 } }),
+        completeDockInputs({
+          capacity: 50,
+          source,
+          gates,
+          questions,
+          questionsIntervalMillis: 300,
+          diagnostics: { layer, intervalMillis: 250 },
+        }),
       );
       assert.deepStrictEqual(on.timeline, { capacity: 50, source });
-      assert.deepStrictEqual(on.gates, { gates, questions, supplied: undefined, intervalMillis: 250 });
+      assert.deepStrictEqual(on.gates, { gates, questions, supplied: undefined, intervalMillis: 300 });
       assert.strictEqual(feedInputsOf(completeDockInputs({ reading: { questions: list } })).gates.supplied, list);
       assert.deepStrictEqual(on.diagnostics, { layer, intervalMillis: 250 });
 
