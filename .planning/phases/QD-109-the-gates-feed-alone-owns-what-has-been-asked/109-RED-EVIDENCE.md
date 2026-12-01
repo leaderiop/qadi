@@ -132,3 +132,70 @@ Scratch variant of the join:
 - revert: `git checkout -- packages/devtools/src/model/Gates.ts`; `git diff --quiet -- packages/devtools/src` exits 0
 
 `pnpm circular` is not touched by this plan (no src or import change).
+
+## Plan 03: the characterisation audit and the forecast
+
+`109-characterisation-audit.mjs` (run from the repo root, stdin closed) compares the working tree with `phase_base` and prints one line per characterisation file under `packages/devtools/test`. Its rules are those of the plan: the 12 files that are not named are byte-identical to the base; the feed panel's changed `GOLDEN` keys are a subset of cells 3, 5 and 6 plus the owner's `approvedKeys`; the panel golden's, a subset of `approvedKeys`; ConfigureFirstRender changes only its header and `STARTING`/`STARTING_B`, to the base value with `questions=Unsampled` replaced by the recorded `startingLine`; the lens file changes only its header, its imports and `snapshotOf` (the declaration runs to the line before the next blank one); the join golden passes `109-golden.mjs retained`, or `halves` with exactly the 12 unsampled cells moved.
+
+Seen passing on the unchanged tree (every file `unchanged`, the join golden `ok`): exit 0.
+
+Seen failing once. A scratch edit of one character of the feed panel's `"1 thunk rows, live poll"` value (`padding: 12px` to `padding: 13px`), a key outside cells 3, 5 and 6:
+
+```
+FAIL react/QuestionsPanel.feed.characterisation.test.tsx :: GOLDEN key moved without approval: 1 thunk rows, live poll
+ok model/Gates.join.characterisation.test.ts
+```
+
+Exit 1. A second scratch edit, one character of ConfigureFirstRender's `OFF` line, failed too (`line 131 added outside the two lines`). Both were reverted with `git checkout -- <file>`, and the audit exits 0 again; `git diff --quiet -- packages` exits 0.
+
+### The forecast, first run
+
+Scratch: `packages/devtools/src/model/Gates.ts`, `fromAsked`: the `Unhanded` arm answers `QUESTIONS_ABSENT` whatever `unsampled` says, and the `Read` arm answers `rowsView(questions, rowOf)` whatever `unsampled` says. Alone (no other vitest or Stryker process), `pnpm exec vitest run --project devtools --reporter=json --outputFile=reports/109-forecast.json < /dev/null`: 2196 tests, 21 failed. Reverted with `git checkout -- packages/devtools/src/model/Gates.ts`; `git diff --quiet -- packages` exits 0.
+
+Characterisation files that fail: `QuestionsPanel.feed`, `QuestionsPanel`, `ConfigureFirstRender`, and no other. `DockModel.characterisation`, `QuestionsPanel.hydration`, `Lens.dock`, `Lens.questions`, `DockFrame.*`, `StopNotices` and `ServicesPanel` do not move, and the join golden (both `it`s) passes.
+
+Every other failing test, by file:
+
+| File | Test | Why it fails | Covered by |
+| ---- | ---- | ------------ | ---------- |
+| `DockModel.questions.test.ts` | a supplied list wins and the thunk is never called, at configure or on the cadence | plan 02's RED: the feed does not own precedence yet | D-15 |
+| `GatesFeed.supplied.test.ts` | five tests (feed read is the list; list taken away; fresh equal list; moving only the thunk or the interval; list over a throwing thunk) | plan 02's RED: the feed does not own precedence yet | D-15 |
+| `DockModel.test.ts` | M32 b "a poll that has not sampled reads Unsampled, and Absent once it has" | the poll no longer decides the view | D-16 |
+| `DockModel.test.ts` | the questions store moves once per key field | the "unsampled flag" mover row no longer moves; the "poll's status" quiet row is plan 02's RED | D-16 |
+| `DockModel.test.ts` | J4 "a Starting poll withholds the thunk's rows but states its failure" | rewritten as the property it now states | D-16 |
+| `DockModel.test.ts` | J6 "the questions input is paced by its own interval" | plan 02's RED: the cadence still follows the diagnostics interval | D-12 |
+| `Gates.test.ts` | joinQuestions "no questions is Unsampled while the poll has not sampled, and Absent once it has" | the unsampled flag is gone | D-08, D-16 |
+| `DiagnosticsScreens.test.tsx` | D5 "a poll stopped before any sample states the stop and withholds the not-handed copy" | `qadi-questions-absent` is now shown | owner decision |
+
+The characterisation moves, with the value the run measured. The cells' markup is quoted as the `GOLDEN` source writes it (escaped quotes), the part that differs from the base value, which the base value lacks entirely and which sits between the pick button's `</div>` and the hydration block's `<div style=\"margin-top: 10px;\" …>`:
+
+| File | Test or key | Base value | Forecast value | Covered by |
+| ---- | ----------- | ---------- | -------------- | ---------- |
+| `QuestionsPanel.feed.characterisation.test.tsx` | `3 thunk handed, poll starting` (1533 chars) | no question block, no absent note | 3590 chars: three question blocks, `doc:read` (`no resource`, with `highlight 1` and its `Can` / `Allowed` instance), `doc:read` (`doc-1`, `asked, nothing mounted`) and `admin` (`no resource`, `asked, nothing mounted`) | D-17 |
+| `QuestionsPanel.feed.characterisation.test.tsx` | `5 no thunk, poll starting` (1533 chars) | no question block, no absent note | 1731 chars: `<p style=\"color: #8b93a3;\" data-testid=\"qadi-questions-absent\">No atom set was handed to the dock. Pass <code>questions</code> — usually <code>atoms.asked()</code> — to list what has been asked.</p>` | D-17 |
+| `QuestionsPanel.feed.characterisation.test.tsx` | `6 thunk handed, stopped before a sample` (2449 chars) | no question block | 4506 chars: the same three question blocks as cell 3 | D-17 |
+| `QuestionsPanel.characterisation.test.tsx` | `questions absent, unsampled` (1533 chars) | no absent note | 1731 chars: the same `qadi-questions-absent` paragraph as cell 5 | owner decision |
+| `ConfigureFirstRender.characterisation.test.tsx` | `STARTING` (C1, C2) | `const STARTING = "diag=Starting unsampled=true gates=Listed[a] questions=Unsampled";` | `diag=Starting unsampled=true gates=Listed[a] questions=Rows` | owner decision (D-17 forecast `Absent`; the test hands `questions: asked`) |
+| `ConfigureFirstRender.characterisation.test.tsx` | `STARTING_B` (C7, C8, C9) | `const STARTING_B = "diag=Starting unsampled=true gates=Listed[b] questions=Unsampled";` | `diag=Starting unsampled=true gates=Listed[b] questions=Rows` | owner decision |
+| `DiagnosticsScreens.test.tsx` | D5: `queryByTestId("qadi-questions-absent")` expected `null` | the not-handed copy is withheld | `<p style="color: #8b93a3;" data-testid="qadi-questions-absent">No atom set was handed to the dock. Pass <code>questions</code> — usually <code>atoms.asked()</code> — to list what has been asked.</p>` | owner decision |
+
+The base cells 3, 5 and 6 and the golden's "questions absent, unsampled" read the poll's lack of a sample as `Unsampled`, which draws nothing; the forecast draws the thunk's view in its place, and only there. The three question blocks of cells 3 and 6 are the rows of `ASKED` (`canRead`, `canRead` on `doc-1`, `isAdmin`), joined to the one mounted guard.
+
+### The forecast, second run (the cadence change of plan 109-07)
+
+Both scratches: the one above, and in `DockModel.ts`'s `feedInputsOf` the gates record's `intervalMillis: inputs.diagnostics?.intervalMillis` replaced by `intervalMillis: undefined`. Alone, `--outputFile=reports/109-forecast-cadence.json`: 2196 tests, 25 failed. Both files reverted with `git checkout --`; `git diff --quiet -- packages` exits 0.
+
+No characterisation fails here that did not fail in the first run: the feed panel's cell built with `diagnostics: { collector: dying(1), intervalMillis: 10 }` does not move, so this run needs no cadence-only input addition to a characterisation cell. The four tests that newly fail are plan 109-07's inventory, none a characterisation:
+
+- `ConfigureRule.test.ts`: CR24 "a complete dock record maps onto its feeds, the diagnostics interval reaching the gates, …"
+- `DockRegistryReads.test.tsx`: "a re-render that moves an input of the gates feed reads the registry once"
+- `QuestionsPanel.thunk.test.tsx`: Q1 "a thunk that throws is stated in the questions panel, and the poll keeps running"
+- `QuestionsPanel.thunk.test.tsx`: Q4 "a thunk that throws and then answers mends with no residue"
+
+### The three moves D-17 does not name
+
+1. `QuestionsPanel.characterisation.test.tsx`, "questions absent, unsampled": its view becomes `Absent`.
+2. `ConfigureFirstRender.characterisation.test.tsx`, `STARTING` and `STARTING_B`: `questions=Unsampled` becomes `questions=Rows`, because the test hands `questions: asked`; D-17 forecast `Absent`.
+3. `DiagnosticsScreens.test.tsx`, D5: a poll stopped before any sample shows the not-handed copy instead of withholding it.
+
+Task 2's comparison: the forecast lists exactly these three, plus D-17's named cells 3, 5 and 6, and no cadence-only input change. The owner's recorded answer (below) covers all of them.
