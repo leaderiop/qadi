@@ -25,7 +25,7 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-01)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase 109 — The gates feed alone owns "what has been asked"
+**Current focus:** Phase 110 — One guarded store call for the audit sink
 
 ## Current Position
 
@@ -1727,6 +1727,7 @@ Last activity: 2026-12-01 — Phase 109 complete, transitioned to Phase 110
 - Open review findings carried from v1.0 (warning/info): 01 WR-02/WR-03/IN-03; 02 IN-01..07; 04 IN-01..03; 05 WR-01/IN-01/IN-02; 07 IN-01..03; 09 IN-01. 01 and 08 VALIDATION.md files are still `draft`.
 - [Phase 22] Review findings (22-REVIEW-DISPOSITION.md): all seven fixed (WR-01 23e54421, WR-02 d4d62133, IN-01..05 3371400e..9e2b90bc). Phase 21's six findings also fixed (f0977945..7144dfba; 21-REVIEW-DISPOSITION.md).
 - [Phase 24] Review (24-REVIEW-DISPOSITION.md): WR-01/WR-02 fixed (1ad24867, 5977264c); IN-04/05/06 fixed (6c198da1, 12a6631c); IN-01 (build() makes and drops a recorder per commit while Live is chosen) and IN-03 (`Ready` spelled twice) open, info. Both still open after Phase 25 (re-checked 2026-11-11: `prepareSource` is called from build and run; `Ready` still spelled in the union and the `Extract`).
+- [Phase 109] Review (109-REVIEW-DISPOSITION.md): 0 critical; WR-01 fixed (7c6a6c20, README cadence); IN-01 (`questionsIntervalMillis` unbounded, as `diagnostics.intervalMillis` already is), IN-02 (`GatesFeed.ts` module doc omits the supplied-list precedence), IN-03 (gate 14 probe hoists `suppliedPolicy` to dodge a shadowed `read`) open.
 - [Phase 25] Review (25-REVIEW-DISPOSITION.md): WR-02/WR-03/WR-04 fixed (0a6872c6, df588d1a, bb1dddb8); WR-01 skipped (synchronous-settle race unreachable while `simulate` goes through `DecisionCache`; reopens if a fixture run becomes synchronous); IN-01 (`BaselineCard` blank sentence if `reading` undefined) and IN-02 (stale comments in `Simulator.test.tsx`) open, info. Visual preserve check confirmed by the user ("All good, continue").
 - [Phase 26] Review (26-REVIEW-DISPOSITION.md): WR-01 fixed (0e340791, comments cited planning-only IDs); IN-01 (`useDockSnapshot`/`useExplorerSnapshot`/`useHeldChoiceSnapshot` pass a constant `undefined` run to `useRunningStore`), IN-02 (`DevtoolsDock`'s `nothing` source duplicates the model default; comment names `useTimeline`) and IN-03 (stale "was DevtoolsDock l.N" titles and a 26-05 to-do in `DockModel.test.ts`) open, info. UI review 22/24; the `Activity` remount and pixels are a human check in a real browser.
 - [Phase 27] Review (27-REVIEW-DISPOSITION.md): WR-01..03 fixed (82895714, f304bbc0, a4be4995: ADR-037/043/046 and three `@qadi/core` comments still named `guardRoute` as live); IN-01 (`GuardRoute.ts` "the one the module accepts" now ambiguous) and IN-02 ("lost ARCH-57's probe" typo, moved verbatim) open, info. ROUTE-01/ROUTE-03 delivered by intent (CCR-QD-417). `scripts/spec-revise.mjs` drops its document argument when `--date` is omitted (always pass `--date`; script untouched). Pre-existing stale citation `v4-http-smoke.test.ts:106` (`registerApi`) and a `stryker.http.mjs` comment still place code in `PermissionRegistry.ts`.
@@ -1803,7 +1804,7 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-01T22:27:51.603Z
+Last session: 2026-12-01T22:47:16.156Z
 Stopped at: Phase 109 complete, ready to plan Phase 110
 Resume file: None
 
@@ -1813,4 +1814,4 @@ Resume file: None
 
 
 
-- Discuss Phase 109 with /gsd-discuss-phase 109, then plan it with /gsd-plan-phase 109 (phases 109 to 114 run strictly in order)
+- Discuss Phase 110 with /gsd-discuss-phase 110, then plan it with /gsd-plan-phase 110 (phases 110 to 114 run strictly in order)
