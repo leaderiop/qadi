@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-198                                   |
-> | Revision       | 1.1                                            |
+> | Revision       | 1.2                                            |
 > | Effective Date | 2026-11-25                                     |
-> | Status         | Accepted — extends ADR-QD-168, amends ADR-QD-185; amended 2026-11-27 (ADR-QD-205: the questions key's guard is the join's fold) |
+> | Status         | Accepted — extends ADR-QD-168, amends ADR-QD-185; amended 2026-11-27 (ADR-QD-205: the questions key's guard is the join's fold); amended 2026-12-01 (ADR-QD-222: the questions guard is gone, two predicates remain) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.1 (2026-11-27): note: the questions key's guard is the join's fold (ARCH-139, ADR-QD-205, CCR-QD-484)<br>1.0 (2026-11-25): Initial (ARCH-132, CCR-QD-477) |
+> | Change History | 1.2 (2026-12-01): amended: the questions guard is gone, two predicates remain (ARCH-147, ADR-QD-222, CCR-QD-502)<br>1.1 (2026-11-27): note: the questions key's guard is the join's fold (ARCH-139, ADR-QD-205, CCR-QD-484)<br>1.0 (2026-11-25): Initial (ARCH-132, CCR-QD-477) |
 
 ---
 
@@ -198,3 +198,7 @@ was written before any source moved, so this decision changes where the rules li
 - [INV-QD-415](../invariants.md#inv-qd-415-the-hydration-view-is-pure-and-total-over-its-two-input-fields-and-its-two-unions-are-closed) — the view is pure and total, and its unions are closed
 - [INV-QD-416](../invariants.md#inv-qd-416-the-hydration-stores-key-compares-its-two-fields-by-identity-and-the-readings-counts-are-read-and-never-copied) — the key compares two fields by identity
 - ARCH-132, CCR-QD-477
+
+## Amendment (2026-12-01, ARCH-147, CCR-QD-502): the questions guard is gone, and two predicates remain
+
+Decision 3's "three predicates" are two. The `questions` key's guard, `supplied === undefined && isUnsampled(status)`, and the join's fold that replaced it are deleted: the questions store's only parent is the gates feed, so the poll's status cannot move it. The services key (unguarded) and the hydration key (`Pending` until the poll has sampled) remain, they stay distinct and are not folded into one flag, and `isUnsampled` and `shownInputOf` stay for them. The decisions keep their history ([ADR-QD-222](./222-the-gates-feed-alone-owns-what-has-been-asked.md)).
