@@ -1,0 +1,81 @@
+# Phase 110 RED evidence
+
+phase_base: 49e3c804865485ed199321b06aba880ffc36fc5b
+
+`git diff 49e3c804865485ed199321b06aba880ffc36fc5b -- packages` is empty: every record and every suite run below was taken on the unchanged tree.
+`node --version` printed `v26.13.0`.
+
+## Base suites
+
+| Command | Result |
+| ------- | ------ |
+| `pnpm exec vitest run --project audit --reporter=json --outputFile=reports/110-base.json` | exit 0, 852 passed, 0 failed |
+| `pnpm test:tstyche` | exit 0, 90 files passed, 508 tests passed, 2 skipped |
+| `pnpm test:bdd` | exit 0, 34 files, 570 tests passed |
+| `pnpm typecheck` | exit 0 |
+
+| File (`packages/audit/test/`) | Passing tests |
+| ----------------------------- | ------------- |
+| `AuditSinkDeadline.test.ts` | 24 |
+| `AuditDecisionSinkLive.test.ts` | 48 |
+| `CircuitBreaker.test.ts` | 28 |
+| `CircuitBreakerTable.test.ts` | 22 |
+| `CircuitBreakerOptions.test.ts` | 40 |
+| `CircuitBreakerTransition.test.ts` | 37 |
+| `Metrics.test.ts` | 21 |
+| `AuditEntry.characterisation.test.ts` | 21 |
+| `AdmissionOrder.characterisation.test.ts` | 73 |
+
+### `AuditSinkDeadline.test.ts` titles at the base (24)
+
+Marked per 110-CONTEXT.md OA-2: 13 move to the guarded call's own test, 11 stay.
+
+| # | Title (describe, then test) | OA-2 |
+| - | --------------------------- | ---- |
+| 1 | a store call that never settles: a trail write that never settles does not stall evaluate | stays |
+| 2 | a store call that never settles: with failureThreshold 1, the first hung write opens the breaker and later records are Skipped | moves |
+| 3 | a store call that never settles: a hung half-open probe settles and reopens the breaker | moves |
+| 4 | a store call that never settles: a hung stage settles as StageFailed and the write still happens | stays |
+| 5 | a store call that never settles: a hung commit's cause is the staging error for its entry, carrying a TimeoutError | moves |
+| 6 | a store call that never settles: a healthy store under the default deadline is Written and Committed | stays |
+| 7 | a store call that never settles: a healthy store under a one-millisecond deadline is Written and Committed | stays |
+| 8 | a store call that never settles: a hung commit settles as CommitFailed after a successful write | stays |
+| 9 | the deadline's boundaries: a caller interrupting a write before the deadline is not a store failure (BEH-QD-251) | moves |
+| 10 | the deadline's boundaries: a caller interrupting a half-open probe releases the claim: a later record is the probe | moves |
+| 11 | the deadline's boundaries: a write that interrupts itself is a failed attempt: WriteFailed, then Skipped | moves |
+| 12 | the deadline's boundaries: storeCallTimeout: Duration.infinity opts out: a hung write is still pending after an hour | moves |
+| 13 | the deadline's boundaries: storeCallTimeout: Duration.zero is refused when the layer is built | stays |
+| 14 | the deadline's boundaries: a stage past the deadline changes only the staging status and does not move the breaker | stays |
+| 15 | the deadline's boundaries: a commit past the deadline changes only the staging status and does not move the breaker | stays |
+| 16 | a live probe is not abandoned at the reset timeout (ADR-QD-158): a probe still running when the reset timeout passes settles, and its success closes the breaker | moves |
+| 17 | a record does not wait on a staging store its breaker has shed (ADR-QD-219): a hung stage: once the staging breaker is open, a record with the trail breaker open settles without waiting | stays |
+| 18 | a record does not wait on a staging store its breaker has shed (ADR-QD-219): a hung commit: once the commit breaker is open, a record settles without waiting on commit | stays |
+| 19 | a record does not wait on a staging store its breaker has shed (ADR-QD-219): a hung commit at the default failureThreshold: once the commit breaker is open, later records settle without waiting on commit | stays |
+| 20 | the probe's bound comes from the sink (ADR-QD-158): with staging wired, a claimed window is kept for one deadline, the write's | moves |
+| 21 | the probe's bound comes from the sink (ADR-QD-158): a held stage probe's claimed window is kept for one deadline, the stage's | moves |
+| 22 | the probe's bound comes from the sink (ADR-QD-158): a held commit probe's claimed window is kept for one deadline, the commit's | moves |
+| 23 | the probe's bound comes from the sink (ADR-QD-158): with staging wired, a claimed window is not aged out before one deadline | moves |
+| 24 | the probe's bound comes from the sink (ADR-QD-158): with no deadline, a hung probe's window is kept one more cooldown, and the next probe writes | moves |
+
+The tests of this file that read "a hung half-open probe settles and reopens the breaker" and the rest of the 13 above are the ones OA-2 moves; the base has 13 and 11, as CONTEXT says.
+
+## Coverage base
+
+`pnpm exec vitest run packages/audit/ --coverage.enabled … --coverage.reportsDirectory=reports/110-coverage-base` (37 files, 852 tests, exit 0), recorded by `110-mutation.mjs coverage base` into `110-coverage-base.json`:
+
+| File | Lines | Branches | Functions | Statements |
+| ---- | ----- | -------- | --------- | ---------- |
+| `packages/audit/src/AuditDecisionSinkLive.ts` | 100 | 100 | 100 | 100 |
+| `packages/audit/src/CircuitBreaker.ts` | 100 | 100 | 100 | 100 |
+| `packages/audit/src/GuardedStoreCall.ts` | absent | absent | absent | absent |
+| audit total | 100 | 100 | 100 | 100 |
+
+## Mutation base
+
+`pnpm exec stryker run stryker.audit.mjs --mutate packages/audit/src/AuditDecisionSinkLive.ts,packages/audit/src/CircuitBreaker.ts,packages/audit/src/GuardedStoreCall.ts` on the unchanged tree with no other repository vitest or Stryker process running. Stryker 10.1.1 only warned (`Glob pattern "packages/audit/src/GuardedStoreCall.ts" did not result in any files`), exit 0; final score 94.37. Per file: `AuditDecisionSinkLive.ts` 100, `CircuitBreaker.ts` 92.21 (12 open), `GuardedStoreCall.ts` absent. These equal the figures ADR-QD-219 closed with.
+
+## Surface base
+
+`pnpm build`, then `node scripts/surface-diff.mjs snapshot … --phase-base <phase_base>`: 954 exports over 10 entries, in `110-surface-base.json`.
+
+Plans 110-02 to 110-08 append their RED, discrimination and gate evidence below.

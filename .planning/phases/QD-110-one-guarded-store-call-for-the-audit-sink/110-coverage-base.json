@@ -1,0 +1,26 @@
+{
+  "phase_base": "49e3c804865485ed199321b06aba880ffc36fc5b",
+  "total": {
+    "lines": 100,
+    "branches": 100,
+    "functions": 100,
+    "statements": 100
+  },
+  "files": {
+    "packages/audit/src/AuditDecisionSinkLive.ts": {
+      "lines": 100,
+      "branches": 100,
+      "functions": 100,
+      "statements": 100
+    },
+    "packages/audit/src/CircuitBreaker.ts": {
+      "lines": 100,
+      "branches": 100,
+      "functions": 100,
+      "statements": 100
+    },
+    "packages/audit/src/GuardedStoreCall.ts": {
+      "absent": true
+    }
+  }
+}
