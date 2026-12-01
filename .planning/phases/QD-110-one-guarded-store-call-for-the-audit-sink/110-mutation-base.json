@@ -1,0 +1,107 @@
+{
+  "phase_base": "49e3c804865485ed199321b06aba880ffc36fc5b",
+  "files": {
+    "packages/audit/src/AuditDecisionSinkLive.ts": {
+      "Killed": 59,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 7,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "detected": 59,
+      "valid": 59,
+      "score": 100,
+      "open": []
+    },
+    "packages/audit/src/CircuitBreaker.ts": {
+      "Killed": 142,
+      "Timeout": 0,
+      "Survived": 12,
+      "NoCoverage": 0,
+      "Ignored": 61,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "detected": 142,
+      "valid": 154,
+      "score": 92.21,
+      "open": [
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 571
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 575
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ObjectLiteral",
+          "replacement": "{}",
+          "line": 600
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 602
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "line": 602
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "LogicalOperator",
+          "replacement": "permit._tag === \"Admitted\" || permit.probe",
+          "line": 602
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "EqualityOperator",
+          "replacement": "permit._tag !== \"Admitted\"",
+          "line": 602
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 602
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "StringLiteral",
+          "replacement": "\"\"",
+          "line": 602
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 605
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "LogicalOperator",
+          "replacement": "permit._tag === \"Admitted\" || permit.probe",
+          "line": 605
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 605
+        }
+      ]
+    },
+    "packages/audit/src/GuardedStoreCall.ts": {
+      "absent": true
+    }
+  }
+}
