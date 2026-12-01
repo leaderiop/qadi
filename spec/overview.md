@@ -926,7 +926,8 @@ checked exactly as the first one's is (CCR-QD-067).
 | `RegistryRead`, `AskedRead` | type and constructors | `model/Gates.ts` — the gates feed's two closed readings, declared beside the join that reads them: `Unwatched`, `Read`, `Failed` and `Unhanded`, `Read`, `Failed` (BEH-QD-616, BEH-QD-800) |
 | `GatesSnapshot` | type | `model/Gates.ts` — `{ registry, asked }`, the two readings the gates feed publishes and the join reads, declared beside them (BEH-QD-616, BEH-QD-800) |
 | `makeGatesFeed`, `GatesFeed`, `GatesFeedInputs` | function + type | `model/GatesFeed.ts` — builds bare in the caller's scope and, once `configure` hands it a gate registry and a questions thunk, watches the one and reads the other, publishing a `GatesSnapshot`; nothing the host throws from the registry or the thunk leaves the feed; a listener on the feed's own `subscribe` that throws stops no other: every listener is called, and then what they threw leaves whatever published, one value as itself and several as one `AggregateError` (BEH-QD-638, BEH-QD-656, ADR-QD-169, ADR-QD-177) |
-| `DEFAULT_DIAGNOSTICS_INTERVAL_MILLIS` | constant | `model/Diagnostics.ts` — the two-second default cadence |
+| `DEFAULT_DIAGNOSTICS_INTERVAL_MILLIS` | constant | `model/Diagnostics.ts` — the two-second default cadence of the diagnostics poll, which it alone paces |
+| `DEFAULT_QUESTIONS_INTERVAL_MILLIS` | constant | `model/GatesFeed.ts` — the two-second default cadence of a questions thunk, the gates feed's own |
 | `HydrationActivity`, `HydrationDrops` | type | `model/Hydration.ts` |
 | `hydrationActivity` | effect | `model/Hydration.ts` |
 | `unaccountedEntries`, `hasHydrated` | function | `model/Hydration.ts` |
