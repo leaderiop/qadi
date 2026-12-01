@@ -9,10 +9,10 @@
 
 ### The gates feed alone owns "what has been asked" (Phase 109, ARCH-147, devtools)
 
-- [ ] **GOWN-01**: A regression test written on the phase base is RED there and green after: with a questions thunk handed and the diagnostics poll starting, or stopped (or dying) before its first sample, the Questions tab shows the feed's rows. The characterisation cells that pin the withheld list change to that outcome (owner-approved 2026-12-01, recorded in the phase's ADR/CCR): cells 3, 5 and 6 of `QuestionsPanel.feed.characterisation.test.tsx`, the `STARTING`/`STARTING_B` lines of `ConfigureFirstRender.characterisation.test.tsx`, and the poll axis of the Phase 92 join golden (12 cells change, 84 keep their values); every other characterisation value stays unedited and green.
-- [ ] **GOWN-02**: The gates feed owns precedence (a supplied list wins over the thunk), its own read state and its own cadence; the diagnostics status no longer crosses into the questions join, and the dock model's questions store reads only the gates feed.
-- [ ] **GOWN-03**: `JoinSources`, `joinSourcesOf`, `QuestionsView.Unsampled` and `isUnsampled`'s use in the join are deleted, with no replacement union added; the panel's unsampled render path goes with them. Questions tests need no diagnostics double.
-- [ ] **GOWN-04**: ADR-QD-222 records the phase (or ADR-QD-169 is amended and 222 named unused); ADR-QD-205 (the unsampled member) and ADR-QD-198 ("three predicates stay distinct") are amended; the affected BEH/INV entries, overview rows and named-barrel groups move with it. `pnpm circular` stays clean.
+- [x] **GOWN-01**: A regression test written on the phase base is RED there and green after: with a questions thunk handed and the diagnostics poll starting, or stopped (or dying) before its first sample, the Questions tab shows the feed's rows. The characterisation cells that pin the withheld list change to that outcome (owner-approved 2026-12-01, recorded in the phase's ADR/CCR): cells 3, 5 and 6 of `QuestionsPanel.feed.characterisation.test.tsx`, the `STARTING`/`STARTING_B` lines of `ConfigureFirstRender.characterisation.test.tsx`, and the poll axis of the Phase 92 join golden (12 cells change, 84 keep their values); every other characterisation value stays unedited and green.
+- [x] **GOWN-02**: The gates feed owns precedence (a supplied list wins over the thunk), its own read state and its own cadence; the diagnostics status no longer crosses into the questions join, and the dock model's questions store reads only the gates feed.
+- [x] **GOWN-03**: `JoinSources`, `joinSourcesOf`, `QuestionsView.Unsampled` and `isUnsampled`'s use in the join are deleted, with no replacement union added; the panel's unsampled render path goes with them. Questions tests need no diagnostics double.
+- [x] **GOWN-04**: ADR-QD-222 records the phase (or ADR-QD-169 is amended and 222 named unused); ADR-QD-205 (the unsampled member) and ADR-QD-198 ("three predicates stay distinct") are amended; the affected BEH/INV entries, overview rows and named-barrel groups move with it. `pnpm circular` stays clean.
 
 ### One guarded store call for the audit sink (Phase 110, ARCH-148, audit)
 
@@ -89,10 +89,10 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| GOWN-01 | Phase 109 | Pending |
-| GOWN-02 | Phase 109 | Pending |
-| GOWN-03 | Phase 109 | Pending |
-| GOWN-04 | Phase 109 | Pending |
+| GOWN-01 | Phase 109 | Complete |
+| GOWN-02 | Phase 109 | Complete |
+| GOWN-03 | Phase 109 | Complete |
+| GOWN-04 | Phase 109 | Complete |
 | SCALL-01 | Phase 110 | Pending |
 | SCALL-02 | Phase 110 | Pending |
 | SCALL-03 | Phase 110 | Pending |
