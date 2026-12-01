@@ -295,3 +295,15 @@ The four moved goldens were measured by a scratch copy of each characterisation 
 - **The join golden's adapter and the structural registry (D-18).** The adapter builds each cell's feed with a structural registry (`{ instances: () => own array, subscribe: () => () => {} }`), not `makeGateRegistryDouble`: the dock's path reads `instances()`, and the golden names the registry's own array by identity, which the structural registry keeps.
 - **The throw values (D-18).** `causeMessage(Cause.die(new Error("thunk threw")))` is `Error: thunk threw` followed by a stack trace naming checkout paths; `causeMessage(Cause.die("thunk threw"))` is `Error: thunk threw`. Neither is the cell's `thunk threw`, so the fallback applies: each cell's feed throws the cell's own reason text as a bare string, the adapter asserts the feed's stated reason contains the cell's text and the cell's own tag, and it joins the cell's own `Failed` read. A `Failed` asked read whose cell supplies a list is the feed's `Read` of the list (the thunk is not read), and the adapter keeps it.
 - **A verify grep that cannot reach 0.** The plan's second verify command counts `git grep -e "Unsampled: "` hits in devtools src and test and expects 0. Three hits remain by the plan's own text: `isUnsampled: (status…` (`DiagnosticsFeed.ts`, which the services and hydration keys keep, ADR-QD-198) and the golden's `pollUnsampled` field and its use (`Cell` and the axes do not change until plan 109-06). The other four names have 0 hits.
+
+## Plan 06: the join golden's second commit
+
+Commit a0f28fcf (`test(109-06): the join golden loses its poll axis, 96 cells to 48`).
+
+`node 109-golden.mjs retained` before the edit (plan 02 section): exit 1, `kept 48 now 96`. After: exit 0, `kept 48 now 48`. The 48 kept rows are the base table's `poll=sampled` rows, ids stripped of ` poll=sampled`, same order, `expected` literals untouched (a script over the file text removed each unsampled row and stripped the suffix; the adapter did not name `pollUnsampled`, so nothing there changed).
+
+Row counts: 96 at base, 96 after the flip (plan 02), 48 now. `/usr/bin/grep -c '^  { id: "registry='` is 48; the only `poll` left in the file is the header's dated line. Counts the golden asserts now: 48 rows and 48 distinct ids, 24 cells with no registry array, 12 with the empty registry.
+
+`109-characterisation-audit.mjs`: exit 0, `ok model/Gates.join.characterisation.test.ts`. The golden alone: `Tests  2 passed (2)`. `pnpm typecheck`: exit 0.
+
+`pnpm exec vitest run --project devtools --reporter=json --outputFile=reports/109-06.json`: 2193 tests, 2192 passed, one failed: `J6: the questions input is paced by its own interval, never by the diagnostics interval` (plan 109-07's). `pnpm test:tstyche`: 90 files, 508 passed, 2 skipped, exit 0.
