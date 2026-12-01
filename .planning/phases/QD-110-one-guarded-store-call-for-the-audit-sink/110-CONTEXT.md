@@ -161,7 +161,7 @@ The code was read at HEAD `e8177fbe`, after Phase 109's completion on `arch-wave
   - `CircuitBreakerOptions.probeBound` stays a required breaker option. The breaker tests and the BRKR-04 characterisation's window rows ("a probe holding a 4 s bound…", "a probe with no bound of its own…") pass explicit bounds, and the breaker states no opinion of its own (ADR-QD-158 decision 7). Its doc is rewritten: its one production source is the guarded call, which passes its own deadline.
   - Rejected: removing `probeBound` from the breaker so that it takes the deadline and applies it inside `attempt` itself. The breaker would own store I/O policy, and the characterisation's bound rows would need their expected inputs changed.
 - **D-15: the sink sees no permit at all (decided).** After D-11 and D-12 the only reader of `withPermit`, `Permit` and `Admitted` in `src` is `GuardedStoreCall.ts`. The sink imports none of them. That meets SCALL-03's "no longer exposes `probe` or `generation` to the sink" whatever D-16 becomes.
-- **D-16: the breaker's handed permit shrinks to `Admitted { attempt }` (pending owner approval; see OA-1).**
+- **D-16: the breaker's handed permit shrinks to `Admitted { attempt }` (owner-approved 2026-12-01, OA-1: "Shrink the permit (Recommended)"; the fallback below is not taken).**
   - Preferred, the complete design:
     - `admit` keeps `probe` and `generation` in an admission record of its own, which `withPermit`'s annotation and release read.
     - The `Admitted` handed to `use` carries only `attempt`.
@@ -191,7 +191,7 @@ The code was read at HEAD `e8177fbe`, after Phase 109's completion on `arch-wave
   - the release of a caller-interrupted probe.
 
   Each case is a row with its own literal expectation (roadmap planning note).
-- **D-20: what leaves the sink test.** SCALL-04 moves the deadline matrix out of `AuditSinkDeadline.test.ts`, leaving the ordering cases. Deleting or rewriting those tests is OA-2.
+- **D-20: what leaves the sink test (owner-approved 2026-12-01, OA-2: "Move the matrix (Recommended)"; the fallback below is not taken).** SCALL-04 moves the deadline matrix out of `AuditSinkDeadline.test.ts`, leaving the ordering cases. Deleting or rewriting those tests is OA-2.
   - **Planned when OA-2 has no recorded approval:** D-19's rows are added, `AuditSinkDeadline.test.ts` is unchanged, and the ADR and CCR record SCALL-04's move as "copied; the sink rows kept pending the owner".
 - **D-21: mutation and coverage (WX-05).**
   - Take `110-mutation-base.json` at the phase base with `stryker.audit.mjs` (it mutates `packages/audit/src/**`; reports go to `reports/mutation-audit/mutation.json`) for `AuditDecisionSinkLive.ts` and `CircuitBreaker.ts`. ADR-QD-219's close had them at 100 and 92.21.
@@ -226,9 +226,11 @@ The code was read at HEAD `e8177fbe`, after Phase 109's completion on `arch-wave
   - Traceability is updated.
 - **D-26: changeset.** One `@qadi/audit` **patch**, `.changeset/audit-one-guarded-store-call.md`: "A store call from the audit sink is guarded in one place… No option, export, type, metric or span changes." It is not Breaking: the breaker and the sink's internals are not exported (`index.ts`, `test/surface.test.ts` unchanged), so there is no upgrade-guide entry. If D-16 lands it is still package-private.
 
-### Owner approval needed
+### Owner approval needed (answered 2026-12-01)
 
-These are not decided. Each changes how an existing RED or characterisation test reads, or what it holds. The planner plans the stated fallback unless the owner's approval is recorded before planning.
+**Both approved by the owner on 2026-12-01 (AskUserQuestion during the autonomous run):** OA-1 "Shrink the permit (Recommended)" and OA-2 "Move the matrix (Recommended)". The planner plans the approved moves, not the fallbacks; the ADR and CCR quote these answers with their date. The text below is kept as asked.
+
+These were not decided at discuss time. Each changes how an existing RED or characterisation test reads, or what it holds. The planner plans the stated fallback unless the owner's approval is recorded before planning.
 
 - **OA-1: the permit shrink (D-16), in the BRKR-04 characterisation and the breaker's tests.**
   - With `Admitted` reduced to `{ attempt }`, `packages/audit/test/CircuitBreakerTable.test.ts`'s adapter `peek` (≈62-65) can no longer read `p.probe` and `p.generation`. Its header sentence "the generation through `Admitted.generation`" also stops being true.
