@@ -5,16 +5,16 @@ milestone_name: Arch Wave 18
 current_phase: 109
 current_phase_name: "The gates feed alone owns \"what has been asked\""
 status: executing
-stopped_at: Completed 109-10-PLAN.md
-last_updated: "2026-12-01T22:09:35.021Z"
+stopped_at: Completed 109-11-PLAN.md
+last_updated: "2026-12-01T22:22:08.289Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 109 execution started
-state_head: 77adb00ce16c75d92203edac1a0f667b5becdf0a
+state_head: 9e6b6813c247a552132918078fe4e3f60c9b8e58
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 12
-  completed_plans: 10
+  completed_plans: 11
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-01)
 ## Current Position
 
 Phase: 109 (The gates feed alone owns "what has been asked") — EXECUTING
-Plan: 11 of 12
+Plan: 12 of 12
 Status: Ready to execute
 Last activity: 2026-12-01 — Phase 109 execution started
 
@@ -941,6 +941,7 @@ Last activity: 2026-12-01 — Phase 109 execution started
 | Phase QD-109 P08 | 15min | 2 tasks | 6 files |
 | Phase 109 P09 | 25min | 2 tasks | 8 files |
 | Phase 109 P10 | 70min | 2 tasks | 6 files |
+| Phase 109 P11 | 25min | 2 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -1690,6 +1691,7 @@ Last activity: 2026-12-01 — Phase 109 execution started
 - [Phase QD-109]: 109-08: gate 14's supplied-list probe builds its policy outside the generator, since the probe's own read shadows the consumer's permission
 - [Phase 109]: ADR-QD-222 records the supplied list's identity memo as measured; the ADR-QD-222 traceability decision row is written in plan 09 because the strict gate refuses an untraced ADR
 - [Phase 109]: 109-10: BEH-QD-617, 619, 754, 799 and INV-QD-429 retitled and every anchor link updated; BEH-QD-699, 700, 796 and 797 restated beyond the plan's list because they described the deleted join as current; reserved ids BEH-QD-848..852 and INV-QD-451..452 all used
+- [Phase 109]: 109-11: the one close survivor (GatesFeed.ts cadence stop condition) was closed with a sleep-counting test, not an equivalent entry; close scores 100/100/100, coverage equal to base, surface +DEFAULT_QUESTIONS_INTERVAL_MILLIS only
 
 ### Pending Todos
 
@@ -1798,8 +1800,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-01T22:09:34.977Z
-Stopped at: Completed 109-10-PLAN.md
+Last session: 2026-12-01T22:22:08.248Z
+Stopped at: Completed 109-11-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
