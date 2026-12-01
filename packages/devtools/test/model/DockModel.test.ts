@@ -1500,6 +1500,42 @@ describe("the questions store (M32, M32 b, M34, M36, M47, P2)", () => {
         return heard.calls;
       }),
     },
+    {
+      field: "the poll's status",
+      heard: Effect.gen(function* () {
+        const layer = Layer.effectDiscard(Effect.sleep("1 second"));
+        const model = yield* dockModelOf({ diagnostics: { layer }, questions: () => [{ policy: readPolicy }] });
+        const before = model.questions.getSnapshot();
+        const heard = heardOn(model.questions);
+
+        yield* settleTurns;
+        yield* TestClock.adjust("1 second");
+        yield* settleTurns;
+
+        assert.isTrue(DiagnosticsStatus.$is("Live")(model.diagnostics.getSnapshot().status));
+        assert.strictEqual(model.questions.getSnapshot(), before, "a status flip with a thunk keeps the snapshot");
+        return heard.calls;
+      }),
+    },
+    {
+      field: "the poll's stop before a sample",
+      heard: Effect.gen(function* () {
+        const { collector } = makeCollectorDouble(() => {
+          throw new Error("collector died before its first sample");
+        });
+        const model = yield* dockModelOf({ diagnostics: { collector }, questions: () => [{ policy: readPolicy }] });
+        const before = model.questions.getSnapshot();
+        const heard = heardOn(model.questions);
+
+        yield* settleTurns;
+
+        const status = model.diagnostics.getSnapshot().status;
+        assert.isTrue(DiagnosticsStatus.$is("Stopped")(status));
+        if (DiagnosticsStatus.$is("Stopped")(status)) assert.isFalse(status.sampled);
+        assert.strictEqual(model.questions.getSnapshot(), before, "a stop before a sample keeps the snapshot");
+        return heard.calls;
+      }),
+    },
   ];
 
   it.effect(
@@ -1601,24 +1637,26 @@ describe("the join of the three feeds (J1..J8)", () => {
       }
     }));
 
-  it.effect("J6: diagnostics.intervalMillis paces the questions input", () =>
+  it.effect("J6: the questions input is paced by its own interval, never by the diagnostics interval", () =>
     Effect.gen(function* () {
       const read = { calls: 0 };
-      yield* dockModelOf({
+      const inputs = {
         diagnostics: { intervalMillis: 500 },
+        questionsIntervalMillis: 700,
         questions: () => {
           read.calls += 1;
           return [];
         },
-      });
+      };
+      yield* dockModelOf(inputs);
       yield* settleTurns;
       assert.strictEqual(read.calls, 1);
 
-      yield* TestClock.adjust("499 millis");
+      yield* TestClock.adjust("500 millis");
       yield* settleTurns;
       assert.strictEqual(read.calls, 1);
 
-      yield* TestClock.adjust("1 millis");
+      yield* TestClock.adjust("200 millis");
       yield* settleTurns;
       assert.strictEqual(read.calls, 2);
     }));

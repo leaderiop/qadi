@@ -1,0 +1,143 @@
+/**
+ * A supplied list wins inside the gates feed, and the thunk it displaces is neither called
+ * nor ticked.
+ *
+ * The dock used to read the thunk anyway and discard the answer when a reading supplied its
+ * own list. The precedence is the feed's: it holds what has been asked, and from where.
+ * `makeGatesFeed` hands a thunk's read out before the feed publishes, so a configure that
+ * hands one publishes once and that publish already carries the read.
+ */
+import { assert, describe, it } from "@effect/vitest";
+import * as Effect from "effect/Effect";
+import * as TestClock from "effect/testing/TestClock";
+import { AskedRead } from "../../src/index.ts";
+import type { GatesFeed } from "../../src/index.ts";
+import type { AskedQuestionLike } from "../../src/model/Gates.ts";
+import { makeGatesFeed } from "../../src/model/GatesFeed.ts";
+import { gatesFeedOf } from "../builtFeeds.ts";
+import { readPolicy, settleTurns } from "../helpers.ts";
+
+const listen = (feed: GatesFeed) => {
+  const seen = { calls: 0 };
+  feed.subscribe(() => {
+    seen.calls += 1;
+  });
+  return seen;
+};
+
+const questionsOf = (feed: GatesFeed): ReadonlyArray<AskedQuestionLike> | undefined => {
+  const { asked } = feed.getSnapshot();
+  return AskedRead.$is("Read")(asked) ? asked.questions : undefined;
+};
+
+/** A thunk that counts its calls. */
+const counting = (answer: () => ReadonlyArray<AskedQuestionLike> = () => [{ policy: readPolicy }]) => {
+  const seen = { calls: 0 };
+  return {
+    seen,
+    thunk: (): ReadonlyArray<AskedQuestionLike> => {
+      seen.calls += 1;
+      return answer();
+    },
+  };
+};
+
+describe("a supplied list wins inside the gates feed", () => {
+  it.effect("a supplied list is the feed's read, and the thunk is neither called nor ticked", () =>
+    Effect.gen(function* () {
+      const asked = counting();
+      const list: ReadonlyArray<AskedQuestionLike> = [{ policy: readPolicy }];
+      const inputs = { questions: asked.thunk, supplied: list };
+      const feed = yield* gatesFeedOf(inputs);
+
+      assert.isTrue(AskedRead.$is("Read")(feed.getSnapshot().asked));
+      assert.strictEqual(questionsOf(feed), list);
+      assert.strictEqual(asked.seen.calls, 0);
+
+      yield* settleTurns;
+      yield* TestClock.adjust("4000 millis");
+      yield* settleTurns;
+      assert.strictEqual(asked.seen.calls, 0);
+    }));
+
+  it.effect("a configure that takes the list away reads the thunk in that configure and restarts its cadence", () =>
+    Effect.gen(function* () {
+      const asked = counting();
+      const list: ReadonlyArray<AskedQuestionLike> = [{ policy: readPolicy }];
+      const inputs = { questions: asked.thunk, supplied: list };
+      const feed = yield* gatesFeedOf(inputs);
+      assert.strictEqual(asked.seen.calls, 0);
+
+      feed.configure({ questions: asked.thunk });
+      assert.strictEqual(asked.seen.calls, 1);
+
+      yield* settleTurns;
+      yield* TestClock.adjust("2000 millis");
+      yield* settleTurns;
+      assert.strictEqual(asked.seen.calls, 2);
+    }));
+
+  it.effect("a fresh list equal to the held one is read as the list handed", () =>
+    Effect.gen(function* () {
+      const first: ReadonlyArray<AskedQuestionLike> = [{ policy: readPolicy }];
+      const second: ReadonlyArray<AskedQuestionLike> = [{ policy: readPolicy }];
+      const asked = counting();
+      const held = { questions: asked.thunk, supplied: first };
+      const feed = yield* gatesFeedOf(held);
+      const heard = listen(feed);
+
+      const next = { questions: asked.thunk, supplied: second };
+      feed.configure(next);
+
+      assert.strictEqual(heard.calls, 1);
+      assert.strictEqual(questionsOf(feed), second);
+    }));
+
+  it.effect("while a list is supplied, moving only the thunk or the interval calls nothing and publishes nothing", () =>
+    Effect.gen(function* () {
+      const one = counting();
+      const two = counting();
+      const list: ReadonlyArray<AskedQuestionLike> = [{ policy: readPolicy }];
+      const held = { questions: one.thunk, supplied: list };
+      const feed = yield* gatesFeedOf(held);
+      const heard = listen(feed);
+
+      const movedThunk = { questions: two.thunk, supplied: list };
+      feed.configure(movedThunk);
+      const movedInterval = { questions: two.thunk, supplied: list, intervalMillis: 500 };
+      feed.configure(movedInterval);
+
+      assert.strictEqual(one.seen.calls, 0);
+      assert.strictEqual(two.seen.calls, 0);
+      assert.strictEqual(heard.calls, 0);
+    }));
+
+  it.effect("a supplied list wins over a thunk that throws, and no failure is stated", () =>
+    Effect.gen(function* () {
+      const list: ReadonlyArray<AskedQuestionLike> = [{ policy: readPolicy }];
+      const inputs = {
+        questions: (): ReadonlyArray<AskedQuestionLike> => {
+          throw new Error("questions down");
+        },
+        supplied: list,
+      };
+      const feed = yield* gatesFeedOf(inputs);
+
+      const { asked } = feed.getSnapshot();
+      assert.isFalse(AskedRead.$is("Failed")(asked));
+      assert.strictEqual(questionsOf(feed), list);
+    }));
+
+  it.effect("a configure that hands a thunk publishes once, and that publish already carries the thunk's read", () =>
+    Effect.gen(function* () {
+      const feed = yield* makeGatesFeed();
+      const told: Array<string> = [];
+      feed.subscribe(() => {
+        told.push(feed.getSnapshot().asked._tag);
+      });
+
+      feed.configure({ questions: () => [{ policy: readPolicy }] });
+
+      assert.deepStrictEqual(told, ["Read"]);
+    }));
+});
