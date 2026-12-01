@@ -22,7 +22,7 @@ change or by a recorded decision.
 - 109: The gates feed alone owns "what has been asked": precedence (a supplied list over the thunk), its own read state
   and its own cadence. `JoinSources`, `joinSourcesOf` and `QuestionsView.Unsampled` are deleted and the diagnostics status
   stops crossing the seam, so a dead diagnostics collector no longer blanks the Questions tab (fixes the contradiction
-  with ADR-QD-169; amends ADR-QD-205 and ADR-QD-198; characterisation cells 5–6 change, approved by the owner 2026-12-01)
+  with ADR-QD-169; amends ADR-QD-205 and ADR-QD-198; the characterisation cells that pin the withheld list change — panel cells 3, 5 and 6, two `ConfigureFirstRender` lines, the Phase 92 join golden's poll axis — approved by the owner 2026-12-01)
   (devtools)
 - 110: One package-private guarded store call (permit, deadline inside the attempt, probe bound = its own deadline,
   three-way `shed | failed | ok`), three instances; the audit sink keeps only the order stage → write → commit (audit;

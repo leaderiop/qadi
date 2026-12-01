@@ -22,8 +22,11 @@ phase's base is its first commit's parent; that rule is unchanged from `_SHARED-
 - **D5 (Phase 109, owner-approved):** cells 5–6 of
   `packages/devtools/test/react/QuestionsPanel.feed.characterisation.test.tsx` ("5 no thunk, poll starting",
   "6 thunk handed, stopped before a sample") change on purpose to match ADR-QD-169 ("a poll that stops still shows the
-  questions"). The owner approved this on 2026-12-01; the phase records the approval in its ADR/CCR. No other cell of
-  that file changes.
+  questions"), approved by the owner on 2026-12-01. **Widened the same day** (Phase 109 discuss, owner: "Approve all"):
+  reading the goldens found that deleting the withholding also flips panel cell 3 ("thunk handed, poll starting"), the
+  `STARTING`/`STARTING_B` lines of `ConfigureFirstRender.characterisation.test.tsx` (`questions=Unsampled` → the thunk's
+  view) and Phase 92's 96-cell join golden, whose poll axis goes (12 cells change, 84 keep their values). Those are all
+  approved; the phase records the approval in its ADR/CCR. No other expected value of any characterisation changes.
 - **D6 (Phase 114):** speculative. Closing it as a recorded rejection (ADR + CCR, no code change) is an acceptable
   outcome; the review's own test is "worth raising only if a new scoped port is planned".
 - **D7 (Phase 113):** re-check ADR-QD-217's reset residual (note 1.5) before committing to the merge. If the residual
