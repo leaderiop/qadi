@@ -672,6 +672,7 @@ import {
   QadiProvider,
 } from "@qadi/react";
 import {
+  DEFAULT_QUESTIONS_INTERVAL_MILLIS,
   type DecisionEventSource,
   type Diagnostics,
   type DiagnosticsOptions,
@@ -1028,7 +1029,7 @@ const gateRegistry: GateRegistryLike = {
   },
 };
 
-// The dock's props are the dock model's inputs and the host's two. The literal names all ten, so the packed
+// The dock's props are the dock model's inputs and the host's two. The literal names all eleven, so the packed
 // declaration file must resolve the model's input type from an entry point whose map is closed.
 const dockProps: DevtoolsDockProps = {
   source: sourceFromRecords([stored]),
@@ -1038,11 +1039,14 @@ const dockProps: DevtoolsDockProps = {
   reading: undefined,
   gates: gateRegistry,
   questions: () => [],
+  questionsIntervalMillis: 2_000,
   ports: undefined,
   unknownParents: [],
   onInvalidate: () => {},
 };
 
+// Built here: the probe below shadows \`read\` with its own.
+const suppliedPolicy = hasPermission(read);
 const gated = await Effect.runPromise(
   Effect.scoped(
     Effect.gen(function* () {
@@ -1054,7 +1058,19 @@ const gated = await Effect.runPromise(
       registered = [gate, { ...gate, id: "gate-2" }];
       for (const listener of gateListeners) listener();
       const changed = feed.getSnapshot().registry;
+      // A supplied list wins over the thunk, which is then not read.
+      const asked = { calls: 0 };
+      const supplying = yield* makeGatesFeed();
+      supplying.configure({
+        questions: () => {
+          asked.calls += 1;
+          return [];
+        },
+        supplied: [{ policy: suppliedPolicy }],
+      });
       return {
+        supplied: supplying.getSnapshot().asked._tag,
+        thunkCalls: asked.calls,
         initial: bare.getSnapshot().registry._tag,
         read: read._tag,
         count: read._tag === "Read" ? read.instances.length : -1,
@@ -1070,6 +1086,9 @@ expect("gates feed instance count", gated.count, 1);
 expect("gates feed subscribes once", gated.watching, 1);
 expect("gates feed follows its registry", gated.changed, 2);
 expect("gates feed releases on close", gateListeners.size, 0);
+expect("gates feed reads a supplied list", gated.supplied, "Read");
+expect("gates feed does not read the thunk beside a supplied list", gated.thunkCalls, 0);
+expect("questions default cadence", DEFAULT_QUESTIONS_INTERVAL_MILLIS, 2000);
 
 // \`Live\` is set only by an accepted first sample, so a feed that read nothing stays \`Starting\`. A bounded
 // yield loop, no clock, that also ends on \`Stopped\` so its reason is reported; closing the scope interrupts
