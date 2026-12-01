@@ -79,3 +79,26 @@ The tests of this file that read "a hung half-open probe settles and reopens the
 `pnpm build`, then `node scripts/surface-diff.mjs snapshot … --phase-base <phase_base>`: 954 exports over 10 entries, in `110-surface-base.json`.
 
 Plans 110-02 to 110-08 append their RED, discrimination and gate evidence below.
+
+## Plan 02: the store-call characterisation
+
+`packages/audit/test/StoreCallOutcomes.characterisation.test.ts` (commit `test(110-02): pin every audit store call's outcomes and its probe's bound`) was written and run on the unchanged sink: `git diff 49e3c804865485ed199321b06aba880ffc36fc5b -- packages/audit/src` is empty.
+
+Base run: `pnpm exec vitest run --project audit packages/audit/test/StoreCallOutcomes.characterisation.test.ts --reporter=json --outputFile=reports/110-02-char.json` — **30 passed, 0 failed** (21 matrix rows, 9 probe-bound rows). `tsc -p tsconfig.test.json --noEmit` exit 0, `node scripts/check-house-style.mjs` exit 0 (680 files clean).
+
+### Forecast misses
+
+None. Every row's `outcomes`, `opened` and `calls` equal the forecast literal of the plan; no row's literal was rewritten after its first run.
+
+### Discrimination
+
+Each scratch was made alone on `packages/audit/src/AuditDecisionSinkLive.ts`, run, recorded and undone with `git checkout -- packages/audit/src/AuditDecisionSinkLive.ts`. Every failure below is an `AssertionError` raised at an `assert.deepStrictEqual` inside the named row (a row-level assertion, not a type, collection or setup error); the suite had no collection message in any run.
+
+| Scratch | Variant | Rows failed (of 30) | Failing titles | First assertion message |
+| ------- | ------- | ------------------- | -------------- | ----------------------- |
+| a (first try) | the write's `bounded(...)` moved outside `admitted.attempt(...)`, nothing else changed | 3 | `a write past its deadline is a failed attempt, and only the trail breaker opened`; `a claimed window of the write breaker is kept for one deadline`; `a claimed window of the write breaker is not aged out before one deadline` | `AuditWriteError:` thrown by `orElse`: the timeout's error escaped `record` unfolded. Not an assertion failure, so this try is not counted; it is kept as a note, and scratch a was redone below so that the failure is an assertion. |
+| a | the write's deadline wraps the attempt (`bounded(admitted.attempt(trailPort.write(entry)), …)`), its timeout folded into a failed exit by `Effect.catch(… => Effect.succeed(Exit.fail(error)))` so `record` still answers | 2 | `a write past its deadline is a failed attempt, and only the trail breaker opened` (the write deadline row); `a claimed window of the write breaker is not aged out before one deadline` | `AssertionError: expected { outcomes: [ …(2) ], …(2) } to deeply equal { outcomes: [ …(2) ], …(2) }` at the matrix row's `assert.deepStrictEqual` (the deadline is not counted, so `opened.trail` reads 0 and the next record is not shed); `AssertionError: expected [ 'WriteFailed/Staged', …(4) ] to deeply equal [ 'WriteFailed/Staged', …(4) ]` at the probe row |
+| b | `probeBound` is `Duration.times(storeCallTimeout, 2)` | 3 | `a claimed window of the write breaker is kept for one deadline`; `a claimed window of the stage breaker is kept for one deadline`; `a claimed window of the commit breaker is kept for one deadline` (exactly the three kept-one-deadline rows) | `AssertionError: expected [ 'WriteFailed/Staged', …(4) ] to deeply equal [ 'WriteFailed/Staged', …(4) ]`; the stage and commit rows likewise on `'Written/StageFailed'` and `'Written/CommitFailed'` |
+| c | `probeBound` is `Duration.zero` | 6 | `a claimed window of the write breaker is not aged out before one deadline`; `a claimed window of the stage breaker is not aged out before one deadline`; `a claimed window of the commit breaker is not aged out before one deadline` (the three not-aged rows); and the three no-deadline rows (`with no deadline, a hung write probe's window is kept one more cooldown, and the next probe writes`, and the stage and commit twins) | `AssertionError: expected [ 'WriteFailed/Staged', …(4) ] to deeply equal [ 'WriteFailed/Staged', …(4) ]` and its stage and commit twins; the no-deadline rows on `'WriteFailed/NotWired'`, `'Written/StageFailed'`, `'Written/CommitFailed'` |
+
+Scratch (a) failed the write-deadline row family as the plan requires ("at least the write deadline row"). Scratch (b)'s list is the three kept-one-deadline rows and nothing else; scratch (c)'s list holds the three not-aged rows, plus the three no-deadline rows, which a zero bound also breaks. After the last `git checkout`, `git status --porcelain -- packages` printed nothing.
