@@ -5,16 +5,16 @@ milestone_name: Arch Wave 18
 current_phase: 110
 current_phase_name: One guarded store call for the audit sink
 status: executing
-stopped_at: Phase 109 complete, ready to plan Phase 110
-last_updated: "2026-12-01T23:45:20.049Z"
-last_activity: 2026-12-01
-last_activity_desc: Phase 109 complete, transitioned to Phase 110
-state_head: be9dc5ac324d18ff21ad6f252747f776943f4cdc
+stopped_at: Completed QD-110-01-PLAN.md
+last_updated: "2026-12-01T23:51:28.084Z"
+last_activity: 2026-12-02
+last_activity_desc: Phase QD-110 execution started
+state_head: 8af669626986fbb9a626a93992f1aa2c4fb1bd92
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 24
-  completed_plans: 12
+  completed_plans: 13
   percent: 17
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-01)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase 110 — One guarded store call for the audit sink
+**Current focus:** Phase QD-110 — One guarded store call for the audit sink
 
 ## Current Position
 
-Phase: 110 (One guarded store call for the audit sink) — READY TO EXECUTE
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-12-01 — Phase 109 complete, transitioned to Phase 110
+Phase: QD-110 (One guarded store call for the audit sink) — EXECUTING
+Plan: 2 of 12
+Status: Executing Phase QD-110
+Last activity: 2026-12-02 — Phase QD-110 execution started
 
 
 ## Performance Metrics
@@ -944,6 +944,7 @@ Last activity: 2026-12-01 — Phase 109 complete, transitioned to Phase 110
 | Phase 109 P10 | 70min | 2 tasks | 6 files |
 | Phase 109 P11 | 25min | 2 tasks | 9 files |
 | Phase 109 P12 | 20min | 2 tasks | 1 files |
+| Phase QD-110 P01 | 12min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -1695,6 +1696,7 @@ Last activity: 2026-12-01 — Phase 109 complete, transitioned to Phase 110
 - [Phase 109]: 109-10: BEH-QD-617, 619, 754, 799 and INV-QD-429 retitled and every anchor link updated; BEH-QD-699, 700, 796 and 797 restated beyond the plan's list because they described the deleted join as current; reserved ids BEH-QD-848..852 and INV-QD-451..452 all used
 - [Phase 109]: 109-11: the one close survivor (GatesFeed.ts cadence stop condition) was closed with a sleep-counting test, not an equivalent entry; close scores 100/100/100, coverage equal to base, surface +DEFAULT_QUESTIONS_INTERVAL_MILLIS only
 - [Phase 109]: Plan 12: the plan's 'packages/*/src' pathspec matches no file; the close audits ran with 'packages/*/src/*'
+- [Phase QD-110]: 110-01: base and close Stryker runs share one invocation naming all three audit files; GuardedStoreCall.ts is BASE_ABSENT and judged by RENAMED against the sink's base score (100)
 
 ### Pending Todos
 
@@ -1804,8 +1806,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-01T22:47:16.156Z
-Stopped at: Phase 109 complete, ready to plan Phase 110
+Last session: 2026-12-01T23:51:28.034Z
+Stopped at: Completed QD-110-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
