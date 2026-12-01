@@ -16,7 +16,6 @@ import { makeExternalStore } from "../../src/model/ExternalStore.ts";
 import {
   AskedRead,
   joinQuestions,
-  joinSourcesOf,
   RegistryRead,
   type GateInstanceLike,
 } from "../../src/model/Gates.ts";
@@ -47,9 +46,7 @@ const control = (parent: HTMLElement = document.body): HTMLButtonElement => {
 const mount = (instances: ReadonlyArray<GateInstanceLike>) => {
   const lens = makeLensSession();
   const questions = makeExternalStore(
-    joinQuestions(
-      joinSourcesOf({ registry: RegistryRead.Read({ instances }), asked: AskedRead.Unhanded() }, [], false),
-    ),
+    joinQuestions({ registry: RegistryRead.Read({ instances }), asked: AskedRead.Read({ questions: [] }) }),
   );
   const Probe = () => {
     useLens(lens, questions);

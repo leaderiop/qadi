@@ -15,7 +15,6 @@ import { makeExternalStore } from "../../src/model/ExternalStore.ts";
 import {
   AskedRead,
   joinQuestions,
-  joinSourcesOf,
   RegistryRead,
   type GateInstanceLike,
 } from "../../src/model/Gates.ts";
@@ -42,9 +41,7 @@ const control = (): HTMLButtonElement => {
 };
 
 const snapshotOf = (gates: ReadonlyArray<GateInstanceLike>) =>
-  joinQuestions(
-    joinSourcesOf({ registry: RegistryRead.Read({ instances: gates }), asked: AskedRead.Unhanded() }, [], false),
-  );
+  joinQuestions({ registry: RegistryRead.Read({ instances: gates }), asked: AskedRead.Read({ questions: [] }) });
 
 /** Each element measures to the rect its top names, so the overlay's `top` says which element is drawn. */
 const measuredAt = (tops: ReadonlyMap<Node, number>) => {

@@ -13,9 +13,16 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import { hasPermission, hasRole, permission } from "@qadi/core";
+import * as Effect from "effect/Effect";
 import { AskedRead, RegistryRead } from "../../src/index.ts";
-import { joinQuestions, joinSourcesOf } from "../../src/model/Gates.ts";
-import type { AskedQuestionLike, GateInstanceLike, QuestionsSnapshot } from "../../src/model/Gates.ts";
+import { joinQuestions } from "../../src/model/Gates.ts";
+import type {
+  AskedQuestionLike,
+  GateInstanceLike,
+  GateRegistryLike,
+  QuestionsSnapshot,
+} from "../../src/model/Gates.ts";
+import { gatesFeedOf } from "../builtFeeds.ts";
 
 const readPolicy = hasPermission(permission("doc", "read"));
 const adminPolicy = hasRole("admin");
@@ -105,9 +112,60 @@ const cells: ReadonlyArray<Cell> = registries.flatMap((r) =>
 );
 
 // The adapter: the one part of this file that follows the join's input.
-// The path the dock model takes: the fold over the feed's two reads, the supplied list and the poll's flag, then the join.
+// The cell runs through a real gates feed, which chooses between the supplied list and the thunk, and then through the join.
+// The feed states a throw as `Error: <text>`, so a failed read stands as the cell's own after the feed's reason is checked to carry its text.
+const registryOf = (cell: Cell): GateRegistryLike | undefined =>
+  RegistryRead.$match(cell.registry, {
+    Unwatched: () => undefined,
+    Read: ({ instances }) => ({ instances: () => instances, subscribe: () => () => {} }),
+    Failed: ({ reason }) => ({
+      instances: () => {
+        throw reason;
+      },
+      subscribe: () => () => {},
+    }),
+  });
+
+const thunkOf = (cell: Cell): (() => ReadonlyArray<AskedQuestionLike>) | undefined =>
+  AskedRead.$match(cell.asked, {
+    Unhanded: () => undefined,
+    Read: ({ questions }) => () => questions,
+    Failed: ({ reason }) => () => {
+      throw reason;
+    },
+  });
+
+const registryAsRead = (fed: RegistryRead, cell: RegistryRead): RegistryRead => {
+  if (fed._tag !== "Failed") return fed;
+  assert.strictEqual(cell._tag, "Failed");
+  if (cell._tag === "Failed") assert.include(fed.reason, cell.reason);
+  return cell;
+};
+
+const askedAsRead = (fed: AskedRead, cell: AskedRead): AskedRead => {
+  if (fed._tag !== "Failed") return fed;
+  assert.strictEqual(cell._tag, "Failed");
+  if (cell._tag === "Failed") assert.include(fed.reason, cell.reason);
+  return cell;
+};
+
 const cellSnapshot = (cell: Cell): QuestionsSnapshot =>
-  joinQuestions(joinSourcesOf({ registry: cell.registry, asked: cell.asked }, cell.supplied, cell.pollUnsampled));
+  Effect.runSync(
+    Effect.scoped(
+      Effect.gen(function* () {
+        const feed = yield* gatesFeedOf({
+          gates: registryOf(cell),
+          questions: thunkOf(cell),
+          supplied: cell.supplied,
+        });
+        const fed = feed.getSnapshot();
+        return joinQuestions({
+          registry: registryAsRead(fed.registry, cell.registry),
+          asked: askedAsRead(fed.asked, cell.asked),
+        });
+      }),
+    ),
+  );
 // End of the adapter.
 
 interface Expected {

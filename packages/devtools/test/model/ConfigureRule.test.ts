@@ -902,7 +902,7 @@ describe("the dock model", () => {
     });
   };
 
-  it.effect("CR22 a reader subscribed to every store of a bare dock before its first configure hears 2, 2, 2, 2, 0, 1, 0, 2, 1, 1 and 0 notifications while the poll layer is still building, and one more on four stores once it has built", () =>
+  it.effect("CR22 a reader subscribed to every store of a bare dock before its first configure hears 2, 2, 2, 2, 0, 1, 0, 1, 1, 1 and 0 notifications while the poll layer is still building, and one more on three stores once it has built", () =>
     Effect.gen(function* () {
       const building = yield* makeDockModel();
       const buildingCalls = heardOnEach(building);
@@ -917,7 +917,7 @@ describe("the dock model", () => {
         simulation: 2,
         diagnostics: 1,
         timelineStatus: 0,
-        questions: 2,
+        questions: 1,
         services: 1,
         hydration: 1,
         lens: 0,
@@ -936,7 +936,7 @@ describe("the dock model", () => {
         simulation: 2,
         diagnostics: 2,
         timelineStatus: 0,
-        questions: 3,
+        questions: 1,
         services: 2,
         hydration: 2,
         lens: 0,

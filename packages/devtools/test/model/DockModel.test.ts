@@ -1182,7 +1182,7 @@ describe("the timeline's status (M29)", () => {
 });
 
 describe("the questions store (M32, M32 b, M34, M36, M47, P2)", () => {
-  it.effect("M32: the gates view says absent, empty or listed, and the questions view says unsampled, absent, empty or rows", () =>
+  it.effect("M32: the gates view says absent, empty or listed, and the questions view says absent, empty or rows", () =>
     Effect.gen(function* () {
       const asked = { diagnostics: {}, questions: () => [{ policy: readPolicy }] };
 
@@ -1210,12 +1210,12 @@ describe("the questions store (M32, M32 b, M34, M36, M47, P2)", () => {
       assert.strictEqual(supplied.questions.getSnapshot().questions._tag, "Empty");
     }));
 
-  it.effect("M32 b: a poll that has not sampled reads Unsampled, and Absent once it has with no questions to read", () =>
+  it.effect("M32 b: with no question source, the questions view is Absent before the poll samples and after", () =>
     Effect.gen(function* () {
       const layer = Layer.effectDiscard(Effect.sleep("1 second"));
       const model = yield* dockModelOf({ diagnostics: { layer } });
       assert.isTrue(DiagnosticsStatus.$is("Starting")(model.diagnostics.getSnapshot().status));
-      assert.strictEqual(model.questions.getSnapshot().questions._tag, "Unsampled");
+      assert.strictEqual(model.questions.getSnapshot().questions._tag, "Absent");
 
       yield* settleTurns;
       yield* TestClock.adjust("1 second");
@@ -1445,20 +1445,6 @@ describe("the questions store (M32, M32 b, M34, M36, M47, P2)", () => {
         return heard.calls;
       }),
     },
-    {
-      field: "the unsampled flag",
-      heard: Effect.gen(function* () {
-        const layer = Layer.effectDiscard(Effect.sleep("1 second"));
-        const model = yield* dockModelOf({ diagnostics: { layer } });
-        const heard = heardOn(model.questions);
-
-        yield* settleTurns;
-        yield* TestClock.adjust("1 second");
-        yield* settleTurns;
-
-        return heard.calls;
-      }),
-    },
   ];
 
   const questionsQuiet: ReadonlyArray<KeyRow> = [
@@ -1612,13 +1598,13 @@ describe("the join of the three feeds (J1..J8)", () => {
       assert.deepStrictEqual(askingIds(model.questions.getSnapshot()), [[]]);
     }));
 
-  it.effect("J4: a Starting poll withholds the thunk's rows but states its failure", () =>
+  it.effect("J4: a Starting poll does not withhold the thunk's rows, and a thunk's failure is stated", () =>
     Effect.gen(function* () {
       const layer = Layer.effectDiscard(Effect.sleep("1 second"));
 
       const answering = yield* dockModelOf({ diagnostics: { layer }, questions: () => [{ policy: readPolicy }] });
       assert.isTrue(DiagnosticsStatus.$is("Starting")(answering.diagnostics.getSnapshot().status));
-      assert.strictEqual(answering.questions.getSnapshot().questions._tag, "Unsampled");
+      assert.strictEqual(answering.questions.getSnapshot().questions._tag, "Rows");
 
       const throwing = yield* dockModelOf({ diagnostics: { layer }, questions: down });
       assert.isTrue(DiagnosticsStatus.$is("Starting")(throwing.diagnostics.getSnapshot().status));
