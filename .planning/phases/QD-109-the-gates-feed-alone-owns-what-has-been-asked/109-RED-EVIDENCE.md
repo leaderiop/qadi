@@ -307,3 +307,33 @@ Row counts: 96 at base, 96 after the flip (plan 02), 48 now. `/usr/bin/grep -c '
 `109-characterisation-audit.mjs`: exit 0, `ok model/Gates.join.characterisation.test.ts`. The golden alone: `Tests  2 passed (2)`. `pnpm typecheck`: exit 0.
 
 `pnpm exec vitest run --project devtools --reporter=json --outputFile=reports/109-06.json`: 2193 tests, 2192 passed, one failed: `J6: the questions input is paced by its own interval, never by the diagnostics interval` (plan 109-07's). `pnpm test:tstyche`: 90 files, 508 passed, 2 skipped, exit 0.
+
+## Plan 07: the questions' own cadence
+
+Commits 0fe17af5 (`feat(109-07): the questions have their own cadence`) and b12c834e (`feat(109-07): export the questions' default cadence`).
+
+`pnpm exec vitest run --project devtools --reporter=json --outputFile=reports/109-07.json`, alone, stdin closed, after the first commit: 2194 tests, 0 failed, 0 failed suites. J6 ("the questions input is paced by its own interval, never by the diagnostics interval") was the one failure after plan 06 and is green now; the one added test is `with no interval handed, the cadence is the questions default` in `GatesFeed.test.ts`.
+
+### The cadence-inventory rows moved (plan 03's second forecast)
+
+| File | Test | Before | After |
+| ---- | ---- | ------ | ----- |
+| `ConfigureRule.test.ts` | CR24 | title "…the diagnostics interval reaching the gates…"; `on` handed only `diagnostics: { layer, intervalMillis: 250 }` and expected `on.gates.intervalMillis` 250 | title "…each with its own interval…"; `on` also hands `questionsIntervalMillis: 300` and expects `on.gates.intervalMillis` 300 and `on.diagnostics.intervalMillis` 250; `off.gates.intervalMillis` stays `undefined` |
+| `DockRegistryReads.test.tsx` | "a re-render that moves an input of the gates feed reads the registry once" | `inputs(interval)` added `diagnostics: { layer, intervalMillis: interval }` | `inputs(interval)` hands `questionsIntervalMillis: interval`, no diagnostics; assertion unchanged (reads +1) |
+| `QuestionsPanel.thunk.test.tsx` | Q1, Q4 | `diagnostics: { intervalMillis: 10 }` paced the thunk | `questionsIntervalMillis: 10` paces it; `diagnostics` stays because both assert `status()` is `Live` |
+| same | Q2, Q3 | `diagnostics: { intervalMillis: 10 }` | `questionsIntervalMillis: 10`, no diagnostics |
+| same | Q5 | unchanged: no thunk tick is awaited, and it asserts `status()` |
+
+`questionsProp`'s parameter is `DevtoolsDockProps` now. The ninth input is also listed in `dockMovers`, CR16, CR17, `ConfigureInputs.tst.ts`, `DockModel.listeners.test.ts` (`wanted()` hands 700 ms; `applied` asserts at least 3 thunk reads after its 2-second tick) and `surface.tst.ts`'s dock pin.
+
+No characterisation file was edited. `109-characterisation-audit.mjs`: exit 0 after the first commit; every characterisation `ok` or `unchanged`.
+
+### Verdicts
+
+- `pnpm typecheck`: exit 0. `pnpm lint`: exit 0 (`house-style: 679 file(s) clean`). `pnpm test:tstyche`: 90 files, 508 tests passed, 2 skipped.
+- `pnpm build` then `node scripts/check-api-surface.mjs` (gate 13): exit 0, `api-surface: 949 export(s) documented across 9 package(s)`.
+- `pnpm circular`, after `GatesFeed.ts` dropped its `Diagnostics.ts` import: `✔ No circular dependency found!` (`Processed 246 files (2.3s) (69 warnings)`).
+
+### Deviations
+
+- **`surface.tst.ts` moved into the first commit.** The plan lists it in Task 2, but the dock pin there lists every key of `DevtoolsDockProps`, so `pnpm test:tstyche` (a Task 1 verify) fails the moment `DockModelInputs` gains the field. Its title and keys changed in `0fe17af5`; the barrel, `surface.test.ts` and `overview.md` rows followed in `b12c834e`.
