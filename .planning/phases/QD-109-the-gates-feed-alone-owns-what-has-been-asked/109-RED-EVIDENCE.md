@@ -205,3 +205,34 @@ Task 2's comparison: the forecast lists exactly these three, plus D-17's named c
 The orchestrator put the three moves above to the owner in one AskUserQuestion on 2026-12-01, before this plan ran. The owner's answer, verbatim: "Approve all (Recommended)". It approves amending the panel golden's "questions absent, unsampled" to the `Absent` view, ConfigureFirstRender's `STARTING`/`STARTING_B` to the measured `questions=Rows`, and DiagnosticsScreens D5 to show the not-handed copy, and it also approves cadence-only input additions (`questionsIntervalMillis` added where a cell set only the diagnostics `intervalMillis`, expected values unchanged). The forecast needed none of those additions.
 
 `109-owner-decision.json` records `decision: "approve"`, `date: "2026-12-01"`, `approvedKeys: ["questions absent, unsampled"]`, `startingLine: "questions=Rows"`, `d5: "approved"` and the forecast values. The audit reads `approvedKeys` and `startingLine` from it. Plans 109-04 onward may run.
+
+## Plan 04: the tracer
+
+Commit 17856a3c (`feat(109-04): a supplied list wins inside the gates feed, and the thunk is not read`). Run alone, stdin closed, `reports/109-tracer.json`: 84 tests, 3 failed, and the 3 are exactly the dock rows plan 109-05 turns green (the two poll rows and the no-source row). `pnpm test:tstyche`, `pnpm typecheck`, `pnpm lint` and the characterisation audit exit 0.
+
+### RED to green
+
+| File | Title | Base | Now |
+| ---- | ----- | ---- | --- |
+| `DockModel.questions.test.ts` | a supplied list wins and the thunk is never called, at configure or on the cadence | red | green |
+| `GatesFeed.supplied.test.ts` | a supplied list is the feed's read, and the thunk is neither called nor ticked | red | green |
+| `GatesFeed.supplied.test.ts` | a configure that takes the list away reads the thunk in that configure and restarts its cadence | red | green |
+| `GatesFeed.supplied.test.ts` | a fresh list equal to the held one is read as the list handed | red | green |
+| `GatesFeed.supplied.test.ts` | while a list is supplied, moving only the thunk or the interval calls nothing and publishes nothing | red | green |
+| `GatesFeed.supplied.test.ts` | a supplied list wins over a thunk that throws, and no failure is stated | red | green |
+| `GatesFeed.supplied.test.ts` | a configure that hands a thunk publishes once, and that publish already carries the thunk's read | green | green |
+| `QuestionsPanel.feed.characterisation.test.tsx` | 8 a supplied list wins over the thunk | green | green |
+| `DockModel.questions.test.ts` | the three poll rows (starting; stopped before a sample; no source) | red | red (plan 109-05) |
+
+### Scratch variants
+
+Each run alone, then reverted with `git checkout -- packages/devtools/src/model/GatesFeed.ts`; `git diff --quiet -- packages` exits 0 after each.
+
+| Scratch | Edit | Expected | Observed | Verdict |
+| ------- | ---- | -------- | -------- | ------- |
+| Equal memo | in the supplied branch, `previous.questions === supplied` replaced by `Equal.equals(previous.questions, supplied)` (D-06's wording), run `GatesFeed.supplied.test.ts` | "a fresh list equal to the held one is read as the list handed" fails | 6 tests, 1 failed: `a fresh list equal to the held one is read as the list handed`, `AssertionError: expected +0 to equal 1` (the feed kept the held read, so the fresh list was never published) | the row distinguishes the two memos; identity is load-bearing |
+| No branch | the supplied branch made unreachable, so the thunk is read while a list is supplied as the join used to, run `GatesFeed.supplied.test.ts` and `DockModel.questions.test.ts` | the "never called" rows fail with a non-zero thunk count | 10 tests, 9 failed: `a supplied list wins and the thunk is never called, at configure or on the cadence`, `AssertionError: expected 1 to equal +0`; `a configure that takes the list away ...`, `expected 1 to equal +0`; `while a list is supplied, moving only the thunk or the interval ...`, `expected 1 to equal +0`; the feed-read row, `a fresh list` row and the throwing-thunk row fail too, and the 3 poll rows keep failing as on the base | the precedence lives in the feed, and nothing else holds it |
+
+### The D-06 deviation
+
+D-06 words the supplied branch's memo as `Equal.equals`; the tracer keeps the previous `Read` only when it already holds the same array (identity). The dock's join reads the supplied list by identity today, and D-17 forbids moving any other characterisation value, so a fresh equal list has to publish a `Read` of the list handed, as the base showed it. The Equal-memo scratch above fails a pinned row, so the choice is seen, not argued. Plan 109-05 measures the dock-level consequence when the join reads the feed alone. The thunk branch keeps its `Equal.equals` memo unchanged.
