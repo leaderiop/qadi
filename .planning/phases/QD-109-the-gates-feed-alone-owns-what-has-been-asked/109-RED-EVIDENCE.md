@@ -374,3 +374,35 @@ surface-diff: 1 difference(s)
 ```
 
 One added value and nothing removed or re-kinded; the compare's exit 1 is its "differences found" status.
+
+## Plan 12: the phase close
+
+Taken at HEAD `7360b23e`, `PB` = `bcf4b5df8b2bc68bde0d118b0de48974746e4ddf` (the base record's `phase_base`; 39 commits in `PB..HEAD`), stdin closed, no vitest or Stryker process on the tree.
+
+### The five audits
+
+1. Characterisations. `node 109-characterisation-audit.mjs` exit 0: every characterisation is `unchanged` except the approved moves (`react/QuestionsPanel.feed`, `react/QuestionsPanel`, `react/ConfigureFirstRender`, `react/Lens.questions`, `model/Gates.join`, each `ok`). `node 109-golden.mjs retained` exit 0, last line `kept 48 now 48`.
+2. Ids (WX-07). Added lines under `packages/*/src` and `features` that carry a D-number, GOWN-, WX-0, ARCH-147, a plan id or `Phase 109`: 0. Added `it(`, `it.effect(`, `describe(` or `test(` lines under `packages/*/test` (31 of them) that carry one: 0. Five src files changed (`index.ts`, `DockModel.ts`, `Gates.ts`, `GatesFeed.ts`, `QuestionsPanel.tsx`), no `features` file.
+3. House rules (WX-04). Over the 88 added src lines the counts of ` as [A-Za-z{(]`, `!.`, `: any|<any>`, `switch (`, `fnUntraced`, `async |await `, `console.|process.env|Date.now|new Date(`, `Record<string, unknown>`, `Stryker disable` and `^+let ` are 0, except one hit of the cast pattern: the doc comment "questions either as a list or as a thunk to read" (`as a`, a word in prose, not a cast). `git diff --quiet bcf4b5df -- AGENTS.md scripts/check-house-style.mjs pnpm-lock.yaml` exit 0: no budget, rule or dependency moved.
+4. Commits (D-01, D-04). Each of the 39 commits in `PB..HEAD` carries exactly one `Co-Authored-By` value, `Claude Opus 5.5 <noreply@anthropic.com>`; the forbidden-path scan over `git log --name-only` prints 0.
+5. GOWN spot checks. `git grep -n -e joinSourcesOf -e JoinSources -e QUESTIONS_UNSAMPLED -- packages/devtools` prints nothing. `pnpm circular` exit 0 ("No circular dependency found", 246 files).
+
+Note on the plan's own command: the pathspec `'packages/*/src'` that steps 2 and 3 give matches no file (git's pathspec needs the trailing `/*` for a glob over a directory), so run as written it counts 0 over an empty diff. The numbers above use `'packages/*/src/*'`, `'packages/*/test/*'` and `'features/*'`, which select the diff shown in the stat.
+
+### The merge gate
+
+`pnpm check:pr < /dev/null`, alone on the tree (no vitest or Stryker process before it started), at HEAD `7360b23e`: exit 0. It ran 18 of 19 steps (`pnpm mutation` is the one `check:pr` skips; the phase's mutation close is the Plan 11 section). No step was rerun and no budget, threshold, base record or characterisation value was edited to get here. Last lines of the run:
+
+```
+[run-check 16/18] pnpm spec:publish
+publish-status: 9 package(s) and 6 document(s) agree on version (0.12.0)
+
+[run-check 17/18] pnpm bench:self-test
+self-test: 25 passed
+
+[run-check 18/18] pnpm surface:self-test
+surface-diff self-test: 25 passed
+
+run-check: ran 18 of 19 steps; "pnpm mutation" was skipped (release PRs run it).
+EXIT=0
+```
