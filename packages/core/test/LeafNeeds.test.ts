@@ -48,7 +48,7 @@ import {
   oracle,
   predicateLabel,
 } from "./LeafFixtures.ts";
-import { leafOf, subjectWith } from "./helpers.ts";
+import { leafOf, subjectWith, testLayer } from "./helpers.ts";
 
 const ALL = Object.values(FIXTURES).flat();
 
@@ -495,6 +495,70 @@ describe("LEAF_JUDGEMENTS", () => {
     assert.deepStrictEqual(LEAF_JUDGEMENTS.ValueAbsent, { _tag: "Refused", outcome: "ValueAbsent" });
     assert.deepStrictEqual(LEAF_JUDGEMENTS.NoneOnFile, { _tag: "Refused", outcome: "NoneOnFile" });
   });
+});
+
+describe("a judgement's two translations", () => {
+  const TRUE_FOLD: Core.Predicate = { _tag: "True" };
+  const FALSE_FOLD: Core.Predicate = { _tag: "False" };
+  const leaf = P.hasActed("approve", { scope: "Any" });
+  // A field-restricting policy is refused by `toPredicate`, so the leaf's fields ride a twin of the leaf.
+  const fielded = P.hasActed("approve", { scope: "Any", fields: ["title", "body"] });
+
+  // The leaf and its negation, each through both interpreters, with the history port answering `answer`.
+  const run = (answer: Core.ActedResult) =>
+    Effect.gen(function* () {
+      const ports = {
+        DecisionHistory: Core.scriptedPort(Core.decisionHistoryPort, () => Core.PortReply.answer(answer))
+          .layer,
+      };
+      const provide = Effect.provide(testLayer(subjectWith({}), ports));
+      return {
+        decision: yield* provide(Core.evaluate(leaf)),
+        fieldedDecision: yield* provide(Core.evaluate(fielded)),
+        folded: yield* provide(Core.toPredicate(leaf)),
+        negated: yield* provide(Core.toPredicate(P.not(leaf))),
+      };
+    });
+
+  it.effect("a held judgement allows with the leaf's fields and folds to True", () =>
+    Effect.gen(function* () {
+      const { decision, fieldedDecision, folded, negated } = yield* run("Acted");
+      assert.isTrue(Core.isAllowed(decision));
+      assert.strictEqual(decision.trace.policyTag, "HasActed");
+      assert.isFalse(Object.hasOwn(decision.trace, "undetermined"));
+      assert.deepStrictEqual(
+        Core.isAllowed(fieldedDecision) ? fieldedDecision.visibleFields : undefined,
+        ["title", "body"],
+      );
+      assert.deepStrictEqual(folded, TRUE_FOLD);
+      assert.deepStrictEqual(negated, FALSE_FOLD);
+    }),
+  );
+
+  it.effect("a refused judgement denies with its sentence, unmarked, and its negation folds to True", () =>
+    Effect.gen(function* () {
+      const { decision, folded, negated } = yield* run("NotActed");
+      assert.isFalse(Core.isAllowed(decision));
+      assert.strictEqual(decision.trace.policyTag, "HasActed");
+      assert.strictEqual(decision.trace.reason, "subject 'u1' has not performed 'approve'");
+      assert.isFalse(Object.hasOwn(decision.trace, "undetermined"));
+      assert.deepStrictEqual(folded, FALSE_FOLD);
+      assert.deepStrictEqual(negated, TRUE_FOLD);
+    }),
+  );
+
+  it.effect("an undetermined judgement denies with its sentence, marked, and folds to False either way", () =>
+    Effect.gen(function* () {
+      const { decision, folded, negated } = yield* run("Unknown");
+      assert.isFalse(Core.isAllowed(decision));
+      assert.strictEqual(decision.trace.policyTag, "HasActed");
+      assert.strictEqual(decision.trace.reason, "no history is available for 'approve'");
+      assert.isTrue(Object.hasOwn(decision.trace, "undetermined"));
+      assert.strictEqual(decision.trace.undetermined, true);
+      assert.deepStrictEqual(folded, FALSE_FOLD);
+      assert.deepStrictEqual(negated, FALSE_FOLD);
+    }),
+  );
 });
 
 describe("the barrel", () => {
