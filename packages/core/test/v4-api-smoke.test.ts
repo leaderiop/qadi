@@ -123,8 +123,9 @@ const WidgetIdSchema = Schema.String.pipe(Schema.fromBrand(WIDGET_ID_TAG, makeWi
 // through `Cookies.get` / `Cookies.getValue`. Source, `effect/src/http/Cookies.ts`
 // as installed at 4.2.0: the `Cookies` interface (line 62, `cookies` at 64),
 // `fromSetCookie` (243), `setCookie` (501, replaces a cookie with the same name,
-// domain and path), `get` (634, the one set last) and `getValue` (676). The subject
-// cookie the decisions route and the example app read depends on this shape.
+// domain and path), `get` (634, the one set last) and `getValue` (676). No @qadi
+// package reads `effect/http/Cookies` today; this pins the 4.2 shape ahead of the
+// Effect UI binding.
 // ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
