@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-206                                   |
-> | Revision       | 1.0                                            |
+> | Revision       | 1.1                                            |
 > | Effective Date | 2026-11-27                                     |
 > | Status         | Accepted — amends ADR-QD-078, ADR-QD-052 and ADR-QD-183; keeps ADR-QD-099, ADR-QD-039 and ADR-QD-080 |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.0 (2026-11-27): new (ARCH-140, CCR-QD-485)   |
+> | Change History | 1.1 (2026-12-02): a dated note: the plan is free of side effects as well as of counts and reports, and the recording lookup of the hydrate side is superseded (OA-1, 2026-12-02); no planner module still stands (ADR-QD-225, CCR-QD-505)<br>1.0 (2026-11-27): new (ARCH-140, CCR-QD-485)   |
 
 ---
 
@@ -228,6 +228,16 @@ test files, and the mutation and coverage records taken at the base and the clos
 - **Leaving the engine unmeasured.** Rejected: the planners become the tested surface and would hold no score.
 - **Listing `SeededQuestion.ts` as well.** Rejected: it widens the change into the seed precedence and puts known survivors
   into a standing gate.
+
+## Amendment (2026-12-02, ADR-QD-225, CCR-QD-505)
+
+**The plan is free of side effects as well as of counts and reports.** `planHydration(payload, subject)` takes no lookup and returns
+the verified seeds as `[question, seed]` values beside its events; `hydrateWith` is where each planned seed is opened and held, in
+plan order, before it emits ([ADR-QD-225](./225-the-hydration-planner-returns-seeds-it-does-not-plant-them.md)). The recording lookup that "Each property has one seam" names for the hydrate side
+(`hydrateWith` with a recording lookup) is superseded, by the owner's answer to OA-1 of 2026-12-02: a seed's content is read from
+the plan, and `hydrateWith` is driven through a real atom set. The recording double in the test support is deleted. The rejection
+of a planner module in "Alternatives considered" stands, for the codec's sake: the planner still needs the module-private codec, so
+a new module would have to export it. The seam rule, its budget and the plan golden's expected table are unchanged.
 
 ---
 

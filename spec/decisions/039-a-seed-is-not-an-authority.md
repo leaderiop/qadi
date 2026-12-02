@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-039                                   |
-> | Revision       | 1.4                                            |
+> | Revision       | 1.5                                            |
 > | Effective Date | 2026-10-04                                     |
 > | Status         | Accepted                                       |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architectural Decision                         |
-> | Change History | 1.4 (2026-11-28): amended by ADR-QD-217: a seed is read only by its own subject (CCR-QD-496)<br>1.3 (2026-11-26): note: hydrateDecisions is declared in the part-public HydrationEngine.ts and is structural over the hydrate capability (ADR-QD-204, CCR-QD-483)<br>1.2 (2026-11-12): Amendment: the seed is held by its question and reached through a grant (ADR-QD-149, CCR-QD-427)<br>1.1 (2026-10-04): The seed lives in `HydrationEngine.ts`, and the lookup is a closure capability of the atom set (`QadiAtoms.hydrate`) rather than a module-scope `WeakMap`; `HydrationSeed.ts` is removed (ADR-QD-078, CCR-QD-156)<br>1.0 (2026-08-23): Initial release (CCR-QD-052) |
+> | Change History | 1.5 (2026-12-02): a dated note: the closure lookup takes one question, the guarantee unchanged (ADR-QD-225, CCR-QD-505)<br>1.4 (2026-11-28): amended by ADR-QD-217: a seed is read only by its own subject (CCR-QD-496)<br>1.3 (2026-11-26): note: hydrateDecisions is declared in the part-public HydrationEngine.ts and is structural over the hydrate capability (ADR-QD-204, CCR-QD-483)<br>1.2 (2026-11-12): Amendment: the seed is held by its question and reached through a grant (ADR-QD-149, CCR-QD-427)<br>1.1 (2026-10-04): The seed lives in `HydrationEngine.ts`, and the lookup is a closure capability of the atom set (`QadiAtoms.hydrate`) rather than a module-scope `WeakMap`; `HydrationSeed.ts` is removed (ADR-QD-078, CCR-QD-156)<br>1.0 (2026-08-23): Initial release (CCR-QD-052) |
 
 _Amends: [ADR-QD-028](./028-decision-hydration.md), which decided the payload and
 said nothing about what happens to a seed once the client answers._
@@ -159,3 +159,9 @@ deletes the feature ADR-QD-028 exists for, and does not fix the discard.
 > `HydrationMismatchReporter` through the re-exports of `QadiProvider.tsx` and `QadiAtoms.ts`), and every name
 > it does not list is package-private. It takes any value with a `hydrate` method of `QadiAtoms`'s signature. The capability to seed is still a closure
 > the atom set owns, and a seed is still not an authority ([ADR-QD-204](204-named-barrels-and-visibility-only-files-folded-away.md)).
+
+## Amendment (2026-12-02, ADR-QD-225, CCR-QD-505)
+
+The closure lookup takes one question, `(question: AskedQuestion) => SeedSlot`, where it took a policy and a resource
+([ADR-QD-225](./225-the-hydration-planner-returns-seeds-it-does-not-plant-them.md)). Who builds it (`QadiAtoms.hydrate`, the one place) and what it can reach (the book's `open` and nothing wider) are
+unchanged, and so is the guarantee this record decides: a seed is not an authority, and the atom set alone holds the capability to seed.

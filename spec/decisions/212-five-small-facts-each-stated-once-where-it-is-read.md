@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-212                                   |
-> | Revision       | 1.0                                            |
+> | Revision       | 1.1                                            |
 > | Effective Date | 2026-11-30                                     |
 > | Status         | Accepted — amends ADR-QD-173, ADR-QD-184, ADR-QD-201 and INV-QD-387; keeps ADR-QD-197 |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.0 (2026-11-30): new (ARCH-146, CCR-QD-491) |
+> | Change History | 1.1 (2026-12-02): a dated note: HydrationSeedLookup takes the question and is still declared beside SeedSlot (ADR-QD-225, CCR-QD-505)<br>1.0 (2026-11-30): new (ARCH-146, CCR-QD-491) |
 
 ---
 
@@ -354,3 +354,9 @@ These run in `pnpm check`:
 [ADR-QD-204](./204-named-barrels-and-visibility-only-files-folded-away.md),
 [ADR-QD-211](./211-one-leaf-read-keyed-by-leaf-tag.md). BEH-QD-831 to BEH-QD-835 and INV-QD-443 and INV-QD-444 state what it
 decides; INV-QD-387 and BEH-QD-695 are amended.
+
+## Amendment (2026-12-02, ADR-QD-225, CCR-QD-505)
+
+**`HydrationSeedLookup` takes the question.** It is now `(question: AskedQuestion) => SeedSlot` where it was
+`(policy, resource) => SeedSlot`, so the plan's one question value is what the book receives ([ADR-QD-225](./225-the-hydration-planner-returns-seeds-it-does-not-plant-them.md)). It is still declared in
+`SeededQuestion.ts`, directly after `SeedSlot`, as this record's second fact requires.

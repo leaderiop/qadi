@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-078                                   |
-> | Revision       | 1.7                                            |
+> | Revision       | 1.8                                            |
 > | Effective Date | 2026-10-08                                     |
 > | Status         | Accepted — amends ADR-QD-028, ADR-QD-039, ADR-QD-041, ADR-QD-052; amended 2026-10-06 (version-1 reader removed); amended 2026-11-08 (both directions in the engine); revision note 2026-11-10 (dehydration is total); amended 2026-11-15 (a seed's fields are the wire's, ADR-QD-157); amended 2026-11-27 (ADR-QD-206: the planners are exported for tests and held by the house-style seam rule; one dehydrate entry point) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.7 (2026-11-27): a dated note: the planners are exported for tests and held by the house-style seam rule, ADR-QD-099 holds the package boundary, and the internal dehydrate function is folded into dehydrateDecisions (ADR-QD-206, CCR-QD-485)<br>1.6 (2026-11-26): a dated note says `Hydration.ts` is folded into `HydrationEngine.ts` (ARCH-138, CCR-QD-483)<br>1.5 (2026-11-15): amended — a seed's fields are the wire's, stated once in SeededDecision.ts; rebuild spreads (ARCH-91, CCR-QD-435)<br>1.4 (2026-11-10): revision note — dehydrateWith is total (UnencodablePolicy), outcomes are HydrationEvents, DehydrateOptions.onDropped takes a HydrationDrop (ARCH-60, CCR-QD-398)<br>1.3 (2026-11-08): amended — the engine owns both directions of the payload: dehydrateWith beside hydrateWith, private payload builders, no identity wrapper (ARCH-51, CCR-QD-390)<br>1.2 (2026-10-08): amended — a `Disclosed` seed must agree with its own trace as well as name its own policy (ADR-QD-106, CCR-QD-301)<br>1.1 (2026-10-06): amended — the version-1 payload reader removed in 0.11.0, as scheduled; `DehydratedDecisionsV1`, `DehydratedEntryV1` and `DehydratedPayload` removed (CCR-QD-182)<br>1.0 (2026-10-04): Initial release (CCR-QD-156) |
+> | Change History | 1.8 (2026-12-02): a dated note: on the 2026-11-27 note, hydrateWith holds what planHydration plans (ADR-QD-225, CCR-QD-505)<br>1.7 (2026-11-27): a dated note: the planners are exported for tests and held by the house-style seam rule, ADR-QD-099 holds the package boundary, and the internal dehydrate function is folded into dehydrateDecisions (ADR-QD-206, CCR-QD-485)<br>1.6 (2026-11-26): a dated note says `Hydration.ts` is folded into `HydrationEngine.ts` (ARCH-138, CCR-QD-483)<br>1.5 (2026-11-15): amended — a seed's fields are the wire's, stated once in SeededDecision.ts; rebuild spreads (ARCH-91, CCR-QD-435)<br>1.4 (2026-11-10): revision note — dehydrateWith is total (UnencodablePolicy), outcomes are HydrationEvents, DehydrateOptions.onDropped takes a HydrationDrop (ARCH-60, CCR-QD-398)<br>1.3 (2026-11-08): amended — the engine owns both directions of the payload: dehydrateWith beside hydrateWith, private payload builders, no identity wrapper (ARCH-51, CCR-QD-390)<br>1.2 (2026-10-08): amended — a `Disclosed` seed must agree with its own trace as well as name its own policy (ADR-QD-106, CCR-QD-301)<br>1.1 (2026-10-06): amended — the version-1 payload reader removed in 0.11.0, as scheduled; `DehydratedDecisionsV1`, `DehydratedEntryV1` and `DehydratedPayload` removed (CCR-QD-182)<br>1.0 (2026-10-04): Initial release (CCR-QD-156) |
 
 ---
 
@@ -202,6 +202,12 @@ its version and the seed types are unchanged.
 > `InitialValues`, `HydrationMismatch` and `HydrationMismatchReporter`, named through the re-exports of
 > `QadiProvider.tsx` and `QadiAtoms.ts`. Every name it does not list is package-private. Where this record says `Hydration.ts` is the public interface, read `HydrationEngine.ts`
 > ([ADR-QD-204](./204-named-barrels-and-visibility-only-files-folded-away.md)).
+
+## Amendment (2026-12-02, ADR-QD-225, CCR-QD-505)
+
+On the 2026-11-27 note above: `hydrateWith` holds what `planHydration` plans. The planner returns each verified seed as a
+`[question, seed]` value and holds none, and `hydrateWith` opens each question and holds its seed in plan order before it emits
+([ADR-QD-225](./225-the-hydration-planner-returns-seeds-it-does-not-plant-them.md)). The guarantee the note keeps is unchanged: a second caller still cannot take a plan without its report.
 
 ---
 

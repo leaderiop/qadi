@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-149                                   |
-> | Revision       | 1.3                                            |
+> | Revision       | 1.4                                            |
 > | Effective Date | 2026-11-12                                     |
 > | Status         | Accepted — amends ADR-QD-039, ADR-QD-103; reads ADR-QD-148 |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.3 (2026-11-28): amended by ADR-QD-217: a seed is read only by its own subject (CCR-QD-496)<br>1.2 (2026-11-25): amended by ADR-QD-195: a provider's registry is recycled in place, not disposed (CCR-QD-474)<br>1.1 (2026-11-14): Amendment: a seeded question owns its computing atom, in SeededQuestion.ts (ADR-QD-155, CCR-QD-433)<br>1.0 (2026-11-12): Initial (CCR-QD-427)         |
+> | Change History | 1.4 (2026-12-02): a dated note: a seed is held only by hydrateWith, after planning, never while planning (ADR-QD-225, CCR-QD-505)<br>1.3 (2026-11-28): amended by ADR-QD-217: a seed is read only by its own subject (CCR-QD-496)<br>1.2 (2026-11-25): amended by ADR-QD-195: a provider's registry is recycled in place, not disposed (CCR-QD-474)<br>1.1 (2026-11-14): Amendment: a seeded question owns its computing atom, in SeededQuestion.ts (ADR-QD-155, CCR-QD-433)<br>1.0 (2026-11-12): Initial (CCR-QD-427)         |
 
 ---
 
@@ -162,3 +162,10 @@ registry's client has answered" still holds, and it is joined by "nor once its r
 leaves": a subject that is another id, or a defined subject that becomes `undefined`, spends the seed in that registry
 and nothing brings it back. A recycle keeps `Spent` and removes the grant as before. The grant, the slot and `seededIn`
 are unchanged.
+
+## Amendment (2026-12-02, ADR-QD-225, CCR-QD-505)
+
+**A seed is held only by `hydrateWith`, after planning, never while planning.** The planner returns each verified seed as a value
+beside its question and holds nothing; `hydrateWith` holds every planned seed through the atom set's lookup, in plan order, before it
+emits ([ADR-QD-225](./225-the-hydration-planner-returns-seeds-it-does-not-plant-them.md)). That a question holds its seeds and a registry only a grant to one is unchanged, and so is the one call of a seed slot's
+`hold`; what moved is which function makes it.
