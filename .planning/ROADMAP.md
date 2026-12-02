@@ -558,7 +558,11 @@ Branch `effect-ui`, off `main` at `9c85c380` (v1.14 merged as #174). No push, me
   3. A full `pnpm check` (mutation, gates 11-14, website build and examples included) exits 0 on 4.2.0 (EF42-03).
   4. AGENTS.md's version mentions name 4.2.0, and a CCR row records the bump with no changeset (EF42-03).
 
-**Plans**: TBD
+**Plans**: 2 plans
+
+Plans:
+- [ ] 115-01 (W1): Move the lockfile to effect 4.2.0 with the `peerUi` catalog (tracer: the `Cookies` pin passes on the installed 4.2.0), pin `effect/crypto`, the waiting `AsyncResult.success` and `Hash.string`, and record the move in AGENTS.md §4 and one CCR row (EF42-01, EF42-02, EF42-03)
+- [ ] 115-02 (W2): Prove the gate on 4.2.0: `pnpm check:pr`, then the full `pnpm check` with mutation, each ending `exit=0` on the final commit, fixing any failure at its root (EF42-03)
 
 **UI hint**: no
 
