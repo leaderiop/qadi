@@ -44,9 +44,9 @@
 
 ### The resource-scoped read, gathered into ScopedLeaf (Phase 114, ARCH-152, core)
 
-- [ ] **SCOPE-01**: The phase decides, at discuss, between gathering the scoped route into `ScopedLeaf.ts` and a recorded rejection (the review's test: worth it only if a new scoped port is planned), and records the decision with the rejected option in ADR-QD-227.
-- [ ] **SCOPE-02**: If gathered: `ScopedLeaf.ts` owns the live read, the fixture judgement, the `Any`/`Resource` choice and the scope predicate for decision history, signature history and relationships; the three ports' copies (`DecisionHistory.ts`, `SignatureHistory.ts`, `RelationshipResolver.ts`) and the agreement tests that only keep two copies in step are deleted; `isAnyActedLeaf` is removed or read by source; `pnpm circular` stays clean and spans are unchanged.
-- [ ] **SCOPE-03**: Either way, ADR-QD-203 item 6, ADR-QD-211 and ADR-QD-189 are amended or cited as standing, and the CCR row names any reservation left unused.
+- [x] **SCOPE-01**: The phase decides, at discuss, between gathering the scoped route into `ScopedLeaf.ts` and a recorded rejection (the review's test: worth it only if a new scoped port is planned), and records the decision with the rejected option in ADR-QD-227.
+- [x] **SCOPE-02**: If gathered: `ScopedLeaf.ts` owns the live read, the fixture judgement, the `Any`/`Resource` choice and the scope predicate for decision history, signature history and relationships; the three ports' copies (`DecisionHistory.ts`, `SignatureHistory.ts`, `RelationshipResolver.ts`) and the agreement tests that only keep two copies in step are deleted; `isAnyActedLeaf` is removed or read by source; `pnpm circular` stays clean and spans are unchanged. *(Superseded by ADR-QD-227: the scoped route stays where it is; recorded rejection, 2026-12-02.)*
+- [x] **SCOPE-03**: Either way, ADR-QD-203 item 6, ADR-QD-211 and ADR-QD-189 are amended or cited as standing, and the CCR row names any reservation left unused.
 
 ### Cross-cutting (every v1.14 phase)
 
@@ -109,9 +109,9 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | SADM-02 | Phase 113 | Superseded (ADR-QD-226: the probe found the records not redundant) |
 | SADM-03 | Phase 113 | Superseded (ADR-QD-226: the probe found the records not redundant) |
 | SADM-04 | Phase 113 | Complete |
-| SCOPE-01 | Phase 114 | Pending |
-| SCOPE-02 | Phase 114 | Pending |
-| SCOPE-03 | Phase 114 | Pending |
+| SCOPE-01 | Phase 114 | Complete |
+| SCOPE-02 | Phase 114 | Superseded (ADR-QD-227: the scoped route stays where it is; recorded rejection) |
+| SCOPE-03 | Phase 114 | Complete |
 | WX-01 | Phases 109–114 (every phase) | Pending |
 | WX-02 | Phases 109–114 (every phase) | Pending |
 | WX-03 | Phases 109–114 (every phase) | Pending |

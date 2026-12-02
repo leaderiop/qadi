@@ -561,7 +561,7 @@ Order: the gates feed (109), the audit store call (110), the leaf judgement (111
 - [x] **Phase 111: A leaf's judgement, stated once for both interpreters** - One judgement step returns a closed outcome with its undetermined bit carried by the type, and the `evaluate` and `toPredicate` leaf arms only translate it (ARCH-149, core; opens with a golden over every leaf tag and outcome) (completed 2026-12-02)
 - [x] **Phase 112: The hydration planner returns seeds; it doesn't plant them** - `planHydration` takes no lookup and returns `[question, seed]` pairs beside its events, and `hydrateWith` is the one place that opens, holds and emits (ARCH-150, react; opens with a RED test) (completed 2026-12-02)
 - [x] **Phase 113: One seed-admission rule, not two state machines** - The registry's subject history alone decides whose seed it is and the per-question state shrinks to "answered yet", or the phase closes as a recorded decision after re-checking ADR-QD-217's reset residual (ARCH-151, react; opens with a probe) (completed 2026-12-02)
-- [ ] **Phase 114: The resource-scoped read, gathered into ScopedLeaf** - `ScopedLeaf.ts` owns the live read, the fixture judgement, the `Any`/`Resource` choice and the scope predicate for the three scoped ports, or the phase closes as a recorded rejection (ARCH-152, core; speculative)
+- [x] **Phase 114: The resource-scoped read, gathered into ScopedLeaf** - `ScopedLeaf.ts` owns the live read, the fixture judgement, the `Any`/`Resource` choice and the scope predicate for the three scoped ports, or the phase closes as a recorded rejection (ARCH-152, core; speculative) (completed 2026-12-02)
 
 ### Phase Details
 
@@ -780,7 +780,7 @@ Plans:
   4. Either way, ADR-QD-203 item 6, ADR-QD-211 and ADR-QD-189 are amended or cited as standing, and the CCR row names any reservation left unused (SCOPE-03).
 
 **Planning notes**: There is no code in plan 1: the discuss step takes the gather-or-reject decision first, and a recorded rejection ends the phase at its records plan. Constraints that are findings if gathered: AGENTS.md §5's traced port reads stay `Effect.fn` (ADR-QD-051 treats the spans as product observability); `ScopedLeaf.ts` must stay a leaf (`pnpm circular`); `requireResourceId` (ADR-QD-134) opens no span of its own and keeps that; ADR-QD-203 is benchmark-gated (v1.12 recorded it as "benchmark-gated, settled"), so reopening its item 6 is read against that gate and the plan states whether `pnpm bench` is run; the post-111 judgement step is read, not re-opened.
-**Plans**: 1/1 plans executed
+**Plans**: 1/1 plans complete
 
 Plans:
 - [x] 114-01 (W1): the records of a recorded rejection: the phase base and the scoped-read ledger re-verified at it (with the stop condition), ADR-QD-227 with its index entry, traceability row and CCR-QD-507 (BEH-QD-873..877 and INV-QD-461..462 named unused), dated notes on ADR-QD-203, ADR-QD-211 and ADR-QD-189, and `pnpm check:pr` with gates 10 to 13 and `pnpm circular` quoted
@@ -799,4 +799,4 @@ Phases execute in numeric order: 109 → 110 → 111 → 112 → 113 → 114
 | 111. A leaf's judgement, stated once for both interpreters | 13/13 | Complete    | 2026-12-02 |
 | 112. The hydration planner returns seeds; it doesn't plant them | 11/11 | Complete    | 2026-12-02 |
 | 113. One seed-admission rule, not two state machines | 6/6 | Complete    | 2026-12-02 |
-| 114. The resource-scoped read, gathered into ScopedLeaf | 1/1 | In Progress | - |
+| 114. The resource-scoped read, gathered into ScopedLeaf | 1/1 | Complete    | 2026-12-02 |
