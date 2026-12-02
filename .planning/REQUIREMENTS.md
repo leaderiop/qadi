@@ -18,7 +18,7 @@
 
 - [x] **EF42-01**: The workspace develops against `effect@4.2.0` with `@effect/vitest`, `@effect/atom-react` and `@effect/platform-node` moved with it, through a `--no-save` update. `pnpm-workspace.yaml` gains only a named `peerUi: ~4.2.0` catalog with a drift comment; no catalog pin replaces `latest`, and no package manifest changes.
 - [x] **EF42-02**: `v4-api-smoke` pins the 4.2 APIs this milestone depends on: `effect/crypto` (`Mac`, `Digest`, `WebCrypto`), `AsyncResult.success(_, { waiting })`, `Hash.string` and the 4.2 `Cookies` shape.
-- [ ] **EF42-03**: A full `pnpm check` (mutation, gates 11–14, website build and examples included) exits 0 on 4.2.0 before any later phase lands. AGENTS.md's version mentions are current, and the bump is recorded as a CCR row with no changeset.
+- [x] **EF42-03**: A full `pnpm check` (mutation, gates 11–14, website build and examples included) exits 0 on 4.2.0 before any later phase lands. AGENTS.md's version mentions are current, and the bump is recorded as a CCR row with no changeset.
 
 ### Core: moved decision readers (Phase 116)
 
@@ -95,7 +95,7 @@
 |-------------|-------|--------|
 | EF42-01 | Phase 115 | Complete |
 | EF42-02 | Phase 115 | Complete |
-| EF42-03 | Phase 115 | Pending |
+| EF42-03 | Phase 115 | Complete |
 | CMOV-01 | Phase 116 | Pending |
 | CMOV-02 | Phase 116 | Pending |
 | CMOV-03 | Phase 116 | Pending |
