@@ -656,3 +656,50 @@ Error: Type 'LeafJudgements' is not the same as type 'HeldJudgement'.
 ```
 
 Restored.
+
+## Plan 08: the matrix tested once
+
+Two commits: `524c9516 test(111-08): test each judgement kind's two translations once` (adds `describe("a judgement's two translations")` to
+`LeafNeeds.test.ts`, three tests, one per kind, over one any-scope `HasActed` leaf through `evaluate` and through `toPredicate` of the leaf and of its
+negation; the leaf's fields ride a field-carrying twin, because `toPredicate` refuses a field-restricting policy) and `632ef7be test(111-08): retire the
+per-interpreter leaf matrix into the golden` (deletes `LeafVerdict.test.ts` per OA-1 and repoints its traceability row). The golden's frozen commit
+`323d4d8f` is an ancestor of the deleting commit.
+
+### The translation describe, shown failing
+
+Scratch: in `Walk.ts`, `ACTED_DENIAL.NotPerformed`'s sentence `has not performed` became `has never performed`. One test failed, the refused kind's:
+
+```text
+FAIL  |core| test/LeafNeeds.test.ts > a judgement's two translations > a refused judgement denies with its sentence, unmarked, and its negation folds to True
+AssertionError: expected 'subject \'u1\' has never performed \'…' to equal 'subject \'u1\' has not performed \'ap…'
+  actual: "subject 'u1' has never performed 'approve'",
+  expected: "subject 'u1' has not performed 'approve'",
+Tests  1 failed | 28 passed (29)
+```
+
+Restored with `git checkout -- packages/core/src/Walk.ts`; `git status --porcelain -- packages/core/src` was empty. With the tree restored the core project is
+green (4063 passed, 0 failed; the three translation tests among them), the audit printed `ok` for `LeafNeeds.test.ts`, `node scripts/check-house-style.mjs`
+printed `683 file(s) clean` (`PORT_DOUBLE_BUDGET` unchanged), `pnpm test:tstyche` and `pnpm spec:verify:strict` (PASS 21, FAIL 0, SKIP 0) were green.
+
+### The OA-1 mapping check, re-run on the base content before the deletion
+
+```text
+cells 63 strings 96 missing 0
+```
+
+(the base `LeafVerdict.test.ts` read with `git show fbfd6b9c:packages/core/test/LeafVerdict.test.ts`, every `expectAllow`/`expectDeny`/`expectFold`/`expectRefusal`
+cell label and every deny reason found verbatim in the golden). The one-for-one table is `### OA-1 mapping` under Plan 02.
+
+### The deletion and the audit
+
+Before the deleting commit the audit printed `FAIL LeafVerdict.test.ts :: deleted with no deleting commit` and nothing else on that line: rule 3 reads
+`git log --diff-filter=D base..HEAD`, so an uncommitted deletion cannot satisfy it by construction, and its other checks (titles mapped, ordering after the
+golden) were not named. After the commit: `ok LeafVerdict.test.ts (retired after the golden, all 15 titles mapped (OA-1))`, audit exit 0, the golden
+`unchanged`, `unchanged 406 files under packages/core/test, packages/devtools/test, features`.
+
+### Spec
+
+`spec/traceability.md` §4: the row for `LeafVerdict.test.ts` is replaced by one for `packages/core/test/LeafJudgement.characterisation.test.ts` (same ids,
+BEH-QD-606 to BEH-QD-610, INV-QD-353, INV-QD-354, ADR-QD-167); `node scripts/spec-revise.mjs` bumped it 1.384 to 1.385 (2026-12-02). After the edit
+`pnpm spec:verify` printed `PASS: 21 FAIL: 0 SKIP: 0` and `node scripts/spec-revise.mjs --check` printed `every Revision matches its newest Change History entry`.
+The prose in `spec/behaviors/*.md`, `spec/invariants.md` and ADR-QD-167 that still says `Pinned by LeafVerdict.test.ts` is plan 111-10's restatement; no gate reads it.
