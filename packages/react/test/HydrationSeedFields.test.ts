@@ -22,11 +22,9 @@ import {
   makeSubjectId,
   obligation,
 } from "@qadi/core";
-import * as Atom from "effect/reactivity/Atom";
 import * as FastCheck from "fast-check";
 import { describe, expect, it } from "vitest";
-import type { HydrationSeedLookup } from "../src/SeededQuestion.ts";
-import { dehydrateDecisions, hydrateWith } from "../src/HydrationEngine.ts";
+import { dehydrateDecisions, planHydration } from "../src/HydrationEngine.ts";
 import type { SeededDecision } from "../src/SeededDecision.ts";
 import { ALLOW_WITHHELD, DENY_WITHHELD } from "../src/SeededDecision.ts";
 
@@ -96,21 +94,12 @@ const decisionArbitrary: FastCheck.Arbitrary<Decision> = FastCheck.tuple(
   makeDecision({ evaluationId, subjectId: makeSubjectId("u1"), durationMillis }, trace),
 );
 
-// Captures what `hold` is handed (typed `SeededDecision`, so no cast), not what the pair says.
+// Reads the seeds the plan returns, typed `SeededDecision`, so no cast.
 const seedsOf = (decision: Decision, includeTrace: boolean): ReadonlyArray<SeededDecision> => {
-  const held: Array<SeededDecision> = [];
-  const lookup: HydrationSeedLookup = () => ({
-    hold: (seed) => {
-      held.push(seed);
-      return [Atom.make<SeededDecision | undefined>(undefined), seed];
-    },
-  });
   const payload: unknown = JSON.parse(
     JSON.stringify(dehydrateDecisions([{ policy, decision }], { includeTrace })),
   );
-  const pairs = [...hydrateWith(lookup, payload, alice)];
-  expect(pairs).toHaveLength(held.length);
-  return held;
+  return planHydration(payload, alice).seeds.map(([, seed]) => seed);
 };
 
 describe("a seed keeps every disclosed wire field (BEH-QD-556, INV-QD-333)", () => {
