@@ -642,12 +642,12 @@ Plans:
   4. The deadline matrix moves from the sink test into the guarded call's own test and the sink test keeps the ordering cases; ADR-QD-223 records the phase (or ADR-QD-126 gets its one-line amendment and 223 is named unused in CCR-QD-503), ADR-QD-219 is cited, and ADR-QD-126's rejected "join core's port registry" stays rejected (SCALL-04).
 
 **Planning notes**: Plan 1 is the characterisation and the Stryker base of `AuditDecisionSinkLive.ts` and `CircuitBreaker.ts`. Constraints that are findings: no join to core's port registry (the audit ports stay outside it, ADR-QD-126), no `Effect.fnUntraced` (`UNTRACED_BUDGET`), no `switch` (`SWITCH_BUDGET`), and the audit port doubles stay scripted through `AuditPortReply` (`AUDIT_HAND_LAYER_BUDGET` is empty today and stays so); the moved matrix keeps every case as a row with its own literal expectation; a new module records its `pnpm circular` verdict.
-**Plans**: 2/12 plans executed
+**Plans**: 3/12 plans executed
 
 Plans:
 - [x] 110-01 (W1): Record the phase base: the Stryker base of the sink, the breaker and the absent guarded-call module, the coverage and surface bases, and the base suites
 - [x] 110-02 (W2): Characterise, on the base, every audit store call's outcomes and its probe's bound for write, stage and commit, with the discrimination recorded
-- [ ] 110-03 (W3): The characterisation audit, and the BRKR-04 adapter reading probe and generation from the span and the transitions metric (owner-approved, 2026-12-01)
+- [x] 110-03 (W3): The characterisation audit, and the BRKR-04 adapter reading probe and generation from the span and the transitions metric (owner-approved, 2026-12-01)
 - [ ] 110-04 (W4): Tracer: the package-private guarded store call, wired through the sink's commit path
 - [ ] 110-05 (W5): The trail and staging calls go through guarded store calls; the sink keeps only the order stage, write, commit
 - [ ] 110-06 (W6): The guarded call's own deadline, bound and refusal rows; the deadline matrix moves out of the sink test (owner-approved, 2026-12-01)
@@ -756,7 +756,7 @@ Phases execute in numeric order: 109 → 110 → 111 → 112 → 113 → 114
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 109. The gates feed alone owns "what has been asked" | 12/12 | Complete    | 2026-12-01 |
-| 110. One guarded store call for the audit sink | 2/12 | In Progress | - |
+| 110. One guarded store call for the audit sink | 3/12 | In Progress | - |
 | 111. A leaf's judgement, stated once for both interpreters | 0/TBD | Not started | - |
 | 112. The hydration planner returns seeds; it doesn't plant them | 0/TBD | Not started | - |
 | 113. One seed-admission rule, not two state machines | 0/TBD | Not started | - |

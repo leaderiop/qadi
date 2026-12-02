@@ -5,16 +5,16 @@ milestone_name: Arch Wave 18
 current_phase: 110
 current_phase_name: One guarded store call for the audit sink
 status: executing
-stopped_at: Completed QD-110-02-PLAN.md
-last_updated: "2026-12-01T23:56:30.241Z"
+stopped_at: Completed 110-03-PLAN.md
+last_updated: "2026-12-02T00:02:03.767Z"
 last_activity: 2026-12-02
 last_activity_desc: Phase QD-110 execution started
-state_head: 49f0ca9ec184f7593d16c7ae11f14c5ae16ac729
+state_head: 19d0a12db791f3a7333dbbc3dde7507108228f47
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 24
-  completed_plans: 14
+  completed_plans: 15
   percent: 17
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-01)
 ## Current Position
 
 Phase: QD-110 (One guarded store call for the audit sink) — EXECUTING
-Plan: 3 of 12
+Plan: 4 of 12
 Status: Executing Phase QD-110
 Last activity: 2026-12-02 — Phase QD-110 execution started
 
@@ -946,6 +946,7 @@ Last activity: 2026-12-02 — Phase QD-110 execution started
 | Phase 109 P12 | 20min | 2 tasks | 1 files |
 | Phase QD-110 P01 | 12min | 2 tasks | 5 files |
 | Phase QD-110 P02 | 25min | 2 tasks | 2 files |
+| Phase QD-110 P03 | 35min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -1698,6 +1699,7 @@ Last activity: 2026-12-02 — Phase QD-110 execution started
 - [Phase 109]: 109-11: the one close survivor (GatesFeed.ts cadence stop condition) was closed with a sleep-counting test, not an equivalent entry; close scores 100/100/100, coverage equal to base, surface +DEFAULT_QUESTIONS_INTERVAL_MILLIS only
 - [Phase 109]: Plan 12: the plan's 'packages/*/src' pathspec matches no file; the close audits ran with 'packages/*/src/*'
 - [Phase QD-110]: 110-01: base and close Stryker runs share one invocation naming all three audit files; GuardedStoreCall.ts is BASE_ABSENT and judged by RENAMED against the sink's base score (100)
+- [Phase QD-110]: 110-03: the audit also allows a const declared one level inside an emptied describe; peek reads the span through Effect.currentSpan
 
 ### Pending Todos
 
@@ -1807,8 +1809,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-01T23:56:30.161Z
-Stopped at: Completed QD-110-02-PLAN.md
+Last session: 2026-12-02T00:02:03.674Z
+Stopped at: Completed 110-03-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
