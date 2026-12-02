@@ -557,7 +557,7 @@ Order: the gates feed (109), the audit store call (110), the leaf judgement (111
 ### Phases
 
 - [x] **Phase 109: The gates feed alone owns "what has been asked"** - The feed owns precedence, read state and cadence, so a dying diagnostics collector no longer blanks the Questions tab; `JoinSources`, `joinSourcesOf` and `QuestionsView.Unsampled` are deleted (ARCH-147, devtools; the one phase that changes what a user sees; the approved characterisation amendments change on purpose) (completed 2026-12-01)
-- [ ] **Phase 110: One guarded store call for the audit sink** - A package-private module owns permit, deadline and probe bound with a closed `shed | failed | ok` result, held three times; the sink keeps only the order stage → write → commit and the probe-bound mismatch cannot be written (ARCH-148, audit)
+- [x] **Phase 110: One guarded store call for the audit sink** - A package-private module owns permit, deadline and probe bound with a closed `shed | failed | ok` result, held three times; the sink keeps only the order stage → write → commit and the probe-bound mismatch cannot be written (ARCH-148, audit) (completed 2026-12-02)
 - [ ] **Phase 111: A leaf's judgement, stated once for both interpreters** - One judgement step returns a closed outcome with its undetermined bit carried by the type, and the `evaluate` and `toPredicate` leaf arms only translate it (ARCH-149, core; opens with a golden over every leaf tag and outcome)
 - [ ] **Phase 112: The hydration planner returns seeds; it doesn't plant them** - `planHydration` takes no lookup and returns `[question, seed]` pairs beside its events, and `hydrateWith` is the one place that opens, holds and emits (ARCH-150, react; opens with a RED test)
 - [ ] **Phase 113: One seed-admission rule, not two state machines** - The registry's subject history alone decides whose seed it is and the per-question state shrinks to "answered yet", or the phase closes as a recorded decision after re-checking ADR-QD-217's reset residual (ARCH-151, react; opens with a probe)
@@ -642,7 +642,7 @@ Plans:
   4. The deadline matrix moves from the sink test into the guarded call's own test and the sink test keeps the ordering cases; ADR-QD-223 records the phase (or ADR-QD-126 gets its one-line amendment and 223 is named unused in CCR-QD-503), ADR-QD-219 is cited, and ADR-QD-126's rejected "join core's port registry" stays rejected (SCALL-04).
 
 **Planning notes**: Plan 1 is the characterisation and the Stryker base of `AuditDecisionSinkLive.ts` and `CircuitBreaker.ts`. Constraints that are findings: no join to core's port registry (the audit ports stay outside it, ADR-QD-126), no `Effect.fnUntraced` (`UNTRACED_BUDGET`), no `switch` (`SWITCH_BUDGET`), and the audit port doubles stay scripted through `AuditPortReply` (`AUDIT_HAND_LAYER_BUDGET` is empty today and stays so); the moved matrix keeps every case as a row with its own literal expectation; a new module records its `pnpm circular` verdict.
-**Plans**: 12/12 plans executed
+**Plans**: 12/12 plans complete
 
 Plans:
 - [x] 110-01 (W1): Record the phase base: the Stryker base of the sink, the breaker and the absent guarded-call module, the coverage and surface bases, and the base suites
@@ -756,7 +756,7 @@ Phases execute in numeric order: 109 → 110 → 111 → 112 → 113 → 114
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 109. The gates feed alone owns "what has been asked" | 12/12 | Complete    | 2026-12-01 |
-| 110. One guarded store call for the audit sink | 12/12 | In Progress | - |
+| 110. One guarded store call for the audit sink | 12/12 | Complete    | 2026-12-02 |
 | 111. A leaf's judgement, stated once for both interpreters | 0/TBD | Not started | - |
 | 112. The hydration planner returns seeds; it doesn't plant them | 0/TBD | Not started | - |
 | 113. One seed-admission rule, not two state machines | 0/TBD | Not started | - |

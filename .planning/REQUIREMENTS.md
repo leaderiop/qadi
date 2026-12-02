@@ -16,10 +16,10 @@
 
 ### One guarded store call for the audit sink (Phase 110, ARCH-148, audit)
 
-- [ ] **SCALL-01**: A characterisation written on the phase base pins, for each of commit, stage and write, the outcome matrix (refused → shed, deadline exceeded → failed, store failure → failed, success → ok) and the probe's bound, green before and after.
-- [ ] **SCALL-02**: One package-private module owns a guarded store call: permit, deadline placed inside the attempt, probe bound equal to its own deadline by construction, and a closed three-way result (`shed | failed | ok`). The sink holds three instances and keeps only the order stage → write → commit.
-- [ ] **SCALL-03**: The "probe bound = store-call timeout" convention can no longer be broken: the bound is not a separately supplied value, and the permit interface no longer exposes `probe` or `generation` to the sink. ADR-QD-158's `step` is unchanged.
-- [ ] **SCALL-04**: The deadline matrix moves out of the sink test into the guarded call's own test; the sink test keeps the ordering cases. ADR-QD-223 records the phase (or ADR-QD-126 gets its one-line amendment on where `bounded` lives and 223 is named unused); ADR-QD-219 is cited, and ADR-QD-126's rejected "join core's port registry" stays rejected.
+- [x] **SCALL-01**: A characterisation written on the phase base pins, for each of commit, stage and write, the outcome matrix (refused → shed, deadline exceeded → failed, store failure → failed, success → ok) and the probe's bound, green before and after.
+- [x] **SCALL-02**: One package-private module owns a guarded store call: permit, deadline placed inside the attempt, probe bound equal to its own deadline by construction, and a closed three-way result (`shed | failed | ok`). The sink holds three instances and keeps only the order stage → write → commit.
+- [x] **SCALL-03**: The "probe bound = store-call timeout" convention can no longer be broken: the bound is not a separately supplied value, and the permit interface no longer exposes `probe` or `generation` to the sink. ADR-QD-158's `step` is unchanged.
+- [x] **SCALL-04**: The deadline matrix moves out of the sink test into the guarded call's own test; the sink test keeps the ordering cases. ADR-QD-223 records the phase (or ADR-QD-126 gets its one-line amendment on where `bounded` lives and 223 is named unused); ADR-QD-219 is cited, and ADR-QD-126's rejected "join core's port registry" stays rejected.
 
 ### A leaf's judgement, stated once for both interpreters (Phase 111, ARCH-149, core)
 
@@ -93,10 +93,10 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | GOWN-02 | Phase 109 | Complete |
 | GOWN-03 | Phase 109 | Complete |
 | GOWN-04 | Phase 109 | Complete |
-| SCALL-01 | Phase 110 | Pending |
-| SCALL-02 | Phase 110 | Pending |
-| SCALL-03 | Phase 110 | Pending |
-| SCALL-04 | Phase 110 | Pending |
+| SCALL-01 | Phase 110 | Complete |
+| SCALL-02 | Phase 110 | Complete |
+| SCALL-03 | Phase 110 | Complete |
+| SCALL-04 | Phase 110 | Complete |
 | LJUDG-01 | Phase 111 | Pending |
 | LJUDG-02 | Phase 111 | Pending |
 | LJUDG-03 | Phase 111 | Pending |
