@@ -5,16 +5,16 @@ milestone_name: Arch Wave 18
 current_phase: 112
 current_phase_name: The hydration planner returns seeds; it doesn't plant them
 status: executing
-stopped_at: Completed QD-112-08-PLAN.md
-last_updated: "2026-12-02T17:17:12.160Z"
+stopped_at: Completed 112-09-PLAN.md
+last_updated: "2026-12-02T17:27:40.121Z"
 last_activity: 2026-12-02
 last_activity_desc: Phase QD-112 execution started
-state_head: 5f9d317cce65f6038aed0fc52b6220bc617d6af1
+state_head: c641acdd0b23a362bb3bdca72d57ea1e66ba7793
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 48
-  completed_plans: 45
+  completed_plans: 46
   percent: 50
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-02)
 ## Current Position
 
 Phase: QD-112 (The hydration planner returns seeds; it doesn't plant them) — EXECUTING
-Plan: 9 of 11
+Plan: 10 of 11
 Status: Executing Phase QD-112
 Last activity: 2026-12-02 — Phase QD-112 execution started
 
@@ -979,6 +979,7 @@ Last activity: 2026-12-02 — Phase QD-112 execution started
 | Phase QD-112 P06 | 15min | 2 tasks | 4 files |
 | Phase QD-112 P07 | 10min | 2 tasks | 3 files |
 | Phase QD-112 P08 | 25min | 2 tasks | 9 files |
+| Phase QD-112 P09 | 25min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -1756,6 +1757,7 @@ Last activity: 2026-12-02 — Phase QD-112 execution started
 - [Phase QD-112]: 112-05: OA-1 taken; conformance hydrate side reads seeds from the plan and drives hydrateDecisions on a real atom set; recordingLookup left for plan 06
 - [Phase QD-112]: Plan 07: only positive type pins added (NOT_CALLABLE_PIN_BUDGET unchanged); stryker.react.mjs changed in its header comment only
 - [Phase QD-112]: ADR-QD-225 records the hydration planner returning seeds and hydrateWith holding them; owner answers OA-1..3 of 2026-12-02 quoted
+- [Phase QD-112]: BEH-QD-865 and INV-QD-458 scope 'the one place' to hydration and to a seed slot's hold in package source; atoms.decision also opens questions
 
 ### Pending Todos
 
@@ -1867,8 +1869,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-02T17:17:12.092Z
-Stopped at: Completed QD-112-08-PLAN.md
+Last session: 2026-12-02T17:27:40.020Z
+Stopped at: Completed 112-09-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
