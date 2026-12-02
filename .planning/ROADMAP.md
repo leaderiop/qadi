@@ -642,7 +642,7 @@ Plans:
   4. The deadline matrix moves from the sink test into the guarded call's own test and the sink test keeps the ordering cases; ADR-QD-223 records the phase (or ADR-QD-126 gets its one-line amendment and 223 is named unused in CCR-QD-503), ADR-QD-219 is cited, and ADR-QD-126's rejected "join core's port registry" stays rejected (SCALL-04).
 
 **Planning notes**: Plan 1 is the characterisation and the Stryker base of `AuditDecisionSinkLive.ts` and `CircuitBreaker.ts`. Constraints that are findings: no join to core's port registry (the audit ports stay outside it, ADR-QD-126), no `Effect.fnUntraced` (`UNTRACED_BUDGET`), no `switch` (`SWITCH_BUDGET`), and the audit port doubles stay scripted through `AuditPortReply` (`AUDIT_HAND_LAYER_BUDGET` is empty today and stays so); the moved matrix keeps every case as a row with its own literal expectation; a new module records its `pnpm circular` verdict.
-**Plans**: 8/12 plans executed
+**Plans**: 9/12 plans executed
 
 Plans:
 - [x] 110-01 (W1): Record the phase base: the Stryker base of the sink, the breaker and the absent guarded-call module, the coverage and surface bases, and the base suites
@@ -653,7 +653,7 @@ Plans:
 - [x] 110-06 (W6): The guarded call's own deadline, bound and refusal rows; the deadline matrix moves out of the sink test (owner-approved, 2026-12-01)
 - [x] 110-07 (W7): Refuse a separately supplied bound (type pin) and gate the breaker's construction to the guarded call (`[guarded-store-call]`)
 - [x] 110-08 (W8): The breaker hands out a permit that carries only its attempt; `step` unchanged
-- [ ] 110-09 (W9): ADR-QD-223 and dated amendments to ADR-QD-126, ADR-QD-158 and ADR-QD-219; open CCR-QD-503
+- [x] 110-09 (W9): ADR-QD-223 and dated amendments to ADR-QD-126, ADR-QD-158 and ADR-QD-219; open CCR-QD-503
 - [ ] 110-10 (W10): BEH-QD-853..857, INV-QD-453..454, traceability, the patch changeset, CCR-QD-503 completed
 - [ ] 110-11 (W11): Mutation, coverage and surface closes against the base
 - [ ] 110-12 (W12): Rerun the phase audits and `pnpm check:pr` at the phase head
@@ -756,7 +756,7 @@ Phases execute in numeric order: 109 → 110 → 111 → 112 → 113 → 114
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 109. The gates feed alone owns "what has been asked" | 12/12 | Complete    | 2026-12-01 |
-| 110. One guarded store call for the audit sink | 8/12 | In Progress | - |
+| 110. One guarded store call for the audit sink | 9/12 | In Progress | - |
 | 111. A leaf's judgement, stated once for both interpreters | 0/TBD | Not started | - |
 | 112. The hydration planner returns seeds; it doesn't plant them | 0/TBD | Not started | - |
 | 113. One seed-admission rule, not two state machines | 0/TBD | Not started | - |
