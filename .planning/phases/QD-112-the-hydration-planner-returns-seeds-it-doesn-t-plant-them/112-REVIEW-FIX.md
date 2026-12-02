@@ -64,3 +64,11 @@ Run after the last commit, in the main checkout:
 _Fixed: 2026-12-02_
 _Fixer: Claude (gsd-code-fixer)_
 _Iteration: 1_
+
+## Iteration 2 (2026-12-02)
+
+The re-review found 0 critical, 0 warning and 1 info finding, so the `--auto` loop stops.
+
+The orchestrator fixed the info finding (IN-01) autonomously in `c90d62da`, because it was a one-sentence spec wording. BEH-QD-865 now says the tests pin what can be observed: each planned seed is held once, in plan order, before any report. It also says that where the hold is written rests on review and on the planner's lookup-free signature, which agrees with INV-QD-458. `spec/behaviors/19-hydration.md` is now at Rev 1.44.
+
+Checks run: `spec-revise --check` passed, and `pnpm spec:verify:strict` passed 21 with 0 failures.
