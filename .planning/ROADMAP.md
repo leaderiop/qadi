@@ -750,14 +750,14 @@ Plans:
   4. ADR-QD-226 records the outcome, either way: amending ADR-QD-217(c) when the merge lands, or recording the decision and the residual's evidence when it does not; `MODULE_STATE_BUDGET` and the AGENTS.md §13 note on `SubjectAtom.ts`'s `WeakMap` are updated only if they move (SADM-04).
 
 **Planning notes**: Plan 1 is the probe, written on the phase base and kept whichever way it falls; its verdict decides whether plans for SADM-02 and SADM-03 exist at all. Constraints that are findings: the seed tests must pass unedited if the merge lands (an edited expectation is a RED amendment and needs the owner's approval, WX-06); the one rebindable module-scope name in `@qadi/react` is `DeveloperSignals.ts`'s latch, and the subject record is a module-scope `const` `WeakMap` keyed by the registry (ADR-QD-217), so neither budget moves unless a plan says why; the phase runs after 112 so it reads the post-112 seed path.
-**Plans**: 4/6 plans executed
+**Plans**: 5/6 plans executed
 
 Plans:
 - [x] 113-01 (W1): the probe on the phase base: one characterisation row per scenario, the verdict over the fixed reference rule, `113-PROBE.md` frontmatter naming the branch (both branches)
 - [x] 113-02 (W2): Branch R, gated: the mutation, coverage and surface bases, the characterisation audit, then one admission rule (`admitSeed`, `Open | Spent`) test-first with every unedited seed row green, or the fall-through to Branch N
 - [x] 113-03 (W3): Branch R, gated: the seed modules' comments for one rule, `pnpm circular`, house-style, and the mutation and coverage close
 - [x] 113-04 (W4): Branch R, gated: ADR-QD-226 (one seed-admission rule), CCR-QD-506, BEH-QD-868/869, INV-QD-459/460, the restated records and the `@qadi/react` patch
-- [ ] 113-05 (W5): Branch N (or a fall-through), gated: ADR-QD-226 (the two records stay two), CCR-QD-506 with the unused ids, ADR-QD-217's note, BEH-QD-845 and INV-QD-022 naming the probe
+- [x] 113-05 (W5): Branch N (or a fall-through), gated: ADR-QD-226 (the two records stay two), CCR-QD-506 with the unused ids, ADR-QD-217's note, BEH-QD-845 and INV-QD-022 naming the probe
 - [ ] 113-06 (W6): the close, both branches: the close script over every commit and the tree, and `pnpm check:pr` with gates 10 to 13 quoted
 
 **UI hint**: no
@@ -795,5 +795,5 @@ Phases execute in numeric order: 109 → 110 → 111 → 112 → 113 → 114
 | 110. One guarded store call for the audit sink | 12/12 | Complete    | 2026-12-02 |
 | 111. A leaf's judgement, stated once for both interpreters | 13/13 | Complete    | 2026-12-02 |
 | 112. The hydration planner returns seeds; it doesn't plant them | 11/11 | Complete    | 2026-12-02 |
-| 113. One seed-admission rule, not two state machines | 4/6 | In Progress | - |
+| 113. One seed-admission rule, not two state machines | 5/6 | In Progress | - |
 | 114. The resource-scoped read, gathered into ScopedLeaf | 0/TBD | Not started | - |
