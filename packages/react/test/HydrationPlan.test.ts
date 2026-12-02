@@ -295,7 +295,7 @@ const entryRows: ReadonlyArray<HydrateRow> = [
     },
   },
   {
-    title: "an entry's resource is handed to the seed lookup with its policy",
+    title: "an entry's resource is planned with its policy",
     payload: envelope([withResource]),
     expected: {
       seeded: [

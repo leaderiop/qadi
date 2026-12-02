@@ -3,8 +3,8 @@
  *
  * It reports what it sees and decides nothing. A dehydration is reported as the
  * payload's version and subject, each written entry as the input index it came from
- * and its disclosure tag, and its events. A hydration is reported as each seed the plan
- * names, and its events. An event is its
+ * and its disclosure tag, and its events. A hydration is reported as the seeds its plan
+ * returns, and its events. An event is its
  * tag and every field it holds, with each entry replaced by its index in the input
  * the caller handed over, after checking that the entry is that very object.
  *
@@ -18,13 +18,10 @@
  */
 import { assert } from "@effect/vitest";
 import * as Predicate from "effect/Predicate";
-import * as Atom from "effect/reactivity/Atom";
 import { Allow, MAX_DECODE_DEPTH, makeSubject, makeSubjectId } from "@qadi/core";
-import type { Policy, Resource } from "@qadi/core";
+import type { Resource } from "@qadi/core";
 import type { DehydrationPlan, HydrationPlan } from "../../src/HydrationEngine.ts";
 import type { DecisionEntry, HydrationEvent } from "../../src/HydrationEvent.ts";
-import type { SeededDecision } from "../../src/SeededDecision.ts";
-import type { HydrationSeedLookup } from "../../src/SeededQuestion.ts";
 
 // ---------------------------------------------------------------------------
 // Builders
@@ -114,40 +111,6 @@ export const envelope = (entries: ReadonlyArray<unknown>) => ({ version: 3, subj
 /** The entries a payload carries, as the caller handed them: none unless `entries` is an array. */
 export const entriesOf = (payload: unknown): ReadonlyArray<unknown> =>
   Predicate.isObject(payload) && Array.isArray(payload["entries"]) ? payload["entries"] : [];
-
-// ---------------------------------------------------------------------------
-// The recording lookup
-// ---------------------------------------------------------------------------
-
-/** One question put to the lookup, the decision then held there, and the fresh seed atom the lookup handed back. */
-export interface SeedCall {
-  readonly policy: Policy;
-  readonly resource: Resource | undefined;
-  readonly held: SeededDecision;
-  readonly atom: Atom.Writable<SeededDecision | undefined>;
-}
-
-/**
- * A seed lookup that records each decision held through it, keyed by the question it is asked.
- *
- * Its slot's `hold` records the call and returns a pair as the real slot does.
- */
-export const recordingLookup = (): {
-  readonly seen: Array<SeedCall>;
-  readonly lookup: HydrationSeedLookup;
-} => {
-  const seen: Array<SeedCall> = [];
-  const lookup: HydrationSeedLookup = ({ policy, resource }) => {
-    const atom = Atom.make<SeededDecision | undefined>(undefined);
-    return {
-      hold: (decision) => {
-        seen.push({ policy, resource, held: decision, atom });
-        return [atom, decision];
-      },
-    };
-  };
-  return { seen, lookup };
-};
 
 // ---------------------------------------------------------------------------
 // The records
