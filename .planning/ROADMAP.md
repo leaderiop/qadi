@@ -678,7 +678,22 @@ Plans:
   4. The leaf matrix is tested once against the judgement step, not twice through each interpreter; ADR-QD-224 records the phase, and the INV/BEH entries naming the per-arm order move with it (LJUDG-04).
 
 **Planning notes**: Plan 1 is the golden, green on the base, and the Stryker base of `Walk.ts`, `Predicate.ts`, `LeafNeeds.ts` and `PortAccess.ts`. Constraints that are findings: `evaluateNode` and the two matcher switches are the budgeted three (`SWITCH_BUDGET`), and the three untraced composite functions are the budgeted `Effect.fnUntraced` (`UNTRACED_BUDGET`); neither count moves. The absence check keeps its own place; the judgement step does not read it.
-**Plans**: TBD
+**Plans**: 13 plans
+
+Plans:
+- [ ] 111-01 (W1): Record the phase base: the Stryker base of the five leaf-path files with the static credit, the coverage and surface bases, the base suites, and the bench gate fixed before any timing with its A/A run
+- [ ] 111-02 (W2): The golden on the base: every leaf tag and outcome through `evaluate` (decision, sentence, mark) and `toPredicate` (fold and negated fold), five discriminations, and the mapping of the old leaf matrix (owner-approved, 2026-12-02)
+- [ ] 111-03 (W3): The characterisation audit, each rule seen failing
+- [ ] 111-04 (W4): Tracer: the judgement type, its constant table and accessor, and the acted leaves through `LEAF_TRACE` and `LEAF_JUDGED` end to end
+- [ ] 111-05 (W5): The permission, role, action and attribute leaves through the judgement; `toPredicate`'s second reading of the bit removed
+- [ ] 111-06 (W6): The relationship, custom and signature leaves; `denyFor` and `LEAF_UNDETERMINED` deleted and the deny family restricted to composite tags
+- [ ] 111-07 (W7): Dropping or misplacing the bit shown not to compile (six scratches), and positive pins of each outcome's kind
+- [ ] 111-08 (W8): The matrix tested once: each kind's two translations, and the old leaf matrix retired into the golden (owner-approved, 2026-12-02)
+- [ ] 111-09 (W9): ADR-QD-224 and dated amendments to ADR-QD-167, ADR-QD-210, ADR-QD-214 and ADR-QD-215; open CCR-QD-504
+- [ ] 111-10 (W10): BEH-QD-858..862, INV-QD-455..456, the restated entries, traceability, the patch changeset, CCR-QD-504 completed
+- [ ] 111-11 (W11): Mutation (with the proven static credit), coverage and surface closes against the base
+- [ ] 111-12 (W12): The bench gate on the finished phase; ADR-QD-224 Rev 1.1 and the ADR-QD-163 re-measure amendment
+- [ ] 111-13 (W13): Rerun the phase audits and `pnpm check:pr` at the phase head
 
 **UI hint**: no
 
