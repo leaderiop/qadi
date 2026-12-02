@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-227                                                       |
-> | Revision       | 1.0                                                                |
+> | Revision       | 1.1                                                                |
 > | Effective Date | 2026-12-02                                                         |
 > | Status         | Accepted — re-checks ADR-QD-203 item 6 and ADR-QD-211; ADR-QD-189 and ADR-QD-134 stand |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.0 (2026-12-02): accepted (ARCH-152, CCR-QD-507)                  |
+> | Change History | 1.1 (2026-12-02): Corrects the requireResourceId line range (94-117) and states that ADR-QD-167's rejected sibling module is a different module rejected for the same reason<br>1.0 (2026-12-02): accepted (ARCH-152, CCR-QD-507)                  |
 
 ---
 
@@ -57,7 +57,7 @@ of `de5b290d`.
 | Scope test | `ScopedLeaf.ts:53` `isResourceScoped` (`leaf.scope !== "Any"`) | 1, and the narrowing guard below | `ScopedLeaf.ts:78, 112`; `PortAccess.ts:312, 322` (the `resourceScoped` of both `scopedCall` rows); `Explanation.ts:554` (`scopeText`) |
 | Narrowing guard | `PortAccess.ts:573, 576` `AnyActedLeaf` and `isAnyActedLeaf` (`leaf.scope === "Any"`) | 1 restatement of the negation | `Predicate.ts:484` (the guard that narrows to `AnyActedLeaf` for the `AskActed` plan, `Predicate.ts:409`); the equivalence by `ClosedUnionReaders.test.ts:277` |
 | Id per scope | `ScopedLeaf.ts:75-78` `scopedResourceIdOf` | 1 | `DecisionHistory.ts:216`, `SignatureHistory.ts:183`; `RelationshipResolver.ts:236` reads `resourceIdOf` (its row is `Always` and it has no `"Any"` scope) |
-| Id check and `MissingResourceId` | `ScopedLeaf.ts:94-112` `requireResourceId` | 1 | `PortAccess.ts:375` (`readScoped`), `DecisionHistory.ts:480`, `SignatureHistory.ts:512` |
+| Id check and `MissingResourceId` | `ScopedLeaf.ts:94-117` `requireResourceId` | 1 | `PortAccess.ts:375` (`readScoped`), `DecisionHistory.ts:480`, `SignatureHistory.ts:512` |
 | Name the error carries | `leafName` on the description: `DecisionHistory.ts:343`, `RelationshipResolver.ts:374`, `SignatureHistory.ts:347` | 1 per scoped port, by ADR-QD-211 | `requireResourceId` (`ScopedLeaf.ts:113`) |
 | Live read | `PortAccess.ts:359` `readScoped` over `scopedCall` (`PortAccess.ts:307`, three keys) | 1 for all three ports | the acted, relationship and signature entries of `LEAF_READS` (`PortAccess.ts:597, 643, 653`) |
 | `"Any"` or `"Resource"` in a span | `DecisionHistory.ts:183` and `SignatureHistory.ts:142` (`query.resourceId === undefined ? "Any" : "Resource"`); the span literals `DecisionHistory.ts:165` and `SignatureHistory.ts:123`; `readScoped`'s override `PortAccess.ts:379` | 2 and 2 lines | each port's `pose`, a description fact (ADR-QD-109, ADR-QD-203) |
@@ -118,8 +118,9 @@ the layer:
 - **(ii) A new module above the ports holding `readScoped` and both judgements, with `ScopedLeaf.ts` kept as the leaf.** The
   judgements would leave the port modules and their module-private lookups, `actedLookup` and `signatureLookup`, which would then
   have to be exported package-wide. That breaks ADR-QD-189's decision 3, where one module-private lookup is read by both the layer
-  and the judgement so that they cannot answer differently. The two public names would change declaring module. ADR-QD-167 already
-  rejected a sibling module on the leaf path, and the agreement tests stay, so nothing is deleted to pay for the module.
+  and the judgement so that they cannot answer differently. The two public names would change declaring module. ADR-QD-167 rejected a
+  sibling module of its own kind (a second file for a leaf's rows, which would split one leaf's facts across two files), a
+  different module from this one but the same reason, and the agreement tests stay, so nothing is deleted to pay for the module.
 - **(iii) A generic judgement skeleton in `ScopedLeaf.ts`, called by both judgements.** It is acyclic only by passing in, per port,
   the guarded members record, the members-refusal error, the site refusal, `asks`, and the lookup with its failure and the row: at
   least five callbacks to save about six lines per judgement. The per-port `satisfies GuardedMembers<…>` chain
