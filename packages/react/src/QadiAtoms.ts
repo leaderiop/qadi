@@ -305,10 +305,10 @@ export const makeQadiAtoms = (
     asked: book.asked,
     gates,
     // The one place a seed atom is looked up, and it never leaves this closure:
-    // `hydrateWith` is handed the lookup, not the atoms.
+    // `hydrateWith` is handed the lookup, not the atoms, and it alone uses it.
     hydrate: (dehydrated, hydrateSubject, hydrateOptions) =>
       hydrateWith(
-        (policy, resource) => book.open({ policy, resource }).seed,
+        (question) => book.open(question).seed,
         dehydrated,
         hydrateSubject,
         hydrateOptions,

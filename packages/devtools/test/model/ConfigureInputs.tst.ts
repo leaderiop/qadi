@@ -42,6 +42,7 @@ type DiagnosticsRecord = {
 type GatesRecord = {
   readonly gates: GateRegistryLike | undefined;
   readonly questions: (() => ReadonlyArray<AskedQuestionLike>) | undefined;
+  readonly supplied: ReadonlyArray<AskedQuestionLike> | undefined;
   readonly intervalMillis: number | undefined;
 };
 
@@ -69,15 +70,20 @@ test("a diagnostics feed compares a layer, a collector and an interval, each pre
   expect(missing).type.toBe<Required<DiagnosticsOptions>>();
 });
 
-test("a gates feed compares a registry, a thunk and an interval, each present and possibly undefined", () => {
+test("a gates feed compares a registry, a thunk, a supplied list and an interval, each present and possibly undefined", () => {
   expect<Required<GatesFeedInputs>>().type.toBe<GatesRecord>();
   expect<ReturnType<typeof completeGatesInputs>>().type.toBe<GatesRecord>();
 
-  const whole: Required<GatesFeedInputs> = { gates: undefined, questions: undefined, intervalMillis: undefined };
+  const whole: Required<GatesFeedInputs> = {
+    gates: undefined,
+    questions: undefined,
+    supplied: undefined,
+    intervalMillis: undefined,
+  };
   expect(whole).type.toBe<Required<GatesFeedInputs>>();
 
   // @ts-expect-error is missing in type
-  const missing: Required<GatesFeedInputs> = { gates: undefined, questions: undefined };
+  const missing: Required<GatesFeedInputs> = { gates: undefined, questions: undefined, supplied: undefined };
   expect(missing).type.toBe<Required<GatesFeedInputs>>();
 });
 
@@ -87,12 +93,13 @@ type DockRecord = {
   readonly diagnostics: DiagnosticsOptions | undefined;
   readonly gates: GateRegistryLike | undefined;
   readonly questions: (() => ReadonlyArray<AskedQuestionLike>) | undefined;
+  readonly questionsIntervalMillis: number | undefined;
   readonly reading: DiagnosticsReading | undefined;
   readonly ports: EvaluationPortsLayer | undefined;
   readonly source: Source | undefined;
 };
 
-test("a dock model compares eight inputs, each present and possibly undefined, and maps them onto its three feeds", () => {
+test("a dock model compares nine inputs, each present and possibly undefined, and maps them onto its three feeds", () => {
   expect<Required<DockModelInputs>>().type.toBe<DockRecord>();
   expect<ReturnType<typeof completeDockInputs>>().type.toBe<DockRecord>();
   expect<ReturnType<typeof feedInputsOf>>().type.toBe<{
@@ -107,6 +114,7 @@ test("a dock model compares eight inputs, each present and possibly undefined, a
     diagnostics: undefined,
     gates: undefined,
     questions: undefined,
+    questionsIntervalMillis: undefined,
     reading: undefined,
     ports: undefined,
     source: undefined,
@@ -120,6 +128,7 @@ test("a dock model compares eight inputs, each present and possibly undefined, a
     diagnostics: undefined,
     gates: undefined,
     questions: undefined,
+    questionsIntervalMillis: undefined,
     reading: undefined,
     ports: undefined,
   };

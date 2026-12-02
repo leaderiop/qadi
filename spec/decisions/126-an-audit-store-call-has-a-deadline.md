@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-126                                   |
-> | Revision       | 1.3                                            |
+> | Revision       | 1.4                                            |
 > | Effective Date | 2026-11-10                                     |
 > | Status         | Accepted — amends ADR-QD-044, ADR-QD-056; amended 2026-11-15 (a zero deadline is refused, ADR-QD-158); amended 2026-11-28 (ADR-QD-219) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.3 (2026-11-29): amended: three breakers (ADR-QD-219, CCR-QD-499)<br>1.2 (2026-11-28): amended: the held reply (ADR-QD-219, CCR-QD-499)<br>1.1 (2026-11-15): amended — a zero storeCallTimeout is refused when the sink is built; Duration.infinity kept (ARCH-92, CCR-QD-436)<br>1.0 (2026-11-10): Initial (ARCH-62, CCR-QD-404) |
+> | Change History | 1.4 (2026-12-02): amended: the deadline and the bound live in GuardedStoreCall.ts (ADR-QD-223, CCR-QD-503)<br>1.3 (2026-11-29): amended: three breakers (ADR-QD-219, CCR-QD-499)<br>1.2 (2026-11-28): amended: the held reply (ADR-QD-219, CCR-QD-499)<br>1.1 (2026-11-15): amended — a zero storeCallTimeout is refused when the sink is built; Duration.infinity kept (ARCH-92, CCR-QD-436)<br>1.0 (2026-11-10): Initial (ARCH-62, CCR-QD-404) |
 
 ---
 
@@ -127,3 +127,12 @@ decision's deadline still bounds it. Each store call is still bounded by `storeC
 under the staging breaker's permits.
 
 > **Amended in CCR-QD-499 (2026-11-29, ADR-QD-219).** "`stage` and `commit` now run under the staging breaker's permits" now reads under the stage breaker's and the commit breaker's permits, one store call each. The doubles also gain `AuditPortReply.HeldUninterruptibly`, a held call that no deadline bounds, because an adapter that makes itself uninterruptible is not bounded by one either ([ADR-QD-219](./219-audit-staging-runs-under-its-own-breaker.md)).
+
+## Amendment (2026-12-02, ADR-QD-223, CCR-QD-503)
+
+**The deadline and the bound live in `GuardedStoreCall.ts`.** "Where it applies" now reads one package-private module,
+`packages/audit/src/GuardedStoreCall.ts`, and not a private `bounded` in `AuditDecisionSinkLive.ts`: each instance applies
+`Effect.timeoutOrElse` once, inside its breaker's attempt, and D-03's placement is stated in that module's header once, where
+four comments in the sink restated it. The one private bound is the instance's own checked deadline, and the sink holds three
+guarded calls. "Join core's port registry" stays rejected: the guarded call is the audit package's own and nothing in it is a
+port description. See [ADR-QD-223](./223-one-guarded-store-call-for-the-audit-sink.md).

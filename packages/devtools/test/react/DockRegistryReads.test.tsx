@@ -14,8 +14,6 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import { act, render } from "@testing-library/react";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 import { StrictMode, useEffect } from "react";
 import { hasPermission, permission } from "@qadi/core";
 import type { DockModel } from "../../src/model/DockModel.ts";
@@ -73,7 +71,7 @@ const mount = async (registry: GateRegistryLike, strict: boolean) => {
   const inputs = (interval?: number): DockInputs => ({
     gates: registry,
     questions: asked,
-    ...(interval === undefined ? {} : { diagnostics: { layer: Layer.effectDiscard(Effect.never), intervalMillis: interval } }),
+    questionsIntervalMillis: interval,
   });
   const held: Held = { model: undefined };
   const tree = (value: DockInputs) =>

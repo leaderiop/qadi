@@ -20,6 +20,7 @@ import { hasPermission, hasRole, permission } from "@qadi/core";
 import type { Policy, Resource } from "@qadi/core";
 import type { AskedQuestionLike, GateInstanceLike } from "../../src/model/Gates.ts";
 import { AskedRead, RegistryRead, makeGatesFeed } from "../../src/index.ts";
+import { DEFAULT_QUESTIONS_INTERVAL_MILLIS } from "../../src/model/GatesFeed.ts";
 import type { GatesFeed, GatesSnapshot } from "../../src/index.ts";
 import { gatesFeedOf } from "../builtFeeds.ts";
 import { makeGateRegistryDouble } from "../gateRegistryDouble.ts";
@@ -264,6 +265,20 @@ describe("the gates feed", () => {
       yield* TestClock.adjust("1 millis");
       yield* settleTurns;
       assert.strictEqual(slow.seen.calls, 2);
+    }));
+
+  it.effect("with no interval handed, the cadence is the questions default", () =>
+    Effect.gen(function* () {
+      const quick = counting(() => []);
+      yield* gatesFeedOf({ questions: quick.thunk });
+      yield* settleTurns;
+      assert.strictEqual(quick.seen.calls, 1);
+      yield* TestClock.adjust(`${DEFAULT_QUESTIONS_INTERVAL_MILLIS - 1} millis`);
+      yield* settleTurns;
+      assert.strictEqual(quick.seen.calls, 1);
+      yield* TestClock.adjust("1 millis");
+      yield* settleTurns;
+      assert.strictEqual(quick.seen.calls, 2);
     }));
 
   it.effect("T6 a fresh array of equal questions keeps the Read's reference, and a changed one replaces it", () =>

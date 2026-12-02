@@ -1,0 +1,10 @@
+diff --git a/packages/core/src/Walk.ts b/packages/core/src/Walk.ts
+index 4f007d0d..e10c8cff 100644
+--- a/packages/core/src/Walk.ts
++++ b/packages/core/src/Walk.ts
+@@ -947,3 +947,5 @@ export const walk = (
+     if (Result.isFailure(admitted)) return Effect.fail(admitted.failure);
+     return evaluateNode(admitted.success.policy, { admitted: admitted.success, concurrency }, 0);
+   });
++
++// bench noop

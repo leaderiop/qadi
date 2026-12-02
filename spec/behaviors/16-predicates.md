@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-16                                    |
-> | Revision       | 1.11                                            |
+> | Revision       | 1.14                                            |
 > | Effective Date | 2026-10-05                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.11 (2026-11-27): A Not over a condition that cannot be established is undetermined in the translation (ADR-QD-215, CCR-QD-494)<br>1.10 (2026-11-27): BEH-QD-126 amended: a deny row's condition reads as holds or cannot be established (ADR-QD-214, CCR-QD-493)<br>1.9 (2026-11-19): BEH-QD-633 (ARCH-106, CCR-QD-450)<br>1.8 (2026-11-18): BEH-QD-608 (ARCH-101, CCR-QD-445)<br>1.7 (2026-11-18): BEH-QD-602, BEH-QD-603 added: the reference interpreter's column read; agreement on prototype-named keys (ARCH-100, CCR-QD-444)<br>1.6 (2026-10-05): BEH-QD-122 — a `Compare`/`MemberOf` leaf is `Compare.ts`'s verdict, the function `judgeMatcher` applies (ADR-QD-091, CCR-QD-173); BEH-QD-127 — the generated rows include non-finite values, where `toPredicate` failed open until CCR-QD-172<br>1.5 (2026-10-04): BEH-QD-121/122 cross-reference BEH-QD-271 — core still emits no dialect, but now says what is renderable (`toRenderable`) (ADR-QD-079, CCR-QD-158)<br>1.4 (2026-10-04): BEH-QD-266 — an over-deep policy is `PolicyTooDeep` before the fields refusal whatever the child order, and no `maxDepth` raises a defect (ADR-QD-090, CCR-QD-170)<br>1.3 (2026-10-04): BEH-QD-123 — a failing port fails the translation with its own typed error; BEH-QD-264/265/266 — a defecting port fails typed, translation stops where the evaluator stops, a refusal depends on the tree alone; BEH-QD-127 — points at INV-QD-058 for faulty ports (CCR-QD-153, ADR-QD-077)<br>1.2 (2026-09-08): BEH-QD-123 — add missing `HasCustom`/`HasSignature` rows to the translation-subset table (CCR-QD-130)<br>1.1 (2026-08-25): BEH-QD-121 — a companion package may compile the predicate (ADR-QD-054, CCR-QD-079)<br>1.0 (2026-07-26): Initial release (CCR-QD-020) |
+> | Change History | 1.14 (2026-12-02): BEH-QD-860 names every test that holds the HasResourceAttribute column fold in step, not the golden rows alone (code review iteration 2, CCR-QD-504)<br>1.13 (2026-12-02): BEH-QD-860 names the HasResourceAttribute column fold as the leaf outside LEAF_JUDGED and the golden rows that hold it (code review finding IN-04, CCR-QD-504)<br>1.12 (2026-12-02): BEH-QD-860 added; BEH-QD-608 restated for the leaf judgement (ARCH-149, CCR-QD-504)<br>1.11 (2026-11-27): A Not over a condition that cannot be established is undetermined in the translation (ADR-QD-215, CCR-QD-494)<br>1.10 (2026-11-27): BEH-QD-126 amended: a deny row's condition reads as holds or cannot be established (ADR-QD-214, CCR-QD-493)<br>1.9 (2026-11-19): BEH-QD-633 (ARCH-106, CCR-QD-450)<br>1.8 (2026-11-18): BEH-QD-608 (ARCH-101, CCR-QD-445)<br>1.7 (2026-11-18): BEH-QD-602, BEH-QD-603 added: the reference interpreter's column read; agreement on prototype-named keys (ARCH-100, CCR-QD-444)<br>1.6 (2026-10-05): BEH-QD-122 — a `Compare`/`MemberOf` leaf is `Compare.ts`'s verdict, the function `judgeMatcher` applies (ADR-QD-091, CCR-QD-173); BEH-QD-127 — the generated rows include non-finite values, where `toPredicate` failed open until CCR-QD-172<br>1.5 (2026-10-04): BEH-QD-121/122 cross-reference BEH-QD-271 — core still emits no dialect, but now says what is renderable (`toRenderable`) (ADR-QD-079, CCR-QD-158)<br>1.4 (2026-10-04): BEH-QD-266 — an over-deep policy is `PolicyTooDeep` before the fields refusal whatever the child order, and no `maxDepth` raises a defect (ADR-QD-090, CCR-QD-170)<br>1.3 (2026-10-04): BEH-QD-123 — a failing port fails the translation with its own typed error; BEH-QD-264/265/266 — a defecting port fails typed, translation stops where the evaluator stops, a refusal depends on the tree alone; BEH-QD-127 — points at INV-QD-058 for faulty ports (CCR-QD-153, ADR-QD-077)<br>1.2 (2026-09-08): BEH-QD-123 — add missing `HasCustom`/`HasSignature` rows to the translation-subset table (CCR-QD-130)<br>1.1 (2026-08-25): BEH-QD-121 — a companion package may compile the predicate (ADR-QD-054, CCR-QD-079)<br>1.0 (2026-07-26): Initial release (CCR-QD-020) |
 
 _Previous: [15 — Rule Tables](./15-rules.md)_
 
@@ -420,14 +420,43 @@ REQUIREMENT: For every translatable policy P and row R, evaluatePredicate(toPred
 > **See:** [ADR-QD-167](../decisions/167-each-leafs-answer-becomes-a-verdict-in-one-row.md), [ADR-QD-024](../decisions/024-predicate-output.md)
 
 ```
-REQUIREMENT: A leaf `toPredicate` folds MUST be `True` exactly when its row's outcome is `Held`
-             (`isHeld`), and `False` otherwise. The `AskActed` plan MUST carry the leaf and no
-             wanted answer.
+REQUIREMENT: A leaf `toPredicate` folds MUST be `True` exactly when its row's judgement is
+             `Held`, and `False` otherwise, which it reads from the judgement's tag and not from
+             `isHeld`. The `AskActed` plan MUST carry the leaf and no wanted answer.
 ```
 
 `toPredicate` keeps planning and constant folding; whether an answer holds is the row's. The two walks stay two
 (ADR-QD-024) and read the same row, so an `Unknown` acted answer is `False` for both polarities there too. Pinned by
-`LeafVerdict.test.ts` (through `evaluatePredicate` where the leaf folds) and `Predicate.test.ts`.
+`LeafJudgement.characterisation.test.ts` (through `evaluatePredicate` where the leaf folds), the judgement-step matrix
+in `LeafNeeds.test.ts` and `Predicate.test.ts`.
+
+> **Note (2026-12-02, CCR-QD-504).** The fold reads the judgement's tag (BEH-QD-860): `Held` is `True`, and a refused or
+> an undetermined judgement is `False`, the two differing only in what a negation of the fold does. The retired
+> `LeafVerdict.test.ts` is replaced by the golden and the matrix named above.
+
+## BEH-QD-860: toPredicate translates a leaf's judgement into its fold
+
+> **Invariant:** [INV-QD-455](../invariants.md#inv-qd-455-a-leaf-denials-mark-is-its-judgements-and-no-interpreter-arm-chooses-it), [INV-QD-456](../invariants.md#inv-qd-456-a-leaf-that-cannot-be-undetermined-cannot-be-marked-and-one-that-can-cannot-be-read-as-established-by-type)
+> **See:** [ADR-QD-224](../decisions/224-a-leafs-judgement-is-stated-once-for-both-interpreters.md),
+> [ADR-QD-214](../decisions/214-a-deny-rule-that-cannot-get-an-answer-refuses.md),
+> [ADR-QD-024](../decisions/024-predicate-output.md)
+
+```
+REQUIREMENT: `toPredicate` MUST turn a leaf's judgement into its fold in one place: a `Held`
+             judgement into `True`, a `Refused` judgement into `False` whose negation is
+             `True`, and an `Undetermined` judgement into `False` whose negation stays
+             `False`. Folding an open answer to an established `False` MUST be a compile error
+             (TS2322). The column arm is not a leaf answer and MUST be unchanged.
+```
+
+`Predicate.ts` translates with `LEAF_JUDGED` and `judged`, a table indexed by the judgement's own tag, so the constant
+plans carry the judgement and no longer fold `isHeld(...)` to a boolean. The column arm is a symbolic per-row formula
+(ADR-QD-091) and stays as it was: `HasResourceAttribute` folds its column through `columnJudged`, not `judgementOf`, so it is the one leaf outside
+`LEAF_JUDGED`, and the compiler does not hold it in step with `evaluate`. The golden rows `HasResourceAttribute/ReferenceAbsent`,
+`/Incomparable` and `/ValueAbsent` in `LeafJudgement.characterisation.test.ts` keep it there, with the resource-attribute rows of
+`UndeterminedDeny.test.ts` and the BEH-QD-127 agreement properties in `Predicate.test.ts`. Pinned by `LeafJudgement.characterisation.test.ts` (each leaf's fold and its
+negation's through `toPredicate`, `evaluatePredicate` and `P.not`), `LeafNeeds.test.ts` ("a judgement's two
+translations", once per kind) and the typecheck.
 
 ## BEH-QD-633: A predicate's row is always supplied
 

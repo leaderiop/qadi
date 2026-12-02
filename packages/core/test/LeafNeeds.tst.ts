@@ -10,14 +10,19 @@
  */
 import { expect, test } from "tstyche";
 import type { ActedOutcome, ActedResult } from "../src/DecisionHistory.ts";
-import { LEAF_NEEDS, LEAF_VERDICTS } from "../src/LeafNeeds.ts";
+import { LEAF_JUDGEMENTS, LEAF_NEEDS, LEAF_VERDICTS, judgementOf } from "../src/LeafNeeds.ts";
 import type {
+  BinaryOutcome,
+  LeafJudgement,
+  LeafJudgements,
   LeafNeedOf,
   LeafNeedOfVariant,
   LeafVerdictOf,
   LeafVerdicts,
+  RefusedJudgement,
+  UndeterminedJudgement,
 } from "../src/LeafNeeds.ts";
-import type { Matcher } from "../src/Matcher.ts";
+import type { Matcher, Verdict } from "../src/Matcher.ts";
 
 test("own is the classification of the variant's tag", () => {
   expect<LeafNeedOf<"HasAction">["own"]>().type.toBe<"Action">();
@@ -110,14 +115,15 @@ test("a leaf no classification names has no row", () => {
 });
 
 test("the two acted rows have one type, and an acted row cannot answer NotHeld", () => {
-  expect<LeafVerdictOf<"HasActed">>().type.toBe<(answer: ActedResult) => ActedOutcome>();
+  expect<LeafVerdictOf<"HasActed">>().type.toBe<(answer: ActedResult) => LeafJudgement<ActedOutcome>>();
   expect<LeafVerdictOf<"HasNotActed">>().type.toBe<LeafVerdictOf<"HasActed">>();
   expect<LeafVerdictOf<"HasActed">>().type.not.toBeAssignableFrom(
-    (_answer: ActedResult) => "NotHeld" as const,
+    (_answer: ActedResult) => judgementOf("NotHeld"),
   );
 });
 
-test("an attribute row returns a verdict, not a boolean", () => {
+test("an attribute row returns a judgement of a verdict, not a boolean", () => {
+  expect<ReturnType<LeafVerdictOf<"HasAttribute">>>().type.toBe<LeafJudgement<Verdict>>();
   expect<LeafVerdictOf<"HasAttribute">>().type.not.toBeAssignableFrom(
     (_leaf: unknown, _value: unknown, _context: unknown) => true,
   );
@@ -133,4 +139,18 @@ test("a record missing a row is refused, and the record is one", () => {
   // Exactly `LeafVerdicts`, not a narrower inferred type: the acted rows carry no private row type.
   expect<typeof LEAF_VERDICTS>().type.toBe<LeafVerdicts>();
   expect<(typeof LEAF_VERDICTS)["HasActed"]>().type.toBe<LeafVerdictOf<"HasActed">>();
+});
+
+test("a judgement's kind is decided by its outcome's type", () => {
+  // An answer, not a gap: a missing value and an empty history say the rule does not apply.
+  expect<LeafJudgement<"ValueAbsent">>().type.toBe<RefusedJudgement<"ValueAbsent">>();
+  expect<LeafJudgement<"NoneOnFile">>().type.toBe<RefusedJudgement<"NoneOnFile">>();
+  expect<LeafJudgement<"NotHeld">>().type.toBe<RefusedJudgement<"NotHeld">>();
+  // A gap, not an answer: an absent reference and an unconfirmed relationship or history.
+  expect<LeafJudgement<"ReferenceAbsent">>().type.toBe<UndeterminedJudgement<"ReferenceAbsent">>();
+  expect<LeafJudgement<"Unknown">>().type.toBe<UndeterminedJudgement<"Unknown">>();
+  // A binary leaf cannot be marked undetermined.
+  expect<Extract<LeafJudgement<BinaryOutcome>, { readonly _tag: "Undetermined" }>>().type.toBe<never>();
+  // The table holds exactly one judgement of its own kind per outcome.
+  expect<typeof LEAF_JUDGEMENTS>().type.toBe<LeafJudgements>();
 });

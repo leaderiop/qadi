@@ -70,8 +70,12 @@ export interface SeedSlot {
   readonly hold: (decision: SeededDecision) => readonly [Atom.Atom<unknown>, unknown];
 }
 
-/** Finds the slot standing behind one decision. Closure-private to an atom set. */
-export type HydrationSeedLookup = (policy: Policy, resource: Resource | undefined) => SeedSlot;
+/**
+ * Finds the slot standing behind one question, as the book keys it. Closure-private to an atom set.
+ *
+ * It takes the question a hydration plan names, so the planner never holds a seed itself.
+ */
+export type HydrationSeedLookup = (question: AskedQuestion) => SeedSlot;
 
 /**
  * What a registry holds in place of a seed.

@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-158                                   |
-> | Revision       | 1.9                                            |
+> | Revision       | 1.10                                            |
 > | Effective Date | 2026-11-15                                     |
 > | Status         | Accepted — amends ADR-QD-126; amended 2026-11-28 (ADR-QD-219) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.9 (2026-11-29): amended: three breakers (ADR-QD-219, CCR-QD-499)<br>1.8 (2026-11-28): amended: one transition function, two instances, each probe one call (ADR-QD-219, CCR-QD-499)<br>1.7 (2026-11-28): Notes that a claim can be lost to the clock moving between admit's observe and its claim, and that only a resetTimeoutMs of a few milliseconds makes that likely.<br>1.6 (2026-11-28): CCR-QD-498 completed: the close measured<br>1.5 (2026-11-28): a claimed half-open window lasts as long as its probe can; the sink states the bound once (CCR-QD-498)<br>1.4 (2026-11-15): a string or Duration cooldown is read to the nanosecond and must come to whole milliseconds (code review iteration 3, ARCH-92, CCR-QD-436)<br>1.3 (2026-11-15): the safe-integer bound stated as exactness, not reachability; a string or Duration cooldown is read as Duration reads it (ARCH-92, CCR-QD-436)<br>1.2 (2026-11-15): Decision 4: the bounds are the safe integers, a raw non-whole reset is refused (ARCH-92, CCR-QD-436)<br>1.1 (2026-11-15): Related: BEH-QD-561 and INV-QD-335 (ARCH-92, CCR-QD-436)<br>1.0 (2026-11-15): Initial (ARCH-92, CCR-QD-436) |
+> | Change History | 1.10 (2026-12-02): amended: decision 7's bound is the guarded call's own checked deadline (ADR-QD-223, CCR-QD-503)<br>1.9 (2026-11-29): amended: three breakers (ADR-QD-219, CCR-QD-499)<br>1.8 (2026-11-28): amended: one transition function, two instances, each probe one call (ADR-QD-219, CCR-QD-499)<br>1.7 (2026-11-28): Notes that a claim can be lost to the clock moving between admit's observe and its claim, and that only a resetTimeoutMs of a few milliseconds makes that likely.<br>1.6 (2026-11-28): CCR-QD-498 completed: the close measured<br>1.5 (2026-11-28): a claimed half-open window lasts as long as its probe can; the sink states the bound once (CCR-QD-498)<br>1.4 (2026-11-15): a string or Duration cooldown is read to the nanosecond and must come to whole milliseconds (code review iteration 3, ARCH-92, CCR-QD-436)<br>1.3 (2026-11-15): the safe-integer bound stated as exactness, not reachability; a string or Duration cooldown is read as Duration reads it (ARCH-92, CCR-QD-436)<br>1.2 (2026-11-15): Decision 4: the bounds are the safe integers, a raw non-whole reset is refused (ARCH-92, CCR-QD-436)<br>1.1 (2026-11-15): Related: BEH-QD-561 and INV-QD-335 (ARCH-92, CCR-QD-436)<br>1.0 (2026-11-15): Initial (ARCH-92, CCR-QD-436) |
 
 ---
 
@@ -199,3 +199,12 @@ amendment, as is the longest claimed window it gives for a sink with staging wir
 storeCallTimeout`.
 
 > **Amended in CCR-QD-499 (2026-11-29, ADR-QD-219).** "One transition function, two instances" now reads three: the trail's, the stage's and the commit's, each permit one store call bounded by `storeCallTimeout`. "Beside the new `stagingBreakerTransitionsTotal`" now reads beside `stageBreakerTransitionsTotal` and `commitBreakerTransitionsTotal`. The transition function is still unchanged and holds no staging branch ([ADR-QD-219](./219-audit-staging-runs-under-its-own-breaker.md)).
+
+## Amendment (2026-12-02, ADR-QD-223, CCR-QD-503)
+
+**Decision 7's bound has one source, the guarded call's own checked deadline, and it is no longer the sink's.**
+`makeGuardedStoreCall` checks `storeCallTimeout` first and passes the checked deadline as `probeBound`, so the sink states no
+bound and no caller can supply a second one (a type pin and the `[guarded-store-call]` gate hold it). `probeBound` stays a
+required `CircuitBreakerOptions` parameter that `makeCircuitBreaker` resolves as before, and the breaker still checks
+`failureThreshold` and `resetTimeoutMs` itself. `step`, `Rules`, `probeBoundMillisOf` and `State` are unchanged. See
+[ADR-QD-223](./223-one-guarded-store-call-for-the-audit-sink.md).

@@ -6,6 +6,9 @@
  * says "No live guards were handed to the dock" about a dock that was handed some. It is
  * held byte-identical to its first commit, and reads the model's stores rather than the
  * panels, because the panels' props change elsewhere and these pins must not move with them.
+ * One dated exception: on 2026-12-01 the owner approved the two `Starting` lines reading
+ * `questions=Rows` where they read `questions=Unsampled`, because the poll no longer
+ * withholds the questions.
  *
  * The harness is the file's own: a registry that counts its subscribe calls and live
  * listeners, a reader that logs one line per commit, and a boundary that logs what it caught.
@@ -126,8 +129,8 @@ const mountDock = async (inputs: DockInputs, strict: boolean) => {
   return { lines, view };
 };
 
-const STARTING = "diag=Starting unsampled=true gates=Listed[a] questions=Unsampled";
-const STARTING_B = "diag=Starting unsampled=true gates=Listed[b] questions=Unsampled";
+const STARTING = "diag=Starting unsampled=true gates=Listed[a] questions=Rows";
+const STARTING_B = "diag=Starting unsampled=true gates=Listed[b] questions=Rows";
 const OFF = "diag=Off unsampled=false gates=Listed[a] questions=Absent";
 const REFUSED = "emptyTimeline: capacity must be a non-negative integer, got -1";
 

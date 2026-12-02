@@ -13,10 +13,6 @@
  *
  * It also returns a lens: a fresh one per call unless the caller passes one, so a test that
  * re-renders and keeps its pick passes the same session.
- *
- * `unsampled` is false because every routed render passes `liveNotice` (status Live),
- * where the panel never takes the unsampled branch. The unsampled case runs through the
- * dock, in the characterisation's `questions absent, unsampled` cell.
  */
 import * as Equal from "effect/Equal";
 import type { AskedQuestionLike, GateInstanceLike } from "../../src/index.ts";

@@ -16,6 +16,7 @@
 - ✅ **v1.11 Arch Wave 16** — Phases 85-91 (completed 2026-11-27; not released) — [archive](milestones/v1.11-ROADMAP.md)
 - ✅ **v1.12 Arch Wave 17** — Phases 92-99 (completed 2026-11-30; not released) — [archive](milestones/v1.12-ROADMAP.md)
 - ✅ **v1.13 Audit Fixes** — Phases 100-108, plus inserted 101.1 (completed 2026-11-29; not merged, not released; worktree `audit-fixes` off `origin/main` at `d2cc3e06`) — [archive](milestones/v1.13-ROADMAP.md)
+- ✅ **v1.14 Arch Wave 18** — Phases 109-114 (completed 2026-12-02; branch `arch-wave-18` off `main` at `184fcf26`; not merged, not released) — [archive](milestones/v1.14-ROADMAP.md)
 
 ## Phases
 
@@ -470,6 +471,10 @@ Full details: [milestones/v1.11-ROADMAP.md](milestones/v1.11-ROADMAP.md) · requ
 Full details: [milestones/v1.12-ROADMAP.md](milestones/v1.12-ROADMAP.md) · requirements:
 [milestones/v1.12-REQUIREMENTS.md](milestones/v1.12-REQUIREMENTS.md) · audit:
 [milestones/v1.12-MILESTONE-AUDIT.md](milestones/v1.12-MILESTONE-AUDIT.md)
+
+</details>
+
+<details>
 <summary>✅ v1.13 Audit Fixes (Phases 100-108, plus 101.1) — COMPLETED 2026-11-29 (not released)</summary>
 
 - [x] Phase 100: A rule effect or leaf scope outside its union fails closed (core, devtools patches) (6/6 plans) — completed 2026-11-27
@@ -486,5 +491,21 @@ Full details: [milestones/v1.12-ROADMAP.md](milestones/v1.12-ROADMAP.md) · requ
 Full details: [milestones/v1.13-ROADMAP.md](milestones/v1.13-ROADMAP.md) · requirements:
 [milestones/v1.13-REQUIREMENTS.md](milestones/v1.13-REQUIREMENTS.md) · audit:
 [milestones/v1.13-MILESTONE-AUDIT.md](milestones/v1.13-MILESTONE-AUDIT.md)
+
+</details>
+
+<details>
+<summary>✅ v1.14 Arch Wave 18 (Phases 109-114) — COMPLETED 2026-12-02 (not released)</summary>
+
+- [x] Phase 109: The gates feed alone owns "what has been asked" (devtools; ARCH-147) (12/12 plans) — completed 2026-12-01
+- [x] Phase 110: One guarded store call for the audit sink (audit; ARCH-148) (12/12 plans) — completed 2026-12-02
+- [x] Phase 111: A leaf's judgement, stated once for both interpreters (core; ARCH-149) (13/13 plans) — completed 2026-12-02
+- [x] Phase 112: The hydration planner returns seeds; it doesn't plant them (react; ARCH-150) (11/11 plans) — completed 2026-12-02
+- [x] Phase 113: One seed-admission rule, not two state machines (react; ARCH-151; closed as a recorded decision, ADR-QD-226) (6/6 plans) — completed 2026-12-02
+- [x] Phase 114: The resource-scoped read, gathered into ScopedLeaf (core; ARCH-152; closed as a recorded rejection, ADR-QD-227) (1/1 plan) — completed 2026-12-02
+
+Full details: [milestones/v1.14-ROADMAP.md](milestones/v1.14-ROADMAP.md) · requirements:
+[milestones/v1.14-REQUIREMENTS.md](milestones/v1.14-REQUIREMENTS.md) · audit:
+[milestones/v1.14-MILESTONE-AUDIT.md](milestones/v1.14-MILESTONE-AUDIT.md)
 
 </details>

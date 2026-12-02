@@ -550,6 +550,7 @@ an API.
 | -------------- | ------------- | ------------------ | --- |
 | `packages/audit/test/AuditPortReply.tst.ts` | 3 | 0 | `AuditPortReply.Fail`, `AuditPortReply.Latch`, `AuditPortReply.Held`: plain return |
 | `packages/audit/test/AuditWriteOutcome.tst.ts` | 3 | 0 | `AuditWriteOutcome.Written`, `.WriteFailed`, `.Skipped`: plain return |
+| `packages/audit/test/GuardedStoreCall.tst.ts` | 1 | 0 | `makeGuardedStoreCall` returns an `Effect`: refused through `Params<…>` |
 | `packages/audit/test/Retention.tst.ts` | 3 | 0 | `planPurge`: plain return |
 | `packages/core/test/Decision.tst.ts` | 0 | 7 | `new Allow`, `new Deny`: plain instance |
 | `packages/core/test/DecisionCache.tst.ts` | 3 | 0 | `getOrCompute` returns an `Effect`: refused through `Params<…>` |
@@ -666,6 +667,21 @@ purpose. A new row is a reviewed edit to the budget and this table together.
 | ---------------- | ----- | --- |
 | `packages/audit/src/AuditEntry.ts` | 6 | The record's declaration (`WeakSet`, `codecMade`), its one write in `madeByCodec`, the guard's signature (`isCodecMade` and its one type predicate) and its one read in the guard's body. |
 | `packages/audit/src/HostBatch.ts` | 2 | The guard's import and its one call in `admitRows`, the admission step. |
+
+**The audit breaker has one production caller: `GUARDED_STORE_CALL_BUDGET`**
+(ADR-QD-223). A guarded store call owns a store call's permit, its deadline inside the
+attempt and a probe bound equal to that deadline, and a second caller of the breaker would
+choose its own bound again. So in `packages/audit/src`, comments and strings blanked,
+`makeCircuitBreaker` and every `Effect` timeout combinator (`timeout`, `timeoutOption`,
+`timeoutOrElse`) are counted per file and allowed only in the files below, checked in both directions (`[guarded-store-call]`); the declaration each file's
+tokens belong to is checked to exist (`[guarded-store-call-names]`) and this table against
+the budget (`[guarded-store-call-table]`). Test scope is exempt, because the breaker's own
+tests build it directly. A new row is a reviewed edit to the budget and this table together.
+
+| Guarded store call | Count | Why |
+| ------------------ | ----- | --- |
+| `packages/audit/src/CircuitBreaker.ts` | 1 | The constructor's declaration, `makeCircuitBreaker`. |
+| `packages/audit/src/GuardedStoreCall.ts` | 3 | The constructor's import and its one call, and the one `Effect.timeoutOrElse` that bounds a store call by the deadline the breaker's probe bound is made of. |
 
 ## 7. Schema
 

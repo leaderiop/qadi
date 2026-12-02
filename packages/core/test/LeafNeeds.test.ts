@@ -18,8 +18,8 @@ import { actedOutcomeFromEvents } from "../src/DecisionHistory.ts";
 import { evaluate } from "../src/Evaluate.ts";
 import { makeSubjectId } from "../src/Identity.ts";
 import {
+  LEAF_JUDGEMENTS,
   LEAF_NEEDS,
-  LEAF_UNDETERMINED,
   LEAF_VERDICTS,
   absenceOf,
   errorOf,
@@ -27,6 +27,7 @@ import {
   holdsPermission,
   holdsRole,
   isHeld,
+  judgementOf,
 } from "../src/LeafNeeds.ts";
 import type { LeafOutcome } from "../src/LeafNeeds.ts";
 import * as M from "../src/Matcher.ts";
@@ -47,7 +48,7 @@ import {
   oracle,
   predicateLabel,
 } from "./LeafFixtures.ts";
-import { leafOf, subjectWith } from "./helpers.ts";
+import { leafOf, subjectWith, testLayer } from "./helpers.ts";
 
 const ALL = Object.values(FIXTURES).flat();
 
@@ -317,26 +318,50 @@ describe("LEAF_VERDICTS", () => {
 
   it("gives the two acted rows opposite polarities, and Unknown is never Held (ADR-QD-020)", () => {
     // All six cells, so a reordered check that moved any outcome is seen.
-    assert.strictEqual(LEAF_VERDICTS.HasActed("Acted"), "Held");
-    assert.strictEqual(LEAF_VERDICTS.HasActed("NotActed"), "NotPerformed");
-    assert.strictEqual(LEAF_VERDICTS.HasActed("Unknown"), "Unknown");
-    assert.strictEqual(LEAF_VERDICTS.HasNotActed("NotActed"), "Held");
-    assert.strictEqual(LEAF_VERDICTS.HasNotActed("Acted"), "Performed");
-    assert.strictEqual(LEAF_VERDICTS.HasNotActed("Unknown"), "Unknown");
+    assert.deepStrictEqual(LEAF_VERDICTS.HasActed("Acted"), { _tag: "Held", outcome: "Held" });
+    assert.deepStrictEqual(LEAF_VERDICTS.HasActed("NotActed"), {
+      _tag: "Refused",
+      outcome: "NotPerformed",
+    });
+    assert.deepStrictEqual(LEAF_VERDICTS.HasActed("Unknown"), {
+      _tag: "Undetermined",
+      outcome: "Unknown",
+    });
+    assert.deepStrictEqual(LEAF_VERDICTS.HasNotActed("NotActed"), { _tag: "Held", outcome: "Held" });
+    assert.deepStrictEqual(LEAF_VERDICTS.HasNotActed("Acted"), {
+      _tag: "Refused",
+      outcome: "Performed",
+    });
+    assert.deepStrictEqual(LEAF_VERDICTS.HasNotActed("Unknown"), {
+      _tag: "Undetermined",
+      outcome: "Unknown",
+    });
   });
 
   it("answers a relationship, a custom predicate and a signature", () => {
-    assert.strictEqual(LEAF_VERDICTS.HasRelationship("Related"), "Held");
-    assert.strictEqual(LEAF_VERDICTS.HasRelationship("Unrelated"), "Unrelated");
-    assert.strictEqual(LEAF_VERDICTS.HasRelationship("Unknown"), "Unknown");
-    assert.strictEqual(LEAF_VERDICTS.HasCustom(true), "Held");
-    assert.strictEqual(LEAF_VERDICTS.HasCustom(false), "NotHeld");
+    assert.deepStrictEqual(LEAF_VERDICTS.HasRelationship("Related"), { _tag: "Held", outcome: "Held" });
+    assert.deepStrictEqual(LEAF_VERDICTS.HasRelationship("Unrelated"), {
+      _tag: "Refused",
+      outcome: "Unrelated",
+    });
+    assert.deepStrictEqual(LEAF_VERDICTS.HasRelationship("Unknown"), {
+      _tag: "Undetermined",
+      outcome: "Unknown",
+    });
+    assert.deepStrictEqual(LEAF_VERDICTS.HasCustom(true), { _tag: "Held", outcome: "Held" });
+    assert.deepStrictEqual(LEAF_VERDICTS.HasCustom(false), { _tag: "Refused", outcome: "NotHeld" });
     const leaf = leafOf("HasSignature", P.hasSignature("approved"));
     const approved = { signerId: makeSubjectId("alice"), meaning: "approved", signedAt: 0 };
     const reviewed = { ...approved, meaning: "reviewed" };
-    assert.strictEqual(LEAF_VERDICTS.HasSignature(leaf, [approved]), "Held");
-    assert.strictEqual(LEAF_VERDICTS.HasSignature(leaf, []), "NoneOnFile");
-    assert.strictEqual(LEAF_VERDICTS.HasSignature(leaf, [reviewed, reviewed]), "NoneMatching");
+    assert.deepStrictEqual(LEAF_VERDICTS.HasSignature(leaf, [approved]), { _tag: "Held", outcome: "Held" });
+    assert.deepStrictEqual(LEAF_VERDICTS.HasSignature(leaf, []), {
+      _tag: "Refused",
+      outcome: "NoneOnFile",
+    });
+    assert.deepStrictEqual(LEAF_VERDICTS.HasSignature(leaf, [reviewed, reviewed]), {
+      _tag: "Refused",
+      outcome: "NoneMatching",
+    });
   });
 
   it("answers a role, a permission and an action from the subject and the request", () => {
@@ -355,26 +380,41 @@ describe("LEAF_VERDICTS", () => {
     ) {
       return assert.fail("not the leaves built");
     }
-    assert.strictEqual(LEAF_VERDICTS.HasRole(role, subject), "Held");
-    assert.strictEqual(LEAF_VERDICTS.HasRole(noRole, subject), "NotHeld");
-    assert.strictEqual(LEAF_VERDICTS.HasPermission(perm, subject), "Held");
-    assert.strictEqual(LEAF_VERDICTS.HasPermission(noPerm, subject), "NotHeld");
-    assert.strictEqual(LEAF_VERDICTS.HasAction(act, "read"), "Held");
-    assert.strictEqual(LEAF_VERDICTS.HasAction(act, "write"), "NotHeld");
-    assert.strictEqual(LEAF_VERDICTS.HasAction(act, undefined), "NotHeld");
+    assert.deepStrictEqual(LEAF_VERDICTS.HasRole(role, subject), { _tag: "Held", outcome: "Held" });
+    assert.deepStrictEqual(LEAF_VERDICTS.HasRole(noRole, subject), { _tag: "Refused", outcome: "NotHeld" });
+    assert.deepStrictEqual(LEAF_VERDICTS.HasPermission(perm, subject), { _tag: "Held", outcome: "Held" });
+    assert.deepStrictEqual(LEAF_VERDICTS.HasPermission(noPerm, subject), { _tag: "Refused", outcome: "NotHeld" });
+    assert.deepStrictEqual(LEAF_VERDICTS.HasAction(act, "read"), { _tag: "Held", outcome: "Held" });
+    assert.deepStrictEqual(LEAF_VERDICTS.HasAction(act, "write"), { _tag: "Refused", outcome: "NotHeld" });
+    assert.deepStrictEqual(LEAF_VERDICTS.HasAction(act, undefined), { _tag: "Refused", outcome: "NotHeld" });
   });
 
-  it("gives the two attribute rows the matcher's own verdict (D-04)", () => {
+  it("gives the two attribute rows the matcher's own verdict", () => {
+    const kindOf: { readonly [V in Verdict]: "Held" | "Refused" | "Undetermined" } = {
+      Held: "Held",
+      NotHeld: "Refused",
+      ValueAbsent: "Refused",
+      ReferenceAbsent: "Undetermined",
+      Incomparable: "Undetermined",
+    };
     for (const [want, matcher, value] of VERDICT_CELLS) {
       const own = P.hasAttribute("department", matcher);
       const res = P.hasResourceAttribute("state", matcher);
       if (own._tag !== "HasAttribute" || res._tag !== "HasResourceAttribute") {
         return assert.fail("not the leaves built");
       }
-      assert.strictEqual(LEAF_VERDICTS.HasAttribute(own, value, context), want, `own ${want}`);
-      assert.strictEqual(LEAF_VERDICTS.HasResourceAttribute(res, value, context), want, `resource ${want}`);
-      assert.strictEqual(
+      assert.deepStrictEqual(
         LEAF_VERDICTS.HasAttribute(own, value, context),
+        { _tag: kindOf[want], outcome: want },
+        `own ${want}`,
+      );
+      assert.deepStrictEqual(
+        LEAF_VERDICTS.HasResourceAttribute(res, value, context),
+        { _tag: kindOf[want], outcome: want },
+        `resource ${want}`,
+      );
+      assert.strictEqual(
+        LEAF_VERDICTS.HasAttribute(own, value, context).outcome,
         M.judgeMatcher(matcher, value, context),
         `judged ${want}`,
       );
@@ -400,9 +440,33 @@ describe("LEAF_VERDICTS", () => {
   });
 });
 
-describe("LEAF_UNDETERMINED (ADR-QD-214)", () => {
-  it("has one row per outcome, and exactly the three that leave a question open are true", () => {
-    assert.deepStrictEqual(Object.keys(LEAF_UNDETERMINED).sort(), [
+describe("judgementOf", () => {
+  const OUTCOMES: ReadonlyArray<LeafOutcome> = [
+    "Held",
+    "NotHeld",
+    "ValueAbsent",
+    "ReferenceAbsent",
+    "Incomparable",
+    "Unrelated",
+    "Unknown",
+    "Performed",
+    "NotPerformed",
+    "NoneOnFile",
+    "NoneMatching",
+  ];
+
+  it("answers the table's own constant, so every read of one outcome shares one value", () => {
+    for (const outcome of OUTCOMES) {
+      assert.strictEqual(judgementOf(outcome), LEAF_JUDGEMENTS[outcome], outcome);
+    }
+    assert.strictEqual(LEAF_VERDICTS.HasActed("Unknown"), LEAF_JUDGEMENTS.Unknown);
+    assert.strictEqual(LEAF_VERDICTS.HasNotActed("Unknown"), LEAF_JUDGEMENTS.Unknown);
+  });
+});
+
+describe("LEAF_JUDGEMENTS", () => {
+  it("has one judgement per outcome, and exactly the three that leave a question open are Undetermined", () => {
+    assert.deepStrictEqual(Object.keys(LEAF_JUDGEMENTS).sort(), [
       "Held",
       "Incomparable",
       "NoneMatching",
@@ -415,17 +479,86 @@ describe("LEAF_UNDETERMINED (ADR-QD-214)", () => {
       "Unrelated",
       "ValueAbsent",
     ]);
-    const open = Object.entries(LEAF_UNDETERMINED)
-      .filter(([, undetermined]) => undetermined)
-      .map(([outcome]) => outcome)
-      .sort();
-    assert.deepStrictEqual(open, ["Incomparable", "ReferenceAbsent", "Unknown"]);
+    const kindsOf = (kind: string): ReadonlyArray<string> =>
+      Object.values(LEAF_JUDGEMENTS)
+        .filter((judgement) => judgement._tag === kind)
+        .map((judgement) => judgement.outcome)
+        .sort();
+    assert.deepStrictEqual(kindsOf("Undetermined"), ["Incomparable", "ReferenceAbsent", "Unknown"]);
+    assert.deepStrictEqual(kindsOf("Held"), ["Held"]);
+    for (const [outcome, judgement] of Object.entries(LEAF_JUDGEMENTS)) {
+      assert.strictEqual(judgement.outcome, outcome);
+    }
   });
 
   it("reads a missing attribute and nothing on file as answers, not gaps (the owner rule)", () => {
-    assert.isFalse(LEAF_UNDETERMINED.ValueAbsent);
-    assert.isFalse(LEAF_UNDETERMINED.NoneOnFile);
+    assert.deepStrictEqual(LEAF_JUDGEMENTS.ValueAbsent, { _tag: "Refused", outcome: "ValueAbsent" });
+    assert.deepStrictEqual(LEAF_JUDGEMENTS.NoneOnFile, { _tag: "Refused", outcome: "NoneOnFile" });
   });
+});
+
+describe("a judgement's two translations", () => {
+  const TRUE_FOLD: Core.Predicate = { _tag: "True" };
+  const FALSE_FOLD: Core.Predicate = { _tag: "False" };
+  const leaf = P.hasActed("approve", { scope: "Any" });
+  // A field-restricting policy is refused by `toPredicate`, so the leaf's fields ride a twin of the leaf.
+  const fielded = P.hasActed("approve", { scope: "Any", fields: ["title", "body"] });
+
+  // The leaf and its negation, each through both interpreters, with the history port answering `answer`.
+  const run = (answer: Core.ActedResult) =>
+    Effect.gen(function* () {
+      const ports = {
+        DecisionHistory: Core.scriptedPort(Core.decisionHistoryPort, () => Core.PortReply.answer(answer))
+          .layer,
+      };
+      const provide = Effect.provide(testLayer(subjectWith({}), ports));
+      return {
+        decision: yield* provide(Core.evaluate(leaf)),
+        fieldedDecision: yield* provide(Core.evaluate(fielded)),
+        folded: yield* provide(Core.toPredicate(leaf)),
+        negated: yield* provide(Core.toPredicate(P.not(leaf))),
+      };
+    });
+
+  it.effect("a held judgement allows with the leaf's fields and folds to True", () =>
+    Effect.gen(function* () {
+      const { decision, fieldedDecision, folded, negated } = yield* run("Acted");
+      assert.isTrue(Core.isAllowed(decision));
+      assert.strictEqual(decision.trace.policyTag, "HasActed");
+      assert.isFalse(Object.hasOwn(decision.trace, "undetermined"));
+      assert.deepStrictEqual(
+        Core.isAllowed(fieldedDecision) ? fieldedDecision.visibleFields : undefined,
+        ["title", "body"],
+      );
+      assert.deepStrictEqual(folded, TRUE_FOLD);
+      assert.deepStrictEqual(negated, FALSE_FOLD);
+    }),
+  );
+
+  it.effect("a refused judgement denies with its sentence, unmarked, and its negation folds to True", () =>
+    Effect.gen(function* () {
+      const { decision, folded, negated } = yield* run("NotActed");
+      assert.isFalse(Core.isAllowed(decision));
+      assert.strictEqual(decision.trace.policyTag, "HasActed");
+      assert.strictEqual(decision.trace.reason, "subject 'u1' has not performed 'approve'");
+      assert.isFalse(Object.hasOwn(decision.trace, "undetermined"));
+      assert.deepStrictEqual(folded, FALSE_FOLD);
+      assert.deepStrictEqual(negated, TRUE_FOLD);
+    }),
+  );
+
+  it.effect("an undetermined judgement denies with its sentence, marked, and folds to False either way", () =>
+    Effect.gen(function* () {
+      const { decision, folded, negated } = yield* run("Unknown");
+      assert.isFalse(Core.isAllowed(decision));
+      assert.strictEqual(decision.trace.policyTag, "HasActed");
+      assert.strictEqual(decision.trace.reason, "no history is available for 'approve'");
+      assert.isTrue(Object.hasOwn(decision.trace, "undetermined"));
+      assert.strictEqual(decision.trace.undetermined, true);
+      assert.deepStrictEqual(folded, FALSE_FOLD);
+      assert.deepStrictEqual(negated, FALSE_FOLD);
+    }),
+  );
 });
 
 describe("the barrel", () => {
@@ -439,6 +572,8 @@ describe("the barrel", () => {
       "holdsAction",
       "LEAF_VERDICTS",
       "LEAF_UNDETERMINED",
+      "LEAF_JUDGEMENTS",
+      "judgementOf",
     ]) {
       assert.isFalse(Object.hasOwn(Core, name), name);
     }

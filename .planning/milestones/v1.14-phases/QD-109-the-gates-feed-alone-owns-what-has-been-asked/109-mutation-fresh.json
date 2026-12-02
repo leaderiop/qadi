@@ -1,0 +1,419 @@
+{
+  "close_head": "2224e632cc5e5b4a41171adae41215cd340e9500",
+  "files": {
+    "packages/devtools/src/model/Gates.ts": {
+      "added": [
+        269,
+        271,
+        319,
+        320,
+        321,
+        391,
+        393,
+        394,
+        396,
+        397,
+        398,
+        399,
+        400,
+        401,
+        402,
+        408,
+        409,
+        410,
+        411,
+        413,
+        414,
+        416,
+        417,
+        421
+      ],
+      "mutants": [
+        {
+          "id": "134",
+          "status": "Ignored",
+          "mutatorName": "ObjectLiteral",
+          "replacement": "{}",
+          "line": 397
+        },
+        {
+          "id": "135",
+          "status": "Ignored",
+          "mutatorName": "ArrowFunction",
+          "replacement": "() => undefined",
+          "line": 398
+        },
+        {
+          "id": "137",
+          "status": "Ignored",
+          "mutatorName": "ArrowFunction",
+          "replacement": "() => undefined",
+          "line": 399
+        },
+        {
+          "id": "139",
+          "status": "Ignored",
+          "mutatorName": "ArrowFunction",
+          "replacement": "() => undefined",
+          "line": 400
+        },
+        {
+          "id": "140",
+          "status": "Killed",
+          "mutatorName": "ArrowFunction",
+          "replacement": "() => undefined",
+          "line": 400
+        },
+        {
+          "id": "138",
+          "status": "Killed",
+          "mutatorName": "ArrowFunction",
+          "replacement": "() => undefined",
+          "line": 399
+        },
+        {
+          "id": "141",
+          "status": "Killed",
+          "mutatorName": "ObjectLiteral",
+          "replacement": "{}",
+          "line": 400
+        },
+        {
+          "id": "136",
+          "status": "Killed",
+          "mutatorName": "ArrowFunction",
+          "replacement": "() => undefined",
+          "line": 398
+        },
+        {
+          "id": "142",
+          "status": "Killed",
+          "mutatorName": "BlockStatement",
+          "replacement": "{}",
+          "line": 416
+        }
+      ]
+    },
+    "packages/devtools/src/model/GatesFeed.ts": {
+      "added": [
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        76,
+        212,
+        213,
+        214,
+        215,
+        216,
+        217,
+        218,
+        219,
+        220,
+        287,
+        288,
+        292,
+        318,
+        319,
+        320,
+        321,
+        322
+      ],
+      "mutants": [
+        {
+          "id": "196",
+          "status": "Killed",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 213
+        },
+        {
+          "id": "199",
+          "status": "Killed",
+          "mutatorName": "BlockStatement",
+          "replacement": "{}",
+          "line": 213
+        },
+        {
+          "id": "198",
+          "status": "Killed",
+          "mutatorName": "EqualityOperator",
+          "replacement": "supplied === undefined",
+          "line": 213
+        },
+        {
+          "id": "197",
+          "status": "Killed",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "line": 213
+        },
+        {
+          "id": "200",
+          "status": "Killed",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 216
+        },
+        {
+          "id": "204",
+          "status": "Killed",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 216
+        },
+        {
+          "id": "202",
+          "status": "Killed",
+          "mutatorName": "LogicalOperator",
+          "replacement": "AskedRead.$is(\"Read\")(previous) || previous.questions === supplied",
+          "line": 216
+        },
+        {
+          "id": "205",
+          "status": "Killed",
+          "mutatorName": "EqualityOperator",
+          "replacement": "previous.questions !== supplied",
+          "line": 216
+        },
+        {
+          "id": "206",
+          "status": "Killed",
+          "mutatorName": "ObjectLiteral",
+          "replacement": "{}",
+          "line": 218
+        },
+        {
+          "id": "203",
+          "status": "Killed",
+          "mutatorName": "StringLiteral",
+          "replacement": "\"\"",
+          "line": 216
+        },
+        {
+          "id": "201",
+          "status": "Killed",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "line": 216
+        },
+        {
+          "id": "249",
+          "status": "Killed",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 288
+        },
+        {
+          "id": "250",
+          "status": "Killed",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "line": 288
+        },
+        {
+          "id": "253",
+          "status": "Killed",
+          "mutatorName": "EqualityOperator",
+          "replacement": "now.supplied === undefined",
+          "line": 288
+        },
+        {
+          "id": "255",
+          "status": "Killed",
+          "mutatorName": "EqualityOperator",
+          "replacement": "now.questions !== undefined",
+          "line": 288
+        },
+        {
+          "id": "251",
+          "status": "Killed",
+          "mutatorName": "LogicalOperator",
+          "replacement": "now.supplied !== undefined && now.questions === undefined",
+          "line": 288
+        },
+        {
+          "id": "254",
+          "status": "Killed",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "line": 288
+        },
+        {
+          "id": "256",
+          "status": "Killed",
+          "mutatorName": "BlockStatement",
+          "replacement": "{}",
+          "line": 288
+        },
+        {
+          "id": "258",
+          "status": "Killed",
+          "mutatorName": "LogicalOperator",
+          "replacement": "now.intervalMillis && DEFAULT_QUESTIONS_INTERVAL_MILLIS",
+          "line": 292
+        },
+        {
+          "id": "278",
+          "status": "Killed",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "line": 319
+        },
+        {
+          "id": "277",
+          "status": "Killed",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 319
+        },
+        {
+          "id": "280",
+          "status": "Killed",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "line": 319
+        },
+        {
+          "id": "281",
+          "status": "Killed",
+          "mutatorName": "LogicalOperator",
+          "replacement": "wanted.questions !== before.questions && wanted.supplied !== before.supplied",
+          "line": 319
+        },
+        {
+          "id": "252",
+          "status": "Killed",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "line": 288
+        },
+        {
+          "id": "279",
+          "status": "Killed",
+          "mutatorName": "LogicalOperator",
+          "replacement": "(wanted.questions !== before.questions || wanted.supplied !== before.supplied) && wanted.intervalMillis !== before.intervalMillis",
+          "line": 319
+        },
+        {
+          "id": "283",
+          "status": "Killed",
+          "mutatorName": "EqualityOperator",
+          "replacement": "wanted.questions === before.questions",
+          "line": 319
+        },
+        {
+          "id": "282",
+          "status": "Killed",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "line": 319
+        },
+        {
+          "id": "285",
+          "status": "Killed",
+          "mutatorName": "EqualityOperator",
+          "replacement": "wanted.supplied === before.supplied",
+          "line": 320
+        },
+        {
+          "id": "286",
+          "status": "Killed",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "line": 321
+        },
+        {
+          "id": "287",
+          "status": "Killed",
+          "mutatorName": "EqualityOperator",
+          "replacement": "wanted.intervalMillis === before.intervalMillis",
+          "line": 321
+        },
+        {
+          "id": "288",
+          "status": "Killed",
+          "mutatorName": "BlockStatement",
+          "replacement": "{}",
+          "line": 322
+        },
+        {
+          "id": "284",
+          "status": "Killed",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "line": 320
+        }
+      ]
+    },
+    "packages/devtools/src/model/DockModel.ts": {
+      "added": [
+        134,
+        135,
+        139,
+        140,
+        141,
+        142,
+        143,
+        144,
+        145,
+        157,
+        158,
+        190,
+        210,
+        211,
+        212,
+        219,
+        220,
+        351,
+        352,
+        353,
+        354,
+        356,
+        357,
+        395,
+        396,
+        397,
+        400,
+        401
+      ],
+      "mutants": [
+        {
+          "id": "6",
+          "status": "Killed",
+          "mutatorName": "OptionalChaining",
+          "replacement": "inputs.reading.questions",
+          "line": 219
+        },
+        {
+          "id": "37",
+          "status": "Killed",
+          "mutatorName": "ArrowFunction",
+          "replacement": "() => undefined",
+          "line": 357
+        },
+        {
+          "id": "36",
+          "status": "Killed",
+          "mutatorName": "ArrayDeclaration",
+          "replacement": "[]",
+          "line": 356
+        }
+      ]
+    }
+  }
+}

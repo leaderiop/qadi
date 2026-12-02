@@ -3,8 +3,8 @@
  *
  * It reports what it sees and decides nothing. A dehydration is reported as the
  * payload's version and subject, each written entry as the input index it came from
- * and its disclosure tag, and its events. A hydration is reported as each seed a
- * recording {@link HydrationSeedLookup} captured, and its events. An event is its
+ * and its disclosure tag, and its events. A hydration is reported as the seeds its plan
+ * returns, and its events. An event is its
  * tag and every field it holds, with each entry replaced by its index in the input
  * the caller handed over, after checking that the entry is that very object.
  *
@@ -18,13 +18,10 @@
  */
 import { assert } from "@effect/vitest";
 import * as Predicate from "effect/Predicate";
-import * as Atom from "effect/reactivity/Atom";
 import { Allow, MAX_DECODE_DEPTH, makeSubject, makeSubjectId } from "@qadi/core";
-import type { Policy, Resource } from "@qadi/core";
+import type { Resource } from "@qadi/core";
 import type { DehydrationPlan, HydrationPlan } from "../../src/HydrationEngine.ts";
 import type { DecisionEntry, HydrationEvent } from "../../src/HydrationEvent.ts";
-import type { SeededDecision } from "../../src/SeededDecision.ts";
-import type { HydrationSeedLookup } from "../../src/SeededQuestion.ts";
 
 // ---------------------------------------------------------------------------
 // Builders
@@ -116,40 +113,6 @@ export const entriesOf = (payload: unknown): ReadonlyArray<unknown> =>
   Predicate.isObject(payload) && Array.isArray(payload["entries"]) ? payload["entries"] : [];
 
 // ---------------------------------------------------------------------------
-// The recording lookup
-// ---------------------------------------------------------------------------
-
-/** One question a planner put to the lookup, the decision it then held there, and the fresh seed atom the lookup handed back. */
-export interface SeedCall {
-  readonly policy: Policy;
-  readonly resource: Resource | undefined;
-  readonly held: SeededDecision;
-  readonly atom: Atom.Writable<SeededDecision | undefined>;
-}
-
-/**
- * A seed lookup that records each decision held through it.
- *
- * Its slot's `hold` records the call and returns a pair as the real slot does.
- */
-export const recordingLookup = (): {
-  readonly seen: Array<SeedCall>;
-  readonly lookup: HydrationSeedLookup;
-} => {
-  const seen: Array<SeedCall> = [];
-  const lookup: HydrationSeedLookup = (policy, resource) => {
-    const atom = Atom.make<SeededDecision | undefined>(undefined);
-    return {
-      hold: (decision) => {
-        seen.push({ policy, resource, held: decision, atom });
-        return [atom, decision];
-      },
-    };
-  };
-  return { seen, lookup };
-};
-
-// ---------------------------------------------------------------------------
 // The records
 // ---------------------------------------------------------------------------
 
@@ -235,31 +198,22 @@ const evaluationIdOf = (entry: unknown): unknown =>
     ? entry["decision"]["evaluationId"]
     : undefined;
 
-const hydration = (
-  plan: HydrationPlan,
-  entries: ReadonlyArray<unknown>,
-  seen: ReadonlyArray<SeedCall>,
-): HydrationRecord => {
-  const values = [...plan.initialValues];
-  assert.strictEqual(values.length, seen.length);
-  values.forEach((pair, at) => assert.strictEqual(pair[1], seen[at]?.held));
+const hydration = (plan: HydrationPlan, entries: ReadonlyArray<unknown>): HydrationRecord => {
   return {
-    seeded: seen.map((call) => {
-      const from = entries.findIndex(
-        (entry) => evaluationIdOf(entry) === call.held.evaluationId,
-      );
+    seeded: plan.seeds.map(([question, seed]) => {
+      const from = entries.findIndex((entry) => evaluationIdOf(entry) === seed.evaluationId);
       assert.isTrue(from >= 0, "a seed matches no payload entry");
       return {
         from,
-        tag: call.held._tag,
-        subjectId: call.held.subjectId,
-        policyTag: call.policy._tag,
-        ...(call.resource === undefined ? {} : { resource: call.resource }),
+        tag: seed._tag,
+        subjectId: seed.subjectId,
+        policyTag: question.policy._tag,
+        ...(question.resource === undefined ? {} : { resource: question.resource }),
       };
     }),
     events: plan.events.map((event) => eventRecord(event, entries)),
   };
 };
 
-/** A plan as a plain record: `dehydration` over the entries it was given, `hydration` over the payload's entries and the seeds the lookup saw. */
+/** A plan as a plain record: `dehydration` over the entries it was given, `hydration` over the payload's entries. */
 export const planRecord = { dehydration, hydration };

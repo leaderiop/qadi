@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-217                                   |
-> | Revision       | 1.7                                            |
+> | Revision       | 1.8                                            |
 > | Effective Date | 2026-11-28                                     |
 > | Status         | Accepted — amends ADR-QD-039 and ADR-QD-149    |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.7 (2026-11-28): dated note: the record of the subjects held is the registry's, shared by every atom set in it (CCR-QD-496)<br>1.6 (2026-11-28): dated note amended: an atom-set swap keeps the rule; every commit writes every carried atom set (CCR-QD-496)<br>1.5 (2026-11-28): dated note: the gap's code review; one initial value for the subject atom, a sign-out after a reset is a departure, the residual is pinned, and an atom-set swap is not yet seen (CCR-QD-496)<br>1.4 (2026-11-28): the gap's measured mutation close (CCR-QD-496)<br>1.3 (2026-11-28): dated note: the literal rule; a per-registry record of the subjects a registry has held spends the seed whether or not its question was read (CCR-QD-496)<br>1.2 (2026-11-28): dated note: a spend is what a read of the question sees; a change made and undone while nothing reads it is not seen (CCR-QD-496)<br>1.1 (2026-11-28): links BEH-QD-845, INV-QD-022 and INV-QD-317; the measured mutation close (CCR-QD-496)<br>1.0 (2026-11-28): born (CCR-QD-496)            |
+> | Change History | 1.8 (2026-12-02): dated note: (c)'s split re-checked and kept (CCR-QD-506)<br>1.7 (2026-11-28): dated note: the record of the subjects held is the registry's, shared by every atom set in it (CCR-QD-496)<br>1.6 (2026-11-28): dated note amended: an atom-set swap keeps the rule; every commit writes every carried atom set (CCR-QD-496)<br>1.5 (2026-11-28): dated note: the gap's code review; one initial value for the subject atom, a sign-out after a reset is a departure, the residual is pinned, and an atom-set swap is not yet seen (CCR-QD-496)<br>1.4 (2026-11-28): the gap's measured mutation close (CCR-QD-496)<br>1.3 (2026-11-28): dated note: the literal rule; a per-registry record of the subjects a registry has held spends the seed whether or not its question was read (CCR-QD-496)<br>1.2 (2026-11-28): dated note: a spend is what a read of the question sees; a change made and undone while nothing reads it is not seen (CCR-QD-496)<br>1.1 (2026-11-28): links BEH-QD-845, INV-QD-022 and INV-QD-317; the measured mutation close (CCR-QD-496)<br>1.0 (2026-11-28): born (CCR-QD-496)            |
 
 ---
 
@@ -329,6 +329,10 @@ constant and not per policy node.
 > (the build's atom set is carried before a first commit to another set, which the shared record left to the write alone).
 > No other expectation moved. Mutation: `SeedStanding.ts` and `SubjectAtom.ts` together 74 killed, 0 survived, 0 without
 > coverage (`SeedStanding.ts` 61, `SubjectAtom.ts` 13); `RegistryOwner.ts` alone: 30 killed, 0 survived (one survivor at first, the seed set carried from the build, which RO25 kills). No Stryker disable comment was added.
+
+> **Amended 2026-12-02 (ADR-QD-226, CCR-QD-506).** (c)'s split re-checked against the record in
+> [ADR-QD-226](./226-the-seeds-standing-and-the-registrys-subject-record-stay-two.md) and kept; the residual of note 1.5 is now pinned
+> by the probe.
 
 ---
 

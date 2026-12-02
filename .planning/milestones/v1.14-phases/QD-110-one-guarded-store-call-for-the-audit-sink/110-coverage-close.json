@@ -1,0 +1,29 @@
+{
+  "close_head": "7aef36de574f772eaf549e8a5ccb3354cdb9f31d",
+  "total": {
+    "lines": 100,
+    "branches": 100,
+    "functions": 100,
+    "statements": 100
+  },
+  "files": {
+    "packages/audit/src/AuditDecisionSinkLive.ts": {
+      "lines": 100,
+      "branches": 100,
+      "functions": 100,
+      "statements": 100
+    },
+    "packages/audit/src/CircuitBreaker.ts": {
+      "lines": 100,
+      "branches": 100,
+      "functions": 100,
+      "statements": 100
+    },
+    "packages/audit/src/GuardedStoreCall.ts": {
+      "lines": 100,
+      "branches": 100,
+      "functions": 100,
+      "statements": 100
+    }
+  }
+}

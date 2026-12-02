@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-203                                   |
-> | Revision       | 1.1                                            |
+> | Revision       | 1.2                                            |
 > | Effective Date | 2026-11-26                                     |
 > | Status         | Accepted — amends ADR-QD-094, ADR-QD-163 and ADR-QD-134; amended 2026-11-29 (ADR-QD-211: the name is a per-port fact on the scoped descriptions, and the routing is the keyed table, measured) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.1 (2026-11-29): note under the reopening rule: the name joins the per-port facts, the two new measurements, and the routing is the keyed table (ADR-QD-211, CCR-QD-490)<br>1.0 (2026-11-26): Initial (ARCH-137, CCR-QD-482) |
+> | Change History | 1.2 (2026-12-02): dated note under the reopening rule: item 6 re-checked and standing; the gather into ScopedLeaf.ts rejected and the routing not reopened (ADR-QD-227, CCR-QD-507)<br>1.1 (2026-11-29): note under the reopening rule: the name joins the per-port facts, the two new measurements, and the routing is the keyed table (ADR-QD-211, CCR-QD-490)<br>1.0 (2026-11-26): Initial (ARCH-137, CCR-QD-482) |
 
 ---
 
@@ -330,6 +330,11 @@ interpreter, so the move is judged by the same rows before and after.
 > `# gate: pass`. The keyed read against the landed slice: `# geomean_d_min_pct: 0.52`, `# worst_d_min: 4.7 evaluate :: one
 > node`, `# gate: pass`. The reopening this gate asks for is answered by the second run, and the routing is the keyed table,
 > `LEAF_READS`, each entry calling `readScoped` or `readUnscoped` ([ADR-QD-211](./211-one-leaf-read-keyed-by-leaf-tag.md)).
+
+> **Note (2026-12-02, ADR-QD-227, CCR-QD-507).** Item 6's derived `ScopedPort` and `scopedCall`, and item 7's one `readScoped`, were
+> re-checked and stand. Gathering the resource-scoped read into `ScopedLeaf.ts` was considered and rejected, because that module
+> cannot own the live read and stay a leaf, and the routing is not reopened, so the bench gate of record is unchanged and no new run
+> was taken ([ADR-QD-227](./227-the-resource-scoped-read-stays-where-it-is.md)).
 
 ## What enforces it
 

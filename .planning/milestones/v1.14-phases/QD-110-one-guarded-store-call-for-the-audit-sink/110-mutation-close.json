@@ -1,0 +1,44 @@
+{
+  "close_head": "babd06d0fe77618f0292c3f9cc7f6845d0f68dfb",
+  "files": {
+    "packages/audit/src/AuditDecisionSinkLive.ts": {
+      "Killed": 49,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 19,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "detected": 49,
+      "valid": 49,
+      "score": 100,
+      "open": []
+    },
+    "packages/audit/src/CircuitBreaker.ts": {
+      "Killed": 144,
+      "Timeout": 2,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 61,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "detected": 146,
+      "valid": 146,
+      "score": 100,
+      "open": []
+    },
+    "packages/audit/src/GuardedStoreCall.ts": {
+      "Killed": 18,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 1,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "detected": 18,
+      "valid": 18,
+      "score": 100,
+      "open": []
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "close_head": "2224e632cc5e5b4a41171adae41215cd340e9500",
+  "files": {
+    "packages/devtools/src/model/Gates.ts": {
+      "Killed": 58,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 22,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    },
+    "packages/devtools/src/model/GatesFeed.ts": {
+      "Killed": 145,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 4,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    },
+    "packages/devtools/src/model/DockModel.ts": {
+      "Killed": 57,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 4,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "score": 100,
+      "open": []
+    }
+  }
+}

@@ -209,7 +209,7 @@ describe("the dock's diagnostics screens", () => {
     assert.strictEqual(document.activeElement, screen.getByTestId("qadi-services"));
   });
 
-  it("D5 on the React tab a poll stopped before any sample states the stop and withholds the not-handed copy", async () => {
+  it("D5 on the React tab a poll stopped before any sample states the stop and shows the not-handed copy", async () => {
     const { collector } = throwsFirst();
     const held: DiagnosticsOptions = { collector };
     render(<DevtoolsDock diagnostics={held} />);
@@ -222,7 +222,7 @@ describe("the dock's diagnostics screens", () => {
       );
     });
     assert.strictEqual(screen.getByTestId("qadi-diagnostics-stopped").getAttribute("data-sampled"), "false");
-    assert.isNull(screen.queryByTestId("qadi-questions-absent"));
+    assert.isNotNull(screen.queryByTestId("qadi-questions-absent"));
     assert.isNull(screen.queryByTestId("qadi-hydration-unwired"));
     assert.strictEqual(screen.getByTestId("qadi-hydration-pending").textContent, "no counts read yet.");
   });

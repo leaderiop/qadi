@@ -1,43 +1,42 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.12
-milestone_name: Arch Wave 17
+milestone: v1.14
+milestone_name: Arch Wave 18
 status: Awaiting next milestone
-stopped_at: Phase 99 complete — all phases complete
-last_updated: "2026-11-30T08:02:19.250Z"
-last_activity: 2026-11-30
-last_activity_desc: Milestone v1.12 completed and archived
-state_head: 464f9eee750b7b6ce5df335cc1c22fd664f4a42a
+stopped_at: Phase QD-114 complete — all phases complete
+last_updated: "2026-12-02T21:22:37.386Z"
+last_activity: 2026-12-02
+last_activity_desc: Milestone v1.14 completed and archived
+state_head: 724dbca8219bf4a21da09d1320646560e7a40d81
 progress:
-  total_phases: 8
-  completed_phases: 8
-  total_plans: 148
-  completed_plans: 148
+  total_phases: 6
+  completed_phases: 6
+  total_plans: 55
+  completed_plans: 55
   percent: 100
-current_phase: 99
+current_phase: 114
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-30)
+See: .planning/PROJECT.md (updated 2026-12-02)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Planning next milestone (v1.12 Arch Wave 17 completed and archived 2026-11-30; not merged, not released)
+**Current focus:** Planning next milestone (v1.14 Arch Wave 18 complete 2026-12-02; next: /gsd-new-milestone)
 
 ## Current Position
 
-Phase: Milestone v1.12 complete
+Phase: Milestone v1.14 complete
 Plan: —
 Status: Awaiting next milestone
-Last activity: 2026-11-30 — Milestone v1.12 completed and archived
-
+Last activity: 2026-12-02 — Milestone v1.14 completed and archived
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 891
+- Total plans completed: 946
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -145,6 +144,12 @@ Last activity: 2026-11-30 — Milestone v1.12 completed and archived
 | 106 | 22 | - | - |
 | 107 | 11 | - | - |
 | 108 | 12 | - | - |
+| 109 | 12 | - | - |
+| QD-110 | 12 | - | - |
+| 111 | 13 | - | - |
+| QD-112 | 11 | - | - |
+| QD-113 | 6 | - | - |
+| QD-114 | 1 | - | - |
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -930,6 +935,58 @@ Last activity: 2026-11-30 — Milestone v1.12 completed and archived
 | Phase QD-108 P10 | 15 min | 2 tasks | 1 files |
 | Phase QD-108 P11 | 55 min | 3 tasks | 6 files |
 | Phase QD-108 P12 | 30 min | 3 tasks | 3 files |
+| Phase 109 P01 | 25min | 2 tasks | 5 files |
+| Phase QD-109 P02 | 30min | 2 tasks | 6 files |
+| Phase 109 P03 | 40min | 3 tasks | 3 files |
+| Phase 109 P04 | 25min | 2 tasks | 6 files |
+| Phase 109 P05 | 40min | 2 tasks | 18 files |
+| Phase 109 P06 | 10min | 2 tasks | 2 files |
+| Phase QD-109 P07 | 25min | 2 tasks | 15 files |
+| Phase QD-109 P08 | 15min | 2 tasks | 6 files |
+| Phase 109 P09 | 25min | 2 tasks | 8 files |
+| Phase 109 P10 | 70min | 2 tasks | 6 files |
+| Phase 109 P11 | 25min | 2 tasks | 9 files |
+| Phase 109 P12 | 20min | 2 tasks | 1 files |
+| Phase QD-110 P01 | 12min | 2 tasks | 5 files |
+| Phase QD-110 P02 | 25min | 2 tasks | 2 files |
+| Phase QD-110 P03 | 35min | 2 tasks | 4 files |
+| Phase QD-110 P04 | 25min | 2 tasks | 4 files |
+| Phase QD-110 P05 | 20min | 2 tasks | 2 files |
+| Phase QD-110 P06 | 25min | 2 tasks | 3 files |
+| Phase QD-110 P07 | 20min | 2 tasks | 4 files |
+| Phase QD-110 P08 | 25min | 2 tasks | 3 files |
+| Phase QD-110 P09 | 25min | 2 tasks | 6 files |
+| Phase QD-110 P10 | 30min | 2 tasks | 5 files |
+| Phase QD-110 P11 | 15min | 2 tasks | 9 files |
+| Phase QD-110 P12 | 25min | 2 tasks | 1 files |
+| Phase QD-111 P01 | 14 min | 3 tasks | 8 files |
+| Phase QD-111 P02 | 12min | 2 tasks | 2 files |
+| Phase QD-111 P03 | 25min | 2 tasks | 2 files |
+| Phase QD-111 P04 | 25min | 2 tasks | 8 files |
+| Phase QD-111 P05 | 20min | 3 tasks | 7 files |
+| Phase QD-111 P06 | 25min | 3 tasks | 7 files |
+| Phase QD-111 P07 | 55min | 2 tasks | 2 files |
+| Phase QD-111 P08 | 25min | 2 tasks | 4 files |
+| Phase QD-111 P09 | 30min | 2 tasks | 8 files |
+| Phase QD-111 P10 | 40min | 2 tasks | 9 files |
+| Phase QD-111 P11 | 25min | 2 tasks | 7 files |
+| Phase QD-111 P12 | 25min | 2 tasks | 6 files |
+| Phase QD-111 P13 | 30min | 2 tasks | 1 files |
+| Phase QD-112 P01 | 12min | 3 tasks | 6 files |
+| Phase QD-112 P02 | 10min | 2 tasks | 2 files |
+| Phase QD-112 P03 | 25min | 2 tasks | 2 files |
+| Phase QD-112 P04 | 20min | 2 tasks | 8 files |
+| Phase QD-112 P05 | 15min | 2 tasks | 2 files |
+| Phase QD-112 P06 | 15min | 2 tasks | 4 files |
+| Phase QD-112 P07 | 10min | 2 tasks | 3 files |
+| Phase QD-112 P08 | 25min | 2 tasks | 9 files |
+| Phase QD-112 P09 | 25min | 3 tasks | 5 files |
+| Phase QD-112 P10 | 12min | 3 tasks | 7 files |
+| Phase QD-112 P11 | 35min | 2 tasks | 1 files |
+| Phase QD-113 P01 | 25min | 3 tasks | 4 files |
+| Phase QD-113 P05 | ~20min | 3 tasks | 7 files |
+| Phase QD-113 P06 | 40min | 2 tasks | 3 files |
+| Phase QD-114 P01 | 50min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -1670,9 +1727,55 @@ Last activity: 2026-11-30 — Milestone v1.12 completed and archived
 - [Phase QD-108]: ADR-QD-221 revised once more (1.1): planning-local markers removed, Related links to BEH-QD-847 and INV-QD-450; no decision changed
 - [Phase QD-108]: 108-11: Orchestrator decision (autonomous run): change-code for the three PortKey.ts mutants that no input could tell from the code; toLength keeps a '|| 0' NaN floor because a NaN length would poison the slot tally
 - [Phase QD-108]: 108-12: the close paragraph states the three mutants first argued equivalent were removed by changing the code, so the phase holds no argued equivalent
+- [Phase 109]: Coverage is taken by path filter because vitest 5.1.0 instruments nothing under --project
+- [Phase 109]: Plan 03: the owner approved the three uncovered characterisation moves on 2026-12-01 (Approve all); STARTING lines become questions=Rows, panel golden unsampled cell becomes Absent, D5 shows the not-handed copy
+- [Phase 109]: 109-04: the supplied branch keeps the previous Read by array identity, not Equal.equals (D-06 deviation; measured at the dock in 109-05)
+- [Phase 109]: 109-05: the join golden's adapter keeps each Failed cell's own read after asserting the feed's reason contains the cell's text, since no throw value makes causeMessage return the bare text
+- [Phase 109]: 109-06: the join golden's adapter needed no change; only the Cell field, axis, ids, header and counts moved (96 to 48 cells)
+- [Phase QD-109]: 109-07: surface.tst.ts dock pin moved into the first commit, since it lists every DevtoolsDockProps key and tstyche fails once the input exists
+- [Phase QD-109]: 109-08: gate 14's supplied-list probe builds its policy outside the generator, since the probe's own read shadows the consumer's permission
+- [Phase 109]: ADR-QD-222 records the supplied list's identity memo as measured; the ADR-QD-222 traceability decision row is written in plan 09 because the strict gate refuses an untraced ADR
+- [Phase 109]: 109-10: BEH-QD-617, 619, 754, 799 and INV-QD-429 retitled and every anchor link updated; BEH-QD-699, 700, 796 and 797 restated beyond the plan's list because they described the deleted join as current; reserved ids BEH-QD-848..852 and INV-QD-451..452 all used
+- [Phase 109]: 109-11: the one close survivor (GatesFeed.ts cadence stop condition) was closed with a sleep-counting test, not an equivalent entry; close scores 100/100/100, coverage equal to base, surface +DEFAULT_QUESTIONS_INTERVAL_MILLIS only
+- [Phase 109]: Plan 12: the plan's 'packages/*/src' pathspec matches no file; the close audits ran with 'packages/*/src/*'
+- [Phase QD-110]: 110-01: base and close Stryker runs share one invocation naming all three audit files; GuardedStoreCall.ts is BASE_ABSENT and judged by RENAMED against the sink's base score (100)
+- [Phase QD-110]: 110-03: the audit also allows a const declared one level inside an emptied describe; peek reads the span through Effect.currentSpan
+- [Phase QD-110]: 110-04: StoreCallResult is a generic Data.TaggedEnum (WithGenerics<2>); GuardedStoreCall has no status member since the sink never reads a breaker's status; the sink calls the port inside Effect.suspend so a shed call never reaches the store
+- [Phase QD-110]: 110-05: the trail guarded call is built first so the option refusal order is the base order; Match-table closures annotate their parameters
+- [Phase QD-110]: Plan 06: the unclaimed-window rows script the clock (observe at 10 s, claim at 19.999 s or 20 s), because a window nobody observed at its start begins at its first observation
+- [Phase QD-110]: 110-08: the refused admission carries the resolved generation, read only for a probe, so Admission has no optional field
+- [Phase QD-110]: 110-09: ADR-QD-223 states no fallback for OA-1 or OA-2 (both approved 2026-12-01); BEH-QD-853..857 and INV-QD-453..454 are plain text there until plan 10 writes their anchors
+- [Phase QD-110]: BEH-QD-853 to 857 and INV-QD-453 to 454 written; INV-QD-052 restated with old text in dated blockquotes; CCR-QD-503 completed, Unused: none
+- [Phase QD-111]: 111-01: bench gate committed before the A/A timing, so the plan has four commits; at close the unpatched arm is the phase head and the analyzer reference label is base
+- [Phase QD-111]: Plan 02: the golden pins each leaf's fold and the fold of not(leaf); the pair tells an established denial (False, True) from an undetermined one (False, False)
+- [Phase QD-111]: 111-03: the characterisation audit runs every rule on an unchanged file too, so a title or declaration it names that the base lacks fails; rule 1 prints one summary line for the untouched files
+- [Phase QD-111]: judgementOf, the generic cast-free accessor, is used (not the fallback); a leaf's denial is built only by LEAF_TRACE's Refused and Undetermined entries
+- [Phase QD-111]: 111-06: denyFor deleted in the first commit because an unused const fails typecheck; the deny family takes composite tags only
+- [Phase QD-111]: Plan 07: the kept judgement-kind pins are positive only; each negative claim is evidenced by a reverted scratch, so NOT_CALLABLE_PIN_BUDGET did not move.
+- [Phase QD-111]: 111-08: a kind's translation is tested once on one any-scope leaf; the leaf's fields ride a twin because toPredicate refuses field-restricting policies; LeafVerdict.test.ts retired per OA-1
+- [Phase QD-111]: ADR-QD-224 accepted: a leaf's judgement is a closed Held/Refused/Undetermined union decided by the outcome's type, translated by tag-indexed tables; CCR-QD-504 opened in the ADR commit to keep the CCR register check green
+- [Phase QD-111]: Coverage compare judges each file on its uncovered count per measure, not the percentage: a covered branch leaving Walk.ts shrank the denominator with no coverage lost (decided autonomously by the orchestrator, 2026-12-02)
+- [Phase QD-111]: Plan 12: bench close gate pass, head vs reverse-patched base, +4.80% geomean, worst +9.6% inside the 10% band; recorded in ADR-QD-224 Rev 1.1 and ADR-QD-163 Rev 1.12
+- [Phase QD-111]: Plan 13 close: the structural verify's leafTrace and judged thresholds count each declaration, which its own pattern misses; rerun declaration-inclusive (10 and 6), miscount recorded, no source or budget changed
+- [Phase QD-112]: 112-01: no static credit and no re-baseline; coverage judged on uncovered counts, fixed before any edit
+- [Phase QD-112]: 112-02: fourth RED-file test is titled for what it checks (hydrateDecisions opens each verified entry's question), not 'only hydrateWith opens', since atoms.decision also opens questions
+- [Phase QD-112]: 112-03: the characterisation audit compares bytes (only wholly empty lines are left out) and collapses each admitted region to one marker; R6's planHydration( check applies once seedsOf has moved
+- [Phase QD-112]: 112-04: planHydration returns PlannedSeed pairs and takes no lookup; hydrateWith holds them in plan order before it emits; no pinned literal moved
+- [Phase QD-112]: 112-05: OA-1 taken; conformance hydrate side reads seeds from the plan and drives hydrateDecisions on a real atom set; recordingLookup left for plan 06
+- [Phase QD-112]: Plan 07: only positive type pins added (NOT_CALLABLE_PIN_BUDGET unchanged); stryker.react.mjs changed in its header comment only
+- [Phase QD-112]: ADR-QD-225 records the hydration planner returning seeds and hydrateWith holding them; owner answers OA-1..3 of 2026-12-02 quoted
+- [Phase QD-112]: BEH-QD-865 and INV-QD-458 scope 'the one place' to hydration and to a seed slot's hold in package source; atoms.decision also opens questions
+- [Phase QD-112]: Plan 10: the close measured equal to every base (mutation 100/100/88.16 with the same 9 uncredited SeededQuestion survivors, coverage uncovered counts unchanged, surface 954 exports); no killing test or credit was needed; ADR-QD-225 is at Revision 1.1
+- [Phase QD-112]: Close audits and check:pr green on first run; no fix-forward, nothing pushed
+- [Phase QD-113]: 113-01: the registry subject record and the per-question seed standing are NOT redundant (probe disagreeing=2, collisions=2); the phase takes Branch N and closes as a recorded decision
+- [Phase QD-113]: 113-01: harness fix, a read that rebuilt nothing is not replayed through the reference model; the model and criterion were not changed
+- [Phase QD-113]: ADR-QD-226: the seed's standing and the registry's subject record stay two; no rule whose only per-question state is answered-yet reproduces the base
+- [Phase QD-113]: 113-close.mjs implements Branch N's close checks only; the probe chose N
+- [Phase QD-114]: ADR-QD-227: the resource-scoped read is not gathered into ScopedLeaf.ts; recorded rejection, no code change; reopen on a fourth scoped port
 
 ### Pending Todos
 
+- v1.14: Phases 109-114 (one per review candidate, ARCH-147 to ARCH-152), strictly serial in numeric order on `arch-wave-18` (off `main` at `184fcf26`); ids reserved (ADR-QD-222 to 227, CCR-QD-502 to 507, BEH-QD-848 to 877, INV-QD-451 to 462), never run `node scripts/next-id.mjs`. Phase 109 (`@qadi/devtools`) is a live defect against ADR-QD-169 and opens with a RED test; cells 5 and 6 of `QuestionsPanel.feed.characterisation.test.tsx` change on purpose (owner-approved 2026-12-01, recorded in its ADR and CCR row), no other cell. Phases 110 and 111 open with a characterisation or golden green on the base; 112 with a RED test; 113 opens with a probe of ADR-QD-217's reset residual and may close as a recorded decision; 114 is speculative and may close as a recorded rejection (decided at its discuss step). Hard edges 111 before 114 and 112 before 113.
 - v1.13: Phases 100-107 (numbered from 100 because 92-99 are v1.12's on `arch-wave-17`; never touch that worktree), serial in numeric order unless the owner reorders for the v1.12 rebase (low-conflict first: 100, 101, 102, 105, 107, then 103, 104, 106 after rebasing onto v1.12; hard edges 100 before 101, 105 before 106, 103 before 104 soft). First reserved ids ADR-QD-213, CCR-QD-492, INV-QD-445, BEH-QD-836 (Phase 100 starts from them); every later phase reserves its own with `node scripts/next-id.mjs` at its start. Phases 101 (`@qadi/core` minor) and 106 (`@qadi/audit` minor) are **Breaking**, each with an upgrade-guide entry. Every phase is a live defect or fail-open and opens with a regression test seen RED on its phase base (failing text recorded). Owner decision 2026-11-27: in a Deny row `ValueAbsent` and `NoneOnFile` mean the rule does not apply; only relationship `Unknown`, acted `Unknown`, `ReferenceAbsent` and `Incomparable` refuse. Research flags: 101 decision record plus a `toPredicate` spike before code; 102 bench (`ab.sh`) first; 105 pick design A or B at discuss; 106 commit-leg and metric design at discuss; 107 a RED prelude test decides sliding-only vs the pull-based fallback. `research/SUMMARY.md` "Corrections to v1.13-CONTEXT.md" overrides the context file. `stryker.react.mjs` does not mutate `SeededQuestion.ts` (Phase 103). Evidence: `.planning/milestones/v1.13-CONTEXT.md`, `.planning/research/`.
 - v1.10: strictly serial, 81 then 82 through 84; ids reserved (ADR-QD-194 to 197, CCR-QD-473 to 476, BEH-QD-741 to 760, INV-QD-407 to 414), never run `node scripts/next-id.mjs`. Phases 81 (`@qadi/devtools`) and 82 (`@qadi/react`) are live defects, each opening with a regression test seen RED on its phase base; Phase 81's first plan commits the `DockModel.ts` and `ExternalStore.ts` Stryker baselines alone and records how the archived `79-`/`80-pinned-check.mjs` run from a scratch copy; Phase 82 needs a pre-plan spike first (`/gsd-plan-phase --research-phase 82`); Phase 83 is Breaking only if `Diagnostics.questions` is removed; Phase 84 has no defect, so it opens on green characterisations. Every grey area is decided autonomously at its discuss step (`_WAVE15-CONTEXT.md`, `research/SUMMARY.md`).
 - v1.9: strictly serial, 77 then 78 through 80; ids reserved (ADR-QD-190 to 193, CCR-QD-469 to 472, BEH-QD-721 to 740, INV-QD-399 to 406), never run `node scripts/next-id.mjs`. Phase 77 (`@qadi/audit`, live defect, **Breaking**) opens with a RED regression test written without `as` on its phase base, and needs a pre-plan probe first (`/gsd-plan-phase --research-phase 77`: the brand form's `Equal`/`Hash`/`JSON.stringify`, and the whole-archive writer inputs `entries`, `now`, `keyMaterial`). Phase 78 (`TimelineStore.resize`) is standard, no research. Phase 79 (**Breaking**, `@qadi/devtools`) opens with a first-render characterisation test, plain and under StrictMode, and needs a render-sequence spike first (`/gsd-plan-phase --research-phase 79`); 78 hard-precedes 79. Phase 80 (`LensSession`, `instrument`) is standard, no research; its tab-switch persistence and `instrument` removal are decided once at the discuss step. Soft edge 79 to 80 (`DockModel.ts`, `DevtoolsDock.tsx`); the milestone close re-verifies 77 to 79. Evidence: `.planning/phases/_WAVE14-CONTEXT.md` and `.planning/research/`.
@@ -1701,6 +1804,12 @@ Last activity: 2026-11-30 — Milestone v1.12 completed and archived
 - Open review findings carried from v1.0 (warning/info): 01 WR-02/WR-03/IN-03; 02 IN-01..07; 04 IN-01..03; 05 WR-01/IN-01/IN-02; 07 IN-01..03; 09 IN-01. 01 and 08 VALIDATION.md files are still `draft`.
 - [Phase 22] Review findings (22-REVIEW-DISPOSITION.md): all seven fixed (WR-01 23e54421, WR-02 d4d62133, IN-01..05 3371400e..9e2b90bc). Phase 21's six findings also fixed (f0977945..7144dfba; 21-REVIEW-DISPOSITION.md).
 - [Phase 24] Review (24-REVIEW-DISPOSITION.md): WR-01/WR-02 fixed (1ad24867, 5977264c); IN-04/05/06 fixed (6c198da1, 12a6631c); IN-01 (build() makes and drops a recorder per commit while Live is chosen) and IN-03 (`Ready` spelled twice) open, info. Both still open after Phase 25 (re-checked 2026-11-11: `prepareSource` is called from build and run; `Ready` still spelled in the union and the `Extract`).
+- [Phase 109] Review (109-REVIEW-DISPOSITION.md): 0 critical; WR-01 fixed (7c6a6c20, README cadence); IN-01 (`questionsIntervalMillis` unbounded, as `diagnostics.intervalMillis` already is), IN-02 (`GatesFeed.ts` module doc omits the supplied-list precedence), IN-03 (gate 14 probe hoists `suppliedPolicy` to dodge a shadowed `read`) open.
+- [Phase 110] Review (110-REVIEW-DISPOSITION.md): 0 critical; WR-01 fixed (bc0135ce, the guarded-store-call gate counts every Effect timeout combinator); IN-01 (the changeset says "no span changes" though `qadi.audit.makeGuardedStoreCall` is a new construction-time span) and IN-02 (a 155-column line in AGENTS.md §6 and a ragged gate comment) open, info.
+- [Phase 111] Review: iteration 2 clean (0 critical, 0 warning); WR-01, IN-03, IN-04, IN-05 (spec) and iteration-2 IN-01 fixed as comment/spec text only; IN-02 (`Predicate.ts` comments call `LEAF_JUDGED` the one fold source though `columnJudged` folds by hand) left open, a source edit after the mutation close. Coverage compare judged on uncovered counts per file (decided autonomously 2026-12-02, 6ccc1efe). Bench gate pass, geomean +4.80%.
+- [Phase 112] Review: iteration 2 clean (0 critical, 0 warning); WR-01 (the RED test's open-nothing check holds by construction at the head) fixed as spec wording only, decided autonomously 2026-12-02 (amending a RED test needs the owner; the guard is the positive type pin on `Parameters<typeof planHydration>`); IN-01/IN-02 and iteration-2 IN-01 fixed. Mutation, coverage and surface equal to base.
+- [Phase 113] Probe verdict NOT_REDUNDANT (2 disagreeing reads, 2 collisions): Branch N taken; plans 02–04 not taken; ADR-QD-226 records the two records stay two. Review: iteration 3 clean after 8 + 4 fixes (titles, timers, a cross-subject assertion reading the served seed's own subject, spec wording). Four not-taken commits had a wrong trailer and were rebuilt with identical trees (2026-12-02).
+- [Phase 114] Recorded rejection (ADR-QD-227): the scoped read stays where it is; base re-check stop: no; one records plan; check:pr exit 0; review iteration 3 clean after 3 info + 1 warning fixed (citations and a CCR revision); verification 6/6 (2026-12-02).
 - [Phase 25] Review (25-REVIEW-DISPOSITION.md): WR-02/WR-03/WR-04 fixed (0a6872c6, df588d1a, bb1dddb8); WR-01 skipped (synchronous-settle race unreachable while `simulate` goes through `DecisionCache`; reopens if a fixture run becomes synchronous); IN-01 (`BaselineCard` blank sentence if `reading` undefined) and IN-02 (stale comments in `Simulator.test.tsx`) open, info. Visual preserve check confirmed by the user ("All good, continue").
 - [Phase 26] Review (26-REVIEW-DISPOSITION.md): WR-01 fixed (0e340791, comments cited planning-only IDs); IN-01 (`useDockSnapshot`/`useExplorerSnapshot`/`useHeldChoiceSnapshot` pass a constant `undefined` run to `useRunningStore`), IN-02 (`DevtoolsDock`'s `nothing` source duplicates the model default; comment names `useTimeline`) and IN-03 (stale "was DevtoolsDock l.N" titles and a 26-05 to-do in `DockModel.test.ts`) open, info. UI review 22/24; the `Activity` remount and pixels are a human check in a real browser.
 - [Phase 27] Review (27-REVIEW-DISPOSITION.md): WR-01..03 fixed (82895714, f304bbc0, a4be4995: ADR-037/043/046 and three `@qadi/core` comments still named `guardRoute` as live); IN-01 (`GuardRoute.ts` "the one the module accepts" now ambiguous) and IN-02 ("lost ARCH-57's probe" typo, moved verbatim) open, info. ROUTE-01/ROUTE-03 delivered by intent (CCR-QD-417). `scripts/spec-revise.mjs` drops its document argument when `--date` is omitted (always pass `--date`; script untouched). Pre-existing stale citation `v4-http-smoke.test.ts:106` (`registerApi`) and a `stryker.http.mjs` comment still place code in `PermissionRegistry.ts`.
@@ -1757,6 +1866,7 @@ Last activity: 2026-11-30 — Milestone v1.12 completed and archived
 - v1.11 roadmap created 2026-11-25: Phases 85-91, one per review candidate (ARCH-132 to ARCH-138), strictly serial (decision D4); 41 of 41 requirements mapped (34 phase-specific, 7 cross-cutting WX-01 to WX-07 on every phase); research flags (spike or research as plan 1) on 87, 90 and 91
 - v1.12 roadmap created 2026-11-27: Phases 92-99, one per review candidate (ARCH-139 to ARCH-146), strictly serial (decision D3); 47 of 47 requirements mapped (40 phase-specific, 7 cross-cutting WX-01 to WX-07 on every phase); Phase 97 Breaking (`@qadi/core`); research flags on 92, 93, 95 and 97 (characterisation first) and 98 (benchmark spike first; a recorded rejection is an acceptable outcome); 94 and 96 standard patterns
 - v1.13 roadmap created 2026-11-27: Phases 100-107, one per audit finding (F4, F1, F2, F3, F7, F5, F6, F8), serial in that order; 43 of 43 requirements mapped (35 phase-specific, 8 cross-cutting AX-01 to AX-08 on every phase); runs in parallel with v1.12 in the `audit-fixes` worktree
+- v1.14 roadmap created 2026-12-01: Phases 109-114, one per review candidate (ARCH-147 to ARCH-152), strictly serial (decision D3); 30 of 30 requirements mapped (23 phase-specific, 7 cross-cutting WX-01 to WX-07 on every phase); research skipped (owner); Phase 109 is a live defect with an owner-approved characterisation change (D5), Phase 113 may close as a recorded decision (D7) and Phase 114 as a recorded rejection (D6)
 
 ## Deferred Items
 
@@ -1776,11 +1886,12 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-11-29T10:21:05.656Z
-Stopped at: Phase 99 complete — all phases complete
+Last session: 2026-12-02T21:03:28.297Z
+Stopped at: Phase QD-114 complete — all phases complete
 Resume file: None
 
 ## Operator Next Steps
+
 
 
 

@@ -3,10 +3,13 @@
  *
  * 45-02 moves every rule into one pure transition function, so this table,
  * written against the base's observable behaviour, is what each converted event
- * is checked against. It reads the status through `breaker.status`, the
- * generation through `Admitted.generation` (opaque to callers, but readable) and
- * the announcements through `trailBreakerTransitionsTotal`, never through a metric id
- * literal (`METRIC_ID_LITERAL_BUDGET`). Row ids follow the base's transition
+ * is checked against. It reads the status through `breaker.status`, whether a
+ * permit is the probe through the `qadi.audit.probe` attribute of the permit's own
+ * `withPermit` span, and the announcements through `trailBreakerTransitionsTotal`,
+ * never through a metric id literal (`METRIC_ID_LITERAL_BUDGET`). The generation is
+ * read as the total of those announcements, which equals it because the generation
+ * is the number of status transitions announced (INV-QD-335), so a permit exposes
+ * nothing to this table but `attempt`. Row ids follow the base's transition
  * table: O observe, S success, F failure, C claim, R release.
  *
  * `peek` admits a permit and settles nothing, so on a half-open breaker it
@@ -61,7 +64,16 @@ const trip = (b: CircuitBreaker) =>
 /** What the breaker admits this caller as, without settling anything; `undefined` when refused. */
 const peek = (b: CircuitBreaker) =>
   b.withPermit((p) =>
-    Effect.succeed(p._tag === "Admitted" ? { probe: p.probe, generation: p.generation } : undefined),
+    p._tag === "Admitted"
+      ? Effect.gen(function* () {
+          const span = yield* Effect.currentSpan;
+          const { occurrences } = yield* Metric.value(OPTIONS.transitions);
+          return {
+            probe: span.attributes.get("qadi.audit.probe") === true,
+            generation: [...occurrences.values()].reduce((total, n) => total + n, 0),
+          };
+        })
+      : Effect.succeed(undefined),
   );
 
 /**

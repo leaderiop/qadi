@@ -29,8 +29,8 @@ import { TraceSchema, isAllowed, renderTrace } from "../src/Decision.ts";
 import { decisionHistoryPort } from "../src/DecisionHistory.ts";
 import { evaluate } from "../src/Evaluate.ts";
 import { explain, renderExplanation } from "../src/Explanation.ts";
-import type { LeafOutcome } from "../src/LeafNeeds.ts";
-import { LEAF_UNDETERMINED, LEAF_VERDICTS, isHeld } from "../src/LeafNeeds.ts";
+import type { LeafJudgement, LeafOutcome } from "../src/LeafNeeds.ts";
+import { LEAF_VERDICTS } from "../src/LeafNeeds.ts";
 import * as M from "../src/Matcher.ts";
 import { obligation } from "../src/Obligation.ts";
 import { permission } from "../src/Permission.ts";
@@ -641,8 +641,13 @@ type Answer = "T" | "F" | "U";
 /** A reading of a policy: leaf values at a polarity, optimistic or pessimistic about the open ones. */
 type Reading = (positive: boolean, optimistic: boolean) => boolean;
 
-const answerOf = (outcome: LeafOutcome): Answer =>
-  isHeld(outcome) ? "T" : LEAF_UNDETERMINED[outcome] ? "U" : "F";
+const ANSWER_OF_KIND: { readonly [K in LeafJudgement<LeafOutcome>["_tag"]]: Answer } = {
+  Held: "T",
+  Refused: "F",
+  Undetermined: "U",
+};
+
+const answerOf = (judgement: LeafJudgement<LeafOutcome>): Answer => ANSWER_OF_KIND[judgement._tag];
 
 /** An open leaf reads true where truth helps the allow (positive polarity, optimistic), else false. */
 const leafReading =

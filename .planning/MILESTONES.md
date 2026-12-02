@@ -1,5 +1,34 @@
 # Milestones
 
+## v1.14 Arch Wave 18 (Shipped: 2026-12-02)
+
+**Delivered:** all six candidates of the 2026-11-30 architecture review, on branch `arch-wave-18` (off `main` at `184fcf26`), four by a change and two by a recorded decision. Not merged, not released.
+
+**Phases completed:** 6 phases (109–114), 55 plans. 295 commits; 115 files, +7,628 / −2,258 outside `.planning`.
+
+**Key accomplishments:**
+- The gates feed alone owns "what has been asked": precedence, read state and cadence. `JoinSources`, `joinSourcesOf` and `QuestionsView.Unsampled` are deleted, so a dying diagnostics collector no longer blanks the Questions tab (Phase 109, ADR-QD-222; owner-approved characterisation amendments).
+- One package-private guarded store call (permit, deadline inside the attempt, probe bound equal to its deadline, closed `Shed`/`Failed`/`Ok` answer), held three times; the audit sink states only stage → write → commit, and a mismatched probe bound no longer compiles (Phase 110, ADR-QD-223).
+- A leaf's judgement is stated once (`judgementOf`) and `evaluate` and `toPredicate` only translate it; `denyFor` and `LEAF_UNDETERMINED` are gone, with a 65-row golden over every leaf and outcome (Phase 111, ADR-QD-224; +4.8% geomean bench cost accepted by the owner).
+- `planHydration` takes no lookup and returns `[question, seed]` values; `hydrateWith` alone opens, holds and emits (Phase 112, ADR-QD-225; opened with a RED test).
+- The two seed records stay two: a probe on the unchanged source found them disagree after a reset (Phase 113, ADR-QD-226, recorded decision; SADM-02/03 superseded).
+- The resource-scoped read stays where it is: three of four facts already had one home, and gathering would close an import cycle (Phase 114, ADR-QD-227, recorded rejection; SCOPE-02 superseded).
+
+**Quality:**
+- Every phase was code-reviewed to clean (113 and 114 in three iterations), secured with 0 open threats, Nyquist-validated and verified as passed.
+- No touched file's mutation score fell; every mutant on an added line is killed. Coverage lost no covered line or branch.
+- The audit passed: 30/30 requirements, 6/6 phases, integration 6/6, flows 2/2, no tech debt carried.
+- Post-merge gate after Phase 114: build exit 0, `pnpm test` 337 files / 8,694 tests; `check:pr` exit 0. Api-surface: 949 exports.
+- 4 changesets: `@qadi/devtools` minor, `@qadi/audit`, `@qadi/core` and `@qadi/react` patch.
+
+**Closeout:** verified_closeout. The audit's own fix to a `Predicate.ts` comment made Phase 111's verification read stale; it was re-verified at `4b0218f7` and passed 4/4 (6 files, 375 tests).
+
+**Known verification overrides:** 0 newly acknowledged, 2 carried forward from a prior close (see STATE.md Deferred Items).
+
+**Tech debt carried:** none. See `milestones/v1.14-MILESTONE-AUDIT.md` for the items resolved during the audit and the scope-fence future work.
+
+---
+
 ## v1.13 Audit Fixes (Shipped: 2026-11-29)
 
 **Delivered:** fixes for all eight findings of the 2026-11-27 whole-repo audit, on branch `audit-fixes` (off `origin/main` at `d2cc3e06`), each opened by a regression test red on the phase base. Not merged, not released, not pushed.

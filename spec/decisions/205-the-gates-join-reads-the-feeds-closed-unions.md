@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-205                                   |
-> | Revision       | 1.0                                            |
+> | Revision       | 1.1                                            |
 > | Effective Date | 2026-11-27                                     |
-> | Status         | Accepted — amends ADR-QD-162, ADR-QD-169, ADR-QD-185 and ADR-QD-198 |
+> | Status         | Accepted — amends ADR-QD-162, ADR-QD-169, ADR-QD-185 and ADR-QD-198; amended 2026-12-01 (ADR-QD-222: JoinSources and joinSourcesOf are gone, the join takes the snapshot) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.0 (2026-11-27): new (ARCH-139, CCR-QD-484)   |
+> | Change History | 1.1 (2026-12-01): amended: JoinSources and joinSourcesOf are gone, the join takes the feed's snapshot (ARCH-147, ADR-QD-222, CCR-QD-502)<br>1.0 (2026-11-27): new (ARCH-139, CCR-QD-484)   |
 
 ---
 
@@ -221,3 +221,7 @@ old join's tests.
 ---
 
 _Related: [ADR-QD-162](./162-gates-are-the-dock-models-eighth-store-and-their-states-are-stated-once.md) · [ADR-QD-169](./169-the-questions-panels-two-host-inputs-are-one-feed.md) · [ADR-QD-185](./185-the-dock-models-computed-stores-are-derived-stores.md) · [ADR-QD-198](./198-the-hydration-block-is-a-model-row.md) · [ADR-QD-204](./204-named-barrels-and-visibility-only-files-folded-away.md) · BEH-QD-796 to BEH-QD-800 · INV-QD-429 and INV-QD-430_
+
+## Amendment (2026-12-01, ARCH-147, CCR-QD-502): `JoinSources` and `joinSourcesOf` are gone, and the join takes the feed's snapshot
+
+`JoinSources`, `joinSourcesOf`, `QuestionsView.Unsampled`, `QUESTIONS_UNSAMPLED` and `fromAsked`'s `unsampled` parameter are deleted, and nothing replaces them: `joinQuestions` takes the feed's `GatesSnapshot`, which already carries the two closed readings, so the precedence between a supplied list and the thunk is the feed's (`GatesFeedInputs.supplied`) and not the join's. The closed unions the join reads (`RegistryRead`, `AskedRead`) are unchanged, `fromAsked` maps `Unhanded` to `Absent`, `Read` to `Rows` or `Empty`, and `Failed` to `Failed`, and `isUnsampled` stays in `DiagnosticsFeed.ts` for the services and hydration keys. The refused-input pin in `Gates.tst.ts` now refuses a supplied list beside the snapshot: the join takes the snapshot and nothing beside it. The decisions keep their history ([ADR-QD-222](./222-the-gates-feed-alone-owns-what-has-been-asked.md)).

@@ -13,8 +13,8 @@
  *
  * **Fully internal, no port.** Unlike `AuditTrailPort`/`AuditStagingPort`,
  * the breaker has no I/O of its own — it is an Effect-native `Ref`-backed
- * state machine [AuditDecisionSinkLive.ts](./AuditDecisionSinkLive.ts)
- * constructs when its `DecisionSink` `Layer` is built, using
+ * state machine [GuardedStoreCall.ts](./GuardedStoreCall.ts)
+ * constructs when the sink's `DecisionSink` `Layer` is built, using
  * `Clock.currentTimeMillis` rather than `Date.now()` (AGENTS.md §6), unlike
  * HexDi's version (`libs/guard/core/src/guard/circuit-breaker.ts`).
  *
@@ -91,17 +91,17 @@ export interface CircuitBreakerOptions {
   /**
    * How long a half-open probe can run before its permit's `attempt` settles.
    *
-   * The caller that makes the store calls states it (the sink, from its deadline
-   * and the calls a probe makes), so the breaker holds no opinion of its own. A
-   * claimed half-open window is kept this much longer than an unclaimed one, so a
-   * probe that is still running is not abandoned at `resetTimeoutMs` and its
-   * success is not dropped (ADR-QD-158).
+   * The guarded store call states it, as its own checked deadline, so the breaker
+   * holds no opinion of its own. A claimed
+   * half-open window is kept this much longer than an unclaimed one, so a probe that
+   * is still running is not abandoned at `resetTimeoutMs` and its success is not
+   * dropped (ADR-QD-158).
    *
    * Resolved once, rounded up to whole milliseconds and capped at
    * `Number.MAX_SAFE_INTEGER`; `Duration.infinity` (no bound) gives a claimed
-   * window one more `resetTimeoutMs`. The sink passes its checked `storeCallTimeout`,
-   * because each permit covers one store call (ADR-QD-219); a breaker built directly
-   * in a test passes `Duration.zero`. It is not checked, because only that checked
+   * window one more `resetTimeoutMs`. The guarded store call passes its checked
+   * deadline, because each permit covers one store call (ADR-QD-219); a breaker built
+   * directly in a test passes its own bound. It is not checked, because only that checked
    * deadline (a positive duration or `Duration.infinity`) or a test's `Duration.zero`
    * reaches it.
    */
@@ -120,23 +120,26 @@ export interface CircuitBreakerOptions {
 export class Refused extends Data.TaggedClass("Refused")<Record<never, never>> {}
 
 /**
- * A write may be attempted; `probe` is true when it is this half-open window's
- * one trial write.
+ * A write may be attempted.
  *
  * `attempt` runs the write under `Effect.exit` and records its outcome on the
  * breaker, but only the first time it is called for this permit; later calls
  * run the write and return its `Exit` without recording.
  */
 export class Admitted extends Data.TaggedClass("Admitted")<{
-  readonly probe: boolean;
-  /** The window this permit was admitted under; opaque to callers, used by the release guard. */
-  readonly generation: number;
   readonly attempt: <A, E, R>(
     write: Effect.Effect<A, E, R>,
   ) => Effect.Effect<Exit.Exit<A, E>, never, R>;
 }> {}
 
 export type Permit = Refused | Admitted;
+
+/** What `withPermit` needs to annotate its span and guard the release, kept off the permit so no caller reads it. */
+interface Admission {
+  readonly permit: Permit;
+  readonly probe: boolean;
+  readonly generation: number;
+}
 
 export interface CircuitBreaker {
   /**
@@ -566,7 +569,7 @@ export const makeCircuitBreaker = Effect.fn("qadi.audit.makeCircuitBreaker")(fun
   const releaseProbe = (generation: number): Effect.Effect<void> =>
     run(new Release({ generation })).pipe(Effect.asVoid);
 
-  const admit = Effect.gen(function* (): Effect.fn.Return<Permit> {
+  const admit = Effect.gen(function* (): Effect.fn.Return<Admission> {
     const [initialStatus, initialGeneration] = yield* observe;
     const claimed = initialStatus === "HalfOpen" ? yield* claimProbe : undefined;
     // The claim was lost: re-read to tell "still half-open under another
@@ -576,8 +579,8 @@ export const makeCircuitBreaker = Effect.fn("qadi.audit.makeCircuitBreaker")(fun
         ? yield* observe
         : [initialStatus, initialGeneration];
     const probe = claimed !== undefined;
-    if (!probe && resolved !== "Closed") return new Refused();
     const generation = claimed ?? resolvedGeneration;
+    if (!probe && resolved !== "Closed") return { permit: new Refused(), probe: false, generation };
     const settled = yield* Ref.make(false);
     const attempt = <A, E, R>(write: Effect.Effect<A, E, R>) =>
       Effect.gen(function* () {
@@ -588,7 +591,7 @@ export const makeCircuitBreaker = Effect.fn("qadi.audit.makeCircuitBreaker")(fun
         }
         return exit;
       });
-    return new Admitted({ probe, generation, attempt });
+    return { permit: new Admitted({ attempt }), probe, generation };
   });
 
   const withPermit = Effect.fn("qadi.audit.circuitBreaker.withPermit")(function* <A, E, R>(
@@ -596,15 +599,13 @@ export const makeCircuitBreaker = Effect.fn("qadi.audit.makeCircuitBreaker")(fun
   ) {
     return yield* Effect.acquireUseRelease(
       admit,
-      (permit) =>
+      (admission) =>
         Effect.annotateCurrentSpan({
-          "qadi.audit.permit": permit._tag,
-          "qadi.audit.probe": permit._tag === "Admitted" && permit.probe,
-        }).pipe(Effect.andThen(use(permit))),
-      (permit, exit) =>
-        permit._tag === "Admitted" && permit.probe && Exit.isFailure(exit)
-          ? releaseProbe(permit.generation)
-          : Effect.void,
+          "qadi.audit.permit": admission.permit._tag,
+          "qadi.audit.probe": admission.probe,
+        }).pipe(Effect.andThen(use(admission.permit))),
+      (admission, exit) =>
+        admission.probe && Exit.isFailure(exit) ? releaseProbe(admission.generation) : Effect.void,
     );
   });
 

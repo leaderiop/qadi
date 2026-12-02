@@ -266,9 +266,9 @@ export type RegistryRead = Data.TaggedEnum<{
 
 export const RegistryRead = Data.taggedEnum<RegistryRead>();
 
-/** What the questions thunk reads as: absent, its answer, or why it threw. */
+/** What the feed's question source reads as: absent, the supplied list or the thunk's answer, or why the thunk threw. */
 export type AskedRead = Data.TaggedEnum<{
-  /** No thunk was handed. */
+  /** Neither a thunk nor a supplied list was handed. */
   Unhanded: {};
   Read: { readonly questions: ReadonlyArray<AskedQuestionLike> };
   /**
@@ -316,13 +316,11 @@ export const GatesView = Data.taggedEnum<GatesView>();
 /**
  * What the panel says about the questions asked.
  *
- * `Unsampled` is the case where no sample has been taken yet, which the panel
- * renders as nothing at all; `Absent` is a sample that was taken and carried no
- * question source. `Failed` is a question source that threw: stated with its reason, as
- * `GatesView.Failed` states the registry's, and no row is claimed.
+ * `Absent` is no question source handed, neither a thunk nor a supplied list; `Empty` is a
+ * source that answered no question. `Failed` is a question source that threw: stated with its
+ * reason, as `GatesView.Failed` states the registry's, and no row is claimed.
  */
 export type QuestionsView = Data.TaggedEnum<{
-  Unsampled: {};
   Absent: {};
   Empty: {};
   Rows: { readonly rows: ReadonlyArray<QuestionRow> };
@@ -339,44 +337,10 @@ export interface QuestionsSnapshot {
   readonly instances: ReadonlyArray<GateInstanceLike>;
 }
 
-/**
- * What the join reads: the feed's snapshot, the supplied questions, and whether the poll's lack of a sample matters.
- *
- * Supplied questions win, and that is `joinQuestions`' own branch on `supplied`. The poll's lack of a sample
- * matters only with nothing supplied, so a supplied list never carries an unsampled flag; `joinSourcesOf`
- * folds the poll's boolean into that shape, which keeps the store's key from moving with a flip the join
- * would ignore. With nothing supplied the thunk's read decides (`fromAsked`): a failure is stated whether
- * or not the poll has sampled, and its rows, or the lack of a source, are withheld until it has. The
- * registry's read decides its own view and every row's claim, independent of the questions
- * (`fromRegistry`).
- */
-export type JoinSources =
-  | {
-      readonly feed: GatesSnapshot;
-      readonly supplied: ReadonlyArray<AskedQuestionLike>;
-      readonly unsampled: false;
-    }
-  | {
-      readonly feed: GatesSnapshot;
-      readonly supplied: undefined;
-      readonly unsampled: boolean;
-    };
-
-/** Folds the poll's lack of a sample into the join's sources: it matters only when no questions are supplied. */
-export const joinSourcesOf = (
-  feed: GatesSnapshot,
-  supplied: ReadonlyArray<AskedQuestionLike> | undefined,
-  pollUnsampled: boolean,
-): JoinSources =>
-  supplied === undefined
-    ? { feed, supplied, unsampled: pollUnsampled }
-    : { feed, supplied, unsampled: false };
-
 const NO_INSTANCES: ReadonlyArray<GateInstanceLike> = [];
 const GATES_ABSENT = GatesView.Absent();
 const GATES_EMPTY = GatesView.Empty();
 const GATES_LISTED = GatesView.Listed();
-const QUESTIONS_UNSAMPLED = QuestionsView.Unsampled();
 const QUESTIONS_ABSENT = QuestionsView.Absent();
 const QUESTIONS_EMPTY = QuestionsView.Empty();
 
@@ -424,41 +388,37 @@ const fromRegistry: (read: RegistryRead) => RegistryJoin = Match.type<RegistryRe
 );
 
 /**
- * The questions view over the thunk's read, consulted only when no questions are supplied.
+ * The questions view over the feed's read, whichever source the feed read.
  *
- * A failed read is stated whether or not the poll has sampled; the other two are withheld until it has.
+ * The feed has already chosen between a supplied list and the thunk, so the join does not know
+ * which one answered: a failed read is stated, a list is its rows or none, and no source is `Absent`.
  */
-const fromAsked: (read: AskedRead) => (unsampled: boolean, rowOf: RowOf) => QuestionsView =
-  Match.type<AskedRead>().pipe(
-    Match.tagsExhaustive({
-      Unhanded: () => (unsampled: boolean) => (unsampled ? QUESTIONS_UNSAMPLED : QUESTIONS_ABSENT),
-      Read: ({ questions }) => (unsampled: boolean, rowOf: RowOf) =>
-        unsampled ? QUESTIONS_UNSAMPLED : rowsView(questions, rowOf),
-      Failed: ({ reason }) => () => QuestionsView.Failed({ reason }),
-    }),
-  );
+const fromAsked: (read: AskedRead) => (rowOf: RowOf) => QuestionsView = Match.type<AskedRead>().pipe(
+  Match.tagsExhaustive({
+    Unhanded: () => () => QUESTIONS_ABSENT,
+    Read: ({ questions }) => (rowOf: RowOf) => rowsView(questions, rowOf),
+    Failed: ({ reason }) => () => QuestionsView.Failed({ reason }),
+  }),
+);
 
 /**
  * Joins the asked questions to the guards asking them: the one place the panel's rows are decided.
  *
  * The panel used to pair a polled list with a `gates` prop in the view, so a row
- * could join two moments. This is pure over one `JoinSources`, and the store that calls it
- * reads both sources in the same step. A failed registry read leaves each row's `asking`
- * undefined and lists no guard, so no row claims "nothing mounted" about a registry
- * nobody could read.
+ * could join two moments. This is pure over one feed snapshot, the feed having already chosen
+ * between a supplied list and the thunk, so no snapshot pairs a question from one moment with a
+ * guard from another. A failed registry read leaves each row's `asking` undefined and lists no
+ * guard, so no row claims "nothing mounted" about a registry nobody could read.
  *
- * `JoinSources` states the precedence of the questions view. The two failures are independent: each
- * view states its own reason, and a failed questions read leaves the registry's view alone.
+ * The two failures are independent: each view states its own reason, and a failed questions
+ * read leaves the registry's view alone.
  */
-export const joinQuestions = (sources: JoinSources): QuestionsSnapshot => {
-  const registry = fromRegistry(sources.feed.registry);
+export const joinQuestions = (feed: GatesSnapshot): QuestionsSnapshot => {
+  const registry = fromRegistry(feed.registry);
   const rowOf: RowOf = (question) => ({ question, asking: registry.askingOf(question) });
   return {
     gates: registry.gates,
-    questions:
-      sources.supplied === undefined
-        ? fromAsked(sources.feed.asked)(sources.unsampled, rowOf)
-        : rowsView(sources.supplied, rowOf),
+    questions: fromAsked(feed.asked)(rowOf),
     instances: registry.instances,
   };
 };

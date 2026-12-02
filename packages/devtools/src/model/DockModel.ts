@@ -59,7 +59,6 @@ import { makeExplorerSession, type ExplorerSession } from "./ExplorerSession.ts"
 import { callAll, makeDerivedStore, type ReadableStore } from "./ExternalStore.ts";
 import {
   joinQuestions,
-  joinSourcesOf,
   type AskedQuestionLike,
   type GateRegistryLike,
   type QuestionsSnapshot,
@@ -132,11 +131,18 @@ export interface DockModelInputs {
   /**
    * The questions asked so far, usually the feed's `questions` or `atoms.asked` from `@qadi/react`.
    *
-   * Read by the gates feed on the diagnostics cadence and never by the poll, so a throw is stated in
-   * the panel and the poll keeps running (ADR-QD-169). Hold it at module scope or in a
+   * Read by the gates feed on its own cadence (`questionsIntervalMillis`) and never by the poll, so a
+   * throw is stated in the panel and the poll keeps running (ADR-QD-169). Hold it at module scope or in a
    * `useMemo`, since the model reads it again when its identity changes.
    */
   readonly questions?: (() => ReadonlyArray<AskedQuestionLike>) | undefined;
+  /**
+   * How often the gates feed reads `questions`, in milliseconds.
+   *
+   * Defaults to `DEFAULT_QUESTIONS_INTERVAL_MILLIS`. It does not pace the diagnostics poll, and
+   * `diagnostics.intervalMillis` does not pace the questions: the two sources keep their own cadences.
+   */
+  readonly questionsIntervalMillis?: number | undefined;
   /**
    * A reading taken elsewhere, such as another process's or a fixture's.
    *
@@ -148,8 +154,8 @@ export interface DockModelInputs {
    * elsewhere can state a failed read as well as a report; its `portCalls` come
    * from `collectPortCalls` and need the collector's tracer layer wired where
    * evaluations ran. Its `questions`, usually `atoms.asked()` from `@qadi/react`,
-   * are not merged: the questions join reads them from this reading, and they
-   * win over the `questions` input. A change recomputes the merge and never
+   * are not merged: they reach the gates feed, where they win over the `questions`
+   * input, whose thunk is then not read. A change recomputes the merge and never
    * restarts the poll.
    */
   readonly reading?: DiagnosticsReading | undefined;
@@ -181,6 +187,7 @@ export const completeDockInputs = (inputs: DockModelInputs): Required<DockModelI
   diagnostics: inputs.diagnostics,
   gates: inputs.gates,
   questions: inputs.questions,
+  questionsIntervalMillis: inputs.questionsIntervalMillis,
   reading: inputs.reading,
   ports: inputs.ports,
   source: inputs.source,
@@ -200,15 +207,17 @@ interface FeedInputs {
 /**
  * Maps the dock's inputs onto its three feeds, the one place this is written.
  *
- * The poll's interval is one setting: the diagnostics own it, and the gates read their thunk on the
- * same cadence, so it crosses from one record to the other here and nowhere else (ADR-QD-192).
+ * Each feed gets its own record, and the questions and the diagnostics keep their own cadences:
+ * `questionsIntervalMillis` reaches the gates and `diagnostics.intervalMillis` only the poll. The
+ * reading's questions reach the gates feed here and win there over the `questions` thunk.
  */
 export const feedInputsOf = (inputs: Required<DockModelInputs>): FeedInputs => ({
   timeline: { capacity: inputs.capacity, source: inputs.source },
   gates: {
     gates: inputs.gates,
     questions: inputs.questions,
-    intervalMillis: inputs.diagnostics?.intervalMillis,
+    supplied: inputs.reading?.questions,
+    intervalMillis: inputs.questionsIntervalMillis,
   },
   diagnostics: inputs.diagnostics,
 });
@@ -339,18 +348,13 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
 
   // Host code, both of it: the feed guards the registry and the thunk, and states a throw in its snapshot.
   const gatesFeed = yield* makeGatesFeed();
-  // The join is pure over the feed's snapshot, the supplied questions and the poll's
-  // status, so no snapshot pairs a question from one moment with a guard from another.
-  // Built after the shown reading and the feeds and before any host listener, so the join
-  // and the cards move first.
+  // The join is pure over the feed's snapshot, which already holds the choice between a
+  // supplied list and the thunk, so no snapshot pairs a question from one moment with a guard
+  // from another and the poll's status cannot move it. Built after the feeds and before any
+  // host listener, so the join moves before the cards.
   const questions = yield* makeDerivedStore({
-    parents: [gatesFeed, shownReading],
-    key: () =>
-      joinSourcesOf(
-        gatesFeed.getSnapshot(),
-        held.reading?.questions,
-        isUnsampled(shownReading.getSnapshot().status),
-      ),
+    parents: [gatesFeed],
+    key: () => gatesFeed.getSnapshot(),
     compute: joinQuestions,
   });
   // The port cards are a function of the shown reading alone: no host code is read, so nothing here is guarded.
@@ -388,13 +392,13 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
         () => rail.refresh(),
         () => roles.setList(held.catalogue?.roles ?? NO_ROLES),
         () => simulation.setPorts(held.ports),
-        // The gates apply their inputs before the shown reading refreshes, whose publish
-        // joins through them: one `configure` reads no registry the host has just handed
-        // away, and publishes one join.
+        // The gates apply their inputs before the diagnostics and the shown reading: one
+        // `configure` reads no registry the host has just handed away, and publishes one
+        // gates snapshot.
         () => gatesFeed.configure(feedInputsOf(held).gates),
         () => diagnosticsFeed.configure(feedInputsOf(held).diagnostics),
-        // A reading that moved is a new shown reading, which the join and the cards
-        // follow through their parents.
+        // A reading that moved is a new shown reading, which the cards follow through
+        // their parent.
         () => shownReading.refresh(),
       ],
       "More than one step of the dock's configure threw.",

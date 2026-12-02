@@ -32,8 +32,8 @@ import { askedOf, toPredicateSpan } from "./EvaluationSpan.ts";
 import type { Matcher, MatcherContext, ValueRef } from "./Matcher.ts";
 import { referencesResource } from "./Matcher.ts";
 import { getByPath, ownValue } from "./Operand.ts";
-import { LEAF_UNDETERMINED, LEAF_VERDICTS, absenceOf, errorOf, isHeld } from "./LeafNeeds.ts";
-import type { ActionAbsence, LeafOutcome } from "./LeafNeeds.ts";
+import { LEAF_VERDICTS, absenceOf, errorOf } from "./LeafNeeds.ts";
+import type { ActionAbsence, LeafJudgement, LeafOutcome } from "./LeafNeeds.ts";
 import { effectiveEffect, fieldsOf, foldPolicy, foldPolicyCases } from "./Policy.ts";
 import { isAnyActedLeaf, readLeaf } from "./PortAccess.ts";
 import type { AnyActedLeaf } from "./PortAccess.ts";
@@ -80,10 +80,11 @@ export type Predicate =
   | { readonly _tag: "Or"; readonly predicates: ReadonlyArray<Predicate> }
   | { readonly _tag: "Negate"; readonly predicate: Predicate };
 
-const TRUE: Predicate = { _tag: "True" };
-const FALSE: Predicate = { _tag: "False" };
+type True = Extract<Predicate, { readonly _tag: "True" }>;
+type False = Extract<Predicate, { readonly _tag: "False" }>;
 
-const constant = (value: boolean): Predicate => (value ? TRUE : FALSE);
+const TRUE: True = { _tag: "True" };
+const FALSE: False = { _tag: "False" };
 
 /**
  * Conjunction, simplifying as it builds.
@@ -130,26 +131,50 @@ const negate = (predicate: Predicate): Predicate => {
  * a `Deny` row applies when its condition holds *or* cannot be established, while `Not`
  * keeps a denial that could not be established undetermined, so it still denies
  * (ADR-QD-215). `cannot` is a formula of its own and never a `False` constant that
- * `negate` could turn into an allow. Private to this module and out of the barrel
- * (AGENTS.md §9).
+ * `negate` could turn into an allow. A leaf's judgement tag decides which pair it is,
+ * through `LEAF_JUDGED`, the one place an open answer becomes `{ holds: False, cannot: True }`.
+ * A column leaf is the exception: `toPredicate` folds it per row cell, so `columnJudged`
+ * builds its own `cannot` formula from the cell's comparisons (ADR-QD-224).
+ * Private to this module and out of the barrel (AGENTS.md §9).
  */
 interface Judged {
   readonly holds: Predicate;
   readonly cannot: Predicate;
 }
 
-/** A condition that was established, whether it held or not. */
-const established = (holds: Predicate): Judged => ({ holds, cannot: FALSE });
-
-/** A leaf translation could not ask: it does not hold, and it cannot be established. */
-const UNDETERMINED: Judged = { holds: FALSE, cannot: TRUE };
+/**
+ * A condition that was established, whether it held or not.
+ *
+ * What `LEAF_JUDGED` gives a held or a refused leaf; an open one is never built here,
+ * so no open answer can be folded as an established `False`.
+ */
+const established = <H extends Predicate>(holds: H): { readonly holds: H; readonly cannot: False } => ({
+  holds,
+  cannot: FALSE,
+});
 
 /**
- * One leaf's answer: undetermined exactly when `LEAF_UNDETERMINED` says its outcome is, so
- * the table `Walk.ts` reads stays the only statement of which outcomes those are.
+ * What each kind of leaf judgement folds to, one entry per kind.
+ *
+ * A held leaf is the constant `True`, a refused one the constant `False`, and an
+ * undetermined one holds nowhere and cannot be established, so `Not` keeps it
+ * denying (ADR-QD-215). The undetermined entry's type is `{ holds: False; cannot: True }`,
+ * so folding an open answer as an established `False`, which `Not` would turn into an
+ * allow, does not compile. Indexed by the judgement's own tag, as `Walk.ts`'s trace
+ * table is (AGENTS.md section 5a).
  */
-const answered = (outcome: LeafOutcome): Judged =>
-  LEAF_UNDETERMINED[outcome] ? UNDETERMINED : established(constant(isHeld(outcome)));
+const LEAF_JUDGED: {
+  readonly Held: { readonly holds: True; readonly cannot: False };
+  readonly Refused: { readonly holds: False; readonly cannot: False };
+  readonly Undetermined: { readonly holds: False; readonly cannot: True };
+} = {
+  Held: established(TRUE),
+  Refused: established(FALSE),
+  Undetermined: { holds: FALSE, cannot: TRUE },
+};
+
+/** One leaf's fold, from its judgement. */
+const judged = (judgement: LeafJudgement<LeafOutcome>): Judged => LEAF_JUDGED[judgement._tag];
 
 /*
  * Module-local bindings of `Compare.ts`'s verdicts and `Operand.ts`'s own-property
@@ -379,7 +404,8 @@ type RunError = AttributeResolveError | DecisionHistoryUnavailable | MissingActi
  * one — the refusal is `compile`'s output, not an arm `run` could reach.
  */
 type Plan =
-  | { readonly _tag: "Constant"; readonly value: boolean }
+  // A leaf the subject and the request settle: carries the fold of its judgement.
+  | { readonly _tag: "Constant"; readonly judged: Judged }
   | { readonly _tag: "Column"; readonly judged: Judged }
   | { readonly _tag: "AskAttribute"; readonly leaf: LeafOf["HasAttribute"] }
   | { readonly _tag: "AskActed"; readonly leaf: AnyActedLeaf }
@@ -468,15 +494,16 @@ const compileTree = (admitted: Admitted<"row">): Compiled => {
    * because the arms close over the subject, the action and the matcher context.
    */
   const cases: PolicyCases<Compiled> = {
-    HasRole: (p) => planned({ _tag: "Constant", value: isHeld(LEAF_VERDICTS.HasRole(p, subject)) }),
+    HasRole: (p) => planned({ _tag: "Constant", judged: judged(LEAF_VERDICTS.HasRole(p, subject)) }),
 
-    HasPermission: (p) => planned({ _tag: "Constant", value: isHeld(LEAF_VERDICTS.HasPermission(p, subject)) }),
+    HasPermission: (p) =>
+      planned({ _tag: "Constant", judged: judged(LEAF_VERDICTS.HasPermission(p, subject)) }),
 
     HasAction: (p) => {
       const absent = absenceOf(p, supplied);
       return absent !== undefined
         ? planned({ _tag: "NeedAction", absence: absent })
-        : planned({ _tag: "Constant", value: isHeld(LEAF_VERDICTS.HasAction(p, action)) });
+        : planned({ _tag: "Constant", judged: judged(LEAF_VERDICTS.HasAction(p, action)) });
     },
 
     HasAttribute: (p) => {
@@ -711,15 +738,15 @@ const run = (
 ): Effect.Effect<Judged, RunError, AttributeResolver | DecisionHistory> =>
   Match.value(plan).pipe(
     Match.tagsExhaustive({
-      Constant: (p) => Effect.succeed(established(constant(p.value))),
+      Constant: (p) => Effect.succeed(p.judged),
       Column: (p) => Effect.succeed(p.judged),
       AskAttribute: (p) =>
         Effect.map(readLeaf("toPredicate", subject, p.leaf, undefined), (value) =>
-          answered(LEAF_VERDICTS.HasAttribute(p.leaf, value, context)),
+          judged(LEAF_VERDICTS.HasAttribute(p.leaf, value, context)),
         ),
       AskActed: (p) =>
         Effect.map(readLeaf("toPredicate", subject, p.leaf, undefined), (answer) =>
-          answered(LEAF_VERDICTS[p.leaf._tag](answer)),
+          judged(LEAF_VERDICTS[p.leaf._tag](answer)),
         ),
       NeedAction: (p) => Effect.fail(errorOf(p.absence)),
       // Suspended: building the child eagerly recursed natively once per `Not`

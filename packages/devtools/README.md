@@ -143,8 +143,10 @@ import { DevtoolsDock } from "@qadi/devtools/react";
 The layer is built once while the dock is mounted and released when it
 unmounts, a reading keeps its identity while it is unchanged, and a layer that
 fails to build is stated on the Services panel rather than leaving it blank.
-The questions are the dock's own prop, beside `gates`, read on the same cadence:
-one that throws is stated in the React panel while the sampling carries on.
+The questions are the dock's own prop, beside `gates`, read on their own cadence,
+`questionsIntervalMillis` (two seconds by default), not the sampling's
+`diagnostics.intervalMillis`: one that throws is stated in the React panel while
+the sampling carries on.
 Hold the fields at module scope: the run restarts when one of them changes
 identity. A shell without React builds the feed the dock runs, and the feed states
 a stop, as the next section shows.
@@ -164,7 +166,7 @@ fixture) as `{ wiring, activity, hydration, portCalls, questions }`: each of the
 first four it carries wins over the sampled one, and a field it omits falls
 through to the sample. Its `wiring` is a `WiringRead`, so it can state a failed
 read as well as a report. Its `questions` are the questions the dock lists, and
-win over the dock's `questions` input.
+win over the dock's `questions` input, which the dock then does not read.
 
 ## Without React: the feeds
 

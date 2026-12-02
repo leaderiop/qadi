@@ -176,7 +176,6 @@ const gatesBlock: (view: GatesView) => (lens: LensView) => ReactNode = Match.typ
 /** The questions block for one view, built once; a new view is a compile error here. */
 const questionsBlock: (view: QuestionsView) => (lens: LensView) => ReactNode = Match.type<QuestionsView>().pipe(
   Match.tagsExhaustive({
-    Unsampled: () => () => null,
     Absent: () => () => (
       <p style={muted} data-testid="qadi-questions-absent">
         No atom set was handed to the dock. Pass <code>questions</code> — usually{" "}

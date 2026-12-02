@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-05                                    |
-> | Revision       | 1.23                                           |
+> | Revision       | 1.24                                           |
 > | Effective Date | 2026-10-08                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.23 (2026-11-23): BEH-QD-317 — the probe's span also carries its question, annotated before the walk (ARCH-122, ADR-QD-188, CCR-QD-467)<br>1.22 (2026-11-22): BEH-QD-261 names `causeMessage`, not `Cause.pretty`, as the custom predicate defect's rendering (ARCH-116, CCR-QD-461, review finding IN-03)<br>1.21 (2026-11-21): BEH-QD-661 and BEH-QD-662: admit reads each field of the question once (ARCH-115, CCR-QD-459)<br>1.20 (2026-11-21): BEH-QD-661 says what the gate reads of its two pins (ARCH-115, CCR-QD-459)<br>1.19 (2026-11-20): Narrowed ARCH-112's read-once claim to the question's resource and action (review finding WR-01): BEH-QD-662's INV-QD-376 anchor<br>1.18 (2026-11-20): BEH-QD-661 and BEH-QD-662 (ARCH-112, CCR-QD-456)<br>1.17 (2026-11-19): BEH-QD-631, BEH-QD-632, BEH-QD-634 and BEH-QD-635 (ARCH-106, CCR-QD-450)<br>1.16 (2026-11-18): BEH-QD-606 (ARCH-101, CCR-QD-445)<br>1.15 (2026-11-16): a row's resourceId is classified by tag like its own, an unlisted tag gets never (review iteration 2 IN-02)<br>1.14 (2026-11-16): a leaf no own classification names has no row that compiles (review iteration 2 WR-01)<br>1.13 (2026-11-16): BEH-QD-589 pinned by an agreement property and a HasAction deny cell (review IN-03)<br>1.12 (2026-11-16): a row's own and matcher are derived from its leaf's variant (review WR-01)<br>1.11 (2026-11-16): BEH-QD-589 and BEH-QD-590 new: the port-free judgements are written once; every leaf tag has one row in the leaf-needs table (ARCH-97, CCR-QD-441)<br>1.10 (2026-10-08): BEH-QD-039 — a decision is built from a stamp and a trace (`makeDecision`), and its verdict, `visibleFields`, `obligations` and `reason` are the trace root's (ADR-QD-106, INV-QD-170, CCR-QD-301)<br>1.9 (2026-10-07): BEH-QD-033 — the interpreter is the internal `walk`, `evaluate` the only public path to a decision; BEH-QD-317 added, a readiness probe asks the ports every time (ADR-QD-100, CCR-QD-189)<br>1.8 (2026-10-05): BEH-QD-035 — the stop rule reads the field lattice's `decidedByFirst` law; a strategy outside the union, prototype keys included, never stops early (ADR-QD-092, CCR-QD-174)<br>1.7 (2026-10-04): BEH-QD-038 — nesting depth is judged on the policy before any node is visited, matcher nesting counts, and no `maxDepth` raises a defect (ADR-QD-090, CCR-QD-170)<br>1.6 (2026-10-04): BEH-QD-261 — scope sentence: the conversion lives in `PortAccess.ts` and applies to every port read core makes, `toPredicate`'s included (BEH-QD-264); the requirement text for `evaluate` is unchanged (ADR-QD-077, CCR-QD-153)<br>1.5 (2026-09-09): BEH-QD-261 — the five bare `yield*` port calls (`AttributeResolver.resolve`, `DecisionHistory.hasActed`, `RelationshipResolver.check`, `CustomPredicate.evaluate`, `SignatureHistory.signaturesFor`) now each convert a defecting implementation into their own typed `EvaluationError`, joining the four `EvaluationError` tags (`MissingAction`, `MissingResource`, `MissingResourceId`, `PolicyTooDeep`) that were already synchronous and so never at risk of dying — so a caller's `Effect.retry` around `evaluate` now sees a retryable failure at all nine tags, not just those four (issue #100, CCR-QD-142)<br>1.4 (2026-09-07): BEH-QD-033's `evaluate` signature corrected — the requirement channel omitted `CustomPredicate`/`SignatureHistory`, both joined by CCR-QD-082/CCR-QD-089 (CCR-QD-110)<br>1.3 (2026-07-26): `DecisionHistory` joins `EvaluationServices` (CCR-QD-016)<br>1.2 (2026-07-26): `Trace.obligations` (CCR-QD-015)<br>1.1 (2026-07-26): Missing-action rule cross-referenced (CCR-QD-012)<br>1.0 (2026-07-25): Initial release (CCR-QD-001) |
+> | Change History | 1.24 (2026-12-02): BEH-QD-858, BEH-QD-859, BEH-QD-861 and BEH-QD-862 added; BEH-QD-606 restated for the leaf judgement (ARCH-149, CCR-QD-504)<br>1.23 (2026-11-23): BEH-QD-317 — the probe's span also carries its question, annotated before the walk (ARCH-122, ADR-QD-188, CCR-QD-467)<br>1.22 (2026-11-22): BEH-QD-261 names `causeMessage`, not `Cause.pretty`, as the custom predicate defect's rendering (ARCH-116, CCR-QD-461, review finding IN-03)<br>1.21 (2026-11-21): BEH-QD-661 and BEH-QD-662: admit reads each field of the question once (ARCH-115, CCR-QD-459)<br>1.20 (2026-11-21): BEH-QD-661 says what the gate reads of its two pins (ARCH-115, CCR-QD-459)<br>1.19 (2026-11-20): Narrowed ARCH-112's read-once claim to the question's resource and action (review finding WR-01): BEH-QD-662's INV-QD-376 anchor<br>1.18 (2026-11-20): BEH-QD-661 and BEH-QD-662 (ARCH-112, CCR-QD-456)<br>1.17 (2026-11-19): BEH-QD-631, BEH-QD-632, BEH-QD-634 and BEH-QD-635 (ARCH-106, CCR-QD-450)<br>1.16 (2026-11-18): BEH-QD-606 (ARCH-101, CCR-QD-445)<br>1.15 (2026-11-16): a row's resourceId is classified by tag like its own, an unlisted tag gets never (review iteration 2 IN-02)<br>1.14 (2026-11-16): a leaf no own classification names has no row that compiles (review iteration 2 WR-01)<br>1.13 (2026-11-16): BEH-QD-589 pinned by an agreement property and a HasAction deny cell (review IN-03)<br>1.12 (2026-11-16): a row's own and matcher are derived from its leaf's variant (review WR-01)<br>1.11 (2026-11-16): BEH-QD-589 and BEH-QD-590 new: the port-free judgements are written once; every leaf tag has one row in the leaf-needs table (ARCH-97, CCR-QD-441)<br>1.10 (2026-10-08): BEH-QD-039 — a decision is built from a stamp and a trace (`makeDecision`), and its verdict, `visibleFields`, `obligations` and `reason` are the trace root's (ADR-QD-106, INV-QD-170, CCR-QD-301)<br>1.9 (2026-10-07): BEH-QD-033 — the interpreter is the internal `walk`, `evaluate` the only public path to a decision; BEH-QD-317 added, a readiness probe asks the ports every time (ADR-QD-100, CCR-QD-189)<br>1.8 (2026-10-05): BEH-QD-035 — the stop rule reads the field lattice's `decidedByFirst` law; a strategy outside the union, prototype keys included, never stops early (ADR-QD-092, CCR-QD-174)<br>1.7 (2026-10-04): BEH-QD-038 — nesting depth is judged on the policy before any node is visited, matcher nesting counts, and no `maxDepth` raises a defect (ADR-QD-090, CCR-QD-170)<br>1.6 (2026-10-04): BEH-QD-261 — scope sentence: the conversion lives in `PortAccess.ts` and applies to every port read core makes, `toPredicate`'s included (BEH-QD-264); the requirement text for `evaluate` is unchanged (ADR-QD-077, CCR-QD-153)<br>1.5 (2026-09-09): BEH-QD-261 — the five bare `yield*` port calls (`AttributeResolver.resolve`, `DecisionHistory.hasActed`, `RelationshipResolver.check`, `CustomPredicate.evaluate`, `SignatureHistory.signaturesFor`) now each convert a defecting implementation into their own typed `EvaluationError`, joining the four `EvaluationError` tags (`MissingAction`, `MissingResource`, `MissingResourceId`, `PolicyTooDeep`) that were already synchronous and so never at risk of dying — so a caller's `Effect.retry` around `evaluate` now sees a retryable failure at all nine tags, not just those four (issue #100, CCR-QD-142)<br>1.4 (2026-09-07): BEH-QD-033's `evaluate` signature corrected — the requirement channel omitted `CustomPredicate`/`SignatureHistory`, both joined by CCR-QD-082/CCR-QD-089 (CCR-QD-110)<br>1.3 (2026-07-26): `DecisionHistory` joins `EvaluationServices` (CCR-QD-016)<br>1.2 (2026-07-26): `Trace.obligations` (CCR-QD-015)<br>1.1 (2026-07-26): Missing-action rule cross-referenced (CCR-QD-012)<br>1.0 (2026-07-25): Initial release (CCR-QD-001) |
 
 ---
 
@@ -372,8 +372,93 @@ A row takes what its verdict reads (the leaf when the verdict reads the leaf's f
 reads only that) and returns a closed outcome: `Held` or `NotHeld` for role, permission, action and custom,
 the matcher's `Verdict` for the two attribute leaves, `Held`, `Unrelated` or `Unknown` for a relationship,
 `Held`, `Unknown`, `Performed` or `NotPerformed` for an acted leaf, and `Held`, `NoneOnFile` or `NoneMatching` for a
-signature. Rows allocate nothing. Pinned by `LeafVerdict.test.ts` (every tag, answer and polarity, with the exact
-reason), `LeafNeeds.test.ts` and the typecheck.
+signature. Rows allocate nothing. Pinned by `LeafJudgement.characterisation.test.ts` (every tag, answer and polarity,
+with the exact reason), `LeafNeeds.test.ts` (the judgement-step matrix) and the typecheck.
+
+> **Note (2026-12-02, CCR-QD-504).** A row's outcome is now judged: each row answers a `LeafJudgement` that wraps the
+> outcome it computed (BEH-QD-858), and `evaluate` translates that judgement into its trace (BEH-QD-859). The outcomes
+> listed above are unchanged. The retired `LeafVerdict.test.ts` is replaced by the golden and the matrix named here.
+
+## BEH-QD-858: Every leaf's row answers a closed judgement
+
+> **Invariant:** [INV-QD-455](../invariants.md#inv-qd-455-a-leaf-denials-mark-is-its-judgements-and-no-interpreter-arm-chooses-it), [INV-QD-456](../invariants.md#inv-qd-456-a-leaf-that-cannot-be-undetermined-cannot-be-marked-and-one-that-can-cannot-be-read-as-established-by-type)
+> **See:** [ADR-QD-224](../decisions/224-a-leafs-judgement-is-stated-once-for-both-interpreters.md),
+> [ADR-QD-167](../decisions/167-each-leafs-answer-becomes-a-verdict-in-one-row.md)
+
+```
+REQUIREMENT: Every row of `LEAF_VERDICTS` MUST answer a `LeafJudgement`: `Held`, `Refused` or
+             `Undetermined`, carrying the outcome the row computed. The kind MUST be decided by
+             the outcome's type: an outcome that can leave a question open (`Unknown`,
+             `ReferenceAbsent`, `Incomparable`) is `Undetermined`, every other non-`Held`
+             outcome is `Refused`, and a row whose tag disagrees with that classification
+             MUST be a compile error (TS2322). `LeafJudgement<BinaryOutcome>` MUST have no
+             `Undetermined` member. The judgements MUST be constants built once at module
+             load, and a row MUST read them through `judgementOf`.
+```
+
+`LeafNeeds.ts` holds the table `LEAF_JUDGEMENTS`, one judgement per `LeafOutcome`, typed so that an outcome added to
+`LeafOutcome` is a compile error until it says which kind it is. A row computes its outcome as before, so the rows
+still allocate nothing. `LeafJudgement`, `UndeterminedOutcome`, `LEAF_JUDGEMENTS` and `judgementOf` stay out of the
+barrel, and `isHeld` keeps its signature. Pinned by `LeafNeeds.test.ts` (the `LEAF_VERDICTS`, `judgementOf` and
+`LEAF_JUDGEMENTS` describes), `LeafNeeds.tst.ts` (the kind of each outcome family) and the typecheck.
+
+## BEH-QD-859: evaluate translates a leaf's judgement into its trace
+
+> **Invariant:** [INV-QD-455](../invariants.md#inv-qd-455-a-leaf-denials-mark-is-its-judgements-and-no-interpreter-arm-chooses-it)
+> **See:** [ADR-QD-224](../decisions/224-a-leafs-judgement-is-stated-once-for-both-interpreters.md),
+> [ADR-QD-214](../decisions/214-a-deny-rule-that-cannot-get-an-answer-refuses.md)
+
+```
+REQUIREMENT: `evaluate` MUST turn a leaf's judgement into its trace in one place: a `Held`
+             judgement into an allowing trace carrying the leaf's fields, a `Refused` judgement
+             into an unmarked denial carrying its sentence, and an `Undetermined` judgement
+             into a denial marked `undetermined: true`. The mark MUST be exactly the
+             judgement's tag, and no leaf arm MAY choose it. The sentence MUST be chosen from
+             the judgement's outcome and MUST be byte for byte the one the leaf gave before.
+```
+
+`Walk.ts` translates with `LEAF_TRACE`, a table indexed by the judgement's own tag, so an `Undetermined` entry that
+builds an unmarked trace is a compile error, and `leafTrace` picks the sentence from per-leaf records total over the
+arm's denying outcomes. `deny`, `denyMarked` and `denyOver` take only composite tags, so a leaf's denial is built
+nowhere else. Pinned by `LeafJudgement.characterisation.test.ts` (every leaf's decision, reason and mark through
+`evaluate`), `LeafNeeds.test.ts` ("a judgement's two translations", once per kind), `UndeterminedDeny.test.ts` and the
+typecheck.
+
+## BEH-QD-861: A failure and an absence are never a leaf's judgement
+
+> **Invariant:** [INV-QD-006](../invariants.md#inv-qd-006-failure-is-not-denial)
+> **See:** [ADR-QD-224](../decisions/224-a-leafs-judgement-is-stated-once-for-both-interpreters.md),
+> [ADR-QD-163](../decisions/163-what-a-leaf-needs-from-the-request-is-stated-once.md)
+
+```
+REQUIREMENT: A port failure, a missing resource id and a missing action or resource MUST keep
+             their error channel and MUST NOT be a `LeafJudgement`. The absence check MUST run
+             before any read or judgement, and the judgement step MUST take no `supplied`.
+```
+
+A judgement has three members and none of them is a failure: folding a failure into a fourth member would let a
+translator turn it into a denial, which INV-QD-006 forbids. `absenceOf` and `errorOf` keep deciding what a leaf needs
+from the request (BEH-QD-606's neighbour, ADR-QD-163), and `readLeaf` keeps the one read and its span. Pinned by
+`LeafNeeds.test.ts` (the `absenceOf` and scoped-read describes), `LeafMatrix.test.ts` and
+`LeafJudgement.characterisation.test.ts`, whose cells tell an absence from a denial by what the call fails with.
+
+## BEH-QD-862: The leaf matrix is tested once, against the judgement step
+
+> **Invariant:** [INV-QD-455](../invariants.md#inv-qd-455-a-leaf-denials-mark-is-its-judgements-and-no-interpreter-arm-chooses-it), [INV-QD-456](../invariants.md#inv-qd-456-a-leaf-that-cannot-be-undetermined-cannot-be-marked-and-one-that-can-cannot-be-read-as-established-by-type)
+> **See:** [ADR-QD-224](../decisions/224-a-leafs-judgement-is-stated-once-for-both-interpreters.md)
+
+```
+REQUIREMENT: Every leaf tag and every answer its row takes MUST be one literal row against the
+             judgement step, and each judgement kind's translation MUST be asserted once per
+             interpreter, not once per leaf. The end-to-end values (decision, reason, mark, and
+             the leaf's fold and its negation's) MUST be held by one golden that reads only
+             `evaluate`, `toPredicate`, `evaluatePredicate` and `P.not`.
+```
+
+Two copies of one matrix, one per interpreter, could each drift from the other, which is the shape this behaviour
+retires. The rows live in `LeafNeeds.test.ts`, the translations in its "a judgement's two translations" describe, and the
+values in `LeafJudgement.characterisation.test.ts`, which was written against the code before the judgement step
+existed, so its expectations are those of the code before the judgement step. Pinned by those files and `LeafNeeds.tst.ts`.
 
 ## BEH-QD-631: Admission builds the one walk environment
 

@@ -15,7 +15,9 @@
  * callable pin on it would add a row to the repository's negative-pin budget for what an
  * assignability pin on its parameter already says.
  */
+import type { AuthSubject } from "@qadi/core";
 import { expect, test } from "tstyche";
+import type { HydrationPlan, PlannedSeed } from "../src/HydrationEngine.ts";
 import { planDehydration, planHydration } from "../src/HydrationEngine.ts";
 import type {
   DehydrateEvent,
@@ -27,6 +29,8 @@ import type {
   RecheckHooks,
 } from "../src/HydrationEvent.ts";
 import { emitDehydrate, emitHydrate, emitRecheck } from "../src/HydrationEvent.ts";
+import type { AskedQuestion } from "../src/QuestionBook.ts";
+import type { HydrationSeedLookup } from "../src/SeededQuestion.ts";
 
 // Each member of a side, named so a pin can say what a member is and is not. This names a
 // member to pin it; it does not derive a side from the sum.
@@ -85,6 +89,12 @@ test("a re-check is neither a dehydrate nor a hydrate event", () => {
 test("each planner's events are its own side's", () => {
   expect<ReturnType<typeof planDehydration>["events"]>().type.toBe<ReadonlyArray<DehydrateEvent>>();
   expect<ReturnType<typeof planHydration>["events"]>().type.toBe<ReadonlyArray<HydrateEvent>>();
+});
+
+test("the hydration planner takes a payload and a subject, its plan holds questions with their seeds, and the seed lookup takes the question", () => {
+  expect<Parameters<typeof planHydration>>().type.toBe<[payload: unknown, subject: AuthSubject]>();
+  expect<HydrationPlan["seeds"]>().type.toBe<ReadonlyArray<PlannedSeed>>();
+  expect<Parameters<HydrationSeedLookup>>().type.toBe<[question: AskedQuestion]>();
 });
 
 test("a re-check array is not a plan-side emitter's events", () => {

@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-215                                   |
-> | Revision       | 1.2                                            |
+> | Revision       | 1.3                                            |
 > | Effective Date | 2026-11-27                                     |
-> | Status         | Accepted — amends ADR-QD-214 and ADR-QD-020    |
+> | Status         | Accepted — amends ADR-QD-214 and ADR-QD-020; amended 2026-12-02 (ADR-QD-224: VERDICT_UNDETERMINED keeps its values, typed by OpenVerdict) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.2 (2026-11-27): (f): a hole in a sparse array is skipped, as before; an explicit undefined stays a missing element (CCR-QD-494)<br>1.1 (2026-11-27): links BEH-QD-840 and BEH-QD-841, the behaviours that state it (CCR-QD-494)<br>1.0 (2026-11-27): born (CCR-QD-494)            |
+> | Change History | 1.3 (2026-12-02): amended: VERDICT_UNDETERMINED typed by OpenVerdict, values unchanged (ADR-QD-224, CCR-QD-504)<br>1.2 (2026-11-27): (f): a hole in a sparse array is skipped, as before; an explicit undefined stays a missing element (CCR-QD-494)<br>1.1 (2026-11-27): links BEH-QD-840 and BEH-QD-841, the behaviours that state it (CCR-QD-494)<br>1.0 (2026-11-27): born (CCR-QD-494)            |
 
 ---
 
@@ -201,6 +201,10 @@ reference it did not read, which keeps
   `switch` is added, and no `Predicate` tag is added.
 - The invariant, the behaviours and the traceability rows that state this are linked here when they exist,
   by the plan that writes them.
+
+## Amendment (2026-12-02, ADR-QD-224, CCR-QD-504)
+
+**`VERDICT_UNDETERMINED` keeps its values and its reader.** `Compare.ts`'s table is the same five entries read by the same composite arms in `Matcher.ts`; its annotation is now literal-typed by `OpenVerdict`, `"ReferenceAbsent" | "Incomparable"`, which `LeafNeeds.ts`'s judgement type reads too, so the value-level table and the type-level union cannot disagree. See [ADR-QD-224](./224-a-leafs-judgement-is-stated-once-for-both-interpreters.md).
 
 ---
 

@@ -47,6 +47,15 @@ import { isSecurityLabel, labelDominates } from "./SecurityLabel.ts";
 export type Verdict = "Held" | "NotHeld" | "ValueAbsent" | "ReferenceAbsent" | "Incomparable";
 
 /**
+ * The verdicts that leave a comparison's question open.
+ *
+ * Declared here, not in `LeafNeeds.ts`, because `LeafNeeds.ts` imports `judgeMatcher`
+ * and so `Compare.ts` cannot import it back (ADR-QD-215); `VERDICT_UNDETERMINED`'s
+ * type is read from it, and `LeafNeeds.ts`'s judgement type builds on it.
+ */
+export type OpenVerdict = "ReferenceAbsent" | "Incomparable";
+
+/**
  * Whether a verdict holds: `Held`, and nothing else. A type predicate, so a
  * caller's other branch has the four denying verdicts to say why with.
  */
@@ -57,15 +66,15 @@ export const holds = (verdict: Verdict): verdict is "Held" => verdict === "Held"
  * `Incomparable`, and nothing else.
  *
  * The one statement of which verdicts are open, read by `Matcher.ts`'s composite
- * arms (to decide which inner verdict to carry out) and spread into `LeafNeeds.ts`'s
- * `LEAF_UNDETERMINED` for the five outcomes that are also verdicts. `ValueAbsent`
- * is an answer, not a gap: a missing value means "the rule does not apply"
- * (ADR-QD-214's owner rule). It lives here because `LeafNeeds.ts` imports
+ * arms (to decide which inner verdict to carry out). The type of the open verdicts is
+ * {@link OpenVerdict}, which this table's annotation and `LeafNeeds.ts`'s judgement
+ * type both read. `ValueAbsent` is an answer, not a gap: a missing value means "the rule
+ * does not apply" (ADR-QD-214's owner rule). It lives here because `LeafNeeds.ts` imports
  * `judgeMatcher`, so `Matcher.ts` cannot import `LeafNeeds.ts` (ADR-QD-215). A closed
  * `Record`, so a `Verdict` added later is TS2741 until it says which kind it is.
  * Package-private, out of the barrel.
  */
-export const VERDICT_UNDETERMINED: Record<Verdict, boolean> = {
+export const VERDICT_UNDETERMINED: { readonly [V in Verdict]: V extends OpenVerdict ? true : false } = {
   Held: false,
   NotHeld: false,
   ValueAbsent: false,

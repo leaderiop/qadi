@@ -1,5 +1,6 @@
 /**
- * Pins the two input states the join cannot be given.
+ * Pins the two inputs the join refuses: a registry read that carries guards and a failure together, and
+ * a join input that carries anything beside the feed's snapshot.
  *
  * Both subjects return a plain value, so the pins are bare (AGENTS.md §6). Each negative has its
  * positive twin with the same subject, so a refusal is seen to come from the argument under test.
@@ -29,7 +30,11 @@ test("a registry read cannot carry guards and a failure together", () => {
   expect(RegistryRead.Failed).type.toBeCallableWith({ reason: "registry threw" });
 });
 
-test("the join's input cannot carry supplied questions and an unsampled flag together", () => {
-  expect(joinQuestions).type.not.toBeCallableWith({ feed, supplied: questions, unsampled: true });
-  expect(joinQuestions).type.toBeCallableWith({ feed, supplied: questions, unsampled: false });
+test("the join takes the feed's snapshot and nothing beside it", () => {
+  expect(joinQuestions).type.not.toBeCallableWith({
+    registry: feed.registry,
+    asked: feed.asked,
+    supplied: questions,
+  });
+  expect(joinQuestions).type.toBeCallableWith({ registry: feed.registry, asked: feed.asked });
 });

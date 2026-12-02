@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-168                                   |
-> | Revision       | 1.3                                            |
+> | Revision       | 1.4                                            |
 > | Effective Date | 2026-11-18                                     |
 > | Status         | Accepted — amends ADR-QD-047; follows ADR-QD-162; keeps ADR-QD-160; amended 2026-11-22 (ADR-QD-185: `services` is a derived store; the count is BEH-QD-700's); amended 2026-11-25 (ADR-QD-198: the hydration block is the second model row of its kind) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.3 (2026-11-25): noted: the hydration block is the second model row of its kind (CCR-QD-477)<br>1.2 (2026-11-22): note — the 2026-11-22 note says what the store-list test holds (CCR-QD-464)<br>1.1 (2026-11-22): notes — the store is a derived store and the count is BEH-QD-700's (ARCH-119, CCR-QD-464)<br>1.0 (2026-11-18): Initial release (ARCH-102, CCR-QD-446) |
+> | Change History | 1.4 (2026-12-02): note: the questions join's deleted names (JoinSources, joinSourcesOf, QuestionsView.Unsampled) per ADR-QD-222<br>1.3 (2026-11-25): noted: the hydration block is the second model row of its kind (CCR-QD-477)<br>1.2 (2026-11-22): note — the 2026-11-22 note says what the store-list test holds (CCR-QD-464)<br>1.1 (2026-11-22): notes — the store is a derived store and the count is BEH-QD-700's (ARCH-119, CCR-QD-464)<br>1.0 (2026-11-18): Initial release (ARCH-102, CCR-QD-446) |
 
 ---
 
@@ -41,6 +41,10 @@ had already moved the port facts and the consequence sentences into `PortReading
 2. **`ServicesView` has four tags** (D-02 as amended): `Withheld` (no layer handed and no sample yet, which the panel renders as
    nothing, as `QuestionsView.Unsampled` does), `NotHanded` (a sample that found no layer), `Failed { reason }` and
    `Read { rows, cache }`. The wiring-state match moved into the model, and the panel never reads `unsampled` itself.
+
+   > **Note (2026-12-02, ADR-QD-222).** `QuestionsView.Unsampled` is deleted ([ADR-QD-205's 2026-12-01
+   > amendment](./205-the-gates-join-reads-the-feeds-closed-unions.md)): the questions join takes the gates feed's snapshot,
+   > whose readings are closed, and has no unsampled member. `ServicesView.Withheld` is unchanged.
 3. **A row is words** (D-02, D-04, D-10, D-11, D-12). Each `PortCardRow` carries its state, its activity line, its consequence,
    its tone (`Warning` when defaulted, else `Plain`), its `data-defaulted` value and its `CallsView`. The cache is one string
    (`N completed entries` or `absent`). `SHOWN_PER_PORT` and `NO_ACTIVITY_READING` moved with their comments, and the model

@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-211                                   |
-> | Revision       | 1.0                                            |
+> | Revision       | 1.1                                            |
 > | Effective Date | 2026-11-29                                     |
 > | Status         | Accepted — amends ADR-QD-109, ADR-QD-134, ADR-QD-189, ADR-QD-203 and INV-QD-425; keeps ADR-QD-060 and ADR-QD-099 |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.0 (2026-11-29): new (ARCH-145, CCR-QD-490) |
+> | Change History | 1.1 (2026-12-02): dated note: the per-port name and the leaf status of ScopedLeaf.ts re-checked and standing (ADR-QD-227, CCR-QD-507)<br>1.0 (2026-11-29): new (ARCH-145, CCR-QD-490) |
 
 ---
 
@@ -108,6 +108,10 @@ on the failing branch, so a request with its id does no work for the name. `read
 `relation` parameter and passes `d`; the two judgements pass their own description; the acted judgement's site refusal reads the
 event through `decisionHistoryPort.leafName`. No read and no judgement spells `leaf.event`, `leaf.relation` or `leaf.meaning` as a
 name.
+
+> **Note (2026-12-02, ADR-QD-227, CCR-QD-507).** The per-port `ScopedName` and `ScopedLeaf.ts`'s status as a leaf were re-checked and
+> stand. The reason the entry in `scopedCall` was rejected, a cycle through the port modules, still holds, and it is why gathering
+> the live read into `ScopedLeaf.ts` fails ([ADR-QD-227](./227-the-resource-scoped-read-stays-where-it-is.md)).
 
 ### The totality rule
 

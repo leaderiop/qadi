@@ -20,6 +20,7 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "AskedRead",
   "DEFAULT_DIAGNOSTICS_INTERVAL_MILLIS",
   "DEFAULT_PORT_CALL_CAPACITY",
+  "DEFAULT_QUESTIONS_INTERVAL_MILLIS",
   "DEFAULT_TIMELINE_CAPACITY",
   "DiagnosticsStatus",
   "Evicted",

@@ -21,13 +21,11 @@ import {
 import { assert, describe, it } from "@effect/vitest";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import * as Atom from "effect/reactivity/Atom";
 import type { DecisionEntry, HydrationDrop } from "../src/HydrationEvent.ts";
-import { dehydrateDecisions, hydrateWith } from "../src/HydrationEngine.ts";
-import type { SeededDecision } from "../src/SeededDecision.ts";
+import { dehydrateDecisions, hydrateDecisions, planHydration } from "../src/HydrationEngine.ts";
+import { makeQadiAtoms } from "../src/QadiAtoms.ts";
 import { SeededAllow, SeededDeny } from "../src/SeededDecision.ts";
-import type { HydrationSeedLookup } from "../src/SeededQuestion.ts";
-import { recordingLookup, serverAllow } from "./support/hydrationPlan.ts";
+import { serverAllow } from "./support/hydrationPlan.ts";
 import { saying } from "./support/saying.ts";
 
 const denyTrace: DenyingTrace = {
@@ -85,51 +83,48 @@ describe("dehydrateDecisions and hydrateWith: both directions through the engine
     assert.strictEqual(payload.subjectId, "u1");
     assert.strictEqual(payload.entries.length, 2);
 
-    const { seen: calls, lookup } = recordingLookup();
+    const roundTrip = JSON.parse(JSON.stringify(payload));
+    const { seeds } = planHydration(roundTrip, alice);
+    const [first, second] = seeds;
+    assert.isTrue(first?.[1] instanceof SeededAllow);
+    assert.isTrue(second?.[1] instanceof SeededDeny);
+    assert.strictEqual(first?.[1].evaluationId, "e1");
+    assert.strictEqual(second?.[1].evaluationId, "e2");
+    assert.strictEqual(first?.[1].disclosure._tag, "Withheld");
+    assert.strictEqual(second?.[1].disclosure._tag, "Withheld");
+    assert.deepStrictEqual(
+      [first?.[0].policy._tag, second?.[0].policy._tag],
+      ["HasPermission", "HasRole"],
+    );
+    assert.strictEqual(first?.[0].resource, undefined);
+    assert.deepStrictEqual(second?.[0].resource, { id: "doc-1" });
+    assert.isFalse(seeds.some(([, seed]) => seed.evaluationId === "e3"));
+
+    const atoms = makeQadiAtoms(EvaluationServicesNone);
     const drops: Array<unknown> = [];
     const seededBefore = seededCount();
     const pairs = [
-      ...hydrateWith(lookup, JSON.parse(JSON.stringify(payload)), alice, {
-        onDropped: (drop) => drops.push(drop),
-      }),
+      ...hydrateDecisions(atoms, roundTrip, alice, { onDropped: (drop) => drops.push(drop) }),
     ];
 
     assert.strictEqual(seededCount() - seededBefore, 2);
     assert.strictEqual(drops.length, 0);
     assert.strictEqual(pairs.length, 2);
-    assert.strictEqual(pairs[0]?.[0], calls[0]?.atom);
-    assert.strictEqual(pairs[1]?.[0], calls[1]?.atom);
-
-    const first = pairs[0]?.[1];
-    const second = pairs[1]?.[1];
-    assert.isTrue(first instanceof SeededAllow);
-    assert.isTrue(second instanceof SeededDeny);
-    if (!(first instanceof SeededAllow) || !(second instanceof SeededDeny)) return;
-    assert.strictEqual(first.evaluationId, "e1");
-    assert.strictEqual(second.evaluationId, "e2");
-    assert.strictEqual(first.disclosure._tag, "Withheld");
-    assert.strictEqual(second.disclosure._tag, "Withheld");
     assert.deepStrictEqual(
-      calls.map((c) => c.policy._tag),
-      ["HasPermission", "HasRole"],
-    );
-    assert.strictEqual(calls[0]?.resource, undefined);
-    assert.deepStrictEqual(calls[1]?.resource, { id: "doc-1" });
-    assert.isFalse(
-      pairs.some(
-        ([, value]) =>
-          (value instanceof SeededAllow || value instanceof SeededDeny) && value.evaluationId === "e3",
-      ),
+      atoms.asked().map(({ policy, resource }) => ({
+        policyTag: policy._tag,
+        ...(resource === undefined ? {} : { resource }),
+      })),
+      [{ policyTag: "HasPermission" }, { policyTag: "HasRole", resource: { id: "doc-1" } }],
     );
   });
 
   it("discloses only when the engine is told to include the trace", () => {
     const payload = dehydrateDecisions([own], { includeTrace: true });
-    const { lookup } = recordingLookup();
-    const pairs = [...hydrateWith(lookup, JSON.parse(JSON.stringify(payload)), alice)];
+    const { seeds } = planHydration(JSON.parse(JSON.stringify(payload)), alice);
 
-    assert.strictEqual(pairs.length, 1);
-    const seed = pairs[0]?.[1];
+    assert.strictEqual(seeds.length, 1);
+    const seed = seeds[0]?.[1];
     assert.isTrue(seed instanceof SeededAllow);
     if (!(seed instanceof SeededAllow)) return;
     assert.strictEqual(seed.disclosure._tag, "Disclosed");
@@ -149,12 +144,9 @@ describe("a refused payload is always counted (INV-QD-045, ARCH-60)", () => {
     const drops: Array<unknown> = [];
     const before = mismatchCount();
     const pairs = [
-      ...hydrateWith(
-        () => ({ hold: (decision) => [Atom.make<SeededDecision | undefined>(undefined), decision] }),
-        nameless,
-        makeSubject({ id: "u1" }),
-        { onDropped: (drop) => drops.push(drop) },
-      ),
+      ...hydrateDecisions(makeQadiAtoms(EvaluationServicesNone), nameless, makeSubject({ id: "u1" }), {
+        onDropped: (drop) => drops.push(drop),
+      }),
     ];
     assert.strictEqual(mismatchCount() - before, 1);
     assert.strictEqual(pairs.length, 0);
@@ -228,37 +220,36 @@ describe("a disclosed trace keeps the undetermined mark (ADR-QD-214)", () => {
     ),
   );
 
-  const seedLookup: HydrationSeedLookup = () => ({
-    hold: (held) => [Atom.make<SeededDecision | undefined>(undefined), held],
-  });
-
   const hydrated = async (includeTrace: boolean) => {
     const decision = await markedDeny;
     const payload = dehydrateDecisions([{ policy: unanswerable, resource, decision }], { includeTrace });
     const text = JSON.stringify(payload);
     const drops: Array<unknown> = [];
+    const seeds = planHydration(JSON.parse(text), alice).seeds;
     const pairs = [
-      ...hydrateWith(seedLookup, JSON.parse(text), alice, { onDropped: (drop) => drops.push(drop) }),
+      ...hydrateDecisions(makeQadiAtoms(EvaluationServicesNone), JSON.parse(text), alice, {
+        onDropped: (drop) => drops.push(drop),
+      }),
     ];
-    return { decision, payload, text, pairs, drops };
+    return { decision, payload, text, seeds, pairs, drops };
   };
 
   it("carries the mark through a payload of version 3 and hydrates it", async () => {
-    const { decision, payload, pairs, drops } = await hydrated(true);
+    const { decision, payload, seeds, drops } = await hydrated(true);
     assert.strictEqual(decision._tag, "Deny");
     assert.strictEqual(decision.trace.undetermined, true);
     assert.strictEqual(payload.version, 3);
     assert.deepStrictEqual(drops, []);
-    const seed = pairs[0]?.[1];
+    const seed = seeds[0]?.[1];
     assert.isTrue(seed instanceof SeededDeny);
     if (!(seed instanceof SeededDeny) || seed.disclosure._tag !== "Disclosed") return;
     assert.strictEqual(seed.disclosure.trace.undetermined, true);
   });
 
   it("writes no mark when the trace is withheld", async () => {
-    const { text, pairs } = await hydrated(false);
+    const { text, seeds } = await hydrated(false);
     assert.isFalse(text.includes("undetermined"));
-    const seed = pairs[0]?.[1];
+    const seed = seeds[0]?.[1];
     assert.isTrue(seed instanceof SeededDeny);
     if (!(seed instanceof SeededDeny)) return;
     assert.strictEqual(seed.disclosure._tag, "Withheld");
@@ -273,7 +264,7 @@ describe("a disclosed trace keeps the undetermined mark (ADR-QD-214)", () => {
     ]) {
       const drops: Array<HydrationDrop<unknown>> = [];
       const pairs = [
-        ...hydrateWith(seedLookup, JSON.parse(JSON.stringify(stale)), alice, {
+        ...hydrateDecisions(makeQadiAtoms(EvaluationServicesNone), JSON.parse(JSON.stringify(stale)), alice, {
           onDropped: (drop) => drops.push(drop),
         }),
       ];

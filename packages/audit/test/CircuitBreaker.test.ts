@@ -11,7 +11,7 @@ import * as TestClock from "effect/testing/TestClock";
 import * as FastCheck from "fast-check";
 import { isolatedMetrics } from "@qadi/testing";
 import { makeCircuitBreaker, trailBreakerTransitionsTotal } from "../src/CircuitBreaker.ts";
-import type { CircuitBreaker } from "../src/CircuitBreaker.ts";
+import type { CircuitBreaker, Permit } from "../src/CircuitBreaker.ts";
 
 const OPTIONS = {
   failureThreshold: 3,
@@ -42,11 +42,14 @@ const succeedOnce = (b: CircuitBreaker) =>
     ),
   );
 
+/** What a permit is, read from the permit's own `withPermit` span: a probe is annotated `qadi.audit.probe`. */
+const kindOf = (p: Permit) =>
+  p._tag === "Admitted"
+    ? Effect.map(Effect.currentSpan, (span) => (span.attributes.get("qadi.audit.probe") === true ? "probe" : "admitted"))
+    : Effect.succeed("refused");
+
 /** What the breaker would admit this caller as, without settling anything. */
-const permitOf = (b: CircuitBreaker) =>
-  b.withPermit((p) =>
-    Effect.succeed(p._tag === "Admitted" ? (p.probe ? "probe" : "admitted") : "refused"),
-  );
+const permitOf = (b: CircuitBreaker) => b.withPermit(kindOf);
 
 /**
  * Forks a caller that holds its permit without ever settling it; `latch` opens
@@ -202,11 +205,7 @@ describe("CircuitBreaker — threshold boundary, scripted rather than generated"
         Array.from({ length: 10 }, () =>
           Effect.forkChild(
             breaker.withPermit((p) =>
-              gate.await.pipe(
-                Effect.andThen(
-                  Effect.succeed(p._tag === "Admitted" ? (p.probe ? "probe" : "admitted") : "refused"),
-                ),
-              ),
+              gate.await.pipe(Effect.andThen(kindOf(p))),
             ),
           ),
         ),
@@ -278,6 +277,19 @@ describe("CircuitBreaker — threshold boundary, scripted rather than generated"
       assert.strictEqual(yield* permitOf(breaker), "admitted", "closed — an ordinary write, not a probe");
       yield* trip(breaker);
       assert.strictEqual(yield* permitOf(breaker), "refused", "open, before resetTimeoutMs");
+    }));
+
+  it.effect("a refused permit is never annotated as a probe, however the refusal came about", () =>
+    Effect.gen(function* () {
+      const breaker = yield* makeCircuitBreaker(OPTIONS);
+      yield* trip(breaker);
+      const annotated = yield* breaker.withPermit((permit) =>
+        Effect.map(Effect.currentSpan, (span) => ({
+          permit: permit._tag,
+          probe: span.attributes.get("qadi.audit.probe"),
+        })),
+      );
+      assert.deepStrictEqual(annotated, { permit: "Refused", probe: false });
     }));
 
   it.effect("withPermit releases an unsettled probe when use is interrupted anywhere", () =>

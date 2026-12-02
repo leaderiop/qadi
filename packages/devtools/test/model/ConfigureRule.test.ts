@@ -451,7 +451,7 @@ describe("the gates feed", () => {
     }),
   );
 
-  it.effect("CR12 an omitted questions thunk and interval and ones holding undefined are one input: nothing is read and nothing is published", () =>
+  it.effect("CR12 an omitted questions thunk, supplied list and interval and ones holding undefined are one input: nothing is read and nothing is published", () =>
     Effect.gen(function* () {
       const double = makeGateRegistryDouble([guard("a", readPolicy)]);
       const feed = yield* gatesFeedOf({ gates: double.registry });
@@ -460,7 +460,7 @@ describe("the gates feed", () => {
       const snapshot = feed.getSnapshot();
       const reads = double.reads();
 
-      feed.configure({ gates: double.registry, questions: undefined, intervalMillis: undefined });
+      feed.configure({ gates: double.registry, questions: undefined, supplied: undefined, intervalMillis: undefined });
       yield* settleTurns;
 
       assert.strictEqual(double.reads(), reads);
@@ -499,6 +499,7 @@ describe("the gates feed", () => {
     readonly reads: number;
     readonly thunk: number;
     readonly asked: string;
+    readonly questions: ReadonlyArray<AskedQuestionLike> | undefined;
     readonly registry: string;
   }
   type GatesMover = Mover<GatesFeedInputs, GatesFeed, GatesObserved>;
@@ -514,13 +515,17 @@ describe("the gates feed", () => {
       return {
         held,
         moved: { ...held, ...move(probe) },
-        read: (feed: GatesFeed): GatesObserved => ({
-          subscriptions: probe.first.subscriptions() + probe.second.subscriptions(),
-          reads: probe.first.reads() + probe.second.reads(),
-          thunk: probe.calls.count,
-          asked: feed.getSnapshot().asked._tag,
-          registry: feed.getSnapshot().registry._tag,
-        }),
+        read: (feed: GatesFeed): GatesObserved => {
+          const { asked, registry } = feed.getSnapshot();
+          return {
+            subscriptions: probe.first.subscriptions() + probe.second.subscriptions(),
+            reads: probe.first.reads() + probe.second.reads(),
+            thunk: probe.calls.count,
+            asked: asked._tag,
+            questions: AskedRead.$is("Read")(asked) ? asked.questions : undefined,
+            registry: registry._tag,
+          };
+        },
       };
     };
 
@@ -532,6 +537,11 @@ describe("the gates feed", () => {
     questions: {
       pair: gatesPair((probe) => ({ questions: probe.questions() })),
       reacted: (before, after) => after.thunk === before.thunk + 1,
+    },
+    supplied: {
+      pair: gatesPair(() => ({ supplied: [{ policy: readPolicy }] })),
+      reacted: (before, after) =>
+        after.thunk === before.thunk && after.questions !== before.questions && after.questions?.length === 1,
     },
     intervalMillis: {
       pair: gatesPair(() => ({ intervalMillis: 7_000 })),
@@ -684,6 +694,7 @@ const dockProbe = () => {
     diagnostics: { layer: diagnostics.layer(), collector: diagnostics.collector(), intervalMillis: 5_000 },
     gates: firstGates.registry,
     questions: asking(calls, readPolicy),
+    questionsIntervalMillis: 5_000,
     reading: { activity: activityOf(1) },
     ports: heldPorts,
     source: first.source,
@@ -724,7 +735,7 @@ const observe = (probe: DockProbe, model: DockModel): DockObserved => {
 };
 
 describe("the dock model", () => {
-  it.effect("CR16 a fresh literal holding the eight inputs notifies no store and reads no registry, thunk or source", () =>
+  it.effect("CR16 a fresh literal holding the nine inputs notifies no store and reads no registry, thunk or source", () =>
     Effect.gen(function* () {
       const probe = dockProbe();
       const model = yield* dockModelOf(probe.held);
@@ -757,6 +768,7 @@ describe("the dock model", () => {
         catalogue: undefined,
         diagnostics: undefined,
         questions: undefined,
+        questionsIntervalMillis: undefined,
         reading: undefined,
         ports: undefined,
       });
@@ -848,6 +860,11 @@ describe("the dock model", () => {
       pair: dockPair((probe) => ({ questions: asking(probe.calls, writePolicy) })),
       reacted: (before, after) => after.tally.thunk > before.tally.thunk && before.snapshots.questions !== after.snapshots.questions,
     },
+    questionsIntervalMillis: {
+      pair: dockPair(() => ({ questionsIntervalMillis: 7_000 })),
+      // The thunk was read again at the new interval.
+      reacted: (before, after) => after.tally.thunk > before.tally.thunk,
+    },
     reading: {
       pair: dockPair(() => ({ reading: { activity: activityOf(2) } })),
       reacted: (before, after) =>
@@ -892,7 +909,7 @@ describe("the dock model", () => {
     });
   };
 
-  it.effect("CR22 a reader subscribed to every store of a bare dock before its first configure hears 2, 2, 2, 2, 0, 1, 0, 2, 1, 1 and 0 notifications while the poll layer is still building, and one more on four stores once it has built", () =>
+  it.effect("CR22 a reader subscribed to every store of a bare dock before its first configure hears 2, 2, 2, 2, 0, 1, 0, 1, 1, 1 and 0 notifications while the poll layer is still building, and one more on three stores once it has built", () =>
     Effect.gen(function* () {
       const building = yield* makeDockModel();
       const buildingCalls = heardOnEach(building);
@@ -907,7 +924,7 @@ describe("the dock model", () => {
         simulation: 2,
         diagnostics: 1,
         timelineStatus: 0,
-        questions: 2,
+        questions: 1,
         services: 1,
         hydration: 1,
         lens: 0,
@@ -926,7 +943,7 @@ describe("the dock model", () => {
         simulation: 2,
         diagnostics: 2,
         timelineStatus: 0,
-        questions: 3,
+        questions: 1,
         services: 2,
         hydration: 2,
         lens: 0,
@@ -934,24 +951,33 @@ describe("the dock model", () => {
     }),
   );
 
-  it.effect("CR24 a complete dock record maps onto its feeds, the diagnostics interval reaching the gates, and without diagnostics the gates interval and the diagnostics record are absent", () =>
+  it.effect("CR24 a complete dock record maps onto its feeds, each with its own interval, and without diagnostics the diagnostics record is absent", () =>
     Effect.gen(function* () {
       const probe = makeGateRegistryDouble([guard("g1", readPolicy)]);
       const questions = asking({ count: 0 }, readPolicy);
       const { source } = counted([record("a", 100)]);
       const layer = Layer.effectDiscard(Effect.never);
       const gates = probe.registry;
+      const list: ReadonlyArray<AskedQuestionLike> = [{ policy: readPolicy }];
 
       const on = feedInputsOf(
-        completeDockInputs({ capacity: 50, source, gates, questions, diagnostics: { layer, intervalMillis: 250 } }),
+        completeDockInputs({
+          capacity: 50,
+          source,
+          gates,
+          questions,
+          questionsIntervalMillis: 300,
+          diagnostics: { layer, intervalMillis: 250 },
+        }),
       );
       assert.deepStrictEqual(on.timeline, { capacity: 50, source });
-      assert.deepStrictEqual(on.gates, { gates, questions, intervalMillis: 250 });
+      assert.deepStrictEqual(on.gates, { gates, questions, supplied: undefined, intervalMillis: 300 });
+      assert.strictEqual(feedInputsOf(completeDockInputs({ reading: { questions: list } })).gates.supplied, list);
       assert.deepStrictEqual(on.diagnostics, { layer, intervalMillis: 250 });
 
       const off = feedInputsOf(completeDockInputs({ source, gates, questions }));
       assert.deepStrictEqual(off.timeline, { capacity: DEFAULT_TIMELINE_CAPACITY, source });
-      assert.deepStrictEqual(off.gates, { gates, questions, intervalMillis: undefined });
+      assert.deepStrictEqual(off.gates, { gates, questions, supplied: undefined, intervalMillis: undefined });
       assert.isUndefined(off.diagnostics);
     }),
   );

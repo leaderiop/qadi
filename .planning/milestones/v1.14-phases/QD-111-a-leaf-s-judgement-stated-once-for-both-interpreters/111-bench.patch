@@ -1,0 +1,756 @@
+diff --git a/packages/core/src/Compare.ts b/packages/core/src/Compare.ts
+index 80e328ec..a24b98a6 100644
+--- a/packages/core/src/Compare.ts
++++ b/packages/core/src/Compare.ts
+@@ -46,15 +46,6 @@ import { isSecurityLabel, labelDominates } from "./SecurityLabel.ts";
+  */
+ export type Verdict = "Held" | "NotHeld" | "ValueAbsent" | "ReferenceAbsent" | "Incomparable";
+ 
+-/**
+- * The verdicts that leave a comparison's question open.
+- *
+- * Declared here, not in `LeafNeeds.ts`, because `LeafNeeds.ts` imports `judgeMatcher`
+- * and so `Compare.ts` cannot import it back (ADR-QD-215); `VERDICT_UNDETERMINED`'s
+- * type is read from it, and `LeafNeeds.ts`'s judgement type builds on it.
+- */
+-export type OpenVerdict = "ReferenceAbsent" | "Incomparable";
+-
+ /**
+  * Whether a verdict holds: `Held`, and nothing else. A type predicate, so a
+  * caller's other branch has the four denying verdicts to say why with.
+@@ -66,15 +57,15 @@ export const holds = (verdict: Verdict): verdict is "Held" => verdict === "Held"
+  * `Incomparable`, and nothing else.
+  *
+  * The one statement of which verdicts are open, read by `Matcher.ts`'s composite
+- * arms (to decide which inner verdict to carry out). The type of the open verdicts is
+- * {@link OpenVerdict}, which this table's annotation and `LeafNeeds.ts`'s judgement
+- * type both read. `ValueAbsent` is an answer, not a gap: a missing value means "the rule
+- * does not apply" (ADR-QD-214's owner rule). It lives here because `LeafNeeds.ts` imports
++ * arms (to decide which inner verdict to carry out) and spread into `LeafNeeds.ts`'s
++ * `LEAF_UNDETERMINED` for the five outcomes that are also verdicts. `ValueAbsent`
++ * is an answer, not a gap: a missing value means "the rule does not apply"
++ * (ADR-QD-214's owner rule). It lives here because `LeafNeeds.ts` imports
+  * `judgeMatcher`, so `Matcher.ts` cannot import `LeafNeeds.ts` (ADR-QD-215). A closed
+  * `Record`, so a `Verdict` added later is TS2741 until it says which kind it is.
+  * Package-private, out of the barrel.
+  */
+-export const VERDICT_UNDETERMINED: { readonly [V in Verdict]: V extends OpenVerdict ? true : false } = {
++export const VERDICT_UNDETERMINED: Record<Verdict, boolean> = {
+   Held: false,
+   NotHeld: false,
+   ValueAbsent: false,
+diff --git a/packages/core/src/LeafNeeds.ts b/packages/core/src/LeafNeeds.ts
+index d616e104..4465e7f4 100644
+--- a/packages/core/src/LeafNeeds.ts
++++ b/packages/core/src/LeafNeeds.ts
+@@ -21,7 +21,7 @@ import * as Match from "effect/Match";
+ import type { AuthSubject } from "./AuthSubject.ts";
+ import type { ActedOutcome, ActedResult } from "./DecisionHistory.ts";
+ import { ACTED_ROWS } from "./DecisionHistory.ts";
+-import type { OpenVerdict } from "./Compare.ts";
++import { VERDICT_UNDETERMINED } from "./Compare.ts";
+ import { MissingAction, MissingResource } from "./Errors.ts";
+ import type { Matcher, MatcherContext, Verdict } from "./Matcher.ts";
+ import { judgeMatcher, referencesAction, referencesResource } from "./Matcher.ts";
+@@ -295,126 +295,44 @@ export type LeafOutcome =
+  */
+ export const isHeld = (outcome: LeafOutcome): outcome is "Held" => outcome === "Held";
+ 
+-/**
+- * The outcomes that leave a leaf's question open: a comparison whose reference is
+- * absent or whose value cannot be compared ({@link OpenVerdict}), and a relationship
+- * or history nobody could confirm (`Unknown`).
+- *
+- * `ValueAbsent` and `NoneOnFile` are answers, not gaps (ADR-QD-214's owner rule), so
+- * they are not here.
+- */
+-export type UndeterminedOutcome = OpenVerdict | "Unknown";
+-
+-/** A leaf whose condition holds. */
+-export interface HeldJudgement {
+-  readonly _tag: "Held";
+-  readonly outcome: "Held";
+-}
+-
+-/**
+- * A leaf whose condition was established not to hold; `outcome` says which way.
+- *
+- * `ValueAbsent` and `NoneOnFile` are here: a missing attribute and "nothing on file"
+- * mean "the rule does not apply", an answer and not a gap (ADR-QD-214's owner rule).
+- */
+-export interface RefusedJudgement<O extends LeafOutcome> {
+-  readonly _tag: "Refused";
+-  readonly outcome: O;
+-}
+-
+-/** A leaf whose condition could not be established; `outcome` says why. */
+-export interface UndeterminedJudgement<O extends LeafOutcome> {
+-  readonly _tag: "Undetermined";
+-  readonly outcome: O;
+-}
+-
+-/**
+- * What a leaf's outcome decides, as one value: held, refused with an established
+- * answer, or undetermined.
+- *
+- * The one step `evaluate` and `toPredicate` both read: the trace's mark and the
+- * fold's second formula are each chosen by this value's tag, so neither interpreter
+- * tests an outcome itself. The tag is decided by the outcome's type, so a binary leaf
+- * cannot be marked undetermined and an open one cannot be read as established.
+- * A port failure and an absence are not judgements: they stay in the error channel
+- * (INV-QD-006), and a judgement is only ever built from a row's answer.
+- */
+-export type LeafJudgement<O extends LeafOutcome> = O extends "Held"
+-  ? HeldJudgement
+-  : O extends UndeterminedOutcome
+-    ? UndeterminedJudgement<O>
+-    : RefusedJudgement<O>;
+-
+-/** One judgement per outcome, each the judgement of its own outcome. */
+-export type LeafJudgements = { readonly [O in LeafOutcome]: LeafJudgement<O> };
+-
+-/**
+- * Every outcome's judgement, built once at load.
+- *
+- * A closed table, so an outcome added to {@link LeafOutcome} is TS2741 until it says
+- * which kind it is. A judgement is a shared constant and never built per call, so a
+- * leaf's read allocates nothing and concurrent evaluations share no per-call state.
+- * Package-private, read through {@link judgementOf}.
+- */
+-export const LEAF_JUDGEMENTS: LeafJudgements = {
+-  Held: { _tag: "Held", outcome: "Held" },
+-  NotHeld: { _tag: "Refused", outcome: "NotHeld" },
+-  ValueAbsent: { _tag: "Refused", outcome: "ValueAbsent" },
+-  ReferenceAbsent: { _tag: "Undetermined", outcome: "ReferenceAbsent" },
+-  Incomparable: { _tag: "Undetermined", outcome: "Incomparable" },
+-  Unrelated: { _tag: "Refused", outcome: "Unrelated" },
+-  Unknown: { _tag: "Undetermined", outcome: "Unknown" },
+-  Performed: { _tag: "Refused", outcome: "Performed" },
+-  NotPerformed: { _tag: "Refused", outcome: "NotPerformed" },
+-  NoneOnFile: { _tag: "Refused", outcome: "NoneOnFile" },
+-  NoneMatching: { _tag: "Refused", outcome: "NoneMatching" },
+-};
+-
+-/** The judgement of an outcome: its own entry of {@link LEAF_JUDGEMENTS}, typed by the outcome. */
+-export const judgementOf = <O extends LeafOutcome>(outcome: O): LeafJudgement<O> =>
+-  LEAF_JUDGEMENTS[outcome];
+-
+ const binary = (held: boolean): BinaryOutcome => (held ? "Held" : "NotHeld");
+ 
+ /**
+  * One verdict row's signature per leaf tag.
+  *
+  * A row takes what its verdict reads: the leaf when the verdict reads the leaf's
+- * fields, and the port's answer when it reads only that. A row returns the
+- * judgement of a closed outcome for its leaf, so the walk can choose its sentence
+- * and `toPredicate` its fold without either one comparing an answer itself.
++ * fields, and the port's answer when it reads only that. A row returns a closed
++ * outcome for its leaf, so the walk can choose its sentence and `toPredicate` its
++ * fold without either one comparing an answer itself.
+  */
+ export interface LeafVerdictRows {
+   readonly HasPermission: (
+     leaf: Extract<LeafPolicy, { readonly _tag: "HasPermission" }>,
+     subject: AuthSubject,
+-  ) => LeafJudgement<BinaryOutcome>;
++  ) => BinaryOutcome;
+   readonly HasRole: (
+     leaf: Extract<LeafPolicy, { readonly _tag: "HasRole" }>,
+     subject: AuthSubject,
+-  ) => LeafJudgement<BinaryOutcome>;
++  ) => BinaryOutcome;
+   readonly HasAttribute: (
+     leaf: Extract<LeafPolicy, { readonly _tag: "HasAttribute" }>,
+     value: unknown,
+     context: MatcherContext,
+-  ) => LeafJudgement<Verdict>;
++  ) => Verdict;
+   readonly HasResourceAttribute: (
+     leaf: Extract<LeafPolicy, { readonly _tag: "HasResourceAttribute" }>,
+     value: unknown,
+     context: MatcherContext,
+-  ) => LeafJudgement<Verdict>;
+-  readonly HasRelationship: (related: RelatedResult) => LeafJudgement<RelationshipOutcome>;
+-  readonly HasAction: (
+-    leaf: ActionLeaf,
+-    action: string | undefined,
+-  ) => LeafJudgement<BinaryOutcome>;
+-  readonly HasActed: (answer: ActedResult) => LeafJudgement<ActedOutcome>;
+-  readonly HasNotActed: (answer: ActedResult) => LeafJudgement<ActedOutcome>;
+-  readonly HasCustom: (allowed: boolean) => LeafJudgement<BinaryOutcome>;
++  ) => Verdict;
++  readonly HasRelationship: (related: RelatedResult) => RelationshipOutcome;
++  readonly HasAction: (leaf: ActionLeaf, action: string | undefined) => BinaryOutcome;
++  readonly HasActed: (answer: ActedResult) => ActedOutcome;
++  readonly HasNotActed: (answer: ActedResult) => ActedOutcome;
++  readonly HasCustom: (allowed: boolean) => BinaryOutcome;
+   readonly HasSignature: (
+     leaf: Extract<LeafPolicy, { readonly _tag: "HasSignature" }>,
+     signatures: ReadonlyArray<Signature>,
+-  ) => LeafJudgement<SignatureOutcome>;
++  ) => SignatureOutcome;
+ }
+ 
+ /** The only row the leaf tagged `Tag` can have; an unlisted tag is `never`, as in {@link OwnOf}. */
+@@ -426,29 +344,55 @@ export type LeafVerdictOf<Tag extends string> = Tag extends keyof LeafVerdictRow
+ export type LeafVerdicts = { readonly [K in LeafTag]: LeafVerdictOf<K> };
+ 
+ /**
+- * What each leaf's answer decides, as a judgement, stated once (ARCH-101, ADR-QD-167
+- * extending ADR-QD-163).
++ * What each leaf's answer decides, stated once (ARCH-101, ADR-QD-167 extending
++ * ADR-QD-163).
+  *
+- * `evaluate` turns a judgement into a sentence and `toPredicate` into a fold, and
++ * `evaluate` turns an outcome into a sentence and `toPredicate` into a fold, and
+  * each used to compare the answer itself: the acted polarity map and the
+  * `answer === wanted` test were written in both. A row here maps a leaf's answer to
+- * the {@link LeafJudgement} of its closed outcome, so the outcome and the kind of
+- * denial it earns are chosen together and nowhere else. A missing row is TS2741, an
++ * a closed outcome; `isHeld` is the one test both read. A missing row is TS2741, an
+  * extra one TS2353 and a row of the wrong shape TS2322, so a leaf cannot ship
+- * without saying what its answer decides. Every row returns a shared constant and
++ * without saying what its answer decides. Every row returns a string literal and
+  * allocates nothing. The table is annotated, not inferred, so its declaration names
+  * only the row signatures above and not the acted rows' own (private) type.
+  */
+ export const LEAF_VERDICTS: LeafVerdicts = {
+-  HasPermission: (leaf, subject) => judgementOf(binary(holdsPermission(subject, leaf))),
+-  HasRole: (leaf, subject) => judgementOf(binary(holdsRole(subject, leaf))),
+-  HasAttribute: (leaf, value, context) => judgementOf(judgeMatcher(leaf.matcher, value, context)),
+-  HasResourceAttribute: (leaf, value, context) =>
+-    judgementOf(judgeMatcher(leaf.matcher, value, context)),
+-  HasRelationship: (related) => judgementOf(related === "Related" ? "Held" : related),
+-  HasAction: (leaf, action) => judgementOf(binary(holdsAction(leaf, action))),
+-  HasActed: (answer) => judgementOf(ACTED_ROWS.HasActed(answer)),
+-  HasNotActed: (answer) => judgementOf(ACTED_ROWS.HasNotActed(answer)),
+-  HasCustom: (allowed) => judgementOf(binary(allowed)),
+-  HasSignature: (leaf, signatures) => judgementOf(signatureOutcomeOf(leaf, signatures)),
++  HasPermission: (leaf, subject) => binary(holdsPermission(subject, leaf)),
++  HasRole: (leaf, subject) => binary(holdsRole(subject, leaf)),
++  HasAttribute: (leaf, value, context) => judgeMatcher(leaf.matcher, value, context),
++  HasResourceAttribute: (leaf, value, context) => judgeMatcher(leaf.matcher, value, context),
++  HasRelationship: (related) => (related === "Related" ? "Held" : related),
++  HasAction: (leaf, action) => binary(holdsAction(leaf, action)),
++  HasActed: ACTED_ROWS.HasActed,
++  HasNotActed: ACTED_ROWS.HasNotActed,
++  HasCustom: binary,
++  HasSignature: signatureOutcomeOf,
++};
++
++/**
++ * Whether a leaf's answer leaves a Deny row's condition undetermined, stated once.
++ *
++ * A Deny row applies when its condition holds, and since ADR-QD-214 also when the
++ * condition could not be established, so the walk, `explain` and `toPredicate` each
++ * need to tell the two denials apart. This table is the one place that says which
++ * outcomes are the second kind: a relationship or history nobody could confirm
++ * (`Unknown`), and a comparison whose reference is absent (`ReferenceAbsent`) or
++ * whose value cannot be compared (`Incomparable`). The five rows that are also
++ * verdicts come from `Compare.ts`'s `VERDICT_UNDETERMINED`, the one statement of
++ * them, which a composite matcher reads too (ADR-QD-215).
++ *
++ * `ValueAbsent` and `NoneOnFile` are answers, not gaps: a missing attribute and
++ * "nothing on file" mean "the rule does not apply" (the owner rule of ADR-QD-214),
++ * so they read `false` here. A closed `Record`, so an outcome added to
++ * {@link LeafOutcome} is TS2741 until it says which kind it is; package-private,
++ * read through the walk and never restated.
++ */
++export const LEAF_UNDETERMINED: Record<LeafOutcome, boolean> = {
++  ...VERDICT_UNDETERMINED,
++  Unrelated: false,
++  Unknown: true,
++  Performed: false,
++  NotPerformed: false,
++  NoneOnFile: false,
++  NoneMatching: false,
+ };
+diff --git a/packages/core/src/Predicate.ts b/packages/core/src/Predicate.ts
+index 10ecdfbe..200c418d 100644
+--- a/packages/core/src/Predicate.ts
++++ b/packages/core/src/Predicate.ts
+@@ -32,8 +32,8 @@ import { askedOf, toPredicateSpan } from "./EvaluationSpan.ts";
+ import type { Matcher, MatcherContext, ValueRef } from "./Matcher.ts";
+ import { referencesResource } from "./Matcher.ts";
+ import { getByPath, ownValue } from "./Operand.ts";
+-import { LEAF_VERDICTS, absenceOf, errorOf } from "./LeafNeeds.ts";
+-import type { ActionAbsence, LeafJudgement, LeafOutcome } from "./LeafNeeds.ts";
++import { LEAF_UNDETERMINED, LEAF_VERDICTS, absenceOf, errorOf, isHeld } from "./LeafNeeds.ts";
++import type { ActionAbsence, LeafOutcome } from "./LeafNeeds.ts";
+ import { effectiveEffect, fieldsOf, foldPolicy, foldPolicyCases } from "./Policy.ts";
+ import { isAnyActedLeaf, readLeaf } from "./PortAccess.ts";
+ import type { AnyActedLeaf } from "./PortAccess.ts";
+@@ -80,11 +80,10 @@ export type Predicate =
+   | { readonly _tag: "Or"; readonly predicates: ReadonlyArray<Predicate> }
+   | { readonly _tag: "Negate"; readonly predicate: Predicate };
+ 
+-type True = Extract<Predicate, { readonly _tag: "True" }>;
+-type False = Extract<Predicate, { readonly _tag: "False" }>;
++const TRUE: Predicate = { _tag: "True" };
++const FALSE: Predicate = { _tag: "False" };
+ 
+-const TRUE: True = { _tag: "True" };
+-const FALSE: False = { _tag: "False" };
++const constant = (value: boolean): Predicate => (value ? TRUE : FALSE);
+ 
+ /**
+  * Conjunction, simplifying as it builds.
+@@ -131,48 +130,26 @@ const negate = (predicate: Predicate): Predicate => {
+  * a `Deny` row applies when its condition holds *or* cannot be established, while `Not`
+  * keeps a denial that could not be established undetermined, so it still denies
+  * (ADR-QD-215). `cannot` is a formula of its own and never a `False` constant that
+- * `negate` could turn into an allow. A leaf's judgement tag decides which pair it is,
+- * through `LEAF_JUDGED`, the one place an open answer becomes `{ holds: False, cannot: True }`.
+- * Private to this module and out of the barrel (AGENTS.md §9).
++ * `negate` could turn into an allow. Private to this module and out of the barrel
++ * (AGENTS.md §9).
+  */
+ interface Judged {
+   readonly holds: Predicate;
+   readonly cannot: Predicate;
+ }
+ 
+-/**
+- * A condition that was established, whether it held or not.
+- *
+- * What `LEAF_JUDGED` gives a held or a refused leaf; an open one is never built here,
+- * so no open answer can be folded as an established `False`.
+- */
+-const established = <H extends Predicate>(holds: H): { readonly holds: H; readonly cannot: False } => ({
+-  holds,
+-  cannot: FALSE,
+-});
++/** A condition that was established, whether it held or not. */
++const established = (holds: Predicate): Judged => ({ holds, cannot: FALSE });
++
++/** A leaf translation could not ask: it does not hold, and it cannot be established. */
++const UNDETERMINED: Judged = { holds: FALSE, cannot: TRUE };
+ 
+ /**
+- * What each kind of leaf judgement folds to, one entry per kind.
+- *
+- * A held leaf is the constant `True`, a refused one the constant `False`, and an
+- * undetermined one holds nowhere and cannot be established, so `Not` keeps it
+- * denying (ADR-QD-215). The undetermined entry's type is `{ holds: False; cannot: True }`,
+- * so folding an open answer as an established `False`, which `Not` would turn into an
+- * allow, does not compile. Indexed by the judgement's own tag, as `Walk.ts`'s trace
+- * table is (AGENTS.md section 5a).
++ * One leaf's answer: undetermined exactly when `LEAF_UNDETERMINED` says its outcome is, so
++ * the table `Walk.ts` reads stays the only statement of which outcomes those are.
+  */
+-const LEAF_JUDGED: {
+-  readonly Held: { readonly holds: True; readonly cannot: False };
+-  readonly Refused: { readonly holds: False; readonly cannot: False };
+-  readonly Undetermined: { readonly holds: False; readonly cannot: True };
+-} = {
+-  Held: established(TRUE),
+-  Refused: established(FALSE),
+-  Undetermined: { holds: FALSE, cannot: TRUE },
+-};
+-
+-/** One leaf's fold, from its judgement. */
+-const judged = (judgement: LeafJudgement<LeafOutcome>): Judged => LEAF_JUDGED[judgement._tag];
++const answered = (outcome: LeafOutcome): Judged =>
++  LEAF_UNDETERMINED[outcome] ? UNDETERMINED : established(constant(isHeld(outcome)));
+ 
+ /*
+  * Module-local bindings of `Compare.ts`'s verdicts and `Operand.ts`'s own-property
+@@ -402,8 +379,7 @@ type RunError = AttributeResolveError | DecisionHistoryUnavailable | MissingActi
+  * one — the refusal is `compile`'s output, not an arm `run` could reach.
+  */
+ type Plan =
+-  // A leaf the subject and the request settle: carries the fold of its judgement.
+-  | { readonly _tag: "Constant"; readonly judged: Judged }
++  | { readonly _tag: "Constant"; readonly value: boolean }
+   | { readonly _tag: "Column"; readonly judged: Judged }
+   | { readonly _tag: "AskAttribute"; readonly leaf: LeafOf["HasAttribute"] }
+   | { readonly _tag: "AskActed"; readonly leaf: AnyActedLeaf }
+@@ -492,16 +468,15 @@ const compileTree = (admitted: Admitted<"row">): Compiled => {
+    * because the arms close over the subject, the action and the matcher context.
+    */
+   const cases: PolicyCases<Compiled> = {
+-    HasRole: (p) => planned({ _tag: "Constant", judged: judged(LEAF_VERDICTS.HasRole(p, subject)) }),
++    HasRole: (p) => planned({ _tag: "Constant", value: isHeld(LEAF_VERDICTS.HasRole(p, subject)) }),
+ 
+-    HasPermission: (p) =>
+-      planned({ _tag: "Constant", judged: judged(LEAF_VERDICTS.HasPermission(p, subject)) }),
++    HasPermission: (p) => planned({ _tag: "Constant", value: isHeld(LEAF_VERDICTS.HasPermission(p, subject)) }),
+ 
+     HasAction: (p) => {
+       const absent = absenceOf(p, supplied);
+       return absent !== undefined
+         ? planned({ _tag: "NeedAction", absence: absent })
+-        : planned({ _tag: "Constant", judged: judged(LEAF_VERDICTS.HasAction(p, action)) });
++        : planned({ _tag: "Constant", value: isHeld(LEAF_VERDICTS.HasAction(p, action)) });
+     },
+ 
+     HasAttribute: (p) => {
+@@ -736,15 +711,15 @@ const run = (
+ ): Effect.Effect<Judged, RunError, AttributeResolver | DecisionHistory> =>
+   Match.value(plan).pipe(
+     Match.tagsExhaustive({
+-      Constant: (p) => Effect.succeed(p.judged),
++      Constant: (p) => Effect.succeed(established(constant(p.value))),
+       Column: (p) => Effect.succeed(p.judged),
+       AskAttribute: (p) =>
+         Effect.map(readLeaf("toPredicate", subject, p.leaf, undefined), (value) =>
+-          judged(LEAF_VERDICTS.HasAttribute(p.leaf, value, context)),
++          answered(LEAF_VERDICTS.HasAttribute(p.leaf, value, context)),
+         ),
+       AskActed: (p) =>
+         Effect.map(readLeaf("toPredicate", subject, p.leaf, undefined), (answer) =>
+-          judged(LEAF_VERDICTS[p.leaf._tag](answer)),
++          answered(LEAF_VERDICTS[p.leaf._tag](answer)),
+         ),
+       NeedAction: (p) => Effect.fail(errorOf(p.absence)),
+       // Suspended: building the child eagerly recursed natively once per `Not`
+diff --git a/packages/core/src/Walk.ts b/packages/core/src/Walk.ts
+index 910de17d..4f007d0d 100644
+--- a/packages/core/src/Walk.ts
++++ b/packages/core/src/Walk.ts
+@@ -21,14 +21,8 @@ import { PolicyTooDeep } from "./Errors.ts";
+ import type { VisibleFields } from "./FieldLattice.ts";
+ import { mergeFields } from "./FieldLattice.ts";
+ import type { Matcher, Verdict } from "./Matcher.ts";
+-import { LEAF_VERDICTS, absenceOf, errorOf } from "./LeafNeeds.ts";
+-import type {
+-  BinaryOutcome,
+-  HeldJudgement,
+-  LeafJudgement,
+-  LeafOutcome,
+-  RelationshipOutcome,
+-} from "./LeafNeeds.ts";
++import { LEAF_UNDETERMINED, LEAF_VERDICTS, absenceOf, errorOf, isHeld } from "./LeafNeeds.ts";
++import type { LeafOutcome, RelationshipOutcome } from "./LeafNeeds.ts";
+ import type { Obligation } from "./Obligation.ts";
+ import { unionObligations } from "./Obligation.ts";
+ import { ownValue } from "./Operand.ts";
+@@ -36,7 +30,7 @@ import { permissionKey } from "./Permission.ts";
+ import type { PortServices } from "./Ports.ts";
+ import { readLeaf } from "./PortAccess.ts";
+ import { effectiveEffect } from "./Policy.ts";
+-import type { LeafPolicy, Policy, Rule, RuleEffect } from "./Policy.ts";
++import type { Policy, Rule, RuleEffect } from "./Policy.ts";
+ import type { Resource } from "./Resource.ts";
+ import { resourceIdOf } from "./Resource.ts";
+ import { anyOfStopsAtAllow, rulesDecisiveEffect } from "./ShortCircuit.ts";
+@@ -68,25 +62,13 @@ const NO_RESOURCE: Resource = {};
+ /** Shared empty children array for leaf verdicts — mirrors `NO_OBLIGATIONS`. */
+ const NO_CHILDREN: ReadonlyArray<Trace> = [];
+ 
+-/** A trace that allows. */
+-type AllowingTrace = Trace & { readonly allowed: true };
+-
+-/** A denial of a condition that was established: it carries no mark. */
+-type EstablishedDenial = Trace & {
+-  readonly allowed: false;
+-  readonly undetermined?: undefined;
+-};
+-
+-/** A denial of a condition that could not be established: it carries the mark. */
+-type MarkedDenial = Trace & { readonly allowed: false; readonly undetermined: true };
+-
+ const allow = (
+   policyTag: Policy["_tag"],
+   fields: VisibleFields,
+   children: ReadonlyArray<Trace> = NO_CHILDREN,
+   label?: string,
+   obligations: ReadonlyArray<Obligation> = NO_OBLIGATIONS,
+-): AllowingTrace => ({
++): Trace => ({
+   policyTag,
+   label,
+   allowed: true,
+@@ -96,23 +78,8 @@ const allow = (
+   obligations,
+ });
+ 
+-/**
+- * The tags of the nodes that are not leaves.
+- *
+- * A composite node's denial may carry a mark from its children, so it is built by the deny
+- * family below; a leaf's denial is built only by `LEAF_TRACE`, which chooses the mark
+- * from the leaf's judgement.
+- */
+-type CompositeTag = Exclude<Policy["_tag"], LeafPolicy["_tag"]>;
+-
+-/**
+- * A denial of a composite node, unmarked: the shape every denial shares.
+- *
+- * Takes only a composite's tag, so a leaf's denial cannot be built here with or without
+- * its mark; that choice belongs to {@link LEAF_TRACE}.
+- */
+ const deny = (
+-  policyTag: CompositeTag,
++  policyTag: Policy["_tag"],
+   reason: string,
+   children: ReadonlyArray<Trace> = NO_CHILDREN,
+   label?: string,
+@@ -127,9 +94,9 @@ const deny = (
+   obligations: NO_OBLIGATIONS,
+ });
+ 
+-/** A composite's denial whose condition could not be established: {@link deny}'s shape plus the mark. */
++/** A denial whose condition could not be established: {@link deny}'s shape plus the mark. */
+ const denyMarked = (
+-  policyTag: CompositeTag,
++  policyTag: Policy["_tag"],
+   reason: string,
+   children: ReadonlyArray<Trace> = NO_CHILDREN,
+   label?: string,
+@@ -138,60 +105,15 @@ const denyMarked = (
+ /** A denial that wraps a denying child: marked exactly when that child's refusal was. */
+ const denyOver = (
+   child: Trace,
+-  policyTag: CompositeTag,
++  policyTag: Policy["_tag"],
+   reason: string,
+   children: ReadonlyArray<Trace>,
+ ): Trace =>
+   child.undetermined === true ? denyMarked(policyTag, reason, children) : deny(policyTag, reason, children);
+ 
+-/**
+- * The trace of a leaf, one entry per kind of judgement.
+- *
+- * A held leaf allows, a refused one is an established denial and an undetermined one
+- * is the same denial with the mark (ADR-QD-214). Indexed by the judgement's own tag,
+- * a tag this code wrote, so it needs no `Match` and no own-property read
+- * (AGENTS.md section 5a). A leaf's denial is built only here: a builder that took any
+- * tag and any mark would be a second way to build one.
+- */
+-const LEAF_TRACE: {
+-  readonly Held: (policyTag: LeafPolicy["_tag"], fields: VisibleFields) => AllowingTrace;
+-  readonly Refused: (policyTag: LeafPolicy["_tag"], reason: string) => EstablishedDenial;
+-  readonly Undetermined: (policyTag: LeafPolicy["_tag"], reason: string) => MarkedDenial;
+-} = {
+-  Held: (policyTag, fields) => allow(policyTag, fields),
+-  Refused: (policyTag, reason) => ({
+-    policyTag,
+-    label: undefined,
+-    allowed: false,
+-    reason,
+-    children: NO_CHILDREN,
+-    visibleFields: undefined,
+-    obligations: NO_OBLIGATIONS,
+-  }),
+-  Undetermined: (policyTag, reason) => ({
+-    ...LEAF_TRACE.Refused(policyTag, reason),
+-    undetermined: true,
+-  }),
+-};
+-
+-/** Whether a judgement denies, narrowing out the one that allows. */
+-const isDenial = <J extends LeafJudgement<LeafOutcome>>(
+-  judgement: J,
+-): judgement is Exclude<J, HeldJudgement> => judgement._tag !== "Held";
+-
+-/**
+- * A leaf's trace from its judgement: the allow, or the denial whose sentence the
+- * outcome earns, marked exactly when the judgement is undetermined.
+- */
+-const leafTrace = <J extends LeafJudgement<LeafOutcome>>(
+-  policyTag: LeafPolicy["_tag"],
+-  fields: VisibleFields,
+-  judgement: J,
+-  sentence: (outcome: Exclude<J, HeldJudgement>["outcome"]) => string,
+-): Trace =>
+-  isDenial(judgement)
+-    ? LEAF_TRACE[judgement._tag](policyTag, sentence(judgement.outcome))
+-    : LEAF_TRACE.Held(policyTag, fields);
++/** A leaf denial, marked exactly when the table says its outcome leaves the question open. */
++const denyFor = (policyTag: Policy["_tag"], outcome: LeafOutcome, reason: string): Trace =>
++  LEAF_UNDETERMINED[outcome] ? denyMarked(policyTag, reason) : deny(policyTag, reason);
+ 
+ /**
+  * Why an attribute policy refused, read from the matcher's `Verdict`.
+@@ -284,41 +206,12 @@ const evaluateActed = (
+   Effect.map(readLeaf("evaluate", subject, policy, resource), (answer) => {
+     // An `Unknown` answer is `Held` under neither row, so both polarities deny
+     // under an unwired port (ADR-QD-020).
+-    return leafTrace(
+-      policy._tag,
+-      policy.fields,
+-      LEAF_VERDICTS[policy._tag](answer),
+-      (outcome) => ACTED_DENIAL[outcome](subject, policy.event),
+-    );
++    const outcome = LEAF_VERDICTS[policy._tag](answer);
++    return isHeld(outcome)
++      ? allow(policy._tag, policy.fields)
++      : denyFor(policy._tag, outcome, ACTED_DENIAL[outcome](subject, policy.event));
+   });
+ 
+-/**
+- * The sentences of the three binary leaves, each keyed by the outcome that says why it denied.
+- *
+- * A binary leaf has one way to deny, `NotHeld`, and states it in a record keyed by the outcome
+- * all the same, so every leaf's sentence is chosen the same way.
+- */
+-const PERMISSION_DENIAL: Record<
+-  Exclude<BinaryOutcome, "Held">,
+-  (policy: Extract<Policy, { _tag: "HasPermission" }>) => string
+-> = {
+-  NotHeld: (policy) => `subject lacks permission '${permissionKey(policy.permission)}'`,
+-};
+-
+-const ROLE_DENIAL: Record<
+-  Exclude<BinaryOutcome, "Held">,
+-  (policy: Extract<Policy, { _tag: "HasRole" }>) => string
+-> = {
+-  NotHeld: (policy) => `subject lacks role '${policy.role}'`,
+-};
+-
+-const ACTION_DENIAL: Record<
+-  Exclude<BinaryOutcome, "Held">,
+-  (policy: Extract<Policy, { _tag: "HasAction" }>, action: string | undefined) => string
+-> = {
+-  NotHeld: (policy, action) => `action is '${action}', not '${policy.action}'`,
+-};
+-
+ /**
+  * The sentence each way a relationship leaf denies, keyed by the outcome that says which.
+  *
+@@ -368,19 +261,12 @@ const evaluateHasRelationship = (
+   resource: Resource | undefined,
+ ) => {
+   const resourceId = resourceIdOf(resource);
+-  return Effect.map(readLeaf("evaluate", subject, policy, resource), (related) =>
+-    leafTrace("HasRelationship", policy.fields, LEAF_VERDICTS.HasRelationship(related), (outcome) =>
+-      RELATIONSHIP_DENIAL[outcome](subject, policy, resourceId),
+-    ),
+-  );
+-};
+-
+-/** The sentence a custom leaf denies with, keyed by the outcome that says why. */
+-const CUSTOM_DENIAL: Record<
+-  Exclude<BinaryOutcome, "Held">,
+-  (policy: Extract<Policy, { _tag: "HasCustom" }>) => string
+-> = {
+-  NotHeld: (policy) => `custom predicate '${policy.name}' returned false`,
++  return Effect.map(readLeaf("evaluate", subject, policy, resource), (related) => {
++    const outcome = LEAF_VERDICTS.HasRelationship(related);
++    return isHeld(outcome)
++      ? allow("HasRelationship", policy.fields)
++      : denyFor("HasRelationship", outcome, RELATIONSHIP_DENIAL[outcome](subject, policy, resourceId));
++  });
+ };
+ 
+ /**
+@@ -393,9 +279,9 @@ const evaluateHasCustom = (
+   resource: Resource | undefined,
+ ) =>
+   Effect.map(readLeaf("evaluate", subject, policy, resource), (allowed) =>
+-    leafTrace("HasCustom", policy.fields, LEAF_VERDICTS.HasCustom(allowed), (outcome) =>
+-      CUSTOM_DENIAL[outcome](policy),
+-    ),
++    isHeld(LEAF_VERDICTS.HasCustom(allowed))
++      ? allow("HasCustom", policy.fields)
++      : deny("HasCustom", `custom predicate '${policy.name}' returned false`),
+   );
+ 
+ /**
+@@ -410,11 +296,12 @@ const evaluateHasSignature = (
+   subject: AuthSubject,
+   resource: Resource | undefined,
+ ) =>
+-  Effect.map(readLeaf("evaluate", subject, policy, resource), (signatures) =>
+-    leafTrace("HasSignature", policy.fields, LEAF_VERDICTS.HasSignature(policy, signatures), (outcome) =>
+-      SIGNATURE_DENIAL[outcome](subject, policy),
+-    ),
+-  );
++  Effect.map(readLeaf("evaluate", subject, policy, resource), (signatures) => {
++    const outcome = LEAF_VERDICTS.HasSignature(policy, signatures);
++    return isHeld(outcome)
++      ? allow("HasSignature", policy.fields)
++      : denyFor("HasSignature", outcome, SIGNATURE_DENIAL[outcome](subject, policy));
++  });
+ 
+ /**
+  * Dispatches a single policy node to its verdict, recursing into composites.
+@@ -457,22 +344,16 @@ export const evaluateNode = (
+   switch (policy._tag) {
+     case "HasPermission":
+       return Effect.succeed(
+-        leafTrace(
+-          "HasPermission",
+-          policy.fields,
+-          LEAF_VERDICTS.HasPermission(policy, subject),
+-          (outcome) => PERMISSION_DENIAL[outcome](policy),
+-        ),
++        isHeld(LEAF_VERDICTS.HasPermission(policy, subject))
++          ? allow("HasPermission", policy.fields)
++          : deny("HasPermission", `subject lacks permission '${permissionKey(policy.permission)}'`),
+       );
+ 
+     case "HasRole":
+       return Effect.succeed(
+-        leafTrace(
+-          "HasRole",
+-          policy.fields,
+-          LEAF_VERDICTS.HasRole(policy, subject),
+-          (outcome) => ROLE_DENIAL[outcome](policy),
+-        ),
++        isHeld(LEAF_VERDICTS.HasRole(policy, subject))
++          ? allow("HasRole", policy.fields)
++          : deny("HasRole", `subject lacks role '${policy.role}'`),
+       );
+ 
+     case "HasAttribute": {
+@@ -480,12 +361,14 @@ export const evaluateNode = (
+       if (absent !== undefined) return Effect.fail(errorOf(absent));
+       return Effect.map(readLeaf("evaluate", subject, policy, undefined), (value) => {
+         // One judgement gives both the decision and, on a denial, its reason.
+-        return leafTrace(
+-          "HasAttribute",
+-          policy.fields,
+-          LEAF_VERDICTS.HasAttribute(policy, value, matcherContext),
+-          (outcome) => attributeReason("subject", policy.attribute, outcome, policy.matcher),
+-        );
++        const verdict = LEAF_VERDICTS.HasAttribute(policy, value, matcherContext);
++        return isHeld(verdict)
++          ? allow("HasAttribute", policy.fields)
++          : denyFor(
++              "HasAttribute",
++              verdict,
++              attributeReason("subject", policy.attribute, verdict, policy.matcher),
++            );
+       });
+     }
+ 
+@@ -495,13 +378,15 @@ export const evaluateNode = (
+       // `absenceOf` has ruled out an absent resource; the `??` is the type's.
+       const row = resource ?? NO_RESOURCE;
+       const value = ownValue(row, policy.attribute);
++      const verdict = LEAF_VERDICTS.HasResourceAttribute(policy, value, matcherContext);
+       return Effect.succeed(
+-        leafTrace(
+-          "HasResourceAttribute",
+-          policy.fields,
+-          LEAF_VERDICTS.HasResourceAttribute(policy, value, matcherContext),
+-          (outcome) => attributeReason("resource", policy.attribute, outcome, policy.matcher),
+-        ),
++        isHeld(verdict)
++          ? allow("HasResourceAttribute", policy.fields)
++          : denyFor(
++              "HasResourceAttribute",
++              verdict,
++              attributeReason("resource", policy.attribute, verdict, policy.matcher),
++            ),
+       );
+     }
+ 
+@@ -512,12 +397,9 @@ export const evaluateNode = (
+       const absent = absenceOf(policy, supplied);
+       if (absent !== undefined) return Effect.fail(errorOf(absent));
+       return Effect.succeed(
+-        leafTrace(
+-          "HasAction",
+-          policy.fields,
+-          LEAF_VERDICTS.HasAction(policy, action),
+-          (outcome) => ACTION_DENIAL[outcome](policy, action),
+-        ),
++        isHeld(LEAF_VERDICTS.HasAction(policy, action))
++          ? allow("HasAction", policy.fields)
++          : deny("HasAction", `action is '${action}', not '${policy.action}'`),
+       );
+     }
+ 
