@@ -25,7 +25,7 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-02)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase QD-112 — The hydration planner returns seeds; it doesn't plant them
+**Current focus:** Phase 113 — One seed-admission rule, not two state machines
 
 ## Current Position
 
@@ -1798,6 +1798,7 @@ Last activity: 2026-12-02 — Phase QD-112 complete, transitioned to Phase 113
 - [Phase 109] Review (109-REVIEW-DISPOSITION.md): 0 critical; WR-01 fixed (7c6a6c20, README cadence); IN-01 (`questionsIntervalMillis` unbounded, as `diagnostics.intervalMillis` already is), IN-02 (`GatesFeed.ts` module doc omits the supplied-list precedence), IN-03 (gate 14 probe hoists `suppliedPolicy` to dodge a shadowed `read`) open.
 - [Phase 110] Review (110-REVIEW-DISPOSITION.md): 0 critical; WR-01 fixed (bc0135ce, the guarded-store-call gate counts every Effect timeout combinator); IN-01 (the changeset says "no span changes" though `qadi.audit.makeGuardedStoreCall` is a new construction-time span) and IN-02 (a 155-column line in AGENTS.md §6 and a ragged gate comment) open, info.
 - [Phase 111] Review: iteration 2 clean (0 critical, 0 warning); WR-01, IN-03, IN-04, IN-05 (spec) and iteration-2 IN-01 fixed as comment/spec text only; IN-02 (`Predicate.ts` comments call `LEAF_JUDGED` the one fold source though `columnJudged` folds by hand) left open, a source edit after the mutation close. Coverage compare judged on uncovered counts per file (decided autonomously 2026-12-02, 6ccc1efe). Bench gate pass, geomean +4.80%.
+- [Phase 112] Review: iteration 2 clean (0 critical, 0 warning); WR-01 (the RED test's open-nothing check holds by construction at the head) fixed as spec wording only, decided autonomously 2026-12-02 (amending a RED test needs the owner; the guard is the positive type pin on `Parameters<typeof planHydration>`); IN-01/IN-02 and iteration-2 IN-01 fixed. Mutation, coverage and surface equal to base.
 - [Phase 25] Review (25-REVIEW-DISPOSITION.md): WR-02/WR-03/WR-04 fixed (0a6872c6, df588d1a, bb1dddb8); WR-01 skipped (synchronous-settle race unreachable while `simulate` goes through `DecisionCache`; reopens if a fixture run becomes synchronous); IN-01 (`BaselineCard` blank sentence if `reading` undefined) and IN-02 (stale comments in `Simulator.test.tsx`) open, info. Visual preserve check confirmed by the user ("All good, continue").
 - [Phase 26] Review (26-REVIEW-DISPOSITION.md): WR-01 fixed (0e340791, comments cited planning-only IDs); IN-01 (`useDockSnapshot`/`useExplorerSnapshot`/`useHeldChoiceSnapshot` pass a constant `undefined` run to `useRunningStore`), IN-02 (`DevtoolsDock`'s `nothing` source duplicates the model default; comment names `useTimeline`) and IN-03 (stale "was DevtoolsDock l.N" titles and a 26-05 to-do in `DockModel.test.ts`) open, info. UI review 22/24; the `Activity` remount and pixels are a human check in a real browser.
 - [Phase 27] Review (27-REVIEW-DISPOSITION.md): WR-01..03 fixed (82895714, f304bbc0, a4be4995: ADR-037/043/046 and three `@qadi/core` comments still named `guardRoute` as live); IN-01 (`GuardRoute.ts` "the one the module accepts" now ambiguous) and IN-02 ("lost ARCH-57's probe" typo, moved verbatim) open, info. ROUTE-01/ROUTE-03 delivered by intent (CCR-QD-417). `scripts/spec-revise.mjs` drops its document argument when `--date` is omitted (always pass `--date`; script untouched). Pre-existing stale citation `v4-http-smoke.test.ts:106` (`registerApi`) and a `stryker.http.mjs` comment still place code in `PermissionRegistry.ts`.
@@ -1884,4 +1885,4 @@ Resume file: None
 
 
 
-- Discuss Phase 112 with /gsd-discuss-phase 112, then plan it with /gsd-plan-phase 112 (phases 112 to 114 run strictly in order)
+- Discuss Phase 113 with /gsd-discuss-phase 113, then plan it with /gsd-plan-phase 113 (phases 113 to 114 run strictly in order); first re-check ADR-QD-217's reset residual
