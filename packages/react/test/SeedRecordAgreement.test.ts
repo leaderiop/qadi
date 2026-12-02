@@ -911,7 +911,7 @@ describe("whether the registry's subject record alone decides every seed the per
     );
   }
 
-  it.live("the record with the current subject folded in agrees with the standing on every read of every scenario", () =>
+  it.live("the record with the current subject folded in and the standing disagree on exactly two reads, and the base gives two answers on two input tuples", () =>
     Effect.gen(function* () {
       const disagreeing: Array<string> = [];
       const outputs = new Map<string, Map<string, Array<string>>>();
