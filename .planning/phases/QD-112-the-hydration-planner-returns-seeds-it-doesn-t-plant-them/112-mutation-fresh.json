@@ -1,0 +1,160 @@
+{
+  "close_head": "41ddf7b3044a10fc3a09efe03011ce6ffa015c74",
+  "files": {
+    "packages/react/src/HydrationEngine.ts": {
+      "added": [
+        12,
+        13,
+        14,
+        15,
+        16,
+        18,
+        73,
+        569,
+        570,
+        571,
+        572,
+        574,
+        581,
+        582,
+        583,
+        592,
+        596,
+        619,
+        629,
+        657,
+        658,
+        659,
+        660,
+        667,
+        670,
+        694,
+        695,
+        696,
+        697,
+        698,
+        708,
+        709,
+        710,
+        715
+      ],
+      "mutants": [
+        {
+          "id": "107",
+          "status": "Killed",
+          "mutatorName": "BlockStatement",
+          "replacement": "{}",
+          "line": 592,
+          "text": "{ // The count rule — a refused payload is at least one drop — is the // `PayloadRefused` arm's, not this function's (INV-QD-045). const refuse = (reason: PayloadRefusalReason, entries: ReadonlyArray<unknown>): HydrationPlan => ({ seeds: [], events: [HydrateEvent.PayloadRefused({ reason, entries })], }); const visible: ReadonlyArray<unknown> = Predicate.isObject(payload) && Array.isArray(payload[\"entries\"]) ? payload[\"entries\"] : []; const envelope = decodeEnvelope(payload); if (Result.isFailure(envelope)) { return refuse(PAYLOAD_REASONS[envelope.failure._tag], visible); } const { subjectId, entries } = envelope.success; // `undefined` names an empty payload (EC-06), not a subject that failed to // match — there is nothing to seed and nothing to warn about, the same // fail-quiet outcome as a genuinely empty `entries`. A payload that lied — // `subjectId: undefined` alongside real `entries` — still gets no trust: // there is no subject here to check them against, so they are dropped the same // way a real mismatch drops them, just without asserting a wrong id that was // never named. if (subjectId === undefined) { return entries.length > 0 ? refuse(PAYLOAD_REASONS.SubjectCheck, entries) : { seeds: [], events: [] }; } // The whole payload is rejected on a subject mismatch, not entry by entry: the // id is a property of the payload, so one wrong id means the wrong page. The // entries are handed back whole; unlike the dehydrate side this discloses // nothing new — they are the caller's own argument, returned to them — so only // the *default* reporter withholds them. if (subjectId !== subject.id) return refuse(PAYLOAD_REASONS.SubjectCheck, entries); const seeds: Array<PlannedSeed> = []; const drops = entryBuckets(); for (const entry of entries) { const fields = decodeEntry(entry); // Checked before the policy: an entry malformed at this level — a string // where durationMillis belongs, an obligations value that isn't an array, a // disclosure of the wrong shape — is a different failure than a policy shape // this schema doesn't know, and warrants its own reason. if (Result.isFailure(fields)) { drops[entryDropReason(fields.failure, \"MalformedEntry\")].push(entry); continue; } const decoded = decodePolicy(fields.success.policy); // Collected rather than reported one at a time: a version skew makes *every* // entry of a shape undecodable, and one warning per entry would bury the // page's other output under a payload's worth of identical lines. if (Result.isFailure(decoded)) { drops[entryDropReason(decoded.failure, \"UndecodablePolicy\")].push(entry); continue; } if (!entryAgrees(fields.success, decoded.success)) { drops.MalformedEntry.push(entry); continue; } seeds.push([ { policy: decoded.success, resource: fields.success.resource }, rebuild(fields.success, subject.id), ]); } const events: ReadonlyArray<HydrateEvent> = [ ...dropEvents(drops, (reason, dropped) => HydrateEvent.EntriesDropped({ reason, entries: dropped }), ), HydrateEvent.Seeded({ count: seeds.length }), ]; return { seeds, events }; }"
+        },
+        {
+          "id": "110",
+          "status": "Killed",
+          "mutatorName": "ArrayDeclaration",
+          "replacement": "[\"Stryker was here\"]",
+          "line": 596,
+          "text": "[]"
+        },
+        {
+          "id": "130",
+          "status": "Killed",
+          "mutatorName": "ObjectLiteral",
+          "replacement": "{}",
+          "line": 619,
+          "text": "{ seeds: [], events: [] }"
+        },
+        {
+          "id": "132",
+          "status": "Killed",
+          "mutatorName": "ArrayDeclaration",
+          "replacement": "[\"Stryker was here\"]",
+          "line": 619,
+          "text": "[]"
+        },
+        {
+          "id": "131",
+          "status": "Killed",
+          "mutatorName": "ArrayDeclaration",
+          "replacement": "[\"Stryker was here\"]",
+          "line": 619,
+          "text": "[]"
+        },
+        {
+          "id": "136",
+          "status": "Killed",
+          "mutatorName": "ArrayDeclaration",
+          "replacement": "[\"Stryker was here\"]",
+          "line": 629,
+          "text": "[]"
+        },
+        {
+          "id": "154",
+          "status": "Killed",
+          "mutatorName": "ArrayDeclaration",
+          "replacement": "[]",
+          "line": 657,
+          "text": "[ { policy: decoded.success, resource: fields.success.resource }, rebuild(fields.success, subject.id), ]"
+        },
+        {
+          "id": "155",
+          "status": "Killed",
+          "mutatorName": "ObjectLiteral",
+          "replacement": "{}",
+          "line": 658,
+          "text": "{ policy: decoded.success, resource: fields.success.resource }"
+        },
+        {
+          "id": "160",
+          "status": "Killed",
+          "mutatorName": "ObjectLiteral",
+          "replacement": "{}",
+          "line": 670,
+          "text": "{ seeds, events }"
+        },
+        {
+          "id": "162",
+          "status": "Killed",
+          "mutatorName": "ArrowFunction",
+          "replacement": "() => undefined",
+          "line": 709,
+          "text": "([question, seed]) => seedFor(question).hold(seed)"
+        },
+        {
+          "id": "159",
+          "status": "Killed",
+          "mutatorName": "ObjectLiteral",
+          "replacement": "{}",
+          "line": 667,
+          "text": "{ count: seeds.length }"
+        }
+      ]
+    },
+    "packages/react/src/QadiAtoms.ts": {
+      "added": [
+        308,
+        311
+      ],
+      "mutants": [
+        {
+          "id": "199",
+          "status": "Killed",
+          "mutatorName": "ArrowFunction",
+          "replacement": "() => undefined",
+          "line": 311,
+          "text": "(question) => book.open(question).seed"
+        }
+      ]
+    },
+    "packages/react/src/SeededQuestion.ts": {
+      "added": [
+        73,
+        74,
+        75,
+        76,
+        77,
+        78
+      ],
+      "mutants": []
+    }
+  }
+}
