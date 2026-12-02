@@ -718,3 +718,7 @@ entries:
     file: "222-the-gates-feed-alone-owns-what-has-been-asked.md"
     title: "The gates feed alone owns what has been asked"
     status: "Accepted — amends ADR-QD-169, ADR-QD-192, ADR-QD-198 and ADR-QD-205"
+  - id: "ADR-QD-223"
+    file: "223-one-guarded-store-call-for-the-audit-sink.md"
+    title: "One guarded store call for the audit sink"
+    status: "Accepted — amends ADR-QD-126, ADR-QD-158 and ADR-QD-219"
