@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-226                                                       |
-> | Revision       | 1.0                                                                |
+> | Revision       | 1.1                                                                |
 > | Effective Date | 2026-12-02                                                         |
 > | Status         | Accepted — re-checks ADR-QD-217(c)                                 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.0 (2026-12-02): accepted (ARCH-151, CCR-QD-506)                  |
+> | Change History | 1.1 (2026-12-02): alternative (iii) names the three rows on the tuple (One x, -, x, false), not four (code review finding WR-04, CCR-QD-506)<br>1.0 (2026-12-02): accepted (ARCH-151, CCR-QD-506)                  |
 
 ---
 
@@ -112,10 +112,10 @@ first row's expectation flipped from "none" to "seed", that row failed and nothi
 - **(ii) Make the record see a `reset`.** It would need `onNodeAdded` or `onNodeRemoved`, the single public slots that belong to
   the host or to devtools and that ADR-QD-217's note on the registry's node slots already refused to take.
 - **(iii) Read a record of one id with an `undefined` subject as a departure.** It would close the first disagreeing row, but it
-  fails closed on the rows where the base serves the seed on the same tuple: "a question never read while its own subject was held,
-  and read after a reset with no subject written", "a subject given as a second initial value, never written before a reset, spends
-  nothing afterwards", "a question whose atom set never wrote reads the seed of the subject another atom set wrote", and "a seed
-  read through an atom set that never wrote, then a reset with no subject written". That is a behaviour change with its own owner
+  fails closed on the rows where the base serves the seed on the same tuple, `(One x, -, x, false)`: "a question never read while its
+  own subject was held, and read after a reset with no subject written", "a question whose atom set never wrote reads the seed of
+  the subject another atom set wrote", and "a seed read through an atom set that never wrote, then a reset with no subject
+  written" (both of its reads). That is a behaviour change with its own owner
   question, and it would not close the second disagreeing row, whose record is `None`.
 
 ## Consequences
