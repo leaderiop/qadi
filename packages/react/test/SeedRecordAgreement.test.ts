@@ -10,13 +10,15 @@
  * This file was written on the unchanged source, before any change to it. Part (a)
  * characterises: one scenario per row, each read a literal output and a literal count of
  * re-checks announced. Part (b) compares the source with one rule fixed in advance and written
- * out below, `admitModel`, replayed over every observation of every scenario. Every
- * expectation is a literal, written from the first run and never computed from the code under
- * test. A row that reads otherwise later is a behaviour change, not a stale literal.
+ * out below, `admitModel`, replayed over every observation that followed a build of the reading
+ * atom. Every expectation is a literal, written from the first run and never computed from the
+ * code under test. A row that reads otherwise later is a behaviour change, not a stale literal.
  *
  * An observation is one read of the question's atom by this file; the model is stepped once
- * per observation, not once per build of the atom (a subject change rebuilds it twice), so a
- * disagreement is sound and an agreement holds over these scenarios only.
+ * per such observation, not once per build of the atom (a subject change rebuilds it twice). A
+ * read after which the reading atom was not rebuilt answers from the previous build, so the
+ * base took no step and nothing is replayed. A disagreement is sound and an agreement holds
+ * over these scenarios only.
  */
 import {
   AttributeResolver,
@@ -180,6 +182,8 @@ interface Observation {
   readonly held: SubjectsHeld;
   readonly subjectId: SubjectId | undefined;
   readonly seededFor: SubjectId | undefined;
+  /** The subject of the seed the read served, read from the served value; undefined when it served none. */
+  readonly servedFor: SubjectId | undefined;
   readonly answered: boolean;
   /** Re-checks announced in this scenario so far. */
   readonly announced: number;
@@ -210,7 +214,7 @@ const makeRun = (): Run => {
       const result = registry.get(question.read);
       const rebuilt = question.builds() !== seenBuilds;
       seenBuilds = question.builds();
-      const served = AsyncResult.isSuccess(result) && isSeeded(result.value);
+      const servedSeed = AsyncResult.isSuccess(result) && isSeeded(result.value) ? result.value : undefined;
       const out = AsyncResult.isSuccess(result)
         ? isSeeded(result.value)
           ? `seed ${result.value.evaluationId}`
@@ -224,7 +228,8 @@ const makeRun = (): Run => {
         held: set.heldIn(registry),
         subjectId: registry.get(set.atom)?.id,
         seededFor,
-        answered: !served && !AsyncResult.isInitial(result),
+        servedFor: servedSeed?.subjectId,
+        answered: servedSeed === undefined && !AsyncResult.isInitial(result),
         announced: rechecks() - baseline,
         rebuilt,
       });
@@ -928,7 +933,7 @@ describe("whether the registry's subject record alone decides every seed the per
           (observation) =>
             observation.out.startsWith("seed ") &&
             observation.subjectId !== undefined &&
-            observation.subjectId !== observation.seededFor,
+            observation.subjectId !== observation.servedFor,
         ).length;
         const rows = replay(scenario.title, observations);
         const first = rows.find((row) => row.base !== row.model);
@@ -954,7 +959,8 @@ describe("whether the registry's subject record alone decides every seed the per
               .join(" | ")}`,
         )
         .sort();
-      // A seed is read only by its own subject: no read served one to a defined subject that is another.
+      // A seed is read only by its own subject: no read served a seed to a defined subject that is
+      // another, the seed's subject read from the served value and not from what a row typed.
       expect(servedToAnother).toBe(0);
       expect(disagreeing).toEqual([
         "a question read while its own subject was held, and read again after a reset with no subject written #1: (One x, -, x, false) base none/0 model seed/0",
