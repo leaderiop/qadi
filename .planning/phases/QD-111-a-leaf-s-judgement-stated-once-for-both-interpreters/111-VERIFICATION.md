@@ -1,6 +1,7 @@
 ---
 phase: QD-111-a-leaf-s-judgement-stated-once-for-both-interpreters
-verified: 2026-12-02T16:35:00Z
+verified: 2026-12-02T21:30:00Z
+re_verified: 2026-12-02
 status: passed
 score: 4/4 must-haves verified
 covered_files:
@@ -37,17 +38,26 @@ covered_files:
   - packages/core/test/LeafJudgement.characterisation.test.ts
   - packages/core/test/LeafNeeds.test.ts
   - packages/core/test/LeafNeeds.tst.ts
-covered_digest: "v4:sha256:0d30a3305fe7909dd518ee2dc3739ff6c2f1d2bcf50ef1dcefb37106a8faf9d3"
+covered_digest: "v4:sha256:0838cb6d9a86a9a8e795ac402176c839406e4632d5d39f6a57bd0bde868ee7ba"
 behavior_unverified: 0
 overrides_applied: 0
+re_verification:
+  previous_status: passed
+  previous_score: 4/4
+  trigger: "packages/core/src/Predicate.ts changed after the last verification (commit 4b0218f7, comment-only)"
+  gaps_closed:
+    - "IN-02 (review, Info): the LEAF_JUDGED comment overreached; closed by 4b0218f7"
+  gaps_remaining: []
+  regressions: []
 ---
 
 # Phase QD-111: A leaf's judgement, stated once for both interpreters. Verification Report
 
 **Phase Goal:** A leaf's judgement (held, not held, undetermined or error, with the undetermined bit) is decided in one step whose closed outcome carries the bit in its type, so `evaluate` and `toPredicate` only translate it and neither can drop the undetermined mark.
-**Verified:** 2026-12-02
+**Verified:** 2026-12-02 (initial), re-verified 2026-12-02
 **Status:** passed
-**Re-verification:** No, initial verification
+**Re-verified:** 2026-12-02 (re-verification after `4b0218f7`; the initial verification of the same day is preserved below)
+**Re-verification:** Yes, to cover a comment-only change to `Predicate.ts`
 
 ## Goal Achievement
 
@@ -93,6 +103,8 @@ Not applicable (no rendered data). The data flow from a port's answer to the dec
 
 | Behavior | Command | Result | Status |
 | -------- | ------- | ------ | ------ |
+| Re-verification, six leaf test files at HEAD | `pnpm exec vitest run --project core` on `Predicate`, `LeafJudgement.characterisation`, `LeafNeeds`, `LeafRowAgreement`, `UndeterminedDeny`, `LeafMatrix` | 6 files, 375 tests passed | PASS |
+| Re-verification, house style | `node scripts/check-house-style.mjs` | 684 files clean, 3 declared switches | PASS |
 | The golden, `LeafNeeds`, `LeafRowAgreement` and `UndeterminedDeny` tests | `pnpm vitest run` on the four files | 4 files, 247 tests passed | PASS |
 | Core and devtools model suites | `pnpm vitest run packages/core packages/devtools/test/model` | 5758 passed | PASS |
 | Typecheck, both graphs | `pnpm typecheck` | exit 0 | PASS |
@@ -118,15 +130,25 @@ SKIPPED. The phase declares no `probe-*.sh` scripts.
 
 No orphaned requirements: REQUIREMENTS.md maps LJUDG-01 to 04 to Phase 111 and every one is claimed by a plan. The checkboxes still read Pending only because `phase.complete` has not run.
 
+### Re-verification (2026-12-02, after `4b0218f7`)
+
+**Change.** `git show 4b0218f7` touches one file, `packages/core/src/Predicate.ts`, with 2 insertions and 0 deletions, both inside the `Judged` doc comment (lines 136 to 137). No code line, test or spec file changed. No commit has touched `packages/` since.
+
+**Comment accuracy.** The added text reads: "A column leaf is the exception: `toPredicate` folds it per row cell, so `columnJudged` builds its own `cannot` formula from the cell's comparisons (ADR-QD-224)." Checked against the file: `LEAF_JUDGED` (line 166) is indexed by `judgement._tag` through `judged` (line 177) and its open fold gives `{ holds: False, cannot: True }`; `columnJudged` (line 351) builds `cannot` itself (`presentWith(column, null)`, or `and([presentWith, negate(Gte), negate(Lt)])`), and is reached only from the `HasResourceAttribute` arm (line 532). ADR-QD-224 Rev 1.2 and decision 6 record the same exception. The comment is accurate.
+
+**Must-haves at HEAD.** `judgementOf` and `LEAF_JUDGEMENTS` are in `LeafNeeds.ts` (lines 363 and 378), and the `LEAF_VERDICTS` rows call `judgementOf`. `denyFor` and `LEAF_UNDETERMINED` are absent from `packages/*/src`. The leaf-matrix test files are the golden, `LeafMatrix`, `LeafNeeds`, `LeafRowAgreement` and `UndeterminedDeny`. ADR-QD-224 is present under `spec/decisions/`. All four truths still hold; none is affected by a comment change.
+
+**Re-run.** Before the run, no vitest or Stryker process of this repo was alive. `pnpm exec vitest run --project core` on `Predicate.test.ts`, `LeafJudgement.characterisation.test.ts`, `LeafNeeds.test.ts`, `LeafRowAgreement.test.ts`, `UndeterminedDeny.test.ts` and `LeafMatrix.test.ts`: 6 files, 375 tests passed. `node scripts/check-house-style.mjs`: 684 files clean, 3 declared switches. I did not re-run `pnpm typecheck`, mutation, coverage or bench: a comment cannot change any of them.
+
 ### Anti-Patterns Found
 
 | File | Line | Pattern | Severity | Impact |
 | ---- | ---- | ------- | -------- | ------ |
-| `packages/core/src/Predicate.ts` | ~135, ~146 | Comments call `LEAF_JUDGED` "the one place an open answer becomes `{ holds: False, cannot: True }`", but `columnJudged` hand-builds a `cannot` formula for `HasResourceAttribute` | Info (review IN-02, open) | None for the goal. See the judgement below. |
+| `packages/core/src/Predicate.ts` | 135 to 137 | Comment called `LEAF_JUDGED` "the one place an open answer becomes `{ holds: False, cannot: True }`" while `columnJudged` hand-builds a `cannot` formula for `HasResourceAttribute` (review IN-02) | Info, RESOLVED by `4b0218f7` | None. The comment now names the column leaf as the exception. |
 
 No `TBD`, `FIXME` or `XXX` debt markers were found in the modified source files.
 
-**Judgement on IN-02.** It does not affect the goal. `HasResourceAttribute`'s column fold lives outside `judgementOf` because `toPredicate` folds that leaf per row cell, not from one outcome. The exception is recorded in ADR-QD-224 Rev 1.2, BEH-QD-860 and INV-QD-455, and the golden pins each of its branches (`ReferenceAbsent`, `Incomparable`, `ValueAbsent`, plus the open and empty-row cases). `columnJudged` is not a path that drops the mark. It builds `cannot` explicitly, and that is held by tests. Only the comment wording overreaches. It is a one-line fix for later, not a gap.
+**Judgement on IN-02 (made at the initial verification, kept; the wording fix has since landed in `4b0218f7`).** It does not affect the goal. `HasResourceAttribute`'s column fold lives outside `judgementOf` because `toPredicate` folds that leaf per row cell, not from one outcome. The exception is recorded in ADR-QD-224 Rev 1.2, BEH-QD-860 and INV-QD-455, and the golden pins each of its branches (`ReferenceAbsent`, `Incomparable`, `ValueAbsent`, plus the open and empty-row cases). `columnJudged` is not a path that drops the mark. It builds `cannot` explicitly, and that is held by tests. Only the comment wording overreached, and that is now fixed.
 
 ### Human Verification Required
 
@@ -143,5 +165,5 @@ No gaps. The judgement step is in `LeafNeeds.ts`, the type carries the undetermi
 
 ---
 
-_Verified: 2026-12-02_
+_Verified: 2026-12-02 (initial); re-verified 2026-12-02_
 _Verifier: Claude (gsd-verifier)_
