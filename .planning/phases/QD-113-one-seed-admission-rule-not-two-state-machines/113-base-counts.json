@@ -1,0 +1,38 @@
+{
+  "phase_base": "92e75ba0f7ae6c7562e9bd09e8c6bddf5097784b",
+  "files": {
+    "packages/react/test/DecisionOutcome.test.ts": {
+      "passed": 19,
+      "failed": 0
+    },
+    "packages/react/test/QadiProvider.seed.test.tsx": {
+      "passed": 13,
+      "failed": 0
+    },
+    "packages/react/test/QadiProvider.subject.test.tsx": {
+      "passed": 3,
+      "failed": 0
+    },
+    "packages/react/test/RegistryOwner.test.ts": {
+      "passed": 25,
+      "failed": 0
+    },
+    "packages/react/test/SeedStanding.test.ts": {
+      "passed": 78,
+      "failed": 0
+    },
+    "packages/react/test/SeededQuestion.test.ts": {
+      "passed": 34,
+      "failed": 0
+    },
+    "packages/react/test/SubjectAtom.test.ts": {
+      "passed": 20,
+      "failed": 0
+    }
+  },
+  "total": {
+    "passed": 925,
+    "failed": 0,
+    "files": 51
+  }
+}
