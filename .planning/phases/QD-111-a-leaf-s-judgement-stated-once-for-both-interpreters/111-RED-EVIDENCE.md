@@ -761,3 +761,44 @@ surface-diff: equal, 954 exports over 10 entries
 
 `isHeld` and `LeafOutcome` are among the unchanged names. `packages/devtools/src/model/Remedies.ts` is unchanged since the base and
 `pnpm exec vitest run --project devtools packages/devtools/test/model/Remedies.test.ts` passes, 80 tests.
+
+## Plan 12: the bench close
+
+Run alone at HEAD `da4d2f2c`, the gate of `## Bench gate (fixed before any timing)` unchanged: `git log --format=%s 3de324ff..HEAD` over `packages/core/bench`, `111-analyze.mjs` and `111-ab.sh` prints nothing, so no bench file, analyzer or runner changed after the gate was fixed. The head is the candidate arm (label `head`),
+the reverse patch's tree the base arm (label `base`, the analyzer's reference), the labels the recorded invocation of plan 111-01 uses.
+
+Reverse patch: `git diff HEAD fbfd6b9c6dfebe159bbb679bec1acacdd2ce891f -- packages/core/src > 111-bench.patch`, `git apply --check` passes, sha256
+`83ecc16f65e0ab23335c6a0c8414079a5511b19799e8f6162fd85c9a36c5faa6`, `4 files changed, 140 insertions(+), 348 deletions(-)`.
+
+Run: `bash .planning/phases/QD-111-a-leaf-s-judgement-stated-once-for-both-interpreters/111-ab.sh .planning/phases/QD-111-a-leaf-s-judgement-stated-once-for-both-interpreters/111-bench.patch reports/111-bench-close 3 head base < /dev/null`
+(exit 0, `done.txt` "src restored to HEAD"), then `node .../111-analyze.mjs reports/111-bench-close base head < /dev/null`. After it
+`git status --porcelain --untracked-files=all -- packages` prints nothing. One run, no rerun.
+
+`meta.txt`: head `da4d2f2c24ceb361da24d147e35addc35119517b`, patch sha256 as above, head label `head`, patched label `base`, 3 rounds, node v26.13.0,
+cpu Apple M3 Pro, start 2026-12-02T14:35:29Z.
+
+Median of per-run minima per required workload (all `evaluate :: <name>`; base = patched arm, candidate = head), band = max(10%, base spread):
+
+| Workload | Base min (ns) | Candidate min (ns) | Delta | Base spread | Band | Verdict |
+| -------- | ------------- | ------------------ | ----- | ----------- | ---- | ------- |
+| leaf-heavy, matchers reference action and resource | 10417 | 11000 | 5.6% | 2.4% | 10.0% | ok |
+| leaf-heavy, matchers reference neither | 10459 | 11042 | 5.6% | 4.0% | 10.0% | ok |
+| scoped-heavy, resource-scoped port leaves, id present | 72334 | 79292 | 9.6% | 4.8% | 10.0% | ok |
+| scoped-heavy, Any-scoped port leaves | 61333 | 65375 | 6.6% | 6.2% | 10.0% | ok |
+| custom-heavy, HasCustom leaves | 44833 | 47792 | 6.6% | 5.0% | 10.0% | ok |
+| acted-heavy, both polarities, Resource and Any | 63084 | 68208 | 8.1% | 8.3% | 10.0% | ok |
+| translate, an attribute miss and 4 Any-scoped acted leaves | 41500 | 43500 | 4.8% | 8.9% | 10.0% | ok |
+| attribute-hit, HasAttribute leaves the subject carries | 15541 | 16542 | 6.4% | 7.0% | 10.0% | ok |
+
+Every required workload is inside its band, one (scoped-heavy, id present, 9.6%) within 0.4 points of it. The candidate arm is slower across the whole file
+(geomean of the per-workload minima +4.80%), which the gate's per-workload band tolerates and does not hide.
+
+Last five lines of `analysis.tsv`:
+
+```
+# workloads: 44
+# slower: 0
+# geomean_d_min_pct: 4.80
+# worst_d_min: 9.6 evaluate :: scoped-heavy — allOf of 8 resource-scoped port leaves, id present
+# gate: pass
+```
