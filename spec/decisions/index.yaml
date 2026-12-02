@@ -734,3 +734,7 @@ entries:
     file: "226-the-seeds-standing-and-the-registrys-subject-record-stay-two.md"
     title: "The seed's standing and the registry's subject record stay two"
     status: "Accepted — re-checks ADR-QD-217(c)"
+  - id: "ADR-QD-227"
+    file: "227-the-resource-scoped-read-stays-where-it-is.md"
+    title: "The resource-scoped read stays where it is"
+    status: "Accepted — re-checks ADR-QD-203 item 6 and ADR-QD-211; ADR-QD-189 and ADR-QD-134 stand"
