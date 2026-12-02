@@ -19,8 +19,8 @@ files_reviewed_list:
   - scripts/check-house-style.mjs
 findings:
   critical: 0
-  warning: 1
-  info: 1
+  warning: 0
+  info: 2
   total: 2
   necessity: 0
 status: issues_found
@@ -28,67 +28,54 @@ status: issues_found
 
 # Phase QD-110: Code Review Report
 
-**Reviewed:** 2026-12-02T00:00:00Z
+**Reviewed:** 2026-12-02
 **Depth:** standard
 **Files Reviewed:** 13
 **Status:** issues_found
 
 ## Summary
 
-I reviewed the diff against `49e3c804`. For `scripts/check-house-style.mjs` and `AGENTS.md` I covered only the hunks this phase added.
+This re-review covers the diff against `49e3c804`, after the WR-01 fix in `bc0135ce`. For `scripts/check-house-style.mjs` and `AGENTS.md` I read only the hunks this phase added.
 
-I found no correctness bug in the source. These checks all came out clean:
+**WR-01 is fixed, and the fix is complete.**
 
-- **Behaviour.** The refactor preserves the stage, then write, then commit ordering. The commit runs after the trail permit is released, because `trail.run` answers only after `withPermit` returns. Probe release still keys on the module-private `Admission`.
-- **Deadline.** The deadline sits inside `attempt`, so a timeout is counted as a failed attempt. A caller's interruption is not counted.
-- **Option order.** The deadline is checked first, then the breaker options. The trail's instance is built first, so the refusal order is unchanged.
-- **Permit shape.** `Admitted` carries only `attempt`. No other file in `packages/*` reads `.probe` or `.generation` on a permit.
-- **House rules.** In the new source there is no `as`, `!` or `any`, no `switch`, no Node built-in, and the namespace imports are correct. `Match.tagsExhaustive` is used for both the permit and the result.
-- **Automated checks.** `node scripts/check-house-style.mjs` reports clean. `vitest run --project audit` passes 898 of 898 tests. `tsc -p packages/audit/tsconfig.json --noEmit` and `oxlint packages/audit` report nothing.
-- **Gate counts.** The `[guarded-store-call]` counts (1 and 3) match the code. Comments and strings are blanked before counting, so the `"qadi.audit.makeCircuitBreaker"` span-name string is not counted.
-- **`NOT_CALLABLE_PIN_BUDGET` row.** The new `GuardedStoreCall.tst.ts` row matches the file: one negative pin, with a positive twin of the same form and subject.
+- **Token.** `GUARDED_STORE_CALL_TOKEN` is `/\bmakeCircuitBreaker\b|\btimeout(?:Option|OrElse)?\b/g` (`scripts/check-house-style.mjs`, the `GUARDED_STORE_CALL_TOKEN` const). The installed `effect/src/Effect.ts` exports exactly three timeout combinators (`timeout` at 8933, `timeoutOption` at 9053, `timeoutOrElse` at 9148), and the regex names all three.
+- **Case.** The match is case-sensitive, so `storeCallTimeout` and `resetTimeoutMs` do not match.
+- **Strings and comments.** `strip()` blanks them before counting. That keeps the `"qadi.audit.makeGuardedStoreCall"` span-name string and every doc comment out of the count.
+- **Counts.** The budget counts are still right: `CircuitBreaker.ts` 1, and `GuardedStoreCall.ts` 3 (the import at line 23, the call at line 75, `timeoutOrElse` at line 83). No other file in `packages/audit/src` holds a code token.
+- **Alias imports.** An import alias such as `import { timeoutOrElse as t }` still trips the gate, because the import line itself matches.
+- **Table.** AGENTS.md section 6's table matches the budget, and `[guarded-store-call-table]` checks this in both directions.
 
-**Known nit.** The doc comment at `AuditDecisionSinkLive.ts:88` ("The limit is `Effect.timeoutOrElse`'s, shared with core's `…TimingOut` ports") is not a finding.
+**Checks run.**
 
-- It is public option documentation describing the semantics the user gets: the call is interrupted at the deadline and waited for.
-- The comment is accurate, since `GuardedStoreCall.ts` still calls `timeoutOrElse`.
-- The budget gate blanks comments, so the comment cannot trip or satisfy `[guarded-store-call]`.
-- Rewording it would add churn without removing a defect.
+- `node scripts/check-house-style.mjs < /dev/null` is green: "682 file(s) clean (3 declared switch(es), 92 type-test file(s))".
+- `tsc --noEmit -p packages/audit/tsconfig.src.json` is clean.
+- The five phase test files pass: 120 of 120 tests, run with `vitest --root packages/audit`.
 
-## Warnings
+**Source changes.**
 
-### WR-01: `GUARDED_STORE_CALL_BUDGET` does not catch a second bound built from `Effect.timeout` or `Effect.timeoutOption`
+- **`GuardedStoreCall.ts`.** `Match.tagsExhaustive` is used, with no `as`, `!` or `any`. The deadline is checked before the breaker is built, so validation order is preserved. A deadline counts as a failed attempt because the bound is inside `attempt`. The probe bound equals the deadline.
+- **`AuditDecisionSinkLive.ts`.** Each port call is wrapped in `Effect.suspend`, so a synchronous throw from an adapter now lands in `Failed` and a shed call never reaches the store. Previously the call was built eagerly inside the permit's use callback. All three result matchers are module-scope `Match.type`.
+- **`CircuitBreaker.ts`.** The `Admission` split keeps `probe` and `generation` off the permit without changing behaviour. The refused path now carries a `generation`, but `probe` is false there, so the release guard is a no-op.
 
-**File:** `scripts/check-house-style.mjs:860`
-**Issue:** `GUARDED_STORE_CALL_TOKEN` is `/\bmakeCircuitBreaker\b|\btimeoutOrElse\b/g`. The rule's stated purpose is that "no caller ... puts its deadline outside the attempt" and that no second bound is placed on an audit store call. That purpose appears in the doc comment at line 833, in the AGENTS.md section 6 paragraph, and in INV-QD-453. `effect` also exports `Effect.timeout` and `Effect.timeoutOption` (`node_modules/effect/src/Effect.ts` lines 8933 and 9053), and neither matches the regex.
-
-Failure scenario:
-1. Someone adds `Effect.timeout(trailPort.write(entry), "5 seconds")` in `AuditDecisionSinkLive.ts`, or in a new `packages/audit/src` module.
-2. The gate stays green, because no budgeted token appears.
-3. That deadline sits outside `admitted.attempt` and carries its own probe bound.
-4. The deadline is not counted as a failed attempt by the breaker. This is the exact defect ADR-QD-126 and ADR-QD-223 exist to prevent.
-
-Today `packages/audit/src` has no such call, so nothing is broken yet. The rule is weaker than the invariant it claims to enforce.
-
-**Fix:** Widen the token so the whole timeout family is counted. Update the `GuardedStoreCall.ts` count to match, and adjust the AGENTS.md table, the budget comment and INV-QD-453's wording together.
-```js
-const GUARDED_STORE_CALL_TOKEN = /\bmakeCircuitBreaker\b|\btimeout(?:OrElse|Option|To|FailCause)?\b/g;
-```
-`GuardedStoreCall.ts` still counts 3 (the import, the call and `timeoutOrElse`), assuming nothing else in `packages/audit/src` uses a bare `timeout` word in code. Check that against the audit sources before landing, because `\btimeout\b` also matches an identifier named `timeout`. If it does, match `Effect.timeout*` explicitly instead.
+I found no bugs, security issues or house-rule violations. Two Info items remain.
 
 ## Info
 
-### IN-01: The changeset says "no span changes", but a new construction-time span is introduced
+### IN-01: Changeset says "no span changes", but a new construction-time span exists
 
 **File:** `.changeset/audit-one-guarded-store-call.md:5` (span declared at `packages/audit/src/GuardedStoreCall.ts:70`)
-**Issue:** `makeGuardedStoreCall` is `Effect.fn("qadi.audit.makeGuardedStoreCall")`. Building the sink layer now emits three new `qadi.audit.makeGuardedStoreCall` spans, one for the trail and two when staging is wired. Each is the parent of the existing `qadi.audit.makeCircuitBreaker` span. Per-record spans are unchanged: `run` opens none, and `withPermit` stays the one span per store call. The statement "No ... span changes" is therefore slightly inaccurate for a tracer that records layer construction.
+**Issue:** This is re-reported from the previous round because it still holds. `makeGuardedStoreCall` is `Effect.fn("qadi.audit.makeGuardedStoreCall")`. Building the sink layer now emits one such span for the trail and two more when staging is wired (stage and commit). Each is the parent of the existing `qadi.audit.makeCircuitBreaker` span. Per-record spans are unchanged. A consumer who snapshots layer-construction spans, for example a devtools or tracer test, will see three new span names while the changeset claims none.
+**Fix:** Reword the changeset's last sentence, for example: "No option, export, type or metric changes; per-record spans are unchanged, and layer construction adds a `qadi.audit.makeGuardedStoreCall` span around each breaker's construction." Alternatively, make `makeGuardedStoreCall` `Effect.fnUntraced`. Be aware that this one needs a new `UNTRACED_BUDGET` entry and a benchmark first, so rewording is the cheaper option.
 
-Nothing in `spec`, `packages` or `features` pins the construction-time span set, so no test is affected.
+### IN-02: The WR-01 edit left a 155-column line in AGENTS.md and a ragged comment in the gate
 
-**Fix:** Either reword the changeset to "no per-record span changes", or keep the name and accept the inaccuracy. Do not drop the name just to satisfy the changeset: AGENTS.md section 5 says every effectful function is `Effect.fn` and named when a span is wanted.
+**File:** `AGENTS.md:676` and `scripts/check-house-style.mjs` (the `GUARDED_STORE_CALL_BUDGET` doc comment, the line beginning "`timeoutOrElse`, which is every timeout combinator")
+**Issue:** The surrounding paragraph is hand-wrapped at about 90 columns (§17). The WR-01 edit replaced words mid-line without re-flowing, leaving a 155-column line. The comment that begins "Checked in both directions, with a names guard and a check that AGENTS.md section 6's table" has the same problem. There is no behavioural effect, and `oxfmt` is not a gate.
+**Fix:** Re-wrap both to about 90 columns.
 
 ---
 
-_Reviewed: 2026-12-02T00:00:00Z_
+_Reviewed: 2026-12-02_
 _Reviewer: Claude (gsd-code-reviewer)_
 _Depth: standard_
