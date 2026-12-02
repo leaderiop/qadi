@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-225                                                       |
-> | Revision       | 1.1                                                                |
+> | Revision       | 1.2                                                                |
 > | Effective Date | 2026-12-02                                                         |
 > | Status         | Accepted — amends ADR-QD-206, ADR-QD-149, ADR-QD-212, ADR-QD-039 and ADR-QD-078 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.1 (2026-12-02): the close's mutation, coverage and surface (CCR-QD-505)<br>1.0 (2026-12-02): accepted (ARCH-150, CCR-QD-505)                  |
+> | Change History | 1.2 (2026-12-02): a dated note: what HydrationPlanHasNoEffect.test.ts holds at the head (code review finding WR-01, CCR-QD-505)<br>1.1 (2026-12-02): the close's mutation, coverage and surface (CCR-QD-505)<br>1.0 (2026-12-02): accepted (ARCH-150, CCR-QD-505)                  |
 
 ---
 
@@ -155,8 +155,8 @@ delegates to it), [ADR-QD-099](./099-entry-points-are-a-closed-list.md) (the pla
 [ADR-QD-212](./212-five-small-facts-each-stated-once-where-it-is-read.md) (`HydrationSeedLookup` is declared beside `SeedSlot`) are
 amended only where they name the planner holding a seed or the lookup's two parameters.
 
-**Where each property is now asserted.** That planning has no effect: `HydrationPlanHasNoEffect.test.ts`, written on the phase
-base, red there for planning one payload twice and green after. What a plan holds: `HydrationPlan.test.ts`'s golden through its
+**Where each property is now asserted.** That planning has no effect: the planner's type, pinned in `HydrationEvent.tst.ts`, and the compile error
+any caller that passes a lookup would hit (see the note below for what `HydrationPlanHasNoEffect.test.ts` holds). What a plan holds: `HydrationPlan.test.ts`'s golden through its
 adapter alone, with its expected table byte for byte. What `hydrateWith` does: the conformance table and the engine tests,
 through a real atom set. The planner's parameters, the plan's seeds and the lookup's parameter are pinned by three positive type
 pins in `HydrationEvent.tst.ts`; no negative pin was added, so `NOT_CALLABLE_PIN_BUDGET` is unchanged.
@@ -203,6 +203,15 @@ surface-diff: equal, 954 exports over 10 entries
 `git diff 2f4110485f49d0d5493d19a3f66889867a4a753a -- packages/react/src/index.ts packages/react/package.json spec/overview.md
 packages/react/test/surface.test.ts` prints nothing. The measurement records are `112-mutation-base.json`, `112-mutation-close.json`,
 `112-coverage-base.json`, `112-coverage-close.json`, `112-surface-base.json` and `112-surface-close.json` in the phase directory.
+
+> **Note (2026-12-02, code review, finding WR-01).** "Where each property is now asserted" and the Consequences said
+> `HydrationPlanHasNoEffect.test.ts` pins that planning has no effect, red on the phase base and green after. It was red on the base,
+> where the planner took the lookup, so it is the evidence that the effect existed and is gone. At the head its runtime check pins that
+> two plans of one payload are equal. Its open-nothing and hold-nothing check holds by construction, because `planOf` no longer hands the
+> planner the book, so it passes for any planner. What stops a lookup from returning is the positive type pin on
+> `Parameters<typeof planHydration>` in `HydrationEvent.tst.ts`, together with the compile error any such caller would hit. The test is
+> not amended, because a regression test's expectation is the owner's to move and the change would add nothing the type pin does not
+> give. The decision is unchanged.
 
 ---
 
