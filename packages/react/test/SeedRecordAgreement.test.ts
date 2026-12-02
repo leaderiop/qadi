@@ -239,6 +239,8 @@ const makeRun = (): Run => {
 
 interface Scenario {
   readonly title: string;
+  /** The scenario waits for a real macrotask (the registry's removal of an unobserved reader, or a real turn), so it needs the real clock. */
+  readonly live?: true;
   /** Per observation: what the read returned, and the re-checks announced so far. */
   readonly expected: ReadonlyArray<readonly [string, number]>;
   readonly run: (run: Run) => Effect.Effect<void>;
@@ -264,6 +266,7 @@ const scenarios: ReadonlyArray<Scenario> = [
   },
   {
     title: "a seed is not read once its subject signs out, and not after a real turn either",
+    live: true,
     expected: [[SEED, 0], [NONE, 0], [NONE, 0]],
     run: (run) =>
       Effect.gen(function* () {
@@ -350,6 +353,7 @@ const scenarios: ReadonlyArray<Scenario> = [
   },
   {
     title: "a subject changed and changed back while nothing reads the question spends the seed",
+    live: true,
     expected: [[SEED, 0], [NONE, 0]],
     run: (run) =>
       Effect.gen(function* () {
@@ -367,6 +371,7 @@ const scenarios: ReadonlyArray<Scenario> = [
   },
   {
     title: "a sign-out and a return while nothing reads the question spend the seed",
+    live: true,
     expected: [[SEED, 0], [NONE, 0]],
     run: (run) =>
       Effect.gen(function* () {
@@ -384,6 +389,7 @@ const scenarios: ReadonlyArray<Scenario> = [
   },
   {
     title: "a fresh subject object with the seed's id, written while nothing reads the question, keeps the seed",
+    live: true,
     expected: [[SEED, 0], [SEED, 0]],
     run: (run) =>
       Effect.gen(function* () {
@@ -901,7 +907,7 @@ const replay = (title: string, observations: ReadonlyArray<Observation>): Readon
 
 describe("whether the registry's subject record alone decides every seed the per-question standing decides", () => {
   for (const scenario of scenarios) {
-    it.live(scenario.title, () =>
+    (scenario.live === true ? it.live : it.effect)(scenario.title, () =>
       Effect.gen(function* () {
         const observations = yield* observationsOf(scenario);
         expect(observations.map((observation) => [observation.out, observation.announced])).toEqual(
