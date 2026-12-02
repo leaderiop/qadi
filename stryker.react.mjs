@@ -36,8 +36,8 @@
  * here gives: `stryker.config.mjs` pins `vitest.dir` to `packages/core`, so a
  * mutant in this package would have no covering test there. The covering tests
  * are `packages/react/test/DecisionOutcome.test.ts`, `QuestionBook.test.ts`,
- * `HydrationEvent.test.ts`, `HydrationPlan.test.ts`, `HydrationConformance.test.ts`,
- * `HydrationEngine.test.ts`, `HydrationPayload.test.ts`, `SweepScheduler.test.ts`,
+ * `HydrationEvent.test.ts`, `HydrationPlan.test.ts`, `HydrationPlanHasNoEffect.test.ts`,
+ * `HydrationConformance.test.ts`, `HydrationEngine.test.ts`, `HydrationPayload.test.ts`, `SweepScheduler.test.ts`,
  * `RegistryLease.test.ts`, `RegistryOwner.test.ts` and `SeedStanding.test.ts` (no rendering, fast),
  * plus whatever else in the package reaches the module — `perTest` coverage analysis runs only those.
  *
