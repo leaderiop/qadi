@@ -337,3 +337,31 @@ AssertionError: expected { …(3) } to deeply equal { …(3) }
 ```
 
 The other failures (the one-entry `EntriesDropped` rows, and the five re-check rows, whose single planned seed the slice also dropped) are the same missing hold seen through other rows.
+
+## Plan 07: the type pins
+
+Source commit `6b515e63` (the test commit). Each scratch edited the expected type of one pin in `packages/react/test/HydrationEvent.tst.ts`, ran `pnpm test:tstyche < /dev/null` (both passes), and was reverted with `git checkout -- packages/react/test/HydrationEvent.tst.ts`; `git status --porcelain -- packages` printed nothing after the last revert. Before the scratches `pnpm test:tstyche` exited 0 in both passes (92 files, 512 tests passed, 2 skipped). With a scratch, each pass reports exactly one failed assertion (`Tests: 1 failed, 512 passed, 1 skipped` in pass 1; `1 failed, 511 passed, 2 skipped` in pass 2), the pin edited and no other. A scratch that left an import of the original pin unused first failed on that import's diagnostic instead of the pin, so e2 and e3 keep the import used with an exported alias in the scratch only; the failing lines below are the pins' own.
+
+### Scratch (e1)
+
+Edit: the planner pin's expected type became `[seedFor: HydrationSeedLookup, payload: unknown, subject: AuthSubject]`, the shape with a lookup parameter back. tstyche, at the pin's line 95:
+
+```
+Error: Type '[payload: unknown, subject: AuthSubject]' is not the same as type '[seedFor: HydrationSeedLookup, payload: unknown, subject: AuthSubject]'.
+```
+
+### Scratch (e2)
+
+Edit: the seeds pin's expected type became `InitialValues`, the old field's type. tstyche, at line 96:
+
+```
+Error: Type 'readonly PlannedSeed[]' is not the same as type 'InitialValues'.
+```
+
+### Scratch (e3)
+
+Edit: the lookup pin's expected type became `[policy: Policy, resource: Resource | undefined]`, the old parameters. tstyche, at line 97:
+
+```
+Error: Type '[question: AskedQuestion]' is not the same as type '[policy: Policy, resource: Readonly<Record<string, unknown>> | undefined]'.
+```
