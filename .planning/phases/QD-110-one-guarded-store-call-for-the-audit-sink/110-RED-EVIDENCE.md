@@ -290,3 +290,21 @@ Scratch on `packages/audit/src/GuardedStoreCall.ts` only: `probeBound: deadline`
 | `StoreCallOutcomes.characterisation.test.ts` | a claimed window of the commit breaker is kept for one deadline | `AssertionError: expected [ 'Written/CommitFailed', …(4) ] to deeply equal [ 'Written/CommitFailed', …(4) ]` | 480 |
 
 The not-aged-out rows and the no-deadline rows did not fail: a doubled bound only lengthens a window kept to the deadline, and `Duration.infinity` doubled is still infinity. The bound rows that discriminate this scratch are the three kept-one-deadline rows in each file, as the plan expects.
+
+## Plan 07: the type pin and the gate
+
+### The pin before its budget row
+
+With `packages/audit/test/GuardedStoreCall.tst.ts` written and no row for it, `node scripts/check-house-style.mjs < /dev/null` printed one violation, on the new file:
+
+`packages/audit/test/GuardedStoreCall.tst.ts  [not-callable-pin] 1 negative callable and 0 negative constructable pin(s); NOT_CALLABLE_PIN_BUDGET says none.`
+
+With the row in `NOT_CALLABLE_PIN_BUDGET` and the row in AGENTS.md section 6's type-pin table, house style printed `house-style: 682 file(s) clean` and `pnpm test:tstyche` passed in both passes (the tstyche tsconfig, then `tsconfig.test.json` with `floatingEffect` on): 91 files, the new one among them.
+
+### The pin under a scratch option type that admits a bound
+
+Scratch on `packages/audit/src/GuardedStoreCall.ts` only: `GuardedStoreCallOptions` gained `readonly probeBound?: Duration.Duration;`. `pnpm test:tstyche < /dev/null` exited 1, in the first pass and again in the second, with one failed file and the other 90 passing:
+
+`Error: Type is callable with the given argument.` at `./packages/audit/test/GuardedStoreCall.tst.ts:28:58`, in the test `a guarded store call takes no probe bound: its deadline is the bound`, on the line `expect<Params<typeof makeGuardedStoreCall>>().type.not.toBeCallableWith({`.
+
+Undone with `git checkout -- packages/audit/src/GuardedStoreCall.ts`; `git diff --quiet -- packages/audit/src` exited 0.

@@ -951,6 +951,7 @@ const MODULE_STATE_SCAN_TIMEOUT_MS = 120_000;
 const NOT_CALLABLE_PIN_BUDGET = {
   "packages/audit/test/AuditPortReply.tst.ts": { callable: 3, constructable: 0 },
   "packages/audit/test/AuditWriteOutcome.tst.ts": { callable: 3, constructable: 0 },
+  "packages/audit/test/GuardedStoreCall.tst.ts": { callable: 1, constructable: 0 },
   "packages/audit/test/Retention.tst.ts": { callable: 3, constructable: 0 },
   "packages/core/test/Decision.tst.ts": { callable: 0, constructable: 7 },
   "packages/core/test/DecisionCache.tst.ts": { callable: 3, constructable: 0 },
