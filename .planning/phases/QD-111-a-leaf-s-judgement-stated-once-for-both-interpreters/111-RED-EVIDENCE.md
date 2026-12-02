@@ -430,3 +430,229 @@ Commits, on top of `c4b22c10`:
 ### What did not move
 
 `git diff` from the phase base of `packages/core/src/index.ts`, `spec/overview.md` and `packages/core/src/PortAccess.ts` is empty: no export moved, so gate 13 and gate 14 have nothing new to probe (WX-03). `isHeld` stays exported by `LeafNeeds.ts` for the barrel and `@qadi/devtools`' `Remedies.ts`. A port failure and a `MissingResourceId` still leave `readLeaf`'s error channel untouched: the three arms are `Effect.map` over it.
+
+
+## Plan 07: the compile failures
+
+Each scratch is one edit of `packages/core/src`, run with `pnpm typecheck > reports/111-07-<letter>.txt 2>&1 < /dev/null` (every run exited 2), and undone with `git checkout -- <that file>`; `git status --porcelain -- packages` printed nothing after each.
+
+### Scratch (a)
+
+Edit: `Walk.ts`, `evaluateHasRelationship`: the `leafTrace(...)` result replaced by `deny("HasRelationship", "x")` (with `void related; void resourceId;` so the two bindings stay read). The leaf tag is not a `CompositeTag`. The second line is the unused `RELATIONSHIP_DENIAL` the edit leaves behind.
+
+Command: `pnpm typecheck` (exit 2).
+
+```text
+packages/core/src/Walk.ts(334,7): error TS6133: 'RELATIONSHIP_DENIAL' is declared but its value is never read.
+packages/core/src/Walk.ts(374,17): error TS2345: Argument of type '"HasRelationship"' is not assignable to parameter of type 'CompositeTag'.
+```
+
+Reverted: `git checkout -- packages/core/src/Walk.ts`.
+
+### Scratch (b)
+
+Edit: `Walk.ts`, `LEAF_TRACE`: `Undetermined` written as `(policyTag, reason) => LEAF_TRACE.Refused(policyTag, reason)`, so the marked entry returns the unmarked denial.
+
+Command: `pnpm typecheck` (exit 2).
+
+```text
+packages/core/src/Walk.ts(171,40): error TS2322: Type 'EstablishedDenial' is not assignable to type 'MarkedDenial'.
+  Type 'EstablishedDenial' is not assignable to type '{ readonly allowed: false; readonly undetermined: true; }'.
+    Types of property 'undetermined' are incompatible.
+      Type 'undefined' is not assignable to type 'true'.
+```
+
+Reverted: `git checkout -- packages/core/src/Walk.ts`.
+
+### Scratch (c)
+
+Edit: `Predicate.ts`, `LEAF_JUDGED`: `Undetermined` written as `established(FALSE)`, so an open leaf folds as an established `False`.
+
+Command: `pnpm typecheck` (exit 2).
+
+```text
+packages/core/src/Predicate.ts(171,3): error TS2322: Type '{ readonly holds: { readonly _tag: "False"; }; readonly cannot: { readonly _tag: "False"; }; }' is not assignable to type '{ readonly holds: { readonly _tag: "False"; }; readonly cannot: { readonly _tag: "True"; }; }'.
+  The types of 'cannot._tag' are incompatible between these types.
+    Type '"False"' is not assignable to type '"True"'.
+```
+
+Reverted: `git checkout -- packages/core/src/Predicate.ts`.
+
+### Scratch (d)
+
+Edit: `LeafNeeds.ts`, `LEAF_JUDGEMENTS`: `Unknown` written as `{ _tag: "Refused", outcome: "Unknown" }`, a gap filed as an answer.
+
+Command: `pnpm typecheck` (exit 2).
+
+```text
+packages/core/src/LeafNeeds.ts(366,14): error TS2322: Type '"Refused"' is not assignable to type '"Undetermined"'.
+```
+
+Reverted: `git checkout -- packages/core/src/LeafNeeds.ts`.
+
+### Scratch (e)
+
+Edit: `LeafNeeds.ts`, `LEAF_JUDGEMENTS`: `ValueAbsent` written as `{ _tag: "Undetermined", outcome: "ValueAbsent" }`, an answer filed as a gap.
+
+Command: `pnpm typecheck` (exit 2).
+
+```text
+packages/core/src/LeafNeeds.ts(362,18): error TS2322: Type '"Undetermined"' is not assignable to type '"Refused"'.
+```
+
+Reverted: `git checkout -- packages/core/src/LeafNeeds.ts`.
+
+### Scratch (f)
+
+Edit: `Walk.ts`, `LEAF_TRACE.Refused`: `undetermined: false` added to its literal, so the established denial carries the key.
+
+Command: `pnpm typecheck` (exit 2).
+
+```text
+packages/core/src/Walk.ts(170,5): error TS2322: Type 'false' is not assignable to type 'undefined'.
+```
+
+Reverted: `git checkout -- packages/core/src/Walk.ts`.
+
+### Pins seen failing
+
+Each pin of the test `a judgement's kind is decided by its outcome's type` in `packages/core/test/LeafNeeds.tst.ts`, with its expected type changed in the working copy, run as `pnpm test:tstyche > reports/111-07-pin<n>.txt 2>&1 < /dev/null` (every run exited 1 in pass 1 of 2, the file `fail`, every other file `pass`), and restored from a copy kept outside the repository; after the seventh the file's diff against `HEAD` was the added test and the import lines only. The failure tstyche printed, verbatim:
+
+#### Pin 1: `LeafJudgement<"ValueAbsent">` is `RefusedJudgement<"ValueAbsent">`
+
+Scratch: expected type written as `UndeterminedJudgement<"ValueAbsent">`.
+
+```text
+Error: Type 'RefusedJudgement<"ValueAbsent">' is not the same as type 'UndeterminedJudgement<"ValueAbsent">'.
+
+  144 | test("a judgement's kind is decided by its outcome's type", () => {
+  145 |   // An answer, not a gap: a missing value and an empty history say the rule does not apply.
+  146 |   expect<LeafJudgement<"ValueAbsent">>().type.toBe<UndeterminedJudgement<"ValueAbsent">>();
+      |                                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  147 |   expect<LeafJudgement<"NoneOnFile">>().type.toBe<RefusedJudgement<"NoneOnFile">>();
+  148 |   expect<LeafJudgement<"NotHeld">>().type.toBe<RefusedJudgement<"NotHeld">>();
+  149 |   // A gap, not an answer: an absent reference and an unconfirmed relationship or history.
+
+        at ./packages/core/test/LeafNeeds.tst.ts:146:52 ❭ a judgement's kind is decided by its outcome's type
+```
+
+Restored.
+
+#### Pin 2: `LeafJudgement<"NoneOnFile">` is `RefusedJudgement<"NoneOnFile">`
+
+Scratch: expected type written as `UndeterminedJudgement<"NoneOnFile">`.
+
+```text
+Error: Type 'RefusedJudgement<"NoneOnFile">' is not the same as type 'UndeterminedJudgement<"NoneOnFile">'.
+
+  145 |   // An answer, not a gap: a missing value and an empty history say the rule does not apply.
+  146 |   expect<LeafJudgement<"ValueAbsent">>().type.toBe<RefusedJudgement<"ValueAbsent">>();
+  147 |   expect<LeafJudgement<"NoneOnFile">>().type.toBe<UndeterminedJudgement<"NoneOnFile">>();
+      |                                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  148 |   expect<LeafJudgement<"NotHeld">>().type.toBe<RefusedJudgement<"NotHeld">>();
+  149 |   // A gap, not an answer: an absent reference and an unconfirmed relationship or history.
+  150 |   expect<LeafJudgement<"ReferenceAbsent">>().type.toBe<UndeterminedJudgement<"ReferenceAbsent">>();
+
+        at ./packages/core/test/LeafNeeds.tst.ts:147:51 ❭ a judgement's kind is decided by its outcome's type
+```
+
+Restored.
+
+#### Pin 3: `LeafJudgement<"NotHeld">` is `RefusedJudgement<"NotHeld">`
+
+Scratch: expected type written as `UndeterminedJudgement<"NotHeld">`.
+
+```text
+Error: Type 'RefusedJudgement<"NotHeld">' is not the same as type 'UndeterminedJudgement<"NotHeld">'.
+
+  146 |   expect<LeafJudgement<"ValueAbsent">>().type.toBe<RefusedJudgement<"ValueAbsent">>();
+  147 |   expect<LeafJudgement<"NoneOnFile">>().type.toBe<RefusedJudgement<"NoneOnFile">>();
+  148 |   expect<LeafJudgement<"NotHeld">>().type.toBe<UndeterminedJudgement<"NotHeld">>();
+      |                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  149 |   // A gap, not an answer: an absent reference and an unconfirmed relationship or history.
+  150 |   expect<LeafJudgement<"ReferenceAbsent">>().type.toBe<UndeterminedJudgement<"ReferenceAbsent">>();
+  151 |   expect<LeafJudgement<"Unknown">>().type.toBe<UndeterminedJudgement<"Unknown">>();
+
+        at ./packages/core/test/LeafNeeds.tst.ts:148:48 ❭ a judgement's kind is decided by its outcome's type
+```
+
+Restored.
+
+#### Pin 4: `LeafJudgement<"ReferenceAbsent">` is `UndeterminedJudgement<"ReferenceAbsent">`
+
+Scratch: expected type written as `RefusedJudgement<"ReferenceAbsent">`.
+
+```text
+Error: Type 'UndeterminedJudgement<"ReferenceAbsent">' is not the same as type 'RefusedJudgement<"ReferenceAbsent">'.
+
+  148 |   expect<LeafJudgement<"NotHeld">>().type.toBe<RefusedJudgement<"NotHeld">>();
+  149 |   // A gap, not an answer: an absent reference and an unconfirmed relationship or history.
+  150 |   expect<LeafJudgement<"ReferenceAbsent">>().type.toBe<RefusedJudgement<"ReferenceAbsent">>();
+      |                                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  151 |   expect<LeafJudgement<"Unknown">>().type.toBe<UndeterminedJudgement<"Unknown">>();
+  152 |   // A binary leaf cannot be marked undetermined.
+  153 |   expect<Extract<LeafJudgement<BinaryOutcome>, { readonly _tag: "Undetermined" }>>().type.toBe<never>();
+
+        at ./packages/core/test/LeafNeeds.tst.ts:150:56 ❭ a judgement's kind is decided by its outcome's type
+```
+
+Restored.
+
+#### Pin 5: `LeafJudgement<"Unknown">` is `UndeterminedJudgement<"Unknown">`
+
+Scratch: expected type written as `RefusedJudgement<"Unknown">`.
+
+```text
+Error: Type 'UndeterminedJudgement<"Unknown">' is not the same as type 'RefusedJudgement<"Unknown">'.
+
+  149 |   // A gap, not an answer: an absent reference and an unconfirmed relationship or history.
+  150 |   expect<LeafJudgement<"ReferenceAbsent">>().type.toBe<UndeterminedJudgement<"ReferenceAbsent">>();
+  151 |   expect<LeafJudgement<"Unknown">>().type.toBe<RefusedJudgement<"Unknown">>();
+      |                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  152 |   // A binary leaf cannot be marked undetermined.
+  153 |   expect<Extract<LeafJudgement<BinaryOutcome>, { readonly _tag: "Undetermined" }>>().type.toBe<never>();
+  154 |   // The table holds exactly one judgement of its own kind per outcome.
+
+        at ./packages/core/test/LeafNeeds.tst.ts:151:48 ❭ a judgement's kind is decided by its outcome's type
+```
+
+Restored.
+
+#### Pin 6: a binary leaf cannot be marked: `Extract<LeafJudgement<BinaryOutcome>, { readonly _tag: "Undetermined" }>` is `never`
+
+Scratch: the extracted tag written as `"Refused"` (a binary leaf can be refused, so the type is not `never`).
+
+```text
+Error: Type 'RefusedJudgement<"NotHeld">' is not the same as type 'never'.
+
+  151 |   expect<LeafJudgement<"Unknown">>().type.toBe<UndeterminedJudgement<"Unknown">>();
+  152 |   // A binary leaf cannot be marked undetermined.
+  153 |   expect<Extract<LeafJudgement<BinaryOutcome>, { readonly _tag: "Refused" }>>().type.toBe<never>();
+      |                                                                                           ~~~~~
+  154 |   // The table holds exactly one judgement of its own kind per outcome.
+  155 |   expect<typeof LEAF_JUDGEMENTS>().type.toBe<LeafJudgements>();
+  156 | });
+
+        at ./packages/core/test/LeafNeeds.tst.ts:153:91 ❭ a judgement's kind is decided by its outcome's type
+```
+
+Restored.
+
+#### Pin 7: `typeof LEAF_JUDGEMENTS` is `LeafJudgements`
+
+Scratch: expected type written as `LeafJudgements["Held"]`.
+
+```text
+Error: Type 'LeafJudgements' is not the same as type 'HeldJudgement'.
+
+  153 |   expect<Extract<LeafJudgement<BinaryOutcome>, { readonly _tag: "Undetermined" }>>().type.toBe<never>();
+  154 |   // The table holds exactly one judgement of its own kind per outcome.
+  155 |   expect<typeof LEAF_JUDGEMENTS>().type.toBe<LeafJudgements["Held"]>();
+      |                                              ~~~~~~~~~~~~~~~~~~~~~~
+  156 | });
+  157 | 
+
+        at ./packages/core/test/LeafNeeds.tst.ts:155:46 ❭ a judgement's kind is decided by its outcome's type
+```
+
+Restored.
