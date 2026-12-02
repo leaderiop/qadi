@@ -7,8 +7,9 @@
  * interpreter, with a check order that differed between leaves. The table below
  * says, per leaf, which input it reads itself and whether its matcher is asked what
  * it references; {@link absenceOf} applies one rule to a row, and {@link errorOf}
- * says which error each absence becomes. Package-private except `isHeld` and
- * `LeafOutcome`, which the barrel names (ADR-QD-099, ADR-QD-210), and stated as a
+ * says which error each absence becomes; {@link judgementOf} says what each answer
+ * means, for both interpreters. Package-private except `isHeld` and `LeafOutcome`,
+ * which the barrel names (ADR-QD-099, ADR-QD-210), and stated as a
  * table so that a leaf added to the policy is a compile error here until it has a
  * row (ADR-QD-163 applying ADR-QD-152, ARCH-97).
  *
@@ -288,10 +289,13 @@ export type LeafOutcome =
 /**
  * Whether an outcome holds: `Held`, and nothing else.
  *
- * The one test of a row's outcome that `evaluate` and `toPredicate` share, so no
- * other outcome (an `Unknown` answer included) can read as an allow in one and a
- * denial in the other. `Compare.ts`'s `holds` is the same test over `Verdict`
- * alone; its parameter cannot take the wider union.
+ * The held test of a single outcome that the barrel exports, which `@qadi/devtools`'
+ * `Remedies.ts` reads. Neither interpreter calls it: `evaluate` and `toPredicate` read
+ * a leaf's answer through {@link judgementOf}, whose tag `LEAF_TRACE` (`Walk.ts`) and
+ * `LEAF_JUDGED` (`Predicate.ts`) translate, so no other outcome (an `Unknown` answer
+ * included) can read as an allow in one and a denial in the other. Changing this
+ * function does not change what either interpreter decides. `Compare.ts`'s `holds` is
+ * the same test over `Verdict` alone; its parameter cannot take the wider union.
  */
 export const isHeld = (outcome: LeafOutcome): outcome is "Held" => outcome === "Held";
 
