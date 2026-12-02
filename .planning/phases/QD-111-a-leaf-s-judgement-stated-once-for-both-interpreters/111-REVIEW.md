@@ -2,6 +2,7 @@
 phase: QD-111-a-leaf-s-judgement-stated-once-for-both-interpreters
 reviewed: 2026-12-02T00:00:00Z
 depth: standard
+iteration: 2
 files_reviewed: 10
 files_reviewed_list:
   - .changeset/core-leaf-judgement-stated-once.md
@@ -16,100 +17,70 @@ files_reviewed_list:
   - packages/core/test/UndeterminedDeny.test.ts
 findings:
   critical: 0
-  warning: 1
-  info: 5
-  total: 6
-  necessity: 1
-status: issues_found
+  warning: 0
+  info: 2
+  total: 2
+  necessity: 0
+status: clean
 ---
 
-# Phase QD-111: Code Review Report
+# Phase QD-111: Code Review Report (iteration 2)
 
 **Reviewed:** 2026-12-02
 **Depth:** standard
 **Files Reviewed:** 10
-**Status:** issues_found
+**Status:** clean
 
 ## Summary
 
-I reviewed the diff against `fbfd6b9c` for the ten listed files. I read the characterisation golden in full. I read `LeafNeeds.ts`, `Compare.ts`, `Predicate.ts` and `Walk.ts` by their hunks plus the surrounding code.
+I re-reviewed the fixes in `git diff 2a365f62..HEAD`, which are comments and spec text only. No statement in `packages/*/src` changed and no test expectation changed. I checked each new claim against the source.
 
-I also ran the following checks, all clean:
+**Fix verification**
 
-- The four affected test files pass: 247 tests.
-- `tsc -p packages/core/tsconfig.json --noEmit` is clean.
-- `node scripts/check-house-style.mjs` is clean: 682 files, 3 declared switches.
+- **WR-01 (`isHeld` doc), resolved and truthful.** `git grep isHeld packages/*/src` finds the declaration (`LeafNeeds.ts:300`), the barrel line (`index.ts:273`) and four reads in `devtools/src/model/Remedies.ts` (`:184`, `:614`, `:644`, and a comment at `:88`). `Walk.ts` and `Predicate.ts` never call it. They read `judgementOf`: `LEAF_TRACE[judgement._tag]` (`Walk.ts:193`) and `LEAF_JUDGED[judgement._tag]` (`Predicate.ts:175`). The header clause about `judgementOf` is also accurate.
+- **IN-03 (`LeafRowAgreement.test.ts` header), resolved.** The `LEAF_VERDICTS` sentence is gone. The remaining claim that the readers use `signatureOutcomeOf` and `ACTED_ROWS` matches the file.
+- **IN-05 (BEH-QD-841), resolved and truthful.**
+  - `OpenVerdict = "ReferenceAbsent" | "Incomparable"` is at `Compare.ts:56`.
+  - `VERDICT_UNDETERMINED` is annotated by it (`:77`).
+  - `UndeterminedOutcome = OpenVerdict | "Unknown"` is at `LeafNeeds.ts:310`.
+  - `LeafJudgement<O>` keys its `Undetermined` arm on `UndeterminedOutcome`, and `LeafJudgements` is a closed mapped type. A hand-written `LEAF_JUDGEMENTS` row therefore cannot disagree with `OpenVerdict`.
+  - The statement that `Matcher.ts`'s composite arms are the one reader of `VERDICT_UNDETERMINED` holds: it is read only at `Matcher.ts:24` and `:641`.
+  - `LEAF_UNDETERMINED` is gone from the source. The test list entry that remains is the out-of-scope test half.
+- **IN-04 (the `HasResourceAttribute` exception), resolved, with two over-statements recorded below.**
+  - **Verified:** "nine of the ten in `toPredicate`" is right. `HasResourceAttribute` is the only leaf whose `Plan` arm is built from `columnJudged` (`Predicate.ts:530`). `HasRole`, `HasPermission` and `HasAction` use `judged(...)`, `HasAttribute` and the history leaves go through `judged(LEAF_VERDICTS...)` at `:743` and `:747`, and `refused` covers the rest.
+  - **Verified:** the three named golden rows exist (`LeafJudgement.characterisation.test.ts:414`, `:426`, `:407`) and each pins one `columnJudged` branch. `ReferenceAbsent` pins the `value === undefined` branch, `Incomparable` pins the range branch, and `ValueAbsent` pins the established branch.
+  - **Not verified:** the word "only" in the new text. See IN-01.
 
-I found no behavioural defect. I confirmed the following:
+**New defects.** The fixes introduced no code change, so none in source or tests.
 
-- **Open set unchanged.** `LEAF_JUDGEMENTS` has the same three open outcomes as the old `LEAF_UNDETERMINED`: `ReferenceAbsent`, `Incomparable` and `Unknown`. `ValueAbsent` and `NoneOnFile` stay refused. The `LeafJudgement<O>` type ties a hand-written entry to `OpenVerdict`, so a mismatched kind does not compile.
-- **Trace shape unchanged.** `LEAF_TRACE.Refused` builds the same shape as `deny`, with no `undetermined` key. `Undetermined` adds `undetermined: true`, as `denyMarked` did.
-- **Leaf denial path closed.** `deny`, `denyMarked` and `denyOver` take `CompositeTag` only, and no leaf-tag call site remains.
-- **No cast, `!` or `any`** in the changed source. `judgementOf` indexes the closed table with no cast.
-- **Shared constants are safe.** `Predicate.ts` now returns the shared `LEAF_JUDGED` constants where it used to allocate. Every consumer reads `.holds` and `.cannot` only, and nothing mutates or compares them by identity.
-- **No stale references to removed names** (`denyFor`, `LEAF_UNDETERMINED`, `answered`, `constant`, `UNDETERMINED`) in code or tests. `LEAF_UNDETERMINED` survives only as a string in one test, noted as IN-05.
-- **Three uncovered `??` fallbacks** (`Walk.ts:496`, `578`, `635`): not new and not a defect. See IN-01 for the judgement.
-
-The findings below are one stale doc claim on a public export and five low-severity items.
-
-## Warnings
-
-### WR-01: `isHeld`'s doc and the module header still say `evaluate` and `toPredicate` share it
-
-**File:** `packages/core/src/LeafNeeds.ts:288-296` (also the header at `:10-11`)
-**Issue:** The doc says `isHeld` is "the one test of a row's outcome that `evaluate` and `toPredicate` share, so no other outcome ... can read as an allow in one and a denial in the other". After this phase neither interpreter calls it. `git grep isHeld packages/*/src` finds only the declaration, the barrel line `index.ts:273` and `devtools/src/model/Remedies.ts`. `Walk.ts` and `Predicate.ts` now go through `leafTrace` and `judged`, which read the judgement's tag.
-
-The sentence is on a public export, so it is the text a consumer reads. It now states an invariant that no longer holds: the shared test is the judgement tag, not `isHeld`. It would also lead a maintainer to think a change to `isHeld` affects the interpreters. It does not.
-
-**Fix:** Rewrite the doc to what the function is now: the public test of a single outcome, used by `@qadi/devtools`. Point at `judgementOf` and `LEAF_JUDGEMENTS` as the step both interpreters read. Make the matching edit to the "Package-private except `isHeld` and `LeafOutcome`, which the barrel names" sentence in the header only if its reason has changed.
+**Missed items.** I re-scanned the phase diff for the ten files and found nothing the first iteration missed that is not already recorded as out of scope (IN-01, IN-02 and the test half of IN-05 from iteration 1 are not re-raised). Both findings below are about the wording of the IN-04 fix.
 
 ## Info
 
-### IN-01: Necessity: the three `??` fallbacks in `Walk.ts`
+### IN-01: The IN-04 text says "only" the golden rows hold the column fold in step, and that is not so
 
-**File:** `packages/core/src/Walk.ts:496`, `:578`, `:635`
-**Category:** necessity
-**Issue:** The reviewer was asked to judge these three fallbacks. They are impossible-state guards that rest on judgement, so this is Info.
+**File:** `spec/invariants.md` (INV-QD-455, the sentence beginning "The one leaf outside this is `HasResourceAttribute`"); `spec/behaviors/16-predicates.md` (BEH-QD-860's exception paragraph); ADR-QD-224's 2026-12-02 note ("the golden rows ... do")
+**Issue:** INV-QD-455 says "only the golden rows `HasResourceAttribute/ReferenceAbsent`, `/Incomparable` and `/ValueAbsent` hold it in step with `evaluate`". BEH-QD-860 and the ADR note word it the same way ("are what keep it there", "do"). Other tests pin the same agreement with `evaluate`, and `UndeterminedDeny.test.ts:232` is one of them:
 
-- **`:496`, `resource ?? NO_RESOURCE`.** `absenceOf` has already failed with `MissingResource` when `!supplied.resource` for an `own === "Resource"` leaf (`LeafNeeds.ts:232-234`). That makes the `undefined` arm unreachable at runtime.
-- **`:578` and `:635`, `child.reason ?? ...` and `trace.reason ?? ...`.** `evaluateNode` builds every denying trace through `deny`, `denyMarked` or `LEAF_TRACE.Refused`/`Undetermined`, and all of them require a `reason: string`. So the fallback sentence cannot occur on an evaluated trace.
+- It builds `P.denyWhen(P.hasResourceAttribute("level", M.gte(3)))`.
+- It compares `evaluatePredicate` over the translation against `decide` for levels 4, 1, `null`, `"3"` and a missing key.
+- `UndeterminedDeny.test.ts:1157` does the same under `Not`.
+- `Predicate.test.ts:1092` and `:1389` are the BEH-QD-127 row-by-row agreement properties.
 
-All three exist to satisfy a type. `Trace.reason` is `string | undefined` (`Decision.ts:48`) because a trace decoded from the wire may lack one, and `resource` is `Resource | undefined`. Removing a fallback needs a type change, and the house rules forbid the `!` and `as` that would otherwise be the shortcut.
+Failure scenario: a maintainer reading INV-QD-455 concludes the column fold has three guards and that those three rows are the whole safety net. If one of those rows is loosened, they would not know that other agreement tests would still catch a drift, or that the wording undersells the coverage. The claim is a normative statement that the repo's own tests contradict.
+**Fix:** Replace "only the golden rows ... hold it in step" with "the golden rows ... and the agreement tests (`UndeterminedDeny.test.ts`, BEH-QD-127) hold it in step". Make the matching edit in BEH-QD-860 and the ADR note. Revise `spec/invariants.md`, `spec/behaviors/16-predicates.md` and the ADR with `scripts/spec-revise.mjs`.
 
-They are not new and not wrong, and the phase did not touch them. Keep them.
-**Fix:** No change. If someone wants them gone, make the walk's internal trace type carry `reason: string` for a denial and take `resource: Resource` after the absence check.
+### IN-02: `Predicate.ts`'s own comments still describe `LEAF_JUDGED` as the only source of a fold
 
-### IN-02: `Plan` has two arms that are now identical
+**File:** `packages/core/src/Predicate.ts:135` (the `Judged` doc), `:146-148` (the `established` doc), `:338-349` (the `columnJudged` doc)
+**Issue:** IN-04 was fixed in `spec/`, the changeset and the ADR. The code comments stayed unqualified:
 
-**File:** `packages/core/src/Predicate.ts:406-407` and `:739-740`
-**Issue:** This phase changed `Constant` from `{ value: boolean }` to `{ judged: Judged }`. It now has the same shape as `Column`, and the two `run` arms are the same expression, `Effect.succeed(p.judged)`. `compileTree` builds `Constant` for a settled leaf and `Column` for a column leaf. After this change the distinction is a name only: nothing reads the tag differently, and `run` is the only consumer of either.
+- The `Judged` doc says "A leaf's judgement tag decides which pair it is, through `LEAF_JUDGED`".
+- The `established` doc says "What `LEAF_JUDGED` gives a held or a refused leaf".
+- `columnJudged` calls `established(leaf)` (`:350` and `:365`) and builds its own open pair at `:354`, and it never reads `judgementOf`.
 
-That is a duplicate arm and a duplicate union member. The comment added above `Constant` ("A leaf the subject and the request settle") describes a distinction `run` no longer makes.
-**Fix:** Merge them into one arm, for example `Settled`, built by the `HasRole`, `HasPermission`, `HasAction` and `HasResourceAttribute` cases and run as `Effect.succeed(p.judged)`. This is optional: both names are cheap, and the split documents where each fold came from.
-
-### IN-03: The `LeafRowAgreement.test.ts` header edit adds a claim the file does not satisfy
-
-**File:** `packages/core/test/LeafRowAgreement.test.ts:5-8`
-**Issue:** The phase rewrote the sentence to say "`LEAF_VERDICTS` is only how a reader turns the answer it got into a judgement (its outcome and its kind)". The file does not import `LEAF_VERDICTS`. A search for it finds only these header lines, and it was equally absent at the base. Its readers use `signatureOutcomeOf`, `ACTED_ROWS` and the port reads, which still return bare outcomes, not judgements. So the edited sentence is now false in a more specific way than before. The edit also pushed one comment line well past the hand-wrap width.
-**Fix:** Either delete the `LEAF_VERDICTS` sentence, or rewrite it to say what the readers actually use (`signatureOutcomeOf` and `ACTED_ROWS`, which answer an outcome). Revert the hunk if neither is wanted.
-
-### IN-04: `toPredicate` does not pass a column leaf through the one judgement step
-
-**File:** `packages/core/src/Predicate.ts:344-366` (`columnJudged`), with the claim in `.changeset/core-leaf-judgement-stated-once.md`
-**Issue:** The changeset says a leaf's answer "is now judged in one step that both `evaluate` and `toPredicate` translate", and "no leaf can drop it". That holds for nine of the ten leaves. `HasResourceAttribute` in `toPredicate` still derives its established/open split by hand in `columnJudged`. That function builds `{ holds: FALSE, cannot: presentWith(column, null) }` and the range formulas, mirroring `Compare.ts`'s verdicts in prose. It never reads `judgementOf` and bypasses `LEAF_JUDGED`. The compiler therefore does not enforce agreement between the two interpreters for this leaf.
-
-This is inherent: a column fold is a formula over rows, not a judgement on one value. It is not a defect of this phase. Only the golden rows and the row-agreement tests keep the two in step: `HasResourceAttribute/ReferenceAbsent`, `/Incomparable` and `/ValueAbsent` in `LeafJudgement.characterisation.test.ts`.
-**Fix:** No code change. Reword the changeset and ADR-QD-224 to "every leaf but a resource-attribute column", or add a comment on `columnJudged` saying it is the one fold outside `LEAF_JUDGED` and which golden rows pin it.
-
-### IN-05: The barrel test still lists a name that no longer exists, and the spec still describes the removed table
-
-**File:** `packages/core/test/LeafNeeds.test.ts:574`; `spec/behaviors/04-matchers.md:404`
-**Issue:** Two stale references to the removed table.
-
-- **Test.** `"LEAF_UNDETERMINED"` is in the list of names the barrel must not export. The name was deleted, so the entry checks nothing. It is harmless but misleading.
-- **Spec.** BEH-QD-841 says `VERDICT_UNDETERMINED` is "the one place" for which verdicts are open, "and the leaf's undetermined table spreads it". `LeafNeeds.ts` no longer spreads it: `LEAF_JUDGEMENTS` is hand-written and tied to `OpenVerdict` by type. `spec/` is normative (AGENTS.md section 11). The rest of the spec was updated in this phase (Rev 1.11), but this line was missed.
-
-**Fix:** Drop the `LEAF_UNDETERMINED` entry from the test list. Edit the spec sentence to: "`core`'s internal `Compare.ts` states which verdicts are open once, as `OpenVerdict`; `VERDICT_UNDETERMINED` and `LEAF_JUDGEMENTS` are both typed by it."
+Iteration 1's IN-04 offered "add a comment on `columnJudged` saying it is the one fold outside `LEAF_JUDGED`" as the code-side fix. A reader of `Predicate.ts` alone gets the unqualified claim. Failure scenario: a maintainer adds a column-comparison variant, trusts the `Judged` doc, and expects the compiler to reject an open answer folded as established `False`. For `columnJudged` it will not, because `{ holds: FALSE, cannot: presentWith(...) }` is written by hand.
+**Fix:** One sentence on `columnJudged`'s doc: "The one fold outside `LEAF_JUDGED`: a column is a per-row formula, so this mirrors `Compare.ts` by hand and the compiler does not hold it in step; the `HasResourceAttribute/*` golden rows and `UndeterminedDeny.test.ts` do (BEH-QD-860)". Say "which `LEAF_JUDGED` gives every other leaf" in the `established` doc. This is a comment-only edit, but any change in `packages/*/src` invalidates the mutation close, as the fix report noted for IN-02. Take it only if that cost is acceptable, or leave it with the spec text as the record.
 
 ---
 
