@@ -6,10 +6,10 @@ current_phase: 116
 current_phase_name: Core
 status: planning
 stopped_at: Phase 115 complete, ready to plan Phase 116
-last_updated: "2026-12-02T23:41:58.630Z"
+last_updated: "2026-12-02T23:42:38.912Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 115 complete, transitioned to Phase 116
-state_head: 38b6c5e17cba16a6b440b023c3ea79d13d02f09d
+state_head: 158fc0bb08c4e27a12d9a2296461616861bcbc1e
 progress:
   total_phases: 5
   completed_phases: 1
@@ -22,10 +22,10 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-02)
+See: .planning/PROJECT.md (updated 2026-12-03)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase 115 — Effect 4.2
+**Current focus:** Phase 116 — Core
 
 ## Current Position
 
@@ -1778,6 +1778,7 @@ Last activity: 2026-12-03 — Phase 115 complete, transitioned to Phase 116
 - [Phase QD-113]: 113-close.mjs implements Branch N's close checks only; the probe chose N
 - [Phase QD-114]: ADR-QD-227: the resource-scoped read is not gathered into ScopedLeaf.ts; recorded rejection, no code change; reopen on a fourth scoped port
 - [Phase QD-115]: Effect 4.2.0 enters through a --no-save lockfile move; dev catalog stays latest, peer stays ^4.0.0, new peerUi tilde catalog (~4.2.0) for effect/ui (unstable); CCR-QD-508
+- [Phase 115]: 115: the full gate's two hour-long runs are started by the orchestrator with run_in_background (a subagent cannot wait on them); a failure goes to a fresh executor — Subagents cannot reliably wait on a 30-60 minute background command; the orchestrator is re-invoked on exit
 
 ### Pending Todos
 
