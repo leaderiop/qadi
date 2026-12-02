@@ -245,6 +245,12 @@ The code was read at HEAD `4c550163`, after Phase 111's completion on `arch-wave
 
 ## Owner approvals needed (orchestrator asks once)
 
+**Owner answers, recorded 2026-12-02 (asked once by the orchestrator through AskUserQuestion):**
+
+- **OA-1, 2026-12-02:** "Approve (Recommended)". Approved: `HydrationConformance.test.ts` reads its seeds from the plan and drives `hydrateWith` through a real atom set; the `pair[1] === held[at]` identity check is removed. The fallback (a file-local recording lookup) is not taken.
+- **OA-2, 2026-12-02:** "Approve (Recommended)". Approved: the named `HydrationEngine.test.ts` tests and `HydrationSeedFields.test.ts`'s `seedsOf` read seeds from the plan and drive `hydrateWith` through a real atom set; the pair-atom identity checks and the pair-count check are removed. The fallback (file-local lookups) is not taken.
+- **OA-3, 2026-12-02:** "Retitle (Recommended)". Approved: the `HydrationPlan.test.ts` row is retitled "an entry's resource is planned with its policy" with its expected value unchanged, and the adapter's two lookup checks go. The fallback (keep the title) is not taken.
+
 These are not decided here. Each changes what an existing characterisation or regression test asserts, though no literal expected value changes. The planner plans the stated fallback unless the owner's approval is recorded before planning.
 
 - **OA-1: `HydrationConformance.test.ts`'s hydrate side reads its seeds from the plan and drives `hydrateWith` through a real atom set (D-18).** Recommended answer: **approve ("Read seeds from the plan; drive a real atom set")**.
