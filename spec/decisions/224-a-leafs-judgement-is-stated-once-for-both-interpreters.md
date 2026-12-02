@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-224                                                       |
-> | Revision       | 1.0                                                                |
+> | Revision       | 1.1                                                                |
 > | Effective Date | 2026-12-02                                                         |
-> | Status         | Accepted — amends ADR-QD-167, ADR-QD-210, ADR-QD-214 and ADR-QD-215 |
+> | Status         | Accepted — amends ADR-QD-163, ADR-QD-167, ADR-QD-210, ADR-QD-214 and ADR-QD-215 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.0 (2026-12-02): accepted (ARCH-149, CCR-QD-504)                  |
+> | Change History | 1.1 (2026-12-02): the close's mutation, coverage, surface and bench (CCR-QD-504)<br>1.0 (2026-12-02): accepted (ARCH-149, CCR-QD-504)                  |
 
 ---
 
@@ -158,13 +158,77 @@ Seven positive type pins in `LeafNeeds.tst.ts` hold the kind of each outcome fam
 [ADR-QD-215](./215-not-and-a-composite-matcher-keep-an-open-answer-open.md) each carry a dated amendment section and a
 revision; ADR-QD-073 and ADR-QD-077 are not edited.
 
-**The close's numbers** (mutation scores, coverage, the equal surface and the bench result) follow as Rev 1.1.
+### The close
+
+`SWITCH_BUDGET` and `UNTRACED_BUDGET` are unchanged: `evaluateNode` is still the one budgeted `switch` of the walk and the port reads are
+still `Effect.fn`, so the judgement tables add no dispatch the budgets would count.
+
+**Mutation** (`stryker.config.mjs`, the five files mutated together, exit 0, overall 98.34 at the base and 98.36 at the close). No file
+fell, so no static credit was claimed and no `s` applies: the scorer's compare passed on the raw scores. `Walk.ts`'s 15 open mutants are
+the same 15 mutants as at the base, keyed by mutator, replacement and mutated text, and no mutant is open on a line the phase added.
+
+| File | Base | Close | Credited | `s` |
+| ---- | ---- | ----- | -------- | --- |
+| `Walk.ts` | 95.73 | 95.83 | none | none |
+| `Predicate.ts` | 100 | 100 | none | none |
+| `LeafNeeds.ts` | 100 | 100 | none | none |
+| `PortAccess.ts` | 100 | 100 | none | none |
+| `Compare.ts` | 100 | 100 | none | none |
+
+**Coverage** (`packages/core`, 98 files, 4048 tests at the close; 3994 at the base). A file passes when each measure's uncovered count is
+at most the base's, which is how the close is judged: the 18 covered branches that left `Walk.ts` for `LeafNeeds.ts` shrank its
+denominator, so its percentage fell from 97.82 to 97.5 while the same three branches stay uncovered, the `??` fallbacks that no test can
+reach (a denied trace always carries a `reason`, and `absenceOf` rules an absent resource out). The core total's floor of 95 holds on all
+four measures.
+
+| File | Lines base / close | Branches base / close |
+| ---- | ------------------ | --------------------- |
+| `Walk.ts` | 100 / 100 | 97.82 (135 of 138) / 97.5 (117 of 120) |
+| `Predicate.ts` | 100 / 100 | 100 / 100 |
+| `LeafNeeds.ts` | 100 / 100 | 100 / 100 |
+| `PortAccess.ts` | 100 / 100 | 100 / 100 |
+| `Compare.ts` | 100 / 100 | 100 / 100 |
+| core total | 99.9 / 99.9 | 98.69 / 98.68 |
+
+**Surface**, after `pnpm build`, from `node scripts/surface-diff.mjs compare`:
+
+```text
+surface-diff: equal, 954 exports over 10 entries
+```
+
+**Bench** (`packages/core/bench/Evaluate.bench.ts`, `evaluate :: <workload>`): per workload the median of three per-run minima, three
+interleaved rounds, one bench alone on the host, the head as the candidate and the base made by applying the reverse patch
+`git diff HEAD fbfd6b9c -- packages/core/src` (sha256 `83ecc16f65e0ab23335c6a0c8414079a5511b19799e8f6162fd85c9a36c5faa6`). The band is the
+larger of 10% and the base arm's spread; a workload is slower only beyond it. The gate, the rounds, the workload set and the runner were
+fixed before the first timing and not changed after it.
+
+| Workload | Base (ns) | Candidate (ns) | Delta | Band | Verdict |
+| -------- | --------- | -------------- | ----- | ---- | ------- |
+| leaf-heavy, matchers reference action and resource | 10417 | 11000 | 5.6% | 10.0% | ok |
+| leaf-heavy, matchers reference neither | 10459 | 11042 | 5.6% | 10.0% | ok |
+| scoped-heavy, resource-scoped port leaves, id present | 72334 | 79292 | 9.6% | 10.0% | ok |
+| scoped-heavy, Any-scoped port leaves | 61333 | 65375 | 6.6% | 10.0% | ok |
+| custom-heavy, HasCustom leaves | 44833 | 47792 | 6.6% | 10.0% | ok |
+| acted-heavy, both polarities, Resource and Any | 63084 | 68208 | 8.1% | 10.0% | ok |
+| translate, an attribute miss and 4 Any-scoped acted leaves | 41500 | 43500 | 4.8% | 10.0% | ok |
+| attribute-hit, HasAttribute leaves the subject carries | 15541 | 16542 | 6.4% | 10.0% | ok |
+
+Over all 44 workloads none is slower and the geomean of the per-workload minima is +4.80%; the worst is the scoped-heavy id-present row
+at +9.6%, 0.4 points inside its band. Every required workload is a few percent slower in the candidate, which the band absorbs by
+rule and this record does not hide: the A/A base run on the unchanged tree showed noise of up to 8.2% on a single workload. The gate line:
+
+```text
+# gate: pass
+```
+
+The re-measure [ADR-QD-163](./163-what-a-leaf-needs-from-the-request-is-stated-once.md)'s Consequences asks of a change to the leaf arms is
+this bench; ADR-QD-163 carries the amendment that says so.
 
 ## Related
 
 - [ADR-QD-020](./020-decision-history-port.md), kept
 - [ADR-QD-073](./073-the-fnuntraced-exception-is-measured.md), kept
-- [ADR-QD-163](./163-what-a-leaf-needs-from-the-request-is-stated-once.md), kept (decisions 2 and 5 stand)
+- [ADR-QD-163](./163-what-a-leaf-needs-from-the-request-is-stated-once.md), amended (its re-measure clause is answered by the close's bench; decisions 2 and 5 stand)
 - [ADR-QD-167](./167-each-leafs-answer-becomes-a-verdict-in-one-row.md), amended
 - [ADR-QD-210](./210-the-signature-answer-goes-into-the-one-verdict-row.md), amended
 - [ADR-QD-214](./214-a-deny-rule-that-cannot-get-an-answer-refuses.md), amended
