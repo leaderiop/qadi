@@ -29,14 +29,14 @@ files_reviewed_list:
   - stryker.react.mjs
 findings:
   critical: 0
-  warning: 1
-  info: 2
-  total: 3
+  warning: 0
+  info: 1
+  total: 1
   necessity: 0
 status: issues_found
 ---
 
-# Phase QD-112: Code Review Report
+# Phase QD-112: Code Review Report (iteration 2)
 
 **Reviewed:** 2026-12-02
 **Depth:** standard
@@ -45,67 +45,59 @@ status: issues_found
 
 ## Summary
 
-The production change is correct. No blocker was found. I traced the four areas you listed.
+Re-review over `2f411048..HEAD`. The three iteration-1 findings are resolved. One new Info item comes from the IN-01 fix. No blocker or warning.
 
-1. `hydrateWith` (`HydrationEngine.ts:702-716`).
-   - It plans, then maps `plan.seeds` through `seedFor(question).hold(seed)`. Each planned seed is held exactly once, in plan order, and the returned array lines up one-to-one with `plan.seeds`.
-   - All holds finish before `emitHydrate`.
-   - `emitHydrate`'s reporter is wrapped by `reporterFor` -> `contain` (`DeveloperSignals.ts:453`), and a throwing reporter is announced and ignored. So a reporter cannot leave a seed unheld or lose the returned pairs.
-   - `planHydration(payload, subject)` takes no lookup. It does no `book.open`, no `hold`, no metric and no reporter call. `rebuild` only constructs `SeededAllow`/`SeededDeny` class instances, not atoms.
-   - Refused payloads go through `refuse()` with `seeds: []`. The no-subject-and-no-entries payload returns `{ seeds: [], events: [] }`. Both plan zero seeds.
-2. `QadiAtoms.hydrate` (`(question) => book.open(question).seed`).
-   - `book.open` (`QuestionBook.ts:145`) rebuilds its own key as `{ policy: question.policy, resource: question.resource }`. The plan's question is `{ policy, resource: fields.success.resource }`, which is the record the old lookup rebuilt.
-   - An absent resource and an `undefined` resource both give `resource: undefined`, so they cannot split one question.
-   - Structural keying through the `MutableHashMap` is unchanged. The book stores the question object it is handed, but that object has the same shape as before, so `asked()` is unchanged.
-3. House rules. No `as`, `!`, `any` or `switch` was added. Imports are `import type` and carry the `.ts` extension. No Node built-in was added.
-4. §13 seam budget. A token count over `HydrationEngine.ts` gives planDehydration x2, planHydration x2, emitDehydrate x2 and emitHydrate x2 = 8. `SeededQuestion.ts` stays at 2 and `HydrationEvent.ts` at 3.
-5. Spec claim that `hydrateWith`'s call is "the one call of a seed slot's `hold` in the package". `grep '\.hold('` over `packages/*/src` finds only `HydrationEngine.ts:709`, plus unrelated `DecisionStream.ts` (core) and `RegistryOwner`'s `owner.hold()`. The claim is true of the code.
-6. Stale references. No reference to `recordingLookup`, `planHydration(seedFor`, "a plan is not a read" or the old two-argument lookup remains outside the ADR's own history text. The ADR-212 lines that still quote `(policy, resource) => SeedSlot` are dated history and each is followed by the amendment.
+**1. Iteration-1 fixes.**
 
-The findings below are test and spec quality, not behaviour.
+- **WR-01 (c56143ad) is resolved, and the spec is now truthful.**
+  - `HydrationPlanHasNoEffect.test.ts` is unedited, as decided.
+  - `planOf(_book, payload)` still ignores its book (lines 29-30). Its first test therefore holds by construction, and the spec now says exactly that.
+  - BEH-QD-864 "Pinned by", the INV-QD-457 Enforcement paragraph, the ADR-QD-225 dated note and its "Where each property is now asserted" paragraph, and the traceability row at `spec/traceability.md:800` agree with each other.
+  - Each names the positive type pin on `Parameters<typeof planHydration>` as the guard, and calls the test evidence that the effect was red on the phase base.
+  - I grepped for leftover claims that the test is the guard (`planning one payload twice`, `a plan is not a read`, `recording`). ADR-QD-206, ADR-QD-149, ADR-QD-039, ADR-QD-078 and ADR-QD-212 carry no such claim.
+  - ADR-QD-225 decision 10 and BEH-QD-867 still call the hand-written lookup in this file "book-backed, mirroring the library's own line". That is true of `lookupOf` (lines 26-27).
+- **IN-01 (2ad84ae5) is resolved with one residue, see IN-01 below.**
+  - BEH-QD-865 no longer lists `[hydration-seam-calls]` as pinning the hold.
+  - Its "Pinned by" paragraph now says the gate pins the planner and emitter calls only, which matches INV-QD-458's Enforcement paragraph and `scripts/check-house-style.mjs`.
+- **IN-02 (6db876f6) is resolved, and the helper's semantics are preserved.**
+  - `MutableHashMap.set` (`effect/dist/MutableHashMap.js:351-369`) writes `self.backing.set(refKey, value)`, where `refKey` is the first-inserted equal key.
+  - A `Map` keeps a key's first position when the key is overwritten, so first-seen order and last-seed-wins both hold.
+  - `[...MutableHashMap.values(last)]` iterates the backing `Map`.
+  - The key `{ policy, resource }` is the same record `QuestionBook.ts` uses.
+  - The comparison in the caller (`run.asked` against `questions.map(projected)`) is unchanged. `projected` is still used at lines 441 and 464, so there is no dead code.
+  - Imports follow the house style (`import * as MutableHashMap from "effect/MutableHashMap"`).
 
-## Warnings
+**2. Regressions from the fixes.**
 
-### WR-01: The "planning opens no question and holds no seed" test cannot fail
+- Revisions are consistent.
+  - `node scripts/spec-revise.mjs --check` reports every Revision matches its newest Change History entry.
+  - The bumps are: BEH 1.41 to 1.43, invariants 1.273 to 1.274, ADR-QD-225 1.1 to 1.2, traceability 1.391 to 1.392, README 1.492 to 1.494.
+  - The README row names ADR-QD-225 Rev 1.2.
+- The ADR-QD-225 dated note matches how ADR-QD-224 Rev 1.2 was done.
+- Nothing disagrees with BEH-QD-803, ADR-QD-206 or the traceability rows for INV-QD-457/458 and BEH-QD-864/865.
 
-**File:** `packages/react/test/HydrationPlanHasNoEffect.test.ts:27-28, 55-61`
-**Issue:**
-- `planOf(_book, payload)` ignores its book argument: `planHydration(payload, alice)`.
-- The first test ("planning one payload twice opens no question and holds no seed") builds a `ledger()` book. It then asserts `{ asked: askedRecords(book), held }` equals `{ asked: [], held: [] }`.
-- The planner is never handed the book, so those two lists are empty for any implementation of `planHydration`.
-- The only live assertion is `deepStrictEqual(second, first)`, which checks plan equality and says nothing about effects.
-- The file header and BEH-QD-864/INV-QD-457 present this as the test that pins "a real question book whose seed slot records each hold stays empty". The ADR also says it is "red on the phase base, green after". That held only because the adapter then passed the lookup in.
-- Under the new signature the book assertion is a tautology, and the type pin is the only real guard.
-- The spec text "Pinned by ... a real question book ... stays empty" overstates what the test now shows.
+**3. Production source** (`HydrationEngine.ts`, `QadiAtoms.ts`, `SeededQuestion.ts`), re-read.
 
-**Fix:** Either of the following.
-- Reword the BEH-QD-864 and INV-QD-457 "Pinned by" and "Enforcement" lines and the test title. Say plainly that the signature (the positive type pin) is the guard and the test pins plan equality.
-- Make the test able to fail. Plan against an atom set or book that is observable by the planner's module, for example by planning inside a call that also installs a spy on the module-scope metric registry. Failing that, drop the `asked`/`held` assertion and keep `second` equals `first` under an honest title ("planning one payload twice returns equal plans").
+- No new defect.
+- `hydrateWith` holds every seed in plan order before `emitHydrate`.
+- `seedFor(question)` receives the same `{ policy, resource }` record `book.open` received before.
+- No `as`, `!`, `any`, `switch` or Node built-in was added.
+- The imports `Policy` and `Resource` in `SeededQuestion.ts` are still used (lines 163-164, 310-311).
 
 ## Info
 
-### IN-01: BEH-QD-865 and ADR-225 imply the hold-in-`hydrateWith` rule is gated; it is not
+### IN-01: BEH-QD-865's repaired sentence still says tests pin the hold's placement
 
-**File:** `spec/behaviors/19-hydration.md` (BEH-QD-865 prose and "Pinned by"); `spec/decisions/225-the-hydration-planner-returns-seeds-it-does-not-plant-them.md` (decision 4)
+**File:** `spec/behaviors/19-hydration.md:1707-1710`
 **Issue:**
-- BEH-QD-865 says the opening and holding is written in `hydrateWith`'s own body, "so 'the one place' is one function body and `[hydration-seam-calls]` reads it". It also lists `[hydration-seam-calls]` under "Pinned by".
-- The gate (`scripts/check-house-style.mjs:818-821, 2126-2142`) reads `hydrateWith`'s body only for `planHydration(` and `emitHydrate(`. It does not read `.hold(`.
-- A refactor moving the hold into a helper, or a second `.hold(` elsewhere in `packages/react/src`, passes the gate.
-- INV-QD-458's Enforcement paragraph is honest about this ("There is no rule on the text `.hold(`"). The BEH text is not, so the two documents disagree.
+- The IN-01 rewrite reads: "a hold moved into a helper passes the gate, and the hold-in-`hydrateWith` rule is pinned by the tests below".
+- The tests cannot catch that move. `HydrationPlanHasNoEffect.test.ts` and the conformance table observe behaviour: each seed held once, in plan order, before any report.
+- A refactor that moves `plan.seeds.map(...hold(seed))` into a module-scope helper called from `hydrateWith` passes the gate, as the sentence admits, and also passes every named test.
+- The same is true of a second `.hold(` caller elsewhere in `packages/react/src` that holds nothing observable.
+- So "written in `hydrateWith`'s own body, in no helper" and "the one call of a seed slot's `hold` in the package" (the REQUIREMENT block, ADR-QD-225 decision 4, INV-QD-458) are pinned by nothing but review and the planner's lookup-free signature.
+- INV-QD-458's Enforcement paragraph says this correctly: "There is no rule on the text `.hold(`: the type and the closure hold what it would restate". BEH-QD-865 still implies more.
 
-**Fix:** In BEH-QD-865, drop `[hydration-seam-calls]` from the hold claim's "Pinned by". Say it holds the planner and emitter calls only, and that "the one call of `hold`" is carried by the type and the closure scope plus `HydrationPlanHasNoEffect.test.ts`.
-
-### IN-02: `lastSeedPerQuestion` in the conformance test keys on the policy tag only
-
-**File:** `packages/react/test/HydrationConformance.test.ts:397-413`
-**Issue:**
-- `projected(question)` is `{ policyTag, resource }`.
-- `lastSeedPerQuestion` collapses by `JSON.stringify(projected(...))`. Two distinct policies with the same `_tag` (for example `HasRole admin` and `HasRole editor`) share one key here, but the book keeps them as two questions.
-- `JSON.stringify` is also key-order sensitive for a `resource`, while the book's structural equality is not.
-- Every current row uses the single policy `HasRole admin`, so it passes today. The first row that varies the policy body will fail on `run.asked` versus `questions`.
-- It fails rather than passes vacuously, but the failure would look like a library bug.
-
-**Fix:** Key the map with the book's own equality. For example, keep an array of `{ question, evaluationId }` and look up with `Equal.equals({ policy, resource }, …)`. Or assert in the helper that no two planned questions share a `policyTag` and `resource` but differ in `policy`.
+**Fix:** In `spec/behaviors/19-hydration.md` (through `scripts/spec-revise.mjs`), change the sentence to say the tests pin that each planned seed is held once, in plan order, before any report. The "one body, in no helper" placement is held by review, the planner's lookup-free signature, and the closure scope. Alternatively keep the wording and accept the overstatement, since it is Info only.
 
 ---
 
