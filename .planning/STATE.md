@@ -5,16 +5,16 @@ milestone_name: Arch Wave 18
 current_phase: 112
 current_phase_name: The hydration planner returns seeds; it doesn't plant them
 status: executing
-stopped_at: Completed 112-04-PLAN.md
-last_updated: "2026-12-02T16:55:40.776Z"
+stopped_at: Completed QD-112-05-PLAN.md
+last_updated: "2026-12-02T16:58:46.385Z"
 last_activity: 2026-12-02
 last_activity_desc: Phase QD-112 execution started
-state_head: 9d66e80f19efb11904ed17b19d6d3660301bfda6
+state_head: ff4e568fb933fcfb083c8c4fd74e43cd40c511eb
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 48
-  completed_plans: 41
+  completed_plans: 42
   percent: 50
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-02)
 ## Current Position
 
 Phase: QD-112 (The hydration planner returns seeds; it doesn't plant them) — EXECUTING
-Plan: 5 of 11
+Plan: 6 of 11
 Status: Executing Phase QD-112
 Last activity: 2026-12-02 — Phase QD-112 execution started
 
@@ -975,6 +975,7 @@ Last activity: 2026-12-02 — Phase QD-112 execution started
 | Phase QD-112 P02 | 10min | 2 tasks | 2 files |
 | Phase QD-112 P03 | 25min | 2 tasks | 2 files |
 | Phase QD-112 P04 | 20min | 2 tasks | 8 files |
+| Phase QD-112 P05 | 15min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -1749,6 +1750,7 @@ Last activity: 2026-12-02 — Phase QD-112 execution started
 - [Phase QD-112]: 112-02: fourth RED-file test is titled for what it checks (hydrateDecisions opens each verified entry's question), not 'only hydrateWith opens', since atoms.decision also opens questions
 - [Phase QD-112]: 112-03: the characterisation audit compares bytes (only wholly empty lines are left out) and collapses each admitted region to one marker; R6's planHydration( check applies once seedsOf has moved
 - [Phase QD-112]: 112-04: planHydration returns PlannedSeed pairs and takes no lookup; hydrateWith holds them in plan order before it emits; no pinned literal moved
+- [Phase QD-112]: 112-05: OA-1 taken; conformance hydrate side reads seeds from the plan and drives hydrateDecisions on a real atom set; recordingLookup left for plan 06
 
 ### Pending Todos
 
@@ -1860,8 +1862,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-02T16:55:40.707Z
-Stopped at: Completed 112-04-PLAN.md
+Last session: 2026-12-02T16:58:46.286Z
+Stopped at: Completed QD-112-05-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
