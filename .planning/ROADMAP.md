@@ -558,7 +558,7 @@ Order: the gates feed (109), the audit store call (110), the leaf judgement (111
 
 - [x] **Phase 109: The gates feed alone owns "what has been asked"** - The feed owns precedence, read state and cadence, so a dying diagnostics collector no longer blanks the Questions tab; `JoinSources`, `joinSourcesOf` and `QuestionsView.Unsampled` are deleted (ARCH-147, devtools; the one phase that changes what a user sees; the approved characterisation amendments change on purpose) (completed 2026-12-01)
 - [x] **Phase 110: One guarded store call for the audit sink** - A package-private module owns permit, deadline and probe bound with a closed `shed | failed | ok` result, held three times; the sink keeps only the order stage → write → commit and the probe-bound mismatch cannot be written (ARCH-148, audit) (completed 2026-12-02)
-- [ ] **Phase 111: A leaf's judgement, stated once for both interpreters** - One judgement step returns a closed outcome with its undetermined bit carried by the type, and the `evaluate` and `toPredicate` leaf arms only translate it (ARCH-149, core; opens with a golden over every leaf tag and outcome)
+- [x] **Phase 111: A leaf's judgement, stated once for both interpreters** - One judgement step returns a closed outcome with its undetermined bit carried by the type, and the `evaluate` and `toPredicate` leaf arms only translate it (ARCH-149, core; opens with a golden over every leaf tag and outcome) (completed 2026-12-02)
 - [ ] **Phase 112: The hydration planner returns seeds; it doesn't plant them** - `planHydration` takes no lookup and returns `[question, seed]` pairs beside its events, and `hydrateWith` is the one place that opens, holds and emits (ARCH-150, react; opens with a RED test)
 - [ ] **Phase 113: One seed-admission rule, not two state machines** - The registry's subject history alone decides whose seed it is and the per-question state shrinks to "answered yet", or the phase closes as a recorded decision after re-checking ADR-QD-217's reset residual (ARCH-151, react; opens with a probe)
 - [ ] **Phase 114: The resource-scoped read, gathered into ScopedLeaf** - `ScopedLeaf.ts` owns the live read, the fixture judgement, the `Any`/`Resource` choice and the scope predicate for the three scoped ports, or the phase closes as a recorded rejection (ARCH-152, core; speculative)
@@ -678,7 +678,7 @@ Plans:
   4. The leaf matrix is tested once against the judgement step, not twice through each interpreter; ADR-QD-224 records the phase, and the INV/BEH entries naming the per-arm order move with it (LJUDG-04).
 
 **Planning notes**: Plan 1 is the golden, green on the base, and the Stryker base of `Walk.ts`, `Predicate.ts`, `LeafNeeds.ts` and `PortAccess.ts`. Constraints that are findings: `evaluateNode` and the two matcher switches are the budgeted three (`SWITCH_BUDGET`), and the three untraced composite functions are the budgeted `Effect.fnUntraced` (`UNTRACED_BUDGET`); neither count moves. The absence check keeps its own place; the judgement step does not read it.
-**Plans**: 13/13 plans executed
+**Plans**: 13/13 plans complete
 
 Plans:
 - [x] 111-01 (W1): Record the phase base: the Stryker base of the five leaf-path files with the static credit, the coverage and surface bases, the base suites, and the bench gate fixed before any timing with its A/A run
@@ -772,7 +772,7 @@ Phases execute in numeric order: 109 → 110 → 111 → 112 → 113 → 114
 |-------|----------------|--------|-----------|
 | 109. The gates feed alone owns "what has been asked" | 12/12 | Complete    | 2026-12-01 |
 | 110. One guarded store call for the audit sink | 12/12 | Complete    | 2026-12-02 |
-| 111. A leaf's judgement, stated once for both interpreters | 13/13 | In Progress | - |
+| 111. A leaf's judgement, stated once for both interpreters | 13/13 | Complete    | 2026-12-02 |
 | 112. The hydration planner returns seeds; it doesn't plant them | 0/TBD | Not started | - |
 | 113. One seed-admission rule, not two state machines | 0/TBD | Not started | - |
 | 114. The resource-scoped read, gathered into ScopedLeaf | 0/TBD | Not started | - |

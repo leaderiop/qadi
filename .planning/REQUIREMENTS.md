@@ -23,10 +23,10 @@
 
 ### A leaf's judgement, stated once for both interpreters (Phase 111, ARCH-149, core)
 
-- [ ] **LJUDG-01**: A golden written on the phase base pins, for every leaf tag and every outcome (held, not held, undetermined, error), both `evaluate`'s decision and trace mark and `toPredicate`'s fold, green before and after.
-- [ ] **LJUDG-02**: One judgement step, homed in `LeafNeeds.ts` or `PortAccess.ts` (no new file, ADR-QD-167), returns a closed outcome together with its undetermined bit, carried by the type; the absence check stays separate (ADR-QD-163 D-2).
-- [ ] **LJUDG-03**: The `evaluate` and `toPredicate` leaf arms only translate that outcome; no arm chooses between `deny` and `denyFor`, so an arm that drops the undetermined mark fails to compile. `evaluateNode` stays the budgeted switch (`SWITCH_BUDGET` unchanged), the traced port reads stay `Effect.fn`, and ADR-QD-073 is untouched.
-- [ ] **LJUDG-04**: The leaf matrix is tested once against the judgement step, not twice through each interpreter. ADR-QD-224 records the phase; INV/BEH entries naming the per-arm order move with it.
+- [x] **LJUDG-01**: A golden written on the phase base pins, for every leaf tag and every outcome (held, not held, undetermined, error), both `evaluate`'s decision and trace mark and `toPredicate`'s fold, green before and after.
+- [x] **LJUDG-02**: One judgement step, homed in `LeafNeeds.ts` or `PortAccess.ts` (no new file, ADR-QD-167), returns a closed outcome together with its undetermined bit, carried by the type; the absence check stays separate (ADR-QD-163 D-2).
+- [x] **LJUDG-03**: The `evaluate` and `toPredicate` leaf arms only translate that outcome; no arm chooses between `deny` and `denyFor`, so an arm that drops the undetermined mark fails to compile. `evaluateNode` stays the budgeted switch (`SWITCH_BUDGET` unchanged), the traced port reads stay `Effect.fn`, and ADR-QD-073 is untouched.
+- [x] **LJUDG-04**: The leaf matrix is tested once against the judgement step, not twice through each interpreter. ADR-QD-224 records the phase; INV/BEH entries naming the per-arm order move with it.
 
 ### The hydration planner returns seeds; it doesn't plant them (Phase 112, ARCH-150, react)
 
@@ -97,10 +97,10 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | SCALL-02 | Phase 110 | Complete |
 | SCALL-03 | Phase 110 | Complete |
 | SCALL-04 | Phase 110 | Complete |
-| LJUDG-01 | Phase 111 | Pending |
-| LJUDG-02 | Phase 111 | Pending |
-| LJUDG-03 | Phase 111 | Pending |
-| LJUDG-04 | Phase 111 | Pending |
+| LJUDG-01 | Phase 111 | Complete |
+| LJUDG-02 | Phase 111 | Complete |
+| LJUDG-03 | Phase 111 | Complete |
+| LJUDG-04 | Phase 111 | Complete |
 | HSEED-01 | Phase 112 | Pending |
 | HSEED-02 | Phase 112 | Pending |
 | HSEED-03 | Phase 112 | Pending |
