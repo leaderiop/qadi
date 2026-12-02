@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-04                                    |
-> | Revision       | 1.11                                            |
+> | Revision       | 1.12                                            |
 > | Effective Date | 2026-10-07                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.11 (2026-12-02): BEH-QD-610 restated for the leaf judgement (ARCH-149, CCR-QD-504)<br>1.10 (2026-11-27): BEH-QD-841: a composite matcher carries out an answer it cannot get; BEH-QD-305's composite requirement amended (ADR-QD-215, CCR-QD-494)<br>1.9 (2026-11-18): BEH-QD-610 (ARCH-101, CCR-QD-445)<br>1.8 (2026-11-18): BEH-QD-601 added: a leaf's operand is an own-property read made in one module (ARCH-100, CCR-QD-444)<br>1.7 (2026-10-07): BEH-QD-304 gains `foldMatcherCases`, `MatcherCases`, `LeafMatcher` and `leafMatcherCases` — a wrapper arm receives its one child as `R` (ADR-QD-090 amendment, CCR-QD-190)<br>1.6 (2026-10-05): BEH-QD-027 corrected — `lt`'s value guard is load-bearing (`-Infinity < 3`), not cosmetic (CCR-QD-172); `inArray` denies an absent value; BEH-QD-028 lists `judgeMatcher` and `Verdict`; BEH-QD-305 added — comparison semantics have one owner (ADR-QD-091, CCR-QD-173)<br>1.5 (2026-10-04): BEH-QD-304 added (`foldMatcher`, `matcherDepth`) and `referencesAction`/`referencesResource` MUST be stack-safe (ADR-QD-090, CCR-QD-170)<br>1.4 (2026-09-08): `gte`/`lt` extended — both operands, not only the policy-authored bound, MUST be finite; the resolved value side was unguarded, so a `gte(...)` bound matched an `Infinity`-valued attribute regardless of the bound (issue #67, CCR-QD-116)<br>1.3 (2026-09-07): `Eq`/`Neq` corrected to deny on an absent operand on either side — `Neq` matched when a reference resolved to nothing, contradicting this document's own requirement; supersedes the "accepted as-is" call in commit `dab09bc`, which this document's Revision 1.2 never reflected (CCR-QD-112)<br>1.2 (2026-07-26): the `Dominates` matcher (CCR-QD-017)<br>1.1 (2026-07-26): `action()` value reference and `referencesAction` (CCR-QD-012)<br>1.0 (2026-07-25): Initial release (CCR-QD-001) |
+> | Change History | 1.12 (2026-12-02): BEH-QD-841 restated: the leaf's undetermined table no longer spreads VERDICT_UNDETERMINED; LEAF_JUDGEMENTS is typed by OpenVerdict (CCR-QD-504, review finding IN-05)<br>1.11 (2026-12-02): BEH-QD-610 restated for the leaf judgement (ARCH-149, CCR-QD-504)<br>1.10 (2026-11-27): BEH-QD-841: a composite matcher carries out an answer it cannot get; BEH-QD-305's composite requirement amended (ADR-QD-215, CCR-QD-494)<br>1.9 (2026-11-18): BEH-QD-610 (ARCH-101, CCR-QD-445)<br>1.8 (2026-11-18): BEH-QD-601 added: a leaf's operand is an own-property read made in one module (ARCH-100, CCR-QD-444)<br>1.7 (2026-10-07): BEH-QD-304 gains `foldMatcherCases`, `MatcherCases`, `LeafMatcher` and `leafMatcherCases` — a wrapper arm receives its one child as `R` (ADR-QD-090 amendment, CCR-QD-190)<br>1.6 (2026-10-05): BEH-QD-027 corrected — `lt`'s value guard is load-bearing (`-Infinity < 3`), not cosmetic (CCR-QD-172); `inArray` denies an absent value; BEH-QD-028 lists `judgeMatcher` and `Verdict`; BEH-QD-305 added — comparison semantics have one owner (ADR-QD-091, CCR-QD-173)<br>1.5 (2026-10-04): BEH-QD-304 added (`foldMatcher`, `matcherDepth`) and `referencesAction`/`referencesResource` MUST be stack-safe (ADR-QD-090, CCR-QD-170)<br>1.4 (2026-09-08): `gte`/`lt` extended — both operands, not only the policy-authored bound, MUST be finite; the resolved value side was unguarded, so a `gte(...)` bound matched an `Infinity`-valued attribute regardless of the bound (issue #67, CCR-QD-116)<br>1.3 (2026-09-07): `Eq`/`Neq` corrected to deny on an absent operand on either side — `Neq` matched when a reference resolved to nothing, contradicting this document's own requirement; supersedes the "accepted as-is" call in commit `dab09bc`, which this document's Revision 1.2 never reflected (CCR-QD-112)<br>1.2 (2026-07-26): the `Dominates` matcher (CCR-QD-017)<br>1.1 (2026-07-26): `action()` value reference and `referencesAction` (CCR-QD-012)<br>1.0 (2026-07-25): Initial release (CCR-QD-001) |
 
 ---
 
@@ -401,7 +401,7 @@ leaves meet the matcher. `Matcher.ts`'s `SWITCH_BUDGET` switches are untouched. 
 
 An inner `ReferenceAbsent` or `Incomparable` is a question the composite could not get answered, so it is
 the composite's verdict. Only those two are carried: `core`'s internal `Compare.ts` states which verdicts
-are open once, as `VERDICT_UNDETERMINED`, and the leaf's undetermined table spreads it.
+are open once, as the type `OpenVerdict`, and `VERDICT_UNDETERMINED` is annotated by it; `LEAF_JUDGEMENTS` (`LeafNeeds.ts`) is hand-written and typed by it through `UndeterminedOutcome`, so the two cannot disagree.
 
 ```
 REQUIREMENT: `FieldMatch(f, m)` MUST give `m`'s verdict on the field, with an
@@ -471,6 +471,11 @@ do not apply inside it. "The first in element order" makes the verdict, and with
 deterministic. A resource-side composite stays refused by `toPredicate`, unchanged. `judgeMatcher`'s
 `switch` is unchanged and no arm is added, so `SWITCH_BUDGET` holds. Pinned by `Matcher.test.ts` and
 `UndeterminedDeny.test.ts`.
+
+> **Note (2026-12-02, CCR-QD-504, review finding IN-05).** The second paragraph above once said the leaf's undetermined table
+> spreads `VERDICT_UNDETERMINED`. That table, `LEAF_UNDETERMINED`, is gone: `LEAF_JUDGEMENTS` replaced it and is written out by
+> hand, tied to `OpenVerdict` by type (`UndeterminedOutcome = OpenVerdict | "Unknown"`). `VERDICT_UNDETERMINED` keeps its name and
+> values, its annotation is literal-typed by `OpenVerdict`, and `Matcher.ts`'s composite arms are its one reader.
 
 ---
 
