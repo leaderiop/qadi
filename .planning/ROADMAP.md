@@ -780,10 +780,10 @@ Plans:
   4. Either way, ADR-QD-203 item 6, ADR-QD-211 and ADR-QD-189 are amended or cited as standing, and the CCR row names any reservation left unused (SCOPE-03).
 
 **Planning notes**: There is no code in plan 1: the discuss step takes the gather-or-reject decision first, and a recorded rejection ends the phase at its records plan. Constraints that are findings if gathered: AGENTS.md §5's traced port reads stay `Effect.fn` (ADR-QD-051 treats the spans as product observability); `ScopedLeaf.ts` must stay a leaf (`pnpm circular`); `requireResourceId` (ADR-QD-134) opens no span of its own and keeps that; ADR-QD-203 is benchmark-gated (v1.12 recorded it as "benchmark-gated, settled"), so reopening its item 6 is read against that gate and the plan states whether `pnpm bench` is run; the post-111 judgement step is read, not re-opened.
-**Plans**: 1 plan
+**Plans**: 1/1 plans executed
 
 Plans:
-- [ ] 114-01 (W1): the records of a recorded rejection: the phase base and the scoped-read ledger re-verified at it (with the stop condition), ADR-QD-227 with its index entry, traceability row and CCR-QD-507 (BEH-QD-873..877 and INV-QD-461..462 named unused), dated notes on ADR-QD-203, ADR-QD-211 and ADR-QD-189, and `pnpm check:pr` with gates 10 to 13 and `pnpm circular` quoted
+- [x] 114-01 (W1): the records of a recorded rejection: the phase base and the scoped-read ledger re-verified at it (with the stop condition), ADR-QD-227 with its index entry, traceability row and CCR-QD-507 (BEH-QD-873..877 and INV-QD-461..462 named unused), dated notes on ADR-QD-203, ADR-QD-211 and ADR-QD-189, and `pnpm check:pr` with gates 10 to 13 and `pnpm circular` quoted
 
 **UI hint**: no
 
@@ -799,4 +799,4 @@ Phases execute in numeric order: 109 → 110 → 111 → 112 → 113 → 114
 | 111. A leaf's judgement, stated once for both interpreters | 13/13 | Complete    | 2026-12-02 |
 | 112. The hydration planner returns seeds; it doesn't plant them | 11/11 | Complete    | 2026-12-02 |
 | 113. One seed-admission rule, not two state machines | 6/6 | Complete    | 2026-12-02 |
-| 114. The resource-scoped read, gathered into ScopedLeaf | 0/TBD | Not started | - |
+| 114. The resource-scoped read, gathered into ScopedLeaf | 1/1 | In Progress | - |

@@ -5,16 +5,16 @@ milestone_name: Arch Wave 18
 current_phase: 114
 current_phase_name: The resource-scoped read, gathered into ScopedLeaf
 status: executing
-stopped_at: Phase QD-113 complete, ready to plan Phase 114
-last_updated: "2026-12-02T20:44:12.428Z"
+stopped_at: Completed QD-114-01-PLAN.md
+last_updated: "2026-12-02T21:03:28.376Z"
 last_activity: 2026-12-02
 last_activity_desc: Phase QD-114 execution started
-state_head: 8efce09b43dc01d8a23621010380740569d0d5d9
+state_head: 3dbd1479124e562b3cea2b687c5845d66dc10c68
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 55
-  completed_plans: 54
+  completed_plans: 55
   percent: 83
 ---
 
@@ -987,6 +987,7 @@ Last activity: 2026-12-02 — Phase QD-114 execution started
 | Phase QD-113 P01 | 25min | 3 tasks | 4 files |
 | Phase QD-113 P05 | ~20min | 3 tasks | 7 files |
 | Phase QD-113 P06 | 40min | 2 tasks | 3 files |
+| Phase QD-114 P01 | 50min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -1771,6 +1772,7 @@ Last activity: 2026-12-02 — Phase QD-114 execution started
 - [Phase QD-113]: 113-01: harness fix, a read that rebuilt nothing is not replayed through the reference model; the model and criterion were not changed
 - [Phase QD-113]: ADR-QD-226: the seed's standing and the registry's subject record stay two; no rule whose only per-question state is answered-yet reproduces the base
 - [Phase QD-113]: 113-close.mjs implements Branch N's close checks only; the probe chose N
+- [Phase QD-114]: ADR-QD-227: the resource-scoped read is not gathered into ScopedLeaf.ts; recorded rejection, no code change; reopen on a fourth scoped port
 
 ### Pending Todos
 
@@ -1884,8 +1886,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-02T19:30:26.302Z
-Stopped at: Phase QD-113 complete, ready to plan Phase 114
+Last session: 2026-12-02T21:03:28.297Z
+Stopped at: Completed QD-114-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
