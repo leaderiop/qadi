@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-223                                                       |
-> | Revision       | 1.0                                                                |
+> | Revision       | 1.1                                                                |
 > | Effective Date | 2026-12-02                                                         |
 > | Status         | Accepted — amends ADR-QD-126, ADR-QD-158 and ADR-QD-219            |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.0 (2026-12-02): accepted (ARCH-148, CCR-QD-503)                  |
+> | Change History | 1.1 (2026-12-02): the close's scores and coverage (CCR-QD-503)<br>1.0 (2026-12-02): accepted (ARCH-148, CCR-QD-503)                  |
 
 ---
 
@@ -185,8 +185,14 @@ Each carries a dated amendment section and a revision.
 - The `CircuitBreaker.ts` module header named the wrong constructor of the breaker, and was corrected (decision 10).
 - The characterisation audit allows one `const` one level inside an emptied describe (the closing note of the Decision).
 
-**The close's mutation scores and coverage follow** in this record, measured with the base's own invocation against
-`110-mutation-base.json` and `110-coverage-base.json`.
+**The close's mutation scores and coverage** (2026-12-02), measured with the base's own invocation, alone, against
+`110-mutation-base.json` and `110-coverage-base.json`: `AuditDecisionSinkLive.ts` 100 (base 100), `CircuitBreaker.ts` 100 (base
+92.21), and `GuardedStoreCall.ts` 100, judged against the sink's base of 100 because the store-call lines moved out of the sink.
+Every mutant on a line the phase added is killed (38, 17 and 19 mutants on the added lines of the three files), and no mutant
+is argued equivalent. One of them survived the first close run, the refused admission's `probe` flag read `true`, and is killed by
+a row of `CircuitBreaker.test.ts` that pins a refused permit's span as not a probe. Coverage is 100 on lines, branches, functions
+and statements for each of the three files and for the audit total, as at the base (898 tests). The public surface is equal
+(`surface-diff: equal, 954 exports over 10 entries`), as the patch changeset says.
 
 ## Related
 

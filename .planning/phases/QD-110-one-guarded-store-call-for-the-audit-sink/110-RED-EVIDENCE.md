@@ -369,3 +369,44 @@ Each scratch edited `packages/audit/src/CircuitBreaker.ts` only and was undone w
 ### The header sentence, outside D-17's literal list
 
 The module header's sentence that named `AuditDecisionSinkLive.ts` as the file that constructs the breaker was false after plan 05, which moved the construction into `GuardedStoreCall.ts`. It now names `GuardedStoreCall.ts`, constructing it when the sink's layer is built. It is outside D-17's literal list of fixed declarations, which is code, and none of those declarations changed; no other header sentence changed.
+
+## Plan 11: the close
+
+The close was measured with the base's own instruments, on the committed tree, alone (no other vitest or Stryker process of this repository running), and no configuration, threshold or base record was edited (`git diff --quiet <phase_base> -- stryker.audit.mjs stryker.config.mjs vitest.config.ts` exits 0; `StoreCallOutcomes.characterisation.test.ts` has the one commit `test(110-02): …` since the base).
+
+### Mutation
+
+`pnpm exec stryker run stryker.audit.mjs --mutate packages/audit/src/AuditDecisionSinkLive.ts,packages/audit/src/CircuitBreaker.ts,packages/audit/src/GuardedStoreCall.ts`, identical to the base's line.
+
+**First close run** (at `35bb4e03`, before any plan-11 commit): final score 98.59, exit 0. `AuditDecisionSinkLive.ts` 100, `GuardedStoreCall.ts` 100, `CircuitBreaker.ts` 97.95 with 3 survivors: two `ConditionalExpression` on `CircuitBreaker.ts` lines 574 and 578 (lines the phase did not add) and one `BooleanLiteral` on line 583, `probe: false` to `probe: true` in the refused admission, a line the phase added. `110-mutation.mjs compare` exited 0; `fresh` exited 1 on the line-583 mutant.
+
+That mutant is distinguishable: a refused admission annotated `qadi.audit.probe` true on its `withPermit` span (and, on a failing `use`, would release a probe it never held). Closed with one row in `CircuitBreaker.test.ts`, "a refused permit is never annotated as a probe, however the refusal came about" (`babd06d0`).
+
+**Close run, after that row**: final score 100.00, exit 0, no mutant open and no equivalent entry written (`110-mutation-equivalent.json` does not exist).
+
+| File | Base score | Close score | Open | Added lines | Mutants on them | Open on them |
+| ---- | ---------: | ----------: | ---: | ----------: | --------------: | -----------: |
+| `AuditDecisionSinkLive.ts` | 100 | 100 | 0 | 92 | 38 | 0 |
+| `CircuitBreaker.ts` | 92.21 (12 open) | 100 | 0 | 27 | 17 | 0 |
+| `GuardedStoreCall.ts` | absent; judged against the sink's 100 through `RENAMED` | 100 (18 killed) | 0 | 112 | 19 | 0 |
+
+Close counts: the sink 49 killed, the breaker 144 killed and 2 timed out, the guarded call 18 killed; 0 survived, 0 without coverage. `compare` and `fresh` both exit 0. The two non-added-line survivors of the first run (574, 578) did not survive the second; they were not separately attributed to the new row or to run-to-run variation, and neither is on an added line.
+
+### Coverage
+
+`pnpm exec vitest run packages/audit/ --coverage.enabled --coverage.include='packages/audit/src/**' --coverage.exclude=packages/audit/src/index.ts --coverage.reporter=json-summary --coverage.reportsDirectory=reports/110-coverage-close` (39 files, 898 tests, exit 0), recorded by `110-mutation.mjs coverage close`; `coverage compare` exits 0.
+
+| File | Base lines / branches / functions / statements | Close lines / branches / functions / statements |
+| ---- | ---------------------------------------------- | ----------------------------------------------- |
+| `AuditDecisionSinkLive.ts` | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 |
+| `CircuitBreaker.ts` | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 |
+| `GuardedStoreCall.ts` | absent (sink's 100) | 100 / 100 / 100 / 100 |
+| audit total | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 |
+
+### Surface
+
+`pnpm build`, then `node scripts/surface-diff.mjs snapshot … 110-surface-close.json` (954 exports over 10 entries) and `node scripts/surface-diff.mjs compare 110-surface-base.json 110-surface-close.json`:
+
+```
+surface-diff: equal, 954 exports over 10 entries
+```
