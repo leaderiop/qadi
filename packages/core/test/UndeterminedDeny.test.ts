@@ -30,7 +30,7 @@ import { decisionHistoryPort } from "../src/DecisionHistory.ts";
 import { evaluate } from "../src/Evaluate.ts";
 import { explain, renderExplanation } from "../src/Explanation.ts";
 import type { LeafJudgement, LeafOutcome } from "../src/LeafNeeds.ts";
-import { LEAF_VERDICTS, judgementOf } from "../src/LeafNeeds.ts";
+import { LEAF_VERDICTS } from "../src/LeafNeeds.ts";
 import * as M from "../src/Matcher.ts";
 import { obligation } from "../src/Obligation.ts";
 import { permission } from "../src/Permission.ts";
@@ -712,12 +712,12 @@ const readingOf = (
       ),
     HasResourceAttribute: (p) =>
       leaf(answerOf(LEAF_VERDICTS.HasResourceAttribute(p, resource[p.attribute], context))),
-    HasRelationship: () => leaf(answerOf(judgementOf(LEAF_VERDICTS.HasRelationship(world.related)))),
+    HasRelationship: () => leaf(answerOf(LEAF_VERDICTS.HasRelationship(world.related))),
     HasAction: (p) => leaf(answerOf(LEAF_VERDICTS.HasAction(p, "read"))),
     HasActed: () => leaf(answerOf(LEAF_VERDICTS.HasActed(world.acted))),
     HasNotActed: () => leaf(answerOf(LEAF_VERDICTS.HasNotActed(world.acted))),
     HasCustom: () => leaf("F"),
-    HasSignature: (p) => leaf(answerOf(judgementOf(LEAF_VERDICTS.HasSignature(p, [])))),
+    HasSignature: (p) => leaf(answerOf(LEAF_VERDICTS.HasSignature(p, []))),
     AllOf: (_, children) => (positive, optimistic) => children.every((c) => c(positive, optimistic)),
     AnyOf: (_, children) => (positive, optimistic) => children.some((c) => c(positive, optimistic)),
     Rules: (p, rows) => (positive, optimistic) =>

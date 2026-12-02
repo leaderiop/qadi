@@ -340,17 +340,29 @@ describe("LEAF_VERDICTS", () => {
   });
 
   it("answers a relationship, a custom predicate and a signature", () => {
-    assert.strictEqual(LEAF_VERDICTS.HasRelationship("Related"), "Held");
-    assert.strictEqual(LEAF_VERDICTS.HasRelationship("Unrelated"), "Unrelated");
-    assert.strictEqual(LEAF_VERDICTS.HasRelationship("Unknown"), "Unknown");
-    assert.strictEqual(LEAF_VERDICTS.HasCustom(true), "Held");
-    assert.strictEqual(LEAF_VERDICTS.HasCustom(false), "NotHeld");
+    assert.deepStrictEqual(LEAF_VERDICTS.HasRelationship("Related"), { _tag: "Held", outcome: "Held" });
+    assert.deepStrictEqual(LEAF_VERDICTS.HasRelationship("Unrelated"), {
+      _tag: "Refused",
+      outcome: "Unrelated",
+    });
+    assert.deepStrictEqual(LEAF_VERDICTS.HasRelationship("Unknown"), {
+      _tag: "Undetermined",
+      outcome: "Unknown",
+    });
+    assert.deepStrictEqual(LEAF_VERDICTS.HasCustom(true), { _tag: "Held", outcome: "Held" });
+    assert.deepStrictEqual(LEAF_VERDICTS.HasCustom(false), { _tag: "Refused", outcome: "NotHeld" });
     const leaf = leafOf("HasSignature", P.hasSignature("approved"));
     const approved = { signerId: makeSubjectId("alice"), meaning: "approved", signedAt: 0 };
     const reviewed = { ...approved, meaning: "reviewed" };
-    assert.strictEqual(LEAF_VERDICTS.HasSignature(leaf, [approved]), "Held");
-    assert.strictEqual(LEAF_VERDICTS.HasSignature(leaf, []), "NoneOnFile");
-    assert.strictEqual(LEAF_VERDICTS.HasSignature(leaf, [reviewed, reviewed]), "NoneMatching");
+    assert.deepStrictEqual(LEAF_VERDICTS.HasSignature(leaf, [approved]), { _tag: "Held", outcome: "Held" });
+    assert.deepStrictEqual(LEAF_VERDICTS.HasSignature(leaf, []), {
+      _tag: "Refused",
+      outcome: "NoneOnFile",
+    });
+    assert.deepStrictEqual(LEAF_VERDICTS.HasSignature(leaf, [reviewed, reviewed]), {
+      _tag: "Refused",
+      outcome: "NoneMatching",
+    });
   });
 
   it("answers a role, a permission and an action from the subject and the request", () => {

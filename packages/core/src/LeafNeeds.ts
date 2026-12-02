@@ -376,9 +376,9 @@ const binary = (held: boolean): BinaryOutcome => (held ? "Held" : "NotHeld");
  * One verdict row's signature per leaf tag.
  *
  * A row takes what its verdict reads: the leaf when the verdict reads the leaf's
- * fields, and the port's answer when it reads only that. A row returns a closed
- * outcome for its leaf, so the walk can choose its sentence and `toPredicate` its
- * fold without either one comparing an answer itself.
+ * fields, and the port's answer when it reads only that. A row returns the
+ * judgement of a closed outcome for its leaf, so the walk can choose its sentence
+ * and `toPredicate` its fold without either one comparing an answer itself.
  */
 export interface LeafVerdictRows {
   readonly HasPermission: (
@@ -399,18 +399,18 @@ export interface LeafVerdictRows {
     value: unknown,
     context: MatcherContext,
   ) => LeafJudgement<Verdict>;
-  readonly HasRelationship: (related: RelatedResult) => RelationshipOutcome;
+  readonly HasRelationship: (related: RelatedResult) => LeafJudgement<RelationshipOutcome>;
   readonly HasAction: (
     leaf: ActionLeaf,
     action: string | undefined,
   ) => LeafJudgement<BinaryOutcome>;
   readonly HasActed: (answer: ActedResult) => LeafJudgement<ActedOutcome>;
   readonly HasNotActed: (answer: ActedResult) => LeafJudgement<ActedOutcome>;
-  readonly HasCustom: (allowed: boolean) => BinaryOutcome;
+  readonly HasCustom: (allowed: boolean) => LeafJudgement<BinaryOutcome>;
   readonly HasSignature: (
     leaf: Extract<LeafPolicy, { readonly _tag: "HasSignature" }>,
     signatures: ReadonlyArray<Signature>,
-  ) => SignatureOutcome;
+  ) => LeafJudgement<SignatureOutcome>;
 }
 
 /** The only row the leaf tagged `Tag` can have; an unlisted tag is `never`, as in {@link OwnOf}. */
@@ -422,17 +422,16 @@ export type LeafVerdictOf<Tag extends string> = Tag extends keyof LeafVerdictRow
 export type LeafVerdicts = { readonly [K in LeafTag]: LeafVerdictOf<K> };
 
 /**
- * What each leaf's answer decides, stated once (ARCH-101, ADR-QD-167 extending
- * ADR-QD-163).
+ * What each leaf's answer decides, as a judgement, stated once (ARCH-101, ADR-QD-167
+ * extending ADR-QD-163).
  *
- * `evaluate` turns an outcome into a sentence and `toPredicate` into a fold, and
+ * `evaluate` turns a judgement into a sentence and `toPredicate` into a fold, and
  * each used to compare the answer itself: the acted polarity map and the
  * `answer === wanted` test were written in both. A row here maps a leaf's answer to
- * a closed outcome; `isHeld` is the one test both read, except that the permission,
- * role, action, attribute and acted rows answer a judgement ({@link LeafJudgement})
- * built from their outcome. A missing row is TS2741, an
+ * the {@link LeafJudgement} of its closed outcome, so the outcome and the kind of
+ * denial it earns are chosen together and nowhere else. A missing row is TS2741, an
  * extra one TS2353 and a row of the wrong shape TS2322, so a leaf cannot ship
- * without saying what its answer decides. Every row returns a string literal and
+ * without saying what its answer decides. Every row returns a shared constant and
  * allocates nothing. The table is annotated, not inferred, so its declaration names
  * only the row signatures above and not the acted rows' own (private) type.
  */
@@ -442,12 +441,12 @@ export const LEAF_VERDICTS: LeafVerdicts = {
   HasAttribute: (leaf, value, context) => judgementOf(judgeMatcher(leaf.matcher, value, context)),
   HasResourceAttribute: (leaf, value, context) =>
     judgementOf(judgeMatcher(leaf.matcher, value, context)),
-  HasRelationship: (related) => (related === "Related" ? "Held" : related),
+  HasRelationship: (related) => judgementOf(related === "Related" ? "Held" : related),
   HasAction: (leaf, action) => judgementOf(binary(holdsAction(leaf, action))),
   HasActed: (answer) => judgementOf(ACTED_ROWS.HasActed(answer)),
   HasNotActed: (answer) => judgementOf(ACTED_ROWS.HasNotActed(answer)),
-  HasCustom: binary,
-  HasSignature: signatureOutcomeOf,
+  HasCustom: (allowed) => judgementOf(binary(allowed)),
+  HasSignature: (leaf, signatures) => judgementOf(signatureOutcomeOf(leaf, signatures)),
 };
 
 /**

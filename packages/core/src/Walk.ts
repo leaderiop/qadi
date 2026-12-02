@@ -21,7 +21,7 @@ import { PolicyTooDeep } from "./Errors.ts";
 import type { VisibleFields } from "./FieldLattice.ts";
 import { mergeFields } from "./FieldLattice.ts";
 import type { Matcher, Verdict } from "./Matcher.ts";
-import { LEAF_UNDETERMINED, LEAF_VERDICTS, absenceOf, errorOf, isHeld } from "./LeafNeeds.ts";
+import { LEAF_VERDICTS, absenceOf, errorOf } from "./LeafNeeds.ts";
 import type {
   BinaryOutcome,
   HeldJudgement,
@@ -177,10 +177,6 @@ const leafTrace = <J extends LeafJudgement<LeafOutcome>>(
   isDenial(judgement)
     ? LEAF_TRACE[judgement._tag](policyTag, sentence(judgement.outcome))
     : LEAF_TRACE.Held(policyTag, fields);
-
-/** A leaf denial, marked exactly when the table says its outcome leaves the question open. */
-const denyFor = (policyTag: Policy["_tag"], outcome: LeafOutcome, reason: string): Trace =>
-  LEAF_UNDETERMINED[outcome] ? denyMarked(policyTag, reason) : deny(policyTag, reason);
 
 /**
  * Why an attribute policy refused, read from the matcher's `Verdict`.
@@ -357,12 +353,19 @@ const evaluateHasRelationship = (
   resource: Resource | undefined,
 ) => {
   const resourceId = resourceIdOf(resource);
-  return Effect.map(readLeaf("evaluate", subject, policy, resource), (related) => {
-    const outcome = LEAF_VERDICTS.HasRelationship(related);
-    return isHeld(outcome)
-      ? allow("HasRelationship", policy.fields)
-      : denyFor("HasRelationship", outcome, RELATIONSHIP_DENIAL[outcome](subject, policy, resourceId));
-  });
+  return Effect.map(readLeaf("evaluate", subject, policy, resource), (related) =>
+    leafTrace("HasRelationship", policy.fields, LEAF_VERDICTS.HasRelationship(related), (outcome) =>
+      RELATIONSHIP_DENIAL[outcome](subject, policy, resourceId),
+    ),
+  );
+};
+
+/** The sentence a custom leaf denies with, keyed by the outcome that says why. */
+const CUSTOM_DENIAL: Record<
+  Exclude<BinaryOutcome, "Held">,
+  (policy: Extract<Policy, { _tag: "HasCustom" }>) => string
+> = {
+  NotHeld: (policy) => `custom predicate '${policy.name}' returned false`,
 };
 
 /**
@@ -375,9 +378,9 @@ const evaluateHasCustom = (
   resource: Resource | undefined,
 ) =>
   Effect.map(readLeaf("evaluate", subject, policy, resource), (allowed) =>
-    isHeld(LEAF_VERDICTS.HasCustom(allowed))
-      ? allow("HasCustom", policy.fields)
-      : deny("HasCustom", `custom predicate '${policy.name}' returned false`),
+    leafTrace("HasCustom", policy.fields, LEAF_VERDICTS.HasCustom(allowed), (outcome) =>
+      CUSTOM_DENIAL[outcome](policy),
+    ),
   );
 
 /**
@@ -392,12 +395,11 @@ const evaluateHasSignature = (
   subject: AuthSubject,
   resource: Resource | undefined,
 ) =>
-  Effect.map(readLeaf("evaluate", subject, policy, resource), (signatures) => {
-    const outcome = LEAF_VERDICTS.HasSignature(policy, signatures);
-    return isHeld(outcome)
-      ? allow("HasSignature", policy.fields)
-      : denyFor("HasSignature", outcome, SIGNATURE_DENIAL[outcome](subject, policy));
-  });
+  Effect.map(readLeaf("evaluate", subject, policy, resource), (signatures) =>
+    leafTrace("HasSignature", policy.fields, LEAF_VERDICTS.HasSignature(policy, signatures), (outcome) =>
+      SIGNATURE_DENIAL[outcome](subject, policy),
+    ),
+  );
 
 /**
  * Dispatches a single policy node to its verdict, recursing into composites.
