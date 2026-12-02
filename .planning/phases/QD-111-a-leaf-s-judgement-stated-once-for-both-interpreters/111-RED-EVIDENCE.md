@@ -149,3 +149,105 @@ The A/A printed `# gate: pass`: the host is quieter than the band, so no rerun w
 re-measure clause starts from.
 
 Plans 111-02 to 111-08 append their evidence below.
+
+## Plan 02: the golden
+
+`packages/core/test/LeafJudgement.characterisation.test.ts` was added by `6a5bce1a` (`test(111-02): pin every leaf's decision, mark and fold on the base`)
+and gained three rows in `323d4d8f` (`test(111-02): pin the open and the empty row of a resource attribute's fold`), both on the phase base:
+`git diff --quiet fbfd6b9c6dfebe159bbb679bec1acacdd2ce891f HEAD -- packages/core/src` exited 0 at each commit and again when the scratches below
+had been reverted, so `git diff "$PB" -- packages/core/src` was empty whenever the golden ran.
+
+Green on the base: `pnpm exec vitest run --project core packages/core/test/LeafJudgement.characterisation.test.ts < /dev/null --reporter=json --outputFile=reports/111-golden-base.json` printed 65 passed, 0 failed (`reports/111-golden-base.json`,
+untracked). The golden's imports are `@effect/vitest`, `effect/Effect`, `effect/Result`, `../src/index.ts` and `./helpers.ts` only; no port error is
+built with `new` (each failure row is `scriptedPort(<port>, () => PortReply.fail("down"))`); `pnpm typecheck` exit 0 and
+`node scripts/check-house-style.mjs` clean (683 files) with the golden in place.
+
+Each row builds its own subject, request, options and layer (the table calls the port factories per row) and the adapter reads nothing a row wrote.
+The mark is read as `Object.hasOwn(trace, "undetermined")` plus the value `true`: a key present with any other value reads `other` and no row
+expects it. The not-fold column is what tells two outcomes that fold alike apart: `HasAttribute/NotHeld` (established) folds to `False` and its
+negation to `True`, `HasAttribute/ReferenceAbsent` (undetermined) folds to `False` and its negation to `False`, and the same pair holds for
+`HasActed/Any/NotActed` against `HasActed/Any/Unknown`, `HasNotActed/Any/Acted` against `HasNotActed/Any/Unknown`, and the resource-attribute
+`ValueAbsent` against `ReferenceAbsent`. The empty and single inputs are rows: a subject with none (`HasRole/not held`, `HasPermission/not held`),
+an empty signature list (`HasSignature/none on file`), no resource id (`MissingResourceId` for `HasRelationship`, `HasActed`, `HasNotActed`,
+`HasSignature`), no action (`MissingAction` for `HasAction`, `HasAttribute`, `HasResourceAttribute`) and no resource (`MissingResource`).
+
+### Scratch (i): the mark dropped
+
+File edited: `packages/core/src/Walk.ts`. Command: `pnpm exec vitest run --project core packages/core/test/LeafJudgement.characterisation.test.ts < /dev/null`. Exit 1, in `evaluateHasRelationship` the `denyFor("HasRelationship", outcome, …)` call became `deny("HasRelationship", …)`; 64 passed, 1 failed.
+
+Failing rows:
+
+- `HasRelationship/Unknown: denies, marked undetermined; is refused by toPredicate`: `AssertionError: HasRelationship/Unknown: evaluate: expected { _tag: 'Denies', …(4) } to deeply equal { _tag: 'Denies', …(4) }` (the mark column: `true` expected, `absent` read)
+
+Undone with `git checkout -- packages/core/src/Walk.ts`; `git status --porcelain -- packages` printed nothing afterwards: reverted.
+
+### Scratch (ii): an open fold established
+
+File edited: `packages/core/src/Predicate.ts`. Command: `pnpm exec vitest run --project core packages/core/test/LeafJudgement.characterisation.test.ts < /dev/null`. Exit 1, `answered` became `established(constant(isHeld(outcome)))` for every outcome; 60 passed, 5 failed.
+
+Failing rows:
+
+- `HasAttribute/ReferenceAbsent`, `HasAttribute/Incomparable`, `HasAttribute/a composite matcher carries its inner open answer out`, `HasActed/Any/Unknown`, `HasNotActed/Any/Unknown` (each `...: negation's fold: expected { _tag: 'Folds', …(1) } to deeply equal { _tag: 'Folds', …(1) }`: `False` expected, `True` read)
+
+Undone with `git checkout -- packages/core/src/Predicate.ts`; `git status --porcelain -- packages` printed nothing afterwards: reverted.
+
+### Scratch (iii): a sentence changed
+
+File edited: `packages/core/src/Walk.ts`. Command: `pnpm exec vitest run --project core packages/core/test/LeafJudgement.characterisation.test.ts < /dev/null`. Exit 1, `ACTED_DENIAL.Unknown` read `no history is on hand for '${{event}}'` instead of `is available`; 61 passed, 4 failed.
+
+Failing rows:
+
+- `HasActed/Resource/Unknown`, `HasNotActed/Resource/Unknown`, `HasActed/Any/Unknown`, `HasNotActed/Any/Unknown` (each `...: evaluate: expected { _tag: 'Denies', …(4) } to deeply equal { _tag: 'Denies', …(4) }`: the reason and trace reason)
+
+Undone with `git checkout -- packages/core/src/Walk.ts`; `git status --porcelain -- packages` printed nothing afterwards: reverted.
+
+### Scratch (iv): an absence check skipped
+
+File edited: `packages/core/src/Walk.ts`. Command: `pnpm exec vitest run --project core packages/core/test/LeafJudgement.characterisation.test.ts < /dev/null`. Exit 1, the two `absenceOf` lines of `evaluateNode`'s `HasAction` case were removed; 64 passed, 1 failed.
+
+Failing rows:
+
+- `HasAction/no action: fails with MissingAction; fails toPredicate with MissingAction`: `AssertionError: HasAction/no action: evaluate: expected { _tag: 'Denies', …(4) } to deeply equal { _tag: 'Fails', failure: { …(2) } }`
+
+Undone with `git checkout -- packages/core/src/Walk.ts`; `git status --porcelain -- packages` printed nothing afterwards: reverted.
+
+### Scratch (v): a port failure turned into a denial
+
+File edited: `packages/core/src/Walk.ts`. Command: `pnpm exec vitest run --project core packages/core/test/LeafJudgement.characterisation.test.ts < /dev/null`. Exit 1, `evaluateHasCustom` caught `CustomPredicateError` with `Effect.catchTag` and answered the denial; 64 passed, 1 failed.
+
+Failing rows:
+
+- `HasCustom/the registry fails: fails with CustomPredicateError; is refused by toPredicate`: `AssertionError: HasCustom/the registry fails: evaluate: expected { _tag: 'Denies', …(4) } to deeply equal { _tag: 'Fails', failure: { …(3) } }`
+
+Undone with `git checkout -- packages/core/src/Walk.ts`; `git status --porcelain -- packages` printed nothing afterwards: reverted.
+
+Every scratch failed with an assertion failure on named rows, not a type, collection or setup error. After the fifth, the golden ran green again
+on the restored tree (65 passed, 0 failed), `git status --porcelain -- packages` printed nothing, and `git diff --quiet fbfd6b9c6dfebe159bbb679bec1acacdd2ce891f -- packages/core/src` exited 0.
+
+### OA-1 mapping
+
+Every one of the 15 tests of `LeafVerdict.test.ts` (titles as recorded under Base suites, describe path first) has each cell label it asserts in a golden
+row of the same `cell` with the same literal: the extraction of the 63 `expectAllow`/`expectDeny`/`expectFold`/`expectRefusal` calls finds 63 cell labels
+and 33 reason strings, 96 in all, and all 96 occur verbatim in the golden (the golden's rows hold each literal reason as `denies(..., "<reason>")` or
+`refused(..., "<reason>")`). Tests 10 to 13 map to the same rows as tests 6 to 9 and 2: one row carries the evaluate and the fold column of a cell.
+Test 14's refusals are the `refused(...)` column of every row of that leaf, and test 15's row filter is the `admits` column of three rows. `LeafVerdict.test.ts`
+is not deleted in this plan.
+
+| # | `LeafVerdict.test.ts` test | Cells it asserts | Golden rows holding them |
+| - | ------------------------- | ---------------- | ------------------------ |
+| 1 | every leaf's answer through evaluate HasActed and HasNotActed scope Resource: the polarity's own answer allows, Unknown denies, the opposite denies | HasActed/Resource/Acted; HasActed/Resource/NotActed; HasActed/Resource/Unknown; HasNotActed/Resource/NotActed; HasNotActed/Resource/Acted; HasNotActed/Resource/Unknown | HasActed/Resource/Acted; HasActed/Resource/NotActed; HasActed/Resource/Unknown; HasNotActed/Resource/NotActed; HasNotActed/Resource/Acted; HasNotActed/Resource/Unknown |
+| 2 | every leaf's answer through evaluate HasActed and HasNotActed scope Any: the same cells, with no resource in the request | HasActed/Any/Acted; HasActed/Any/NotActed; HasActed/Any/Unknown; HasNotActed/Any/NotActed; HasNotActed/Any/Acted; HasNotActed/Any/Unknown | HasActed/Any/Acted; HasActed/Any/NotActed; HasActed/Any/Unknown; HasNotActed/Any/NotActed; HasNotActed/Any/Acted; HasNotActed/Any/Unknown |
+| 3 | every leaf's answer through evaluate HasRelationship Related allows; Unrelated and Unknown deny with distinct reasons | HasRelationship/Related; HasRelationship/Unrelated; HasRelationship/Unknown | HasRelationship/Related; HasRelationship/Unrelated; HasRelationship/Unknown |
+| 4 | every leaf's answer through evaluate HasCustom true allows, false denies naming the predicate | HasCustom/true; HasCustom/false | HasCustom/true; HasCustom/false |
+| 5 | every leaf's answer through evaluate HasSignature a matching signature allows; none on file and none matching are distinct denials | HasSignature/matched; HasSignature/matched with a signer role; HasSignature/none on file; HasSignature/none on file, with a signer role; HasSignature/none matching; HasSignature/none matching, with a signer role | HasSignature/matched; HasSignature/matched with a signer role; HasSignature/none on file; HasSignature/none on file, with a signer role; HasSignature/none matching; HasSignature/none matching, with a signer role |
+| 6 | every leaf's answer through evaluate HasRole, HasPermission and HasAction role and permission: held allows, a subject with none denies | HasRole/held; HasRole/not held; HasPermission/held; HasPermission/not held | HasRole/held; HasRole/not held; HasPermission/held; HasPermission/not held |
+| 7 | every leaf's answer through evaluate HasRole, HasPermission and HasAction action: the request's own verb allows, another denies naming both | HasAction/held; HasAction/not held | HasAction/held; HasAction/not held |
+| 8 | every leaf's answer through evaluate HasAttribute and HasResourceAttribute subject side: Held, NotHeld, a Neq NotHeld, ValueAbsent, ReferenceAbsent and Incomparable | HasAttribute/Held; HasAttribute/NotHeld; HasAttribute/Neq NotHeld; HasAttribute/ValueAbsent; HasAttribute/ReferenceAbsent; HasAttribute/Incomparable | HasAttribute/Held; HasAttribute/NotHeld; HasAttribute/Neq NotHeld; HasAttribute/ValueAbsent; HasAttribute/ReferenceAbsent; HasAttribute/Incomparable |
+| 9 | every leaf's answer through evaluate HasAttribute and HasResourceAttribute resource side: the same five verdicts and a Neq NotHeld | HasResourceAttribute/Held; HasResourceAttribute/NotHeld; HasResourceAttribute/Neq NotHeld; HasResourceAttribute/ValueAbsent; HasResourceAttribute/ReferenceAbsent; HasResourceAttribute/Incomparable | HasResourceAttribute/Held; HasResourceAttribute/NotHeld; HasResourceAttribute/Neq NotHeld; HasResourceAttribute/ValueAbsent; HasResourceAttribute/ReferenceAbsent; HasResourceAttribute/Incomparable |
+| 10 | every leaf that folds, through toPredicate role and permission fold to the same answer evaluate gives | HasRole/held; HasRole/not held; HasPermission/held; HasPermission/not held | HasRole/held; HasRole/not held; HasPermission/held; HasPermission/not held |
+| 11 | every leaf that folds, through toPredicate action folds against the request's action | HasAction/held; HasAction/not held | HasAction/held; HasAction/not held |
+| 12 | every leaf that folds, through toPredicate a subject attribute folds True only for Held | HasAttribute/Held; HasAttribute/NotHeld; HasAttribute/ValueAbsent; HasAttribute/Incomparable; HasAttribute/ReferenceAbsent | HasAttribute/Held; HasAttribute/NotHeld; HasAttribute/ValueAbsent; HasAttribute/Incomparable; HasAttribute/ReferenceAbsent |
+| 13 | every leaf that folds, through toPredicate scope Any history folds True exactly when the answer is the polarity's own | HasActed/Any/Acted; HasActed/Any/NotActed; HasActed/Any/Unknown; HasNotActed/Any/NotActed; HasNotActed/Any/Acted; HasNotActed/Any/Unknown | HasActed/Any/Acted; HasActed/Any/NotActed; HasActed/Any/Unknown; HasNotActed/Any/NotActed; HasNotActed/Any/Acted; HasNotActed/Any/Unknown |
+| 14 | every leaf that folds, through toPredicate a leaf keyed by the row or by an external lookup is refused with its reason | HasActed/Resource; HasNotActed/Resource; HasRelationship; HasCustom; HasSignature | HasActed/Resource/Acted; HasActed/Resource/NotActed; HasActed/Resource/Unknown; HasActed/Resource/the history fails; HasActed/Resource/no resource id; HasNotActed/Resource/NotActed; HasNotActed/Resource/Acted; HasNotActed/Resource/Unknown; HasNotActed/Resource/the history fails; HasNotActed/Resource/no resource id; HasRelationship/Related; HasRelationship/Unrelated; HasRelationship/Unknown; HasRelationship/the resolver fails; HasRelationship/no resource id; HasCustom/true; HasCustom/false; HasCustom/the registry fails; HasSignature/matched; HasSignature/matched with a signer role; HasSignature/Any/matched; HasSignature/none on file; HasSignature/none on file, with a signer role; HasSignature/none matching; HasSignature/none matching, with a signer role; HasSignature/the history fails; HasSignature/no resource id |
+| 15 | every leaf that folds, through toPredicate a resource attribute compiles to a row filter that admits the rows evaluate allows | row filter over `{state:"open"}`, `{state:"closed"}`, `{}` | HasResourceAttribute/an open row; HasResourceAttribute/a closed row; HasResourceAttribute/an empty row |
+
