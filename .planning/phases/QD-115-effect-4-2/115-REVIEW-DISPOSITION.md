@@ -5,7 +5,7 @@ titles: json
 findings:
   - id: IN-01
     severity: info
-    disposition: open
+    disposition: skipped
     title: "`peerUi` catalog has no consumer yet"
   - id: WR-01
     severity: warning
@@ -13,9 +13,9 @@ findings:
     title: "Cookies pin comment claims a dependency that does not exist"
   - id: IN-02
     severity: info
-    disposition: open
+    disposition: skipped
     title: "Lockfile carries unrelated transitive bumps the CCR row does not mention"
-open: 2
+open: 0
 total: 3
 recorded: 2026-12-02T23:40:27.274Z
 ---
@@ -24,9 +24,9 @@ recorded: 2026-12-02T23:40:27.274Z
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| IN-01 | info | open | - |
+| IN-01 | info | skipped | decided in 115-CONTEXT (peerUi lands with the 4.2 move; its first consumer is the Effect UI binding phase) |
 | WR-01 | warning | fixed | 115-REVIEW-FIX.md (not in the current review) |
-| IN-02 | info | open | - (not in the current review) |
+| IN-02 | info | skipped | @babel/* moved patch versions under existing names, transitive only; no published range or behaviour moved (not in the current review) |
 
 Dispositions: `open` (recorded, not yet triaged), `fixed`, `skipped`, `deferred`.
 Set `deferred` by hand and put the reason in the Source cell; both are preserved. A `|` in the reason is kept as prose and escaped on the next run.
