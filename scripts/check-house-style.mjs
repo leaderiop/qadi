@@ -68,6 +68,9 @@
  * its own (ADR-QD-207, AGENTS.md section 6). Its counts are per file, so
  * `[audit-row-record-calls]` also reads the body of each function that writes, reads
  * or asks the record, and the rule reads the syntax tree and not the text.
+ * The sixteenth, `GUARDED_STORE_CALL_BUDGET`, is `packages/audit/src` only: the audit breaker
+ * is built, and an audit store call bounded, only by the guarded store call, so no second
+ * caller can choose its own probe bound (AGENTS.md section 6).
  *
  * The three whole-file, cross-line-break checks below (`no-prefixed-error-tag`,
  * `no-catchtags-object-form`, `no-named-effect-submodule-import`) already run
@@ -824,6 +827,42 @@ const HYDRATION_SEAM_TOKEN = /\bplanDehydration\b|\bplanHydration\b|\bemitDehydr
 const HYDRATION_SEAM_LINES = new Map();
 
 /**
+ * The audit package's one guarded store call, by file and exact token count (AGENTS.md section 6).
+ *
+ * A guarded store call owns a store call's permit, its deadline inside the attempt and a probe bound
+ * equal to that deadline. A second caller of the breaker's constructor, or a second bound on a store
+ * call, would choose its own probe bound again, so in `packages/audit/src`, with comments and strings
+ * blanked, `makeCircuitBreaker` and `timeoutOrElse` are counted per file and allowed only in the files
+ * below. Checked in both directions, with a names guard and a check that AGENTS.md section 6's table
+ * lists exactly these files. Test scope is exempt: the breaker's own tests build it directly.
+ *
+ * @type {Readonly<Record<string, number>>}
+ */
+const GUARDED_STORE_CALL_BUDGET = {
+  // The constructor's declaration.
+  "packages/audit/src/CircuitBreaker.ts": 1,
+  // The constructor's import, its one call, and the one `Effect.timeoutOrElse`.
+  "packages/audit/src/GuardedStoreCall.ts": 3,
+};
+
+/**
+ * The declaration each `GUARDED_STORE_CALL_BUDGET` file's tokens belong to, checked to exist verbatim
+ * (the rename guard `UNTRUSTED_DECODE_BUDGET_NAMES` gives its table).
+ *
+ * @type {Readonly<Record<string, ReadonlyArray<string>>>}
+ */
+const GUARDED_STORE_CALL_BUDGET_NAMES = {
+  "packages/audit/src/CircuitBreaker.ts": ["makeCircuitBreaker"],
+  "packages/audit/src/GuardedStoreCall.ts": ["makeGuardedStoreCall"],
+};
+
+/** What names the breaker's construction or a store call's timeout: global, so a line with two tokens counts two. */
+const GUARDED_STORE_CALL_TOKEN = /\bmakeCircuitBreaker\b|\btimeoutOrElse\b/g;
+
+/** @type {Map<string, number[]>} */
+const GUARDED_STORE_CALL_LINES = new Map();
+
+/**
  * The audit package's record of the rows its codec made, by file and exact token count
  * (ADR-QD-207, AGENTS.md section 6).
  *
@@ -1538,6 +1577,15 @@ for (const file of sources) {
         const found = HYDRATION_SEAM_LINES.get(rel) ?? [];
         for (let i = 0; i < matches.length; i += 1) found.push(index + 1);
         HYDRATION_SEAM_LINES.set(rel, found);
+      }
+    }
+    // The audit package's source only: a test builds the breaker directly on purpose.
+    if (!isTestFile && rel.startsWith("packages/audit/src/")) {
+      const matches = line.match(GUARDED_STORE_CALL_TOKEN) ?? [];
+      if (matches.length > 0) {
+        const found = GUARDED_STORE_CALL_LINES.get(rel) ?? [];
+        for (let i = 0; i < matches.length; i += 1) found.push(index + 1);
+        GUARDED_STORE_CALL_LINES.set(rel, found);
       }
     }
     // Library source only: the sink is read in one place (`SinkEmit.ts`), so
@@ -2279,6 +2327,84 @@ for (const [rel, names] of Object.entries(AUDIT_ROW_RECORD_BUDGET_NAMES)) {
     if (listed.has(rel)) continue;
     failures += 1;
     console.error(`AGENTS.md  [audit-row-record-table] ${rel} is in AUDIT_ROW_RECORD_BUDGET with no row in section 6's table.`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// AGENTS.md section 6 / ADR-QD-223 — the audit breaker is built, and an audit store call bounded,
+// only by the guarded store call. Checked in both directions like the budgets above: the
+// constructor or the timeout anywhere else in `packages/audit/src` is a second caller that can
+// choose its own probe bound, and a budgeted count moving means the table describes code that
+// changed.
+// ---------------------------------------------------------------------------
+
+for (const [rel, budget] of Object.entries(GUARDED_STORE_CALL_BUDGET)) {
+  const found = GUARDED_STORE_CALL_LINES.get(rel) ?? [];
+  if (found.length !== budget) {
+    failures += 1;
+    console.error(
+      `${rel}  [guarded-store-call] declares ${budget} guarded store call token(s), found ${found.length}` +
+        `${found.length > 0 ? ` at line(s) ${found.join(", ")}` : ""}.\n` +
+        `    Call the breaker only through the guarded store call; update GUARDED_STORE_CALL_BUDGET and AGENTS.md section 6's table together.`,
+    );
+  }
+}
+
+for (const [rel, found] of GUARDED_STORE_CALL_LINES) {
+  if (rel in GUARDED_STORE_CALL_BUDGET) continue;
+  failures += 1;
+  console.error(
+    `${rel}:${found.join(", ")}  [guarded-store-call] The audit breaker's constructor or a store call's timeout outside the guarded store call.\n` +
+      `    Call the breaker only through the guarded store call; update GUARDED_STORE_CALL_BUDGET and AGENTS.md section 6's table together.`,
+  );
+}
+
+for (const [rel, names] of Object.entries(GUARDED_STORE_CALL_BUDGET_NAMES)) {
+  const path = join(ROOT, rel);
+  if (!existsSync(path)) {
+    failures += 1;
+    console.error(
+      `${rel}  [guarded-store-call-names] ${rel} is named by GUARDED_STORE_CALL_BUDGET_NAMES but does not exist: ` +
+        `it was renamed or removed without the budget following.`,
+    );
+    continue;
+  }
+  const code = blankCode(readFileSync(path, "utf8").replace(/\r\n/g, "\n"));
+  for (const name of names) {
+    if (new RegExp(`\\b(?:const|function)\\s+${name}\\b`).test(code)) continue;
+    failures += 1;
+    console.error(
+      `${rel}  [guarded-store-call-names] GUARDED_STORE_CALL_BUDGET_NAMES names \`${name}\`, but no ` +
+        `such declaration appears in this file's code: it was renamed without the budget's names following.`,
+    );
+  }
+}
+
+// AGENTS.md section 6's table is the budget stated for readers: its file column must be exactly the budget's keys, with the same counts.
+{
+  const agents = readFileSync(join(ROOT, "AGENTS.md"), "utf8").replace(/\r\n/g, "\n").split("\n");
+  const header = agents.findIndex((l) => /^\|\s*Guarded store call\s*\|\s*Count\s*\|\s*Why\s*\|/.test(l));
+  /** @type {Map<string, number>} */
+  const listed = new Map();
+  if (header !== -1) {
+    for (let i = header + 2; i < agents.length && agents[i].startsWith("|"); i += 1) {
+      const m = /^\|\s*`([^`]+)`\s*\|\s*(\d+)\s*\|/.exec(agents[i]);
+      if (m !== null) listed.set(m[1], Number(m[2]));
+    }
+  }
+  if (header === -1) {
+    failures += 1;
+    console.error("AGENTS.md  [guarded-store-call-table] the section 6 `| Guarded store call | Count | Why |` table was not found.");
+  }
+  for (const [rel, count] of listed) {
+    if (rel in GUARDED_STORE_CALL_BUDGET && GUARDED_STORE_CALL_BUDGET[rel] === count) continue;
+    failures += 1;
+    console.error(`AGENTS.md  [guarded-store-call-table] section 6 lists ${rel} (${count}), which GUARDED_STORE_CALL_BUDGET does not match.`);
+  }
+  for (const rel of Object.keys(GUARDED_STORE_CALL_BUDGET)) {
+    if (listed.has(rel)) continue;
+    failures += 1;
+    console.error(`AGENTS.md  [guarded-store-call-table] ${rel} is in GUARDED_STORE_CALL_BUDGET with no row in section 6's table.`);
   }
 }
 
