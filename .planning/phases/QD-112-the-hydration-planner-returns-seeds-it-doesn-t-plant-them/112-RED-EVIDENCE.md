@@ -306,3 +306,34 @@ packages/react/src/HydrationEngine.ts  [hydration-seam-calls] `hydrateWith` does
 - `pnpm circular`: `Processed 247 files (1.2s) (69 warnings)` then `No circular dependency found!`. The one new edge is `HydrationEngine.ts` to `QuestionBook.ts`, type only; `QuestionBook.ts` imports nothing local, so no cycle.
 - `node scripts/check-house-style.mjs`: `house-style: 683 file(s) clean (3 declared switch(es), 92 type-test file(s))`, no `[hydration-seam*]` line; the budget stays 8/3/2.
 - `112-structure.mjs --check src` exits 0. The plan's keys: `engine.planHydration.hold 0`, `engine.hydrateWith.hold 1`, `engine.decl.plannedSeed 1`, `engine.decl.planHydrationNoLookup 1`, `engine.import.askedQuestion 1`, `seeded.lookupTakesQuestion 1`, `seeded.lookupTakesPolicyResource 0`, `atoms.openQuestionSeed 1`, `atoms.openRecordSeed 0`, `src.hold.HydrationEngine.ts 1`, `src.hold.QadiProvider.tsx 1`, `src.files 22` (22 at the phase base too).
+
+## Plan 05: the conformance hydrate side
+
+Source commit `fc034653` (the test commit). The scratch edited `packages/react/src/HydrationEngine.ts`, ran the two files alone with stdin closed, and was reverted with `git checkout -- packages/react/src/HydrationEngine.ts`; `git status --porcelain -- packages` printed nothing after the revert. Before the scratch: the conformance file `Tests  21 passed (21)` (21 at the base), the whole react project 51 files and 925 tests passed, the audit and `112-structure.mjs --check tokens` exit 0, and `112-structure.mjs` prints `test.recordingLookup 4` (the engine tests and the support file).
+
+### Scratch (b)
+
+Edit: in `hydrateWith`, `plan.seeds.map(…)` became `plan.seeds.slice(0, -1).map(…)`, so every planned seed but the last is held. Run: `pnpm exec vitest run --project react packages/react/test/HydrationConformance.test.ts packages/react/test/HydrationPlanHasNoEffect.test.ts`.
+
+The conformance row fails on its pair count, which is asserted before the registry's served seed, so the `s1` served where `s2` was planned last is not reached:
+
+```
+ FAIL  |react| test/HydrationConformance.test.ts > hydrateWith: a plan becomes counts and reports > Seeded > the entries seeded are counted as seeded and nothing is announced
+AssertionError: expected 1 to equal 2
+```
+
+The throwing-reporter row fails on the served seed (`expected [] to deeply equal [ 'x1' ]`), and the RED test fails on `held`:
+
+```
+ FAIL  |react| test/HydrationPlanHasNoEffect.test.ts > a hydration payload > hydrateWith opens each planned question and holds each planned seed once
+AssertionError: expected { …(3) } to deeply equal { …(3) }
+     "held": [
+       "e1",
+-      "e2",
+     ],
+-    "pairs": 2,
++    "pairs": 1,
+ Tests  12 failed | 13 passed (25)
+```
+
+The other failures (the one-entry `EntriesDropped` rows, and the five re-check rows, whose single planned seed the slice also dropped) are the same missing hold seen through other rows.
