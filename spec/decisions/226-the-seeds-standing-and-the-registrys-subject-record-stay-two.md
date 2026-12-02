@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-226                                                       |
-> | Revision       | 1.4                                                                |
+> | Revision       | 1.5                                                                |
 > | Effective Date | 2026-12-02                                                         |
 > | Status         | Accepted — re-checks ADR-QD-217(c)                                 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.4 (2026-12-02): the scratch's 20 entries are read as two disagreeing, seventeen spends and one announcement (and 19 after the P-27 correction); the cross-subject count is named as asserted by the verdict test (code review findings IN-02 and IN-01, CCR-QD-506)<br>1.3 (2026-12-02): the model's per-question state is described as whether the question is spent (Open or Spent), and the collision conclusion is shown to hold for it (code review finding WR-06, CCR-QD-506)<br>1.2 (2026-12-02): Consequences: the second residual names its condition: read with its seed given while its own subject was held (code review finding WR-05, CCR-QD-506)<br>1.1 (2026-12-02): alternative (iii) names the three rows on the tuple (One x, -, x, false), not four (code review finding WR-04, CCR-QD-506)<br>1.0 (2026-12-02): accepted (ARCH-151, CCR-QD-506)                  |
+> | Change History | 1.5 (2026-12-02): the cross-subject count reads the served seed's own subject, not the id a row types (code review finding WR-02, CCR-QD-506)<br>1.4 (2026-12-02): the scratch's 20 entries are read as two disagreeing, seventeen spends and one announcement (and 19 after the P-27 correction); the cross-subject count is named as asserted by the verdict test (code review findings IN-02 and IN-01, CCR-QD-506)<br>1.3 (2026-12-02): the model's per-question state is described as whether the question is spent (Open or Spent), and the collision conclusion is shown to hold for it (code review finding WR-06, CCR-QD-506)<br>1.2 (2026-12-02): Consequences: the second residual names its condition: read with its seed given while its own subject was held (code review finding WR-05, CCR-QD-506)<br>1.1 (2026-12-02): alternative (iii) names the three rows on the tuple (One x, -, x, false), not four (code review finding WR-04, CCR-QD-506)<br>1.0 (2026-12-02): accepted (ARCH-151, CCR-QD-506)                  |
 
 ---
 
@@ -33,7 +33,9 @@ over every scenario of a matrix, with the verdict "redundant" only if it agrees 
 outcomes were planned before it ran. The plans for a merge were planned too, and did not run, because the verdict said not to.
 
 Nothing in this decision is a live defect. In none of the 78 observations did a seed reach a defined subject whose id differs
-from the seed's own, and the verdict test asserts that count over every observation, so it is a test and not a tally.
+from the seed's own, and the verdict test asserts that count over every observation, so it is a test and not a tally. The
+seed's subject there is read from the served seed's own `subjectId`, not from the id a row types for it, so a base that served a
+seed to the wrong subject would fail the count even where a row's typed id agreed.
 
 ## Decision
 

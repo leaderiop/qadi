@@ -306,7 +306,8 @@ A second collision was not forecast: `(None, -, x, false, false)`, P-20 against 
 
 ## Limits
 
-The model is stepped once per test observation, not once per build of the reading atom (a subject change rebuilds it twice). A
+The model is stepped once per test observation that followed a build of the reading atom, not once per build (a subject change
+rebuilds it twice); a read that rebuilt nothing since the key's previous read is not replayed. A
 disagreement is still sound, because the base's own output at that read differs from the model's; REDUNDANT would hold over this
 matrix only, which is why Branch R also needed every existing seed row unedited and a mutation floor. The verdict here is the sound
 direction.
