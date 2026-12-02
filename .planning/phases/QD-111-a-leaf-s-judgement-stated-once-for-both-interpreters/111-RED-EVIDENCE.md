@@ -338,3 +338,42 @@ A copy of the audit (outside the repository, with the OA-2 title `answers a rela
 After the last scratch: `git status --porcelain -- packages features` printed nothing, `git diff --quiet fbfd6b9c6dfebe159bbb679bec1acacdd2ce891f -- packages/core/src`
 exited 0, and the audit printed only `unchanged` lines, exit 0.
 
+
+## Plan 04: the tracer
+
+Tracer commit: `4f14a4e9b46ead842f6b306cf8351229c41a72ae` (`refactor(111-04): judge the acted leaves once, translated by both interpreters`), on top of `0ad1205c`.
+
+### The accessor needs no cast
+
+`judgementOf` as committed (`packages/core/src/LeafNeeds.ts`):
+
+```ts
+export const judgementOf = <O extends LeafOutcome>(outcome: O): LeafJudgement<O> =>
+  LEAF_JUDGEMENTS[outcome];
+```
+
+It typechecks with no cast, no `!` and no `any` under `node_modules/.bin/tsc --version` = `Version 7.0.2+effect-tsgo.0.67.5`: the table's mapped type `{ readonly [O in LeafOutcome]: LeafJudgement<O> }` indexed by the generic `O` resolves to `LeafJudgement<O>`. `pnpm typecheck` exit 0. The fallback (rows indexing the table with their own outcome) was not needed and plans 111-05 and 111-06 use `judgementOf`. `judgementOf(ACTED_ROWS.HasActed(answer))` infers `O` as the row's outcome union, and `LeafJudgement` distributes over it, so `LeafVerdictRows`' acted rows are typed `(answer: ActedResult) => LeafJudgement<ActedOutcome>`.
+
+### Gates at the tracer commit
+
+- core project, `--reporter=json` to `reports/111-04-core.json`: 0 failed of 4060; the golden `LeafJudgement.characterisation.test.ts` ran 65 assertions, all passed.
+- `pnpm test:tstyche`: exit 0, 92 files, 510 passed, 2 skipped.
+- `node scripts/check-house-style.mjs`: `683 file(s) clean (3 declared switch(es), 92 type-test file(s))`.
+- characterisation audit, exit 0: `unchanged` for the golden, `LeafVerdict.test.ts`, `LeafRowAgreement.test.ts` and the 406 other files; `ok LeafNeeds.test.ts (header, imports, the OA-2 tests, the judgement describe and the barrel list only (OA-2))`, `ok LeafNeeds.tst.ts (header, imports and the two row-type pins only (OA-2))`, `ok UndeterminedDeny.test.ts (imports and the adapter declarations only (D-21))`.
+- forbidden constructs added on src lines since phase base: 0; `PortAccess.ts`, `DecisionHistory.ts`, `SignatureMatch.ts` unchanged; no new file in `packages/core/src`.
+
+### Circular verdict
+
+`pnpm circular`: `No circular dependency found!` (247 files). No file was added or moved: `Walk.ts` and `Predicate.ts` already imported `LeafNeeds.ts`, which already imported `Compare.ts`; `Compare.ts` gained only a type.
+
+### The identity test, seen failing
+
+The new `judgementOf` test (`answers the table's own constant, so every read of one outcome shares one value`) was run on a scratch that made `judgementOf` return a fresh object, `({ ...LEAF_JUDGEMENTS[outcome] })`, with `pnpm exec vitest run --project core packages/core/test/LeafNeeds.test.ts -t "answers the table"`. It failed on its assertion:
+
+`AssertionError: Held: expected { _tag: 'Held', outcome: 'Held' } to equal { _tag: 'Held', outcome: 'Held' }` / `Compared values have no visual difference.` at `test/LeafNeeds.test.ts:434`.
+
+The scratch was undone with `git checkout -- packages/core/src/LeafNeeds.ts`; `git status --porcelain -- packages` printed nothing.
+
+### Recorded choice
+
+A leaf's denial is built only by `LEAF_TRACE`'s `Refused` and `Undetermined` entries; no other function taking a leaf tag returns a denial. A shared unrestricted builder would be a second way to build a leaf denial (for ADR-QD-224).
