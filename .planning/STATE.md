@@ -5,16 +5,16 @@ milestone_name: Arch Wave 18
 current_phase: 110
 current_phase_name: One guarded store call for the audit sink
 status: executing
-stopped_at: Completed QD-110-05-PLAN.md
-last_updated: "2026-12-02T00:09:41.979Z"
+stopped_at: Completed 110-06-PLAN.md
+last_updated: "2026-12-02T00:18:25.986Z"
 last_activity: 2026-12-02
 last_activity_desc: Phase QD-110 execution started
-state_head: b639720ec9ac15d3ad0fb50410971857878d2393
+state_head: b62e4f78eb1a4654067c325cf90b027e164803d1
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 24
-  completed_plans: 17
+  completed_plans: 18
   percent: 17
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-01)
 ## Current Position
 
 Phase: QD-110 (One guarded store call for the audit sink) — EXECUTING
-Plan: 6 of 12
+Plan: 7 of 12
 Status: Executing Phase QD-110
 Last activity: 2026-12-02 — Phase QD-110 execution started
 
@@ -949,6 +949,7 @@ Last activity: 2026-12-02 — Phase QD-110 execution started
 | Phase QD-110 P03 | 35min | 2 tasks | 4 files |
 | Phase QD-110 P04 | 25min | 2 tasks | 4 files |
 | Phase QD-110 P05 | 20min | 2 tasks | 2 files |
+| Phase QD-110 P06 | 25min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -1704,6 +1705,7 @@ Last activity: 2026-12-02 — Phase QD-110 execution started
 - [Phase QD-110]: 110-03: the audit also allows a const declared one level inside an emptied describe; peek reads the span through Effect.currentSpan
 - [Phase QD-110]: 110-04: StoreCallResult is a generic Data.TaggedEnum (WithGenerics<2>); GuardedStoreCall has no status member since the sink never reads a breaker's status; the sink calls the port inside Effect.suspend so a shed call never reaches the store
 - [Phase QD-110]: 110-05: the trail guarded call is built first so the option refusal order is the base order; Match-table closures annotate their parameters
+- [Phase QD-110]: Plan 06: the unclaimed-window rows script the clock (observe at 10 s, claim at 19.999 s or 20 s), because a window nobody observed at its start begins at its first observation
 
 ### Pending Todos
 
@@ -1813,8 +1815,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-02T00:09:41.893Z
-Stopped at: Completed QD-110-05-PLAN.md
+Last session: 2026-12-02T00:18:25.900Z
+Stopped at: Completed 110-06-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
