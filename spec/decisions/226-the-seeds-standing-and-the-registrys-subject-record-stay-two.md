@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-226                                                       |
-> | Revision       | 1.2                                                                |
+> | Revision       | 1.3                                                                |
 > | Effective Date | 2026-12-02                                                         |
 > | Status         | Accepted — re-checks ADR-QD-217(c)                                 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.2 (2026-12-02): Consequences: the second residual names its condition: read with its seed given while its own subject was held (code review finding WR-05, CCR-QD-506)<br>1.1 (2026-12-02): alternative (iii) names the three rows on the tuple (One x, -, x, false), not four (code review finding WR-04, CCR-QD-506)<br>1.0 (2026-12-02): accepted (ARCH-151, CCR-QD-506)                  |
+> | Change History | 1.3 (2026-12-02): the model's per-question state is described as whether the question is spent (Open or Spent), and the collision conclusion is shown to hold for it (code review finding WR-06, CCR-QD-506)<br>1.2 (2026-12-02): Consequences: the second residual names its condition: read with its seed given while its own subject was held (code review finding WR-05, CCR-QD-506)<br>1.1 (2026-12-02): alternative (iii) names the three rows on the tuple (One x, -, x, false), not four (code review finding WR-04, CCR-QD-506)<br>1.0 (2026-12-02): accepted (ARCH-151, CCR-QD-506)                  |
 
 ---
 
@@ -27,7 +27,8 @@ redundant and leave one rule for admitting a seed where there are two state mach
 The review was a reading, and a note in ADR-QD-217 (revision 1.5) had already named a residual the two did not share. So the
 question was put to a test, not to another reading. A probe test was written on the unchanged code
 (`packages/react/test/SeedRecordAgreement.test.ts`) with its criterion fixed in advance: a reference rule whose only
-per-question fact is whether the question has been answered, built from the shipped `holdSubject` and `spendsSeed`, replayed
+per-question state is whether the question is spent (`Open` or `Spent`, which an answer or a subject spend sets), built from the
+shipped `holdSubject` and `spendsSeed`, replayed
 over every scenario of a matrix, with the verdict "redundant" only if it agrees with the shipped reads on every one. Both
 outcomes were planned before it ran. The plans for a merge were planned too, and did not run, because the verdict said not to.
 
@@ -56,7 +57,7 @@ characterisation rows over the matrix and the verdict test. Its verdict is `NOT_
 - a second initial value naming the seed's subject, read and then reset with no subject written #1: (None, -, x, false) base none/0 model seed/0
 
 The first is the case the forecast named. The standing is `Held`, because the question was read while its subject was held, and
-the subject reads `undefined` after the reset, so the base spends the seed. The model, whose only per-question fact is "spent",
+the subject reads `undefined` after the reset, so the base spends the seed. The model, whose only per-question state is whether the question is spent,
 sees the record `One x` with the current subject folded in, which does not spend a seed for `x`. The second reaches the same cell
 through two initial entries for the subject atom: the record is `None`, so the model cannot spend it either.
 
@@ -66,9 +67,17 @@ before)`, on which the base gave two different outputs):
 - (None, -, x, false, false): none/0 at a second initial value naming the seed's subject, read and then reset with no subject written #1 | seed/0 at a seed is not read again after the client has answered, whatever the subject does #0, a seed is read while the subject is unknown, and the client's answer is announced once #0, a seed read while the subject is unknown is kept when the seed's own subject arrives #0, a seed read while the subject is unknown is spent when another subject arrives #0, a subject a registry was built with, never read or written before a reset, spends nothing afterwards #0
 - (One x, -, x, false, false): none/0 at a question read while its own subject was held, and read again after a reset with no subject written #1 | seed/0 at a question never read while its own subject was held, and read after a reset with no subject written #0, a question whose atom set never wrote reads the seed of the subject another atom set wrote #0, a seed read through an atom set that never wrote, then a reset with no subject written #0, a seed read through an atom set that never wrote, then a reset with no subject written #1
 
-So no rule whose only per-question state is "answered yet" can reproduce the base, whatever its formula. The same tuple is
-given two different answers by the base, and the only thing that tells the two apart is the standing's `Held`: this question was
-read, in this registry, while its own subject was held, and that fact survives a reset, which the record does not see as an event.
+So no rule whose only per-question state is whether the question is spent (`Open` or `Spent`, which an answer or a subject spend
+sets) can reproduce the base, whatever its formula. The same tuple is given two different answers by the base, and the only thing
+that tells the two apart is the standing's `Held`: this question was read, in this registry, while its own subject was held, and
+that fact survives a reset, which the record does not see as an event.
+
+The conclusion covers the merge the other branch planned, an `Open | Spent` rule, and not only a rule keyed on "answered before",
+which is the tuple's fifth coordinate. That holds because no colliding observation follows a spend. Each one in the two lists is
+either the first read of its question (the first read of its key in the scenario) or the second read of one whose first read the
+base answered with the seed, as the observations in `113-PROBE.md` record: P-13 #1, P-20 #1 and P-30 #1 follow a read that served
+the seed, and the other colliding reads are first reads. A question that served the seed was never spent, so on every colliding
+observation the rule's per-question state is `Open`, and the standing's `Held` is a fact the rule does not keep.
 
 **The harness fix, stated so the verdict does not depend on it.** The first run replayed every read and listed four entries in
 `disagreeing`: the two above and two more, at the second read of "a seed given to a registry whose question was already read is

@@ -273,7 +273,7 @@ Verbatim, as the test file asserts it:
 - a second initial value naming the seed's subject, read and then reset with no subject written #1: (None, -, x, false) base none/0 model seed/0
 
 P-13 is the forecast's own case: the standing is `Held` (the question was read while its subject was held) and the subject reads
-`undefined` after the reset, so the base spends the seed; the model, whose only per-question fact is "spent", sees the record
+`undefined` after the reset, so the base spends the seed; the model, whose only per-question state is whether the question is spent, sees the record
 `One(x)` with the current subject folded in, which does not spend a seed for `x`. P-20 is the same cell reached through two initial
 entries: the record is `None`, so the model cannot spend it either.
 
@@ -285,9 +285,12 @@ Verbatim:
 - (One x, -, x, false, false): none/0 at a question read while its own subject was held, and read again after a reset with no subject written #1 | seed/0 at a question never read while its own subject was held, and read after a reset with no subject written #0, a question whose atom set never wrote reads the seed of the subject another atom set wrote #0, a seed read through an atom set that never wrote, then a reset with no subject written #0, a seed read through an atom set that never wrote, then a reset with no subject written #1
 
 Each entry is one input tuple `(record, subject id, seed's subject, answered, answered before)` on which the base gave two different
-outputs. So no rule whose only per-question state is "answered yet" can reproduce the base, whatever its formula: the base's `Held`
-(this question was read, in this registry, while its own subject was held) is a second per-question fact, and it survives a reset, which
-the record does not see as an event.
+outputs. So no rule whose only per-question state is whether the question is spent (`Open` or `Spent`, which an answer or a subject
+spend sets) can reproduce the base, whatever its formula: the base's `Held` (this question was read, in this registry, while its own
+subject was held) is a second per-question fact, and it survives a reset, which the record does not see as an event. The tuple's fifth
+coordinate is "answered before", not "spent before", and the conclusion holds for the `Open | Spent` rule all the same, because no
+colliding observation follows a spend: P-13 #1, P-20 #1 and P-30 #1 follow a read that served the seed (above), and every other
+colliding read is the first read of its question.
 
 ## Forecast and verdict
 
