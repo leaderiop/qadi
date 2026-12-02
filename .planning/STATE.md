@@ -5,16 +5,16 @@ milestone_name: Arch Wave 18
 current_phase: 110
 current_phase_name: One guarded store call for the audit sink
 status: executing
-stopped_at: Completed 110-04-PLAN.md
-last_updated: "2026-12-02T00:06:37.946Z"
+stopped_at: Completed QD-110-05-PLAN.md
+last_updated: "2026-12-02T00:09:41.979Z"
 last_activity: 2026-12-02
 last_activity_desc: Phase QD-110 execution started
-state_head: 7acf3175b500e86752e4febe518a9052cb8d41dc
+state_head: b639720ec9ac15d3ad0fb50410971857878d2393
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 24
-  completed_plans: 16
+  completed_plans: 17
   percent: 17
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-01)
 ## Current Position
 
 Phase: QD-110 (One guarded store call for the audit sink) — EXECUTING
-Plan: 5 of 12
+Plan: 6 of 12
 Status: Executing Phase QD-110
 Last activity: 2026-12-02 — Phase QD-110 execution started
 
@@ -948,6 +948,7 @@ Last activity: 2026-12-02 — Phase QD-110 execution started
 | Phase QD-110 P02 | 25min | 2 tasks | 2 files |
 | Phase QD-110 P03 | 35min | 2 tasks | 4 files |
 | Phase QD-110 P04 | 25min | 2 tasks | 4 files |
+| Phase QD-110 P05 | 20min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -1702,6 +1703,7 @@ Last activity: 2026-12-02 — Phase QD-110 execution started
 - [Phase QD-110]: 110-01: base and close Stryker runs share one invocation naming all three audit files; GuardedStoreCall.ts is BASE_ABSENT and judged by RENAMED against the sink's base score (100)
 - [Phase QD-110]: 110-03: the audit also allows a const declared one level inside an emptied describe; peek reads the span through Effect.currentSpan
 - [Phase QD-110]: 110-04: StoreCallResult is a generic Data.TaggedEnum (WithGenerics<2>); GuardedStoreCall has no status member since the sink never reads a breaker's status; the sink calls the port inside Effect.suspend so a shed call never reaches the store
+- [Phase QD-110]: 110-05: the trail guarded call is built first so the option refusal order is the base order; Match-table closures annotate their parameters
 
 ### Pending Todos
 
@@ -1811,8 +1813,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-02T00:06:37.878Z
-Stopped at: Completed 110-04-PLAN.md
+Last session: 2026-12-02T00:09:41.893Z
+Stopped at: Completed QD-110-05-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
