@@ -38,7 +38,7 @@ once, and never shown as an allow while being re-checked.
 owner's, 2026-12-02). Branch `effect-ui`, off `main` at `9c85c380` (v1.14 merged as #174). No release without the
 owner's request. Research chosen by the owner on 2026-12-02.
 
-## Previous Milestone: v1.14 Arch Wave 18 (completed 2026-12-02; not merged, not released)
+## Previous Milestone: v1.14 Arch Wave 18 (completed 2026-12-02; merged to `main` in #174; not released)
 
 **Outcome:** all six review candidates resolved — four by a change (109 devtools, 110 audit, 111 core, 112 react) and two by a recorded decision (113: the two seed records stay two, ADR-QD-226; 114: the scoped read stays where it is, ADR-QD-227). Audit passed: 30/30 requirements, 6/6 phases, integration 6/6, flows 2/2, no tech debt carried. Archive: `.planning/milestones/v1.14-ROADMAP.md`.
 

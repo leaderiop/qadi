@@ -93,11 +93,50 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
+| EF42-01 | Phase 115 | Pending |
+| EF42-02 | Phase 115 | Pending |
+| EF42-03 | Phase 115 | Pending |
+| CMOV-01 | Phase 116 | Pending |
+| CMOV-02 | Phase 116 | Pending |
+| CMOV-03 | Phase 116 | Pending |
+| CMOV-04 | Phase 116 | Pending |
+| CMOV-05 | Phase 116 | Pending |
+| CWIRE-01 | Phase 116 | Pending |
+| CWIRE-02 | Phase 116 | Pending |
+| CWIRE-03 | Phase 116 | Pending |
+| CWIRE-04 | Phase 116 | Pending |
+| CWIRE-05 | Phase 116 | Pending |
+| CWIRE-06 | Phase 116 | Pending |
+| CWIRE-07 | Phase 116 | Pending |
+| CWIRE-08 | Phase 116 | Pending |
+| CWIRE-09 | Phase 116 | Pending |
+| DROUTE-01 | Phase 117 | Pending |
+| DROUTE-02 | Phase 117 | Pending |
+| DROUTE-03 | Phase 117 | Pending |
+| DROUTE-04 | Phase 117 | Pending |
+| EUI-01 | Phase 118 | Pending |
+| EUI-02 | Phase 118 | Pending |
+| EUI-03 | Phase 118 | Pending |
+| EUI-04 | Phase 118 | Pending |
+| EUI-05 | Phase 118 | Pending |
+| EUI-06 | Phase 118 | Pending |
+| EUI-07 | Phase 118 | Pending |
+| EUI-08 | Phase 118 | Pending |
+| EUI-09 | Phase 118 | Pending |
+| EUI-10 | Phase 118 | Pending |
+| EUI-11 | Phase 118 | Pending |
+| EUI-12 | Phase 118 | Pending |
+| EUI-13 | Phase 118 | Pending |
+| EXAPP-01 | Phase 119 | Pending |
+| EXAPP-02 | Phase 119 | Pending |
+| EXAPP-03 | Phase 119 | Pending |
+| EXAPP-04 | Phase 119 | Pending |
 
 **Coverage:**
 - v1.15 requirements: 38 total
-- Mapped to phases: 0 (filled by the roadmap)
+- Mapped to phases: 38
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-12-02*
-*Last updated: 2026-12-02 after definition*
+*Last updated: 2026-12-02 after roadmap*

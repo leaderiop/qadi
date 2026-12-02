@@ -16,7 +16,8 @@
 - ✅ **v1.11 Arch Wave 16** — Phases 85-91 (completed 2026-11-27; not released) — [archive](milestones/v1.11-ROADMAP.md)
 - ✅ **v1.12 Arch Wave 17** — Phases 92-99 (completed 2026-11-30; not released) — [archive](milestones/v1.12-ROADMAP.md)
 - ✅ **v1.13 Audit Fixes** — Phases 100-108, plus inserted 101.1 (completed 2026-11-29; not merged, not released; worktree `audit-fixes` off `origin/main` at `d2cc3e06`) — [archive](milestones/v1.13-ROADMAP.md)
-- ✅ **v1.14 Arch Wave 18** — Phases 109-114 (completed 2026-12-02; branch `arch-wave-18` off `main` at `184fcf26`; not merged, not released) — [archive](milestones/v1.14-ROADMAP.md)
+- ✅ **v1.14 Arch Wave 18** — Phases 109-114 (completed 2026-12-02; branch `arch-wave-18` off `main` at `184fcf26`; merged to `main` in #174; not released) — [archive](milestones/v1.14-ROADMAP.md)
+- 🚧 **v1.15 Effect UI Binding** — Phases 115-119 (in progress; branch `effect-ui` off `main` at `9c85c380`)
 
 ## Phases
 
@@ -509,3 +510,136 @@ Full details: [milestones/v1.14-ROADMAP.md](milestones/v1.14-ROADMAP.md) · requ
 [milestones/v1.14-MILESTONE-AUDIT.md](milestones/v1.14-MILESTONE-AUDIT.md)
 
 </details>
+
+## 🚧 v1.15 Effect UI Binding (Phases 115-119)
+
+### Overview
+
+Qadi supports Effect UI (`effect/ui`, shipped in `effect@4.2.0`) with a first-class `@qadi/effect-ui` package beside `@qadi/react`. A decision is an Effect UI query: the server renders it without its trace, the browser re-checks it at once, and it is never shown as an allow while it is being re-checked. Core gains the readers, keys, wire codecs and batch evaluation the binding needs, `@qadi/http` gains a batched decisions endpoint, and an example app shows the whole path.
+
+The five phases and their order are fixed by the owner's settled design (`.planning/milestones/v1.15-CONTEXT.md`, 2026-12-02). Nothing is added, split, merged or reordered, whatever the `fine` granularity setting would suggest. The 38 requirements are in `.planning/REQUIREMENTS.md`, with the owner's decisions of 2026-12-02 at its head; the research is `.planning/research/SUMMARY.md`.
+
+**Execution order: phases run strictly one at a time, in numeric order (115 → 119).** Each needs the one before it:
+- The package needs `effect/ui`, which only 4.2.0 ships (115).
+- The binding reads the decision readers, keys and wire that move into or arrive in core (116).
+- The route needs core's decisions envelope (117).
+- The binding's remote evaluation talks to the route (118).
+- The example app needs all three (119).
+
+Branch `effect-ui`, off `main` at `9c85c380` (v1.14 merged as #174). No push, merge, release or publish without the owner's request. The cleanest, most complete design wins; breaking changes are fine (nothing is in production).
+
+| Phase | Packages | Breaking | Research |
+|-------|----------|----------|----------|
+| 115 | workspace (lockfile, `pnpm-workspace.yaml`, `v4-api-smoke`) | no | none |
+| 116 | `@qadi/core`, `@qadi/react`, `@qadi/testing` | yes (`@qadi/react` stops exporting the moved names) | plan 3 only |
+| 117 | `@qadi/http` | no | none |
+| 118 | `@qadi/effect-ui` (new), `@qadi/testing` | no | yes; the prototypes run first |
+| 119 | the examples | no | none |
+
+### Phases
+
+- [ ] **Phase 115: Effect 4.2** - The workspace develops against `effect@4.2.0` with a named `peerUi` catalog, new smoke pins and a green full `pnpm check`
+- [ ] **Phase 116: Core** - The decision readers move from `@qadi/react` into core with a covered re-check that never reads a stale or foreign allow, plus policy references, subject keys, resource projection, wire codecs, `decideEach` and the decisions envelope
+- [ ] **Phase 117: HTTP** - `decisionsRoute(catalog)` serves batched decisions evaluated with the session's own subject, with `no-store` on every response
+- [ ] **Phase 118: Binding** - `@qadi/effect-ui`: subject state, the decision query and layer, `decision`/`decisions`, readers, headless `Can`/`Cannot`, re-check and `readPageState`, built spec first
+- [ ] **Phase 119: Example app** - An Effect UI app with server render, the subject cookie, hydration without a flash, a hidden denied action, a guarded route and a 200-row table
+
+### Phase Details
+
+### Phase 115: Effect 4.2
+
+**Goal**: The workspace develops against `effect@4.2.0`, the only version that ships `effect/ui`, and the full gate is green on it before any later phase lands.
+**Depends on**: Nothing (first phase of v1.15)
+**Requirements**: EF42-01, EF42-02, EF42-03
+**Research**: none. The move is lockfile-only; a scratch copy on 4.2.0 already passed the test suite, the type tests, the BDD suite and the doc fences.
+**Success Criteria** (what must be TRUE):
+  1. `effect`, `@effect/vitest`, `@effect/atom-react` and `@effect/platform-node` resolve to 4.2.0 in `pnpm-lock.yaml` after a `--no-save` update; the only other change is the named `peerUi: ~4.2.0` catalog with its drift comment in `pnpm-workspace.yaml`; no catalog pin replaces `latest` and no package manifest changes (EF42-01).
+  2. `v4-api-smoke` passes with pins for `effect/crypto` (`Mac`, `Digest`, `WebCrypto`), `AsyncResult.success(_, { waiting })`, `Hash.string` and the 4.2 `Cookies` shape (EF42-02).
+  3. A full `pnpm check` (mutation, gates 11-14, website build and examples included) exits 0 on 4.2.0 (EF42-03).
+  4. AGENTS.md's version mentions name 4.2.0, and a CCR row records the bump with no changeset (EF42-03).
+
+**Plans**: TBD
+
+**UI hint**: no
+
+### Phase 116: Core
+
+**Goal**: `@qadi/core` owns everything an Effect UI binding needs: the decision readers moved out of `@qadi/react` with a covered re-check that never reads a stale or foreign allow, policy references, subject keys, resource projection, wire codecs, per-resource batch evaluation and the decisions envelope.
+**Plan order (required)**: the sink rename first, because every later change names the moved type; then the moves (the seed records, then the decision readers with the covered re-check); then the rest (wire codecs, policy catalog, subject key, projection, `decideEach`, the decisions envelope, the testing fixtures). The catalog, subject key, projection and `decideEach` plans do not depend on each other; the envelope needs all four. Budget and table edits go into the first plan that needs them, not the last, because a missing row fails `pnpm check:pr` at once.
+**Breaking**: yes. `@qadi/react` stops exporting the moved names with no deprecated re-export, so its changeset is a Breaking minor with an upgrade-guide section. The react tests that pinned the old held-seed rule are amended; the owner approved that on 2026-12-02.
+**Depends on**: Phase 115
+**Requirements**: CMOV-01, CMOV-02, CMOV-03, CMOV-04, CMOV-05, CWIRE-01, CWIRE-02, CWIRE-03, CWIRE-04, CWIRE-05, CWIRE-06, CWIRE-07, CWIRE-08, CWIRE-09
+**Research**: needed for plan 3 only (the `outcomeOf` move with the covered re-check, read against ADR-QD-217 and ADR-QD-218, and the count of raw reads for `DECISION_READ_BUDGET`). The other plans follow existing precedents.
+**Success Criteria** (what must be TRUE):
+  1. The sink type is `EvaluationOutcome`, renamed in one commit with no behaviour change. `DecisionResult`, `DecisionOutcome`, `outcomeOf`, `currentDecision`, `ClientDecision`, `SeededAllow`/`SeededDeny`, `permits` and `isSeeded` import from `@qadi/core` and `@qadi/react` exports none of them. The verdict-to-seed table and the seed-agreement rule exist once, in core, and react's hydration engine calls them. `pnpm typecheck`, `pnpm circular`, gates 13 and 14 and both `surface.test.ts` lists agree. `DECISION_READ_BUDGET` is re-keyed, split, and counts the new reads in both directions, and the doc-fence raw-read trigger covers `@qadi/(react|core|effect-ui)` without tripping an existing fence (CMOV-01, CMOV-02, CMOV-05).
+  2. A property test over {Initial, Success(seed or client), Failure with `previousSuccess`} × waiting × subject key equal or different shows: a mismatched or keyless waiting seed reads `Pending`, a waiting client answer reads `Rechecking`, and a failure never reads its `previousSuccess`. In `@qadi/react`, a held seed is dropped while a subject change is pending, so a previous subject's seed never reads `Allowed` (CMOV-03, CMOV-04).
+  3. A tampered policy-reference hash, an unknown name and an unknown reference all fail closed. `subjectKeyOf` is order-independent, changes when any attribute changes, differs between keyed and unkeyed, and uses no Node built-in. Evaluating a resource cut to `resourceKeyProjection(policy)` gives the same decision as the full resource (CWIRE-01, CWIRE-02, CWIRE-03).
+  4. Every verdict shape round-trips through its wire codec, decoded only through `untrustedDecoder`. An `undefined` and a `null` resource never share an encoded key, a resource and its JSON round trip encode identically, and a non-finite or non-JSON value gets a typed result, never a throw. A field-classification test fails when a decision-wire field is neither carried nor listed as withheld. `decideEach` returns a per-resource `Result` and never fails the whole call. `answerDecisions` never fails and replies with the evaluated subject key and per-row ids. `DecisionUnavailable` is the 13th `Schema.TaggedError`, with the `SCHEMA_ERROR_BUDGET`, `UNTRUSTED_DECODE_BUDGET`, `SPAN_KEY_LITERAL_BUDGET` and AGENTS.md rows updated in the same change. `@qadi/testing` exports `makeSeededAllow` and `makeSeededDeny` (CWIRE-04, CWIRE-05, CWIRE-06, CWIRE-07, CWIRE-08).
+  5. `pnpm check:pr` exits 0, with changesets for core, react (Breaking) and testing, an upgrade-guide section whose before/after fences compile, and overview rows, behaviour docs, invariants and ADRs updated in the same changes (CWIRE-09).
+
+**Plans**: TBD
+
+**UI hint**: no
+
+### Phase 117: HTTP
+
+**Goal**: A browser can ask for a batch of decisions and get answers evaluated with the session's own subject only, so the presentation endpoint cannot be used to read another subject's decisions, and nobody mistakes its allow for enforcement.
+**Depends on**: Phase 116 (core's decisions envelope and `answerDecisions`)
+**Requirements**: DROUTE-01, DROUTE-02, DROUTE-03, DROUTE-04
+**Research**: none. An adapter beside `PortRoutes.ts`; every pattern it uses exists.
+**Success Criteria** (what must be TRUE):
+  1. `decisionsRoute(catalog)` serves `POST` at core's route path through `answerDecisions`, registered directly and registering nothing in `PermissionRegistry`. A request whose subject key differs from the session's is refused with the evaluator spy never called (DROUTE-01).
+  2. A route test through `HttpRouter.toWebHandler` shows `Cache-Control: private, no-store` and `Vary: Cookie` on every response: 200, 4xx and 5xx (DROUTE-02).
+  3. A request of 101 rows, an oversize body and a 10 000-level-deep resource each get a typed refusal, never a `RangeError` or a 500 (DROUTE-03).
+  4. The behaviour doc states that a decisions allow is presentation, not enforcement (enforcement stays `addGuardedRoute`/`guardApi`); the barrel line, overview rows and changeset land with it, and gates 13 and 14 pass (DROUTE-04).
+
+**Plans**: TBD
+
+**UI hint**: no
+
+### Phase 118: Binding
+
+**Goal**: An Effect UI app asks for, reads and gates on decisions through `@qadi/effect-ui`, and a decision is never shown as an allow while it is being re-checked, across subject switches, server render and hydration.
+**Order (required)**: the spec first; then the scaffold and the import rule; then the five prototypes; then the code (subject, decision query and layer, `decision`/`decisions`, readers, `Can`/`Cannot`, `RecheckDecisions`, `readPageState`, then the docs). Gates 13 and 14 and the import rule are green from the scaffold's first commit, not added at the end.
+**Depends on**: Phase 117 (remote evaluation calls the decisions route), Phase 116
+**Requirements**: EUI-01, EUI-02, EUI-03, EUI-04, EUI-05, EUI-06, EUI-07, EUI-08, EUI-09, EUI-10, EUI-11, EUI-12, EUI-13
+**Research**: needed. The prototypes are the research and run before any code that depends on them: one resolver window per page, `decisionAt`'s Pending rule for `queryMany`, a late-mounted gate against the startup re-check's timing, a `Redacted` in a model against server-render adoption, and Effect's hydrate-decode strictness. The headless invocation is confirmed against the guide.
+**Success Criteria** (what must be TRUE):
+  1. The spec, both ADRs and the AGENTS.md Effect UI section exist before the code. The package builds at `0.12.0` with gates 13 and 14 green. The import rule's planted self-test shows it refusing `effect/ui/html*`, `effect/ui/kit*`, internal and deep `effect/ui/<Module>` paths, and any `effect/ui` import in core, http, react and testing (EUI-01, EUI-02, EUI-03).
+  2. Each of the five prototypes has its outcome recorded in the spec, and the ones that settle behaviour are pinned by a test: a page's fetches land in one resolver window (asserted with `TestQuery.fetches`), and `decisionAt`'s Pending rule for `queryMany` (EUI-04).
+  3. `QadiSubject` is read-only and `SetSubject` is its only write (a type pin shows `QadiSubject.set` does not exist). `decision` and `decisions` are the only entry constructors, and their args require `reads.qadiSubject` and carry only the subject key. Through the real `decisionLayer`: a 200-row table issues two requests, a bad row fails only its own entry and never becomes a defect, a subject-key mismatch interrupts without a fetch loop, an unknown policy causes no retry storm, and the server role never ships a failure (EUI-05, EUI-06, EUI-07).
+  4. The `gate` table covers every outcome and arm, obligated included. No frame reads `Allowed` after `SetSubject(B)`, and a `queryMany` subject switch reads `Pending` on every row. `DECISION_READ_BUDGET` refuses a raw read in the package, and a type pin shows `Cannot` requires `denied`. After adoption every hydrated seed is re-checked, a gate mounted later included, and `onSeedSuperseded` reports a changed answer (EUI-08, EUI-09, EUI-10).
+  5. `readPageState` is the only parse of page state: a 50 000-level payload gets a typed refusal, one entry naming another subject key refuses the whole payload, static payloads are refused, and a refusal leads to a fresh client render reported with a count. A canary shows a sentinel subject attribute and a decision trace absent from serialized page state, the message log, history and every result snapshot. `subjectState` in `@qadi/testing` is pinned equal to the binding's type, `v4-ui-smoke` passes including the `peerUi` check, and the website page, README row, upgrade guide and changesets land (EUI-11, EUI-12, EUI-13).
+
+**Plans**: TBD
+
+**UI hint**: no (the binding is headless; the example app in Phase 119 is the visual surface)
+
+### Phase 119: Example app
+
+**Goal**: A working Effect UI app shows the whole feature end to end: server-rendered decisions hydrate without a flash, a denied action is hidden, and enforcement stays with `@qadi/http`.
+**Depends on**: Phase 118 (and Phase 117 for the decisions route)
+**Requirements**: EXAPP-01, EXAPP-02, EXAPP-03, EXAPP-04
+**Research**: none. Standard patterns once the binding exists. The example is the only consumer of `effect/ui/html`.
+**Success Criteria** (what must be TRUE):
+  1. The app renders on the server through its own per-request handler around `renderToHtml`, with a per-request registry, the `qadi_subject` cookie (`Secure`, `SameSite=Lax`, cleared on sign-out), and `private, no-store` plus `Vary: Cookie` on every seeded page. A concurrent test shows two subjects' pages each hold only their own decisions (EXAPP-01).
+  2. A seeded decision causes no client fetch inside the window and its first frame matches the seed. A page for A loaded with B's cookie adopts no seed and starts `Pending`. A gate mounted later fetches (EXAPP-02).
+  3. A denied action is hidden and a 200-row table is served in two requests. On the route guarded by `@qadi/http`, a forged projection that the decisions endpoint allows still gets 403, and a canary in a denied article body never reaches page state (EXAPP-03).
+  4. Play and server-render tests cover sign-out (no `Allowed` frame) and back-after-switch (re-fetched as B). The newsroom example uses the core imports, and `pnpm example` runs both examples inside `pnpm check` (EXAPP-04).
+
+**Plans**: TBD
+
+**UI hint**: yes
+
+### Progress (v1.15)
+
+**Execution Order:**
+Phases execute in numeric order: 115 → 116 → 117 → 118 → 119
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 115. Effect 4.2 | 0/TBD | Not started | - |
+| 116. Core | 0/TBD | Not started | - |
+| 117. HTTP | 0/TBD | Not started | - |
+| 118. Binding | 0/TBD | Not started | - |
+| 119. Example app | 0/TBD | Not started | - |
