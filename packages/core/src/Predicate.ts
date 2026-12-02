@@ -32,7 +32,7 @@ import { askedOf, toPredicateSpan } from "./EvaluationSpan.ts";
 import type { Matcher, MatcherContext, ValueRef } from "./Matcher.ts";
 import { referencesResource } from "./Matcher.ts";
 import { getByPath, ownValue } from "./Operand.ts";
-import { LEAF_UNDETERMINED, LEAF_VERDICTS, absenceOf, errorOf, isHeld } from "./LeafNeeds.ts";
+import { LEAF_VERDICTS, absenceOf, errorOf } from "./LeafNeeds.ts";
 import type { ActionAbsence, LeafJudgement, LeafOutcome } from "./LeafNeeds.ts";
 import { effectiveEffect, fieldsOf, foldPolicy, foldPolicyCases } from "./Policy.ts";
 import { isAnyActedLeaf, readLeaf } from "./PortAccess.ts";
@@ -131,29 +131,25 @@ const negate = (predicate: Predicate): Predicate => {
  * a `Deny` row applies when its condition holds *or* cannot be established, while `Not`
  * keeps a denial that could not be established undetermined, so it still denies
  * (ADR-QD-215). `cannot` is a formula of its own and never a `False` constant that
- * `negate` could turn into an allow. Private to this module and out of the barrel
- * (AGENTS.md §9).
+ * `negate` could turn into an allow. A leaf's judgement tag decides which pair it is,
+ * through `LEAF_JUDGED`, the one place an open answer becomes `{ holds: False, cannot: True }`.
+ * Private to this module and out of the barrel (AGENTS.md §9).
  */
 interface Judged {
   readonly holds: Predicate;
   readonly cannot: Predicate;
 }
 
-/** A condition that was established, whether it held or not. */
+/**
+ * A condition that was established, whether it held or not.
+ *
+ * What `LEAF_JUDGED` gives a held or a refused leaf; an open one is never built here,
+ * so no open answer can be folded as an established `False`.
+ */
 const established = <H extends Predicate>(holds: H): { readonly holds: H; readonly cannot: False } => ({
   holds,
   cannot: FALSE,
 });
-
-/** A leaf translation could not ask: it does not hold, and it cannot be established. */
-const UNDETERMINED: Judged = { holds: FALSE, cannot: TRUE };
-
-/**
- * One leaf's answer: undetermined exactly when `LEAF_UNDETERMINED` says its outcome is, so
- * the table `Walk.ts` reads stays the only statement of which outcomes those are.
- */
-const answered = (outcome: LeafOutcome): Judged =>
-  LEAF_UNDETERMINED[outcome] ? UNDETERMINED : established(isHeld(outcome) ? TRUE : FALSE);
 
 /**
  * What each kind of leaf judgement folds to, one entry per kind.
@@ -744,7 +740,7 @@ const run = (
       Column: (p) => Effect.succeed(p.judged),
       AskAttribute: (p) =>
         Effect.map(readLeaf("toPredicate", subject, p.leaf, undefined), (value) =>
-          answered(LEAF_VERDICTS.HasAttribute(p.leaf, value, context)),
+          judged(LEAF_VERDICTS.HasAttribute(p.leaf, value, context)),
         ),
       AskActed: (p) =>
         Effect.map(readLeaf("toPredicate", subject, p.leaf, undefined), (answer) =>

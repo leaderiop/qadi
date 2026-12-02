@@ -703,17 +703,15 @@ const readingOf = (
     HasAttribute: (p) =>
       leaf(
         answerOf(
-          judgementOf(
-            LEAF_VERDICTS.HasAttribute(
-              p,
-              p.attribute === "clearance" ? world.clearance : undefined,
-              context,
-            ),
+          LEAF_VERDICTS.HasAttribute(
+            p,
+            p.attribute === "clearance" ? world.clearance : undefined,
+            context,
           ),
         ),
       ),
     HasResourceAttribute: (p) =>
-      leaf(answerOf(judgementOf(LEAF_VERDICTS.HasResourceAttribute(p, resource[p.attribute], context)))),
+      leaf(answerOf(LEAF_VERDICTS.HasResourceAttribute(p, resource[p.attribute], context))),
     HasRelationship: () => leaf(answerOf(judgementOf(LEAF_VERDICTS.HasRelationship(world.related)))),
     HasAction: (p) => leaf(answerOf(LEAF_VERDICTS.HasAction(p, "read"))),
     HasActed: () => leaf(answerOf(LEAF_VERDICTS.HasActed(world.acted))),

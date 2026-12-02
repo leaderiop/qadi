@@ -378,17 +378,32 @@ describe("LEAF_VERDICTS", () => {
     assert.deepStrictEqual(LEAF_VERDICTS.HasAction(act, undefined), { _tag: "Refused", outcome: "NotHeld" });
   });
 
-  it("gives the two attribute rows the matcher's own verdict (D-04)", () => {
+  it("gives the two attribute rows the matcher's own verdict", () => {
+    const kindOf: { readonly [V in Verdict]: "Held" | "Refused" | "Undetermined" } = {
+      Held: "Held",
+      NotHeld: "Refused",
+      ValueAbsent: "Refused",
+      ReferenceAbsent: "Undetermined",
+      Incomparable: "Undetermined",
+    };
     for (const [want, matcher, value] of VERDICT_CELLS) {
       const own = P.hasAttribute("department", matcher);
       const res = P.hasResourceAttribute("state", matcher);
       if (own._tag !== "HasAttribute" || res._tag !== "HasResourceAttribute") {
         return assert.fail("not the leaves built");
       }
-      assert.strictEqual(LEAF_VERDICTS.HasAttribute(own, value, context), want, `own ${want}`);
-      assert.strictEqual(LEAF_VERDICTS.HasResourceAttribute(res, value, context), want, `resource ${want}`);
-      assert.strictEqual(
+      assert.deepStrictEqual(
         LEAF_VERDICTS.HasAttribute(own, value, context),
+        { _tag: kindOf[want], outcome: want },
+        `own ${want}`,
+      );
+      assert.deepStrictEqual(
+        LEAF_VERDICTS.HasResourceAttribute(res, value, context),
+        { _tag: kindOf[want], outcome: want },
+        `resource ${want}`,
+      );
+      assert.strictEqual(
+        LEAF_VERDICTS.HasAttribute(own, value, context).outcome,
         M.judgeMatcher(matcher, value, context),
         `judged ${want}`,
       );

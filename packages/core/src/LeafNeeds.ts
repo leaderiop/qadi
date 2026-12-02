@@ -393,12 +393,12 @@ export interface LeafVerdictRows {
     leaf: Extract<LeafPolicy, { readonly _tag: "HasAttribute" }>,
     value: unknown,
     context: MatcherContext,
-  ) => Verdict;
+  ) => LeafJudgement<Verdict>;
   readonly HasResourceAttribute: (
     leaf: Extract<LeafPolicy, { readonly _tag: "HasResourceAttribute" }>,
     value: unknown,
     context: MatcherContext,
-  ) => Verdict;
+  ) => LeafJudgement<Verdict>;
   readonly HasRelationship: (related: RelatedResult) => RelationshipOutcome;
   readonly HasAction: (
     leaf: ActionLeaf,
@@ -428,8 +428,9 @@ export type LeafVerdicts = { readonly [K in LeafTag]: LeafVerdictOf<K> };
  * `evaluate` turns an outcome into a sentence and `toPredicate` into a fold, and
  * each used to compare the answer itself: the acted polarity map and the
  * `answer === wanted` test were written in both. A row here maps a leaf's answer to
- * a closed outcome; `isHeld` is the one test both read, except that the acted rows
- * answer a judgement ({@link LeafJudgement}) built from their outcome. A missing row is TS2741, an
+ * a closed outcome; `isHeld` is the one test both read, except that the permission,
+ * role, action, attribute and acted rows answer a judgement ({@link LeafJudgement})
+ * built from their outcome. A missing row is TS2741, an
  * extra one TS2353 and a row of the wrong shape TS2322, so a leaf cannot ship
  * without saying what its answer decides. Every row returns a string literal and
  * allocates nothing. The table is annotated, not inferred, so its declaration names
@@ -438,8 +439,9 @@ export type LeafVerdicts = { readonly [K in LeafTag]: LeafVerdictOf<K> };
 export const LEAF_VERDICTS: LeafVerdicts = {
   HasPermission: (leaf, subject) => judgementOf(binary(holdsPermission(subject, leaf))),
   HasRole: (leaf, subject) => judgementOf(binary(holdsRole(subject, leaf))),
-  HasAttribute: (leaf, value, context) => judgeMatcher(leaf.matcher, value, context),
-  HasResourceAttribute: (leaf, value, context) => judgeMatcher(leaf.matcher, value, context),
+  HasAttribute: (leaf, value, context) => judgementOf(judgeMatcher(leaf.matcher, value, context)),
+  HasResourceAttribute: (leaf, value, context) =>
+    judgementOf(judgeMatcher(leaf.matcher, value, context)),
   HasRelationship: (related) => (related === "Related" ? "Held" : related),
   HasAction: (leaf, action) => judgementOf(binary(holdsAction(leaf, action))),
   HasActed: (answer) => judgementOf(ACTED_ROWS.HasActed(answer)),

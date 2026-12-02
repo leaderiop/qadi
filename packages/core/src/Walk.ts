@@ -463,14 +463,12 @@ export const evaluateNode = (
       if (absent !== undefined) return Effect.fail(errorOf(absent));
       return Effect.map(readLeaf("evaluate", subject, policy, undefined), (value) => {
         // One judgement gives both the decision and, on a denial, its reason.
-        const verdict = LEAF_VERDICTS.HasAttribute(policy, value, matcherContext);
-        return isHeld(verdict)
-          ? allow("HasAttribute", policy.fields)
-          : denyFor(
-              "HasAttribute",
-              verdict,
-              attributeReason("subject", policy.attribute, verdict, policy.matcher),
-            );
+        return leafTrace(
+          "HasAttribute",
+          policy.fields,
+          LEAF_VERDICTS.HasAttribute(policy, value, matcherContext),
+          (outcome) => attributeReason("subject", policy.attribute, outcome, policy.matcher),
+        );
       });
     }
 
@@ -480,15 +478,13 @@ export const evaluateNode = (
       // `absenceOf` has ruled out an absent resource; the `??` is the type's.
       const row = resource ?? NO_RESOURCE;
       const value = ownValue(row, policy.attribute);
-      const verdict = LEAF_VERDICTS.HasResourceAttribute(policy, value, matcherContext);
       return Effect.succeed(
-        isHeld(verdict)
-          ? allow("HasResourceAttribute", policy.fields)
-          : denyFor(
-              "HasResourceAttribute",
-              verdict,
-              attributeReason("resource", policy.attribute, verdict, policy.matcher),
-            ),
+        leafTrace(
+          "HasResourceAttribute",
+          policy.fields,
+          LEAF_VERDICTS.HasResourceAttribute(policy, value, matcherContext),
+          (outcome) => attributeReason("resource", policy.attribute, outcome, policy.matcher),
+        ),
       );
     }
 

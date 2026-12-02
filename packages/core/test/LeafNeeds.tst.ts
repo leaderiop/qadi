@@ -18,7 +18,7 @@ import type {
   LeafVerdictOf,
   LeafVerdicts,
 } from "../src/LeafNeeds.ts";
-import type { Matcher } from "../src/Matcher.ts";
+import type { Matcher, Verdict } from "../src/Matcher.ts";
 
 test("own is the classification of the variant's tag", () => {
   expect<LeafNeedOf<"HasAction">["own"]>().type.toBe<"Action">();
@@ -118,7 +118,8 @@ test("the two acted rows have one type, and an acted row cannot answer NotHeld",
   );
 });
 
-test("an attribute row returns a verdict, not a boolean", () => {
+test("an attribute row returns a judgement of a verdict, not a boolean", () => {
+  expect<ReturnType<LeafVerdictOf<"HasAttribute">>>().type.toBe<LeafJudgement<Verdict>>();
   expect<LeafVerdictOf<"HasAttribute">>().type.not.toBeAssignableFrom(
     (_leaf: unknown, _value: unknown, _context: unknown) => true,
   );
