@@ -468,3 +468,30 @@ The structure table at head, beside the base values recorded under `## Structure
 | `test.supportInitialValues` | 1 | 0 | 0 |
 
 `tokens` at head: `src/HydrationEngine.ts.as` 1, `test/HydrationPlan.test.ts.as` 1, `test/HydrationConformance.test.ts.as` 1, `test/HydrationEngine.test.ts.as` 1 / `.async` 4 / `.await` 4, `test/HydrationSeedFields.test.ts.as` 3, the same as the base; every other count of the ten files and eight kinds is 0, so the three `src` files hold 0 `async`, `await`, `switch`, `untraced`, `any`, `let` and `nonnull`, and the new RED test counts 0 on all eight.
+
+## Plan 11: check:pr
+
+`pnpm check:pr < /dev/null > reports/112-11-check-pr.txt 2>&1`, run alone on `6d69c0993de1337019c1056d69fbc39b4d8f21dc` (the commit that recorded the close audits; it changes no file outside this evidence, so the tree the audits ran on is the tree `check:pr` ran on). Before it, the process check found no vitest, Stryker or `check:pr` process of this repository (pid 31216 is an `npm exec rea-agents mcp` server and pid 45231 the hung leftover shell, left alone). Exit code 0; `run-check: ran 18 of 19 steps; "pnpm mutation" was skipped (release PRs run it).` The mutation step is the one `check:pr` removes, and plan 10 ran it on the three files the phase touched.
+
+| Step | Result |
+| ---- | ------ |
+| 1 `pnpm typecheck` | clean |
+| 2 `pnpm lint` | oxlint clean; `house-style: 683 file(s) clean (3 declared switch(es), 92 type-test file(s))` |
+| 3 `pnpm circular` | `No circular dependency found!` |
+| 4 `pnpm test:tstyche` | pass 1 (tsconfig.tstyche.json): 92 files passed, 513 passed + 1 skipped; pass 2 (tsconfig.test.json): 92 files passed, 512 passed + 2 skipped. The base was 512 + 1 and 511 + 2: one new pin, in both passes |
+| 5 `pnpm coverage` | 336 test files passed, 8656 tests passed (the react project inside it is 51 files and 925 tests, against 50 and 921 at the base, read in plan 10); statements 99.71, branches 98.85, functions 99.66, lines 99.86; no threshold failure |
+| 6 `pnpm test:bdd` | 34 files, 570 tests passed (the base's count) |
+| 7 `pnpm spec:examples` | pass |
+| 8 `pnpm spec:verify:strict` | `PASS: 21   FAIL: 0   SKIP: 0` |
+| 9 `pnpm spec:gates` | pass |
+| 10 `pnpm spec:claims` | pass |
+| 11 `pnpm spec:api` | `api-surface: 949 export(s) documented across 9 package(s)` |
+| 12 `pnpm spec:package` | pass |
+| 13 `pnpm example` | example typecheck clean, 7 files and 43 tests passed, `next build` clean, 30 end-to-end tests passed |
+| 14 `pnpm spec:website-examples` | pass |
+| 15 `pnpm website` | `astro check` clean, `astro build` clean |
+| 16 `pnpm spec:publish` | `9 package(s) and 6 document(s) agree on version (0.12.0)` |
+| 17 `pnpm bench:self-test` | `self-test: 25 passed` |
+| 18 `pnpm surface:self-test` | `surface-diff self-test: 25 passed` |
+
+`git status --porcelain` after the run lists only the owner's untracked and modified files (`.planning/config.json`, `.agents/`, `.codex/`, the iteration files); nothing of the phase is uncommitted.
