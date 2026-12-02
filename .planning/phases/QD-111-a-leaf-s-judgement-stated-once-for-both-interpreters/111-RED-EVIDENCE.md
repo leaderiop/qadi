@@ -251,3 +251,90 @@ is not deleted in this plan.
 | 14 | every leaf that folds, through toPredicate a leaf keyed by the row or by an external lookup is refused with its reason | HasActed/Resource; HasNotActed/Resource; HasRelationship; HasCustom; HasSignature | HasActed/Resource/Acted; HasActed/Resource/NotActed; HasActed/Resource/Unknown; HasActed/Resource/the history fails; HasActed/Resource/no resource id; HasNotActed/Resource/NotActed; HasNotActed/Resource/Acted; HasNotActed/Resource/Unknown; HasNotActed/Resource/the history fails; HasNotActed/Resource/no resource id; HasRelationship/Related; HasRelationship/Unrelated; HasRelationship/Unknown; HasRelationship/the resolver fails; HasRelationship/no resource id; HasCustom/true; HasCustom/false; HasCustom/the registry fails; HasSignature/matched; HasSignature/matched with a signer role; HasSignature/Any/matched; HasSignature/none on file; HasSignature/none on file, with a signer role; HasSignature/none matching; HasSignature/none matching, with a signer role; HasSignature/the history fails; HasSignature/no resource id |
 | 15 | every leaf that folds, through toPredicate a resource attribute compiles to a row filter that admits the rows evaluate allows | row filter over `{state:"open"}`, `{state:"closed"}`, `{}` | HasResourceAttribute/an open row; HasResourceAttribute/a closed row; HasResourceAttribute/an empty row |
 
+## Plan 03: the characterisation audit
+
+`.planning/phases/QD-111-a-leaf-s-judgement-stated-once-for-both-interpreters/111-characterisation-audit.mjs` compares the working tree with `phase_base`
+(`fbfd6b9c6dfebe159bbb679bec1acacdd2ce891f`, from `111-mutation-base.json`) and exits 1 on any `FAIL`. `GOLDEN_AT` is
+`323d4d8f013dcd26789ee31172a64f8e371fc11e`, the last commit that touched the golden. On the unchanged tree it prints `unchanged` for the golden,
+`LeafVerdict.test.ts`, `LeafNeeds.test.ts`, `LeafNeeds.tst.ts`, `UndeterminedDeny.test.ts` and `LeafRowAgreement.test.ts`, and one summary line
+`unchanged 406 files under packages/core/test, packages/devtools/test, features` for the base files outside the editable set (rule 1 prints a
+line per file only when it fails). Each scratch below was one edit, run with `node <audit> < /dev/null`, then undone with
+`git checkout -- <that one file>` (the one file moved aside with `mv` was moved back); `git status --porcelain -- packages features` printed nothing
+and the audit exited 0 after each.
+
+### Rule 1: a base file outside the editable set
+
+Edit: `packages/core/test/PortFacts.characterisation.test.ts` line 263, the expected `'{"value":5}'` became `'{"value":6}'`. Exit 1:
+
+`FAIL PortFacts.characterisation.test.ts :: differs from phase_base`
+
+reverted.
+
+### Rule 2: the golden
+
+Edit: `packages/core/test/LeafJudgement.characterisation.test.ts` line 446, `has no predicate form` became `has no predicate formx`. Exit 1:
+
+`FAIL LeafJudgement.characterisation.test.ts :: differs from GOLDEN_AT 323d4d8f`
+
+reverted.
+
+### Rule 3: OA-1, the retirement of `LeafVerdict.test.ts`
+
+Edit: `packages/core/test/LeafVerdict.test.ts` moved with `mv` to `reports/LeafVerdict.test.ts.scratch`, and this file's `### OA-1 mapping` heading renamed in the
+working copy. Exit 1 (the deletion has no deleting commit and no mapping):
+
+`FAIL LeafVerdict.test.ts :: deleted with no deleting commit; the evidence has no '### OA-1 mapping' heading; 15 base titles are not in the mapping: scope Resource: the polarity's own answer allows, ...`
+
+reverted (`mv` back, `git checkout --` of this file).
+
+### Rule 4: OA-2, `LeafNeeds.test.ts` (two scratches, each run alone)
+
+(a) Inside a protected block. Edit: line 393, `"Performed",` became `"Performedx",` inside `isHeld is true for Held only, and agrees with holds over the five verdicts`. Exit 1:
+
+`FAIL LeafNeeds.test.ts :: base lines removed outside the OA-2 regions: 393:"Performed",; protected block changed: isHeld is true for Held only, and agrees with holds over the five verdicts`
+
+reverted.
+
+(b) Adjacency, the first line of the block that directly follows an OA-2 test. Edit: line 384, the opening line of the `isHeld` test, which follows the OA-2 test
+`gives the two attribute rows the matcher's own verdict (D-04)`; `() => {` became `()  => {` (the title and every other line unchanged). Exit 1:
+
+`FAIL LeafNeeds.test.ts :: base lines removed outside the OA-2 regions: 384:it("isHeld is true for Held only, and agrees with holds over; protected block changed: isHeld is true for Held only, and agrees with holds over the five verdicts`
+
+reverted. The boundary is exact: the OA-2 test's last line is the last one the rule frees, and the next block's first line is not.
+
+Not a scratch of the rule's failing side, but its allowed side, to show the rule is not a blanket refusal: removing the first three OA-2 tests, the `LEAF_UNDETERMINED (ADR-QD-214)` describe and its import
+line, and dropping ` (D-04)` from the fourth title printed `ok LeafNeeds.test.ts (header, imports, the OA-2 tests, the judgement describe and the barrel list only (OA-2))`, exit 0; reverted.
+
+### Rule 5: OA-2, `LeafNeeds.tst.ts`
+
+Edit: a new `test("a scratch pin", …)` block holding `expect<LeafVerdicts>().type.not.toBeCallableWith(1);` appended at the end. Exit 1:
+
+`FAIL LeafNeeds.tst.ts :: a negative pin was added: 139:expect<LeafVerdicts>().type.not.toBeCallableWith(1);`
+
+reverted. (The allowed side: deleting both row-type pins, lines 112-124, printed `ok`, exit 0; reverted.)
+
+### Rule 6: D-21, `UndeterminedDeny.test.ts`
+
+Edit: line 629, inside the rules matrix `it.effect` block, `verdict === "allow"` became `verdict !== "allow"`. Exit 1:
+
+`FAIL UndeterminedDeny.test.ts :: base lines removed outside imports and the adapter: 629:assert.strictEqual(isAllowed(decision), verdict === "allow",; lines added outside imports and the adapter: 629:assert.strictEqual(isAllowed(decision), verdict !== "allow",`
+
+reverted. (The allowed side: editing `answerOf`'s body and adding a top-level `ANSWER_OF_KIND` printed `ok`, exit 0; adding a top-level `NOT_THE_ADAPTER`
+printed `FAIL UndeterminedDeny.test.ts :: lines added outside imports and the adapter: 647:const NOT_THE_ADAPTER = 1;`; both reverted.)
+
+### Rule 7: D-21, `LeafRowAgreement.test.ts`
+
+Edit: line 13, `import * as Effect from "effect/Effect";` became `... "effect/Effectx";`. Exit 1:
+
+`FAIL LeafRowAgreement.test.ts :: base lines removed outside the first comment: 13:import * as Effect from "effect/Effect";; lines added outside the first comment: 13:import * as Effect from "effect/Effectx";`
+
+reverted.
+
+### The empty case
+
+A copy of the audit (outside the repository, with the OA-2 title `answers a relationship, a custom predicate and a signature` replaced by one the base never had) on the unchanged tree printed
+`FAIL LeafNeeds.test.ts :: OA-2 test not in the base: a title the base never had`, exit 1: a named title missing from the base is a FAIL, not a pass over nothing.
+
+After the last scratch: `git status --porcelain -- packages features` printed nothing, `git diff --quiet fbfd6b9c6dfebe159bbb679bec1acacdd2ce891f -- packages/core/src`
+exited 0, and the audit printed only `unchanged` lines, exit 0.
+
