@@ -103,3 +103,40 @@ The probe built a fresh `makeQadiAtoms(EvaluationServicesNone)` per test, called
 | one entry with a resource | `{ ...good("p4"), resource: { id: "d1" } }`, read under that resource | `"p4"` |
 
 The premise holds: a registry with no subject serves a hydrated seed through a real atom set, the later of two entries for one question wins, and an entry with a resource is served under that resource. `git status --porcelain -- packages` printed nothing after the probe was deleted.
+
+## Plan 02: the RED test
+
+`packages/react/test/HydrationPlanHasNoEffect.test.ts`, written on the base with `git diff 2f4110485f49d0d5493d19a3f66889867a4a753a -- packages/react/src` empty. Its adapter, between `// ---- adapter ----` and `// ---- end adapter ----`, holds `lookupOf(book)` (the book-backed lookup, written as `QadiAtoms.hydrate` writes it) and `planOf(book, payload)`.
+
+Command, run alone from the repository root with stdin closed: `pnpm exec vitest run --project react packages/react/test/HydrationPlanHasNoEffect.test.ts`
+
+Result: 1 failed, 3 passed (4 tests). `pnpm typecheck` is clean and `node scripts/check-house-style.mjs` reports `683 file(s) clean` on the base.
+
+The failing test is `planning one payload twice opens no question and holds no seed`, by its first assertion alone (the one combined record):
+
+```
+AssertionError: expected { …(2) } to deeply equal { asked: [], held: [] }
+
+- Expected
++ Received
+
+  {
+-   "asked": [],
+-   "held": [],
++   "asked": [
++     {
++       "policyTag": "HasRole",
++     },
++   ],
++   "held": [
++     "e1",
++     "e1",
++   ],
+  }
+```
+
+The three others pass on the base: `hydrateWith opens each planned question and holds each planned seed once`, `every planned seed is held before any drop is reported`, and `hydrateDecisions opens each verified entry's question in its atom set, in payload order`.
+
+The plan's JSON-reporter check printed `red-as-stated` (four tests, exactly one failed, and it is the planning-twice test).
+
+Commit: `2ae85366` as first made; this line was then amended into the same commit, so the commit that holds it has another hash (read it with `git log --format=%h -1 -- packages/react/test/HydrationPlanHasNoEffect.test.ts`).
