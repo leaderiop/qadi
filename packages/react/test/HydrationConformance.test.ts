@@ -3,8 +3,9 @@
  * through that side's real entry point.
  *
  * The dehydrate side goes through `dehydrateDecisions`, the hydrate side through
- * `hydrateWith` with a lookup that records what it seeded, and the re-check side
- * through a question read from a real atom set that was built with
+ * `hydrateDecisions` on a real atom set, which reaches `hydrateWith`, with the seeds each
+ * row expects read from the plan and the seed a registry then serves read back, and the
+ * re-check side through a question read from a real atom set that was built with
  * `onHydrationMismatch`. Each row states, in order, the events the planner returns
  * for its input (the re-check side has no plan, and states the one hook call it
  * implies instead), the exact delta on all five metrics, and the exact hook calls:
@@ -50,17 +51,18 @@ import * as Context from "effect/Context";
 import * as Layer from "effect/Layer";
 import * as Record from "effect/Record";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { outcomeOf } from "../src/DecisionOutcome.ts";
+import { currentDecision, outcomeOf } from "../src/DecisionOutcome.ts";
 import type { DecisionEntry, HydrationDrop, HydrationMismatch } from "../src/HydrationEvent.ts";
 import {
   dehydrateDecisions,
   hydrateDecisions,
-  hydrateWith,
   planDehydration,
   planHydration,
 } from "../src/HydrationEngine.ts";
+import type { HydrationPlan, InitialValues } from "../src/HydrationEngine.ts";
 import type { DehydrateEvent, HydrateEvent, RecheckEvent } from "../src/HydrationEvent.ts";
 import { makeQadiAtoms } from "../src/QadiAtoms.ts";
+import type { AskedQuestion } from "../src/QadiAtoms.ts";
 import {
   alice,
   entriesOf,
@@ -70,7 +72,6 @@ import {
   nested,
   OVER,
   planRecord,
-  recordingLookup,
   serverAllow,
   tooDeep,
   undecodable,
@@ -282,7 +283,7 @@ interface HydrateRow {
   readonly events: ReadonlyArray<EventRecord>;
   readonly moved: Counts;
   readonly calls: ReadonlyArray<DroppedCall>;
-  /** The evaluation id of each decision the lookup was asked to hold, in order. */
+  /** The evaluation id of each seed the plan returns, in order. */
   readonly seeds: ReadonlyArray<string>;
 }
 
@@ -393,16 +394,42 @@ const HYDRATE: { readonly [T in HydrateEvent["_tag"]]: ReadonlyArray<HydrateRow>
   ],
 };
 
-/** `hydrateWith` over `payload`, as one value: the pairs, the seeds the lookup held, what moved and what was told. */
+/** A question as a row states it: the policy's tag and the resource, or `undefined` when none is in scope. */
+const projected = (question: AskedQuestion) => ({
+  policyTag: question.policy._tag,
+  resource: question.resource,
+});
+
+/**
+ * The plan's distinct questions in first-seen order, each with the last seed planned for it:
+ * the seed a registry that holds every pair serves.
+ */
+const lastSeedPerQuestion = (plan: HydrationPlan) => {
+  const last = new Map<string, { question: AskedQuestion; evaluationId: string }>();
+  for (const [question, seed] of plan.seeds) {
+    last.set(JSON.stringify(projected(question)), { question, evaluationId: seed.evaluationId });
+  }
+  return [...last.values()];
+};
+
+/**
+ * `hydrateDecisions` over `payload` on a fresh atom set, as one value: the pairs, what moved and what was told,
+ * the questions the atom set was asked, and the seed a registry holding the pairs serves for each, with no subject.
+ */
 const hydrated = (payload: unknown, onDropped: (drop: DroppedCall) => void) => {
-  const { seen, lookup } = recordingLookup();
-  const run = measured(() => [...hydrateWith(lookup, payload, alice, { onDropped })]);
-  return {
-    pairs: run.value,
-    moved: run.moved,
-    held: seen.map((call) => call.held),
-    seeds: seen.map((call) => call.held.evaluationId),
-  };
+  const atoms = makeQadiAtoms(EvaluationServicesNone);
+  const run = measured(() => [
+    ...hydrateDecisions(atoms, JSON.parse(JSON.stringify(payload)), alice, { onDropped }),
+  ]);
+  const initialValues: InitialValues = [[atoms.subject, undefined], ...run.value];
+  const served = AtomRegistry.make({ initialValues });
+  const asked = atoms.asked();
+  const seeds = asked.map(
+    (question) =>
+      currentDecision(served.get(atoms.decision(question.policy, question.resource)))?.evaluationId,
+  );
+  served.dispose();
+  return { pairs: run.value, moved: run.moved, asked: asked.map(projected), seeds };
 };
 
 describe("hydrateWith: a plan becomes counts and reports", () => {
@@ -412,16 +439,25 @@ describe("hydrateWith: a plan becomes counts and reports", () => {
         it(row.title, () => {
           const calls: Array<DroppedCall> = [];
           const run = hydrated(row.payload, (drop) => calls.push(drop));
+          const plan = planHydration(row.payload, alice);
+          const questions = lastSeedPerQuestion(plan);
 
-          assert.deepStrictEqual(
-            planRecord.hydration(planHydration(row.payload, alice), entriesOf(row.payload)).events,
-            row.events,
-          );
+          assert.deepStrictEqual(planRecord.hydration(plan, entriesOf(row.payload)).events, row.events);
           assert.deepStrictEqual(run.moved, row.moved);
           assert.deepStrictEqual(calls, row.calls);
-          assert.deepStrictEqual(run.seeds, row.seeds);
+          assert.deepStrictEqual(
+            plan.seeds.map(([, seed]) => seed.evaluationId),
+            row.seeds,
+          );
           assert.strictEqual(run.pairs.length, row.seeds.length);
-          run.pairs.forEach((pair, at) => assert.strictEqual(pair[1], run.held[at]));
+          assert.deepStrictEqual(
+            run.asked,
+            questions.map(({ question }) => projected(question)),
+          );
+          assert.deepStrictEqual(
+            run.seeds,
+            questions.map(({ evaluationId }) => evaluationId),
+          );
         });
       }
     });
@@ -447,6 +483,7 @@ describe("hydrateWith: a plan becomes counts and reports", () => {
     const quiet = hydrated(payload, () => {});
     const loud = saying(() => hydrated(payload, boom));
 
+    assert.deepStrictEqual(loud.value.asked, quiet.asked);
     assert.deepStrictEqual(loud.value.seeds, quiet.seeds);
     assert.deepStrictEqual(loud.value.seeds, ["x1"]);
     assert.strictEqual(loud.value.pairs.length, quiet.pairs.length);
