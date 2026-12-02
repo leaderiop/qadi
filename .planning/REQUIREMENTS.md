@@ -37,10 +37,10 @@
 
 ### One seed-admission rule, not two state machines (Phase 113, ARCH-151, react)
 
-- [ ] **SADM-01**: Before any code change, the phase re-checks ADR-QD-217's reset residual (note 1.5) with a probe test on the base and records whether the per-registry subject record and the per-question standing are redundant. If they are not, the phase closes as a recorded decision (ADR + CCR, no code change) and SADM-02..03 are marked superseded.
-- [ ] **SADM-02**: The seed tests (the 103/104 regression rows and `SeedStanding.test.ts`'s subject cases) pass unedited against one rule: the registry's subject history alone decides whose seed it is.
-- [ ] **SADM-03**: The per-question state shrinks to "answered yet" (spent once, announced once); `SubjectsHeld` and the subject arms of `stepSeedIn` are deleted, and `SeedStanding.test.ts` shrinks accordingly.
-- [ ] **SADM-04**: ADR-QD-226 records the outcome, amending ADR-QD-217(c); `MODULE_STATE_BUDGET` and the AGENTS.md §13 note on `SubjectAtom.ts`'s `WeakMap` are updated only if they move.
+- [x] **SADM-01**: Before any code change, the phase re-checks ADR-QD-217's reset residual (note 1.5) with a probe test on the base and records whether the per-registry subject record and the per-question standing are redundant. If they are not, the phase closes as a recorded decision (ADR + CCR, no code change) and SADM-02..03 are marked superseded.
+- [x] **SADM-02**: The seed tests (the 103/104 regression rows and `SeedStanding.test.ts`'s subject cases) pass unedited against one rule: the registry's subject history alone decides whose seed it is. *(Superseded by ADR-QD-226: the probe found the records not redundant, 2026-12-02.)*
+- [x] **SADM-03**: The per-question state shrinks to "answered yet" (spent once, announced once); `SubjectsHeld` and the subject arms of `stepSeedIn` are deleted, and `SeedStanding.test.ts` shrinks accordingly. *(Superseded by ADR-QD-226: the probe found the records not redundant, 2026-12-02.)*
+- [x] **SADM-04**: ADR-QD-226 records the outcome, amending ADR-QD-217(c); `MODULE_STATE_BUDGET` and the AGENTS.md §13 note on `SubjectAtom.ts`'s `WeakMap` are updated only if they move.
 
 ### The resource-scoped read, gathered into ScopedLeaf (Phase 114, ARCH-152, core)
 
@@ -105,10 +105,10 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | HSEED-02 | Phase 112 | Complete |
 | HSEED-03 | Phase 112 | Complete |
 | HSEED-04 | Phase 112 | Complete |
-| SADM-01 | Phase 113 | Pending |
-| SADM-02 | Phase 113 | Pending |
-| SADM-03 | Phase 113 | Pending |
-| SADM-04 | Phase 113 | Pending |
+| SADM-01 | Phase 113 | Complete |
+| SADM-02 | Phase 113 | Superseded (ADR-QD-226: the probe found the records not redundant) |
+| SADM-03 | Phase 113 | Superseded (ADR-QD-226: the probe found the records not redundant) |
+| SADM-04 | Phase 113 | Complete |
 | SCOPE-01 | Phase 114 | Pending |
 | SCOPE-02 | Phase 114 | Pending |
 | SCOPE-03 | Phase 114 | Pending |

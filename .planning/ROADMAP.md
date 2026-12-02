@@ -560,7 +560,7 @@ Order: the gates feed (109), the audit store call (110), the leaf judgement (111
 - [x] **Phase 110: One guarded store call for the audit sink** - A package-private module owns permit, deadline and probe bound with a closed `shed | failed | ok` result, held three times; the sink keeps only the order stage → write → commit and the probe-bound mismatch cannot be written (ARCH-148, audit) (completed 2026-12-02)
 - [x] **Phase 111: A leaf's judgement, stated once for both interpreters** - One judgement step returns a closed outcome with its undetermined bit carried by the type, and the `evaluate` and `toPredicate` leaf arms only translate it (ARCH-149, core; opens with a golden over every leaf tag and outcome) (completed 2026-12-02)
 - [x] **Phase 112: The hydration planner returns seeds; it doesn't plant them** - `planHydration` takes no lookup and returns `[question, seed]` pairs beside its events, and `hydrateWith` is the one place that opens, holds and emits (ARCH-150, react; opens with a RED test) (completed 2026-12-02)
-- [ ] **Phase 113: One seed-admission rule, not two state machines** - The registry's subject history alone decides whose seed it is and the per-question state shrinks to "answered yet", or the phase closes as a recorded decision after re-checking ADR-QD-217's reset residual (ARCH-151, react; opens with a probe)
+- [x] **Phase 113: One seed-admission rule, not two state machines** - The registry's subject history alone decides whose seed it is and the per-question state shrinks to "answered yet", or the phase closes as a recorded decision after re-checking ADR-QD-217's reset residual (ARCH-151, react; opens with a probe) (completed 2026-12-02)
 - [ ] **Phase 114: The resource-scoped read, gathered into ScopedLeaf** - `ScopedLeaf.ts` owns the live read, the fixture judgement, the `Any`/`Resource` choice and the scope predicate for the three scoped ports, or the phase closes as a recorded rejection (ARCH-152, core; speculative)
 
 ### Phase Details
@@ -750,7 +750,7 @@ Plans:
   4. ADR-QD-226 records the outcome, either way: amending ADR-QD-217(c) when the merge lands, or recording the decision and the residual's evidence when it does not; `MODULE_STATE_BUDGET` and the AGENTS.md §13 note on `SubjectAtom.ts`'s `WeakMap` are updated only if they move (SADM-04).
 
 **Planning notes**: Plan 1 is the probe, written on the phase base and kept whichever way it falls; its verdict decides whether plans for SADM-02 and SADM-03 exist at all. Constraints that are findings: the seed tests must pass unedited if the merge lands (an edited expectation is a RED amendment and needs the owner's approval, WX-06); the one rebindable module-scope name in `@qadi/react` is `DeveloperSignals.ts`'s latch, and the subject record is a module-scope `const` `WeakMap` keyed by the registry (ADR-QD-217), so neither budget moves unless a plan says why; the phase runs after 112 so it reads the post-112 seed path.
-**Plans**: 6/6 plans executed
+**Plans**: 6/6 plans complete
 
 Plans:
 - [x] 113-01 (W1): the probe on the phase base: one characterisation row per scenario, the verdict over the fixed reference rule, `113-PROBE.md` frontmatter naming the branch (both branches)
@@ -795,5 +795,5 @@ Phases execute in numeric order: 109 → 110 → 111 → 112 → 113 → 114
 | 110. One guarded store call for the audit sink | 12/12 | Complete    | 2026-12-02 |
 | 111. A leaf's judgement, stated once for both interpreters | 13/13 | Complete    | 2026-12-02 |
 | 112. The hydration planner returns seeds; it doesn't plant them | 11/11 | Complete    | 2026-12-02 |
-| 113. One seed-admission rule, not two state machines | 6/6 | In Progress | - |
+| 113. One seed-admission rule, not two state machines | 6/6 | Complete    | 2026-12-02 |
 | 114. The resource-scoped read, gathered into ScopedLeaf | 0/TBD | Not started | - |

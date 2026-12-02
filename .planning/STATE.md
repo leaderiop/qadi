@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.14
 milestone_name: Arch Wave 18
-current_phase: 113
-current_phase_name: One seed-admission rule, not two state machines
-status: executing
-stopped_at: Completed QD-113-06-PLAN.md
-last_updated: "2026-12-02T19:30:26.410Z"
+current_phase: 114
+current_phase_name: The resource-scoped read, gathered into ScopedLeaf
+status: planning
+stopped_at: Phase QD-113 complete, ready to plan Phase 114
+last_updated: "2026-12-02T20:13:57.686Z"
 last_activity: 2026-12-02
-last_activity_desc: Phase QD-113 execution started
-state_head: a7b3f312ca5f443139d9f3993f6baa9e691cd7d5
+last_activity_desc: Phase QD-113 complete, transitioned to Phase 114
+state_head: ffbd3ecd6681389c392e438c9bd08d114e9bd5fb
 progress:
   total_phases: 6
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 54
   completed_plans: 54
-  percent: 67
+  percent: 83
 ---
 
 # Project State
@@ -29,16 +29,16 @@ See: .planning/PROJECT.md (updated 2026-12-02)
 
 ## Current Position
 
-Phase: QD-113 (One seed-admission rule, not two state machines) — EXECUTING
-Plan: 6 of 6
-Status: Executing Phase QD-113
-Last activity: 2026-12-02 — Phase QD-113 execution started
+Phase: 114 — The resource-scoped read, gathered into ScopedLeaf
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-02 — Phase QD-113 complete, transitioned to Phase 114
 
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 939
+- Total plans completed: 945
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -150,6 +150,7 @@ Last activity: 2026-12-02 — Phase QD-113 execution started
 | QD-110 | 12 | - | - |
 | 111 | 13 | - | - |
 | QD-112 | 11 | - | - |
+| QD-113 | 6 | - | - |
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -1883,7 +1884,7 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 ## Session Continuity
 
 Last session: 2026-12-02T19:30:26.302Z
-Stopped at: Completed QD-113-06-PLAN.md
+Stopped at: Phase QD-113 complete, ready to plan Phase 114
 Resume file: None
 
 ## Operator Next Steps
