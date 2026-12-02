@@ -5,16 +5,16 @@ milestone_name: Arch Wave 18
 current_phase: 111
 current_phase_name: A leaf's judgement, stated once for both interpreters
 status: executing
-stopped_at: Completed QD-111-02-PLAN.md
-last_updated: "2026-12-02T03:11:44.164Z"
+stopped_at: Completed 111-03-PLAN.md
+last_updated: "2026-12-02T13:06:18.515Z"
 last_activity: 2026-12-02
 last_activity_desc: Phase QD-110 complete, transitioned to Phase 111
-state_head: c4bfa57336715e5641ac2b8a34aecdcf226af6f9
+state_head: 83ab36fd91279e8f934f1dcce987898d8ef42bb8
 progress:
   total_phases: 6
   completed_phases: 2
   total_plans: 37
-  completed_plans: 26
+  completed_plans: 27
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-02)
 ## Current Position
 
 Phase: 111 (A leaf's judgement, stated once for both interpreters) — READY TO EXECUTE
-Plan: 3 of 13
+Plan: 4 of 13
 Status: Ready to execute
 Last activity: 2026-12-02 — Phase QD-110 complete, transitioned to Phase 111
 
@@ -959,6 +959,7 @@ Last activity: 2026-12-02 — Phase QD-110 complete, transitioned to Phase 111
 | Phase QD-110 P12 | 25min | 2 tasks | 1 files |
 | Phase QD-111 P01 | 14 min | 3 tasks | 8 files |
 | Phase QD-111 P02 | 12min | 2 tasks | 2 files |
+| Phase QD-111 P03 | 25min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -1720,6 +1721,7 @@ Last activity: 2026-12-02 — Phase QD-110 complete, transitioned to Phase 111
 - [Phase QD-110]: BEH-QD-853 to 857 and INV-QD-453 to 454 written; INV-QD-052 restated with old text in dated blockquotes; CCR-QD-503 completed, Unused: none
 - [Phase QD-111]: 111-01: bench gate committed before the A/A timing, so the plan has four commits; at close the unpatched arm is the phase head and the analyzer reference label is base
 - [Phase QD-111]: Plan 02: the golden pins each leaf's fold and the fold of not(leaf); the pair tells an established denial (False, True) from an undetermined one (False, False)
+- [Phase QD-111]: 111-03: the characterisation audit runs every rule on an unchanged file too, so a title or declaration it names that the base lacks fails; rule 1 prints one summary line for the untouched files
 
 ### Pending Todos
 
@@ -1830,8 +1832,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-02T03:11:44.107Z
-Stopped at: Completed QD-111-02-PLAN.md
+Last session: 2026-12-02T13:06:18.455Z
+Stopped at: Completed 111-03-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
