@@ -227,3 +227,66 @@ Others failing with it include "a record stages, then writes, then commits" (`ex
 ### The sink's size
 
 `wc -l packages/audit/src/AuditDecisionSinkLive.ts`: 338 at the phase base `49e3c804`, 340 after plan 04, 306 after this plan.
+
+## Plan 06: the matrix moves
+
+The owner approved the move on 2026-12-01 (AskUserQuestion during the autonomous run): OA-2, "Move the matrix (Recommended)". The 13 tests of `AuditSinkDeadline.test.ts` that 110-CONTEXT.md OA-2 lists leave it for `GuardedStoreCall.test.ts`, each re-expressed at the guarded call with its options and clock literals and its expected values kept; the 11 it lists as staying are untouched.
+
+Tag correspondence used below: `WriteFailed`, `StageFailed`, `CommitFailed` are `Failed`; `Skipped`, `StageShed`, `CommitShed` are `Shed`; `Written`, `Committed`, `Staged` are `Ok`. The staging suffix of an outcome (`/NotWired`, `/Staged`, `/Committed`) has no counterpart, because a guarded call has no staging. An attempt count (`trail.attempts()`) is the count of calls the script started (`reached`); a shed run never starts its call. Guarded rows are in the describe "a guarded store call's deadline and the bound of its probe".
+
+### The 13, base against guarded
+
+| Moved test (describe: title at base) | Base expected | Guarded row (title now, in `GuardedStoreCall.test.ts`) | Guarded expected | Agree |
+| ------------------------------------ | ------------- | ------------------------------------------------------ | ---------------- | ----- |
+| a store call that never settles: with failureThreshold 1, the first hung write opens the breaker and later records are Skipped | outcomes `["WriteFailed/NotWired", "Skipped/NotWired", "Skipped/NotWired"]`; attempts 1 | the first call to hang past its deadline opens the breaker, and later runs are Shed without reaching the store | `{ answered: ["Failed", "Shed", "Shed"], reached: 1 }` | yes |
+| a store call that never settles: a hung half-open probe settles and reopens the breaker | outcomes `["WriteFailed/NotWired", "WriteFailed/NotWired"]`, then the rest `["Skipped/NotWired"]`; attempts 2 | a probe that hangs past its deadline is Failed and reopens the breaker, so a later run is Shed | `{ afterProbe: ["Failed", "Failed"], answered: ["Failed", "Failed", "Shed"], reached: 2 }` | yes |
+| a store call that never settles: a hung commit's cause is the staging error for its entry, carrying a TimeoutError | outcome `Written`, staging `CommitFailed`; the cause is an `AuditStagingError` whose `entry` is the staged entry and whose `cause` is a `TimeoutError` with message `"audit store call did not settle within 2s"` | a call that hangs past its deadline fails with the instance's error, for its entry, caused by a timeout at that deadline | result `Failed`; `instanceOf AuditStagingError`; `error.entry` is the run's entry; `Cause.isTimeoutError(cause)` with message `"audit store call did not settle within 2s"` (instance built with `AuditStagingError` and the commit's metric, 2 s deadline, clock moved by 2 s) | yes (`Written` has no counterpart) |
+| the deadline's boundaries: a caller interrupting a write before the deadline is not a store failure (BEH-QD-251) | outcomes `["Written/NotWired"]` ("the breaker is still Closed"); attempts 2 | a caller interrupting a run inside the deadline is not a store failure, and the next run is Ok | `{ interrupted: true, answered: ["Ok"], reached: 2, opened: 0 }` | yes (`interrupted` and `opened` state the interruption and the Closed breaker the base's message states) |
+| the deadline's boundaries: a caller interrupting a half-open probe releases the claim: a later record is the probe | outcomes `["WriteFailed/NotWired", "Skipped/NotWired", "Written/NotWired"]`; attempts 3 | a caller interrupting a half-open probe releases the claim, so a later run is the probe | `{ answered: ["Failed", "Shed", "Ok"], reached: 3 }` | yes |
+| the deadline's boundaries: a write that interrupts itself is a failed attempt: WriteFailed, then Skipped | outcomes `["WriteFailed/NotWired", "Skipped/NotWired"]`; attempts 1 | a call that interrupts itself is a failed attempt: Failed, then Shed | `{ answered: ["Failed", "Shed"], reached: 1 }` | yes |
+| the deadline's boundaries: storeCallTimeout: Duration.infinity opts out: a hung write is still pending after an hour | the one-hour bound ended it (`Option.isNone(settled)`); outcomes `[]`; attempts 1 | Duration.infinity opts out of the deadline: a hung call is still pending after an hour | `{ endedByTheTestsBound: true, answered: [], reached: 1 }` | yes |
+| a live probe is not abandoned at the reset timeout (ADR-QD-158): a probe still running when the reset timeout passes settles, and its success closes the breaker | outcomes `["WriteFailed/Staged", "Skipped/Staged", "Written/Committed", "Written/Committed"]`; writes 2 | a probe still running when the reset timeout passes settles, and its success closes the breaker | `{ answered: ["Failed", "Shed", "Ok", "Ok"], written: 2 }` | yes |
+| the probe's bound comes from the sink (ADR-QD-158): with staging wired, a claimed window is kept for one deadline, the write's | `["WriteFailed/Staged", "Skipped/Staged", "WriteFailed/Staged", "Skipped/Staged", "Written/Committed"]` | a claimed window is kept for one deadline, for a write | `["Failed", "Shed", "Failed", "Shed", "Ok"]` (steps 7 s, 500 ms, 499 ms; reset 1 s, deadline 6 s) | yes |
+| the probe's bound comes from the sink (ADR-QD-158): a held stage probe's claimed window is kept for one deadline, the stage's | `["Written/StageFailed", "Written/StageShed", "Written/StageFailed", "Written/StageShed", "Written/Committed"]` | a claimed window is kept for one deadline, for a stage | `["Failed", "Shed", "Failed", "Shed", "Ok"]` (instance built with `AuditStagingError` and the stage's metric) | yes |
+| the probe's bound comes from the sink (ADR-QD-158): a held commit probe's claimed window is kept for one deadline, the commit's | `["Written/CommitFailed", "Written/CommitShed", "Written/CommitFailed", "Written/CommitShed", "Written/Committed"]` | a claimed window is kept for one deadline, for a commit | `["Failed", "Shed", "Failed", "Shed", "Ok"]` (instance built with `AuditStagingError` and the commit's metric) | yes |
+| the probe's bound comes from the sink (ADR-QD-158): with staging wired, a claimed window is not aged out before one deadline | `["WriteFailed/Staged", "Skipped/Staged", "WriteFailed/Staged", "Skipped/Staged", "Written/Committed"]` | a claimed window is not aged out before one deadline | `["Failed", "Shed", "Failed", "Shed", "Ok"]` (steps 6999 ms, 501 ms, 999 ms) | yes |
+| the probe's bound comes from the sink (ADR-QD-158): with no deadline, a hung probe's window is kept one more cooldown, and the next probe writes | `["WriteFailed/NotWired", "Skipped/NotWired", "Skipped/NotWired", "Skipped/NotWired", "Written/NotWired", "Written/NotWired"]`; attempts 4 | with no deadline, a hung probe's window is kept one more cooldown, and the next probe runs | `{ answered: ["Failed", "Shed", "Shed", "Shed", "Ok", "Ok"], reached: 4 }` | yes |
+
+Two differences of input, neither of expected value. The three held-probe rows over a real port error (`AuditWriteError`, `AuditStagingError` twice) open their breaker with a call that dies, not one that fails, because a test builds none of those errors by hand (`PORT_DOUBLE_BUDGET`); the breaker counts a defect and a typed failure alike. The rows over `StoreDown` fail with it.
+
+### The 11 that stay
+
+Run of the audit project (`reports/110-06-audit.json`, 897 passed, 0 failed): `AuditSinkDeadline.test.ts` holds exactly these 11 titles and all pass, and no moved title is left in it. The audit script prints `ok AuditSinkDeadline.test.ts (the 13 moved tests only (OA-2))` and no FAIL on any of the ten lines; the other nine are `unchanged` or `ok` as before.
+
+1. a store call that never settles: a trail write that never settles does not stall evaluate
+2. a store call that never settles: a hung stage settles as StageFailed and the write still happens
+3. a store call that never settles: a healthy store under the default deadline is Written and Committed
+4. a store call that never settles: a healthy store under a one-millisecond deadline is Written and Committed
+5. a store call that never settles: a hung commit settles as CommitFailed after a successful write
+6. the deadline's boundaries: storeCallTimeout: Duration.zero is refused when the layer is built
+7. the deadline's boundaries: a stage past the deadline changes only the staging status and does not move the breaker
+8. the deadline's boundaries: a commit past the deadline changes only the staging status and does not move the breaker
+9. a record does not wait on a staging store its breaker has shed (ADR-QD-219): a hung stage: once the staging breaker is open, a record with the trail breaker open settles without waiting
+10. a record does not wait on a staging store its breaker has shed (ADR-QD-219): a hung commit: once the commit breaker is open, a record settles without waiting on commit
+11. a record does not wait on a staging store its breaker has shed (ADR-QD-219): a hung commit at the default failureThreshold: once the commit breaker is open, later records settle without waiting on commit
+
+### The guarded file
+
+28 rows, all passing: the 8 of plan 04, the 13 above, 2 unclaimed-window rows and 5 option rows (three refusals in the order storeCallTimeout, failureThreshold, resetTimeoutMs, and two acceptances: the sink's defaults and `Duration.infinity`). `StoreCallOutcomes.characterisation.test.ts` still passes 30.
+
+The unclaimed-window rows read the clock the way `CircuitBreakerTable.test.ts`'s C3 and C4 do: the window is observed at 10 s, the claim is made at 19.999 s (`Ok`, Open announced once) or at 20 s (`Shed`, Open announced twice). A plain run at 20 s on the test clock answers `Ok`, because a window nobody observed at 10 s begins when it is first observed; so the plan's "a run at 20 s" needs the observe-then-claim reading to be the unclaimed limit.
+
+### The doubled bound seen failing (scratch)
+
+Scratch on `packages/audit/src/GuardedStoreCall.ts` only: `probeBound: deadline` became `probeBound: Duration.times(deadline, 2)`; `pnpm exec vitest run --project audit packages/audit/test/GuardedStoreCall.test.ts packages/audit/test/StoreCallOutcomes.characterisation.test.ts --reporter=json --outputFile=reports/110-06-scratch.json` exited 1 with 6 failed and 52 passed. Every failure is an `AssertionError` at the row's own final `deepStrictEqual` (a line of the row, not a setup, type or collection error). Undone with `git checkout -- packages/audit/src/GuardedStoreCall.ts`; `git diff --quiet -- packages/audit/src` exited 0.
+
+| File | Failing row | First message | Line |
+| ---- | ----------- | ------------- | ---- |
+| `GuardedStoreCall.test.ts` | a claimed window is kept for one deadline, for a write | `AssertionError: expected [ 'Failed', 'Shed', 'Failed', …(2) ] to deeply equal [ 'Failed', 'Shed', 'Failed', …(2) ]` | 507 |
+| `GuardedStoreCall.test.ts` | a claimed window is kept for one deadline, for a stage | the same message | 512 |
+| `GuardedStoreCall.test.ts` | a claimed window is kept for one deadline, for a commit | the same message | 517 |
+| `StoreCallOutcomes.characterisation.test.ts` | a claimed window of the write breaker is kept for one deadline | `AssertionError: expected [ 'WriteFailed/Staged', …(4) ] to deeply equal [ 'WriteFailed/Staged', …(4) ]` | 456 |
+| `StoreCallOutcomes.characterisation.test.ts` | a claimed window of the stage breaker is kept for one deadline | `AssertionError: expected [ 'Written/StageFailed', …(4) ] to deeply equal [ 'Written/StageFailed', …(4) ]` | 468 |
+| `StoreCallOutcomes.characterisation.test.ts` | a claimed window of the commit breaker is kept for one deadline | `AssertionError: expected [ 'Written/CommitFailed', …(4) ] to deeply equal [ 'Written/CommitFailed', …(4) ]` | 480 |
+
+The not-aged-out rows and the no-deadline rows did not fail: a doubled bound only lengthens a window kept to the deadline, and `Duration.infinity` doubled is still infinity. The bound rows that discriminate this scratch are the three kept-one-deadline rows in each file, as the plan expects.
