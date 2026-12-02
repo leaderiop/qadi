@@ -678,13 +678,13 @@ Plans:
   4. The leaf matrix is tested once against the judgement step, not twice through each interpreter; ADR-QD-224 records the phase, and the INV/BEH entries naming the per-arm order move with it (LJUDG-04).
 
 **Planning notes**: Plan 1 is the golden, green on the base, and the Stryker base of `Walk.ts`, `Predicate.ts`, `LeafNeeds.ts` and `PortAccess.ts`. Constraints that are findings: `evaluateNode` and the two matcher switches are the budgeted three (`SWITCH_BUDGET`), and the three untraced composite functions are the budgeted `Effect.fnUntraced` (`UNTRACED_BUDGET`); neither count moves. The absence check keeps its own place; the judgement step does not read it.
-**Plans**: 3/13 plans executed
+**Plans**: 4/13 plans executed
 
 Plans:
 - [x] 111-01 (W1): Record the phase base: the Stryker base of the five leaf-path files with the static credit, the coverage and surface bases, the base suites, and the bench gate fixed before any timing with its A/A run
 - [x] 111-02 (W2): The golden on the base: every leaf tag and outcome through `evaluate` (decision, sentence, mark) and `toPredicate` (fold and negated fold), five discriminations, and the mapping of the old leaf matrix (owner-approved, 2026-12-02)
 - [x] 111-03 (W3): The characterisation audit, each rule seen failing
-- [ ] 111-04 (W4): Tracer: the judgement type, its constant table and accessor, and the acted leaves through `LEAF_TRACE` and `LEAF_JUDGED` end to end
+- [x] 111-04 (W4): Tracer: the judgement type, its constant table and accessor, and the acted leaves through `LEAF_TRACE` and `LEAF_JUDGED` end to end
 - [ ] 111-05 (W5): The permission, role, action and attribute leaves through the judgement; `toPredicate`'s second reading of the bit removed
 - [ ] 111-06 (W6): The relationship, custom and signature leaves; `denyFor` and `LEAF_UNDETERMINED` deleted and the deny family restricted to composite tags
 - [ ] 111-07 (W7): Dropping or misplacing the bit shown not to compile (six scratches), and positive pins of each outcome's kind
@@ -772,7 +772,7 @@ Phases execute in numeric order: 109 → 110 → 111 → 112 → 113 → 114
 |-------|----------------|--------|-----------|
 | 109. The gates feed alone owns "what has been asked" | 12/12 | Complete    | 2026-12-01 |
 | 110. One guarded store call for the audit sink | 12/12 | Complete    | 2026-12-02 |
-| 111. A leaf's judgement, stated once for both interpreters | 3/13 | In Progress | - |
+| 111. A leaf's judgement, stated once for both interpreters | 4/13 | In Progress | - |
 | 112. The hydration planner returns seeds; it doesn't plant them | 0/TBD | Not started | - |
 | 113. One seed-admission rule, not two state machines | 0/TBD | Not started | - |
 | 114. The resource-scoped read, gathered into ScopedLeaf | 0/TBD | Not started | - |
