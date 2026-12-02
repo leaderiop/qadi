@@ -308,3 +308,18 @@ Scratch on `packages/audit/src/GuardedStoreCall.ts` only: `GuardedStoreCallOptio
 `Error: Type is callable with the given argument.` at `./packages/audit/test/GuardedStoreCall.tst.ts:28:58`, in the test `a guarded store call takes no probe bound: its deadline is the bound`, on the line `expect<Params<typeof makeGuardedStoreCall>>().type.not.toBeCallableWith({`.
 
 Undone with `git checkout -- packages/audit/src/GuardedStoreCall.ts`; `git diff --quiet -- packages/audit/src` exited 0.
+
+### The guarded-store-call gate failing once per check
+
+Each scratch edited one file and was undone with `git checkout -- <that file>`; `git diff --quiet -- packages scripts AGENTS.md` exited 0 afterwards and house style printed `house-style: 682 file(s) clean`. Every run below printed the line shown and the closing `house-style violation(s)` count. The sink's own doc comment names `Effect.timeoutOrElse` (about line 88) and does not count, because the scan blanks comments and strings: the clean tree passes with it.
+
+1. The sink names the breaker's constructor in code (`const scratchBreaker = makeCircuitBreaker;` appended to `packages/audit/src/AuditDecisionSinkLive.ts`), a token in a file the budget does not list:
+   `packages/audit/src/AuditDecisionSinkLive.ts:307  [guarded-store-call] The audit breaker's constructor or a store call's timeout outside the guarded store call.`
+2. One extra token in the guarded module (`const scratchTimeout = Effect.timeoutOrElse;`, a count of 4):
+   `packages/audit/src/GuardedStoreCall.ts  [guarded-store-call] declares 3 guarded store call token(s), found 4 at line(s) 23, 75, 83, 114.`
+3. The count moving down (the one `Effect.timeoutOrElse` replaced by `Effect.timeout`):
+   `packages/audit/src/GuardedStoreCall.ts  [guarded-store-call] declares 3 guarded store call token(s), found 2 at line(s) 23, 75.`
+4. An entry renamed in the names map (`["makeGuardedStoreCallRenamed"]`):
+   `packages/audit/src/GuardedStoreCall.ts  [guarded-store-call-names] GUARDED_STORE_CALL_BUDGET_NAMES names `makeGuardedStoreCallRenamed`, but no such declaration appears in this file's code: it was renamed without the budget's names following.`
+5. A count moved in AGENTS.md's table (`GuardedStoreCall.ts` 3 to 4):
+   `AGENTS.md  [guarded-store-call-table] section 6 lists packages/audit/src/GuardedStoreCall.ts (4), which GUARDED_STORE_CALL_BUDGET does not match.`
