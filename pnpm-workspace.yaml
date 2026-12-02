@@ -37,6 +37,11 @@ catalogs:
   peer:
     '@effect/atom-react': ^4.0.0
     effect: ^4.0.0
+  # `effect/ui` (new in 4.2.0) is @stability unstable and may change in a minor release, so
+  # @qadi/effect-ui peers a tilde range, not the `peer` catalog's caret. `latest` in `catalog:`
+  # moving past 4.2.x means widening this in the same change (pnpm-lock.yaml does not record it).
+  peerUi:
+    effect: ~4.2.0
 
 onlyBuiltDependencies:
   # A native build, needed by @prisma/adapter-better-sqlite3 in @qadi/predicate-prisma's

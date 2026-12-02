@@ -14,7 +14,9 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as Metric from "effect/Metric";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as Cookies from "effect/http/Cookies";
 
 // ---------------------------------------------------------------------------
 // Services: Context.Service<Self, Shape>()("ns/Id") + standalone Layer const
@@ -107,6 +109,16 @@ const WIDGET_ID_TAG = "WidgetId" as const;
 type WidgetId = string & Brand.Brand<typeof WIDGET_ID_TAG>;
 const makeWidgetId = Brand.nominal<WidgetId>();
 const WidgetIdSchema = Schema.String.pipe(Schema.fromBrand(WIDGET_ID_TAG, makeWidgetId));
+
+// ---------------------------------------------------------------------------
+// Cookies — in effect 4.2 `Cookies.cookies` is a `ReadonlyArray<Cookie>` keyed by
+// name, domain and path; the lookup by name on a record is gone, and a cookie is read
+// through `Cookies.get` / `Cookies.getValue`. Source, `effect/src/http/Cookies.ts`
+// as installed at 4.2.0: the `Cookies` interface (line 62, `cookies` at 64),
+// `fromSetCookie` (243), `setCookie` (501, replaces a cookie with the same name,
+// domain and path), `get` (634, the one set last) and `getValue` (676). The subject
+// cookie the decisions route and the example app read depends on this shape.
+// ---------------------------------------------------------------------------
 
 describe("effect v4 API canary", () => {
   it.effect("Context.Service + Layer.effect + Effect.fn", () =>
@@ -275,5 +287,27 @@ describe("effect v4 API canary", () => {
           assert.match(String(cause), /^Cause\(\[(Die|Fail)\(/);
         }
       }
+    }));
+
+  it.effect("Cookies holds a ReadonlyArray keyed by name, domain and path, read by name", () =>
+    Effect.sync(() => {
+      const jar = Cookies.fromSetCookie([
+        "session=one; Path=/",
+        "session=two; Path=/admin",
+        "theme=dark",
+      ]);
+      assert.isTrue(Array.isArray(jar.cookies));
+      // Same name on another path: both kept.
+      assert.strictEqual(jar.cookies.length, 3);
+      // `get` and `getValue` answer with the cookie set last.
+      assert.strictEqual(Option.getOrUndefined(Cookies.getValue(jar, "session")), "two");
+      assert.strictEqual(Option.getOrUndefined(Cookies.getValue(jar, "theme")), "dark");
+      assert.isTrue(Option.isSome(Cookies.get(jar, "theme")));
+      assert.isTrue(Option.isNone(Cookies.getValue(jar, "absent")));
+
+      // Same name and path: the later one replaces the earlier one.
+      const replaced = Cookies.fromSetCookie(["session=one; Path=/", "session=three; Path=/"]);
+      assert.strictEqual(replaced.cookies.length, 1);
+      assert.strictEqual(Option.getOrUndefined(Cookies.getValue(replaced, "session")), "three");
     }));
 });
