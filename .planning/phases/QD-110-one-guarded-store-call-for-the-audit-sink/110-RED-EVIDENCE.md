@@ -159,3 +159,36 @@ Each scratch was made alone on `packages/audit/src/CircuitBreaker.ts`, both test
 | (ii) | the transitions metric not updated for `HalfOpen` | 19 of 50 | the generation cells F3, C1, C3 and the two probe-age rows fail on the generation itself (`expected { probe: true, generation: 1 } to deeply equal { probe: true, generation: 2 }`, and `generation: 2` against `4`); the `announced` column fails O3, O4, O5, S1, S3, F1, F4, C2, C4, R1, R2 and the third probe-age row (`expected [ +0, 1, +0 ] to deeply equal [ +0, 1, 1 ]`); and two `CircuitBreaker.test.ts` rows, "a released probe announces exactly one more Open transition" (`expected +0 to equal 1`) and the reference-model property (`HalfOpen transitions for {…}`) |
 
 Cost, as OA-1 states it: the generation reading is now derived from the announcement count the `announced` column already pins, so a cell no longer checks the generation independently of the announcements. `CircuitBreakerTransition.test.ts` still pins `State.generation` through `step` directly, and scratch (ii) shows the generation cells still fail when an announcement is lost.
+
+## Plan 04: the tracer
+
+### The RED run, before the module existed
+
+`packages/audit/test/GuardedStoreCall.test.ts` was written first and run alone (`pnpm exec vitest run --project audit packages/audit/test/GuardedStoreCall.test.ts`): the suite failed to load, 0 tests collected. First failure: `Error: Cannot find module '../src/GuardedStoreCall.ts' imported from …/packages/audit/test/GuardedStoreCall.test.ts`. This is a missing module, not an assertion; the rows were seen failing on an assertion in the scratch below, where the module exists.
+
+### Green after the module and the sink's commit path
+
+`reports/110-04-tracer.json`, 0 failed: `GuardedStoreCall.test.ts` 8 passed, `StoreCallOutcomes.characterisation.test.ts` 30, `AuditSinkDeadline.test.ts` 24, `AuditDecisionSinkLive.test.ts` 48. `pnpm typecheck`, `node scripts/check-house-style.mjs` (682 files clean) and `110-characterisation-audit.mjs` (no FAIL) pass.
+
+The first green attempt failed 11 rows (commit-call counts too high by the number of shed commits, `expected 7 to equal 5`): the sink passed `guarded.port.commit(handle)` as the call, which calls the port's method before the permit is taken, so a shed commit reached the store's call log. The call is now `Effect.suspend(() => guarded.port.commit(staged.value))`, so the port is called only under an admitted permit.
+
+### The deadline's placement seen to discriminate
+
+Scratch on `packages/audit/src/GuardedStoreCall.ts` only (D-03): `Effect.timeoutOrElse` around the admitted `attempt(call)` instead of around the call inside it, so a deadline interrupts the attempt. Undone with `git checkout --` of that one file; `git diff --quiet -- packages` exited 0. `reports/110-04-scratch.json`: 4 failed, 34 passed.
+
+| Failing title | First message |
+| ------------- | ------------- |
+| what one guarded store call answers a call past its deadline is Failed and counts, so the next run is Shed | `expected { first: 'Failed', second: 'Ok', …(1) } to deeply equal { first: 'Failed', …(2) }` |
+| what one guarded store call answers the instance's own error carries the entry and a timeout cause that names the deadline | `expected 'scratch' to equal 'audit store call did not settle withi…'` (the scratch's own placeholder message; this row does not discriminate the placement) |
+| what the sink answers for a staging commit a commit past its deadline is a failed attempt, and only the commit breaker opened | `expected { outcomes: [ …(2) ], …(2) } to deeply equal { outcomes: [ …(2) ], …(2) }` |
+| the bound of a half-open probe, per store call a claimed window of the commit breaker is not aged out before one deadline | `expected [ 'Written/CommitFailed', …(4) ] to deeply equal [ 'Written/CommitFailed', …(4) ]` |
+
+The guarded deadline row and the characterisation's commit deadline row both fail on an assertion: a deadline outside the attempt is not counted, so the breaker stays closed (`second: 'Ok'`).
+
+### The cycle verdict
+
+`pnpm circular` on the clean tree: `✔ No circular dependency found!`
+
+### For plan 110-09
+
+The sink never reads a breaker's status, so `GuardedStoreCall` has no `status` member.
