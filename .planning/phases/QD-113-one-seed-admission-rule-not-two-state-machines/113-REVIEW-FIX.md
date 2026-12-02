@@ -1,127 +1,69 @@
 ---
 phase: QD-113-one-seed-admission-rule-not-two-state-machines
-fixed_at: 2026-12-02T21:00:00Z
+fixed_at: 2026-12-02T22:00:00Z
 review_path: .planning/phases/QD-113-one-seed-admission-rule-not-two-state-machines/113-REVIEW.md
-iteration: 1
-findings_in_scope: 8
-fixed: 8
+iteration: 2
+findings_in_scope: 4
+fixed: 4
 skipped: 0
 status: all_fixed
 ---
 
-# Phase QD-113: Code Review Fix Report
+# Phase 113: Code Review Fix Report (iteration 2)
 
 **Fixed at:** 2026-12-02
-**Source review:** `.planning/phases/QD-113-one-seed-admission-rule-not-two-state-machines/113-REVIEW.md`
-**Iteration:** 1
+**Source review:** .planning/phases/QD-113-one-seed-admission-rule-not-two-state-machines/113-REVIEW.md
+**Iteration:** 2
 
 **Summary:**
-- Findings in scope: 8 (WR-01 to WR-06, IN-01, IN-02)
-- Fixed: 8
+- Findings in scope: 4
+- Fixed: 4
 - Skipped: 0
 
-**Scope decision.** The two info items, IN-01 and IN-02, were decided into scope autonomously on 2026-12-02 because they are cheap
-accuracy fixes. The rejected option was leaving them for a later phase.
+**Autonomous decision (2026-12-02):** IN-01 and IN-02 are in scope although the default scope is critical and warning. They are cheap accuracy fixes. The rejected option was leaving them as recorded notes.
 
-**Where verification ran.** `workflow.use_worktrees` is `false` in `.planning/config.json`, so every edit and commit ran in the main
-checkout on `arch-wave-18` (no worktree, no temp branch, no recovery sentinel). The numbers below are reproducible from this tree.
-
-**Verification.** After each test-file commit: `pnpm exec vitest run --project react packages/react/test/SeedRecordAgreement.test.ts`
-(38 passed), `pnpm typecheck` (clean), `pnpm lint` (exit 0; its warnings are all in the untracked `.codex/` hooks) and
-`node scripts/check-house-style.mjs` (684 files clean). Before each spec commit: `node scripts/spec-revise.mjs --check` (every revision
-matches) and `pnpm spec:verify:strict` alone (PASS 21, FAIL 0, SKIP 0). After the last commit `git status --porcelain -- packages spec`
-is empty and `git diff 92e75ba0 -- packages/react/src` is empty. No expected value of the probe moved: `disagreeing` and `collisions`
-are byte-identical, and no row's literal changed.
+**Where verification ran:** the main checkout, no worktree (the probe test, typecheck, lint, house-style and `pnpm spec:verify:strict` all ran in `/Users/mohammadalmechkor/Projects/Perso/qadi`).
 
 ## Fixed Issues
 
-### WR-01: three rows pin a stale cached read under a title that names a rule, and one replays the model on an input the build never saw
+### WR-01: the header and the probe's Limits still said every observation is replayed
 
 **Files modified:** `packages/react/test/SeedRecordAgreement.test.ts`, `.planning/phases/QD-113-one-seed-admission-rule-not-two-state-machines/113-PROBE.md`
-**Commit:** ec558fd0
-**Applied fix:** Retitled P-24, P-25 and P-27 to say what each pins (a read that rebuilds nothing returns the cached value), with no
-value change. P-27's second read now passes `undefined` as the seed's subject, because the write of the seed's subject rebuilt the
-reader before the grant and that build saw no seed; the observation reads `(Changed, x, -, false)`. The test stays green with the
-same `disagreeing` and `collisions`, so the stated-limitation path was not needed. `113-PROBE.md` carries the new titles, the P-27
-observation and a paragraph in its harness-fixes section.
+**Commits:** 88434fdb (test header), 69e99b61 (probe Limits)
+**Applied fix:** The header now says the model is replayed over every observation that followed a build of the reading atom, and that a read after which the atom was not rebuilt answers from the previous build, so nothing is replayed. The probe's Limits paragraph says the same. Comment-only change in the test; every expected value is byte-identical.
 
-### WR-02: the verdict test's title states the opposite of what it asserts
+### WR-02: the cross-subject count compared against a hand-typed id
 
-**Files modified:** `packages/react/test/SeedRecordAgreement.test.ts`
-**Commit:** 0fce7a47
-**Applied fix:** The verdict test now reads "the record with the current subject folded in and the standing disagree on exactly two
-reads, and the base gives two answers on two input tuples". No id, P-NN label, phase or plan number in it.
+**Files modified:** `packages/react/test/SeedRecordAgreement.test.ts`, `spec/decisions/226-the-seeds-standing-and-the-registrys-subject-record-stay-two.md` (Rev 1.4 to 1.5)
+**Commits:** 88434fdb (test), 69e99b61 (ADR)
+**Applied fix:** `SeededAllow` and `SeededDeny` carry `subjectId` (the "typed by that struct's Type plus the subject" shape), and `isSeeded` narrows to them, so no `as`, `!` or `any` was needed. `watch` now records `servedFor`, the served seed's own `subjectId`, on each observation, and the verdict test's `servedToAnother` counts `subjectId !== servedFor` instead of `subjectId !== seededFor`. ADR-QD-226's "a test and not a tally" sentence now states what the count reads. The ADR's "78 observations" and "0 of 78" are unchanged because the count is still 0.
 
-### WR-03: every row uses `it.live`, though only four need a real macrotask
+The row `seededFor` values are unchanged and still feed the model; only the count changed.
 
-**Files modified:** `packages/react/test/SeedRecordAgreement.test.ts`
-**Commit:** 9ad1f9db
-**Applied fix:** `Scenario` gained an optional `live: true`, set on the four rows whose body awaits (the real turn, and the three that
-use `unobserved`); the loop runs those under `it.live` and the other 33 under `it.effect`. The verdict test stays `it.live` because it
-replays those four. Counts unchanged: 38 passed.
+**Bite shown on a scratch.** I temporarily changed `servedFor` to report subject `Y` for every served seed, then ran the probe. The verdict test failed with `expected 30 to be +0` at the `servedToAnother` assertion (37 other tests passed). I restored the file from a copy kept outside the repo (a `git checkout --` would also have reverted the uncommitted fix, so a copy was the safe revert), confirmed `servedSeed?.subjectId` is back, and the probe passed 38 of 38 again. The scratch was never committed.
 
-### IN-01: "0 of 78 observations served a seed to another subject" is not enforced by the test file
+### IN-01: the local `served` shadowed the module-level `served`
 
-**Files modified:** `packages/react/test/SeedRecordAgreement.test.ts`
-**Commit:** e679cb21
-**Applied fix:** A new assertion in the verdict test counts, over every recorded observation, the reads that served a seed to a
-defined subject other than the seed's own, and expects 0. It is new, so no existing expectation moved. ADR-QD-226's sentence about the
-count now says the verdict test asserts it (that ADR edit is in the IN-02 commit, not a separate one).
+**File modified:** `packages/react/test/SeedRecordAgreement.test.ts`
+**Commit:** 88434fdb
+**Applied fix:** The boolean local in `watch` is gone, replaced by `servedSeed` (the served seed or `undefined`). `answered` is now `servedSeed === undefined && !AsyncResult.isInitial(result)`, which is the same value as before. The module-level `served(value: boolean)` is the only `served` left.
 
-### WR-04: ADR-QD-226 lists a row as one the rejected rule would break, and it is not
+### IN-02: the CCR-QD-506 row named ADR-QD-226 at Rev 1.0
 
-**Files modified:** `spec/decisions/226-the-seeds-standing-and-the-registrys-subject-record-stay-two.md`
-**Commit:** 1c8b014e
-**Applied fix:** Alternative (iii) now names three rows on the tuple `(One x, -, x, false)` (P-14, P-28, P-30 both reads) and drops the
-P-18 row, whose observation is `(One x, x, x, false)`. ADR revision 1.0 to 1.1.
+**Files modified:** `spec/README.md` (Rev 1.497 to 1.498)
+**Commit:** 69e99b61
+**Applied fix:** The row now says "Rev 1.5", the ADR's final revision after the WR-02 bump. No other spec file names an ADR-QD-226 revision.
 
-### WR-05: the second residual is stated as "never read before the reset", and the base's condition is narrower
+## Verification
 
-**Files modified:** `spec/behaviors/19-hydration.md`, `spec/decisions/226-the-seeds-standing-and-the-registrys-subject-record-stay-two.md`, `spec/traceability.md`
-**Commit:** 11f7b591
-**Applied fix:** BEH-QD-845, the ADR's Consequences and the traceability row now say: read, with its seed given, while its own subject
-was held, then read again after a `reset` with no subject written, has its seed spent; one never read with its seed given while its own
-subject was held, even one read before the `reset`, still serves it. Checked against P-13 and P-20 (spent) and P-30 (read before the
-reset with its own subject undefined, still serves). The ADR adds that the standing reaches `Held` only through a build that saw the
-seed and its own subject (`SeedStanding.ts`). Revisions: BEH doc 1.45 to 1.46, ADR 1.1 to 1.2, traceability 1.394 to 1.395.
-
-### WR-06: the model is described as having "answered yet" as its only per-question fact, and its state is `Spent`
-
-**Files modified:** `spec/decisions/226-the-seeds-standing-and-the-registrys-subject-record-stay-two.md`, `spec/traceability.md`, `spec/README.md`, `.planning/phases/QD-113-one-seed-admission-rule-not-two-state-machines/113-PROBE.md`
-**Commit:** 4322c55a
-**Applied fix:** The model is described as "whether the question is spent (`Open` or `Spent`, which an answer or a subject spend sets)"
-in the ADR, the traceability row, the CCR-QD-506 row and `113-PROBE.md`. The ADR and the probe now state why the collision conclusion
-still holds, checked against the recorded observations: P-13 #1, P-20 #1 and P-30 #1 follow a read that served the seed, and every
-other colliding read (P-03, P-06, P-14, P-17, P-28, P-30 #0, P-33, P-34 at #0) is the first read of its question, so no colliding
-observation follows a spend. The `collisions` literal, whose fifth coordinate is "answered before", was not changed. Revisions: ADR 1.2
-to 1.3, traceability 1.395 to 1.396, spec README 1.496 to 1.497.
-
-### IN-02: two small count claims do not match their evidence
-
-**Files modified:** `spec/decisions/226-the-seeds-standing-and-the-registrys-subject-record-stay-two.md`, `.planning/phases/QD-113-one-seed-admission-rule-not-two-state-machines/113-PROBE.md`, `.planning/phases/QD-113-one-seed-admission-rule-not-two-state-machines/113-RED-EVIDENCE.md`
-**Commit:** 6e461300
-**Applied fix:**
-- The scratch's 20 entries are now read as the two disagreeing reads, seventeen spends the model missed, and one announcement
-  difference, in the ADR and in the RED evidence. I re-ran that scratch on the corrected file (the model's spend line set to `false`,
-  reverted with `git checkout --`): it lists 19 entries, sixteen of them spends, because P-27's corrected read no longer carries a seed.
-  Both documents say so.
-- The first run's failures are 5, not 4: four corrected literals (P-23, P-26, P-30, P-32) plus the verdict test. The ADR, `113-PROBE.md`
-  and `113-RED-EVIDENCE.md` now agree on four literals. The first run's output was not kept, so the five is inferred from each
-  literal having been corrected because its row failed; the RED evidence says so. ADR revision 1.3 to 1.4.
-
-## Skipped Issues
-
-None.
-
-## Limits and notes
-
-- IN-01's ADR sentence rides in the IN-02 commit (both touch the ADR's numbers), so that commit is not purely IN-02.
-- `.planning/config.json` is modified in the working tree and was never staged, as before this run.
-- `113-CONTEXT.md`, the plan files and the SUMMARY files still say "answered yet" and the old scratch numbers. They are the plans and
-  history the phase was run from, and were left as written.
+- `pnpm exec vitest run --project react packages/react/test/SeedRecordAgreement.test.ts`: 38 of 38. The vitest processes seen running belonged to another project (awthaq), not this repo; no Stryker was running here.
+- `pnpm typecheck`: clean. `pnpm lint`: nothing reported for the changed file (the warnings are all in `.codex/hooks`). `node scripts/check-house-style.mjs`: 684 files clean.
+- `node scripts/spec-revise.mjs --check`: every revision matches. `pnpm spec:verify:strict` (run alone): 21 passed, 0 failed, 0 skipped.
+- `git diff 92e75ba0 -- packages/react/src` is empty. `git status --porcelain -- packages spec` is empty after the commits.
+- Both commits end with exactly `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` (`git log -1 --format='%(trailers)'`). Nothing outside the named files was staged; `113-REVIEW-FIX.md` is not committed.
 
 ---
 
 _Fixed: 2026-12-02_
 _Fixer: Claude (gsd-code-fixer)_
-_Iteration: 1_
+_Iteration: 2_
