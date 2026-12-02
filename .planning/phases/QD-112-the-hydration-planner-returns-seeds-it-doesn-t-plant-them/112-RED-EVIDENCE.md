@@ -140,3 +140,125 @@ The three others pass on the base: `hydrateWith opens each planned question and 
 The plan's JSON-reporter check printed `red-as-stated` (four tests, exactly one failed, and it is the planning-twice test).
 
 Commit: `2ae85366` as first made; this line was then amended into the same commit, so the commit that holds it has another hash (read it with `git log --format=%h -1 -- packages/react/test/HydrationPlanHasNoEffect.test.ts`).
+
+## Plan 03: the characterisation audit
+
+`node .planning/phases/QD-112-the-hydration-planner-returns-seeds-it-doesn-t-plant-them/112-characterisation-audit.mjs < /dev/null` compares the working tree with `phase_base` (`2f4110485f49d0d5493d19a3f66889867a4a753a`) and exits 0 on the unchanged tree (HEAD is the base plus the RED test): `unchanged 182 files under packages/react/test, features`, one `unchanged` line per editable file, and `ok titles of 7 files, 5 new (R9 titles)` (the five are the RED test's describe and four tests, which name no plan-local id). The RED test's red is not an audit concern: the audit reads text, never runs a test.
+
+Every scratch below edited one named file, ran the audit alone from the repository root with stdin closed, and was reverted with `git checkout -- <file>`; the audit then exited 0 again (the run printed `after revert exit=0` for each) and `git status --porcelain -- packages features` printed nothing at the end. `NOEFFECT_AT` is `bbc9fcf9c6e95473b9b50e5b221fa74974ce598b`, the commit of the RED test.
+
+Two notes on the rules as written. First, R6's requirement that the head `seedsOf` call `planHydration(` applies once `seedsOf` has changed from the base's text: on the unchanged tree it is the base's own text, which names no planner, and the plan requires the audit to pass there. Second, R5's literal lists are checked against the base's own test as well as the head's, so a spelling in the script that is not the base's is a FAIL of the script, not of the tree; every listed literal was found in the base as the plan wrote it, so no spelling difference needs noting.
+
+### Scratch R1
+
+File `packages/react/test/QuestionBook.test.ts` (a base file no rule admits any edit in). Edit: one space appended to the end of line 1.
+
+```
+FAIL QuestionBook.test.ts :: differs from phase_base
+```
+
+Revert: `git checkout -- packages/react/test/QuestionBook.test.ts`.
+
+### Scratch R2
+
+File `packages/react/test/HydrationPlan.test.ts`. Edit: `{ _tag: "Dehydrated", count: 1 }` to `count: 2` in the first expected row that holds it (line 80).
+
+```
+FAIL HydrationPlan.test.ts :: the golden differs outside its admitted regions at compared line 51: base "      { _tag: \"Dehydrated\", count: 1 },", head "      { _tag: \"Dehydrated\", count: 2 },"
+```
+
+Revert: `git checkout -- packages/react/test/HydrationPlan.test.ts`.
+
+### Scratch R3
+
+File `packages/react/test/support/hydrationPlan.ts`. Edit: inside `good`'s body, `evaluationId,` becomes `` evaluationId: `x-${evaluationId}`, `` (the plan's "evaluation id prefix"; `good` takes the id as a parameter and has no prefix of its own).
+
+```
+FAIL support/hydrationPlan.ts :: declaration changed: good
+```
+
+Revert: `git checkout -- packages/react/test/support/hydrationPlan.ts`.
+
+### Scratch R4
+
+File `packages/react/test/HydrationConformance.test.ts`. Edit: the `moved` of the first `HYDRATE` row, `MalformedPayload: 1` to `MalformedPayload: 2`.
+
+```
+FAIL HydrationConformance.test.ts :: the table part differs at compared line 7: base "      moved: only({ dropped: { MalformedPayload: 1 } }),", head "      moved: only({ dropped: { MalformedPayload: 2 } }),"
+```
+
+Revert: `git checkout -- packages/react/test/HydrationConformance.test.ts`.
+
+### Scratch R5 (a test outside the six)
+
+File `packages/react/test/HydrationEngine.test.ts`. Edit: the drop reason literal of the unencodable-policy test, `"UnencodablePolicy"` to `"UnencodablePolicies"` in `assert.deepStrictEqual(drops, [{ reason: …, entries: [bad], wholePayload: false }]);`.
+
+```
+FAIL HydrationEngine.test.ts :: the engine file differs outside its admitted regions at compared line 59: base "      assert.deepStrictEqual(drops, [{ reason: \"UnencodablePolicy\", entries: [ba", head "      assert.deepStrictEqual(drops, [{ reason: \"UnencodablePolicies\", entries: ["
+```
+
+Revert: `git checkout -- packages/react/test/HydrationEngine.test.ts`.
+
+### Scratch R5 (a literal lost inside one of the six)
+
+File `packages/react/test/HydrationEngine.test.ts`. Edit: in "discloses only when the engine is told to include the trace", `assert.strictEqual(seed.disclosure._tag, "Disclosed");` becomes `assert.isTrue(seed !== undefined);`.
+
+```
+FAIL HydrationEngine.test.ts :: test "discloses only when the engine is told t" lost "Disclosed"
+```
+
+Revert: `git checkout -- packages/react/test/HydrationEngine.test.ts`.
+
+### Scratch R6
+
+File `packages/react/test/HydrationSeedFields.test.ts`. Edit: in the property test, outside `seedsOf`, `expect(seeds).toHaveLength(1);` becomes `toHaveLength(2)`.
+
+```
+FAIL HydrationSeedFields.test.ts :: the seed-field test differs outside its admitted regions at compared line 80: base "        expect(seeds).toHaveLength(1);", head "        expect(seeds).toHaveLength(2);"
+```
+
+Revert: `git checkout -- packages/react/test/HydrationSeedFields.test.ts`.
+
+### Scratch R7 (a base line gone)
+
+File `packages/react/test/HydrationEvent.tst.ts`. Edit: the line `expect<{ readonly dropped: undefined }>().type.toBeAssignableTo<HydrateHooks>();` deleted.
+
+```
+FAIL HydrationEvent.tst.ts :: base lines are gone: 119:expect<{ readonly dropped: undefined }>().type.toB
+```
+
+Revert: `git checkout -- packages/react/test/HydrationEvent.tst.ts`.
+
+### Scratch R7 (a negative pin added)
+
+File `packages/react/test/HydrationEvent.tst.ts`. Edit: the line `expect<1>().type.not.toBe<2>();` appended.
+
+```
+FAIL HydrationEvent.tst.ts :: a negative pin was added: 124:expect<1>().type.not.toBe<2>();
+```
+
+Revert: `git checkout -- packages/react/test/HydrationEvent.tst.ts`.
+
+### Scratch R8
+
+File `packages/react/test/HydrationPlanHasNoEffect.test.ts`. Edit: one expected literal outside the adapter, `held: ["e1", "e2"], pairs: 2` to `held: ["e1", "e3"], pairs: 2`.
+
+```
+FAIL HydrationPlanHasNoEffect.test.ts :: the RED test differs outside its admitted regions at compared line 63: base "      { asked: [{ policyTag: \"HasRole\" }], held: [\"e1\", \"e2\"], pairs: 2 },", head "      { asked: [{ policyTag: \"HasRole\" }], held: [\"e1\", \"e3\"], pairs: 2 },"
+```
+
+Revert: `git checkout -- packages/react/test/HydrationPlanHasNoEffect.test.ts`.
+
+### Scratch R9
+
+File `packages/react/test/HydrationEvent.tst.ts`. Edit: a block `test("a pin that cites its decision (D-19)", () => {});` appended (the audit also printed `ok HydrationEvent.tst.ts (added lines only, none negative (D-19))` for R7, which is right: the added line is a positive one).
+
+```
+FAIL HydrationEvent.tst.ts :: a new title names a plan-local id: a pin that cites its decision (D-19)
+```
+
+Revert: `git checkout -- packages/react/test/HydrationEvent.tst.ts`.
+
+### Admitted edits pass
+
+Three edits the rules must admit, each scratch and reverted the same way, each exiting 0 with the editable file reported `ok`: the OA-3 retitle in `HydrationPlan.test.ts` (`ok … imports, adapter and the one retitled row only (OA-3)`), the RED test's adapter edited to `planHydration(payload, alice)` (`ok … adapter only (D-16)`), and `support/hydrationPlan.ts` with the recording-lookup section deleted and its two lookup checks removed (`ok … the double may go (D-17, OA-3)`).
