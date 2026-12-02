@@ -832,8 +832,9 @@ const HYDRATION_SEAM_LINES = new Map();
  * A guarded store call owns a store call's permit, its deadline inside the attempt and a probe bound
  * equal to that deadline. A second caller of the breaker's constructor, or a second bound on a store
  * call, would choose its own probe bound again, so in `packages/audit/src`, with comments and strings
- * blanked, `makeCircuitBreaker` and `timeoutOrElse` are counted per file and allowed only in the files
- * below. Checked in both directions, with a names guard and a check that AGENTS.md section 6's table
+ * blanked, `makeCircuitBreaker` and the whole timeout family (`timeout`, `timeoutOption`,
+ * `timeoutOrElse`, which is every timeout combinator `effect/Effect` exports) are counted per file and
+ * allowed only in the files below. Checked in both directions, with a names guard and a check that AGENTS.md section 6's table
  * lists exactly these files. Test scope is exempt: the breaker's own tests build it directly.
  *
  * @type {Readonly<Record<string, number>>}
@@ -856,8 +857,8 @@ const GUARDED_STORE_CALL_BUDGET_NAMES = {
   "packages/audit/src/GuardedStoreCall.ts": ["makeGuardedStoreCall"],
 };
 
-/** What names the breaker's construction or a store call's timeout: global, so a line with two tokens counts two. */
-const GUARDED_STORE_CALL_TOKEN = /\bmakeCircuitBreaker\b|\btimeoutOrElse\b/g;
+/** What names the breaker's construction or any timeout combinator of `effect/Effect`: global, so a line with two tokens counts two. */
+const GUARDED_STORE_CALL_TOKEN = /\bmakeCircuitBreaker\b|\btimeout(?:Option|OrElse)?\b/g;
 
 /** @type {Map<string, number[]>} */
 const GUARDED_STORE_CALL_LINES = new Map();

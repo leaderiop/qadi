@@ -672,8 +672,8 @@ purpose. A new row is a reviewed edit to the budget and this table together.
 (ADR-QD-223). A guarded store call owns a store call's permit, its deadline inside the
 attempt and a probe bound equal to that deadline, and a second caller of the breaker would
 choose its own bound again. So in `packages/audit/src`, comments and strings blanked,
-`makeCircuitBreaker` and `timeoutOrElse` are counted per file and allowed only in the files
-below, checked in both directions (`[guarded-store-call]`); the declaration each file's
+`makeCircuitBreaker` and every `Effect` timeout combinator (`timeout`, `timeoutOption`,
+`timeoutOrElse`) are counted per file and allowed only in the files below, checked in both directions (`[guarded-store-call]`); the declaration each file's
 tokens belong to is checked to exist (`[guarded-store-call-names]`) and this table against
 the budget (`[guarded-store-call-table]`). Test scope is exempt, because the breaker's own
 tests build it directly. A new row is a reviewed edit to the budget and this table together.
