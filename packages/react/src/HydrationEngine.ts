@@ -9,11 +9,13 @@
  * the one place those events become counts and reports (ARCH-60). The seed slot a
  * question keeps its seeds in, the rule that the client's own answer wins
  * ([INV-QD-028](../../../spec/invariants.md)) and the once-per-registry
- * announcement of a disagreement are `SeededQuestion.ts`'s (ADR-QD-155); this
- * module fills a slot through {@link HydrationSeedLookup} and does nothing else
- * with a seed.
+ * announcement of a disagreement are `SeededQuestion.ts`'s (ADR-QD-155). Both
+ * planners are pure: `planHydration` names the seeds a payload earns as values and
+ * holds none. `hydrateWith` is where a planned seed is held, through the
+ * {@link HydrationSeedLookup} it is handed, and this module does nothing else with a
+ * seed.
  *
- * Both entry points are **pure and synchronous**. Nothing here touches React; the
+ * Both entry points are **synchronous**. Nothing here touches React; the
  * output of `hydrateDecisions` is `QadiProviderProps.initialValues`.
  *
  * The security shape of this module is the point, and it is
@@ -68,6 +70,7 @@ import { reporterFor, SIGNALS } from "./DeveloperSignals.ts";
 import { dehydrationBuckets, dropEvents, entryBuckets } from "./HydrationBuckets.ts";
 import type { DecisionEntry, EntryDropReason, HydrationDropReporter, PayloadRefusalReason } from "./HydrationEvent.ts";
 import { DehydrateEvent, HydrateEvent, emitDehydrate, emitHydrate } from "./HydrationEvent.ts";
+import type { AskedQuestion } from "./QuestionBook.ts";
 import type { SeededDecision } from "./SeededDecision.ts";
 import { ALLOW_WITHHELD, AllowSeedFields, DENY_WITHHELD, DenySeedFields, SeededAllow, SeededDeny } from "./SeededDecision.ts";
 import type { HydrationSeedLookup } from "./SeededQuestion.ts";
@@ -563,19 +566,21 @@ export interface DehydrationPlan {
   readonly events: ReadonlyArray<DehydrateEvent>;
 }
 
-/** What a hydration seeds, and the events it implies. */
+/** A verified entry's question and the seed rebuilt from it. */
+export type PlannedSeed = readonly [question: AskedQuestion, seed: SeededDecision];
+
+/** What a hydration would seed, and the events it implies. */
 export interface HydrationPlan {
-  readonly initialValues: InitialValues;
+  readonly seeds: ReadonlyArray<PlannedSeed>;
   readonly events: ReadonlyArray<HydrateEvent>;
 }
 
 /**
  * What {@link hydrateWith} seeds, and the events it implies.
  *
- * A plan writes no metric and calls no reporter, so nothing a reporter does can
- * stop an entry being seeded or counted. It does hand each seed to the lookup it is
- * given, and the library's lookup keeps what it is handed, so planning a payload
- * twice plants two seeds: a plan is not a read. `hydrateWith` is its
+ * Planning opens no question, holds no seed, writes no metric and calls no
+ * reporter, so planning a payload twice returns equal plans, and nothing a reporter
+ * does can stop an entry being seeded or counted. `hydrateWith` is its
  * one caller in the package, which `HYDRATION_SEAM_BUDGET` in
  * `scripts/check-house-style.mjs` holds; consumers cannot reach it, because the
  * package's `exports` map is a closed list and the barrel does not name it
@@ -584,11 +589,11 @@ export interface HydrationPlan {
  * `PayloadRefused` event, raised under the reason its producer's row names
  * (`PAYLOAD_REASONS`), with no bucket.
  */
-export const planHydration = (seedFor: HydrationSeedLookup, payload: unknown, subject: AuthSubject): HydrationPlan => {
+export const planHydration = (payload: unknown, subject: AuthSubject): HydrationPlan => {
   // The count rule — a refused payload is at least one drop — is the
   // `PayloadRefused` arm's, not this function's (INV-QD-045).
   const refuse = (reason: PayloadRefusalReason, entries: ReadonlyArray<unknown>): HydrationPlan => ({
-    initialValues: [],
+    seeds: [],
     events: [HydrateEvent.PayloadRefused({ reason, entries })],
   });
 
@@ -611,7 +616,7 @@ export const planHydration = (seedFor: HydrationSeedLookup, payload: unknown, su
   if (subjectId === undefined) {
     return entries.length > 0
       ? refuse(PAYLOAD_REASONS.SubjectCheck, entries)
-      : { initialValues: [], events: [] };
+      : { seeds: [], events: [] };
   }
 
   // The whole payload is rejected on a subject mismatch, not entry by entry: the
@@ -621,7 +626,7 @@ export const planHydration = (seedFor: HydrationSeedLookup, payload: unknown, su
   // the *default* reporter withholds them.
   if (subjectId !== subject.id) return refuse(PAYLOAD_REASONS.SubjectCheck, entries);
 
-  const seeded: Array<readonly [Atom.Atom<unknown>, unknown]> = [];
+  const seeds: Array<PlannedSeed> = [];
   const drops = entryBuckets();
 
   for (const entry of entries) {
@@ -649,17 +654,20 @@ export const planHydration = (seedFor: HydrationSeedLookup, payload: unknown, su
       continue;
     }
 
-    seeded.push(seedFor(decoded.success, fields.success.resource).hold(rebuild(fields.success, subject.id)));
+    seeds.push([
+      { policy: decoded.success, resource: fields.success.resource },
+      rebuild(fields.success, subject.id),
+    ]);
   }
 
   const events: ReadonlyArray<HydrateEvent> = [
     ...dropEvents(drops, (reason, dropped) =>
       HydrateEvent.EntriesDropped({ reason, entries: dropped }),
     ),
-    HydrateEvent.Seeded({ count: seeded.length }),
+    HydrateEvent.Seeded({ count: seeds.length }),
   ];
 
-  return { initialValues: seeded, events };
+  return { seeds, events };
 };
 
 /**
@@ -683,9 +691,11 @@ export const planHydration = (seedFor: HydrationSeedLookup, payload: unknown, su
  * Held by the question's seed slot, never written to the decision atom. See
  * `makeSeededQuestion` (`SeededQuestion.ts`).
  *
- * `seedFor` is the atom set's own closure over its families
- * (`QadiAtoms.hydrate`), so the seed slots stay unreachable from outside it
- * (ADR-QD-039) without a module-scope side table keyed on the atom set.
+ * Plans the payload, then opens each planned question and holds its seed through
+ * `seedFor`, in plan order, before any count moves or reporter runs; it emits, and
+ * returns one pair per planned seed. `seedFor` is the atom set's own closure over
+ * its families (`QadiAtoms.hydrate`), so the seed slots stay unreachable from
+ * outside it (ADR-QD-039) without a module-scope side table keyed on the atom set.
  *
  * The mirror of {@link dehydrateDecisions}.
  */
@@ -695,13 +705,14 @@ export const hydrateWith = (
   subject: AuthSubject,
   options?: HydrateOptions,
 ): InitialValues => {
-  const plan = planHydration(seedFor, payload, subject);
-  // Emitted after the whole plan, never interleaved with it.
+  const plan = planHydration(payload, subject);
+  const initialValues = plan.seeds.map(([question, seed]) => seedFor(question).hold(seed));
+  // Emitted after every seed is held, never interleaved with them.
   emitHydrate(plan.events, {
     // Resolved at each call, from the environment that call runs in.
     dropped: reporterFor(SIGNALS.HydrationDropped, "hydrateDecisions", options?.onDropped),
   });
-  return plan.initialValues;
+  return initialValues;
 };
 
 // ---------------------------------------------------------------------------

@@ -413,13 +413,8 @@ describe("hydrateWith: a plan becomes counts and reports", () => {
           const calls: Array<DroppedCall> = [];
           const run = hydrated(row.payload, (drop) => calls.push(drop));
 
-          const planned = recordingLookup();
           assert.deepStrictEqual(
-            planRecord.hydration(
-              planHydration(planned.lookup, row.payload, alice),
-              entriesOf(row.payload),
-              planned.seen,
-            ).events,
+            planRecord.hydration(planHydration(row.payload, alice), entriesOf(row.payload)).events,
             row.events,
           );
           assert.deepStrictEqual(run.moved, row.moved);

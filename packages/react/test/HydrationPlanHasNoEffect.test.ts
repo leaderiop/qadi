@@ -23,11 +23,11 @@ interface Handle {
 }
 
 // ---- adapter ----
-const lookupOf = (book: QuestionBook<Handle>): HydrationSeedLookup => (policy, resource) =>
-  book.open({ policy, resource }).seed;
+const lookupOf = (book: QuestionBook<Handle>): HydrationSeedLookup => (question) =>
+  book.open(question).seed;
 
-const planOf = (book: QuestionBook<Handle>, payload: unknown): HydrationPlan =>
-  planHydration(lookupOf(book), payload, alice);
+const planOf = (_book: QuestionBook<Handle>, payload: unknown): HydrationPlan =>
+  planHydration(payload, alice);
 // ---- end adapter ----
 
 /** A real book whose every handle's seed slot records the evaluation id of each seed it holds, in order. */

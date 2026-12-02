@@ -26,7 +26,6 @@ import {
   nested,
   OVER,
   planRecord,
-  recordingLookup,
   serverAllow,
   tooDeep,
   undecodable,
@@ -36,10 +35,8 @@ import type { DehydrationRecord, HydrationRecord } from "./support/hydrationPlan
 const dehydrate = (entries: ReadonlyArray<DecisionEntry>, includeTrace: boolean): DehydrationRecord =>
   planRecord.dehydration(planDehydration(entries, includeTrace), entries);
 
-const hydrate = (payload: unknown): HydrationRecord => {
-  const { seen, lookup } = recordingLookup();
-  return planRecord.hydration(planHydration(lookup, payload, alice), entriesOf(payload), seen);
-};
+const hydrate = (payload: unknown): HydrationRecord =>
+  planRecord.hydration(planHydration(payload, alice), entriesOf(payload));
 // ---- end adapter ----
 
 const read = hasPermission(permission("doc", "read"));
