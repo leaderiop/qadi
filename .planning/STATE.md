@@ -2,19 +2,19 @@
 gsd_state_version: "1.0"
 milestone: v1.14
 milestone_name: Arch Wave 18
-current_phase: 114
-status: completed
+status: Awaiting next milestone
 stopped_at: Phase QD-114 complete — all phases complete
-last_updated: "2026-12-02T21:15:20.989Z"
+last_updated: "2026-12-02T21:22:37.386Z"
 last_activity: 2026-12-02
-last_activity_desc: Phase QD-114 complete
-state_head: adf380addf5f51e6dc97720e1b567d43022fa333
+last_activity_desc: Milestone v1.14 completed and archived
+state_head: 724dbca8219bf4a21da09d1320646560e7a40d81
 progress:
   total_phases: 6
   completed_phases: 6
   total_plans: 55
   completed_plans: 55
   percent: 100
+current_phase: 114
 ---
 
 # Project State
@@ -24,15 +24,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-02)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase QD-114 — The resource-scoped read, gathered into ScopedLeaf
+**Current focus:** Planning next milestone (v1.14 Arch Wave 18 complete 2026-12-02; next: /gsd-new-milestone)
 
 ## Current Position
 
-Phase: QD-114
-Plan: Not started
-Status: All phases complete
-Last activity: 2026-12-02 — Phase QD-114 complete
-
+Phase: Milestone v1.14 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-12-02 — Milestone v1.14 completed and archived
 
 ## Performance Metrics
 
@@ -1897,4 +1896,5 @@ Resume file: None
 
 
 
-- All six v1.14 phases are complete. Next: /gsd-audit-milestone, then /gsd-complete-milestone v1.14, then /gsd-cleanup. Nothing is pushed or released (release only when the owner asks for "the release").
+
+- Start the next milestone with /gsd-new-milestone
