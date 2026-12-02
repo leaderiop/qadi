@@ -377,3 +377,28 @@ The scratch was undone with `git checkout -- packages/core/src/LeafNeeds.ts`; `g
 ### Recorded choice
 
 A leaf's denial is built only by `LEAF_TRACE`'s `Refused` and `Undetermined` entries; no other function taking a leaf tag returns a denial. A shared unrestricted builder would be a second way to build a leaf denial (for ADR-QD-224).
+
+
+## Plan 05: the binary and attribute leaves
+
+Commits, on top of `641b8160`:
+
+- `dcc77978` `refactor(111-05): judge the permission, role and action leaves once`
+- `e91d5355` `refactor(111-05): judge the attribute leaves once and fold every leaf through its judgement`
+
+### Gates at each commit
+
+- core project, `--reporter=json` to `reports/111-05a-core.json` and `reports/111-05b-core.json`: 0 failed of 4060 at both; the golden `LeafJudgement.characterisation.test.ts` ran 65 assertions at each, all passed (65 at the tracer commit).
+- `pnpm typecheck` exit 0, `pnpm test:tstyche` exit 0 (92 files, 510 passed, 2 skipped) at both.
+- `node scripts/check-house-style.mjs`: `683 file(s) clean (3 declared switch(es), 92 type-test file(s))` at both. `pnpm circular`: `No circular dependency found!` at both.
+- characterisation audit, exit 0 at both, with the same lines: `unchanged LeafJudgement.characterisation.test.ts`, `unchanged LeafVerdict.test.ts`, `unchanged LeafRowAgreement.test.ts`, `unchanged 406 files under packages/core/test, packages/devtools/test, features`; `ok LeafNeeds.test.ts (header, imports, the OA-2 tests, the judgement describe and the barrel list only (OA-2))`, `ok LeafNeeds.tst.ts (header, imports and the two row-type pins only (OA-2))`, `ok UndeterminedDeny.test.ts (imports and the adapter declarations only (D-21))`.
+
+### Counts the verify steps printed
+
+- After `dcc77978`: binary deny calls 0 (base 3), constant folds 0 (base 5); `PERMISSION_DENIAL[outcome]`, `ROLE_DENIAL[outcome]` and `ACTION_DENIAL[outcome]` read 3 times in `Walk.ts` (base 0).
+- After `e91d5355`: second readings in `Predicate.ts` 0 (base 10), column lines changed 0, forbidden constructs added 0, no untracked file in `packages/core/src`.
+- `Effect.succeed(p.judged)` appears twice in `Predicate.ts`, not once as the acceptance line says: the `Column` arm already read it at the base, and the `Constant` arm now does too. `denyFor(` has two call sites left (relationship, signature) beside its declaration, which the pattern `denyFor(` does not match.
+
+### The absence rows
+
+The golden's `MissingAction` and `MissingResource` rows passed at both commits (all 65 assertions passed at each). The `absenceOf` lines of the `HasAction`, `HasAttribute` and `HasResourceAttribute` arms in `Walk.ts` and `Predicate.ts` were not edited, and stay first in each arm.
