@@ -40,8 +40,10 @@ Command: `pnpm exec vitest run --project react packages/react/test/SeedRecordAgr
 4d6952c408865a501609019d884456a0003a0c40 (`git diff 92e75ba0f7ae6c7562e9bd09e8c6bddf5097784b -- packages/react/src` empty): 1 file, 38 passed, 0 failed
 (37 characterisation rows and the verdict test). The react project at the same commit: 52 files, 963 passed, 0 failed (925 at the base plus the probe).
 `pnpm typecheck`, `pnpm lint` and `node scripts/check-house-style.mjs` are clean (house-style: 684 file(s) clean; lint exit 0, its warnings are all in the untracked `.codex/` hooks).
-The first run, before the harness fix recorded in `113-PROBE.md`, had 4 failures: three literals corrected to the observed base values
-(P-23, P-26, P-32) and the verdict test listing four disagreeing entries.
+The first run, before the harness fix recorded in `113-PROBE.md`, had 5 failures: four literals corrected to the observed base values
+(P-23, P-26, P-30, P-32, the four `yes` rows of `113-PROBE.md`) and the verdict test listing four disagreeing entries. (Corrected at
+review iteration 1: this said 4 failures and three literals, leaving P-30 out of a count that has four corrected literals. Each
+literal was corrected because its row failed, so there were five failures; the first run's output was not kept to re-read.)
 
 ### Scratch (model)
 
@@ -78,6 +80,13 @@ AssertionError: expected [ …(20) ] to deeply equal [ …(2) ]
 +   "another subject written after a reset spends the seed of a question read before it #1: (Changed, y, x, false) base none/0 model seed/0",
   ]
 ```
+
+Reading of the 20 entries: the two disagreeing reads, seventeen reads on which the base spends the seed and the model did not
+(`base none/0 model seed/0`), and one on which the model announced a re-check the base did not (`base none/0 model none/1`, "an
+answer for another subject ..."). That is not "eighteen reads on which the shipped reads spend the seed". The listing above is the
+run as made, before the review's correction of the row that now reads "... is not read before the next build" (the title shown
+above is the old one): that read passes the model the seed its build saw, none, so on the corrected file the same scratch lists
+19 entries, sixteen of them such reads.
 
 Revert: `git checkout -- packages/react/test/SeedRecordAgreement.test.ts`; `git status --porcelain -- packages` printed nothing.
 

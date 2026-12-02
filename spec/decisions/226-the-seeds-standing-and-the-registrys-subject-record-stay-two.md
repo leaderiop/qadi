@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-226                                                       |
-> | Revision       | 1.3                                                                |
+> | Revision       | 1.4                                                                |
 > | Effective Date | 2026-12-02                                                         |
 > | Status         | Accepted — re-checks ADR-QD-217(c)                                 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.3 (2026-12-02): the model's per-question state is described as whether the question is spent (Open or Spent), and the collision conclusion is shown to hold for it (code review finding WR-06, CCR-QD-506)<br>1.2 (2026-12-02): Consequences: the second residual names its condition: read with its seed given while its own subject was held (code review finding WR-05, CCR-QD-506)<br>1.1 (2026-12-02): alternative (iii) names the three rows on the tuple (One x, -, x, false), not four (code review finding WR-04, CCR-QD-506)<br>1.0 (2026-12-02): accepted (ARCH-151, CCR-QD-506)                  |
+> | Change History | 1.4 (2026-12-02): the scratch's 20 entries are read as two disagreeing, seventeen spends and one announcement (and 19 after the P-27 correction); the cross-subject count is named as asserted by the verdict test (code review findings IN-02 and IN-01, CCR-QD-506)<br>1.3 (2026-12-02): the model's per-question state is described as whether the question is spent (Open or Spent), and the collision conclusion is shown to hold for it (code review finding WR-06, CCR-QD-506)<br>1.2 (2026-12-02): Consequences: the second residual names its condition: read with its seed given while its own subject was held (code review finding WR-05, CCR-QD-506)<br>1.1 (2026-12-02): alternative (iii) names the three rows on the tuple (One x, -, x, false), not four (code review finding WR-04, CCR-QD-506)<br>1.0 (2026-12-02): accepted (ARCH-151, CCR-QD-506)                  |
 
 ---
 
@@ -33,7 +33,7 @@ over every scenario of a matrix, with the verdict "redundant" only if it agrees 
 outcomes were planned before it ran. The plans for a merge were planned too, and did not run, because the verdict said not to.
 
 Nothing in this decision is a live defect. In none of the 78 observations did a seed reach a defined subject whose id differs
-from the seed's own.
+from the seed's own, and the verdict test asserts that count over every observation, so it is a test and not a tally.
 
 ## Decision
 
@@ -108,7 +108,11 @@ amendment of a rule. The stated expectation was a forecast, and the observation 
   subscribes to the original node, which is not rebuilt. The next build spends it, and no seed is served to another subject.
 
 **The verdict test was shown to bite.** With the model's spend line replaced by `false` on a scratch copy of the test file, the
-verdict test failed listing 20 entries, the two above and eighteen reads on which the shipped reads spend the seed and the model did not. With the
+verdict test failed listing 20 entries: the two above, seventeen reads on which the shipped reads spend the seed and the model did
+not, and one read on which the model announced a re-check the shipped reads did not ("an answer for another subject is neither
+counted as a re-check nor reported as a mismatch"). That run was made before the review's correction of the row "a seed given
+after the registry's subject went from another to the seed's own is not read before the next build", which now gives the model the
+seed the build saw, none; on the corrected file the same scratch lists 19 entries, sixteen of them such reads. With the
 first row's expectation flipped from "none" to "seed", that row failed and nothing else did. Both were reverted.
 
 ## Alternatives rejected

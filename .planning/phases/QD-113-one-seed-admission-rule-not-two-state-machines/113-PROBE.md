@@ -68,6 +68,9 @@ also holds the earlier reads of the scenario.
 | P-36 | each registry announces its own first answer once | each registry announces its own first disagreement once | Deny/1, Deny/2, Deny/2 | no |
 | P-37 | another subject written after a reset spends the seed of a question read before it | none | seed ex/0, Initial/0 | no |
 
+Four literals were corrected (P-23, P-26, P-30 and P-32, the `yes` rows above), so the first run had five failures: those four rows
+and the verdict test.
+
 Choices the matrix left open, fixed once: P-26 and P-27 use the never-answering runtime (so "the computed result" is `Initial`);
 P-36's rows are the first answer of each registry, a mismatch with the seed by construction; P-11 reads before the batch as well.
 
