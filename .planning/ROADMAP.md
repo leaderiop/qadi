@@ -715,7 +715,20 @@ Plans:
   4. ADR-QD-225 records the phase (or ADR-QD-206 is amended and 225 named unused in CCR-QD-505), and no new planner module is added (HSEED-04).
 
 **Planning notes**: Plan 1 is the RED test and the Stryker base of `HydrationEngine.ts`, `QadiAtoms.ts` and `SeededQuestion.ts`. Constraints that are findings: the planners and the three emitters are called only from the files `HYDRATION_SEAM_BUDGET` lists, and `[hydration-seam-calls]` reads each entry point's own body for both of its calls, so a moved call must keep both; `hydrateDecisions → atoms.hydrate → hydrateWith` is the hop that keeps the seed slot private (ADR-QD-039/080) and stays; the drop vocabulary is not merged (ADR-QD-152/183/206).
-**Plans**: TBD
+**Plans**: 11 plans
+
+Plans:
+- [ ] 112-01 (W1): Record the phase base: the Stryker base of the three react files, coverage by counts, the surface, the structure counts and the base suites (no bench gate)
+- [ ] 112-02 (W2): Check the seed-window premise on the base, then the base-first RED test: planning one payload twice opens no question and holds no seed
+- [ ] 112-03 (W3): The characterisation audit over the hydration tests, each rule seen failing
+- [ ] 112-04 (W4): Tracer: `planHydration` returns `[question, seed]` values with no lookup, the lookup takes the question, `hydrateWith` holds then emits; the RED test green
+- [ ] 112-05 (W5): The conformance hydrate side reads seeds from the plan and drives a real atom set (owner-approved, 2026-12-02)
+- [ ] 112-06 (W6): The engine and seed-field tests moved likewise, the golden's resource row retitled, the recording lookup deleted (owner-approved, 2026-12-02)
+- [ ] 112-07 (W7): Positive type pins of the planner's parameters, the plan's seeds and the lookup's question, each seen failing
+- [ ] 112-08 (W8): ADR-QD-225 and dated amendments to ADR-QD-206, 149, 212, 039 and 078; open CCR-QD-505
+- [ ] 112-09 (W9): BEH-QD-863..867, INV-QD-457..458, the restated entries, traceability, the patch changeset, CCR-QD-505 completed
+- [ ] 112-10 (W10): Mutation, coverage and surface closes against the base; ADR-QD-225 Rev 1.1
+- [ ] 112-11 (W11): The phase's close audits and `pnpm check:pr` at the phase head
 
 **UI hint**: no
 
