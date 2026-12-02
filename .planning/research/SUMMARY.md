@@ -1,208 +1,367 @@
 # Project Research Summary
 
-**Project:** Qadi, milestone v1.13 "Audit Fixes" (eight findings F1-F8; phases start at 100)
-**Domain:** in-place defect fixes in an Effect v4 authorization monorepo (`@qadi/core`, `@qadi/react`, `@qadi/audit`, plus `@qadi/devtools` `Source.ts`)
-**Researched:** 2026-11-27 (worktree `audit-fixes`, base `d2cc3e06`; overwrites the v1.11 file)
-**Confidence:** HIGH for current behaviour and the Effect 4.1.2 surface (source read, probes run); MEDIUM for F1's `toPredicate` column parity, F6's commit leg and F8's prelude hazard (each needs a spike or RED test before the design is committed).
+**Project:** Qadi, milestone v1.15 Effect UI Binding (`@qadi/effect-ui`)
+**Domain:** Effect-native authorization library gaining a second UI binding (Effect UI, `effect/ui` in `effect@4.2.0`), plus core and HTTP additions and an example app
+**Researched:** 2026-12-02
+**Confidence:** HIGH (every repo fact and every `effect/ui` behaviour was read from source with file:line). MEDIUM for five runtime-ordering behaviours that no source read can settle; they are named as prototypes below.
+
+Detail lives in `STACK.md`, `FEATURES.md`, `ARCHITECTURE.md` and `PITFALLS.md` in `.planning/research/`. The settled design is `.planning/milestones/v1.15-CONTEXT.md`. The research validates it and does not reopen it. Phases: **115** Effect 4.2, **116** Core, **117** HTTP, **118** Binding (`@qadi/effect-ui`), **119** Example app.
 
 ## Executive Summary
 
-This is not a product build. It is eight fail-open or availability defects found by a whole-repo audit, each fixed in place, each opening with a regression test that is RED on the phase base. No dependency, version or config changes (effect 4.1.2, react-dom 19.3.1, fast-check 4.10.2 as installed). Effect has no circuit-breaker and no three-valued-logic module, and its `Hash`/`HashMap`/`Cache`/`RcMap` family is exactly the thing F2 must leave (identity-cached hash, unseeded string hash). The fixes lean on modules the code already uses: `Match`, `Data.taggedEnum`, `Ref.modify`, `Stream.toQueue`, `Atom`, `useAtomValue`, `canonicalKey`.
+The settled design holds. No fact in the context file is wrong. Four need a nuance that changes how they are built: page state still holds `restore: false` results, headless children read queries through `parts`, `given` throws at render time on a missing shared key, and `HtmlServerHttp` is reachable only through the `./*` export wildcard. Effect UI is an Elm-architecture host with no guard concept, so Qadi's binding is a `Query.Service` (a decision), a shared atom (the subject), pure readers over `AsyncResult` (all through core's `outcomeOf`) and headless `Can`/`Cannot`. Core ships the wire codecs, projection and batching, so the browser never evaluates policies by default.
 
-The recommended approach is to keep the architecture's order (F4, F1, F2, F3, F7, F5, F6, F8 as phases 100-107) and apply one rule everywhere: one closed fact, written once, read by every interpreter (`evaluate`, `toPredicate`, `explain`), so a disagreement is a compile error or a failing agreement property rather than a third audit. The four researchers agree on the load-bearing points: F4's normaliser must exist before F1; F2 must replace the `HashMap` in `SharedComputation` as well as in `DecisionCache`; F3's seed check lives in `read`; F7 compares with `subjectEquivalence`, never `===`; F5 must precede F6; F8's `sliding` strategy can eat the backlog prelude.
+The recommended approach is the design as written, built bottom-up. Lift Effect to 4.2.0 (a lockfile move, no code change). Land the core moves and additions. Add `decisionsRoute`. Then build the binding spec-first, with five prototypes before the structures they affect, and finish with the example app. The research found no blocker but several things the design does not say. Most of it is implementation shape: `SetSubject` must be a `Command.Service`, `ResourceWire` must keep a missing field distinct from `null`, `invalidates` replaces `reactivityKeys` as the primary path, and core needs one more module (`DecisionsWire`) so `@qadi/http` stays an adapter.
 
-The main risks: (1) F1's blast radius, because treating an absent attribute as "undetermined" turns the library's own `denyWhen(hasAttribute("status", eq("suspended")))` pattern into "refuse everyone who lacks the attribute" (OPEN OWNER DECISION below); (2) F1's `toPredicate` parity, which the two-valued `Predicate` ADT cannot express without a spike; (3) two findings the context calls patches are actually Breaking (F6 for sure; F1's wire field if kept); (4) five of eight phases edit files the parallel v1.12 branch (`arch-wave-17`, phases 92-99) is rewriting. Mitigation: decision records before code, RED tests that name the exact failing case, agreement properties whose generators draw the failing shape, and sequencing the low-conflict phases first.
+The top risks are all variations of one failure: a stale or foreign allow becoming visible. There are four ways in:
+- a seed from another subject promoted by the covered re-check (P1a);
+- a failed re-check carrying `previousSuccess` (P1c);
+- a late-mounted gate trusting a seed inside the fetch-free window (P7);
+- a page or cache outliving a sign-out (P2e/P4).
 
-## OPEN OWNER DECISION (do not start F1 code until resolved)
+The mitigations are structural: one constructor for decision entries, one reader (`outcomeOf`), subject-key checks on both the seed and the reply, per-request registries, and `Cache-Control: private, no-store`. Six decisions need the owner (below).
 
-**Does `ValueAbsent` (and `NoneOnFile`) inside a Deny row count as "undetermined" and therefore refuse?**
+## Open decisions for the owner
 
-- CONTEXT lists Unknown, ValueAbsent, ReferenceAbsent, Incomparable and NoneOnFile as "could not establish". Port answers (`Unknown`) are rare; an absent attribute is the normal case for a sparse flag.
-- If ValueAbsent stays in, `denyWhen(hasAttribute("status", eq("suspended")))` refuses every subject lacking `status`. This breaks `spec/behaviors/15-rules.md:220` as written, the website `rule-tables.md` page (`locked`), `sealedRows` in `features/step-definitions/PredicateWhenSteps.ts:44` and the `Predicate.test.ts:781-870` cases, README and the newsroom example. Authors must guard with `exists`.
-- FEATURES recommends: ValueAbsent counts, with `Exists` as the one exception (its `ValueAbsent` is the answer, `Matcher.ts:681-682`), determinedness defined as a function of (matcher tag, verdict) stated once beside `LEAF_VERDICTS`, plus a documented `exists`-guard idiom and an upgrade-guide entry. XACML `MustBePresent=true` is the precedent. PITFALLS recommends recording a per-outcome table in a new ADR first and warns that `NoneOnFile` conflates "no port wired" with "nobody signed yet" (`SignatureHistoryNone`).
-- Both are options for the owner, not resolved here. The F1 discuss step must produce the per-outcome table (outcome, undetermined for a Deny row yes/no, why) with this case in front of the owner.
+Resolve 1-4 before Phase 116 planning, 5 before Phase 118, and 6 before Phase 117.
+
+### 1. The `DecisionOutcome` name collision with core's sink type
+- **Finding:** `packages/core/src/DecisionRecord.ts:59` already exports `DecisionOutcome = Decided | Failed`, the sink record's outcome, wire-coded in `SinkCodec.ts`. The `DecisionOutcome<E>` moving from react is an unrelated five-case enum with a value half. Two exports of one name from one barrel do not compile.
+- **Options:**
+  - (a) Rename the sink type to `EvaluationOutcome`.
+  - (b) Rename the moved type, for example `GateOutcome`, and break the names the design already uses.
+- **Recommendation: (a).** About 25 files (core src/bench/tests, devtools model and tests, one BDD step file), no behaviour change, one type-checked commit. Do it as Phase 116 plan 1 so every later move lands on a clean namespace. Rename the module-private `outcomeOf` in `SinkCodec.ts:186` in the same pass. Record it in the ADR that amends 017/093.
+
+### 2. Covered re-check (F1) versus react's `awaitingSubject` (ADR-QD-218), and whether `outcomeOf` checks the subject key itself
+- **Finding:** the covered re-check reads a waiting server seed as its own verdict. React has no `dropPrevious`. Its `awaitingSubject` (`DecisionOutcome.ts:155-156`) marks a settled result `waiting` while the registry still holds the previous subject. If that held value is the previous subject's `Success(SeededAllow)`, the new rule reads `Allowed` for one render. That is the ADR-QD-217/218 over-permission. Effect UI is safe only because `dropPrevious: true` is an optional flag. `decisions()` (a `queryMany`) cannot set the flag and is safe only because the subject is in every row's args.
+- **Tests that go red by design (need owner approval to amend):**
+  - `packages/react/test/DecisionOutcome.test.ts:267`;
+  - `DecisionOutcome.test.ts:364-368`;
+  - the table rows at `DecisionOutcome.test.ts:186-193`;
+  - likely `HydrationConformance.test.ts`, `Hydration.lifetime.test.ts` and `QadiProvider.pending.test.tsx`.
+- **Options:**
+  - A. Rely on the `dropPrevious` entry flag; react's `awaitingSubject` drops the seed, mapping a `Success(seed)` to waiting-initial, which reads `Pending`.
+  - B. The seed carries its subject key and `outcomeOf` reads a waiting seed as its verdict only when the key equals the current one. A mismatch reads `Pending`.
+  - C. A plus B.
+- **Recommendation: C.** One string comparison removes dependence on a flag the caller can omit (P1a, P1b, P7). It also makes the stale-key self-interrupt loop unreadable as `Allowed`. The seed needs the key as a field on the seed wire, decided in Phase 116 plan 3 together with the `ClientDecisionWire` allow-list. The amended property tests need one `AskUserQuestion` approval before editing. `awaitingSubject` and `subjectPending` stay in react.
+
+### 3. The policy content hash
+- **Finding (the research files conflict):**
+  - ARCHITECTURE.md F-E: a sync 32-bit `Hash.string` over `canonicalKey` text, memoised in a `const WeakMap`.
+  - PITFALLS.md P2f/P5c: SHA-256 from `effect/crypto`, truncated to at least 128 bits, over canonical encoded JSON.
+- **Options:**
+  - A. Sync 32-bit hash. `definePolicies` and `ref(name)` stay sync, as settled. The hash only detects client/server catalog drift and authenticates nothing: the server always resolves a ref to its own policy, and a mismatch fails closed.
+  - B. A crypto digest via `effect/crypto`. This is collision-resistant, but `definePolicies` or its hashing becomes an `Effect` needing `Digest`. That contradicts the settled sync API, and `effect/crypto` is `@stability unstable`.
+- **Recommendation: A.** Hash the canonical policy text, not object identity. Memoise per policy object. State in the spec that the hash is a drift detector and not a security boundary. `resolve` recomputes and compares, and fails closed on an unknown name or a mismatch. Take B only if the hash should carry a security claim. `subjectKeyOf` is separate: it is an Effect in both files (HMAC via `effect/crypto`, computed once where the identity enters and stored in `QadiSubject` state).
+
+### 4. Where `subjectsEqual` lives
+- **Finding (the research files conflict):** ARCHITECTURE.md keeps it in react (`SubjectAtom.ts:97`), used only by `subjectPending` and `awaitingSubject`, which stay. PITFALLS.md P12.13 warns the moved `outcomeOf` would otherwise import react or create a cycle.
+- **Options:**
+  - (a) Leave it in react.
+  - (b) Move it to core beside `AuthSubject`.
+  - (c) Re-derive an equality in core.
+- **Recommendation: (a).** Once the seed carries a key (decision 2), `outcomeOf` compares `SubjectKey` strings and never needs it. Run `pnpm circular` first in Phase 116 plan 3. Choose (b) only if decision 2 lands as A and something in core still needs subject equality.
+
+### 5. The import form for `effect/ui`
+- **Finding:** AGENTS.md §1 says namespace imports. The `no-barrel-effect-import` rule matches only the exact string `"effect"`, so `from "effect/ui"` passes. The 4.2.0 guide's 64 imports are all named barrel imports. Deep paths such as `effect/ui/Query` resolve only through the `./*` wildcard and are undocumented.
+- **Options:**
+  - (a) The named barrel import.
+  - (b) A namespace import per §1.
+- **Recommendation: (a).** It matches the guide and the context file. Encode it in the spec and the import-list rule together. The rule should allow ordinary `effect/<Module>` imports, `effect/ui` and `effect/ui/testing`. It should forbid `effect/ui/html*`, `effect/ui/kit*`, `effect/ui/internal*` and any `effect/ui/<Module>` deep path. The rule engine matches `files` by exact path (`check-house-style.mjs:1631`), so it needs a prefix form and a planted self-test. Add a one-line exception note to AGENTS.md §1.
+
+### 6. `decisionsRoute` registration
+- **Finding:** `decisionsRoute(catalog)` is presentation-only with no edge policy, the same mode as `portRoutesUnguarded`. `unguardedRoutes` requires a `reason` and logs a once-only "serving unguarded" warning, which the settled signature lacks.
+- **Options:**
+  - (a) `HttpRouter.add` directly, wrapped in `enforceSubject`.
+  - (b) Go through `unguardedRoutes` and add a `reason`.
+- **Recommendation: (a).** State in the behaviour doc and AGENTS.md that the route is presentation-only by design, so nobody gates a mutation on its answer. Set `Cache-Control: private, no-store` and `Vary: Cookie` on every response, errors included. Register nothing in `PermissionRegistry`.
+
+## Design corrections absorbed without a decision
+
+These are facts that force an implementation shape the owner already implied.
+
+| Correction | What forces it | Resulting shape | Phase |
+|---|---|---|---|
+| `SetSubject` is a `Command.Service` (D1) | `Command.make` bodies may require only framework services. `AtomRegistry` is not one (`UnsupportedServices`, `Command.ts:1219-1221`). | `Command.Service` whose `toLayer` captures `AtomRegistry` at layer build, writing a private writable atom. Share a read-only projection. Use `Atom.keepAlive` or the subject resets when the last reader unmounts. Add a tstyche pin that `QadiSubject.set` does not exist (P18). | 118 |
+| `ResourceWire` keeps missing distinct from `null` (D5) | A nested type admitting both `undefined` and `null` encodes both as `null`, so two resources share one Query key (`Query.ts:411-418`). A policy leaf can answer differently for each. | JSON-bounded record that omits `undefined`, never `NullOr` plus optional. `-0` maps to `0`. Non-finite numbers and non-JSON leaves give a typed `Result`, never a throw inside `args`. Property test that `undefined` and `null` resources never share a key. | 116 |
+| `invalidates` over `reactivityKeys` (D2) | The guide says to pick one per query. No `effect/ui` host provides `Reactivity`, so a query declaring `reactivityKeys` reports `ReactivityMissing` once and registers nothing. | `invalidates` is the primary path on every mutation `Command.Service`. `reactivityKeys` is opt-in and exclusive per query. `Query.invalidatesEntry` is pure, so "every mutation covers `QadiDecision`" is cheap to assert. | 118 |
+| Startup invalidation timing, and prototypes (c), (d), (e) (D3, P7, P3e, P2c) | A hydrated entry sits in a fetch-free window. A by-query `invalidate` does not reach undecoded raw entries (only a tag does). `closeWindow` does not refetch stale hydrated entries, so a gate first watched inside the window shows its seed as settled. | Fire the invalidation after the tree has adopted (a root `init` Command). Re-check on first watch, or hydrate decision entries as static. Prototype (c): late-mounted gate inside the window. (d): a `Redacted` in a component Model. (e): strictness of Effect's own hydrate decode. The third, fourth and fifth prototypes join (a) and (b), all in Phase 118. | 118 |
+| Explicit 5 ms batch window and per-row completion (P6) | `makeGrouped` defaults to `Effect.yieldNow`, not a window. A batch completes every entry with the same failing exit. An uncompleted entry becomes a defect that fails the instance. | `setDelay("5 millis")` and `batchN(100)` in the one place that builds the resolver. String group key `subjectKey\|policyRef`. One resolver per layer. Every entry completed with `Exit.succeed` or a typed `DecisionUnavailable`. Rows matched by explicit id and decoded one by one. Tests use `TestClock.adjust`. | 118 (reply shape in 117) |
+| `Redacted` args drop the server-rendered seeds (P3b) | Any `Schema.Redacted` in args, success or error drops the whole query from dehydration with no diagnostic. | Args carry only the `SubjectKey`. The subject for `localEvaluation` comes from `reads` or a service. SSR tests assert entry counts, not "the page rendered". A shared problem collector fails on `EncodeFailed`, `HydrationDecodeFailed` and `HydrationMalformed`. | 118, 119 |
+| New core `DecisionsWire` envelope (F-D) | The design lists three codecs but not the batch request/reply, the refusal union or the route path. Without them `@qadi/http` stops being an adapter (ADR-QD-036, the `PortRoutes.ts` precedent). | A fourth core module: request, reply, closed refusal union, `DECISIONS_ROUTE_PATH`, plus `answerDecisions(catalog)(body)` that never fails. `decisionsRoute` and `remoteEvaluation` are the two adapters, and effect-ui does not depend on `@qadi/http`. Replies carry the evaluated subject key (P2g). | 116, 117 |
+| `VERDICTS`/`entryAgrees` move (F-C) | `HydrationEngine.ts:343-386,479,497` holds the verdict-to-seed table and the INV-QD-170 agreement rule. Without extraction, effect-ui writes a second copy. | Extract to core `SeededDecision.ts` (or `ClientDecisionWire.ts`). React's engine and effect-ui both call it. `AllowSeedFields`, `DenySeedFields`, `ALLOW_WITHHELD` and `DENY_WITHHELD` become core public names (barrel line, overview row and surface line each). `ClientDecisionWire` is built from an allow-list `pick`. A test fails when a `DecisionWire` field is neither picked nor listed as withheld (P3c). | 116 |
+| `.changeset` `fixed` group | `check-publish-status.mjs` `[fixed-group]` requires every public package in `fixed`. A new package starts at `0.12.0`. | Add `@qadi/effect-ui` to `.changeset/config.json` `fixed`. One changeset per touched package (core, react **Breaking.**, http, testing, effect-ui). Add an upgrade-guide section with compiled before/after fences. | 116, 118 |
+| `SCHEMA_ERROR_BUDGET` in `Errors.ts` (P12.3) | The budget is `{ "packages/core/src/Errors.ts": 12 }` and `[schema-error-table]` reads classes declared there. A 13th declared in effect-ui is uncounted. | Declare `DecisionUnavailable` (`"Evaluation" \| "UnknownPolicy"`) in core `Errors.ts`. Budget goes 12 to 13. Update the AGENTS.md §4 table row and the "Twelve" prose together. | 116 |
+| `peerUi` drift and its canary | `effect: latest` in `catalog:` and `peerUi: ~4.2.0` are independent. When 4.3.0 ships, dev installs move while the peer range stays `~4.2`. Nothing in `pnpm check` compares them, and a second definition of "done" is forbidden (§15). | `packages/effect-ui/test/v4-ui-smoke.test.ts` pins every `effect/ui` behaviour used, plus one line asserting the installed `effect` satisfies `peerUi`. The catalog comment says widening it is part of any `latest` move past 4.2.x. No `catalog:peerUi` dev dependency, which would give two effect copies after 4.3. | 115 (skeleton), 118 |
+| The 4.2.0 move is lockfile-only | `catalog:` is `latest` and npm `latest` is already 4.2.0. Writing a literal `4.2.0` would break the no-pin rule (CCR-QD-384). Zero export removals across about 80 imported modules. A scratch copy on 4.2.0 passed 8694 tests, 512 type tests, 570 BDD tests and 126 doc fences. | `pnpm update -r --no-save effect @effect/vitest @effect/platform-node @effect/atom-react`. `--no-save` is mandatory or pnpm rewrites the catalog. Only the `peerUi` catalog is added to `pnpm-workspace.yaml`. The expected diff is `pnpm-lock.yaml` only. Record a CCR row (precedent CCR-QD-383), no changeset. | 115 |
+
+Smaller shapes to carry through:
+- `SubjectState` in `@qadi/testing` returns the structural object, with a tstyche equality pin in effect-ui (F-F).
+- `Hydration.tst.ts` splits and its negative-pin budget row moves to core (F-G).
+- The example gate becomes one `pnpm --filter A --filter B check` command so the DoD table is not renumbered.
+- `Cookies.cookies[name]` is gone in 4.2.0; use `Cookies.get` or `Cookies.getValue`.
+- Never run the effect-ui suite with `NODE_ENV=production`, because `#ui/dev` flips off.
 
 ## Key Findings
 
 ### Recommended Stack
+No new dependency anywhere. `effect/ui` ships inside `effect@4.2.0`; `@effect/ui` does not exist on npm. `effect/ui` and `effect/ui/testing` are DOM-free. `@qadi/effect-ui` extends `tsconfig.base.json` like core, with no DOM lib, no JSX and not `react-base`. The named catalog `peerUi: ~4.2.0` works on pnpm 10.17.1 and expands verbatim at pack time. Gate 14's `UNRESOLVED` prefix match already catches an unexpanded `catalog:peerUi`.
 
-No stack change. The facts a planner needs are traps, not choices (STACK.md).
+**Core technologies:**
+- `effect` 4.2.0 (dev, `catalog:` = `latest`): the only version with `effect/ui`.
+- `effect` `~4.2.0` (peer of `@qadi/effect-ui` only, `catalog:peerUi`): tilde because every `effect/ui` export is unstable.
+- `effect` `^4.0.0` (peer of the nine existing packages, `catalog:peer`): unchanged.
+- `@effect/vitest`, `@effect/atom-react`, `@effect/platform-node` 4.2.0: require `effect ^4.2.0`, so all four move together.
+- `effect/crypto` (`Mac.hmacSha256`, `Digest.sha256`, `WebCrypto`): runtime-neutral HMAC for `SubjectKey`, with no `node:crypto`. It is unstable, so pin it in `v4-api-smoke`.
+- Leave `@effect/tsgo`, `vitest` and `fast-check` alone.
 
-**Core technologies and what each fix relies on:**
-- `canonicalKey` (`PortKey.ts:144`, injective, never throws, returns `Result<string, KeyRefusal>`) plus a native `Map`: F2 snapshot key; V8 seeds string hashing, Effect's `Hash.string` does not.
-- `Match.tagsExhaustive` / closed `Record` tables: the F1 classification and F4 normaliser (no new `switch`; `SWITCH_BUDGET` is exact).
-- `Ref.modify`, `Effect.acquireUseRelease`, the pure `step(rules)(state, event, now)`: F5/F6 breaker, one transition function, two instances.
-- `Stream.toQueue(s, { capacity: n, strategy: "sliding" })` (`Stream.ts:21112`): F8. `{ capacity: n }` alone is `"suspend"`, back-pressure, not a bound on loss.
-- `useAtomValue(atoms.subject)` (`@effect/atom-react` `Hooks.ts:98-102`, a `useSyncExternalStore` snapshot): F7 render-phase read with no write.
-- `Atom.readable`/`withEquality`/`AsyncResult`: F3, already used.
+### Expected Features
+**Must have (table stakes):**
+- Subject as shared state (`QadiSubject`, `SetSubject`, `subjectInitialValue`, `qadiReads`).
+- Keyed, cached decision query (`QadiDecision`, `decision`, `decisions`).
+- `gate`, `decisionAt`, `isAllowed`, `visibleOf` and `isVisible`, all through `outcomeOf`.
+- Headless `Can`/`Cannot`.
+- `RecheckDecisions` and `invalidates`.
+- `readPageState`.
+- `@qadi/testing` fixtures (`makeSeededAllow`, `makeSeededDeny`, `subjectState`).
+- Fail-closed everywhere, and server render with the trace withheld.
 
-**Six traps that change a plan** (STACK.md): F8 sliding can drop `synced`; F2 stale hit is the identity-cached hash AND shared-reference equality, so only a lookup-time snapshot fixes it, and `SharedComputation`'s `HashMap` must go too; `canonicalKey` refuses every class instance (ORM entities, `URL`), so "don't cache" is common for entity-passing hosts; an uninterruptible store call outlives `timeoutOption` (1503 ms for a 100 ms timeout in a probe), so F5 cannot delete the age-out for a claimed probe on the assumption `bounded` always works; F7's subject is often a fresh object each render; F3's naive `get(subject)` breaks the first frame when the subject is initially `undefined`.
+**Should have (differentiators):**
+- Policy references (114 B and about 0.6 µs per key, against 737 B and 56 µs for a tree).
+- Remote evaluation by default (no 39 KB gzip evaluator in the browser).
+- `decisions()` over `queryMany` with `decideEach` and 5 ms/100-row batching.
+- Resource projection in keys.
+- Subject key `id#digest` (HMAC when keyed).
+- Redacted subject in logs.
+- Covered re-check, so there is no hydration flash.
+- `obligated` arm.
 
-### Effect module used / why not (per fix; owner rule: Effect-native first)
-
-| Fix | Effect module used | New code, and why the nearest module does not fit |
-|-----|--------------------|---------------------------------------------------|
-| F1 | `Schema.optional` (if the Trace field is kept), `Match.tagsExhaustive`, `Arbitrary.schema` (optional, unstable; check `HasCustom` and port leaves are generated, else fast-check) | `isUndetermined` closed `Record<LeafOutcome, boolean>` beside `isHeld` in `LeafNeeds.ts`. `Option`/`Result` do not fit a public two-valued `Trace.allowed`; a `Record` not `Match.exhaustive` because it runs per leaf per evaluation |
-| F2 | `PrimaryKey` as the convention only; native `Map` for storage | `questionKey` over `canonicalKey`. `Cache`, `RcMap`, `HashMap`, `MutableHashMap`, `Data.Class`, `Equal.byReference` all key by `Hash`/`Equal`: same two bugs |
-| F3 | `Atom.readable`, `withEquality`, `keepAlive`, `AsyncResult` (already used) | one `spent` flag in the existing per-registry `AnnounceState`. `effect/reactivity/Hydration` has no subject binding and no untrusted decode (ADR-QD-039) |
-| F4 | `Schema.is` considered, rejected (hot path; the rule is `!== "Permit"`, not membership); existing closed-table idiom (`ShortCircuit.ts`) | `effectOf` / `isAnyScope` one-liners |
-| F5 | `Ref.modify`, `acquireUseRelease`, `Match.type`, `Data.TaggedClass` | one changed arm in `observeState` and a release on every exit. `Semaphore` cannot express a generation-stale `Release` or a reset timer |
-| F6 | same `makeCircuitBreaker`, `Effect.timeoutOrElse`/`timeoutOption`, `Effect.exit`, `Data.taggedEnum` | `StageShed`/`CommitShed` variants. `Semaphore.withPermitsIfAvailable` is a bulkhead (no Open state); use only if a staging concurrency cap is wanted |
-| F7 | `useAtomValue`, `Atom.withEquality` via `subjectsEqual`/`subjectEquivalence`, `Data.taggedEnum` | `awaitingSubject(outcome)` in `DecisionOutcome.ts` |
-| F8 | `Stream.toQueue` sliding; `Queue.sliding`; `Stream.toPull` / `Stream.peel` as the fallback for the prelude | one optional `capacity` option |
-
-### Expected Features (behaviour each fix must establish)
-
-**Must have (each is one RED-first regression test, then green):**
-- F1 evaluate + explain: a Deny row whose condition cannot be established refuses (Breaking). `DenyOverrides` and `FirstApplicable` stop at an undetermined Deny row; `PermitOverrides` outcome unchanged but the reason must name the undetermined row; an undetermined Permit row stays "not applying" (else an unwired owner lookup locks out every member).
-- F4: `effect !== "Permit"` denies, `scope !== "Any"` is Resource; one normaliser read by `step`, `compileTree`, `formulaFor`, `explain`, devtools `Remedies`/`PortReading`; `explain` must not throw on a non-string effect.
-- F2: snapshot-keyed cache; refusal means run the walk uncached and report `"miss"`; hash-flood test; in-place mutation RED for resource and `subject.attributes`.
-- F3: seed spent on id mismatch and on defined to `undefined`; still served for `undefined` then X at mount; X to Y to X does not resurrect.
-- F7: `Rechecking` while prop and registry subject differ, for every surface (`Can`, `useCan`, `useProjected`, `useCans`, `useQuestions`, `useDecisionSuspense`, gate registry state).
-- F5: a claimed probe is not abandoned before its own bound; unclaimed half-open still ages out; `Duration.infinity` documented.
-- F6: staging gets its own breaker; commit counted on it; a record is never silently dropped (trail shed + staging shed is `Lost`, reported).
-- F8: bounded live buffer matching the server's `PubSub.sliding`; capacity validated as a positive integer.
-
-**Should have (same milestone, after the above are green):** F1 column-leaf undetermined in `toPredicate` and the renderers (decision C or R); F3 provider-side refusal; F2 bench and `ab.sh` A/B; F8 `Source.ts` queue and `early` array.
-
-**Defer / record only:** `not(...)` laundering undeterminedness (ADR-QD-020, pinned with a test, not changed); composite-matcher inner absence (D-08-b); undetermined Permit row ahead of an applying Permit under `FirstApplicable`; the O(N^3) obligation merge; `subject(...)` refs ignoring `AttributeResolver`; `@qadi/devtools`, `@qadi/testing`, `examples/`, `apps/` were not audited.
+**Defer:**
+- `reactivityKeys` opt-in path.
+- `localEvaluation` hardening.
+- Devtools for Effect UI (next milestone).
+- Never build: route guards in the binding, `persist`, structural policies in args, `reactivityKeys` as the main path, hooks-style `useCan`, `/html` or `/kit` imports in the package.
 
 ### Architecture Approach
+Core is the hub. It owns codecs and answering logic, and adapters only carry bytes (the `PortRemote`/`PortRoutes` precedent).
+- Two new core leaves: `SeededDecision.ts` and `DecisionOutcome.ts`. The second is core's first `effect/reactivity` import, which no rule forbids.
+- New core modules: `PolicyCatalog`, `SubjectKey`, `ResourceProjection` (plus `resourcePathsOf` in `Matcher.ts`, since matcher resource paths are unreachable today), the wire codecs, `DecisionsWire`.
+- `decideEach` goes beside `decide`/`check` in `Qadi.ts`. It is a reporting function, not `filter`.
+- `@qadi/http` gets `decisionsRoute` beside `PortRoutes.ts`.
+- `@qadi/effect-ui` depends on core only. The example app is the sole consumer of `effect/ui/html`.
 
-All eight fixes sit on existing seams. A closed table is read by every interpreter (`ShortCircuit.ts` pattern): `effectOf` and `isUndetermined` are written once. Rules walk correctness rests on one shared `step` serving sequential and concurrent paths, deciding row chosen by index (ADR-QD-023, ADR-QD-026). The breaker stays a pure transition function with `Ref.modify` as the single writer (INV-QD-052).
+**Major components:**
+1. Core seeds and `outcomeOf<E>`: the one read of a decision result.
+2. Core catalog, subject key, projection, codecs, `decideEach`, `DecisionsWire`.
+3. `@qadi/http` `decisionsRoute`.
+4. `@qadi/effect-ui`: subject, decision query and layer, asking, reading, `Can`/`Cannot`, recheck, page state.
+5. `@qadi/react`: keeps `subjectPending` and `awaitingSubject`, and imports the moved names from core.
+6. `@qadi/testing`: fixtures.
 
-**Major components touched:**
-1. `Walk.ts` (`step`, `deny`, `stepAllOf`, `finishAnyOf`), `ShortCircuit.ts`, `LeafNeeds.ts`, `ScopedLeaf.ts`, `Predicate.ts`, `Explanation.ts`, `Simplify.ts`: F4/F1.
-2. `DecisionCache.ts`, `SharedComputation.ts`, `Question.ts` (doc): F2.
-3. `SeededQuestion.ts` (`read`, `AnnounceState`): F3. `QadiProvider.tsx`, `useGate.ts`, `DecisionOutcome.ts`: F7.
-4. `CircuitBreaker.ts`, `AuditDecisionSinkLive.ts`, `AuditWriteOutcome.ts`, `UnwrittenRow.ts`, `AuditWriteReport.ts`: F5/F6.
-5. `DecisionStream.ts`, devtools `Source.ts`: F8.
-
-### Critical Pitfalls (top, with prevention)
-
-1. **F1 blast radius (ValueAbsent in deny rows)**: see the open owner decision. Prevention: per-outcome ADR table first; RED per leaf tag; docs and example sweep.
-2. **F1 order-dependence**: `AllOf` stopping at the first denial makes "undetermined" order-dependent. Recommended (ARCHITECTURE, FEATURES): conservative first-denial provenance, never evaluate past a child (exact Kleene would spend port calls INV-QD-005 forbids and break the `toPredicate` "asks no port the evaluator would not" rule). PITFALLS leans Kleene. Decide in the F1 ADR; add a concurrent-equals-sequential trace-equality matrix (3 combining x {deny, permit} x {undetermined, applies}) and keep `Not` unchanged.
-3. **F1 `toPredicate`**: encoding undetermined as a `FALSE` constant flips to TRUE under `negate` and re-opens the fail-open in SQL. No new `Predicate` tag (breaks `predicate-sql`/`predicate-prisma`); generators must draw undetermined answers inside Deny rows or the agreement properties never exercise the fix (INV-QD-018 was broken three times that way).
-4. **F4 one fact, many readers**: fixing `Walk.ts:831` alone leaves `step`'s decisive test, `compileTree`, `formulaFor`, `explain` (`row.effect.toLowerCase()` throws), devtools `Remedies:391` and two different scope predicates (`isResourceScoped` vs `isAnyActedLeaf`). Normalise per row, once.
-5. **F2 cost and completeness**: `canonicalKey` over the whole question per lookup, exponential for shared sub-trees (`allOf([x,x,x])`); `SharedComputation` `HashMap` survives unless replaced; `CacheOutcome` is closed and a wire schema, so a refusal reports `"miss"`, not a fourth word.
-6. **F5/F6 probe lifetime**: a probe spans stage plus write today (2 x `storeCallTimeout`); F6 moves stage out of the trail permit. Derive the bound in one place. Two breakers share one metric series unless separated. A leaked staging probe wedges staging half-open.
-7. **F8 prelude**: sliding evicts the oldest, which before `synced` is the backlog; `Source.ts` has its own `Queue.unbounded` and `early` is an unbounded array.
-8. **Tests that cannot fail**: a bare negative tstyche pin on an `Effect`, a one-tick hide-and-show, F5 with the default 30 s reset, F7 without StrictMode, F8 asserting wall-clock. Every RED test names the exact failing case, runs under `TestClock`, and the failing message is recorded.
-
-## Corrections to v1.13-CONTEXT.md
-
-Research overrides or sharpens the context file in these places. The roadmapper should treat these as the current plan.
-
-1. **F6 is Breaking, not a patch.** New closed-union arms `StageShed` (on `WrittenStaging` and `UnwrittenStaging`) and `CommitShed` (on `WrittenStaging`) in public closed unions that `onOutcome` consumers match exhaustively, a new `UnwrittenRow` word, new `StagingLabel` words, and a second breaker metric. Owner rule (full closed union, compatibility not the tiebreaker) applies. `@qadi/audit` minor plus upgrade guide. CONTEXT's "F1 is the only Breaking change" is wrong.
-2. **F2 reaches `SharedComputation`.** Its in-flight `HashMap` (`:159,165,434,447`) must also become a native `Map` (K = string), or the single-flight table stays on unseeded `Hash` and the flood survives. `DecisionCache`'s `insertionOrder` `Chunk` is deleted (Map iterates in insertion order). "Don't cache on refusal" must keep the closed `CacheOutcome` and report `"miss"` for an unkeyable question (class instances are refused, so this is common). Bench first; consider a per-policy-object memo (`const WeakMap`, so `MODULE_STATE_BUDGET` is unaffected). State that mutation during a walk is out of contract.
-3. **F8 sliding alone can truncate the backlog.** The prelude (backlog up to `DEFAULT_LOG_CAPACITY` = 500, then `synced`) goes through the same queue. Bound only the live half; drain the prelude with `Stream.toPull`/`Stream.peel` (no bound before `synced`), then run the live half through `{ capacity, strategy: "sliding" }`. Also bound `@qadi/devtools` `Source.ts`'s own `Queue.unbounded` (`:167-170`) and the `early` array; the audit did not read devtools. Prove the hazard with a RED test (`capacity + k` backlog frames in one chunk) before choosing the fallback. Whether a drop is silent or counted is a decision (FEATURES: parity with the server, silent; PITFALLS: report it; `Queue` has no drop hook in 4.1.2).
-4. **F3 enforcement point is `read`.** `hydrate` cannot see the provider's subject (not an argument; `initialValues` are opaque on purpose, ADR-QD-039/149). Treat the `read` rule as the enforcement of "hydrate against a differing provider is refused", with one test through `QadiProvider`; confirm at discuss. An initially-`undefined` subject must still serve the seed; only "defined and different" and "defined then `undefined`" spend it. Keep the `spent` flag in `AnnounceState`, decide whether a recycle clears it (spent-forever is the safe reading), and add no `AsyncResult` tokens (`DECISION_READ_BUDGET`). `stryker.react.mjs` does not mutate `SeededQuestion.ts`: put the pure spend rule in a mutated file or extend the list.
-5. **F7 compares with `subjectEquivalence`, mapping beside `outcomeOf`.** Never `===` (a fresh equal subject each render would show `Rechecking` forever and churn the context value). Hold the prop in a stable holder in `gateScope`. Map every non-`Pending` outcome to `Rechecking` while pending (`Denied`/`Failed` of the old subject are equally invalid). `awaitingSubject` lives in `DecisionOutcome.ts` (the budgeted file, also mutated by `stryker.react.mjs`). Read the registry's subject with a subscribed `useAtomValue`, not `registry.get`. Run under StrictMode, `<Activity>`, SSR, and the newsroom e2e ticket 34 bisected.
-6. **F5 probe bound: two designs, pick one at discuss.** (A, ARCHITECTURE) no age-out for a claimed probe plus release on every exit of `withPermit` (not only `Exit.isFailure`), relying on `bounded`'s `storeCallTimeout`. (B, STACK/FEATURES/PITFALLS) `StateHalfOpen` gains a closed `Unclaimed | Claimed { at }` and `Rules` gains `probeBoundMillis`, derived inside the sink from `storeCallTimeout` (never a user knob); claimed age-out at `now - claimedAt >= probeBoundMillis`. Recommendation: **B**, because an uninterruptible adapter outlives `timeoutOption` and a probe that never settles must still be released, else the breaker wedges half-open (same symptom, different cause); A is simpler but leaves a wedge reachable. Either way: stated behaviour for `Duration.infinity` (no claimed age-out; finalizer is the only release; no `Infinity - x` arithmetic), a pure RED test over `step` with a clock argument, exact-boundary table rows, mutation re-taken (`stryker.audit.mjs`).
-7. **F1 undetermined bit: researchers disagree; flag for the F1 discuss step.** ARCHITECTURE: optional `undetermined?: true` on `Trace` (`Schema.optional`; `TraceSchema` is the one wire edit; Breaking because strict decoders with `onExcessProperty: "error"` reject it; needs a decision on `PAYLOAD_VERSION = 2` / `WIRE_VERSION = 2`, `TraceOracle.ts` "do not improve", `TraceDiff`, `TraceKey`, `renderTrace`). FEATURES agrees (first-class on `Trace`, because INV-QD-040 needs the inspector to show "could not establish" without parsing `reason`). PITFALLS: do not change `Trace`; carry the bit in the walk's return and the existing `reason` text, leaving the wire byte-identical. **Recommendation: put it on `Trace`** (the mark must travel through `AllOf`/`AnyOf`/`Obliged`/`Labeled`/nested `Rules`, and a walk-private return allocates per node on the hottest path), as an optional omitted-when-absent field, with an explicit wire-version statement and the oracle, diff, key and render edits in the same phase. No identity `WeakSet<Trace>` side table (`makeDecision` copies the root). Reject the wire change only if the owner says so.
-8. **F1 `toPredicate` column parity: spike required.** Option C: a `Judged { holds, cannot }` pair (no new `Predicate` member; `cannot(Compare(op,c,v)) = and(negate(c), negate(complement(c)))`, Eq/Neq and Gte/Lt complements; `DenyOverrides = and(negate(or(denyApplies)), or(permits))` with `denyApplies = or(holds, cannot)`), or a new ADT form rendered or refused by the renderers. Option R: refuse a Deny row whose condition contains an undetermined-capable column leaf with a new `PolicyNotTranslatable` reason (honest per ADR-QD-024, ships the rest first, but removes the main row-level use). The C identity is MEDIUM confidence: the spike must render it through `predicate-sql` and `predicate-prisma` and run `evaluatePredicate` against `evaluate` on generated policies. A SQL NULL arrives as `null`, which `Compare.ts` treats as present, so for SQL only a missing key and non-finite or non-number cells are undetermined, which makes C cheaper than it looks. Fall back to R if the spike fails.
-9. **F1 other:** `Simplify.ts` rewrites that replace a condition with a constant can turn an undetermined deny row into established-false (restate INV-QD-024 over (allowed, undetermined)); `Obliged`/`Labeled` copy the child's mark; `Not` is pinned unchanged. `HasRelationship`, `HasSignature`, `HasCustom` and `Obliged` are already refused by `compileTree`, so `toPredicate` work concerns attribute, unscoped acted and column leaves only.
+### Critical Pitfalls
+1. **A previous or foreign allow is visible (P1, P7).** Use one constructor for entries (`dropPrevious: true`, `restore: false`). Have `outcomeOf` check the seed's subject key. Derive the args key inside `decision()` from `reads.qadiSubject` only. Make the self-interrupt path emit a signal and never read `Allowed`. Record every frame across a subject switch.
+2. **A seed served to another subject, or a cached page (P2, P4).** The key comes from the `qadi_subject` cookie only. `readPageState` refuses the whole payload on any disagreement. The reply carries the evaluated key and the client discards a mismatch. Use a per-request `AtomRegistry`, `private, no-store` and `Vary: Cookie`, and refuse `~static` payloads.
+3. **Subject or trace leaks (P3).** Use `Redacted<AuthSubject>` from first appearance and an allow-list `ClientDecisionWire`. Run a canary-sentinel test over page state, MessageLog, history and every `AsyncResult` snapshot.
+4. **Key mismatch and batching (P5, P6).** Use one canonicalising `ResourceWire`. The args constructor takes the projection result, not the resource. Build the resolver once, with explicit delay, cap and per-row completion.
+5. **The decisions endpoint trusts the browser (P8).** The subject comes only from the session. A mismatched body key is refused with no evaluation. A presentation allow is not authorization. No retry storm on `UnknownPolicy`.
+6. **Blast radius of the move (P11, P12).** Delete the export from react first and let `pnpm typecheck` drive the sweep. Leave no deprecated re-export. Add the moved file to core's Stryker set in the same commit. Front-load budget and table edits into the first plan of Phases 116 and 118.
 
 ## Implications for Roadmap
 
-Eight phases, numbered from 100, one per finding. F4+F1 may merge and F5+F6 may merge; keeping them separate isolates the Breaking changes and lets F6 take its own time. The ordering respects: a shared helper first (F4 before F1), one fix relying on another (F5 before F6), v1.12 conflict surface (hot files last), severity as the tiebreaker.
+Five phases, forced by dependency: effect-ui needs `effect/ui`, the binding needs every core export, the route needs the core envelope, and the example needs all three.
 
-### Phase 100: F4, fail-closed rule effect and leaf scope (core, patch)
-**Rationale:** lands `effectOf` that F1's `step` reads, so F1 does not rewrite the same lines twice; smallest blast radius; sets the three-reader test pattern.
-**Delivers:** `effectOf`/`isAnyScope` beside `ShortCircuit.ts`; `step` and the deciding branch read it; `compileTree`, `formulaFor`, `explain` (names an out-of-union effect verbatim, as `combiningText` does), devtools `Remedies:391` and `PortReading:67` read it; `isResourceScoped` becomes `!== "Any"` and `Explanation.ts:395/402/418` agree. Do not edit `PortAccess.ts` (v1.12 97/98).
-**Pitfalls:** 4 (all readers); normalise per row so an unknown-effect row under `DenyOverrides` is decisive.
-**Tests:** one per value (`"Xor"`, `"toString"`, `"__proto__"`, number, `undefined`) x evaluate/toPredicate/explain; build values via `JSON.parse(JSON.stringify("Xor"))`, never `as`.
+### Phase 115: Effect 4.2
+**Rationale:** nothing else can start before it.
+**Must include:**
+- The `--no-save` update command, the `catalogs.peerUi` entry with its drift comment, and no `package.json` edit.
+- A CCR row for the bump and no changeset.
+- `v4-api-smoke` pins for `effect/crypto` (`Mac`/`Digest`/`WebCrypto`), `AsyncResult.success(_, { waiting })`, `Hash.string` and the `Cookies` 4.2.0 shape.
+- Run what the scratch probe could not: `oxlint`, house-style, `madge`, coverage thresholds, Stryker, `spec:verify:strict`, gates 11-14, website build, `next build`, Playwright and `pnpm bench`. Full `pnpm check` is green before anything else lands.
 
-### Phase 101: F1, undetermined deny row refuses (core, Breaking minor)
-**Rationale:** most severe; contradicts ADR-QD-023; depends on F4; opens with the agreement-property RED test and the column spike.
-**Delivers:** per-outcome ADR table (after the owner decision); `isUndetermined` closed table; `Trace` mark (correction 7); `denyFor` leaf helper; `stepAllOf`/`finishAnyOf`/`Obliged`/`Labeled` propagation; `step` changed once (serves sequential and concurrent); `explain` wording and aligned-trace "could not be established" state; `Simplify` re-check; `toPredicate` per the spike; amend ADR-QD-023 (the line-199 claim becomes true), note in ADR-QD-020, INV-QD-017/018/020/024/029/031/040/058, `15-rules.md`, `09-acl.md`, `16-predicates.md`, `31-predicate-compilation.md`, `18-explanation.md`, traceability, `@qadi/core` minor, upgrade guide, docs and example sweep.
-**Pitfalls:** 1-3, 5, 6, hot-path cost (free determined path; `ab.sh` A/B against the phase base, not one noisy `pnpm bench`).
-**Split suggestion:** plan 1 decision record plus RED; plan 2 walk; plan 3 explain/simplify; plan 4 toPredicate (spike gate); plan 5 spec/docs sweep. Make the leaf-arm `deny` to `denyFor` edits one mechanical commit so the v1.12 97/98 rebase resolves in one place.
+**Prototypes:** none.
+**Proves it:** `pnpm check` green, a lockfile-only diff, and the smoke pins.
+**Avoids:** P10.
 
-### Phase 102: F2, snapshot-keyed decision cache (core, patch)
-**Rationale:** independent of Walk; no v1.12 conflict.
-**Delivers:** `questionKey` over `canonicalKey`, taken once and synchronously at the top of `getOrCompute`; `entries: Map<string, Trace>`, `Chunk` deleted; `SharedComputation` on `Map<string, ...>`; refusal runs the walk uncached and reports `"miss"`; `Question.ts` INV-QD-030 paragraph replaced by the snapshot rule; `21-decision-cache.md`, INV-QD-030/025/033.
-**Pitfalls:** F2 cost and completeness. Bench first (per-policy `WeakMap` memo is an option; a size cap yields refusal); depth-20 shared-node test bounded.
+### Phase 116: Core
+**Rationale:** the moves precede the new exports. The rename goes first because every later commit names the moved type. Plans 5-8 are independent.
+**Must include, in order:**
+1. Rename the sink `DecisionOutcome` to `EvaluationOutcome` (decision 1) as its own commit. Front-load the budget and table edits here.
+2. Move `SeededDecision.ts` with its tests. Extract `VERDICTS` and `entryAgrees`. Split `Hydration.tst.ts` and move its pin-budget row and AGENTS.md §6 row. Update barrels, `spec/overview.md` rows (7 values and 5 types leave react), both `surface.test.ts` files and the `stryker.react.mjs` mutate list. All in one commit.
+3. Move `DecisionOutcome.ts` (`outcomeOf<E>`, `currentDecision`, `DecisionResult<E>`) with the covered re-check per decisions 2 and 4.
+   - Re-key and split `DECISION_READ_BUDGET` and its names, counting the new reads.
+   - Widen the doc-fence trigger to `@qadi/(react|core|effect-ui)`. Simulated over existing fences: 0 hits.
+   - Amend the red react tests only after owner approval.
+   - Amend ADRs 017, 028, 039, 093, 143, 217 and 218.
+   - Add core Stryker coverage for the moved file.
+4. `ClientDecisionWire` (allow-list `pick`, field-classification test, `UNTRUSTED_DECODE_BUDGET` row and names, AGENTS.md §7a row), `AuthSubjectWire` and `ResourceWire` (D5). Add round-trip property tests.
+5. `PolicyCatalog` per decision 3, with own-key lookup via `Object.hasOwn`.
+6. `SubjectKey` via `requestKey`/`canonicalKey` plus `effect/crypto` HMAC, keyed when a secret is configured, compared with `Mac.timingSafeEqual`.
+7. `resourcePathsOf` in `Matcher.ts`, then `ResourceProjection`. `HasCustom` is an explicit `Whole` arm. `{}` is not `undefined`.
+8. `decideEach` and `decideEachSpan` in `Qadi.ts`.
+   - Declare the new `qadi.resource_count` key once.
+   - Update the `SPAN_KEY_LITERAL_BUDGET` row (96 plus n) and its AGENTS.md §6 row together.
+   - Bound concurrency, use `Effect.result` per row, and never `orDie`.
+9. `DecisionsWire` and `answerDecisions`. `DecisionUnavailable` in `Errors.ts` with `SCHEMA_ERROR_BUDGET` 12 to 13 and AGENTS.md §4. This depends on 4-8.
+10. `@qadi/testing`: `makeSeededAllow` and `makeSeededDeny`. `subjectState` follows in Phase 118.
 
-### Phase 103: F3, seed spent on subject change (react, patch)
-**Rationale:** opens the subject-change test harness that F7 reuses. HIGH v1.12 conflict (93/99): keep the diff inside `read` and `AnnounceState`, no signature change; rebase after v1.12.
-**Delivers:** `spent`/`sawSubject` in `AnnounceState`; `read` takes `get(subject)`; INV-QD-022 restated; BEH-QD-151; graph-level tests plus one through `QadiProvider`; render-sequence tests shown unchanged (`QadiProvider.test.tsx` pins them).
+**Avoids:** P1a, P1c, P2f, P3c, P5a-d, P6d, P9, P11, P12.3/4/8/13.
+**Proof:**
+- Property tests:
+  - `outcomeOf` over `{Initial, Success(seed|client), Failure+previousSuccess} x {waiting} x {key equal|differs}`.
+  - Subject key (order-independent, changes on any attribute, differs keyed versus unkeyed).
+  - Projection never under-reads.
+  - `args(r) === args(JSON.parse(JSON.stringify(r)))`.
+  - `undefined` versus `null` resources never share a key.
+  - Ref stability, with a tampered hash failing closed.
+  - Codec round trip for every verdict shape.
+- Gates: `DECISION_READ_BUDGET` in both directions, the `UNTRUSTED_DECODE_BUDGET`, `SCHEMA_ERROR_BUDGET`, `SPAN_KEY_LITERAL_BUDGET` and `NOT_CALLABLE_PIN_BUDGET` rows, gates 13 and 14, `pnpm circular`, `surface:self-test`, `spec:examples`, `spec:website-examples`, `pnpm test:bdd`, and `pnpm example`.
 
-### Phase 104: F7, Rechecking while a subject change is pending (react, patch)
-**Rationale:** shares harness and `09-react.md` with 103. HIGH v1.12 conflict on `useGate.ts` (96).
-**Delivers:** `GateScope.subject` through a stable holder; `useGates` subscribed read of `atoms.subject`; `awaitingSubject` in `DecisionOutcome.ts`; amend BEH-QD-067's "accepted one-frame window" text, INV-QD-094/046/028; StrictMode/Activity/SSR/inline-subject tests; `DECISION_READ_BUDGET` unchanged; newsroom e2e re-run.
+**Research flag:** needs `/gsd-plan-phase --research-phase` for plan 3 only (covered re-check against ADR-QD-218, and the raw-read count). The other plans follow precedents.
 
-### Phase 105: F5, breaker keeps a live probe (audit, patch)
-**Rationale:** pure, no v1.12 conflict; must precede F6.
-**Delivers:** per correction 6 (recommend design B); release on every exit; header and `withPermit` docs rewritten; ADR-QD-158 amendment, INV-QD-052, BEH-QD-251; mutation re-taken.
+### Phase 117: HTTP
+**Rationale:** needs 116.9, and is a small adapter by design.
+**Must include:**
+- `DecisionsRoute.ts` beside `PortRoutes.ts`, per decision 6.
+- A session-only subject. A body key that differs from the session's is refused with no evaluation.
+- A row cap, a body cap and `ResourceWire` bounds through `untrustedDecoder`.
+- Replies carrying the evaluated key and per-row ids.
+- `no-store` and `Vary: Cookie` on 200, 4xx and 5xx.
+- The path imported from core, a barrel line and overview rows.
+- A behaviour-doc note that a decisions allow is presentation, not enforcement.
 
-### Phase 106: F6, staging breaker (audit, Breaking minor)
-**Rationale:** reuses F5's fixed transition. HIGH v1.12 conflict (94 folds `unwrittenRow` into `AuditWriteOutcome.ts`): schedule after 94 or accept 94 rebasing over the new variants.
-**Delivers:** second `makeCircuitBreaker` instance with its own metric (`qadi_audit_staging_circuit_breaker_transitions_total`, declared once, row in `25-inspection.md`; a label on the existing metric was rejected, and a second `Metric.frequency` with the same id and another description reads zero); `stageEntry` under its own permit, out of the trail permit (trail bound drops to 1 x `storeCallTimeout`); commit as its own staging-breaker attempt; `StageShed`/`CommitShed`/`UnwrittenRow` word/report arms; 3x3 breaker-state matrix; never-silent property (`AuditLostAgreement.test.ts`); BEH-QD-251/252/578-580, INV-QD-051/052/335/341, ADR-QD-056/126/158/161, upgrade guide, `@qadi/audit` minor.
-**Alternative:** FEATURES suggests F5+F6 as one phase (F6 decides what a probe contains, F5 needs the bound); ARCHITECTURE keeps them separate. Recommendation: separate, F5 first with the bound a parameter.
+**Proof:**
+- A route test through `HttpRouter.toWebHandler` for headers on all statuses.
+- A body key of user B under session A is refused, with the evaluator spy uncalled.
+- 101 rows, an oversize body and a 10 000-deep resource give typed refusals, never `RangeError` or 500.
+- `answerDecisions` is unit-tested without HTTP.
 
-### Phase 107: F8, bounded live buffer (core, patch)
-**Rationale:** lowest severity, additive, no file overlap; last so the prelude fallback can take its own time.
-**Delivers:** per correction 3: prelude via `Stream.toPull`/`peel`, live half `sliding`, optional validated `capacity` (default `DEFAULT_LOG_CAPACITY`), `early` and devtools `Source.ts` bounded; BEH-QD-201/203/314/349, `26-decision-stream.md`.
+**Avoids:** P4c, P6c/e, P8a, P2g.
+**Research flag:** standard patterns, skip research-phase.
+
+### Phase 118: Binding (`@qadi/effect-ui`)
+**Rationale:** spec first. Scaffold with a first real export so gates 13/14 and the barrel rule are green from the first commit. Run prototypes before any structure that depends on them.
+**Must include, in order:**
+1. Spec and ADRs.
+   - `spec/behaviors/35-effect-ui.md` plus `index.yaml`.
+   - The binding ADR and the policy-reference keying ADR, which reverses the structural-policy decision.
+   - INV-QD-006, 011, 022, 028, 045 and 305 evidence rows, traceability, and `@REQ-QD-NNN` features with ids from `scripts/next-id.mjs`.
+   - AGENTS.md edits (§4, §7a, §13, §16 and an Effect UI section).
+2. Scaffold.
+   - `package.json` at `0.12.0` with `catalog:peerUi`.
+   - Both tsconfig graphs plus `paths`, the vitest config and coverage entry, and the named barrel in `NAMED_BARRELS`.
+   - `PACKAGE_PATHS`, `surface.test.ts`, the `.changeset` `fixed` entry and `stryker.effect-ui.mjs` with its mutation chain, DoD row and workflow artifact path.
+   - The import-list rule with prefix support and a planted self-test, added now and not at the end. It also forbids `effect/ui*` in core, http, react and testing, and forbids `runSync` in effect-ui src (P17).
+3. **Prototypes before building `decision()`/`decisions()`:**
+   - (a) Do a page's fetches land in one `RequestResolver` window? Assert with `TestQuery.fetches`.
+   - (b) `decisionAt`'s Pending rule for `queryMany`. Static reading says it reduces to `None`/`Initial` giving Pending, else `outcomeOf`. Keep it as a one-test pin, with the lookup key including the current subject key.
+   - (c) A late-mounted gate inside the fetch-free window, and when the startup invalidation runs relative to adoption.
+   - (d) What a `Redacted` in a component Model does to SSR adoption.
+   - (e) Strictness of Effect's own hydrate decode on non-qadi entries.
+   - Also confirm the headless invocation against the guide's `03_headless`.
+4. `QadiSubject` and `subjectState` (D1).
+5. `QadiDecision` and `decisionLayer` (server role with `localEvaluation` first, then `remoteEvaluation` and the batcher, the self-interrupt signal, and no retry storm on `UnknownPolicy`).
+6. `decision`/`decisions` as the only constructors. Then the readers, headless `Can`/`Cannot`, `RecheckDecisions` and the `invalidates` convention. Then `readPageState` (branded return, whole-payload refusal, refuses `~static`, calls `untrustedDecoder`, holds no counted token).
+7. Docs: website page and sidebar, README row, upgrade guide.
+
+**Avoids:** P1a-d, P2a-d, P3a/b/e, P4b/d, P5d, P6a-c, P7, P8c, P9, P10, P12, P13, P16-P23.
+**Proof:**
+- tstyche pins, each with a positive twin and a `NOT_CALLABLE_PIN_BUDGET` row:
+  - `decision()` refuses a missing `reads.qadiSubject`.
+  - `Cannot` requires `denied`.
+  - `gate` requires `allowed`.
+  - The projected-resource parameter refuses the full resource.
+  - `QadiSubject.set` does not exist.
+  - A `Command.make` over `AtomRegistry` is refused.
+  - `QadiDecision` is not given both `invalidates` and `reactivityKeys`.
+- Story/Scene/Play through the real `decisionLayer` with scripted evaluators (`scriptedPort`/`PortReply`):
+  - No `Allowed` frame after `SetSubject(B)`.
+  - The `queryMany` subject switch reads `Pending` for every row.
+  - A stale-key entry reads `Pending` and fires the reporter without a fetch loop.
+  - A `gate` table over all outcomes and arm presence, including obligated-without-arm.
+  - A 200-row table issues two requests.
+  - Resolver tests for a missing, extra, reversed, malformed and failing row, a 500 and an interrupt. Only the affected entries fail, and none become defects.
+  - A catalog swap gives one `UnknownPolicy` and no storm.
+  - A failing server over a `TestClock` hour counts requests.
+  - Sign-out holds no `Allowed` frame.
+- Canary: a sentinel is absent from `serializeState`, MessageLog, `history.state` and every `AsyncResult` snapshot.
+- Other checks: `v4-ui-smoke.test.ts` including the `peerUi` line, a 50 000-level deep `readPageState` payload giving a typed refusal, a one-in-200 entry disagreement refused wholesale, the import-list rule's planted self-test, `DECISION_READ_BUDGET` (a raw read in effect-ui fails), gates 13 and 14 with a consumer slice, and Stryker at 80% on `Reading.ts`, `PageState.ts` and `DecisionBatcher.ts`.
+
+**Research flag:** needs `/gsd-plan-phase --research-phase`. The prototypes are the research, so run them first.
+
+### Phase 119: Example app
+**Rationale:** after 118. It is the sole consumer of `effect/ui/html`, `/html/testing` and `HtmlServerHttp`.
+**Must include:**
+- Server render through an own per-request handler around `renderToHtml`. That handler uses a per-request `AtomRegistry.layerOptions({ initialValues })`, `subjectKeyOf`, and the `qadi_subject` cookie (`Secure`, `SameSite=Lax`, a path, cleared on sign-out). It sets `Cache-Control: private, no-store`, `Vary: Cookie` and `static: false`.
+- `decisionsRoute`, and a route guarded by `addGuardedRoute`/`guardApi`.
+- `readPageState`, then hydrate without flash.
+- A hidden denied action, a 200-row table and a Vite client bundle.
+- Play and SSR tests.
+- A navigation-based or atom-first sign-out (P1d).
+- The newsroom example moved to core imports.
+- `pnpm example` changed to the two-filter command, with DoD row 15 edited last. No `hasCustom` outside the budgeted step file.
+
+**Proof:**
+- A concurrent-request SSR test (two subjects, each page holds only its own decisions).
+- A page for A with a cookie for B adopts no seed and the first frame is `Pending`.
+- SSR counts dehydrated decision entries, shows zero client fetches for a seeded decision inside the window and a fetch for a late-mounted gate.
+- Headers asserted on every seeded route.
+- A canary in a denied article body is absent from `serializeState` (P14).
+- Back-after-switch re-fetches under B.
+- A forged projection is allowed by `/qadi/decisions` and still gets 403 from the guarded route (P8b).
+- `pnpm example` runs inside `pnpm check`.
+
+**Avoids:** P2d/e, P4a, P8b, P14.
+**Research flag:** standard patterns after 118, skip research-phase.
 
 ### Phase Ordering Rationale
-
-- F4 before F1 (shared effect normaliser); F5 before F6 (shared transition); F3 before F7 (both touch the provider's subject handling; F7's mapping must not re-serve a seed during the pending window).
-- Sequencing against v1.12: run 100, 101, 102, 105, 107 first (F2/F5/F8 no conflict, F4 low, F1 high-mechanical on 97/98), then rebase onto v1.12 before 103, 104, 106 (HIGH on 93/99, 96, 94). If v1.12 will not merge soon, run those three last and expect conflicts in `SeededQuestion.ts`, `useGate.ts`, `AuditWriteOutcome.ts`.
-- Shared spec registers (`spec/README.md` CCR tail, `invariants.md` Change History line plus version, `traceability.md`, `overview.md`, `index.yaml`, `.changeset/`) conflict textually regardless. Reserved first ids for v1.13: ADR-QD-213, CCR-QD-492, INV-QD-445, BEH-QD-836 (v1.12 holds 212/491/444/835). Reserve further ids with `scripts/next-id.mjs` at each phase start; gaps are tolerated, duplicates are not.
+- Effect 4.2 is first because the package, gate 14's sandbox and the `effect/crypto` pins all need it.
+- Core precedes HTTP, which precedes the binding. The covered re-check, the wire and `decideEach` are the contracts the binding builds on.
+- The sink rename leads Phase 116. Budget and table edits go in the first plan of Phases 116 and 118, not the last, because a missing row fails `pnpm check:pr` at once.
+- The prototypes open Phase 118 because (a), (c) and (e) decide the batcher, the invalidation and `readPageState`'s shape.
+- Run `pnpm check:pr` early in Phases 116 and 118. Run a full `pnpm check` (including mutation) before the PR, because mutation runs only on release PRs and a moved file silently leaves react's mutation set.
 
 ### Research Flags
-
-Needs deeper research or a spike during planning:
-- **Phase 101 (F1):** spike for `toPredicate` column parity (C vs R) rendered through both predicate packages with a differential property; owner decision on ValueAbsent; propagation rule (first-denial provenance vs Kleene); Trace wire decision and `PAYLOAD_VERSION`/`WIRE_VERSION` statement.
-- **Phase 102 (F2):** bench for key cost (`DecisionCache.bench.ts` hit rows, `scripts/bench/ab.sh`, +5% per workload / +2% geomean gate) before choosing whether to memoise the policy part.
-- **Phase 106 (F6):** commit-leg design (own permit vs shared), metric shape, whether to add public staging option fields (public API: `SinkOptionChecks.ts`, `InvalidAuditSinkOption`, api-surface gate).
-- **Phase 107 (F8):** RED reproduction of the prelude hazard decides sliding-only vs pull-based fallback; drop-reporting decision.
-- **Phase 105 (F5):** pick design A or B at discuss.
-- Every phase: RED test on the phase base with the failing assertion recorded.
-
-Standard patterns (skip phase research): Phase 100 (F4, pattern set by `effectiveCombining`); Phases 103 and 104 once the harness exists (run render-sequence and lifecycle suites first); Phase 105 (pure `step`, no `TestClock` needed for the table rows).
-
-### Cross-cutting rules (house-style budgets, all exact and bidirectional)
-
-`UNTRACED_BUDGET` (`evaluateAllOf/AnyOf/Rules` stay `fnUntraced`; no new `fnUntraced`), `SWITCH_BUDGET` (no `switch` added or converted), `MODULE_STATE_BUDGET` (memo is a `const WeakMap`), `DECISION_READ_BUDGET` (react), `METRIC_ID_LITERAL_BUDGET` and `[metric-table]` (F6), `NOT_CALLABLE_PIN_BUDGET` (a bare negative pin on an `Effect` passes whatever the arguments: use `Params<F>`), `PORT_DOUBLE_BUDGET` (scripted ports and `AuditTrailPortTest`/`AuditStagingPortTest`, no hand-built failing layers), `UNTRUSTED_DECODE_BUDGET` (no new decode tokens), no `as`, `!`, `any`, `Date.now`, `async`, `Effect.orDie` on evaluation paths. New variants mean the full closed union; a tri-state as `unknown`/`Record<string, unknown>` is rejected. Behaviour changes carry the whole spec chain (behaviour, invariant, traceability, `overview.md`) in the same change; name gates by command, never number. Mutation is re-taken per touched package, killed with exact-boundary rows, never labelled EQUIVALENT. Nothing is released, published or merged.
+- Needs deeper research: Phase 118 (five prototypes plus the headless invocation) and Phase 116 plan 3 only.
+- Skip research-phase: Phases 115, 117 and 119.
 
 ## Confidence Assessment
 
 | Area | Confidence | Notes |
-|------|------------|-------|
-| Stack | HIGH | Installed effect 4.1.2 and react-dom 19.3.1 source read; probes for stale hit, `canonicalKey` refusals, hash collisions, `Initial` persistence, uninterruptible timeout |
-| Features | HIGH / MEDIUM | HIGH for current Qadi behaviour, Cedar and OPA (official docs); MEDIUM for XACML combining pseudocode (Table 4 read, Appendix C from memory) and for the shape of fixes |
-| Architecture | HIGH / MEDIUM | HIGH for F2, F4, F5, F7, F8 (code read end to end); MEDIUM for F1 column parity, F6 commit leg, F3 hydrate-refused bullet |
-| Pitfalls | HIGH / MEDIUM | HIGH for what the code does today; MEDIUM for predicted failures not executed (order dependence, SQL three-valued rendering, F7 lifecycle, F6 nested permits, F8 prelude) |
+|---|---|---|
+| Stack | HIGH | Reproduced for the 4.2.0 move, export map, catalog expansion and tsconfig facts. MEDIUM only for what was not run: mutation, coverage, lint, gate 14, `next build`, Playwright. |
+| Features | HIGH | Read from the 4.2.0 source and guide. The measured byte and microsecond figures are the owner's and unverifiable here. |
+| Architecture | HIGH for repo facts, MEDIUM for `effect/ui` API names beyond spot-checks | The two conflicts between the files (hash, `subjectsEqual`) are posed as owner decisions above. |
+| Pitfalls | HIGH for source-backed claims, MEDIUM for the five prototype items | Prototypes (a)-(e) need running code. |
 
-**Overall confidence:** HIGH for the mechanics and phase order; MEDIUM for F1 design details until the spike and owner decision land.
+**Overall confidence:** HIGH
 
 ### Gaps to Address
-
-- **Owner decision:** ValueAbsent/NoneOnFile in a deny row (above). Blocks F1 code.
-- **F1:** Trace field vs walk-internal bit (recommend Trace); propagation rule; `toPredicate` C vs R; `PAYLOAD_VERSION`/`WIRE_VERSION`; whether `Arbitrary.schema(Policy)` generates `HasCustom` and port-backed leaves.
-- **F2:** key cost on realistic trees and shared sub-policies; accepted regression number vs policy memo.
-- **F3:** whether a recycle clears `spent`; the "hydrate refused" bullet (recommend `read` as enforcement).
-- **F5:** design A vs B; the probe bound after F6 changes what a probe contains.
-- **F6:** commit leg; breaker metric shape; any new public staging options.
-- **F8:** whether a drop is silent or reported; reproduction of the prelude hazard.
-- **Unaudited consumers:** `@qadi/devtools`, `@qadi/testing`, `examples/`, `apps/` read `Trace`, audit outcomes and `Rechecking`; grep every changed symbol and run every package's tests plus `pnpm example`.
-- **Stryker:** `stryker.react.mjs` lists files by name and omits `SeededQuestion.ts`; extend it or place the pure rules in a mutated file. Committed baselines are stale; re-take at each phase base.
+- The exact raw-read count `n` in the new core `outcomeOf`: count it from the written code.
+- Whether `AuthSubjectWire` can avoid `Schema.decodeTo`, which sets the number of `UNTRUSTED_DECODE_BUDGET` rows.
+- Prototypes (a)-(e): run them in Phase 118.
+- The unrun gates: run them in Phase 115.
+- `effect/crypto` is unstable. Browsers expose `crypto.subtle` only in secure contexts, which matters only for `localEvaluation` over plain HTTP outside localhost.
+- The `peerUi` drift check: a smoke-test line is recommended over a catalog comment alone.
+- Mutation for the binding assumes a `stryker.effect-ui.mjs`. Skip only if the owner declines.
+- The upgrade-guide version heading is the owner's call.
+- The 737 B / 56 µs and 39 KB gzip figures are the owner's measurements.
 
 ## Sources
 
 ### Primary (HIGH confidence)
-- `.planning/milestones/v1.13-CONTEXT.md`, `AGENTS.md`, `.planning/PROJECT.md`.
-- `node_modules/effect@4.1.2/src`: `Hash.ts`, `Equal.ts`, `internal/hashMap.js`, `Cache.ts`, `RcMap.ts`, `PrimaryKey.ts`, `Semaphore.ts`, `Stream.ts`, `Channel.ts`, `Queue.ts`, `Match.ts`, `Data.ts`, `Effect.ts`, `reactivity/Atom.ts`, `reactivity/AsyncResult.ts`, `reactivity/Hydration.ts`, `Arbitrary.ts`.
-- `react-dom` 19.3.1 and `@effect/atom-react` 4.1.2 (passive-effect ordering, `useAtomValue`).
-- Repo source and tests at base `d2cc3e06`; spec ADR-QD-020/023, `15-rules.md`, `09-acl.md`, `invariants.md`.
-- Cedar (docs.cedarpolicy.com/auth/authorization.html), OPA (style guide, errors docs).
+- The unpacked `effect@4.2.0` package: `package.json` exports and imports, `src/ui/**`, `src/RequestResolver.ts`, `src/Hash.ts`, `src/crypto/*`, `src/reactivity/*`, and `ai-docs/src/90_ui/**`. Treated as data.
+- `npm view` for the `effect` packages and `@effect/*` siblings on 2026-12-02, plus the GitHub release notes for 4.2.0 and 4.1.3 to 4.1.7.
+- The repo: AGENTS.md, `scripts/check-house-style.mjs` and `scripts/lib/*`, the gate scripts, `packages/{react,core,http,testing}/src/**`, workspace and tsconfig files, `spec/overview.md`.
+- `.planning/milestones/v1.15-CONTEXT.md`.
+- Scratch-copy probes on 4.2.0: the full suite, the DOM/`lib` matrix, `pnpm pack` catalog expansion and the vitest `TestHost.layer()` load.
 
 ### Secondary (MEDIUM confidence)
-- OASIS XACML 3.0 core spec (Table 4, `MustBePresent`; combining pseudocode from memory).
-- v1.12 plan: `git show arch-wave-17:.planning/ROADMAP.md` (read-only).
-- Failure modes not executed (order dependence, SQL three-valued rendering, F7 lifecycle, F6 nested permits, F8 prelude).
+- `effect/ui` API names in ARCHITECTURE.md were spot-checked, not exercised.
+- The owner-private design artifacts (draft 2 and the F1-F24 report) were not read by the researchers.
+
+### Tertiary (LOW confidence)
+- Nothing relies on a single unverified source. Runtime-ordering claims (D3, P6b, P7) are labelled prototypes.
 
 ---
-*Research completed: 2026-11-27. Ready for roadmap after the ValueAbsent owner decision is recorded (it gates Phase 101 only; Phases 100, 102, 105, 107 can proceed).*
+*Research completed: 2026-12-02*
+*Ready for roadmap: yes, after owner decisions 1-4 (before Phase 116 planning), 5 (before Phase 118) and 6 (before Phase 117)*
