@@ -1,0 +1,383 @@
+{
+  "phase_base": "2f4110485f49d0d5493d19a3f66889867a4a753a",
+  "files": {
+    "packages/react/src/HydrationEngine.ts": {
+      "Killed": 126,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 43,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "detected": 126,
+      "valid": 126,
+      "score": 100,
+      "open": [],
+      "ignored": [
+        {
+          "mutatorName": "StringLiteral",
+          "line": 90,
+          "column": 40,
+          "replacement": "\"\""
+        },
+        {
+          "mutatorName": "StringLiteral",
+          "line": 92,
+          "column": 39,
+          "replacement": "\"\""
+        },
+        {
+          "mutatorName": "ObjectLiteral",
+          "line": 104,
+          "column": 43,
+          "replacement": "{}"
+        },
+        {
+          "mutatorName": "ArrayDeclaration",
+          "line": 107,
+          "column": 26,
+          "replacement": "[]"
+        },
+        {
+          "mutatorName": "ObjectLiteral",
+          "line": 122,
+          "column": 47,
+          "replacement": "{}"
+        },
+        {
+          "mutatorName": "ObjectLiteral",
+          "line": 151,
+          "column": 17,
+          "replacement": "{}"
+        },
+        {
+          "mutatorName": "ObjectLiteral",
+          "line": 179,
+          "column": 53,
+          "replacement": "{}"
+        },
+        {
+          "mutatorName": "StringLiteral",
+          "line": 179,
+          "column": 68,
+          "replacement": "\"\""
+        },
+        {
+          "mutatorName": "ArrowFunction",
+          "line": 199,
+          "column": 22,
+          "replacement": "() => undefined"
+        },
+        {
+          "mutatorName": "ObjectLiteral",
+          "line": 210,
+          "column": 51,
+          "replacement": "{}"
+        },
+        {
+          "mutatorName": "StringLiteral",
+          "line": 211,
+          "column": 16,
+          "replacement": "\"\""
+        },
+        {
+          "mutatorName": "ArrayDeclaration",
+          "line": 212,
+          "column": 13,
+          "replacement": "[]"
+        },
+        {
+          "mutatorName": "StringLiteral",
+          "line": 212,
+          "column": 14,
+          "replacement": "\"\""
+        },
+        {
+          "mutatorName": "ObjectLiteral",
+          "line": 244,
+          "column": 34,
+          "replacement": "{}"
+        },
+        {
+          "mutatorName": "StringLiteral",
+          "line": 245,
+          "column": 27,
+          "replacement": "\"\""
+        },
+        {
+          "mutatorName": "StringLiteral",
+          "line": 246,
+          "column": 30,
+          "replacement": "\"\""
+        },
+        {
+          "mutatorName": "StringLiteral",
+          "line": 247,
+          "column": 21,
+          "replacement": "\"\""
+        },
+        {
+          "mutatorName": "StringLiteral",
+          "line": 248,
+          "column": 19,
+          "replacement": "\"\""
+        },
+        {
+          "mutatorName": "ObjectLiteral",
+          "line": 286,
+          "column": 88,
+          "replacement": "{}"
+        },
+        {
+          "mutatorName": "StringLiteral",
+          "line": 287,
+          "column": 12,
+          "replacement": "\"\""
+        },
+        {
+          "mutatorName": "StringLiteral",
+          "line": 288,
+          "column": 14,
+          "replacement": "\"\""
+        },
+        {
+          "mutatorName": "StringLiteral",
+          "line": 289,
+          "column": 30,
+          "replacement": "\"\""
+        },
+        {
+          "mutatorName": "StringLiteral",
+          "line": 290,
+          "column": 17,
+          "replacement": "\"\""
+        },
+        {
+          "mutatorName": "ObjectLiteral",
+          "line": 293,
+          "column": 59,
+          "replacement": "{}"
+        },
+        {
+          "mutatorName": "StringLiteral",
+          "line": 293,
+          "column": 74,
+          "replacement": "\"\""
+        },
+        {
+          "mutatorName": "ArrowFunction",
+          "line": 301,
+          "column": 25,
+          "replacement": "() => undefined"
+        },
+        {
+          "mutatorName": "ObjectLiteral",
+          "line": 367,
+          "column": 59,
+          "replacement": "{}"
+        },
+        {
+          "mutatorName": "ObjectLiteral",
+          "line": 368,
+          "column": 10,
+          "replacement": "{}"
+        },
+        {
+          "mutatorName": "ArrowFunction",
+          "line": 369,
+          "column": 12,
+          "replacement": "() => undefined"
+        },
+        {
+          "mutatorName": "ArrowFunction",
+          "line": 373,
+          "column": 11,
+          "replacement": "() => undefined"
+        },
+        {
+          "mutatorName": "ArrowFunction",
+          "line": 374,
+          "column": 12,
+          "replacement": "() => undefined"
+        },
+        {
+          "mutatorName": "ObjectLiteral",
+          "line": 376,
+          "column": 9,
+          "replacement": "{}"
+        },
+        {
+          "mutatorName": "ArrowFunction",
+          "line": 377,
+          "column": 12,
+          "replacement": "() => undefined"
+        },
+        {
+          "mutatorName": "ArrowFunction",
+          "line": 383,
+          "column": 11,
+          "replacement": "() => undefined"
+        },
+        {
+          "mutatorName": "ArrowFunction",
+          "line": 384,
+          "column": 12,
+          "replacement": "() => undefined"
+        },
+        {
+          "mutatorName": "ArrowFunction",
+          "line": 389,
+          "column": 15,
+          "replacement": "() => undefined"
+        },
+        {
+          "mutatorName": "ArrowFunction",
+          "line": 391,
+          "column": 17,
+          "replacement": "() => undefined"
+        },
+        {
+          "mutatorName": "ArrowFunction",
+          "line": 394,
+          "column": 16,
+          "replacement": "() => undefined"
+        },
+        {
+          "mutatorName": "ArrowFunction",
+          "line": 397,
+          "column": 17,
+          "replacement": "() => undefined"
+        },
+        {
+          "mutatorName": "ArrowFunction",
+          "line": 402,
+          "column": 27,
+          "replacement": "() => undefined"
+        },
+        {
+          "mutatorName": "ArrowFunction",
+          "line": 412,
+          "column": 24,
+          "replacement": "() => undefined"
+        },
+        {
+          "mutatorName": "ArrowFunction",
+          "line": 476,
+          "column": 17,
+          "replacement": "() => undefined"
+        },
+        {
+          "mutatorName": "ArrowFunction",
+          "line": 772,
+          "column": 33,
+          "replacement": "() => undefined"
+        }
+      ]
+    },
+    "packages/react/src/QadiAtoms.ts": {
+      "Killed": 25,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Ignored": 0,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "detected": 25,
+      "valid": 25,
+      "score": 100,
+      "open": [],
+      "ignored": []
+    },
+    "packages/react/src/SeededQuestion.ts": {
+      "Killed": 67,
+      "Timeout": 0,
+      "Survived": 8,
+      "NoCoverage": 1,
+      "Ignored": 2,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "detected": 67,
+      "valid": 76,
+      "score": 88.16,
+      "open": [
+        {
+          "status": "NoCoverage",
+          "mutatorName": "ObjectLiteral",
+          "replacement": "{}",
+          "line": 313,
+          "text": "{ resource: key.resource }"
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "StringLiteral",
+          "replacement": "\"\"",
+          "line": 83,
+          "text": "\"SeedGrant\""
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 184,
+          "text": "Option.isSome(held) && held.value instanceof SeedGrant"
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "LogicalOperator",
+          "replacement": "Option.isSome(held) || held.value instanceof SeedGrant",
+          "line": 184,
+          "text": "Option.isSome(held) && held.value instanceof SeedGrant"
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "line": 313,
+          "text": "key.resource === undefined"
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "line": 313,
+          "text": "key.resource === undefined"
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "EqualityOperator",
+          "replacement": "key.resource !== undefined",
+          "line": 313,
+          "text": "key.resource === undefined"
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ArrayDeclaration",
+          "replacement": "[]",
+          "line": 317,
+          "text": "[DECISIONS_KEY]"
+        },
+        {
+          "status": "Survived",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "line": 205,
+          "text": "resource === undefined"
+        }
+      ],
+      "ignored": [
+        {
+          "mutatorName": "ArrowFunction",
+          "line": 57,
+          "column": 20,
+          "replacement": "() => undefined"
+        },
+        {
+          "mutatorName": "StringLiteral",
+          "line": 109,
+          "column": 30,
+          "replacement": "\"\""
+        }
+      ]
+    }
+  }
+}
