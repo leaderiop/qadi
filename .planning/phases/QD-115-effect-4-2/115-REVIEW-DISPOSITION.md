@@ -3,30 +3,30 @@ phase: 115
 review: 115-REVIEW.md
 titles: json
 findings:
-  - id: WR-01
-    severity: warning
-    disposition: open
-    title: "Cookies pin comment claims a dependency that does not exist"
   - id: IN-01
     severity: info
     disposition: open
-    title: "Three of the five pins guard an API no Qadi source uses yet"
+    title: "`peerUi` catalog has no consumer yet"
+  - id: WR-01
+    severity: warning
+    disposition: fixed
+    title: "Cookies pin comment claims a dependency that does not exist"
   - id: IN-02
     severity: info
     disposition: open
     title: "Lockfile carries unrelated transitive bumps the CCR row does not mention"
-open: 3
+open: 2
 total: 3
-recorded: 2026-12-02T23:38:21.920Z
+recorded: 2026-12-02T23:40:27.274Z
 ---
 
 # Phase 115: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-01 | warning | open | - |
 | IN-01 | info | open | - |
-| IN-02 | info | open | - |
+| WR-01 | warning | fixed | 115-REVIEW-FIX.md (not in the current review) |
+| IN-02 | info | open | - (not in the current review) |
 
 Dispositions: `open` (recorded, not yet triaged), `fixed`, `skipped`, `deferred`.
 Set `deferred` by hand and put the reason in the Source cell; both are preserved. A `|` in the reason is kept as prose and escaped on the next run.
