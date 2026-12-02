@@ -921,8 +921,15 @@ describe("whether the registry's subject record alone decides every seed the per
     Effect.gen(function* () {
       const disagreeing: Array<string> = [];
       const outputs = new Map<string, Map<string, Array<string>>>();
+      let servedToAnother = 0;
       for (const scenario of scenarios) {
         const observations = yield* observationsOf(scenario);
+        servedToAnother += observations.filter(
+          (observation) =>
+            observation.out.startsWith("seed ") &&
+            observation.subjectId !== undefined &&
+            observation.subjectId !== observation.seededFor,
+        ).length;
         const rows = replay(scenario.title, observations);
         const first = rows.find((row) => row.base !== row.model);
         if (first !== undefined) {
@@ -947,6 +954,8 @@ describe("whether the registry's subject record alone decides every seed the per
               .join(" | ")}`,
         )
         .sort();
+      // A seed is read only by its own subject: no read served one to a defined subject that is another.
+      expect(servedToAnother).toBe(0);
       expect(disagreeing).toEqual([
         "a question read while its own subject was held, and read again after a reset with no subject written #1: (One x, -, x, false) base none/0 model seed/0",
         "a second initial value naming the seed's subject, read and then reset with no subject written #1: (None, -, x, false) base none/0 model seed/0",
