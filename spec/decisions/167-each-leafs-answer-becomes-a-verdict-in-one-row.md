@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-167                                   |
-> | Revision       | 1.2                                            |
+> | Revision       | 1.3                                            |
 > | Effective Date | 2026-11-18                                     |
-> | Status         | Accepted — extends ADR-QD-163; keeps ADR-QD-020, ADR-QD-024; amended 2026-11-28 (ADR-QD-210: the rows live where their answers are made and the fixture judgements read them) |
+> | Status         | Accepted — extends ADR-QD-163; keeps ADR-QD-020, ADR-QD-024; amended 2026-11-28 (ADR-QD-210: the rows live where their answers are made and the fixture judgements read them); amended 2026-12-02 (ADR-QD-224: the rows answer a judgement) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.2 (2026-11-28): the 2026-11-28 note on the rows' homes and the fixture judgements (ADR-QD-210, CCR-QD-489)<br>1.1 (2026-11-18): Static-ignored credit (D-10 refinement) accepted by the project owner at human verification (CCR-QD-445)<br>1.0 (2026-11-18): Initial release (ARCH-101, CCR-QD-445) |
+> | Change History | 1.3 (2026-12-02): amended: the rows answer a judgement; the walk and toPredicate translate it by its tag (ADR-QD-224, CCR-QD-504)<br>1.2 (2026-11-28): the 2026-11-28 note on the rows' homes and the fixture judgements (ADR-QD-210, CCR-QD-489)<br>1.1 (2026-11-18): Static-ignored credit (D-10 refinement) accepted by the project owner at human verification (CCR-QD-445)<br>1.0 (2026-11-18): Initial release (ARCH-101, CCR-QD-445) |
 
 ---
 
@@ -173,3 +173,7 @@ Every ratio is 1.02x to 1.09x. One run per side shows no cause, so none is claim
 Reads and keeps: [ADR-QD-020](./020-decision-history-port.md), [ADR-QD-024](./024-predicate-output.md),
 [ADR-QD-091](./091-comparison-semantics-have-one-owner.md), [ADR-QD-163](./163-what-a-leaf-needs-from-the-request-is-stated-once.md),
 [ADR-QD-166](./166-one-module-owns-the-value-a-leaf-compares.md), ARCH-101, CCR-QD-445.
+
+## Amendment (2026-12-02, ADR-QD-224, CCR-QD-504)
+
+**The rows answer a judgement, not a bare outcome.** Each row of `LEAF_VERDICTS` now answers a closed `Held`, `Refused` or `Undetermined` judgement carrying the outcome it answered before, the kind decided by the outcome's type. The walk chooses its sentence from the judgement's outcome and its mark from the judgement's tag, `toPredicate` folds by the tag, and `isHeld` stays the public test of an outcome. `LeafVerdict.test.ts`, which pinned this decision, was retired into the golden `LeafJudgement.characterisation.test.ts` with every cell and expected value kept (the owner's answer, 2026-12-02: "Move them (Recommended)"); the passages above that name it describe what it pinned. See [ADR-QD-224](./224-a-leafs-judgement-is-stated-once-for-both-interpreters.md).

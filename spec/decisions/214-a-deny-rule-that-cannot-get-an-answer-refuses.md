@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-214                                   |
-> | Revision       | 1.3                                            |
+> | Revision       | 1.4                                            |
 > | Effective Date | 2026-11-27                                     |
-> | Status         | Accepted — amends ADR-QD-023, ADR-QD-020 and ADR-QD-096 |
+> | Status         | Accepted — amends ADR-QD-023, ADR-QD-020 and ADR-QD-096; amended 2026-12-02 (ADR-QD-224: the bit is the judgement's tag) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.3 (2026-11-27): its (a) closing sentence, (c) and (g) Not lines and the three Consequences on the old reading, on monotonicity under Not and on composites are amended to name ADR-QD-215 (CCR-QD-494)<br>1.2 (2026-11-27): a composite matcher's inner open answer is recorded as unchanged, the NullOnNonNullableColumn refusal names both renderers, and TraceSchema refuses a marked allowing node (CCR-QD-493)<br>1.1 (2026-11-27): the AccessDenied response body is AccessDeniedPublic and carries no mark; INV-QD-446 and BEH-QD-837 to BEH-QD-839 linked (CCR-QD-493)<br>1.0 (2026-11-27): born (CCR-QD-493)            |
+> | Change History | 1.4 (2026-12-02): amended: LEAF_UNDETERMINED became LEAF_JUDGEMENTS and no arm chooses the mark (ADR-QD-224, CCR-QD-504)<br>1.3 (2026-11-27): its (a) closing sentence, (c) and (g) Not lines and the three Consequences on the old reading, on monotonicity under Not and on composites are amended to name ADR-QD-215 (CCR-QD-494)<br>1.2 (2026-11-27): a composite matcher's inner open answer is recorded as unchanged, the NullOnNonNullableColumn refusal names both renderers, and TraceSchema refuses a marked allowing node (CCR-QD-493)<br>1.1 (2026-11-27): the AccessDenied response body is AccessDeniedPublic and carries no mark; INV-QD-446 and BEH-QD-837 to BEH-QD-839 linked (CCR-QD-493)<br>1.0 (2026-11-27): born (CCR-QD-493)            |
 
 ---
 
@@ -272,6 +272,10 @@ undetermined answers.
   and
   [BEH-QD-839](../behaviors/31-predicate-compilation.md#beh-qd-839-topredicate-and-the-renderers-agree-with-evaluate-on-a-deny-row-that-cannot-be-established)),
   are added by CCR-QD-493.
+
+## Amendment (2026-12-02, ADR-QD-224, CCR-QD-504)
+
+**The bit is the judgement's tag.** `LEAF_UNDETERMINED`, the per-outcome `boolean` table this decision wrote beside `LEAF_VERDICTS`, became `LEAF_JUDGEMENTS`: one prebuilt judgement per outcome whose tag is `Undetermined` exactly for `ReferenceAbsent`, `Incomparable` and `Unknown`, decided by the outcome's type. No leaf arm chooses whether to mark, because a leaf's denial is built only from its judgement (`LEAF_TRACE`), and `denyFor` is gone. The owner rule above, that `ValueAbsent` and `NoneOnFile` stay "the rule does not apply", is unchanged. See [ADR-QD-224](./224-a-leafs-judgement-is-stated-once-for-both-interpreters.md).
 
 ---
 

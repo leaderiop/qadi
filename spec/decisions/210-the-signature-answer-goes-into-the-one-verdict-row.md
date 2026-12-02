@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-210                                   |
-> | Revision       | 1.0                                            |
+> | Revision       | 1.1                                            |
 > | Effective Date | 2026-11-28                                     |
-> | Status         | Accepted — amends ADR-QD-020, ADR-QD-058, ADR-QD-094, ADR-QD-167, ADR-QD-189 and INV-QD-353; keeps ADR-QD-099 and ADR-QD-109 |
+> | Status         | Accepted — amends ADR-QD-020, ADR-QD-058, ADR-QD-094, ADR-QD-167, ADR-QD-189 and INV-QD-353; keeps ADR-QD-099 and ADR-QD-109; amended 2026-12-02 (ADR-QD-224: LEAF_VERDICTS wraps the rows in a judgement) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.0 (2026-11-28): new (ARCH-144, CCR-QD-489) |
+> | Change History | 1.1 (2026-12-02): amended: LEAF_VERDICTS wraps ACTED_ROWS and signatureOutcomeOf in judgementOf (ADR-QD-224, CCR-QD-504)<br>1.0 (2026-11-28): new (ARCH-144, CCR-QD-489) |
 
 ---
 
@@ -226,3 +226,7 @@ These run in `pnpm check`, or are named as review-time where they are not:
 [ADR-QD-167](./167-each-leafs-answer-becomes-a-verdict-in-one-row.md),
 [ADR-QD-189](./189-remedies-asks-core-whether-a-fixture-row-meets-a-signature-or-acted-leaf.md). BEH-QD-821 to BEH-QD-825 and
 INV-QD-439 and INV-QD-440 state what it decides.
+
+## Amendment (2026-12-02, ADR-QD-224, CCR-QD-504)
+
+**`LEAF_VERDICTS` wraps the rows instead of assigning them.** `HasActed`, `HasNotActed` and `HasSignature` are `judgementOf(ACTED_ROWS.<tag>(answer))` and `judgementOf(signatureOutcomeOf(…))`, and not those functions assigned directly, so each answers a judgement. `ACTED_ROWS` and `signatureOutcomeOf` keep answering outcomes, the fixture judgements built from them (`actedOutcomeFromEvents`, `signatureOutcomeFromSignatures`) still answer outcomes, and `SignatureMatch.ts`'s import list and the `signature-row-leaf` rule are untouched. See [ADR-QD-224](./224-a-leafs-judgement-is-stated-once-for-both-interpreters.md).
