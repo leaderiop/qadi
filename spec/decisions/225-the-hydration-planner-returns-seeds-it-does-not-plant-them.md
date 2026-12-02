@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-225                                                       |
-> | Revision       | 1.0                                                                |
+> | Revision       | 1.1                                                                |
 > | Effective Date | 2026-12-02                                                         |
 > | Status         | Accepted — amends ADR-QD-206, ADR-QD-149, ADR-QD-212, ADR-QD-039 and ADR-QD-078 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.0 (2026-12-02): accepted (ARCH-150, CCR-QD-505)                  |
+> | Change History | 1.1 (2026-12-02): the close's mutation, coverage and surface (CCR-QD-505)<br>1.0 (2026-12-02): accepted (ARCH-150, CCR-QD-505)                  |
 
 ---
 
@@ -162,7 +162,47 @@ through a real atom set. The planner's parameters, the plan's seeds and the look
 pins in `HydrationEvent.tst.ts`; no negative pin was added, so `NOT_CALLABLE_PIN_BUDGET` is unchanged.
 
 **What the records now say.** ADR-QD-206, ADR-QD-149, ADR-QD-212, ADR-QD-039 and ADR-QD-078 each carry a dated amendment section
-and a revision. The mutation, coverage and surface close are added at Revision 1.1, with the base each is judged against.
+and a revision. The mutation, coverage and surface close are below, with the base each is judged against.
+
+### The close
+
+`SWITCH_BUDGET`, `UNTRACED_BUDGET` and `NOT_CALLABLE_PIN_BUDGET` are unchanged: the phase adds no `switch`, no `Effect.fnUntraced` and no
+negative type pin. The base is `2f4110485f49d0d5493d19a3f66889867a4a753a`, the close is taken on the committed head after the
+behaviours, invariants and changeset, with the base's invocations unchanged and each run alone.
+
+**Mutation** (`stryker.react.mjs`, the three files mutated together with `--mutate`, exit 0, overall 96.05 at the close). No file fell,
+so no static or equivalent mutant was credited and no test was added for the close: the scorer's compare passed on the raw scores. The
+mutants on the 34 lines `HydrationEngine.ts` gained and the 2 lines `QadiAtoms.ts` gained are all killed (11 and 1 mutants, none open).
+`SeededQuestion.ts`'s 9 open mutants are the same 9 as at the base, keyed by status, mutator, replacement and mutated text; they are the
+seed-precedence survivors [ADR-QD-155](./155-a-seeded-question-owns-its-computing-atom.md) names, measured and not credited, and
+the phase gained 6 lines there, all type-only, with no mutant on them.
+
+| File | Base | Close | Open at close | Credited |
+| ---- | ---- | ----- | ------------- | -------- |
+| `HydrationEngine.ts` | 100 | 100 | 0 | none |
+| `QadiAtoms.ts` | 100 | 100 | 0 | none |
+| `SeededQuestion.ts` | 88.16 | 88.16 | 9 | none |
+
+**Coverage** (`packages/react`, selected by path, 51 files and 925 tests at the close). A file passes when each measure's uncovered count is
+at most the base's, which is how the close is judged; the percentages are for reading. `HydrationEngine.ts` gained a line, a function and
+two statements, all covered, so every count of uncovered code is unchanged. The react total's floor of 90 holds on all four measures.
+
+| File | Lines | Branches | Functions | Statements |
+| ---- | ----- | -------- | --------- | ---------- |
+| `HydrationEngine.ts` | 96/96 base, 97/97 close | 37/37, 37/37 | 27/27, 28/28 | 103/103, 105/105 |
+| `QadiAtoms.ts` | 27/27, 27/27 | 4/4, 4/4 | 10/10, 10/10 | 29/29, 29/29 |
+| `SeededQuestion.ts` | 52/52, 52/52 | 28/30, 28/30 (2 uncovered, both) | 12/12, 12/12 | 56/56, 56/56 |
+| react total | 690/692, 691/693 | 246/249, 246/249 | 263/265, 264/266 | 755/757, 757/759 |
+
+**Surface**, after `pnpm build`, from `node scripts/surface-diff.mjs compare` of the base and close snapshots:
+
+```text
+surface-diff: equal, 954 exports over 10 entries
+```
+
+`git diff 2f4110485f49d0d5493d19a3f66889867a4a753a -- packages/react/src/index.ts packages/react/package.json spec/overview.md
+packages/react/test/surface.test.ts` prints nothing. The measurement records are `112-mutation-base.json`, `112-mutation-close.json`,
+`112-coverage-base.json`, `112-coverage-close.json`, `112-surface-base.json` and `112-surface-close.json` in the phase directory.
 
 ---
 
