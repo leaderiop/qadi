@@ -3,25 +3,30 @@ phase: 110
 review: 110-REVIEW.md
 titles: json
 findings:
-  - id: WR-01
-    severity: warning
-    disposition: open
-    title: "`GUARDED_STORE_CALL_BUDGET` does not catch a second bound built from `Effect.timeout` or `Effect.timeoutOption`"
   - id: IN-01
     severity: info
     disposition: open
-    title: "The changeset says \"no span changes\", but a new construction-time span is introduced"
+    title: "Changeset says \"no span changes\", but a new construction-time span exists"
+  - id: IN-02
+    severity: info
+    disposition: open
+    title: "The WR-01 edit left a 155-column line in AGENTS.md and a ragged comment in the gate"
+  - id: WR-01
+    severity: warning
+    disposition: fixed
+    title: "`GUARDED_STORE_CALL_BUDGET` does not catch a second bound built from `Effect.timeout` or `Effect.timeoutOption`"
 open: 2
-total: 2
-recorded: 2026-12-02T01:15:10.425Z
+total: 3
+recorded: 2026-12-02T01:20:11.498Z
 ---
 
 # Phase 110: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-01 | warning | open | - |
 | IN-01 | info | open | - |
+| IN-02 | info | open | - |
+| WR-01 | warning | fixed | 110-REVIEW-FIX.iter2.md (not in the current review) |
 
 Dispositions: `open` (recorded, not yet triaged), `fixed`, `skipped`, `deferred`.
 Set `deferred` by hand and put the reason in the Source cell; both are preserved. A `|` in the reason is kept as prose and escaped on the next run.
