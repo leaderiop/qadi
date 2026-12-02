@@ -84,3 +84,22 @@ tokens.test/HydrationSeedFields.test.ts.as 3
 ```
 
 At the base, `node 112-structure.mjs --check tokens` exits 0.
+
+## Plan 02: the D-18 premise
+
+Taken at `2f4110485f49d0d5493d19a3f66889867a4a753a` with `git diff 2f4110485f49d0d5493d19a3f66889867a4a753a -- packages` empty and no vitest or Stryker process of this repository running (pid 45231 is the hung leftover shell, left alone). Each command ran alone, from the repository root, with stdin closed.
+
+| Command | Exit | Result |
+| ------- | ---- | ------ |
+| `pnpm exec vitest run --project react packages/react/test/HydrationPayload.test.ts packages/react/test/SeededQuestion.test.ts` | 0 | 2 files, 75 passed |
+| `pnpm exec vitest run --project react packages/react/test/SeedWindowPremise.test.ts` (scratch probe, never staged, deleted afterwards) | 0 | 1 file, 3 passed |
+
+The probe built a fresh `makeQadiAtoms(EvaluationServicesNone)` per test, called `hydrateDecisions(atoms, payload, alice)`, and read through `AtomRegistry.make({ initialValues: [[atoms.subject, undefined], ...pairs] })` with `currentDecision(registry.get(atoms.decision(policy, resource)))?.evaluationId`. The registry had no subject.
+
+| Probe | Payload | Value read |
+| ----- | ------- | ---------- |
+| one entry | `envelope([good("p1")])` | `"p1"` |
+| two entries for one question | `envelope([good("p2"), good("p3")])`; `atoms.asked()` held one question | `"p3"` (the later grant) |
+| one entry with a resource | `{ ...good("p4"), resource: { id: "d1" } }`, read under that resource | `"p4"` |
+
+The premise holds: a registry with no subject serves a hydrated seed through a real atom set, the later of two entries for one question wins, and an entry with a resource is served under that resource. `git status --porcelain -- packages` printed nothing after the probe was deleted.
