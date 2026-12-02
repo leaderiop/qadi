@@ -82,4 +82,35 @@ after `pnpm build`: 954 exports over 10 entry points of 9 packages (`@qadi/audit
 `@qadi/devtools/react`, `@qadi/http`, `@qadi/predicate-prisma`, `@qadi/predicate-sql`, `@qadi/promise`, `@qadi/react`,
 `@qadi/testing`). The public `isHeld` is in the record. Record: `111-surface-base.json`.
 
+## Bench gate (fixed before any timing)
+
+Written and committed before the first timing of this phase, the A/A run included.
+
+- Bench file: `packages/core/bench/Evaluate.bench.ts`.
+- Invocation, the one inside `111-ab.sh`, identical for every arm and every round:
+  `pnpm exec vitest bench --run --reporter=json --outputFile=<out>/<arm>-<i>.json packages/core/bench/Evaluate.bench.ts`.
+- Three rounds per arm, interleaved by `111-ab.sh` (head, patched, head, patched, head, patched), one bench alone on the host: the
+  script refuses to start while a vitest bench or a Stryker run is running, and no other vitest, Stryker or bench process of this
+  repo runs beside it.
+- Per workload the decision statistic is the median of the per-run minima (`latency.min`) of each arm.
+- A workload is slower only when the candidate's delta is strictly greater than max(10%, the base arm's spread of its per-run
+  minima), the spread being (max - min) / median of the base arm's three minima (`Math.max(0.1, rSpread)` in `111-analyze.mjs`).
+- The gate passes only when no workload is slower, read as the last line `# gate: pass` of `analysis.tsv`. The analyzer exits 0
+  whatever the gate says.
+- The workloads `111-analyze.mjs` requires (it refuses a run set that lacks one): both `leaf-heavy` workloads, both `scoped-heavy`
+  workloads, `custom-heavy`, `acted-heavy`, `translate` and `attribute-hit`, each as `evaluate :: <bench name>`; every other
+  workload of the file is still compared and gated.
+- At the close the phase head is the candidate arm; the reverse patch `git diff HEAD "$PB" -- packages/core/src` (with `PB` the
+  `phase_base` above) makes the base arm, applied and reversed by `111-ab.sh` around each base run.
+- A failing gate is reported, not argued; the gate is not changed after a timing.
+- The analyzer's `--self-test` prints `self-test: 4 passed`; its second case, "+15% with a 5% reference spread fails", is the
+  gate's shown failure.
+
+Recorded invocation for plan 111-12, to repeat unchanged. The unpatched arm is the phase head (the candidate) and the patched arm is
+the base, made by the reverse patch `git diff HEAD "$PB" -- packages/core/src > reports/111-bench-reverse.patch`:
+`bash .planning/phases/QD-111-a-leaf-s-judgement-stated-once-for-both-interpreters/111-ab.sh reports/111-bench-reverse.patch reports/111-bench-close 3 head base`,
+then `node .planning/phases/QD-111-a-leaf-s-judgement-stated-once-for-both-interpreters/111-analyze.mjs reports/111-bench-close base head`
+(reference arm `base`, candidate arm `head`). The A/A below ran the same way with the labels `base` (unpatched) and `noop` (the
+comment-only patch).
+
 Plans 111-02 to 111-08 append their evidence below.
