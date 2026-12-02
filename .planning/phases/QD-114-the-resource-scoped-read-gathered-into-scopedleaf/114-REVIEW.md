@@ -1,6 +1,6 @@
 ---
 phase: QD-114-the-resource-scoped-read-gathered-into-scopedleaf
-reviewed: 2026-12-02T22:30:00Z
+reviewed: 2026-12-02T23:00:00Z
 depth: standard
 files_reviewed: 7
 files_reviewed_list:
@@ -13,47 +13,40 @@ files_reviewed_list:
   - spec/README.md
 findings:
   critical: 0
-  warning: 1
+  warning: 0
   info: 0
-  total: 1
+  total: 0
   necessity: 0
-status: issues_found
+status: clean
 ---
 
-# Phase 114: Code Review Report (iteration 2)
+# Phase 114: Code Review Report (iteration 3)
 
-**Reviewed:** 2026-12-02T22:30:00Z
+**Reviewed:** 2026-12-02T23:00:00Z
 **Depth:** standard
 **Files Reviewed:** 7
-**Status:** issues_found
+**Status:** clean
 
 ## Summary
 
-The three iteration-1 fixes (commit `65fc16f6`) hold against the code and the cited ADR:
+Both fixes verified, and the whole diff against `fb978bbf` re-read.
 
-- `requireResourceId` spans `ScopedLeaf.ts:94-117` (two overload signatures at 94-105, implementation 106-117, closing brace on 117). ADR-QD-227 line 60 is correct.
-- Alternative (ii)'s ADR-QD-167 sentence is accurate. `167-*.md:67-68` rejects "A sibling module ... a second file would split one leaf's facts across two", which is a different module from the one ADR-QD-227 (ii) proposes, rejected for a similar reason.
-- The traceability row's forecast wording ("only a few span lines plus, at most, a short shared step order in each judgement") matches ADR-QD-227's forecast paragraph (about four span lines, a one-line guard body, about six lines per judgement) and states no total.
-- The bumps agree: ADR-QD-227 is at 1.1 with a Change History entry, and traceability is at 1.398 with an entry.
-- No phase numbers appear in the new change-history wording.
-- No file under `packages/` differs from `fb978bbf`.
+- Commit `65fc16f6` holds: the `requireResourceId` range (94-117), the ADR-QD-167 sentence and the traceability forecast wording are accurate, and ADR-QD-227 is at 1.1 with a Change History entry.
+- Commit `592527ef` holds: the CCR-QD-507 row (`spec/README.md:444`) names ADR-QD-227 at Rev 1.1, README is at Revision 1.501 with a matching history entry (line 13), and the ordering 1.499 to 1.501 is continuous.
+- Revision agreement, every cited revision against the cited document's current Revision:
+  - ADR-QD-227: row says 1.1, document is 1.1.
+  - ADR-QD-203: row says 1.2, document is 1.2.
+  - ADR-QD-211: row says 1.1, document is 1.1.
+  - ADR-QD-189: row says 1.12, document is 1.12.
+  - Traceability: Revision 1.398, with entries 1.397 and 1.398 present.
+  - `index.yaml`: the ADR-QD-227 entry's file name, title and status match the ADR's own Document Control status line.
+- The three dated notes (203, 211, 189) change nothing but the Revision, the Change History and the added note. The 211 note's claim (an entry in `scopedCall` was rejected for a cycle through the port modules) matches `211-*.md:81-82`.
+- No file outside `spec/` and `.planning/` differs from `fb978bbf`, so no code, test or changeset is expected.
 
-One defect was introduced by the fix: it bumped ADR-QD-227 to 1.1 without updating the one other document that names that revision.
-
-## Warnings
-
-### WR-01: CCR-QD-507 row in `spec/README.md` names ADR-QD-227 at Rev 1.0, but the ADR is now at 1.1
-
-**File:** `spec/README.md:446` (the CCR-QD-507 row; document header Revision 1.500 at line 8)
-**Issue:** The row reads "`spec/decisions/227-the-resource-scoped-read-stays-where-it-is.md` Rev 1.0". Commit `65fc16f6` moved the ADR to Rev 1.1 (`227-*.md:8` and `:13`) and touched only the ADR and `traceability.md`, so the master index now names a revision that no longer exists as the current one. This repo already treats the row's revision as a gated claim. `spec/README.md` history entries 1.498, 1.494, 1.493, 1.492 and 1.483 each exist to make a CCR row name the ADR's current revision, for example the CCR-QD-506 row naming ADR-QD-226 "at its current revision, 1.5". A reader following the row to the ADR finds a different revision from the one the master index says is the record. AGENTS.md §11 and §15 say the spec is normative and the documents must not drift.
-**Fix:** In the CCR-QD-507 row, change "Rev 1.0 (ADR-QD-227 accepted" to "Rev 1.1 (ADR-QD-227 accepted". Optionally also add "Corrects the requireResourceId line range and ADR-QD-167 sentence in ADR-QD-227" to the row, and bump `spec/README.md` to Revision 1.501 with this history entry:
-
-```
-1.501 (2026-12-02): CCR-QD-507 row names ADR-QD-227 at its current revision, 1.1
-```
+No defects found.
 
 ---
 
-_Reviewed: 2026-12-02T22:30:00Z_
+_Reviewed: 2026-12-02T23:00:00Z_
 _Reviewer: Claude (gsd-code-reviewer)_
 _Depth: standard_
