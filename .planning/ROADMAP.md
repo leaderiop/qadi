@@ -538,7 +538,7 @@ Branch `effect-ui`, off `main` at `9c85c380` (v1.14 merged as #174). No push, me
 
 ### Phases
 
-- [ ] **Phase 115: Effect 4.2** - The workspace develops against `effect@4.2.0` with a named `peerUi` catalog, new smoke pins and a green full `pnpm check`
+- [x] **Phase 115: Effect 4.2** - The workspace develops against `effect@4.2.0` with a named `peerUi` catalog, new smoke pins and a green full `pnpm check` (completed 2026-12-03)
 - [ ] **Phase 116: Core** - The decision readers move from `@qadi/react` into core with a covered re-check that never reads a stale or foreign allow, plus policy references, subject keys, resource projection, wire codecs, `decideEach` and the decisions envelope
 - [ ] **Phase 117: HTTP** - `decisionsRoute(catalog)` serves batched decisions evaluated with the session's own subject, with `no-store` on every response
 - [ ] **Phase 118: Binding** - `@qadi/effect-ui`: subject state, the decision query and layer, `decision`/`decisions`, readers, headless `Can`/`Cannot`, re-check and `readPageState`, built spec first
@@ -558,7 +558,7 @@ Branch `effect-ui`, off `main` at `9c85c380` (v1.14 merged as #174). No push, me
   3. A full `pnpm check` (mutation, gates 11-14, website build and examples included) exits 0 on 4.2.0 (EF42-03).
   4. AGENTS.md's version mentions name 4.2.0, and a CCR row records the bump with no changeset (EF42-03).
 
-**Plans**: 2/2 plans executed
+**Plans**: 2/2 plans complete
 
 Plans:
 - [x] 115-01 (W1): Move the lockfile to effect 4.2.0 with the `peerUi` catalog (tracer: the `Cookies` pin passes on the installed 4.2.0), pin `effect/crypto`, the waiting `AsyncResult.success` and `Hash.string`, and record the move in AGENTS.md §4 and one CCR row (EF42-01, EF42-02, EF42-03)
@@ -642,7 +642,7 @@ Phases execute in numeric order: 115 → 116 → 117 → 118 → 119
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 115. Effect 4.2 | 2/2 | In Progress | - |
+| 115. Effect 4.2 | 2/2 | Complete    | 2026-12-03 |
 | 116. Core | 0/TBD | Not started | - |
 | 117. HTTP | 0/TBD | Not started | - |
 | 118. Binding | 0/TBD | Not started | - |
