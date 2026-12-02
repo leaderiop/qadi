@@ -22,7 +22,12 @@ import type { VisibleFields } from "./FieldLattice.ts";
 import { mergeFields } from "./FieldLattice.ts";
 import type { Matcher, Verdict } from "./Matcher.ts";
 import { LEAF_UNDETERMINED, LEAF_VERDICTS, absenceOf, errorOf, isHeld } from "./LeafNeeds.ts";
-import type { LeafOutcome, RelationshipOutcome } from "./LeafNeeds.ts";
+import type {
+  HeldJudgement,
+  LeafJudgement,
+  LeafOutcome,
+  RelationshipOutcome,
+} from "./LeafNeeds.ts";
 import type { Obligation } from "./Obligation.ts";
 import { unionObligations } from "./Obligation.ts";
 import { ownValue } from "./Operand.ts";
@@ -30,7 +35,7 @@ import { permissionKey } from "./Permission.ts";
 import type { PortServices } from "./Ports.ts";
 import { readLeaf } from "./PortAccess.ts";
 import { effectiveEffect } from "./Policy.ts";
-import type { Policy, Rule, RuleEffect } from "./Policy.ts";
+import type { LeafPolicy, Policy, Rule, RuleEffect } from "./Policy.ts";
 import type { Resource } from "./Resource.ts";
 import { resourceIdOf } from "./Resource.ts";
 import { anyOfStopsAtAllow, rulesDecisiveEffect } from "./ShortCircuit.ts";
@@ -62,13 +67,25 @@ const NO_RESOURCE: Resource = {};
 /** Shared empty children array for leaf verdicts — mirrors `NO_OBLIGATIONS`. */
 const NO_CHILDREN: ReadonlyArray<Trace> = [];
 
+/** A trace that allows. */
+type AllowingTrace = Trace & { readonly allowed: true };
+
+/** A denial of a condition that was established: it carries no mark. */
+type EstablishedDenial = Trace & {
+  readonly allowed: false;
+  readonly undetermined?: undefined;
+};
+
+/** A denial of a condition that could not be established: it carries the mark. */
+type MarkedDenial = Trace & { readonly allowed: false; readonly undetermined: true };
+
 const allow = (
   policyTag: Policy["_tag"],
   fields: VisibleFields,
   children: ReadonlyArray<Trace> = NO_CHILDREN,
   label?: string,
   obligations: ReadonlyArray<Obligation> = NO_OBLIGATIONS,
-): Trace => ({
+): AllowingTrace => ({
   policyTag,
   label,
   allowed: true,
@@ -110,6 +127,55 @@ const denyOver = (
   children: ReadonlyArray<Trace>,
 ): Trace =>
   child.undetermined === true ? denyMarked(policyTag, reason, children) : deny(policyTag, reason, children);
+
+/**
+ * The trace of a leaf, one entry per kind of judgement.
+ *
+ * A held leaf allows, a refused one is an established denial and an undetermined one
+ * is the same denial with the mark (ADR-QD-214). Indexed by the judgement's own tag,
+ * a tag this code wrote, so it needs no `Match` and no own-property read
+ * (AGENTS.md section 5a). A leaf's denial is built only here: a builder that took any
+ * tag and any mark would be a second way to build one.
+ */
+const LEAF_TRACE: {
+  readonly Held: (policyTag: LeafPolicy["_tag"], fields: VisibleFields) => AllowingTrace;
+  readonly Refused: (policyTag: LeafPolicy["_tag"], reason: string) => EstablishedDenial;
+  readonly Undetermined: (policyTag: LeafPolicy["_tag"], reason: string) => MarkedDenial;
+} = {
+  Held: (policyTag, fields) => allow(policyTag, fields),
+  Refused: (policyTag, reason) => ({
+    policyTag,
+    label: undefined,
+    allowed: false,
+    reason,
+    children: NO_CHILDREN,
+    visibleFields: undefined,
+    obligations: NO_OBLIGATIONS,
+  }),
+  Undetermined: (policyTag, reason) => ({
+    ...LEAF_TRACE.Refused(policyTag, reason),
+    undetermined: true,
+  }),
+};
+
+/** Whether a judgement denies, narrowing out the one that allows. */
+const isDenial = <J extends LeafJudgement<LeafOutcome>>(
+  judgement: J,
+): judgement is Exclude<J, HeldJudgement> => judgement._tag !== "Held";
+
+/**
+ * A leaf's trace from its judgement: the allow, or the denial whose sentence the
+ * outcome earns, marked exactly when the judgement is undetermined.
+ */
+const leafTrace = <J extends LeafJudgement<LeafOutcome>>(
+  policyTag: LeafPolicy["_tag"],
+  fields: VisibleFields,
+  judgement: J,
+  sentence: (outcome: Exclude<J, HeldJudgement>["outcome"]) => string,
+): Trace =>
+  isDenial(judgement)
+    ? LEAF_TRACE[judgement._tag](policyTag, sentence(judgement.outcome))
+    : LEAF_TRACE.Held(policyTag, fields);
 
 /** A leaf denial, marked exactly when the table says its outcome leaves the question open. */
 const denyFor = (policyTag: Policy["_tag"], outcome: LeafOutcome, reason: string): Trace =>
@@ -206,10 +272,12 @@ const evaluateActed = (
   Effect.map(readLeaf("evaluate", subject, policy, resource), (answer) => {
     // An `Unknown` answer is `Held` under neither row, so both polarities deny
     // under an unwired port (ADR-QD-020).
-    const outcome = LEAF_VERDICTS[policy._tag](answer);
-    return isHeld(outcome)
-      ? allow(policy._tag, policy.fields)
-      : denyFor(policy._tag, outcome, ACTED_DENIAL[outcome](subject, policy.event));
+    return leafTrace(
+      policy._tag,
+      policy.fields,
+      LEAF_VERDICTS[policy._tag](answer),
+      (outcome) => ACTED_DENIAL[outcome](subject, policy.event),
+    );
   });
 
 /**

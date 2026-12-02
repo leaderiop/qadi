@@ -10,8 +10,9 @@
  */
 import { expect, test } from "tstyche";
 import type { ActedOutcome, ActedResult } from "../src/DecisionHistory.ts";
-import { LEAF_NEEDS, LEAF_VERDICTS } from "../src/LeafNeeds.ts";
+import { LEAF_NEEDS, LEAF_VERDICTS, judgementOf } from "../src/LeafNeeds.ts";
 import type {
+  LeafJudgement,
   LeafNeedOf,
   LeafNeedOfVariant,
   LeafVerdictOf,
@@ -110,10 +111,10 @@ test("a leaf no classification names has no row", () => {
 });
 
 test("the two acted rows have one type, and an acted row cannot answer NotHeld", () => {
-  expect<LeafVerdictOf<"HasActed">>().type.toBe<(answer: ActedResult) => ActedOutcome>();
+  expect<LeafVerdictOf<"HasActed">>().type.toBe<(answer: ActedResult) => LeafJudgement<ActedOutcome>>();
   expect<LeafVerdictOf<"HasNotActed">>().type.toBe<LeafVerdictOf<"HasActed">>();
   expect<LeafVerdictOf<"HasActed">>().type.not.toBeAssignableFrom(
-    (_answer: ActedResult) => "NotHeld" as const,
+    (_answer: ActedResult) => judgementOf("NotHeld"),
   );
 });
 

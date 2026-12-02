@@ -22,6 +22,7 @@ import type { AuthSubject } from "./AuthSubject.ts";
 import type { ActedOutcome, ActedResult } from "./DecisionHistory.ts";
 import { ACTED_ROWS } from "./DecisionHistory.ts";
 import { VERDICT_UNDETERMINED } from "./Compare.ts";
+import type { OpenVerdict } from "./Compare.ts";
 import { MissingAction, MissingResource } from "./Errors.ts";
 import type { Matcher, MatcherContext, Verdict } from "./Matcher.ts";
 import { judgeMatcher, referencesAction, referencesResource } from "./Matcher.ts";
@@ -295,6 +296,80 @@ export type LeafOutcome =
  */
 export const isHeld = (outcome: LeafOutcome): outcome is "Held" => outcome === "Held";
 
+/**
+ * The outcomes that leave a leaf's question open: a comparison whose reference is
+ * absent or whose value cannot be compared ({@link OpenVerdict}), and a relationship
+ * or history nobody could confirm (`Unknown`).
+ *
+ * `ValueAbsent` and `NoneOnFile` are answers, not gaps (ADR-QD-214's owner rule), so
+ * they are not here.
+ */
+export type UndeterminedOutcome = OpenVerdict | "Unknown";
+
+/** A leaf whose condition holds. */
+export interface HeldJudgement {
+  readonly _tag: "Held";
+  readonly outcome: "Held";
+}
+
+/** A leaf whose condition was established not to hold; `outcome` says which way. */
+export interface RefusedJudgement<O extends LeafOutcome> {
+  readonly _tag: "Refused";
+  readonly outcome: O;
+}
+
+/** A leaf whose condition could not be established; `outcome` says why. */
+export interface UndeterminedJudgement<O extends LeafOutcome> {
+  readonly _tag: "Undetermined";
+  readonly outcome: O;
+}
+
+/**
+ * What a leaf's outcome decides, as one value: held, refused with an established
+ * answer, or undetermined.
+ *
+ * The one step `evaluate` and `toPredicate` both read: the trace's mark and the
+ * fold's second formula are each chosen by this value's tag, so neither interpreter
+ * tests an outcome itself. The tag is decided by the outcome's type, so a binary leaf
+ * cannot be marked undetermined and an open one cannot be read as established.
+ * A port failure and an absence are not judgements: they stay in the error channel
+ * (INV-QD-006), and a judgement is only ever built from a row's answer.
+ */
+export type LeafJudgement<O extends LeafOutcome> = O extends "Held"
+  ? HeldJudgement
+  : O extends UndeterminedOutcome
+    ? UndeterminedJudgement<O>
+    : RefusedJudgement<O>;
+
+/** One judgement per outcome, each the judgement of its own outcome. */
+export type LeafJudgements = { readonly [O in LeafOutcome]: LeafJudgement<O> };
+
+/**
+ * Every outcome's judgement, built once at load.
+ *
+ * A closed table, so an outcome added to {@link LeafOutcome} is TS2741 until it says
+ * which kind it is. A judgement is a shared constant and never built per call, so a
+ * leaf's read allocates nothing and concurrent evaluations share no per-call state.
+ * Package-private, read through {@link judgementOf}.
+ */
+export const LEAF_JUDGEMENTS: LeafJudgements = {
+  Held: { _tag: "Held", outcome: "Held" },
+  NotHeld: { _tag: "Refused", outcome: "NotHeld" },
+  ValueAbsent: { _tag: "Refused", outcome: "ValueAbsent" },
+  ReferenceAbsent: { _tag: "Undetermined", outcome: "ReferenceAbsent" },
+  Incomparable: { _tag: "Undetermined", outcome: "Incomparable" },
+  Unrelated: { _tag: "Refused", outcome: "Unrelated" },
+  Unknown: { _tag: "Undetermined", outcome: "Unknown" },
+  Performed: { _tag: "Refused", outcome: "Performed" },
+  NotPerformed: { _tag: "Refused", outcome: "NotPerformed" },
+  NoneOnFile: { _tag: "Refused", outcome: "NoneOnFile" },
+  NoneMatching: { _tag: "Refused", outcome: "NoneMatching" },
+};
+
+/** The judgement of an outcome: its own entry of {@link LEAF_JUDGEMENTS}, typed by the outcome. */
+export const judgementOf = <O extends LeafOutcome>(outcome: O): LeafJudgement<O> =>
+  LEAF_JUDGEMENTS[outcome];
+
 const binary = (held: boolean): BinaryOutcome => (held ? "Held" : "NotHeld");
 
 /**
@@ -326,8 +401,8 @@ export interface LeafVerdictRows {
   ) => Verdict;
   readonly HasRelationship: (related: RelatedResult) => RelationshipOutcome;
   readonly HasAction: (leaf: ActionLeaf, action: string | undefined) => BinaryOutcome;
-  readonly HasActed: (answer: ActedResult) => ActedOutcome;
-  readonly HasNotActed: (answer: ActedResult) => ActedOutcome;
+  readonly HasActed: (answer: ActedResult) => LeafJudgement<ActedOutcome>;
+  readonly HasNotActed: (answer: ActedResult) => LeafJudgement<ActedOutcome>;
   readonly HasCustom: (allowed: boolean) => BinaryOutcome;
   readonly HasSignature: (
     leaf: Extract<LeafPolicy, { readonly _tag: "HasSignature" }>,
@@ -350,7 +425,8 @@ export type LeafVerdicts = { readonly [K in LeafTag]: LeafVerdictOf<K> };
  * `evaluate` turns an outcome into a sentence and `toPredicate` into a fold, and
  * each used to compare the answer itself: the acted polarity map and the
  * `answer === wanted` test were written in both. A row here maps a leaf's answer to
- * a closed outcome; `isHeld` is the one test both read. A missing row is TS2741, an
+ * a closed outcome; `isHeld` is the one test both read, except that the acted rows
+ * answer a judgement ({@link LeafJudgement}) built from their outcome. A missing row is TS2741, an
  * extra one TS2353 and a row of the wrong shape TS2322, so a leaf cannot ship
  * without saying what its answer decides. Every row returns a string literal and
  * allocates nothing. The table is annotated, not inferred, so its declaration names
@@ -363,8 +439,8 @@ export const LEAF_VERDICTS: LeafVerdicts = {
   HasResourceAttribute: (leaf, value, context) => judgeMatcher(leaf.matcher, value, context),
   HasRelationship: (related) => (related === "Related" ? "Held" : related),
   HasAction: (leaf, action) => binary(holdsAction(leaf, action)),
-  HasActed: ACTED_ROWS.HasActed,
-  HasNotActed: ACTED_ROWS.HasNotActed,
+  HasActed: (answer) => judgementOf(ACTED_ROWS.HasActed(answer)),
+  HasNotActed: (answer) => judgementOf(ACTED_ROWS.HasNotActed(answer)),
   HasCustom: binary,
   HasSignature: signatureOutcomeOf,
 };

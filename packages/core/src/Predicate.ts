@@ -33,7 +33,7 @@ import type { Matcher, MatcherContext, ValueRef } from "./Matcher.ts";
 import { referencesResource } from "./Matcher.ts";
 import { getByPath, ownValue } from "./Operand.ts";
 import { LEAF_UNDETERMINED, LEAF_VERDICTS, absenceOf, errorOf, isHeld } from "./LeafNeeds.ts";
-import type { ActionAbsence, LeafOutcome } from "./LeafNeeds.ts";
+import type { ActionAbsence, LeafJudgement, LeafOutcome } from "./LeafNeeds.ts";
 import { effectiveEffect, fieldsOf, foldPolicy, foldPolicyCases } from "./Policy.ts";
 import { isAnyActedLeaf, readLeaf } from "./PortAccess.ts";
 import type { AnyActedLeaf } from "./PortAccess.ts";
@@ -80,8 +80,11 @@ export type Predicate =
   | { readonly _tag: "Or"; readonly predicates: ReadonlyArray<Predicate> }
   | { readonly _tag: "Negate"; readonly predicate: Predicate };
 
-const TRUE: Predicate = { _tag: "True" };
-const FALSE: Predicate = { _tag: "False" };
+type True = Extract<Predicate, { readonly _tag: "True" }>;
+type False = Extract<Predicate, { readonly _tag: "False" }>;
+
+const TRUE: True = { _tag: "True" };
+const FALSE: False = { _tag: "False" };
 
 const constant = (value: boolean): Predicate => (value ? TRUE : FALSE);
 
@@ -139,7 +142,10 @@ interface Judged {
 }
 
 /** A condition that was established, whether it held or not. */
-const established = (holds: Predicate): Judged => ({ holds, cannot: FALSE });
+const established = <H extends Predicate>(holds: H): { readonly holds: H; readonly cannot: False } => ({
+  holds,
+  cannot: FALSE,
+});
 
 /** A leaf translation could not ask: it does not hold, and it cannot be established. */
 const UNDETERMINED: Judged = { holds: FALSE, cannot: TRUE };
@@ -150,6 +156,29 @@ const UNDETERMINED: Judged = { holds: FALSE, cannot: TRUE };
  */
 const answered = (outcome: LeafOutcome): Judged =>
   LEAF_UNDETERMINED[outcome] ? UNDETERMINED : established(constant(isHeld(outcome)));
+
+/**
+ * What each kind of leaf judgement folds to, one entry per kind.
+ *
+ * A held leaf is the constant `True`, a refused one the constant `False`, and an
+ * undetermined one holds nowhere and cannot be established, so `Not` keeps it
+ * denying (ADR-QD-215). The undetermined entry's type is `{ holds: False; cannot: True }`,
+ * so folding an open answer as an established `False`, which `Not` would turn into an
+ * allow, does not compile. Indexed by the judgement's own tag, as `Walk.ts`'s trace
+ * table is (AGENTS.md section 5a).
+ */
+const LEAF_JUDGED: {
+  readonly Held: { readonly holds: True; readonly cannot: False };
+  readonly Refused: { readonly holds: False; readonly cannot: False };
+  readonly Undetermined: { readonly holds: False; readonly cannot: True };
+} = {
+  Held: established(TRUE),
+  Refused: established(FALSE),
+  Undetermined: { holds: FALSE, cannot: TRUE },
+};
+
+/** One leaf's fold, from its judgement. */
+const judged = (judgement: LeafJudgement<LeafOutcome>): Judged => LEAF_JUDGED[judgement._tag];
 
 /*
  * Module-local bindings of `Compare.ts`'s verdicts and `Operand.ts`'s own-property
@@ -719,7 +748,7 @@ const run = (
         ),
       AskActed: (p) =>
         Effect.map(readLeaf("toPredicate", subject, p.leaf, undefined), (answer) =>
-          answered(LEAF_VERDICTS[p.leaf._tag](answer)),
+          judged(LEAF_VERDICTS[p.leaf._tag](answer)),
         ),
       NeedAction: (p) => Effect.fail(errorOf(p.absence)),
       // Suspended: building the child eagerly recursed natively once per `Not`

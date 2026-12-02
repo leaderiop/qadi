@@ -18,6 +18,7 @@ import { actedOutcomeFromEvents } from "../src/DecisionHistory.ts";
 import { evaluate } from "../src/Evaluate.ts";
 import { makeSubjectId } from "../src/Identity.ts";
 import {
+  LEAF_JUDGEMENTS,
   LEAF_NEEDS,
   LEAF_UNDETERMINED,
   LEAF_VERDICTS,
@@ -27,6 +28,7 @@ import {
   holdsPermission,
   holdsRole,
   isHeld,
+  judgementOf,
 } from "../src/LeafNeeds.ts";
 import type { LeafOutcome } from "../src/LeafNeeds.ts";
 import * as M from "../src/Matcher.ts";
@@ -317,12 +319,24 @@ describe("LEAF_VERDICTS", () => {
 
   it("gives the two acted rows opposite polarities, and Unknown is never Held (ADR-QD-020)", () => {
     // All six cells, so a reordered check that moved any outcome is seen.
-    assert.strictEqual(LEAF_VERDICTS.HasActed("Acted"), "Held");
-    assert.strictEqual(LEAF_VERDICTS.HasActed("NotActed"), "NotPerformed");
-    assert.strictEqual(LEAF_VERDICTS.HasActed("Unknown"), "Unknown");
-    assert.strictEqual(LEAF_VERDICTS.HasNotActed("NotActed"), "Held");
-    assert.strictEqual(LEAF_VERDICTS.HasNotActed("Acted"), "Performed");
-    assert.strictEqual(LEAF_VERDICTS.HasNotActed("Unknown"), "Unknown");
+    assert.deepStrictEqual(LEAF_VERDICTS.HasActed("Acted"), { _tag: "Held", outcome: "Held" });
+    assert.deepStrictEqual(LEAF_VERDICTS.HasActed("NotActed"), {
+      _tag: "Refused",
+      outcome: "NotPerformed",
+    });
+    assert.deepStrictEqual(LEAF_VERDICTS.HasActed("Unknown"), {
+      _tag: "Undetermined",
+      outcome: "Unknown",
+    });
+    assert.deepStrictEqual(LEAF_VERDICTS.HasNotActed("NotActed"), { _tag: "Held", outcome: "Held" });
+    assert.deepStrictEqual(LEAF_VERDICTS.HasNotActed("Acted"), {
+      _tag: "Refused",
+      outcome: "Performed",
+    });
+    assert.deepStrictEqual(LEAF_VERDICTS.HasNotActed("Unknown"), {
+      _tag: "Undetermined",
+      outcome: "Unknown",
+    });
   });
 
   it("answers a relationship, a custom predicate and a signature", () => {
@@ -397,6 +411,30 @@ describe("LEAF_VERDICTS", () => {
     ];
     for (const outcome of every) assert.strictEqual(isHeld(outcome), outcome === "Held", outcome);
     for (const [verdict] of VERDICT_CELLS) assert.strictEqual(isHeld(verdict), holds(verdict), verdict);
+  });
+});
+
+describe("judgementOf", () => {
+  const OUTCOMES: ReadonlyArray<LeafOutcome> = [
+    "Held",
+    "NotHeld",
+    "ValueAbsent",
+    "ReferenceAbsent",
+    "Incomparable",
+    "Unrelated",
+    "Unknown",
+    "Performed",
+    "NotPerformed",
+    "NoneOnFile",
+    "NoneMatching",
+  ];
+
+  it("answers the table's own constant, so every read of one outcome shares one value", () => {
+    for (const outcome of OUTCOMES) {
+      assert.strictEqual(judgementOf(outcome), LEAF_JUDGEMENTS[outcome], outcome);
+    }
+    assert.strictEqual(LEAF_VERDICTS.HasActed("Unknown"), LEAF_JUDGEMENTS.Unknown);
+    assert.strictEqual(LEAF_VERDICTS.HasNotActed("Unknown"), LEAF_JUDGEMENTS.Unknown);
   });
 });
 
