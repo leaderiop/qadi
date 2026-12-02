@@ -113,4 +113,39 @@ then `node .planning/phases/QD-111-a-leaf-s-judgement-stated-once-for-both-inter
 (reference arm `base`, candidate arm `head`). The A/A below ran the same way with the labels `base` (unpatched) and `noop` (the
 comment-only patch).
 
+## Bench base (A/A)
+
+Run alone on the unchanged tree: `bash .planning/phases/QD-111-a-leaf-s-judgement-stated-once-for-both-interpreters/111-ab.sh .planning/phases/QD-111-a-leaf-s-judgement-stated-once-for-both-interpreters/111-bench-noop.patch reports/111-bench-base 3 base noop < /dev/null`
+(the patch appends one comment line to `Walk.ts`; exit 0, `packages/core/src` clean afterwards), then
+`node .planning/phases/QD-111-a-leaf-s-judgement-stated-once-for-both-interpreters/111-analyze.mjs reports/111-bench-base base noop < /dev/null`.
+
+`meta.txt`: head `3be80ccba7a5de4ee261587c6db21616c812ff55`, patch sha256 `4ac0883d18a47ba3e44fe7319424c6b3df549b0f258b8ed12d7b3eb7f5880c5b`,
+head label `base`, patched label `noop`, 3 rounds, node v26.13.0, cpu Apple M3 Pro, start 2026-12-02T02:55:05Z.
+
+The base arm's median of per-run minima and its spread, per required workload (all `evaluate :: <name>`), with the noop arm's delta:
+
+| Workload | Base median min (ns) | Base spread | Noop delta | Verdict |
+| -------- | -------------------- | ----------- | ---------- | ------- |
+| leaf-heavy, matchers reference action and resource | 10791 | 5.4% | 0.8% | ok |
+| leaf-heavy, matchers reference neither | 11333 | 5.1% | -2.9% | ok |
+| scoped-heavy, resource-scoped port leaves, id present | 78250 | 2.9% | -5.4% | ok |
+| scoped-heavy, Any-scoped port leaves | 64958 | 3.3% | -4.5% | ok |
+| custom-heavy, HasCustom leaves | 47917 | 1.8% | -4.2% | ok |
+| acted-heavy, both polarities, Resource and Any | 67042 | 0.8% | -3.6% | ok |
+| translate, an attribute miss and 4 Any-scoped acted leaves | 44500 | 3.9% | -6.0% | ok |
+| attribute-hit, HasAttribute leaves the subject carries | 16875 | 5.4% | -3.7% | ok |
+
+Last five lines of `analysis.tsv`:
+
+```
+# workloads: 44
+# slower: 0
+# geomean_d_min_pct: -1.73
+# worst_d_min: 8.2 evaluate :: wide — allOf of 8
+# gate: pass
+```
+
+The A/A printed `# gate: pass`: the host is quieter than the band, so no rerun was needed. These are the base numbers ADR-QD-163's
+re-measure clause starts from.
+
 Plans 111-02 to 111-08 append their evidence below.
