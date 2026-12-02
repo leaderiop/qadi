@@ -402,3 +402,31 @@ Commits, on top of `641b8160`:
 ### The absence rows
 
 The golden's `MissingAction` and `MissingResource` rows passed at both commits (all 65 assertions passed at each). The `absenceOf` lines of the `HasAction`, `HasAttribute` and `HasResourceAttribute` arms in `Walk.ts` and `Predicate.ts` were not edited, and stay first in each arm.
+
+## Plan 06: the last leaves, and one statement of the bit
+
+Commits, on top of `c4b22c10`:
+
+- `67bb18c5` `refactor(111-06): judge the relationship, custom and signature leaves once`
+- `9971b43f` `refactor(111-06): build a leaf's denial only from its judgement`
+
+### Gates at each commit
+
+- core project, `--reporter=json` to `reports/111-06a-core.json` and `reports/111-06b-core.json`: 0 failed of 4060 at both; the golden `LeafJudgement.characterisation.test.ts` ran 65 assertions at each, all passed. At the second commit the describe `evaluate and toPredicate agree where both apply (D-11)` ran 2 assertions, both passed, and `LeafRowAgreement.test.ts` and `UndeterminedDeny.test.ts` passed with the rest of the project.
+- `pnpm typecheck` exit 0, `pnpm test:tstyche` exit 0 (92 files, 510 passed, 2 skipped) at both.
+- `node scripts/check-house-style.mjs`: `683 file(s) clean (3 declared switch(es), 92 type-test file(s))` at both. `pnpm circular`: `No circular dependency found!` at both.
+- characterisation audit, exit 0 at both. At the second commit: `unchanged LeafJudgement.characterisation.test.ts`, `unchanged LeafVerdict.test.ts`, `unchanged 406 files under packages/core/test, packages/devtools/test, features`; `ok LeafNeeds.test.ts (… (OA-2))`, `ok LeafNeeds.tst.ts (… (OA-2))`, `ok UndeterminedDeny.test.ts (imports and the adapter declarations only (D-21))`, `ok LeafRowAgreement.test.ts (first comment only (D-21))`.
+
+### Counts the verify steps printed
+
+- `readingOf` identical to the phase base: `true`, 2109 characters, after the first commit.
+- After `9971b43f`: `LEAF_UNDETERMINED` lines in `packages/core/src` 0 (base 7), leaf deny calls and `denyFor` lines in `Walk.ts` 0 (base 10), forbidden constructs added 0 (base 0). `isHeld` outside comments in `Walk.ts` 0 (base 10). `leafTrace("Has(Relationship|Custom|Signature)"` 3 (base 0). `type CompositeTag = Exclude<Policy["_tag"], LeafPolicy["_tag"]>` 1 (base 0). `describe("LEAF_JUDGEMENTS"` 1 and `describe("LEAF_UNDETERMINED` 0 in `LeafNeeds.test.ts`.
+- No new file in `packages/core/src`.
+
+### One step moved
+
+`denyFor` was deleted in the first commit, not the second: once the relationship and signature arms read the judgement it had no caller, and `noUnusedLocals` made `pnpm typecheck` fail (TS6133) with it left in place, so the first commit could not be green on its own. The deletion carried its two imports (`LEAF_UNDETERMINED`, `isHeld`) with it. The second commit then deleted the table itself and restricted the deny family.
+
+### What did not move
+
+`git diff` from the phase base of `packages/core/src/index.ts`, `spec/overview.md` and `packages/core/src/PortAccess.ts` is empty: no export moved, so gate 13 and gate 14 have nothing new to probe (WX-03). `isHeld` stays exported by `LeafNeeds.ts` for the barrel and `@qadi/devtools`' `Remedies.ts`. A port failure and a `MissingResourceId` still leave `readLeaf`'s error channel untouched: the three arms are `Effect.map` over it.
