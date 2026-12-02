@@ -27,6 +27,7 @@
 // Coverage (selected by path, because vitest 5.1.0 instruments nothing under `--project`):
 //   pnpm exec vitest run packages/core/ --coverage.enabled --coverage.include='packages/core/src/**' --coverage.exclude=packages/core/src/index.ts --coverage.reporter=json-summary --coverage.reportsDirectory=reports/111-coverage-<base|close> < /dev/null
 // then `node <this directory>/111-mutation.mjs coverage base|close` and `... coverage compare`.
+// `coverage compare` judges each file on the uncovered count (total - covered) of each measure, at most the base's; it prints the percentages too.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, relative } from "node:path";
@@ -279,7 +280,12 @@ if (command === "record" && (which === "base" || which === "close")) {
   );
   const pick = (entry, label) => {
     if (entry === undefined) fail(`${summaryPath} has no ${label}`);
-    return Object.fromEntries(MEASURES.map((m) => [m, entry[m].pct]));
+    // The percentages, and beside them each measure's covered and total counts: a file is judged on its uncovered count, because a
+    // percentage falls when a covered branch leaves the file (the denominator shrinks) though nothing lost coverage.
+    return {
+      ...Object.fromEntries(MEASURES.map((m) => [m, entry[m].pct])),
+      counts: Object.fromEntries(MEASURES.map((m) => [m, { covered: entry[m].covered, total: entry[m].total }])),
+    };
   };
   const record = {};
   if (which === "base") {
@@ -309,9 +315,14 @@ if (command === "record" && (which === "base" || which === "close")) {
     const b = base[RENAMED[path]?.[0] ?? path];
     if (b === undefined || b.absent === true || c === undefined) fail(`${path} is absent from a coverage record`);
     console.log(`${path}  base ${MEASURES.map((m) => `${m} ${b[m]}`).join(" ")}  close ${MEASURES.map((m) => `${m} ${c[m]}`).join(" ")}`);
-    if (c.lines < b.lines || c.branches < b.branches) {
-      worse = true;
-      console.error(`  lines or branches below the base`);
+    if (b.counts === undefined || c.counts === undefined) fail(`${path} has no covered/total counts in a coverage record`);
+    // Judged on the uncovered count of each measure: at most the base's. Percentages are printed, not judged.
+    for (const m of MEASURES) {
+      const uncovered = (x) => x.counts[m].total - x.counts[m].covered;
+      if (uncovered(c) > uncovered(b)) {
+        worse = true;
+        console.error(`  ${m}: ${uncovered(c)} uncovered at close, ${uncovered(b)} at the base`);
+      }
     }
   }
   const underTotal = MEASURES.filter((m) => closeRecord.total[m] < FLOOR);
