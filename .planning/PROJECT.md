@@ -1,4 +1,4 @@
-# Qadi — Architecture Waves (latest: v1.14 Arch Wave 18, completed 2026-12-02)
+# Qadi — Architecture Waves (current: v1.15 Effect UI Binding)
 
 ## What This Is
 
@@ -12,6 +12,31 @@ module was a shallow pass-through.
 
 The review is at https://claude.ai/artifact/LH5dLGadz28NyzmZez9jcX, with a local copy at
 `/tmp/claude-1002/-home-yopu-Project-Perso-qadi/588341bb-9f42-4e6e-b1a3-ed991ed47acf/scratchpad/qadi-architecture-review.html`.
+
+## Current Milestone: v1.15 Effect UI Binding
+
+**Goal:** Qadi supports Effect UI (`effect/ui`, shipped in `effect@4.2.0`) with a first-class `@qadi/effect-ui` binding
+beside `@qadi/react`: a decision is an Effect UI `Query`, server-rendered without its trace, re-checked by the browser at
+once, and never shown as an allow while being re-checked.
+
+**Target features (Phases 115–119, strictly serial):**
+- 115: Effect 4.2 — the dev catalog at `effect@4.2.0` for every package, a named `peerUi: ~4.2.0` catalog, `v4-api-smoke`
+  and `pnpm check` green
+- 116: Core — `DecisionResult`, `DecisionOutcome`, `outcomeOf<E>` (with the covered re-check), `currentDecision`,
+  `ClientDecision`, `SeededAllow`/`SeededDeny`, `permits` and `isSeeded` move from `@qadi/react` (Breaking);
+  `definePolicies` (typed `name#hash` policy references), `subjectKeyOf`, `resourceKeyProjection`, `decideEach`, and the
+  `ResourceWire`/`AuthSubjectWire`/`ClientDecisionWire` codecs
+- 117: HTTP — `decisionsRoute(catalog)`, a batched `POST /qadi/decisions` evaluated with the session's own subject
+- 118: Binding — `@qadi/effect-ui` (spec first; opens with two prototypes: one `RequestResolver` window per page,
+  `decisionAt`'s Pending rule for `queryMany`): `QadiSubject`/`SetSubject`, the `QadiDecision` query, one
+  `decisionLayer` with a required role and remote evaluation by default, `decision`/`decisions`, `gate`/`decisionAt`,
+  headless `Can`/`Cannot`, `RecheckDecisions`, `readPageState`; fixtures in `@qadi/testing`
+- 119: Example app — server render around `renderToHtml`, the `qadi_subject` cookie, `no-store`, hydration without a
+  flash, a hidden denied action, a route guarded by `@qadi/http`, a 200-row table; Play and SSR tests
+
+**Source:** `.planning/milestones/v1.15-CONTEXT.md` (the settled design: API draft 2 and the F1–F24 resolutions, all the
+owner's, 2026-12-02). Branch `effect-ui`, off `main` at `9c85c380` (v1.14 merged as #174). No release without the
+owner's request. Research chosen by the owner on 2026-12-02.
 
 ## Previous Milestone: v1.14 Arch Wave 18 (completed 2026-12-02; not merged, not released)
 
@@ -696,7 +721,7 @@ logged, counted or spanned.
 
 ### Active
 
-No milestone is active. Next: `/gsd-new-milestone`. Queued: the Effect UI binding (`.planning/MILESTONE-CONTEXT.md`), then the devtools enhancement (`.planning/MILESTONE-CONTEXT.devtools.md`).
+v1.15 Effect UI Binding: see `.planning/REQUIREMENTS.md`. Queued next: the devtools enhancement (`.planning/MILESTONE-CONTEXT.devtools.md`).
 
 ### Out of Scope
 
@@ -1051,4 +1076,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-02 after v1.14 milestone*
+*Last updated: 2026-12-02 after starting v1.15 milestone*

@@ -1,20 +1,16 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.14
-status: Awaiting next milestone
-stopped_at: Phase QD-114 complete — all phases complete
-last_updated: "2026-12-02T21:31:50.651Z"
+milestone: v1.15
+milestone_name: Effect UI Binding
+status: planning
+last_updated: "2026-12-02T21:54:29.787Z"
 last_activity: 2026-12-02
-last_activity_desc: "Milestone v1.14 shipped as PR #174"
-state_head: 102cc0f79c50bfc8f0043855d2e5e1a1c86f1d92
 progress:
-  total_phases: 6
-  completed_phases: 6
-  total_plans: 55
-  completed_plans: 55
-  percent: 100
-milestone_name: Arch Wave 18
-current_phase: 114
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
@@ -24,14 +20,15 @@ current_phase: 114
 See: .planning/PROJECT.md (updated 2026-12-02)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Planning next milestone (v1.14 Arch Wave 18 complete 2026-12-02; next: /gsd-new-milestone)
+**Current focus:** v1.15 Effect UI Binding — defining requirements (research first)
 
 ## Current Position
 
-Phase: Milestone v1.14 complete
+Phase: Not started (defining requirements)
 Plan: —
-Status: Awaiting next milestone
-Last activity: 2026-12-02 -- Milestone v1.14 shipped as PR #174
+Status: Defining requirements
+Last activity: 2026-12-02 — Milestone v1.15 started
+
 
 ## Performance Metrics
 
