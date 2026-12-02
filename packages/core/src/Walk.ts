@@ -96,8 +96,23 @@ const allow = (
   obligations,
 });
 
+/**
+ * The tags of the nodes that are not leaves.
+ *
+ * A composite node's denial may carry a mark from its children, so it is built by the deny
+ * family below; a leaf's denial is built only by `LEAF_TRACE`, which chooses the mark
+ * from the leaf's judgement.
+ */
+type CompositeTag = Exclude<Policy["_tag"], LeafPolicy["_tag"]>;
+
+/**
+ * A denial of a composite node, unmarked: the shape every denial shares.
+ *
+ * Takes only a composite's tag, so a leaf's denial cannot be built here with or without
+ * its mark; that choice belongs to {@link LEAF_TRACE}.
+ */
 const deny = (
-  policyTag: Policy["_tag"],
+  policyTag: CompositeTag,
   reason: string,
   children: ReadonlyArray<Trace> = NO_CHILDREN,
   label?: string,
@@ -112,9 +127,9 @@ const deny = (
   obligations: NO_OBLIGATIONS,
 });
 
-/** A denial whose condition could not be established: {@link deny}'s shape plus the mark. */
+/** A composite's denial whose condition could not be established: {@link deny}'s shape plus the mark. */
 const denyMarked = (
-  policyTag: Policy["_tag"],
+  policyTag: CompositeTag,
   reason: string,
   children: ReadonlyArray<Trace> = NO_CHILDREN,
   label?: string,
@@ -123,7 +138,7 @@ const denyMarked = (
 /** A denial that wraps a denying child: marked exactly when that child's refusal was. */
 const denyOver = (
   child: Trace,
-  policyTag: Policy["_tag"],
+  policyTag: CompositeTag,
   reason: string,
   children: ReadonlyArray<Trace>,
 ): Trace =>

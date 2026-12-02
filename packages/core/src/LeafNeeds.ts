@@ -21,7 +21,6 @@ import * as Match from "effect/Match";
 import type { AuthSubject } from "./AuthSubject.ts";
 import type { ActedOutcome, ActedResult } from "./DecisionHistory.ts";
 import { ACTED_ROWS } from "./DecisionHistory.ts";
-import { VERDICT_UNDETERMINED } from "./Compare.ts";
 import type { OpenVerdict } from "./Compare.ts";
 import { MissingAction, MissingResource } from "./Errors.ts";
 import type { Matcher, MatcherContext, Verdict } from "./Matcher.ts";
@@ -312,7 +311,12 @@ export interface HeldJudgement {
   readonly outcome: "Held";
 }
 
-/** A leaf whose condition was established not to hold; `outcome` says which way. */
+/**
+ * A leaf whose condition was established not to hold; `outcome` says which way.
+ *
+ * `ValueAbsent` and `NoneOnFile` are here: a missing attribute and "nothing on file"
+ * mean "the rule does not apply", an answer and not a gap (ADR-QD-214's owner rule).
+ */
 export interface RefusedJudgement<O extends LeafOutcome> {
   readonly _tag: "Refused";
   readonly outcome: O;
@@ -447,32 +451,4 @@ export const LEAF_VERDICTS: LeafVerdicts = {
   HasNotActed: (answer) => judgementOf(ACTED_ROWS.HasNotActed(answer)),
   HasCustom: (allowed) => judgementOf(binary(allowed)),
   HasSignature: (leaf, signatures) => judgementOf(signatureOutcomeOf(leaf, signatures)),
-};
-
-/**
- * Whether a leaf's answer leaves a Deny row's condition undetermined, stated once.
- *
- * A Deny row applies when its condition holds, and since ADR-QD-214 also when the
- * condition could not be established, so the walk, `explain` and `toPredicate` each
- * need to tell the two denials apart. This table is the one place that says which
- * outcomes are the second kind: a relationship or history nobody could confirm
- * (`Unknown`), and a comparison whose reference is absent (`ReferenceAbsent`) or
- * whose value cannot be compared (`Incomparable`). The five rows that are also
- * verdicts come from `Compare.ts`'s `VERDICT_UNDETERMINED`, the one statement of
- * them, which a composite matcher reads too (ADR-QD-215).
- *
- * `ValueAbsent` and `NoneOnFile` are answers, not gaps: a missing attribute and
- * "nothing on file" mean "the rule does not apply" (the owner rule of ADR-QD-214),
- * so they read `false` here. A closed `Record`, so an outcome added to
- * {@link LeafOutcome} is TS2741 until it says which kind it is; package-private,
- * read through the walk and never restated.
- */
-export const LEAF_UNDETERMINED: Record<LeafOutcome, boolean> = {
-  ...VERDICT_UNDETERMINED,
-  Unrelated: false,
-  Unknown: true,
-  Performed: false,
-  NotPerformed: false,
-  NoneOnFile: false,
-  NoneMatching: false,
 };

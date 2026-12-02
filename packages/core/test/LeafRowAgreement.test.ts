@@ -4,8 +4,8 @@
  * Every row below is written out: its fixture rows, its leaf, its site and the outcome
  * the specification gives it (BEH-QD-716, ADR-QD-058's reading of scope). No expectation
  * is computed from the code under test, from another reader or from `LEAF_VERDICTS`;
- * `LEAF_VERDICTS` is only how a reader turns the answer it got into an outcome, because
- * that is the reading the evaluator makes. The readers are four named adapters (and a
+ * `LEAF_VERDICTS` is only how a reader turns the answer it got into a judgement (its
+ * outcome and its kind), because that is the reading the evaluator makes. The readers are four named adapters (and a
  * span reader), so a change in how an answer becomes an outcome edits their bodies and
  * the imports above them and no row.
  */

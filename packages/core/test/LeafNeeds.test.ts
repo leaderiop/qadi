@@ -20,7 +20,6 @@ import { makeSubjectId } from "../src/Identity.ts";
 import {
   LEAF_JUDGEMENTS,
   LEAF_NEEDS,
-  LEAF_UNDETERMINED,
   LEAF_VERDICTS,
   absenceOf,
   errorOf,
@@ -465,9 +464,9 @@ describe("judgementOf", () => {
   });
 });
 
-describe("LEAF_UNDETERMINED (ADR-QD-214)", () => {
-  it("has one row per outcome, and exactly the three that leave a question open are true", () => {
-    assert.deepStrictEqual(Object.keys(LEAF_UNDETERMINED).sort(), [
+describe("LEAF_JUDGEMENTS", () => {
+  it("has one judgement per outcome, and exactly the three that leave a question open are Undetermined", () => {
+    assert.deepStrictEqual(Object.keys(LEAF_JUDGEMENTS).sort(), [
       "Held",
       "Incomparable",
       "NoneMatching",
@@ -480,16 +479,21 @@ describe("LEAF_UNDETERMINED (ADR-QD-214)", () => {
       "Unrelated",
       "ValueAbsent",
     ]);
-    const open = Object.entries(LEAF_UNDETERMINED)
-      .filter(([, undetermined]) => undetermined)
-      .map(([outcome]) => outcome)
-      .sort();
-    assert.deepStrictEqual(open, ["Incomparable", "ReferenceAbsent", "Unknown"]);
+    const kindsOf = (kind: string): ReadonlyArray<string> =>
+      Object.values(LEAF_JUDGEMENTS)
+        .filter((judgement) => judgement._tag === kind)
+        .map((judgement) => judgement.outcome)
+        .sort();
+    assert.deepStrictEqual(kindsOf("Undetermined"), ["Incomparable", "ReferenceAbsent", "Unknown"]);
+    assert.deepStrictEqual(kindsOf("Held"), ["Held"]);
+    for (const [outcome, judgement] of Object.entries(LEAF_JUDGEMENTS)) {
+      assert.strictEqual(judgement.outcome, outcome);
+    }
   });
 
   it("reads a missing attribute and nothing on file as answers, not gaps (the owner rule)", () => {
-    assert.isFalse(LEAF_UNDETERMINED.ValueAbsent);
-    assert.isFalse(LEAF_UNDETERMINED.NoneOnFile);
+    assert.deepStrictEqual(LEAF_JUDGEMENTS.ValueAbsent, { _tag: "Refused", outcome: "ValueAbsent" });
+    assert.deepStrictEqual(LEAF_JUDGEMENTS.NoneOnFile, { _tag: "Refused", outcome: "NoneOnFile" });
   });
 });
 
@@ -504,6 +508,8 @@ describe("the barrel", () => {
       "holdsAction",
       "LEAF_VERDICTS",
       "LEAF_UNDETERMINED",
+      "LEAF_JUDGEMENTS",
+      "judgementOf",
     ]) {
       assert.isFalse(Object.hasOwn(Core, name), name);
     }
