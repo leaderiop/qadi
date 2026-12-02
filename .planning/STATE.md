@@ -5,16 +5,16 @@ milestone_name: Arch Wave 18
 current_phase: 113
 current_phase_name: One seed-admission rule, not two state machines
 status: executing
-stopped_at: Completed QD-113-05-PLAN.md
-last_updated: "2026-12-02T19:22:55.804Z"
+stopped_at: Completed QD-113-06-PLAN.md
+last_updated: "2026-12-02T19:30:26.410Z"
 last_activity: 2026-12-02
 last_activity_desc: Phase QD-113 execution started
-state_head: a1a5d9a3f120505fb75354a6849c24dee58bee72
+state_head: a7b3f312ca5f443139d9f3993f6baa9e691cd7d5
 progress:
   total_phases: 6
   completed_phases: 4
   total_plans: 54
-  completed_plans: 53
+  completed_plans: 54
   percent: 67
 ---
 
@@ -985,6 +985,7 @@ Last activity: 2026-12-02 — Phase QD-113 execution started
 | Phase QD-112 P11 | 35min | 2 tasks | 1 files |
 | Phase QD-113 P01 | 25min | 3 tasks | 4 files |
 | Phase QD-113 P05 | ~20min | 3 tasks | 7 files |
+| Phase QD-113 P06 | 40min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -1768,6 +1769,7 @@ Last activity: 2026-12-02 — Phase QD-113 execution started
 - [Phase QD-113]: 113-01: the registry subject record and the per-question seed standing are NOT redundant (probe disagreeing=2, collisions=2); the phase takes Branch N and closes as a recorded decision
 - [Phase QD-113]: 113-01: harness fix, a read that rebuilt nothing is not replayed through the reference model; the model and criterion were not changed
 - [Phase QD-113]: ADR-QD-226: the seed's standing and the registry's subject record stay two; no rule whose only per-question state is answered-yet reproduces the base
+- [Phase QD-113]: 113-close.mjs implements Branch N's close checks only; the probe chose N
 
 ### Pending Todos
 
@@ -1880,8 +1882,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-02T19:22:55.733Z
-Stopped at: Completed QD-113-05-PLAN.md
+Last session: 2026-12-02T19:30:26.302Z
+Stopped at: Completed QD-113-06-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
