@@ -107,3 +107,17 @@ AssertionError: expected [ Array(2) ] to deeply equal [ Array(2) ]
 ```
 
 Revert: `git checkout -- packages/react/test/SeedRecordAgreement.test.ts`; `git status --porcelain -- packages` printed nothing.
+
+## Plan 06: the close script failing once
+
+`node 113-close.mjs --self-test` feeds every pure check an input it must refuse (23 inputs: two trailers, no trailer, the wrong model;
+`reports/`, `.planning/milestones/`, an `.iter` file, the config file and the root README; one added line per id pattern; a lockfile,
+rules, public-surface and package diff each with one changed path; a reservation differing in one count; a house-style budget line and a
+non-zero exit), plus one clean input each that must pass. It prints `self-test: <check> passed on its failing input` for any check
+that accepts its own failing input and exits 1; the run is:
+
+```
+self-test ok 23
+```
+
+Only Branch N's checks are implemented, because the probe chose N.
