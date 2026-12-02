@@ -422,3 +422,49 @@ surface-diff: equal, 954 exports over 10 entries
 `git diff 2f4110485f49d0d5493d19a3f66889867a4a753a -- packages/react/src/index.ts packages/react/package.json spec/overview.md packages/react/test/surface.test.ts` prints nothing (0 bytes).
 
 `pnpm-lock.yaml` is unchanged from the base. `stryker.react.mjs` differs from the base in its doc comment alone (plan 07 added `HydrationPlanHasNoEffect.test.ts` to the list of covering tests); its `mutate` list, thresholds and options are untouched.
+
+## Plan 11: the close audits
+
+Taken on the committed tree at `81a630398930eac07c6611e2d16b3333fc8c1a7b` (the head after plan 10; `git status --porcelain -- packages spec scripts AGENTS.md .changeset stryker.react.mjs` printed nothing). Base `2f4110485f49d0d5493d19a3f66889867a4a753a`. Each command ran from the repository root with stdin closed. The branch has no upstream (`git rev-parse @{u}`: `no upstream configured for branch 'arch-wave-18'`), so nothing was pushed.
+
+| Check | Command | Result |
+| ----- | ------- | ------ |
+| Characterisation audit | `node 112-characterisation-audit.mjs` | exit 0; `ok titles of 7 files, 6 new (R9 titles)` |
+| Structure, all groups | `node 112-structure.mjs --check all` | exit 0 |
+| House style | `node scripts/check-house-style.mjs` | `house-style: 683 file(s) clean (3 declared switch(es), 92 type-test file(s))` (the base was 682 and the RED test makes 683) |
+| Cycles | `pnpm circular` | `No circular dependency found!` |
+| Trailers | `git log --format=... 2f41104..HEAD` | 35 commits; 0 with a trailer count other than 1; all 35 read `Claude Opus 5.5 <noreply@anthropic.com>` |
+| Forbidden paths | `git diff --name-only 2f41104..HEAD` | 46 paths; 0 match the forbidden pattern (config.json, state.json, `.agents/`, `.codex/`, `assets/`, `README.md`, `reports/`, `.planning/milestones/`, `*.iter*.md`); outside `.planning/phases/QD-112…` they are the changeset, ROADMAP and STATE, three `packages/react/src` files, seven react tests, `spec/`, and `stryker.react.mjs` |
+| Ids in source | added lines of `git diff 2f41104..HEAD -- packages/react/src .changeset` matching D-numbers, OA ids, HSEED-, WX-0, ARCH-150, `112` | 0 |
+| Lockfile | `git diff 2f41104..HEAD -- pnpm-lock.yaml` | empty (0 bytes) |
+| `packages/react/src` file count | head against base | 22 and 22 |
+| Reservation file | `cat "$(git rev-parse --git-common-dir)/qadi-reserved-ids.json"` | CCR 507, ADR 227, BEH 877, INV 462: the base's values (`next-id.mjs` never ran) |
+
+The structure table at head, beside the base values recorded under `## Structure base` (every head value equals the expected head value, and every `tokens` count is at most its base):
+
+| Key | Base | Head | Expected head |
+| --- | ---- | ---- | ------------- |
+| `engine.planHydration.hold` | 1 | 0 | 0 |
+| `engine.planHydration.seedFor` | 2 | 0 | 0 |
+| `engine.planHydration.initialValues` | 3 | 0 | 0 |
+| `engine.hydrateWith.planHydration` | 1 | 1 | 1 |
+| `engine.hydrateWith.emitHydrate` | 1 | 1 | 1 |
+| `engine.hydrateWith.hold` | 0 | 1 | 1 |
+| `engine.decl.plannedSeed` | 0 | 1 | 1 |
+| `engine.decl.planHydrationNoLookup` | 0 | 1 | 1 |
+| `engine.decl.planHydrationWithLookup` | 1 | 0 | 0 |
+| `engine.import.askedQuestion` | 0 | 1 | 1 |
+| `seeded.lookupTakesQuestion` | 0 | 1 | 1 |
+| `seeded.lookupTakesPolicyResource` | 1 | 0 | 0 |
+| `atoms.openQuestionSeed` | 0 | 1 | 1 |
+| `atoms.openRecordSeed` | 1 | 0 | 0 |
+| `atoms.openRecordRead` | 1 | 1 | 1 |
+| `src.hold.HydrationEngine.ts` | 1 | 1 | 1 |
+| `src.hold.QadiProvider.tsx` | 1 | 1 | 1 |
+| `src.files` | 22 | 22 | 22 |
+| `test.recordingLookup` | 9 | 0 | 0 |
+| `test.seedCall` | 4 | 0 | 0 |
+| `test.lookupFiles` | `HydrationEngine.test.ts,HydrationSeedFields.test.ts,support/hydrationPlan.ts` | `HydrationEvent.tst.ts,HydrationPlanHasNoEffect.test.ts` | the same |
+| `test.supportInitialValues` | 1 | 0 | 0 |
+
+`tokens` at head: `src/HydrationEngine.ts.as` 1, `test/HydrationPlan.test.ts.as` 1, `test/HydrationConformance.test.ts.as` 1, `test/HydrationEngine.test.ts.as` 1 / `.async` 4 / `.await` 4, `test/HydrationSeedFields.test.ts.as` 3, the same as the base; every other count of the ten files and eight kinds is 0, so the three `src` files hold 0 `async`, `await`, `switch`, `untraced`, `any`, `let` and `nonnull`, and the new RED test counts 0 on all eight.
