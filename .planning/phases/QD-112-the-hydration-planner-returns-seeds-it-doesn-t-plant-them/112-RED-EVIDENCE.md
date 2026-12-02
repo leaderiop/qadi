@@ -365,3 +365,60 @@ Edit: the lookup pin's expected type became `[policy: Policy, resource: Resource
 ```
 Error: Type '[question: AskedQuestion]' is not the same as type '[policy: Policy, resource: Readonly<Record<string, unknown>> | undefined]'.
 ```
+
+## Plan 10: the close
+
+Taken on the committed tree at `41ddf7b3044a10fc3a09efe03011ce6ffa015c74` (the head after plan 09), each run alone after a process check that printed nothing, with the invocations of the base unchanged. The base is `2f4110485f49d0d5493d19a3f66889867a4a753a`.
+
+### Mutation
+
+`pnpm exec stryker run stryker.react.mjs --mutate packages/react/src/HydrationEngine.ts,packages/react/src/QadiAtoms.ts,packages/react/src/SeededQuestion.ts < /dev/null`, exit 0 (overall 96.05 against the break threshold of 80). `112-mutation.mjs compare` exits 0:
+
+```
+packages/react/src/HydrationEngine.ts  base 100  close 100
+packages/react/src/QadiAtoms.ts  base 100  close 100
+packages/react/src/SeededQuestion.ts  base 88.16  close 88.16
+```
+
+| File | Killed + Timeout (base / close) | Open (base / close) | Ignored (base / close) |
+| ---- | ------------------------------- | ------------------- | ---------------------- |
+| `HydrationEngine.ts` | 126 / 128 | 0 / 0 | 43 / 43 |
+| `QadiAtoms.ts` | 25 / 24 | 0 / 0 | 0 / 0 |
+| `SeededQuestion.ts` | 67 / 67 | 9 / 9 | 2 / 2 |
+
+`SeededQuestion.ts`'s 9 open mutants are the same 9 as at the base, keyed by status, mutator, replacement and mutated text (the lines moved by the phase's own edits: 313, 83, 184, 184, 313, 313, 313, 317, 205 at the base; 317, 188, 188, 87, 317, 317, 317, 321, 209 at the close). They are the seed-precedence survivors the scorer measures and never credits. No test was added and no equivalence was claimed.
+
+`112-mutation.mjs fresh` exits 0:
+
+```
+packages/react/src/HydrationEngine.ts  added lines 34  mutants on them 11  open 0
+packages/react/src/QadiAtoms.ts  added lines 2  mutants on them 1  open 0
+packages/react/src/SeededQuestion.ts  added lines 6  mutants on them 0  open 0
+```
+
+`112-mutation-close.json` records `close_head` (the scorer writes `phase_base` only for the base record); the base's `phase_base` is the sha above.
+
+### Coverage
+
+`pnpm exec vitest run packages/react/ --coverage.enabled --coverage.include='packages/react/src/**' --coverage.exclude=packages/react/src/index.ts --coverage.reporter=json-summary --coverage.reportsDirectory=reports/112-coverage-close < /dev/null`: 51 files, 925 tests passed. `112-mutation.mjs coverage compare` exits 0. Per file and measure, covered/total at the base then at the close, and the uncovered count in brackets:
+
+| File | Lines | Branches | Functions | Statements |
+| ---- | ----- | -------- | --------- | ---------- |
+| `HydrationEngine.ts` | 96/96 to 97/97 (0, 0) | 37/37 to 37/37 (0, 0) | 27/27 to 28/28 (0, 0) | 103/103 to 105/105 (0, 0) |
+| `QadiAtoms.ts` | 27/27 to 27/27 (0, 0) | 4/4 to 4/4 (0, 0) | 10/10 to 10/10 (0, 0) | 29/29 to 29/29 (0, 0) |
+| `SeededQuestion.ts` | 52/52 to 52/52 (0, 0) | 28/30 to 28/30 (2, 2) | 12/12 to 12/12 (0, 0) | 56/56 to 56/56 (0, 0) |
+| react total | 690/692 to 691/693 (2, 2) | 246/249 to 246/249 (3, 3) | 263/265 to 264/266 (2, 2) | 755/757 to 757/759 (2, 2) |
+
+React total percentages at the close: lines 99.71, branches 98.79, functions 99.24, statements 99.73; every measure is at least the floor of 90 and equal to the base's.
+
+### Surface
+
+After `pnpm build` (exit 0), `node scripts/surface-diff.mjs snapshot ... 112-surface-close.json --phase-base 2f4110485f49d0d5493d19a3f66889867a4a753a` wrote 954 exports over 10 entries; the base holds the same count.
+
+```text
+surface-diff: equal, 954 exports over 10 entries
+```
+
+`git diff 2f4110485f49d0d5493d19a3f66889867a4a753a -- packages/react/src/index.ts packages/react/package.json spec/overview.md packages/react/test/surface.test.ts` prints nothing (0 bytes).
+
+`pnpm-lock.yaml` is unchanged from the base. `stryker.react.mjs` differs from the base in its doc comment alone (plan 07 added `HydrationPlanHasNoEffect.test.ts` to the list of covering tests); its `mutate` list, thresholds and options are untouched.
