@@ -5,16 +5,16 @@ milestone_name: Effect UI Binding
 current_phase: 115
 current_phase_name: Effect 4.2
 status: executing
-stopped_at: Phase QD-114 complete — all phases complete
-last_updated: "2026-12-02T22:50:05.148Z"
+stopped_at: Completed 115-01-PLAN.md
+last_updated: "2026-12-02T23:02:03.374Z"
 last_activity: 2026-12-02
-last_activity_desc: Roadmap created (Phases 115-119, 38/38 requirements mapped)
-state_head: 1dc563f76b697f2f132c7dc0952ee344f5102ed1
+last_activity_desc: Phase 115 execution started
+state_head: c882b46446f92ea525b970e52d7594d5cee11e07
 progress:
   total_phases: 5
   completed_phases: 0
   total_plans: 2
-  completed_plans: 0
+  completed_plans: 1
   percent: 0
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-02)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** v1.15 Effect UI Binding — Phase 115 (Effect 4.2), ready to plan
+**Current focus:** Phase 115 — Effect 4.2
 
 ## Current Position
 
-Phase: 115 (Effect 4.2) — READY TO EXECUTE
-Plan: —
+Phase: 115 (Effect 4.2) — EXECUTING
+Plan: 2 of 2
 Status: Ready to execute
-Last activity: 2026-12-02 — Roadmap created (Phases 115-119, 38/38 requirements mapped)
+Last activity: 2026-12-02 — Phase 115 execution started
 
 
 ## Performance Metrics
@@ -989,6 +989,7 @@ Last activity: 2026-12-02 — Roadmap created (Phases 115-119, 38/38 requirement
 | Phase QD-113 P05 | ~20min | 3 tasks | 7 files |
 | Phase QD-113 P06 | 40min | 2 tasks | 3 files |
 | Phase QD-114 P01 | 50min | 3 tasks | 9 files |
+| Phase QD-115 P01 | 12 min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -1774,6 +1775,7 @@ Last activity: 2026-12-02 — Roadmap created (Phases 115-119, 38/38 requirement
 - [Phase QD-113]: ADR-QD-226: the seed's standing and the registry's subject record stay two; no rule whose only per-question state is answered-yet reproduces the base
 - [Phase QD-113]: 113-close.mjs implements Branch N's close checks only; the probe chose N
 - [Phase QD-114]: ADR-QD-227: the resource-scoped read is not gathered into ScopedLeaf.ts; recorded rejection, no code change; reopen on a fourth scoped port
+- [Phase QD-115]: Effect 4.2.0 enters through a --no-save lockfile move; dev catalog stays latest, peer stays ^4.0.0, new peerUi tilde catalog (~4.2.0) for effect/ui (unstable); CCR-QD-508
 
 ### Pending Todos
 
@@ -1888,8 +1890,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-02T21:03:28.297Z
-Stopped at: Phase QD-114 complete — all phases complete
+Last session: 2026-12-02T23:02:03.332Z
+Stopped at: Completed 115-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
