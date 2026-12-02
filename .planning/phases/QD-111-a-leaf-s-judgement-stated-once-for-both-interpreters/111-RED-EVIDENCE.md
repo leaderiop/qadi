@@ -802,3 +802,121 @@ Last five lines of `analysis.tsv`:
 # worst_d_min: 9.6 evaluate :: scoped-heavy — allOf of 8 resource-scoped port leaves, id present
 # gate: pass
 ```
+
+## Plan 13: the phase close
+
+Head audited: `e22b2a602e2cf5d026dae5e7278e6269624469a7`; base `PB` = `fbfd6b9c6dfebe159bbb679bec1acacdd2ce891f` (`111-mutation-base.json`). 45 commits from the base to the head.
+Before any audit: `git status --porcelain -- packages spec scripts AGENTS.md .changeset` printed nothing, and no vitest or Stryker process had this repo as its cwd
+(the only repo-cwd process was the hung zsh wrapper 45231, not a test run).
+
+### 1. Characterisation (LJUDG-01, D-03)
+
+`node 111-characterisation-audit.mjs`, exit 0:
+
+```text
+unchanged 406 files under packages/core/test, packages/devtools/test, features
+unchanged LeafJudgement.characterisation.test.ts
+ok LeafVerdict.test.ts (retired after the golden, all 15 titles mapped (OA-1))
+ok LeafNeeds.test.ts (header, imports, the OA-2 tests, the judgement describe and the barrel list only (OA-2))
+ok LeafNeeds.tst.ts (header, imports and the two row-type pins only (OA-2))
+ok UndeterminedDeny.test.ts (imports and the adapter declarations only (D-21))
+ok LeafRowAgreement.test.ts (first comment only (D-21))
+```
+
+`git log --format=%s "$PB"..HEAD -- packages/core/test/LeafJudgement.characterisation.test.ts` prints only plan 111-02's two commits:
+`test(111-02): pin the open and the empty row of a resource attribute's fold` and `test(111-02): pin every leaf's decision, mark and fold on the base`.
+
+### 2. Structure (LJUDG-02, LJUDG-03, LJUDG-04, D-05, D-06, D-24)
+
+```text
+LEAF_UNDETERMINED 0 leafDeny 0 predicateSecondReads 0 leafTrace 9 judged 5 tables 13
+```
+
+`LEAF_UNDETERMINED` 0 lines (7 at the base); leaf denial or `denyFor` outside comment lines 0 (10 at the base); second readings in `Predicate.ts` 0 (10 at the base);
+translator tables 13 lines. `LeafVerdict.test.ts` is absent; `LeafNeeds.test.ts` holds `describe("LEAF_JUDGEMENTS"` (line 467) and `describe("a judgement's two translations"` (line 500).
+`grep -rln 'leafTrace\|LEAF_TRACE' packages/core/src` prints exactly `packages/core/src/Walk.ts`; `grep -rln 'LEAF_JUDGED' packages/core/src` prints exactly `packages/core/src/Predicate.ts`.
+`git diff --quiet "$PB" -- packages/core/src/PortAccess.ts packages/core/src/DecisionHistory.ts packages/core/src/SignatureMatch.ts` exit 0;
+`git diff --name-status "$PB" -- packages/core/src` lists only `M` lines (`Compare.ts`, `LeafNeeds.ts`, `Predicate.ts`, `Walk.ts`); `node scripts/check-house-style.mjs`:
+`house-style: 682 file(s) clean (3 declared switch(es), 92 type-test file(s))`.
+
+Two readings of the plan's own counting, recorded rather than hidden:
+
+- The plan's thresholds `leafTrace(` at least 10 and `judged(` at least 6 count each declaration as a hit ("one declaration and nine arms"), but both declarations are
+  `const leafTrace = <J …>(` and `const judged = (judgement …` and contain neither literal. The literal counts are 9 and 5: nine `leafTrace(` call lines
+  (`Walk.ts` 287 for `HasActed` and `HasNotActed` together, 372, 396, 414, 460, 470, 483, 499, 515) covering all ten leaf tags, and five `judged(` uses
+  (`Predicate.ts` 495, 498, 504, 743, 747). Counted as the plan states it, declaration included (`\bleafTrace\b` in `Walk.ts`, `\bjudged\(|const judged =` in `Predicate.ts`),
+  the counts are 10 and 6, and the rest of that check passes. No source changed for this; the miscount is in the check's pattern.
+- `grep -c 'switch (policy._tag)' packages/core/src/Walk.ts` prints 2, not 1: line 276 is a doc comment (`` `switch (policy._tag)` keeps dispatching in one glance ``), which the
+  base carries too (line 198). The one code switch is `evaluateNode`'s, line 457; the base's was line 344. A construct hit inside a doc comment is read and recorded, not counted as code.
+
+### 3. Surface (D-11)
+
+`git diff --quiet "$PB" -- packages/core/src/index.ts spec/overview.md packages/core/test/surface.test.ts packages/devtools/src/model/Remedies.ts` exit 0;
+`pnpm exec vitest run --project devtools packages/devtools/test/model/Remedies.test.ts`: 1 file, 80 tests passed. Plan 11 recorded `surface-diff: equal, 954 exports over 10 entries`.
+
+### 4. Budgets (WX-04)
+
+```text
+budgets ok 16
+```
+
+Sixteen `*_BUDGET` constants, compared line by line in file order with the base's: none differs, none added, none removed. `git diff --quiet "$PB" -- scripts/check-house-style.mjs`
+exit 0 (the whole script is byte-identical to the base), and `git diff --quiet "$PB" -- AGENTS.md pnpm-lock.yaml` exit 0.
+
+### 5. Ids and constructs (WX-04, WX-07, D-04)
+
+Over the `+` lines of `git diff -U0 "$PB" -- packages features .changeset`: ids in added lines 0 (pattern: a D-number, `LJUDG-`, `WX-0`, `ARCH-149`, a plan id, `Phase 111`).
+Over the `+` lines of `packages/core/src`: `: any`/`<any>`, `switch (`, `fnUntraced`, `async `/`await `, console, `process.env`, `Date.now`, `new Date(`, `Record<string, unknown>`,
+`Stryker disable`, the non-null `!.` and `^+let ` each count 0. The ` as [A-Za-z{(]` pattern has 5 hits, every one English prose in a doc comment
+(`as one value`, `read as established`, `as a judgement`, `folded as an established`, `folding an open answer as an established`, in the added doc blocks of `LeafNeeds.ts` and `Predicate.ts`); none is a type assertion. Read and recorded, not counted as code.
+
+### 6. Commits (WX-07, D-01, D-04)
+
+45 commits from `$PB` to the head: each carries exactly one `Co-Authored-By` trailer whose value is `Claude Opus 5.5 <noreply@anthropic.com>`; forbidden paths committed: 0.
+`git for-each-ref --format='%(refname:short) [%(upstream:short)] [%(upstream:track)]' refs/heads/arch-wave-18` prints `arch-wave-18 [] []`: no upstream, no
+`branch.arch-wave-18.remote` configured, and `git ls-remote --heads origin arch-wave-18` printed nothing. The branch is still absent from the remote; nothing was pushed.
+
+### 7. Cycles
+
+`pnpm circular`: `Processed 247 files`, `No circular dependency found!`, exit 0.
+
+### The merge gate (WX-01)
+
+`pnpm check:pr < /dev/null`, run alone in the background at head `e22b2a602e2cf5d026dae5e7278e6269624469a7` (no other vitest, Stryker, tsc or bench process of this repo ran
+beside it), one run, exit 0. `check:pr` is `node scripts/run-check.mjs --skip-mutation`, which removes exactly one step and refuses otherwise: it printed
+`run-check: ran 18 of 19 steps; "pnpm mutation" was skipped (release PRs run it).` This phase's mutation evidence is plan 111-11's run.
+
+Steps it printed, in order: 1 `pnpm typecheck`, 2 `pnpm lint`, 3 `pnpm circular`, 4 `pnpm test:tstyche`, 5 `pnpm coverage`, 6 `pnpm test:bdd`, 7 `pnpm spec:examples`,
+8 `pnpm spec:verify:strict`, 9 `pnpm spec:gates`, 10 `pnpm spec:claims`, 11 `pnpm spec:api`, 12 `pnpm spec:package`, 13 `pnpm example`, 14 `pnpm spec:website-examples`,
+15 `pnpm website`, 16 `pnpm spec:publish`, 17 `pnpm bench:self-test`, 18 `pnpm surface:self-test`.
+
+Totals the run printed: coverage run 335 test files and 8652 tests passed; coverage summary Statements 99.71% (8400/8424), Branches 98.85% (3549/3590), Functions 99.66% (3282/3293),
+Lines 99.86% (7405/7415); BDD 34 files and 570 tests passed; the example app 7 files and 43 tests passed.
+After the run `git status --porcelain -- packages spec scripts AGENTS.md .changeset` printed nothing and the head was unchanged.
+
+Last 20 lines:
+
+```text
+> node scripts/check-publish-status.mjs
+
+publish-status: 9 package(s) and 6 document(s) agree on version (0.12.0)
+
+[run-check 17/18] pnpm bench:self-test
+
+> qadi-monorepo@0.4.0 bench:self-test /Users/mohammadalmechkor/Projects/Perso/qadi
+> node scripts/bench/analyze.mjs --self-test
+
+self-test: 25 passed
+
+[run-check 18/18] pnpm surface:self-test
+
+> qadi-monorepo@0.4.0 surface:self-test /Users/mohammadalmechkor/Projects/Perso/qadi
+> node scripts/surface-diff.mjs --self-test
+
+surface-diff self-test: 25 passed
+
+run-check: ran 18 of 19 steps; "pnpm mutation" was skipped (release PRs run it).
+(exit 0)
+```
+
+Nothing was pushed, merged, published or released.
