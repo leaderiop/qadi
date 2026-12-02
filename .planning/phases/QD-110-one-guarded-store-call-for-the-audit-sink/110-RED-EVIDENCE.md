@@ -323,3 +323,49 @@ Each scratch edited one file and was undone with `git checkout -- <that file>`; 
    `packages/audit/src/GuardedStoreCall.ts  [guarded-store-call-names] GUARDED_STORE_CALL_BUDGET_NAMES names `makeGuardedStoreCallRenamed`, but no such declaration appears in this file's code: it was renamed without the budget's names following.`
 5. A count moved in AGENTS.md's table (`GuardedStoreCall.ts` 3 to 4):
    `AGENTS.md  [guarded-store-call-table] section 6 lists packages/audit/src/GuardedStoreCall.ts (4), which GUARDED_STORE_CALL_BUDGET does not match.`
+
+## Plan 08: the permit shrinks
+
+The owner's answer, recorded 2026-12-01 (OA-1): "Shrink the permit (Recommended)". The breaker's handed permit becomes `Admitted { attempt }`; `admit` keeps the probe flag and the window's generation in a module-private `Admission` that `withPermit` reads for its span annotation and its release.
+
+### The pin on the unshrunk breaker (RED)
+
+`packages/audit/test/CircuitBreaker.tst.ts` written first, run with `pnpm test:tstyche < /dev/null` against the breaker as it was at the base. Both passes (the tstyche tsconfig, then `tsconfig.test.json`) printed the same two expectation failures and nothing else, `Test files: 1 failed, 91 passed, 92 total`, `Assertions: 2 failed, 1106 passed` in the first pass:
+
+```
+Error: Type 'Admitted' has property 'probe'.
+  11 |   expect<Admitted>().type.not.toHaveProperty("probe");
+       at ./packages/audit/test/CircuitBreaker.tst.ts:11:46 ❭ a handed permit carries its attempt and neither the probe flag nor the generation
+
+Error: Type 'Admitted' has property 'generation'.
+  12 |   expect<Admitted>().type.not.toHaveProperty("generation");
+       at ./packages/audit/test/CircuitBreaker.tst.ts:12:46 ❭ a handed permit carries its attempt and neither the probe flag nor the generation
+```
+
+The positive line (`toHaveProperty("attempt")`) passed, so the file fails for the two negations and for nothing else.
+
+### Green after the shrink
+
+- `pnpm test:tstyche`: 92 files passed in both passes, `Assertions: 1108 passed`.
+- `pnpm typecheck`, `node scripts/check-house-style.mjs` (`house-style: 682 file(s) clean`) and the characterisation audit (no FAIL; `CircuitBreakerTable.test.ts` and `CircuitBreaker.test.ts` `ok` under OA-1, `AuditSinkDeadline.test.ts` `ok` under OA-2, the rest `unchanged`) all exit 0.
+- The audit project, `pnpm exec vitest run --project audit`: 897 passed, 0 failed. Passing counts of the four breaker files, base then now: `CircuitBreakerTable` 22 and 22, `CircuitBreaker` 28 and 28, `CircuitBreakerOptions` 40 and 40, `CircuitBreakerTransition` 37 and 37.
+- The frozen-declaration check (`step`, `Rules`, `probeBoundMillisOf`, `State` and its three classes, the five events and `Event`, `Transition`, the three transitions metrics, `announceTransition`, `Refused`, `ENTER`, `decide`, each compared with its text at the base) printed `frozen`.
+
+### Discrimination: the admission record feeds the span and the release
+
+Each scratch edited `packages/audit/src/CircuitBreaker.ts` only and was undone with `git checkout -- packages/audit/src/CircuitBreaker.ts`; `git diff --quiet -- packages` exited 0 after each. Run over `CircuitBreakerTable.test.ts`, `CircuitBreaker.test.ts` and `GuardedStoreCall.test.ts`. Every failure below is an `AssertionError` inside the named row.
+
+**(i) `qadi.audit.probe` annotated `false` always**: 13 failed, 65 passed.
+
+- `CircuitBreaker.test.ts`: "ten concurrent callers racing a fresh half-open window yield exactly one probe" (`exactly one caller is the probe: expected +0 to equal 1`); "a claimed probe that never settles (a caller that forgot) still ages out of half-open" (`expected 'admitted' to equal 'probe'`); "the probe claim resets on the next half-open window, whichever direction closed the last one" (`expected 'admitted' to equal 'probe'`); "withPermit releases an unsettled probe when use is interrupted anywhere" (`expected 'admitted' to equal 'probe'`).
+- `CircuitBreakerTable.test.ts`, each `expected { probe: false, generation: N } to deeply equal { probe: true, generation: N }`: O3, O5, F3, F4, C1, C3, R1, and the two ADR-QD-158 window rows ("a probe holding a 4 s bound keeps its window to 13 999 ms after the claim, then the window reopens and a fresh probe claims the next", "a probe with no bound of its own keeps its window one more cooldown, to 19 999 ms after the claim").
+
+**(ii) the release arm always `Effect.void`**: 5 failed, 73 passed.
+
+- `CircuitBreaker.test.ts`: "withPermit releases an unsettled probe when use is interrupted anywhere" (`the claim is released at once: expected 'HalfOpen' to equal 'Open'`); "a released probe announces exactly one more Open transition" (`the trip, then the release: expected 1 to equal 2`); "the probe claim resets on the next half-open window, whichever direction closed the last one" (`expected 'HalfOpen' to equal 'Open'`).
+- `CircuitBreakerTable.test.ts`: "R1: an interrupted probe reopens, measured from the release" (`the claim is released at once: expected 'HalfOpen' to equal 'Open'`).
+- `GuardedStoreCall.test.ts`: "a caller interrupting a half-open probe releases the claim, so a later run is the probe" (a `toEqual` mismatch on the answered list and the next run's kind).
+
+### The header sentence, outside D-17's literal list
+
+The module header's sentence that named `AuditDecisionSinkLive.ts` as the file that constructs the breaker was false after plan 05, which moved the construction into `GuardedStoreCall.ts`. It now names `GuardedStoreCall.ts`, constructing it when the sink's layer is built. It is outside D-17's literal list of fixed declarations, which is code, and none of those declarations changed; no other header sentence changed.
