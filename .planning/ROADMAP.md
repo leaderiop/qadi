@@ -559,7 +559,7 @@ Order: the gates feed (109), the audit store call (110), the leaf judgement (111
 - [x] **Phase 109: The gates feed alone owns "what has been asked"** - The feed owns precedence, read state and cadence, so a dying diagnostics collector no longer blanks the Questions tab; `JoinSources`, `joinSourcesOf` and `QuestionsView.Unsampled` are deleted (ARCH-147, devtools; the one phase that changes what a user sees; the approved characterisation amendments change on purpose) (completed 2026-12-01)
 - [x] **Phase 110: One guarded store call for the audit sink** - A package-private module owns permit, deadline and probe bound with a closed `shed | failed | ok` result, held three times; the sink keeps only the order stage → write → commit and the probe-bound mismatch cannot be written (ARCH-148, audit) (completed 2026-12-02)
 - [x] **Phase 111: A leaf's judgement, stated once for both interpreters** - One judgement step returns a closed outcome with its undetermined bit carried by the type, and the `evaluate` and `toPredicate` leaf arms only translate it (ARCH-149, core; opens with a golden over every leaf tag and outcome) (completed 2026-12-02)
-- [ ] **Phase 112: The hydration planner returns seeds; it doesn't plant them** - `planHydration` takes no lookup and returns `[question, seed]` pairs beside its events, and `hydrateWith` is the one place that opens, holds and emits (ARCH-150, react; opens with a RED test)
+- [x] **Phase 112: The hydration planner returns seeds; it doesn't plant them** - `planHydration` takes no lookup and returns `[question, seed]` pairs beside its events, and `hydrateWith` is the one place that opens, holds and emits (ARCH-150, react; opens with a RED test) (completed 2026-12-02)
 - [ ] **Phase 113: One seed-admission rule, not two state machines** - The registry's subject history alone decides whose seed it is and the per-question state shrinks to "answered yet", or the phase closes as a recorded decision after re-checking ADR-QD-217's reset residual (ARCH-151, react; opens with a probe)
 - [ ] **Phase 114: The resource-scoped read, gathered into ScopedLeaf** - `ScopedLeaf.ts` owns the live read, the fixture judgement, the `Any`/`Resource` choice and the scope predicate for the three scoped ports, or the phase closes as a recorded rejection (ARCH-152, core; speculative)
 
@@ -715,7 +715,7 @@ Plans:
   4. ADR-QD-225 records the phase (or ADR-QD-206 is amended and 225 named unused in CCR-QD-505), and no new planner module is added (HSEED-04).
 
 **Planning notes**: Plan 1 is the RED test and the Stryker base of `HydrationEngine.ts`, `QadiAtoms.ts` and `SeededQuestion.ts`. Constraints that are findings: the planners and the three emitters are called only from the files `HYDRATION_SEAM_BUDGET` lists, and `[hydration-seam-calls]` reads each entry point's own body for both of its calls, so a moved call must keep both; `hydrateDecisions → atoms.hydrate → hydrateWith` is the hop that keeps the seed slot private (ADR-QD-039/080) and stays; the drop vocabulary is not merged (ADR-QD-152/183/206).
-**Plans**: 11/11 plans executed
+**Plans**: 11/11 plans complete
 
 Plans:
 - [x] 112-01 (W1): Record the phase base: the Stryker base of the three react files, coverage by counts, the surface, the structure counts and the base suites (no bench gate)
@@ -786,6 +786,6 @@ Phases execute in numeric order: 109 → 110 → 111 → 112 → 113 → 114
 | 109. The gates feed alone owns "what has been asked" | 12/12 | Complete    | 2026-12-01 |
 | 110. One guarded store call for the audit sink | 12/12 | Complete    | 2026-12-02 |
 | 111. A leaf's judgement, stated once for both interpreters | 13/13 | Complete    | 2026-12-02 |
-| 112. The hydration planner returns seeds; it doesn't plant them | 11/11 | In Progress | - |
+| 112. The hydration planner returns seeds; it doesn't plant them | 11/11 | Complete    | 2026-12-02 |
 | 113. One seed-admission rule, not two state machines | 0/TBD | Not started | - |
 | 114. The resource-scoped read, gathered into ScopedLeaf | 0/TBD | Not started | - |

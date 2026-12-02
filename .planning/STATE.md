@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.14
 milestone_name: Arch Wave 18
-current_phase: 112
-current_phase_name: The hydration planner returns seeds; it doesn't plant them
-status: executing
-stopped_at: Completed QD-112-11-PLAN.md
-last_updated: "2026-12-02T17:44:05.651Z"
+current_phase: 113
+current_phase_name: One seed-admission rule, not two state machines
+status: planning
+stopped_at: Phase QD-112 complete, ready to plan Phase 113
+last_updated: "2026-12-02T18:04:34.261Z"
 last_activity: 2026-12-02
-last_activity_desc: Phase QD-112 execution started
-state_head: 806122f6c74e3269bc12866ce21b45ee0290004c
+last_activity_desc: Phase QD-112 complete, transitioned to Phase 113
+state_head: f0c8211ce8495ea174a2c88e9570b0025cf65375
 progress:
   total_phases: 6
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 48
   completed_plans: 48
-  percent: 50
+  percent: 67
 ---
 
 # Project State
@@ -29,16 +29,16 @@ See: .planning/PROJECT.md (updated 2026-12-02)
 
 ## Current Position
 
-Phase: QD-112 (The hydration planner returns seeds; it doesn't plant them) — EXECUTING
-Plan: 11 of 11
-Status: Executing Phase QD-112
-Last activity: 2026-12-02 — Phase QD-112 execution started
+Phase: 113 — One seed-admission rule, not two state machines
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-02 — Phase QD-112 complete, transitioned to Phase 113
 
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 928
+- Total plans completed: 939
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -149,6 +149,7 @@ Last activity: 2026-12-02 — Phase QD-112 execution started
 | 109 | 12 | - | - |
 | QD-110 | 12 | - | - |
 | 111 | 13 | - | - |
+| QD-112 | 11 | - | - |
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -1874,7 +1875,7 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 ## Session Continuity
 
 Last session: 2026-12-02T17:44:05.580Z
-Stopped at: Completed QD-112-11-PLAN.md
+Stopped at: Phase QD-112 complete, ready to plan Phase 113
 Resume file: None
 
 ## Operator Next Steps

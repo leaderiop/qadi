@@ -30,10 +30,10 @@
 
 ### The hydration planner returns seeds; it doesn't plant them (Phase 112, ARCH-150, react)
 
-- [ ] **HSEED-01**: A test written on the phase base is RED there and green after: planning the same payload twice opens no book entry and holds no seed; only `hydrateWith` does.
-- [ ] **HSEED-02**: `planHydration` takes no lookup and returns the verified seeds as values (`[question, seed]` pairs) beside its events; `hydrateWith` is the one place that opens book entries, holds seeds and emits.
-- [ ] **HSEED-03**: `test/support/hydrationPlan.ts`'s recording lookup double is deleted and the plan tests assert seeds as values. `HYDRATION_SEAM_BUDGET` and its AGENTS.md table are unchanged (or changed together, in one commit, if the count moves).
-- [ ] **HSEED-04**: ADR-QD-225 records the phase (or ADR-QD-206 is amended and 225 named unused); no new planner module is added (ADR-QD-206 rejected one).
+- [x] **HSEED-01**: A test written on the phase base is RED there and green after: planning the same payload twice opens no book entry and holds no seed; only `hydrateWith` does.
+- [x] **HSEED-02**: `planHydration` takes no lookup and returns the verified seeds as values (`[question, seed]` pairs) beside its events; `hydrateWith` is the one place that opens book entries, holds seeds and emits.
+- [x] **HSEED-03**: `test/support/hydrationPlan.ts`'s recording lookup double is deleted and the plan tests assert seeds as values. `HYDRATION_SEAM_BUDGET` and its AGENTS.md table are unchanged (or changed together, in one commit, if the count moves).
+- [x] **HSEED-04**: ADR-QD-225 records the phase (or ADR-QD-206 is amended and 225 named unused); no new planner module is added (ADR-QD-206 rejected one).
 
 ### One seed-admission rule, not two state machines (Phase 113, ARCH-151, react)
 
@@ -101,10 +101,10 @@ Which phases cover which requirements. Each phase-specific requirement maps to e
 | LJUDG-02 | Phase 111 | Complete |
 | LJUDG-03 | Phase 111 | Complete |
 | LJUDG-04 | Phase 111 | Complete |
-| HSEED-01 | Phase 112 | Pending |
-| HSEED-02 | Phase 112 | Pending |
-| HSEED-03 | Phase 112 | Pending |
-| HSEED-04 | Phase 112 | Pending |
+| HSEED-01 | Phase 112 | Complete |
+| HSEED-02 | Phase 112 | Complete |
+| HSEED-03 | Phase 112 | Complete |
+| HSEED-04 | Phase 112 | Complete |
 | SADM-01 | Phase 113 | Pending |
 | SADM-02 | Phase 113 | Pending |
 | SADM-03 | Phase 113 | Pending |
