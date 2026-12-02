@@ -1,19 +1,19 @@
 ---
 gsd_state_version: "1.0"
 milestone: v1.14
-milestone_name: Arch Wave 18
 status: Awaiting next milestone
 stopped_at: Phase QD-114 complete — all phases complete
-last_updated: "2026-12-02T21:22:37.386Z"
+last_updated: "2026-12-02T21:31:50.651Z"
 last_activity: 2026-12-02
-last_activity_desc: Milestone v1.14 completed and archived
-state_head: 724dbca8219bf4a21da09d1320646560e7a40d81
+last_activity_desc: "Milestone v1.14 shipped as PR #174"
+state_head: 102cc0f79c50bfc8f0043855d2e5e1a1c86f1d92
 progress:
   total_phases: 6
   completed_phases: 6
   total_plans: 55
   completed_plans: 55
   percent: 100
+milestone_name: Arch Wave 18
 current_phase: 114
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-02)
 Phase: Milestone v1.14 complete
 Plan: —
 Status: Awaiting next milestone
-Last activity: 2026-12-02 — Milestone v1.14 completed and archived
+Last activity: 2026-12-02 -- Milestone v1.14 shipped as PR #174
 
 ## Performance Metrics
 
