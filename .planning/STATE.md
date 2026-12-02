@@ -5,16 +5,16 @@ milestone_name: Arch Wave 18
 current_phase: 111
 current_phase_name: A leaf's judgement, stated once for both interpreters
 status: executing
-stopped_at: Completed 111-05-PLAN.md
-last_updated: "2026-12-02T13:21:05.546Z"
+stopped_at: Completed 111-06-PLAN.md
+last_updated: "2026-12-02T13:28:05.184Z"
 last_activity: 2026-12-02
 last_activity_desc: Phase QD-110 complete, transitioned to Phase 111
-state_head: f37aae4ad47e339c2b5117be00b014c69728ad44
+state_head: e2474f5b1081c7970506ca6435ca9e2afd420ba2
 progress:
   total_phases: 6
   completed_phases: 2
   total_plans: 37
-  completed_plans: 29
+  completed_plans: 30
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-02)
 ## Current Position
 
 Phase: 111 (A leaf's judgement, stated once for both interpreters) — READY TO EXECUTE
-Plan: 6 of 13
+Plan: 7 of 13
 Status: Ready to execute
 Last activity: 2026-12-02 — Phase QD-110 complete, transitioned to Phase 111
 
@@ -962,6 +962,7 @@ Last activity: 2026-12-02 — Phase QD-110 complete, transitioned to Phase 111
 | Phase QD-111 P03 | 25min | 2 tasks | 2 files |
 | Phase QD-111 P04 | 25min | 2 tasks | 8 files |
 | Phase QD-111 P05 | 20min | 3 tasks | 7 files |
+| Phase QD-111 P06 | 25min | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -1725,6 +1726,7 @@ Last activity: 2026-12-02 — Phase QD-110 complete, transitioned to Phase 111
 - [Phase QD-111]: Plan 02: the golden pins each leaf's fold and the fold of not(leaf); the pair tells an established denial (False, True) from an undetermined one (False, False)
 - [Phase QD-111]: 111-03: the characterisation audit runs every rule on an unchanged file too, so a title or declaration it names that the base lacks fails; rule 1 prints one summary line for the untouched files
 - [Phase QD-111]: judgementOf, the generic cast-free accessor, is used (not the fallback); a leaf's denial is built only by LEAF_TRACE's Refused and Undetermined entries
+- [Phase QD-111]: 111-06: denyFor deleted in the first commit because an unused const fails typecheck; the deny family takes composite tags only
 
 ### Pending Todos
 
@@ -1835,8 +1837,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-02T13:21:05.447Z
-Stopped at: Completed 111-05-PLAN.md
+Last session: 2026-12-02T13:28:05.088Z
+Stopped at: Completed 111-06-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
