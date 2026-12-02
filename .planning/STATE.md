@@ -5,16 +5,16 @@ milestone_name: Arch Wave 18
 current_phase: 111
 current_phase_name: A leaf's judgement, stated once for both interpreters
 status: executing
-stopped_at: Completed 111-10-PLAN.md
-last_updated: "2026-12-02T14:24:30.955Z"
+stopped_at: Completed QD-111-11-PLAN.md
+last_updated: "2026-12-02T14:34:08.678Z"
 last_activity: 2026-12-02
 last_activity_desc: Phase QD-110 complete, transitioned to Phase 111
-state_head: dbb30231d046de0f7982e720fe35c151fe59e195
+state_head: a36d97d1d71a22b37b4a4b135414c9253161c1f6
 progress:
   total_phases: 6
   completed_phases: 2
   total_plans: 37
-  completed_plans: 34
+  completed_plans: 35
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-02)
 ## Current Position
 
 Phase: 111 (A leaf's judgement, stated once for both interpreters) — READY TO EXECUTE
-Plan: 11 of 13
+Plan: 12 of 13
 Status: Ready to execute
 Last activity: 2026-12-02 — Phase QD-110 complete, transitioned to Phase 111
 
@@ -967,6 +967,7 @@ Last activity: 2026-12-02 — Phase QD-110 complete, transitioned to Phase 111
 | Phase QD-111 P08 | 25min | 2 tasks | 4 files |
 | Phase QD-111 P09 | 30min | 2 tasks | 8 files |
 | Phase QD-111 P10 | 40min | 2 tasks | 9 files |
+| Phase QD-111 P11 | 25min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -1734,6 +1735,7 @@ Last activity: 2026-12-02 — Phase QD-110 complete, transitioned to Phase 111
 - [Phase QD-111]: Plan 07: the kept judgement-kind pins are positive only; each negative claim is evidenced by a reverted scratch, so NOT_CALLABLE_PIN_BUDGET did not move.
 - [Phase QD-111]: 111-08: a kind's translation is tested once on one any-scope leaf; the leaf's fields ride a twin because toPredicate refuses field-restricting policies; LeafVerdict.test.ts retired per OA-1
 - [Phase QD-111]: ADR-QD-224 accepted: a leaf's judgement is a closed Held/Refused/Undetermined union decided by the outcome's type, translated by tag-indexed tables; CCR-QD-504 opened in the ADR commit to keep the CCR register check green
+- [Phase QD-111]: Coverage compare judges each file on its uncovered count per measure, not the percentage: a covered branch leaving Walk.ts shrank the denominator with no coverage lost (decided autonomously by the orchestrator, 2026-12-02)
 
 ### Pending Todos
 
@@ -1844,8 +1846,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-02T14:24:30.886Z
-Stopped at: Completed 111-10-PLAN.md
+Last session: 2026-12-02T14:34:08.407Z
+Stopped at: Completed QD-111-11-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
