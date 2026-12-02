@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-185                                   |
-> | Revision       | 1.9                                            |
+> | Revision       | 1.10                                            |
 > | Effective Date | 2026-11-22                                     |
 > | Status         | Accepted — extends ADR-QD-168, amends ADR-QD-047, corrects ADR-QD-169; amended 2026-11-24 (sameFields is exported and applied by the feeds, and through them by the dock, ADR-QD-192); amended 2026-11-24 (the lens is the tenth store, and a store rather than a computed one, ADR-QD-193); amended 2026-11-24 (ADR-QD-194: the sightings rail is the fourth derived store); amended 2026-11-25 (ADR-QD-198: hydration is the eleventh store and the fifth derived store); amended 2026-11-27 (ADR-QD-205: the questions key is the join's input) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.9 (2026-11-27): note: the questions store's key is the join's input (ARCH-139, ADR-QD-205, CCR-QD-484)<br>1.8 (2026-11-25): amended by ADR-QD-198: hydration is the eleventh store and the fifth derived store (CCR-QD-477)<br>1.7 (2026-11-24): the link to BEH-QD-699 follows its new title (CCR-QD-473)<br>1.6 (2026-11-24): amended by ADR-QD-194 (CCR-QD-473)<br>1.5 (2026-11-24): amended by ADR-QD-193 (CCR-QD-472)<br>1.4 (2026-11-24): the amendment says the dock applies sameFields through its feeds (ADR-QD-192, CCR-QD-471)<br>1.3 (2026-11-24): amended by ADR-QD-192 (CCR-QD-471)<br>1.2 (2026-11-22): decision 7 states what a parent whose subscribe throws and a release that throws each do (CCR-QD-464)<br>1.1 (2026-11-22): correction — key equality is over own enumerable string-keyed fields, the finalizer is registered before the parents are subscribed, and the store-list test lists the model's members and is kept equal to BEH-QD-700 by review (CCR-QD-464)<br>1.0 (2026-11-22): new — the dock model's three computed stores are derived stores (ARCH-119, CCR-QD-464) |
+> | Change History | 1.10 (2026-12-02): note: the questions join's deleted names (JoinSources, joinSourcesOf, QuestionsView.Unsampled) per ADR-QD-222<br>1.9 (2026-11-27): note: the questions store's key is the join's input (ARCH-139, ADR-QD-205, CCR-QD-484)<br>1.8 (2026-11-25): amended by ADR-QD-198: hydration is the eleventh store and the fifth derived store (CCR-QD-477)<br>1.7 (2026-11-24): the link to BEH-QD-699 follows its new title (CCR-QD-473)<br>1.6 (2026-11-24): amended by ADR-QD-194 (CCR-QD-473)<br>1.5 (2026-11-24): amended by ADR-QD-193 (CCR-QD-472)<br>1.4 (2026-11-24): the amendment says the dock applies sameFields through its feeds (ADR-QD-192, CCR-QD-471)<br>1.3 (2026-11-24): amended by ADR-QD-192 (CCR-QD-471)<br>1.2 (2026-11-22): decision 7 states what a parent whose subscribe throws and a release that throws each do (CCR-QD-464)<br>1.1 (2026-11-22): correction — key equality is over own enumerable string-keyed fields, the finalizer is registered before the parents are subscribed, and the store-list test lists the model's members and is kept equal to BEH-QD-700 by review (CCR-QD-464)<br>1.0 (2026-11-22): new — the dock model's three computed stores are derived stores (ARCH-119, CCR-QD-464) |
 
 ---
 
@@ -96,6 +96,10 @@ sentence in each, and the ordinals drifted from one another.
 > `joinSourcesOf` over the gates feed's snapshot, the supplied reading's questions and `isUnsampled` of the shown status; the
 > dock model declares no `JoinKey`. The parents, the compute and the build order are as written
 > ([ADR-QD-205](./205-the-gates-join-reads-the-feeds-closed-unions.md)).
+>
+> **Note (2026-12-02, ADR-QD-222).** `JoinSources` and `joinSourcesOf` are deleted: the `questions` store's key is the gates
+> feed's snapshot, which is the join's whole input; a supplied list's precedence over the thunk is the feed's. The parents, the
+> compute and the build order still stand as written ([ADR-QD-205's 2026-12-01 amendment](./205-the-gates-join-reads-the-feeds-closed-unions.md)).
 
 10. **The store count is stated once, in
     [BEH-QD-700](../behaviors/28-devtools-screens.md#beh-qd-700-the-dock-models-stores-are-listed-once)**,
