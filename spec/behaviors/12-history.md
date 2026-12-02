@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-12                                    |
-> | Revision       | 1.8                                            |
+> | Revision       | 1.9                                            |
 > | Effective Date | 2026-07-26                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.8 (2026-11-27): BEH-QD-091 and BEH-QD-094: not(hasActed(e)) refuses under an unwired port as hasActed(e) and hasNotActed(e) do (ADR-QD-215, CCR-QD-494)<br>1.7 (2026-11-27): BEH-QD-092 — a leaf scope outside the union is read as Resource by every reader (ADR-QD-213, CCR-QD-492)<br>1.6 (2026-11-23): BEH-QD-093: a member is absent when the request's value is unreadable or not admitted by its schema (code review iteration 2 IN-02, ADR-QD-189, CCR-QD-468)<br>1.5 (2026-11-23): BEH-QD-093: the event is absent whenever its schema refuses the value, and the cause is the store's own when the key admits it (code review WR-02, ADR-QD-189, CCR-QD-468)<br>1.4 (2026-11-23): BEH-QD-093: a row that cannot be read fails typed, and its pinning rows (code review WR-01, ADR-QD-189, CCR-QD-468)<br>1.3 (2026-11-23): BEH-QD-093: the event is optional, and the fixture fails a row or request the key refuses (ARCH-123, ADR-QD-189, CCR-QD-468)<br>1.2 (2026-11-18): BEH-QD-607 (ARCH-101, CCR-QD-445)<br>1.1 (2026-11-10): BEH-QD-092 — HasSignature reads "Any" narrower than history does: signatures on file subject-wide, and a discharge on a resource without a string id is refused (ARCH-59, ADR-QD-117, CCR-QD-395)<br>1.0 (2026-07-26): Initial release (CCR-QD-016) |
+> | Change History | 1.9 (2026-12-02): BEH-QD-607 restated for the leaf judgement (ARCH-149, CCR-QD-504)<br>1.8 (2026-11-27): BEH-QD-091 and BEH-QD-094: not(hasActed(e)) refuses under an unwired port as hasActed(e) and hasNotActed(e) do (ADR-QD-215, CCR-QD-494)<br>1.7 (2026-11-27): BEH-QD-092 — a leaf scope outside the union is read as Resource by every reader (ADR-QD-213, CCR-QD-492)<br>1.6 (2026-11-23): BEH-QD-093: a member is absent when the request's value is unreadable or not admitted by its schema (code review iteration 2 IN-02, ADR-QD-189, CCR-QD-468)<br>1.5 (2026-11-23): BEH-QD-093: the event is absent whenever its schema refuses the value, and the cause is the store's own when the key admits it (code review WR-02, ADR-QD-189, CCR-QD-468)<br>1.4 (2026-11-23): BEH-QD-093: a row that cannot be read fails typed, and its pinning rows (code review WR-01, ADR-QD-189, CCR-QD-468)<br>1.3 (2026-11-23): BEH-QD-093: the event is optional, and the fixture fails a row or request the key refuses (ARCH-123, ADR-QD-189, CCR-QD-468)<br>1.2 (2026-11-18): BEH-QD-607 (ARCH-101, CCR-QD-445)<br>1.1 (2026-11-10): BEH-QD-092 — HasSignature reads "Any" narrower than history does: signatures on file subject-wide, and a discharge on a resource without a string id is refused (ARCH-59, ADR-QD-117, CCR-QD-395)<br>1.0 (2026-07-26): Initial release (CCR-QD-016) |
 
 _Previous: [11 — Obligations](./11-obligations.md)_
 
@@ -210,8 +210,13 @@ REQUIREMENT: The wanted answer and the `Unknown` branch of an acted leaf MUST be
 
 `HasActed` wants `"Acted"` and `HasNotActed` wants `"NotActed"`; `Unknown` is neither, so an unwired port can never
 read as an allow under negation, which is why the port is three-valued (ADR-QD-020). Before ARCH-101 the polarity map
-and the comparison were written in `Walk.ts` and again in `Predicate.ts`. Pinned by `LeafVerdict.test.ts` and
-`LeafNeeds.test.ts`, and by the existing evaluate and `toPredicate` agreement for `scope: "Any"`.
+and the comparison were written in `Walk.ts` and again in `Predicate.ts`. Pinned by
+`LeafJudgement.characterisation.test.ts` (both polarities, each answer, both scopes) and `LeafNeeds.test.ts` (the six
+acted cells of the judgement-step matrix), and by the existing evaluate and `toPredicate` agreement for `scope: "Any"`.
+
+> **Note (2026-12-02, CCR-QD-504).** The acted rows answer a judgement (BEH-QD-858): `Unknown` is `Undetermined` for both
+> polarities, so both `evaluate` and `toPredicate` read it as open and not as an established refusal. The rows' outcomes
+> and the comparison are as stated above. The retired `LeafVerdict.test.ts` is replaced by the golden and the matrix.
 
 ## BEH-QD-094: Chinese Wall needs nothing further
 
