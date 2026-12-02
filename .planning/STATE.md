@@ -5,16 +5,16 @@ milestone_name: Arch Wave 18
 current_phase: 112
 current_phase_name: The hydration planner returns seeds; it doesn't plant them
 status: executing
-stopped_at: Completed 112-03-PLAN.md
-last_updated: "2026-12-02T16:52:14.411Z"
+stopped_at: Completed 112-04-PLAN.md
+last_updated: "2026-12-02T16:55:40.776Z"
 last_activity: 2026-12-02
 last_activity_desc: Phase QD-112 execution started
-state_head: 5fbc0067a192bbec4a1926d4ceddcfa95f83e399
+state_head: 9d66e80f19efb11904ed17b19d6d3660301bfda6
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 48
-  completed_plans: 40
+  completed_plans: 41
   percent: 50
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-02)
 ## Current Position
 
 Phase: QD-112 (The hydration planner returns seeds; it doesn't plant them) — EXECUTING
-Plan: 4 of 11
+Plan: 5 of 11
 Status: Executing Phase QD-112
 Last activity: 2026-12-02 — Phase QD-112 execution started
 
@@ -974,6 +974,7 @@ Last activity: 2026-12-02 — Phase QD-112 execution started
 | Phase QD-112 P01 | 12min | 3 tasks | 6 files |
 | Phase QD-112 P02 | 10min | 2 tasks | 2 files |
 | Phase QD-112 P03 | 25min | 2 tasks | 2 files |
+| Phase QD-112 P04 | 20min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -1747,6 +1748,7 @@ Last activity: 2026-12-02 — Phase QD-112 execution started
 - [Phase QD-112]: 112-01: no static credit and no re-baseline; coverage judged on uncovered counts, fixed before any edit
 - [Phase QD-112]: 112-02: fourth RED-file test is titled for what it checks (hydrateDecisions opens each verified entry's question), not 'only hydrateWith opens', since atoms.decision also opens questions
 - [Phase QD-112]: 112-03: the characterisation audit compares bytes (only wholly empty lines are left out) and collapses each admitted region to one marker; R6's planHydration( check applies once seedsOf has moved
+- [Phase QD-112]: 112-04: planHydration returns PlannedSeed pairs and takes no lookup; hydrateWith holds them in plan order before it emits; no pinned literal moved
 
 ### Pending Todos
 
@@ -1858,8 +1860,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-02T16:52:14.216Z
-Stopped at: Completed 112-03-PLAN.md
+Last session: 2026-12-02T16:55:40.707Z
+Stopped at: Completed 112-04-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
