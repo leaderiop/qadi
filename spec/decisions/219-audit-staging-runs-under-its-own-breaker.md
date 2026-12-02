@@ -5,12 +5,12 @@
 > | Property       | Value                                                                              |
 > | -------------- | ---------------------------------------------------------------------------------- |
 > | Document ID    | QADI-ADR-219                                                                       |
-> | Revision       | 1.3                                                                                |
+> | Revision       | 1.4                                                                                |
 > | Effective Date | 2026-11-28                                                                         |
 > | Status         | Accepted — amends ADR-QD-056, ADR-QD-126, ADR-QD-158, ADR-QD-159 and ADR-QD-161; amended 2026-11-29 (CCR-QD-499) |
 > | Author         | Qadi Engineering                                                                   |
 > | Classification | Architecture Decision Record                                                       |
-> | Change History | 1.3 (2026-11-29): CCR-QD-499 completed again: the close re-taken after three breakers<br>1.2 (2026-11-29): amended: three breakers, the commit after the trail permit (CCR-QD-499)<br>1.1 (2026-11-29): CCR-QD-499 completed: the close measured<br>1.0 (2026-11-28): accepted (CCR-QD-499)                                            |
+> | Change History | 1.4 (2026-12-02): amended: one binding in each guarded call, the commit after the trail permit by construction (ADR-QD-223, CCR-QD-503)<br>1.3 (2026-11-29): CCR-QD-499 completed again: the close re-taken after three breakers<br>1.2 (2026-11-29): amended: three breakers, the commit after the trail permit (CCR-QD-499)<br>1.1 (2026-11-29): CCR-QD-499 completed: the close measured<br>1.0 (2026-11-28): accepted (CCR-QD-499)                                            |
 
 ---
 
@@ -203,3 +203,11 @@ Places are in `node_modules/effect/src`, as above.
 - [BEH-QD-251](../behaviors/33-audit-pipeline.md#beh-qd-251-a-tripped-circuit-breaker-skips-the-write-not-the-stage-and-its-transitions-are-atomic-under-concurrency)
 - [INV-QD-052](../invariants.md#inv-qd-052-once-a-circuit-breaker-trips-write-is-never-attempted-again-until-reset)
 - [INV-QD-335](../invariants.md#inv-qd-335-a-circuit-breakers-generation-increments-exactly-when-its-status-changes)
+
+## Amendment (2026-12-02, ADR-QD-223, CCR-QD-503)
+
+**One binding in each guarded call.** Item 5's "one binding in the sink that both `makeCircuitBreaker` calls read", and the
+amendment's reading of it as three breakers, now read one binding in each guarded call, its own deadline: the three breakers
+are three guarded calls (`GuardedStoreCall.ts`), each permit one store call. The commit after the trail permit holds by
+construction, because the trail's guarded call answers after its permit is released, so the `Effect.flatten` "rest of the
+record" shape the amendment introduced is gone. See [ADR-QD-223](./223-one-guarded-store-call-for-the-audit-sink.md).
