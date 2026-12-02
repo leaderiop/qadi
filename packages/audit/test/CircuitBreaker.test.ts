@@ -279,6 +279,19 @@ describe("CircuitBreaker — threshold boundary, scripted rather than generated"
       assert.strictEqual(yield* permitOf(breaker), "refused", "open, before resetTimeoutMs");
     }));
 
+  it.effect("a refused permit is never annotated as a probe, however the refusal came about", () =>
+    Effect.gen(function* () {
+      const breaker = yield* makeCircuitBreaker(OPTIONS);
+      yield* trip(breaker);
+      const annotated = yield* breaker.withPermit((permit) =>
+        Effect.map(Effect.currentSpan, (span) => ({
+          permit: permit._tag,
+          probe: span.attributes.get("qadi.audit.probe"),
+        })),
+      );
+      assert.deepStrictEqual(annotated, { permit: "Refused", probe: false });
+    }));
+
   it.effect("withPermit releases an unsettled probe when use is interrupted anywhere", () =>
     Effect.gen(function* () {
       const breaker = yield* makeCircuitBreaker(OPTIONS);
