@@ -225,6 +225,11 @@ The code was read at HEAD `d6bc6c0d`, after Phase 110's completion on `arch-wave
 
 ## Owner approvals needed (orchestrator asks once)
 
+**Owner answers, recorded 2026-12-02 (asked once by the orchestrator through AskUserQuestion):**
+
+- **OA-1, 2026-12-02:** "Move them (Recommended)". Approved: `LeafVerdict.test.ts` is retired, and its 15 tests move into the golden with the same expected values. D-20's fallback is not taken.
+- **OA-2, 2026-12-02:** "Change the form (Recommended)". Approved: one table. The `LEAF_VERDICTS` and `LEAF_UNDETERMINED` describes and the two `LeafNeeds.tst.ts` row-type pins expect the judgement wrapping the same outcome. D-08's fallback (`LEAF_JUDGES`) is not taken.
+
 These are not decided here. Each changes what an existing characterisation or RED-era test holds. The planner plans the stated fallback unless the owner's approval is recorded before planning.
 
 - **OA-1: retire `packages/core/test/LeafVerdict.test.ts`, ADR-QD-167's base characterisation (D-20).** Recommended answer: **approve ("Retire it; the golden holds every cell").**
