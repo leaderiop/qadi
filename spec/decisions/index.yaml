@@ -726,3 +726,7 @@ entries:
     file: "224-a-leafs-judgement-is-stated-once-for-both-interpreters.md"
     title: "A leaf's judgement is stated once for both interpreters"
     status: "Accepted — amends ADR-QD-163, ADR-QD-167, ADR-QD-210, ADR-QD-214 and ADR-QD-215"
+  - id: "ADR-QD-225"
+    file: "225-the-hydration-planner-returns-seeds-it-does-not-plant-them.md"
+    title: "The hydration planner returns seeds; it does not plant them"
+    status: "Accepted — amends ADR-QD-206, ADR-QD-149, ADR-QD-212, ADR-QD-039 and ADR-QD-078"
