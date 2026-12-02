@@ -416,6 +416,14 @@ The orchestrator should ask all three once, together, after Plan 1 records a RED
 </decisions>
 
 <code_context>
+### Owner answers (2026-12-02)
+
+The orchestrator asked once, on 2026-12-02, before planning. All three are conditional: they apply only if the probe says the two records are redundant (Branch R). If the probe says the records are not redundant (Branch N), they go unused.
+
+- **OA-1: "Approve (Recommended)".** The 31 rows of "stepSeed, one row per cell" move into an `admitSeed` table with a record column. Every `announce` value is kept. `Unclaimed` and `Held` become `Open`.
+- **OA-2: "Approve (Recommended)".** "Once Spent, every later step is Spent and never announces" is re-run over `admitSeed`, starting from `Open|Spent`.
+- **OA-3: "Approve (Recommended)".** The 10 rows of "stepSeedIn, the record before the table" are deleted. Their cases move into the admission table, with every `announce` value unchanged.
+
 ## Existing Code Insights
 
 ### Reusable Assets
