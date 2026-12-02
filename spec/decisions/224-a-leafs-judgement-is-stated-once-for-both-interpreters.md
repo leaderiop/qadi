@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-224                                                       |
-> | Revision       | 1.1                                                                |
+> | Revision       | 1.2                                                                |
 > | Effective Date | 2026-12-02                                                         |
 > | Status         | Accepted — amends ADR-QD-163, ADR-QD-167, ADR-QD-210, ADR-QD-214 and ADR-QD-215 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.1 (2026-12-02): the close's mutation, coverage, surface and bench (CCR-QD-504)<br>1.0 (2026-12-02): accepted (ARCH-149, CCR-QD-504)                  |
+> | Change History | 1.2 (2026-12-02): a dated note: HasResourceAttribute's column fold is outside the one judgement step in toPredicate (code review finding IN-04, CCR-QD-504)<br>1.1 (2026-12-02): the close's mutation, coverage, surface and bench (CCR-QD-504)<br>1.0 (2026-12-02): accepted (ARCH-149, CCR-QD-504)                  |
 
 ---
 
@@ -223,6 +223,14 @@ rule and this record does not hide: the A/A base run on the unchanged tree showe
 
 The re-measure [ADR-QD-163](./163-what-a-leaf-needs-from-the-request-is-stated-once.md)'s Consequences asks of a change to the leaf arms is
 this bench; ADR-QD-163 carries the amendment that says so.
+
+> **Note (2026-12-02, code review, finding IN-04).** Decisions 5 and 6 and the Context say both interpreters translate one judgement
+> step, and that no leaf can drop the mark. That holds for every leaf in `evaluate` and for nine of the ten in `toPredicate`. The
+> tenth, `HasResourceAttribute`, is the column arm decision 6 leaves untouched: `toPredicate` folds it through `columnJudged`
+> (`Predicate.ts`), a per-row formula that mirrors `Compare.ts`'s verdicts and neither reads `judgementOf` nor goes through
+> `LEAF_JUDGED`. The compiler therefore does not hold that fold in step with `evaluate`; the golden rows
+> `HasResourceAttribute/ReferenceAbsent`, `/Incomparable` and `/ValueAbsent` in `LeafJudgement.characterisation.test.ts` do. The
+> decision is unchanged; this records the exception its wording left implicit.
 
 ## Related
 
