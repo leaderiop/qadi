@@ -10,13 +10,17 @@
  */
 import { expect, test } from "tstyche";
 import type { ActedOutcome, ActedResult } from "../src/DecisionHistory.ts";
-import { LEAF_NEEDS, LEAF_VERDICTS, judgementOf } from "../src/LeafNeeds.ts";
+import { LEAF_JUDGEMENTS, LEAF_NEEDS, LEAF_VERDICTS, judgementOf } from "../src/LeafNeeds.ts";
 import type {
+  BinaryOutcome,
   LeafJudgement,
+  LeafJudgements,
   LeafNeedOf,
   LeafNeedOfVariant,
   LeafVerdictOf,
   LeafVerdicts,
+  RefusedJudgement,
+  UndeterminedJudgement,
 } from "../src/LeafNeeds.ts";
 import type { Matcher, Verdict } from "../src/Matcher.ts";
 
@@ -135,4 +139,18 @@ test("a record missing a row is refused, and the record is one", () => {
   // Exactly `LeafVerdicts`, not a narrower inferred type: the acted rows carry no private row type.
   expect<typeof LEAF_VERDICTS>().type.toBe<LeafVerdicts>();
   expect<(typeof LEAF_VERDICTS)["HasActed"]>().type.toBe<LeafVerdictOf<"HasActed">>();
+});
+
+test("a judgement's kind is decided by its outcome's type", () => {
+  // An answer, not a gap: a missing value and an empty history say the rule does not apply.
+  expect<LeafJudgement<"ValueAbsent">>().type.toBe<RefusedJudgement<"ValueAbsent">>();
+  expect<LeafJudgement<"NoneOnFile">>().type.toBe<RefusedJudgement<"NoneOnFile">>();
+  expect<LeafJudgement<"NotHeld">>().type.toBe<RefusedJudgement<"NotHeld">>();
+  // A gap, not an answer: an absent reference and an unconfirmed relationship or history.
+  expect<LeafJudgement<"ReferenceAbsent">>().type.toBe<UndeterminedJudgement<"ReferenceAbsent">>();
+  expect<LeafJudgement<"Unknown">>().type.toBe<UndeterminedJudgement<"Unknown">>();
+  // A binary leaf cannot be marked undetermined.
+  expect<Extract<LeafJudgement<BinaryOutcome>, { readonly _tag: "Undetermined" }>>().type.toBe<never>();
+  // The table holds exactly one judgement of its own kind per outcome.
+  expect<typeof LEAF_JUDGEMENTS>().type.toBe<LeafJudgements>();
 });
