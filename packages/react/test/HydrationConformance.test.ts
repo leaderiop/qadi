@@ -49,6 +49,7 @@ import {
 import type { HydrationDropReason, Policy } from "@qadi/core";
 import * as Context from "effect/Context";
 import * as Layer from "effect/Layer";
+import * as MutableHashMap from "effect/MutableHashMap";
 import * as Record from "effect/Record";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { currentDecision, outcomeOf } from "../src/DecisionOutcome.ts";
@@ -405,11 +406,19 @@ const projected = (question: AskedQuestion) => ({
  * the seed a registry that holds every pair serves.
  */
 const lastSeedPerQuestion = (plan: HydrationPlan) => {
-  const last = new Map<string, { question: AskedQuestion; evaluationId: string }>();
+  // Keyed the way the question book keys: structurally, on the whole policy and the resource.
+  const last = MutableHashMap.empty<
+    { readonly policy: Policy; readonly resource: AskedQuestion["resource"] },
+    { question: AskedQuestion; evaluationId: string }
+  >();
   for (const [question, seed] of plan.seeds) {
-    last.set(JSON.stringify(projected(question)), { question, evaluationId: seed.evaluationId });
+    MutableHashMap.set(
+      last,
+      { policy: question.policy, resource: question.resource },
+      { question, evaluationId: seed.evaluationId },
+    );
   }
-  return [...last.values()];
+  return [...MutableHashMap.values(last)];
 };
 
 /**
