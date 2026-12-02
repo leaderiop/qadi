@@ -730,3 +730,7 @@ entries:
     file: "225-the-hydration-planner-returns-seeds-it-does-not-plant-them.md"
     title: "The hydration planner returns seeds; it does not plant them"
     status: "Accepted — amends ADR-QD-206, ADR-QD-149, ADR-QD-212, ADR-QD-039 and ADR-QD-078"
+  - id: "ADR-QD-226"
+    file: "226-the-seeds-standing-and-the-registrys-subject-record-stay-two.md"
+    title: "The seed's standing and the registry's subject record stay two"
+    status: "Accepted — re-checks ADR-QD-217(c)"
