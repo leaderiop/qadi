@@ -678,10 +678,10 @@ Plans:
   4. The leaf matrix is tested once against the judgement step, not twice through each interpreter; ADR-QD-224 records the phase, and the INV/BEH entries naming the per-arm order move with it (LJUDG-04).
 
 **Planning notes**: Plan 1 is the golden, green on the base, and the Stryker base of `Walk.ts`, `Predicate.ts`, `LeafNeeds.ts` and `PortAccess.ts`. Constraints that are findings: `evaluateNode` and the two matcher switches are the budgeted three (`SWITCH_BUDGET`), and the three untraced composite functions are the budgeted `Effect.fnUntraced` (`UNTRACED_BUDGET`); neither count moves. The absence check keeps its own place; the judgement step does not read it.
-**Plans**: 13 plans
+**Plans**: 1/13 plans executed
 
 Plans:
-- [ ] 111-01 (W1): Record the phase base: the Stryker base of the five leaf-path files with the static credit, the coverage and surface bases, the base suites, and the bench gate fixed before any timing with its A/A run
+- [x] 111-01 (W1): Record the phase base: the Stryker base of the five leaf-path files with the static credit, the coverage and surface bases, the base suites, and the bench gate fixed before any timing with its A/A run
 - [ ] 111-02 (W2): The golden on the base: every leaf tag and outcome through `evaluate` (decision, sentence, mark) and `toPredicate` (fold and negated fold), five discriminations, and the mapping of the old leaf matrix (owner-approved, 2026-12-02)
 - [ ] 111-03 (W3): The characterisation audit, each rule seen failing
 - [ ] 111-04 (W4): Tracer: the judgement type, its constant table and accessor, and the acted leaves through `LEAF_TRACE` and `LEAF_JUDGED` end to end
@@ -772,7 +772,7 @@ Phases execute in numeric order: 109 → 110 → 111 → 112 → 113 → 114
 |-------|----------------|--------|-----------|
 | 109. The gates feed alone owns "what has been asked" | 12/12 | Complete    | 2026-12-01 |
 | 110. One guarded store call for the audit sink | 12/12 | Complete    | 2026-12-02 |
-| 111. A leaf's judgement, stated once for both interpreters | 0/TBD | Not started | - |
+| 111. A leaf's judgement, stated once for both interpreters | 1/13 | In Progress | - |
 | 112. The hydration planner returns seeds; it doesn't plant them | 0/TBD | Not started | - |
 | 113. One seed-admission rule, not two state machines | 0/TBD | Not started | - |
 | 114. The resource-scoped read, gathered into ScopedLeaf | 0/TBD | Not started | - |
