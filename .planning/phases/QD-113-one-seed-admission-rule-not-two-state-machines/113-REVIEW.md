@@ -1,6 +1,6 @@
 ---
 phase: QD-113-one-seed-admission-rule-not-two-state-machines
-reviewed: 2026-12-02T20:45:00Z
+reviewed: 2026-12-02T21:30:00Z
 depth: standard
 files_reviewed: 8
 files_reviewed_list:
@@ -14,14 +14,14 @@ files_reviewed_list:
   - spec/decisions/index.yaml
 findings:
   critical: 0
-  warning: 6
+  warning: 2
   info: 2
-  total: 8
+  total: 4
   necessity: 0
 status: issues_found
 ---
 
-# Phase 113: Code Review Report
+# Phase 113: Code Review Report (iteration 2)
 
 **Reviewed:** 2026-12-02
 **Depth:** standard
@@ -30,154 +30,73 @@ status: issues_found
 
 ## Summary
 
-The probe is sound as evidence for the verdict it reached. I re-ran it (38 passed). I checked the two surviving disagreements against
-`SeededQuestion.ts`, `SeedStanding.ts` and `SubjectAtom.ts`, and the base does behave as recorded.
+All eight iteration-1 fixes are correct and complete. The four remaining findings are new, and none touches the verdict.
 
-- **P-13:** the first read sees subject `x` and seed `X`, so `open` returns `Held`. The reset leaves the record `One x` (the subject
-  atom's build folds `(undefined, undefined)`, a no-op). The second read has `subjectId === undefined` and standing `Held`, so
-  `open("Held")` returns `spentSilently`. The model folds `One x` with `undefined`, which does not spend a seed for `x`.
-- **P-20:** the record is `None` because a node with two initial entries is not built. The standing is `Held` from the first read.
-  The same path then spends the seed.
+**What I ran and read**
+- The probe: 38 passed. `git diff 92e75ba0 -- packages/react/src` is empty, and `git status --porcelain -- packages spec` is clean.
+- `node scripts/check-house-style.mjs`: 684 files clean. `node scripts/spec-revise.mjs --check`: every revision matches.
+- A scratch copy of the test file with the model's spend branch set to `false` (deleted afterwards). It fails with 19 entries: the 2 disagreeing reads, 16 spends the model missed, and the announcement difference on "an answer for another subject ...". That matches ADR-QD-226's corrected 19/sixteen. The 20/seventeen figure is the pre-correction state.
+- The 78 observations: summing the `expected` arrays gives 37 rows and 78 reads.
 
-`admitModel` matches D-09 line for line, in order. `disagreeing` is computed per D-10 (first differing observation, with its
-index and inputs). No observation serves a seed to a defined subject other than the seed's own, which I checked against the 78
-observations in `113-PROBE.md`.
+**Checks the caller asked for**
 
-**The harness correction is legitimate and cannot hide a real step.**
-- `live()` is the first statement of `read`, so every step of the base is preceded by a build count.
-- A read with an unchanged per-question count therefore had no build in any registry. The base took no step, and a merged rule would
-  take none either.
-- A per-question count can only over-replay. In the two-registry scenarios (P-31, P-36) a rebuild in the other registry makes a
-  read count as rebuilt, and its inputs are unchanged, so no entry follows.
-- The fix removes P-26 #1 and P-32 #1. It could only move the verdict from N toward R, and P-13 and P-20 stay, so it did not move it.
-- P-32 #1 is the one removed read that is informative: the record says `Changed` while a seed is still served to subject `x`. The
-  probe notes it and it is not a cross-subject serve.
-
-No BLOCKER. The defects are in what some rows and titles claim, and in four statements in the spec that the test file or the base
-does not support.
+- **WR-01, the P-27 harness change: consistent, and nothing else moved.**
+  - The write of `x` rebuilt the mounted reader before `give`, so that build saw no seed. The read after `give` has `rebuilt: true` because of that earlier build, and `seededFor` must be `undefined`.
+  - The model is then stepped with `(Changed, x, -, false)`. It stays `Open`, serves "none" and announces nothing, as the base does.
+  - A read that rebuilt nothing is still skipped at `:883`. P-24 #2, P-25 #1 and P-26 #1 take that path.
+  - `collisions` cannot change. A collision needs two different outputs on one tuple, and an observation with `seededFor` undefined can never serve a seed. `disagreeing` cannot change: both of its rows and the replay rule are untouched.
+  - I found no other row that passes a `seededFor` the build did not see after a rebuild. Every `give` followed by a rebuilding read (P-13, P-16, P-17, P-23 to P-37) is followed by a `mount` or a `set` after the grant.
+- **WR-03, the `it.live`/`it.effect` split: sound.** The four `live: true` rows are exactly the four that use `Effect.gen` with `yield*`: P-02 with `Effect.sleep`, and P-08, P-09 and P-10 with `unobserved`. The other 33 are `Effect.sync` with no sleep. The metric reads (`rechecks`) pass under `it.effect`. The verdict test replays the four live rows, so it is correctly `it.live`.
+- **WR-04, WR-05, WR-06, IN-01 and IN-02: the wording matches the observations.**
+  - WR-04: the rows on `(One x, -, x, false)` are P-14, P-28 and P-30 (both reads).
+  - WR-05: P-13 and P-20 spend. P-30 serves after the reset, because B's subject atom is never written and its standing never reaches `Held`. The standing reaches `Held` only through a build that saw the seed and its own subject.
+  - WR-06: the `Open | Spent` argument is sound. Every colliding observation is a first read, or follows a read that served the seed (P-13 #1, P-20 #1, P-30 #1). So the model's state is `Open` on all of them, and an absorbing `Spent` cannot have served the earlier read.
 
 ## Warnings
 
-### WR-01: three rows pin a stale cached read under a title that names a rule, and one replays the model on an input the build never saw
+### WR-01: the test header and `113-PROBE.md` still say the model is replayed over every observation; the harness now skips the reads that rebuilt nothing
 
-**File:** `packages/react/test/SeedRecordAgreement.test.ts:612-627` (P-24), `:628-641` (P-25), `:656-670` (P-27)
+**File:** `packages/react/test/SeedRecordAgreement.test.ts:11-19` (also `:883`; `113-PROBE.md`, section "Limits")
 
-**Issue:** `give(...)` writes the grant atom, which `seededIn` reads through `getNodes` without subscribing. Nothing rebuilds the
-reading atom, so the read after `give` returns the previous build's value. `113-PROBE.md` already records this: P-24 #2, P-25 #1 and
-P-26 #1 are "not replayed (no build)". The literals are correct as characterisation, but the titles name rules the rows cannot test.
-- **P-25**, "a second seed for an answered subject is not announced again", expects `["Deny", 1], ["Deny", 1]`. The second read cannot
-  announce whatever the rule is, because no step runs. If `Spent` stopped absorbing, the row would still pass. The same holds for P-24
-  ("is spent") and P-27 ("is spent").
-- **P-27** goes further. `registry.set(set.atom, x)` rebuilds the mounted reader, with no grant yet. `give` then arrives after that
-  build. `seen(X)` at `:668` counts as rebuilt, so `replay` hands the model `seededFor = X` for a build whose `seeded` was
-  `undefined`. This is the same class of harness error the first-run fix removed for P-26 and P-32. It agrees only because both
-  outputs are "none". The model fed the true input also gives "none".
+**Issue:**
+- The header says "`admitModel`, replayed over every observation of every scenario". It also says "the model is stepped once per observation, not once per build of the atom".
+- Since the harness fix, `replay` returns `[]` at `:883` for every observation with `rebuilt === false`. So the model is stepped once per observation that followed a rebuild, and not at the others.
+- This is the same file-level description the harness fix was meant to make accurate. A reader judging how sound "disagreement is sound, agreement holds over these scenarios only" is would take the header to mean every one of the 78 reads was replayed.
+- Concrete scenario: a reader checks "stepped once per observation" against ADR-QD-226 ("a read after which the count has not moved ... is not replayed") and finds a contradiction between the two sources.
+- The probe's Limits section repeats the stale sentence.
+- The harness fix is in the file, so only the header's description of it is wrong.
 
-The verdict is unaffected, but ADR-QD-226 and the traceability row present the 37 rows as pinning "what the base reads".
+**Fix:** Add one sentence to the header, after "not once per build of the atom": "A read after which the reading atom was not rebuilt answers from the previous build, so the base took no step and nothing is replayed." Change "replayed over every observation of every scenario" to "replayed over every observation that followed a build". Make the same edit in the probe's Limits paragraph.
 
-**Fix:** Make each of these rows force a build after the grant, then read. For example, after `give`, write the subject again with a
-fresh object that has the same or another id, or remount after `unobserved`. Alternatively retitle P-24, P-25 and P-27 as P-23 and
-P-26 are titled ("... is not read before the next build"), so the title claims only the stale read. Pass the `seededFor` the build
-saw: `watch` should record the grant's subject from `seededIn` at build time rather than take it from the test.
+### WR-02: the cross-subject count is checked against a hand-typed id, not against the seed that was served, so ADR-QD-226's "a test and not a tally" overstates it
 
-### WR-02: the verdict test's title states the opposite of what it asserts
+**File:** `packages/react/test/SeedRecordAgreement.test.ts:927-932`; `spec/decisions/226-...md:35-36`
 
-**File:** `packages/react/test/SeedRecordAgreement.test.ts:913`
+**Issue:**
+- `servedToAnother` counts reads where `out` starts with `seed ` and `subjectId !== seededFor`. `seededFor` is the id the test typed into `seen(...)`. It is not read from the seed the base served; `out` carries only that seed's evaluation id.
+- The file already has a case where that typed id was wrong: P-27 passed `X` for a build that saw no seed, which iteration 1 corrected.
+- Concrete failure: P-24 #2 is `give(seedForY); seen(Y)` with the registry's subject `y`. If a regression made the base serve `seed ex`, the seed for `x`, to the subject `y`, then `subjectId` (`y`) equals the typed `seededFor` (`Y`), so the count stays 0. The assertion the ADR leans on does not fire.
+- The row's own literal (`NONE`, in part (a)) would still catch it, which is why this is a Warning and not a Blocker. The ADR's sentence still says the verdict test asserts the property over every observation, and it asserts a weaker one.
 
-**Issue:** The title is "the record with the current subject folded in agrees with the standing on every read of every scenario".
-The test then asserts `disagreeing` equals two entries and `collisions` equals two entries, so on the base the title is false. A
-reader of the test list, or of a failure message, sees a claim of agreement over a test whose passing proves disagreement. D-06 gave
-the describe title as a question for this reason.
-
-**Fix:** Title the test for what it pins, for example "the record with the current subject folded in disagrees with the standing on
-exactly two reads, and the base gives two answers on two input tuples".
-
-### WR-03: every row uses `it.live`, though only four need a real macrotask
-
-**File:** `packages/react/test/SeedRecordAgreement.test.ts:903`
-
-**Issue:** The house rule is `it.live` only where a real macrotask is needed. `SeededQuestion.test.ts` follows it: plain `it` for
-synchronous rows, `it.live` for the `unobserved` and real-turn rows. Here the loop at `:902-911` makes all 37 characterisation rows
-`it.live`. Only P-02 (`Effect.sleep` for "a real turn") and P-08, P-09, P-10 (`unobserved`) need a real clock. The rest build their
-scenario inside `Effect.sync`. The verdict test also needs `it.live`, because it runs those four.
-
-**Fix:** Give `Scenario` a `live: boolean`, true for those four. Use `it.effect` for the others, or plain `it` over `Effect.runSync`
-as `SeededQuestion.test.ts` does.
-
-### WR-04: ADR-QD-226 lists a row as one the rejected rule would break, and it is not
-
-**File:** `spec/decisions/226-the-seeds-standing-and-the-registrys-subject-record-stay-two.md:114-119`
-
-**Issue:** Alternative (iii) is "read a record of one id with an `undefined` subject as a departure". The ADR says it "fails closed on
-the rows where the base serves the seed on the same tuple" and lists four rows, one of which is "a subject given as a second initial
-value, never written before a reset, spends nothing afterwards" (P-18). Its observation in `113-PROBE.md:166` is
-`(One x, x, x, false)`: `x` is written after the reset, so the subject is defined. Rule (iii) never fires there.
-- The rows on the tuple `(One x, -, x, false)` are P-14, P-28 and P-30 (both reads).
-- The rejected rule's cost is three rows, not four.
-- The ADR's stated reason is that the cost is a behaviour change on rows that currently serve the seed. A wrong member weakens
-  the argument for a reader who checks it.
-
-**Fix:** Remove "a subject given as a second initial value, never written before a reset, spends nothing afterwards" from the list at
-lines 116-117.
-
-### WR-05: the second residual is stated as "never read before the reset", and the base's condition is narrower
-
-**File:** `spec/behaviors/19-hydration.md:579-583`; `spec/decisions/226-...md:131-133`; `spec/traceability.md:280`
-
-**Issue:** BEH-QD-845, ADR-QD-226 Consequences and the traceability row 280 each say that a question read while its own subject was
-held has its seed spent after a reset, "one never read before the `reset` still serves it".
-- **Counterexample in the probe:** "a seed read through an atom set that never wrote, then a reset with no subject written" (P-30).
-  The question is read before the reset, with its own subject undefined, and still serves the seed after it.
-- **The condition in `SeedStanding.ts:63-79`:** `Held` is reached only by a build that saw the seed and its own subject.
-  `seededFor === undefined` returns `{ next: standing }`, so a question read while its subject was held but before the seed was
-  given is still `Unclaimed`. Such a question serves the seed after a reset (not in the matrix; this follows from the source).
-- BEH-QD-845 is normative. As written it asks for behaviour the base does not have.
-
-**Fix:** Say "read, with its seed given, while its own subject was held" for the first half and "never read with its seed given while
-its own subject was held" for the second. Apply the same wording in the ADR's Consequences and in the traceability cell.
-
-### WR-06: the model is described as having "answered yet" as its only per-question fact, and its state is `Spent`
-
-**File:** `spec/decisions/226-...md:29-30,69`; `spec/traceability.md:799`; `spec/README.md` (CCR-QD-506 row)
-
-**Issue:** `admitModel` (`SeedRecordAgreement.test.ts:55-74`) carries `Open | Spent`, and `Spent` is also set by a subject spend. The
-D-19 text deliberately rejected a boolean `answeredYet` for that reason. The ADR, the traceability row and the CCR row all describe
-the model as "a reference rule whose only per-question fact is whether the question has been answered". They also conclude that "no
-rule whose only per-question state is 'answered yet' can reproduce the base, whatever its formula". The collision tuple's fifth
-coordinate is `answeredBefore` (`:881-883`), not "spent before".
-- The conclusion does hold for an `Open | Spent` rule, because no colliding observation follows a subject spend. Every colliding
-  observation is a first read, or a read after a seed was served.
-- Neither the test nor the ADR shows that. A reader cannot tell whether the collision argument covers the merge that Branch R
-  planned.
-
-**Fix:** Describe the model as "whether the question is spent" in the three files. Either add a `spentBefore` coordinate to the
-tuple and re-record `collisions`, or say in the ADR that no colliding observation was preceded by a subject spend.
+**Fix:** Derive the served seed's subject from the evaluation id that `out` carries. Keep a literal map such as `{ ex: X, ex2: X, ey: Y, e1: U1 }` and count a read as cross-subject when `subjectId !== undefined` and the map's value for the served id is not `subjectId`. Or say in the ADR that the count is "against the subject each row names for its seed".
 
 ## Info
 
-### IN-01: "0 of 78 observations served a seed to another subject" is not enforced by the test file
+### IN-01: `served` is declared twice, once inside `watch` and once at module scope
 
-**File:** `packages/react/test/SeedRecordAgreement.test.ts:943-951`; `spec/decisions/226-...md:34-36`
+**File:** `packages/react/test/SeedRecordAgreement.test.ts:213` and `:863`
 
-**Issue:** The 78 and the "0" are hand-counted from `113-PROBE.md`. I recounted 78 and found no violation. Nothing in the test
-asserts it, and D-11's stop condition is the reason the probe exists. A later literal edit could break it unnoticed.
+**Issue:** `watch`'s local `const served = AsyncResult.isSuccess(result) && isSeeded(result.value)` (a boolean) shadows the module-level `const served = (value: boolean): string` that `replay` uses. The local one is also unused apart from `answered: !served && ...` at `:227`. The file takes care to avoid the same clash elsewhere (`answered: answeredNow` at `:884`, because a module-level `answered` function exists). A later edit that moves `served(...)` into `watch` would call a boolean.
 
-**Fix:** In the verdict test, assert over every observation that `out` is a seed only when `subjectId === undefined || subjectId === seededFor`.
-Then the ADR's sentence is a test, not a count.
+**Fix:** Rename the local to `seededRead`, or rename the module-level function to `servedText`.
 
-### IN-02: two small count claims do not match their evidence
+### IN-02: the CCR-QD-506 row in `spec/README.md` names ADR-QD-226 at "Rev 1.0", and the ADR is at 1.4
 
-**File:** `spec/decisions/226-...md:101-103`; `.planning/phases/QD-113-.../113-RED-EVIDENCE.md` (Plan 01)
+**File:** `spec/README.md:443` (the CCR-QD-506 row)
 
-**Issue:**
-- The ADR says the scratch listed "the two above and eighteen reads on which the shipped reads spend the seed and the model did not".
-  One of the eighteen, "an answer for another subject ...", is `base none/0 model none/1`. The model spends there and also announces.
-  It is seventeen such reads and one announcement difference.
-- `113-RED-EVIDENCE.md` says the first run had four failures, with three literals corrected (P-23, P-26, P-32) plus the verdict test.
-  `113-PROBE.md` and the ADR say four literals were corrected, including P-30. If P-30 failed on the first run there were five failures.
+**Issue:** The row says "`spec/decisions/226-...md` Rev 1.0 (ADR-QD-226 accepted: ...)". The ADR's revision is now 1.4 after four review-fix revisions. Neighbouring rows name the final revision (CCR-QD-505's change history: "names ADR-QD-225 Revision 1.1 and the close"). The row's prose was updated for the model's per-question state (spec README 1.497) but not for the revision, so the document that exists to index the change names an earlier text of it. `spec-revise.mjs --check` does not read a row's revision, so no gate fails.
 
-**Fix:** Say "seventeen reads the model did not spend and one it announced". Reconcile the first-run failure count with the four
-corrected literals.
+**Fix:** Say "Rev 1.4" and bump the spec README revision, as the 1.497 edit did.
 
 ---
 
