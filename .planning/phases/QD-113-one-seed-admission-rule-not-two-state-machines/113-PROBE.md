@@ -53,10 +53,10 @@ also holds the earlier reads of the scenario.
 | P-21 | a seed spent by another subject stays spent through a reset and the seed's own subject returning | none | seed ex/0, Initial/0, Initial/0 | no |
 | P-22 | a subject read by the host as another before a reset spends the seed given again after it | none | Initial/0 | no |
 | P-23 | a second seed for the same subject, given after the first read, is not read before the next build | the second seed | seed ex/0, seed ex/0 | yes: a grant given after the first read does not rebuild the reading atom, so the read still returns the first seed |
-| P-24 | a seed for the registry's new subject, given after it changed, is spent | none, none | seed ex/0, Initial/0, Initial/0 | no |
-| P-25 | a second seed for an answered subject is not announced again | the answer announced once, then the answer with no announcement | Deny/1, Deny/1 | no |
+| P-24 | a subject change spends the seed, and a seed given for the new subject after it is not read before the next build | none, none | seed ex/0, Initial/0, Initial/0 | no |
+| P-25 | a second seed given after the client answered leaves the answer in place until the next build | the answer announced once, then the answer with no announcement | Deny/1, Deny/1 | no |
 | P-26 | a seed given to a registry whose question was already read is not read before the next build | the computed result, then that seed | Initial/0, Initial/0 | yes: the same: the grant arrives after the question was read and no build sees it |
-| P-27 | a seed given after the registry's subject went from another to the seed's own is spent | the computed result, then none | Initial/0, Initial/0 | no |
+| P-27 | a seed given after the registry's subject went from another to the seed's own is not read before the next build | the computed result, then none | Initial/0, Initial/0 | no |
 | P-28 | a question whose atom set never wrote reads the seed of the subject another atom set wrote | seed | seed ex/0 | no |
 | P-29 | atom sets holding different subjects in one registry spend each other's seeds | none, none | Initial/0, Initial/0 | no |
 | P-30 | a seed read through an atom set that never wrote, then a reset with no subject written | seed, then none | seed ex/0, seed ex/0 | yes: set B's own subject atom is never written, so B's standing never leaves its first state and the read after the reset serves the seed |
@@ -189,13 +189,13 @@ output/announced so far`. A line marked "not replayed" is a read after which the
 - #0 [q] (One x, x, x, false) -> base seed/0 / model seed/0
 - #1 [q] (One x, x, x, false) -> base seed/0 / model not replayed (no build of the reading atom since the key's previous observation)
 
-### P-24: a seed for the registry's new subject, given after it changed, is spent
+### P-24: a subject change spends the seed, and a seed given for the new subject after it is not read before the next build
 
 - #0 [q] (One x, x, x, false) -> base seed/0 / model seed/0
 - #1 [q] (Changed, y, x, false) -> base none (Initial)/0 / model none/0
 - #2 [q] (Changed, y, y, false) -> base none (Initial)/0 / model not replayed (no build of the reading atom since the key's previous observation)
 
-### P-25: a second seed for an answered subject is not announced again
+### P-25: a second seed given after the client answered leaves the answer in place until the next build
 
 - #0 [q] (One x, x, x, true) -> base none (Deny)/1 / model none/1
 - #1 [q] (One x, x, x, true) -> base none (Deny)/1 / model not replayed (no build of the reading atom since the key's previous observation)
@@ -205,10 +205,10 @@ output/announced so far`. A line marked "not replayed" is a read after which the
 - #0 [q] (One y, y, -, false) -> base none (Initial)/0 / model none/0
 - #1 [q] (One y, y, y, false) -> base none (Initial)/0 / model not replayed (no build of the reading atom since the key's previous observation)
 
-### P-27: a seed given after the registry's subject went from another to the seed's own is spent
+### P-27: a seed given after the registry's subject went from another to the seed's own is not read before the next build
 
 - #0 [q] (One y, y, -, false) -> base none (Initial)/0 / model none/0
-- #1 [q] (Changed, x, x, false) -> base none (Initial)/0 / model none/0
+- #1 [q] (Changed, x, -, false) -> base none (Initial)/0 / model none/0
 
 ### P-28: a question whose atom set never wrote reads the seed of the subject another atom set wrote
 
@@ -317,6 +317,14 @@ moved since the key's previous read is recorded as `rebuilt: false` and not repl
 verdict criterion are unchanged. Effects: `disagreeing` 4 to 2, and the first run's collision on `(Changed, x, x, false, false)`
 (P-32's cached read against nine spent reads) disappears with its artefact. P-13 and P-20, which decide the verdict, are the same
 before and after. The part (a) rows are unaffected: they pin what the base returned, cached or not.
+
+A second correction of the same kind, made after the review (iteration 1). In P-27 the write of the seed's own subject rebuilt the
+reader before the grant arrived, so that build saw no seed, and the grant itself rebuilt nothing. The row passed the seed's subject to
+the read that followed, which handed the model a `seededFor` the build never saw. It agreed only because both outputs are "none"; the
+row now passes `undefined`, its observation is `(Changed, x, -, false)`, and `disagreeing` and `collisions` are byte-identical. Three
+rows (P-24 #2, P-25 #1, P-26 #1) read the previous build's value after a grant that rebuilt nothing; they are not replayed, and their
+titles now say only that: the literals pin what the base returns (a read that rebuilds nothing returns the cached value), not the rule
+that would act on a build that never runs, so none of the three would fail if `Spent` stopped absorbing.
 
 The count is per question, not per registry, so in the two scenarios that read one question through two registries (P-31, P-36) a
 rebuild in the other registry makes a read count as rebuilt; such a read is replayed, as before the fix, and its inputs are unchanged

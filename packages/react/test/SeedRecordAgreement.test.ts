@@ -610,7 +610,7 @@ const scenarios: ReadonlyArray<Scenario> = [
       }),
   },
   {
-    title: "a seed for the registry's new subject, given after it changed, is spent",
+    title: "a subject change spends the seed, and a seed given for the new subject after it is not read before the next build",
     expected: [[SEED, 0], [NONE, 0], [NONE, 0]],
     run: (run) =>
       Effect.sync(() => {
@@ -626,7 +626,7 @@ const scenarios: ReadonlyArray<Scenario> = [
       }),
   },
   {
-    title: "a second seed for an answered subject is not announced again",
+    title: "a second seed given after the client answered leaves the answer in place until the next build",
     expected: [["Deny", 1], ["Deny", 1]],
     run: (run) =>
       Effect.sync(() => {
@@ -654,7 +654,7 @@ const scenarios: ReadonlyArray<Scenario> = [
       }),
   },
   {
-    title: "a seed given after the registry's subject went from another to the seed's own is spent",
+    title: "a seed given after the registry's subject went from another to the seed's own is not read before the next build",
     expected: [[NONE, 0], [NONE, 0]],
     run: (run) =>
       Effect.sync(() => {
@@ -665,7 +665,8 @@ const scenarios: ReadonlyArray<Scenario> = [
         seen(undefined);
         registry.set(set.atom, x);
         give(registry, question, seedForX);
-        seen(X);
+        // The write rebuilt the reader before the grant, so that build saw no seed.
+        seen(undefined);
       }),
   },
   {
