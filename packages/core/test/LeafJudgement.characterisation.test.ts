@@ -398,6 +398,12 @@ const ROWS: ReadonlyArray<Row> = [
     evaluate: denies("HasResourceAttribute", "resource attribute 'state' did not match"),
     translate: folds(STATE_EQ_OPEN, { _tag: "Negate", predicate: STATE_EQ_OPEN }, false),
   }),
+  row("HasResourceAttribute/an empty row", hasResourceAttribute("state", eq(literal("open"))), {
+    request: { resource: {} },
+    cells: {},
+    evaluate: denies("HasResourceAttribute", "resource attribute 'state' has no value"),
+    translate: folds(STATE_EQ_OPEN, { _tag: "Negate", predicate: STATE_EQ_OPEN }, false),
+  }),
   row("HasResourceAttribute/ValueAbsent", hasResourceAttribute("state", eq(literal("open"))), {
     request: { resource: { id: "doc-1" } },
     cells: { id: "doc-1" },
