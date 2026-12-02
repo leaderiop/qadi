@@ -5,16 +5,16 @@ milestone_name: Arch Wave 18
 current_phase: 111
 current_phase_name: A leaf's judgement, stated once for both interpreters
 status: executing
-stopped_at: Completed 111-06-PLAN.md
-last_updated: "2026-12-02T13:28:05.184Z"
+stopped_at: Completed 111-07-PLAN.md
+last_updated: "2026-12-02T13:46:31.861Z"
 last_activity: 2026-12-02
 last_activity_desc: Phase QD-110 complete, transitioned to Phase 111
-state_head: e2474f5b1081c7970506ca6435ca9e2afd420ba2
+state_head: ae0e167e001c90d6f28c09c1607ec23c9d52f128
 progress:
   total_phases: 6
   completed_phases: 2
   total_plans: 37
-  completed_plans: 30
+  completed_plans: 31
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-02)
 ## Current Position
 
 Phase: 111 (A leaf's judgement, stated once for both interpreters) — READY TO EXECUTE
-Plan: 7 of 13
+Plan: 8 of 13
 Status: Ready to execute
 Last activity: 2026-12-02 — Phase QD-110 complete, transitioned to Phase 111
 
@@ -963,6 +963,7 @@ Last activity: 2026-12-02 — Phase QD-110 complete, transitioned to Phase 111
 | Phase QD-111 P04 | 25min | 2 tasks | 8 files |
 | Phase QD-111 P05 | 20min | 3 tasks | 7 files |
 | Phase QD-111 P06 | 25min | 3 tasks | 7 files |
+| Phase QD-111 P07 | 55min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -1727,6 +1728,7 @@ Last activity: 2026-12-02 — Phase QD-110 complete, transitioned to Phase 111
 - [Phase QD-111]: 111-03: the characterisation audit runs every rule on an unchanged file too, so a title or declaration it names that the base lacks fails; rule 1 prints one summary line for the untouched files
 - [Phase QD-111]: judgementOf, the generic cast-free accessor, is used (not the fallback); a leaf's denial is built only by LEAF_TRACE's Refused and Undetermined entries
 - [Phase QD-111]: 111-06: denyFor deleted in the first commit because an unused const fails typecheck; the deny family takes composite tags only
+- [Phase QD-111]: Plan 07: the kept judgement-kind pins are positive only; each negative claim is evidenced by a reverted scratch, so NOT_CALLABLE_PIN_BUDGET did not move.
 
 ### Pending Todos
 
@@ -1837,8 +1839,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-02T13:28:05.088Z
-Stopped at: Completed 111-06-PLAN.md
+Last session: 2026-12-02T13:46:31.763Z
+Stopped at: Completed 111-07-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
