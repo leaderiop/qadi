@@ -133,6 +133,8 @@ const negate = (predicate: Predicate): Predicate => {
  * (ADR-QD-215). `cannot` is a formula of its own and never a `False` constant that
  * `negate` could turn into an allow. A leaf's judgement tag decides which pair it is,
  * through `LEAF_JUDGED`, the one place an open answer becomes `{ holds: False, cannot: True }`.
+ * A column leaf is the exception: `toPredicate` folds it per row cell, so `columnJudged`
+ * builds its own `cannot` formula from the cell's comparisons (ADR-QD-224).
  * Private to this module and out of the barrel (AGENTS.md §9).
  */
 interface Judged {
