@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-33                                    |
-> | Revision       | 1.39                                           |
+> | Revision       | 1.40                                           |
 > | Effective Date | 2026-10-08                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.39 (2026-11-27): BEH-QD-806 and BEH-QD-807 added; BEH-QD-578 and BEH-QD-722 restated where the unwritten row and the codec-made record live (CCR-QD-486)<br>1.38 (2026-11-29): BEH-QD-251, 252 and 379: three breakers, the commit after the trail permit (ADR-QD-219, CCR-QD-499)<br>1.37 (2026-11-28): BEH-QD-251, 252, 379, 380 and 578 to 580: audit staging runs under its own breaker, fifteen leaves (ADR-QD-219, CCR-QD-499)<br>1.36 (2026-11-28): BEH-QD-251 and BEH-QD-379: a claimed half-open window lasts as long as its probe can (CCR-QD-498)<br>1.35 (2026-11-27): wire version 3 written, versions 2 and 3 read (ADR-QD-214, CCR-QD-493)<br>1.34 (2026-11-26): BEH-QD-794 new: verifySequenceIntegrity and SequenceIntegrityError are declared with the archive facts that compute the check, and BEH-QD-254's note names ArchiveFacts.ts (ARCH-138, ADR-QD-204, CCR-QD-483)<br>1.33 (2026-11-26): BEH-QD-781 to BEH-QD-785 new: one admission step, each entry point refuses what it refuses, the sequence check's span opens only for admitted rows, NowNotFinite shared by both refusal enums, maxAgeMs read once; BEH-QD-722 restated; BEH-QD-253 and BEH-QD-254 link BEH-QD-781 (ADR-QD-202, ARCH-136, CCR-QD-481)<br>1.32 (2026-11-24): BEH-QD-253, BEH-QD-254 and BEH-QD-722: a refusal is a closed tagged enum, and entries that is not a list is refused; keyMaterial is read once (ADR-QD-190, CCR-QD-469)<br>1.31 (2026-11-24): BEH-QD-254 and BEH-QD-722: the writer refuses a keyMaterial its reader would refuse (ADR-QD-190, CCR-QD-469)<br>1.30 (2026-11-24): BEH-QD-253, BEH-QD-254 and BEH-QD-722 state the run-time refusal of an entry the codec did not make (ADR-QD-190, CCR-QD-469)<br>1.29 (2026-11-23): BEH-QD-250's listing declares AuditEntry as the codec-made type; BEH-QD-312 states the envelope-first order; BEH-QD-253 drops undated; BEH-QD-254 names ArchiveInputInvalid and drops SequenceNumberInvalid (ADR-QD-190, CCR-QD-469)<br>1.28 (2026-11-23): BEH-QD-721 and BEH-QD-722 new: a stored row is read envelope first, and the archive writer refuses a non-finite now and writes key material as declared (ADR-QD-190, CCR-QD-469)<br>1.27 (2026-11-19): the archive's time order is sinkRecordOrder (ARCH-105, CCR-QD-449)<br>1.26 (2026-11-19): BEH-QD-625, a deep unknown key inside an audit row's record is ignored (ADR-QD-170)<br>1.25 (2026-11-16): BEH-QD-577: encodeRefusalAnnotations carries no value from the record, but qadi.path names its keys (INV-QD-104, CCR-QD-439)<br>1.24 (2026-11-16): BEH-QD-578: the unwritten line's wording reads the row too (ARCH-95, CCR-QD-439)<br>1.23 (2026-11-16): BEH-QD-577: describeEncodeRefusal may carry caller text, so it is for diagnosis, not a log line (ARCH-95, CCR-QD-439)<br>1.22 (2026-11-16): BEH-QD-576 to 580 new; BEH-QD-249 and 250 restated, the audit refusal is core's SinkRecordNotEncodable and carries no reason; BEH-QD-252 note (ARCH-95, ADR-QD-161, CCR-QD-439)<br>1.21 (2026-11-15): BEH-QD-561 — a failureThreshold is a positive safe integer; a resetTimeoutMs is whole and within the safe integers, a raw non-whole number refused (ARCH-92, CCR-QD-436)<br>1.20 (2026-11-15): BEH-QD-561 new — an option that cannot work is refused when built; BEH-QD-249 the layer's error; BEH-QD-251 one transition function; BEH-QD-379 a zero deadline is refused (ARCH-92, CCR-QD-436)<br>1.19 (2026-11-12): BEH-QD-254 lists ArchiveRefusal.TooDeep; BEH-QD-312 reads a row through untrustedDecoder; BEH-QD-489 new (ARCH-78, CCR-QD-421)<br>1.18 (2026-11-10): BEH-QD-249 gains storeCallTimeout; BEH-QD-251 — the sink's own deadline is a failure, a caller's interruption still is not; BEH-QD-379 (a store call is bounded; Duration.zero pinned; an uninterruptible adapter is not bounded) and BEH-QD-380 (the doubles' script; failWith, failStageWith and failCommitWith removed) added (ARCH-62, ADR-QD-126, CCR-QD-404)<br>1.17 (2026-11-10): BEH-QD-256 — a resource with no string id refuses the discharge before capture. BEH-QD-326 — the ledger is a keyed store read through ledgerKeyOf; a foreign row fails the read; scope "Any" reads subject-wide rows. BEH-QD-339 added — a ledger adapter can be checked (ARCH-59, ADR-QD-117, INV-QD-120, CCR-QD-395)<br>1.16 (2026-11-08): BEH-QD-254 — the writer and the reader compute an archive's order, claim and sequence break once, and the reader accepts every bundle the writer writes; a sequence number outside the safe integers fails `SequenceNumberInvalid` at the writer (code review WR-01) (ARCH-48, ADR-QD-110, CCR-QD-387)<br>1.15 (2026-10-08): BEH-QD-312 — a stored row whose record contradicts its own trace is refused as `Inconsistent` (ADR-QD-106, INV-QD-170, CCR-QD-301)<br>1.14 (2026-10-08): BEH-QD-256 — the capture request is derived from the discharged question (signer, `resourceId`, `action`, `resource`, `evaluationId`), not the ambient subject, and a capture that returns a signature for a different signer or meaning fails the discharge. BEH-QD-255 — a ledger is a store, not a capture. BEH-QD-326 — a signature captured for a discharged question answers that question's `hasSignature`, and no other (`SignatureLedger`; INV-QD-120, ADR-QD-105, CCR-QD-220)<br>1.13 (2026-10-08): BEH-QD-253 — a purge selects only rows a `VerifiedArchive` holds (`planPurge`); `planRetention` reports `expired`; `getPurgeableEntries` and `enforceRetention` removed. BEH-QD-254 — `readAuditArchive` reads a stored bundle back, each failure its own `ArchiveRefusal` (ARCH-38, CCR-QD-230)<br>1.12 (2026-10-08): BEH-QD-249 gains `AuditDecisionSinkOptions.onOutcome`. BEH-QD-251 — an entry neither written nor staged is reported by a warning naming its evaluation id, including after a failed trail write; `qadi_audit_writes_total` counts every record received exactly once, breaker-refused ones as `skipped_open`. BEH-QD-252 — a staged entry that was not written is reported at info; the eleven outcomes are tabled; `qadi_audit_entries_lost_total` (INV-QD-106, ADR-QD-056, CCR-QD-204)<br>1.11 (2026-10-07): BEH-QD-250 — a refused record is reported (`AuditDecisionSinkOptions.onRefused`, else a warning naming the refusal, its path and the evaluation id), never dropped silently, and a hook that throws never fails the record; `AuditEntryNotEncodable` carries `evaluationId` and its `reason` is core's `describeEncodeRefusal`. BEH-QD-249's signature fence gains `onRefused` and its `resetTimeoutMs` is `Duration.Input` as the code has it (CCR-QD-193)<br>1.10 (2026-10-07): BEH-QD-253 — retention is `planRetention`, which purges only with a finite age past a valid limit and refuses an impossible `now` or `maxAgeMs`; a non-finite `at` is retained and reported `undated`. BEH-QD-312 — a non-finite `at` and a non-integer `sequenceNumber` are `Malformed` (INV-QD-101, ADR-QD-095 amendment, CCR-QD-186)<br>1.9 (2026-10-07): BEH-QD-254 — entries carrying no `sequenceNumber` follow every sequenced entry in the order given, and are never ordered by `at` (pins what `archiveAuditTrail` already did; CCR-QD-185)<br>1.8 (2026-10-06): BEH-QD-312 — `decodeAuditEntry` reads wire version 2 only: a pre-0.10 row is refused as `UnsupportedVersion`, reported, never upgraded, and migrated with 0.10.x; `AuditEntry.record` is version-2 bytes (ADR-QD-096 amendment, CCR-QD-182)<br>1.7 (2026-10-05): BEH-QD-312 — `decodeAuditEntry` applies every check `decodeSinkRecord` applies, and reads rows of both wire versions; the row schema alone is not a reader. BEH-QD-250 — rows are written as wire version 2 (ADR-QD-096, CCR-QD-180)<br>1.6 (2026-10-05): BEH-QD-250 restated — a row's `record` is `encodeSinkRecord`'s encoded wire, byte-identical to the stream and forwarding; the refusal carries core's `EncodeRefusal`; a `cause` is never a reason to refuse. BEH-QD-312 — `decodeAuditEntry`, the guarded reader (ADR-QD-095, CCR-QD-179)<br>1.5 (2026-10-05): BEH-QD-250 widened — the guard walks the outcome as well: a resolver error's `cause` carrying a reference cycle or a `BigInt` used to pass it and then throw at the store's `JSON.stringify`, which counted as a write failure and could trip the breaker; `Map`/`Set`/`RegExp`/binary data are refused rather than persisted as `{}` (CCR-QD-178)<br>1.4 (2026-10-04): BEH-QD-251 — the half-open probe claim is released on every exit including interruption during staging; a failure settling on an already-`Open` breaker is a no-op; outcomes count only toward the window that admitted them; the interruption prose corrected (`Effect.exit` folds a typed failure, a defect and an adapter's self-interruption, not a caller's interruption) (CCR-QD-154)<br>1.3 (2026-09-09): BEH-QD-250 widened — `encodeAuditEntry` guarded only `resource` via `isJsonSafe`, not the whole record; `policy`'s `HasCustom.params` (ADR-QD-055's escape hatch) is a second caller-supplied `unknown` a `SinkRecord` can carry, and a circular or `BigInt`-valued one sailed past the narrow guard uncaught. Now guarded via `isRecordJsonSafe` (`SinkCodec.ts`), which walks `resource` **and** `policy` (issue #104)<br>1.2 (2026-09-07): BEH-QD-250 and BEH-QD-251 widened — `isJsonSafe` walks iteratively so a merely-deep (non-cyclic) value no longer risks the same stack exhaustion the circular-reference case was already guarded against; `stage()`/`write()` now run under `Effect.exit` rather than `Effect.result`, so a defect or interruption from either — not just a typed `AuditWriteError`/`AuditStagingError` — reaches the breaker and the metrics the same way a typed failure already did (CCR-QD-113)<br>1.1 (2026-09-06): BEH-QD-254 renamed — `verifyChainIntegrity`/`ChainIntegrityError` read as cryptographic tamper-evidence to a compliance reviewer and are not; renamed to `verifySequenceIntegrity`/`SequenceIntegrityError` (CCR-QD-094)<br>1.0 (2026-08-25): Initial release (CCR-QD-086) |
+> | Change History | 1.40 (2026-12-02): BEH-QD-853 to BEH-QD-857 new; BEH-QD-251 and BEH-QD-379 noted (ARCH-148, ADR-QD-223, CCR-QD-503)<br>1.39 (2026-11-27): BEH-QD-806 and BEH-QD-807 added; BEH-QD-578 and BEH-QD-722 restated where the unwritten row and the codec-made record live (CCR-QD-486)<br>1.38 (2026-11-29): BEH-QD-251, 252 and 379: three breakers, the commit after the trail permit (ADR-QD-219, CCR-QD-499)<br>1.37 (2026-11-28): BEH-QD-251, 252, 379, 380 and 578 to 580: audit staging runs under its own breaker, fifteen leaves (ADR-QD-219, CCR-QD-499)<br>1.36 (2026-11-28): BEH-QD-251 and BEH-QD-379: a claimed half-open window lasts as long as its probe can (CCR-QD-498)<br>1.35 (2026-11-27): wire version 3 written, versions 2 and 3 read (ADR-QD-214, CCR-QD-493)<br>1.34 (2026-11-26): BEH-QD-794 new: verifySequenceIntegrity and SequenceIntegrityError are declared with the archive facts that compute the check, and BEH-QD-254's note names ArchiveFacts.ts (ARCH-138, ADR-QD-204, CCR-QD-483)<br>1.33 (2026-11-26): BEH-QD-781 to BEH-QD-785 new: one admission step, each entry point refuses what it refuses, the sequence check's span opens only for admitted rows, NowNotFinite shared by both refusal enums, maxAgeMs read once; BEH-QD-722 restated; BEH-QD-253 and BEH-QD-254 link BEH-QD-781 (ADR-QD-202, ARCH-136, CCR-QD-481)<br>1.32 (2026-11-24): BEH-QD-253, BEH-QD-254 and BEH-QD-722: a refusal is a closed tagged enum, and entries that is not a list is refused; keyMaterial is read once (ADR-QD-190, CCR-QD-469)<br>1.31 (2026-11-24): BEH-QD-254 and BEH-QD-722: the writer refuses a keyMaterial its reader would refuse (ADR-QD-190, CCR-QD-469)<br>1.30 (2026-11-24): BEH-QD-253, BEH-QD-254 and BEH-QD-722 state the run-time refusal of an entry the codec did not make (ADR-QD-190, CCR-QD-469)<br>1.29 (2026-11-23): BEH-QD-250's listing declares AuditEntry as the codec-made type; BEH-QD-312 states the envelope-first order; BEH-QD-253 drops undated; BEH-QD-254 names ArchiveInputInvalid and drops SequenceNumberInvalid (ADR-QD-190, CCR-QD-469)<br>1.28 (2026-11-23): BEH-QD-721 and BEH-QD-722 new: a stored row is read envelope first, and the archive writer refuses a non-finite now and writes key material as declared (ADR-QD-190, CCR-QD-469)<br>1.27 (2026-11-19): the archive's time order is sinkRecordOrder (ARCH-105, CCR-QD-449)<br>1.26 (2026-11-19): BEH-QD-625, a deep unknown key inside an audit row's record is ignored (ADR-QD-170)<br>1.25 (2026-11-16): BEH-QD-577: encodeRefusalAnnotations carries no value from the record, but qadi.path names its keys (INV-QD-104, CCR-QD-439)<br>1.24 (2026-11-16): BEH-QD-578: the unwritten line's wording reads the row too (ARCH-95, CCR-QD-439)<br>1.23 (2026-11-16): BEH-QD-577: describeEncodeRefusal may carry caller text, so it is for diagnosis, not a log line (ARCH-95, CCR-QD-439)<br>1.22 (2026-11-16): BEH-QD-576 to 580 new; BEH-QD-249 and 250 restated, the audit refusal is core's SinkRecordNotEncodable and carries no reason; BEH-QD-252 note (ARCH-95, ADR-QD-161, CCR-QD-439)<br>1.21 (2026-11-15): BEH-QD-561 — a failureThreshold is a positive safe integer; a resetTimeoutMs is whole and within the safe integers, a raw non-whole number refused (ARCH-92, CCR-QD-436)<br>1.20 (2026-11-15): BEH-QD-561 new — an option that cannot work is refused when built; BEH-QD-249 the layer's error; BEH-QD-251 one transition function; BEH-QD-379 a zero deadline is refused (ARCH-92, CCR-QD-436)<br>1.19 (2026-11-12): BEH-QD-254 lists ArchiveRefusal.TooDeep; BEH-QD-312 reads a row through untrustedDecoder; BEH-QD-489 new (ARCH-78, CCR-QD-421)<br>1.18 (2026-11-10): BEH-QD-249 gains storeCallTimeout; BEH-QD-251 — the sink's own deadline is a failure, a caller's interruption still is not; BEH-QD-379 (a store call is bounded; Duration.zero pinned; an uninterruptible adapter is not bounded) and BEH-QD-380 (the doubles' script; failWith, failStageWith and failCommitWith removed) added (ARCH-62, ADR-QD-126, CCR-QD-404)<br>1.17 (2026-11-10): BEH-QD-256 — a resource with no string id refuses the discharge before capture. BEH-QD-326 — the ledger is a keyed store read through ledgerKeyOf; a foreign row fails the read; scope "Any" reads subject-wide rows. BEH-QD-339 added — a ledger adapter can be checked (ARCH-59, ADR-QD-117, INV-QD-120, CCR-QD-395)<br>1.16 (2026-11-08): BEH-QD-254 — the writer and the reader compute an archive's order, claim and sequence break once, and the reader accepts every bundle the writer writes; a sequence number outside the safe integers fails `SequenceNumberInvalid` at the writer (code review WR-01) (ARCH-48, ADR-QD-110, CCR-QD-387)<br>1.15 (2026-10-08): BEH-QD-312 — a stored row whose record contradicts its own trace is refused as `Inconsistent` (ADR-QD-106, INV-QD-170, CCR-QD-301)<br>1.14 (2026-10-08): BEH-QD-256 — the capture request is derived from the discharged question (signer, `resourceId`, `action`, `resource`, `evaluationId`), not the ambient subject, and a capture that returns a signature for a different signer or meaning fails the discharge. BEH-QD-255 — a ledger is a store, not a capture. BEH-QD-326 — a signature captured for a discharged question answers that question's `hasSignature`, and no other (`SignatureLedger`; INV-QD-120, ADR-QD-105, CCR-QD-220)<br>1.13 (2026-10-08): BEH-QD-253 — a purge selects only rows a `VerifiedArchive` holds (`planPurge`); `planRetention` reports `expired`; `getPurgeableEntries` and `enforceRetention` removed. BEH-QD-254 — `readAuditArchive` reads a stored bundle back, each failure its own `ArchiveRefusal` (ARCH-38, CCR-QD-230)<br>1.12 (2026-10-08): BEH-QD-249 gains `AuditDecisionSinkOptions.onOutcome`. BEH-QD-251 — an entry neither written nor staged is reported by a warning naming its evaluation id, including after a failed trail write; `qadi_audit_writes_total` counts every record received exactly once, breaker-refused ones as `skipped_open`. BEH-QD-252 — a staged entry that was not written is reported at info; the eleven outcomes are tabled; `qadi_audit_entries_lost_total` (INV-QD-106, ADR-QD-056, CCR-QD-204)<br>1.11 (2026-10-07): BEH-QD-250 — a refused record is reported (`AuditDecisionSinkOptions.onRefused`, else a warning naming the refusal, its path and the evaluation id), never dropped silently, and a hook that throws never fails the record; `AuditEntryNotEncodable` carries `evaluationId` and its `reason` is core's `describeEncodeRefusal`. BEH-QD-249's signature fence gains `onRefused` and its `resetTimeoutMs` is `Duration.Input` as the code has it (CCR-QD-193)<br>1.10 (2026-10-07): BEH-QD-253 — retention is `planRetention`, which purges only with a finite age past a valid limit and refuses an impossible `now` or `maxAgeMs`; a non-finite `at` is retained and reported `undated`. BEH-QD-312 — a non-finite `at` and a non-integer `sequenceNumber` are `Malformed` (INV-QD-101, ADR-QD-095 amendment, CCR-QD-186)<br>1.9 (2026-10-07): BEH-QD-254 — entries carrying no `sequenceNumber` follow every sequenced entry in the order given, and are never ordered by `at` (pins what `archiveAuditTrail` already did; CCR-QD-185)<br>1.8 (2026-10-06): BEH-QD-312 — `decodeAuditEntry` reads wire version 2 only: a pre-0.10 row is refused as `UnsupportedVersion`, reported, never upgraded, and migrated with 0.10.x; `AuditEntry.record` is version-2 bytes (ADR-QD-096 amendment, CCR-QD-182)<br>1.7 (2026-10-05): BEH-QD-312 — `decodeAuditEntry` applies every check `decodeSinkRecord` applies, and reads rows of both wire versions; the row schema alone is not a reader. BEH-QD-250 — rows are written as wire version 2 (ADR-QD-096, CCR-QD-180)<br>1.6 (2026-10-05): BEH-QD-250 restated — a row's `record` is `encodeSinkRecord`'s encoded wire, byte-identical to the stream and forwarding; the refusal carries core's `EncodeRefusal`; a `cause` is never a reason to refuse. BEH-QD-312 — `decodeAuditEntry`, the guarded reader (ADR-QD-095, CCR-QD-179)<br>1.5 (2026-10-05): BEH-QD-250 widened — the guard walks the outcome as well: a resolver error's `cause` carrying a reference cycle or a `BigInt` used to pass it and then throw at the store's `JSON.stringify`, which counted as a write failure and could trip the breaker; `Map`/`Set`/`RegExp`/binary data are refused rather than persisted as `{}` (CCR-QD-178)<br>1.4 (2026-10-04): BEH-QD-251 — the half-open probe claim is released on every exit including interruption during staging; a failure settling on an already-`Open` breaker is a no-op; outcomes count only toward the window that admitted them; the interruption prose corrected (`Effect.exit` folds a typed failure, a defect and an adapter's self-interruption, not a caller's interruption) (CCR-QD-154)<br>1.3 (2026-09-09): BEH-QD-250 widened — `encodeAuditEntry` guarded only `resource` via `isJsonSafe`, not the whole record; `policy`'s `HasCustom.params` (ADR-QD-055's escape hatch) is a second caller-supplied `unknown` a `SinkRecord` can carry, and a circular or `BigInt`-valued one sailed past the narrow guard uncaught. Now guarded via `isRecordJsonSafe` (`SinkCodec.ts`), which walks `resource` **and** `policy` (issue #104)<br>1.2 (2026-09-07): BEH-QD-250 and BEH-QD-251 widened — `isJsonSafe` walks iteratively so a merely-deep (non-cyclic) value no longer risks the same stack exhaustion the circular-reference case was already guarded against; `stage()`/`write()` now run under `Effect.exit` rather than `Effect.result`, so a defect or interruption from either — not just a typed `AuditWriteError`/`AuditStagingError` — reaches the breaker and the metrics the same way a typed failure already did (CCR-QD-113)<br>1.1 (2026-09-06): BEH-QD-254 renamed — `verifyChainIntegrity`/`ChainIntegrityError` read as cryptographic tamper-evidence to a compliance reviewer and are not; renamed to `verifySequenceIntegrity`/`SequenceIntegrityError` (CCR-QD-094)<br>1.0 (2026-08-25): Initial release (CCR-QD-086) |
 
 _Previous: [32 — Custom Predicates](./32-custom-predicates.md)_
 
@@ -426,6 +426,16 @@ interrupts the attempt itself, from outside.
 > only commits, and the commit runs once the trail permit is released, so no permit
 > of the trail's spans it and the outcome is emitted once, after it.
 
+> **Note (2026-12-02, CCR-QD-503).** The sentences above that say the sink states the bound
+> once from `storeCallTimeout`, and that stage and commit run under permits outside the
+> trail's, describe where the rule lives as it was. The deadline inside the attempt and the
+> probe's bound now live in one guarded store call per breaker, and the commit follows the
+> trail's permit because the sink awaits the trail's guarded call before it commits
+> ([BEH-QD-853](#beh-qd-853-every-audit-store-call-runs-through-one-guarded-store-call-that-answers-shed-failed-or-ok),
+> [BEH-QD-854](#beh-qd-854-a-guarded-store-calls-probe-bound-is-its-own-deadline-and-is-never-supplied-separately),
+> [BEH-QD-855](#beh-qd-855-the-sink-states-only-the-order-and-the-commit-follows-the-trails-permit-by-construction)).
+> The behaviour is unchanged.
+
 ## BEH-QD-379: A store call is bounded by the sink's deadline
 
 > **Invariant:** [INV-QD-035](../invariants.md#inv-qd-035-a-sink-cannot-change-a-decision)
@@ -520,6 +530,14 @@ alone: the sink refuses it when the layer is built
 `…TimingOut` port wrappers: the store call is interrupted at the deadline and
 waited for. An adapter that makes itself uninterruptible is not bounded by
 `storeCallTimeout`.
+
+> **Note (2026-12-02, CCR-QD-503).** "The sink" above, and the deadline it places around each
+> store call, are now `GuardedStoreCall.ts`: it puts `Effect.timeoutOrElse` inside the breaker's
+> attempt and passes the same checked deadline to its breaker as the probe's bound, once for each
+> of the three calls
+> ([BEH-QD-853](#beh-qd-853-every-audit-store-call-runs-through-one-guarded-store-call-that-answers-shed-failed-or-ok),
+> [BEH-QD-854](#beh-qd-854-a-guarded-store-calls-probe-bound-is-its-own-deadline-and-is-never-supplied-separately)).
+> The behaviour, the message and the limit are unchanged.
 
 ## BEH-QD-561: A breaker or audit sink option that cannot work is refused when it is built
 
@@ -1848,6 +1866,147 @@ unwrittenRow>[0]` is `UnwrittenStaging`, not that every value of that shape is a
 Pinned by `packages/audit/test/UnwrittenRow.tst.ts`: "the reader takes exactly the unwritten staging variants" (the
 identity pin) and "a fourth variant is refused" (a union with one more variant is not assignable to the reader's
 parameter).
+
+## BEH-QD-853: Every audit store call runs through one guarded store call that answers Shed, Failed or Ok
+
+> **Decision:** [ADR-QD-223](../decisions/223-one-guarded-store-call-for-the-audit-sink.md) ·
+> **Scope:** [ADR-QD-126](../decisions/126-an-audit-store-call-has-a-deadline.md), [BEH-QD-251](#beh-qd-251-a-tripped-circuit-breaker-skips-the-write-not-the-stage-and-its-transitions-are-atomic-under-concurrency), [BEH-QD-379](#beh-qd-379-a-store-call-is-bounded-by-the-sinks-deadline) ·
+> **Invariant:** [INV-QD-453](../invariants.md#inv-qd-453-the-audit-breaker-has-one-production-caller-the-guarded-store-call)
+
+```
+REQUIREMENT: `AuditDecisionSinkLive` MUST run each of its store calls, `stage`,
+             `write` and `commit`, through one guarded store call, which MUST
+             answer exactly one of three values. `Shed`: its breaker refused the
+             permit and the call was not made. `Failed`: the call failed with a
+             typed error, died, interrupted itself or reached its deadline, and
+             its breaker counted one failed attempt. `Ok`: the call succeeded,
+             carrying the call's value.
+REQUIREMENT: A call MUST NOT reach the store before its permit is taken: a
+             `Shed` answer MUST leave the store's call log as it was.
+```
+
+`GuardedStoreCall.ts` owns the sequence each call used to repeat by hand: take the breaker's permit, match on `Refused` and
+`Admitted`, run the call inside `attempt` with the deadline around it, and read the exit. `makeGuardedStoreCall` builds one
+instance for one kind of call, with the error class its port fails with (`AuditWriteError` for the trail, `AuditStagingError`
+for the stage and the commit), and `run(entry, call)` answers `StoreCallResult<A, E>`, a closed tagged enum. The module is
+package-private ([ADR-QD-099](../decisions/099-entry-points-are-a-closed-list.md)); nothing here changes what a caller of
+`@qadi/audit` observes. A call is passed to `run` unevaluated (`Effect.suspend`), because a call built as an argument would reach
+the store before the permit was taken.
+
+Pinned by `packages/audit/test/GuardedStoreCall.test.ts`, the describe "what one guarded store call answers" ("a call that
+succeeds is Ok with its value, and the breaker never opened", "a run after the breaker opened is Shed, and its call is not run",
+"a call past its deadline is Failed and counts, so the next run is Shed", "a typed failure is Failed with that same error, then
+Shed", "a defect is Failed holding that defect, then Shed", "a call that interrupts itself is Failed with an interrupt cause, then
+Shed"), and by `packages/audit/test/StoreCallOutcomes.characterisation.test.ts`, which reads the same answers from the sink for
+each of the three calls, 30 rows written on the code before the guarded call existed.
+
+## BEH-QD-854: A guarded store call's probe bound is its own deadline and is never supplied separately
+
+> **Decision:** [ADR-QD-223](../decisions/223-one-guarded-store-call-for-the-audit-sink.md) ·
+> **Scope:** [ADR-QD-158](../decisions/158-the-breakers-rules-are-one-transition-function.md), [ADR-QD-219](../decisions/219-audit-staging-runs-under-its-own-breaker.md) ·
+> **Invariant:** [INV-QD-453](../invariants.md#inv-qd-453-the-audit-breaker-has-one-production-caller-the-guarded-store-call)
+
+```
+REQUIREMENT: A guarded store call MUST build its breaker with a probe bound equal
+             to its own checked deadline, and MUST NOT take a probe bound as an
+             option. A claimed half-open window MUST be kept `resetTimeoutMs`
+             plus the deadline, and one more `resetTimeoutMs` when the deadline
+             is `Duration.infinity`. An unclaimed window MUST age out at
+             `resetTimeoutMs` whatever the deadline.
+```
+
+The bound used to be one binding in the sink that its `makeCircuitBreaker` calls read, an unchecked convention: every breaker test
+passed `Duration.zero`, so a call given a different bound, or a fourth call given none, passed every test. The bound is now the
+deadline by construction. Three checks hold it: the options type has no `probeBound`, so a call that supplies one is refused by the
+type checker; the `[guarded-store-call]` gate allows `makeCircuitBreaker` and `Effect.timeoutOrElse` in `packages/audit/src` only
+in `CircuitBreaker.ts` and `GuardedStoreCall.ts` ([INV-QD-453](../invariants.md#inv-qd-453-the-audit-breaker-has-one-production-caller-the-guarded-store-call));
+and the window rows fail under a doubled bound (six rows failed against a scratch that passed `Duration.times(deadline, 2)`).
+`CircuitBreakerOptions.probeBound` stays a required breaker option, so the breaker states no opinion of its own.
+
+Pinned by `packages/audit/test/GuardedStoreCall.tst.ts`, "a guarded store call takes no probe bound: its deadline is the bound";
+by `packages/audit/test/GuardedStoreCall.test.ts`, the describe "a guarded store call's deadline and the bound of its probe"
+("a claimed window is kept for one deadline, for a write", "…for a stage", "…for a commit", "a claimed window is not aged out
+before one deadline", "with no deadline, a hung probe's window is kept one more cooldown, and the next probe runs", "a probe
+still running when the reset timeout passes settles, and its success closes the breaker") and the describe "a half-open window
+nobody claimed" ("is still claimable one millisecond before it ages out, whatever the deadline, and the probe is Ok", "ages out
+at the reset timeout whatever the deadline, so a claim then is Shed and Open is announced twice"); and by the describe "the bound
+of a half-open probe, per store call" in `packages/audit/test/StoreCallOutcomes.characterisation.test.ts`.
+
+## BEH-QD-855: The sink states only the order, and the commit follows the trail's permit by construction
+
+> **Decision:** [ADR-QD-223](../decisions/223-one-guarded-store-call-for-the-audit-sink.md) ·
+> **Scope:** [ADR-QD-219](../decisions/219-audit-staging-runs-under-its-own-breaker.md), [BEH-QD-251](#beh-qd-251-a-tripped-circuit-breaker-skips-the-write-not-the-stage-and-its-transitions-are-atomic-under-concurrency)
+
+```
+REQUIREMENT: `record` MUST stage first, before and outside the trail's permit,
+             when `AuditStagingPort` is wired; then write under the trail's
+             permit; then, after a successful write and once the trail's
+             guarded call has answered, commit under the commit breaker's
+             permit. The trail's permit MUST be released before the commit's is
+             taken, and `record` MUST emit its outcome once, after the last
+             call.
+REQUIREMENT: The trail's guarded call MUST always be built; the stage and commit
+             guarded calls MUST be built only when `AuditStagingPort` is wired.
+```
+
+The sink holds three guarded calls and states the order and nothing else: it imports no permit, no breaker constructor, no `Exit`,
+no `Cause` and no option check. The commit comes after `trail.run` has answered, so it follows the trail's permit by
+construction. [ADR-QD-219](../decisions/219-audit-staging-runs-under-its-own-breaker.md) reached the same property through an
+`Effect<Effect<…>>` "rest of the record" and an `Effect.flatten`; both are gone. A record's three permits are three
+`qadi.audit.circuitBreaker.withPermit` spans, each a direct child of `qadi.audit.record`: the guarded call opens no span of its
+own, so no span name or attribute moved.
+
+Pinned by `packages/audit/test/AuditDecisionSinkLive.test.ts`, the describe "the stage and commit breakers (ADR-QD-219)" ("a
+record stages, then writes, then commits", "a record's commit takes its permit after the trail permit is released").
+
+## BEH-QD-856: Each guarded call's answer maps once onto its own outcome, and a caller's interruption is none of them
+
+> **Decision:** [ADR-QD-223](../decisions/223-one-guarded-store-call-for-the-audit-sink.md) ·
+> **Scope:** [BEH-QD-252](#beh-qd-252-staging-is-best-effort-and-provably-non-observable-in-the-happy-path), [BEH-QD-251](#beh-qd-251-a-tripped-circuit-breaker-skips-the-write-not-the-stage-and-its-transitions-are-atomic-under-concurrency)
+
+```
+REQUIREMENT: The sink MUST map each guarded answer onto its own call's outcome,
+             once and exhaustively: the write's `Shed`, `Failed` and `Ok` onto
+             `Skipped`, `WriteFailed` and `Written`; the stage's onto
+             `StageShed`, `StageFailed` and `Staged`; the commit's onto
+             `CommitShed`, `CommitFailed` and `Committed`.
+REQUIREMENT: A caller's interruption of a guarded call MUST be none of the three
+             answers: it MUST count on no breaker, and a half-open probe it
+             interrupts MUST release its claim at once.
+```
+
+Each mapping is a module-scope `Match.type(…).pipe(Match.tagsExhaustive(…))` in the sink, so a fourth answer is a compile error in
+all three. A caller's interruption interrupts `run` as it interrupts the attempt: the permit's release still runs, nothing is
+counted, and the next run is admitted ([BEH-QD-251](#beh-qd-251-a-tripped-circuit-breaker-skips-the-write-not-the-stage-and-its-transitions-are-atomic-under-concurrency)).
+
+Pinned by `packages/audit/test/GuardedStoreCall.test.ts` ("a caller interrupting a run before its deadline answers nothing,
+counts nothing, and the next run is Ok", "a caller interrupting a half-open probe releases the claim, so a later run is the
+probe") and by the describes "what the sink answers for a trail write", "what the sink answers for a staging stage" and "what the
+sink answers for a staging commit" in `packages/audit/test/StoreCallOutcomes.characterisation.test.ts`, one literal row for each
+answer of each call.
+
+## BEH-QD-857: A guarded store call checks its deadline before its breaker's options
+
+> **Decision:** [ADR-QD-223](../decisions/223-one-guarded-store-call-for-the-audit-sink.md) ·
+> **Scope:** [BEH-QD-561](#beh-qd-561-a-breaker-or-audit-sink-option-that-cannot-work-is-refused-when-it-is-built) ·
+> **Invariant:** [INV-QD-453](../invariants.md#inv-qd-453-the-audit-breaker-has-one-production-caller-the-guarded-store-call)
+
+```
+REQUIREMENT: `makeGuardedStoreCall` MUST check `storeCallTimeout` before its
+             breaker checks `failureThreshold` and then `resetTimeoutMs`, and
+             the sink MUST build the trail's guarded call first, so an input
+             with several invalid options is refused for `storeCallTimeout`,
+             as BEH-QD-561 states.
+```
+
+The checked deadline is the one the breaker's bound is built from, so the guarded call cannot build its breaker from a deadline it
+did not check. The refusal is the same `InvalidAuditSinkOption`, a failure of the layer and never a defect.
+
+Pinned by `packages/audit/test/GuardedStoreCall.test.ts`, the describe "a guarded store call refuses an option that cannot work"
+("storeCallTimeout is refused first, though failureThreshold and resetTimeoutMs are invalid too", "failureThreshold is refused next,
+though resetTimeoutMs is invalid too", "resetTimeoutMs is refused last", "the sink's defaults build an instance that answers Ok",
+"Duration.infinity builds an instance that answers Ok"), and by `packages/audit/test/AuditSinkDeadline.test.ts`, "storeCallTimeout:
+Duration.zero is refused when the layer is built".
 
 ---
 
