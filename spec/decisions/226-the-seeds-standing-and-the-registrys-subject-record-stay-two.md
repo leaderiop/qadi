@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-226                                                       |
-> | Revision       | 1.1                                                                |
+> | Revision       | 1.2                                                                |
 > | Effective Date | 2026-12-02                                                         |
 > | Status         | Accepted — re-checks ADR-QD-217(c)                                 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.1 (2026-12-02): alternative (iii) names the three rows on the tuple (One x, -, x, false), not four (code review finding WR-04, CCR-QD-506)<br>1.0 (2026-12-02): accepted (ARCH-151, CCR-QD-506)                  |
+> | Change History | 1.2 (2026-12-02): Consequences: the second residual names its condition: read with its seed given while its own subject was held (code review finding WR-05, CCR-QD-506)<br>1.1 (2026-12-02): alternative (iii) names the three rows on the tuple (One x, -, x, false), not four (code review finding WR-04, CCR-QD-506)<br>1.0 (2026-12-02): accepted (ARCH-151, CCR-QD-506)                  |
 
 ---
 
@@ -127,10 +127,12 @@ first row's expectation flipped from "none" to "seed", that row failed and nothi
     nothing reads or writes before a `reset`, which neither records ("a subject a registry was built with, never read or written
     before a reset, spends nothing afterwards" and "a subject given as a second initial value, never written before a reset, spends
     nothing afterwards");
-  - the one only the standing closes: a question read while its own subject was held, and read again after a `reset` with no
-    subject written, has its seed spent, where one never read before the `reset` still serves it ("a question read while its own
-    subject was held, and read again after a reset with no subject written" against "a question never read while its own subject
-    was held, and read after a reset with no subject written").
+  - the one only the standing closes: a question read, with its seed given, while its own subject was held, and read again after a
+    `reset` with no subject written, has its seed spent, where one never read with its seed given while its own subject was held,
+    even one read before the `reset`, still serves it ("a question read while its own subject was held, and read again after a
+    reset with no subject written" against "a question never read while its own subject was held, and read after a reset with no
+    subject written" and "a seed read through an atom set that never wrote, then a reset with no subject written"). The standing
+    reaches `Held` only through a build that saw the seed and its own subject.
 - No provider takes either path: a provider gives its registry one entry for the subject, and every provider commit writes it.
 - The owner's three answers of 2026-12-02, each "Approve (Recommended)", approved moving the standing's cell rows, its
   once-spent property and the record-before-the-table rows into a merged admission table, and each was conditional on the merge.
