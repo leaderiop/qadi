@@ -1,0 +1,101 @@
+{
+  "phase_base": "2f4110485f49d0d5493d19a3f66889867a4a753a",
+  "total": {
+    "lines": 99.71,
+    "branches": 98.79,
+    "functions": 99.24,
+    "statements": 99.73,
+    "counts": {
+      "lines": {
+        "covered": 690,
+        "total": 692
+      },
+      "branches": {
+        "covered": 246,
+        "total": 249
+      },
+      "functions": {
+        "covered": 263,
+        "total": 265
+      },
+      "statements": {
+        "covered": 755,
+        "total": 757
+      }
+    }
+  },
+  "files": {
+    "packages/react/src/HydrationEngine.ts": {
+      "lines": 100,
+      "branches": 100,
+      "functions": 100,
+      "statements": 100,
+      "counts": {
+        "lines": {
+          "covered": 96,
+          "total": 96
+        },
+        "branches": {
+          "covered": 37,
+          "total": 37
+        },
+        "functions": {
+          "covered": 27,
+          "total": 27
+        },
+        "statements": {
+          "covered": 103,
+          "total": 103
+        }
+      }
+    },
+    "packages/react/src/QadiAtoms.ts": {
+      "lines": 100,
+      "branches": 100,
+      "functions": 100,
+      "statements": 100,
+      "counts": {
+        "lines": {
+          "covered": 27,
+          "total": 27
+        },
+        "branches": {
+          "covered": 4,
+          "total": 4
+        },
+        "functions": {
+          "covered": 10,
+          "total": 10
+        },
+        "statements": {
+          "covered": 29,
+          "total": 29
+        }
+      }
+    },
+    "packages/react/src/SeededQuestion.ts": {
+      "lines": 100,
+      "branches": 93.33,
+      "functions": 100,
+      "statements": 100,
+      "counts": {
+        "lines": {
+          "covered": 52,
+          "total": 52
+        },
+        "branches": {
+          "covered": 28,
+          "total": 30
+        },
+        "functions": {
+          "covered": 12,
+          "total": 12
+        },
+        "statements": {
+          "covered": 56,
+          "total": 56
+        }
+      }
+    }
+  }
+}
