@@ -722,3 +722,7 @@ entries:
     file: "223-one-guarded-store-call-for-the-audit-sink.md"
     title: "One guarded store call for the audit sink"
     status: "Accepted — amends ADR-QD-126, ADR-QD-158 and ADR-QD-219"
+  - id: "ADR-QD-224"
+    file: "224-a-leafs-judgement-is-stated-once-for-both-interpreters.md"
+    title: "A leaf's judgement is stated once for both interpreters"
+    status: "Accepted — amends ADR-QD-167, ADR-QD-210, ADR-QD-214 and ADR-QD-215"
