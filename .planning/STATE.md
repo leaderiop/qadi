@@ -5,16 +5,16 @@ milestone_name: Arch Wave 18
 current_phase: 113
 current_phase_name: One seed-admission rule, not two state machines
 status: executing
-stopped_at: Phase QD-112 complete, ready to plan Phase 113
-last_updated: "2026-12-02T18:59:00.051Z"
+stopped_at: Completed 113-01-PLAN.md
+last_updated: "2026-12-02T19:11:40.153Z"
 last_activity: 2026-12-02
 last_activity_desc: Phase QD-113 execution started
-state_head: a4d14d43956df6052dbcd8e56137f25bf8b902b0
+state_head: fa4b38e8a4692d77754ea79bbd7fb8257dc56eca
 progress:
   total_phases: 6
   completed_phases: 4
   total_plans: 54
-  completed_plans: 48
+  completed_plans: 49
   percent: 67
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-02)
 ## Current Position
 
 Phase: QD-113 (One seed-admission rule, not two state machines) — EXECUTING
-Plan: 1 of 6
+Plan: 2 of 6
 Status: Executing Phase QD-113
 Last activity: 2026-12-02 — Phase QD-113 execution started
 
@@ -983,6 +983,7 @@ Last activity: 2026-12-02 — Phase QD-113 execution started
 | Phase QD-112 P09 | 25min | 3 tasks | 5 files |
 | Phase QD-112 P10 | 12min | 3 tasks | 7 files |
 | Phase QD-112 P11 | 35min | 2 tasks | 1 files |
+| Phase QD-113 P01 | 25min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -1763,6 +1764,8 @@ Last activity: 2026-12-02 — Phase QD-113 execution started
 - [Phase QD-112]: BEH-QD-865 and INV-QD-458 scope 'the one place' to hydration and to a seed slot's hold in package source; atoms.decision also opens questions
 - [Phase QD-112]: Plan 10: the close measured equal to every base (mutation 100/100/88.16 with the same 9 uncredited SeededQuestion survivors, coverage uncovered counts unchanged, surface 954 exports); no killing test or credit was needed; ADR-QD-225 is at Revision 1.1
 - [Phase QD-112]: Close audits and check:pr green on first run; no fix-forward, nothing pushed
+- [Phase QD-113]: 113-01: the registry subject record and the per-question seed standing are NOT redundant (probe disagreeing=2, collisions=2); the phase takes Branch N and closes as a recorded decision
+- [Phase QD-113]: 113-01: harness fix, a read that rebuilt nothing is not replayed through the reference model; the model and criterion were not changed
 
 ### Pending Todos
 
@@ -1875,8 +1878,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-02T17:44:05.580Z
-Stopped at: Phase QD-112 complete, ready to plan Phase 113
+Last session: 2026-12-02T19:11:39.984Z
+Stopped at: Completed 113-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
