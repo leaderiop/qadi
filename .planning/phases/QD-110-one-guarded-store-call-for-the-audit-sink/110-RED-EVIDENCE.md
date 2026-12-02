@@ -102,3 +102,40 @@ Each scratch was made alone on `packages/audit/src/AuditDecisionSinkLive.ts`, ru
 | c | `probeBound` is `Duration.zero` | 6 | `a claimed window of the write breaker is not aged out before one deadline`; `a claimed window of the stage breaker is not aged out before one deadline`; `a claimed window of the commit breaker is not aged out before one deadline` (the three not-aged rows); and the three no-deadline rows (`with no deadline, a hung write probe's window is kept one more cooldown, and the next probe writes`, and the stage and commit twins) | `AssertionError: expected [ 'WriteFailed/Staged', …(4) ] to deeply equal [ 'WriteFailed/Staged', …(4) ]` and its stage and commit twins; the no-deadline rows on `'WriteFailed/NotWired'`, `'Written/StageFailed'`, `'Written/CommitFailed'` |
 
 Scratch (a) failed the write-deadline row family as the plan requires ("at least the write deadline row"). Scratch (b)'s list is the three kept-one-deadline rows and nothing else; scratch (c)'s list holds the three not-aged rows, plus the three no-deadline rows, which a zero bound also breaks. After the last `git checkout`, `git status --porcelain -- packages` printed nothing.
+
+## Plan 03: the characterisation audit and the BRKR-04 adapter
+
+### The audit (`110-characterisation-audit.mjs`)
+
+`node .planning/phases/QD-110-one-guarded-store-call-for-the-audit-sink/110-characterisation-audit.mjs < /dev/null` compares the working tree with `phase_base` (read from `110-mutation-base.json`) and prints one line per file. The plan says "eleven named files"; its rules name ten distinct files (the two base characterisations, `StoreCallOutcomes.characterisation.test.ts`, the three files with a per-file rule, and the four no-loss files), and the audit prints those ten. No base file under `packages/audit/test` whose name contains `characterisation` exists besides the two named, so no eleventh line arises.
+
+Clean run, before any plan-110 test edit (exit 0, no FAIL):
+
+```
+unchanged AuditEntry.characterisation.test.ts
+unchanged AdmissionOrder.characterisation.test.ts
+unchanged StoreCallOutcomes.characterisation.test.ts
+unchanged CircuitBreakerTable.test.ts
+unchanged CircuitBreaker.test.ts
+unchanged AuditSinkDeadline.test.ts
+unchanged AuditDecisionSinkLive.test.ts
+unchanged CircuitBreakerTransition.test.ts
+unchanged CircuitBreakerOptions.test.ts
+unchanged Metrics.test.ts
+```
+
+### The audit seen failing
+
+Each scratch was undone with `git checkout --` of the one file; `git diff --quiet -- packages` exited 0 afterwards.
+
+| # | Scratch | Rule that fired | Printed line (exit 1) |
+| - | ------- | --------------- | --------------------- |
+| 1 | `packages/audit/test/CircuitBreakerTable.test.ts` line 149, O3's `generation: 2` changed to `generation: 3` | header, imports and `peek` only (OA-1) | `FAIL CircuitBreakerTable.test.ts :: changed lines outside header, imports and peek: base 149:assert.deepStrictEqual(yield* peek(breaker), { probe: true,  now 149:assert.deepStrictEqual(yield* peek(breaker), { probe: true, ` |
+| 2 | one comment line appended to `packages/audit/test/StoreCallOutcomes.characterisation.test.ts` | byte-identical to its adding commit | `FAIL StoreCallOutcomes.characterisation.test.ts :: differs from its adding commit 9c9512a0` |
+
+### The OA-2 rule seen accepting the real move, and refusing a changed value
+
+Two further scratches on `packages/audit/test/AuditSinkDeadline.test.ts`, each undone with `git checkout --` of that file, to see that the rule that plans 110-06 and 110-08 will rely on holds in both directions:
+
+- the 13 moved tests deleted, with the two describes they empty, and nothing else: `ok AuditSinkDeadline.test.ts (the 13 moved tests only (OA-2))`. The first try failed on the comment and the `heldStagingProbe` helper declared one level inside the emptied describe "the probe's bound comes from the sink (ADR-QD-158)" (its only users are moved tests, so it leaves with the describe). The plan words that allowance as "a top-level `const`", which would refuse the real move; the audit therefore also allows a `const` declared one level inside an emptied describe, when no line of the now file names it.
+- the same file with a kept test's expected value edited (`"Written/Committed"` to `"Written/Committedx"`): `FAIL … base lines removed outside the moved tests: …` and `lines added outside header and imports: …`.
