@@ -5,16 +5,16 @@ milestone_name: Arch Wave 18
 current_phase: 110
 current_phase_name: One guarded store call for the audit sink
 status: executing
-stopped_at: Completed QD-110-09-PLAN.md
-last_updated: "2026-12-02T00:42:56.236Z"
+stopped_at: Completed QD-110-10-PLAN.md
+last_updated: "2026-12-02T00:51:37.004Z"
 last_activity: 2026-12-02
 last_activity_desc: Phase QD-110 execution started
-state_head: 6c5668a6dfd3c0196511df35a5e6f31931aa6774
+state_head: 2f21d35c331b6e5036bc4a295288466f84b85496
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 24
-  completed_plans: 21
+  completed_plans: 22
   percent: 17
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-01)
 ## Current Position
 
 Phase: QD-110 (One guarded store call for the audit sink) — EXECUTING
-Plan: 10 of 12
+Plan: 11 of 12
 Status: Executing Phase QD-110
 Last activity: 2026-12-02 — Phase QD-110 execution started
 
@@ -953,6 +953,7 @@ Last activity: 2026-12-02 — Phase QD-110 execution started
 | Phase QD-110 P07 | 20min | 2 tasks | 4 files |
 | Phase QD-110 P08 | 25min | 2 tasks | 3 files |
 | Phase QD-110 P09 | 25min | 2 tasks | 6 files |
+| Phase QD-110 P10 | 30min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -1711,6 +1712,7 @@ Last activity: 2026-12-02 — Phase QD-110 execution started
 - [Phase QD-110]: Plan 06: the unclaimed-window rows script the clock (observe at 10 s, claim at 19.999 s or 20 s), because a window nobody observed at its start begins at its first observation
 - [Phase QD-110]: 110-08: the refused admission carries the resolved generation, read only for a probe, so Admission has no optional field
 - [Phase QD-110]: 110-09: ADR-QD-223 states no fallback for OA-1 or OA-2 (both approved 2026-12-01); BEH-QD-853..857 and INV-QD-453..454 are plain text there until plan 10 writes their anchors
+- [Phase QD-110]: BEH-QD-853 to 857 and INV-QD-453 to 454 written; INV-QD-052 restated with old text in dated blockquotes; CCR-QD-503 completed, Unused: none
 
 ### Pending Todos
 
@@ -1820,8 +1822,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-02T00:42:56.109Z
-Stopped at: Completed QD-110-09-PLAN.md
+Last session: 2026-12-02T00:51:36.953Z
+Stopped at: Completed QD-110-10-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
