@@ -410,3 +410,87 @@ Close counts: the sink 49 killed, the breaker 144 killed and 2 timed out, the gu
 ```
 surface-diff: equal, 954 exports over 10 entries
 ```
+
+## Plan 12: the phase close
+
+Run at head `cfc855cf3552112128042abe0a4030b287cd3b9e` against the phase base `PB = 49e3c804865485ed199321b06aba880ffc36fc5b` (`110-mutation-base.json`'s `phase_base`), 39 commits in `PB..HEAD`, with `git status --porcelain -- packages spec scripts AGENTS.md .changeset` printing nothing first. Every command ran with `< /dev/null`.
+
+### 1. Characterisation (SCALL-01, OA-1, OA-2)
+
+`node 110-characterisation-audit.mjs` exits 0. Its last lines:
+
+```
+unchanged AuditEntry.characterisation.test.ts
+unchanged AdmissionOrder.characterisation.test.ts
+unchanged StoreCallOutcomes.characterisation.test.ts
+ok CircuitBreakerTable.test.ts (header, imports and peek only (OA-1))
+ok CircuitBreaker.test.ts (imports, permitOf and the race row only (OA-1))
+ok AuditSinkDeadline.test.ts (the 13 moved tests only (OA-2))
+unchanged AuditDecisionSinkLive.test.ts
+unchanged CircuitBreakerTransition.test.ts
+unchanged CircuitBreakerOptions.test.ts
+unchanged Metrics.test.ts
+```
+
+### 2. The store call (SCALL-02, SCALL-03)
+
+- `git grep -l makeCircuitBreaker -- packages/audit/src` prints exactly `packages/audit/src/CircuitBreaker.ts` and `packages/audit/src/GuardedStoreCall.ts`.
+- `git grep -l timeoutOrElse -- packages/audit/src` prints `packages/audit/src/AuditDecisionSinkLive.ts` and `packages/audit/src/GuardedStoreCall.ts`, not the one file the acceptance line names. The sink's hit is line 88 (line 91 at the base), a doc-comment sentence on the `deadline` option ("The limit is `Effect.timeoutOrElse`'s, shared with core's `…TimingOut` ports"). The phase did not add it (the same sentence is at base line 91; the one phase commit `git log -S` finds, `c4964e67`, removed the code call) and it is not a call: the one code reference is `GuardedStoreCall.ts:83`, `Effect.timeoutOrElse(call, {`, and the sink's old call (base line 226) is gone. The sentence is still true and the doc comment is outside the plan's `files_modified`, so it is left as it is and recorded here.
+- Over the sink's code lines (comment lines dropped), `probeBound` counts 0, `commitEntry` counts 0 and `makeGuardedStoreCall(` counts 3.
+- `node scripts/check-house-style.mjs` exits 0: `house-style: 682 file(s) clean (3 declared switch(es), 92 type-test file(s))`.
+
+### 3. Budgets (WX-04)
+
+- The budget-constant comparison prints `budgets ok` (15 base `*_BUDGET` constants, 16 at the head): every base constant is identical except `NOT_CALLABLE_PIN_BUDGET`, which gains exactly the one `GuardedStoreCall.tst.ts` row (`callable: 1, constructable: 0`), and the one new `GUARDED_STORE_CALL_BUDGET`. No `CircuitBreaker.tst.ts` row was added: plan 08's type test carries no negative callable or constructable pin, and the head's house-style gate passes, so the budget agrees with the files.
+- `git diff -U0 PB -- AGENTS.md` removes 0 lines (`1 file changed, 16 insertions(+)`).
+- `git diff --quiet PB -- pnpm-lock.yaml` exits 0.
+
+### 4. Ids and constructs (WX-04, WX-07)
+
+- Over the 218 lines the phase added to `packages/audit/src` and `features`, the id pattern (a D-number, a requirement id, `ARCH-148`, a plan id or `Phase 110`) counts 0; over the added `packages/audit/test` lines that contain `it(`, `it.effect(`, `describe(` or `test(` it counts 0.
+- Over the added src lines: ` as [A-Za-z{(]` has 10 hits, each read: six are `import * as` lines in `GuardedStoreCall.ts` and four are prose in doc comments ("as its own checked deadline", "as a failed attempt", "as an interruption"), so none is a cast. `[A-Za-z0-9_)\]]!\.` 0; `: any\b|<any>` 0; `switch \(` 0; `fnUntraced` 0; `async |await ` 0; `console\.|process\.env|Date\.now|new Date\(` 0; `Record<string, unknown>` 0; `Stryker disable` 0; `^\+let ` 0.
+
+### 5. Commits (WX-07)
+
+- Every one of the 39 commits in `PB..HEAD` carries exactly one `Co-Authored-By` trailer, and its value is exactly `Claude Opus 5.5 <noreply@anthropic.com>` (no sha printed by the check).
+- Forbidden paths (`.planning/config.json`, `.planning/state.json`, `.agents/`, `.codex/`, `assets/`, `reports/`, `.planning/milestones/`, any `.iter` file) in `git log --name-only PB..HEAD`: 0.
+- Tracking state: `git for-each-ref --format='%(refname:short) upstream=[%(upstream:short)] track=[%(upstream:track)]' refs/heads/arch-wave-18` prints `arch-wave-18 upstream=[] track=[]`; `git rev-parse --abbrev-ref arch-wave-18@{upstream}` prints `fatal: no upstream configured for branch 'arch-wave-18'`; `git ls-remote --heads origin arch-wave-18` exits 0 and prints nothing (no such remote branch). Nothing was pushed, merged or released.
+
+### D-05 at the head
+
+- No file of `packages/core/src` differs from the base (`git diff --name-only PB -- packages/core/src` prints nothing), so no `PORT_NAMES` entry and no `Ports.ts` line names an audit port.
+- No `Effect.fnUntraced` or `switch` was added (step 4, and `UNTRACED_BUDGET` and `SWITCH_BUDGET` are among the identical constants).
+- `AUDIT_HAND_LAYER_BUDGET` is identical to the base and still empty (one line, `{}`); `PORT_DOUBLE_BUDGET` is identical to the base, so its audit rows equal the base.
+
+### 6. Cycles
+
+`pnpm circular` exits 0: `Processed 247 files (995ms) (69 warnings)`, `No circular dependency found!`.
+
+### The merge gate (WX-01)
+
+`pnpm check:pr < /dev/null` ran last and alone (no other vitest or Stryker process of this repository running), after every phase commit and with no other command changing the tree in between (`git status --porcelain -- packages spec scripts AGENTS.md .changeset` prints nothing before and after). It ran on head `cfc855cf3552112128042abe0a4030b287cd3b9e` and exited **0**. Its last 20 lines:
+
+```
+> qadi-monorepo@0.4.0 spec:publish /Users/mohammadalmechkor/Projects/Perso/qadi
+> node scripts/check-publish-status.mjs
+
+publish-status: 9 package(s) and 6 document(s) agree on version (0.12.0)
+
+[run-check 17/18] pnpm bench:self-test
+
+> qadi-monorepo@0.4.0 bench:self-test /Users/mohammadalmechkor/Projects/Perso/qadi
+> node scripts/bench/analyze.mjs --self-test
+
+self-test: 25 passed
+
+[run-check 18/18] pnpm surface:self-test
+
+> qadi-monorepo@0.4.0 surface:self-test /Users/mohammadalmechkor/Projects/Perso/qadi
+> node scripts/surface-diff.mjs --self-test
+
+surface-diff self-test: 25 passed
+
+run-check: ran 18 of 19 steps; "pnpm mutation" was skipped (release PRs run it).
+```
+
+The mutation step is the one `check:pr` skips; the phase's mutation close is the Plan 11 section above. The commit that records this section follows the head the gate ran on and changes only this file.
