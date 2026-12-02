@@ -550,6 +550,41 @@
 
 ---
 
+## Milestone: v1.14 — Arch Wave 18
+
+**Shipped:** 2026-12-02 (completed; not merged, not released; branch `arch-wave-18` off `main` at `184fcf26`)
+**Phases:** 6 (109–114) | **Plans:** 55 | **Sessions:** one autonomous run (`/gsd-autonomous`), with context compactions
+
+### What Was Built
+- 109 (devtools): the gates feed alone owns what has been asked; the join's old input types are deleted and a dead diagnostics collector no longer blanks the Questions tab.
+- 110 (audit): one package-private guarded store call held three times; the sink states only the order, and a mismatched probe bound does not compile.
+- 111 (core): a leaf's judgement stated once, translated by `evaluate` and `toPredicate`.
+- 112 (react): the hydration planner returns seeds as values; `hydrateWith` alone plants them.
+- 113 and 114: recorded decisions (ADR-QD-226, ADR-QD-227), each argued from a probe or a ledger re-read at the phase base.
+
+### What Worked
+- Speculative phases opened with a probe or an evidence ledger and were allowed to close as a recorded decision. Two did, with no code churn and no argument from memory.
+- Characterisation and RED amendments went to the owner as one question each, before planning, so execution never stopped.
+- The milestone audit fixed its own small findings (one comment, two stale ADR notes) rather than carrying them as debt.
+
+### What Was Inefficient
+- A Phase 109 coverage run hung for over a day before anyone noticed. The executor's shell kept waiting on it, and the user had to point it out.
+- The audit's comment fix staled Phase 111's verification and forced a re-verify. Edits a later step makes to a phase's covered files carry that cost every time.
+- SUMMARY files again carry `requirements-completed: []` (owner rule), so the audit cross-checked every requirement against VERIFICATION by hand.
+
+### Patterns Established
+- A phase that may close as a rejection records a machine-read `phase_base` and `stop` verdict in an evidence file before writing the ADR.
+- A recorded decision lists its unused reserved ids in the CCR row, so the id ledger stays honest.
+
+### Key Lessons
+1. Long gate runs (coverage, Stryker) need a timeout and a liveness check; a silent hang costs more than a failure.
+2. Fix in-audit findings before the re-verify sweep, not after, or budget one re-verify per touched phase.
+
+### Cost Observations
+- Model mix: opus for the orchestrator; sonnet for executors, fixers, reviewers, auditors, verifiers and the integration check.
+- Sessions: one long autonomous run across several context compactions.
+- Notable: 295 commits over two days. Outside `.planning`, 115 files changed (+7,628 / −2,258). 4 changesets, one `@qadi/devtools` minor.
+
 ## Cross-Milestone Trends
 
 ### Process Evolution
@@ -569,6 +604,7 @@
 | v1.11 | 1 (autonomous) | 7 | Every structural move measured on scratch clones first; a declared-surface diff as a merge step; parser-checked named barrels; four stale phases re-verified in parallel at the audit |
 | v1.12 | 1 (autonomous) | 8 | A pre-registered benchmark decides a structural phase; review rounds up to three; `Pick` parameters held by guarded call sites; six stale phases re-verified in parallel at the audit |
 | v1.13 | 1 (autonomous) | 10 | Audit findings, each RED on base; review capped at 3 with a mutation re-close each round; differential equivalence runs; an override for a guarantee the runtime-agnostic rule forbids |
+| v1.14 | 1 (autonomous) | 6 | Speculative phases open with a probe or ledger at the phase base and may close as a recorded decision; the audit fixes its own small findings |
 
 ### Cumulative Quality
 
@@ -587,6 +623,7 @@
 | v1.11 | vitest 6981 tests (`check:pr` at `32f9c3ff`) | core ≥95%, others ≥90% (enforced); no touched file's mutation score fell (PortSpanEncode 23/23, ArchiveFacts 54/54, RegistryLease 28/28, StopLedger 12/12) | 0 |
 | v1.12 | vitest core 3246, react 739, devtools 2150, http 312, audit 751 (at audit); tstyche 1098 | core 99.89 / react 99.5 / devtools 99.83 lines; no touched file's mutation score fell after review | 0 |
 | v1.13 | vitest 314 files / 8,056 tests, BDD 570 (`check:pr` at `b1a9272c`) | 99.71% statements / 98.86% branches; no touched file's mutation score fell, 108's six files at 100 | 0 |
+| v1.14 | vitest 337 files / 8,694 tests (post-merge gate after Phase 114) | core ≥95%, others ≥90% (enforced); no touched file's mutation score fell, every added-line mutant killed | 0 |
 
 ### Top Lessons (Verified Across Milestones)
 

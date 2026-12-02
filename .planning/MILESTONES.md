@@ -2,46 +2,30 @@
 
 ## v1.14 Arch Wave 18 (Shipped: 2026-12-02)
 
-**Phases completed:** 6 phases, 55 plans, 6 tasks
+**Delivered:** all six candidates of the 2026-11-30 architecture review, on branch `arch-wave-18` (off `main` at `184fcf26`), four by a change and two by a recorded decision. Not merged, not released.
+
+**Phases completed:** 6 phases (109–114), 55 plans. 295 commits; 115 files, +7,628 / −2,258 outside `.planning`.
 
 **Key accomplishments:**
-- One-group mutation and coverage scorer with a RENAMED credit, and the mutation, coverage, surface and base-suite records fixed at phase_base before any packages/ change.
-- A 30-row sink-level characterisation of what write, stage and commit answer (outcome, opened breaker, call counts) and of the half-open probe's bound, green on the unchanged sink and shown to fail against three scratch sinks.
-- A per-file audit holding every audit characterisation to its rule (seen failing on a changed expected value and on an edit to the store-call characterisation), and the BRKR-04 adapter moved off the permit's `probe` and `generation` onto the permit's span and the transitions metric, on the unshrunk breaker with every expected value byte for byte.
-- A package-private `GuardedStoreCall` (breaker permit, deadline inside the attempt, probe bound equal to the checked deadline, closed `Shed | Failed | Ok` answer) now guards the sink's commit end to end, with 8 matrix rows of its own, every characterisation, deadline and sink row unchanged and green, and the deadline's placement shown to discriminate.
-- The audit sink now builds three `GuardedStoreCall`s and states only the order stage, write, commit; the option check, probe-bound binding, `bounded`, `attemptWrite`, the flatten and the four deadline comments are gone, with all 890 audit tests and the 30 characterisation rows green.
-- The 13 deadline-matrix tests (OA-2, approved 2026-12-01) now live in `GuardedStoreCall.test.ts` with their expected values kept under the Failed/Shed/Ok correspondence, `AuditSinkDeadline.test.ts` keeps exactly its 11 ordering cases, and a doubled probe bound fails the three kept-one-deadline rows of both files.
-- A probe bound passed to `makeGuardedStoreCall` no longer compiles (pin through `Params<...>` with its twin), and a second production caller of `makeCircuitBreaker` or `timeoutOrElse` in `packages/audit/src` fails the merge gate in both directions.
-- The breaker's handed permit is `Admitted { attempt }`; the probe flag and the window's generation live in a module-private admission record that `withPermit` reads, so no caller can see or forge what guards a probe's release.
-- ADR-QD-223 records the guarded store call, its closed answer, the bound by construction, the permit shrink and the matrix move, with the owner's two answers quoted; ADR-QD-126, ADR-QD-158 and ADR-QD-219 carry dated amendments; CCR-QD-503 is open.
-- Five behaviours and two invariants state the guarded store call, the entries that placed the deadline and the bound in the sink are noted or restated, every new id and test file is traced, the `@qadi/audit` patch changeset exists, and CCR-QD-503 is complete with nothing unused; `pnpm spec:verify:strict` ends PASS 21, FAIL 0.
-- No mutation score or coverage fell, every mutant on an added line is killed, and the public surface is equal (954 exports over 10 entries).
-- Every phase audit passes at the head and `pnpm check:pr` exits 0 on `cfc855cf`, with nothing pushed, merged or released.
-- The mutation, coverage, surface and bench bases of the five leaf-path core files are fixed at phase_base `fbfd6b9c`, with ADR-QD-167's static credit already in the scorer and the bench gate committed before the first timing.
-- A 65-row characterisation of every leaf's decision, trace mark, reason and toPredicate fold (leaf and negation), written and green on the phase base, with five source scratches shown failing it.
-- One script (`111-characterisation-audit.mjs`) that holds the leaf path's pinned tests to the owner's two approvals and the D-21 adapter, region by region, with each of its seven rules seen failing once.
-- The acted leaves are judged once (`HasActed`/`HasNotActed` rows answer a `Held`, `Refused` or `Undetermined` judgement) and `evaluate` and `toPredicate` each translate that judgement by its tag through one table, with nothing a caller observes changed.
-- The permission, role, action and two attribute leaves are judged once: their rows answer a judgement, `evaluate` builds their trace through `leafTrace`, and `toPredicate` folds every leaf through `judged`, with `answered`, `constant` and `UNDETERMINED` deleted.
-- The relationship, custom and signature leaves are judged once and traced through `leafTrace`; `denyFor` and `LEAF_UNDETERMINED` are gone and the deny family takes only composite tags, so no arm can choose whether a leaf's denial is marked.
-- Six scratch edits of the judgement table, the trace table, the fold table and the deny family each fail `pnpm typecheck`, and seven positive type pins hold the kind of each outcome family in `pnpm test:tstyche`; no production code changed.
-- Each judgement kind's two translations are tested once in `LeafNeeds.test.ts`, and the per-interpreter `LeafVerdict.test.ts` is retired into the golden after a mapping check of 63 cells and 96 strings with 0 missing.
-- ADR-QD-224 records a leaf's judgement stated once for both interpreters, with every rejected alternative and the owner's two answers of 2026-12-02 quoted, and ADR-QD-167, 210, 214 and 215 each carry a dated amendment; CCR-QD-504 is open.
-- Five behaviours and two invariants state the leaf judgement step and its two translations, the entries that named the old per-arm reading or the retired test are restated with dated notes, every new id is traced, the `@qadi/core` patch changeset exists, and CCR-QD-504 is complete with `Unused: none`.
-- The close is measured with the base's instruments: no mutation score fell (so no static credit was needed), every fresh mutant is killed, coverage lost no covered line or branch with core at 98.68 branches, and the public surface reads `surface-diff: equal, 954 exports over 10 entries`.
-- The bench gate fixed before any timing passes on the finished phase (`# gate: pass`, 44 workloads, none slower), and ADR-QD-224 Rev 1.1 holds every close number while ADR-QD-163 Rev 1.12 records its re-measure.
-- Every phase-scoped audit passes at the head `e22b2a60` (characterisation, structure, surface, 16 budgets byte-identical, no ids or forbidden constructs, 45 commits with one trailer each), and `pnpm check:pr` exits 0 across its 18 steps.
-- Three-file react Stryker and uncovered-count coverage scorer, the base scores (100, 100, 88.16), the 954-export surface and a structure counter, all taken at 2f411048 on an unchanged `packages/` tree.
-- The D-18 premise holds on the base (reads p1, p3, p4 through a real atom set with no subject), and a four-test file pins that planning twice opens and holds nothing, red on the base for exactly that test.
-- `112-characterisation-audit.mjs` holds the six editable hydration test files and the RED test to nine byte-level rules against `phase_base`, admitting only OA-1, OA-2, OA-3 and the D-16/D-17 adapters; every rule was seen failing on a reverted scratch edit.
-- `planHydration` now takes no lookup and returns its verified seeds as `[question, seed]` values; `hydrateWith` maps them through `seedFor(question).hold(seed)` in plan order, then emits, and the RED test is green with every pinned literal unchanged.
-- `HydrationConformance.test.ts` now reads each row's seeds from `planHydration(...).seeds` and drives `hydrateWith` through `hydrateDecisions` on a real atom set, checking pair count, questions asked and the seed a registry serves; the `pair[1] === held[at]` identity check is gone and every count, report, event and seed literal is unchanged.
-- The six OA-2 engine tests and `seedsOf` now read a seed's content from `planHydration(payload, alice).seeds` and drive `hydrateWith` only through `hydrateDecisions` on a real atom set; `recordingLookup` and `SeedCall` are deleted and the golden's resource row is retitled.
-- `HydrationEvent.tst.ts` now pins, positively, that `planHydration` takes only `[payload, subject]`, that `HydrationPlan["seeds"]` is `ReadonlyArray<PlannedSeed>` and that the seed lookup takes `[question: AskedQuestion]`; each pin was shown failing against its old shape.
-- ADR-QD-225 records why the hydration planner returns `[question, seed]` values and `hydrateWith` alone opens and holds them, with each rejected alternative and the owner's OA-1, OA-2 and OA-3 answers of 2026-12-02 quoted verbatim; five older ADRs carry a dated note of what it changed.
-- BEH-QD-863 to 867 and INV-QD-457 and 458 now state that `planHydration` returns its seeds as values, that planning has no effect and that `hydrateWith` alone opens and holds them; BEH-QD-803, BEH-QD-832 and INV-QD-432 are restated, and a `@qadi/react` patch changeset says nothing observable changed.
-- The registry's subject record and the per-question seed standing are not redundant: a reset leaves a question that was read while its own subject was held with a spent seed, and a question that was not with a served one, and no function of the record alone gives both answers (verdict NOT_REDUNDANT, branch N).
-- ADR-QD-226 records that the per-question seed standing and the per-registry subject record stay two, quoting the probe's two disagreeing rows and two collisions verbatim; no file under `packages/` changed.
-- The phase closes green in its Branch N form: nine close checks over `92e75ba0..HEAD` all `ok`, each shown failing on its own input, and `pnpm check:pr` exits 0.
+- The gates feed alone owns "what has been asked": precedence, read state and cadence. `JoinSources`, `joinSourcesOf` and `QuestionsView.Unsampled` are deleted, so a dying diagnostics collector no longer blanks the Questions tab (Phase 109, ADR-QD-222; owner-approved characterisation amendments).
+- One package-private guarded store call (permit, deadline inside the attempt, probe bound equal to its deadline, closed `Shed`/`Failed`/`Ok` answer), held three times; the audit sink states only stage → write → commit, and a mismatched probe bound no longer compiles (Phase 110, ADR-QD-223).
+- A leaf's judgement is stated once (`judgementOf`) and `evaluate` and `toPredicate` only translate it; `denyFor` and `LEAF_UNDETERMINED` are gone, with a 65-row golden over every leaf and outcome (Phase 111, ADR-QD-224; +4.8% geomean bench cost accepted by the owner).
+- `planHydration` takes no lookup and returns `[question, seed]` values; `hydrateWith` alone opens, holds and emits (Phase 112, ADR-QD-225; opened with a RED test).
+- The two seed records stay two: a probe on the unchanged source found them disagree after a reset (Phase 113, ADR-QD-226, recorded decision; SADM-02/03 superseded).
+- The resource-scoped read stays where it is: three of four facts already had one home, and gathering would close an import cycle (Phase 114, ADR-QD-227, recorded rejection; SCOPE-02 superseded).
+
+**Quality:**
+- Every phase was code-reviewed to clean (113 and 114 in three iterations), secured with 0 open threats, Nyquist-validated and verified as passed.
+- No touched file's mutation score fell; every mutant on an added line is killed. Coverage lost no covered line or branch.
+- The audit passed: 30/30 requirements, 6/6 phases, integration 6/6, flows 2/2, no tech debt carried.
+- Post-merge gate after Phase 114: build exit 0, `pnpm test` 337 files / 8,694 tests; `check:pr` exit 0. Api-surface: 949 exports.
+- 4 changesets: `@qadi/devtools` minor, `@qadi/audit`, `@qadi/core` and `@qadi/react` patch.
+
+**Closeout:** verified_closeout. The audit's own fix to a `Predicate.ts` comment made Phase 111's verification read stale; it was re-verified at `4b0218f7` and passed 4/4 (6 files, 375 tests).
+
+**Known verification overrides:** 0 newly acknowledged, 2 carried forward from a prior close (see STATE.md Deferred Items).
+
+**Tech debt carried:** none. See `milestones/v1.14-MILESTONE-AUDIT.md` for the items resolved during the audit and the scope-fence future work.
 
 ---
 
