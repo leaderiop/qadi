@@ -192,3 +192,38 @@ The guarded deadline row and the characterisation's commit deadline row both fai
 ### For plan 110-09
 
 The sink never reads a breaker's status, so `GuardedStoreCall` has no `status` member.
+
+## Plan 05: the sink keeps only the order
+
+The whole audit project after the move (`reports/110-05-audit.json`): 890 passed, 0 failed. `GuardedStoreCall.test.ts` 8, `StoreCallOutcomes.characterisation.test.ts` 30, `AuditSinkDeadline.test.ts` 24, `AuditDecisionSinkLive.test.ts` 48. `pnpm typecheck`, `node scripts/check-house-style.mjs` (682 files clean) and `110-characterisation-audit.mjs` (no FAIL) pass. The sink's stage and write calls are suspended like the commit's (`Effect.suspend(() => guarded.port.stage(entry))`, `Effect.suspend(() => trailPort.write(entry))`), so a shed call never reaches the store, and the characterisation's call-count rows hold their literal values.
+
+Both scratches below are on `packages/audit/src/AuditDecisionSinkLive.ts` only, each undone with `git checkout --` of that file; `git diff --quiet -- packages` exited 0 after each.
+
+### (a) Write before stage
+
+`record` runs the trail's guarded call first and stages after. `reports/110-05-scratch-a.json`: 4 failed of 78, all assertion failures.
+
+| Failing title | First message |
+| ------------- | ------------- |
+| the stage and commit breakers (ADR-QD-219) a record stages, then writes, then commits | `expected [ 'write', 'stage', 'commit' ] to deeply equal [ 'stage', 'write', 'commit' ]` |
+| AuditDecisionSinkLive — the assembled pipeline a probe interrupted while staging releases its claim at once — the next probe comes resetTimeoutMs later, not twice that | `a fresh probe is admitted one resetTimeoutMs after the interrupt: expected 7 to equal 6` |
+| what the sink answers for a trail write a caller interrupting a write before its deadline counts nothing, and the next record is admitted | `expected { …(3) } to deeply equal { …(3) }` |
+| what the sink answers for a staging stage a caller interrupting a stage before its deadline counts nothing, and the next record is admitted | `expected { …(3) } to deeply equal { …(3) }` |
+
+### (b) Commit inside the trail permit
+
+The trail's call is the write followed by the staged commit (`Effect.tap(trailPort.write(entry), () => writtenStaging(staged))`), so the commit's permit is taken inside the trail's. The scratch leaves `writeOutcomeOf`'s `Ok` arm running the commit again, so it commits twice and fails more rows than the nesting alone would: 23 failed of 78, all assertion failures. The row this scratch is for:
+
+| Failing title | First message |
+| ------------- | ------------- |
+| the stage and commit breakers (ADR-QD-219) a record's commit takes its permit after the trail permit is released | `expected 4 to equal 3` (the `withPermit` spans are no longer three direct children of `qadi.audit.record`) |
+
+Others failing with it include "a record stages, then writes, then commits" (`expected [ Array(4) ] to deeply equal [ 'stage', 'write', 'commit' ]`) and "with staging wired, a successful write commits the staged entry" (`expected 2 to equal 1`), all from the second commit.
+
+### The cycle verdict
+
+`pnpm circular` on the clean tree: `✔ No circular dependency found!`
+
+### The sink's size
+
+`wc -l packages/audit/src/AuditDecisionSinkLive.ts`: 338 at the phase base `49e3c804`, 340 after plan 04, 306 after this plan.
