@@ -34,7 +34,7 @@ import { encodeAuditEntry } from "./AuditEntry.ts";
 import type { AuditEntry } from "./AuditEntry.ts";
 import { AuditTrailPort, AuditWriteError } from "./AuditTrailPort.ts";
 import { AuditStagingError, AuditStagingPort } from "./AuditStagingPort.ts";
-import type { AuditStagingHandle, AuditStagingPortShape } from "./AuditStagingPort.ts";
+import type { AuditStagingPortShape } from "./AuditStagingPort.ts";
 import { AuditWriteOutcome, durabilityOf, UnwrittenStaging, WrittenStaging } from "./AuditWriteOutcome.ts";
 import { emitWriteOutcome, outcomePath } from "./AuditWriteReport.ts";
 import {
@@ -44,6 +44,8 @@ import {
   trailBreakerTransitionsTotal,
 } from "./CircuitBreaker.ts";
 import type { CircuitBreaker, Permit } from "./CircuitBreaker.ts";
+import { makeGuardedStoreCall } from "./GuardedStoreCall.ts";
+import type { GuardedStoreCall, StoreCallResult } from "./GuardedStoreCall.ts";
 import type { InvalidAuditSinkOption } from "./InvalidAuditSinkOption.ts";
 import { checkStoreCallTimeout } from "./SinkOptionChecks.ts";
 
@@ -148,7 +150,7 @@ type StageResult = Data.TaggedEnum<{
 interface GuardedStaging {
   readonly port: AuditStagingPortShape;
   readonly stageBreaker: CircuitBreaker;
-  readonly commitBreaker: CircuitBreaker;
+  readonly commit: GuardedStoreCall<AuditStagingError>;
 }
 
 const StageResult = Data.taggedEnum<StageResult>();
@@ -156,6 +158,16 @@ const StageResult = Data.taggedEnum<StageResult>();
 // A staged copy is committed only once the trail write succeeded, under the
 // commit breaker's permit; a commit that fails, dies, times out or is shed is the staging
 // store's bookkeeping, never the entry.
+const committedOf: (self: StoreCallResult<void, AuditStagingError>) => WrittenStaging = Match.type<
+  StoreCallResult<void, AuditStagingError>
+>().pipe(
+  Match.tagsExhaustive({
+    Shed: () => WrittenStaging.CommitShed(),
+    Failed: ({ cause }) => WrittenStaging.CommitFailed({ cause }),
+    Ok: () => WrittenStaging.Committed(),
+  }),
+);
+
 const writtenStaging: (self: StageResult) => Effect.Effect<WrittenStaging> = Match.type<StageResult>().pipe(
   Match.tagsExhaustive({
     NotWired: () => Effect.succeed(WrittenStaging.NotWired()),
@@ -205,7 +217,13 @@ export const AuditDecisionSinkLive = (
           Effect.map(
             Effect.all({
               stageBreaker: makeCircuitBreaker({ ...rules, transitions: stageBreakerTransitionsTotal }),
-              commitBreaker: makeCircuitBreaker({ ...rules, transitions: commitBreakerTransitionsTotal }),
+              commit: makeGuardedStoreCall({
+                failureThreshold: rules.failureThreshold,
+                resetTimeoutMs: rules.resetTimeoutMs,
+                storeCallTimeout,
+                transitions: commitBreakerTransitionsTotal,
+                storeError: AuditStagingError,
+              }),
             }),
             (breakers) => ({ port, ...breakers }),
           ),
@@ -236,29 +254,6 @@ export const AuditDecisionSinkLive = (
             ),
         });
 
-      // Commits a staged copy under the commit breaker's own permit, taken after
-      // the trail permit is released and never inside it. A commit past the deadline,
-      // a failure or a defect counts against the commit breaker and is
-      // `CommitFailed`; a refused permit is `CommitShed`.
-      const commitEntry = (
-        guarded: GuardedStaging,
-        handle: AuditStagingHandle,
-        entry: AuditEntry,
-      ): Effect.Effect<WrittenStaging> =>
-        guarded.commitBreaker.withPermit((permit) =>
-          Match.value(permit).pipe(
-            Match.tagsExhaustive({
-              Refused: () => Effect.succeed(WrittenStaging.CommitShed()),
-              Admitted: (admitted) =>
-                Effect.map(admitted.attempt(bounded(guarded.port.commit(handle), entry, AuditStagingError)), (committed) =>
-                  Exit.isFailure(committed)
-                    ? WrittenStaging.CommitFailed({ cause: committed.cause })
-                    : WrittenStaging.Committed(),
-                ),
-            }),
-          ),
-        );
-
       // Stages the entry under the stage breaker's own permit, before and outside
       // the trail's, whatever the trail breaker says (BEH-QD-251: a tripped trail
       // breaker skips the write, not the stage). `attempt` runs the call under
@@ -278,7 +273,14 @@ export const AuditDecisionSinkLive = (
                     Effect.map(admitted.attempt(bounded(guarded.port.stage(entry), entry, AuditStagingError)), (staged) =>
                       Exit.isFailure(staged)
                         ? StageResult.StageFailed()
-                        : StageResult.Staged({ commit: () => commitEntry(guarded, staged.value, entry) }),
+                        : StageResult.Staged({
+                          // Suspended: the port's method is called only when the permit admits the call, so a shed commit never reaches the store.
+                          commit: () =>
+                            Effect.map(
+                              guarded.commit.run(entry, Effect.suspend(() => guarded.port.commit(staged.value))),
+                              committedOf,
+                            ),
+                        }),
                     ),
                 }),
               ),
