@@ -23,6 +23,7 @@ import { mergeFields } from "./FieldLattice.ts";
 import type { Matcher, Verdict } from "./Matcher.ts";
 import { LEAF_UNDETERMINED, LEAF_VERDICTS, absenceOf, errorOf, isHeld } from "./LeafNeeds.ts";
 import type {
+  BinaryOutcome,
   HeldJudgement,
   LeafJudgement,
   LeafOutcome,
@@ -281,6 +282,33 @@ const evaluateActed = (
   });
 
 /**
+ * The sentences of the three binary leaves, each keyed by the outcome that says why it denied.
+ *
+ * A binary leaf has one way to deny, `NotHeld`, and states it in a record keyed by the outcome
+ * all the same, so every leaf's sentence is chosen the same way.
+ */
+const PERMISSION_DENIAL: Record<
+  Exclude<BinaryOutcome, "Held">,
+  (policy: Extract<Policy, { _tag: "HasPermission" }>) => string
+> = {
+  NotHeld: (policy) => `subject lacks permission '${permissionKey(policy.permission)}'`,
+};
+
+const ROLE_DENIAL: Record<
+  Exclude<BinaryOutcome, "Held">,
+  (policy: Extract<Policy, { _tag: "HasRole" }>) => string
+> = {
+  NotHeld: (policy) => `subject lacks role '${policy.role}'`,
+};
+
+const ACTION_DENIAL: Record<
+  Exclude<BinaryOutcome, "Held">,
+  (policy: Extract<Policy, { _tag: "HasAction" }>, action: string | undefined) => string
+> = {
+  NotHeld: (policy, action) => `action is '${action}', not '${policy.action}'`,
+};
+
+/**
  * The sentence each way a relationship leaf denies, keyed by the outcome that says which.
  *
  * Not "has no relation" for `Unknown`: nothing confirmed one. `"Unknown"` does not
@@ -412,16 +440,22 @@ export const evaluateNode = (
   switch (policy._tag) {
     case "HasPermission":
       return Effect.succeed(
-        isHeld(LEAF_VERDICTS.HasPermission(policy, subject))
-          ? allow("HasPermission", policy.fields)
-          : deny("HasPermission", `subject lacks permission '${permissionKey(policy.permission)}'`),
+        leafTrace(
+          "HasPermission",
+          policy.fields,
+          LEAF_VERDICTS.HasPermission(policy, subject),
+          (outcome) => PERMISSION_DENIAL[outcome](policy),
+        ),
       );
 
     case "HasRole":
       return Effect.succeed(
-        isHeld(LEAF_VERDICTS.HasRole(policy, subject))
-          ? allow("HasRole", policy.fields)
-          : deny("HasRole", `subject lacks role '${policy.role}'`),
+        leafTrace(
+          "HasRole",
+          policy.fields,
+          LEAF_VERDICTS.HasRole(policy, subject),
+          (outcome) => ROLE_DENIAL[outcome](policy),
+        ),
       );
 
     case "HasAttribute": {
@@ -465,9 +499,12 @@ export const evaluateNode = (
       const absent = absenceOf(policy, supplied);
       if (absent !== undefined) return Effect.fail(errorOf(absent));
       return Effect.succeed(
-        isHeld(LEAF_VERDICTS.HasAction(policy, action))
-          ? allow("HasAction", policy.fields)
-          : deny("HasAction", `action is '${action}', not '${policy.action}'`),
+        leafTrace(
+          "HasAction",
+          policy.fields,
+          LEAF_VERDICTS.HasAction(policy, action),
+          (outcome) => ACTION_DENIAL[outcome](policy, action),
+        ),
       );
     }
 

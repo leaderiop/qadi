@@ -698,8 +698,8 @@ const readingOf = (
     action: "read",
   };
   return P.foldPolicyCases<Reading>(policy, {
-    HasRole: (p) => leaf(answerOf(judgementOf(LEAF_VERDICTS.HasRole(p, subject)))),
-    HasPermission: (p) => leaf(answerOf(judgementOf(LEAF_VERDICTS.HasPermission(p, subject)))),
+    HasRole: (p) => leaf(answerOf(LEAF_VERDICTS.HasRole(p, subject))),
+    HasPermission: (p) => leaf(answerOf(LEAF_VERDICTS.HasPermission(p, subject))),
     HasAttribute: (p) =>
       leaf(
         answerOf(
@@ -715,7 +715,7 @@ const readingOf = (
     HasResourceAttribute: (p) =>
       leaf(answerOf(judgementOf(LEAF_VERDICTS.HasResourceAttribute(p, resource[p.attribute], context)))),
     HasRelationship: () => leaf(answerOf(judgementOf(LEAF_VERDICTS.HasRelationship(world.related)))),
-    HasAction: (p) => leaf(answerOf(judgementOf(LEAF_VERDICTS.HasAction(p, "read")))),
+    HasAction: (p) => leaf(answerOf(LEAF_VERDICTS.HasAction(p, "read"))),
     HasActed: () => leaf(answerOf(LEAF_VERDICTS.HasActed(world.acted))),
     HasNotActed: () => leaf(answerOf(LEAF_VERDICTS.HasNotActed(world.acted))),
     HasCustom: () => leaf("F"),

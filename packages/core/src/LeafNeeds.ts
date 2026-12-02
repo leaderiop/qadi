@@ -384,11 +384,11 @@ export interface LeafVerdictRows {
   readonly HasPermission: (
     leaf: Extract<LeafPolicy, { readonly _tag: "HasPermission" }>,
     subject: AuthSubject,
-  ) => BinaryOutcome;
+  ) => LeafJudgement<BinaryOutcome>;
   readonly HasRole: (
     leaf: Extract<LeafPolicy, { readonly _tag: "HasRole" }>,
     subject: AuthSubject,
-  ) => BinaryOutcome;
+  ) => LeafJudgement<BinaryOutcome>;
   readonly HasAttribute: (
     leaf: Extract<LeafPolicy, { readonly _tag: "HasAttribute" }>,
     value: unknown,
@@ -400,7 +400,10 @@ export interface LeafVerdictRows {
     context: MatcherContext,
   ) => Verdict;
   readonly HasRelationship: (related: RelatedResult) => RelationshipOutcome;
-  readonly HasAction: (leaf: ActionLeaf, action: string | undefined) => BinaryOutcome;
+  readonly HasAction: (
+    leaf: ActionLeaf,
+    action: string | undefined,
+  ) => LeafJudgement<BinaryOutcome>;
   readonly HasActed: (answer: ActedResult) => LeafJudgement<ActedOutcome>;
   readonly HasNotActed: (answer: ActedResult) => LeafJudgement<ActedOutcome>;
   readonly HasCustom: (allowed: boolean) => BinaryOutcome;
@@ -433,12 +436,12 @@ export type LeafVerdicts = { readonly [K in LeafTag]: LeafVerdictOf<K> };
  * only the row signatures above and not the acted rows' own (private) type.
  */
 export const LEAF_VERDICTS: LeafVerdicts = {
-  HasPermission: (leaf, subject) => binary(holdsPermission(subject, leaf)),
-  HasRole: (leaf, subject) => binary(holdsRole(subject, leaf)),
+  HasPermission: (leaf, subject) => judgementOf(binary(holdsPermission(subject, leaf))),
+  HasRole: (leaf, subject) => judgementOf(binary(holdsRole(subject, leaf))),
   HasAttribute: (leaf, value, context) => judgeMatcher(leaf.matcher, value, context),
   HasResourceAttribute: (leaf, value, context) => judgeMatcher(leaf.matcher, value, context),
   HasRelationship: (related) => (related === "Related" ? "Held" : related),
-  HasAction: (leaf, action) => binary(holdsAction(leaf, action)),
+  HasAction: (leaf, action) => judgementOf(binary(holdsAction(leaf, action))),
   HasActed: (answer) => judgementOf(ACTED_ROWS.HasActed(answer)),
   HasNotActed: (answer) => judgementOf(ACTED_ROWS.HasNotActed(answer)),
   HasCustom: binary,

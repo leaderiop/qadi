@@ -86,8 +86,6 @@ type False = Extract<Predicate, { readonly _tag: "False" }>;
 const TRUE: True = { _tag: "True" };
 const FALSE: False = { _tag: "False" };
 
-const constant = (value: boolean): Predicate => (value ? TRUE : FALSE);
-
 /**
  * Conjunction, simplifying as it builds.
  *
@@ -155,7 +153,7 @@ const UNDETERMINED: Judged = { holds: FALSE, cannot: TRUE };
  * the table `Walk.ts` reads stays the only statement of which outcomes those are.
  */
 const answered = (outcome: LeafOutcome): Judged =>
-  LEAF_UNDETERMINED[outcome] ? UNDETERMINED : established(constant(isHeld(outcome)));
+  LEAF_UNDETERMINED[outcome] ? UNDETERMINED : established(isHeld(outcome) ? TRUE : FALSE);
 
 /**
  * What each kind of leaf judgement folds to, one entry per kind.
@@ -408,7 +406,8 @@ type RunError = AttributeResolveError | DecisionHistoryUnavailable | MissingActi
  * one — the refusal is `compile`'s output, not an arm `run` could reach.
  */
 type Plan =
-  | { readonly _tag: "Constant"; readonly value: boolean }
+  // A leaf the subject and the request settle: carries the fold of its judgement.
+  | { readonly _tag: "Constant"; readonly judged: Judged }
   | { readonly _tag: "Column"; readonly judged: Judged }
   | { readonly _tag: "AskAttribute"; readonly leaf: LeafOf["HasAttribute"] }
   | { readonly _tag: "AskActed"; readonly leaf: AnyActedLeaf }
@@ -497,15 +496,16 @@ const compileTree = (admitted: Admitted<"row">): Compiled => {
    * because the arms close over the subject, the action and the matcher context.
    */
   const cases: PolicyCases<Compiled> = {
-    HasRole: (p) => planned({ _tag: "Constant", value: isHeld(LEAF_VERDICTS.HasRole(p, subject)) }),
+    HasRole: (p) => planned({ _tag: "Constant", judged: judged(LEAF_VERDICTS.HasRole(p, subject)) }),
 
-    HasPermission: (p) => planned({ _tag: "Constant", value: isHeld(LEAF_VERDICTS.HasPermission(p, subject)) }),
+    HasPermission: (p) =>
+      planned({ _tag: "Constant", judged: judged(LEAF_VERDICTS.HasPermission(p, subject)) }),
 
     HasAction: (p) => {
       const absent = absenceOf(p, supplied);
       return absent !== undefined
         ? planned({ _tag: "NeedAction", absence: absent })
-        : planned({ _tag: "Constant", value: isHeld(LEAF_VERDICTS.HasAction(p, action)) });
+        : planned({ _tag: "Constant", judged: judged(LEAF_VERDICTS.HasAction(p, action)) });
     },
 
     HasAttribute: (p) => {
@@ -740,7 +740,7 @@ const run = (
 ): Effect.Effect<Judged, RunError, AttributeResolver | DecisionHistory> =>
   Match.value(plan).pipe(
     Match.tagsExhaustive({
-      Constant: (p) => Effect.succeed(established(constant(p.value))),
+      Constant: (p) => Effect.succeed(p.judged),
       Column: (p) => Effect.succeed(p.judged),
       AskAttribute: (p) =>
         Effect.map(readLeaf("toPredicate", subject, p.leaf, undefined), (value) =>

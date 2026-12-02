@@ -369,13 +369,13 @@ describe("LEAF_VERDICTS", () => {
     ) {
       return assert.fail("not the leaves built");
     }
-    assert.strictEqual(LEAF_VERDICTS.HasRole(role, subject), "Held");
-    assert.strictEqual(LEAF_VERDICTS.HasRole(noRole, subject), "NotHeld");
-    assert.strictEqual(LEAF_VERDICTS.HasPermission(perm, subject), "Held");
-    assert.strictEqual(LEAF_VERDICTS.HasPermission(noPerm, subject), "NotHeld");
-    assert.strictEqual(LEAF_VERDICTS.HasAction(act, "read"), "Held");
-    assert.strictEqual(LEAF_VERDICTS.HasAction(act, "write"), "NotHeld");
-    assert.strictEqual(LEAF_VERDICTS.HasAction(act, undefined), "NotHeld");
+    assert.deepStrictEqual(LEAF_VERDICTS.HasRole(role, subject), { _tag: "Held", outcome: "Held" });
+    assert.deepStrictEqual(LEAF_VERDICTS.HasRole(noRole, subject), { _tag: "Refused", outcome: "NotHeld" });
+    assert.deepStrictEqual(LEAF_VERDICTS.HasPermission(perm, subject), { _tag: "Held", outcome: "Held" });
+    assert.deepStrictEqual(LEAF_VERDICTS.HasPermission(noPerm, subject), { _tag: "Refused", outcome: "NotHeld" });
+    assert.deepStrictEqual(LEAF_VERDICTS.HasAction(act, "read"), { _tag: "Held", outcome: "Held" });
+    assert.deepStrictEqual(LEAF_VERDICTS.HasAction(act, "write"), { _tag: "Refused", outcome: "NotHeld" });
+    assert.deepStrictEqual(LEAF_VERDICTS.HasAction(act, undefined), { _tag: "Refused", outcome: "NotHeld" });
   });
 
   it("gives the two attribute rows the matcher's own verdict (D-04)", () => {
