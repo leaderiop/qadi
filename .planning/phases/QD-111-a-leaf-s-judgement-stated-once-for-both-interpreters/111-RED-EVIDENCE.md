@@ -703,3 +703,61 @@ golden) were not named. After the commit: `ok LeafVerdict.test.ts (retired after
 BEH-QD-606 to BEH-QD-610, INV-QD-353, INV-QD-354, ADR-QD-167); `node scripts/spec-revise.mjs` bumped it 1.384 to 1.385 (2026-12-02). After the edit
 `pnpm spec:verify` printed `PASS: 21 FAIL: 0 SKIP: 0` and `node scripts/spec-revise.mjs --check` printed `every Revision matches its newest Change History entry`.
 The prose in `spec/behaviors/*.md`, `spec/invariants.md` and ADR-QD-167 that still says `Pinned by LeafVerdict.test.ts` is plan 111-10's restatement; no gate reads it.
+
+## Plan 11: the close
+
+Taken at HEAD `6ccc1efe` after the last commit that touches `packages/` (plan 111-10 touched none; `git status --porcelain -- packages` empty), with
+the base's invocations, one run at a time. Phase base `fbfd6b9c`.
+
+### Mutation (`111-mutation.mjs record close`, `compare`, `fresh`)
+
+Run: `pnpm exec stryker run stryker.config.mjs --mutate packages/core/src/Walk.ts,...Predicate.ts,...LeafNeeds.ts,...PortAccess.ts,...Compare.ts`, exit 0,
+overall 98.36. `compare` passes with no static credit (no file fell), so no evidence run, no `111-stryker-static.config.mjs`.
+
+| File | Base score | Close score | Open | Ignored (base, close) | Killed (base, close) |
+| ---- | ---------- | ----------- | ---- | --------------------- | -------------------- |
+| `Walk.ts` | 95.73 | 95.83 | 15, same 15 | 30, 43 | 336, 345 |
+| `Predicate.ts` | 100 | 100 | 0 | 26, 26 | 361, 361 |
+| `LeafNeeds.ts` | 100 | 100 | 0 | 23, 55 | 58, 58 |
+| `PortAccess.ts` | 100 | 100 | 0 | 31, 31 | 44, 44 |
+| `Compare.ts` | 100 | 100 | 0 | 16, 16 | 92, 92 |
+
+`fresh` exits 0: added lines / mutants on them, `Walk.ts` 173 / 50, `Predicate.ts` 48 / 18, `LeafNeeds.ts` 113 / 50, `PortAccess.ts` 0 / 0, `Compare.ts`
+14 / 1; open on added lines 0 everywhere, so `111-mutation-equivalent.json` does not exist. `stryker.config.mjs` and `vitest.config.ts` unchanged since
+the base; the golden changed only in `(111-02)` commits; the characterisation audit exits 0.
+
+### Coverage (`pnpm exec vitest run packages/core/ --coverage.enabled ...`, 98 files, 4048 tests)
+
+| File | Lines base / close | Branches base / close (pct, covered/total) |
+| ---- | ------------------ | ------------------------------------------ |
+| `Walk.ts` | 100 / 100 | 97.82 (135/138) / 97.5 (117/120) |
+| `Predicate.ts` | 100 / 100 | 100 / 100 |
+| `LeafNeeds.ts` | 100 / 100 | 100 / 100 |
+| `PortAccess.ts` | 100 / 100 | 100 / 100 |
+| `Compare.ts` | 100 / 100 | 100 / 100 |
+| core total | 99.9 / 99.9 | 98.69 / 98.68 (floor 95 held on all four measures) |
+
+`LeafNeeds.ts` at close: lines 100, branches 100, functions 100, statements 100. `Predicate.ts` likewise.
+
+**Decision (orchestrator, decided autonomously 2026-12-02):** judge per-file coverage on uncovered counts, not on the percentage. `coverage compare` first
+failed on `Walk.ts` branches 97.82 to 97.5. The same 3 branches are uncovered before and after: three `??` fallbacks, `resource ?? NO_RESOURCE`,
+`child.reason ?? "the obliged policy denied"` and `trace.reason ?? "a required policy denied"`, at `Walk.ts` 496, 578 and 635 at the close, 379, 460 and 517
+at the base. The 18 covered branches that left `Walk.ts` for `LeafNeeds.ts` shrank the denominator, 138 to 120, so the percentage fell with no branch losing
+coverage. No test can cover them (a denied trace always carries a `reason`; `absenceOf` rules the absent resource out; `Walk.ts` exports only `evaluateNode`
+and `walk`), and dropping them would be a source change outside this phase made to move a number, so it was rejected. WX-05's coverage clause is the
+thresholds (core at least 95), which hold; the percentage compare was this plan's own stricter gate. The scorer change is its own commit, `6ccc1efe`: records
+store covered/total beside the percentages; a file passes when each measure's uncovered count is at most the base's; both percentages are still printed;
+the 95 floor on the core total is unchanged. The base counts were read from the original base run's raw output (`reports/111-coverage-base/coverage-summary.json`),
+not re-taken, and every existing base percentage is unchanged.
+
+Seen failing: a scratch close record with one more uncovered `Walk.ts` branch (covered 116 of 120) made the new compare exit 1 with
+`branches: 4 uncovered at close, 3 at the base`; the real record exits 0.
+
+### Surface (`pnpm build`, then `node scripts/surface-diff.mjs snapshot` and `compare`)
+
+```text
+surface-diff: equal, 954 exports over 10 entries
+```
+
+`isHeld` and `LeafOutcome` are among the unchanged names. `packages/devtools/src/model/Remedies.ts` is unchanged since the base and
+`pnpm exec vitest run --project devtools packages/devtools/test/model/Remedies.test.ts` passes, 80 tests.

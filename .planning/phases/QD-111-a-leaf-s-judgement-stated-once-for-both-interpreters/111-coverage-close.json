@@ -1,0 +1,149 @@
+{
+  "close_head": "8b543bf89368bb4e9a502753bca491e062667210",
+  "total": {
+    "lines": 99.9,
+    "branches": 98.68,
+    "functions": 99.79,
+    "statements": 99.68,
+    "counts": {
+      "lines": {
+        "covered": 3253,
+        "total": 3256
+      },
+      "branches": {
+        "covered": 1496,
+        "total": 1516
+      },
+      "functions": {
+        "covered": 1481,
+        "total": 1484
+      },
+      "statements": {
+        "covered": 3747,
+        "total": 3759
+      }
+    }
+  },
+  "files": {
+    "packages/core/src/Walk.ts": {
+      "lines": 100,
+      "branches": 97.5,
+      "functions": 100,
+      "statements": 100,
+      "counts": {
+        "lines": {
+          "covered": 202,
+          "total": 202
+        },
+        "branches": {
+          "covered": 117,
+          "total": 120
+        },
+        "functions": {
+          "covered": 66,
+          "total": 66
+        },
+        "statements": {
+          "covered": 218,
+          "total": 218
+        }
+      }
+    },
+    "packages/core/src/Predicate.ts": {
+      "lines": 100,
+      "branches": 100,
+      "functions": 100,
+      "statements": 100,
+      "counts": {
+        "lines": {
+          "covered": 198,
+          "total": 198
+        },
+        "branches": {
+          "covered": 80,
+          "total": 80
+        },
+        "functions": {
+          "covered": 102,
+          "total": 102
+        },
+        "statements": {
+          "covered": 237,
+          "total": 237
+        }
+      }
+    },
+    "packages/core/src/LeafNeeds.ts": {
+      "lines": 100,
+      "branches": 100,
+      "functions": 100,
+      "statements": 100,
+      "counts": {
+        "lines": {
+          "covered": 38,
+          "total": 38
+        },
+        "branches": {
+          "covered": 24,
+          "total": 24
+        },
+        "functions": {
+          "covered": 22,
+          "total": 22
+        },
+        "statements": {
+          "covered": 44,
+          "total": 44
+        }
+      }
+    },
+    "packages/core/src/PortAccess.ts": {
+      "lines": 100,
+      "branches": 100,
+      "functions": 100,
+      "statements": 100,
+      "counts": {
+        "lines": {
+          "covered": 57,
+          "total": 57
+        },
+        "branches": {
+          "covered": 12,
+          "total": 12
+        },
+        "functions": {
+          "covered": 31,
+          "total": 31
+        },
+        "statements": {
+          "covered": 62,
+          "total": 62
+        }
+      }
+    },
+    "packages/core/src/Compare.ts": {
+      "lines": 100,
+      "branches": 100,
+      "functions": 100,
+      "statements": 100,
+      "counts": {
+        "lines": {
+          "covered": 18,
+          "total": 18
+        },
+        "branches": {
+          "covered": 46,
+          "total": 46
+        },
+        "functions": {
+          "covered": 9,
+          "total": 9
+        },
+        "statements": {
+          "covered": 20,
+          "total": 20
+        }
+      }
+    }
+  }
+}
