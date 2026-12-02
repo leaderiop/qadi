@@ -5,16 +5,16 @@ milestone_name: Arch Wave 18
 current_phase: 112
 current_phase_name: The hydration planner returns seeds; it doesn't plant them
 status: executing
-stopped_at: Phase 111 complete, ready to plan Phase 112
-last_updated: "2026-12-02T16:32:13.324Z"
+stopped_at: Completed QD-112-01-PLAN.md
+last_updated: "2026-12-02T16:39:59.590Z"
 last_activity: 2026-12-02
-last_activity_desc: Phase 111 complete, transitioned to Phase 112
-state_head: 003458d0d8414c2911fa600caaaa6d7ecd6f7466
+last_activity_desc: Phase QD-112 execution started
+state_head: 0ee379d849c2786446425929cf50ae5958f5d672
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 48
-  completed_plans: 37
+  completed_plans: 38
   percent: 50
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-02)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase 112 — The hydration planner returns seeds; it doesn't plant them
+**Current focus:** Phase QD-112 — The hydration planner returns seeds; it doesn't plant them
 
 ## Current Position
 
-Phase: 112 (The hydration planner returns seeds; it doesn't plant them) — READY TO EXECUTE
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-12-02 — Phase 111 complete, transitioned to Phase 112
+Phase: QD-112 (The hydration planner returns seeds; it doesn't plant them) — EXECUTING
+Plan: 2 of 11
+Status: Executing Phase QD-112
+Last activity: 2026-12-02 — Phase QD-112 execution started
 
 
 ## Performance Metrics
@@ -971,6 +971,7 @@ Last activity: 2026-12-02 — Phase 111 complete, transitioned to Phase 112
 | Phase QD-111 P11 | 25min | 2 tasks | 7 files |
 | Phase QD-111 P12 | 25min | 2 tasks | 6 files |
 | Phase QD-111 P13 | 30min | 2 tasks | 1 files |
+| Phase QD-112 P01 | 12min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -1741,6 +1742,7 @@ Last activity: 2026-12-02 — Phase 111 complete, transitioned to Phase 112
 - [Phase QD-111]: Coverage compare judges each file on its uncovered count per measure, not the percentage: a covered branch leaving Walk.ts shrank the denominator with no coverage lost (decided autonomously by the orchestrator, 2026-12-02)
 - [Phase QD-111]: Plan 12: bench close gate pass, head vs reverse-patched base, +4.80% geomean, worst +9.6% inside the 10% band; recorded in ADR-QD-224 Rev 1.1 and ADR-QD-163 Rev 1.12
 - [Phase QD-111]: Plan 13 close: the structural verify's leafTrace and judged thresholds count each declaration, which its own pattern misses; rerun declaration-inclusive (10 and 6), miscount recorded, no source or budget changed
+- [Phase QD-112]: 112-01: no static credit and no re-baseline; coverage judged on uncovered counts, fixed before any edit
 
 ### Pending Todos
 
@@ -1852,8 +1854,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-02T14:54:54.376Z
-Stopped at: Phase 111 complete, ready to plan Phase 112
+Last session: 2026-12-02T16:39:59.487Z
+Stopped at: Completed QD-112-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
