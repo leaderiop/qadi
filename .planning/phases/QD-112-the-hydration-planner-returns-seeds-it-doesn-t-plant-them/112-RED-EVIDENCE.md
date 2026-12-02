@@ -262,3 +262,47 @@ Revert: `git checkout -- packages/react/test/HydrationEvent.tst.ts`.
 ### Admitted edits pass
 
 Three edits the rules must admit, each scratch and reverted the same way, each exiting 0 with the editable file reported `ok`: the OA-3 retitle in `HydrationPlan.test.ts` (`ok … imports, adapter and the one retitled row only (OA-3)`), the RED test's adapter edited to `planHydration(payload, alice)` (`ok … adapter only (D-16)`), and `support/hydrationPlan.ts` with the recording-lookup section deleted and its two lookup checks removed (`ok … the double may go (D-17, OA-3)`).
+
+## Plan 04: the tracer
+
+Source commit `80182a0e`. Each scratch edited `packages/react/src/HydrationEngine.ts`, ran the named check alone with stdin closed, and was reverted with `git checkout -- packages/react/src/HydrationEngine.ts`; `git status --porcelain -- packages` printed nothing after the last revert.
+
+### Scratch (a)
+
+Edit: the `emitHydrate(…)` call moved above the line that maps the planned seeds in `hydrateWith`. Run: `pnpm exec vitest run --project react packages/react/test/HydrationPlanHasNoEffect.test.ts`.
+
+```
+ × every planned seed is held before any drop is reported
+ FAIL  |react| test/HydrationPlanHasNoEffect.test.ts > a hydration payload > every planned seed is held before any drop is reported
+AssertionError: expected [ { asked: [], held: [] } ] to deeply equal [ { …(2) } ]
+ Tests  1 failed | 3 passed (4)
+```
+
+### Scratch (c)
+
+Edit: `HydrateEvent.Seeded({ count: seeds.length })` became `HydrateEvent.Seeded({ count: entries.length })`, the number of entries visible in the payload. Run: `pnpm exec vitest run --project react packages/react/test/HydrationPlan.test.ts`. Golden rows fail, among them:
+
+```
+ × an entry nested past the bound alone is one EntryTooDeep event
+ × a malformed entry alone is one MalformedEntry event
+ × an undecodable policy alone is one UndecodablePolicy event
+ × an entry whose trace disagrees with its policy alone is one MalformedEntry event
+```
+
+### Scratch (d)
+
+Edit: a top-level `const planViaHelper = (payload, subject) => planHydration(payload, subject);` between `hydrateWith`'s doc and its declaration, and `hydrateWith` calling `planViaHelper(payload, subject)`. Run: `node scripts/check-house-style.mjs < /dev/null`.
+
+```
+packages/react/src/HydrationEngine.ts  [hydration-seam-calls] `hydrateWith` does not call `planHydration`.
+    An entry point calls its planner and then its emitter itself; a call moved elsewhere in the file keeps the count and loses the report.
+
+1 house-style violation(s). See AGENTS.md.
+```
+
+### The slice, passing
+
+- The RED test passes at this commit: `pnpm exec vitest run --project react packages/react/test/HydrationPlanHasNoEffect.test.ts` printed `Tests  4 passed (4)`, beside the failing text recorded under `## Plan 02: the RED test`. With the golden, `Tests  47 passed (47)` (4 and 43). The whole react project: 51 files, 925 tests passed.
+- `pnpm circular`: `Processed 247 files (1.2s) (69 warnings)` then `No circular dependency found!`. The one new edge is `HydrationEngine.ts` to `QuestionBook.ts`, type only; `QuestionBook.ts` imports nothing local, so no cycle.
+- `node scripts/check-house-style.mjs`: `house-style: 683 file(s) clean (3 declared switch(es), 92 type-test file(s))`, no `[hydration-seam*]` line; the budget stays 8/3/2.
+- `112-structure.mjs --check src` exits 0. The plan's keys: `engine.planHydration.hold 0`, `engine.hydrateWith.hold 1`, `engine.decl.plannedSeed 1`, `engine.decl.planHydrationNoLookup 1`, `engine.import.askedQuestion 1`, `seeded.lookupTakesQuestion 1`, `seeded.lookupTakesPolicyResource 0`, `atoms.openQuestionSeed 1`, `atoms.openRecordSeed 0`, `src.hold.HydrationEngine.ts 1`, `src.hold.QadiProvider.tsx 1`, `src.files 22` (22 at the phase base too).
