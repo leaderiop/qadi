@@ -13,8 +13,9 @@
  */
 import { useState } from "react";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { currentDecision, useDecision, useInvalidate } from "@qadi/react";
+import { useDecision, useInvalidate } from "@qadi/react";
 import type { Policy } from "@qadi/core";
+import { currentDecision } from "@qadi/core";
 import { inGoodStanding, readSourceContact } from "../domain/policies.ts";
 import { badge, button, card, colors, mono, muted } from "../ui/theme.ts";
 

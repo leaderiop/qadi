@@ -8,7 +8,7 @@
  * For most data that staleness is a feature. For authorization it is an
  * over-permission, however brief: the user has logged out, or their grants have
  * just been revoked, and the answer on screen is the one from before. So every
- * consumer in `@qadi/react` goes through `currentDecision`, which is the single
+ * consumer in `@qadi/react` goes through `@qadi/core`'s `currentDecision`, which is the single
  * place that rule lives ([ADR-QD-017]), and a re-checking value reads as *not
  * decided yet* rather than as its old verdict.
  *

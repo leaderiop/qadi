@@ -36,7 +36,7 @@ question. `useQuestions` takes a policy and optionally a resource per entry
 `instrument`ed provider each entry is listed as its own guard in the devtools panel.
 
 `DecisionResult` is an `AsyncResult<ClientDecision, EvaluationError>`, and
-`outcomeOf` reads it into one of five cases, where a naive
+`outcomeOf` — `@qadi/core`'s, which `@qadi/react` does not re-export — reads it into one of five cases, where a naive
 `{ allowed, loading, error }` shape keeps two and a half:
 
 | State | Meaning | `outcomeOf` |
@@ -65,14 +65,15 @@ even inside a transition or under a boundary above the provider; a change to no
 subject leaves it suspended, as it is with no subject at mount.
 
 ```ts
-export type DecisionOutcome =
+// @qadi/core
+export type DecisionOutcome<E = EvaluationError> =
   | { readonly _tag: "Pending" }
   | { readonly _tag: "Rechecking" }
   | { readonly _tag: "Allowed"; readonly decision: Allow | SeededAllow }
   | { readonly _tag: "Denied"; readonly decision: Deny | SeededDeny }
-  | { readonly _tag: "Failed"; readonly cause: Cause<EvaluationError> };
-export const outcomeOf: (result: DecisionResult) => DecisionOutcome;
-export const currentDecision: (result: DecisionResult) => ClientDecision | undefined;
+  | { readonly _tag: "Failed"; readonly cause: Cause<E> };
+export const outcomeOf: <E = EvaluationError>(result: DecisionResult<E>) => DecisionOutcome<E>;
+export const currentDecision: <E = EvaluationError>(result: DecisionResult<E>) => ClientDecision | undefined;
 ```
 
 `useCan` returning `false` covers every case but `Allowed` — pending,
@@ -81,8 +82,8 @@ for explaining why it is hidden; reach for `useDecision` and `outcomeOf` when
 the difference matters.
 
 ```tsx
-import { DecisionOutcome, outcomeOf, useCan, useDecision } from "@qadi/react";
-import { hasPermission, permission } from "@qadi/core";
+import { DecisionOutcome, hasPermission, outcomeOf, permission } from "@qadi/core";
+import { useCan, useDecision } from "@qadi/react";
 
 const canEditDoc = hasPermission(permission("doc", "write"));
 

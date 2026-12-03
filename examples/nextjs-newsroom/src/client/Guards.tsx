@@ -9,8 +9,9 @@
  */
 import type { ReactNode } from "react";
 import type { Policy, Resource } from "@qadi/core";
+import { outcomeOf } from "@qadi/core";
 import type { DeniedNode } from "@qadi/react";
-import { Can, outcomeOf, useDecision } from "@qadi/react";
+import { Can, useDecision } from "@qadi/react";
 import { badge, card, mono, muted } from "../ui/theme.ts";
 
 /**
@@ -31,7 +32,7 @@ export const GateState = ({
   readonly resource?: Resource;
   readonly label: string;
 }) => {
-  // The five states come from `@qadi/react`'s own `outcomeOf` — the same read
+  // The five states come from `@qadi/core`'s `outcomeOf` — the same read
   // the gate registry records and the devtools React panel displays — so this
   // page and that panel compare like with like by construction, not by a copy
   // kept in step.

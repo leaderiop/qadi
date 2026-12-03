@@ -64,9 +64,9 @@ authorization contexts in the same page are structurally unable to see each
 other's decisions.
 
 ```typescript
-import { DecisionOutcome, currentDecision, makeQadiAtoms, outcomeOf } from "@qadi/react";
+import { DecisionOutcome, currentDecision, hasPermission, outcomeOf, permission } from "@qadi/core";
+import { makeQadiAtoms } from "@qadi/react";
 import type { QadiLayer } from "@qadi/react";
-import { hasPermission, permission } from "@qadi/core";
 
 declare const qadiLayer: QadiLayer;
 

@@ -887,22 +887,22 @@ state-management layer of its own. The rules that keep it that way:
   `@effect/atom-react` is a dependency of `@qadi/react` (ADR-QD-014, reversed in CCR-QD-150). `maxTrackedQuestions` is enforced by the atom set itself: the question book signals when it goes over the bound and the atom set forks one deferred, one-shot sweep per pressure episode (ADR-QD-148), chosen after the dispose-reread smoke, the eviction pins, the e2e, one sweeper per atom set, StrictMode and `<Activity>`, and no leaked fibers all held; `AtomRegistry`'s `scheduleTask`/`defaultIdleTTL` stay off limits, because they reroute dispatch and dropped a required render. The reversal's evidence: `spec/process/house-rules-evidence.md` §4.
 - **Submodule imports, as everywhere else:**
   `import * as Atom from "effect/reactivity/Atom"`.
-- **Read decisions through `outcomeOf`.** It is the single place the rule
+- **Read decisions through `outcomeOf`.** It is `@qadi/core`'s, the single place the rule
   "a decision being re-checked is not a decision" lives (ADR-QD-017, as amended
-  by ADR-QD-093): it reads a `DecisionResult` into one of five
+  by ADR-QD-093, moved to core by ADR-QD-228): it reads a `DecisionResult` into one of five
   `DecisionOutcome`s — `Pending`, `Rechecking`, `Allowed`, `Denied`, `Failed` —
   and only `Allowed` carries an allow. `currentDecision` is its projection for a
-  caller that wants only a settled decision. A new consumer that reads
+  caller that wants only a settled decision, and `@qadi/react` exports neither. A new consumer that reads
   `AsyncResult` state directly — `isSuccess`, `waiting`, or a failure's
   `previousSuccess` — will report stale allows. `DECISION_READ_BUDGET` in
   `scripts/check-house-style.mjs` refuses such a read in `packages/*/src`
-  outside its two budgeted files (`DecisionOutcome.ts`, and
-  `SeededQuestion.ts`'s seed precedence, which chooses what the atom holds
-  rather than reading it), checked in both directions; `DecisionOutcome.ts`'s
-  reads include `awaitingSubject`, which marks a result as a re-check while a
-  subject change is pending, so the marker sits beside the read it feeds; the two doc-fence gates
+  outside its three budgeted files (`@qadi/core`'s `DecisionOutcome.ts`;
+  `@qadi/react`'s `SeededQuestion.ts`, whose seed precedence chooses what the atom holds
+  rather than reading it; and `SubjectPending.ts`, whose `awaitingSubject` is the
+  write that marks a result as a re-check while a subject change is pending), checked in
+  both directions; the two doc-fence gates
   (`check-doc-examples.mjs`, `check-website-doc-examples.mjs`) refuse it in a
-  compiled fence that imports `@qadi/react`, unless the fence says why with a
+  compiled fence that imports `@qadi/react`, `@qadi/core` or `@qadi/effect-ui`, unless the fence says why with a
   `// qadi:raw-decision-read — <reason>` line.
 - **The hydration seam has one caller per side.** The planners
   (`planDehydration`, `planHydration`) are exported from `HydrationEngine.ts`

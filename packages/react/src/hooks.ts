@@ -79,7 +79,7 @@ export const useDecisionSuspense = (policy: Policy, resource?: Resource): Client
   // preserves ADR-QD-017 ("a decision being re-checked is not a decision") —
   // the library's default only suspends on `Initial`, not on `waiting`. This is
   // the one read of a result `outcomeOf` delegates rather than performs, and
-  // `DecisionOutcome.ts`'s module comment says why (ARCH-14 D-14-e).
+  // `@qadi/core`'s `DecisionOutcome.ts` module comment says why (ARCH-14 D-14-e).
   return useAtomSuspense(read, { suspendOnWaiting: true }).value;
 };
 

@@ -141,7 +141,7 @@ const WidgetIdSchema = Schema.String.pipe(Schema.fromBrand(WIDGET_ID_TAG, makeWi
 
 // ---------------------------------------------------------------------------
 // AsyncResult.success(_, { waiting: true }) — the waiting success `outcomeOf`
-// (`@qadi/react`'s DecisionOutcome.ts) reads as a re-check rather than a settled
+// (`@qadi/core`'s DecisionOutcome.ts) reads as a re-check rather than a settled
 // decision. Source, `effect/src/reactivity/AsyncResult.ts` at 4.2.0: `success` (line 271),
 // `isSuccess` (262), `isWaiting` (159), `isInitial` (216).
 // ---------------------------------------------------------------------------
