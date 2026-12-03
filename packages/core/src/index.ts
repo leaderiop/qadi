@@ -31,6 +31,11 @@ export {
 export type { AuthSubject } from "./AuthSubject.ts";
 export type { Authorized } from "./Authorized.ts";
 export {
+  ClientDecisionWire,
+  decodeClientDecision,
+  encodeClientDecision,
+} from "./ClientDecisionWire.ts";
+export {
   CurrentSubject,
   CurrentSubjectAnonymous,
   currentSubjectLayer,
