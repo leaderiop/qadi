@@ -4,7 +4,7 @@
  *
  * One table instead of a log assertion per route (ARCH-46, D-07). BEH-QD-321's rule, that a
  * failure is "logged exactly once, by the step that turned it into a response", is a property of
- * the module and not of any one route, so it is pinned once for all six callers: a seventh caller,
+ * the module and not of any one route, so it is pinned once for all seven callers: an eighth caller,
  * a regressed log or a doubled line fails here without anyone remembering which per-route test to
  * copy. Each cell drives the caller's real route over `HttpRouter.toWebHandler`.
  *
@@ -14,6 +14,7 @@
  * tests stay with the route (`http.test.ts`, `PortRoutes.test.ts`).
  */
 import { assert, describe, it } from "@effect/vitest";
+import * as Digest from "effect/crypto/Digest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -30,6 +31,7 @@ import {
   guard,
   hasAttribute,
   hasPermission,
+  definePolicies,
   makeDecisionLog,
   makeSubject,
   obligation,
@@ -39,6 +41,7 @@ import {
   portsLayer,
   PortReply,
   scriptedPort,
+  subjectKeyOf,
 } from "@qadi/core";
 import type { AuthSubject, Policy } from "@qadi/core";
 import { collectingLogger } from "@qadi/testing";
@@ -54,6 +57,7 @@ import {
   requiresPermission,
   subjectExtractorBearer,
 } from "../src/index.ts";
+import { decisionsRoute } from "../src/DecisionsRoute.ts";
 import { decisionStreamRoute } from "../src/DecisionStreamRoute.ts";
 import { portRoutes, portRoutesUnguarded } from "../src/PortRoutes.ts";
 import { stack } from "./fixtures/stack.ts";
@@ -80,6 +84,7 @@ const CALLERS = [
   "streamRecheck",
   "guardedPort",
   "unguardedPort",
+  "decisionsRoute",
 ] as const;
 type Caller = (typeof CALLERS)[number];
 
@@ -150,6 +155,8 @@ const PUBLIC_HAS_NO_EDGE =
   "a public endpoint has no edge decision: the public mode extracts no subject and applies no policy";
 const PORT_HANDLER_NEVER_FAILS =
   "the port handler, `answerRemotely`, has error channel `never`: it answers a failure as a reply, never as a denial";
+const DECISIONS_HANDLER_NEVER_DENIES =
+  "the decisions handler, `answerDecisions`, has error channel `never`: it answers a denial as a row of the reply, never as a refusal";
 
 const TABLE: { readonly [C in Caller]: { readonly [K in Column]: Cell } } = {
   guard: {
@@ -201,6 +208,14 @@ const TABLE: { readonly [C in Caller]: { readonly [K in Column]: Cell } } = {
     edgeObligation: notApplicable(UNGUARDED_APPLIES_NO_POLICY),
     edgeOutage: notApplicable(UNGUARDED_APPLIES_NO_POLICY),
     handlerDenial: notApplicable(PORT_HANDLER_NEVER_FAILS),
+    success: expectCell(200),
+  },
+  decisionsRoute: {
+    extractionFailure: expectCell(502, extractionLine),
+    edgeDenial: notApplicable(UNGUARDED_APPLIES_NO_POLICY),
+    edgeObligation: notApplicable(UNGUARDED_APPLIES_NO_POLICY),
+    edgeOutage: notApplicable(UNGUARDED_APPLIES_NO_POLICY),
+    handlerDenial: notApplicable(DECISIONS_HANDLER_NEVER_DENIES),
     success: expectCell(200),
   },
 };
@@ -447,6 +462,36 @@ const unguardedPortDriver: Driver = (scenario) =>
     (web) => statusOf(portRequest())(web),
   );
 
+const catalog = definePolicies({ clearance: clearancePolicy });
+
+/** The decisions route, mounted unkeyed, asked for alice's own one-row batch. */
+const decisionsRouteDriver: Driver = (scenario) =>
+  observing(
+    (logger) =>
+      HttpRouter.toWebHandler(
+        stack(
+          decisionsRoute(catalog),
+          extractorFor(scenario.who, false),
+          Layer.merge(servicesFor(scenario, 0), Digest.layerWebCrypto),
+        ).pipe(Layer.provideMerge(logger)),
+        { disableLogger: true },
+      ),
+    (web) =>
+      Effect.gen(function* () {
+        const subject = yield* subjectKeyOf(alice).pipe(
+          Effect.provide(Digest.layerWebCrypto),
+          Effect.catch(() => Effect.sync(() => assert.fail("alice's subject key is not derivable"))),
+        );
+        const body = JSON.stringify({
+          subject,
+          rows: [{ id: "r", policy: catalog.ref("clearance"), resource: { id: "doc-1" } }],
+        });
+        return yield* statusOf(
+          new Request("http://srv.test/__decide", { method: "POST", body, headers: bearer }),
+        )(web);
+      }),
+  );
+
 const CLOSURE_LINE = /recheck ended the stream \((.+)\)$/;
 
 /** The recheck's projected result: the closure line's `"<Tag>, <class>"`, or `carried on` when it logged none. */
@@ -506,6 +551,7 @@ const DRIVERS: { readonly [C in Caller]: Driver } = {
   streamRecheck: streamRecheckDriver,
   guardedPort: guardedPortDriver,
   unguardedPort: unguardedPortDriver,
+  decisionsRoute: decisionsRouteDriver,
 };
 
 // ---------------------------------------------------------------------------
@@ -542,7 +588,7 @@ describe("the request-enforcement module, every caller × every failure", () => 
     }
   }
 
-  it("the cells that cannot occur are exactly these ten, each with its reason", () => {
+  it("the cells that cannot occur are exactly these fourteen, each with its reason", () => {
     assert.deepStrictEqual(notApplicableCells(), [
       "publicEndpoint × edgeDenial",
       "publicEndpoint × edgeObligation",
@@ -554,6 +600,10 @@ describe("the request-enforcement module, every caller × every failure", () => 
       "unguardedPort × edgeObligation",
       "unguardedPort × edgeOutage",
       "unguardedPort × handlerDenial",
+      "decisionsRoute × edgeDenial",
+      "decisionsRoute × edgeObligation",
+      "decisionsRoute × edgeOutage",
+      "decisionsRoute × handlerDenial",
     ]);
     for (const caller of CALLERS) {
       for (const column of COLUMNS) {
