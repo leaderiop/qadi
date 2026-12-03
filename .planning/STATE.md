@@ -5,16 +5,16 @@ milestone_name: Effect UI Binding
 current_phase: 118
 current_phase_name: Binding
 status: executing
-stopped_at: Completed QD-118-08-PLAN.md
-last_updated: "2026-12-03T11:40:52.771Z"
+stopped_at: Completed QD-118-09-PLAN.md
+last_updated: "2026-12-03T12:00:31.527Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 117 complete, transitioned to Phase 118
-state_head: a12fc55a689bd49615653afca0e657f749f5047d
+state_head: c38e955422d457e3591488200fe51906f4b6a579
 progress:
   total_phases: 5
   completed_phases: 3
   total_plans: 35
-  completed_plans: 24
+  completed_plans: 25
   percent: 60
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: QD-118 (Binding) — EXECUTING
-Plan: 8 of 19 complete (118-08 The envelope bound and keyless reply rows); next 118-09
+Plan: 9 of 19 complete (118-09 The decision query and its layer); next 118-10
 Status: Ready to execute
-Last activity: 2026-12-03 — 118-08 complete (RESOURCE_WIRE_MAX_DEPTH = MAX_DECODE_DEPTH - 3 in ResourceWire.ts, ClientDecisionWireKeyless via shared arm builders so a keyed reply row is Malformed, BEH-QD-880/881/886 and the core changeset extended)
+Last activity: 2026-12-03 — 118-09 complete (QadiDecision, decisionLayer with a required role, localEvaluation failing closed without a subject, the fetcher's three guards, the server role's interrupt, the refetch rule, qadi_effect_ui_subject_mismatches_total with its metric-table row)
 
 
 ## Performance Metrics
@@ -1016,6 +1016,7 @@ Last activity: 2026-12-03 — 118-08 complete (RESOURCE_WIRE_MAX_DEPTH = MAX_DEC
 | Phase QD-118 P06 | 13 min | 3 tasks | 6 files |
 | Phase QD-118 P07 | 12 min | 3 tasks | 17 files |
 | Phase QD-118 P08 | 11min | 3 tasks | 9 files |
+| Phase QD-118 P09 | 17min | 3 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -1954,8 +1955,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-03T11:40:52.598Z
-Stopped at: Completed QD-118-08-PLAN.md
+Last session: 2026-12-03T12:00:31.151Z
+Stopped at: Completed QD-118-09-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
