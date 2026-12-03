@@ -562,6 +562,7 @@ an API.
 | `packages/core/test/LeafReadUnion.tst.ts` | 2 | 0 | `readLeaf` returns an `Effect`: refused through `paramsOf(…)`, inferred at the call, for a leaf typed as a union one member of which admits no translator, and for one object type whose tag may be such a leaf's |
 | `packages/core/test/Matcher.tst.ts` | 2 | 0 | `foldMatcherCases`: plain return |
 | `packages/core/test/Policy.tst.ts` | 2 | 0 | `foldPolicyCases`: plain return |
+| `packages/core/test/PolicyCatalog.tst.ts` | 1 | 0 | `catalog.ref`: plain return |
 | `packages/core/test/PortAccess.tst.ts` | 9 | 0 | `readLeaf` returns an `Effect`: refused through `paramsOf(…)`, inferred at the call, and the three leaves that admit no translator |
 | `packages/core/test/PortDefault.tst.ts` | 1 | 0 | `isPortDefault`: plain return |
 | `packages/core/test/PortSpan.tst.ts` | 4 | 0 | `spanStruct`: plain return |

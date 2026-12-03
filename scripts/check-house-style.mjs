@@ -1009,6 +1009,7 @@ const NOT_CALLABLE_PIN_BUDGET = {
   "packages/core/test/LeafReadUnion.tst.ts": { callable: 2, constructable: 0 },
   "packages/core/test/Matcher.tst.ts": { callable: 2, constructable: 0 },
   "packages/core/test/Policy.tst.ts": { callable: 2, constructable: 0 },
+  "packages/core/test/PolicyCatalog.tst.ts": { callable: 1, constructable: 0 },
   "packages/core/test/PortAccess.tst.ts": { callable: 9, constructable: 0 },
   "packages/core/test/PortDefault.tst.ts": { callable: 1, constructable: 0 },
   "packages/core/test/PortSpan.tst.ts": { callable: 4, constructable: 0 },
