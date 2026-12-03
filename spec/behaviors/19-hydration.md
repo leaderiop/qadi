@@ -1938,7 +1938,7 @@ generated policies) and `packages/core/test/PolicyCatalog.tst.ts` (a ref names o
 
 ```
 REQUIREMENT: `subjectKeyOf(subject)` MUST succeed with the `SubjectKey` `${id}#${digest}`,
-             where `digest` is the SHA-256 of the UTF-8 bytes of `canonicalKey` over
+             where `digest` is the SHA-256 of the UTF-8 bytes of `requestKey` (`canonicalKey` under `PORT_KEY_BOUND`) over
              `{ id, roles, permissions, attributes }`, rendered as unpadded base64url
              (43 characters, never truncated, never hex). `subjectKeyOf(subject, key)`
              MUST do the same with HMAC-SHA-256 under the given `Mac.Key`. The digest
@@ -1951,8 +1951,9 @@ REQUIREMENT: The key MUST NOT depend on the insertion order of `roles`, `permiss
              The unkeyed and the keyed key of one subject MUST differ, and so MUST the
              keyed keys of two different HMAC keys.
 
-REQUIREMENT: An attribute `canonicalKey` refuses (a function, a class instance, a cycle)
-             MUST fail `subjectKeyOf` with that `KeyRefusal`, as a typed failure and not a
+REQUIREMENT: An attribute `requestKey` refuses (a function, a class instance, a cycle), or
+             a subject whose text passes `PORT_KEY_BOUND` (`TooLarge`), MUST fail
+             `subjectKeyOf` with that `KeyRefusal`, as a typed failure and not a
              defect, and no key MUST be remembered for it. The unkeyed form needs
              `Digest.Digest`; the keyed form needs `Mac.Mac` and can also fail with a
              `CryptoError`. A `Mac.Key` of any algorithm but HMAC-SHA-256 MUST fail the
@@ -1970,7 +1971,7 @@ An unkeyed key is a SHA-256 of grants an attacker can guess, so grants can be in
 that passes a key. An empty secret is refused by `Mac.key` before `subjectKeyOf` is reached.
 
 Pinned by `packages/core/test/SubjectKey.test.ts` ("subjectKeyOf", "subjectKeyOf properties", "subjectKeyOf edges", "subjectKeyOf memo": order
-independence, sensitivity, keyed against unkeyed, the refusals, a key of another HMAC algorithm, the digest width, adjacency, the empty subjects, precision, and a counting
+independence, sensitivity, keyed against unkeyed, the refusals, a subject past the bound, a key of another HMAC algorithm, the digest width, adjacency, the empty subjects, precision, and a counting
 `Digest` and `Mac` that see one call per subject object) and `packages/core/test/SubjectKey.tst.ts` (each overload's requirement and error).
 
 ## BEH-QD-884: A decision is keyed by the part of the resource its policy reads

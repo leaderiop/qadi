@@ -7,13 +7,15 @@
  * INV-QD-463). The text is `${id}#${digest}`, the digest a 43-character
  * unpadded base64url string, parsed at the last `#` because an id may hold one.
  *
- * The digest is SHA-256 of the UTF-8 text of `canonicalKey` over the subject's
- * `{ id, roles, permissions, attributes }` (its `Set` handling sorts roles and
+ * The digest is SHA-256 of the UTF-8 text of `requestKey` (`canonicalKey` under
+ * `PORT_KEY_BOUND`) over the subject's `{ id, roles, permissions, attributes }`
+ * (its `Set` handling sorts roles and
  * permissions, so insertion order never shows), taken through `effect/crypto`:
  * `Digest.sha256` unkeyed, `Mac.hmacSha256` under a caller-built `Mac.Key` keyed. An
  * unkeyed digest of grants an attacker can guess is guessable offline, so a deployment
- * that cannot accept that passes a key. An attribute `canonicalKey` refuses fails
- * with its `KeyRefusal`, never with a key and never as a defect. The result is
+ * that cannot accept that passes a key. An attribute `requestKey` refuses, or a subject whose
+ * text passes `PORT_KEY_BOUND` (`TooLarge`), fails with its `KeyRefusal`, never with a key and
+ * never as a defect, so a subject that is too large to walk cannot burn a request's CPU. The result is
  * remembered per subject object, and for the keyed form per key then subject, in
  * `const` `WeakMap`s that hold successes only.
  *
@@ -34,7 +36,7 @@ import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import type { AuthSubject } from "./AuthSubject.ts";
 import type { KeyRefusal } from "./PortDescription.ts";
-import { canonicalKey } from "./PortKey.ts";
+import { requestKey } from "./PortKey.ts";
 
 /** One subject's key: its id, a `#`, and a 43-character base64url digest of its grants. */
 export type SubjectKey = string & Brand.Brand<"SubjectKey">;
@@ -52,7 +54,7 @@ const encoder = new TextEncoder();
 /** The bytes the digest is taken of, or the reason the subject has none. */
 const keyText = (subject: AuthSubject): Result.Result<Uint8Array, KeyRefusal> =>
   Result.map(
-    canonicalKey({
+    requestKey({
       id: subject.id,
       roles: subject.roles,
       permissions: subject.permissions,
@@ -104,7 +106,7 @@ const keyedKeyOf = Effect.fn(function* (subject: AuthSubject, key: Mac.Key) {
  * `Mac.Key` (built once by the caller with `Mac.key(Mac.hmacSha256, bytes)`) it is
  * HMAC-SHA-256, the effect needs `Mac.Mac` and can also fail with a `CryptoError`: an
  * `InvalidKey` for a key of any other HMAC algorithm, whose digest is not 43 characters.
- * Either fails with a `KeyRefusal` for an attribute `canonicalKey` refuses.
+ * Either fails with a `KeyRefusal` for an attribute `requestKey` refuses or a subject past the bound.
  */
 export function subjectKeyOf(subject: AuthSubject): Effect.Effect<SubjectKey, KeyRefusal, Digest.Digest>;
 export function subjectKeyOf(

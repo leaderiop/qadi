@@ -242,6 +242,16 @@ describe("subjectKeyOf edges", () => {
     }).pipe(Effect.provide(cryptoLayer)),
   );
 
+  it.effect("a subject past the request-key bound fails with TooLarge, keyed and unkeyed", () =>
+    Effect.gen(function* () {
+      const key = yield* hmacKey("secret");
+      const huge = subjectWith({ attributes: { blob: Array.from({ length: 300_000 }, () => 1) } });
+      for (const refusal of [yield* Effect.flip(subjectKeyOf(huge)), yield* Effect.flip(subjectKeyOf(huge, key))]) {
+        assert.strictEqual(refusal._tag, "TooLarge");
+      }
+    }).pipe(Effect.provide(cryptoLayer)),
+  );
+
   it.effect("a key of any HMAC algorithm but SHA-256 fails with an InvalidKey CryptoError", () =>
     Effect.gen(function* () {
       const bytes = new TextEncoder().encode("secret");
