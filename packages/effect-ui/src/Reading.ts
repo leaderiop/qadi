@@ -130,6 +130,9 @@ export const isAllowed = (result: DecisionResult<DecisionUnavailable>, subject: 
  *
  * `undefined` is also what an allow that names no restriction holds (it shows every field), so use
  * {@link isVisible} for a yes or no about one field. An empty list is a restriction to no field.
+ *
+ * An allow carrying a binding (non-advisory) obligation shows nothing, as {@link gate} reads it:
+ * the view cannot discharge the duty, so its fields are not visible (D-13b, T-118-33).
  */
 export const visibleOf = (
   result: DecisionResult<DecisionUnavailable>,
@@ -140,13 +143,15 @@ export const visibleOf = (
     Rechecking: () => undefined,
     Failed: () => undefined,
     Denied: () => undefined,
-    Allowed: ({ decision }) => decision.visibleFields,
+    Allowed: ({ decision }) =>
+      bindingObligations(decision.obligations).length === 0 ? decision.visibleFields : undefined,
   });
 
 /**
  * Whether the view may show `field`: an allow whose visible fields name it or name no restriction.
  *
- * `false` for every other outcome, a re-check and an unknown subject included.
+ * `false` for every other outcome, a re-check and an unknown subject included, and for an allow
+ * carrying a binding obligation (D-13b).
  */
 export const isVisible = (
   result: DecisionResult<DecisionUnavailable>,
@@ -158,7 +163,9 @@ export const isVisible = (
     Rechecking: () => false,
     Failed: () => false,
     Denied: () => false,
-    Allowed: ({ decision }) => decision.visibleFields === undefined || decision.visibleFields.includes(field),
+    Allowed: ({ decision }) =>
+      bindingObligations(decision.obligations).length === 0 &&
+      (decision.visibleFields === undefined || decision.visibleFields.includes(field)),
   });
 
 /**
