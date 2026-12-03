@@ -5,17 +5,17 @@ milestone_name: Effect UI Binding
 current_phase: 118
 current_phase_name: Binding
 status: executing
-stopped_at: Completed QD-118-03-PLAN.md
-last_updated: "2026-12-03T10:23:18.187Z"
+stopped_at: Completed QD-118-04-PLAN.md
+last_updated: "2026-12-03T10:39:07.802Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 117 complete, transitioned to Phase 118
-state_head: 2980d112d5215052d2c97a45359a1c486b2c395b
+state_head: 6c8f24c93eeed1fa96f44f963f3124ab0bfbaacf
 progress:
   total_phases: 5
   completed_phases: 3
   total_plans: 35
-  completed_plans: 19
-  percent: 54
+  completed_plans: 20
+  percent: 57
 ---
 
 # Project State
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: QD-118 (Binding) — EXECUTING
-Plan: 3 of 19 complete (118-03 effect-ui package scaffold); next 118-04
+Plan: 4 of 19 complete (118-04 resolver-window and queryMany-switch prototypes); next 118-05
 Status: Ready to execute
-Last activity: 2026-12-03 — 118-03 complete (@qadi/effect-ui 0.12.0 scaffold with SubjectState, registrations, stryker.effect-ui.mjs as merge-gate step 23)
+Last activity: 2026-12-03 — 118-04 complete (prototypes (a) and (b) recorded, effect/ui drift canary, namespace-import rule exempts effect/ui and effect/ui/testing in effect-ui)
 
 
 ## Performance Metrics
@@ -1011,6 +1011,7 @@ Last activity: 2026-12-03 — 118-03 complete (@qadi/effect-ui 0.12.0 scaffold w
 | Phase QD-118 P01 | 24 min | 3 tasks | 16 files |
 | Phase QD-118 P02 | 13 min | 3 tasks | 4 files |
 | Phase QD-118 P03 | 17 min | 3 tasks | 32 files |
+| Phase QD-118 P04 | 14 min | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -1821,6 +1822,9 @@ Last activity: 2026-12-03 — 118-03 complete (@qadi/effect-ui 0.12.0 scaffold w
 - [Phase QD-118]: effect-ui import rule reuses signature-leaf-scan and the engine's under prefix form; a specifier is compared whole; .tst.ts files are read too
 - [Phase QD-118]: 118-03: README written with the scaffold, because the package-install gate refuses a files entry the tarball lacks
 - [Phase QD-118]: 118-03: stryker.effect-ui.mjs is merge-gate step 23; the website, publish-status and self-test steps are 24 to 28
+- [Phase QD-118]: Prototype (a) resolver window: yes, 152 fetches in one render pass reach one 5 ms grouped resolver as two batches (100 and 52); the window stays 5 ms
+- [Phase QD-118]: Prototype (b) queryMany switch: as read; get(oldArgs) is None and each new key is Initial and waiting; restore false accepted; dropPrevious is a type error on queryMany
+- [Phase QD-118]: The namespace-import house-style rule exempts exactly effect/ui and effect/ui/testing under packages/effect-ui (decided autonomously by the orchestrator)
 
 ### Pending Todos
 
@@ -1939,8 +1943,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-03T10:23:03.656Z
-Stopped at: Completed QD-118-03-PLAN.md
+Last session: 2026-12-03T10:39:07.654Z
+Stopped at: Completed QD-118-04-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
