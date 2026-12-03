@@ -28,19 +28,17 @@ import { afterEach, describe, expect, it } from "vitest";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import {
   Can,
-  DecisionOutcome,
   QadiProvider,
-  currentDecision,
   dehydrateDecisions,
   hydrateDecisions,
   makeQadiAtoms,
-  outcomeOf,
   useDecision,
   useDecisionSuspense,
   useInvalidate,
   usePolicies,
   useProjected,
 } from "../src/index.ts";
+import { DecisionOutcome, currentDecision, outcomeOf } from "@qadi/core";
 
 const canRead = hasPermission(permission("doc", "read"));
 const isAdmin = hasRole("admin");

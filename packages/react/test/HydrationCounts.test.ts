@@ -33,7 +33,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { HydrationDrop } from "../src/HydrationEvent.ts";
 import type { DehydratedDecisions } from "../src/HydrationEngine.ts";
 import { dehydrateDecisions, hydrateDecisions } from "../src/HydrationEngine.ts";
-import { currentDecision } from "../src/DecisionOutcome.ts";
+import { currentDecision } from "@qadi/core";
 import { makeQadiAtoms } from "../src/QadiAtoms.ts";
 
 const registry = Context.empty();

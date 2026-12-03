@@ -23,15 +23,15 @@
  * the registry records and what the surface renders from, so the panel and the
  * guard cannot disagree about what is on screen.
  */
-import type { AuthSubject, Policy, Resource } from "@qadi/core";
+import type { AuthSubject, DecisionOutcome, DecisionResult, Policy, Resource } from "@qadi/core";
+import { outcomeOf } from "@qadi/core";
 import { useAtomValue } from "@effect/atom-react/Hooks";
 import * as Record from "effect/Record";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
 import { createContext, useContext, useEffect, useId, useMemo, useRef } from "react";
 import type { RefObject } from "react";
-import type { DecisionOutcome, DecisionResult } from "./DecisionOutcome.ts";
-import { awaitingSubject, outcomeOf, subjectPending } from "./DecisionOutcome.ts";
+import { awaitingSubject, subjectPending } from "./SubjectPending.ts";
 import { KIND_FACTS, reconcile } from "./GateWriter.ts";
 import type { GateKind, GateWanted, GateWriter, Registered } from "./GateWriter.ts";
 import { MissingQadiProviderError } from "./MissingQadiProviderError.ts";

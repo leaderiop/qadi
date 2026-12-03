@@ -33,8 +33,7 @@ import { describe, expect, it } from "vitest";
 import type { HydrationDrop } from "../src/HydrationEvent.ts";
 import type { HydrateOptions } from "../src/HydrationEngine.ts";
 import type { DecisionEntry } from "../src/HydrationEvent.ts";
-import { isSeeded, permits } from "@qadi/core";
-import { currentDecision } from "../src/DecisionOutcome.ts";
+import { currentDecision, isSeeded, permits } from "@qadi/core";
 import { PAYLOAD_PRODUCERS, dehydrateDecisions, hydrateDecisions } from "../src/HydrationEngine.ts";
 import { makeQadiAtoms } from "../src/QadiAtoms.ts";
 

@@ -1,9 +1,9 @@
 /**
  * The one read of a decision result: a {@link DecisionResult} becomes one of
- * five {@link DecisionOutcome}s, and nothing else in this package reads its
- * `AsyncResult` state.
+ * five {@link DecisionOutcome}s, and no binding reads its `AsyncResult` state
+ * any other way.
  *
- * Four rules are written here, once, and every surface (`Can`, `Cannot`,
+ * Three rules are written here, once, and every surface (`Can`, `Cannot`,
  * `useCan`, `useProjected`, the gate registry, and the public
  * {@link currentDecision}) is a projection of what they produce:
  *
@@ -14,13 +14,8 @@
  * - **A failure is not a denial** (INV-QD-006). An evaluation that could not
  *   finish reads `Failed`, carrying its `Cause`, never `Denied`.
  * - **A seeded decision is a decision** (BEH-QD-149). A server seed reads
- *   `Allowed`/`Denied` like this client's own answer; which one it is stays a
+ *   `Allowed`/`Denied` like a client's own answer; which one it is stays a
  *   property of the decision inside, answered by `isSeeded`.
- * - **A result is marked as a re-check while a subject change is pending**
- *   ([ADR-QD-218](../../../spec/decisions/218-a-pending-subject-change-reads-as-a-re-check.md)).
- *   Until the registry holds the subject the provider was asked for, a settled
- *   result is the previous subject's answer, so {@link awaitingSubject} marks it
- *   and {@link outcomeOf} reads it `Rechecking`.
  *
  * `waiting` is not the only place a stale answer hides. An `AsyncResult.Failure`
  * keeps the last success as `previousSuccess`, and `AsyncResult.value`,
@@ -28,32 +23,23 @@
  * those accessors still say "allowed". This module never reads it, and `Failed`
  * carries only the cause, so no outcome can leak it.
  *
- * One read is delegated rather than written here: `useDecisionSuspense` suspends
- * through `@effect/atom-react`'s `useAtomSuspense(atom, { suspendOnWaiting: true })`,
- * whose suspend / throw / return partition is exactly `{Pending, Rechecking}` /
- * `{Failed}` / `{Allowed, Denied}`. Reimplementing it over {@link outcomeOf} would
- * need either a derived atom per question or a hand-rolled suspense promise, and
- * the second is where COMPAT-01's race came from (CCR-QD-150).
+ * The readers live in `@qadi/core` so every binding reads one copy and the
+ * error a binding carries is its own: {@link DecisionOutcome} and
+ * {@link DecisionResult} are generic in it, defaulting to `EvaluationError`
+ * ([ADR-QD-228](../../../spec/decisions/228-the-decision-readers-are-cores-and-a-waiting-seed-is-read-by-its-subject-key.md),
+ * which moved them here from `@qadi/react`; ADR-QD-093 made the read one).
  *
- * A near leaf: it imports nothing local but
- * `SubjectAtom.ts` (for the one subject equality), neither of which reaches
- * `QadiAtoms.ts`, so nothing here closes an import cycle through it (ADR-QD-037). No `"use client"`:
- * a server render reads it too.
+ * A near leaf: it imports only the seed names and the error type, so nothing
+ * here closes an import cycle through it (ADR-QD-037). No `"use client"`: a
+ * server render reads it too.
  */
-import type {
-  Allow,
-  AuthSubject,
-  ClientDecision,
-  Deny,
-  EvaluationError,
-  SeededAllow,
-  SeededDeny,
-} from "@qadi/core";
 import type * as Cause from "effect/Cause";
 import * as Data from "effect/Data";
 import * as Match from "effect/Match";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { subjectsEqual } from "./SubjectAtom.ts";
+import type { Allow, Deny } from "./Decision.ts";
+import type { EvaluationError } from "./Errors.ts";
+import type { ClientDecision, SeededAllow, SeededDeny } from "./SeededDecision.ts";
 
 /**
  * The observable state of one decision, as a decision atom holds it.
@@ -63,11 +49,11 @@ import { subjectsEqual } from "./SubjectAtom.ts";
  * answered at all. Collapsing those three into a boolean is what makes an
  * attribute-store outage look like a permissions problem.
  *
- * A success holds a {@link ClientDecision}: this client's own evaluation, or —
+ * A success holds a {@link ClientDecision}: a client's own evaluation, or —
  * for the first frames of a server-rendered page — the server's seed, which is a
  * projection and not an evaluation. Read it with {@link outcomeOf}.
  */
-export type DecisionResult = AsyncResult.AsyncResult<ClientDecision, EvaluationError>;
+export type DecisionResult<E = EvaluationError> = AsyncResult.AsyncResult<ClientDecision, E>;
 
 /**
  * What a decision result means, in five cases, of which only `Allowed` grants.
@@ -80,23 +66,28 @@ export type DecisionResult = AsyncResult.AsyncResult<ClientDecision, EvaluationE
  * `Match.tagsExhaustive` over it, and `DecisionOutcome.tst.ts` pins its tags to
  * core's `GateState` both ways.
  */
-export type DecisionOutcome = Data.TaggedEnum<{
+export type DecisionOutcome<E = EvaluationError> = Data.TaggedEnum<{
   Pending: {};
   Rechecking: {};
   Allowed: { readonly decision: Allow | SeededAllow };
   Denied: { readonly decision: Deny | SeededDeny };
-  Failed: { readonly cause: Cause.Cause<EvaluationError> };
+  Failed: { readonly cause: Cause.Cause<E> };
 }>;
 
-/** Constructors, guards and `$match` for {@link DecisionOutcome}. */
-export const DecisionOutcome = Data.taggedEnum<DecisionOutcome>();
+/** Generic-in-the-error definition of {@link DecisionOutcome}, which `Data.taggedEnum` instantiates. */
+export interface DecisionOutcomeDefinition extends Data.TaggedEnum.WithGenerics<1> {
+  readonly taggedEnum: DecisionOutcome<this["A"]>;
+}
 
-/** Shared, so the two common non-answers allocate nothing per render. */
-const PENDING: DecisionOutcome = DecisionOutcome.Pending();
-const RECHECKING: DecisionOutcome = DecisionOutcome.Rechecking();
+/** Constructors, guards and `$match` for {@link DecisionOutcome}. */
+export const DecisionOutcome = Data.taggedEnum<DecisionOutcomeDefinition>();
+
+/** Shared, so the two common non-answers allocate nothing per render; neither carries an error. */
+const PENDING: DecisionOutcome<never> = DecisionOutcome.Pending();
+const RECHECKING: DecisionOutcome<never> = DecisionOutcome.Rechecking();
 
 /** The verdict of every client decision, exhaustively: a fifth tag is a compile error. */
-const verdict: (decision: ClientDecision) => DecisionOutcome = Match.type<ClientDecision>().pipe(
+const verdict: (decision: ClientDecision) => DecisionOutcome<never> = Match.type<ClientDecision>().pipe(
   Match.tagsExhaustive({
     Allow: (decision) => DecisionOutcome.Allowed({ decision }),
     SeededAllow: (decision) => DecisionOutcome.Allowed({ decision }),
@@ -110,15 +101,18 @@ const verdict: (decision: ClientDecision) => DecisionOutcome = Match.type<Client
  *
  * `Initial` is answered by {@link outcomeOf} before this runs; its arm is here
  * because exhaustiveness is checked over the whole union, not because it is
- * reached. `Failure` reads its `cause` and never its `previousSuccess`.
+ * reached. `Failure` reads its `cause` and never its `previousSuccess`. The
+ * matcher is built per call because its `Failed` arm carries the caller's error;
+ * it runs once per read, not once per policy node.
  */
-const settled: (result: DecisionResult) => DecisionOutcome = Match.type<DecisionResult>().pipe(
-  Match.tagsExhaustive({
-    Initial: () => PENDING,
-    Failure: (failure) => DecisionOutcome.Failed({ cause: failure.cause }),
-    Success: (success) => verdict(success.value),
-  }),
-);
+const settled = <E>(result: DecisionResult<E>): DecisionOutcome<E> =>
+  Match.value(result).pipe(
+    Match.tagsExhaustive({
+      Initial: () => PENDING,
+      Failure: (failure) => DecisionOutcome.Failed({ cause: failure.cause }),
+      Success: (success) => verdict(success.value),
+    }),
+  );
 
 /**
  * What a decision result means: `Pending`, `Rechecking`, `Allowed`, `Denied`
@@ -128,39 +122,13 @@ const settled: (result: DecisionResult) => DecisionOutcome = Match.type<Decision
  * decision atom reports as `Initial` with `waiting: true` — reads `Pending`,
  * not `Rechecking`. `waiting` before anything else that remains, so a success
  * *or a failure* being re-checked reads `Rechecking` rather than its previous
- * state (ADR-QD-017). This is the only read of the waiting flag in
- * `@qadi/react`, and {@link awaitingSubject}, beside it, is the only place that
- * sets it; `DECISION_READ_BUDGET` (`scripts/check-house-style.mjs`) keeps both so.
+ * state (ADR-QD-017). This is the only read of the waiting flag in the
+ * library's decision readers, and `awaitingSubject` in `@qadi/react`, beside
+ * the gate, is the only place that sets it; `DECISION_READ_BUDGET`
+ * (`scripts/check-house-style.mjs`) keeps both so.
  */
-export const outcomeOf = (result: DecisionResult): DecisionOutcome =>
+export const outcomeOf = <E = EvaluationError>(result: DecisionResult<E>): DecisionOutcome<E> =>
   AsyncResult.isInitial(result) ? PENDING : result.waiting ? RECHECKING : settled(result);
-
-/**
- * Whether the subject the provider was asked for is not yet the one the registry holds.
- *
- * Structural equality, not identity and not the id alone: a rebuilt subject equal by
- * structure is not pending, and a same-id subject whose roles or attributes changed is.
- * `undefined` equals only `undefined`.
- *
- * The provider writes the subject from an effect and never from render (ticket 34), so
- * for one render the registry still holds the previous subject while its children read
- * decisions computed for it. ADR-QD-218 reads that window as a re-check.
- */
-export const subjectPending = (
-  asked: AuthSubject | undefined,
-  held: AuthSubject | undefined,
-): boolean => !subjectsEqual(asked, held);
-
-/**
- * The result, marked as a re-check while a subject change is `pending`.
- *
- * While the registry still holds the previous subject, a settled result is that
- * subject's answer, so it is marked as a re-check and {@link outcomeOf} reads it
- * `Rechecking`. `Pending` stays `Pending`, because the `Initial` branch of
- * {@link outcomeOf} comes first. An unpending result comes back as the same object.
- */
-export const awaitingSubject = (result: DecisionResult, pending: boolean): DecisionResult =>
-  pending ? AsyncResult.waiting(result) : result;
 
 /**
  * The decision, or `undefined` when there is not a current one.
@@ -173,7 +141,9 @@ export const awaitingSubject = (result: DecisionResult, pending: boolean): Decis
  * failure carries the last success as `previousSuccess`; neither reaches here.
  * Use {@link outcomeOf} when "not yet" and "could not" must render differently.
  */
-export const currentDecision = (result: DecisionResult): ClientDecision | undefined =>
+export const currentDecision = <E = EvaluationError>(
+  result: DecisionResult<E>,
+): ClientDecision | undefined =>
   DecisionOutcome.$match(outcomeOf(result), {
     Pending: () => undefined,
     Rechecking: () => undefined,

@@ -103,6 +103,8 @@ export type {
   LogCursor,
   LogEntry,
 } from "./DecisionLog.ts";
+export { DecisionOutcome, currentDecision, outcomeOf } from "./DecisionOutcome.ts";
+export type { DecisionResult } from "./DecisionOutcome.ts";
 export {
   Decided,
   DecisionRecord,

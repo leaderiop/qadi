@@ -650,8 +650,8 @@ const SCHEMA_TAGGED_ERROR = /\bextends\s+Schema\.TaggedError\b/;
  * Raw reads of a decision result's `AsyncResult` state in library source, by
  * file and exact count (ADR-QD-017 as amended by ARCH-14, AGENTS.md §13).
  *
- * `outcomeOf` (`packages/react/src/DecisionOutcome.ts`) is the one read of a
- * `DecisionResult`: every surface renders from the outcome it returns, and the
+ * `outcomeOf` (`packages/core/src/DecisionOutcome.ts`, `@qadi/core`'s since ADR-QD-228)
+ * is the one read of a `DecisionResult`: every surface renders from the outcome it returns, and the
  * outcome has no field through which a re-check's stale value or a failure's
  * `previousSuccess` can leak. Before it there were three hand-kept readers of
  * the same rule (`currentDecision`, `components.tsx`'s `classify`, `useGate.ts`'s
@@ -695,10 +695,8 @@ const MAX_DEPTH_DEFAULT = /maxDepth\b.*\?\?\s*DEFAULT_MAX_DEPTH/;
 const MAX_DEPTH_DEFAULT_HOME = "packages/core/src/Question.ts";
 
 const DECISION_READ_BUDGET = {
-  // `outcomeOf`'s `AsyncResult.isInitial(` and `result.waiting` — the read itself —
-  // and `awaitingSubject`'s one call that marks a result as a re-check, the write
-  // that read is fed by.
-  "packages/react/src/DecisionOutcome.ts": 3,
+  // `outcomeOf`'s `AsyncResult.isInitial(` and `result.waiting` — the read itself.
+  "packages/core/src/DecisionOutcome.ts": 2,
   // Seed precedence and mismatch reporting (`makeSeededQuestion`'s `read`):
   // one `isInitial` deciding whether the computed result replaces the seed, and
   // one `isSuccess` deciding whether it disagrees with it (the `Rechecked`
@@ -706,6 +704,9 @@ const DECISION_READ_BUDGET = {
   // Upstream of what a consumer reads — it chooses which result the atom holds
   // (ADR-QD-039) — so not a second reading of one.
   "packages/react/src/SeededQuestion.ts": 2,
+  // `awaitingSubject`'s one call that marks a result as a re-check, the write
+  // that `outcomeOf`'s read is fed by.
+  "packages/react/src/SubjectPending.ts": 1,
 };
 
 /**
@@ -716,8 +717,9 @@ const DECISION_READ_BUDGET = {
  * @type {Readonly<Record<string, ReadonlyArray<string>>>}
  */
 const DECISION_READ_BUDGET_NAMES = {
-  "packages/react/src/DecisionOutcome.ts": ["outcomeOf", "awaitingSubject"],
+  "packages/core/src/DecisionOutcome.ts": ["outcomeOf"],
   "packages/react/src/SeededQuestion.ts": ["makeSeededQuestion"],
+  "packages/react/src/SubjectPending.ts": ["awaitingSubject"],
 };
 
 /**

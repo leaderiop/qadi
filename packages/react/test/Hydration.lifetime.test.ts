@@ -14,7 +14,7 @@ import type { AuthSubject, Policy } from "@qadi/core";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { currentDecision } from "../src/DecisionOutcome.ts";
+import { currentDecision } from "@qadi/core";
 import { dehydrateDecisions, hydrateDecisions } from "../src/HydrationEngine.ts";
 import { makeQadiAtoms } from "../src/QadiAtoms.ts";
 import { settle } from "./support/settle.ts";

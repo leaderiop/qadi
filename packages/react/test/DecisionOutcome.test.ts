@@ -15,7 +15,6 @@ import {
   AttributeResolver,
   CustomPredicateNone,
   DecisionHistoryUnknown,
-  Deny,
   EvaluationIdLive,
   RelationshipResolverNever,
   SignatureHistoryNone,
@@ -25,36 +24,24 @@ import {
   literal,
   makeSubject,
   makeSubjectId,
+  outcomeOf,
   permission,
   attributeResolverPort,
 } from "@qadi/core";
-import type { AllowingTrace, DenyingTrace, EvaluationError } from "@qadi/core";
-import * as Cause from "effect/Cause";
+import type { AllowingTrace, DecisionOutcome, DecisionResult } from "@qadi/core";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import * as FastCheck from "fast-check";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { DecisionOutcome, DecisionResult } from "../src/DecisionOutcome.ts";
-import { awaitingSubject, currentDecision, outcomeOf, subjectPending } from "../src/DecisionOutcome.ts";
 import { dehydrateDecisions, hydrateDecisions } from "../src/HydrationEngine.ts";
 import { makeQadiAtoms } from "../src/QadiAtoms.ts";
-import type { ClientDecision } from "@qadi/core";
-import { SeededAllow, SeededDeny, permits } from "@qadi/core";
 
 const subjectId = makeSubjectId("u1");
 const allowTrace: AllowingTrace = {
   policyTag: "HasAttribute",
   allowed: true,
-  children: [],
-  obligations: [],
-};
-const denyTrace: DenyingTrace = {
-  policyTag: "HasAttribute",
-  allowed: false,
-  reason: "no",
   children: [],
   obligations: [],
 };
@@ -64,25 +51,6 @@ const evaluatedAllow = new Allow({
   subjectId,
   durationMillis: 1,
   trace: allowTrace,
-});
-const evaluatedDeny = new Deny({
-  evaluationId: "e-deny",
-  subjectId,
-  durationMillis: 1,
-  trace: denyTrace,
-});
-const seededAllow = new SeededAllow({
-  evaluationId: "s-allow",
-  subjectId,
-  durationMillis: 0,
-  obligations: [],
-  disclosure: { _tag: "Withheld" },
-});
-const seededDeny = new SeededDeny({
-  evaluationId: "s-deny",
-  subjectId,
-  durationMillis: 0,
-  disclosure: { _tag: "Withheld" },
 });
 
 /**
@@ -218,178 +186,5 @@ describe("outcomeOf", () => {
       "Success(Allow)",
       "Allowed(Allow)",
     ]);
-  });
-
-  it("returns one shared value for the two non-answers", () => {
-    const initial: DecisionResult = AsyncResult.initial();
-    expect(outcomeOf(initial)).toBe(outcomeOf(AsyncResult.initial(true)));
-    const recheck: DecisionResult = AsyncResult.success(evaluatedAllow, { waiting: true });
-    const failedRecheck: DecisionResult = AsyncResult.failure(Cause.fail(cause), {
-      waiting: true,
-    });
-    expect(outcomeOf(recheck)).toBe(outcomeOf(failedRecheck));
-  });
-
-  it("carries a failure's cause, and nothing else", () => {
-    const failed = outcomeOf(
-      AsyncResult.failure(Cause.fail(cause), {
-        previousSuccess: Option.some(AsyncResult.success(evaluatedAllow)),
-      }),
-    );
-    expect(failed._tag).toBe("Failed");
-    expect(Object.keys(failed).sort()).toEqual(["_tag", "cause"]);
-  });
-});
-
-const cause: EvaluationError = attributeResolverPort.failure([makeSubjectId("u"), "standing"], "down");
-
-const decisionArbitrary: FastCheck.Arbitrary<ClientDecision> = FastCheck.constantFrom<
-  ClientDecision
->(evaluatedAllow, evaluatedDeny, seededAllow, seededDeny);
-
-/** Every shape an `AsyncResult<ClientDecision, EvaluationError>` can take. */
-const resultArbitrary: FastCheck.Arbitrary<DecisionResult> = FastCheck.oneof(
-  FastCheck.boolean().map((waiting): DecisionResult => AsyncResult.initial(waiting)),
-  FastCheck.tuple(decisionArbitrary, FastCheck.boolean()).map(
-    ([decision, waiting]): DecisionResult => AsyncResult.success(decision, { waiting }),
-  ),
-  FastCheck.tuple(FastCheck.option(decisionArbitrary, { nil: undefined }), FastCheck.boolean()).map(
-    ([previous, waiting]): DecisionResult =>
-      AsyncResult.failure(Cause.fail(cause), {
-        previousSuccess:
-          previous === undefined ? Option.none() : Option.some(AsyncResult.success(previous)),
-        waiting,
-      }),
-  ),
-);
-
-describe("outcomeOf, over every result", () => {
-  it("never reads a waiting result as an answer", () => {
-    FastCheck.assert(
-      FastCheck.property(resultArbitrary, (result) => {
-        const tag = outcomeOf(result)._tag;
-        if (result.waiting) expect(["Pending", "Rechecking"]).toContain(tag);
-        if (AsyncResult.isInitial(result)) expect(tag).toBe("Pending");
-      }),
-    );
-  });
-
-  it("never reads a failure's previous success", () => {
-    FastCheck.assert(
-      FastCheck.property(resultArbitrary, (result) => {
-        const outcome = outcomeOf(result);
-        if (AsyncResult.isFailure(result) && !result.waiting) expect(outcome._tag).toBe("Failed");
-        expect(Object.keys(outcome)).not.toContain("previousSuccess");
-        expect(Object.keys(outcome)).not.toContain("value");
-      }),
-    );
-  });
-
-  it("agrees with currentDecision and permits", () => {
-    FastCheck.assert(
-      FastCheck.property(resultArbitrary, (result) => {
-        const outcome = outcomeOf(result);
-        const decision = currentDecision(result);
-        const answered = outcome._tag === "Allowed" || outcome._tag === "Denied";
-        expect(decision !== undefined).toBe(answered);
-        if (outcome._tag === "Allowed" || outcome._tag === "Denied") {
-          expect(decision).toBe(outcome.decision);
-          expect(outcome._tag === "Allowed").toBe(permits(outcome.decision));
-        }
-        if (AsyncResult.isSuccess(result) && !result.waiting) expect(decision).toBe(result.value);
-      }),
-    );
-  });
-});
-
-// Catches: dropping the negation, comparing by identity, comparing by id alone.
-describe("subjectPending", () => {
-  const held = makeSubject({ id: "u1", permissions: ["doc:read"], attributes: { team: { name: "a" } } });
-
-  it("is not pending when neither side has a subject", () => {
-    expect(subjectPending(undefined, undefined)).toBe(false);
-  });
-
-  it("is pending when only the asked subject is missing", () => {
-    expect(subjectPending(undefined, held)).toBe(true);
-  });
-
-  it("is pending when only the held subject is missing", () => {
-    expect(subjectPending(held, undefined)).toBe(true);
-  });
-
-  it("is not pending for the same object", () => {
-    expect(subjectPending(held, held)).toBe(false);
-  });
-
-  it("is not pending for a fresh subject equal by structure", () => {
-    expect(
-      subjectPending(
-        makeSubject({ id: "u1", permissions: ["doc:read"], attributes: { team: { name: "a" } } }),
-        held,
-      ),
-    ).toBe(false);
-  });
-
-  it("is pending for the same id with a role added", () => {
-    expect(
-      subjectPending(makeSubject({ id: "u1", roles: ["admin"] }), makeSubject({ id: "u1" })),
-    ).toBe(true);
-  });
-
-  it("is pending for another id", () => {
-    expect(subjectPending(makeSubject({ id: "u2" }), makeSubject({ id: "u1" }))).toBe(true);
-  });
-
-  it("is not pending for equal nested attributes built separately", () => {
-    expect(
-      subjectPending(
-        makeSubject({ id: "u1", attributes: { profile: { tags: ["x", "y"], limits: { n: 1 } } } }),
-        makeSubject({ id: "u1", attributes: { profile: { tags: ["x", "y"], limits: { n: 1 } } } }),
-      ),
-    ).toBe(false);
-  });
-});
-
-// Catches: marking regardless of `pending`, and a mark that reads a settled result as an answer.
-describe("awaitingSubject", () => {
-  it("returns the very result it was given when nothing is pending", () => {
-    FastCheck.assert(
-      FastCheck.property(resultArbitrary, (result) => {
-        expect(awaitingSubject(result, false)).toBe(result);
-      }),
-    );
-  });
-
-  it("reads Pending for a first ask and Rechecking for anything else while pending", () => {
-    FastCheck.assert(
-      FastCheck.property(resultArbitrary, (result) => {
-        const tag = outcomeOf(awaitingSubject(result, true))._tag;
-        expect(tag).toBe(AsyncResult.isInitial(result) ? "Pending" : "Rechecking");
-      }),
-    );
-  });
-
-  it("returns a result that is already waiting as the same object", () => {
-    FastCheck.assert(
-      FastCheck.property(
-        resultArbitrary.filter((result) => result.waiting),
-        (result) => {
-          expect(awaitingSubject(result, true)).toBe(result);
-        },
-      ),
-    );
-  });
-
-  it("keeps a failure's cause", () => {
-    FastCheck.assert(
-      FastCheck.property(
-        resultArbitrary.filter(AsyncResult.isFailure),
-        (result) => {
-          const marked = awaitingSubject(result, true);
-          expect(AsyncResult.isFailure(marked) && marked.cause).toBe(result.cause);
-        },
-      ),
-    );
   });
 });

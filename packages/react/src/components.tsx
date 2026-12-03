@@ -10,7 +10,7 @@
  */
 import type { Deny, Policy, Resource, SeededDeny } from "@qadi/core";
 import type { CSSProperties, ReactNode, RefObject } from "react";
-import { DecisionOutcome } from "./DecisionOutcome.ts";
+import { DecisionOutcome } from "@qadi/core";
 import { useGate } from "./useGate.ts";
 
 /**

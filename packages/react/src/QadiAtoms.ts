@@ -13,7 +13,13 @@
  * it is what makes one shared evaluation per policy possible — the predecessor
  * re-ran the whole evaluation in every component that asked the same question.
  */
-import type { AuthSubject, Policy, Resource, StandingEvaluationServices } from "@qadi/core";
+import type {
+  AuthSubject,
+  DecisionResult,
+  Policy,
+  Resource,
+  StandingEvaluationServices,
+} from "@qadi/core";
 import { DecisionCache } from "@qadi/core";
 import * as Effect from "effect/Effect";
 import type * as Layer from "effect/Layer";
@@ -26,7 +32,6 @@ import type { HydrationMismatchReporter } from "./HydrationEvent.ts";
 import { reporterFor, SIGNALS } from "./DeveloperSignals.ts";
 import type { GateRegistry } from "./GateWriter.ts";
 import { buildGateRegistry } from "./GateWriter.ts";
-import type { DecisionResult } from "./DecisionOutcome.ts";
 import type { AskedQuestion } from "./QuestionBook.ts";
 import { makeQuestionBook } from "./QuestionBook.ts";
 import { type SeededQuestion, DECISIONS_KEY, makeSeededQuestion } from "./SeededQuestion.ts";

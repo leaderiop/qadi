@@ -6,13 +6,12 @@
  * or cancellation logic here — the registry does all of it, which is why two
  * components asking the same question cost one evaluation rather than two.
  */
-import type { AuthSubject, ClientDecision, Policy, Resource } from "@qadi/core";
+import type { AuthSubject, ClientDecision, DecisionResult, Policy, Resource } from "@qadi/core";
 import { projectVisible } from "@qadi/core";
 import { useAtomSuspense } from "@effect/atom-react/Hooks";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import type { GateInstance } from "./GateWriter.ts";
-import type { DecisionResult } from "./DecisionOutcome.ts";
-import { subjectPending } from "./DecisionOutcome.ts";
+import { subjectPending } from "./SubjectPending.ts";
 import type { AskedQuestion } from "./QuestionBook.ts";
 import { useAtomValue, useQadiContext } from "./QadiProvider.tsx";
 import { useGate, useGateScope, useGates } from "./useGate.ts";
