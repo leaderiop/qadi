@@ -5,16 +5,16 @@ milestone_name: Effect UI Binding
 current_phase: 118
 current_phase_name: Binding
 status: executing
-stopped_at: Completed QD-118-16-PLAN.md
-last_updated: "2026-12-03T17:40:33.177Z"
+stopped_at: Completed 118-17-PLAN.md
+last_updated: "2026-12-03T17:53:28.356Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 117 complete, transitioned to Phase 118
-state_head: f0fb8d24f09b63b2b24f736cf695af114099df6c
+state_head: 6868960a05d1678ac3d562be34b0bb18273ee6b0
 progress:
   total_phases: 5
   completed_phases: 3
   total_plans: 35
-  completed_plans: 32
+  completed_plans: 33
   percent: 60
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: QD-118 (Binding) — EXECUTING
-Plan: 16 of 19 complete (118-16 the page-state reader, readPageState); next 118-17
-Status: Ready to execute 118-17
-Last activity: 2026-12-03 — 118-16 complete (readPageState, the only parse of page state through untrustedDecoder, never failing: Adopt with the branded PageState or Fresh with a closed refusal and the entries discarded; any disagreement refuses the whole payload; each refusal counted on pageStateRefusalsTotal; a refused page is rendered fresh, the app emptying the container before mountEffect)
+Plan: 17 of 19 complete (118-17 the no-secret canary); next 118-18
+Status: Ready to execute 118-18
+Last activity: 2026-12-03 — 118-17 complete (Canary.play.test.ts: a sentinel in a subject attribute and a policy label is in no server page state, node or log, and in no client message log entry, history entry or cached decision result with disclose off; with disclose on it is in page state; no package fix needed)
 
 
 ## Performance Metrics
@@ -1024,6 +1024,7 @@ Last activity: 2026-12-03 — 118-16 complete (readPageState, the only parse of 
 | Phase QD-118 P14 | 25 min | 3 tasks | 13 files |
 | Phase QD-118 P15 | 75min | 3 tasks | 12 files |
 | Phase QD-118 P16 | 35 min | 3 tasks | 13 files |
+| Phase QD-118 P17 | 20 min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -1857,6 +1858,7 @@ Last activity: 2026-12-03 — 118-16 complete (readPageState, the only parse of 
 - [Phase QD-118]: owner decision D-13a: the startup re-check is RecheckOnAdoption, a root component the app places once, since a layer has no query cache at build; hydrated-only through a marker query the server answers
 - [Phase QD-118]: Re-check counters move after a successful client evaluation only, so a restarted or failed fetch is not counted
 - [Phase QD-118]: readPageState checks only the envelope and qadi/Decision entries (prototype (e) skips); entries is the decision list length once the envelope decoded; the app's fresh branch empties the container before mountEffect
+- [Phase QD-118]: Canary trace leaf is a policy label: a disclosed trace carries a label, a denial reason never carries an attribute value
 
 ### Pending Todos
 
@@ -1975,8 +1977,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-03T17:40:32.774Z
-Stopped at: Completed QD-118-16-PLAN.md
+Last session: 2026-12-03T17:53:27.929Z
+Stopped at: Completed 118-17-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
