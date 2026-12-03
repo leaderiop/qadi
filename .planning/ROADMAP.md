@@ -581,7 +581,7 @@ Plans:
   4. Every verdict shape round-trips through its wire codec, decoded only through `untrustedDecoder`. An `undefined` and a `null` resource never share an encoded key, a resource and its JSON round trip encode identically, and a non-finite or non-JSON value gets a typed result, never a throw. A field-classification test fails when a decision-wire field is neither carried nor listed as withheld. `decideEach` returns a per-resource `Result` and never fails the whole call. `answerDecisions` never fails and replies with the evaluated subject key and per-row ids. `DecisionUnavailable` is the 13th `Schema.TaggedError`, with the `SCHEMA_ERROR_BUDGET`, `UNTRUSTED_DECODE_BUDGET`, `SPAN_KEY_LITERAL_BUDGET` and AGENTS.md rows updated in the same change. `@qadi/testing` exports `makeSeededAllow` and `makeSeededDeny` (CWIRE-04, CWIRE-05, CWIRE-06, CWIRE-07, CWIRE-08).
   5. `pnpm check:pr` exits 0, with changesets for core, react (Breaking) and testing, an upgrade-guide section whose before/after fences compile, and overview rows, behaviour docs, invariants and ADRs updated in the same changes (CWIRE-09).
 
-**Plans:** 10/11 plans executed
+**Plans:** 11/11 plans executed
 
 Plans:
 **Wave 1**
@@ -615,7 +615,7 @@ Plans:
 - [x] 116-10-PLAN.md — the decisions envelope, `answerDecisions` and `DecisionUnavailable` (CWIRE-07)
 
 **Wave 11** *(blocked on Wave 10 completion)*
-- [ ] 116-11-PLAN.md — `@qadi/testing`'s seed fixtures, the testing changeset and the phase's full `pnpm check` (CWIRE-08, CWIRE-09)
+- [x] 116-11-PLAN.md — `@qadi/testing`'s seed fixtures, the testing changeset and the phase's full `pnpm check` (CWIRE-08, CWIRE-09)
 
 **Cross-cutting constraints:** <!-- gsd:generated -->
 - `pnpm check:pr < /dev/null` exits 0
@@ -681,7 +681,7 @@ Phases execute in numeric order: 115 → 116 → 117 → 118 → 119
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 115. Effect 4.2 | 2/2 | Complete    | 2026-12-03 |
-| 116. Core | 10/11 | In Progress | - |
+| 116. Core | 11/11 | In Progress | - |
 | 117. HTTP | 0/TBD | Not started | - |
 | 118. Binding | 0/TBD | Not started | - |
 | 119. Example app | 0/TBD | Not started | - |

@@ -5,16 +5,16 @@ milestone_name: Effect UI Binding
 current_phase: 116
 current_phase_name: Core
 status: executing
-stopped_at: Completed QD-116-10-PLAN.md
-last_updated: "2026-12-03T04:26:30.395Z"
+stopped_at: Completed QD-116-11-PLAN.md
+last_updated: "2026-12-03T05:26:50.628Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase QD-116 execution started
-state_head: 23be9985cbc5217b0d5d0d54b84cf6e2791cc532
+state_head: 935e939fee873c22f536de66a442514a780fbb99
 progress:
   total_phases: 5
   completed_phases: 1
   total_plans: 13
-  completed_plans: 12
+  completed_plans: 13
   percent: 20
 ---
 
@@ -1002,6 +1002,7 @@ Last activity: 2026-12-03 — Phase QD-116 execution started
 | Phase QD-116 P08 | 12 min | 3 tasks | 11 files |
 | Phase QD-116 P09 | 15 min | 3 tasks | 17 files |
 | Phase QD-116 P10 | 30 min | 3 tasks | 17 files |
+| Phase QD-116 P11 | about 25min plus background gate | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -1800,6 +1801,7 @@ Last activity: 2026-12-03 — Phase QD-116 execution started
 - [Phase QD-116]: Resource projection: a scoped leaf adds id whatever its scope, a leaf reading no key is None, HasCustom and the empty ResourceRef path are Whole; projectResource is public so a caller builds the object the same-decision property proves
 - [Phase QD-116]: decideEach drops resource, evaluationId and resourceConcurrency from the options at runtime (Struct.omit) and reads a resourceConcurrency that is not a positive integer as 1, failing toward sequential
 - [Phase QD-116]: Decisions envelope: answerDecisions settles all five refusals before any port read, answers CurrentSubject only; an unkeyable session subject reads as SubjectMismatch; DecisionUnavailable is the thirteenth Schema.TaggedError (SCHEMA_ERROR_BUDGET 13)
+- [Phase QD-116]: 116-11: seed fixtures live in SeededFixtures.ts, not Fixtures.ts; default subject nobody.id and fixed evaluation ids so default seeds are Equal.equals; fixtures check no agreement and never throw
 
 ### Pending Todos
 
@@ -1914,8 +1916,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-03T04:26:30.263Z
-Stopped at: Completed QD-116-10-PLAN.md
+Last session: 2026-12-03T05:26:50.539Z
+Stopped at: Completed QD-116-11-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
