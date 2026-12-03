@@ -5,16 +5,16 @@ milestone_name: Effect UI Binding
 current_phase: 119
 current_phase_name: Example app
 status: executing
-stopped_at: Completed 119-02-PLAN.md
-last_updated: "2026-12-03T23:08:59.289Z"
-last_activity: 2026-12-03
+stopped_at: Completed QD-119-03-PLAN.md
+last_updated: "2026-12-03T23:27:29.389Z"
+last_activity: 2026-12-04
 last_activity_desc: Phase QD-119 execution started
-state_head: a957c0765be454c54dbb035907bcd5a083a59bd4
+state_head: c7b9443316f5875c4a962e72d9b3e91d54bd70d7
 progress:
   total_phases: 5
   completed_phases: 4
   total_plans: 44
-  completed_plans: 37
+  completed_plans: 38
   percent: 80
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: QD-119 (Example app) — EXECUTING
-Plan: 2 of 9 complete (QD-119-02); next 119-03
+Plan: 3 of 9 complete (QD-119-03); next 119-04
 Status: Executing Phase QD-119
-Last activity: 2026-12-04 — Completed 119-02 (the first page, server-rendered and hydrated end to end)
+Last activity: 2026-12-04 — Completed 119-03 (session cookies, private headers on every HTML status, 50 forced interleavings)
 
 Progress: [████████████████████] 35/35 plans ([████████░░] 80%)
 
@@ -1032,6 +1032,7 @@ Progress: [████████████████████] 35/35 p
 | Phase QD-118 P19 | 12 min | 3 tasks | 10 files |
 | Phase QD-119 P01 | 12 min | 2 tasks | 8 files |
 | Phase QD-119 P02 | 90min | 2 tasks | 10 files |
+| Phase QD-119 P03 | 20min | 3 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -1874,6 +1875,7 @@ Progress: [████████████████████] 35/35 p
 - [Phase 118]: `PolicyRefOf`/`ProjectedResource` are branded by `Brand.nominal` plus a phantom field, no overload (WR-01)
 - [Phase QD-119]: Example catalog policies read an article only through attributesOf (authorId, desk, status), never its body, so the canary has no path into a decision input
 - [Phase QD-119]: 119-02: pages are rendered per request (one registry, decision layer and router per request); the client's key comes only from the qadi_subject cookie; the harness reads Set-Cookie at the HttpServerResponse because happy-dom's Response drops it.
+- [Phase QD-119]: 119-03: the Viewer label carries no data-state; the page title is one whole string set by the root — data-state marks a decision element and plan 02's tests pin that list; a title template wraps only a title set below its component
 
 ### Pending Todos
 
@@ -1993,8 +1995,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-03T23:08:59.050Z
-Stopped at: Completed 119-02-PLAN.md
+Last session: 2026-12-03T23:27:29.175Z
+Stopped at: Completed QD-119-03-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
