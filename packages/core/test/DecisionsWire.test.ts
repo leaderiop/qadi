@@ -561,6 +561,47 @@ describe("decodeDecisionsAnswer", () => {
       assert.deepStrictEqual(overTheWire(success(Schema.encodeResult(DecisionsAnswer)(read))), reply);
     }));
 
+  it.effect("a reply row whose decision carries a subject key is Malformed", () =>
+    Effect.gen(function* () {
+      const session = yield* unkeyedKey(alice);
+      const { reply } = yield* ask({ subject: session, rows: [{ id: "a", policy: catalog.ref("isEditor") }] });
+      const row = answered(reply).rows[0];
+      assert.isDefined(row);
+      const keyed = { ...reply, rows: [{ id: "a", answer: { ...row?.answer, subjectKey: session } }] };
+      assert.isTrue(Result.isFailure(decodeDecisionsAnswer(keyed)));
+      // the same row without its key is the reply the server built, and decodes
+      assert.isTrue(Result.isSuccess(decodeDecisionsAnswer(reply)));
+    }));
+
+  it.effect("a keyless reply row still decodes, for each verdict", () =>
+    Effect.gen(function* () {
+      const session = yield* unkeyedKey(alice);
+      const { read } = yield* ask({
+        subject: session,
+        rows: [
+          { id: "allow", policy: catalog.ref("isEditor") },
+          { id: "deny", policy: catalog.ref("reads"), resource: { ok: false } },
+        ],
+      });
+      assert.deepStrictEqual(tagsOf(read), [["allow", "SeededAllow"], ["deny", "SeededDeny"]]);
+    }));
+
+  it.effect("an answered request's rows carry no subject key", () =>
+    Effect.gen(function* () {
+      const session = yield* unkeyedKey(alice);
+      const { reply, read } = yield* ask({
+        subject: session,
+        rows: [
+          { id: "allow", policy: catalog.ref("isEditor") },
+          { id: "deny", policy: catalog.ref("reads"), resource: { ok: false } },
+        ],
+      });
+      for (const row of answered(reply).rows) assert.isFalse(Object.hasOwn(row.answer, "subjectKey"));
+      if (read._tag === "Answered") {
+        for (const row of read.rows) assert.isFalse(Object.hasOwn(row.answer, "subjectKey"));
+      }
+    }));
+
   it.effect("refuses an answer with an undeclared key, and a refusal with an unknown reason", () =>
     Effect.gen(function* () {
       const session = yield* unkeyedKey(alice);

@@ -65,37 +65,47 @@ const DENY_ENCODED = [...DENY_CARRIED, "disclosure", "subjectKey"] as const;
 
 const REFUSED_DISCLOSURE = "a disclosed trace disagrees with the fields carried beside it";
 
-const allowArm = Schema.TaggedStruct("Allow", {
-  ...Struct.pick(DecisionWireAllow.fields, ALLOW_CARRIED),
-  disclosure: AllowDisclosure,
-  subjectKey: Schema.optionalKey(SubjectKey),
-}).pipe(
-  Schema.decodeTo(Schema.instanceOf(SeededAllow), {
-    decode: SchemaGetter.transformEffect((arm) => {
-      const { subjectId, subjectKey, ...entry } = arm;
-      return seedEntryAgrees(entry)
-        ? Effect.succeed(seededDecisionOf(entry, makeSubjectId(subjectId), subjectKey))
-        : Effect.fail(new SchemaIssue.InvalidValue({ message: REFUSED_DISCLOSURE }));
-    }),
-    encode: SchemaGetter.transform((seed) => ({ ...Struct.pick(seed, ALLOW_ENCODED), _tag: "Allow" })),
-  }),
-);
+/**
+ * The schema of an arm's `subjectKey` field: the key a seed may carry, or the refusal of one.
+ *
+ * Closed, so an arm is built either keyed (a seed on its own) or keyless (a row of a decisions
+ * answer, whose one key travels beside the rows).
+ */
+type KeyField = Schema.optionalKey<typeof SubjectKey> | Schema.optionalKey<typeof Schema.Never>;
 
-const denyArm = Schema.TaggedStruct("Deny", {
-  ...Struct.pick(DecisionWireDeny.fields, DENY_CARRIED),
-  disclosure: DenyDisclosure,
-  subjectKey: Schema.optionalKey(SubjectKey),
-}).pipe(
-  Schema.decodeTo(Schema.instanceOf(SeededDeny), {
-    decode: SchemaGetter.transformEffect((arm) => {
-      const { subjectId, subjectKey, ...entry } = arm;
-      return seedEntryAgrees(entry)
-        ? Effect.succeed(seededDecisionOf(entry, makeSubjectId(subjectId), subjectKey))
-        : Effect.fail(new SchemaIssue.InvalidValue({ message: REFUSED_DISCLOSURE }));
+const allowArmWith = (subjectKey: KeyField) =>
+  Schema.TaggedStruct("Allow", {
+    ...Struct.pick(DecisionWireAllow.fields, ALLOW_CARRIED),
+    disclosure: AllowDisclosure,
+    subjectKey,
+  }).pipe(
+    Schema.decodeTo(Schema.instanceOf(SeededAllow), {
+      decode: SchemaGetter.transformEffect((arm) => {
+        const { subjectId, subjectKey: key, ...entry } = arm;
+        return seedEntryAgrees(entry)
+          ? Effect.succeed(seededDecisionOf(entry, makeSubjectId(subjectId), key))
+          : Effect.fail(new SchemaIssue.InvalidValue({ message: REFUSED_DISCLOSURE }));
+      }),
+      encode: SchemaGetter.transform((seed) => ({ ...Struct.pick(seed, ALLOW_ENCODED), _tag: "Allow" })),
     }),
-    encode: SchemaGetter.transform((seed) => ({ ...Struct.pick(seed, DENY_ENCODED), _tag: "Deny" })),
-  }),
-);
+  );
+
+const denyArmWith = (subjectKey: KeyField) =>
+  Schema.TaggedStruct("Deny", {
+    ...Struct.pick(DecisionWireDeny.fields, DENY_CARRIED),
+    disclosure: DenyDisclosure,
+    subjectKey,
+  }).pipe(
+    Schema.decodeTo(Schema.instanceOf(SeededDeny), {
+      decode: SchemaGetter.transformEffect((arm) => {
+        const { subjectId, subjectKey: key, ...entry } = arm;
+        return seedEntryAgrees(entry)
+          ? Effect.succeed(seededDecisionOf(entry, makeSubjectId(subjectId), key))
+          : Effect.fail(new SchemaIssue.InvalidValue({ message: REFUSED_DISCLOSURE }));
+      }),
+      encode: SchemaGetter.transform((seed) => ({ ...Struct.pick(seed, DENY_ENCODED), _tag: "Deny" })),
+    }),
+  );
 
 /**
  * A seed's wire form: the verdict's own `Allow` or `Deny` tag over the allow-listed fields.
@@ -103,8 +113,23 @@ const denyArm = Schema.TaggedStruct("Deny", {
  * Its decoded side is the {@link SeededDecision} classes; its encoded side, the
  * `ClientDecisionWire` type, is plain JSON.
  */
-export const ClientDecisionWire = Schema.Union([allowArm, denyArm]);
+export const ClientDecisionWire = Schema.Union([
+  allowArmWith(Schema.optionalKey(SubjectKey)),
+  denyArmWith(Schema.optionalKey(SubjectKey)),
+]);
 export type ClientDecisionWire = typeof ClientDecisionWire.Encoded;
+
+/**
+ * A reply row's decision: {@link ClientDecisionWire}'s arms with the key refused.
+ *
+ * A key on a row of a decisions answer is `Malformed`, so a remote answer is never read as a
+ * covering seed (INV-QD-463); the one session key travels once beside the rows. Built by the same
+ * arm builders as the keyed arms, so the two cannot drift. Module-exported and kept out of the barrel.
+ */
+export const ClientDecisionWireKeyless = Schema.Union([
+  allowArmWith(Schema.optionalKey(Schema.Never)),
+  denyArmWith(Schema.optionalKey(Schema.Never)),
+]);
 
 const decoder = untrustedDecoder(ClientDecisionWire, { unknownKeys: "refuse" });
 

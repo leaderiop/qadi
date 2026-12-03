@@ -37,7 +37,7 @@ import * as Predicate from "effect/Predicate";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import type { AuthSubject } from "./AuthSubject.ts";
-import { ClientDecisionWire, encodeClientDecision } from "./ClientDecisionWire.ts";
+import { ClientDecisionWireKeyless, encodeClientDecision } from "./ClientDecisionWire.ts";
 import { CurrentSubject } from "./CurrentSubject.ts";
 import type { Decision } from "./Decision.ts";
 import { encodeDecision } from "./DecisionWire.ts";
@@ -119,12 +119,15 @@ export type DecisionsRefusal = typeof DecisionsRefusal.Type;
  * order, each with the request's id: a keyless, trace-free decision or a
  * {@link DecisionUnavailable} that carries only its reason. `Refused` is a request that was not
  * evaluated.
+ *
+ * A row decodes through `ClientDecisionWireKeyless`, so a row carrying a subject key is `Malformed`
+ * on every reading side and a fetched answer is never read as a covering seed (INV-QD-463).
  */
 export const DecisionsAnswer = Schema.Union([
   Schema.TaggedStruct("Answered", {
     subject: SubjectKey,
     rows: Schema.Array(
-      Schema.Struct({ id: Schema.String, answer: Schema.Union([ClientDecisionWire, DecisionUnavailable]) }),
+      Schema.Struct({ id: Schema.String, answer: Schema.Union([ClientDecisionWireKeyless, DecisionUnavailable]) }),
     ),
   }),
   Schema.TaggedStruct("Refused", { reason: DecisionsRefusal }),
