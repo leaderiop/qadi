@@ -15,7 +15,9 @@ import {
   hasAttribute,
   hasResourceAttribute,
   hasRole,
+  inArray,
   literal,
+  not,
   obligation,
   obliged,
   resource,
@@ -24,11 +26,24 @@ import {
 
 const wroteIt = hasResourceAttribute("authorId", eq(subjectId()));
 
+/**
+ * The articles under a legal hold: no one may edit them, whoever they are.
+ *
+ * It is a real rule that reads the article's `id`, so `editArticle` projects every row of the desk to
+ * its own question (the binding keys a decision on the resource as the policy reads it). Without it
+ * `editArticle` reads only `authorId` and `desk`, 15 distinct pairs among 200 articles, and the desk
+ * would ask 15 questions and not 200 (owner decision D-16a).
+ */
+export const HELD_ARTICLE_IDS: ReadonlyArray<string> = ["a-013", "a-076", "a-131", "a-188"];
+
 export const catalog = definePolicies({
   /** Published, or you wrote it, or you edit. */
   readArticle: anyOf([hasResourceAttribute("status", eq(literal("published"))), wroteIt, hasRole("editor")]),
-  /** The row decision: you wrote it, or you are an editor on its desk. */
-  editArticle: anyOf([wroteIt, allOf([hasRole("editor"), hasAttribute("desk", eq(resource("desk")))])]),
+  /** The row decision: you wrote it, or you are an editor on its desk, and the article is not under a legal hold. */
+  editArticle: allOf([
+    not(hasResourceAttribute("id", inArray(HELD_ARTICLE_IDS))),
+    anyOf([wroteIt, allOf([hasRole("editor"), hasAttribute("desk", eq(resource("desk")))])]),
+  ]),
   /** Editors only: the action a reporter and a reader never see. */
   publishArticle: hasRole("editor"),
   /** An editor's allow that carries a binding obligation, so it is never shown as a plain allow. */

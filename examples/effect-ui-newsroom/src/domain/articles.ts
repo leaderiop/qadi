@@ -83,7 +83,10 @@ export const articles: ReadonlyArray<Article> = buildArticles();
 export const findArticle = (id: string): Article | undefined => articles.find((a) => a.id === id);
 
 /** What a policy may read of an article: the attributes, never the body. */
-export const attributesOf = (article: Article): { authorId: string; desk: string; status: ArticleStatus } => ({
+export const attributesOf = (
+  article: Article,
+): { id: string; authorId: string; desk: string; status: ArticleStatus } => ({
+  id: article.id,
   authorId: article.authorId,
   desk: article.desk,
   status: article.status,
