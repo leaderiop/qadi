@@ -270,6 +270,15 @@ pinned the old held-seed rule are amended; the owner approved that on 2026-12-02
   an already-waiting result as the same object, so `DecisionOutcome.test.ts:373-382` stays green unedited. The
   one assertion that changes is `DecisionOutcome.test.ts:364-368` (owner-approved 2026-12-02). Any other
   expectation that goes red stops the plan for the owner.
+- **Plan count after the checker (decided autonomously, 2026-12-03).** The plan list above is the discuss-time
+  shape. The checker's scope warning split its plan 3 along behaviour: 116-03 moves the readers with no
+  behaviour change (with the `DECISION_READ_BUDGET` re-key and the fence-trigger widening), and 116-04 adds the
+  covered re-check and react's held-seed drop. Its plans 4-10 are 116-05..116-11, eleven plans in all, in the
+  same required order. Rejected: splitting the budget re-key from the move (`pnpm check:pr` would go red in
+  between).
+- **Owner decision, 2026-12-03 (AskUserQuestion, answer "Approve (Recommended)").** The two `keyof AllowInput` /
+  `keyof DenyInput` type pins in core's `SeededDecision.tst.ts` gain `"subjectKey"`, plus one new pin that it
+  is optional and typed `SubjectKey | undefined`. Nothing else in that test changes (plan 116-04).
 - **Reserved ids.** The research reserved ADR-QD-228, BEH-QD-878, INV-QD-463 and CCR-QD-509 through
   `scripts/next-id.mjs`; plans use them first.
 

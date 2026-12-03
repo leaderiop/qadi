@@ -581,7 +581,45 @@ Plans:
   4. Every verdict shape round-trips through its wire codec, decoded only through `untrustedDecoder`. An `undefined` and a `null` resource never share an encoded key, a resource and its JSON round trip encode identically, and a non-finite or non-JSON value gets a typed result, never a throw. A field-classification test fails when a decision-wire field is neither carried nor listed as withheld. `decideEach` returns a per-resource `Result` and never fails the whole call. `answerDecisions` never fails and replies with the evaluated subject key and per-row ids. `DecisionUnavailable` is the 13th `Schema.TaggedError`, with the `SCHEMA_ERROR_BUDGET`, `UNTRUSTED_DECODE_BUDGET`, `SPAN_KEY_LITERAL_BUDGET` and AGENTS.md rows updated in the same change. `@qadi/testing` exports `makeSeededAllow` and `makeSeededDeny` (CWIRE-04, CWIRE-05, CWIRE-06, CWIRE-07, CWIRE-08).
   5. `pnpm check:pr` exits 0, with changesets for core, react (Breaking) and testing, an upgrade-guide section whose before/after fences compile, and overview rows, behaviour docs, invariants and ADRs updated in the same changes (CWIRE-09).
 
-**Plans**: TBD
+**Plans:** 11 plans
+
+Plans:
+**Wave 1**
+- [ ] 116-01-PLAN.md — the sink's outcome type is renamed `EvaluationOutcome` (CMOV-01)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 116-02-PLAN.md — the seed records, the verdict table and the agreement rule move to core (CMOV-02)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 116-03-PLAN.md — the decision readers move to core unchanged; `DECISION_READ_BUDGET` split and the fence trigger widened (CMOV-02, CMOV-05)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 116-04-PLAN.md — the covered re-check: the seed's `SubjectKey`, `outcomeOf`'s current key, and react drops a held seed while a subject change is pending (CMOV-03, CMOV-04)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 116-05-PLAN.md — the wire codecs `ResourceWire`, `AuthSubjectWire` and `ClientDecisionWire` (CWIRE-04, CWIRE-05)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 116-06-PLAN.md — the policy catalog `definePolicies` and `PolicyRefWire` (CWIRE-01)
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 116-07-PLAN.md — `subjectKeyOf`, keyed and unkeyed through `effect/crypto` (CWIRE-02)
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 116-08-PLAN.md — `resourceKeyProjection` and `projectResource` (CWIRE-03)
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 116-09-PLAN.md — `decideEach` and its declared span (CWIRE-06)
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 116-10-PLAN.md — the decisions envelope, `answerDecisions` and `DecisionUnavailable` (CWIRE-07)
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [ ] 116-11-PLAN.md — `@qadi/testing`'s seed fixtures, the testing changeset and the phase's full `pnpm check` (CWIRE-08, CWIRE-09)
+
+**Cross-cutting constraints:** <!-- gsd:generated -->
+- `pnpm check:pr < /dev/null` exits 0
+- `pnpm example < /dev/null` (the newsroom typecheck, vitest, build and Playwright e2e) passes; a red e2e expectation stops the plan for the owner
 
 **UI hint**: no
 
