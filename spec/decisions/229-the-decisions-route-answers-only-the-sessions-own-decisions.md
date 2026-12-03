@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-229                                                       |
-> | Revision       | 1.1                                                                |
+> | Revision       | 1.2                                                                |
 > | Effective Date | 2026-12-03                                                         |
 > | Status         | Accepted — amends ADR-QD-228                                       |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.1 (2026-12-03): the route landed (BEH-QD-888, CCR-QD-510)<br>1.0 (2026-12-03): accepted (CCR-QD-510)                            |
+> | Change History | 1.2 (2026-12-03): item 5: a defect's one error log line is fixed and carries no part of the defect (code review WR-01, CCR-QD-510)<br>1.1 (2026-12-03): the route landed (BEH-QD-888, CCR-QD-510)<br>1.0 (2026-12-03): accepted (CCR-QD-510)                            |
 
 ---
 
@@ -50,7 +50,8 @@ discloses no store data, unlike the port routes, which return attribute values.
 **5. An answer or a refusal is always a `DecisionsAnswer` body.** The status comes from a table closed over `DecisionsRefusal`:
 `Answered` 200; `Malformed`, `TooDeep` and `DuplicateId` 400; `TooManyRows` and `TooLarge` 413; `SubjectMismatch` 403. A new reason is a
 compile error in the table. A subject-extraction failure keeps the request-enforcement module's 502 and tag-only body. A defect is a 500
-with an empty body and one error log line.
+with an empty body and one fixed error log line, which carries no part of the defect: a defect's text can hold a subject id, a key or
+store detail (code review finding WR-01).
 
 **6. `Cache-Control: private, no-store` and `Vary: Cookie` are set once, around the whole handler,** so every response carries them,
 whatever its status.

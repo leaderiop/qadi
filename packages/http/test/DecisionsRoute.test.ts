@@ -270,6 +270,7 @@ const STATUS_ROWS: ReadonlyArray<StatusRow> = [
       assert.strictEqual(text, "");
       assert.strictEqual(errors.length, 1);
       assert.isTrue(errors.every((line) => line.startsWith("qadi/http: the decisions route failed")));
+      assert.isFalse(errors.some((line) => line.includes("boom")));
     },
   },
 ];

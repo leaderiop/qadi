@@ -34,7 +34,7 @@ import * as HttpRouter from "effect/http/HttpRouter";
 import type * as HttpServerError from "effect/http/HttpServerError";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import { answerDecisions, DECISIONS_ROUTE_PATH, thrownMessage } from "@qadi/core";
+import { answerDecisions, DECISIONS_ROUTE_PATH } from "@qadi/core";
 import type {
   AnswerDecisionsOptions,
   DecisionsAnswer,
@@ -126,8 +126,9 @@ const mount = <R>(
       },
       Effect.provideService(HttpServerRequest.MaxBodySize, limit),
       // A defect is the one failure left here: every read and enforcement failure is already answered.
-      Effect.catchDefect((defect) =>
-        Effect.logError(`qadi/http: the decisions route failed — ${thrownMessage(defect)}`).pipe(
+      // The line is fixed: a defect's text can carry a subject id, a key or store detail.
+      Effect.catchDefect(() =>
+        Effect.logError("qadi/http: the decisions route failed").pipe(
           Effect.as(HttpServerResponse.empty({ status: 500 })),
         ),
       ),
@@ -142,7 +143,7 @@ const mount = <R>(
  * `catalog` resolves each row's policy ref. The answer is the closed `DecisionsAnswer`, always:
  * `Answered` 200; `Malformed`, `TooDeep` and `DuplicateId` 400; `TooManyRows` and `TooLarge` 413;
  * `SubjectMismatch` 403. A subject that cannot be extracted keeps the request-enforcement
- * module's 502 and tag-only body, and a defect is a 500 with an empty body and one logged line.
+ * module's 502 and tag-only body, and a defect is a 500 with an empty body and one fixed logged line that carries no part of the defect.
  * The body is read under `options.maxBodyBytes`, counted in bytes.
  *
  * **Throws synchronously** when `options.maxBodyBytes` is not a non-negative safe integer, at
