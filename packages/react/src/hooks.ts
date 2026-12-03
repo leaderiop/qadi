@@ -7,14 +7,14 @@
  * components asking the same question cost one evaluation rather than two.
  */
 import type { AuthSubject, ClientDecision, DecisionResult, Policy, Resource } from "@qadi/core";
-import { bindingObligations, projectVisible } from "@qadi/core";
+import { projectVisible } from "@qadi/core";
 import { useAtomSuspense } from "@effect/atom-react/Hooks";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import type { GateInstance } from "./GateWriter.ts";
 import { subjectPending } from "./SubjectPending.ts";
 import type { AskedQuestion } from "./QuestionBook.ts";
 import { useAtomValue, useQadiContext } from "./QadiProvider.tsx";
-import { useGate, useGateScope, useGates } from "./useGate.ts";
+import { isUnencumberedAllow, useGate, useGateScope, useGates } from "./useGate.ts";
 
 /** The subject under authorization, or `undefined` while it is still loading. */
 export const useSubject = (): AuthSubject | undefined => {
@@ -37,8 +37,11 @@ export const useDecision = (policy: Policy, resource?: Resource): DecisionResult
 /**
  * Whether the subject satisfies the policy.
  *
- * `true` exactly when the outcome is `Allowed`. `false` covers pending,
- * rechecking, denied and failed — `outcomeOf` tells them apart — so it is safe
+ * `true` exactly when the outcome is `Allowed` and the allow owes no binding
+ * (non-advisory) obligation: the caller cannot discharge the duty, so an
+ * obligated allow is not shown as one (owner decision D-13c); an advisory-only
+ * allow is `true`. `false` covers pending, rechecking, denied, failed and an
+ * obligated allow — `outcomeOf` tells them apart — so it is safe
  * for hiding a control and useless for explaining why it is hidden. A control
  * whose allow is being re-checked reads `false` like one never decided
  * ([ADR-QD-017](../../../spec/decisions/017-stale-decisions-are-not-decisions.md):
@@ -49,7 +52,7 @@ export const useCan = (policy: Policy, resource?: Resource): boolean =>
   // `useGate` directly rather than through `useDecision`, so this instance
   // registers **once**, as itself. Nesting the two would report one `useCan`
   // as two instances, the inner one labelled `useDecision`.
-  useGate("useCan", policy, resource).outcome._tag === "Allowed";
+  isUnencumberedAllow(useGate("useCan", policy, resource).outcome);
 
 /**
  * The decision for a policy, suspending until it is known.
@@ -154,9 +157,7 @@ export const useProjected = <A extends Resource>(
   // `Allowed` carries one of the two allow classes, both of which carry
   // `visibleFields`; every other outcome, and an allow still owing a binding
   // obligation, projects to nothing.
-  return outcome._tag === "Allowed" && bindingObligations(outcome.decision.obligations).length === 0
-    ? projectVisible(outcome.decision.visibleFields, data)
-    : {};
+  return isUnencumberedAllow(outcome) ? projectVisible(outcome.decision.visibleFields, data) : {};
 };
 
 /**

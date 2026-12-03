@@ -76,8 +76,11 @@ export const outcomeOf: <E = EvaluationError>(result: DecisionResult<E>, current
 export const currentDecision: <E = EvaluationError>(result: DecisionResult<E>, current?: SubjectKey) => ClientDecision | undefined;
 ```
 
-`useCan` returning `false` covers every case but `Allowed` — pending,
-rechecking, denied, and failed. That is safe for hiding a control and useless
+`useCan` returning `false` covers every case but a plain `Allowed` — pending,
+rechecking, denied, failed, and an allow that still owes a binding
+(non-advisory) obligation, which a component cannot discharge. An allow with only
+advisory obligations is `true`. `<Can>` follows the same rule: it renders its
+`fallback`, not its children, for an obligated allow. That is safe for hiding a control and useless
 for explaining why it is hidden; reach for `useDecision` and `outcomeOf` when
 the difference matters.
 

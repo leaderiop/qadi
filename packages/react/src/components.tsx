@@ -11,7 +11,7 @@
 import type { Deny, Policy, Resource, SeededDeny } from "@qadi/core";
 import type { CSSProperties, ReactNode, RefObject } from "react";
 import { DecisionOutcome } from "@qadi/core";
-import { useGate } from "./useGate.ts";
+import { isUnencumberedAllow, useGate } from "./useGate.ts";
 
 /**
  * The marker's style, and the whole reason a marker is affordable.
@@ -105,7 +105,14 @@ export interface CanProps {
   readonly children: ReactNode;
 }
 
-/** Renders `children` when the policy allows. */
+/**
+ * Renders `children` when the policy allows.
+ *
+ * An allow that owes a binding (non-advisory) obligation is not an allow here, since the guard
+ * cannot discharge the duty (owner decision D-13c): it renders like a failure with no `failure`
+ * prop, `fallback` when that is a node and nothing when it asks for a denial, because there is
+ * none to give it. An advisory-only allow renders `children`.
+ */
 export const Can = ({
   policy,
   resource,
@@ -142,7 +149,12 @@ const chosen = (
     Rechecking: () => pending,
     Failed: () =>
       failure !== undefined ? failure : typeof fallback === "function" ? null : fallback,
-    Allowed: () => children,
+    Allowed: (allowed) =>
+      isUnencumberedAllow(allowed)
+        ? children
+        : typeof fallback === "function"
+          ? null
+          : fallback,
     Denied: ({ decision }) => renderDenied(fallback, decision),
   });
 
@@ -160,7 +172,8 @@ export interface CannotProps {
  *
  * A failure renders `failure`, and `null` if none is given — not `children`.
  * "We could not determine whether you may edit this" is not grounds for
- * showing the you-may-not-edit-this notice.
+ * showing the you-may-not-edit-this notice. An allow renders nothing, one that
+ * owes a binding obligation included (D-13c): it is not a denial either.
  */
 export const Cannot = ({
   policy,

@@ -24,7 +24,7 @@
  * guard cannot disagree about what is on screen.
  */
 import type { AuthSubject, DecisionOutcome, DecisionResult, Policy, Resource } from "@qadi/core";
-import { outcomeOf } from "@qadi/core";
+import { bindingObligations, outcomeOf } from "@qadi/core";
 import { useAtomValue } from "@effect/atom-react/Hooks";
 import * as Record from "effect/Record";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -37,6 +37,18 @@ import type { GateKind, GateWanted, GateWriter, Registered } from "./GateWriter.
 import { MissingQadiProviderError } from "./MissingQadiProviderError.ts";
 import type { QadiAtoms } from "./QadiAtoms.ts";
 import type { AskedQuestion } from "./QuestionBook.ts";
+
+/**
+ * Whether an outcome is an allow with no binding (non-advisory) obligation left to discharge.
+ *
+ * The one reading of "allowed" that `useCan`, `Can` and `useProjected` share (owner decisions
+ * D-13b and D-13c): a guard cannot discharge a duty, so an obligated allow is never shown as a
+ * plain one, as `@qadi/effect-ui`'s `gate` reads it. An advisory-only allow is still an allow.
+ */
+export const isUnencumberedAllow = (
+  outcome: DecisionOutcome,
+): outcome is Extract<DecisionOutcome, { readonly _tag: "Allowed" }> =>
+  outcome._tag === "Allowed" && bindingObligations(outcome.decision.obligations).length === 0;
 
 /**
  * Registers a guard's wanted registrations with `writer` while it is mounted.
