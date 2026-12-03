@@ -30,7 +30,7 @@
 
 ### Core: keys, wire and batch (Phase 116)
 
-- [ ] **CWIRE-01**: `definePolicies(record)` returns a `PolicyCatalog` whose typed `ref(name)` encodes `name#hash` (a sync hash of the canonical policy text, memoised per policy object) and whose `resolve(ref)` fails closed on an unknown name or a hash mismatch. A tampered-hash test fails closed, and the spec states the hash detects drift and is not a security boundary.
+- [x] **CWIRE-01**: `definePolicies(record)` returns a `PolicyCatalog` whose typed `ref(name)` encodes `name#hash` (a sync hash of the canonical policy text, memoised per policy object) and whose `resolve(ref)` fails closed on an unknown name or a hash mismatch. A tampered-hash test fails closed, and the spec states the hash detects drift and is not a security boundary.
 - [ ] **CWIRE-02**: `subjectKeyOf` returns `id#digest` over sorted roles, sorted permissions and attributes, HMAC-keyed through `effect/crypto` when a secret is given, with no Node built-in. Property tests show it is order-independent, changes when any attribute changes, and differs between keyed and unkeyed.
 - [ ] **CWIRE-03**: `resourceKeyProjection(policy)` returns `None`, `Paths` (plus `id` for any scoped leaf) or `Whole` (`HasCustom` or unanalysable), with nested paths taken whole and `{}` distinct from `undefined`. A property test shows evaluating the projected resource gives the same decision as the full resource.
 - [x] **CWIRE-04**: `ResourceWire` is canonical, bounded JSON that keeps a missing field distinct from `null`, maps `-0` to `0`, and refuses non-finite or non-JSON values with a typed result rather than a throw. Property tests show an `undefined` and a `null` resource never share an encoded key, and that a resource and its JSON round trip encode identically.
@@ -101,7 +101,7 @@
 | CMOV-03 | Phase 116 | Complete |
 | CMOV-04 | Phase 116 | Complete |
 | CMOV-05 | Phase 116 | Complete |
-| CWIRE-01 | Phase 116 | Pending |
+| CWIRE-01 | Phase 116 | Complete |
 | CWIRE-02 | Phase 116 | Pending |
 | CWIRE-03 | Phase 116 | Pending |
 | CWIRE-04 | Phase 116 | Complete |
