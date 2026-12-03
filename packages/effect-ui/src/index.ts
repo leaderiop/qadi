@@ -20,6 +20,8 @@ export { localEvaluation, remoteEvaluation } from "./Evaluation.ts";
 export type { DecisionEvaluation } from "./Evaluation.ts";
 export { Can, Cannot } from "./Gates.ts";
 export type { CannotArms } from "./Gates.ts";
+export { PageStateReading, PageStateRefusal, readPageState } from "./PageState.ts";
+export type { PageState } from "./PageState.ts";
 export { decisionAt, gate, isAllowed, isVisible, visibleOf } from "./Reading.ts";
 export type { DeniedOutcome, GateArms } from "./Reading.ts";
 export { RecheckDecisions, RecheckOnAdoption } from "./Recheck.ts";

@@ -28,6 +28,13 @@ const decisionArgs = {
 /** What a decision entry is asked with. */
 export type DecisionArgs = Schema.Struct<typeof decisionArgs>["Type"];
 
+/**
+ * The schema of {@link DecisionArgs}, which `readPageState` decodes an entry's args key with.
+ *
+ * Exported for that reader and kept out of the barrel.
+ */
+export const DecisionArgsSchema = Schema.Struct(decisionArgs);
+
 /** What the fetcher produced: a decision or a failure, never a result still being fetched. */
 type Settled = AsyncResult.Success<SeededDecision, DecisionUnavailable> | AsyncResult.Failure<SeededDecision, DecisionUnavailable>;
 

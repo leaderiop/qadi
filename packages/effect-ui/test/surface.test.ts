@@ -17,6 +17,8 @@ import * as Root from "../src/index.ts";
 const ROOT_VALUES: ReadonlyArray<string> = [
   "Can",
   "Cannot",
+  "PageStateReading",
+  "PageStateRefusal",
   "QadiDecision",
   "QadiSubject",
   "RecheckDecisions",
@@ -33,6 +35,7 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "localEvaluation",
   "projectFor",
   "qadiReads",
+  "readPageState",
   "remoteEvaluation",
   "subjectInitialValue",
   "visibleOf",

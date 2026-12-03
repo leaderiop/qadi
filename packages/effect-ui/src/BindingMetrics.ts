@@ -19,3 +19,15 @@ import * as Metric from "effect/Metric";
 export const subjectMismatchesTotal = Metric.counter("qadi_effect_ui_subject_mismatches_total", {
   description: "Decision fetches interrupted because their entry named another subject key than the current one.",
 });
+
+/**
+ * Page states `readPageState` refused, by the refusal's tag.
+ *
+ * Moves once per `Fresh` reading, inside `readPageState`, so no caller can skip the count
+ * (BEH-QD-896). A climb is a cache or a proxy serving a page whose state is not the one the
+ * server wrote, or a deployment mixing builds; every refused page is rendered fresh and every
+ * gate on it asks for itself.
+ */
+export const pageStateRefusalsTotal = Metric.frequency("qadi_effect_ui_page_state_refusals_total", {
+  description: "Page states refused whole by readPageState, by the refusal's tag.",
+});
