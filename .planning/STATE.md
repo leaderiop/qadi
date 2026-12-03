@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.15
 milestone_name: Effect UI Binding
-current_phase: 118
-current_phase_name: Binding
-status: executing
-stopped_at: Completed 118-19-PLAN.md
-last_updated: "2026-12-03T18:30:20.807Z"
+current_phase: 119
+current_phase_name: Example app
+status: planning
+stopped_at: Phase 118 complete, ready to plan Phase 119
+last_updated: "2026-12-03T21:35:53.804Z"
 last_activity: 2026-12-03
-last_activity_desc: Phase 117 complete, transitioned to Phase 118
-state_head: 4aba1ba553de6cb203ef13e4e223cfac35145b3e
+last_activity_desc: Phase 118 complete, transitioned to Phase 119
+state_head: ef2df6d8a975d7cea409fdada6e76b68af8113bb
 progress:
   total_phases: 5
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 35
   completed_plans: 35
-  percent: 60
+  percent: 80
 ---
 
 # Project State
@@ -29,16 +29,16 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 
 ## Current Position
 
-Phase: QD-118 (Binding) — EXECUTING
-Plan: 19 of 19 complete (118-19 the documentation, the drift canary and the final changesets)
-Status: All 19 plans executed; the orchestrator runs the full pnpm check and phase verification
-Last activity: 2026-12-03 — 118-19 complete (website page with compiled fences and sidebar entry, README row, four 0.13 upgrade sections, a drift-canary pin for every effect/ui behaviour used, final changesets; EUI-13 complete; pnpm check:pr exit 0)
+Phase: 119 — Example app
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-03 — Phase 118 complete, transitioned to Phase 119
 
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 962
+- Total plans completed: 981
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -155,6 +155,7 @@ Last activity: 2026-12-03 — 118-19 complete (website page with compiled fences
 | 115 | 2 | - | - |
 | QD-116 | 11 | - | - |
 | 117 | 3 | - | - |
+| 118 | 19 | - | - |
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -1982,7 +1983,7 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 ## Session Continuity
 
 Last session: 2026-12-03T18:30:20.600Z
-Stopped at: Completed 118-19-PLAN.md
+Stopped at: Phase 118 complete, ready to plan Phase 119
 Resume file: None
 
 ## Operator Next Steps
