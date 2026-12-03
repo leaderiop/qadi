@@ -24,7 +24,7 @@ import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { MessageLog, Query } from "effect/ui";
+import { Command, MessageLog, Query, UiSchema } from "effect/ui";
 import * as EffectHtml from "effect/ui/html";
 import { projectFor } from "../../src/Asking.ts";
 import { decisionLayer } from "../../src/DecisionLayer.ts";
@@ -51,22 +51,57 @@ const word = (name: string) => ({
   pending: () => `${name}:pending`,
 });
 
+/** What the page stages after it is adopted: a gate leaving, coming back or a second gate for a question already asked. */
+const Message = UiSchema.TaggedEnum({ Hid: {}, Showed: {}, Duplicated: {} });
+
+/** The staging one page is mounted with: `bare` has no gate, the others differ only in what the client does after adopting. */
+const Staging = Schema.Literals(["none", "bare", "hide", "duplicate"]);
+
+/** Stages a change right after adoption: a `Command` issued from `init` starts after every hydrated instance adopted. */
+class Stage extends Command.Service<Stage>()("test/Stage", {
+  args: { step: Schema.Literals(["hide", "duplicate"]) },
+  success: Message,
+}) {}
+
+const StageLayer = Stage.toLayer(({ step }) => Effect.succeed(step === "hide" ? Message.Hid() : Message.Duplicated()));
+
 /** Three gates, then the component that re-checks them once the page is adopted. */
 const Page = EffectHtml.Html.component({
   name: "RecheckPage",
-  model: Schema.Number,
-  message: Schema.Never,
+  props: Schema.Struct({ staging: Staging }),
+  model: Schema.Struct({ shown: Schema.Boolean, duplicate: Schema.Boolean }),
+  message: Message,
 }).make({
-  init: () => 0,
-  update: ($) => $.model,
-  view: (h) =>
+  init: ($) => {
+    const first = $.set({ shown: true, duplicate: false });
+    return $.props.staging === "hide"
+      ? first.run(Stage.make({ step: "hide" }))
+      : $.props.staging === "duplicate"
+        ? first.run(Stage.make({ step: "duplicate" }))
+        : first;
+  },
+  update: {
+    Hid: ($) => $.evolve({ shown: false }),
+    Showed: ($) => $.evolve({ shown: true }),
+    Duplicated: ($) => $.evolve({ duplicate: true }),
+  },
+  view: (h, model) =>
     h
       .el("ul")
       .children(
         RecheckOnAdoption(h, { props: {} }),
-        Can(h, { key: "a", props: { policy: readDoc }, view: ({ render }) => h.el("li").children(render(word("a")) ?? "") }),
-        Can(h, { key: "b", props: { policy: adminOnly }, view: ({ render }) => h.el("li").children(render(word("b")) ?? "") }),
-        Can(h, { key: "c", props: { policy: ownDoc, resource: ownedByAlice }, view: ({ render }) => h.el("li").children(render(word("c")) ?? "") }),
+        h.props.staging !== "bare" &&
+          Can(h, { key: "a", props: { policy: readDoc }, view: ({ render }) => h.el("li").children(render(word("a")) ?? "") }),
+        h.props.staging !== "bare" &&
+          Can(h, { key: "b", props: { policy: adminOnly }, view: ({ render }) => h.el("li").children(render(word("b")) ?? "") }),
+        h.props.staging !== "bare" &&
+          model.shown &&
+          Can(h, {
+            key: "c",
+            props: { policy: ownDoc, resource: ownedByAlice },
+            view: ({ render }) => h.el("li").children(render(word("c")) ?? ""),
+          }),
+        model.duplicate && Can(h, { key: "d", props: { policy: readDoc }, view: ({ render }) => h.el("li").children(render(word("d")) ?? "") }),
       ),
 });
 
@@ -80,28 +115,41 @@ const disagreeingOn = (
     return override !== undefined && ask.args.policy === ownDoc ? Effect.succeed(override) : evaluate(ask);
   });
 
-/** The environment of one role: its decision layer over a registry that already holds alice. */
+/** The environment of one role: its decision layer, and the staging command, over a registry that already holds alice. */
 const environment = <R>(role: "server" | "client", evaluate: DecisionEvaluation<R>, report?: (r: SeedSuperseded) => void) =>
   Effect.gen(function* () {
     const state = yield* stateOf(alice);
-    return decisionLayer(catalog, {
-      role,
-      evaluate,
-      ...(report === undefined ? {} : { onSeedSuperseded: report }),
-    }).pipe(Layer.provideMerge(AtomRegistry.layerOptions({ initialValues: [subjectInitialValue(state)] })));
+    return Layer.mergeAll(
+      decisionLayer(catalog, {
+        role,
+        evaluate,
+        ...(report === undefined ? {} : { onSeedSuperseded: report }),
+      }),
+      StageLayer,
+    ).pipe(Layer.provideMerge(AtomRegistry.layerOptions({ initialValues: [subjectInitialValue(state)] })));
   });
 
 const count = (counter: typeof hydrationRechecksTotal) => Effect.map(Metric.value(counter), (state) => state.count);
 
+/** What a hydration run is told: how the server rendered, how the client adopts, what its evaluation answers and what happens after. */
+interface Run {
+  readonly server: typeof Staging.Type;
+  readonly client: typeof Staging.Type;
+  readonly override?: SeededDecision | undefined;
+  /** Runs after the page adopted and its re-check settled; `send` is the root's. */
+  readonly after?: ((send: (message: typeof Message.Type) => void) => Effect.Effect<void>) | undefined;
+}
+
 /**
  * Renders `Page` as the server role, adopts it as the client role and lets the re-check settle.
  *
- * Returns what the client asked, what it reported, the client's log and the page text after.
+ * Returns what the client asked, what it reported, each fetch's trigger, every frame the container
+ * showed and the page text after.
  */
-const hydrated = (override: SeededDecision | undefined) =>
+const hydrated = (run: Run) =>
   Effect.gen(function* () {
     const serverEnv = yield* environment("server", local);
-    const server = yield* EffectHtml.HtmlServer.renderToHtml(Page, {}).pipe(Effect.provide(serverEnv));
+    const server = yield* EffectHtml.HtmlServer.renderToHtml(Page, { staging: run.server }).pipe(Effect.provide(serverEnv));
     const markup = `<!doctype html><html><head></head><body><div id="app">${server.html}</div></body></html>`;
     const container = new DOMParser().parseFromString(markup, "text/html").getElementById("app");
     if (container === null) return yield* Effect.die("the server markup has no app element");
@@ -109,13 +157,19 @@ const hydrated = (override: SeededDecision | undefined) =>
     const reports: Array<SeedSuperseded> = [];
     const log = MessageLog.makeMemory({ size: Infinity });
     const problems: Array<Query.Problem.Any> = [];
-    const clientEnv = yield* environment("client", disagreeingOn(asked, override), (report) => reports.push(report));
+    const frames: Array<string> = [container.textContent ?? ""];
+    new MutationObserver(() => frames.push(container.textContent ?? "")).observe(container, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+    const clientEnv = yield* environment("client", disagreeingOn(asked, run.override), (report) => reports.push(report));
     const rechecks = yield* count(hydrationRechecksTotal);
     const mismatches = yield* count(hydrationMismatchesTotal);
     // The client layer stays built until the re-check has settled: a layer's scope ends with the
     // effect it is provided to, and ending it interrupts the fetches the layer serves.
     return yield* Effect.gen(function* () {
-      const root = yield* EffectHtml.HtmlHydrate.hydrateEffect(Page, {}, container, server.state).pipe(
+      const root = yield* EffectHtml.HtmlHydrate.hydrateEffect(Page, { staging: run.client }, container, server.state).pipe(
         Effect.provideService(MessageLog.MessageLog, log),
         Effect.provideService(Query.Problems, (problem) => {
           problems.push(problem);
@@ -123,11 +177,20 @@ const hydrated = (override: SeededDecision | undefined) =>
       );
       yield* root.adopted;
       yield* Effect.sleep("100 millis");
+      if (run.after !== undefined) {
+        yield* run.after((message) => root.send(message));
+        yield* Effect.sleep("100 millis");
+      }
+      const fetched = log
+        .entries()
+        .flatMap((entry) => (entry._tag === "FetchStarted" && entry.query === "qadi/Decision" ? [entry] : []));
       return {
         asked,
         reports,
         problems,
-        fetches: log.entries().filter((entry) => entry._tag === "FetchStarted" && entry.query === "qadi/Decision").length,
+        fetches: fetched.length,
+        triggers: fetched.map((entry) => entry.trigger),
+        frames,
         rechecked: (yield* count(hydrationRechecksTotal)) - rechecks,
         mismatched: (yield* count(hydrationMismatchesTotal)) - mismatches,
         text: container.textContent ?? "",
@@ -135,10 +198,14 @@ const hydrated = (override: SeededDecision | undefined) =>
     }).pipe(Effect.provide(clientEnv));
   }).pipe(Effect.scoped);
 
+/** The frames that show `word`, by position. */
+const showing = (frames: ReadonlyArray<string>, word: string): ReadonlyArray<number> =>
+  frames.flatMap((frame, index) => (frame.includes(word) ? [index] : []));
+
 describe("a hydrated page placing RecheckOnAdoption", () => {
   it.live("every hydrated seed is re-checked once after adoption and the changed one is reported", () =>
     Effect.gen(function* () {
-      const seen = yield* hydrated(makeSeededDeny());
+      const seen = yield* hydrated({ server: "none", client: "none", override: makeSeededDeny() });
       assert.deepStrictEqual(seen.problems, []);
       assert.strictEqual(seen.fetches, 3);
       assert.strictEqual(seen.asked.length, 3);
@@ -155,11 +222,71 @@ describe("a hydrated page placing RecheckOnAdoption", () => {
 
   it.live("an answer that agrees with its seed reports nothing", () =>
     Effect.gen(function* () {
-      const seen = yield* hydrated(makeSeededAllow());
+      const seen = yield* hydrated({ server: "none", client: "none", override: makeSeededAllow() });
       assert.strictEqual(seen.fetches, 3);
       assert.strictEqual(seen.rechecked, 3);
       assert.strictEqual(seen.mismatched, 0);
       assert.deepStrictEqual(seen.reports, []);
+    }),
+  );
+
+  it.live("once the re-check's denial lands, no later frame shows the seed's allow, and none reads pending meanwhile", () =>
+    Effect.gen(function* () {
+      const seen = yield* hydrated({ server: "none", client: "none", override: makeSeededDeny() });
+      const allowed = showing(seen.frames, "c:allowed");
+      const denied = showing(seen.frames, "c:denied");
+      // The seed's allow is what the first frame shows, and it is held for the re-check's whole run:
+      // a waiting seed reads as its verdict under its own key (INV-QD-463), never as pending.
+      assert.strictEqual(allowed[0], 0);
+      assert.isAbove(denied.length, 0);
+      assert.isTrue(allowed.every((index) => index < (denied[0] ?? 0)));
+      assert.deepStrictEqual(showing(seen.frames, ":pending"), []);
+    }),
+  );
+
+  it.live("a page with no seed issues no startup re-check fetch", () =>
+    Effect.gen(function* () {
+      const seen = yield* hydrated({ server: "bare", client: "bare" });
+      assert.deepStrictEqual(seen.problems, []);
+      assert.strictEqual(seen.fetches, 0);
+      assert.strictEqual(seen.asked.length, 0);
+      assert.strictEqual(seen.rechecked, 0);
+    }),
+  );
+});
+
+describe("a gate that is not mounted when the page is adopted", () => {
+  it.live("one that leaves right after adoption is re-checked on its first watch after the window", () =>
+    Effect.gen(function* () {
+      const seen = yield* hydrated({
+        server: "none",
+        client: "hide",
+        override: makeSeededDeny(),
+        after: (send) => Effect.sync(() => send(Message.Showed())),
+      });
+      assert.deepStrictEqual(seen.problems, []);
+      // The two entries a gate watched at the edge are asked by the startup invalidation. The third had no
+      // watcher then, so the invalidation flagged it and its first watch asked it: three entries, three asks.
+      assert.deepStrictEqual(seen.triggers, ["invalidation", "invalidation", "watch"]);
+      assert.strictEqual(seen.asked.length, 3);
+      assert.strictEqual(seen.rechecked, 3);
+      assert.strictEqual(seen.mismatched, 1);
+      assert.strictEqual(seen.reports.length, 1);
+      assert.strictEqual(seen.text, "a:allowedb:deniedc:denied");
+      assert.deepStrictEqual(showing(seen.frames, ":pending"), []);
+    }),
+  );
+
+  it.live("one mounted in the same flush as adoption, for a question already asked, joins the seed and is re-checked with it", () =>
+    Effect.gen(function* () {
+      const seen = yield* hydrated({ server: "none", client: "duplicate", override: makeSeededDeny() });
+      assert.deepStrictEqual(seen.problems, []);
+      // The second gate shares the first's entry, so it adds no fetch: one per entry, all by the invalidation.
+      assert.deepStrictEqual(seen.triggers, ["invalidation", "invalidation", "invalidation"]);
+      assert.strictEqual(seen.asked.length, 3);
+      assert.strictEqual(seen.rechecked, 3);
+      assert.strictEqual(seen.text, "a:allowedb:deniedc:deniedd:allowed");
+      assert.deepStrictEqual(showing(seen.frames, ":pending"), []);
     }),
   );
 });

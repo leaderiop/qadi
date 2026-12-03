@@ -37,9 +37,18 @@ export class HydrationMarker extends Query.Service<HydrationMarker>()("qadi/Hydr
   staleTime: "Infinity",
 }) {}
 
-/** Re-checks every watched decision on demand. Scaffolding for the red step: it invalidates nothing yet. */
+/**
+ * Re-checks every watched decision on demand, and flags the rest to re-check on their next watch.
+ *
+ * Its run does nothing: the `invalidates` it lists is the whole command. It is the on-demand path.
+ * The primary one is every mutation `Command.Service` that can change a decision, which lists
+ * `QadiDecision` in its own `invalidates` (`Query.invalidatesEntry` is the cheap test that it does);
+ * `reactivityKeys` are not used, because no `effect/ui` host provides `Reactivity`. `invalidates` is
+ * a function of the args, so this one is `() => [QadiDecision]`. Provided by `decisionLayer`.
+ */
 export class RecheckDecisions extends Command.Service<RecheckDecisions>()("qadi/RecheckDecisions", {
   args: {},
+  invalidates: () => [QadiDecision],
 }) {}
 
 /** What the startup Command sends once it has decided: it changes nothing in the component. */
