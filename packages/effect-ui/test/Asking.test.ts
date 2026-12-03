@@ -8,8 +8,8 @@ import * as Schema from "effect/Schema";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { Component, UiSchema } from "effect/ui";
 import { TestHost } from "effect/ui/testing";
-import { decision, projectFor } from "../src/Asking.ts";
-import type { DecisionEntry } from "../src/Asking.ts";
+import { decision, decisions, projectFor } from "../src/Asking.ts";
+import type { Asker, DecisionEntry, DecisionsEntry } from "../src/Asking.ts";
 import { decisionLayer } from "../src/DecisionLayer.ts";
 import type { DecisionAsk } from "../src/Evaluation.ts";
 import { localEvaluation } from "../src/Evaluation.ts";
@@ -54,8 +54,10 @@ const pageOf = (entry: DecisionEntry<unknown, unknown>, next: NonNullable<Subjec
 const readDoc = decision(catalog.ref("readDoc"));
 
 /** The args an entry builds for a given subject state. */
-const argsFor = (entry: DecisionEntry<unknown, unknown>, state: SubjectState) =>
-  entry.args({ props: undefined, model: undefined, reads: { qadiSubject: state } });
+const argsFor = <A>(
+  entry: { readonly args: ($: Asker<unknown, unknown>) => A },
+  state: SubjectState,
+): A => entry.args({ props: undefined, model: undefined, reads: { qadiSubject: state } });
 
 describe("decision: one question for the current subject", () => {
   it.effect("a component asks one decision for the current subject and holds the answer", () =>
@@ -145,6 +147,72 @@ describe("decision: one question for the current subject", () => {
       assert.isUndefined(argsFor(readDoc, undefined));
     }),
   );
+});
+
+/** Holds one `queryMany` entry and renders what each row's answer reads as, in order. */
+const rowsPageOf = (entry: DecisionsEntry<unknown, unknown>) =>
+  Component.define({
+    name: "RowsAsker",
+    model: Schema.Number,
+    message: Messages,
+    reads: qadiReads,
+    queries: { rows: entry },
+  }).make({
+    init: () => 0,
+    update: { Switched: ($) => $.model },
+    view: (h) =>
+      h.el("span").children(
+        h.queries.rows.map(({ result }) => outcomeOf(result, h.reads.qadiSubject?.key)._tag).join(","),
+      ),
+  });
+
+/** A resource projected for `ownDoc`, which reads only `ownerId`. */
+const ownedBy = (ownerId: string) =>
+  Result.getOrThrow(projectFor(catalog, catalog.ref("ownDoc"), { ownerId, title: `${ownerId}'s` }));
+
+describe("decisions: one question per resource, as one queryMany", () => {
+  it.effect("decisions over three projected resources is one queryMany of three keys", () =>
+    Effect.gen(function* () {
+      const state = yield* stateOf(alice);
+      const asked: Array<DecisionAsk> = [];
+      const rows = decisions(catalog.ref("ownDoc"), {
+        resources: () => [ownedBy("alice"), ownedBy("bob"), ownedBy("carol")],
+      });
+      assert.lengthOf(argsFor(rows, state), 3);
+      yield* Effect.gen(function* () {
+        const root = yield* TestHost.mount(rowsPageOf(rows), {});
+        yield* TestHost.settle;
+        assert.strictEqual(root.text(), "Allowed,Denied,Denied");
+      }).pipe(Effect.scoped, Effect.provide(host(state, asked)));
+      assert.lengthOf(asked, 3);
+      assert.isTrue(asked.every((ask) => ask.args.subject === state.key));
+    }),
+  );
+
+  it.effect("an empty resources list asks nothing", () =>
+    Effect.gen(function* () {
+      const state = yield* stateOf(alice);
+      const asked: Array<DecisionAsk> = [];
+      const rows = decisions(catalog.ref("ownDoc"), { resources: () => [] });
+      yield* Effect.gen(function* () {
+        const root = yield* TestHost.mount(rowsPageOf(rows), {});
+        yield* TestHost.settle;
+        assert.strictEqual(root.text(), "");
+      }).pipe(Effect.scoped, Effect.provide(host(state, asked)));
+      assert.lengthOf(asked, 0);
+    }),
+  );
+
+  it("an undefined subject state asks no row", () => {
+    const rows = decisions(catalog.ref("ownDoc"), { resources: () => [ownedBy("alice")] });
+    assert.deepStrictEqual(argsFor(rows, undefined), []);
+  });
+
+  it("a decisions entry is restore: false and carries no dropPrevious", () => {
+    const rows = decisions(catalog.ref("ownDoc"), { resources: () => [] });
+    assert.strictEqual(rows.restore, false);
+    assert.isFalse(Object.hasOwn(rows, "dropPrevious"));
+  });
 });
 
 /** What a projection holds, as plain data: the brand is a type and not a value. */

@@ -93,6 +93,13 @@ export interface DecisionEntry<Props, Model> {
   readonly dropPrevious: true;
 }
 
+/** A `queryMany` entry of {@link QadiDecision}: one decision per resource, never restored from history. */
+export interface DecisionsEntry<Props, Model> {
+  readonly queryMany: typeof QadiDecision;
+  readonly args: ($: Asker<Props, Model>) => ReadonlyArray<DecisionArgs>;
+  readonly restore: false;
+}
+
 /**
  * One decision for the current subject: `queries: { canEdit: decision(catalog.ref("edit"), { resource }) }`.
  *
@@ -115,4 +122,25 @@ export const decision = <Ref extends PolicyRefWire, Props = unknown, Model = unk
   },
   restore: false,
   dropPrevious: true,
+});
+
+/**
+ * One decision per resource for the current subject, as one `queryMany`: `queries: { rows: decisions(ref, { resources }) }`.
+ *
+ * With no subject known yet the list is empty, so nothing is fetched, and an empty `resources`
+ * list asks nothing either. A `queryMany` entry takes no `dropPrevious`; a subject switch reads each
+ * new key as `Initial` there.
+ */
+export const decisions = <Ref extends PolicyRefWire, Props = unknown, Model = unknown>(
+  ref: Ref,
+  options: { readonly resources: ($: Asker<Props, Model>) => ReadonlyArray<ProjectedResource<NoInfer<Ref>>> },
+): DecisionsEntry<Props, Model> => ({
+  queryMany: QadiDecision,
+  args: ($) => {
+    const state = $.reads.qadiSubject;
+    return state === undefined
+      ? []
+      : options.resources($).map((resource) => ({ subject: state.key, policy: ref, resource }));
+  },
+  restore: false,
 });

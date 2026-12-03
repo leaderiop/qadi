@@ -21,6 +21,7 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "SubjectState",
   "decision",
   "decisionLayer",
+  "decisions",
   "localEvaluation",
   "projectFor",
   "qadiReads",

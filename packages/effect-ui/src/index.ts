@@ -10,7 +10,7 @@
  * type is a line here and a row in `spec/overview.md`, because a type is not a
  * runtime key (AGENTS.md §9).
  */
-export { decision, projectFor } from "./Asking.ts";
+export { decision, decisions, projectFor } from "./Asking.ts";
 export type { ProjectedResource } from "./Asking.ts";
 export { decisionLayer } from "./DecisionLayer.ts";
 export type { DecisionLayerOptions } from "./DecisionLayer.ts";
