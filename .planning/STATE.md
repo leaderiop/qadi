@@ -5,16 +5,16 @@ milestone_name: Effect UI Binding
 current_phase: 116
 current_phase_name: Core
 status: executing
-stopped_at: Completed 116-06-PLAN.md
-last_updated: "2026-12-03T03:21:07.156Z"
+stopped_at: Completed 116-07-PLAN.md
+last_updated: "2026-12-03T03:35:26.502Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase QD-116 execution started
-state_head: 1e7867a6d76d9412c58a9987ed624863f6263b8a
+state_head: 0f8a8d6d48408bd880842f00d8b3f824364612c8
 progress:
   total_phases: 5
   completed_phases: 1
   total_plans: 13
-  completed_plans: 8
+  completed_plans: 9
   percent: 20
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: QD-116 (Core) — EXECUTING
-Plan: 7 of 11
+Plan: 8 of 11
 Status: Executing Phase QD-116
 Last activity: 2026-12-03 — Phase QD-116 execution started
 
@@ -998,6 +998,7 @@ Last activity: 2026-12-03 — Phase QD-116 execution started
 | Phase QD-116 P04 | 75 min | 2 tasks | 26 files |
 | Phase QD-116 P05 | 35min | 3 tasks | 19 files |
 | Phase QD-116 P06 | 20 min | 3 tasks | 12 files |
+| Phase QD-116 P07 | 15 min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -1792,6 +1793,7 @@ Last activity: 2026-12-03 — Phase QD-116 execution started
 - [Phase QD-116]: encodeClientDecision answers a Result because Schema.encodeResult type admits SchemaError; ResourceWire is Schema.JsonObject; ResourceWireRefusal has seven arms
 - [Phase QD-116]: A disclosed seed built from an evaluated trace is compared by wire text after a round trip, because undefined-valued trace keys do not survive JSON
 - [Phase QD-116]: 116-06: resolve answers Option<Policy>; an unkeyable policy's ref is name#00000000 and is refused at resolve; PolicyRefWire is fromBrand over Brand.nominal
+- [Phase QD-116]: subjectKeyOf opens no span and logs nothing; the keyed form takes a caller-built Mac.Key and its memo is per key then per subject object, successes only
 
 ### Pending Todos
 
@@ -1906,8 +1908,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-03T03:21:07.012Z
-Stopped at: Completed 116-06-PLAN.md
+Last session: 2026-12-03T03:35:26.358Z
+Stopped at: Completed 116-07-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
