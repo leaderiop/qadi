@@ -31,7 +31,7 @@ import {
 } from "@qadi/core";
 import type { AuthSubject, StandingEvaluationServices } from "@qadi/core";
 import { collectingLogger } from "@qadi/testing";
-import { decisionsRoute } from "../src/DecisionsRoute.ts";
+import { DECISIONS_MAX_BODY_BYTES, decisionsRoute } from "../src/DecisionsRoute.ts";
 import type { DecisionsRouteOptions } from "../src/DecisionsRoute.ts";
 import type { PermissionRegistry } from "../src/PermissionRegistry.ts";
 import { permissionRegistryRouteUnguarded } from "../src/PermissionRegistryRoute.ts";
@@ -413,4 +413,67 @@ describe("decisionsRoute options", () => {
     assert.throws(() => decisionsRoute(catalog, { maxBodyBytes: -1 }));
     assert.throws(() => decisionsRoute(catalog, { maxBodyBytes: 1.5 }));
   });
+});
+
+/**
+ * `levels` objects nested in each other, as text. The body is built by repetition, never by
+ * stringifying a deep object: `JSON.stringify` recurses, and at ten thousand levels it overflows the stack.
+ */
+const deepText = (levels: number) => `${'{"next":'.repeat(levels)}{}${"}".repeat(levels)}`;
+
+/** One row as text; `resourceText` is already JSON, so a deep resource is never an object here. */
+const rowText = (id: string, resourceText?: string) =>
+  `{"id":${JSON.stringify(id)},"policy":${JSON.stringify(catalog.ref("isEditor"))}${
+    resourceText === undefined ? "" : `,"resource":${resourceText}`
+  }}`;
+
+/** A request body as text around `rowsText`, the rows' own JSON array contents. */
+const bodyText = (session: string, rowsText: string) => `{"subject":${JSON.stringify(session)},"rows":[${rowsText}]}`;
+
+const rowsText = (count: number) => Array.from({ length: count }, (_, index) => rowText(`r${index}`)).join(",");
+
+const utf8Bytes = (text: string) => new TextEncoder().encode(text).byteLength;
+
+describe("the decisions route refuses hostile sizes at its default cap", () => {
+  /** Sends `body` as alice, expects `status` and the refusal's `reason`, both headers, no port read and no defect logged. */
+  const expectRefused = (body: string, status: number, reason: string) =>
+    Effect.gen(function* () {
+      const store = countingStore();
+      const { lines, layer: logger } = collectingLogger();
+      yield* serve(
+        decisionsRoute(catalog),
+        subjects,
+        store,
+        (handler) =>
+          Effect.gen(function* () {
+            const response = yield* post(handler, body, "alice-token");
+            assert.strictEqual(response.status, status);
+            expectNoStore(response);
+            assert.deepStrictEqual(answerIn(yield* Effect.promise(() => response.text())), { _tag: "Refused", reason });
+            assert.strictEqual(store.calls.length, 0);
+          }),
+        logger,
+      );
+      assert.deepStrictEqual(errorLines(lines), []);
+    });
+
+  it.effect("a resource nested 10 000 levels is TooDeep, not a RangeError", () =>
+    Effect.gen(function* () {
+      const body = bodyText(yield* keyOf(alice), rowText("r", deepText(10_000)));
+      assert.isBelow(utf8Bytes(body), DECISIONS_MAX_BODY_BYTES);
+      yield* expectRefused(body, 400, "TooDeep");
+    }));
+
+  it.effect("101 rows are TooManyRows", () =>
+    Effect.gen(function* () {
+      yield* expectRefused(bodyText(yield* keyOf(alice), rowsText(101)), 413, "TooManyRows");
+    }));
+
+  it.effect("a body past the cap is TooLarge before it is parsed", () =>
+    Effect.gen(function* () {
+      const note = JSON.stringify({ note: "x".repeat(DECISIONS_MAX_BODY_BYTES) });
+      const body = bodyText(yield* keyOf(alice), rowText("r", note));
+      assert.isAbove(utf8Bytes(body), DECISIONS_MAX_BODY_BYTES);
+      yield* expectRefused(body, 413, "TooLarge");
+    }));
 });
