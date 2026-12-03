@@ -116,3 +116,6 @@ result and the choice.
 **Related**: [INV-QD-007](../invariants.md#inv-qd-007-defaults-fail-closed)
 makes the same argument about absent configuration. This is the same principle
 applied to absent *currency*: not knowing yet is never a grant.
+
+> **Note (2026-12-03, [ADR-QD-228](./228-the-decision-readers-are-cores-and-a-waiting-seed-is-read-by-its-subject-key.md), CCR-QD-509.** A waiting seed is the one waiting result that reads as a verdict, and only for the subject key it was decided
+> for; with either key absent it reads `Pending`. Every other waiting result reads as before ([INV-QD-463](../invariants.md#inv-qd-463-a-waiting-seed-is-a-decision-only-for-the-subject-key-it-was-decided-for)).

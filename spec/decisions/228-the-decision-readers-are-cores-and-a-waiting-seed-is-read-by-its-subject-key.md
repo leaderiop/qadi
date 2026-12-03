@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-228                                                       |
-> | Revision       | 1.2                                                                |
+> | Revision       | 1.3                                                                |
 > | Effective Date | 2026-12-03                                                         |
 > | Status         | Accepted — amends ADR-QD-017, ADR-QD-028, ADR-QD-039, ADR-QD-093, ADR-QD-217 and ADR-QD-218 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.2 (2026-12-03): the decision readers moved to core's DecisionOutcome.ts, react's pending helpers to SubjectPending.ts, DECISION_READ_BUDGET re-keyed and the fence trigger widened<br>1.1 (2026-12-03): the seed records and the verdict table moved (BEH-QD-878)<br>1.0 (2026-12-03): accepted (CCR-QD-509)                            |
+> | Change History | 1.3 (2026-12-03): the covered re-check landed: SubjectKey.ts, the seed's optional key, outcomeOf's current key, react's held-seed drop (BEH-QD-879, INV-QD-463)<br>1.2 (2026-12-03): the decision readers moved to core's DecisionOutcome.ts, react's pending helpers to SubjectPending.ts, DECISION_READ_BUDGET re-keyed and the fence trigger widened<br>1.1 (2026-12-03): the seed records and the verdict table moved (BEH-QD-878)<br>1.0 (2026-12-03): accepted (CCR-QD-509)                            |
 
 ---
 
@@ -50,7 +50,7 @@ unchanged into `packages/react/src/SubjectPending.ts`. `DECISION_READ_BUDGET` is
 read, 2), react's `SeededQuestion.ts` (2) and react's `SubjectPending.ts` (the write, 1), and the doc-fence trigger now matches a
 fence importing `@qadi/react`, `@qadi/core` or `@qadi/effect-ui`.
 
-**3. A seed carries an optional subject key, and the reader checks it.** `outcomeOf(result, current?)` reads a waiting seed as its
+**3. A seed carries an optional subject key, and the reader checks it.** (Landed: `packages/core/src/SubjectKey.ts`, the seed's optional `subjectKey` on the class only, `outcomeOf` and `currentDecision` with an optional current key, and `awaitingSubject` in `packages/react/src/SubjectPending.ts` turning a held seed into a first ask while a subject change is pending; INV-QD-463, BEH-QD-879.) `outcomeOf(result, current?)` reads a waiting seed as its
 verdict only when the seed's key and the current key are both present and equal, and otherwise as `Pending`. A waiting evaluated
 answer reads `Rechecking`. A failure never reads its `previousSuccess`.
 

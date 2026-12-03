@@ -892,7 +892,9 @@ state-management layer of its own. The rules that keep it that way:
   by ADR-QD-093, moved to core by ADR-QD-228): it reads a `DecisionResult` into one of five
   `DecisionOutcome`s — `Pending`, `Rechecking`, `Allowed`, `Denied`, `Failed` —
   and only `Allowed` carries an allow. `currentDecision` is its projection for a
-  caller that wants only a settled decision, and `@qadi/react` exports neither. A new consumer that reads
+  caller that wants only a settled decision, and `@qadi/react` exports neither. A waiting seed reads as its
+  verdict only for its own subject key (`outcomeOf(result, current?)`, INV-QD-463) and as `Pending` otherwise, and
+  `awaitingSubject` drops a held seed to a first ask while a subject change is pending. A new consumer that reads
   `AsyncResult` state directly — `isSuccess`, `waiting`, or a failure's
   `previousSuccess` — will report stale allows. `DECISION_READ_BUDGET` in
   `scripts/check-house-style.mjs` refuses such a read in `packages/*/src`

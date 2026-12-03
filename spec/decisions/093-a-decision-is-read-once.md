@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-093                                   |
-> | Revision       | 1.3                                            |
+> | Revision       | 1.4                                            |
 > | Effective Date | 2026-10-05                                     |
 > | Status         | Accepted — amends ADR-QD-017, ADR-QD-053, ADR-QD-025 |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.3 (2026-12-03): the one read is @qadi/core's outcomeOf since ADR-QD-228 (CCR-QD-509)<br>1.2 (2026-11-28): amended by ADR-QD-218: a pending subject change reads as a re-check (CCR-QD-497)<br>1.1 (2026-11-14): Amendment: the seed precedence and its DECISION_READ_BUDGET key live in SeededQuestion.ts (ADR-QD-155, CCR-QD-433)<br>1.0 (2026-10-05): Initial release (CCR-QD-175) |
+> | Change History | 1.4 (2026-12-03): note: outcomeOf reads a waiting seed by its subject key (ADR-QD-228, CCR-QD-509)<br>1.3 (2026-12-03): the one read is @qadi/core's outcomeOf since ADR-QD-228 (CCR-QD-509)<br>1.2 (2026-11-28): amended by ADR-QD-218: a pending subject change reads as a re-check (CCR-QD-497)<br>1.1 (2026-11-14): Amendment: the seed precedence and its DECISION_READ_BUDGET key live in SeededQuestion.ts (ADR-QD-155, CCR-QD-433)<br>1.0 (2026-10-05): Initial release (CCR-QD-175) |
 
 ---
 
@@ -149,6 +149,8 @@ ADR-QD-017's accepted one-frame subject-change window, which no read function ca
 > The read is still one function, and it is now `@qadi/core`'s `outcomeOf`, imported by every binding; `awaitingSubject`
 > stays in `@qadi/react`, in `SubjectPending.ts`, and `DECISION_READ_BUDGET` counts the read in core's `DecisionOutcome.ts`
 > and the write in react's `SubjectPending.ts`.
+> `outcomeOf(result, current?)` also reads a waiting seed as its verdict only for its own subject key, and as `Pending` otherwise
+> ([INV-QD-463](../invariants.md#inv-qd-463-a-waiting-seed-is-a-decision-only-for-the-subject-key-it-was-decided-for)).
 
 _Related: [INV-QD-094](../invariants.md#inv-qd-094-a-decision-being-re-checked-or-that-failed-never-reads-as-a-verdict) · [BEH-QD-066](../behaviors/09-react.md#beh-qd-066-decision-state) · [BEH-QD-307](../behaviors/09-react.md#beh-qd-307-a-decision-result-reads-as-one-of-five-outcomes) · [ADR-QD-017](./017-stale-decisions-are-not-decisions.md) · [ADR-QD-053](./053-a-gate-can-be-found.md) · [ADR-QD-078](./078-a-seed-is-its-own-type-and-the-payload-is-versioned.md) · [ADR-QD-080](./080-a-gate-registry-belongs-to-its-atom-set.md)_
 

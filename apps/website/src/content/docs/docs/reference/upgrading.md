@@ -1868,6 +1868,8 @@ import type { EvaluationOutcome } from "@qadi/core";
 export const tagOf = (outcome: EvaluationOutcome): string => outcome._tag;
 ```
 
+A gate that holds a server-rendered seed reads `Pending` while its subject changes, where it read `Rechecking`: the seed was decided for the previous subject, so it is dropped to a first ask until the new subject has its own answer. `outcomeOf` and `currentDecision` also take an optional second argument, the subject key to read a waiting seed for; a waiting seed reads as its verdict only when its own `subjectKey` and that key are both present and equal, and an absent key reads it `Pending`. `@qadi/react` passes none.
+
 The decision is [ADR-QD-228](https://github.com/leaderiop/qadi/blob/main/spec/decisions/228-the-decision-readers-are-cores-and-a-waiting-seed-is-read-by-its-subject-key.md).
 
 ## 0.13: the seed records import from `@qadi/core`

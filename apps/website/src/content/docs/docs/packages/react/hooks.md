@@ -72,8 +72,8 @@ export type DecisionOutcome<E = EvaluationError> =
   | { readonly _tag: "Allowed"; readonly decision: Allow | SeededAllow }
   | { readonly _tag: "Denied"; readonly decision: Deny | SeededDeny }
   | { readonly _tag: "Failed"; readonly cause: Cause<E> };
-export const outcomeOf: <E = EvaluationError>(result: DecisionResult<E>) => DecisionOutcome<E>;
-export const currentDecision: <E = EvaluationError>(result: DecisionResult<E>) => ClientDecision | undefined;
+export const outcomeOf: <E = EvaluationError>(result: DecisionResult<E>, current?: SubjectKey) => DecisionOutcome<E>;
+export const currentDecision: <E = EvaluationError>(result: DecisionResult<E>, current?: SubjectKey) => ClientDecision | undefined;
 ```
 
 `useCan` returning `false` covers every case but `Allowed` — pending,
