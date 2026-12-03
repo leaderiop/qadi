@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-35                                    |
-> | Revision       | 1.12                                            |
+> | Revision       | 1.13                                            |
 > | Effective Date | 2026-12-03                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.12 (2026-12-03): BEH-QD-890: the subject as built, its tests and type pins (CCR-QD-511)<br>1.11 (2026-12-03): the Prototype outcomes table records the headless invocation prototype: parts read their own queries and reads<br>1.10 (2026-12-03): the Prototype outcomes table records the hydrate-decode strictness prototype: undecodable entries are skipped, a malformed tuple ignores the whole ~query<br>1.9 (2026-12-03): the Prototype outcomes table records the Redacted prototype: a reader of a Redacted shared value is not deferred<br>1.8 (2026-12-03): BEH-QD-895 states the re-check mechanism the late-gate prototype chose<br>1.7 (2026-12-03): the Prototype outcomes table records the late-mounted gate prototype: a public edge after adoption, by-query invalidation reaches a late watcher, the entry reads a waiting seed<br>1.6 (2026-12-03): the Prototype outcomes table records the queryMany switch prototype: as read, restore false accepted<br>1.5 (2026-12-03): row one of the Prototype outcomes table records the resolver-window prototype: 152 fetches in one render pass, two batches of 100 and 52, branch yes<br>1.4 (2026-12-03): BEH-QD-889's pinned-by text names the one named-import exemption of the namespace-import rule and its self-test plants<br>1.3 (2026-12-03): BEH-QD-889 and BEH-QD-890 name the scaffold's tests: surface.test.ts, Subject.test.ts and the package-install consumer (CCR-QD-511)<br>1.2 (2026-12-03): BEH-QD-889 names the house-style rules that pin it (CCR-QD-511)<br>1.1 (2026-12-03): ADR-QD-230 and ADR-QD-231 linked; the Pending rule's prototype row leads with a word (CCR-QD-511)<br>1.0 (2026-12-03): the Effect UI binding specified before it is built (ADR-QD-230, ADR-QD-231, CCR-QD-511) |
+> | Change History | 1.13 (2026-12-03): BEH-QD-891: the query, its layer and the fetcher's guards as built, and the tests that pin them (CCR-QD-511)<br>1.12 (2026-12-03): BEH-QD-890: the subject as built, its tests and type pins (CCR-QD-511)<br>1.11 (2026-12-03): the Prototype outcomes table records the headless invocation prototype: parts read their own queries and reads<br>1.10 (2026-12-03): the Prototype outcomes table records the hydrate-decode strictness prototype: undecodable entries are skipped, a malformed tuple ignores the whole ~query<br>1.9 (2026-12-03): the Prototype outcomes table records the Redacted prototype: a reader of a Redacted shared value is not deferred<br>1.8 (2026-12-03): BEH-QD-895 states the re-check mechanism the late-gate prototype chose<br>1.7 (2026-12-03): the Prototype outcomes table records the late-mounted gate prototype: a public edge after adoption, by-query invalidation reaches a late watcher, the entry reads a waiting seed<br>1.6 (2026-12-03): the Prototype outcomes table records the queryMany switch prototype: as read, restore false accepted<br>1.5 (2026-12-03): row one of the Prototype outcomes table records the resolver-window prototype: 152 fetches in one render pass, two batches of 100 and 52, branch yes<br>1.4 (2026-12-03): BEH-QD-889's pinned-by text names the one named-import exemption of the namespace-import rule and its self-test plants<br>1.3 (2026-12-03): BEH-QD-889 and BEH-QD-890 name the scaffold's tests: surface.test.ts, Subject.test.ts and the package-install consumer (CCR-QD-511)<br>1.2 (2026-12-03): BEH-QD-889 names the house-style rules that pin it (CCR-QD-511)<br>1.1 (2026-12-03): ADR-QD-230 and ADR-QD-231 linked; the Pending rule's prototype row leads with a word (CCR-QD-511)<br>1.0 (2026-12-03): the Effect UI binding specified before it is built (ADR-QD-230, ADR-QD-231, CCR-QD-511) |
 
 _Previous: [34 — Remote Ports](./34-remote-ports.md)_
 
@@ -222,6 +222,25 @@ REQUIREMENT: A client-role re-check that changes the verdict a seed held MUST ca
              of fetcher subject-key mismatches and a frequency of page-state refusals by reason
              (BEH-QD-896), each declared once.
 ```
+
+The query, its layer and the fetcher's guards are pinned by `packages/effect-ui/test/DecisionLayer.test.ts` (titles):
+`QadiDecision.get` for the current subject answers the local evaluation's verdict; args for another subject key are
+interrupted with nothing stored, nothing evaluated and one mismatch counted; an unknown policy ref fails `UnknownPolicy`
+without evaluating; a mismatched key with an unknown ref is interrupted, not `UnknownPolicy`; local evaluation with no
+subject fails closed as `Evaluation` without evaluating; a policy that reads the action fails `Evaluation`, never an
+allow; the server role turns an `Evaluation` failure and a defect into an interrupt; the server role's seed carries the
+args' subject key and the client role's answer carries none; `disclose` puts the trace in a server seed and is ignored in
+the client role; `refetchInterval` is a success 5 minutes, `Evaluation` 5 seconds and `UnknownPolicy` none, so an unknown
+policy is fetched once in an hour of `TestClock` time (a failed evaluation, the control, is fetched again); and two equal
+args share one entry and one fetch.
+
+**As built (the local half).** `DecisionEvaluation<R>` is an `Effect` run once per layer build that yields the per-entry
+evaluator `(ask: { args, policy, state, includeTrace }) => Effect<SeededDecision, DecisionUnavailable>`, so the remote
+evaluator can build its one grouped resolver per layer build. `localEvaluation` takes the standing services only
+(`StandingEvaluationServices`: the subject comes from the state, never from the layer), builds them once per layer build
+and so needs a `Scope`; `decisionLayer`'s requirement excludes it, since a layer build provides one. A failure that is no
+`DecisionUnavailable` (a defect) is not polled by the refetch rule, and in the server role it is an interrupt like every
+other failure. `subjectMismatchesTotal` is `BindingMetrics.ts`'s counter, a row of the inspection metric table.
 
 ## BEH-QD-892: A decision is asked through `decision` and `decisions`, and nothing else
 
