@@ -25,7 +25,7 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-03)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase QD-116 — Core
+**Current focus:** Phase 117 — HTTP
 
 ## Current Position
 
@@ -1791,6 +1791,8 @@ Last activity: 2026-12-03 — Phase QD-116 complete, transitioned to Phase 117
 - [Phase QD-114]: ADR-QD-227: the resource-scoped read is not gathered into ScopedLeaf.ts; recorded rejection, no code change; reopen on a fourth scoped port
 - [Phase QD-115]: Effect 4.2.0 enters through a --no-save lockfile move; dev catalog stays latest, peer stays ^4.0.0, new peerUi tilde catalog (~4.2.0) for effect/ui (unstable); CCR-QD-508
 - [Phase 115]: 115: the full gate's two hour-long runs are started by the orchestrator with run_in_background (a subagent cannot wait on them); a failure goes to a fresh executor — Subagents cannot reliably wait on a 30-60 minute background command; the orchestrator is re-invoked on exit
+- [Phase 116]: the decision readers and seed records moved to core; a waiting seed reads its verdict only for its own `SubjectKey` (ADR-QD-228, INV-QD-463; owner-approved test amendments, 2026-12-03)
+- [Phase 116]: `subjectKeyOf` accepts HMAC-SHA-256 only and walks the subject under `requestKey`'s bound; `encodeResourceWire` refuses an array longer than 262,144 before allocating (`TooLarge`) — code review WR-01/03/04
 - [Phase QD-116]: The sink outcome type is EvaluationOutcome and SinkCodec private projection is outcomeWireOf (ADR-QD-228, CCR-QD-509)
 - [Phase QD-116]: Seed records move to core: SeedEntry, seedEntryOf, seededDecisionOf, seedEntryAgrees(entry, policyTag?) are public; the verdict table stays module-private (ADR-QD-228, BEH-QD-878)
 - [Phase QD-116]: Decision readers moved to @qadi/core generic in the error; DecisionOutcomeDefinition exported from the module, not the barrel; budget core 2 / SeededQuestion 2 / SubjectPending 1 (ADR-QD-228)
@@ -1821,6 +1823,8 @@ Last activity: 2026-12-03 — Phase QD-116 complete, transitioned to Phase 117
 
 ### Blockers/Concerns
 
+- [Phase 116] Review info open (116-REVIEW-DISPOSITION.md): IN-01 a header comment miscounts its rules; IN-02 `ResourceWire`'s depth bound counts from the resource, the request decode from the envelope (3 levels apart); IN-03 the reply reader accepts a `subjectKey` on a row; IN-04 a non-SHA-256 `Mac.Key` deployment refuses every request logged as `SubjectMismatch` — worth fixing in Phase 117/118 where the route and layer hold the key.
+- [Phase 116] The full `pnpm check` (mutation) ran on 2ab4e821, before the five review-fix commits; `check:pr` is green after them. Mutation runs again on the next full gate.
 - [Phase 102] Port request keys walk host values with no budget: a proxied array claiming length 2^32−1 aborts the process (V8 OOM). Pre-existing; owner decided 2026-11-28 to add it to v1.13 as Phase 108.
 - [Phase 102] The snapshot key's cost was not re-measured after plan 10's encoder restructure; the owner accepted Run 3's measured cost (ADR-QD-216 Rev 1.1).
 - [Phase 104] Pre-existing: a test title outside the phase still carries a planning id, `(D-04)` in `packages/react/test/GateWriter.useGates.test.tsx:146` (added 2026-11-09); for the milestone audit.
@@ -1917,8 +1921,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-03T05:26:50.539Z
-Stopped at: Phase QD-116 complete, ready to plan Phase 117
+Last session: 2026-12-03T05:51:14.375Z
+Stopped at: Phase 116 complete, ready to plan Phase 117
 Resume file: None
 
 ## Operator Next Steps
@@ -1928,4 +1932,4 @@ Resume file: None
 
 
 
-- Plan Phase 115 with /gsd-plan-phase 115
+- Plan Phase 117 with /gsd-plan-phase 117
