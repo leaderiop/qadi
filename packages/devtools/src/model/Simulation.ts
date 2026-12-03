@@ -23,7 +23,7 @@ import * as Layer from "effect/Layer";
 import * as Result from "effect/Result";
 import * as TestClock from "effect/testing/TestClock";
 import { currentSubjectLayer, Decided, evaluate, evaluationEnvironment, Failed } from "@qadi/core";
-import type { DecisionOutcome, EvaluationClock, EvaluationServices, Policy } from "@qadi/core";
+import type { EvaluationOutcome, EvaluationClock, EvaluationServices, Policy } from "@qadi/core";
 import { evaluationOptionsOf, subjectOf, type SimulationInput } from "./SimulationInput.ts";
 import { portsOf, type SimulationSource } from "./SimulationSource.ts";
 
@@ -44,7 +44,7 @@ export const simulate = (
   policy: Policy,
   input: SimulationInput,
   options?: SimulationOptions,
-): Effect.Effect<DecisionOutcome> =>
+): Effect.Effect<EvaluationOutcome> =>
   evaluate(policy, evaluationOptionsOf(input)).pipe(
     Effect.provide(simulationLayer(input, options)),
     Effect.result,

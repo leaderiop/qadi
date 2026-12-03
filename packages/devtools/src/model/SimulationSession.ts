@@ -44,7 +44,7 @@ import * as Equal from "effect/Equal";
 import * as Exit from "effect/Exit";
 import type * as Scope from "effect/Scope";
 import { causeMessage } from "@qadi/core";
-import type { DecisionOutcome, EvaluationClock, Policy } from "@qadi/core";
+import type { EvaluationOutcome, EvaluationClock, Policy } from "@qadi/core";
 import { makeExternalStore } from "./ExternalStore.ts";
 import type { CapturedAnswers } from "./Capture.ts";
 import type { PolicySighting } from "./Catalogue.ts";
@@ -96,7 +96,7 @@ export type RunState =
   | {
       readonly _tag: "Ran";
       readonly question: SimulationQuestion;
-      readonly outcome: DecisionOutcome;
+      readonly outcome: EvaluationOutcome;
       /**
        * The outcome, read once when the run lands: the failure, denial or allow a
        * view shows, with its fields and duties. A simulation discharges nothing, so

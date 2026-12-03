@@ -49,7 +49,7 @@ import {
   mergePorts,
   tabulatePorts,
 } from "@qadi/core";
-import type { Decision, DecisionOutcome, KeyRefusal, Policy, PortName } from "@qadi/core";
+import type { Decision, EvaluationOutcome, KeyRefusal, Policy, PortName } from "@qadi/core";
 import {
   answerCount,
   capturing,
@@ -68,7 +68,7 @@ const keyText = (key: Result.Result<string, KeyRefusal>): string => {
   return key.success;
 };
 
-const decisionOf = (outcome: DecisionOutcome): Decision => {
+const decisionOf = (outcome: EvaluationOutcome): Decision => {
   if (outcome._tag !== "Decided") throw new Error("expected a decision");
   return outcome.decision;
 };
@@ -191,7 +191,7 @@ describe("capture fidelity — INV-QD-043", () => {
 });
 
 describe("capture fidelity — a key covers every argument the port received (ARCH-45 I1)", () => {
-  const tagOf = (outcome: DecisionOutcome): string =>
+  const tagOf = (outcome: EvaluationOutcome): string =>
     outcome._tag === "Decided" ? outcome.decision._tag : outcome._tag;
 
   it.effect("a policy asking one relation at two depths replays as it ran", () =>
@@ -629,7 +629,7 @@ describe("replaying outside the captured set", () => {
    * port's own error: the port's `none` would deny the leaf and so grant
    * `not(leaf)`, an allow the capture cannot back (D-04, INV-QD-007).
    */
-  const failedWith = (outcome: DecisionOutcome): string =>
+  const failedWith = (outcome: EvaluationOutcome): string =>
     outcome._tag === "Failed" ? outcome.error._tag : `decided ${decisionOf(outcome)._tag}`;
 
   it.effect("an unseen attribute is an outage, as an unwired port is not", () =>

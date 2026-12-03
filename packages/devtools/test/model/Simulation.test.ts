@@ -36,7 +36,7 @@ import {
   customPredicatePort,
   portsLayer,
 } from "@qadi/core";
-import type { Decision, DecisionOutcome } from "@qadi/core";
+import type { Decision, EvaluationOutcome } from "@qadi/core";
 import { simulate, simulationLayer } from "../../src/model/Simulation.ts";
 import {
   evaluationOptionsOf,
@@ -52,7 +52,7 @@ const alice: SimulationInput = {
   subject: { id: "alice", roles: ["editor"], permissions: ["doc:read"] },
 };
 
-const decisionOf = (outcome: DecisionOutcome): Decision => {
+const decisionOf = (outcome: EvaluationOutcome): Decision => {
   assert.strictEqual(outcome._tag, "Decided");
   if (outcome._tag !== "Decided") throw new Error("expected a decision");
   return outcome.decision;

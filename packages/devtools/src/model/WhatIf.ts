@@ -25,7 +25,7 @@ import * as Match from "effect/Match";
 import { diffTraces } from "@qadi/core";
 import type {
   Decision,
-  DecisionOutcome,
+  EvaluationOutcome,
   EvaluationError,
   Policy,
   TraceDifference,
@@ -91,7 +91,7 @@ export type Comparison = Compared | BecameError | Recovered | StillFailed;
  * exactly when the reviewer most needs it: a failing baseline is what they came
  * to the screen about.
  */
-export const compareOutcomes = (baseline: DecisionOutcome, edited: DecisionOutcome): Comparison => {
+export const compareOutcomes = (baseline: EvaluationOutcome, edited: EvaluationOutcome): Comparison => {
   if (baseline._tag === "Failed") {
     return edited._tag === "Failed"
       ? {
@@ -206,12 +206,12 @@ export interface WhatIfRow {
   readonly edit: SimulationEdit;
   /** The edited input, so a panel can show it or promote it to the form. */
   readonly input: SimulationInput;
-  readonly outcome: DecisionOutcome;
+  readonly outcome: EvaluationOutcome;
   readonly comparison: Comparison;
 }
 
 export interface WhatIfReport extends SweepPlan {
-  readonly baseline: DecisionOutcome;
+  readonly baseline: EvaluationOutcome;
   readonly rows: ReadonlyArray<WhatIfRow>;
 }
 

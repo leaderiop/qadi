@@ -31,7 +31,7 @@ import * as Schema from "effect/Schema";
 import { Combining, explain, FieldStrategy, foldAligned, tracePathKey } from "@qadi/core";
 import type {
   Allow,
-  DecisionOutcome,
+  EvaluationOutcome,
   EvaluationError,
   Explanation,
   Obligation,
@@ -219,7 +219,7 @@ const obligationState = (
  */
 export const readOutcome = (
   policy: Policy,
-  outcome: DecisionOutcome,
+  outcome: EvaluationOutcome,
   reported: ObligationRecord | undefined,
 ): RecordOutcome =>
   Match.value(outcome).pipe(

@@ -60,7 +60,7 @@ import * as Schema from "effect/Schema";
 import * as SchemaGetter from "effect/SchemaGetter";
 import * as Struct from "effect/Struct";
 import type { DecisionDisagreement, Trace } from "./Decision.ts";
-import type { DecisionOutcome, SinkRecord } from "./DecisionRecord.ts";
+import type { EvaluationOutcome, SinkRecord } from "./DecisionRecord.ts";
 import { Decided, DecisionRecord, Failed, ObligationRecord, StoredRecord } from "./DecisionRecord.ts";
 import { DecisionWire, decodeDecision, encodeDecision } from "./DecisionWire.ts";
 import {
@@ -183,7 +183,7 @@ const SinkRecordWire = Schema.Union([
 type SinkRecordWire = typeof SinkRecordWire.Type;
 
 /** A record's outcome as the wire carries it. */
-const outcomeOf: (outcome: DecisionOutcome) => OutcomeWire = Match.type<DecisionOutcome>().pipe(
+const outcomeWireOf: (outcome: EvaluationOutcome) => OutcomeWire = Match.type<EvaluationOutcome>().pipe(
   Match.tagsExhaustive({
     Decided: (outcome) => ({ _tag: "Decided" as const, decision: encodeDecision(outcome.decision) }),
     Failed: (outcome) => ({ _tag: "Failed" as const, error: outcome.error }),
@@ -228,7 +228,7 @@ const project: (record: SinkRecord) => SinkRecordWire = Match.type<SinkRecord>()
   Match.tagsExhaustive({
     Obligations: (record) => omitUndefined({ ...record, version: WIRE_VERSION }),
     Decision: (record) =>
-      omitUndefined({ ...record, version: WIRE_VERSION, outcome: outcomeOf(record.outcome) }),
+      omitUndefined({ ...record, version: WIRE_VERSION, outcome: outcomeWireOf(record.outcome) }),
   }),
 );
 
@@ -251,17 +251,17 @@ interface RecordFacts {
  */
 const rebuildOutcome: (
   outcome: OutcomeWire,
-) => (facts: RecordFacts) => Result.Result<DecisionOutcome, DecisionDisagreement> =
+) => (facts: RecordFacts) => Result.Result<EvaluationOutcome, DecisionDisagreement> =
   Match.type<OutcomeWire>().pipe(
     Match.tagsExhaustive({
-      Decided: (outcome) => (facts: RecordFacts): Result.Result<DecisionOutcome, DecisionDisagreement> => {
+      Decided: (outcome) => (facts: RecordFacts): Result.Result<EvaluationOutcome, DecisionDisagreement> => {
         const wire = outcome.decision;
         if (wire.evaluationId !== facts.evaluationId) return Result.fail("EvaluationId");
         if (wire.subjectId !== facts.subjectId) return Result.fail("SubjectId");
         if (wire.trace.policyTag !== facts.policyTag) return Result.fail("PolicyTag");
         return Result.map(decodeDecision(wire), (decision) => new Decided({ decision }));
       },
-      Failed: (outcome) => (): Result.Result<DecisionOutcome, DecisionDisagreement> =>
+      Failed: (outcome) => (): Result.Result<EvaluationOutcome, DecisionDisagreement> =>
         Result.succeed(new Failed({ error: outcome.error })),
     }),
   );

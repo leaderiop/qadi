@@ -29,7 +29,7 @@ import {
   role,
   portsLayer,
 } from "@qadi/core";
-import type { AllowingTrace, DecisionOutcome } from "@qadi/core";
+import type { AllowingTrace, EvaluationOutcome } from "@qadi/core";
 import { baselineDiff, matchesBaseline, replayInput, unseededByReplay } from "../../src/model/Replay.ts";
 import type { Baseline, Replay } from "../../src/model/Replay.ts";
 import { simulate } from "../../src/model/Simulation.ts";
@@ -176,7 +176,7 @@ describe("replayInput", () => {
 });
 
 describe("baselineDiff", () => {
-  const simulated = (outcome: DecisionOutcome) => outcome;
+  const simulated = (outcome: EvaluationOutcome) => outcome;
 
   // E5.3
   it("reports a reconstruction that matches, and names the row it matched", () => {

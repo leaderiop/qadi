@@ -16,7 +16,7 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import type { Allow } from "./Decision.ts";
 import { DecisionRecord, ObligationRecord } from "./DecisionRecord.ts";
-import type { DecisionOutcome, ObligationOutcome, SinkRecord } from "./DecisionRecord.ts";
+import type { EvaluationOutcome, ObligationOutcome, SinkRecord } from "./DecisionRecord.ts";
 import { DecisionSink } from "./DecisionSink.ts";
 import type { CacheOutcome } from "./EvaluationMetrics.ts";
 import type { Question } from "./Question.ts";
@@ -84,7 +84,7 @@ export const sinkEmitter: Effect.Effect<(record: SinkRecord) => Effect.Effect<vo
 export const decisionRecordFor = (
   question: Question,
   stamp: Stamp,
-  outcome: DecisionOutcome,
+  outcome: EvaluationOutcome,
   cache?: CacheOutcome,
 ): DecisionRecord =>
   new DecisionRecord({

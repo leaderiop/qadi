@@ -32,7 +32,7 @@ import {
   attributeResolverPort,
   portsLayer,
 } from "@qadi/core";
-import type { DecisionOutcome } from "@qadi/core";
+import type { EvaluationOutcome } from "@qadi/core";
 import { collectingTracer } from "@qadi/testing";
 import { flattenTree, inspect } from "../../src/model/Inspect.ts";
 import { simulate } from "../../src/model/Simulation.ts";
@@ -68,7 +68,7 @@ const brokenPorts = portsLayer({
 });
 
 describe("compareOutcomes", () => {
-  const decided = (outcome: DecisionOutcome) => outcome;
+  const decided = (outcome: EvaluationOutcome) => outcome;
 
   it.effect("reports no difference for two identical runs — E4.1", () =>
     Effect.gen(function* () {

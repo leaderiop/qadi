@@ -56,7 +56,7 @@ export class Failed extends Data.TaggedClass("Failed")<{
  * `error`: exactly one of them is always present, and a shape permitting both or
  * neither would push a "cannot happen" branch onto every consumer.
  */
-export type DecisionOutcome = Decided | Failed;
+export type EvaluationOutcome = Decided | Failed;
 
 /**
  * One evaluation, as a sink receives it.
@@ -68,7 +68,7 @@ export type DecisionOutcome = Decided | Failed;
  * wire carries as its own tagged value.
  */
 export class DecisionRecord extends Data.TaggedClass(DECISION_RECORD_TAG)<
-  typeof decisionRecordFields.Type & { readonly outcome: DecisionOutcome }
+  typeof decisionRecordFields.Type & { readonly outcome: EvaluationOutcome }
 > {}
 
 /**

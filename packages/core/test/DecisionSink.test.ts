@@ -10,7 +10,7 @@ import { Allow, Deny, isAllowed } from "../src/Decision.ts";
 import { DecisionCache, decisionCacheLayer } from "../src/DecisionCache.ts";
 import { Decided, Failed, ObligationRecord } from "../src/DecisionRecord.ts";
 import type {
-  DecisionOutcome,
+  EvaluationOutcome,
   DecisionRecord,
   ObligationOutcome,
   SinkRecord,
@@ -1062,7 +1062,7 @@ describe("decisionRecordFor projects the question (SinkEmit.ts)", () => {
       },
     }),
   });
-  const decidedOutcomes: ReadonlyArray<DecisionOutcome> = [allowOutcome, denyOutcome];
+  const decidedOutcomes: ReadonlyArray<EvaluationOutcome> = [allowOutcome, denyOutcome];
   const failed = new Failed({ error: new MissingResource({ attribute: "owner" }) });
   const shapes: ReadonlyArray<{ readonly name: string; readonly options: QuestionOptions }> = [
     { name: "bare", options: {} },
@@ -1073,7 +1073,7 @@ describe("decisionRecordFor projects the question (SinkEmit.ts)", () => {
   const caches: ReadonlyArray<CacheOutcome | undefined> = [undefined, "hit", "coalesced", "miss"];
 
   const check = (
-    outcome: DecisionOutcome,
+    outcome: EvaluationOutcome,
     options: QuestionOptions,
     cache: CacheOutcome | undefined,
   ) => {
