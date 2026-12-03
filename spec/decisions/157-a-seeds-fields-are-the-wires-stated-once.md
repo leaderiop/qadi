@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-157                                   |
-> | Revision       | 1.3                                            |
+> | Revision       | 1.4                                            |
 > | Effective Date | 2026-11-15                                     |
 > | Status         | Accepted — amends ADR-QD-078                   |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.3 (2026-11-15): Consequences: the guard is both the wire key-set pin and the engine-agreement test (ARCH-91, CCR-QD-435)<br>1.2 (2026-11-15): the byte golden does not guard a new optional wire field; the key-set pin does (ARCH-91, CCR-QD-435)<br>1.1 (2026-11-15): Related: BEH-QD-556 and INV-QD-333 (ARCH-91, CCR-QD-435)<br>1.0 (2026-11-15): Initial (ARCH-91, CCR-QD-435) |
+> | Change History | 1.4 (2026-12-03): amended by ADR-QD-228: the seed records and the verdict table are @qadi/core's (CCR-QD-509)<br>1.3 (2026-11-15): Consequences: the guard is both the wire key-set pin and the engine-agreement test (ARCH-91, CCR-QD-435)<br>1.2 (2026-11-15): the byte golden does not guard a new optional wire field; the key-set pin does (ARCH-91, CCR-QD-435)<br>1.1 (2026-11-15): Related: BEH-QD-556 and INV-QD-333 (ARCH-91, CCR-QD-435)<br>1.0 (2026-11-15): Initial (ARCH-91, CCR-QD-435) |
 
 ---
 
@@ -112,3 +112,7 @@ the same trust boundary.
 - [ADR-QD-028](./028-decision-hydration.md)
 - INV-QD-022, INV-QD-059, INV-QD-170, BEH-QD-148
 - [BEH-QD-556](../behaviors/19-hydration.md#beh-qd-556-a-seed-carries-every-field-the-payload-discloses), [INV-QD-333](../invariants.md#inv-qd-333-a-seeds-fields-are-the-wires)
+
+## Amendment (2026-12-03, ADR-QD-228, CCR-QD-509)
+
+The seed records, their field structs, the payload entry's schema and the verdict-to-seed table this record describes are `@qadi/core`'s since [ADR-QD-228](./228-the-decision-readers-are-cores-and-a-waiting-seed-is-read-by-its-subject-key.md): they live in `packages/core/src/SeededDecision.ts`, behind `seedEntryOf`, `seededDecisionOf` and `seedEntryAgrees`, and `@qadi/react`'s engine calls them. The decision stands unchanged: the fields are the wire's, stated once.

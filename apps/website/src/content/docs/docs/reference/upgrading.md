@@ -1869,3 +1869,25 @@ export const tagOf = (outcome: EvaluationOutcome): string => outcome._tag;
 ```
 
 The decision is [ADR-QD-228](https://github.com/leaderiop/qadi/blob/main/spec/decisions/228-the-decision-readers-are-cores-and-a-waiting-seed-is-read-by-its-subject-key.md).
+
+## 0.13: the seed records import from `@qadi/core`
+
+`SeededAllow`, `SeededDeny`, `SeededDecision`, `ClientDecision`, `AllowDisclosure`, `DenyDisclosure`, `permits` and `isSeeded` moved from `@qadi/react` to `@qadi/core`, so a client binding that has no React can build and read seeds. `@qadi/react` no longer exports them and keeps no re-export; the records, their fields and the hydration payload are unchanged. Change the import. Before:
+
+```ts
+import { permits } from "@qadi/react";
+import type { ClientDecision } from "@qadi/react";
+
+export const allowed = (decision: ClientDecision): boolean => permits(decision);
+```
+
+After:
+
+```typescript
+import { permits } from "@qadi/core";
+import type { ClientDecision } from "@qadi/core";
+
+export const allowed = (decision: ClientDecision): boolean => permits(decision);
+```
+
+The decision is [ADR-QD-228](https://github.com/leaderiop/qadi/blob/main/spec/decisions/228-the-decision-readers-are-cores-and-a-waiting-seed-is-read-by-its-subject-key.md).

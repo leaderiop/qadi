@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-APP-REACT                                 |
-> | Revision       | 1.5                                            |
+> | Revision       | 1.6                                            |
 > | Effective Date | 2026-10-05                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Appendix — Worked Example                      |
-> | Change History | 1.5 (2026-11-28): BEH-QD-846: a pending subject change reads as a re-check (ADR-QD-218, CCR-QD-497)<br>1.4 (2026-11-25): the provider keeps its registry for its life and recycles it, it does not dispose it on unmount (ADR-QD-195, CCR-QD-474)<br>1.3 (2026-11-16): Seeing who is asking: useDevtoolsFeed() returns the registry as gates, not the list (review WR-02; ARCH-96, CCR-QD-440)<br>1.2 (2026-10-05): §5's "read the whole decision" example rendered the editor while an allow was being re-checked — `Success` with `waiting: true` is neither `Initial` nor `Failure`, so the ladder fell through to the previous verdict; it now reads the result once with `outcomeOf` (ADR-QD-093, CCR-QD-175)<br>1.1 (2026-07-26): Atom keying corrected — structural, not by reference (CCR-QD-013)<br>1.0 (2026-07-26): Initial release (CCR-QD-003) |
+> | Change History | 1.6 (2026-12-03): the compiled fences take permits from @qadi/core (ADR-QD-228)<br>1.5 (2026-11-28): BEH-QD-846: a pending subject change reads as a re-check (ADR-QD-218, CCR-QD-497)<br>1.4 (2026-11-25): the provider keeps its registry for its life and recycles it, it does not dispose it on unmount (ADR-QD-195, CCR-QD-474)<br>1.3 (2026-11-16): Seeing who is asking: useDevtoolsFeed() returns the registry as gates, not the list (review WR-02; ARCH-96, CCR-QD-440)<br>1.2 (2026-10-05): §5's "read the whole decision" example rendered the editor while an allow was being re-checked — `Success` with `waiting: true` is neither `Initial` nor `Failure`, so the ladder fell through to the previous verdict; it now reads the result once with `outcomeOf` (ADR-QD-093, CCR-QD-175)<br>1.1 (2026-07-26): Atom keying corrected — structural, not by reference (CCR-QD-013)<br>1.0 (2026-07-26): Initial release (CCR-QD-003) |
 
 ---
 

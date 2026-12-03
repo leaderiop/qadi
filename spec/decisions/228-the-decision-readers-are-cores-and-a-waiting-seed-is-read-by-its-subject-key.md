@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-228                                                       |
-> | Revision       | 1.0                                                                |
+> | Revision       | 1.1                                                                |
 > | Effective Date | 2026-12-03                                                         |
 > | Status         | Accepted — amends ADR-QD-017, ADR-QD-028, ADR-QD-039, ADR-QD-093, ADR-QD-217 and ADR-QD-218 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.0 (2026-12-03): accepted (CCR-QD-509)                            |
+> | Change History | 1.1 (2026-12-03): the seed records and the verdict table moved (BEH-QD-878)<br>1.0 (2026-12-03): accepted (CCR-QD-509)                            |
 
 ---
 
@@ -40,7 +40,8 @@ the reader moves in. This is a rename of the type's name and of one private cons
 **2. The readers and the seed records are core's.** `DecisionResult<E>`, `DecisionOutcome<E>`, `outcomeOf<E>`, `currentDecision`,
 `ClientDecision`, `SeededAllow` and `SeededDeny`, `SeededDecision`, `AllowDisclosure` and `DenyDisclosure`, `permits` and
 `isSeeded` live in `@qadi/core`, in `SeededDecision.ts` and `DecisionOutcome.ts`, with the verdict-to-seed table and the
-seed-agreement rule stated once there. `@qadi/react` exports none of them. `awaitingSubject`, `subjectPending` and `subjectsEqual`
+seed-agreement rule stated once there. The seed records, their six field structs, `SeedEntry` and the table sit in `packages/core/src/SeededDecision.ts` behind three
+functions, `seedEntryOf`, `seededDecisionOf` and `seedEntryAgrees`, and the table is not exported (BEH-QD-878). `@qadi/react` exports none of them. `awaitingSubject`, `subjectPending` and `subjectsEqual`
 stay in `@qadi/react`, because they read the React provider's subject record.
 
 **3. A seed carries an optional subject key, and the reader checks it.** `outcomeOf(result, current?)` reads a waiting seed as its
