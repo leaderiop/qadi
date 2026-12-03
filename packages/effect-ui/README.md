@@ -22,6 +22,15 @@ directly, so a decision being re-checked is not a decision.
 **A decisions allow is presentation, never enforcement.** It decides what a page shows,
 and the server still enforces every request itself (`addGuardedRoute`, `guardApi`).
 
+**`projectFor` keeps the whole resource for a policy it cannot narrow.** A policy with a
+`HasCustom` leaf or a root `ResourceRef` cannot be cut to the keys it reads, so its resource
+travels whole in the entry's arguments, in page state and in the decisions POST body. Such a
+resource should hold nothing the page may not see.
+
+**An allow that owes a binding obligation is not visible.** `visibleOf` is `undefined` and
+`isVisible` is `false` for it, as `gate` and `isAllowed` already read it; an advisory-only allow
+still shows its fields.
+
 **A hydrated page re-checks its seeds once you place `RecheckOnAdoption`.** A seed a server
 rendered is a projection, never this client's answer. A layer cannot re-check it, so place
 `RecheckOnAdoption(h, { props: {} })` once under your root: after the page adopts its server

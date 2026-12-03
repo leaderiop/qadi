@@ -106,7 +106,9 @@ export const EditPanel = () =>
 
 `useProjected` applies the same policy to decide both whether a record may be
 read and which of its fields come back — an absent field, not a blanked one.
-Pending and denied both project to `{}`.
+Pending and denied both project to `{}`, and so does an allow that
+still owes a binding (non-advisory) obligation, because the component cannot
+discharge the duty; an allow with only advisory obligations still projects.
 
 `useInvalidate` discards every decision in the provider's context and
 re-evaluates the mounted ones, without the subject object changing — the tool

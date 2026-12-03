@@ -133,6 +133,11 @@ the resource cut to the keys the policy reads, in its JSON wire form. A `Date`, 
 throw, and a projection cut for one policy is refused where another is asked,
 at compile time.
 
+**`projectFor` cannot narrow every policy.** For a policy with a `HasCustom` leaf or
+a root `ResourceRef` it keeps the whole resource, and that resource then travels in
+the entry's arguments, in page state and in the decisions POST body. Such a resource
+should hold nothing the page may not see.
+
 ```typescript
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
@@ -201,9 +206,11 @@ required, and an omitted arm renders nothing:
 `visibleOf(result, subject)` is an allow's visible fields, and it returns
 `undefined` both when the decision is not an allow and when an allow names no
 restriction, so it cannot answer a yes or no. **Use `isVisible(result, field,
-subject)` for that**; it reads an allow that carries an obligation as visible, as
-`@qadi/react`'s `useProjected` does, so check the `obligated` arm or `isAllowed`
-where the duty matters. `decisionAt(results, ref, row, subject)` reads one row of a
+subject)` for that.** An allow that carries a binding (non-advisory) obligation is
+not visible: `visibleOf` is `undefined` and `isVisible` is `false` for it, as
+`@qadi/react`'s `useProjected` projects `{}` for it, because the view cannot
+discharge the duty (check the `obligated` arm to render it). An allow with only
+advisory obligations still shows its fields. `decisionAt(results, ref, row, subject)` reads one row of a
 `decisions` list by its arguments, never by position, as one of core's
 `DecisionOutcome`s.
 
