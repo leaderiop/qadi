@@ -5,16 +5,16 @@ milestone_name: Effect UI Binding
 current_phase: 117
 current_phase_name: HTTP
 status: executing
-stopped_at: Completed QD-117-02-PLAN.md
-last_updated: "2026-12-03T06:57:13.489Z"
+stopped_at: Completed QD-117-03-PLAN.md
+last_updated: "2026-12-03T07:08:33.110Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase QD-117 execution started
-state_head: 7f57c40d31ec3689784cb75abe677ce1e549b7c1
+state_head: 9a5d6389a836ed2d51a02b1eaccc697f7e623690
 progress:
   total_phases: 5
   completed_phases: 2
   total_plans: 16
-  completed_plans: 15
+  completed_plans: 16
   percent: 40
 ---
 
@@ -1006,6 +1006,7 @@ Last activity: 2026-12-03 — Phase QD-117 execution started
 | Phase QD-116 P11 | about 25min plus background gate | 3 tasks | 11 files |
 | Phase QD-117 P01 | 11 min | 3 tasks | 12 files |
 | Phase QD-117 P02 | 15 min | 3 tasks | 12 files |
+| Phase QD-117 P03 | 12 min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -1809,6 +1810,7 @@ Last activity: 2026-12-03 — Phase QD-117 execution started
 - [Phase QD-116]: 116-11: seed fixtures live in SeededFixtures.ts, not Fixtures.ts; default subject nobody.id and fixed evaluation ids so default seeds are Equal.equals; fixtures check no agreement and never throw
 - [Phase QD-117]: TooLarge is the sixth DecisionsRefusal reason, a transport's, never produced by answerDecisions; the unkeyed-subject warning logs { reason: tag } (ADR-QD-229, CCR-QD-510)
 - [Phase QD-117]: The decisions route's defect arm is Effect.catchDefect with one Error line through thrownMessage; maxBodyBytes becomes a ByteSize once at wiring, so a bad value throws there
+- [Phase QD-117]: No route source change in 117-03: every cap case passed against the route as built
 
 ### Pending Todos
 
@@ -1925,8 +1927,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-03T06:57:13.199Z
-Stopped at: Completed QD-117-02-PLAN.md
+Last session: 2026-12-03T07:08:29.316Z
+Stopped at: Completed QD-117-03-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
