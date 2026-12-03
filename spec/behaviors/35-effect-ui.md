@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-35                                    |
-> | Revision       | 1.19                                            |
+> | Revision       | 1.20                                            |
 > | Effective Date | 2026-12-03                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.19 (2026-12-03): BEH-QD-891: SeedSuperseded as built and the re-check counted by the fetcher; BEH-QD-895: the startup re-check is RecheckOnAdoption, a component the app places, hydrated-only through a marker query, pinned by StartupRecheck.test.ts and Recheck.test.ts (CCR-QD-511)<br>1.18 (2026-12-03): BEH-QD-894: Can and Cannot as built and pinned by Gates.test.ts and Gates.tst.ts (CCR-QD-511)<br>1.17 (2026-12-03): BEH-QD-893: decisionAt as built and pinned by DecisionAt.test.ts; the raw-read self-test; the queryMany prototype retired (CCR-QD-511)<br>1.16 (2026-12-03): BEH-QD-893: the readers as built, the denied arm's payload, the unknown-subject rule, pinned by<br>1.15 (2026-12-03): BEH-QD-882: a ref's type names its policy (PolicyRefOf); BEH-QD-892: the constructors as built, the projection rule and the export enumeration (CCR-QD-511)<br>1.14 (2026-12-03): BEH-QD-891: the remote evaluation as built, its per-entry completion table and tests; the listing corrected to localEvaluation's as-built signature; the resolver-window prototype's evidence names the batcher's tests (CCR-QD-511)<br>1.13 (2026-12-03): BEH-QD-891: the query, its layer and the fetcher's guards as built, and the tests that pin them (CCR-QD-511)<br>1.12 (2026-12-03): BEH-QD-890: the subject as built, its tests and type pins (CCR-QD-511)<br>1.11 (2026-12-03): the Prototype outcomes table records the headless invocation prototype: parts read their own queries and reads<br>1.10 (2026-12-03): the Prototype outcomes table records the hydrate-decode strictness prototype: undecodable entries are skipped, a malformed tuple ignores the whole ~query<br>1.9 (2026-12-03): the Prototype outcomes table records the Redacted prototype: a reader of a Redacted shared value is not deferred<br>1.8 (2026-12-03): BEH-QD-895 states the re-check mechanism the late-gate prototype chose<br>1.7 (2026-12-03): the Prototype outcomes table records the late-mounted gate prototype: a public edge after adoption, by-query invalidation reaches a late watcher, the entry reads a waiting seed<br>1.6 (2026-12-03): the Prototype outcomes table records the queryMany switch prototype: as read, restore false accepted<br>1.5 (2026-12-03): row one of the Prototype outcomes table records the resolver-window prototype: 152 fetches in one render pass, two batches of 100 and 52, branch yes<br>1.4 (2026-12-03): BEH-QD-889's pinned-by text names the one named-import exemption of the namespace-import rule and its self-test plants<br>1.3 (2026-12-03): BEH-QD-889 and BEH-QD-890 name the scaffold's tests: surface.test.ts, Subject.test.ts and the package-install consumer (CCR-QD-511)<br>1.2 (2026-12-03): BEH-QD-889 names the house-style rules that pin it (CCR-QD-511)<br>1.1 (2026-12-03): ADR-QD-230 and ADR-QD-231 linked; the Pending rule's prototype row leads with a word (CCR-QD-511)<br>1.0 (2026-12-03): the Effect UI binding specified before it is built (ADR-QD-230, ADR-QD-231, CCR-QD-511) |
+> | Change History | 1.20 (2026-12-03): BEH-QD-896 as built: the entries rule, the non-qadi rule, the app's one-line branch, pinned by (CCR-QD-511)<br>1.19 (2026-12-03): BEH-QD-891: SeedSuperseded as built and the re-check counted by the fetcher; BEH-QD-895: the startup re-check is RecheckOnAdoption, a component the app places, hydrated-only through a marker query, pinned by StartupRecheck.test.ts and Recheck.test.ts (CCR-QD-511)<br>1.18 (2026-12-03): BEH-QD-894: Can and Cannot as built and pinned by Gates.test.ts and Gates.tst.ts (CCR-QD-511)<br>1.17 (2026-12-03): BEH-QD-893: decisionAt as built and pinned by DecisionAt.test.ts; the raw-read self-test; the queryMany prototype retired (CCR-QD-511)<br>1.16 (2026-12-03): BEH-QD-893: the readers as built, the denied arm's payload, the unknown-subject rule, pinned by<br>1.15 (2026-12-03): BEH-QD-882: a ref's type names its policy (PolicyRefOf); BEH-QD-892: the constructors as built, the projection rule and the export enumeration (CCR-QD-511)<br>1.14 (2026-12-03): BEH-QD-891: the remote evaluation as built, its per-entry completion table and tests; the listing corrected to localEvaluation's as-built signature; the resolver-window prototype's evidence names the batcher's tests (CCR-QD-511)<br>1.13 (2026-12-03): BEH-QD-891: the query, its layer and the fetcher's guards as built, and the tests that pin them (CCR-QD-511)<br>1.12 (2026-12-03): BEH-QD-890: the subject as built, its tests and type pins (CCR-QD-511)<br>1.11 (2026-12-03): the Prototype outcomes table records the headless invocation prototype: parts read their own queries and reads<br>1.10 (2026-12-03): the Prototype outcomes table records the hydrate-decode strictness prototype: undecodable entries are skipped, a malformed tuple ignores the whole ~query<br>1.9 (2026-12-03): the Prototype outcomes table records the Redacted prototype: a reader of a Redacted shared value is not deferred<br>1.8 (2026-12-03): BEH-QD-895 states the re-check mechanism the late-gate prototype chose<br>1.7 (2026-12-03): the Prototype outcomes table records the late-mounted gate prototype: a public edge after adoption, by-query invalidation reaches a late watcher, the entry reads a waiting seed<br>1.6 (2026-12-03): the Prototype outcomes table records the queryMany switch prototype: as read, restore false accepted<br>1.5 (2026-12-03): row one of the Prototype outcomes table records the resolver-window prototype: 152 fetches in one render pass, two batches of 100 and 52, branch yes<br>1.4 (2026-12-03): BEH-QD-889's pinned-by text names the one named-import exemption of the namespace-import rule and its self-test plants<br>1.3 (2026-12-03): BEH-QD-889 and BEH-QD-890 name the scaffold's tests: surface.test.ts, Subject.test.ts and the package-install consumer (CCR-QD-511)<br>1.2 (2026-12-03): BEH-QD-889 names the house-style rules that pin it (CCR-QD-511)<br>1.1 (2026-12-03): ADR-QD-230 and ADR-QD-231 linked; the Pending rule's prototype row leads with a word (CCR-QD-511)<br>1.0 (2026-12-03): the Effect UI binding specified before it is built (ADR-QD-230, ADR-QD-231, CCR-QD-511) |
 
 _Previous: [34 — Remote Ports](./34-remote-ports.md)_
 
@@ -599,6 +599,58 @@ REQUIREMENT: A `Fresh` reading MUST move the page-state refusal metric by one fo
              (no state handed to hydration). The binding MUST NOT call the hydrator, which lives in
              `effect/ui/html`.
 ```
+
+### As built
+
+`readPageState` (`packages/effect-ui/src/PageState.ts`) decodes the text through one `untrustedDecoder` per shape
+and holds no counted token of the untrusted-decode budget: the envelope, which is `Renderer.State`'s own shape (its
+named keys and a string-keyed rest, so an instance path is accepted by key), the list of one query's dehydrated
+tuples, and `QadiDecision`'s arguments for each entry's key text; a seed goes through `decodeClientDecision`. The
+depth guard runs over the whole text before any decode, and `MAX_DECODE_DEPTH` is the bound: the envelope object is
+the root at depth 0, so a value nested that many levels under a key is read and one more is `TooDeep`.
+
+An entry whose arguments are not the binding's, whose seed is not a seed, or whose list is not a list of
+dehydrated tuples is `Malformed`: a key text that is not JSON counts there, and `NotJson` is the whole payload's
+refusal only. A seed with no subject key is `Malformed`, because it cannot be told from another subject's. A seed
+whose key differs from its arguments' `subject`, or entries whose arguments name more than one `subject`, are
+`ForeignSubject`; keys are compared as code units, so two that differ only in normalization form are different
+keys. `Failure` is a tag-1 tuple. Entries are read in order and the first refusal decides; the payload is refused
+whole, never the one entry.
+
+`entries` is the number of tuples in the decision list: it is 0 for `NotJson` and `TooDeep` (the payload was
+never read far enough to count), for an envelope that is `Malformed` and for a decision list that is not a list, and
+every tuple of the list otherwise, counting the one at fault. A payload with no decision entries is adopted with zero
+entries. The payload's subject key is compared with nothing outside the payload: a page for one subject read under
+another's cookie adopts nothing already, because the other subject's gates ask with their own key.
+
+The non-binding content is checked as the prototype outcome for Effect's hydrate decode allows: `effect/ui` skips
+an undecodable entry of another query (`HydrationDecodeFailed`) and never throws, and ignores the whole `~query` for
+a tuple that is not the dehydrated shape, which costs availability and never safety. So the envelope and the
+`qadi/Decision` entries are the only content refused for its shape; the `qadi/HydrationMarker` entry (BEH-QD-895)
+and every other query's entries are accepted as they are.
+
+`readPageState` counts a `Fresh` reading itself, on `pageStateRefusalsTotal` (`BindingMetrics.ts`, a row of the
+inspection metric table) under the refusal's tag, before it returns. The app's one-line branch hands the adopted
+state to the hydrator or renders fresh. `HtmlHydrate.hydrateEffect` takes a state, and `BrowserHost.mountEffect`
+appends to its container and adopts nothing there, so the fresh branch empties the container first:
+
+```
+reading._tag === "Adopt"
+  ? HtmlHydrate.hydrateEffect(App, props, container, reading.state)
+  : Effect.suspend(() => { container.replaceChildren(); return BrowserHost.mountEffect(App, props, container) })
+```
+
+Pinned by `packages/effect-ui/test/PageState.test.ts` (titles): a server-rendered page's state is adopted; empty text
+is `NotJson`; a 50 000-level payload is `TooDeep`, never a `RangeError`; a payload exactly `MAX_DECODE_DEPTH` deep is
+read and one level deeper is `TooDeep`; an envelope that is not the renderer's is `Malformed`; `~static` true is
+`Static`, counting the entries it discards; a payload with no decision entries is adopted with zero entries; a
+decision failure entry is `Failure`; an undecodable seed, a seed with no subject key, an undecodable args key and a
+decision list that is not a list of tuples are `Malformed`; one entry naming another subject key refuses the whole
+payload as `ForeignSubject`, counting every decision entry; a seed whose key differs from its arguments' subject is
+`ForeignSubject`; keys that differ only in normalization form are `ForeignSubject`; another query's entries are
+accepted as they are; each `Fresh` reading counts one under its refusal's tag and an adopted one counts none. And by
+`packages/effect-ui/test/hydration/PageStateFresh.test.ts`: an untouched server render is adopted, and a refused
+payload leads to a fresh client render in which every gate asks for itself.
 
 ## BEH-QD-897: Nothing secret is in page state
 
