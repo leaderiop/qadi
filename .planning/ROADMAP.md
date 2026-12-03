@@ -658,7 +658,28 @@ Plans:
   4. The `gate` table covers every outcome and arm, obligated included. No frame reads `Allowed` after `SetSubject(B)`, and a `queryMany` subject switch reads `Pending` on every row. `DECISION_READ_BUDGET` refuses a raw read in the package, and a type pin shows `Cannot` requires `denied`. After adoption every hydrated seed is re-checked, a gate mounted later included, and `onSeedSuperseded` reports a changed answer (EUI-08, EUI-09, EUI-10).
   5. `readPageState` is the only parse of page state: a 50 000-level payload gets a typed refusal, one entry naming another subject key refuses the whole payload, static payloads are refused, and a refusal leads to a fresh client render reported with a count. A canary shows a sentinel subject attribute and a decision trace absent from serialized page state, the message log, history and every result snapshot. `subjectState` in `@qadi/testing` is pinned equal to the binding's type, `v4-ui-smoke` passes including the `peerUi` check, and the website page, README row, upgrade guide and changesets land (EUI-11, EUI-12, EUI-13).
 
-**Plans**: TBD
+**Plans**: 19 plans
+
+Plans:
+- [ ] 118-01 (W1): The spec first (tracer: ids reserved, `35-effect-ui.md` with BEH-QD-889..897 and the prototype outcomes table), the two ADRs, INV-QD-464/465, AGENTS.md's Effect UI section, the behaviour-doc amendments and the CCR row (EUI-01)
+- [ ] 118-02 (W2): The `effect-ui-imports` house-style rule with its planted self-test (tracer: a real plant refused), the hydration-test allowance, `effect-ui-no-run-sync` (EUI-03)
+- [ ] 118-03 (W3): The package scaffold exporting `SubjectState` (tracer: build, barrel, surface test), gates 13 and 14, the fixed group, the mutation config and DoD row, AGENTS.md §9/§16 (EUI-02)
+- [ ] 118-04 (W4): Prototypes (a) resolver window and (b) `queryMany` switch as committed tests, and the drift canary with its `peerUi` line (EUI-04, EUI-13)
+- [ ] 118-05 (W5): The hydration harness (`test/hydration/`, happy-dom) and prototype (c), the late-mounted gate against the startup re-check (EUI-04)
+- [ ] 118-06 (W6): Prototypes (d) Redacted against server-render adoption and (e) hydrate-decode strictness, and the headless invocation, pinned in the drift canary (EUI-04)
+- [ ] 118-07 (W7): The subject: `QadiSubject`, `SetSubject`, `subjectInitialValue`, `qadiReads`, type pins, and `@qadi/testing`'s `subjectState` (EUI-05, EUI-13)
+- [ ] 118-08 (W8): Core carry-overs: the envelope-aware resource depth bound and keyless decisions reply rows (EUI-06)
+- [ ] 118-09 (W9): `QadiDecision`, `decisionLayer`, `localEvaluation`, the fetcher's three guards, the server role's interrupt, the refetch rule and the mismatch counter (EUI-06)
+- [ ] 118-10 (W10): `remoteEvaluation` through one grouped resolver (tracer: the real decisions route), the per-entry completion matrix, prototype (a) retired (EUI-06)
+- [ ] 118-11 (W11): `decision`, `decisions`, `projectFor` and `PolicyRefOf`, the entry constructors' type pins and the export enumeration (EUI-07, EUI-05)
+- [ ] 118-12 (W12): `gate`, `isAllowed`, `visibleOf`, `isVisible`, the gate table and the no-stale-allow Play test (EUI-08)
+- [ ] 118-13 (W13): `decisionAt`, the `queryMany` switch through the real layer, prototype (b) retired, the raw-read self-test's effect-ui plant (EUI-08)
+- [ ] 118-14 (W14): Headless `Can` and `Cannot`, every outcome through Scene/Story, the arm pins (EUI-09)
+- [ ] 118-15 (W15): `RecheckDecisions`, the client's startup re-check of every hydrated seed (a late gate included) and `onSeedSuperseded` (EUI-10)
+- [ ] 118-16 (W16): `readPageState`, its closed refusals, the refusal frequency and a fresh render on refusal (EUI-11)
+- [ ] 118-17 (W17): The canary: no subject attribute or trace in page state, the log, history or any result snapshot; `disclose` pinned (EUI-12)
+- [ ] 118-18 (W18): Four acceptance features and the traceability audit for the binding (EUI-01, EUI-05, EUI-08, EUI-11, EUI-12)
+- [ ] 118-19 (W19): The website page, README row, upgrade guide, the drift canary's completeness and the final changesets (EUI-13)
 
 **UI hint**: no (the binding is headless; the example app in Phase 119 is the visual surface)
 
