@@ -5,16 +5,16 @@ milestone_name: Effect UI Binding
 current_phase: 118
 current_phase_name: Binding
 status: executing
-stopped_at: Completed QD-118-10-PLAN.md
-last_updated: "2026-12-03T12:23:34.749Z"
+stopped_at: Completed QD-118-11-PLAN.md
+last_updated: "2026-12-03T12:41:30.537Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 117 complete, transitioned to Phase 118
-state_head: fb282d9b2dbc57c81943bdc30ec10b1be54f0e72
+state_head: 545eb23d3fd57d6b1aa9c1e38674f3584f030ca4
 progress:
   total_phases: 5
   completed_phases: 3
   total_plans: 35
-  completed_plans: 26
+  completed_plans: 27
   percent: 60
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: QD-118 (Binding) — EXECUTING
-Plan: 10 of 19 complete (118-10 Remote evaluation through one grouped resolver); next 118-11
-Status: Ready to execute 118-11
-Last activity: 2026-12-03 — 118-10 complete (remoteEvaluation through one grouped resolver: 5 ms window, 100 per batch, one POST per batch, every entry completed on its own by row id, a reply for another subject interrupting the batch; prototype (a) retired; EUI-06 complete)
+Plan: 11 of 19 complete (118-11 The entry constructors); next 118-12
+Status: Ready to execute 118-12
+Last activity: 2026-12-03 — 118-11 complete (decision and decisions, the only two entry constructors: args from reads.qadiSubject alone, restore false, dropPrevious on decision; projectFor and ProjectedResource tie a projection to its policy through core's PolicyRefOf; Asking.tst.ts pins; EUI-07 complete)
 
 
 ## Performance Metrics
@@ -1018,6 +1018,7 @@ Last activity: 2026-12-03 — 118-10 complete (remoteEvaluation through one grou
 | Phase QD-118 P08 | 11min | 3 tasks | 9 files |
 | Phase QD-118 P09 | 17min | 3 tasks | 14 files |
 | Phase QD-118 P10 | 24min | 3 tasks | 17 files |
+| Phase QD-118 P11 | 16 min | 3 tasks | 17 files |
 
 ## Accumulated Context
 
@@ -1840,6 +1841,8 @@ Last activity: 2026-12-03 — 118-10 complete (remoteEvaluation through one grou
 - [Phase QD-118]: 118-08: RESOURCE_WIRE_MAX_DEPTH lives in ResourceWire.ts (DecisionsWire.ts imports it, so beside DECISIONS_MAX_ROWS would close a cycle); decisions reply rows decode through ClientDecisionWireKeyless built by shared arm builders over a closed KeyField union, UNTRUSTED_DECODE_BUDGET stays 2
 - [Phase QD-118]: Remote evaluation: one grouped resolver per layer build (makeDecisionBatcher), 5 ms window, 100 rows a batch, string key subject|policy; a batch-wide subject mismatch adds one to subjectMismatchesTotal per batch, not per entry
 - [Phase QD-118]: The reply is read only through HttpClientResponse.json and decodeDecisionsAnswer, whatever the status; completion is total by construction: a hoisted Match over the reading plus one Effect.ensuring that completes any open entry with Evaluation (Entry.completeUnsafe ignores a second completion)
+- [Phase QD-118]: ProjectedResource<Ref> is the wire object branded ProjectedFor:<policy name> read from PolicyRefOf; an unresolvable ref projects {} (the layer fails it as UnknownPolicy) and a ref naming no policy takes no projection
+- [Phase QD-118]: PolicyRefOf and ProjectedResource are branded through a module-private overload, not Brand.nominal: Brand is invariant in its keys, so a nominal constructor cannot be generic over the name
 
 ### Pending Todos
 
@@ -1958,8 +1961,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-03T12:23:34.572Z
-Stopped at: Completed QD-118-10-PLAN.md
+Last session: 2026-12-03T12:41:30.354Z
+Stopped at: Completed QD-118-11-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

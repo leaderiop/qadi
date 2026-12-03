@@ -189,7 +189,7 @@ run-check: ran 18 of 19 steps; "pnpm mutation" was skipped (release PRs run it).
 exit=0
 ```
 
-`spec-revise --check` passes; `verify-traceability.sh --strict` 21 PASS, 0 FAIL. Acceptance greps: `PolicyRefOf` in core's barrel 1; `not.toBeCallableWith` in `PolicyCatalog.tst.ts` 1; `restore: false` in `Asking.ts` 3; `Asking.tst.ts` in the house-style script 1 and in AGENTS.md 1; `dropPrevious` in `Asking.ts` 5; `queryMany: QadiDecision` 1; `PolicyRefOf` in `19-hydration.md` 3 and in the core changeset 2. `pnpm-lock.yaml` is untouched: nothing was installed.
+`spec-revise --check` passes; `verify-traceability.sh --strict` 21 PASS, 0 FAIL. Acceptance greps: `PolicyRefOf` in core's barrel 1; `not.toBeCallableWith` in `PolicyCatalog.tst.ts` 1; `restore: false` in `Asking.ts` 5; `Asking.tst.ts` in the house-style script 1 and in AGENTS.md 1; `dropPrevious` in `Asking.ts` 5; `queryMany: QadiDecision` 1; `PolicyRefOf` in `19-hydration.md` 3 and in the core changeset 2. `pnpm-lock.yaml` is untouched: nothing was installed.
 
 Negative-pin check: with `decision`'s resource builder temporarily typed to return a plain `Resource`, the two resource pins (a full `Resource`; another policy's projection) failed and the other four tests passed; the file was restored byte for byte (`NoInfer<Ref>` appears twice again).
 

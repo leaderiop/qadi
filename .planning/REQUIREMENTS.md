@@ -55,7 +55,7 @@
 - [x] **EUI-04**: Before `decision`/`decisions` are built, five prototypes are run and their outcomes recorded in the spec: one resolver window per page, `decisionAt`'s Pending rule for `queryMany`, a late-mounted gate and the startup re-check's timing against adoption, a `Redacted` in a model against server-render adoption, and Effect's hydrate-decode strictness. The headless invocation is confirmed against the guide.
 - [ ] **EUI-05**: `QadiSubject` is a shared, kept-alive, read-only subject state whose only write is the `SetSubject` command service with redacted args; `subjectInitialValue` and `qadiReads` seed and read it, logged out is core's anonymous subject, and a type pin shows `QadiSubject.set` does not exist.
 - [x] **EUI-06**: `QadiDecision` and `decisionLayer(catalog, { role, evaluate, disclose? })` with a required role: remote evaluation by default through one grouped request resolver (5 ms window, 100 per batch, string key, every row completed on its own, so a bad row fails only its entry and never becomes a defect); local evaluation opt-in, failing closed without the whole subject; the server role never ships a failure; a subject-key mismatch interrupts and reports without a fetch loop; an unknown policy causes no retry storm.
-- [ ] **EUI-07**: `decision` and `decisions` are the only entry constructors: `restore: false`, `dropPrevious: true` where available, args typed to require `reads.qadiSubject` and carrying only the subject key (nothing redacted), pinned by type tests.
+- [x] **EUI-07**: `decision` and `decisions` are the only entry constructors: `restore: false`, `dropPrevious: true` where available, args typed to require `reads.qadiSubject` and carrying only the subject key (nothing redacted), pinned by type tests.
 - [ ] **EUI-08**: `gate`, `isAllowed`, `decisionAt`, `visibleOf` and `isVisible` all read through `outcomeOf`. A `gate` table covers every outcome and arm (obligated included); no frame reads `Allowed` after `SetSubject(B)`; a `queryMany` subject switch reads `Pending` on every row; `DECISION_READ_BUDGET` refuses a raw read in the package.
 - [ ] **EUI-09**: Headless `Can` and `Cannot` own their query and hand the result to the parent's view; a type pin shows `Cannot` requires `denied`.
 - [ ] **EUI-10**: `RecheckDecisions` re-checks on demand, and mutations list `QadiDecision` in `invalidates` as the primary path. On the client every hydrated seed is re-checked after adoption, a gate mounted later included, and `onSeedSuperseded` reports a changed answer.
@@ -120,7 +120,7 @@
 | EUI-04 | Phase 118 | Complete |
 | EUI-05 | Phase 118 | Pending |
 | EUI-06 | Phase 118 | Complete |
-| EUI-07 | Phase 118 | Pending |
+| EUI-07 | Phase 118 | Complete |
 | EUI-08 | Phase 118 | Pending |
 | EUI-09 | Phase 118 | Pending |
 | EUI-10 | Phase 118 | Pending |
