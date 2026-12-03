@@ -533,3 +533,7 @@ IN-03 (D-29) is expected to change no existing assertion; if any goes red, stop 
   doc change with it; the existing react expectations that pinned the old reading change under this approval
   (owner approved the change to existing react test expectations and to public behaviour of a released package),
   with a changeset for each package. Raised by the security audit (W-2) and review IN-01.
+- **D-13c** (2026-12-03, AskUserQuestion, "Tighten useCan too"): `@qadi/react`'s `useCan`, and react's `Can`
+  component if it reads the same way, refuse an allow carrying an unmet (non-advisory) obligation; an advisory-only
+  allow stays allowed. With D-13b the rule holds in every reader of both packages. Folded into the same
+  `@qadi/react` minor changeset; existing expectations pinning the old reading may change under this approval.
