@@ -12,10 +12,13 @@ import {
 } from "@qadi/core";
 import type { SeededDecision } from "@qadi/core";
 import * as Equal from "effect/Equal";
+import * as Option from "effect/Option";
+import * as Redacted from "effect/Redacted";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { makeSeededAllow, makeSeededDeny } from "../src/SeededFixtures.ts";
+import { nobody } from "../src/Fixtures.ts";
+import { makeSeededAllow, makeSeededDeny, subjectState } from "../src/SeededFixtures.ts";
 
 const keyOf = (digit: string): SubjectKey =>
   Schema.decodeUnknownSync(SubjectKey)(`u1#${digit.repeat(43)}`);
@@ -105,5 +108,23 @@ describe("makeSeededAllow and makeSeededDeny", () => {
     assert.strictEqual(outcomeOf(waiting, keyOf("A"))._tag, "Allowed");
     assert.strictEqual(outcomeOf(waiting, keyOf("B"))._tag, "Pending");
     assert.strictEqual(outcomeOf(waiting)._tag, "Pending");
+  });
+});
+
+describe("subjectState", () => {
+  it("subjectState defaults to nobody, redacted, under a fixed key", () => {
+    const state = subjectState();
+    assert.strictEqual(state.key, `nobody#${"A".repeat(43)}`);
+    assert.isTrue(Option.isSome(state.subject));
+    if (Option.isNone(state.subject)) return;
+    assert.strictEqual(Redacted.value(state.subject.value).id, nobody.id);
+    assert.notInclude(String(state.subject.value), nobody.id);
+    assert.deepStrictEqual(subjectState(), state);
+  });
+
+  it("subjectState takes the key and subject it is given", () => {
+    const key = keyOf("B");
+    assert.strictEqual(subjectState({ key }).key, key);
+    assert.isTrue(Option.isNone(subjectState({ subject: Option.none() }).subject));
   });
 });

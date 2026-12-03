@@ -46,6 +46,7 @@
   "devDependencies": {
     "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
+    "@qadi/testing": "workspace:^",
     "effect": "catalog:",
     "fast-check": "catalog:",
     "happy-dom": "catalog:",

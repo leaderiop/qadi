@@ -582,6 +582,7 @@ an API.
 | `packages/core/test/WalkEnvironment.tst.ts` | 2 | 0 | `admit`: plain return |
 | `packages/devtools/test/model/Diagnostics.tst.ts` | 3 | 0 | `runDiagnostics` returns an `Effect`: refused through `Params<…>` |
 | `packages/devtools/test/model/Gates.tst.ts` | 2 | 0 | `RegistryRead.Failed`, `joinQuestions`: plain return |
+| `packages/effect-ui/test/Subject.tst.ts` | 1 | 0 | `SetSubject.make` refuses an unredacted subject: refused through `Params<…>` |
 | `packages/effect-ui/test/v4-ui-smoke.tst.ts` | 1 | 0 | `dropPrevious` is refused on a `queryMany` entry: plain return |
 | `packages/http/test/DecisionLogHttp.tst.ts` | 1 | 0 | `decisionBacklogRoute`: plain return |
 | `packages/http/test/DecisionStreamRoute.tst.ts` | 4 | 0 | `decisionStreamRoute`, `sseText`: plain return |
