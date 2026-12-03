@@ -29,10 +29,10 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 
 ## Current Position
 
-Phase: QD-118 (Binding) — READY TO EXECUTE
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-12-03 — Phase 117 complete, transitioned to Phase 118
+Phase: QD-118 (Binding) — EXECUTING
+Plan: 1 of 19 complete (118-01 spec first); next 118-02
+Status: Executing
+Last activity: 2026-12-03 — 118-01 complete (spec, ADR-QD-230/231, INV-QD-464/465, AGENTS §13a)
 
 
 ## Performance Metrics
