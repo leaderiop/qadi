@@ -69,6 +69,8 @@ export interface Served {
 export interface Frame {
   readonly text: string;
   readonly states: ReadonlyArray<string>;
+  /** The `data-testid` of each element that carries a `data-state`, in document order. */
+  readonly testIds: ReadonlyArray<string>;
 }
 
 /** One request the client sent to the decisions route. */
@@ -79,6 +81,8 @@ export interface DecideCall {
   readonly subject: string;
   /** The policy name of each row, in the batch's order. */
   readonly policies: ReadonlyArray<string>;
+  /** The resource of each row as the text that went on the wire (`""` for a row that names none), in the batch's order. */
+  readonly resources: ReadonlyArray<string>;
 }
 
 /** A hydrated page and everything a test reads from it. */
@@ -165,6 +169,7 @@ export const stateEntries = (served: Served): ReadonlyArray<StateEntry> =>
 const frameOf = (container: Element): Frame => ({
   text: container.textContent ?? "",
   states: Array.from(container.querySelectorAll("[data-state]"), (element) => element.getAttribute("data-state") ?? ""),
+  testIds: Array.from(container.querySelectorAll("[data-state][data-testid]"), (element) => element.getAttribute("data-testid") ?? ""),
 });
 
 const settle = Effect.sleep("100 millis");
@@ -176,6 +181,7 @@ const decideCallOf = (seq: number, body: string): DecideCall | undefined =>
       seq,
       subject: request.subject,
       policies: request.rows.map((row) => row.policy.split("#")[0] ?? ""),
+      resources: request.rows.map((row) => (row.resource === undefined ? "" : JSON.stringify(row.resource))),
     }),
   });
 
