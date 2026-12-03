@@ -1923,7 +1923,7 @@ REQUIREMENT: A policy `canonicalKey` refuses MUST still get a ref from a total
              always. The refusal's text MUST NOT be hashed.
 ```
 
-An unkeyable policy fails closed at `resolve`, not at `definePolicies`, so one such entry does not make the catalog unbuildable and a client
+The hash is drift detection and is not a security boundary. An unkeyable policy fails closed at `resolve`, not at `definePolicies`, so one such entry does not make the catalog unbuildable and a client
 that names it gets the same answer as for an unknown policy. `PolicyRefWire` is the schema of the text, the type of `ref`'s result, and the
 envelope's `policy` field.
 
