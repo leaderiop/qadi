@@ -6,7 +6,7 @@
 import * as Schema from "effect/Schema";
 import * as Atom from "effect/reactivity/Atom";
 import { expect, test } from "tstyche";
-import { Component, Query, UiAtom, UiSchema } from "effect/ui";
+import { Command, Component, Query, UiAtom, UiSchema } from "effect/ui";
 
 class Row extends Query.Service<Row>()("smoke/Row", {
   args: { subject: Schema.String },
@@ -47,4 +47,16 @@ test("UiAtom.share of a read-only atom returns a Shared with no set, which a wri
   expect(shared).type.toHaveProperty("refresh");
   // The twin: the same call on the writable atom keeps `set`, so the absence above is the read-only atom's.
   expect(UiAtom.share(writable, { name: "smoke/Writable" })).type.toHaveProperty("set");
+});
+
+/** A mutation that lists the query it changes: `invalidates` is a function of the args that returns targets. */
+class Change extends Command.Service<Change>()("smoke/Change", { args: {}, invalidates: () => [Row] }) {}
+
+test("Query.invalidatesEntry takes a run that lists a query, the query and that query's args", () => {
+  expect(Query.invalidatesEntry).type.toBeCallableWith(Change.make({}), Row, { subject: "a" });
+  expect(Query.invalidatesEntry).type.toBeCallableWith({ invalidates: [Row] }, Row, { subject: "a" });
+});
+
+test("Component.KeyedResults is what a queryMany entry's results are read through, and it has get", () => {
+  expect<Component.KeyedResults<typeof Row>>().type.toHaveProperty("get");
 });
