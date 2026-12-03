@@ -9,10 +9,12 @@
  * `qadi_subject` holds the key of the subject a page was rendered for. It is not `HttpOnly`,
  * because the browser reads it, and it is the only place the browser's key comes from.
  */
-import { anonymous } from "@qadi/core";
+import { anonymous, subjectKeyOf } from "@qadi/core";
 import type { AuthSubject, SubjectKey } from "@qadi/core";
 import { SubjectExtractor } from "@qadi/http";
+import type * as Mac from "effect/crypto/Mac";
 import * as Effect from "effect/Effect";
+import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import type * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -41,6 +43,46 @@ export const SubjectExtractorCookie: Layer.Layer<SubjectExtractor> = Layer.succe
   extract: (request) => Effect.succeed(subjectOf(request.cookies)),
 });
 
+/** The attributes both cookies share: the one place `Secure`, `SameSite=Lax` and `Path=/` are written. */
+const COOKIE_ATTRIBUTES = { secure: true, sameSite: "lax", path: "/" } as const;
+
+/** `qadi_session` is the one cookie script cannot read; `qadi_subject` is the one the browser must. */
+const SESSION_ATTRIBUTES = { ...COOKIE_ATTRIBUTES, httpOnly: true } as const;
+const SUBJECT_ATTRIBUTES = { ...COOKIE_ATTRIBUTES, httpOnly: false } as const;
+
 /** Sets `qadi_subject` to the key a page was rendered for: readable by the browser, never `HttpOnly`. */
 export const withSubjectCookie = (key: SubjectKey) => (response: HttpServerResponse.HttpServerResponse) =>
-  Response.setCookie(response, SUBJECT_COOKIE, key, { secure: true, sameSite: "lax", path: "/", httpOnly: false });
+  Response.setCookie(response, SUBJECT_COOKIE, key, SUBJECT_ATTRIBUTES);
+
+/** The body of `POST /session`: a persona by name, and nothing else. */
+const SignInBody = Schema.Struct({ user: Persona });
+
+/**
+ * The three session routes' handlers: who the session is, signing in, and signing out.
+ *
+ * - `read` answers `{ user: Persona | null }` for the session cookie, for the browser's `Viewer`.
+ * - `signIn` decodes an untrusted JSON body against the closed `Persona` union: a body that does
+ *   not decode answers 400 and sets no cookie, and a good one answers 204 and sets both cookies,
+ *   `qadi_subject` to the persona's keyed key (the HMAC form the decisions route compares).
+ * - `signOut` answers 204 and clears both with `Max-Age=0` and the attributes they were set with,
+ *   whether or not a session was present, so a second sign-out is the same answer.
+ *
+ * Nothing here is per-request state: each handler reads its own request, and the Mac key is the
+ * process's secret.
+ */
+export const sessionHandlers = (key: Mac.Key) => ({
+  read: (request: HttpServerRequest.HttpServerRequest) =>
+    Effect.succeed(Response.jsonUnsafe({ user: personaOf(request.cookies) ?? null })),
+  signIn: Effect.gen(function* () {
+    const body = yield* HttpServerRequest.schemaBodyJson(SignInBody).pipe(Effect.option);
+    if (Option.isNone(body)) return Response.empty({ status: 400 });
+    const persona = body.value.user;
+    const subjectKey = yield* subjectKeyOf(userOf(persona).subject, key);
+    const signedIn = yield* Response.setCookie(Response.empty(), SESSION_COOKIE, persona, SESSION_ATTRIBUTES);
+    return yield* withSubjectCookie(subjectKey)(signedIn);
+  }),
+  signOut: Effect.gen(function* () {
+    const clearedSession = yield* Response.expireCookie(Response.empty(), SESSION_COOKIE, SESSION_ATTRIBUTES);
+    return yield* Response.expireCookie(clearedSession, SUBJECT_COOKIE, SUBJECT_ATTRIBUTES);
+  }),
+});

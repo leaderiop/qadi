@@ -25,6 +25,7 @@ import { catalog } from "../src/domain/policies.ts";
 import { userOf } from "../src/domain/users.ts";
 import { App } from "../src/ui/App.ts";
 import { routes } from "../src/ui/routes.ts";
+import { Viewer } from "../src/ui/Viewer.ts";
 
 /** The server role's environment for the editor at `url`, built the way the page handler builds it. */
 const editorAt = (url: string) =>
@@ -32,7 +33,10 @@ const editorAt = (url: string) =>
     const subject = userOf("editor").subject;
     const key = yield* subjectKeyOf(subject, yield* Mac.key(Mac.hmacSha256, new TextEncoder().encode("adoption-test-key")));
     const wire = yield* Effect.fromResult(encodeAuthSubject(subject));
-    return decisionLayer(catalog, { role: "server", evaluate: localEvaluation(EvaluationServicesNone) }).pipe(
+    return Layer.mergeAll(
+      decisionLayer(catalog, { role: "server", evaluate: localEvaluation(EvaluationServicesNone) }),
+      Viewer.toLayer(() => Effect.succeed("editor")),
+    ).pipe(
       Layer.provideMerge(AtomRegistry.layerOptions({ initialValues: [subjectInitialValue({ key, subject: Option.some(Redacted.make(wire)) })] })),
       Layer.provideMerge(Router.memory({ routes, url })),
     );

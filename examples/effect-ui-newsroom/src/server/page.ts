@@ -12,6 +12,11 @@
  * 5. answers the document with `serializeState(state)` embedded, and `qadi_subject` set to the key
  *    it rendered for.
  *
+ * `pageRoute` is the handler the app mounts: the same handler inside one wrapper that turns any failure
+ * or defect into the static 500 page and sets `Cache-Control: private, no-store` and `Vary: Cookie`
+ * on whatever comes out (200, 404, a redirect, the 500), so no branch can forget them. Static assets
+ * and the decisions route are outside it; the decisions route sets its own.
+ *
  * Nothing per request is a module-level value: the registry, the decision layer and the router are
  * built inside the request's scope and die with it, so one request's subject cannot reach
  * another's. Only the Mac key is shared, and it is a secret the process holds, not request state.
@@ -29,10 +34,13 @@ import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as Redacted from "effect/Redacted";
 import { Router } from "effect/ui";
 import * as EffectHtml from "effect/ui/html";
+import type { Persona } from "../domain/users.ts";
 import { catalog } from "../domain/policies.ts";
+import { personaOf, subjectOf, withSubjectCookie } from "./session.ts";
 import { App } from "../ui/App.ts";
 import { routes } from "../ui/routes.ts";
-import { subjectOf, withSubjectCookie } from "./session.ts";
+import { styles } from "../ui/styles.ts";
+import { Viewer } from "../ui/Viewer.ts";
 
 /** What a render is about to be for: the subject asking and the URL. */
 export interface PageRequest {
@@ -51,16 +59,23 @@ export interface PageOptions {
 /** Every HTML response is private and varies on the session cookie. */
 const HTML_HEADERS = { "cache-control": "private, no-store", vary: "Cookie" } as const;
 
-/** The server role's environment for one request: its registry, its decisions and its router. */
-const environment = (state: Parameters<typeof subjectInitialValue>[0], url: string) =>
-  decisionLayer(catalog, { role: "server", evaluate: localEvaluation(EvaluationServicesNone) }).pipe(
+/**
+ * The server role's environment for one request: its registry, its decisions, the viewer's answer
+ * (the request's own persona, `null` for `anonymous`) and its router.
+ */
+const environment = (state: Parameters<typeof subjectInitialValue>[0], url: string, persona: Persona | undefined) =>
+  Layer.mergeAll(
+    decisionLayer(catalog, { role: "server", evaluate: localEvaluation(EvaluationServicesNone) }),
+    Viewer.toLayer(() => Effect.succeed(persona ?? null)),
+  ).pipe(
     Layer.provideMerge(AtomRegistry.layerOptions({ initialValues: [subjectInitialValue(state)] })),
     Layer.provideMerge(Router.static({ routes, url })),
   );
 
 /** The document a page is answered as: the head the render collected, the markup and the state beside it. */
 const documentOf = (rendered: EffectHtml.HtmlServer.Rendered<unknown>): string =>
-  `<!doctype html>\n<html lang="en"><head><meta charset="utf-8">${rendered.head}</head><body>` +
+  `<!doctype html>\n<html lang="en"><head><meta charset="utf-8">` +
+  `<meta name="viewport" content="width=device-width, initial-scale=1"><style>${styles}</style>${rendered.head}</head><body>` +
   `<div id="app">${rendered.html}</div>` +
   `<script type="application/json" id="state">${EffectHtml.HtmlServer.serializeState(rendered.state)}</script>` +
   `</body></html>`;
@@ -69,23 +84,50 @@ const documentOf = (rendered: EffectHtml.HtmlServer.Rendered<unknown>): string =
 export const pageHandler = (options: PageOptions) =>
   Effect.fn("newsroom.page")(function* (request: HttpServerRequest.HttpServerRequest) {
     const resolved = routes.resolve(request.url);
-    if (Option.isNone(resolved)) return Response.text("Not found", { status: 404, headers: HTML_HEADERS });
+    if (Option.isNone(resolved)) return Response.text("Not found", { status: 404 });
     const { invalid, notFound, redirected, route } = resolved.value;
     if (redirected || invalid.length > 0) {
-      return Response.redirect(routes.print(route), { status: invalid.length > 0 ? 302 : 301, headers: HTML_HEADERS });
+      return Response.redirect(routes.print(route), { status: invalid.length > 0 ? 302 : 301 });
     }
     const subject = subjectOf(request.cookies);
     const key = yield* subjectKeyOf(subject, options.key);
     const wire = yield* Effect.fromResult(encodeAuthSubject(subject));
     if (options.beforeRender !== undefined) yield* options.beforeRender({ subject, url: request.url });
     const rendered = yield* EffectHtml.HtmlServer.renderToHtml(App, Router.props(routes)).pipe(
-      Effect.provide(environment({ key, subject: Option.some(Redacted.make(wire)) }, request.url)),
+      Effect.provide(environment({ key, subject: Option.some(Redacted.make(wire)) }, request.url, personaOf(request.cookies))),
       Effect.scoped,
     );
     const page = Response.text(documentOf(rendered), {
       status: notFound ? 404 : 200,
       contentType: "text/html",
-      headers: HTML_HEADERS,
     });
     return yield* withSubjectCookie(key)(page);
   });
+
+/** The page a render that failed is answered with: static, with no state, no stack and no cause. */
+const serverErrorPage = Response.text(
+  `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
+    `<title>Something went wrong — Qadi newsroom (Effect UI)</title><style>${styles}</style></head><body>` +
+    `<div class="page"><main id="content"><h1>Something went wrong</h1>` +
+    `<p>The page could not be rendered. Reload to try again.</p></main></div></body></html>`,
+  { status: 500, contentType: "text/html" },
+);
+
+/** Marks an answer private: no shared cache stores it, and no other cookie is served it. */
+export const withPrivateHeaders = <E, R>(answer: Effect.Effect<Response.HttpServerResponse, E, R>) =>
+  Effect.map(answer, Response.setHeaders(HTML_HEADERS));
+
+/**
+ * The route handler of `GET *`: the page, a 500 for any failure or defect of its render, and the
+ * private headers on every one of them. An interruption (a client that went away) passes through.
+ */
+export const pageRoute = (options: PageOptions) => {
+  const page = pageHandler(options);
+  return (request: HttpServerRequest.HttpServerRequest) =>
+    withPrivateHeaders(
+      page(request).pipe(
+        Effect.catch((error) => Effect.logError("the page could not be rendered", error).pipe(Effect.as(serverErrorPage))),
+        Effect.catchDefect((defect) => Effect.logError("the page could not be rendered", defect).pipe(Effect.as(serverErrorPage))),
+      ),
+    );
+};

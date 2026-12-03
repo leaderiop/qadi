@@ -17,14 +17,13 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServer from "effect/http/HttpServer";
-import * as Response from "effect/http/HttpServerResponse";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import { catalog } from "../domain/policies.ts";
-import { pageHandler } from "./page.ts";
+import { pageRoute, withPrivateHeaders } from "./page.ts";
 import type { PageOptions } from "./page.ts";
-import { SubjectExtractorCookie } from "./session.ts";
+import { SubjectExtractorCookie, sessionHandlers } from "./session.ts";
 
 /** What the app layer is built with. */
 export interface AppOptions {
@@ -41,35 +40,29 @@ const makeKey = Effect.gen(function* () {
   return yield* Mac.key(Mac.hmacSha256, bytes);
 });
 
-/** A page that failed to render is a 500 that is as private as every page. */
-const serverError = Effect.logError("the page could not be rendered").pipe(
-  Effect.as(
-    Response.text("Something went wrong", {
-      status: 500,
-      headers: { "cache-control": "private, no-store", vary: "Cookie" },
-    }),
-  ),
-);
-
 /**
- * The app: `GET *` renders a page, `POST /__decide` answers decisions, each for the session's own subject.
+ * The app: `GET *` renders a page, `POST /__decide` answers decisions, each for the session's own
+ * subject, and `GET /session`, `POST /session` and `POST /session/sign-out` read, make and clear the
+ * session. Every answer but the decisions route's own is `private, no-store` (`withPrivateHeaders`).
  *
  * Composed in the order the `@qadi/http` test stack uses: the routes, then the permission registry, the
  * session's subject extractor, the standing evaluation services and the platform services.
  */
 export const appLayer = (options: AppOptions = {}) =>
   Layer.unwrap(
-    Effect.map(makeKey, (key) =>
-      Layer.mergeAll(
-        HttpRouter.add("GET", "*", (request) =>
-          pageHandler({ key, beforeRender: options.beforeRender })(request).pipe(Effect.catch(() => serverError)),
-        ),
+    Effect.map(makeKey, (key) => {
+      const sessions = sessionHandlers(key);
+      return Layer.mergeAll(
+        HttpRouter.add("GET", "*", pageRoute({ key, beforeRender: options.beforeRender })),
+        HttpRouter.add("GET", "/session", (request) => withPrivateHeaders(sessions.read(request))),
+        HttpRouter.add("POST", "/session", withPrivateHeaders(sessions.signIn)),
+        HttpRouter.add("POST", "/session/sign-out", withPrivateHeaders(sessions.signOut)),
         decisionsRoute(catalog, { key }),
       ).pipe(
         Layer.provideMerge(PermissionRegistryLive),
         Layer.provideMerge(SubjectExtractorCookie),
         Layer.provideMerge(Layer.mergeAll(EvaluationServicesNone, Mac.layerWebCrypto)),
         Layer.provideMerge(HttpServer.layerServices),
-      ),
-    ),
+      );
+    }),
   ).pipe(Layer.provide(SecureRandom.layerWebCrypto));

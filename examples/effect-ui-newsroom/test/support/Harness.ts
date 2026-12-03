@@ -19,7 +19,11 @@
  * only observes (a change it made would not reach the client), and files the cookies under the
  * request's own `x-harness-request` id, so concurrent requests cannot read each other's.
  */
-import { DECISIONS_ROUTE_PATH, DecisionsRequest, SubjectKey } from "@qadi/core";
+import { DECISIONS_ROUTE_PATH, DecisionsRequest, SubjectKey, subjectKeyOf } from "@qadi/core";
+import type { AuthSubject } from "@qadi/core";
+import * as ConfigProvider from "effect/ConfigProvider";
+import * as Mac from "effect/crypto/Mac";
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Cookies from "effect/http/Cookies";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpRouter from "effect/http/HttpRouter";
@@ -37,6 +41,12 @@ import { SESSION_COOKIE, SUBJECT_COOKIE } from "../../src/server/session.ts";
 import { routes } from "../../src/ui/routes.ts";
 
 const ORIGIN = "http://app.test";
+
+/**
+ * The secret the harness's app is configured with, so a test can compute a subject's key itself
+ * (`keyOf`) and compare it with the one a cookie carries, instead of trusting the app's own answer.
+ */
+const SECRET = "newsroom-harness-secret";
 
 /** The header a request carries so the middleware can file its response cookies under it. */
 const REQUEST_ID = "x-harness-request";
@@ -112,6 +122,31 @@ export const seededPolicies = (served: Served): ReadonlyArray<string> =>
     onSome: (state) => state["~query"]["qadi/Decision"].map(([args]) => args.policy.split("#")[0] ?? ""),
   });
 
+/** Every query entry of a page's state, each as the query's name and the subject key its args name (if it names one). */
+const StateEntries = Schema.fromJsonString(
+  Schema.Struct({
+    "~query": Schema.Record(
+      Schema.String,
+      Schema.Array(
+        Schema.Tuple([
+          Schema.fromJsonString(Schema.Struct({ subject: Schema.optionalKey(Schema.String) })),
+          Schema.Unknown,
+          Schema.Unknown,
+          Schema.Unknown,
+        ]),
+      ),
+    ),
+  }),
+);
+
+/** The query entries `served`'s state carries: which query, and the subject key its args name. */
+export const stateEntries = (served: Served): ReadonlyArray<{ readonly query: string; readonly subject: string | undefined }> =>
+  Option.match(Schema.decodeUnknownOption(StateEntries)(served.stateText), {
+    onNone: () => [],
+    onSome: (state) =>
+      Object.entries(state["~query"]).flatMap(([query, entries]) => entries.map(([args]) => ({ query, subject: args.subject }))),
+  });
+
 /** What a page shows in `container`. */
 const frameOf = (container: Element): Frame => ({
   text: container.textContent ?? "",
@@ -130,13 +165,22 @@ const decideCallOf = (seq: number, body: string): DecideCall | undefined =>
     }),
   });
 
+const secretLayer = ConfigProvider.layer(ConfigProvider.fromUnknown({ QADI_SUBJECT_SECRET: SECRET }));
+
+/** The key `subject` is rendered for: the keyed form, computed here with the harness's secret. */
+const keyOf = (subject: AuthSubject) =>
+  Effect.gen(function* () {
+    const key = yield* Mac.key(Mac.hmacSha256, new TextEncoder().encode(SECRET));
+    return yield* subjectKeyOf(subject, key);
+  }).pipe(Effect.provide(Mac.layerWebCrypto.pipe(Layer.provideMerge(SecureRandom.layerWebCrypto))));
+
 /** The app's web handler, a browser's cookies, and the counted client around them. */
 export const makeHarness = (options: AppOptions = {}) =>
   Effect.gen(function* () {
     const cookiesOf = new Map<string, Cookies.Cookies>();
     const { handler } = yield* Effect.acquireRelease(
       Effect.sync(() =>
-        HttpRouter.toWebHandler(appLayer(options), {
+        HttpRouter.toWebHandler(appLayer(options).pipe(Layer.provide(secretLayer)), {
           disableLogger: true,
           middleware: (app) =>
             Effect.tap(app, (response) =>
@@ -157,16 +201,26 @@ export const makeHarness = (options: AppOptions = {}) =>
 
     const cookieHeader = () => Array.from(jar, ([name, value]) => `${name}=${encodeURIComponent(value)}`).join("; ");
 
-    /** Sends `request` to the app with the jar's cookies, feeds the jar from its cookies, and returns the response and them. */
-    const send = (request: Request) =>
+    /**
+     * Sends `request` to the app and returns the response and the cookies it set. With no `cookie` it
+     * is the browser's request: it carries the jar's cookies and the jar learns from the response, an
+     * expired cookie deleting its entry as a browser does. With a `cookie` it is one anonymous
+     * request of its own and touches no jar, so two requests in flight never share a session.
+     */
+    const send = (request: Request, cookie?: string) =>
       Effect.gen(function* () {
         const id = String(requests++);
-        request.headers.set("cookie", cookieHeader());
+        request.headers.set("cookie", cookie ?? cookieHeader());
         request.headers.set(REQUEST_ID, id);
         const response = yield* Effect.promise(() => handler(request));
         const cookies = cookiesOf.get(id) ?? Cookies.empty;
         cookiesOf.delete(id);
-        for (const [name, value] of Object.entries(Cookies.toRecord(cookies))) jar.set(name, value);
+        if (cookie === undefined) {
+          for (const set of cookies.cookies) {
+            if (set.options?.maxAge === 0) jar.delete(set.name);
+            else jar.set(set.name, set.value);
+          }
+        }
         return { response, setCookies: Cookies.toSetCookieHeaders(cookies) };
       });
 
@@ -187,29 +241,68 @@ export const makeHarness = (options: AppOptions = {}) =>
 
     const clientHttp = FetchHttpClient.layer.pipe(Layer.provide(Layer.succeed(FetchHttpClient.Fetch, countedFetch)));
 
-    /** Signs the browser in as `persona`, or out. */
-    const signIn = (persona: Persona | undefined) => {
+    /** Puts a persona in the jar without a request, for a test that only needs a session to exist. */
+    const setSession = (persona: Persona | undefined) => {
       if (persona === undefined) jar.delete(SESSION_COOKIE);
       else jar.set(SESSION_COOKIE, persona);
+    };
+
+    /**
+     * What a page response is, read as a browser's parser would read the app's own document and
+     * with no DOM: `#app`'s markup and `#state`'s text sit between delimiters the page handler writes.
+     */
+    const servedOf = (path: string, response: Response, document: string, setCookies: ReadonlyArray<string>) => {
+      const between = (open: string, close: string) => {
+        const start = document.indexOf(open);
+        const end = start === -1 ? -1 : document.indexOf(close, start + open.length);
+        return start === -1 || end === -1 ? "" : document.slice(start + open.length, end);
+      };
+      return {
+        path,
+        status: response.status,
+        headers: response.headers,
+        document,
+        html: between('<div id="app">', '</div><script type="application/json" id="state">'),
+        stateText: between('<script type="application/json" id="state">', "</script>"),
+        setCookies,
+      } satisfies Served;
     };
 
     /** A page request as the browser sends it, answered with what a test reads. */
     const serve = (path: string, persona?: Persona) =>
       Effect.gen(function* () {
-        if (persona !== undefined) signIn(persona);
+        if (persona !== undefined) setSession(persona);
         const { response, setCookies } = yield* send(new Request(`${ORIGIN}${path}`));
-        const document = yield* Effect.promise(() => response.text());
-        const parsed = new DOMParser().parseFromString(document, "text/html");
-        return {
-          path,
-          status: response.status,
-          headers: response.headers,
-          document,
-          html: parsed.getElementById("app")?.innerHTML ?? "",
-          stateText: parsed.getElementById("state")?.textContent ?? "",
-          setCookies,
-        } satisfies Served;
+        return servedOf(path, response, yield* Effect.promise(() => response.text()), setCookies);
       });
+
+    /**
+     * One page request of its own: `persona`'s session (or none) and `headers`, and no jar. Any
+     * number can be in flight at once and none sees another's cookies.
+     */
+    const serveAs = (path: string, persona: Persona | undefined, headers: Readonly<Record<string, string>> = {}) =>
+      Effect.gen(function* () {
+        const request = new Request(`${ORIGIN}${path}`, { headers });
+        const { response, setCookies } = yield* send(request, persona === undefined ? "" : `${SESSION_COOKIE}=${persona}`);
+        return servedOf(path, response, yield* Effect.promise(() => response.text()), setCookies);
+      });
+
+    /** What a session route answered: its status and the cookies it set. */
+    const sessionStep = (path: string, init: RequestInit) =>
+      Effect.gen(function* () {
+        const { response, setCookies } = yield* send(new Request(`${ORIGIN}${path}`, init));
+        return { status: response.status, headers: response.headers, setCookies, body: yield* Effect.promise(() => response.text()) };
+      });
+
+    /** `POST /session` with `body` as the request's text, as a browser sends it; the jar learns the cookies it sets. */
+    const signInRaw = (body: string) =>
+      sessionStep("/session", { method: "POST", headers: { "content-type": "application/json" }, body });
+
+    /** `POST /session` naming `user`. */
+    const signIn = (user: unknown) => signInRaw(JSON.stringify({ user }));
+
+    /** `POST /session/sign-out`; the jar drops the cookies it clears. */
+    const signOut = () => sessionStep("/session/sign-out", { method: "POST" });
 
     /** The key the server last set in `qadi_subject`: the only place the client's key comes from. */
     const subjectKey = () =>
@@ -277,8 +370,13 @@ export const makeHarness = (options: AppOptions = {}) =>
       }).pipe(Effect.scoped);
 
     return {
+      keyOf,
       signIn,
+      signInRaw,
+      signOut,
       serve,
+      serveAs,
+      session: () => sessionStep("/session", { method: "GET" }),
       hydrate,
       subjectKey,
       /** Makes every decisions call answer 500 from now on. */
