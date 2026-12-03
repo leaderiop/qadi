@@ -15,12 +15,25 @@ import * as Option from "effect/Option";
 import type * as Scope from "effect/Scope";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { DecisionUnavailable, SeededAllow, SeededDeny } from "@qadi/core";
-import type { Policy, PolicyCatalog, SeededDecision, SubjectKey } from "@qadi/core";
+import type { Policy, PolicyCatalog, PolicyRefWire, ResourceWire, SeededDecision, SubjectKey } from "@qadi/core";
 import { subjectMismatchesTotal } from "./BindingMetrics.ts";
 import { QadiDecision } from "./DecisionQuery.ts";
 import type { DecisionArgs } from "./DecisionQuery.ts";
 import type { DecisionEvaluation } from "./Evaluation.ts";
 import { currentSubjectState, SetSubject, setSubjectLayer } from "./Subject.ts";
+
+/**
+ * What a client-role re-check reports when its verdict differs from the seed it replaced.
+ *
+ * Refs and wire values, never policies: the report names the question, the seed the server gave
+ * and the answer this client got.
+ */
+export interface SeedSuperseded {
+  readonly policy: PolicyRefWire;
+  readonly resource: ResourceWire | undefined;
+  readonly seeded: SeededDecision;
+  readonly decided: SeededDecision;
+}
 
 /** What {@link decisionLayer} is built with. */
 export interface DecisionLayerOptions<R> {
@@ -30,6 +43,8 @@ export interface DecisionLayerOptions<R> {
   readonly evaluate: DecisionEvaluation<R>;
   /** Puts the trace in the answer; development only, and ignored in the client role. */
   readonly disclose?: boolean;
+  /** Called once per seed whose re-checked verdict differs; client role only. */
+  readonly onSeedSuperseded?: (report: SeedSuperseded) => void;
 }
 
 /** A seed as the same seed for `key`, so a server's seed covers an entry on hydration (INV-QD-463). */
