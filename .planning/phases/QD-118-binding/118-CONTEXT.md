@@ -523,3 +523,13 @@ IN-03 (D-29) is expected to change no existing assertion; if any goes red, stop 
   stay on `decisionLayer`'s options. Docs, README and the Phase 119 example app must show the component; forgetting it
   leaves hydrated seeds un-rechecked (T-118-39), stated in BEH-QD-895. New public export: overview row, barrel line,
   surface test.
+
+### Owner decision during verification (2026-12-03, AskUserQuestion, "Tighten both packages")
+
+- **D-13b:** An allow carrying an unmet (non-advisory) obligation is **not visible**. `visibleOf` and `isVisible`
+  (`@qadi/effect-ui`) and `useProjected` (`@qadi/react`) read it the way `gate`/`isAllowed` do: no visible fields,
+  `isVisible` false. An advisory-only obligation still reads as an allow. T-118-33 ("never show an obligated allow as
+  allowed") therefore covers every reader, not only `gate`/`isAllowed`. BEH-QD-893 and the `@qadi/react` behaviour
+  doc change with it; the existing react expectations that pinned the old reading change under this approval
+  (owner approved the change to existing react test expectations and to public behaviour of a released package),
+  with a changeset for each package. Raised by the security audit (W-2) and review IN-01.
