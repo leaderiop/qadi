@@ -72,6 +72,18 @@
  * is built, and an audit store call bounded, only by the guarded store call, so no second
  * caller can choose its own probe bound (AGENTS.md section 6).
  *
+ * **`effect-ui-imports`** reads every module reach of `packages/{core,http,react,testing}/src`
+ * and of `packages/effect-ui/{src,test}` from the syntax tree (`scripts/lib/signature-leaf-scan.mjs`:
+ * an import, `import type`, `export … from`, `import()`, `require()`, an `import("…")` type and a
+ * triple-slash reference, whatever the line break). The four sibling packages may reach no
+ * `effect/ui*` module at all; `@qadi/effect-ui` may reach `effect/ui` and `effect/ui/testing` and no
+ * other `effect/ui` path, and no specifier that is not a string literal. One allowance:
+ * a file under `packages/effect-ui/test/hydration/` may also reach `effect/ui/html` and
+ * `effect/ui/html/testing`, because only the html testing module adopts a server render
+ * (ADR-QD-230, AGENTS.md section 13a). A specifier is compared whole: `effect/uikit` is not under
+ * `effect/ui`. The companion `effect-ui-no-run-sync` is a line rule scoped by `under`. Both
+ * carry planted self-tests.
+ *
  * The three whole-file, cross-line-break checks below (`no-prefixed-error-tag`,
  * `no-catchtags-object-form`, `no-named-effect-submodule-import`) already run
  * over the merged src+test file list — unlike the per-line rules above, none of
@@ -4123,6 +4135,114 @@ const signatureLeafScanPlants = [
     console.error(
       `scripts/lib/signature-leaf-scan.mjs  [signature-row-leaf-scan] could not read the leaf with ` +
         `typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a TypeScript ` +
+        `upgrade can move: ${failureCause(error, SIGNATURE_LEAF_SCAN_TIMEOUT_MS)}`,
+    );
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// ADR-QD-230 / AGENTS.md section 13a — which `effect/ui*` modules each package may reach.
+// `@qadi/effect-ui` reaches `effect/ui` and `effect/ui/testing` and nothing else under
+// `effect/ui` (with the one `test/hydration/` allowance), and no sibling package reaches
+// `effect/ui*` at all. The reaches are read from the syntax tree, through the same scan the
+// signature leaf uses, so a specifier on the line after `from`, a type-only import and a
+// dynamic import are all seen.
+// ---------------------------------------------------------------------------
+const EFFECT_UI_PACKAGE_ROOTS = ["packages/effect-ui/src/", "packages/effect-ui/test/"];
+const EFFECT_UI_SIBLING_ROOTS = [
+  "packages/core/src/",
+  "packages/http/src/",
+  "packages/react/src/",
+  "packages/testing/src/",
+];
+const EFFECT_UI_HYDRATION_TESTS = "packages/effect-ui/test/hydration/";
+const EFFECT_UI_ALLOWED = new Set(["effect/ui", "effect/ui/testing"]);
+const EFFECT_UI_HYDRATION_ALLOWED = new Set(["effect/ui/html", "effect/ui/html/testing"]);
+/** Whether a specifier is `effect/ui` or a path under it, compared whole: `effect/uikit` is neither. */
+const underEffectUi = (specifier) => specifier === "effect/ui" || specifier.startsWith("effect/ui/");
+/** Why this reach is refused in the file at `rel`, or `undefined` when it may stand. */
+const effectUiImportRefusal = (rel, reach) => {
+  const specifier = reach.specifier;
+  if (EFFECT_UI_PACKAGE_ROOTS.some((root) => rel.startsWith(root))) {
+    if (specifier === null) return `${reach.form} with a non-literal module specifier`;
+    if (!underEffectUi(specifier) || EFFECT_UI_ALLOWED.has(specifier)) return undefined;
+    if (rel.startsWith(EFFECT_UI_HYDRATION_TESTS) && EFFECT_UI_HYDRATION_ALLOWED.has(specifier)) return undefined;
+    return `${describeSignatureLeafReach(reach)}: only effect/ui and effect/ui/testing may be reached`;
+  }
+  if (EFFECT_UI_SIBLING_ROOTS.some((root) => rel.startsWith(root)) && specifier !== null && underEffectUi(specifier)) {
+    return `${describeSignatureLeafReach(reach)}: no effect/ui import outside @qadi/effect-ui`;
+  }
+  return undefined;
+};
+/** Each `.ts`, `.tsx` and `.tst.ts` file under `dir`, so a type test is read too. */
+const listEffectUiFiles = (dir) => {
+  let entries;
+  try {
+    entries = readdirSync(dir);
+  } catch {
+    return [];
+  }
+  return entries.flatMap((entry) => {
+    const full = join(dir, entry);
+    if (statSync(full).isDirectory()) return entry === "node_modules" ? [] : listEffectUiFiles(full);
+    return /\.tsx?$/.test(entry) ? [full] : [];
+  });
+};
+const effectUiImportPlants = [
+  { what: "`effect/ui/html` import in effect-ui src", rel: "packages/effect-ui/src/P.ts", text: 'import { Html } from "effect/ui/html";\n', refused: true },
+  { what: "`effect/ui` import in effect-ui src", rel: "packages/effect-ui/src/P.ts", text: 'import { Query } from "effect/ui";\n', refused: false },
+  { what: "`effect/ui` import in core src", rel: "packages/core/src/P.ts", text: 'import { Query } from "effect/ui";\n', refused: true },
+];
+{
+  const scratch = mkdtempSync(join(tmpdir(), "effect-ui-imports-"));
+  try {
+    const real = [...EFFECT_UI_PACKAGE_ROOTS, ...EFFECT_UI_SIBLING_ROOTS]
+      .flatMap((root) => listEffectUiFiles(join(ROOT, root)))
+      .map((file) => relative(ROOT, file));
+    const judged = [
+      ...real.map((rel) => ({ rel, text: readFileSync(join(ROOT, rel), "utf8") })),
+      ...effectUiImportPlants,
+    ];
+    const names = judged.map(({ rel }, i) => `f${i}${rel.endsWith(".tsx") ? ".tsx" : ".ts"}`);
+    judged.forEach(({ text }, i) => writeFileSync(join(scratch, names[i]), text));
+    writeFileSync(
+      join(scratch, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: { noEmit: true, noResolve: true, types: [], allowImportingTsExtensions: true, jsx: "preserve" },
+        files: names,
+      }),
+    );
+    const parsed = JSON.parse(
+      runTypescriptChild(SIGNATURE_LEAF_SCAN, [scratch, ...names], { timeoutMs: SIGNATURE_LEAF_SCAN_TIMEOUT_MS }),
+    );
+    const refusalsOf = (i) =>
+      parsed[i].flatMap((reach) => {
+        const reason = effectUiImportRefusal(judged[i].rel, reach);
+        return reason === undefined ? [] : [{ reach, reason }];
+      });
+    real.forEach((rel, i) => {
+      for (const { reach, reason } of refusalsOf(i)) {
+        failures += 1;
+        console.error(`${rel}:${reach.line}  [effect-ui-imports] ${reason} (BEH-QD-889, AGENTS.md section 13a).`);
+      }
+    });
+    effectUiImportPlants.forEach((plant, j) => {
+      const refused = refusalsOf(real.length + j).length > 0;
+      if (refused !== plant.refused) {
+        failures += 1;
+        console.error(
+          `${JSON.stringify(plant.text)}  [effect-ui-imports-self-test] the syntax-tree reading ` +
+            `${plant.refused ? "did not refuse" : "refused"} a planted ${plant.what}.`,
+        );
+      }
+    });
+  } catch (error) {
+    failures += 1;
+    console.error(
+      `scripts/lib/signature-leaf-scan.mjs  [effect-ui-imports-scan] could not read the effect-ui reaches ` +
+        `with typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a TypeScript ` +
         `upgrade can move: ${failureCause(error, SIGNATURE_LEAF_SCAN_TIMEOUT_MS)}`,
     );
   } finally {
