@@ -12,13 +12,20 @@ import * as NodePath from "@effect/platform-node/NodePath";
 import effectPackage from "effect/package.json";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import * as Predicate from "effect/Predicate";
+import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import * as SemVer from "effect/SemVer";
 import * as SemVerRange from "effect/SemVerRange";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { Query } from "effect/ui";
+import * as Atom from "effect/reactivity/Atom";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import { Component, Query, Renderer, UiAtom, UiSchema } from "effect/ui";
+import { TestHost } from "effect/ui/testing";
 
 describe("the effect/ui drift canary", () => {
   it.effect("the installed effect satisfies the peerUi range", () =>
@@ -59,3 +66,153 @@ class Probe extends Query.Service<Probe>()("smoke/Probe", {
 }) {}
 
 const ProbeLayer = Probe.toLayer(({ id }) => Effect.succeed(`answer-${id}`));
+
+/** A query whose success holds a `Schema.Redacted`: Effect leaves its entries out of `~query`. */
+class SecretQuery extends Query.Service<SecretQuery>()("smoke/SecretQuery", {
+  args: {},
+  success: Schema.Redacted(Schema.String),
+  error: Schema.Never,
+  staleTime: "5 minutes",
+}) {}
+
+const SecretQueryLayer = SecretQuery.toLayer(() => Effect.succeed(Redacted.make("query-secret")));
+
+/** A shared value shaped as the binding's subject: a key and a redacted subject. */
+const SubjectValue = Schema.UndefinedOr(
+  Schema.Struct({ key: Schema.String, subject: Schema.Option(Schema.Redacted(Schema.String)) }),
+);
+
+const subjectAtom = Atom.make<typeof SubjectValue.Type>(undefined).pipe(Atom.keepAlive);
+
+/** The read-only view of it, as `UiAtom.share` takes it to a `Shared` with no `set`. */
+const readOnlySubject = Atom.readable((get) => get(subjectAtom));
+
+const SharedSubject = UiAtom.share(readOnlySubject, { name: "smoke/Subject", schema: SubjectValue });
+
+const Nothing = UiSchema.TaggedEnum({ Noop: {} });
+
+/** Only reads the shared value: its own Model and query hold no `Schema.Redacted`. */
+const Reader = Component.define({
+  name: "Reader",
+  model: Schema.Number,
+  message: Nothing,
+  reads: { subject: SharedSubject },
+}).make({
+  init: () => 0,
+  update: ($) => $.model,
+  view: (h) => h.el("span").children(`key=${h.reads.subject?.key ?? "none"}`),
+});
+
+/** The control: its own Model holds a `Schema.Redacted`. */
+const ModelOwner = Component.define({
+  name: "ModelOwner",
+  model: Schema.Redacted(Schema.String),
+  message: Nothing,
+}).make({
+  init: () => Redacted.make("model-secret"),
+  update: ($) => $.model,
+  view: (h) => h.el("span").children("owner"),
+});
+
+/** Watches the query whose success holds a `Schema.Redacted`. */
+const QueryReader = Component.define({
+  name: "QueryReader",
+  model: Schema.Number,
+  message: Nothing,
+  queries: { secret: { query: SecretQuery, args: () => ({}) } },
+}).make({
+  init: () => 0,
+  update: ($) => $.model,
+  view: (h) => h.el("span").children(`secret=${h.queries.secret._tag}`),
+});
+
+/** The control: a query that holds no `Schema.Redacted` is shipped. */
+const ProbeReader = Component.define({
+  name: "ProbeReader",
+  model: Schema.Number,
+  message: Nothing,
+  queries: { probe: { query: Probe, args: () => ({ id: "a" }) } },
+}).make({
+  init: () => 0,
+  update: ($) => $.model,
+  view: (h) => h.el("span").children(`probe=${h.queries.probe._tag}`),
+});
+
+const SecretPage = Component.define({
+  name: "SecretPage",
+  model: Schema.Number,
+  message: Nothing,
+}).make({
+  init: () => 0,
+  update: ($) => $.model,
+  view: (h) =>
+    h
+      .el("div")
+      .children(
+        Reader(h, { key: "reader", props: {} }),
+        ModelOwner(h, { key: "owner", props: {} }),
+        QueryReader(h, { key: "query", props: {} }),
+        ProbeReader(h, { key: "probe", props: {} }),
+      ),
+});
+
+// A `TestHost` holds the render's fetches as tasks until `settle` drains them, so one runs beside it.
+const prerenderSecretPage = Effect.gen(function* () {
+  const rendering = yield* Effect.forkChild(Renderer.prerender(SecretPage, {}));
+  yield* Effect.yieldNow;
+  yield* TestHost.settle;
+  return yield* Fiber.join(rendering);
+}).pipe(
+  Effect.scoped,
+  Effect.provide(
+    Layer.mergeAll(
+      SecretQueryLayer,
+      ProbeLayer,
+      Query.layer(),
+      AtomRegistry.layerOptions({
+        initialValues: [[subjectAtom, { key: "k", subject: Option.some(Redacted.make("subject-secret")) }]],
+      }),
+    ).pipe(Layer.provideMerge(TestHost.layer())),
+  ),
+);
+
+describe("a Schema.Redacted against a server render", () => {
+  it.effect("an instance whose own Model holds Schema.Redacted is deferred", () =>
+    Effect.gen(function* () {
+      const { state } = yield* prerenderSecretPage;
+      assert.include(state["~deferred"] ?? [], "/SecretPage/ModelOwner[owner]");
+      assert.notProperty(state, "/SecretPage/ModelOwner[owner]");
+    }),
+  );
+
+  it.effect("a reader of a shared value whose schema holds Schema.Redacted is not deferred", () =>
+    Effect.gen(function* () {
+      const { state, nodes } = yield* prerenderSecretPage;
+      assert.notInclude(state["~deferred"] ?? [], "/SecretPage/Reader[reader]");
+      assert.strictEqual(state["/SecretPage/Reader[reader]"], 0);
+      // The reader did read the shared value, so its absence from the state is not for want of a read.
+      assert.include(JSON.stringify(nodes), "key=k");
+    }),
+  );
+
+  it.effect("the shared value's redacted subject is absent from the prerendered state", () =>
+    Effect.gen(function* () {
+      const { state } = yield* prerenderSecretPage;
+      const shipped = JSON.stringify(state);
+      assert.notInclude(shipped, "subject-secret");
+      assert.notInclude(shipped, "model-secret");
+      assert.notInclude(shipped, "query-secret");
+    }),
+  );
+
+  it.effect("a query whose success holds Schema.Redacted is left out of ~query, and its reader is deferred", () =>
+    Effect.gen(function* () {
+      const { state } = yield* prerenderSecretPage;
+      assert.include(state["~deferred"] ?? [], "/SecretPage/QueryReader[query]");
+      // The control: the query that holds no Schema.Redacted is shipped, and only it.
+      const shipped = state["~query"];
+      assert.isTrue(Predicate.isObject(shipped));
+      assert.deepStrictEqual(Predicate.isObject(shipped) ? Object.keys(shipped) : [], ["smoke/Probe"]);
+    }),
+  );
+});

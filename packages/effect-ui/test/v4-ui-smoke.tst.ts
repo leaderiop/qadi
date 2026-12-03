@@ -4,8 +4,9 @@
  * lives here, because `tsconfig.test.json` also compiles every `*.tst.ts`.
  */
 import * as Schema from "effect/Schema";
+import * as Atom from "effect/reactivity/Atom";
 import { expect, test } from "tstyche";
-import { Component, Query, UiSchema } from "effect/ui";
+import { Component, Query, UiAtom, UiSchema } from "effect/ui";
 
 class Row extends Query.Service<Row>()("smoke/Row", {
   args: { subject: Schema.String },
@@ -36,4 +37,14 @@ test("a queryMany entry takes restore: false and refuses dropPrevious, which onl
     message: Message,
     queries: { rows: { queryMany: Row, args: () => [{ subject: "a" }], restore: false, dropPrevious: true } },
   });
+});
+
+test("UiAtom.share of a read-only atom returns a Shared with no set, which a writable atom's Writable has", () => {
+  const writable = Atom.make("subject");
+  const readOnly = Atom.readable((get) => get(writable));
+  const shared = UiAtom.share(readOnly, { name: "smoke/ReadOnly" });
+  expect(shared).type.not.toHaveProperty("set");
+  expect(shared).type.toHaveProperty("refresh");
+  // The twin: the same call on the writable atom keeps `set`, so the absence above is the read-only atom's.
+  expect(UiAtom.share(writable, { name: "smoke/Writable" })).type.toHaveProperty("set");
 });
