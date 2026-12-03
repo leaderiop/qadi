@@ -49,18 +49,18 @@
 
 ### Binding: `@qadi/effect-ui` (Phase 118)
 
-- [ ] **EUI-01**: The spec comes first: `spec/behaviors/35-effect-ui.md` and its index entry, the binding ADR and the policy-reference keying ADR, invariant evidence rows, traceability, `@REQ-QD-NNN` features, and an AGENTS.md Effect UI section with the §1 named-import exception.
+- [x] **EUI-01**: The spec comes first: `spec/behaviors/35-effect-ui.md` and its index entry, the binding ADR and the policy-reference keying ADR, invariant evidence rows, traceability, `@REQ-QD-NNN` features, and an AGENTS.md Effect UI section with the §1 named-import exception.
 - [x] **EUI-02**: The `@qadi/effect-ui` package exists at `0.12.0` with peer `catalog:peerUi`, both tsconfig graphs, a root-only named barrel, coverage at 90%, a Stryker config, the changeset `fixed` entry, and gates 13 and 14 green from its first commit.
 - [x] **EUI-03**: A house-style rule with a planted self-test allows `@qadi/effect-ui` source to import only `effect/<Module>`, `effect/ui` and `effect/ui/testing`, refuses `effect/ui/html*`, `effect/ui/kit*`, internal and deep `effect/ui/<Module>` paths, and refuses any `effect/ui` import in core, http, react and testing.
 - [x] **EUI-04**: Before `decision`/`decisions` are built, five prototypes are run and their outcomes recorded in the spec: one resolver window per page, `decisionAt`'s Pending rule for `queryMany`, a late-mounted gate and the startup re-check's timing against adoption, a `Redacted` in a model against server-render adoption, and Effect's hydrate-decode strictness. The headless invocation is confirmed against the guide.
-- [ ] **EUI-05**: `QadiSubject` is a shared, kept-alive, read-only subject state whose only write is the `SetSubject` command service with redacted args; `subjectInitialValue` and `qadiReads` seed and read it, logged out is core's anonymous subject, and a type pin shows `QadiSubject.set` does not exist.
+- [x] **EUI-05**: `QadiSubject` is a shared, kept-alive, read-only subject state whose only write is the `SetSubject` command service with redacted args; `subjectInitialValue` and `qadiReads` seed and read it, logged out is core's anonymous subject, and a type pin shows `QadiSubject.set` does not exist.
 - [x] **EUI-06**: `QadiDecision` and `decisionLayer(catalog, { role, evaluate, disclose? })` with a required role: remote evaluation by default through one grouped request resolver (5 ms window, 100 per batch, string key, every row completed on its own, so a bad row fails only its entry and never becomes a defect); local evaluation opt-in, failing closed without the whole subject; the server role never ships a failure; a subject-key mismatch interrupts and reports without a fetch loop; an unknown policy causes no retry storm.
 - [x] **EUI-07**: `decision` and `decisions` are the only entry constructors: `restore: false`, `dropPrevious: true` where available, args typed to require `reads.qadiSubject` and carrying only the subject key (nothing redacted), pinned by type tests.
-- [ ] **EUI-08**: `gate`, `isAllowed`, `decisionAt`, `visibleOf` and `isVisible` all read through `outcomeOf`. A `gate` table covers every outcome and arm (obligated included); no frame reads `Allowed` after `SetSubject(B)`; a `queryMany` subject switch reads `Pending` on every row; `DECISION_READ_BUDGET` refuses a raw read in the package.
+- [x] **EUI-08**: `gate`, `isAllowed`, `decisionAt`, `visibleOf` and `isVisible` all read through `outcomeOf`. A `gate` table covers every outcome and arm (obligated included); no frame reads `Allowed` after `SetSubject(B)`; a `queryMany` subject switch reads `Pending` on every row; `DECISION_READ_BUDGET` refuses a raw read in the package.
 - [x] **EUI-09**: Headless `Can` and `Cannot` own their query and hand the result to the parent's view; a type pin shows `Cannot` requires `denied`.
 - [x] **EUI-10**: `RecheckDecisions` re-checks on demand, and mutations list `QadiDecision` in `invalidates` as the primary path. On the client every hydrated seed is re-checked after adoption, a gate mounted later included, and `onSeedSuperseded` reports a changed answer.
-- [ ] **EUI-11**: `readPageState(text)` is the only parse of page state, through `untrustedDecoder`: a 50 000-level payload gets a typed refusal, one decision entry naming another subject key refuses the whole payload, static payloads are refused, and a refusal leads to a fresh client render reported with a count.
-- [ ] **EUI-12**: A canary test shows a sentinel subject attribute and a decision trace are absent from serialized page state, the message log, history and every result snapshot.
+- [x] **EUI-11**: `readPageState(text)` is the only parse of page state, through `untrustedDecoder`: a 50 000-level payload gets a typed refusal, one decision entry naming another subject key refuses the whole payload, static payloads are refused, and a refusal leads to a fresh client render reported with a count.
+- [x] **EUI-12**: A canary test shows a sentinel subject attribute and a decision trace are absent from serialized page state, the message log, history and every result snapshot.
 - [ ] **EUI-13**: `@qadi/testing` exports `subjectState`, pinned equal to the binding's type; `v4-ui-smoke.test.ts` pins the `effect/ui` behaviour used and that the installed `effect` satisfies `peerUi`; the website page, README row, upgrade guide and changesets land.
 
 ### Example app (Phase 119)
@@ -114,18 +114,18 @@
 | DROUTE-02 | Phase 117 | Complete |
 | DROUTE-03 | Phase 117 | Complete |
 | DROUTE-04 | Phase 117 | Complete |
-| EUI-01 | Phase 118 | Pending |
+| EUI-01 | Phase 118 | Complete |
 | EUI-02 | Phase 118 | Complete |
 | EUI-03 | Phase 118 | Complete |
 | EUI-04 | Phase 118 | Complete |
-| EUI-05 | Phase 118 | Pending |
+| EUI-05 | Phase 118 | Complete |
 | EUI-06 | Phase 118 | Complete |
 | EUI-07 | Phase 118 | Complete |
-| EUI-08 | Phase 118 | Pending |
+| EUI-08 | Phase 118 | Complete |
 | EUI-09 | Phase 118 | Complete |
 | EUI-10 | Phase 118 | Complete |
-| EUI-11 | Phase 118 | Pending |
-| EUI-12 | Phase 118 | Pending |
+| EUI-11 | Phase 118 | Complete |
+| EUI-12 | Phase 118 | Complete |
 | EUI-13 | Phase 118 | Pending |
 | EXAPP-01 | Phase 119 | Pending |
 | EXAPP-02 | Phase 119 | Pending |

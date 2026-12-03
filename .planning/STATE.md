@@ -5,16 +5,16 @@ milestone_name: Effect UI Binding
 current_phase: 118
 current_phase_name: Binding
 status: executing
-stopped_at: Completed 118-17-PLAN.md
-last_updated: "2026-12-03T17:53:28.356Z"
+stopped_at: Completed QD-118-18-PLAN.md
+last_updated: "2026-12-03T18:15:11.815Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 117 complete, transitioned to Phase 118
-state_head: 6868960a05d1678ac3d562be34b0bb18273ee6b0
+state_head: 0474c824ecf41cc76957c72ccd5afb5ac66ebd88
 progress:
   total_phases: 5
   completed_phases: 3
   total_plans: 35
-  completed_plans: 33
+  completed_plans: 34
   percent: 60
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: QD-118 (Binding) — EXECUTING
-Plan: 17 of 19 complete (118-17 the no-secret canary); next 118-18
-Status: Ready to execute 118-18
-Last activity: 2026-12-03 — 118-17 complete (Canary.play.test.ts: a sentinel in a subject attribute and a policy label is in no server page state, node or log, and in no client message log entry, history entry or cached decision result with disclose off; with disclose on it is in page state; no package fix needed)
+Plan: 18 of 19 complete (118-18 the acceptance scenarios and the traceability audit); next 118-19
+Status: Ready to execute 118-19
+Last activity: 2026-12-03 — 118-18 complete (four tagged features REQ-QD-035 to REQ-QD-038 run the subject switch, the gate table, the page-state refusal and the canary through the package root; every BEH-QD-889..897 row and the nine named invariants name a test; pnpm check:pr exit 0)
 
 
 ## Performance Metrics
@@ -1025,6 +1025,7 @@ Last activity: 2026-12-03 — 118-17 complete (Canary.play.test.ts: a sentinel i
 | Phase QD-118 P15 | 75min | 3 tasks | 12 files |
 | Phase QD-118 P16 | 35 min | 3 tasks | 13 files |
 | Phase QD-118 P17 | 20 min | 3 tasks | 5 files |
+| Phase QD-118 P18 | 19 min | 3 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -1859,6 +1860,7 @@ Last activity: 2026-12-03 — 118-17 complete (Canary.play.test.ts: a sentinel i
 - [Phase QD-118]: Re-check counters move after a successful client evaluation only, so a restarted or failed fetch is not counted
 - [Phase QD-118]: readPageState checks only the envelope and qadi/Decision entries (prototype (e) skips); entries is the decision list length once the envelope decoded; the app's fresh branch empties the container before mountEffect
 - [Phase QD-118]: Canary trace leaf is a policy label: a disclosed trace carries a label, a denial reason never carries an attribute value
+- [Phase QD-118]: 118-18: four effect-ui acceptance features (REQ-QD-035..038) run through the package root; features/tsconfig.json left unchanged; shared fixtures in features/features/effect-ui-support/Support.ts
 
 ### Pending Todos
 
@@ -1977,8 +1979,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-03T17:53:27.929Z
-Stopped at: Completed 118-17-PLAN.md
+Last session: 2026-12-03T18:15:11.427Z
+Stopped at: Completed QD-118-18-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
