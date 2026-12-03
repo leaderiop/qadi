@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-228                                                       |
-> | Revision       | 1.1                                                                |
+> | Revision       | 1.2                                                                |
 > | Effective Date | 2026-12-03                                                         |
 > | Status         | Accepted — amends ADR-QD-017, ADR-QD-028, ADR-QD-039, ADR-QD-093, ADR-QD-217 and ADR-QD-218 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.1 (2026-12-03): the seed records and the verdict table moved (BEH-QD-878)<br>1.0 (2026-12-03): accepted (CCR-QD-509)                            |
+> | Change History | 1.2 (2026-12-03): the decision readers moved to core's DecisionOutcome.ts, react's pending helpers to SubjectPending.ts, DECISION_READ_BUDGET re-keyed and the fence trigger widened<br>1.1 (2026-12-03): the seed records and the verdict table moved (BEH-QD-878)<br>1.0 (2026-12-03): accepted (CCR-QD-509)                            |
 
 ---
 
@@ -43,6 +43,12 @@ the reader moves in. This is a rename of the type's name and of one private cons
 seed-agreement rule stated once there. The seed records, their six field structs, `SeedEntry` and the table sit in `packages/core/src/SeededDecision.ts` behind three
 functions, `seedEntryOf`, `seededDecisionOf` and `seedEntryAgrees`, and the table is not exported (BEH-QD-878). `@qadi/react` exports none of them. `awaitingSubject`, `subjectPending` and `subjectsEqual`
 stay in `@qadi/react`, because they read the React provider's subject record.
+
+The readers landed as `packages/core/src/DecisionOutcome.ts`, moved from react with no change to what they read; the type and
+`outcomeOf` are generic in the error with `EvaluationError` as the default. React's `subjectPending` and `awaitingSubject` moved
+unchanged into `packages/react/src/SubjectPending.ts`. `DECISION_READ_BUDGET` is re-keyed to core's `DecisionOutcome.ts` (the
+read, 2), react's `SeededQuestion.ts` (2) and react's `SubjectPending.ts` (the write, 1), and the doc-fence trigger now matches a
+fence importing `@qadi/react`, `@qadi/core` or `@qadi/effect-ui`.
 
 **3. A seed carries an optional subject key, and the reader checks it.** `outcomeOf(result, current?)` reads a waiting seed as its
 verdict only when the seed's key and the current key are both present and equal, and otherwise as `Pending`. A waiting evaluated

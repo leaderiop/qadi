@@ -1891,3 +1891,25 @@ export const allowed = (decision: ClientDecision): boolean => permits(decision);
 ```
 
 The decision is [ADR-QD-228](https://github.com/leaderiop/qadi/blob/main/spec/decisions/228-the-decision-readers-are-cores-and-a-waiting-seed-is-read-by-its-subject-key.md).
+
+## 0.13: the decision readers import from `@qadi/core`
+
+`outcomeOf`, `currentDecision`, `DecisionOutcome` and `DecisionResult` moved from `@qadi/react` to `@qadi/core`, so a UI binding that has no React reads decisions through the same function. `@qadi/react` no longer exports them and keeps no re-export; they read a result exactly as before, and are now generic in the error with `EvaluationError` as the default. Change the import. Before:
+
+```ts
+import { outcomeOf } from "@qadi/react";
+import type { DecisionResult } from "@qadi/react";
+
+export const tag = (result: DecisionResult): string => outcomeOf(result)._tag;
+```
+
+After:
+
+```typescript
+import { outcomeOf } from "@qadi/core";
+import type { DecisionResult } from "@qadi/core";
+
+export const tag = (result: DecisionResult): string => outcomeOf(result)._tag;
+```
+
+The decision is [ADR-QD-228](https://github.com/leaderiop/qadi/blob/main/spec/decisions/228-the-decision-readers-are-cores-and-a-waiting-seed-is-read-by-its-subject-key.md).
