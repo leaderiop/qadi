@@ -1872,8 +1872,9 @@ REQUIREMENT: `encodeResourceWire` MUST return a `Result` and never throw. A succ
              `ResourceWireRefusal`: `Date` for a `Date`, `Instance` (with its brand) for a
              non-plain object, `Unrepresentable` for a function, a symbol, a bigint or an
              `undefined` array element, `NonFinite` for `NaN` and `Infinity`, `Circular` for
-             a cycle, `TooDeep` past `MAX_DECODE_DEPTH` with the path to the level, and
-             `Unreadable` for a value whose inspection throws. A `__proto__` key MUST stay an
+             a cycle, `TooDeep` past `MAX_DECODE_DEPTH` with the path to the level,
+             `TooLarge` past 262144 values in all, or at once for an array claiming more
+             elements than that and without allocating it, and `Unreadable` for a value whose inspection throws. A `__proto__` key MUST stay an
              own data property and never change a prototype.
 
 REQUIREMENT: `encodeAuthSubject` MUST write `roles` and `permissions` sorted by code unit, so
@@ -1889,8 +1890,8 @@ counted from the resource, or from the subject's attributes, which sit one level
 bound therefore encode and are then refused `TooDeep` by `decodeAuthSubject`, whose guard counts the subject's own level: a known limit,
 and a caller that needs the round trip keeps its attributes one level shallower.
 
-Pinned by `packages/core/test/ResourceWire.test.ts` (each refusal, the canonical form, the `__proto__` key, the two properties and the
-depth boundary) and `packages/core/test/AuthSubjectWire.test.ts` (the sorted arrays, the empty and precision edges, the refusals, the
+Pinned by `packages/core/test/ResourceWire.test.ts` (each refusal, the canonical form, the `__proto__` key, the two properties, the
+depth boundary and the size boundary) and `packages/core/test/AuthSubjectWire.test.ts` (the sorted arrays, the empty and precision edges, the refusals, the
 `__proto__` attribute and the depth boundary).
 
 ## BEH-QD-882: A policy is sent by reference, and a reference resolves only to the same policy

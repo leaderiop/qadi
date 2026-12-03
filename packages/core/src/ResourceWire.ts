@@ -8,7 +8,10 @@
  * function, symbol or bigint, an `undefined` array element, a non-finite number,
  * a cycle, and nesting past what a reader's decode admits (ADR-QD-143). It never
  * throws: an object whose inspection throws (a getter, a proxy trap) is refused
- * `Unreadable`.
+ * `Unreadable`. Its work is bounded as well as its depth: past `RESOURCE_WIRE_NODE_BOUND` values,
+ * or an array that claims more elements than that, it refuses `TooLarge`, so a sparse or lying
+ * array cannot stall the caller. An object that reports endlessly many own keys is the one
+ * residual, since `Object.keys` materializes them before the walk can count.
  *
  * It does not reuse the port wire's hazard walk, which accepts a valid
  * `Date` and keeps `-0`, and it does not widen `EncodeRefusal`: a resource's
@@ -35,6 +38,7 @@ import { MAX_DECODE_DEPTH } from "./UntrustedDecode.ts";
  *
  * - `Circular`: an object is its own ancestor at `path`.
  * - `TooDeep`: a value sits deeper than `maxDepth`, the bound a reader's decode enforces.
+ * - `TooLarge`: the resource holds more than `limit` values, or an array claims more elements than that.
  * - `NonFinite`: `NaN` or `Infinity` or `-Infinity`.
  * - `Unrepresentable`: a function, a symbol, a bigint, or `undefined` as an array element.
  * - `Date`: a `Date`, which JSON would turn into text the reader cannot tell from a string.
@@ -46,6 +50,7 @@ import { MAX_DECODE_DEPTH } from "./UntrustedDecode.ts";
 export type ResourceWireRefusal = Data.TaggedEnum<{
   Circular: { readonly path: WirePath };
   TooDeep: { readonly path: WirePath; readonly maxDepth: number };
+  TooLarge: { readonly path: WirePath; readonly limit: number };
   NonFinite: { readonly path: WirePath };
   Unrepresentable: { readonly path: WirePath; readonly kind: UnrepresentableKind };
   Date: { readonly path: WirePath };
@@ -62,6 +67,19 @@ export type ResourceWire = typeof ResourceWire.Type;
 
 type Json = Schema.Json;
 type Refusal = ResourceWireRefusal;
+
+/**
+ * The most values (every node of the walk, containers included) a resource may hold.
+ *
+ * Not a setting, and not in the barrel: it bounds the work one resource costs a caller, the way
+ * `PORT_KEY_BOUND` does for a request key.
+ */
+const RESOURCE_WIRE_NODE_BOUND = 262144;
+
+/** The walk's running count of values, shared by every level of one `encodeResourceWire` call. */
+interface Spent {
+  nodes: number;
+}
 
 /** What inspecting one object found, read once so a throwing trap is caught once. */
 type Container = Data.TaggedEnum<{
@@ -93,6 +111,7 @@ const collect = <K extends string | number>(
   value: object,
   path: WirePath,
   ancestors: ReadonlyArray<object>,
+  spent: Spent,
   refuseUndefined: boolean,
 ): Result.Result<ReadonlyArray<readonly [K, Json]>, Refusal> => {
   const entries: Array<readonly [K, Json]> = [];
@@ -106,7 +125,7 @@ const collect = <K extends string | number>(
       }
       continue;
     }
-    const child = walk(item.success, at, [...ancestors, value]);
+    const child = walk(item.success, at, [...ancestors, value], spent);
     if (Result.isFailure(child)) return Result.fail(child.failure);
     entries.push([key, child.success]);
   }
@@ -117,6 +136,7 @@ const walkObject = (
   value: object,
   path: WirePath,
   ancestors: ReadonlyArray<object>,
+  spent: Spent,
 ): Result.Result<Json, Refusal> => {
   if (ancestors.includes(value)) return Result.fail(ResourceWireRefusal.Circular({ path }));
   const container = attempt(path, () => classify(value));
@@ -126,19 +146,30 @@ const walkObject = (
       Date: () => Result.fail(ResourceWireRefusal.Date({ path })),
       Instance: ({ brand }) => Result.fail(ResourceWireRefusal.Instance({ path, brand })),
       Array: ({ length }) =>
-        Result.map(
-          collect(Array.from({ length }, (_, index) => index), value, path, ancestors, true),
-          (entries) => entries.map(([, item]) => item),
-        ),
+        length > RESOURCE_WIRE_NODE_BOUND
+          ? Result.fail(ResourceWireRefusal.TooLarge({ path, limit: RESOURCE_WIRE_NODE_BOUND }))
+          : Result.map(
+              collect(Array.from({ length }, (_, index) => index), value, path, ancestors, spent, true),
+              (entries) => entries.map(([, item]) => item),
+            ),
       Plain: ({ keys }) =>
-        Result.map(collect(keys, value, path, ancestors, false), (entries) => Object.fromEntries(entries)),
+        Result.map(collect(keys, value, path, ancestors, spent, false), (entries) => Object.fromEntries(entries)),
     }),
   );
 };
 
-const walk = (value: unknown, path: WirePath, ancestors: ReadonlyArray<object>): Result.Result<Json, Refusal> => {
+const walk = (
+  value: unknown,
+  path: WirePath,
+  ancestors: ReadonlyArray<object>,
+  spent: Spent,
+): Result.Result<Json, Refusal> => {
   if (path.length > MAX_DECODE_DEPTH) {
     return Result.fail(ResourceWireRefusal.TooDeep({ path, maxDepth: MAX_DECODE_DEPTH }));
+  }
+  spent.nodes += 1;
+  if (spent.nodes > RESOURCE_WIRE_NODE_BOUND) {
+    return Result.fail(ResourceWireRefusal.TooLarge({ path, limit: RESOURCE_WIRE_NODE_BOUND }));
   }
   if (value === null || typeof value === "boolean" || typeof value === "string") return Result.succeed(value);
   if (typeof value === "number") {
@@ -146,7 +177,7 @@ const walk = (value: unknown, path: WirePath, ancestors: ReadonlyArray<object>):
       ? Result.succeed(Object.is(value, -0) ? 0 : value)
       : Result.fail(ResourceWireRefusal.NonFinite({ path }));
   }
-  if (typeof value === "object") return walkObject(value, path, ancestors);
+  if (typeof value === "object") return walkObject(value, path, ancestors, spent);
   const kind: UnrepresentableKind =
     typeof value === "function" ? "function" : typeof value === "symbol" ? "symbol" : typeof value === "bigint" ? "bigint" : "undefined-element";
   return Result.fail(ResourceWireRefusal.Unrepresentable({ path, kind }));
@@ -161,9 +192,10 @@ const isJsonObject = (json: Json): json is ResourceWire =>
  * Keys come out in code-unit order, an `undefined` property is omitted, `-0` is
  * written as `0`, and anything JSON cannot carry unchanged is refused at its path
  * (see {@link ResourceWireRefusal}). Nesting is bounded by `MAX_DECODE_DEPTH`, the
- * depth a reader's decode admits, counting from the resource itself.
+ * depth a reader's decode admits, counting from the resource itself, and the number
+ * of values by `RESOURCE_WIRE_NODE_BOUND`.
  */
 export const encodeResourceWire = (resource: Resource): Result.Result<ResourceWire, ResourceWireRefusal> =>
-  Result.flatMap(walk(resource, [], []), (json) =>
+  Result.flatMap(walk(resource, [], [], { nodes: 0 }), (json) =>
     isJsonObject(json) ? Result.succeed(json) : Result.fail(ResourceWireRefusal.Instance({ path: [], brand: "Array" })),
   );

@@ -138,6 +138,26 @@ describe("encodeResourceWire depth boundary", () => {
   });
 });
 
+describe("encodeResourceWire size boundary", () => {
+  it("an array claiming 2 ** 32 - 1 elements is TooLarge at once, not allocated", () => {
+    const sparse = new Array<number>(2 ** 32 - 1);
+    assert.deepStrictEqual(refused({ xs: sparse }), { _tag: "TooLarge", path: ["xs"], limit: 262144 });
+  });
+
+  it("a resource holding exactly the bound's worth of values encodes, one more is TooLarge", () => {
+    // the root and the array are two nodes, so the array holds the bound minus two
+    assert.isTrue(Result.isSuccess(encodeResourceWire({ xs: Array.from({ length: 262144 - 2 }, () => 1) })));
+    const refusal = refused({ xs: Array.from({ length: 262144 - 1 }, () => 1) });
+    assert.strictEqual(refusal._tag, "TooLarge");
+    assert.deepStrictEqual(Reflect.get(refusal, "path"), ["xs", 262144 - 2]);
+  });
+
+  it("many small arrays are counted together, not one by one", () => {
+    const rows = Array.from({ length: 300 }, () => Array.from({ length: 1000 }, () => 1));
+    assert.strictEqual(refused({ rows })._tag, "TooLarge");
+  });
+});
+
 describe("encodeResourceWire properties", () => {
   const jsonRecord = FastCheck.dictionary(FastCheck.string(), FastCheck.jsonValue());
 
