@@ -37,7 +37,7 @@ import * as Predicate from "effect/Predicate";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import type { AuthSubject } from "./AuthSubject.ts";
-import { ClientDecisionWireKeyless, encodeClientDecision } from "./ClientDecisionWire.ts";
+import { ClientDecisionWireKeyless, encodeKeylessDecision } from "./ClientDecisionWire.ts";
 import { CurrentSubject } from "./CurrentSubject.ts";
 import type { Decision } from "./Decision.ts";
 import { encodeDecision } from "./DecisionWire.ts";
@@ -213,7 +213,7 @@ const answerOf = (row: Result.Result<Decision, EvaluationError>): ReplyAnswer =>
   if (Result.isFailure(row)) return unavailable("Evaluation");
   const decision = row.success;
   const seed = seededDecisionOf(seedEntryOf(encodeDecision(decision), false), decision.subjectId);
-  const encoded = encodeClientDecision(seed);
+  const encoded = encodeKeylessDecision(seed);
   return Result.isSuccess(encoded) ? encoded.success : unavailable("Evaluation");
 };
 

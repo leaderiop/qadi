@@ -789,7 +789,7 @@ const UNTRUSTED_DECODE_BUDGET = {
   // `SinkRecordWithJson`'s `Schema.decodeTo` is the transformation that gives `decodeSinkRecordWithJson` the record and its JSON form from one strict decode, run only through `untrustedDecoder` (ADR-QD-153); the stored envelope is read by `untrustedDecoder` itself (ADR-QD-170).
   "packages/core/src/SinkCodec.ts": 1,
   // Each seed arm's `Schema.decodeTo` is the transformation from the allow-listed wire to the seed class, run only through `untrustedDecoder`; the agreement rule runs inside it.
-  "packages/core/src/ClientDecisionWire.ts": 2,
+  "packages/core/src/ClientDecisionWire.ts": 4,
   // `parseJson` parses the simulation form's own typed text for the form's own validation; nothing crosses a trust boundary.
   "packages/devtools/src/model/SimulationForm.ts": 1,
 };

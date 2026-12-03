@@ -8,7 +8,13 @@ import * as Equal from "effect/Equal";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as FastCheck from "fast-check";
-import { ALLOW_CARRIED, DENY_CARRIED, decodeClientDecision, encodeClientDecision } from "../src/ClientDecisionWire.ts";
+import {
+  ALLOW_CARRIED,
+  DENY_CARRIED,
+  decodeClientDecision,
+  encodeClientDecision,
+  encodeKeylessDecision,
+} from "../src/ClientDecisionWire.ts";
 import { Allow, Deny, isAllowed } from "../src/Decision.ts";
 import type { AllowingTrace, DenyingTrace } from "../src/Decision.ts";
 import { DecisionWireAllow, DecisionWireDeny, encodeDecision } from "../src/DecisionWire.ts";
@@ -304,5 +310,15 @@ describe("decodeClientDecision depth boundary", () => {
     const past = { ...base, disclosure: { _tag: "Disclosed", trace: traceChain((MAX_DECODE_DEPTH - 2) / 2) } };
     assert.isTrue(Result.isSuccess(decodeClientDecision(admitted)));
     assert.strictEqual(failure(decodeClientDecision(past))._tag, "TooDeep");
+  });
+});
+
+describe("ClientDecisionWireKeyless encode", () => {
+  it("a keyless seed encodes as its keyed wire form does, and a keyed seed is refused", () => {
+    for (const [name, build] of verdictShapes) {
+      const keyless = seedOf(build(), false, undefined);
+      assert.deepStrictEqual(success(encodeKeylessDecision(keyless)), success(encodeClientDecision(keyless)), name);
+      assert.isTrue(Result.isFailure(encodeKeylessDecision(seedOf(build(), false, key))), name);
+    }
   });
 });
