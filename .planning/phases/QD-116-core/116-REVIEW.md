@@ -2,7 +2,7 @@
 phase: QD-116-core
 reviewed: 2026-12-03T00:00:00Z
 depth: standard
-files_reviewed: 52
+files_reviewed: 58
 files_reviewed_list:
   - AGENTS.md
   - .changeset/core-decide-each.md
@@ -57,11 +57,16 @@ files_reviewed_list:
   - scripts/check-house-style.mjs
   - scripts/lib/raw-decision-read.mjs
   - stryker.react.mjs
+  - packages/core/test/DecisionsWire.tst.ts
+  - packages/core/test/ResourceWire.test.ts
+  - packages/core/test/SubjectKey.test.ts
+  - spec/behaviors/19-hydration.md
+  - spec/overview.md
 findings:
   critical: 0
-  warning: 4
-  info: 3
-  total: 7
+  warning: 0
+  info: 4
+  total: 4
   necessity: 0
 status: issues_found
 ---
@@ -70,86 +75,49 @@ status: issues_found
 
 **Reviewed:** 2026-12-03
 **Depth:** standard
-**Files Reviewed:** 52
+**Files Reviewed:** 58
 **Status:** issues_found
 
 ## Summary
 
-Reviewed the 38 `packages/*/src` files in depth (new core modules read in full, react/devtools/testing changes read as diffs against `408108cc`), plus the changesets, `AGENTS.md`, the house-style budget edits, the fence-trigger change, and the two core tests that carry the most behaviour (`DecisionOutcome.test.ts`, `DecisionsWire.test.ts`) and react's `SubjectPending.test.ts`. The remaining tests, spec documents, examples and the other website pages in the scope list were not read line by line; the decisions-envelope, outcome-reader and projection paths were traced against the source rather than the specs.
+Iteration 2. WR-01 to WR-04 from iteration 1 were each re-verified against the code at HEAD (`git show` of a9b19aa9, d8d29894, 7caec5c8, 3feabf82, 0191454f, plus the files read in full). All four are closed and none of the fixes introduces a fail-open path or a new defect I can demonstrate. IN-01 to IN-03 are unfixed (the fixer scoped them out) and are carried forward unchanged in substance, and one new Info comes out of the WR-01 fix. No Critical or Warning finding remains.
 
-No fail-open authorization path was found. The covered re-check (`outcomeOf`), the refusal ordering in `answerDecisions` (all refusals precede any evaluation or port read), the allow-listed `ClientDecisionWire`, the projection soundness (`resourcePathsOf` stays in lockstep with `referencesResource`; `getByPath` and `ownValue` read own keys, so top-level key cutting never under-projects) and the policy-catalog fail-closed `resolve` all hold up. The defects are at the edges of the new keyed-subject and wire modules: a type-admitted configuration that produces keys the library's own schema refuses, an overload that types a keyed call as unkeyed, an eager allocation before refusal, and a doc claim that the new subject-key path contradicts.
+Verification of the four fixes:
 
-The structural-findings block was not provided, so there is no fallow section.
+- **WR-01 (HMAC algorithm).** `keyedKeyOf` (`SubjectKey.ts:84-90`) refuses `key.algorithm.name !== "hmacSha256"` with a typed `CryptoError(InvalidKey)` before the memo read and before any sign call, so a SHA-1/384/512 key can no longer mint a key that `SubjectKey`'s own schema (`/#[A-Za-z0-9_-]{43}$/`, `SubjectKey.ts:48`) refuses. `Mac.Algorithm["name"]` is the closed union `"hmacSha1" | "hmacSha256" | "hmacSha384" | "hmacSha512"` (`effect/crypto/Mac.d.ts:37`), so the string comparison cannot miss a variant. The overload type for the keyed form already carried `CryptoError` in its error channel. SHA-256 gives 32 bytes, 43 unpadded base64url characters, so the one allowed algorithm always satisfies the schema. The test covers all three other algorithms.
+- **WR-02 (overload typing).** Overload 1 now takes `AnswerDecisionsOptions & { readonly key?: undefined }` (`DecisionsWire.ts:270`), so an options value that holds a `Mac.Key` cannot match it and falls to the `Mac.Mac` overload however it was built. The implementation signature admits `key?: Mac.Key | undefined` (`:278`), which is what `exactOptionalPropertyTypes` needed (TS2394 fixed in 3feabf82). The new `DecisionsWire.tst.ts` pin is positive (`EvaluationServices | Mac.Mac` for a held `{ resourceConcurrency: 3, key }`), so no `NOT_CALLABLE_PIN_BUDGET` row is touched. A `{ key: Mac.Key | undefined }` value now matches neither overload and is a compile error, which fails safe.
+- **WR-03 (resource wire bound).** The `Array` arm refuses `length > RESOURCE_WIRE_NODE_BOUND` before `Array.from` (`ResourceWire.ts:149-150`), and `walk` counts every visited value in a `Spent` shared across the whole call (`:170-173`), so many small arrays are counted together. The boundary arithmetic in the tests is right (root and array are two nodes, so 262142 elements encode and the 262143rd is refused at path `["xs", 262142]`). The new `TooLarge` arm is not matched exhaustively anywhere outside `ResourceWire.ts` itself: a grep of `packages`, `scripts` and `features` finds `ResourceWireRefusal` only in `ResourceWire.ts`, `AuthSubjectWire.ts` (a type-only pass-through), `index.ts` and two tests. The residual (an object reporting endlessly many own keys, materialized and sorted by `Object.keys(...).sort()` at `:104` before any count) is stated in the module comment and is not reachable from plain JSON-derived data.
+- **WR-04 (unbudgeted walk).** `keyText` now calls `requestKey` (`SubjectKey.ts:57`), which is `walkKey` under `PORT_KEY_BOUND` and returns the same text as `canonicalKey` within the bound (`PortKey.ts:528-532`), so every existing key is unchanged. An oversized subject fails with `KeyRefusal.TooLarge`, which `answering` reads as `SubjectMismatch` (`DecisionsWire.ts:213-218`). `canonicalKey`'s remaining production caller is `PolicyCatalog.ts:58`, which walks a developer-supplied policy once and memoizes the result per policy object, so the "no request path" doc sentence stays substantively true.
 
-## Warnings
+The refusal ordering in `answerDecisions` is unchanged: every refusal (`Malformed`/`TooDeep`, `TooManyRows`, `DuplicateId`, `SubjectMismatch`) precedes any catalog resolve, evaluation or port read, and the evaluated subject is still `CurrentSubject`.
 
-### WR-01: `subjectKeyOf(subject, key)` accepts any HMAC algorithm, but the result is only valid for HMAC-SHA-256
-
-**File:** `packages/core/src/SubjectKey.ts:46,64-65,80-90,100-107`
-**Issue:** `Mac.Key`'s default type parameter is the whole `Mac.Algorithm` (`hmacSha1`, `hmacSha256`, `hmacSha384`, `hmacSha512` all have type `Algorithm`), so `subjectKeyOf(subject, key)` and `answerDecisions(catalog, { key })` compile for a key built with any of them. `keyedKeyOf` signs with whatever algorithm the key carries and `render` brands the result without checking its length. A SHA-512 key gives an 86-character digest, SHA-384 64, SHA-1 27. The `SubjectKey` schema requires `#` followed by exactly 43 characters at the end of the text (`SubjectKey.ts:46`), so such a key fails the library's own schema: `answerDecisions` replies with a `subject` that `decodeDecisionsAnswer` reports `Malformed`, and a client that echoes the key back is refused `Malformed` by `DecisionsRequest`. The whole keyed deployment then fails with no typed error and no hint that the algorithm is the cause. The doc comment says "built with `Mac.hmacSha256`" but nothing enforces it, and the tests only cover SHA-256.
-**Fix:** Refuse any other algorithm at the one place a key is made, with a typed failure rather than a mis-sized key:
-```ts
-const keyedKeyOf = Effect.fn(function* (subject: AuthSubject, key: Mac.Key) {
-  // ...memo read...
-  const signed = yield* sign(key, bytes);
-  if (signed.length !== 32) {
-    return yield* Effect.fail(new CryptoError.CryptoError({ /* operation: "sign", message: "subject keys are HMAC-SHA-256" */ }));
-  }
-  const made = render(subject.id, signed);
-  // ...
-});
-```
-(or compare `key.algorithm.name !== "hmacSha256"` before signing). Add a test with `Mac.hmacSha512`.
-
-### WR-02: `answerDecisions` overload order types a keyed call as unkeyed when `options` is not a fresh literal
-
-**File:** `packages/core/src/DecisionsWire.ts:267-283`
-**Issue:** The first overload takes `options?: AnswerDecisionsOptions`, and `AnswerDecisionsOptions` has no `key`. An options value held in a variable, such as `const options = { resourceConcurrency: 3, key }`, is not subject to excess-property checking, so it matches overload 1. The call is then typed `Effect<…, never, EvaluationServices | Digest.Digest>`, while the implementation reads `options?.key` and runs the keyed path, which needs `Mac.Mac`. The caller provides only a `Digest` layer, type-checks cleanly, and the missing service surfaces at runtime as a defect. That contradicts the function's documented "Never fails" contract, and the typed surface actively misleads. Only an inline object literal with `key` is routed to overload 2.
-**Fix:** Make overload 1 refuse a key structurally:
-```ts
-export function answerDecisions<R extends Readonly<Record<string, Policy>>>(
-  catalog: PolicyCatalog<R>,
-  options?: AnswerDecisionsOptions & { readonly key?: undefined },
-): (body: unknown) => Effect.Effect<DecisionsReply, never, EvaluationServices | Digest.Digest>;
-```
-and add a `.tst.ts` pin that `{ resourceConcurrency: 1, key }` held in a variable resolves to the `Mac.Mac` requirement.
-
-### WR-03: `encodeResourceWire` allocates `length` entries for an array before it can refuse one
-
-**File:** `packages/core/src/ResourceWire.ts:128-131`
-**Issue:** The `Array` arm builds `Array.from({ length }, (_, index) => index)` and only then walks it. For a sparse or very large array (`new Array(2 ** 32 - 1)`, or a proxy reporting a huge `length`) that materializes billions of indices before `collect` reaches the first hole and refuses it as `Unrepresentable`, so the call hangs or exhausts memory where it should return a refusal. The module comment promises "It never throws", and `canonicalKey` in the same package guards exactly this case (`MAX_ARRAY_LENGTH`, `PortKey.ts:~395`). The walk has no size budget at all, so one resource key in a browser can stall the tab.
-**Fix:** Iterate lazily and stop at the first refusal, and bound the length or the total node count:
-```ts
-Array: ({ length }) => collectIndexed(length, value, path, ancestors),
-// collectIndexed: for (let index = 0; index < length; index++) { read, refuse undefined at once, walk }
-```
-Refuse past a stated node budget with a new closed `TooLarge` case, as `KeyRefusal` does.
-
-### WR-04: The new subject-key and catalog paths call the unbudgeted `canonicalKey`, which its own doc says no request path may call
-
-**File:** `packages/core/src/SubjectKey.ts:53-62`, `packages/core/src/DecisionsWire.ts:213`, `packages/core/src/PortKey.ts:~527-531`
-**Issue:** `canonicalKey`'s doc comment says it is "unbudgeted: the law and format tests compare against it and no request path calls it, because a request key walks under `PORT_KEY_BOUND`", and that on a lying container it "may not finish". `keyText` in `SubjectKey.ts` calls it on `subject.attributes`, and `answerDecisions` calls `keyOf(CurrentSubject)` on every request (the memo is per subject object, and a request's subject is a fresh object). So there is now a request path over the unbudgeted walker, with the subject's attributes, which come from the session or identity provider, as its input, and the doc claim is false. The code is exposed to the same residual the budget exists for: huge arrays or `Set`s in attributes make every request walk and hash all of it.
-**Fix:** Walk the subject through `requestKey`-style budgeting (add a `subjectKey` budget constant, or reuse `walkKey` with a budget and map the overflow to `KeyRefusal.TooLarge`, which `subjectKeyOf` already carries), so an oversized subject fails closed as `SubjectMismatch` instead of burning CPU. At minimum, correct the `canonicalKey` doc so it states the new callers.
+The structural-findings block was not provided, so there is no fallow section. Tests, spec prose and the website pages in scope were checked for the changed regions only (the fix diffs), not line by line.
 
 ## Info
 
 ### IN-01: `DecisionOutcome.ts` module comment says "Three rules" and lists four
 
 **File:** `packages/core/src/DecisionOutcome.ts:6-21`
-**Issue:** The comment says "Three rules are written here, once", then lists re-check, failure, seeded-is-a-decision and waiting-seed-by-key. The fourth was added by this phase and the count was not updated.
+**Issue:** The comment says "Three rules are written here, once", then lists re-check, failure, seeded-is-a-decision and waiting-seed-by-key. The fourth was added by this phase and the count was not updated. Unfixed since iteration 1.
 **Fix:** "Four rules".
 
 ### IN-02: `ResourceWire`'s depth bound is not the bound the request's decode applies to a resource
 
-**File:** `packages/core/src/ResourceWire.ts:139-142`, `packages/core/src/DecisionsWire.ts:69-84`
-**Issue:** `walk` refuses at `path.length > MAX_DECODE_DEPTH` "counting from the resource itself", and the module comment calls that "the depth a reader's decode admits". `exceedsJsonDepth` counts from the request root, and a resource sits at depth 3 there (`rows[]`, the row, `resource`). A resource whose own nesting is between 254 and 256 encodes successfully on the client and is then refused `TooDeep` by `answerDecisions`. The refusal is graceful, so this is a consistency gap rather than a vulnerability. `AuthSubjectWire` has the same offset (`attributes` inside the subject object).
-**Fix:** Bound the walk by `MAX_DECODE_DEPTH` minus the deepest enclosing envelope (or state in the doc that the bound is the resource's own and a caller must leave headroom for the envelope).
+**File:** `packages/core/src/ResourceWire.ts:9,167-169,194-196`, `packages/core/src/DecisionsWire.ts:69-84`
+**Issue:** `walk` refuses at `path.length > MAX_DECODE_DEPTH` counting from the resource itself, and the module comment and the `encodeResourceWire` doc call that "the depth a reader's decode admits". `exceedsJsonDepth` counts from the request root, where a resource sits at depth 3 (`rows[]`, the row, `resource`). A resource nested between 254 and 256 levels encodes on the client and is then refused `TooDeep` by `answerDecisions`. The refusal is graceful, so this is a consistency gap rather than a vulnerability. Spec BEH-QD-881 (`spec/behaviors/19-hydration.md:1888-1891`) documents the offset as a known limit for `AuthSubjectWire` (attributes one level inside the subject) but not for a resource inside a decisions request, and the code comment still states the unqualified claim. Unfixed since iteration 1.
+**Fix:** Bound the walk by `MAX_DECODE_DEPTH` minus the deepest enclosing envelope, or state in the module comment, the doc comment and BEH-QD-881 that the bound is the resource's own and a caller must leave headroom for the envelope (three levels for a decisions row).
 
 ### IN-03: `decodeDecisionsAnswer` accepts a `subjectKey` on a reply row, though remote answers are specified as keyless
 
 **File:** `packages/core/src/DecisionsWire.ts:115-123`, `packages/core/src/ClientDecisionWire.ts:71,87`
-**Issue:** The phase's decision is that remote answers are not covering seeds: the reply carries the evaluated key once, and a waiting remote answer after an invalidation reads `Pending`. `DecisionsAnswer`'s row schema reuses `ClientDecisionWire`, whose arms carry an optional `subjectKey`, so a reply row that carries one decodes into a keyed seed that `outcomeOf(result, current)` would cover. `answerDecisions` never emits one, so this only matters for a forged or cached reply, but the invariant is held by the producer alone and the reading side does not enforce it.
+**Issue:** The phase's decision is that remote answers are not covering seeds: the reply carries the evaluated key once, and a waiting remote answer after an invalidation reads `Pending`. `DecisionsAnswer`'s row schema reuses `ClientDecisionWire`, whose arms carry an optional `subjectKey`, so a reply row that carries one decodes into a keyed seed that `outcomeOf(result, current)` would cover. `answerDecisions` never emits one (`answerOf` builds the seed with no key, `DecisionsWire.ts:188`), so this only matters for a forged or cached reply, but the invariant is held by the producer alone and the reading side does not enforce it. Unfixed since iteration 1.
 **Fix:** Decode answer rows through a keyless arm (omit `subjectKey` from the row schema, or strip it in `decodeDecisionsAnswer`), so the contract holds on both sides of the wire.
+
+### IN-04: A misconfigured keyed deployment is reported as `SubjectMismatch` with a log line that no longer names the cause
+
+**File:** `packages/core/src/DecisionsWire.ts:213-218`, `packages/core/src/SubjectKey.ts:84-90`
+**Issue:** New with the WR-01 fix. `keyedKeyOf` now fails with a typed `InvalidKey` for a non-SHA-256 `Mac.Key`, but `answering` collapses every `keyOf` failure into `refused("SubjectMismatch")` plus one fixed warning ("a decisions request's session subject has no key"). For a deployment whose `Mac.Key` was built with the wrong algorithm, which is a static mistake, every request from every client is refused identically and the only hint in the log is a message that reads like a per-subject problem (an unkeyable attribute). Fail-closed, so not a security defect, but the typed error added to make the algorithm mistake diagnosable never reaches an operator. The `Mac.Key` algorithm is not narrowable in the type (`Mac.hmacSha256` is typed `Algorithm`), so there is no compile-time catch either.
+**Fix:** Keep the reply as is and log the failure's non-sensitive tag, for example `Effect.logWarning("a decisions request's session subject has no key", { reason: session.failure._tag })` (the `KeyRefusal` tags and `CryptoError` carry no subject or key material; for `CryptoError` log `reason._tag`). Alternatively, check `key.algorithm.name` once where `answerDecisions` is constructed and fail loudly at wiring time.
 
 ---
 
