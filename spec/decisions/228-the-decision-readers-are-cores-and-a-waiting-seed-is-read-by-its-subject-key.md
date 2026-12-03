@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-228                                                       |
-> | Revision       | 1.3                                                                |
+> | Revision       | 1.4                                                                |
 > | Effective Date | 2026-12-03                                                         |
 > | Status         | Accepted — amends ADR-QD-017, ADR-QD-028, ADR-QD-039, ADR-QD-093, ADR-QD-217 and ADR-QD-218 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.3 (2026-12-03): the covered re-check landed: SubjectKey.ts, the seed's optional key, outcomeOf's current key, react's held-seed drop (BEH-QD-879, INV-QD-463)<br>1.2 (2026-12-03): the decision readers moved to core's DecisionOutcome.ts, react's pending helpers to SubjectPending.ts, DECISION_READ_BUDGET re-keyed and the fence trigger widened<br>1.1 (2026-12-03): the seed records and the verdict table moved (BEH-QD-878)<br>1.0 (2026-12-03): accepted (CCR-QD-509)                            |
+> | Change History | 1.4 (2026-12-03): the seed's wire form is ClientDecisionWire; ResourceWire and AuthSubjectWire carry a resource and a subject (BEH-QD-880, BEH-QD-881)<br>1.3 (2026-12-03): the covered re-check landed: SubjectKey.ts, the seed's optional key, outcomeOf's current key, react's held-seed drop (BEH-QD-879, INV-QD-463)<br>1.2 (2026-12-03): the decision readers moved to core's DecisionOutcome.ts, react's pending helpers to SubjectPending.ts, DECISION_READ_BUDGET re-keyed and the fence trigger widened<br>1.1 (2026-12-03): the seed records and the verdict table moved (BEH-QD-878)<br>1.0 (2026-12-03): accepted (CCR-QD-509)                            |
 
 ---
 
@@ -69,3 +69,7 @@ The moves land after the rename, in order, and each later revision of this recor
 - ADR-QD-044 and ADR-QD-135, which name the sink type `DecisionOutcome`, keep their text and gain a dated note.
 - A consumer of the sink type changes one import: `DecisionOutcome` becomes `EvaluationOutcome`. The upgrade guide carries the
   one-line migration.
+- The seed's wire form is `ClientDecisionWire` in `@qadi/core` ([BEH-QD-880](../behaviors/19-hydration.md#beh-qd-880-a-seed-crosses-the-wire-by-allow-list-and-is-decoded-only-through-the-untrusted-decoder)):
+  its fields are `DecisionWire`'s by allow-list, its subject key is an optional key of the seed arm, and it is decoded only through
+  `untrustedDecoder`. `ResourceWire` and `AuthSubjectWire` carry a resource and a subject the same way
+  ([BEH-QD-881](../behaviors/19-hydration.md#beh-qd-881-a-resource-and-a-subject-have-one-canonical-bounded-wire-form)).
