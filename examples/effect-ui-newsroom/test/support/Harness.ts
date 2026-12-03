@@ -122,29 +122,43 @@ export const seededPolicies = (served: Served): ReadonlyArray<string> =>
     onSome: (state) => state["~query"]["qadi/Decision"].map(([args]) => args.policy.split("#")[0] ?? ""),
   });
 
-/** Every query entry of a page's state, each as the query's name and the subject key its args name (if it names one). */
+/** Every query entry of a page's state: its args as text, and `[args, state, value, settledAt]` as the server wrote it. */
 const StateEntries = Schema.fromJsonString(
   Schema.Struct({
     "~query": Schema.Record(
       Schema.String,
-      Schema.Array(
-        Schema.Tuple([
-          Schema.fromJsonString(Schema.Struct({ subject: Schema.optionalKey(Schema.String) })),
-          Schema.Unknown,
-          Schema.Unknown,
-          Schema.Unknown,
-        ]),
-      ),
+      Schema.Array(Schema.Tuple([Schema.String, Schema.Unknown, Schema.Unknown, Schema.Unknown])),
     ),
   }),
 );
 
-/** The query entries `served`'s state carries: which query, and the subject key its args name. */
-export const stateEntries = (served: Served): ReadonlyArray<{ readonly query: string; readonly subject: string | undefined }> =>
+/** The one field of an entry's args this harness reads: the subject key it asks about, if it names one. */
+const EntryArgs = Schema.fromJsonString(Schema.Struct({ subject: Schema.optionalKey(Schema.String) }));
+
+/** A query entry of a page's state. */
+export interface StateEntry {
+  readonly query: string;
+  /** The entry's args, as the text that keys it. */
+  readonly args: string;
+  /** The subject key the args name, if they name one. */
+  readonly subject: string | undefined;
+  /** What the entry settled with, as the server wrote it. */
+  readonly value: unknown;
+}
+
+/** The query entries `served`'s state carries, in state order. */
+export const stateEntries = (served: Served): ReadonlyArray<StateEntry> =>
   Option.match(Schema.decodeUnknownOption(StateEntries)(served.stateText), {
     onNone: () => [],
     onSome: (state) =>
-      Object.entries(state["~query"]).flatMap(([query, entries]) => entries.map(([args]) => ({ query, subject: args.subject }))),
+      Object.entries(state["~query"]).flatMap(([query, entries]) =>
+        entries.map(([args, , value]) => ({
+          query,
+          args,
+          subject: Option.getOrUndefined(Schema.decodeUnknownOption(EntryArgs)(args))?.subject,
+          value,
+        })),
+      ),
   });
 
 /** What a page shows in `container`. */

@@ -46,6 +46,8 @@ import { Viewer } from "../ui/Viewer.ts";
 export interface PageRequest {
   readonly subject: AuthSubject;
   readonly url: string;
+  /** The request's headers, so a test can name the request it holds. */
+  readonly headers: HttpServerRequest.HttpServerRequest["headers"];
 }
 
 /** What the page handler is built with. */
@@ -92,7 +94,7 @@ export const pageHandler = (options: PageOptions) =>
     const subject = subjectOf(request.cookies);
     const key = yield* subjectKeyOf(subject, options.key);
     const wire = yield* Effect.fromResult(encodeAuthSubject(subject));
-    if (options.beforeRender !== undefined) yield* options.beforeRender({ subject, url: request.url });
+    if (options.beforeRender !== undefined) yield* options.beforeRender({ subject, url: request.url, headers: request.headers });
     const rendered = yield* EffectHtml.HtmlServer.renderToHtml(App, Router.props(routes)).pipe(
       Effect.provide(environment({ key, subject: Option.some(Redacted.make(wire)) }, request.url, personaOf(request.cookies))),
       Effect.scoped,
