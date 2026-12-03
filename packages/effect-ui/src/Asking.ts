@@ -2,7 +2,8 @@
  * How a component asks a decision: the two entry constructors, `decision` and `decisions`, and the
  * projection that keeps a whole resource out of the query's keys and the page's state.
  *
- * They are the only exports that build a {@link QadiDecision} entry (BEH-QD-892). Each builds its
+ * They are the only exports of the package that build a {@link QadiDecision} entry (BEH-QD-892); both go
+ * through {@link decisionEntry}, which the headless gates use too and which stays out of the barrel. Each builds its
  * `args` from the shared subject alone and carries only the subject's key (never the subject), a
  * policy reference and a projected resource, so two components asking one question share one entry
  * and one fetch. Both set `restore: false`: an entry restored from history would show a decision
@@ -101,28 +102,42 @@ export interface DecisionsEntry<Props, Model> {
 }
 
 /**
- * One decision for the current subject: `queries: { canEdit: decision(catalog.ref("edit"), { resource }) }`.
+ * The one builder of a single decision entry: `decision` and the headless gates go through it and
+ * nothing else builds one (BEH-QD-892).
  *
- * The entry's `args` read the subject's key and nothing else of it; with no subject known yet
- * (`undefined`) they return `undefined`, which disables the entry, so nothing is fetched until
- * the subject is. `resource` builds the projection from the component's props and Model.
+ * `policy` and `resource` are functions of the component's props, Model and reads, so a gate can
+ * take both from its props where `decision` passes a constant reference. The entry's `args` read the
+ * subject's key and nothing else of it; with no subject known yet (`undefined`) they return
+ * `undefined`, which disables the entry, so nothing is fetched until the subject is. Package-private:
+ * out of the barrel.
  */
-export const decision = <Ref extends PolicyRefWire, Props = unknown, Model = unknown>(
-  ref: Ref,
-  options?: { readonly resource?: ($: Asker<Props, Model>) => ProjectedResource<NoInfer<Ref>> | undefined },
+export const decisionEntry = <Props, Model>(
+  policy: ($: Asker<Props, Model>) => PolicyRefWire,
+  resource: (($: Asker<Props, Model>) => ResourceWire | undefined) | undefined,
 ): DecisionEntry<Props, Model> => ({
   query: QadiDecision,
   args: ($) => {
     const state = $.reads.qadiSubject;
     if (state === undefined) return undefined;
-    const resource = options?.resource?.($);
-    return resource === undefined
-      ? { subject: state.key, policy: ref }
-      : { subject: state.key, policy: ref, resource };
+    const projection = resource?.($);
+    return projection === undefined
+      ? { subject: state.key, policy: policy($) }
+      : { subject: state.key, policy: policy($), resource: projection };
   },
   restore: false,
   dropPrevious: true,
 });
+
+/**
+ * One decision for the current subject: `queries: { canEdit: decision(catalog.ref("edit"), { resource }) }`.
+ *
+ * `resource` builds the projection from the component's props and Model. See {@link decisionEntry}
+ * for what the entry's `args` carry.
+ */
+export const decision = <Ref extends PolicyRefWire, Props = unknown, Model = unknown>(
+  ref: Ref,
+  options?: { readonly resource?: ($: Asker<Props, Model>) => ProjectedResource<NoInfer<Ref>> | undefined },
+): DecisionEntry<Props, Model> => decisionEntry(() => ref, options?.resource);
 
 /**
  * One decision per resource for the current subject, as one `queryMany`: `queries: { rows: decisions(ref, { resources }) }`.
