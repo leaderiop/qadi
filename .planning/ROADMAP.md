@@ -539,7 +539,7 @@ Branch `effect-ui`, off `main` at `9c85c380` (v1.14 merged as #174). No push, me
 ### Phases
 
 - [x] **Phase 115: Effect 4.2** - The workspace develops against `effect@4.2.0` with a named `peerUi` catalog, new smoke pins and a green full `pnpm check` (completed 2026-12-03)
-- [ ] **Phase 116: Core** - The decision readers move from `@qadi/react` into core with a covered re-check that never reads a stale or foreign allow, plus policy references, subject keys, resource projection, wire codecs, `decideEach` and the decisions envelope
+- [x] **Phase 116: Core** - The decision readers move from `@qadi/react` into core with a covered re-check that never reads a stale or foreign allow, plus policy references, subject keys, resource projection, wire codecs, `decideEach` and the decisions envelope (completed 2026-12-03)
 - [ ] **Phase 117: HTTP** - `decisionsRoute(catalog)` serves batched decisions evaluated with the session's own subject, with `no-store` on every response
 - [ ] **Phase 118: Binding** - `@qadi/effect-ui`: subject state, the decision query and layer, `decision`/`decisions`, readers, headless `Can`/`Cannot`, re-check and `readPageState`, built spec first
 - [ ] **Phase 119: Example app** - An Effect UI app with server render, the subject cookie, hydration without a flash, a hidden denied action, a guarded route and a 200-row table
@@ -581,7 +581,7 @@ Plans:
   4. Every verdict shape round-trips through its wire codec, decoded only through `untrustedDecoder`. An `undefined` and a `null` resource never share an encoded key, a resource and its JSON round trip encode identically, and a non-finite or non-JSON value gets a typed result, never a throw. A field-classification test fails when a decision-wire field is neither carried nor listed as withheld. `decideEach` returns a per-resource `Result` and never fails the whole call. `answerDecisions` never fails and replies with the evaluated subject key and per-row ids. `DecisionUnavailable` is the 13th `Schema.TaggedError`, with the `SCHEMA_ERROR_BUDGET`, `UNTRUSTED_DECODE_BUDGET`, `SPAN_KEY_LITERAL_BUDGET` and AGENTS.md rows updated in the same change. `@qadi/testing` exports `makeSeededAllow` and `makeSeededDeny` (CWIRE-04, CWIRE-05, CWIRE-06, CWIRE-07, CWIRE-08).
   5. `pnpm check:pr` exits 0, with changesets for core, react (Breaking) and testing, an upgrade-guide section whose before/after fences compile, and overview rows, behaviour docs, invariants and ADRs updated in the same changes (CWIRE-09).
 
-**Plans:** 11/11 plans executed
+**Plans:** 11/11 plans complete
 
 Plans:
 **Wave 1**
@@ -681,7 +681,7 @@ Phases execute in numeric order: 115 → 116 → 117 → 118 → 119
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 115. Effect 4.2 | 2/2 | Complete    | 2026-12-03 |
-| 116. Core | 11/11 | In Progress | - |
+| 116. Core | 11/11 | Complete    | 2026-12-03 |
 | 117. HTTP | 0/TBD | Not started | - |
 | 118. Binding | 0/TBD | Not started | - |
 | 119. Example app | 0/TBD | Not started | - |
