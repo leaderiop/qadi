@@ -54,7 +54,7 @@
 - [x] **EUI-03**: A house-style rule with a planted self-test allows `@qadi/effect-ui` source to import only `effect/<Module>`, `effect/ui` and `effect/ui/testing`, refuses `effect/ui/html*`, `effect/ui/kit*`, internal and deep `effect/ui/<Module>` paths, and refuses any `effect/ui` import in core, http, react and testing.
 - [x] **EUI-04**: Before `decision`/`decisions` are built, five prototypes are run and their outcomes recorded in the spec: one resolver window per page, `decisionAt`'s Pending rule for `queryMany`, a late-mounted gate and the startup re-check's timing against adoption, a `Redacted` in a model against server-render adoption, and Effect's hydrate-decode strictness. The headless invocation is confirmed against the guide.
 - [ ] **EUI-05**: `QadiSubject` is a shared, kept-alive, read-only subject state whose only write is the `SetSubject` command service with redacted args; `subjectInitialValue` and `qadiReads` seed and read it, logged out is core's anonymous subject, and a type pin shows `QadiSubject.set` does not exist.
-- [ ] **EUI-06**: `QadiDecision` and `decisionLayer(catalog, { role, evaluate, disclose? })` with a required role: remote evaluation by default through one grouped request resolver (5 ms window, 100 per batch, string key, every row completed on its own, so a bad row fails only its entry and never becomes a defect); local evaluation opt-in, failing closed without the whole subject; the server role never ships a failure; a subject-key mismatch interrupts and reports without a fetch loop; an unknown policy causes no retry storm.
+- [x] **EUI-06**: `QadiDecision` and `decisionLayer(catalog, { role, evaluate, disclose? })` with a required role: remote evaluation by default through one grouped request resolver (5 ms window, 100 per batch, string key, every row completed on its own, so a bad row fails only its entry and never becomes a defect); local evaluation opt-in, failing closed without the whole subject; the server role never ships a failure; a subject-key mismatch interrupts and reports without a fetch loop; an unknown policy causes no retry storm.
 - [ ] **EUI-07**: `decision` and `decisions` are the only entry constructors: `restore: false`, `dropPrevious: true` where available, args typed to require `reads.qadiSubject` and carrying only the subject key (nothing redacted), pinned by type tests.
 - [ ] **EUI-08**: `gate`, `isAllowed`, `decisionAt`, `visibleOf` and `isVisible` all read through `outcomeOf`. A `gate` table covers every outcome and arm (obligated included); no frame reads `Allowed` after `SetSubject(B)`; a `queryMany` subject switch reads `Pending` on every row; `DECISION_READ_BUDGET` refuses a raw read in the package.
 - [ ] **EUI-09**: Headless `Can` and `Cannot` own their query and hand the result to the parent's view; a type pin shows `Cannot` requires `denied`.
@@ -119,7 +119,7 @@
 | EUI-03 | Phase 118 | Complete |
 | EUI-04 | Phase 118 | Complete |
 | EUI-05 | Phase 118 | Pending |
-| EUI-06 | Phase 118 | Pending |
+| EUI-06 | Phase 118 | Complete |
 | EUI-07 | Phase 118 | Pending |
 | EUI-08 | Phase 118 | Pending |
 | EUI-09 | Phase 118 | Pending |
