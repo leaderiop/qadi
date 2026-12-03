@@ -44,6 +44,10 @@ import * as Schema from "effect/Schema";
 | `import { evaluate } from "./Evaluate.js"` | `import { evaluate } from "./Evaluate.ts"` |
 | `import { Policy } from "./Policy.ts"` (type-only) | `import type { Policy } from "./Policy.ts"` |
 
+`effect/ui` and `effect/ui/testing` are the exception, imported by name: `import { Query, Command, Component, UiAtom } from "effect/ui"`,
+the form the installed guide uses throughout. Every other `effect/*` import stays a namespace import, and §13a states which
+`effect/ui` paths `@qadi/effect-ui` may reach at all.
+
 The namespace rule is for `effect` submodules specifically, not for imports in
 general. Crossing a package boundary inside this monorepo is a named import
 from the dependency's root: `import { guard, CurrentSubject } from "@qadi/core"`
@@ -987,6 +991,34 @@ state-management layer of its own. The rules that keep it that way:
   reaches them. `QuestionsPanel.tsx` makes one `scrollIntoView` call, from a
   ref, to bring a picked row into view.
 - **The gate write side imports nothing from React.** `GateWriter.ts` is the React-free leaf below the atom set and imports nothing from `react`, `react-dom` or `@effect/atom-react` (`react-free-write-side`, ADR-QD-140).
+
+## 13a. Effect UI
+
+**`@qadi/effect-ui` binds Qadi to `effect/ui`; a decision is a query, and a decisions allow is presentation, never enforcement.**
+Enforcement stays `addGuardedRoute` and `guardApi`, which re-evaluate on server-held resources on every request
+(ADR-QD-230, BEH-QD-889 to BEH-QD-897). The section is lettered like §5a and §7a, so no later section renumbers.
+
+- **Imports are a closed set, enforced.** In `packages/effect-ui/src`: `effect/<Module>` outside `effect/ui`, plus exactly `effect/ui`
+  and `effect/ui/testing`, imported by name (§1). Never `effect/ui/html*`, `effect/ui/kit*`, `effect/ui/internal*` or a deep
+  `effect/ui/<Module>` path, and never `runSync`. `packages/{core,http,react,testing}/src` import no `effect/ui*` at all. Tests import
+  the same set, with one allowance: tests in `packages/effect-ui/test/hydration/`, and only there, may import `effect/ui/html` and
+  `effect/ui/html/testing` (the one public way to drive a server-render adoption) and run under a DOM environment. The house-style
+  rule is `effect-ui-imports`.
+- **A decision is asked through `decision` and `decisions`, the only two entry constructors.** `restore: false` on both, no `persist`,
+  no `reactivityKeys` (no `effect/ui` host provides `Reactivity`; `invalidates` is the invalidation path), no `tags`. A hand-written
+  `QadiDecision` entry is outside the binding's guarantees.
+- **A reader makes one read: `outcomeOf`, with the current subject key.** `gate`, `isAllowed`, `decisionAt`, `visibleOf` and
+  `isVisible` take the subject state as their last parameter and never touch an `AsyncResult` field themselves, so
+  `DECISION_READ_BUDGET` has no effect-ui row.
+- **The server role never ships a failure.** It turns every failure into an interrupt, so a failed decision is never stored,
+  dehydrated or serialised. `readPageState` is the only parse of page state and refuses a payload whole.
+- **No `Schema.Redacted` in a Model or a query schema.** The subject's redaction lives in the shared value's schema and
+  `SetSubject`'s arguments only; whether the shared value may keep it depends on the Redacted-in-Model prototype's outcome,
+  recorded in `spec/behaviors/35-effect-ui.md`'s "Prototype outcomes" table.
+- **`Query.Service` and `Command.Service` are Effect UI's own constructors.** §2's `Context.Service` shape does not apply to them,
+  and their layers are top-level constants (§3), never `static layer`.
+- **Never run the suite under `NODE_ENV=production`.** `effect/ui`'s `#ui/dev` condition turns its development checks off, and the
+  suite's refusals depend on them.
 
 ## 14. `@qadi/promise`
 
