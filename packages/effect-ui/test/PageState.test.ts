@@ -180,6 +180,36 @@ describe("readPageState refuses the payload whole", () => {
     }),
   );
 
+  it.effect("decision entries with no server marker beside them are Malformed, so a page cannot opt out of the re-check", () =>
+    Effect.gen(function* () {
+      const state = yield* serverState;
+      const marker = (entry: unknown): string =>
+        textEdited(state, (e) => ({ ...e, "~query": { ...Schema.decodeUnknownSync(Plain)(e["~query"]), "qadi/HydrationMarker": entry } }));
+      const query = Schema.decodeUnknownSync(Plain)(state["~query"]);
+      const shipped = Schema.decodeUnknownSync(Schema.Array(Tuple))(query["qadi/HydrationMarker"]);
+      const [first] = shipped;
+      if (first === undefined) return assert.fail("the page shipped no marker");
+      // The control: the marker as the server wrote it is adopted.
+      assert.strictEqual(outcome(yield* readPageState(marker(shipped))), "Adopt");
+      const { "qadi/HydrationMarker": _marker, ...withoutMarker } = query;
+      assert.strictEqual(outcome(yield* readPageState(textEdited(state, (e) => ({ ...e, "~query": withoutMarker })))), "Malformed:2");
+      assert.strictEqual(outcome(yield* readPageState(marker([[first[0], 0, "client", first[3]]]))), "Malformed:2");
+      assert.strictEqual(outcome(yield* readPageState(marker([]))), "Malformed:2");
+      assert.strictEqual(outcome(yield* readPageState(marker([first, [first[0], 0, "client", first[3]]]))), "Malformed:2");
+      assert.strictEqual(outcome(yield* readPageState(marker("server"))), "Malformed:2");
+    }),
+  );
+
+  it.effect("a marker with no decision entries is adopted whatever it says", () =>
+    Effect.gen(function* () {
+      const state = yield* serverState;
+      const query = Schema.decodeUnknownSync(Plain)(state["~query"]);
+      const { "qadi/Decision": _decisions, ...markerOnly } = query;
+      const asClient = { ...markerOnly, "qadi/HydrationMarker": [["{}", 0, "client", 0]] };
+      assert.strictEqual(outcome(yield* readPageState(textEdited(state, (e) => ({ ...e, "~query": asClient })))), "Adopt");
+    }),
+  );
+
   it.effect("a decision failure entry is Failure", () =>
     Effect.gen(function* () {
       const state = yield* serverState;

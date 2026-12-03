@@ -18,10 +18,14 @@
  * page for one subject under another's cookie adopts nothing already, because the other subject's
  * components ask with the other subject's key.
  *
- * Only the envelope and the `qadi/Decision` entries are checked. `effect/ui` skips what it cannot
- * decode of another query's entries (`HydrationDecodeFailed`) and ignores the whole `~query` for a
- * tuple that is not the dehydrated shape, which costs availability and never safety, so the
- * `qadi/HydrationMarker` entry and every other query's are accepted as they are.
+ * Only the envelope, the `qadi/Decision` entries and, beside them, the `qadi/HydrationMarker` entry
+ * are checked. `effect/ui` skips what it cannot decode of another query's entries
+ * (`HydrationDecodeFailed`) and ignores the whole `~query` for a tuple that is not the dehydrated
+ * shape, which costs availability and never safety, so every other query's entry is accepted as it
+ * is. The marker is checked because `RecheckOnAdoption` re-checks the seeds only when it reads
+ * `"server"`, and a payload that could say anything else would let whoever forged a seed also turn
+ * its re-check off: decision entries without a server marker beside them are `Malformed`. A marker
+ * with no decision entries is accepted whatever it says, because there is no seed for it to protect.
  *
  * No `"use client"`: a server render reads it too.
  */
@@ -54,7 +58,8 @@ const brandPageState = Brand.nominal<PageState>();
  *
  * - `NotJson`: the text is not JSON.
  * - `TooDeep`: it nests deeper than `MAX_DECODE_DEPTH`; nothing recursed into it.
- * - `Malformed`: its envelope is not the renderer's, or a decision entry is not what the server writes.
+ * - `Malformed`: its envelope is not the renderer's, a decision entry is not what the server writes, or
+ *   decision entries come with no `"server"` marker beside them.
  * - `Static`: a `static: true` render, which hydrates with no window and unknown age.
  * - `ForeignSubject`: decision entries name more than one subject key, or a seed names another key than its args.
  * - `Failure`: a decision entry holds a failure, which the server role never ships.
@@ -112,6 +117,9 @@ const Tuples = Schema.Array(Schema.Tuple([Schema.String, Schema.Literals([0, 1])
 /** The query name the decision entries sit under in `~query`; `QadiDecision`'s own. */
 const DECISION_QUERY = "qadi/Decision";
 
+/** The query name the marker `RecheckOnAdoption` reads sits under in `~query`; `HydrationMarker`'s own. */
+const MARKER_QUERY = "qadi/HydrationMarker";
+
 const envelope = untrustedDecoder(Envelope, { unknownKeys: "refuse" });
 const tuples = untrustedDecoder(Tuples, { unknownKeys: "refuse" });
 const args = untrustedDecoder(DecisionArgsSchema, { unknownKeys: "refuse" });
@@ -141,6 +149,15 @@ const fresh = (refusal: PageStateRefusal, entries: number): PageStateReading =>
 const decisionList = (state: typeof Envelope.Type): unknown => {
   const query = state["~query"];
   return query !== undefined && Object.hasOwn(query, DECISION_QUERY) ? query[DECISION_QUERY] : undefined;
+};
+
+/** Whether the state's marker entry is exactly the one the server role writes: one settled tuple answering `"server"`. */
+const markedByServer = (state: typeof Envelope.Type): boolean => {
+  const query = state["~query"];
+  const decoded = tuples.decode(query !== undefined && Object.hasOwn(query, MARKER_QUERY) ? query[MARKER_QUERY] : undefined);
+  if (Result.isFailure(decoded)) return false;
+  const [entry, ...more] = decoded.success;
+  return entry !== undefined && more.length === 0 && entry[1] === 0 && entry[2] === "server";
 };
 
 /** The refusal of a list of decision entries, or the subject key they all name, `undefined` for none. */
@@ -174,7 +191,10 @@ const readingOf = (text: string): PageStateReading => {
   if (state["~static"] === true) return fresh(PageStateRefusal.Static(), entries);
   if (list === undefined) return PageStateReading.Adopt({ state: brandPageState(state) });
   const refusal = refusalOfEntries(list);
-  return refusal === undefined ? PageStateReading.Adopt({ state: brandPageState(state) }) : fresh(refusal, entries);
+  if (refusal !== undefined) return fresh(refusal, entries);
+  // Seeds with no server marker: the payload is not what the server writes, so it is not adopted.
+  if (entries > 0 && !markedByServer(state)) return fresh(PageStateRefusal.Malformed(), entries);
+  return PageStateReading.Adopt({ state: brandPageState(state) });
 };
 
 /**
