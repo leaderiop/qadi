@@ -110,7 +110,8 @@ const heldSeed = (args: DecisionArgs): Effect.Effect<Option.Option<SeededDecisio
  *
  * The client role also reports a re-check of a hydrated seed: it reads the seed the entry holds
  * before evaluating, and once its own answer is in it counts `hydrationRechecksTotal`, and when the
- * verdict differs counts `hydrationMismatchesTotal` and calls `onSeedSuperseded`. What causes the
+ * verdict differs counts `hydrationMismatchesTotal` and calls `onSeedSuperseded`, whose throw is
+ * contained: the entry keeps the decision it evaluated. What causes the
  * re-check is `RecheckOnAdoption`, which the app places (BEH-QD-895).
  */
 export const decisionLayer = <Policies extends Readonly<Record<string, Policy>>, R>(
@@ -140,9 +141,10 @@ export const decisionLayer = <Policies extends Readonly<Record<string, Policy>>,
             yield* Metric.update(hydrationRechecksTotal, 1);
             if (verdictOf(AsyncResult.success(held.value), args.subject) !== verdictOf(AsyncResult.success(seed))) {
               yield* Metric.update(hydrationMismatchesTotal, 1);
-              yield* Effect.sync(() =>
+              // A host's callback that throws must not turn the evaluation it reports into a defect.
+              yield* Effect.try(() =>
                 options.onSeedSuperseded?.({ policy: args.policy, resource: args.resource, seeded: held.value, decided: seed }),
-              );
+              ).pipe(Effect.ignore);
             }
           }
           return server ? keyedFor(seed, args.subject) : seed;

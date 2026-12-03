@@ -136,6 +136,8 @@ interface Run {
   readonly server: typeof Staging.Type;
   readonly client: typeof Staging.Type;
   readonly override?: SeededDecision | undefined;
+  /** Makes the host's `onSeedSuperseded` throw, as a host's logging bug would. */
+  readonly throwing?: boolean | undefined;
   /** Runs after the page adopted and its re-check settled; `send` is the root's. */
   readonly after?: ((send: (message: typeof Message.Type) => void) => Effect.Effect<void>) | undefined;
 }
@@ -163,7 +165,10 @@ const hydrated = (run: Run) =>
       characterData: true,
       subtree: true,
     });
-    const clientEnv = yield* environment("client", disagreeingOn(asked, run.override), (report) => reports.push(report));
+    const clientEnv = yield* environment("client", disagreeingOn(asked, run.override), (report) => {
+      reports.push(report);
+      if (run.throwing === true) throw new Error("the host's callback threw");
+    });
     const rechecks = yield* count(hydrationRechecksTotal);
     const mismatches = yield* count(hydrationMismatchesTotal);
     // The client layer stays built until the re-check has settled: a layer's scope ends with the
@@ -216,6 +221,16 @@ describe("a hydrated page placing RecheckOnAdoption", () => {
       assert.strictEqual(report?.policy, ownDoc);
       assert.isTrue(report !== undefined && permits(report.seeded));
       assert.isTrue(report !== undefined && !permits(report.decided));
+      assert.strictEqual(seen.text, "a:allowedb:deniedc:denied");
+    }),
+  );
+
+  it.live("a callback that throws does not lose the decision it was told about", () =>
+    Effect.gen(function* () {
+      const seen = yield* hydrated({ server: "none", client: "none", override: makeSeededDeny(), throwing: true });
+      // The callback was reached, and the denial it was told about is what the gate shows.
+      assert.strictEqual(seen.reports.length, 1);
+      assert.strictEqual(seen.mismatched, 1);
       assert.strictEqual(seen.text, "a:allowedb:deniedc:denied");
     }),
   );
