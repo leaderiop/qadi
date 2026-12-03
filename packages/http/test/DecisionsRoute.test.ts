@@ -24,12 +24,13 @@ import {
   hasAttribute,
   hasRole,
   makeSubject,
+  MAX_DECODE_DEPTH,
   PortReply,
   portsLayer,
   scriptedPort,
   subjectKeyOf,
 } from "@qadi/core";
-import type { AuthSubject, StandingEvaluationServices } from "@qadi/core";
+import type { AuthSubject, DecisionsRefusal, StandingEvaluationServices } from "@qadi/core";
 import { collectingLogger } from "@qadi/testing";
 import { DECISIONS_MAX_BODY_BYTES, decisionsRoute } from "../src/DecisionsRoute.ts";
 import type { DecisionsRouteOptions } from "../src/DecisionsRoute.ts";
@@ -436,7 +437,7 @@ const utf8Bytes = (text: string) => new TextEncoder().encode(text).byteLength;
 
 describe("the decisions route refuses hostile sizes at its default cap", () => {
   /** Sends `body` as alice, expects `status` and the refusal's `reason`, both headers, no port read and no defect logged. */
-  const expectRefused = (body: string, status: number, reason: string) =>
+  const expectRefused = (body: string, status: number, reason: DecisionsRefusal) =>
     Effect.gen(function* () {
       const store = countingStore();
       const { lines, layer: logger } = collectingLogger();
@@ -475,5 +476,140 @@ describe("the decisions route refuses hostile sizes at its default cap", () => {
       const body = bodyText(yield* keyOf(alice), rowText("r", note));
       assert.isAbove(utf8Bytes(body), DECISIONS_MAX_BODY_BYTES);
       yield* expectRefused(body, 413, "TooLarge");
+    }));
+});
+
+describe("the decisions route's byte cap and its edges", () => {
+  /** Sends `body` as alice through a route with `options`; returns the status, the decoded reply and the headers' check. */
+  const sendAsAlice = (body: string, options?: DecisionsRouteOptions & { readonly key?: undefined }) =>
+    serve(decisionsRoute(catalog, options), subjects, countingStore(), (handler) =>
+      Effect.gen(function* () {
+        const response = yield* post(handler, body, "alice-token");
+        expectNoStore(response);
+        return { status: response.status, text: yield* Effect.promise(() => response.text()) };
+      }),
+    );
+
+  const reasonOf = (text: string) => {
+    const answer = answerIn(text);
+    return answer._tag === "Refused" ? answer.reason : answer._tag;
+  };
+
+  /** A valid one-row body padded with trailing spaces to exactly `bytes` UTF-8 bytes. */
+  const paddedTo = (key: string, bytes: number) => {
+    const body = bodyText(key, rowText("r"));
+    return body + " ".repeat(bytes - utf8Bytes(body));
+  };
+
+  it("defaults the cap to 262 144 bytes", () => {
+    assert.strictEqual(DECISIONS_MAX_BODY_BYTES, 262_144);
+  });
+
+  it.effect("reads a body of exactly 262 144 bytes and refuses one of 262 145", () =>
+    Effect.gen(function* () {
+      const key = yield* keyOf(alice);
+      const atCap = paddedTo(key, DECISIONS_MAX_BODY_BYTES);
+      const pastCap = paddedTo(key, DECISIONS_MAX_BODY_BYTES + 1);
+      assert.strictEqual(utf8Bytes(atCap), 262_144);
+      assert.strictEqual(utf8Bytes(pastCap), 262_145);
+      const read = yield* sendAsAlice(atCap);
+      assert.strictEqual(read.status, 200);
+      const answer = answerIn(read.text);
+      assert.strictEqual(answer._tag, "Answered");
+      assert.deepStrictEqual(
+        answer._tag === "Answered" ? answer.rows.map((row) => row.id) : undefined,
+        ["r"],
+      );
+      const refused = yield* sendAsAlice(pastCap);
+      assert.strictEqual(refused.status, 413);
+      assert.strictEqual(reasonOf(refused.text), "TooLarge");
+    }));
+
+  it.effect("answers 100 rows in request order and refuses 101", () =>
+    Effect.gen(function* () {
+      const key = yield* keyOf(alice);
+      const answered = yield* sendAsAlice(bodyText(key, rowsText(100)));
+      assert.strictEqual(answered.status, 200);
+      const answer = answerIn(answered.text);
+      assert.deepStrictEqual(
+        answer._tag === "Answered" ? answer.rows.map((row) => row.id) : undefined,
+        Array.from({ length: 100 }, (_, index) => `r${index}`),
+      );
+      const refused = yield* sendAsAlice(bodyText(key, rowsText(101)));
+      assert.strictEqual(refused.status, 413);
+      assert.strictEqual(reasonOf(refused.text), "TooManyRows");
+    }));
+
+  it.effect("applies the byte cap before the row count: 101 rows under a 512-byte cap are TooLarge", () =>
+    Effect.gen(function* () {
+      const body = bodyText(yield* keyOf(alice), rowsText(101));
+      assert.isAbove(utf8Bytes(body), 512);
+      const refused = yield* sendAsAlice(body, { maxBodyBytes: 512 });
+      assert.strictEqual(refused.status, 413);
+      assert.strictEqual(reasonOf(refused.text), "TooLarge");
+    }));
+
+  it.effect("applies the depth guard before the row count: 101 rows with one nested past the guard are TooDeep", () =>
+    Effect.gen(function* () {
+      assert.isAbove(300, MAX_DECODE_DEPTH);
+      const rows = [rowText("r0", deepText(300)), ...Array.from({ length: 100 }, (_, index) => rowText(`r${index + 1}`))];
+      const refused = yield* sendAsAlice(bodyText(yield* keyOf(alice), rows.join(",")));
+      assert.strictEqual(refused.status, 400);
+      assert.strictEqual(reasonOf(refused.text), "TooDeep");
+    }));
+
+  it.effect("answers an empty batch with no rows, and refuses an empty body as Malformed", () =>
+    Effect.gen(function* () {
+      const key = yield* keyOf(alice);
+      const empty = yield* sendAsAlice(bodyText(key, ""));
+      assert.strictEqual(empty.status, 200);
+      const answer = answerIn(empty.text);
+      assert.strictEqual(answer._tag, "Answered");
+      assert.deepStrictEqual(answer._tag === "Answered" ? answer.rows : undefined, []);
+      const noBody = yield* sendAsAlice("");
+      assert.strictEqual(noBody.status, 400);
+      assert.strictEqual(reasonOf(noBody.text), "Malformed");
+    }));
+
+  it.effect("counts the cap in UTF-8 bytes, not in characters", () =>
+    Effect.gen(function* () {
+      const key = yield* keyOf(alice);
+      const withNote = (note: string) => bodyText(key, rowText("r", JSON.stringify({ note })));
+      const accented = withNote("é".repeat(64));
+      const plain = withNote("e".repeat(64));
+      const cap = utf8Bytes(accented) - 1;
+      // Few enough characters for the cap, too many bytes: only a byte count refuses it.
+      assert.isAtMost(accented.length, cap);
+      assert.isAbove(utf8Bytes(accented), cap);
+      const refused = yield* sendAsAlice(accented, { maxBodyBytes: cap });
+      assert.strictEqual(refused.status, 413);
+      assert.strictEqual(reasonOf(refused.text), "TooLarge");
+      assert.isAtMost(utf8Bytes(plain), cap);
+      assert.strictEqual((yield* sendAsAlice(plain, { maxBodyBytes: cap })).status, 200);
+    }));
+
+  it("throws at wiring time for a fractional or a negative cap, before any layer is built", () => {
+    assert.throws(() => decisionsRoute(catalog, { maxBodyBytes: 1.5 }));
+    assert.throws(() => decisionsRoute(catalog, { maxBodyBytes: -1 }));
+  });
+
+  it.effect("reads the cap and one byte more sent together through one handler, each by its own size", () =>
+    Effect.gen(function* () {
+      const key = yield* keyOf(alice);
+      yield* serve(decisionsRoute(catalog), subjects, countingStore(), (handler) =>
+        Effect.gen(function* () {
+          const responses = yield* Effect.promise(() =>
+            Promise.all([
+              send(handler, paddedTo(key, DECISIONS_MAX_BODY_BYTES + 1), "alice-token"),
+              send(handler, paddedTo(key, DECISIONS_MAX_BODY_BYTES), "alice-token"),
+            ]),
+          );
+          responses.forEach(expectNoStore);
+          assert.deepStrictEqual(
+            responses.map((response) => response.status),
+            [413, 200],
+          );
+        }),
+      );
     }));
 });
