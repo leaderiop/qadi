@@ -2620,18 +2620,53 @@ for (const file of sources) {
 // `import type { X } from "effect/Y"` stays exempt for the same reason as
 // before: "type " between `import` and `{` means `\s+\{` never matches right
 // after `import`.
+//
+// One more exemption, exactly two specifiers: a file under `packages/effect-ui/` may import
+// `effect/ui` and `effect/ui/testing` by name (D-07, AGENTS.md section 1, BEH-QD-889), the form
+// the installed guide uses. Anything else there, and either specifier anywhere else, is still
+// refused. Five planted self-tests keep both edges honest.
 // ---------------------------------------------------------------------------
 
-const NAMED_EFFECT_SUBMODULE_IMPORT = /^[ \t]*import\s+\{[^}]*\}\s+from\s+["']effect\/[^"']+["']/gm;
+const NAMED_EFFECT_SUBMODULE_IMPORT = /^[ \t]*import\s+\{[^}]*\}\s+from\s+["'](effect\/[^"']+)["']/gm;
+
+// The one exemption (D-07, AGENTS.md section 1, BEH-QD-889): `@qadi/effect-ui` imports `effect/ui` and
+// `effect/ui/testing`, and only those two specifiers, by name, as the installed guide does. Nothing
+// else is exempt: not `effect/ui/<anything>`, not a named `effect/<Module>` import in the same package,
+// and not either specifier in a sibling package, which `effect-ui-imports` refuses outright anyway.
+const NAMED_EFFECT_UI_SPECIFIERS = new Set(["effect/ui", "effect/ui/testing"]);
+
+/** The named `effect/*` imports of `text` this rule refuses, for a file at repo-relative path `rel`. */
+const namedEffectSubmoduleImportRefusals = (rel, text) =>
+  [...text.matchAll(NAMED_EFFECT_SUBMODULE_IMPORT)].filter(
+    (m) => !(rel.startsWith("packages/effect-ui/") && NAMED_EFFECT_UI_SPECIFIERS.has(m[1])),
+  );
 
 for (const file of sources) {
   const rel = relative(ROOT, file);
   const content = readFileSync(file, "utf8");
-  for (const m of content.matchAll(NAMED_EFFECT_SUBMODULE_IMPORT)) {
+  for (const m of namedEffectSubmoduleImportRefusals(rel, content)) {
     failures += 1;
     console.error(
       `${rel}  [no-named-effect-submodule-import] Namespace-import effect ` +
         `submodules: import * as X from "effect/X".\n    ${m[0].replace(/\s+/g, " ")}`,
+    );
+  }
+}
+
+// Planted self-test: the exemption is exactly the two specifiers in effect-ui, and the rule still bites elsewhere.
+for (const plant of [
+  { what: "a named `effect/ui` import in effect-ui", rel: "packages/effect-ui/src/P.ts", text: 'import { Query } from "effect/ui";\n', refused: false },
+  { what: "a named `effect/ui/testing` import in effect-ui", rel: "packages/effect-ui/test/P.ts", text: 'import { TestQuery } from "effect/ui/testing";\n', refused: false },
+  { what: "a named `effect/Effect` import in effect-ui", rel: "packages/effect-ui/src/P.ts", text: 'import { Effect } from "effect/Effect";\n', refused: true },
+  { what: "a named `effect/ui/Query` import in effect-ui", rel: "packages/effect-ui/src/P.ts", text: 'import { Query } from "effect/ui/Query";\n', refused: true },
+  { what: "a named `effect/ui` import in packages/react/src", rel: "packages/react/src/P.ts", text: 'import { Query } from "effect/ui";\n', refused: true },
+]) {
+  const refused = namedEffectSubmoduleImportRefusals(plant.rel, plant.text).length > 0;
+  if (refused !== plant.refused) {
+    failures += 1;
+    console.error(
+      `${JSON.stringify(plant.text)}  [no-named-effect-submodule-import-self-test] the rule ` +
+        `${plant.refused ? "did not refuse" : "refused"} ${plant.what}.`,
     );
   }
 }

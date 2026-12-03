@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-35                                    |
-> | Revision       | 1.3                                            |
+> | Revision       | 1.4                                            |
 > | Effective Date | 2026-12-03                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.3 (2026-12-03): BEH-QD-889 and BEH-QD-890 name the scaffold's tests: surface.test.ts, Subject.test.ts and the package-install consumer (CCR-QD-511)<br>1.2 (2026-12-03): BEH-QD-889 names the house-style rules that pin it (CCR-QD-511)<br>1.1 (2026-12-03): ADR-QD-230 and ADR-QD-231 linked; the Pending rule's prototype row leads with a word (CCR-QD-511)<br>1.0 (2026-12-03): the Effect UI binding specified before it is built (ADR-QD-230, ADR-QD-231, CCR-QD-511) |
+> | Change History | 1.4 (2026-12-03): BEH-QD-889's pinned-by text names the one named-import exemption of the namespace-import rule and its self-test plants<br>1.3 (2026-12-03): BEH-QD-889 and BEH-QD-890 name the scaffold's tests: surface.test.ts, Subject.test.ts and the package-install consumer (CCR-QD-511)<br>1.2 (2026-12-03): BEH-QD-889 names the house-style rules that pin it (CCR-QD-511)<br>1.1 (2026-12-03): ADR-QD-230 and ADR-QD-231 linked; the Pending rule's prototype row leads with a word (CCR-QD-511)<br>1.0 (2026-12-03): the Effect UI binding specified before it is built (ADR-QD-230, ADR-QD-231, CCR-QD-511) |
 
 _Previous: [34 — Remote Ports](./34-remote-ports.md)_
 
@@ -81,6 +81,12 @@ react and testing `src`; the accepted ones include `effect/ui`, `effect/ui/testi
 second rule, `effect-ui-no-run-sync` and its `[effect-ui-no-run-sync-self-test]` plants; the engine's existing `under`
 prefix form scopes it to `packages/effect-ui/src/`, so the engine itself is unchanged
 ([ADR-QD-230](../decisions/230-the-effect-ui-binding-asks-for-decisions-as-queries.md)).
+The named import of `effect/ui` and `effect/ui/testing` is the one exemption in `scripts/check-house-style.mjs`'s
+`no-named-effect-submodule-import` rule (`namedEffectSubmoduleImportRefusals`): it skips a match only when the file is under
+`packages/effect-ui/` and the specifier is exactly one of those two, and its `[no-named-effect-submodule-import-self-test]`
+plants run on every pass: a named `effect/ui` and `effect/ui/testing` import in effect-ui are accepted; a named
+`effect/Effect` import and a named `effect/ui/Query` import in effect-ui, and a named `effect/ui` import in
+`packages/react/src`, are refused.
 The package scaffold is pinned by `packages/effect-ui/test/surface.test.ts` (the root's value list), by the package-install
 gate's consumer in `scripts/check-package-install.mjs`, which imports `SubjectState` from the packed `@qadi/effect-ui` and
 calls `Schema.is` on `undefined`, and by the `named-barrel` rule, which lists `packages/effect-ui/src/index.ts` in
