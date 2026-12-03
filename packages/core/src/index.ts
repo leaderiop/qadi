@@ -496,6 +496,7 @@ export {
   assert,
   check,
   decide,
+  decideEach,
   enforce,
   enforceLoaded,
   enforceProjected,
@@ -507,6 +508,7 @@ export {
   guard,
 } from "./Qadi.ts";
 export type {
+  DecideEachOptions,
   EnforceOptions,
   HandoverOptions,
   ObligationDischarge,

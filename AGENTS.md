@@ -498,7 +498,7 @@ and a new row is a reviewed edit to both together.
 | Test file | Span-key literals | Why |
 | --------- | ----------------- | --- |
 | `packages/core/test/Evaluate.test.ts` | 12 | The port-span golden: it pins the shared subject id key of the port spans |
-| `packages/core/test/EvaluationSpan.contract.test.ts` | 96 | The tracer-facing golden: it writes every key literally on purpose |
+| `packages/core/test/EvaluationSpan.contract.test.ts` | 99 | The tracer-facing golden: it writes every key literally on purpose |
 | `packages/core/test/PortAccess.test.ts` | 3 | The port-span golden for the attribute read: the shared subject id key |
 | `packages/core/test/PortServe.test.ts` | 5 | The port-span golden for a served port: the shared subject id key |
 | `packages/core/test/PortSpan.test.ts` | 9 | The port-span golden for the span struct: the shared subject id key |

@@ -171,6 +171,7 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "customPredicateRetrying",
   "customPredicateTimingOut",
   "decide",
+  "decideEach",
   "decideSubject",
   "decideSubjects",
   "decideSubjectsStream",

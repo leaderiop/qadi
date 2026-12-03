@@ -3240,7 +3240,7 @@ const SPAN_KEY_LITERAL_BUDGET = {
   // The port-span golden: it pins the shared subject id key of the port spans.
   "packages/core/test/Evaluate.test.ts": 12,
   // The tracer-facing golden: it writes every key literally on purpose.
-  "packages/core/test/EvaluationSpan.contract.test.ts": 96,
+  "packages/core/test/EvaluationSpan.contract.test.ts": 99,
   // The port-span golden for the attribute read: the shared subject id key.
   "packages/core/test/PortAccess.test.ts": 3,
   // The port-span golden for a served port: the shared subject id key.
