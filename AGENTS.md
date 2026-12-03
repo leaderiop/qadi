@@ -804,8 +804,9 @@ are only partly public names its exports per module (`export { … } from`, `exp
 type { … } from`): at most one value group and then at most one type group per
 module, no inline `type` inside a value group, the groups in module-path order and
 the names inside each group in name order, both case-sensitive ASCII, and nothing
-else in the file. `@qadi/core`, `@qadi/react`, `@qadi/audit` and `@qadi/devtools`
-(its two barrels) are those (ARCH-40, ADR-QD-047, ADR-QD-204). The `named-barrel`
+else in the file. `@qadi/core`, `@qadi/react`, `@qadi/audit`, `@qadi/effect-ui` and
+`@qadi/devtools` (its two barrels) are those (ARCH-40, ADR-QD-047, ADR-QD-204,
+ADR-QD-230). The `named-barrel`
 house-style rule reads each through TypeScript's parse and refuses there an `export
 *`, any statement that is not such a group (a declaration, an import, an `export { …
 }` with no `from`), a group whose module is outside the package's own `src/`, a
@@ -819,8 +820,8 @@ of `@qadi/promise` and the two predicate packages are their implementation, not 
 barrel. Adding a public name is a line in the package root (a barrel line, or the
 export itself where the root is the implementation) and a row in `spec/overview.md`,
 which gate 13 (`check-api-surface.mjs`) reads. A value name is a third edit in the
-four packages that have a `test/surface.test.ts` (`@qadi/audit`, `@qadi/core`,
-`@qadi/devtools`, `@qadi/react`): a line in its value list, which catches a value
+five packages that have a `test/surface.test.ts` (`@qadi/audit`, `@qadi/core`,
+`@qadi/devtools`, `@qadi/effect-ui`, `@qadi/react`): a line in its value list, which catches a value
 turned type-only. A type name has no line there, because a type is not a runtime
 key; it gets a line in a type pin only where one names the package's types
 (`@qadi/devtools`' `test/surface.tst.ts`). Shared scaffolding stays **out** of
@@ -1116,8 +1117,8 @@ which a consumer cannot reach.
 **`pnpm publish`, never `npm publish`.** Dependencies use pnpm's workspace-time
 protocols — `"effect": "catalog:"` in `devDependencies` and `"effect": "catalog:peer"` in
 `peerDependencies` (a range, never a pin: it expands verbatim at pack time), and `"@qadi/core": "workspace:^"`
-in every public package that depends on it (currently eight: `@qadi/http`,
-`promise`, `react`, `devtools`, `audit`, `testing`, `predicate-sql` and
+in every public package that depends on it (currently nine: `@qadi/http`,
+`promise`, `react`, `effect-ui`, `devtools`, `audit`, `testing`, `predicate-sql` and
 `predicate-prisma` — check each package's `package.json` for the current set
 rather than trusting this count to stay in sync). `workspace:^` publishes a
 caret range rather than `workspace:*`'s exact pin, so a consumer's own

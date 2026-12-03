@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-35                                    |
-> | Revision       | 1.2                                            |
+> | Revision       | 1.3                                            |
 > | Effective Date | 2026-12-03                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.2 (2026-12-03): BEH-QD-889 names the house-style rules that pin it (CCR-QD-511)<br>1.1 (2026-12-03): ADR-QD-230 and ADR-QD-231 linked; the Pending rule's prototype row leads with a word (CCR-QD-511)<br>1.0 (2026-12-03): the Effect UI binding specified before it is built (ADR-QD-230, ADR-QD-231, CCR-QD-511) |
+> | Change History | 1.3 (2026-12-03): BEH-QD-889 and BEH-QD-890 name the scaffold's tests: surface.test.ts, Subject.test.ts and the package-install consumer (CCR-QD-511)<br>1.2 (2026-12-03): BEH-QD-889 names the house-style rules that pin it (CCR-QD-511)<br>1.1 (2026-12-03): ADR-QD-230 and ADR-QD-231 linked; the Pending rule's prototype row leads with a word (CCR-QD-511)<br>1.0 (2026-12-03): the Effect UI binding specified before it is built (ADR-QD-230, ADR-QD-231, CCR-QD-511) |
 
 _Previous: [34 — Remote Ports](./34-remote-ports.md)_
 
@@ -81,6 +81,10 @@ react and testing `src`; the accepted ones include `effect/ui`, `effect/ui/testi
 second rule, `effect-ui-no-run-sync` and its `[effect-ui-no-run-sync-self-test]` plants; the engine's existing `under`
 prefix form scopes it to `packages/effect-ui/src/`, so the engine itself is unchanged
 ([ADR-QD-230](../decisions/230-the-effect-ui-binding-asks-for-decisions-as-queries.md)).
+The package scaffold is pinned by `packages/effect-ui/test/surface.test.ts` (the root's value list), by the package-install
+gate's consumer in `scripts/check-package-install.mjs`, which imports `SubjectState` from the packed `@qadi/effect-ui` and
+calls `Schema.is` on `undefined`, and by the `named-barrel` rule, which lists `packages/effect-ui/src/index.ts` in
+`NAMED_BARRELS`.
 
 ## BEH-QD-890: The subject is one shared, read-only state, written only by `SetSubject`
 
@@ -118,6 +122,9 @@ REQUIREMENT: `subjectInitialValue(state)` MUST return the pair an application ha
              for the state is `@qadi/testing`'s `subjectState`, which returns a `SubjectState` value
              built from core's types only.
 ```
+
+The schema `SubjectState` is pinned by `packages/effect-ui/test/Subject.test.ts`: it accepts `undefined` (the subject
+not yet known) and refuses a key that is not a `SubjectKey`.
 
 ## BEH-QD-891: A decision is one query served by one layer, and an allow it answers is a seed
 
