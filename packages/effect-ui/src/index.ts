@@ -18,6 +18,6 @@ export { QadiDecision } from "./DecisionQuery.ts";
 export type { DecisionArgs } from "./DecisionQuery.ts";
 export { localEvaluation, remoteEvaluation } from "./Evaluation.ts";
 export type { DecisionEvaluation } from "./Evaluation.ts";
-export { gate, isAllowed, isVisible, visibleOf } from "./Reading.ts";
+export { decisionAt, gate, isAllowed, isVisible, visibleOf } from "./Reading.ts";
 export type { DeniedOutcome, GateArms } from "./Reading.ts";
 export { QadiSubject, SetSubject, SubjectState, qadiReads, subjectInitialValue } from "./Subject.ts";

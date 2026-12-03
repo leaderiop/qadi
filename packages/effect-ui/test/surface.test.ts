@@ -20,6 +20,7 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "SetSubject",
   "SubjectState",
   "decision",
+  "decisionAt",
   "decisionLayer",
   "decisions",
   "gate",

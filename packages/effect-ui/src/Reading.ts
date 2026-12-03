@@ -1,6 +1,6 @@
 /**
  * The readers a view uses to turn a decision result into what it renders: {@link gate},
- * {@link isAllowed}, {@link visibleOf} and {@link isVisible}.
+ * {@link isAllowed}, {@link visibleOf}, {@link isVisible} and, for a list's rows, {@link decisionAt}.
  *
  * Every reader is pure and reads a result through core's `outcomeOf` with the current subject's
  * key and no other way (ADR-QD-228, INV-QD-463, BEH-QD-893), so the rule "a decision being
@@ -20,8 +20,12 @@
  */
 import type * as Cause from "effect/Cause";
 import * as Match from "effect/Match";
+import * as Option from "effect/Option";
+import type { Component } from "effect/ui";
 import { DecisionOutcome, bindingObligations, outcomeOf } from "@qadi/core";
-import type { Allow, DecisionResult, DecisionUnavailable, SeededAllow } from "@qadi/core";
+import type { Allow, DecisionResult, DecisionUnavailable, PolicyRefWire, SeededAllow } from "@qadi/core";
+import type { ProjectedResource } from "./Asking.ts";
+import type { QadiDecision } from "./DecisionQuery.ts";
 import type { SubjectState } from "./Subject.ts";
 
 /**
@@ -156,3 +160,27 @@ export const isVisible = (
     Denied: () => false,
     Allowed: ({ decision }) => decision.visibleFields === undefined || decision.visibleFields.includes(field),
   });
+
+/**
+ * What one row of a `decisions(ref, { resources })` list reads as: the decision asked for `row`
+ * under `ref` for the current subject.
+ *
+ * The row's arguments are recomputed from the subject state, `ref` and `row` (the shape
+ * `decisions` builds), and the entry is found by those arguments, never by its position, so the
+ * order the resources were given in does not matter. An entry the list does not hold, which is
+ * every key of the last subject after a switch and any row not asked, reads `Pending`, as does an
+ * `Initial` one (core's `outcomeOf` reads a first ask as `Pending`); any other entry is read
+ * through `outcomeOf` with the subject's key. An `undefined` subject state reads `Pending`.
+ */
+export const decisionAt = <Ref extends PolicyRefWire>(
+  results: Component.KeyedResults<typeof QadiDecision>,
+  ref: Ref,
+  row: ProjectedResource<NoInfer<Ref>>,
+  subject: SubjectState,
+): DecisionOutcome<DecisionUnavailable> =>
+  subject === undefined
+    ? DecisionOutcome.Pending()
+    : Option.match(results.get({ subject: subject.key, policy: ref, resource: row }), {
+        onNone: () => DecisionOutcome.Pending(),
+        onSome: (entry) => read(entry.result, subject),
+      });
