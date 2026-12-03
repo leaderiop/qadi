@@ -567,6 +567,7 @@ an API.
 | `packages/core/test/PortSpan.tst.ts` | 4 | 0 | `spanStruct`: plain return |
 | `packages/core/test/Ports.tst.ts` | 1 | 0 | `portsLayer`: plain return |
 | `packages/core/test/Qadi.tst.ts` | 4 | 0 | `enforceLoaded`, `enforceProjected`, `enforceProjectedLoaded`, `guard`: plain return |
+| `packages/core/test/SeededDecision.tst.ts` | 1 | 0 | `isAllowed` rejects a `ClientDecision`: plain return |
 | `packages/core/test/UntrustedDecode.tst.ts` | 9 | 0 | `untrustedDecoder`: plain return |
 | `packages/core/test/WalkEnvironment.tst.ts` | 2 | 0 | `admit`: plain return |
 | `packages/devtools/test/model/Diagnostics.tst.ts` | 3 | 0 | `runDiagnostics` returns an `Effect`: refused through `Params<…>` |
@@ -579,7 +580,6 @@ an API.
 | `packages/http/test/RequirePermission.tst.ts` | 3 | 0 | `requiresPermission`, `annotate`: plain return |
 | `packages/promise/test/Facade.tst.ts` | 5 | 0 | The facade's methods return a `Promise`: plain return |
 | `packages/react/test/DevtoolsFeed.tst.ts` | 3 | 0 | `useDevtoolsFeed`: plain return |
-| `packages/react/test/Hydration.tst.ts` | 1 | 0 | `isAllowed`: plain return |
 
 Two more checks hold the rule. `[not-callable-control]` requires every negative
 pin to have a positive pin in its file with the same form, the same kind

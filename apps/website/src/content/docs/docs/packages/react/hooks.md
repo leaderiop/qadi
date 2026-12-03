@@ -165,8 +165,8 @@ seed stands in; the seed carries a reason and a trace only if the server
 disclosed them, so narrow with `isSeeded` before reading either.
 
 ```tsx
-import { Can, isSeeded } from "@qadi/react";
-import { hasPermission, permission } from "@qadi/core";
+import { Can } from "@qadi/react";
+import { hasPermission, isSeeded, permission } from "@qadi/core";
 
 const canPublish = hasPermission(permission("article", "publish"));
 const Spinner = () => <span>Loading…</span>;

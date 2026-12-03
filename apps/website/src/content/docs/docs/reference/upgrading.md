@@ -729,8 +729,7 @@ export const fieldsOf = (seed: SeededAllow): { readonly visibleFields: VisibleFi
 After:
 
 ```typescript
-import type { VisibleFields } from "@qadi/core";
-import type { SeededAllow } from "@qadi/react";
+import type { SeededAllow, VisibleFields } from "@qadi/core";
 
 export const fieldsOf = (seed: SeededAllow): { readonly visibleFields: VisibleFields } => ({
   visibleFields: seed.visibleFields,

@@ -1009,6 +1009,7 @@ const NOT_CALLABLE_PIN_BUDGET = {
   "packages/core/test/PortSpan.tst.ts": { callable: 4, constructable: 0 },
   "packages/core/test/Ports.tst.ts": { callable: 1, constructable: 0 },
   "packages/core/test/Qadi.tst.ts": { callable: 4, constructable: 0 },
+  "packages/core/test/SeededDecision.tst.ts": { callable: 1, constructable: 0 },
   "packages/core/test/UntrustedDecode.tst.ts": { callable: 9, constructable: 0 },
   "packages/core/test/WalkEnvironment.tst.ts": { callable: 2, constructable: 0 },
   "packages/devtools/test/model/Diagnostics.tst.ts": { callable: 3, constructable: 0 },
@@ -1021,7 +1022,6 @@ const NOT_CALLABLE_PIN_BUDGET = {
   "packages/http/test/RequirePermission.tst.ts": { callable: 3, constructable: 0 },
   "packages/promise/test/Facade.tst.ts": { callable: 5, constructable: 0 },
   "packages/react/test/DevtoolsFeed.tst.ts": { callable: 3, constructable: 0 },
-  "packages/react/test/Hydration.tst.ts": { callable: 1, constructable: 0 },
 };
 
 /** A negative pin in code with comments and strings blanked: global, so two on a line count two. */

@@ -334,8 +334,8 @@ change: it returns the registry's subject, the one decisions are computed for.
 For interfaces that would rather not write pending branches by hand.
 
 ```tsx
-import { permits, useDecisionSuspense } from "@qadi/react";
-import { hasPermission, permission } from "@qadi/core";
+import { useDecisionSuspense } from "@qadi/react";
+import { hasPermission, permission, permits } from "@qadi/core";
 import { Suspense } from "react";
 
 const canReadDoc = hasPermission(permission("doc", "read"));
@@ -407,8 +407,8 @@ Two levels, and most tests want the first.
 graph. Proving them needs a registry, not a DOM.
 
 ```typescript
-import { EvaluationServicesNone, hasRole, makeSubject } from "@qadi/core";
-import { makeQadiAtoms, permits } from "@qadi/react";
+import { EvaluationServicesNone, hasRole, makeSubject, permits } from "@qadi/core";
+import { makeQadiAtoms } from "@qadi/react";
 import * as Effect from "effect/Effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 
