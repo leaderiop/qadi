@@ -474,7 +474,7 @@ describe("answerDecisions with a keyed subject key", () => {
 });
 
 describe("decodeDecisionsAnswer", () => {
-  const reasons = ["TooDeep", "Malformed", "TooManyRows", "DuplicateId", "SubjectMismatch"] as const;
+  const reasons = ["TooDeep", "Malformed", "TooManyRows", "DuplicateId", "SubjectMismatch", "TooLarge"] as const;
 
   it.effect("reads back each refusal reason", () =>
     Effect.sync(() => {

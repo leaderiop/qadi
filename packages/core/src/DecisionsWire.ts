@@ -20,7 +20,8 @@
  * (`SubjectMismatch`). The evaluated subject is `CurrentSubject`, never a subject read from
  * the body. Only then is a row resolved (`DecisionUnavailable("UnknownPolicy")` for a ref the
  * catalog refuses, with no evaluation) and evaluated (`DecisionUnavailable("Evaluation")` for
- * a row whose evaluation failed).
+ * a row whose evaluation failed). A transport refuses a body over its byte cap as `TooLarge`
+ * before the body reaches {@link answerDecisions}.
  *
  * A reply row is a keyless seed with its trace withheld, and the session key travels once
  * beside the rows. An allow here is presentation: what a UI shows. Enforcement stays
@@ -94,6 +95,8 @@ export type DecisionsRequest = typeof DecisionsRequest.Type;
  * - `TooManyRows`: more than {@link DECISIONS_MAX_ROWS} rows.
  * - `DuplicateId`: two rows share an id.
  * - `SubjectMismatch`: the request names a subject key other than the session's.
+ * - `TooLarge`: the body was over a transport's byte cap and was refused before it was parsed;
+ *   a route answers it, {@link answerDecisions} never does, because it takes a value already parsed.
  */
 export const DecisionsRefusal = Schema.Literals([
   "TooDeep",
@@ -101,6 +104,7 @@ export const DecisionsRefusal = Schema.Literals([
   "TooManyRows",
   "DuplicateId",
   "SubjectMismatch",
+  "TooLarge",
 ]);
 export type DecisionsRefusal = typeof DecisionsRefusal.Type;
 

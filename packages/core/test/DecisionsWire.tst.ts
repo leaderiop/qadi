@@ -37,6 +37,8 @@ test("a keyed options value held in a variable is still the keyed call", () => {
   expect<Effect.Services<ReturnType<typeof heldKeyed>>>().type.toBe<EvaluationServices | Mac.Mac>();
 });
 
-test("the refusal union is exactly the five reasons", () => {
-  expect<DecisionsRefusal>().type.toBe<"TooDeep" | "Malformed" | "TooManyRows" | "DuplicateId" | "SubjectMismatch">();
+test("the refusal union is exactly the six reasons", () => {
+  expect<DecisionsRefusal>().type.toBe<
+    "TooDeep" | "Malformed" | "TooManyRows" | "DuplicateId" | "SubjectMismatch" | "TooLarge"
+  >();
 });
