@@ -28,6 +28,7 @@ import * as Cookies from "effect/http/Cookies";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -104,6 +105,8 @@ export interface Hydrated {
 
 /** What `after` is handed while the client's layer is still alive. */
 export interface Handle {
+  /** The first element matching `selector` as the page has it now, or `null`. */
+  readonly element: (selector: string) => Effect.Effect<Element | null>;
   /** Clicks the first element matching `selector`, then lets the client settle. */
   readonly click: (selector: string) => Effect.Effect<void>;
   /** Lets the client settle. */
@@ -224,6 +227,10 @@ export const makeHarness = (options: AppOptions = {}) =>
     const jar = new Map<string, string>();
     const seen: Array<DecideCall> = [];
     let failing = false;
+    /** The status every publish request is answered with instead of the route's own, or `undefined` for the route's. */
+    let publishFault: number | undefined;
+    /** While set, a publish request waits for it before it is sent. */
+    let publishGate: Deferred.Deferred<void> | undefined;
     /** The rows of every decisions call the app has answered, so the client can be waited for. */
     let answeredRows = 0;
     /** The decisions calls the app has been sent and not yet answered. */
@@ -273,6 +280,10 @@ export const makeHarness = (options: AppOptions = {}) =>
             inFlight--;
             answeredRows += rows;
             return answer;
+          }
+          if (new URL(request.url).pathname.endsWith("/publish")) {
+            if (publishGate !== undefined) yield* Deferred.await(publishGate);
+            if (publishFault !== undefined) return new Response(null, { status: publishFault });
           }
           return (yield* send(request)).response;
         }),
@@ -397,6 +408,7 @@ export const makeHarness = (options: AppOptions = {}) =>
           if (after !== undefined) {
             yield* after({
               settle,
+              element: (selector) => Effect.sync(() => container.querySelector(selector)),
               click: (selector) =>
                 Effect.gen(function* () {
                   const element = container.querySelector(selector);
@@ -442,6 +454,22 @@ export const makeHarness = (options: AppOptions = {}) =>
       fail: (on: boolean) => {
         failing = on;
       },
+      /** Makes every publish request the client sends answer `status` (a 403 or a 500) instead of the route's answer; `undefined` restores it. */
+      failPublish: (status: number | undefined) => {
+        publishFault = status;
+      },
+      /** Holds every publish request the client sends until the returned effect is run. */
+      holdPublish: Effect.gen(function* () {
+        const gate = yield* Deferred.make<void>();
+        publishGate = gate;
+        return Deferred.succeed(gate, undefined).pipe(
+          Effect.andThen(
+            Effect.sync(() => {
+              publishGate = undefined;
+            }),
+          ),
+        );
+      }),
       /** Every decisions call the harness has seen. */
       calls: () => seen.slice(),
     };

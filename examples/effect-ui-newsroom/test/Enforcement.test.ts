@@ -100,4 +100,20 @@ describe("a forged projection is presentation, not enforcement", () => {
       assert.strictEqual((yield* harness.serve("/articles/a-999")).status, 404);
     }),
   );
+
+  it.effect("two concurrent publish requests carrying a forged body are both refused 403", () =>
+    Effect.gen(function* () {
+      const harness = yield* makeHarness();
+      yield* harness.serve("/", "reporter");
+      const forged = JSON.stringify({ id: DRAFT.id, authorId: userOf("reporter").subject.id, desk: DRAFT.desk, status: "published" });
+      const send = harness.request(PUBLISH, { method: "POST", headers: { "content-type": "application/json" }, body: forged });
+
+      const answers = yield* Effect.all([send, send], { concurrency: "unbounded" });
+
+      assert.deepStrictEqual(answers.map((answer) => answer.status), [403, 403]);
+      // The store is as it was: an editor still reads the draft as a draft.
+      yield* harness.serve("/", "editor");
+      assert.include((yield* harness.request(READ, { method: "GET" })).body, `"status":"${DRAFT.status}"`);
+    }),
+  );
 });
