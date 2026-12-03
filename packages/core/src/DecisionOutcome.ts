@@ -3,7 +3,7 @@
  * five {@link DecisionOutcome}s, and no binding reads its `AsyncResult` state
  * any other way.
  *
- * Three rules are written here, once, and every surface (`Can`, `Cannot`,
+ * Four rules are written here, once, and every surface (`Can`, `Cannot`,
  * `useCan`, `useProjected`, the gate registry, and the public
  * {@link currentDecision}) is a projection of what they produce:
  *

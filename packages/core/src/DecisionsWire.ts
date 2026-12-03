@@ -160,6 +160,22 @@ const refusalOf: (refusal: UntrustedValueRefusal | TooManyRows) => DecisionsRefu
 const refused = (reason: DecisionsRefusal): DecisionsReply => ({ _tag: "Refused", reason });
 
 /**
+ * Why a session subject has no key, as the one tag a log line carries: a {@link KeyRefusal}'s own
+ * tag, or a `CryptoError`'s reason tag, because the error's own tag is the same for every crypto failure.
+ */
+const unkeyedReason: (failure: KeyRefusal | CryptoError.CryptoError) => string = Match.type<
+  KeyRefusal | CryptoError.CryptoError
+>().pipe(
+  Match.tagsExhaustive({
+    Circular: (refusal) => refusal._tag,
+    Unkeyable: (refusal) => refusal._tag,
+    Unreadable: (refusal) => refusal._tag,
+    TooLarge: (refusal) => refusal._tag,
+    CryptoError: (error) => error.reason._tag,
+  }),
+);
+
+/**
  * A reply, read back as the answer it carries or the reason it is not one.
  *
  * Decoded only through `untrustedDecoder`, so a client's read shares the depth guard and the
@@ -216,8 +232,11 @@ const answering = <KeyServices>(
     if (new Set(rows.map((row) => row.id)).size !== rows.length) return refused("DuplicateId");
     const session = yield* Effect.result(keyOf(subject));
     if (Result.isFailure(session)) {
-      // The comparison cannot be established, so it fails closed; the log names no subject, key or cause.
-      yield* Effect.logWarning("a decisions request's session subject has no key");
+      // The comparison cannot be established, so it fails closed; the log carries only the refusal's
+      // tag: no subject, key, path, message or cause.
+      yield* Effect.logWarning("a decisions request's session subject has no key", {
+        reason: unkeyedReason(session.failure),
+      });
       return refused("SubjectMismatch");
     }
     if (session.success !== claimed) return refused("SubjectMismatch");
@@ -265,8 +284,9 @@ const answering = <KeyServices>(
  *
  * **Never fails**, whatever the body, the catalog or the stores do, and puts nothing server-side
  * on the reply: no `EvaluationError`, cause, trace, subject or key but the session's own. A
- * session subject that cannot be keyed reads as `SubjectMismatch`, with one warning that names
- * neither the subject nor the cause.
+ * session subject that cannot be keyed reads as `SubjectMismatch`, with one warning whose only
+ * detail is the refusal's tag (for example `Unkeyable`, or `InvalidKey` for a keyed deployment whose
+ * key is not HMAC-SHA-256).
  */
 export function answerDecisions<R extends Readonly<Record<string, Policy>>>(
   catalog: PolicyCatalog<R>,
