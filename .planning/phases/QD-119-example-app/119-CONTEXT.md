@@ -58,8 +58,9 @@ example's policies.
   - `/articles/:id`: the article page. It holds the publish button, wrapped in `Can(publishArticle)` with no `denied`
     arm, so it is absent for a reporter and a reader. It holds the sign-off gate (`gate` with `obligated`) and the
     article content.
-  Each page also has a "show details" toggle that mounts a gate for a question the server did not ask. This is the
-  late-mounted gate of EXAPP-02. Two routes exist so back-after-switch is a real history navigation. `RecheckOnAdoption`
+  The article page also has a "show details" toggle that mounts a gate for a question the server did not ask. This is the
+  late-mounted gate of EXAPP-02; one is enough, and the desk has no question its render did not already ask (amended after
+  the UI-SPEC check, decided autonomously). Two routes exist so back-after-switch is a real history navigation. `RecheckOnAdoption`
   is placed once, under the root component, never per page (D-13a). Unknown paths render the router's catch-all with
   status 404.
 - **D-05 — Article content is never decided by a decisions allow (decided autonomously).** The body and the fields
