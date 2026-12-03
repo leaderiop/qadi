@@ -5,16 +5,16 @@ milestone_name: Effect UI Binding
 current_phase: 119
 current_phase_name: Example app
 status: executing
-stopped_at: Completed QD-119-03-PLAN.md
-last_updated: "2026-12-03T23:27:29.389Z"
+stopped_at: Completed QD-119-04-PLAN.md
+last_updated: "2026-12-03T23:48:43.174Z"
 last_activity: 2026-12-04
 last_activity_desc: Phase QD-119 execution started
-state_head: c7b9443316f5875c4a962e72d9b3e91d54bd70d7
+state_head: f0641546be4293ae1f1223625ab77700d6d5d03e
 progress:
   total_phases: 5
   completed_phases: 4
   total_plans: 44
-  completed_plans: 38
+  completed_plans: 39
   percent: 80
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: QD-119 (Example app) — EXECUTING
-Plan: 3 of 9 complete (QD-119-03); next 119-04
+Plan: 4 of 9 complete (QD-119-04); next 119-05
 Status: Executing Phase QD-119
-Last activity: 2026-12-04 — Completed 119-03 (session cookies, private headers on every HTML status, 50 forced interleavings)
+Last activity: 2026-12-04 — Completed 119-04 (the 200-row desk: two /__decide POSTs of 100 for editArticle, legal-hold rule per D-16a)
 
 Progress: [████████████████████] 35/35 plans ([████████░░] 80%)
 
@@ -1033,6 +1033,7 @@ Progress: [████████████████████] 35/35 p
 | Phase QD-119 P01 | 12 min | 2 tasks | 8 files |
 | Phase QD-119 P02 | 90min | 2 tasks | 10 files |
 | Phase QD-119 P03 | 20min | 3 tasks | 13 files |
+| Phase QD-119 P04 | 75min | 2 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -1876,6 +1877,8 @@ Progress: [████████████████████] 35/35 p
 - [Phase QD-119]: Example catalog policies read an article only through attributesOf (authorId, desk, status), never its body, so the canary has no path into a decision input
 - [Phase QD-119]: 119-02: pages are rendered per request (one registry, decision layer and router per request); the client's key comes only from the qadi_subject cookie; the harness reads Set-Cookie at the HttpServerResponse because happy-dom's Response drops it.
 - [Phase QD-119]: 119-03: the Viewer label carries no data-state; the page title is one whole string set by the root — data-state marks a decision element and plan 02's tests pin that list; a title template wraps only a title set below its component
+- [Phase QD-119]: 119-04: editArticle gains a legal hold on four article ids (owner decision D-16a) so each desk row is its own question and the re-check is exactly two POSTs of 100
+- [Phase QD-119]: 119-04: attributesOf carries the article id so the desk and the article page's Show details ask editArticle the same question
 
 ### Pending Todos
 
@@ -1995,8 +1998,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-03T23:27:29.175Z
-Stopped at: Completed QD-119-03-PLAN.md
+Last session: 2026-12-03T23:48:41.551Z
+Stopped at: Completed QD-119-04-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
