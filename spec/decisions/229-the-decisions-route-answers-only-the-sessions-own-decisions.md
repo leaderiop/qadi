@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-229                                                       |
-> | Revision       | 1.0                                                                |
+> | Revision       | 1.1                                                                |
 > | Effective Date | 2026-12-03                                                         |
 > | Status         | Accepted — amends ADR-QD-228                                       |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.0 (2026-12-03): accepted (CCR-QD-510)                            |
+> | Change History | 1.1 (2026-12-03): the route landed (BEH-QD-888, CCR-QD-510)<br>1.0 (2026-12-03): accepted (CCR-QD-510)                            |
 
 ---
 
@@ -35,6 +35,7 @@ Three facts about the machinery the route sits on were checked before this recor
 
 **1. The route is an adapter and nothing more.** `decisionsRoute(catalog, options?)` in `@qadi/http` serves `POST` at
 `DECISIONS_ROUTE_PATH`. Decoding, the row cap, duplicate ids, the key comparison and evaluation stay in `answerDecisions`.
+(Landed: `packages/http/src/DecisionsRoute.ts`, [BEH-QD-888](../behaviors/23-http.md#beh-qd-888-the-decisions-route-answers-only-the-sessions-own-decisions-and-enforces-nothing).)
 
 **2. The subject is the session's.** The route extracts it with the request-enforcement module's subject-only mode (`enforceSubject`,
 [ADR-QD-108](108-a-request-is-enforced-once-through-one-module.md)) and provides it as `CurrentSubject`. Nothing in the body is read as a subject.
@@ -90,7 +91,7 @@ server-held resources on every request.
 - The decisions answer is never stored by a shared cache.
 - `DecisionsRefusal` is six reasons, pinned by `packages/core/test/DecisionsWire.tst.ts` and the reason list in
   `packages/core/test/DecisionsWire.test.ts`.
-- The route's own landing, the status table and the byte cap, is recorded in later revisions of this record.
+- The route's own landing, the status table and the byte cap, is recorded in BEH-QD-888 and in the revision of 2026-12-03.
 
 ---
 

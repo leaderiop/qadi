@@ -165,6 +165,26 @@ instead of denying or granting. For cookies, provide
 `Layer.succeed(FetchHttpClient.RequestInit, { credentials: "same-origin" })`. See
 [ADR-QD-107](../../spec/decisions/107-a-port-is-answered-remotely-through-its-description.md).
 
+## Answering decisions for a browser
+
+A browser that shows what a policy allows asks the server for a batch of decisions.
+`decisionsRoute(catalog, options?)` serves `POST /__decide` through `@qadi/core`'s
+`answerDecisions`, for the session's own subject only (a request carrying another subject's
+key is a 403 and evaluates nothing). It registers no permission, sends
+`Cache-Control: private, no-store` and `Vary: Cookie` on every response, and reads the body
+under `maxBodyBytes` (256 KiB by default), refusing a larger one as `TooLarge`. The reply is
+always a `DecisionsAnswer`, whatever the status.
+
+```ts
+decisionsRoute(catalog);
+decisionsRoute(catalog, { key, path: "/api/decide" }); // HMAC-keyed subject keys, another path
+```
+
+A decisions allow is presentation, not enforcement: it says what a UI may show. A handler
+that acts still goes through `addGuardedRoute` or `guardApi`, which re-evaluate on server-held
+resources on every request. See
+[ADR-QD-229](../../spec/decisions/229-the-decisions-route-answers-only-the-sessions-own-decisions.md).
+
 ## License
 
 MIT
