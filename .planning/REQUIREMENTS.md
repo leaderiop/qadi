@@ -36,7 +36,7 @@
 - [x] **CWIRE-04**: `ResourceWire` is canonical, bounded JSON that keeps a missing field distinct from `null`, maps `-0` to `0`, and refuses non-finite or non-JSON values with a typed result rather than a throw. Property tests show an `undefined` and a `null` resource never share an encoded key, and that a resource and its JSON round trip encode identically.
 - [x] **CWIRE-05**: `AuthSubjectWire` encodes sets as sorted arrays. `ClientDecisionWire` is built from an allow-list of decision-wire fields plus the seed's subject key, and a field-classification test fails when a decision-wire field is neither carried nor listed as withheld. Every verdict shape round-trips; decoding goes through `untrustedDecoder`, with its `UNTRUSTED_DECODE_BUDGET` and AGENTS.md §7a rows.
 - [x] **CWIRE-06**: `decideEach(policy, resources)` returns a per-resource `Result<Decision, EvaluationError>` with bounded concurrency and never fails the whole call; its span key is declared once in `EvaluationSpan.ts`, with the span-key budget row updated.
-- [ ] **CWIRE-07**: Core's `DecisionsWire` holds the batch request and reply, a closed refusal union, `DECISIONS_ROUTE_PATH` and `answerDecisions(catalog)(body)`, which never fails and replies with the evaluated subject key and per-row ids. `DecisionUnavailable` (`Evaluation` or `UnknownPolicy`) is declared in `Errors.ts` as the 13th `Schema.TaggedError`, with `SCHEMA_ERROR_BUDGET` and the AGENTS.md §4 table updated together.
+- [x] **CWIRE-07**: Core's `DecisionsWire` holds the batch request and reply, a closed refusal union, `DECISIONS_ROUTE_PATH` and `answerDecisions(catalog)(body)`, which never fails and replies with the evaluated subject key and per-row ids. `DecisionUnavailable` (`Evaluation` or `UnknownPolicy`) is declared in `Errors.ts` as the 13th `Schema.TaggedError`, with `SCHEMA_ERROR_BUDGET` and the AGENTS.md §4 table updated together.
 - [ ] **CWIRE-08**: `@qadi/testing` exports `makeSeededAllow` and `makeSeededDeny`.
 - [x] **CWIRE-09**: Changesets cover core, react (Breaking) and testing; the upgrade guide shows the moved imports in compiled before/after fences; overview rows, behaviour docs, invariants and ADRs are updated in the same changes.
 
@@ -107,7 +107,7 @@
 | CWIRE-04 | Phase 116 | Complete |
 | CWIRE-05 | Phase 116 | Complete |
 | CWIRE-06 | Phase 116 | Complete |
-| CWIRE-07 | Phase 116 | Pending |
+| CWIRE-07 | Phase 116 | Complete |
 | CWIRE-08 | Phase 116 | Pending |
 | CWIRE-09 | Phase 116 | Complete |
 | DROUTE-01 | Phase 117 | Pending |

@@ -5,16 +5,16 @@ milestone_name: Effect UI Binding
 current_phase: 116
 current_phase_name: Core
 status: executing
-stopped_at: Completed QD-116-09-PLAN.md
-last_updated: "2026-12-03T04:05:38.972Z"
+stopped_at: Completed QD-116-10-PLAN.md
+last_updated: "2026-12-03T04:26:30.395Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase QD-116 execution started
-state_head: c6abaef48b021e7d32c67f027ddf15ec9ba79199
+state_head: 23be9985cbc5217b0d5d0d54b84cf6e2791cc532
 progress:
   total_phases: 5
   completed_phases: 1
   total_plans: 13
-  completed_plans: 11
+  completed_plans: 12
   percent: 20
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: QD-116 (Core) — EXECUTING
-Plan: 10 of 11
+Plan: 11 of 11
 Status: Executing Phase QD-116
 Last activity: 2026-12-03 — Phase QD-116 execution started
 
@@ -1001,6 +1001,7 @@ Last activity: 2026-12-03 — Phase QD-116 execution started
 | Phase QD-116 P07 | 15 min | 3 tasks | 10 files |
 | Phase QD-116 P08 | 12 min | 3 tasks | 11 files |
 | Phase QD-116 P09 | 15 min | 3 tasks | 17 files |
+| Phase QD-116 P10 | 30 min | 3 tasks | 17 files |
 
 ## Accumulated Context
 
@@ -1798,6 +1799,7 @@ Last activity: 2026-12-03 — Phase QD-116 execution started
 - [Phase QD-116]: subjectKeyOf opens no span and logs nothing; the keyed form takes a caller-built Mac.Key and its memo is per key then per subject object, successes only
 - [Phase QD-116]: Resource projection: a scoped leaf adds id whatever its scope, a leaf reading no key is None, HasCustom and the empty ResourceRef path are Whole; projectResource is public so a caller builds the object the same-decision property proves
 - [Phase QD-116]: decideEach drops resource, evaluationId and resourceConcurrency from the options at runtime (Struct.omit) and reads a resourceConcurrency that is not a positive integer as 1, failing toward sequential
+- [Phase QD-116]: Decisions envelope: answerDecisions settles all five refusals before any port read, answers CurrentSubject only; an unkeyable session subject reads as SubjectMismatch; DecisionUnavailable is the thirteenth Schema.TaggedError (SCHEMA_ERROR_BUDGET 13)
 
 ### Pending Todos
 
@@ -1912,8 +1914,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-03T04:05:38.780Z
-Stopped at: Completed QD-116-09-PLAN.md
+Last session: 2026-12-03T04:26:30.263Z
+Stopped at: Completed QD-116-10-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
