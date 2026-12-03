@@ -452,7 +452,7 @@ pnpm install
 pnpm typecheck     # tsc -b across project references
 pnpm test          # vitest
 pnpm lint          # oxlint + house-style checks
-pnpm check         # all twenty-seven gates, in order
+pnpm check         # all twenty-eight gates, in order
 ```
 
 `pnpm check` is the merge gate, and [CI](./.github/workflows/check.yml) runs

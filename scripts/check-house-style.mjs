@@ -117,7 +117,7 @@
  *     consuming the published packages, not this library's own
  *     implementation. `examples/nextjs-newsroom` is exercised instead by
  *     `pnpm --filter @qadi/example-nextjs check` (step 15 of `pnpm check`)
- *     and `apps/website` by `node scripts/check-website-build.mjs` (step 24) —
+ *     and `apps/website` by `node scripts/check-website-build.mjs` (step 25) —
  *     both hold it to its own toolchain's rules, not this library's.
  */
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";

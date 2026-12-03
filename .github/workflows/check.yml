@@ -98,7 +98,7 @@ jobs:
           #
           # One step of `pnpm check` is runtime-scoped rather than identical
           # on both legs: the website build (`node scripts/check-website-build.mjs`,
-          # step 24 per spec/process/definitions-of-done.md) builds `apps/website`
+          # step 25 per spec/process/definitions-of-done.md) builds `apps/website`
           # on whichever leg satisfies Astro's own `engines.node` floor and
           # states the skip in one log line on the leg that does not. See
           # ADR-QD-059 — this does not change which steps run, only what one
@@ -111,7 +111,7 @@ jobs:
         # something the author never ran.
         run: pnpm install --frozen-lockfile
 
-      # Mutation testing is most of the gate's time (seven Stryker suites), and a
+      # Mutation testing is most of the gate's time (eight Stryker suites), and a
       # mutation score only changes when the code does, so it runs where a
       # release is cut and not on every pull request:
       #
@@ -152,11 +152,11 @@ jobs:
 
       # The mutation HTML reports are the artefact you want when a score drops,
       # and they are the one thing `pnpm check` produces that a log cannot show.
-      # Seven suites (`stryker run` plus `stryker.devtools.mjs`, `stryker.predicate-sql.mjs`,
-      # `stryker.predicate-prisma.mjs`, `stryker.audit.mjs`, `stryker.http.mjs` and
-      # `stryker.react.mjs` — steps 16–22 per spec/process/definitions-of-done.md), seven
+      # Eight suites (`stryker run` plus `stryker.devtools.mjs`, `stryker.predicate-sql.mjs`,
+      # `stryker.predicate-prisma.mjs`, `stryker.audit.mjs`, `stryker.http.mjs`,
+      # `stryker.react.mjs` and `stryker.effect-ui.mjs` — steps 16–23 per spec/process/definitions-of-done.md), eight
       # sibling report directories — `upload-artifact`'s `path` does not glob sibling
-      # directories from one entry, so each needs naming or one of the seven reports is produced in CI
+      # directories from one entry, so each needs naming or one of the eight reports is produced in CI
       # and thrown away silently (found in review: only `reports/mutation/`,
       # core's own, was ever uploaded).
       #
@@ -165,7 +165,7 @@ jobs:
       # (no per-matrix-leg suffix, unlike v3) — `fail-fast: false` above keeps
       # both legs of this matrix running to completion, so without the suffix
       # whichever leg's upload lands second collides with the first and errors,
-      # silently (`continue-on-error` below), dropping that leg's seven reports
+      # silently (`continue-on-error` below), dropping that leg's eight reports
       # rather than the one this comment already names. Both legs mutate the
       # same source, but a survivor set can still differ by runtime, so both
       # are worth keeping.
@@ -188,5 +188,6 @@ jobs:
             reports/mutation-audit/
             reports/mutation-http/
             reports/mutation-react/
+            reports/mutation-effect-ui/
           if-no-files-found: ignore
           retention-days: 14

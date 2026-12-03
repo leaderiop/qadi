@@ -157,7 +157,7 @@ stays frozen at its own, unrelated version; it is not a publish-status signal
 for anything under `packages/`. `.changeset/` holds no pending changesets.
 `pnpm publish`, never `npm publish` — AGENTS.md §16 explains why the
 workspace-time `catalog:`/`workspace:*` protocols require it (the release workflow does this for you).
-`node scripts/check-publish-status.mjs` (merge gate 25) keeps this paragraph's
+`node scripts/check-publish-status.mjs` (merge gate 26) keeps this paragraph's
 version honest going forward — it fails if a version quoted here, in
 README.md, in spec/roadmap.md, or in apps/website/PRODUCT.md ever disagrees
 with what every `packages/*/package.json` agrees on (RC-01/DH-05: it used to

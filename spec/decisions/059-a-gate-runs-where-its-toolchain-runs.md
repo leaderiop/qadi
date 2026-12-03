@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-059                                   |
-> | Revision       | 1.2                                            |
+> | Revision       | 1.3                                            |
 > | Effective Date | 2026-09-08                                     |
 > | Status         | Accepted — narrowed by ADR-QD-074              |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.2 (2026-09-11): Narrowed by ADR-QD-074 — the workspace floor this ADR's Decision states as staying `>=20.19.0` moved to `>=22.12.0` there, forced by the `effect`/`vitest` bump. The mechanism this ADR describes (reading Astro's floor live rather than restating it) is unaffected<br>1.1 (2026-09-08): Implemented line corrected from "row 22" to "row 23" — self-contradicted the Decision section's own "gate 23" and `definitions-of-done.md`'s actual row for `check-website-build.mjs` (CCR-QD-134)<br>1.0 (2026-08-30): Initial release (CCR-QD-092) |
+> | Change History | 1.3 (2026-12-03): The website build is gate 25, not 24: a mutation step was inserted ahead of it (CCR-QD-511)<br>1.2 (2026-09-11): Narrowed by ADR-QD-074 — the workspace floor this ADR's Decision states as staying `>=20.19.0` moved to `>=22.12.0` there, forced by the `effect`/`vitest` bump. The mechanism this ADR describes (reading Astro's floor live rather than restating it) is unaffected<br>1.1 (2026-09-08): Implemented line corrected from "row 22" to "row 23" — self-contradicted the Decision section's own "gate 23" and `definitions-of-done.md`'s actual row for `check-website-build.mjs` (CCR-QD-134)<br>1.0 (2026-08-30): Initial release (CCR-QD-092) |
 
 ---
 
@@ -32,7 +32,7 @@ floor by design (the workspace floor is a claim about what the nine
 ## Decision
 
 `scripts/check-website-build.mjs`, the command behind the `website` alias
-and gate 24, runs on every `check.yml` matrix leg whose Node satisfies the
+and gate 25, runs on every `check.yml` matrix leg whose Node satisfies the
 floor the site's own toolchain declares. It reads that floor from the
 installed `astro` manifest rather than restating it, so the next Astro
 dependency bump cannot silently desynchronize the gate from what it is
