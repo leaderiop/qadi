@@ -9,11 +9,14 @@
  */
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Match from "effect/Match";
+import * as Metric from "effect/Metric";
 import * as Option from "effect/Option";
 import type * as Scope from "effect/Scope";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { DecisionUnavailable } from "@qadi/core";
-import type { Policy, PolicyCatalog, SeededDecision } from "@qadi/core";
+import { DecisionUnavailable, SeededAllow, SeededDeny } from "@qadi/core";
+import type { Policy, PolicyCatalog, SeededDecision, SubjectKey } from "@qadi/core";
+import { subjectMismatchesTotal } from "./BindingMetrics.ts";
 import { QadiDecision } from "./DecisionQuery.ts";
 import type { DecisionArgs } from "./DecisionQuery.ts";
 import type { DecisionEvaluation } from "./Evaluation.ts";
@@ -29,10 +32,31 @@ export interface DecisionLayerOptions<R> {
   readonly disclose?: boolean;
 }
 
+/** A seed as the same seed for `key`, so a server's seed covers an entry on hydration (INV-QD-463). */
+const keyedFor = (seed: SeededDecision, key: SubjectKey): SeededDecision =>
+  Match.value(seed).pipe(
+    Match.tagsExhaustive({
+      SeededAllow: (allow): SeededDecision => new SeededAllow({ ...allow, subjectKey: key }),
+      SeededDeny: (deny): SeededDecision => new SeededDeny({ ...deny, subjectKey: key }),
+    }),
+  );
+
 /**
  * Provides `QadiDecision`'s fetcher and `SetSubject`, over a catalog.
  *
- * Needs the registry whose subject the decisions are for, and whatever the evaluation needs.
+ * Needs the registry whose subject the decisions are for, and whatever the evaluation needs. The
+ * fetcher applies three guards in order, each before the next costs anything (BEH-QD-891):
+ *
+ * 1. an entry whose subject key is not the registry's current one is interrupted and counted,
+ *    never failed, so a subject switch leaves nothing stored for someone else;
+ * 2. a policy reference the catalog refuses fails `DecisionUnavailable("UnknownPolicy")` without
+ *    evaluating;
+ * 3. otherwise the entry is evaluated.
+ *
+ * The fetcher never retries. The server role turns every failure, typed or a defect, into an
+ * interrupt, so a failed decision is never stored, dehydrated or serialised (INV-QD-464); its seeds
+ * carry the entry's subject key. The client role stores the typed failure and its answers carry no
+ * key. `disclose` puts the trace in a server seed and is ignored in the client role.
  */
 export const decisionLayer = <Policies extends Readonly<Record<string, Policy>>, R>(
   catalog: PolicyCatalog<Policies>,
@@ -43,15 +67,22 @@ export const decisionLayer = <Policies extends Readonly<Record<string, Policy>>,
       Effect.gen(function* () {
         const registry = yield* AtomRegistry.AtomRegistry;
         const evaluate = yield* options.evaluate;
-        return Effect.fn("qadi.effect_ui.decision")(function* (
+        const server = options.role === "server";
+        const includeTrace = server && options.disclose === true;
+        const fetch = Effect.fn("qadi.effect_ui.decision")(function* (
           args: DecisionArgs,
         ): Effect.fn.Return<SeededDecision, DecisionUnavailable> {
           const state = yield* currentSubjectState.pipe(Effect.provideService(AtomRegistry.AtomRegistry, registry));
-          const policy: Option.Option<Policy> = catalog.resolve(args.policy);
-          if (state === undefined) return yield* Effect.interrupt;
+          if (state === undefined || state.key !== args.subject) {
+            yield* Metric.update(subjectMismatchesTotal, 1);
+            return yield* Effect.interrupt;
+          }
+          const policy = catalog.resolve(args.policy);
           if (Option.isNone(policy)) return yield* new DecisionUnavailable({ reason: "UnknownPolicy" });
-          return yield* evaluate({ args, policy: policy.value, state, includeTrace: false });
+          const seed = yield* evaluate({ args, policy: policy.value, state, includeTrace });
+          return server ? keyedFor(seed, args.subject) : seed;
         });
+        return server ? (args: DecisionArgs) => fetch(args).pipe(Effect.catchCause(() => Effect.interrupt)) : fetch;
       }),
     ),
     setSubjectLayer,
