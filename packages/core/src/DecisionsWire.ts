@@ -275,7 +275,7 @@ export function answerDecisions<R extends Readonly<Record<string, Policy>>>(
 ): (body: unknown) => Effect.Effect<DecisionsReply, never, EvaluationServices | Mac.Mac>;
 export function answerDecisions<R extends Readonly<Record<string, Policy>>>(
   catalog: PolicyCatalog<R>,
-  options?: AnswerDecisionsOptions & { readonly key?: Mac.Key },
+  options?: AnswerDecisionsOptions & { readonly key?: Mac.Key | undefined },
 ) {
   const key = options?.key;
   return key === undefined
