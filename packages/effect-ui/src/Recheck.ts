@@ -37,6 +37,11 @@ export class HydrationMarker extends Query.Service<HydrationMarker>()("qadi/Hydr
   staleTime: "Infinity",
 }) {}
 
+/** Re-checks every watched decision on demand. Scaffolding for the red step: it invalidates nothing yet. */
+export class RecheckDecisions extends Command.Service<RecheckDecisions>()("qadi/RecheckDecisions", {
+  args: {},
+}) {}
+
 /** What the startup Command sends once it has decided: it changes nothing in the component. */
 const Checked = UiSchema.TaggedEnum({ Checked: {} });
 
@@ -61,8 +66,9 @@ const servedByServer: Effect.Effect<boolean, never, Query.Cache> = Effect.map(
  * The server role never invalidates: it renders the seeds, it does not re-check them. The client
  * role invalidates when the marker says the page came from a server.
  */
-export const recheckLayer = (role: "server" | "client"): Layer.Layer<HydrationMarker | StartupRecheck> =>
+export const recheckLayer = (role: "server" | "client"): Layer.Layer<HydrationMarker | StartupRecheck | RecheckDecisions> =>
   Layer.mergeAll(
+    RecheckDecisions.toLayer(() => Effect.void),
     HydrationMarker.toLayer(() => Effect.succeed(role)),
     StartupRecheck.toLayer(() =>
       role === "server"

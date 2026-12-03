@@ -19,6 +19,7 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "Cannot",
   "QadiDecision",
   "QadiSubject",
+  "RecheckDecisions",
   "RecheckOnAdoption",
   "SetSubject",
   "SubjectState",

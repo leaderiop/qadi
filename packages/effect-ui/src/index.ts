@@ -22,5 +22,5 @@ export { Can, Cannot } from "./Gates.ts";
 export type { CannotArms } from "./Gates.ts";
 export { decisionAt, gate, isAllowed, isVisible, visibleOf } from "./Reading.ts";
 export type { DeniedOutcome, GateArms } from "./Reading.ts";
-export { RecheckOnAdoption } from "./Recheck.ts";
+export { RecheckDecisions, RecheckOnAdoption } from "./Recheck.ts";
 export { QadiSubject, SetSubject, SubjectState, qadiReads, subjectInitialValue } from "./Subject.ts";

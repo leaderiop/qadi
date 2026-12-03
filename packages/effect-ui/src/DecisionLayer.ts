@@ -33,7 +33,7 @@ import { QadiDecision } from "./DecisionQuery.ts";
 import type { DecisionArgs } from "./DecisionQuery.ts";
 import type { DecisionEvaluation } from "./Evaluation.ts";
 import { recheckLayer } from "./Recheck.ts";
-import type { HydrationMarker, StartupRecheck } from "./Recheck.ts";
+import type { HydrationMarker, RecheckDecisions, StartupRecheck } from "./Recheck.ts";
 import { currentSubjectState, SetSubject, setSubjectLayer } from "./Subject.ts";
 
 /**
@@ -116,7 +116,7 @@ const heldSeed = (args: DecisionArgs): Effect.Effect<Option.Option<SeededDecisio
 export const decisionLayer = <Policies extends Readonly<Record<string, Policy>>, R>(
   catalog: PolicyCatalog<Policies>,
   options: DecisionLayerOptions<R>,
-): Layer.Layer<QadiDecision | SetSubject | HydrationMarker | StartupRecheck, never, Exclude<AtomRegistry.AtomRegistry | R, Scope.Scope>> =>
+): Layer.Layer<QadiDecision | SetSubject | RecheckDecisions | HydrationMarker | StartupRecheck, never, Exclude<AtomRegistry.AtomRegistry | R, Scope.Scope>> =>
   Layer.mergeAll(
     QadiDecision.toLayer(
       Effect.gen(function* () {
