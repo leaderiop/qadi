@@ -4,9 +4,8 @@
 import { assert, describe, it } from "@effect/vitest";
 import * as Result from "effect/Result";
 import * as FastCheck from "fast-check";
-import { encodeResourceWire } from "../src/ResourceWire.ts";
+import { RESOURCE_WIRE_MAX_DEPTH, encodeResourceWire } from "../src/ResourceWire.ts";
 import type { ResourceWireRefusal } from "../src/ResourceWire.ts";
-import { MAX_DECODE_DEPTH } from "../src/UntrustedDecode.ts";
 
 const encoded = (resource: Readonly<Record<string, unknown>>) => {
   const result = encodeResourceWire(resource);
@@ -126,15 +125,18 @@ describe("encodeResourceWire refuses with a typed reason", () => {
 });
 
 describe("encodeResourceWire depth boundary", () => {
-  it("a resource nested exactly MAX_DECODE_DEPTH deep encodes", () => {
-    assert.isTrue(Result.isSuccess(encodeResourceWire(nested(MAX_DECODE_DEPTH))));
+  it("a resource nested exactly RESOURCE_WIRE_MAX_DEPTH deep encodes", () => {
+    assert.isTrue(Result.isSuccess(encodeResourceWire(nested(RESOURCE_WIRE_MAX_DEPTH))));
   });
 
   it("one level deeper is TooDeep, with the path to the offending level", () => {
-    const refusal = refused(nested(MAX_DECODE_DEPTH + 1));
+    const refusal = refused(nested(RESOURCE_WIRE_MAX_DEPTH + 1));
     assert.strictEqual(refusal._tag, "TooDeep");
-    assert.strictEqual(Reflect.get(refusal, "maxDepth"), MAX_DECODE_DEPTH);
-    assert.deepStrictEqual(Reflect.get(refusal, "path"), Array.from({ length: MAX_DECODE_DEPTH + 1 }, () => "inner"));
+    assert.strictEqual(Reflect.get(refusal, "maxDepth"), RESOURCE_WIRE_MAX_DEPTH);
+    assert.deepStrictEqual(
+      Reflect.get(refusal, "path"),
+      Array.from({ length: RESOURCE_WIRE_MAX_DEPTH + 1 }, () => "inner"),
+    );
   });
 });
 

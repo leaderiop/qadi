@@ -64,7 +64,11 @@ import type { UntrustedValueRefusal } from "./UntrustedDecode.ts";
  */
 export const DECISIONS_ROUTE_PATH = "/__decide";
 
-/** The most rows one decisions request may carry; the schema enforces it, and `prepare` refuses more before decoding them. */
+/**
+ * The most rows one decisions request may carry; the schema enforces it, and `prepare` refuses more before decoding them.
+ *
+ * `RESOURCE_WIRE_MAX_DEPTH` is the request's other per-row bound, the depth of a row's resource.
+ */
 export const DECISIONS_MAX_ROWS = 100;
 
 const RequestRow = Schema.Struct({

@@ -76,6 +76,17 @@ type Refusal = ResourceWireRefusal;
  */
 const RESOURCE_WIRE_NODE_BOUND = 262144;
 
+/**
+ * The depth a resource may reach inside a decisions request.
+ *
+ * A resource sits three levels into a request (`rows`, the row, `resource`), and the answering
+ * side's decoder guards the whole envelope at `MAX_DECODE_DEPTH`, so a resource deeper than this
+ * would encode here and be refused `TooDeep` there, which refuses the whole batch for one row. It
+ * lives here, not beside `DECISIONS_MAX_ROWS`, because `DecisionsWire.ts` imports this module.
+ * Not in the barrel: a refusal's `maxDepth` reports it.
+ */
+export const RESOURCE_WIRE_MAX_DEPTH = MAX_DECODE_DEPTH - 3;
+
 /** The walk's running count of values, shared by every level of one `encodeResourceWire` call. */
 interface Spent {
   nodes: number;
@@ -164,8 +175,8 @@ const walk = (
   ancestors: ReadonlyArray<object>,
   spent: Spent,
 ): Result.Result<Json, Refusal> => {
-  if (path.length > MAX_DECODE_DEPTH) {
-    return Result.fail(ResourceWireRefusal.TooDeep({ path, maxDepth: MAX_DECODE_DEPTH }));
+  if (path.length > RESOURCE_WIRE_MAX_DEPTH) {
+    return Result.fail(ResourceWireRefusal.TooDeep({ path, maxDepth: RESOURCE_WIRE_MAX_DEPTH }));
   }
   spent.nodes += 1;
   if (spent.nodes > RESOURCE_WIRE_NODE_BOUND) {
@@ -191,8 +202,8 @@ const isJsonObject = (json: Json): json is ResourceWire =>
  *
  * Keys come out in code-unit order, an `undefined` property is omitted, `-0` is
  * written as `0`, and anything JSON cannot carry unchanged is refused at its path
- * (see {@link ResourceWireRefusal}). Nesting is bounded by `MAX_DECODE_DEPTH`, the
- * depth a reader's decode admits, counting from the resource itself, and the number
+ * (see {@link ResourceWireRefusal}). Nesting is bounded by `RESOURCE_WIRE_MAX_DEPTH`, the
+ * depth a reader's decode admits for a resource inside a request, counting from the resource itself, and the number
  * of values by `RESOURCE_WIRE_NODE_BOUND`.
  */
 export const encodeResourceWire = (resource: Resource): Result.Result<ResourceWire, ResourceWireRefusal> =>

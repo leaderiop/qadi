@@ -29,6 +29,7 @@ import * as P from "../src/Policy.ts";
 import { definePolicies } from "../src/PolicyCatalog.ts";
 import { PortReply } from "../src/PortDescription.ts";
 import { scriptedPort } from "../src/PortDoubles.ts";
+import { RESOURCE_WIRE_MAX_DEPTH, encodeResourceWire } from "../src/ResourceWire.ts";
 import { SignatureHistory, signatureHistoryPort } from "../src/SignatureHistory.ts";
 import { subjectKeyOf } from "../src/SubjectKey.ts";
 import { collectingLogger, collectingTracer, subjectWith, testLayer } from "./helpers.ts";
@@ -154,6 +155,38 @@ describe("answerDecisions", () => {
       }));
       const { read } = yield* ask({ subject: session, rows });
       assert.strictEqual(tagsOf(read).length, DECISIONS_MAX_ROWS);
+    }));
+});
+
+/** An object `levels` wrappers down, built without recursion. */
+const nestedResource = (levels: number): Readonly<Record<string, unknown>> => {
+  let value: Readonly<Record<string, unknown>> = {};
+  for (let level = 0; level < levels; level++) value = { inner: value };
+  return value;
+};
+
+describe("a resource's depth bound is its room inside a decisions request", () => {
+  it.effect("a request whose row carries a resource at the deepest encodable depth is answered, not refused TooDeep", () =>
+    Effect.gen(function* () {
+      const session = yield* unkeyedKey(alice);
+      const resource = success(encodeResourceWire(nestedResource(RESOURCE_WIRE_MAX_DEPTH)));
+      const { read } = yield* ask({ subject: session, rows: [{ id: "deep", policy: catalog.ref("isEditor"), resource }] });
+      assert.deepStrictEqual(tagsOf(read), [["deep", "SeededAllow"]]);
+    }));
+
+  it.effect("one row too deep for the envelope would have refused the batch, which is why the encoder refuses it first", () =>
+    Effect.gen(function* () {
+      const session = yield* unkeyedKey(alice);
+      const tooDeep = nestedResource(RESOURCE_WIRE_MAX_DEPTH + 1);
+      assert.isTrue(Result.isFailure(encodeResourceWire(tooDeep)));
+      const { read } = yield* ask({
+        subject: session,
+        rows: [
+          { id: "ok", policy: catalog.ref("isEditor") },
+          { id: "deep", policy: catalog.ref("isEditor"), resource: tooDeep },
+        ],
+      });
+      assert.strictEqual(reasonOf(read), "TooDeep");
     }));
 });
 
