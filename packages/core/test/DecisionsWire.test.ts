@@ -235,7 +235,7 @@ describe("answerDecisions refuses before anything is evaluated", () => {
       }));
   }
 
-  it.effect("a session subject that cannot be keyed is a SubjectMismatch, with one warning naming nothing", () =>
+  it.effect("a session subject that cannot be keyed is a SubjectMismatch, with one warning naming only the refusal's tag", () =>
     Effect.gen(function* () {
       const carol = subjectWith({ id: "carol", attributes: { handle: () => 1 } });
       const session = yield* unkeyedKey(alice);
@@ -244,7 +244,11 @@ describe("answerDecisions refuses before anything is evaluated", () => {
       assert.strictEqual(seen.portCalls, 0);
       assert.isFalse(seen.evaluated);
       assert.strictEqual(seen.warnings.length, 1);
-      const logged = JSON.stringify([seen.warnings[0]?.message, seen.warnings[0]?.annotations]);
+      assert.deepStrictEqual(seen.warnings[0]?.message, [
+        "a decisions request's session subject has no key",
+        { reason: "Unkeyable" },
+      ]);
+      const logged =JSON.stringify([seen.warnings[0]?.message, seen.warnings[0]?.annotations]);
       assert.isFalse(logged.includes("carol"));
       assert.isFalse(logged.includes("handle"));
       assert.isFalse(logged.includes(session));
@@ -470,6 +474,26 @@ describe("answerDecisions with a keyed subject key", () => {
       assert.strictEqual(reasonOf(seen.read), "SubjectMismatch");
       assert.strictEqual(seen.portCalls, 0);
       assert.isFalse(seen.evaluated);
+    }));
+
+  it.effect("a keyed server whose key is not HMAC-SHA-256 refuses as a SubjectMismatch and its warning names InvalidKey", () =>
+    Effect.gen(function* () {
+      const key = yield* Mac.key(Mac.hmacSha512, new TextEncoder().encode("a secret")).pipe(
+        Effect.provide(cryptoLayer),
+      );
+      const session = yield* unkeyedKey(alice);
+      const seen = yield* watched((body) => answerDecisions(catalog, { key })(body), {
+        subject: session,
+        rows: [{ id: "a", policy: catalog.ref("gated"), resource: { id: "doc-1", ok: true } }],
+      });
+      assert.strictEqual(reasonOf(seen.read), "SubjectMismatch");
+      assert.strictEqual(seen.portCalls, 0);
+      assert.isFalse(seen.evaluated);
+      assert.strictEqual(seen.warnings.length, 1);
+      assert.deepStrictEqual(seen.warnings[0]?.message, [
+        "a decisions request's session subject has no key",
+        { reason: "InvalidKey" },
+      ]);
     }));
 });
 
