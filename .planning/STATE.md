@@ -5,16 +5,16 @@ milestone_name: Effect UI Binding
 current_phase: 116
 current_phase_name: Core
 status: executing
-stopped_at: Completed QD-116-02-PLAN.md
-last_updated: "2026-12-03T01:52:11.098Z"
+stopped_at: Completed QD-116-03-PLAN.md
+last_updated: "2026-12-03T02:19:41.850Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase QD-116 execution started
-state_head: de6cdc3421c7427ab2ff98dba61b22fe7fb1251c
+state_head: bfb03f48130466dfb213ea03f647220dd5f472b9
 progress:
   total_phases: 5
   completed_phases: 1
   total_plans: 13
-  completed_plans: 4
+  completed_plans: 5
   percent: 20
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: QD-116 (Core) — EXECUTING
-Plan: 3 of 11
+Plan: 4 of 11
 Status: Executing Phase QD-116
 Last activity: 2026-12-03 — Phase QD-116 execution started
 
@@ -994,6 +994,7 @@ Last activity: 2026-12-03 — Phase QD-116 execution started
 | Phase 115 P02 | 33min | 2 tasks | 0 files |
 | Phase QD-116 P01 | 20 min | 3 tasks | 36 files |
 | Phase QD-116 P02 | 20 min | 3 tasks | 47 files |
+| Phase QD-116 P03 | 75min | 3 tasks | 53 files |
 
 ## Accumulated Context
 
@@ -1783,6 +1784,7 @@ Last activity: 2026-12-03 — Phase QD-116 execution started
 - [Phase 115]: 115: the full gate's two hour-long runs are started by the orchestrator with run_in_background (a subagent cannot wait on them); a failure goes to a fresh executor — Subagents cannot reliably wait on a 30-60 minute background command; the orchestrator is re-invoked on exit
 - [Phase QD-116]: The sink outcome type is EvaluationOutcome and SinkCodec private projection is outcomeWireOf (ADR-QD-228, CCR-QD-509)
 - [Phase QD-116]: Seed records move to core: SeedEntry, seedEntryOf, seededDecisionOf, seedEntryAgrees(entry, policyTag?) are public; the verdict table stays module-private (ADR-QD-228, BEH-QD-878)
+- [Phase QD-116]: Decision readers moved to @qadi/core generic in the error; DecisionOutcomeDefinition exported from the module, not the barrel; budget core 2 / SeededQuestion 2 / SubjectPending 1 (ADR-QD-228)
 
 ### Pending Todos
 
@@ -1897,8 +1899,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-03T01:52:10.863Z
-Stopped at: Completed QD-116-02-PLAN.md
+Last session: 2026-12-03T02:19:41.769Z
+Stopped at: Completed QD-116-03-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

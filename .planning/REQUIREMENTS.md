@@ -23,10 +23,10 @@
 ### Core: moved decision readers (Phase 116)
 
 - [x] **CMOV-01**: Core's sink type `DecisionOutcome` (and `SinkCodec`'s private `outcomeOf`) is renamed `EvaluationOutcome` in one mechanical commit with no behaviour change.
-- [ ] **CMOV-02**: `DecisionResult<E>`, `DecisionOutcome<E>`, `outcomeOf<E>`, `currentDecision`, `ClientDecision`, `SeededAllow`/`SeededDeny`, `permits` and `isSeeded` are exported from `@qadi/core` and no longer from `@qadi/react`, with no deprecated re-export. The verdict-to-seed table and the seed-agreement rule exist once, in core, and react's hydration engine calls them. Barrels, `spec/overview.md`, the `surface.test.ts` lists, Stryker mutate lists and type-pin budget rows move in the same change. `awaitingSubject`, `subjectPending` and `subjectsEqual` stay in react.
+- [x] **CMOV-02**: `DecisionResult<E>`, `DecisionOutcome<E>`, `outcomeOf<E>`, `currentDecision`, `ClientDecision`, `SeededAllow`/`SeededDeny`, `permits` and `isSeeded` are exported from `@qadi/core` and no longer from `@qadi/react`, with no deprecated re-export. The verdict-to-seed table and the seed-agreement rule exist once, in core, and react's hydration engine calls them. Barrels, `spec/overview.md`, the `surface.test.ts` lists, Stryker mutate lists and type-pin budget rows move in the same change. `awaitingSubject`, `subjectPending` and `subjectsEqual` stay in react.
 - [ ] **CMOV-03**: `outcomeOf` reads a waiting server seed as the seed's verdict only when the seed's subject key equals the current subject key; a mismatched or keyless waiting seed reads `Pending`, a waiting client answer reads `Rechecking`, and a failure never reads its `previousSuccess`. A property test over {Initial, Success(seed or client), Failure with previousSuccess} × waiting × key equal or different pins it.
 - [ ] **CMOV-04**: In `@qadi/react`, a held seed is dropped while a subject change is pending, so a previous subject's seed never reads `Allowed`. The react tests that pinned the old rule are amended (owner-approved 2026-12-02) and the change is recorded in the ADR amending ADR-QD-017, 093, 217 and 218.
-- [ ] **CMOV-05**: `DECISION_READ_BUDGET` is re-keyed and split for the moved file and counts the new reads in both directions; the doc-fence raw-read trigger covers `@qadi/(react|core|effect-ui)`, and no existing fence trips it.
+- [x] **CMOV-05**: `DECISION_READ_BUDGET` is re-keyed and split for the moved file and counts the new reads in both directions; the doc-fence raw-read trigger covers `@qadi/(react|core|effect-ui)`, and no existing fence trips it.
 
 ### Core: keys, wire and batch (Phase 116)
 
@@ -38,7 +38,7 @@
 - [ ] **CWIRE-06**: `decideEach(policy, resources)` returns a per-resource `Result<Decision, EvaluationError>` with bounded concurrency and never fails the whole call; its span key is declared once in `EvaluationSpan.ts`, with the span-key budget row updated.
 - [ ] **CWIRE-07**: Core's `DecisionsWire` holds the batch request and reply, a closed refusal union, `DECISIONS_ROUTE_PATH` and `answerDecisions(catalog)(body)`, which never fails and replies with the evaluated subject key and per-row ids. `DecisionUnavailable` (`Evaluation` or `UnknownPolicy`) is declared in `Errors.ts` as the 13th `Schema.TaggedError`, with `SCHEMA_ERROR_BUDGET` and the AGENTS.md §4 table updated together.
 - [ ] **CWIRE-08**: `@qadi/testing` exports `makeSeededAllow` and `makeSeededDeny`.
-- [ ] **CWIRE-09**: Changesets cover core, react (Breaking) and testing; the upgrade guide shows the moved imports in compiled before/after fences; overview rows, behaviour docs, invariants and ADRs are updated in the same changes.
+- [x] **CWIRE-09**: Changesets cover core, react (Breaking) and testing; the upgrade guide shows the moved imports in compiled before/after fences; overview rows, behaviour docs, invariants and ADRs are updated in the same changes.
 
 ### HTTP: the decisions endpoint (Phase 117)
 
@@ -97,10 +97,10 @@
 | EF42-02 | Phase 115 | Complete |
 | EF42-03 | Phase 115 | Complete |
 | CMOV-01 | Phase 116 | Complete |
-| CMOV-02 | Phase 116 | Pending |
+| CMOV-02 | Phase 116 | Complete |
 | CMOV-03 | Phase 116 | Pending |
 | CMOV-04 | Phase 116 | Pending |
-| CMOV-05 | Phase 116 | Pending |
+| CMOV-05 | Phase 116 | Complete |
 | CWIRE-01 | Phase 116 | Pending |
 | CWIRE-02 | Phase 116 | Pending |
 | CWIRE-03 | Phase 116 | Pending |
@@ -109,7 +109,7 @@
 | CWIRE-06 | Phase 116 | Pending |
 | CWIRE-07 | Phase 116 | Pending |
 | CWIRE-08 | Phase 116 | Pending |
-| CWIRE-09 | Phase 116 | Pending |
+| CWIRE-09 | Phase 116 | Complete |
 | DROUTE-01 | Phase 117 | Pending |
 | DROUTE-02 | Phase 117 | Pending |
 | DROUTE-03 | Phase 117 | Pending |
