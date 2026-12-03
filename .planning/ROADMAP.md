@@ -581,7 +581,7 @@ Plans:
   4. Every verdict shape round-trips through its wire codec, decoded only through `untrustedDecoder`. An `undefined` and a `null` resource never share an encoded key, a resource and its JSON round trip encode identically, and a non-finite or non-JSON value gets a typed result, never a throw. A field-classification test fails when a decision-wire field is neither carried nor listed as withheld. `decideEach` returns a per-resource `Result` and never fails the whole call. `answerDecisions` never fails and replies with the evaluated subject key and per-row ids. `DecisionUnavailable` is the 13th `Schema.TaggedError`, with the `SCHEMA_ERROR_BUDGET`, `UNTRUSTED_DECODE_BUDGET`, `SPAN_KEY_LITERAL_BUDGET` and AGENTS.md rows updated in the same change. `@qadi/testing` exports `makeSeededAllow` and `makeSeededDeny` (CWIRE-04, CWIRE-05, CWIRE-06, CWIRE-07, CWIRE-08).
   5. `pnpm check:pr` exits 0, with changesets for core, react (Breaking) and testing, an upgrade-guide section whose before/after fences compile, and overview rows, behaviour docs, invariants and ADRs updated in the same changes (CWIRE-09).
 
-**Plans:** 7/11 plans executed
+**Plans:** 8/11 plans executed
 
 Plans:
 **Wave 1**
@@ -606,7 +606,7 @@ Plans:
 - [x] 116-07-PLAN.md — `subjectKeyOf`, keyed and unkeyed through `effect/crypto` (CWIRE-02)
 
 **Wave 8** *(blocked on Wave 7 completion)*
-- [ ] 116-08-PLAN.md — `resourceKeyProjection` and `projectResource` (CWIRE-03)
+- [x] 116-08-PLAN.md — `resourceKeyProjection` and `projectResource` (CWIRE-03)
 
 **Wave 9** *(blocked on Wave 8 completion)*
 - [ ] 116-09-PLAN.md — `decideEach` and its declared span (CWIRE-06)
@@ -681,7 +681,7 @@ Phases execute in numeric order: 115 → 116 → 117 → 118 → 119
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 115. Effect 4.2 | 2/2 | Complete    | 2026-12-03 |
-| 116. Core | 7/11 | In Progress | - |
+| 116. Core | 8/11 | In Progress | - |
 | 117. HTTP | 0/TBD | Not started | - |
 | 118. Binding | 0/TBD | Not started | - |
 | 119. Example app | 0/TBD | Not started | - |
