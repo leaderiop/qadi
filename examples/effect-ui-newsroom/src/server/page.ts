@@ -4,11 +4,13 @@
  * `HtmlServerHttp.layerHttp` builds one service set for every request, and the subject belongs to
  * the request, so this is the handler its own documentation says to write. For each `GET` it
  *
- * 1. resolves the URL with the app's routes (a miss is 404, a redirect keeps the router's status),
+ * 1. resolves the URL with the app's routes (a miss, or an article id the store does not hold, is 404,
+ *    and a redirect keeps the router's status),
  * 2. reads the session cookie into a subject, or core's `anonymous`,
  * 3. computes the subject's keyed key (the HMAC form `decisionsRoute` compares),
- * 4. builds a fresh registry seeded with that key and subject, the server role's decision layer and
- *    a router fixed at the URL, and runs `renderToHtml` in that scope, and
+ * 4. builds a fresh registry seeded with that key and subject, the server role's decision layer, the
+ *    article content answered for that subject and a router fixed at the URL, and runs `renderToHtml`
+ *    in that scope, and
  * 5. answers the document with `serializeState(state)` embedded, and `qadi_subject` set to the key
  *    it rendered for.
  *
@@ -36,7 +38,9 @@ import { Router } from "effect/ui";
 import * as EffectHtml from "effect/ui/html";
 import type { Persona } from "../domain/users.ts";
 import { catalog } from "../domain/policies.ts";
+import { articleServices } from "./content.ts";
 import { personaOf, subjectOf, withSubjectCookie } from "./session.ts";
+import { ArticleStore } from "./store.ts";
 import { App } from "../ui/App.ts";
 import { routes } from "../ui/routes.ts";
 import { styles } from "../ui/styles.ts";
@@ -65,10 +69,16 @@ const HTML_HEADERS = { "cache-control": "private, no-store", vary: "Cookie" } as
  * The server role's environment for one request: its registry, its decisions, the viewer's answer
  * (the request's own persona, `null` for `anonymous`) and its router.
  */
-const environment = (state: Parameters<typeof subjectInitialValue>[0], url: string, persona: Persona | undefined) =>
+const environment = (
+  state: Parameters<typeof subjectInitialValue>[0],
+  url: string,
+  persona: Persona | undefined,
+  subject: AuthSubject,
+) =>
   Layer.mergeAll(
     decisionLayer(catalog, { role: "server", evaluate: localEvaluation(EvaluationServicesNone) }),
     Viewer.toLayer(() => Effect.succeed(persona ?? null)),
+    articleServices(subject),
   ).pipe(
     Layer.provideMerge(AtomRegistry.layerOptions({ initialValues: [subjectInitialValue(state)] })),
     Layer.provideMerge(Router.static({ routes, url })),
@@ -92,15 +102,20 @@ export const pageHandler = (options: PageOptions) =>
       return Response.redirect(routes.print(route), { status: invalid.length > 0 ? 302 : 301 });
     }
     const subject = subjectOf(request.cookies);
+    // An article nobody holds is a 404 like any other address with nothing at it; the page still renders its own copy.
+    const store = yield* ArticleStore;
+    const missing = route._tag === "Article" && (yield* store.find(route.params.id)) === undefined;
     const key = yield* subjectKeyOf(subject, options.key);
     const wire = yield* Effect.fromResult(encodeAuthSubject(subject));
     if (options.beforeRender !== undefined) yield* options.beforeRender({ subject, url: request.url, headers: request.headers });
     const rendered = yield* EffectHtml.HtmlServer.renderToHtml(App, Router.props(routes)).pipe(
-      Effect.provide(environment({ key, subject: Option.some(Redacted.make(wire)) }, request.url, personaOf(request.cookies))),
+      Effect.provide(
+        environment({ key, subject: Option.some(Redacted.make(wire)) }, request.url, personaOf(request.cookies), subject),
+      ),
       Effect.scoped,
     );
     const page = Response.text(documentOf(rendered), {
-      status: notFound ? 404 : 200,
+      status: notFound || missing ? 404 : 200,
       contentType: "text/html",
     });
     return yield* withSubjectCookie(key)(page);

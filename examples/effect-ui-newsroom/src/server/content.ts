@@ -1,0 +1,67 @@
+/**
+ * Deciding an article's content on the server.
+ *
+ * `readFields` is the one place a body is released: core's `enforceProjectedLoaded` evaluates
+ * `readArticle` against the article the server holds, under the request's subject, and projects it to
+ * the fields the decision makes visible. Both fetchers share it: the page's `ArticleContent` layer
+ * (a render, answering `Readable` or `Withheld`) and `GET /api/articles/:id` (answering the fields or
+ * 403). A denial is `AccessDenied` and becomes `Withheld`; any other failure is an outage, which the
+ * query reports as `ArticleUnavailable`, so a render never turns an outage into a refusal.
+ */
+import { CurrentSubject, EvaluationServicesNone, enforceProjectedLoaded } from "@qadi/core";
+import type { AuthSubject, Resource } from "@qadi/core";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
+import { policies } from "../domain/policies.ts";
+import { announceLayer } from "../ui/Live.ts";
+import { PublishArticle } from "../ui/Commands.ts";
+import { ArticleAnswer, ArticleContent, ArticleFields, ArticleUnavailable } from "../ui/ArticleContent.ts";
+import { ArticleStore } from "./store.ts";
+import type { ArticleStoreShape } from "./store.ts";
+
+/**
+ * The fields `readArticle` makes visible of `resource`, or none when the resource holds none (an id
+ * nobody holds loads as an empty resource). Fails with the enforcement error of a denial or an outage.
+ */
+export const readFields = (resource: Resource) =>
+  enforceProjectedLoaded(policies.readArticle)(Effect.succeed(resource)).pipe(
+    Effect.map((projected) => Schema.decodeUnknownOption(ArticleFields)(projected)),
+  );
+
+/** What `subject` may read of the article with this id: `Readable`, `Withheld`, or a failure if there is no such article. */
+const answerFor = (store: ArticleStoreShape, id: string, subject: AuthSubject) =>
+  Effect.flatMap(store.find(id), (article) =>
+    article === undefined
+      ? Effect.fail(new ArticleUnavailable())
+      : readFields({ ...article }).pipe(
+          Effect.provideService(CurrentSubject, subject),
+          Effect.provide(EvaluationServicesNone),
+          Effect.flatMap(
+            Option.match({
+              onNone: () => Effect.fail(new ArticleUnavailable()),
+              onSome: (fields) => Effect.succeed(ArticleAnswer.Readable({ fields })),
+            }),
+          ),
+          Effect.catchTag("AccessDenied", () => Effect.succeed(ArticleAnswer.Withheld())),
+          Effect.mapError(() => new ArticleUnavailable()),
+        ),
+  );
+
+/**
+ * The server role's services for one request's subject: its content answered from the store, a publish
+ * command that is never run during a render (commands are issued by user events, and a render has none,
+ * so it interrupts if it is) and the announcer.
+ */
+export const articleServices = (subject: AuthSubject) =>
+  Layer.mergeAll(
+    ArticleContent.toLayer(
+      Effect.gen(function* () {
+        const store = yield* ArticleStore;
+        return ({ id }) => answerFor(store, id, subject);
+      }),
+    ),
+    PublishArticle.toLayer(() => Effect.interrupt),
+    announceLayer,
+  );

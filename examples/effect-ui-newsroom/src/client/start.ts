@@ -25,6 +25,9 @@ import * as EffectHtml from "effect/ui/html";
 import { catalog } from "../domain/policies.ts";
 import { Persona } from "../domain/users.ts";
 import { App } from "../ui/App.ts";
+import { ArticleAnswer, ArticleContent, ArticleFields, ArticleUnavailable } from "../ui/ArticleContent.ts";
+import { PublishArticle, PublishFailed } from "../ui/Commands.ts";
+import { announceLayer } from "../ui/Live.ts";
 import { routes } from "../ui/routes.ts";
 import { Viewer, ViewerUnavailable } from "../ui/Viewer.ts";
 
@@ -51,14 +54,61 @@ const ViewerFromSession = Viewer.toLayer(
 );
 
 /**
+ * The article's content in a browser: the guarded `GET /api/articles/:id`, which answers for the session
+ * cookie the browser sends. 200 is `Readable`, 403 is `Withheld` (a refusal is an answer, not a failure),
+ * and anything else, an unknown article included, is `ArticleUnavailable`.
+ */
+const ArticleContentFromApi = ArticleContent.toLayer(
+  Effect.gen(function* () {
+    const http = yield* HttpClient.HttpClient;
+    return ({ id }) =>
+      http.get(`/api/articles/${encodeURIComponent(id)}`).pipe(
+        Effect.flatMap(
+          HttpClientResponse.matchStatus({
+            200: (response) =>
+              Effect.map(HttpClientResponse.schemaBodyJson(ArticleFields)(response), (fields) => ArticleAnswer.Readable({ fields })),
+            403: () => Effect.succeed(ArticleAnswer.Withheld()),
+            orElse: () => Effect.fail(new ArticleUnavailable()),
+          }),
+        ),
+        Effect.mapError(() => new ArticleUnavailable()),
+      );
+  }),
+);
+
+/**
+ * Publishing in a browser: the guarded `POST /api/articles/:id/publish`. The request says nothing about the
+ * article: the server holds it. 204 is a success, 403 a refusal, and any other answer or no answer is unreachable.
+ */
+const PublishFromApi = PublishArticle.toLayer(
+  Effect.gen(function* () {
+    const http = yield* HttpClient.HttpClient;
+    return ({ id }) =>
+      http.post(`/api/articles/${encodeURIComponent(id)}/publish`).pipe(
+        Effect.mapError(() => new PublishFailed({ reason: "Unreachable" })),
+        Effect.flatMap(
+          HttpClientResponse.matchStatus({
+            204: () => Effect.void,
+            403: () => Effect.fail(new PublishFailed({ reason: "Refused" })),
+            orElse: () => Effect.fail(new PublishFailed({ reason: "Unreachable" })),
+          }),
+        ),
+      );
+  }),
+);
+
+/**
  * The client role's environment: a registry holding the cookie's key, decisions asked of the
- * decisions route and the viewer asked of `GET /session`, both through the host's `HttpClient`, and
- * the host's router.
+ * decisions route, the viewer asked of `GET /session`, the article's content and publishing asked of
+ * the guarded routes, all through the host's `HttpClient`, and the host's router.
  */
 export const clientLayer = ({ key, router }: ClientOptions) =>
   Layer.mergeAll(
     decisionLayer(catalog, { role: "client", evaluate: remoteEvaluation({ url: DECISIONS_ROUTE_PATH }) }),
     ViewerFromSession,
+    ArticleContentFromApi,
+    PublishFromApi,
+    announceLayer,
   ).pipe(
     Layer.provideMerge(
       AtomRegistry.layerOptions({

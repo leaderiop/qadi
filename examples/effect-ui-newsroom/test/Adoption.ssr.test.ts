@@ -22,6 +22,8 @@ import { Router } from "effect/ui";
 import * as EffectHtmlTesting from "effect/ui/html/testing";
 import { TestHost } from "effect/ui/testing";
 import { catalog } from "../src/domain/policies.ts";
+import { articleServices } from "../src/server/content.ts";
+import { ArticleStoreLive } from "../src/server/store.ts";
 import { userOf } from "../src/domain/users.ts";
 import { App } from "../src/ui/App.ts";
 import { routes } from "../src/ui/routes.ts";
@@ -36,7 +38,9 @@ const editorAt = (url: string) =>
     return Layer.mergeAll(
       decisionLayer(catalog, { role: "server", evaluate: localEvaluation(EvaluationServicesNone) }),
       Viewer.toLayer(() => Effect.succeed("editor")),
+      articleServices(subject),
     ).pipe(
+      Layer.provide(ArticleStoreLive),
       Layer.provideMerge(AtomRegistry.layerOptions({ initialValues: [subjectInitialValue({ key, subject: Option.some(Redacted.make(wire)) })] })),
       Layer.provideMerge(Router.memory({ routes, url })),
     );

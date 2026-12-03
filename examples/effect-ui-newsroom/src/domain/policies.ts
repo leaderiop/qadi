@@ -36,7 +36,8 @@ const wroteIt = hasResourceAttribute("authorId", eq(subjectId()));
  */
 export const HELD_ARTICLE_IDS: ReadonlyArray<string> = ["a-013", "a-076", "a-131", "a-188"];
 
-export const catalog = definePolicies({
+/** The policies by name: the catalog's own entries, which the guarded routes evaluate directly. */
+export const policies = {
   /** Published, or you wrote it, or you edit. */
   readArticle: anyOf([hasResourceAttribute("status", eq(literal("published"))), wroteIt, hasRole("editor")]),
   /** The row decision: you wrote it, or you are an editor on its desk, and the article is not under a legal hold. */
@@ -48,4 +49,6 @@ export const catalog = definePolicies({
   publishArticle: hasRole("editor"),
   /** An editor's allow that carries a binding obligation, so it is never shown as a plain allow. */
   publishWithSignOff: obliged(obligation("publication-sign-off"), hasRole("editor")),
-});
+};
+
+export const catalog = definePolicies(policies);
