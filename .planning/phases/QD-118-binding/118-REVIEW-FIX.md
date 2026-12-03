@@ -68,3 +68,13 @@ status: all_fixed
 _Fixed: 2026-12-03_
 _Fixer: Claude (gsd-code-fixer)_
 _Iteration: 1_
+
+## Iteration 2 (2026-12-03)
+
+The iteration-2 review (118-REVIEW.md, `iteration: 2`) verified WR-02, WR-03 and WR-05 and the WR-01 brand redesign, and found one new warning in the WR-04 fix:
+
+| Finding | Status | Commit | Change |
+|---------|--------|--------|--------|
+| WR-01 (iter 2): the server marker was accepted under any args key, while `RecheckOnAdoption` peeks `{}`, so a decoy key suppressed the re-check | fixed | 7a862b82 | `markedByServer` requires `entry[0] === "{}"`; the test pins the shipped key as `{}` and refuses a decoy `["x", 0, "server", …]` (seen red first: `expected 'Adopt' to equal 'Malformed:2'`); BEH-QD-896 states the key (spec 1.27) |
+
+IN-06 (a swallowed `onSeedSuperseded` throw leaves no log or metric) and IN-01..IN-05 remain info, out of fix scope.
