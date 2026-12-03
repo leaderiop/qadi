@@ -5,16 +5,16 @@ milestone_name: Effect UI Binding
 current_phase: 119
 current_phase_name: Example app
 status: executing
-stopped_at: Phase 119 UI-SPEC approved
-last_updated: "2026-12-03T22:41:10.971Z"
+stopped_at: Completed QD-119-01-PLAN.md
+last_updated: "2026-12-03T22:52:46.540Z"
 last_activity: 2026-12-03
-last_activity_desc: Phase 118 complete, transitioned to Phase 119
-state_head: 25bb2b2c07df7b2b8e262259c3e1dc2ab3e91d79
+last_activity_desc: Phase QD-119 execution started
+state_head: dd014fc6b7736708bb90fd0141a95f26270d9021
 progress:
   total_phases: 5
   completed_phases: 4
   total_plans: 44
-  completed_plans: 35
+  completed_plans: 36
   percent: 80
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-03)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase 119 — Example app
+**Current focus:** Phase QD-119 — Example app
 
 ## Current Position
 
-Phase: 119 (Example app) — READY TO EXECUTE
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-12-03 — Phase 118 complete, transitioned to Phase 119
+Phase: QD-119 (Example app) — EXECUTING
+Plan: 1 of 9 complete (QD-119-01); next 119-02
+Status: Executing Phase QD-119
+Last activity: 2026-12-03 — Completed 119-01 (the newsroom member, its catalog and the persona truth table)
 
 Progress: [████████████████████] 35/35 plans ([████████░░] 80%)
 
@@ -1030,6 +1030,7 @@ Progress: [████████████████████] 35/35 p
 | Phase QD-118 P17 | 20 min | 3 tasks | 5 files |
 | Phase QD-118 P18 | 19 min | 3 tasks | 13 files |
 | Phase QD-118 P19 | 12 min | 3 tasks | 10 files |
+| Phase QD-119 P01 | 12 min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -1870,6 +1871,7 @@ Progress: [████████████████████] 35/35 p
 - [Phase 118]: an allow owing a binding obligation is not an allow to any reader: effect-ui `visibleOf`/`isVisible`, react `useProjected`/`useCan`/`Can` (D-13b, D-13c; `@qadi/react` minor changeset)
 - [Phase 118]: `UNTRUSTED_DECODE_BUDGET` `ClientDecisionWire.ts` 2 to 4 for the typed keyless reply rows (WR-02)
 - [Phase 118]: `PolicyRefOf`/`ProjectedResource` are branded by `Brand.nominal` plus a phantom field, no overload (WR-01)
+- [Phase QD-119]: Example catalog policies read an article only through attributesOf (authorId, desk, status), never its body, so the canary has no path into a decision input
 
 ### Pending Todos
 
@@ -1989,9 +1991,9 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-03T21:50:28.810Z
-Stopped at: Phase 119 UI-SPEC approved
-Resume file: .planning/phases/QD-119-example-app/119-UI-SPEC.md
+Last session: 2026-12-03T22:52:46.320Z
+Stopped at: Completed QD-119-01-PLAN.md
+Resume file: None
 
 ## Operator Next Steps
 
