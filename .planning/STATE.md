@@ -5,16 +5,16 @@ milestone_name: Effect UI Binding
 current_phase: 117
 current_phase_name: HTTP
 status: executing
-stopped_at: Phase QD-116 complete, ready to plan Phase 117
-last_updated: "2026-12-03T06:27:09.138Z"
+stopped_at: Completed QD-117-01-PLAN.md
+last_updated: "2026-12-03T06:40:12.536Z"
 last_activity: 2026-12-03
-last_activity_desc: Phase QD-116 complete, transitioned to Phase 117
-state_head: 8ea65f913bfe99e71fa62ac435f169e048db4821
+last_activity_desc: Phase QD-117 execution started
+state_head: 0162f7a1e2208d18a6aa6b44e000038226587071
 progress:
   total_phases: 5
   completed_phases: 2
   total_plans: 16
-  completed_plans: 13
+  completed_plans: 14
   percent: 40
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-03)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase 117 — HTTP
+**Current focus:** Phase QD-117 — HTTP
 
 ## Current Position
 
-Phase: QD-117 (HTTP) — READY TO EXECUTE
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-12-03 — Phase QD-116 complete, transitioned to Phase 117
+Phase: QD-117 (HTTP) — EXECUTING
+Plan: 2 of 3
+Status: Executing Phase QD-117
+Last activity: 2026-12-03 — Phase QD-117 execution started
 
 
 ## Performance Metrics
@@ -1004,6 +1004,7 @@ Last activity: 2026-12-03 — Phase QD-116 complete, transitioned to Phase 117
 | Phase QD-116 P09 | 15 min | 3 tasks | 17 files |
 | Phase QD-116 P10 | 30 min | 3 tasks | 17 files |
 | Phase QD-116 P11 | about 25min plus background gate | 3 tasks | 11 files |
+| Phase QD-117 P01 | 11 min | 3 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -1805,6 +1806,7 @@ Last activity: 2026-12-03 — Phase QD-116 complete, transitioned to Phase 117
 - [Phase QD-116]: decideEach drops resource, evaluationId and resourceConcurrency from the options at runtime (Struct.omit) and reads a resourceConcurrency that is not a positive integer as 1, failing toward sequential
 - [Phase QD-116]: Decisions envelope: answerDecisions settles all five refusals before any port read, answers CurrentSubject only; an unkeyable session subject reads as SubjectMismatch; DecisionUnavailable is the thirteenth Schema.TaggedError (SCHEMA_ERROR_BUDGET 13)
 - [Phase QD-116]: 116-11: seed fixtures live in SeededFixtures.ts, not Fixtures.ts; default subject nobody.id and fixed evaluation ids so default seeds are Equal.equals; fixtures check no agreement and never throw
+- [Phase QD-117]: TooLarge is the sixth DecisionsRefusal reason, a transport's, never produced by answerDecisions; the unkeyed-subject warning logs { reason: tag } (ADR-QD-229, CCR-QD-510)
 
 ### Pending Todos
 
@@ -1921,8 +1923,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-03T05:51:14.375Z
-Stopped at: Phase 116 complete, ready to plan Phase 117
+Last session: 2026-12-03T06:40:12.391Z
+Stopped at: Completed QD-117-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

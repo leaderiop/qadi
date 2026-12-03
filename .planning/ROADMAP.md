@@ -635,10 +635,10 @@ Plans:
   3. A request of 101 rows, an oversize body and a 10 000-level-deep resource each get a typed refusal, never a `RangeError` or a 500 (DROUTE-03).
   4. The behaviour doc states that a decisions allow is presentation, not enforcement (enforcement stays `addGuardedRoute`/`guardApi`); the barrel line, overview rows and changeset land with it, and gates 13 and 14 pass (DROUTE-04).
 
-**Plans**: 3 plans
+**Plans**: 1/3 plans executed
 
 Plans:
-- [ ] 117-01 (W1): `TooLarge` joins core's closed `DecisionsRefusal` as a transport's reason (tracer: a reply carrying it decodes, with the owner-approved pin and reason-list edits), the unkeyed-subject warning names its refusal's tag, the reader header counts four rules, and the route's ADR, BEH-QD-886's amendment, the CCR row and the core changeset (DROUTE-03, DROUTE-04)
+- [x] 117-01 (W1): `TooLarge` joins core's closed `DecisionsRefusal` as a transport's reason (tracer: a reply carrying it decodes, with the owner-approved pin and reason-list edits), the unkeyed-subject warning names its refusal's tag, the reader header counts four rules, and the route's ADR, BEH-QD-886's amendment, the CCR row and the core changeset (DROUTE-03, DROUTE-04)
 - [ ] 117-02 (W2): `decisionsRoute(catalog, options?)` in `@qadi/http` (tracer: alice's batch answered end to end with both headers), the session-only subject, nothing registered, both headers on 200/4xx/502/500 at once and twice, keyed and path options, type pins, then the behaviour section (presentation, not enforcement), README, overview, traceability and the http changeset (DROUTE-01, DROUTE-02, DROUTE-04)
 - [ ] 117-03 (W3): The caps end to end (tracer: 10 000-level resource `TooDeep`, 101 rows `TooManyRows`, past 262 144 bytes `TooLarge`, none a 500), the exact cap, cap before parsing, UTF-8 counting and a bad `maxBodyBytes`, then the records and `pnpm spec:api`, `pnpm spec:package` and `pnpm check:pr` (DROUTE-03, DROUTE-04)
 
@@ -687,6 +687,6 @@ Phases execute in numeric order: 115 → 116 → 117 → 118 → 119
 |-------|----------------|--------|-----------|
 | 115. Effect 4.2 | 2/2 | Complete    | 2026-12-03 |
 | 116. Core | 11/11 | Complete    | 2026-12-03 |
-| 117. HTTP | 0/TBD | Not started | - |
+| 117. HTTP | 1/3 | In Progress | - |
 | 118. Binding | 0/TBD | Not started | - |
 | 119. Example app | 0/TBD | Not started | - |
