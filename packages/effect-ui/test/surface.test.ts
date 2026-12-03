@@ -24,11 +24,13 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "decisions",
   "gate",
   "isAllowed",
+  "isVisible",
   "localEvaluation",
   "projectFor",
   "qadiReads",
   "remoteEvaluation",
   "subjectInitialValue",
+  "visibleOf",
 ];
 
 describe("@qadi/effect-ui's root", () => {

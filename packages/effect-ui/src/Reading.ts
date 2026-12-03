@@ -1,6 +1,6 @@
 /**
- * The readers a view uses to turn a decision result into what it renders: {@link gate} and
- * {@link isAllowed}.
+ * The readers a view uses to turn a decision result into what it renders: {@link gate},
+ * {@link isAllowed}, {@link visibleOf} and {@link isVisible}.
  *
  * Every reader is pure and reads a result through core's `outcomeOf` with the current subject's
  * key and no other way (ADR-QD-228, INV-QD-463, BEH-QD-893), so the rule "a decision being
@@ -13,14 +13,15 @@
  * decided for. A reader without the key would read every seed as `Pending` for that stretch, a
  * visible flash, and would leave "no frame shows another subject's allow" to `dropPrevious`
  * alone. The key is never read off the seed itself: that would make the check a tautology. An
- * `undefined` subject state has no key, so it reads `Pending`.
+ * `undefined` subject state reads `Pending` whatever the result holds: no decision is asked for a
+ * subject that is not known, so a result held while it is unknown is not one to show.
  *
  * No `"use client"`: a server render reads it too.
  */
 import type * as Cause from "effect/Cause";
 import * as Match from "effect/Match";
-import { bindingObligations, outcomeOf } from "@qadi/core";
-import type { Allow, DecisionOutcome, DecisionResult, DecisionUnavailable, SeededAllow } from "@qadi/core";
+import { DecisionOutcome, bindingObligations, outcomeOf } from "@qadi/core";
+import type { Allow, DecisionResult, DecisionUnavailable, SeededAllow } from "@qadi/core";
 import type { SubjectState } from "./Subject.ts";
 
 /**
@@ -53,6 +54,13 @@ export interface GateArms<V> {
   /** An evaluation that could not finish. */
   readonly failed?: (cause: Cause.Cause<DecisionUnavailable>) => V;
 }
+
+/**
+ * What a result reads as for the subject the component holds: `Pending` for an unknown subject,
+ * else core's `outcomeOf` with the subject's key. The one read behind every reader here.
+ */
+const read = (result: DecisionResult<DecisionUnavailable>, subject: SubjectState): DecisionOutcome<DecisionUnavailable> =>
+  subject === undefined ? DecisionOutcome.Pending() : outcomeOf(result, subject.key);
 
 /** What one outcome renders once the caller's arms are known: the arm it selects, or `undefined`. */
 type Selected = <V>(arms: GateArms<V>) => V | undefined;
@@ -103,7 +111,7 @@ export const gate = <V>(
   result: DecisionResult<DecisionUnavailable>,
   arms: GateArms<V>,
   subject: SubjectState,
-): V | undefined => select(outcomeOf(result, subject?.key))(arms);
+): V | undefined => select(read(result, subject))(arms);
 
 /**
  * Whether the result is an allow with nothing binding left to discharge.
@@ -112,3 +120,39 @@ export const gate = <V>(
  */
 export const isAllowed = (result: DecisionResult<DecisionUnavailable>, subject: SubjectState): boolean =>
   gate(result, { allowed: () => true }, subject) === true;
+
+/**
+ * The fields an allow lets the view show, or `undefined` for every other outcome.
+ *
+ * `undefined` is also what an allow that names no restriction holds (it shows every field), so use
+ * {@link isVisible} for a yes or no about one field. An empty list is a restriction to no field.
+ */
+export const visibleOf = (
+  result: DecisionResult<DecisionUnavailable>,
+  subject: SubjectState,
+): ReadonlyArray<string> | undefined =>
+  DecisionOutcome.$match(read(result, subject), {
+    Pending: () => undefined,
+    Rechecking: () => undefined,
+    Failed: () => undefined,
+    Denied: () => undefined,
+    Allowed: ({ decision }) => decision.visibleFields,
+  });
+
+/**
+ * Whether the view may show `field`: an allow whose visible fields name it or name no restriction.
+ *
+ * `false` for every other outcome, a re-check and an unknown subject included.
+ */
+export const isVisible = (
+  result: DecisionResult<DecisionUnavailable>,
+  field: string,
+  subject: SubjectState,
+): boolean =>
+  DecisionOutcome.$match(read(result, subject), {
+    Pending: () => false,
+    Rechecking: () => false,
+    Failed: () => false,
+    Denied: () => false,
+    Allowed: ({ decision }) => decision.visibleFields === undefined || decision.visibleFields.includes(field),
+  });
