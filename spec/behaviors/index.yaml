@@ -104,3 +104,6 @@ entries:
   - id: "BEH-QD-329"
     file: "34-remote-ports.md"
     title: "34 — Remote Ports"
+  - id: "BEH-QD-889"
+    file: "35-effect-ui.md"
+    title: "35 — Effect UI"

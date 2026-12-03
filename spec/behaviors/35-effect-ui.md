@@ -1,0 +1,406 @@
+# 35 — Effect UI
+
+> **Document Control**
+>
+> | Property       | Value                                          |
+> | -------------- | ---------------------------------------------- |
+> | Document ID    | QADI-BEH-35                                    |
+> | Revision       | 1.0                                            |
+> | Effective Date | 2026-12-03                                     |
+> | Status         | Effective                                      |
+> | Author         | Qadi Engineering                               |
+> | Classification | Functional Specification                       |
+> | Change History | 1.0 (2026-12-03): the Effect UI binding specified before it is built (ADR-QD-230, ADR-QD-231, CCR-QD-511) |
+
+_Previous: [34 — Remote Ports](./34-remote-ports.md)_
+
+---
+
+`@qadi/effect-ui` binds Qadi to Effect UI (`effect/ui`, shipped in `effect@4.2.0`), an Elm-architecture host with no
+guard concept: a decision there is data a component fetches. The binding asks for decisions as Effect UI queries,
+serves them from one layer that evaluates remotely through `@qadi/http`'s `decisionsRoute` by default, and reads every
+result through `@qadi/core`'s `outcomeOf` (ADR-QD-230).
+A query is keyed by a policy reference, never a policy tree
+(ADR-QD-231).
+
+**A decisions allow is presentation, never enforcement.** What a component shows because a decision allowed it is a
+convenience for the person looking at the page. Enforcement stays `addGuardedRoute` and `guardApi`, which re-evaluate on
+server-held resources on every request ([BEH-QD-888](./23-http.md#beh-qd-888-the-decisions-route-answers-only-the-sessions-own-decisions-and-enforces-nothing),
+[INV-QD-006](../invariants.md#inv-qd-006-failure-is-not-denial)). Nothing in this document makes a hidden button a
+protected action.
+
+Every contract below is a `ts` listing (an API signature, not a compiled example) because the package is specified
+before it exists; a listing becomes a compiled `typescript` example in the documentation once its export does.
+
+## BEH-QD-889: The package and what it imports
+
+> **Decision:** ADR-QD-230
+
+```ts
+// packages/effect-ui/package.json (the facts the gates read)
+//   name: "@qadi/effect-ui"          version: "0.12.0"
+//   exports: { ".": … }              no "./*" wildcard
+//   peerDependencies: { effect: "catalog:peerUi" }
+//   dependencies:     { "@qadi/core": "workspace:^" }
+```
+
+```
+REQUIREMENT: `@qadi/effect-ui` MUST be a public package at version 0.12.0 with one entry point, its root,
+             a named barrel (`export { … } from`, never `export *`), and no `./*` exports wildcard. Its
+             `effect` MUST be a peer dependency through the `peerUi` catalog entry and a development
+             dependency through the plain `catalog:` entry; its one runtime dependency MUST be
+             `@qadi/core` through `workspace:^`.
+
+REQUIREMENT: A module in the package's `src` MUST import `effect` only through `effect/<Module>` paths
+             outside `effect/ui`, plus exactly two paths inside it: `effect/ui` and `effect/ui/testing`.
+             It MUST NOT import `effect/ui/html*`, `effect/ui/kit*`, `effect/ui/internal*` or any other
+             `effect/ui/<Module>` deep path, and it MUST NOT call `runSync`. `effect/ui` and
+             `effect/ui/testing` MUST be imported by name; every other `effect/*` import stays a
+             namespace import.
+
+REQUIREMENT: `@qadi/core`, `@qadi/http`, `@qadi/react` and `@qadi/testing` MUST NOT import any
+             `effect/ui*` specifier in their `src`, so the binding is the only place `effect/ui` is
+             reached and a consumer of any other package never loads it.
+
+REQUIREMENT: A test in the package MUST import only the set `src` may, with one exception: a test in
+             `packages/effect-ui/test/hydration/`, and only there, MAY also import `effect/ui/html` and
+             `effect/ui/html/testing`, which are the one public way to drive the adoption of a server
+             render, and MUST run under a DOM environment. Every other test, and all of `src`, stays
+             free of `effect/ui/html*`.
+```
+
+The import rule reads specifiers from the syntax tree (a static `import`, `export … from`, `import type` and a dynamic
+`import()`, where a non-literal specifier in the package's `src` fails), so a line break or a type-only import is no
+way round it. It is the house-style rule `effect-ui-imports`, with a planted self-test that runs every time.
+
+## BEH-QD-890: The subject is one shared, read-only state, written only by `SetSubject`
+
+> **Decision:** ADR-QD-230
+
+```ts
+export type SubjectState =
+  | { readonly key: SubjectKey; readonly subject: Option.Option<Redacted.Redacted<AuthSubject>> }
+  | undefined;
+
+export const SubjectState: Schema.Codec<SubjectState, …>;       // UndefinedOr(Struct({ key, subject: Option(Redacted(AuthSubjectWire)) }))
+export const QadiSubject: UiAtom.Shared<SubjectState>;          // shared, kept alive, read-only: no `set`
+export const SetSubject: Command.Service<…>;                    // "qadi/SetSubject", the only write
+export const subjectInitialValue: (state: SubjectState) => readonly [Atom.Atom<SubjectState>, SubjectState];
+export const qadiReads: { readonly qadiSubject: typeof QadiSubject };
+```
+
+```
+REQUIREMENT: `SubjectState` MUST be `undefined` ("not yet known") or `{ key, subject }`. While it is
+             `undefined`, every decision entry MUST be disabled and every reader MUST read `Pending`.
+             A logged-out visitor MUST be core's `anonymous` subject under its own key, evaluated and
+             denied, never `undefined`.
+
+REQUIREMENT: `QadiSubject` MUST be a shared state with no `set`, and no `qadi/Subject.set` command MUST
+             exist. The one write MUST be `SetSubject`, a command whose arguments are the `SubjectState`
+             struct with the subject redacted, so a message log records the redaction placeholder and
+             never the subject.
+
+REQUIREMENT: The key MUST come from the caller of `SetSubject` (the server's `subjectKeyOf`, or the
+             browser's `qadi_subject` cookie read by the application). The binding MUST NOT compute a key
+             in a browser and MUST NOT read a key from page state or from a component's props.
+
+REQUIREMENT: `subjectInitialValue(state)` MUST return the pair an application hands to the registry's
+             `initialValues`, and `qadiReads` MUST be spread into a component's `reads`. A test double
+             for the state is `@qadi/testing`'s `subjectState`, which returns a `SubjectState` value
+             built from core's types only.
+```
+
+## BEH-QD-891: A decision is one query served by one layer, and an allow it answers is a seed
+
+> **Decision:** ADR-QD-230, ADR-QD-231
+> **Invariant:** [INV-QD-464](../invariants.md#inv-qd-464-the-server-role-never-ships-a-failed-decision), [INV-QD-463](../invariants.md#inv-qd-463-a-waiting-seed-is-a-decision-only-for-the-subject-key-it-was-decided-for)
+
+```ts
+export const QadiDecision: Query.Service<…>;                     // "qadi/Decision"
+//   args:    { subject: SubjectKey, policy: PolicyRefWire, resource?: ResourceWire }
+//   success: ClientDecisionWire        error: DecisionUnavailable
+//   staleTime "5 minutes", idleTimeToLive "1 minute"
+
+export interface DecisionLayerOptions {
+  readonly role: "server" | "client";                            // required
+  readonly evaluate: DecisionEvaluation;                         // remoteEvaluation(…) or localEvaluation(…)
+  readonly disclose?: boolean;                                   // development only, server role only
+  readonly onSeedSuperseded?: (report: SeedSuperseded) => void;  // client role only
+}
+export const decisionLayer: (catalog: PolicyCatalog, options: DecisionLayerOptions) => Layer.Layer<…>;
+export const remoteEvaluation: (options: { readonly url: string }) => DecisionEvaluation;
+export const localEvaluation: (services: Layer.Layer<EvaluationServices>) => DecisionEvaluation;
+```
+
+```
+REQUIREMENT: `QadiDecision` MUST have exactly the arguments `subject`, `policy` and an optional
+             `resource`, MUST succeed with `ClientDecisionWire` and fail with `DecisionUnavailable`,
+             and MUST declare a `staleTime` of 5 minutes and an `idleTimeToLive` of 1 minute. It MUST
+             NOT declare `persist`, `reactivityKeys` or `tags`, and nothing in its arguments, success
+             or error MUST be `Redacted`, so every entry dehydrates.
+
+REQUIREMENT: Its `refetchInterval` MUST be the function form: a success refetches after 5 minutes, a
+             `DecisionUnavailable("Evaluation")` after 5 seconds, and a
+             `DecisionUnavailable("UnknownPolicy")` never, because catalog drift heals only on a reload
+             and a poll of an unknown policy is a retry storm. The fetcher MUST NOT retry.
+
+REQUIREMENT: `decisionLayer(catalog, { role, evaluate, disclose? })` MUST require `role`. It MUST provide
+             `QadiDecision`'s fetcher, `SetSubject`'s layer and the client role's re-check. `evaluate`
+             has no default value; `remoteEvaluation` is the documented browser choice and
+             `localEvaluation` an opt-in. `disclose` MUST default to off and MUST take effect only in
+             the server role; with it on, the trace is in page state, so it is development-only.
+
+REQUIREMENT: The fetcher MUST apply three guards in this order. (1) An entry whose `subject` differs from
+             the registry's current key MUST be interrupted, storing nothing, and the mismatch MUST be
+             counted; it MUST NOT fail with a "subject changed" error. (2) An entry whose policy
+             reference `catalog.resolve` refuses MUST fail `DecisionUnavailable("UnknownPolicy")`
+             without evaluating and without sending anything. (3) Otherwise the entry MUST be
+             evaluated.
+
+REQUIREMENT: In the server role every failure, typed or not, MUST be turned into an interrupt, so a
+             failed decision is never stored, dehydrated or shipped. The client role MUST store the
+             typed failure.
+
+REQUIREMENT: `remoteEvaluation({ url })` MUST send each entry as a request to one grouped resolver built
+             once per layer build, with a 5 millisecond window and at most 100 entries per batch
+             (`DECISIONS_MAX_ROWS`), keyed by a string made of the subject key and the policy reference.
+             One batch MUST be one `POST` of a `DecisionsRequest` through `effect/http/HttpClient`. The
+             reply MUST be read only through `decodeDecisionsAnswer`, whatever the status.
+
+REQUIREMENT: Every entry of a batch MUST be completed on its own, matched by row id and never by
+             position. A matched row MUST complete with its decision or its `DecisionUnavailable`; a
+             missing row, an undecodable reply, a non-`Answered` body, a transport failure and a 5xx
+             MUST complete that entry with `DecisionUnavailable("Evaluation")`; an extra or duplicate
+             row MUST be ignored; a reply under another subject key, and a `Refused` with
+             `SubjectMismatch`, MUST interrupt every entry of its batch and be counted. No entry may
+             be left uncompleted.
+
+REQUIREMENT: `localEvaluation(services)` MUST evaluate with core's `decide` over the resolved policy and
+             the services layer, using the whole subject held in `SubjectState`; a state with no
+             subject MUST fail closed as `DecisionUnavailable("Evaluation")` without evaluating. Its
+             rows MUST NOT be batched.
+
+REQUIREMENT: A client-role re-check that changes the verdict a seed held MUST call `onSeedSuperseded`
+             with a report and move core's `hydrationMismatchesTotal`; every re-check MUST move
+             `hydrationRechecksTotal`. The binding MUST also declare two metrics of its own, a counter
+             of fetcher subject-key mismatches and a frequency of page-state refusals by reason
+             (BEH-QD-896), each declared once.
+```
+
+## BEH-QD-892: A decision is asked through `decision` and `decisions`, and nothing else
+
+> **Decision:** ADR-QD-230, ADR-QD-231
+
+```ts
+declare const ProjectedResourceBrand: unique symbol;
+export interface ProjectedResource<Name extends string = string> {
+  readonly [ProjectedResourceBrand]: Name;                       // branded by the ref's policy name
+  readonly wire: ResourceWire;
+}
+export const projectFor: <Name extends string>(
+  catalog: PolicyCatalog,
+  ref: PolicyRef<Name>,
+  resource: Resource,
+) => Result.Result<ProjectedResource<Name>, ResourceWireRefusal>;
+
+export const decision: <Props, Model, Name extends string>(
+  ref: PolicyRef<Name>,
+  options?: { readonly resource?: ($: …) => ProjectedResource<Name> | undefined },
+) => /* a `query` entry: { query: QadiDecision, args, restore: false, dropPrevious: true } */;
+export const decisions: <Props, Model, Name extends string>(
+  ref: PolicyRef<Name>,
+  options: { readonly resources: ($: …) => ReadonlyArray<ProjectedResource<Name>> },
+) => /* a `queryMany` entry: { queryMany: QadiDecision, args, restore: false } */;
+```
+
+```
+REQUIREMENT: `decision` and `decisions` MUST be the only exports of the package that return a
+             `QadiDecision` entry. A `decision` entry MUST set `restore: false` and
+             `dropPrevious: true`; a `decisions` entry MUST set `restore: false` and MUST NOT accept
+             `dropPrevious`. An entry written by hand is not covered by the binding's guarantees.
+
+REQUIREMENT: An entry's arguments MUST be built inside the constructor from `reads.qadiSubject` and
+             nothing else (the policy reference, and the resource when given). A component whose `reads`
+             lacks `qadiSubject` MUST NOT compile, and an `undefined` subject state MUST disable the
+             entry.
+
+REQUIREMENT: A resource MUST reach an entry only as a `ProjectedResource`: core's
+             `projectResource(resourceKeyProjection(policy), resource)` then `encodeResourceWire`, so
+             a `Date`, a `bigint` or `NaN` is a typed `ResourceWireRefusal` the caller handles before the
+             arguments are built, never a throw inside them, and the full resource never reaches a key
+             or page state.
+
+REQUIREMENT: A projection MUST be branded by the policy name of the reference it was made for, and
+             `decision(ref, …)` and `decisions(ref, …)` MUST accept only a projection branded for that
+             reference, so projecting for one policy and asking about another does not compile.
+```
+
+## BEH-QD-893: Every reader reads through `outcomeOf` with the current subject key
+
+> **Decision:** ADR-QD-230
+> **Invariant:** [INV-QD-463](../invariants.md#inv-qd-463-a-waiting-seed-is-a-decision-only-for-the-subject-key-it-was-decided-for), [INV-QD-094](../invariants.md#inv-qd-094-a-decision-being-re-checked-or-that-failed-never-reads-as-a-verdict)
+
+```ts
+export interface GateArms<V, A, O, F> {
+  readonly allowed: (decision: A) => V;                          // required
+  readonly denied?: (decision: O) => V;
+  readonly obligated?: (decision: A) => V;
+  readonly pending?: () => V;
+  readonly failed?: (cause: F) => V;
+}
+export const gate: <V, …>(result: DecisionResult<…>, arms: GateArms<V, …>, subject: SubjectState) => V | undefined;
+export const isAllowed: (result: DecisionResult<…>, subject: SubjectState) => boolean;
+export const decisionAt: (
+  results: KeyedResults<…>, ref: PolicyRef, row: ProjectedResource, subject: SubjectState,
+) => DecisionOutcome<…>;
+export const visibleOf: (result: DecisionResult<…>, subject: SubjectState) => ReadonlyArray<string> | undefined;
+export const isVisible: (result: DecisionResult<…>, field: string, subject: SubjectState) => boolean;
+```
+
+```
+REQUIREMENT: Each reader MUST be pure and MUST read a result only through core's `outcomeOf` (or
+             `currentDecision`) with the subject state's key. A reader MUST NOT read an `AsyncResult`
+             field itself, and MUST NOT read the key off the seed it is reading. An `undefined`
+             subject state MUST read `Pending`.
+
+REQUIREMENT: Every reader takes the subject state as its last parameter because a waiting seed reads as
+             its verdict only for its own key and as `Pending` without the key (INV-QD-463): a keyless
+             reader would flash `Pending` over every hydrated seed during the startup re-check and
+             would rest the stale-allow protection on `dropPrevious` alone.
+
+REQUIREMENT: `gate` MUST choose its arm by this table: `Pending` and `Rechecking` are `pending`;
+             `Failed` is `failed`, else `denied`, else nothing; `Denied` is `denied`; `Allowed` with any
+             non-advisory obligation is `obligated`, else `denied` (an obligated allow is never shown as
+             a plain allow); `Allowed` otherwise is `allowed`. An omitted arm MUST render `undefined`,
+             and `allowed` MUST be required by type.
+
+REQUIREMENT: `isAllowed` MUST be `gate` with `allowed` true and everything else false (an obligated
+             allow is false). `visibleOf` MUST return an allowed decision's `visibleFields` and
+             `undefined` for every other outcome, and `isVisible` MUST be false outside `Allowed`.
+
+REQUIREMENT: `decisionAt` MUST recompute the row's arguments from the subject state, the reference and
+             the row, and MUST read an absent entry, an `Initial` one, and an entry held under another
+             subject's key as `Pending`; any other entry MUST be read through `outcomeOf`.
+```
+
+## BEH-QD-894: `Can` and `Cannot` are headless and each own one query
+
+> **Decision:** ADR-QD-230
+
+```ts
+export const Can: HeadlessComponent<{ policy: PolicyRefWire; resource?: ProjectedResource }, CanView>;
+export const Cannot: HeadlessComponent<{ policy: PolicyRefWire; resource?: ProjectedResource }, CannotView>;
+//   view: (can: { result: DecisionResult<…>; subject: SubjectState; render: (arms) => V }) => V
+```
+
+```
+REQUIREMENT: `Can` and `Cannot` MUST be headless components defined with `Component.define` and no
+             elements, each owning one `decision()` query and reading `qadiReads`, with no model state of
+             their own and nothing `Redacted`. The consumer's `view` MUST receive
+             `{ result, subject, render }`, where `render` is `gate` bound to that result and subject.
+
+REQUIREMENT: `Can`'s `render` MUST require `allowed`. `Cannot`'s `render` MUST require `denied` and take
+             optional `pending` and `failed`; an allow, obligated or not, MUST render nothing in
+             `Cannot`.
+```
+
+## BEH-QD-895: A decision is re-checked when it may have changed
+
+> **Decision:** ADR-QD-230
+
+```ts
+export const RecheckDecisions: Command.Service<…>;               // "qadi/RecheckDecisions": no arguments, invalidates [QadiDecision]
+```
+
+```
+REQUIREMENT: `RecheckDecisions` MUST take no arguments, do nothing when run, and list `QadiDecision` in
+             its `invalidates`, so issuing it re-checks every watched decision and flags the rest.
+
+REQUIREMENT: Every mutation that can change a decision MUST list `QadiDecision` in its own `invalidates`;
+             that is the primary path, and `reactivityKeys` MUST NOT be used (no `effect/ui` host
+             provides `Reactivity`, and a declared key reports `ReactivityMissing`).
+
+REQUIREMENT: On the client every hydrated seed MUST be re-checked on its first watch after adoption,
+             a gate mounted late included, and no frame MUST read a stale allow. While a re-check runs
+             the entry MUST read the seed's verdict only for the seed's own subject key (BEH-QD-893) and
+             `Pending` otherwise. `onSeedSuperseded` MUST fire exactly when the re-check's verdict
+             differs from the seed's.
+```
+
+## BEH-QD-896: Page state is read once, whole or not at all
+
+> **Decision:** ADR-QD-230
+> **Invariant:** [INV-QD-465](../invariants.md#inv-qd-465-page-state-is-adopted-whole-or-not-at-all), [INV-QD-464](../invariants.md#inv-qd-464-the-server-role-never-ships-a-failed-decision), [INV-QD-305](../invariants.md)
+
+```ts
+export type PageStateRefusal = Data.TaggedEnum<{
+  NotJson: {}; TooDeep: {}; Malformed: {}; Static: {}; ForeignSubject: {}; Failure: {};
+}>;
+export type PageStateReading = Data.TaggedEnum<{
+  Adopt: { readonly state: PageState };                           // the decoded renderer state, branded
+  Fresh: { readonly refusal: PageStateRefusal; readonly entries: number };
+}>;
+export const readPageState: (text: string) => Effect.Effect<PageStateReading>;   // never fails
+```
+
+```
+REQUIREMENT: `readPageState(text)` MUST be the only parse of page state in the binding, and MUST decode
+             only through core's `untrustedDecoder` (a JSON parse, the depth guard, then a strict
+             decode). It MUST be an `Effect` that never fails and answers `Adopt({ state })` or
+             `Fresh({ refusal, entries })`, where `entries` is the number of decision entries discarded.
+
+REQUIREMENT: The whole text MUST be depth-guarded, so a payload nested tens of thousands of levels deep
+             is `TooDeep` and never a `RangeError`. A payload marked static MUST be refused `Static`.
+             Every decision entry MUST be decoded strictly: its key text as `QadiDecision`'s arguments,
+             a success value through `decodeClientDecision`, the seed's subject key equal to the
+             arguments' `subject`, and every entry naming one subject key. An entry holding a failure
+             MUST be refused, because the server role never ships one.
+
+REQUIREMENT: Any disagreement MUST refuse the whole payload: the refusal union is closed over
+             `NotJson`, `TooDeep`, `Malformed`, `Static`, `ForeignSubject` and `Failure`. The binding
+             MUST NOT drop only the bad entry, because a payload that mixes subjects has no safe
+             reading. Content that is not the binding's own MUST be checked as far as the prototype
+             outcome for Effect's hydrate decode requires.
+
+REQUIREMENT: A `Fresh` reading MUST move the page-state refusal metric by one for its reason, so no
+             caller can forget to report, and an application MUST answer it with a fresh client render
+             (no state handed to hydration). The binding MUST NOT call the hydrator, which lives in
+             `effect/ui/html`.
+```
+
+## BEH-QD-897: Nothing secret is in page state
+
+> **Decision:** ADR-QD-230
+> **Invariant:** [INV-QD-464](../invariants.md#inv-qd-464-the-server-role-never-ships-a-failed-decision)
+
+```
+REQUIREMENT: With `disclose` off (the default), a subject attribute and a decision trace MUST be absent
+             from the serialized page state, from every message log entry (`SetSubject`'s arguments are
+             redacted), from history and router snapshots (`restore: false`), and from every result
+             snapshot the cache emits.
+
+REQUIREMENT: With `disclose` on, the trace MUST be in page state, so the option's effect is pinned and
+             never silent, and `disclose` MUST be documented as development-only.
+
+REQUIREMENT: No `Redacted` value MUST appear in any component model or query schema of the binding; the
+             subject's redaction lives in the shared value's schema and `SetSubject`'s arguments only.
+```
+
+A sentinel string placed in a subject attribute and in a disclosed-trace leaf is how the canary test proves this: it
+renders a page and runs a client mount, then asserts the sentinel is in none of the places above.
+
+## Prototype outcomes
+
+Each prototype runs before the code it decides. A prototype whose outcome is a fact about Effect is pinned in
+`packages/effect-ui/test/v4-ui-smoke.test.ts`, the drift canary for the unstable API; a prototype whose outcome is a
+binding rule is rewritten as a test through the real `decisionLayer` in the plan that builds that code, and its
+prototype file is then deleted. The table is filled in as each prototype runs.
+
+| Prototype | Question | Branches | Observed | Evidence | Branch taken | Date |
+| --------- | -------- | -------- | -------- | -------- | ------------ | ---- |
+| One resolver window per page | When a page mounts N `queryMany` keys and single entries in one render pass, do all their fetchers' requests reach one grouped resolver built with a 5 millisecond window and a batch size of 100? | Yes: `decisions` relies on request batching and a 200-row table issues two requests. No, because fetches start in separate ticks inside 5 ms: record the spread and, if a window of at most 10 ms holds them, take it and amend the number. No, because the cache serialises fetches: stop and ask the owner | — | — | — | — |
+| `decisionAt`'s Pending rule for `queryMany` | After a subject switch, what do `KeyedResults.get(args)` and each entry's result show for the new keys and for the old ones, and is `restore: false` accepted on a `queryMany` entry? | As read: `None` and `Initial` read `Pending`, anything else through `outcomeOf`. An old key's result survives under a new key: also read an entry whose arguments' subject differs from the current key as `Pending`. `restore: false` refused on `queryMany`: keep `queryMany` and prove no snapshot holds a decision some other way, as a recorded deviation | — | — | — | — |
+| The late-mounted gate against the startup re-check | On a hydrated client, what public edge marks adoption, does invalidating the query once after adoption flag every hydrated decision entry so one first watched later refetches, and does the entry read the seed with `waiting` while that refetch runs? | A public edge exists and invalidation holds: the client role invalidates once on that edge. Invalidation fails for late watchers: the client role also invalidates an entry on its first watch. The entry reads `Initial` instead of a waiting seed: accepted, the frame reads `Pending`. No public adoption edge: stop and ask the owner | — | — | — | — |
+| A `Redacted` in a Model against server-render adoption | Is a component that only reads a shared value whose schema holds `Schema.Redacted` deferred (built fresh on the client) the way a component whose own model or query schemas hold one is? | Readers are not deferred: `QadiSubject` keeps the redacted subject. Readers are deferred: the shared value becomes the key only, and the whole subject moves to a non-shared service read by `localEvaluation` alone, recorded as a deviation | — | — | — | — |
+| Effect's hydrate-decode strictness | When the dehydrated query map holds an entry for another query that does not decode, or an instance path whose state does not decode, does the client skip it or throw? | Skips: `readPageState` validates the structural envelope and the binding's entries only. Throws or defects: it also refuses a payload whose other query tuples are not the dehydrated tuple shape | — | — | — | — |
+| The headless invocation | Can a headless component defined with `Component.define` and no elements, ending in `parts` and placed by a consumer as `Can(h, { props, view })`, read its own queries and reads inside `parts`? | Yes: `Can` and `Cannot` are built as specified. No: they read through a bound child instead, recorded as a deviation | — | — | — | — |
