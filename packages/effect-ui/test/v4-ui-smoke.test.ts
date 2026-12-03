@@ -25,7 +25,7 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { Component, Query, Renderer, UiAtom, UiSchema } from "effect/ui";
-import { TestHost } from "effect/ui/testing";
+import { Story, TestHost } from "effect/ui/testing";
 
 describe("the effect/ui drift canary", () => {
   it.effect("the installed effect satisfies the peerUi range", () =>
@@ -213,6 +213,87 @@ describe("a Schema.Redacted against a server render", () => {
       const shipped = state["~query"];
       assert.isTrue(Predicate.isObject(shipped));
       assert.deepStrictEqual(Predicate.isObject(shipped) ? Object.keys(shipped) : [], ["smoke/Probe"]);
+    }),
+  );
+});
+
+/**
+ * A headless component: `Component.define` from `effect/ui` with no elements, ending in `parts`. It
+ * holds one query and reads the shared subject, and its parts hand the consumer plain values from both.
+ */
+const ProbeGate = Component.define({
+  name: "ProbeGate",
+  model: Schema.Number,
+  message: Nothing,
+  reads: { subject: SharedSubject },
+  queries: { probe: { query: Probe, args: () => ({ id: "a" }) } },
+}).make({
+  init: () => 0,
+  update: ($) => $.model,
+  parts: (p, model) => ({
+    answer: AsyncResult.isSuccess(p.queries.probe) ? p.queries.probe.value : "none",
+    key: p.reads.subject?.key ?? "none",
+    model,
+  }),
+});
+
+/** The consumer places it as `ProbeGate(h, { props, view })` and draws what the parts hand it. */
+const GateConsumer = Component.define({
+  name: "GateConsumer",
+  model: Schema.Number,
+  message: Nothing,
+}).make({
+  init: () => 0,
+  update: ($) => $.model,
+  view: (h) =>
+    ProbeGate(h, {
+      props: {},
+      view: (probeGate) => h.el("span").children(`${probeGate.answer}:${probeGate.key}`),
+    }),
+});
+
+/** A headless component whose parts need only its Model and props, as `Story.parts` builds them. */
+const ModelGate = Component.define({
+  name: "ModelGate",
+  model: Schema.Number,
+  message: Nothing,
+  props: Schema.Struct({ label: Schema.String }),
+}).make({
+  init: () => 3,
+  update: ($) => $.model,
+  parts: (p, model) => ({ text: `${p.props.label}=${model}` }),
+});
+
+describe("a headless component read through its consumer", () => {
+  it.effect("a headless component's parts read its own query and reads, and the consumer's view renders them", () =>
+    Effect.gen(function* () {
+      const root = yield* TestHost.mount(GateConsumer, {});
+      yield* TestHost.settle;
+      assert.strictEqual(root.text(), "answer-a:k");
+    }).pipe(
+      Effect.scoped,
+      Effect.provide(
+        ProbeLayer.pipe(
+          Layer.provideMerge(
+            AtomRegistry.layerOptions({
+              initialValues: [[subjectAtom, { key: "k", subject: Option.some(Redacted.make("subject-secret")) }]],
+            }),
+          ),
+          Layer.provideMerge(TestHost.layer()),
+        ),
+      ),
+    ),
+  );
+
+  it.effect("Story parts build a headless component's parts from a model and props alone", () =>
+    Effect.sync(() => {
+      assert.deepStrictEqual(Story.parts(ModelGate, { model: 7, props: { label: "gate" } }), { text: "gate=7" });
+    }),
+  );
+
+  it.effect("Story parts of a headless component that reads shared state throw without a Scene's record", () =>
+    Effect.sync(() => {
+      assert.throws(() => Story.parts(ProbeGate, { model: 0, props: {} }));
     }),
   );
 });
