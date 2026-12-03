@@ -1,0 +1,91 @@
+/**
+ * The per-request page handler: one request, one registry, one render.
+ *
+ * `HtmlServerHttp.layerHttp` builds one service set for every request, and the subject belongs to
+ * the request, so this is the handler its own documentation says to write. For each `GET` it
+ *
+ * 1. resolves the URL with the app's routes (a miss is 404, a redirect keeps the router's status),
+ * 2. reads the session cookie into a subject, or core's `anonymous`,
+ * 3. computes the subject's keyed key (the HMAC form `decisionsRoute` compares),
+ * 4. builds a fresh registry seeded with that key and subject, the server role's decision layer and
+ *    a router fixed at the URL, and runs `renderToHtml` in that scope, and
+ * 5. answers the document with `serializeState(state)` embedded, and `qadi_subject` set to the key
+ *    it rendered for.
+ *
+ * Nothing per request is a module-level value: the registry, the decision layer and the router are
+ * built inside the request's scope and die with it, so one request's subject cannot reach
+ * another's. Only the Mac key is shared, and it is a secret the process holds, not request state.
+ */
+import { EvaluationServicesNone, encodeAuthSubject, subjectKeyOf } from "@qadi/core";
+import type { AuthSubject } from "@qadi/core";
+import { decisionLayer, localEvaluation, subjectInitialValue } from "@qadi/effect-ui";
+import type * as Mac from "effect/crypto/Mac";
+import * as Effect from "effect/Effect";
+import type * as HttpServerRequest from "effect/http/HttpServerRequest";
+import * as Response from "effect/http/HttpServerResponse";
+import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import * as Redacted from "effect/Redacted";
+import { Router } from "effect/ui";
+import * as EffectHtml from "effect/ui/html";
+import { catalog } from "../domain/policies.ts";
+import { App } from "../ui/App.ts";
+import { routes } from "../ui/routes.ts";
+import { subjectOf, withSubjectCookie } from "./session.ts";
+
+/** What a render is about to be for: the subject asking and the URL. */
+export interface PageRequest {
+  readonly subject: AuthSubject;
+  readonly url: string;
+}
+
+/** What the page handler is built with. */
+export interface PageOptions {
+  /** The HMAC key the subject key is made with; the decisions route compares the same one. */
+  readonly key: Mac.Key;
+  /** Runs after the subject is known and before the render starts; for a test that must hold a render. */
+  readonly beforeRender?: ((page: PageRequest) => Effect.Effect<void>) | undefined;
+}
+
+/** Every HTML response is private and varies on the session cookie. */
+const HTML_HEADERS = { "cache-control": "private, no-store", vary: "Cookie" } as const;
+
+/** The server role's environment for one request: its registry, its decisions and its router. */
+const environment = (state: Parameters<typeof subjectInitialValue>[0], url: string) =>
+  decisionLayer(catalog, { role: "server", evaluate: localEvaluation(EvaluationServicesNone) }).pipe(
+    Layer.provideMerge(AtomRegistry.layerOptions({ initialValues: [subjectInitialValue(state)] })),
+    Layer.provideMerge(Router.static({ routes, url })),
+  );
+
+/** The document a page is answered as: the head the render collected, the markup and the state beside it. */
+const documentOf = (rendered: EffectHtml.HtmlServer.Rendered<unknown>): string =>
+  `<!doctype html>\n<html lang="en"><head><meta charset="utf-8">${rendered.head}</head><body>` +
+  `<div id="app">${rendered.html}</div>` +
+  `<script type="application/json" id="state">${EffectHtml.HtmlServer.serializeState(rendered.state)}</script>` +
+  `</body></html>`;
+
+/** The handler of `GET *`: renders the page for the request's session. */
+export const pageHandler = (options: PageOptions) =>
+  Effect.fn("newsroom.page")(function* (request: HttpServerRequest.HttpServerRequest) {
+    const resolved = routes.resolve(request.url);
+    if (Option.isNone(resolved)) return Response.text("Not found", { status: 404, headers: HTML_HEADERS });
+    const { invalid, notFound, redirected, route } = resolved.value;
+    if (redirected || invalid.length > 0) {
+      return Response.redirect(routes.print(route), { status: invalid.length > 0 ? 302 : 301, headers: HTML_HEADERS });
+    }
+    const subject = subjectOf(request.cookies);
+    const key = yield* subjectKeyOf(subject, options.key);
+    const wire = yield* Effect.fromResult(encodeAuthSubject(subject));
+    if (options.beforeRender !== undefined) yield* options.beforeRender({ subject, url: request.url });
+    const rendered = yield* EffectHtml.HtmlServer.renderToHtml(App, Router.props(routes)).pipe(
+      Effect.provide(environment({ key, subject: Option.some(Redacted.make(wire)) }, request.url)),
+      Effect.scoped,
+    );
+    const page = Response.text(documentOf(rendered), {
+      status: notFound ? 404 : 200,
+      contentType: "text/html",
+      headers: HTML_HEADERS,
+    });
+    return yield* withSubjectCookie(key)(page);
+  });
