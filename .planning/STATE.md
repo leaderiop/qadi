@@ -5,17 +5,17 @@ milestone_name: Effect UI Binding
 current_phase: 116
 current_phase_name: Core
 status: executing
-stopped_at: Phase 115 complete, ready to plan Phase 116
-last_updated: "2026-12-03T01:14:27.265Z"
+stopped_at: Completed QD-116-01-PLAN.md
+last_updated: "2026-12-03T01:31:11.922Z"
 last_activity: 2026-12-03
-last_activity_desc: Phase 115 complete, transitioned to Phase 116
-state_head: 48585168235706af00c29705662c03cb650954bc
+last_activity_desc: Phase QD-116 execution started
+state_head: a1f6a4f57fb99dc3e039563bd833ab975f63fdfd
 progress:
   total_phases: 5
   completed_phases: 1
   total_plans: 13
-  completed_plans: 2
-  percent: 15
+  completed_plans: 3
+  percent: 20
 ---
 
 # Project State
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-03)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase 116 — Core
+**Current focus:** Phase QD-116 — Core
 
 ## Current Position
 
-Phase: QD-116 (Core) — READY TO EXECUTE
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-12-03 — Phase 115 complete, transitioned to Phase 116
+Phase: QD-116 (Core) — EXECUTING
+Plan: 2 of 11
+Status: Executing Phase QD-116
+Last activity: 2026-12-03 — Phase QD-116 execution started
 
 
 ## Performance Metrics
@@ -992,6 +992,7 @@ Last activity: 2026-12-03 — Phase 115 complete, transitioned to Phase 116
 | Phase QD-114 P01 | 50min | 3 tasks | 9 files |
 | Phase QD-115 P01 | 12 min | 3 tasks | 5 files |
 | Phase 115 P02 | 33min | 2 tasks | 0 files |
+| Phase QD-116 P01 | 20 min | 3 tasks | 36 files |
 
 ## Accumulated Context
 
@@ -1779,6 +1780,7 @@ Last activity: 2026-12-03 — Phase 115 complete, transitioned to Phase 116
 - [Phase QD-114]: ADR-QD-227: the resource-scoped read is not gathered into ScopedLeaf.ts; recorded rejection, no code change; reopen on a fourth scoped port
 - [Phase QD-115]: Effect 4.2.0 enters through a --no-save lockfile move; dev catalog stays latest, peer stays ^4.0.0, new peerUi tilde catalog (~4.2.0) for effect/ui (unstable); CCR-QD-508
 - [Phase 115]: 115: the full gate's two hour-long runs are started by the orchestrator with run_in_background (a subagent cannot wait on them); a failure goes to a fresh executor — Subagents cannot reliably wait on a 30-60 minute background command; the orchestrator is re-invoked on exit
+- [Phase QD-116]: The sink outcome type is EvaluationOutcome and SinkCodec private projection is outcomeWireOf (ADR-QD-228, CCR-QD-509)
 
 ### Pending Todos
 
@@ -1893,8 +1895,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-02T23:35:14.903Z
-Stopped at: Phase 115 complete, ready to plan Phase 116
+Last session: 2026-12-03T01:31:07.499Z
+Stopped at: Completed QD-116-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
