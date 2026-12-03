@@ -408,7 +408,7 @@ export type {
   SignatureOptions,
 } from "./Policy.ts";
 export { PolicyRefWire, definePolicies } from "./PolicyCatalog.ts";
-export type { PolicyCatalog } from "./PolicyCatalog.ts";
+export type { PolicyCatalog, PolicyRefOf } from "./PolicyCatalog.ts";
 export {
   KeyRefusal,
   PortReply,

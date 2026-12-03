@@ -28,8 +28,28 @@ import { canonicalKey } from "./PortKey.ts";
 /** A policy reference: any text ending in `#` and eight lowercase hex digits. */
 export type PolicyRefWire = string & Brand.Brand<"PolicyRef">;
 
+/**
+ * A reference whose type also names its policy.
+ *
+ * `PolicyCatalog.ref` returns it, so a value made for one policy (a resource projected to the
+ * keys that policy reads) cannot be given where another policy is asked. It is a
+ * {@link PolicyRefWire}, so every place that takes a ref takes it.
+ */
+export type PolicyRefOf<N extends string> = PolicyRefWire & Brand.Brand<`PolicyRef:${N}`>;
+
 /** Module-private: a ref is built only in this file, from a name and a rendered hash. */
 const brandPolicyRef = Brand.nominal<PolicyRefWire>();
+
+/**
+ * Module-private: names `text`'s policy in its type.
+ *
+ * A brand is a statement about a value and not a check of it, so one cannot be made generic over
+ * `N` by `Brand.nominal`; the overload states it and the body returns the ref {@link brandPolicyRef} made.
+ */
+function nameRef<N extends string>(ref: PolicyRefWire): PolicyRefOf<N>;
+function nameRef(ref: PolicyRefWire): PolicyRefWire {
+  return ref;
+}
 
 /** The schema of a {@link PolicyRefWire}, parsed at the last `#` because a name may hold one. */
 export const PolicyRefWire = Schema.String.check(Schema.isPattern(/#[0-9a-f]{8}$/)).pipe(
@@ -38,8 +58,8 @@ export const PolicyRefWire = Schema.String.check(Schema.isPattern(/#[0-9a-f]{8}$
 
 /** A catalog of the policies in `R`: a typed `ref` and a fail-closed `resolve`. */
 export interface PolicyCatalog<R extends Readonly<Record<string, Policy>>> {
-  /** The reference for one of the catalog's own names; any other name does not compile. */
-  readonly ref: <N extends keyof R & string>(name: N) => PolicyRefWire;
+  /** The reference for one of the catalog's own names, naming it in its type; any other name does not compile. */
+  readonly ref: <N extends keyof R & string>(name: N) => PolicyRefOf<N>;
   /** The policy a reference names, only for a known name whose hash matches; otherwise none. */
   readonly resolve: (ref: string) => Option.Option<Policy>;
 }
@@ -77,7 +97,7 @@ export const definePolicies = <const R extends Readonly<Record<string, Policy>>>
     ref: (name) => {
       const policy = entry(name);
       const hash = policy === undefined ? Option.none() : hashOf(policy);
-      return brandPolicyRef(`${name}#${Option.getOrElse(hash, () => UNKEYABLE_HASH)}`);
+      return nameRef(brandPolicyRef(`${name}#${Option.getOrElse(hash, () => UNKEYABLE_HASH)}`));
     },
     resolve: (ref) => {
       const at = ref.lastIndexOf("#");

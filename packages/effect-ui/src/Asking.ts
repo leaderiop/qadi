@@ -1,0 +1,118 @@
+/**
+ * How a component asks a decision: the two entry constructors, `decision` and `decisions`, and the
+ * projection that keeps a whole resource out of the query's keys and the page's state.
+ *
+ * They are the only exports that build a {@link QadiDecision} entry (BEH-QD-892). Each builds its
+ * `args` from the shared subject alone and carries only the subject's key (never the subject), a
+ * policy reference and a projected resource, so two components asking one question share one entry
+ * and one fetch. Both set `restore: false`: an entry restored from history would show a decision
+ * made for a subject that is no longer the current one. `decision` also sets `dropPrevious: true`,
+ * so after a subject switch the entry opens `Initial` and the last subject's answer is never shown
+ * under the new key; a `queryMany` entry takes no `dropPrevious`, and a switch already reads each
+ * new key as `Initial` there (BEH-QD-891).
+ *
+ * A resource reaches `args` only as a {@link ProjectedResource}: whatever is in `args` is serialized
+ * into a query key and into page state, so a full resource would carry every field the page holds
+ * about it where only the keys the policy reads are needed (ADR-QD-231).
+ *
+ * No `"use client"`: a server render reads it too.
+ */
+import * as Option from "effect/Option";
+import * as Result from "effect/Result";
+import type * as Brand from "effect/Brand";
+import { encodeResourceWire, projectResource, resourceKeyProjection } from "@qadi/core";
+import type { PolicyCatalog, PolicyRefOf, PolicyRefWire, Resource, ResourceWire, ResourceWireRefusal } from "@qadi/core";
+import type { DecisionArgs } from "./DecisionQuery.ts";
+import { QadiDecision } from "./DecisionQuery.ts";
+import type { SubjectState } from "./Subject.ts";
+
+/** The policy name a reference carries in its type, or `string` for a reference that names none. */
+type PolicyNameOf<Ref extends PolicyRefWire> = Ref extends PolicyRefOf<infer N> ? N : string;
+
+/**
+ * A resource cut to the keys the policy behind `Ref` reads, in its JSON wire form.
+ *
+ * Its type names the policy, so a projection made for one policy cannot be given where another is
+ * asked. A reference that does not name its policy in its type (a plain {@link PolicyRefWire}
+ * decoded from text) takes no projection: ask it with no resource.
+ */
+export type ProjectedResource<Ref extends PolicyRefWire> = ResourceWire & Brand.Brand<`ProjectedFor:${PolicyNameOf<Ref>}`>;
+
+/**
+ * Module-private: the one place a wire object becomes a {@link ProjectedResource}.
+ *
+ * A brand states a fact about a value and checks nothing, so `Brand.nominal` cannot make one generic
+ * over the policy; the overload states it and the body returns the wire object `projectFor` built.
+ */
+function projected<Ref extends PolicyRefWire>(wire: ResourceWire): ProjectedResource<Ref>;
+function projected(wire: ResourceWire): ResourceWire {
+  return wire;
+}
+
+/**
+ * The resource cut to the keys `ref`'s policy reads, ready for a decision entry.
+ *
+ * Core's projection for the policy the catalog holds under `ref`, then `encodeResourceWire`: a
+ * `Date`, a `bigint`, a `NaN` or an instance is a typed {@link ResourceWireRefusal} and never a
+ * throw. A policy that reads no resource gives an empty projection, and so does a reference the
+ * catalog does not resolve: the decision layer fails that one as `UnknownPolicy` before evaluating,
+ * so nothing is learned from the projection, and the error channel stays the wire refusal alone.
+ */
+export const projectFor = <N extends string>(
+  catalog: Pick<PolicyCatalog<never>, "resolve">,
+  ref: PolicyRefOf<N>,
+  resource: Resource,
+): Result.Result<ProjectedResource<PolicyRefOf<N>>, ResourceWireRefusal> =>
+  Result.map(
+    encodeResourceWire(
+      Option.match(catalog.resolve(ref), {
+        onNone: () => ({}),
+        onSome: (policy) => projectResource(resourceKeyProjection(policy), resource) ?? {},
+      }),
+    ),
+    (wire) => projected<PolicyRefOf<N>>(wire),
+  );
+
+/**
+ * What an entry's `args` is built from: the subject the component reads, and its props and Model.
+ *
+ * A component that does not list `qadiReads` in its `reads` has no `qadiSubject` here, so it does
+ * not compile.
+ */
+export interface Asker<Props, Model> {
+  readonly props: Props;
+  readonly model: Model;
+  readonly reads: { readonly qadiSubject: SubjectState };
+}
+
+/** A `query` entry of {@link QadiDecision}: asked for the current subject, never restored from history. */
+export interface DecisionEntry<Props, Model> {
+  readonly query: typeof QadiDecision;
+  readonly args: ($: Asker<Props, Model>) => DecisionArgs | undefined;
+  readonly restore: false;
+  readonly dropPrevious: true;
+}
+
+/**
+ * One decision for the current subject: `queries: { canEdit: decision(catalog.ref("edit"), { resource }) }`.
+ *
+ * The entry's `args` read the subject's key and nothing else of it; with no subject known yet
+ * (`undefined`) they return `undefined`, which disables the entry, so nothing is fetched until
+ * the subject is. `resource` builds the projection from the component's props and Model.
+ */
+export const decision = <Ref extends PolicyRefWire, Props = unknown, Model = unknown>(
+  ref: Ref,
+  options?: { readonly resource?: ($: Asker<Props, Model>) => ProjectedResource<NoInfer<Ref>> | undefined },
+): DecisionEntry<Props, Model> => ({
+  query: QadiDecision,
+  args: ($) => {
+    const state = $.reads.qadiSubject;
+    if (state === undefined) return undefined;
+    const resource = options?.resource?.($);
+    return resource === undefined
+      ? { subject: state.key, policy: ref }
+      : { subject: state.key, policy: ref, resource };
+  },
+  restore: false,
+  dropPrevious: true,
+});
