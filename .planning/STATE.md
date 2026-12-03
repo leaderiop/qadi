@@ -5,16 +5,16 @@ milestone_name: Effect UI Binding
 current_phase: 116
 current_phase_name: Core
 status: executing
-stopped_at: Completed QD-116-04-PLAN.md
-last_updated: "2026-12-03T02:42:37.094Z"
+stopped_at: Completed QD-116-05-PLAN.md
+last_updated: "2026-12-03T03:07:26.524Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase QD-116 execution started
-state_head: 9b0c991e8a14fb40b4b88e553bb7c0935e1d2447
+state_head: f7f18f4ed5b9372a6cb226736959078616d4d652
 progress:
   total_phases: 5
   completed_phases: 1
   total_plans: 13
-  completed_plans: 6
+  completed_plans: 7
   percent: 20
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: QD-116 (Core) — EXECUTING
-Plan: 5 of 11
+Plan: 6 of 11
 Status: Executing Phase QD-116
 Last activity: 2026-12-03 — Phase QD-116 execution started
 
@@ -996,6 +996,7 @@ Last activity: 2026-12-03 — Phase QD-116 execution started
 | Phase QD-116 P02 | 20 min | 3 tasks | 47 files |
 | Phase QD-116 P03 | 75min | 3 tasks | 53 files |
 | Phase QD-116 P04 | 75 min | 2 tasks | 26 files |
+| Phase QD-116 P05 | 35min | 3 tasks | 19 files |
 
 ## Accumulated Context
 
@@ -1787,6 +1788,8 @@ Last activity: 2026-12-03 — Phase QD-116 execution started
 - [Phase QD-116]: Seed records move to core: SeedEntry, seedEntryOf, seededDecisionOf, seedEntryAgrees(entry, policyTag?) are public; the verdict table stays module-private (ADR-QD-228, BEH-QD-878)
 - [Phase QD-116]: Decision readers moved to @qadi/core generic in the error; DecisionOutcomeDefinition exported from the module, not the barrel; budget core 2 / SeededQuestion 2 / SubjectPending 1 (ADR-QD-228)
 - [Phase QD-116]: A waiting seed reads as its verdict only when its subjectKey and the current key are both present and equal; keyless or unkeyed reads Pending, and react drops a held seed to a first ask while a subject change is pending (ADR-QD-228, INV-QD-463)
+- [Phase QD-116]: encodeClientDecision answers a Result because Schema.encodeResult type admits SchemaError; ResourceWire is Schema.JsonObject; ResourceWireRefusal has seven arms
+- [Phase QD-116]: A disclosed seed built from an evaluated trace is compared by wire text after a round trip, because undefined-valued trace keys do not survive JSON
 
 ### Pending Todos
 
@@ -1901,8 +1904,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-03T02:42:36.924Z
-Stopped at: Completed QD-116-04-PLAN.md
+Last session: 2026-12-03T03:07:26.397Z
+Stopped at: Completed QD-116-05-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

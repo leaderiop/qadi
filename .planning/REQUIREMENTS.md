@@ -33,8 +33,8 @@
 - [ ] **CWIRE-01**: `definePolicies(record)` returns a `PolicyCatalog` whose typed `ref(name)` encodes `name#hash` (a sync hash of the canonical policy text, memoised per policy object) and whose `resolve(ref)` fails closed on an unknown name or a hash mismatch. A tampered-hash test fails closed, and the spec states the hash detects drift and is not a security boundary.
 - [ ] **CWIRE-02**: `subjectKeyOf` returns `id#digest` over sorted roles, sorted permissions and attributes, HMAC-keyed through `effect/crypto` when a secret is given, with no Node built-in. Property tests show it is order-independent, changes when any attribute changes, and differs between keyed and unkeyed.
 - [ ] **CWIRE-03**: `resourceKeyProjection(policy)` returns `None`, `Paths` (plus `id` for any scoped leaf) or `Whole` (`HasCustom` or unanalysable), with nested paths taken whole and `{}` distinct from `undefined`. A property test shows evaluating the projected resource gives the same decision as the full resource.
-- [ ] **CWIRE-04**: `ResourceWire` is canonical, bounded JSON that keeps a missing field distinct from `null`, maps `-0` to `0`, and refuses non-finite or non-JSON values with a typed result rather than a throw. Property tests show an `undefined` and a `null` resource never share an encoded key, and that a resource and its JSON round trip encode identically.
-- [ ] **CWIRE-05**: `AuthSubjectWire` encodes sets as sorted arrays. `ClientDecisionWire` is built from an allow-list of decision-wire fields plus the seed's subject key, and a field-classification test fails when a decision-wire field is neither carried nor listed as withheld. Every verdict shape round-trips; decoding goes through `untrustedDecoder`, with its `UNTRUSTED_DECODE_BUDGET` and AGENTS.md §7a rows.
+- [x] **CWIRE-04**: `ResourceWire` is canonical, bounded JSON that keeps a missing field distinct from `null`, maps `-0` to `0`, and refuses non-finite or non-JSON values with a typed result rather than a throw. Property tests show an `undefined` and a `null` resource never share an encoded key, and that a resource and its JSON round trip encode identically.
+- [x] **CWIRE-05**: `AuthSubjectWire` encodes sets as sorted arrays. `ClientDecisionWire` is built from an allow-list of decision-wire fields plus the seed's subject key, and a field-classification test fails when a decision-wire field is neither carried nor listed as withheld. Every verdict shape round-trips; decoding goes through `untrustedDecoder`, with its `UNTRUSTED_DECODE_BUDGET` and AGENTS.md §7a rows.
 - [ ] **CWIRE-06**: `decideEach(policy, resources)` returns a per-resource `Result<Decision, EvaluationError>` with bounded concurrency and never fails the whole call; its span key is declared once in `EvaluationSpan.ts`, with the span-key budget row updated.
 - [ ] **CWIRE-07**: Core's `DecisionsWire` holds the batch request and reply, a closed refusal union, `DECISIONS_ROUTE_PATH` and `answerDecisions(catalog)(body)`, which never fails and replies with the evaluated subject key and per-row ids. `DecisionUnavailable` (`Evaluation` or `UnknownPolicy`) is declared in `Errors.ts` as the 13th `Schema.TaggedError`, with `SCHEMA_ERROR_BUDGET` and the AGENTS.md §4 table updated together.
 - [ ] **CWIRE-08**: `@qadi/testing` exports `makeSeededAllow` and `makeSeededDeny`.
@@ -104,8 +104,8 @@
 | CWIRE-01 | Phase 116 | Pending |
 | CWIRE-02 | Phase 116 | Pending |
 | CWIRE-03 | Phase 116 | Pending |
-| CWIRE-04 | Phase 116 | Pending |
-| CWIRE-05 | Phase 116 | Pending |
+| CWIRE-04 | Phase 116 | Complete |
+| CWIRE-05 | Phase 116 | Complete |
 | CWIRE-06 | Phase 116 | Pending |
 | CWIRE-07 | Phase 116 | Pending |
 | CWIRE-08 | Phase 116 | Pending |
