@@ -205,6 +205,9 @@ importers:
       '@qadi/devtools':
         specifier: workspace:*
         version: link:../packages/devtools
+      '@qadi/effect-ui':
+        specifier: workspace:*
+        version: link:../packages/effect-ui
       '@qadi/http':
         specifier: workspace:*
         version: link:../packages/http
