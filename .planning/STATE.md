@@ -5,16 +5,16 @@ milestone_name: Effect UI Binding
 current_phase: 118
 current_phase_name: Binding
 status: executing
-stopped_at: Completed QD-118-07-PLAN.md
-last_updated: "2026-12-03T11:28:39.970Z"
+stopped_at: Completed QD-118-08-PLAN.md
+last_updated: "2026-12-03T11:40:52.771Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 117 complete, transitioned to Phase 118
-state_head: b93c1e089c160ef5d421435ac0f61248944f3dcb
+state_head: a12fc55a689bd49615653afca0e657f749f5047d
 progress:
   total_phases: 5
   completed_phases: 3
   total_plans: 35
-  completed_plans: 23
+  completed_plans: 24
   percent: 60
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: QD-118 (Binding) — EXECUTING
-Plan: 7 of 19 complete (118-07 The subject); next 118-08
+Plan: 8 of 19 complete (118-08 The envelope bound and keyless reply rows); next 118-09
 Status: Ready to execute
-Last activity: 2026-12-03 — 118-07 complete (QadiSubject a read-only share of a kept-alive private atom, SetSubject the only write with redacted args, subjectInitialValue, qadiReads, @qadi/testing's subjectState, Subject.tst.ts pins and budget row)
+Last activity: 2026-12-03 — 118-08 complete (RESOURCE_WIRE_MAX_DEPTH = MAX_DECODE_DEPTH - 3 in ResourceWire.ts, ClientDecisionWireKeyless via shared arm builders so a keyed reply row is Malformed, BEH-QD-880/881/886 and the core changeset extended)
 
 
 ## Performance Metrics
@@ -1015,6 +1015,7 @@ Last activity: 2026-12-03 — 118-07 complete (QadiSubject a read-only share of 
 | Phase QD-118 P05 | 14 min | 3 tasks | 6 files |
 | Phase QD-118 P06 | 13 min | 3 tasks | 6 files |
 | Phase QD-118 P07 | 12 min | 3 tasks | 17 files |
+| Phase QD-118 P08 | 11min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -1834,6 +1835,7 @@ Last activity: 2026-12-03 — 118-07 complete (QadiSubject a read-only share of 
 - [Phase QD-118]: Headless invocation: parts read p.queries and p.reads, so Can and Cannot are headless define components — Pinned under TestHost: the consumer's view renders the query answer and the shared key; Story.parts throws on a shared read without a Scene record
 - [Phase QD-118]: The subject is a module-private kept-alive writable atom plus a read-only projection shared with UiAtom.share, so QadiSubject has no set and SetSubject (redacted args) is the only write
 - [Phase QD-118]: subjectState in @qadi/testing returns the defined member of SubjectState (NonNullable), holding the redacted AuthSubjectWire under a fixed key
+- [Phase QD-118]: 118-08: RESOURCE_WIRE_MAX_DEPTH lives in ResourceWire.ts (DecisionsWire.ts imports it, so beside DECISIONS_MAX_ROWS would close a cycle); decisions reply rows decode through ClientDecisionWireKeyless built by shared arm builders over a closed KeyField union, UNTRUSTED_DECODE_BUDGET stays 2
 
 ### Pending Todos
 
@@ -1952,8 +1954,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-03T11:28:39.811Z
-Stopped at: Completed QD-118-07-PLAN.md
+Last session: 2026-12-03T11:40:52.598Z
+Stopped at: Completed QD-118-08-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
