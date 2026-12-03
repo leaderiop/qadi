@@ -1,0 +1,160 @@
+/**
+ * A resource as canonical, bounded JSON: what it keeps, what it normalises and each reason it refuses.
+ */
+import { assert, describe, it } from "@effect/vitest";
+import * as Result from "effect/Result";
+import * as FastCheck from "fast-check";
+import { encodeResourceWire } from "../src/ResourceWire.ts";
+import type { ResourceWireRefusal } from "../src/ResourceWire.ts";
+import { MAX_DECODE_DEPTH } from "../src/UntrustedDecode.ts";
+
+const encoded = (resource: Readonly<Record<string, unknown>>) => {
+  const result = encodeResourceWire(resource);
+  return Result.isSuccess(result) ? result.success : assert.fail("expected the resource to encode");
+};
+
+const refused = (resource: Readonly<Record<string, unknown>>): ResourceWireRefusal => {
+  const result = encodeResourceWire(resource);
+  return Result.isFailure(result) ? result.failure : assert.fail("expected the resource to be refused");
+};
+
+/** An empty object `levels` wrappers down, built without recursion. */
+const nested = (levels: number): Readonly<Record<string, unknown>> => {
+  let value: Readonly<Record<string, unknown>> = {};
+  for (let i = 0; i < levels; i++) value = { inner: value };
+  return value;
+};
+
+describe("encodeResourceWire keeps and normalises", () => {
+  it("writes keys in code-unit order, omits an undefined property and writes -0 as 0", () => {
+    const wire = encoded({ b: 1, a: undefined, c: -0 });
+    assert.deepStrictEqual(Object.keys(wire), ["b", "c"]);
+    assert.isTrue(Object.is(Reflect.get(wire, "c"), 0));
+  });
+
+  it("sorts nested keys too and keeps null, booleans, strings and arrays", () => {
+    const wire = encoded({ z: { y: null, x: [true, "s", { b: 1, a: 2 }] }, m: "t" });
+    assert.strictEqual(JSON.stringify(wire), '{"m":"t","z":{"x":[true,"s",{"a":2,"b":1}],"y":null}}');
+  });
+
+  it("writes -0 as 0 at any depth, and keeps large and tiny finite numbers", () => {
+    const wire = encoded({ a: { b: [-0, { c: -0 }] }, big: Number.MAX_SAFE_INTEGER + 2, tiny: 5e-324, max: Number.MAX_VALUE });
+    assert.strictEqual(JSON.stringify(wire), `{"a":{"b":[0,{"c":0}]},"big":${Number.MAX_SAFE_INTEGER + 2},"max":${Number.MAX_VALUE},"tiny":5e-324}`);
+    const a = Reflect.get(wire, "a");
+    assert.isTrue(Object.is(Reflect.get(Reflect.get(a, "b"), 0), 0));
+  });
+
+  it("keeps an own __proto__ key as data and leaves the prototype alone", () => {
+    const resource: Readonly<Record<string, unknown>> = JSON.parse('{"__proto__":{"x":1},"n":{"__proto__":{"y":2}}}');
+    const wire = encoded(resource);
+    assert.isTrue(Object.hasOwn(wire, "__proto__"));
+    assert.strictEqual(Object.getPrototypeOf(wire), Object.prototype);
+    assert.isUndefined(Reflect.get(wire, "x"));
+    const inner = Reflect.get(wire, "n");
+    assert.isTrue(Object.hasOwn(inner, "__proto__"));
+    assert.strictEqual(Object.getPrototypeOf(inner), Object.prototype);
+  });
+
+  it("encodes the same object reached twice, which is not a cycle", () => {
+    const shared = { v: 1 };
+    assert.strictEqual(JSON.stringify(encoded({ a: shared, b: shared })), '{"a":{"v":1},"b":{"v":1}}');
+  });
+});
+
+describe("encodeResourceWire refuses with a typed reason", () => {
+  it("a Date is refused where it sits", () => {
+    assert.deepStrictEqual(refused({ at: new Date(0) }), { _tag: "Date", path: ["at"] });
+  });
+
+  it("a Map is an Instance with its brand, and so is a class instance", () => {
+    const map = refused({ m: new Map() });
+    assert.strictEqual(map._tag, "Instance");
+    assert.strictEqual(Reflect.get(map, "brand"), "Map");
+    assert.deepStrictEqual(Reflect.get(map, "path"), ["m"]);
+    class Thing {
+      readonly v = 1;
+    }
+    assert.strictEqual(refused({ t: new Thing() })._tag, "Instance");
+  });
+
+  it("a function, a symbol, a bigint and an undefined array element are Unrepresentable", () => {
+    assert.deepStrictEqual(refused({ f: () => 1 }), { _tag: "Unrepresentable", path: ["f"], kind: "function" });
+    assert.deepStrictEqual(refused({ s: Symbol("x") }), { _tag: "Unrepresentable", path: ["s"], kind: "symbol" });
+    assert.deepStrictEqual(refused({ b: 1n }), { _tag: "Unrepresentable", path: ["b"], kind: "bigint" });
+    assert.deepStrictEqual(refused({ xs: [1, undefined] }), {
+      _tag: "Unrepresentable",
+      path: ["xs", 1],
+      kind: "undefined-element",
+    });
+  });
+
+  it("NaN, Infinity and -Infinity are NonFinite", () => {
+    for (const n of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      assert.deepStrictEqual(refused({ a: { n } }), { _tag: "NonFinite", path: ["a", "n"] });
+    }
+  });
+
+  it("a cycle is Circular, at the object that is its own ancestor", () => {
+    const loop: Record<string, unknown> = { name: "x" };
+    loop["self"] = loop;
+    assert.deepStrictEqual(refused({ loop }), { _tag: "Circular", path: ["loop", "self"] });
+  });
+
+  it("a getter that throws is Unreadable, and so is a proxy whose keys throw", () => {
+    const hostile = Object.defineProperty({}, "x", {
+      enumerable: true,
+      get: () => {
+        throw new Error("boom");
+      },
+    });
+    const getter = refused({ h: hostile });
+    assert.strictEqual(getter._tag, "Unreadable");
+    assert.deepStrictEqual(Reflect.get(getter, "path"), ["h", "x"]);
+    const proxy = new Proxy(
+      {},
+      {
+        ownKeys: () => {
+          throw new Error("trap");
+        },
+      },
+    );
+    assert.strictEqual(refused({ p: proxy })._tag, "Unreadable");
+  });
+});
+
+describe("encodeResourceWire depth boundary", () => {
+  it("a resource nested exactly MAX_DECODE_DEPTH deep encodes", () => {
+    assert.isTrue(Result.isSuccess(encodeResourceWire(nested(MAX_DECODE_DEPTH))));
+  });
+
+  it("one level deeper is TooDeep, with the path to the offending level", () => {
+    const refusal = refused(nested(MAX_DECODE_DEPTH + 1));
+    assert.strictEqual(refusal._tag, "TooDeep");
+    assert.strictEqual(Reflect.get(refusal, "maxDepth"), MAX_DECODE_DEPTH);
+    assert.deepStrictEqual(Reflect.get(refusal, "path"), Array.from({ length: MAX_DECODE_DEPTH + 1 }, () => "inner"));
+  });
+});
+
+describe("encodeResourceWire properties", () => {
+  const jsonRecord = FastCheck.dictionary(FastCheck.string(), FastCheck.jsonValue());
+
+  it("a missing key and a null key never encode to the same text", () => {
+    FastCheck.assert(
+      FastCheck.property(jsonRecord, FastCheck.string(), (resource, key) => {
+        const missing = JSON.stringify(encoded({ ...resource, [key]: undefined }));
+        const nulled = JSON.stringify(encoded({ ...resource, [key]: null }));
+        assert.notStrictEqual(missing, nulled);
+      }),
+    );
+  });
+
+  it("a JSON-safe resource encodes to the same text as its own JSON round trip", () => {
+    FastCheck.assert(
+      FastCheck.property(jsonRecord, (resource) => {
+        const direct = JSON.stringify(encoded(resource));
+        const throughJson = JSON.stringify(encoded(JSON.parse(JSON.stringify(resource))));
+        assert.strictEqual(direct, throughJson);
+      }),
+    );
+  });
+});
