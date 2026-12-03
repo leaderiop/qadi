@@ -512,3 +512,14 @@ IN-03 (D-29) is expected to change no existing assertion; if any goes red, stop 
   imports in the package.
 
 </deferred>
+
+### Owner decision during execution (2026-12-03, AskUserQuestion, "Root component (Recommended)")
+- **D-13a — The adoption edge is a root component.** No public adoption edge is reachable from `decisionLayer` (a layer's
+  build has no `Query.Cache` and runs before adoption; the only edges are an adopted instance's `init` Command and a
+  mount Subscription, both component-issued — 118-15 checkpoint). The binding exports one headless component (working
+  name `RecheckOnAdoption`) that the app places once under its root: on adoption, and only on a hydrated page, its
+  `init` Command invalidates `QadiDecision` by query once. A fresh (non-hydrated) page issues no startup re-check fetch;
+  one fetch per hydrated seed. `RecheckDecisions` stays the on-demand command; `SeedSuperseded`/`onSeedSuperseded`
+  stay on `decisionLayer`'s options. Docs, README and the Phase 119 example app must show the component; forgetting it
+  leaves hydrated seeds un-rechecked (T-118-39), stated in BEH-QD-895. New public export: overview row, barrel line,
+  surface test.
