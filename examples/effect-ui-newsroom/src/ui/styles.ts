@@ -49,8 +49,10 @@ select { min-height: 32px; font: inherit; font-size: 13px; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
 caption { text-align: left; }
 th, td { padding: var(--sm); text-align: left; border-bottom: 1px solid var(--rule); }
+td { padding-top: 2px; padding-bottom: 2px; }
 th { position: sticky; top: 0; background: var(--wash); font-weight: 600; }
 td.edit { min-width: 96px; }
+.edit-slot { display: inline-flex; align-items: center; min-width: 96px; min-height: 32px; }
 dl { display: grid; grid-template-columns: max-content 1fr; gap: var(--xs) var(--md); margin: 0; font-size: 13px; }
 dt { color: var(--muted); }
 dd { margin: 0; }

@@ -71,6 +71,8 @@ export interface Frame {
   readonly states: ReadonlyArray<string>;
   /** The `data-testid` of each element that carries a `data-state`, in document order. */
   readonly testIds: ReadonlyArray<string>;
+  /** The `aria-busy` of each element that has one, in document order. */
+  readonly busy: ReadonlyArray<string>;
 }
 
 /** One request the client sent to the decisions route. */
@@ -170,9 +172,13 @@ const frameOf = (container: Element): Frame => ({
   text: container.textContent ?? "",
   states: Array.from(container.querySelectorAll("[data-state]"), (element) => element.getAttribute("data-state") ?? ""),
   testIds: Array.from(container.querySelectorAll("[data-state][data-testid]"), (element) => element.getAttribute("data-testid") ?? ""),
+  busy: Array.from(container.querySelectorAll("[aria-busy]"), (element) => element.getAttribute("aria-busy") ?? ""),
 });
 
-const settle = Effect.sleep("100 millis");
+const pause = Effect.sleep("100 millis");
+
+/** How many pauses a client may take to answer what it asked: a page of 200 rows is slow in a DOM. */
+const SETTLE_PAUSES = 100;
 
 const decideCallOf = (seq: number, body: string): DecideCall | undefined =>
   Option.match(Schema.decodeUnknownOption(Schema.fromJsonString(DecisionsRequest))(body), {
@@ -218,6 +224,10 @@ export const makeHarness = (options: AppOptions = {}) =>
     const jar = new Map<string, string>();
     const seen: Array<DecideCall> = [];
     let failing = false;
+    /** The rows of every decisions call the app has answered, so the client can be waited for. */
+    let answeredRows = 0;
+    /** The decisions calls the app has been sent and not yet answered. */
+    let inFlight = 0;
 
     const cookieHeader = () => Array.from(jar, ([name, value]) => `${name}=${encodeURIComponent(value)}`).join("; ");
 
@@ -253,7 +263,16 @@ export const makeHarness = (options: AppOptions = {}) =>
           if (new URL(request.url).pathname === DECISIONS_ROUTE_PATH) {
             const call = decideCallOf(seen.length, body);
             if (call !== undefined) seen.push(call);
-            if (failing) return new Response(null, { status: 500 });
+            const rows = call?.policies.length ?? 0;
+            if (failing) {
+              answeredRows += rows;
+              return new Response(null, { status: 500 });
+            }
+            inFlight++;
+            const answer = (yield* send(request)).response;
+            inFlight--;
+            answeredRows += rows;
+            return answer;
           }
           return (yield* send(request)).response;
         }),
@@ -343,6 +362,24 @@ export const makeHarness = (options: AppOptions = {}) =>
         const observer = new MutationObserver(() => frames.push(frameOf(container)));
         observer.observe(container, { childList: true, characterData: true, subtree: true, attributes: true });
         const since = seen.length;
+        const answeredSince = answeredRows;
+        const asked = () => log.entries().filter((entry) => entry._tag === "FetchStarted" && entry.query === "qadi/Decision").length;
+        /**
+         * Lets the client settle: it has asked what it was going to ask, every decisions call has been
+         * answered, and nothing has changed for two pauses. A fixed pause is not enough for a page that
+         * asks 200 rows, which takes a DOM a while to turn into requests.
+         */
+        const settle = Effect.gen(function* () {
+          const mark = () => `${seen.length}/${answeredRows}/${inFlight}/${log.entries().length}`;
+          yield* pause;
+          let steady = 0;
+          for (let i = 0; i < SETTLE_PAUSES && steady < 2; i++) {
+            const before = mark();
+            yield* pause;
+            const quiet = before === mark() && inFlight === 0 && (answeredRows > answeredSince || asked() === 0);
+            steady = quiet ? steady + 1 : 0;
+          }
+        });
         const environment = clientLayer({ key: clientKey, router: Router.memory({ routes, url: served.path }) }).pipe(
           Layer.provide(clientHttp),
         );
