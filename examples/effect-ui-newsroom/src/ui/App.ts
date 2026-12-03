@@ -32,14 +32,14 @@ export const App = EffectHtml.Html.component({
   init: ($) => ({ route: $.props.route }),
   update: (_, message) => Message.match(message, { ChangedRoute: ({ route }) => ({ route }) }),
   subscriptions: ({ model }) => [Router.subscription(routes, model.route, (route) => Message.ChangedRoute({ route }))],
+  // The whole title, not a template: a template wraps only a title set below the component that holds it.
   head: ($) => [
-    Head.titleTemplate((title) => `${title} — Qadi newsroom (Effect UI)`),
     Head.title(
-      routes.match($.model.route, {
+      `${routes.match($.model.route, {
         Desk: () => "Desk",
         Article: (article) => `Article ${article.params.id}`,
         NotFound: () => "Not found",
-      }),
+      })} — Qadi newsroom (Effect UI)`,
     ),
   ],
   view: (h, { route }) =>
