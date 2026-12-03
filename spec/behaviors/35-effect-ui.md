@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-35                                    |
-> | Revision       | 1.15                                            |
+> | Revision       | 1.16                                            |
 > | Effective Date | 2026-12-03                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.15 (2026-12-03): BEH-QD-882: a ref's type names its policy (PolicyRefOf); BEH-QD-892: the constructors as built, the projection rule and the export enumeration (CCR-QD-511)<br>1.14 (2026-12-03): BEH-QD-891: the remote evaluation as built, its per-entry completion table and tests; the listing corrected to localEvaluation's as-built signature; the resolver-window prototype's evidence names the batcher's tests (CCR-QD-511)<br>1.13 (2026-12-03): BEH-QD-891: the query, its layer and the fetcher's guards as built, and the tests that pin them (CCR-QD-511)<br>1.12 (2026-12-03): BEH-QD-890: the subject as built, its tests and type pins (CCR-QD-511)<br>1.11 (2026-12-03): the Prototype outcomes table records the headless invocation prototype: parts read their own queries and reads<br>1.10 (2026-12-03): the Prototype outcomes table records the hydrate-decode strictness prototype: undecodable entries are skipped, a malformed tuple ignores the whole ~query<br>1.9 (2026-12-03): the Prototype outcomes table records the Redacted prototype: a reader of a Redacted shared value is not deferred<br>1.8 (2026-12-03): BEH-QD-895 states the re-check mechanism the late-gate prototype chose<br>1.7 (2026-12-03): the Prototype outcomes table records the late-mounted gate prototype: a public edge after adoption, by-query invalidation reaches a late watcher, the entry reads a waiting seed<br>1.6 (2026-12-03): the Prototype outcomes table records the queryMany switch prototype: as read, restore false accepted<br>1.5 (2026-12-03): row one of the Prototype outcomes table records the resolver-window prototype: 152 fetches in one render pass, two batches of 100 and 52, branch yes<br>1.4 (2026-12-03): BEH-QD-889's pinned-by text names the one named-import exemption of the namespace-import rule and its self-test plants<br>1.3 (2026-12-03): BEH-QD-889 and BEH-QD-890 name the scaffold's tests: surface.test.ts, Subject.test.ts and the package-install consumer (CCR-QD-511)<br>1.2 (2026-12-03): BEH-QD-889 names the house-style rules that pin it (CCR-QD-511)<br>1.1 (2026-12-03): ADR-QD-230 and ADR-QD-231 linked; the Pending rule's prototype row leads with a word (CCR-QD-511)<br>1.0 (2026-12-03): the Effect UI binding specified before it is built (ADR-QD-230, ADR-QD-231, CCR-QD-511) |
+> | Change History | 1.16 (2026-12-03): BEH-QD-893: the readers as built, the denied arm's payload, the unknown-subject rule, pinned by<br>1.15 (2026-12-03): BEH-QD-882: a ref's type names its policy (PolicyRefOf); BEH-QD-892: the constructors as built, the projection rule and the export enumeration (CCR-QD-511)<br>1.14 (2026-12-03): BEH-QD-891: the remote evaluation as built, its per-entry completion table and tests; the listing corrected to localEvaluation's as-built signature; the resolver-window prototype's evidence names the batcher's tests (CCR-QD-511)<br>1.13 (2026-12-03): BEH-QD-891: the query, its layer and the fetcher's guards as built, and the tests that pin them (CCR-QD-511)<br>1.12 (2026-12-03): BEH-QD-890: the subject as built, its tests and type pins (CCR-QD-511)<br>1.11 (2026-12-03): the Prototype outcomes table records the headless invocation prototype: parts read their own queries and reads<br>1.10 (2026-12-03): the Prototype outcomes table records the hydrate-decode strictness prototype: undecodable entries are skipped, a malformed tuple ignores the whole ~query<br>1.9 (2026-12-03): the Prototype outcomes table records the Redacted prototype: a reader of a Redacted shared value is not deferred<br>1.8 (2026-12-03): BEH-QD-895 states the re-check mechanism the late-gate prototype chose<br>1.7 (2026-12-03): the Prototype outcomes table records the late-mounted gate prototype: a public edge after adoption, by-query invalidation reaches a late watcher, the entry reads a waiting seed<br>1.6 (2026-12-03): the Prototype outcomes table records the queryMany switch prototype: as read, restore false accepted<br>1.5 (2026-12-03): row one of the Prototype outcomes table records the resolver-window prototype: 152 fetches in one render pass, two batches of 100 and 52, branch yes<br>1.4 (2026-12-03): BEH-QD-889's pinned-by text names the one named-import exemption of the namespace-import rule and its self-test plants<br>1.3 (2026-12-03): BEH-QD-889 and BEH-QD-890 name the scaffold's tests: surface.test.ts, Subject.test.ts and the package-install consumer (CCR-QD-511)<br>1.2 (2026-12-03): BEH-QD-889 names the house-style rules that pin it (CCR-QD-511)<br>1.1 (2026-12-03): ADR-QD-230 and ADR-QD-231 linked; the Pending rule's prototype row leads with a word (CCR-QD-511)<br>1.0 (2026-12-03): the Effect UI binding specified before it is built (ADR-QD-230, ADR-QD-231, CCR-QD-511) |
 
 _Previous: [34 — Remote Ports](./34-remote-ports.md)_
 
@@ -359,20 +359,22 @@ refused, a full `Resource` is refused, a projection made for another policy is r
 > **Invariant:** [INV-QD-463](../invariants.md#inv-qd-463-a-waiting-seed-is-a-decision-only-for-the-subject-key-it-was-decided-for), [INV-QD-094](../invariants.md#inv-qd-094-a-decision-being-re-checked-or-that-failed-never-reads-as-a-verdict)
 
 ```ts
-export interface GateArms<V, A, O, F> {
-  readonly allowed: (decision: A) => V;                          // required
-  readonly denied?: (decision: O) => V;
-  readonly obligated?: (decision: A) => V;
+export interface GateArms<V> {
+  readonly allowed: (decision: Allow | SeededAllow) => V;                          // required
+  readonly denied?: (outcome: DeniedOutcome) => V;
+  readonly obligated?: (decision: Allow | SeededAllow) => V;
   readonly pending?: () => V;
-  readonly failed?: (cause: F) => V;
+  readonly failed?: (cause: Cause.Cause<DecisionUnavailable>) => V;
 }
-export const gate: <V, …>(result: DecisionResult<…>, arms: GateArms<V, …>, subject: SubjectState) => V | undefined;
-export const isAllowed: (result: DecisionResult<…>, subject: SubjectState) => boolean;
+/** The three outcomes the `denied` arm can stand in for: a `Denied`, a `Failed`, an obligated `Allowed`. */
+export type DeniedOutcome = Extract<DecisionOutcome<DecisionUnavailable>, { readonly _tag: "Denied" | "Failed" | "Allowed" }>;
+export const gate: <V>(result: DecisionResult<DecisionUnavailable>, arms: GateArms<V>, subject: SubjectState) => V | undefined;
+export const isAllowed: (result: DecisionResult<DecisionUnavailable>, subject: SubjectState) => boolean;
 export const decisionAt: (
   results: KeyedResults<…>, ref: PolicyRef, row: ProjectedResource, subject: SubjectState,
 ) => DecisionOutcome<…>;
-export const visibleOf: (result: DecisionResult<…>, subject: SubjectState) => ReadonlyArray<string> | undefined;
-export const isVisible: (result: DecisionResult<…>, field: string, subject: SubjectState) => boolean;
+export const visibleOf: (result: DecisionResult<DecisionUnavailable>, subject: SubjectState) => ReadonlyArray<string> | undefined;
+export const isVisible: (result: DecisionResult<DecisionUnavailable>, field: string, subject: SubjectState) => boolean;
 ```
 
 ```
@@ -400,6 +402,33 @@ REQUIREMENT: `decisionAt` MUST recompute the row's arguments from the subject st
              the row, and MUST read an absent entry, an `Initial` one, and an entry held under another
              subject's key as `Pending`; any other entry MUST be read through `outcomeOf`.
 ```
+
+**As built.** `gate`, `isAllowed`, `visibleOf` and `isVisible` are in `packages/effect-ui/src/Reading.ts`; `decisionAt` is not,
+and is added with the keyed results it reads. Every reader reads through one module-private function: an `undefined` subject
+state is `Pending` whatever the result holds, and any other state is core's `outcomeOf(result, subject.key)`. `gate`
+selects its arm with one hoisted `Match.tagsExhaustive` over `DecisionOutcome<DecisionUnavailable>`, whose arms are
+functions of the caller's arms (the `foldMatcherCases` shape), because a `Match` over a generic result cannot state its
+return type; a sixth outcome is a compile error there.
+
+The `denied` arm is a fallback as well as the denial's own arm: when it stands in for a `Failed` with no `failed` arm, or
+for an `Allowed` carrying a binding obligation with no `obligated` arm, it receives that outcome and not a denial, because
+a fallback has no denial to pass. `DeniedOutcome` is that closed union of three, and the caller tells them apart by `_tag`.
+`failed` receives the failure's `Cause<DecisionUnavailable>`; `allowed` and `obligated` receive the allowed decision.
+
+`visibleOf` is `undefined` for every outcome but `Allowed`, and also for an allow that names no restriction, which shows
+every field (`VisibleFields`' top): `isVisible` is the yes or no, true for such an allow, true for a listed field and
+false for an unlisted one or an empty list. Both read an allowed outcome as `Allowed`, an obligated allow included, as
+`useProjected` does in `@qadi/react`: a binding obligation changes what `gate` and `isAllowed` say, not which fields a
+decision lists.
+
+Pinned by `packages/effect-ui/test/Reading.test.ts` (`gate` over every outcome, an allow with no, only advisory and a
+binding obligation, against every set of optional arms present and absent; the three payloads the `denied` arm receives;
+a failure's previous allow never shown; a waiting seed read as its verdict for its own key and as `pending` for another
+key or for none; an unknown subject read as `pending` by every reader; `isAllowed` false for an obligated allow;
+`visibleOf` and `isVisible`), `packages/effect-ui/test/Reading.play.test.ts` (a component gating on its decision, mounted
+on `TestHost`: across `SetSubject(B)` every recorded frame is `pending`, A's allow, `pending`, then `denied`, none of them
+A's allow after the switch) and `packages/effect-ui/test/Reading.tst.ts` (`gate` is refused without `allowed`, with its
+positive twin; each reader's last parameter is `SubjectState`).
 
 ## BEH-QD-894: `Can` and `Cannot` are headless and each own one query
 
