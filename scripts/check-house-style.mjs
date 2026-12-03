@@ -735,6 +735,23 @@ const DECISION_READ_BUDGET = {
 };
 
 /**
+ * How many raw decision reads one source line holds where `DECISION_READ_BUDGET` applies: library
+ * source under `packages/`, never a test file, which reads raw results on purpose to pin what
+ * `outcomeOf` reads them as. Every read on the line counts: `AsyncResult.isSuccess(r) && !r.waiting`
+ * is two.
+ *
+ * A function and not inline in the scan so `[decision-read-budget-self-test]` can plant a line in
+ * any path and see what the scan would make of it.
+ *
+ * @param {string} rel
+ * @param {string} line
+ * @param {boolean} isTestFile
+ * @returns {number}
+ */
+const rawDecisionReadsIn = (rel, line, isTestFile) =>
+  !isTestFile && rel.startsWith("packages/") ? (line.match(RAW_DECISION_READ) ?? []).length : 0;
+
+/**
  * The function each `DECISION_READ_BUDGET` file's reads belong to, checked to
  * exist verbatim — the rename guard `SWITCH_BUDGET_NAMES` gives its own table
  * (BS-06).
@@ -1588,11 +1605,11 @@ for (const file of sources) {
     // Library source only (`packages/*/src`): a test reads raw results on
     // purpose, to pin what `outcomeOf` reads them as. Every read on the line
     // counts — `AsyncResult.isSuccess(r) && !r.waiting` is two.
-    if (!isTestFile && rel.startsWith("packages/")) {
-      const matches = line.match(RAW_DECISION_READ) ?? [];
-      if (matches.length > 0) {
+    {
+      const reads = rawDecisionReadsIn(rel, line, isTestFile);
+      if (reads > 0) {
         const found = decisionReadLines.get(rel) ?? [];
-        for (let i = 0; i < matches.length; i += 1) found.push(index + 1);
+        for (let i = 0; i < reads; i += 1) found.push(index + 1);
         decisionReadLines.set(rel, found);
       }
     }
@@ -3883,6 +3900,46 @@ if (spanKeyRule) {
         `scripts/check-house-style.mjs  [no-node-builtin-import-self-test] a planted ${hit ? "violation was not refused" : "clean line was refused"}: ${raw}`,
       );
     }
+  }
+}
+
+// `DECISION_READ_BUDGET` plants: the scan's own function reads each planted line at its path, so a
+// raw read added to the Effect UI binding is proven refused, a test file and `outcomeOf` are proven
+// not counted, and a budgeted file is proven counted without being refused for being there.
+{
+  const rawLine = "if (AsyncResult.isSuccess(result) && !result.waiting) {";
+  const plants = [
+    { rel: "packages/effect-ui/src/Reading.ts", line: rawLine, isTestFile: false, counted: 2, refused: true },
+    { rel: "packages/effect-ui/test/Reading.test.ts", line: rawLine, isTestFile: true, counted: 0, refused: false },
+    {
+      rel: "packages/effect-ui/src/Reading.ts",
+      line: "const outcome = outcomeOf(result, subject?.key);",
+      isTestFile: false,
+      counted: 0,
+      refused: false,
+    },
+    {
+      rel: "packages/core/src/DecisionOutcome.ts",
+      line: "if (AsyncResult.isInitial(result)) {",
+      isTestFile: false,
+      counted: 1,
+      refused: false,
+    },
+  ];
+  for (const { rel, line, isTestFile, counted, refused } of plants) {
+    const reads = rawDecisionReadsIn(rel, line, isTestFile);
+    const wasRefused = reads > 0 && !(rel in DECISION_READ_BUDGET);
+    if (reads !== counted || wasRefused !== refused) {
+      failures += 1;
+      console.error(
+        `${rel}  [decision-read-budget-self-test] planted \`${line}\` counts ${reads} and is ${wasRefused ? "" : "not "}refused; ` +
+          `expected ${counted} and ${refused ? "" : "not "}refused.`,
+      );
+    }
+  }
+  if (!plants.some(({ rel }) => rel.startsWith("packages/effect-ui/"))) {
+    failures += 1;
+    console.error("[decision-read-budget-self-test] no plant is under packages/effect-ui/.");
   }
 }
 
