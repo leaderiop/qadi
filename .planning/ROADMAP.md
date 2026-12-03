@@ -658,7 +658,7 @@ Plans:
   4. The `gate` table covers every outcome and arm, obligated included. No frame reads `Allowed` after `SetSubject(B)`, and a `queryMany` subject switch reads `Pending` on every row. `DECISION_READ_BUDGET` refuses a raw read in the package, and a type pin shows `Cannot` requires `denied`. After adoption every hydrated seed is re-checked, a gate mounted later included, and `onSeedSuperseded` reports a changed answer (EUI-08, EUI-09, EUI-10).
   5. `readPageState` is the only parse of page state: a 50 000-level payload gets a typed refusal, one entry naming another subject key refuses the whole payload, static payloads are refused, and a refusal leads to a fresh client render reported with a count. A canary shows a sentinel subject attribute and a decision trace absent from serialized page state, the message log, history and every result snapshot. `subjectState` in `@qadi/testing` is pinned equal to the binding's type, `v4-ui-smoke` passes including the `peerUi` check, and the website page, README row, upgrade guide and changesets land (EUI-11, EUI-12, EUI-13).
 
-**Plans**: 18/19 plans executed
+**Plans**: 19/19 plans executed
 
 Plans:
 - [x] 118-01 (W1): The spec first (tracer: ids reserved, `35-effect-ui.md` with BEH-QD-889..897 and the prototype outcomes table), the two ADRs, INV-QD-464/465, AGENTS.md's Effect UI section, the behaviour-doc amendments and the CCR row (EUI-01)
@@ -679,7 +679,7 @@ Plans:
 - [x] 118-16 (W16): `readPageState`, its closed refusals, the refusal frequency and a fresh render on refusal (EUI-11)
 - [x] 118-17 (W17): The canary: no subject attribute or trace in page state, the log, history or any result snapshot; `disclose` pinned (EUI-12)
 - [x] 118-18 (W18): Four acceptance features and the traceability audit for the binding (EUI-01, EUI-05, EUI-08, EUI-11, EUI-12)
-- [ ] 118-19 (W19): The website page, README row, upgrade guide, the drift canary's completeness and the final changesets (EUI-13)
+- [x] 118-19 (W19): The website page, README row, upgrade guide, the drift canary's completeness and the final changesets (EUI-13)
 
 **Cross-cutting constraints:** <!-- gsd:generated -->
 - `pnpm check:pr < /dev/null` exits 0
@@ -712,5 +712,5 @@ Phases execute in numeric order: 115 → 116 → 117 → 118 → 119
 | 115. Effect 4.2 | 2/2 | Complete    | 2026-12-03 |
 | 116. Core | 11/11 | Complete    | 2026-12-03 |
 | 117. HTTP | 3/3 | Complete    | 2026-12-03 |
-| 118. Binding | 18/19 | In Progress | - |
+| 118. Binding | 19/19 | In Progress | - |
 | 119. Example app | 0/TBD | Not started | - |

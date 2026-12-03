@@ -61,7 +61,7 @@
 - [x] **EUI-10**: `RecheckDecisions` re-checks on demand, and mutations list `QadiDecision` in `invalidates` as the primary path. On the client every hydrated seed is re-checked after adoption, a gate mounted later included, and `onSeedSuperseded` reports a changed answer.
 - [x] **EUI-11**: `readPageState(text)` is the only parse of page state, through `untrustedDecoder`: a 50 000-level payload gets a typed refusal, one decision entry naming another subject key refuses the whole payload, static payloads are refused, and a refusal leads to a fresh client render reported with a count.
 - [x] **EUI-12**: A canary test shows a sentinel subject attribute and a decision trace are absent from serialized page state, the message log, history and every result snapshot.
-- [ ] **EUI-13**: `@qadi/testing` exports `subjectState`, pinned equal to the binding's type; `v4-ui-smoke.test.ts` pins the `effect/ui` behaviour used and that the installed `effect` satisfies `peerUi`; the website page, README row, upgrade guide and changesets land.
+- [x] **EUI-13**: `@qadi/testing` exports `subjectState`, pinned equal to the binding's type; `v4-ui-smoke.test.ts` pins the `effect/ui` behaviour used and that the installed `effect` satisfies `peerUi`; the website page, README row, upgrade guide and changesets land.
 
 ### Example app (Phase 119)
 
@@ -126,7 +126,7 @@
 | EUI-10 | Phase 118 | Complete |
 | EUI-11 | Phase 118 | Complete |
 | EUI-12 | Phase 118 | Complete |
-| EUI-13 | Phase 118 | Pending |
+| EUI-13 | Phase 118 | Complete |
 | EXAPP-01 | Phase 119 | Pending |
 | EXAPP-02 | Phase 119 | Pending |
 | EXAPP-03 | Phase 119 | Pending |
