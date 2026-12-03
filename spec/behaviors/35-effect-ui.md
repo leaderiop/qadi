@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-35                                    |
-> | Revision       | 1.1                                            |
+> | Revision       | 1.2                                            |
 > | Effective Date | 2026-12-03                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.1 (2026-12-03): ADR-QD-230 and ADR-QD-231 linked; the Pending rule's prototype row leads with a word (CCR-QD-511)<br>1.0 (2026-12-03): the Effect UI binding specified before it is built (ADR-QD-230, ADR-QD-231, CCR-QD-511) |
+> | Change History | 1.2 (2026-12-03): BEH-QD-889 names the house-style rules that pin it (CCR-QD-511)<br>1.1 (2026-12-03): ADR-QD-230 and ADR-QD-231 linked; the Pending rule's prototype row leads with a word (CCR-QD-511)<br>1.0 (2026-12-03): the Effect UI binding specified before it is built (ADR-QD-230, ADR-QD-231, CCR-QD-511) |
 
 _Previous: [34 — Remote Ports](./34-remote-ports.md)_
 
@@ -72,6 +72,15 @@ REQUIREMENT: A test in the package MUST import only the set `src` may, with one 
 The import rule reads specifiers from the syntax tree (a static `import`, `export … from`, `import type` and a dynamic
 `import()`, where a non-literal specifier in the package's `src` fails), so a line break or a type-only import is no
 way round it. It is the house-style rule `effect-ui-imports`, with a planted self-test that runs every time.
+Pinned by `scripts/check-house-style.mjs`'s `effect-ui-imports` rule (`effectUiImportRefusal`, read through
+`scripts/lib/signature-leaf-scan.mjs`) and its `effectUiImportPlants`, which `[effect-ui-imports-self-test]` runs on
+every pass: the refused paths are `effect/ui/html`, `effect/ui/html/testing`, `effect/ui/kit`, `effect/ui/internal/x`,
+`effect/ui/Query`, a non-literal `import()`, a specifier on the line after `from`, and `effect/ui` in each of core, http,
+react and testing `src`; the accepted ones include `effect/ui`, `effect/ui/testing`, `effect/Effect`,
+`effect/http/HttpClient` and, only under `test/hydration/`, `effect/ui/html/testing`. The `runSync` refusal is the
+second rule, `effect-ui-no-run-sync` and its `[effect-ui-no-run-sync-self-test]` plants; the engine's existing `under`
+prefix form scopes it to `packages/effect-ui/src/`, so the engine itself is unchanged
+([ADR-QD-230](../decisions/230-the-effect-ui-binding-asks-for-decisions-as-queries.md)).
 
 ## BEH-QD-890: The subject is one shared, read-only state, written only by `SetSubject`
 
