@@ -25,7 +25,7 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-03)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase 118 — Binding
+**Current focus:** Phase 119 — Example app
 
 ## Current Position
 
@@ -33,6 +33,8 @@ Phase: 119 — Example app
 Plan: Not started
 Status: Ready to plan
 Last activity: 2026-12-03 — Phase 118 complete, transitioned to Phase 119
+
+Progress: [████████████████████] 35/35 plans (100%)
 
 
 ## Performance Metrics
@@ -1864,6 +1866,10 @@ Last activity: 2026-12-03 — Phase 118 complete, transitioned to Phase 119
 - [Phase QD-118]: Canary trace leaf is a policy label: a disclosed trace carries a label, a denial reason never carries an attribute value
 - [Phase QD-118]: 118-18: four effect-ui acceptance features (REQ-QD-035..038) run through the package root; features/tsconfig.json left unchanged; shared fixtures in features/features/effect-ui-support/Support.ts
 - [Phase QD-118]: 118-19: new type pins in the drift canary are positive only, so NOT_CALLABLE_PIN_BUDGET is unchanged; the other three changesets already named subjectState, the depth bound with keyless reply rows, and PolicyRefOf
+- [Phase 118]: the startup re-check is an app-placed root component `RecheckOnAdoption` (D-13a); forgetting it leaves seeds un-rechecked, accepted risk AR-118-01
+- [Phase 118]: an allow owing a binding obligation is not an allow to any reader: effect-ui `visibleOf`/`isVisible`, react `useProjected`/`useCan`/`Can` (D-13b, D-13c; `@qadi/react` minor changeset)
+- [Phase 118]: `UNTRUSTED_DECODE_BUDGET` `ClientDecisionWire.ts` 2 to 4 for the typed keyless reply rows (WR-02)
+- [Phase 118]: `PolicyRefOf`/`ProjectedResource` are branded by `Brand.nominal` plus a phantom field, no overload (WR-01)
 
 ### Pending Todos
 
@@ -1882,10 +1888,11 @@ Last activity: 2026-12-03 — Phase 118 complete, transitioned to Phase 119
 
 ### Blockers/Concerns
 
-- [Phase 116] Review info (116-REVIEW-DISPOSITION.md): IN-01 and IN-04 fixed in Phase 117 (header count; the unkeyed-subject warning names its refusal tag on `qadi.key_refusal`). IN-02 (`ResourceWire`'s depth bound counts from the resource, the request decode from the envelope) and IN-03 (the reply reader accepts a `subjectKey` on a row) stay open for Phase 118, where the client reader lives.
+- [Phase 116] Review info (116-REVIEW-DISPOSITION.md): IN-01 and IN-04 fixed in Phase 117 (header count; the unkeyed-subject warning names its refusal tag on `qadi.key_refusal`). IN-02 (resource depth bound) and IN-03 (reply row accepting a `subjectKey`) closed in Phase 118 plan 08 (`RESOURCE_WIRE_MAX_DEPTH`; `ClientDecisionWireKeyless` refuses a keyed row).
 - [Phase 116] The full `pnpm check` (mutation) ran on 2ab4e821, before the five review-fix commits; `check:pr` is green after them. Mutation re-ran green in Phase 117's full gate (b6cccb8f).
 - [Phase 117] `@qadi/http`'s `decisionsRoute(catalog, options?)` at `POST /__decide`: session subject only (`enforceSubject`), `private, no-store` + `Vary: Cookie` on every status, 256 KiB `MaxBodySize` cap → typed `TooLarge` (core's sixth `DecisionsRefusal`). Review: 2 iterations, WR-01..03 fixed (fixed 500 log line, `qadi.key_refusal` annotation, narrowed log wording) plus a `durationMillis` test flake (54e74378); IN-01 (empty body arrives `null`), IN-02 (no Content-Type check, hard-coded `Vary`), IN-03 (500 log names no failing part) open. Full `pnpm check` green on b6cccb8f (mutation 98.68/98.71); security 13/13; validation compliant; verification 4/4. ADR-QD-229, CCR-QD-510, BEH-QD-888.
 - [Phase 117] Owner item open: `packages/http/test/RequestEnforcement.test.ts`'s pinned caller table does not list `decisionsRoute`; adding it changes a pre-existing expectation, so it waits for the owner.
+- [Phase 118] Review info open (118-REVIEW.md, none a defect, all fail closed): IN-03 the grouped-resolver key `subject|policy` is ambiguous if either holds `|` and completion compares the reply with the first entry's subject only; IN-05 stale Stryker header in `stryker.effect-ui.mjs` (batcher cites BEH-QD-892, is 891); IN-06 a throwing `onSeedSuperseded` is swallowed with no log line. IN-01/02/04 documented or accepted; AR-118-01 (`RecheckOnAdoption` must be placed) accepted.
 - [Phase 102] Port request keys walk host values with no budget: a proxied array claiming length 2^32−1 aborts the process (V8 OOM). Pre-existing; owner decided 2026-11-28 to add it to v1.13 as Phase 108.
 - [Phase 102] The snapshot key's cost was not re-measured after plan 10's encoder restructure; the owner accepted Run 3's measured cost (ADR-QD-216 Rev 1.1).
 - [Phase 104] Pre-existing: a test title outside the phase still carries a planning id, `(D-04)` in `packages/react/test/GateWriter.useGates.test.tsx:146` (added 2026-11-09); for the milestone audit.
@@ -1982,7 +1989,7 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-03T18:30:20.600Z
+Last session: 2026-12-03
 Stopped at: Phase 118 complete, ready to plan Phase 119
 Resume file: None
 
@@ -1993,4 +2000,4 @@ Resume file: None
 
 
 
-- Plan Phase 117 with /gsd-plan-phase 117
+- Plan Phase 119 with /gsd-plan-phase 119
