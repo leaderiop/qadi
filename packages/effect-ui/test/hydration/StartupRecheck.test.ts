@@ -112,24 +112,27 @@ const hydrated = (override: SeededDecision | undefined) =>
     const clientEnv = yield* environment("client", disagreeingOn(asked, override), (report) => reports.push(report));
     const rechecks = yield* count(hydrationRechecksTotal);
     const mismatches = yield* count(hydrationMismatchesTotal);
-    const root = yield* EffectHtml.HtmlHydrate.hydrateEffect(Page, {}, container, server.state).pipe(
-      Effect.provideService(MessageLog.MessageLog, log),
-      Effect.provideService(Query.Problems, (problem) => {
-        problems.push(problem);
-      }),
-      Effect.provide(clientEnv),
-    );
-    yield* root.adopted;
-    yield* Effect.sleep("100 millis");
-    return {
-      asked,
-      reports,
-      problems,
-      fetches: log.entries().filter((entry) => entry._tag === "FetchStarted" && entry.query === "qadi/Decision").length,
-      rechecked: (yield* count(hydrationRechecksTotal)) - rechecks,
-      mismatched: (yield* count(hydrationMismatchesTotal)) - mismatches,
-      text: container.textContent ?? "",
-    };
+    // The client layer stays built until the re-check has settled: a layer's scope ends with the
+    // effect it is provided to, and ending it interrupts the fetches the layer serves.
+    return yield* Effect.gen(function* () {
+      const root = yield* EffectHtml.HtmlHydrate.hydrateEffect(Page, {}, container, server.state).pipe(
+        Effect.provideService(MessageLog.MessageLog, log),
+        Effect.provideService(Query.Problems, (problem) => {
+          problems.push(problem);
+        }),
+      );
+      yield* root.adopted;
+      yield* Effect.sleep("100 millis");
+      return {
+        asked,
+        reports,
+        problems,
+        fetches: log.entries().filter((entry) => entry._tag === "FetchStarted" && entry.query === "qadi/Decision").length,
+        rechecked: (yield* count(hydrationRechecksTotal)) - rechecks,
+        mismatched: (yield* count(hydrationMismatchesTotal)) - mismatches,
+        text: container.textContent ?? "",
+      };
+    }).pipe(Effect.provide(clientEnv));
   }).pipe(Effect.scoped);
 
 describe("a hydrated page placing RecheckOnAdoption", () => {

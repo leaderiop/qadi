@@ -13,13 +13,27 @@ import * as Match from "effect/Match";
 import * as Metric from "effect/Metric";
 import * as Option from "effect/Option";
 import type * as Scope from "effect/Scope";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { DecisionUnavailable, SeededAllow, SeededDeny } from "@qadi/core";
+import type { Query } from "effect/ui";
+import {
+  DecisionUnavailable,
+  SeededAllow,
+  SeededDeny,
+  currentDecision,
+  hydrationMismatchesTotal,
+  hydrationRechecksTotal,
+  isSeeded,
+  permits,
+} from "@qadi/core";
+import type { DecisionResult } from "@qadi/core";
 import type { Policy, PolicyCatalog, PolicyRefWire, ResourceWire, SeededDecision, SubjectKey } from "@qadi/core";
 import { subjectMismatchesTotal } from "./BindingMetrics.ts";
 import { QadiDecision } from "./DecisionQuery.ts";
 import type { DecisionArgs } from "./DecisionQuery.ts";
 import type { DecisionEvaluation } from "./Evaluation.ts";
+import { recheckLayer } from "./Recheck.ts";
+import type { HydrationMarker, StartupRecheck } from "./Recheck.ts";
 import { currentSubjectState, SetSubject, setSubjectLayer } from "./Subject.ts";
 
 /**
@@ -56,6 +70,27 @@ const keyedFor = (seed: SeededDecision, key: SubjectKey): SeededDecision =>
     }),
   );
 
+/** Whether a result reads as an allow (`true`), a denial (`false`) or as no settled decision (`undefined`). */
+const verdictOf = (result: DecisionResult<DecisionUnavailable>, key?: SubjectKey): boolean | undefined => {
+  const decision = currentDecision(result, key);
+  return decision === undefined ? undefined : permits(decision);
+};
+
+/**
+ * The server's seed an entry holds right now, or none.
+ *
+ * A server seed carries the subject key it was decided for; this client's own answers are keyless,
+ * so a keyed seed is exactly a hydrated one. Read through `currentDecision` under the args' key
+ * (INV-QD-463), never off the result's fields.
+ */
+const heldSeed = (args: DecisionArgs): Effect.Effect<Option.Option<SeededDecision>, never, Query.Cache> =>
+  Effect.map(QadiDecision.peek(args), (held) => {
+    const decision = currentDecision(held, args.subject);
+    return decision !== undefined && isSeeded(decision) && decision.subjectKey !== undefined
+      ? Option.some(decision)
+      : Option.none();
+  });
+
 /**
  * Provides `QadiDecision`'s fetcher and `SetSubject`, over a catalog.
  *
@@ -72,11 +107,16 @@ const keyedFor = (seed: SeededDecision, key: SubjectKey): SeededDecision =>
  * interrupt, so a failed decision is never stored, dehydrated or serialised (INV-QD-464); its seeds
  * carry the entry's subject key. The client role stores the typed failure and its answers carry no
  * key. `disclose` puts the trace in a server seed and is ignored in the client role.
+ *
+ * The client role also reports a re-check of a hydrated seed: it reads the seed the entry holds
+ * before evaluating, and once its own answer is in it counts `hydrationRechecksTotal`, and when the
+ * verdict differs counts `hydrationMismatchesTotal` and calls `onSeedSuperseded`. What causes the
+ * re-check is `RecheckOnAdoption`, which the app places (BEH-QD-895).
  */
 export const decisionLayer = <Policies extends Readonly<Record<string, Policy>>, R>(
   catalog: PolicyCatalog<Policies>,
   options: DecisionLayerOptions<R>,
-): Layer.Layer<QadiDecision | SetSubject, never, Exclude<AtomRegistry.AtomRegistry | R, Scope.Scope>> =>
+): Layer.Layer<QadiDecision | SetSubject | HydrationMarker | StartupRecheck, never, Exclude<AtomRegistry.AtomRegistry | R, Scope.Scope>> =>
   Layer.mergeAll(
     QadiDecision.toLayer(
       Effect.gen(function* () {
@@ -86,7 +126,7 @@ export const decisionLayer = <Policies extends Readonly<Record<string, Policy>>,
         const includeTrace = server && options.disclose === true;
         const fetch = Effect.fn("qadi.effect_ui.decision")(function* (
           args: DecisionArgs,
-        ): Effect.fn.Return<SeededDecision, DecisionUnavailable> {
+        ): Effect.fn.Return<SeededDecision, DecisionUnavailable, Query.Cache> {
           const state = yield* currentSubjectState.pipe(Effect.provideService(AtomRegistry.AtomRegistry, registry));
           if (state === undefined || state.key !== args.subject) {
             yield* Metric.update(subjectMismatchesTotal, 1);
@@ -94,11 +134,22 @@ export const decisionLayer = <Policies extends Readonly<Record<string, Policy>>,
           }
           const policy = catalog.resolve(args.policy);
           if (Option.isNone(policy)) return yield* new DecisionUnavailable({ reason: "UnknownPolicy" });
+          const held = server ? Option.none() : yield* heldSeed(args);
           const seed = yield* evaluate({ args, policy: policy.value, state, includeTrace });
+          if (Option.isSome(held)) {
+            yield* Metric.update(hydrationRechecksTotal, 1);
+            if (verdictOf(AsyncResult.success(held.value), args.subject) !== verdictOf(AsyncResult.success(seed))) {
+              yield* Metric.update(hydrationMismatchesTotal, 1);
+              yield* Effect.sync(() =>
+                options.onSeedSuperseded?.({ policy: args.policy, resource: args.resource, seeded: held.value, decided: seed }),
+              );
+            }
+          }
           return server ? keyedFor(seed, args.subject) : seed;
         });
         return server ? (args: DecisionArgs) => fetch(args).pipe(Effect.catchCause(() => Effect.interrupt)) : fetch;
       }),
     ),
     setSubjectLayer,
+    recheckLayer(options.role),
   );
