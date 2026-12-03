@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { EvaluationServicesNone, anonymous, currentSubjectLayer, evaluate } from "@qadi/core";
 import type { AuthSubject, Decision } from "@qadi/core";
+import { projectFor } from "@qadi/effect-ui";
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -20,6 +21,9 @@ import { catalog } from "../src/domain/policies.ts";
 import { userOf } from "../src/domain/users.ts";
 
 type PolicyName = Parameters<typeof catalog.ref>[0];
+
+/** The articles under a legal hold: no one may edit them. */
+const HELD: ReadonlyArray<string> = ["a-013", "a-076", "a-131", "a-188"];
 
 const omar = userOf("editor").subject;
 const nadia = userOf("reporter").subject;
@@ -82,14 +86,14 @@ describe("the catalog", () => {
       }
     }));
 
-  it.effect("editArticle follows the editor's desk and the reporter's own articles", () =>
+  it.effect("editArticle follows the editor's desk and the reporter's own articles, except where a legal hold applies", () =>
     Effect.gen(function* () {
       for (const [name, subject] of everyone) {
         const rows = yield* verdicts("editArticle", subject);
         for (const [article, allowed] of rows) {
-          const expected =
+          const open =
             name === "omar" ? article.desk === "politics" : name === "nadia" ? article.authorId === "nadia" : false;
-          assert.strictEqual(allowed, expected, `${name} on ${article.id}`);
+          assert.strictEqual(allowed, open && !HELD.includes(article.id), `${name} on ${article.id}`);
         }
       }
       const omarRows = yield* verdicts("editArticle", omar);
@@ -97,6 +101,28 @@ describe("the catalog", () => {
       assert.isTrue(omarRows.some(([, allowed]) => !allowed));
       const nadiaRows = yield* verdicts("editArticle", nadia);
       assert.isTrue(nadiaRows.some(([, allowed]) => allowed));
+    }));
+
+  it.effect("a held article is denied to its author and to its desk's editor", () =>
+    Effect.gen(function* () {
+      // The oracle is independent of the catalog's own list: the ids the owner-approved hold names.
+      const held = HELD.map((id) => findArticle(id));
+      assert.isTrue(held.every((article) => article !== undefined));
+      // At least one held article would be open without the hold to each of its two kinds of editor.
+      assert.isTrue(held.some((article) => article?.authorId === "nadia"));
+      assert.isTrue(held.some((article) => article?.desk === "politics"));
+      for (const article of held) {
+        if (article === undefined) continue;
+        for (const [name, subject] of everyone) {
+          assert.strictEqual((yield* decide("editArticle", subject, article))._tag, "Deny", `${name} on ${article.id}`);
+        }
+      }
+    }));
+
+  it.effect("each article is its own question to editArticle: the policy reads the id, so no two rows share a projection", () =>
+    Effect.sync(() => {
+      const projected = articles.map((article) => JSON.stringify(projectFor(catalog, catalog.ref("editArticle"), attributesOf(article))));
+      assert.strictEqual(new Set(projected).size, articles.length);
     }));
 
   it.effect("readArticle shows a published article to everyone and any other to its author and the editor", () =>
