@@ -17,3 +17,11 @@ test("a ref's type names its policy", () => {
   expect(catalog.ref("present")).type.toBe<PolicyRefOf<"present">>();
   expect(catalog.ref("present")).type.toBeAssignableTo<PolicyRefWire>();
 });
+
+test("a ref for one policy is no ref for another, and a plain ref names none", () => {
+  expect<PolicyRefOf<"present">>().type.not.toBeAssignableTo<PolicyRefOf<"other">>();
+  expect<PolicyRefWire>().type.not.toBeAssignableTo<PolicyRefOf<"present">>();
+  // The twins: the same ref for its own policy, and a named ref as the plain one.
+  expect<PolicyRefOf<"present">>().type.toBeAssignableTo<PolicyRefOf<"present">>();
+  expect<PolicyRefOf<"present">>().type.toBeAssignableTo<PolicyRefWire>();
+});

@@ -18,9 +18,9 @@
  *
  * No `"use client"`: a server render reads it too.
  */
+import * as Brand from "effect/Brand";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
-import type * as Brand from "effect/Brand";
 import { encodeResourceWire, projectResource, resourceKeyProjection } from "@qadi/core";
 import type { PolicyCatalog, PolicyRefOf, PolicyRefWire, Resource, ResourceWire, ResourceWireRefusal } from "@qadi/core";
 import type { DecisionArgs } from "./DecisionQuery.ts";
@@ -30,28 +30,35 @@ import type { SubjectState } from "./Subject.ts";
 /** The policy name a reference carries in its type, or `string` for a reference that names none. */
 type PolicyNameOf<Ref extends PolicyRefWire> = Ref extends PolicyRefOf<infer N> ? N : string;
 
+/** Type-only: the key of the phantom field that carries a projection's policy name in its type. */
+declare const projectedFor: unique symbol;
+
+/** The phantom a projection carries to name its policy: optional, so the brand needs no cast, and invariant in `N`. */
+interface ProjectedForPolicy<N extends string> {
+  readonly [projectedFor]?: (name: N) => N;
+}
+
 /**
  * A resource cut to the keys the policy behind `Ref` reads, in its JSON wire form.
  *
  * Its type names the policy, so a projection made for one policy cannot be given where another is
  * asked. A reference that does not name its policy in its type (a plain {@link PolicyRefWire}
- * decoded from text) takes no projection: ask it with no resource.
+ * decoded from text) takes no projection: ask it with no resource. The `Projected` brand is what only
+ * `projectFor` makes, and the name sits in a phantom field and not in a brand key, so the brand's
+ * constructor stays generic in the policy.
  */
-export type ProjectedResource<Ref extends PolicyRefWire> = ResourceWire & Brand.Brand<`ProjectedFor:${PolicyNameOf<Ref>}`>;
+export type ProjectedResource<Ref extends PolicyRefWire> = ResourceWire &
+  Brand.Brand<"Projected"> &
+  ProjectedForPolicy<PolicyNameOf<Ref>>;
 
 /**
  * Module-private: the one place a wire object becomes a {@link ProjectedResource}.
  *
- * `Brand.nominal<ProjectedResource<PolicyRefOf<N>>>()` is generic, but the constructor it returns takes
- * `Brand.Unbranded<B>`, a conditional type TypeScript leaves unresolved while `N` is open, so no wire
- * object can be passed to it inside a function generic in `N` (TS2345, checked against the installed
- * `effect`). The brand is a statement and not a check, so the overload states it and the body returns
- * the wire object `projectFor` built.
+ * `Brand.nominal` states the brand and checks nothing, like every nominal brand; the fact is that
+ * `projectFor` cut this wire object for the policy `N`. Generic in `N` because `N` is in no brand
+ * key, so the constructor's `Brand.Unbranded` parameter resolves to the wire object.
  */
-function projected<Ref extends PolicyRefWire>(wire: ResourceWire): ProjectedResource<Ref>;
-function projected(wire: ResourceWire): ResourceWire {
-  return wire;
-}
+const projectedForPolicy = <N extends string>() => Brand.nominal<ProjectedResource<PolicyRefOf<N>>>();
 
 /**
  * The resource cut to the keys `ref`'s policy reads, ready for a decision entry.
@@ -74,7 +81,7 @@ export const projectFor = <N extends string>(
         onSome: (policy) => projectResource(resourceKeyProjection(policy), resource) ?? {},
       }),
     ),
-    (wire) => projected<PolicyRefOf<N>>(wire),
+    (wire) => projectedForPolicy<N>()(wire),
   );
 
 /**

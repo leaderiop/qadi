@@ -28,31 +28,40 @@ import { canonicalKey } from "./PortKey.ts";
 /** A policy reference: any text ending in `#` and eight lowercase hex digits. */
 export type PolicyRefWire = string & Brand.Brand<"PolicyRef">;
 
+/** Type-only: the key of the phantom field that carries a policy's name in a reference's type. */
+declare const policyName: unique symbol;
+
+/**
+ * The phantom a reference carries to name its policy: no value has it, and it is optional so the
+ * brand below can be made without a cast. Invariant in `N` (a function of `N` to `N`), so a
+ * reference for one policy is no reference for another, and no name is a subtype of `string`'s.
+ */
+interface NamesPolicy<N extends string> {
+  readonly [policyName]?: (name: N) => N;
+}
+
 /**
  * A reference whose type also names its policy.
  *
  * `PolicyCatalog.ref` returns it, so a value made for one policy (a resource projected to the
  * keys that policy reads) cannot be given where another policy is asked. It is a
- * {@link PolicyRefWire}, so every place that takes a ref takes it.
+ * {@link PolicyRefWire}, so every place that takes a ref takes it. A plain `PolicyRefWire` is not
+ * one: the `NamedPolicyRef` brand is what only `ref` makes, and the name sits in a phantom field
+ * (`NamesPolicy`) and not in a brand key, so the brand's constructor stays generic in `N`.
  */
-export type PolicyRefOf<N extends string> = PolicyRefWire & Brand.Brand<`PolicyRef:${N}`>;
+export type PolicyRefOf<N extends string> = PolicyRefWire & Brand.Brand<"NamedPolicyRef"> & NamesPolicy<N>;
 
 /** Module-private: a ref is built only in this file, from a name and a rendered hash. */
 const brandPolicyRef = Brand.nominal<PolicyRefWire>();
 
 /**
- * Module-private: names `text`'s policy in its type.
+ * Module-private: the one place a ref's text is made a {@link PolicyRefOf}.
  *
- * `Brand.nominal<PolicyRefOf<N>>()` is generic, but the constructor it returns takes
- * `Brand.Unbranded<B>`, a conditional type TypeScript leaves unresolved while `N` is open, so no text
- * can be passed to it inside a function generic in `N` (TS2345, checked against the installed
- * `effect`). A brand is a statement and not a check, so the overload states it and the body returns
- * the ref {@link brandPolicyRef} made.
+ * `Brand.nominal` states the brand and checks nothing, like every nominal brand; the fact is that
+ * `definePolicies.ref` built this text from the name `N`. Generic in `N` because `N` is in no brand key,
+ * so the constructor's `Brand.Unbranded` parameter resolves to the text.
  */
-function nameRef<N extends string>(ref: PolicyRefWire): PolicyRefOf<N>;
-function nameRef(ref: PolicyRefWire): PolicyRefWire {
-  return ref;
-}
+const refFor = <N extends string>() => Brand.nominal<PolicyRefOf<N>>();
 
 /** The schema of a {@link PolicyRefWire}, parsed at the last `#` because a name may hold one. */
 export const PolicyRefWire = Schema.String.check(Schema.isPattern(/#[0-9a-f]{8}$/)).pipe(
@@ -97,10 +106,10 @@ export const definePolicies = <const R extends Readonly<Record<string, Policy>>>
   const entry = (name: string): Policy | undefined =>
     Object.hasOwn(table, name) ? table[name] : undefined;
   return {
-    ref: (name) => {
+    ref: <N extends keyof R & string>(name: N) => {
       const policy = entry(name);
       const hash = policy === undefined ? Option.none() : hashOf(policy);
-      return nameRef(brandPolicyRef(`${name}#${Option.getOrElse(hash, () => UNKEYABLE_HASH)}`));
+      return refFor<N>()(`${name}#${Option.getOrElse(hash, () => UNKEYABLE_HASH)}`);
     },
     resolve: (ref) => {
       const at = ref.lastIndexOf("#");

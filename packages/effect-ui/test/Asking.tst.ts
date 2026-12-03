@@ -6,7 +6,7 @@
  * (AGENTS.md section 6) and is paired with the same call made valid.
  */
 import { definePolicies, hasRole } from "@qadi/core";
-import type { PolicyRefOf, Resource } from "@qadi/core";
+import type { PolicyRefOf, Resource, ResourceWire } from "@qadi/core";
 import * as Schema from "effect/Schema";
 import { expect, test } from "tstyche";
 import { Component, UiSchema } from "effect/ui";
@@ -85,4 +85,12 @@ test("the package's exports that build a QadiDecision entry are exactly decision
     : never;
   type Builders = { [K in keyof typeof Root]: BuildsEntry<K> }[keyof typeof Root];
   expect<Builders>().type.toBe<"decision" | "decisions">();
+});
+
+test("a plain wire object is no projection, and a projection is a wire object", () => {
+  expect<ResourceWire>().type.not.toBeAssignableTo<ProjectedResource<PolicyRefOf<"readDoc">>>();
+  expect<ProjectedResource<PolicyRefOf<"readDoc">>>().type.not.toBeAssignableTo<ProjectedResource<PolicyRefOf<"adminOnly">>>();
+  // The twins: a projection for its own policy, and as the plain wire object.
+  expect<ProjectedResource<PolicyRefOf<"readDoc">>>().type.toBeAssignableTo<ProjectedResource<PolicyRefOf<"readDoc">>>();
+  expect<ProjectedResource<PolicyRefOf<"readDoc">>>().type.toBeAssignableTo<ResourceWire>();
 });
