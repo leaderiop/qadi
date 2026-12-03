@@ -19,6 +19,9 @@ declare const key: Mac.Key;
 
 const unkeyed = answerDecisions(catalog);
 const keyed = answerDecisions(catalog, { key });
+// Held in a variable, so no excess-property check routes it: it must still be the keyed call.
+const held = { resourceConcurrency: 3, key };
+const heldKeyed = answerDecisions(catalog, held);
 
 test("the unkeyed call needs Digest and the evaluation services, and cannot fail", () => {
   expect<Effect.Services<ReturnType<typeof unkeyed>>>().type.toBe<EvaluationServices | Digest.Digest>();
@@ -28,6 +31,10 @@ test("the unkeyed call needs Digest and the evaluation services, and cannot fail
 test("the keyed call needs Mac and the evaluation services, and cannot fail", () => {
   expect<Effect.Services<ReturnType<typeof keyed>>>().type.toBe<EvaluationServices | Mac.Mac>();
   expect<Effect.Error<ReturnType<typeof keyed>>>().type.toBe<never>();
+});
+
+test("a keyed options value held in a variable is still the keyed call", () => {
+  expect<Effect.Services<ReturnType<typeof heldKeyed>>>().type.toBe<EvaluationServices | Mac.Mac>();
 });
 
 test("the refusal union is exactly the five reasons", () => {

@@ -266,7 +266,8 @@ const answering = <KeyServices>(
  */
 export function answerDecisions<R extends Readonly<Record<string, Policy>>>(
   catalog: PolicyCatalog<R>,
-  options?: AnswerDecisionsOptions,
+  // `key?: undefined` so an options value that holds a key, however it was built, is not typed as unkeyed.
+  options?: AnswerDecisionsOptions & { readonly key?: undefined },
 ): (body: unknown) => Effect.Effect<DecisionsReply, never, EvaluationServices | Digest.Digest>;
 export function answerDecisions<R extends Readonly<Record<string, Policy>>>(
   catalog: PolicyCatalog<R>,
