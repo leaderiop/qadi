@@ -18,7 +18,7 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
-import { Command, Mount, Query, Subscription, UiSchema } from "effect/ui";
+import { Command, MessageLog, Mount, Query, type Renderer, Subscription, UiSchema } from "effect/ui";
 // `effect/ui/html` and `effect/ui/html/testing` are namespace-imported: the by-name exemption of
 // `[no-named-effect-submodule-import]` covers `effect/ui` and `effect/ui/testing` only.
 import * as EffectHtml from "effect/ui/html";
@@ -305,5 +305,158 @@ describe("a by-query invalidation on the adoption edge", () => {
         );
       }),
     ),
+  );
+});
+
+/** A second query, standing for any other query of a page: the binding's own is `QadiDecision`. */
+class Other extends Query.Service<Other>()("hydration/Other", {
+  args: { n: Schema.Number },
+  success: Schema.String,
+  error: Schema.Never,
+  staleTime: "5 minutes",
+}) {}
+
+const OtherLayer = Other.toLayer(({ n }) => Effect.sleep(FETCH).pipe(Effect.as(`other:${n}`)));
+
+const OtherRow = EffectHtml.Html.component({
+  name: "OtherRow",
+  model: Schema.Number,
+  message: Schema.Never,
+  queries: { other: { query: Other, args: () => ({ n: 1 }) } },
+}).make({
+  init: () => 0,
+  update: ($) => $.model,
+  view: (h) => h.el("li").children(`other=${h.queries.other._tag}${h.queries.other.waiting ? "+w" : ""}`),
+});
+
+/** A model with a counter the state can carry a value of, so an adopted value differs from `init`'s. */
+const Counted = EffectHtml.Html.component({
+  name: "Counted",
+  model: Schema.Number,
+  message: Schema.Never,
+}).make({
+  init: () => 5,
+  update: ($) => $.model,
+  view: (h, model) => h.el("li").children(`counted=${model}`),
+});
+
+const StrictPage = EffectHtml.Html.component({
+  name: "StrictPage",
+  model: Schema.Number,
+  message: Schema.Never,
+}).make({
+  init: () => 0,
+  update: ($) => $.model,
+  view: (h) =>
+    h.el("ul").children(
+      Row(h, { key: "a", props: { id: "a" } }),
+      OtherRow(h, { key: "other", props: {} }),
+      Counted(h, { key: "counted", props: {} }),
+    ),
+});
+
+/**
+ * Renders `StrictPage` on a server, lets `alter` rewrite the state, and hydrates a client from the
+ * result over the server's markup, on the real clock (the client mount runs its own scheduler). It
+ * returns each problem the client's cache reported, the client's log and its markup once the fetches
+ * had time to finish.
+ */
+const hydrateAltered = (alter: (state: Renderer.State) => Renderer.State) =>
+  Effect.gen(function* () {
+    const server = yield* EffectHtml.HtmlServer.renderToHtml(StrictPage, {});
+    const page = `<!doctype html><html><head></head><body><div id="app">${server.html}</div></body></html>`;
+    const container = new DOMParser().parseFromString(page, "text/html").getElementById("app");
+    if (container === null) return yield* Effect.die("the server markup has no app element");
+    const log = MessageLog.makeMemory({ size: Infinity });
+    const problems: Array<Query.Problem.Any> = [];
+    const root = yield* EffectHtml.HtmlHydrate.hydrateEffect(StrictPage, {}, container, alter(server.state)).pipe(
+      Effect.provideService(MessageLog.MessageLog, log),
+      Effect.provideService(Query.Problems, (problem) => {
+        problems.push(problem);
+      }),
+    );
+    yield* root.adopted;
+    yield* Effect.sleep("100 millis");
+    return { server, problems, entries: log.entries(), text: container.textContent ?? "" };
+  }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(ProbeLayer, OtherLayer)));
+
+const PROBE_ENTRY = [["{\"key\":\"a\"}", 0, "value:a", 1]];
+const withQuery = (other: unknown) => (state: Renderer.State): Renderer.State => ({
+  ...state,
+  "~query": { "hydration/Probe": PROBE_ENTRY, "hydration/Other": other },
+});
+
+/** The paths of the instances the client built fresh, and the queries it fetched. */
+const summarise = (entries: ReadonlyArray<MessageLog.Entry>) => ({
+  fresh: entries.flatMap((entry) => (entry._tag === "Mounted" && !entry.adopted ? [entry.path] : [])),
+  fetched: entries.flatMap((entry) => (entry._tag === "FetchStarted" ? [entry.query] : [])),
+});
+
+describe("hydrating a page whose state was altered", () => {
+  it.live("an untouched state is adopted whole: no problem, no fresh instance, no fetch", () =>
+    Effect.gen(function* () {
+      const seen = yield* hydrateAltered((state) => state);
+      assert.deepStrictEqual(seen.problems, []);
+      assert.deepStrictEqual(summarise(seen.entries), { fresh: [], fetched: [] });
+      assert.strictEqual(seen.text, "a=Successother=Successcounted=5");
+    }),
+  );
+
+  it.live("a ~query entry of another query whose args do not decode is skipped as HydrationDecodeFailed", () =>
+    Effect.gen(function* () {
+      const seen = yield* hydrateAltered(withQuery([["{\"n\":\"x\"}", 0, "other:1", 1]]));
+      assert.deepStrictEqual(
+        seen.problems.map((problem) => [problem._tag, problem instanceof Query.HydrationDecodeFailed ? problem.part : undefined]),
+        [["HydrationDecodeFailed", "args"]],
+      );
+      // The entry is cold: its reader is built fresh and fetches. The page's other query is untouched.
+      assert.deepStrictEqual(summarise(seen.entries), {
+        fresh: ["/StrictPage/OtherRow[other]"],
+        fetched: ["hydration/Other"],
+      });
+    }),
+  );
+
+  it.live("a ~query entry of another query whose value does not decode is skipped as HydrationDecodeFailed", () =>
+    Effect.gen(function* () {
+      const seen = yield* hydrateAltered(withQuery([["{\"n\":1}", 0, 123, 1]]));
+      assert.deepStrictEqual(
+        seen.problems.map((problem) => [problem._tag, problem instanceof Query.HydrationDecodeFailed ? problem.part : undefined]),
+        [["HydrationDecodeFailed", "value"]],
+      );
+      assert.deepStrictEqual(summarise(seen.entries), {
+        fresh: ["/StrictPage/OtherRow[other]"],
+        fetched: ["hydration/Other"],
+      });
+    }),
+  );
+
+  it.live("a ~query value that is not the Dehydrated tuple shape is reported HydrationMalformed and ignored whole", () =>
+    Effect.gen(function* () {
+      for (const other of [[["{\"n\":1}", 9, "other:1", 1]], "nope"]) {
+        const seen = yield* hydrateAltered(withQuery(other));
+        assert.deepStrictEqual(seen.problems.map((problem) => problem._tag), ["HydrationMalformed"]);
+        // Nothing throws, and the whole ~query is dropped: the page's other, valid entry is cold too,
+        // so its reader is built fresh and fetches.
+        assert.deepStrictEqual(summarise(seen.entries), {
+          fresh: ["/StrictPage/Row[a]", "/StrictPage/OtherRow[other]"],
+          fetched: ["hydration/Probe", "hydration/Other"],
+        });
+        assert.strictEqual(seen.text, "a=Successother=Successcounted=5");
+      }
+    }),
+  );
+
+  it.live("an instance path whose state does not decode is built fresh: its init runs", () =>
+    Effect.gen(function* () {
+      const bad = yield* hydrateAltered((state) => ({ ...state, "/StrictPage/Counted[counted]": "x" }));
+      assert.deepStrictEqual(bad.problems, []);
+      assert.deepStrictEqual(summarise(bad.entries), { fresh: ["/StrictPage/Counted[counted]"], fetched: [] });
+      assert.strictEqual(bad.text, "a=Successother=Successcounted=5");
+      // The control: a state that decodes is adopted over `init`'s value (`init` returns 5).
+      const good = yield* hydrateAltered((state) => ({ ...state, "/StrictPage/Counted[counted]": 7 }));
+      assert.deepStrictEqual(summarise(good.entries), { fresh: [], fetched: [] });
+      assert.strictEqual(good.text, "a=Successother=Successcounted=7");
+    }),
   );
 });
