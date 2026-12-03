@@ -11,11 +11,12 @@
  * its own and takes no content from its parent but the `view` closure, so nothing about the subject
  * reaches the page's state through it.
  *
- * Props are not generic per instance, so a gate accepts any {@link ProjectedResource}: the
- * compile-time tie between a projection and the policy it was cut for holds for `decision` and
- * `decisions` and does not reach a component's props. A projection for another policy reads fewer
- * keys than the policy needs and the decision is for the wrong resource, so ask a policy that reads
- * a resource with the projection {@link projectFor} cut for it.
+ * Props are not generic per instance, so a gate accepts any {@link ResourceWire}, a
+ * `ProjectedResource` included: the compile-time tie between a projection and the policy it
+ * was cut for holds for `decision` and `decisions` and does not reach a component's props. A
+ * projection for another policy reads fewer keys than the policy needs and the decision is for the
+ * wrong resource, so ask a policy that reads a resource with the projection {@link projectFor} cut
+ * for it.
  *
  * No `"use client"`: a server render reads it too.
  */
@@ -25,26 +26,20 @@ import { Component } from "effect/ui";
 import { PolicyRefWire, ResourceWire } from "@qadi/core";
 import type { DecisionUnavailable } from "@qadi/core";
 import { decisionEntry } from "./Asking.ts";
-import type { ProjectedResource } from "./Asking.ts";
 import { gate } from "./Reading.ts";
 import type { DeniedOutcome, GateArms } from "./Reading.ts";
 import { qadiReads } from "./Subject.ts";
 
 /**
- * The schema of a {@link ProjectedResource} prop for any policy.
+ * What a gate is placed with: the policy asked, and the resource's wire form when the policy reads one.
  *
- * A brand states a fact about a value and checks nothing, so the overload states it and the body
- * returns the wire schema; the projection itself was cut by `projectFor`.
+ * The prop is a plain {@link ResourceWire}: decoding page state or props cannot show which policy a
+ * resource was projected for, so the prop does not claim a `ProjectedResource` brand it cannot
+ * check. A projection cut by `projectFor` is a `ResourceWire` and is accepted as it is.
  */
-function projectedResourceSchema(): Schema.Codec<ProjectedResource<PolicyRefWire>, ResourceWire>;
-function projectedResourceSchema(): Schema.Codec<ResourceWire> {
-  return ResourceWire;
-}
-
-/** What a gate is placed with: the policy asked, and the resource's projection when the policy reads one. */
 const gateProps = Schema.Struct({
   policy: PolicyRefWire,
-  resource: Schema.optionalKey(projectedResourceSchema()),
+  resource: Schema.optionalKey(ResourceWire),
 });
 
 /** The one Model value of a gate: `define` needs a Model and a gate has no state of its own. */

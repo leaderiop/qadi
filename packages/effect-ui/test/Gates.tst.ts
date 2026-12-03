@@ -8,7 +8,7 @@
  * for any policy is accepted: the tie between a projection and its policy holds for `decision` and
  * `decisions` only.
  */
-import type { DecisionResult, DecisionUnavailable, PolicyRefOf, PolicyRefWire } from "@qadi/core";
+import type { DecisionResult, DecisionUnavailable, PolicyRefOf, PolicyRefWire, ResourceWire } from "@qadi/core";
 import { expect, test } from "tstyche";
 import type { Component } from "effect/ui";
 import { Story } from "effect/ui/testing";
@@ -50,4 +50,9 @@ test("a gate's resource prop takes a projection made for any one policy", () => 
   expect(projection).type.toBeAssignableTo<NonNullable<Component.Props<typeof Can>["resource"]>>();
   expect(forReadDoc).type.toBeAssignableTo<NonNullable<Component.Props<typeof Can>["resource"]>>();
   expect(forReadDoc).type.toBeAssignableTo<NonNullable<Component.Props<typeof Cannot>["resource"]>>();
+});
+
+test("a gate's resource prop is the plain wire form, not a brand the props cannot check", () => {
+  expect<Component.Props<typeof Can>["resource"]>().type.toBe<ResourceWire | undefined>();
+  expect<Component.Props<typeof Cannot>["resource"]>().type.toBe<ResourceWire | undefined>();
 });

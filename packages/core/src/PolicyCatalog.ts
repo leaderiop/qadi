@@ -43,8 +43,11 @@ const brandPolicyRef = Brand.nominal<PolicyRefWire>();
 /**
  * Module-private: names `text`'s policy in its type.
  *
- * A brand is a statement about a value and not a check of it, so one cannot be made generic over
- * `N` by `Brand.nominal`; the overload states it and the body returns the ref {@link brandPolicyRef} made.
+ * `Brand.nominal<PolicyRefOf<N>>()` is generic, but the constructor it returns takes
+ * `Brand.Unbranded<B>`, a conditional type TypeScript leaves unresolved while `N` is open, so no text
+ * can be passed to it inside a function generic in `N` (TS2345, checked against the installed
+ * `effect`). A brand is a statement and not a check, so the overload states it and the body returns
+ * the ref {@link brandPolicyRef} made.
  */
 function nameRef<N extends string>(ref: PolicyRefWire): PolicyRefOf<N>;
 function nameRef(ref: PolicyRefWire): PolicyRefWire {

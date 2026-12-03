@@ -42,8 +42,11 @@ export type ProjectedResource<Ref extends PolicyRefWire> = ResourceWire & Brand.
 /**
  * Module-private: the one place a wire object becomes a {@link ProjectedResource}.
  *
- * A brand states a fact about a value and checks nothing, so `Brand.nominal` cannot make one generic
- * over the policy; the overload states it and the body returns the wire object `projectFor` built.
+ * `Brand.nominal<ProjectedResource<PolicyRefOf<N>>>()` is generic, but the constructor it returns takes
+ * `Brand.Unbranded<B>`, a conditional type TypeScript leaves unresolved while `N` is open, so no wire
+ * object can be passed to it inside a function generic in `N` (TS2345, checked against the installed
+ * `effect`). The brand is a statement and not a check, so the overload states it and the body returns
+ * the wire object `projectFor` built.
  */
 function projected<Ref extends PolicyRefWire>(wire: ResourceWire): ProjectedResource<Ref>;
 function projected(wire: ResourceWire): ResourceWire {
