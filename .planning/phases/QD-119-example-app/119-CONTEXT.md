@@ -353,3 +353,22 @@ binding test, a gate's pinned list beyond D-18), stop and ask the owner first, e
 - `reactivityKeys` (EUI-F1) and `localEvaluation` browser hardening (EUI-F2) stay deferred from Phase 118.
 
 </deferred>
+
+## Owner decision D-16a (2026-12-04, during 119-04)
+
+119-04's executor measured the desk asking 15 questions in one `POST`, not 200 in two. The binding keys a
+`decisions` entry on the resource as `projectFor` cuts it, and `editArticle` read only `authorId` and `desk`
+(5 authors × 3 desks), so equal projections were one question. The binding is right; the catalog could not
+show EXAPP-03's "a 200-row table served in two requests".
+
+The owner chose (AskUserQuestion, 2026-12-04): **`editArticle` gains a real rule that reads the article id** — a
+legal hold: a short, fixed list of held article ids that no one may edit. Every row then projects to a distinct
+question, so the re-check after the window and the re-ask after a switch to B stay exactly two `POST`s of 100
+for `editArticle`. EXAPP-03, D-16 and plans 05 to 08 stand unchanged.
+
+- Editing `src/domain/policies.ts` and `test/Catalog.test.ts` for the hold is owner-approved: the `editArticle`
+  oracle in the catalog test gains the hold, and new rows pin that a held article is denied to its author and to
+  its desk's editor. No other expectation changes.
+- The held ids are none of the named fixtures (`karimPoliticsDraft` a-007, `nadiaCanaryDraft` a-042,
+  `longTitleArticle` a-099) and none an earlier or later plan names; `readArticle`, `publishArticle` and
+  `publishWithSignOff` are untouched.
