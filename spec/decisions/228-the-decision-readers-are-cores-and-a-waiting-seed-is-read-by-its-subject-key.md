@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-228                                                       |
-> | Revision       | 1.4                                                                |
+> | Revision       | 1.5                                                                |
 > | Effective Date | 2026-12-03                                                         |
 > | Status         | Accepted — amends ADR-QD-017, ADR-QD-028, ADR-QD-039, ADR-QD-093, ADR-QD-217 and ADR-QD-218 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.4 (2026-12-03): the seed's wire form is ClientDecisionWire; ResourceWire and AuthSubjectWire carry a resource and a subject (BEH-QD-880, BEH-QD-881)<br>1.3 (2026-12-03): the covered re-check landed: SubjectKey.ts, the seed's optional key, outcomeOf's current key, react's held-seed drop (BEH-QD-879, INV-QD-463)<br>1.2 (2026-12-03): the decision readers moved to core's DecisionOutcome.ts, react's pending helpers to SubjectPending.ts, DECISION_READ_BUDGET re-keyed and the fence trigger widened<br>1.1 (2026-12-03): the seed records and the verdict table moved (BEH-QD-878)<br>1.0 (2026-12-03): accepted (CCR-QD-509)                            |
+> | Change History | 1.5 (2026-12-03): the decisions envelope is core's: DecisionsWire.ts, answerDecisions, DecisionUnavailable (BEH-QD-886)<br>1.4 (2026-12-03): the seed's wire form is ClientDecisionWire; ResourceWire and AuthSubjectWire carry a resource and a subject (BEH-QD-880, BEH-QD-881)<br>1.3 (2026-12-03): the covered re-check landed: SubjectKey.ts, the seed's optional key, outcomeOf's current key, react's held-seed drop (BEH-QD-879, INV-QD-463)<br>1.2 (2026-12-03): the decision readers moved to core's DecisionOutcome.ts, react's pending helpers to SubjectPending.ts, DECISION_READ_BUDGET re-keyed and the fence trigger widened<br>1.1 (2026-12-03): the seed records and the verdict table moved (BEH-QD-878)<br>1.0 (2026-12-03): accepted (CCR-QD-509)                            |
 
 ---
 
@@ -57,6 +57,19 @@ answer reads `Rechecking`. A failure never reads its `previousSuccess`.
 **4. React drops a held seed while a subject change is pending.** `awaitingSubject` maps a settled seed to an initial, waiting
 result, so no surface renders a seed's verdict for a subject the registry has already left.
 
+**5. The decisions envelope is core's.** (Landed: `packages/core/src/DecisionsWire.ts`, BEH-QD-886.) A client asks for decisions by sending the
+subject key it believes it is and rows of its own unique `id`, a `PolicyRefWire` and an optional `ResourceWire`, at most `DECISIONS_MAX_ROWS` (100)
+of them; `answerDecisions(catalog, options?)(body)` answers for `CurrentSubject` and never fails. It decodes `body` only through `untrustedDecoder`
+and, before any evaluation, refuses a body that does not decode (`Malformed`, or `TooDeep`), one over the cap (`TooManyRows`), a repeated id
+(`DuplicateId`) and a subject key that is not `===` the session's (`SubjectMismatch`): a closed set of five reasons. The reply carries the
+session key once and one row per request row, in request order, as a keyless `ClientDecisionWire` with its trace always withheld, or as a
+`DecisionUnavailable` (`Evaluation` or `UnknownPolicy`) that carries only its reason, a `Schema.TaggedError` and the thirteenth. Rows that
+resolve to one ref are evaluated through one `decideEach`, bounded by `options.resourceConcurrency`. Choices made with it: the options are
+`{ resourceConcurrency? }` with a keyed form adding a `Mac.Key`, mirroring `subjectKeyOf`; a session subject that cannot be keyed reads as
+`SubjectMismatch`, with one warning naming neither subject nor cause, so the refusal set stays the five; `NotJson` is not a reason, because the
+body is already parsed; `DECISIONS_ROUTE_PATH` is `"/__decide"`, beside `PORT_ROUTE_PREFIX`; and `decodeDecisionsAnswer` is core's so a client
+decodes through the same seam. A decisions allow is presentation; enforcement stays `guard` and `enforce`, which re-evaluate on the server.
+
 The moves land after the rename, in order, and each later revision of this record names what landed.
 
 ## Consequences
@@ -73,3 +86,7 @@ The moves land after the rename, in order, and each later revision of this recor
   its fields are `DecisionWire`'s by allow-list, its subject key is an optional key of the seed arm, and it is decoded only through
   `untrustedDecoder`. `ResourceWire` and `AuthSubjectWire` carry a resource and a subject the same way
   ([BEH-QD-881](../behaviors/19-hydration.md#beh-qd-881-a-resource-and-a-subject-have-one-canonical-bounded-wire-form)).
+- The decisions envelope is `DecisionsWire.ts` ([BEH-QD-886](../behaviors/19-hydration.md#beh-qd-886-a-decisions-request-is-answered-for-the-sessions-own-subject-or-refused-before-any-evaluation)):
+  `@qadi/http`'s decisions route and effect-ui's remote evaluation are two adapters at one seam, as the port routes are
+  ([ADR-QD-036](036-qadi-http-package-shape.md)), core owning the codec and the answer and http the bytes.
+  `DecisionUnavailable` is the thirteenth `Schema.TaggedError` (`SCHEMA_ERROR_BUDGET` 13).
