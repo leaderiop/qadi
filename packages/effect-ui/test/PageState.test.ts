@@ -197,6 +197,9 @@ describe("readPageState refuses the payload whole", () => {
       assert.strictEqual(outcome(yield* readPageState(marker([]))), "Malformed:2");
       assert.strictEqual(outcome(yield* readPageState(marker([first, [first[0], 0, "client", first[3]]]))), "Malformed:2");
       assert.strictEqual(outcome(yield* readPageState(marker("server"))), "Malformed:2");
+      // The client peeks the marker with `{}`, so a decoy under any other args key must not count.
+      assert.strictEqual(first[0], "{}");
+      assert.strictEqual(outcome(yield* readPageState(marker([["x", 0, "server", first[3]]]))), "Malformed:2");
     }),
   );
 

@@ -120,6 +120,9 @@ const DECISION_QUERY = "qadi/Decision";
 /** The query name the marker `RecheckOnAdoption` reads sits under in `~query`; `HydrationMarker`'s own. */
 const MARKER_QUERY = "qadi/HydrationMarker";
 
+/** The args key of the one marker entry: `RecheckOnAdoption` peeks it with `{}`, so an entry under any other key is never read. */
+const MARKER_ARGS_KEY = "{}";
+
 const envelope = untrustedDecoder(Envelope, { unknownKeys: "refuse" });
 const tuples = untrustedDecoder(Tuples, { unknownKeys: "refuse" });
 const args = untrustedDecoder(DecisionArgsSchema, { unknownKeys: "refuse" });
@@ -151,13 +154,13 @@ const decisionList = (state: typeof Envelope.Type): unknown => {
   return query !== undefined && Object.hasOwn(query, DECISION_QUERY) ? query[DECISION_QUERY] : undefined;
 };
 
-/** Whether the state's marker entry is exactly the one the server role writes: one settled tuple answering `"server"`. */
+/** Whether the state's marker entry is exactly the one the server role writes: one settled tuple, under the key the client peeks, answering `"server"`. */
 const markedByServer = (state: typeof Envelope.Type): boolean => {
   const query = state["~query"];
   const decoded = tuples.decode(query !== undefined && Object.hasOwn(query, MARKER_QUERY) ? query[MARKER_QUERY] : undefined);
   if (Result.isFailure(decoded)) return false;
   const [entry, ...more] = decoded.success;
-  return entry !== undefined && more.length === 0 && entry[1] === 0 && entry[2] === "server";
+  return entry !== undefined && more.length === 0 && entry[0] === MARKER_ARGS_KEY && entry[1] === 0 && entry[2] === "server";
 };
 
 /** The refusal of a list of decision entries, or the subject key they all name, `undefined` for none. */
