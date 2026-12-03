@@ -48,6 +48,7 @@
     "@effect/vitest": "catalog:",
     "effect": "catalog:",
     "fast-check": "catalog:",
+    "happy-dom": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   },
