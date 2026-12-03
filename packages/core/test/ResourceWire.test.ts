@@ -18,6 +18,10 @@ const refused = (resource: Readonly<Record<string, unknown>>): ResourceWireRefus
   return Result.isFailure(result) ? result.failure : assert.fail("expected the resource to be refused");
 };
 
+/** One step into a value a test already knows is an object or an array. */
+const into = (value: unknown, key: string | number): unknown =>
+  typeof value === "object" && value !== null ? Reflect.get(value, key) : assert.fail("expected an object");
+
 /** An empty object `levels` wrappers down, built without recursion. */
 const nested = (levels: number): Readonly<Record<string, unknown>> => {
   let value: Readonly<Record<string, unknown>> = {};
@@ -40,8 +44,7 @@ describe("encodeResourceWire keeps and normalises", () => {
   it("writes -0 as 0 at any depth, and keeps large and tiny finite numbers", () => {
     const wire = encoded({ a: { b: [-0, { c: -0 }] }, big: Number.MAX_SAFE_INTEGER + 2, tiny: 5e-324, max: Number.MAX_VALUE });
     assert.strictEqual(JSON.stringify(wire), `{"a":{"b":[0,{"c":0}]},"big":${Number.MAX_SAFE_INTEGER + 2},"max":${Number.MAX_VALUE},"tiny":5e-324}`);
-    const a = Reflect.get(wire, "a");
-    assert.isTrue(Object.is(Reflect.get(Reflect.get(a, "b"), 0), 0));
+    assert.isTrue(Object.is(into(into(into(wire, "a"), "b"), 0), 0));
   });
 
   it("keeps an own __proto__ key as data and leaves the prototype alone", () => {
@@ -50,8 +53,8 @@ describe("encodeResourceWire keeps and normalises", () => {
     assert.isTrue(Object.hasOwn(wire, "__proto__"));
     assert.strictEqual(Object.getPrototypeOf(wire), Object.prototype);
     assert.isUndefined(Reflect.get(wire, "x"));
-    const inner = Reflect.get(wire, "n");
-    assert.isTrue(Object.hasOwn(inner, "__proto__"));
+    const inner = into(wire, "n");
+    assert.isTrue(typeof inner === "object" && inner !== null && Object.hasOwn(inner, "__proto__"));
     assert.strictEqual(Object.getPrototypeOf(inner), Object.prototype);
   });
 

@@ -29,6 +29,7 @@ export {
   withAttributes,
 } from "./AuthSubject.ts";
 export type { AuthSubject } from "./AuthSubject.ts";
+export { AuthSubjectWire, decodeAuthSubject, encodeAuthSubject } from "./AuthSubjectWire.ts";
 export type { Authorized } from "./Authorized.ts";
 export {
   ClientDecisionWire,
@@ -547,6 +548,7 @@ export type {
 } from "./RenderablePredicate.ts";
 export { resourceIdOf } from "./Resource.ts";
 export type { Resource } from "./Resource.ts";
+export { ResourceWire, ResourceWireRefusal, encodeResourceWire } from "./ResourceWire.ts";
 export {
   RoleStep,
   flattenAll,
