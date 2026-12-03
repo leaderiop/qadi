@@ -742,3 +742,7 @@ entries:
     file: "228-the-decision-readers-are-cores-and-a-waiting-seed-is-read-by-its-subject-key.md"
     title: "The decision readers are core's, and a waiting seed is read by its subject key"
     status: "Accepted — amends ADR-QD-017, ADR-QD-028, ADR-QD-039, ADR-QD-093, ADR-QD-217 and ADR-QD-218"
+  - id: "ADR-QD-229"
+    file: "229-the-decisions-route-answers-only-the-sessions-own-decisions.md"
+    title: "The decisions route answers only the session's own decisions, and an oversize body is TooLarge"
+    status: "Accepted — amends ADR-QD-228"

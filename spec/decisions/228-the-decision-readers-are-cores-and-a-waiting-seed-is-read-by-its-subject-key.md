@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-228                                                       |
-> | Revision       | 1.5                                                                |
+> | Revision       | 1.6                                                                |
 > | Effective Date | 2026-12-03                                                         |
 > | Status         | Accepted — amends ADR-QD-017, ADR-QD-028, ADR-QD-039, ADR-QD-093, ADR-QD-217 and ADR-QD-218 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.5 (2026-12-03): the decisions envelope is core's: DecisionsWire.ts, answerDecisions, DecisionUnavailable (BEH-QD-886)<br>1.4 (2026-12-03): the seed's wire form is ClientDecisionWire; ResourceWire and AuthSubjectWire carry a resource and a subject (BEH-QD-880, BEH-QD-881)<br>1.3 (2026-12-03): the covered re-check landed: SubjectKey.ts, the seed's optional key, outcomeOf's current key, react's held-seed drop (BEH-QD-879, INV-QD-463)<br>1.2 (2026-12-03): the decision readers moved to core's DecisionOutcome.ts, react's pending helpers to SubjectPending.ts, DECISION_READ_BUDGET re-keyed and the fence trigger widened<br>1.1 (2026-12-03): the seed records and the verdict table moved (BEH-QD-878)<br>1.0 (2026-12-03): accepted (CCR-QD-509)                            |
+> | Change History | 1.6 (2026-12-03): amended by ADR-QD-229: TooLarge, a transport's sixth refusal reason, and the warning names the refusal's tag<br>1.5 (2026-12-03): the decisions envelope is core's: DecisionsWire.ts, answerDecisions, DecisionUnavailable (BEH-QD-886)<br>1.4 (2026-12-03): the seed's wire form is ClientDecisionWire; ResourceWire and AuthSubjectWire carry a resource and a subject (BEH-QD-880, BEH-QD-881)<br>1.3 (2026-12-03): the covered re-check landed: SubjectKey.ts, the seed's optional key, outcomeOf's current key, react's held-seed drop (BEH-QD-879, INV-QD-463)<br>1.2 (2026-12-03): the decision readers moved to core's DecisionOutcome.ts, react's pending helpers to SubjectPending.ts, DECISION_READ_BUDGET re-keyed and the fence trigger widened<br>1.1 (2026-12-03): the seed records and the verdict table moved (BEH-QD-878)<br>1.0 (2026-12-03): accepted (CCR-QD-509)                            |
 
 ---
 
@@ -90,3 +90,7 @@ The moves land after the rename, in order, and each later revision of this recor
   `@qadi/http`'s decisions route and effect-ui's remote evaluation are two adapters at one seam, as the port routes are
   ([ADR-QD-036](036-qadi-http-package-shape.md)), core owning the codec and the answer and http the bytes.
   `DecisionUnavailable` is the thirteenth `Schema.TaggedError` (`SCHEMA_ERROR_BUDGET` 13).
+
+## Amendment (2026-12-03, ADR-QD-229, CCR-QD-510)
+
+The refusal set of item 5 is six, not five: `TooLarge` is a sixth reason, a transport's, answered for a body over its byte cap before the body is parsed, and `answerDecisions` never produces it. The one warning for a session subject that cannot be keyed now names the refusal's tag (a `KeyRefusal`'s `_tag`, or a `CryptoError`'s reason tag such as `InvalidKey`), and still no subject, key, path, message or cause. The route that answers a decisions request is [ADR-QD-229](229-the-decisions-route-answers-only-the-sessions-own-decisions.md)'s.

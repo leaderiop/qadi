@@ -1,0 +1,97 @@
+# ADR-QD-229 — The decisions route answers only the session's own decisions, and an oversize body is TooLarge
+
+> **Document Control**
+>
+> | Property       | Value                                                              |
+> | -------------- | ------------------------------------------------------------------ |
+> | Document ID    | QADI-ADR-229                                                       |
+> | Revision       | 1.0                                                                |
+> | Effective Date | 2026-12-03                                                         |
+> | Status         | Accepted — amends ADR-QD-228                                       |
+> | Author         | Qadi Engineering                                                   |
+> | Classification | Architecture Decision Record                                       |
+> | Change History | 1.0 (2026-12-03): accepted (CCR-QD-510)                            |
+
+---
+
+## Context
+
+A browser that shows what a policy allows asks the server for a batch of decisions. Answering is core's: `answerDecisions` decodes the
+request, refuses one for any subject but the session's and evaluates the rest ([BEH-QD-886](../behaviors/19-hydration.md#beh-qd-886-a-decisions-request-is-answered-for-the-sessions-own-subject-or-refused-before-any-evaluation),
+[ADR-QD-228](228-the-decision-readers-are-cores-and-a-waiting-seed-is-read-by-its-subject-key.md)). The bytes are the transport's: a
+route reads a body under a cap, hands the parsed value to core with the session's subject and writes the answer. `@qadi/http` carries
+the port routes the same way ([ADR-QD-036](036-qadi-http-package-shape.md), [ADR-QD-107](107-a-port-is-answered-remotely-through-its-description.md)).
+
+Three facts about the machinery the route sits on were checked before this record, and two of them differ from what had been assumed:
+
+- `answerDecisions` decodes a value already parsed, and BEH-QD-886 says `NotJson` is not a reason. So a non-JSON body is not read as text by
+  core: the transport parses it with `effect`'s `request.json`, as the port routes read a question, and a body that is not JSON reaches
+  `answerDecisions` as `undefined`, which it refuses `Malformed`. The outcome is the one wanted: never a `RangeError` and never a 500;
+  a deeply nested body is `TooDeep` by the decoder's depth guard.
+- A subject-extraction failure is answered by the request-enforcement module as 502 with a tag-only body (`QadiHttpError.ts`), not 401 or 403.
+- `effect`'s `HttpIncomingMessage.MaxBodySize` defaults to no limit, so a route that wants a cap must provide one.
+
+## Decision
+
+**1. The route is an adapter and nothing more.** `decisionsRoute(catalog, options?)` in `@qadi/http` serves `POST` at
+`DECISIONS_ROUTE_PATH`. Decoding, the row cap, duplicate ids, the key comparison and evaluation stay in `answerDecisions`.
+
+**2. The subject is the session's.** The route extracts it with the request-enforcement module's subject-only mode (`enforceSubject`,
+[ADR-QD-108](108-a-request-is-enforced-once-through-one-module.md)) and provides it as `CurrentSubject`. Nothing in the body is read as a subject.
+
+**3. It is registered directly with `HttpRouter.add`.** Nothing is listed in `PermissionRegistry`, no guard policy applies and no
+unguarded-route warning is logged: the route answers only the requester's own decisions over policies the host put in its catalog and
+discloses no store data, unlike the port routes, which return attribute values.
+
+**4. The options are `key`, `resourceConcurrency`, `maxBodyBytes` and `path`.** There are two overloads that follow `answerDecisions`'
+(unkeyed needs `Digest.Digest`, keyed needs `Mac.Mac`), and `path` defaults to `DECISIONS_ROUTE_PATH`.
+
+**5. An answer or a refusal is always a `DecisionsAnswer` body.** The status comes from a table closed over `DecisionsRefusal`:
+`Answered` 200; `Malformed`, `TooDeep` and `DuplicateId` 400; `TooManyRows` and `TooLarge` 413; `SubjectMismatch` 403. A new reason is a
+compile error in the table. A subject-extraction failure keeps the request-enforcement module's 502 and tag-only body. A defect is a 500
+with an empty body and one error log line.
+
+**6. `Cache-Control: private, no-store` and `Vary: Cookie` are set once, around the whole handler,** so every response carries them,
+whatever its status.
+
+**7. The byte cap is the route's.** `effect`'s `MaxBodySize` is provided to this route's handler, defaulting to
+`DECISIONS_MAX_BODY_BYTES` (262 144 bytes) and overridable through `maxBodyBytes`, so `effect`'s reader refuses an oversize body before it
+parses it.
+
+**8. An oversize body is answered `TooLarge`,** a sixth reason in core's closed `DecisionsRefusal` union. Only a transport produces it;
+`answerDecisions` never does, because it takes a value already parsed and measures nothing.
+
+**9. The transport parses with `effect`'s `request.json`.** A body that is not JSON reaches `answerDecisions` as `undefined` and is
+refused `Malformed`.
+
+**10. A session subject that cannot be keyed is still `SubjectMismatch`,** and its one warning names the refusal's tag and nothing else:
+a `KeyRefusal`'s `_tag`, or a `CryptoError`'s reason tag such as `InvalidKey`, so a deployment keyed with a key that is not
+HMAC-SHA-256 is diagnosable from its log. It never carries the subject, a key, a path, a message or the cause (code review finding IN-04).
+
+**11. A decisions allow is presentation, not enforcement.** Enforcement stays `addGuardedRoute` and `guardApi`, which re-evaluate on
+server-held resources on every request.
+
+### Alternatives rejected
+
+- Comparing keys or counting rows in http: a second home for a core rule.
+- Hand-rolled subject extraction: the defect ADR-QD-108 removed from the port routes.
+- A required `reason` argument: the route is named `decisionsRoute(catalog)`, and it has nothing to say a reason could record.
+- A guarded variant: a policy guarding the question "what may I see" adds nothing the catalog's policies do not already decide.
+- Mounting through the declared-unguarded constructor: its warning says anyone can read the route, which is untrue here.
+- Mounting through the guarded-route constructor: it registers a permission the route does not have.
+- An http-only body for an oversize request: a client would need a second schema for one status.
+- A bodyless 413: not a typed refusal.
+- Setting the headers per branch: the branch someone forgets is the one that gets cached.
+- `answerDecisions` reading text itself: it would break BEH-QD-886's parsed-value contract and every caller, for no change in outcome.
+
+## Consequences
+
+- A client reads one schema whatever the status, and the status is for the layers between.
+- The decisions answer is never stored by a shared cache.
+- `DecisionsRefusal` is six reasons, pinned by `packages/core/test/DecisionsWire.tst.ts` and the reason list in
+  `packages/core/test/DecisionsWire.test.ts`.
+- The route's own landing, the status table and the byte cap, is recorded in later revisions of this record.
+
+---
+
+_Related: [ADR-QD-228](228-the-decision-readers-are-cores-and-a-waiting-seed-is-read-by-its-subject-key.md) · [ADR-QD-036](036-qadi-http-package-shape.md) · [ADR-QD-107](107-a-port-is-answered-remotely-through-its-description.md) · [ADR-QD-108](108-a-request-is-enforced-once-through-one-module.md) · INV-QD-243 · INV-QD-006_
