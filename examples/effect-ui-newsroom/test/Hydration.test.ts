@@ -64,4 +64,73 @@ describe("a page hydrated under the cookie's key", () => {
       assert.deepStrictEqual(seen.calls.flatMap((call) => call.policies).sort(), [...seeded].sort());
     }),
   );
+
+  it.live("the first client frame shows the served markup and every seeded gate reads its seed's verdict", () =>
+    Effect.gen(function* () {
+      const harness = yield* makeHarness();
+      const served = yield* harness.serve(ARTICLE, "editor");
+
+      const seen = yield* harness.hydrate(served, harness.subjectKey());
+
+      assert.deepStrictEqual(seen.problems, []);
+      const [served0, first] = seen.frames;
+      assert.deepStrictEqual(first, served0);
+      assert.deepStrictEqual(served0?.states, ["Allowed", "Obligated"]);
+      // No frame between the served one and the last shows a gate waiting.
+      assert.isFalse(seen.frames.some((frame) => frame.states.includes("Pending")));
+    }),
+  );
+
+  it.live("the sign-off gate renders its obligated arm, never its allowed arm", () =>
+    Effect.gen(function* () {
+      const harness = yield* makeHarness();
+      const served = yield* harness.serve(ARTICLE, "editor");
+      assert.include(served.html, 'data-testid="signoff-chip"');
+      assert.include(served.html, 'data-state="Obligated"');
+      assert.include(served.html, "Needs sign-off");
+
+      const seen = yield* harness.hydrate(served, harness.subjectKey());
+
+      // The obligated allow is the chip on every frame, and no frame shows it as a plain allow.
+      assert.isTrue(seen.frames.every((frame) => frame.states.filter((state) => state === "Obligated").length === 1));
+      assert.isTrue(seen.frames.every((frame) => frame.text.includes("Needs sign-off")));
+      assert.strictEqual(seen.frames.filter((frame) => frame.states.filter((state) => state === "Allowed").length > 1).length, 0);
+    }),
+  );
+
+  it.live("the late Show details gate asks /__decide on its own after adoption", () =>
+    Effect.gen(function* () {
+      const harness = yield* makeHarness();
+      const served = yield* harness.serve(ARTICLE, "editor");
+      assert.notInclude(served.html, "Your access");
+      assert.notInclude(seededPolicies(served).join(","), "editArticle");
+
+      const seen = yield* harness.hydrate(served, harness.subjectKey(), (page) => page.click('[data-testid="details-toggle"]'));
+
+      assert.deepStrictEqual(seen.problems, []);
+      const late = seen.calls.filter((call) => call.policies.includes("editArticle"));
+      assert.strictEqual(late.length, 1);
+      // It came after the startup re-check of the seeds, and was asked once.
+      assert.isTrue(seen.calls.slice(0, -1).every((call) => !call.policies.includes("editArticle")));
+      assert.include(seen.last.text, "Your access");
+      assert.match(seen.last.text, /Edit this article(Yes|No)/);
+    }),
+  );
+
+  it.live("a Show details row reads Couldn't check when its fetch fails", () =>
+    Effect.gen(function* () {
+      const harness = yield* makeHarness();
+      const served = yield* harness.serve(ARTICLE, "editor");
+
+      const seen = yield* harness.hydrate(served, harness.subjectKey(), (page) =>
+        Effect.gen(function* () {
+          harness.fail(true);
+          yield* page.click('[data-testid="details-toggle"]');
+        }),
+      );
+
+      assert.include(seen.last.text, "Edit this article");
+      assert.include(seen.last.text, "Couldn't check");
+    }),
+  );
 });
