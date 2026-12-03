@@ -35,8 +35,8 @@ import type {
   SeededAllow,
   SeededDecision,
   SeededDeny,
-} from "../src/SeededDecision.ts";
-import { permits } from "../src/SeededDecision.ts";
+} from "@qadi/core";
+import { permits } from "@qadi/core";
 
 declare const anyDecision: ClientDecision;
 declare const evaluated: Allow;

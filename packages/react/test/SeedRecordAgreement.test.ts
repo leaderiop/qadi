@@ -44,7 +44,7 @@ import { afterEach } from "vitest";
 import type { HydrationMismatch } from "../src/HydrationEvent.ts";
 import { holdSubject, spendsSeed } from "../src/SeedStanding.ts";
 import type { SeedObservation, SubjectsHeld } from "../src/SeedStanding.ts";
-import { SeededAllow, isSeeded } from "../src/SeededDecision.ts";
+import { SeededAllow, isSeeded } from "@qadi/core";
 import { makeSeededQuestion } from "../src/SeededQuestion.ts";
 import type { SeededQuestion } from "../src/SeededQuestion.ts";
 import { makeSubjectAtom } from "../src/SubjectAtom.ts";

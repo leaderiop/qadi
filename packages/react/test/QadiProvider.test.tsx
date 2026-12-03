@@ -15,6 +15,7 @@ import {
   attributeResolverPort,
 } from "@qadi/core";
 import type { AuthSubject } from "@qadi/core";
+import { isSeeded } from "@qadi/core";
 import * as Layer from "effect/Layer";
 import { assert, afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
@@ -23,7 +24,6 @@ import {
   Cannot,
   QadiProvider,
   MissingQadiProviderError,
-  isSeeded,
   makeQadiAtoms,
   useCan,
   useSubject,

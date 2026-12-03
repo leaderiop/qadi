@@ -559,6 +559,23 @@ export {
   meet,
 } from "./SecurityLabel.ts";
 export type { LabelOrdering, SecurityLabel } from "./SecurityLabel.ts";
+export {
+  ALLOW_WITHHELD,
+  AllowDisclosure,
+  AllowSeedFields,
+  DENY_WITHHELD,
+  DenyDisclosure,
+  DenySeedFields,
+  SeedEntry,
+  SeededAllow,
+  SeededDeny,
+  isSeeded,
+  permits,
+  seedEntryAgrees,
+  seedEntryOf,
+  seededDecisionOf,
+} from "./SeededDecision.ts";
+export type { ClientDecision, SeededDecision } from "./SeededDecision.ts";
 export { SIGNATURE_MEANINGS, Signature } from "./Signature.ts";
 export type { SignatureMeaning } from "./Signature.ts";
 export {

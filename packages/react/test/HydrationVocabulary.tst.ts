@@ -15,6 +15,7 @@ import type {
   DehydrationDropReason,
   Policy,
   Resource,
+  SeededDecision,
 } from "@qadi/core";
 import type {
   DecisionEntry,
@@ -22,7 +23,6 @@ import type {
   HydrationDropReporter,
   HydrationMismatch,
   HydrationMismatchReporter,
-  SeededDecision,
 } from "../src/index.ts";
 
 describe("the hydration vocabulary at the package root", () => {

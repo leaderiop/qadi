@@ -8,10 +8,9 @@
  * each of its five cases renders, so they cannot drift from each other, or from
  * what the gate registry reports, on how a re-check or a failure reads.
  */
-import type { Deny, Policy, Resource } from "@qadi/core";
+import type { Deny, Policy, Resource, SeededDeny } from "@qadi/core";
 import type { CSSProperties, ReactNode, RefObject } from "react";
 import { DecisionOutcome } from "./DecisionOutcome.ts";
-import type { SeededDeny } from "./SeededDecision.ts";
 import { useGate } from "./useGate.ts";
 
 /**

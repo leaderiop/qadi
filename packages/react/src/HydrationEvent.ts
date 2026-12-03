@@ -65,6 +65,7 @@ import type {
   HydrationDropReasonOf,
   Policy,
   Resource,
+  SeededDecision,
 } from "@qadi/core";
 import {
   hydrationDehydratedTotal,
@@ -76,7 +77,6 @@ import {
 import * as Context from "effect/Context";
 import * as Data from "effect/Data";
 import * as Match from "effect/Match";
-import type { SeededDecision } from "./SeededDecision.ts";
 
 /** One decision the server made, ready to be dehydrated. */
 export interface DecisionEntry {

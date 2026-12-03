@@ -26,13 +26,15 @@
  */
 import type {
   AuthSubject,
+  ClientDecision,
   Decision,
   EvaluationError,
   Policy,
   Resource,
+  SeededDecision,
   StandingEvaluationServices,
 } from "@qadi/core";
-import { CurrentSubject, evaluate, isAllowed } from "@qadi/core";
+import { CurrentSubject, evaluate, isAllowed, permits } from "@qadi/core";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -43,8 +45,6 @@ import { RecheckEvent, emitRecheck } from "./HydrationEvent.ts";
 import type { SeedStanding, SubjectsHeld } from "./SeedStanding.ts";
 import { stepSeedIn } from "./SeedStanding.ts";
 import type { AskedQuestion } from "./QuestionBook.ts";
-import type { ClientDecision, SeededDecision } from "./SeededDecision.ts";
-import { permits } from "./SeededDecision.ts";
 
 /**
  * Whether the two answers disagree.

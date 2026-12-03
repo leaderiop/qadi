@@ -6,10 +6,10 @@
  * with a stand-in reason. A seed now says what it is, so a fallback can render
  * "withheld" honestly — and has to narrow before it can read a reason at all.
  */
-import { Deny, EvaluationServicesNone, hasRole, makeSubject, makeSubjectId } from "@qadi/core";
+import { Deny, EvaluationServicesNone, hasRole, isSeeded, makeSubject, makeSubjectId } from "@qadi/core";
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { Can, QadiProvider, dehydrateDecisions, hydrateDecisions, isSeeded, makeQadiAtoms } from "../src/index.ts";
+import { Can, QadiProvider, dehydrateDecisions, hydrateDecisions, makeQadiAtoms } from "../src/index.ts";
 
 const isAdmin = hasRole("admin");
 const atoms = makeQadiAtoms(EvaluationServicesNone);

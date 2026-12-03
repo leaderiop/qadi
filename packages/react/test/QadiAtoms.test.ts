@@ -29,7 +29,7 @@ import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { dehydrateDecisions } from "../src/HydrationEngine.ts";
 import { makeQadiAtoms } from "../src/QadiAtoms.ts";
-import { permits } from "../src/SeededDecision.ts";
+import { permits } from "@qadi/core";
 import { collect } from "./support/collect.ts";
 import { settleTurns } from "./support/settle.ts";
 

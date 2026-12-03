@@ -25,8 +25,8 @@ import {
 import * as FastCheck from "fast-check";
 import { describe, expect, it } from "vitest";
 import { dehydrateDecisions, planHydration } from "../src/HydrationEngine.ts";
-import type { SeededDecision } from "../src/SeededDecision.ts";
-import { ALLOW_WITHHELD, DENY_WITHHELD } from "../src/SeededDecision.ts";
+import type { SeededDecision } from "@qadi/core";
+import { ALLOW_WITHHELD, DENY_WITHHELD } from "@qadi/core";
 
 const WITHHELD = {
   Allow: ["_tag", "subjectId", "trace"],

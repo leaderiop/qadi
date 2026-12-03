@@ -56,13 +56,6 @@ export type {
   QadiContextValue,
   QadiProviderProps,
 } from "./QadiProvider.tsx";
-export { SeededAllow, SeededDeny, isSeeded, permits } from "./SeededDecision.ts";
-export type {
-  AllowDisclosure,
-  ClientDecision,
-  DenyDisclosure,
-  SeededDecision,
-} from "./SeededDecision.ts";
 export { Can, Cannot } from "./components.tsx";
 export type { CanProps, CannotProps, DeniedNode } from "./components.tsx";
 export {

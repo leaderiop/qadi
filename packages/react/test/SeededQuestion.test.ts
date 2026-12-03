@@ -20,7 +20,7 @@ import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { afterEach } from "vitest";
 import type { HydrationMismatch } from "../src/HydrationEvent.ts";
-import { SeededAllow, SeededDeny, permits } from "../src/SeededDecision.ts";
+import { SeededAllow, SeededDeny, permits } from "@qadi/core";
 import { makeSeededQuestion, makeSubjectDecisions } from "../src/SeededQuestion.ts";
 import { makeSubjectAtom } from "../src/SubjectAtom.ts";
 import { settle } from "./support/settle.ts";

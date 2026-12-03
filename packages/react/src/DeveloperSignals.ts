@@ -38,13 +38,11 @@
  * `no-ambient-console` rule now fails any other package source file that reaches
  * for either.
  */
-import type { ClientHydrationDropReason, Decision, DehydrationDropReason } from "@qadi/core";
-import { hydrationDropMeaning, thrownMessage } from "@qadi/core";
+import type { ClientHydrationDropReason, Decision, DehydrationDropReason, SeededDecision } from "@qadi/core";
+import { hydrationDropMeaning, permits, thrownMessage } from "@qadi/core";
 import * as Data from "effect/Data";
 import * as Match from "effect/Match";
 import type { HydrationDrop, HydrationMismatch } from "./HydrationEvent.ts";
-import type { SeededDecision } from "./SeededDecision.ts";
-import { permits } from "./SeededDecision.ts";
 
 /**
  * Whether the code is running in a development build, as far as it can tell.

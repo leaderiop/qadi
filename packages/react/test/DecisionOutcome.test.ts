@@ -41,8 +41,8 @@ import type { DecisionOutcome, DecisionResult } from "../src/DecisionOutcome.ts"
 import { awaitingSubject, currentDecision, outcomeOf, subjectPending } from "../src/DecisionOutcome.ts";
 import { dehydrateDecisions, hydrateDecisions } from "../src/HydrationEngine.ts";
 import { makeQadiAtoms } from "../src/QadiAtoms.ts";
-import type { ClientDecision } from "../src/SeededDecision.ts";
-import { SeededAllow, SeededDeny, permits } from "../src/SeededDecision.ts";
+import type { ClientDecision } from "@qadi/core";
+import { SeededAllow, SeededDeny, permits } from "@qadi/core";
 
 const subjectId = makeSubjectId("u1");
 const allowTrace: AllowingTrace = {

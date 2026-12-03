@@ -35,17 +35,24 @@
  * need either a derived atom per question or a hand-rolled suspense promise, and
  * the second is where COMPAT-01's race came from (CCR-QD-150).
  *
- * A near leaf: it imports nothing local but `SeededDecision.ts` and
+ * A near leaf: it imports nothing local but
  * `SubjectAtom.ts` (for the one subject equality), neither of which reaches
  * `QadiAtoms.ts`, so nothing here closes an import cycle through it (ADR-QD-037). No `"use client"`:
  * a server render reads it too.
  */
-import type { Allow, AuthSubject, Deny, EvaluationError } from "@qadi/core";
+import type {
+  Allow,
+  AuthSubject,
+  ClientDecision,
+  Deny,
+  EvaluationError,
+  SeededAllow,
+  SeededDeny,
+} from "@qadi/core";
 import type * as Cause from "effect/Cause";
 import * as Data from "effect/Data";
 import * as Match from "effect/Match";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import type { ClientDecision, SeededAllow, SeededDeny } from "./SeededDecision.ts";
 import { subjectsEqual } from "./SubjectAtom.ts";
 
 /**
