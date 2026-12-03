@@ -15,9 +15,12 @@ import { assert, describe, it } from "@effect/vitest";
 import * as Root from "../src/index.ts";
 
 const ROOT_VALUES: ReadonlyArray<string> = [
+  "QadiDecision",
   "QadiSubject",
   "SetSubject",
   "SubjectState",
+  "decisionLayer",
+  "localEvaluation",
   "qadiReads",
   "subjectInitialValue",
 ];

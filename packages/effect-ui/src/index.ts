@@ -10,4 +10,10 @@
  * type is a line here and a row in `spec/overview.md`, because a type is not a
  * runtime key (AGENTS.md §9).
  */
+export { decisionLayer } from "./DecisionLayer.ts";
+export type { DecisionLayerOptions } from "./DecisionLayer.ts";
+export { QadiDecision } from "./DecisionQuery.ts";
+export type { DecisionArgs } from "./DecisionQuery.ts";
+export { localEvaluation } from "./Evaluation.ts";
+export type { DecisionEvaluation } from "./Evaluation.ts";
 export { QadiSubject, SetSubject, SubjectState, qadiReads, subjectInitialValue } from "./Subject.ts";
