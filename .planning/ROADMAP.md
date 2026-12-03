@@ -658,12 +658,12 @@ Plans:
   4. The `gate` table covers every outcome and arm, obligated included. No frame reads `Allowed` after `SetSubject(B)`, and a `queryMany` subject switch reads `Pending` on every row. `DECISION_READ_BUDGET` refuses a raw read in the package, and a type pin shows `Cannot` requires `denied`. After adoption every hydrated seed is re-checked, a gate mounted later included, and `onSeedSuperseded` reports a changed answer (EUI-08, EUI-09, EUI-10).
   5. `readPageState` is the only parse of page state: a 50 000-level payload gets a typed refusal, one entry naming another subject key refuses the whole payload, static payloads are refused, and a refusal leads to a fresh client render reported with a count. A canary shows a sentinel subject attribute and a decision trace absent from serialized page state, the message log, history and every result snapshot. `subjectState` in `@qadi/testing` is pinned equal to the binding's type, `v4-ui-smoke` passes including the `peerUi` check, and the website page, README row, upgrade guide and changesets land (EUI-11, EUI-12, EUI-13).
 
-**Plans**: 2/19 plans executed
+**Plans**: 3/19 plans executed
 
 Plans:
 - [x] 118-01 (W1): The spec first (tracer: ids reserved, `35-effect-ui.md` with BEH-QD-889..897 and the prototype outcomes table), the two ADRs, INV-QD-464/465, AGENTS.md's Effect UI section, the behaviour-doc amendments and the CCR row (EUI-01)
 - [x] 118-02 (W2): The `effect-ui-imports` house-style rule with its planted self-test (tracer: a real plant refused), the hydration-test allowance, `effect-ui-no-run-sync` (EUI-03)
-- [ ] 118-03 (W3): The package scaffold exporting `SubjectState` (tracer: build, barrel, surface test), gates 13 and 14, the fixed group, the mutation config and DoD row, AGENTS.md §9/§16 (EUI-02)
+- [x] 118-03 (W3): The package scaffold exporting `SubjectState` (tracer: build, barrel, surface test), gates 13 and 14, the fixed group, the mutation config and DoD row, AGENTS.md §9/§16 (EUI-02)
 - [ ] 118-04 (W4): Prototypes (a) resolver window and (b) `queryMany` switch as committed tests, and the drift canary with its `peerUi` line (EUI-04, EUI-13)
 - [ ] 118-05 (W5): The hydration harness (`test/hydration/`, happy-dom) and prototype (c), the late-mounted gate against the startup re-check (EUI-04)
 - [ ] 118-06 (W6): Prototypes (d) Redacted against server-render adoption and (e) hydrate-decode strictness, and the headless invocation, pinned in the drift canary (EUI-04)
@@ -712,5 +712,5 @@ Phases execute in numeric order: 115 → 116 → 117 → 118 → 119
 | 115. Effect 4.2 | 2/2 | Complete    | 2026-12-03 |
 | 116. Core | 11/11 | Complete    | 2026-12-03 |
 | 117. HTTP | 3/3 | Complete    | 2026-12-03 |
-| 118. Binding | 2/19 | In Progress | - |
+| 118. Binding | 3/19 | In Progress | - |
 | 119. Example app | 0/TBD | Not started | - |

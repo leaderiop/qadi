@@ -50,7 +50,7 @@
 ### Binding: `@qadi/effect-ui` (Phase 118)
 
 - [ ] **EUI-01**: The spec comes first: `spec/behaviors/35-effect-ui.md` and its index entry, the binding ADR and the policy-reference keying ADR, invariant evidence rows, traceability, `@REQ-QD-NNN` features, and an AGENTS.md Effect UI section with the §1 named-import exception.
-- [ ] **EUI-02**: The `@qadi/effect-ui` package exists at `0.12.0` with peer `catalog:peerUi`, both tsconfig graphs, a root-only named barrel, coverage at 90%, a Stryker config, the changeset `fixed` entry, and gates 13 and 14 green from its first commit.
+- [x] **EUI-02**: The `@qadi/effect-ui` package exists at `0.12.0` with peer `catalog:peerUi`, both tsconfig graphs, a root-only named barrel, coverage at 90%, a Stryker config, the changeset `fixed` entry, and gates 13 and 14 green from its first commit.
 - [x] **EUI-03**: A house-style rule with a planted self-test allows `@qadi/effect-ui` source to import only `effect/<Module>`, `effect/ui` and `effect/ui/testing`, refuses `effect/ui/html*`, `effect/ui/kit*`, internal and deep `effect/ui/<Module>` paths, and refuses any `effect/ui` import in core, http, react and testing.
 - [ ] **EUI-04**: Before `decision`/`decisions` are built, five prototypes are run and their outcomes recorded in the spec: one resolver window per page, `decisionAt`'s Pending rule for `queryMany`, a late-mounted gate and the startup re-check's timing against adoption, a `Redacted` in a model against server-render adoption, and Effect's hydrate-decode strictness. The headless invocation is confirmed against the guide.
 - [ ] **EUI-05**: `QadiSubject` is a shared, kept-alive, read-only subject state whose only write is the `SetSubject` command service with redacted args; `subjectInitialValue` and `qadiReads` seed and read it, logged out is core's anonymous subject, and a type pin shows `QadiSubject.set` does not exist.
@@ -115,7 +115,7 @@
 | DROUTE-03 | Phase 117 | Complete |
 | DROUTE-04 | Phase 117 | Complete |
 | EUI-01 | Phase 118 | Pending |
-| EUI-02 | Phase 118 | Pending |
+| EUI-02 | Phase 118 | Complete |
 | EUI-03 | Phase 118 | Complete |
 | EUI-04 | Phase 118 | Pending |
 | EUI-05 | Phase 118 | Pending |

@@ -5,17 +5,17 @@ milestone_name: Effect UI Binding
 current_phase: 118
 current_phase_name: Binding
 status: executing
-stopped_at: Completed QD-118-02-PLAN.md
-last_updated: "2026-12-03T10:04:40.575Z"
+stopped_at: Completed QD-118-03-PLAN.md
+last_updated: "2026-12-03T10:23:18.187Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 117 complete, transitioned to Phase 118
-state_head: a78d8b377bf4e01734902fe8869fd3851b764894
+state_head: 2980d112d5215052d2c97a45359a1c486b2c395b
 progress:
   total_phases: 5
   completed_phases: 3
   total_plans: 35
-  completed_plans: 18
-  percent: 51
+  completed_plans: 19
+  percent: 54
 ---
 
 # Project State
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: QD-118 (Binding) — EXECUTING
-Plan: 2 of 19 complete (118-02 effect-ui import rule); next 118-03
+Plan: 3 of 19 complete (118-03 effect-ui package scaffold); next 118-04
 Status: Ready to execute
-Last activity: 2026-12-03 — 118-02 complete (effect-ui-imports and effect-ui-no-run-sync house-style rules, plants, records)
+Last activity: 2026-12-03 — 118-03 complete (@qadi/effect-ui 0.12.0 scaffold with SubjectState, registrations, stryker.effect-ui.mjs as merge-gate step 23)
 
 
 ## Performance Metrics
@@ -1010,6 +1010,7 @@ Last activity: 2026-12-03 — 118-02 complete (effect-ui-imports and effect-ui-n
 | Phase QD-117 P03 | 12 min | 3 tasks | 4 files |
 | Phase QD-118 P01 | 24 min | 3 tasks | 16 files |
 | Phase QD-118 P02 | 13 min | 3 tasks | 4 files |
+| Phase QD-118 P03 | 17 min | 3 tasks | 32 files |
 
 ## Accumulated Context
 
@@ -1818,6 +1819,8 @@ Last activity: 2026-12-03 — 118-02 complete (effect-ui-imports and effect-ui-n
 - [Phase QD-118]: Both new invariants written; INV-QD-022/028/045 are react per-entry rules and do not state whole-payload refusal or the server role never shipping a failure
 - [Phase QD-118]: test/hydration allowance for effect/ui/html and effect/ui/html/testing stated in ADR-QD-230, BEH-QD-889 and AGENTS.md 13a (test scope, reversible)
 - [Phase QD-118]: effect-ui import rule reuses signature-leaf-scan and the engine's under prefix form; a specifier is compared whole; .tst.ts files are read too
+- [Phase QD-118]: 118-03: README written with the scaffold, because the package-install gate refuses a files entry the tarball lacks
+- [Phase QD-118]: 118-03: stryker.effect-ui.mjs is merge-gate step 23; the website, publish-status and self-test steps are 24 to 28
 
 ### Pending Todos
 
@@ -1936,8 +1939,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-03T10:04:40.189Z
-Stopped at: Completed QD-118-02-PLAN.md
+Last session: 2026-12-03T10:23:03.656Z
+Stopped at: Completed QD-118-03-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
