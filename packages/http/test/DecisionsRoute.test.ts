@@ -383,8 +383,10 @@ describe("decisionsRoute keeps one request apart from another", () => {
           const first = yield* post(handler, bodyFor(key), "alice-token");
           const second = yield* post(handler, bodyFor(key), "alice-token");
           assert.strictEqual(second.status, first.status);
-          // Each evaluation has its own id, which is the one thing two answers to a request differ by.
-          const withoutId = (text: string) => text.replace(/"evaluationId":"[^"]*"/g, "");
+          // Each evaluation has its own id and its own measured duration (the web handler runs on the
+          // live clock); those are the two things two answers to one request differ by.
+          const withoutId = (text: string) =>
+            text.replace(/"evaluationId":"[^"]*"/g, "").replace(/"durationMillis":[0-9.e+-]+/g, "");
           assert.strictEqual(
             withoutId(yield* Effect.promise(() => second.text())),
             withoutId(yield* Effect.promise(() => first.text())),
