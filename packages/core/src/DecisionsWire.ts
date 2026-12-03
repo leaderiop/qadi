@@ -233,10 +233,10 @@ const answering = <KeyServices>(
     const session = yield* Effect.result(keyOf(subject));
     if (Result.isFailure(session)) {
       // The comparison cannot be established, so it fails closed; the log carries only the refusal's
-      // tag: no subject, key, path, message or cause.
-      yield* Effect.logWarning("a decisions request's session subject has no key", {
-        reason: unkeyedReason(session.failure),
-      });
+      // tag, as an annotation: no subject, key, path, message or cause.
+      yield* Effect.logWarning("qadi: a decisions request's session subject has no key").pipe(
+        Effect.annotateLogs({ "qadi.key_refusal": unkeyedReason(session.failure) }),
+      );
       return refused("SubjectMismatch");
     }
     if (session.success !== claimed) return refused("SubjectMismatch");

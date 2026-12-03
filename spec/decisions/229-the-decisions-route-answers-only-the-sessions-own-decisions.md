@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-229                                                       |
-> | Revision       | 1.2                                                                |
+> | Revision       | 1.3                                                                |
 > | Effective Date | 2026-12-03                                                         |
 > | Status         | Accepted — amends ADR-QD-228                                       |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.2 (2026-12-03): item 5: a defect's one error log line is fixed and carries no part of the defect (code review WR-01, CCR-QD-510)<br>1.1 (2026-12-03): the route landed (BEH-QD-888, CCR-QD-510)<br>1.0 (2026-12-03): accepted (CCR-QD-510)                            |
+> | Change History | 1.3 (2026-12-03): item 10: the refusal tag is the qadi.key_refusal log annotation (code review WR-02, CCR-QD-510)<br>1.2 (2026-12-03): item 5: a defect's one error log line is fixed and carries no part of the defect (code review WR-01, CCR-QD-510)<br>1.1 (2026-12-03): the route landed (BEH-QD-888, CCR-QD-510)<br>1.0 (2026-12-03): accepted (CCR-QD-510)                            |
 
 ---
 
@@ -68,7 +68,8 @@ refused `Malformed`.
 
 **10. A session subject that cannot be keyed is still `SubjectMismatch`,** and its one warning names the refusal's tag and nothing else:
 a `KeyRefusal`'s `_tag`, or a `CryptoError`'s reason tag such as `InvalidKey`, so a deployment keyed with a key that is not
-HMAC-SHA-256 is diagnosable from its log. It never carries the subject, a key, a path, a message or the cause (code review finding IN-04).
+HMAC-SHA-256 is diagnosable from its log. The tag is the `qadi.key_refusal` log annotation, queryable like the other `qadi.*` ones, and not a
+second message part (code review finding WR-02). It never carries the subject, a key, a path, a message or the cause (code review finding IN-04).
 
 **11. A decisions allow is presentation, not enforcement.** Enforcement stays `addGuardedRoute` and `guardApi`, which re-evaluate on
 server-held resources on every request.

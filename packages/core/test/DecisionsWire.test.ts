@@ -235,24 +235,25 @@ describe("answerDecisions refuses before anything is evaluated", () => {
       }));
   }
 
-  it.effect("a session subject that cannot be keyed is a SubjectMismatch, with one warning naming only the refusal's tag", () =>
-    Effect.gen(function* () {
-      const carol = subjectWith({ id: "carol", attributes: { handle: () => 1 } });
-      const session = yield* unkeyedKey(alice);
-      const seen = yield* ask({ subject: session, rows: [row("a")] }, { subject: carol });
-      assert.strictEqual(reasonOf(seen.read), "SubjectMismatch");
-      assert.strictEqual(seen.portCalls, 0);
-      assert.isFalse(seen.evaluated);
-      assert.strictEqual(seen.warnings.length, 1);
-      assert.deepStrictEqual(seen.warnings[0]?.message, [
-        "a decisions request's session subject has no key",
-        { reason: "Unkeyable" },
-      ]);
-      const logged =JSON.stringify([seen.warnings[0]?.message, seen.warnings[0]?.annotations]);
-      assert.isFalse(logged.includes("carol"));
-      assert.isFalse(logged.includes("handle"));
-      assert.isFalse(logged.includes(session));
-    }));
+  it.effect(
+    "a session subject that cannot be keyed is a SubjectMismatch, with one warning naming only the refusal's tag",
+    () =>
+      Effect.gen(function* () {
+        const carol = subjectWith({ id: "carol", attributes: { handle: () => 1 } });
+        const session = yield* unkeyedKey(alice);
+        const seen = yield* ask({ subject: session, rows: [row("a")] }, { subject: carol });
+        assert.strictEqual(reasonOf(seen.read), "SubjectMismatch");
+        assert.strictEqual(seen.portCalls, 0);
+        assert.isFalse(seen.evaluated);
+        assert.strictEqual(seen.warnings.length, 1);
+        assert.deepStrictEqual(seen.warnings[0]?.message, ["qadi: a decisions request's session subject has no key"]);
+        assert.deepStrictEqual(seen.warnings[0]?.annotations, { "qadi.key_refusal": "Unkeyable" });
+        const logged = JSON.stringify([seen.warnings[0]?.message, seen.warnings[0]?.annotations]);
+        assert.isFalse(logged.includes("carol"));
+        assert.isFalse(logged.includes("handle"));
+        assert.isFalse(logged.includes(session));
+      }),
+  );
 });
 
 describe("answerDecisions answers each row it can", () => {
@@ -490,10 +491,8 @@ describe("answerDecisions with a keyed subject key", () => {
       assert.strictEqual(seen.portCalls, 0);
       assert.isFalse(seen.evaluated);
       assert.strictEqual(seen.warnings.length, 1);
-      assert.deepStrictEqual(seen.warnings[0]?.message, [
-        "a decisions request's session subject has no key",
-        { reason: "InvalidKey" },
-      ]);
+      assert.deepStrictEqual(seen.warnings[0]?.message, ["qadi: a decisions request's session subject has no key"]);
+      assert.deepStrictEqual(seen.warnings[0]?.annotations, { "qadi.key_refusal": "InvalidKey" });
     }));
 });
 
