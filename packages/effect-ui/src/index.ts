@@ -14,6 +14,6 @@ export { decisionLayer } from "./DecisionLayer.ts";
 export type { DecisionLayerOptions } from "./DecisionLayer.ts";
 export { QadiDecision } from "./DecisionQuery.ts";
 export type { DecisionArgs } from "./DecisionQuery.ts";
-export { localEvaluation } from "./Evaluation.ts";
+export { localEvaluation, remoteEvaluation } from "./Evaluation.ts";
 export type { DecisionEvaluation } from "./Evaluation.ts";
 export { QadiSubject, SetSubject, SubjectState, qadiReads, subjectInitialValue } from "./Subject.ts";

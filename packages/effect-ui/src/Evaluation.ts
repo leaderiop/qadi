@@ -4,11 +4,12 @@
  * `decisionLayer` guards an entry (its subject, its policy) and then hands it to a
  * {@link DecisionEvaluation}. This module holds the evaluator's type and the local one, which
  * evaluates in this process with core's `decide` and no network. The remote one is the
- * documented browser choice and groups entries into one request (BEH-QD-891).
+ * documented browser choice and groups entries into one request per window (BEH-QD-891).
  *
  * No `"use client"`: a server render evaluates through it too.
  */
 import * as Effect from "effect/Effect";
+import type * as HttpClient from "effect/http/HttpClient";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
@@ -23,6 +24,7 @@ import {
   seededDecisionOf,
 } from "@qadi/core";
 import type { Policy, SeededDecision, StandingEvaluationServices } from "@qadi/core";
+import { makeDecisionBatcher } from "./DecisionBatcher.ts";
 import type { DecisionArgs } from "./DecisionQuery.ts";
 import type { SubjectState } from "./Subject.ts";
 
@@ -74,3 +76,16 @@ export const localEvaluation = (
       return seededDecisionOf(seedEntryOf(encodeDecision(decision), ask.includeTrace), decision.subjectId);
     }),
   );
+
+/**
+ * Evaluates on a server, the browser's documented choice: entries asked within a 5 millisecond
+ * window go out as one `POST` of a `DecisionsRequest` to the decisions route at `url`.
+ *
+ * The grouped resolver is built once per layer build, in the effect this is, by
+ * `makeDecisionBatcher`, which also states how each entry is completed on its own. It sends
+ * through the ambient `HttpClient`, so the host chooses the transport and any cookie or header
+ * the route's session needs, and an entry never carries a subject the server did not itself read
+ * from the session: the route compares the key the batch names with the session's own.
+ */
+export const remoteEvaluation = (options: { readonly url: string }): DecisionEvaluation<HttpClient.HttpClient> =>
+  Effect.map(makeDecisionBatcher(options.url), (ask): DecisionEvaluator => (entry) => ask(entry.args));

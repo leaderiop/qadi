@@ -22,6 +22,7 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "decisionLayer",
   "localEvaluation",
   "qadiReads",
+  "remoteEvaluation",
   "subjectInitialValue",
 ];
 

@@ -2,9 +2,20 @@
  * The catalog, subjects and subject states the decision layer's tests share.
  *
  * `readDoc` allows an editor and `adminOnly` denies everyone else; `readsAction` reads the action,
- * which a decision entry never supplies, so evaluating it fails (BEH-QD-891).
+ * which a decision entry never supplies, so evaluating it fails (BEH-QD-891); `ownDoc` allows a
+ * resource whose `ownerId` is the subject's own id, so rows of one policy differ in their verdict.
  */
-import { definePolicies, encodeAuthSubject, hasAction, hasRole, makeSubject, subjectKeyOf } from "@qadi/core";
+import {
+  definePolicies,
+  encodeAuthSubject,
+  eq,
+  hasAction,
+  hasResourceAttribute,
+  hasRole,
+  makeSubject,
+  subjectId,
+  subjectKeyOf,
+} from "@qadi/core";
 import type { AuthSubject } from "@qadi/core";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
@@ -17,6 +28,7 @@ export const catalog = definePolicies({
   readDoc: hasRole("editor"),
   adminOnly: hasRole("admin"),
   readsAction: hasAction("read"),
+  ownDoc: hasResourceAttribute("ownerId", eq(subjectId())),
 });
 
 export const alice = makeSubject({ id: "alice", roles: ["editor"] });
