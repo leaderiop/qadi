@@ -1,0 +1,63 @@
+{
+  "name": "@qadi/effect-ui",
+  "version": "0.12.0",
+  "type": "module",
+  "license": "MIT",
+  "author": "Mohammad AL Mechkor",
+  "repository": {
+    "type": "git",
+    "url": "git+ssh://git@github.com/leaderiop/qadi.git",
+    "directory": "packages/effect-ui"
+  },
+  "homepage": "https://github.com/leaderiop/qadi/tree/main/packages/effect-ui#readme",
+  "bugs": {
+    "url": "https://github.com/leaderiop/qadi/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "description": "Effect UI binding for Qadi: decisions as queries, read through core",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "bun": "./src/index.ts",
+      "import": "./lib/index.js",
+      "default": "./lib/index.js"
+    }
+  },
+  "files": [
+    "lib",
+    "src",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "prepack": "pnpm -w run build",
+    "typecheck": "tsc -b tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@qadi/core": "workspace:^"
+  },
+  "peerDependencies": {
+    "effect": "catalog:peerUi"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "effect": "catalog:",
+    "fast-check": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "keywords": [
+    "effect",
+    "effect-ui",
+    "authorization",
+    "rbac",
+    "typescript"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

@@ -21,6 +21,7 @@ export default defineConfig({
         "packages/devtools/src/index.ts",
         "packages/devtools/src/react/index.ts",
         "packages/audit/src/index.ts",
+        "packages/effect-ui/src/index.ts",
         // Defensive: this codebase's type-level tests use tstyche's `*.tst.ts`
         // extension (e.g. `packages/core/test/Qadi.tst.ts`), which already lives
         // under `test/`, outside `coverage.include`'s `packages/*/src/**` glob —
@@ -74,6 +75,12 @@ export default defineConfig({
           statements: 90,
         },
         "packages/react/src/**": {
+          lines: 90,
+          functions: 90,
+          branches: 90,
+          statements: 90,
+        },
+        "packages/effect-ui/src/**": {
           lines: 90,
           functions: 90,
           branches: 90,
