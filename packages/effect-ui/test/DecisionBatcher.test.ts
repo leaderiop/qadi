@@ -15,6 +15,8 @@ import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
+import * as HttpClient from "effect/http/HttpClient";
+import * as Layer from "effect/Layer";
 import * as Metric from "effect/Metric";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -272,5 +274,28 @@ describe("every scripted case completes every entry", () => {
         }
       }),
     { timeout: 20_000 },
+  );
+});
+
+describe("a request that never answers", () => {
+  // A client that accepts every request and never replies: the stalled proxy of BEH-QD-891.
+  const hanging = Layer.succeed(
+    HttpClient.HttpClient,
+    HttpClient.make(() => Effect.never),
+  );
+
+  it.effect("completes every entry with Evaluation once the bound passes, and not before", () =>
+    Effect.gen(function* () {
+      const key = yield* keyOfAlice;
+      const ask = yield* makeDecisionBatcher(URL);
+      const fibers = yield* Effect.forEach(entriesFor(key, 3), (args) => Effect.forkChild(ask(args)));
+      yield* TestClock.adjust("5 millis");
+      yield* TestClock.adjust("9 seconds");
+      assert.isTrue(fibers.every((fiber) => fiber.pollUnsafe() === undefined), "no entry is completed before the bound");
+      yield* TestClock.adjust("2 seconds");
+      assert.isTrue(fibers.every((fiber) => fiber.pollUnsafe() !== undefined), "every entry is completed once the bound passed");
+      const exits = yield* Effect.forEach(fibers, (fiber) => Fiber.await(fiber));
+      assert.deepStrictEqual(exits.map(seen), ["Evaluation", "Evaluation", "Evaluation"]);
+    }).pipe(Effect.provide(hanging)),
   );
 });

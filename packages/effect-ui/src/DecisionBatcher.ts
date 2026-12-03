@@ -14,12 +14,13 @@
  * reply is read only through `decodeDecisionsAnswer`, whatever its status, because the body is the
  * reply and a status says nothing the body does not (the contract `RemotePorts.ts` in `@qadi/http`
  * follows for ports); this module holds no JSON or schema decode of its own. The request is sent
- * once and never retried: a refetch is the query's rule, not the transport's.
+ * once and never retried: a refetch is the query's rule, not the transport's, and the entry's
+ * `Evaluation` failure is what makes the query's refetch rule ask again.
  *
  * No entry is ever left waiting. A row the reply lacks, an undecodable body, a refusal, a
- * transport failure and a 5xx complete the entries they affect with
- * `DecisionUnavailable("Evaluation")`, and a final step after the whole body completes any entry
- * still open the same way. A reply for another subject is the one case that interrupts instead:
+ * transport failure (a request that has not answered within 10 seconds is one) and a 5xx
+ * complete the entries they affect with `DecisionUnavailable("Evaluation")`, and a final step after
+ * the whole body completes any entry still open the same way. A reply for another subject is the one case that interrupts instead:
  * answering it would show someone else's decision, so every entry of the batch is interrupted,
  * nothing is stored, and the mismatch is counted once.
  *
@@ -50,6 +51,9 @@ type Entries = Arr.NonEmptyArray<Request.Entry<Ask>>;
 type Reading = DecisionsAnswer | { readonly _tag: "Unread" };
 
 const unread: Reading = { _tag: "Unread" };
+
+/** How long one batch's request may take, the reply's body included, before it counts as a transport failure. */
+const DECISIONS_TIMEOUT = "10 seconds";
 
 const unavailable = () => new DecisionUnavailable({ reason: "Evaluation" });
 
@@ -127,6 +131,8 @@ export const makeDecisionBatcher = Effect.fn("qadi.effect_ui.decision_batcher")(
       Effect.flatMap((request) => client.execute(request)),
       // The status is not read, on purpose: the body is the reply, and a 5xx's body does not decode.
       Effect.flatMap((response) => response.json),
+      // A request that never answers is a transport failure after this long, so no entry waits forever.
+      Effect.timeout(DECISIONS_TIMEOUT),
       Effect.map((json): Reading => Result.getOrElse(decodeDecisionsAnswer(json), () => unread)),
       Effect.catchCause(() => Effect.succeed(unread)),
       Effect.flatMap((reading) => completionOf(reading)(entries, subject)),
