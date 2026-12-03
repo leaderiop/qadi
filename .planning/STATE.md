@@ -5,16 +5,16 @@ milestone_name: Effect UI Binding
 current_phase: 118
 current_phase_name: Binding
 status: executing
-stopped_at: Completed QD-118-14-PLAN.md
-last_updated: "2026-12-03T13:26:24.301Z"
+stopped_at: Completed 118-15-PLAN.md
+last_updated: "2026-12-03T17:26:20.320Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 117 complete, transitioned to Phase 118
-state_head: 537bf70b95448a7652eeb795fc35b63d403764ce
+state_head: dc8dbbf36201615ab66735eae950321114f317d5
 progress:
   total_phases: 5
   completed_phases: 3
   total_plans: 35
-  completed_plans: 30
+  completed_plans: 31
   percent: 60
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: QD-118 (Binding) — EXECUTING
-Plan: 14 of 19 complete (118-14 the gates, Can and Cannot); next 118-15
-Status: Ready to execute 118-15
-Last activity: 2026-12-03 — 118-14 complete (Can and Cannot are headless Component.define components that each own one decision query built by decisionEntry, the constructor decision delegates to; their parts hand a view { result, subject, render } with render being gate, Cannot the inverse gate rendering nothing for any allow, obligated or not; Gates.test.ts drives every outcome through the real layer, Gates.tst.ts pins the required arms)
+Plan: 15 of 19 complete (118-15 re-checking decisions, RecheckOnAdoption); next 118-16
+Status: Ready to execute 118-16
+Last activity: 2026-12-03 — 118-15 complete (RecheckOnAdoption, a component the app places once, invalidates QadiDecision by query on the first edge after adoption and only on a hydrated page, known from a marker query the server answers; RecheckDecisions lists QadiDecision in its invalidates; decisionLayer's client role reads the held seed, counts hydrationRechecksTotal and hydrationMismatchesTotal and calls onSeedSuperseded; an app that does not place the component leaves its seeds un-rechecked; owner decision D-13a)
 
 
 ## Performance Metrics
@@ -1022,6 +1022,7 @@ Last activity: 2026-12-03 — 118-14 complete (Can and Cannot are headless Compo
 | Phase QD-118 P12 | 17 min | 3 tasks | 13 files |
 | Phase QD-118 P13 | 25 min | 3 tasks | 11 files |
 | Phase QD-118 P14 | 25 min | 3 tasks | 13 files |
+| Phase QD-118 P15 | 75min | 3 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -1852,6 +1853,8 @@ Last activity: 2026-12-03 — 118-14 complete (Can and Cannot are headless Compo
 - [Phase QD-118]: 118-13: the raw-read scan is the function rawDecisionReadsIn, called by the scan and by [decision-read-budget-self-test]; DECISION_READ_BUDGET unchanged
 - [Phase QD-118]: Cannot's render gives gate arms of nothing for both allowed and obligated, so an obligated allow cannot fall through to denied — gate sends an obligated allow with no obligated arm to the denied arm; Cannot would show its denied content for an allow (T-118-37)
 - [Phase QD-118]: Can and Cannot outcomes are driven through TestHost, the real decisionLayer and a scripted DecisionEvaluator, not Scene or Story steps — A headless Scene's query names type as never and Story.parts reads a headless component's query as Initial, so neither can load the gate's own query without a cast
+- [Phase QD-118]: owner decision D-13a: the startup re-check is RecheckOnAdoption, a root component the app places once, since a layer has no query cache at build; hydrated-only through a marker query the server answers
+- [Phase QD-118]: Re-check counters move after a successful client evaluation only, so a restarted or failed fetch is not counted
 
 ### Pending Todos
 
@@ -1970,8 +1973,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-03T13:26:24.113Z
-Stopped at: Completed QD-118-14-PLAN.md
+Last session: 2026-12-03T17:26:20.122Z
+Stopped at: Completed 118-15-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
