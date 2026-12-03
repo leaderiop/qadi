@@ -228,9 +228,9 @@ pinned the old held-seed rule are amended; the owner approved that on 2026-12-02
 - **Key comparison is `===`.** Rejected: `Mac.timingSafeEqual` (both keys are already the requester's own; it
   protects nothing here).
 - **Policy hash text is `canonicalKey(policy)`.** Rejected: the encoded JSON (needs a Schema encode on the
-  sync path for no gain; `canonicalKey` is already the text the decision cache keys on). If plan 5 finds a
-  `Policy` value `canonicalKey` refuses, stop and surface it: a sync `ref` cannot hold, and a throw is not
-  allowed.
+  sync path for no gain; `canonicalKey` is already the text the decision cache keys on). Research (R3) found
+  `canonicalKey` is not total over `Policy`: it refuses a function literal and a `HasCustom.params` holding a
+  class instance, a function or a cycle. Resolved in the research reconciliations below.
 - **File layout: one module per export family** (`PolicyCatalog.ts`, `SubjectKey.ts`, `ResourceProjection.ts`,
   `ResourceWire.ts`, `AuthSubjectWire.ts`, `ClientDecisionWire.ts`, `DecisionsWire.ts`), each with its own
   `UNTRUSTED_DECODE_BUDGET` row, `_NAMES` entry and AGENTS.md §7a row when it holds a counted token.
@@ -247,6 +247,31 @@ pinned the old held-seed rule are amended; the owner approved that on 2026-12-02
 - **Testing fixtures.** `makeSeededAllow`/`makeSeededDeny` take partial seed fields with defaults (`Withheld`
   disclosure, no key unless given) and return the core classes. Rejected: re-exporting the constructors
   (fixtures exist to supply defaults).
+
+### Research reconciliations (decided autonomously, 2026-12-03, after 116-RESEARCH.md)
+- **An unkeyable policy fails closed at `resolve`, never at `definePolicies`.** `definePolicies` stays total
+  and sync, as the brief's signature (`definePolicies(record)` → `PolicyCatalog`) states; an entry whose
+  `canonicalKey` is refused gets a ref that `resolve` always refuses with `UnknownPolicy`, and a BEH entry and
+  test pin it. Rejected: a throw (forbidden), `definePolicies` returning a `Result` or an `Effect` (changes the
+  locked signature), a second hash text only for the refused cases (two definitions of a policy's identity).
+- **`ResourceWire` gets its own strict pass with a closed refusal union** (`Date`, class instance, function,
+  symbol, bigint, non-finite number, cycle, too deep), and normalises `-0` to `0`, as CWIRE-04 requires.
+  Rejected: reusing `wireHazard`/`toJson` (accepts a valid `Date` as ISO text, keeps `-0`, accepts an
+  instance branded `"Object"`), widening `OpaqueKind` (changes an existing public refusal union for a
+  different boundary).
+- **`AllowDisclosure`, `DenyDisclosure` and the type `SeededDecision` leave `@qadi/react` with the seed records**
+  (7 values and 5 types in all, not only CMOV-02's list): they are the seed records' own field types, and a
+  half-moved family would make react re-export core. Rejected: leaving them in react.
+- **`subjectKey` lives on the seed class type and on `ClientDecisionWire`'s seed arm only**, not in
+  `AllowSeedFields`/`DenySeedFields`, so react's hydration payload format is unchanged.
+- **`subjectKeyOf`'s keyed path carries the typed `CryptoError`** `Mac` gives; the unkeyed SHA-256 path has no
+  typed error (a missing `crypto.subtle` is a defect of the host, as `Digest` treats it).
+- **`awaitingSubject` reads through `currentDecision` and `isSeeded`**, not a raw `AsyncResult` read, and leaves
+  an already-waiting result as the same object, so `DecisionOutcome.test.ts:373-382` stays green unedited. The
+  one assertion that changes is `DecisionOutcome.test.ts:364-368` (owner-approved 2026-12-02). Any other
+  expectation that goes red stops the plan for the owner.
+- **Reserved ids.** The research reserved ADR-QD-228, BEH-QD-878, INV-QD-463 and CCR-QD-509 through
+  `scripts/next-id.mjs`; plans use them first.
 
 </decisions>
 
