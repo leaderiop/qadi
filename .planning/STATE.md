@@ -5,16 +5,16 @@ milestone_name: Effect UI Binding
 current_phase: 118
 current_phase_name: Binding
 status: executing
-stopped_at: Completed QD-118-11-PLAN.md
-last_updated: "2026-12-03T12:41:30.537Z"
+stopped_at: Completed QD-118-12-PLAN.md
+last_updated: "2026-12-03T12:59:45.479Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 117 complete, transitioned to Phase 118
-state_head: 545eb23d3fd57d6b1aa9c1e38674f3584f030ca4
+state_head: 55146386d130e35cb9ba809b9629b41eb026a123
 progress:
   total_phases: 5
   completed_phases: 3
   total_plans: 35
-  completed_plans: 27
+  completed_plans: 28
   percent: 60
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: QD-118 (Binding) — EXECUTING
-Plan: 11 of 19 complete (118-11 The entry constructors); next 118-12
-Status: Ready to execute 118-12
-Last activity: 2026-12-03 — 118-11 complete (decision and decisions, the only two entry constructors: args from reads.qadiSubject alone, restore false, dropPrevious on decision; projectFor and ProjectedResource tie a projection to its policy through core's PolicyRefOf; Asking.tst.ts pins; EUI-07 complete)
+Plan: 12 of 19 complete (118-12 The readers); next 118-13
+Status: Ready to execute 118-13
+Last activity: 2026-12-03 — 118-12 complete (gate, isAllowed, visibleOf and isVisible read through outcomeOf with the subject state's key as the last parameter, an unknown subject reads Pending; gate's table never shows a failure or an obligated allow as a plain allow; a Play test finds no frame with A's allow after SetSubject(B); Reading.tst.ts pins)
 
 
 ## Performance Metrics
@@ -1019,6 +1019,7 @@ Last activity: 2026-12-03 — 118-11 complete (decision and decisions, the only 
 | Phase QD-118 P09 | 17min | 3 tasks | 14 files |
 | Phase QD-118 P10 | 24min | 3 tasks | 17 files |
 | Phase QD-118 P11 | 16 min | 3 tasks | 17 files |
+| Phase QD-118 P12 | 17 min | 3 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -1843,6 +1844,8 @@ Last activity: 2026-12-03 — 118-11 complete (decision and decisions, the only 
 - [Phase QD-118]: The reply is read only through HttpClientResponse.json and decodeDecisionsAnswer, whatever the status; completion is total by construction: a hoisted Match over the reading plus one Effect.ensuring that completes any open entry with Evaluation (Entry.completeUnsafe ignores a second completion)
 - [Phase QD-118]: ProjectedResource<Ref> is the wire object branded ProjectedFor:<policy name> read from PolicyRefOf; an unresolvable ref projects {} (the layer fails it as UnknownPolicy) and a ref naming no policy takes no projection
 - [Phase QD-118]: PolicyRefOf and ProjectedResource are branded through a module-private overload, not Brand.nominal: Brand is invariant in its keys, so a nominal constructor cannot be generic over the name
+- [Phase QD-118]: 118-12: an unknown subject state reads Pending in every reader whatever the result holds (BEH-QD-893), by one module-private read; gate's denied arm receives DeniedOutcome, the closed union of the Denied, Failed and obligated Allowed outcomes it stands in for
+- [Phase QD-118]: 118-12: gate is a hoisted Match.tagsExhaustive of functions of the caller's arms (the foldMatcherCases shape), because Match.value and DecisionOutcome.$match return an unresolved Unify for a generic V
 
 ### Pending Todos
 
@@ -1961,8 +1964,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-03T12:41:30.354Z
-Stopped at: Completed QD-118-11-PLAN.md
+Last session: 2026-12-03T12:59:45.125Z
+Stopped at: Completed QD-118-12-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
