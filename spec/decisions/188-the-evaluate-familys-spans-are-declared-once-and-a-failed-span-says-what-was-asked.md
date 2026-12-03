@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-188                                   |
-> | Revision       | 1.10                                            |
+> | Revision       | 1.11                                            |
 > | Effective Date | 2026-11-23                                     |
 > | Status         | Accepted — extends ADR-QD-051 and ADR-QD-109   |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.10 (2026-11-23): The cost, measured: names exactly what the rewiring added, a call frame on the question annotation and on each port annotation and one object per evaluation, the answer annotation and the denial line unchanged (code review, CCR-QD-467)<br>1.9 (2026-11-23): The cost, measured: states the figures measured at 24ca9e2a, the tree that ships, beside the earlier ones measured at a61a47c4 (code review, CCR-QD-467)<br>1.8 (2026-11-23): The cost, measured: names the commit its figures were measured at, a61a47c4, and that they are re-measured on the tree that ships (code review, CCR-QD-467)<br>1.7 (2026-11-23): Decision 6 and What enforces it: every span-writing function refuses a log event, logAnnotations takes one only, and review keeps a raw span write or an upcast (code review, CCR-QD-467)<br>1.6 (2026-11-23): Decision 6 and What enforces it: denialEvent is a log event the span annotators refuse, held by the compiler (code review, CCR-QD-467)<br>1.5 (2026-11-23): Decision 3 declares the keyless decideSubjectSpan, so every span name of the family is read from the declaration (code review, CCR-QD-467)<br>1.4 (2026-11-23): Decision 8 and Consequences point to What enforces it and The cost, measured, which this document holds (code review, CCR-QD-467)<br>1.3 (2026-11-23): What enforces it: the compiler holds each question whole through annotateAsked's PoseOf (code review, CCR-QD-467)<br>1.2 (2026-11-23): Decision 1 scopes the outcome to a path that ends in a decision or a typed failure; an interrupted or defected evaluation carries no outcome (code review, CCR-QD-467)<br>1.1 (2026-11-23): What enforces it (the compiler, the rule, the tests, review) and the measured cost of the second annotation; related records INV-QD-395, INV-QD-396, BEH-QD-711 to BEH-QD-715 (ARCH-122, CCR-QD-467)<br>1.0 (2026-11-23): Initial release (ARCH-122, CCR-QD-467) |
+> | Change History | 1.11 (2026-12-03): the family gains qadi.decideEach; the span-key literal budget moves from 96 to 99 (CCR-QD-509)<br>1.10 (2026-11-23): The cost, measured: names exactly what the rewiring added, a call frame on the question annotation and on each port annotation and one object per evaluation, the answer annotation and the denial line unchanged (code review, CCR-QD-467)<br>1.9 (2026-11-23): The cost, measured: states the figures measured at 24ca9e2a, the tree that ships, beside the earlier ones measured at a61a47c4 (code review, CCR-QD-467)<br>1.8 (2026-11-23): The cost, measured: names the commit its figures were measured at, a61a47c4, and that they are re-measured on the tree that ships (code review, CCR-QD-467)<br>1.7 (2026-11-23): Decision 6 and What enforces it: every span-writing function refuses a log event, logAnnotations takes one only, and review keeps a raw span write or an upcast (code review, CCR-QD-467)<br>1.6 (2026-11-23): Decision 6 and What enforces it: denialEvent is a log event the span annotators refuse, held by the compiler (code review, CCR-QD-467)<br>1.5 (2026-11-23): Decision 3 declares the keyless decideSubjectSpan, so every span name of the family is read from the declaration (code review, CCR-QD-467)<br>1.4 (2026-11-23): Decision 8 and Consequences point to What enforces it and The cost, measured, which this document holds (code review, CCR-QD-467)<br>1.3 (2026-11-23): What enforces it: the compiler holds each question whole through annotateAsked's PoseOf (code review, CCR-QD-467)<br>1.2 (2026-11-23): Decision 1 scopes the outcome to a path that ends in a decision or a typed failure; an interrupted or defected evaluation carries no outcome (code review, CCR-QD-467)<br>1.1 (2026-11-23): What enforces it (the compiler, the rule, the tests, review) and the measured cost of the second annotation; related records INV-QD-395, INV-QD-396, BEH-QD-711 to BEH-QD-715 (ARCH-122, CCR-QD-467)<br>1.0 (2026-11-23): Initial release (ARCH-122, CCR-QD-467) |
 
 ---
 
@@ -74,6 +74,7 @@ Nothing outside `packages/core/test` reads these keys: not `@qadi/devtools`, `@q
    | `qadi.guardHealthCheck` | `subject_id`, `policy_tag`, `action` when supplied | `healthy`; `error_tag` when unhealthy |
    | `qadi.decideSubjects` | `subject_count`, `policy_tag`, `action` when supplied | none |
    | `qadi.decideSubjectsStream` | `policy_tag`, `action` when supplied | none |
+   | `qadi.decideEach` | `resource_count`, `policy_tag`, `action` when supplied | none |
    | denial event, a log on `qadi.evaluate` | `policy_tag`, `subject_id` | `reason` |
 
    Every field is a string, a number or a boolean. The outcome is closed over the decision's
@@ -209,3 +210,12 @@ follows), BEH-QD-227 and INV-QD-044.
 Added in revision 1.1: [INV-QD-395](../invariants.md#inv-qd-395-a-span-of-the-evaluate-family-carries-its-question-on-every-path-that-reaches-its-work),
 [INV-QD-396](../invariants.md#inv-qd-396-one-fact-has-one-key-across-the-evaluate-family) and BEH-QD-711 to BEH-QD-715
 ([30 — Port Calls](../behaviors/30-port-calls.md)).
+
+Amended 2026-12-03: the family gains `qadi.decideEach`, declared as `decideEachSpan` beside
+`decideSubjectsSpan` and written by `decideEach` ([BEH-QD-885](../behaviors/07-enforcement.md#beh-qd-885-one-policy-over-many-resources-keeps-each-rows-own-result)).
+Its question is the batch's, one row of the table above: the count of resources under
+`qadi.resource_count`, declared once in `EvaluationSpan.ts` like every other key, the policy's tag
+and the action when there is one, annotated before the first resource runs. It answers nothing of
+its own, because each resource's decision is its own `qadi.evaluate` span. The tracer-facing golden
+gained a block for it, so `SPAN_KEY_LITERAL_BUDGET`'s row for `EvaluationSpan.contract.test.ts` moved
+from 96 to 99, with AGENTS.md section 6's table.
