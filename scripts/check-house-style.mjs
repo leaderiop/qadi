@@ -627,8 +627,8 @@ const ANY_TYPE = /\bany\b/g;
  * §4's default is `Data.TaggedError`; `Schema.TaggedError` is the measured,
  * named exception — an error earns it when it is part of a codec (a
  * `SinkRecord` `SinkCodec.ts` must decode/encode structurally, or an
- * `@qadi/http` response body `httpApiStatus` annotates), not merely because
- * it happens to leave the process. Every member lives in
+ * `@qadi/http` response body `httpApiStatus` annotates, a decisions answer
+ * row included), not merely because it happens to leave the process. Every member lives in
  * `packages/core/src/Errors.ts` — see that file's own header doc comment and
  * AGENTS.md §4's table for which crosses which boundary. Same discipline
  * `SWITCH_BUDGET`/`HAS_CUSTOM_BUDGET`/`UNTRACED_BUDGET`/`ANY_BUDGET` enforce
@@ -641,7 +641,7 @@ const ANY_TYPE = /\bany\b/g;
  * @type {Readonly<Record<string, number>>}
  */
 const SCHEMA_ERROR_BUDGET = {
-  "packages/core/src/Errors.ts": 12,
+  "packages/core/src/Errors.ts": 13,
 };
 
 const SCHEMA_TAGGED_ERROR = /\bextends\s+Schema\.TaggedError\b/;

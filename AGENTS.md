@@ -166,7 +166,7 @@ export class CircularRoleInheritance extends Data.TaggedError("CircularRoleInher
 }> {}
 ```
 
-**Twelve measured, budgeted exceptions** (ADR-QD-060, narrowed by ADR-QD-072) —
+**Thirteen measured, budgeted exceptions** (ADR-QD-060, narrowed by ADR-QD-072) —
 the same discipline §5's `UNTRACED_BUDGET` and §5a's `SWITCH_BUDGET` apply to
 their own exceptions: an error is `Schema.TaggedError` instead when it is
 *part of the codec*, not merely "an error that happens to leave the process."
@@ -176,12 +176,16 @@ Nine cross a process boundary as an element of a `SinkRecord`
 the same shape living beside it. `AccessDenied` and `UndischargedObligation`
 don't cross that wire but do cross a second, independent trust boundary —
 `@qadi/http`'s response body — and the class is the schema `httpApiStatus`
-annotates there, for the same reason. The twelfth, `AccessDeniedPublic`, is
-`AccessDenied`'s own no-trace projection: not a member of `EnforcementError`
-and never raised by evaluation, but a `Schema.TaggedError` for the identical
-reason `AccessDenied` is — it is the schema `httpApiStatus` annotates
+annotates there, for the same reason. `AccessDeniedPublic`, the twelfth by
+order, is `AccessDenied`'s own no-trace projection: not a member of
+`EnforcementError` and never raised by evaluation, but a `Schema.TaggedError` for
+the identical reason `AccessDenied` is — it is the schema `httpApiStatus` annotates
 (`AccessDeniedRefused` in `QadiHttpError.ts`) at the same response-body
-boundary, so the class staying the schema applies to it too.
+boundary, so the class staying the schema applies to it too. The thirteenth,
+`DecisionUnavailable`, is a row of a decisions answer (`DecisionsWire.ts`): it
+crosses the same response body inside that answer, is no member of
+`EvaluationError` or `QadiError`, has no `ERROR_CODES` row, and carries only its
+`reason`.
 
 | Class | Crosses |
 | ----- | ------- |
@@ -197,6 +201,7 @@ boundary, so the class staying the schema applies to it too.
 | `AccessDenied` | `@qadi/http` response body (ADR-QD-072) |
 | `UndischargedObligation` | `@qadi/http` response body (ADR-QD-072) |
 | `AccessDeniedPublic` | `@qadi/http` response body — `AccessDenied` redacted to drop `trace` |
+| `DecisionUnavailable` | `@qadi/http` response body, a decisions answer row (ADR-QD-228) |
 
 ```ts
 export class MissingResource extends Schema.TaggedError<MissingResource>()("MissingResource", {

@@ -146,6 +146,16 @@ export {
   decodeDecision,
   encodeDecision,
 } from "./DecisionWire.ts";
+export {
+  DECISIONS_MAX_ROWS,
+  DECISIONS_ROUTE_PATH,
+  DecisionsAnswer,
+  DecisionsRefusal,
+  DecisionsRequest,
+  answerDecisions,
+  decodeDecisionsAnswer,
+} from "./DecisionsWire.ts";
+export type { AnswerDecisionsOptions } from "./DecisionsWire.ts";
 export { reportEncodeRefusal } from "./EncodeRefusalReport.ts";
 export {
   AccessDenied,
@@ -154,6 +164,7 @@ export {
   CircularRoleInheritance,
   CustomPredicateError,
   DecisionHistoryUnavailable,
+  DecisionUnavailable,
   DuplicateRoleDefinition,
   ENFORCEMENT_DENIAL_TAGS,
   ENFORCEMENT_ERROR_CLASSES,
