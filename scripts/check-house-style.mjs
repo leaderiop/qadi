@@ -332,6 +332,19 @@ const RULES = [
     under: "packages/",
   },
   {
+    id: "effect-ui-no-run-sync",
+    // A component's work runs on the host's fiber, never synchronously on a fresh one, so
+    // `runSync` (`Effect.runSync`, `Runtime.runSync`, an import of the name) is refused in
+    // the binding's source. `under` scopes it; a token is enough, so it is a line rule and
+    // not part of `effect-ui-imports`' syntax-tree reading.
+    re: /\brunSync\b/,
+    message:
+      "@qadi/effect-ui never runs an Effect synchronously: a component's work runs on the host's fiber (BEH-QD-889, AGENTS.md section 13a).",
+    raw: true,
+    skipLineComments: true,
+    under: "packages/effect-ui/src/",
+  },
+  {
     id: "no-refusal-annotation-outside-core",
     // A refused record's path and annotations are read once, in
     // `packages/core/src/JsonRefusal.ts` (`encodeRefusalPath`,
@@ -3833,6 +3846,27 @@ if (spanKeyRule) {
   }
 }
 
+// `effect-ui-no-run-sync` plants, read the way the `no-node-builtin-import` ones are.
+{
+  const rule = RULES.find((candidate) => candidate.id === "effect-ui-no-run-sync");
+  const plants = [
+    { raw: "Effect.runSync(program);", hit: true },
+    { raw: "const value = Runtime.runSync(runtime)(program);", hit: true },
+    { raw: 'import { runSync } from "effect/Effect";', hit: true },
+    { raw: "Effect.runPromise(program);", hit: false },
+    { raw: "// runSync is refused here", hit: false },
+  ];
+  for (const { raw, hit } of plants) {
+    const refused = rule !== undefined && !isCommentOnlyLine(raw) && rule.re.test(raw);
+    if (refused !== hit) {
+      failures += 1;
+      console.error(
+        `scripts/check-house-style.mjs  [effect-ui-no-run-sync-self-test] a planted ${hit ? "violation was not refused" : "clean line was refused"}: ${raw}`,
+      );
+    }
+  }
+}
+
 // An exemption is a path, and a path outlives the file it named: renaming or
 // deleting the exempted module leaves a dead entry that silently ungates
 // whatever takes its place (an orphan `settled.ts` entry sat here for exactly
@@ -4190,10 +4224,36 @@ const listEffectUiFiles = (dir) => {
     return /\.tsx?$/.test(entry) ? [full] : [];
   });
 };
+const EFFECT_UI_PLANT_SRC = "packages/effect-ui/src/P.ts";
 const effectUiImportPlants = [
-  { what: "`effect/ui/html` import in effect-ui src", rel: "packages/effect-ui/src/P.ts", text: 'import { Html } from "effect/ui/html";\n', refused: true },
-  { what: "`effect/ui` import in effect-ui src", rel: "packages/effect-ui/src/P.ts", text: 'import { Query } from "effect/ui";\n', refused: false },
-  { what: "`effect/ui` import in core src", rel: "packages/core/src/P.ts", text: 'import { Query } from "effect/ui";\n', refused: true },
+  { what: "`effect/ui/html` import in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'import { Html } from "effect/ui/html";\n', refused: true },
+  { what: "`effect/ui/html/testing` import in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'import { Ssr } from "effect/ui/html/testing";\n', refused: true },
+  { what: "`effect/ui/kit` export-from in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'export { Button } from "effect/ui/kit";\n', refused: true },
+  { what: "type-only `effect/ui/internal` import in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'import type { X } from "effect/ui/internal/x";\n', refused: true },
+  { what: "`effect/ui/Query` deep import in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'import * as Query from "effect/ui/Query";\n', refused: true },
+  { what: "dynamic import of a name in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: "const m = import(name);\n", refused: true },
+  { what: "`from` and a refused specifier on two lines in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'import { Query } from\n  "effect/ui/html";\n', refused: true },
+  { what: "`await import(` with a refused specifier on the next line in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'const m = await import(\n  "effect/ui/kit",\n);\n', refused: true },
+  { what: "`import(…)` type of `effect/ui/Query` in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'type Q = import("effect/ui/Query").Query;\n', refused: true },
+  { what: "`require` of `effect/ui/kit` in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'const m = require("effect/ui/kit");\n', refused: true },
+  { what: "`/// <reference types>` of `effect/ui/html` in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: '/// <reference types="effect/ui/html" />\nexport const none = 1;\n', refused: true },
+  { what: "`effect/ui/html` import in an effect-ui test outside test/hydration", rel: "packages/effect-ui/test/Gate.test.ts", text: 'import { Html } from "effect/ui/html";\n', refused: true },
+  { what: "`effect/ui/html/testing` import in an effect-ui test outside test/hydration", rel: "packages/effect-ui/test/Other.test.ts", text: 'import { Ssr } from "effect/ui/html/testing";\n', refused: true },
+  { what: "`effect/ui` import in core src", rel: "packages/core/src/P.ts", text: 'import type { Query } from "effect/ui";\n', refused: true },
+  { what: "`effect/ui` import in http src", rel: "packages/http/src/P.ts", text: 'import type { Query } from "effect/ui";\n', refused: true },
+  { what: "`effect/ui` import in react src", rel: "packages/react/src/P.tsx", text: 'import type { Query } from "effect/ui";\n', refused: true },
+  { what: "`effect/ui` import in testing src", rel: "packages/testing/src/P.ts", text: 'import type { Query } from "effect/ui";\n', refused: true },
+  { what: "`effect/ui`, `effect/ui/testing`, `effect/Effect` and `effect/http/HttpClient` in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'import { Query, Command, Component, UiAtom } from "effect/ui";\nimport { TestQuery } from "effect/ui/testing";\nimport * as Effect from "effect/Effect";\nimport * as HttpClient from "effect/http/HttpClient";\n', refused: false },
+  { what: "`effect/ui` import in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'import { Query } from "effect/ui";\n', refused: false },
+  { what: "`effect/ui/testing` import in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'import { TestQuery } from "effect/ui/testing";\n', refused: false },
+  { what: "`effect/Effect` import in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'import * as Effect from "effect/Effect";\n', refused: false },
+  { what: "`effect/http/HttpClient` import in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'import * as HttpClient from "effect/http/HttpClient";\n', refused: false },
+  { what: "`@qadi/core` import in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'import { outcomeOf } from "@qadi/core";\n', refused: false },
+  { what: "`effect/ui/html/testing` import in effect-ui test/hydration", rel: "packages/effect-ui/test/hydration/Adopt.test.ts", text: 'import { Ssr } from "effect/ui/html/testing";\n', refused: false },
+  { what: "`effect/ui` import in effect-ui test", rel: "packages/effect-ui/test/Gate.test.ts", text: 'import { Query } from "effect/ui";\n', refused: false },
+  { what: "`effect/Effect` import in core src", rel: "packages/core/src/P.ts", text: 'import * as Effect from "effect/Effect";\n', refused: false },
+  { what: "`effect/uikit`, a different module not under `effect/ui`, in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'import { x } from "effect/uikit";\n', refused: false },
+  { what: "a comment and a string that name `effect/ui/html` in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: '// import { Html } from "effect/ui/html";\nexport const word = "effect/ui/html";\n', refused: false },
 ];
 {
   const scratch = mkdtempSync(join(tmpdir(), "effect-ui-imports-"));
