@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-35                                    |
-> | Revision       | 1.11                                            |
+> | Revision       | 1.12                                            |
 > | Effective Date | 2026-12-03                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.11 (2026-12-03): the Prototype outcomes table records the headless invocation prototype: parts read their own queries and reads<br>1.10 (2026-12-03): the Prototype outcomes table records the hydrate-decode strictness prototype: undecodable entries are skipped, a malformed tuple ignores the whole ~query<br>1.9 (2026-12-03): the Prototype outcomes table records the Redacted prototype: a reader of a Redacted shared value is not deferred<br>1.8 (2026-12-03): BEH-QD-895 states the re-check mechanism the late-gate prototype chose<br>1.7 (2026-12-03): the Prototype outcomes table records the late-mounted gate prototype: a public edge after adoption, by-query invalidation reaches a late watcher, the entry reads a waiting seed<br>1.6 (2026-12-03): the Prototype outcomes table records the queryMany switch prototype: as read, restore false accepted<br>1.5 (2026-12-03): row one of the Prototype outcomes table records the resolver-window prototype: 152 fetches in one render pass, two batches of 100 and 52, branch yes<br>1.4 (2026-12-03): BEH-QD-889's pinned-by text names the one named-import exemption of the namespace-import rule and its self-test plants<br>1.3 (2026-12-03): BEH-QD-889 and BEH-QD-890 name the scaffold's tests: surface.test.ts, Subject.test.ts and the package-install consumer (CCR-QD-511)<br>1.2 (2026-12-03): BEH-QD-889 names the house-style rules that pin it (CCR-QD-511)<br>1.1 (2026-12-03): ADR-QD-230 and ADR-QD-231 linked; the Pending rule's prototype row leads with a word (CCR-QD-511)<br>1.0 (2026-12-03): the Effect UI binding specified before it is built (ADR-QD-230, ADR-QD-231, CCR-QD-511) |
+> | Change History | 1.12 (2026-12-03): BEH-QD-890: the subject as built, its tests and type pins (CCR-QD-511)<br>1.11 (2026-12-03): the Prototype outcomes table records the headless invocation prototype: parts read their own queries and reads<br>1.10 (2026-12-03): the Prototype outcomes table records the hydrate-decode strictness prototype: undecodable entries are skipped, a malformed tuple ignores the whole ~query<br>1.9 (2026-12-03): the Prototype outcomes table records the Redacted prototype: a reader of a Redacted shared value is not deferred<br>1.8 (2026-12-03): BEH-QD-895 states the re-check mechanism the late-gate prototype chose<br>1.7 (2026-12-03): the Prototype outcomes table records the late-mounted gate prototype: a public edge after adoption, by-query invalidation reaches a late watcher, the entry reads a waiting seed<br>1.6 (2026-12-03): the Prototype outcomes table records the queryMany switch prototype: as read, restore false accepted<br>1.5 (2026-12-03): row one of the Prototype outcomes table records the resolver-window prototype: 152 fetches in one render pass, two batches of 100 and 52, branch yes<br>1.4 (2026-12-03): BEH-QD-889's pinned-by text names the one named-import exemption of the namespace-import rule and its self-test plants<br>1.3 (2026-12-03): BEH-QD-889 and BEH-QD-890 name the scaffold's tests: surface.test.ts, Subject.test.ts and the package-install consumer (CCR-QD-511)<br>1.2 (2026-12-03): BEH-QD-889 names the house-style rules that pin it (CCR-QD-511)<br>1.1 (2026-12-03): ADR-QD-230 and ADR-QD-231 linked; the Pending rule's prototype row leads with a word (CCR-QD-511)<br>1.0 (2026-12-03): the Effect UI binding specified before it is built (ADR-QD-230, ADR-QD-231, CCR-QD-511) |
 
 _Previous: [34 — Remote Ports](./34-remote-ports.md)_
 
@@ -98,7 +98,7 @@ calls `Schema.is` on `undefined`, and by the `named-barrel` rule, which lists `p
 
 ```ts
 export type SubjectState =
-  | { readonly key: SubjectKey; readonly subject: Option.Option<Redacted.Redacted<AuthSubject>> }
+  | { readonly key: SubjectKey; readonly subject: Option.Option<Redacted.Redacted<AuthSubjectWire>> }
   | undefined;
 
 export const SubjectState: Schema.Codec<SubjectState, …>;       // UndefinedOr(Struct({ key, subject: Option(Redacted(AuthSubjectWire)) }))
@@ -129,8 +129,22 @@ REQUIREMENT: `subjectInitialValue(state)` MUST return the pair an application ha
              built from core's types only.
 ```
 
-The schema `SubjectState` is pinned by `packages/effect-ui/test/Subject.test.ts`: it accepts `undefined` (the subject
-not yet known) and refuses a key that is not a `SubjectKey`.
+The subject is pinned by `packages/effect-ui/test/Subject.test.ts` (titles): `SubjectState` accepts `undefined` (the
+subject not yet known) and refuses a key that is not a `SubjectKey`; a component reading `qadiReads` renders the key
+`subjectInitialValue` seeded; `SetSubject` switches every reader to the new key; the message log shows `SetSubject`'s
+subject redacted, never an attribute; the logged-out subject is `anonymous` with its own key, a known state; a subject
+state of `undefined` reads as `undefined`, not yet known; and setting the state already held changes no key. The
+types are pinned by `packages/effect-ui/test/Subject.tst.ts`: `QadiSubject` has no `set` (its twin, a shared writable
+atom, has one), `SetSubject.make` refuses a subject that is not redacted (stated through its parameter type, with two
+positive twins), and `subjectState`'s return type is `SubjectState` without its `undefined` member.
+`packages/testing/test/SeededFixtures.test.ts` pins `subjectState`'s defaults: `nobody`, redacted, under a fixed key.
+
+**As built.** The writable atom is a module-private, kept-alive `Atom.make<SubjectState>(undefined)`; `QadiSubject` is
+`UiAtom.share` of a read-only projection of it, named `qadi/Subject`, with the locked schema (the Redacted prototype
+found no reason to deviate). `SetSubject` is a `Command.Service` named `qadi/SetSubject` whose layer,
+`setSubjectLayer`, captures the `AtomRegistry` at build and writes the private atom; with `currentSubjectState`, the
+registry's present state, it is package-private and out of the barrel. `subjectState` is a fixture, so its key is a
+fixed digest and not computed from its subject: a test that needs the two to agree passes `subjectKeyOf`'s result.
 
 ## BEH-QD-891: A decision is one query served by one layer, and an allow it answers is a seed
 
