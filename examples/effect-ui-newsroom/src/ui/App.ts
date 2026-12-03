@@ -17,7 +17,9 @@ import * as Schema from "effect/Schema";
 import { Head, Router, UiSchema } from "effect/ui";
 import * as EffectHtml from "effect/ui/html";
 import { RecheckOnAdoption } from "@qadi/effect-ui";
+import { listing } from "../domain/listing.ts";
 import { ArticlePage } from "./Article.ts";
+import { DeskPage } from "./Desk.ts";
 import { routes } from "./routes.ts";
 import { Toolbar } from "./Toolbar.ts";
 
@@ -65,7 +67,7 @@ export const App = EffectHtml.Html.component({
         .children(
           // Keyed by the printed path, so a new path mounts a fresh page and never reuses the old one's state.
           routes.match(route, {
-            Desk: () => h.el("h1").children("The desk"),
+            Desk: () => DeskPage(h, { props: { rows: listing } }),
             Article: (article) => ArticlePage(h, { key: routes.printPath(article), props: { id: article.params.id } }),
             NotFound: () =>
               h
