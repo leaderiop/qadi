@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-35                                    |
-> | Revision       | 1.0                                            |
+> | Revision       | 1.1                                            |
 > | Effective Date | 2026-12-03                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.0 (2026-12-03): the Effect UI binding specified before it is built (ADR-QD-230, ADR-QD-231, CCR-QD-511) |
+> | Change History | 1.1 (2026-12-03): ADR-QD-230 and ADR-QD-231 linked; the Pending rule's prototype row leads with a word (CCR-QD-511)<br>1.0 (2026-12-03): the Effect UI binding specified before it is built (ADR-QD-230, ADR-QD-231, CCR-QD-511) |
 
 _Previous: [34 — Remote Ports](./34-remote-ports.md)_
 
@@ -19,9 +19,9 @@ _Previous: [34 — Remote Ports](./34-remote-ports.md)_
 `@qadi/effect-ui` binds Qadi to Effect UI (`effect/ui`, shipped in `effect@4.2.0`), an Elm-architecture host with no
 guard concept: a decision there is data a component fetches. The binding asks for decisions as Effect UI queries,
 serves them from one layer that evaluates remotely through `@qadi/http`'s `decisionsRoute` by default, and reads every
-result through `@qadi/core`'s `outcomeOf` (ADR-QD-230).
+result through `@qadi/core`'s `outcomeOf` ([ADR-QD-230](../decisions/230-the-effect-ui-binding-asks-for-decisions-as-queries.md)).
 A query is keyed by a policy reference, never a policy tree
-(ADR-QD-231).
+([ADR-QD-231](../decisions/231-an-effect-ui-decision-is-keyed-by-a-policy-reference.md)).
 
 **A decisions allow is presentation, never enforcement.** What a component shows because a decision allowed it is a
 convenience for the person looking at the page. Enforcement stays `addGuardedRoute` and `guardApi`, which re-evaluate on
@@ -34,7 +34,7 @@ before it exists; a listing becomes a compiled `typescript` example in the docum
 
 ## BEH-QD-889: The package and what it imports
 
-> **Decision:** ADR-QD-230
+> **Decision:** [ADR-QD-230](../decisions/230-the-effect-ui-binding-asks-for-decisions-as-queries.md)
 
 ```ts
 // packages/effect-ui/package.json (the facts the gates read)
@@ -75,7 +75,7 @@ way round it. It is the house-style rule `effect-ui-imports`, with a planted sel
 
 ## BEH-QD-890: The subject is one shared, read-only state, written only by `SetSubject`
 
-> **Decision:** ADR-QD-230
+> **Decision:** [ADR-QD-230](../decisions/230-the-effect-ui-binding-asks-for-decisions-as-queries.md)
 
 ```ts
 export type SubjectState =
@@ -112,7 +112,7 @@ REQUIREMENT: `subjectInitialValue(state)` MUST return the pair an application ha
 
 ## BEH-QD-891: A decision is one query served by one layer, and an allow it answers is a seed
 
-> **Decision:** ADR-QD-230, ADR-QD-231
+> **Decision:** [ADR-QD-230](../decisions/230-the-effect-ui-binding-asks-for-decisions-as-queries.md), [ADR-QD-231](../decisions/231-an-effect-ui-decision-is-keyed-by-a-policy-reference.md)
 > **Invariant:** [INV-QD-464](../invariants.md#inv-qd-464-the-server-role-never-ships-a-failed-decision), [INV-QD-463](../invariants.md#inv-qd-463-a-waiting-seed-is-a-decision-only-for-the-subject-key-it-was-decided-for)
 
 ```ts
@@ -189,7 +189,7 @@ REQUIREMENT: A client-role re-check that changes the verdict a seed held MUST ca
 
 ## BEH-QD-892: A decision is asked through `decision` and `decisions`, and nothing else
 
-> **Decision:** ADR-QD-230, ADR-QD-231
+> **Decision:** [ADR-QD-230](../decisions/230-the-effect-ui-binding-asks-for-decisions-as-queries.md), [ADR-QD-231](../decisions/231-an-effect-ui-decision-is-keyed-by-a-policy-reference.md)
 
 ```ts
 declare const ProjectedResourceBrand: unique symbol;
@@ -237,7 +237,7 @@ REQUIREMENT: A projection MUST be branded by the policy name of the reference it
 
 ## BEH-QD-893: Every reader reads through `outcomeOf` with the current subject key
 
-> **Decision:** ADR-QD-230
+> **Decision:** [ADR-QD-230](../decisions/230-the-effect-ui-binding-asks-for-decisions-as-queries.md)
 > **Invariant:** [INV-QD-463](../invariants.md#inv-qd-463-a-waiting-seed-is-a-decision-only-for-the-subject-key-it-was-decided-for), [INV-QD-094](../invariants.md#inv-qd-094-a-decision-being-re-checked-or-that-failed-never-reads-as-a-verdict)
 
 ```ts
@@ -285,7 +285,7 @@ REQUIREMENT: `decisionAt` MUST recompute the row's arguments from the subject st
 
 ## BEH-QD-894: `Can` and `Cannot` are headless and each own one query
 
-> **Decision:** ADR-QD-230
+> **Decision:** [ADR-QD-230](../decisions/230-the-effect-ui-binding-asks-for-decisions-as-queries.md)
 
 ```ts
 export const Can: HeadlessComponent<{ policy: PolicyRefWire; resource?: ProjectedResource }, CanView>;
@@ -306,7 +306,7 @@ REQUIREMENT: `Can`'s `render` MUST require `allowed`. `Cannot`'s `render` MUST r
 
 ## BEH-QD-895: A decision is re-checked when it may have changed
 
-> **Decision:** ADR-QD-230
+> **Decision:** [ADR-QD-230](../decisions/230-the-effect-ui-binding-asks-for-decisions-as-queries.md)
 
 ```ts
 export const RecheckDecisions: Command.Service<…>;               // "qadi/RecheckDecisions": no arguments, invalidates [QadiDecision]
@@ -329,7 +329,7 @@ REQUIREMENT: On the client every hydrated seed MUST be re-checked on its first w
 
 ## BEH-QD-896: Page state is read once, whole or not at all
 
-> **Decision:** ADR-QD-230
+> **Decision:** [ADR-QD-230](../decisions/230-the-effect-ui-binding-asks-for-decisions-as-queries.md)
 > **Invariant:** [INV-QD-465](../invariants.md#inv-qd-465-page-state-is-adopted-whole-or-not-at-all), [INV-QD-464](../invariants.md#inv-qd-464-the-server-role-never-ships-a-failed-decision), [INV-QD-305](../invariants.md)
 
 ```ts
@@ -370,7 +370,7 @@ REQUIREMENT: A `Fresh` reading MUST move the page-state refusal metric by one fo
 
 ## BEH-QD-897: Nothing secret is in page state
 
-> **Decision:** ADR-QD-230
+> **Decision:** [ADR-QD-230](../decisions/230-the-effect-ui-binding-asks-for-decisions-as-queries.md)
 > **Invariant:** [INV-QD-464](../invariants.md#inv-qd-464-the-server-role-never-ships-a-failed-decision)
 
 ```
@@ -399,7 +399,7 @@ prototype file is then deleted. The table is filled in as each prototype runs.
 | Prototype | Question | Branches | Observed | Evidence | Branch taken | Date |
 | --------- | -------- | -------- | -------- | -------- | ------------ | ---- |
 | One resolver window per page | When a page mounts N `queryMany` keys and single entries in one render pass, do all their fetchers' requests reach one grouped resolver built with a 5 millisecond window and a batch size of 100? | Yes: `decisions` relies on request batching and a 200-row table issues two requests. No, because fetches start in separate ticks inside 5 ms: record the spread and, if a window of at most 10 ms holds them, take it and amend the number. No, because the cache serialises fetches: stop and ask the owner | — | — | — | — |
-| `decisionAt`'s Pending rule for `queryMany` | After a subject switch, what do `KeyedResults.get(args)` and each entry's result show for the new keys and for the old ones, and is `restore: false` accepted on a `queryMany` entry? | As read: `None` and `Initial` read `Pending`, anything else through `outcomeOf`. An old key's result survives under a new key: also read an entry whose arguments' subject differs from the current key as `Pending`. `restore: false` refused on `queryMany`: keep `queryMany` and prove no snapshot holds a decision some other way, as a recorded deviation | — | — | — | — |
+| The Pending rule of `decisionAt` for `queryMany` | After a subject switch, what do `KeyedResults.get(args)` and each entry's result show for the new keys and for the old ones, and is `restore: false` accepted on a `queryMany` entry? | As read: `None` and `Initial` read `Pending`, anything else through `outcomeOf`. An old key's result survives under a new key: also read an entry whose arguments' subject differs from the current key as `Pending`. `restore: false` refused on `queryMany`: keep `queryMany` and prove no snapshot holds a decision some other way, as a recorded deviation | — | — | — | — |
 | The late-mounted gate against the startup re-check | On a hydrated client, what public edge marks adoption, does invalidating the query once after adoption flag every hydrated decision entry so one first watched later refetches, and does the entry read the seed with `waiting` while that refetch runs? | A public edge exists and invalidation holds: the client role invalidates once on that edge. Invalidation fails for late watchers: the client role also invalidates an entry on its first watch. The entry reads `Initial` instead of a waiting seed: accepted, the frame reads `Pending`. No public adoption edge: stop and ask the owner | — | — | — | — |
 | A `Redacted` in a Model against server-render adoption | Is a component that only reads a shared value whose schema holds `Schema.Redacted` deferred (built fresh on the client) the way a component whose own model or query schemas hold one is? | Readers are not deferred: `QadiSubject` keeps the redacted subject. Readers are deferred: the shared value becomes the key only, and the whole subject moves to a non-shared service read by `localEvaluation` alone, recorded as a deviation | — | — | — | — |
 | Effect's hydrate-decode strictness | When the dehydrated query map holds an entry for another query that does not decode, or an instance path whose state does not decode, does the client skip it or throw? | Skips: `readPageState` validates the structural envelope and the binding's entries only. Throws or defects: it also refuses a payload whose other query tuples are not the dehydrated tuple shape | — | — | — | — |

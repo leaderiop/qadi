@@ -65,3 +65,11 @@ cost for a substantial reduction in bespoke machinery.
 >   Source cannot import both spellings, so earlier release candidates are no longer supported.
 > - ADRs 014, 035, 036 and 072 still name the old `effect/unstable/*` paths; they record what was true
 >   when they were written.
+
+## Amendment (2026-12-03, ADR-QD-230, CCR-QD-511)
+
+A new package, `@qadi/effect-ui`, builds on `effect/ui`, which ships in `effect@4.2.0` and is `@stability unstable`. The
+package peers a tilde range (the `peerUi` catalog entry) rather than the caret range the other packages use, and
+`packages/effect-ui/test/v4-ui-smoke.test.ts` pins every `effect/ui` behaviour the binding relies on, so a drift in the
+unstable API surfaces in one file, as `packages/core/test/v4-api-smoke.test.ts` does for the rest
+([ADR-QD-230](./230-the-effect-ui-binding-asks-for-decisions-as-queries.md)). Every other word stands.
