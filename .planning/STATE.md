@@ -5,16 +5,16 @@ milestone_name: Effect UI Binding
 current_phase: 116
 current_phase_name: Core
 status: executing
-stopped_at: Completed QD-116-01-PLAN.md
-last_updated: "2026-12-03T01:31:11.922Z"
+stopped_at: Completed QD-116-02-PLAN.md
+last_updated: "2026-12-03T01:52:11.098Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase QD-116 execution started
-state_head: a1f6a4f57fb99dc3e039563bd833ab975f63fdfd
+state_head: de6cdc3421c7427ab2ff98dba61b22fe7fb1251c
 progress:
   total_phases: 5
   completed_phases: 1
   total_plans: 13
-  completed_plans: 3
+  completed_plans: 4
   percent: 20
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: QD-116 (Core) — EXECUTING
-Plan: 2 of 11
+Plan: 3 of 11
 Status: Executing Phase QD-116
 Last activity: 2026-12-03 — Phase QD-116 execution started
 
@@ -993,6 +993,7 @@ Last activity: 2026-12-03 — Phase QD-116 execution started
 | Phase QD-115 P01 | 12 min | 3 tasks | 5 files |
 | Phase 115 P02 | 33min | 2 tasks | 0 files |
 | Phase QD-116 P01 | 20 min | 3 tasks | 36 files |
+| Phase QD-116 P02 | 20 min | 3 tasks | 47 files |
 
 ## Accumulated Context
 
@@ -1781,6 +1782,7 @@ Last activity: 2026-12-03 — Phase QD-116 execution started
 - [Phase QD-115]: Effect 4.2.0 enters through a --no-save lockfile move; dev catalog stays latest, peer stays ^4.0.0, new peerUi tilde catalog (~4.2.0) for effect/ui (unstable); CCR-QD-508
 - [Phase 115]: 115: the full gate's two hour-long runs are started by the orchestrator with run_in_background (a subagent cannot wait on them); a failure goes to a fresh executor — Subagents cannot reliably wait on a 30-60 minute background command; the orchestrator is re-invoked on exit
 - [Phase QD-116]: The sink outcome type is EvaluationOutcome and SinkCodec private projection is outcomeWireOf (ADR-QD-228, CCR-QD-509)
+- [Phase QD-116]: Seed records move to core: SeedEntry, seedEntryOf, seededDecisionOf, seedEntryAgrees(entry, policyTag?) are public; the verdict table stays module-private (ADR-QD-228, BEH-QD-878)
 
 ### Pending Todos
 
@@ -1895,8 +1897,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-03T01:31:07.499Z
-Stopped at: Completed QD-116-01-PLAN.md
+Last session: 2026-12-03T01:52:10.863Z
+Stopped at: Completed QD-116-02-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
