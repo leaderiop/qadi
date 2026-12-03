@@ -620,6 +620,7 @@ export {
   describeDecodeRefusal,
 } from "./SinkWire.ts";
 export type { DecodeRefusalAnnotations, SinkRecordTag, WireVersion } from "./SinkWire.ts";
+export { SubjectKey } from "./SubjectKey.ts";
 export {
   FilteredSubjectOutcome,
   SubjectOutcome,

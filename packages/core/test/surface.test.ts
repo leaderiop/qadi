@@ -124,6 +124,7 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "StoredRecord",
   "StoredRecordJson",
   "SubjectIdSchema",
+  "SubjectKey",
   "SubjectOutcome",
   "TraceSchema",
   "UndischargedObligation",

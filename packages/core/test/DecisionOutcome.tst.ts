@@ -17,6 +17,7 @@ import type { DecisionOutcome, DecisionResult } from "../src/DecisionOutcome.ts"
 import { currentDecision, outcomeOf } from "../src/DecisionOutcome.ts";
 import type { EvaluationError } from "../src/Errors.ts";
 import type { ClientDecision, SeededAllow, SeededDeny } from "../src/SeededDecision.ts";
+import type { SubjectKey } from "../src/SubjectKey.ts";
 
 type Case<Tag extends DecisionOutcome["_tag"]> = Extract<DecisionOutcome, { readonly _tag: Tag }>;
 
@@ -48,7 +49,9 @@ test("a decision atom holds a ClientDecision, read through outcomeOf or currentD
 });
 
 test("the generic carries the error: a result of Error reads as an outcome of Error", () => {
-  expect(outcomeOf<Error>).type.toBe<(result: DecisionResult<Error>) => DecisionOutcome<Error>>();
+  expect(outcomeOf<Error>).type.toBe<
+    (result: DecisionResult<Error>, current?: SubjectKey) => DecisionOutcome<Error>
+  >();
   expect<Extract<DecisionOutcome<Error>, { readonly _tag: "Failed" }>["cause"]>().type.toBe<
     Cause.Cause<Error>
   >();

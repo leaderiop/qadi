@@ -6,7 +6,18 @@
  * is open and mark the result so `outcomeOf` reads it as a re-check
  * (ADR-QD-218). `outcomeOf` is `@qadi/core`'s.
  */
-import { Allow, Deny, SeededAllow, SeededDeny, attributeResolverPort, makeSubject, makeSubjectId, outcomeOf } from "@qadi/core";
+import {
+  Allow,
+  Deny,
+  SeededAllow,
+  SeededDeny,
+  attributeResolverPort,
+  currentDecision,
+  isSeeded,
+  makeSubject,
+  makeSubjectId,
+  outcomeOf,
+} from "@qadi/core";
 import type { AllowingTrace, ClientDecision, DecisionResult, DenyingTrace, EvaluationError } from "@qadi/core";
 import * as Cause from "effect/Cause";
 import * as Option from "effect/Option";
@@ -139,13 +150,25 @@ describe("awaitingSubject", () => {
     );
   });
 
-  it("reads Pending for a first ask and Rechecking for anything else while pending", () => {
+  it("reads Pending for a first ask or a held seed and Rechecking for anything else while pending", () => {
     FastCheck.assert(
       FastCheck.property(resultArbitrary, (result) => {
         const tag = outcomeOf(awaitingSubject(result, true))._tag;
-        expect(tag).toBe(AsyncResult.isInitial(result) ? "Pending" : "Rechecking");
+        // A seed, settled or already waiting, reads Pending: with no current key it is covered by nothing.
+        const heldSeed = AsyncResult.isSuccess(result) && isSeeded(result.value);
+        expect(tag).toBe(AsyncResult.isInitial(result) || heldSeed ? "Pending" : "Rechecking");
       }),
     );
+  });
+
+  it("never reads a previous subject's settled seed as an answer while pending", () => {
+    for (const seed of [seededAllow, seededDeny]) {
+      const settled: DecisionResult = AsyncResult.success(seed);
+      expect(outcomeOf(settled)._tag).not.toBe("Pending");
+      const pending = awaitingSubject(settled, true);
+      expect(outcomeOf(pending)._tag).toBe("Pending");
+      expect(currentDecision(pending)).toBeUndefined();
+    }
   });
 
   it("returns a result that is already waiting as the same object", () => {

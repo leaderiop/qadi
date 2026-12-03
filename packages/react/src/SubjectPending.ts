@@ -16,6 +16,7 @@
  * (ADR-QD-037). No `"use client"`: a server render reads it too.
  */
 import type { AuthSubject, DecisionResult } from "@qadi/core";
+import { currentDecision, isSeeded } from "@qadi/core";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { subjectsEqual } from "./SubjectAtom.ts";
 
@@ -40,8 +41,14 @@ export const subjectPending = (
  *
  * While the registry still holds the previous subject, a settled result is that
  * subject's answer, so it is marked as a re-check and `outcomeOf` reads it
- * `Rechecking`. `Pending` stays `Pending`, because the `Initial` branch of
- * `outcomeOf` comes first. An unpending result comes back as the same object.
+ * `Rechecking`. A held seed is the exception: it was decided for the previous
+ * subject, so it becomes a first ask and reads `Pending`, never as an answer
+ * (ADR-QD-218, ADR-QD-228). `Pending` stays `Pending`, because the `Initial`
+ * branch of `outcomeOf` comes first. An unpending result comes back as the same
+ * object, and one already waiting as well.
  */
-export const awaitingSubject = (result: DecisionResult, pending: boolean): DecisionResult =>
-  pending ? AsyncResult.waiting(result) : result;
+export const awaitingSubject = (result: DecisionResult, pending: boolean): DecisionResult => {
+  if (!pending) return result;
+  const held = currentDecision(result);
+  return held !== undefined && isSeeded(held) ? AsyncResult.initial(true) : AsyncResult.waiting(result);
+};

@@ -10,6 +10,7 @@
  */
 import * as Cause from "effect/Cause";
 import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as FastCheck from "fast-check";
 import { describe, expect, it } from "vitest";
@@ -21,7 +22,8 @@ import { currentDecision, outcomeOf } from "../src/DecisionOutcome.ts";
 import type { EvaluationError } from "../src/Errors.ts";
 import { makeSubjectId } from "../src/Identity.ts";
 import type { ClientDecision } from "../src/SeededDecision.ts";
-import { SeededAllow, SeededDeny, permits } from "../src/SeededDecision.ts";
+import { SeededAllow, SeededDeny, isSeeded, permits } from "../src/SeededDecision.ts";
+import { SubjectKey } from "../src/SubjectKey.ts";
 
 const subjectId = makeSubjectId("u1");
 const allowTrace: AllowingTrace = {
@@ -89,9 +91,29 @@ describe("outcomeOf", () => {
 
 const cause: EvaluationError = attributeResolverPort.failure([makeSubjectId("u"), "standing"], "down");
 
+const keyOf = (digit: string): SubjectKey =>
+  Schema.decodeUnknownSync(SubjectKey)(`u1#${digit.repeat(43)}`);
+const keyA = keyOf("A");
+const keyB = keyOf("B");
+const keyedAllow = new SeededAllow({
+  evaluationId: "k-allow",
+  subjectId,
+  subjectKey: keyA,
+  durationMillis: 0,
+  obligations: [],
+  disclosure: { _tag: "Withheld" },
+});
+const keyedDeny = new SeededDeny({
+  evaluationId: "k-deny",
+  subjectId,
+  subjectKey: keyA,
+  durationMillis: 0,
+  disclosure: { _tag: "Withheld" },
+});
+
 const decisionArbitrary: FastCheck.Arbitrary<ClientDecision> = FastCheck.constantFrom<
   ClientDecision
->(evaluatedAllow, evaluatedDeny, seededAllow, seededDeny);
+>(evaluatedAllow, evaluatedDeny, seededAllow, seededDeny, keyedAllow, keyedDeny);
 
 /** Every shape an `AsyncResult<ClientDecision, EvaluationError>` can take. */
 const resultArbitrary: FastCheck.Arbitrary<DecisionResult> = FastCheck.oneof(
@@ -143,6 +165,62 @@ describe("outcomeOf, over every result", () => {
           expect(outcome._tag === "Allowed").toBe(permits(outcome.decision));
         }
         if (AsyncResult.isSuccess(result) && !result.waiting) expect(decision).toBe(result.value);
+      }),
+    );
+  });
+});
+
+describe("outcomeOf, the covered re-check (INV-QD-463)", () => {
+  const currentArbitrary: FastCheck.Arbitrary<SubjectKey | undefined> = FastCheck.constantFrom(
+    keyA,
+    keyB,
+    undefined,
+  );
+
+  /** The rule table, row by row, written out independently of the implementation. */
+  const expected = (result: DecisionResult, current: SubjectKey | undefined): string => {
+    if (AsyncResult.isInitial(result)) return "Pending";
+    if (!result.waiting) {
+      if (AsyncResult.isFailure(result)) return "Failed";
+      return permits(result.value) ? "Allowed" : "Denied";
+    }
+    if (AsyncResult.isFailure(result)) return "Rechecking";
+    const decision = result.value;
+    if (!isSeeded(decision)) return "Rechecking";
+    const covered = decision.subjectKey !== undefined && decision.subjectKey === current;
+    if (!covered) return "Pending";
+    return permits(decision) ? "Allowed" : "Denied";
+  };
+
+  it("reads each result as its row of the table, for every current key", () => {
+    FastCheck.assert(
+      FastCheck.property(resultArbitrary, currentArbitrary, (result, current) => {
+        expect(outcomeOf(result, current)._tag).toBe(expected(result, current));
+        expect(currentDecision(result, current) !== undefined).toBe(
+          ["Allowed", "Denied"].includes(expected(result, current)),
+        );
+      }),
+    );
+  });
+
+  it("reads a waiting seed as its verdict only for its own key", () => {
+    const waiting = (seed: ClientDecision): DecisionResult =>
+      AsyncResult.success(seed, { waiting: true });
+    expect(outcomeOf(waiting(keyedAllow), keyA)._tag).toBe("Allowed");
+    expect(outcomeOf(waiting(keyedDeny), keyA)._tag).toBe("Denied");
+    expect(outcomeOf(waiting(keyedAllow), keyB)._tag).toBe("Pending");
+    expect(outcomeOf(waiting(keyedAllow))._tag).toBe("Pending");
+    expect(outcomeOf(waiting(seededAllow), keyA)._tag).toBe("Pending");
+    expect(outcomeOf(waiting(evaluatedAllow), keyA)._tag).toBe("Rechecking");
+  });
+
+  it("never reads a failure's previous success, whatever the key", () => {
+    FastCheck.assert(
+      FastCheck.property(resultArbitrary, currentArbitrary, (result, current) => {
+        const outcome = outcomeOf(result, current);
+        if (AsyncResult.isFailure(result)) {
+          expect(outcome._tag).toBe(result.waiting ? "Rechecking" : "Failed");
+        }
       }),
     );
   });

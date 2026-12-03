@@ -15,6 +15,7 @@ import type { DecisionWireAllow, DecisionWireDeny } from "../src/DecisionWire.ts
 import type { VisibleFields } from "../src/FieldLattice.ts";
 import type { SubjectId } from "../src/Identity.ts";
 import type { Obligation } from "../src/Obligation.ts";
+import type { SubjectKey } from "../src/SubjectKey.ts";
 import type {
   AllowDisclosure,
   AllowSeedFields,
@@ -54,11 +55,21 @@ test("a seed's constructor input is its verdict's seed fields plus the subject (
   expect<AllowInput>().type.toBeAssignableTo<AllowFields>();
   expect<AllowInput>().type.toBeAssignableFrom<AllowFields>();
   expect<keyof AllowInput>().type.toBe<
-    "evaluationId" | "durationMillis" | "visibleFields" | "obligations" | "disclosure" | "subjectId"
+    | "evaluationId"
+    | "durationMillis"
+    | "visibleFields"
+    | "obligations"
+    | "disclosure"
+    | "subjectId"
+    | "subjectKey"
   >();
   expect<DenyInput>().type.toBeAssignableTo<DenyFields>();
   expect<DenyInput>().type.toBeAssignableFrom<DenyFields>();
-  expect<keyof DenyInput>().type.toBe<"evaluationId" | "durationMillis" | "disclosure" | "subjectId">();
+  expect<keyof DenyInput>().type.toBe<
+    "evaluationId" | "durationMillis" | "disclosure" | "subjectId" | "subjectKey"
+  >();
+  // The key is optional on the class and is never a field of the wire entry (ADR-QD-228).
+  expect<Pick<AllowInput, "subjectKey">>().type.toBe<{ readonly subjectKey?: SubjectKey }>();
 
   // The seed's keys are the wire's minus what it withholds, plus its disclosure.
   expect<keyof typeof AllowSeedFields.Type>().type.toBe<

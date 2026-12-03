@@ -364,3 +364,14 @@ pinned the old held-seed rule are amended; the owner approved that on 2026-12-02
 - A trace-disclosing option on the decisions endpoint → not planned.
 
 </deferred>
+
+### Owner decisions, 2026-12-03, during plan 116-04 (AskUserQuestion)
+
+- **`DecisionOutcome.tst.ts:51` pin (answer "Approve (Recommended)"):** the pin of `outcomeOf<Error>` gains the new
+  parameter: `(result: DecisionResult<Error>, current?: SubjectKey) => DecisionOutcome<Error>`, plus the `SubjectKey`
+  type import. Nothing else in that file changes.
+- **The waiting-seed amendment's reading (answer "Yes, wider reading (Recommended)"):** in react's
+  `SubjectPending.test.ts`, any held seed, settled or already waiting
+  (`AsyncResult.isSuccess(result) && isSeeded(result.value)`), reads `Pending` while a subject change is pending;
+  anything else that is not `Initial` reads `Rechecking`. This is the 2026-12-02 approval, read as the locked rule that a
+  keyless waiting seed is covered by nothing.

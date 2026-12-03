@@ -27,6 +27,7 @@ import type { DecisionWire } from "./DecisionWire.ts";
 import { DecisionWireAllow, DecisionWireDeny } from "./DecisionWire.ts";
 import type { SubjectId } from "./Identity.ts";
 import type { Policy } from "./Policy.ts";
+import type { SubjectKey } from "./SubjectKey.ts";
 
 /** The trace and reason were left out of the payload, as they are by default. */
 const Withheld = Schema.TaggedStruct("Withheld", {});
@@ -111,18 +112,20 @@ export const DenySeedFields = Schema.Struct({
  * one, and `_tag: "SeededAllow"` is distinct from `"Allow"` so
  * `Match.tagsExhaustive` (ADR-QD-003) and `Equal` cannot confuse the two. Read
  * its verdict with {@link permits}. Its fields are {@link AllowSeedFields} plus
- * the subject.
+ * the subject and, when one was given, the {@link SubjectKey} it was decided for.
+ * The key is on the class and never in the fields, so the wire entry is unchanged
+ * (ADR-QD-228).
  */
 export class SeededAllow extends Data.TaggedClass("SeededAllow")<
-  typeof AllowSeedFields.Type & { readonly subjectId: SubjectId }
+  typeof AllowSeedFields.Type & { readonly subjectId: SubjectId; readonly subjectKey?: SubjectKey }
 > {}
 
 /**
  * The server's denial, as this client received it. See {@link SeededAllow}.
- * Its fields are {@link DenySeedFields} plus the subject.
+ * Its fields are {@link DenySeedFields} plus the subject and the optional key.
  */
 export class SeededDeny extends Data.TaggedClass("SeededDeny")<
-  typeof DenySeedFields.Type & { readonly subjectId: SubjectId }
+  typeof DenySeedFields.Type & { readonly subjectId: SubjectId; readonly subjectKey?: SubjectKey }
 > {}
 
 /** A decision rebuilt from a payload, which is a projection and not an evaluation. */
@@ -196,7 +199,7 @@ type DisclosedOf = {
 /** What one verdict does at the three places the Allow/Deny branch used to be written. */
 interface Row<V extends WireVerdict> {
   readonly entry: (wire: WireOf[V], includeTrace: boolean) => EntryOf[V];
-  readonly seed: (entry: EntryOf[V], subjectId: SubjectId) => SeedOf[V];
+  readonly seed: (entry: EntryOf[V], subjectId: SubjectId, subjectKey?: SubjectKey) => SeedOf[V];
   readonly claim: (entry: EntryOf[V], disclosure: DisclosedOf[V]) => DecisionClaim;
 }
 
@@ -217,7 +220,8 @@ const VERDICTS: { readonly [V in WireVerdict]: Row<V> } = {
       ...Struct.omit(wire, ALLOW_WITHHELD),
       disclosure: includeTrace ? { _tag: "Disclosed", trace: wire.trace } : { _tag: "Withheld" },
     }),
-    seed: (entry, subjectId) => new SeededAllow({ ...entry, subjectId }),
+    seed: (entry, subjectId, subjectKey) =>
+      new SeededAllow({ ...entry, subjectId, ...(subjectKey === undefined ? {} : { subjectKey }) }),
     claim: (entry) => ({ verdict: "Allow", visibleFields: entry.visibleFields, obligations: entry.obligations }),
   },
   Deny: {
@@ -227,7 +231,8 @@ const VERDICTS: { readonly [V in WireVerdict]: Row<V> } = {
         ? { _tag: "Disclosed", trace: wire.trace, reason: wire.reason }
         : { _tag: "Withheld" },
     }),
-    seed: (entry, subjectId) => new SeededDeny({ ...entry, subjectId }),
+    seed: (entry, subjectId, subjectKey) =>
+      new SeededDeny({ ...entry, subjectId, ...(subjectKey === undefined ? {} : { subjectKey }) }),
     claim: (_entry, disclosure) => ({ verdict: "Deny", reason: disclosure.reason, obligations: [] }),
   },
 };
@@ -246,11 +251,17 @@ export const seedEntryOf = <V extends WireVerdict>(
   includeTrace: boolean,
 ): EntryOf[V] => rowOf(wire._tag).entry(wire, includeTrace);
 
-/** A payload entry as the seed a client holds for the given subject. */
+/**
+ * A payload entry as the seed a client holds for the given subject.
+ *
+ * The key is passed only when the caller has one, so a keyless seed has no
+ * `subjectKey` property at all (`exactOptionalPropertyTypes`).
+ */
 export const seededDecisionOf = <V extends WireVerdict>(
   entry: EntryOf[V] & { readonly _tag: V },
   subjectId: SubjectId,
-): SeedOf[V] => rowOf(entry._tag).seed(entry, subjectId);
+  subjectKey?: SubjectKey,
+): SeedOf[V] => rowOf(entry._tag).seed(entry, subjectId, subjectKey);
 
 /**
  * Whether an entry's disclosed trace agrees with the entry, and with its policy's tag when one is given.

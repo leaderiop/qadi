@@ -16,6 +16,9 @@
  * - **A seeded decision is a decision** (BEH-QD-149). A server seed reads
  *   `Allowed`/`Denied` like a client's own answer; which one it is stays a
  *   property of the decision inside, answered by `isSeeded`.
+ * - **A waiting seed is a decision only for its own subject** (INV-QD-463). A
+ *   seed that is `waiting` reads as its verdict when the caller names the
+ *   {@link SubjectKey} it was decided for, and `Pending` otherwise.
  *
  * `waiting` is not the only place a stale answer hides. An `AsyncResult.Failure`
  * keeps the last success as `previousSuccess`, and `AsyncResult.value`,
@@ -40,6 +43,7 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type { Allow, Deny } from "./Decision.ts";
 import type { EvaluationError } from "./Errors.ts";
 import type { ClientDecision, SeededAllow, SeededDeny } from "./SeededDecision.ts";
+import type { SubjectKey } from "./SubjectKey.ts";
 
 /**
  * The observable state of one decision, as a decision atom holds it.
@@ -96,6 +100,47 @@ const verdict: (decision: ClientDecision) => DecisionOutcome<never> = Match.type
   }),
 );
 
+/** Whether a seed was decided for the subject the caller is asking about: both keys present and equal. */
+const covers = (seed: SubjectKey | undefined, current: SubjectKey | undefined): boolean =>
+  seed !== undefined && current !== undefined && seed === current;
+
+/**
+ * What a waiting success holds, by its decision's tag.
+ *
+ * An evaluated decision being re-checked is `Rechecking` (ADR-QD-017). A seed
+ * was never this client's evaluation, so while it waits it reads as its verdict
+ * only for the key it carries and `Pending` for anything else, a keyless seed
+ * included (INV-QD-463). Hoisted: it dispatches on the decision's tag once per
+ * read and closes over nothing.
+ */
+const waitingVerdict: (
+  decision: ClientDecision,
+) => (current: SubjectKey | undefined) => DecisionOutcome<never> = Match.type<ClientDecision>().pipe(
+  Match.tagsExhaustive({
+    Allow: () => () => RECHECKING,
+    Deny: () => () => RECHECKING,
+    SeededAllow: (seed) => (current: SubjectKey | undefined) => (covers(seed.subjectKey, current) ? verdict(seed) : PENDING),
+    SeededDeny: (seed) => (current: SubjectKey | undefined) => (covers(seed.subjectKey, current) ? verdict(seed) : PENDING),
+  }),
+);
+
+/**
+ * A result that is waiting, by its tag.
+ *
+ * A `Failure` being re-checked is `Rechecking`: it is never a seed, and its
+ * `previousSuccess` is not read. `Initial` is answered by {@link outcomeOf}
+ * before this runs; its arm is here because exhaustiveness is checked over the
+ * whole union, not because it is reached.
+ */
+const waiting = <E>(result: DecisionResult<E>, current: SubjectKey | undefined): DecisionOutcome<E> =>
+  Match.value(result).pipe(
+    Match.tagsExhaustive({
+      Initial: () => PENDING,
+      Failure: () => RECHECKING,
+      Success: (success) => waitingVerdict(success.value)(current),
+    }),
+  );
+
 /**
  * A result that is not waiting, by its tag.
  *
@@ -121,14 +166,25 @@ const settled = <E>(result: DecisionResult<E>): DecisionOutcome<E> =>
  * The order is the substance. `Initial` first, so a first ask — which a
  * decision atom reports as `Initial` with `waiting: true` — reads `Pending`,
  * not `Rechecking`. `waiting` before anything else that remains, so a success
- * *or a failure* being re-checked reads `Rechecking` rather than its previous
- * state (ADR-QD-017). This is the only read of the waiting flag in the
- * library's decision readers, and `awaitingSubject` in `@qadi/react`, beside
- * the gate, is the only place that sets it; `DECISION_READ_BUDGET`
- * (`scripts/check-house-style.mjs`) keeps both so.
+ * *or a failure* being re-checked reads its re-check rather than its previous
+ * state (ADR-QD-017): `Rechecking` for an evaluated decision or a failure, and
+ * for a seed its verdict only when its `subjectKey` and `current` are both
+ * present and equal, `Pending` otherwise (INV-QD-463, ADR-QD-228). A binding
+ * that holds no subject key passes none, so every waiting seed reads `Pending`.
+ * This is the only read of the waiting flag in the library's decision readers,
+ * and `awaitingSubject` in `@qadi/react`, beside the gate, is the only place
+ * that sets it; `DECISION_READ_BUDGET` (`scripts/check-house-style.mjs`) keeps
+ * both so.
  */
-export const outcomeOf = <E = EvaluationError>(result: DecisionResult<E>): DecisionOutcome<E> =>
-  AsyncResult.isInitial(result) ? PENDING : result.waiting ? RECHECKING : settled(result);
+export const outcomeOf = <E = EvaluationError>(
+  result: DecisionResult<E>,
+  current?: SubjectKey,
+): DecisionOutcome<E> =>
+  AsyncResult.isInitial(result)
+    ? PENDING
+    : result.waiting
+      ? waiting(result, current)
+      : settled(result);
 
 /**
  * The decision, or `undefined` when there is not a current one.
@@ -138,13 +194,16 @@ export const outcomeOf = <E = EvaluationError>(result: DecisionResult<E>): Decis
  * `Rechecking` and `Failed` all give `undefined`. A result that is `waiting`
  * carries the *previous* decision while a new one is computed — for most data
  * a feature, for authorization an over-permission, however brief — and a
- * failure carries the last success as `previousSuccess`; neither reaches here.
+ * failure carries the last success as `previousSuccess`; neither reaches here,
+ * and a waiting seed reaches here only for its own `current` key, as it does
+ * through {@link outcomeOf}.
  * Use {@link outcomeOf} when "not yet" and "could not" must render differently.
  */
 export const currentDecision = <E = EvaluationError>(
   result: DecisionResult<E>,
+  current?: SubjectKey,
 ): ClientDecision | undefined =>
-  DecisionOutcome.$match(outcomeOf(result), {
+  DecisionOutcome.$match(outcomeOf(result, current), {
     Pending: () => undefined,
     Rechecking: () => undefined,
     Failed: () => undefined,
