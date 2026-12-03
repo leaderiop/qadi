@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-35                                    |
-> | Revision       | 1.14                                            |
+> | Revision       | 1.15                                            |
 > | Effective Date | 2026-12-03                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.14 (2026-12-03): BEH-QD-891: the remote evaluation as built, its per-entry completion table and tests; the listing corrected to localEvaluation's as-built signature; the resolver-window prototype's evidence names the batcher's tests (CCR-QD-511)<br>1.13 (2026-12-03): BEH-QD-891: the query, its layer and the fetcher's guards as built, and the tests that pin them (CCR-QD-511)<br>1.12 (2026-12-03): BEH-QD-890: the subject as built, its tests and type pins (CCR-QD-511)<br>1.11 (2026-12-03): the Prototype outcomes table records the headless invocation prototype: parts read their own queries and reads<br>1.10 (2026-12-03): the Prototype outcomes table records the hydrate-decode strictness prototype: undecodable entries are skipped, a malformed tuple ignores the whole ~query<br>1.9 (2026-12-03): the Prototype outcomes table records the Redacted prototype: a reader of a Redacted shared value is not deferred<br>1.8 (2026-12-03): BEH-QD-895 states the re-check mechanism the late-gate prototype chose<br>1.7 (2026-12-03): the Prototype outcomes table records the late-mounted gate prototype: a public edge after adoption, by-query invalidation reaches a late watcher, the entry reads a waiting seed<br>1.6 (2026-12-03): the Prototype outcomes table records the queryMany switch prototype: as read, restore false accepted<br>1.5 (2026-12-03): row one of the Prototype outcomes table records the resolver-window prototype: 152 fetches in one render pass, two batches of 100 and 52, branch yes<br>1.4 (2026-12-03): BEH-QD-889's pinned-by text names the one named-import exemption of the namespace-import rule and its self-test plants<br>1.3 (2026-12-03): BEH-QD-889 and BEH-QD-890 name the scaffold's tests: surface.test.ts, Subject.test.ts and the package-install consumer (CCR-QD-511)<br>1.2 (2026-12-03): BEH-QD-889 names the house-style rules that pin it (CCR-QD-511)<br>1.1 (2026-12-03): ADR-QD-230 and ADR-QD-231 linked; the Pending rule's prototype row leads with a word (CCR-QD-511)<br>1.0 (2026-12-03): the Effect UI binding specified before it is built (ADR-QD-230, ADR-QD-231, CCR-QD-511) |
+> | Change History | 1.15 (2026-12-03): BEH-QD-882: a ref's type names its policy (PolicyRefOf); BEH-QD-892: the constructors as built, the projection rule and the export enumeration (CCR-QD-511)<br>1.14 (2026-12-03): BEH-QD-891: the remote evaluation as built, its per-entry completion table and tests; the listing corrected to localEvaluation's as-built signature; the resolver-window prototype's evidence names the batcher's tests (CCR-QD-511)<br>1.13 (2026-12-03): BEH-QD-891: the query, its layer and the fetcher's guards as built, and the tests that pin them (CCR-QD-511)<br>1.12 (2026-12-03): BEH-QD-890: the subject as built, its tests and type pins (CCR-QD-511)<br>1.11 (2026-12-03): the Prototype outcomes table records the headless invocation prototype: parts read their own queries and reads<br>1.10 (2026-12-03): the Prototype outcomes table records the hydrate-decode strictness prototype: undecodable entries are skipped, a malformed tuple ignores the whole ~query<br>1.9 (2026-12-03): the Prototype outcomes table records the Redacted prototype: a reader of a Redacted shared value is not deferred<br>1.8 (2026-12-03): BEH-QD-895 states the re-check mechanism the late-gate prototype chose<br>1.7 (2026-12-03): the Prototype outcomes table records the late-mounted gate prototype: a public edge after adoption, by-query invalidation reaches a late watcher, the entry reads a waiting seed<br>1.6 (2026-12-03): the Prototype outcomes table records the queryMany switch prototype: as read, restore false accepted<br>1.5 (2026-12-03): row one of the Prototype outcomes table records the resolver-window prototype: 152 fetches in one render pass, two batches of 100 and 52, branch yes<br>1.4 (2026-12-03): BEH-QD-889's pinned-by text names the one named-import exemption of the namespace-import rule and its self-test plants<br>1.3 (2026-12-03): BEH-QD-889 and BEH-QD-890 name the scaffold's tests: surface.test.ts, Subject.test.ts and the package-install consumer (CCR-QD-511)<br>1.2 (2026-12-03): BEH-QD-889 names the house-style rules that pin it (CCR-QD-511)<br>1.1 (2026-12-03): ADR-QD-230 and ADR-QD-231 linked; the Pending rule's prototype row leads with a word (CCR-QD-511)<br>1.0 (2026-12-03): the Effect UI binding specified before it is built (ADR-QD-230, ADR-QD-231, CCR-QD-511) |
 
 _Previous: [34 — Remote Ports](./34-remote-ports.md)_
 
@@ -281,25 +281,30 @@ The batch's rows carry ids that are the entries' indexes in the batch; the reque
 > **Decision:** [ADR-QD-230](../decisions/230-the-effect-ui-binding-asks-for-decisions-as-queries.md), [ADR-QD-231](../decisions/231-an-effect-ui-decision-is-keyed-by-a-policy-reference.md)
 
 ```ts
-declare const ProjectedResourceBrand: unique symbol;
-export interface ProjectedResource<Name extends string = string> {
-  readonly [ProjectedResourceBrand]: Name;                       // branded by the ref's policy name
-  readonly wire: ResourceWire;
-}
-export const projectFor: <Name extends string>(
-  catalog: PolicyCatalog,
-  ref: PolicyRef<Name>,
-  resource: Resource,
-) => Result.Result<ProjectedResource<Name>, ResourceWireRefusal>;
+export type ProjectedResource<Ref extends PolicyRefWire> =
+  ResourceWire & Brand.Brand<`ProjectedFor:${PolicyNameOf<Ref>}`>;   // branded by the ref's policy name
 
-export const decision: <Props, Model, Name extends string>(
-  ref: PolicyRef<Name>,
-  options?: { readonly resource?: ($: …) => ProjectedResource<Name> | undefined },
-) => /* a `query` entry: { query: QadiDecision, args, restore: false, dropPrevious: true } */;
-export const decisions: <Props, Model, Name extends string>(
-  ref: PolicyRef<Name>,
-  options: { readonly resources: ($: …) => ReadonlyArray<ProjectedResource<Name>> },
-) => /* a `queryMany` entry: { queryMany: QadiDecision, args, restore: false } */;
+export const projectFor: <N extends string>(
+  catalog: Pick<PolicyCatalog<never>, "resolve">,
+  ref: PolicyRefOf<N>,
+  resource: Resource,
+) => Result.Result<ProjectedResource<PolicyRefOf<N>>, ResourceWireRefusal>;
+
+export const decision: <Ref extends PolicyRefWire, Props = unknown, Model = unknown>(
+  ref: Ref,
+  options?: { readonly resource?: ($: Asker<Props, Model>) => ProjectedResource<NoInfer<Ref>> | undefined },
+) => DecisionEntry<Props, Model>;     // { query: QadiDecision, args, restore: false, dropPrevious: true }
+export const decisions: <Ref extends PolicyRefWire, Props = unknown, Model = unknown>(
+  ref: Ref,
+  options: { readonly resources: ($: Asker<Props, Model>) => ReadonlyArray<ProjectedResource<NoInfer<Ref>>> },
+) => DecisionsEntry<Props, Model>;    // { queryMany: QadiDecision, args, restore: false }
+
+// What an entry's args are built from: the props, the Model and `reads.qadiSubject`.
+export interface Asker<Props, Model> {
+  readonly props: Props;
+  readonly model: Model;
+  readonly reads: { readonly qadiSubject: SubjectState };
+}
 ```
 
 ```
@@ -323,6 +328,30 @@ REQUIREMENT: A projection MUST be branded by the policy name of the reference it
              `decision(ref, …)` and `decisions(ref, …)` MUST accept only a projection branded for that
              reference, so projecting for one policy and asking about another does not compile.
 ```
+
+**As built.** `ProjectedResource` is the resource's JSON wire object carrying a brand of the policy's name, read from
+`PolicyRefOf<N>` (BEH-QD-882). A reference that names no policy in its type (a plain `PolicyRefWire` decoded from text)
+carries the brand of `string`, which no projection made for a named policy satisfies, so such a reference is asked
+with no resource. `projectFor` resolves the reference through the catalog and projects what it resolves to; a policy
+that reads no resource key projects `{}`, and a reference the catalog does not resolve also projects `{}`, because the
+decision layer fails that reference as `UnknownPolicy` before evaluating, so nothing is learned from the projection and
+the error channel stays the wire refusal alone. An entry's `args` return `undefined` (a `query` entry) or `[]` (a
+`queryMany` entry) while the subject state is `undefined`, and carry a `resource` key only when a resource was built.
+The `decision` entry's `args` return exactly `subject`, `policy` and, when given, `resource`; it reads the subject's key
+and nothing else of the subject, and holds no `Schema.Redacted`.
+
+**The export enumeration.** A type pin maps over the package root's exports and selects those that are functions
+returning an entry of `QadiDecision` (a `query` or a `queryMany` of it); the selection is exactly `decision` and
+`decisions`, so a third constructor, or an export that builds an entry by hand, fails the pin.
+
+Pinned by `packages/effect-ui/test/Asking.test.ts` (a component asks one decision and holds the answer; an entry asks again
+under the new key after `SetSubject`; an equal `SetSubject` does not refetch; an undefined subject state disables the
+entry; `restore: false` and `dropPrevious: true` on `decision`; the three keys of three projected resources; an empty
+`resources` list asks nothing; `decisions` carries no `dropPrevious`; exact args keys; `projectFor` keeps only the keys
+the policy reads, projects `{}` for a policy that reads none and for an unresolved reference, and refuses a `Date`, a
+`bigint` and a `NaN` as a typed value) and `packages/effect-ui/test/Asking.tst.ts` (a component without `qadiReads` is
+refused, a full `Resource` is refused, a projection made for another policy is refused, `decisions` refuses
+`dropPrevious`, each with its positive twin; the args keys; the export enumeration).
 
 ## BEH-QD-893: Every reader reads through `outcomeOf` with the current subject key
 
