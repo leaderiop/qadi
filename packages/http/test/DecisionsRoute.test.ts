@@ -209,6 +209,40 @@ describe("decisionsRoute", () => {
         [],
       );
     }));
+
+  it.effect("logs, for a session subject that cannot be keyed, only core's one warning with the refusal's tag", () =>
+    Effect.gen(function* () {
+      // A function-valued attribute has no canonical key, so this subject cannot be keyed.
+      const carol = makeSubject({ id: "carol", roles: [], permissions: [], attributes: { handle: () => 1 } });
+      const unkeyable = subjectExtractorBearer(() => Effect.succeed(carol));
+      const store = countingStore();
+      const key = yield* keyOf(alice);
+      const { lines, layer: logger } = collectingLogger();
+      yield* serve(
+        decisionsRoute(catalog),
+        unkeyable,
+        store,
+        (handler) =>
+          Effect.gen(function* () {
+            const response = yield* post(handler, bodyFor(key), "carol-token");
+            assert.strictEqual(response.status, 403);
+            assert.deepStrictEqual(answerIn(yield* Effect.promise(() => response.text())), {
+              _tag: "Refused",
+              reason: "SubjectMismatch",
+            });
+            assert.strictEqual(store.calls.length, 0);
+          }),
+        logger,
+      );
+      assert.strictEqual(lines.length, 1);
+      assert.strictEqual(lines[0]?.level, "Warn");
+      assert.deepStrictEqual(lines[0]?.message, ["qadi: a decisions request's session subject has no key"]);
+      assert.deepStrictEqual(lines[0]?.annotations, { "qadi.key_refusal": "Unkeyable" });
+      const logged = JSON.stringify(lines);
+      assert.isFalse(logged.includes("carol"));
+      assert.isFalse(logged.includes("handle"));
+      assert.isFalse(logged.includes(key));
+    }));
 });
 
 interface StatusRow {

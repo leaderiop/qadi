@@ -12,8 +12,10 @@
  * the body. A request that carries another subject's key is a 403 and evaluates nothing.
  *
  * **Registered directly**, through `HttpRouter.add` and not through a guarded or a
- * declared-unguarded constructor, so nothing is listed in `/__permissions` and nothing is
- * logged at construction. It answers only the requester's own decisions over catalogued
+ * declared-unguarded constructor, so nothing is listed in `/__permissions` and no unguarded-route
+ * warning is logged, at construction or on a request. A request logs only core's one
+ * unkeyed-subject warning, the request-enforcement module's extraction-failure line and a
+ * defect's one error line. It answers only the requester's own decisions over catalogued
  * policies and discloses no store data, so there is no permission to list, and the warning
  * a declared-unguarded route logs would say anyone can read it, which is untrue.
  *
