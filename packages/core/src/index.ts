@@ -550,6 +550,7 @@ export type {
 } from "./RenderablePredicate.ts";
 export { resourceIdOf } from "./Resource.ts";
 export type { Resource } from "./Resource.ts";
+export { ResourceProjection, projectResource, resourceKeyProjection } from "./ResourceProjection.ts";
 export { ResourceWire, ResourceWireRefusal, encodeResourceWire } from "./ResourceWire.ts";
 export {
   RoleStep,

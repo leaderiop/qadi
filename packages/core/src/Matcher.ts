@@ -622,6 +622,20 @@ export const referencesAction: (self: Matcher) => boolean = referencesRef("Actio
  */
 export const referencesResource: (self: Matcher) => boolean = referencesRef("ResourceRef");
 
+/**
+ * Every resource path a matcher reads, in walk order and with repeats.
+ *
+ * The same walk as {@link referencesResource}, collecting each `ResourceRef`'s `path`
+ * instead of answering a boolean. Package-private: `ResourceProjection.ts` reads it
+ * to say which keys of a resource a policy can see, and a path is not a public
+ * vocabulary.
+ */
+export const resourcePathsOf = (self: Matcher): ReadonlyArray<string> =>
+  foldMatcher<ReadonlyArray<string>>(self, (node, children) => {
+    const ref = refOf(node);
+    return ref?._tag === "ResourceRef" ? [ref.path, ...children.flat()] : children.flat();
+  });
+
 /*
  * Module-local bindings of `Compare.ts`'s verdicts and `Operand.ts`'s reads, read
  * once at load. The matcher switch runs once per node per evaluation, and under a module runner
