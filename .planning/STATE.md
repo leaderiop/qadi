@@ -5,17 +5,17 @@ milestone_name: Effect UI Binding
 current_phase: 118
 current_phase_name: Binding
 status: executing
-stopped_at: Phase 117 complete, ready to plan Phase 118
-last_updated: "2026-12-03T09:21:23.538Z"
+stopped_at: Completed QD-118-01-PLAN.md
+last_updated: "2026-12-03T09:49:26.584Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 117 complete, transitioned to Phase 118
-state_head: 33f567547c8365fca2badd03dfc4c17ddfbb4fac
+state_head: 869d2f6f5f9d5e5170a2098825733920cdd21842
 progress:
   total_phases: 5
   completed_phases: 3
   total_plans: 35
-  completed_plans: 16
-  percent: 46
+  completed_plans: 17
+  percent: 49
 ---
 
 # Project State
@@ -1008,6 +1008,7 @@ Last activity: 2026-12-03 — Phase 117 complete, transitioned to Phase 118
 | Phase QD-117 P01 | 11 min | 3 tasks | 12 files |
 | Phase QD-117 P02 | 15 min | 3 tasks | 12 files |
 | Phase QD-117 P03 | 12 min | 3 tasks | 4 files |
+| Phase QD-118 P01 | 24 min | 3 tasks | 16 files |
 
 ## Accumulated Context
 
@@ -1812,6 +1813,9 @@ Last activity: 2026-12-03 — Phase 117 complete, transitioned to Phase 118
 - [Phase QD-117]: TooLarge is the sixth DecisionsRefusal reason, a transport's, never produced by answerDecisions; the unkeyed-subject warning logs { reason: tag } (ADR-QD-229, CCR-QD-510)
 - [Phase QD-117]: The decisions route's defect arm is Effect.catchDefect with one Error line through thrownMessage; maxBodyBytes becomes a ByteSize once at wiring, so a bad value throws there
 - [Phase QD-117]: No route source change in 117-03: every cap case passed against the route as built
+- [Phase QD-118]: Effect UI binding specified first: BEH-QD-889..897, ADR-QD-230, ADR-QD-231, INV-QD-464, INV-QD-465, CCR-QD-511 (ids as printed by next-id.mjs)
+- [Phase QD-118]: Both new invariants written; INV-QD-022/028/045 are react per-entry rules and do not state whole-payload refusal or the server role never shipping a failure
+- [Phase QD-118]: test/hydration allowance for effect/ui/html and effect/ui/html/testing stated in ADR-QD-230, BEH-QD-889 and AGENTS.md 13a (test scope, reversible)
 
 ### Pending Todos
 
@@ -1930,8 +1934,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-03T07:08:29.316Z
-Stopped at: Phase 117 complete, ready to plan Phase 118
+Last session: 2026-12-03T09:49:26.429Z
+Stopped at: Completed QD-118-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
