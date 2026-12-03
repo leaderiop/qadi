@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-35                                    |
-> | Revision       | 1.17                                            |
+> | Revision       | 1.18                                            |
 > | Effective Date | 2026-12-03                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.17 (2026-12-03): BEH-QD-893: decisionAt as built and pinned by DecisionAt.test.ts; the raw-read self-test; the queryMany prototype retired (CCR-QD-511)<br>1.16 (2026-12-03): BEH-QD-893: the readers as built, the denied arm's payload, the unknown-subject rule, pinned by<br>1.15 (2026-12-03): BEH-QD-882: a ref's type names its policy (PolicyRefOf); BEH-QD-892: the constructors as built, the projection rule and the export enumeration (CCR-QD-511)<br>1.14 (2026-12-03): BEH-QD-891: the remote evaluation as built, its per-entry completion table and tests; the listing corrected to localEvaluation's as-built signature; the resolver-window prototype's evidence names the batcher's tests (CCR-QD-511)<br>1.13 (2026-12-03): BEH-QD-891: the query, its layer and the fetcher's guards as built, and the tests that pin them (CCR-QD-511)<br>1.12 (2026-12-03): BEH-QD-890: the subject as built, its tests and type pins (CCR-QD-511)<br>1.11 (2026-12-03): the Prototype outcomes table records the headless invocation prototype: parts read their own queries and reads<br>1.10 (2026-12-03): the Prototype outcomes table records the hydrate-decode strictness prototype: undecodable entries are skipped, a malformed tuple ignores the whole ~query<br>1.9 (2026-12-03): the Prototype outcomes table records the Redacted prototype: a reader of a Redacted shared value is not deferred<br>1.8 (2026-12-03): BEH-QD-895 states the re-check mechanism the late-gate prototype chose<br>1.7 (2026-12-03): the Prototype outcomes table records the late-mounted gate prototype: a public edge after adoption, by-query invalidation reaches a late watcher, the entry reads a waiting seed<br>1.6 (2026-12-03): the Prototype outcomes table records the queryMany switch prototype: as read, restore false accepted<br>1.5 (2026-12-03): row one of the Prototype outcomes table records the resolver-window prototype: 152 fetches in one render pass, two batches of 100 and 52, branch yes<br>1.4 (2026-12-03): BEH-QD-889's pinned-by text names the one named-import exemption of the namespace-import rule and its self-test plants<br>1.3 (2026-12-03): BEH-QD-889 and BEH-QD-890 name the scaffold's tests: surface.test.ts, Subject.test.ts and the package-install consumer (CCR-QD-511)<br>1.2 (2026-12-03): BEH-QD-889 names the house-style rules that pin it (CCR-QD-511)<br>1.1 (2026-12-03): ADR-QD-230 and ADR-QD-231 linked; the Pending rule's prototype row leads with a word (CCR-QD-511)<br>1.0 (2026-12-03): the Effect UI binding specified before it is built (ADR-QD-230, ADR-QD-231, CCR-QD-511) |
+> | Change History | 1.18 (2026-12-03): BEH-QD-894: Can and Cannot as built and pinned by Gates.test.ts and Gates.tst.ts (CCR-QD-511)<br>1.17 (2026-12-03): BEH-QD-893: decisionAt as built and pinned by DecisionAt.test.ts; the raw-read self-test; the queryMany prototype retired (CCR-QD-511)<br>1.16 (2026-12-03): BEH-QD-893: the readers as built, the denied arm's payload, the unknown-subject rule, pinned by<br>1.15 (2026-12-03): BEH-QD-882: a ref's type names its policy (PolicyRefOf); BEH-QD-892: the constructors as built, the projection rule and the export enumeration (CCR-QD-511)<br>1.14 (2026-12-03): BEH-QD-891: the remote evaluation as built, its per-entry completion table and tests; the listing corrected to localEvaluation's as-built signature; the resolver-window prototype's evidence names the batcher's tests (CCR-QD-511)<br>1.13 (2026-12-03): BEH-QD-891: the query, its layer and the fetcher's guards as built, and the tests that pin them (CCR-QD-511)<br>1.12 (2026-12-03): BEH-QD-890: the subject as built, its tests and type pins (CCR-QD-511)<br>1.11 (2026-12-03): the Prototype outcomes table records the headless invocation prototype: parts read their own queries and reads<br>1.10 (2026-12-03): the Prototype outcomes table records the hydrate-decode strictness prototype: undecodable entries are skipped, a malformed tuple ignores the whole ~query<br>1.9 (2026-12-03): the Prototype outcomes table records the Redacted prototype: a reader of a Redacted shared value is not deferred<br>1.8 (2026-12-03): BEH-QD-895 states the re-check mechanism the late-gate prototype chose<br>1.7 (2026-12-03): the Prototype outcomes table records the late-mounted gate prototype: a public edge after adoption, by-query invalidation reaches a late watcher, the entry reads a waiting seed<br>1.6 (2026-12-03): the Prototype outcomes table records the queryMany switch prototype: as read, restore false accepted<br>1.5 (2026-12-03): row one of the Prototype outcomes table records the resolver-window prototype: 152 fetches in one render pass, two batches of 100 and 52, branch yes<br>1.4 (2026-12-03): BEH-QD-889's pinned-by text names the one named-import exemption of the namespace-import rule and its self-test plants<br>1.3 (2026-12-03): BEH-QD-889 and BEH-QD-890 name the scaffold's tests: surface.test.ts, Subject.test.ts and the package-install consumer (CCR-QD-511)<br>1.2 (2026-12-03): BEH-QD-889 names the house-style rules that pin it (CCR-QD-511)<br>1.1 (2026-12-03): ADR-QD-230 and ADR-QD-231 linked; the Pending rule's prototype row leads with a word (CCR-QD-511)<br>1.0 (2026-12-03): the Effect UI binding specified before it is built (ADR-QD-230, ADR-QD-231, CCR-QD-511) |
 
 _Previous: [34 — Remote Ports](./34-remote-ports.md)_
 
@@ -466,6 +466,33 @@ REQUIREMENT: `Can`'s `render` MUST require `allowed`. `Cannot`'s `render` MUST r
              optional `pending` and `failed`; an allow, obligated or not, MUST render nothing in
              `Cannot`.
 ```
+
+**As built.** `Can` and `Cannot` are in `packages/effect-ui/src/Gates.ts`: `Component.define` with no elements, a Model
+of `{}` that never changes (`define` needs one), `Schema.Never` for their message, `reads: qadiReads` and one query,
+`decision`, built by `decisionEntry`. That is the constructor `decision` delegates to, taking the policy and the
+resource as functions of the props where `decision` passes a constant: no gate builds an entry by hand, and the export
+enumeration in `Asking.tst.ts` still finds exactly `decision` and `decisions` building one. Their props are `policy`
+(`PolicyRefWire`) and an optional `resource`, a `ProjectedResource` for any policy.
+
+The parts are `{ result, subject, render }`. `Can`'s `render` is `gate(result, arms, subject)`. `Cannot`'s is `gate`
+too, with an arm of nothing for `allowed` and for `obligated`, so an allow, a binding obligation included, renders
+nothing there; leaving `obligated` out would let an obligated allow fall through to `denied`, and `Cannot` would show
+its denied content for an allow. Its `denied` arm still receives `Denied`, and a failure with no `failed` arm
+(`CannotArms`), as in `gate`. A gate declares no slot and a page places it with props and a `view` alone.
+
+A component's props are not generic per instance, so the compile-time tie between a projection and its policy
+(`ProjectedResource<NoInfer<Ref>>`, BEH-QD-892) holds for `decision` and `decisions` only: a gate takes any projection.
+The brand still keeps a full `Resource` out of the props.
+
+Pinned by `packages/effect-ui/test/Gates.test.ts` (a page placing `Can` renders its allowed arm for an allowed policy
+and its denied arm for a denied one, through the real decision layer; four gates over one scripted evaluation, `Can` and
+`Cannot` each with every arm and with only the required arm, under a first ask, a failure being asked again, an allow,
+an advisory-only allow, an obligated allow, a denial and a failure; neither gate declares a slot) and
+`packages/effect-ui/test/Gates.tst.ts` (`Can`'s `render` is refused without `allowed` and `Cannot`'s without `denied`,
+each with its positive twin; the subject the parts hand over is `SubjectState`; a gate's resource prop takes a
+projection made for any one policy). The scene and story steps cannot load a headless component's own query (its names
+are `never`, and `Story.parts` builds parts from a Model, props and shared values only), so the outcomes are driven
+through `TestHost` and a scripted `DecisionEvaluator`.
 
 ## BEH-QD-895: A decision is re-checked when it may have changed
 
