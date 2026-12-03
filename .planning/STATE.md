@@ -5,16 +5,16 @@ milestone_name: Effect UI Binding
 current_phase: 117
 current_phase_name: HTTP
 status: executing
-stopped_at: Completed QD-117-01-PLAN.md
-last_updated: "2026-12-03T06:40:12.536Z"
+stopped_at: Completed QD-117-02-PLAN.md
+last_updated: "2026-12-03T06:57:13.489Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase QD-117 execution started
-state_head: 0162f7a1e2208d18a6aa6b44e000038226587071
+state_head: 7f57c40d31ec3689784cb75abe677ce1e549b7c1
 progress:
   total_phases: 5
   completed_phases: 2
   total_plans: 16
-  completed_plans: 14
+  completed_plans: 15
   percent: 40
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: QD-117 (HTTP) — EXECUTING
-Plan: 2 of 3
+Plan: 3 of 3
 Status: Executing Phase QD-117
 Last activity: 2026-12-03 — Phase QD-117 execution started
 
@@ -1005,6 +1005,7 @@ Last activity: 2026-12-03 — Phase QD-117 execution started
 | Phase QD-116 P10 | 30 min | 3 tasks | 17 files |
 | Phase QD-116 P11 | about 25min plus background gate | 3 tasks | 11 files |
 | Phase QD-117 P01 | 11 min | 3 tasks | 12 files |
+| Phase QD-117 P02 | 15 min | 3 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -1807,6 +1808,7 @@ Last activity: 2026-12-03 — Phase QD-117 execution started
 - [Phase QD-116]: Decisions envelope: answerDecisions settles all five refusals before any port read, answers CurrentSubject only; an unkeyable session subject reads as SubjectMismatch; DecisionUnavailable is the thirteenth Schema.TaggedError (SCHEMA_ERROR_BUDGET 13)
 - [Phase QD-116]: 116-11: seed fixtures live in SeededFixtures.ts, not Fixtures.ts; default subject nobody.id and fixed evaluation ids so default seeds are Equal.equals; fixtures check no agreement and never throw
 - [Phase QD-117]: TooLarge is the sixth DecisionsRefusal reason, a transport's, never produced by answerDecisions; the unkeyed-subject warning logs { reason: tag } (ADR-QD-229, CCR-QD-510)
+- [Phase QD-117]: The decisions route's defect arm is Effect.catchDefect with one Error line through thrownMessage; maxBodyBytes becomes a ByteSize once at wiring, so a bad value throws there
 
 ### Pending Todos
 
@@ -1923,8 +1925,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-03T06:40:12.391Z
-Stopped at: Completed QD-117-01-PLAN.md
+Last session: 2026-12-03T06:57:13.199Z
+Stopped at: Completed QD-117-02-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

@@ -42,8 +42,8 @@
 
 ### HTTP: the decisions endpoint (Phase 117)
 
-- [ ] **DROUTE-01**: `decisionsRoute(catalog)` serves `POST` at core's `DECISIONS_ROUTE_PATH` through `answerDecisions`, registered directly and registering nothing in `PermissionRegistry`. It evaluates with the session's subject only; a request whose subject key differs from the session's is refused with no evaluation.
-- [ ] **DROUTE-02**: Every response, success or error, carries `Cache-Control: private, no-store` and `Vary: Cookie`.
+- [x] **DROUTE-01**: `decisionsRoute(catalog)` serves `POST` at core's `DECISIONS_ROUTE_PATH` through `answerDecisions`, registered directly and registering nothing in `PermissionRegistry`. It evaluates with the session's subject only; a request whose subject key differs from the session's is refused with no evaluation.
+- [x] **DROUTE-02**: Every response, success or error, carries `Cache-Control: private, no-store` and `Vary: Cookie`.
 - [ ] **DROUTE-03**: A request over the row cap (101 rows), an oversize body and a 10 000-level-deep resource each get a typed refusal, never a `RangeError` or a 500.
 - [ ] **DROUTE-04**: The behaviour doc states that a decisions allow is presentation, not enforcement (enforcement stays `addGuardedRoute`/`guardApi`); the barrel line, overview rows and changeset land with it.
 
@@ -110,8 +110,8 @@
 | CWIRE-07 | Phase 116 | Complete |
 | CWIRE-08 | Phase 116 | Complete |
 | CWIRE-09 | Phase 116 | Complete |
-| DROUTE-01 | Phase 117 | Pending |
-| DROUTE-02 | Phase 117 | Pending |
+| DROUTE-01 | Phase 117 | Complete |
+| DROUTE-02 | Phase 117 | Complete |
 | DROUTE-03 | Phase 117 | Pending |
 | DROUTE-04 | Phase 117 | Pending |
 | EUI-01 | Phase 118 | Pending |
