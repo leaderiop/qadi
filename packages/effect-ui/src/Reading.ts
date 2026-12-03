@@ -1,0 +1,114 @@
+/**
+ * The readers a view uses to turn a decision result into what it renders: {@link gate} and
+ * {@link isAllowed}.
+ *
+ * Every reader is pure and reads a result through core's `outcomeOf` with the current subject's
+ * key and no other way (ADR-QD-228, INV-QD-463, BEH-QD-893), so the rule "a decision being
+ * re-checked is not a decision" is core's and is stated once. Nothing here reads an `AsyncResult`
+ * field, and `DECISION_READ_BUDGET` refuses it by scope.
+ *
+ * Each takes the subject state as its **last parameter**, the one the component reads from
+ * `reads.qadiSubject`. A hydrated seed is `waiting` from adoption until the client's startup
+ * re-check commits, and `outcomeOf` reads a waiting seed as its verdict only for the key it was
+ * decided for. A reader without the key would read every seed as `Pending` for that stretch, a
+ * visible flash, and would leave "no frame shows another subject's allow" to `dropPrevious`
+ * alone. The key is never read off the seed itself: that would make the check a tautology. An
+ * `undefined` subject state has no key, so it reads `Pending`.
+ *
+ * No `"use client"`: a server render reads it too.
+ */
+import type * as Cause from "effect/Cause";
+import * as Match from "effect/Match";
+import { bindingObligations, outcomeOf } from "@qadi/core";
+import type { Allow, DecisionOutcome, DecisionResult, DecisionUnavailable, SeededAllow } from "@qadi/core";
+import type { SubjectState } from "./Subject.ts";
+
+/**
+ * The outcome the `denied` arm stands in for when it is not a plain denial: a failed evaluation
+ * with no `failed` arm, or an allow carrying a binding obligation with no `obligated` arm.
+ *
+ * A closed union of the three outcomes that can reach `denied`, so a caller that wants to tell a
+ * refusal from an outage from an undischarged duty can, by `_tag`.
+ */
+export type DeniedOutcome = Extract<
+  DecisionOutcome<DecisionUnavailable>,
+  { readonly _tag: "Denied" | "Failed" | "Allowed" }
+>;
+
+/**
+ * What {@link gate} renders for each way a decision can read. Only `allowed` is required: a view
+ * must say what an allow looks like, and may leave every other case to render nothing.
+ *
+ * Each arm takes its outcome's payload and returns the caller's view value `V`.
+ */
+export interface GateArms<V> {
+  /** An allow with no binding obligation. */
+  readonly allowed: (decision: Allow | SeededAllow) => V;
+  /** A denial; also a failed evaluation with no `failed` arm, and an obligated allow with no `obligated` arm. */
+  readonly denied?: (outcome: DeniedOutcome) => V;
+  /** An allow carrying a binding (non-advisory) obligation, which the view has not discharged. */
+  readonly obligated?: (decision: Allow | SeededAllow) => V;
+  /** Not known yet: a first ask, a re-check, or a waiting seed read for another subject's key. */
+  readonly pending?: () => V;
+  /** An evaluation that could not finish. */
+  readonly failed?: (cause: Cause.Cause<DecisionUnavailable>) => V;
+}
+
+/** What one outcome renders once the caller's arms are known: the arm it selects, or `undefined`. */
+type Selected = <V>(arms: GateArms<V>) => V | undefined;
+
+/**
+ * The arm each outcome selects, exhaustively: a sixth outcome is a compile error.
+ *
+ * Hoisted and generic only in the arms it is handed (the `foldMatcherCases` shape), because a
+ * `Match` over a generic return cannot state its result type.
+ */
+const select: (outcome: DecisionOutcome<DecisionUnavailable>) => Selected = Match.type<
+  DecisionOutcome<DecisionUnavailable>
+>().pipe(
+  Match.tagsExhaustive({
+    Pending: (): Selected => (arms) => arms.pending?.(),
+    Rechecking: (): Selected => (arms) => arms.pending?.(),
+    Failed:
+      (failed): Selected =>
+      (arms) =>
+        arms.failed === undefined ? arms.denied?.(failed) : arms.failed(failed.cause),
+    Denied:
+      (denied): Selected =>
+      (arms) =>
+        arms.denied?.(denied),
+    Allowed:
+      (allowed): Selected =>
+      (arms) =>
+        bindingObligations(allowed.decision.obligations).length === 0
+          ? arms.allowed(allowed.decision)
+          : arms.obligated === undefined
+            ? arms.denied?.(allowed)
+            : arms.obligated(allowed.decision),
+  }),
+);
+
+/**
+ * Renders the arm a decision result selects, or `undefined` when that arm is omitted.
+ *
+ * The table: `Pending` and `Rechecking` are `pending`. `Failed` is `failed`, else `denied`, else
+ * nothing (a failure is never shown as an allow, INV-QD-006, and never silently as nothing when a
+ * `denied` arm can say no). `Denied` is `denied`. `Allowed` with any non-advisory obligation is
+ * `obligated`, else `denied`: an obligated allow is never shown as a plain allow, because the view
+ * cannot discharge the duty. `Allowed` otherwise is `allowed`.
+ *
+ * `subject` is the state read from `reads.qadiSubject`; see the module doc for why it is there.
+ */
+export const gate = <V>(
+  result: DecisionResult<DecisionUnavailable>,
+  arms: GateArms<V>,
+  subject: SubjectState,
+): V | undefined => select(outcomeOf(result, subject?.key))(arms);
+
+/**
+ * Whether the result is an allow with nothing binding left to discharge.
+ *
+ * `false` for an obligated allow, a denial, a failure, a re-check and an unknown subject.
+ */
+export const isAllowed = (result: DecisionResult<DecisionUnavailable>, subject: SubjectState): boolean =>
+  gate(result, { allowed: () => true }, subject) === true;
