@@ -24,8 +24,8 @@
 
 - [x] **CMOV-01**: Core's sink type `DecisionOutcome` (and `SinkCodec`'s private `outcomeOf`) is renamed `EvaluationOutcome` in one mechanical commit with no behaviour change.
 - [x] **CMOV-02**: `DecisionResult<E>`, `DecisionOutcome<E>`, `outcomeOf<E>`, `currentDecision`, `ClientDecision`, `SeededAllow`/`SeededDeny`, `permits` and `isSeeded` are exported from `@qadi/core` and no longer from `@qadi/react`, with no deprecated re-export. The verdict-to-seed table and the seed-agreement rule exist once, in core, and react's hydration engine calls them. Barrels, `spec/overview.md`, the `surface.test.ts` lists, Stryker mutate lists and type-pin budget rows move in the same change. `awaitingSubject`, `subjectPending` and `subjectsEqual` stay in react.
-- [ ] **CMOV-03**: `outcomeOf` reads a waiting server seed as the seed's verdict only when the seed's subject key equals the current subject key; a mismatched or keyless waiting seed reads `Pending`, a waiting client answer reads `Rechecking`, and a failure never reads its `previousSuccess`. A property test over {Initial, Success(seed or client), Failure with previousSuccess} × waiting × key equal or different pins it.
-- [ ] **CMOV-04**: In `@qadi/react`, a held seed is dropped while a subject change is pending, so a previous subject's seed never reads `Allowed`. The react tests that pinned the old rule are amended (owner-approved 2026-12-02) and the change is recorded in the ADR amending ADR-QD-017, 093, 217 and 218.
+- [x] **CMOV-03**: `outcomeOf` reads a waiting server seed as the seed's verdict only when the seed's subject key equals the current subject key; a mismatched or keyless waiting seed reads `Pending`, a waiting client answer reads `Rechecking`, and a failure never reads its `previousSuccess`. A property test over {Initial, Success(seed or client), Failure with previousSuccess} × waiting × key equal or different pins it.
+- [x] **CMOV-04**: In `@qadi/react`, a held seed is dropped while a subject change is pending, so a previous subject's seed never reads `Allowed`. The react tests that pinned the old rule are amended (owner-approved 2026-12-02) and the change is recorded in the ADR amending ADR-QD-017, 093, 217 and 218.
 - [x] **CMOV-05**: `DECISION_READ_BUDGET` is re-keyed and split for the moved file and counts the new reads in both directions; the doc-fence raw-read trigger covers `@qadi/(react|core|effect-ui)`, and no existing fence trips it.
 
 ### Core: keys, wire and batch (Phase 116)
@@ -98,8 +98,8 @@
 | EF42-03 | Phase 115 | Complete |
 | CMOV-01 | Phase 116 | Complete |
 | CMOV-02 | Phase 116 | Complete |
-| CMOV-03 | Phase 116 | Pending |
-| CMOV-04 | Phase 116 | Pending |
+| CMOV-03 | Phase 116 | Complete |
+| CMOV-04 | Phase 116 | Complete |
 | CMOV-05 | Phase 116 | Complete |
 | CWIRE-01 | Phase 116 | Pending |
 | CWIRE-02 | Phase 116 | Pending |
