@@ -287,8 +287,8 @@ export const makeHarness = (options: AppOptions = {}) =>
         return servedOf(path, response, yield* Effect.promise(() => response.text()), setCookies);
       });
 
-    /** What a session route answered: its status and the cookies it set. */
-    const sessionStep = (path: string, init: RequestInit) =>
+    /** What a request to any path answered: its status, headers, cookies and body, sent as the browser sends it. */
+    const step = (path: string, init: RequestInit) =>
       Effect.gen(function* () {
         const { response, setCookies } = yield* send(new Request(`${ORIGIN}${path}`, init));
         return { status: response.status, headers: response.headers, setCookies, body: yield* Effect.promise(() => response.text()) };
@@ -296,13 +296,13 @@ export const makeHarness = (options: AppOptions = {}) =>
 
     /** `POST /session` with `body` as the request's text, as a browser sends it; the jar learns the cookies it sets. */
     const signInRaw = (body: string) =>
-      sessionStep("/session", { method: "POST", headers: { "content-type": "application/json" }, body });
+      step("/session", { method: "POST", headers: { "content-type": "application/json" }, body });
 
     /** `POST /session` naming `user`. */
     const signIn = (user: unknown) => signInRaw(JSON.stringify({ user }));
 
     /** `POST /session/sign-out`; the jar drops the cookies it clears. */
-    const signOut = () => sessionStep("/session/sign-out", { method: "POST" });
+    const signOut = () => step("/session/sign-out", { method: "POST" });
 
     /** The key the server last set in `qadi_subject`: the only place the client's key comes from. */
     const subjectKey = () =>
@@ -376,7 +376,9 @@ export const makeHarness = (options: AppOptions = {}) =>
       signOut,
       serve,
       serveAs,
-      session: () => sessionStep("/session", { method: "GET" }),
+      session: () => step("/session", { method: "GET" }),
+      /** Any request, as the browser sends it. */
+      request: step,
       hydrate,
       subjectKey,
       /** Makes every decisions call answer 500 from now on. */
