@@ -14,7 +14,13 @@
 import { assert, describe, it } from "@effect/vitest";
 import * as Root from "../src/index.ts";
 
-const ROOT_VALUES: ReadonlyArray<string> = ["SubjectState"];
+const ROOT_VALUES: ReadonlyArray<string> = [
+  "QadiSubject",
+  "SetSubject",
+  "SubjectState",
+  "qadiReads",
+  "subjectInitialValue",
+];
 
 describe("@qadi/effect-ui's root", () => {
   it("exports exactly these runtime values", () => {

@@ -1,18 +1,30 @@
 /**
- * The state a binding keeps for the subject: `undefined` until it is known, then the
- * subject's key and the subject itself, redacted.
+ * The subject the binding asks decisions for: one read-only shared value and its one write.
  *
  * Every decision the binding asks for is built from this one value, so there is one
  * schema for it and one place that says what "not yet known" is (ADR-QD-230,
- * BEH-QD-890). `subject` is an `Option` because a key can be known before the subject
- * behind it arrives, and `Redacted` because the state is logged and inspected and a
- * subject's grants and attributes must not print.
+ * BEH-QD-890). Components read it through {@link QadiSubject}, which has no `set`; the
+ * only write is {@link SetSubject}, whose args hold the subject redacted so the message
+ * log never prints a grant or an attribute.
  *
  * No `"use client"`: a server render reads it too.
  */
+import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
+import * as Atom from "effect/reactivity/Atom";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import { Command, UiAtom } from "effect/ui";
 import { AuthSubjectWire, SubjectKey } from "@qadi/core";
 
+/**
+ * The state a binding keeps for the subject: `undefined` until it is known, then the
+ * subject's key and the subject itself, redacted.
+ *
+ * `subject` is an `Option` because a key can be known before the subject behind it
+ * arrives, and `Redacted` because the state is logged and inspected and a subject's
+ * grants and attributes must not print. Logged out is not `undefined`: it is core's
+ * `anonymous` subject under its own key, a known state.
+ */
 export const SubjectState = Schema.UndefinedOr(
   Schema.Struct({
     key: SubjectKey,
@@ -20,3 +32,72 @@ export const SubjectState = Schema.UndefinedOr(
   }),
 );
 export type SubjectState = typeof SubjectState.Type;
+
+/**
+ * The writable atom behind the subject. Module-private and kept alive: nothing outside this
+ * file can write it, and sharing it would mint a public `qadi/Subject.set` Command whose
+ * args the log records structurally (BEH-QD-890).
+ */
+const subjectAtom = Atom.make<SubjectState>(undefined).pipe(Atom.keepAlive);
+
+/** The read-only projection of {@link subjectAtom}: `UiAtom.share` of it returns a `Shared` with no `set`. */
+const readOnlySubject = Atom.readable((get) => get(subjectAtom));
+
+/**
+ * The subject as a value shared with every component that lists it in `reads`, read-only.
+ *
+ * The shared value's key is what a decision's args are built from; a subject switch is one
+ * {@link SetSubject}, after which every decision keyed on the old subject is for someone else.
+ */
+export const QadiSubject = UiAtom.share(readOnlySubject, { name: "qadi/Subject", schema: SubjectState });
+
+/** The `reads` a component lists to read the subject: `reads: qadiReads`. */
+export const qadiReads = { qadiSubject: QadiSubject };
+
+/**
+ * An `AtomRegistry.layerOptions({ initialValues })` entry that seeds the subject's state.
+ *
+ * Typed as a plain `Atom`, so the entry does not hand a caller the writable atom's type.
+ */
+export const subjectInitialValue = (
+  state: SubjectState,
+): readonly [Atom.Atom<SubjectState>, SubjectState] => [subjectAtom, state];
+
+/**
+ * Switches the subject: the key comes from the caller, the subject travels redacted.
+ *
+ * A `Command.Service`, because the effect/ui factory refuses a body that needs a service such as the registry.
+ * Its args hold `Schema.Redacted`, so the message log shows the placeholder and never an
+ * attribute (BEH-QD-890). Its layer is {@link setSubjectLayer}, a top-level constant (AGENTS.md §3).
+ */
+export class SetSubject extends Command.Service<SetSubject>()("qadi/SetSubject", {
+  args: {
+    key: SubjectKey,
+    subject: Schema.Option(Schema.Redacted(AuthSubjectWire)),
+  },
+}) {}
+
+/**
+ * The one write of the subject, capturing the `AtomRegistry` at build.
+ *
+ * Package-private: out of the barrel, reached by the decision layer. Built per request on
+ * the server, so a request's subject never reaches another's registry.
+ */
+export const setSubjectLayer = SetSubject.toLayer(
+  Effect.gen(function* () {
+    const registry = yield* AtomRegistry.AtomRegistry;
+    return (args) => Effect.sync(() => registry.set(subjectAtom, args));
+  }),
+);
+
+/**
+ * The registry's current subject state, which the decision fetcher compares keys against.
+ *
+ * Package-private: out of the barrel.
+ */
+export const currentSubjectState: Effect.Effect<SubjectState, never, AtomRegistry.AtomRegistry> = Effect.gen(
+  function* () {
+    const registry = yield* AtomRegistry.AtomRegistry;
+    return registry.get(subjectAtom);
+  },
+);

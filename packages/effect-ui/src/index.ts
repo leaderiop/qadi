@@ -10,4 +10,4 @@
  * type is a line here and a row in `spec/overview.md`, because a type is not a
  * runtime key (AGENTS.md §9).
  */
-export { SubjectState } from "./Subject.ts";
+export { QadiSubject, SetSubject, SubjectState, qadiReads, subjectInitialValue } from "./Subject.ts";
