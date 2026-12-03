@@ -163,7 +163,7 @@ remaining gaps are listed here rather than discovered during implementation.
 
 - **ERROR is not DENY** ([ADR-QD-008](../decisions/008-error-taxonomy.md)): a
   broken lookup renders as an outline `ERROR` tag, never as a denial. This is now
-  *representable* — `DecisionOutcome` is `Decided | Failed`
+  *representable* — `EvaluationOutcome` is `Decided | Failed`
   ([BEH-QD-184](../behaviors/24-decision-sink.md)). Before it, an
   `EvaluationError` reached no observer at all, so the rule the tool most needed
   to honour could not be honoured by anyone.

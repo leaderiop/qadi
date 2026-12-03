@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-044                                   |
-> | Revision       | 1.3                                            |
+> | Revision       | 1.4                                            |
 > | Effective Date | 2026-10-07                                     |
 > | Status         | Accepted                                       |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.3 (2026-11-15): amended by ADR-QD-159 — a sink that fails is reported once (ARCH-93, CCR-QD-437)<br>1.2 (2026-11-10): amended by ADR-QD-126 — the audit sink's store calls are bounded (ARCH-62, CCR-QD-404)<br>1.1 (2026-10-07): "an observer can never deny" is enforced at one emitter, `SinkEmit.ts`, for decision and obligation records alike, and `sink-read-once` keeps it there (ADR-QD-100, CCR-QD-189). 1.0 (2026-08-23): Initial release (CCR-QD-060) |
+> | Change History | 1.4 (2026-12-03): amended by ADR-QD-228: the sink type it names DecisionOutcome is EvaluationOutcome (CCR-QD-509)<br>1.3 (2026-11-15): amended by ADR-QD-159 — a sink that fails is reported once (ARCH-93, CCR-QD-437)<br>1.2 (2026-11-10): amended by ADR-QD-126 — the audit sink's store calls are bounded (ARCH-62, CCR-QD-404)<br>1.1 (2026-10-07): "an observer can never deny" is enforced at one emitter, `SinkEmit.ts`, for decision and obligation records alike, and `sink-read-once` keeps it there (ADR-QD-100, CCR-QD-189). 1.0 (2026-08-23): Initial release (CCR-QD-060) |
 
 ---
 
@@ -138,3 +138,7 @@ is unchanged; see the amendment to [ADR-QD-012](./012-deterministic-time-and-ids
 ## Amendment (2026-11-15, ADR-QD-159, CCR-QD-437)
 
 **A sink that fails is reported once, not only contained.** The one emitter now reports every cause it contains, a defect, a throw before an effect is returned, a self-interruption or a failure leaked through a type escape, as one warning naming the sink (`DecisionSinkShape.name`, optional, `unnamed` when absent), where it used to contain them and say nothing. A failing `record` is still unrepresentable by its type, and is contained and reported like any other cause when a type escape produces one. The single read this decision established, and `sink-read-once`, stand. See [ADR-QD-159](./159-the-sink-emitter-reports-what-it-contains.md).
+
+## Amendment (2026-12-03, ADR-QD-228, CCR-QD-509)
+
+The sink type this record names `DecisionOutcome` is `EvaluationOutcome` since [ADR-QD-228](./228-the-decision-readers-are-cores-and-a-waiting-seed-is-read-by-its-subject-key.md), which gave the name `DecisionOutcome` to the decision reader moving into `@qadi/core`. The type is still `Decided | Failed`; its wire, its tags and every byte a record encodes are unchanged. The text above keeps the name it was written with.

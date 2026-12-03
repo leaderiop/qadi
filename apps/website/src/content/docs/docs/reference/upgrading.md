@@ -1848,3 +1848,25 @@ One behaviour is fixed by the move. The Questions tab showed nothing while the d
 Two names are added, and neither breaks a caller. `GatesFeedInputs.supplied` is a list of questions asked elsewhere that wins over `questions`, whose thunk is then neither read nor ticked. `DEFAULT_QUESTIONS_INTERVAL_MILLIS` is the default cadence, exported from `@qadi/devtools`. `DiagnosticsReading.questions` still wins, as before, and now inside the gates feed: the dock hands that list over as `supplied`, and the thunk is then not read.
 
 The decision is [ADR-QD-222](https://github.com/leaderiop/qadi/blob/main/spec/decisions/222-the-gates-feed-alone-owns-what-has-been-asked.md).
+
+## 0.13: the sink's outcome type is `EvaluationOutcome`
+
+`@qadi/core`'s sink outcome type, `Decided | Failed`, was called `DecisionOutcome`; it is now `EvaluationOutcome`. Its records, wire and tags are unchanged. The old name belongs to the decision reader that moves into `@qadi/core` from `@qadi/react`, so a consumer that names the sink type changes one import.
+
+Before:
+
+```ts
+import type { DecisionOutcome } from "@qadi/core";
+
+export const tagOf = (outcome: DecisionOutcome): string => outcome._tag;
+```
+
+After:
+
+```typescript
+import type { EvaluationOutcome } from "@qadi/core";
+
+export const tagOf = (outcome: EvaluationOutcome): string => outcome._tag;
+```
+
+The decision is [ADR-QD-228](https://github.com/leaderiop/qadi/blob/main/spec/decisions/228-the-decision-readers-are-cores-and-a-waiting-seed-is-read-by-its-subject-key.md).

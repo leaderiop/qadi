@@ -738,3 +738,7 @@ entries:
     file: "227-the-resource-scoped-read-stays-where-it-is.md"
     title: "The resource-scoped read stays where it is"
     status: "Accepted — re-checks ADR-QD-203 item 6 and ADR-QD-211; ADR-QD-189 and ADR-QD-134 stand"
+  - id: "ADR-QD-228"
+    file: "228-the-decision-readers-are-cores-and-a-waiting-seed-is-read-by-its-subject-key.md"
+    title: "The decision readers are core's, and a waiting seed is read by its subject key"
+    status: "Accepted — amends ADR-QD-017, ADR-QD-028, ADR-QD-039, ADR-QD-093, ADR-QD-217 and ADR-QD-218"

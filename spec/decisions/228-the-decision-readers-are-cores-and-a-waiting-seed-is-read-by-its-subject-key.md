@@ -1,0 +1,64 @@
+# ADR-QD-228 — The decision readers are core's, and a waiting seed is read by its subject key
+
+> **Document Control**
+>
+> | Property       | Value                                                              |
+> | -------------- | ------------------------------------------------------------------ |
+> | Document ID    | QADI-ADR-228                                                       |
+> | Revision       | 1.0                                                                |
+> | Effective Date | 2026-12-03                                                         |
+> | Status         | Accepted — amends ADR-QD-017, ADR-QD-028, ADR-QD-039, ADR-QD-093, ADR-QD-217 and ADR-QD-218 |
+> | Author         | Qadi Engineering                                                   |
+> | Classification | Architecture Decision Record                                       |
+> | Change History | 1.0 (2026-12-03): accepted (CCR-QD-509)                            |
+
+---
+
+## Context
+
+The Effect UI binding needs the decision readers and the seed records without depending on `@qadi/react`. Today they live there:
+`DecisionResult`, `DecisionOutcome`, `outcomeOf` and `currentDecision` in `packages/react/src/DecisionOutcome.ts`, the seed records
+and the verdict-to-seed table in `SeededDecision.ts`. A second UI binding that imported them from `@qadi/react` would pull React
+into a package that has none.
+
+Three decisions of the owner, taken on 2026-12-02, shape this record:
+
+1. The decision reader keeps its name, `DecisionOutcome`, when it moves. `@qadi/core` already exports a type of that name, the
+   sink's `Decided | Failed`, and two exports of one name cannot share a barrel, so the sink's type gives up the name first.
+2. The readers and the seed records move to `@qadi/core` with no deprecated re-export from `@qadi/react`. Nothing is released and
+   the library is not in production, so a clean move beats a compatibility shim.
+3. The re-check is protected twice: by the reader, which stops reading a waiting seed as a verdict for a subject it was not made
+   for, and by the React side, which stops holding a seed while a subject change is pending.
+
+## Decision
+
+**1. The sink's outcome type is `EvaluationOutcome`.** It is `Decided | Failed`, declared in `DecisionRecord.ts`, exactly as before.
+`SinkCodec.ts`'s module-private projection of it is `outcomeWireOf`, so `@qadi/core` never holds two things called `outcomeOf` once
+the reader moves in. This is a rename of the type's name and of one private constant: the wire, its `_tag`s and every byte a
+`SinkRecord` encodes are unchanged.
+
+**2. The readers and the seed records are core's.** `DecisionResult<E>`, `DecisionOutcome<E>`, `outcomeOf<E>`, `currentDecision`,
+`ClientDecision`, `SeededAllow` and `SeededDeny`, `SeededDecision`, `AllowDisclosure` and `DenyDisclosure`, `permits` and
+`isSeeded` live in `@qadi/core`, in `SeededDecision.ts` and `DecisionOutcome.ts`, with the verdict-to-seed table and the
+seed-agreement rule stated once there. `@qadi/react` exports none of them. `awaitingSubject`, `subjectPending` and `subjectsEqual`
+stay in `@qadi/react`, because they read the React provider's subject record.
+
+**3. A seed carries an optional subject key, and the reader checks it.** `outcomeOf(result, current?)` reads a waiting seed as its
+verdict only when the seed's key and the current key are both present and equal, and otherwise as `Pending`. A waiting evaluated
+answer reads `Rechecking`. A failure never reads its `previousSuccess`.
+
+**4. React drops a held seed while a subject change is pending.** `awaitingSubject` maps a settled seed to an initial, waiting
+result, so no surface renders a seed's verdict for a subject the registry has already left.
+
+The moves land after the rename, in order, and each later revision of this record names what landed.
+
+## Consequences
+
+- Breaking for `@qadi/core`, whose public type `DecisionOutcome` is renamed `EvaluationOutcome` and whose barrel then gains the
+  reader under the old name, and for `@qadi/react`, whose moved names are no longer exported, with no re-export.
+- `DECISION_READ_BUDGET` in `scripts/check-house-style.mjs` is re-keyed to the files the reader and the seed precedence live in.
+- The react test that pinned the old held-seed reading is amended, with the owner's approval of 2026-12-02. No other existing
+  expectation changes.
+- ADR-QD-044 and ADR-QD-135, which name the sink type `DecisionOutcome`, keep their text and gain a dated note.
+- A consumer of the sink type changes one import: `DecisionOutcome` becomes `EvaluationOutcome`. The upgrade guide carries the
+  one-line migration.
