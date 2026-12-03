@@ -394,6 +394,7 @@ variants are declined and why.
 | `@qadi/core` | Tokens, policy ADT, evaluator, enforcement |
 | `@qadi/testing` | Fixtures, deterministic layers, recording resolvers |
 | `@qadi/react` | `QadiProvider`, hooks, `Can`/`Cannot`, server-render hydration |
+| `@qadi/effect-ui` | Effect UI binding: decisions as queries, headless `Can`/`Cannot`, a guarded page-state reader |
 | `@qadi/promise` | A Promise facade for callers who do not use Effect |
 | `@qadi/http` | `effect/http`/`httpapi` bindings: enforcement middleware, subject extraction, permission registry |
 | `@qadi/audit` | Audit trail, staging, circuit breaker, retention/archival, e-signature capture, composed onto `DecisionSink` |

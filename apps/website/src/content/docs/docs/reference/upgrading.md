@@ -1915,3 +1915,42 @@ export const tag = (result: DecisionResult): string => outcomeOf(result)._tag;
 ```
 
 The decision is [ADR-QD-228](https://github.com/leaderiop/qadi/blob/main/spec/decisions/228-the-decision-readers-are-cores-and-a-waiting-seed-is-read-by-its-subject-key.md).
+
+## 0.13: a new package, @qadi/effect-ui
+
+`@qadi/effect-ui` is a new package: the Effect UI (`effect/ui`) binding for Qadi. Decisions are queries keyed by a policy reference and the subject's key, answered by `decisionLayer` and read through `@qadi/core`'s `outcomeOf`, with a headless `Can` and `Cannot`, `RecheckOnAdoption` for a hydrated page and `readPageState`, the one guarded reader of a server page's state. Nothing changes for an existing app. An app that wants it installs it beside `@qadi/core`; it peers `effect ~4.2.0`, a tilde range and not the caret the other packages use, because `effect/ui` is `@stability unstable` and may change in a minor release of `effect`.
+
+```sh
+pnpm add @qadi/effect-ui @qadi/core effect
+```
+
+Two things a first app must do that nothing in the types forces. Place `RecheckOnAdoption` once under the root, or a hydrated page's seeds are never re-checked. And on a refused page state, call `container.replaceChildren()` before `BrowserHost.mountEffect`, or the page renders twice. Both are shown in [`@qadi/effect-ui`](/docs/packages/effect-ui/). The decision is [ADR-QD-230](https://github.com/leaderiop/qadi/blob/main/spec/decisions/230-the-effect-ui-binding-asks-for-decisions-as-queries.md).
+
+## 0.13: a resource deeper than its room in a decisions request is refused
+
+`encodeResourceWire` now refuses a resource nested deeper than the room it has inside a decisions request, `MAX_DECODE_DEPTH` minus 3, as `ResourceWireRefusal.TooDeep` with the bound as `maxDepth`. A resource sits three levels into a request (`rows`, the row, `resource`) and the answering side decodes the whole envelope at `MAX_DECODE_DEPTH`, so a resource deeper than that used to encode here and refuse the whole batch there as `TooDeep`: one deep row failed every row beside it. Now that row alone is refused, before anything is sent.
+
+A caller that sends a resource this deep has two ways out. Project the resource first (`projectFor`, or core's `resourceKeyProjection` and `projectResource`), which keeps only the keys the policy reads and is almost always much shallower. Or handle the typed refusal: it is a value in a `Result`, never a throw.
+
+## 0.13: a decisions reply row that carries a subject key is malformed
+
+A row of a decisions reply now decodes through a keyless form of the seed wire, so a row whose decision carries a `subjectKey` is `Malformed`. The one session key travels once beside the rows, and a fetched answer is never read as a covering seed: a seed covers a waiting entry for its key, and a row from a remote answer is this client's own answer, not a server's seed. `decodeDecisionsAnswer` and `@qadi/http`'s `decisionsRoute` both write and read rows without it, so nothing that answers through them changes.
+
+A caller that wrote its own server for `DecisionsRequest` and put `subjectKey` on a row removes it from the row; the answer's `subject`, beside the rows, is the one place the key belongs. The decision is [ADR-QD-229](https://github.com/leaderiop/qadi/blob/main/spec/decisions/229-the-decisions-route-answers-only-the-sessions-own-decisions.md).
+
+## 0.13: PolicyCatalog.ref returns PolicyRefOf
+
+`PolicyCatalog.ref(name)` now returns `PolicyRefOf<N>`, a `PolicyRefWire` that names its policy in its type, and `PolicyRefOf` is exported from `@qadi/core`. It is still a `PolicyRefWire`, so everything that took the old return type takes it, and a caller that never named the type changes nothing. What it adds is that a value made for one policy (a resource projected to the keys that policy reads, by `@qadi/effect-ui`'s `projectFor`) cannot be given where another policy is asked.
+
+A caller that annotated a variable holding a reference as `PolicyRefWire` keeps compiling, and loses the tie for that variable. Annotate it with `PolicyRefOf<"name">`, or leave it unannotated:
+
+```typescript
+import { definePolicies, hasRole } from "@qadi/core";
+import type { PolicyRefOf } from "@qadi/core";
+
+const catalog = definePolicies({ readDocument: hasRole("reader") });
+
+export const ref: PolicyRefOf<"readDocument"> = catalog.ref("readDocument");
+```
+
+The decision is [ADR-QD-231](https://github.com/leaderiop/qadi/blob/main/spec/decisions/231-an-effect-ui-decision-is-keyed-by-a-policy-reference.md).

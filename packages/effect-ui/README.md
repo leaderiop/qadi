@@ -7,6 +7,11 @@ Decisions asked as queries and read through core.
 pnpm add @qadi/effect-ui @qadi/core effect
 ```
 
+**The guide, with examples that compile against this package, is
+[`@qadi/effect-ui` on the website](https://qadi.dev/docs/packages/effect-ui/).**
+The contract of each part is in
+[`spec/behaviors/35-effect-ui.md`](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/35-effect-ui.md).
+
 ## What it is, and what it is not
 
 A binding over `effect/ui`, which is `@stability unstable` and may change in a minor
@@ -26,6 +31,6 @@ Pass `onSeedSuperseded` to `decisionLayer`'s client role to hear of each seed wh
 changed, and list `QadiDecision` in the `invalidates` of any mutation that can change a
 decision, or issue `RecheckDecisions`, to re-check on demand.
 
-The binding grows over the milestone that builds it; this release exports `SubjectState`,
-the state kept for the subject. The contract of each part is in
-[`spec/behaviors/35-effect-ui.md`](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/35-effect-ui.md).
+**On a refused page state, empty the container before mounting fresh.** `readPageState`
+answers `Adopt` or `Fresh`; on `Fresh` call `container.replaceChildren()` before
+`BrowserHost.mountEffect`, which appends and does not adopt what is there.
