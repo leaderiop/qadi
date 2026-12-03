@@ -681,6 +681,9 @@ Plans:
 - [ ] 118-18 (W18): Four acceptance features and the traceability audit for the binding (EUI-01, EUI-05, EUI-08, EUI-11, EUI-12)
 - [ ] 118-19 (W19): The website page, README row, upgrade guide, the drift canary's completeness and the final changesets (EUI-13)
 
+**Cross-cutting constraints:** <!-- gsd:generated -->
+- `pnpm check:pr < /dev/null` exits 0
+
 **UI hint**: no (the binding is headless; the example app in Phase 119 is the visual surface)
 
 ### Phase 119: Example app
