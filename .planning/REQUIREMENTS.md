@@ -57,7 +57,7 @@
 - [x] **EUI-06**: `QadiDecision` and `decisionLayer(catalog, { role, evaluate, disclose? })` with a required role: remote evaluation by default through one grouped request resolver (5 ms window, 100 per batch, string key, every row completed on its own, so a bad row fails only its entry and never becomes a defect); local evaluation opt-in, failing closed without the whole subject; the server role never ships a failure; a subject-key mismatch interrupts and reports without a fetch loop; an unknown policy causes no retry storm.
 - [x] **EUI-07**: `decision` and `decisions` are the only entry constructors: `restore: false`, `dropPrevious: true` where available, args typed to require `reads.qadiSubject` and carrying only the subject key (nothing redacted), pinned by type tests.
 - [ ] **EUI-08**: `gate`, `isAllowed`, `decisionAt`, `visibleOf` and `isVisible` all read through `outcomeOf`. A `gate` table covers every outcome and arm (obligated included); no frame reads `Allowed` after `SetSubject(B)`; a `queryMany` subject switch reads `Pending` on every row; `DECISION_READ_BUDGET` refuses a raw read in the package.
-- [ ] **EUI-09**: Headless `Can` and `Cannot` own their query and hand the result to the parent's view; a type pin shows `Cannot` requires `denied`.
+- [x] **EUI-09**: Headless `Can` and `Cannot` own their query and hand the result to the parent's view; a type pin shows `Cannot` requires `denied`.
 - [ ] **EUI-10**: `RecheckDecisions` re-checks on demand, and mutations list `QadiDecision` in `invalidates` as the primary path. On the client every hydrated seed is re-checked after adoption, a gate mounted later included, and `onSeedSuperseded` reports a changed answer.
 - [ ] **EUI-11**: `readPageState(text)` is the only parse of page state, through `untrustedDecoder`: a 50 000-level payload gets a typed refusal, one decision entry naming another subject key refuses the whole payload, static payloads are refused, and a refusal leads to a fresh client render reported with a count.
 - [ ] **EUI-12**: A canary test shows a sentinel subject attribute and a decision trace are absent from serialized page state, the message log, history and every result snapshot.
@@ -122,7 +122,7 @@
 | EUI-06 | Phase 118 | Complete |
 | EUI-07 | Phase 118 | Complete |
 | EUI-08 | Phase 118 | Pending |
-| EUI-09 | Phase 118 | Pending |
+| EUI-09 | Phase 118 | Complete |
 | EUI-10 | Phase 118 | Pending |
 | EUI-11 | Phase 118 | Pending |
 | EUI-12 | Phase 118 | Pending |

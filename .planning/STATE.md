@@ -5,16 +5,16 @@ milestone_name: Effect UI Binding
 current_phase: 118
 current_phase_name: Binding
 status: executing
-stopped_at: Completed QD-118-13-PLAN.md
-last_updated: "2026-12-03T13:09:49.913Z"
+stopped_at: Completed QD-118-14-PLAN.md
+last_updated: "2026-12-03T13:26:24.301Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 117 complete, transitioned to Phase 118
-state_head: 32dbc9b636d8546eaa17883fc86db9df402f05bb
+state_head: 537bf70b95448a7652eeb795fc35b63d403764ce
 progress:
   total_phases: 5
   completed_phases: 3
   total_plans: 35
-  completed_plans: 29
+  completed_plans: 30
   percent: 60
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: QD-118 (Binding) — EXECUTING
-Plan: 13 of 19 complete (118-13 decisionAt and the raw-read self-test); next 118-14
-Status: Ready to execute 118-14
-Last activity: 2026-12-03 — 118-13 complete (decisionAt reads a decisions row by its recomputed args and every row reads Pending across SetSubject, pinned through the real layer by DecisionAt.test.ts; [decision-read-budget-self-test] plants a raw read in the effect-ui binding and sees it refused, DECISION_READ_BUDGET unchanged; the queryMany prototype is retired)
+Plan: 14 of 19 complete (118-14 the gates, Can and Cannot); next 118-15
+Status: Ready to execute 118-15
+Last activity: 2026-12-03 — 118-14 complete (Can and Cannot are headless Component.define components that each own one decision query built by decisionEntry, the constructor decision delegates to; their parts hand a view { result, subject, render } with render being gate, Cannot the inverse gate rendering nothing for any allow, obligated or not; Gates.test.ts drives every outcome through the real layer, Gates.tst.ts pins the required arms)
 
 
 ## Performance Metrics
@@ -1021,6 +1021,7 @@ Last activity: 2026-12-03 — 118-13 complete (decisionAt reads a decisions row 
 | Phase QD-118 P11 | 16 min | 3 tasks | 17 files |
 | Phase QD-118 P12 | 17 min | 3 tasks | 13 files |
 | Phase QD-118 P13 | 25 min | 3 tasks | 11 files |
+| Phase QD-118 P14 | 25 min | 3 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -1849,6 +1850,8 @@ Last activity: 2026-12-03 — 118-13 complete (decisionAt reads a decisions row 
 - [Phase QD-118]: 118-12: gate is a hoisted Match.tagsExhaustive of functions of the caller's arms (the foldMatcherCases shape), because Match.value and DecisionOutcome.$match return an unresolved Unify for a generic V
 - [Phase QD-118]: 118-13: decisionAt reads a decisions row by its recomputed args; an absent entry and an unknown subject read Pending, any other entry through the shared outcomeOf read (no subject-differs rule)
 - [Phase QD-118]: 118-13: the raw-read scan is the function rawDecisionReadsIn, called by the scan and by [decision-read-budget-self-test]; DECISION_READ_BUDGET unchanged
+- [Phase QD-118]: Cannot's render gives gate arms of nothing for both allowed and obligated, so an obligated allow cannot fall through to denied — gate sends an obligated allow with no obligated arm to the denied arm; Cannot would show its denied content for an allow (T-118-37)
+- [Phase QD-118]: Can and Cannot outcomes are driven through TestHost, the real decisionLayer and a scripted DecisionEvaluator, not Scene or Story steps — A headless Scene's query names type as never and Story.parts reads a headless component's query as Initial, so neither can load the gate's own query without a cast
 
 ### Pending Todos
 
@@ -1967,8 +1970,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-03T13:09:49.619Z
-Stopped at: Completed QD-118-13-PLAN.md
+Last session: 2026-12-03T13:26:24.113Z
+Stopped at: Completed QD-118-14-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
