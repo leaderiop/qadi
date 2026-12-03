@@ -44,6 +44,7 @@
     "effect": "catalog:peerUi"
   },
   "devDependencies": {
+    "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
     "effect": "catalog:",
     "fast-check": "catalog:",
