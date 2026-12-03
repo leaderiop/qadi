@@ -23,58 +23,65 @@ the example app's server render and cookie are Phase 119.
 ## Implementation Decisions
 
 ### Route shape and guarding
-- **Adapter only (ADR-QD-036, the `PortRoutes.ts` precedent).** Decoding, the row cap, duplicate ids, the
+- **D-01 — Adapter only (ADR-QD-036, the `PortRoutes.ts` precedent).** Decoding, the row cap, duplicate ids, the
   subject-key comparison and evaluation are `answerDecisions`'s (`@qadi/core`); the route reads bytes,
   provides the subject, sets status and headers, and nothing else. Rejected: comparing keys or counting rows
   in http (a second home for a core rule).
-- **The subject is the session's**, extracted through `AuthorizeRequest.ts`'s `enforceSubject` (subject-only
+- **D-02 — The subject is the session's**, extracted through `AuthorizeRequest.ts`'s `enforceSubject` (subject-only
   mode, so an extraction failure is logged once and answered as on every guarded path) and provided as
   `CurrentSubject`. Nothing in the body is read as a subject. Rejected: hand-rolled extraction (the ARCH-46
   defect `portRoutesUnguarded` once had).
-- **Registered directly, nothing in `PermissionRegistry`, no guard policy, no unguarded warning.** The route
+- **D-03 — Registered directly, nothing in `PermissionRegistry`, no guard policy, no unguarded warning.** The route
   answers only the requester's own decisions over policies the host put in its catalog, so there is no
   permission to list and no store data to disclose (unlike the port routes, which return attribute values).
   Mounted with `HttpRouter.add`, not `unguardedRoutes` (whose warning means "anyone can read this", which is
   untrue here) and not `addGuardedRoute` (it would register a permission). Rejected: a required `reason`
   argument (DROUTE-01 names the signature `decisionsRoute(catalog)`); a guarded form (a policy guarding the
   question "what may I see" adds nothing the catalog's policies do not already decide).
-- **Signature:** `decisionsRoute(catalog, options?)` returning a `Layer`, with `options` `{ key?: Mac.Key;
+- **D-04 — Signature:** `decisionsRoute(catalog, options?)` returning a `Layer`, with `options` `{ key?: Mac.Key;
   resourceConcurrency?: number; maxBodyBytes?: number; path?: \`/${string}\` }`. `key` and
   `resourceConcurrency` pass straight to `answerDecisions`, keeping its two overloads (unkeyed needs
   `Digest.Digest`, keyed needs `Mac.Mac`), so the route's requirement type follows the key exactly as
   core's does. `path` defaults to `DECISIONS_ROUTE_PATH`, mirroring `PortRoutesOptions.prefix`.
 
 ### Status, body and headers
-- **The body is always a `DecisionsAnswer`** (encoded JSON), so a client reads one schema whatever the status;
+- **D-05 — The body is always a `DecisionsAnswer`** (encoded JSON), so a client reads one schema whatever the status;
   the status is for the layers between, as `PortRouteAddress.ts` states for the port replies.
-- **Status table, closed over the refusal union** (a new reason is a compile error in http, the
+- **D-06 — Status table, closed over the refusal union** (a new reason is a compile error in http, the
   `REFUSAL_STATUS` pattern): `Answered` 200; `Refused` by reason — `Malformed` 400, `TooDeep` 400,
   `DuplicateId` 400, `TooManyRows` 413, `TooLarge` 413, `SubjectMismatch` 403.
-- **Every response carries `Cache-Control: private, no-store` and `Vary: Cookie`**, applied once around the
+- **D-07 — Every response carries `Cache-Control: private, no-store` and `Vary: Cookie`**, applied once around the
   whole handler so 200, 4xx (including an extraction failure's 401/403 from `answerWithResponse`) and 5xx all
   get them. A defect or an unexpected failure inside the handler is caught once and answered 500 with the same
   headers and an empty body. Rejected: setting headers per branch (the branch someone forgets is the one that
   gets cached).
+  *Correction at planning (checked against `QadiHttpError.ts`): an extraction failure is answered 502 with a tag-only
+  body, not 401/403; the headers rule is unchanged.*
 
 ### Body byte cap (DROUTE-03)
-- **http owns the byte cap** (Phase 116 CONTEXT: "the body byte cap is `@qadi/http`'s"). Read through
+- **D-08 — http owns the byte cap** (Phase 116 CONTEXT: "the body byte cap is `@qadi/http`'s"). Read through
   `HttpIncomingMessage.MaxBodySize`, scoped to this route, so `effect`'s own reader refuses an oversize body
   before parsing it. Default `DECISIONS_MAX_BODY_BYTES = 262_144` (256 KiB: 100 rows of projected resources
   fit with room; `effect`'s 10 MiB default is far above any honest request). Exported from `@qadi/http`;
   overridable through `maxBodyBytes`.
-- **An oversize body is a typed refusal, `TooLarge`**, added to core's closed `DecisionsRefusal` union (a
+- **D-09 — An oversize body is a typed refusal, `TooLarge`**, added to core's closed `DecisionsRefusal` union (a
   transport-side reason that `answerDecisions` itself never produces; its doc says so). Rejected: an
   http-only response shape (a client would need a second schema for one status); a plain 413 with no body
   (DROUTE-03 asks for a typed refusal).
-- **A body that is not JSON is `Malformed`**, through `answerDecisions` (`untrustedDecoder` reads the text),
+- **D-10 — A body that is not JSON is `Malformed`**, through `answerDecisions` (`untrustedDecoder` reads the text),
   never a `RangeError` or 500. A 10 000-level-deep resource is refused `TooDeep` by the decoder's depth guard
   before `Schema` descends.
+- **D-11 — Owner-approved pin edit (2026-12-03, AskUserQuestion, "Approve"):** the type pin
+  `packages/core/test/DecisionsWire.tst.ts:41` goes red by design when `TooLarge` joins the union; it gains
+  `"TooLarge"` in the same commit that adds it to `DecisionsRefusal`, and the runtime reason list in
+  `packages/core/test/DecisionsWire.test.ts` (`decodeDecisionsAnswer` › "reads back each refusal reason") gains it
+  too. No other existing test expectation is approved for change in this phase.
 
 ### Review carry-overs from Phase 116 (in scope, small, in core)
-- **IN-04:** `answerDecisions`'s one warning for an unkeyable session subject names the refusal's `_tag`
+- **D-12 — IN-04:** `answerDecisions`'s one warning for an unkeyable session subject names the refusal's `_tag`
   (e.g. `TooLarge`, `InvalidKey`) and nothing else, so a deployment misconfigured with a non-SHA-256 key is
   diagnosable from the log; still no subject, key or cause.
-- **IN-01:** the `DecisionOutcome.ts` header's rule count is corrected.
+- **D-13 — IN-01:** the `DecisionOutcome.ts` header's rule count is corrected.
 - IN-02 (resource depth counted from the resource) and IN-03 (the reply reader accepts a row `subjectKey`) are
   the client's concern and go to Phase 118, where the reader lives.
 
