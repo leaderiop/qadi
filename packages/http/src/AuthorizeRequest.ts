@@ -203,8 +203,8 @@ function enforced<S extends { readonly subject: AuthSubject }, RE, H, R, B, EP, 
  * provides `CurrentSubject` and runs `handler`, applying no policy.
  *
  * The handler never runs when extraction fails, so a broken credential store
- * fails closed. `portRoutesUnguarded` is its one caller; it routes here so an
- * unguarded route logs an extraction failure exactly as a guarded one does
+ * fails closed. Its callers are `portRoutesUnguarded` and `decisionsRoute`; each routes
+ * here so a route with no policy logs an extraction failure exactly as a guarded one does
  * (ARCH-46, ENF-03).
  */
 export function enforceSubject<H, R, B, EP, RP>(
