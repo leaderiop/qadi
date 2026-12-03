@@ -5,16 +5,16 @@ milestone_name: Effect UI Binding
 current_phase: 116
 current_phase_name: Core
 status: executing
-stopped_at: Completed QD-116-08-PLAN.md
-last_updated: "2026-12-03T03:49:43.976Z"
+stopped_at: Completed QD-116-09-PLAN.md
+last_updated: "2026-12-03T04:05:38.972Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase QD-116 execution started
-state_head: 11536eade72d54416023b97bbff30018ef2a5c05
+state_head: c6abaef48b021e7d32c67f027ddf15ec9ba79199
 progress:
   total_phases: 5
   completed_phases: 1
   total_plans: 13
-  completed_plans: 10
+  completed_plans: 11
   percent: 20
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: QD-116 (Core) — EXECUTING
-Plan: 9 of 11
+Plan: 10 of 11
 Status: Executing Phase QD-116
 Last activity: 2026-12-03 — Phase QD-116 execution started
 
@@ -1000,6 +1000,7 @@ Last activity: 2026-12-03 — Phase QD-116 execution started
 | Phase QD-116 P06 | 20 min | 3 tasks | 12 files |
 | Phase QD-116 P07 | 15 min | 3 tasks | 10 files |
 | Phase QD-116 P08 | 12 min | 3 tasks | 11 files |
+| Phase QD-116 P09 | 15 min | 3 tasks | 17 files |
 
 ## Accumulated Context
 
@@ -1796,6 +1797,7 @@ Last activity: 2026-12-03 — Phase QD-116 execution started
 - [Phase QD-116]: 116-06: resolve answers Option<Policy>; an unkeyable policy's ref is name#00000000 and is refused at resolve; PolicyRefWire is fromBrand over Brand.nominal
 - [Phase QD-116]: subjectKeyOf opens no span and logs nothing; the keyed form takes a caller-built Mac.Key and its memo is per key then per subject object, successes only
 - [Phase QD-116]: Resource projection: a scoped leaf adds id whatever its scope, a leaf reading no key is None, HasCustom and the empty ResourceRef path are Whole; projectResource is public so a caller builds the object the same-decision property proves
+- [Phase QD-116]: decideEach drops resource, evaluationId and resourceConcurrency from the options at runtime (Struct.omit) and reads a resourceConcurrency that is not a positive integer as 1, failing toward sequential
 
 ### Pending Todos
 
@@ -1910,8 +1912,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-03T03:49:43.889Z
-Stopped at: Completed QD-116-08-PLAN.md
+Last session: 2026-12-03T04:05:38.780Z
+Stopped at: Completed QD-116-09-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
