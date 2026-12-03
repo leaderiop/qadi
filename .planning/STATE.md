@@ -5,16 +5,16 @@ milestone_name: Effect UI Binding
 current_phase: 118
 current_phase_name: Binding
 status: executing
-stopped_at: Completed QD-118-06-PLAN.md
-last_updated: "2026-12-03T11:14:08.937Z"
+stopped_at: Completed QD-118-07-PLAN.md
+last_updated: "2026-12-03T11:28:39.970Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 117 complete, transitioned to Phase 118
-state_head: c34c2ac7e9388e6ae7f1185aed31e12e7b700206
+state_head: b93c1e089c160ef5d421435ac0f61248944f3dcb
 progress:
   total_phases: 5
   completed_phases: 3
   total_plans: 35
-  completed_plans: 22
+  completed_plans: 23
   percent: 60
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: QD-118 (Binding) — EXECUTING
-Plan: 6 of 19 complete (118-06 Redacted, hydrate-decode and headless prototypes); next 118-07
+Plan: 7 of 19 complete (118-07 The subject); next 118-08
 Status: Ready to execute
-Last activity: 2026-12-03 — 118-06 complete (prototypes (d), (e) and the headless invocation recorded: a Redacted shared value does not defer its readers, Effect skips undecodable hydrated entries, parts read p.queries and p.reads; all six outcome rows filled)
+Last activity: 2026-12-03 — 118-07 complete (QadiSubject a read-only share of a kept-alive private atom, SetSubject the only write with redacted args, subjectInitialValue, qadiReads, @qadi/testing's subjectState, Subject.tst.ts pins and budget row)
 
 
 ## Performance Metrics
@@ -1014,6 +1014,7 @@ Last activity: 2026-12-03 — 118-06 complete (prototypes (d), (e) and the headl
 | Phase QD-118 P04 | 14 min | 3 tasks | 11 files |
 | Phase QD-118 P05 | 14 min | 3 tasks | 6 files |
 | Phase QD-118 P06 | 13 min | 3 tasks | 6 files |
+| Phase QD-118 P07 | 12 min | 3 tasks | 17 files |
 
 ## Accumulated Context
 
@@ -1831,6 +1832,8 @@ Last activity: 2026-12-03 — 118-06 complete (prototypes (d), (e) and the headl
 - [Phase QD-118]: Prototype (d): a reader of a Schema.Redacted shared value is not deferred; QadiSubject keeps the locked schema — Observed through Renderer.prerender under TestHost: only an instance whose own Model or query holds Schema.Redacted is deferred, and the shared value never reaches the state
 - [Phase QD-118]: Prototype (e): Effect skips undecodable hydrated entries and ignores the whole ~query for a malformed tuple; readPageState checks the envelope and the binding's entries only — No throw or defect was observed; a foreign malformed tuple costs availability (every entry cold), never safety
 - [Phase QD-118]: Headless invocation: parts read p.queries and p.reads, so Can and Cannot are headless define components — Pinned under TestHost: the consumer's view renders the query answer and the shared key; Story.parts throws on a shared read without a Scene record
+- [Phase QD-118]: The subject is a module-private kept-alive writable atom plus a read-only projection shared with UiAtom.share, so QadiSubject has no set and SetSubject (redacted args) is the only write
+- [Phase QD-118]: subjectState in @qadi/testing returns the defined member of SubjectState (NonNullable), holding the redacted AuthSubjectWire under a fixed key
 
 ### Pending Todos
 
@@ -1949,8 +1952,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-03T11:14:08.547Z
-Stopped at: Completed QD-118-06-PLAN.md
+Last session: 2026-12-03T11:28:39.811Z
+Stopped at: Completed QD-118-07-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
