@@ -5,16 +5,16 @@ milestone_name: Effect UI Binding
 current_phase: 118
 current_phase_name: Binding
 status: executing
-stopped_at: Completed QD-118-12-PLAN.md
-last_updated: "2026-12-03T12:59:45.479Z"
+stopped_at: Completed QD-118-13-PLAN.md
+last_updated: "2026-12-03T13:09:49.913Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 117 complete, transitioned to Phase 118
-state_head: 55146386d130e35cb9ba809b9629b41eb026a123
+state_head: 32dbc9b636d8546eaa17883fc86db9df402f05bb
 progress:
   total_phases: 5
   completed_phases: 3
   total_plans: 35
-  completed_plans: 28
+  completed_plans: 29
   percent: 60
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: QD-118 (Binding) — EXECUTING
-Plan: 12 of 19 complete (118-12 The readers); next 118-13
-Status: Ready to execute 118-13
-Last activity: 2026-12-03 — 118-12 complete (gate, isAllowed, visibleOf and isVisible read through outcomeOf with the subject state's key as the last parameter, an unknown subject reads Pending; gate's table never shows a failure or an obligated allow as a plain allow; a Play test finds no frame with A's allow after SetSubject(B); Reading.tst.ts pins)
+Plan: 13 of 19 complete (118-13 decisionAt and the raw-read self-test); next 118-14
+Status: Ready to execute 118-14
+Last activity: 2026-12-03 — 118-13 complete (decisionAt reads a decisions row by its recomputed args and every row reads Pending across SetSubject, pinned through the real layer by DecisionAt.test.ts; [decision-read-budget-self-test] plants a raw read in the effect-ui binding and sees it refused, DECISION_READ_BUDGET unchanged; the queryMany prototype is retired)
 
 
 ## Performance Metrics
@@ -1020,6 +1020,7 @@ Last activity: 2026-12-03 — 118-12 complete (gate, isAllowed, visibleOf and is
 | Phase QD-118 P10 | 24min | 3 tasks | 17 files |
 | Phase QD-118 P11 | 16 min | 3 tasks | 17 files |
 | Phase QD-118 P12 | 17 min | 3 tasks | 13 files |
+| Phase QD-118 P13 | 25 min | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -1846,6 +1847,8 @@ Last activity: 2026-12-03 — 118-12 complete (gate, isAllowed, visibleOf and is
 - [Phase QD-118]: PolicyRefOf and ProjectedResource are branded through a module-private overload, not Brand.nominal: Brand is invariant in its keys, so a nominal constructor cannot be generic over the name
 - [Phase QD-118]: 118-12: an unknown subject state reads Pending in every reader whatever the result holds (BEH-QD-893), by one module-private read; gate's denied arm receives DeniedOutcome, the closed union of the Denied, Failed and obligated Allowed outcomes it stands in for
 - [Phase QD-118]: 118-12: gate is a hoisted Match.tagsExhaustive of functions of the caller's arms (the foldMatcherCases shape), because Match.value and DecisionOutcome.$match return an unresolved Unify for a generic V
+- [Phase QD-118]: 118-13: decisionAt reads a decisions row by its recomputed args; an absent entry and an unknown subject read Pending, any other entry through the shared outcomeOf read (no subject-differs rule)
+- [Phase QD-118]: 118-13: the raw-read scan is the function rawDecisionReadsIn, called by the scan and by [decision-read-budget-self-test]; DECISION_READ_BUDGET unchanged
 
 ### Pending Todos
 
@@ -1964,8 +1967,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-03T12:59:45.125Z
-Stopped at: Completed QD-118-12-PLAN.md
+Last session: 2026-12-03T13:09:49.619Z
+Stopped at: Completed QD-118-13-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
