@@ -5,16 +5,16 @@ milestone_name: Effect UI Binding
 current_phase: 118
 current_phase_name: Binding
 status: executing
-stopped_at: Completed QD-118-05-PLAN.md
-last_updated: "2026-12-03T10:58:29.886Z"
+stopped_at: Completed QD-118-06-PLAN.md
+last_updated: "2026-12-03T11:14:08.937Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 117 complete, transitioned to Phase 118
-state_head: de94441c9f1d898c2539e6f4365bce97f34ce610
+state_head: c34c2ac7e9388e6ae7f1185aed31e12e7b700206
 progress:
   total_phases: 5
   completed_phases: 3
   total_plans: 35
-  completed_plans: 21
+  completed_plans: 22
   percent: 60
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: QD-118 (Binding) — EXECUTING
-Plan: 5 of 19 complete (118-05 late-gate prototype and hydration harness); next 118-06
+Plan: 6 of 19 complete (118-06 Redacted, hydrate-decode and headless prototypes); next 118-07
 Status: Ready to execute
-Last activity: 2026-12-03 — 118-05 complete (prototype (c) recorded: the client role invalidates QadiDecision by query once on an init Command or mount-started Subscription edge; hydration harness under happy-dom)
+Last activity: 2026-12-03 — 118-06 complete (prototypes (d), (e) and the headless invocation recorded: a Redacted shared value does not defer its readers, Effect skips undecodable hydrated entries, parts read p.queries and p.reads; all six outcome rows filled)
 
 
 ## Performance Metrics
@@ -1013,6 +1013,7 @@ Last activity: 2026-12-03 — 118-05 complete (prototype (c) recorded: the clien
 | Phase QD-118 P03 | 17 min | 3 tasks | 32 files |
 | Phase QD-118 P04 | 14 min | 3 tasks | 11 files |
 | Phase QD-118 P05 | 14 min | 3 tasks | 6 files |
+| Phase QD-118 P06 | 13 min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -1827,6 +1828,9 @@ Last activity: 2026-12-03 — 118-05 complete (prototype (c) recorded: the clien
 - [Phase QD-118]: Prototype (b) queryMany switch: as read; get(oldArgs) is None and each new key is Initial and waiting; restore false accepted; dropPrevious is a type error on queryMany
 - [Phase QD-118]: The namespace-import house-style rule exempts exactly effect/ui and effect/ui/testing under packages/effect-ui (decided autonomously by the orchestrator)
 - [Phase QD-118]: Prototype (c): the edge is public and invalidation holds; the client role invalidates QadiDecision by query once on an adopted init Command or a Subscription started on mount (never an element onMount, which runs inside the fetch-free window, and never by Tag); no first-watch listener is needed and Initial is never read. Decided by the prototype's observed branch.
+- [Phase QD-118]: Prototype (d): a reader of a Schema.Redacted shared value is not deferred; QadiSubject keeps the locked schema — Observed through Renderer.prerender under TestHost: only an instance whose own Model or query holds Schema.Redacted is deferred, and the shared value never reaches the state
+- [Phase QD-118]: Prototype (e): Effect skips undecodable hydrated entries and ignores the whole ~query for a malformed tuple; readPageState checks the envelope and the binding's entries only — No throw or defect was observed; a foreign malformed tuple costs availability (every entry cold), never safety
+- [Phase QD-118]: Headless invocation: parts read p.queries and p.reads, so Can and Cannot are headless define components — Pinned under TestHost: the consumer's view renders the query answer and the shared key; Story.parts throws on a shared read without a Scene record
 
 ### Pending Todos
 
@@ -1945,8 +1949,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-03T10:58:29.727Z
-Stopped at: Completed QD-118-05-PLAN.md
+Last session: 2026-12-03T11:14:08.547Z
+Stopped at: Completed QD-118-06-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
