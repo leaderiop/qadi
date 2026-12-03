@@ -12,6 +12,8 @@ import {
   decisionCacheLayer,
   makeSubject,
   makeSubjectId,
+  obligation,
+  obliged,
   permission,
   subjectId,
   portsLayer,
@@ -236,6 +238,35 @@ describe("useProjected", () => {
       </QadiProvider>,
     );
     await waitFor(() => expect(screen.getByText("fields=none")).toBeDefined());
+  });
+
+  it("exposes nothing for an allow carrying a binding obligation (D-13b)", async () => {
+    const Owed = () => {
+      const visible = useProjected(obliged(obligation("audit"), titleOnly), RECORD);
+      return <span>{`fields=${Object.keys(visible).sort().join(",") || "none"}`}</span>;
+    };
+    render(
+      <QadiProvider atoms={working} subject={reader}>
+        <Owed />
+      </QadiProvider>,
+    );
+    await waitFor(() => expect(screen.getByText("fields=none")).toBeDefined());
+    // Settled, not pending: an allow that is not shown must not flip to its fields afterwards.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.getByText("fields=none")).toBeDefined();
+  });
+
+  it("still narrows to the fields for an allow carrying only an advisory obligation", async () => {
+    const Advised = () => {
+      const visible = useProjected(obliged(obligation("note", {}, { advisory: true }), titleOnly), RECORD);
+      return <span>{`fields=${Object.keys(visible).sort().join(",") || "none"}`}</span>;
+    };
+    render(
+      <QadiProvider atoms={working} subject={reader}>
+        <Advised />
+      </QadiProvider>,
+    );
+    await waitFor(() => expect(screen.getByText("fields=title")).toBeDefined());
   });
 
   it("exposes nothing while the decision is still pending", () => {

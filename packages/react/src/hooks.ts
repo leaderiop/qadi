@@ -7,7 +7,7 @@
  * components asking the same question cost one evaluation rather than two.
  */
 import type { AuthSubject, ClientDecision, DecisionResult, Policy, Resource } from "@qadi/core";
-import { projectVisible } from "@qadi/core";
+import { bindingObligations, projectVisible } from "@qadi/core";
 import { useAtomSuspense } from "@effect/atom-react/Hooks";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import type { GateInstance } from "./GateWriter.ts";
@@ -135,7 +135,10 @@ export const usePolicies = (
  *
  * The record is also the resource, so a policy may inspect the very fields it
  * is deciding about. Pending and denied both project to `{}` — use
- * {@link useDecision} to tell them apart.
+ * {@link useDecision} to tell them apart. So does an allow carrying a binding
+ * (non-advisory) obligation: the component cannot discharge the duty, so its
+ * fields are not shown, as `@qadi/effect-ui`'s `visibleOf` reads it (owner
+ * decision D-13b); an advisory-only allow still projects.
  *
  * `useGate` directly rather than through `useDecision` (as `useCan` does, and
  * for the same reason): this instance registers **once**, under its own name.
@@ -149,8 +152,11 @@ export const useProjected = <A extends Resource>(
 ): Partial<A> => {
   const { outcome } = useGate("useProjected", policy, data);
   // `Allowed` carries one of the two allow classes, both of which carry
-  // `visibleFields`; every other outcome projects to nothing.
-  return outcome._tag === "Allowed" ? projectVisible(outcome.decision.visibleFields, data) : {};
+  // `visibleFields`; every other outcome, and an allow still owing a binding
+  // obligation, projects to nothing.
+  return outcome._tag === "Allowed" && bindingObligations(outcome.decision.obligations).length === 0
+    ? projectVisible(outcome.decision.visibleFields, data)
+    : {};
 };
 
 /**
