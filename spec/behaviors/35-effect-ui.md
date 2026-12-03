@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-35                                    |
-> | Revision       | 1.18                                            |
+> | Revision       | 1.19                                            |
 > | Effective Date | 2026-12-03                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.18 (2026-12-03): BEH-QD-894: Can and Cannot as built and pinned by Gates.test.ts and Gates.tst.ts (CCR-QD-511)<br>1.17 (2026-12-03): BEH-QD-893: decisionAt as built and pinned by DecisionAt.test.ts; the raw-read self-test; the queryMany prototype retired (CCR-QD-511)<br>1.16 (2026-12-03): BEH-QD-893: the readers as built, the denied arm's payload, the unknown-subject rule, pinned by<br>1.15 (2026-12-03): BEH-QD-882: a ref's type names its policy (PolicyRefOf); BEH-QD-892: the constructors as built, the projection rule and the export enumeration (CCR-QD-511)<br>1.14 (2026-12-03): BEH-QD-891: the remote evaluation as built, its per-entry completion table and tests; the listing corrected to localEvaluation's as-built signature; the resolver-window prototype's evidence names the batcher's tests (CCR-QD-511)<br>1.13 (2026-12-03): BEH-QD-891: the query, its layer and the fetcher's guards as built, and the tests that pin them (CCR-QD-511)<br>1.12 (2026-12-03): BEH-QD-890: the subject as built, its tests and type pins (CCR-QD-511)<br>1.11 (2026-12-03): the Prototype outcomes table records the headless invocation prototype: parts read their own queries and reads<br>1.10 (2026-12-03): the Prototype outcomes table records the hydrate-decode strictness prototype: undecodable entries are skipped, a malformed tuple ignores the whole ~query<br>1.9 (2026-12-03): the Prototype outcomes table records the Redacted prototype: a reader of a Redacted shared value is not deferred<br>1.8 (2026-12-03): BEH-QD-895 states the re-check mechanism the late-gate prototype chose<br>1.7 (2026-12-03): the Prototype outcomes table records the late-mounted gate prototype: a public edge after adoption, by-query invalidation reaches a late watcher, the entry reads a waiting seed<br>1.6 (2026-12-03): the Prototype outcomes table records the queryMany switch prototype: as read, restore false accepted<br>1.5 (2026-12-03): row one of the Prototype outcomes table records the resolver-window prototype: 152 fetches in one render pass, two batches of 100 and 52, branch yes<br>1.4 (2026-12-03): BEH-QD-889's pinned-by text names the one named-import exemption of the namespace-import rule and its self-test plants<br>1.3 (2026-12-03): BEH-QD-889 and BEH-QD-890 name the scaffold's tests: surface.test.ts, Subject.test.ts and the package-install consumer (CCR-QD-511)<br>1.2 (2026-12-03): BEH-QD-889 names the house-style rules that pin it (CCR-QD-511)<br>1.1 (2026-12-03): ADR-QD-230 and ADR-QD-231 linked; the Pending rule's prototype row leads with a word (CCR-QD-511)<br>1.0 (2026-12-03): the Effect UI binding specified before it is built (ADR-QD-230, ADR-QD-231, CCR-QD-511) |
+> | Change History | 1.19 (2026-12-03): BEH-QD-891: SeedSuperseded as built and the re-check counted by the fetcher; BEH-QD-895: the startup re-check is RecheckOnAdoption, a component the app places, hydrated-only through a marker query, pinned by StartupRecheck.test.ts and Recheck.test.ts (CCR-QD-511)<br>1.18 (2026-12-03): BEH-QD-894: Can and Cannot as built and pinned by Gates.test.ts and Gates.tst.ts (CCR-QD-511)<br>1.17 (2026-12-03): BEH-QD-893: decisionAt as built and pinned by DecisionAt.test.ts; the raw-read self-test; the queryMany prototype retired (CCR-QD-511)<br>1.16 (2026-12-03): BEH-QD-893: the readers as built, the denied arm's payload, the unknown-subject rule, pinned by<br>1.15 (2026-12-03): BEH-QD-882: a ref's type names its policy (PolicyRefOf); BEH-QD-892: the constructors as built, the projection rule and the export enumeration (CCR-QD-511)<br>1.14 (2026-12-03): BEH-QD-891: the remote evaluation as built, its per-entry completion table and tests; the listing corrected to localEvaluation's as-built signature; the resolver-window prototype's evidence names the batcher's tests (CCR-QD-511)<br>1.13 (2026-12-03): BEH-QD-891: the query, its layer and the fetcher's guards as built, and the tests that pin them (CCR-QD-511)<br>1.12 (2026-12-03): BEH-QD-890: the subject as built, its tests and type pins (CCR-QD-511)<br>1.11 (2026-12-03): the Prototype outcomes table records the headless invocation prototype: parts read their own queries and reads<br>1.10 (2026-12-03): the Prototype outcomes table records the hydrate-decode strictness prototype: undecodable entries are skipped, a malformed tuple ignores the whole ~query<br>1.9 (2026-12-03): the Prototype outcomes table records the Redacted prototype: a reader of a Redacted shared value is not deferred<br>1.8 (2026-12-03): BEH-QD-895 states the re-check mechanism the late-gate prototype chose<br>1.7 (2026-12-03): the Prototype outcomes table records the late-mounted gate prototype: a public edge after adoption, by-query invalidation reaches a late watcher, the entry reads a waiting seed<br>1.6 (2026-12-03): the Prototype outcomes table records the queryMany switch prototype: as read, restore false accepted<br>1.5 (2026-12-03): row one of the Prototype outcomes table records the resolver-window prototype: 152 fetches in one render pass, two batches of 100 and 52, branch yes<br>1.4 (2026-12-03): BEH-QD-889's pinned-by text names the one named-import exemption of the namespace-import rule and its self-test plants<br>1.3 (2026-12-03): BEH-QD-889 and BEH-QD-890 name the scaffold's tests: surface.test.ts, Subject.test.ts and the package-install consumer (CCR-QD-511)<br>1.2 (2026-12-03): BEH-QD-889 names the house-style rules that pin it (CCR-QD-511)<br>1.1 (2026-12-03): ADR-QD-230 and ADR-QD-231 linked; the Pending rule's prototype row leads with a word (CCR-QD-511)<br>1.0 (2026-12-03): the Effect UI binding specified before it is built (ADR-QD-230, ADR-QD-231, CCR-QD-511) |
 
 _Previous: [34 — Remote Ports](./34-remote-ports.md)_
 
@@ -157,6 +157,13 @@ export const QadiDecision: Query.Service<…>;                     // "qadi/Deci
 //   success: ClientDecisionWire        error: DecisionUnavailable
 //   staleTime "5 minutes", idleTimeToLive "1 minute"
 
+export interface SeedSuperseded {                                // what onSeedSuperseded is called with
+  readonly policy: PolicyRefWire;                                // refs and wire values, never policies
+  readonly resource: ResourceWire | undefined;
+  readonly seeded: SeededDecision;                               // the seed the server gave
+  readonly decided: SeededDecision;                              // the answer this client got
+}
+
 export interface DecisionLayerOptions<R> {
   readonly role: "server" | "client";                            // required
   readonly evaluate: DecisionEvaluation<R>;                      // remoteEvaluation(…) or localEvaluation(…)
@@ -218,8 +225,10 @@ REQUIREMENT: `localEvaluation(services)` MUST evaluate with core's `decide` over
              rows MUST NOT be batched.
 
 REQUIREMENT: A client-role re-check that changes the verdict a seed held MUST call `onSeedSuperseded`
-             with a report and move core's `hydrationMismatchesTotal`; every re-check MUST move
-             `hydrationRechecksTotal`. The binding MUST also declare two metrics of its own, a counter
+             with a `SeedSuperseded` and move core's `hydrationMismatchesTotal`; every re-check of a
+             seed MUST move `hydrationRechecksTotal`. The fetcher finds the seed by reading the entry
+             it is about to replace (a keyed seed is a hydrated one) and counts after its own answer
+             is in; what causes the re-check is `RecheckOnAdoption` (BEH-QD-895), not the layer. The binding MUST also declare two metrics of its own, a counter
              of fetcher subject-key mismatches and a frequency of page-state refusals by reason
              (BEH-QD-896), each declared once.
 ```
@@ -500,6 +509,7 @@ through `TestHost` and a scripted `DecisionEvaluator`.
 
 ```ts
 export const RecheckDecisions: Command.Service<…>;               // "qadi/RecheckDecisions": no arguments, invalidates [QadiDecision]
+export const RecheckOnAdoption: Component<…>;                    // "qadi/RecheckOnAdoption": no props, empty view; the app places it once
 ```
 
 ```
@@ -510,6 +520,13 @@ REQUIREMENT: Every mutation that can change a decision MUST list `QadiDecision` 
              that is the primary path, and `reactivityKeys` MUST NOT be used (no `effect/ui` host
              provides `Reactivity`, and a declared key reports `ReactivityMissing`).
 
+REQUIREMENT: `RecheckOnAdoption`, placed once under the app's root as `RecheckOnAdoption(h, { props: {} })`,
+             MUST, on the first edge after the page adopts its server render and only on a page that was
+             hydrated, invalidate `QadiDecision` by query once. A page that was not hydrated MUST issue
+             no re-check fetch, and a hydrated page with no seed none either. An app that does not place
+             the component leaves its seeds un-rechecked until their entries go stale: the layer cannot
+             do it for the app, because a layer's build has no query cache and can issue no Command.
+
 REQUIREMENT: On the client every hydrated seed MUST be re-checked on its first watch after adoption,
              a gate mounted late included, and no frame MUST read a stale allow. While a re-check runs
              the entry MUST read the seed's verdict only for the seed's own subject key (BEH-QD-893) and
@@ -517,14 +534,30 @@ REQUIREMENT: On the client every hydrated seed MUST be re-checked on its first w
              differs from the seed's.
 ```
 
-The mechanism the late-gate prototype chose (the outcome table's third row): the client role invalidates
-`QadiDecision` by query, once, on the first public edge after adoption, which is an adopted instance's `init`
-Command or a Subscription started on mount; both start after every hydrated instance adopted and with the
-fetch-free window closed, where an element's `onMount` runs inside the window and is not an edge. The
-invalidation refetches every watched hydrated entry and flags every other shipped entry, so an entry first watched
+The mechanism, as built: the app places `RecheckOnAdoption` once. It is a component and not a layer because the
+first public edge after adoption is component-issued, an adopted instance's `init` Command or a Subscription
+started on mount; both start after every hydrated instance adopted and with the fetch-free window closed, where
+an element's `onMount` runs inside the window and is not an edge. Its `init` Command invalidates `QadiDecision` by
+query, which refetches every watched hydrated entry and flags every other shipped entry, so an entry first watched
 later, a gate mounted late included, refetches on its first watch with no listener of its own, and while a
 re-check runs the entry reads `Success` with `waiting`, never `Initial`. It invalidates by the query and never by
 `Tag`, because a `Tag` target also clears the shipped entries not yet decoded.
+
+A fresh page must not invalidate: an invalidation restarts the fetches already in flight and doubles them. So the
+Command acts only on a hydrated page, which it knows from a package-private marker query the server role answers
+`"server"` and the client role `"client"`; the entry travels in page state, the Command peeks it without fetching,
+and only a settled `"server"` entry invalidates. The server role's Command never does. The marker holds nothing
+secret (BEH-QD-897).
+
+Pinned by `packages/effect-ui/test/hydration/StartupRecheck.test.ts` (titles): every hydrated seed is re-checked
+once after adoption and the changed one is reported; an answer that agrees with its seed reports nothing; once the
+re-check's denial lands no later frame shows the seed's allow and none reads pending meanwhile; a page with no seed
+issues no startup re-check fetch; a gate that leaves right after adoption is re-checked on its first watch after
+the window; a second gate for a question already asked joins the seed and is re-checked with it. And by
+`packages/effect-ui/test/Recheck.test.ts`: issuing `RecheckDecisions` re-fetches every watched decision; a mutation
+listing `QadiDecision` in `invalidates` re-checks after it runs; one that lists nothing re-checks nothing;
+`Query.invalidatesEntry` says a mutation listing `QadiDecision` covers a decision entry; a page that was not
+hydrated issues no startup re-check fetch.
 
 ## BEH-QD-896: Page state is read once, whole or not at all
 
