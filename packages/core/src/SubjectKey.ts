@@ -25,7 +25,7 @@
  * render reads it too.
  */
 import * as Brand from "effect/Brand";
-import type * as CryptoError from "effect/crypto/CryptoError";
+import * as CryptoError from "effect/crypto/CryptoError";
 import * as Digest from "effect/crypto/Digest";
 import * as Mac from "effect/crypto/Mac";
 import * as Effect from "effect/Effect";
@@ -78,6 +78,14 @@ const unkeyedKeyOf = Effect.fn(function* (subject: AuthSubject) {
 });
 
 const keyedKeyOf = Effect.fn(function* (subject: AuthSubject, key: Mac.Key) {
+  // Only SHA-256 gives the 43-character digest `SubjectKey` requires; any other algorithm would mint a key the schema refuses.
+  if (key.algorithm.name !== "hmacSha256") {
+    return yield* new CryptoError.CryptoError({
+      module: "SubjectKey",
+      method: "subjectKeyOf",
+      reason: new CryptoError.InvalidKey({ description: "a subject key is HMAC-SHA-256" }),
+    });
+  }
   const remembered = keyedMemo.get(key)?.get(subject);
   if (remembered !== undefined) return remembered;
   const bytes = yield* Effect.fromResult(keyText(subject));
@@ -94,7 +102,8 @@ const keyedKeyOf = Effect.fn(function* (subject: AuthSubject, key: Mac.Key) {
  *
  * Without a key the digest is SHA-256 and the effect needs `Digest.Digest`; with a
  * `Mac.Key` (built once by the caller with `Mac.key(Mac.hmacSha256, bytes)`) it is
- * HMAC-SHA-256, the effect needs `Mac.Mac` and can also fail with a `CryptoError`.
+ * HMAC-SHA-256, the effect needs `Mac.Mac` and can also fail with a `CryptoError`: an
+ * `InvalidKey` for a key of any other HMAC algorithm, whose digest is not 43 characters.
  * Either fails with a `KeyRefusal` for an attribute `canonicalKey` refuses.
  */
 export function subjectKeyOf(subject: AuthSubject): Effect.Effect<SubjectKey, KeyRefusal, Digest.Digest>;

@@ -1955,7 +1955,9 @@ REQUIREMENT: An attribute `canonicalKey` refuses (a function, a class instance, 
              MUST fail `subjectKeyOf` with that `KeyRefusal`, as a typed failure and not a
              defect, and no key MUST be remembered for it. The unkeyed form needs
              `Digest.Digest`; the keyed form needs `Mac.Mac` and can also fail with a
-             `CryptoError`.
+             `CryptoError`. A `Mac.Key` of any algorithm but HMAC-SHA-256 MUST fail the
+             keyed form with an `InvalidKey` `CryptoError`, because its digest is not 43
+             characters and the key would fail `SubjectKey`'s own schema.
 
 REQUIREMENT: The result MUST be remembered per subject object, and per `Mac.Key` and then
              subject object for the keyed form, so a second call for the same subject
@@ -1968,7 +1970,7 @@ An unkeyed key is a SHA-256 of grants an attacker can guess, so grants can be in
 that passes a key. An empty secret is refused by `Mac.key` before `subjectKeyOf` is reached.
 
 Pinned by `packages/core/test/SubjectKey.test.ts` ("subjectKeyOf", "subjectKeyOf properties", "subjectKeyOf edges", "subjectKeyOf memo": order
-independence, sensitivity, keyed against unkeyed, the refusals, the digest width, adjacency, the empty subjects, precision, and a counting
+independence, sensitivity, keyed against unkeyed, the refusals, a key of another HMAC algorithm, the digest width, adjacency, the empty subjects, precision, and a counting
 `Digest` and `Mac` that see one call per subject object) and `packages/core/test/SubjectKey.tst.ts` (each overload's requirement and error).
 
 ## BEH-QD-884: A decision is keyed by the part of the resource its policy reads

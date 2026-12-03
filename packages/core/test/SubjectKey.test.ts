@@ -2,6 +2,7 @@
  * The subject key's schema: the text a branded key may take (ADR-QD-228, T-116-10).
  */
 import { assert, describe, expect, it } from "@effect/vitest";
+import * as CryptoError from "effect/crypto/CryptoError";
 import * as Digest from "effect/crypto/Digest";
 import * as Mac from "effect/crypto/Mac";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -237,6 +238,17 @@ describe("subjectKeyOf edges", () => {
           expect(key.length).toBe(id.length + 44);
           expect(key.slice(id.length)).toMatch(/^#[A-Za-z0-9_-]{43}$/);
         }
+      }
+    }).pipe(Effect.provide(cryptoLayer)),
+  );
+
+  it.effect("a key of any HMAC algorithm but SHA-256 fails with an InvalidKey CryptoError", () =>
+    Effect.gen(function* () {
+      const bytes = new TextEncoder().encode("secret");
+      for (const algorithm of [Mac.hmacSha1, Mac.hmacSha384, Mac.hmacSha512]) {
+        const refusal = yield* Effect.flip(subjectKeyOf(subjectWith({}), yield* Mac.key(algorithm, bytes)));
+        assert.isTrue(CryptoError.isCryptoError(refusal), algorithm.name);
+        if (CryptoError.isCryptoError(refusal)) assert.strictEqual(refusal.reason._tag, "InvalidKey");
       }
     }).pipe(Effect.provide(cryptoLayer)),
   );
