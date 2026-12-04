@@ -10,6 +10,7 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import { karimPoliticsDraft } from "../src/domain/articles.ts";
 import { isOwnPath } from "../src/server/page.ts";
 import { makeHarness } from "./support/Harness.ts";
 
@@ -148,7 +149,17 @@ describe("the cache headers of every HTML answer", () => {
       const harness = yield* makeHarness();
 
       assert.strictEqual(titleOf((yield* harness.serve("/")).document), "Desk — Qadi newsroom (Effect UI)");
-      assert.strictEqual(titleOf((yield* harness.serve("/articles/a-017")).document), "Article a-017 — Qadi newsroom (Effect UI)");
+      assert.strictEqual(titleOf((yield* harness.serve("/articles/a-017")).document), "Article a-017: business desk report — Qadi newsroom (Effect UI)");
+    }),
+  );
+
+  it.effect("an article withheld from the viewer is titled by its id only", () =>
+    Effect.gen(function* () {
+      const harness = yield* makeHarness();
+      const served = yield* harness.serve(`/articles/${karimPoliticsDraft.id}`);
+
+      assert.strictEqual(titleOf(served.document), `Article ${karimPoliticsDraft.id} — Qadi newsroom (Effect UI)`);
+      assert.notInclude(titleOf(served.document) ?? "", karimPoliticsDraft.title);
     }),
   );
 });
