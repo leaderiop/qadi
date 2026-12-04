@@ -109,4 +109,29 @@ test.describe("at 1280px", () => {
     const box = await header.boundingBox();
     expect(Math.abs(box?.y ?? -100)).toBeLessThanOrEqual(1);
   });
+
+  test("a desk cell has the 8px padding of the spacing scale", async ({ page }) => {
+    await signIn(page, "editor");
+    await page.goto("/");
+    await settled(page);
+
+    const cell = page.locator("tbody td").first();
+    const padding = await cell.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return [style.paddingTop, style.paddingBottom];
+    });
+    expect(padding).toEqual(["8px", "8px"]);
+  });
+
+  test("an enabled button changes its background under the pointer", async ({ page }) => {
+    await signIn(page, "editor");
+    await page.goto("/");
+    await settled(page);
+
+    const button = page.getByRole("button", { name: "Re-check access" });
+    const background = () => button.evaluate((element) => getComputedStyle(element).backgroundColor);
+    const before = await background();
+    await button.hover();
+    expect(await background()).not.toBe(before);
+  });
 });

@@ -9,7 +9,7 @@
 export const styles = `
 :root {
   --paper: #fbfaf8; --surface: #ffffff; --wash: #f3f1ec; --rule: #d9d4cc;
-  --accent: #2f5d8a; --ink: #101418; --muted: #6b6560;
+  --accent: #2f5d8a; --accent-strong: #24496c; --ink: #101418; --muted: #6b6560;
   --allow: #1f7a4d; --pending: #7a6d22; --error: #a4303f;
   --xs: 4px; --sm: 8px; --md: 16px; --lg: 24px; --xl: 32px; --xxl: 48px; --xxxl: 64px;
   --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -33,7 +33,9 @@ h2 { margin: var(--lg) 0 var(--sm); font-size: 20px; font-weight: 600; line-heig
 .mono { font-family: var(--mono); font-size: 13px; }
 button { min-height: 32px; padding: var(--sm) var(--md); font: inherit; font-size: 13px; color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: 3px; cursor: pointer; }
 button:disabled { color: var(--muted); cursor: default; }
+button:not(:disabled):hover { background: var(--wash); }
 button[data-testid="publish-button"] { min-height: 40px; color: #fff; background: var(--accent); border-color: var(--accent); }
+button[data-testid="publish-button"]:not(:disabled):hover { background: var(--accent-strong); border-color: var(--accent-strong); }
 select { min-height: 32px; font: inherit; font-size: 13px; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sm); min-height: 40px; }
 .chip { display: inline-block; padding: 0 var(--xs); font: 600 13px/1.5 var(--mono); color: var(--accent); background: var(--surface); border: 1px solid var(--accent); border-radius: 3px; }
@@ -48,7 +50,6 @@ select { min-height: 32px; font: inherit; font-size: 13px; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
 caption { text-align: left; }
 th, td { padding: var(--sm); text-align: left; border-bottom: 1px solid var(--rule); }
-td { padding-top: 2px; padding-bottom: 2px; }
 th { position: sticky; top: 0; background: var(--wash); font-weight: 600; }
 td.edit { min-width: 96px; }
 .edit-slot { display: inline-flex; align-items: center; min-width: 96px; min-height: 32px; }
