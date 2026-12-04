@@ -1,231 +1,192 @@
-# Stack Research: v1.15 Effect UI Binding
+# Technology Stack — v1.16 Devtools Enhancement
 
-**Domain:** Effect-native authorization library gaining an `effect/ui` binding (`@qadi/effect-ui`), plus core/http additions and an example app
-**Researched:** 2026-12-02
-**Confidence:** HIGH for the 4.2.0 move, export map, catalog mechanics and tsconfig facts (each reproduced, not read off a doc). MEDIUM for the parts not run (mutation, coverage thresholds, lint, gate 14 itself, `next build`/e2e).
+**Project:** Qadi (Effect v4-native authorization library), milestone v1.16 Devtools Enhancement
+**Researched:** 2026-12-04
+**Scope:** only what the NEW features need (island renderer, shadow mount, virtualization, fetch-based SSE source, `@qadi/cli`, MCP server, Playwright/axe, benchmarks). Existing validated stack is not re-researched.
+**Method:** every claim below was read from the installed `effect@4.2.0` (`node_modules/effect/dist/**/*.d.ts`, `ai-docs/`) and `@effect/platform-node@4.2.0`, and the three load-bearing ones (shadow-root mount, 5,000-row virtualization, bundle floor) were run in real Chromium with the repo's own Playwright. npm versions were checked against the registry today. **Context7 is stale for this API (see Gotchas); the installed source wins.**
 
-All `file:line` citations below are in the unpacked 4.2.0 package (`.../effect-4.2.0-pkg/package/`, shortened to `4.2.0:`) unless they start with a repo path.
+**Overall confidence: HIGH.** Everything the milestone needs for the renderer, virtualization, SSE, CLI and MCP ships in the already-installed `effect@4.2.0`. The only genuinely new dependencies are `@axe-core/playwright` (dev) and, for the CLI only, `@effect/platform-node`.
 
-## Verdict
+---
 
-1. **Effect 4.1.2 to 4.2.0 is a lockfile move, not a code change.** No file in `packages/*/src`, any test, or the example app needs an edit. Evidence is in "How it was checked".
-2. **No catalog entry changes for the Effect trio.** The `catalog:` entries are `latest`, and npm `latest` is already 4.2.0. The only `pnpm-workspace.yaml` edit is adding the `peerUi` catalog. `v1.15-CONTEXT.md` says "dev catalog 4.2.0"; writing a literal `4.2.0` there would break the file's own rule (never a pin, CCR-QD-384).
-3. **`effect/ui` is inside `effect` and adds no dependency.** `@effect/ui` does not exist on npm (E404). `effect@4.2.0` has no `dependencies` and no `peerDependencies`. The `effect/ui` and `effect/ui/testing` code imports only other `effect/*` modules.
-4. **`@qadi/effect-ui` needs no DOM lib, no JSX, no `react-base`.** It extends `tsconfig.base.json` exactly as `@qadi/core` does. Only `effect/ui/html` needs `DOM`.
-5. **Named catalog `peerUi: ~4.2.0` works on the repo's pnpm 10.17.1** and expands verbatim at pack time.
+## Headline: what is covered by what is already installed
+
+| Need | Covered by (installed, verified) | New dependency? |
+|------|----------------------------------|-----------------|
+| Island renderer | `effect/ui` + `effect/ui/html` (`BrowserHost.mountEffect`) | No |
+| Shadow-root mounting | `BrowserHost.mountEffect` into a container inside `host.attachShadow({mode:"open"})`; or `BrowserHost.defineElement(tag, C, { shadow })` | No |
+| Virtualized `grid` log | `effect/ui/kit` `VirtualList` (`role="grid"`, `aria-rowcount/rowindex/posinset/setsize`, focused row kept rendered) | No |
+| `tablist` | `effect/ui/kit` `Tabs` | No |
+| Collapsible/resizable shell, popover (lens), toasts | `effect/ui/kit` `Popover`, `Collapsible`, `Toolbar`, `Toast`, `Positioning` | No |
+| Global `Alt+Shift+Q` | `HtmlSubscription.shortcuts` | No |
+| Per-frame batching in the island | `HtmlSubscription.onAnimationFrame` | No |
+| Model batching (headless) | `Stream.groupedWithin` / `Stream.aggregateWithin`, `Queue.sliding`, `MutableList` | No |
+| Fetch-based SSE source (headers, typed refusals) | `effect/http/FetchHttpClient` + `HttpClientResponse.stream` + `Stream.decodeText` + `effect/encoding/Sse` `decode` | No |
+| CLI (`tail`, `explain`, `devtools`, `mcp`) | `effect/cli` (`Command`, `Flag`, `Argument`, `CliOutput`, `TerminalCapabilities`) | No |
+| MCP server (stdio) | `effect/ai/McpServer` (+ `Tool`, `Toolkit`, `McpProtocol`, `McpTest`, `McpClient`) | No |
+| Node runtime for the CLI bin | `@effect/platform-node@4.2.0` (subpath imports only) | **Yes, CLI only** |
+| Island/shell tests (no DOM) | `effect/ui/testing` (`Story`, `Play`, `Scene`, `TestHost`) | No |
+| Island mount tests (shadow root, focus) | `happy-dom@^21.0.4` (already in devtools) | No |
+| Real-browser journeys | `@playwright/test@1.65.0` (already pinned in two examples) | No |
+| axe | `@axe-core/playwright` | **Yes, dev only** |
+| Benchmarks | `vitest bench` (`pnpm bench`), `scripts/bench/ab.sh` + `analyze.mjs` | No |
+| Bundle-budget measurement | `vite@8.1.5` (already pinned in `effect-ui-newsroom`) + `node:zlib` in a `scripts/` file | No |
+
+---
 
 ## Recommended Stack
 
-### Core (changes this milestone)
+### Core Framework (renderer and shell)
 
 | Technology | Version | Purpose | Why |
 |------------|---------|---------|-----|
-| `effect` (dev, `catalog:` = `latest`) | 4.2.0 (npm `latest` and `staging`, published 2026-12-02T04:38Z) | Everything, incl. `effect/ui` | Only 4.2.0 ships `effect/ui` (`4.2.0:package.json:70-84`, release note "Add `effect/ui`"). 4.1.2 has no `ui` export. |
-| `effect` (peer of `@qadi/effect-ui` only, `catalog:peerUi`) | `~4.2.0` | Consumer's single effect instance | Every `effect/ui` export is `@stability unstable`; the release note says its "API is unstable and may change in minor releases". `~` stops a 4.3.0 from reaching a consumer silently. |
-| `effect` (peer of the nine existing packages, `catalog:peer`) | `^4.0.0`, unchanged | | Nothing in them needs 4.2. Moving it would strand consumers (`pnpm-workspace.yaml:16-18`). |
+| `effect/ui` (+ `/ui/html`, `/ui/kit`, `/ui/testing`) | `effect@4.2.0` (`~4.2.0`, `@stability unstable`) | Dock island renderer | Already installed and already a peer story (`catalog:peerUi`). The model is Effect; `BrowserHost.mountEffect` returns a `Renderer.Root` (send messages, update props) inside a `Scope`, which is exactly the `mountDevtools(el, options)` handle plus dispose. |
+| `BrowserHost.mountEffect` into a shadow-root child | same | `mountDevtools` | Verified in the source: event delegation is `container.addEventListener(name, listener, true)` with `event.composedPath()`, and focus uses `getRootNode().activeElement`, so listeners and focus work for a container inside a shadow root. Verified in Chromium: an Effect UI component mounted into `host.attachShadow({mode:"open"})` rendered and scrolled with no errors. Prefer `mountEffect` over `defineElement` for `mountDevtools` (you get the root handle and Scope); use `defineElement("qadi-devtools", ..., { shadow: { styles } })` only if a `<qadi-devtools>` tag wrapper is wanted. |
+| `effect/ui/kit` `VirtualList` | same | 5,000-row `grid` log | **Spike pre-check passed.** 5,000 items mounted in a shadow root rendered 14 to 18 DOM rows, `aria-setsize="5000"`, 60 forced 2,000px scroll steps averaged 16.2 ms/frame (vsync-bound), worst frame 19.8 ms. It emits the grid/row ARIA the report asks for and keeps the focused row mounted so Tab order is preserved. `layout: "absolute"` and `sizes`/`measure:false` exist for fixed-height rows (log rows are fixed height, so use `measure:false` + `itemSize`). |
+| `effect/ui/kit` `Tabs` | same | Real `tablist` | Replaces today's `aria-pressed` toggle buttons (P11). Arrow-key activation, orientation and RTL are built in. |
+| `effect/ui/html` `HtmlSubscription.shortcuts` | same | `Alt+Shift+Q` open/close | Global-listener layer that already accounts for shadow DOM (`editable` is computed through open shadow roots). |
+| `effect/ui/testing` (`Story`, `Play`, `Scene`) | same | Shell and tab Story/Play tests | Headless, no DOM; this is the "Story/Play tests" criterion of the spike. Used already in `packages/effect-ui/test/*.play.test.ts`. |
 
-### Effect siblings, verified with `npm view` on 2026-12-02
+**Fallback (only if the spike fails): React island in a shadow root.** `createRoot(shadowChild).render(...)`. Measured floor: React 19.3.1 + react-dom + Effect core Stream in a shadow root = **89 KB gz** (339 KB min) versus Effect UI floor **104 KB gz** (352 KB min). The 15 KB gz difference is small, so bundle size alone will not decide the spike; interactivity and Story/Play coverage will.
 
-| Package | Repo dev version | npm `latest` | Peer deps at latest | Action |
-|---------|------------------|--------------|---------------------|--------|
-| `effect` | 4.1.2 | 4.2.0 | none | bump via lockfile |
-| `@effect/vitest` | 4.1.2 | 4.2.0 | `effect ^4.2.0`, `vitest >=5.0.0 <6.0.0` | bump with effect; vitest 5.1.0 satisfies |
-| `@effect/atom-react` | 4.1.2 | 4.2.0 | `effect ^4.2.0`, `react >=19.0.0 <20`, `scheduler >=0.25.0 <0.29.0` | bump with effect (repo has react 19.3.1, scheduler 0.28.0) |
-| `@effect/platform-node` | 4.1.2 | 4.2.0 | `effect ^4.2.0`, optional `redis >=5.1.0 <7.0.0`; deps `undici ^8.14.0`, `@effect/platform-node-shared 4.2.0` (`ws ^8.23.1`) | bump; `features` only. `engines.node >=22.19.0`, same as 4.1.2, so no new Node constraint |
-| `@effect-cucumber/vitest`, `gherkin` | 0.10.3 (latest) | 0.10.3 | `effect ^4.0.0` | none; satisfied |
-| `@effect/language-service` | 0.87.5 | 0.87.5 | n/a | none |
-| `@effect/tsgo` (pinned) | 0.67.5 | 0.74.1 | n/a | **leave.** 4.2.0 compiles clean under 0.67.5 with the plugin on (below) |
+**Virtualization on the fallback path: hand-roll, do not add a library.** Log rows are fixed height, so the window is `[floor(scrollTop/rowH), +visible+overscan)`, a pure function that belongs in `packages/devtools/src/model` (95% coverage bar, fast-check testable) plus one component. Do not add `@tanstack/react-virtual` or `react-window`.
 
-`@effect/vitest` and `@effect/atom-react` 4.2.0 hard-require `effect ^4.2.0`, so all four move together. The workspace comment already prescribes that:
-`pnpm update -r --no-save effect @effect/vitest @effect/platform-node @effect/atom-react` (`pnpm-workspace.yaml:9`). `--no-save` is mandatory or pnpm rewrites the catalog and deletes its comments.
+### Data plane in the model (headless, runtime-neutral)
 
-Install size: `effect` unpacked 56.6 MB (4.1.2) to 78.0 MB (4.2.0), +38%.
+| Technology | Version | Purpose | Why |
+|------------|---------|---------|-----|
+| `effect/http/FetchHttpClient` + `effect/http/HttpClient` | 4.2.0 | Fetch-based SSE source (replaces `EventSource`) | Runtime-neutral (uses `globalThis.fetch`), so it works in the browser island, the CLI and tests. `FetchHttpClient.Fetch` is a `Context.Reference<typeof fetch>`: tests inject a fake fetch, no network. `FetchHttpClient.RequestInit` carries `credentials: "include"`. |
+| `HttpClientResponse.stream` -> `Stream.decodeText()` -> `Stream.pipeThroughChannel(Sse.decode())` | 4.2.0 | Parse the stream | Verified chain; I built it and bundled it. It adds about **1 KB gz** on top of the Effect UI floor (the runtime is shared), so the island budget is not threatened by it. |
+| `effect/encoding/Sse` | 4.2.0 | SSE framing | `Sse.decode` surfaces `retry:` as a `Retry` failure and `EventTooLarge` (default 10 MiB cap) as `SseError`. Map these to the source's `Disconnected { cause }`; map a non-2xx `ResponseError` (via `HttpClient.filterStatusOk`) to `Refused { status }`. **You own reconnection**: `EventSource` reconnected itself and sent `Last-Event-ID`; the fetch source must `Stream.retry` with a `Schedule` and set the `last-event-id` header itself. |
+| `Stream.groupedWithin`, `Stream.aggregateWithin` | 4.2.0 | Per-frame batching, bulk backlog insert | Time-bounded batching is deterministic under `TestClock`; use these in the headless model. Use the browser frame (`HtmlSubscription.onAnimationFrame`) only inside the island, never in `packages/devtools/src/model` (no `requestAnimationFrame`, house rules). |
+| `Queue.sliding` + a counter, `MutableList` | 4.2.0 | Bounded stores and dropped count | `Queue.sliding` drops silently (that is today's bug, `DecisionLog.ts:67-68`); the dropped count must be your own counter around the offer, there is no built-in. |
 
-### Exact edits for the Effect 4.2 phase (115)
+### CLI and MCP (`@qadi/cli`, new package)
 
-`pnpm-workspace.yaml`, under the existing `catalogs:` block (the `peer` entry stays as is):
+| Technology | Version | Purpose | Why |
+|------------|---------|---------|-----|
+| `effect/cli` (`Command`, `Flag`, `Argument`) | 4.2.0 (`@stability unstable`) | `tail`, `explain`, `devtools`, `mcp` subcommands | Typed flags, `Command.withSubcommands`, built-in help/completions/`--log-level`. `Flag.Redacted("token")` + `Flag.withFallbackConfig(Config.redacted("QADI_TOKEN"))` gives the bearer-token flag with an env fallback **without our source reading `process.env`** (house rule `no-ambient-console`). `Command.run` takes its argv from the `Stdio` service, so tests use `Stdio.layerTest({ args })`. |
+| `effect/cli` `TerminalCapabilities` | 4.2.0 | Colour in `tail` | `canColor` already honours `NO_COLOR`/`TERM=dumb`. Write the few ANSI escapes by hand gated on it. Do not add `chalk`/`picocolors`. |
+| `effect/ai/McpServer`, `Tool`, `Toolkit`, `McpProtocol` | 4.2.0 (`@stability unstable`) | Read-only MCP server | `Tool.make(name, { parameters, success })` with `Tool.Readonly = true` and `Tool.Destructive = false` annotations (these become `readOnlyHint`/`destructiveHint`; verified in `McpServer.js`). Every tool's output is a `Schema`, which is the "no free-form dumping" requirement. `McpServer.toolkit(toolkit)` + `toolkit.toLayer({...})` registers it; `McpServer.resource` serves the pins file. |
+| `McpServer.layerStdio({ name, version, protocols: [McpProtocol.v2025_11_25], onStdinEnd: "interrupt" })` | 4.2.0 | stdio transport | `protocols` is **required** in 4.2.0. Pick `v2025_11_25` (latest stateful) first; add `v2025_06_18` for older clients. `v2026_07_28` is the stateless revision and has no client session, so skip it for stdio. Use `onStdinEnd: "interrupt"`: with the default `"drain"` a never-completing tool handler keeps the process alive after the client disconnects. Requires the `Stdio` service. |
+| `McpServer.layerHttp` | 4.2.0 | Optional HTTP MCP (defer) | Has `allowedOrigins` and `maxSessions`. Not needed for v1.16 (`qadi mcp <url>` is a stdio server). Defer. |
+| `McpTest.makeClient` | 4.2.0 | In-process MCP tests | Runs the real JSON-RPC encode/route/middleware path over an in-memory protocol, so the "read-only refuses a write" gate needs no subprocess. |
+| `McpClient.layerStdio` (`@stability experimental`) | 4.2.0 | One CLI e2e | Spawns `node bin/qadi.mjs mcp` through `ChildProcessSpawner` and speaks MCP to it, using Effect's own client. Use for a single smoke e2e; use `McpTest` for everything else. |
+| `@effect/platform-node` (subpath imports) | 4.2.0 | Node runtime for the bin only | `NodeServices.layer` provides `ChildProcessSpawner | FileSystem | Path | Stdio | Terminal` (exactly what `Command.run` requires); `NodeRuntime.runMain` handles exit codes and SIGINT; `NodeHttpServer` serves `qadi devtools`. **Import by subpath** (`@effect/platform-node/NodeServices`), never the root barrel: the root barrel re-exports `NodeRedis` and so imports `redis`. |
+| `FetchHttpClient.layer` (not `NodeHttpClient`) | 4.2.0 | CLI's upstream client | Same code path as the browser source, no undici, one SSE implementation for island, CLI and tests. |
+| `effect/http/HttpStaticServer` + `HttpRouter` | 4.2.0 | `qadi devtools <url>` serves the island and proxies the stream | Static assets are the island bundle shipped in the package; the proxy forwards the upstream `HttpClientResponse.stream` through `HttpServerResponse.stream` with the configured headers, which removes the bearer and CORS problems for the viewer. |
 
-```yaml
-catalogs:
-  peer:
-    '@effect/atom-react': ^4.0.0
-    effect: ^4.0.0
-  # `effect/ui` (new in 4.2.0) is @stability unstable and may change in a minor release, so
-  # @qadi/effect-ui peers a tilde range, not the `peer` catalog's caret. `latest` in `catalog:`
-  # moving past 4.2.x means widening this in the same change (pnpm-lock.yaml does not record it).
-  peerUi:
-    effect: ~4.2.0
-```
+**Where the Node-ness lives.** House rule `no-node-builtin-import` covers `packages/*/src`. `@effect/platform-node` is not a Node built-in, but `NodeHttpServer.layer` needs a `createServer` from `node:http`. So `packages/cli/src` stays runtime-neutral and requires `HttpServer`/`Stdio`/`Terminal`/`FileSystem` as services; a plain-JS `packages/cli/bin/qadi.mjs` (shebang, outside `src`, not type-checked) builds the Node layers and calls `runMain`. This matches the report's "the package source imports no node: modules; only the published bin file provides the Node runtime".
 
-Then run the `pnpm update ... --no-save` command above. Expected diff: `pnpm-lock.yaml` only (`catalogs.default` versions, the `@effect/vitest` snapshots, `undici`/`ws`/`@effect/platform-node-shared` if resolved newer). `pnpm-lock.yaml` records only the `default` catalog (`pnpm-lock.yaml:7-8`) and no `peerDependencies`, so adding `peerUi` before a package uses it changes nothing in the lock.
+### Verification tooling
 
-No `package.json` edit is needed in phase 115. `@qadi/effect-ui`'s own manifest is phase 4's:
+| Technology | Version | Purpose | Why |
+|------------|---------|---------|-----|
+| `@playwright/test` | **1.65.0** (pinned in both examples; npm latest is 1.65.2) | One keyboard-only journey per tab | Already in `examples/nextjs-newsroom` and `examples/effect-ui-newsroom` with Chromium installed. Open shadow roots are pierced by Playwright CSS and role locators, so `mode: "open"` is a requirement, not a preference. Keep the pin; if bumped, bump both examples in one change. |
+| `@axe-core/playwright` | **4.14.1** (npm latest; peer `playwright-core >=1`) | axe on every screen, fails `pnpm check` | **Not in the repo today.** axe-core traverses open shadow DOM. Pin exactly like Playwright (`4.14.1`), devDependency of the examples that run journeys. |
+| Two Playwright `webServer`s (dev and production) | n/a | Journeys against dev and prod builds | `nextjs-newsroom` already builds production in `check`; add a `next dev` server on a second port as a second project. `effect-ui-newsroom` uses `vite build` (prod) and `--mode e2e`; add a dev-mode project. Note the `#ui/dev` import condition: `effect/ui` turns development checks **off** under the `production` condition, so only the dev project exercises them (AGENTS.md §13a: never run the unit suite under `NODE_ENV=production`; the Playwright prod project runs a built bundle, which is the intended exception). |
+| `vitest bench` (`pnpm bench`) | `vitest@5.1.0` (tinybench inside) | Pairing O(1) amortized, 5,000-record backlog under 100 ms, 500 records/s accept | Add `packages/devtools/bench/*.bench.ts` and `benchmark: { include: ["bench/**/*.bench.ts"] }` to `packages/devtools/vitest.config.ts` (core's config is the template). Benches are measurement, not a gate (`pnpm check` does not run them); the existing `scripts/bench/ab.sh` + `analyze.mjs` A/B gate takes any bench file and `packages/`-only patch, so reuse it for the pairing rewrite. |
+| Real-browser perf probe | `@playwright/test` | Accept-to-paint, 5,000-row interactivity | Not expressible in `vitest bench`. Use `page.evaluate` with `performance.now()` + `requestAnimationFrame` inside the e2e spec (examples are outside the `packages/*/src` ban). My probe harness shape is in the Gotchas section. |
+| `vite@8.1.5` + `node:zlib` | 8.1.5 (pinned in `effect-ui-newsroom`; npm latest 8.4.1, do not bump) | Bundle budget and the island asset the CLI ships | `vite build --lib` produced the floor numbers below. A tiny `scripts/` check (`gzipSync` of the built asset against a budget) needs no `size-limit`. The CLI's `prepack` builds the island bundle with the same Vite (Vite 8 is Rolldown-based, as the example's `rolldownOptions` shows). |
 
-```json
-"dependencies":    { "@qadi/core": "workspace:^" },
-"peerDependencies": { "effect": "catalog:peerUi" },
-"devDependencies": { "@effect/vitest": "catalog:", "effect": "catalog:", "fast-check": "catalog:", "typescript": "catalog:", "vitest": "catalog:" }
-```
+**Bundle floors measured today (minified, gzip; `vite build --lib`, shadow-root mount, 5,000-row VirtualList):**
 
-## How it was checked (reproduce before trusting)
+| Variant | Min | Gzip |
+|---------|-----|------|
+| Effect UI island (runtime + `VirtualList` + shadow mount) | 352 KB | **104 KB** |
+| + fetch SSE source (`FetchHttpClient`, `Sse.decode`) | 353 KB | 104 KB (about +1 KB) |
+| React 19.3.1 island floor (react-dom + Effect Stream) | 339 KB | **89 KB** |
+| Whole `effect-ui-newsroom` client (existing, for scale) | 492 KB | 167 KB |
 
-A scratch copy of `packages/`, `features/`, `scripts/`, `spec/`, the root tsconfigs and `examples/nextjs-newsroom`, with `node_modules` symlinked from the repo except `effect`, `@effect/vitest`, `@effect/atom-react`, `@effect/platform-node(-shared)` and `@effect-cucumber/*`, which were the 4.2.0 builds. The repo and its `node_modules` were not touched.
+The spike's budget should be set relative to these, and relative to marginal cost in the host: an Effect UI host already ships the renderer, a React host already ships react-dom.
 
-| `pnpm check` step | Result on 4.2.0 |
-|-------------------|-----------------|
-| `tsc -b tsconfig.build.json --force` (9 packages, plugin on) | 0 errors |
-| `tsc -p tsconfig.test.json` (all `src`, `test`, `bench`) | 0 errors in `packages/*` |
-| `vitest run` (all packages) | 337 files, 8694 tests pass, incl. `v4-api-smoke` (Context.Service, catchTag array form, Match, Metric registry isolation) and `v4-reactivity-smoke` |
-| `scripts/run-tstyche.mjs` (both passes) | 92 files, 512 tests pass, 0 failed |
-| BDD (`features`) | 34 files, 570 tests pass. The log carries `UnusedStepDefinition` notices; not diffed against a 4.1.2 run |
-| `scripts/check-doc-examples.mjs` | 126 blocks compile |
-| `examples/nextjs-newsroom` `tsc` + `vitest` | clean, 43 tests pass |
-| gate-14 compile options (`nodenext`, `skipLibCheck: false`, `lib es2023+esnext.disposable+dom`, `types: [react]`) importing `effect/*`, `effect/ui`, `effect/ui/testing` | 0 errors |
-
-**Not run** (the planner must run them; nothing here predicts a failure): `oxlint` and `check-house-style.mjs`, `madge`, coverage thresholds, Stryker, `spec:verify:strict`, gates 11-14 themselves (`pnpm pack` needs an install), website build, `next build` and Playwright, `pnpm bench`.
-
-## 4.1.2 to 4.2.0: what changed in APIs this repo uses
-
-Export-name diff of every `effect/*` module the repo imports (about 80 modules): **zero removals**. Additions only (`Effect.withSupervisor`, `Match.whenFilter`, `Filter.map`, `Context.isServiceNotFoundError`, `Latch.isLatch`, `Semaphore.withPermitsTraced`, `HttpServerResponse.appendHeader`, `Headers.append`, `HttpApiClient.fromGroup`, others). Nothing the repo uses breaks. These behaviours changed and are worth knowing:
-
-| Change | Where in 4.2.0 | Repo exposure | Action |
-|--------|---------------|---------------|--------|
-| Atom registry seeding: readers of a serialization key share the first node; a seed is dropped when runtime acquisition fails, or when a waiting node is replaced | `reactivity/AtomRegistry.ts:545`, `:633`, `:878-885`, `:1141-1145` | `@qadi/react` hydration (`hydrateDecisions`, seeded questions). All react/hydration tests pass | none now. Re-read when the Covered re-check lands, since `outcomeOf` reads a *waiting* seed |
-| `Atom.runtime`: a waiting `Initial` runtime result now yields `waitingFrom(previous)`; `Atom.subscriptionRef` set uses `runFork`, not `runSync` | `reactivity/Atom.ts:285-287`, `:1165`, `:1167` | not used by qadi | none |
-| `Metric` rewritten around per-wrapper series caches. Registry is still read per update, key is still `type, id, description, sorted attributes` (JSON tuple now, not a `:` join) | `Metric.ts:1726-1735`, `:4416-4423` | 55 imports. The registry-isolation canaries in `v4-api-smoke.test.ts` pass | none. The memory note "keys on `type:id:description`" is now a JSON tuple; same content |
-| `Metric.value` / `snapshot` keep a frequency count stable when later updates land (was aliased) | release note (4.2.0, Patch) | `Metric.frequency` in `packages/audit/src/CircuitBreaker.ts:449`, `:462` | none |
-| `Schema.Struct` field reads use own enumerable keys, so `toString` is not mistaken for a supplied field | `Schema.ts:3715`, `:3783` | positive for the untrusted decoders (AGENTS.md §7a) | none |
-| `Effect.race`/`raceFirst`/`timeoutOption` no longer let a loser finish after settle; a loser in its own uninterruptible region is awaited | `Effect.ts:9848-9856`, `:9901-9909` | `Effect.timeoutOrElse` in `packages/audit/src/GuardedStoreCall.ts:83`, `packages/core/src/PortDerivation.ts:402`; `timeoutOption` in `packages/core/src/DecisionStream.ts:415`. Their tests pass | none |
-| `Effect.fn` and `withSpan` allocate less; new `captureStackTrace: false` option | `Effect.ts:25067-25068`, `:25175-25176` | AGENTS.md §5's 2.7-2.9 microsecond figure is a 4.1.2 measurement | **do not adopt the option.** §5 says converting anything outside its table needs a benchmark first. The figures are stale; no gate reads them |
-| `Cookies.cookies` is now `ReadonlyArray<Cookie>`, keyed by name+domain+path; `cookies.cookies[name]` is gone | `http/Cookies.ts:64` | **zero uses in `packages/*/src`**, but the `qadi_subject` cookie work (example app, `decisionsRoute`) will touch it | use `Cookies.get` / `Cookies.getValue`; same domain and path to overwrite or expire |
-| `HttpRouter.toHttpEffect` and `serve` build their own router; sub-app routes no longer register on the outer one | release note, 4.2.0 Minor | `@qadi/http` and the example's `toWebHandler` (`examples/nextjs-newsroom/app/api/[[...route]]/route.ts:30`). Typecheck and tests pass | none |
-| Browser fibers yield via `scheduler.postTask` when `setImmediate` is absent | release note (Patch); `Scheduler.ts:116-124` | Node has `setImmediate`, so the test suite is unaffected | none |
-| `Match` object patterns read own enumerable properties; `Match.tags` skips undefined handlers | `Match.ts:11-14` | repo uses `Match.type<T>().pipe(Match.tagsExhaustive(...))` | none |
-
-`effect@4.2.0` is hours old (2026-12-02). 4.1.3 to 4.1.7 (2026-11-10 to 2026-11-27) are folded in; their notes held nothing relevant beyond the rows above.
-
-Stale text, not stale behaviour (edit only if the phase is already touching the file): `AGENTS.md:226` says "`effect@4.1.2` still ships `Effect.catchTags` with an object-form signature". Still true on 4.2.0 (`Effect.ts:4998`), so the house rule `no-catchtags-object-form` stays; update the version. Source comments "measured on 4.1.2" at `packages/core/src/PortKey.ts:33`, `packages/http/src/AuthorizeRequest.ts:166` and `packages/react/test/RegistryOwner.test.ts:308` are historical records, leave them. Record the bump as a CCR row, as CCR-QD-383 did for 4.0.0 to 4.1.2; that precedent moved no published range and needed no changeset.
-
-## `effect/ui` export map (4.2.0)
-
-`package.json` keys, with `4.2.0:package.json` line numbers. Every export in every barrel below carries `@stability unstable` and `@since 4.2.0`. A search of `src/ui` finds no other stability tag.
-
-| Specifier | Resolves to | `package.json` | Exports |
-|-----------|-------------|----------------|---------|
-| `effect/ui` | `./dist/ui/index.js` | `:70` | 19 namespaces (`src/ui/index.ts`): `Command`, `Component`, `Feature`, `Head`, `MessageLog`, `Mount`, `Query`, `QueryPersistence`, `Renderer`, `Route`, `Router`, `RouterStack`, `Subscription`, `UiAtom`, `UiSchema`, `UiStruct`, `Validation`, `View`, `Virtualizer`. Confirmed at runtime: `Object.keys(await import("effect/ui")).length === 19` |
-| `effect/ui/testing` | `./dist/ui/testing/index.js` | `:71` | 8: `Case`, `Locator`, `Play`, `Scene`, `Steps`, `Story`, `TestHost`, `TestQuery` (`src/ui/testing/index.ts:12-54`) |
-| `effect/ui/html` | `./dist/ui/html/index.js` | `:72` | 15: `BrowserHost`, `BrowserRouter`, `Canvas`, `Html`, `HtmlCommand`, `HtmlFiles`, `HtmlHead`, `HtmlHydrate`, `HtmlImages`, `HtmlKeyboard`, `HtmlScheduler`, `HtmlServer`, `HtmlSubscription`, `Markdown`, `MarkdownParser`. The barrel excludes `HtmlServerHttp`, `HtmlServerVite`, `MarkdownVite` (`src/ui/html/index.ts:16`) |
-| `effect/ui/html/testing` | `./dist/ui/html/testing/index.js` | `:73` | `ssr` plus 11: `BrowserCase`, `HtmlLocator`, `HtmlPlay`, `HtmlScene`, `Ssr`, `TestAnimationFrames`, `TestFiles`, `TestGlobalEvents`, `TestHtmlHost`, `TestImages`, `TestMediaQueries` |
-| `effect/ui/kit` | `./dist/ui/kit/index.js` | `:80` | 55 `export *` lines (Accordion to VirtualList): components exported by their own name; `Dismissal`, `ListNavigation`, `Positioning`, `Swipe`, `Typeahead`, `VirtualKeyboard` as namespaces (`src/ui/kit/index.ts:25-339`) |
-| `effect/ui/html/HtmlServerHttp` | `./dist/ui/html/HtmlServerHttp.js` | **no entry of its own.** Reached through the `"./*": "./dist/*.js"` wildcard (`:81`) | `layerHttp` (`src/ui/html/HtmlServerHttp.ts:119`), `@stability unstable` at `:10` and `:115`. Kept out of `effect/ui/html` so a browser bundle does not pull `effect/http` (`HtmlServerHttp.ts:3-8`) |
-| `effect/ui/html/MarkdownContent`, `.../HtmlServerViteDocument` | `types` only, `./src/ui/html/*.d.ts` | `:74-79` | Vite virtual-module typings |
-| `effect/ui/internal/*`, `/html/internal/*`, `/kit/internal/*`, `effect/internal/*` | `null` (blocked) | `:82-85` | not importable |
-
-Consequences for the binding:
-
-- `effect/ui/Query`, `effect/ui/testing/Story` and the rest also resolve through the wildcard (probed under `moduleResolution: Bundler` and `nodenext`) but are not documented entry points. The 4.2.0 guide's 64 `effect/ui` imports are all named barrel imports (`import { Component, Query } from "effect/ui"`).
-- AGENTS.md §1 says "submodule namespace imports only". The gate that enforces it, `no-barrel-effect-import` (`scripts/check-house-style.mjs:189-193`), matches the exact string `"effect"`, so `from "effect/ui"` passes. **Decide the form in the spec and encode it in the import-list rule.** Recommended: the named barrel import, matching the guide and `v1.15-CONTEXT.md`. The rule must allow ordinary `effect/<Module>` imports; it should forbid only `effect/ui/html*`, `effect/ui/kit*`, `effect/ui/internal*` and any `effect/ui/<Module>` deep path.
-- Only `effect/ui` and `effect/ui/testing` are needed. Phase 5's example app is the sole consumer of `effect/ui/html`, `effect/ui/html/testing` and `effect/ui/html/HtmlServerHttp`.
-
-## What `effect/ui` needs from its host
-
-**Runtime dependencies: none new.** Scan of `dist/ui/**/*.js` for bare specifiers: only `effect/*` internals and two package-private `#` imports. Third-party or Node specifiers (`node:fs/promises`, `node:path`, `node:stream`, `node:url`, `virtual:effect/ui/document`) occur only in `html/HtmlServerVite.js`, which is not in any barrel. `effect/ui` pulls `effect/reactivity` (`AsyncResult`, `Reactivity`, `Atom`: `dist/ui/Query.js:68-69`, `UiAtom.js:42`), already a dependency of `@qadi/react`.
-
-**Package `imports` map** (`4.2.0:package.json:32-41`): `#ui/dev` resolves to `devOn.js`, or to `devOff.js` under the `production` condition; `#ui/hot` likewise. `devOn` enables the dev-only checks that make `TestHost.settle` and Play tests fail on `Command.InterruptedByRemount` unless `expectProblem` consumes it (release note). Consequences:
-- The repo's `moduleResolution: Bundler` reads the `imports` map; no `customConditions` needed.
-- Vitest resolves the default condition (dev checks on). Never run the effect-ui suite with `NODE_ENV=production`; the dev checks vanish and tests asserting them go false. `.github/workflows` and every `vitest.config.ts` set no `NODE_ENV` today.
-- The example app's `next build` picks `production` and gets `devOff`.
-
-**DOM, `lib`, JSX** (each reproduced with `tsc`, `skipLibCheck: false`, `strict`, `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`):
-
-| Compile | `lib` | `types` | `effect/ui` + `effect/ui/testing` |
-|---------|-------|---------|----------------------------------|
-| `tsconfig.base.json` as is | `["ESNext"]` | `["node"]` | 0 errors, with the language-service plugin on |
-| no DOM, no node | `["ESNext"]` | `[]` | fails, but in `effect`'s own `Effect.d.ts`/`Schema.d.ts` (`AbortSignal`, `URL`, `ReadableStream`), not in `ui`. Same for `@qadi/core` today |
-| gate-14 sandbox | `es2023, esnext.disposable, dom` | `["react"]`, `nodenext` | 0 errors |
-| `effect/ui/html` with `lib ESNext`, `types node` | | | **fails**: `Document`, `Node`, `Element`, `ShadowRootMode` in `dist/ui/html/BrowserHost.d.ts` |
-
-- **No DOM:** `effect/ui` and `effect/ui/testing` are DOM-free. `Mount.d.ts` mentions `HTMLElement` only in doc comments. In vitest `TestHost.layer()` builds in the default node environment (reproduced: `yield* TestHost.TestHost` under `it.effect` with `Effect.provide(TestHost.layer())`; `4.2.0:src/ui/testing/TestHost.ts:595`). `Story`/`Scene`/`Play` need no happy-dom. `HtmlScene`, `ssr` and `BrowserHost` do, and only the example app uses them.
-- **No JSX:** views are a typed hyperscript builder (`view: (h, model) => h.form.on(...)`), via `Html.component`, which is `Component.withElements(Html.vocabulary)` (`src/ui/html/Html.ts:2211`). The guide has zero JSX. The headless entry for `Can`/`Cannot` is `Component.define` / `Component.Define<V extends View.Elements>` (`src/ui/Component.ts:4035`, `:4420`), in `effect/ui`, no `/html`.
-- **Needs `@types/node` (or `DOM`) anyway**, for `effect` itself. `tsconfig.base.json` already supplies `types: ["node"]`.
-
-### tsconfig for `@qadi/effect-ui` (phase 4)
-
-Mirror `packages/core/tsconfig.src.json`: `extends ../../tsconfig.base.json`, `include: ["src/**/*.ts"]`, `composite`, `outDir ./lib`, `rootDir ./src`, `tsBuildInfoFile ./.tsbuildinfo`, `references: [{ "path": "../core/tsconfig.src.json" }]`. **Do not extend `tsconfig.react-base.json`.** Its own comment (lines 2-9) says DOM there "widens what those packages' own sources can silently reference". `@qadi/effect-ui` is the same kind of package as `@qadi/core`.
-
-Caveat: `tsconfig.test.json` extends `react-base` (DOM and JSX on) for the one flat test compile, so a stray `document` in an effect-ui *test* would not be caught. Only the per-package src compile guards the binding.
-
-Enumerations of packages that need a new row (collected so phase 4 does not rediscover them): `tsconfig.base.json` `paths`, `tsconfig.json`, `tsconfig.build.json`, `vitest.config.ts` (coverage `exclude` for `src/index.ts` and its own 90% threshold block), `package.json` `mutation` plus a `stryker.effect-ui.mjs`, `scripts/check-package-install.mjs`, `scripts/check-house-style.mjs`, `.github/workflows/check.yml`, `README.md`, AGENTS.md §16's count.
-
-## The `peerUi` named catalog (question 3)
-
-Reproduced with the repo's `pnpm@10.17.1` in a scratch workspace holding `catalog: {effect: latest}`, `catalogs.peer.effect: ^4.0.0` and `catalogs.peerUi.effect: ~4.2.0`. A package with `"peerDependencies": {"effect": "catalog:peerUi"}`, then `pnpm pack`: the tarball manifest has `"peerDependencies": {"effect": "~4.2.0"}`. The camelCase name is accepted.
-
-- **Coexists** with `catalog:` and `catalog:peer`. A package's `devDependencies.effect` can be `catalog:` while its peer is `catalog:peerUi`.
-- **Gate 14** (`scripts/check-package-install.mjs:212`): `UNRESOLVED = /^(catalog:|workspace:|link:|file:|portal:)/` is a prefix match, so a `catalog:peerUi` that survived packing is caught with no edit to the script. `AGENTS.md` §16's wording ("`catalog:peer` expands verbatim") needs the second catalog added.
-- **Publish with `pnpm`, not `npm`**, as §16 says; `npm` would ship `catalog:peerUi` verbatim.
-- **Drift hazard.** `effect: latest` in `catalog:` and `peerUi: ~4.2.0` are independent. When 4.3.0 ships, `pnpm update` moves every dev install to 4.3 while the peer range still says `~4.2`. Nothing in `pnpm check` compares them. Two options: leave it and rely on the comment above, or add one assertion to the effect-ui smoke test. Do not give `@qadi/effect-ui` a `catalog:peerUi` *dev* dependency: after 4.3 the workspace would hold two effect copies, and one effect instance (`pnpm-workspace.yaml:10-15`) is what lets core's types flow into the binding.
-- **Canary.** Add `packages/effect-ui/test/v4-ui-smoke.test.ts` in the shape of `packages/core/test/v4-api-smoke.test.ts`, pinning the `effect/ui` APIs the binding needs, so a 4.2.x break names itself. The scratch probe shows `effect/ui` loads under vitest with no environment.
+---
 
 ## Alternatives Considered
 
-| Recommended | Alternative | Why not |
-|-------------|-------------|---------|
-| `latest` in `catalog:` plus `--no-save` update | literal `4.2.0` in the catalog | The file forbids pins (`pnpm-workspace.yaml:7-8`); the lockfile already makes installs reproducible |
-| `peerUi: ~4.2.0` | `^4.2.0` in `peer` | A minor can break `effect/ui` (unstable). A tilde stops that |
-| `@qadi/effect-ui` extends `tsconfig.base.json` | `react-base` | DOM would let a stray global compile; the package is DOM-free |
-| Import `effect/ui` barrel | `effect/ui/Query` deep paths | Deep paths work only through a wildcard, are not documented, and the guide never uses them |
-| `Html.component` only in the example app | `Html.component` in the binding | Needs `/html` and `DOM`; the binding's `Can`/`Cannot` use `Component.define` |
+| Category | Recommended | Alternative | Why Not |
+|----------|-------------|-------------|---------|
+| Island renderer | Effect UI (spike-gated) | React island in shadow root | Kept as the named fallback; bundle difference is only about 15 KB gz, so choose on interactivity and Story/Play coverage. |
+| SSE client | `effect/http` + `effect/encoding/Sse` | `@microsoft/fetch-event-source`, `eventsource` npm | Effect already ships framing, schema-decoded events and a streaming client; a second SSE parser would not share error types with `sourceFromStream`. |
+| Virtualization (Effect UI path) | `kit/VirtualList` | any virtual-list package | Already installed, emits the exact ARIA grid contract, preserves focus. |
+| Virtualization (React fallback) | Pure window fn in the model + one component | `@tanstack/react-virtual`, `react-window` | Fixed-height rows; the math belongs in the 95%-covered model and is shared. New dependency for 60 lines. |
+| CLI framework | `effect/cli` | `commander`, `yargs`, `@clack/prompts` | Native to the stack: schema-validated flags, `Stdio`-driven tests, redacted-flag + `Config` fallback. |
+| MCP | `effect/ai/McpServer` | `@modelcontextprotocol/sdk` | Tools are `Schema`s, handlers are Effects over the public dock model, `McpTest` exists, spans follow the OTel MCP conventions for free. The SDK would be a second runtime and a Zod dependency. |
+| CLI upstream HTTP client | `FetchHttpClient` | `NodeHttpClient` (undici) | One implementation across island, CLI, tests. |
+| Node layer import | `@effect/platform-node/<Module>` subpaths | root barrel `@effect/platform-node` | Root barrel imports `redis` (`NodeRedis`). Subpaths do not. |
+| Colour output | hand ANSI gated on `TerminalCapabilities.canColor` | `chalk`, `picocolors` | Four escape codes; the capability service already handles `NO_COLOR`. |
+| a11y gate | `@axe-core/playwright` | `jest-axe`/`vitest-axe` in happy-dom | happy-dom has no layout or computed styles, so colour-contrast and many rules cannot run; a real browser is required. |
+| Bundle gate | `vite build` + `node:zlib` script | `size-limit`, `bundlesize` | Vite already builds both islands; 15 lines of script. |
+| Benchmarks | `vitest bench` + existing A/B scripts | `tinybench`/`mitata` direct | `pnpm bench` and the A/B analyzer already exist and are documented (ADR-QD-034). |
+
+---
 
 ## What NOT to Add
 
-| Don't | Why | Instead |
-|-------|-----|---------|
-| `@effect/ui`, `effect-ui` | does not exist (npm E404); `effect/ui` ships inside `effect` | `effect@4.2.0` |
-| `@effect/ui-devtools` 4.2.0 (peers `effect ^4.2.0`, `@effect/platform-node ^4.2.0`) | the next milestone (`.planning/MILESTONE-CONTEXT.devtools.md`); it would also add a `platform-node` peer | defer |
-| `@effect/ui-native` 4.2.0, `@effect/ui-opentui` 4.2.0 | experimental hosts (release note); peers `react-native`, `vite`, `@opentui/core` | never |
-| `effect/ui/html`, `/kit`, `/html/testing`, `/html/HtmlServerHttp` in `@qadi/effect-ui` | drags `DOM`, `effect/http`, Vite-only code into a server-neutral package (`HtmlServerHttp.ts:3-8`) | example app (phase 5) only, behind the import-list rule |
-| `jsx`, `DOM` lib, `@types/react` in effect-ui | views are hyperscript; `effect/ui` is DOM-free | `tsconfig.base.json` |
-| `happy-dom` in effect-ui tests | `Story`/`Scene`/`Play` run under `TestHost.layer()` in node | `HtmlScene`/`ssr` in the example app only |
-| a new runtime `dependencies` entry | `effect/ui` brings none | none |
-| a `^`/`~` pin to replace `latest`, a change to `peer` | breaks CCR-QD-384; strands consumers | the `peerUi` catalog only |
-| `@effect/tsgo` 0.74.1, `vitest` 5.1.2, `fast-check` 4.11.0 | 4.2.0 passes on the pinned ones; unrelated churn | a separate refresh, as CCR-QD-383 did |
-| `Effect.fn({ captureStackTrace: false })` | `fn` convention and its budget (AGENTS.md §5) require a benchmark first | keep `Effect.fn(name)` |
-| `Cookies` through `cookies.cookies[name]` | gone in 4.2.0 | `Cookies.get`/`getValue` |
-| a `pnpm check` step that compares `peerUi` to the lock | a second definition of "done" (§15) | the smoke test and the catalog comment |
-| `NODE_ENV=production` on any effect-ui test run | `#ui/dev` flips to `devOff` | default conditions |
+- **No `@qadi/cli` dependency on the React stack, `react`, or `@qadi/react`.** The CLI imports the headless model only.
+- **No `effect/ui*` import anywhere under `packages/devtools/src/model/**`.** The CLI and the MCP server import the model; a stray UI import would drag the renderer into a terminal binary. Enforce it with a new house-style rule (see Integration).
+- **No `@modelcontextprotocol/sdk`, `zod`, `commander`, `yargs`, `chalk`, `picocolors`, `ws`, `express`, `hono`, `eventsource`, `@tanstack/react-virtual`, `react-window`, `size-limit`, `jest-axe`, `puppeteer`.** Each is covered by an installed Effect module or the existing tooling.
+- **No `@effect/platform-node` root-barrel import, and no `@effect/platform-node` dependency outside `@qadi/cli`** (published library packages stay runtime-neutral; the library-side `@effect/platform-node` stays a devDependency of tests and examples only).
+- **No `effect/ui/internal*`, `effect/ui/html/internal*`, `effect/ui/kit/internal*`** (the exports map nulls them already).
+- **No closed shadow root.** `mode: "closed"` breaks Playwright locators and axe, and gains no security (the host page is same-origin and can read the DOM anyway).
+- **No `McpServer.layerHttp` in this milestone**, and no write-capable MCP tools beyond the development-only draft/fixture ones the report scopes; read-only is the default and is enforced by the `Tool.Readonly` annotation plus a test that a write is refused.
+- **No bump of Playwright (1.65.0), Vite (8.1.5), or the `effect` catalog** as part of this milestone; the lockfile pins them and there is no feature reason.
 
-## Version Compatibility
+---
 
-| Package | Compatible with | Notes |
-|---------|-----------------|-------|
-| `effect@4.2.0` | `@effect/vitest@4.2.0`, `@effect/atom-react@4.2.0`, `@effect/platform-node@4.2.0` | all declare `effect ^4.2.0`; do not mix with 4.1.x siblings |
-| `@effect/vitest@4.2.0` | `vitest 5.1.0` (peer `>=5.0.0 <6.0.0`) | catalog pins 5.1.0 |
-| `@effect/atom-react@4.2.0` | `react 19.3.1`, `scheduler 0.28.0` | within its ranges |
-| `@effect-cucumber/vitest@0.10.3` | `effect@4.2.0` | peer `^4.0.0`; BDD suite passes |
-| `@effect/tsgo@0.67.5` + `@effect/language-service@0.87.5` + `typescript@7.0.2` | `effect@4.2.0` | `unstableApiUsage: "off"` in `tsconfig.base.json` already silences `effect/ui` imports |
-| `node >=22.12.0` (repo floor, CI matrix `22.12.0` and `26`) | `effect@4.2.0` | `effect` declares no `engines`; `platform-node` needs `>=22.19.0` in 4.1.2 and 4.2.0 alike (`features` only) |
+## Integration points and house-rule consequences (what the roadmap must plan for)
+
+1. **Peer-range split (decision for the Phase 3 spike).** `effect/ui` is `@stability unstable` and `@qadi/effect-ui` peers `catalog:peerUi` (`~4.2.0`). A package has one `peerDependencies.effect`. If the island is a subpath of `@qadi/devtools`, the whole package (headless model, React dock) moves from `^4.0.0` to `~4.2.0`. My recommendation: **keep the model and `@qadi/devtools/react` on `catalog:peer`, and ship the island as its own entry on a package whose peer is `catalog:peerUi`** (either a sibling package, mirroring `@qadi/react` vs `@qadi/effect-ui`, or `@qadi/cli` bundling it). Decide in the spike; it changes `tsconfig.build.json`, `spec/overview.md` entry-point table (ADR-QD-099, gate 13) and gate 14.
+2. **`@qadi/cli` as an application.** Recommend `effect` as a regular `dependency` (`~4.2.0`; `effect/cli` and `effect/ai` are both unstable) rather than a peer: `npx @qadi/cli` should not need the host to supply an Effect, and the CLI process shares no instances with the app. This is the one place AGENTS.md's "published packages do not depend on effect at runtime" has a reason to differ; record it as an ADR.
+3. **Node floor.** `@effect/platform-node@4.2.0` declares `engines.node >=22.19.0`; the workspace and CI matrix lowest leg is `22.12.0`. `@qadi/cli` must declare `>=22.19.0` itself, and any CLI e2e must skip below the floor exactly as `examples/effect-ui-newsroom/scripts/e2e.mjs` already does (it reads the floor from platform-node's manifest). Otherwise the 22.12 leg fails on `ERR_HTTP_CONTENT_LENGTH_MISMATCH`.
+4. **`redis` peer.** `@effect/platform-node` lists `redis` as a non-optional peer. A published `@qadi/cli` that depends on it will make npm install `redis` for every user. Subpath imports avoid *loading* it, not installing it. Accept and document, or (if it bothers) depend on `@effect/platform-node-shared` (no redis; has `NodeFileSystem`, `NodePath`, `NodeStdio`, `NodeTerminal`, `NodeChildProcessSpawner`, `NodeRuntime`) and hand-build the layers, taking `NodeHttpServer` from platform-node only for the `devtools` subcommand. Verify in gate 14's sandbox before choosing.
+5. **New package checklist (AGENTS.md §16).** `packages/cli` in `tsconfig.build.json` and `tsconfig.json`; a `packages/cli/vitest.config.ts` (project is auto-picked by `projects: ["packages/*"]`) plus a `thresholds` row in root `vitest.config.ts` (90%) and a coverage `exclude` for its barrel; a `stryker.cli.mjs` and an addition to the `mutation` script; `exports` map entries and `spec/overview.md` rows; `README.md`; `workspace:^` on `@qadi/core`/`@qadi/devtools`.
+6. **Gate 14 does not know about `bin`.** `scripts/check-package-install.mjs` has no `bin` check. Add one (3d): the tarball contains the bin file with a shebang, it is executable, and in the offline sandbox `node <bin> --help` exits 0 and `node <bin> mcp --help` runs. The sandbox symlinks `effect`/`react` from the repo; it also needs `@effect/platform-node`.
+7. **New import-scope rule for `effect/ui` in devtools.** `effect-ui-imports` scans `core/http/react/testing` src and `effect-ui/{src,test}` only, so devtools is currently unscanned. AGENTS.md §13a's closed set is for `@qadi/effect-ui`. Add a rule (and an AGENTS.md section) for the island: allow `effect/ui`, `effect/ui/html`, `effect/ui/kit`, `effect/ui/testing` (tests) only inside the island's directory, never in `model/**`, never `internal`, never `runSync` (`effect-ui-no-run-sync` already exists). `kit` is a deliberate widening of §13a, which today forbids it for `@qadi/effect-ui`; say so in the ADR. Import form: `effect/ui` by name (§1 exception); the `html` and `kit` modules by namespace unless the ADR extends the exception.
+8. **CSS in the shadow root.** `defineElement`'s `shadow.styles` and a manual `adoptedStyleSheets` use constructable stylesheets, which are not subject to a CSP `style-src` inline restriction; a plain `<style>` text node is. For "production-like environments" with CSP prefer `adoptedStyleSheets` with a `<style>` fallback for happy-dom. MEDIUM confidence (browser behaviour, not read from the Effect source); the Phase 4 production-loading tests should assert it under a strict CSP.
+9. **Test split for the island.** `effect/ui/testing` Story/Play for logic and keyboard (no DOM); `happy-dom` (already the devtools project environment) for shadow-root mount and focus; **real Chromium only for virtualization**. `VirtualList` measures layout, and on a host that runs no mounts it renders just `initialCount` items, so a happy-dom test cannot prove "5,000 rows scroll smoothly".
+10. **Existing model reuse.** `sourceFromEventSource` and `DecisionEventSource` already abstract the transport; the new `sourceFromStream` reuses `decodeDecisionStream` (`packages/core/src/DecisionStream.ts`), whose `ReceivedFrame` is exactly what an SSE `Event` maps to (`event`, `id`, `data`).
+11. **House-style budgets to expect to touch:** `SWITCH_BUDGET`/`UNTRUSTED_DECODE_BUDGET` (the new source must decode through `untrustedDecoder`, not its own `JSON.parse`; `Sse.decodeDataSchema` JSON-decodes data itself, so route frames to `decodeDecisionStream` as text instead), `MODULE_STATE_BUDGET` (island must hold no module-scope `let`), `no-ambient-console` (CLI output via `effect/Console`, not `console.*`).
+
+---
 
 ## Installation
 
 ```bash
-# Phase 115 (Effect 4.2): move the lockfile only; do not run without --no-save
-pnpm update -r --no-save effect @effect/vitest @effect/platform-node @effect/atom-react
+# @qadi/cli (new package). `effect` is a dependency here (see Integration 2), pinned tilde.
+pnpm --filter @qadi/cli add effect@~4.2.0 @effect/platform-node@4.2.0 @qadi/core@workspace:^ @qadi/devtools@workspace:^
 
-# Phase 4 (binding): after creating packages/effect-ui/package.json as above
-pnpm install
+# Verification tooling: the only new dev dependency in the milestone
+pnpm --filter @qadi/example-nextjs add -D @axe-core/playwright@4.14.1
+pnpm --filter @qadi/example-effect-ui add -D @axe-core/playwright@4.14.1
+
+# Nothing to install for: effect/ui, kit, fetch SSE, effect/cli, effect/ai McpServer, vitest bench, Story/Play.
+# Chromium is already installed by the examples' `check` (`playwright install --with-deps chromium`).
 ```
 
-## Open Questions
+Prefer adding `@effect/platform-node` and `@axe-core/playwright` through `pnpm-workspace.yaml`'s `catalog:` (platform-node is already there as `latest`); do not write the resolved range over `latest` (see the comment block in that file: use `pnpm update -r --no-save`).
 
-- Import form for the new package (barrel named import vs deep namespace path): recommended above, but it is the owner's call and has to land in the spec and the house-style rule together.
-- Whether to add a drift assertion for `peerUi` against the installed effect (smoke-test line) or only the catalog comment.
-- The unrun gates above, in particular gate 14 and the mutation score for the new package.
+---
+
+## Gotchas found while verifying (read before writing code)
+
+- **Context7 and the web docs are stale for this API.** Context7's `effect-smol` snippets use `effect/unstable/ai`, `NodeStdio.layer` plus `stdin`/`stdout` options on `McpServer.layerStdio`, and no `protocols` option. Installed 4.2.0 is `effect/ai/McpServer`, `protocols` is required, and stdio comes from the `Stdio` service. Same for `effect/cli` (was `effect/unstable/cli`). Write against `node_modules/effect/dist/**/*.d.ts` and `ai-docs/`.
+- **The shipped doc examples use root named imports** (`import { Effect } from "effect"`). House style is namespace submodule imports (AGENTS.md §1); translate every copied snippet.
+- **`McpClient` is `@stability experimental`; `effect/ui`, `effect/cli`, `McpServer` are `unstable`.** Hence tilde ranges and the v1.15 precedent of `catalog:peerUi`.
+- **`Sse.decode` failures include `Retry`** (a server `retry:` directive). It is an error channel member by design; handle it as "reconnect after this delay", not as a failure.
+- **`Queue.sliding` drops silently** and exposes no dropped count; the count must be owned by the log (P5).
+- **A `VirtualList` viewport needs a bounded height and a scrolling `overflow`**, and it writes `padding-block-*` on the list; put spacing on an outer element. Rows should use `keys` so the backlog insert does not shift the viewport.
+
+**Spike harness used here** (kept in the scratchpad, not in the repo): Vite `--lib` build of a 25-line entry (shadow host, `Html.component` + `VirtualList` over 5,000 rows, `BrowserHost.mount`), loaded into Chromium via `page.addScriptTag({ type: "module", content })`, then 60 iterations of `scroller.scrollTop += 2000` awaiting `requestAnimationFrame`, recording per-frame time and `[data-index]` count in the shadow root. The real spike should use the same shape with the real dock, 500 records/s of accept traffic, and a keyboard (ArrowDown) pass instead of `scrollTop`.
 
 ## Sources
 
-- `4.2.0:package.json:32-102` (imports and exports), `4.2.0:src/ui/index.ts`, `src/ui/testing/index.ts`, `src/ui/html/index.ts`, `src/ui/kit/index.ts`, `src/ui/html/HtmlServerHttp.ts`, `ai-docs/src/90_ui/**`: HIGH, primary source.
-- `npm view` for `effect`, `@effect/vitest`, `@effect/atom-react`, `@effect/platform-node`, `@effect/platform-node-shared`, `@effect-cucumber/*`, `@effect/ui-*`, `@effect/language-service`, `@effect/tsgo` (dist-tags, peers, engines, publish times), 2026-12-02: HIGH.
-- GitHub release notes `Effect-TS/effect` tags `effect@4.2.0` and `effect@4.1.3` to `4.1.7`: HIGH (official; read in full for the 4.2.0 entry, filtered for the rest).
-- Repo: `pnpm-workspace.yaml`, `package.json`, `pnpm-lock.yaml:1-60`, `tsconfig.base.json`, `tsconfig.react-base.json`, `scripts/check-house-style.mjs:189`, `scripts/check-package-install.mjs:212`, `AGENTS.md` §1, §6, §9, §15, §16.
-- Scratch probes (reproducible, in the session scratchpad): the full-suite run on 4.2.0, the DOM/`lib` matrix, the `pnpm pack` catalog expansion, the vitest `TestHost.layer()` load.
+- `node_modules/effect/dist/ui/{Mount,Renderer,html/BrowserHost,html/HtmlSubscription,kit/VirtualList,kit/Tabs,kit/ListNavigation,MessageLog}.d.ts` and `ui/html/internal/dom.js` (HIGH, installed `effect@4.2.0`)
+- `node_modules/effect/dist/ai/{McpServer,McpProtocol,McpTest,McpClient,Tool,Toolkit}.d.ts`, `ai/McpServer.js` (`readOnlyHint`) (HIGH)
+- `node_modules/effect/dist/cli/{Command,Flag,TerminalCapabilities,GlobalFlag}.d.ts`, `Stdio.d.ts` (HIGH)
+- `node_modules/effect/dist/http/{FetchHttpClient,HttpClientResponse,HttpStaticServer}.d.ts`, `encoding/Sse.d.ts`, `Stream.d.ts` (`groupedWithin`, `aggregateWithin`), `Queue.d.ts` (HIGH)
+- `node_modules/.pnpm/@effect+platform-node@4.2.0.../package.json` and `dist/{NodeServices,NodeRuntime,NodeHttpServer,index}.{d.ts,js}`; `@effect/platform-node-shared@4.2.0` (`engines.node`, `redis` peer, `NodeRedis` in the root barrel) (HIGH)
+- Repo: `pnpm-workspace.yaml`, `vitest.config.ts`, `packages/{core,devtools,effect-ui}/{package.json,vitest.config.ts}`, `examples/*/{package.json,playwright.config.ts,scripts/e2e.mjs}`, `scripts/{check-house-style,check-package-install}.mjs`, `scripts/bench/*` (HIGH)
+- Executed in Chromium with the repo's Playwright 1.65.0 and Vite 8.1.5: shadow-root mount + 5,000-row `VirtualList` scroll probe; three bundle-floor builds (HIGH for the numbers, LOW for generalizing them to the real dock, which is larger)
+- npm registry, 2026-12-04: `effect` latest 4.2.0, `@effect/platform-node` 4.2.0, `@playwright/test` 1.65.2, `@axe-core/playwright` 4.14.1, `axe-core` 4.14.1, `vite` 8.4.1 (HIGH)
+- Context7 `/effect-ts/effect-smol` MCP.md (LOW: pre-4.2 API paths, used only to confirm the toolkit/`toLayer` shape, which the installed source confirms)
