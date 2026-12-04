@@ -311,6 +311,11 @@ Each states what was rejected and why.
   - golden wire bytes: new version-4 rows are added, existing rows are not rewritten
   - the default-reauth expectation in existing http tests
   - EventSource-source tests: ported, not changed
+  - **Approved by the owner on 2026-12-05, once, before execution:** exactly the rows in the `## Expectation changes`
+    tables of plans 120-04 (wire v4 pins), 120-05 (tracer-run record assertions gain `traceId`/`spanId`), 120-10 (the
+    reauth `"off"` and `"diagnostics"` type pins) and 120-13 (the ported `sourceFromStream` refusal prefix, the removed
+    global-`EventSource` test, the moved `Source.tst.ts` pin). An expectation change outside those tables is still
+    unapproved: the executor stops and reports it.
 - **D-25 — Breaking changes ship as changesets with upgrade notes. No release** (the owner's rule):
   - reauth on by default (D-14)
   - `sourceFromEventSource` removed (D-19)
