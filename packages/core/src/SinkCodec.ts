@@ -551,7 +551,7 @@ export const decodeSinkRecordString = (text: string): Result.Result<SinkRecord, 
   Result.map(decoded(Result.mapError(sinkWire.decodeText(text), decodeRefusalOf)), ({ record }) => record);
 
 // ---------------------------------------------------------------------------
-// The stored-record envelope (ARCH-11 D-11-e)
+// The stored-record envelope (ARCH-11)
 // ---------------------------------------------------------------------------
 
 /**
@@ -604,7 +604,7 @@ const StoredEnvelopeWire = Schema.Struct({ environment: Schema.String, record: S
  *
  * `ignore` drops an undeclared top-level key by its name, so its value is
  * never read or walked and a newer server's additive metadata is ignored
- * however deep (ADR-QD-096 D-15-c, ADR-QD-170). `record` is `unwalked`: the
+ * however deep (ADR-QD-096, ADR-QD-170). `record` is `unwalked`: the
  * guard leaves it out, because {@link decodeSinkRecord} guards it from its own
  * root (INV-QD-306). `environment` is declared and walked, so one nested past
  * the bound is `TooDeep`.
@@ -636,19 +636,19 @@ const fromEnvelope = (
  * strictness inside the policy) is that function's. A top-level envelope key
  * this reader does not declare is ignored however deep, its value never read
  * or walked, as {@link decodeSinkRecord} ignores one on the record
- * (ADR-QD-096 D-15-c, ADR-QD-170): a newer server's additive metadata must not
+ * (ADR-QD-096, ADR-QD-170): a newer server's additive metadata must not
  * refuse every frame for the length of a rolling deploy.
  *
- * **A refusal carries the strict decoder's message** (ADR-QD-170 D-17): `Expected
+ * **A refusal carries the strict decoder's message** (ADR-QD-170): `Expected
  * object` for a non-object, `Missing key` at `environment` or `record`,
  * `Expected string` at `environment`. An `environment` nested past the bound is
- * `TooDeep`, because it is declared and so walked (D-18). The tags are unchanged.
+ * `TooDeep`, because it is declared and so walked. The tags are unchanged.
  *
  * **Only an envelope is read.** A bare record — what a server older than 0.10,
  * which predates the envelope, sends — is refused as `Malformed` for its missing
  * `environment`, so an older server is reported rather than silently
  * mislabelled. 0.10 accepted one under a deprecated `legacyEnvironment` label
- * for one minor (ARCH-11 D-11-e); 0.11.0 removed it (ADR-QD-097's 2026-10-06
+ * for one minor (ARCH-11); 0.11.0 removed it (ADR-QD-097's 2026-10-06
  * amendment), and with it the only reason this function took options.
  *
  * The record is rebuilt by {@link decodeSinkRecord} and the envelope's own

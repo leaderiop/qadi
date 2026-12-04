@@ -4,11 +4,11 @@
  * Written before ADR-QD-171 and green there, and read the same way after it, so the
  * change cannot edit it: merged order is read through the encoder (a stored record's
  * evaluation id, never a field of the in-memory shape) and the timeline through its
- * display rows, which the change leaves as they are (D-04, D-07).
+ * display rows, which the change leaves as they are.
  *
  * An orphan obligation record beside decisions of differing `at` is what compares
  * both arms of the timeline's row-to-record step, which a decision-only table would
- * not (D-13).
+ * not (ADR-QD-171).
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";

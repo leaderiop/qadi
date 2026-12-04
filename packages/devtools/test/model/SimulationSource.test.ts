@@ -100,7 +100,7 @@ describe("portsOf", () => {
       );
 
       // The fixture would have allowed; an empty capture never saw the
-      // question, so the replay fails with the port's own error (D-04).
+      // question, so the replay fails with the port's own error (ADR-QD-129).
       assert.strictEqual(outcome._tag === "Failed" ? outcome.error._tag : outcome._tag, "AttributeResolveError");
     }));
 

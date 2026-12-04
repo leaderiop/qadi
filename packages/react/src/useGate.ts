@@ -7,7 +7,7 @@
  * Out of the barrel (AGENTS.md §9): the kind is not a caller's to choose, and a
  * consumer able to pass one could register a `<Can>` that does not exist.
  * {@link GateScopeContext} is internal, so the writer never reaches the public
- * `QadiContextValue` (ADR-QD-111 D-49-a).
+ * `QadiContextValue` (ADR-QD-111).
  *
  * `useGate` is the one-question door into {@link useGates}: every single-question
  * surface (`Can`, `Cannot`, `useCan`, `useDecision`, `useDecisionSuspense`,
@@ -41,8 +41,8 @@ import type { AskedQuestion } from "./QuestionBook.ts";
 /**
  * Whether an outcome is an allow with no binding (non-advisory) obligation left to discharge.
  *
- * The one reading of "allowed" that `useCan`, `Can` and `useProjected` share (owner decisions
- * D-13b and D-13c): a guard cannot discharge a duty, so an obligated allow is never shown as a
+ * The one reading of "allowed" that `useCan`, `Can` and `useProjected` share (BEH-QD-068,
+ * BEH-QD-893): a guard cannot discharge a duty, so an obligated allow is never shown as a
  * plain one, as `@qadi/effect-ui`'s `gate` reads it. An advisory-only allow is still an allow.
  */
 export const isUnencumberedAllow = (
@@ -113,7 +113,7 @@ export type GateAtoms = Pick<QadiAtoms, "decision" | "decisions" | "subject">;
  *
  * `writer` is `undefined` whenever the provider is not instrumented, or when its
  * registry was not built by `makeGateRegistry`; either way nothing registers and
- * no marker renders (D-01, D-06).
+ * no marker renders (ADR-QD-111, AGENTS.md §13).
  */
 export interface GateScope {
   readonly atoms: GateAtoms;

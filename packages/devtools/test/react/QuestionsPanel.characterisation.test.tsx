@@ -8,7 +8,7 @@
  * (`outerHTML` of the panel root), never by substring, and the file reaches the panel
  * only through the dock's public props, with the guards handed through `gatesProp`.
  * It names nothing the base lacks, so after the change every cell equals its base
- * literal, except the two that carry the gates-absent sentence (D-12a). One dated exception:
+ * literal, except the two that carry the gates-absent sentence (ADR-QD-162). One dated exception:
  * on 2026-12-01 the owner approved the "questions absent, unsampled" value showing the
  * not-handed view, where the poll's lack of a sample withheld it.
  */

@@ -85,7 +85,7 @@ test("a seed's constructor input is its verdict's seed fields plus the subject (
   expect<(typeof AllowSeedFields.Type)["disclosure"]>().type.toBe<AllowDisclosure>();
   expect<(typeof DenySeedFields.Type)["disclosure"]>().type.toBe<DenyDisclosure>();
 
-  // D-03: the key is optional on input, and a seed no longer satisfies a type that requires it.
+  // ADR-QD-157: the key is optional on input, and a seed no longer satisfies a type that requires it.
   expect<{
     readonly evaluationId: string;
     readonly subjectId: SubjectId;

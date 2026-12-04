@@ -64,7 +64,7 @@ export const answerWithResponse: EnforcementProjection<HttpServerResponse.HttpSe
 /**
  * The `HttpApi` projection: fails in-channel with the failure's redacted wire value.
  *
- * The second of the two projections in use today (D-02, ADR-QD-108), the first being
+ * The second of the two projections in use today (ADR-QD-108), the first being
  * `answerWithResponse`. `RequirePermission`'s middleware cannot answer with a response: its
  * declared error schemas are what `HttpApiMiddleware`'s encoder builds the response from, via each
  * schema's `httpApiStatus`. So the projection fails, with `projectHttpEnforcementFailure`'s value,

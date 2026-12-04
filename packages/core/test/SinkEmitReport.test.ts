@@ -73,7 +73,7 @@ const failingSink = (fail: Effect.Effect<void>, only?: SinkRecord["_tag"]) => {
 
 /**
  * A typed failure that gets past the `never` error channel through a type
- * predicate (D-14a). The predicate reads its parameter, so it is neither an
+ * predicate (ADR-QD-159). The predicate reads its parameter, so it is neither an
  * unused parameter nor a type assertion, and it is true at runtime.
  */
 const isNever = (value: unknown): value is never => Object.is(value, value);

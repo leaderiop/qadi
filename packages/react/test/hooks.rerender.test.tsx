@@ -1,5 +1,5 @@
 /**
- * Pins what `usePolicies` does across equal re-renders (ARCH-49, D-07, GATE-04).
+ * Pins what `usePolicies` does across equal re-renders (ARCH-49, GATE-04).
  *
  * `usePolicies` builds a fresh `questions` record on every render. ARCH-49 asked
  * whether that re-creates its group atom or its registrations. The atom keying

@@ -7,7 +7,7 @@
  * adapter would have copied a third. This module is the one owner of both.
  *
  * The refusal policy itself (the hook or the warning, a throwing hook contained,
- * the annotations) is `@qadi/core`'s `reportEncodeRefusal` (ADR-QD-095 D-09-e,
+ * the annotations) is `@qadi/core`'s `reportEncodeRefusal` (ADR-QD-095,
  * CCR-QD-193); each route keeps its own words here. The module is package-private
  * (ADR-QD-099) and is not in the barrel.
  */
@@ -37,7 +37,7 @@ export interface DecisionLogServeOptions {
  * record it was found, and the evaluation.
  *
  * Runs only on the refusal branch, so an encoded record pays for no span. The
- * words are per route because ADR-QD-095 D-09-e keeps each adapter's message and
+ * words are per route because ADR-QD-095 keeps each adapter's message and
  * two route tests pin them.
  */
 const reportRefused = (words: { readonly span: string; readonly message: string }) =>

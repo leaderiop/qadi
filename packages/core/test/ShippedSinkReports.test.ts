@@ -4,7 +4,7 @@
  * The characterisation rows (C1-C3) were committed green on the phase base, so the
  * count of reports per failure was measured before any change; the rows below
  * them were committed in a later commit, RED on that base. C4, an append that dies,
- * was deleted with the decision log's own `isolate` catches (D-12, ADR-QD-171): the
+ * was deleted with the decision log's own `isolate` catches (ADR-QD-171): the
  * log no longer reports a defect, the sink emitter does, and `StoredEnvelope.test.ts`
  * N4 pins that a record carrying a throwing getter is now retained unread. Reports are counted
  * with `collectingLogger`, never `console`. Names are read from the shape
@@ -77,7 +77,7 @@ describe("one failure, one report, before and after (EMIT-03)", () => {
         ),
       );
 
-      // The message is not asserted: D-09 moves this report from the forwarder's
+      // The message is not asserted: ADR-QD-159 moves this report from the forwarder's
       // outer catch to the emitter, and the count is what holds across that change.
       assertOneLine(logs.lines, "onFailure exploded");
       assert.isTrue(isAllowed(decision));

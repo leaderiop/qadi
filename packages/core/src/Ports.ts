@@ -355,7 +355,7 @@ export const fixturePortsLayer = (setups: PortFixtures = {}): Layer.Layer<PortSe
  * the same shape before it moved here).
  *
  * A decorated default stays its port's default: the decorated shape carries the
- * mark of the inner one (D-17, ARCH-94).
+ * mark of the inner one (ARCH-94).
  */
 export const decoratePorts = (
   ports: Layer.Layer<PortServices>,

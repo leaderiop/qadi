@@ -1,5 +1,5 @@
 /**
- * Pins the type contract of `untrustedDecoder` (ADR-QD-143, D-16): the unknown-key
+ * Pins the type contract of `untrustedDecoder` (ADR-QD-143): the unknown-key
  * policy every decoder states, the error channel of each entry point, which keys
  * `unwalked` accepts, and that a `prepare` refusal may not reuse one of the module's
  * own tags. Contains no deliberate compile error,

@@ -160,7 +160,7 @@ describe("whatIf", () => {
     }));
 
   /**
-   * The link a difference can follow (ARCH-22 C6, D-22-c): the node a flip names
+   * The link a difference can follow (ARCH-22 C6): the node a flip names
    * is the node of the inspected tree whose `path` is the flip's `tracePathKey`.
    */
   it.effect("a flipped node's path is the key of the node it names in the inspected tree", () =>

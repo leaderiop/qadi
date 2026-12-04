@@ -651,7 +651,7 @@ describe("the obligation gate is recorded", () => {
       assert.isFalse(Object.hasOwn(obligationsOf(sink.all)[0] ?? {}, "resourceId"));
     }).pipe(Effect.provide(testLayer(allowed))));
 
-  // The whole-record pin (D-03, ARCH-54): written green at c3ce9d2, before the
+  // The whole-record pin (ARCH-54): written green at c3ce9d2, before the
   // projection moved to SinkEmit.ts, and it must pass unmodified after. Deep
   // equality alone cannot tell an absent key from an `undefined`-valued one, so
   // the sorted key list is asserted too (BEH-QD-195).

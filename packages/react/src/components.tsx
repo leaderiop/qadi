@@ -109,7 +109,7 @@ export interface CanProps {
  * Renders `children` when the policy allows.
  *
  * An allow that owes a binding (non-advisory) obligation is not an allow here, since the guard
- * cannot discharge the duty (owner decision D-13c): it renders like a failure with no `failure`
+ * cannot discharge the duty (BEH-QD-068): it renders like a failure with no `failure`
  * prop, `fallback` when that is a node and nothing when it asks for a denial, because there is
  * none to give it. An advisory-only allow renders `children`.
  */
@@ -173,7 +173,7 @@ export interface CannotProps {
  * A failure renders `failure`, and `null` if none is given — not `children`.
  * "We could not determine whether you may edit this" is not grounds for
  * showing the you-may-not-edit-this notice. An allow renders nothing, one that
- * owes a binding obligation included (D-13c): it is not a denial either.
+ * owes a binding obligation included (BEH-QD-068): it is not a denial either.
  */
 export const Cannot = ({
   policy,

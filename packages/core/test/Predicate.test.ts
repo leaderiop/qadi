@@ -1304,7 +1304,7 @@ describe("INV-QD-018: a predicate admits exactly the rows the evaluator allows",
       assert.isFalse(evaluatePredicate(predicate, row));
     }));
 
-  // OPND-04 (D-11): the agreement property again, over the five names every
+  // OPND-04: the agreement property again, over the five names every
   // object inherits, as columns, subject attributes, ref paths and field names,
   // own and inherited. Fixtures are built with JSON.parse, which makes an own
   // `__proto__` key without touching the real prototype (an object literal with
@@ -1464,7 +1464,7 @@ describe("INV-QD-018: a predicate admits exactly the rows the evaluator allows",
       }
     }));
 
-  // D-08-h: membership follows the absent-operand rule. A column absent from the
+  // ADR-QD-091: membership follows the absent-operand rule. A column absent from the
   // row is `undefined`, and `[undefined].includes(undefined)` is true, so before
   // this both interpreters admitted the row — agreeing, and both wrong by the
   // rule every other comparison follows (INV-QD-092).

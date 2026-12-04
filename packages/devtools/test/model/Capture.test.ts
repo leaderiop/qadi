@@ -233,7 +233,7 @@ describe("capture fidelity — a key covers every argument the port received (AR
       const liveRun = yield* simulate(policy, other, { source: live(ports) });
       const replayed = yield* simulate(policy, other, { source: snapshot(answers) });
       assert.strictEqual(tagOf(liveRun), "Deny");
-      // Not doc-1's allow: a question the capture never saw is an outage (D-04).
+      // Not doc-1's allow: a question the capture never saw is an outage (ADR-QD-129).
       assert.strictEqual(tagOf(replayed), "Failed");
     }));
 
@@ -627,7 +627,7 @@ describe("replaying outside the captured set", () => {
   /**
    * E2.2 — a what-if that wanders past what was captured is an outage, with the
    * port's own error: the port's `none` would deny the leaf and so grant
-   * `not(leaf)`, an allow the capture cannot back (D-04, INV-QD-007).
+   * `not(leaf)`, an allow the capture cannot back (INV-QD-007).
    */
   const failedWith = (outcome: EvaluationOutcome): string =>
     outcome._tag === "Failed" ? outcome.error._tag : `decided ${decisionOf(outcome)._tag}`;
@@ -946,7 +946,7 @@ describe("replaying a signature request the capture never saw (code review WR-04
 
   it.effect("another port's unseen request is an outage too, never its own default", () =>
     Effect.gen(function* () {
-      // None decides: every port's miss is an outage, as SignatureHistory's is (D-04).
+      // None decides: every port's miss is an outage, as SignatureHistory's is (ADR-QD-129).
       for (const policy of [
         hasAttribute("clearance", gte(1)),
         hasRelationship("owner"),

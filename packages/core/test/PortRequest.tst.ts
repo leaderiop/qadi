@@ -57,7 +57,7 @@ test("a question's required member stays required and defined", () => {
 
 /**
  * The relationship port's `pose` takes a request whose `resourceId` may be
- * absent, so a read can state its question before the id is validated (D-07).
+ * absent, so a read can state its question before the id is validated (ADR-QD-109).
  */
 type RelationshipPoseArgs = [
   request: Omit<RelationshipCheck, "resourceId"> & { readonly resourceId: ResourceId | undefined },

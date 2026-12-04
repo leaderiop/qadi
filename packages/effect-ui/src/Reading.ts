@@ -132,7 +132,7 @@ export const isAllowed = (result: DecisionResult<DecisionUnavailable>, subject: 
  * {@link isVisible} for a yes or no about one field. An empty list is a restriction to no field.
  *
  * An allow carrying a binding (non-advisory) obligation shows nothing, as {@link gate} reads it:
- * the view cannot discharge the duty, so its fields are not visible (D-13b, T-118-33).
+ * the view cannot discharge the duty, so its fields are not visible (BEH-QD-893, T-118-33).
  */
 export const visibleOf = (
   result: DecisionResult<DecisionUnavailable>,
@@ -151,7 +151,7 @@ export const visibleOf = (
  * Whether the view may show `field`: an allow whose visible fields name it or name no restriction.
  *
  * `false` for every other outcome, a re-check and an unknown subject included, and for an allow
- * carrying a binding obligation (D-13b).
+ * carrying a binding obligation (BEH-QD-893).
  */
 export const isVisible = (
   result: DecisionResult<DecisionUnavailable>,

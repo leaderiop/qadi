@@ -119,7 +119,7 @@ test("the loaded entry points refuse a second resource", () => {
     resource: { id: "x" },
   });
   expect(enforceLoaded).type.not.toBeCallableWith(hasPermission(read), { resource: { id: "x" } });
-  // D-39-c: the resource-free projected read refuses it too.
+  // ADR-QD-104: the resource-free projected read refuses it too.
   expect(enforceProjected).type.not.toBeCallableWith(hasPermission(read), {
     resource: { id: "x" },
   });

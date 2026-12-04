@@ -124,7 +124,7 @@ export interface DiagnosticsReading {
  *
  * The one place the rule "a reading taken elsewhere wins over a sampled one"
  * lives (BEH-QD-323). It used to be restated by five props on the dock, each
- * with its own line of precedence and its own doc comment; ARCH-24's D-24-c
+ * with its own line of precedence and its own doc comment; ARCH-24
  * kept the rule and ARCH-44 moved it here, where it is tested without React.
  * An explicit empty list wins like any value: only an absent field falls
  * through. A supplied reading's `questions` is not part of the merged reading;

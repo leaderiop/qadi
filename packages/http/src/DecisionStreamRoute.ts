@@ -118,7 +118,7 @@ export interface DecisionStreamOptions extends DecisionLogServeOptions, Devtools
  * How the recheck answers an enforcement failure: one closure line naming the tag
  * and the class, then the failure's class.
  *
- * The stream's own projection (D-02, ADR-QD-108), the third beside
+ * The stream's own projection (ADR-QD-108), the third beside
  * `answerWithResponse` and `answerInChannel`: a stream that is already open has no
  * response to send, so the failure ends it, labelled through
  * `classifyHttpEnforcementFailure`, the table the connect path's status comes from.

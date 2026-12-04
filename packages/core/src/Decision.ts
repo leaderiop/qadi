@@ -402,7 +402,7 @@ export type { VisibleFields } from "./FieldLattice.ts";
  * children in the shape the tag gives them.
  *
  * The `Trace` twin of `PolicyCases`, in the case form from the start (ARCH-17,
- * ARCH-22 D-22-a). A leaf receives only its node; `AllOf`, `AnyOf` and `Rules`
+ * ARCH-22). A leaf receives only its node; `AllOf`, `AnyOf` and `Rules`
  * receive one result per child **that was evaluated**, which can be fewer than the
  * policy has (short-circuiting, INV-QD-020); a wrapper (`Not`, `Obliged`,
  * `Labeled`) receives its child's result, or `undefined` for a hand-built or
@@ -522,7 +522,7 @@ export interface RenderTraceOptions {
    * bound renders unchanged. Past the limit a line keeps that many levels of
    * indent and is prefixed `(depth N) `. `Infinity` restores full indentation,
    * whose output grows with the square of the depth; a value below 0 or `NaN` means
-   * none (ARCH-22 D-22-b).
+   * none (ARCH-22).
    */
   readonly indentLimit?: number;
 }

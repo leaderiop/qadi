@@ -195,7 +195,7 @@ describe("hydrateDecisions", () => {
 });
 
 /*
- * The per-policy matrix (KEYP-05, D-11): the hydration payload stays `refuse` (D-09), so each
+ * The per-policy matrix (KEYP-05): the hydration payload stays `refuse` (ADR-QD-170), so each
  * answer an unknown key or a non-object can draw holds before and after the policy is stated.
  * Nothing here is deeper than `OVER`: `hydrate` round-trips its payload through JSON.
  */

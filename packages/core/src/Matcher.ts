@@ -574,7 +574,7 @@ const isTrue = (value: boolean): boolean => value;
  * Counted the way {@link evaluateMatcher} recurses — one level per
  * `FieldMatch`/`SomeMatch`/`EveryMatch`/`Size` — so the number bounds the
  * evaluator's native recursion over the matcher. `policyDepth` adds it for a
- * matcher-bearing leaf (ARCH-02 D-02-f).
+ * matcher-bearing leaf (ARCH-02).
  */
 export const matcherDepth = (self: Matcher): number =>
   foldMatcher<number>(self, (_node, children) => {
@@ -642,7 +642,7 @@ export const resourcePathsOf = (self: Matcher): ReadonlyArray<string> =>
  * that turns each imported binding into a getter (vitest's, which `pnpm bench`
  * uses) a direct call paid that getter on every node: `Compare.bench.ts`
  * measured `judgeMatcher` at ~2.4x the old `evaluateMatcher` per leaf until these
- * were added (ARCH-08 T8, D-08-c). They are the same function objects, so the
+ * were added (ARCH-08 T8). They are the same function objects, so the
  * rules still have one definition.
  */
 const equalsLocal = equalsVerdict;

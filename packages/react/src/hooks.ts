@@ -39,7 +39,7 @@ export const useDecision = (policy: Policy, resource?: Resource): DecisionResult
  *
  * `true` exactly when the outcome is `Allowed` and the allow owes no binding
  * (non-advisory) obligation: the caller cannot discharge the duty, so an
- * obligated allow is not shown as one (owner decision D-13c); an advisory-only
+ * obligated allow is not shown as one (BEH-QD-068); an advisory-only
  * allow is `true`. `false` covers pending, rechecking, denied, failed and an
  * obligated allow — `outcomeOf` tells them apart — so it is safe
  * for hiding a control and useless for explaining why it is hidden. A control
@@ -82,7 +82,7 @@ export const useDecisionSuspense = (policy: Policy, resource?: Resource): Client
   // preserves ADR-QD-017 ("a decision being re-checked is not a decision") —
   // the library's default only suspends on `Initial`, not on `waiting`. This is
   // the one read of a result `outcomeOf` delegates rather than performs, and
-  // `@qadi/core`'s `DecisionOutcome.ts` module comment says why (ARCH-14 D-14-e).
+  // `@qadi/core`'s `DecisionOutcome.ts` module comment says why (ARCH-14).
   return useAtomSuspense(read, { suspendOnWaiting: true }).value;
 };
 
@@ -92,7 +92,7 @@ export const useDecisionSuspense = (policy: Policy, resource?: Resource): Client
  *
  * A thin caller of `useGates`, which owns the group read, the one per-entry atom
  * lookup, each entry's identity and the registration, so this hook builds and
- * looks up nothing itself (ARCH-49, D-03). Out of the barrel for the reason
+ * looks up nothing itself (ARCH-49). Out of the barrel for the reason
  * `useGate` is: the kind is not a caller's to choose. The raw results are
  * returned unread, as ADR-QD-093(d) keeps for `useDecision`.
  */
@@ -127,7 +127,7 @@ export const usePolicies = (
   // A fresh record each render is fine: `atoms.decisions` keys structurally, and
   // each entry's identity is keyed on its decision atom, so an equal record is the
   // same group and registers nothing new. Pinned by `hooks.rerender.test.tsx`
-  // (ARCH-49, D-07).
+  // (ARCH-49).
   const questions: Record<string, AskedQuestion> = {};
   for (const [name, policy] of Object.entries(policies)) questions[name] = { policy };
   return useQuestionsAs("usePolicies", questions);
@@ -140,8 +140,8 @@ export const usePolicies = (
  * is deciding about. Pending and denied both project to `{}` — use
  * {@link useDecision} to tell them apart. So does an allow carrying a binding
  * (non-advisory) obligation: the component cannot discharge the duty, so its
- * fields are not shown, as `@qadi/effect-ui`'s `visibleOf` reads it (owner
- * decision D-13b); an advisory-only allow still projects.
+ * fields are not shown, as `@qadi/effect-ui`'s `visibleOf` reads it (BEH-QD-068,
+ * BEH-QD-893); an advisory-only allow still projects.
  *
  * `useGate` directly rather than through `useDecision` (as `useCan` does, and
  * for the same reason): this instance registers **once**, under its own name.

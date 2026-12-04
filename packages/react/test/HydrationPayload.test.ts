@@ -445,7 +445,7 @@ describe("a Disclosed seed that contradicts its own trace is dropped (ARCH-32)",
 
 // ARCH-51 moves the dehydrate direction into `HydrationEngine.ts`, and these
 // bytes must not move with it. The literals below were taken from the code as it
-// stood before that change (D-04); hand-built decisions keep them deterministic,
+// stood before that change (CCR-QD-390); hand-built decisions keep them deterministic,
 // where `evaluate` would vary the evaluation ids and durations from run to run.
 describe("dehydrateDecisions' output is pinned byte for byte (ARCH-51)", () => {
   const pinnedAllow = (subjectId: string, evaluationId: string, durationMillis: number): Allow =>

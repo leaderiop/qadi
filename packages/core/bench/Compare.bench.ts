@@ -6,7 +6,7 @@
  * `Evaluate.bench.ts` measures a whole evaluation, where a matcher is one node
  * among many and its cost is diluted by everything around it. This file isolates
  * the leaf, so a change to how a comparison is decided — `Compare.ts`'s verdicts,
- * and `judgeMatcher` hosting the budgeted switch (ARCH-08, D-08-c) — is measured
+ * and `judgeMatcher` hosting the budgeted switch (ARCH-08) — is measured
  * where it lands rather than inferred from the end-to-end figure.
  *
  * Each iteration runs the matcher over a fixed list of values covering every

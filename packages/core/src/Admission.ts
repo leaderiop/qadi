@@ -12,7 +12,7 @@
  *
  * Depth is judged on the policy alone, before any node is visited: whether a
  * policy is "too deep" must not depend on which branches this subject's
- * attributes happen to short-circuit past, or on who is asking (ARCH-02 D-02-e,
+ * attributes happen to short-circuit past, or on who is asking (ARCH-02,
  * INV-QD-037). `policyDepth` is memoised per policy object, so after the first
  * evaluation this is a lookup. `evaluateNode` keeps its own per-node guard as
  * defense in depth.

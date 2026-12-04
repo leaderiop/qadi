@@ -8,7 +8,7 @@
  * marker; a gate outside a provider fails loudly, naming itself; and a
  * one-question gate hands back the very result its decision atom holds.
  *
- * New behaviour (D-04), which the pre-move code would fail: `useDecisionSuspense`
+ * New behaviour (ADR-QD-111), which the pre-move code would fail: `useDecisionSuspense`
  * opens its decision atom once rather than twice, pinned both where a sibling
  * has already settled it and where the probe suspends cold.
  */

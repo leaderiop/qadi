@@ -989,7 +989,7 @@ describe("the order, written and read back (ARCH-60)", () => {
               const prelude = yield* preludeOf(finite);
               const last = prelude.at(-1);
               // `synced`'s count is the backlog frames actually sent (the writer's law
-              // the reader does not check, D-54-d).
+              // the reader does not check, ADR-QD-097).
               assert.deepStrictEqual(last, { event: "synced", data: `{"backlog":${prelude.length - 1}}` });
               assert.strictEqual(prelude.length - 1, owed.length);
 

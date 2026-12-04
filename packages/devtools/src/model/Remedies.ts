@@ -152,8 +152,8 @@ const dedupeBy = <A>(items: ReadonlyArray<A>, key: (item: A) => string): Readonl
  * rather than copied; `Contains` and `SomeMatch` want the needle *inside* an
  * array; `Size` wants a value with a `length`.
  *
- * **And every leaf witness is checked, not just built** (BEH-QD-223, ARCH-08
- * D-08-i). The arms below read each matcher backwards, which is a second belief
+ * **And every leaf witness is checked, not just built** (BEH-QD-223,
+ * ARCH-08). The arms below read each matcher backwards, which is a second belief
  * about what a comparison accepts — and that belief lagged the evaluator's:
  * `gte(Infinity)`, `eq(literal(NaN))` and `eq(literal(undefined))` all produced a
  * witness `judgeMatcher` rejects. So a leaf's witness is judged by

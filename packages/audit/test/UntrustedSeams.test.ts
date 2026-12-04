@@ -176,10 +176,10 @@ describe("decodeAuditEntry", () => {
 });
 
 /*
- * The per-policy matrix (KEYP-05, D-11): what the audit row and the archive answer for each
- * input class an envelope's unknown-key policy can change. Both stay `refuse` (D-09), so every
+ * The per-policy matrix (KEYP-05): what the audit row and the archive answer for each
+ * input class an envelope's unknown-key policy can change. Both stay `refuse` (ADR-QD-170), so every
  * answer here holds before and after the policy is stated, with one exception a row's or an
- * entry's record carries: it is read by the record wire, whose deep unknown key is ignored (D-20).
+ * entry's record carries: it is read by the record wire, whose deep unknown key is ignored (BEH-QD-625).
  */
 const EXCESS = "Expected no excess property\n  at [\"sneaky\"]";
 

@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-182                                   |
-> | Revision       | 1.3                                            |
+> | Revision       | 1.4                                            |
 > | Effective Date | 2026-11-22                                     |
 > | Status         | Accepted — reads ADR-QD-154, ADR-QD-099; amended 2026-11-25 (ADR-QD-200: decision 10 extends to the simulation session and decision 11's list of String sites is amended); amended 2026-12-04 (CCR-QD-515: the name read is core's thrownName) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.3 (2026-12-04): the thrown value's name is read through core's thrownName (CCR-QD-515)<br>1.2 (2026-11-25): decision 10 extends to the simulation session and decision 11's sentence is amended by ADR-QD-200 (CCR-QD-479)<br>1.1 (2026-11-22): A `null` cause is captured as `null`, a field being absent only when `undefined`; the reads outside the rule are named (code review WR-03, IN-02, CCR-QD-461)<br>1.0 (2026-11-22): Initial release (ARCH-116, CCR-QD-461) |
+> | Change History | 1.4 (2026-12-04): decision 12: thrownName reads only an identifier-shaped name (CCR-QD-516)<br>1.3 (2026-12-04): the thrown value's name is read through core's thrownName (CCR-QD-515)<br>1.2 (2026-11-25): decision 10 extends to the simulation session and decision 11's sentence is amended by ADR-QD-200 (CCR-QD-479)<br>1.1 (2026-11-22): A `null` cause is captured as `null`, a field being absent only when `undefined`; the reads outside the rule are named (code review WR-03, IN-02, CCR-QD-461)<br>1.0 (2026-11-22): Initial release (ARCH-116, CCR-QD-461) |
 
 ---
 

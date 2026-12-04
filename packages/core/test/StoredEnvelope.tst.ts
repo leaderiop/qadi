@@ -3,7 +3,7 @@
  * and has no `_tag` of its own.
  *
  * Written on the phase base, RED there by tstyche assertion and compiling under
- * `tsc`, so the root typecheck stays green at every commit (D-14). Each claim is a
+ * `tsc`, so the root typecheck stays green at every commit (ADR-QD-171). Each claim is a
  * conditional type asserted with `.type.toBe<…>()`, never a property access, because
  * a property the base lacks would be a compile error rather than a failing
  * assertion. Green once the envelope is the stored record (ADR-QD-171, STOR-01).

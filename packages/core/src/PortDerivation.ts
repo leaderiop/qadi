@@ -12,9 +12,9 @@
  *
  * This module absorbed `RetryingLayer.ts`, whose own doc said one generic shape
  * was impossible because the port methods differ in arity; the description's
- * `invoke`/`make` lens is what makes it possible (D-10-a).
+ * `invoke`/`make` lens is what makes it possible (ARCH-10).
  *
- * Deliberately out of the barrel (AGENTS.md §9, D-10-c): callers use the
+ * Deliberately out of the barrel (AGENTS.md §9, ARCH-10): callers use the
  * fifteen named wrappers and five named defaults the port modules export, not
  * these derivations, and there is no sixth port they could be applied to.
  * Package-private (ADR-QD-099): not exported from the barrel or any entry point.

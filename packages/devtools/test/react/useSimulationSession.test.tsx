@@ -6,7 +6,7 @@
  * `test/model/SimulationSession.test.ts`; `Simulator.test.tsx` renders a session
  * its own test built. With `Simulator` a view of its session, these are the only
  * tests of the scope's owners (ARCH-73, ADR-QD-137). The dock's simulation session
- * lives in `useDockModel`'s scope (ARCH-74, D-13), so the two cases that need a
+ * lives in `useDockModel`'s scope (ARCH-74), so the two cases that need a
  * session's owner drive that hook.
  */
 import { assert, describe, it, vi } from "@effect/vitest";

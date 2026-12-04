@@ -168,7 +168,7 @@ test("resolveRef — 64 dispatches, one policy tree", async ({ bench }) => {
 
 // ---------------------------------------------------------------------------
 // `mergeFields` — the fourth budgeted switch, on the `FieldStrategy` literal
-// union, measured for ARCH-12's D-12-b: whether replacing it with an
+// union, measured for ARCH-12 (ADR-QD-092): whether replacing it with an
 // own-property law table (`Object.hasOwn` + a property load + an indirect call)
 // costs anything at the dispatch site. The plan's rule: take the table if it is
 // within 1.2× of the switch per dispatch and `Evaluate.bench.ts`'s two
@@ -234,7 +234,7 @@ const LAWS: Readonly<Record<FieldStrategy, Row>> = {
 };
 const FAIL_CLOSED: Row = { merge: () => [], decidedByFirst: false };
 
-/** The D-12-b(b) shape: one own-property law table, read through `Object.hasOwn`. */
+/** The shape ADR-QD-092 chose: one own-property law table, read through `Object.hasOwn`. */
 const mergeViaTable = (strategy: FieldStrategy, sets: FieldSets): VisibleFields =>
   (Object.hasOwn(LAWS, strategy) ? LAWS[strategy] : FAIL_CLOSED).merge(sets);
 

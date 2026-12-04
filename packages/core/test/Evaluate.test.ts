@@ -205,7 +205,7 @@ describe("leaf policies", () => {
       assert.strictEqual(d.reason, "resource attribute 'state' has no value");
     }).pipe(Effect.provide(testLayer(subjectWith({})))));
 
-  // ARCH-08 D-08-d: the reason reads `judgeMatcher`'s `Verdict`, so the
+  // ARCH-08 (ADR-QD-091): the reason reads `judgeMatcher`'s `Verdict`, so the
   // unresolved-reference sentence `Neq` had since CCR-QD-112 now covers `Eq`
   // and `Dominates` too, and a value the matcher cannot compare says so.
   it.effect("An Eq against an unresolved reference says so, not 'did not match'", () =>
@@ -4368,7 +4368,7 @@ describe("nesting depth is a property of the policy (ARCH-02)", () => {
  * absent, and an own `__proto__` from JSON.parse is a real key. The inherited
  * cases use `neq`, which an inherited function would satisfy (it differs from
  * the id) while an absent value fails closed, so a regressed guard flips them.
- * Pinned before the readers move to `Operand.ts` and kept through it (D-12).
+ * Pinned before the readers move to `Operand.ts` and kept through it (ADR-QD-166).
  */
 describe("a ref path that names an inherited member reads as absent", () => {
   type Row = Readonly<Record<string, unknown>>;

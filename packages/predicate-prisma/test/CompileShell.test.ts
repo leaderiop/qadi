@@ -12,8 +12,8 @@ import { compiledTotal } from "../src/CompileMetrics.ts";
 import { compilePrismaWhere, type CompilePrismaWhereOptions } from "../src/index.ts";
 import { FIXTURE_FLOATING, FIXTURE_NULLABLE } from "./fixture.ts";
 
-// Characterisation of `compilePrismaWhere`'s shell, written on the phase base
-// (D-08). Every expectation is a literal, never `toRenderable`'s answer.
+// Characterisation of `compilePrismaWhere`'s shell, written before it moved into
+// core (ADR-QD-165). Every expectation is a literal, never `toRenderable`'s answer.
 
 const eq = (column: string, value: unknown): Predicate => ({ _tag: "Compare", column, op: "Eq", value });
 const memberOf = (column: string, values: ReadonlyArray<unknown>): Predicate => ({

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /**
- * The canary of EXAPP-03 (D-05, BEH-QD-897): a sentinel in a denied draft's body reaches nothing the
+ * The canary of EXAPP-03 (BEH-QD-897): a sentinel in a denied draft's body reaches nothing the
  * browser receives.
  *
  * `CANARY` sits in the body of `nadiaCanaryDraft` and nowhere else. The reader may not read that draft,

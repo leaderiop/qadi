@@ -154,7 +154,7 @@ export const belowVerdict = (value: unknown, bound: unknown): Verdict =>
  * so `NaN` is a member of `[NaN]`.
  *
  * An absent value is `ValueAbsent` before membership is asked, even of a list
- * holding `undefined` (D-08-h): `[undefined].includes(undefined)` is true, which
+ * holding `undefined` (ARCH-08): `[undefined].includes(undefined)` is true, which
  * made `inArray([undefined])` the one matcher an absent value satisfied. With it
  * gone, "an absent value never satisfies a matcher" holds for every tag
  * (INV-QD-092).

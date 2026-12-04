@@ -4,7 +4,7 @@
  *
  * A plain module and not a `.test.ts`, because an import of a test file
  * re-registers its `describe` blocks. The oracle is written by hand from
- * ADR-QD-163's D-05 rule (a leaf's own input first, then what its matcher
+ * ADR-QD-163's order rule, INV-QD-346 (a leaf's own input first, then what its matcher
  * references, action before resource, then a resource-scoped port read's
  * resource id) and is deliberately NOT read from any table the change under
  * test introduces, nor from the decision module's own list of leaf tags: a
@@ -305,7 +305,7 @@ export const requestOf = (action: boolean, shape: ResourceShape): EvaluateOption
 };
 
 /**
- * What a cell must give, by the D-05 rule: the leaf's own input first, then what
+ * What a cell must give, by INV-QD-346's rule: the leaf's own input first, then what
  * its matcher references (action before resource), then a resource-scoped read's
  * resource id, else the fixture's settled decision.
  */

@@ -72,7 +72,7 @@ export type DecisionRecordEvent = Exclude<DecisionStreamEvent, "synced">;
  *
  * Its own schema so a reader can decode it as untrusted input. The count is a
  * non-negative integer: it is the backlog frames actually sent, so `-1`, `1.5`
- * and `NaN` are refused rather than accepted (ARCH-28 D-28-d).
+ * and `NaN` are refused rather than accepted (ARCH-28).
  */
 export const DecisionStreamSynced = Schema.Struct({
   backlog: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
@@ -244,7 +244,7 @@ const DEFAULT_SYNC_TIMEOUT: Duration.Input = "2 seconds";
  * once, a concurrent stage in the frames is never interrupted, and no frame is
  * lost to the timeout, whatever the frames stream is.
  *
- * **`synced`'s count is not read** (ARCH-28 D-28-e). Inside one connection the
+ * **`synced`'s count is not read** (ARCH-28). Inside one connection the
  * transport delivers every frame the writer sent, and `decodeRecord` reports each
  * one it cannot read; across connections a reader cannot attribute frames to
  * connections. The loss this module was written to end — a reconnect mid-backlog

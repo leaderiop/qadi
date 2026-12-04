@@ -5,7 +5,7 @@
  * `Schema`'s parse options apply to a whole decode call, not to one position, so
  * tolerating an unknown envelope key while refusing one inside the policy cannot
  * be said to the strict decode; it is said by handing the decode only what the
- * envelope declares (ADR-QD-170, which generalises ADR-QD-096 D-15-c). The
+ * envelope declares (ADR-QD-170, which generalises ADR-QD-096). The
  * keys are read from the schema's own encoded AST, the side the strict decode
  * reads, so a list kept beside the schema cannot drift from it.
  *

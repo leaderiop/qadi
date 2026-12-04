@@ -871,13 +871,14 @@ forms included) in shipped source, a test, a test title or a BDD scenario is ref
 reserve the number with `scripts/next-id.mjs` before writing it. Change history in `spec/`
 that quotes an old placeholder is exempt (§15).
 
-A phase decision id (`D-` and a number, such as `D-04` or `D-11-g`) in a test title or a BDD
-scenario name is refused by `scripts/check-house-style.mjs`'s `[no-planning-id]` rule
-(CCR-QD-515): decision ids restart at D-01 in every phase's CONTEXT.md, so one names nothing a
-reader can find. A title says what it pins, and may cite an id that is stable across the
-project: `ARCH-NN`, a requirement id, or an `ADR-QD-`, `BEH-QD-`, `INV-QD-` or `CCR-QD-` id. The
-rule checks its own scanner on built-in samples every run (`[no-planning-id-self-check]`), and
-has no budget.
+A phase decision id (`D-` and a number, such as `D-04` or `D-11-g`) in a test title, a BDD
+scenario name, or a comment in `packages/*/{src,test,bench}`, an example or `features/` is refused
+by `scripts/check-house-style.mjs`'s `[no-planning-id]` rule (CCR-QD-515, widened to comments by
+CCR-QD-516): decision ids restart at D-01 in every phase's CONTEXT.md, so one names nothing a
+reader can find. A title says what it pins and a comment says what was decided, and either may
+cite an id that is stable across the project: `ARCH-NN`, a requirement id, or an `ADR-QD-`,
+`BEH-QD-`, `INV-QD-` or `CCR-QD-` id. The rule checks its own scanner on built-in samples every
+run (`[no-planning-id-self-check]`), and has no budget.
 
 ## 12. Specification code fences
 

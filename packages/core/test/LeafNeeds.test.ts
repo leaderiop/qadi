@@ -3,7 +3,7 @@
  * INV-QD-346).
  *
  * The oracle and the fixtures are the characterisation's (`LeafFixtures.ts`),
- * written by hand from the D-05 rule and reading no table: a table that disagreed
+ * written by hand from INV-QD-346's rule and reading no table: a table that disagreed
  * with the rule would fail here rather than agree with itself.
  */
 import { assert, describe, it } from "@effect/vitest";

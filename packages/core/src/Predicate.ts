@@ -849,7 +849,7 @@ export const toPredicate = Effect.fn(toPredicateSpan.name)(function* (
   yield* annotateAsked(toPredicateSpan.question, askedOf(question));
   // Admission first, and from the policy alone: a policy that is both too deep
   // and field-restricting is always `PolicyTooDeep`, independent of child order
-  // (ARCH-02 D-02-e, N4; INV-QD-037). Shared with `walk` (`Admission.ts`).
+  // (ARCH-02 N4; INV-QD-037). Shared with `walk` (`Admission.ts`).
   const admitted = admit(question, "row");
   if (Result.isFailure(admitted)) return yield* Effect.fail(admitted.failure);
   if (restrictsFields(policy)) {

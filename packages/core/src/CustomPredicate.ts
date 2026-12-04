@@ -238,7 +238,7 @@ const customSpanName = "qadi.hasCustom";
  * cause into `reason` (`thrownMessage`: a string stays as it is, a replayed outage
  * or a scripted `"down"`, an `Error` gives its message, anything else its `String`
  * form) and `defect` renders a defect with `causeMessage` — what `PortAccess.ts`
- * always did (D-10-e), its `Cause.pretty` text, but total — where the derived
+ * always did (ARCH-10), its `Cause.pretty` text, but total — where the derived
  * defect is the failure of the squashed cause.
  */
 export const customPredicatePort: PortDescription<

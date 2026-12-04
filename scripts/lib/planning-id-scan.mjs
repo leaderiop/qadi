@@ -1,6 +1,7 @@
 /**
- * The title scan behind `scripts/check-house-style.mjs`'s `[no-planning-id]` rule and its
- * `[no-planning-id-self-check]`: which test titles carry a phase decision id (`D-04`, `D-11-g`).
+ * The title and comment scans behind `scripts/check-house-style.mjs`'s `[no-planning-id]` rule and
+ * its `[no-planning-id-self-check]`: which test titles and which comments carry a phase decision id
+ * (`D-04`, `D-11-g`).
  *
  * It is one module so the rule and its self-check read titles the same way; a scanner that
  * silently stopped matching would let every title through, which is why the gate runs it on
@@ -18,6 +19,10 @@
  * Limits: a title held in a variable (`it(name, …)`), a value a template interpolates from a
  * table (`${row.id}` with `id: "D-04"` written elsewhere), and a regex literal holding a quote
  * inside an argument list are not read. A head inside a comment or a string is read like any other.
+ *
+ * A comment is a `//` or `/* … *\/` comment outside every string and template literal, or, in a
+ * `.feature` file, a line whose first token is `#`. A regex literal holding a quote can make the
+ * comment scan read a string as code or code as a string; none of the scanned files holds one.
  */
 
 /** A phase decision id: word-bounded, one to three digits, an optional lower-case letter. */
@@ -98,6 +103,46 @@ const quotedArgument = (text, i) => {
   const start = skipBlank(text, i);
   const c = text[start];
   return c === '"' || c === "'" || c === "`" ? { start, end: skipBalanced(text, start, true) } : null;
+};
+
+/**
+ * Each comment line in `text` that carries a planning id, as `{ line, comment }` with a 1-based line.
+ *
+ * @param {string} fileName decides the form: `.feature` is read by line, anything else as source
+ * @param {string} text
+ * @returns {{ line: number, comment: string }[]}
+ */
+export const planningIdComments = (fileName, text) => {
+  const lines = text.split(/\r?\n/);
+  if (fileName.endsWith(".feature")) {
+    return lines.flatMap((line, index) =>
+      /^\s*#/.test(line) && PLANNING_ID.test(line) ? [{ line: index + 1, comment: line.trim() }] : [],
+    );
+  }
+  const hits = new Map();
+  const lineAt = (index) => text.slice(0, index).split("\n").length;
+  let i = 0;
+  while (i < text.length) {
+    const c = text[i];
+    if (c === '"' || c === "'" || c === "`") {
+      i = skipString(text, i);
+      continue;
+    }
+    const end = skipComment(text, i);
+    if (end === i) {
+      i += 1;
+      continue;
+    }
+    const first = lineAt(i);
+    text
+      .slice(i, end)
+      .split("\n")
+      .forEach((part, offset) => {
+        if (PLANNING_ID.test(part) && !hits.has(first + offset)) hits.set(first + offset, lines[first + offset - 1].trim());
+      });
+    i = end;
+  }
+  return [...hits].map(([line, comment]) => ({ line, comment }));
 };
 
 /**

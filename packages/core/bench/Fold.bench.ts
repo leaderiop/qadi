@@ -107,7 +107,7 @@ test("renderExplanation", async ({ bench }) => {
 
 /**
  * The array-form control: `referencesAction` stays on `foldMatcher`
- * (ARCH-17 D-17-d), and is the one fold here that evaluate reaches per node.
+ * (ARCH-17), and is the one fold here that evaluate reaches per node.
  */
 test("referencesAction — the array form, left in place", async ({ bench }) => {
   await bench.compare(

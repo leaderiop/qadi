@@ -32,7 +32,7 @@ const wroteIt = hasResourceAttribute("authorId", eq(subjectId()));
  * It is a real rule that reads the article's `id`, so `editArticle` projects every row of the desk to
  * its own question (the binding keys a decision on the resource as the policy reads it). Without it
  * `editArticle` reads only `authorId` and `desk`, 15 distinct pairs among 200 articles, and the desk
- * would ask 15 questions and not 200 (owner decision D-16a).
+ * would ask 15 questions and not 200.
  */
 export const HELD_ARTICLE_IDS: ReadonlyArray<string> = ["a-013", "a-076", "a-131", "a-188"];
 

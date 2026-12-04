@@ -173,7 +173,7 @@ describe("matchers", () => {
   });
 
   it("size short-circuits on an unmeasurable value rather than running the child matcher against `undefined`", () => {
-    // No matcher is true on `undefined` any more (INV-QD-092, D-08-h — the
+    // No matcher is true on `undefined` any more (INV-QD-092, ADR-QD-091 — the
     // last one was `inArray([undefined])`), so the boolean cannot tell whether
     // `Size` handed its child the unmeasurable length. The verdict can: a value
     // with no length is `Incomparable`, where running the child against
@@ -439,7 +439,7 @@ describe("eq/neq against an unresolved reference (H2, CCR-QD-112)", () => {
   // `Matcher.ts`.
   it("eq denies against an unresolved reference — fails safe", () => {
     assert.isFalse(run(M.eq(M.subject("stae")), "eng"));
-    // And says why: the comparison never ran (ARCH-08 D-08-d).
+    // And says why: the comparison never ran (ARCH-08).
     assert.strictEqual(judge(M.eq(M.subject("stae")), "eng"), "ReferenceAbsent");
   });
 

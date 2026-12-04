@@ -1,5 +1,5 @@
 /**
- * `decisionStreamRoute` takes something that can `read` (ARCH-11 D-11-i): a
+ * `decisionStreamRoute` takes something that can `read` (ARCH-11): a
  * `DecisionLog`, or a structural fake — and no longer a bare record stream,
  * which could carry neither a backlog nor an environment.
  */

@@ -185,7 +185,7 @@ export const decisionSinkAll = (
               // anyway must not stop delivery to the members after it. So each
               // call is suspended and caught, reported once naming the member, and
               // the report is itself contained so a throwing logger or name getter
-              // cannot stop the `forEach` either (D-10).
+              // cannot stop the `forEach` either.
               Effect.suspend(() => shape.record(record)).pipe(
                 Effect.catchCause((cause) => reportSinkFailure(MEMBER_FAILED, shape, handed, cause)),
               ),

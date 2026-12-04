@@ -1,7 +1,7 @@
 /**
  * The test stack every `@qadi/http` route test composes: the routes, then the
  * permission registry, the subject extractor, the evaluation services, an optional decision
- * cache and the platform services, each provided to everything before it (ARCH-36 D-36-f).
+ * cache and the platform services, each provided to everything before it (ARCH-36).
  *
  * Test-only on purpose. The stack's steps are an application's inputs (which subjects, which
  * ports, a cache, a log), so a library layer cannot own them; a test that needs a different

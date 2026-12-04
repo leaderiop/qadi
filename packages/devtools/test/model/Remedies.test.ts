@@ -247,7 +247,7 @@ describe("satisfyingValue — every witness satisfies its own matcher", () => {
   });
 });
 
-// BEH-QD-223 by construction (ARCH-08 D-08-i): every leaf witness is checked
+// BEH-QD-223 by construction (ARCH-08): every leaf witness is checked
 // against `judgeMatcher` before it is offered, so a comparison rule the
 // synthesis does not know about cannot produce a remedy that fails to match.
 // The five below each produced such a witness before the check.
@@ -824,7 +824,7 @@ describe("remedyEdits — what it could not build, and why", () => {
    * `eq(literal(undefined))` used to be offered as `x = undefined`, on the
    * belief that only an absent attribute satisfies it. Nothing does: an absent
    * value satisfies no matcher (CCR-QD-112, INV-QD-092), so the remedy was a
-   * row that does not remedy. It is skipped, and says why (ARCH-08 D-08-i).
+   * row that does not remedy. It is skipped, and says why (ARCH-08).
    */
   it("skips a policy no value satisfies, rather than offering a remedy that fails", () => {
     const sweep = remedyEdits(hasAttribute("x", eq(literal(undefined))), alice);

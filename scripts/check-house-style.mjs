@@ -126,7 +126,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, w
 import { tmpdir } from "node:os";
 import { dirname, join, posix, relative } from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { planningIdTitles } from "./lib/planning-id-scan.mjs";
+import { planningIdComments, planningIdTitles } from "./lib/planning-id-scan.mjs";
 import { RAW_DECISION_READ } from "./lib/raw-decision-read.mjs";
 import { CHARACTERISATION, walkTypeTests } from "./lib/type-tests.mjs";
 import {
@@ -3607,12 +3607,13 @@ if (spanKeyRule) {
   }
 }
 
-// `[no-planning-id]`: a test title or a BDD scenario name never carries a phase decision id
-// (`D-04`, `D-11-g`). Decision ids restart at D-01 in every phase's CONTEXT.md, so one names
-// nothing a reader can find; the audit of v1.15 found 77 of them in 40 test files (CCR-QD-515).
+// `[no-planning-id]`: a test title, a BDD scenario name or a comment in shipped source, a test or an
+// example never carries a phase decision id (`D-04`, `D-11-g`). Decision ids restart at D-01 in every
+// phase's CONTEXT.md, so one names nothing a reader can find; the audit of v1.15 found 77 of them in
+// 40 test files' titles (CCR-QD-515), and its review 144 more in comments.
 // A title cites an id that is stable across the project (`ARCH-NN`, an ADR, BEH, INV or CCR id) or
 // says what it pins. No budget: the count it allows is zero, so there is no table to keep in step.
-// Titles are read by `scripts/lib/planning-id-scan.mjs`, and every run first checks that scanner on
+// Titles and comments are read by `scripts/lib/planning-id-scan.mjs`, and every run first checks it on
 // built-in samples (`[no-planning-id-self-check]`), because one that silently stopped matching
 // would pass everything. Its own walk, like `[no-numbering-placeholder]`: `.tst.ts` titles and
 // `.feature` files are in scope, and so are the examples' tests.
@@ -3638,6 +3639,12 @@ if (spanKeyRule) {
     { name: "bench title", file: "a.ts", text: 'bench("a (D-04)", f)', lines: [1] },
     { name: "suite title", file: "a.ts", text: 'suite("a (D-04)", f)', lines: [1] },
     { name: "scenario line", file: "a.feature", text: "Feature: a\n  Scenario: u (D-02)\n    Given a step", lines: [2] },
+    { name: "line comment", file: "a.ts", text: "const a = 1;\n// as decided (D-07)", lines: [2] },
+    { name: "block comment, id on its second line", file: "a.ts", text: "/**\n * the D-05 rule\n */", lines: [2] },
+    { name: "comment after a string holding //", file: "a.ts", text: 'const u = "http://x"; // D-03', lines: [1] },
+    { name: "feature comment", file: "a.feature", text: "Feature: a\n  # D-02 says so", lines: [2] },
+    { name: "a // inside a string is not a comment", file: "a.ts", text: 'const u = "x // D-04";', lines: [] },
+    { name: "stable id in a comment", file: "a.ts", text: "// (ADR-QD-230)", lines: [] },
     { name: "stable id in a title", file: "a.ts", text: 'it("x (ARCH-28)", f)', lines: [] },
     { name: "template title without an id", file: "a.ts", text: "it(`${d.port}: x`, f)", lines: [] },
     { name: "id in a variable", file: "a.ts", text: 'const id = "D-04"', lines: [] },
@@ -3645,12 +3652,17 @@ if (spanKeyRule) {
     { name: "id in a step line", file: "a.feature", text: "Scenario: u\n    Given D-02", lines: [] },
   ];
   for (const sample of FIXED_SAMPLES) {
-    const got = planningIdTitles(sample.file, sample.text).map((hit) => hit.line);
+    const got = [
+      ...new Set([
+        ...planningIdTitles(sample.file, sample.text).map((hit) => hit.line),
+        ...planningIdComments(sample.file, sample.text).map((hit) => hit.line),
+      ]),
+    ].sort((a, b) => a - b);
     if (isDeepStrictEqual(got, sample.lines)) continue;
     failures += 1;
     console.error(
       `scripts/lib/planning-id-scan.mjs  [no-planning-id-self-check] ${sample.name}: ` +
-        `expected title lines [${sample.lines}], read [${got}].`,
+        `expected lines [${sample.lines}], read [${got}].`,
     );
   }
 
@@ -3672,10 +3684,10 @@ if (spanKeyRule) {
   const examplesDir = join(ROOT, "examples");
   const roots = [
     ...readdirSync(packagesDir).flatMap((pkg) =>
-      ["test", "bench"].map((d) => join(packagesDir, pkg, d))
+      ["src", "test", "bench"].map((d) => join(packagesDir, pkg, d))
     ),
     ...readdirSync(examplesDir).flatMap((example) =>
-      ["test", "e2e"].map((d) => join(examplesDir, example, d))
+      ["src", "app", "test", "e2e"].map((d) => join(examplesDir, example, d))
     ),
     join(ROOT, "features", "step-definitions"),
     join(ROOT, "features", "features"),
@@ -3686,11 +3698,19 @@ if (spanKeyRule) {
     console.error("scripts/check-house-style.mjs  [no-planning-id] found no test file to read; the roots moved.");
   }
   for (const file of files) {
-    for (const { line, title } of planningIdTitles(file, readFileSync(file, "utf8"))) {
+    const text = readFileSync(file, "utf8");
+    for (const { line, title } of planningIdTitles(file, text)) {
       failures += 1;
       console.error(
         `${relative(ROOT, file)}:${line}  [no-planning-id] a phase decision id names nothing ` +
           `outside its phase; say what the test pins.\n    ${title}`,
+      );
+    }
+    for (const { line, comment } of planningIdComments(file, text)) {
+      failures += 1;
+      console.error(
+        `${relative(ROOT, file)}:${line}  [no-planning-id] a phase decision id names nothing ` +
+          `outside its phase; cite a stable id (ARCH, ADR, BEH, INV, CCR) or say what was decided.\n    ${comment}`,
       );
     }
   }

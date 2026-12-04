@@ -543,9 +543,9 @@ describe("CircuitBreaker — concurrent record() calls (Qadi.ts's filter/filterS
 //
 // The scripted tests above pin exact edges; random generation alone rarely lands
 // on them (ADR-QD-056), so `AdvanceToEdge` draws times relative to the current
-// window's deadline (±1 ms). The model encodes D-07-c/d/e: a failure on an
-// `Open` breaker is a no-op, an outcome counts only toward the window that
-// admitted it, and interrupting an unsettled probe releases its claim.
+// window's deadline (±1 ms). The model encodes BEH-QD-251's rules (CCR-QD-154):
+// a failure on an `Open` breaker is a no-op, an outcome counts only toward the
+// window that admitted it, and interrupting an unsettled probe releases its claim.
 // ---------------------------------------------------------------------------
 
 interface Model {

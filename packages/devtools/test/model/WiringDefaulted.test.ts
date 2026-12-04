@@ -6,7 +6,7 @@
  * `"<inner> (<suffix>)"` display name (`isDefaultName`), so a wrapper that spread a default and
  * renamed itself was reported as a real adapter, and a fresh object named after a default was
  * reported as defaulted. ARCH-94 makes it a fact the default carries and a spread keeps; the
- * name is a display string and nothing reads it to decide (ADR-QD-160, D-04, D-09).
+ * name is a display string and nothing reads it to decide (ADR-QD-160).
  *
  * Every row asserts its wrapper's name before `defaulted`, so a row that is red because the
  * wrapper was built wrong is told apart from the defect.

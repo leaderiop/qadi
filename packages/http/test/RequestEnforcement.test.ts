@@ -2,7 +2,7 @@
  * Every caller of `@qadi/http`'s request-enforcement module × every failure: the line it
  * logs, or none, and what it answers.
  *
- * One table instead of a log assertion per route (ARCH-46, D-07). BEH-QD-321's rule, that a
+ * One table instead of a log assertion per route (ARCH-46). BEH-QD-321's rule, that a
  * failure is "logged exactly once, by the step that turned it into a response", is a property of
  * the module and not of any one route, so it is pinned once for all seven callers: an eighth caller,
  * a regressed log or a doubled line fails here without anyone remembering which per-route test to
