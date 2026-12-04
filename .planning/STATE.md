@@ -5,16 +5,16 @@ milestone_name: Effect UI Binding
 current_phase: 119
 current_phase_name: Example app
 status: executing
-stopped_at: Completed QD-119-05-PLAN.md
-last_updated: "2026-12-04T00:21:24.116Z"
+stopped_at: Completed QD-119-06-PLAN.md
+last_updated: "2026-12-04T00:40:46.286Z"
 last_activity: 2026-12-04
 last_activity_desc: Phase QD-119 execution started
-state_head: 12f31b7b5226792744776cd199c5c8ccdad1b2a3
+state_head: 46f433044ddccb258ac68f42d8c1f94f9638b41f
 progress:
   total_phases: 5
   completed_phases: 4
   total_plans: 44
-  completed_plans: 40
+  completed_plans: 41
   percent: 80
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: QD-119 (Example app) — EXECUTING
-Plan: 5 of 9 complete (QD-119-05); next 119-06
+Plan: 6 of 9 complete (QD-119-06); next 119-07
 Status: Executing Phase QD-119
-Last activity: 2026-12-04 — Completed 119-05 (enforcement: content decided on the server, forged projection refused 403 by both guarded routes, publish flow, canary reaches nothing the browser receives)
+Last activity: 2026-12-04 — Completed 119-06 (switching: sign-in, sign-out, back and tab changes re-ask as the new subject, the previous allow in no frame; browser entry; a page state not ours renders once)
 
 Progress: [████████████████████] 35/35 plans ([████████░░] 80%)
 
@@ -1035,6 +1035,7 @@ Progress: [████████████████████] 35/35 p
 | Phase QD-119 P03 | 20min | 3 tasks | 13 files |
 | Phase QD-119 P04 | 75min | 2 tasks | 9 files |
 | Phase QD-119 P05 | 45min | 3 tasks | 17 files |
+| Phase QD-119 P06 | one session | 3 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -1881,6 +1882,8 @@ Progress: [████████████████████] 35/35 p
 - [Phase QD-119]: 119-04: editArticle gains a legal hold on four article ids (owner decision D-16a) so each desk row is its own question and the re-check is exactly two POSTs of 100
 - [Phase QD-119]: 119-04: attributesOf carries the article id so the desk and the article page's Show details ask editArticle the same question
 - [Phase QD-119]: 119-05: a decisions allow is presentation; guarded routes load the article from the server store by path id, and ArticleContent answers a closed Readable | Withheld so a refusal is never a failure
+- [Phase QD-119]: Sign-out ends with SetSubject to anonymous's key (SetSubject cannot be undefined); GET /session sets qadi_subject so the key is read back from the cookie. Decided autonomously.
+- [Phase QD-119]: The toolbar's picker options render after adoption (client-only Ready), since pinned tests forbid another persona's name in a served page. Decided autonomously.
 
 ### Pending Todos
 
@@ -2000,8 +2003,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-04T00:21:23.925Z
-Stopped at: Completed QD-119-05-PLAN.md
+Last session: 2026-12-04T00:40:46.105Z
+Stopped at: Completed QD-119-06-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
