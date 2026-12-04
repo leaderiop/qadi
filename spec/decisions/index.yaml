@@ -766,3 +766,7 @@ entries:
     file: "234-a-record-names-its-span-and-policy-and-the-wire-moves-to-version-4.md"
     title: "A record names its span and its policy, and the wire moves to version 4"
     status: "Accepted — amends ADR-QD-096, ADR-QD-151"
+  - id: "ADR-QD-235"
+    file: "235-a-record-is-redacted-for-its-audience-at-the-one-delivery.md"
+    title: "A record is redacted for its audience at the one delivery"
+    status: "Accepted"
