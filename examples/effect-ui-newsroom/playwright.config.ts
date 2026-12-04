@@ -12,9 +12,10 @@ import { defineConfig, devices } from "@playwright/test";
  * treats `localhost` as a secure context, so it stores and sends a `Secure` cookie there. It would not on an
  * address.
  *
- * `node dist/server/main.js`, not a dev server: the build is what the claims are about (`pnpm build:e2e` runs
+ * `node dist-e2e/server/main.js`, not a dev server: the build is what the claims are about (`pnpm build:e2e` runs
  * first in `check`: the production bundle plus the test handle, which `test/Bundle.test.ts` pins out of the
- * production one), and a dev server would render through a different handler than the per-request one this
+ * production one). It writes `dist-e2e/`, never `dist/`, so the handle cannot reach what `pnpm start` serves, and
+ * a plain `pnpm build` cannot leave this suite waiting on a handle it lacks. A dev server would render through a different handler than the per-request one this
  * example exists to show. The suite runs with one worker, because the specs share one server process and its
  * `ArticleStore`, which a publish mutates, so they run one after another (Playwright already gives each test its
  * own cookie jar). There are no retries, so a flaky claim is a failing one.
@@ -33,7 +34,7 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: "node dist/server/main.js",
+    command: "node dist-e2e/server/main.js",
     url: "http://localhost:3221",
     reuseExistingServer: false,
     timeout: 60_000,

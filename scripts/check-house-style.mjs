@@ -3169,7 +3169,7 @@ for (const file of srcSources) {
 
 // A reader that re-declares reads zero: nothing outside `packages/*/src` may declare a `qadi_*` metric.
 {
-  const SKIP_DIRS = new Set(["node_modules", ".next", "dist", "lib", ".turbo"]);
+  const SKIP_DIRS = new Set(["node_modules", ".next", "dist", "dist-e2e", "lib", ".turbo"]);
   const walk = (dir) => {
     /** @type {string[]} */
     const out = [];
@@ -3663,7 +3663,7 @@ if (spanKeyRule) {
       return [];
     }
     return entries.flatMap((entry) => {
-      if (entry === "node_modules" || entry === "lib" || entry === "dist") return [];
+      if (entry === "node_modules" || entry === "lib" || entry === "dist" || entry === "dist-e2e") return [];
       const full = join(dir, entry);
       if (statSync(full).isDirectory()) return walk(full);
       return /\.(?:tsx?|feature)$/.test(entry) ? [full] : [];

@@ -9,8 +9,9 @@
  * - The port is `PORT`, 3221 when unset (the Next.js newsroom uses 3211).
  * - The HMAC key is `appLayer`'s: `QADI_SUBJECT_SECRET` when set, otherwise random bytes held for the life of
  *   the process. It is read there as `Redacted`, and this file never sees it, so it cannot log it.
- * - The hashed client entry comes from `dist/client/.vite/manifest.json`, relative to the working directory the
- *   server is started in (`pnpm start`, and Playwright's `webServer`, run it from the example's directory).
+ * - The hashed client entry comes from the client build beside this file's own build (`../client/.vite/manifest.json`
+ *   from `dist/server/main.js`), so a server serves only the client it was built with: `dist/server` serves the
+ *   production bundle and `dist-e2e/server` the end-to-end one, whatever directory either is started from.
  */
 import { NodeHttpServer, NodeRuntime } from "@effect/platform-node";
 import { createServer } from "node:http";
@@ -45,7 +46,8 @@ const Main = Layer.unwrap(
   Effect.gen(function* () {
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const root = path.resolve("dist", "client");
+    const here = yield* path.fromFileUrl(new URL(import.meta.url));
+    const root = path.join(path.dirname(here), "..", "client");
     const manifest = path.join(root, ".vite", "manifest.json");
     const chunks = yield* Effect.flatMap(fileSystem.readFileString(manifest), Schema.decodeUnknownEffect(Manifest));
     const entry = Object.values(chunks).find((chunk) => chunk.isEntry === true);

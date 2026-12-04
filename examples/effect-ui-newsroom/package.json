@@ -7,7 +7,7 @@
   "description": "The Effect UI newsroom: server render, hydration without a flash, and enforcement with @qadi/http",
   "scripts": {
     "build": "vite build && vite build --ssr src/server/main.ts",
-    "build:e2e": "vite build --mode e2e && vite build --ssr src/server/main.ts",
+    "build:e2e": "vite build --mode e2e --outDir dist-e2e/client && vite build --ssr src/server/main.ts --outDir dist-e2e/server",
     "start": "node dist/server/main.js",
     "dev": "pnpm build && pnpm start",
     "typecheck": "tsc --noEmit -p tsconfig.json",

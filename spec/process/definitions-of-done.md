@@ -108,8 +108,9 @@ second definition of done.
 Step 16 is new in CCR-QD-514. It runs `examples/effect-ui-newsroom`'s own `check` —
 `tsc --noEmit`, `vitest run` (whose bundle test builds the production client bundle in
 memory and finds no test handle in it), `vite build --mode e2e` for the browser bundle and
-`vite build --ssr` for the server, then Playwright against `node dist/server/main.js`, a
-bundle that differs from production only by that handle — as **one** step, for the reason
+`vite build --ssr` for the server, both into `dist-e2e/` so the production `dist/` never holds
+the handle, then Playwright against `node dist-e2e/server/main.js`, a bundle that differs from
+production only by that handle — as **one** step, for the reason
 step 15 is one step: a workspace boundary is one step, and `check-dod-table.mjs` stops
 expanding at `pnpm --filter`. It sits beside step 15 because it consumes the packages
 the way step 14 (`node scripts/check-package-install.mjs`) packed them, through their `exports` maps and not through the
