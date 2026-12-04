@@ -5,16 +5,16 @@ milestone_name: Devtools Enhancement
 current_phase: 120
 current_phase_name: Data plane
 status: executing
-stopped_at: Completed QD-120-01-PLAN.md
-last_updated: "2026-12-04T23:32:32.619Z"
+stopped_at: Completed QD-120-02-PLAN.md
+last_updated: "2026-12-04T23:50:35.433Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase QD-120 execution started
-state_head: fc24fa1ed96a6c21296965b0323e0a3dd066d912
+state_head: 08da42dc910098d416bc2c69fb7d8722f14beab8
 progress:
   total_phases: 9
   completed_phases: 0
   total_plans: 17
-  completed_plans: 1
+  completed_plans: 2
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: QD-120 (Data plane) — EXECUTING
-Plan: 2 of 17
+Plan: 3 of 17
 Status: Executing Phase QD-120
 Last activity: 2026-12-05 — Phase QD-120 execution started
 
@@ -1053,6 +1053,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase QD-119.1 P03 | 6 min | 2 tasks | 9 files |
 | Phase QD-119.1 P11 | 55min | 3 tasks | 6 files |
 | Phase QD-120 P01 | 3 min | 2 tasks | 2 files |
+| Phase QD-120 P02 | 35 min | 3 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -1916,6 +1917,8 @@ Progress: [░░░░░░░░░░] 0%
 - [Phase QD-119.1]: 119.1-03: a body not declared application/json is Malformed (400) before it is read, not a seventh DecisionsRefusal reason; Vary: Cookie stays by design
 - [Phase QD-119.1]: 119.1-11: the port routes' missing content-type check is recorded as an open owner observation in STATE.md, not as a review-ledger row (ledgers stay open: 0)
 - [Phase QD-120]: DVDATA-01 confirmed on branch (ed48882c ancestor, pins green under Debug); no pin added, no PR
+- [Phase QD-120]: Wire version 4 (WIRE_VERSIONS [2, 3, 4]) because erased makes resource and text positions depend on a key a version-3 reader ignores (ADR-QD-234)
+- [Phase QD-120]: A failed redaction projection yields the minimal record with a Withheld outcome, never the original (ADR-QD-235)
 
 ### Pending Todos
 
@@ -2039,8 +2042,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-04T23:32:32.461Z
-Stopped at: Completed QD-120-01-PLAN.md
+Last session: 2026-12-04T23:50:35.373Z
+Stopped at: Completed QD-120-02-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
