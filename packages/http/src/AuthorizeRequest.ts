@@ -57,6 +57,17 @@ export interface AuthorizedRequest<P extends Permission, A extends Resource> {
 export type EnforcementProjection<B, E, R> = (error: HttpEnforcementFailure) => Effect.Effect<B, E, R>;
 
 /** The bare-route projection: the failure's `toResponse`, shared by `addGuardedRoute` and both port-route forms. */
+/**
+ * Whether a request declares its body `application/json`: the media type before any `;`, trimmed, in any case.
+ *
+ * A cross-site "simple" request (`text/plain`, a form post) carries the session cookie with no
+ * preflight, and JSON is the one type that forces one, which no Qadi route grants. So a route that
+ * reads a body as the session's subject reads it only when this holds: the decisions route
+ * (ADR-QD-229 item 12) and the port routes (BEH-QD-898).
+ */
+export const isJsonBody = (request: HttpServerRequest.HttpServerRequest): boolean =>
+  request.headers["content-type"]?.split(";", 1)[0]?.trim().toLowerCase() === "application/json";
+
 export const answerWithResponse: EnforcementProjection<HttpServerResponse.HttpServerResponse, never, never> = (
   error,
 ) => Effect.succeed(toResponse(error));

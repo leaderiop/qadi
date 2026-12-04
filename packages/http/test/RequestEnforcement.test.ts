@@ -431,7 +431,7 @@ const portRequest = () =>
   new Request("http://srv.test/__ports/AttributeResolver", {
     method: "POST",
     body: JSON.stringify({ subjectId: "alice", attribute: "clearance" }),
-    headers: bearer,
+    headers: { ...bearer, "content-type": "application/json" },
   });
 
 const guardedPortDriver: Driver = (scenario) =>

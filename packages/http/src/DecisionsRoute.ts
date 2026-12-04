@@ -52,7 +52,7 @@ import type {
   Policy,
   StandingEvaluationServices,
 } from "@qadi/core";
-import { answerWithResponse, enforceSubject } from "./AuthorizeRequest.ts";
+import { answerWithResponse, enforceSubject, isJsonBody } from "./AuthorizeRequest.ts";
 import type { SubjectExtractor } from "./SubjectExtractor.ts";
 
 /**
@@ -105,15 +105,6 @@ const isBodyTooLarge = (error: HttpServerError.HttpServerError): boolean =>
 
 /** What mounting a route with no handler error and requirement `R` requires. */
 type Mounted<R> = Layer.Layer<never, never, Layer.Services<ReturnType<typeof HttpRouter.add<never, R>>>>;
-
-/**
- * Whether the request declares its body `application/json`: the media type before any `;`, in any case.
- *
- * A cross-site "simple" request (`text/plain`, a form post) carries the session cookie with no
- * preflight, and JSON is the one type that forces one, which the route never grants.
- */
-const isJsonBody = (request: HttpServerRequest.HttpServerRequest): boolean =>
-  request.headers["content-type"]?.split(";", 1)[0]?.trim().toLowerCase() === "application/json";
 
 /**
  * The body as a reply: a body not declared `application/json` is `Malformed` and is neither read
