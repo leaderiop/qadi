@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 milestone: v1.15
 milestone_name: Effect UI Binding
 current_phase: "119.1"
-current_phase_name: "Address tech debt: v1.15 review items"
-status: Inserted — ready to discuss/plan (/gsd-plan-phase 119.1)
-stopped_at: Phase QD-119 complete — all phases complete
-last_updated: "2026-12-04T03:36:17.469Z"
+current_phase_name: "Address tech debt: v1.15 review items (INSERTED)"
+status: executing
+stopped_at: Completed 119.1-01-PLAN.md
+last_updated: "2026-12-04T03:50:49.580Z"
 last_activity: 2026-12-04
-last_activity_desc: Phase 119.1 inserted for the v1.15 audit tech debt
-state_head: 9f08cd2089a5606ef0469576e9610d88010137ba
+last_activity_desc: Phase QD-119.1 execution started
+state_head: 1a9dd9959474f81f87361769b9a2aa2f8780fc7e
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 55
-  completed_plans: 44
-  percent: 80
+  completed_plans: 45
+  percent: 82
 ---
 
 # Project State
@@ -25,16 +25,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-03)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase QD-119 — Example app
+**Current focus:** Phase QD-119.1 — Address tech debt: v1.15 review items (INSERTED)
 
 ## Current Position
 
-Phase: 119.1 (Address tech debt: v1.15 review items) — READY TO EXECUTE
-Plan: Not started
-Status: Inserted — ready to discuss/plan (/gsd-plan-phase 119.1)
-Last activity: 2026-12-04 — Phase 119.1 inserted for the v1.15 audit tech debt
+Phase: QD-119.1 (Address tech debt: v1.15 review items (INSERTED)) — EXECUTING
+Plan: 2 of 11
+Status: Executing Phase QD-119.1
+Last activity: 2026-12-04 — Phase QD-119.1 execution started
 
-Progress: [████████████████████] 35/35 plans ([████████░░] 80%)
+Progress: [████████████████████] 35/35 plans ([████████░░] 82%)
 
 
 ## Performance Metrics
@@ -1040,6 +1040,7 @@ Progress: [████████████████████] 35/35 p
 | Phase QD-119 P07 | 25 min | 3 tasks | 13 files |
 | Phase QD-119 P08 | 45 min | 2 tasks | 13 files |
 | Phase QD-119 P09 | 2h | 3 tasks | 7 files |
+| Phase 119.1 P01 | 12 min | 2 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -1893,6 +1894,7 @@ Progress: [████████████████████] 35/35 p
 - [Phase QD-119]: 119-07: browser entry parks Effect.never inside the client layer's scope; outside it the layer closed and no decisions fetch ran in a browser
 - [Phase QD-119]: 119-08: CCR-QD-514 reserved once for the Effect UI example's step 16; plan 09 extends its row. Present-tense step references renumbered by one; history left as written.
 - [Phase QD-119]: Plan 09 did not reserve an id: the CCR row of plan 08 (CCR-QD-514) grew in place; the core-imports search found no moved name imported from @qadi/react under examples/; the full gate is green after two e2e specs waited for the page's own re-ask.
+- [Phase 119.1]: thrownName stays a separate core export from thrownMessage: it returns an Error's name or typeof and never a message (ADR-QD-182, CCR-QD-515)
 
 ### Pending Todos
 
@@ -2013,8 +2015,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-04T02:11:05.820Z
-Stopped at: Phase QD-119 complete — all phases complete
+Last session: 2026-12-04T03:50:49.125Z
+Stopped at: Completed 119.1-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
