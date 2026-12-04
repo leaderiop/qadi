@@ -11,9 +11,11 @@
  * Its body is the browser's (`client/start.ts` posts the guarded route). On the server nothing issues
  * a command during a render, so its server layer interrupts.
  */
+import { SubjectKey } from "@qadi/core";
 import * as Schema from "effect/Schema";
 import { Command } from "effect/ui";
 import { QadiDecision } from "@qadi/effect-ui";
+import { Persona } from "../domain/users.ts";
 import { ArticleContent } from "./ArticleContent.ts";
 
 /** Why a publish did not happen: the server refused it (403), or it could not be asked or answered. */
@@ -26,4 +28,17 @@ export class PublishArticle extends Command.Service<PublishArticle>()("newsroom/
   success: Schema.Void,
   error: PublishFailed,
   invalidates: () => [QadiDecision, ArticleContent],
+}) {}
+
+/** Why the session did not change: the server refused or could not be reached, or it set no key the browser can read. */
+export class SessionFailed extends Schema.TaggedError<SessionFailed>()("SessionFailed", {}) {}
+
+/**
+ * Signs in as a persona. Its success is the key the server set in `qadi_subject` once it answered, read
+ * back from the cookie: the browser never makes a key. A page then runs `SetSubject` with it.
+ */
+export class SignIn extends Command.Service<SignIn>()("newsroom/SignIn", {
+  args: { user: Persona },
+  success: SubjectKey,
+  error: SessionFailed,
 }) {}

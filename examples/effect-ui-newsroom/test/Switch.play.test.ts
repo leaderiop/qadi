@@ -38,6 +38,13 @@ describe("switching user from the toolbar", () => {
         const hydrated = yield* harness.hydrate(served, editorKey, (handle) =>
           Effect.gen(function* () {
             assert.isNotNull(yield* handle.element('[data-testid="publish-button"]'));
+            // Signed in as the editor, the picker shows the editor and offers every user, and no blank option.
+            const picker = yield* handle.element(SELECT);
+            assert.isTrue(picker instanceof HTMLSelectElement && picker.value === "editor");
+            assert.deepStrictEqual(
+              Array.from(picker?.querySelectorAll("option") ?? [], (option) => option.value),
+              ["editor", "reporter", "reader"],
+            );
             // A half-made choice changes nothing: the page is still the editor's.
             yield* handle.choose(SELECT, "reporter");
             assert.isNotNull(yield* handle.element('[data-testid="publish-button"]'));

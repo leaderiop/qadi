@@ -17,7 +17,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { policies } from "../domain/policies.ts";
 import { announceLayer } from "../ui/Live.ts";
-import { PublishArticle } from "../ui/Commands.ts";
+import { PublishArticle, SignIn } from "../ui/Commands.ts";
 import { ArticleAnswer, ArticleContent, ArticleFields, ArticleUnavailable } from "../ui/ArticleContent.ts";
 import { ArticleStore } from "./store.ts";
 import type { ArticleStoreShape } from "./store.ts";
@@ -52,9 +52,9 @@ const answerFor = (store: ArticleStoreShape, services: Context.Context<StandingE
 
 /**
  * The server role's services for one request's subject: its content answered from the store (and under the
- * standing evaluation services the app provides, which hold no port and no request state), a publish
- * command that is never run during a render (commands are issued by user events, and a render has none,
- * so it interrupts if it is) and the announcer.
+ * standing evaluation services the app provides, which hold no port and no request state), the publish
+ * and session commands that are never run during a render (commands are issued by user events, and a render
+ * has none, so each interrupts if it is) and the announcer.
  */
 export const articleServices = (subject: AuthSubject) =>
   Layer.mergeAll(
@@ -67,5 +67,6 @@ export const articleServices = (subject: AuthSubject) =>
       }),
     ),
     PublishArticle.toLayer(() => Effect.interrupt),
+    SignIn.toLayer(() => Effect.interrupt),
     announceLayer,
   );

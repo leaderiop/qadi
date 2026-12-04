@@ -15,6 +15,7 @@ import type { SubjectKey } from "@qadi/core";
 import { decisionLayer, readPageState, remoteEvaluation, subjectInitialValue } from "@qadi/effect-ui";
 import * as Effect from "effect/Effect";
 import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -26,10 +27,11 @@ import { catalog } from "../domain/policies.ts";
 import { Persona } from "../domain/users.ts";
 import { App } from "../ui/App.ts";
 import { ArticleAnswer, ArticleContent, ArticleFields, ArticleUnavailable } from "../ui/ArticleContent.ts";
-import { PublishArticle, PublishFailed } from "../ui/Commands.ts";
+import { PublishArticle, PublishFailed, SessionFailed, SignIn } from "../ui/Commands.ts";
 import { announceLayer } from "../ui/Live.ts";
 import { routes } from "../ui/routes.ts";
 import { Viewer, ViewerUnavailable } from "../ui/Viewer.ts";
+import { SubjectCookie } from "./SubjectCookie.ts";
 
 /** What the client's layer is built from: the key the server set, and the host's router. */
 export interface ClientOptions {
@@ -97,6 +99,28 @@ const PublishFromApi = PublishArticle.toLayer(
   }),
 );
 
+/** The key the server set, once its answer is a 204: read from the cookie and from nowhere else. */
+const keyAfter = (cookie: SubjectCookie["Service"]) => (response: HttpClientResponse.HttpClientResponse) =>
+  response.status === 204
+    ? Effect.flatMap(cookie.read, (key) => (key === undefined ? Effect.fail(new SessionFailed()) : Effect.succeed(key)))
+    : Effect.fail(new SessionFailed());
+
+/**
+ * Signing in, in a browser: `POST /session` with the persona, and then the key the server set in `qadi_subject`.
+ * A failed or refused request, and a cookie with no readable key, are the same failure and change nothing.
+ */
+const SignInFromApi = SignIn.toLayer(
+  Effect.gen(function* () {
+    const http = yield* HttpClient.HttpClient;
+    const cookie = yield* SubjectCookie;
+    return ({ user }) =>
+      http.execute(HttpClientRequest.post("/session").pipe(HttpClientRequest.bodyJsonUnsafe({ user }))).pipe(
+        Effect.flatMap(keyAfter(cookie)),
+        Effect.mapError(() => new SessionFailed()),
+      );
+  }),
+);
+
 /**
  * The client role's environment: a registry holding the cookie's key, decisions asked of the
  * decisions route, the viewer asked of `GET /session`, the article's content and publishing asked of
@@ -108,6 +132,7 @@ export const clientLayer = ({ key, router }: ClientOptions) =>
     ViewerFromSession,
     ArticleContentFromApi,
     PublishFromApi,
+    SignInFromApi,
     announceLayer,
   ).pipe(
     Layer.provideMerge(
