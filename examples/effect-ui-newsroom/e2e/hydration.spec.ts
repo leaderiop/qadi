@@ -251,16 +251,21 @@ test.describe("the canary", () => {
 
     // A reader may not read the draft: its body is in no page, response or log.
     await signIn(page, "reader");
-    const received: Array<string> = [];
-    page.on("response", async (response) => {
-      received.push(await response.text().catch(() => ""));
+    // Each body is read by a promise kept here, so the assertions below wait for every response the page received.
+    const pending: Array<Promise<{ readonly url: string; readonly body: string }>> = [];
+    page.on("response", (response) => {
+      pending.push(response.text().then((body) => ({ url: response.url(), body }), () => ({ url: response.url(), body: "" })));
     });
     await page.goto(canaryPath);
     await settled(page);
     await expect(page.getByTestId("withheld")).toBeVisible();
     expect(await page.content()).not.toContain(CANARY);
-    expect(received.length).toBeGreaterThan(0);
-    expect(received.filter((body) => body.includes(CANARY))).toEqual([]);
+    const received = await Promise.all(pending);
+    // The replies the check is about were among them: the document and a decisions answer.
+    const paths = received.map((answer) => new URL(answer.url).pathname);
+    expect(paths).toContain(canaryPath);
+    expect(paths).toContain("/__decide");
+    expect(received.filter((answer) => answer.body.includes(CANARY))).toEqual([]);
     expect(await page.evaluate(() => window.newsroomE2e?.logText() ?? "")).not.toContain(CANARY);
     await page.removeAllListeners("response");
 
