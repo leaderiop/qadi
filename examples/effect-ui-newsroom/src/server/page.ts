@@ -95,6 +95,16 @@ const documentOf = (rendered: EffectHtml.HtmlServer.Rendered<unknown>, assetEntr
   (assetEntry === undefined ? "" : `<script type="module" src="${assetEntry}"></script>`) +
   `</body></html>`;
 
+/**
+ * Whether a redirect target is a path on this origin.
+ *
+ * A browser reads `//host` and `/\host` as another origin, and strips tab, newline and carriage
+ * return before it reads a URL, so `/<tab>/host` can become `//host`. The router percent-encodes
+ * these when it prints today; this check does not depend on that.
+ */
+// oxlint-disable-next-line no-control-regex -- the control characters are the point of the check
+export const isOwnPath = (target: string): boolean => /^\/(?![/\\])[^\u0000-\u001f\u007f\\]*$/.test(target);
+
 /** The handler of `GET *`: renders the page for the request's session. */
 export const pageHandler = (options: PageOptions) =>
   Effect.fn("newsroom.page")(function* (request: HttpServerRequest.HttpServerRequest) {
@@ -103,8 +113,7 @@ export const pageHandler = (options: PageOptions) =>
     const { invalid, notFound, redirected, route } = resolved.value;
     if (redirected || invalid.length > 0) {
       const target = routes.print(route);
-      // `//host` and `/\host` are read by a browser as another origin: only a path that starts with one "/" is ours.
-      if (!/^\/(?![/\\])/.test(target)) return Response.text("Not found", { status: 404 });
+      if (!isOwnPath(target)) return Response.text("Not found", { status: 404 });
       return Response.redirect(target, { status: invalid.length > 0 ? 302 : 301 });
     }
     const subject = subjectOf(request.cookies);
