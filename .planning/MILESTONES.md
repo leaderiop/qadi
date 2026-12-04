@@ -1,5 +1,32 @@
 # Milestones
 
+## v1.15 Effect UI Binding (Shipped: 2026-12-04)
+
+**Delivered:** a first-class `@qadi/effect-ui` binding for Effect UI (`effect/ui`, `effect@4.2.0`) beside `@qadi/react`, on branch `effect-ui` (off `main` at `9c85c380`). A decision is an Effect UI query, server-rendered without its trace, re-checked by the browser at once, and never shown as an allow while it is re-checked. Not merged, not released.
+
+**Phases completed:** 6 phases (115–119, with 119.1 inserted), 55 plans, 78 tasks. 370 commits (2026-12-02 → 2026-12-04); 345 files, +23,894 / −1,402 outside `.planning`.
+
+**Key accomplishments:**
+- The workspace develops against `effect@4.2.0`, with a `peerUi: ~4.2.0` catalog and five new `v4-api-smoke` pins; full `pnpm check` green with no fix (Phase 115, CCR-QD-508).
+- Core owns the decision readers and seed records (`outcomeOf`, `currentDecision`, `DecisionOutcome<E>`, `SeededAllow`/`SeededDeny`, moved from `@qadi/react`, Breaking); a waiting seed reads as its verdict only for its own `SubjectKey`. New: `definePolicies` (`name#hash` refs), `subjectKeyOf` (SHA-256 or HMAC), `resourceKeyProjection`, `decideEach`, the `ResourceWire`/`AuthSubjectWire`/`ClientDecisionWire` codecs and the decisions envelope `answerDecisions` (Phase 116, ADR-QD-228).
+- `@qadi/http`'s `decisionsRoute` serves `POST /__decide` for the session's own subject only, with `private, no-store` and `Vary: Cookie` on every status and a typed refusal for every bad body (Phase 117, ADR-QD-229).
+- `@qadi/effect-ui`, built spec first with five prototypes: `QadiSubject`/`SetSubject`, the `QadiDecision` query and `decisionLayer` with a required role and batched remote evaluation, `decision`/`decisions`, readers through `outcomeOf`, headless `Can`/`Cannot`, `RecheckOnAdoption`, `readPageState` through `untrustedDecoder`, and a canary that no subject attribute or trace reaches page state (Phase 118, ADR-QD-230/231).
+- The Effect UI newsroom example: server render, the subject cookie, hydration without a flash, a 200-row desk in two requests, a hidden denied action, a guarded route a forged projection cannot pass, 18 Chromium specs, and step 16 of `pnpm check` (Phase 119).
+- All 21 of the audit's tech_debt rows closed: content-type check on `/__decide`, core's `thrownName` in every defect log line, the batcher keyed on the pair under `Equal`, the e2e hook compiled out of production, the example's UI contract met, and `[no-planning-id]` refuses a `D-NN` id in a test title (Phase 119.1).
+
+**Quality:**
+- The audit (`milestones/v1.15-MILESTONE-AUDIT.md`) found 38/38 requirements, 5/5 phases, integration 5/5, flows 4/4, Nyquist compliant, status `tech_debt`; Phase 119.1 then closed every row (disposition table in `119.1-11-SUMMARY.md`).
+- Every phase was reviewed, secured and verified as passed when it closed; `pnpm check:pr` green on the final tree.
+- Changesets: `@qadi/core` and `@qadi/react` minor (Breaking, unreleased 0.13), `@qadi/http` and `@qadi/testing` minor, `@qadi/effect-ui` new, `@qadi/devtools` patch.
+
+**Closeout:** override_closeout. Phases 115–119 read verification `stale` only because Phase 119.1's fixes edited files their reports covered (e.g. `DecisionsWire.ts`, `DecisionBatcher.ts`, the newsroom example, `AGENTS.md`); they were not re-verified. Phase 119.1 passed. Chosen by the owner at the close.
+
+**Known verification overrides:** 5 phases stale-but-not-re-run (115, 116, 117, 118, 119); 0 newly acknowledged artifacts, 2 carried forward from a prior close (see STATE.md Deferred Items).
+
+**Carried forward:** the port routes (`/__ports/...`) parse a body with no content-type check (owner observation); AR-118-01, a host must place `RecheckOnAdoption`.
+
+---
+
 ## v1.14 Arch Wave 18 (Shipped: 2026-12-02)
 
 **Delivered:** all six candidates of the 2026-11-30 architecture review, on branch `arch-wave-18` (off `main` at `184fcf26`), four by a change and two by a recorded decision. Not merged, not released.

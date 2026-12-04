@@ -2,19 +2,19 @@
 gsd_state_version: "1.0"
 milestone: v1.15
 milestone_name: Effect UI Binding
-current_phase: "119.1"
-status: completed
-stopped_at: Phase QD-119.1 complete — all phases complete
-last_updated: "2026-12-04T05:17:34.993Z"
+status: Awaiting next milestone
+stopped_at: Milestone v1.15 complete and archived
+last_updated: "2026-12-04T05:25:50.427Z"
 last_activity: 2026-12-04
-last_activity_desc: Phase QD-119.1 complete
-state_head: b0fa3c76edac2d82159e94d361977d3b0ee37e89
+last_activity_desc: Milestone v1.15 completed and archived
+state_head: 94c59e42383dfec1cf29d15fffe1f9df4e4c5203
 progress:
   total_phases: 6
   completed_phases: 6
   total_plans: 55
   completed_plans: 55
   percent: 100
+current_phase: "119.1"
 ---
 
 # Project State
@@ -24,16 +24,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-04)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Milestone v1.15 complete — ready to audit and complete the milestone
+**Current focus:** Planning the next milestone (queued: the devtools enhancement, `.planning/MILESTONE-CONTEXT.devtools.md`). v1.15 closed 2026-12-04 as an override closeout (phases 115–119 stale-but-passed; 119.1 passed).
 
 ## Current Position
 
-Phase: QD-119.1
-Plan: Not started
-Status: All phases complete
-Last activity: 2026-12-04 — Phase QD-119.1 complete
-
-Progress: [████████████████████] 55/55 plans (100%)
+Phase: Milestone v1.15 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-12-04 — Milestone v1.15 completed and archived
 
 
 ## Performance Metrics
@@ -2046,4 +2044,5 @@ Resume file: None
 
 
 
-- Plan Phase 119 with /gsd-plan-phase 119
+
+- Start the next milestone with /gsd-new-milestone
