@@ -6,10 +6,11 @@
  * silently stopped matching would let every title through, which is why the gate runs it on
  * built-in samples every run.
  *
- * A title is the first argument of `describe`, `it` or `test` (any chain of `.effect`,
- * `.scoped`, `.live`, `.layer`, `.skip`, `.only`, `.todo`, `.concurrent`, `.describe`),
- * when that argument starts with a quote; or, for `.each(table)(title, …)` and
- * `.layer(layer)(title, …)`, the first argument of the call that follows the first. The whole
+ * A title is the first argument of `describe`, `it`, `test`, `bench` or `suite`, after any chain
+ * of `.name` and `.name(…)` segments (`.effect.prop`, `.skipIf(c)`, `.for(rows)`, `.each(table)`),
+ * and after a tagged-template table (`` .each`a | b` ``), when that argument starts with a quote;
+ * or, when the chain's last call holds what its own regex could not span (a paren inside a
+ * string, as in `.each([")"])`), the first argument of the call that follows it. The whole
  * argument expression is tested, so a template literal is read through its `${…}` parts (a
  * quoted id inside an interpolation counts) and a concatenation is read in full. In a `.feature`
  * file a title is a `Feature:`, `Rule:`, `Scenario:` or `Scenario Outline:` line.
@@ -22,8 +23,9 @@
 /** A phase decision id: word-bounded, one to three digits, an optional lower-case letter. */
 export const PLANNING_ID = /\bD-\d{1,3}[a-z]?\b/;
 
-const HEAD =
-  /(?<![.\w$])(?:describe|it|test)((?:\.(?:effect|scoped|live|layer|skip|only|todo|concurrent|describe|each))*)\s*\(/g;
+// The chain's call segments span one level of parentheses; a deeper one falls to the next-call
+// fallback below, which skips the bracket group whole.
+const HEAD = /(?<![.\w$])(?:describe|it|test|bench|suite)(?:\.\w+(?:\([^()]*\))?)*\s*(?=[(`])/g;
 
 const FEATURE_TITLE = /^\s*(?:Feature|Rule|Scenario Outline|Scenario):/;
 
@@ -116,7 +118,11 @@ export const planningIdTitles = (fileName, text) => {
   const lineAt = (index) => text.slice(0, index).split("\n").length;
   const hits = [];
   for (const head of text.matchAll(HEAD)) {
-    const open = head.index + head[0].length;
+    let call = head.index + head[0].length;
+    // A tagged-template table (`` it.each`a | b`(title, …) ``) sits between the chain and the call.
+    if (text[call] === "`") call = skipBlank(text, skipString(text, call));
+    if (text[call] !== "(") continue;
+    const open = call + 1;
     // Not a title there: `.each(table)(title)` and `.layer(layer)(title)` carry it in the next call.
     let argument = quotedArgument(text, open);
     if (argument === null) {
