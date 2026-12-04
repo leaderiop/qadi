@@ -173,7 +173,10 @@ A browser that shows what a policy allows asks the server for a batch of decisio
 key is a 403 and evaluates nothing). It registers no permission, sends
 `Cache-Control: private, no-store` and `Vary: Cookie` on every response, and reads the body
 under `maxBodyBytes` (256 KiB by default), refusing a larger one as `TooLarge`. The reply is
-always a `DecisionsAnswer`, whatever the status.
+always a `DecisionsAnswer`, whatever the status. A request must carry
+`content-type: application/json` (`@qadi/effect-ui`'s `remoteEvaluation` already sends it), or it is
+`Malformed` and its body is never read: a cross-site form post carries the session cookie with no
+preflight, and JSON is the type that forces one.
 
 ```ts
 decisionsRoute(catalog);
