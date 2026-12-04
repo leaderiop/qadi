@@ -793,7 +793,7 @@ v1.15 Effect UI Binding: see `.planning/REQUIREMENTS.md`. Emerged in Phase 118, 
 - Phase 108: a proxy's fabricated `ownKeys` list is not bounded (AR-108-02, a verification override). Detecting it needs a Node built-in. Also accepted: Set/Map nesting costs O(limit × depth), about 2.4 s at 65k deep. Open: IN-13 (long or control-character keys in refusal sentences), `readRows` (deferred), security UF-3 (a RegExp subclass's string cost), three vacuous `Question.test.ts` spy rows, and an unused `FILES` in `108-mutation.mjs`.
 - Phase 107 UF-2: `syncTimeout` is not validated.
 - Phase 106 UF-1: an interrupted `record()` reports no outcome.
-- `packages/react/test/GateWriter.useGates.test.tsx:146` carries a "(D-04)" title (AX-08).
+- ~~`packages/react/test/GateWriter.useGates.test.tsx:146` carries a "(D-04)" title (AX-08).~~ Fixed by 119.1-09 and gated by 119.1-10 (`[no-planning-id]`).
 - The 0.13 changelog heading is the owner's call. The runtime half of the gate-14 probe is open.
 ### Known Issues (carried forward from v1.12)
 
