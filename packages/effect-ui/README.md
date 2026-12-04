@@ -37,7 +37,8 @@ rendered is a projection, never this client's answer. A layer cannot re-check it
 render it re-checks every hydrated decision (and, on a page that was not hydrated, does
 nothing). An app that does not place it leaves its seeds un-rechecked until they go stale.
 Pass `onSeedSuperseded` to `decisionLayer`'s client role to hear of each seed whose verdict
-changed, and list `QadiDecision` in the `invalidates` of any mutation that can change a
+changed (a throw from it is contained and logged as one warning naming the thrown value),
+and list `QadiDecision` in the `invalidates` of any mutation that can change a
 decision, or issue `RecheckDecisions`, to re-check on demand.
 
 **On a refused page state, empty the container before mounting fresh.** `readPageState`

@@ -10,17 +10,12 @@
  * binding owns: it reads what a server page embedded, and a surviving mutant is a payload
  * accepted that should be refused (BEH-QD-896). The batcher completes every entry on its
  * own, whatever happens to the rest of the batch, so a surviving mutant is an asker left
- * waiting or answered with another's decision (BEH-QD-892).
+ * waiting or answered with another's decision (BEH-QD-891).
  *
  * A separate configuration for the `vitest.dir` reason every per-package config here gives:
  * `stryker.config.mjs` pins `vitest.dir` to `packages/core`, so a mutant in this package
  * would have no covering test there. The covering tests are the package's own, named here
  * as they land; `perTest` coverage analysis runs only the tests that reach a mutant.
- *
- * **The three files are created after this config.** The scaffold lands the config so the
- * mutation chain and the definitions-of-done table are right from the first commit; it is
- * first run when all three exist, at the end of the phase that builds them. Until then
- * `pnpm check:pr`, which skips mutation, is what runs.
  *
  * @type {import('@stryker-mutator/api/core').PartialStrykerOptions}
  */

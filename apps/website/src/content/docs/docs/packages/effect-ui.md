@@ -356,7 +356,7 @@ page adopts its server render it re-checks every hydrated decision; on a page th
 was not hydrated it does nothing. An app that does not place it leaves its hydrated
 seeds un-rechecked until they go stale. `onSeedSuperseded`, an option of the client
 role, is called with a `SeedSuperseded` for each seed whose re-checked verdict
-differs.
+differs. A throw from it is contained and logged as one warning naming the thrown value.
 
 A decision can also change while the page is open. List `QadiDecision` in the
 `invalidates` of any mutation that can change one, and its decisions are re-asked
