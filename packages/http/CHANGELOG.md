@@ -1,5 +1,77 @@
 # @qadi/http
 
+## 0.13.0
+
+### Minor Changes
+
+- 631a15e: `@qadi/http` now exports `decisionsRoute(catalog, options?)`, `DecisionsRouteOptions` and `DECISIONS_MAX_BODY_BYTES` (`262_144`). The route serves `POST` at `@qadi/core`'s `DECISIONS_ROUTE_PATH` (`/__decide`, or `options.path`) through `answerDecisions`, for the session's own subject only: the subject is the one the request-enforcement module extracted and is never read from the body, and a request carrying another subject's key is refused `SubjectMismatch` (403) before any port is read. It is registered directly, so nothing is listed in `/__permissions` and no unguarded-route warning is logged, at construction or per request; a request logs only core's one unkeyed-subject warning, the extraction-failure line and a defect's one error line. Every response, answered, refused, an extraction failure (the existing 502) or a defect (a 500 with an empty body and one fixed error log line annotated `qadi.thrown` with the defect's name, which carries none of its text), carries `Cache-Control: private, no-store` and `Vary: Cookie`. The body is always a `DecisionsAnswer`, with its status from one closed table: `Answered` 200; `Malformed`, `TooDeep` and `DuplicateId` 400; `TooManyRows` and `TooLarge` 413; `SubjectMismatch` 403. The body is read under `maxBodyBytes` (default `DECISIONS_MAX_BODY_BYTES`), a larger one is `TooLarge` before it is parsed, and a body that is not JSON, an empty one included, is `Malformed`, as is one not declared `content-type: application/json`, refused before it is read so a cross-site simple request cannot make the route evaluate. `options.key` compares HMAC-keyed subject keys. A decisions allow is presentation, not enforcement: enforcement stays `addGuardedRoute` and `guardApi`.
+- 184fcf2: **Breaking.** `MissingResourceIdResponse` carries `relation` only when the error has it, following `@qadi/core`'s optional member, so a client that reads `relation` unconditionally finds it absent for a request whose leaf's name is not a string.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 5784bbd: **Breaking.** `SignatureHistoryUnavailableResponse` and `DecisionHistoryUnavailableResponse` carry `subjectId` and `event` only when the error has them, following `@qadi/core`'s optional members, so a client that reads either member unconditionally finds it absent for a request whose subject id or event is unreadable or is not a string, whether or not the port's key refused it.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 631a15e: `portRoutes` and `portRoutesUnguarded` answer a question whose body is not declared `application/json` with `Refused: Malformed` (400) and read neither the body nor any port, as the decisions route already did. A cross-site form or `text/plain` post carries the session cookie with no preflight, so it could otherwise ask a host's ports about the signed-in user. `remotePortsLayer` already sends the header; a hand-written client that posts without it must now declare it.
+- 2716def: **Breaking.** The decision routes take a `DecisionLogReader`, whose element type is `@qadi/core`'s `StoredRecord`, now `{ environment, record }`: a reader built from flat records no longer typechecks. No `@qadi/http` source changed, and the bytes the routes write are the same.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+### Patch Changes
+
+- ed48882: A denial's reason no longer reaches a span event. Effect's default `tracerLogger` copies a log line onto the current span as an event, which a tracer exporter ships: core's denial line (`qadi.reason`, inside `qadi.evaluate`) reached it whenever the host logged at `Debug`, and `@qadi/http`'s denial line, at `Warning`, reached the request span under the default level. Both lines are now written without `tracerLogger`; every other logger the host installed still receives them.
+- b8f5cb8: `answerWithResponse` has its doc comment back; it had been left above `isJsonBody`. No behaviour changes.
+- bbd3a5c: The served port routes read `@qadi/core`'s `PORT_NAMES` instead of a list of their own. The routes and their order are unchanged. No export changes.
+- 5784bbd: A remote port whose HTTP client fails with an error whose `message` cannot be read fails with the port's own typed error, its transport message `a value that could not be described`, instead of a defect.
+- Updated dependencies [b8f5cb8]
+- Updated dependencies [bbd3a5c]
+- Updated dependencies [4451011]
+- Updated dependencies [631a15e]
+- Updated dependencies [2716def]
+- Updated dependencies [e95a349]
+- Updated dependencies [631a15e]
+- Updated dependencies [631a15e]
+- Updated dependencies [2716def]
+- Updated dependencies [5784bbd]
+- Updated dependencies [631a15e]
+- Updated dependencies [184fcf2]
+- Updated dependencies [4451011]
+- Updated dependencies [9c85c38]
+- Updated dependencies [184fcf2]
+- Updated dependencies [bbd3a5c]
+- Updated dependencies [e95a349]
+- Updated dependencies [631a15e]
+- Updated dependencies [bbd3a5c]
+- Updated dependencies [e95a349]
+- Updated dependencies [631a15e]
+- Updated dependencies [e95a349]
+- Updated dependencies [631a15e]
+- Updated dependencies [5784bbd]
+- Updated dependencies [184fcf2]
+- Updated dependencies [2716def]
+- Updated dependencies [631a15e]
+- Updated dependencies [b8f5cb8]
+- Updated dependencies [5784bbd]
+- Updated dependencies [631a15e]
+- Updated dependencies [e95a349]
+- Updated dependencies [2716def]
+- Updated dependencies [0f96ec5]
+- Updated dependencies [631a15e]
+- Updated dependencies [e95a349]
+- Updated dependencies [0f96ec5]
+- Updated dependencies [ed48882]
+- Updated dependencies [4451011]
+- Updated dependencies [0f96ec5]
+- Updated dependencies [4451011]
+- Updated dependencies [2716def]
+- Updated dependencies [2716def]
+- Updated dependencies [4451011]
+- Updated dependencies [4451011]
+- Updated dependencies [4451011]
+- Updated dependencies [0f96ec5]
+  - @qadi/core@0.13.0
+
 ## 0.12.0
 
 ### Minor Changes

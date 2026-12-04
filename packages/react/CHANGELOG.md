@@ -1,5 +1,122 @@
 # @qadi/react
 
+## 0.13.0
+
+### Minor Changes
+
+- 4451011: **Breaking.** `useDevtoolsFeed().gates` is now the provider's gate registry (`GateRegistry`: the provider's `gates` prop, else `atoms.gates`), not the array of guard instances it was. `<DevtoolsDock {...feed} />` is unchanged, because the dock's `gates` prop takes the registry now. Code that read the array reads `feed.gates.instances()`.
+
+  No guard renders differently, and `useGateInstances` is unchanged for a component that wants the list itself. `GateRenderState` is now `@qadi/core`'s `GateState`, the same five words.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- ac7578f: **Breaking.** `QadiContextValue` no longer carries `instrument`. It is `atoms`, `registry` and `gates`. Nothing in `@qadi/react` read the field: whether a guard registers is decided by the writer the provider resolves once from its `instrument` prop, and that writer stays off the context. What breaks is code that reads `useQadiContext(...).instrument`, and code that builds a `QadiContextValue` by hand with an `instrument` key.
+
+  A component that wants to know whether its tree is instrumented reads the value its host passed to `QadiProvider`'s `instrument` prop, which is unchanged: pass the host's own flag to the component that needs it.
+
+  Toggling `instrument` no longer gives `useQadiContext` consumers a new context value, so a consumer that read only `atoms`, `registry` or `gates` does not render again when the flag flips. Guards still register and unregister as it toggles.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 631a15e: **Breaking.** `outcomeOf`, `currentDecision`, `DecisionOutcome` and `DecisionResult` are no longer exported from `@qadi/react`; import them from `@qadi/core`. They read a decision result exactly as before, and `@qadi/react` keeps no re-export. Every guard and hook renders from `@qadi/core`'s `outcomeOf` as it did from the react copy.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 2716def: **Breaking.** `useDevtoolsFeed()` returns `questions` (`atoms.asked`) beside `gates` and `onInvalidate`, and `diagnostics` is your extras plus `layer` only (`DevtoolsDiagnosticsFeed` is `{ layer }`). Code that read `feed.diagnostics.questions` reads `feed.questions`.
+
+  `<DevtoolsDock {...feed} />` is unchanged, and setting `layer` or `questions` in the extras is still a compile error.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 631a15e: **Breaking.** A gate holding a server-rendered seed reads `Pending` while its subject changes, where it read `Rechecking`: the seed was decided for the previous subject, so it is dropped to a first ask until the new subject has its own answer. Every other settled result still reads `Rechecking` while the change is pending.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 631a15e: An allow that carries a binding (non-advisory) obligation is no longer read as an allow by `useCan`, `Can` or `useProjected`, because a component cannot discharge the duty; this is how `@qadi/effect-ui`'s readers already read it. `useCan` is now `false` for it, `Can` renders its `fallback` (and nothing when `fallback` is a function, as there is no denial to hand it) instead of its children, and `useProjected` projects `{}` instead of the fields the decision listed. `Cannot` still renders nothing for an allow. An allow with only advisory obligations reads as before in all three.
+- 4451011: **Breaking.** `SeededAllow`'s `visibleFields` is now an optional key, as it is on the decision's wire form. A seed rebuilt from a payload that sent no `visibleFields` has no `visibleFields` key, where it held `visibleFields: undefined`. Reading `seed.visibleFields` is unchanged (`undefined` still means every field), and building a `SeededAllow` with or without the key compiles. What breaks is assigning a `SeededAllow` to a type that requires `visibleFields`, and code that checks for the key: `"visibleFields" in seed`, `Object.keys`, or `Equal.equals` against a seed built with an explicit `undefined`.
+
+  A seed's fields are now stated once, from `@qadi/core`'s decision wire form, so a field the wire gains reaches the seed with no edit in `@qadi/react`. The payload's version and bytes are unchanged.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 631a15e: **Breaking.** `SeededAllow`, `SeededDeny`, `SeededDecision`, `ClientDecision`, `AllowDisclosure`, `DenyDisclosure`, `permits` and `isSeeded` are no longer exported from `@qadi/react`; import them from `@qadi/core`. They are the same records and functions, moved, and `@qadi/react` keeps no re-export. Nothing else changes: the hydration payload's shape, version and bytes are as they were.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+### Patch Changes
+
+- b8f5cb8: Documentation only. The feed input types say to memoise each input, since each is compared by identity. The React README warns against wrapping Qadi's atoms in `@effect/atom-react`'s `RegistryProvider` under `<Activity>`. The port key walk states its one residual exactly. No behaviour changes.
+- 0f96ec5: `PayloadRefusalReason` and `EntryDropReason` are now read off `@qadi/core`'s drop-reason table with `HydrationDropReasonOf` instead of being written out. Their members are unchanged, and a new per-entry reason in core does not compile until the engine has a bucket for it.
+- e95a349: While `QadiProvider`'s `subject` changes, every guard and hook now reads a decision as being re-checked until the registry holds the new subject: `<Can>` and `<Cannot>` render `pending`, `useCan` is `false`, `useProjected` projects `{}`, `useDecision`, `useQuestions` and `usePolicies` return the result with `waiting: true` so `outcomeOf` reads `Rechecking`, and the devtools panel lists the guard as re-checking. Before, a component mounting in the render that changed the subject could read the previous subject's allow, denial or failure and act on it in its own effect. A subject rebuilt equal on every render is not a change, and `useSubject` is unchanged. While a subject change is pending, `useDecisionSuspense` suspends until the new subject's own decision settles and never returns the outgoing subject's. No export changes.
+- 184fcf2: No export changes. The per-kind gate facts are stated once beside the gate kind, and a gate's wrap fact is read from its kind instead of stored on its identity.
+- b8f5cb8: A gate registry now reports the first value one of its listeners throws, once per registry, where it used to swallow it silently. By default this is a development-mode warning. `makeGateRegistry({ onListenerThrew })` and `makeQadiAtoms(layer, { onGateListenerThrew })` take a reporter that replaces the warning and also runs in production. Every listener is still called, and the registry still never throws into a guard.
+- 5784bbd: Hydration's drop reports are now derived from where each dropped entry is collected, on both the hydrate and the dehydrate side, so a drop reason `@qadi/core`'s table gains no longer compiles in `@qadi/react` until it has a bucket, every bucket is reported and counted, and a whole-payload reason does not compile until what raises it is named (no type checks that code drops anything under a reason); the events a page sees, their order and their counts are unchanged.
+- e95a349: The hydration payload is version 3, because a disclosed trace may now carry the mark that says a denial could not be established. `hydrateDecisions` reads version 3 only: a client of the previous release refuses a version-3 payload whole as `UnsupportedPayloadVersion`, and a new client refuses a version-2 one the same way, so deploy the server and the client together. A withheld trace stays withheld, with no mark. The fixed group bumps every package to the highest level in the release, here the `@qadi/core` minor.
+- 9c85c38: Planning a hydration payload no longer opens questions or holds seeds; `hydrateDecisions` opens and holds them once, after the payload is verified. No export, payload, seed, count, report or order changes.
+- 184fcf2: No export changes. Every hydration outcome is now counted and reported on the side it belongs to (embedding, hydrating or re-checking), so a call cannot report another side's outcome or run without its own report. `dehydrateDecisions` keeps its signature, its options, the bytes of its payload and its default warning.
+- 184fcf2: No export changes. The hydration reporter types (`HydrationMismatch`, `HydrationMismatchReporter`, `HydrationDrop` and `HydrationDropReporter`) are declared in `HydrationEvent.ts` beside `DecisionEntry` and the events they carry, and the root names all five there; each keeps its name, its kind and its shape. The developer-signal table no longer states when an entry point resolves its reporter, because each entry point's own moment is pinned by a test.
+- b8f5cb8: `QadiProvider`'s instrumentation decisions (the gate writer, and when each of its two instrumentation signals is reported) move into a package-private module with unit tests and mutation coverage. No behaviour changes.
+- bbd3a5c: The barrel names its exports per module. `hydrateDecisions` takes any value with a `hydrate` method of the same signature (`QadiAtoms` still satisfies it, and `QadiAtoms` states that method through it); no call site changes. No export is added or removed.
+- 17c6864: `makeQadiAtoms` refuses a `maxTrackedQuestions` that is not a positive integer itself, before it builds anything, under the option's own name. The internal question book it builds no longer names `makeQadiAtoms` in its own refusal. The message a caller sees is unchanged.
+- bbd3a5c: `QadiProvider`'s registry lifetime (building and seeding the registry, recording the latest committed atoms and subject, writing the subject, and the recycle) is kept by one internal module that imports no React, and the provider forwards each commit, hold and release to it. What a host renders and receives is unchanged. One edge differs: a host that calls `registry.refresh` on the subject atom, through `RegistryContext`, after the provider's first commit and before anything has read it or the registry has recycled (a window a rendered tree rarely leaves open), now keeps the current subject instead of resetting it to `undefined` (ADR-QD-199). No export changes.
+- 17c6864: The README's note against wrapping Qadi's atoms in `@effect/atom-react`'s `RegistryProvider` under `<Activity>` links the upstream report, Effect-TS/effect#11515.
+- ac7578f: A `QadiProvider` hidden by an `<Activity>` for longer than a macrotask and shown again no longer throws `registry is disposed`. The provider keeps one registry for its life and recycles it in place a macrotask after its last cleanup, unless it is shown again first, so a re-render while it is hidden no longer builds a second registry.
+
+  After such a hide, `initialValues` and the hydration seeds are not applied again: a gate renders pending and then the client's own answer, a seeded gate with no subject, or with a resolver that never answers, stays pending until the client answers, and a host atom passed in `initialValues` returns to its default. A subscription a host holds directly on the registry across the hide is detached by the recycle. No export changes.
+
+- 5784bbd: A supplied reporter that throws a value whose `message` or `toString` cannot be read no longer escapes its containment, and the developer signal names it as `a value that could not be described`; an `Error` whose `message` is not a string is named by its own string form, so no error is named twice; an ordinary error reads as before, `TypeError: host boom`.
+- 5784bbd: A reporter passed to `makeGateRegistry` as `onIdCollision` that throws is now announced under `onIdCollision`; it was announced as `onGateIdCollision`, the atom set's own option. Every developer signal's reporter is now resolved through one table that states where its default speaks, how often and the option each entry point reports it under, and nothing else a consumer sees changes.
+- e95a349: A hydration seed is now read only while the provider's subject is the one it was hydrated for, or none is known yet. When the subject becomes another, or a signed-in subject signs out, the seed is spent for that registry and the question waits for the new subject's own answer; before, the first subject's allow could show for the second subject's first frames. A seed is spent once the provider has held another subject, or its signed-in subject has signed out, whether or not a guard was reading that question at the time, and a spent seed never comes back: not when the first subject returns, and not through a recycle of the registry. A host's `registry.refresh(atoms.subject)` now keeps the current subject. The spend is silent: there is no new `HydrationEvent` and no mismatch is reported. No export is added and no signature changes (ADR-QD-217).
+- 0f96ec5: A hydrated question's seed, the atom that computes its decision and the atom a guard reads now live together in one package-private module, `SeededQuestion.ts`, instead of being split across `HydrationEngine.ts` and `QadiAtoms.ts`. No export, render sequence or hydration behaviour changes.
+- e95a349: The doc comment on the `subject` atom's equality no longer says the decision cache's key uses `subjectEquivalence`; the key agrees with it on every subject it can read and refuses the rest. No behaviour changes.
+- Updated dependencies [b8f5cb8]
+- Updated dependencies [bbd3a5c]
+- Updated dependencies [4451011]
+- Updated dependencies [631a15e]
+- Updated dependencies [2716def]
+- Updated dependencies [e95a349]
+- Updated dependencies [631a15e]
+- Updated dependencies [631a15e]
+- Updated dependencies [2716def]
+- Updated dependencies [5784bbd]
+- Updated dependencies [631a15e]
+- Updated dependencies [184fcf2]
+- Updated dependencies [4451011]
+- Updated dependencies [9c85c38]
+- Updated dependencies [184fcf2]
+- Updated dependencies [bbd3a5c]
+- Updated dependencies [e95a349]
+- Updated dependencies [631a15e]
+- Updated dependencies [bbd3a5c]
+- Updated dependencies [e95a349]
+- Updated dependencies [631a15e]
+- Updated dependencies [e95a349]
+- Updated dependencies [631a15e]
+- Updated dependencies [5784bbd]
+- Updated dependencies [184fcf2]
+- Updated dependencies [2716def]
+- Updated dependencies [631a15e]
+- Updated dependencies [b8f5cb8]
+- Updated dependencies [5784bbd]
+- Updated dependencies [631a15e]
+- Updated dependencies [e95a349]
+- Updated dependencies [2716def]
+- Updated dependencies [0f96ec5]
+- Updated dependencies [631a15e]
+- Updated dependencies [e95a349]
+- Updated dependencies [0f96ec5]
+- Updated dependencies [ed48882]
+- Updated dependencies [4451011]
+- Updated dependencies [0f96ec5]
+- Updated dependencies [4451011]
+- Updated dependencies [2716def]
+- Updated dependencies [2716def]
+- Updated dependencies [4451011]
+- Updated dependencies [4451011]
+- Updated dependencies [4451011]
+- Updated dependencies [0f96ec5]
+  - @qadi/core@0.13.0
+
 ## 0.12.0
 
 ### Minor Changes

@@ -1,5 +1,237 @@
 # @qadi/core
 
+## 0.13.0
+
+### Minor Changes
+
+- 4451011: `compilePredicate`, `CompilePredicateOptions` and `CompileOutcomes` are new exports: the compile shell a dialect package runs its rules and renderer in. It applies the `identifiers` and `maxInValues` defaults, classifies with `toRenderable`, counts a refusal on the `refused` series it is handed, renders, and only then counts `compiled`, so a defect in classification or in the renderer counts neither. Its `rules` is a dialect's `RenderRules` without `identifiers` and `maxInValues`, and a value carrying either does not type-check, so a dialect's own bound is never silently replaced by the default. It is a plain function with no span of its own, and core declares no compile counter: each dialect passes its own.
+- 631a15e: `@qadi/core` now exports `decideEach(policy, resources, options?)` and its options type `DecideEachOptions`. It evaluates one policy against many resources and returns one `Result<Decision, EvaluationError>` per resource, in input order and of the same length: a denial is a `Decision` in its row, and a failure, such as a resolver outage or a missing resource, is that row's `Result.fail` and changes no other row. The call itself never fails, which is what separates it from `filter`: `filter` drops denied rows and fails on the first error, and `decideEach` reports every row and enforces nothing. Rows run one at a time unless `resourceConcurrency` is a positive integer, which bounds how many run at once; any other value reads as 1, and `concurrency` still governs each row's own children. `resource` and `evaluationId` are refused in its options, so every row mints its own evaluation id, and an `undefined` element is a row asked with no resource. The call runs under a `qadi.decideEach` span that carries `qadi.resource_count`, `qadi.policy_tag` and, when supplied, `qadi.action`.
+- 2716def: **Breaking.** `DecisionCacheShape.getOrCompute` takes the question and, optionally, `{ concurrency }`, the `concurrency` option of `evaluate`. It no longer takes a `compute`, and passing one is a compile error. `decisionCacheLayer()` walks the question it is given, so no caller can store a trace under a question that trace does not answer.
+
+  A hand-written `DecisionCacheShape` must produce its own trace for the question it is handed, and core does not export the walk: wrap `decisionCacheLayer()` and delegate to it. Callers of `evaluate` and of the enforcing entry points see no change.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 631a15e: `@qadi/core` now exports the decision readers: `outcomeOf`, `currentDecision`, `DecisionOutcome` (the type and its `Data.taggedEnum` constructors, guards and `$match`) and `DecisionResult`. A decision result, an `AsyncResult` of a `ClientDecision`, reads into one of five outcomes (`Pending`, `Rechecking`, `Allowed`, `Denied`, `Failed`), and only `Allowed` carries an allow. The outcome and the result are generic in the error, defaulting to `EvaluationError`, so a binding that carries its own error reads through the same function. A UI binding reads decisions from here without depending on `@qadi/react`.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 631a15e: `@qadi/core` now exports the decisions envelope: `answerDecisions(catalog, options?)(body)` answers a client's request for decisions for the session's own subject, and `decodeDecisionsAnswer` reads the reply back. A request carries the subject key the client believes it is and rows of a client-chosen unique `id`, a policy reference from a `definePolicies` catalog and an optional resource, at most `DECISIONS_MAX_ROWS` (100); `DecisionsRequest`, `DecisionsRefusal` and `DecisionsAnswer` are the schemas and `DECISIONS_ROUTE_PATH` (`"/__decide"`) is the path a route is served at. The call never fails and decodes the body only through the untrusted decoder. Before anything is evaluated or any port is asked it refuses a body that does not decode (`Malformed`, or `TooDeep` past the decode bound), more than 100 rows (`TooManyRows`), a repeated id (`DuplicateId`) and a subject key that is not the session's own (`SubjectMismatch`); the evaluated subject is always `CurrentSubject`, never one read from the body, and a session subject that cannot be keyed reads as `SubjectMismatch`. An answer carries the session key once and one row per request row in request order: a keyless decision with its trace withheld, or a `DecisionUnavailable` that carries only a `reason` (`UnknownPolicy` for a reference the catalog refuses, `Evaluation` for a row whose evaluation failed), so no port error detail reaches a browser. Rows that share a policy are decided through one `decideEach`, bounded by `options.resourceConcurrency`; `options.key` makes the session key the HMAC one. An allow in an answer is presentation, never enforcement. `DecisionUnavailable` is a new `Schema.TaggedError`, and no member of `EvaluationError` or `QadiError`. A request's byte cap is the transport's, and `DecisionsRefusal` gains `TooLarge`, which a route answers for an oversize body and `answerDecisions` never produces. The warning for a session subject that cannot be keyed carries the refusal's tag as its `qadi.key_refusal` log annotation (for example `Unkeyable`, or `InvalidKey` when a keyed deployment's key is not HMAC-SHA-256) and still no subject, key or cause.
+
+  `encodeResourceWire` refuses a resource deeper than its room inside a decisions request (`MAX_DECODE_DEPTH` minus 3), so one deep row no longer fails a whole batch as `TooDeep`; and a decisions reply row whose decision carries a subject key is now `Malformed`, so a fetched answer is never read as a covering seed. A reply row's static type now carries no `subjectKey` either (the keyless arms are their own arms, not the keyed ones with a refused key), so a row built with one does not compile, and an internal `encodeKeylessDecision` encodes a seed as a reply row and refuses a keyed one.
+
+- 5784bbd: **Breaking.** The outcome of the `qadi.evaluate` span is now the key `qadi.outcome`, with the values `Allow`, `Deny` and `Failed` on every path that ends in a decision or a typed failure; `qadi.decision` is removed. An interrupted or defected evaluation carries its question and no outcome, and the span's status says why. Nothing is written under both keys, so a tracer query on `qadi.decision` moves to `qadi.outcome`.
+
+  A failed `qadi.evaluate` span now carries its question, `qadi.subject_id`, `qadi.evaluation_id`, `qadi.policy_tag` and `qadi.action` when supplied, beside `qadi.outcome` and `qadi.error_tag`, where it used to carry only those two, so a query by subject or by evaluation id sees failed evaluations too. The other spans of the family carry their questions as well: `qadi.toPredicate` the subject, the policy tag and the action when supplied, and `qadi.error_tag` when the translation fails; `qadi.guardHealthCheck` the subject, the policy tag and the action when supplied; `qadi.decideSubjects` and `qadi.decideSubjectsStream` the policy tag and `qadi.action` when supplied.
+
+  Each evaluation annotates its span twice, the question and then the answer, and ADR-QD-188 records the measured cost (about 0.3–0.9 µs per call).
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 631a15e: **Breaking.** The sink's outcome type `DecisionOutcome` (`Decided | Failed`) is now `EvaluationOutcome`. Nothing else about the sink changes: its records, its wire and its tags are as they were. The name `DecisionOutcome` is being given to the decision reader that moves into `@qadi/core` from `@qadi/react`, so code that names the sink type must import `EvaluationOutcome` instead.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 184fcf2: **Breaking.** No export changes. The `HasActed` and `HasNotActed` asks and the `leafName` of `decisionHistoryPort`, and the `HasSignature` ask and the `leafName` of `signatureHistoryPort`, take a value holding only the leaf members the asks read: `event` and `scope` for `decisionHistoryPort`, and `meaning`, `signerRole` and `scope` for `signatureHistoryPort`. A caller that has those members no longer builds a whole leaf to ask. A whole leaf held as a value, in a variable for instance, is still such a value and compiles as it did. An object literal that names a member outside those, `_tag` or `fields` included, is refused as an excess property (TS2353): a call that wrote the whole leaf inline passes the leaf as a value, or drops the members the ask does not read.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 4451011: **Breaking.** `LoadedEnforceOptions` is renamed `HandoverOptions`, with no alias. It is the options type of every entry point that hands over a value.
+
+  **Breaking.** `guard`, `filter`, `filterStream`, `filterProjected` and `filterStreamProjected` take `HandoverOptions` and refuse `options.resource`, which they silently dropped. An untyped caller's resource is ignored at runtime, and `enforceProjected` now decides with no resource even when one is passed at runtime.
+
+  `enforce` and `assert` keep `options.resource`: they hand over no value, so there is no second resource to disagree with.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 184fcf2: **Breaking.** `MissingResourceId.relation` is optional. It is absent exactly when the leaf's name (an acted leaf's event, a relationship leaf's relation, a signature leaf's meaning) is not a string, so a reader that takes `relation` unconditionally finds it absent there. A scoped read and its fixture judgement fail with that typed error where they threw or died before. A string name, the empty string included, is carried as the leaf holds it. The three resource-scoped port descriptions, `decisionHistoryPort`, `relationshipResolverPort` and `signatureHistoryPort`, each carry a `leafName` member: the name their leaves ask about, read from a leaf.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- e95a349: **Breaking.** `not(...)` over a condition that cannot be established, and a `Deny` row over a composite matcher whose inner answer is open, now refuse. Both used to turn a question nobody could answer into an answer: `not` read a refusal as "the condition is false" and allowed, and a composite read an absent reference as "does not hold", so the `Deny` row did not apply and a later `Permit` row won.
+
+  `not(...)` is three-valued. A child that is a marked denial (its condition could not be established) makes `not` deny, marked, with the reason `negated policy could not be established`; an established denial still allows; an allow still denies.
+
+  ```ts
+  not(
+    rules([denyWhen(hasRelationship("blocked")), permitWhen(hasRole("member"))], {
+      combining: "DenyOverrides",
+    }),
+  );
+  // Before: with no relationship resolver wired, the table refused and `not` allowed.
+  // Now: a Deny whose reason is "negated policy could not be established", marked.
+  ```
+
+  ```ts
+  not(hasActed(e));
+  // Before: with no decision history wired, allowed.
+  // Now: refuses, as `hasActed(e)` and `hasNotActed(e)` do while the history cannot answer.
+  ```
+
+  A `Deny` row over `fieldMatch`, `someMatch`, `everyMatch` or `size` refuses when the inner reference is absent or the inner value is not comparable, as the same comparison written directly against the field already did.
+
+  ```ts
+  rules([
+    denyWhen(hasResourceAttribute("meta", fieldMatch("ownerId", eq(subject("manager"))))),
+    permitWhen(hasRole("member")),
+  ]);
+  // Before: for a subject with no `manager`, the Deny row did not apply and the member permit won.
+  // Now: a Deny whose reason is "rules[0] could not be established".
+  ```
+
+  An inner value that is absent (a field or an element that is missing) is still an answer, and still means the row does not apply. `judgeMatcher` reports the carried verdict, `ReferenceAbsent` or `Incomparable`, for a composite that carries one; `evaluateMatcher` is unchanged, because neither verdict holds. `renderExplanation`'s negation sentence gains the clause `, and does not allow when that cannot be established`, so a test that pins the old sentence moves with it. `toPredicate` and `explain` agree with `evaluate`, and the marked node shows in `renderTrace`, `diffTraces` and the inspector without a new member.
+
+  The walk now never allows a policy the 0.12 walk refused.
+
+  No spelling of a policy restores "unknown means allow": `not(...)`, `permitWhen(not(...))` and `hasNotActed(...)` all refuse while the question has no answer. To say it, wire the port so the question has one (a relationship resolver, a decision history), or compare the field directly where an absent value is meant to pass.
+
+  The fixed group releases all nine packages together at this minor.
+
+- 631a15e: `@qadi/core` now exports `definePolicies`, `PolicyCatalog`, `PolicyRefWire` and `PolicyRefOf`, a way to name a policy by reference instead of sending its body.
+
+  `definePolicies(record)` is a plain, synchronous value. Its `ref(name)` accepts only the record's own keys and returns `name#hash`, the hash being eight lowercase hex digits. Its `resolve(ref)` returns `Option.some(policy)` only for a known name whose hash matches, and `Option.none()` for a tampered hash, an unknown or inherited name, or a malformed reference. A policy that cannot be keyed (a function in a literal, a class instance, a cycle) still gets a reference, and `resolve` always refuses it.
+
+  `PolicyCatalog.ref` returns `PolicyRefOf<N>`, a `PolicyRefWire` that names its policy in its type, so a value made for one policy (a resource projected to the keys that policy reads) cannot be given where another policy is asked. It is still a `PolicyRefWire`, so everything that takes one takes it, and a plain `PolicyRefWire` is not a `PolicyRefOf`: the name is carried in an invariant phantom field beside a `NamedPolicyRef` brand, not in a brand key.
+
+  The hash detects a client and a server holding different policies under one name. It is not a security boundary, because anyone holding a policy can compute it.
+
+- bbd3a5c: **Breaking.** Each port's description states its span name and its fixture. `PortDescription` gains a span-name type parameter and a required `fixture` member.
+
+  `PORT_NAMES`, the five port names in registry order, is exported.
+
+  `PortSpanName`, `PortSpanOf`, `PortFixtureData` and `PORT_FIXTURES` keep their names and shapes. Metric ids, descriptions, span names and served and wire bytes are unchanged.
+
+  Two ports sharing a span name is now a compile error.
+
+  Upgrading: a description built by hand adds `fixture`. The two new type parameters have defaults, `SpanName` the pattern `` `qadi.${string}` `` and `FixtureData` `never`, so a description that passes the eight or nine type arguments it passed before compiles with `fixture` added; pass the span literal as `SpanName` only where code reads `span` as that literal. Code that names `PortDescription<K, …>` to read `span` uses `DescriptionOf<K>` or `PortSpanOf<K>`. See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- e95a349: **Breaking.** `KeyRefusal` gains `TooLarge`, with the `path` where the walk was and the `limit` it passed, and `describeKeyRefusal` writes it as "<where>: too large to key within <limit> code units"; an exhaustive match over `KeyRefusal` stops compiling until the arm is added.
+
+  Every port's request key now walks under a bound of 262,144 UTF-16 code units, four times the decision cache's question bound, so a request whose text would pass it is refused in time proportional to the bound. It used to be keyed in full or, for a value whose size lies (a proxy claiming 2^32 - 1 elements, an endless `Set`), abort the process. Two host values stay outside that promise, each named in the upgrade guide: a proxy that fabricates millions of own keys can still exhaust a small heap, and a deep nest of `Set`s or `Map`s takes time in proportion to its depth. Within the bound, plain data keys to the same text as before. A host value that is not plain data, such as one that answers differently on different reads, may now key or refuse differently: a `Date` whose `getTime` or `toISOString` disagrees with its own time is refused as unkeyable; an array whose `length` is a bigint rather than a number is refused as unreadable; a `Map` whose iterator yields an entry that is not a key and value pair is refused as unreadable; a `Set` or `Map` whose size disagrees with its members, the number its iterator yields, is refused as unkeyable; and a proxy whose list of own keys changes from one listing to the next is keyed by the one list it gives first. A custom predicate's key reads its subject inside the same guard, so a subject whose getter throws is refused as unreadable instead of throwing.
+
+  A history fixture and a scripted or tabled double fail a refused request with the port's own typed error carrying the sentence, never a default answer. Devtools capture serves the live port and records nothing for it, and a replay of such a request fails naming the refusal. The devtools patch is its comments naming the new refusal.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 631a15e: `@qadi/core` now exports `resourceKeyProjection(policy)`, which says which part of a resource can change a policy's decision, and `projectResource(projection, resource)`, which cuts a resource to it. The projection, `ResourceProjection`, is a closed `None`, `Paths` or `Whole`: `Paths` holds the top-level keys the policy reads, unique and in code-unit order, a nested path such as `owner.id` projects its whole top-level key `owner`, and a leaf that asks a port about one resource adds `id`. A `HasCustom` and a `ResourceRef` with the empty path project `Whole`. A present resource that holds none of the keys projects to `{}`, and an absent one stays `undefined`. Evaluating with the projected resource gives the same decision as evaluating with the whole one, so a caller can key a decision, and send a resource, by only what the policy reads.
+- 631a15e: `@qadi/core` now exports the seed records a server-rendered decision becomes on a client: `SeededAllow`, `SeededDeny`, `SeededDecision`, `ClientDecision`, `AllowDisclosure`, `DenyDisclosure`, `permits` and `isSeeded`, with their field structs `AllowSeedFields` and `DenySeedFields`, the withheld key lists `ALLOW_WITHHELD` and `DENY_WITHHELD`, the schema `SeedEntry`, and three functions over one closed verdict table: `seedEntryOf` (a wire decision as a payload entry), `seededDecisionOf` (an entry as a seed) and `seedEntryAgrees` (whether an entry agrees with its disclosed trace). A client binding builds and reads seeds from here without depending on `@qadi/react`.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 5784bbd: **Breaking.** `ActedEvent`, `ActedAnywhere` and `ActedAnywhereInput` are removed: `decisionHistoryFromEvents` keys its rows through `decisionHistoryPort.key`, so nothing reads the classes, and `ActedAnywhereInput` typed only `ActedAnywhere`. Nothing replaces them for a host, which keys its own history set with `decisionHistoryPort.key` too; `ActedEventInput` stays. `SignatureHistoryUnavailable.subjectId` and `DecisionHistoryUnavailable.event` are optional, absent exactly when the request's value for it was unreadable or one the member's schema refuses (a subject id or an event that is not a string), whether or not the port's key refuses it, and the cause is the refusal's sentence when the key refuses the request and the store's own cause when it admits it, so a sink record carrying either error may omit it and a decoder accepts it absent. `decisionHistoryFromEvents` fails a row or a request the key refuses with `DecisionHistoryUnavailable`, where it had answered `"NotActed"` or thrown, and `signatureHistoryFromSignatures` fails a refused request with `SignatureHistoryUnavailable`, where the read died. A `null` or `undefined` row, a getter that throws and a proxy whose trap throws fail the same way in both fixtures, and in both judgements for a site's subject or resource, each with a cause that names the field and what was thrown, where each had thrown out of the fixture.
+
+  `signatureOutcomeFromSignatures` and `actedOutcomeFromEvents` answer the outcome the leaf's verdict row gives for what the signature and history fixture ports, read for a leaf at a site over fixture rows, answer, as a `Result` with no Effect. Each fixture's layer and its judgement read one lookup, so they cannot answer differently.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 184fcf2: **Breaking.** `SignatureAnswer` is removed, and nothing replaces it for a host: it read `matched` or `onFile` only from a value the library built. A host that needs the answer reads the outcome `signatureOutcomeFromSignatures` returns, or the signature list itself. `actedOutcomeFromEvents` answers an outcome for history in the same way. `isHeld`, `LeafOutcome`, `SignatureOutcome` and `ActedOutcome` are new exports: `isHeld` is the one way to ask whether a leaf's outcome holds, and no other outcome, `Unknown` included, reads as held. The span still records `qadi.matched` and never a count of signatures.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 2716def: **Breaking.** A stored record is `StoredRecord`, one class `{ environment, record }`, built with `new StoredRecord({ environment, record })`: the shape the wire already had, held in memory too. `stored._tag` and every field of the record move under `stored.record`, so `stored.evaluationId` is `stored.record.evaluationId`. `Stamped`, `StoredDecisionRecord`, `StoredObligationRecord` and `stampRecord` are removed, with no alias. `sinkRecordOrder`, a new export, orders records, and `storedRecordOrder` now orders `StoredRecord`s by the record each holds. The wire is unchanged byte for byte, and so is every refusal `decodeStoredRecord` gives.
+
+  The decision log no longer logs `qadi: a decision log's append half failed` or its publish twin. A defect in either half is reported once, by the sink emitter, as a defect in any sink is.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 631a15e: `@qadi/core` now exports `SubjectKey`, the branded key naming one subject's identity and grants (`${id}#${digest}`, the digest 43 characters of unpadded base64url). `SeededAllow` and `SeededDeny` carry an optional `subjectKey` on the class, and the hydration payload entry is unchanged. `outcomeOf` and `currentDecision` take an optional second argument, the current subject key: a waiting seed reads as its verdict only when its `subjectKey` and that key are both present and equal, and as `Pending` otherwise. A waiting evaluated decision still reads `Rechecking`.
+
+  `subjectKeyOf` makes the key: `subjectKeyOf(subject)` returns `id#digest`, the digest being the SHA-256 of the subject's id, sorted roles, sorted permissions and attributes, and needs the `Digest` service from `effect/crypto`. `subjectKeyOf(subject, key)` takes a `Mac.Key` built once with `Mac.key(Mac.hmacSha256, bytes)` and gives the HMAC-SHA-256 form, which needs `Mac` and can also fail with a `CryptoError`; a `Mac.Key` of any other HMAC algorithm fails with an `InvalidKey` `CryptoError`, since its digest is not 43 characters. Roles, permissions and attributes may be built in any order, and an attribute that cannot be keyed (a function, a class instance, a cycle) fails with its `KeyRefusal` rather than yielding a key, and so does a subject whose key text would pass the port request-key bound (`TooLarge`), so an oversized subject cannot burn a request's CPU. The result is remembered per subject object. An unkeyed key is a SHA-256 of grants an attacker could guess, so use the keyed form where that matters.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 5784bbd: `@qadi/core` exports `thrownMessage`, a caught value as text (an `Error`'s `message` when it is a string, otherwise the value's `String` form, and where neither can be read the words `a value that could not be described`), and `causeMessage`, an Effect `Cause` as text (its `Cause.pretty` rendering when that renders, otherwise `thrownMessage` of the value it failed or died with); neither ever throws. `toJson`, `toJsonRecord`, a port's request key and a port wire's question and answer encoding refuse, as documented, instead of throwing when the value they caught has a throwing `message` getter or `toString`; a custom predicate that fails or dies with such a value ends as `CustomPredicateError` instead of a defect, its reason reading those words; a port wire whose conversion throws an `Error` refuses with the message alone, without the `Error: ` prefix; a sink record whose getter throws an `Error` with a non-string `message` is refused with that error's string form.
+- 631a15e: `@qadi/core` exports `thrownName`, a caught value's name or type for a log line: an `Error`'s `name` when it is an identifier of at most 64 characters, otherwise the value's `typeof`, and `unknown` where reading either throws. It never returns any part of a message and never throws. `@qadi/devtools`' source reads it in place of its own copy, with the same names.
+- e95a349: **Breaking.** A `Deny` row of a rule table whose condition cannot be established now refuses, where it used to be read as "does not apply" and a later `Permit` row won. A condition cannot be established when a relationship or a history the ports cannot answer is asked (`hasRelationship`, `hasActed`, `hasNotActed` with no resolver or history wired, or one that answers unknown), when a comparison's reference is absent, or when the value is present and has no order against the bound. Under `DenyOverrides` and `FirstApplicable` the row decides and the walk stops there, in `evaluate`, in `toPredicate` and in `explain`; under `PermitOverrides` an applying `Permit` row still wins, and when none applies the denial names the undetermined row instead of "no rule applied". A missing attribute and nothing on file still mean the rule does not apply, and a lookup that fails still fails the table.
+
+  ```ts
+  rules([denyWhen(hasRelationship("blocked")), permitWhen(hasRole("member"))], {
+    combining: "DenyOverrides",
+  });
+  // Before: with no relationship resolver wired, a member was allowed.
+  // Now: a Deny whose reason is "rules[0] could not be established".
+  ```
+
+  To say "unknown means allow" for a deliberate case, wire the port so the question has an answer (a relationship resolver or a decision history that answers `Related`, `Unrelated`, `Performed` or `NotPerformed`), or compare the field directly. No spelling of the policy turns an unanswered question into an allow. `not(...)` over such a question and a `Deny` row over a composite matcher refuse too: see the note on `not` and composite matchers.
+
+  `Trace` gains `undetermined`, an optional `true` present only on a denying node whose answer could not be established; an established trace is byte-identical to what it was, and a decoded trace whose allowing node carries the mark is refused as malformed. The public `DecisionWire` and `encodeDecision` carry the same optional `undetermined` field with no version of their own, so a reader that decodes them strictly must upgrade before a writer. The sink wire now writes version 3 and reads versions 2 and 3, so a retained version-2 record still decodes (as established) and a reader of the previous release refuses a version-3 record as an unsupported version: upgrade readers before writers. The `AccessDenied` class schema carries the mark; the `@qadi/http` response body is `AccessDeniedPublic`, which still carries no trace, so no response body carries it. `diffTraces` gains `UndeterminedChanged` (a new `TraceDifference` member, exported as a type) for a change of the mark alone, `renderTrace` says "could not be established" on a marked node, and `renderExplanation` says that a `Deny` row whose condition cannot be established applies.
+
+  The fixed group releases all nine packages together at this minor.
+
+- 2716def: **Breaking.** `untrustedDecoder(schema, options)` takes a required options object, and its `unknownKeys` is required: `UnknownKeyPolicy`, a new export, is `"refuse" | "ignore"`. It says what the decoder does with a top-level key its schema does not declare. A call that passed no options passes `{ unknownKeys: "refuse" }`, and one that passed `unwalked` or `prepare` adds `unknownKeys: "refuse"` beside it; either keeps every answer it gave. `"ignore"` is for a decoder whose input is a versioned envelope that a newer producer may extend.
+
+  A record (`decodeSinkRecord`, `decodeSinkRecordString` and `decodeSinkRecordWithJson`), and so an audit row or an archive entry that carries one, whose record has an unknown top-level key nested past the decode bound now decodes. It was `TooDeep`. With `version: 3` it is `UnsupportedVersion`. An unknown key inside the policy is still refused.
+
+  `decodeStoredRecord` and `decodeStoredRecordString` keep every refusal tag and now carry the strict decoder's messages in place of their own:
+
+  - not an object: `Expected object`
+  - a bare record, `{}`, or a record with no `environment`: `Missing key` at `["environment"]`
+  - an `environment` that is not a string: `Expected string` at `["environment"]`
+  - an `environment` and no `record`: `Missing key` at `["record"]`
+
+  An `environment` nested past the bound is now `TooDeep`, where it was `Malformed`.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 0f96ec5: `@qadi/core` exports `valueText`, the JSON text of a value or `undefined` when it has none, and `valueLabel`, a value as a label (a bigint as its digits and `n`, otherwise its JSON text, and where there is none the words `a value with no JSON form` for an object or `undefined` for anything else). Neither throws. `explain` no longer throws on a bigint or a circular literal: it writes a bigint as its digits and `n` (`10n`), a list with no JSON text element by element, and any other value with no JSON form as `a value with no JSON form`. An object whose `toJSON` gives nothing, written `undefined` before, now takes those words. Every other explanation is unchanged.
+- 631a15e: `@qadi/core` now exports three wire codecs for what crosses to a browser.
+
+  `ClientDecisionWire`, `encodeClientDecision` and `decodeClientDecision` carry a seed. The wire has an `Allow` arm and a `Deny` arm, each built from `DecisionWire`'s fields by an allow-list, so a field added to `DecisionWire` later is not shipped until it is carried on purpose. A trace, and a denial's reason, travel only inside `disclosure`, and a seed's optional `subjectKey` is an optional key. `decodeClientDecision` reads through `untrustedDecoder`, refuses an undeclared key, and refuses a disclosed trace that disagrees with the fields carried beside it. `encodeClientDecision` answers a `Result`.
+
+  `ResourceWire`, `ResourceWireRefusal` and `encodeResourceWire` carry a resource as canonical, bounded JSON: keys in code-unit order, an `undefined` property omitted, `-0` written as `0`. It never throws, and it refuses a `Date`, a non-plain object, a function, a symbol, a bigint, an `undefined` array element, a non-finite number, a cycle, nesting past `MAX_DECODE_DEPTH`, a resource holding more than 262144 values or an array claiming more elements than that (`TooLarge`, refused before the array is allocated) and a value whose inspection throws, each with its path.
+
+  `AuthSubjectWire`, `encodeAuthSubject` and `decodeAuthSubject` carry a subject with its roles and permissions as sorted arrays, so equal subjects encode to identical text, and decode it strictly.
+
+- 0f96ec5: `@qadi/core` now describes a decode refusal itself. `describeDecodeRefusal` gives one bounded sentence per `DecodeRefusal`, saying whose fix it is. `decodeRefusalAnnotations` and its `DecodeRefusalAnnotations` type give the one `qadi.refusal` log key, the refusal's tag and never what was sent. `decodeRefusalOf` turns an untrusted decoder's refusal into the sink wire's vocabulary. `decodeSinkRecordWithJson` returns a record and its JSON form from one strict decode, as `DecodedSinkRecord`. No wire byte and no refusal changes.
+- 4451011: `@qadi/core` now states the five states a guard reports it rendered once, in one module-private table, and exports `GateState`, `gateStates` and `isGateState` read off it: `GateState` is the union (`Failed`, `Denied`, `Rechecking`, `Pending`, `Allowed`), `gateStates` lists them worst news first, and `isGateState` tests an own key, so an inherited name such as `toString` is not a state. `@qadi/react`'s `GateRenderState` is now this type, and `@qadi/devtools` reads its display from it, so a sixth state is a compile error in both. A state a devtools build does not recognise is still shown, as `Unrecognised`.
+- 0f96ec5: `@qadi/core` now states each hydration drop reason once, in one table with its kind (`dehydration`, `payload` or `entry`) and its meaning, and exports two types read off it: `HydrationDropReasonOf`, the reasons of one kind, and `HydrationDropRow`, the shape every row satisfies. `DehydrationDropReason`, `ClientHydrationDropReason`, `HydrationDropReason`, `hydrationDropReasons`, `isHydrationDropReason` and `hydrationDropMeaning` keep their names and types and are derived from it, which is source-compatible. `isHydrationDropReason` tests an own key, so an inherited name such as `toString` is not a reason. The object `hydrationDropMeaning` returns also carries the row's `kind` at run time while its type stays `HydrationDropMeaning`. The metric `qadi_hydration_dropped_total`, its words and their order are unchanged.
+- 4451011: **A port's fail-closed default is a fact its service carries.** `isPortDefault(description, service)` is new and answers whether a service is that port's fail-closed default. `nonePort` marks the default it builds, and every derived wrapper (`…Retrying`, `…Bounded`, `…TimingOut`, `recordingPort`) and `decoratePorts` carry the mark forward. A hand-written wrapper keeps it by spreading `inner`; one that builds a fresh object does not, and reads as a real adapter. `decoratePorts` marks whatever its decorator returns for a slot that held a default, so a decorator that swaps in a real implementation still reads defaulted (a result that accepts the property is marked in place; otherwise it is copied). The mark is a symbol-keyed property, so `Object.keys`, JSON and a structural clone are unchanged, and evaluation never reads it. The change is additive and no outcome changes.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 4451011: **A decision sink that fails is reported once.** Whatever a sink's `record` does that loses the record is contained, as before, and is now logged once at `Warn`: `qadi: a decision sink failed; the record was not delivered`, annotated `qadi.sink`, `qadi.record_tag`, `evaluationId` and `qadi.cause`. That covers a defect, a throw (including one before `record` returns an effect, which used to end `evaluate`), a self-interruption, and a failure leaked through a type escape. The decision is unchanged, and the line carries nothing about the subject, resource, policy or action.
+
+  `DecisionSinkShape` gains an optional `name`, reported in `qadi.sink` (`unnamed` without one). `decisionSinkForwarding`, `decisionSinkAll`, the decision log's sink and the simulation shadow name themselves. `decisionSinkAll`'s member line, "a fanned-out decision sink failed unexpectedly", gains `qadi.sink`, `qadi.record_tag` and `evaluationId`, and a member that throws before returning an effect no longer stops the members after it. A throwing `onFailure` on a send failure is now reported by the emitter's line, naming `decisionSinkForwarding`, instead of "a decision record could not be forwarded", and a `send` that throws before returning an effect now reaches `onFailure`.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 0f96ec5: `@qadi/core` now exports `WIRE_VERSION`, the record-wire version `encodeSinkRecord` writes, stated once. `WIRE_VERSIONS` (the versions `decodeSinkRecord` reads) and `WireVersion` are derived from it, and `WIRE_VERSIONS`'s type narrows from `ReadonlyArray<2>` to `readonly [2]`, which is source-compatible: every read it answered still type-checks. The bytes on the wire are unchanged.
+
+### Patch Changes
+
+- b8f5cb8: Documentation only. The feed input types say to memoise each input, since each is compared by identity. The React README warns against wrapping Qadi's atoms in `@effect/atom-react`'s `RegistryProvider` under `<Activity>`. The port key walk states its one residual exactly. No behaviour changes.
+- bbd3a5c: The `ThrownMessage.ts` doc comments name where `String` of a `Cause` still stands. No export changes.
+- e95a349: `decisionCacheLayer` keys each lookup on a snapshot of the question taken when the lookup runs, held in a native `Map`, so the cache no longer compares the caller's own objects (ADR-QD-216).
+
+  An object changed in place after a lookup (a mutated `doc`, a reused subject) is a new question at the next lookup, so a stale answer is no longer served. The policy is the exception: a policy is an immutable value and its key is remembered per policy object, so a policy changed in place after it was first asked keeps its first key. Build a new policy instead of editing one.
+
+  A question holding a class instance (an ORM entity, a `URL`, a boxed primitive), a function, a cycle or a throwing getter, or one over the key's size bound, is evaluated every time, reported as `miss`, and never cached or shared. Pass plain data to have it cached. Class instances were cached before, on a key that could not tell two of them apart.
+
+  The size bound is 65,536 UTF-16 code units of key text for the whole question, a subject included, so a subject holding about two thousand permission strings of thirty characters is over it. Such a question is not cached, concurrent identical asks each run the walk, and every lookup is reported as `miss`, the same as a cold cache. The bound is a constant, not a setting.
+
+  Resource ids that collide under Effect's hash no longer make a lookup slower.
+
+  Each lookup reads the whole subject and the whole resource to write the key, so a hit on a large subject or resource costs more than it did.
+
+  `CacheOutcome` and the `qadi_*` metric are unchanged. No export changes.
+
+- 2716def: `untrustedDecoder`'s `ignore` projection reads only what the schema declares. It took an in-process value's own entries, which ran every own enumerable accessor, declared or not, before it kept the declared keys, so an undeclared accessor that threw was thrown out of `decodeSinkRecord`, `decodeSinkRecordWithJson` and `decodeStoredRecord`. It now reads the value's own key names, then copies each declared value, reading it once, and never reads an undeclared key's value. A schema that flattens to more than one member reads `_tag` once more, to choose the member, so twice in all; one that flattens to a single member, such as the stored envelope, chooses no member, so a declared `_tag` is read once, as a kept value, and an undeclared `_tag` accessor is never invoked. Under `refuse`, and below the top level, the depth guard and the decode still read own values, accessors included. The signature and every refusal are unchanged.
+- 9c85c38: A leaf's answer is now judged in one step that both `evaluate` and `toPredicate` translate, so whether a denial is established or could not be established is decided once and no leaf can drop it. The one exception is a resource-attribute column in `toPredicate`, whose fold is its own per-row formula; the golden holds it in step with `evaluate`. No export, type, decision, reason, mark or predicate changes.
+- bbd3a5c: No export changes. The barrel names its exports per module; `decodePortSpan` and `PortInterpreter` are declared where their concepts live.
+- e95a349: A policy built in code whose rule `effect` is outside `"Permit" | "Deny"` is now a Deny row in `evaluate`, `toPredicate` and `explain` (it was a Permit row in the walk and in neither formula list of the predicate), and a history or signature leaf whose `scope` is outside `"Resource" | "Any"` is read as `"Resource"` (it was read subject-wide, so a resource-scoped `hasActed` could allow on any resource); such a leaf with no resource id fails `MissingResourceId`, and a `hasNotActed` read as `"Resource"` asks "not on this resource". `renderExplanation` names such a value and its reading instead of throwing. New export `effectiveEffect`, the effect a rule row is evaluated as. Decoded policies are unaffected: decode already refuses these values.
+- b8f5cb8: `decodeDecisionStream` and `sourceFromEventSource` throw at the call for a `syncTimeout` that is not a finite, non-negative duration. An infinite wait held every prelude frame while a server never sent `synced`. Zero is still accepted.
+- e95a349: `decodeDecisionStream` and `sourceFromEventSource` take an optional `capacity`, defaulting to `DEFAULT_LOG_CAPACITY` (500), the server's own bound. A reader's live half is a sliding queue of that many live frames, so a reader more than `capacity` live frames behind loses the oldest it has not pulled, silently, as the server's subscription does. The backlog sent before `synced` is never truncated: when `synced` arrives within `syncTimeout` the backlog arrives whole; when it does not, there is no backlog, and its frames arrive live under the same bound.
+
+  A `capacity` that is not a positive integer (zero, negative, fractional, `NaN`, `Infinity`) throws when `decodeDecisionStream` is called or when `sourceFromEventSource` builds its source, never inside the stream.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- ed48882: A denial's reason no longer reaches a span event. Effect's default `tracerLogger` copies a log line onto the current span as an event, which a tracer exporter ships: core's denial line (`qadi.reason`, inside `qadi.evaluate`) reached it whenever the host logged at `Debug`, and `@qadi/http`'s denial line, at `Warning`, reached the request span under the default level. Both lines are now written without `tracerLogger`; every other logger the host installed still receives them.
+- 4451011: `evaluate` and `toPredicate` now read one package-private statement of what each policy leaf needs from the request, with the check order unchanged: a leaf's own input first, then what its matcher references, the action before the resource. A `MissingAction` that `toPredicate` raises for a matcher comparing against `action()` now carries no `expected` key, instead of an own `expected: undefined`, as `evaluate`'s already did. The encoded form is unchanged, because `expected` is optional on the wire.
+- 2716def: `evaluate` and `toPredicate` now read one package-private verdict row per policy leaf, and the acted leaf's polarity and its `Unknown` rule are stated once. Decisions, deny reasons and folded predicates are unchanged, and no export changed.
+- 2716def: A record read now has one owner, and three behaviours that disagreed with `evaluate` are fixed. `evaluatePredicate` no longer admits a row through an inherited member: a prototype-named column such as `constructor` now reads as absent, as `evaluate` always did. `attributeResolverFromRecord` answers `undefined` for a name its table does not own, instead of an inherited member. `customPredicateFromRecord` fails with its documented `CustomPredicateError` "no predicate is registered under this name" for such a name instead of dying. A row passed to `evaluatePredicate` as a class instance with prototype getters now reads those getters as absent, matching `evaluate`.
+- 4451011: Each policy tag's arity (no children, exactly one, or any number) is now stated once, in a package-private record that `childrenOf`, `LeafPolicy`, `PolicyCases`, `TraceCases` and the trace fold are checked against, so moving an arity in one place and not another fails to compile. No public type, export or outcome changes: `LeafPolicy` is the same type. A trace node whose tag is not a `Policy` tag still makes `foldTrace` throw before any arm runs, but the error is now a `TypeError` rather than `Match.exhaustive`'s `absurd` error.
+
 ## 0.12.0
 
 ### Minor Changes

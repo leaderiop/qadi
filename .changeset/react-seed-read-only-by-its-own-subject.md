@@ -1,4 +1,0 @@
----
-"@qadi/react": patch
----
-A hydration seed is now read only while the provider's subject is the one it was hydrated for, or none is known yet. When the subject becomes another, or a signed-in subject signs out, the seed is spent for that registry and the question waits for the new subject's own answer; before, the first subject's allow could show for the second subject's first frames. A seed is spent once the provider has held another subject, or its signed-in subject has signed out, whether or not a guard was reading that question at the time, and a spent seed never comes back: not when the first subject returns, and not through a recycle of the registry. A host's `registry.refresh(atoms.subject)` now keeps the current subject. The spend is silent: there is no new `HydrationEvent` and no mismatch is reported. No export is added and no signature changes (ADR-QD-217).

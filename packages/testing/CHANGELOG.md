@@ -1,5 +1,63 @@
 # @qadi/testing
 
+## 0.13.0
+
+### Minor Changes
+
+- 631a15e: `@qadi/testing` now exports `makeSeededAllow` and `makeSeededDeny`, with their input types `SeededAllowInput` and `SeededDenyInput`: each builds `@qadi/core`'s `SeededAllow` or `SeededDeny` from partial fields. The defaults are a fixed evaluation id, `nobody.id`, no duration, a `Withheld` disclosure and no `subjectKey`, so a default seed never covers a re-check. The fixtures check no agreement, so a test can build a disagreeing seed on purpose.
+- 631a15e: `@qadi/testing` now exports `subjectState({ key?, subject? })`, which builds the Effect UI binding's subject state from `@qadi/core`'s types alone. Every field is defaulted: `nobody`, in its wire form and redacted, under a fixed key that is not computed from the subject, so a test that needs the two to agree passes `subjectKeyOf`'s result.
+
+### Patch Changes
+
+- bbd3a5c: The `QadiReviewLayer.ts` doc comment says each port's fixture is the `fixture` member of its description, which `fixturePortsLayer` reads through `@qadi/core`'s `PORT_FIXTURES`. No export changes.
+- Updated dependencies [b8f5cb8]
+- Updated dependencies [bbd3a5c]
+- Updated dependencies [4451011]
+- Updated dependencies [631a15e]
+- Updated dependencies [2716def]
+- Updated dependencies [e95a349]
+- Updated dependencies [631a15e]
+- Updated dependencies [631a15e]
+- Updated dependencies [2716def]
+- Updated dependencies [5784bbd]
+- Updated dependencies [631a15e]
+- Updated dependencies [184fcf2]
+- Updated dependencies [4451011]
+- Updated dependencies [9c85c38]
+- Updated dependencies [184fcf2]
+- Updated dependencies [bbd3a5c]
+- Updated dependencies [e95a349]
+- Updated dependencies [631a15e]
+- Updated dependencies [bbd3a5c]
+- Updated dependencies [e95a349]
+- Updated dependencies [631a15e]
+- Updated dependencies [e95a349]
+- Updated dependencies [631a15e]
+- Updated dependencies [5784bbd]
+- Updated dependencies [184fcf2]
+- Updated dependencies [2716def]
+- Updated dependencies [631a15e]
+- Updated dependencies [b8f5cb8]
+- Updated dependencies [5784bbd]
+- Updated dependencies [631a15e]
+- Updated dependencies [e95a349]
+- Updated dependencies [2716def]
+- Updated dependencies [0f96ec5]
+- Updated dependencies [631a15e]
+- Updated dependencies [e95a349]
+- Updated dependencies [0f96ec5]
+- Updated dependencies [ed48882]
+- Updated dependencies [4451011]
+- Updated dependencies [0f96ec5]
+- Updated dependencies [4451011]
+- Updated dependencies [2716def]
+- Updated dependencies [2716def]
+- Updated dependencies [4451011]
+- Updated dependencies [4451011]
+- Updated dependencies [4451011]
+- Updated dependencies [0f96ec5]
+  - @qadi/core@0.13.0
+
 ## 0.12.0
 
 ### Minor Changes
