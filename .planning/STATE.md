@@ -11,20 +11,20 @@ last_activity_desc: Phase QD-119.1 complete
 state_head: b0fa3c76edac2d82159e94d361977d3b0ee37e89
 progress:
   total_phases: 6
-  completed_phases: 5
+  completed_phases: 6
   total_plans: 55
   completed_plans: 55
-  percent: 83
+  percent: 100
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-03)
+See: .planning/PROJECT.md (updated 2026-12-04)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase QD-119.1 — Address tech debt: v1.15 review items (INSERTED)
+**Current focus:** Milestone v1.15 complete — ready to audit and complete the milestone
 
 ## Current Position
 
@@ -33,7 +33,7 @@ Plan: Not started
 Status: All phases complete
 Last activity: 2026-12-04 — Phase QD-119.1 complete
 
-Progress: [████████████████████] 35/35 plans ([████████░░] 83%)
+Progress: [████████████████████] 55/55 plans (100%)
 
 
 ## Performance Metrics
@@ -1942,6 +1942,7 @@ Progress: [████████████████████] 35/35 p
 - [Phase 102] Review (102-REVIEW-DISPOSITION.md): 0 critical; WR-01/WR-02 documented (d561c028, 5cc0e8ff); IN-01..04 fixed (0e9f3a8b, 4ecc7b25, f91ca918, c413f992); IN-05 skipped.
 - ~~[CI] The Node 26 matrix leg exceeds the 60-min `timeout-minutes` during mutation on a full `pnpm check` (seen at c807b64 and 127d6fa); release PRs will hit it.~~ stale: `9137a76a` set 240 minutes on 2026-11-13
 - [Phase 119.1] Observation for the owner, not an audit item: the port routes (`/__ports/...`) parse a request body with no content-type check, so they are open to the same cross-site "simple request" that 117 IN-02 closed on the decisions route (seen in 119.1-03; open, not fixed in 119.1).
+- [Phase 119.1] Code review (119.1-REVIEW-DISPOSITION.md, advisory, all open): WR-01 the `[no-planning-id]` scanner reads no title for `it.for`, `.skipIf/.runIf`, `.fails`, `describe.sequential`, `it.effect.prop`, tagged-template `each`, `bench(`/`suite(` (none used today); WR-02 the example's `build:e2e` writes the same `dist/client` as `build`, so `pnpm start` after `pnpm check` serves the e2e handle (fix: a separate e2e `outDir`); IN-01..04 open. UI review 21/24: publish success has no visible text, disabled-button contrast ~3:1, a Failed gate renders nothing (carried from 119).
 - [Host] `pnpm example` needs sudo on this Fedora host (`playwright install --with-deps`). Route that works: the literal `pnpm check:pr` in a rootless podman Ubuntu Playwright container (`mcr.microsoft.com/playwright:v1.65.0-noble`), or CI.
 - [Host] Run vitest from the repo root with `--project <pkg>`; running inside a package dir fails at collection.
 - `.planning/` is tracked (no `.gitignore` line). `.planning/architecture/` was archived under `.planning/milestones/archive-pre-gsd/` (tracked) by Phase 10 on 2026-11-10.
@@ -2034,8 +2035,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-04T05:03:52.454Z
-Stopped at: Phase QD-119.1 complete — all phases complete
+Last session: 2026-12-04T05:18:27.000Z
+Stopped at: Phase QD-119.1 complete — milestone v1.15 ready to audit and complete
 Resume file: None
 
 ## Operator Next Steps

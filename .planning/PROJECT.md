@@ -1068,6 +1068,10 @@ v1.15 Effect UI Binding: see `.planning/REQUIREMENTS.md`. Emerged in Phase 118, 
 | An allow owing a binding obligation is not an allow to any reader (D-13b, D-13c) | `gate`/`isAllowed` already refused it; `visibleOf`/`isVisible` (effect-ui) and `useProjected`/`useCan`/`Can` (react) now do too, so no consumer shows what the server owes a condition on; a `@qadi/react` minor changeset | ✓ Good — Phase 118 (ADR-QD-230) |
 | `UNTRUSTED_DECODE_BUDGET` `ClientDecisionWire.ts` rises 2 → 4 (WR-02) | A decisions reply row decodes through typed keyless arms (`ClientDecisionWireKeyless`), so a keyed row is `Malformed` and a fetched answer is never read as a covering seed; the two extra `Schema.decodeTo` are the keyless arms | ✓ Good — Phase 118 |
 | `PolicyRefOf` and `ProjectedResource` are branded by `Brand.nominal` plus a phantom field, with no overload (WR-01) | An overload let a plain value satisfy the type; the brand makes a reference or a projection something only the catalog or `projectFor` can make | ✓ Good — Phase 118 |
+| A request to the decisions route not declared `application/json` is `Malformed` (400) before its body is read | A cross-site "simple request" then needs a preflight the route never grants; `Malformed`, not a seventh `DecisionsRefusal` reason, keeps one client schema | ✓ Good — Phase 119.1 (ADR-QD-229 item 12) |
+| One `thrownName` in core names a thrown value for every log line (http's 500, effect-ui's `onSeedSuperseded` warning, devtools' `Source`) | An `Error`'s `name` or the `typeof`, never its `message`, so a defect line carries no subject data | ✓ Good — Phase 119.1 (ADR-QD-182) |
+| A phase decision id (`D-NN`) in a test title is refused by house style, with no budget | Decision ids restart in every phase's CONTEXT.md, so one names nothing a reader can find (CCR-QD-515) | ✓ Good — Phase 119.1 (`[no-planning-id]`) |
+| The example's article document title is its readable title; a withheld article is titled by id (owner, option a) | A title is part of what the viewer may read, so it follows the same decision the body does | ✓ Good — Phase 119.1 |
 
 ## Evolution
 
@@ -1087,4 +1091,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-03 after Phase 118*
+*Last updated: 2026-12-04 after Phase 119.1*
