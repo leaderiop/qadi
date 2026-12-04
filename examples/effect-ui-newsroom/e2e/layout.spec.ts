@@ -82,6 +82,19 @@ test("the toolbar wraps and every control is inside the viewport", async ({ page
   }
 });
 
+test("the desk's header row stays at the top of its region while the rows scroll inside it", async ({ page }) => {
+  await signIn(page, "editor");
+  await page.goto("/");
+  await settled(page);
+
+  const region = page.getByRole("region", { name: "Articles" });
+  await page.locator("tbody tr").nth(150).scrollIntoViewIfNeeded();
+  expect(await region.evaluate((element) => element.scrollTop)).toBeGreaterThan(1000);
+  const regionBox = await region.boundingBox();
+  const headerBox = await page.locator("th").first().boundingBox();
+  expect(Math.abs((headerBox?.y ?? -100) - (regionBox?.y ?? 100))).toBeLessThanOrEqual(1);
+});
+
 test.describe("at 1280px", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 

@@ -56,8 +56,9 @@ dl { display: grid; grid-template-columns: max-content 1fr; gap: var(--xs) var(-
 dt { color: var(--muted); }
 dd { margin: 0; }
 @media (max-width: 640px) {
-  /* Only here: a scrolling wrapper becomes the sticky header's scroll container, so a wide table would scroll it away. */
-  .table-wrap { overflow-x: auto; }
+  /* Only here: the wrapper must scroll sideways, which makes it the sticky header's scroll container, so it gets a
+     bounded height and scrolls its rows too, and the header sticks to its top. */
+  .table-wrap { overflow: auto; max-height: 70vh; }
   .toolbar { flex-direction: column; align-items: stretch; }
 }
 @media (min-width: 641px) {
