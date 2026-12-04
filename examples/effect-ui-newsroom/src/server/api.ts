@@ -19,6 +19,7 @@ import * as Response from "effect/http/HttpServerResponse";
 import * as Option from "effect/Option";
 import { policies } from "../domain/policies.ts";
 import { readFields } from "./content.ts";
+import { HTML_HEADERS } from "./page.ts";
 import { ArticleStore } from "./store.ts";
 
 const readPermission = permission("article", "read");
@@ -45,7 +46,8 @@ export const readArticleRoute = addGuardedRoute(
   Effect.map(readFields(resource), (fields) =>
     Option.match(fields, {
       onNone: () => Response.empty({ status: 404 }),
-      onSome: (visible) => Response.jsonUnsafe(visible),
+      // What a subject may read is that subject's: no shared cache keeps it, and no other cookie is served it.
+      onSome: (visible) => Response.setHeaders(Response.jsonUnsafe(visible), HTML_HEADERS),
     }),
   ),
 );

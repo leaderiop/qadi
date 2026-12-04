@@ -8,7 +8,7 @@
  * 403). A denial is `AccessDenied` and becomes `Withheld`; any other failure is an outage, which the
  * query reports as `ArticleUnavailable`, so a render never turns an outage into a refusal.
  */
-import { CurrentSubject, EvaluationServicesNone, enforceProjectedLoaded } from "@qadi/core";
+import { CurrentSubject, enforceProjectedLoaded } from "@qadi/core";
 import type { AuthSubject, Resource, StandingEvaluationServices } from "@qadi/core";
 import type * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -51,7 +51,8 @@ const answerFor = (store: ArticleStoreShape, services: Context.Context<StandingE
   );
 
 /**
- * The server role's services for one request's subject: its content answered from the store, a publish
+ * The server role's services for one request's subject: its content answered from the store (and under the
+ * standing evaluation services the app provides, which hold no port and no request state), a publish
  * command that is never run during a render (commands are issued by user events, and a render has none,
  * so it interrupts if it is) and the announcer.
  */
@@ -60,8 +61,8 @@ export const articleServices = (subject: AuthSubject) =>
     ArticleContent.toLayer(
       Effect.gen(function* () {
         const store = yield* ArticleStore;
-        // Built once for the request, not once per fetch: a render asks for its content while it holds a 500 ms budget.
-        const services = yield* Layer.build(EvaluationServicesNone);
+        // The app's own standing services, taken from where the app provides them: a render asks for its content while it holds a 500 ms budget, and building them per fetch or per request spends it.
+        const services = yield* Effect.context<StandingEvaluationServices>();
         return ({ id }) => answerFor(store, services, id, subject);
       }),
     ),

@@ -94,6 +94,9 @@ describe("a forged projection is presentation, not enforcement", () => {
       const read = yield* harness.request(READ, { method: "GET" });
       assert.strictEqual(read.status, 200);
       assert.include(read.body, DRAFT.body);
+      // What an editor may read is the editor's: no shared cache keeps it.
+      assert.strictEqual(read.headers.get("cache-control"), "private, no-store");
+      assert.include((read.headers.get("vary") ?? "").split(",").map((name) => name.trim()), "Cookie");
       assert.strictEqual((yield* harness.request("/api/articles/a-999", { method: "GET" })).status, 404);
       assert.strictEqual((yield* harness.request("/api/articles/a-999/publish", { method: "POST" })).status, 404);
       // The page for an id nobody holds is a 404 too.

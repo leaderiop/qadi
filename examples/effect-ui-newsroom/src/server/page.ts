@@ -62,8 +62,8 @@ export interface PageOptions {
   readonly beforeRender?: ((page: PageRequest) => Effect.Effect<void>) | undefined;
 }
 
-/** Every HTML response is private and varies on the session cookie. */
-const HTML_HEADERS = { "cache-control": "private, no-store", vary: "Cookie" } as const;
+/** Every HTML response, and every answer that holds a subject's content, is private and varies on the session cookie. */
+export const HTML_HEADERS = { "cache-control": "private, no-store", vary: "Cookie" } as const;
 
 /**
  * The server role's environment for one request: its registry, its decisions, the viewer's answer

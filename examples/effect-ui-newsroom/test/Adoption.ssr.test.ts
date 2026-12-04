@@ -40,7 +40,7 @@ const editorAt = (url: string) =>
       Viewer.toLayer(() => Effect.succeed("editor")),
       articleServices(subject),
     ).pipe(
-      Layer.provide(ArticleStoreLive),
+      Layer.provide(Layer.merge(ArticleStoreLive, EvaluationServicesNone)),
       Layer.provideMerge(AtomRegistry.layerOptions({ initialValues: [subjectInitialValue({ key, subject: Option.some(Redacted.make(wire)) })] })),
       Layer.provideMerge(Router.memory({ routes, url })),
     );
