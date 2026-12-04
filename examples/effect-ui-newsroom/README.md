@@ -17,6 +17,10 @@ Next.js newsroom uses 3211). The example consumes `@qadi/*` through their `expor
 maps against the emitted `lib/`, as any other consumer does, so `pnpm build` comes
 first.
 
+The session cookies are `Secure`, so the app needs a secure context: `http://localhost`
+in Chromium (what `dev` serves), or HTTPS. A browser that does not treat the address as
+secure never stores them, and every gate reads `Pending`.
+
 ---
 
 ## What it shows
@@ -46,6 +50,10 @@ first.
 session, a signed cookie or a token, behind `SubjectExtractor` instead. Copying this
 cookie into production would let any visitor name themselves an editor. A missing,
 empty or unknown value is core's `anonymous`.
+
+`POST /session` and `POST /session/sign-out` carry no cross-site protection (no CSRF
+token, no origin check). That is acceptable for an unsigned demo selector and not for a
+real session.
 
 There are two cookies, both `Secure` and `SameSite=Lax` on `/`:
 
@@ -137,11 +145,13 @@ and `test:e2e` for the third.
    desk and the article page with no stored fetch inside the window`; `a page state
    that does not read as ours renders the app once from an emptied container`;
    `signing out shows Allowed in no frame and asks nothing as the previous subject`.
-3. **Chromium against the production build** (`e2e/`): what only a real browser
+3. **Chromium against the e2e build** (`e2e/`), the production build plus the test
+   handle (`window.newsroomE2e`, compiled out of production; `test/Bundle.test.ts`
+   builds both and pins each): what only a real browser
    shows. The cookie attributes as stored, the requests by URL and time (nothing
    before the window closes, then the desk's two), a back-forward restore with its
    `pageshow`, and the hidden publish button served with JavaScript off.
 
 `pnpm check` runs all of it as one step, named by command:
-`pnpm --filter @qadi/example-effect-ui check` (typecheck, the vitest suite, the
-build, then Playwright on port 3221).
+`pnpm --filter @qadi/example-effect-ui check` (typecheck, the vitest suite with the bundle test, the
+e2e build, then Playwright on port 3221).

@@ -8,7 +8,7 @@
  * Authentication is outside Qadi: a persona is an unsigned selector, as in the
  * Next.js newsroom.
  */
-import { anonymous, makeSubject } from "@qadi/core";
+import { makeSubject } from "@qadi/core";
 import type { AuthSubject } from "@qadi/core";
 import * as Schema from "effect/Schema";
 
@@ -44,6 +44,3 @@ export const userOf = (persona: Persona): DemoUser => demoUsers[persona];
 
 /** Every demo user, in the picker's order. */
 export const users: ReadonlyArray<DemoUser> = Persona.literals.map(userOf);
-
-/** The subject of a request with no session. */
-export const anonymousSubject: AuthSubject = anonymous;
