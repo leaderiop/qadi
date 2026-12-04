@@ -542,7 +542,7 @@ Branch `effect-ui`, off `main` at `9c85c380` (v1.14 merged as #174). No push, me
 - [x] **Phase 116: Core** - The decision readers move from `@qadi/react` into core with a covered re-check that never reads a stale or foreign allow, plus policy references, subject keys, resource projection, wire codecs, `decideEach` and the decisions envelope (completed 2026-12-03)
 - [x] **Phase 117: HTTP** - `decisionsRoute(catalog)` serves batched decisions evaluated with the session's own subject, with `no-store` on every response (completed 2026-12-03)
 - [x] **Phase 118: Binding** - `@qadi/effect-ui`: subject state, the decision query and layer, `decision`/`decisions`, readers, headless `Can`/`Cannot`, re-check and `readPageState`, built spec first (completed 2026-12-03)
-- [ ] **Phase 119: Example app** - An Effect UI app with server render, the subject cookie, hydration without a flash, a hidden denied action, a guarded route and a 200-row table
+- [x] **Phase 119: Example app** - An Effect UI app with server render, the subject cookie, hydration without a flash, a hidden denied action, a guarded route and a 200-row table (completed 2026-12-04)
 
 ### Phase Details
 
@@ -698,7 +698,7 @@ Plans:
   3. A denied action is hidden and a 200-row table is served in two requests. On the route guarded by `@qadi/http`, a forged projection that the decisions endpoint allows still gets 403, and a canary in a denied article body never reaches page state (EXAPP-03).
   4. Play and server-render tests cover sign-out (no `Allowed` frame) and back-after-switch (re-fetched as B). The newsroom example uses the core imports, and `pnpm example` runs both examples inside `pnpm check` (EXAPP-04).
 
-**Plans**: 9/9 plans executed
+**Plans**: 9/9 plans complete
 - [x] 119-01-PLAN.md
 - [x] 119-02-PLAN.md
 - [x] 119-03-PLAN.md
@@ -722,4 +722,4 @@ Phases execute in numeric order: 115 → 116 → 117 → 118 → 119
 | 116. Core | 11/11 | Complete    | 2026-12-03 |
 | 117. HTTP | 3/3 | Complete    | 2026-12-03 |
 | 118. Binding | 19/19 | Complete    | 2026-12-03 |
-| 119. Example app | 9/9 | In Progress | - |
+| 119. Example app | 9/9 | Complete    | 2026-12-04 |
