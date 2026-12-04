@@ -54,7 +54,7 @@ const ask = (port: string, body: unknown, user = "nadia") =>
     new Request(`http://newsroom.test/ports/${port}`, {
       method: "POST",
       body: typeof body === "string" ? body : JSON.stringify(body),
-      headers: { cookie: `${SESSION_COOKIE}=${user}` },
+      headers: { cookie: `${SESSION_COOKIE}=${user}`, "content-type": "application/json" },
     }),
   );
 

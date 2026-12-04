@@ -22,7 +22,7 @@ const ask = (port: string, body: unknown, user: string) =>
     new Request(`http://newsroom.test/ports/${port}`, {
       method: "POST",
       body: JSON.stringify(body),
-      headers: { cookie: `${SESSION_COOKIE}=${user}` },
+      headers: { cookie: `${SESSION_COOKIE}=${user}`, "content-type": "application/json" },
     }),
   );
 

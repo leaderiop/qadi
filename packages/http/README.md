@@ -146,8 +146,10 @@ policy (and lists the paths in `/__permissions`); `portRoutesUnguarded(reason, s
 options?)` serves the extracted subject's own questions with no policy and says so once in
 the logs. Both answer **only about the request's subject** (a question naming anyone else is a
 403), serve only the ports and names `serving` declares (`servingFor(policies)` derives it),
-and reply with a closed JSON union and `Cache-Control: no-store`. The default prefix is
-`/__ports`.
+and reply with a closed JSON union and `Cache-Control: no-store`. A question whose body is not
+declared `content-type: application/json` is refused `Malformed` (400) unread, so a cross-site
+form post cannot ask about the signed-in user; `remotePortsLayer` always sends it. The default
+prefix is `/__ports`.
 
 ```ts
 portRoutesUnguarded("answers only about the session's own subject", servingFor(policies), {
