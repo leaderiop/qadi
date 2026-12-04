@@ -487,7 +487,11 @@ const decisionsRouteDriver: Driver = (scenario) =>
           rows: [{ id: "r", policy: catalog.ref("clearance"), resource: { id: "doc-1" } }],
         });
         return yield* statusOf(
-          new Request("http://srv.test/__decide", { method: "POST", body, headers: bearer }),
+          new Request("http://srv.test/__decide", {
+            method: "POST",
+            body,
+            headers: { ...bearer, "content-type": "application/json" },
+          }),
         )(web);
       }),
   );

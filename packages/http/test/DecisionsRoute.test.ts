@@ -100,7 +100,10 @@ const send = (handler: Handler, body: string, token?: string, path: string = DEC
     new Request(`http://srv.test${path}`, {
       method: "POST",
       body,
-      headers: token === undefined ? {} : { authorization: `Bearer ${token}` },
+      headers:
+        token === undefined
+          ? { "content-type": "application/json" }
+          : { "content-type": "application/json", authorization: `Bearer ${token}` },
     }),
   );
 
@@ -690,6 +693,84 @@ describe("the decisions route's byte cap and its edges", () => {
             responses.map((response) => response.status),
             [413, 200],
           );
+        }),
+      );
+    }));
+});
+
+describe("the decisions route reads only a body declared JSON", () => {
+  /** A request as alice with `contentType` declared, or none when it is `undefined`: a byte body carries no default type. */
+  const sendTyped = (handler: Handler, body: string, contentType: string | undefined) =>
+    Effect.promise(() =>
+      handler(
+        new Request(`http://srv.test${DECISIONS_ROUTE_PATH}`, {
+          method: "POST",
+          body: new TextEncoder().encode(body),
+          headers:
+            contentType === undefined
+              ? { authorization: "Bearer alice-token" }
+              : { authorization: "Bearer alice-token", "content-type": contentType },
+        }),
+      ),
+    );
+
+  it.effect("refuses a body whose content type is not application/json as Malformed, and reads no port", () =>
+    Effect.gen(function* () {
+      const body = bodyFor(yield* keyOf(alice));
+      const types = [
+        undefined,
+        "text/plain;charset=UTF-8",
+        "application/x-www-form-urlencoded",
+        "multipart/form-data; boundary=x",
+      ];
+      for (const type of types) {
+        const store = countingStore();
+        yield* serve(decisionsRoute(catalog), subjects, store, (handler) =>
+          Effect.gen(function* () {
+            const response = yield* sendTyped(handler, body, type);
+            assert.strictEqual(response.status, 400, String(type));
+            expectNoStore(response);
+            assert.deepStrictEqual(answerIn(yield* Effect.promise(() => response.text())), {
+              _tag: "Refused",
+              reason: "Malformed",
+            });
+            assert.strictEqual(store.calls.length, 0);
+          }),
+        );
+      }
+    }));
+
+  it.effect("reads application/json whatever its letter case and parameters", () =>
+    Effect.gen(function* () {
+      const body = bodyFor(yield* keyOf(alice));
+      for (const type of ["application/json; charset=utf-8", "Application/JSON", " application/json "]) {
+        yield* serve(decisionsRoute(catalog), subjects, countingStore(), (handler) =>
+          Effect.gen(function* () {
+            const response = yield* sendTyped(handler, body, type);
+            assert.strictEqual(response.status, 200, type);
+            assert.strictEqual(answerIn(yield* Effect.promise(() => response.text()))._tag, "Answered");
+          }),
+        );
+      }
+    }));
+
+  it.effect("checks the content type before the body: an oversize text/plain body is Malformed, not TooLarge", () =>
+    Effect.gen(function* () {
+      const body = bodyFor(yield* keyOf(alice));
+      yield* serve(decisionsRoute(catalog, { maxBodyBytes: utf8Bytes(body) - 1 }), subjects, countingStore(), (handler) =>
+        Effect.gen(function* () {
+          const asText = yield* sendTyped(handler, body, "text/plain");
+          assert.strictEqual(asText.status, 400);
+          assert.deepStrictEqual(answerIn(yield* Effect.promise(() => asText.text())), {
+            _tag: "Refused",
+            reason: "Malformed",
+          });
+          const asJson = yield* sendTyped(handler, body, "application/json");
+          assert.strictEqual(asJson.status, 413);
+          assert.deepStrictEqual(answerIn(yield* Effect.promise(() => asJson.text())), {
+            _tag: "Refused",
+            reason: "TooLarge",
+          });
         }),
       );
     }));
