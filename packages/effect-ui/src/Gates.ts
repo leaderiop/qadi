@@ -11,6 +11,10 @@
  * its own and takes no content from its parent but the `view` closure, so nothing about the subject
  * reaches the page's state through it.
  *
+ * Each gate issues the start-up re-check from `init` and declares the hydration marker, so a hydrated
+ * page with a gate re-checks its seeds once after adoption without the host placing anything; the
+ * layer's latch makes every gate after the first a no-op (AR-118-01, CCR-QD-524).
+ *
  * Props are not generic per instance, so a gate accepts any {@link ResourceWire}, a
  * `ProjectedResource` included: the compile-time tie between a projection and the policy it
  * was cut for holds for `decision` and `decisions` and does not reach a component's props. A
@@ -28,6 +32,7 @@ import type { DecisionUnavailable } from "@qadi/core";
 import { decisionEntry } from "./Asking.ts";
 import { gate } from "./Reading.ts";
 import type { DeniedOutcome, GateArms } from "./Reading.ts";
+import { Checked, markerEntry, StartupRecheck } from "./Recheck.ts";
 import { qadiReads } from "./Subject.ts";
 
 /**
@@ -45,8 +50,6 @@ const gateProps = Schema.Struct({
 /** The one Model value of a gate: `define` needs a Model and a gate has no state of its own. */
 const GateModel = Schema.Struct({});
 
-/** A gate sends no message: its Model never changes. */
-const NoMessage = Schema.Never;
 
 /** What `Cannot` renders for each way a decision can read: `denied` is required, the rest is optional, and an allow has no arm. */
 export interface CannotArms<V> {
@@ -71,7 +74,8 @@ const nothing = (): undefined => undefined;
 export const Can = Component.define({
   name: "qadi/Can",
   model: GateModel,
-  message: NoMessage,
+  // The start-up re-check's answer is a gate's only message, and its Model never changes.
+  message: Checked,
   props: gateProps,
   reads: qadiReads,
   queries: {
@@ -79,10 +83,12 @@ export const Can = Component.define({
       ($) => $.props.policy,
       ($) => $.props.resource,
     ),
+
+    marker: markerEntry,
   },
 }).make({
-  init: () => ({}),
-  update: ($) => $.model,
+  init: ($) => $.set({}).run(StartupRecheck.make({})),
+  update: { Checked: ($) => $.model },
   parts: (p) => ({
     result: p.queries.decision,
     subject: p.reads.qadiSubject,
@@ -100,7 +106,8 @@ export const Can = Component.define({
 export const Cannot = Component.define({
   name: "qadi/Cannot",
   model: GateModel,
-  message: NoMessage,
+  // The start-up re-check's answer is a gate's only message, and its Model never changes.
+  message: Checked,
   props: gateProps,
   reads: qadiReads,
   queries: {
@@ -108,10 +115,12 @@ export const Cannot = Component.define({
       ($) => $.props.policy,
       ($) => $.props.resource,
     ),
+
+    marker: markerEntry,
   },
 }).make({
-  init: () => ({}),
-  update: ($) => $.model,
+  init: ($) => $.set({}).run(StartupRecheck.make({})),
+  update: { Checked: ($) => $.model },
   parts: (p) => ({
     result: p.queries.decision,
     subject: p.reads.qadiSubject,

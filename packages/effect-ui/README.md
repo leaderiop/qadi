@@ -31,11 +31,12 @@ resource should hold nothing the page may not see.
 `isVisible` is `false` for it, as `gate` and `isAllowed` already read it; an advisory-only allow
 still shows its fields.
 
-**A hydrated page re-checks its seeds once you place `RecheckOnAdoption`.** A seed a server
-rendered is a projection, never this client's answer. A layer cannot re-check it, so place
-`RecheckOnAdoption(h, { props: {} })` once under your root: after the page adopts its server
-render it re-checks every hydrated decision (and, on a page that was not hydrated, does
-nothing). An app that does not place it leaves its seeds un-rechecked until they go stale.
+**A hydrated page re-checks its seeds once it is adopted.** A seed a server rendered is a
+projection, never this client's answer. A layer cannot re-check it, so every `Can` and `Cannot`
+does: after the page adopts its server render, the first gate to start re-checks every hydrated
+decision once (and, on a page that was not hydrated, does nothing). A page that asks only through
+`decision` or `decisions`, with no gate, places `RecheckOnAdoption(h, { props: {} })` once under
+its root instead; without either, the client layer warns once when a held seed is re-checked late.
 Pass `onSeedSuperseded` to `decisionLayer`'s client role to hear of each seed whose verdict
 changed (a throw from it is contained and logged as one warning naming the thrown value),
 and list `QadiDecision` in the `invalidates` of any mutation that can change a

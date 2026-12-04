@@ -1,13 +1,15 @@
 /**
- * Re-checking decisions: the component an app places once so a hydrated page asks for itself.
+ * Re-checking decisions: the start-up re-check a hydrated page runs once, from a component.
  *
  * A server seed is a projection, never this client's answer (BEH-QD-895). `decisionLayer` cannot
  * re-check one by itself: a layer's build has no query cache and runs before the page adopts its
- * server render, and the only public edges after adoption are component-issued. So the app places
- * {@link RecheckOnAdoption} once under its root, and on the first edge after adoption its `init`
- * Command invalidates `QadiDecision` by query, which refetches every watched hydrated entry and
- * flags every other shipped one, so a gate mounted later refetches on its first watch. An app that
- * does not place it leaves its hydrated seeds un-rechecked until their entries go stale.
+ * server render, and the only public edges after adoption are component-issued. So every `Can` and
+ * `Cannot`, and {@link RecheckOnAdoption} for a page with no gate, issue {@link StartupRecheck} from
+ * `init`; the first to run after adoption invalidates `QadiDecision` by query, which refetches every
+ * watched hydrated entry and flags every other shipped one, so a gate mounted later refetches on its
+ * first watch. A latch the layer owns makes the rest no-ops, so a page of many gates re-checks once
+ * (AR-118-01, CCR-QD-524). A page with neither re-checks a held seed only when something else asks,
+ * and the fetcher warns once when it does.
  *
  * It must invalidate only on a hydrated page: on a fresh one an invalidation restarts the fetches
  * already in flight and doubles them. A page knows it was hydrated from a marker query the server
@@ -20,6 +22,7 @@
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
+import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import { Command, Component, Query, UiSchema } from "effect/ui";
 import { QadiDecision } from "./DecisionQuery.ts";
@@ -51,8 +54,11 @@ export class RecheckDecisions extends Command.Service<RecheckDecisions>()("qadi/
   invalidates: () => [QadiDecision],
 }) {}
 
-/** What the startup Command sends once it has decided: it changes nothing in the component. */
-const Checked = UiSchema.TaggedEnum({ Checked: {} });
+/** What the startup Command sends once it has decided: it changes nothing in the component. Package-private. */
+export const Checked = UiSchema.TaggedEnum({ Checked: {} });
+
+/** The marker query entry every component that issues {@link StartupRecheck} declares, so the server ships the marker. */
+export const markerEntry = { query: HydrationMarker, args: () => ({}) };
 
 /** Invalidates `QadiDecision` by query once, if the page was hydrated. Package-private. */
 export class StartupRecheck extends Command.Service<StartupRecheck>()("qadi/StartupRecheck", {
@@ -73,9 +79,13 @@ const servedByServer: Effect.Effect<boolean, never, Query.Cache> = Effect.map(
  * The marker and the startup Command, per role.
  *
  * The server role never invalidates: it renders the seeds, it does not re-check them. The client
- * role invalidates when the marker says the page came from a server.
+ * role decides once per layer build, on the first run, and sets `started` before it invalidates: it
+ * invalidates when the marker says the page came from a server, and every later run does nothing.
  */
-export const recheckLayer = (role: "server" | "client"): Layer.Layer<HydrationMarker | StartupRecheck | RecheckDecisions> =>
+export const recheckLayer = (
+  role: "server" | "client",
+  started: Ref.Ref<boolean>,
+): Layer.Layer<HydrationMarker | StartupRecheck | RecheckDecisions> =>
   Layer.mergeAll(
     RecheckDecisions.toLayer(() => Effect.void),
     HydrationMarker.toLayer(() => Effect.succeed(role)),
@@ -83,7 +93,7 @@ export const recheckLayer = (role: "server" | "client"): Layer.Layer<HydrationMa
       role === "server"
         ? Effect.succeed(Checked.Checked())
         : Effect.gen(function* () {
-            if (yield* servedByServer) yield* QadiDecision.invalidate();
+            if (!(yield* Ref.getAndSet(started, true)) && (yield* servedByServer)) yield* QadiDecision.invalidate();
             return Checked.Checked();
           }),
     ),
@@ -92,7 +102,9 @@ export const recheckLayer = (role: "server" | "client"): Layer.Layer<HydrationMa
 /**
  * Re-checks every hydrated decision once after the page adopts its server render.
  *
- * Place it once under the app's root: `RecheckOnAdoption(h, { props: {} })`. It renders an empty
+ * A page that places a `Can` or a `Cannot` needs none: each gate runs the same re-check. Place it
+ * under the root of a page that asks decisions only through `decision` or `decisions` in its own
+ * components: `RecheckOnAdoption(h, { props: {} })`. It renders an empty
  * text node and holds no state. Its marker query is shipped with the page, so a page whose state
  * is refused and rendered fresh does not re-check, and a page with no seeds issues no fetch.
  */
@@ -101,7 +113,7 @@ export const RecheckOnAdoption = Component.define({
   model: Schema.Struct({}),
   message: Checked,
   props: Schema.Struct({}),
-  queries: { marker: { query: HydrationMarker, args: () => ({}) } },
+  queries: { marker: markerEntry },
 }).make({
   init: ($) => $.set({}).run(StartupRecheck.make({})),
   update: { Checked: ($) => $.model },

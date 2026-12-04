@@ -1925,7 +1925,7 @@ The decision is [ADR-QD-228](https://github.com/leaderiop/qadi/blob/main/spec/de
 pnpm add @qadi/effect-ui @qadi/core effect
 ```
 
-Two things a first app must do that nothing in the types forces. Place `RecheckOnAdoption` once under the root, or a hydrated page's seeds are never re-checked. And on a refused page state, call `container.replaceChildren()` before `BrowserHost.mountEffect`, or the page renders twice. Both are shown in [`@qadi/effect-ui`](/docs/packages/effect-ui/). The decision is [ADR-QD-230](https://github.com/leaderiop/qadi/blob/main/spec/decisions/230-the-effect-ui-binding-asks-for-decisions-as-queries.md).
+Two things a first app must do that nothing in the types forces. On a page that asks decisions only through `decision` or `decisions`, with no `Can` or `Cannot`, place `RecheckOnAdoption` once under the root, or its hydrated seeds are not re-checked when it is adopted (a gate re-checks by itself). And on a refused page state, call `container.replaceChildren()` before `BrowserHost.mountEffect`, or the page renders twice. Both are shown in [`@qadi/effect-ui`](/docs/packages/effect-ui/). The decision is [ADR-QD-230](https://github.com/leaderiop/qadi/blob/main/spec/decisions/230-the-effect-ui-binding-asks-for-decisions-as-queries.md).
 
 ## 0.13: a resource deeper than its room in a decisions request is refused
 
