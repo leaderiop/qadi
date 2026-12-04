@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-093                                   |
-> | Revision       | 1.4                                            |
+> | Revision       | 1.5                                            |
 > | Effective Date | 2026-10-05                                     |
 > | Status         | Accepted — amends ADR-QD-017, ADR-QD-053, ADR-QD-025 |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.4 (2026-12-03): note: outcomeOf reads a waiting seed by its subject key (ADR-QD-228, CCR-QD-509)<br>1.3 (2026-12-03): the one read is @qadi/core's outcomeOf since ADR-QD-228 (CCR-QD-509)<br>1.2 (2026-11-28): amended by ADR-QD-218: a pending subject change reads as a re-check (CCR-QD-497)<br>1.1 (2026-11-14): Amendment: the seed precedence and its DECISION_READ_BUDGET key live in SeededQuestion.ts (ADR-QD-155, CCR-QD-433)<br>1.0 (2026-10-05): Initial release (CCR-QD-175) |
+> | Change History | 1.5 (2026-12-04): The react mutation run is step 23, after the Effect UI example became step 16 (CCR-QD-514)<br>1.4 (2026-12-03): note: outcomeOf reads a waiting seed by its subject key (ADR-QD-228, CCR-QD-509)<br>1.3 (2026-12-03): the one read is @qadi/core's outcomeOf since ADR-QD-228 (CCR-QD-509)<br>1.2 (2026-11-28): amended by ADR-QD-218: a pending subject change reads as a re-check (CCR-QD-497)<br>1.1 (2026-11-14): Amendment: the seed precedence and its DECISION_READ_BUDGET key live in SeededQuestion.ts (ADR-QD-155, CCR-QD-433)<br>1.0 (2026-10-05): Initial release (CCR-QD-175) |
 
 ---
 
