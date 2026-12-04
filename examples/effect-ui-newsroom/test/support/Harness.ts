@@ -88,8 +88,21 @@ export interface DecideCall {
   readonly resources: ReadonlyArray<string>;
 }
 
+/** One response the client received. */
+export interface Received {
+  readonly path: string;
+  readonly status: number;
+  readonly body: string;
+}
+
 /** A hydrated page and everything a test reads from it. */
 export interface Hydrated {
+  /** Every response the client received during this hydration, in order. */
+  readonly received: ReadonlyArray<Received>;
+  /** Every entry of the client's message log, as JSON text. */
+  readonly logText: string;
+  /** What each `content` query result of the page was, as JSON text, each time the log recorded it. */
+  readonly contentResults: ReadonlyArray<string>;
   readonly problems: ReadonlyArray<Query.Problem.Any>;
   /** Frame 0 is the markup as served; each later one is the page after a change the client made. */
   readonly frames: ReadonlyArray<Frame>;
@@ -178,6 +191,19 @@ const frameOf = (container: Element): Frame => ({
   busy: Array.from(container.querySelectorAll("[aria-busy]"), (element) => element.getAttribute("aria-busy") ?? ""),
 });
 
+/**
+ * The `content` query results one log entry holds, as JSON text: the results an instance mounted or adopted with,
+ * and each later change. The article page's content query is named `content`.
+ */
+const contentResultsOf = (entry: MessageLog.Entry): ReadonlyArray<string> =>
+  entry._tag === "QueryChanged"
+    ? entry.name === "content"
+      ? [JSON.stringify(entry.result)]
+      : []
+    : entry._tag === "Mounted" || entry._tag === "Waiting"
+      ? Object.entries(entry.queries ?? {}).flatMap(([name, result]) => (name === "content" ? [JSON.stringify(result)] : []))
+      : [];
+
 const pause = Effect.sleep("100 millis");
 
 /** How many pauses a client may take to answer what it asked: a page of 200 rows is slow in a DOM. */
@@ -261,31 +287,43 @@ export const makeHarness = (options: AppOptions = {}) =>
         return { response, setCookies: Cookies.toSetCookieHeaders(cookies) };
       });
 
-    /** The `fetch` the client's `HttpClient` uses: it counts decisions calls and answers through `send`. */
+    /** Every response the client's `fetch` returned, in order: where it was asked, its status and its body. */
+    const received: Array<Received> = [];
+
+    /** What the server answers a request the client sent: it counts decisions calls and answers through `send`. */
+    const answerClient = (request: Request) =>
+      Effect.gen(function* () {
+        const body = yield* Effect.promise(() => request.clone().text());
+        if (new URL(request.url).pathname === DECISIONS_ROUTE_PATH) {
+          const call = decideCallOf(seen.length, body);
+          if (call !== undefined) seen.push(call);
+          const rows = call?.policies.length ?? 0;
+          if (failing) {
+            answeredRows += rows;
+            return new Response(null, { status: 500 });
+          }
+          inFlight++;
+          const answer = (yield* send(request)).response;
+          inFlight--;
+          answeredRows += rows;
+          return answer;
+        }
+        if (new URL(request.url).pathname.endsWith("/publish")) {
+          if (publishGate !== undefined) yield* Deferred.await(publishGate);
+          if (publishFault !== undefined) return new Response(null, { status: publishFault });
+        }
+        return (yield* send(request)).response;
+      });
+
+    /** The `fetch` the client's `HttpClient` uses: `answerClient`'s answer, recorded as the client received it. */
     const countedFetch: typeof globalThis.fetch = (input, init) =>
       Effect.runPromise(
         Effect.gen(function* () {
           const request = new Request(input, init);
-          const body = yield* Effect.promise(() => request.clone().text());
-          if (new URL(request.url).pathname === DECISIONS_ROUTE_PATH) {
-            const call = decideCallOf(seen.length, body);
-            if (call !== undefined) seen.push(call);
-            const rows = call?.policies.length ?? 0;
-            if (failing) {
-              answeredRows += rows;
-              return new Response(null, { status: 500 });
-            }
-            inFlight++;
-            const answer = (yield* send(request)).response;
-            inFlight--;
-            answeredRows += rows;
-            return answer;
-          }
-          if (new URL(request.url).pathname.endsWith("/publish")) {
-            if (publishGate !== undefined) yield* Deferred.await(publishGate);
-            if (publishFault !== undefined) return new Response(null, { status: publishFault });
-          }
-          return (yield* send(request)).response;
+          const response = yield* answerClient(request);
+          const body = yield* Effect.promise(() => response.clone().text());
+          received.push({ path: new URL(request.url).pathname, status: response.status, body });
+          return response;
         }),
       );
 
@@ -374,6 +412,7 @@ export const makeHarness = (options: AppOptions = {}) =>
         observer.observe(container, { childList: true, characterData: true, subtree: true, attributes: true });
         const since = seen.length;
         const answeredSince = answeredRows;
+        const receivedSince = received.length;
         const asked = () => log.entries().filter((entry) => entry._tag === "FetchStarted" && entry.query === "qadi/Decision").length;
         /**
          * Lets the client settle: it has asked what it was going to ask, every decisions call has been
@@ -422,6 +461,9 @@ export const makeHarness = (options: AppOptions = {}) =>
           observer.takeRecords();
           observer.disconnect();
           return {
+            received: received.slice(receivedSince),
+            logText: JSON.stringify(log.entries()),
+            contentResults: log.entries().flatMap(contentResultsOf),
             problems,
             frames: frames.slice(),
             calls: seen.slice(since),
