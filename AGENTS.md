@@ -407,6 +407,7 @@ justification someone had written down; nothing checked the count (CCR-QD-039).
 | `Effect.either` / `effect/Either` | `Effect.result` + `Result.isSuccess/isFailure` |
 | `switch (x._tag)` | `Match.tagsExhaustive` — see §5a |
 | `as`, `as any`, `!`, `any` | fix the type |
+| an export (a copy, a file, a generated test, an MCP answer) built from a `Question` or from a record no sink projected | `redactRecord(redaction, record)`: an export reads only projected records (ADR-QD-235) |
 
 Sync CPU-only calls still get wrapped: `yield* Effect.sync(() => …)`.
 
