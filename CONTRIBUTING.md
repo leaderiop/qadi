@@ -63,7 +63,8 @@ and these do not surface there:
   on native Windows needs one of those installed.
 - `examples/nextjs-newsroom`'s own `check` (step 15) and
   `examples/effect-ui-newsroom`'s (step 16) each run
-  `playwright install --with-deps chromium`. `--with-deps` installs the
+  `playwright install --with-deps chromium` (step 16's only on a Node that meets
+  `@effect/platform-node`'s `engines.node`, `>=22.19.0`; below it the run prints the skip). `--with-deps` installs the
   browser's OS-level dependencies only on Linux (and needs passwordless
   `sudo`, which `ubuntu-latest` has and a local machine may not) — on macOS
   or Windows it installs the browser binary and silently skips that step. A

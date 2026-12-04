@@ -130,7 +130,9 @@ look for it in every place a browser could receive it.
 
 Three layers, each claim tested where it can be observed deterministically. Titles
 are the claims; run `pnpm --filter @qadi/example-effect-ui test` for the first two
-and `test:e2e` for the third.
+and `test:e2e` for the third. The e2e server runs on `@effect/platform-node`, which needs
+Node `>=22.19.0`; `check` runs the browser suite through `scripts/e2e.mjs`, which skips it,
+saying so, on an older Node.
 
 1. **Server render**, node, no socket (`Catalog`, `Session`, `Headers`,
    `Concurrency`, `Enforcement`). The real app layer through
