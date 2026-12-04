@@ -123,6 +123,8 @@ export interface Hydrated {
 export interface Handle {
   /** The first element matching `selector` as the page has it now, or `null`. */
   readonly element: (selector: string) => Effect.Effect<Element | null>;
+  /** How many elements match `selector` as the page has them now. */
+  readonly count: (selector: string) => Effect.Effect<number>;
   /** Clicks the first element matching `selector`, then lets the client settle. */
   readonly click: (selector: string) => Effect.Effect<void>;
   /** Lets the client settle. */
@@ -499,6 +501,7 @@ export const makeHarness = (options: AppOptions = {}) =>
                 back: Effect.andThen(router.back, settle),
               },
               element: (selector) => Effect.sync(() => container.querySelector(selector)),
+              count: (selector) => Effect.sync(() => container.querySelectorAll(selector).length),
               click: (selector) =>
                 Effect.gen(function* () {
                   const element = container.querySelector(selector);

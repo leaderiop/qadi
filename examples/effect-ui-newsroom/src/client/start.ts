@@ -184,3 +184,6 @@ export const start = (container: Element, stateText: string) =>
           return EffectHtml.BrowserHost.mountEffect(App, Router.props(routes), container);
         });
   });
+
+/** The text of the page's `#state` element, or `""` when the page has none: the empty text is a refusal, so the app mounts fresh. */
+export const stateTextOf = (document: Document): string => document.getElementById("state")?.textContent ?? "";
