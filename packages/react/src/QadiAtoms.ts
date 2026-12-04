@@ -33,7 +33,7 @@ import { reporterFor, SIGNALS } from "./DeveloperSignals.ts";
 import type { GateRegistry } from "./GateWriter.ts";
 import { buildGateRegistry } from "./GateWriter.ts";
 import type { AskedQuestion } from "./QuestionBook.ts";
-import { makeQuestionBook } from "./QuestionBook.ts";
+import { isBookCapacity, makeQuestionBook } from "./QuestionBook.ts";
 import { type SeededQuestion, DECISIONS_KEY, makeSeededQuestion } from "./SeededQuestion.ts";
 import { makeSubjectAtom } from "./SubjectAtom.ts";
 import { makeSweepScheduler, sweepForkOf } from "./SweepScheduler.ts";
@@ -212,6 +212,11 @@ export const makeQadiAtoms = (
   layer: QadiLayer,
   options?: QadiAtomsOptions,
 ): QadiAtoms => {
+  const capacity = options?.maxTrackedQuestions ?? DEFAULT_MAX_TRACKED_QUESTIONS;
+  // Refused here, before anything is built, so the message names this option rather than the book's parameter.
+  if (!isBookCapacity(capacity)) {
+    throw new Error(`makeQadiAtoms: maxTrackedQuestions must be a positive integer, got ${capacity}`);
+  }
   const runtime = Atom.runtime(layer);
   // Kept alive and equal by structure, and it records every subject written to it and
   // every subject a build reads; a registry given two initial values for it records its
@@ -252,7 +257,7 @@ export const makeQadiAtoms = (
   // silently stop inline policies sharing.
   const book = makeQuestionBook<SeededQuestion>({
     signal: scheduler.request,
-    capacity: options?.maxTrackedQuestions ?? DEFAULT_MAX_TRACKED_QUESTIONS,
+    capacity,
     build: (question, live) =>
       makeSeededQuestion({
         policy: question.policy,

@@ -79,6 +79,15 @@ const settle = (
   );
 
 describe("makeQadiAtoms", () => {
+  it("refuses a maxTrackedQuestions that is not a positive integer, naming the option", () => {
+    for (const maxTrackedQuestions of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() => makeQadiAtoms(baseLayer, { maxTrackedQuestions })).toThrow(
+        `makeQadiAtoms: maxTrackedQuestions must be a positive integer, got ${maxTrackedQuestions}`,
+      );
+    }
+    expect(() => makeQadiAtoms(baseLayer, { maxTrackedQuestions: 1 })).not.toThrow();
+  });
+
   it("stays Initial until a subject is known", () => {
     const atoms = makeQadiAtoms(baseLayer);
     const registry = makeRegistry();
