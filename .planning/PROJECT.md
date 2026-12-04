@@ -1,4 +1,4 @@
-# Qadi — Architecture Waves (last shipped: v1.15 Effect UI Binding; next: planning)
+# Qadi — Architecture Waves (current: v1.16 Devtools Enhancement; last shipped: v1.15 Effect UI Binding)
 
 ## What This Is
 
@@ -13,6 +13,40 @@ module was a shallow pass-through.
 
 The review is at https://claude.ai/artifact/LH5dLGadz28NyzmZez9jcX, with a local copy at
 `/tmp/claude-1002/-home-yopu-Project-Perso-qadi/588341bb-9f42-4e6e-b1a3-ed991ed47acf/scratchpad/qadi-architecture-review.html`.
+
+## Current Milestone: v1.16 Devtools Enhancement
+
+**Goal:** Qadi's devtools go from "seven screens that work once you have wired fifteen things correctly" to a tool a
+team adopts in two lines, trusts in production-like environments, uses from any host (React, Effect UI, a plain page,
+a terminal, an agent), and that answers the questions policy authors ask: why not, who can, what changes if I ship
+this draft, and what is not tested.
+
+**Target features (one milestone, nine phases from 120; owner, 2026-12-04):**
+- Data plane: decision/trace/span ids and the policy's `name#hash` ref on every record, port calls correlated by parent
+  span, redaction declared once on the log and applied before any sink, re-authorized streams by default, a dropped
+  count, `qadi.reason` kept off span events (leak confirmed at `Debug`), a fetch-based SSE source with headers and
+  typed refusals, CORS on `devtoolsRoutes`, diagnostics served on the devtools route
+- Model: incremental pairing, per-frame batching, bulk backlog insert, bounded stores, benchmarks; a public dock model;
+  the gate registry contract in `@qadi/core` (both bindings implement it, keyed by `PolicyRef`); Effect UI gates and
+  hydration counters; bounded `questionsIntervalMillis`
+- The dock island: `mountDevtools` in a shadow root, rendered with Effect UI (decided by a spike with fixed criteria;
+  fallback a React island); collapsible, resizable shell, `tablist`, virtualized `grid` log, light and dark, live
+  regions, self-explaining states from the `Wiring` report, the lens finished; thin React and Effect UI wrappers
+- Presets and production: `devtoolsServer`, `QadiDevtools`/`mountDevtools`, on-demand loading behind the devtools
+  permission, the examples gate dock and `instrument` by build mode, a frozen surface
+- Explaining: why-not paths, per-decision trace (port-call waterfall, timing and cache badges, sequence view),
+  timeline diff
+- Policy work: pinned checks, export as an `@effect/vitest` test with `scriptedPort` fixtures, semantic policy diff
+  flagging new access, impact replay of a draft, coverage overlay
+- Exploring: permissions matrix, who can (`decideSubjects`), view as (development only), forced states and port faults
+- Beyond the browser: `@qadi/cli` (ADR-QD-049's second shell: `tail`, `explain`, `devtools <url>`, `mcp <url>`) hosting
+  a read-only MCP server with redaction enforced; Effect DevTools and `MessageLog` joins by trace id
+- Verification: Playwright journeys per tab with keyboard paths, axe, a large-feed benchmark, a UI review, website docs
+
+**Source:** the brief (consumed; its re-check of 2026-12-04 is folded in here) and the report,
+`.planning/devtools-enhancement/index.html` (11 problems, 17 features, 9 phases, the interactive UI example phase 3's
+UI spec starts from). Owner approved on 2026-12-04: the Effect UI renderer spike, `@qadi/cli` hosting MCP, the gate
+registry contract moving to core, view-as limited to development, one milestone. Research chosen by the owner.
 
 ## Previous Milestone: v1.15 Effect UI Binding (completed 2026-12-04; branch `effect-ui`; not merged, not released)
 
@@ -731,7 +765,7 @@ logged, counted or spanned.
 
 ### Active
 
-None. Next: the devtools enhancement milestone (`.planning/MILESTONE-CONTEXT.devtools.md`, recommendations pending the owner's approval); `/gsd-new-milestone` defines its requirements.
+v1.16 Devtools Enhancement: requirements in `.planning/REQUIREMENTS.md` (defined by `/gsd-new-milestone`, 2026-12-04).
 
 ### Out of Scope
 
@@ -1105,4 +1139,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-04 after v1.15 milestone*
+*Last updated: 2026-12-04 after starting milestone v1.16*
