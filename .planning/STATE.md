@@ -5,16 +5,16 @@ milestone_name: Effect UI Binding
 current_phase: "119.1"
 current_phase_name: "Address tech debt: v1.15 review items (INSERTED)"
 status: executing
-stopped_at: Completed 119.1-06-PLAN.md
-last_updated: "2026-12-04T03:53:15.895Z"
+stopped_at: Completed 119.1-07-PLAN.md
+last_updated: "2026-12-04T03:56:47.846Z"
 last_activity: 2026-12-04
 last_activity_desc: Phase QD-119.1 execution started
-state_head: 2d50861182c2e17ded66d73f067e56a6652feb08
+state_head: 13905b6aca5952437e4ad9d8de567f327045c6cb
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 55
-  completed_plans: 46
+  completed_plans: 47
   percent: 83
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: QD-119.1 (Address tech debt: v1.15 review items (INSERTED)) — EXECUTING
-Plan: 3 of 11
+Plan: 4 of 11
 Status: Executing Phase QD-119.1
 Last activity: 2026-12-04 — Phase QD-119.1 execution started
 
@@ -1042,6 +1042,7 @@ Progress: [████████████████████] 35/35 p
 | Phase QD-119 P09 | 2h | 3 tasks | 7 files |
 | Phase 119.1 P01 | 12 min | 2 tasks | 10 files |
 | Phase QD-119.1 P06 | 12 min | 2 tasks | 2 files |
+| Phase QD-119.1 P07 | 8 min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -1896,6 +1897,7 @@ Progress: [████████████████████] 35/35 p
 - [Phase QD-119]: 119-08: CCR-QD-514 reserved once for the Effect UI example's step 16; plan 09 extends its row. Present-tense step references renumbered by one; history left as written.
 - [Phase QD-119]: Plan 09 did not reserve an id: the CCR row of plan 08 (CCR-QD-514) grew in place; the core-imports search found no moved name imported from @qadi/react under examples/; the full gate is green after two e2e specs waited for the page's own re-ask.
 - [Phase 119.1]: thrownName stays a separate core export from thrownMessage: it returns an Error's name or typeof and never a message (ADR-QD-182, CCR-QD-515)
+- [Phase QD-119.1]: 119.1-07: isOwnPath keeps the exact U+0000-U+001F, U+007F and backslash classes with a scoped no-control-regex disable; insideRender test keeps all 50 pairs
 
 ### Pending Todos
 
@@ -2016,8 +2018,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-04T03:53:15.230Z
-Stopped at: Completed 119.1-06-PLAN.md
+Last session: 2026-12-04T03:56:47.539Z
+Stopped at: Completed 119.1-07-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
