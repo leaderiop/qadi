@@ -187,7 +187,15 @@ describe("two subjects rendered at the same instant", () => {
           const [own, other] = side === "editor" ? [gate.editorIn, gate.reporterIn] : [gate.reporterIn, gate.editorIn];
           return Effect.sync(() => events.push(`in ${held} ${side}`)).pipe(
             Effect.andThen(Deferred.succeed(own, undefined)),
-            Effect.andThen(Deferred.await(other)),
+            Effect.andThen(
+              // A render whose partner never reaches its fetch fails here, naming the pair, not at the test timeout.
+              Deferred.await(other).pipe(
+                Effect.timeoutOrElse({
+                  duration: "5 seconds",
+                  orElse: () => Effect.die(new Error(`pair ${held}: the other render never reached its content fetch`)),
+                }),
+              ),
+            ),
             Effect.andThen(Effect.sync(() => events.push(`out ${held} ${side}`))),
           );
         },

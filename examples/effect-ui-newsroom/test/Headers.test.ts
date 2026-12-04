@@ -93,7 +93,9 @@ describe("the cache headers of every HTML answer", () => {
       for (const path of ["/%09/evil.com/", "/%0a/evil.com/", "/%0d/evil.com/", "/%00/evil.com/", "/%5Cevil.com/"]) {
         const answer = yield* harness.serve(path);
         const location = answer.headers.get("location");
-        assert.isTrue(location === null || isOwnPath(location), `${path} -> ${location}`);
+        // The trailing-slash redirect still happens, so the test reads a real `Location`, not an absent one.
+        assert.strictEqual(answer.status, 301, path);
+        assert.isTrue(location !== null && isOwnPath(location), `${path} -> ${location}`);
         assertPrivate(answer.headers, path);
       }
     }),
