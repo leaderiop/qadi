@@ -119,17 +119,26 @@ class Entry<H> {
 }
 
 /**
+ * Whether `capacity` can bound a book: a positive integer.
+ *
+ * A negative one makes the sweep's bound unsatisfiable and a `NaN` one always
+ * false, silently turning "bounded" into unbounded. `makeQadiAtoms` reads it to
+ * refuse its own option under that option's name, before it builds anything.
+ */
+export const isBookCapacity = (capacity: number): boolean => Number.isInteger(capacity) && capacity >= 1;
+
+/**
  * Builds an empty book.
  *
- * Throws on a capacity that is not a positive integer: a negative one makes the
- * sweep's bound unsatisfiable and a `NaN` one always false, silently turning
- * "bounded" into unbounded. Checked once here, as `decisionCacheLayer` checks
- * its own, rather than left to fail the first time a sweep runs.
+ * Throws on a capacity {@link isBookCapacity} refuses, naming this function and
+ * its own parameter: the book is generic and does not know which caller's option
+ * the number came from. Checked once here, as `decisionCacheLayer` checks its own,
+ * rather than left to fail the first time a sweep runs.
  */
 export const makeQuestionBook = <H>(options: BookOptions<H>): QuestionBook<H> => {
   const { capacity, build, signal } = options;
-  if (!(Number.isInteger(capacity) && capacity >= 1)) {
-    throw new Error(`makeQadiAtoms: maxTrackedQuestions must be a positive integer, got ${capacity}`);
+  if (!isBookCapacity(capacity)) {
+    throw new Error(`makeQuestionBook: capacity must be a positive integer, got ${capacity}`);
   }
 
   const entries = MutableHashMap.empty<Key, Entry<H>>();

@@ -232,7 +232,9 @@ describe("makeQuestionBook", () => {
   it("rejects a capacity that is not a positive integer", () => {
     const build = () => ({ n: 0, live: () => () => undefined });
     for (const capacity of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
-      expect(() => makeQuestionBook<Handle>({ capacity, build })).toThrow(/maxTrackedQuestions/);
+      expect(() => makeQuestionBook<Handle>({ capacity, build })).toThrow(
+        `makeQuestionBook: capacity must be a positive integer, got ${capacity}`,
+      );
     }
     expect(() => makeQuestionBook<Handle>({ capacity: 1, build })).not.toThrow();
   });
