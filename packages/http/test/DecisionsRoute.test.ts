@@ -743,7 +743,7 @@ describe("the decisions route reads only a body declared JSON", () => {
   it.effect("reads application/json whatever its letter case and parameters", () =>
     Effect.gen(function* () {
       const body = bodyFor(yield* keyOf(alice));
-      for (const type of ["application/json; charset=utf-8", "Application/JSON", " application/json "]) {
+      for (const type of ["application/json; charset=utf-8", "Application/JSON", "application/json ; charset=utf-8"]) {
         yield* serve(decisionsRoute(catalog), subjects, countingStore(), (handler) =>
           Effect.gen(function* () {
             const response = yield* sendTyped(handler, body, type);
