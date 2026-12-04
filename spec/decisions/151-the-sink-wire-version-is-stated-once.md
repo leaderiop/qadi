@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-151                                   |
-> | Revision       | 1.0                                            |
+> | Revision       | 1.1                                            |
 > | Effective Date | 2026-11-14                                     |
-> | Status         | Accepted — amends ADR-QD-096                   |
+> | Status         | Accepted — amends ADR-QD-096; amended 2026-12-04 (ADR-QD-234) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.0 (2026-11-14): Initial (ARCH-85, CCR-QD-429) |
+> | Change History | 1.1 (2026-12-04): amendment: WIRE_VERSION is 4, WIRE_VERSIONS is [2, 3, 4], still stated once (ADR-QD-234, CCR-QD-528)<br>1.0 (2026-11-14): Initial (ARCH-85, CCR-QD-429) |
 
 ---
 
@@ -92,3 +92,7 @@ CCR-QD-429.)
 [INV-QD-096](../invariants.md#inv-qd-096-whatever-the-record-codec-emits-it-accepts),
 [INV-QD-098](../invariants.md#inv-qd-098-a-decoded-decision-record-has-exactly-the-outcome-its-sender-sent),
 [BEH-QD-199](../behaviors/25-inspection.md).
+
+## Amendment (2026-12-04, ADR-QD-234, CCR-QD-528)
+
+`WIRE_VERSION` is `4` and `WIRE_VERSIONS` is `[2, 3, 4]`: the one write version is still stated once, in `SinkWire.ts`, and the read set still derives beside it. The guards this decision names move with it (the `SinkWire.tst.ts` pins, the byte goldens and the refusal rows' `supported`), and the version-2 and version-3 goldens stay as read fixtures. See [ADR-QD-234](./234-a-record-names-its-span-and-policy-and-the-wire-moves-to-version-4.md). The original text above stands as written.

@@ -762,3 +762,7 @@ entries:
     file: "233-the-policy-codec-round-trip-draws-from-the-schema.md"
     title: "The Policy codec's round-trip property draws its policies from the schema"
     status: "Accepted"
+  - id: "ADR-QD-234"
+    file: "234-a-record-names-its-span-and-policy-and-the-wire-moves-to-version-4.md"
+    title: "A record names its span and its policy, and the wire moves to version 4"
+    status: "Accepted — amends ADR-QD-096, ADR-QD-151"
