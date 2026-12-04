@@ -7,9 +7,13 @@
  * layer are built, but before its render starts, until the reporter's whole response for that pair
  * has come back, and only then released. So for every pair the two requests overlap in time by
  * construction, the editor's scope live while the reporter's render runs to the end, and fifty such
- * pairs run at once in one process, through the app's own web handler. The hold is not inside a
- * render: two renders suspended at once is not forced, only the overlap of one request's scope with
- * another's whole render, and across pairs a released editor render with another pair's reporter.
+ * pairs run at once in one process, through the app's own web handler. That hold is not inside a
+ * render, so that test forces only the overlap of one request's scope with another's whole render,
+ * and across pairs a released editor render with another pair's reporter.
+ *
+ * The second test forces two renders suspended mid-render at once: each render of a pair is held
+ * inside `insideRender`, in the article content fetch, until both renders of the pair have arrived
+ * there, so neither can answer before the other is also suspended inside its own render.
  *
  * Each page is checked from outside: its status and headers, the key its cookie carries (computed
  * here, not read back from the app), what `readPageState` says of its state, which subject key every
@@ -67,6 +71,26 @@ const verdictsOf = (served: Served): ReadonlyArray<string> =>
 /** Everything a page could leak through: its document, its state, its headers and its cookies. */
 const everythingOf = (served: Served): string =>
   [served.document, served.stateText, JSON.stringify(Array.from(served.headers.entries())), served.setCookies.join("\n")].join("\n");
+
+/** What a page the new test fetched must show, from outside: its own subject's state and text, and none of the other's. */
+const assertOwnPage = Effect.fn("assertOwnPage")(function* (
+  served: Served,
+  own: string,
+  label: string,
+  absent: ReadonlyArray<string>,
+  present: ReadonlyArray<string>,
+) {
+  assert.strictEqual(served.status, 200, label);
+  assert.strictEqual(cookieValue(served, "qadi_subject"), own, label);
+  const reading = yield* readPageState(served.stateText);
+  assert.strictEqual(reading._tag, "Adopt", label);
+  const keyed = stateEntries(served).filter((entry) => entry.subject !== undefined);
+  assert.isAbove(keyed.length, 0, label);
+  assert.isTrue(keyed.every((entry) => entry.subject === own), `${label}: every entry names its own subject`);
+  const everything = everythingOf(served);
+  for (const leaked of absent) assert.notInclude(everything, leaked, `${label}: ${leaked}`);
+  for (const text of present) assert.include(served.html, text, `${label}: ${text}`);
+});
 
 describe("two subjects rendered at the same instant", () => {
   it.effect("50 interleaved renders for two subjects each hold only their own subject's decisions", () =>
@@ -142,6 +166,73 @@ describe("two subjects rendered at the same instant", () => {
         assert.include(editor.html, "Needs sign-off", `editor ${index}`);
         assert.include(editor.html, "Omar — Editor", `editor ${index}`);
         assert.include(reporter.html, "Nadia — Reporter", `reporter ${index}`);
+      }
+    }),
+  );
+
+  it.effect("two renders suspended at once in their content fetch each hold only their own subject's decisions", () =>
+    Effect.gen(function* () {
+      const gates = yield* Effect.forEach(Array.from({ length: PAIRS }, (_, index) => index), () =>
+        Effect.all({ editorIn: Deferred.make<void>(), reporterIn: Deferred.make<void>() }),
+      );
+      const editorId = userOf("editor").subject.id;
+      // What the fetches did, in order: `in` when a render reaches its fetch, `out` when it is let go.
+      const events: Array<string> = [];
+      const harness = yield* makeHarness({
+        insideRender: (page) => {
+          const held = page.headers[HOLD];
+          const gate = held === undefined ? undefined : gates[Number(held)];
+          if (gate === undefined) return Effect.void;
+          const side = page.subject.id === editorId ? "editor" : "reporter";
+          const [own, other] = side === "editor" ? [gate.editorIn, gate.reporterIn] : [gate.reporterIn, gate.editorIn];
+          return Effect.sync(() => events.push(`in ${held} ${side}`)).pipe(
+            Effect.andThen(Deferred.succeed(own, undefined)),
+            Effect.andThen(Deferred.await(other)),
+            Effect.andThen(Effect.sync(() => events.push(`out ${held} ${side}`))),
+          );
+        },
+      });
+
+      const editorKey = yield* harness.keyOf(userOf("editor").subject);
+      const reporterKey = yield* harness.keyOf(userOf("reporter").subject);
+
+      const pairs = yield* Effect.forEach(
+        Array.from({ length: PAIRS }, (_, index) => index),
+        (index) =>
+          Effect.all(
+            {
+              editor: harness.serveAs(ARTICLE, "editor", { [HOLD]: String(index) }),
+              reporter: harness.serveAs(ARTICLE, "reporter", { [HOLD]: String(index) }),
+            },
+            { concurrency: "unbounded" },
+          ).pipe(Effect.map((served) => ({ index, ...served }))),
+        { concurrency: "unbounded" },
+      );
+
+      assert.strictEqual(pairs.length, PAIRS);
+      // Both renders of every pair reached their fetch before either was let go: two renders were suspended mid-render at once.
+      for (const { index } of pairs) {
+        const first = (kind: string, side: string) => events.indexOf(`${kind} ${index} ${side}`);
+        const arrived = Math.max(first("in", "editor"), first("in", "reporter"));
+        const released = Math.min(first("out", "editor"), first("out", "reporter"));
+        assert.isAtLeast(Math.min(first("in", "editor"), first("in", "reporter")), 0, `pair ${index} arrived`);
+        assert.isAtLeast(released, 0, `pair ${index} released`);
+        assert.isBelow(arrived, released, `pair ${index}`);
+      }
+
+      for (const { index, editor, reporter } of pairs) {
+        yield* assertOwnPage(editor, editorKey, `editor ${index}`, [reporterKey, "nadia", "Nadia", "Nadia — Reporter"], [
+          "Publish article",
+          "Needs sign-off",
+          "Omar — Editor",
+        ]);
+        yield* assertOwnPage(
+          reporter,
+          reporterKey,
+          `reporter ${index}`,
+          [editorKey, "omar", "Omar", "Omar — Editor", "Publish article", "Needs sign-off"],
+          ["Nadia — Reporter"],
+        );
       }
     }),
   );
