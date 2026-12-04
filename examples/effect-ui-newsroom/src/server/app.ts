@@ -32,6 +32,8 @@ import { ArticleStoreLive } from "./store.ts";
 export interface AppOptions {
   /** Runs before each page render; a test holds a render here to interleave requests. Nothing else reads it. */
   readonly beforeRender?: PageOptions["beforeRender"];
+  /** Runs inside each page render, in the article content fetch; a test holds renders there to suspend two at once. Nothing else reads it. */
+  readonly insideRender?: PageOptions["insideRender"];
   /**
    * The path of the browser bundle's entry (`/assets/main-<hash>.js`), which every page loads as a module.
    * Tests pass none, so a served page is the markup and its state only; the Node entry reads it from the
@@ -74,7 +76,12 @@ export const appLayer = (options: AppOptions = {}) =>
     Effect.map(makeKey, (key) => {
       const sessions = sessionHandlers(key);
       return Layer.mergeAll(
-        HttpRouter.add("GET", "*", pageRoute({ key, beforeRender: options.beforeRender, assetEntry: options.assetEntry })),
+        HttpRouter.add("GET", "*", pageRoute({
+            key,
+            beforeRender: options.beforeRender,
+            insideRender: options.insideRender,
+            assetEntry: options.assetEntry,
+          })),
         HttpRouter.add("GET", "/session", (request) => withPrivateHeaders(sessions.read(request))),
         HttpRouter.add("POST", "/session", withPrivateHeaders(sessions.signIn)),
         HttpRouter.add("POST", "/session/sign-out", withPrivateHeaders(sessions.signOut)),

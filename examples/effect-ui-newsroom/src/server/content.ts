@@ -55,15 +55,18 @@ const answerFor = (store: ArticleStoreShape, services: Context.Context<StandingE
  * standing evaluation services the app provides, which hold no port and no request state), the publish
  * and session commands that are never run during a render (commands are issued by user events, and a render
  * has none, so each interrupts if it is) and the announcer.
+ *
+ * `beforeContent` is the test hold point: the content fetcher runs it, inside the render, before it
+ * answers. The default does nothing.
  */
-export const articleServices = (subject: AuthSubject) =>
+export const articleServices = (subject: AuthSubject, beforeContent: Effect.Effect<void> = Effect.void) =>
   Layer.mergeAll(
     ArticleContent.toLayer(
       Effect.gen(function* () {
         const store = yield* ArticleStore;
         // The app's own standing services, taken from where the app provides them: a render asks for its content while it holds a 500 ms budget, and building them per fetch or per request spends it.
         const services = yield* Effect.context<StandingEvaluationServices>();
-        return ({ id }) => answerFor(store, services, id, subject);
+        return ({ id }) => Effect.andThen(beforeContent, answerFor(store, services, id, subject));
       }),
     ),
     PublishArticle.toLayer(() => Effect.interrupt),

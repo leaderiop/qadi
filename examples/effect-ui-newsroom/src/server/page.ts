@@ -60,6 +60,11 @@ export interface PageOptions {
   readonly key: Mac.Key;
   /** Runs after the subject is known, once the request's registry and decision layer are built, and before the render starts; for a test that must hold a request there. */
   readonly beforeRender?: ((page: PageRequest) => Effect.Effect<void>) | undefined;
+  /**
+   * A test hook run inside the render, in the article content fetch, before it answers; a test holds a
+   * render there to have two renders suspended mid-render at once. Absent, nothing waits.
+   */
+  readonly insideRender?: ((page: PageRequest) => Effect.Effect<void>) | undefined;
   /** The path of the browser bundle's entry, loaded as a module after the state; none means a page without a script. */
   readonly assetEntry?: string | undefined;
 }
@@ -76,11 +81,12 @@ const environment = (
   url: string,
   persona: Persona | undefined,
   subject: AuthSubject,
+  insideRender: Effect.Effect<void>,
 ) =>
   Layer.mergeAll(
     decisionLayer(catalog, { role: "server", evaluate: localEvaluation(EvaluationServicesNone) }),
     Viewer.toLayer(() => Effect.succeed(persona ?? null)),
-    articleServices(subject),
+    articleServices(subject, insideRender),
   ).pipe(
     Layer.provideMerge(AtomRegistry.layerOptions({ initialValues: [subjectInitialValue(state)] })),
     Layer.provideMerge(Router.static({ routes, url })),
@@ -122,13 +128,19 @@ export const pageHandler = (options: PageOptions) =>
     const missing = route._tag === "Article" && (yield* store.find(route.params.id)) === undefined;
     const key = yield* subjectKeyOf(subject, options.key);
     const wire = yield* Effect.fromResult(encodeAuthSubject(subject));
-    const hold = options.beforeRender === undefined
-      ? Effect.void
-      : options.beforeRender({ subject, url: request.url, headers: request.headers });
+    const asked: PageRequest = { subject, url: request.url, headers: request.headers };
+    const hold = options.beforeRender === undefined ? Effect.void : options.beforeRender(asked);
+    const insideRender = options.insideRender === undefined ? Effect.void : options.insideRender(asked);
     // The hold runs inside the request's scope, so a held request already owns its registry and decision layer.
     const rendered = yield* Effect.andThen(hold, EffectHtml.HtmlServer.renderToHtml(App, Router.props(routes))).pipe(
       Effect.provide(
-        environment({ key, subject: Option.some(Redacted.make(wire)) }, request.url, personaOf(request.cookies), subject),
+        environment(
+          { key, subject: Option.some(Redacted.make(wire)) },
+          request.url,
+          personaOf(request.cookies),
+          subject,
+          insideRender,
+        ),
       ),
       Effect.scoped,
     );
