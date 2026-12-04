@@ -9,7 +9,8 @@
  * query reports as `ArticleUnavailable`, so a render never turns an outage into a refusal.
  */
 import { CurrentSubject, EvaluationServicesNone, enforceProjectedLoaded } from "@qadi/core";
-import type { AuthSubject, Resource } from "@qadi/core";
+import type { AuthSubject, Resource, StandingEvaluationServices } from "@qadi/core";
+import type * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -31,13 +32,13 @@ export const readFields = (resource: Resource) =>
   );
 
 /** What `subject` may read of the article with this id: `Readable`, `Withheld`, or a failure if there is no such article. */
-const answerFor = (store: ArticleStoreShape, id: string, subject: AuthSubject) =>
+const answerFor = (store: ArticleStoreShape, services: Context.Context<StandingEvaluationServices>, id: string, subject: AuthSubject) =>
   Effect.flatMap(store.find(id), (article) =>
     article === undefined
       ? Effect.fail(new ArticleUnavailable())
       : readFields({ ...article }).pipe(
           Effect.provideService(CurrentSubject, subject),
-          Effect.provide(EvaluationServicesNone),
+          Effect.provide(services),
           Effect.flatMap(
             Option.match({
               onNone: () => Effect.fail(new ArticleUnavailable()),
@@ -59,7 +60,9 @@ export const articleServices = (subject: AuthSubject) =>
     ArticleContent.toLayer(
       Effect.gen(function* () {
         const store = yield* ArticleStore;
-        return ({ id }) => answerFor(store, id, subject);
+        // Built once for the request, not once per fetch: a render asks for its content while it holds a 500 ms budget.
+        const services = yield* Layer.build(EvaluationServicesNone);
+        return ({ id }) => answerFor(store, services, id, subject);
       }),
     ),
     PublishArticle.toLayer(() => Effect.interrupt),
