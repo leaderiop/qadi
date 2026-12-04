@@ -102,7 +102,10 @@ export const pageHandler = (options: PageOptions) =>
     if (Option.isNone(resolved)) return Response.text("Not found", { status: 404 });
     const { invalid, notFound, redirected, route } = resolved.value;
     if (redirected || invalid.length > 0) {
-      return Response.redirect(routes.print(route), { status: invalid.length > 0 ? 302 : 301 });
+      const target = routes.print(route);
+      // `//host` and `/\host` are read by a browser as another origin: only a path that starts with one "/" is ours.
+      if (!/^\/(?![/\\])/.test(target)) return Response.text("Not found", { status: 404 });
+      return Response.redirect(target, { status: invalid.length > 0 ? 302 : 301 });
     }
     const subject = subjectOf(request.cookies);
     // An article nobody holds is a 404 like any other address with nothing at it; the page still renders its own copy.

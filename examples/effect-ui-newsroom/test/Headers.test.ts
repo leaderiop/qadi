@@ -47,6 +47,20 @@ describe("the cache headers of every HTML answer", () => {
     }),
   );
 
+  it.effect("a trailing-slash redirect never names another origin: //host, /\\host and /%2Fhost are not redirected", () =>
+    Effect.gen(function* () {
+      const harness = yield* makeHarness();
+
+      for (const path of ["//evil.com/", "/\\evil.com/", "/%2Fevil.com/"]) {
+        const answer = yield* harness.serve(path);
+        const location = answer.headers.get("location");
+        assert.notInclude([301, 302], answer.status, path);
+        assert.isTrue(location === null || /^\/(?![/\\])/.test(location), `${path} -> ${location}`);
+        assertPrivate(answer.headers, path);
+      }
+    }),
+  );
+
   it.effect("the 404 page is the app's catch-all, with a link back to the desk", () =>
     Effect.gen(function* () {
       const harness = yield* makeHarness();
