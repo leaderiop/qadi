@@ -758,3 +758,7 @@ entries:
     file: "232-an-interrupted-audit-record-is-reported-as-the-call-it-stopped.md"
     title: "An interrupted audit record is reported as the store call it stopped"
     status: "Accepted — amends ADR-QD-161; keeps ADR-QD-219 and ADR-QD-223"
+  - id: "ADR-QD-233"
+    file: "233-the-policy-codec-round-trip-draws-from-the-schema.md"
+    title: "The Policy codec's round-trip property draws its policies from the schema"
+    status: "Accepted"
