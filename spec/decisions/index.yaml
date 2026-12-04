@@ -754,3 +754,7 @@ entries:
     file: "231-an-effect-ui-decision-is-keyed-by-a-policy-reference.md"
     title: "An Effect UI decision is keyed by a policy reference, not a policy tree"
     status: "Accepted — amends ADR-QD-014"
+  - id: "ADR-QD-232"
+    file: "232-an-interrupted-audit-record-is-reported-as-the-call-it-stopped.md"
+    title: "An interrupted audit record is reported as the store call it stopped"
+    status: "Accepted — amends ADR-QD-161; keeps ADR-QD-219 and ADR-QD-223"

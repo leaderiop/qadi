@@ -246,15 +246,21 @@ class OwnedGateRegistry implements GateRegistry {
  *
  * **It keeps the {@link GateWriter} contract: nothing it writes throws.** Each of
  * `register`, `update` and `unregister` is a synchronous `Map` and `Set` write,
- * `changed` isolates every listener, and the collision reporter it is handed never
- * throws: the default only prints a line, and a supplied one is contained by
- * `reporterFor`.
+ * `changed` isolates every listener and reports the first throw once, and neither
+ * reporter it is handed throws: the default only prints a line, and a supplied one
+ * is contained by `reporterFor`.
  */
-export const buildGateRegistry = (report: ((id: string) => void) | undefined): GateRegistry => {
+export const buildGateRegistry = (
+  report: ((id: string) => void) | undefined,
+  reportListenerThrew: ((error: unknown) => void) | undefined,
+): GateRegistry => {
   const entries = new Map<string, GateInstance>();
   const listeners = new Set<() => void>();
   const reported = new Set<string>();
   let collisions = 0;
+  // Once per registry: a broken listener throws on every change, and a line per change
+  // would bury what it says.
+  let listenerThrowReported = false;
 
   // The cached array `useSyncExternalStore` compares by reference: rebuilt on
   // the first read after a change and not before, or React re-renders forever.
@@ -266,14 +272,17 @@ export const buildGateRegistry = (report: ((id: string) => void) | undefined): G
     snapshot = undefined;
     // Isolated per listener: a subscriber's own bug must not stop the rest of
     // the fan-out from being notified, and must not propagate into the guard
-    // effect that triggered it. Swallowed rather than logged: this module has no
-    // reporter of its own, and a bare `console.*` call here would be a second,
-    // undeclared confinement point alongside `DeveloperSignals.ts`'s.
+    // effect that triggered it, where it would reach the host's error boundary
+    // from a devtools listener. Reported, not rethrown: the one exception to
+    // ADR-QD-177's rethrow, through `DeveloperSignals.ts`'s `GateListenerThrew`.
     for (const listener of listeners) {
       try {
         listener();
-      } catch {
-        // Intentionally ignored — see above.
+      } catch (error) {
+        if (!listenerThrowReported) {
+          listenerThrowReported = true;
+          reportListenerThrew?.(error);
+        }
       }
     }
   };
@@ -440,7 +449,7 @@ export const reconcile = (
 // The public constructor
 // ---------------------------------------------------------------------------
 
-/** What {@link makeGateRegistry} takes: how a colliding id is reported. */
+/** What {@link makeGateRegistry} takes: how a colliding id, and a listener that throws, are reported. */
 export interface GateRegistryOptions {
   /**
    * Told once per id when two live registrations minted the same one.
@@ -450,6 +459,14 @@ export interface GateRegistryOptions {
    * callback replaces the warning outright and runs in production too.
    */
   readonly onIdCollision?: (id: string) => void;
+  /**
+   * Told once per registry, with what a listener threw, the first time one throws.
+   *
+   * Every other listener is still told and the write stands: the registry never
+   * throws into the guard that wrote to it (ADR-QD-177's one exception). Defaults to a
+   * development-mode warning; a supplied callback replaces it and runs in production too.
+   */
+  readonly onListenerThrew?: (error: unknown) => void;
 }
 
 /**
@@ -468,4 +485,5 @@ export const makeGateRegistry = (options?: GateRegistryOptions): GateRegistry =>
   buildGateRegistry(
     // Resolved once per registry, when it is built, so its default is decided then.
     reporterFor(SIGNALS.GateIdCollision, "makeGateRegistry", options?.onIdCollision),
+    reporterFor(SIGNALS.GateListenerThrew, "makeGateRegistry", options?.onListenerThrew),
   );

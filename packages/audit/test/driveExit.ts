@@ -80,6 +80,7 @@ const readCounts = Effect.gen(function* () {
       written: yield* count(WRITES_COUNTERS.written),
       write_failed: yield* count(WRITES_COUNTERS.write_failed),
       skipped_open: yield* count(WRITES_COUNTERS.skipped_open),
+      interrupted: yield* count(WRITES_COUNTERS.interrupted),
     } satisfies LabelCounts<WritesLabel>,
     staging: {
       staged: yield* count(STAGING_COUNTERS.staged),
@@ -89,6 +90,8 @@ const readCounts = Effect.gen(function* () {
       commit_failed: yield* count(STAGING_COUNTERS.commit_failed),
       stage_shed: yield* count(STAGING_COUNTERS.stage_shed),
       commit_shed: yield* count(STAGING_COUNTERS.commit_shed),
+      stage_interrupted: yield* count(STAGING_COUNTERS.stage_interrupted),
+      commit_interrupted: yield* count(STAGING_COUNTERS.commit_interrupted),
     } satisfies LabelCounts<StagingLabel>,
     lost: {
       "write_failed/not_wired": yield* count(LOST_COUNTERS.write_failed.not_wired),
@@ -211,6 +214,7 @@ export const driveExit = (spec: ExitSpec): Effect.Effect<ExitObservation, Invali
             written: writes("written"),
             write_failed: writes("write_failed"),
             skipped_open: writes("skipped_open"),
+            interrupted: writes("interrupted"),
           },
           staging: {
             staged: stagingOf("staged"),
@@ -220,6 +224,8 @@ export const driveExit = (spec: ExitSpec): Effect.Effect<ExitObservation, Invali
             commit_failed: stagingOf("commit_failed"),
             stage_shed: stagingOf("stage_shed"),
             commit_shed: stagingOf("commit_shed"),
+            stage_interrupted: stagingOf("stage_interrupted"),
+            commit_interrupted: stagingOf("commit_interrupted"),
           },
           lost: lostTotal(after) - lostTotal(before),
           lostLabels: lostLabelsMoved(before, after),

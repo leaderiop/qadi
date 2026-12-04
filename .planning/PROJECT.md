@@ -790,8 +790,8 @@ None. Next: the devtools enhancement milestone (`.planning/MILESTONE-CONTEXT.dev
 ### Known Issues (carried forward from v1.15)
 
 - The v1.15 audit (`.planning/milestones/v1.15-MILESTONE-AUDIT.md`) is `tech_debt`; Phase 119.1 closed all 21 rows (disposition table in `119.1-11-SUMMARY.md`). The close is an override closeout: phases 115–119's verifications read stale because 119.1 edited files they covered, and were not re-run.
-- Open owner observation: the port routes (`/__ports/...`) parse a request body with no content-type check, the cross-site "simple request" that 117 IN-02 closed on the decisions route.
-- Accepted risk AR-118-01: a host must place `RecheckOnAdoption` once under the root, or hydrated seeds are not re-checked.
+- ~~Open owner observation: the port routes (`/__ports/...`) parse a request body with no content-type check, the cross-site "simple request" that 117 IN-02 closed on the decisions route.~~ Fixed by 631a15e2 (CCR-QD-517, BEH-QD-898).
+- ~~Accepted risk AR-118-01: a host must place `RecheckOnAdoption` once under the root, or hydrated seeds are not re-checked.~~ Closed by e32b46c1 (CCR-QD-524): every gate re-checks; a page with no gate and no `RecheckOnAdoption` is warned of once.
 - `@qadi/effect-ui` depends on `effect/ui`, whose exports are all `@stability unstable`; the peer range is pinned at `~4.2.0` and the drift canary pins every behaviour the binding uses.
 - Not merged, not released: branch `effect-ui`; changesets (core and react Breaking, http and testing minor, effect-ui new) wait for the owner's release request.
 
@@ -799,14 +799,14 @@ None. Next: the devtools enhancement milestone (`.planning/MILESTONE-CONTEXT.dev
 
 - The v1.14 audit (`.planning/milestones/v1.14-MILESTONE-AUDIT.md`) passed with no tech debt; the one open review note (the `Predicate.ts` comment) and the two stale ADR notes were fixed during the audit.
 - Recorded, not debt: `SeedRecordAgreement.test.ts` checks seed admission at the seeded-question and registry layer; the planner path is covered by other tests, but no single test spans `planHydration` → `hydrateWith` → the registry.
-- Future work carried from the v1.14 scope fence: `@qadi/react`'s swallowing gate registry vs ADR-QD-177's rethrow contract; deep identity for feed inputs; the lens session in `@qadi/devtools`' barrel; `@effect/atom-react`'s `RegistryProvider` dispose-in-cleanup shape; `QadiProvider`'s three instrumentation decisions; `QuestionBook`'s error message naming `makeQadiAtoms: maxTrackedQuestions`.
+- Future work carried from the v1.14 scope fence: ~~`@qadi/react`'s swallowing gate registry vs ADR-QD-177's rethrow contract~~ (reported once, 4a5853cf, CCR-QD-522); ~~deep identity for feed inputs~~ (closed as decided, hosts memoise, CCR-QD-520); ~~the lens session in `@qadi/devtools`' barrel~~ (closed as decided, ADR-QD-193, CCR-QD-520); ~~`@effect/atom-react`'s `RegistryProvider` dispose-in-cleanup shape~~ (not used by `QadiProvider`, documented, CCR-QD-520); ~~`QadiProvider`'s three instrumentation decisions~~ (pure and mutated, c99f191d, CCR-QD-521); `QuestionBook`'s error message naming `makeQadiAtoms: maxTrackedQuestions` (open).
 
 ### Known Issues (carried forward from v1.13)
 
 - The v1.13 audit (`.planning/milestones/v1.13-MILESTONE-AUDIT.md`) is `tech_debt`: 50/50 requirements, 6/6 seams, 5/5 flows, no blockers. The close is a verified closeout: the seven phase verifications that later phases had made stale (100, 101, 102, 103, 105, 106, 107) were re-verified in parallel at the close, and all passed.
-- Phase 108: a proxy's fabricated `ownKeys` list is not bounded (AR-108-02, a verification override). Detecting it needs a Node built-in. Also accepted: Set/Map nesting costs O(limit × depth), about 2.4 s at 65k deep. Open: IN-13 (long or control-character keys in refusal sentences), `readRows` (deferred), security UF-3 (a RegExp subclass's string cost), three vacuous `Question.test.ts` spy rows, and an unused `FILES` in `108-mutation.mjs`.
-- Phase 107 UF-2: `syncTimeout` is not validated.
-- Phase 106 UF-1: an interrupted `record()` reports no outcome.
+- Phase 108: a proxy's fabricated `ownKeys` list is not bounded (AR-108-02): closed as holding by design, no runtime-neutral fix (CCR-QD-520). Detecting it needs a Node built-in. Also accepted: Set/Map nesting costs O(limit × depth), about 2.4 s at 65k deep. Open: IN-13 (long or control-character keys in refusal sentences), `readRows` (deferred), security UF-3 (a RegExp subclass's string cost), three vacuous `Question.test.ts` spy rows, and an unused `FILES` in `108-mutation.mjs`.
+- ~~Phase 107 UF-2: `syncTimeout` is not validated.~~ Fixed by 7d86ed29 (CCR-QD-519).
+- ~~Phase 106 UF-1: an interrupted `record()` reports no outcome.~~ Fixed by dcd8d864 (CCR-QD-523, BEH-QD-901).
 - ~~`packages/react/test/GateWriter.useGates.test.tsx:146` carries a "(D-04)" title (AX-08).~~ Fixed by 119.1-09 and gated by 119.1-10 (`[no-planning-id]`).
 - The 0.13 changelog heading is the owner's call. The runtime half of the gate-14 probe is open.
 ### Known Issues (carried forward from v1.12)

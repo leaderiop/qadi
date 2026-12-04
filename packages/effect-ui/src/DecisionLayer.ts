@@ -12,6 +12,7 @@ import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as Metric from "effect/Metric";
 import * as Option from "effect/Option";
+import * as Ref from "effect/Ref";
 import type * as Scope from "effect/Scope";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
@@ -113,16 +114,20 @@ const heldSeed = (args: DecisionArgs): Effect.Effect<Option.Option<SeededDecisio
  * before evaluating, and once its own answer is in it counts `hydrationRechecksTotal`, and when the
  * verdict differs counts `hydrationMismatchesTotal` and calls `onSeedSuperseded`, whose throw is
  * contained and logged as one warning naming the thrown value: the entry keeps the decision it
- * evaluated. What causes the re-check is `RecheckOnAdoption`, which the app places (BEH-QD-895).
+ * evaluated. What causes the re-check is the start-up re-check every `Can` and `Cannot` issues, or
+ * `RecheckOnAdoption` on a page with no gate (BEH-QD-895). A hydrated seed re-checked before any
+ * start-up re-check ran, because something else asked, is warned of once per layer build: that page
+ * showed its seeds unchecked until then (AR-118-01).
  */
 export const decisionLayer = <Policies extends Readonly<Record<string, Policy>>, R>(
   catalog: PolicyCatalog<Policies>,
   options: DecisionLayerOptions<R>,
 ): Layer.Layer<QadiDecision | SetSubject | RecheckDecisions | HydrationMarker | StartupRecheck, never, Exclude<AtomRegistry.AtomRegistry | R, Scope.Scope>> =>
-  Layer.mergeAll(
+  Layer.unwrap(Effect.map(Ref.make(false), (started) => Layer.mergeAll(
     QadiDecision.toLayer(
       Effect.gen(function* () {
         const registry = yield* AtomRegistry.AtomRegistry;
+        const warned = yield* Ref.make(false);
         const evaluate = yield* options.evaluate;
         const server = options.role === "server";
         const includeTrace = server && options.disclose === true;
@@ -139,6 +144,12 @@ export const decisionLayer = <Policies extends Readonly<Record<string, Policy>>,
           const held = server ? Option.none() : yield* heldSeed(args);
           const seed = yield* evaluate({ args, policy: policy.value, state, includeTrace });
           if (Option.isSome(held)) {
+            if (!(yield* Ref.get(started)) && !(yield* Ref.getAndSet(warned, true))) {
+              yield* Effect.logWarning(
+                "qadi/effect-ui: a hydrated seed was re-checked before any start-up re-check ran; " +
+                  "place a Can, a Cannot or RecheckOnAdoption on the page so every seed is re-checked once it is adopted",
+              );
+            }
             yield* Metric.update(hydrationRechecksTotal, 1);
             if (verdictOf(AsyncResult.success(held.value), args.subject) !== verdictOf(AsyncResult.success(seed))) {
               yield* Metric.update(hydrationMismatchesTotal, 1);
@@ -164,5 +175,5 @@ export const decisionLayer = <Policies extends Readonly<Record<string, Policy>>,
       }),
     ),
     setSubjectLayer,
-    recheckLayer(options.role),
-  );
+    recheckLayer(options.role, started),
+  )));

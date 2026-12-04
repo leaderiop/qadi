@@ -19,7 +19,7 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as Cause from "effect/Cause";
-import type * as Duration from "effect/Duration";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
@@ -529,6 +529,29 @@ describe("decodeDecisionStream — the prelude (ADR-QD-097)", () => {
         undefined,
         UNREFUSED,
       );
+    });
+
+    for (const syncTimeout of [
+      Number.POSITIVE_INFINITY,
+      Number.NaN,
+      -1,
+      "Infinity",
+      "-1 millis",
+      Duration.infinity,
+    ] satisfies ReadonlyArray<Duration.Input>) {
+      it(`syncTimeout ${String(syncTimeout)} is refused at the call, before anything runs`, () => {
+        assert.throws(
+          () => decodeDecisionStream(Stream.empty, { decodeRecord: fromCodec, syncTimeout }),
+          `decodeDecisionStream: syncTimeout must be a finite, non-negative duration, got ${String(syncTimeout)}`,
+          undefined,
+          "a bad syncTimeout was not refused at the call",
+        );
+      });
+    }
+
+    it("a zero syncTimeout and an omitted one are accepted at the call", () => {
+      assert.doesNotThrow(() => decodeDecisionStream(Stream.empty, { decodeRecord: fromCodec, syncTimeout: 0 }));
+      assert.doesNotThrow(() => decodeDecisionStream(Stream.empty, { decodeRecord: fromCodec }));
     });
 
     it.effect("a zero syncTimeout still reads the prelude the frames already hold", () =>

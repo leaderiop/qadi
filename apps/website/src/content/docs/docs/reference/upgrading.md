@@ -1724,11 +1724,12 @@ export const stagingWord: (staging: WrittenStaging) => string = Match.type<Writt
     Committed: () => "committed",
     CommitFailed: () => "commit failed",
     CommitShed: () => "commit shed",
+    CommitInterrupted: () => "commit interrupted",
   }),
 );
 ```
 
-A match over `UnwrittenStaging` adds a `StageShed` arm the same way. In a test, hold a store call open with `AuditPortReply.Held`, or with `AuditPortReply.HeldUninterruptibly` to model a store a deadline cannot stop: open `release` when the test is done with it.
+(`CommitInterrupted` is from [0.13: an interrupted audit record is reported](#013-an-interrupted-audit-record-is-reported).) A match over `UnwrittenStaging` adds a `StageShed` arm the same way. In a test, hold a store call open with `AuditPortReply.Held`, or with `AuditPortReply.HeldUninterruptibly` to model a store a deadline cannot stop: open `release` when the test is done with it.
 
 The decision is [ADR-QD-219](https://github.com/leaderiop/qadi/blob/main/spec/decisions/219-audit-staging-runs-under-its-own-breaker.md).
 
@@ -1924,7 +1925,7 @@ The decision is [ADR-QD-228](https://github.com/leaderiop/qadi/blob/main/spec/de
 pnpm add @qadi/effect-ui @qadi/core effect
 ```
 
-Two things a first app must do that nothing in the types forces. Place `RecheckOnAdoption` once under the root, or a hydrated page's seeds are never re-checked. And on a refused page state, call `container.replaceChildren()` before `BrowserHost.mountEffect`, or the page renders twice. Both are shown in [`@qadi/effect-ui`](/docs/packages/effect-ui/). The decision is [ADR-QD-230](https://github.com/leaderiop/qadi/blob/main/spec/decisions/230-the-effect-ui-binding-asks-for-decisions-as-queries.md).
+Two things a first app must do that nothing in the types forces. On a page that asks decisions only through `decision` or `decisions`, with no `Can` or `Cannot`, place `RecheckOnAdoption` once under the root, or its hydrated seeds are not re-checked when it is adopted (a gate re-checks by itself). And on a refused page state, call `container.replaceChildren()` before `BrowserHost.mountEffect`, or the page renders twice. Both are shown in [`@qadi/effect-ui`](/docs/packages/effect-ui/). The decision is [ADR-QD-230](https://github.com/leaderiop/qadi/blob/main/spec/decisions/230-the-effect-ui-binding-asks-for-decisions-as-queries.md).
 
 ## 0.13: a resource deeper than its room in a decisions request is refused
 
@@ -1954,3 +1955,35 @@ export const ref: PolicyRefOf<"readDocument"> = catalog.ref("readDocument");
 ```
 
 The decision is [ADR-QD-231](https://github.com/leaderiop/qadi/blob/main/spec/decisions/231-an-effect-ui-decision-is-keyed-by-a-policy-reference.md).
+
+## 0.13: an interrupted audit record is reported
+
+A caller that interrupted `record` (a request timeout, a cancelled fiber) used to stop `AuditDecisionSinkLive` wherever it was: no counter, no log line and no `onOutcome` call, so an entry interrupted during its stage could end in neither store with nothing said. Each store call now states what the record is if it is stopped there, and that outcome is reported like any other. The breakers still count nothing for a caller's interruption.
+
+Four things change for a consumer:
+
+- **`AuditWriteOutcome` gains `Interrupted`**, a record interrupted before the trail write answered, with an `InterruptedStaging`: `NotWired`, `Staged`, `StageFailed` or `StageShed` (what the stage answered before the write was stopped), or `StageUnanswered` (stopped inside the stage).
+- **`WrittenStaging` gains `CommitInterrupted`**: written, then stopped inside the commit. The entry is durable in the trail.
+- **`Durability` gains `Unknown`**: an unanswered call may have reached its store, so an interrupted entry is not called lost. It is `StagingOnly` when its stage answered `Staged`.
+- **The metrics gain words.** `qadi_audit_writes_total` gains `interrupted`, and `qadi_audit_staging_total` gains `stage_interrupted` and `commit_interrupted`. An interrupted entry is never counted in `qadi_audit_entries_lost_total`.
+
+An exhaustive match over `AuditWriteOutcome`, `WrittenStaging` or `Durability` stops compiling until the arms are added:
+
+```typescript
+import * as Match from "effect/Match";
+import type { AuditWriteOutcome } from "@qadi/audit";
+
+export const where: (outcome: AuditWriteOutcome) => string = Match.type<AuditWriteOutcome>().pipe(
+  Match.tagsExhaustive({
+    Refused: () => "never encodable",
+    Written: () => "in the trail",
+    WriteFailed: () => "write failed",
+    Skipped: () => "breaker open",
+    Interrupted: (o) => (o.staging._tag === "Staged" ? "staged, write unanswered" : "unknown"),
+  }),
+);
+```
+
+A dead-letter `onOutcome` that resends lost entries should treat `Interrupted` as "check the trail first": its entry may already be there.
+
+The decision is [ADR-QD-232](https://github.com/leaderiop/qadi/blob/main/spec/decisions/232-an-interrupted-audit-record-is-reported-as-the-call-it-stopped.md).

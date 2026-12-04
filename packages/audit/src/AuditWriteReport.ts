@@ -21,11 +21,16 @@ import * as Metric from "effect/Metric";
 import { reportEncodeRefusal } from "@qadi/core";
 import type { SinkRecordNotEncodable } from "@qadi/core";
 import type { AuditStagingError } from "./AuditStagingPort.ts";
-import { unwrittenRow } from "./AuditWriteOutcome.ts";
-import type { AuditWriteOutcome, LostWord, UnwrittenStaging, WrittenStaging } from "./AuditWriteOutcome.ts";
+import { UnwrittenStaging, unwrittenRow } from "./AuditWriteOutcome.ts";
+import type {
+  AuditWriteOutcome,
+  InterruptedStaging,
+  LostWord,
+  WrittenStaging,
+} from "./AuditWriteOutcome.ts";
 
 /** `qadi_audit_writes_total`'s `outcome` values. */
-export type WritesLabel = "encode_failed" | "written" | "write_failed" | "skipped_open";
+export type WritesLabel = "encode_failed" | "written" | "write_failed" | "skipped_open" | "interrupted";
 
 /** `qadi_audit_staging_total`'s `outcome` values. */
 export type StagingLabel =
@@ -35,7 +40,9 @@ export type StagingLabel =
   | "failed_open"
   | "commit_failed"
   | "stage_shed"
-  | "commit_shed";
+  | "commit_shed"
+  | "stage_interrupted"
+  | "commit_interrupted";
 
 /** `qadi_audit_entries_lost_total`'s labels: what stopped the write, and what staging did. */
 export interface LostLabel {
@@ -83,6 +90,12 @@ const COMMIT_FAILED =
 const COMMIT_SHED =
   "audit staging commit shed: entry is durable in the trail, but its " +
   "staged copy will remain marked uncommitted in the staging store, because the commit breaker is open";
+const COMMIT_INTERRUPTED =
+  "audit staging commit interrupted: entry is durable in the trail, but its " +
+  "staged copy may remain marked uncommitted in the staging store";
+const INTERRUPTED_IN_WRITE = "audit entry interrupted: the trail write was unanswered";
+const INTERRUPTED_IN_STAGE =
+  "audit entry interrupted: staging was unanswered and the trail write never ran, so it may be in neither store";
 
 // Builders, not literals: a `Match` arm returning an object literal infers
 // `string` for its labels, and the closed label unions are the point.
@@ -118,6 +131,35 @@ const writtenStagingReport: (self: WrittenStaging) => StagingReport = Match.type
       stagingReport(["staged", "commit_failed"], { level: "Warn", message: COMMIT_FAILED, cause: s.cause }),
     CommitShed: () =>
       stagingReport(["staged", "commit_shed"], { level: "Warn", message: COMMIT_SHED, cause: undefined }),
+    CommitInterrupted: () =>
+      stagingReport(["staged", "commit_interrupted"], {
+        level: "Warn",
+        message: COMMIT_INTERRUPTED,
+        cause: undefined,
+      }),
+  }),
+);
+
+/** The interrupted line: what staging answered, read from the same row an unwritten line reads. */
+const interruptedLine = (staging: UnwrittenStaging): LogLine => {
+  const row = unwrittenRow(staging);
+  return row.durability === "Lost"
+    ? {
+        level: "Warn",
+        message: `${INTERRUPTED_IN_WRITE} and ${LOST_CLAUSE[row.lost]}, so it may be in neither store`,
+        cause: undefined,
+      }
+    : { level: "Info", message: `${INTERRUPTED_IN_WRITE}; ${NOT_WRITTEN_STAGED_SUFFIX}`, cause: undefined };
+};
+
+const interruptedStagingReport: (self: InterruptedStaging) => StagingReport = Match.type<InterruptedStaging>().pipe(
+  Match.tagsExhaustive({
+    NotWired: () => stagingReport([], interruptedLine(UnwrittenStaging.NotWired())),
+    Staged: () => stagingReport(["staged"], interruptedLine(UnwrittenStaging.Staged())),
+    StageFailed: () => stagingReport(["failed"], interruptedLine(UnwrittenStaging.StageFailed())),
+    StageShed: () => stagingReport(["stage_shed"], interruptedLine(UnwrittenStaging.StageShed())),
+    StageUnanswered: () =>
+      stagingReport(["stage_interrupted"], { level: "Warn", message: INTERRUPTED_IN_STAGE, cause: undefined }),
   }),
 );
 
@@ -156,19 +198,22 @@ export const describeAuditWriteOutcome: (self: AuditWriteOutcome) => AuditWriteR
       auditReport("write_failed", writeFailedStagingReport(o.staging), lostLabel("write_failed", o.staging)),
     Skipped: (o) =>
       auditReport("skipped_open", skippedStagingReport(o.staging), lostLabel("skipped_open", o.staging)),
+    // Not counted lost: where the entry is was not answered, so a loss is not known (BEH-QD-901).
+    Interrupted: (o) => auditReport("interrupted", interruptedStagingReport(o.staging), undefined),
   }),
 );
 
 /** The leaf as a closed word — `"Refused"` or `"<Case>.<Staging>"` — for a span attribute. */
 export const outcomePath: (self: AuditWriteOutcome) => string = Match.type<AuditWriteOutcome>().pipe(
   Match.tag("Refused", (o) => o._tag),
-  Match.tag("Written", "WriteFailed", "Skipped", (o) => `${o._tag}.${o.staging._tag}`),
+  Match.tag("Written", "WriteFailed", "Skipped", "Interrupted", (o) => `${o._tag}.${o.staging._tag}`),
   Match.exhaustive,
 );
 
 /**
  * Records received, by what became of them. Every record `record()` is handed
  * is counted exactly once, including those the trail breaker refused (`skipped_open`)
+ * and those a caller interrupted before the write answered (`interrupted`)
  * — module scope, like every `qadi_*` metric (ADR-QD-123). Read it through
  * {@link WRITES_COUNTERS}: the untagged base reads zero and registers a
  * phantom series, so it is deliberately not exported.
@@ -182,6 +227,7 @@ export const WRITES_COUNTERS: Record<WritesLabel, Metric.Counter<number>> = {
   written: Metric.withAttributes(writesTotal, { outcome: "written" }),
   write_failed: Metric.withAttributes(writesTotal, { outcome: "write_failed" }),
   skipped_open: Metric.withAttributes(writesTotal, { outcome: "skipped_open" }),
+  interrupted: Metric.withAttributes(writesTotal, { outcome: "interrupted" }),
 };
 
 /**
@@ -213,6 +259,10 @@ const stagingTotal = Metric.counter("qadi_audit_staging_total", {
  *   attempted, whatever the trail did.
  * - `commit_shed`: the commit breaker was open, so `commit` was never
  *   attempted. Like `commit_failed`, the entry is already durable in the trail.
+ * - `stage_interrupted`: the caller interrupted `record` while `stage()` was
+ *   unanswered, so whether staging holds the entry is unknown.
+ * - `commit_interrupted`: the caller interrupted `record` while `commit` was
+ *   unanswered. Like `commit_failed`, the entry is already durable in the trail.
  */
 export const STAGING_COUNTERS: Record<StagingLabel, Metric.Counter<number>> = {
   staged: Metric.withAttributes(stagingTotal, { outcome: "staged" }),
@@ -222,6 +272,8 @@ export const STAGING_COUNTERS: Record<StagingLabel, Metric.Counter<number>> = {
   commit_failed: Metric.withAttributes(stagingTotal, { outcome: "commit_failed" }),
   stage_shed: Metric.withAttributes(stagingTotal, { outcome: "stage_shed" }),
   commit_shed: Metric.withAttributes(stagingTotal, { outcome: "commit_shed" }),
+  stage_interrupted: Metric.withAttributes(stagingTotal, { outcome: "stage_interrupted" }),
+  commit_interrupted: Metric.withAttributes(stagingTotal, { outcome: "commit_interrupted" }),
 };
 
 const entriesLostTotal = Metric.counter("qadi_audit_entries_lost_total", {
@@ -249,7 +301,7 @@ export interface AuditWriteEmitOptions {
 
 const evaluationIdOf: (self: AuditWriteOutcome) => string = Match.type<AuditWriteOutcome>().pipe(
   Match.tag("Refused", (o) => o.refusal.evaluationId),
-  Match.tag("Written", "WriteFailed", "Skipped", (o) => o.entry.record.evaluationId),
+  Match.tag("Written", "WriteFailed", "Skipped", "Interrupted", (o) => o.entry.record.evaluationId),
   Match.exhaustive,
 );
 
@@ -285,7 +337,7 @@ export const emitWriteOutcome = Effect.fn("qadi.audit.emitWriteOutcome")(functio
         onRefused: options.onRefused,
       }),
     ),
-    Match.tag("Written", "WriteFailed", "Skipped", () => logLine(report.log, evaluationId)),
+    Match.tag("Written", "WriteFailed", "Skipped", "Interrupted", () => logLine(report.log, evaluationId)),
     Match.exhaustive,
   );
 

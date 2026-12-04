@@ -351,10 +351,12 @@ it off in production; the client role ignores it.
 
 A seed a server rendered is a projection, never this client's answer. A layer
 cannot re-check it: its build has no query cache and runs before the page adopts
-its server render. So **place `RecheckOnAdoption` once under your root**. After the
-page adopts its server render it re-checks every hydrated decision; on a page that
-was not hydrated it does nothing. An app that does not place it leaves its hydrated
-seeds un-rechecked until they go stale. `onSeedSuperseded`, an option of the client
+its server render. So every `Can` and `Cannot` re-checks: after the page adopts its
+server render, the first gate to start re-checks every hydrated decision once; on a
+page that was not hydrated it does nothing. **A page that asks only through
+`decision` or `decisions`, with no gate, places `RecheckOnAdoption` once under its
+root** to do the same. Without either, its hydrated seeds are re-checked only when
+something else asks again, and the client layer logs one warning when that happens. `onSeedSuperseded`, an option of the client
 role, is called with a `SeedSuperseded` for each seed whose re-checked verdict
 differs. A throw from it is contained and logged as one warning naming the thrown value.
 

@@ -1939,7 +1939,7 @@ Last activity: 2026-12-04 -- Milestone v1.15 shipped as PR #175
 - ~~[Phase 104] Pre-existing: a test title outside the phase still carries a planning id, `(D-04)` in `packages/react/test/GateWriter.useGates.test.tsx:146` (added 2026-11-09); for the milestone audit.~~ fixed by 119.1-09 with 76 more titles; gated by `[no-planning-id]` (119.1-10)
 - [Phase 102] Review (102-REVIEW-DISPOSITION.md): 0 critical; WR-01/WR-02 documented (d561c028, 5cc0e8ff); IN-01..04 fixed (0e9f3a8b, 4ecc7b25, f91ca918, c413f992); IN-05 skipped.
 - ~~[CI] The Node 26 matrix leg exceeds the 60-min `timeout-minutes` during mutation on a full `pnpm check` (seen at c807b64 and 127d6fa); release PRs will hit it.~~ stale: `9137a76a` set 240 minutes on 2026-11-13
-- [Phase 119.1] Observation for the owner, not an audit item: the port routes (`/__ports/...`) parse a request body with no content-type check, so they are open to the same cross-site "simple request" that 117 IN-02 closed on the decisions route (seen in 119.1-03; open, not fixed in 119.1).
+- ~~[Phase 119.1] Observation for the owner, not an audit item: the port routes (`/__ports/...`) parse a request body with no content-type check, so they are open to the same cross-site "simple request" that 117 IN-02 closed on the decisions route (seen in 119.1-03; open, not fixed in 119.1).~~ Fixed by 631a15e2 (CCR-QD-517).
 - ~~[Phase 119.1] Code review (119.1-REVIEW-DISPOSITION.md, advisory, all open): WR-01 the `[no-planning-id]` scanner reads no title for `it.for`, `.skipIf/.runIf`, `.fails`, `describe.sequential`, `it.effect.prop`, tagged-template `each`, `bench(`/`suite(` (none used today); WR-02 the example's `build:e2e` writes the same `dist/client` as `build`, so `pnpm start` after `pnpm check` serves the e2e handle (fix: a separate e2e `outDir`); IN-01..04 open. UI review 21/24: publish success has no visible text, disabled-button contrast ~3:1, a Failed gate renders nothing (carried from 119).~~ closed: all six fixed (b4cf0182, 6eb89904, 02c9e78b, bcf41c25, 56e66815; CCR-QD-516)
 - [Host] `pnpm example` needs sudo on this Fedora host (`playwright install --with-deps`). Route that works: the literal `pnpm check:pr` in a rootless podman Ubuntu Playwright container (`mcr.microsoft.com/playwright:v1.65.0-noble`), or CI.
 - [Host] Run vitest from the repo root with `--project <pkg>`; running inside a package dir fails at collection.
@@ -2029,7 +2029,7 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 | Category | Phase | Item | Recorded |
 |----------|-------|------|----------|
 | stale_verification (resolved) | 100, 101, 102, 103, 105, 106, 107 | VERIFICATION.md digests went stale through later v1.13 phases; all seven re-verified at `f45e938a`, passed | v1.13, 2026-11-29 |
-| verification_override | 108 | A proxy's fabricated `ownKeys` list is not bounded (AR-108-02, ADR-QD-221) | v1.13, 2026-11-29 |
+| closed: holds by design | 108 | A proxy's fabricated `ownKeys` list is not bounded (AR-108-02, ADR-QD-221); no runtime-neutral fix, claim tightened (CCR-QD-520) | v1.13, 2026-11-29; closed 2026-12-04 |
 
 ## Session Continuity
 

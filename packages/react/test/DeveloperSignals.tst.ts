@@ -23,6 +23,7 @@ import type { DecisionEntry, HydrationDropReporter } from "../src/HydrationEvent
 type Tags =
   | "SeedSuperseded"
   | "GateIdCollision"
+  | "GateListenerThrew"
   | "DehydrationDropped"
   | "HydrationDropped"
   | "ReporterThrew"
@@ -67,7 +68,13 @@ test("only InstrumentedInProduction may speak once per process", () => {
 
 test("ReporterName is every option an entry point reports under, written out", () => {
   expect<ReporterName>().type.toBe<
-    "onHydrationMismatch" | "onGateIdCollision" | "onIdCollision" | "onDropped" | "onDeveloperSignal"
+    | "onHydrationMismatch"
+    | "onGateIdCollision"
+    | "onIdCollision"
+    | "onGateListenerThrew"
+    | "onListenerThrew"
+    | "onDropped"
+    | "onDeveloperSignal"
   >();
 });
 

@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-161                                   |
-> | Revision       | 1.9                                            |
+> | Revision       | 1.10                                            |
 > | Effective Date | 2026-11-16                                     |
 > | Status         | Accepted — amends ADR-QD-056, ADR-QD-095; amended 2026-11-27 (ADR-QD-207: the unwritten row is declared in AuditWriteOutcome.ts, typed by UnwrittenStaging), 2026-11-28 (ADR-QD-219) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.9 (2026-11-27): a dated note: the unwritten row is declared in AuditWriteOutcome.ts and read over UnwrittenStaging (ADR-QD-207, CCR-QD-486)<br>1.8 (2026-11-29): amended: three breakers (ADR-QD-219, CCR-QD-499)<br>1.7 (2026-11-28): amended: StageResult and the closed unions gain the shed variants (ADR-QD-219, CCR-QD-499)<br>1.6 (2026-11-16): decision 2: the annotations carry no value from the record, but qadi.path names its keys (INV-QD-104, CCR-QD-439)<br>1.5 (2026-11-16): Consequences: the characterisation's expected values are unchanged and it still runs the default configuration; rows were only added (CCR-QD-439)<br>1.4 (2026-11-16): the behaviours and invariants are linked under Related, not named only (CCR-QD-439)<br>1.3 (2026-11-16): decision 3: the line's wording reads the row; the staging counter's label is per arm (ARCH-95, CCR-QD-439)<br>1.2 (2026-11-16): decision 2: describeEncodeRefusal may carry caller text, so it is for diagnosis, not a log line (ARCH-95, CCR-QD-439); a host logs encodeRefusalAnnotations<br>1.1 (2026-11-16): Related links the behaviours and invariants it names (ARCH-95, CCR-QD-439)<br>1.0 (2026-11-16): accepted (ARCH-95, CCR-QD-439) |
+> | Change History | 1.10 (2026-12-04): an Interrupted outcome is never Lost (ADR-QD-232, CCR-QD-523)<br>1.9 (2026-11-27): a dated note: the unwritten row is declared in AuditWriteOutcome.ts and read over UnwrittenStaging (ADR-QD-207, CCR-QD-486)<br>1.8 (2026-11-29): amended: three breakers (ADR-QD-219, CCR-QD-499)<br>1.7 (2026-11-28): amended: StageResult and the closed unions gain the shed variants (ADR-QD-219, CCR-QD-499)<br>1.6 (2026-11-16): decision 2: the annotations carry no value from the record, but qadi.path names its keys (INV-QD-104, CCR-QD-439)<br>1.5 (2026-11-16): Consequences: the characterisation's expected values are unchanged and it still runs the default configuration; rows were only added (CCR-QD-439)<br>1.4 (2026-11-16): the behaviours and invariants are linked under Related, not named only (CCR-QD-439)<br>1.3 (2026-11-16): decision 3: the line's wording reads the row; the staging counter's label is per arm (ARCH-95, CCR-QD-439)<br>1.2 (2026-11-16): decision 2: describeEncodeRefusal may carry caller text, so it is for diagnosis, not a log line (ARCH-95, CCR-QD-439); a host logs encodeRefusalAnnotations<br>1.1 (2026-11-16): Related links the behaviours and invariants it names (ARCH-95, CCR-QD-439)<br>1.0 (2026-11-16): accepted (ARCH-95, CCR-QD-439) |
 
 ---
 
@@ -155,3 +155,11 @@ under Related.
 restates no tag.
 
 > **Amended in CCR-QD-499 (2026-11-29, ADR-QD-219).** The clause a shed stage adds to a lost line is `stage breaker open`, where the 2026-11-28 amendment's staging breaker gave `staging breaker open` ([ADR-QD-219](./219-audit-staging-runs-under-its-own-breaker.md)). The variants themselves are unchanged.
+
+## Amendment (2026-12-04, ADR-QD-232, CCR-QD-523)
+
+`AuditWriteOutcome` gains `Interrupted { entry, staging: InterruptedStaging }`, a record its caller interrupted before the
+trail write answered, and `WrittenStaging` gains `CommitInterrupted`. `unwrittenRow` still decides `WriteFailed` and
+`Skipped` alone; an `Interrupted` outcome is never `Lost`, so its durability (`Unknown`, or `StagingOnly` when its stage
+answered `Staged`) is decided in `durabilityOf`'s own arm, and the report counts it under `interrupted` with no lost label
+([ADR-QD-232](./232-an-interrupted-audit-record-is-reported-as-the-call-it-stopped.md)).

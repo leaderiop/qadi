@@ -30,6 +30,7 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "AuditTrailPortTest",
   "AuditWriteError",
   "AuditWriteOutcome",
+  "InterruptedStaging",
   "InvalidAuditSinkOption",
   "LedgerConformanceViolation",
   "RetentionInputInvalid",

@@ -33,7 +33,13 @@ import type { AuditEntry } from "./AuditEntry.ts";
 import { AuditTrailPort, AuditWriteError } from "./AuditTrailPort.ts";
 import { AuditStagingError, AuditStagingPort } from "./AuditStagingPort.ts";
 import type { AuditStagingHandle, AuditStagingPortShape } from "./AuditStagingPort.ts";
-import { AuditWriteOutcome, durabilityOf, UnwrittenStaging, WrittenStaging } from "./AuditWriteOutcome.ts";
+import {
+  AuditWriteOutcome,
+  durabilityOf,
+  InterruptedStaging,
+  UnwrittenStaging,
+  WrittenStaging,
+} from "./AuditWriteOutcome.ts";
 import { emitWriteOutcome, outcomePath } from "./AuditWriteReport.ts";
 import {
   commitBreakerTransitionsTotal,
@@ -206,6 +212,19 @@ const writtenStaging: (self: StageResult) => Effect.Effect<WrittenStaging> = Mat
 /** The unwritten staging of a stage result: the tags are the same four, so nothing is restated and `commit` is never carried. */
 const unwrittenOf = (self: StageResult): UnwrittenStaging => UnwrittenStaging[self._tag]();
 
+/** The staging of a record interrupted after its stage answered: the same four tags again. */
+const interruptedOf = (self: StageResult): InterruptedStaging => InterruptedStaging[self._tag]();
+
+/**
+ * Runs one store call where the caller may interrupt it, reporting the record as
+ * `ifInterrupted` when it does.
+ *
+ * `record` runs uninterruptibly but for these calls, so an interruption lands in
+ * exactly one of them and the record is reported once, by the call it stopped
+ * (BEH-QD-901).
+ */
+type Answered = <A>(call: Effect.Effect<A>, ifInterrupted: AuditWriteOutcome) => Effect.Effect<A>;
+
 /**
  * `Layer.Layer<DecisionSink, InvalidAuditSinkOption, AuditTrailPort>` — requires
  * `AuditTrailPort`, reads `AuditStagingPort` optionally via `Effect.serviceOption`,
@@ -264,41 +283,66 @@ export const AuditDecisionSinkLive = (
       // (BEH-QD-251: a tripped trail breaker skips the write, not the stage). Each port method is
       // suspended, so it is called only once its permit admits the call and a shed call never
       // reaches the store.
-      const stageEntry = (entry: AuditEntry): Effect.Effect<StageResult> =>
+      const stageEntry = (entry: AuditEntry, answered: Answered): Effect.Effect<StageResult> =>
         Option.match(staging, {
           onNone: () => Effect.succeed(StageResult.NotWired()),
           onSome: (guarded) =>
-            Effect.map(guarded.stage.run(entry, Effect.suspend(() => guarded.port.stage(entry))), (staged) =>
-              stagedOf(staged)((handle) =>
-                Effect.map(
-                  guarded.commit.run(entry, Effect.suspend(() => guarded.port.commit(handle))),
-                  committedOf,
-                ),
+            Effect.map(
+              answered(
+                guarded.stage.run(entry, Effect.suspend(() => guarded.port.stage(entry))),
+                AuditWriteOutcome.Interrupted({ entry, staging: InterruptedStaging.StageUnanswered() }),
               ),
+              (staged) =>
+                stagedOf(staged)((handle) =>
+                  Effect.map(
+                    answered(
+                      guarded.commit.run(entry, Effect.suspend(() => guarded.port.commit(handle))),
+                      // A commit runs only after the write succeeded, so the entry is in the trail.
+                      AuditWriteOutcome.Written({ entry, staging: WrittenStaging.CommitInterrupted() }),
+                    ),
+                    committedOf,
+                  ),
+                ),
             ),
         });
 
-      const record = Effect.fn("qadi.audit.record")(function* (sinkRecord: SinkRecord) {
-        // 1. Encode. A refusal never reaches staging or the trail at all.
-        const encoded = yield* Effect.result(encodeAuditEntry(sinkRecord));
-        // 2. Stage, then write. `trail.run` answers once its permit is released, so the commit a
-        // written entry runs is outside it (ADR-QD-219); a staged entry whose write failed is left
-        // alone (ticket #5's reconciliation contract). The outcome is emitted once, after the last call.
-        const outcome = yield* Result.isFailure(encoded)
-          ? Effect.succeed(AuditWriteOutcome.Refused({ refusal: encoded.failure })).pipe(Effect.tap(emit))
-          : Effect.flatMap(stageEntry(encoded.success), (staged) =>
-              Effect.flatMap(
-                trail.run(
-                  encoded.success,
-                  Effect.suspend(() => trailPort.write(encoded.success)),
-                ),
-                (written) => writeOutcomeOf(written)(encoded.success, staged),
-              ),
-            ).pipe(Effect.tap(emit));
-        yield* Effect.annotateCurrentSpan({
+      const annotateOutcome = (outcome: AuditWriteOutcome) =>
+        Effect.annotateCurrentSpan({
           "qadi.audit.outcome": outcomePath(outcome),
           "qadi.audit.durability": durabilityOf(outcome),
         });
+
+      const record = Effect.fn("qadi.audit.record")(function* (sinkRecord: SinkRecord) {
+        // Uninterruptible but for the store calls (`answered`): a caller's interruption lands in one
+        // of them and is reported as that call says, and one arriving after the last call waits for
+        // the emit, so every record is reported exactly once (BEH-QD-901, UF-1).
+        const outcome = yield* Effect.uninterruptibleMask((restore) => {
+          const answered: Answered = (call, ifInterrupted) =>
+            restore(call).pipe(
+              Effect.onInterrupt(() => Effect.andThen(emit(ifInterrupted), annotateOutcome(ifInterrupted))),
+            );
+          // 1. Encode. A refusal never reaches staging or the trail at all.
+          // 2. Stage, then write. `trail.run` answers once its permit is released, so the commit a
+          // written entry runs is outside it (ADR-QD-219); a staged entry whose write failed is left
+          // alone (ticket #5's reconciliation contract). The outcome is emitted once, after the last call.
+          return Effect.flatMap(Effect.result(encodeAuditEntry(sinkRecord)), (encoded) =>
+            Result.isFailure(encoded)
+              ? Effect.succeed(AuditWriteOutcome.Refused({ refusal: encoded.failure }))
+              : Effect.flatMap(stageEntry(encoded.success, answered), (staged) =>
+                  Effect.flatMap(
+                    answered(
+                      trail.run(
+                        encoded.success,
+                        Effect.suspend(() => trailPort.write(encoded.success)),
+                      ),
+                      AuditWriteOutcome.Interrupted({ entry: encoded.success, staging: interruptedOf(staged) }),
+                    ),
+                    (written) => writeOutcomeOf(written)(encoded.success, staged),
+                  ),
+                ),
+          ).pipe(Effect.tap(emit));
+        });
+        yield* annotateOutcome(outcome);
       });
 
       return { name: "AuditDecisionSinkLive", record };

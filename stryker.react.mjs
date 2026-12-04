@@ -32,6 +32,9 @@
  * `SubjectAtom.ts` is the one place a registry's subject is written and recorded, so a surviving mutant there is a
  * subject change the seed rule never sees (ADR-QD-217); its covering tests are `SubjectAtom.test.ts` and whatever
  * else in the package reaches it.
+ * `InstrumentationPlan.ts` holds the provider's three instrumentation decisions, so a surviving mutant there is a
+ * guard registering with instrumentation off, or an instrumentation signal told twice, never, or where its
+ * situation does not exist; its covering test is `InstrumentationPlan.test.ts`.
  *
  * A separate configuration for the `vitest.dir` reason every per-package config
  * here gives: `stryker.config.mjs` pins `vitest.dir` to `packages/core`, so a
@@ -79,6 +82,7 @@ export default {
     "packages/react/src/RegistryOwner.ts",
     "packages/react/src/SeedStanding.ts",
     "packages/react/src/SubjectAtom.ts",
+    "packages/react/src/InstrumentationPlan.ts",
   ],
 
   thresholds: { high: 90, low: 80, break: 80 },

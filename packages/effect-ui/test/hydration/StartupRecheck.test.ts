@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 /**
  * The startup re-check of BEH-QD-895 on a hydrated page: a server render of three `Can` gates under
- * the server role, adopted by a client under the client role, with `RecheckOnAdoption` placed once.
+ * the server role, adopted by a client under the client role, with `RecheckOnAdoption` placed once,
+ * or not placed, when the gates re-check by themselves (AR-118-01).
  *
  * Both roles run in one process but in two environments, as a server and a browser would: the page is
  * rendered by `HtmlServer.renderToHtml` under the server-role layer and adopted by `HtmlHydrate`
@@ -24,16 +25,18 @@ import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { Command, MessageLog, Query, UiSchema } from "effect/ui";
+import { Command, Component, MessageLog, Query, UiSchema } from "effect/ui";
 import * as EffectHtml from "effect/ui/html";
 import { projectFor } from "../../src/Asking.ts";
 import { decisionLayer } from "../../src/DecisionLayer.ts";
 import type { SeedSuperseded } from "../../src/DecisionLayer.ts";
 import type { DecisionAsk, DecisionEvaluation } from "../../src/Evaluation.ts";
 import { localEvaluation } from "../../src/Evaluation.ts";
+import { decision } from "../../src/Asking.ts";
 import { Can } from "../../src/Gates.ts";
-import { RecheckOnAdoption } from "../../src/Recheck.ts";
-import { subjectInitialValue } from "../../src/Subject.ts";
+import { gate } from "../../src/Reading.ts";
+import { RecheckDecisions, RecheckOnAdoption } from "../../src/Recheck.ts";
+import { qadiReads, subjectInitialValue } from "../../src/Subject.ts";
 import { alice, catalog, stateOf } from "../fixtures/Policies.ts";
 
 const local = localEvaluation(EvaluationServicesNone);
@@ -54,8 +57,34 @@ const word = (name: string) => ({
 /** What the page stages after it is adopted: a gate leaving, coming back or a second gate for a question already asked. */
 const Message = UiSchema.TaggedEnum({ Hid: {}, Showed: {}, Duplicated: {} });
 
-/** The staging one page is mounted with: `bare` has no gate, the others differ only in what the client does after adopting. */
-const Staging = Schema.Literals(["none", "bare", "hide", "duplicate"]);
+/**
+ * The staging one page is mounted with: `bare` has no gate, `asker` asks `readDoc` through `decision` in a
+ * component of its own and no gate, `asker-recheck` is the same tree whose client issues `RecheckDecisions`
+ * at once, and the others differ only in what the client does after adopting.
+ */
+const Staging = Schema.Literals(["none", "bare", "hide", "duplicate", "asker", "asker-recheck"]);
+
+/** Asks `readDoc` and `adminOnly` through `decision`, not a gate, so it issues no start-up re-check. */
+const Asker = Component.define({
+  name: "RecheckAsker",
+  model: Schema.Struct({}),
+  message: Schema.Never,
+  reads: qadiReads,
+  queries: { answer: decision(readDoc), other: decision(adminOnly) },
+}).make({
+  init: () => ({}),
+  update: ($) => $.model,
+  view: (h) =>
+    h
+      .el("li")
+      .children(
+        (gate(h.queries.answer, word("e"), h.reads.qadiSubject) ?? "") +
+          (gate(h.queries.other, word("f"), h.reads.qadiSubject) ?? ""),
+      ),
+});
+
+const gated = (staging: typeof Staging.Type): boolean =>
+  staging !== "bare" && staging !== "asker" && staging !== "asker-recheck";
 
 /** Stages a change right after adoption: a `Command` issued from `init` starts after every hydrated instance adopted. */
 class Stage extends Command.Service<Stage>()("test/Stage", {
@@ -68,7 +97,7 @@ const StageLayer = Stage.toLayer(({ step }) => Effect.succeed(step === "hide" ? 
 /** Three gates, then the component that re-checks them once the page is adopted. */
 const Page = EffectHtml.Html.component({
   name: "RecheckPage",
-  props: Schema.Struct({ staging: Staging }),
+  props: Schema.Struct({ staging: Staging, placed: Schema.Boolean }),
   model: Schema.Struct({ shown: Schema.Boolean, duplicate: Schema.Boolean }),
   message: Message,
 }).make({
@@ -78,7 +107,9 @@ const Page = EffectHtml.Html.component({
       ? first.run(Stage.make({ step: "hide" }))
       : $.props.staging === "duplicate"
         ? first.run(Stage.make({ step: "duplicate" }))
-        : first;
+        : $.props.staging === "asker-recheck"
+          ? first.run(RecheckDecisions.make({}))
+          : first;
   },
   update: {
     Hid: ($) => $.evolve({ shown: false }),
@@ -89,12 +120,13 @@ const Page = EffectHtml.Html.component({
     h
       .el("ul")
       .children(
-        RecheckOnAdoption(h, { props: {} }),
-        h.props.staging !== "bare" &&
+        h.props.placed && RecheckOnAdoption(h, { props: {} }),
+        (h.props.staging === "asker" || h.props.staging === "asker-recheck") && Asker(h, { key: "e", props: {} }),
+        gated(h.props.staging) &&
           Can(h, { key: "a", props: { policy: readDoc }, view: ({ render }) => h.el("li").children(render(word("a")) ?? "") }),
-        h.props.staging !== "bare" &&
+        gated(h.props.staging) &&
           Can(h, { key: "b", props: { policy: adminOnly }, view: ({ render }) => h.el("li").children(render(word("b")) ?? "") }),
-        h.props.staging !== "bare" &&
+        gated(h.props.staging) &&
           model.shown &&
           Can(h, {
             key: "c",
@@ -135,6 +167,8 @@ const count = (counter: typeof hydrationRechecksTotal) => Effect.map(Metric.valu
 interface Run {
   readonly server: typeof Staging.Type;
   readonly client: typeof Staging.Type;
+  /** Whether the page places `RecheckOnAdoption`; it does unless a test says not. */
+  readonly placed?: boolean | undefined;
   readonly override?: SeededDecision | undefined;
   /** Makes the host's `onSeedSuperseded` throw, as a host's logging bug would. */
   readonly throwing?: boolean | undefined;
@@ -153,7 +187,7 @@ interface Run {
 const hydrated = (run: Run) =>
   Effect.gen(function* () {
     const serverEnv = yield* environment("server", local);
-    const server = yield* EffectHtml.HtmlServer.renderToHtml(Page, { staging: run.server }).pipe(Effect.provide(serverEnv));
+    const server = yield* EffectHtml.HtmlServer.renderToHtml(Page, { staging: run.server, placed: run.placed ?? true }).pipe(Effect.provide(serverEnv));
     const markup = `<!doctype html><html><head></head><body><div id="app">${server.html}</div></body></html>`;
     const container = new DOMParser().parseFromString(markup, "text/html").getElementById("app");
     if (container === null) return yield* Effect.die("the server markup has no app element");
@@ -177,7 +211,7 @@ const hydrated = (run: Run) =>
     // The client layer stays built until the re-check has settled: a layer's scope ends with the
     // effect it is provided to, and ending it interrupts the fetches the layer serves.
     return yield* Effect.gen(function* () {
-      const root = yield* EffectHtml.HtmlHydrate.hydrateEffect(Page, { staging: run.client }, container, server.state).pipe(
+      const root = yield* EffectHtml.HtmlHydrate.hydrateEffect(Page, { staging: run.client, placed: run.placed ?? true }, container, server.state).pipe(
         Effect.provideService(MessageLog.MessageLog, log),
         Effect.provideService(Query.Problems, (problem) => {
           problems.push(problem);
@@ -323,6 +357,53 @@ describe("a gate that is not mounted when the page is adopted", () => {
       assert.strictEqual(seen.rechecked, 3);
       assert.strictEqual(seen.text, "a:allowedb:deniedc:deniedd:allowed");
       assert.deepStrictEqual(showing(seen.frames, ":pending"), []);
+    }),
+  );
+});
+
+const STALE_WARNING = "qadi/effect-ui: a hydrated seed was re-checked before any start-up re-check ran";
+const STALE_WARNING_TEXT =
+  STALE_WARNING + "; place a Can, a Cannot or RecheckOnAdoption on the page so every seed is re-checked once it is adopted";
+
+describe("a hydrated page that does not place RecheckOnAdoption (AR-118-01)", () => {
+  it.live("its gates re-check every hydrated seed once after adoption, by one invalidation, and warn of nothing", () =>
+    Effect.gen(function* () {
+      const { lines, layer } = collectingLogger();
+      const seen = yield* hydrated({ server: "none", client: "none", placed: false, override: makeSeededDeny() }).pipe(
+        Effect.provide(layer),
+      );
+      assert.deepStrictEqual(seen.problems, []);
+      // Three gates each issue the start-up re-check; the layer's latch lets only the first invalidate.
+      assert.deepStrictEqual(seen.triggers, ["invalidation", "invalidation", "invalidation"]);
+      assert.strictEqual(seen.asked.length, 3);
+      assert.strictEqual(seen.rechecked, 3);
+      assert.strictEqual(seen.mismatched, 1);
+      assert.strictEqual(seen.text, "a:allowedb:deniedc:denied");
+      assert.deepStrictEqual(showing(seen.frames, ":pending"), []);
+      assert.isFalse(lines.some((line) => String(line.message).startsWith(STALE_WARNING)));
+    }),
+  );
+
+  it.live("with no gate either, held seeds re-checked by something else are warned of once", () =>
+    Effect.gen(function* () {
+      const { lines, layer } = collectingLogger();
+      const seen = yield* hydrated({ server: "asker", client: "asker-recheck", placed: false }).pipe(Effect.provide(layer));
+      assert.deepStrictEqual(seen.problems, []);
+      assert.strictEqual(seen.rechecked, 2);
+      const warned = lines.filter((line) => String(line.message).startsWith(STALE_WARNING));
+      assert.lengthOf(warned, 1);
+      assert.strictEqual(String(warned[0]?.message), STALE_WARNING_TEXT);
+      assert.strictEqual(warned[0]?.level, "Warn");
+    }),
+  );
+
+  it.live("with no gate and nothing else asking, a held seed is not re-checked and nothing is warned", () =>
+    Effect.gen(function* () {
+      const { lines, layer } = collectingLogger();
+      const seen = yield* hydrated({ server: "asker", client: "asker", placed: false }).pipe(Effect.provide(layer));
+      assert.strictEqual(seen.fetches, 0);
+      assert.strictEqual(seen.text, "e:allowedf:denied");
+      assert.isFalse(lines.some((line) => String(line.message).startsWith(STALE_WARNING)));
     }),
   );
 });

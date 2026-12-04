@@ -7,13 +7,14 @@
  * combinations fired nothing that said "lost". `record` now returns exactly one
  * {@link AuditWriteOutcome} per record from the port calls alone, and a single
  * projection (`AuditWriteReport.ts`) turns it into its metrics, its log line and
- * its hooks. A sixteenth case is one compile error there, and a caller's
+ * its hooks. A new case is one compile error there, and a caller's
  * `onOutcome` hook reads the same value the metrics were derived from.
  *
  * The union is closed and nested so an illegal state cannot be built: a
  * `Written` entry cannot carry a `Staged` (uncommitted) copy, because a write
- * that succeeded either committed its staged copy or failed to. Fifteen leaves,
- * each one a row of the table in BEH-QD-252.
+ * that succeeded either committed its staged copy or failed to. Twenty-one
+ * leaves, each one a row of the table in BEH-QD-252: fifteen a store's answers
+ * reach, and six a caller's interruption of `record` reaches (CCR-QD-523).
  *
  * The module also owns the unwritten row (`UnwrittenRow`, `unwrittenRow`,
  * `LostWord`): the one place where an unwritten entry's durability and its lost
@@ -43,6 +44,9 @@ import type { AuditStagingError } from "./AuditStagingPort.ts";
  * - `CommitShed`: staged and written, but the commit breaker was open, so
  *   `commit` was never attempted. The entry is durable in the trail; only the
  *   staging store's bookkeeping is stale.
+ * - `CommitInterrupted`: staged and written, and the caller interrupted
+ *   `record` while `commit` was unanswered. The entry is durable in the trail;
+ *   the staged copy may stay marked uncommitted.
  */
 export type WrittenStaging = Data.TaggedEnum<{
   NotWired: {};
@@ -51,6 +55,7 @@ export type WrittenStaging = Data.TaggedEnum<{
   Committed: {};
   CommitFailed: { readonly cause: Cause.Cause<AuditStagingError> };
   CommitShed: {};
+  CommitInterrupted: {};
 }>;
 
 /** Constructors and guards for {@link WrittenStaging}. */
@@ -76,6 +81,27 @@ export type UnwrittenStaging = Data.TaggedEnum<{
 
 /** Constructors and guards for {@link UnwrittenStaging}. */
 export const UnwrittenStaging = Data.taggedEnum<UnwrittenStaging>();
+
+/**
+ * The staging of a record whose `record` call the caller **interrupted** before
+ * the trail write answered: {@link UnwrittenStaging}'s four, and one more.
+ *
+ * - `StageUnanswered`: interrupted while `stage()` was unanswered, so the trail
+ *   write never ran and whether staging holds the entry is unknown.
+ *
+ * The other four say what the stage answered; the trail write was then
+ * unanswered, so whether the trail holds the entry is unknown.
+ */
+export type InterruptedStaging = Data.TaggedEnum<{
+  NotWired: {};
+  Staged: {};
+  StageFailed: {};
+  StageShed: {};
+  StageUnanswered: {};
+}>;
+
+/** Constructors and guards for {@link InterruptedStaging}. */
+export const InterruptedStaging = Data.taggedEnum<InterruptedStaging>();
 
 /** The word on `qadi_audit_entries_lost_total`'s `staging` label. */
 export type LostWord = "not_wired" | "failed" | "shed";
@@ -117,6 +143,9 @@ export const unwrittenRow: (self: UnwrittenStaging) => UnwrittenRow = Match.type
  * - `WriteFailed`: the trail breaker admitted the record and the trail write failed
  *   or died.
  * - `Skipped`: the trail breaker refused the record, so no write was attempted.
+ * - `Interrupted`: the caller interrupted `record` before the trail write
+ *   answered, so where the entry ended up is not known; it is counted, logged
+ *   and handed to `onOutcome` all the same, and the breakers count nothing.
  *
  * Every non-`Refused` case carries the encoded `entry`, so a caller's
  * `onOutcome` can dead-letter a lost entry or write ADR-QD-056's gap marker
@@ -127,6 +156,7 @@ export type AuditWriteOutcome = Data.TaggedEnum<{
   Written: { readonly entry: AuditEntry; readonly staging: WrittenStaging };
   WriteFailed: { readonly entry: AuditEntry; readonly staging: UnwrittenStaging };
   Skipped: { readonly entry: AuditEntry; readonly staging: UnwrittenStaging };
+  Interrupted: { readonly entry: AuditEntry; readonly staging: InterruptedStaging };
 }>;
 
 /** Constructors and guards for {@link AuditWriteOutcome}. */
@@ -139,8 +169,10 @@ export const AuditWriteOutcome = Data.taggedEnum<AuditWriteOutcome>();
  * - `StagingOnly`: not written, but its staged copy exists.
  * - `Lost`: in neither the trail nor staging.
  * - `Refused`: never encodable, so there was never an entry to keep.
+ * - `Unknown`: the caller interrupted `record` before an answer said where the
+ *   entry is, and no staged copy is known to hold it.
  */
-export type Durability = "Trail" | "StagingOnly" | "Lost" | "Refused";
+export type Durability = "Trail" | "StagingOnly" | "Lost" | "Refused" | "Unknown";
 
 // A helper, not a literal: a `Match` arm returning `"Trail"` infers `string`.
 const durability = (d: Durability): Durability => d;
@@ -158,5 +190,7 @@ export const durabilityOf: (self: AuditWriteOutcome) => Durability = Match.type<
     Written: () => durability("Trail"),
     WriteFailed: (o) => unwrittenRow(o.staging).durability,
     Skipped: (o) => unwrittenRow(o.staging).durability,
+    // A staged copy is known to exist; anything else an interruption left is unknown.
+    Interrupted: (o) => durability(o.staging._tag === "Staged" ? "StagingOnly" : "Unknown"),
   }),
 );

@@ -87,6 +87,20 @@ const entryPoints: ReadonlyArray<EntryPoint> = [
       reporterFor(SIGNALS.GateIdCollision, "makeGateRegistry", supplied)?.(":secret-u2:"),
   },
   {
+    row: "GateListenerThrew",
+    entry: "makeQadiAtoms",
+    option: "onGateListenerThrew",
+    call: (supplied) =>
+      reporterFor(SIGNALS.GateListenerThrew, "makeQadiAtoms", supplied)?.(new Error("listener")),
+  },
+  {
+    row: "GateListenerThrew",
+    entry: "makeGateRegistry",
+    option: "onListenerThrew",
+    call: (supplied) =>
+      reporterFor(SIGNALS.GateListenerThrew, "makeGateRegistry", supplied)?.(new Error("listener")),
+  },
+  {
     row: "DehydrationDropped",
     entry: "dehydrateDecisions",
     option: "onDropped",
@@ -159,6 +173,14 @@ const writtenOutTable: {
       makeGateRegistry: { option: "onIdCollision" },
     },
   },
+  GateListenerThrew: {
+    speaks: "Development",
+    often: "PerEvent",
+    entries: {
+      makeQadiAtoms: { option: "onGateListenerThrew" },
+      makeGateRegistry: { option: "onListenerThrew" },
+    },
+  },
   DehydrationDropped: {
     speaks: "Development",
     often: "PerEvent",
@@ -207,6 +229,21 @@ describe("DeveloperSignals", () => {
           "Both guards are kept, the second under a disambiguated panel id. Give each " +
           "root a distinct `identifierPrefix` in its hydrateRoot/createRoot options " +
           "to fix the cause.",
+      ]);
+    });
+
+    it("GateListenerThrew", () => {
+      expect(
+        said(() =>
+          reporterFor(SIGNALS.GateListenerThrew, "makeGateRegistry", undefined)?.(
+            new TypeError("feed boom"),
+          ),
+        ),
+      ).toEqual([
+        "[qadi] a listener of a gate registry threw (TypeError: feed boom). Every other " +
+          "listener was still told and the guard's registration stands; a registry says " +
+          "this once. A gate registry's listeners are usually @qadi/devtools' feeds: fix " +
+          "the listener.",
       ]);
     });
 

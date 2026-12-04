@@ -915,7 +915,12 @@ describe("the stage and commit breakers (ADR-QD-219)", () => {
           yield* TestClock.adjust("1 second");
           yield* sink.record(record("next-window"));
         }).pipe(Effect.provide(layer));
-        assert.deepStrictEqual(pathsOf(outcomes), ["Written/StageFailed", "Written/StageShed", "Written/Committed"]);
+        assert.deepStrictEqual(pathsOf(outcomes), [
+          "Written/StageFailed",
+          "Interrupted/StageUnanswered",
+          "Written/StageShed",
+          "Written/Committed",
+        ]);
         assert.strictEqual(staging.stageCalls().length, 3);
       }),
   );
@@ -935,7 +940,7 @@ describe("the stage and commit breakers (ADR-QD-219)", () => {
         yield* sink.record(record("concurrent"));
         yield* Fiber.interrupt(probe);
       }).pipe(Effect.provide(layer));
-      assert.deepStrictEqual(pathsOf(outcomes), ["Written/StageFailed", "Written/StageShed"]);
+      assert.deepStrictEqual(pathsOf(outcomes), ["Written/StageFailed", "Written/StageShed", "Interrupted/StageUnanswered"]);
       assert.strictEqual(staging.stageCalls().length, 2, "the concurrent record never reached the store");
     }));
 
@@ -1027,7 +1032,12 @@ describe("the stage and commit breakers (ADR-QD-219)", () => {
           yield* TestClock.adjust("1 second");
           yield* sink.record(record("next-window"));
         }).pipe(Effect.provide(layer));
-        assert.deepStrictEqual(pathsOf(outcomes), ["Written/CommitFailed", "Written/CommitShed", "Written/Committed"]);
+        assert.deepStrictEqual(pathsOf(outcomes), [
+          "Written/CommitFailed",
+          "Written/CommitInterrupted",
+          "Written/CommitShed",
+          "Written/Committed",
+        ]);
         assert.strictEqual(staging.commitCalls().length, 3);
         assert.strictEqual(trail.written().length, 4);
       }),
@@ -1048,7 +1058,7 @@ describe("the stage and commit breakers (ADR-QD-219)", () => {
         yield* sink.record(record("concurrent"));
         yield* Fiber.interrupt(probe);
       }).pipe(Effect.provide(layer));
-      assert.deepStrictEqual(pathsOf(outcomes), ["Written/CommitFailed", "Written/CommitShed"]);
+      assert.deepStrictEqual(pathsOf(outcomes), ["Written/CommitFailed", "Written/CommitShed", "Written/CommitInterrupted"]);
       assert.strictEqual(staging.commitCalls().length, 2, "the concurrent record's commit never reached the store");
     }));
 

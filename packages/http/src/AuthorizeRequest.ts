@@ -56,7 +56,6 @@ export interface AuthorizedRequest<P extends Permission, A extends Resource> {
  */
 export type EnforcementProjection<B, E, R> = (error: HttpEnforcementFailure) => Effect.Effect<B, E, R>;
 
-/** The bare-route projection: the failure's `toResponse`, shared by `addGuardedRoute` and both port-route forms. */
 /**
  * Whether a request declares its body `application/json`: the media type before any `;`, trimmed, in any case.
  *
@@ -68,6 +67,7 @@ export type EnforcementProjection<B, E, R> = (error: HttpEnforcementFailure) => 
 export const isJsonBody = (request: HttpServerRequest.HttpServerRequest): boolean =>
   request.headers["content-type"]?.split(";", 1)[0]?.trim().toLowerCase() === "application/json";
 
+/** The bare-route projection: the failure's `toResponse`, shared by `addGuardedRoute` and both port-route forms. */
 export const answerWithResponse: EnforcementProjection<HttpServerResponse.HttpServerResponse, never, never> = (
   error,
 ) => Effect.succeed(toResponse(error));
